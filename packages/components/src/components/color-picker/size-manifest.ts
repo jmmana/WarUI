@@ -11,8 +11,8 @@ export interface SizeEntry {
 export const COLOR_PICKER_SIZE_MANIFEST: readonly SizeEntry[] = [
   {
     entry: 'war-color-picker (core + inline picker)',
-    gzip: 15665,
-    budget: 15815,
+    gzip: 15939,
+    budget: 16736,
   },
 ];
 export function sizeReport(

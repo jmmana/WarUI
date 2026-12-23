@@ -10,7 +10,9 @@ export interface WarColorPickerColor {
   a?: number;
 }
 export type WarColorPickerValue = string | WarColorPickerColor;
+/** Limits a number to the range 0 to max. @exception default-path */
 export const clamp = (n: number, max = 100) => Math.min(max, Math.max(0, n));
+/** Wraps the hue into 0-360 and clamps the other channels, filling the alpha. @exception default-path */
 export function normalize(
   c: WarColorPickerColor,
 ): Required<WarColorPickerColor> {
@@ -21,6 +23,7 @@ export function normalize(
     a: clamp(c.a ?? 1, 1),
   };
 }
+/** Stays in the core because the public API or its teardown runs channels synchronously. @exception sync-public-contract */
 export function channels(c: WarColorPickerColor): number[] {
   const { h, s, v } = normalize(c);
   const f = (n: number) => {
@@ -31,6 +34,7 @@ export function channels(c: WarColorPickerColor): number[] {
   };
   return [f(5), f(3), f(1)];
 }
+/** Builds a color from channels for the public color parsers. @exception sync-public-contract */
 function fromChannels(
   r: number,
   g: number,
@@ -58,7 +62,7 @@ function fromChannels(
     a,
   });
 }
-/** Strict parser: functional RGB/HSL/HSV and short/long hexadecimal; rejects names and trailing semicolons. */
+/** Strict parser: functional RGB/HSL/HSV and short/long hexadecimal; rejects names and trailing semicolons. @exception default-path */
 export function parseColor(
   value: WarColorPickerValue,
 ): WarColorPickerColor | undefined {
@@ -105,6 +109,7 @@ export function parseColor(
   const v = third + (s * Math.min(third, 100 - third)) / 100;
   return normalize({ h, s: v === 0 ? 0 : 200 * (1 - third / v), v, a });
 }
+/** Stays in the core because the public API or its teardown runs serializeColor synchronously. @exception sync-public-contract */
 export function serializeColor(
   color: WarColorPickerColor,
   format: BaseFormat = 'hex',

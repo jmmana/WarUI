@@ -122,23 +122,28 @@ export function interactWithButtonGroup(
       findTargetButton(element, action.target)?.click();
     }
 
-    return detail !== undefined
-      ? {
-          acted,
-          selectedValues: element.selectedValues,
-          pressedValues: element.pressedValues,
-          openedMenu: element.openedMenu,
-          detail,
-        }
-      : {
-          acted,
-          selectedValues: element.selectedValues,
-          pressedValues: element.pressedValues,
-          openedMenu: element.openedMenu,
-        };
+    return applyInteractWithButton(detail, acted, element);
   } finally {
     element.removeEventListener(eventName, capture);
   }
+}
+
+/** Applies interact with button for interactWithButtonGroup. */
+function applyInteractWithButton(detail: unknown, acted: boolean, element: WarButtonGroup): WarButtonGroupTestResult {
+  return detail !== undefined
+    ? {
+      acted,
+      selectedValues: element.selectedValues,
+      pressedValues: element.pressedValues,
+      openedMenu: element.openedMenu,
+      detail,
+    }
+    : {
+      acted,
+      selectedValues: element.selectedValues,
+      pressedValues: element.pressedValues,
+      openedMenu: element.openedMenu,
+    };
 }
 
 /** Reads the public, accessible state of a button group. */

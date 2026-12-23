@@ -163,86 +163,93 @@ export class WarWindowTaskbar extends WarElement {
     window.focus();
   }
 
+  /** Renders the taskbar button of one open window. */
+  private renderEntry(window: WarWindow, index: number, total: number) {
+    return html`<li>
+      <button
+        type="button"
+        part="entry"
+        title=${window.subtitle || window.heading}
+        aria-posinset=${index + 1}
+        aria-setsize=${total}
+        aria-current=${window.active ? 'true' : 'false'}
+        ?data-minimized=${window.windowState === 'minimized'}
+        @click=${() => this.activate(window)}
+      >
+        ${window.icon}
+        <bdi>${this.abbreviate(window.heading || window.id)}</bdi>
+        ${
+          window.windowState === 'minimized'
+            ? `(${window.text('windowStateMinimized')})`
+            : ''
+        }
+        ${window.badge ? `(${window.badge})` : ''}
+        ${window.hasAttribute('data-flash') ? '!' : ''}
+      </button>
+    </li>`;
+  }
+
+  /** Renders the "+N" or collapse button when entries are hidden or expanded. */
+  private renderMore(hidden: number) {
+    return hidden || this.expanded
+      ? html`<li>
+          <button
+            type="button"
+            part="more"
+            aria-expanded=${this.expanded ? 'true' : 'false'}
+            @click=${() => {
+              this.expanded = !this.expanded;
+              this.requestUpdate();
+            }}
+          >
+            ${hidden ? `+${hidden}` : '\u2212'}
+          </button>
+        </li>`
+      : nothing;
+  }
+
+  /** Renders the keyboard switcher list while it is open. */
+  private renderSwitcher(order: WarWindow[]) {
+    return this.selected >= 0
+      ? html`<div
+          class="switcher"
+          role="listbox"
+          aria-label=${this.i18n.message('windowSwitcher')}
+        >
+          ${order.map(
+            (window, index) =>
+              html`<button
+                type="button"
+                role="option"
+                aria-selected=${index === this.selected ? 'true' : 'false'}
+                aria-current=${index === this.selected ? 'true' : 'false'}
+                @click=${() => this.choose(index)}
+              >
+                ${window.icon} ${window.heading || window.id}
+                <small>${window.subtitle}</small>
+              </button>`,
+          )}
+        </div>`
+      : nothing;
+  }
+
   override render() {
     const open = windows.getWindows(true);
     if (this.sort === 'name') {
       const collator = new Intl.Collator(this.i18n.locale, { numeric: true });
       open.sort((a, b) => collator.compare(a.heading, b.heading));
     }
-    const order = windows.order();
     const limit =
       this.maxEntries > 0 && !this.expanded ? this.maxEntries : open.length;
     const hidden = open.length - Math.min(limit, open.length);
     return html`<nav aria-label=${this.i18n.message('windowTaskbar')}>
         <ul>
           <li><span part="count">${open.length}</span></li>
-          ${open.slice(0, limit).map(
-            (window, index) =>
-              html`<li>
-                <button
-                  type="button"
-                  part="entry"
-                  title=${window.subtitle || window.heading}
-                  aria-posinset=${index + 1}
-                  aria-setsize=${open.length}
-                  aria-current=${window.active ? 'true' : 'false'}
-                  ?data-minimized=${window.windowState === 'minimized'}
-                  @click=${() => this.activate(window)}
-                >
-                  ${window.icon}
-                  <bdi>${this.abbreviate(window.heading || window.id)}</bdi>
-                  ${
-                    window.windowState === 'minimized'
-                      ? `(${window.text('windowStateMinimized')})`
-                      : ''
-                  }
-                  ${window.badge ? `(${window.badge})` : ''}
-                  ${window.hasAttribute('data-flash') ? '!' : ''}
-                </button>
-              </li>`,
-          )}
-          ${
-            hidden || this.expanded
-              ? html`<li>
-                  <button
-                    type="button"
-                    part="more"
-                    aria-expanded=${this.expanded ? 'true' : 'false'}
-                    @click=${() => {
-                      this.expanded = !this.expanded;
-                      this.requestUpdate();
-                    }}
-                  >
-                    ${hidden ? `+${hidden}` : '\u2212'}
-                  </button>
-                </li>`
-              : nothing
-          }
+          ${open.slice(0, limit).map((window, index) => this.renderEntry(window, index, open.length))}
+          ${this.renderMore(hidden)}
         </ul>
       </nav>
-      ${
-        this.selected >= 0
-          ? html`<div
-              class="switcher"
-              role="listbox"
-              aria-label=${this.i18n.message('windowSwitcher')}
-            >
-              ${order.map(
-                (window, index) =>
-                  html`<button
-                    type="button"
-                    role="option"
-                    aria-selected=${index === this.selected ? 'true' : 'false'}
-                    aria-current=${index === this.selected ? 'true' : 'false'}
-                    @click=${() => this.choose(index)}
-                  >
-                    ${window.icon} ${window.heading || window.id}
-                    <small>${window.subtitle}</small>
-                  </button>`,
-              )}
-            </div>`
-          : nothing
-      }`;
+      ${this.renderSwitcher(windows.order())}`;
   }
 }
 

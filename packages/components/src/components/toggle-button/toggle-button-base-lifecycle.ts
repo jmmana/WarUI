@@ -1,0 +1,71 @@
+import type { PropertyValues } from 'lit';
+import { enumOr, WAR_SIZES, WAR_TONES, WAR_APPEARANCES, WAR_SHAPES } from '../../base/variants.js';
+import { TOGGLE_THEMES, TOGGLE_VARIANTS, TOGGLE_COLORS, TOGGLE_ALIGNS } from './toggle-button-visual-styles.js';
+import { getInheritedDensity } from './toggle-button-inherit.js';
+import { getToggleButtonHost } from './toggle-button-host.js';
+import { WarToggleButtonBaseCommit } from './toggle-button-base-commit.js';
+
+/** Optional enumerated properties: an unknown value is dropped. */
+const OPTIONAL_ENUMS = [
+  ['tone', WAR_TONES],
+  ['appearance', WAR_APPEARANCES],
+  ['theme', TOGGLE_THEMES],
+  ['variant', TOGGLE_VARIANTS],
+  ['color', TOGGLE_COLORS],
+  ['align', TOGGLE_ALIGNS],
+  ['shape', WAR_SHAPES],
+] as const;
+
+/** Update lifecycle of the toggle button. */
+export abstract class WarToggleButtonBaseLifecycle extends WarToggleButtonBaseCommit {
+  /** Reacts to property changes before each render. @exception default-path */
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    const host = getToggleButtonHost(this);
+    const focused = this.renderRoot.querySelector('[part~=base]');
+    try {
+      host.refocus = !!focused && this.shadowRoot?.activeElement === focused;
+    } catch {
+      host.refocus = false;
+    }
+    if (!host.initialized) {
+      host.initialized = true;
+      if (!host.controlled) host.write(this.defaultPressed);
+    } else if (
+      changed.has('defaultPressed') &&
+      !host.controlled &&
+      !host.interacted
+    ) {
+      host.write(this.defaultPressed);
+    }
+    if (changed.has('size')) this.size = enumOr(this.size, WAR_SIZES, 'md');
+    const values = this as unknown as Record<string, string | undefined>;
+    for (const [name, allowed] of OPTIONAL_ENUMS)
+      if (changed.has(name) && values[name] !== undefined)
+        values[name] = enumOr(values[name], allowed, undefined);
+    const density = this.density ?? getInheritedDensity(this);
+    if (density) this.setAttribute('data-density', density);
+    else this.removeAttribute('data-density');
+  }
+  /** Syncs flags and form value after each render. @exception default-path */
+  protected override updated(): void {
+    const host = getToggleButtonHost(this);
+    host.syncFlags();
+    host.syncForm();
+    host.emitStateAnnouncement();
+    host.warnUnlabelled();
+    const base = this.renderRoot.querySelector<HTMLElement>('[part~=base]');
+    if (host.refocus && base && this.shadowRoot?.activeElement !== base)
+      base.focus({ preventScroll: true });
+    host.refocus = false;
+  }
+  /** Moves light-DOM content into the label on first render. @exception default-path */
+  protected override firstUpdated(): void {
+    const host = getToggleButtonHost(this);
+    const own = Array.from(this.childNodes)
+      .filter((n) => !(n instanceof Element && n.hasAttribute('slot')))
+      .map((n) => n.textContent ?? '')
+      .join('')
+      .trim();
+    if (own && own !== host.slotText) host.slotText = own;
+  }
+}

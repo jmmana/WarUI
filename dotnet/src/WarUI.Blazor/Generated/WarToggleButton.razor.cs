@@ -22,6 +22,23 @@ public partial class WarToggleButton : IAsyncDisposable
     [Parameter] public string? UnpressedValue { get; set; }
     [Parameter] public string? Name { get; set; }
     [Parameter] public bool? SubmitWhenUnpressed { get; set; }
+    [Parameter] public bool? Disabled { get; set; }
+    [Parameter] public bool? ReadOnly { get; set; }
+    [Parameter] public bool? TrackHistory { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public bool? Pressed { get; set; }
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public JsonElement? Tone { get; set; }
+    [Parameter] public string? Appearance { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public string? Shape { get; set; }
+    [Parameter] public bool? Animated { get; set; }
+    [Parameter] public double? TransitionDuration { get; set; }
+    [Parameter] public bool? IgnoreModifiers { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? LabelledBy { get; set; }
+    [Parameter] public string? DescribedBy { get; set; }
+    [Parameter] public bool? AnnounceChanges { get; set; }
     [Parameter] public string? PressedLabel { get; set; }
     [Parameter] public string? UnpressedLabel { get; set; }
     [Parameter] public string? Icon { get; set; }
@@ -31,34 +48,17 @@ public partial class WarToggleButton : IAsyncDisposable
     [Parameter] public string? BadgeVariant { get; set; }
     [Parameter] public bool? Loading { get; set; }
     [Parameter] public string? Shortcut { get; set; }
+    [Parameter] public bool? RespectReducedMotion { get; set; }
     [Parameter] public string? Tooltip { get; set; }
     [Parameter] public string? Indicator { get; set; }
     [Parameter] public bool? WrapLabel { get; set; }
-    [Parameter] public bool? Disabled { get; set; }
-    [Parameter] public bool? ReadOnly { get; set; }
-    [Parameter] public bool? TrackHistory { get; set; }
-    [Parameter] public string? Label { get; set; }
-    [Parameter] public JsonElement? Tone { get; set; }
-    [Parameter] public string? Appearance { get; set; }
-    [Parameter] public string? Size { get; set; }
-    [Parameter] public string? Shape { get; set; }
     [Parameter] public string? Theme { get; set; }
     [Parameter] public string? Variant { get; set; }
     [Parameter] public string? Color { get; set; }
     [Parameter] public string? Align { get; set; }
     [Parameter] public bool? FullWidth { get; set; }
-    [Parameter] public bool? Animated { get; set; }
-    [Parameter] public double? TransitionDuration { get; set; }
-    [Parameter] public bool? IgnoreModifiers { get; set; }
-    [Parameter] public string? Density { get; set; }
-    [Parameter] public string? LabelledBy { get; set; }
-    [Parameter] public string? DescribedBy { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public JsonElement? I18n { get; set; }
-    [Parameter] public bool? AnnounceChanges { get; set; }
-    [Parameter] public bool? RespectReducedMotion { get; set; }
-    [Parameter] public bool? Pressed { get; set; }
-    [Parameter] public string? Value { get; set; }
     [Parameter] public EventCallback<JsonElement> OnInput { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
@@ -79,6 +79,22 @@ public partial class WarToggleButton : IAsyncDisposable
         ["unpressed-value"] = UnpressedValue,
         ["name"] = Name,
         ["submit-when-unpressed"] = SubmitWhenUnpressed,
+        ["disabled"] = Disabled,
+        ["read-only"] = ReadOnly,
+        ["track-history"] = TrackHistory,
+        ["label"] = Label,
+        ["pressed"] = Pressed,
+        ["value"] = Value,
+        ["appearance"] = Appearance,
+        ["size"] = Size,
+        ["shape"] = Shape,
+        ["animated"] = Animated,
+        ["transition-duration"] = TransitionDuration,
+        ["ignore-modifiers"] = IgnoreModifiers,
+        ["density"] = Density,
+        ["labelled-by"] = LabelledBy,
+        ["described-by"] = DescribedBy,
+        ["announce-changes"] = AnnounceChanges,
         ["pressed-label"] = PressedLabel,
         ["unpressed-label"] = UnpressedLabel,
         ["icon"] = Icon,
@@ -88,32 +104,16 @@ public partial class WarToggleButton : IAsyncDisposable
         ["badge-variant"] = BadgeVariant,
         ["loading"] = Loading,
         ["shortcut"] = Shortcut,
+        ["respect-reduced-motion"] = RespectReducedMotion,
         ["tooltip"] = Tooltip,
         ["indicator"] = Indicator,
         ["wrap-label"] = WrapLabel,
-        ["disabled"] = Disabled,
-        ["read-only"] = ReadOnly,
-        ["track-history"] = TrackHistory,
-        ["label"] = Label,
-        ["appearance"] = Appearance,
-        ["size"] = Size,
-        ["shape"] = Shape,
         ["theme"] = Theme,
         ["variant"] = Variant,
         ["color"] = Color,
         ["align"] = Align,
         ["full-width"] = FullWidth,
-        ["animated"] = Animated,
-        ["transition-duration"] = TransitionDuration,
-        ["ignore-modifiers"] = IgnoreModifiers,
-        ["density"] = Density,
-        ["labelled-by"] = LabelledBy,
-        ["described-by"] = DescribedBy,
         ["locale"] = Locale,
-        ["announce-changes"] = AnnounceChanges,
-        ["respect-reduced-motion"] = RespectReducedMotion,
-        ["pressed"] = Pressed,
-        ["value"] = Value,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -137,6 +137,23 @@ public partial class WarToggleButton : IAsyncDisposable
             ["unpressedValue"] = UnpressedValue,
             ["name"] = Name,
             ["submitWhenUnpressed"] = SubmitWhenUnpressed,
+            ["disabled"] = Disabled,
+            ["readOnly"] = ReadOnly,
+            ["trackHistory"] = TrackHistory,
+            ["label"] = Label,
+            ["pressed"] = Pressed,
+            ["value"] = Value,
+            ["tone"] = Tone,
+            ["appearance"] = Appearance,
+            ["size"] = Size,
+            ["shape"] = Shape,
+            ["animated"] = Animated,
+            ["transitionDuration"] = TransitionDuration,
+            ["ignoreModifiers"] = IgnoreModifiers,
+            ["density"] = Density,
+            ["labelledBy"] = LabelledBy,
+            ["describedBy"] = DescribedBy,
+            ["announceChanges"] = AnnounceChanges,
             ["pressedLabel"] = PressedLabel,
             ["unpressedLabel"] = UnpressedLabel,
             ["icon"] = Icon,
@@ -146,34 +163,17 @@ public partial class WarToggleButton : IAsyncDisposable
             ["badgeVariant"] = BadgeVariant,
             ["loading"] = Loading,
             ["shortcut"] = Shortcut,
+            ["respectReducedMotion"] = RespectReducedMotion,
             ["tooltip"] = Tooltip,
             ["indicator"] = Indicator,
             ["wrapLabel"] = WrapLabel,
-            ["disabled"] = Disabled,
-            ["readOnly"] = ReadOnly,
-            ["trackHistory"] = TrackHistory,
-            ["label"] = Label,
-            ["tone"] = Tone,
-            ["appearance"] = Appearance,
-            ["size"] = Size,
-            ["shape"] = Shape,
             ["theme"] = Theme,
             ["variant"] = Variant,
             ["color"] = Color,
             ["align"] = Align,
             ["fullWidth"] = FullWidth,
-            ["animated"] = Animated,
-            ["transitionDuration"] = TransitionDuration,
-            ["ignoreModifiers"] = IgnoreModifiers,
-            ["density"] = Density,
-            ["labelledBy"] = LabelledBy,
-            ["describedBy"] = DescribedBy,
             ["locale"] = Locale,
             ["i18n"] = I18n,
-            ["announceChanges"] = AnnounceChanges,
-            ["respectReducedMotion"] = RespectReducedMotion,
-            ["pressed"] = Pressed,
-            ["value"] = Value,
         });
     }
 

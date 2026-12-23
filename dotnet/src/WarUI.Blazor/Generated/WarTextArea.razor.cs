@@ -18,6 +18,14 @@ public partial class WarTextArea : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public JsonElement? FeatureLoader { get; set; }
+    [Parameter] public JsonElement? NumberFormat { get; set; }
+    [Parameter] public JsonElement? DateFormat { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? MessageFormat { get; set; }
+    [Parameter] public JsonElement? PluralRules { get; set; }
+    [Parameter] public JsonElement? Collator { get; set; }
     [Parameter] public string? Value { get; set; }
     [Parameter] public string? DefaultValue { get; set; }
     [Parameter] public string? Name { get; set; }
@@ -181,7 +189,6 @@ public partial class WarTextArea : IAsyncDisposable
     [Parameter] public bool? ForcedColors { get; set; }
     [Parameter] public string? Motion { get; set; }
     [Parameter] public bool? TouchTargets { get; set; }
-    [Parameter] public string? ChangeSummary { get; set; }
     [Parameter] public string? Theme { get; set; }
     [Parameter] public JsonElement? Tokens { get; set; }
     [Parameter] public JsonElement? Brand { get; set; }
@@ -190,21 +197,15 @@ public partial class WarTextArea : IAsyncDisposable
     [Parameter] public double? FontScale { get; set; }
     [Parameter] public string? Nonce { get; set; }
     [Parameter] public bool? StrictCsp { get; set; }
-    [Parameter] public JsonElement? NumberFormat { get; set; }
     [Parameter] public string? Date { get; set; }
-    [Parameter] public JsonElement? DateFormat { get; set; }
     [Parameter] public string? Calendar { get; set; }
     [Parameter] public string? TimeZone { get; set; }
     [Parameter] public string? Bidi { get; set; }
     [Parameter] public bool? Isolate { get; set; }
     [Parameter] public string? NumberingSystem { get; set; }
-    [Parameter] public JsonElement? Messages { get; set; }
-    [Parameter] public JsonElement? MessageFormat { get; set; }
-    [Parameter] public JsonElement? PluralRules { get; set; }
     [Parameter] public string? Currency { get; set; }
     [Parameter] public string? Unit { get; set; }
     [Parameter] public string? UnitSystem { get; set; }
-    [Parameter] public JsonElement? Collator { get; set; }
     [Parameter] public JsonElement? Abbreviate { get; set; }
     [Parameter] public bool? PseudoLocale { get; set; }
     [Parameter] public string? WritingMode { get; set; }
@@ -229,10 +230,9 @@ public partial class WarTextArea : IAsyncDisposable
     [Parameter] public string? ResizeMode { get; set; }
     [Parameter] public string? MinSize { get; set; }
     [Parameter] public bool? TestHooks { get; set; }
-    [Parameter] public JsonElement? Clock { get; set; }
     [Parameter] public string? FixedLocale { get; set; }
     [Parameter] public bool? DiagnosticsPanel { get; set; }
-    [Parameter] public JsonElement? FeatureLoader { get; set; }
+    [Parameter] public string? ChangeSummary { get; set; }
     [Parameter] public EventCallback<WarTextAreaChangeDetail> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaClear { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaCopy { get; set; }
@@ -421,7 +421,6 @@ public partial class WarTextArea : IAsyncDisposable
         ["forced-colors"] = ForcedColors,
         ["motion"] = Motion,
         ["touch-targets"] = TouchTargets,
-        ["changeSummary"] = ChangeSummary,
         ["theme"] = Theme,
         ["font-scale"] = FontScale,
         ["nonce"] = Nonce,
@@ -458,6 +457,7 @@ public partial class WarTextArea : IAsyncDisposable
         ["test-hooks"] = TestHooks,
         ["fixed-locale"] = FixedLocale,
         ["diagnostics-panel"] = DiagnosticsPanel,
+        ["changeSummary"] = ChangeSummary,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -538,6 +538,14 @@ public partial class WarTextArea : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["clock"] = Clock,
+            ["featureLoader"] = FeatureLoader,
+            ["numberFormat"] = NumberFormat,
+            ["dateFormat"] = DateFormat,
+            ["messages"] = Messages,
+            ["messageFormat"] = MessageFormat,
+            ["pluralRules"] = PluralRules,
+            ["collator"] = Collator,
             ["value"] = Value,
             ["defaultValue"] = DefaultValue,
             ["name"] = Name,
@@ -701,7 +709,6 @@ public partial class WarTextArea : IAsyncDisposable
             ["forcedColors"] = ForcedColors,
             ["motion"] = Motion,
             ["touchTargets"] = TouchTargets,
-            ["changeSummary"] = ChangeSummary,
             ["theme"] = Theme,
             ["tokens"] = Tokens,
             ["brand"] = Brand,
@@ -710,21 +717,15 @@ public partial class WarTextArea : IAsyncDisposable
             ["fontScale"] = FontScale,
             ["nonce"] = Nonce,
             ["strictCsp"] = StrictCsp,
-            ["numberFormat"] = NumberFormat,
             ["date"] = Date,
-            ["dateFormat"] = DateFormat,
             ["calendar"] = Calendar,
             ["timeZone"] = TimeZone,
             ["bidi"] = Bidi,
             ["isolate"] = Isolate,
             ["numberingSystem"] = NumberingSystem,
-            ["messages"] = Messages,
-            ["messageFormat"] = MessageFormat,
-            ["pluralRules"] = PluralRules,
             ["currency"] = Currency,
             ["unit"] = Unit,
             ["unitSystem"] = UnitSystem,
-            ["collator"] = Collator,
             ["abbreviate"] = Abbreviate,
             ["pseudoLocale"] = PseudoLocale,
             ["writingMode"] = WritingMode,
@@ -749,10 +750,9 @@ public partial class WarTextArea : IAsyncDisposable
             ["resizeMode"] = ResizeMode,
             ["minSize"] = MinSize,
             ["testHooks"] = TestHooks,
-            ["clock"] = Clock,
             ["fixedLocale"] = FixedLocale,
             ["diagnosticsPanel"] = DiagnosticsPanel,
-            ["featureLoader"] = FeatureLoader,
+            ["changeSummary"] = ChangeSummary,
         });
     }
 

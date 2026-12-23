@@ -34,6 +34,22 @@ export function validateState(
   const reasons: string[] = [];
   if (!input || typeof input !== 'object' || (input as any).v !== 1)
     return { reasons: ['unsupported or malformed state'] };
+  const state = computeStateForValidateState(input, rules, reasons);
+  if (rules.validate) {
+    const verdict = rules.validate(state);
+    if (verdict !== true && verdict !== undefined)
+      return {
+        reasons: [
+          ...reasons,
+          typeof verdict === 'string' ? verdict : 'rejected by validate',
+        ],
+      };
+  }
+  return { state, reasons };
+}
+
+/** Computes state for validate state for validateState. */
+function computeStateForValidateState(input: object, rules: WarDataViewStateValidation, reasons: string[]) {
   const state = structuredClone(input) as WarDataViewState;
   if (rules.allowedColumns) {
     const ok = new Set(rules.allowedColumns);
@@ -50,13 +66,11 @@ export function validateState(
       state.grouping.groupBy = kept;
     }
   }
-  if (
-    rules.maxPageSize &&
+  if (rules.maxPageSize &&
     state.page &&
     (!Number.isFinite(state.page.pageSize) ||
       state.page.pageSize > rules.maxPageSize ||
-      state.page.pageSize < 1)
-  ) {
+      state.page.pageSize < 1)) {
     reasons.push(`pageSize above ${rules.maxPageSize}`);
     delete state.page;
   }
@@ -65,17 +79,7 @@ export function validateState(
     reasons.push('search text too long');
     state.filters.search = String(state.filters.search).slice(0, limit);
   }
-  if (rules.validate) {
-    const verdict = rules.validate(state);
-    if (verdict !== true && verdict !== undefined)
-      return {
-        reasons: [
-          ...reasons,
-          typeof verdict === 'string' ? verdict : 'rejected by validate',
-        ],
-      };
-  }
-  return { state, reasons };
+  return state;
 }
 
 /** Applies untrusted state after validation; rejected input fires war-state-rejected. */

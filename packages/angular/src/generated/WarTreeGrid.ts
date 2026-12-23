@@ -8,8 +8,10 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 
 type NativeElement = HTMLElement & {
+  opt?: unknown;
   data?: readonly unknown[] | null | undefined;
   dataSource?: unknown;
   columns?: readonly Readonly<Record<string, unknown>>[] | undefined;
@@ -23,7 +25,6 @@ type NativeElement = HTMLElement & {
   sortModel?: readonly unknown[];
   filterModel?: unknown;
   totalRootCount?: number | undefined;
-  opt?: unknown;
   toolbar?: unknown;
   toolbarRender?: unknown;
   statusBar?: unknown;
@@ -61,6 +62,7 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarTreeGrid {
+  readonly opt = input<unknown>();
   readonly data = input<readonly unknown[] | null | undefined>();
   readonly dataSource = input<unknown>();
   readonly columns = input<
@@ -76,7 +78,6 @@ export class WarTreeGrid {
   readonly sortModel = input<readonly unknown[]>();
   readonly filterModel = input<unknown>();
   readonly totalRootCount = input<number | undefined>();
-  readonly opt = input<unknown>();
   readonly toolbar = input<unknown>();
   readonly toolbarRender = input<unknown>();
   readonly statusBar = input<unknown>();
@@ -106,50 +107,27 @@ export class WarTreeGrid {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const data = this.data();
-      if (data !== undefined) control.data = data;
-      const dataSource = this.dataSource();
-      if (dataSource !== undefined) control.dataSource = dataSource;
-      const columns = this.columns();
-      if (columns !== undefined) control.columns = columns;
-      const treeColumn = this.treeColumn();
-      if (treeColumn !== undefined) control.treeColumn = treeColumn;
-      const rowHeight = this.rowHeight();
-      if (rowHeight !== undefined) control.rowHeight = rowHeight;
-      const viewportRows = this.viewportRows();
-      if (viewportRows !== undefined) control.viewportRows = viewportRows;
-      const indentSize = this.indentSize();
-      if (indentSize !== undefined) control.indentSize = indentSize;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const emptyText = this.emptyText();
-      if (emptyText !== undefined) control.emptyText = emptyText;
-      const noItemsText = this.noItemsText();
-      if (noItemsText !== undefined) control.noItemsText = noItemsText;
-      const sortModel = this.sortModel();
-      if (sortModel !== undefined) control.sortModel = sortModel;
-      const filterModel = this.filterModel();
-      if (filterModel !== undefined) control.filterModel = filterModel;
-      const totalRootCount = this.totalRootCount();
-      if (totalRootCount !== undefined) control.totalRootCount = totalRootCount;
-      const opt = this.opt();
-      if (opt !== undefined) control.opt = opt;
-      const toolbar = this.toolbar();
-      if (toolbar !== undefined) control.toolbar = toolbar;
-      const toolbarRender = this.toolbarRender();
-      if (toolbarRender !== undefined) control.toolbarRender = toolbarRender;
-      const statusBar = this.statusBar();
-      if (statusBar !== undefined) control.statusBar = statusBar;
-      const rendererRecycling = this.rendererRecycling();
-      if (rendererRecycling !== undefined)
-        control.rendererRecycling = rendererRecycling;
-      const rendererPoolSize = this.rendererPoolSize();
-      if (rendererPoolSize !== undefined)
-        control.rendererPoolSize = rendererPoolSize;
-      const exportOptions = this.exportOptions();
-      if (exportOptions !== undefined) control.exportOptions = exportOptions;
-      const importOptions = this.importOptions();
-      if (importOptions !== undefined) control.importOptions = importOptions;
+      syncProp(control, 'opt', this.opt());
+      syncProp(control, 'data', this.data());
+      syncProp(control, 'dataSource', this.dataSource());
+      syncProp(control, 'columns', this.columns());
+      syncProp(control, 'treeColumn', this.treeColumn());
+      syncProp(control, 'rowHeight', this.rowHeight());
+      syncProp(control, 'viewportRows', this.viewportRows());
+      syncProp(control, 'indentSize', this.indentSize());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'emptyText', this.emptyText());
+      syncProp(control, 'noItemsText', this.noItemsText());
+      syncProp(control, 'sortModel', this.sortModel());
+      syncProp(control, 'filterModel', this.filterModel());
+      syncProp(control, 'totalRootCount', this.totalRootCount());
+      syncProp(control, 'toolbar', this.toolbar());
+      syncProp(control, 'toolbarRender', this.toolbarRender());
+      syncProp(control, 'statusBar', this.statusBar());
+      syncProp(control, 'rendererRecycling', this.rendererRecycling());
+      syncProp(control, 'rendererPoolSize', this.rendererPoolSize());
+      syncProp(control, 'exportOptions', this.exportOptions());
+      syncProp(control, 'importOptions', this.importOptions());
     });
   }
 

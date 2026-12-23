@@ -4,8 +4,41 @@ import { parseStrokes } from '../signature-model.js';
 
 type Host = Record<string, any>;
 
+/** Announce the final handoff state to listeners and screen readers. */
+function emitHandoffOutcome(host: Host): void {
+  host.send('handoff', { state: host.handoffState });
+  host.speak(
+    host.text(
+      `signatureHandoff${host.handoffState[0]!.toUpperCase()}${host.handoffState.slice(1)}`,
+    ),
+    'minimal',
+  );
+}
+
+/** Run the handoff callback until it resolves or the signal aborts. */
+function loadHandoffSignature(
+  host: Host,
+  abort: AbortController,
+): Promise<string> {
+  return Promise.race([
+    host.handoff({
+      id: globalThis.crypto?.randomUUID?.() ?? String(Math.random()),
+      signal: abort.signal,
+      offer: (code: string) => {
+        host.handoffCode = code;
+        host.speak(host.text('signatureHandoffWaiting', { code }), 'minimal');
+      },
+    }),
+    new Promise<never>((_, reject) =>
+      abort.signal.addEventListener('abort', () =>
+        reject(new DOMException('Stopped', 'AbortError')),
+      ),
+    ),
+  ]);
+}
+
 /** Starts signing on another device; see `startHandoff()` on the pad. */
-export async function start(host: Host): Promise<boolean> {
+export async function handleHandoffStart(host: Host): Promise<boolean> {
   if (!host.handoff || host.handoffState === 'waiting' || host.locked)
     return false;
   const abort = new AbortController();
@@ -19,25 +52,7 @@ export async function start(host: Host): Promise<boolean> {
   }, host.handoffTimeout);
   host.speak(host.text('signatureHandoffWaiting', { code: '' }), 'minimal');
   try {
-    const outcome = await Promise.race([
-      host.handoff({
-        id: globalThis.crypto?.randomUUID?.() ?? String(Math.random()),
-        signal: abort.signal,
-        offer: (code: string) => {
-          host.handoffCode = code;
-          host.speak(
-            host.text('signatureHandoffWaiting', { code }),
-            'minimal',
-          );
-        },
-      }),
-      new Promise<never>((_, reject) =>
-        abort.signal.addEventListener('abort', () =>
-          reject(new DOMException('Stopped', 'AbortError')),
-        ),
-      ),
-    ]);
-    host.setStrokes(parseStrokes(outcome));
+    host.setStrokes(parseStrokes(await loadHandoffSignature(host, abort)));
     host.handoffState = 'done';
   } catch (error) {
     host.handoffState = timedOut
@@ -50,13 +65,7 @@ export async function start(host: Host): Promise<boolean> {
     clearTimeout(timer);
     host.handoffAbort = undefined;
   }
-  host.send('handoff', { state: host.handoffState });
-  host.speak(
-    host.text(
-      `signatureHandoff${host.handoffState[0]!.toUpperCase()}${host.handoffState.slice(1)}`,
-    ),
-    'minimal',
-  );
+  emitHandoffOutcome(host);
   return host.handoffState === 'done';
 }
 
@@ -94,3 +103,5 @@ export function render(host: Host) {
     }
   </div>`;
 }
+
+export { handleHandoffStart as start };

@@ -1,5 +1,17 @@
-import { html, nothing, type TemplateResult } from 'lit';
+
 import type { BuiltinButtonIntent } from './button-colors.js';
+
+import { setButtonIcons } from '../../functions/icon/set-button-icons.js';
+import { getButtonIconCount } from '../../functions/icon/get-button-icon-count.js';
+export { renderButtonStartGraphic } from '../../functions/icon/render-button-start-graphic.js';
+export { setButtonIcons } from '../../functions/icon/set-button-icons.js';
+/** Public name of `setButtonIcons`. */
+export const registerButtonIcons = setButtonIcons;
+
+export { hasButtonIcon } from '../../functions/icon/has-button-icon.js';
+export { getButtonIconCount } from '../../functions/icon/get-button-icon-count.js';
+/** Public name of `getButtonIconCount`. */
+export const buttonIconCount = getButtonIconCount;
 
 export const BUTTON_INTENT_ICONS: Readonly<
   Record<BuiltinButtonIntent, string>
@@ -13,7 +25,7 @@ export const BUTTON_INTENT_ICONS: Readonly<
   info: 'M12 10v6m0-8h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z',
 };
 
-const NAMED_START_ICONS: Map<string, string> = new Map([
+export const NAMED_START_ICONS: Map<string, string> = new Map([
   ...Object.entries(BUTTON_INTENT_ICONS),
   ['plus', 'M12 5v14M5 12h14'],
   ['add', 'M12 5v14M5 12h14'],
@@ -26,64 +38,9 @@ const NAMED_START_ICONS: Map<string, string> = new Map([
   ['chevron-left', 'm15 6-6 6 6 6'],
 ]);
 
-const DIRECTIONAL_ICONS = new Set([
+export const DIRECTIONAL_ICONS = new Set([
   'arrow-right',
   'arrow-left',
   'chevron-right',
   'chevron-left',
 ]);
-
-function renderSvgPath(path: string, directional = false): TemplateResult {
-  return html`<svg
-    part="intent-icon"
-    ?data-directional=${directional}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="2"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    aria-hidden="true"
-    focusable="false"
-  >
-    <path d=${path}></path>
-  </svg>`;
-}
-
-export function renderButtonStartGraphic(
-  startIcon: string | undefined,
-  intentIcon: boolean,
-  resolvedIntent: string,
-): TemplateResult | typeof nothing {
-  const custom = typeof startIcon === 'string' ? startIcon.trim() : '';
-  if (custom) {
-    const path = NAMED_START_ICONS.get(custom);
-    const directional = DIRECTIONAL_ICONS.has(custom);
-    return path
-      ? renderSvgPath(path, directional)
-      : html`<span part="intent-icon" aria-hidden="true">${custom}</span>`;
-  }
-  if (!intentIcon) return nothing;
-  const path = Object.hasOwn(BUTTON_INTENT_ICONS, resolvedIntent)
-    ? BUTTON_INTENT_ICONS[resolvedIntent as BuiltinButtonIntent]
-    : undefined;
-  return path ? renderSvgPath(path) : nothing;
-}
-
-/** Add named icons (SVG path data) that every button can use by name. */
-export function registerButtonIcons(
-  icons: Readonly<Record<string, string>>,
-): void {
-  for (const [name, path] of Object.entries(icons))
-    NAMED_START_ICONS.set(name, path);
-}
-
-/** True when `name` resolves to a built-in or registered icon. */
-export function hasButtonIcon(name: string): boolean {
-  return NAMED_START_ICONS.has(name);
-}
-
-/** Number of icon definitions shared by all buttons. */
-export function buttonIconCount(): number {
-  return NAMED_START_ICONS.size;
-}

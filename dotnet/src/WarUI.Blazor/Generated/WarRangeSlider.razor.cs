@@ -17,6 +17,7 @@ public partial class WarRangeSlider : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? Model { get; set; }
     [Parameter] public JsonElement? Value { get; set; }
     [Parameter] public JsonElement? DefaultValue { get; set; }
     [Parameter] public JsonElement? Min { get; set; }
@@ -158,7 +159,6 @@ public partial class WarRangeSlider : IAsyncDisposable
     [Parameter] public string? EmptyContent { get; set; }
     [Parameter] public JsonElement? Testid { get; set; }
     [Parameter] public JsonElement? Clock { get; set; }
-    [Parameter] public JsonElement? Model { get; set; }
     [Parameter] public EventCallback<JsonElement> OnInputStart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnInput { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeChange { get; set; }
@@ -299,6 +299,7 @@ public partial class WarRangeSlider : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["model"] = Model,
             ["value"] = Value,
             ["defaultValue"] = DefaultValue,
             ["min"] = Min,
@@ -440,7 +441,6 @@ public partial class WarRangeSlider : IAsyncDisposable
             ["emptyContent"] = EmptyContent,
             ["testid"] = Testid,
             ["clock"] = Clock,
-            ["model"] = Model,
         });
     }
 

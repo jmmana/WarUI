@@ -79,6 +79,65 @@ export function onRowFocus(host: KeysHost, key: Key): void {
     applySelection(host, key, {}, 'keyboard');
 }
 
+/** Focus moves (arrows, PageUp/Down), shift-extend and wrap; true when consumed. */
+function navigationKeydown(
+  host: KeysHost,
+  event: KeyboardEvent,
+  key: Key,
+  mode: ReturnType<typeof normalizeMode>,
+  modifier: boolean,
+): boolean {
+  const options = host.selectionOptions!;
+  const order = host.visibleKeys();
+  const at = order.indexOf(key);
+  const horizontal = ['strip', 'grid', 'masonry'].includes(host.layout ?? '');
+  const step =
+    event.key === 'ArrowDown' || (horizontal && event.key === 'ArrowRight')
+      ? 1
+      : event.key === 'ArrowUp' || (horizontal && event.key === 'ArrowLeft')
+        ? -1
+        : 0;
+  if (!step) return pageJump(host, event, order, at);
+  const wrapped =
+    options.wrapNavigation && (at + step < 0 || at + step >= order.length)
+      ? order[step > 0 ? 0 : order.length - 1]
+      : undefined;
+  const goal = wrapped ?? order[at + step];
+  if (event.shiftKey && mode !== 'single' && goal !== undefined) {
+    event.preventDefault();
+    if (anchorKeyOf(host) === undefined) setAnchorKey(host, key);
+    applySelection(host, goal, { shiftKey: true }, 'keyboard');
+    focusRow(host, goal);
+    return true;
+  }
+  if (modifier) {
+    if (goal === undefined) return false;
+    event.preventDefault();
+    focusRow(host, goal);
+    return true;
+  }
+  if (wrapped !== undefined) {
+    event.preventDefault();
+    keyboardMoves.add(host);
+    focusRow(host, wrapped);
+    return true;
+  }
+  keyboardMoves.add(host);
+  return false;
+}
+
+/** PageUp/PageDown jump ten rows; true when consumed. */
+function pageJump(host: KeysHost, event: KeyboardEvent, order: Key[], at: number): boolean {
+  if (event.key !== 'PageDown' && event.key !== 'PageUp') return false;
+  const jump = (event.key === 'PageDown' ? 1 : -1) * 10;
+  const goal = order[Math.max(0, Math.min(order.length - 1, at + jump))];
+  if (goal === undefined) return false;
+  event.preventDefault();
+  keyboardMoves.add(host);
+  focusRow(host, goal);
+  return true;
+}
+
 /** Handles the selection keys; true when the event was consumed. */
 export function selectionKeydown(
   host: KeysHost,
@@ -113,51 +172,7 @@ export function selectionKeydown(
     clearSelection(host);
     return true;
   }
-  const order = host.visibleKeys();
-  const at = order.indexOf(key);
-  const horizontal = ['strip', 'grid', 'masonry'].includes(host.layout ?? '');
-  const step =
-    event.key === 'ArrowDown' || (horizontal && event.key === 'ArrowRight')
-      ? 1
-      : event.key === 'ArrowUp' || (horizontal && event.key === 'ArrowLeft')
-        ? -1
-        : 0;
-  if (!step) {
-    if (event.key !== 'PageDown' && event.key !== 'PageUp') return false;
-    const jump = (event.key === 'PageDown' ? 1 : -1) * 10;
-    const goal = order[Math.max(0, Math.min(order.length - 1, at + jump))];
-    if (goal === undefined) return false;
-    event.preventDefault();
-    keyboardMoves.add(host);
-    focusRow(host, goal);
-    return true;
-  }
-  const wrapped =
-    options.wrapNavigation && (at + step < 0 || at + step >= order.length)
-      ? order[step > 0 ? 0 : order.length - 1]
-      : undefined;
-  const goal = wrapped ?? order[at + step];
-  if (event.shiftKey && mode !== 'single' && goal !== undefined) {
-    event.preventDefault();
-    if (anchorKeyOf(host) === undefined) setAnchorKey(host, key);
-    applySelection(host, goal, { shiftKey: true }, 'keyboard');
-    focusRow(host, goal);
-    return true;
-  }
-  if (modifier) {
-    if (goal === undefined) return false;
-    event.preventDefault();
-    focusRow(host, goal);
-    return true;
-  }
-  if (wrapped !== undefined) {
-    event.preventDefault();
-    keyboardMoves.add(host);
-    focusRow(host, wrapped);
-    return true;
-  }
-  keyboardMoves.add(host);
-  return false;
+  return navigationKeydown(host, event, key, mode, modifier);
 }
 
 registerDataViewFeatures({

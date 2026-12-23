@@ -50,7 +50,27 @@ export function autoCompleteMirror(
     : (placement.replace('-end', '-start') as AutoCompletePlacement);
 }
 
-export function autoCompletePosition(
+/** Computes how far to shift the popup to stay inside the boundary. */
+function getHorizontalShift(
+  input: AutoCompletePositionInput,
+  align: 'start' | 'end',
+  pad: number,
+): number {
+  let shiftX = 0;
+  const left =
+    align === 'start'
+      ? input.anchor.left
+      : input.anchor.right - input.popup.width;
+  const right = left + input.popup.width;
+  if (left < input.boundary.left + pad)
+    shiftX = input.boundary.left + pad - left;
+  else if (right > input.boundary.right - pad)
+    shiftX = input.boundary.right - pad - right;
+  return shiftX;
+}
+
+/** Returns auto complete position for the autocomplete. */
+export function getAutoCompletePosition(
   input: AutoCompletePositionInput,
 ): AutoCompletePosition {
   const pad = input.padding ?? 0;
@@ -75,20 +95,8 @@ export function autoCompletePosition(
   }
   const flipped = side !== (wantsTop ? 'top' : 'bottom');
   const align = preferred.endsWith('-end') ? 'end' : 'start';
-  let shiftX = 0;
-  let shifted = false;
-  if (input.shift !== false) {
-    const left =
-      align === 'start'
-        ? input.anchor.left
-        : input.anchor.right - input.popup.width;
-    const right = left + input.popup.width;
-    if (left < input.boundary.left + pad)
-      shiftX = input.boundary.left + pad - left;
-    else if (right > input.boundary.right - pad)
-      shiftX = input.boundary.right - pad - right;
-    shifted = shiftX !== 0;
-  }
+  const shiftX = input.shift !== false ? getHorizontalShift(input, align, pad) : 0;
+  const shifted = shiftX !== 0;
   let maxHeight = cap;
   if (input.fitToAvailableSpace) {
     maxHeight = Math.max(input.minHeight ?? 0, Math.min(cap, spaceOf(side)));

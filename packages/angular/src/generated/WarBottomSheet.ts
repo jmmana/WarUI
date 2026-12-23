@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarBottomSheetAction,
   WarBottomSheetActionDetail,
@@ -30,37 +31,36 @@ import type {
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
-  open?: boolean;
-  defaultOpen?: boolean;
-  controlled?: boolean;
-  modal?: boolean;
-  contained?: boolean;
-  dismissible?: boolean;
-  closeOnEscape?: boolean;
-  closeOnBackdrop?: boolean;
-  closeButton?: boolean;
-  closeButtonPosition?: 'end' | 'start';
-  historyDismiss?: boolean;
-  heading?: string;
-  description?: string;
-  label?: string;
-  snapPoints?: string | WarBottomSheetSnapPoint[];
-  snapPoint?: string;
-  defaultSnapPoint?: string;
-  controlledSnap?: boolean;
-  snapPointLabels?: string[];
-  profiles?: WarBottomSheetProfile[];
-  minHeight?: number;
-  maxHeight?: number;
-  topClearance?: number;
-  bottomOffset?: number;
-  safeArea?: boolean;
-  desktopMaxWidth?: string;
-  minWidth?: string;
-  align?: 'start' | 'center' | 'end';
-  swipeable?: boolean;
-  distanceThreshold?: number;
-  velocityThreshold?: number;
+  restoreFocus?: boolean;
+  announceDetents?: boolean;
+  isolateBidi?: boolean;
+  locale?: string;
+  numberingSystem?: string;
+  i18nOverrides?: Record<string, string>;
+  lockBodyScroll?: boolean;
+  lazyMount?: boolean;
+  unmountOnClose?: boolean;
+  takeover?: boolean;
+  preset?: WarBottomSheetPreset;
+  headless?: boolean;
+  split?: boolean;
+  splitRatio?: number;
+  peekAt?: string;
+  footerMode?: 'pinned' | 'flow';
+  panel?: string;
+  actions?: WarBottomSheetAction[];
+  pending?: boolean;
+  pendingCancelable?: boolean;
+  error?: string;
+  dirty?: boolean;
+  beforeClose?:
+    ((reason: WarBottomSheetReason) => boolean | Promise<boolean>) | null;
+  storageKey?: string;
+  pushTarget?: string;
+  expiresAt?: number;
+  scaleParents?: boolean;
+  displaceParent?: number;
+  sessionData?: unknown;
   velocityWindow?: number;
   maxSkip?: number;
   resistance?: number;
@@ -92,36 +92,37 @@ type NativeElement = HTMLElement & {
   trapFocus?: boolean;
   initialFocus?: string;
   returnFocusTo?: string;
-  restoreFocus?: boolean;
-  announceDetents?: boolean;
-  isolateBidi?: boolean;
-  locale?: string;
-  numberingSystem?: string;
-  i18nOverrides?: Record<string, string>;
-  lockBodyScroll?: boolean;
-  lazyMount?: boolean;
-  unmountOnClose?: boolean;
-  takeover?: boolean;
-  preset?: WarBottomSheetPreset;
-  headless?: boolean;
-  split?: boolean;
-  splitRatio?: number;
-  peekAt?: string;
-  footerMode?: 'pinned' | 'flow';
-  panel?: string;
-  actions?: WarBottomSheetAction[];
-  pending?: boolean;
-  pendingCancelable?: boolean;
-  error?: string;
-  dirty?: boolean;
-  beforeClose?:
-    ((reason: WarBottomSheetReason) => boolean | Promise<boolean>) | null;
-  storageKey?: string;
-  pushTarget?: string;
-  expiresAt?: number;
-  scaleParents?: boolean;
-  displaceParent?: number;
-  sessionData?: unknown;
+  open?: boolean;
+  defaultOpen?: boolean;
+  controlled?: boolean;
+  modal?: boolean;
+  contained?: boolean;
+  dismissible?: boolean;
+  closeOnEscape?: boolean;
+  closeOnBackdrop?: boolean;
+  closeButton?: boolean;
+  closeButtonPosition?: 'end' | 'start';
+  historyDismiss?: boolean;
+  heading?: string;
+  description?: string;
+  label?: string;
+  snapPoints?: string | WarBottomSheetSnapPoint[];
+  snapPoint?: string;
+  defaultSnapPoint?: string;
+  controlledSnap?: boolean;
+  snapPointLabels?: string[];
+  profiles?: WarBottomSheetProfile[];
+  minHeight?: number;
+  maxHeight?: number;
+  topClearance?: number;
+  bottomOffset?: number;
+  safeArea?: boolean;
+  desktopMaxWidth?: string;
+  minWidth?: string;
+  align?: 'start' | 'center' | 'end';
+  swipeable?: boolean;
+  distanceThreshold?: number;
+  velocityThreshold?: number;
 };
 
 @Component({
@@ -166,68 +167,6 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarBottomSheet {
-  readonly open = input<boolean>();
-  readonly defaultOpen = input<boolean>();
-  readonly controlled = input<boolean>();
-  readonly modal = input<boolean>();
-  readonly contained = input<boolean>();
-  readonly dismissible = input<boolean>();
-  readonly closeOnEscape = input<boolean>();
-  readonly closeOnBackdrop = input<boolean>();
-  readonly closeButton = input<boolean>();
-  readonly closeButtonPosition = input<'end' | 'start'>();
-  readonly historyDismiss = input<boolean>();
-  readonly heading = input<string>();
-  readonly description = input<string>();
-  readonly label = input<string>();
-  readonly snapPoints = input<string | WarBottomSheetSnapPoint[]>();
-  readonly snapPoint = input<string>();
-  readonly defaultSnapPoint = input<string>();
-  readonly controlledSnap = input<boolean>();
-  readonly snapPointLabels = input<string[]>();
-  readonly profiles = input<WarBottomSheetProfile[]>();
-  readonly minHeight = input<number>();
-  readonly maxHeight = input<number>();
-  readonly topClearance = input<number>();
-  readonly bottomOffset = input<number>();
-  readonly safeArea = input<boolean>();
-  readonly desktopMaxWidth = input<string>();
-  readonly minWidth = input<string>();
-  readonly align = input<'start' | 'center' | 'end'>();
-  readonly swipeable = input<boolean>();
-  readonly distanceThreshold = input<number>();
-  readonly velocityThreshold = input<number>();
-  readonly velocityWindow = input<number>();
-  readonly maxSkip = input<number>();
-  readonly resistance = input<number>();
-  readonly resistanceCap = input<number>();
-  readonly dismissThreshold = input<number>();
-  readonly dragDismiss = input<boolean>();
-  readonly swipeDirection = input<'down' | 'inline-end' | 'both'>();
-  readonly edgeReveal = input<boolean>();
-  readonly edgeSize = input<number>();
-  readonly inputProfiles = input<WarBottomSheetInputProfiles>();
-  readonly variant = input<WarBottomSheetVariant>();
-  readonly radius = input<WarBottomSheetRadius>();
-  readonly theme = input<'auto' | 'light' | 'dark'>();
-  readonly backdrop = input<WarBottomSheetBackdrop>();
-  readonly flattenOnFullHeight = input<boolean>();
-  readonly showHandle = input<boolean>();
-  readonly handlePosition = input<'inside' | 'outside'>();
-  readonly stickyHeader = input<boolean>();
-  readonly stickyFooter = input<boolean>();
-  readonly density = input<'' | 'compact' | 'comfortable'>();
-  readonly printMode = input<'' | 'hide' | 'inline'>();
-  readonly scrollHandoff = input<boolean>();
-  readonly expandOnScroll = input<boolean>();
-  readonly containScroll = input<boolean>();
-  readonly adjustForKeyboard = input<boolean>();
-  readonly keyboardInset = input<number>();
-  readonly scrollKey = input<string>();
-  readonly preserveAnchor = input<boolean>();
-  readonly trapFocus = input<boolean>();
-  readonly initialFocus = input<string>();
-  readonly returnFocusTo = input<string>();
   readonly restoreFocus = input<boolean>();
   readonly announceDetents = input<boolean>();
   readonly isolateBidi = input<boolean>();
@@ -259,6 +198,68 @@ export class WarBottomSheet {
   readonly scaleParents = input<boolean>();
   readonly displaceParent = input<number>();
   readonly sessionData = input<unknown>();
+  readonly velocityWindow = input<number>();
+  readonly maxSkip = input<number>();
+  readonly resistance = input<number>();
+  readonly resistanceCap = input<number>();
+  readonly dismissThreshold = input<number>();
+  readonly dragDismiss = input<boolean>();
+  readonly swipeDirection = input<'down' | 'inline-end' | 'both'>();
+  readonly edgeReveal = input<boolean>();
+  readonly edgeSize = input<number>();
+  readonly inputProfiles = input<WarBottomSheetInputProfiles>();
+  readonly variant = input<WarBottomSheetVariant>();
+  readonly radius = input<WarBottomSheetRadius>();
+  readonly theme = input<'auto' | 'light' | 'dark'>();
+  readonly backdrop = input<WarBottomSheetBackdrop>();
+  readonly flattenOnFullHeight = input<boolean>();
+  readonly showHandle = input<boolean>();
+  readonly handlePosition = input<'inside' | 'outside'>();
+  readonly stickyHeader = input<boolean>();
+  readonly stickyFooter = input<boolean>();
+  readonly density = input<'' | 'compact' | 'comfortable'>();
+  readonly printMode = input<'' | 'hide' | 'inline'>();
+  readonly scrollHandoff = input<boolean>();
+  readonly expandOnScroll = input<boolean>();
+  readonly containScroll = input<boolean>();
+  readonly adjustForKeyboard = input<boolean>();
+  readonly keyboardInset = input<number>();
+  readonly scrollKey = input<string>();
+  readonly preserveAnchor = input<boolean>();
+  readonly trapFocus = input<boolean>();
+  readonly initialFocus = input<string>();
+  readonly returnFocusTo = input<string>();
+  readonly open = input<boolean>();
+  readonly defaultOpen = input<boolean>();
+  readonly controlled = input<boolean>();
+  readonly modal = input<boolean>();
+  readonly contained = input<boolean>();
+  readonly dismissible = input<boolean>();
+  readonly closeOnEscape = input<boolean>();
+  readonly closeOnBackdrop = input<boolean>();
+  readonly closeButton = input<boolean>();
+  readonly closeButtonPosition = input<'end' | 'start'>();
+  readonly historyDismiss = input<boolean>();
+  readonly heading = input<string>();
+  readonly description = input<string>();
+  readonly label = input<string>();
+  readonly snapPoints = input<string | WarBottomSheetSnapPoint[]>();
+  readonly snapPoint = input<string>();
+  readonly defaultSnapPoint = input<string>();
+  readonly controlledSnap = input<boolean>();
+  readonly snapPointLabels = input<string[]>();
+  readonly profiles = input<WarBottomSheetProfile[]>();
+  readonly minHeight = input<number>();
+  readonly maxHeight = input<number>();
+  readonly topClearance = input<number>();
+  readonly bottomOffset = input<number>();
+  readonly safeArea = input<boolean>();
+  readonly desktopMaxWidth = input<string>();
+  readonly minWidth = input<string>();
+  readonly align = input<'start' | 'center' | 'end'>();
+  readonly swipeable = input<boolean>();
+  readonly distanceThreshold = input<number>();
+  readonly velocityThreshold = input<number>();
   readonly beforeOpen = output<CustomEvent<WarBottomSheetLifecycleDetail>>();
   readonly beforeCloseEvent =
     output<CustomEvent<WarBottomSheetLifecycleDetail>>();
@@ -290,217 +291,116 @@ export class WarBottomSheet {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const open = this.open();
-      if (open !== undefined) control.open = open;
-      const defaultOpen = this.defaultOpen();
-      if (defaultOpen !== undefined) control.defaultOpen = defaultOpen;
-      const controlled = this.controlled();
-      if (controlled !== undefined) control.controlled = controlled;
-      const modal = this.modal();
-      if (modal !== undefined) control.modal = modal;
-      const contained = this.contained();
-      if (contained !== undefined) control.contained = contained;
-      const dismissible = this.dismissible();
-      if (dismissible !== undefined) control.dismissible = dismissible;
-      const closeOnEscape = this.closeOnEscape();
-      if (closeOnEscape !== undefined) control.closeOnEscape = closeOnEscape;
-      const closeOnBackdrop = this.closeOnBackdrop();
-      if (closeOnBackdrop !== undefined)
-        control.closeOnBackdrop = closeOnBackdrop;
-      const closeButton = this.closeButton();
-      if (closeButton !== undefined) control.closeButton = closeButton;
-      const closeButtonPosition = this.closeButtonPosition();
-      if (closeButtonPosition !== undefined)
-        control.closeButtonPosition = closeButtonPosition;
-      const historyDismiss = this.historyDismiss();
-      if (historyDismiss !== undefined) control.historyDismiss = historyDismiss;
-      const heading = this.heading();
-      if (heading !== undefined) control.heading = heading;
-      const description = this.description();
-      if (description !== undefined) control.description = description;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const snapPoints = this.snapPoints();
-      if (snapPoints !== undefined) control.snapPoints = snapPoints;
-      const snapPoint = this.snapPoint();
-      if (snapPoint !== undefined) control.snapPoint = snapPoint;
-      const defaultSnapPoint = this.defaultSnapPoint();
-      if (defaultSnapPoint !== undefined)
-        control.defaultSnapPoint = defaultSnapPoint;
-      const controlledSnap = this.controlledSnap();
-      if (controlledSnap !== undefined) control.controlledSnap = controlledSnap;
-      const snapPointLabels = this.snapPointLabels();
-      if (snapPointLabels !== undefined)
-        control.snapPointLabels = snapPointLabels;
-      const profiles = this.profiles();
-      if (profiles !== undefined) control.profiles = profiles;
-      const minHeight = this.minHeight();
-      if (minHeight !== undefined) control.minHeight = minHeight;
-      const maxHeight = this.maxHeight();
-      if (maxHeight !== undefined) control.maxHeight = maxHeight;
-      const topClearance = this.topClearance();
-      if (topClearance !== undefined) control.topClearance = topClearance;
-      const bottomOffset = this.bottomOffset();
-      if (bottomOffset !== undefined) control.bottomOffset = bottomOffset;
-      const safeArea = this.safeArea();
-      if (safeArea !== undefined) control.safeArea = safeArea;
-      const desktopMaxWidth = this.desktopMaxWidth();
-      if (desktopMaxWidth !== undefined)
-        control.desktopMaxWidth = desktopMaxWidth;
-      const minWidth = this.minWidth();
-      if (minWidth !== undefined) control.minWidth = minWidth;
-      const align = this.align();
-      if (align !== undefined) control.align = align;
-      const swipeable = this.swipeable();
-      if (swipeable !== undefined) control.swipeable = swipeable;
-      const distanceThreshold = this.distanceThreshold();
-      if (distanceThreshold !== undefined)
-        control.distanceThreshold = distanceThreshold;
-      const velocityThreshold = this.velocityThreshold();
-      if (velocityThreshold !== undefined)
-        control.velocityThreshold = velocityThreshold;
-      const velocityWindow = this.velocityWindow();
-      if (velocityWindow !== undefined) control.velocityWindow = velocityWindow;
-      const maxSkip = this.maxSkip();
-      if (maxSkip !== undefined) control.maxSkip = maxSkip;
-      const resistance = this.resistance();
-      if (resistance !== undefined) control.resistance = resistance;
-      const resistanceCap = this.resistanceCap();
-      if (resistanceCap !== undefined) control.resistanceCap = resistanceCap;
-      const dismissThreshold = this.dismissThreshold();
-      if (dismissThreshold !== undefined)
-        control.dismissThreshold = dismissThreshold;
-      const dragDismiss = this.dragDismiss();
-      if (dragDismiss !== undefined) control.dragDismiss = dragDismiss;
-      const swipeDirection = this.swipeDirection();
-      if (swipeDirection !== undefined) control.swipeDirection = swipeDirection;
-      const edgeReveal = this.edgeReveal();
-      if (edgeReveal !== undefined) control.edgeReveal = edgeReveal;
-      const edgeSize = this.edgeSize();
-      if (edgeSize !== undefined) control.edgeSize = edgeSize;
-      const inputProfiles = this.inputProfiles();
-      if (inputProfiles !== undefined) control.inputProfiles = inputProfiles;
-      const variant = this.variant();
-      if (variant !== undefined) control.variant = variant;
-      const radius = this.radius();
-      if (radius !== undefined) control.radius = radius;
-      const theme = this.theme();
-      if (theme !== undefined) control.theme = theme;
-      const backdrop = this.backdrop();
-      if (backdrop !== undefined) control.backdrop = backdrop;
-      const flattenOnFullHeight = this.flattenOnFullHeight();
-      if (flattenOnFullHeight !== undefined)
-        control.flattenOnFullHeight = flattenOnFullHeight;
-      const showHandle = this.showHandle();
-      if (showHandle !== undefined) control.showHandle = showHandle;
-      const handlePosition = this.handlePosition();
-      if (handlePosition !== undefined) control.handlePosition = handlePosition;
-      const stickyHeader = this.stickyHeader();
-      if (stickyHeader !== undefined) control.stickyHeader = stickyHeader;
-      const stickyFooter = this.stickyFooter();
-      if (stickyFooter !== undefined) control.stickyFooter = stickyFooter;
-      const density = this.density();
-      if (density !== undefined) control.density = density;
-      const printMode = this.printMode();
-      if (printMode !== undefined) control.printMode = printMode;
-      const scrollHandoff = this.scrollHandoff();
-      if (scrollHandoff !== undefined) control.scrollHandoff = scrollHandoff;
-      const expandOnScroll = this.expandOnScroll();
-      if (expandOnScroll !== undefined) control.expandOnScroll = expandOnScroll;
-      const containScroll = this.containScroll();
-      if (containScroll !== undefined) control.containScroll = containScroll;
-      const adjustForKeyboard = this.adjustForKeyboard();
-      if (adjustForKeyboard !== undefined)
-        control.adjustForKeyboard = adjustForKeyboard;
-      const keyboardInset = this.keyboardInset();
-      if (keyboardInset !== undefined) control.keyboardInset = keyboardInset;
-      const scrollKey = this.scrollKey();
-      if (scrollKey !== undefined) control.scrollKey = scrollKey;
-      const preserveAnchor = this.preserveAnchor();
-      if (preserveAnchor !== undefined) control.preserveAnchor = preserveAnchor;
-      const trapFocus = this.trapFocus();
-      if (trapFocus !== undefined) control.trapFocus = trapFocus;
-      const initialFocus = this.initialFocus();
-      if (initialFocus !== undefined) control.initialFocus = initialFocus;
-      const returnFocusTo = this.returnFocusTo();
-      if (returnFocusTo !== undefined) control.returnFocusTo = returnFocusTo;
-      const restoreFocus = this.restoreFocus();
-      if (restoreFocus !== undefined) control.restoreFocus = restoreFocus;
-      const announceDetents = this.announceDetents();
-      if (announceDetents !== undefined)
-        control.announceDetents = announceDetents;
-      const isolateBidi = this.isolateBidi();
-      if (isolateBidi !== undefined) control.isolateBidi = isolateBidi;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const numberingSystem = this.numberingSystem();
-      if (numberingSystem !== undefined)
-        control.numberingSystem = numberingSystem;
-      const i18nOverrides = this.i18nOverrides();
-      if (i18nOverrides !== undefined) control.i18nOverrides = i18nOverrides;
-      const lockBodyScroll = this.lockBodyScroll();
-      if (lockBodyScroll !== undefined) control.lockBodyScroll = lockBodyScroll;
-      const lazyMount = this.lazyMount();
-      if (lazyMount !== undefined) control.lazyMount = lazyMount;
-      const unmountOnClose = this.unmountOnClose();
-      if (unmountOnClose !== undefined) control.unmountOnClose = unmountOnClose;
-      const takeover = this.takeover();
-      if (takeover !== undefined) control.takeover = takeover;
-      const preset = this.preset();
-      if (preset !== undefined) control.preset = preset;
-      const headless = this.headless();
-      if (headless !== undefined) control.headless = headless;
-      const split = this.split();
-      if (split !== undefined) control.split = split;
-      const splitRatio = this.splitRatio();
-      if (splitRatio !== undefined) control.splitRatio = splitRatio;
-      const peekAt = this.peekAt();
-      if (peekAt !== undefined) control.peekAt = peekAt;
-      const footerMode = this.footerMode();
-      if (footerMode !== undefined) control.footerMode = footerMode;
-      const panel = this.panel();
-      if (panel !== undefined) control.panel = panel;
-      const actions = this.actions();
-      if (actions !== undefined) control.actions = actions;
-      const pending = this.pending();
-      if (pending !== undefined) control.pending = pending;
-      const pendingCancelable = this.pendingCancelable();
-      if (pendingCancelable !== undefined)
-        control.pendingCancelable = pendingCancelable;
-      const error = this.error();
-      if (error !== undefined) control.error = error;
-      const dirty = this.dirty();
-      if (dirty !== undefined) control.dirty = dirty;
-      const beforeClose = this.beforeClose();
-      if (beforeClose !== undefined) control.beforeClose = beforeClose;
-      const storageKey = this.storageKey();
-      if (storageKey !== undefined) control.storageKey = storageKey;
-      const pushTarget = this.pushTarget();
-      if (pushTarget !== undefined) control.pushTarget = pushTarget;
-      const expiresAt = this.expiresAt();
-      if (expiresAt !== undefined) control.expiresAt = expiresAt;
-      const scaleParents = this.scaleParents();
-      if (scaleParents !== undefined) control.scaleParents = scaleParents;
-      const displaceParent = this.displaceParent();
-      if (displaceParent !== undefined) control.displaceParent = displaceParent;
-      const sessionData = this.sessionData();
-      if (sessionData !== undefined) control.sessionData = sessionData;
+      syncProp(control, 'restoreFocus', this.restoreFocus());
+      syncProp(control, 'announceDetents', this.announceDetents());
+      syncProp(control, 'isolateBidi', this.isolateBidi());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'numberingSystem', this.numberingSystem());
+      syncProp(control, 'i18nOverrides', this.i18nOverrides());
+      syncProp(control, 'lockBodyScroll', this.lockBodyScroll());
+      syncProp(control, 'lazyMount', this.lazyMount());
+      syncProp(control, 'unmountOnClose', this.unmountOnClose());
+      syncProp(control, 'takeover', this.takeover());
+      syncProp(control, 'preset', this.preset());
+      syncProp(control, 'headless', this.headless());
+      syncProp(control, 'split', this.split());
+      syncProp(control, 'splitRatio', this.splitRatio());
+      syncProp(control, 'peekAt', this.peekAt());
+      syncProp(control, 'footerMode', this.footerMode());
+      syncProp(control, 'panel', this.panel());
+      syncProp(control, 'actions', this.actions());
+      syncProp(control, 'pending', this.pending());
+      syncProp(control, 'pendingCancelable', this.pendingCancelable());
+      syncProp(control, 'error', this.error());
+      syncProp(control, 'dirty', this.dirty());
+      syncProp(control, 'beforeClose', this.beforeClose());
+      syncProp(control, 'storageKey', this.storageKey());
+      syncProp(control, 'pushTarget', this.pushTarget());
+      syncProp(control, 'expiresAt', this.expiresAt());
+      syncProp(control, 'scaleParents', this.scaleParents());
+      syncProp(control, 'displaceParent', this.displaceParent());
+      syncProp(control, 'sessionData', this.sessionData());
+      syncProp(control, 'velocityWindow', this.velocityWindow());
+      syncProp(control, 'maxSkip', this.maxSkip());
+      syncProp(control, 'resistance', this.resistance());
+      syncProp(control, 'resistanceCap', this.resistanceCap());
+      syncProp(control, 'dismissThreshold', this.dismissThreshold());
+      syncProp(control, 'dragDismiss', this.dragDismiss());
+      syncProp(control, 'swipeDirection', this.swipeDirection());
+      syncProp(control, 'edgeReveal', this.edgeReveal());
+      syncProp(control, 'edgeSize', this.edgeSize());
+      syncProp(control, 'inputProfiles', this.inputProfiles());
+      syncProp(control, 'variant', this.variant());
+      syncProp(control, 'radius', this.radius());
+      syncProp(control, 'theme', this.theme());
+      syncProp(control, 'backdrop', this.backdrop());
+      syncProp(control, 'flattenOnFullHeight', this.flattenOnFullHeight());
+      syncProp(control, 'showHandle', this.showHandle());
+      syncProp(control, 'handlePosition', this.handlePosition());
+      syncProp(control, 'stickyHeader', this.stickyHeader());
+      syncProp(control, 'stickyFooter', this.stickyFooter());
+      syncProp(control, 'density', this.density());
+      syncProp(control, 'printMode', this.printMode());
+      syncProp(control, 'scrollHandoff', this.scrollHandoff());
+      syncProp(control, 'expandOnScroll', this.expandOnScroll());
+      syncProp(control, 'containScroll', this.containScroll());
+      syncProp(control, 'adjustForKeyboard', this.adjustForKeyboard());
+      syncProp(control, 'keyboardInset', this.keyboardInset());
+      syncProp(control, 'scrollKey', this.scrollKey());
+      syncProp(control, 'preserveAnchor', this.preserveAnchor());
+      syncProp(control, 'trapFocus', this.trapFocus());
+      syncProp(control, 'initialFocus', this.initialFocus());
+      syncProp(control, 'returnFocusTo', this.returnFocusTo());
+      syncProp(control, 'open', this.open());
+      syncProp(control, 'defaultOpen', this.defaultOpen());
+      syncProp(control, 'controlled', this.controlled());
+      syncProp(control, 'modal', this.modal());
+      syncProp(control, 'contained', this.contained());
+      syncProp(control, 'dismissible', this.dismissible());
+      syncProp(control, 'closeOnEscape', this.closeOnEscape());
+      syncProp(control, 'closeOnBackdrop', this.closeOnBackdrop());
+      syncProp(control, 'closeButton', this.closeButton());
+      syncProp(control, 'closeButtonPosition', this.closeButtonPosition());
+      syncProp(control, 'historyDismiss', this.historyDismiss());
+      syncProp(control, 'heading', this.heading());
+      syncProp(control, 'description', this.description());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'snapPoints', this.snapPoints());
+      syncProp(control, 'snapPoint', this.snapPoint());
+      syncProp(control, 'defaultSnapPoint', this.defaultSnapPoint());
+      syncProp(control, 'controlledSnap', this.controlledSnap());
+      syncProp(control, 'snapPointLabels', this.snapPointLabels());
+      syncProp(control, 'profiles', this.profiles());
+      syncProp(control, 'minHeight', this.minHeight());
+      syncProp(control, 'maxHeight', this.maxHeight());
+      syncProp(control, 'topClearance', this.topClearance());
+      syncProp(control, 'bottomOffset', this.bottomOffset());
+      syncProp(control, 'safeArea', this.safeArea());
+      syncProp(control, 'desktopMaxWidth', this.desktopMaxWidth());
+      syncProp(control, 'minWidth', this.minWidth());
+      syncProp(control, 'align', this.align());
+      syncProp(control, 'swipeable', this.swipeable());
+      syncProp(control, 'distanceThreshold', this.distanceThreshold());
+      syncProp(control, 'velocityThreshold', this.velocityThreshold());
     });
   }
 
   protected handleonBeforeOpen(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<WarBottomSheetLifecycleDetail>;
 
     this.beforeOpen.emit(customEvent);
   }
 
   protected handleonBeforeClose(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<WarBottomSheetLifecycleDetail>;
 
     this.beforeCloseEvent.emit(customEvent);
   }
 
   protected handleonOpenChange(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<WarBottomSheetOpenChangeDetail>;
 
     this.openChangeEvent.emit(customEvent);
@@ -511,12 +411,14 @@ export class WarBottomSheet {
   }
 
   protected handleonOpening(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<WarBottomSheetLifecycleDetail>;
 
     this.opening.emit(customEvent);
   }
 
   protected handleonAfterOpen(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<WarBottomSheetLifecycleDetail>;
 
     this.afterOpen.emit(customEvent);
@@ -529,12 +431,14 @@ export class WarBottomSheet {
   }
 
   protected handleonAfterClose(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<WarBottomSheetLifecycleDetail>;
 
     this.afterClose.emit(customEvent);
   }
 
   protected handleonDismissAttempt(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<WarBottomSheetLifecycleDetail>;
 
     this.dismissAttempt.emit(customEvent);

@@ -59,6 +59,33 @@ export interface MaskResult {
   caret: number;
 }
 
+/** Finds the slot a character lands in: gathers the literals before it and skips optional segments it does not fit. */
+function getTargetSlot(
+  layout: MaskSlot[],
+  from: number,
+  char: string,
+): { target: number; literals: string; slot: MaskSlot | undefined } {
+  let target = from;
+  let literals = '';
+  while (target < layout.length && layout[target]?.literal !== undefined) {
+    literals += layout[target]?.literal;
+    target++;
+  }
+  let slot = layout[target];
+  // An optional segment that does not accept the character is skipped.
+  while (slot?.optional && slot.token && !slot.token.test(char)) {
+    const skip: number = slot.optional;
+    let after = target;
+    while (layout[after]?.optional === skip) after++;
+    literals = '';
+    while (layout[after] && layout[after]?.literal !== undefined)
+      literals += layout[after++]?.literal;
+    target = after;
+    slot = layout[target];
+  }
+  return { target, literals, slot };
+}
+
 /** Applies `mask` to `text`; literals typed by the user are skipped, never doubled. */
 export function applyMask(
   text: string,
@@ -74,24 +101,7 @@ export function applyMask(
   // Literal characters of the current gap already present in the text.
   let seen = 0;
   for (const char of text) {
-    let target = next;
-    let literals = '';
-    while (target < layout.length && layout[target]?.literal !== undefined) {
-      literals += layout[target]?.literal;
-      target++;
-    }
-    let slot = layout[target];
-    // An optional segment that does not accept the character is skipped.
-    while (slot?.optional && slot.token && !slot.token.test(char)) {
-      const skip: number = slot.optional;
-      let after = target;
-      while (layout[after]?.optional === skip) after++;
-      literals = '';
-      while (layout[after] && layout[after]?.literal !== undefined)
-        literals += layout[after++]?.literal;
-      target = after;
-      slot = layout[target];
-    }
+    const { target, literals, slot } = getTargetSlot(layout, next, char);
     if (!slot?.token) {
       rejected++;
       continue;
@@ -169,10 +179,8 @@ export function count(text: string, mode: CountMode): number {
   return Array.from(new Intl.Segmenter().segment(text)).length;
 }
 
-/** Normalises every line ending to LF. */
-export function normaliseLineEndings(text: string): string {
-  return text.replace(/\r\n?/g, '\n');
-}
+export { formatLineEndings as normaliseLineEndings } from '../../functions/data/format-line-endings.js';
+
 
 export type CounterFormat = 'used' | 'remaining';
 

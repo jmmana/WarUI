@@ -18,6 +18,7 @@ import type {
   WarDrawerStateDetail,
   WarDrawerSwipeDetail,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -27,6 +28,40 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  contentBehavior?: WarDrawerContentBehavior;
+  contentTarget?: HTMLElement | undefined;
+  expandOnHover?: boolean;
+  modeMap?: WarDrawerModeMap | undefined;
+  collapseThreshold?: number;
+  restoreScroll?: boolean;
+  stagger?: boolean;
+  swipeToClose?: boolean;
+  edgeSwipe?: boolean;
+  edgeSize?: number;
+  swipeThreshold?: number;
+  velocityThreshold?: number;
+  dragRegion?: WarDrawerDragRegion;
+  initialFocus?: string;
+  hotkey?: string;
+  announce?: boolean;
+  modeBasis?: WarDrawerModeBasis;
+  closeOnModeChange?: boolean;
+  closeOnNavigate?: boolean;
+  publishOffsets?: boolean;
+  unstyled?: boolean;
+  hash?: string;
+  closeOnBack?: boolean;
+  keyboardAware?: boolean;
+  directionSource?: 'locale' | 'content' | 'both';
+  directionSelector?: string;
+  a11yWarnings?: 'warn' | 'off';
+  velocitySettle?: boolean;
+  mountStrategy?: 'eager' | 'lazy' | 'onIntent';
+  loadContent?: (() => Promise<Node | string>) | undefined;
+  fallback?: string;
+  contentState?: 'idle' | 'loading' | 'ready' | 'error';
+  scrolledToEnd?: boolean;
+  testId?: string;
   open?: boolean;
   defaultOpen?: boolean;
   controlled?: boolean;
@@ -61,40 +96,6 @@ type NativeElement = HTMLElement & {
   snapPoints?: string;
   snapIndex?: number;
   scrollLock?: boolean;
-  contentBehavior?: WarDrawerContentBehavior;
-  contentTarget?: HTMLElement | undefined;
-  expandOnHover?: boolean;
-  modeMap?: WarDrawerModeMap | undefined;
-  collapseThreshold?: number;
-  restoreScroll?: boolean;
-  stagger?: boolean;
-  swipeToClose?: boolean;
-  edgeSwipe?: boolean;
-  edgeSize?: number;
-  swipeThreshold?: number;
-  velocityThreshold?: number;
-  dragRegion?: WarDrawerDragRegion;
-  initialFocus?: string;
-  hotkey?: string;
-  announce?: boolean;
-  modeBasis?: WarDrawerModeBasis;
-  closeOnModeChange?: boolean;
-  closeOnNavigate?: boolean;
-  publishOffsets?: boolean;
-  unstyled?: boolean;
-  hash?: string;
-  closeOnBack?: boolean;
-  keyboardAware?: boolean;
-  directionSource?: 'locale' | 'content' | 'both';
-  directionSelector?: string;
-  a11yWarnings?: 'warn' | 'off';
-  testId?: string;
-  velocitySettle?: boolean;
-  mountStrategy?: 'eager' | 'lazy' | 'onIntent';
-  loadContent?: (() => Promise<Node | string>) | undefined;
-  fallback?: string;
-  contentState?: 'idle' | 'loading' | 'ready' | 'error';
-  scrolledToEnd?: boolean;
   bodyScroll?: number;
 };
 
@@ -102,6 +103,56 @@ export const WarDrawer = defineComponent({
   name: 'WarDrawer',
   inheritAttrs: false,
   props: {
+    contentBehavior: {
+      type: null as unknown as PropType<WarDrawerContentBehavior>,
+    },
+    contentTarget: {
+      type: null as unknown as PropType<HTMLElement | undefined>,
+    },
+    expandOnHover: { type: Boolean, default: undefined },
+    modeMap: {
+      type: null as unknown as PropType<WarDrawerModeMap | undefined>,
+    },
+    collapseThreshold: Number,
+    restoreScroll: { type: Boolean, default: undefined },
+    stagger: { type: Boolean, default: undefined },
+    swipeToClose: { type: Boolean, default: undefined },
+    edgeSwipe: { type: Boolean, default: undefined },
+    edgeSize: Number,
+    swipeThreshold: Number,
+    velocityThreshold: Number,
+    dragRegion: { type: null as unknown as PropType<WarDrawerDragRegion> },
+    initialFocus: String,
+    hotkey: String,
+    announce: { type: Boolean, default: undefined },
+    modeBasis: { type: null as unknown as PropType<WarDrawerModeBasis> },
+    closeOnModeChange: { type: Boolean, default: undefined },
+    closeOnNavigate: { type: Boolean, default: undefined },
+    publishOffsets: { type: Boolean, default: undefined },
+    unstyled: { type: Boolean, default: undefined },
+    hash: String,
+    closeOnBack: { type: Boolean, default: undefined },
+    keyboardAware: { type: Boolean, default: undefined },
+    directionSource: {
+      type: null as unknown as PropType<'locale' | 'content' | 'both'>,
+    },
+    directionSelector: String,
+    a11yWarnings: { type: null as unknown as PropType<'warn' | 'off'> },
+    velocitySettle: { type: Boolean, default: undefined },
+    mountStrategy: {
+      type: null as unknown as PropType<'eager' | 'lazy' | 'onIntent'>,
+    },
+    loadContent: {
+      type: null as unknown as PropType<
+        (() => Promise<Node | string>) | undefined
+      >,
+    },
+    fallback: String,
+    contentState: {
+      type: null as unknown as PropType<'idle' | 'loading' | 'ready' | 'error'>,
+    },
+    scrolledToEnd: { type: Boolean, default: undefined },
+    testId: String,
     open: { type: Boolean, default: undefined },
     defaultOpen: { type: Boolean, default: undefined },
     controlled: { type: Boolean, default: undefined },
@@ -138,56 +189,6 @@ export const WarDrawer = defineComponent({
     snapPoints: String,
     snapIndex: Number,
     scrollLock: { type: Boolean, default: undefined },
-    contentBehavior: {
-      type: null as unknown as PropType<WarDrawerContentBehavior>,
-    },
-    contentTarget: {
-      type: null as unknown as PropType<HTMLElement | undefined>,
-    },
-    expandOnHover: { type: Boolean, default: undefined },
-    modeMap: {
-      type: null as unknown as PropType<WarDrawerModeMap | undefined>,
-    },
-    collapseThreshold: Number,
-    restoreScroll: { type: Boolean, default: undefined },
-    stagger: { type: Boolean, default: undefined },
-    swipeToClose: { type: Boolean, default: undefined },
-    edgeSwipe: { type: Boolean, default: undefined },
-    edgeSize: Number,
-    swipeThreshold: Number,
-    velocityThreshold: Number,
-    dragRegion: { type: null as unknown as PropType<WarDrawerDragRegion> },
-    initialFocus: String,
-    hotkey: String,
-    announce: { type: Boolean, default: undefined },
-    modeBasis: { type: null as unknown as PropType<WarDrawerModeBasis> },
-    closeOnModeChange: { type: Boolean, default: undefined },
-    closeOnNavigate: { type: Boolean, default: undefined },
-    publishOffsets: { type: Boolean, default: undefined },
-    unstyled: { type: Boolean, default: undefined },
-    hash: String,
-    closeOnBack: { type: Boolean, default: undefined },
-    keyboardAware: { type: Boolean, default: undefined },
-    directionSource: {
-      type: null as unknown as PropType<'locale' | 'content' | 'both'>,
-    },
-    directionSelector: String,
-    a11yWarnings: { type: null as unknown as PropType<'warn' | 'off'> },
-    testId: String,
-    velocitySettle: { type: Boolean, default: undefined },
-    mountStrategy: {
-      type: null as unknown as PropType<'eager' | 'lazy' | 'onIntent'>,
-    },
-    loadContent: {
-      type: null as unknown as PropType<
-        (() => Promise<Node | string>) | undefined
-      >,
-    },
-    fallback: String,
-    contentState: {
-      type: null as unknown as PropType<'idle' | 'loading' | 'ready' | 'error'>,
-    },
-    scrolledToEnd: { type: Boolean, default: undefined },
     bodyScroll: Number,
   },
   emits: {
@@ -243,108 +244,75 @@ export const WarDrawer = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.open !== undefined) node.open = props.open;
-        if (props.defaultOpen !== undefined)
-          node.defaultOpen = props.defaultOpen;
-        if (props.controlled !== undefined) node.controlled = props.controlled;
-        if (props.placement !== undefined) node.placement = props.placement;
-        if (props.mode !== undefined) node.mode = props.mode;
-        if (props.backdrop !== undefined) node.backdrop = props.backdrop;
-        if (props.contained !== undefined) node.contained = props.contained;
-        if (props.size !== undefined) node.size = props.size;
-        if (props.minSize !== undefined) node.minSize = props.minSize;
-        if (props.maxSize !== undefined) node.maxSize = props.maxSize;
-        if (props.viewportGutter !== undefined)
-          node.viewportGutter = props.viewportGutter;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.closeLabel !== undefined) node.closeLabel = props.closeLabel;
-        if (props.noCloseButton !== undefined)
-          node.noCloseButton = props.noCloseButton;
-        if (props.noEscapeClose !== undefined)
-          node.noEscapeClose = props.noEscapeClose;
-        if (props.noBackdropClose !== undefined)
-          node.noBackdropClose = props.noBackdropClose;
-        if (props.animation !== undefined) node.animation = props.animation;
-        if (props.animateOnMount !== undefined)
-          node.animateOnMount = props.animateOnMount;
-        if (props.keepMounted !== undefined)
-          node.keepMounted = props.keepMounted;
-        if (props.destroyOnClose !== undefined)
-          node.destroyOnClose = props.destroyOnClose;
-        if (props.hookTimeout !== undefined)
-          node.hookTimeout = props.hookTimeout;
-        if (props.heading !== undefined) node.heading = props.heading;
-        if (props.description !== undefined)
-          node.description = props.description;
-        if (props.loading !== undefined) node.loading = props.loading;
-        if (props.resizable !== undefined) node.resizable = props.resizable;
-        if (props.resizeLabel !== undefined)
-          node.resizeLabel = props.resizeLabel;
-        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
-        if (props.sizeMap !== undefined) node.sizeMap = props.sizeMap;
-        if (props.fullscreen !== undefined) node.fullscreen = props.fullscreen;
-        if (props.collapsed !== undefined) node.collapsed = props.collapsed;
-        if (props.railSize !== undefined) node.railSize = props.railSize;
-        if (props.snapPoints !== undefined) node.snapPoints = props.snapPoints;
-        if (props.snapIndex !== undefined) node.snapIndex = props.snapIndex;
-        if (props.scrollLock !== undefined) node.scrollLock = props.scrollLock;
-        if (props.contentBehavior !== undefined)
-          node.contentBehavior = props.contentBehavior;
-        if (props.contentTarget !== undefined)
-          node.contentTarget = props.contentTarget;
-        if (props.expandOnHover !== undefined)
-          node.expandOnHover = props.expandOnHover;
-        if (props.modeMap !== undefined) node.modeMap = props.modeMap;
-        if (props.collapseThreshold !== undefined)
-          node.collapseThreshold = props.collapseThreshold;
-        if (props.restoreScroll !== undefined)
-          node.restoreScroll = props.restoreScroll;
-        if (props.stagger !== undefined) node.stagger = props.stagger;
-        if (props.swipeToClose !== undefined)
-          node.swipeToClose = props.swipeToClose;
-        if (props.edgeSwipe !== undefined) node.edgeSwipe = props.edgeSwipe;
-        if (props.edgeSize !== undefined) node.edgeSize = props.edgeSize;
-        if (props.swipeThreshold !== undefined)
-          node.swipeThreshold = props.swipeThreshold;
-        if (props.velocityThreshold !== undefined)
-          node.velocityThreshold = props.velocityThreshold;
-        if (props.dragRegion !== undefined) node.dragRegion = props.dragRegion;
-        if (props.initialFocus !== undefined)
-          node.initialFocus = props.initialFocus;
-        if (props.hotkey !== undefined) node.hotkey = props.hotkey;
-        if (props.announce !== undefined) node.announce = props.announce;
-        if (props.modeBasis !== undefined) node.modeBasis = props.modeBasis;
-        if (props.closeOnModeChange !== undefined)
-          node.closeOnModeChange = props.closeOnModeChange;
-        if (props.closeOnNavigate !== undefined)
-          node.closeOnNavigate = props.closeOnNavigate;
-        if (props.publishOffsets !== undefined)
-          node.publishOffsets = props.publishOffsets;
-        if (props.unstyled !== undefined) node.unstyled = props.unstyled;
-        if (props.hash !== undefined) node.hash = props.hash;
-        if (props.closeOnBack !== undefined)
-          node.closeOnBack = props.closeOnBack;
-        if (props.keyboardAware !== undefined)
-          node.keyboardAware = props.keyboardAware;
-        if (props.directionSource !== undefined)
-          node.directionSource = props.directionSource;
-        if (props.directionSelector !== undefined)
-          node.directionSelector = props.directionSelector;
-        if (props.a11yWarnings !== undefined)
-          node.a11yWarnings = props.a11yWarnings;
-        if (props.testId !== undefined) node.testId = props.testId;
-        if (props.velocitySettle !== undefined)
-          node.velocitySettle = props.velocitySettle;
-        if (props.mountStrategy !== undefined)
-          node.mountStrategy = props.mountStrategy;
-        if (props.loadContent !== undefined)
-          node.loadContent = props.loadContent;
-        if (props.fallback !== undefined) node.fallback = props.fallback;
-        if (props.contentState !== undefined)
-          node.contentState = props.contentState;
-        if (props.scrolledToEnd !== undefined)
-          node.scrolledToEnd = props.scrolledToEnd;
-        if (props.bodyScroll !== undefined) node.bodyScroll = props.bodyScroll;
+        syncProp(node, 'contentBehavior', props.contentBehavior);
+        syncProp(node, 'contentTarget', props.contentTarget);
+        syncProp(node, 'expandOnHover', props.expandOnHover);
+        syncProp(node, 'modeMap', props.modeMap);
+        syncProp(node, 'collapseThreshold', props.collapseThreshold);
+        syncProp(node, 'restoreScroll', props.restoreScroll);
+        syncProp(node, 'stagger', props.stagger);
+        syncProp(node, 'swipeToClose', props.swipeToClose);
+        syncProp(node, 'edgeSwipe', props.edgeSwipe);
+        syncProp(node, 'edgeSize', props.edgeSize);
+        syncProp(node, 'swipeThreshold', props.swipeThreshold);
+        syncProp(node, 'velocityThreshold', props.velocityThreshold);
+        syncProp(node, 'dragRegion', props.dragRegion);
+        syncProp(node, 'initialFocus', props.initialFocus);
+        syncProp(node, 'hotkey', props.hotkey);
+        syncProp(node, 'announce', props.announce);
+        syncProp(node, 'modeBasis', props.modeBasis);
+        syncProp(node, 'closeOnModeChange', props.closeOnModeChange);
+        syncProp(node, 'closeOnNavigate', props.closeOnNavigate);
+        syncProp(node, 'publishOffsets', props.publishOffsets);
+        syncProp(node, 'unstyled', props.unstyled);
+        syncProp(node, 'hash', props.hash);
+        syncProp(node, 'closeOnBack', props.closeOnBack);
+        syncProp(node, 'keyboardAware', props.keyboardAware);
+        syncProp(node, 'directionSource', props.directionSource);
+        syncProp(node, 'directionSelector', props.directionSelector);
+        syncProp(node, 'a11yWarnings', props.a11yWarnings);
+        syncProp(node, 'velocitySettle', props.velocitySettle);
+        syncProp(node, 'mountStrategy', props.mountStrategy);
+        syncProp(node, 'loadContent', props.loadContent);
+        syncProp(node, 'fallback', props.fallback);
+        syncProp(node, 'contentState', props.contentState);
+        syncProp(node, 'scrolledToEnd', props.scrolledToEnd);
+        syncProp(node, 'testId', props.testId);
+        syncProp(node, 'open', props.open);
+        syncProp(node, 'defaultOpen', props.defaultOpen);
+        syncProp(node, 'controlled', props.controlled);
+        syncProp(node, 'placement', props.placement);
+        syncProp(node, 'mode', props.mode);
+        syncProp(node, 'backdrop', props.backdrop);
+        syncProp(node, 'contained', props.contained);
+        syncProp(node, 'size', props.size);
+        syncProp(node, 'minSize', props.minSize);
+        syncProp(node, 'maxSize', props.maxSize);
+        syncProp(node, 'viewportGutter', props.viewportGutter);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'closeLabel', props.closeLabel);
+        syncProp(node, 'noCloseButton', props.noCloseButton);
+        syncProp(node, 'noEscapeClose', props.noEscapeClose);
+        syncProp(node, 'noBackdropClose', props.noBackdropClose);
+        syncProp(node, 'animation', props.animation);
+        syncProp(node, 'animateOnMount', props.animateOnMount);
+        syncProp(node, 'keepMounted', props.keepMounted);
+        syncProp(node, 'destroyOnClose', props.destroyOnClose);
+        syncProp(node, 'hookTimeout', props.hookTimeout);
+        syncProp(node, 'heading', props.heading);
+        syncProp(node, 'description', props.description);
+        syncProp(node, 'loading', props.loading);
+        syncProp(node, 'resizable', props.resizable);
+        syncProp(node, 'resizeLabel', props.resizeLabel);
+        syncProp(node, 'persistKey', props.persistKey);
+        syncProp(node, 'sizeMap', props.sizeMap);
+        syncProp(node, 'fullscreen', props.fullscreen);
+        syncProp(node, 'collapsed', props.collapsed);
+        syncProp(node, 'railSize', props.railSize);
+        syncProp(node, 'snapPoints', props.snapPoints);
+        syncProp(node, 'snapIndex', props.snapIndex);
+        syncProp(node, 'scrollLock', props.scrollLock);
+        syncProp(node, 'bodyScroll', props.bodyScroll);
       },
       { flush: 'post' },
     );
@@ -368,16 +336,19 @@ export const WarDrawer = defineComponent({
           'on:war-before-open': (
             event: CustomEvent<WarDrawerLifecycleDetail>,
           ) => {
+            if (event.target !== event.currentTarget) return;
             emit('before-open', event);
           },
           'on:war-before-close': (
             event: CustomEvent<WarDrawerLifecycleDetail>,
           ) => {
+            if (event.target !== event.currentTarget) return;
             emit('before-close', event);
           },
           'on:war-open-change': (
             event: CustomEvent<WarDrawerOpenChangeDetail>,
           ) => {
+            if (event.target !== event.currentTarget) return;
             emit('open-change', event);
             // Ignore events of nested elements and cancelled changes.
             if (event.target !== event.currentTarget || event.defaultPrevented)
@@ -390,11 +361,13 @@ export const WarDrawer = defineComponent({
           'on:war-after-open': (
             event: CustomEvent<WarDrawerLifecycleDetail>,
           ) => {
+            if (event.target !== event.currentTarget) return;
             emit('after-open', event);
           },
           'on:war-after-close': (
             event: CustomEvent<WarDrawerLifecycleDetail>,
           ) => {
+            if (event.target !== event.currentTarget) return;
             emit('after-close', event);
           },
           'on:war-state-change': (event: CustomEvent<WarDrawerStateDetail>) => {

@@ -19,6 +19,8 @@ test('F10 async activation recovers from rejection and ignores repeats', async (
       }),
   );
   button.onSettled = vi.fn();
+  // The activation feature loads on demand once onActivate is set.
+  await button.updateComplete;
   button.click();
   await button.updateComplete;
   expect(button.getState().state).toBe('loading');

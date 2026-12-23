@@ -1,0 +1,213 @@
+import { registerDataViewFeatures } from './features.js';
+import { type WarDataViewJsonOptions, type ExportTable, type Host, type WarDataViewExportOptions, type WarDataViewExportResult, buildTable, type WarDataViewExporter, exporters, toCsv, scopeItems, getExportRowCount, registerExporter } from './exportdata-csv.js';
+
+function grouped(
+  records: Record<string, unknown>[],
+  by: string,
+): Record<string, Record<string, unknown>[]> {
+  const out: Record<string, Record<string, unknown>[]> = {};
+  for (const record of records) (out[String(record[by])] ??= []).push(record);
+  return out;
+}
+
+
+function jsonValue(value: unknown, json: WarDataViewJsonOptions): unknown {
+  if (value instanceof Date)
+    return json.dateFormat === 'epoch' ? value.getTime() : value.toISOString();
+  return value;
+}
+
+
+function toJson(table: ExportTable): {
+  content: string;
+  mimeType: string;
+  extension: string;
+} {
+  const json = table.options.jsonOptions ?? {};
+  const records = table.rows.map((row) =>
+    Object.fromEntries(
+      row.map((cell, index) => [
+        table.columns[index]!.field,
+        jsonValue(cell, json),
+      ]),
+    ),
+  );
+  let body: unknown = records;
+  if (json.shape === 'grouped') {
+    const by = table.options.groupBy as string | undefined;
+    body = by ? grouped(records, by) : { all: records };
+  }
+  if (json.includeMeta)
+    body = {
+      meta: {
+        count: records.length,
+        exportedAt: new Date().toISOString(),
+        columns: table.columns.map((c) => c.field),
+      },
+      data: body,
+    };
+  return {
+    content: JSON.stringify(body, null, json.space),
+    mimeType: 'application/json',
+    extension: 'json',
+  };
+}
+
+
+export function exportData(
+  host: Host,
+  options: WarDataViewExportOptions = {},
+): WarDataViewExportResult | undefined {
+  const format = options.format ?? 'csv';
+  const table = buildTable(host, options);
+  const before = host.emit(
+    'before-export',
+    { format, scope: options.scope ?? 'view', rowCount: table.rows.length },
+    { cancelable: true },
+  );
+  if (before === false) return undefined;
+  const run: WarDataViewExporter | undefined =
+    exporters.get(format) ??
+    (format === 'json' ? toJson : format === 'csv' ? toCsv : undefined);
+  if (!run)
+    throw new Error(`WarDataView: no exporter registered for "${format}"`);
+  const out = run(table);
+  const name = options.fileName ?? options.csvOptions?.fileName ?? 'export';
+  const result: WarDataViewExportResult = {
+    content: out.content,
+    ...((out as { bytes?: Uint8Array }).bytes
+      ? { bytes: (out as { bytes: Uint8Array }).bytes }
+      : {}),
+    mimeType: out.mimeType,
+    fileName: `${name}.${out.extension}`,
+    rowCount: table.rows.length,
+    format,
+  };
+  if (options.download) downloadResult(result);
+  host.emit('after-export', {
+    format,
+    fileName: result.fileName,
+    rowCount: result.rowCount,
+  });
+  return result;
+}
+
+
+export interface WarDataViewExportSource {
+  total: number;
+  fetchForExport(range: {
+    start: number;
+    end: number;
+    signal: AbortSignal;
+  }): Promise<Record<string, unknown>[]>;
+}
+
+export interface WarDataViewAsyncExportOptions extends WarDataViewExportOptions {
+  chunkSize?: number;
+  signal?: AbortSignal;
+  /** Remote rows; without it the local scope is chunked. */
+  source?: WarDataViewExportSource;
+}
+
+
+const tick = (): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, 0));
+
+
+/** Exports in chunks with progress events and cancellation through an AbortSignal. */
+export async function exportDataAsync(
+  host: Host,
+  options: WarDataViewAsyncExportOptions = {},
+): Promise<WarDataViewExportResult | undefined> {
+  const chunk = Math.max(1, options.chunkSize ?? 1000);
+  const controller = new AbortController();
+  const outer = options.signal;
+  const forward = (): void => controller.abort();
+  outer?.addEventListener('abort', forward, { once: true });
+  const cancelled = (done: number, total: number): never => {
+    host.emit('export-cancelled', { done, total });
+    throw new DOMException('Export cancelled', 'AbortError');
+  };
+  try {
+    const { format, result }: { format: string; result: WarDataViewExportResult; } = await computeSource(options, host, chunk, controller, outer, cancelled);
+    host.emit('after-export', {
+      format,
+      fileName: result.fileName,
+      rowCount: result.rowCount,
+    });
+    return result;
+  } finally {
+    outer?.removeEventListener('abort', forward);
+  }
+}
+
+
+/** Computes source for exportDataAsync. */
+async function computeSource(options: WarDataViewAsyncExportOptions, host: Host, chunk: number, controller: AbortController, outer: AbortSignal | undefined, cancelled: (done: number, total: number) => never) {
+  const source = options.source ?? (host.stateOptions?.exportSource as WarDataViewExportSource | undefined);
+  const local = source ? [] : scopeItems(host, options.scope ?? 'view');
+  const total = source ? source.total : local.length;
+  const rows: unknown[][] = [];
+  const items: Record<string, unknown>[] = [];
+  let table: ExportTable | undefined;
+  for (let start = 0; start < Math.max(total, 1); start += chunk) {
+    if (controller.signal.aborted || outer?.aborted) cancelled(start, total);
+    const end = Math.min(total, start + chunk);
+    const slice = source
+      ? await source.fetchForExport({ start, end, signal: controller.signal })
+      : local.slice(start, end);
+    if (controller.signal.aborted || outer?.aborted) cancelled(start, total);
+    const part = buildTable(host, { ...options, items: slice });
+    table ??= part;
+    rows.push(...part.rows);
+    items.push(...part.items);
+    host.emit('export-progress', { done: end, total });
+    await tick();
+  }
+  const full: ExportTable = {
+    ...(table ?? buildTable(host, { ...options, items: [] })),
+    rows,
+    items,
+    options,
+  };
+  const format = options.format ?? 'csv';
+  const run: WarDataViewExporter | undefined = exporters.get(format) ??
+    (format === 'json' ? toJson : format === 'csv' ? toCsv : undefined);
+  if (!run)
+    throw new Error(`WarDataView: no exporter registered for "${format}"`);
+  const out = run(full);
+  const result: WarDataViewExportResult = {
+    content: out.content,
+    ...((out as { bytes?: Uint8Array; }).bytes
+      ? { bytes: (out as { bytes: Uint8Array; }).bytes }
+      : {}),
+    mimeType: out.mimeType,
+    fileName: `${options.fileName ?? 'export'}.${out.extension}`,
+    rowCount: rows.length,
+    format,
+  };
+  if (options.download) downloadResult(result);
+  return { format, result };
+}
+
+function downloadResult(result: WarDataViewExportResult): void {
+  const url = URL.createObjectURL(
+    new Blob([(result.bytes as BlobPart | undefined) ?? result.content], {
+      type: result.mimeType,
+    }),
+  );
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = result.fileName;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+
+registerDataViewFeatures({
+  exportData,
+  exportDataAsync,
+  getExportRowCount,
+  registerExporter,
+  buildExportTable: buildTable,
+});

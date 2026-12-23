@@ -1,0 +1,165 @@
+import { css } from 'lit';
+
+/** Host, label, input field, and floating-label styles for WarNumericTextBox. */
+export const numericLayoutStyles = css`
+    :host {
+      display: inline-block;
+    }
+    label {
+      display: block;
+    }
+    input {
+      font: inherit;
+      font-size: calc(1em * var(--war-numeric-text-box-font-scale, 1));
+      color: var(--war-numeric-text-box-color, inherit);
+      background: color-mix(
+        in srgb,
+        var(--war-numeric-text-box-scale-color, transparent)
+          var(--war-numeric-text-box-scale-mix, 0%),
+        var(--war-numeric-text-box-background, var(--war-color-surface, Canvas))
+      );
+      border: 1px solid
+        var(--war-numeric-text-box-border, var(--war-color-border, GrayText));
+      border-radius: var(
+        --war-numeric-text-box-radius,
+        var(--war-radius-sm, 4px)
+      );
+      padding: var(--war-numeric-text-box-padding, 0.4em 0.55em);
+      inline-size: 100%;
+      min-block-size: 44px;
+    }
+    input:disabled {
+      opacity: 0.6;
+    }
+    :host([size='sm']) input {
+      min-block-size: 32px;
+      font-size: 0.875em;
+    }
+    :host([size='lg']) input {
+      min-block-size: 56px;
+      font-size: 1.2em;
+    }
+    :host([align='center']) input {
+      text-align: center;
+    }
+    :host([align='end']) input {
+      text-align: end;
+    }
+    :host([tabular-nums]) input {
+      font-variant-numeric: tabular-nums;
+    }
+    :host([invalid]) input {
+      border-color: var(--war-color-danger, currentColor);
+    }
+    :host([warning]) input {
+      border-color: var(--war-color-warning, currentColor);
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 0.25em;
+    }
+    .row button {
+      font: inherit;
+      color: inherit;
+      background: var(--war-color-surface, Canvas);
+      border: 1px solid var(--war-color-border, GrayText);
+      border-radius: var(--war-radius-sm, 4px);
+      min-inline-size: 32px;
+      cursor: pointer;
+      align-self: stretch;
+    }
+    .note {
+      margin-block-start: 0.25em;
+      font-size: 0.85em;
+    }
+    .note.error {
+      color: var(--war-color-danger, currentColor);
+    }
+    .note.warning {
+      color: var(--war-color-warning, currentColor);
+    }
+    .live {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    :host([plaintext]) input {
+      border-color: transparent;
+      background: transparent;
+      padding-inline: 0;
+    }
+    .valid {
+      align-self: center;
+      color: var(--war-color-success, currentColor);
+    }
+    .bar {
+      block-size: 4px;
+      margin-block-start: 0.25em;
+      border-radius: var(--war-radius-sm, 4px);
+      background: var(--war-color-border, GrayText);
+      overflow: hidden;
+    }
+    .fill {
+      block-size: 100%;
+      background: var(--war-color-primary, Highlight);
+    }
+    .range {
+      inline-size: 100%;
+      margin: 0.25em 0 0;
+    }
+    .converted {
+      font-size: 0.85em;
+      opacity: 0.8;
+    }
+    :host([cell]) input {
+      border-radius: 0;
+      min-block-size: 32px;
+      padding: 0.2em 0.4em;
+    }
+    :host([cell]:not(:focus-within)) input {
+      border-color: transparent;
+    }
+    label.low {
+      opacity: 0.7;
+    }
+    :host([label-position='hidden']) label {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    :host([label-position='start']) {
+      display: inline-grid;
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      column-gap: 0.6em;
+    }
+    :host([label-position='start']) .row,
+    :host([label-position='start']) .note,
+    :host([label-position='start']) .caption {
+      grid-column: 2;
+    }
+    :host([label-position='floating']) {
+      position: relative;
+      padding-block-start: 0.9em;
+    }
+    :host([label-position='floating']) label {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-start: 0.6em;
+      font-size: 0.75em;
+      background: var(--war-color-surface, Canvas);
+      padding-inline: 0.25em;
+      transition: transform var(--war-duration-fast, 120ms);
+    }
+    :host([label-position='floating']) label.low {
+      transform: translateY(1.6em) scale(1.3);
+      transform-origin: left;
+      pointer-events: none;
+    }
+    slot[name='start'],
+`;

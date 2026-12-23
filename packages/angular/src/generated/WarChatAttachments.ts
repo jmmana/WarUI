@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type { ChatAttachment, WarChatExtraMessages } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -57,24 +58,15 @@ export class WarChatAttachments {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const items = this.items();
-      if (items !== undefined) control.items = items;
-      const accept = this.accept();
-      if (accept !== undefined) control.accept = accept;
-      const maxSize = this.maxSize();
-      if (maxSize !== undefined) control.maxSize = maxSize;
-      const maxCount = this.maxCount();
-      if (maxCount !== undefined) control.maxCount = maxCount;
-      const multiple = this.multiple();
-      if (multiple !== undefined) control.multiple = multiple;
-      const dragging = this.dragging();
-      if (dragging !== undefined) control.dragging = dragging;
-      const notice = this.notice();
-      if (notice !== undefined) control.notice = notice;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const labels = this.labels();
-      if (labels !== undefined) control.labels = labels;
+      syncProp(control, 'items', this.items());
+      syncProp(control, 'accept', this.accept());
+      syncProp(control, 'maxSize', this.maxSize());
+      syncProp(control, 'maxCount', this.maxCount());
+      syncProp(control, 'multiple', this.multiple());
+      syncProp(control, 'dragging', this.dragging());
+      syncProp(control, 'notice', this.notice());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'labels', this.labels());
     });
   }
 

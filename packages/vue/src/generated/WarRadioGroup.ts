@@ -5,6 +5,7 @@ import type {
   WarRadioGroupOption,
   WarRadioGroupValidator,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -14,6 +15,49 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  exclusive?: string;
+  persistKey?: string;
+  sensitive?: boolean;
+  saveChoice?: ((value: string) => Promise<void>) | undefined;
+  busy?: boolean;
+  submitValue?: ((value: string) => string) | undefined;
+  loadItems?:
+    | ((signal: AbortSignal) => Promise<readonly WarRadioGroupOption[]>)
+    | undefined;
+  cacheKey?: string;
+  loading?: boolean;
+  errorState?: string;
+  searchable?: boolean;
+  filter?: string;
+  sortBy?: 'none' | 'label' | 'value' | 'price';
+  comparer?:
+    ((a: WarRadioGroupOption, b: WarRadioGroupOption) => number) | undefined;
+  virtual?: boolean;
+  itemHeight?: number;
+  maxItems?: number;
+  presets?: Readonly<Record<string, string>> | undefined;
+  summary?: boolean;
+  summaryTemplate?:
+    ((option: WarRadioGroupOption | undefined) => unknown) | undefined;
+  historyLimit?: number;
+  announce?: 'off' | 'polite' | 'verbose';
+  textAlternative?: 'none' | 'hidden' | 'visible';
+  motion?: 'auto' | 'reduce' | 'full';
+  theme?: '' | 'high-contrast';
+  palette?: '' | 'semantic' | 'safe';
+  fontScale?: number;
+  messages?: WarRadioGroupMessages | undefined;
+  locale?: string;
+  currency?: string;
+  unit?: string;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  numberingSystem?: string;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  testId?: string;
+  clock?: () => number;
+  debug?: boolean;
   options?: readonly WarRadioGroupOption[] | undefined;
   label?: string;
   hint?: string;
@@ -75,49 +119,6 @@ type NativeElement = HTMLElement & {
   asyncValidator?: ((value: string) => Promise<string>) | undefined;
   warn?: WarRadioGroupValidator | undefined;
   parent?: string;
-  exclusive?: string;
-  persistKey?: string;
-  sensitive?: boolean;
-  saveChoice?: ((value: string) => Promise<void>) | undefined;
-  busy?: boolean;
-  submitValue?: ((value: string) => string) | undefined;
-  loadItems?:
-    | ((signal: AbortSignal) => Promise<readonly WarRadioGroupOption[]>)
-    | undefined;
-  cacheKey?: string;
-  loading?: boolean;
-  errorState?: string;
-  searchable?: boolean;
-  filter?: string;
-  sortBy?: 'none' | 'label' | 'value' | 'price';
-  comparer?:
-    ((a: WarRadioGroupOption, b: WarRadioGroupOption) => number) | undefined;
-  virtual?: boolean;
-  itemHeight?: number;
-  maxItems?: number;
-  presets?: Readonly<Record<string, string>> | undefined;
-  summary?: boolean;
-  summaryTemplate?:
-    ((option: WarRadioGroupOption | undefined) => unknown) | undefined;
-  historyLimit?: number;
-  announce?: 'off' | 'polite' | 'verbose';
-  textAlternative?: 'none' | 'hidden' | 'visible';
-  motion?: 'auto' | 'reduce' | 'full';
-  theme?: '' | 'high-contrast';
-  palette?: '' | 'semantic' | 'safe';
-  fontScale?: number;
-  messages?: WarRadioGroupMessages | undefined;
-  locale?: string;
-  currency?: string;
-  unit?: string;
-  numberFormat?: Intl.NumberFormatOptions | undefined;
-  dateFormat?: Intl.DateTimeFormatOptions | undefined;
-  numberingSystem?: string;
-  pseudoLocale?: boolean;
-  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
-  testId?: string;
-  clock?: () => number;
-  debug?: boolean;
   defaultValue?: string;
   name?: string;
   disabled?: boolean;
@@ -129,6 +130,86 @@ export const WarRadioGroup = defineComponent({
   name: 'WarRadioGroup',
   inheritAttrs: false,
   props: {
+    exclusive: String,
+    persistKey: String,
+    sensitive: { type: Boolean, default: undefined },
+    saveChoice: {
+      type: null as unknown as PropType<
+        ((value: string) => Promise<void>) | undefined
+      >,
+    },
+    busy: { type: Boolean, default: undefined },
+    submitValue: {
+      type: null as unknown as PropType<
+        ((value: string) => string) | undefined
+      >,
+    },
+    loadItems: {
+      type: null as unknown as PropType<
+        | ((signal: AbortSignal) => Promise<readonly WarRadioGroupOption[]>)
+        | undefined
+      >,
+    },
+    cacheKey: String,
+    loading: { type: Boolean, default: undefined },
+    errorState: String,
+    searchable: { type: Boolean, default: undefined },
+    filter: String,
+    sortBy: {
+      type: null as unknown as PropType<'none' | 'label' | 'value' | 'price'>,
+    },
+    comparer: {
+      type: null as unknown as PropType<
+        ((a: WarRadioGroupOption, b: WarRadioGroupOption) => number) | undefined
+      >,
+    },
+    virtual: { type: Boolean, default: undefined },
+    itemHeight: Number,
+    maxItems: Number,
+    presets: {
+      type: null as unknown as PropType<
+        Readonly<Record<string, string>> | undefined
+      >,
+    },
+    summary: { type: Boolean, default: undefined },
+    summaryTemplate: {
+      type: null as unknown as PropType<
+        ((option: WarRadioGroupOption | undefined) => unknown) | undefined
+      >,
+    },
+    historyLimit: Number,
+    announce: {
+      type: null as unknown as PropType<'off' | 'polite' | 'verbose'>,
+    },
+    textAlternative: {
+      type: null as unknown as PropType<'none' | 'hidden' | 'visible'>,
+    },
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
+    theme: { type: null as unknown as PropType<'' | 'high-contrast'> },
+    palette: { type: null as unknown as PropType<'' | 'semantic' | 'safe'> },
+    fontScale: Number,
+    messages: {
+      type: null as unknown as PropType<WarRadioGroupMessages | undefined>,
+    },
+    locale: String,
+    currency: String,
+    unit: String,
+    numberFormat: {
+      type: null as unknown as PropType<Intl.NumberFormatOptions | undefined>,
+    },
+    dateFormat: {
+      type: null as unknown as PropType<Intl.DateTimeFormatOptions | undefined>,
+    },
+    numberingSystem: String,
+    pseudoLocale: { type: Boolean, default: undefined },
+    writingMode: {
+      type: null as unknown as PropType<
+        'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
+      >,
+    },
+    testId: String,
+    clock: { type: null as unknown as PropType<() => number> },
+    debug: { type: Boolean, default: undefined },
     options: {
       type: null as unknown as PropType<
         readonly WarRadioGroupOption[] | undefined
@@ -228,86 +309,6 @@ export const WarRadioGroup = defineComponent({
       type: null as unknown as PropType<WarRadioGroupValidator | undefined>,
     },
     parent: String,
-    exclusive: String,
-    persistKey: String,
-    sensitive: { type: Boolean, default: undefined },
-    saveChoice: {
-      type: null as unknown as PropType<
-        ((value: string) => Promise<void>) | undefined
-      >,
-    },
-    busy: { type: Boolean, default: undefined },
-    submitValue: {
-      type: null as unknown as PropType<
-        ((value: string) => string) | undefined
-      >,
-    },
-    loadItems: {
-      type: null as unknown as PropType<
-        | ((signal: AbortSignal) => Promise<readonly WarRadioGroupOption[]>)
-        | undefined
-      >,
-    },
-    cacheKey: String,
-    loading: { type: Boolean, default: undefined },
-    errorState: String,
-    searchable: { type: Boolean, default: undefined },
-    filter: String,
-    sortBy: {
-      type: null as unknown as PropType<'none' | 'label' | 'value' | 'price'>,
-    },
-    comparer: {
-      type: null as unknown as PropType<
-        ((a: WarRadioGroupOption, b: WarRadioGroupOption) => number) | undefined
-      >,
-    },
-    virtual: { type: Boolean, default: undefined },
-    itemHeight: Number,
-    maxItems: Number,
-    presets: {
-      type: null as unknown as PropType<
-        Readonly<Record<string, string>> | undefined
-      >,
-    },
-    summary: { type: Boolean, default: undefined },
-    summaryTemplate: {
-      type: null as unknown as PropType<
-        ((option: WarRadioGroupOption | undefined) => unknown) | undefined
-      >,
-    },
-    historyLimit: Number,
-    announce: {
-      type: null as unknown as PropType<'off' | 'polite' | 'verbose'>,
-    },
-    textAlternative: {
-      type: null as unknown as PropType<'none' | 'hidden' | 'visible'>,
-    },
-    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
-    theme: { type: null as unknown as PropType<'' | 'high-contrast'> },
-    palette: { type: null as unknown as PropType<'' | 'semantic' | 'safe'> },
-    fontScale: Number,
-    messages: {
-      type: null as unknown as PropType<WarRadioGroupMessages | undefined>,
-    },
-    locale: String,
-    currency: String,
-    unit: String,
-    numberFormat: {
-      type: null as unknown as PropType<Intl.NumberFormatOptions | undefined>,
-    },
-    dateFormat: {
-      type: null as unknown as PropType<Intl.DateTimeFormatOptions | undefined>,
-    },
-    numberingSystem: String,
-    pseudoLocale: { type: Boolean, default: undefined },
-    writingMode: {
-      type: null as unknown as PropType<
-        'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
-      >,
-    },
-    testId: String,
-    clock: { type: null as unknown as PropType<() => number> },
-    debug: { type: Boolean, default: undefined },
     defaultValue: String,
     name: String,
     disabled: { type: Boolean, default: undefined },
@@ -333,123 +334,98 @@ export const WarRadioGroup = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.options !== undefined) node.options = props.options;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.hint !== undefined) node.hint = props.hint;
-        if (props.orientation !== undefined)
-          node.orientation = props.orientation;
-        if (props.variant !== undefined) node.variant = props.variant;
-        if (props.layout !== undefined) node.layout = props.layout;
-        if (props.controlled !== undefined) node.controlled = props.controlled;
-        if (props.readOnly !== undefined) node.readOnly = props.readOnly;
-        if (props.clearable !== undefined) node.clearable = props.clearable;
-        if (props.noneLabel !== undefined) node.noneLabel = props.noneLabel;
-        if (props.allowOther !== undefined) node.allowOther = props.allowOther;
-        if (props.otherText !== undefined) node.otherText = props.otherText;
-        if (props.itemTemplate !== undefined)
-          node.itemTemplate = props.itemTemplate;
-        if (props.optionId !== undefined) node.optionId = props.optionId;
-        if (props.enterToSelect !== undefined)
-          node.enterToSelect = props.enterToSelect;
-        if (props.typeahead !== undefined) node.typeahead = props.typeahead;
-        if (props.typeaheadDelay !== undefined)
-          node.typeaheadDelay = props.typeaheadDelay;
-        if (props.selectOnFocus !== undefined)
-          node.selectOnFocus = props.selectOnFocus;
-        if (props.confirmSelection !== undefined)
-          node.confirmSelection = props.confirmSelection;
-        if (props.allowDeselect !== undefined)
-          node.allowDeselect = props.allowDeselect;
-        if (props.confirmChange !== undefined)
-          node.confirmChange = props.confirmChange;
-        if (props.shortcuts !== undefined) node.shortcuts = props.shortcuts;
-        if (props.showHints !== undefined) node.showHints = props.showHints;
-        if (props.touchTargets !== undefined)
-          node.touchTargets = props.touchTargets;
-        if (props.columns !== undefined) node.columns = props.columns;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.size !== undefined) node.size = props.size;
-        if (props.indicatorPosition !== undefined)
-          node.indicatorPosition = props.indicatorPosition;
-        if (props.indicatorStyle !== undefined)
-          node.indicatorStyle = props.indicatorStyle;
-        if (props.alignItems !== undefined) node.alignItems = props.alignItems;
-        if (props.equalHeight !== undefined)
-          node.equalHeight = props.equalHeight;
-        if (props.breakpoint !== undefined) node.breakpoint = props.breakpoint;
-        if (props.labelPosition !== undefined)
-          node.labelPosition = props.labelPosition;
-        if (props.truncate !== undefined) node.truncate = props.truncate;
-        if (props.billing !== undefined) node.billing = props.billing;
-        if (props.lowLabel !== undefined) node.lowLabel = props.lowLabel;
-        if (props.highLabel !== undefined) node.highLabel = props.highLabel;
-        if (props.preset !== undefined) node.preset = props.preset;
-        if (props.unknownOption !== undefined)
-          node.unknownOption = props.unknownOption;
-        if (props.preview !== undefined) node.preview = props.preview;
-        if (props.previewTemplate !== undefined)
-          node.previewTemplate = props.previewTemplate;
-        if (props.invalid !== undefined) node.invalid = props.invalid;
-        if (props.error !== undefined) node.error = props.error;
-        if (props.showError !== undefined) node.showError = props.showError;
-        if (props.validators !== undefined) node.validators = props.validators;
-        if (props.asyncValidator !== undefined)
-          node.asyncValidator = props.asyncValidator;
-        if (props.warn !== undefined) node.warn = props.warn;
-        if (props.parent !== undefined) node.parent = props.parent;
-        if (props.exclusive !== undefined) node.exclusive = props.exclusive;
-        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
-        if (props.sensitive !== undefined) node.sensitive = props.sensitive;
-        if (props.saveChoice !== undefined) node.saveChoice = props.saveChoice;
-        if (props.busy !== undefined) node.busy = props.busy;
-        if (props.submitValue !== undefined)
-          node.submitValue = props.submitValue;
-        if (props.loadItems !== undefined) node.loadItems = props.loadItems;
-        if (props.cacheKey !== undefined) node.cacheKey = props.cacheKey;
-        if (props.loading !== undefined) node.loading = props.loading;
-        if (props.errorState !== undefined) node.errorState = props.errorState;
-        if (props.searchable !== undefined) node.searchable = props.searchable;
-        if (props.filter !== undefined) node.filter = props.filter;
-        if (props.sortBy !== undefined) node.sortBy = props.sortBy;
-        if (props.comparer !== undefined) node.comparer = props.comparer;
-        if (props.virtual !== undefined) node.virtual = props.virtual;
-        if (props.itemHeight !== undefined) node.itemHeight = props.itemHeight;
-        if (props.maxItems !== undefined) node.maxItems = props.maxItems;
-        if (props.presets !== undefined) node.presets = props.presets;
-        if (props.summary !== undefined) node.summary = props.summary;
-        if (props.summaryTemplate !== undefined)
-          node.summaryTemplate = props.summaryTemplate;
-        if (props.historyLimit !== undefined)
-          node.historyLimit = props.historyLimit;
-        if (props.announce !== undefined) node.announce = props.announce;
-        if (props.textAlternative !== undefined)
-          node.textAlternative = props.textAlternative;
-        if (props.motion !== undefined) node.motion = props.motion;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.palette !== undefined) node.palette = props.palette;
-        if (props.fontScale !== undefined) node.fontScale = props.fontScale;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.currency !== undefined) node.currency = props.currency;
-        if (props.unit !== undefined) node.unit = props.unit;
-        if (props.numberFormat !== undefined)
-          node.numberFormat = props.numberFormat;
-        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
-        if (props.numberingSystem !== undefined)
-          node.numberingSystem = props.numberingSystem;
-        if (props.pseudoLocale !== undefined)
-          node.pseudoLocale = props.pseudoLocale;
-        if (props.writingMode !== undefined)
-          node.writingMode = props.writingMode;
-        if (props.testId !== undefined) node.testId = props.testId;
-        if (props.clock !== undefined) node.clock = props.clock;
-        if (props.debug !== undefined) node.debug = props.debug;
-        if (props.defaultValue !== undefined)
-          node.defaultValue = props.defaultValue;
-        if (props.name !== undefined) node.name = props.name;
-        if (props.disabled !== undefined) node.disabled = props.disabled;
-        if (props.required !== undefined) node.required = props.required;
-        if (props.modelValue !== undefined) node.value = props.modelValue;
+        syncProp(node, 'exclusive', props.exclusive);
+        syncProp(node, 'persistKey', props.persistKey);
+        syncProp(node, 'sensitive', props.sensitive);
+        syncProp(node, 'saveChoice', props.saveChoice);
+        syncProp(node, 'busy', props.busy);
+        syncProp(node, 'submitValue', props.submitValue);
+        syncProp(node, 'loadItems', props.loadItems);
+        syncProp(node, 'cacheKey', props.cacheKey);
+        syncProp(node, 'loading', props.loading);
+        syncProp(node, 'errorState', props.errorState);
+        syncProp(node, 'searchable', props.searchable);
+        syncProp(node, 'filter', props.filter);
+        syncProp(node, 'sortBy', props.sortBy);
+        syncProp(node, 'comparer', props.comparer);
+        syncProp(node, 'virtual', props.virtual);
+        syncProp(node, 'itemHeight', props.itemHeight);
+        syncProp(node, 'maxItems', props.maxItems);
+        syncProp(node, 'presets', props.presets);
+        syncProp(node, 'summary', props.summary);
+        syncProp(node, 'summaryTemplate', props.summaryTemplate);
+        syncProp(node, 'historyLimit', props.historyLimit);
+        syncProp(node, 'announce', props.announce);
+        syncProp(node, 'textAlternative', props.textAlternative);
+        syncProp(node, 'motion', props.motion);
+        syncProp(node, 'theme', props.theme);
+        syncProp(node, 'palette', props.palette);
+        syncProp(node, 'fontScale', props.fontScale);
+        syncProp(node, 'messages', props.messages);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'currency', props.currency);
+        syncProp(node, 'unit', props.unit);
+        syncProp(node, 'numberFormat', props.numberFormat);
+        syncProp(node, 'dateFormat', props.dateFormat);
+        syncProp(node, 'numberingSystem', props.numberingSystem);
+        syncProp(node, 'pseudoLocale', props.pseudoLocale);
+        syncProp(node, 'writingMode', props.writingMode);
+        syncProp(node, 'testId', props.testId);
+        syncProp(node, 'clock', props.clock);
+        syncProp(node, 'debug', props.debug);
+        syncProp(node, 'options', props.options);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'hint', props.hint);
+        syncProp(node, 'orientation', props.orientation);
+        syncProp(node, 'variant', props.variant);
+        syncProp(node, 'layout', props.layout);
+        syncProp(node, 'controlled', props.controlled);
+        syncProp(node, 'readOnly', props.readOnly);
+        syncProp(node, 'clearable', props.clearable);
+        syncProp(node, 'noneLabel', props.noneLabel);
+        syncProp(node, 'allowOther', props.allowOther);
+        syncProp(node, 'otherText', props.otherText);
+        syncProp(node, 'itemTemplate', props.itemTemplate);
+        syncProp(node, 'optionId', props.optionId);
+        syncProp(node, 'enterToSelect', props.enterToSelect);
+        syncProp(node, 'typeahead', props.typeahead);
+        syncProp(node, 'typeaheadDelay', props.typeaheadDelay);
+        syncProp(node, 'selectOnFocus', props.selectOnFocus);
+        syncProp(node, 'confirmSelection', props.confirmSelection);
+        syncProp(node, 'allowDeselect', props.allowDeselect);
+        syncProp(node, 'confirmChange', props.confirmChange);
+        syncProp(node, 'shortcuts', props.shortcuts);
+        syncProp(node, 'showHints', props.showHints);
+        syncProp(node, 'touchTargets', props.touchTargets);
+        syncProp(node, 'columns', props.columns);
+        syncProp(node, 'density', props.density);
+        syncProp(node, 'size', props.size);
+        syncProp(node, 'indicatorPosition', props.indicatorPosition);
+        syncProp(node, 'indicatorStyle', props.indicatorStyle);
+        syncProp(node, 'alignItems', props.alignItems);
+        syncProp(node, 'equalHeight', props.equalHeight);
+        syncProp(node, 'breakpoint', props.breakpoint);
+        syncProp(node, 'labelPosition', props.labelPosition);
+        syncProp(node, 'truncate', props.truncate);
+        syncProp(node, 'billing', props.billing);
+        syncProp(node, 'lowLabel', props.lowLabel);
+        syncProp(node, 'highLabel', props.highLabel);
+        syncProp(node, 'preset', props.preset);
+        syncProp(node, 'unknownOption', props.unknownOption);
+        syncProp(node, 'preview', props.preview);
+        syncProp(node, 'previewTemplate', props.previewTemplate);
+        syncProp(node, 'invalid', props.invalid);
+        syncProp(node, 'error', props.error);
+        syncProp(node, 'showError', props.showError);
+        syncProp(node, 'validators', props.validators);
+        syncProp(node, 'asyncValidator', props.asyncValidator);
+        syncProp(node, 'warn', props.warn);
+        syncProp(node, 'parent', props.parent);
+        syncProp(node, 'defaultValue', props.defaultValue);
+        syncProp(node, 'name', props.name);
+        syncProp(node, 'disabled', props.disabled);
+        syncProp(node, 'required', props.required);
+        syncProp(node, 'value', props.modelValue);
       },
       { flush: 'post' },
     );

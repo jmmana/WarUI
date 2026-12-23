@@ -1,0 +1,82 @@
+import { type DockLayout } from '@warlockcode/warui-core/dock/layout';
+import { type DockPane } from '@warlockcode/warui-core/dock/document-area';
+
+import { WarKitElement } from '../../base/war-kit-element.js';
+
+import {
+  type WarDockTabPosition,
+  type WarDockTabSizing,
+  type WarDockOverflow,
+  type WarDockTabContext,
+} from './dock-manager-types.js';
+
+/** Declares the public properties and state fields of the dock manager. */
+export abstract class WarDockManagerBaseProperties extends WarKitElement {
+  static override properties = {
+    ...WarKitElement.properties,
+    layout: { type: Object },
+    tabPosition: { attribute: 'tab-position', reflect: true },
+    tabIcons: { type: Boolean, attribute: 'tab-icons' },
+    closeButtons: { type: Boolean, attribute: 'close-buttons' },
+    middleClickClose: { type: Boolean, attribute: 'middle-click-close' },
+    maximizable: { type: Boolean },
+    tabSizing: { attribute: 'tab-sizing' },
+    overflow: {},
+    reorderable: { type: Boolean },
+    dockable: { type: Boolean },
+    verticalText: { type: Boolean, attribute: 'vertical-text', reflect: true },
+    lazy: { type: Boolean },
+    compactBelow: { type: Number, attribute: 'compact-below' },
+    tabTemplate: { attribute: false },
+    menuOpen: { state: true },
+    maximizedId: { state: true },
+    hotZone: { state: true },
+    overflowing: { state: true },
+    floats: { state: true },
+    compact: { state: true },
+  };
+  declare layout: DockLayout | null;
+  declare tabPosition: WarDockTabPosition;
+  declare tabIcons: boolean;
+  declare closeButtons: boolean;
+  declare middleClickClose: boolean;
+  declare maximizable: boolean;
+  declare tabSizing: WarDockTabSizing;
+  declare overflow: WarDockOverflow;
+  declare reorderable: boolean;
+  declare dockable: boolean;
+  declare verticalText: boolean;
+  declare lazy: boolean;
+  declare compactBelow: number;
+  declare tabTemplate:
+    ((pane: DockPane, context: WarDockTabContext) => unknown) | null;
+  declare menuOpen: string;
+  declare maximizedId: string;
+  declare hotZone: string;
+  declare overflowing: Record<string, boolean> | null;
+  declare floats: boolean;
+  declare compact: boolean;
+  constructor() {
+    super();
+    this.layout = null;
+    this.tabPosition = 'top';
+    this.tabIcons = true;
+    this.closeButtons = true;
+    this.middleClickClose = true;
+    this.maximizable = false;
+    this.tabSizing = 'auto';
+    this.overflow = 'scroll';
+    this.reorderable = true;
+    this.dockable = true;
+    this.verticalText = false;
+    this.lazy = false;
+    this.compactBelow = 0;
+    this.tabTemplate = null;
+    this.menuOpen = '';
+    this.maximizedId = '';
+    this.hotZone = '';
+    this.overflowing = null;
+    this.floats = false;
+    this.compact = false;
+  }
+}

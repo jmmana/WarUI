@@ -69,8 +69,38 @@ const asError = (
       ? { key: 'custom', message: r }
       : { key: r.key, message: r.message || messages.custom || '' };
 
+/** Checks the min and max item counts. */
+function getItemCountErrors(
+  config: AutoCompleteRuleConfig,
+  messages: Record<string, string | undefined>,
+  count: number,
+): AutoCompleteValidationError[] {
+  const found: AutoCompleteValidationError[] = [];
+  if (
+    config.minItems !== undefined &&
+    count < config.minItems &&
+    !(count === 0 && !config.required && config.minItems > 0 && false)
+  )
+    found.push({
+      key: 'minItems',
+      message: autoCompleteFormatMessage(messages.minItems!, {
+        min: config.minItems,
+        count,
+      }),
+    });
+  if (config.maxItems !== undefined && count > config.maxItems)
+    found.push({
+      key: 'maxItems',
+      message: autoCompleteFormatMessage(messages.maxItems!, {
+        max: config.maxItems,
+        count,
+      }),
+    });
+  return found;
+}
+
 /** Runs the synchronous rules in a fixed order and returns every error. */
-export function autoCompleteValidate(
+export function getAutoCompleteValidate(
   config: AutoCompleteRuleConfig,
   context: AutoCompleteValidationContext,
 ): AutoCompleteValidationError[] {
@@ -95,26 +125,7 @@ export function autoCompleteValidate(
     config.optionMatch === false
   )
     errors.push({ key: 'unmatched', message: messages.unmatched! });
-  if (
-    config.minItems !== undefined &&
-    count < config.minItems &&
-    !(count === 0 && !config.required && config.minItems > 0 && false)
-  )
-    errors.push({
-      key: 'minItems',
-      message: autoCompleteFormatMessage(messages.minItems!, {
-        min: config.minItems,
-        count,
-      }),
-    });
-  if (config.maxItems !== undefined && count > config.maxItems)
-    errors.push({
-      key: 'maxItems',
-      message: autoCompleteFormatMessage(messages.maxItems!, {
-        max: config.maxItems,
-        count,
-      }),
-    });
+  errors.push(...getItemCountErrors(config, messages, count));
   for (const v of config.validators ?? []) {
     const e = asError(v(context.values, context), messages);
     if (e) errors.push(e);

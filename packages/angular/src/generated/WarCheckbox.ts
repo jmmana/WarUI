@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarCheckboxChangeDetail,
   WarCheckboxMetricsDetail,
@@ -19,6 +20,10 @@ import type {
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
+  dirty?: boolean;
+  touched?: boolean;
+  checked?: boolean;
+  indeterminate?: boolean;
   defaultChecked?: boolean;
   controlled?: boolean;
   value?: string;
@@ -42,8 +47,6 @@ type NativeElement = HTMLElement & {
   validateOn?: WarCheckboxValidateOn;
   validator?: WarCheckboxValidator | undefined;
   validationSummary?: HTMLElement | undefined;
-  dirty?: boolean;
-  touched?: boolean;
   size?: 'sm' | 'md' | 'lg';
   shape?: 'square' | 'rounded' | 'circle';
   color?: 'primary' | 'success' | 'warning' | 'danger' | 'neutral';
@@ -81,8 +84,6 @@ type NativeElement = HTMLElement & {
   storageKey?: string;
   triState?: boolean;
   cycleOrder?: string;
-  checked?: boolean;
-  indeterminate?: boolean;
 };
 
 @Component({
@@ -109,6 +110,10 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarCheckbox implements ControlValueAccessor {
+  readonly dirty = input<boolean>();
+  readonly touched = input<boolean>();
+  readonly checked = input<boolean>();
+  readonly indeterminate = input<boolean>();
   readonly defaultChecked = input<boolean>();
   readonly controlled = input<boolean>();
   readonly value = input<string>();
@@ -132,8 +137,6 @@ export class WarCheckbox implements ControlValueAccessor {
   readonly validateOn = input<WarCheckboxValidateOn>();
   readonly validator = input<WarCheckboxValidator | undefined>();
   readonly validationSummary = input<HTMLElement | undefined>();
-  readonly dirty = input<boolean>();
-  readonly touched = input<boolean>();
   readonly size = input<'sm' | 'md' | 'lg'>();
   readonly shape = input<'square' | 'rounded' | 'circle'>();
   readonly color = input<
@@ -173,8 +176,6 @@ export class WarCheckbox implements ControlValueAccessor {
   readonly storageKey = input<string>();
   readonly triState = input<boolean>();
   readonly cycleOrder = input<string>();
-  readonly checked = input<boolean>();
-  readonly indeterminate = input<boolean>();
   readonly input = output<CustomEvent<WarCheckboxChangeDetail>>();
   readonly change = output<CustomEvent<WarCheckboxChangeDetail>>();
   readonly checkboxMetrics = output<CustomEvent<WarCheckboxMetricsDetail>>();
@@ -185,144 +186,70 @@ export class WarCheckbox implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const defaultChecked = this.defaultChecked();
-      if (defaultChecked !== undefined) control.defaultChecked = defaultChecked;
-      const controlled = this.controlled();
-      if (controlled !== undefined) control.controlled = controlled;
-      const value = this.value() ?? this.formValue();
-      if (value !== undefined) control.value = value;
-      const name = this.name();
-      if (name !== undefined) control.name = name;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const labelPosition = this.labelPosition();
-      if (labelPosition !== undefined) control.labelPosition = labelPosition;
-      const description = this.description();
-      if (description !== undefined) control.description = description;
-      const required = this.required();
-      if (required !== undefined) control.required = required;
-      const hideLabel = this.hideLabel();
-      if (hideLabel !== undefined) control.hideLabel = hideLabel;
-      const ariaLabel = this.ariaLabel();
-      if (ariaLabel !== undefined) control.ariaLabel = ariaLabel;
-      const ariaDescribedBy = this.ariaDescribedBy();
-      if (ariaDescribedBy !== undefined)
-        control.ariaDescribedBy = ariaDescribedBy;
-      const labelWrap = this.labelWrap();
-      if (labelWrap !== undefined) control.labelWrap = labelWrap;
-      const align = this.align();
-      if (align !== undefined) control.align = align;
-      const layout = this.layout();
-      if (layout !== undefined) control.layout = layout;
-      const helperText = this.helperText();
-      if (helperText !== undefined) control.helperText = helperText;
-      const error = this.error();
-      if (error !== undefined) control.error = error;
-      const errorMessage = this.errorMessage();
-      if (errorMessage !== undefined) control.errorMessage = errorMessage;
-      const serverError = this.serverError();
-      if (serverError !== undefined) control.serverError = serverError;
-      const validMessage = this.validMessage();
-      if (validMessage !== undefined) control.validMessage = validMessage;
-      const showValid = this.showValid();
-      if (showValid !== undefined) control.showValid = showValid;
-      const validateOn = this.validateOn();
-      if (validateOn !== undefined) control.validateOn = validateOn;
-      const validator = this.validator();
-      if (validator !== undefined) control.validator = validator;
-      const validationSummary = this.validationSummary();
-      if (validationSummary !== undefined)
-        control.validationSummary = validationSummary;
-      const dirty = this.dirty();
-      if (dirty !== undefined) control.dirty = dirty;
-      const touched = this.touched();
-      if (touched !== undefined) control.touched = touched;
-      const size = this.size();
-      if (size !== undefined) control.size = size;
-      const shape = this.shape();
-      if (shape !== undefined) control.shape = shape;
-      const color = this.color();
-      if (color !== undefined) control.color = color;
-      const density = this.density();
-      if (density !== undefined) control.density = density;
-      const checkedIcon = this.checkedIcon();
-      if (checkedIcon !== undefined) control.checkedIcon = checkedIcon;
-      const indeterminateIcon = this.indeterminateIcon();
-      if (indeterminateIcon !== undefined)
-        control.indeterminateIcon = indeterminateIcon;
-      const variant = this.variant();
-      if (variant !== undefined) control.variant = variant;
-      const theme = this.theme();
-      if (theme !== undefined) control.theme = theme;
-      const testMode = this.testMode();
-      if (testMode !== undefined) control.testMode = testMode;
-      const performanceMetrics = this.performanceMetrics();
-      if (performanceMetrics !== undefined)
-        control.performanceMetrics = performanceMetrics;
-      const focusRing = this.focusRing();
-      if (focusRing !== undefined) control.focusRing = focusRing;
-      const announceChanges = this.announceChanges();
-      if (announceChanges !== undefined)
-        control.announceChanges = announceChanges;
-      const animated = this.animated();
-      if (animated !== undefined) control.animated = animated;
-      const animationDuration = this.animationDuration();
-      if (animationDuration !== undefined)
-        control.animationDuration = animationDuration;
-      const invalid = this.invalid();
-      if (invalid !== undefined) control.invalid = invalid;
-      const loading = this.loading();
-      if (loading !== undefined) control.loading = loading;
-      const hitTarget = this.hitTarget();
-      if (hitTarget !== undefined) control.hitTarget = hitTarget;
-      const debounceActivation = this.debounceActivation();
-      if (debounceActivation !== undefined)
-        control.debounceActivation = debounceActivation;
-      const activationThreshold = this.activationThreshold();
-      if (activationThreshold !== undefined)
-        control.activationThreshold = activationThreshold;
-      const autoFocus = this.autoFocus();
-      if (autoFocus !== undefined) control.autoFocus = autoFocus;
-      const preventContextMenu = this.preventContextMenu();
-      if (preventContextMenu !== undefined)
-        control.preventContextMenu = preventContextMenu;
-      const exclusive = this.exclusive();
-      if (exclusive !== undefined) control.exclusive = exclusive;
-      const parentId = this.parentId();
-      if (parentId !== undefined) control.parentId = parentId;
-      const childIds = this.childIds();
-      if (childIds !== undefined) control.childIds = childIds;
-      const minSelected = this.minSelected();
-      if (minSelected !== undefined) control.minSelected = minSelected;
-      const maxSelected = this.maxSelected();
-      if (maxSelected !== undefined) control.maxSelected = maxSelected;
-      const groupDisabled = this.groupDisabled();
-      if (groupDisabled !== undefined) control.groupDisabled = groupDisabled;
-      const groupDisabledOverride = this.groupDisabledOverride();
-      if (groupDisabledOverride !== undefined)
-        control.groupDisabledOverride = groupDisabledOverride;
-      const groupVisible = this.groupVisible();
-      if (groupVisible !== undefined) control.groupVisible = groupVisible;
-      const mirrorId = this.mirrorId();
-      if (mirrorId !== undefined) control.mirrorId = mirrorId;
-      const optimistic = this.optimistic();
-      if (optimistic !== undefined) control.optimistic = optimistic;
-      const disabled = this.disabled() || this.formDisabled();
-      if (disabled !== undefined) control.disabled = disabled;
-      const readOnly = this.readOnly();
-      if (readOnly !== undefined) control.readOnly = readOnly;
-      const persist = this.persist();
-      if (persist !== undefined) control.persist = persist;
-      const storageKey = this.storageKey();
-      if (storageKey !== undefined) control.storageKey = storageKey;
-      const triState = this.triState();
-      if (triState !== undefined) control.triState = triState;
-      const cycleOrder = this.cycleOrder();
-      if (cycleOrder !== undefined) control.cycleOrder = cycleOrder;
-      const checked = this.checked();
-      if (checked !== undefined) control.checked = checked;
-      const indeterminate = this.indeterminate();
-      if (indeterminate !== undefined) control.indeterminate = indeterminate;
+      syncProp(control, 'dirty', this.dirty());
+      syncProp(control, 'touched', this.touched());
+      syncProp(control, 'checked', this.checked());
+      syncProp(control, 'indeterminate', this.indeterminate());
+      syncProp(control, 'defaultChecked', this.defaultChecked());
+      syncProp(control, 'controlled', this.controlled());
+      syncProp(control, 'value', this.value() ?? this.formValue());
+      syncProp(control, 'name', this.name());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'labelPosition', this.labelPosition());
+      syncProp(control, 'description', this.description());
+      syncProp(control, 'required', this.required());
+      syncProp(control, 'hideLabel', this.hideLabel());
+      syncProp(control, 'ariaLabel', this.ariaLabel());
+      syncProp(control, 'ariaDescribedBy', this.ariaDescribedBy());
+      syncProp(control, 'labelWrap', this.labelWrap());
+      syncProp(control, 'align', this.align());
+      syncProp(control, 'layout', this.layout());
+      syncProp(control, 'helperText', this.helperText());
+      syncProp(control, 'error', this.error());
+      syncProp(control, 'errorMessage', this.errorMessage());
+      syncProp(control, 'serverError', this.serverError());
+      syncProp(control, 'validMessage', this.validMessage());
+      syncProp(control, 'showValid', this.showValid());
+      syncProp(control, 'validateOn', this.validateOn());
+      syncProp(control, 'validator', this.validator());
+      syncProp(control, 'validationSummary', this.validationSummary());
+      syncProp(control, 'size', this.size());
+      syncProp(control, 'shape', this.shape());
+      syncProp(control, 'color', this.color());
+      syncProp(control, 'density', this.density());
+      syncProp(control, 'checkedIcon', this.checkedIcon());
+      syncProp(control, 'indeterminateIcon', this.indeterminateIcon());
+      syncProp(control, 'variant', this.variant());
+      syncProp(control, 'theme', this.theme());
+      syncProp(control, 'testMode', this.testMode());
+      syncProp(control, 'performanceMetrics', this.performanceMetrics());
+      syncProp(control, 'focusRing', this.focusRing());
+      syncProp(control, 'announceChanges', this.announceChanges());
+      syncProp(control, 'animated', this.animated());
+      syncProp(control, 'animationDuration', this.animationDuration());
+      syncProp(control, 'invalid', this.invalid());
+      syncProp(control, 'loading', this.loading());
+      syncProp(control, 'hitTarget', this.hitTarget());
+      syncProp(control, 'debounceActivation', this.debounceActivation());
+      syncProp(control, 'activationThreshold', this.activationThreshold());
+      syncProp(control, 'autoFocus', this.autoFocus());
+      syncProp(control, 'preventContextMenu', this.preventContextMenu());
+      syncProp(control, 'exclusive', this.exclusive());
+      syncProp(control, 'parentId', this.parentId());
+      syncProp(control, 'childIds', this.childIds());
+      syncProp(control, 'minSelected', this.minSelected());
+      syncProp(control, 'maxSelected', this.maxSelected());
+      syncProp(control, 'groupDisabled', this.groupDisabled());
+      syncProp(control, 'groupDisabledOverride', this.groupDisabledOverride());
+      syncProp(control, 'groupVisible', this.groupVisible());
+      syncProp(control, 'mirrorId', this.mirrorId());
+      syncProp(control, 'optimistic', this.optimistic());
+      syncProp(control, 'disabled', this.disabled() || this.formDisabled());
+      syncProp(control, 'readOnly', this.readOnly());
+      syncProp(control, 'persist', this.persist());
+      syncProp(control, 'storageKey', this.storageKey());
+      syncProp(control, 'triState', this.triState());
+      syncProp(control, 'cycleOrder', this.cycleOrder());
     });
   }
 

@@ -4,7 +4,7 @@ import {
   validateMessage,
   type Message,
   type MessageValues,
-} from '@warlockcode/warui-core';
+} from '@warlockcode/warui-core/i18n/catalog';
 
 type Catalog = Record<string, Message>;
 const catalogs = new Map<string, Catalog>();
@@ -90,29 +90,4 @@ export function formatPinInputNumber(
   }
 }
 
-/** Clock time at which a code expires, in the locale, calendar and time zone. */
-export function formatPinInputTime(
-  date: Date,
-  locale: string,
-  options: { calendar?: string; timeZone?: string } = {},
-): string {
-  const { calendar, timeZone } = options;
-  try {
-    return new Intl.DateTimeFormat(locale, {
-      timeStyle: 'short',
-      ...(calendar ? { calendar, dateStyle: 'short' as const } : {}),
-      ...(timeZone ? { timeZone } : {}),
-    }).format(date);
-  } catch {
-    return date.toISOString().slice(11, 16);
-  }
-}
-
-/** Sorts labels (for example delivery channels) with locale rules. */
-export function sortPinInputLabels(
-  labels: readonly string[],
-  locale?: string,
-): string[] {
-  const collator = new Intl.Collator(locale);
-  return [...labels].sort((a, b) => collator.compare(a, b));
-}
+export { formatPinInputTime, getSortedPinInputLabels as sortPinInputLabels } from './pin-input-format.js';

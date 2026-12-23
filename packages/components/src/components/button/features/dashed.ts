@@ -1,8 +1,11 @@
 /**
- * Dashed add-action modifier.
- * Roadmap IDs: none in source (dashed).
+ * Dashed add-action modifier (`dashed`) of the outlined and ghost variants.
  */
 import { css } from 'lit';
+import { setAttributeValue } from '../../../base/attributes.js';
+import type { WarFeatureController } from '../../../base/features.js';
+import { emitModifierVariantWarning, getButtonBase } from '../button-host.js';
+import type { WarButton } from '../war-button.js';
 
 export const styles = css`
   @layer war.components {
@@ -39,3 +42,20 @@ export const styles = css`
     }
   }
 `;
+
+/** Warns on `variant="solid"` and writes `data-dashed`. */
+export function createController(host: WarButton): WarFeatureController {
+  return {
+    willUpdate(changed) {
+      emitModifierVariantWarning(host, changed, 'dashed', 'solid', 'outlined" or "ghost');
+    },
+    updated() {
+      const variant = host.resolvedVariant;
+      setAttributeValue(
+        getButtonBase(host),
+        'data-dashed',
+        host.dashed && (variant === 'outlined' || variant === 'ghost'),
+      );
+    },
+  };
+}

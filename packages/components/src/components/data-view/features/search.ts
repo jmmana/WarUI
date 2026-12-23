@@ -1,6 +1,6 @@
 import type { WarDataView } from "../war-data-view.js";
 import { html, nothing } from 'lit';
-import type { WarDataViewTemplateResult } from '../types.js';
+import type { WarDataViewSearchField, WarDataViewTemplateResult } from '../types.js';
 
 export function render(host: WarDataView): WarDataViewTemplateResult | typeof nothing {
   if (!host.searchable) return nothing;
@@ -22,16 +22,7 @@ export function render(host: WarDataView): WarDataViewTemplateResult | typeof no
       aria-describedby="search-hint search-scope-note"
       @input=${(event: Event) =>
         host.searchInput((event.target as HTMLInputElement).value)}
-      @keydown=${(event: KeyboardEvent) => {
-        if (event.key === 'Enter') {
-          event.preventDefault();
-          clearTimeout(host.searchTimer);
-          host.setSearch(host.searchDraft, 'user');
-        } else if (event.key === 'Escape' && host.searchDraft) {
-          event.preventDefault();
-          host.setSearch('', 'user');
-        }
-      }}
+      @keydown=${applyRenderOfRenderMain(host)}
     />
     ${
       host.searchDraft
@@ -46,22 +37,7 @@ export function render(host: WarDataView): WarDataViewTemplateResult | typeof no
         : nothing
     }
     ${
-      host.searchScopeSelector && fields?.length
-        ? html`<select
-            part="search-scope"
-            aria-label="Search in"
-            @change=${(event: Event) =>
-              host.setSearchScope((event.target as HTMLSelectElement).value)}
-          >
-            <option value="" ?selected=${!scope}>All fields</option>
-            ${fields.map(
-              (f) =>
-                html`<option value=${f.field} ?selected=${f === scope}>
-                  ${f.label ?? f.field}
-                </option>`,
-            )}
-          </select>`
-        : nothing
+      applyRenderOfRenderLate(host, fields, scope)
     }
     <span id="search-scope-note" class="war-visually-hidden"
       >${scope ? `Searching ${scope.label ?? scope.field}` : 'Searching all fields'}</span
@@ -73,4 +49,36 @@ export function render(host: WarDataView): WarDataViewTemplateResult | typeof no
       >${host.resultCount} ${host.resultCount === 1 ? 'item' : 'items'}</span
     >
   </div>`;
+}
+
+/** Applies render of render main for render. */
+function applyRenderOfRenderMain(host: WarDataView) {
+  return (event: KeyboardEvent) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      clearTimeout(host.searchTimer);
+      host.setSearch(host.searchDraft, 'user');
+    } else if (event.key === 'Escape' && host.searchDraft) {
+      event.preventDefault();
+      host.setSearch('', 'user');
+    }
+  };
+}
+
+/** Applies render of render late for render. */
+function applyRenderOfRenderLate(host: WarDataView, fields: WarDataViewSearchField[] | undefined, scope: WarDataViewSearchField | undefined) {
+  return host.searchScopeSelector && fields?.length
+    ? html`<select
+            part="search-scope"
+            aria-label="Search in"
+            @change=${(event: Event) => host.setSearchScope((event.target as HTMLSelectElement).value)}
+          >
+            <option value="" ?selected=${!scope}>All fields</option>
+            ${fields.map(
+      (f) => html`<option value=${f.field} ?selected=${f === scope}>
+                  ${f.label ?? f.field}
+                </option>`
+    )}
+          </select>`
+    : nothing;
 }

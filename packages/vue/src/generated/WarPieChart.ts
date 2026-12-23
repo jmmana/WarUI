@@ -16,6 +16,7 @@ import type {
   WarPieChartSliceContext,
   WarPieChartType,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -55,6 +56,25 @@ type NativeElement = HTMLElement & {
   sliceShadow?: boolean;
   images?: Record<string, string> | undefined;
   sliceShape?: ((slice: WarPieChartSliceContext) => string) | undefined;
+  frame?: number;
+  frameDuration?: number;
+  compareData?: unknown[] | undefined;
+  unit?: string;
+  valueFormat?: Intl.NumberFormatOptions | undefined;
+  formatter?: ((value: number) => string) | undefined;
+  locale?: string;
+  messages?: Partial<WarChartMessages> | undefined;
+  theme?: WarChartTheme | '';
+  density?: 'compact' | 'normal' | 'comfortable' | '';
+  noAnimation?: boolean;
+  duration?: number;
+  stagger?: number;
+  patterns?: boolean;
+  gradient?: boolean;
+  exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lineHeight?: number | undefined;
+  lazy?: boolean;
   data?: unknown[];
   labelField?: string;
   valueField?: string;
@@ -88,25 +108,6 @@ type NativeElement = HTMLElement & {
   emptyText?: string;
   source?: ((signal: AbortSignal) => Promise<unknown[]>) | undefined;
   frames?: WarChartFrame[] | undefined;
-  frame?: number;
-  frameDuration?: number;
-  compareData?: unknown[] | undefined;
-  unit?: string;
-  valueFormat?: Intl.NumberFormatOptions | undefined;
-  formatter?: ((value: number) => string) | undefined;
-  locale?: string;
-  messages?: Partial<WarChartMessages> | undefined;
-  theme?: WarChartTheme | '';
-  density?: 'compact' | 'normal' | 'comfortable' | '';
-  noAnimation?: boolean;
-  duration?: number;
-  stagger?: number;
-  patterns?: boolean;
-  gradient?: boolean;
-  exportName?: string;
-  writingMode?: WarChartWritingMode;
-  lineHeight?: number | undefined;
-  lazy?: boolean;
 };
 
 export const WarPieChart = defineComponent({
@@ -159,6 +160,37 @@ export const WarPieChart = defineComponent({
         ((slice: WarPieChartSliceContext) => string) | undefined
       >,
     },
+    frame: Number,
+    frameDuration: Number,
+    compareData: { type: null as unknown as PropType<unknown[] | undefined> },
+    unit: String,
+    valueFormat: {
+      type: null as unknown as PropType<Intl.NumberFormatOptions | undefined>,
+    },
+    formatter: {
+      type: null as unknown as PropType<
+        ((value: number) => string) | undefined
+      >,
+    },
+    locale: String,
+    messages: {
+      type: null as unknown as PropType<Partial<WarChartMessages> | undefined>,
+    },
+    theme: { type: null as unknown as PropType<WarChartTheme | ''> },
+    density: {
+      type: null as unknown as PropType<
+        'compact' | 'normal' | 'comfortable' | ''
+      >,
+    },
+    noAnimation: { type: Boolean, default: undefined },
+    duration: Number,
+    stagger: Number,
+    patterns: { type: Boolean, default: undefined },
+    gradient: { type: Boolean, default: undefined },
+    exportName: String,
+    writingMode: { type: null as unknown as PropType<WarChartWritingMode> },
+    lineHeight: { type: null as unknown as PropType<number | undefined> },
+    lazy: { type: Boolean, default: undefined },
     data: { type: null as unknown as PropType<unknown[]> },
     labelField: String,
     valueField: String,
@@ -212,37 +244,6 @@ export const WarPieChart = defineComponent({
       >,
     },
     frames: { type: null as unknown as PropType<WarChartFrame[] | undefined> },
-    frame: Number,
-    frameDuration: Number,
-    compareData: { type: null as unknown as PropType<unknown[] | undefined> },
-    unit: String,
-    valueFormat: {
-      type: null as unknown as PropType<Intl.NumberFormatOptions | undefined>,
-    },
-    formatter: {
-      type: null as unknown as PropType<
-        ((value: number) => string) | undefined
-      >,
-    },
-    locale: String,
-    messages: {
-      type: null as unknown as PropType<Partial<WarChartMessages> | undefined>,
-    },
-    theme: { type: null as unknown as PropType<WarChartTheme | ''> },
-    density: {
-      type: null as unknown as PropType<
-        'compact' | 'normal' | 'comfortable' | ''
-      >,
-    },
-    noAnimation: { type: Boolean, default: undefined },
-    duration: Number,
-    stagger: Number,
-    patterns: { type: Boolean, default: undefined },
-    gradient: { type: Boolean, default: undefined },
-    exportName: String,
-    writingMode: { type: null as unknown as PropType<WarChartWritingMode> },
-    lineHeight: { type: null as unknown as PropType<number | undefined> },
-    lazy: { type: Boolean, default: undefined },
   },
   emits: {
     'item-click': (event: CustomEvent) => event instanceof CustomEvent,
@@ -264,115 +265,88 @@ export const WarPieChart = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.type !== undefined) node.type = props.type;
-        if (props.series !== undefined) node.series = props.series;
-        if (props.innerRadius !== undefined)
-          node.innerRadius = props.innerRadius;
-        if (props.startAngle !== undefined) node.startAngle = props.startAngle;
-        if (props.sweep !== undefined) node.sweep = props.sweep;
-        if (props.counterClockwise !== undefined)
-          node.counterClockwise = props.counterClockwise;
-        if (props.padAngle !== undefined) node.padAngle = props.padAngle;
-        if (props.cornerRadius !== undefined)
-          node.cornerRadius = props.cornerRadius;
-        if (props.exploded !== undefined) node.exploded = props.exploded;
-        if (props.explodeOffset !== undefined)
-          node.explodeOffset = props.explodeOffset;
-        if (props.labels !== undefined) node.labels = props.labels;
-        if (props.labelContent !== undefined)
-          node.labelContent = props.labelContent;
-        if (props.labelFormat !== undefined)
-          node.labelFormat = props.labelFormat;
-        if (props.minLabelPercent !== undefined)
-          node.minLabelPercent = props.minLabelPercent;
-        if (props.highlightMax !== undefined)
-          node.highlightMax = props.highlightMax;
-        if (props.centerLabel !== undefined)
-          node.centerLabel = props.centerLabel;
-        if (props.centerValue !== undefined)
-          node.centerValue = props.centerValue;
-        if (props.total !== undefined) node.total = props.total;
-        if (props.percentPrecision !== undefined)
-          node.percentPrecision = props.percentPrecision;
-        if (props.exactPercent !== undefined)
-          node.exactPercent = props.exactPercent;
-        if (props.zeroPolicy !== undefined) node.zeroPolicy = props.zeroPolicy;
-        if (props.negativePolicy !== undefined)
-          node.negativePolicy = props.negativePolicy;
-        if (props.groupBelow !== undefined) node.groupBelow = props.groupBelow;
-        if (props.maxSlices !== undefined) node.maxSlices = props.maxSlices;
-        if (props.rotation !== undefined) node.rotation = props.rotation;
-        if (props.rotatable !== undefined) node.rotatable = props.rotatable;
-        if (props.tilt !== undefined) node.tilt = props.tilt;
-        if (props.sliceShadow !== undefined)
-          node.sliceShadow = props.sliceShadow;
-        if (props.images !== undefined) node.images = props.images;
-        if (props.sliceShape !== undefined) node.sliceShape = props.sliceShape;
-        if (props.data !== undefined) node.data = props.data;
-        if (props.labelField !== undefined) node.labelField = props.labelField;
-        if (props.valueField !== undefined) node.valueField = props.valueField;
-        if (props.colorField !== undefined) node.colorField = props.colorField;
-        if (props.childrenField !== undefined)
-          node.childrenField = props.childrenField;
-        if (props.colors !== undefined) node.colors = props.colors;
-        if (props.thresholds !== undefined) node.thresholds = props.thresholds;
-        if (props.sort !== undefined) node.sort = props.sort;
-        if (props.aggregate !== undefined) node.aggregate = props.aggregate;
-        if (props.heading !== undefined) node.heading = props.heading;
-        if (props.subheading !== undefined) node.subheading = props.subheading;
-        if (props.caption !== undefined) node.caption = props.caption;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.description !== undefined)
-          node.description = props.description;
-        if (props.width !== undefined) node.width = props.width;
-        if (props.height !== undefined) node.height = props.height;
-        if (props.legend !== undefined) node.legend = props.legend;
-        if (props.legendValues !== undefined)
-          node.legendValues = props.legendValues;
-        if (props.legendFormat !== undefined)
-          node.legendFormat = props.legendFormat;
-        if (props.noLegendToggle !== undefined)
-          node.noLegendToggle = props.noLegendToggle;
-        if (props.hiddenKeys !== undefined) node.hiddenKeys = props.hiddenKeys;
-        if (props.highlightKeys !== undefined)
-          node.highlightKeys = props.highlightKeys;
-        if (props.noTooltip !== undefined) node.noTooltip = props.noTooltip;
-        if (props.pinTooltip !== undefined) node.pinTooltip = props.pinTooltip;
-        if (props.tooltipFormat !== undefined)
-          node.tooltipFormat = props.tooltipFormat;
-        if (props.selectionMode !== undefined)
-          node.selectionMode = props.selectionMode;
-        if (props.selected !== undefined) node.selected = props.selected;
-        if (props.table !== undefined) node.table = props.table;
-        if (props.loading !== undefined) node.loading = props.loading;
-        if (props.error !== undefined) node.error = props.error;
-        if (props.emptyText !== undefined) node.emptyText = props.emptyText;
-        if (props.source !== undefined) node.source = props.source;
-        if (props.frames !== undefined) node.frames = props.frames;
-        if (props.frame !== undefined) node.frame = props.frame;
-        if (props.frameDuration !== undefined)
-          node.frameDuration = props.frameDuration;
-        if (props.compareData !== undefined)
-          node.compareData = props.compareData;
-        if (props.unit !== undefined) node.unit = props.unit;
-        if (props.valueFormat !== undefined)
-          node.valueFormat = props.valueFormat;
-        if (props.formatter !== undefined) node.formatter = props.formatter;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.noAnimation !== undefined)
-          node.noAnimation = props.noAnimation;
-        if (props.duration !== undefined) node.duration = props.duration;
-        if (props.stagger !== undefined) node.stagger = props.stagger;
-        if (props.patterns !== undefined) node.patterns = props.patterns;
-        if (props.gradient !== undefined) node.gradient = props.gradient;
-        if (props.exportName !== undefined) node.exportName = props.exportName;
-        if (props.writingMode !== undefined)
-          node.writingMode = props.writingMode;
-        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
-        if (props.lazy !== undefined) node.lazy = props.lazy;
+        syncProp(node, 'type', props.type);
+        syncProp(node, 'series', props.series);
+        syncProp(node, 'innerRadius', props.innerRadius);
+        syncProp(node, 'startAngle', props.startAngle);
+        syncProp(node, 'sweep', props.sweep);
+        syncProp(node, 'counterClockwise', props.counterClockwise);
+        syncProp(node, 'padAngle', props.padAngle);
+        syncProp(node, 'cornerRadius', props.cornerRadius);
+        syncProp(node, 'exploded', props.exploded);
+        syncProp(node, 'explodeOffset', props.explodeOffset);
+        syncProp(node, 'labels', props.labels);
+        syncProp(node, 'labelContent', props.labelContent);
+        syncProp(node, 'labelFormat', props.labelFormat);
+        syncProp(node, 'minLabelPercent', props.minLabelPercent);
+        syncProp(node, 'highlightMax', props.highlightMax);
+        syncProp(node, 'centerLabel', props.centerLabel);
+        syncProp(node, 'centerValue', props.centerValue);
+        syncProp(node, 'total', props.total);
+        syncProp(node, 'percentPrecision', props.percentPrecision);
+        syncProp(node, 'exactPercent', props.exactPercent);
+        syncProp(node, 'zeroPolicy', props.zeroPolicy);
+        syncProp(node, 'negativePolicy', props.negativePolicy);
+        syncProp(node, 'groupBelow', props.groupBelow);
+        syncProp(node, 'maxSlices', props.maxSlices);
+        syncProp(node, 'rotation', props.rotation);
+        syncProp(node, 'rotatable', props.rotatable);
+        syncProp(node, 'tilt', props.tilt);
+        syncProp(node, 'sliceShadow', props.sliceShadow);
+        syncProp(node, 'images', props.images);
+        syncProp(node, 'sliceShape', props.sliceShape);
+        syncProp(node, 'frame', props.frame);
+        syncProp(node, 'frameDuration', props.frameDuration);
+        syncProp(node, 'compareData', props.compareData);
+        syncProp(node, 'unit', props.unit);
+        syncProp(node, 'valueFormat', props.valueFormat);
+        syncProp(node, 'formatter', props.formatter);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'messages', props.messages);
+        syncProp(node, 'theme', props.theme);
+        syncProp(node, 'density', props.density);
+        syncProp(node, 'noAnimation', props.noAnimation);
+        syncProp(node, 'duration', props.duration);
+        syncProp(node, 'stagger', props.stagger);
+        syncProp(node, 'patterns', props.patterns);
+        syncProp(node, 'gradient', props.gradient);
+        syncProp(node, 'exportName', props.exportName);
+        syncProp(node, 'writingMode', props.writingMode);
+        syncProp(node, 'lineHeight', props.lineHeight);
+        syncProp(node, 'lazy', props.lazy);
+        syncProp(node, 'data', props.data);
+        syncProp(node, 'labelField', props.labelField);
+        syncProp(node, 'valueField', props.valueField);
+        syncProp(node, 'colorField', props.colorField);
+        syncProp(node, 'childrenField', props.childrenField);
+        syncProp(node, 'colors', props.colors);
+        syncProp(node, 'thresholds', props.thresholds);
+        syncProp(node, 'sort', props.sort);
+        syncProp(node, 'aggregate', props.aggregate);
+        syncProp(node, 'heading', props.heading);
+        syncProp(node, 'subheading', props.subheading);
+        syncProp(node, 'caption', props.caption);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'description', props.description);
+        syncProp(node, 'width', props.width);
+        syncProp(node, 'height', props.height);
+        syncProp(node, 'legend', props.legend);
+        syncProp(node, 'legendValues', props.legendValues);
+        syncProp(node, 'legendFormat', props.legendFormat);
+        syncProp(node, 'noLegendToggle', props.noLegendToggle);
+        syncProp(node, 'hiddenKeys', props.hiddenKeys);
+        syncProp(node, 'highlightKeys', props.highlightKeys);
+        syncProp(node, 'noTooltip', props.noTooltip);
+        syncProp(node, 'pinTooltip', props.pinTooltip);
+        syncProp(node, 'tooltipFormat', props.tooltipFormat);
+        syncProp(node, 'selectionMode', props.selectionMode);
+        syncProp(node, 'selected', props.selected);
+        syncProp(node, 'table', props.table);
+        syncProp(node, 'loading', props.loading);
+        syncProp(node, 'error', props.error);
+        syncProp(node, 'emptyText', props.emptyText);
+        syncProp(node, 'source', props.source);
+        syncProp(node, 'frames', props.frames);
       },
       { flush: 'post' },
     );

@@ -36,31 +36,35 @@ export async function runConfirm(host: WarModal, value: string): Promise<void> {
   if (!keep) self.finishDismiss('action', value);
 }
 
+/** Renders the unsaved-change discard prompt when active. */
+function renderDiscardPrompt(self: ModalInternals) {
+  return self.discarding
+    ? html`<span part="discard" role="alert">
+        ${self.text('discard')}
+        <button
+          type="button"
+          @click=${() => {
+            self.discarding = false;
+            self.requestUpdate();
+          }}
+        >
+          ${self.text('keep')}
+        </button>
+        <button
+          type="button"
+          data-variant="danger"
+          @click=${() => self.finishDismiss('close-button', '')}
+        >
+          ${self.text('discardConfirm')}
+        </button>
+      </span>`
+    : nothing;
+}
+
+/** Renders guard prompts inside the modal footer. */
 export function render(host: WarModal) {
   const self = internal(host);
-  return html`${
-    self.discarding
-      ? html`<span part="discard" role="alert">
-          ${self.text('discard')}
-          <button
-            type="button"
-            @click=${() => {
-              self.discarding = false;
-              self.requestUpdate();
-            }}
-          >
-            ${self.text('keep')}
-          </button>
-          <button
-            type="button"
-            data-variant="danger"
-            @click=${() => self.finishDismiss('close-button', '')}
-          >
-            ${self.text('discardConfirm')}
-          </button>
-        </span>`
-      : nothing
-  }${
+  return html`${renderDiscardPrompt(self)}${
     host.dangerLevel === 'type'
       ? html`<label part="confirm-text"
           >${self.text('typeToConfirm', { text: host.confirmText })}

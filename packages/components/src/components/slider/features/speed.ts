@@ -22,10 +22,10 @@ interface SpeedConfig {
 
 interface HostInternals {
   effectiveSpeedConfig: SpeedConfig;
-  speedPaused: boolean;
+  isSpeedPaused: boolean;
   internalRaw: number;
   motion: string;
-  reducedMotion: boolean;
+  isReducedMotion: boolean;
   isInteractionLocked: boolean;
   applyRawChange(
     raw: number,
@@ -39,20 +39,83 @@ interface HostInternals {
   ): void;
   togglePause(): boolean;
   resetSpeed(): boolean;
-  message(key: string): string;
+  getMessage(key: string): string;
 }
 
+/** Renders one speed preset button. */
+function renderSpeedPreset(self: HostInternals, p: SpeedPreset, isPaused: boolean): TemplateResult {
+  const active = !isPaused && Math.abs(p.value - self.internalRaw) < 1e-6;
+  return html`<button
+    type="button"
+    class="speed-btn"
+    part="speed-preset"
+    aria-pressed=${active ? 'true' : 'false'}
+    ?data-active=${active}
+    ?disabled=${self.isInteractionLocked}
+    @click=${() => {
+      self.isSpeedPaused = false;
+      self.applyRawChange(p.value, {
+        programmatic: false,
+        source: 'user',
+        cause: 'preset',
+        emitInput: true,
+        emitChange: true,
+      });
+    }}
+  >
+    ${p.label}
+  </button>`;
+}
+
+/** Renders the pause and resume toggle. */
+function renderSpeedPause(self: HostInternals, isPaused: boolean): TemplateResult {
+return html`<button
+    type="button"
+    class="action-btn"
+    part="speed-pause"
+    aria-pressed=${isPaused ? 'true' : 'false'}
+    ?disabled=${self.isInteractionLocked}
+    @click=${() => self.togglePause()}
+  >
+    ${
+      isPaused
+        ? self.getMessage('sliderSpeedResume')
+        : self.getMessage('sliderSpeedPause')
+    }
+  </button>`;
+}
+
+/** Renders the animated speed preview. */
+function renderSpeedPreview(self: HostInternals, isPaused: boolean, isReduced: boolean, currentSpeed: number): TemplateResult {
+  return html`<span
+  class="speed-preview"
+  part="speed-preview"
+  ?data-paused=${isPaused}
+  ?data-reduced-motion=${isReduced}
+>
+  <span class="speed-dot" aria-hidden="true"></span>
+  <span
+    >${
+      isReduced
+        ? self.getMessage('sliderReducedMotion')
+        : formatSpeedValue(currentSpeed, self.getMessage('sliderSpeedPaused'))
+    }</span
+  >
+</span>`;
+}
+
+/** Renders the speed preset, pause and reset controls. */
 export function renderSpeed(
   host: WarSlider,
   accessibleName: string,
 ): { node: TemplateResult; speedDur: string } {
   const self = host as unknown as HostInternals;
   const sCfg = self.effectiveSpeedConfig;
-  const currentSpeed = self.speedPaused ? 0 : self.internalRaw;
-  const isPaused = self.speedPaused || currentSpeed <= 0;
+  const currentSpeed = self.isSpeedPaused ? 0 : self.internalRaw;
+  const isPaused = self.isSpeedPaused || currentSpeed <= 0;
   const isReduced =
     self.motion === 'reduce' ||
-    (self.motion !== 'full' && sCfg.respectReducedMotion && self.reducedMotion);
+    (self.motion !== 'full' && sCfg.respectReducedMotion && self.isReducedMotion);
   const speedDur =
     !isPaused && currentSpeed > 0
       ? `${Math.max(0.15, 1 / currentSpeed).toFixed(2)}s`
@@ -64,47 +127,8 @@ export function renderSpeed(
     role="group"
     aria-label=${accessibleName}
   >
-    ${sCfg.presets.map((p) => {
-      const active = !isPaused && Math.abs(p.value - self.internalRaw) < 1e-6;
-      return html`<button
-        type="button"
-        class="speed-btn"
-        part="speed-preset"
-        aria-pressed=${active ? 'true' : 'false'}
-        ?data-active=${active}
-        ?disabled=${self.isInteractionLocked}
-        @click=${() => {
-          self.speedPaused = false;
-          self.applyRawChange(p.value, {
-            programmatic: false,
-            source: 'user',
-            cause: 'preset',
-            emitInput: true,
-            emitChange: true,
-          });
-        }}
-      >
-        ${p.label}
-      </button>`;
-    })}
-    ${
-      sCfg.allowPause
-        ? html`<button
-            type="button"
-            class="action-btn"
-            part="speed-pause"
-            aria-pressed=${isPaused ? 'true' : 'false'}
-            ?disabled=${self.isInteractionLocked}
-            @click=${() => self.togglePause()}
-          >
-            ${
-              isPaused
-                ? self.message('sliderSpeedResume')
-                : self.message('sliderSpeedPause')
-            }
-          </button>`
-        : nothing
-    }
+    ${sCfg.presets.map((p) => renderSpeedPreset(self, p, isPaused))}
+    ${sCfg.allowPause ? renderSpeedPause(self, isPaused) : nothing}
     <button
       type="button"
       class="action-btn"
@@ -112,23 +136,9 @@ export function renderSpeed(
       ?disabled=${self.isInteractionLocked}
       @click=${() => self.resetSpeed()}
     >
-      ${self.message('sliderResetButton')}
+      ${self.getMessage('sliderResetButton')}
     </button>
-    <span
-      class="speed-preview"
-      part="speed-preview"
-      ?data-paused=${isPaused}
-      ?data-reduced-motion=${isReduced}
-    >
-      <span class="speed-dot" aria-hidden="true"></span>
-      <span
-        >${
-          isReduced
-            ? self.message('sliderReducedMotion')
-            : formatSpeedValue(currentSpeed, self.message('sliderSpeedPaused'))
-        }</span
-      >
-    </span>
+    ${renderSpeedPreview(self, isPaused, isReduced, currentSpeed)}
   </div>`;
 
   return { node, speedDur };

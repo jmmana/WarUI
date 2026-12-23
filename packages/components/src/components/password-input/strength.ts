@@ -69,6 +69,10 @@ const sequences = [
 /** Longest value that pattern analysis reads, so huge pastes stay cheap. */
 const analysed = 256;
 
+/**
+ * Tests one character class of the password.
+ * @exception sync-public-contract: called only by the public getter WarPasswordInput.rules, which is synchronous.
+ */
 export function classCheck(
   value: string,
   name: WarPasswordInputClass,
@@ -76,6 +80,10 @@ export function classCheck(
   return tests[name].test(value);
 }
 
+/**
+ * Tests the password against the common list.
+ * @exception default-path: the public getter rules and estimatePassword run it while the default mount renders.
+ */
 export function isCommon(
   value: string,
   extra?: ReadonlySet<string> | readonly string[],
@@ -88,10 +96,18 @@ export function isCommon(
     : (extra as readonly string[]).includes(key);
 }
 
+/**
+ * Tests the password for repeated characters.
+ * @exception default-path: the public getter rules and estimatePassword run it while the default mount renders.
+ */
 export function hasRepeat(value: string): boolean {
   return /(.)\1{2}|(.{2,8})\2{2}/su.test(value.slice(0, analysed));
 }
 
+/**
+ * Tests the password for character sequences.
+ * @exception default-path: the public getter rules and estimatePassword run it while the default mount renders.
+ */
 export function hasSequence(value: string): boolean {
   const text = value.slice(0, analysed).toLowerCase();
   for (let index = 0; index + 3 < text.length; index++) {
@@ -103,6 +119,10 @@ export function hasSequence(value: string): boolean {
   return false;
 }
 
+/**
+ * Tests the password for personal data.
+ * @exception sync-public-contract: called only by the public getter WarPasswordInput.rules, which is synchronous.
+ */
 export function hasPersonal(value: string, data: readonly string[]): boolean {
   const text = value.toLocaleLowerCase();
   return data
@@ -110,7 +130,7 @@ export function hasPersonal(value: string, data: readonly string[]): boolean {
     .some((token) => token.length > 2 && text.includes(token));
 }
 
-/** Dependency-free estimate from length and the character pool in use. */
+/** Dependency-free estimate from length and the character pool in use. @exception default-path */
 export function estimatePassword(value: string): WarPasswordInputEstimate {
   const characters = [...value.slice(0, analysed)];
   if (!characters.length) return { score: 0, bits: 0 };

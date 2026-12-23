@@ -84,6 +84,33 @@ export class FrameStats {
 const yieldToUi = (): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, 0));
 
+/** Merges two sorted runs, pausing every `slice` steps. */
+async function mergeRuns<T>(
+  a: T[],
+  b: T[],
+  compare: (a: T, b: T) => number,
+  slice: number,
+  pause: (started: number) => Promise<void>,
+): Promise<T[]> {
+  const out: T[] = [];
+  let i = 0;
+  let j = 0;
+  let started = performance.now();
+  let steps = 0;
+  while (i < a.length || j < b.length) {
+    out.push(
+      j >= b.length || (i < a.length && compare(a[i]!, b[j]!) <= 0)
+        ? a[i++]!
+        : b[j++]!,
+    );
+    if (++steps % slice === 0) {
+      await pause(started);
+      started = performance.now();
+    }
+  }
+  return out;
+}
+
 /**
  * Sorts a large array without a long task: chunks are sorted one at a time
  * and merged in slices, yielding to the event loop between slices.
@@ -117,22 +144,7 @@ export async function chunkedSort<T>(
         merged.push(a);
         continue;
       }
-      const out: T[] = [];
-      let i = 0;
-      let j = 0;
-      let started = performance.now();
-      let steps = 0;
-      while (i < a.length || j < b.length) {
-        out.push(
-          j >= b.length || (i < a.length && compare(a[i]!, b[j]!) <= 0)
-            ? a[i++]!
-            : b[j++]!,
-        );
-        if (++steps % slice === 0) {
-          await pause(started);
-          started = performance.now();
-        }
-      }
+      const out = await mergeRuns(a, b, compare, slice, pause);
       merged.push(out);
     }
     runs = merged;

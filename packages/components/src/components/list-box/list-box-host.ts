@@ -1,0 +1,117 @@
+import type { WarElement } from '../../base/war-element.js';
+import type { WarListBox } from './war-list-box.js';
+import type { PropertyValues, TemplateResult } from 'lit';
+import type { MessageValues } from '@warlockcode/warui-core';
+import { LiveRegionController } from '../../controllers/live-region.js';
+import { LocalizeController } from '../../controllers/localize-controller.js';
+import type { WarListBoxEntry, WarListBoxInput, WarListBoxItem, WarListBoxMatchOptions } from './list-box-model.js';
+import type { WarListBoxSource, WarListBoxItemTemplate, Snapshot } from './list-box-types.js';
+
+/** Private and protected members of WarListBox used by the split modules. */
+export interface ListBoxInternals {
+  internals: ElementInternals | null;
+  localize: LocalizeController;
+  live: LiveRegionController;
+  uid: string;
+  activeValue: string | null;
+  anchor: string | null;
+  initial: string[] | null;
+  touched: boolean;
+  disabledByForm: boolean;
+  collapsed: Set<string>;
+  facetsOn: Set<string>;
+  recentValues: string[];
+  searches: string[];
+  undoStack: Snapshot[];
+  redoStack: Snapshot[];
+  editing: string | null;
+  menuOpen: boolean;
+  tooltipFor: string | null;
+  dismissedTooltip: boolean;
+  remote: readonly WarListBoxInput[] | null;
+  busy: boolean;
+  thrown: string;
+  blocked: string;
+  typed: string;
+  matchIndex: number;
+  pages: number;
+  scrollTopValue: number;
+  timers: Map<string, number>;
+  request: number;
+  renders: number;
+  lastRenderMs: number;
+  renderStart: number;
+  visible: boolean;
+  narrow: boolean;
+  lazyRequested: boolean;
+  lazyTemplate: WarListBoxItemTemplate | null;
+  entriesCache: { items: readonly WarListBoxInput[]; key: string; entries: WarListBoxEntry[]; } | null;
+  readonly source: readonly WarListBoxInput[];
+  entry(value: string | null): WarListBoxEntry | undefined;
+  readonly matching: WarListBoxMatchOptions;
+  score(entry: WarListBoxEntry, query: string): number;
+  groupOf(entry: WarListBoxEntry): string;
+  enabled(entry: WarListBoxEntry | undefined): boolean;
+  readonly locked: boolean;
+  readonly navigable: WarListBoxEntry[];
+  readonly language: string;
+  text(key: string, values?: MessageValues): string;
+  digits(count: number): string;
+  now(): number;
+  send(name: string, detail: unknown, cancelable?: boolean): boolean;
+  fail(error: unknown): void;
+  speak(message: string, level?: 'minimal' | 'normal' | 'verbose'): void;
+  later(key: string, run: () => void, ms: number): void;
+  apply(next: string[], source: WarListBoxSource): boolean;
+  descendants(value: string): string[];
+  toggle(value: string, source: WarListBoxSource): void;
+  selectRange(to: string, source: WarListBoxSource): void;
+  setActive(value: string, scroll?: boolean): void;
+  scrollTo_(value: string): void;
+  activate(value: string, source: WarListBoxSource): void;
+  snapshot(): void;
+  setItems(items: readonly WarListBoxInput[], reason: string): void;
+  valueOf(item: WarListBoxInput): string;
+  move(to: 'up' | 'down' | 'top' | 'bottom', value?: string): void;
+  dropInto(from: WarListBox, values: readonly string[], before: string | null): void;
+  patch(value: string, changes: WarListBoxItem): void;
+  create(): void;
+  showMatch(): void;
+  readOptions(): void;
+  willUpdate(changed: PropertyValues<WarListBox>): void;
+  firstUpdated(): void;
+  updated(changed: PropertyValues<WarListBox>): void;
+  readonly showInvalid: boolean;
+  onFocus(): void;
+  loadLazy(): void;
+  typeTo(char: string): void;
+  onKeyDown(event: KeyboardEvent): void;
+  choose(entry: WarListBoxEntry, source: WarListBoxSource): void;
+  onClick(event: MouseEvent, entry: WarListBoxEntry): void;
+  edit(value: string): void;
+  endEdit(text: string | null): void;
+  onScroll(event: Event): void;
+  onDragStart(event: DragEvent, value: string): void;
+  onDrop(event: DragEvent, before: string | null): void;
+  renderText(entry: WarListBoxEntry): string | TemplateResult<1>;
+  renderBody(entry: WarListBoxEntry, selected: boolean): string | TemplateResult;
+  renderOption(entry: WarListBoxEntry, position: number, total: number, colors: readonly string[]): TemplateResult;
+  renderList(): TemplateResult;
+  button(label: string, run: () => unknown, pressed?: boolean): TemplateResult;
+  renderTools(): unknown;
+  renderFooter(): unknown;
+  feature<T>(name: string): T | undefined;
+  renderFeature(name: string, ...args: unknown[]): unknown;
+  emit<T>(name: string, detail?: T, options?: CustomEventInit<T>): boolean;
+  performUpdate(): void;
+  readonly direction: 'ltr' | 'rtl';
+  readonly disposables: Set<() => void>;
+}
+
+/** WarListBox as the split modules see it: public members plus ListBoxInternals. */
+export type ListBoxHost = Pick<WarListBox, keyof WarListBox> & ListBoxInternals;
+
+/** Gives the split modules typed access to the element's private members. */
+export function getListBoxHost(element: WarElement): ListBoxHost {
+  return element as unknown as ListBoxHost;
+}

@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 
 type NativeElement = HTMLElement & {
   trigger?: string;
@@ -51,6 +52,11 @@ type NativeElement = HTMLElement & {
   autoUpdate?: boolean;
   touch?: 'tap' | 'none';
   title?: string;
+  open?: boolean;
+  openDelay?: number;
+  closeDelay?: number;
+  placement?: string;
+  maxWidth?: string | number | null;
   shortcut?: string;
   type?: 'default' | 'info' | 'success' | 'warning' | 'error';
   icon?: string;
@@ -171,11 +177,6 @@ type NativeElement = HTMLElement & {
   textAlternative?: 'hidden' | 'visible' | 'assistive';
   motion?: 'auto' | 'reduce' | 'full';
   touchTargets?: 'comfortable' | 'compact';
-  openDelay?: number;
-  closeDelay?: number;
-  placement?: string;
-  maxWidth?: string | number | null;
-  open?: boolean;
 };
 
 @Component({
@@ -249,6 +250,11 @@ export class WarTooltip {
   readonly autoUpdate = input<boolean>();
   readonly touch = input<'tap' | 'none'>();
   readonly title = input<string>();
+  readonly open = input<boolean>();
+  readonly openDelay = input<number>();
+  readonly closeDelay = input<number>();
+  readonly placement = input<string>();
+  readonly maxWidth = input<string | number | null>();
   readonly shortcut = input<string>();
   readonly type = input<'default' | 'info' | 'success' | 'warning' | 'error'>();
   readonly icon = input<string>();
@@ -388,11 +394,6 @@ export class WarTooltip {
   readonly textAlternative = input<'hidden' | 'visible' | 'assistive'>();
   readonly motion = input<'auto' | 'reduce' | 'full'>();
   readonly touchTargets = input<'comfortable' | 'compact'>();
-  readonly openDelay = input<number>();
-  readonly closeDelay = input<number>();
-  readonly placement = input<string>();
-  readonly maxWidth = input<string | number | null>();
-  readonly open = input<boolean>();
   readonly beforeShow =
     output<
       CustomEvent<{ open: boolean; cause: string; target: HTMLElement | null }>
@@ -439,287 +440,144 @@ export class WarTooltip {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const trigger = this.trigger();
-      if (trigger !== undefined) control.trigger = trigger;
-      const content = this.content();
-      if (content !== undefined) control.content = content;
-      const longPressDelay = this.longPressDelay();
-      if (longPressDelay !== undefined) control.longPressDelay = longPressDelay;
-      const focusVisibleOnly = this.focusVisibleOnly();
-      if (focusVisibleOnly !== undefined)
-        control.focusVisibleOnly = focusVisibleOnly;
-      const controlled = this.controlled();
-      if (controlled !== undefined) control.controlled = controlled;
-      const dismissOn = this.dismissOn();
-      if (dismissOn !== undefined) control.dismissOn = dismissOn;
-      const wrapDisabled = this.wrapDisabled();
-      if (wrapDisabled !== undefined) control.wrapDisabled = wrapDisabled;
-      const onlyWhenTruncated = this.onlyWhenTruncated();
-      if (onlyWhenTruncated !== undefined)
-        control.onlyWhenTruncated = onlyWhenTruncated;
-      const group = this.group();
-      if (group !== undefined) control.group = group;
-      const warmup = this.warmup();
-      if (warmup !== undefined) control.warmup = warmup;
-      const target = this.target();
-      if (target !== undefined) control.target = target;
-      const anchor = this.anchor();
-      if (anchor !== undefined) control.anchor = anchor;
-      const logical = this.logical();
-      if (logical !== undefined) control.logical = logical;
-      const flip = this.flip();
-      if (flip !== undefined) control.flip = flip;
-      const shift = this.shift();
-      if (shift !== undefined) control.shift = shift;
-      const padding = this.padding();
-      if (padding !== undefined) control.padding = padding;
-      const fallbackPlacements = this.fallbackPlacements();
-      if (fallbackPlacements !== undefined)
-        control.fallbackPlacements = fallbackPlacements;
-      const gap = this.gap();
-      if (gap !== undefined) control.gap = gap;
-      const offset = this.offset();
-      if (offset !== undefined) control.offset = offset;
-      const arrow = this.arrow();
-      if (arrow !== undefined) control.arrow = arrow;
-      const arrowSize = this.arrowSize();
-      if (arrowSize !== undefined) control.arrowSize = arrowSize;
-      const arrowShape = this.arrowShape();
-      if (arrowShape !== undefined) control.arrowShape = arrowShape;
-      const arrowOffset = this.arrowOffset();
-      if (arrowOffset !== undefined) control.arrowOffset = arrowOffset;
-      const followCursor = this.followCursor();
-      if (followCursor !== undefined) control.followCursor = followCursor;
-      const cursorSmoothing = this.cursorSmoothing();
-      if (cursorSmoothing !== undefined)
-        control.cursorSmoothing = cursorSmoothing;
-      const boundary = this.boundary();
-      if (boundary !== undefined) control.boundary = boundary;
-      const container = this.container();
-      if (container !== undefined) control.container = container;
-      const virtualAnchor = this.virtualAnchor();
-      if (virtualAnchor !== undefined) control.virtualAnchor = virtualAnchor;
-      const matchWidth = this.matchWidth();
-      if (matchWidth !== undefined) control.matchWidth = matchWidth;
-      const avoid = this.avoid();
-      if (avoid !== undefined) control.avoid = avoid;
-      const stacking = this.stacking();
-      if (stacking !== undefined) control.stacking = stacking;
-      const animation = this.animation();
-      if (animation !== undefined) control.animation = animation;
-      const duration = this.duration();
-      if (duration !== undefined) control.duration = duration;
-      const easing = this.easing();
-      if (easing !== undefined) control.easing = easing;
-      const autoUpdate = this.autoUpdate();
-      if (autoUpdate !== undefined) control.autoUpdate = autoUpdate;
-      const touch = this.touch();
-      if (touch !== undefined) control.touch = touch;
-      const title = this.title();
-      if (title !== undefined) control.title = title;
-      const shortcut = this.shortcut();
-      if (shortcut !== undefined) control.shortcut = shortcut;
-      const type = this.type();
-      if (type !== undefined) control.type = type;
-      const icon = this.icon();
-      if (icon !== undefined) control.icon = icon;
-      const interactive = this.interactive();
-      if (interactive !== undefined) control.interactive = interactive;
-      const image = this.image();
-      if (image !== undefined) control.image = image;
-      const imageAlt = this.imageAlt();
-      if (imageAlt !== undefined) control.imageAlt = imageAlt;
-      const loading = this.loading();
-      if (loading !== undefined) control.loading = loading;
-      const maxLines = this.maxLines();
-      if (maxLines !== undefined) control.maxLines = maxLines;
-      const maxHeight = this.maxHeight();
-      if (maxHeight !== undefined) control.maxHeight = maxHeight;
-      const showMore = this.showMore();
-      if (showMore !== undefined) control.showMore = showMore;
-      const value = this.value();
-      if (value !== undefined) control.value = value;
-      const format = this.format();
-      if (format !== undefined) control.format = format;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const numberingSystem = this.numberingSystem();
-      if (numberingSystem !== undefined)
-        control.numberingSystem = numberingSystem;
-      const unitSystem = this.unitSystem();
-      if (unitSystem !== undefined) control.unitSystem = unitSystem;
-      const calendar = this.calendar();
-      if (calendar !== undefined) control.calendar = calendar;
-      const timeZone = this.timeZone();
-      if (timeZone !== undefined) control.timeZone = timeZone;
-      const relativeDate = this.relativeDate();
-      if (relativeDate !== undefined) control.relativeDate = relativeDate;
-      const bidi = this.bidi();
-      if (bidi !== undefined) control.bidi = bidi;
-      const isolate = this.isolate();
-      if (isolate !== undefined) control.isolate = isolate;
-      const maxChars = this.maxChars();
-      if (maxChars !== undefined) control.maxChars = maxChars;
-      const abbreviate = this.abbreviate();
-      if (abbreviate !== undefined) control.abbreviate = abbreviate;
-      const pseudoLocale = this.pseudoLocale();
-      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
-      const writingMode = this.writingMode();
-      if (writingMode !== undefined) control.writingMode = writingMode;
-      const lineHeight = this.lineHeight();
-      if (lineHeight !== undefined) control.lineHeight = lineHeight;
-      const numberFormat = this.numberFormat();
-      if (numberFormat !== undefined) control.numberFormat = numberFormat;
-      const dateFormat = this.dateFormat();
-      if (dateFormat !== undefined) control.dateFormat = dateFormat;
-      const collator = this.collator();
-      if (collator !== undefined) control.collator = collator;
-      const pluralRules = this.pluralRules();
-      if (pluralRules !== undefined) control.pluralRules = pluralRules;
-      const messageFormat = this.messageFormat();
-      if (messageFormat !== undefined) control.messageFormat = messageFormat;
-      const messages = this.messages();
-      if (messages !== undefined) control.messages = messages;
-      const currency = this.currency();
-      if (currency !== undefined) control.currency = currency;
-      const unit = this.unit();
-      if (unit !== undefined) control.unit = unit;
-      const rules = this.rules();
-      if (rules !== undefined) control.rules = rules;
-      const context = this.context();
-      if (context !== undefined) control.context = context;
-      const cache = this.cache();
-      if (cache !== undefined) control.cache = cache;
-      const size = this.size();
-      if (size !== undefined) control.size = size;
-      const density = this.density();
-      if (density !== undefined) control.density = density;
-      const theme = this.theme();
-      if (theme !== undefined) control.theme = theme;
-      const unstyled = this.unstyled();
-      if (unstyled !== undefined) control.unstyled = unstyled;
-      const palette = this.palette();
-      if (palette !== undefined) control.palette = palette;
-      const colorScale = this.colorScale();
-      if (colorScale !== undefined) control.colorScale = colorScale;
-      const brand = this.brand();
-      if (brand !== undefined) control.brand = brand;
-      const fontScale = this.fontScale();
-      if (fontScale !== undefined) control.fontScale = fontScale;
-      const tokens = this.tokens();
-      if (tokens !== undefined) control.tokens = tokens;
-      const variant = this.variant();
-      if (variant !== undefined) control.variant = variant;
-      const textAlign = this.textAlign();
-      if (textAlign !== undefined) control.textAlign = textAlign;
-      const opacity = this.opacity();
-      if (opacity !== undefined) control.opacity = opacity;
-      const blurRadius = this.blurRadius();
-      if (blurRadius !== undefined) control.blurRadius = blurRadius;
-      const zIndex = this.zIndex();
-      if (zIndex !== undefined) control.zIndex = zIndex;
-      const print = this.print();
-      if (print !== undefined) control.print = print;
-      const skeleton = this.skeleton();
-      if (skeleton !== undefined) control.skeleton = skeleton;
-      const skeletonMinDuration = this.skeletonMinDuration();
-      if (skeletonMinDuration !== undefined)
-        control.skeletonMinDuration = skeletonMinDuration;
-      const perf = this.perf();
-      if (perf !== undefined) control.perf = perf;
-      const renderBudget = this.renderBudget();
-      if (renderBudget !== undefined) control.renderBudget = renderBudget;
-      const maxPoints = this.maxPoints();
-      if (maxPoints !== undefined) control.maxPoints = maxPoints;
-      const sampling = this.sampling();
-      if (sampling !== undefined) control.sampling = sampling;
-      const windowing = this.windowing();
-      if (windowing !== undefined) control.windowing = windowing;
-      const animateChanges = this.animateChanges();
-      if (animateChanges !== undefined) control.animateChanges = animateChanges;
-      const lazyParts = this.lazyParts();
-      if (lazyParts !== undefined) control.lazyParts = lazyParts;
-      const sharedObservers = this.sharedObservers();
-      if (sharedObservers !== undefined)
-        control.sharedObservers = sharedObservers;
-      const lazy = this.lazy();
-      if (lazy !== undefined) control.lazy = lazy;
-      const errorState = this.errorState();
-      if (errorState !== undefined) control.errorState = errorState;
-      const renderer = this.renderer();
-      if (renderer !== undefined) control.renderer = renderer;
-      const emptyMessage = this.emptyMessage();
-      if (emptyMessage !== undefined) control.emptyMessage = emptyMessage;
-      const invalid = this.invalid();
-      if (invalid !== undefined) control.invalid = invalid;
-      const valueMin = this.valueMin();
-      if (valueMin !== undefined) control.valueMin = valueMin;
-      const valueMax = this.valueMax();
-      if (valueMax !== undefined) control.valueMax = valueMax;
-      const resizeMode = this.resizeMode();
-      if (resizeMode !== undefined) control.resizeMode = resizeMode;
-      const minSize = this.minSize();
-      if (minSize !== undefined) control.minSize = minSize;
-      const testHooks = this.testHooks();
-      if (testHooks !== undefined) control.testHooks = testHooks;
-      const clock = this.clock();
-      if (clock !== undefined) control.clock = clock;
-      const fixedLocale = this.fixedLocale();
-      if (fixedLocale !== undefined) control.fixedLocale = fixedLocale;
-      const diagnosticsPanel = this.diagnosticsPanel();
-      if (diagnosticsPanel !== undefined)
-        control.diagnosticsPanel = diagnosticsPanel;
-      const provider = this.provider();
-      if (provider !== undefined) control.provider = provider;
-      const delegate = this.delegate();
-      if (delegate !== undefined) control.delegate = delegate;
-      const selector = this.selector();
-      if (selector !== undefined) control.selector = selector;
-      const pattern = this.pattern();
-      if (pattern !== undefined) control.pattern = pattern;
-      const chartPoints = this.chartPoints();
-      if (chartPoints !== undefined) control.chartPoints = chartPoints;
-      const chartTemplate = this.chartTemplate();
-      if (chartTemplate !== undefined) control.chartTemplate = chartTemplate;
-      const lines = this.lines();
-      if (lines !== undefined) control.lines = lines;
-      const feedbackDuration = this.feedbackDuration();
-      if (feedbackDuration !== undefined)
-        control.feedbackDuration = feedbackDuration;
-      const interaction = this.interaction();
-      if (interaction !== undefined) control.interaction = interaction;
-      const progressive = this.progressive();
-      if (progressive !== undefined) control.progressive = progressive;
-      const debug = this.debug();
-      if (debug !== undefined) control.debug = debug;
-      const accessibleLabel = this.accessibleLabel();
-      if (accessibleLabel !== undefined)
-        control.accessibleLabel = accessibleLabel;
-      const announce = this.announce();
-      if (announce !== undefined) control.announce = announce;
-      const announceLevel = this.announceLevel();
-      if (announceLevel !== undefined) control.announceLevel = announceLevel;
-      const textAlternative = this.textAlternative();
-      if (textAlternative !== undefined)
-        control.textAlternative = textAlternative;
-      const motion = this.motion();
-      if (motion !== undefined) control.motion = motion;
-      const touchTargets = this.touchTargets();
-      if (touchTargets !== undefined) control.touchTargets = touchTargets;
-      const openDelay = this.openDelay();
-      if (openDelay !== undefined) control.openDelay = openDelay;
-      const closeDelay = this.closeDelay();
-      if (closeDelay !== undefined) control.closeDelay = closeDelay;
-      const placement = this.placement();
-      if (placement !== undefined) control.placement = placement;
-      const maxWidth = this.maxWidth();
-      if (maxWidth !== undefined) control.maxWidth = maxWidth;
-      const open = this.open();
-      if (open !== undefined) control.open = open;
+      syncProp(control, 'trigger', this.trigger());
+      syncProp(control, 'content', this.content());
+      syncProp(control, 'longPressDelay', this.longPressDelay());
+      syncProp(control, 'focusVisibleOnly', this.focusVisibleOnly());
+      syncProp(control, 'controlled', this.controlled());
+      syncProp(control, 'dismissOn', this.dismissOn());
+      syncProp(control, 'wrapDisabled', this.wrapDisabled());
+      syncProp(control, 'onlyWhenTruncated', this.onlyWhenTruncated());
+      syncProp(control, 'group', this.group());
+      syncProp(control, 'warmup', this.warmup());
+      syncProp(control, 'target', this.target());
+      syncProp(control, 'anchor', this.anchor());
+      syncProp(control, 'logical', this.logical());
+      syncProp(control, 'flip', this.flip());
+      syncProp(control, 'shift', this.shift());
+      syncProp(control, 'padding', this.padding());
+      syncProp(control, 'fallbackPlacements', this.fallbackPlacements());
+      syncProp(control, 'gap', this.gap());
+      syncProp(control, 'offset', this.offset());
+      syncProp(control, 'arrow', this.arrow());
+      syncProp(control, 'arrowSize', this.arrowSize());
+      syncProp(control, 'arrowShape', this.arrowShape());
+      syncProp(control, 'arrowOffset', this.arrowOffset());
+      syncProp(control, 'followCursor', this.followCursor());
+      syncProp(control, 'cursorSmoothing', this.cursorSmoothing());
+      syncProp(control, 'boundary', this.boundary());
+      syncProp(control, 'container', this.container());
+      syncProp(control, 'virtualAnchor', this.virtualAnchor());
+      syncProp(control, 'matchWidth', this.matchWidth());
+      syncProp(control, 'avoid', this.avoid());
+      syncProp(control, 'stacking', this.stacking());
+      syncProp(control, 'animation', this.animation());
+      syncProp(control, 'duration', this.duration());
+      syncProp(control, 'easing', this.easing());
+      syncProp(control, 'autoUpdate', this.autoUpdate());
+      syncProp(control, 'touch', this.touch());
+      syncProp(control, 'title', this.title());
+      syncProp(control, 'open', this.open());
+      syncProp(control, 'openDelay', this.openDelay());
+      syncProp(control, 'closeDelay', this.closeDelay());
+      syncProp(control, 'placement', this.placement());
+      syncProp(control, 'maxWidth', this.maxWidth());
+      syncProp(control, 'shortcut', this.shortcut());
+      syncProp(control, 'type', this.type());
+      syncProp(control, 'icon', this.icon());
+      syncProp(control, 'interactive', this.interactive());
+      syncProp(control, 'image', this.image());
+      syncProp(control, 'imageAlt', this.imageAlt());
+      syncProp(control, 'loading', this.loading());
+      syncProp(control, 'maxLines', this.maxLines());
+      syncProp(control, 'maxHeight', this.maxHeight());
+      syncProp(control, 'showMore', this.showMore());
+      syncProp(control, 'value', this.value());
+      syncProp(control, 'format', this.format());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'numberingSystem', this.numberingSystem());
+      syncProp(control, 'unitSystem', this.unitSystem());
+      syncProp(control, 'calendar', this.calendar());
+      syncProp(control, 'timeZone', this.timeZone());
+      syncProp(control, 'relativeDate', this.relativeDate());
+      syncProp(control, 'bidi', this.bidi());
+      syncProp(control, 'isolate', this.isolate());
+      syncProp(control, 'maxChars', this.maxChars());
+      syncProp(control, 'abbreviate', this.abbreviate());
+      syncProp(control, 'pseudoLocale', this.pseudoLocale());
+      syncProp(control, 'writingMode', this.writingMode());
+      syncProp(control, 'lineHeight', this.lineHeight());
+      syncProp(control, 'numberFormat', this.numberFormat());
+      syncProp(control, 'dateFormat', this.dateFormat());
+      syncProp(control, 'collator', this.collator());
+      syncProp(control, 'pluralRules', this.pluralRules());
+      syncProp(control, 'messageFormat', this.messageFormat());
+      syncProp(control, 'messages', this.messages());
+      syncProp(control, 'currency', this.currency());
+      syncProp(control, 'unit', this.unit());
+      syncProp(control, 'rules', this.rules());
+      syncProp(control, 'context', this.context());
+      syncProp(control, 'cache', this.cache());
+      syncProp(control, 'size', this.size());
+      syncProp(control, 'density', this.density());
+      syncProp(control, 'theme', this.theme());
+      syncProp(control, 'unstyled', this.unstyled());
+      syncProp(control, 'palette', this.palette());
+      syncProp(control, 'colorScale', this.colorScale());
+      syncProp(control, 'brand', this.brand());
+      syncProp(control, 'fontScale', this.fontScale());
+      syncProp(control, 'tokens', this.tokens());
+      syncProp(control, 'variant', this.variant());
+      syncProp(control, 'textAlign', this.textAlign());
+      syncProp(control, 'opacity', this.opacity());
+      syncProp(control, 'blurRadius', this.blurRadius());
+      syncProp(control, 'zIndex', this.zIndex());
+      syncProp(control, 'print', this.print());
+      syncProp(control, 'skeleton', this.skeleton());
+      syncProp(control, 'skeletonMinDuration', this.skeletonMinDuration());
+      syncProp(control, 'perf', this.perf());
+      syncProp(control, 'renderBudget', this.renderBudget());
+      syncProp(control, 'maxPoints', this.maxPoints());
+      syncProp(control, 'sampling', this.sampling());
+      syncProp(control, 'windowing', this.windowing());
+      syncProp(control, 'animateChanges', this.animateChanges());
+      syncProp(control, 'lazyParts', this.lazyParts());
+      syncProp(control, 'sharedObservers', this.sharedObservers());
+      syncProp(control, 'lazy', this.lazy());
+      syncProp(control, 'errorState', this.errorState());
+      syncProp(control, 'renderer', this.renderer());
+      syncProp(control, 'emptyMessage', this.emptyMessage());
+      syncProp(control, 'invalid', this.invalid());
+      syncProp(control, 'valueMin', this.valueMin());
+      syncProp(control, 'valueMax', this.valueMax());
+      syncProp(control, 'resizeMode', this.resizeMode());
+      syncProp(control, 'minSize', this.minSize());
+      syncProp(control, 'testHooks', this.testHooks());
+      syncProp(control, 'clock', this.clock());
+      syncProp(control, 'fixedLocale', this.fixedLocale());
+      syncProp(control, 'diagnosticsPanel', this.diagnosticsPanel());
+      syncProp(control, 'provider', this.provider());
+      syncProp(control, 'delegate', this.delegate());
+      syncProp(control, 'selector', this.selector());
+      syncProp(control, 'pattern', this.pattern());
+      syncProp(control, 'chartPoints', this.chartPoints());
+      syncProp(control, 'chartTemplate', this.chartTemplate());
+      syncProp(control, 'lines', this.lines());
+      syncProp(control, 'feedbackDuration', this.feedbackDuration());
+      syncProp(control, 'interaction', this.interaction());
+      syncProp(control, 'progressive', this.progressive());
+      syncProp(control, 'debug', this.debug());
+      syncProp(control, 'accessibleLabel', this.accessibleLabel());
+      syncProp(control, 'announce', this.announce());
+      syncProp(control, 'announceLevel', this.announceLevel());
+      syncProp(control, 'textAlternative', this.textAlternative());
+      syncProp(control, 'motion', this.motion());
+      syncProp(control, 'touchTargets', this.touchTargets());
     });
   }
 
   protected handleonBeforeShow(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<{
       open: boolean;
       cause: string;
@@ -756,6 +614,7 @@ export class WarTooltip {
   }
 
   protected handleonShow(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<{
       open: boolean;
       cause: string;
@@ -766,6 +625,7 @@ export class WarTooltip {
   }
 
   protected handleonBeforeHide(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<{
       open: boolean;
       cause: string;
@@ -776,6 +636,7 @@ export class WarTooltip {
   }
 
   protected handleonHide(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<{
       open: boolean;
       cause: string;
@@ -786,6 +647,7 @@ export class WarTooltip {
   }
 
   protected handleonOpenRequest(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<{
       open: boolean;
       cause: string;

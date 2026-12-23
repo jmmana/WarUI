@@ -14,11 +14,12 @@ interface HostInternals {
   isInteractionLocked: boolean;
   parseExternalInput(val: unknown): { raw: number } | null;
   applyPreset(index: number): boolean;
-  message(key: string): string;
+  getMessage(key: string): string;
   renderBidi(rawText: string, displayText?: string): TemplateResult | string;
   formatVisualText(text: string, opts?: { abbreviate?: boolean }): string;
 }
 
+/** Renders the preset quick-value buttons. */
 export function render(host: WarSlider): TemplateResult {
   const self = host as unknown as HostInternals;
   const sortedPresets = self.effectivePresets;
@@ -26,7 +27,7 @@ export function render(host: WarSlider): TemplateResult {
     class="presets"
     part="presets"
     role="group"
-    aria-label=${self.message('sliderPresets')}
+    aria-label=${self.getMessage('sliderPresets')}
   >
     ${sortedPresets.map((preset, index) => {
       const parsed = self.parseExternalInput(preset.value);

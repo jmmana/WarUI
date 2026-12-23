@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarToasterActionDismiss,
   WarToasterActionDuration,
@@ -31,34 +32,34 @@ import type {
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
-  toasterId?: string;
-  position?: WarToasterPosition;
-  maxVisible?: number | undefined;
-  defaultDuration?: number | undefined;
-  durationByType?: WarToasterDurationByType | undefined;
-  queueOverflow?: WarToasterQueueOverflow | undefined;
-  dedupeWindow?: number | undefined;
-  groupThreshold?: number | undefined;
-  groupSummary?: string | undefined;
-  hookTimeout?: number | undefined;
-  noPauseOnHover?: boolean;
-  noPauseOnFocus?: boolean;
-  noPauseOnPageHidden?: boolean;
-  closeButton?: WarToasterCloseButton;
-  actionLayout?: WarToasterActionLayout;
-  actionDismiss?: WarToasterActionDismiss;
-  actionDuration?: WarToasterActionDuration | undefined;
-  dismissOnClick?: boolean;
-  clickThrough?: boolean;
-  progress?: WarToasterProgress;
-  pauseOnBlur?: boolean;
-  pauseScope?: WarToasterPauseScope;
-  hotkey?: string | null | undefined;
-  regionLabel?: string | undefined;
-  portalTarget?: Element | string | (() => Element | null) | undefined;
-  disablePortal?: boolean;
-  responsive?: Record<string, WarToasterResponsiveRule> | undefined;
-  breakpoints?: Record<string, number> | undefined;
+  enterDuration?: number | undefined;
+  exitDuration?: number | undefined;
+  motion?: WarToasterMotion;
+  reducedMotion?: 'auto' | 'always' | 'never' | undefined;
+  reducedMotionDurationMultiplier?: number | undefined;
+  swipe?: boolean;
+  swipeDirections?: string | undefined;
+  swipeThreshold?: number;
+  swipeVelocity?: number;
+  size?: WarToasterSize;
+  density?: WarToasterDensity;
+  unstyled?: boolean;
+  severityLabel?: boolean;
+  liveRegions?: 'off' | 'eager' | 'lazy';
+  announceSeverity?: boolean | undefined;
+  minAnnounceGap?: number | undefined;
+  batchThreshold?: number | undefined;
+  batchTemplate?: string | undefined;
+  liveUsed?: boolean;
+  theme?: string;
+  progressDirection?: 'drain' | 'fill';
+  progressAxis?: 'inline' | 'physical-ltr';
+  writingMode?: 'inherit' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  textOrientation?: 'mixed' | 'upright' | 'sideways';
+  relativeTimeRefresh?: number;
+  themeTransition?: boolean;
+  politenessMap?: WarToasterPoliteness | undefined;
+  classNames?: WarToasterClassNames | undefined;
   fullWidthBelow?: number | undefined;
   stackOrder?: WarToasterStackOrder;
   collapsed?: boolean;
@@ -91,42 +92,42 @@ type NativeElement = HTMLElement & {
   transition?: WarToasterTransition | (string & {});
   reorderTransition?: boolean;
   reorderDuration?: number | undefined;
-  avoidFocusObscuring?: boolean;
+  swipeDismissAlternative?: boolean;
   styleStrategy?: 'adopted' | 'link' | 'none';
   nonce?: string;
   styleHref?: string | undefined;
+  avoidFocusObscuring?: boolean;
   obscureStrategy?: WarToasterObscureStrategy;
   reorderEasing?: string | undefined;
   exitTransition?: WarToasterTransition | undefined;
-  enterDuration?: number | undefined;
-  exitDuration?: number | undefined;
-  motion?: WarToasterMotion;
-  reducedMotion?: 'auto' | 'always' | 'never' | undefined;
-  reducedMotionDurationMultiplier?: number | undefined;
-  swipe?: boolean;
-  swipeDismissAlternative?: boolean;
-  swipeDirections?: string | undefined;
-  swipeThreshold?: number;
-  swipeVelocity?: number;
-  size?: WarToasterSize;
-  density?: WarToasterDensity;
-  unstyled?: boolean;
-  severityLabel?: boolean;
-  liveRegions?: 'off' | 'eager' | 'lazy';
-  announceSeverity?: boolean | undefined;
-  minAnnounceGap?: number | undefined;
-  batchThreshold?: number | undefined;
-  batchTemplate?: string | undefined;
-  liveUsed?: boolean;
-  theme?: string;
-  progressDirection?: 'drain' | 'fill';
-  progressAxis?: 'inline' | 'physical-ltr';
-  writingMode?: 'inherit' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
-  textOrientation?: 'mixed' | 'upright' | 'sideways';
-  relativeTimeRefresh?: number;
-  themeTransition?: boolean;
-  politenessMap?: WarToasterPoliteness | undefined;
-  classNames?: WarToasterClassNames | undefined;
+  toasterId?: string;
+  position?: WarToasterPosition;
+  maxVisible?: number | undefined;
+  defaultDuration?: number | undefined;
+  durationByType?: WarToasterDurationByType | undefined;
+  queueOverflow?: WarToasterQueueOverflow | undefined;
+  dedupeWindow?: number | undefined;
+  groupThreshold?: number | undefined;
+  groupSummary?: string | undefined;
+  hookTimeout?: number | undefined;
+  noPauseOnHover?: boolean;
+  noPauseOnFocus?: boolean;
+  noPauseOnPageHidden?: boolean;
+  closeButton?: WarToasterCloseButton;
+  actionLayout?: WarToasterActionLayout;
+  actionDismiss?: WarToasterActionDismiss;
+  actionDuration?: WarToasterActionDuration | undefined;
+  dismissOnClick?: boolean;
+  clickThrough?: boolean;
+  progress?: WarToasterProgress;
+  pauseOnBlur?: boolean;
+  pauseScope?: WarToasterPauseScope;
+  hotkey?: string | null | undefined;
+  regionLabel?: string | undefined;
+  responsive?: Record<string, WarToasterResponsiveRule> | undefined;
+  portalTarget?: Element | string | (() => Element | null) | undefined;
+  disablePortal?: boolean;
+  breakpoints?: Record<string, number> | undefined;
 };
 
 @Component({
@@ -155,38 +156,36 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarToaster {
-  readonly toasterId = input<string>();
-  readonly position = input<WarToasterPosition>();
-  readonly maxVisible = input<number | undefined>();
-  readonly defaultDuration = input<number | undefined>();
-  readonly durationByType = input<WarToasterDurationByType | undefined>();
-  readonly queueOverflow = input<WarToasterQueueOverflow | undefined>();
-  readonly dedupeWindow = input<number | undefined>();
-  readonly groupThreshold = input<number | undefined>();
-  readonly groupSummary = input<string | undefined>();
-  readonly hookTimeout = input<number | undefined>();
-  readonly noPauseOnHover = input<boolean>();
-  readonly noPauseOnFocus = input<boolean>();
-  readonly noPauseOnPageHidden = input<boolean>();
-  readonly closeButton = input<WarToasterCloseButton>();
-  readonly actionLayout = input<WarToasterActionLayout>();
-  readonly actionDismiss = input<WarToasterActionDismiss>();
-  readonly actionDuration = input<WarToasterActionDuration | undefined>();
-  readonly dismissOnClick = input<boolean>();
-  readonly clickThrough = input<boolean>();
-  readonly progress = input<WarToasterProgress>();
-  readonly pauseOnBlur = input<boolean>();
-  readonly pauseScope = input<WarToasterPauseScope>();
-  readonly hotkey = input<string | null | undefined>();
-  readonly regionLabel = input<string | undefined>();
-  readonly portalTarget = input<
-    Element | string | (() => Element | null) | undefined
+  readonly enterDuration = input<number | undefined>();
+  readonly exitDuration = input<number | undefined>();
+  readonly motion = input<WarToasterMotion>();
+  readonly reducedMotion = input<'auto' | 'always' | 'never' | undefined>();
+  readonly reducedMotionDurationMultiplier = input<number | undefined>();
+  readonly swipe = input<boolean>();
+  readonly swipeDirections = input<string | undefined>();
+  readonly swipeThreshold = input<number>();
+  readonly swipeVelocity = input<number>();
+  readonly size = input<WarToasterSize>();
+  readonly density = input<WarToasterDensity>();
+  readonly unstyled = input<boolean>();
+  readonly severityLabel = input<boolean>();
+  readonly liveRegions = input<'off' | 'eager' | 'lazy'>();
+  readonly announceSeverity = input<boolean | undefined>();
+  readonly minAnnounceGap = input<number | undefined>();
+  readonly batchThreshold = input<number | undefined>();
+  readonly batchTemplate = input<string | undefined>();
+  readonly liveUsed = input<boolean>();
+  readonly theme = input<string>();
+  readonly progressDirection = input<'drain' | 'fill'>();
+  readonly progressAxis = input<'inline' | 'physical-ltr'>();
+  readonly writingMode = input<
+    'inherit' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
   >();
-  readonly disablePortal = input<boolean>();
-  readonly responsive = input<
-    Record<string, WarToasterResponsiveRule> | undefined
-  >();
-  readonly breakpoints = input<Record<string, number> | undefined>();
+  readonly textOrientation = input<'mixed' | 'upright' | 'sideways'>();
+  readonly relativeTimeRefresh = input<number>();
+  readonly themeTransition = input<boolean>();
+  readonly politenessMap = input<WarToasterPoliteness | undefined>();
+  readonly classNames = input<WarToasterClassNames | undefined>();
   readonly fullWidthBelow = input<number | undefined>();
   readonly stackOrder = input<WarToasterStackOrder>();
   readonly collapsed = input<boolean>();
@@ -220,44 +219,46 @@ export class WarToaster {
   readonly transition = input<WarToasterTransition | (string & {})>();
   readonly reorderTransition = input<boolean>();
   readonly reorderDuration = input<number | undefined>();
-  readonly avoidFocusObscuring = input<boolean>();
+  readonly swipeDismissAlternative = input<boolean>();
   readonly styleStrategy = input<'adopted' | 'link' | 'none'>();
   readonly nonce = input<string>();
   readonly styleHref = input<string | undefined>();
+  readonly avoidFocusObscuring = input<boolean>();
   readonly obscureStrategy = input<WarToasterObscureStrategy>();
   readonly reorderEasing = input<string | undefined>();
   readonly exitTransition = input<WarToasterTransition | undefined>();
-  readonly enterDuration = input<number | undefined>();
-  readonly exitDuration = input<number | undefined>();
-  readonly motion = input<WarToasterMotion>();
-  readonly reducedMotion = input<'auto' | 'always' | 'never' | undefined>();
-  readonly reducedMotionDurationMultiplier = input<number | undefined>();
-  readonly swipe = input<boolean>();
-  readonly swipeDismissAlternative = input<boolean>();
-  readonly swipeDirections = input<string | undefined>();
-  readonly swipeThreshold = input<number>();
-  readonly swipeVelocity = input<number>();
-  readonly size = input<WarToasterSize>();
-  readonly density = input<WarToasterDensity>();
-  readonly unstyled = input<boolean>();
-  readonly severityLabel = input<boolean>();
-  readonly liveRegions = input<'off' | 'eager' | 'lazy'>();
-  readonly announceSeverity = input<boolean | undefined>();
-  readonly minAnnounceGap = input<number | undefined>();
-  readonly batchThreshold = input<number | undefined>();
-  readonly batchTemplate = input<string | undefined>();
-  readonly liveUsed = input<boolean>();
-  readonly theme = input<string>();
-  readonly progressDirection = input<'drain' | 'fill'>();
-  readonly progressAxis = input<'inline' | 'physical-ltr'>();
-  readonly writingMode = input<
-    'inherit' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
+  readonly toasterId = input<string>();
+  readonly position = input<WarToasterPosition>();
+  readonly maxVisible = input<number | undefined>();
+  readonly defaultDuration = input<number | undefined>();
+  readonly durationByType = input<WarToasterDurationByType | undefined>();
+  readonly queueOverflow = input<WarToasterQueueOverflow | undefined>();
+  readonly dedupeWindow = input<number | undefined>();
+  readonly groupThreshold = input<number | undefined>();
+  readonly groupSummary = input<string | undefined>();
+  readonly hookTimeout = input<number | undefined>();
+  readonly noPauseOnHover = input<boolean>();
+  readonly noPauseOnFocus = input<boolean>();
+  readonly noPauseOnPageHidden = input<boolean>();
+  readonly closeButton = input<WarToasterCloseButton>();
+  readonly actionLayout = input<WarToasterActionLayout>();
+  readonly actionDismiss = input<WarToasterActionDismiss>();
+  readonly actionDuration = input<WarToasterActionDuration | undefined>();
+  readonly dismissOnClick = input<boolean>();
+  readonly clickThrough = input<boolean>();
+  readonly progress = input<WarToasterProgress>();
+  readonly pauseOnBlur = input<boolean>();
+  readonly pauseScope = input<WarToasterPauseScope>();
+  readonly hotkey = input<string | null | undefined>();
+  readonly regionLabel = input<string | undefined>();
+  readonly responsive = input<
+    Record<string, WarToasterResponsiveRule> | undefined
   >();
-  readonly textOrientation = input<'mixed' | 'upright' | 'sideways'>();
-  readonly relativeTimeRefresh = input<number>();
-  readonly themeTransition = input<boolean>();
-  readonly politenessMap = input<WarToasterPoliteness | undefined>();
-  readonly classNames = input<WarToasterClassNames | undefined>();
+  readonly portalTarget = input<
+    Element | string | (() => Element | null) | undefined
+  >();
+  readonly disablePortal = input<boolean>();
+  readonly breakpoints = input<Record<string, number> | undefined>();
   readonly toasterGroupChange = output<CustomEvent>();
   readonly toasterPortalMounted = output<CustomEvent>();
   readonly toasterObscureAvoided = output<CustomEvent>();
@@ -297,191 +298,98 @@ export class WarToaster {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const toasterId = this.toasterId();
-      if (toasterId !== undefined) control.toasterId = toasterId;
-      const position = this.position();
-      if (position !== undefined) control.position = position;
-      const maxVisible = this.maxVisible();
-      if (maxVisible !== undefined) control.maxVisible = maxVisible;
-      const defaultDuration = this.defaultDuration();
-      if (defaultDuration !== undefined)
-        control.defaultDuration = defaultDuration;
-      const durationByType = this.durationByType();
-      if (durationByType !== undefined) control.durationByType = durationByType;
-      const queueOverflow = this.queueOverflow();
-      if (queueOverflow !== undefined) control.queueOverflow = queueOverflow;
-      const dedupeWindow = this.dedupeWindow();
-      if (dedupeWindow !== undefined) control.dedupeWindow = dedupeWindow;
-      const groupThreshold = this.groupThreshold();
-      if (groupThreshold !== undefined) control.groupThreshold = groupThreshold;
-      const groupSummary = this.groupSummary();
-      if (groupSummary !== undefined) control.groupSummary = groupSummary;
-      const hookTimeout = this.hookTimeout();
-      if (hookTimeout !== undefined) control.hookTimeout = hookTimeout;
-      const noPauseOnHover = this.noPauseOnHover();
-      if (noPauseOnHover !== undefined) control.noPauseOnHover = noPauseOnHover;
-      const noPauseOnFocus = this.noPauseOnFocus();
-      if (noPauseOnFocus !== undefined) control.noPauseOnFocus = noPauseOnFocus;
-      const noPauseOnPageHidden = this.noPauseOnPageHidden();
-      if (noPauseOnPageHidden !== undefined)
-        control.noPauseOnPageHidden = noPauseOnPageHidden;
-      const closeButton = this.closeButton();
-      if (closeButton !== undefined) control.closeButton = closeButton;
-      const actionLayout = this.actionLayout();
-      if (actionLayout !== undefined) control.actionLayout = actionLayout;
-      const actionDismiss = this.actionDismiss();
-      if (actionDismiss !== undefined) control.actionDismiss = actionDismiss;
-      const actionDuration = this.actionDuration();
-      if (actionDuration !== undefined) control.actionDuration = actionDuration;
-      const dismissOnClick = this.dismissOnClick();
-      if (dismissOnClick !== undefined) control.dismissOnClick = dismissOnClick;
-      const clickThrough = this.clickThrough();
-      if (clickThrough !== undefined) control.clickThrough = clickThrough;
-      const progress = this.progress();
-      if (progress !== undefined) control.progress = progress;
-      const pauseOnBlur = this.pauseOnBlur();
-      if (pauseOnBlur !== undefined) control.pauseOnBlur = pauseOnBlur;
-      const pauseScope = this.pauseScope();
-      if (pauseScope !== undefined) control.pauseScope = pauseScope;
-      const hotkey = this.hotkey();
-      if (hotkey !== undefined) control.hotkey = hotkey;
-      const regionLabel = this.regionLabel();
-      if (regionLabel !== undefined) control.regionLabel = regionLabel;
-      const portalTarget = this.portalTarget();
-      if (portalTarget !== undefined) control.portalTarget = portalTarget;
-      const disablePortal = this.disablePortal();
-      if (disablePortal !== undefined) control.disablePortal = disablePortal;
-      const responsive = this.responsive();
-      if (responsive !== undefined) control.responsive = responsive;
-      const breakpoints = this.breakpoints();
-      if (breakpoints !== undefined) control.breakpoints = breakpoints;
-      const fullWidthBelow = this.fullWidthBelow();
-      if (fullWidthBelow !== undefined) control.fullWidthBelow = fullWidthBelow;
-      const stackOrder = this.stackOrder();
-      if (stackOrder !== undefined) control.stackOrder = stackOrder;
-      const collapsed = this.collapsed();
-      if (collapsed !== undefined) control.collapsed = collapsed;
-      const contained = this.contained();
-      if (contained !== undefined) control.contained = contained;
-      const topLayer = this.topLayer();
-      if (topLayer !== undefined) control.topLayer = topLayer;
-      const counterMax = this.counterMax();
-      if (counterMax !== undefined) control.counterMax = counterMax;
-      const minDuration = this.minDuration();
-      if (minDuration !== undefined) control.minDuration = minDuration;
-      const maxDuration = this.maxDuration();
-      if (maxDuration !== undefined) control.maxDuration = maxDuration;
-      const readingSpeed = this.readingSpeed();
-      if (readingSpeed !== undefined) control.readingSpeed = readingSpeed;
-      const durationScale = this.durationScale();
-      if (durationScale !== undefined) control.durationScale = durationScale;
-      const timerStart = this.timerStart();
-      if (timerStart !== undefined) control.timerStart = timerStart;
-      const bypassPriority = this.bypassPriority();
-      if (bypassPriority !== undefined) control.bypassPriority = bypassPriority;
-      const maxQueued = this.maxQueued();
-      if (maxQueued !== undefined) control.maxQueued = maxQueued;
-      const maxMessageLength = this.maxMessageLength();
-      if (maxMessageLength !== undefined)
-        control.maxMessageLength = maxMessageLength;
-      const normalizeText = this.normalizeText();
-      if (normalizeText !== undefined) control.normalizeText = normalizeText;
-      const messages = this.messages();
-      if (messages !== undefined) control.messages = messages;
-      const pseudo = this.pseudo();
-      if (pseudo !== undefined) control.pseudo = pseudo;
-      const transition = this.transition();
-      if (transition !== undefined) control.transition = transition;
-      const reorderTransition = this.reorderTransition();
-      if (reorderTransition !== undefined)
-        control.reorderTransition = reorderTransition;
-      const reorderDuration = this.reorderDuration();
-      if (reorderDuration !== undefined)
-        control.reorderDuration = reorderDuration;
-      const avoidFocusObscuring = this.avoidFocusObscuring();
-      if (avoidFocusObscuring !== undefined)
-        control.avoidFocusObscuring = avoidFocusObscuring;
-      const styleStrategy = this.styleStrategy();
-      if (styleStrategy !== undefined) control.styleStrategy = styleStrategy;
-      const nonce = this.nonce();
-      if (nonce !== undefined) control.nonce = nonce;
-      const styleHref = this.styleHref();
-      if (styleHref !== undefined) control.styleHref = styleHref;
-      const obscureStrategy = this.obscureStrategy();
-      if (obscureStrategy !== undefined)
-        control.obscureStrategy = obscureStrategy;
-      const reorderEasing = this.reorderEasing();
-      if (reorderEasing !== undefined) control.reorderEasing = reorderEasing;
-      const exitTransition = this.exitTransition();
-      if (exitTransition !== undefined) control.exitTransition = exitTransition;
-      const enterDuration = this.enterDuration();
-      if (enterDuration !== undefined) control.enterDuration = enterDuration;
-      const exitDuration = this.exitDuration();
-      if (exitDuration !== undefined) control.exitDuration = exitDuration;
-      const motion = this.motion();
-      if (motion !== undefined) control.motion = motion;
-      const reducedMotion = this.reducedMotion();
-      if (reducedMotion !== undefined) control.reducedMotion = reducedMotion;
-      const reducedMotionDurationMultiplier =
-        this.reducedMotionDurationMultiplier();
-      if (reducedMotionDurationMultiplier !== undefined)
-        control.reducedMotionDurationMultiplier =
-          reducedMotionDurationMultiplier;
-      const swipe = this.swipe();
-      if (swipe !== undefined) control.swipe = swipe;
-      const swipeDismissAlternative = this.swipeDismissAlternative();
-      if (swipeDismissAlternative !== undefined)
-        control.swipeDismissAlternative = swipeDismissAlternative;
-      const swipeDirections = this.swipeDirections();
-      if (swipeDirections !== undefined)
-        control.swipeDirections = swipeDirections;
-      const swipeThreshold = this.swipeThreshold();
-      if (swipeThreshold !== undefined) control.swipeThreshold = swipeThreshold;
-      const swipeVelocity = this.swipeVelocity();
-      if (swipeVelocity !== undefined) control.swipeVelocity = swipeVelocity;
-      const size = this.size();
-      if (size !== undefined) control.size = size;
-      const density = this.density();
-      if (density !== undefined) control.density = density;
-      const unstyled = this.unstyled();
-      if (unstyled !== undefined) control.unstyled = unstyled;
-      const severityLabel = this.severityLabel();
-      if (severityLabel !== undefined) control.severityLabel = severityLabel;
-      const liveRegions = this.liveRegions();
-      if (liveRegions !== undefined) control.liveRegions = liveRegions;
-      const announceSeverity = this.announceSeverity();
-      if (announceSeverity !== undefined)
-        control.announceSeverity = announceSeverity;
-      const minAnnounceGap = this.minAnnounceGap();
-      if (minAnnounceGap !== undefined) control.minAnnounceGap = minAnnounceGap;
-      const batchThreshold = this.batchThreshold();
-      if (batchThreshold !== undefined) control.batchThreshold = batchThreshold;
-      const batchTemplate = this.batchTemplate();
-      if (batchTemplate !== undefined) control.batchTemplate = batchTemplate;
-      const liveUsed = this.liveUsed();
-      if (liveUsed !== undefined) control.liveUsed = liveUsed;
-      const theme = this.theme();
-      if (theme !== undefined) control.theme = theme;
-      const progressDirection = this.progressDirection();
-      if (progressDirection !== undefined)
-        control.progressDirection = progressDirection;
-      const progressAxis = this.progressAxis();
-      if (progressAxis !== undefined) control.progressAxis = progressAxis;
-      const writingMode = this.writingMode();
-      if (writingMode !== undefined) control.writingMode = writingMode;
-      const textOrientation = this.textOrientation();
-      if (textOrientation !== undefined)
-        control.textOrientation = textOrientation;
-      const relativeTimeRefresh = this.relativeTimeRefresh();
-      if (relativeTimeRefresh !== undefined)
-        control.relativeTimeRefresh = relativeTimeRefresh;
-      const themeTransition = this.themeTransition();
-      if (themeTransition !== undefined)
-        control.themeTransition = themeTransition;
-      const politenessMap = this.politenessMap();
-      if (politenessMap !== undefined) control.politenessMap = politenessMap;
-      const classNames = this.classNames();
-      if (classNames !== undefined) control.classNames = classNames;
+      syncProp(control, 'enterDuration', this.enterDuration());
+      syncProp(control, 'exitDuration', this.exitDuration());
+      syncProp(control, 'motion', this.motion());
+      syncProp(control, 'reducedMotion', this.reducedMotion());
+      syncProp(
+        control,
+        'reducedMotionDurationMultiplier',
+        this.reducedMotionDurationMultiplier(),
+      );
+      syncProp(control, 'swipe', this.swipe());
+      syncProp(control, 'swipeDirections', this.swipeDirections());
+      syncProp(control, 'swipeThreshold', this.swipeThreshold());
+      syncProp(control, 'swipeVelocity', this.swipeVelocity());
+      syncProp(control, 'size', this.size());
+      syncProp(control, 'density', this.density());
+      syncProp(control, 'unstyled', this.unstyled());
+      syncProp(control, 'severityLabel', this.severityLabel());
+      syncProp(control, 'liveRegions', this.liveRegions());
+      syncProp(control, 'announceSeverity', this.announceSeverity());
+      syncProp(control, 'minAnnounceGap', this.minAnnounceGap());
+      syncProp(control, 'batchThreshold', this.batchThreshold());
+      syncProp(control, 'batchTemplate', this.batchTemplate());
+      syncProp(control, 'liveUsed', this.liveUsed());
+      syncProp(control, 'theme', this.theme());
+      syncProp(control, 'progressDirection', this.progressDirection());
+      syncProp(control, 'progressAxis', this.progressAxis());
+      syncProp(control, 'writingMode', this.writingMode());
+      syncProp(control, 'textOrientation', this.textOrientation());
+      syncProp(control, 'relativeTimeRefresh', this.relativeTimeRefresh());
+      syncProp(control, 'themeTransition', this.themeTransition());
+      syncProp(control, 'politenessMap', this.politenessMap());
+      syncProp(control, 'classNames', this.classNames());
+      syncProp(control, 'fullWidthBelow', this.fullWidthBelow());
+      syncProp(control, 'stackOrder', this.stackOrder());
+      syncProp(control, 'collapsed', this.collapsed());
+      syncProp(control, 'contained', this.contained());
+      syncProp(control, 'topLayer', this.topLayer());
+      syncProp(control, 'counterMax', this.counterMax());
+      syncProp(control, 'minDuration', this.minDuration());
+      syncProp(control, 'maxDuration', this.maxDuration());
+      syncProp(control, 'readingSpeed', this.readingSpeed());
+      syncProp(control, 'durationScale', this.durationScale());
+      syncProp(control, 'timerStart', this.timerStart());
+      syncProp(control, 'bypassPriority', this.bypassPriority());
+      syncProp(control, 'maxQueued', this.maxQueued());
+      syncProp(control, 'maxMessageLength', this.maxMessageLength());
+      syncProp(control, 'normalizeText', this.normalizeText());
+      syncProp(control, 'messages', this.messages());
+      syncProp(control, 'pseudo', this.pseudo());
+      syncProp(control, 'transition', this.transition());
+      syncProp(control, 'reorderTransition', this.reorderTransition());
+      syncProp(control, 'reorderDuration', this.reorderDuration());
+      syncProp(
+        control,
+        'swipeDismissAlternative',
+        this.swipeDismissAlternative(),
+      );
+      syncProp(control, 'styleStrategy', this.styleStrategy());
+      syncProp(control, 'nonce', this.nonce());
+      syncProp(control, 'styleHref', this.styleHref());
+      syncProp(control, 'avoidFocusObscuring', this.avoidFocusObscuring());
+      syncProp(control, 'obscureStrategy', this.obscureStrategy());
+      syncProp(control, 'reorderEasing', this.reorderEasing());
+      syncProp(control, 'exitTransition', this.exitTransition());
+      syncProp(control, 'toasterId', this.toasterId());
+      syncProp(control, 'position', this.position());
+      syncProp(control, 'maxVisible', this.maxVisible());
+      syncProp(control, 'defaultDuration', this.defaultDuration());
+      syncProp(control, 'durationByType', this.durationByType());
+      syncProp(control, 'queueOverflow', this.queueOverflow());
+      syncProp(control, 'dedupeWindow', this.dedupeWindow());
+      syncProp(control, 'groupThreshold', this.groupThreshold());
+      syncProp(control, 'groupSummary', this.groupSummary());
+      syncProp(control, 'hookTimeout', this.hookTimeout());
+      syncProp(control, 'noPauseOnHover', this.noPauseOnHover());
+      syncProp(control, 'noPauseOnFocus', this.noPauseOnFocus());
+      syncProp(control, 'noPauseOnPageHidden', this.noPauseOnPageHidden());
+      syncProp(control, 'closeButton', this.closeButton());
+      syncProp(control, 'actionLayout', this.actionLayout());
+      syncProp(control, 'actionDismiss', this.actionDismiss());
+      syncProp(control, 'actionDuration', this.actionDuration());
+      syncProp(control, 'dismissOnClick', this.dismissOnClick());
+      syncProp(control, 'clickThrough', this.clickThrough());
+      syncProp(control, 'progress', this.progress());
+      syncProp(control, 'pauseOnBlur', this.pauseOnBlur());
+      syncProp(control, 'pauseScope', this.pauseScope());
+      syncProp(control, 'hotkey', this.hotkey());
+      syncProp(control, 'regionLabel', this.regionLabel());
+      syncProp(control, 'responsive', this.responsive());
+      syncProp(control, 'portalTarget', this.portalTarget());
+      syncProp(control, 'disablePortal', this.disablePortal());
+      syncProp(control, 'breakpoints', this.breakpoints());
     });
   }
 

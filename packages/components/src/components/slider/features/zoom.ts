@@ -14,9 +14,10 @@ interface HostInternals {
   resolveDefaultRaw(): number;
   fitZoom(): boolean;
   resetZoom(): boolean;
-  message(key: string): string;
+  getMessage(key: string): string;
 }
 
+/** Renders the zoom fit and reset buttons. */
 export function renderZoom(
   host: WarSlider,
   min: number,
@@ -34,7 +35,7 @@ export function renderZoom(
             ?disabled=${self.isInteractionLocked}
             @click=${() => self.fitZoom()}
           >
-            ${self.message('sliderZoomFit')}
+            ${self.getMessage('sliderZoomFit')}
           </button>`
         : nothing
     }
@@ -47,7 +48,7 @@ export function renderZoom(
             ?disabled=${self.isInteractionLocked}
             @click=${() => self.resetZoom()}
           >
-            ${self.message('sliderZoomReset')}
+            ${self.getMessage('sliderZoomReset')}
           </button>`
         : nothing
     }

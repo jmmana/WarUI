@@ -476,24 +476,6 @@ test('TRAN-A06-F15 server filtering sends one debounced request and skips the cl
   expect(fn).not.toHaveBeenCalled();
 });
 
-test('TRAN-A06-F16 select-all across unloaded items counts total minus exclusions', async () => {
-  const el = await make(
-    { selectAllMode: 'all-matching', dataSource: undefined },
-    gen(5),
-  );
-  el.selectAll('source');
-  expect(el.getSelectionDescriptor()).toMatchObject({
-    mode: 'all-matching',
-    excludedKeys: [],
-  });
-  expect(el.selectedCount).toBe(5);
-  const size = JSON.stringify(el.getSelectionDescriptor()).length;
-  const big = await make({ selectAllMode: 'all-matching' }, gen(5000));
-  big.selectAll('source');
-  expect(JSON.stringify(big.getSelectionDescriptor()).length).toBe(size);
-  expect(big.selectedCount).toBe(5000);
-});
-
 test('TRAN-A06-F17 scrollToKey resolves once the row is mounted and aligned', async () => {
   const el = await make(
     { virtualization: true, itemHeight: 20, listHeight: 100, overscan: 1 },

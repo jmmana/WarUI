@@ -165,23 +165,20 @@ export interface TreeGridLocator {
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-/**
- * Locators for end-to-end tests. They find rows by test id and ARIA, bring
- * rows that are outside the DOM into view with the scroll API, and fail with
- * an error that names the node id after the timeout.
- */
-export function createTreeGridLocator(
-  grid: WarTreeGrid | (() => WarTreeGrid),
-  options: TreeLocatorOptions = {},
-): TreeGridLocator {
-  const get = () => (typeof grid === 'function' ? grid() : grid);
-  const timeout = options.timeout ?? 1000;
-  const interval = options.interval ?? 10;
+type LocatorUntil = <T>(
+  what: string,
+  probe: () => T | undefined | Promise<T | undefined>,
+) => Promise<T>;
 
-  const until = async <T>(
-    what: string,
-    probe: () => T | undefined | Promise<T | undefined>,
-  ): Promise<T> => {
+interface LocatorContext {
+  get: () => WarTreeGrid;
+  until: LocatorUntil;
+  rowElement: (id: string) => Promise<HTMLElement>;
+}
+
+/** Creates the polling helper that fails with the timeout message. */
+function createUntil(timeout: number, interval: number): LocatorUntil {
+  return async (what, probe) => {
     const end = Date.now() + timeout;
     for (;;) {
       const found = await probe();
@@ -193,71 +190,102 @@ export function createTreeGridLocator(
       await sleep(interval);
     }
   };
+}
 
-  const rowElement = (id: string) =>
-    until(`row "${id}"`, async () => {
-      const el = get();
-      if (!el.testIds) el.testIds = true;
+/** Finds the row element, scrolling it into view when it is out of the DOM. */
+function findRowElement(
+  get: () => WarTreeGrid,
+  until: LocatorUntil,
+  id: string,
+): Promise<HTMLElement> {
+  return until(`row "${id}"`, async () => {
+    const el = get();
+    if (!el.testIds) el.testIds = true;
+    await el.updateComplete;
+    const t = el.platform.testId;
+    const find = () =>
+      el.shadowRoot?.querySelector<HTMLElement>(t.selector(t.row(id))) ??
+      undefined;
+    let row = find();
+    if (!row && el.getNodeById(id)) {
+      await el.scrollToNode(id, { align: 'center' });
       await el.updateComplete;
-      const t = el.platform.testId;
-      const find = () =>
-        el.shadowRoot?.querySelector<HTMLElement>(t.selector(t.row(id))) ??
-        undefined;
-      let row = find();
-      if (!row && el.getNodeById(id)) {
-        await el.scrollToNode(id, { align: 'center' });
+      row = find();
+      if (!row) {
+        const index = el.getRows().findIndex((r) => r.key === id);
+        el.viewportRows = Math.max(el.viewportRows, index + 20);
         await el.updateComplete;
         row = find();
-        if (!row) {
-          const index = el.getRows().findIndex((r) => r.key === id);
-          el.viewportRows = Math.max(el.viewportRows, index + 20);
-          await el.updateComplete;
-          row = find();
-        }
       }
-      return row;
-    });
+    }
+    return row;
+  });
+}
 
-  const locatorFor = (id: string): TreeRowLocator => ({
+/** Creates the locator of one cell of a row. */
+function createCellLocator(
+  ctx: LocatorContext,
+  id: string,
+  column: string,
+): ReturnType<TreeRowLocator['cell']> {
+  const element = () =>
+    ctx.until(`cell "${column}" of row "${id}"`, async () => {
+      const row = await ctx.rowElement(id);
+      const t = ctx.get().platform.testId;
+      return (
+        row.querySelector<HTMLElement>(t.selector(t.cell(id, column))) ??
+        undefined
+      );
+    });
+  return {
+    element,
+    async text() {
+      return ((await element()).textContent ?? '').replace(/\s+/g, ' ').trim();
+    },
+  };
+}
+
+/** Creates the locator of one row. */
+function createRowLocator(ctx: LocatorContext, id: string): TreeRowLocator {
+  return {
     id,
-    element: () => rowElement(id),
+    element: () => ctx.rowElement(id),
     async expand() {
-      await get().expandRow(id);
-      await get().updateComplete;
+      await ctx.get().expandRow(id);
+      await ctx.get().updateComplete;
     },
     async collapse() {
-      await get().collapseRow(id);
-      await get().updateComplete;
+      await ctx.get().collapseRow(id);
+      await ctx.get().updateComplete;
     },
     async isExpanded() {
-      const v = (await rowElement(id)).getAttribute('aria-expanded');
+      const v = (await ctx.rowElement(id)).getAttribute('aria-expanded');
       return v === null ? undefined : v === 'true';
     },
-    cell(column) {
-      const element = () =>
-        until(`cell "${column}" of row "${id}"`, async () => {
-          const row = await rowElement(id);
-          const t = get().platform.testId;
-          return (
-            row.querySelector<HTMLElement>(t.selector(t.cell(id, column))) ??
-            undefined
-          );
-        });
-      return {
-        element,
-        async text() {
-          return ((await element()).textContent ?? '')
-            .replace(/\s+/g, ' ')
-            .trim();
-        },
-      };
-    },
-  });
+    cell: (column) => createCellLocator(ctx, id, column),
+  };
+}
 
+/**
+ * Locators for end-to-end tests. They find rows by test id and ARIA, bring
+ * rows that are outside the DOM into view with the scroll API, and fail with
+ * an error that names the node id after the timeout.
+ */
+export function createTreeGridLocator(
+  grid: WarTreeGrid | (() => WarTreeGrid),
+  options: TreeLocatorOptions = {},
+): TreeGridLocator {
+  const get = () => (typeof grid === 'function' ? grid() : grid);
+  const until = createUntil(options.timeout ?? 1000, options.interval ?? 10);
+  const ctx: LocatorContext = {
+    get,
+    until,
+    rowElement: (id) => findRowElement(get, until, id),
+  };
   return {
-    row: locatorFor,
+    row: (id) => createRowLocator(ctx, id),
     async scrollToNode(id) {
-      await rowElement(id);
+      await ctx.rowElement(id);
     },
     async expectRowCount(count) {
       let last = -1;

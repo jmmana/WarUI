@@ -46,9 +46,9 @@ public partial class WarContextMenu : IAsyncDisposable
     [Parameter] public JsonElement? Values { get; set; }
     [Parameter] public string? DefaultValue { get; set; }
     [Parameter] public bool? CloseOnSelect { get; set; }
-    [Parameter] public string? MenuBar { get; set; }
     [Parameter] public string? Brand { get; set; }
     [Parameter] public bool? LazyPanel { get; set; }
+    [Parameter] public string? MenuBar { get; set; }
     [Parameter] public bool? HoverSwitch { get; set; }
     [Parameter] public double? MinSelected { get; set; }
     [Parameter] public double? MaxSelected { get; set; }
@@ -253,9 +253,9 @@ public partial class WarContextMenu : IAsyncDisposable
         ["multiple"] = Multiple,
         ["default-value"] = DefaultValue,
         ["close-on-select"] = CloseOnSelect,
-        ["menu-bar"] = MenuBar,
         ["brand"] = Brand,
         ["lazy-panel"] = LazyPanel,
+        ["menu-bar"] = MenuBar,
         ["hover-switch"] = HoverSwitch,
         ["min-selected"] = MinSelected,
         ["max-selected"] = MaxSelected,
@@ -426,9 +426,9 @@ public partial class WarContextMenu : IAsyncDisposable
             ["values"] = Values,
             ["defaultValue"] = DefaultValue,
             ["closeOnSelect"] = CloseOnSelect,
-            ["menuBar"] = MenuBar,
             ["brand"] = Brand,
             ["lazyPanel"] = LazyPanel,
+            ["menuBar"] = MenuBar,
             ["hoverSwitch"] = HoverSwitch,
             ["minSelected"] = MinSelected,
             ["maxSelected"] = MaxSelected,

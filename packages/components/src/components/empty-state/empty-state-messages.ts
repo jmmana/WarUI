@@ -135,7 +135,53 @@ export function localizedNumber(
   }
 }
 
-export function emptyStateMessage(
+type MessageDefinition = Exclude<
+  NonNullable<WarEmptyStateMessages[WarEmptyStateMessageKey]>,
+  string
+>;
+
+/** Picks the plural or select variant of a message definition, or undefined when none applies. */
+function resolveVariant(
+  input: MessageDefinition | string | undefined,
+  values: Values,
+  locale: string,
+): string | undefined {
+  if (
+    !input ||
+    typeof input !== 'object' ||
+    !input.variants ||
+    typeof input.variants.other !== 'string'
+  )
+    return undefined;
+  const value = values[input.argument];
+  const name =
+    input.type === 'plural' && typeof value === 'number'
+      ? new Intl.PluralRules(locale).select(value)
+      : input.type === 'select' && typeof value === 'string'
+        ? value
+        : 'other';
+  const exact =
+    typeof value === 'number' ? input.variants[`=${value}`] : undefined;
+  const variant =
+    exact ??
+    (Object.hasOwn(input.variants, name)
+      ? input.variants[name]
+      : input.variants.other);
+  return typeof variant === 'string' ? variant : undefined;
+}
+
+/** Wraps a template in brackets and doubles its vowels to expose untranslated text. */
+function formatPseudoLocale(template: string): string {
+  return `［${template
+    .split(/(\{[\w-]+\})/)
+    .map((part, index) =>
+      index % 2 ? part : part.replace(/[aeiou]/gi, (char) => `${char}${char}`),
+    )
+    .join('')}］`;
+}
+
+/** Returns the localized text of a message key. */
+export function getEmptyStateMessage(
   key: WarEmptyStateMessageKey,
   locale: string,
   catalog: WarEmptyStateMessages | undefined,
@@ -151,38 +197,9 @@ export function emptyStateMessage(
     catalog && Object.hasOwn(catalog, key) ? catalog[key] : undefined;
   const fallback = translation ?? english[key];
   let template = typeof input === 'string' ? input : fallback;
-  if (
-    input &&
-    typeof input === 'object' &&
-    input.variants &&
-    typeof input.variants.other === 'string'
-  ) {
-    const value = values[input.argument];
-    const name =
-      input.type === 'plural' && typeof value === 'number'
-        ? new Intl.PluralRules(locale).select(value)
-        : input.type === 'select' && typeof value === 'string'
-          ? value
-          : 'other';
-    const exact =
-      typeof value === 'number' ? input.variants[`=${value}`] : undefined;
-    const variant =
-      exact ??
-      (Object.hasOwn(input.variants, name)
-        ? input.variants[name]
-        : input.variants.other);
-    if (typeof variant === 'string') template = variant;
-  }
-  if (pseudo) {
-    template = `［${template
-      .split(/(\{[\w-]+\})/)
-      .map((part, index) =>
-        index % 2
-          ? part
-          : part.replace(/[aeiou]/gi, (char) => `${char}${char}`),
-      )
-      .join('')}］`;
-  }
+  const variant = resolveVariant(input, values, locale);
+  if (variant !== undefined) template = variant;
+  if (pseudo) template = formatPseudoLocale(template);
   return template.replace(
     /\{([\w-]+)\}|#/g,
     (match, name: string | undefined) => {
@@ -218,3 +235,4 @@ export function shortenText(
   const end = Math.floor((limit - 1) / 2);
   return `${graphemes.slice(0, start).join('')}…${graphemes.slice(-end).join('')}`;
 }
+export { getEmptyStateMessage as emptyStateMessage };

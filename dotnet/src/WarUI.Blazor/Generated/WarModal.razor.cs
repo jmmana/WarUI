@@ -20,44 +20,42 @@ public partial class WarModal : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public bool? Open { get; set; }
-    [Parameter] public bool? Controlled { get; set; }
-    [Parameter] public string? Heading { get; set; }
-    [Parameter] public string? Subtitle { get; set; }
-    [Parameter] public string? Label { get; set; }
-    [Parameter] public string? Kind { get; set; }
-    [Parameter] public string? Size { get; set; }
-    [Parameter] public string? FooterLayout { get; set; }
-    [Parameter] public bool? NoEscape { get; set; }
-    [Parameter] public bool? NoBackdropClose { get; set; }
-    [Parameter] public bool? HideClose { get; set; }
-    [Parameter] public string? CloseLabel { get; set; }
-    [Parameter] public string? InitialFocus { get; set; }
-    [Parameter] public string? Theme { get; set; }
-    [Parameter] public bool? NonModal { get; set; }
-    [Parameter] public bool? Busy { get; set; }
-    [Parameter] public string? BackdropVariant { get; set; }
-    [Parameter] public double? BackdropOpacity { get; set; }
-    [Parameter] public bool? NoScrollLock { get; set; }
-    [Parameter] public double? MaxDepth { get; set; }
-    [Parameter] public string? Transition { get; set; }
-    [Parameter] public double? Duration { get; set; }
-    [Parameter] public JsonElement? OriginElement { get; set; }
-    [Parameter] public string? Container { get; set; }
-    [Parameter] public string? ReturnTo { get; set; }
-    [Parameter] public double? AutoClose { get; set; }
-    [Parameter] public bool? NoPauseOnHover { get; set; }
-    [Parameter] public string? Route { get; set; }
-    [Parameter] public bool? CloseOnBack { get; set; }
-    [Parameter] public string? Placement { get; set; }
-    [Parameter] public string? Offset { get; set; }
-    [Parameter] public string? Width { get; set; }
-    [Parameter] public string? MaxHeight { get; set; }
-    [Parameter] public bool? Fullscreen { get; set; }
-    [Parameter] public double? FullscreenBelow { get; set; }
-    [Parameter] public string? Variant { get; set; }
-    [Parameter] public string? Edge { get; set; }
-    [Parameter] public bool? NoResponsive { get; set; }
+    [Parameter] public string? ConfirmText { get; set; }
+    [Parameter] public bool? Dirty { get; set; }
+    [Parameter] public JsonElement? Guard { get; set; }
+    [Parameter] public JsonElement? Steps { get; set; }
+    [Parameter] public double? Step { get; set; }
+    [Parameter] public JsonElement? Media { get; set; }
+    [Parameter] public double? MediaIndex { get; set; }
+    [Parameter] public JsonElement? Template { get; set; }
+    [Parameter] public JsonElement? Data { get; set; }
+    [Parameter] public JsonElement? Loader { get; set; }
+    [Parameter] public bool? KeepAlive { get; set; }
+    [Parameter] public JsonElement? OnConfirm { get; set; }
+    [Parameter] public bool? ResetOnClose { get; set; }
+    [Parameter] public string? FrameSrc { get; set; }
+    [Parameter] public string? FrameSandbox { get; set; }
+    [Parameter] public string? FrameOrigin { get; set; }
+    [Parameter] public string? PrintLayout { get; set; }
+    [Parameter] public bool? DontShowAgain { get; set; }
+    [Parameter] public double? DismissDays { get; set; }
+    [Parameter] public JsonElement? Storage { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? Brand { get; set; }
+    [Parameter] public JsonElement? Palette { get; set; }
+    [Parameter] public double? FontScale { get; set; }
+    [Parameter] public JsonElement? WritingMode { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public bool? LazyParts { get; set; }
+    [Parameter] public bool? Empty { get; set; }
+    [Parameter] public string? EmptyContent { get; set; }
+    [Parameter] public bool? Invalid { get; set; }
+    [Parameter] public double? CompactBelow { get; set; }
+    [Parameter] public string? TestId { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
     [Parameter] public bool? Resizable { get; set; }
     [Parameter] public double? MinWidth { get; set; }
     [Parameter] public double? MinHeight { get; set; }
@@ -96,42 +94,44 @@ public partial class WarModal : IAsyncDisposable
     [Parameter] public string? Mode { get; set; }
     [Parameter] public string? Layout { get; set; }
     [Parameter] public string? DangerLevel { get; set; }
-    [Parameter] public string? ConfirmText { get; set; }
-    [Parameter] public bool? Dirty { get; set; }
-    [Parameter] public JsonElement? Guard { get; set; }
-    [Parameter] public JsonElement? Steps { get; set; }
-    [Parameter] public double? Step { get; set; }
-    [Parameter] public JsonElement? Media { get; set; }
-    [Parameter] public double? MediaIndex { get; set; }
-    [Parameter] public JsonElement? Template { get; set; }
-    [Parameter] public JsonElement? Data { get; set; }
-    [Parameter] public JsonElement? Loader { get; set; }
-    [Parameter] public bool? KeepAlive { get; set; }
-    [Parameter] public JsonElement? OnConfirm { get; set; }
-    [Parameter] public bool? ResetOnClose { get; set; }
-    [Parameter] public string? FrameSrc { get; set; }
-    [Parameter] public string? FrameSandbox { get; set; }
-    [Parameter] public string? FrameOrigin { get; set; }
-    [Parameter] public string? PrintLayout { get; set; }
-    [Parameter] public bool? DontShowAgain { get; set; }
-    [Parameter] public double? DismissDays { get; set; }
-    [Parameter] public JsonElement? Storage { get; set; }
-    [Parameter] public string? Density { get; set; }
-    [Parameter] public string? Brand { get; set; }
-    [Parameter] public JsonElement? Palette { get; set; }
-    [Parameter] public double? FontScale { get; set; }
-    [Parameter] public JsonElement? WritingMode { get; set; }
-    [Parameter] public string? Locale { get; set; }
-    [Parameter] public JsonElement? Messages { get; set; }
-    [Parameter] public bool? PseudoLocale { get; set; }
-    [Parameter] public string? NumberingSystem { get; set; }
-    [Parameter] public bool? LazyParts { get; set; }
-    [Parameter] public bool? Empty { get; set; }
-    [Parameter] public string? EmptyContent { get; set; }
-    [Parameter] public bool? Invalid { get; set; }
-    [Parameter] public double? CompactBelow { get; set; }
-    [Parameter] public string? TestId { get; set; }
-    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public bool? Open { get; set; }
+    [Parameter] public bool? Controlled { get; set; }
+    [Parameter] public string? Heading { get; set; }
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Kind { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public string? FooterLayout { get; set; }
+    [Parameter] public bool? NoEscape { get; set; }
+    [Parameter] public bool? NoBackdropClose { get; set; }
+    [Parameter] public bool? HideClose { get; set; }
+    [Parameter] public string? CloseLabel { get; set; }
+    [Parameter] public string? InitialFocus { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public bool? NonModal { get; set; }
+    [Parameter] public bool? Busy { get; set; }
+    [Parameter] public string? BackdropVariant { get; set; }
+    [Parameter] public double? BackdropOpacity { get; set; }
+    [Parameter] public bool? NoScrollLock { get; set; }
+    [Parameter] public double? MaxDepth { get; set; }
+    [Parameter] public string? Transition { get; set; }
+    [Parameter] public double? Duration { get; set; }
+    [Parameter] public JsonElement? OriginElement { get; set; }
+    [Parameter] public string? Container { get; set; }
+    [Parameter] public string? ReturnTo { get; set; }
+    [Parameter] public double? AutoClose { get; set; }
+    [Parameter] public bool? NoPauseOnHover { get; set; }
+    [Parameter] public string? Route { get; set; }
+    [Parameter] public bool? CloseOnBack { get; set; }
+    [Parameter] public string? Placement { get; set; }
+    [Parameter] public string? Offset { get; set; }
+    [Parameter] public string? Width { get; set; }
+    [Parameter] public string? MaxHeight { get; set; }
+    [Parameter] public bool? Fullscreen { get; set; }
+    [Parameter] public double? FullscreenBelow { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public string? Edge { get; set; }
+    [Parameter] public bool? NoResponsive { get; set; }
     [Parameter] public EventCallback<JsonElement> OnOpenChange { get; set; }
     [Parameter] public EventCallback<WarModalLocaleChangeDetail> OnLocaleChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeOpen { get; set; }
@@ -153,6 +153,65 @@ public partial class WarModal : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["confirm-text"] = ConfirmText,
+        ["dirty"] = Dirty,
+        ["step"] = Step,
+        ["media-index"] = MediaIndex,
+        ["keep-alive"] = KeepAlive,
+        ["reset-on-close"] = ResetOnClose,
+        ["frame-src"] = FrameSrc,
+        ["frame-sandbox"] = FrameSandbox,
+        ["frame-origin"] = FrameOrigin,
+        ["print-layout"] = PrintLayout,
+        ["dont-show-again"] = DontShowAgain,
+        ["dismiss-days"] = DismissDays,
+        ["density"] = Density,
+        ["brand"] = Brand,
+        ["font-scale"] = FontScale,
+        ["locale"] = Locale,
+        ["pseudo-locale"] = PseudoLocale,
+        ["numbering-system"] = NumberingSystem,
+        ["lazy-parts"] = LazyParts,
+        ["empty"] = Empty,
+        ["empty-content"] = EmptyContent,
+        ["invalid"] = Invalid,
+        ["compact-below"] = CompactBelow,
+        ["test-id"] = TestId,
+        ["resizable"] = Resizable,
+        ["min-width"] = MinWidth,
+        ["min-height"] = MinHeight,
+        ["movable"] = Movable,
+        ["maximizable"] = Maximizable,
+        ["minimizable"] = Minimizable,
+        ["view"] = View,
+        ["padding"] = Padding,
+        ["flush"] = Flush,
+        ["no-safe-areas"] = NoSafeAreas,
+        ["no-keyboard-aware"] = NoKeyboardAware,
+        ["persist-key"] = PersistKey,
+        ["no-trap"] = NoTrap,
+        ["no-restore-focus"] = NoRestoreFocus,
+        ["announcements"] = Announcements,
+        ["no-focus-on-error"] = NoFocusOnError,
+        ["show-keys"] = ShowKeys,
+        ["icon"] = Icon,
+        ["default-action"] = DefaultAction,
+        ["loading"] = Loading,
+        ["loading-text"] = LoadingText,
+        ["hero-height"] = HeroHeight,
+        ["elevation"] = Elevation,
+        ["dividers"] = Dividers,
+        ["spotlight"] = Spotlight,
+        ["spotlight-padding"] = SpotlightPadding,
+        ["header-badge"] = HeaderBadge,
+        ["no-sticky"] = NoSticky,
+        ["attention-effect"] = AttentionEffect,
+        ["description"] = Description,
+        ["text-alternative"] = TextAlternative,
+        ["motion"] = Motion,
+        ["mode"] = Mode,
+        ["layout"] = Layout,
+        ["danger-level"] = DangerLevel,
         ["open"] = Open,
         ["controlled"] = Controlled,
         ["heading"] = Heading,
@@ -190,65 +249,6 @@ public partial class WarModal : IAsyncDisposable
         ["variant"] = Variant,
         ["edge"] = Edge,
         ["no-responsive"] = NoResponsive,
-        ["resizable"] = Resizable,
-        ["min-width"] = MinWidth,
-        ["min-height"] = MinHeight,
-        ["movable"] = Movable,
-        ["maximizable"] = Maximizable,
-        ["minimizable"] = Minimizable,
-        ["view"] = View,
-        ["padding"] = Padding,
-        ["flush"] = Flush,
-        ["no-safe-areas"] = NoSafeAreas,
-        ["no-keyboard-aware"] = NoKeyboardAware,
-        ["persist-key"] = PersistKey,
-        ["no-trap"] = NoTrap,
-        ["no-restore-focus"] = NoRestoreFocus,
-        ["announcements"] = Announcements,
-        ["no-focus-on-error"] = NoFocusOnError,
-        ["show-keys"] = ShowKeys,
-        ["icon"] = Icon,
-        ["default-action"] = DefaultAction,
-        ["loading"] = Loading,
-        ["loading-text"] = LoadingText,
-        ["hero-height"] = HeroHeight,
-        ["elevation"] = Elevation,
-        ["dividers"] = Dividers,
-        ["spotlight"] = Spotlight,
-        ["spotlight-padding"] = SpotlightPadding,
-        ["header-badge"] = HeaderBadge,
-        ["no-sticky"] = NoSticky,
-        ["attention-effect"] = AttentionEffect,
-        ["description"] = Description,
-        ["text-alternative"] = TextAlternative,
-        ["motion"] = Motion,
-        ["mode"] = Mode,
-        ["layout"] = Layout,
-        ["danger-level"] = DangerLevel,
-        ["confirm-text"] = ConfirmText,
-        ["dirty"] = Dirty,
-        ["step"] = Step,
-        ["media-index"] = MediaIndex,
-        ["keep-alive"] = KeepAlive,
-        ["reset-on-close"] = ResetOnClose,
-        ["frame-src"] = FrameSrc,
-        ["frame-sandbox"] = FrameSandbox,
-        ["frame-origin"] = FrameOrigin,
-        ["print-layout"] = PrintLayout,
-        ["dont-show-again"] = DontShowAgain,
-        ["dismiss-days"] = DismissDays,
-        ["density"] = Density,
-        ["brand"] = Brand,
-        ["font-scale"] = FontScale,
-        ["locale"] = Locale,
-        ["pseudo-locale"] = PseudoLocale,
-        ["numbering-system"] = NumberingSystem,
-        ["lazy-parts"] = LazyParts,
-        ["empty"] = Empty,
-        ["empty-content"] = EmptyContent,
-        ["invalid"] = Invalid,
-        ["compact-below"] = CompactBelow,
-        ["test-id"] = TestId,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -275,44 +275,42 @@ public partial class WarModal : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["open"] = Open,
-            ["controlled"] = Controlled,
-            ["heading"] = Heading,
-            ["subtitle"] = Subtitle,
-            ["label"] = Label,
-            ["kind"] = Kind,
-            ["size"] = Size,
-            ["footerLayout"] = FooterLayout,
-            ["noEscape"] = NoEscape,
-            ["noBackdropClose"] = NoBackdropClose,
-            ["hideClose"] = HideClose,
-            ["closeLabel"] = CloseLabel,
-            ["initialFocus"] = InitialFocus,
-            ["theme"] = Theme,
-            ["nonModal"] = NonModal,
-            ["busy"] = Busy,
-            ["backdropVariant"] = BackdropVariant,
-            ["backdropOpacity"] = BackdropOpacity,
-            ["noScrollLock"] = NoScrollLock,
-            ["maxDepth"] = MaxDepth,
-            ["transition"] = Transition,
-            ["duration"] = Duration,
-            ["originElement"] = OriginElement,
-            ["container"] = Container,
-            ["returnTo"] = ReturnTo,
-            ["autoClose"] = AutoClose,
-            ["noPauseOnHover"] = NoPauseOnHover,
-            ["route"] = Route,
-            ["closeOnBack"] = CloseOnBack,
-            ["placement"] = Placement,
-            ["offset"] = Offset,
-            ["width"] = Width,
-            ["maxHeight"] = MaxHeight,
-            ["fullscreen"] = Fullscreen,
-            ["fullscreenBelow"] = FullscreenBelow,
-            ["variant"] = Variant,
-            ["edge"] = Edge,
-            ["noResponsive"] = NoResponsive,
+            ["confirmText"] = ConfirmText,
+            ["dirty"] = Dirty,
+            ["guard"] = Guard,
+            ["steps"] = Steps,
+            ["step"] = Step,
+            ["media"] = Media,
+            ["mediaIndex"] = MediaIndex,
+            ["template"] = Template,
+            ["data"] = Data,
+            ["loader"] = Loader,
+            ["keepAlive"] = KeepAlive,
+            ["onConfirm"] = OnConfirm,
+            ["resetOnClose"] = ResetOnClose,
+            ["frameSrc"] = FrameSrc,
+            ["frameSandbox"] = FrameSandbox,
+            ["frameOrigin"] = FrameOrigin,
+            ["printLayout"] = PrintLayout,
+            ["dontShowAgain"] = DontShowAgain,
+            ["dismissDays"] = DismissDays,
+            ["storage"] = Storage,
+            ["density"] = Density,
+            ["brand"] = Brand,
+            ["palette"] = Palette,
+            ["fontScale"] = FontScale,
+            ["writingMode"] = WritingMode,
+            ["locale"] = Locale,
+            ["messages"] = Messages,
+            ["pseudoLocale"] = PseudoLocale,
+            ["numberingSystem"] = NumberingSystem,
+            ["lazyParts"] = LazyParts,
+            ["empty"] = Empty,
+            ["emptyContent"] = EmptyContent,
+            ["invalid"] = Invalid,
+            ["compactBelow"] = CompactBelow,
+            ["testId"] = TestId,
+            ["clock"] = Clock,
             ["resizable"] = Resizable,
             ["minWidth"] = MinWidth,
             ["minHeight"] = MinHeight,
@@ -351,42 +349,44 @@ public partial class WarModal : IAsyncDisposable
             ["mode"] = Mode,
             ["layout"] = Layout,
             ["dangerLevel"] = DangerLevel,
-            ["confirmText"] = ConfirmText,
-            ["dirty"] = Dirty,
-            ["guard"] = Guard,
-            ["steps"] = Steps,
-            ["step"] = Step,
-            ["media"] = Media,
-            ["mediaIndex"] = MediaIndex,
-            ["template"] = Template,
-            ["data"] = Data,
-            ["loader"] = Loader,
-            ["keepAlive"] = KeepAlive,
-            ["onConfirm"] = OnConfirm,
-            ["resetOnClose"] = ResetOnClose,
-            ["frameSrc"] = FrameSrc,
-            ["frameSandbox"] = FrameSandbox,
-            ["frameOrigin"] = FrameOrigin,
-            ["printLayout"] = PrintLayout,
-            ["dontShowAgain"] = DontShowAgain,
-            ["dismissDays"] = DismissDays,
-            ["storage"] = Storage,
-            ["density"] = Density,
-            ["brand"] = Brand,
-            ["palette"] = Palette,
-            ["fontScale"] = FontScale,
-            ["writingMode"] = WritingMode,
-            ["locale"] = Locale,
-            ["messages"] = Messages,
-            ["pseudoLocale"] = PseudoLocale,
-            ["numberingSystem"] = NumberingSystem,
-            ["lazyParts"] = LazyParts,
-            ["empty"] = Empty,
-            ["emptyContent"] = EmptyContent,
-            ["invalid"] = Invalid,
-            ["compactBelow"] = CompactBelow,
-            ["testId"] = TestId,
-            ["clock"] = Clock,
+            ["open"] = Open,
+            ["controlled"] = Controlled,
+            ["heading"] = Heading,
+            ["subtitle"] = Subtitle,
+            ["label"] = Label,
+            ["kind"] = Kind,
+            ["size"] = Size,
+            ["footerLayout"] = FooterLayout,
+            ["noEscape"] = NoEscape,
+            ["noBackdropClose"] = NoBackdropClose,
+            ["hideClose"] = HideClose,
+            ["closeLabel"] = CloseLabel,
+            ["initialFocus"] = InitialFocus,
+            ["theme"] = Theme,
+            ["nonModal"] = NonModal,
+            ["busy"] = Busy,
+            ["backdropVariant"] = BackdropVariant,
+            ["backdropOpacity"] = BackdropOpacity,
+            ["noScrollLock"] = NoScrollLock,
+            ["maxDepth"] = MaxDepth,
+            ["transition"] = Transition,
+            ["duration"] = Duration,
+            ["originElement"] = OriginElement,
+            ["container"] = Container,
+            ["returnTo"] = ReturnTo,
+            ["autoClose"] = AutoClose,
+            ["noPauseOnHover"] = NoPauseOnHover,
+            ["route"] = Route,
+            ["closeOnBack"] = CloseOnBack,
+            ["placement"] = Placement,
+            ["offset"] = Offset,
+            ["width"] = Width,
+            ["maxHeight"] = MaxHeight,
+            ["fullscreen"] = Fullscreen,
+            ["fullscreenBelow"] = FullscreenBelow,
+            ["variant"] = Variant,
+            ["edge"] = Edge,
+            ["noResponsive"] = NoResponsive,
         });
     }
 

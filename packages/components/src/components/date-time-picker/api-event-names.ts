@@ -1,0 +1,18 @@
+/** The public event names of the date and time picker. */
+/** Every event name the picker raises through `subscribe()`, without the `war-` prefix. */
+export const warDateTimeEventNames = [
+  'value-input',
+  'value-change',
+  'invalid',
+  'range-change',
+  'range-invalid',
+  'view-change',
+  'navigation',
+  'open-change',
+  'before-open',
+  'before-close',
+  'before-selection-change',
+  'validation',
+  'cleared',
+  'announce',
+] as const;

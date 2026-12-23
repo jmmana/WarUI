@@ -1,11 +1,13 @@
 import { afterEach, expect, test } from 'vitest';
 import { timeDemos8 } from './time-demos-8.js';
 import { openExample } from './datetime-test-kit.js';
+import { warmUpExample } from './warm-up-example.js';
 
 afterEach(() => {
   document.body.innerHTML = '';
 });
 const open = (id: string) => openExample(id, 'time-picker');
+warmUpExample(() => open(Object.keys(timeDemos8)[0]!));
 const column = (x: Awaited<ReturnType<typeof open>>, name: string) =>
   x.all(`[aria-label=${name}] [role=option]`);
 const off = (x: Awaited<ReturnType<typeof open>>, name: string) =>

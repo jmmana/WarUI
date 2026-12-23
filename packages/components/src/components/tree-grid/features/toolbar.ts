@@ -4,47 +4,13 @@
  * filter, expand/collapse all, density, export) and custom items are bound to
  * the command registry; narrow toolbars move trailing items into a More menu.
  */
-import {
-  css,
-  html,
-  nothing,
-  type PropertyValues,
-  type TemplateResult,
-} from 'lit';
+import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { devWarn } from '../../../base/dev-warn.js';
 import { treeShortcutAria } from '../tree-commands.js';
 import type { WarTreeGrid } from '../war-tree-grid.js';
-
-export interface ToolbarItem {
-  id: string;
-  type?: 'button' | 'toggle' | 'search' | 'custom';
-  label?: string;
-  icon?: string;
-  command?: string;
-  pressed?: (api: WarTreeGrid['api']) => boolean;
-  render?: (api: WarTreeGrid['api']) => TemplateResult | HTMLElement | string;
-}
-
-export interface ToolbarConfig {
-  items?: readonly (ToolbarItem | string)[];
-  position?: 'top' | 'bottom';
-  overflow?: 'menu' | 'none' | { maxVisible?: number };
-  ariaLabel?: string;
-}
-
-export interface TreeToolbarProps {
-  toolbar?: boolean | ToolbarConfig;
-  toolbarRender?: (api: WarTreeGrid['api']) => TemplateResult | HTMLElement;
-}
-
-export const TREE_TOOLBAR_BUILTINS = [
-  'quickFilter',
-  'expandAll',
-  'collapseAll',
-  'density',
-  'export',
-] as const;
-
+import { TREE_TOOLBAR_BUILTINS, type ToolbarConfig, type ToolbarItem, type TreeToolbarProps } from './toolbar/toolbar-types.js';
+export * from './toolbar/toolbar-types.js';
+export { styles } from './toolbar/toolbar-styles.js';
 export class TreeToolbar {
   private moreOpen = false;
   private visible = Infinity;
@@ -75,7 +41,7 @@ export class TreeToolbar {
     ];
     const out: ToolbarItem[] = [];
     for (const it of list) {
-      const item = typeof it === 'string' ? this.builtIn(it) : it;
+      const item = typeof it === 'string' ? this.getBuiltIn(it) : it;
       if (!item) {
         devWarn(
           'war-tree-grid',
@@ -96,31 +62,31 @@ export class TreeToolbar {
     }
     return out;
   }
-  private builtIn(id: string): ToolbarItem | undefined {
+  private getBuiltIn(id: string): ToolbarItem | undefined {
     switch (id) {
       case 'quickFilter':
         return {
           id,
           type: 'search',
-          label: 'Quick filter',
+          label: this.grid.intl.getBuiltInText('ui.quickFilter', 'Quick filter'),
           command: 'tree.quickFilter',
         };
       case 'expandAll':
-        return { id, label: 'Expand all', command: 'tree.expandAll' };
+        return { id, label: this.grid.intl.getBuiltInText('ui.expandAll', 'Expand all'), command: 'tree.expandAll' };
       case 'collapseAll':
-        return { id, label: 'Collapse all', command: 'tree.collapseAll' };
+        return { id, label: this.grid.intl.getBuiltInText('ui.collapseAll', 'Collapse all'), command: 'tree.collapseAll' };
       case 'density':
         return {
           id,
           type: 'toggle',
-          label: 'Density',
+          label: this.grid.intl.getBuiltInText('ui.density', 'Density'),
           command: 'tree.density',
           pressed: () =>
             !!this.grid.intl.density() &&
             this.grid.intl.density() !== 'compact',
         };
       case 'export':
-        return { id, label: 'Export', command: 'tree.export' };
+        return { id, label: this.grid.intl.getBuiltInText('ui.export', 'Export'), command: 'tree.export' };
       default:
         return undefined;
     }
@@ -243,7 +209,7 @@ export class TreeToolbar {
         data-tb-item=${item.id}
         data-tb-focus
         tabindex=${tab}
-        aria-label=${item.label ?? 'Search'}
+        aria-label=${item.label ?? this.grid.intl.getBuiltInText('ui.search', 'Search')}
         .value=${this.grid.quickSearch ?? ''}
         @input=${(e: Event) => {
           this.grid.quickSearch = (e.target as HTMLInputElement).value;
@@ -284,7 +250,7 @@ export class TreeToolbar {
     return html`<div
       class="toolbar"
       role="toolbar"
-      aria-label=${this.config.ariaLabel ?? 'Tree grid toolbar'}
+      aria-label=${this.config.ariaLabel ?? this.grid.intl.getBuiltInText('ui.toolbar', 'Tree grid toolbar')}
       aria-orientation="horizontal"
       @keydown=${this.onKey}
     >
@@ -332,42 +298,3 @@ export function get(host: WarTreeGrid): TreeToolbar {
 export function render(host: WarTreeGrid, position: 'top' | 'bottom') {
   return get(host).render(position);
 }
-
-export const styles = css`
-    .toolbar {
-      display: flex;
-      flex-wrap: nowrap;
-      gap: 0.25rem;
-      align-items: center;
-      padding: 0.25rem;
-      position: relative;
-      overflow: hidden;
-      border-block-end: 1px solid var(--_border);
-    }
-    .tb-btn,
-    .tb-more {
-      min-block-size: 24px;
-      background: transparent;
-      border: 1px solid var(--_border);
-      color: inherit;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .tb-btn[aria-pressed='true'] {
-      outline: 2px solid var(--_focus, currentColor);
-    }
-    .tb-btn[aria-disabled='true'] {
-      opacity: 0.5;
-      cursor: default;
-    }
-    .tb-menu {
-      position: absolute;
-      inset-inline-end: 0;
-      inset-block-start: 100%;
-      z-index: 15;
-      display: grid;
-      padding: 0.25rem;
-      background: var(--_surface);
-      border: 1px solid var(--_border);
-    }
-`;

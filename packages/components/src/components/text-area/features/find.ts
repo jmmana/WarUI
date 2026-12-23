@@ -1,6 +1,6 @@
 /** find: moved out of the core, loaded when it is used. */
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return */
-import { html, nothing } from 'lit';
+import { html, nothing, type TemplateResult } from 'lit';
 
 /** The component instance; its private members are read here. */
  
@@ -18,7 +18,24 @@ export function renderFindBar(h: Host) {
     : '';
 
   return html`<div part="find-bar" class="find-bar" role="search">
-    <input
+    ${renderFindInput(h)}
+    ${renderFindCount(countLabel)}
+    ${renderFindButtons(h)}
+    ${renderReplaceInput(h)}
+    <button
+      type="button"
+      class="tool-btn"
+      aria-label=${h.t('textAreaFindClose')}
+      @click=${() => h.closeFind()}
+    >
+      ×
+    </button>
+  </div>`;
+}
+
+/** Render the find input section. */
+function renderFindInput(h: Host): TemplateResult<1> {
+  return html`<input
       type="search"
       part="find-input"
       class="find-input"
@@ -38,13 +55,13 @@ export function renderFindBar(h: Host) {
           h.closeFind();
         }
       }}
-    />
-    ${countLabel
-      ? html`<span part="find-count" class="find-count" aria-live="polite"
-          >${countLabel}</span
-        >`
-      : nothing}
-    <button
+    />`;
+}
+
+
+/** Render the find buttons section. */
+function renderFindButtons(h: Host): TemplateResult<1> {
+  return html`<button
       type="button"
       part="find-prev"
       class="tool-btn"
@@ -87,8 +104,23 @@ export function renderFindBar(h: Host) {
       }}
     >
       \\b
-    </button>
-    ${!h.readOnly
+    </button>`;
+}
+
+
+/** Render the find count section. */
+function renderFindCount(countLabel: any): TemplateResult<1> | typeof nothing {
+  return countLabel
+      ? html`<span part="find-count" class="find-count" aria-live="polite"
+          >${countLabel}</span
+        >`
+      : nothing;
+}
+
+
+/** Render the replace input section. */
+function renderReplaceInput(h: Host): TemplateResult<1> | typeof nothing {
+  return !h.readOnly
       ? html`<input
             type="text"
             part="replace-input"
@@ -124,14 +156,6 @@ export function renderFindBar(h: Host) {
           >
             ${h.t('textAreaReplaceAll')}
           </button>`
-      : nothing}
-    <button
-      type="button"
-      class="tool-btn"
-      aria-label=${h.t('textAreaFindClose')}
-      @click=${() => h.closeFind()}
-    >
-      ×
-    </button>
-  </div>`;
+      : nothing;
 }
+

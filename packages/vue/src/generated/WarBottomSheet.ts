@@ -19,6 +19,7 @@ import type {
   WarBottomSheetSnapPoint,
   WarBottomSheetVariant,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -28,37 +29,36 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
-  open?: boolean;
-  defaultOpen?: boolean;
-  controlled?: boolean;
-  modal?: boolean;
-  contained?: boolean;
-  dismissible?: boolean;
-  closeOnEscape?: boolean;
-  closeOnBackdrop?: boolean;
-  closeButton?: boolean;
-  closeButtonPosition?: 'end' | 'start';
-  historyDismiss?: boolean;
-  heading?: string;
-  description?: string;
-  label?: string;
-  snapPoints?: string | WarBottomSheetSnapPoint[];
-  snapPoint?: string;
-  defaultSnapPoint?: string;
-  controlledSnap?: boolean;
-  snapPointLabels?: string[];
-  profiles?: WarBottomSheetProfile[];
-  minHeight?: number;
-  maxHeight?: number;
-  topClearance?: number;
-  bottomOffset?: number;
-  safeArea?: boolean;
-  desktopMaxWidth?: string;
-  minWidth?: string;
-  align?: 'start' | 'center' | 'end';
-  swipeable?: boolean;
-  distanceThreshold?: number;
-  velocityThreshold?: number;
+  restoreFocus?: boolean;
+  announceDetents?: boolean;
+  isolateBidi?: boolean;
+  locale?: string;
+  numberingSystem?: string;
+  i18nOverrides?: Record<string, string>;
+  lockBodyScroll?: boolean;
+  lazyMount?: boolean;
+  unmountOnClose?: boolean;
+  takeover?: boolean;
+  preset?: WarBottomSheetPreset;
+  headless?: boolean;
+  split?: boolean;
+  splitRatio?: number;
+  peekAt?: string;
+  footerMode?: 'pinned' | 'flow';
+  panel?: string;
+  actions?: WarBottomSheetAction[];
+  pending?: boolean;
+  pendingCancelable?: boolean;
+  error?: string;
+  dirty?: boolean;
+  beforeClose?:
+    ((reason: WarBottomSheetReason) => boolean | Promise<boolean>) | null;
+  storageKey?: string;
+  pushTarget?: string;
+  expiresAt?: number;
+  scaleParents?: boolean;
+  displaceParent?: number;
+  sessionData?: unknown;
   velocityWindow?: number;
   maxSkip?: number;
   resistance?: number;
@@ -90,75 +90,78 @@ type NativeElement = HTMLElement & {
   trapFocus?: boolean;
   initialFocus?: string;
   returnFocusTo?: string;
-  restoreFocus?: boolean;
-  announceDetents?: boolean;
-  isolateBidi?: boolean;
-  locale?: string;
-  numberingSystem?: string;
-  i18nOverrides?: Record<string, string>;
-  lockBodyScroll?: boolean;
-  lazyMount?: boolean;
-  unmountOnClose?: boolean;
-  takeover?: boolean;
-  preset?: WarBottomSheetPreset;
-  headless?: boolean;
-  split?: boolean;
-  splitRatio?: number;
-  peekAt?: string;
-  footerMode?: 'pinned' | 'flow';
-  panel?: string;
-  actions?: WarBottomSheetAction[];
-  pending?: boolean;
-  pendingCancelable?: boolean;
-  error?: string;
-  dirty?: boolean;
-  beforeClose?:
-    ((reason: WarBottomSheetReason) => boolean | Promise<boolean>) | null;
-  storageKey?: string;
-  pushTarget?: string;
-  expiresAt?: number;
-  scaleParents?: boolean;
-  displaceParent?: number;
-  sessionData?: unknown;
+  open?: boolean;
+  defaultOpen?: boolean;
+  controlled?: boolean;
+  modal?: boolean;
+  contained?: boolean;
+  dismissible?: boolean;
+  closeOnEscape?: boolean;
+  closeOnBackdrop?: boolean;
+  closeButton?: boolean;
+  closeButtonPosition?: 'end' | 'start';
+  historyDismiss?: boolean;
+  heading?: string;
+  description?: string;
+  label?: string;
+  snapPoints?: string | WarBottomSheetSnapPoint[];
+  snapPoint?: string;
+  defaultSnapPoint?: string;
+  controlledSnap?: boolean;
+  snapPointLabels?: string[];
+  profiles?: WarBottomSheetProfile[];
+  minHeight?: number;
+  maxHeight?: number;
+  topClearance?: number;
+  bottomOffset?: number;
+  safeArea?: boolean;
+  desktopMaxWidth?: string;
+  minWidth?: string;
+  align?: 'start' | 'center' | 'end';
+  swipeable?: boolean;
+  distanceThreshold?: number;
+  velocityThreshold?: number;
 };
 
 export const WarBottomSheet = defineComponent({
   name: 'WarBottomSheet',
   inheritAttrs: false,
   props: {
-    open: { type: Boolean, default: undefined },
-    defaultOpen: { type: Boolean, default: undefined },
-    controlled: { type: Boolean, default: undefined },
-    modal: { type: Boolean, default: undefined },
-    contained: { type: Boolean, default: undefined },
-    dismissible: { type: Boolean, default: undefined },
-    closeOnEscape: { type: Boolean, default: undefined },
-    closeOnBackdrop: { type: Boolean, default: undefined },
-    closeButton: { type: Boolean, default: undefined },
-    closeButtonPosition: { type: null as unknown as PropType<'end' | 'start'> },
-    historyDismiss: { type: Boolean, default: undefined },
-    heading: String,
-    description: String,
-    label: String,
-    snapPoints: {
-      type: null as unknown as PropType<string | WarBottomSheetSnapPoint[]>,
+    restoreFocus: { type: Boolean, default: undefined },
+    announceDetents: { type: Boolean, default: undefined },
+    isolateBidi: { type: Boolean, default: undefined },
+    locale: String,
+    numberingSystem: String,
+    i18nOverrides: {
+      type: null as unknown as PropType<Record<string, string>>,
     },
-    snapPoint: String,
-    defaultSnapPoint: String,
-    controlledSnap: { type: Boolean, default: undefined },
-    snapPointLabels: { type: null as unknown as PropType<string[]> },
-    profiles: { type: null as unknown as PropType<WarBottomSheetProfile[]> },
-    minHeight: Number,
-    maxHeight: Number,
-    topClearance: Number,
-    bottomOffset: Number,
-    safeArea: { type: Boolean, default: undefined },
-    desktopMaxWidth: String,
-    minWidth: String,
-    align: { type: null as unknown as PropType<'start' | 'center' | 'end'> },
-    swipeable: { type: Boolean, default: undefined },
-    distanceThreshold: Number,
-    velocityThreshold: Number,
+    lockBodyScroll: { type: Boolean, default: undefined },
+    lazyMount: { type: Boolean, default: undefined },
+    unmountOnClose: { type: Boolean, default: undefined },
+    takeover: { type: Boolean, default: undefined },
+    preset: { type: null as unknown as PropType<WarBottomSheetPreset> },
+    headless: { type: Boolean, default: undefined },
+    split: { type: Boolean, default: undefined },
+    splitRatio: Number,
+    peekAt: String,
+    footerMode: { type: null as unknown as PropType<'pinned' | 'flow'> },
+    panel: String,
+    actions: { type: null as unknown as PropType<WarBottomSheetAction[]> },
+    pending: { type: Boolean, default: undefined },
+    pendingCancelable: { type: Boolean, default: undefined },
+    error: String,
+    dirty: { type: Boolean, default: undefined },
+    beforeClose: {
+      type: null as unknown as PropType<
+        ((reason: WarBottomSheetReason) => boolean | Promise<boolean>) | null
+      >,
+    },
+    storageKey: String,
+    pushTarget: String,
+    expiresAt: Number,
+    scaleParents: { type: Boolean, default: undefined },
+    displaceParent: Number,
+    sessionData: { type: null as unknown as PropType<unknown> },
     velocityWindow: Number,
     maxSkip: Number,
     resistance: Number,
@@ -196,41 +199,39 @@ export const WarBottomSheet = defineComponent({
     trapFocus: { type: Boolean, default: undefined },
     initialFocus: String,
     returnFocusTo: String,
-    restoreFocus: { type: Boolean, default: undefined },
-    announceDetents: { type: Boolean, default: undefined },
-    isolateBidi: { type: Boolean, default: undefined },
-    locale: String,
-    numberingSystem: String,
-    i18nOverrides: {
-      type: null as unknown as PropType<Record<string, string>>,
+    open: { type: Boolean, default: undefined },
+    defaultOpen: { type: Boolean, default: undefined },
+    controlled: { type: Boolean, default: undefined },
+    modal: { type: Boolean, default: undefined },
+    contained: { type: Boolean, default: undefined },
+    dismissible: { type: Boolean, default: undefined },
+    closeOnEscape: { type: Boolean, default: undefined },
+    closeOnBackdrop: { type: Boolean, default: undefined },
+    closeButton: { type: Boolean, default: undefined },
+    closeButtonPosition: { type: null as unknown as PropType<'end' | 'start'> },
+    historyDismiss: { type: Boolean, default: undefined },
+    heading: String,
+    description: String,
+    label: String,
+    snapPoints: {
+      type: null as unknown as PropType<string | WarBottomSheetSnapPoint[]>,
     },
-    lockBodyScroll: { type: Boolean, default: undefined },
-    lazyMount: { type: Boolean, default: undefined },
-    unmountOnClose: { type: Boolean, default: undefined },
-    takeover: { type: Boolean, default: undefined },
-    preset: { type: null as unknown as PropType<WarBottomSheetPreset> },
-    headless: { type: Boolean, default: undefined },
-    split: { type: Boolean, default: undefined },
-    splitRatio: Number,
-    peekAt: String,
-    footerMode: { type: null as unknown as PropType<'pinned' | 'flow'> },
-    panel: String,
-    actions: { type: null as unknown as PropType<WarBottomSheetAction[]> },
-    pending: { type: Boolean, default: undefined },
-    pendingCancelable: { type: Boolean, default: undefined },
-    error: String,
-    dirty: { type: Boolean, default: undefined },
-    beforeClose: {
-      type: null as unknown as PropType<
-        ((reason: WarBottomSheetReason) => boolean | Promise<boolean>) | null
-      >,
-    },
-    storageKey: String,
-    pushTarget: String,
-    expiresAt: Number,
-    scaleParents: { type: Boolean, default: undefined },
-    displaceParent: Number,
-    sessionData: { type: null as unknown as PropType<unknown> },
+    snapPoint: String,
+    defaultSnapPoint: String,
+    controlledSnap: { type: Boolean, default: undefined },
+    snapPointLabels: { type: null as unknown as PropType<string[]> },
+    profiles: { type: null as unknown as PropType<WarBottomSheetProfile[]> },
+    minHeight: Number,
+    maxHeight: Number,
+    topClearance: Number,
+    bottomOffset: Number,
+    safeArea: { type: Boolean, default: undefined },
+    desktopMaxWidth: String,
+    minWidth: String,
+    align: { type: null as unknown as PropType<'start' | 'center' | 'end'> },
+    swipeable: { type: Boolean, default: undefined },
+    distanceThreshold: Number,
+    velocityThreshold: Number,
   },
   emits: {
     'before-open': (event: CustomEvent<WarBottomSheetLifecycleDetail>) =>
@@ -281,143 +282,97 @@ export const WarBottomSheet = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.open !== undefined) node.open = props.open;
-        if (props.defaultOpen !== undefined)
-          node.defaultOpen = props.defaultOpen;
-        if (props.controlled !== undefined) node.controlled = props.controlled;
-        if (props.modal !== undefined) node.modal = props.modal;
-        if (props.contained !== undefined) node.contained = props.contained;
-        if (props.dismissible !== undefined)
-          node.dismissible = props.dismissible;
-        if (props.closeOnEscape !== undefined)
-          node.closeOnEscape = props.closeOnEscape;
-        if (props.closeOnBackdrop !== undefined)
-          node.closeOnBackdrop = props.closeOnBackdrop;
-        if (props.closeButton !== undefined)
-          node.closeButton = props.closeButton;
-        if (props.closeButtonPosition !== undefined)
-          node.closeButtonPosition = props.closeButtonPosition;
-        if (props.historyDismiss !== undefined)
-          node.historyDismiss = props.historyDismiss;
-        if (props.heading !== undefined) node.heading = props.heading;
-        if (props.description !== undefined)
-          node.description = props.description;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.snapPoints !== undefined) node.snapPoints = props.snapPoints;
-        if (props.snapPoint !== undefined) node.snapPoint = props.snapPoint;
-        if (props.defaultSnapPoint !== undefined)
-          node.defaultSnapPoint = props.defaultSnapPoint;
-        if (props.controlledSnap !== undefined)
-          node.controlledSnap = props.controlledSnap;
-        if (props.snapPointLabels !== undefined)
-          node.snapPointLabels = props.snapPointLabels;
-        if (props.profiles !== undefined) node.profiles = props.profiles;
-        if (props.minHeight !== undefined) node.minHeight = props.minHeight;
-        if (props.maxHeight !== undefined) node.maxHeight = props.maxHeight;
-        if (props.topClearance !== undefined)
-          node.topClearance = props.topClearance;
-        if (props.bottomOffset !== undefined)
-          node.bottomOffset = props.bottomOffset;
-        if (props.safeArea !== undefined) node.safeArea = props.safeArea;
-        if (props.desktopMaxWidth !== undefined)
-          node.desktopMaxWidth = props.desktopMaxWidth;
-        if (props.minWidth !== undefined) node.minWidth = props.minWidth;
-        if (props.align !== undefined) node.align = props.align;
-        if (props.swipeable !== undefined) node.swipeable = props.swipeable;
-        if (props.distanceThreshold !== undefined)
-          node.distanceThreshold = props.distanceThreshold;
-        if (props.velocityThreshold !== undefined)
-          node.velocityThreshold = props.velocityThreshold;
-        if (props.velocityWindow !== undefined)
-          node.velocityWindow = props.velocityWindow;
-        if (props.maxSkip !== undefined) node.maxSkip = props.maxSkip;
-        if (props.resistance !== undefined) node.resistance = props.resistance;
-        if (props.resistanceCap !== undefined)
-          node.resistanceCap = props.resistanceCap;
-        if (props.dismissThreshold !== undefined)
-          node.dismissThreshold = props.dismissThreshold;
-        if (props.dragDismiss !== undefined)
-          node.dragDismiss = props.dragDismiss;
-        if (props.swipeDirection !== undefined)
-          node.swipeDirection = props.swipeDirection;
-        if (props.edgeReveal !== undefined) node.edgeReveal = props.edgeReveal;
-        if (props.edgeSize !== undefined) node.edgeSize = props.edgeSize;
-        if (props.inputProfiles !== undefined)
-          node.inputProfiles = props.inputProfiles;
-        if (props.variant !== undefined) node.variant = props.variant;
-        if (props.radius !== undefined) node.radius = props.radius;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.backdrop !== undefined) node.backdrop = props.backdrop;
-        if (props.flattenOnFullHeight !== undefined)
-          node.flattenOnFullHeight = props.flattenOnFullHeight;
-        if (props.showHandle !== undefined) node.showHandle = props.showHandle;
-        if (props.handlePosition !== undefined)
-          node.handlePosition = props.handlePosition;
-        if (props.stickyHeader !== undefined)
-          node.stickyHeader = props.stickyHeader;
-        if (props.stickyFooter !== undefined)
-          node.stickyFooter = props.stickyFooter;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.printMode !== undefined) node.printMode = props.printMode;
-        if (props.scrollHandoff !== undefined)
-          node.scrollHandoff = props.scrollHandoff;
-        if (props.expandOnScroll !== undefined)
-          node.expandOnScroll = props.expandOnScroll;
-        if (props.containScroll !== undefined)
-          node.containScroll = props.containScroll;
-        if (props.adjustForKeyboard !== undefined)
-          node.adjustForKeyboard = props.adjustForKeyboard;
-        if (props.keyboardInset !== undefined)
-          node.keyboardInset = props.keyboardInset;
-        if (props.scrollKey !== undefined) node.scrollKey = props.scrollKey;
-        if (props.preserveAnchor !== undefined)
-          node.preserveAnchor = props.preserveAnchor;
-        if (props.trapFocus !== undefined) node.trapFocus = props.trapFocus;
-        if (props.initialFocus !== undefined)
-          node.initialFocus = props.initialFocus;
-        if (props.returnFocusTo !== undefined)
-          node.returnFocusTo = props.returnFocusTo;
-        if (props.restoreFocus !== undefined)
-          node.restoreFocus = props.restoreFocus;
-        if (props.announceDetents !== undefined)
-          node.announceDetents = props.announceDetents;
-        if (props.isolateBidi !== undefined)
-          node.isolateBidi = props.isolateBidi;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.numberingSystem !== undefined)
-          node.numberingSystem = props.numberingSystem;
-        if (props.i18nOverrides !== undefined)
-          node.i18nOverrides = props.i18nOverrides;
-        if (props.lockBodyScroll !== undefined)
-          node.lockBodyScroll = props.lockBodyScroll;
-        if (props.lazyMount !== undefined) node.lazyMount = props.lazyMount;
-        if (props.unmountOnClose !== undefined)
-          node.unmountOnClose = props.unmountOnClose;
-        if (props.takeover !== undefined) node.takeover = props.takeover;
-        if (props.preset !== undefined) node.preset = props.preset;
-        if (props.headless !== undefined) node.headless = props.headless;
-        if (props.split !== undefined) node.split = props.split;
-        if (props.splitRatio !== undefined) node.splitRatio = props.splitRatio;
-        if (props.peekAt !== undefined) node.peekAt = props.peekAt;
-        if (props.footerMode !== undefined) node.footerMode = props.footerMode;
-        if (props.panel !== undefined) node.panel = props.panel;
-        if (props.actions !== undefined) node.actions = props.actions;
-        if (props.pending !== undefined) node.pending = props.pending;
-        if (props.pendingCancelable !== undefined)
-          node.pendingCancelable = props.pendingCancelable;
-        if (props.error !== undefined) node.error = props.error;
-        if (props.dirty !== undefined) node.dirty = props.dirty;
-        if (props.beforeClose !== undefined)
-          node.beforeClose = props.beforeClose;
-        if (props.storageKey !== undefined) node.storageKey = props.storageKey;
-        if (props.pushTarget !== undefined) node.pushTarget = props.pushTarget;
-        if (props.expiresAt !== undefined) node.expiresAt = props.expiresAt;
-        if (props.scaleParents !== undefined)
-          node.scaleParents = props.scaleParents;
-        if (props.displaceParent !== undefined)
-          node.displaceParent = props.displaceParent;
-        if (props.sessionData !== undefined)
-          node.sessionData = props.sessionData;
+        syncProp(node, 'restoreFocus', props.restoreFocus);
+        syncProp(node, 'announceDetents', props.announceDetents);
+        syncProp(node, 'isolateBidi', props.isolateBidi);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'numberingSystem', props.numberingSystem);
+        syncProp(node, 'i18nOverrides', props.i18nOverrides);
+        syncProp(node, 'lockBodyScroll', props.lockBodyScroll);
+        syncProp(node, 'lazyMount', props.lazyMount);
+        syncProp(node, 'unmountOnClose', props.unmountOnClose);
+        syncProp(node, 'takeover', props.takeover);
+        syncProp(node, 'preset', props.preset);
+        syncProp(node, 'headless', props.headless);
+        syncProp(node, 'split', props.split);
+        syncProp(node, 'splitRatio', props.splitRatio);
+        syncProp(node, 'peekAt', props.peekAt);
+        syncProp(node, 'footerMode', props.footerMode);
+        syncProp(node, 'panel', props.panel);
+        syncProp(node, 'actions', props.actions);
+        syncProp(node, 'pending', props.pending);
+        syncProp(node, 'pendingCancelable', props.pendingCancelable);
+        syncProp(node, 'error', props.error);
+        syncProp(node, 'dirty', props.dirty);
+        syncProp(node, 'beforeClose', props.beforeClose);
+        syncProp(node, 'storageKey', props.storageKey);
+        syncProp(node, 'pushTarget', props.pushTarget);
+        syncProp(node, 'expiresAt', props.expiresAt);
+        syncProp(node, 'scaleParents', props.scaleParents);
+        syncProp(node, 'displaceParent', props.displaceParent);
+        syncProp(node, 'sessionData', props.sessionData);
+        syncProp(node, 'velocityWindow', props.velocityWindow);
+        syncProp(node, 'maxSkip', props.maxSkip);
+        syncProp(node, 'resistance', props.resistance);
+        syncProp(node, 'resistanceCap', props.resistanceCap);
+        syncProp(node, 'dismissThreshold', props.dismissThreshold);
+        syncProp(node, 'dragDismiss', props.dragDismiss);
+        syncProp(node, 'swipeDirection', props.swipeDirection);
+        syncProp(node, 'edgeReveal', props.edgeReveal);
+        syncProp(node, 'edgeSize', props.edgeSize);
+        syncProp(node, 'inputProfiles', props.inputProfiles);
+        syncProp(node, 'variant', props.variant);
+        syncProp(node, 'radius', props.radius);
+        syncProp(node, 'theme', props.theme);
+        syncProp(node, 'backdrop', props.backdrop);
+        syncProp(node, 'flattenOnFullHeight', props.flattenOnFullHeight);
+        syncProp(node, 'showHandle', props.showHandle);
+        syncProp(node, 'handlePosition', props.handlePosition);
+        syncProp(node, 'stickyHeader', props.stickyHeader);
+        syncProp(node, 'stickyFooter', props.stickyFooter);
+        syncProp(node, 'density', props.density);
+        syncProp(node, 'printMode', props.printMode);
+        syncProp(node, 'scrollHandoff', props.scrollHandoff);
+        syncProp(node, 'expandOnScroll', props.expandOnScroll);
+        syncProp(node, 'containScroll', props.containScroll);
+        syncProp(node, 'adjustForKeyboard', props.adjustForKeyboard);
+        syncProp(node, 'keyboardInset', props.keyboardInset);
+        syncProp(node, 'scrollKey', props.scrollKey);
+        syncProp(node, 'preserveAnchor', props.preserveAnchor);
+        syncProp(node, 'trapFocus', props.trapFocus);
+        syncProp(node, 'initialFocus', props.initialFocus);
+        syncProp(node, 'returnFocusTo', props.returnFocusTo);
+        syncProp(node, 'open', props.open);
+        syncProp(node, 'defaultOpen', props.defaultOpen);
+        syncProp(node, 'controlled', props.controlled);
+        syncProp(node, 'modal', props.modal);
+        syncProp(node, 'contained', props.contained);
+        syncProp(node, 'dismissible', props.dismissible);
+        syncProp(node, 'closeOnEscape', props.closeOnEscape);
+        syncProp(node, 'closeOnBackdrop', props.closeOnBackdrop);
+        syncProp(node, 'closeButton', props.closeButton);
+        syncProp(node, 'closeButtonPosition', props.closeButtonPosition);
+        syncProp(node, 'historyDismiss', props.historyDismiss);
+        syncProp(node, 'heading', props.heading);
+        syncProp(node, 'description', props.description);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'snapPoints', props.snapPoints);
+        syncProp(node, 'snapPoint', props.snapPoint);
+        syncProp(node, 'defaultSnapPoint', props.defaultSnapPoint);
+        syncProp(node, 'controlledSnap', props.controlledSnap);
+        syncProp(node, 'snapPointLabels', props.snapPointLabels);
+        syncProp(node, 'profiles', props.profiles);
+        syncProp(node, 'minHeight', props.minHeight);
+        syncProp(node, 'maxHeight', props.maxHeight);
+        syncProp(node, 'topClearance', props.topClearance);
+        syncProp(node, 'bottomOffset', props.bottomOffset);
+        syncProp(node, 'safeArea', props.safeArea);
+        syncProp(node, 'desktopMaxWidth', props.desktopMaxWidth);
+        syncProp(node, 'minWidth', props.minWidth);
+        syncProp(node, 'align', props.align);
+        syncProp(node, 'swipeable', props.swipeable);
+        syncProp(node, 'distanceThreshold', props.distanceThreshold);
+        syncProp(node, 'velocityThreshold', props.velocityThreshold);
       },
       { flush: 'post' },
     );
@@ -431,16 +386,19 @@ export const WarBottomSheet = defineComponent({
           'on:war-before-open': (
             event: CustomEvent<WarBottomSheetLifecycleDetail>,
           ) => {
+            if (event.target !== event.currentTarget) return;
             emit('before-open', event);
           },
           'on:war-before-close': (
             event: CustomEvent<WarBottomSheetLifecycleDetail>,
           ) => {
+            if (event.target !== event.currentTarget) return;
             emit('before-close', event);
           },
           'on:war-open-change': (
             event: CustomEvent<WarBottomSheetOpenChangeDetail>,
           ) => {
+            if (event.target !== event.currentTarget) return;
             emit('open-change', event);
             // Ignore events of nested elements and cancelled changes.
             if (event.target !== event.currentTarget || event.defaultPrevented)
@@ -453,11 +411,13 @@ export const WarBottomSheet = defineComponent({
           'on:war-opening': (
             event: CustomEvent<WarBottomSheetLifecycleDetail>,
           ) => {
+            if (event.target !== event.currentTarget) return;
             emit('opening', event);
           },
           'on:war-after-open': (
             event: CustomEvent<WarBottomSheetLifecycleDetail>,
           ) => {
+            if (event.target !== event.currentTarget) return;
             emit('after-open', event);
           },
           'on:war-closing': (
@@ -468,11 +428,13 @@ export const WarBottomSheet = defineComponent({
           'on:war-after-close': (
             event: CustomEvent<WarBottomSheetLifecycleDetail>,
           ) => {
+            if (event.target !== event.currentTarget) return;
             emit('after-close', event);
           },
           'on:war-dismiss-attempt': (
             event: CustomEvent<WarBottomSheetLifecycleDetail>,
           ) => {
+            if (event.target !== event.currentTarget) return;
             emit('dismiss-attempt', event);
           },
           'on:war-snap-change': (

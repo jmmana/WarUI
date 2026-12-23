@@ -12,6 +12,7 @@ import type {
   WarVirtualScrollerStore,
   WarVirtualScrollerTemplateResult,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -21,6 +22,10 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  maxPhysicalSize?: number;
+  measurementCacheLimit?: number;
+  scrollInsetStart?: number;
+  scrollInsetEnd?: number;
   items?: unknown[] | null;
   itemCount?: number | null;
   itemSize?: number;
@@ -58,6 +63,7 @@ type NativeElement = HTMLElement & {
   role?: string;
   debug?: boolean;
   activeIndex?: number;
+  keepMounted?: ((index: number) => boolean) | null;
   layout?: 'list' | 'masonry' | 'wrap' | 'grid';
   columns?: number;
   minItemWidth?: number;
@@ -83,7 +89,6 @@ type NativeElement = HTMLElement & {
         column: number,
       ) => WarVirtualScrollerTemplateResult | string)
     | null;
-  keepMounted?: ((index: number) => boolean) | null;
   anchorStrategy?: 'first' | 'focused' | 'center';
   maxCacheEntries?: number;
   deferCorrections?: boolean;
@@ -343,11 +348,13 @@ type NativeElement = HTMLElement & {
   minTargetSize?: number;
   customScrollbar?: boolean;
   selectionIndicator?: 'background' | 'checkmark' | 'both';
+  reorderKeyboardShortcut?: 'space' | 'ctrl-arrow' | 'alt-arrow' | null;
   skin?: 'default' | 'none';
   passiveListeners?: boolean;
   renderBatching?: boolean;
   scheduler?: ((callback: () => void) => () => void) | null;
   devLayoutGuard?: boolean;
+  density?: 'compact' | 'comfortable' | 'spacious';
   overscanDirectionBias?: boolean;
   recyclePoolSize?: number;
   useIsScrolling?: boolean;
@@ -428,15 +435,9 @@ type NativeElement = HTMLElement & {
       ) => WarVirtualScrollerTemplateResult | string)
     | null;
   loaderPosition?: 'end' | 'start';
-  reorderKeyboardShortcut?: 'space' | 'ctrl-arrow' | 'alt-arrow' | null;
-  activeCell?: [number, number];
-  scrollInsetStart?: number;
-  scrollInsetEnd?: number;
-  maxPhysicalSize?: number;
-  measurementCacheLimit?: number;
-  density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'auto' | 'reduce' | 'full';
   theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  activeCell?: [number, number];
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -478,6 +479,10 @@ export const WarVirtualScroller = defineComponent({
   name: 'WarVirtualScroller',
   inheritAttrs: false,
   props: {
+    maxPhysicalSize: Number,
+    measurementCacheLimit: Number,
+    scrollInsetStart: Number,
+    scrollInsetEnd: Number,
     items: { type: null as unknown as PropType<unknown[] | null> },
     itemCount: { type: null as unknown as PropType<number | null> },
     itemSize: Number,
@@ -529,6 +534,9 @@ export const WarVirtualScroller = defineComponent({
     role: String,
     debug: { type: Boolean, default: undefined },
     activeIndex: Number,
+    keepMounted: {
+      type: null as unknown as PropType<((index: number) => boolean) | null>,
+    },
     layout: {
       type: null as unknown as PropType<'list' | 'masonry' | 'wrap' | 'grid'>,
     },
@@ -564,9 +572,6 @@ export const WarVirtualScroller = defineComponent({
           ) => WarVirtualScrollerTemplateResult | string)
         | null
       >,
-    },
-    keepMounted: {
-      type: null as unknown as PropType<((index: number) => boolean) | null>,
     },
     anchorStrategy: {
       type: null as unknown as PropType<'first' | 'focused' | 'center'>,
@@ -1021,6 +1026,11 @@ export const WarVirtualScroller = defineComponent({
     selectionIndicator: {
       type: null as unknown as PropType<'background' | 'checkmark' | 'both'>,
     },
+    reorderKeyboardShortcut: {
+      type: null as unknown as PropType<
+        'space' | 'ctrl-arrow' | 'alt-arrow' | null
+      >,
+    },
     skin: { type: null as unknown as PropType<'default' | 'none'> },
     passiveListeners: { type: Boolean, default: undefined },
     renderBatching: { type: Boolean, default: undefined },
@@ -1030,6 +1040,9 @@ export const WarVirtualScroller = defineComponent({
       >,
     },
     devLayoutGuard: { type: Boolean, default: undefined },
+    density: {
+      type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
+    },
     overscanDirectionBias: { type: Boolean, default: undefined },
     recyclePoolSize: Number,
     useIsScrolling: { type: Boolean, default: undefined },
@@ -1170,25 +1183,13 @@ export const WarVirtualScroller = defineComponent({
       >,
     },
     loaderPosition: { type: null as unknown as PropType<'end' | 'start'> },
-    reorderKeyboardShortcut: {
-      type: null as unknown as PropType<
-        'space' | 'ctrl-arrow' | 'alt-arrow' | null
-      >,
-    },
-    activeCell: { type: null as unknown as PropType<[number, number]> },
-    scrollInsetStart: Number,
-    scrollInsetEnd: Number,
-    maxPhysicalSize: Number,
-    measurementCacheLimit: Number,
-    density: {
-      type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
-    },
     motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
     theme: {
       type: null as unknown as PropType<
         'auto' | 'light' | 'dark' | 'high-contrast'
       >,
     },
+    activeCell: { type: null as unknown as PropType<[number, number]> },
     label: String,
     locale: String,
     messages: {
@@ -1258,624 +1259,393 @@ export const WarVirtualScroller = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.items !== undefined) node.items = props.items;
-        if (props.itemCount !== undefined) node.itemCount = props.itemCount;
-        if (props.itemSize !== undefined) node.itemSize = props.itemSize;
-        if (props.estimatedItemSize !== undefined)
-          node.estimatedItemSize = props.estimatedItemSize;
-        if (props.itemSizes !== undefined) node.itemSizes = props.itemSizes;
-        if (props.overscan !== undefined) node.overscan = props.overscan;
-        if (props.orientation !== undefined)
-          node.orientation = props.orientation;
-        if (props.height !== undefined) node.height = props.height;
-        if (props.width !== undefined) node.width = props.width;
-        if (props.padding !== undefined) node.padding = props.padding;
-        if (props.paddingStart !== undefined)
-          node.paddingStart = props.paddingStart;
-        if (props.paddingEnd !== undefined) node.paddingEnd = props.paddingEnd;
-        if (props.gap !== undefined) node.gap = props.gap;
-        if (props.cache !== undefined) node.cache = props.cache;
-        if (props.measureItems !== undefined)
-          node.measureItems = props.measureItems;
-        if (props.recycle !== undefined) node.recycle = props.recycle;
-        if (props.getItemKey !== undefined) node.getItemKey = props.getItemKey;
-        if (props.renderItem !== undefined) node.renderItem = props.renderItem;
-        if (props.renderPlaceholder !== undefined)
-          node.renderPlaceholder = props.renderPlaceholder;
-        if (props.scrollParent !== undefined)
-          node.scrollParent = props.scrollParent;
-        if (props.maxScrollSize !== undefined)
-          node.maxScrollSize = props.maxScrollSize;
-        if (props.velocityOverscan !== undefined)
-          node.velocityOverscan = props.velocityOverscan;
-        if (props.fastScrollThreshold !== undefined)
-          node.fastScrollThreshold = props.fastScrollThreshold;
-        if (props.placeholders !== undefined)
-          node.placeholders = props.placeholders;
-        if (props.itemRole !== undefined) node.itemRole = props.itemRole;
-        if (props.role !== undefined) node.role = props.role;
-        if (props.debug !== undefined) node.debug = props.debug;
-        if (props.activeIndex !== undefined)
-          node.activeIndex = props.activeIndex;
-        if (props.layout !== undefined) node.layout = props.layout;
-        if (props.columns !== undefined) node.columns = props.columns;
-        if (props.minItemWidth !== undefined)
-          node.minItemWidth = props.minItemWidth;
-        if (props.breakpoints !== undefined)
-          node.breakpoints = props.breakpoints;
-        if (props.itemWidths !== undefined) node.itemWidths = props.itemWidths;
-        if (props.stretch !== undefined) node.stretch = props.stretch;
-        if (props.inverted !== undefined) node.inverted = props.inverted;
-        if (props.stickThreshold !== undefined)
-          node.stickThreshold = props.stickThreshold;
-        if (props.firstItemIndex !== undefined)
-          node.firstItemIndex = props.firstItemIndex;
-        if (props.loadingStart !== undefined)
-          node.loadingStart = props.loadingStart;
-        if (props.maxItems !== undefined) node.maxItems = props.maxItems;
-        if (props.maxInnerStates !== undefined)
-          node.maxInnerStates = props.maxInnerStates;
-        if (props.wheelToHorizontal !== undefined)
-          node.wheelToHorizontal = props.wheelToHorizontal;
-        if (props.columnCount !== undefined)
-          node.columnCount = props.columnCount;
-        if (props.columnWidth !== undefined)
-          node.columnWidth = props.columnWidth;
-        if (props.headerRows !== undefined) node.headerRows = props.headerRows;
-        if (props.footerRows !== undefined) node.footerRows = props.footerRows;
-        if (props.pinnedStartColumns !== undefined)
-          node.pinnedStartColumns = props.pinnedStartColumns;
-        if (props.pinnedEndColumns !== undefined)
-          node.pinnedEndColumns = props.pinnedEndColumns;
-        if (props.renderCell !== undefined) node.renderCell = props.renderCell;
-        if (props.keepMounted !== undefined)
-          node.keepMounted = props.keepMounted;
-        if (props.anchorStrategy !== undefined)
-          node.anchorStrategy = props.anchorStrategy;
-        if (props.maxCacheEntries !== undefined)
-          node.maxCacheEntries = props.maxCacheEntries;
-        if (props.deferCorrections !== undefined)
-          node.deferCorrections = props.deferCorrections;
-        if (props.scrolling !== undefined) node.scrolling = props.scrolling;
-        if (props.defaultAlign !== undefined)
-          node.defaultAlign = props.defaultAlign;
-        if (props.defaultBehavior !== undefined)
-          node.defaultBehavior = props.defaultBehavior;
-        if (props.smoothScrollMaxDistance !== undefined)
-          node.smoothScrollMaxDistance = props.smoothScrollMaxDistance;
-        if (props.scrollPaddingStart !== undefined)
-          node.scrollPaddingStart = props.scrollPaddingStart;
-        if (props.scrollPaddingEnd !== undefined)
-          node.scrollPaddingEnd = props.scrollPaddingEnd;
-        if (props.scrollMarginStart !== undefined)
-          node.scrollMarginStart = props.scrollMarginStart;
-        if (props.scrollPaddingInline !== undefined)
-          node.scrollPaddingInline = props.scrollPaddingInline;
-        if (props.respectReducedMotion !== undefined)
-          node.respectReducedMotion = props.respectReducedMotion;
-        if (props.reducedMotion !== undefined)
-          node.reducedMotion = props.reducedMotion;
-        if (props.scrollDuration !== undefined)
-          node.scrollDuration = props.scrollDuration;
-        if (props.scrollEasing !== undefined)
-          node.scrollEasing = props.scrollEasing;
-        if (props.interruptOnUserInput !== undefined)
-          node.interruptOnUserInput = props.interruptOnUserInput;
-        if (props.maxCorrectionPasses !== undefined)
-          node.maxCorrectionPasses = props.maxCorrectionPasses;
-        if (props.requestPolicy !== undefined)
-          node.requestPolicy = props.requestPolicy;
-        if (props.initialScrollIndex !== undefined)
-          node.initialScrollIndex = props.initialScrollIndex;
-        if (props.initialScrollOffset !== undefined)
-          node.initialScrollOffset = props.initialScrollOffset;
-        if (props.initialScrollKey !== undefined)
-          node.initialScrollKey = props.initialScrollKey;
-        if (props.initialAlign !== undefined)
-          node.initialAlign = props.initialAlign;
-        if (props.jumpTop !== undefined) node.jumpTop = props.jumpTop;
-        if (props.jumpBottom !== undefined) node.jumpBottom = props.jumpBottom;
-        if (props.jumpThreshold !== undefined)
-          node.jumpThreshold = props.jumpThreshold;
-        if (props.jumpBehavior !== undefined)
-          node.jumpBehavior = props.jumpBehavior;
-        if (props.renderJumpControl !== undefined)
-          node.renderJumpControl = props.renderJumpControl;
-        if (props.keyboardNavigation !== undefined)
-          node.keyboardNavigation = props.keyboardNavigation;
-        if (props.pageStep !== undefined) node.pageStep = props.pageStep;
-        if (props.focusOnArrive !== undefined)
-          node.focusOnArrive = props.focusOnArrive;
-        if (props.followOutput !== undefined)
-          node.followOutput = props.followOutput;
-        if (props.unreadFilter !== undefined)
-          node.unreadFilter = props.unreadFilter;
-        if (props.restoreKey !== undefined) node.restoreKey = props.restoreKey;
-        if (props.scrollStore !== undefined)
-          node.scrollStore = props.scrollStore;
-        if (props.fetchRange !== undefined) node.fetchRange = props.fetchRange;
-        if (props.blockSize !== undefined) node.blockSize = props.blockSize;
-        if (props.totalCount !== undefined) node.totalCount = props.totalCount;
-        if (props.estimatedTotal !== undefined)
-          node.estimatedTotal = props.estimatedTotal;
-        if (props.overshootBlocks !== undefined)
-          node.overshootBlocks = props.overshootBlocks;
-        if (props.maxCachedBlocks !== undefined)
-          node.maxCachedBlocks = props.maxCachedBlocks;
-        if (props.evictionPolicy !== undefined)
-          node.evictionPolicy = props.evictionPolicy;
-        if (props.maxConcurrentRequests !== undefined)
-          node.maxConcurrentRequests = props.maxConcurrentRequests;
-        if (props.prefetchBlocks !== undefined)
-          node.prefetchBlocks = props.prefetchBlocks;
-        if (props.fetchDebounce !== undefined)
-          node.fetchDebounce = props.fetchDebounce;
-        if (props.fetchDebounceMode !== undefined)
-          node.fetchDebounceMode = props.fetchDebounceMode;
-        if (props.scrollVelocityThreshold !== undefined)
-          node.scrollVelocityThreshold = props.scrollVelocityThreshold;
-        if (props.retryAttempts !== undefined)
-          node.retryAttempts = props.retryAttempts;
-        if (props.retryBase !== undefined) node.retryBase = props.retryBase;
-        if (props.retryMax !== undefined) node.retryMax = props.retryMax;
-        if (props.paused !== undefined) node.paused = props.paused;
-        if (props.pauseWhenOffline !== undefined)
-          node.pauseWhenOffline = props.pauseWhenOffline;
-        if (props.cursorMode !== undefined) node.cursorMode = props.cursorMode;
-        if (props.itemIterator !== undefined)
-          node.itemIterator = props.itemIterator;
-        if (props.iteratorPullSize !== undefined)
-          node.iteratorPullSize = props.iteratorPullSize;
-        if (props.infinite !== undefined) node.infinite = props.infinite;
-        if (props.hasMore !== undefined) node.hasMore = props.hasMore;
-        if (props.hasMoreBefore !== undefined)
-          node.hasMoreBefore = props.hasMoreBefore;
-        if (props.loading !== undefined) node.loading = props.loading;
-        if (props.loadThreshold !== undefined)
-          node.loadThreshold = props.loadThreshold;
-        if (props.loadThresholdUnit !== undefined)
-          node.loadThresholdUnit = props.loadThresholdUnit;
-        if (props.initialScrollPosition !== undefined)
-          node.initialScrollPosition = props.initialScrollPosition;
-        if (props.renderEnd !== undefined) node.renderEnd = props.renderEnd;
-        if (props.renderLoading !== undefined)
-          node.renderLoading = props.renderLoading;
-        if (props.renderEmpty !== undefined)
-          node.renderEmpty = props.renderEmpty;
-        if (props.renderError !== undefined)
-          node.renderError = props.renderError;
-        if (props.filtered !== undefined) node.filtered = props.filtered;
-        if (props.skeleton !== undefined) node.skeleton = props.skeleton;
-        if (props.skeletonCount !== undefined)
-          node.skeletonCount = props.skeletonCount;
-        if (props.paginationMode !== undefined)
-          node.paginationMode = props.paginationMode;
-        if (props.pageSize !== undefined) node.pageSize = props.pageSize;
-        if (props.currentPage !== undefined)
-          node.currentPage = props.currentPage;
-        if (props.groupBy !== undefined) node.groupBy = props.groupBy;
-        if (props.groupSort !== undefined) node.groupSort = props.groupSort;
-        if (props.itemSort !== undefined) node.itemSort = props.itemSort;
-        if (props.groupHeaderSize !== undefined)
-          node.groupHeaderSize = props.groupHeaderSize;
-        if (props.groupFooterSize !== undefined)
-          node.groupFooterSize = props.groupFooterSize;
-        if (props.showGroupFooters !== undefined)
-          node.showGroupFooters = props.showGroupFooters;
-        if (props.groupAggregate !== undefined)
-          node.groupAggregate = props.groupAggregate;
-        if (props.renderGroupHeader !== undefined)
-          node.renderGroupHeader = props.renderGroupHeader;
-        if (props.renderGroupFooter !== undefined)
-          node.renderGroupFooter = props.renderGroupFooter;
-        if (props.collapsible !== undefined)
-          node.collapsible = props.collapsible;
-        if (props.collapsedGroups !== undefined)
-          node.collapsedGroups = props.collapsedGroups;
-        if (props.controlledGroups !== undefined)
-          node.controlledGroups = props.controlledGroups;
-        if (props.stickyHeaders !== undefined)
-          node.stickyHeaders = props.stickyHeaders;
-        if (props.stickyOffsetTop !== undefined)
-          node.stickyOffsetTop = props.stickyOffsetTop;
-        if (props.stickyOffsetBottom !== undefined)
-          node.stickyOffsetBottom = props.stickyOffsetBottom;
-        if (props.stickyLevels !== undefined)
-          node.stickyLevels = props.stickyLevels;
-        if (props.stackMode !== undefined) node.stackMode = props.stackMode;
-        if (props.stickyTransition !== undefined)
-          node.stickyTransition = props.stickyTransition;
-        if (props.headerSize !== undefined) node.headerSize = props.headerSize;
-        if (props.footerSize !== undefined) node.footerSize = props.footerSize;
-        if (props.pinnedItems !== undefined)
-          node.pinnedItems = props.pinnedItems;
-        if (props.pinLast !== undefined) node.pinLast = props.pinLast;
-        if (props.pinLastMode !== undefined)
-          node.pinLastMode = props.pinLastMode;
-        if (props.indexRail !== undefined) node.indexRail = props.indexRail;
-        if (props.indexLabels !== undefined)
-          node.indexLabels = props.indexLabels;
-        if (props.indexPosition !== undefined)
-          node.indexPosition = props.indexPosition;
-        if (props.emptyIndexBehavior !== undefined)
-          node.emptyIndexBehavior = props.emptyIndexBehavior;
-        if (props.railMapping !== undefined)
-          node.railMapping = props.railMapping;
-        if (props.railBubble !== undefined) node.railBubble = props.railBubble;
-        if (props.railAutoHide !== undefined)
-          node.railAutoHide = props.railAutoHide;
-        if (props.tree !== undefined) node.tree = props.tree;
-        if (props.getChildren !== undefined)
-          node.getChildren = props.getChildren;
-        if (props.hasChildren !== undefined)
-          node.hasChildren = props.hasChildren;
-        if (props.expandedNodes !== undefined)
-          node.expandedNodes = props.expandedNodes;
-        if (props.indentSize !== undefined) node.indentSize = props.indentSize;
-        if (props.loadChildren !== undefined)
-          node.loadChildren = props.loadChildren;
-        if (props.cacheChildren !== undefined)
-          node.cacheChildren = props.cacheChildren;
-        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
-        if (props.trackBy !== undefined) node.trackBy = props.trackBy;
-        if (props.selectionMode !== undefined)
-          node.selectionMode = props.selectionMode;
-        if (props.selectionBehavior !== undefined)
-          node.selectionBehavior = props.selectionBehavior;
-        if (props.selectedKeys !== undefined)
-          node.selectedKeys = props.selectedKeys;
-        if (props.controlledSelection !== undefined)
-          node.controlledSelection = props.controlledSelection;
-        if (props.showCheckboxes !== undefined)
-          node.showCheckboxes = props.showCheckboxes;
-        if (props.showSelectAll !== undefined)
-          node.showSelectAll = props.showSelectAll;
-        if (props.itemDisabled !== undefined)
-          node.itemDisabled = props.itemDisabled;
-        if (props.itemSelectable !== undefined)
-          node.itemSelectable = props.itemSelectable;
-        if (props.disabledBehavior !== undefined)
-          node.disabledBehavior = props.disabledBehavior;
-        if (props.maxSelection !== undefined)
-          node.maxSelection = props.maxSelection;
-        if (props.pruneSelection !== undefined)
-          node.pruneSelection = props.pruneSelection;
-        if (props.focusFallback !== undefined)
-          node.focusFallback = props.focusFallback;
-        if (props.focusModel !== undefined) node.focusModel = props.focusModel;
-        if (props.scrollAnchor !== undefined)
-          node.scrollAnchor = props.scrollAnchor;
-        if (props.dragHandleSelector !== undefined)
-          node.dragHandleSelector = props.dragHandleSelector;
-        if (props.activeDescendantHost !== undefined)
-          node.activeDescendantHost = props.activeDescendantHost;
-        if (props.autoScroll !== undefined) node.autoScroll = props.autoScroll;
-        if (props.allowDeselect !== undefined)
-          node.allowDeselect = props.allowDeselect;
-        if (props.renderRefreshIndicator !== undefined)
-          node.renderRefreshIndicator = props.renderRefreshIndicator;
-        if (props.keepActiveMounted !== undefined)
-          node.keepActiveMounted = props.keepActiveMounted;
-        if (props.typeahead !== undefined) node.typeahead = props.typeahead;
-        if (props.typeaheadTimeout !== undefined)
-          node.typeaheadTimeout = props.typeaheadTimeout;
-        if (props.typeaheadMatcher !== undefined)
-          node.typeaheadMatcher = props.typeaheadMatcher;
-        if (props.getItemText !== undefined)
-          node.getItemText = props.getItemText;
-        if (props.foldDiacritics !== undefined)
-          node.foldDiacritics = props.foldDiacritics;
-        if (props.reorderable !== undefined)
-          node.reorderable = props.reorderable;
-        if (props.dragThreshold !== undefined)
-          node.dragThreshold = props.dragThreshold;
-        if (props.grabKey !== undefined) node.grabKey = props.grabKey;
-        if (props.dragGroup !== undefined) node.dragGroup = props.dragGroup;
-        if (props.acceptDrop !== undefined) node.acceptDrop = props.acceptDrop;
-        if (props.dragSelection !== undefined)
-          node.dragSelection = props.dragSelection;
-        if (props.orderPolicy !== undefined)
-          node.orderPolicy = props.orderPolicy;
-        if (props.autoScrollEdge !== undefined)
-          node.autoScrollEdge = props.autoScrollEdge;
-        if (props.autoScrollSpeed !== undefined)
-          node.autoScrollSpeed = props.autoScrollSpeed;
-        if (props.contextMenuPolicy !== undefined)
-          node.contextMenuPolicy = props.contextMenuPolicy;
-        if (props.longPressDelay !== undefined)
-          node.longPressDelay = props.longPressDelay;
-        if (props.swipeActions !== undefined)
-          node.swipeActions = props.swipeActions;
-        if (props.swipeThreshold !== undefined)
-          node.swipeThreshold = props.swipeThreshold;
-        if (props.swipeAngle !== undefined) node.swipeAngle = props.swipeAngle;
-        if (props.swipeMouse !== undefined) node.swipeMouse = props.swipeMouse;
-        if (props.pullToRefresh !== undefined)
-          node.pullToRefresh = props.pullToRefresh;
-        if (props.pullThreshold !== undefined)
-          node.pullThreshold = props.pullThreshold;
-        if (props.onRefresh !== undefined) node.onRefresh = props.onRefresh;
-        if (props.indexRailPosition !== undefined)
-          node.indexRailPosition = props.indexRailPosition;
-        if (props.scrollModel !== undefined)
-          node.scrollModel = props.scrollModel;
-        if (props.preservePositionOnDirChange !== undefined)
-          node.preservePositionOnDirChange = props.preservePositionOnDirChange;
-        if (props.itemDir !== undefined) node.itemDir = props.itemDir;
-        if (props.itemDirResolver !== undefined)
-          node.itemDirResolver = props.itemDirResolver;
-        if (props.isolateItems !== undefined)
-          node.isolateItems = props.isolateItems;
-        if (props.scrollAxis !== undefined) node.scrollAxis = props.scrollAxis;
-        if (props.scrollbarGutter !== undefined)
-          node.scrollbarGutter = props.scrollbarGutter;
-        if (props.stressMode !== undefined) node.stressMode = props.stressMode;
-        if (props.stressFactor !== undefined)
-          node.stressFactor = props.stressFactor;
-        if (props.positionIndicator !== undefined)
-          node.positionIndicator = props.positionIndicator;
-        if (props.formatPosition !== undefined)
-          node.formatPosition = props.formatPosition;
-        if (props.announceThrottleMs !== undefined)
-          node.announceThrottleMs = props.announceThrottleMs;
-        if (props.indexRailAlphabet !== undefined)
-          node.indexRailAlphabet = props.indexRailAlphabet;
-        if (props.indexRailStrategy !== undefined)
-          node.indexRailStrategy = props.indexRailStrategy;
-        if (props.collator !== undefined) node.collator = props.collator;
-        if (props.indexRailOther !== undefined)
-          node.indexRailOther = props.indexRailOther;
-        if (props.logicalPositioning !== undefined)
-          node.logicalPositioning = props.logicalPositioning;
-        if (props.pinStart !== undefined) node.pinStart = props.pinStart;
-        if (props.pinEnd !== undefined) node.pinEnd = props.pinEnd;
-        if (props.indexBase !== undefined) node.indexBase = props.indexBase;
-        if (props.totalCountMode !== undefined)
-          node.totalCountMode = props.totalCountMode;
-        if (props.headerRowCount !== undefined)
-          node.headerRowCount = props.headerRowCount;
-        if (props.getArticleLabelId !== undefined)
-          node.getArticleLabelId = props.getArticleLabelId;
-        if (props.getArticleDescriptionId !== undefined)
-          node.getArticleDescriptionId = props.getArticleDescriptionId;
-        if (props.focusMode !== undefined) node.focusMode = props.focusMode;
-        if (props.defaultActiveIndex !== undefined)
-          node.defaultActiveIndex = props.defaultActiveIndex;
-        if (props.wrapNavigation !== undefined)
-          node.wrapNavigation = props.wrapNavigation;
-        if (props.pinFocusedItem !== undefined)
-          node.pinFocusedItem = props.pinFocusedItem;
-        if (props.focusRecoveryStrategy !== undefined)
-          node.focusRecoveryStrategy = props.focusRecoveryStrategy;
-        if (props.announcementDebounceMs !== undefined)
-          node.announcementDebounceMs = props.announcementDebounceMs;
-        if (props.disableAnnouncements !== undefined)
-          node.disableAnnouncements = props.disableAnnouncements;
-        if (props.announcePosition !== undefined)
-          node.announcePosition = props.announcePosition;
-        if (props.positionShortcut !== undefined)
-          node.positionShortcut = props.positionShortcut;
-        if (props.positionSettleMs !== undefined)
-          node.positionSettleMs = props.positionSettleMs;
-        if (props.labelledBy !== undefined) node.labelledBy = props.labelledBy;
-        if (props.describedBy !== undefined)
-          node.describedBy = props.describedBy;
-        if (props.showKeyboardHint !== undefined)
-          node.showKeyboardHint = props.showKeyboardHint;
-        if (props.keyboardHintVisible !== undefined)
-          node.keyboardHintVisible = props.keyboardHintVisible;
-        if (props.onTypeaheadSearch !== undefined)
-          node.onTypeaheadSearch = props.onTypeaheadSearch;
-        if (props.typeaheadMatchMode !== undefined)
-          node.typeaheadMatchMode = props.typeaheadMatchMode;
-        if (props.cellInteractionMode !== undefined)
-          node.cellInteractionMode = props.cellInteractionMode;
-        if (props.scrollAlignment !== undefined)
-          node.scrollAlignment = props.scrollAlignment;
-        if (props.stickyHeaderHeight !== undefined)
-          node.stickyHeaderHeight = props.stickyHeaderHeight;
-        if (props.stickyFooterHeight !== undefined)
-          node.stickyFooterHeight = props.stickyFooterHeight;
-        if (props.placeholderAnimation !== undefined)
-          node.placeholderAnimation = props.placeholderAnimation;
-        if (props.virtualization !== undefined)
-          node.virtualization = props.virtualization;
-        if (props.renderAllThreshold !== undefined)
-          node.renderAllThreshold = props.renderAllThreshold;
-        if (props.fallbackStrategy !== undefined)
-          node.fallbackStrategy = props.fallbackStrategy;
-        if (props.showAll !== undefined) node.showAll = props.showAll;
-        if (props.printMode !== undefined) node.printMode = props.printMode;
-        if (props.printMaxItems !== undefined)
-          node.printMaxItems = props.printMaxItems;
-        if (props.printRange !== undefined) node.printRange = props.printRange;
-        if (props.minTargetSize !== undefined)
-          node.minTargetSize = props.minTargetSize;
-        if (props.customScrollbar !== undefined)
-          node.customScrollbar = props.customScrollbar;
-        if (props.selectionIndicator !== undefined)
-          node.selectionIndicator = props.selectionIndicator;
-        if (props.skin !== undefined) node.skin = props.skin;
-        if (props.passiveListeners !== undefined)
-          node.passiveListeners = props.passiveListeners;
-        if (props.renderBatching !== undefined)
-          node.renderBatching = props.renderBatching;
-        if (props.scheduler !== undefined) node.scheduler = props.scheduler;
-        if (props.devLayoutGuard !== undefined)
-          node.devLayoutGuard = props.devLayoutGuard;
-        if (props.overscanDirectionBias !== undefined)
-          node.overscanDirectionBias = props.overscanDirectionBias;
-        if (props.recyclePoolSize !== undefined)
-          node.recyclePoolSize = props.recyclePoolSize;
-        if (props.useIsScrolling !== undefined)
-          node.useIsScrolling = props.useIsScrolling;
-        if (props.downgradeRendered !== undefined)
-          node.downgradeRendered = props.downgradeRendered;
-        if (props.scrollSettleDelay !== undefined)
-          node.scrollSettleDelay = props.scrollSettleDelay;
-        if (props.nativeScrollEnd !== undefined)
-          node.nativeScrollEnd = props.nativeScrollEnd;
-        if (props.containment !== undefined)
-          node.containment = props.containment;
-        if (props.reorderButtons !== undefined)
-          node.reorderButtons = props.reorderButtons;
-        if (props.observeContainer !== undefined)
-          node.observeContainer = props.observeContainer;
-        if (props.reestimateOnResize !== undefined)
-          node.reestimateOnResize = props.reestimateOnResize;
-        if (props.animatedResizeMode !== undefined)
-          node.animatedResizeMode = props.animatedResizeMode;
-        if (props.transitionTimeout !== undefined)
-          node.transitionTimeout = props.transitionTimeout;
-        if (props.onDevWarning !== undefined)
-          node.onDevWarning = props.onDevWarning;
-        if (props.devSafetyCap !== undefined)
-          node.devSafetyCap = props.devSafetyCap;
-        if (props.sizeStabilityThreshold !== undefined)
-          node.sizeStabilityThreshold = props.sizeStabilityThreshold;
-        if (props.debugOverlay !== undefined)
-          node.debugOverlay = props.debugOverlay;
-        if (props.showRangeBands !== undefined)
-          node.showRangeBands = props.showRangeBands;
-        if (props.showHud !== undefined) node.showHud = props.showHud;
-        if (props.hudPosition !== undefined)
-          node.hudPosition = props.hudPosition;
-        if (props.measurementProvider !== undefined)
-          node.measurementProvider = props.measurementProvider;
-        if (props.deterministic !== undefined)
-          node.deterministic = props.deterministic;
-        if (props.initialItemSizes !== undefined)
-          node.initialItemSizes = props.initialItemSizes;
-        if (props.testAttributes !== undefined)
-          node.testAttributes = props.testAttributes;
-        if (props.scrollTarget !== undefined)
-          node.scrollTarget = props.scrollTarget;
-        if (props.scrollPaddingSync !== undefined)
-          node.scrollPaddingSync = props.scrollPaddingSync;
-        if (props.fitContainer !== undefined)
-          node.fitContainer = props.fitContainer;
-        if (props.resizeDebounce !== undefined)
-          node.resizeDebounce = props.resizeDebounce;
-        if (props.anchorOnResize !== undefined)
-          node.anchorOnResize = props.anchorOnResize;
-        if (props.measureStrategy !== undefined)
-          node.measureStrategy = props.measureStrategy;
-        if (props.preserveScroll !== undefined)
-          node.preserveScroll = props.preserveScroll;
-        if (props.adaptiveOverscan !== undefined)
-          node.adaptiveOverscan = props.adaptiveOverscan;
-        if (props.overscrollBehavior !== undefined)
-          node.overscrollBehavior = props.overscrollBehavior;
-        if (props.reachThreshold !== undefined)
-          node.reachThreshold = props.reachThreshold;
-        if (props.useVisualViewport !== undefined)
-          node.useVisualViewport = props.useVisualViewport;
-        if (props.containerType !== undefined)
-          node.containerType = props.containerType;
-        if (props.sizeBreakpoints !== undefined)
-          node.sizeBreakpoints = props.sizeBreakpoints;
-        if (props.pixelSnapping !== undefined)
-          node.pixelSnapping = props.pixelSnapping;
-        if (props.environment !== undefined)
-          node.environment = props.environment;
-        if (props.renderMode !== undefined) node.renderMode = props.renderMode;
-        if (props.staticMaxItems !== undefined)
-          node.staticMaxItems = props.staticMaxItems;
-        if (props.initialRange !== undefined)
-          node.initialRange = props.initialRange;
-        if (props.hydrationStrategy !== undefined)
-          node.hydrationStrategy = props.hydrationStrategy;
-        if (props.fallbackPolicy !== undefined)
-          node.fallbackPolicy = props.fallbackPolicy;
-        if (props.beforePrintHook !== undefined)
-          node.beforePrintHook = props.beforePrintHook;
-        if (props.perfHud !== undefined) node.perfHud = props.perfHud;
-        if (props.metricsInterval !== undefined)
-          node.metricsInterval = props.metricsInterval;
-        if (props.devLeakCheck !== undefined)
-          node.devLeakCheck = props.devLeakCheck;
-        if (props.headless !== undefined) node.headless = props.headless;
-        if (props.themeTokens !== undefined)
-          node.themeTokens = props.themeTokens;
-        if (props.itemClass !== undefined) node.itemClass = props.itemClass;
-        if (props.viewportClass !== undefined)
-          node.viewportClass = props.viewportClass;
-        if (props.classPrefix !== undefined)
-          node.classPrefix = props.classPrefix;
-        if (props.scrollbar !== undefined) node.scrollbar = props.scrollbar;
-        if (props.scrollbarVisibility !== undefined)
-          node.scrollbarVisibility = props.scrollbarVisibility;
-        if (props.positioning !== undefined)
-          node.positioning = props.positioning;
-        if (props.devDiagnostics !== undefined)
-          node.devDiagnostics = props.devDiagnostics;
-        if (props.styleInjection !== undefined)
-          node.styleInjection = props.styleInjection;
-        if (props.styleHref !== undefined) node.styleHref = props.styleHref;
-        if (props.itemTemplate !== undefined)
-          node.itemTemplate = props.itemTemplate;
-        if (props.loaderPosition !== undefined)
-          node.loaderPosition = props.loaderPosition;
-        if (props.reorderKeyboardShortcut !== undefined)
-          node.reorderKeyboardShortcut = props.reorderKeyboardShortcut;
-        if (props.activeCell !== undefined) node.activeCell = props.activeCell;
-        if (props.scrollInsetStart !== undefined)
-          node.scrollInsetStart = props.scrollInsetStart;
-        if (props.scrollInsetEnd !== undefined)
-          node.scrollInsetEnd = props.scrollInsetEnd;
-        if (props.maxPhysicalSize !== undefined)
-          node.maxPhysicalSize = props.maxPhysicalSize;
-        if (props.measurementCacheLimit !== undefined)
-          node.measurementCacheLimit = props.measurementCacheLimit;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.motion !== undefined) node.motion = props.motion;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.numberFormat !== undefined)
-          node.numberFormat = props.numberFormat;
-        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
-        if (props.calendar !== undefined) node.calendar = props.calendar;
-        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
-        if (props.numberingSystem !== undefined)
-          node.numberingSystem = props.numberingSystem;
-        if (props.currency !== undefined) node.currency = props.currency;
-        if (props.unit !== undefined) node.unit = props.unit;
-        if (props.unitSystem !== undefined) node.unitSystem = props.unitSystem;
-        if (props.abbreviate !== undefined) node.abbreviate = props.abbreviate;
-        if (props.pseudoLocale !== undefined)
-          node.pseudoLocale = props.pseudoLocale;
-        if (props.bidi !== undefined) node.bidi = props.bidi;
-        if (props.writingMode !== undefined)
-          node.writingMode = props.writingMode;
-        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
-        if (props.announce !== undefined) node.announce = props.announce;
-        if (props.announceLevel !== undefined)
-          node.announceLevel = props.announceLevel;
-        if (props.textAlternative !== undefined)
-          node.textAlternative = props.textAlternative;
-        if (props.keymap !== undefined) node.keymap = props.keymap;
-        if (props.showKeymap !== undefined) node.showKeymap = props.showKeymap;
-        if (props.forcedColors !== undefined)
-          node.forcedColors = props.forcedColors;
-        if (props.touchTargets !== undefined)
-          node.touchTargets = props.touchTargets;
-        if (props.brand !== undefined) node.brand = props.brand;
-        if (props.palette !== undefined) node.palette = props.palette;
-        if (props.size !== undefined) node.size = props.size;
-        if (props.fontScale !== undefined) node.fontScale = props.fontScale;
-        if (props.nonce !== undefined) node.nonce = props.nonce;
-        if (props.adapter !== undefined) node.adapter = props.adapter;
-        if (props.error !== undefined) node.error = props.error;
-        if (props.emptyContent !== undefined)
-          node.emptyContent = props.emptyContent;
-        if (props.loadFeature !== undefined)
-          node.loadFeature = props.loadFeature;
-        if (props.renderBudget !== undefined)
-          node.renderBudget = props.renderBudget;
-        if (props.testid !== undefined) node.testid = props.testid;
-        if (props.clock !== undefined) node.clock = props.clock;
+        syncProp(node, 'maxPhysicalSize', props.maxPhysicalSize);
+        syncProp(node, 'measurementCacheLimit', props.measurementCacheLimit);
+        syncProp(node, 'scrollInsetStart', props.scrollInsetStart);
+        syncProp(node, 'scrollInsetEnd', props.scrollInsetEnd);
+        syncProp(node, 'items', props.items);
+        syncProp(node, 'itemCount', props.itemCount);
+        syncProp(node, 'itemSize', props.itemSize);
+        syncProp(node, 'estimatedItemSize', props.estimatedItemSize);
+        syncProp(node, 'itemSizes', props.itemSizes);
+        syncProp(node, 'overscan', props.overscan);
+        syncProp(node, 'orientation', props.orientation);
+        syncProp(node, 'height', props.height);
+        syncProp(node, 'width', props.width);
+        syncProp(node, 'padding', props.padding);
+        syncProp(node, 'paddingStart', props.paddingStart);
+        syncProp(node, 'paddingEnd', props.paddingEnd);
+        syncProp(node, 'gap', props.gap);
+        syncProp(node, 'cache', props.cache);
+        syncProp(node, 'measureItems', props.measureItems);
+        syncProp(node, 'recycle', props.recycle);
+        syncProp(node, 'getItemKey', props.getItemKey);
+        syncProp(node, 'renderItem', props.renderItem);
+        syncProp(node, 'renderPlaceholder', props.renderPlaceholder);
+        syncProp(node, 'scrollParent', props.scrollParent);
+        syncProp(node, 'maxScrollSize', props.maxScrollSize);
+        syncProp(node, 'velocityOverscan', props.velocityOverscan);
+        syncProp(node, 'fastScrollThreshold', props.fastScrollThreshold);
+        syncProp(node, 'placeholders', props.placeholders);
+        syncProp(node, 'itemRole', props.itemRole);
+        syncProp(node, 'role', props.role);
+        syncProp(node, 'debug', props.debug);
+        syncProp(node, 'activeIndex', props.activeIndex);
+        syncProp(node, 'keepMounted', props.keepMounted);
+        syncProp(node, 'layout', props.layout);
+        syncProp(node, 'columns', props.columns);
+        syncProp(node, 'minItemWidth', props.minItemWidth);
+        syncProp(node, 'breakpoints', props.breakpoints);
+        syncProp(node, 'itemWidths', props.itemWidths);
+        syncProp(node, 'stretch', props.stretch);
+        syncProp(node, 'inverted', props.inverted);
+        syncProp(node, 'stickThreshold', props.stickThreshold);
+        syncProp(node, 'firstItemIndex', props.firstItemIndex);
+        syncProp(node, 'loadingStart', props.loadingStart);
+        syncProp(node, 'maxItems', props.maxItems);
+        syncProp(node, 'maxInnerStates', props.maxInnerStates);
+        syncProp(node, 'wheelToHorizontal', props.wheelToHorizontal);
+        syncProp(node, 'columnCount', props.columnCount);
+        syncProp(node, 'columnWidth', props.columnWidth);
+        syncProp(node, 'headerRows', props.headerRows);
+        syncProp(node, 'footerRows', props.footerRows);
+        syncProp(node, 'pinnedStartColumns', props.pinnedStartColumns);
+        syncProp(node, 'pinnedEndColumns', props.pinnedEndColumns);
+        syncProp(node, 'renderCell', props.renderCell);
+        syncProp(node, 'anchorStrategy', props.anchorStrategy);
+        syncProp(node, 'maxCacheEntries', props.maxCacheEntries);
+        syncProp(node, 'deferCorrections', props.deferCorrections);
+        syncProp(node, 'scrolling', props.scrolling);
+        syncProp(node, 'defaultAlign', props.defaultAlign);
+        syncProp(node, 'defaultBehavior', props.defaultBehavior);
+        syncProp(
+          node,
+          'smoothScrollMaxDistance',
+          props.smoothScrollMaxDistance,
+        );
+        syncProp(node, 'scrollPaddingStart', props.scrollPaddingStart);
+        syncProp(node, 'scrollPaddingEnd', props.scrollPaddingEnd);
+        syncProp(node, 'scrollMarginStart', props.scrollMarginStart);
+        syncProp(node, 'scrollPaddingInline', props.scrollPaddingInline);
+        syncProp(node, 'respectReducedMotion', props.respectReducedMotion);
+        syncProp(node, 'reducedMotion', props.reducedMotion);
+        syncProp(node, 'scrollDuration', props.scrollDuration);
+        syncProp(node, 'scrollEasing', props.scrollEasing);
+        syncProp(node, 'interruptOnUserInput', props.interruptOnUserInput);
+        syncProp(node, 'maxCorrectionPasses', props.maxCorrectionPasses);
+        syncProp(node, 'requestPolicy', props.requestPolicy);
+        syncProp(node, 'initialScrollIndex', props.initialScrollIndex);
+        syncProp(node, 'initialScrollOffset', props.initialScrollOffset);
+        syncProp(node, 'initialScrollKey', props.initialScrollKey);
+        syncProp(node, 'initialAlign', props.initialAlign);
+        syncProp(node, 'jumpTop', props.jumpTop);
+        syncProp(node, 'jumpBottom', props.jumpBottom);
+        syncProp(node, 'jumpThreshold', props.jumpThreshold);
+        syncProp(node, 'jumpBehavior', props.jumpBehavior);
+        syncProp(node, 'renderJumpControl', props.renderJumpControl);
+        syncProp(node, 'keyboardNavigation', props.keyboardNavigation);
+        syncProp(node, 'pageStep', props.pageStep);
+        syncProp(node, 'focusOnArrive', props.focusOnArrive);
+        syncProp(node, 'followOutput', props.followOutput);
+        syncProp(node, 'unreadFilter', props.unreadFilter);
+        syncProp(node, 'restoreKey', props.restoreKey);
+        syncProp(node, 'scrollStore', props.scrollStore);
+        syncProp(node, 'fetchRange', props.fetchRange);
+        syncProp(node, 'blockSize', props.blockSize);
+        syncProp(node, 'totalCount', props.totalCount);
+        syncProp(node, 'estimatedTotal', props.estimatedTotal);
+        syncProp(node, 'overshootBlocks', props.overshootBlocks);
+        syncProp(node, 'maxCachedBlocks', props.maxCachedBlocks);
+        syncProp(node, 'evictionPolicy', props.evictionPolicy);
+        syncProp(node, 'maxConcurrentRequests', props.maxConcurrentRequests);
+        syncProp(node, 'prefetchBlocks', props.prefetchBlocks);
+        syncProp(node, 'fetchDebounce', props.fetchDebounce);
+        syncProp(node, 'fetchDebounceMode', props.fetchDebounceMode);
+        syncProp(
+          node,
+          'scrollVelocityThreshold',
+          props.scrollVelocityThreshold,
+        );
+        syncProp(node, 'retryAttempts', props.retryAttempts);
+        syncProp(node, 'retryBase', props.retryBase);
+        syncProp(node, 'retryMax', props.retryMax);
+        syncProp(node, 'paused', props.paused);
+        syncProp(node, 'pauseWhenOffline', props.pauseWhenOffline);
+        syncProp(node, 'cursorMode', props.cursorMode);
+        syncProp(node, 'itemIterator', props.itemIterator);
+        syncProp(node, 'iteratorPullSize', props.iteratorPullSize);
+        syncProp(node, 'infinite', props.infinite);
+        syncProp(node, 'hasMore', props.hasMore);
+        syncProp(node, 'hasMoreBefore', props.hasMoreBefore);
+        syncProp(node, 'loading', props.loading);
+        syncProp(node, 'loadThreshold', props.loadThreshold);
+        syncProp(node, 'loadThresholdUnit', props.loadThresholdUnit);
+        syncProp(node, 'initialScrollPosition', props.initialScrollPosition);
+        syncProp(node, 'renderEnd', props.renderEnd);
+        syncProp(node, 'renderLoading', props.renderLoading);
+        syncProp(node, 'renderEmpty', props.renderEmpty);
+        syncProp(node, 'renderError', props.renderError);
+        syncProp(node, 'filtered', props.filtered);
+        syncProp(node, 'skeleton', props.skeleton);
+        syncProp(node, 'skeletonCount', props.skeletonCount);
+        syncProp(node, 'paginationMode', props.paginationMode);
+        syncProp(node, 'pageSize', props.pageSize);
+        syncProp(node, 'currentPage', props.currentPage);
+        syncProp(node, 'groupBy', props.groupBy);
+        syncProp(node, 'groupSort', props.groupSort);
+        syncProp(node, 'itemSort', props.itemSort);
+        syncProp(node, 'groupHeaderSize', props.groupHeaderSize);
+        syncProp(node, 'groupFooterSize', props.groupFooterSize);
+        syncProp(node, 'showGroupFooters', props.showGroupFooters);
+        syncProp(node, 'groupAggregate', props.groupAggregate);
+        syncProp(node, 'renderGroupHeader', props.renderGroupHeader);
+        syncProp(node, 'renderGroupFooter', props.renderGroupFooter);
+        syncProp(node, 'collapsible', props.collapsible);
+        syncProp(node, 'collapsedGroups', props.collapsedGroups);
+        syncProp(node, 'controlledGroups', props.controlledGroups);
+        syncProp(node, 'stickyHeaders', props.stickyHeaders);
+        syncProp(node, 'stickyOffsetTop', props.stickyOffsetTop);
+        syncProp(node, 'stickyOffsetBottom', props.stickyOffsetBottom);
+        syncProp(node, 'stickyLevels', props.stickyLevels);
+        syncProp(node, 'stackMode', props.stackMode);
+        syncProp(node, 'stickyTransition', props.stickyTransition);
+        syncProp(node, 'headerSize', props.headerSize);
+        syncProp(node, 'footerSize', props.footerSize);
+        syncProp(node, 'pinnedItems', props.pinnedItems);
+        syncProp(node, 'pinLast', props.pinLast);
+        syncProp(node, 'pinLastMode', props.pinLastMode);
+        syncProp(node, 'indexRail', props.indexRail);
+        syncProp(node, 'indexLabels', props.indexLabels);
+        syncProp(node, 'indexPosition', props.indexPosition);
+        syncProp(node, 'emptyIndexBehavior', props.emptyIndexBehavior);
+        syncProp(node, 'railMapping', props.railMapping);
+        syncProp(node, 'railBubble', props.railBubble);
+        syncProp(node, 'railAutoHide', props.railAutoHide);
+        syncProp(node, 'tree', props.tree);
+        syncProp(node, 'getChildren', props.getChildren);
+        syncProp(node, 'hasChildren', props.hasChildren);
+        syncProp(node, 'expandedNodes', props.expandedNodes);
+        syncProp(node, 'indentSize', props.indentSize);
+        syncProp(node, 'loadChildren', props.loadChildren);
+        syncProp(node, 'cacheChildren', props.cacheChildren);
+        syncProp(node, 'persistKey', props.persistKey);
+        syncProp(node, 'trackBy', props.trackBy);
+        syncProp(node, 'selectionMode', props.selectionMode);
+        syncProp(node, 'selectionBehavior', props.selectionBehavior);
+        syncProp(node, 'selectedKeys', props.selectedKeys);
+        syncProp(node, 'controlledSelection', props.controlledSelection);
+        syncProp(node, 'showCheckboxes', props.showCheckboxes);
+        syncProp(node, 'showSelectAll', props.showSelectAll);
+        syncProp(node, 'itemDisabled', props.itemDisabled);
+        syncProp(node, 'itemSelectable', props.itemSelectable);
+        syncProp(node, 'disabledBehavior', props.disabledBehavior);
+        syncProp(node, 'maxSelection', props.maxSelection);
+        syncProp(node, 'pruneSelection', props.pruneSelection);
+        syncProp(node, 'focusFallback', props.focusFallback);
+        syncProp(node, 'focusModel', props.focusModel);
+        syncProp(node, 'scrollAnchor', props.scrollAnchor);
+        syncProp(node, 'dragHandleSelector', props.dragHandleSelector);
+        syncProp(node, 'activeDescendantHost', props.activeDescendantHost);
+        syncProp(node, 'autoScroll', props.autoScroll);
+        syncProp(node, 'allowDeselect', props.allowDeselect);
+        syncProp(node, 'renderRefreshIndicator', props.renderRefreshIndicator);
+        syncProp(node, 'keepActiveMounted', props.keepActiveMounted);
+        syncProp(node, 'typeahead', props.typeahead);
+        syncProp(node, 'typeaheadTimeout', props.typeaheadTimeout);
+        syncProp(node, 'typeaheadMatcher', props.typeaheadMatcher);
+        syncProp(node, 'getItemText', props.getItemText);
+        syncProp(node, 'foldDiacritics', props.foldDiacritics);
+        syncProp(node, 'reorderable', props.reorderable);
+        syncProp(node, 'dragThreshold', props.dragThreshold);
+        syncProp(node, 'grabKey', props.grabKey);
+        syncProp(node, 'dragGroup', props.dragGroup);
+        syncProp(node, 'acceptDrop', props.acceptDrop);
+        syncProp(node, 'dragSelection', props.dragSelection);
+        syncProp(node, 'orderPolicy', props.orderPolicy);
+        syncProp(node, 'autoScrollEdge', props.autoScrollEdge);
+        syncProp(node, 'autoScrollSpeed', props.autoScrollSpeed);
+        syncProp(node, 'contextMenuPolicy', props.contextMenuPolicy);
+        syncProp(node, 'longPressDelay', props.longPressDelay);
+        syncProp(node, 'swipeActions', props.swipeActions);
+        syncProp(node, 'swipeThreshold', props.swipeThreshold);
+        syncProp(node, 'swipeAngle', props.swipeAngle);
+        syncProp(node, 'swipeMouse', props.swipeMouse);
+        syncProp(node, 'pullToRefresh', props.pullToRefresh);
+        syncProp(node, 'pullThreshold', props.pullThreshold);
+        syncProp(node, 'onRefresh', props.onRefresh);
+        syncProp(node, 'indexRailPosition', props.indexRailPosition);
+        syncProp(node, 'scrollModel', props.scrollModel);
+        syncProp(
+          node,
+          'preservePositionOnDirChange',
+          props.preservePositionOnDirChange,
+        );
+        syncProp(node, 'itemDir', props.itemDir);
+        syncProp(node, 'itemDirResolver', props.itemDirResolver);
+        syncProp(node, 'isolateItems', props.isolateItems);
+        syncProp(node, 'scrollAxis', props.scrollAxis);
+        syncProp(node, 'scrollbarGutter', props.scrollbarGutter);
+        syncProp(node, 'stressMode', props.stressMode);
+        syncProp(node, 'stressFactor', props.stressFactor);
+        syncProp(node, 'positionIndicator', props.positionIndicator);
+        syncProp(node, 'formatPosition', props.formatPosition);
+        syncProp(node, 'announceThrottleMs', props.announceThrottleMs);
+        syncProp(node, 'indexRailAlphabet', props.indexRailAlphabet);
+        syncProp(node, 'indexRailStrategy', props.indexRailStrategy);
+        syncProp(node, 'collator', props.collator);
+        syncProp(node, 'indexRailOther', props.indexRailOther);
+        syncProp(node, 'logicalPositioning', props.logicalPositioning);
+        syncProp(node, 'pinStart', props.pinStart);
+        syncProp(node, 'pinEnd', props.pinEnd);
+        syncProp(node, 'indexBase', props.indexBase);
+        syncProp(node, 'totalCountMode', props.totalCountMode);
+        syncProp(node, 'headerRowCount', props.headerRowCount);
+        syncProp(node, 'getArticleLabelId', props.getArticleLabelId);
+        syncProp(
+          node,
+          'getArticleDescriptionId',
+          props.getArticleDescriptionId,
+        );
+        syncProp(node, 'focusMode', props.focusMode);
+        syncProp(node, 'defaultActiveIndex', props.defaultActiveIndex);
+        syncProp(node, 'wrapNavigation', props.wrapNavigation);
+        syncProp(node, 'pinFocusedItem', props.pinFocusedItem);
+        syncProp(node, 'focusRecoveryStrategy', props.focusRecoveryStrategy);
+        syncProp(node, 'announcementDebounceMs', props.announcementDebounceMs);
+        syncProp(node, 'disableAnnouncements', props.disableAnnouncements);
+        syncProp(node, 'announcePosition', props.announcePosition);
+        syncProp(node, 'positionShortcut', props.positionShortcut);
+        syncProp(node, 'positionSettleMs', props.positionSettleMs);
+        syncProp(node, 'labelledBy', props.labelledBy);
+        syncProp(node, 'describedBy', props.describedBy);
+        syncProp(node, 'showKeyboardHint', props.showKeyboardHint);
+        syncProp(node, 'keyboardHintVisible', props.keyboardHintVisible);
+        syncProp(node, 'onTypeaheadSearch', props.onTypeaheadSearch);
+        syncProp(node, 'typeaheadMatchMode', props.typeaheadMatchMode);
+        syncProp(node, 'cellInteractionMode', props.cellInteractionMode);
+        syncProp(node, 'scrollAlignment', props.scrollAlignment);
+        syncProp(node, 'stickyHeaderHeight', props.stickyHeaderHeight);
+        syncProp(node, 'stickyFooterHeight', props.stickyFooterHeight);
+        syncProp(node, 'placeholderAnimation', props.placeholderAnimation);
+        syncProp(node, 'virtualization', props.virtualization);
+        syncProp(node, 'renderAllThreshold', props.renderAllThreshold);
+        syncProp(node, 'fallbackStrategy', props.fallbackStrategy);
+        syncProp(node, 'showAll', props.showAll);
+        syncProp(node, 'printMode', props.printMode);
+        syncProp(node, 'printMaxItems', props.printMaxItems);
+        syncProp(node, 'printRange', props.printRange);
+        syncProp(node, 'minTargetSize', props.minTargetSize);
+        syncProp(node, 'customScrollbar', props.customScrollbar);
+        syncProp(node, 'selectionIndicator', props.selectionIndicator);
+        syncProp(
+          node,
+          'reorderKeyboardShortcut',
+          props.reorderKeyboardShortcut,
+        );
+        syncProp(node, 'skin', props.skin);
+        syncProp(node, 'passiveListeners', props.passiveListeners);
+        syncProp(node, 'renderBatching', props.renderBatching);
+        syncProp(node, 'scheduler', props.scheduler);
+        syncProp(node, 'devLayoutGuard', props.devLayoutGuard);
+        syncProp(node, 'density', props.density);
+        syncProp(node, 'overscanDirectionBias', props.overscanDirectionBias);
+        syncProp(node, 'recyclePoolSize', props.recyclePoolSize);
+        syncProp(node, 'useIsScrolling', props.useIsScrolling);
+        syncProp(node, 'downgradeRendered', props.downgradeRendered);
+        syncProp(node, 'scrollSettleDelay', props.scrollSettleDelay);
+        syncProp(node, 'nativeScrollEnd', props.nativeScrollEnd);
+        syncProp(node, 'containment', props.containment);
+        syncProp(node, 'reorderButtons', props.reorderButtons);
+        syncProp(node, 'observeContainer', props.observeContainer);
+        syncProp(node, 'reestimateOnResize', props.reestimateOnResize);
+        syncProp(node, 'animatedResizeMode', props.animatedResizeMode);
+        syncProp(node, 'transitionTimeout', props.transitionTimeout);
+        syncProp(node, 'onDevWarning', props.onDevWarning);
+        syncProp(node, 'devSafetyCap', props.devSafetyCap);
+        syncProp(node, 'sizeStabilityThreshold', props.sizeStabilityThreshold);
+        syncProp(node, 'debugOverlay', props.debugOverlay);
+        syncProp(node, 'showRangeBands', props.showRangeBands);
+        syncProp(node, 'showHud', props.showHud);
+        syncProp(node, 'hudPosition', props.hudPosition);
+        syncProp(node, 'measurementProvider', props.measurementProvider);
+        syncProp(node, 'deterministic', props.deterministic);
+        syncProp(node, 'initialItemSizes', props.initialItemSizes);
+        syncProp(node, 'testAttributes', props.testAttributes);
+        syncProp(node, 'scrollTarget', props.scrollTarget);
+        syncProp(node, 'scrollPaddingSync', props.scrollPaddingSync);
+        syncProp(node, 'fitContainer', props.fitContainer);
+        syncProp(node, 'resizeDebounce', props.resizeDebounce);
+        syncProp(node, 'anchorOnResize', props.anchorOnResize);
+        syncProp(node, 'measureStrategy', props.measureStrategy);
+        syncProp(node, 'preserveScroll', props.preserveScroll);
+        syncProp(node, 'adaptiveOverscan', props.adaptiveOverscan);
+        syncProp(node, 'overscrollBehavior', props.overscrollBehavior);
+        syncProp(node, 'reachThreshold', props.reachThreshold);
+        syncProp(node, 'useVisualViewport', props.useVisualViewport);
+        syncProp(node, 'containerType', props.containerType);
+        syncProp(node, 'sizeBreakpoints', props.sizeBreakpoints);
+        syncProp(node, 'pixelSnapping', props.pixelSnapping);
+        syncProp(node, 'environment', props.environment);
+        syncProp(node, 'renderMode', props.renderMode);
+        syncProp(node, 'staticMaxItems', props.staticMaxItems);
+        syncProp(node, 'initialRange', props.initialRange);
+        syncProp(node, 'hydrationStrategy', props.hydrationStrategy);
+        syncProp(node, 'fallbackPolicy', props.fallbackPolicy);
+        syncProp(node, 'beforePrintHook', props.beforePrintHook);
+        syncProp(node, 'perfHud', props.perfHud);
+        syncProp(node, 'metricsInterval', props.metricsInterval);
+        syncProp(node, 'devLeakCheck', props.devLeakCheck);
+        syncProp(node, 'headless', props.headless);
+        syncProp(node, 'themeTokens', props.themeTokens);
+        syncProp(node, 'itemClass', props.itemClass);
+        syncProp(node, 'viewportClass', props.viewportClass);
+        syncProp(node, 'classPrefix', props.classPrefix);
+        syncProp(node, 'scrollbar', props.scrollbar);
+        syncProp(node, 'scrollbarVisibility', props.scrollbarVisibility);
+        syncProp(node, 'positioning', props.positioning);
+        syncProp(node, 'devDiagnostics', props.devDiagnostics);
+        syncProp(node, 'styleInjection', props.styleInjection);
+        syncProp(node, 'styleHref', props.styleHref);
+        syncProp(node, 'itemTemplate', props.itemTemplate);
+        syncProp(node, 'loaderPosition', props.loaderPosition);
+        syncProp(node, 'motion', props.motion);
+        syncProp(node, 'theme', props.theme);
+        syncProp(node, 'activeCell', props.activeCell);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'messages', props.messages);
+        syncProp(node, 'numberFormat', props.numberFormat);
+        syncProp(node, 'dateFormat', props.dateFormat);
+        syncProp(node, 'calendar', props.calendar);
+        syncProp(node, 'timeZone', props.timeZone);
+        syncProp(node, 'numberingSystem', props.numberingSystem);
+        syncProp(node, 'currency', props.currency);
+        syncProp(node, 'unit', props.unit);
+        syncProp(node, 'unitSystem', props.unitSystem);
+        syncProp(node, 'abbreviate', props.abbreviate);
+        syncProp(node, 'pseudoLocale', props.pseudoLocale);
+        syncProp(node, 'bidi', props.bidi);
+        syncProp(node, 'writingMode', props.writingMode);
+        syncProp(node, 'lineHeight', props.lineHeight);
+        syncProp(node, 'announce', props.announce);
+        syncProp(node, 'announceLevel', props.announceLevel);
+        syncProp(node, 'textAlternative', props.textAlternative);
+        syncProp(node, 'keymap', props.keymap);
+        syncProp(node, 'showKeymap', props.showKeymap);
+        syncProp(node, 'forcedColors', props.forcedColors);
+        syncProp(node, 'touchTargets', props.touchTargets);
+        syncProp(node, 'brand', props.brand);
+        syncProp(node, 'palette', props.palette);
+        syncProp(node, 'size', props.size);
+        syncProp(node, 'fontScale', props.fontScale);
+        syncProp(node, 'nonce', props.nonce);
+        syncProp(node, 'adapter', props.adapter);
+        syncProp(node, 'error', props.error);
+        syncProp(node, 'emptyContent', props.emptyContent);
+        syncProp(node, 'loadFeature', props.loadFeature);
+        syncProp(node, 'renderBudget', props.renderBudget);
+        syncProp(node, 'testid', props.testid);
+        syncProp(node, 'clock', props.clock);
       },
       { flush: 'post' },
     );

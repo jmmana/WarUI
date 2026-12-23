@@ -1,4 +1,5 @@
-import { css, svg, type TemplateResult } from 'lit';
+import { svg, type TemplateResult } from 'lit';
+export { transformStyles } from './transform-styles.js';
 import { DiagramPortController, type DiagramPortOptions } from './port-controller.js';
 import {
   alignmentGuides,
@@ -55,7 +56,7 @@ export interface TransformHost {
   viewport: { zoom: number };
   clientToModel(p: TPoint): TPoint | null;
   requestUpdate(): void;
-  record(): void;
+  setSnapshot(): void;
   selectFromGesture(ids: readonly string[], additive: boolean): void;
   isLocked(id?: string): boolean;
   emitTransform(name: string, detail: Record<string, unknown>): void;
@@ -67,30 +68,6 @@ type Gesture =
   | { kind: 'rotate'; pointerId: number; id: string; startRotation: number; recorded: boolean }
   | { kind: 'marquee'; pointerId: number; origin: TPoint; current: TPoint; additive: boolean }
   | { kind: 'lasso'; pointerId: number; points: TPoint[]; additive: boolean };
-
-export const transformStyles = css`
-  .tf-frame { fill: none; stroke: var(--war-diagram-selection); stroke-width: 1; stroke-dasharray: 4 2; pointer-events: none; }
-  .tf-handle { fill: var(--war-diagram-node-bg); stroke: var(--war-diagram-selection); stroke-width: 1.5; }
-  .tf-hit { fill: transparent; stroke: none; }
-  .tf-handle-group:focus-visible .tf-handle { stroke-width: 3; }
-  .tf-rotate-stem { stroke: var(--war-diagram-selection); pointer-events: none; }
-  .tf-rotate .tf-handle { cursor: grab; }
-  .tf-marquee { fill: var(--war-diagram-selection); fill-opacity: 0.12; stroke: var(--war-diagram-selection); stroke-dasharray: 4 2; pointer-events: none; }
-  .tf-lasso { fill: var(--war-diagram-selection); fill-opacity: 0.08; stroke: var(--war-diagram-selection); stroke-dasharray: 4 2; pointer-events: none; }
-  .tf-guide { stroke: var(--war-diagram-selection); stroke-width: 1; pointer-events: none; }
-  .tf-port { cursor: crosshair; }
-  .tf-port > :not(.tf-port-hit):not(text) { fill: var(--war-diagram-node-bg); stroke: var(--war-diagram-node-stroke); stroke-width: 1.5; }
-  .tf-port.dir-input > :not(.tf-port-hit):not(text) { stroke: var(--war-diagram-selection); }
-  .tf-port.hover > :not(.tf-port-hit):not(text), .tf-port.focused > :not(.tf-port-hit):not(text) { stroke: var(--war-diagram-selection); stroke-width: 3; }
-  .tf-port.valid > :not(.tf-port-hit):not(text) { fill: var(--war-diagram-selection); }
-  .tf-port.invalid { opacity: 0.35; }
-  .tf-port.full > :not(.tf-port-hit):not(text) { stroke-dasharray: 2 2; }
-  .tf-port-hit { fill: transparent; stroke: none; }
-  .tf-port-label { fill: var(--war-diagram-node-label); font-size: 10px; pointer-events: none; }
-  .tf-port-preview { stroke: var(--war-diagram-selection); stroke-width: 1.5; stroke-dasharray: 4 2; pointer-events: none; }
-  .tf-port-preview.invalid { opacity: 0.4; }
-  @media (prefers-reduced-motion: no-preference) { .tf-handle { transition: stroke-width 0.1s; } }
-`;
 
 const rectOf = (n: DiagramNode): TRect => ({ x: n.x, y: n.y, width: n.width, height: n.height });
 
@@ -199,7 +176,7 @@ export class DiagramTransformController {
     const items = [...g.start.entries()].map(([id, r]) => ({ id, ...r }));
     const moved = o.groupTransform === false && items.length > 1 ? items : transformGroup(items, g.from, final);
     if (o.validate && !o.validate({ id: moved[0]!.id, kind: 'resize', rect: final, rotation: 0 })) return;
-    if (!g.recorded) { this.host.record(); g.recorded = true; }
+    if (!g.recorded) { this.host.setSnapshot(); g.recorded = true; }
     for (const m of moved) this.host.model.updateNode(m.id, { x: m.x, y: m.y, width: m.width, height: m.height });
   }
 
@@ -209,7 +186,7 @@ export class DiagramTransformController {
     const step = event.shiftKey ? 15 : this.options.angleSnap ?? 0;
     const rotation = snapAngle(angleToPoint(rectOf(node), p), step);
     if (this.options.validate && !this.options.validate({ id: node.id, kind: 'rotate', rect: rectOf(node), rotation })) return;
-    if (!g.recorded) { this.host.record(); g.recorded = true; }
+    if (!g.recorded) { this.host.setSnapshot(); g.recorded = true; }
     this.host.model.updateNode(node.id, { rotation });
   }
 
@@ -258,7 +235,7 @@ export class DiagramTransformController {
     }
     const d = { ArrowRight: [step, 0], ArrowLeft: [-step, 0], ArrowDown: [0, step], ArrowUp: [0, -step] }[event.key];
     if (!nodes.length || (!d && event.key.toLowerCase() !== 'r')) return false;
-    this.host.record();
+    this.host.setSnapshot();
     for (const n of nodes) {
       if (d) {
         const r = resizeRect(rectOf(n), d[0] ? 'e' : 's', d[0]!, d[1]!, this.limits(n));

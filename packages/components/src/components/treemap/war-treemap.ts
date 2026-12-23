@@ -1,15 +1,20 @@
+import { isAwaitingChunk, getSteadyPicture } from '../chart-kit/chart-pending.js';
 import { svg, type PropertyDeclarations, type SVGTemplateResult } from 'lit';
 import { cssomText } from '../../base/cssom-style.js';
+import { defineFeatures } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
-import { field, type ChartBox } from '../chart-kit/chart-element.js';
+import type { ChartBox } from '../chart-kit/chart-element.js';
 import type { WarChartMark } from '../chart-kit/chart-types.js';
+import {
+  getChildArea,
+  getInsetRect,
+  renderTileLabel,
+  renderTileShape,
+} from './treemap-tile.js';
 import { WarHierarchyElement } from '../chart-kit/hierarchy-element.js';
 import type { WarHierarchyNode } from '../chart-kit/hierarchy.js';
-import {
-  treemapLayout,
-  type WarTreemapRect,
-  type WarTreemapTile,
-} from './treemap-layout.js';
+import { getSquarifiedRects } from './treemap-squarify.js';
+import type { WarTreemapRect, WarTreemapTile } from './treemap-layout.js';
 
 export type WarTreemapShape = 'rect' | 'ellipse';
 
@@ -53,6 +58,21 @@ export class WarTreemap extends WarHierarchyElement {
     stable: { type: Boolean },
     labelAlign: { type: String, attribute: 'label-align' },
   };
+
+  /** Loaded when one of their properties leaves its default. */
+  static override features = defineFeatures({
+    ...WarHierarchyElement.features,
+    tiles: {
+      props: {
+        tile: 'squarify',
+        shape: 'rect',
+        imageField: '',
+        stable: false,
+        labelAlign: 'start',
+      },
+      load: () => import('./features/tiles.js'),
+    },
+  });
 
   declare tile: WarTreemapTile;
   /** Own layout: returns one rectangle per value. */
@@ -104,98 +124,90 @@ export class WarTreemap extends WarHierarchyElement {
     marks: WarChartMark[],
     box: ChartBox,
   ): SVGTemplateResult[] {
+    const isShaping =
+      this.tile !== 'squarify' || this.shape !== 'rect' || this.stable;
+    return getSteadyPicture(this, isAwaitingChunk(this, isShaping), () =>
+      this.renderTileTree(roots, marks, box),
+    );
+  }
+
+  /** Draws every node of the tree. */
+  private renderTileTree(
+    roots: WarHierarchyNode[],
+    marks: WarChartMark[],
+    box: ChartBox,
+  ): SVGTemplateResult[] {
     const byKey = new Map(marks.map((m, i) => [m.key, [m, i] as const]));
     const out: SVGTemplateResult[] = [];
     this.rects = new Map();
-    const place = (
-      list: WarHierarchyNode[],
-      area: WarTreemapRect,
-      depth: number,
-    ) => {
-      let own = list.filter((n) => n.value > 0);
-      if (this.stable) {
-        for (const n of own)
-          if (!this.order.has(n.key)) this.order.set(n.key, this.order.size);
-        own = [...own].sort(
-          (a, b) => this.order.get(a.key)! - this.order.get(b.key)!,
-        );
-      }
-      const values = own.map((n) => n.value);
-      const rects =
-        this.layout?.(values, area) ??
-        treemapLayout(values, area, this.tile, depth, this.ratio);
-      own.forEach((node, i) => {
-        const raw = rects[i]!;
-        const r = {
-          x: raw.x + this.gap / 2,
-          y: raw.y + this.gap / 2,
-          width: Math.max(0, raw.width - this.gap),
-          height: Math.max(0, raw.height - this.gap),
-        };
-        if (Math.min(r.width, r.height) < this.minTile) return;
-        const entry = byKey.get(node.key);
-        if (!entry) return;
-        const [mark, index] = entry;
-        this.rects.set(node.key, r);
-        const branch = node.children.length > 0;
-        const round = this.shape === 'ellipse' || this.tile === 'pack';
-        const shape = round
-          ? svg`<ellipse class="shape" cx=${r.x + r.width / 2} cy=${r.y + r.height / 2} rx=${r.width / 2} ry=${r.height / 2} style=${cssomText(this.shapeStyle(mark, index))}></ellipse>`
-          : svg`<rect class="shape" x=${r.x} y=${r.y} width=${r.width} height=${r.height} rx=${Math.min(this.radius, r.width / 2, r.height / 2)} style=${cssomText(this.shapeStyle(mark, index))}></rect>`;
-        const image = this.imageField
-          ? (field(node.raw, this.imageField) as string | undefined)
-          : undefined;
-        const header = branch && this.headers && !round;
-        const text = branch && !header ? '' : this.labelOf(mark);
-        const room = Math.floor((r.width - 6) / 7);
-        const fitted =
-          text.length <= room
-            ? text
-            : room > 1
-              ? `${text.slice(0, room - 1)}…`
-              : '';
-        const x =
-          this.labelAlign === 'center' || round
-            ? r.x + r.width / 2
-            : this.labelAlign === 'end'
-              ? r.x + r.width - 3
-              : r.x + 3;
-        const anchor =
-          this.labelAlign === 'center' || round
-            ? 'middle'
-            : this.labelAlign === 'end'
-              ? 'end'
-              : 'start';
-        const y = round && !branch ? r.y + r.height / 2 + 4 : r.y + 13;
-        out.push(
-          this.nodeMark(
-            mark,
-            index,
-            svg`${shape}
-              ${image ? svg`<image href=${image} x=${r.x + r.width / 2 - 10} y=${r.y + r.height / 2 - 10} width="20" height="20" aria-hidden="true"></image>` : ''}
-              ${
-                fitted && r.height >= 15
-                  ? svg`<text part="node-label" aria-hidden="true" x=${x} y=${y} text-anchor=${anchor} paint-order="stroke" stroke="var(--war-color-surface)" stroke-width="3px">${fitted}</text>`
-                  : ''
-              }`,
-          ),
-        );
-        if (!branch) return;
-        const top = header ? this.headerSize : this.padding;
-        place(
-          node.children,
-          {
-            x: r.x + this.padding,
-            y: r.y + top,
-            width: Math.max(0, r.width - this.padding * 2),
-            height: Math.max(0, r.height - top - this.padding),
-          },
-          depth + 1,
-        );
-      });
-    };
-    place(roots, { x: 0, y: 0, width: box.width, height: box.height }, 1);
+    this.renderTiles(
+      roots,
+      { x: 0, y: 0, width: box.width, height: box.height },
+      1,
+      byKey,
+      out,
+    );
     return out;
+  }
+
+  /** Shape and label of one tile; a branch with a header has no label. */
+  private renderTileContent(
+    node: WarHierarchyNode,
+    r: WarTreemapRect,
+    mark: WarChartMark,
+    index: number,
+    hasHeader: boolean,
+  ): SVGTemplateResult {
+    const isBranch = node.children.length > 0;
+    const text = isBranch && !hasHeader ? '' : this.labelOf(mark);
+    const style = cssomText(this.shapeStyle(mark, index));
+    return (
+      this.feature<typeof import('./features/tiles.js')>(
+        'tiles',
+      )?.renderStyledTile(this, r, style, { isBranch, text, raw: node.raw }) ??
+      svg`${renderTileShape(r, this.radius, style)}${renderTileLabel(r, text)}`
+    );
+  }
+
+  /** Lays out one level of nodes inside an area and recurses into branches. */
+  private renderTiles(
+    list: WarHierarchyNode[],
+    area: WarTreemapRect,
+    depth: number,
+    byKey: Map<string, readonly [WarChartMark, number]>,
+    out: SVGTemplateResult[],
+  ): void {
+    const options =
+      this.feature<typeof import('./features/tiles.js')>('tiles');
+    let own = list.filter((n) => n.value > 0);
+    if (this.stable && options)
+      own = options.getFirstSeenOrder(own, this.order);
+    const values = own.map((n) => n.value);
+    const rects =
+      this.layout?.(values, area) ??
+      options?.layoutTiles(values, area, this.tile, depth, this.ratio) ??
+      getSquarifiedRects(values, area, this.ratio);
+    own.forEach((node, i) => {
+      const r = getInsetRect(rects[i]!, this.gap);
+      if (Math.min(r.width, r.height) < this.minTile) return;
+      const entry = byKey.get(node.key);
+      if (!entry) return;
+      const [mark, index] = entry;
+      this.rects.set(node.key, r);
+      const branch = node.children.length > 0;
+      const header = branch && this.headers && !options?.isRoundTile(this);
+      const content = this.renderTileContent(node, r, mark, index, header);
+      out.push(this.nodeMark(mark, index, content));
+      if (!branch) return;
+      const top = header ? this.headerSize : this.padding;
+      this.renderTiles(
+        node.children,
+        getChildArea(r, top, this.padding),
+        depth + 1,
+        byKey,
+        out,
+      );
+    });
   }
 }
 

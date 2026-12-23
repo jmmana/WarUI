@@ -23,6 +23,8 @@ public partial class WarInputGroup : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? Values { get; set; }
+    [Parameter] public string? Value { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? LabelPlacement { get; set; }
     [Parameter] public string? Name { get; set; }
@@ -148,8 +150,6 @@ public partial class WarInputGroup : IAsyncDisposable
     [Parameter] public bool? ShowStatesAsText { get; set; }
     [Parameter] public JsonElement? Tags { get; set; }
     [Parameter] public JsonElement? ActiveFilters { get; set; }
-    [Parameter] public JsonElement? Values { get; set; }
-    [Parameter] public string? Value { get; set; }
     [Parameter] public EventCallback<JsonElement> OnInput { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPartChange { get; set; }
@@ -286,6 +286,8 @@ public partial class WarInputGroup : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["values"] = Values,
+            ["value"] = Value,
             ["label"] = Label,
             ["labelPlacement"] = LabelPlacement,
             ["name"] = Name,
@@ -411,8 +413,6 @@ public partial class WarInputGroup : IAsyncDisposable
             ["showStatesAsText"] = ShowStatesAsText,
             ["tags"] = Tags,
             ["activeFilters"] = ActiveFilters,
-            ["values"] = Values,
-            ["value"] = Value,
         });
     }
 

@@ -12,9 +12,9 @@ import {
   areaBaseline,
   areaPath,
   bandEdges,
-  signedPolygons,
+  getSignedPolygons,
   type LineBand,
-} from '../line-chart-area.js';
+} from './line-chart-area.js';
 
 /** What the area module reads from the chart. */
 export interface AreaHost {
@@ -54,93 +54,107 @@ export function domainValues(host: AreaHost, s: ResolvedSeries, values: number[]
   }
 }
 
+/** Tile content of a pattern fill. */
+function renderPatternBody(pattern: string, color: string) {
+  if (pattern === 'dots')
+    return svg`<circle cx="4" cy="4" r="1.5" fill=${color}></circle>`;
+  if (pattern === 'lines')
+    return svg`<path d="M0 4H8" stroke=${color} stroke-width="1.5"></path>`;
+  if (pattern === 'cross')
+    return svg`<path d="M0 8L8 0M0 0L8 8" stroke=${color} stroke-width="1"></path>`;
+  return svg`<path d="M0 8L8 0" stroke=${color} stroke-width="1.5"></path>`;
+}
+
+/** Fill paint of an area (colour, pattern, threshold or gradient) and the defs it needs. */
+function resolveAreaPaint(
+  s: ResolvedSeries,
+  c: FillContext,
+  fillColor: string,
+) {
+  const { gid, dom, top, ph } = c;
+  const a = s.area!;
+  const defs: unknown[] = [];
+  let fill = `var(--war-linechart-area-${s.slot + 1}, ${fillColor})`;
+  if (a.pattern) {
+    const pid = `${gid}-pat`;
+    defs.push(
+      svg`<pattern id=${pid} patternUnits="userSpaceOnUse" width="8" height="8">${renderPatternBody(a.pattern, fillColor)}</pattern>`,
+    );
+    fill = `url(#${pid})`;
+  } else if (a.threshold) {
+    const st = valueStops({ threshold: a.threshold }, dom) ?? [];
+    defs.push(
+      svg`<linearGradient id=${`${gid}-th`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1=${top} y2=${top + ph}>${st.map((g) => svg`<stop offset=${g.offset} stop-color=${g.color}></stop>`)}</linearGradient>`,
+    );
+    fill = `url(#${gid}-th)`;
+  } else if (a.gradient) {
+    const g = a.gradient === true ? {} : a.gradient;
+    const rad = (((g.angle ?? 90) - 90) * Math.PI) / 180;
+    const x2 = 0.5 + Math.sin(rad) / 2;
+    const y2 = 0.5 + Math.cos(rad) / 2;
+    const stops = g.stops ?? [
+      { offset: 0, color: fillColor },
+      { offset: 1, color: fillColor },
+    ];
+    defs.push(
+      svg`<linearGradient id=${`${gid}-fill`} x1=${1 - x2} y1=${1 - y2} x2=${x2} y2=${y2}>${stops.map((t, i) => svg`<stop offset=${t.offset} stop-color=${t.color} stop-opacity=${g.stops ? nothing : i === 0 ? 0.7 : 0}></stop>`)}</linearGradient>`,
+    );
+    fill = `url(#${gid}-fill)`;
+  }
+  return { fill, defs };
+}
+
+/** The area path of one series: signed halves against `between`, or one filled shape. */
+function renderAreaPath(host: AreaHost, s: ResolvedSeries, c: FillContext) {
+  const { mk, topPts, tops, dom, at } = c;
+  const a = s.area!;
+  const o = a.range;
+  const cut = (pts: ReturnType<typeof mk>) =>
+    o ? pts.map((p, i) => (i >= o[0] && i <= o[1] ? p : null)) : pts;
+  const other = a.between
+    ? host.resolved.series.find((t) => t.id === a.between)
+    : undefined;
+  const otherPts = other
+    ? mk(other.points.map((p, i) => tops.get(other.id)?.[i] ?? p?.value))
+    : undefined;
+  const base = at(areaBaseline(a.baseline, dom));
+  const bottom =
+    otherPts ?? topPts.map((p) => (p ? { x: p.x, y: base } : null));
+  const { fill, defs } = resolveAreaPaint(s, c, a.color ?? s.color);
+  const opacity = a.opacity ?? (a.gradient || a.pattern ? 1 : 0.2);
+  if (a.signed && otherPts) {
+    const polys = getSignedPolygons(cut(topPts), cut(otherPts));
+    return svg`<path class="area signed" data-side="above" d=${polys.above} fill=${a.signed.above} fill-opacity=${opacity}></path><path class="area signed" data-side="below" d=${polys.below} fill=${a.signed.below} fill-opacity=${opacity}></path>`;
+  }
+  const d = areaPath(
+    cut(topPts),
+    cut(bottom),
+    s.curve,
+    s.missing === 'connect',
+    {
+      tension: s.tension,
+      clamp: s.clamp,
+    },
+  );
+  return svg`${defs}<path class=${`area ${s.id}`} part="area" d=${d} fill=${fill} fill-opacity=${opacity}></path>`;
+}
+
 /** The area and band paths of one series on one layer. */
-export function fills(
+export function renderFills(
   host: AreaHost,
   s: ResolvedSeries,
   layer: 'below' | 'above',
   c: FillContext,
 ): unknown[] {
-  const { mk, topPts, tops, gid, dom, at, top, ph } = c;
   const parts: unknown[] = [];
-  const a = s.area;
-  if (a && (a.layer ?? 'below') === layer) {
-    const o = a.range;
-    const cut = (pts: ReturnType<typeof mk>) =>
-      o ? pts.map((p, i) => (i >= o[0] && i <= o[1] ? p : null)) : pts;
-    const other = a.between
-      ? host.resolved.series.find((t) => t.id === a.between)
-      : undefined;
-    const otherPts = other
-      ? mk(other.points.map((p, i) => tops.get(other.id)?.[i] ?? p?.value))
-      : undefined;
-    const base = at(areaBaseline(a.baseline, dom));
-    const bottom =
-      otherPts ?? topPts.map((p) => (p ? { x: p.x, y: base } : null));
-    const fillColor = a.color ?? s.color;
-    const opts = { tension: s.tension, clamp: s.clamp };
-    const common = `area ${s.id}`;
-    const defs: unknown[] = [];
-    let fill = `var(--war-linechart-area-${s.slot + 1}, ${fillColor})`;
-    if (a.pattern) {
-      const pid = `${gid}-pat`;
-      const body =
-        a.pattern === 'dots'
-          ? svg`<circle cx="4" cy="4" r="1.5" fill=${fillColor}></circle>`
-          : a.pattern === 'lines'
-            ? svg`<path d="M0 4H8" stroke=${fillColor} stroke-width="1.5"></path>`
-            : a.pattern === 'cross'
-              ? svg`<path d="M0 8L8 0M0 0L8 8" stroke=${fillColor} stroke-width="1"></path>`
-              : svg`<path d="M0 8L8 0" stroke=${fillColor} stroke-width="1.5"></path>`;
-      defs.push(
-        svg`<pattern id=${pid} patternUnits="userSpaceOnUse" width="8" height="8">${body}</pattern>`,
-      );
-      fill = `url(#${pid})`;
-    } else if (a.threshold) {
-      const st = valueStops({ threshold: a.threshold }, dom) ?? [];
-      defs.push(
-        svg`<linearGradient id=${`${gid}-th`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1=${top} y2=${top + ph}>${st.map((g) => svg`<stop offset=${g.offset} stop-color=${g.color}></stop>`)}</linearGradient>`,
-      );
-      fill = `url(#${gid}-th)`;
-    } else if (a.gradient) {
-      const g = a.gradient === true ? {} : a.gradient;
-      const rad = (((g.angle ?? 90) - 90) * Math.PI) / 180;
-      const x2 = 0.5 + Math.sin(rad) / 2;
-      const y2 = 0.5 + Math.cos(rad) / 2;
-      const stops = g.stops ?? [
-        { offset: 0, color: fillColor },
-        { offset: 1, color: fillColor },
-      ];
-      defs.push(
-        svg`<linearGradient id=${`${gid}-fill`} x1=${1 - x2} y1=${1 - y2} x2=${x2} y2=${y2}>${stops.map((t, i) => svg`<stop offset=${t.offset} stop-color=${t.color} stop-opacity=${g.stops ? nothing : i === 0 ? 0.7 : 0}></stop>`)}</linearGradient>`,
-      );
-      fill = `url(#${gid}-fill)`;
-    }
-    const opacity = a.opacity ?? (a.gradient || a.pattern ? 1 : 0.2);
-    if (a.signed && otherPts) {
-      const polys = signedPolygons(cut(topPts), cut(otherPts));
-      parts.push(
-        svg`<path class="area signed" data-side="above" d=${polys.above} fill=${a.signed.above} fill-opacity=${opacity}></path><path class="area signed" data-side="below" d=${polys.below} fill=${a.signed.below} fill-opacity=${opacity}></path>`,
-      );
-    } else {
-      const d = areaPath(
-        cut(topPts),
-        cut(bottom),
-        s.curve,
-        s.missing === 'connect',
-        opts,
-      );
-      parts.push(
-        svg`${defs}<path class=${common} part="area" d=${d} fill=${fill} fill-opacity=${opacity}></path>`,
-      );
-    }
-  }
+  if (s.area && (s.area.layer ?? 'below') === layer)
+    parts.push(renderAreaPath(host, s, c));
   if (layer === 'below')
     for (const [bi, b] of s.bands.entries()) {
       const e = bandOf(host, s, b);
       const d = areaPath(
-        mk(e.high),
-        mk(e.low),
+        c.mk(e.high),
+        c.mk(e.low),
         s.curve,
         s.missing === 'connect',
         {},
@@ -151,3 +165,5 @@ export function fills(
     }
   return parts;
 }
+
+export { renderFills as fills };

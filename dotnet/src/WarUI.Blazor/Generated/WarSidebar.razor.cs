@@ -17,34 +17,28 @@ public partial class WarSidebar : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public JsonElement? Items { get; set; }
-    [Parameter] public string? Label { get; set; }
-    [Parameter] public string? Active { get; set; }
-    [Parameter] public string? CurrentPath { get; set; }
-    [Parameter] public bool? Collapsible { get; set; }
-    [Parameter] public bool? Collapsed { get; set; }
-    [Parameter] public bool? Overlay { get; set; }
-    [Parameter] public bool? Open { get; set; }
-    [Parameter] public double? Breakpoint { get; set; }
-    [Parameter] public JsonElement? Expanded { get; set; }
-    [Parameter] public bool? Accordion { get; set; }
-    [Parameter] public bool? CollapsibleGroups { get; set; }
-    [Parameter] public bool? Controlled { get; set; }
-    [Parameter] public bool? Closable { get; set; }
-    [Parameter] public bool? Closed { get; set; }
-    [Parameter] public bool? HoverExpand { get; set; }
-    [Parameter] public double? HoverDelay { get; set; }
-    [Parameter] public bool? Pinnable { get; set; }
-    [Parameter] public bool? Pinned { get; set; }
-    [Parameter] public bool? Resizable { get; set; }
-    [Parameter] public double? Width { get; set; }
-    [Parameter] public double? MinWidth { get; set; }
-    [Parameter] public double? MaxWidth { get; set; }
-    [Parameter] public string? Side { get; set; }
-    [Parameter] public string? Motion { get; set; }
-    [Parameter] public double? Duration { get; set; }
-    [Parameter] public string? Shortcut { get; set; }
-    [Parameter] public double? AutoCollapse { get; set; }
+    [Parameter] public JsonElement? LoadChildren { get; set; }
+    [Parameter] public JsonElement? ItemTemplate { get; set; }
+    [Parameter] public JsonElement? Data { get; set; }
+    [Parameter] public JsonElement? Adapter { get; set; }
+    [Parameter] public double? ConfigVersion { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public bool? Virtual { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? NumberFormat { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public double? MaxBadge { get; set; }
+    [Parameter] public JsonElement? DateFormat { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public bool? SortLabels { get; set; }
+    [Parameter] public double? MaxLabel { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public JsonElement? Writing { get; set; }
+    [Parameter] public string? Announce { get; set; }
+    [Parameter] public bool? TextAlternative { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
     [Parameter] public string? ResizeMode { get; set; }
     [Parameter] public string? PersistKey { get; set; }
     [Parameter] public string? Position { get; set; }
@@ -78,28 +72,34 @@ public partial class WarSidebar : IAsyncDisposable
     [Parameter] public string? Tag { get; set; }
     [Parameter] public bool? Dirty { get; set; }
     [Parameter] public JsonElement? BeforeNavigate { get; set; }
-    [Parameter] public JsonElement? LoadChildren { get; set; }
-    [Parameter] public JsonElement? ItemTemplate { get; set; }
-    [Parameter] public JsonElement? Data { get; set; }
-    [Parameter] public JsonElement? Adapter { get; set; }
-    [Parameter] public double? ConfigVersion { get; set; }
-    [Parameter] public bool? Loading { get; set; }
-    [Parameter] public string? Error { get; set; }
-    [Parameter] public bool? Virtual { get; set; }
-    [Parameter] public JsonElement? Messages { get; set; }
-    [Parameter] public JsonElement? NumberFormat { get; set; }
-    [Parameter] public string? NumberingSystem { get; set; }
-    [Parameter] public double? MaxBadge { get; set; }
-    [Parameter] public JsonElement? DateFormat { get; set; }
-    [Parameter] public string? TimeZone { get; set; }
-    [Parameter] public string? Calendar { get; set; }
-    [Parameter] public bool? SortLabels { get; set; }
-    [Parameter] public double? MaxLabel { get; set; }
-    [Parameter] public bool? PseudoLocale { get; set; }
-    [Parameter] public JsonElement? Writing { get; set; }
-    [Parameter] public string? Announce { get; set; }
-    [Parameter] public bool? TextAlternative { get; set; }
-    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public JsonElement? Items { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Active { get; set; }
+    [Parameter] public string? CurrentPath { get; set; }
+    [Parameter] public bool? Collapsible { get; set; }
+    [Parameter] public bool? Collapsed { get; set; }
+    [Parameter] public bool? Overlay { get; set; }
+    [Parameter] public bool? Open { get; set; }
+    [Parameter] public double? Breakpoint { get; set; }
+    [Parameter] public JsonElement? Expanded { get; set; }
+    [Parameter] public bool? Accordion { get; set; }
+    [Parameter] public bool? CollapsibleGroups { get; set; }
+    [Parameter] public bool? Controlled { get; set; }
+    [Parameter] public bool? Closable { get; set; }
+    [Parameter] public bool? Closed { get; set; }
+    [Parameter] public bool? HoverExpand { get; set; }
+    [Parameter] public double? HoverDelay { get; set; }
+    [Parameter] public bool? Pinnable { get; set; }
+    [Parameter] public bool? Pinned { get; set; }
+    [Parameter] public bool? Resizable { get; set; }
+    [Parameter] public double? Width { get; set; }
+    [Parameter] public double? MinWidth { get; set; }
+    [Parameter] public double? MaxWidth { get; set; }
+    [Parameter] public string? Side { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public double? Duration { get; set; }
+    [Parameter] public string? Shortcut { get; set; }
+    [Parameter] public double? AutoCollapse { get; set; }
     [Parameter] public EventCallback<JsonElement> OnNavigate { get; set; }
     [Parameter] public EventCallback<JsonElement> OnToggle { get; set; }
     [Parameter] public EventCallback<JsonElement> OnExpand { get; set; }
@@ -119,6 +119,44 @@ public partial class WarSidebar : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["config-version"] = ConfigVersion,
+        ["loading"] = Loading,
+        ["error"] = Error,
+        ["virtual"] = Virtual,
+        ["numbering-system"] = NumberingSystem,
+        ["max-badge"] = MaxBadge,
+        ["time-zone"] = TimeZone,
+        ["calendar"] = Calendar,
+        ["sort-labels"] = SortLabels,
+        ["max-label"] = MaxLabel,
+        ["pseudo-locale"] = PseudoLocale,
+        ["announce"] = Announce,
+        ["text-alternative"] = TextAlternative,
+        ["resize-mode"] = ResizeMode,
+        ["persist-key"] = PersistKey,
+        ["position"] = Position,
+        ["mobile-mode"] = MobileMode,
+        ["density"] = Density,
+        ["size"] = Size,
+        ["variant"] = Variant,
+        ["wrap"] = Wrap,
+        ["scroll-indicators"] = ScrollIndicators,
+        ["priority"] = Priority,
+        ["min-content-width"] = MinContentWidth,
+        ["searchable"] = Searchable,
+        ["query"] = Query,
+        ["workspace"] = Workspace,
+        ["favorites"] = Favorites,
+        ["recent-limit"] = RecentLimit,
+        ["adaptive"] = Adaptive,
+        ["sortable"] = Sortable,
+        ["customizable"] = Customizable,
+        ["editing"] = Editing,
+        ["help-href"] = HelpHref,
+        ["promo-dismissible"] = PromoDismissible,
+        ["tag-filter"] = TagFilter,
+        ["tag"] = Tag,
+        ["dirty"] = Dirty,
         ["label"] = Label,
         ["active"] = Active,
         ["current-path"] = CurrentPath,
@@ -145,44 +183,6 @@ public partial class WarSidebar : IAsyncDisposable
         ["duration"] = Duration,
         ["shortcut"] = Shortcut,
         ["auto-collapse"] = AutoCollapse,
-        ["resize-mode"] = ResizeMode,
-        ["persist-key"] = PersistKey,
-        ["position"] = Position,
-        ["mobile-mode"] = MobileMode,
-        ["density"] = Density,
-        ["size"] = Size,
-        ["variant"] = Variant,
-        ["wrap"] = Wrap,
-        ["scroll-indicators"] = ScrollIndicators,
-        ["priority"] = Priority,
-        ["min-content-width"] = MinContentWidth,
-        ["searchable"] = Searchable,
-        ["query"] = Query,
-        ["workspace"] = Workspace,
-        ["favorites"] = Favorites,
-        ["recent-limit"] = RecentLimit,
-        ["adaptive"] = Adaptive,
-        ["sortable"] = Sortable,
-        ["customizable"] = Customizable,
-        ["editing"] = Editing,
-        ["help-href"] = HelpHref,
-        ["promo-dismissible"] = PromoDismissible,
-        ["tag-filter"] = TagFilter,
-        ["tag"] = Tag,
-        ["dirty"] = Dirty,
-        ["config-version"] = ConfigVersion,
-        ["loading"] = Loading,
-        ["error"] = Error,
-        ["virtual"] = Virtual,
-        ["numbering-system"] = NumberingSystem,
-        ["max-badge"] = MaxBadge,
-        ["time-zone"] = TimeZone,
-        ["calendar"] = Calendar,
-        ["sort-labels"] = SortLabels,
-        ["max-label"] = MaxLabel,
-        ["pseudo-locale"] = PseudoLocale,
-        ["announce"] = Announce,
-        ["text-alternative"] = TextAlternative,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -208,34 +208,28 @@ public partial class WarSidebar : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["items"] = Items,
-            ["label"] = Label,
-            ["active"] = Active,
-            ["currentPath"] = CurrentPath,
-            ["collapsible"] = Collapsible,
-            ["collapsed"] = Collapsed,
-            ["overlay"] = Overlay,
-            ["open"] = Open,
-            ["breakpoint"] = Breakpoint,
-            ["expanded"] = Expanded,
-            ["accordion"] = Accordion,
-            ["collapsibleGroups"] = CollapsibleGroups,
-            ["controlled"] = Controlled,
-            ["closable"] = Closable,
-            ["closed"] = Closed,
-            ["hoverExpand"] = HoverExpand,
-            ["hoverDelay"] = HoverDelay,
-            ["pinnable"] = Pinnable,
-            ["pinned"] = Pinned,
-            ["resizable"] = Resizable,
-            ["width"] = Width,
-            ["minWidth"] = MinWidth,
-            ["maxWidth"] = MaxWidth,
-            ["side"] = Side,
-            ["motion"] = Motion,
-            ["duration"] = Duration,
-            ["shortcut"] = Shortcut,
-            ["autoCollapse"] = AutoCollapse,
+            ["loadChildren"] = LoadChildren,
+            ["itemTemplate"] = ItemTemplate,
+            ["data"] = Data,
+            ["adapter"] = Adapter,
+            ["configVersion"] = ConfigVersion,
+            ["loading"] = Loading,
+            ["error"] = Error,
+            ["virtual"] = Virtual,
+            ["messages"] = Messages,
+            ["numberFormat"] = NumberFormat,
+            ["numberingSystem"] = NumberingSystem,
+            ["maxBadge"] = MaxBadge,
+            ["dateFormat"] = DateFormat,
+            ["timeZone"] = TimeZone,
+            ["calendar"] = Calendar,
+            ["sortLabels"] = SortLabels,
+            ["maxLabel"] = MaxLabel,
+            ["pseudoLocale"] = PseudoLocale,
+            ["writing"] = Writing,
+            ["announce"] = Announce,
+            ["textAlternative"] = TextAlternative,
+            ["clock"] = Clock,
             ["resizeMode"] = ResizeMode,
             ["persistKey"] = PersistKey,
             ["position"] = Position,
@@ -269,28 +263,34 @@ public partial class WarSidebar : IAsyncDisposable
             ["tag"] = Tag,
             ["dirty"] = Dirty,
             ["beforeNavigate"] = BeforeNavigate,
-            ["loadChildren"] = LoadChildren,
-            ["itemTemplate"] = ItemTemplate,
-            ["data"] = Data,
-            ["adapter"] = Adapter,
-            ["configVersion"] = ConfigVersion,
-            ["loading"] = Loading,
-            ["error"] = Error,
-            ["virtual"] = Virtual,
-            ["messages"] = Messages,
-            ["numberFormat"] = NumberFormat,
-            ["numberingSystem"] = NumberingSystem,
-            ["maxBadge"] = MaxBadge,
-            ["dateFormat"] = DateFormat,
-            ["timeZone"] = TimeZone,
-            ["calendar"] = Calendar,
-            ["sortLabels"] = SortLabels,
-            ["maxLabel"] = MaxLabel,
-            ["pseudoLocale"] = PseudoLocale,
-            ["writing"] = Writing,
-            ["announce"] = Announce,
-            ["textAlternative"] = TextAlternative,
-            ["clock"] = Clock,
+            ["items"] = Items,
+            ["label"] = Label,
+            ["active"] = Active,
+            ["currentPath"] = CurrentPath,
+            ["collapsible"] = Collapsible,
+            ["collapsed"] = Collapsed,
+            ["overlay"] = Overlay,
+            ["open"] = Open,
+            ["breakpoint"] = Breakpoint,
+            ["expanded"] = Expanded,
+            ["accordion"] = Accordion,
+            ["collapsibleGroups"] = CollapsibleGroups,
+            ["controlled"] = Controlled,
+            ["closable"] = Closable,
+            ["closed"] = Closed,
+            ["hoverExpand"] = HoverExpand,
+            ["hoverDelay"] = HoverDelay,
+            ["pinnable"] = Pinnable,
+            ["pinned"] = Pinned,
+            ["resizable"] = Resizable,
+            ["width"] = Width,
+            ["minWidth"] = MinWidth,
+            ["maxWidth"] = MaxWidth,
+            ["side"] = Side,
+            ["motion"] = Motion,
+            ["duration"] = Duration,
+            ["shortcut"] = Shortcut,
+            ["autoCollapse"] = AutoCollapse,
         });
     }
 

@@ -1,99 +1,30 @@
-import { css, type CSSResultGroup, type PropertyValues } from 'lit';
+import type { CSSResultGroup, PropertyValues } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
-import { fabTesting } from '../fab/fab-testing.js';
-import { WarFab, type WarFabAction } from '../fab/war-fab.js';
+import { WarFab } from '../fab/war-fab.js';
 import type * as Responsive from './features/responsive.js';
 import { defineFeatures } from '../../base/features.js';
+import { resolveSafeDirection } from './speed-dial-direction.js';
+import { applyActionOrder } from './speed-dial-actions-order.js';
+import { GAPS, HISTORY_LIMIT, defaultTrue } from './speed-dial-constants.js';
+import { speedDialStyles } from './speed-dial-styles.js';
+import type { WarSpeedDialAlign, WarSpeedDialCorner, WarSpeedDialHistoryEntry, WarSpeedDialResponsiveRule, WarSpeedDialSelectDetail, WarSpeedDialShape } from './speed-dial-types.js';
 
-export type WarSpeedDialColorIntent =
-  'default' | 'primary' | 'accent' | 'danger';
-/** One action; `color` accents its button. */
-export interface WarSpeedDialAction extends WarFabAction {
-  color?: WarSpeedDialColorIntent;
-}
-export type WarSpeedDialDirectionName = 'up' | 'down' | 'left' | 'right';
-export type WarSpeedDialCorner =
-  'top-start' | 'top-end' | 'bottom-start' | 'bottom-end';
-export type WarSpeedDialShape = 'circle' | 'rounded' | 'square';
-export type WarSpeedDialAlign = 'start' | 'center' | 'end';
-export interface WarSpeedDialResponsiveRule {
-  minWidth?: number;
-  maxWidth?: number;
-  direction: WarSpeedDialDirectionName;
-}
-export interface WarSpeedDialSelectDetail {
-  id: string;
-  label: string;
-  action: WarSpeedDialAction;
-}
-export interface WarSpeedDialToggleDetail {
-  open: boolean;
-}
-export interface WarSpeedDialHistoryEntry {
-  type: 'open' | 'close' | 'select';
-  id: string;
-}
-export interface WarSpeedDialBox {
-  top: number;
-  left: number;
-  bottom: number;
-  right: number;
-  width: number;
-  height: number;
-}
-
-const HISTORY_LIMIT = 50;
-const GAPS: Record<string, string> = {
-  xs: 'var(--war-space-2xs, 0.25rem)',
-  sm: 'var(--war-space-xs, 0.5rem)',
-  md: 'var(--war-space-sm, 0.75rem)',
-  lg: 'var(--war-space-md, 1rem)',
-};
-const defaultTrue = {
-  fromAttribute: (value: string | null) => value !== 'false',
-  toAttribute: (value: boolean) => (value ? null : 'false'),
-};
-
-/**
- * The preferred direction when it has `needed` pixels of room, otherwise the
- * side with the most room.
- */
-export function resolveSafeDirection(
-  preferred: WarSpeedDialDirectionName,
-  trigger: WarSpeedDialBox,
-  bounds: WarSpeedDialBox,
-  needed = 200,
-): WarSpeedDialDirectionName {
-  const room = {
-    up: trigger.top - bounds.top,
-    down: bounds.bottom - trigger.bottom,
-    left: trigger.left - bounds.left,
-    right: bounds.right - trigger.right,
-  };
-  if (room[preferred] >= needed) return preferred;
-  return (Object.keys(room) as WarSpeedDialDirectionName[]).reduce(
-    (best, side) => (room[side] > room[best] ? side : best),
-    preferred,
-  );
-}
-
-const escape = (value: string) =>
-  value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
-
-/** Server markup: a native button of the same size until the element upgrades. */
-export function renderStaticWarSpeedDial(options: {
-  label: string;
-  icon?: string;
-}): string {
-  const label = escape(options.label);
-  const icon = escape(options.icon ?? '+');
-  return `<war-speed-dial label="${label}" icon="${icon}"><button slot="fallback" type="button" aria-label="${label}">${icon}</button></war-speed-dial>`;
-}
-
-/** Test driver that uses the public surface of the element. */
-export function createSpeedDialDriver(dial: WarSpeedDial) {
-  return fabTesting(dial);
-}
+export { createSpeedDialDriver } from './speed-dial-driver.js';
+export { resolveSafeDirection };
+export { renderStaticWarSpeedDial } from './speed-dial-static.js';
+export type {
+  WarSpeedDialAction,
+  WarSpeedDialAlign,
+  WarSpeedDialBox,
+  WarSpeedDialColorIntent,
+  WarSpeedDialCorner,
+  WarSpeedDialDirectionName,
+  WarSpeedDialHistoryEntry,
+  WarSpeedDialResponsiveRule,
+  WarSpeedDialSelectDetail,
+  WarSpeedDialShape,
+  WarSpeedDialToggleDetail,
+} from './speed-dial-types.js';
 
 /**
  * A floating button that fans out related actions. It is `war-fab` with the
@@ -148,48 +79,7 @@ export class WarSpeedDial extends WarFab {
     unstyled: { type: Boolean, reflect: true },
   };
 
-  static override styles: CSSResultGroup = [
-    WarFab.styles,
-    css`
-      :host {
-        --war-fab-fill: var(
-          --war-speed-dial-trigger-bg,
-          var(--war-color-primary)
-        );
-        --war-fab-text: var(
-          --war-speed-dial-trigger-fg,
-          var(--war-color-on-primary)
-        );
-        --war-fab-action-background: var(--war-speed-dial-action-bg);
-        --war-fab-action-foreground: var(--war-speed-dial-action-fg);
-        --war-fab-action-label-max-inline-size: var(
-          --war-speed-dial-label-max-width,
-          16rem
-        );
-        font-family: var(--war-speed-dial-font-family, inherit);
-        user-select: none;
-        touch-action: manipulation;
-      }
-      [part~='action'][data-intent='primary'] {
-        background: var(--war-color-primary);
-        color: var(--war-color-on-primary);
-      }
-      [part~='action'][data-intent='accent'] {
-        background: var(--war-color-primary-container);
-        color: var(--war-color-on-primary-container);
-      }
-      [part~='action'][data-intent='danger'] {
-        background: var(--war-color-danger);
-        color: var(--war-color-on-danger);
-      }
-      [part~='action']:hover {
-        filter: brightness(0.95);
-      }
-      [part~='action']:active {
-        transform: scale(0.95);
-      }
-    `,
-  ];
+  static override styles: CSSResultGroup = [WarFab.styles, speedDialStyles];
 
   declare defaultOpen: boolean;
   /** Keeps every action label visible. */
@@ -364,7 +254,7 @@ export class WarSpeedDial extends WarFab {
         '--war-duration-fast',
         `${this.transitionDuration}ms`,
       );
-    this.paint();
+    applyActionOrder(this);
     this.dataset['warOpen'] = String(this.open);
     this.dataset['warDirection'] = this.dialDirection;
     this.dataset['warColor'] = this.color;
@@ -381,25 +271,6 @@ export class WarSpeedDial extends WarFab {
       if (this.open && this.autoFocusFirstAction && this.keyboard)
         this.focusFirstAction();
     }
-  }
-
-  /** Puts reversed order and intent colours on the rendered actions. */
-  private paint(): void {
-    const list =
-      this.shadowRoot?.querySelector<HTMLElement>('[part~="actions"]');
-    if (list) list.toggleAttribute('data-reverse', this.reverseActions);
-    const actions = (this.actions ?? []) as readonly WarSpeedDialAction[];
-    this.shadowRoot
-      ?.querySelectorAll<HTMLElement>('[data-action]')
-      .forEach((node, index) => {
-        const action = actions.find(
-          (entry) => (entry?.id ?? entry?.label) === node.dataset['id'],
-        );
-        if (action?.color) node.dataset['intent'] = action.color;
-        else delete node.dataset['intent'];
-        const row = node.closest<HTMLElement>('li') ?? node;
-        row.style.order = this.reverseActions ? String(-index) : '';
-      });
   }
 }
 

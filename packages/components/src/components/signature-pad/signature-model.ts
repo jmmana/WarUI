@@ -22,14 +22,23 @@ export interface WarSignaturePadInk {
   maxWidth: number;
 }
 
+/**
+ * @exception sync-public-contract: its result goes into the markup that the public synchronous toSVG() returns.
+ */
 const round = (n: number): number => Math.round(n * 10) / 10;
 
+/**
+ * @exception sync-public-contract: measures ink inside the public synchronous inkLength getter and asText().
+ */
 export const strokeLength = (stroke: WarSignaturePadStroke): number =>
   stroke.points.reduce((sum, [x, y], i) => {
     const before = stroke.points[i - 1];
     return before ? sum + Math.hypot(x - before[0], y - before[1]) : sum;
   }, 0);
 
+/**
+ * @exception sync-public-contract: the public synchronous placement(), toSVG() and quality() return values computed from it.
+ */
 export function strokeBounds(strokes: readonly WarSignaturePadStroke[]): {
   x: number;
   y: number;
@@ -50,7 +59,10 @@ export function strokeBounds(strokes: readonly WarSignaturePadStroke[]): {
     : { x: left, y: top, width: right - left, height: bottom - top };
 }
 
-/** A path through the points; smoothing bends it towards the midpoints. */
+/**
+ * A path through the points; smoothing bends it towards the midpoints.
+ * @exception sync-public-contract: its result goes into the markup that the public synchronous toSVG() returns.
+ */
 export function strokePath(
   points: readonly WarSignaturePadPoint[],
   smoothing: number,
@@ -68,7 +80,10 @@ export function strokePath(
   return path;
 }
 
-/** Width of every segment, from pen pressure or drawing speed. */
+/**
+ * Width of every segment, from pen pressure or drawing speed.
+ * @exception sync-public-contract: its result goes into the markup that the public synchronous toSVG() returns.
+ */
 export function segmentWidths(
   stroke: WarSignaturePadStroke,
   ink: WarSignaturePadInk,
@@ -85,10 +100,16 @@ export function segmentWidths(
   });
 }
 
+/**
+ * @exception sync-public-contract: its result goes into the markup that the public synchronous toSVG() returns.
+ */
 const escape = (text: string): string =>
   text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-/** SVG elements of one stroke. */
+/**
+ * SVG elements of one stroke.
+ * @exception sync-public-contract: its result goes into the markup that the public synchronous toSVG() returns.
+ */
 export function strokeMarkup(
   stroke: WarSignaturePadStroke,
   ink: WarSignaturePadInk,
@@ -138,7 +159,10 @@ export function strokeMarkup(
     .join('');
 }
 
-/** Reads strokes from JSON text, keeping only usable ones. */
+/**
+ * Reads strokes from JSON text, keeping only usable ones.
+ * @exception sync-public-contract: parses the seed inside the public synchronous applySeed().
+ */
 export function parseStrokes(text: string): WarSignaturePadStroke[] {
   if (!text) return [];
   const data = JSON.parse(text) as WarSignaturePadStroke[];

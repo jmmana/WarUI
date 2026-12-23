@@ -1,5 +1,6 @@
 // Loads every lazy part of <war-grid> up front, so options apply at once.
 import * as changes from './element-changes.js';
+import * as chrome from './element-chrome.js';
 import * as grouping from './element-grouping.js';
 import * as spreadsheet from './element-spreadsheet.js';
 import * as serverBlocks from './element-server-blocks.js';
@@ -13,6 +14,7 @@ provideGridFeatures({ validation, changes, grouping, tree, spreadsheet,
   sync,
   serverBlocks,
   serverExtras,
+  chrome,
 });
 
 export * from './element.js';

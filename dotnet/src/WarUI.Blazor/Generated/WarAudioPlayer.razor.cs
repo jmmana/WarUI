@@ -17,84 +17,42 @@ public partial class WarAudioPlayer : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public string? Src { get; set; }
-    [Parameter] public JsonElement? SrcObject { get; set; }
-    [Parameter] public JsonElement? File { get; set; }
-    [Parameter] public JsonElement? Sources { get; set; }
-    [Parameter] public bool? Playing { get; set; }
-    [Parameter] public double? CurrentTime { get; set; }
-    [Parameter] public double? Duration { get; set; }
-    [Parameter] public bool? Buffering { get; set; }
-    [Parameter] public bool? ShowBuffer { get; set; }
-    [Parameter] public string? ScrubMode { get; set; }
-    [Parameter] public bool? ShowHoverTime { get; set; }
-    [Parameter] public double? SkipBackwardSeconds { get; set; }
-    [Parameter] public double? SkipForwardSeconds { get; set; }
-    [Parameter] public bool? ShowSkipButtons { get; set; }
-    [Parameter] public double? PlaybackRate { get; set; }
-    [Parameter] public JsonElement? PlaybackRates { get; set; }
-    [Parameter] public bool? PreservesPitch { get; set; }
-    [Parameter] public double? Volume { get; set; }
-    [Parameter] public bool? Muted { get; set; }
-    [Parameter] public string? VolumeCurve { get; set; }
-    [Parameter] public bool? ShowVolumeSlider { get; set; }
-    [Parameter] public bool? ShowVolume { get; set; }
-    [Parameter] public bool? ShowSpeed { get; set; }
-    [Parameter] public bool? ShowTime { get; set; }
-    [Parameter] public bool? ShowArtwork { get; set; }
-    [Parameter] public bool? ShowDownloadButton { get; set; }
-    [Parameter] public string? TimeDisplayMode { get; set; }
-    [Parameter] public string? Loop { get; set; }
-    [Parameter] public double? LoopStart { get; set; }
-    [Parameter] public double? LoopEnd { get; set; }
-    [Parameter] public bool? Autoplay { get; set; }
-    [Parameter] public string? AutoplayPolicy { get; set; }
     [Parameter] public string? Preload { get; set; }
-    [Parameter] public bool? LazyLoad { get; set; }
-    [Parameter] public bool? ExclusivePlayback { get; set; }
-    [Parameter] public string? PlaybackGroup { get; set; }
-    [Parameter] public string? StorageKey { get; set; }
-    [Parameter] public bool? PersistPosition { get; set; }
-    [Parameter] public bool? PersistSettings { get; set; }
-    [Parameter] public string? Visualizer { get; set; }
-    [Parameter] public JsonElement? Peaks { get; set; }
-    [Parameter] public double? BarWidth { get; set; }
-    [Parameter] public double? BarGap { get; set; }
-    [Parameter] public double? BarRadius { get; set; }
-    [Parameter] public string? BarAlign { get; set; }
-    [Parameter] public bool? AutoGeneratePeaks { get; set; }
-    [Parameter] public double? PeakSamples { get; set; }
-    [Parameter] public double? FftSize { get; set; }
-    [Parameter] public double? SmoothingTimeConstant { get; set; }
-    [Parameter] public double? StrokeWidth { get; set; }
-    [Parameter] public bool? LiveMode { get; set; }
-    [Parameter] public bool? StereoChannels { get; set; }
-    [Parameter] public bool? ShowLevelMeter { get; set; }
-    [Parameter] public double? ClipThresholdDb { get; set; }
-    [Parameter] public JsonElement? Annotations { get; set; }
-    [Parameter] public double? ZoomLevel { get; set; }
-    [Parameter] public bool? AutoScrollZoom { get; set; }
-    [Parameter] public bool? RespectReducedMotion { get; set; }
-    [Parameter] public JsonElement? Chapters { get; set; }
-    [Parameter] public bool? ShowChapterTicks { get; set; }
-    [Parameter] public bool? ShowChapterList { get; set; }
-    [Parameter] public string? TranscriptSrc { get; set; }
-    [Parameter] public JsonElement? Cues { get; set; }
-    [Parameter] public bool? ShowTranscript { get; set; }
-    [Parameter] public bool? AutoScrollTranscript { get; set; }
-    [Parameter] public bool? SearchableTranscript { get; set; }
-    [Parameter] public bool? ShowCaptions { get; set; }
-    [Parameter] public bool? WordHighlight { get; set; }
-    [Parameter] public JsonElement? Tracks { get; set; }
-    [Parameter] public string? ActiveTrackLang { get; set; }
-    [Parameter] public bool? ShowSpeakers { get; set; }
-    [Parameter] public string? SpeakerFilter { get; set; }
-    [Parameter] public string? SyncUrlParam { get; set; }
-    [Parameter] public JsonElement? Bookmarks { get; set; }
-    [Parameter] public bool? ShowTranscriptExport { get; set; }
-    [Parameter] public string? AudioDescriptionSrc { get; set; }
-    [Parameter] public bool? AudioDescriptionActive { get; set; }
-    [Parameter] public bool? EnableMediaSession { get; set; }
+    [Parameter] public bool? EnableHotkeys { get; set; }
+    [Parameter] public double? KeyboardSeekStep { get; set; }
+    [Parameter] public JsonElement? Milestones { get; set; }
+    [Parameter] public JsonElement? OnAudioGraphReady { get; set; }
+    [Parameter] public string? CrossOrigin { get; set; }
+    [Parameter] public JsonElement? AuthHeaders { get; set; }
+    [Parameter] public JsonElement? FetchAudio { get; set; }
+    [Parameter] public string? SinkId { get; set; }
+    [Parameter] public bool? ShowOutputDeviceSelector { get; set; }
+    [Parameter] public bool? ExtractMetadata { get; set; }
+    [Parameter] public bool? AllowFileDrop { get; set; }
+    [Parameter] public JsonElement? CuePoints { get; set; }
+    [Parameter] public bool? SkipSilence { get; set; }
+    [Parameter] public double? SilenceThresholdDb { get; set; }
+    [Parameter] public double? FadeDuration { get; set; }
+    [Parameter] public bool? CachePeaks { get; set; }
+    [Parameter] public string? Surface { get; set; }
+    [Parameter] public string? PlayButtonStyle { get; set; }
+    [Parameter] public string? ThumbShape { get; set; }
+    [Parameter] public bool? ShowThumbOnHover { get; set; }
+    [Parameter] public string? PrintMode { get; set; }
+    [Parameter] public bool? MirrorTimeline { get; set; }
+    [Parameter] public bool? IsolateBidi { get; set; }
+    [Parameter] public string? PublishedAt { get; set; }
+    [Parameter] public bool? AccentInsensitiveSearch { get; set; }
+    [Parameter] public bool? AnnounceChanges { get; set; }
+    [Parameter] public bool? PauseVisualizerOffscreen { get; set; }
+    [Parameter] public bool? WarnOnUnloadWhileLive { get; set; }
+    [Parameter] public bool? CrossTabSync { get; set; }
+    [Parameter] public string? SyncChannel { get; set; }
+    [Parameter] public bool? DevInspector { get; set; }
+    [Parameter] public JsonElement? AudioContextFactory { get; set; }
+    [Parameter] public JsonElement? AudioDecoder { get; set; }
+    [Parameter] public JsonElement? StreamLoader { get; set; }
+    [Parameter] public string? AriaLabelledby { get; set; }
     [Parameter] public string? TrackTitle { get; set; }
     [Parameter] public string? Artist { get; set; }
     [Parameter] public string? Album { get; set; }
@@ -135,41 +93,83 @@ public partial class WarAudioPlayer : IAsyncDisposable
     [Parameter] public bool? Unplayed { get; set; }
     [Parameter] public bool? AmbientBackdrop { get; set; }
     [Parameter] public bool? ShowShortcutsHelp { get; set; }
-    [Parameter] public bool? EnableHotkeys { get; set; }
-    [Parameter] public double? KeyboardSeekStep { get; set; }
-    [Parameter] public JsonElement? Milestones { get; set; }
-    [Parameter] public JsonElement? OnAudioGraphReady { get; set; }
-    [Parameter] public string? CrossOrigin { get; set; }
-    [Parameter] public JsonElement? AuthHeaders { get; set; }
-    [Parameter] public JsonElement? FetchAudio { get; set; }
-    [Parameter] public string? SinkId { get; set; }
-    [Parameter] public bool? ShowOutputDeviceSelector { get; set; }
-    [Parameter] public bool? ExtractMetadata { get; set; }
-    [Parameter] public bool? AllowFileDrop { get; set; }
-    [Parameter] public JsonElement? CuePoints { get; set; }
-    [Parameter] public bool? SkipSilence { get; set; }
-    [Parameter] public double? SilenceThresholdDb { get; set; }
-    [Parameter] public double? FadeDuration { get; set; }
-    [Parameter] public bool? CachePeaks { get; set; }
-    [Parameter] public string? Surface { get; set; }
-    [Parameter] public string? PlayButtonStyle { get; set; }
-    [Parameter] public string? ThumbShape { get; set; }
-    [Parameter] public bool? ShowThumbOnHover { get; set; }
-    [Parameter] public string? PrintMode { get; set; }
-    [Parameter] public bool? MirrorTimeline { get; set; }
-    [Parameter] public bool? IsolateBidi { get; set; }
-    [Parameter] public string? PublishedAt { get; set; }
-    [Parameter] public bool? AccentInsensitiveSearch { get; set; }
-    [Parameter] public bool? AnnounceChanges { get; set; }
-    [Parameter] public bool? PauseVisualizerOffscreen { get; set; }
-    [Parameter] public bool? WarnOnUnloadWhileLive { get; set; }
-    [Parameter] public bool? CrossTabSync { get; set; }
-    [Parameter] public string? SyncChannel { get; set; }
-    [Parameter] public bool? DevInspector { get; set; }
-    [Parameter] public JsonElement? AudioContextFactory { get; set; }
-    [Parameter] public JsonElement? AudioDecoder { get; set; }
-    [Parameter] public JsonElement? StreamLoader { get; set; }
-    [Parameter] public string? AriaLabelledby { get; set; }
+    [Parameter] public string? Visualizer { get; set; }
+    [Parameter] public JsonElement? Peaks { get; set; }
+    [Parameter] public double? BarWidth { get; set; }
+    [Parameter] public double? BarGap { get; set; }
+    [Parameter] public double? BarRadius { get; set; }
+    [Parameter] public string? BarAlign { get; set; }
+    [Parameter] public bool? AutoGeneratePeaks { get; set; }
+    [Parameter] public double? PeakSamples { get; set; }
+    [Parameter] public double? FftSize { get; set; }
+    [Parameter] public double? SmoothingTimeConstant { get; set; }
+    [Parameter] public double? StrokeWidth { get; set; }
+    [Parameter] public bool? LiveMode { get; set; }
+    [Parameter] public bool? StereoChannels { get; set; }
+    [Parameter] public bool? ShowLevelMeter { get; set; }
+    [Parameter] public double? ClipThresholdDb { get; set; }
+    [Parameter] public JsonElement? Annotations { get; set; }
+    [Parameter] public double? ZoomLevel { get; set; }
+    [Parameter] public bool? AutoScrollZoom { get; set; }
+    [Parameter] public bool? RespectReducedMotion { get; set; }
+    [Parameter] public JsonElement? Chapters { get; set; }
+    [Parameter] public bool? ShowChapterTicks { get; set; }
+    [Parameter] public bool? ShowChapterList { get; set; }
+    [Parameter] public string? TranscriptSrc { get; set; }
+    [Parameter] public JsonElement? Cues { get; set; }
+    [Parameter] public bool? ShowTranscript { get; set; }
+    [Parameter] public bool? AutoScrollTranscript { get; set; }
+    [Parameter] public bool? SearchableTranscript { get; set; }
+    [Parameter] public bool? ShowCaptions { get; set; }
+    [Parameter] public bool? WordHighlight { get; set; }
+    [Parameter] public JsonElement? Tracks { get; set; }
+    [Parameter] public string? ActiveTrackLang { get; set; }
+    [Parameter] public bool? ShowSpeakers { get; set; }
+    [Parameter] public string? SpeakerFilter { get; set; }
+    [Parameter] public string? SyncUrlParam { get; set; }
+    [Parameter] public JsonElement? Bookmarks { get; set; }
+    [Parameter] public bool? ShowTranscriptExport { get; set; }
+    [Parameter] public string? AudioDescriptionSrc { get; set; }
+    [Parameter] public bool? AudioDescriptionActive { get; set; }
+    [Parameter] public bool? EnableMediaSession { get; set; }
+    [Parameter] public string? Src { get; set; }
+    [Parameter] public JsonElement? SrcObject { get; set; }
+    [Parameter] public JsonElement? File { get; set; }
+    [Parameter] public JsonElement? Sources { get; set; }
+    [Parameter] public bool? Playing { get; set; }
+    [Parameter] public double? CurrentTime { get; set; }
+    [Parameter] public double? Duration { get; set; }
+    [Parameter] public bool? Buffering { get; set; }
+    [Parameter] public bool? ShowBuffer { get; set; }
+    [Parameter] public string? ScrubMode { get; set; }
+    [Parameter] public bool? ShowHoverTime { get; set; }
+    [Parameter] public double? SkipBackwardSeconds { get; set; }
+    [Parameter] public double? SkipForwardSeconds { get; set; }
+    [Parameter] public bool? ShowSkipButtons { get; set; }
+    [Parameter] public double? PlaybackRate { get; set; }
+    [Parameter] public JsonElement? PlaybackRates { get; set; }
+    [Parameter] public bool? PreservesPitch { get; set; }
+    [Parameter] public double? Volume { get; set; }
+    [Parameter] public bool? Muted { get; set; }
+    [Parameter] public string? VolumeCurve { get; set; }
+    [Parameter] public bool? ShowVolumeSlider { get; set; }
+    [Parameter] public bool? ShowVolume { get; set; }
+    [Parameter] public bool? ShowSpeed { get; set; }
+    [Parameter] public bool? ShowTime { get; set; }
+    [Parameter] public bool? ShowArtwork { get; set; }
+    [Parameter] public bool? ShowDownloadButton { get; set; }
+    [Parameter] public string? TimeDisplayMode { get; set; }
+    [Parameter] public string? Loop { get; set; }
+    [Parameter] public double? LoopStart { get; set; }
+    [Parameter] public double? LoopEnd { get; set; }
+    [Parameter] public bool? Autoplay { get; set; }
+    [Parameter] public string? AutoplayPolicy { get; set; }
+    [Parameter] public bool? LazyLoad { get; set; }
+    [Parameter] public bool? ExclusivePlayback { get; set; }
+    [Parameter] public string? PlaybackGroup { get; set; }
+    [Parameter] public string? StorageKey { get; set; }
+    [Parameter] public bool? PersistPosition { get; set; }
+    [Parameter] public bool? PersistSettings { get; set; }
     [Parameter] public JsonElement? SearchHits { get; set; }
     [Parameter] public string? SearchQuery { get; set; }
     [Parameter] public double? Retries { get; set; }
@@ -244,7 +244,138 @@ public partial class WarAudioPlayer : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["preload"] = Preload,
+        ["enable-hotkeys"] = EnableHotkeys,
+        ["keyboard-seek-step"] = KeyboardSeekStep,
+        ["cross-origin"] = CrossOrigin,
+        ["sink-id"] = SinkId,
+        ["show-output-device-selector"] = ShowOutputDeviceSelector,
+        ["extract-metadata"] = ExtractMetadata,
+        ["allow-file-drop"] = AllowFileDrop,
+        ["skip-silence"] = SkipSilence,
+        ["silence-threshold-db"] = SilenceThresholdDb,
+        ["fade-duration"] = FadeDuration,
+        ["cache-peaks"] = CachePeaks,
+        ["surface"] = Surface,
+        ["play-button-style"] = PlayButtonStyle,
+        ["thumb-shape"] = ThumbShape,
+        ["show-thumb-on-hover"] = ShowThumbOnHover,
+        ["print-mode"] = PrintMode,
+        ["mirror-timeline"] = MirrorTimeline,
+        ["isolate-bidi"] = IsolateBidi,
+        ["published-at"] = PublishedAt,
+        ["accent-insensitive-search"] = AccentInsensitiveSearch,
+        ["announce-changes"] = AnnounceChanges,
+        ["pause-visualizer-offscreen"] = PauseVisualizerOffscreen,
+        ["warn-on-unload-while-live"] = WarnOnUnloadWhileLive,
+        ["cross-tab-sync"] = CrossTabSync,
+        ["sync-channel"] = SyncChannel,
+        ["dev-inspector"] = DevInspector,
         ["aria-labelledby"] = AriaLabelledby,
+        ["track-title"] = TrackTitle,
+        ["artist"] = Artist,
+        ["album"] = Album,
+        ["artwork"] = Artwork,
+        ["artwork-alt"] = ArtworkAlt,
+        ["artwork-shape"] = ArtworkShape,
+        ["spin-artwork"] = SpinArtwork,
+        ["badge"] = Badge,
+        ["marquee-title"] = MarqueeTitle,
+        ["active-track-index"] = ActiveTrackIndex,
+        ["shuffle"] = Shuffle,
+        ["reorderable-queue"] = ReorderableQueue,
+        ["gapless"] = Gapless,
+        ["crossfade-duration"] = CrossfadeDuration,
+        ["is-live"] = IsLive,
+        ["live-edge-tolerance"] = LiveEdgeTolerance,
+        ["active-codec"] = ActiveCodec,
+        ["download-filename"] = DownloadFilename,
+        ["show-sleep-timer"] = ShowSleepTimer,
+        ["sleep-timer-minutes"] = SleepTimerMinutes,
+        ["eq-preset"] = EqPreset,
+        ["show-eq"] = ShowEq,
+        ["auto-retry-count"] = AutoRetryCount,
+        ["clip-mode"] = ClipMode,
+        ["clip-start"] = ClipStart,
+        ["clip-end"] = ClipEnd,
+        ["min-clip-duration"] = MinClipDuration,
+        ["max-clip-duration"] = MaxClipDuration,
+        ["searchable-playlist"] = SearchablePlaylist,
+        ["show-track-favorites"] = ShowTrackFavorites,
+        ["variant"] = Variant,
+        ["expanded"] = Expanded,
+        ["dismissible"] = Dismissible,
+        ["voice-note"] = VoiceNote,
+        ["unplayed"] = Unplayed,
+        ["ambient-backdrop"] = AmbientBackdrop,
+        ["show-shortcuts-help"] = ShowShortcutsHelp,
+        ["visualizer"] = Visualizer,
+        ["bar-width"] = BarWidth,
+        ["bar-gap"] = BarGap,
+        ["bar-radius"] = BarRadius,
+        ["bar-align"] = BarAlign,
+        ["auto-generate-peaks"] = AutoGeneratePeaks,
+        ["peak-samples"] = PeakSamples,
+        ["fft-size"] = FftSize,
+        ["smoothing-time-constant"] = SmoothingTimeConstant,
+        ["stroke-width"] = StrokeWidth,
+        ["live-mode"] = LiveMode,
+        ["stereo-channels"] = StereoChannels,
+        ["show-level-meter"] = ShowLevelMeter,
+        ["clip-threshold-db"] = ClipThresholdDb,
+        ["zoom-level"] = ZoomLevel,
+        ["auto-scroll-zoom"] = AutoScrollZoom,
+        ["respect-reduced-motion"] = RespectReducedMotion,
+        ["show-chapter-ticks"] = ShowChapterTicks,
+        ["show-chapter-list"] = ShowChapterList,
+        ["transcript-src"] = TranscriptSrc,
+        ["show-transcript"] = ShowTranscript,
+        ["auto-scroll-transcript"] = AutoScrollTranscript,
+        ["searchable-transcript"] = SearchableTranscript,
+        ["show-captions"] = ShowCaptions,
+        ["word-highlight"] = WordHighlight,
+        ["active-track-lang"] = ActiveTrackLang,
+        ["show-speakers"] = ShowSpeakers,
+        ["speaker-filter"] = SpeakerFilter,
+        ["sync-url-param"] = SyncUrlParam,
+        ["show-transcript-export"] = ShowTranscriptExport,
+        ["audio-description-src"] = AudioDescriptionSrc,
+        ["audio-description-active"] = AudioDescriptionActive,
+        ["enable-media-session"] = EnableMediaSession,
+        ["src"] = Src,
+        ["playing"] = Playing,
+        ["current-time"] = CurrentTime,
+        ["duration"] = Duration,
+        ["buffering"] = Buffering,
+        ["show-buffer"] = ShowBuffer,
+        ["scrub-mode"] = ScrubMode,
+        ["show-hover-time"] = ShowHoverTime,
+        ["skip-backward-seconds"] = SkipBackwardSeconds,
+        ["skip-forward-seconds"] = SkipForwardSeconds,
+        ["show-skip-buttons"] = ShowSkipButtons,
+        ["playback-rate"] = PlaybackRate,
+        ["preserves-pitch"] = PreservesPitch,
+        ["volume"] = Volume,
+        ["muted"] = Muted,
+        ["volume-curve"] = VolumeCurve,
+        ["show-volume-slider"] = ShowVolumeSlider,
+        ["show-volume"] = ShowVolume,
+        ["show-speed"] = ShowSpeed,
+        ["show-time"] = ShowTime,
+        ["show-artwork"] = ShowArtwork,
+        ["show-download-button"] = ShowDownloadButton,
+        ["time-display-mode"] = TimeDisplayMode,
+        ["loop"] = Loop,
+        ["loop-start"] = LoopStart,
+        ["loop-end"] = LoopEnd,
+        ["autoplay"] = Autoplay,
+        ["autoplay-policy"] = AutoplayPolicy,
+        ["lazy-load"] = LazyLoad,
+        ["exclusive-playback"] = ExclusivePlayback,
+        ["playback-group"] = PlaybackGroup,
+        ["storage-key"] = StorageKey,
+        ["persist-position"] = PersistPosition,
+        ["persist-settings"] = PersistSettings,
         ["label"] = Label,
         ["locale"] = Locale,
         ["calendar"] = Calendar,
@@ -303,84 +434,42 @@ public partial class WarAudioPlayer : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["src"] = Src,
-            ["srcObject"] = SrcObject,
-            ["file"] = File,
-            ["sources"] = Sources,
-            ["playing"] = Playing,
-            ["currentTime"] = CurrentTime,
-            ["duration"] = Duration,
-            ["buffering"] = Buffering,
-            ["showBuffer"] = ShowBuffer,
-            ["scrubMode"] = ScrubMode,
-            ["showHoverTime"] = ShowHoverTime,
-            ["skipBackwardSeconds"] = SkipBackwardSeconds,
-            ["skipForwardSeconds"] = SkipForwardSeconds,
-            ["showSkipButtons"] = ShowSkipButtons,
-            ["playbackRate"] = PlaybackRate,
-            ["playbackRates"] = PlaybackRates,
-            ["preservesPitch"] = PreservesPitch,
-            ["volume"] = Volume,
-            ["muted"] = Muted,
-            ["volumeCurve"] = VolumeCurve,
-            ["showVolumeSlider"] = ShowVolumeSlider,
-            ["showVolume"] = ShowVolume,
-            ["showSpeed"] = ShowSpeed,
-            ["showTime"] = ShowTime,
-            ["showArtwork"] = ShowArtwork,
-            ["showDownloadButton"] = ShowDownloadButton,
-            ["timeDisplayMode"] = TimeDisplayMode,
-            ["loop"] = Loop,
-            ["loopStart"] = LoopStart,
-            ["loopEnd"] = LoopEnd,
-            ["autoplay"] = Autoplay,
-            ["autoplayPolicy"] = AutoplayPolicy,
             ["preload"] = Preload,
-            ["lazyLoad"] = LazyLoad,
-            ["exclusivePlayback"] = ExclusivePlayback,
-            ["playbackGroup"] = PlaybackGroup,
-            ["storageKey"] = StorageKey,
-            ["persistPosition"] = PersistPosition,
-            ["persistSettings"] = PersistSettings,
-            ["visualizer"] = Visualizer,
-            ["peaks"] = Peaks,
-            ["barWidth"] = BarWidth,
-            ["barGap"] = BarGap,
-            ["barRadius"] = BarRadius,
-            ["barAlign"] = BarAlign,
-            ["autoGeneratePeaks"] = AutoGeneratePeaks,
-            ["peakSamples"] = PeakSamples,
-            ["fftSize"] = FftSize,
-            ["smoothingTimeConstant"] = SmoothingTimeConstant,
-            ["strokeWidth"] = StrokeWidth,
-            ["liveMode"] = LiveMode,
-            ["stereoChannels"] = StereoChannels,
-            ["showLevelMeter"] = ShowLevelMeter,
-            ["clipThresholdDb"] = ClipThresholdDb,
-            ["annotations"] = Annotations,
-            ["zoomLevel"] = ZoomLevel,
-            ["autoScrollZoom"] = AutoScrollZoom,
-            ["respectReducedMotion"] = RespectReducedMotion,
-            ["chapters"] = Chapters,
-            ["showChapterTicks"] = ShowChapterTicks,
-            ["showChapterList"] = ShowChapterList,
-            ["transcriptSrc"] = TranscriptSrc,
-            ["cues"] = Cues,
-            ["showTranscript"] = ShowTranscript,
-            ["autoScrollTranscript"] = AutoScrollTranscript,
-            ["searchableTranscript"] = SearchableTranscript,
-            ["showCaptions"] = ShowCaptions,
-            ["wordHighlight"] = WordHighlight,
-            ["tracks"] = Tracks,
-            ["activeTrackLang"] = ActiveTrackLang,
-            ["showSpeakers"] = ShowSpeakers,
-            ["speakerFilter"] = SpeakerFilter,
-            ["syncUrlParam"] = SyncUrlParam,
-            ["bookmarks"] = Bookmarks,
-            ["showTranscriptExport"] = ShowTranscriptExport,
-            ["audioDescriptionSrc"] = AudioDescriptionSrc,
-            ["audioDescriptionActive"] = AudioDescriptionActive,
-            ["enableMediaSession"] = EnableMediaSession,
+            ["enableHotkeys"] = EnableHotkeys,
+            ["keyboardSeekStep"] = KeyboardSeekStep,
+            ["milestones"] = Milestones,
+            ["onAudioGraphReady"] = OnAudioGraphReady,
+            ["crossOrigin"] = CrossOrigin,
+            ["authHeaders"] = AuthHeaders,
+            ["fetchAudio"] = FetchAudio,
+            ["sinkId"] = SinkId,
+            ["showOutputDeviceSelector"] = ShowOutputDeviceSelector,
+            ["extractMetadata"] = ExtractMetadata,
+            ["allowFileDrop"] = AllowFileDrop,
+            ["cuePoints"] = CuePoints,
+            ["skipSilence"] = SkipSilence,
+            ["silenceThresholdDb"] = SilenceThresholdDb,
+            ["fadeDuration"] = FadeDuration,
+            ["cachePeaks"] = CachePeaks,
+            ["surface"] = Surface,
+            ["playButtonStyle"] = PlayButtonStyle,
+            ["thumbShape"] = ThumbShape,
+            ["showThumbOnHover"] = ShowThumbOnHover,
+            ["printMode"] = PrintMode,
+            ["mirrorTimeline"] = MirrorTimeline,
+            ["isolateBidi"] = IsolateBidi,
+            ["publishedAt"] = PublishedAt,
+            ["accentInsensitiveSearch"] = AccentInsensitiveSearch,
+            ["announceChanges"] = AnnounceChanges,
+            ["pauseVisualizerOffscreen"] = PauseVisualizerOffscreen,
+            ["warnOnUnloadWhileLive"] = WarnOnUnloadWhileLive,
+            ["crossTabSync"] = CrossTabSync,
+            ["syncChannel"] = SyncChannel,
+            ["devInspector"] = DevInspector,
+            ["audioContextFactory"] = AudioContextFactory,
+            ["audioDecoder"] = AudioDecoder,
+            ["streamLoader"] = StreamLoader,
+            ["ariaLabelledby"] = AriaLabelledby,
             ["trackTitle"] = TrackTitle,
             ["artist"] = Artist,
             ["album"] = Album,
@@ -421,41 +510,83 @@ public partial class WarAudioPlayer : IAsyncDisposable
             ["unplayed"] = Unplayed,
             ["ambientBackdrop"] = AmbientBackdrop,
             ["showShortcutsHelp"] = ShowShortcutsHelp,
-            ["enableHotkeys"] = EnableHotkeys,
-            ["keyboardSeekStep"] = KeyboardSeekStep,
-            ["milestones"] = Milestones,
-            ["onAudioGraphReady"] = OnAudioGraphReady,
-            ["crossOrigin"] = CrossOrigin,
-            ["authHeaders"] = AuthHeaders,
-            ["fetchAudio"] = FetchAudio,
-            ["sinkId"] = SinkId,
-            ["showOutputDeviceSelector"] = ShowOutputDeviceSelector,
-            ["extractMetadata"] = ExtractMetadata,
-            ["allowFileDrop"] = AllowFileDrop,
-            ["cuePoints"] = CuePoints,
-            ["skipSilence"] = SkipSilence,
-            ["silenceThresholdDb"] = SilenceThresholdDb,
-            ["fadeDuration"] = FadeDuration,
-            ["cachePeaks"] = CachePeaks,
-            ["surface"] = Surface,
-            ["playButtonStyle"] = PlayButtonStyle,
-            ["thumbShape"] = ThumbShape,
-            ["showThumbOnHover"] = ShowThumbOnHover,
-            ["printMode"] = PrintMode,
-            ["mirrorTimeline"] = MirrorTimeline,
-            ["isolateBidi"] = IsolateBidi,
-            ["publishedAt"] = PublishedAt,
-            ["accentInsensitiveSearch"] = AccentInsensitiveSearch,
-            ["announceChanges"] = AnnounceChanges,
-            ["pauseVisualizerOffscreen"] = PauseVisualizerOffscreen,
-            ["warnOnUnloadWhileLive"] = WarnOnUnloadWhileLive,
-            ["crossTabSync"] = CrossTabSync,
-            ["syncChannel"] = SyncChannel,
-            ["devInspector"] = DevInspector,
-            ["audioContextFactory"] = AudioContextFactory,
-            ["audioDecoder"] = AudioDecoder,
-            ["streamLoader"] = StreamLoader,
-            ["ariaLabelledby"] = AriaLabelledby,
+            ["visualizer"] = Visualizer,
+            ["peaks"] = Peaks,
+            ["barWidth"] = BarWidth,
+            ["barGap"] = BarGap,
+            ["barRadius"] = BarRadius,
+            ["barAlign"] = BarAlign,
+            ["autoGeneratePeaks"] = AutoGeneratePeaks,
+            ["peakSamples"] = PeakSamples,
+            ["fftSize"] = FftSize,
+            ["smoothingTimeConstant"] = SmoothingTimeConstant,
+            ["strokeWidth"] = StrokeWidth,
+            ["liveMode"] = LiveMode,
+            ["stereoChannels"] = StereoChannels,
+            ["showLevelMeter"] = ShowLevelMeter,
+            ["clipThresholdDb"] = ClipThresholdDb,
+            ["annotations"] = Annotations,
+            ["zoomLevel"] = ZoomLevel,
+            ["autoScrollZoom"] = AutoScrollZoom,
+            ["respectReducedMotion"] = RespectReducedMotion,
+            ["chapters"] = Chapters,
+            ["showChapterTicks"] = ShowChapterTicks,
+            ["showChapterList"] = ShowChapterList,
+            ["transcriptSrc"] = TranscriptSrc,
+            ["cues"] = Cues,
+            ["showTranscript"] = ShowTranscript,
+            ["autoScrollTranscript"] = AutoScrollTranscript,
+            ["searchableTranscript"] = SearchableTranscript,
+            ["showCaptions"] = ShowCaptions,
+            ["wordHighlight"] = WordHighlight,
+            ["tracks"] = Tracks,
+            ["activeTrackLang"] = ActiveTrackLang,
+            ["showSpeakers"] = ShowSpeakers,
+            ["speakerFilter"] = SpeakerFilter,
+            ["syncUrlParam"] = SyncUrlParam,
+            ["bookmarks"] = Bookmarks,
+            ["showTranscriptExport"] = ShowTranscriptExport,
+            ["audioDescriptionSrc"] = AudioDescriptionSrc,
+            ["audioDescriptionActive"] = AudioDescriptionActive,
+            ["enableMediaSession"] = EnableMediaSession,
+            ["src"] = Src,
+            ["srcObject"] = SrcObject,
+            ["file"] = File,
+            ["sources"] = Sources,
+            ["playing"] = Playing,
+            ["currentTime"] = CurrentTime,
+            ["duration"] = Duration,
+            ["buffering"] = Buffering,
+            ["showBuffer"] = ShowBuffer,
+            ["scrubMode"] = ScrubMode,
+            ["showHoverTime"] = ShowHoverTime,
+            ["skipBackwardSeconds"] = SkipBackwardSeconds,
+            ["skipForwardSeconds"] = SkipForwardSeconds,
+            ["showSkipButtons"] = ShowSkipButtons,
+            ["playbackRate"] = PlaybackRate,
+            ["playbackRates"] = PlaybackRates,
+            ["preservesPitch"] = PreservesPitch,
+            ["volume"] = Volume,
+            ["muted"] = Muted,
+            ["volumeCurve"] = VolumeCurve,
+            ["showVolumeSlider"] = ShowVolumeSlider,
+            ["showVolume"] = ShowVolume,
+            ["showSpeed"] = ShowSpeed,
+            ["showTime"] = ShowTime,
+            ["showArtwork"] = ShowArtwork,
+            ["showDownloadButton"] = ShowDownloadButton,
+            ["timeDisplayMode"] = TimeDisplayMode,
+            ["loop"] = Loop,
+            ["loopStart"] = LoopStart,
+            ["loopEnd"] = LoopEnd,
+            ["autoplay"] = Autoplay,
+            ["autoplayPolicy"] = AutoplayPolicy,
+            ["lazyLoad"] = LazyLoad,
+            ["exclusivePlayback"] = ExclusivePlayback,
+            ["playbackGroup"] = PlaybackGroup,
+            ["storageKey"] = StorageKey,
+            ["persistPosition"] = PersistPosition,
+            ["persistSettings"] = PersistSettings,
             ["searchHits"] = SearchHits,
             ["searchQuery"] = SearchQuery,
             ["retries"] = Retries,

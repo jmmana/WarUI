@@ -96,12 +96,14 @@ export abstract class SelectSource extends SelectOrder {
     this.requestUpdate();
   }
 
+  /** Releases the current source and ignores its late results. */
   private detachSource(): void {
     this.generation++;
     this.release?.();
     this.release = undefined;
   }
 
+  /** Attaches the handlers to an observable-like or async iterable source. */
   private attachSource(): void {
     this.detachSource();
     const options: unknown = this.source ?? this.options;
@@ -110,18 +112,7 @@ export abstract class SelectSource extends SelectOrder {
     this.kind = kind;
     if (this.hasUpdated && previous !== kind)
       this.emit('source-change', { previous, kind });
-    const turn = this.generation;
-    const take = (next: unknown) => {
-      if (turn !== this.generation) return;
-      // A copy tells an in-place change apart from the list seen before.
-      this.rows = Array.isArray(next) ? [...(next as unknown[])] : [];
-      this.requestUpdate();
-    };
-    const fail = (error: unknown) => {
-      if (turn !== this.generation) return;
-      this.pending = false;
-      this.emit('source-error', { error, message: String(error) });
-    };
+    const { turn, take, fail } = this.createSourceHandlers();
     if (kind === 'adapter') return this.adapt(this.dataAdapter!);
     if (kind === 'array')
       this.rows = (options as readonly unknown[] | undefined) ?? [];
@@ -153,6 +144,23 @@ export abstract class SelectSource extends SelectOrder {
       run();
       this.release = this.reactivityAdapter?.track(getter, run);
     }
+  }
+
+  /** Creates the handlers that take rows or report errors for the current source. */
+  private createSourceHandlers() {
+    const turn = this.generation;
+    const take = (next: unknown) => {
+      if (turn !== this.generation) return;
+      // A copy tells an in-place change apart from the list seen before.
+      this.rows = Array.isArray(next) ? [...(next as unknown[])] : [];
+      this.requestUpdate();
+    };
+    const fail = (error: unknown) => {
+      if (turn !== this.generation) return;
+      this.pending = false;
+      this.emit('source-error', { error, message: String(error) });
+    };
+    return { turn, take, fail };
   }
 
   private adapt(adapter: WarSelectDataAdapter): void {
@@ -217,6 +225,7 @@ export abstract class SelectSource extends SelectOrder {
     this.commit(next, 'orphaned', 'programmatic');
   }
 
+  /** Reattaches the source when options or adapters change. */
   protected override willUpdate(changed: PropertyValues): void {
     if (
       [
@@ -233,6 +242,7 @@ export abstract class SelectSource extends SelectOrder {
     super.willUpdate(changed);
   }
 
+  /** Reports row differences after new options when `diffMode` is on. */
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     const mode = this.diffMode;
@@ -254,12 +264,14 @@ export abstract class SelectSource extends SelectOrder {
 
   private lastItems: readonly Item[] = [];
 
+  /** Restores the saved signature when the element connects. */
   override connectedCallback(): void {
     super.connectedCallback();
     // Subscriptions end with the element and start again when it returns.
     if (this.hasUpdated) this.refreshOptions();
   }
 
+  /** Aborts any handoff in progress when the element disconnects. */
   override disconnectedCallback(): void {
     if (this.kind !== 'array') this.detachSource();
     super.disconnectedCallback();

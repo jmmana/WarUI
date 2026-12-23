@@ -1,23 +1,15 @@
-import { type PropertyValues } from 'lit';
-import { defineWarElement } from '../../base/registration.js';
-import { type WarSelectLoader } from './select-loader.js';
-import { same, type WarSelectAccessor } from './select-model.js';
-import {
-  type WarSelectMessageOverrides,
-  type WarSelectMessages,
-} from './select-messages.js';
-import {} from './select-multi.js';
-import { type WarSelectFilter } from './select-search.js';
-import { reveal as revealRow } from './select-virtual.js';
-
-import {
-  type WarSelectChangeDetail,
-  type WarSelectCloseDetail,
-  type WarSelectOptionState,
-  type WarSelectValidator,
-} from './select-types.js';
-import { SelectPersist } from './select-persist.js';
+import type { WarSelectAccessor } from './select-model.js';
+import type { WarSelectFilter } from './select-search.js';
+import type { WarSelectLoader } from './select-loader.js';
+import type { WarSelectMessageOverrides, WarSelectMessages } from './select-messages.js';
+import type { WarSelectChangeDetail, WarSelectCloseDetail, WarSelectOptionState, WarSelectValidator } from './select-types.js';
 import { defineFeatures } from '../../base/features.js';
+import type { PropertyValues } from 'lit';
+import { reveal as revealRow } from './select-virtual.js';
+import { defineWarElement } from '../../base/registration.js';
+import { SelectForm } from './select-form.js';
+import {} from './select-multi.js';
+
 
 export type {
   WarSelectAccessor,
@@ -26,6 +18,7 @@ export type {
   WarSelectMessageOverrides,
   WarSelectMessages,
 };
+
 
 export type {
   WarSelectChangeDetail,
@@ -160,146 +153,22 @@ export type {
  * @csspart hint - Helper text.
  * @csspart error - Error message.
  */
-export class WarSelect extends SelectPersist {
+export class WarSelect extends SelectForm {
   /** Loaded when one of their properties is set; `select/full` loads all. */
   static override features = defineFeatures({
     multiple: {
       props: { multiple: false },
       load: () => import('./features/multiple.js'),
     },
+    // Fetched by `willUpdate`, so setting `loader` again never replays it.
+    loader: {
+      props: [] as string[],
+      load: () => import('./features/loader.js'),
+    },
   });
 
-  /** Applies a pending multiple selection and closes. */
-  done(): void {
-    const draft = this.draft;
-    const finish = () => {
-      this.draft = undefined;
-      this.dropKeptDraft();
-      this.hide('select');
-      if (draft) {
-        const previousValue = this.getValue();
-        this.actionName = 'apply';
-        this.setList(draft, 'select', 'pointer');
-        this.actionName = 'option';
-        this.emit('apply', { value: draft, previousValue });
-      }
-      this.focusTrigger();
-    };
-    if (!draft) return finish();
-    this.guard('before-apply', { value: draft }, finish);
-  }
 
-  /** Drops a pending multiple selection and closes. */
-  cancel(): void {
-    if (this.draft) this.emit('cancel', { value: this.getValue() });
-    this.draft = undefined;
-    this.dropKeptDraft();
-    this.hide('escape');
-    this.focusTrigger();
-  }
-
-  /** Changes the value and reports it with reason `api`. */
-  setValue(value: unknown): void {
-    if (!this.isSame(value, this.getValue()))
-      this.commit(value, 'api', 'programmatic');
-  }
-
-  /** Restores the default value and the pristine validation state. */
-  reset(): void {
-    this.formResetCallback();
-  }
-
-  /** Whether the value differs from the default one. */
-  get dirty(): boolean {
-    return !this.isSame(this.getValue(), this.initial);
-  }
-
-  /** Whether focus has entered and left the control. */
-  get touched(): boolean {
-    return this.touchedState;
-  }
-
-  /** The option object of the current value, or `null`. */
-  get selectedOption(): unknown {
-    return this.selected?.option ?? null;
-  }
-
-  get form(): HTMLFormElement | null {
-    return this.internals?.form ?? null;
-  }
-
-  get validity(): ValidityState | undefined {
-    return this.internals?.validity;
-  }
-
-  get validationMessage(): string {
-    return this.internals?.validationMessage ?? '';
-  }
-
-  checkValidity(): boolean {
-    this.syncForm();
-    return this.internals?.checkValidity?.() ?? !this.problem;
-  }
-
-  reportValidity(): boolean {
-    this.syncForm();
-    return this.internals?.reportValidity?.() ?? !this.problem;
-  }
-
-  /** Closes the list unless vetoed. */
-  hide(reason: WarSelectCloseDetail['reason'] = 'api'): void {
-    if (!this.shown) return;
-    const allowed = this.emit(
-      'before-close',
-      { reason },
-      { cancelable: reason !== 'locked' },
-    );
-    if (!allowed) return;
-    this.open = false;
-    this.closeReason = reason;
-    this.takeQuery(reason);
-    this.settleDraft(reason);
-    this.apply(false);
-    this.emit('close', { reason });
-  }
-
-  toggle(): void {
-    if (this.shown) this.hide();
-    else this.show();
-  }
-
-  /** Sets the search query, opening the list. */
-  search(query: string): void {
-    this.show();
-    this.setQuery(query);
-  }
-
-  /** Drops cached results and loads again. */
-  reload(): void {
-    this.requests.clear();
-    this.load(this.appliedQuery);
-  }
-
-  formResetCallback(): void {
-    const next = this.resetValue;
-    if (!this.isSame(next, this.getValue()))
-      this.commit(next, 'reset', 'programmatic');
-    this.reveal = false;
-    this.touchedState = false;
-    this.afterReset();
-  }
-
-  formDisabledCallback(disabled: boolean): void {
-    this.formDisabled = disabled;
-  }
-
-  formStateRestoreCallback(state: unknown): void {
-    if (!this.restoreState) return;
-    this.value =
-      this.items.find((item) => this.formText(item.value) === state)?.value ??
-      state;
-  }
-
+  /** Restores the saved signature when the element connects. */
   override connectedCallback(): void {
     super.connectedCallback();
     const saved = this.storage?.get();
@@ -314,14 +183,8 @@ export class WarSelect extends SelectPersist {
     });
   }
 
-  private keptScroll = -1;
-  private viewport: ResizeObserver | undefined;
-  private watchedForm: HTMLFormElement | null = null;
-  private readonly revalidate = (event: Event) => {
-    const name = (event.target as HTMLInputElement | null)?.name;
-    if (name && this.dependsOn.includes(name)) this.syncForm();
-  };
 
+  /** Aborts any handoff in progress when the element disconnects. */
   override disconnectedCallback(): void {
     this.watchedForm?.removeEventListener('change', this.revalidate);
     this.watchedForm = null;
@@ -330,58 +193,12 @@ export class WarSelect extends SelectPersist {
     super.disconnectedCallback();
   }
 
-  protected override willUpdate(changed: PropertyValues): void {
-    super.willUpdate(changed);
-    if (this.preserveScrollOnUpdate && this.shown && changed.has('options'))
-      this.keptScroll =
-        this.renderRoot.querySelector<HTMLElement>('[part=listbox]')
-          ?.scrollTop ?? -1;
-    if (!this.hasUpdated && this.value === undefined) this.value = this.initial;
-    if (changed.has('loader') && this.hasUpdated) {
-      this.requests.clear();
-      this.warmed = false;
-      this.loaded = undefined;
-      this.pending = false;
-      if (this.shown) this.load(this.appliedQuery);
-    }
-    const began = this.instrument ? performance.now() : 0;
-    this.computeView();
-    if (this.instrument)
-      this.emit('perf', {
-        phase: 'view',
-        duration: performance.now() - began,
-        count: this.view.length,
-      });
-    this.toggleAttribute('virtual-active', this.virtualised);
-    if (this.locked) {
-      this.hide('locked');
-      this.open = false;
-    } else if (this.open !== this.shown) this.apply(this.open);
-    this.resolveMissing();
-    this.settleSelection();
-    this.settleSource();
-  }
 
-  protected resolveMissing(): void {
-    const value = this.getValue();
-    if (!this.resolveValue || this.empty || this.selected) return;
-    if (same(this.resolving, value)) return;
-    this.resolving = value;
-    void this.resolveValue(value).then(
-      (option) => (this.resolved = option),
-      () => undefined,
-    );
-  }
-
+  /** Syncs the form and restores scroll after a render. */
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     this.syncForm();
-    const form = this.internals?.form ?? this.closest('form');
-    if (form !== this.watchedForm) {
-      this.watchedForm?.removeEventListener('change', this.revalidate);
-      form?.addEventListener('change', this.revalidate);
-      this.watchedForm = form;
-    }
+    this.syncWatchedForm();
     if (!this.shown) return;
     if (this.keptScroll >= 0) {
       const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
@@ -396,22 +213,7 @@ export class WarSelect extends SelectPersist {
       this.observer.observe(this);
     }
     const listbox = this.renderRoot.querySelector('[part=listbox]');
-    if (!this.viewport && listbox && typeof ResizeObserver === 'function') {
-      let width = -1;
-      this.viewport = new ResizeObserver(() => {
-        if (!this.virtualised) return;
-        const box = listbox as HTMLElement;
-        if (this.measureItems && width >= 0 && box.clientWidth !== width)
-          this.measured.clear();
-        width = box.clientWidth;
-        this.emit('viewport-resize', {
-          height: box.clientHeight,
-          width,
-        });
-        this.requestUpdate();
-      });
-      this.viewport.observe(listbox);
-    }
+    this.measureViewport(listbox);
     if (this.active < 0) return;
     if (!this.virtualised) {
       this.renderRoot
@@ -430,6 +232,37 @@ export class WarSelect extends SelectPersist {
       this.scrolled = next;
     }
   }
+
+  /** Moves the change listener to the form the select now belongs to. */
+  private syncWatchedForm() {
+    const form = this.internals?.form ?? this.closest('form');
+    if (form !== this.watchedForm) {
+      this.watchedForm?.removeEventListener('change', this.revalidate);
+      form?.addEventListener('change', this.revalidate);
+      this.watchedForm = form;
+    }
+  }
+
+  /** Observes the list size and reports viewport resizes. */
+  private measureViewport(listbox: Element | null) {
+    if (!this.viewport && listbox && typeof ResizeObserver === 'function') {
+      let width = -1;
+      this.viewport = new ResizeObserver(() => {
+        if (!this.virtualised) return;
+        const box = listbox as HTMLElement;
+        if (this.measureItems && width >= 0 && box.clientWidth !== width)
+          this.measured.clear();
+        width = box.clientWidth;
+        this.emit('viewport-resize', {
+          height: box.clientHeight,
+          width,
+        });
+        this.requestUpdate();
+      });
+      this.viewport.observe(listbox);
+    }
+  }
 }
+
 
 defineWarElement('select', WarSelect);

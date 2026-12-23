@@ -35,39 +35,20 @@ function apply(
   host.data = result.items;
 }
 
-/** Runs after each render: loads the page when page, size, sort or filter changed. */
-export function syncPaging(host: PagingHost): void {
-  const options = host.paging;
-  if (!options?.load || (options.mode && options.mode !== 'pager')) return;
+type PageLoad = { page: number; size: number; signature: string; seq: number; controller: AbortController };
+
+/** Calls the page loader and applies its result or error unless superseded. */
+function settlePageLoad(
+  host: PagingHost,
+  options: NonNullable<PagingHost['paging']>,
+  load: PageLoad,
+): void {
+  const { page, size, signature, seq, controller } = load;
   const remote = remoteOf(host);
-  const state = pagingState(host);
-  // Before the total is known any requested page is trusted.
-  const info = getPageInfo(host);
-  const page = remote.known === undefined ? state.page : info.page;
-  const size = info.pageSize;
-  const signature = keyOf(host, page, size);
-  if (signature === remote.signature) return;
-  remote.signature = signature;
-  const cached = remote.cache.get(signature);
-  if (cached) {
-    remote.cache.delete(signature);
-    remote.cache.set(signature, cached);
-    apply(host, cached, page, size);
-    host.requestUpdate();
-    return;
-  }
-  remote.controller?.abort();
-  const controller = new AbortController();
-  remote.controller = controller;
-  const seq = ++remote.seq;
-  remote.loading = true;
-  remote.error = undefined;
-  host.setAttribute('aria-busy', 'true');
-  announce(host, `Loading page ${page}`);
   let promise: Promise<WarDataViewPageLoadResult>;
   try {
     promise = Promise.resolve(
-      options.load(
+      options.load!(
         {
           page,
           pageSize: size,
@@ -104,6 +85,38 @@ export function syncPaging(host: PagingHost): void {
       host.requestUpdate();
     },
   );
+}
+
+/** Runs after each render: loads the page when page, size, sort or filter changed. */
+export function syncPaging(host: PagingHost): void {
+  const options = host.paging;
+  if (!options?.load || (options.mode && options.mode !== 'pager')) return;
+  const remote = remoteOf(host);
+  const state = pagingState(host);
+  // Before the total is known any requested page is trusted.
+  const info = getPageInfo(host);
+  const page = remote.known === undefined ? state.page : info.page;
+  const size = info.pageSize;
+  const signature = keyOf(host, page, size);
+  if (signature === remote.signature) return;
+  remote.signature = signature;
+  const cached = remote.cache.get(signature);
+  if (cached) {
+    remote.cache.delete(signature);
+    remote.cache.set(signature, cached);
+    apply(host, cached, page, size);
+    host.requestUpdate();
+    return;
+  }
+  remote.controller?.abort();
+  const controller = new AbortController();
+  remote.controller = controller;
+  const seq = ++remote.seq;
+  remote.loading = true;
+  remote.error = undefined;
+  host.setAttribute('aria-busy', 'true');
+  announce(host, `Loading page ${page}`);
+  settlePageLoad(host, options, { page, size, signature, seq, controller });
 }
 
 registerDataViewFeatures({ syncPaging });

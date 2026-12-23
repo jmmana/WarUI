@@ -51,6 +51,7 @@ export const styles = css`
   }
 `;
 
+/** Renders the ambient backdrop, watermark or minimap. */
 export function render(
   host: WarLightbox,
   where: 'minimap' | 'ambient' | 'watermark',
@@ -61,17 +62,17 @@ export function render(
     const ambient = host.ambient && item ? self.thumb(item) : '';
     return ambient
       ? html`<div
-          class="ambient"
-          aria-hidden="true"
-          style=${styleMap({ 'background-image': `url("${ambient}")` })}
-        ></div>`
+class="ambient"
+aria-hidden="true"
+style=${styleMap({ 'background-image': `url("${ambient}")` })}
+></div>`
       : nothing;
   }
   if (where === 'watermark') {
     return host.watermark
       ? html`<span class="watermark" aria-hidden="true"
-          >${host.watermark}</span
-        >`
+>${host.watermark}</span
+>`
       : nothing;
   }
   if (!host.minimap || !item || self.view.zoom <= 1) return nothing;
@@ -82,18 +83,18 @@ export function render(
   const top =
     50 - size / 2 - (self.view.y / (box?.height || 1) / self.view.zoom) * 100;
   return html`<div
-    class="minimap"
-    data-position=${host.minimapPosition}
-    aria-hidden="true"
-  >
-    <img src=${self.source(host.index)} alt="" />
-    <span
-      style=${styleMap({
+class="minimap"
+data-position=${host.minimapPosition}
+aria-hidden="true"
+>
+<img src=${self.source(host.index)} alt="" />
+<span
+style=${styleMap({
         left: `${left}%`,
         top: `${top}%`,
         width: `${size}%`,
         height: `${size}%`,
       })}
-    ></span>
-  </div>`;
+></span>
+</div>`;
 }

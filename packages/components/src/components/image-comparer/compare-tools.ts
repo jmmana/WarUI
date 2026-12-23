@@ -181,6 +181,19 @@ const busy = (
 };
 
 /**
+ * The middle of a region, away from its borders: cells of the diff grid rarely
+ * line up with the object, so the look of a region is taken from there.
+ */
+function getRegionMiddle(r: WarImageComparerArea): WarImageComparerArea {
+  return {
+    x: r.x + Math.floor(r.width * 0.2),
+    y: r.y + Math.floor(r.height * 0.2),
+    width: Math.max(1, Math.floor(r.width * 0.6)),
+    height: Math.max(1, Math.floor(r.height * 0.6)),
+  };
+}
+
+/**
  * Names each changed region: `added` when only the second image has content
  * there, `removed` when only the first has, `moved` when a removed and an
  * added region look alike, otherwise `changed`.
@@ -206,25 +219,17 @@ export function classifyChanges(
   const removed = out.filter((c) => c.kind === 'removed');
   const added = out.filter((c) => c.kind === 'added');
   const used = new Set<WarImageChange>();
-  // Cells of the diff grid rarely line up with the object, so the look of a
-  // region is taken from its middle, away from the borders.
-  const middle = (r: WarImageComparerArea): WarImageComparerArea => ({
-    x: r.x + Math.floor(r.width * 0.2),
-    y: r.y + Math.floor(r.height * 0.2),
-    width: Math.max(1, Math.floor(r.width * 0.6)),
-    height: Math.max(1, Math.floor(r.height * 0.6)),
-  });
   const tone = (rgba: ArrayLike<number>, r: WarImageComparerArea) =>
-    greyOf(crop(rgba, width, middle(r))).reduce((a, v) => a + v, 0) / 64;
+    greyOf(crop(rgba, width, getRegionMiddle(r))).reduce((a, v) => a + v, 0) / 64;
   for (const gone of removed) {
-    const look = averageHash(crop(before, width, middle(gone)));
+    const look = averageHash(crop(before, width, getRegionMiddle(gone)));
     const twin = added.find(
       (c) =>
         !used.has(c) &&
         Math.abs(c.width - gone.width) <= 16 &&
         Math.abs(c.height - gone.height) <= 16 &&
         Math.abs(tone(after, c) - tone(before, gone)) <= 12 &&
-        similarity(look, averageHash(crop(after, width, middle(c)))) >= 0.8,
+        similarity(look, averageHash(crop(after, width, getRegionMiddle(c)))) >= 0.8,
     );
     if (twin) {
       used.add(twin);
@@ -241,46 +246,7 @@ export function classifyChanges(
   return out;
 }
 
-export interface WarTextChange {
-  kind: 'added' | 'removed' | 'same';
-  text: string;
-}
-
-/** Word by word difference of two texts; the texts come from the host, nothing is read from pixels. */
-export function textDiff(before: string, after: string): WarTextChange[] {
-  const a = before.split(/\s+/).filter(Boolean);
-  const b = after.split(/\s+/).filter(Boolean);
-  const table = Array.from({ length: a.length + 1 }, () =>
-    new Array<number>(b.length + 1).fill(0),
-  );
-  for (let i = a.length - 1; i >= 0; i--)
-    for (let j = b.length - 1; j >= 0; j--)
-      table[i]![j] =
-        a[i] === b[j]
-          ? table[i + 1]![j + 1]! + 1
-          : Math.max(table[i + 1]![j]!, table[i]![j + 1]!);
-  const out: WarTextChange[] = [];
-  let i = 0;
-  let j = 0;
-  const push = (kind: WarTextChange['kind'], text: string) => {
-    const last = out.at(-1);
-    if (last?.kind === kind) last.text += ` ${text}`;
-    else out.push({ kind, text });
-  };
-  while (i < a.length || j < b.length) {
-    if (i < a.length && j < b.length && a[i] === b[j]) {
-      push('same', a[i]!);
-      i++;
-      j++;
-    } else if (
-      j < b.length &&
-      (i === a.length || table[i]![j + 1]! >= table[i + 1]![j]!)
-    )
-      push('added', b[j++]!);
-    else push('removed', a[i++]!);
-  }
-  return out;
-}
+export { computeTextDiff as textDiff, type WarTextChange } from './text-diff.js';
 
 export interface WarImageDiffSource {
   /** A difference image made elsewhere, for example by a test pipeline. */

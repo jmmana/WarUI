@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import './war-audio-player.js';
 import {
-  audioPlayerMake,
+  createAudioPlayerBench,
   audioPlayerSettle,
   audioPlayerQuery,
   audioPlayerQueryAll,
@@ -15,7 +15,7 @@ afterEach(() => {
 
 describe('A04 features', () => {
   it('AUDI-A04-F01 Playlist with next and previous', async () => {
-    const bench = await audioPlayerMake({ playlist: [{ src: '1.mp3', title: 'One' }, { src: '2.mp3', title: 'Two' }, { src: '3.mp3', title: 'Three' }] });
+    const bench = await createAudioPlayerBench({ playlist: [{ src: '1.mp3', title: 'One' }, { src: '2.mp3', title: 'Two' }, { src: '3.mp3', title: 'Three' }] });
     const { s, F, log } = bench;
     const u = () => audioPlayerSettle(s);
     expect(s.trackTitle).toBe('One');
@@ -38,7 +38,7 @@ describe('A04 features', () => {
   });
 
   it('AUDI-A04-F02 Shuffle with a non-repeating order', async () => {
-    const bench = await audioPlayerMake({ playlist: Array.from({ length: 5 }, (_, i) => ({ src: `${i}.mp3`, title: `T${i}` })) });
+    const bench = await createAudioPlayerBench({ playlist: Array.from({ length: 5 }, (_, i) => ({ src: `${i}.mp3`, title: `T${i}` })) });
     const { s, log } = bench;
     s.toggleShuffle();
     const order = s.shuffleOrder;
@@ -54,7 +54,7 @@ describe('A04 features', () => {
   });
 
   it('AUDI-A04-F03 Queue reordering by drag or keyboard', async () => {
-    const bench = await audioPlayerMake({ reorderableQueue: true, playlist: [{ src: '1.mp3', title: 'One' }, { src: '2.mp3', title: 'Two' }, { src: '3.mp3', title: 'Three' }] });
+    const bench = await createAudioPlayerBench({ reorderableQueue: true, playlist: [{ src: '1.mp3', title: 'One' }, { src: '2.mp3', title: 'Two' }, { src: '3.mp3', title: 'Three' }] });
     const { s, log } = bench;
     const u = () => audioPlayerSettle(s);
     const qa = (sel: string) => audioPlayerQueryAll(s, sel);
@@ -72,7 +72,7 @@ describe('A04 features', () => {
   });
 
   it('AUDI-A04-F04 Gapless playback and crossfade', async () => {
-    const bench = await audioPlayerMake({ crossfadeDuration: 5, playlist: [{ src: '1.mp3', title: 'One' }, { src: '2.mp3', title: 'Two' }, { src: '3.mp3', title: 'Three' }] });
+    const bench = await createAudioPlayerBench({ crossfadeDuration: 5, playlist: [{ src: '1.mp3', title: 'One' }, { src: '2.mp3', title: 'Two' }, { src: '3.mp3', title: 'Three' }] });
     const { s, F, log } = bench;
     const u = () => audioPlayerSettle(s);
     await s.play();
@@ -85,7 +85,7 @@ describe('A04 features', () => {
   });
 
   it('AUDI-A04-F05 HLS and live radio streams', async () => {
-    const bench = await audioPlayerMake({ src: 'live.m3u8', isLive: true, liveEdgeTolerance: 5 });
+    const bench = await createAudioPlayerBench({ src: 'live.m3u8', isLive: true, liveEdgeTolerance: 5 });
     const { s, F, log } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -113,7 +113,7 @@ describe('A04 features', () => {
   });
 
   it('AUDI-A04-F06 Source fallback and codec negotiation', async () => {
-    const bench = await audioPlayerMake({ src: '' });
+    const bench = await createAudioPlayerBench({ src: '' });
     const { s, F, log } = bench;
     const u = () => audioPlayerSettle(s);
     F.accepts(['audio/ogg; codecs=opus', 'audio/mpeg']);
@@ -130,7 +130,7 @@ describe('A04 features', () => {
   });
 
   it('AUDI-A04-F07 Download button with filename', async () => {
-    const bench = await audioPlayerMake({ showDownloadButton: true, trackTitle: 'Ep: 1/2' });
+    const bench = await createAudioPlayerBench({ showDownloadButton: true, trackTitle: 'Ep: 1/2' });
     const { s, log } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -146,7 +146,7 @@ describe('A04 features', () => {
   });
 
   it('AUDI-A04-F08 Sleep timer with gentle fade-out', async () => {
-    const bench = await audioPlayerMake({ showSleepTimer: true });
+    const bench = await createAudioPlayerBench({ showSleepTimer: true });
     const { s, F, log } = bench;
     const u = () => audioPlayerSettle(s);
     await s.play();
@@ -167,7 +167,7 @@ describe('A04 features', () => {
   });
 
   it('AUDI-A04-F09 Equalizer presets', async () => {
-    const bench = await audioPlayerMake({ eqPreset: 'bass-boost', showEq: true, audioContextFactory: () => audioPlayerFakeContext() });
+    const bench = await createAudioPlayerBench({ eqPreset: 'bass-boost', showEq: true, audioContextFactory: () => audioPlayerFakeContext() });
     const { s, log } = bench;
     const u = () => audioPlayerSettle(s);
     const graph = s.getAudioGraph()!;
@@ -183,7 +183,7 @@ describe('A04 features', () => {
   });
 
   it('AUDI-A04-F10 Track error recovery with retry', async () => {
-    const bench = await audioPlayerMake({ autoRetryCount: 1 });
+    const bench = await createAudioPlayerBench({ autoRetryCount: 1 });
     const { s, F, log } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -210,7 +210,7 @@ describe('A04 features', () => {
   });
 
   it('AUDI-A04-F11 Clip range selection', async () => {
-    const bench = await audioPlayerMake({ clipMode: true, minClipDuration: 2, maxClipDuration: 10 });
+    const bench = await createAudioPlayerBench({ clipMode: true, minClipDuration: 2, maxClipDuration: 10 });
     const { s, F, log } = bench;
     const u = () => audioPlayerSettle(s);
     s.setClip(10, 20);
@@ -229,7 +229,7 @@ describe('A04 features', () => {
   });
 
   it('AUDI-A04-F12 Queue search and favourites', async () => {
-    const bench = await audioPlayerMake({ showTrackFavorites: true, searchablePlaylist: true, playlist: [{ src: '1.mp3', title: 'Canción uno' }, { src: '2.mp3', title: 'Two' }] });
+    const bench = await createAudioPlayerBench({ showTrackFavorites: true, searchablePlaylist: true, playlist: [{ src: '1.mp3', title: 'Canción uno' }, { src: '2.mp3', title: 'Two' }] });
     const { s, log } = bench;
     const u = () => audioPlayerSettle(s);
     const qa = (sel: string) => audioPlayerQueryAll(s, sel);

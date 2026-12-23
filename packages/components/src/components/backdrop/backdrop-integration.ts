@@ -1,4 +1,5 @@
-/** Integration helpers for WarBackdrop: inert page, focus handoff, route changes and the optional service. */
+
+export { handleRoutes as watchRoutes } from './backdrop-routes.js';/** Integration helpers for WarBackdrop: inert page, focus handoff, route changes and the optional service. */
 
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"]),[contenteditable="true"]';
@@ -45,23 +46,6 @@ export function applyInert(host: Element, scope?: string): () => void {
   return () => {
     for (const el of changed)
       if (inertBefore.get(el) === false) el.removeAttribute('inert');
-  };
-}
-
-/** Calls `run` on route changes: popstate, hashchange, the Navigation API and the `war-route-change` event. */
-export function watchRoutes(doc: Document, run: () => void): () => void {
-  const view = doc.defaultView;
-  if (!view) return () => undefined;
-  const nav = (view as unknown as { navigation?: EventTarget }).navigation;
-  const events: [EventTarget, string][] = [
-    [view, 'popstate'],
-    [view, 'hashchange'],
-    [view, 'war-route-change'],
-  ];
-  if (nav) events.push([nav, 'navigatesuccess']);
-  for (const [target, name] of events) target.addEventListener(name, run);
-  return () => {
-    for (const [target, name] of events) target.removeEventListener(name, run);
   };
 }
 

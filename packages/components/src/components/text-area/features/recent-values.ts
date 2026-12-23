@@ -1,6 +1,6 @@
 /** recent-values: moved out of the core, loaded when it is used. */
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return */
-import { css, html, nothing } from 'lit';
+import { css, html, nothing, type TemplateResult } from 'lit';
 
 export const styles = css`
   .recent-values-menu {
@@ -53,7 +53,14 @@ export function renderRecentValuesMenu(h: Host) {
       }
     }}
   >
-    ${items.length === 0
+    ${renderOptionMeta(h, items)}
+    ${renderRecentValuesClear(h, items)}
+  </div>`;
+}
+
+/** Render the option meta section. */
+function renderOptionMeta(h: Host, items: any): unknown {
+  return items.length === 0
       ? html`<span class="option-meta">
           ${h.t('textAreaRecentValuesEmpty')}
         </span>`
@@ -78,8 +85,12 @@ export function renderRecentValuesMenu(h: Host) {
           >
             ${val}
           </button>`,
-        )}
-    ${h.recentValues === true && items.length > 0
+        );
+}
+
+/** Render the recent values clear section. */
+function renderRecentValuesClear(h: Host, items: any): TemplateResult<1> | typeof nothing {
+  return h.recentValues === true && items.length > 0
       ? html`<button
           type="button"
           part="recent-values-clear"
@@ -88,6 +99,6 @@ export function renderRecentValuesMenu(h: Host) {
         >
           ${h.t('textAreaRecentValuesClear')}
         </button>`
-      : nothing}
-  </div>`;
+      : nothing;
 }
+

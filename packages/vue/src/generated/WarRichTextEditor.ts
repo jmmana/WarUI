@@ -22,6 +22,7 @@ import type {
   WarRichTextEditorState,
   WarRichTextEditorTransaction,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -31,57 +32,14 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
-  value?: WarRichTextEditorNode | string | undefined;
-  defaultValue?: WarRichTextEditorNode | string | undefined;
-  placeholder?: string;
-  autoFocus?: boolean;
-  editable?: boolean;
-  readOnly?: boolean;
-  disabled?: boolean;
-  allowApiChangesWhenReadOnly?: boolean;
-  schema?:
-    | WarRichTextEditorSchema
-    | WarRichTextEditorSchemaSpec
-    | 'full'
-    | 'minimal'
-    | 'headline'
-    | undefined;
-  normalizeOnLoad?: boolean;
-  strictMode?: boolean;
-  attrPolicy?: WarRichTextEditorAttrPolicy;
-  historyDepth?: number;
-  groupDelay?: number;
-  clearHistoryOnExternal?: boolean;
-  maxLength?: number | undefined;
-  filterTransaction?:
-    WarRichTextEditorFilter | WarRichTextEditorFilter[] | undefined;
-  appendTransaction?:
-    | WarRichTextEditorAppendTransaction
-    | WarRichTextEditorAppendTransaction[]
-    | undefined;
-  normalizers?: WarRichTextEditorNormalizer[] | undefined;
-  commands?: WarRichTextEditorCommands | undefined;
-  deferDuringComposition?: boolean;
-  changeDebounce?: number;
-  coalesceChanges?: boolean;
-  atomBackspace?: 'select' | 'delete';
-  gapCursor?: boolean;
-  label?: string;
-  labelledBy?: string;
-  name?: string;
-  required?: boolean;
-  schemaVersion?: number | undefined;
   migrations?: Record<number, WarRichTextEditorMigration> | undefined;
   failOnMissingMigration?: boolean;
+  keepStoredMarks?: boolean;
   markStateDebounce?: number;
   markStateAttributes?: boolean;
-  keepStoredMarks?: boolean;
   toolbar?: string[] | undefined;
   keymap?: Record<string, string | false> | undefined;
   markOptions?: WarRichTextEditorMarkOptions | undefined;
-  onMarkStateChange?: ((detail: Record<string, unknown>) => void) | undefined;
-  onMarkAdjusted?: ((detail: Record<string, unknown>) => void) | undefined;
-  onMarkRejected?: ((detail: Record<string, unknown>) => void) | undefined;
   platform?: WarRichTextEditorPlatform | undefined;
   pasteAsPlainText?: boolean;
   stripUnknownMarks?: boolean;
@@ -135,86 +93,64 @@ type NativeElement = HTMLElement & {
   onLossyConversion?:
     ((report: WarRichTextEditorLossyReport) => void) | undefined;
   onEditorError?: ((detail: Record<string, unknown>) => void) | undefined;
+  onMarkRejected?: ((detail: Record<string, unknown>) => void) | undefined;
+  onMarkAdjusted?: ((detail: Record<string, unknown>) => void) | undefined;
+  onMarkStateChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  value?: WarRichTextEditorNode | string | undefined;
+  defaultValue?: WarRichTextEditorNode | string | undefined;
+  placeholder?: string;
+  autoFocus?: boolean;
+  editable?: boolean;
+  readOnly?: boolean;
+  disabled?: boolean;
+  allowApiChangesWhenReadOnly?: boolean;
+  schema?:
+    | WarRichTextEditorSchema
+    | WarRichTextEditorSchemaSpec
+    | 'full'
+    | 'minimal'
+    | 'headline'
+    | undefined;
+  normalizeOnLoad?: boolean;
+  strictMode?: boolean;
+  attrPolicy?: WarRichTextEditorAttrPolicy;
+  historyDepth?: number;
+  groupDelay?: number;
+  clearHistoryOnExternal?: boolean;
+  maxLength?: number | undefined;
+  filterTransaction?:
+    WarRichTextEditorFilter | WarRichTextEditorFilter[] | undefined;
+  appendTransaction?:
+    | WarRichTextEditorAppendTransaction
+    | WarRichTextEditorAppendTransaction[]
+    | undefined;
+  normalizers?: WarRichTextEditorNormalizer[] | undefined;
+  commands?: WarRichTextEditorCommands | undefined;
+  deferDuringComposition?: boolean;
+  changeDebounce?: number;
+  coalesceChanges?: boolean;
+  atomBackspace?: 'select' | 'delete';
+  gapCursor?: boolean;
+  label?: string;
+  labelledBy?: string;
+  name?: string;
+  required?: boolean;
+  schemaVersion?: number | undefined;
 };
 
 export const WarRichTextEditor = defineComponent({
   name: 'WarRichTextEditor',
   inheritAttrs: false,
   props: {
-    modelValue: {
-      type: null as unknown as PropType<
-        WarRichTextEditorNode | string | undefined
-      >,
-    },
-    defaultValue: {
-      type: null as unknown as PropType<
-        WarRichTextEditorNode | string | undefined
-      >,
-    },
-    placeholder: String,
-    autoFocus: { type: Boolean, default: undefined },
-    editable: { type: Boolean, default: undefined },
-    readOnly: { type: Boolean, default: undefined },
-    disabled: { type: Boolean, default: undefined },
-    allowApiChangesWhenReadOnly: { type: Boolean, default: undefined },
-    schema: {
-      type: null as unknown as PropType<
-        | WarRichTextEditorSchema
-        | WarRichTextEditorSchemaSpec
-        | 'full'
-        | 'minimal'
-        | 'headline'
-        | undefined
-      >,
-    },
-    normalizeOnLoad: { type: Boolean, default: undefined },
-    strictMode: { type: Boolean, default: undefined },
-    attrPolicy: {
-      type: null as unknown as PropType<WarRichTextEditorAttrPolicy>,
-    },
-    historyDepth: Number,
-    groupDelay: Number,
-    clearHistoryOnExternal: { type: Boolean, default: undefined },
-    maxLength: { type: null as unknown as PropType<number | undefined> },
-    filterTransaction: {
-      type: null as unknown as PropType<
-        WarRichTextEditorFilter | WarRichTextEditorFilter[] | undefined
-      >,
-    },
-    appendTransaction: {
-      type: null as unknown as PropType<
-        | WarRichTextEditorAppendTransaction
-        | WarRichTextEditorAppendTransaction[]
-        | undefined
-      >,
-    },
-    normalizers: {
-      type: null as unknown as PropType<
-        WarRichTextEditorNormalizer[] | undefined
-      >,
-    },
-    commands: {
-      type: null as unknown as PropType<WarRichTextEditorCommands | undefined>,
-    },
-    deferDuringComposition: { type: Boolean, default: undefined },
-    changeDebounce: Number,
-    coalesceChanges: { type: Boolean, default: undefined },
-    atomBackspace: { type: null as unknown as PropType<'select' | 'delete'> },
-    gapCursor: { type: Boolean, default: undefined },
-    label: String,
-    labelledBy: String,
-    name: String,
-    required: { type: Boolean, default: undefined },
-    schemaVersion: { type: null as unknown as PropType<number | undefined> },
     migrations: {
       type: null as unknown as PropType<
         Record<number, WarRichTextEditorMigration> | undefined
       >,
     },
     failOnMissingMigration: { type: Boolean, default: undefined },
+    keepStoredMarks: { type: Boolean, default: undefined },
     markStateDebounce: Number,
     markStateAttributes: { type: Boolean, default: undefined },
-    keepStoredMarks: { type: Boolean, default: undefined },
     toolbar: { type: null as unknown as PropType<string[] | undefined> },
     keymap: {
       type: null as unknown as PropType<
@@ -224,21 +160,6 @@ export const WarRichTextEditor = defineComponent({
     markOptions: {
       type: null as unknown as PropType<
         WarRichTextEditorMarkOptions | undefined
-      >,
-    },
-    onMarkStateChange: {
-      type: null as unknown as PropType<
-        ((detail: Record<string, unknown>) => void) | undefined
-      >,
-    },
-    onMarkAdjusted: {
-      type: null as unknown as PropType<
-        ((detail: Record<string, unknown>) => void) | undefined
-      >,
-    },
-    onMarkRejected: {
-      type: null as unknown as PropType<
-        ((detail: Record<string, unknown>) => void) | undefined
       >,
     },
     platform: {
@@ -345,6 +266,86 @@ export const WarRichTextEditor = defineComponent({
         ((detail: Record<string, unknown>) => void) | undefined
       >,
     },
+    onMarkRejected: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
+    },
+    onMarkAdjusted: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
+    },
+    onMarkStateChange: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
+    },
+    modelValue: {
+      type: null as unknown as PropType<
+        WarRichTextEditorNode | string | undefined
+      >,
+    },
+    defaultValue: {
+      type: null as unknown as PropType<
+        WarRichTextEditorNode | string | undefined
+      >,
+    },
+    placeholder: String,
+    autoFocus: { type: Boolean, default: undefined },
+    editable: { type: Boolean, default: undefined },
+    readOnly: { type: Boolean, default: undefined },
+    disabled: { type: Boolean, default: undefined },
+    allowApiChangesWhenReadOnly: { type: Boolean, default: undefined },
+    schema: {
+      type: null as unknown as PropType<
+        | WarRichTextEditorSchema
+        | WarRichTextEditorSchemaSpec
+        | 'full'
+        | 'minimal'
+        | 'headline'
+        | undefined
+      >,
+    },
+    normalizeOnLoad: { type: Boolean, default: undefined },
+    strictMode: { type: Boolean, default: undefined },
+    attrPolicy: {
+      type: null as unknown as PropType<WarRichTextEditorAttrPolicy>,
+    },
+    historyDepth: Number,
+    groupDelay: Number,
+    clearHistoryOnExternal: { type: Boolean, default: undefined },
+    maxLength: { type: null as unknown as PropType<number | undefined> },
+    filterTransaction: {
+      type: null as unknown as PropType<
+        WarRichTextEditorFilter | WarRichTextEditorFilter[] | undefined
+      >,
+    },
+    appendTransaction: {
+      type: null as unknown as PropType<
+        | WarRichTextEditorAppendTransaction
+        | WarRichTextEditorAppendTransaction[]
+        | undefined
+      >,
+    },
+    normalizers: {
+      type: null as unknown as PropType<
+        WarRichTextEditorNormalizer[] | undefined
+      >,
+    },
+    commands: {
+      type: null as unknown as PropType<WarRichTextEditorCommands | undefined>,
+    },
+    deferDuringComposition: { type: Boolean, default: undefined },
+    changeDebounce: Number,
+    coalesceChanges: { type: Boolean, default: undefined },
+    atomBackspace: { type: null as unknown as PropType<'select' | 'delete'> },
+    gapCursor: { type: Boolean, default: undefined },
+    label: String,
+    labelledBy: String,
+    name: String,
+    required: { type: Boolean, default: undefined },
+    schemaVersion: { type: null as unknown as PropType<number | undefined> },
   },
   emits: {
     change: (event: CustomEvent) => event instanceof CustomEvent,
@@ -366,103 +367,70 @@ export const WarRichTextEditor = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.modelValue !== undefined) node.value = props.modelValue;
-        if (props.defaultValue !== undefined)
-          node.defaultValue = props.defaultValue;
-        if (props.placeholder !== undefined)
-          node.placeholder = props.placeholder;
-        if (props.autoFocus !== undefined) node.autoFocus = props.autoFocus;
-        if (props.editable !== undefined) node.editable = props.editable;
-        if (props.readOnly !== undefined) node.readOnly = props.readOnly;
-        if (props.disabled !== undefined) node.disabled = props.disabled;
-        if (props.allowApiChangesWhenReadOnly !== undefined)
-          node.allowApiChangesWhenReadOnly = props.allowApiChangesWhenReadOnly;
-        if (props.schema !== undefined) node.schema = props.schema;
-        if (props.normalizeOnLoad !== undefined)
-          node.normalizeOnLoad = props.normalizeOnLoad;
-        if (props.strictMode !== undefined) node.strictMode = props.strictMode;
-        if (props.attrPolicy !== undefined) node.attrPolicy = props.attrPolicy;
-        if (props.historyDepth !== undefined)
-          node.historyDepth = props.historyDepth;
-        if (props.groupDelay !== undefined) node.groupDelay = props.groupDelay;
-        if (props.clearHistoryOnExternal !== undefined)
-          node.clearHistoryOnExternal = props.clearHistoryOnExternal;
-        if (props.maxLength !== undefined) node.maxLength = props.maxLength;
-        if (props.filterTransaction !== undefined)
-          node.filterTransaction = props.filterTransaction;
-        if (props.appendTransaction !== undefined)
-          node.appendTransaction = props.appendTransaction;
-        if (props.normalizers !== undefined)
-          node.normalizers = props.normalizers;
-        if (props.commands !== undefined) node.commands = props.commands;
-        if (props.deferDuringComposition !== undefined)
-          node.deferDuringComposition = props.deferDuringComposition;
-        if (props.changeDebounce !== undefined)
-          node.changeDebounce = props.changeDebounce;
-        if (props.coalesceChanges !== undefined)
-          node.coalesceChanges = props.coalesceChanges;
-        if (props.atomBackspace !== undefined)
-          node.atomBackspace = props.atomBackspace;
-        if (props.gapCursor !== undefined) node.gapCursor = props.gapCursor;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.labelledBy !== undefined) node.labelledBy = props.labelledBy;
-        if (props.name !== undefined) node.name = props.name;
-        if (props.required !== undefined) node.required = props.required;
-        if (props.schemaVersion !== undefined)
-          node.schemaVersion = props.schemaVersion;
-        if (props.migrations !== undefined) node.migrations = props.migrations;
-        if (props.failOnMissingMigration !== undefined)
-          node.failOnMissingMigration = props.failOnMissingMigration;
-        if (props.markStateDebounce !== undefined)
-          node.markStateDebounce = props.markStateDebounce;
-        if (props.markStateAttributes !== undefined)
-          node.markStateAttributes = props.markStateAttributes;
-        if (props.keepStoredMarks !== undefined)
-          node.keepStoredMarks = props.keepStoredMarks;
-        if (props.toolbar !== undefined) node.toolbar = props.toolbar;
-        if (props.keymap !== undefined) node.keymap = props.keymap;
-        if (props.markOptions !== undefined)
-          node.markOptions = props.markOptions;
-        if (props.onMarkStateChange !== undefined)
-          node.onMarkStateChange = props.onMarkStateChange;
-        if (props.onMarkAdjusted !== undefined)
-          node.onMarkAdjusted = props.onMarkAdjusted;
-        if (props.onMarkRejected !== undefined)
-          node.onMarkRejected = props.onMarkRejected;
-        if (props.platform !== undefined) node.platform = props.platform;
-        if (props.pasteAsPlainText !== undefined)
-          node.pasteAsPlainText = props.pasteAsPlainText;
-        if (props.stripUnknownMarks !== undefined)
-          node.stripUnknownMarks = props.stripUnknownMarks;
-        if (props.plainTextNewlines !== undefined)
-          node.plainTextNewlines = props.plainTextNewlines;
-        if (props.transformPastedContent !== undefined)
-          node.transformPastedContent = props.transformPastedContent;
-        if (props.onPaste !== undefined) node.onPaste = props.onPaste;
-        if (props.onReady !== undefined) node.onReady = props.onReady;
-        if (props.onValueChange !== undefined)
-          node.onValueChange = props.onValueChange;
-        if (props.onTransaction !== undefined)
-          node.onTransaction = props.onTransaction;
-        if (props.onSelectionChange !== undefined)
-          node.onSelectionChange = props.onSelectionChange;
-        if (props.onNormalize !== undefined)
-          node.onNormalize = props.onNormalize;
-        if (props.onTransactionRejected !== undefined)
-          node.onTransactionRejected = props.onTransactionRejected;
-        if (props.onEditableChange !== undefined)
-          node.onEditableChange = props.onEditableChange;
-        if (props.onCompositionStart !== undefined)
-          node.onCompositionStart = props.onCompositionStart;
-        if (props.onCompositionEnd !== undefined)
-          node.onCompositionEnd = props.onCompositionEnd;
-        if (props.onAttributeError !== undefined)
-          node.onAttributeError = props.onAttributeError;
-        if (props.onMigrate !== undefined) node.onMigrate = props.onMigrate;
-        if (props.onLossyConversion !== undefined)
-          node.onLossyConversion = props.onLossyConversion;
-        if (props.onEditorError !== undefined)
-          node.onEditorError = props.onEditorError;
+        syncProp(node, 'migrations', props.migrations);
+        syncProp(node, 'failOnMissingMigration', props.failOnMissingMigration);
+        syncProp(node, 'keepStoredMarks', props.keepStoredMarks);
+        syncProp(node, 'markStateDebounce', props.markStateDebounce);
+        syncProp(node, 'markStateAttributes', props.markStateAttributes);
+        syncProp(node, 'toolbar', props.toolbar);
+        syncProp(node, 'keymap', props.keymap);
+        syncProp(node, 'markOptions', props.markOptions);
+        syncProp(node, 'platform', props.platform);
+        syncProp(node, 'pasteAsPlainText', props.pasteAsPlainText);
+        syncProp(node, 'stripUnknownMarks', props.stripUnknownMarks);
+        syncProp(node, 'plainTextNewlines', props.plainTextNewlines);
+        syncProp(node, 'transformPastedContent', props.transformPastedContent);
+        syncProp(node, 'onPaste', props.onPaste);
+        syncProp(node, 'onReady', props.onReady);
+        syncProp(node, 'onValueChange', props.onValueChange);
+        syncProp(node, 'onTransaction', props.onTransaction);
+        syncProp(node, 'onSelectionChange', props.onSelectionChange);
+        syncProp(node, 'onNormalize', props.onNormalize);
+        syncProp(node, 'onTransactionRejected', props.onTransactionRejected);
+        syncProp(node, 'onEditableChange', props.onEditableChange);
+        syncProp(node, 'onCompositionStart', props.onCompositionStart);
+        syncProp(node, 'onCompositionEnd', props.onCompositionEnd);
+        syncProp(node, 'onAttributeError', props.onAttributeError);
+        syncProp(node, 'onMigrate', props.onMigrate);
+        syncProp(node, 'onLossyConversion', props.onLossyConversion);
+        syncProp(node, 'onEditorError', props.onEditorError);
+        syncProp(node, 'onMarkRejected', props.onMarkRejected);
+        syncProp(node, 'onMarkAdjusted', props.onMarkAdjusted);
+        syncProp(node, 'onMarkStateChange', props.onMarkStateChange);
+        syncProp(node, 'value', props.modelValue);
+        syncProp(node, 'defaultValue', props.defaultValue);
+        syncProp(node, 'placeholder', props.placeholder);
+        syncProp(node, 'autoFocus', props.autoFocus);
+        syncProp(node, 'editable', props.editable);
+        syncProp(node, 'readOnly', props.readOnly);
+        syncProp(node, 'disabled', props.disabled);
+        syncProp(
+          node,
+          'allowApiChangesWhenReadOnly',
+          props.allowApiChangesWhenReadOnly,
+        );
+        syncProp(node, 'schema', props.schema);
+        syncProp(node, 'normalizeOnLoad', props.normalizeOnLoad);
+        syncProp(node, 'strictMode', props.strictMode);
+        syncProp(node, 'attrPolicy', props.attrPolicy);
+        syncProp(node, 'historyDepth', props.historyDepth);
+        syncProp(node, 'groupDelay', props.groupDelay);
+        syncProp(node, 'clearHistoryOnExternal', props.clearHistoryOnExternal);
+        syncProp(node, 'maxLength', props.maxLength);
+        syncProp(node, 'filterTransaction', props.filterTransaction);
+        syncProp(node, 'appendTransaction', props.appendTransaction);
+        syncProp(node, 'normalizers', props.normalizers);
+        syncProp(node, 'commands', props.commands);
+        syncProp(node, 'deferDuringComposition', props.deferDuringComposition);
+        syncProp(node, 'changeDebounce', props.changeDebounce);
+        syncProp(node, 'coalesceChanges', props.coalesceChanges);
+        syncProp(node, 'atomBackspace', props.atomBackspace);
+        syncProp(node, 'gapCursor', props.gapCursor);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'labelledBy', props.labelledBy);
+        syncProp(node, 'name', props.name);
+        syncProp(node, 'required', props.required);
+        syncProp(node, 'schemaVersion', props.schemaVersion);
       },
       { flush: 'post' },
     );

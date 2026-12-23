@@ -1,3 +1,4 @@
+
 /** Accessibility helpers for WarCopyButton: keymap, descriptions, change summaries and alternatives. */
 
 export const ANNOUNCE_LEVELS = ['off', 'brief', 'verbose'] as const;
@@ -74,8 +75,6 @@ export const COPY_BUTTON_KEYMAP: readonly WarCopyKeymapEntry[] = [
     description: 'Dismiss the tooltip, feedback or manual copy prompt',
   },
 ] as const;
-
-const MAX_LISTED_CHANGES = 4;
 
 /** Maps a keyboard event to a button action while leaving browser shortcuts, held keys and IME alone. */
 export function resolveKeyAction(
@@ -230,71 +229,4 @@ export function buildKeyboardAlternatives(
   return list;
 }
 
-function stateLabel(
-  state: 'idle' | 'success' | 'error',
-  t: CopyTranslateFn,
-): string {
-  return state === 'success'
-    ? t('copyButtonStateSuccess')
-    : state === 'error'
-      ? t('copyButtonStateError')
-      : t('copyButtonStateIdle');
-}
-
-/** Produces a concise summary of what changed between two snapshots. */
-export function computeChangeSummary(
-  before: WarCopyA11ySnapshot,
-  now: WarCopyA11ySnapshot,
-  sensitive: boolean,
-  t: CopyTranslateFn,
-): string {
-  const changes: string[] = [];
-  if (before.name !== now.name) {
-    changes.push(t('copyButtonChangeName', { name: now.name }));
-  }
-  if (before.state !== now.state) {
-    changes.push(
-      t('copyButtonChangeState', {
-        from: stateLabel(before.state, t),
-        to: stateLabel(now.state, t),
-      }),
-    );
-  }
-  if (before.valueText !== now.valueText) {
-    const delta = now.valueLength - before.valueLength;
-    if (sensitive || delta === 0) {
-      changes.push(t('copyButtonChangeContent'));
-    } else if (delta > 0) {
-      changes.push(t('copyButtonChangeContentMore', { n: delta }));
-    } else {
-      changes.push(t('copyButtonChangeContentFewer', { n: Math.abs(delta) }));
-    }
-  }
-  if (now.count > before.count) {
-    changes.push(
-      t('copyButtonChangeCount', {
-        delta: now.count - before.count,
-        from: before.count,
-        to: now.count,
-      }),
-    );
-  }
-  if (before.disabled !== now.disabled) {
-    changes.push(
-      t(now.disabled ? 'copyButtonChangeDisabled' : 'copyButtonChangeEnabled'),
-    );
-  }
-  if (before.loading !== now.loading) {
-    changes.push(
-      t(now.loading ? 'copyButtonChangeLoading' : 'copyButtonChangeLoaded'),
-    );
-  }
-  if (!changes.length) return t('copyButtonNoChanges');
-  const listed = changes.slice(0, MAX_LISTED_CHANGES);
-  if (changes.length > listed.length) {
-    listed.push(
-      t('copyButtonChangeMore', { n: changes.length - listed.length }),
-    );
-  }
-  return t('copyButtonChanged', { changes: listed.join('; ') });
-}
+export { computeChangeSummary } from './copy-a11y-changes.js';

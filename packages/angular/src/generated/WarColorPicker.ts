@@ -9,6 +9,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarColorPickerAdaptiveRules,
   WarColorPickerAlphaOutput,
@@ -179,6 +180,201 @@ type NativeElement = HTMLElement & {
   swatchColumns?: number | undefined;
   keyboardWrap?: 'none' | 'row' | 'all' | undefined;
   swatchOnly?: boolean | undefined;
+  eyeDropperImpl?:
+    | (new () => {
+        open(o?: { signal?: AbortSignal }): Promise<{ sRGBHex: string }>;
+      })
+    | undefined;
+  clipboardImpl?: Pick<Clipboard, 'writeText' | 'readText'> | undefined;
+  resizeObserverImpl?: typeof ResizeObserver | undefined;
+  onEyeDropperError?: ((reason: string, error?: unknown) => void) | undefined;
+  openEyedropper?: (options?: {
+    signal?: AbortSignal;
+  }) => Promise<string | undefined>;
+  getContrastRatio?: (
+    foreground?: string | WarColorPickerColor,
+    background?: string | WarColorPickerColor,
+  ) => number;
+  getApcaContrast?: (
+    text?: string | WarColorPickerColor,
+    background?: string | WarColorPickerColor,
+  ) => number;
+  checkCompliance?: (
+    ratio?: number,
+    size?: 'normal' | 'large',
+  ) => { ratio: number; AA: boolean; AAA: boolean; nonText: boolean };
+  getHarmony?: (
+    type: 'complementary' | 'analogous' | 'triadic' | 'tetradic',
+  ) => string[];
+  getScale?: (kind: 'tints' | 'shades' | 'tones', steps?: number) => string[];
+  copyScale?: (kind: 'tints' | 'shades' | 'tones') => Promise<string>;
+  simulateCvd?: (
+    type: 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia',
+    severity?: number,
+  ) => string;
+  suggestCompliantColor?: (options?: {
+    target?: number;
+    direction?: 'auto' | 'lighter' | 'darker';
+    background?: string | WarColorPickerColor;
+  }) => string | undefined;
+  swatchSearch?: boolean | undefined;
+  swatchSearchPlaceholder?: string | undefined;
+  swatchFilter?: ((swatch: unknown, query: string) => boolean) | undefined;
+  swatchTemplate?:
+    | ((context: {
+        color: string;
+        label: string | undefined;
+        index: number;
+        selected: boolean;
+        focused: boolean;
+        paletteId: string | undefined;
+      }) => WarColorPickerTemplateResult | string)
+    | undefined;
+  importPalette?: (
+    data: unknown,
+    format: 'material' | 'tailwind' | 'openColor' | 'generic',
+  ) => {
+    palettes: WarColorPickerPalette[];
+    warnings: { path: string; reason: string }[];
+  };
+  paletteDisplay?: 'grid' | 'matrix' | undefined;
+  showScaleHeaders?: boolean | undefined;
+  matrixOrientation?: 'hues-rows' | 'hues-columns' | undefined;
+  tokenSource?: 'object' | 'cssVariables' | undefined;
+  tokenPrefix?: string | undefined;
+  tokenScope?: 'self' | 'document' | undefined;
+  tokenOutput?: 'resolved' | 'reference' | 'both' | undefined;
+  tokenReferenceFormat?: string | undefined;
+  showRecent?: boolean | undefined;
+  recentMax?: number | undefined;
+  recentColors?: string[] | undefined;
+  recentCommitOn?: 'change' | 'swatch' | undefined;
+  recentStorage?:
+    | 'memory'
+    | 'local'
+    | {
+        load: (key: string) => unknown;
+        save: (key: string, payload: unknown) => unknown;
+        clear: (key: string) => unknown;
+      }
+    | undefined;
+  recentStorageKey?: string | undefined;
+  recentLabel?: string | undefined;
+  customLabel?: string | undefined;
+  customSwatches?: (string | WarColorPickerColor)[] | undefined;
+  allowCustomAdd?: boolean | undefined;
+  allowCustomRemove?: boolean | undefined;
+  allowDuplicates?: boolean | undefined;
+  customMax?: number | undefined;
+  clearRecent?: () => void;
+  addCustomSwatch?: (color?: string | WarColorPickerColor) => {
+    ok: boolean;
+    reason?: string;
+  };
+  allowCustomReorder?: boolean | undefined;
+  customStorageKey?: string | undefined;
+  customMergeStrategy?: 'replace' | 'prepend' | 'append' | undefined;
+  customStorage?:
+    | 'local'
+    | {
+        load: (key: string) => unknown;
+        save: (key: string, payload: unknown) => unknown;
+        clear: (key: string) => unknown;
+      }
+    | undefined;
+  migrateStorage?: ((payload: unknown) => unknown) | undefined;
+  moveCustomSwatch?: (from: number, to: number) => boolean;
+  removeCustomSwatch?: (index: number) => boolean;
+  palettes?: WarColorPickerPalette[] | undefined;
+  paletteLayout?: 'groups' | 'tabs' | undefined;
+  collapsibleGroups?: boolean | undefined;
+  activePaletteId?: string | undefined;
+  autoActivateSelectedTab?: boolean | undefined;
+  selectedPaletteId?: string | undefined;
+  swatchTooltip?: boolean | undefined;
+  swatchTooltipDelay?: number | undefined;
+  swatchTooltipFormat?:
+    'label' | 'hex' | ((swatch: unknown, index: number) => string) | undefined;
+  swatchAriaLabel?: ((swatch: unknown, index: number) => string) | undefined;
+  swatchShape?: 'square' | 'rounded' | 'circle' | undefined;
+  swatchSize?: 'sm' | 'md' | 'lg' | number | undefined;
+  swatchGap?: number | undefined;
+  selectedIndicator?: 'check' | 'ring' | 'none' | undefined;
+  indicatorContrastColors?: [string, string] | undefined;
+  showCheckerboard?: boolean | undefined;
+  showNoColor?: boolean | undefined;
+  noColorValue?: string | undefined;
+  noColorLabel?: string | undefined;
+  labelPosition?: 'start' | 'end' | 'left' | 'right' | 'top' | undefined;
+  swatchAlign?: 'start' | 'end' | 'left' | 'right' | 'center' | undefined;
+  toolbarSide?: 'start' | 'end' | 'left' | 'right' | undefined;
+  noColorPosition?: 'start' | 'end' | undefined;
+  allowCustomValue?: boolean | undefined;
+  focusSwatch?: (index: number) => void;
+  channelLabels?: 'short' | 'long' | undefined;
+  alphaFormat?: 'percent' | 'decimal' | undefined;
+  showFormatTable?: boolean | undefined;
+  formatTableFormats?: WarColorPickerFormat[] | undefined;
+  copyFormatter?: ((format: string, text: string) => string) | undefined;
+  emitNone?: boolean | undefined;
+  preserveHueOnAchromatic?: boolean | undefined;
+  outputFormat?: WarColorPickerFormat | undefined;
+  alphaOutput?: WarColorPickerAlphaOutput;
+  alphaPrecision?: number;
+  precision?: WarColorPickerPrecision | undefined;
+  roundingMode?: WarColorPickerRoundingMode;
+  trimTrailingZeros?: boolean;
+  oklchLightnessUnit?: WarColorPickerChannelUnit;
+  preferNamedOutput?: boolean;
+  allowCurrentColor?: boolean;
+  currentColorResolver?: WarColorPickerFormatOptions['currentColorResolver'];
+  namedColorMatch?: 'exact' | 'off';
+  displayMode?: WarColorPickerDisplayMode;
+  variant?: WarColorPickerVariant;
+  showAlpha?: boolean;
+  alphaStep?: number;
+  disabled?: boolean;
+  readonly?: boolean;
+  trigger?: WarColorPickerTrigger;
+  open?: boolean | undefined;
+  defaultOpen?: boolean;
+  closeOnSelect?: boolean;
+  inputFormat?: WarColorPickerFormat;
+  openOnFocus?: boolean;
+  parseInput?: WarColorPickerParser | undefined;
+  triggerSlot?: WarColorPickerRenderer | undefined;
+  anchorElement?: WarColorPickerAnchorElement | undefined;
+  swatchPosition?: WarColorPickerPosition;
+  size?: WarColorPickerSize;
+  panels?: readonly WarColorPickerPanel[] | undefined;
+  panelSlots?: WarColorPickerPanelSlots;
+  panelOrder?: readonly WarColorPickerPanel[];
+  sliderOrientation?: WarColorPickerOrientation;
+  sliderPosition?: WarColorPickerPosition;
+  matchTriggerWidth?: boolean;
+  minPanelWidth?: number;
+  onValueChange?: WarColorPickerValueCallback | undefined;
+  commitMode?: WarColorPickerCommitMode;
+  wheelValueSlider?: boolean;
+  triangleRotation?: WarColorPickerTriangleRotation;
+  ringThickness?: number;
+  keyboardStep?: number;
+  largeStep?: number;
+  axisLockModifier?: WarColorPickerAxisLockModifier;
+  responsive?: boolean;
+  minSize?: number;
+  maxSize?: number;
+  aspectRatio?: string;
+  adaptiveRules?: WarColorPickerAdaptiveRules | undefined;
+  placement?: WarColorPickerPlacement;
+  offset?: number;
+  flip?: boolean;
+  shift?: boolean;
+  portalTarget?: WarColorPickerPortalTarget;
+  sheetHeight?: WarColorPickerSheetHeight;
+  dismissOnSwipe?: boolean;
+  applyLabel?: string;
+  cancelLabel?: string;
   showContrast?: boolean | undefined;
   contrastBackground?: string | WarColorPickerColor | undefined;
   contrastBackgrounds?:
@@ -455,201 +651,6 @@ type NativeElement = HTMLElement & {
   eyedropperFallback?: 'hide' | 'message' | 'source' | undefined;
   eyedropperFallbackSource?: HTMLImageElement | HTMLCanvasElement | undefined;
   eyedropperUnsupportedText?: string | undefined;
-  eyeDropperImpl?:
-    | (new () => {
-        open(o?: { signal?: AbortSignal }): Promise<{ sRGBHex: string }>;
-      })
-    | undefined;
-  clipboardImpl?: Pick<Clipboard, 'writeText' | 'readText'> | undefined;
-  resizeObserverImpl?: typeof ResizeObserver | undefined;
-  onEyeDropperError?: ((reason: string, error?: unknown) => void) | undefined;
-  openEyedropper?: (options?: {
-    signal?: AbortSignal;
-  }) => Promise<string | undefined>;
-  getContrastRatio?: (
-    foreground?: string | WarColorPickerColor,
-    background?: string | WarColorPickerColor,
-  ) => number;
-  getApcaContrast?: (
-    text?: string | WarColorPickerColor,
-    background?: string | WarColorPickerColor,
-  ) => number;
-  checkCompliance?: (
-    ratio?: number,
-    size?: 'normal' | 'large',
-  ) => { ratio: number; AA: boolean; AAA: boolean; nonText: boolean };
-  getHarmony?: (
-    type: 'complementary' | 'analogous' | 'triadic' | 'tetradic',
-  ) => string[];
-  getScale?: (kind: 'tints' | 'shades' | 'tones', steps?: number) => string[];
-  copyScale?: (kind: 'tints' | 'shades' | 'tones') => Promise<string>;
-  simulateCvd?: (
-    type: 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia',
-    severity?: number,
-  ) => string;
-  suggestCompliantColor?: (options?: {
-    target?: number;
-    direction?: 'auto' | 'lighter' | 'darker';
-    background?: string | WarColorPickerColor;
-  }) => string | undefined;
-  swatchSearch?: boolean | undefined;
-  swatchSearchPlaceholder?: string | undefined;
-  swatchFilter?: ((swatch: unknown, query: string) => boolean) | undefined;
-  swatchTemplate?:
-    | ((context: {
-        color: string;
-        label: string | undefined;
-        index: number;
-        selected: boolean;
-        focused: boolean;
-        paletteId: string | undefined;
-      }) => WarColorPickerTemplateResult | string)
-    | undefined;
-  importPalette?: (
-    data: unknown,
-    format: 'material' | 'tailwind' | 'openColor' | 'generic',
-  ) => {
-    palettes: WarColorPickerPalette[];
-    warnings: { path: string; reason: string }[];
-  };
-  paletteDisplay?: 'grid' | 'matrix' | undefined;
-  showScaleHeaders?: boolean | undefined;
-  matrixOrientation?: 'hues-rows' | 'hues-columns' | undefined;
-  tokenSource?: 'object' | 'cssVariables' | undefined;
-  tokenPrefix?: string | undefined;
-  tokenScope?: 'self' | 'document' | undefined;
-  tokenOutput?: 'resolved' | 'reference' | 'both' | undefined;
-  tokenReferenceFormat?: string | undefined;
-  showRecent?: boolean | undefined;
-  recentMax?: number | undefined;
-  recentColors?: string[] | undefined;
-  recentCommitOn?: 'change' | 'swatch' | undefined;
-  recentStorage?:
-    | 'memory'
-    | 'local'
-    | {
-        load: (key: string) => unknown;
-        save: (key: string, payload: unknown) => unknown;
-        clear: (key: string) => unknown;
-      }
-    | undefined;
-  recentStorageKey?: string | undefined;
-  recentLabel?: string | undefined;
-  customLabel?: string | undefined;
-  customSwatches?: (string | WarColorPickerColor)[] | undefined;
-  allowCustomAdd?: boolean | undefined;
-  allowCustomRemove?: boolean | undefined;
-  allowDuplicates?: boolean | undefined;
-  customMax?: number | undefined;
-  clearRecent?: () => void;
-  addCustomSwatch?: (color?: string | WarColorPickerColor) => {
-    ok: boolean;
-    reason?: string;
-  };
-  allowCustomReorder?: boolean | undefined;
-  customStorageKey?: string | undefined;
-  customMergeStrategy?: 'replace' | 'prepend' | 'append' | undefined;
-  customStorage?:
-    | 'local'
-    | {
-        load: (key: string) => unknown;
-        save: (key: string, payload: unknown) => unknown;
-        clear: (key: string) => unknown;
-      }
-    | undefined;
-  migrateStorage?: ((payload: unknown) => unknown) | undefined;
-  moveCustomSwatch?: (from: number, to: number) => boolean;
-  removeCustomSwatch?: (index: number) => boolean;
-  palettes?: WarColorPickerPalette[] | undefined;
-  paletteLayout?: 'groups' | 'tabs' | undefined;
-  collapsibleGroups?: boolean | undefined;
-  activePaletteId?: string | undefined;
-  autoActivateSelectedTab?: boolean | undefined;
-  selectedPaletteId?: string | undefined;
-  swatchTooltip?: boolean | undefined;
-  swatchTooltipDelay?: number | undefined;
-  swatchTooltipFormat?:
-    'label' | 'hex' | ((swatch: unknown, index: number) => string) | undefined;
-  swatchAriaLabel?: ((swatch: unknown, index: number) => string) | undefined;
-  swatchShape?: 'square' | 'rounded' | 'circle' | undefined;
-  swatchSize?: 'sm' | 'md' | 'lg' | number | undefined;
-  swatchGap?: number | undefined;
-  selectedIndicator?: 'check' | 'ring' | 'none' | undefined;
-  indicatorContrastColors?: [string, string] | undefined;
-  showCheckerboard?: boolean | undefined;
-  showNoColor?: boolean | undefined;
-  noColorValue?: string | undefined;
-  noColorLabel?: string | undefined;
-  labelPosition?: 'start' | 'end' | 'left' | 'right' | 'top' | undefined;
-  swatchAlign?: 'start' | 'end' | 'left' | 'right' | 'center' | undefined;
-  toolbarSide?: 'start' | 'end' | 'left' | 'right' | undefined;
-  noColorPosition?: 'start' | 'end' | undefined;
-  allowCustomValue?: boolean | undefined;
-  focusSwatch?: (index: number) => void;
-  channelLabels?: 'short' | 'long' | undefined;
-  alphaFormat?: 'percent' | 'decimal' | undefined;
-  showFormatTable?: boolean | undefined;
-  formatTableFormats?: WarColorPickerFormat[] | undefined;
-  copyFormatter?: ((format: string, text: string) => string) | undefined;
-  emitNone?: boolean | undefined;
-  preserveHueOnAchromatic?: boolean | undefined;
-  outputFormat?: WarColorPickerFormat | undefined;
-  alphaOutput?: WarColorPickerAlphaOutput;
-  alphaPrecision?: number;
-  precision?: WarColorPickerPrecision | undefined;
-  roundingMode?: WarColorPickerRoundingMode;
-  trimTrailingZeros?: boolean;
-  oklchLightnessUnit?: WarColorPickerChannelUnit;
-  preferNamedOutput?: boolean;
-  allowCurrentColor?: boolean;
-  currentColorResolver?: WarColorPickerFormatOptions['currentColorResolver'];
-  namedColorMatch?: 'exact' | 'off';
-  displayMode?: WarColorPickerDisplayMode;
-  variant?: WarColorPickerVariant;
-  showAlpha?: boolean;
-  alphaStep?: number;
-  disabled?: boolean;
-  readonly?: boolean;
-  trigger?: WarColorPickerTrigger;
-  open?: boolean | undefined;
-  defaultOpen?: boolean;
-  closeOnSelect?: boolean;
-  inputFormat?: WarColorPickerFormat;
-  openOnFocus?: boolean;
-  parseInput?: WarColorPickerParser | undefined;
-  triggerSlot?: WarColorPickerRenderer | undefined;
-  anchorElement?: WarColorPickerAnchorElement | undefined;
-  swatchPosition?: WarColorPickerPosition;
-  size?: WarColorPickerSize;
-  panels?: readonly WarColorPickerPanel[] | undefined;
-  panelSlots?: WarColorPickerPanelSlots;
-  panelOrder?: readonly WarColorPickerPanel[];
-  sliderOrientation?: WarColorPickerOrientation;
-  sliderPosition?: WarColorPickerPosition;
-  matchTriggerWidth?: boolean;
-  minPanelWidth?: number;
-  onValueChange?: WarColorPickerValueCallback | undefined;
-  commitMode?: WarColorPickerCommitMode;
-  wheelValueSlider?: boolean;
-  triangleRotation?: WarColorPickerTriangleRotation;
-  ringThickness?: number;
-  keyboardStep?: number;
-  largeStep?: number;
-  axisLockModifier?: WarColorPickerAxisLockModifier;
-  responsive?: boolean;
-  minSize?: number;
-  maxSize?: number;
-  aspectRatio?: string;
-  adaptiveRules?: WarColorPickerAdaptiveRules | undefined;
-  placement?: WarColorPickerPlacement;
-  offset?: number;
-  flip?: boolean;
-  shift?: boolean;
-  portalTarget?: WarColorPickerPortalTarget;
-  sheetHeight?: WarColorPickerSheetHeight;
-  dismissOnSwipe?: boolean;
-  applyLabel?: string;
-  cancelLabel?: string;
 };
 
 @Component({
@@ -824,6 +825,254 @@ export class WarColorPicker implements ControlValueAccessor {
   readonly swatchColumns = input<number | undefined>();
   readonly keyboardWrap = input<'none' | 'row' | 'all' | undefined>();
   readonly swatchOnly = input<boolean | undefined>();
+  readonly eyeDropperImpl = input<
+    | (new () => {
+        open(o?: { signal?: AbortSignal }): Promise<{ sRGBHex: string }>;
+      })
+    | undefined
+  >();
+  readonly clipboardImpl = input<
+    Pick<Clipboard, 'writeText' | 'readText'> | undefined
+  >();
+  readonly resizeObserverImpl = input<typeof ResizeObserver | undefined>();
+  readonly onEyeDropperError = input<
+    ((reason: string, error?: unknown) => void) | undefined
+  >();
+  readonly openEyedropper =
+    input<
+      (options?: { signal?: AbortSignal }) => Promise<string | undefined>
+    >();
+  readonly getContrastRatio =
+    input<
+      (
+        foreground?: string | WarColorPickerColor,
+        background?: string | WarColorPickerColor,
+      ) => number
+    >();
+  readonly getApcaContrast =
+    input<
+      (
+        text?: string | WarColorPickerColor,
+        background?: string | WarColorPickerColor,
+      ) => number
+    >();
+  readonly checkCompliance =
+    input<
+      (
+        ratio?: number,
+        size?: 'normal' | 'large',
+      ) => { ratio: number; AA: boolean; AAA: boolean; nonText: boolean }
+    >();
+  readonly getHarmony =
+    input<
+      (type: 'complementary' | 'analogous' | 'triadic' | 'tetradic') => string[]
+    >();
+  readonly getScale =
+    input<(kind: 'tints' | 'shades' | 'tones', steps?: number) => string[]>();
+  readonly copyScale =
+    input<(kind: 'tints' | 'shades' | 'tones') => Promise<string>>();
+  readonly simulateCvd =
+    input<
+      (
+        type: 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia',
+        severity?: number,
+      ) => string
+    >();
+  readonly suggestCompliantColor =
+    input<
+      (options?: {
+        target?: number;
+        direction?: 'auto' | 'lighter' | 'darker';
+        background?: string | WarColorPickerColor;
+      }) => string | undefined
+    >();
+  readonly swatchSearch = input<boolean | undefined>();
+  readonly swatchSearchPlaceholder = input<string | undefined>();
+  readonly swatchFilter = input<
+    ((swatch: unknown, query: string) => boolean) | undefined
+  >();
+  readonly swatchTemplate = input<
+    | ((context: {
+        color: string;
+        label: string | undefined;
+        index: number;
+        selected: boolean;
+        focused: boolean;
+        paletteId: string | undefined;
+      }) => WarColorPickerTemplateResult | string)
+    | undefined
+  >();
+  readonly importPalette = input<
+    (
+      data: unknown,
+      format: 'material' | 'tailwind' | 'openColor' | 'generic',
+    ) => {
+      palettes: WarColorPickerPalette[];
+      warnings: { path: string; reason: string }[];
+    }
+  >();
+  readonly paletteDisplay = input<'grid' | 'matrix' | undefined>();
+  readonly showScaleHeaders = input<boolean | undefined>();
+  readonly matrixOrientation = input<
+    'hues-rows' | 'hues-columns' | undefined
+  >();
+  readonly tokenSource = input<'object' | 'cssVariables' | undefined>();
+  readonly tokenPrefix = input<string | undefined>();
+  readonly tokenScope = input<'self' | 'document' | undefined>();
+  readonly tokenOutput = input<'resolved' | 'reference' | 'both' | undefined>();
+  readonly tokenReferenceFormat = input<string | undefined>();
+  readonly showRecent = input<boolean | undefined>();
+  readonly recentMax = input<number | undefined>();
+  readonly recentColors = input<string[] | undefined>();
+  readonly recentCommitOn = input<'change' | 'swatch' | undefined>();
+  readonly recentStorage = input<
+    | 'memory'
+    | 'local'
+    | {
+        load: (key: string) => unknown;
+        save: (key: string, payload: unknown) => unknown;
+        clear: (key: string) => unknown;
+      }
+    | undefined
+  >();
+  readonly recentStorageKey = input<string | undefined>();
+  readonly recentLabel = input<string | undefined>();
+  readonly customLabel = input<string | undefined>();
+  readonly customSwatches = input<
+    (string | WarColorPickerColor)[] | undefined
+  >();
+  readonly allowCustomAdd = input<boolean | undefined>();
+  readonly allowCustomRemove = input<boolean | undefined>();
+  readonly allowDuplicates = input<boolean | undefined>();
+  readonly customMax = input<number | undefined>();
+  readonly clearRecent = input<() => void>();
+  readonly addCustomSwatch = input<
+    (color?: string | WarColorPickerColor) => {
+      ok: boolean;
+      reason?: string;
+    }
+  >();
+  readonly allowCustomReorder = input<boolean | undefined>();
+  readonly customStorageKey = input<string | undefined>();
+  readonly customMergeStrategy = input<
+    'replace' | 'prepend' | 'append' | undefined
+  >();
+  readonly customStorage = input<
+    | 'local'
+    | {
+        load: (key: string) => unknown;
+        save: (key: string, payload: unknown) => unknown;
+        clear: (key: string) => unknown;
+      }
+    | undefined
+  >();
+  readonly migrateStorage = input<
+    ((payload: unknown) => unknown) | undefined
+  >();
+  readonly moveCustomSwatch = input<(from: number, to: number) => boolean>();
+  readonly removeCustomSwatch = input<(index: number) => boolean>();
+  readonly palettes = input<WarColorPickerPalette[] | undefined>();
+  readonly paletteLayout = input<'groups' | 'tabs' | undefined>();
+  readonly collapsibleGroups = input<boolean | undefined>();
+  readonly activePaletteId = input<string | undefined>();
+  readonly autoActivateSelectedTab = input<boolean | undefined>();
+  readonly selectedPaletteId = input<string | undefined>();
+  readonly swatchTooltip = input<boolean | undefined>();
+  readonly swatchTooltipDelay = input<number | undefined>();
+  readonly swatchTooltipFormat = input<
+    'label' | 'hex' | ((swatch: unknown, index: number) => string) | undefined
+  >();
+  readonly swatchAriaLabel = input<
+    ((swatch: unknown, index: number) => string) | undefined
+  >();
+  readonly swatchShape = input<'square' | 'rounded' | 'circle' | undefined>();
+  readonly swatchSize = input<'sm' | 'md' | 'lg' | number | undefined>();
+  readonly swatchGap = input<number | undefined>();
+  readonly selectedIndicator = input<'check' | 'ring' | 'none' | undefined>();
+  readonly indicatorContrastColors = input<[string, string] | undefined>();
+  readonly showCheckerboard = input<boolean | undefined>();
+  readonly showNoColor = input<boolean | undefined>();
+  readonly noColorValue = input<string | undefined>();
+  readonly noColorLabel = input<string | undefined>();
+  readonly labelPosition = input<
+    'start' | 'end' | 'left' | 'right' | 'top' | undefined
+  >();
+  readonly swatchAlign = input<
+    'start' | 'end' | 'left' | 'right' | 'center' | undefined
+  >();
+  readonly toolbarSide = input<
+    'start' | 'end' | 'left' | 'right' | undefined
+  >();
+  readonly noColorPosition = input<'start' | 'end' | undefined>();
+  readonly allowCustomValue = input<boolean | undefined>();
+  readonly focusSwatch = input<(index: number) => void>();
+  readonly channelLabels = input<'short' | 'long' | undefined>();
+  readonly alphaFormat = input<'percent' | 'decimal' | undefined>();
+  readonly showFormatTable = input<boolean | undefined>();
+  readonly formatTableFormats = input<WarColorPickerFormat[] | undefined>();
+  readonly copyFormatter = input<
+    ((format: string, text: string) => string) | undefined
+  >();
+  readonly emitNone = input<boolean | undefined>();
+  readonly preserveHueOnAchromatic = input<boolean | undefined>();
+  readonly outputFormat = input<WarColorPickerFormat | undefined>();
+  readonly alphaOutput = input<WarColorPickerAlphaOutput>();
+  readonly alphaPrecision = input<number>();
+  readonly precision = input<WarColorPickerPrecision | undefined>();
+  readonly roundingMode = input<WarColorPickerRoundingMode>();
+  readonly trimTrailingZeros = input<boolean>();
+  readonly oklchLightnessUnit = input<WarColorPickerChannelUnit>();
+  readonly preferNamedOutput = input<boolean>();
+  readonly allowCurrentColor = input<boolean>();
+  readonly currentColorResolver =
+    input<WarColorPickerFormatOptions['currentColorResolver']>();
+  readonly namedColorMatch = input<'exact' | 'off'>();
+  readonly displayMode = input<WarColorPickerDisplayMode>();
+  readonly variant = input<WarColorPickerVariant>();
+  readonly showAlpha = input<boolean>();
+  readonly alphaStep = input<number>();
+  readonly disabled = input<boolean>();
+  readonly readonly = input<boolean>();
+  readonly trigger = input<WarColorPickerTrigger>();
+  readonly open = input<boolean | undefined>();
+  readonly defaultOpen = input<boolean>();
+  readonly closeOnSelect = input<boolean>();
+  readonly inputFormat = input<WarColorPickerFormat>();
+  readonly openOnFocus = input<boolean>();
+  readonly parseInput = input<WarColorPickerParser | undefined>();
+  readonly triggerSlot = input<WarColorPickerRenderer | undefined>();
+  readonly anchorElement = input<WarColorPickerAnchorElement | undefined>();
+  readonly swatchPosition = input<WarColorPickerPosition>();
+  readonly size = input<WarColorPickerSize>();
+  readonly panels = input<readonly WarColorPickerPanel[] | undefined>();
+  readonly panelSlots = input<WarColorPickerPanelSlots>();
+  readonly panelOrder = input<readonly WarColorPickerPanel[]>();
+  readonly sliderOrientation = input<WarColorPickerOrientation>();
+  readonly sliderPosition = input<WarColorPickerPosition>();
+  readonly matchTriggerWidth = input<boolean>();
+  readonly minPanelWidth = input<number>();
+  readonly onValueChange = input<WarColorPickerValueCallback | undefined>();
+  readonly commitMode = input<WarColorPickerCommitMode>();
+  readonly wheelValueSlider = input<boolean>();
+  readonly triangleRotation = input<WarColorPickerTriangleRotation>();
+  readonly ringThickness = input<number>();
+  readonly keyboardStep = input<number>();
+  readonly largeStep = input<number>();
+  readonly axisLockModifier = input<WarColorPickerAxisLockModifier>();
+  readonly responsive = input<boolean>();
+  readonly minSize = input<number>();
+  readonly maxSize = input<number>();
+  readonly aspectRatio = input<string>();
+  readonly adaptiveRules = input<WarColorPickerAdaptiveRules | undefined>();
+  readonly placement = input<WarColorPickerPlacement>();
+  readonly offset = input<number>();
+  readonly flip = input<boolean>();
+  readonly shift = input<boolean>();
+  readonly portalTarget = input<WarColorPickerPortalTarget>();
+  readonly sheetHeight = input<WarColorPickerSheetHeight>();
+  readonly dismissOnSwipe = input<boolean>();
+  readonly applyLabel = input<string>();
+  readonly cancelLabel = input<string>();
   readonly showContrast = input<boolean | undefined>();
   readonly contrastBackground = input<
     string | WarColorPickerColor | undefined
@@ -1158,254 +1407,6 @@ export class WarColorPicker implements ControlValueAccessor {
     HTMLImageElement | HTMLCanvasElement | undefined
   >();
   readonly eyedropperUnsupportedText = input<string | undefined>();
-  readonly eyeDropperImpl = input<
-    | (new () => {
-        open(o?: { signal?: AbortSignal }): Promise<{ sRGBHex: string }>;
-      })
-    | undefined
-  >();
-  readonly clipboardImpl = input<
-    Pick<Clipboard, 'writeText' | 'readText'> | undefined
-  >();
-  readonly resizeObserverImpl = input<typeof ResizeObserver | undefined>();
-  readonly onEyeDropperError = input<
-    ((reason: string, error?: unknown) => void) | undefined
-  >();
-  readonly openEyedropper =
-    input<
-      (options?: { signal?: AbortSignal }) => Promise<string | undefined>
-    >();
-  readonly getContrastRatio =
-    input<
-      (
-        foreground?: string | WarColorPickerColor,
-        background?: string | WarColorPickerColor,
-      ) => number
-    >();
-  readonly getApcaContrast =
-    input<
-      (
-        text?: string | WarColorPickerColor,
-        background?: string | WarColorPickerColor,
-      ) => number
-    >();
-  readonly checkCompliance =
-    input<
-      (
-        ratio?: number,
-        size?: 'normal' | 'large',
-      ) => { ratio: number; AA: boolean; AAA: boolean; nonText: boolean }
-    >();
-  readonly getHarmony =
-    input<
-      (type: 'complementary' | 'analogous' | 'triadic' | 'tetradic') => string[]
-    >();
-  readonly getScale =
-    input<(kind: 'tints' | 'shades' | 'tones', steps?: number) => string[]>();
-  readonly copyScale =
-    input<(kind: 'tints' | 'shades' | 'tones') => Promise<string>>();
-  readonly simulateCvd =
-    input<
-      (
-        type: 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia',
-        severity?: number,
-      ) => string
-    >();
-  readonly suggestCompliantColor =
-    input<
-      (options?: {
-        target?: number;
-        direction?: 'auto' | 'lighter' | 'darker';
-        background?: string | WarColorPickerColor;
-      }) => string | undefined
-    >();
-  readonly swatchSearch = input<boolean | undefined>();
-  readonly swatchSearchPlaceholder = input<string | undefined>();
-  readonly swatchFilter = input<
-    ((swatch: unknown, query: string) => boolean) | undefined
-  >();
-  readonly swatchTemplate = input<
-    | ((context: {
-        color: string;
-        label: string | undefined;
-        index: number;
-        selected: boolean;
-        focused: boolean;
-        paletteId: string | undefined;
-      }) => WarColorPickerTemplateResult | string)
-    | undefined
-  >();
-  readonly importPalette = input<
-    (
-      data: unknown,
-      format: 'material' | 'tailwind' | 'openColor' | 'generic',
-    ) => {
-      palettes: WarColorPickerPalette[];
-      warnings: { path: string; reason: string }[];
-    }
-  >();
-  readonly paletteDisplay = input<'grid' | 'matrix' | undefined>();
-  readonly showScaleHeaders = input<boolean | undefined>();
-  readonly matrixOrientation = input<
-    'hues-rows' | 'hues-columns' | undefined
-  >();
-  readonly tokenSource = input<'object' | 'cssVariables' | undefined>();
-  readonly tokenPrefix = input<string | undefined>();
-  readonly tokenScope = input<'self' | 'document' | undefined>();
-  readonly tokenOutput = input<'resolved' | 'reference' | 'both' | undefined>();
-  readonly tokenReferenceFormat = input<string | undefined>();
-  readonly showRecent = input<boolean | undefined>();
-  readonly recentMax = input<number | undefined>();
-  readonly recentColors = input<string[] | undefined>();
-  readonly recentCommitOn = input<'change' | 'swatch' | undefined>();
-  readonly recentStorage = input<
-    | 'memory'
-    | 'local'
-    | {
-        load: (key: string) => unknown;
-        save: (key: string, payload: unknown) => unknown;
-        clear: (key: string) => unknown;
-      }
-    | undefined
-  >();
-  readonly recentStorageKey = input<string | undefined>();
-  readonly recentLabel = input<string | undefined>();
-  readonly customLabel = input<string | undefined>();
-  readonly customSwatches = input<
-    (string | WarColorPickerColor)[] | undefined
-  >();
-  readonly allowCustomAdd = input<boolean | undefined>();
-  readonly allowCustomRemove = input<boolean | undefined>();
-  readonly allowDuplicates = input<boolean | undefined>();
-  readonly customMax = input<number | undefined>();
-  readonly clearRecent = input<() => void>();
-  readonly addCustomSwatch = input<
-    (color?: string | WarColorPickerColor) => {
-      ok: boolean;
-      reason?: string;
-    }
-  >();
-  readonly allowCustomReorder = input<boolean | undefined>();
-  readonly customStorageKey = input<string | undefined>();
-  readonly customMergeStrategy = input<
-    'replace' | 'prepend' | 'append' | undefined
-  >();
-  readonly customStorage = input<
-    | 'local'
-    | {
-        load: (key: string) => unknown;
-        save: (key: string, payload: unknown) => unknown;
-        clear: (key: string) => unknown;
-      }
-    | undefined
-  >();
-  readonly migrateStorage = input<
-    ((payload: unknown) => unknown) | undefined
-  >();
-  readonly moveCustomSwatch = input<(from: number, to: number) => boolean>();
-  readonly removeCustomSwatch = input<(index: number) => boolean>();
-  readonly palettes = input<WarColorPickerPalette[] | undefined>();
-  readonly paletteLayout = input<'groups' | 'tabs' | undefined>();
-  readonly collapsibleGroups = input<boolean | undefined>();
-  readonly activePaletteId = input<string | undefined>();
-  readonly autoActivateSelectedTab = input<boolean | undefined>();
-  readonly selectedPaletteId = input<string | undefined>();
-  readonly swatchTooltip = input<boolean | undefined>();
-  readonly swatchTooltipDelay = input<number | undefined>();
-  readonly swatchTooltipFormat = input<
-    'label' | 'hex' | ((swatch: unknown, index: number) => string) | undefined
-  >();
-  readonly swatchAriaLabel = input<
-    ((swatch: unknown, index: number) => string) | undefined
-  >();
-  readonly swatchShape = input<'square' | 'rounded' | 'circle' | undefined>();
-  readonly swatchSize = input<'sm' | 'md' | 'lg' | number | undefined>();
-  readonly swatchGap = input<number | undefined>();
-  readonly selectedIndicator = input<'check' | 'ring' | 'none' | undefined>();
-  readonly indicatorContrastColors = input<[string, string] | undefined>();
-  readonly showCheckerboard = input<boolean | undefined>();
-  readonly showNoColor = input<boolean | undefined>();
-  readonly noColorValue = input<string | undefined>();
-  readonly noColorLabel = input<string | undefined>();
-  readonly labelPosition = input<
-    'start' | 'end' | 'left' | 'right' | 'top' | undefined
-  >();
-  readonly swatchAlign = input<
-    'start' | 'end' | 'left' | 'right' | 'center' | undefined
-  >();
-  readonly toolbarSide = input<
-    'start' | 'end' | 'left' | 'right' | undefined
-  >();
-  readonly noColorPosition = input<'start' | 'end' | undefined>();
-  readonly allowCustomValue = input<boolean | undefined>();
-  readonly focusSwatch = input<(index: number) => void>();
-  readonly channelLabels = input<'short' | 'long' | undefined>();
-  readonly alphaFormat = input<'percent' | 'decimal' | undefined>();
-  readonly showFormatTable = input<boolean | undefined>();
-  readonly formatTableFormats = input<WarColorPickerFormat[] | undefined>();
-  readonly copyFormatter = input<
-    ((format: string, text: string) => string) | undefined
-  >();
-  readonly emitNone = input<boolean | undefined>();
-  readonly preserveHueOnAchromatic = input<boolean | undefined>();
-  readonly outputFormat = input<WarColorPickerFormat | undefined>();
-  readonly alphaOutput = input<WarColorPickerAlphaOutput>();
-  readonly alphaPrecision = input<number>();
-  readonly precision = input<WarColorPickerPrecision | undefined>();
-  readonly roundingMode = input<WarColorPickerRoundingMode>();
-  readonly trimTrailingZeros = input<boolean>();
-  readonly oklchLightnessUnit = input<WarColorPickerChannelUnit>();
-  readonly preferNamedOutput = input<boolean>();
-  readonly allowCurrentColor = input<boolean>();
-  readonly currentColorResolver =
-    input<WarColorPickerFormatOptions['currentColorResolver']>();
-  readonly namedColorMatch = input<'exact' | 'off'>();
-  readonly displayMode = input<WarColorPickerDisplayMode>();
-  readonly variant = input<WarColorPickerVariant>();
-  readonly showAlpha = input<boolean>();
-  readonly alphaStep = input<number>();
-  readonly disabled = input<boolean>();
-  readonly readonly = input<boolean>();
-  readonly trigger = input<WarColorPickerTrigger>();
-  readonly open = input<boolean | undefined>();
-  readonly defaultOpen = input<boolean>();
-  readonly closeOnSelect = input<boolean>();
-  readonly inputFormat = input<WarColorPickerFormat>();
-  readonly openOnFocus = input<boolean>();
-  readonly parseInput = input<WarColorPickerParser | undefined>();
-  readonly triggerSlot = input<WarColorPickerRenderer | undefined>();
-  readonly anchorElement = input<WarColorPickerAnchorElement | undefined>();
-  readonly swatchPosition = input<WarColorPickerPosition>();
-  readonly size = input<WarColorPickerSize>();
-  readonly panels = input<readonly WarColorPickerPanel[] | undefined>();
-  readonly panelSlots = input<WarColorPickerPanelSlots>();
-  readonly panelOrder = input<readonly WarColorPickerPanel[]>();
-  readonly sliderOrientation = input<WarColorPickerOrientation>();
-  readonly sliderPosition = input<WarColorPickerPosition>();
-  readonly matchTriggerWidth = input<boolean>();
-  readonly minPanelWidth = input<number>();
-  readonly onValueChange = input<WarColorPickerValueCallback | undefined>();
-  readonly commitMode = input<WarColorPickerCommitMode>();
-  readonly wheelValueSlider = input<boolean>();
-  readonly triangleRotation = input<WarColorPickerTriangleRotation>();
-  readonly ringThickness = input<number>();
-  readonly keyboardStep = input<number>();
-  readonly largeStep = input<number>();
-  readonly axisLockModifier = input<WarColorPickerAxisLockModifier>();
-  readonly responsive = input<boolean>();
-  readonly minSize = input<number>();
-  readonly maxSize = input<number>();
-  readonly aspectRatio = input<string>();
-  readonly adaptiveRules = input<WarColorPickerAdaptiveRules | undefined>();
-  readonly placement = input<WarColorPickerPlacement>();
-  readonly offset = input<number>();
-  readonly flip = input<boolean>();
-  readonly shift = input<boolean>();
-  readonly portalTarget = input<WarColorPickerPortalTarget>();
-  readonly sheetHeight = input<WarColorPickerSheetHeight>();
-  readonly dismissOnSwipe = input<boolean>();
-  readonly applyLabel = input<string>();
-  readonly cancelLabel = input<string>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -1413,1043 +1414,505 @@ export class WarColorPicker implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const value = this.value() ?? this.formValue();
-      if (value !== undefined) control.value = value;
-      const defaultValue = this.defaultValue();
-      if (defaultValue !== undefined) control.defaultValue = defaultValue;
-      const format = this.format();
-      if (format !== undefined) control.format = format;
-      const hexLength = this.hexLength();
-      if (hexLength !== undefined) control.hexLength = hexLength;
-      const hexCase = this.hexCase();
-      if (hexCase !== undefined) control.hexCase = hexCase;
-      const hexPrefix = this.hexPrefix();
-      if (hexPrefix !== undefined) control.hexPrefix = hexPrefix;
-      const rgbSyntax = this.rgbSyntax();
-      if (rgbSyntax !== undefined) control.rgbSyntax = rgbSyntax;
-      const rgbChannelUnit = this.rgbChannelUnit();
-      if (rgbChannelUnit !== undefined) control.rgbChannelUnit = rgbChannelUnit;
-      const alphaUnit = this.alphaUnit();
-      if (alphaUnit !== undefined) control.alphaUnit = alphaUnit;
-      const hueUnit = this.hueUnit();
-      if (hueUnit !== undefined) control.hueUnit = hueUnit;
-      const hslSyntax = this.hslSyntax();
-      if (hslSyntax !== undefined) control.hslSyntax = hslSyntax;
-      const hsvLabel = this.hsvLabel();
-      if (hsvLabel !== undefined) control.hsvLabel = hsvLabel;
-      const hsvStringTemplate = this.hsvStringTemplate();
-      if (hsvStringTemplate !== undefined)
-        control.hsvStringTemplate = hsvStringTemplate;
-      const formats = this.formats();
-      if (formats !== undefined) control.formats = formats;
-      const showFormatSwitcher = this.showFormatSwitcher();
-      if (showFormatSwitcher !== undefined)
-        control.showFormatSwitcher = showFormatSwitcher;
-      const formatSwitcherVariant = this.formatSwitcherVariant();
-      if (formatSwitcherVariant !== undefined)
-        control.formatSwitcherVariant = formatSwitcherVariant;
-      const getValue = this.getValue();
-      if (getValue !== undefined) control.getValue = getValue;
-      const onGamutChange = this.onGamutChange();
-      if (onGamutChange !== undefined) control.onGamutChange = onGamutChange;
-      const cmykConverter = this.cmykConverter();
-      if (cmykConverter !== undefined) control.cmykConverter = cmykConverter;
-      const cmykStringTemplate = this.cmykStringTemplate();
-      if (cmykStringTemplate !== undefined)
-        control.cmykStringTemplate = cmykStringTemplate;
-      const showApproximationNotice = this.showApproximationNotice();
-      if (showApproximationNotice !== undefined)
-        control.showApproximationNotice = showApproximationNotice;
-      const acceptedSyntax = this.acceptedSyntax();
-      if (acceptedSyntax !== undefined) control.acceptedSyntax = acceptedSyntax;
-      const onParseError = this.onParseError();
-      if (onParseError !== undefined) control.onParseError = onParseError;
-      const valueType = this.valueType();
-      if (valueType !== undefined) control.valueType = valueType;
-      const serialize = this.serialize();
-      if (serialize !== undefined) control.serialize = serialize;
-      const deserialize = this.deserialize();
-      if (deserialize !== undefined) control.deserialize = deserialize;
-      const onError = this.onError();
-      if (onError !== undefined) control.onError = onError;
-      const roundOnlyOnOutput = this.roundOnlyOnOutput();
-      if (roundOnlyOnOutput !== undefined)
-        control.roundOnlyOnOutput = roundOnlyOnOutput;
-      const workingGamut = this.workingGamut();
-      if (workingGamut !== undefined) control.workingGamut = workingGamut;
-      const detectDisplayGamut = this.detectDisplayGamut();
-      if (detectDisplayGamut !== undefined)
-        control.detectDisplayGamut = detectDisplayGamut;
-      const onDisplayGamutDetected = this.onDisplayGamutDetected();
-      if (onDisplayGamutDetected !== undefined)
-        control.onDisplayGamutDetected = onDisplayGamutDetected;
-      const fallbackFormat = this.fallbackFormat();
-      if (fallbackFormat !== undefined) control.fallbackFormat = fallbackFormat;
-      const gamutCheck = this.gamutCheck();
-      if (gamutCheck !== undefined) control.gamutCheck = gamutCheck;
-      const showGamutWarning = this.showGamutWarning();
-      if (showGamutWarning !== undefined)
-        control.showGamutWarning = showGamutWarning;
-      const gamutDistanceMetric = this.gamutDistanceMetric();
-      if (gamutDistanceMetric !== undefined)
-        control.gamutDistanceMetric = gamutDistanceMetric;
-      const gamutMap = this.gamutMap();
-      if (gamutMap !== undefined) control.gamutMap = gamutMap;
-      const gamutMapTarget = this.gamutMapTarget();
-      if (gamutMapTarget !== undefined) control.gamutMapTarget = gamutMapTarget;
-      const customGamutMapper = this.customGamutMapper();
-      if (customGamutMapper !== undefined)
-        control.customGamutMapper = customGamutMapper;
-      const mapOn = this.mapOn();
-      if (mapOn !== undefined) control.mapOn = mapOn;
-      const showHexField = this.showHexField();
-      if (showHexField !== undefined) control.showHexField = showHexField;
-      const hexFieldLabel = this.hexFieldLabel();
-      if (hexFieldLabel !== undefined) control.hexFieldLabel = hexFieldLabel;
-      const commitOn = this.commitOn();
-      if (commitOn !== undefined) control.commitOn = commitOn;
-      const submitOnEnter = this.submitOnEnter();
-      if (submitOnEnter !== undefined) control.submitOnEnter = submitOnEnter;
-      const showChannelFields = this.showChannelFields();
-      if (showChannelFields !== undefined)
-        control.showChannelFields = showChannelFields;
-      const channelModel = this.channelModel();
-      if (channelModel !== undefined) control.channelModel = channelModel;
-      const showSteppers = this.showSteppers();
-      if (showSteppers !== undefined) control.showSteppers = showSteppers;
-      const step = this.step();
-      if (step !== undefined) control.step = step;
-      const stepRepeatDelay = this.stepRepeatDelay();
-      if (stepRepeatDelay !== undefined)
-        control.stepRepeatDelay = stepRepeatDelay;
-      const stepRepeatInterval = this.stepRepeatInterval();
-      if (stepRepeatInterval !== undefined)
-        control.stepRepeatInterval = stepRepeatInterval;
-      const shiftStepMultiplier = this.shiftStepMultiplier();
-      if (shiftStepMultiplier !== undefined)
-        control.shiftStepMultiplier = shiftStepMultiplier;
-      const altStepMultiplier = this.altStepMultiplier();
-      if (altStepMultiplier !== undefined)
-        control.altStepMultiplier = altStepMultiplier;
-      const pageStep = this.pageStep();
-      if (pageStep !== undefined) control.pageStep = pageStep;
-      const scrubbable = this.scrubbable();
-      if (scrubbable !== undefined) control.scrubbable = scrubbable;
-      const pointerLock = this.pointerLock();
-      if (pointerLock !== undefined) control.pointerLock = pointerLock;
-      const scrubSensitivity = this.scrubSensitivity();
-      if (scrubSensitivity !== undefined)
-        control.scrubSensitivity = scrubSensitivity;
-      const channelUnits = this.channelUnits();
-      if (channelUnits !== undefined) control.channelUnits = channelUnits;
-      const allowUnitSuffix = this.allowUnitSuffix();
-      if (allowUnitSuffix !== undefined)
-        control.allowUnitSuffix = allowUnitSuffix;
-      const outOfRange = this.outOfRange();
-      if (outOfRange !== undefined) control.outOfRange = outOfRange;
-      const hueWrap = this.hueWrap();
-      if (hueWrap !== undefined) control.hueWrap = hueWrap;
-      const invalidBehavior = this.invalidBehavior();
-      if (invalidBehavior !== undefined)
-        control.invalidBehavior = invalidBehavior;
-      const showValidation = this.showValidation();
-      if (showValidation !== undefined) control.showValidation = showValidation;
-      const validate = this.validate();
-      if (validate !== undefined) control.validate = validate;
-      const validationMessages = this.validationMessages();
-      if (validationMessages !== undefined)
-        control.validationMessages = validationMessages;
-      const hexHashPrefix = this.hexHashPrefix();
-      if (hexHashPrefix !== undefined) control.hexHashPrefix = hexHashPrefix;
-      const hexShorthandOutput = this.hexShorthandOutput();
-      if (hexShorthandOutput !== undefined)
-        control.hexShorthandOutput = hexShorthandOutput;
-      const forceAlphaHex = this.forceAlphaHex();
-      if (forceAlphaHex !== undefined) control.forceAlphaHex = forceAlphaHex;
-      const revert = this.revert();
-      if (revert !== undefined) control.revert = revert;
-      const tolerantParsing = this.tolerantParsing();
-      if (tolerantParsing !== undefined)
-        control.tolerantParsing = tolerantParsing;
-      const acceptFormats = this.acceptFormats();
-      if (acceptFormats !== undefined) control.acceptFormats = acceptFormats;
-      const strictParsing = this.strictParsing();
-      if (strictParsing !== undefined) control.strictParsing = strictParsing;
-      const parseColor = this.parseColor();
-      if (parseColor !== undefined) control.parseColor = parseColor;
-      const smartChannelPaste = this.smartChannelPaste();
-      if (smartChannelPaste !== undefined)
-        control.smartChannelPaste = smartChannelPaste;
-      const updateMode = this.updateMode();
-      if (updateMode !== undefined) control.updateMode = updateMode;
-      const debounceMs = this.debounceMs();
-      if (debounceMs !== undefined) control.debounceMs = debounceMs;
-      const showCopyButton = this.showCopyButton();
-      if (showCopyButton !== undefined) control.showCopyButton = showCopyButton;
-      const copyFormat = this.copyFormat();
-      if (copyFormat !== undefined) control.copyFormat = copyFormat;
-      const copyFormats = this.copyFormats();
-      if (copyFormats !== undefined) control.copyFormats = copyFormats;
-      const showPasteButton = this.showPasteButton();
-      if (showPasteButton !== undefined)
-        control.showPasteButton = showPasteButton;
-      const pasteShortcut = this.pasteShortcut();
-      if (pasteShortcut !== undefined) control.pasteShortcut = pasteShortcut;
-      const clipboardReadPermission = this.clipboardReadPermission();
-      if (clipboardReadPermission !== undefined)
-        control.clipboardReadPermission = clipboardReadPermission;
-      const copy = this.copy();
-      if (copy !== undefined) control.copy = copy;
-      const paste = this.paste();
-      if (paste !== undefined) control.paste = paste;
-      const displayPrecision = this.displayPrecision();
-      if (displayPrecision !== undefined)
-        control.displayPrecision = displayPrecision;
-      const allowExpressions = this.allowExpressions();
-      if (allowExpressions !== undefined)
-        control.allowExpressions = allowExpressions;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const numberFormat = this.numberFormat();
-      if (numberFormat !== undefined) control.numberFormat = numberFormat;
-      const gamut = this.gamut();
-      if (gamut !== undefined) control.gamut = gamut;
-      const gamutMapping = this.gamutMapping();
-      if (gamutMapping !== undefined) control.gamutMapping = gamutMapping;
-      const preserveOriginalInput = this.preserveOriginalInput();
-      if (preserveOriginalInput !== undefined)
-        control.preserveOriginalInput = preserveOriginalInput;
-      const parsers = this.parsers();
-      if (parsers !== undefined) control.parsers = parsers;
-      const formatters = this.formatters();
-      if (formatters !== undefined) control.formatters = formatters;
-      const registerParser = this.registerParser();
-      if (registerParser !== undefined) control.registerParser = registerParser;
-      const registerFormatter = this.registerFormatter();
-      if (registerFormatter !== undefined)
-        control.registerFormatter = registerFormatter;
-      const swatches = this.swatches();
-      if (swatches !== undefined) control.swatches = swatches;
-      const swatchColumns = this.swatchColumns();
-      if (swatchColumns !== undefined) control.swatchColumns = swatchColumns;
-      const keyboardWrap = this.keyboardWrap();
-      if (keyboardWrap !== undefined) control.keyboardWrap = keyboardWrap;
-      const swatchOnly = this.swatchOnly();
-      if (swatchOnly !== undefined) control.swatchOnly = swatchOnly;
-      const showContrast = this.showContrast();
-      if (showContrast !== undefined) control.showContrast = showContrast;
-      const contrastBackground = this.contrastBackground();
-      if (contrastBackground !== undefined)
-        control.contrastBackground = contrastBackground;
-      const contrastBackgrounds = this.contrastBackgrounds();
-      if (contrastBackgrounds !== undefined)
-        control.contrastBackgrounds = contrastBackgrounds;
-      const contrastBackdrop = this.contrastBackdrop();
-      if (contrastBackdrop !== undefined)
-        control.contrastBackdrop = contrastBackdrop;
-      const contrastPrecision = this.contrastPrecision();
-      if (contrastPrecision !== undefined)
-        control.contrastPrecision = contrastPrecision;
-      const contrastRole = this.contrastRole();
-      if (contrastRole !== undefined) control.contrastRole = contrastRole;
-      const contrastAlphaMode = this.contrastAlphaMode();
-      if (contrastAlphaMode !== undefined)
-        control.contrastAlphaMode = contrastAlphaMode;
-      const contrastLevels = this.contrastLevels();
-      if (contrastLevels !== undefined) control.contrastLevels = contrastLevels;
-      const contrastTextSize = this.contrastTextSize();
-      if (contrastTextSize !== undefined)
-        control.contrastTextSize = contrastTextSize;
-      const showContrastBadges = this.showContrastBadges();
-      if (showContrastBadges !== undefined)
-        control.showContrastBadges = showContrastBadges;
-      const badgeRenderer = this.badgeRenderer();
-      if (badgeRenderer !== undefined) control.badgeRenderer = badgeRenderer;
-      const apca = this.apca();
-      if (apca !== undefined) control.apca = apca;
-      const contrastOverlay = this.contrastOverlay();
-      if (contrastOverlay !== undefined)
-        control.contrastOverlay = contrastOverlay;
-      const contrastOverlayLevel = this.contrastOverlayLevel();
-      if (contrastOverlayLevel !== undefined)
-        control.contrastOverlayLevel = contrastOverlayLevel;
-      const contrastOverlayStyle = this.contrastOverlayStyle();
-      if (contrastOverlayStyle !== undefined)
-        control.contrastOverlayStyle = contrastOverlayStyle;
-      const contrastOverlayResolution = this.contrastOverlayResolution();
-      if (contrastOverlayResolution !== undefined)
-        control.contrastOverlayResolution = contrastOverlayResolution;
-      const contrastOverlayAlgorithm = this.contrastOverlayAlgorithm();
-      if (contrastOverlayAlgorithm !== undefined)
-        control.contrastOverlayAlgorithm = contrastOverlayAlgorithm;
-      const contrastOverlayTarget = this.contrastOverlayTarget();
-      if (contrastOverlayTarget !== undefined)
-        control.contrastOverlayTarget = contrastOverlayTarget;
-      const contrastOverlayCompare = this.contrastOverlayCompare();
-      if (contrastOverlayCompare !== undefined)
-        control.contrastOverlayCompare = contrastOverlayCompare;
-      const mode = this.mode();
-      if (mode !== undefined) control.mode = mode;
-      const allowedModes = this.allowedModes();
-      if (allowedModes !== undefined) control.allowedModes = allowedModes;
-      const gradientType = this.gradientType();
-      if (gradientType !== undefined) control.gradientType = gradientType;
-      const allowedGradientTypes = this.allowedGradientTypes();
-      if (allowedGradientTypes !== undefined)
-        control.allowedGradientTypes = allowedGradientTypes;
-      const stops = this.stops();
-      if (stops !== undefined) control.stops = stops;
-      const angle = this.angle();
-      if (angle !== undefined) control.angle = angle;
-      const fromAngle = this.fromAngle();
-      if (fromAngle !== undefined) control.fromAngle = fromAngle;
-      const angleKeywords = this.angleKeywords();
-      if (angleKeywords !== undefined) control.angleKeywords = angleKeywords;
-      const angleSnap = this.angleSnap();
-      if (angleSnap !== undefined) control.angleSnap = angleSnap;
-      const radialShape = this.radialShape();
-      if (radialShape !== undefined) control.radialShape = radialShape;
-      const radialSize = this.radialSize();
-      if (radialSize !== undefined) control.radialSize = radialSize;
-      const center = this.center();
-      if (center !== undefined) control.center = center;
-      const conicTrackStyle = this.conicTrackStyle();
-      if (conicTrackStyle !== undefined)
-        control.conicTrackStyle = conicTrackStyle;
-      const stopPositionUnit = this.stopPositionUnit();
-      if (stopPositionUnit !== undefined)
-        control.stopPositionUnit = stopPositionUnit;
-      const repeating = this.repeating();
-      if (repeating !== undefined) control.repeating = repeating;
-      const repeatUnit = this.repeatUnit();
-      if (repeatUnit !== undefined) control.repeatUnit = repeatUnit;
-      const maxStops = this.maxStops();
-      if (maxStops !== undefined) control.maxStops = maxStops;
-      const minStops = this.minStops();
-      if (minStops !== undefined) control.minStops = minStops;
-      const removeOnDragOut = this.removeOnDragOut();
-      if (removeOnDragOut !== undefined)
-        control.removeOnDragOut = removeOnDragOut;
-      const snapStep = this.snapStep();
-      if (snapStep !== undefined) control.snapStep = snapStep;
-      const positionUnit = this.positionUnit();
-      if (positionUnit !== undefined) control.positionUnit = positionUnit;
-      const positionPrecision = this.positionPrecision();
-      if (positionPrecision !== undefined)
-        control.positionPrecision = positionPrecision;
-      const gradientLength = this.gradientLength();
-      if (gradientLength !== undefined) control.gradientLength = gradientLength;
-      const outputColorFormat = this.outputColorFormat();
-      if (outputColorFormat !== undefined)
-        control.outputColorFormat = outputColorFormat;
-      const outputPrecision = this.outputPrecision();
-      if (outputPrecision !== undefined)
-        control.outputPrecision = outputPrecision;
-      const outputMinimal = this.outputMinimal();
-      if (outputMinimal !== undefined) control.outputMinimal = outputMinimal;
-      const includeProperty = this.includeProperty();
-      if (includeProperty !== undefined)
-        control.includeProperty = includeProperty;
-      const allowTwoPositionStops = this.allowTwoPositionStops();
-      if (allowTwoPositionStops !== undefined)
-        control.allowTwoPositionStops = allowTwoPositionStops;
-      const showHints = this.showHints();
-      if (showHints !== undefined) control.showHints = showHints;
-      const hints = this.hints();
-      if (hints !== undefined) control.hints = hints;
-      const interpolationSpace = this.interpolationSpace();
-      if (interpolationSpace !== undefined)
-        control.interpolationSpace = interpolationSpace;
-      const hueInterpolation = this.hueInterpolation();
-      if (hueInterpolation !== undefined)
-        control.hueInterpolation = hueInterpolation;
-      const interpolationFallback = this.interpolationFallback();
-      if (interpolationFallback !== undefined)
-        control.interpolationFallback = interpolationFallback;
-      const showInterpolation = this.showInterpolation();
-      if (showInterpolation !== undefined)
-        control.showInterpolation = showInterpolation;
-      const lockEndpoints = this.lockEndpoints();
-      if (lockEndpoints !== undefined) control.lockEndpoints = lockEndpoints;
-      const showLocks = this.showLocks();
-      if (showLocks !== undefined) control.showLocks = showLocks;
-      const showHardEdge = this.showHardEdge();
-      if (showHardEdge !== undefined) control.showHardEdge = showHardEdge;
-      const showPaste = this.showPaste();
-      if (showPaste !== undefined) control.showPaste = showPaste;
-      const showHistory = this.showHistory();
-      if (showHistory !== undefined) control.showHistory = showHistory;
-      const showOrderList = this.showOrderList();
-      if (showOrderList !== undefined) control.showOrderList = showOrderList;
-      const showPreview = this.showPreview();
-      if (showPreview !== undefined) control.showPreview = showPreview;
-      const previewSize = this.previewSize();
-      if (previewSize !== undefined) control.previewSize = previewSize;
-      const historyLimit = this.historyLimit();
-      if (historyLimit !== undefined) control.historyLimit = historyLimit;
-      const controlled = this.controlled();
-      if (controlled !== undefined) control.controlled = controlled;
-      const slots = this.slots();
-      if (slots !== undefined) control.slots = slots;
-      const activeSlot = this.activeSlot();
-      if (activeSlot !== undefined) control.activeSlot = activeSlot;
-      const contrastCheck = this.contrastCheck();
-      if (contrastCheck !== undefined) control.contrastCheck = contrastCheck;
-      const contrastAlgorithm = this.contrastAlgorithm();
-      if (contrastAlgorithm !== undefined)
-        control.contrastAlgorithm = contrastAlgorithm;
-      const contrastTarget = this.contrastTarget();
-      if (contrastTarget !== undefined) control.contrastTarget = contrastTarget;
-      const selectedStopIndex = this.selectedStopIndex();
-      if (selectedStopIndex !== undefined)
-        control.selectedStopIndex = selectedStopIndex;
-      const gradient = this.gradient();
-      if (gradient !== undefined) control.gradient = gradient;
-      const setMode = this.setMode();
-      if (setMode !== undefined) control.setMode = setMode;
-      const addStop = this.addStop();
-      if (addStop !== undefined) control.addStop = addStop;
-      const removeStop = this.removeStop();
-      if (removeStop !== undefined) control.removeStop = removeStop;
-      const selectStop = this.selectStop();
-      if (selectStop !== undefined) control.selectStop = selectStop;
-      const moveStop = this.moveStop();
-      if (moveStop !== undefined) control.moveStop = moveStop;
-      const splitStop = this.splitStop();
-      if (splitStop !== undefined) control.splitStop = splitStop;
-      const makeHardEdge = this.makeHardEdge();
-      if (makeHardEdge !== undefined) control.makeHardEdge = makeHardEdge;
-      const setStopColor = this.setStopColor();
-      if (setStopColor !== undefined) control.setStopColor = setStopColor;
-      const setHint = this.setHint();
-      if (setHint !== undefined) control.setHint = setHint;
-      const toCSS = this.toCSS();
-      if (toCSS !== undefined) control.toCSS = toCSS;
-      const parseGradient = this.parseGradient();
-      if (parseGradient !== undefined) control.parseGradient = parseGradient;
-      const setGradient = this.setGradient();
-      if (setGradient !== undefined) control.setGradient = setGradient;
-      const copyGradient = this.copyGradient();
-      if (copyGradient !== undefined) control.copyGradient = copyGradient;
-      const swapSlots = this.swapSlots();
-      if (swapSlots !== undefined) control.swapSlots = swapSlots;
-      const setActiveSlot = this.setActiveSlot();
-      if (setActiveSlot !== undefined) control.setActiveSlot = setActiveSlot;
-      const undo = this.undo();
-      if (undo !== undefined) control.undo = undo;
-      const redo = this.redo();
-      if (redo !== undefined) control.redo = redo;
-      const getContrast = this.getContrast();
-      if (getContrast !== undefined) control.getContrast = getContrast;
-      const colorAtPosition = this.colorAtPosition();
-      if (colorAtPosition !== undefined)
-        control.colorAtPosition = colorAtPosition;
-      const showGamutReport = this.showGamutReport();
-      if (showGamutReport !== undefined)
-        control.showGamutReport = showGamutReport;
-      const simulateSrgbDisplay = this.simulateSrgbDisplay();
-      if (simulateSrgbDisplay !== undefined)
-        control.simulateSrgbDisplay = simulateSrgbDisplay;
-      const gamutReport = this.gamutReport();
-      if (gamutReport !== undefined) control.gamutReport = gamutReport;
-      const getMappedValue = this.getMappedValue();
-      if (getMappedValue !== undefined) control.getMappedValue = getMappedValue;
-      const getFallbackPair = this.getFallbackPair();
-      if (getFallbackPair !== undefined)
-        control.getFallbackPair = getFallbackPair;
-      const required = this.required();
-      if (required !== undefined) control.required = required;
-      const clearable = this.clearable();
-      if (clearable !== undefined) control.clearable = clearable;
-      const resettable = this.resettable();
-      if (resettable !== undefined) control.resettable = resettable;
-      const devWarnings = this.devWarnings();
-      if (devWarnings !== undefined) control.devWarnings = devWarnings;
-      const emptyValue = this.emptyValue();
-      if (emptyValue !== undefined) control.emptyValue = emptyValue;
-      const emptyStart = this.emptyStart();
-      if (emptyStart !== undefined) control.emptyStart = emptyStart;
-      const placeholder = this.placeholder();
-      if (placeholder !== undefined) control.placeholder = placeholder;
-      const clearLabel = this.clearLabel();
-      if (clearLabel !== undefined) control.clearLabel = clearLabel;
-      const resetLabel = this.resetLabel();
-      if (resetLabel !== undefined) control.resetLabel = resetLabel;
-      const resetValue = this.resetValue();
-      if (resetValue !== undefined) control.resetValue = resetValue;
-      const errorMessage = this.errorMessage();
-      if (errorMessage !== undefined) control.errorMessage = errorMessage;
-      const validators = this.validators();
-      if (validators !== undefined) control.validators = validators;
-      const submitFormat = this.submitFormat();
-      if (submitFormat !== undefined) control.submitFormat = submitFormat;
-      const includeAlphaInSubmit = this.includeAlphaInSubmit();
-      if (includeAlphaInSubmit !== undefined)
-        control.includeAlphaInSubmit = includeAlphaInSubmit;
-      const changeTiming = this.changeTiming();
-      if (changeTiming !== undefined) control.changeTiming = changeTiming;
-      const name = this.name();
-      if (name !== undefined) control.name = name;
-      const readOnly = this.readOnly();
-      if (readOnly !== undefined) control.readOnly = readOnly;
-      const formResetCallback = this.formResetCallback();
-      if (formResetCallback !== undefined)
-        control.formResetCallback = formResetCallback;
-      const formDisabledCallback = this.formDisabledCallback();
-      if (formDisabledCallback !== undefined)
-        control.formDisabledCallback = formDisabledCallback;
-      const formStateRestoreCallback = this.formStateRestoreCallback();
-      if (formStateRestoreCallback !== undefined)
-        control.formStateRestoreCallback = formStateRestoreCallback;
-      const clear = this.clear();
-      if (clear !== undefined) control.clear = clear;
-      const reset = this.reset();
-      if (reset !== undefined) control.reset = reset;
-      const setValue = this.setValue();
-      if (setValue !== undefined) control.setValue = setValue;
-      const applyStaged = this.applyStaged();
-      if (applyStaged !== undefined) control.applyStaged = applyStaged;
-      const discardStaged = this.discardStaged();
-      if (discardStaged !== undefined) control.discardStaged = discardStaged;
-      const checkValidity = this.checkValidity();
-      if (checkValidity !== undefined) control.checkValidity = checkValidity;
-      const reportValidity = this.reportValidity();
-      if (reportValidity !== undefined) control.reportValidity = reportValidity;
-      const setCustomValidity = this.setCustomValidity();
-      if (setCustomValidity !== undefined)
-        control.setCustomValidity = setCustomValidity;
-      const markPristine = this.markPristine();
-      if (markPristine !== undefined) control.markPristine = markPristine;
-      const markUntouched = this.markUntouched();
-      if (markUntouched !== undefined) control.markUntouched = markUntouched;
-      const hueLabel = this.hueLabel();
-      if (hueLabel !== undefined) control.hueLabel = hueLabel;
-      const ariaLabelledBy = this.ariaLabelledBy();
-      if (ariaLabelledBy !== undefined) control.ariaLabelledBy = ariaLabelledBy;
-      const alphaLabel = this.alphaLabel();
-      if (alphaLabel !== undefined) control.alphaLabel = alphaLabel;
-      const formatAlphaText = this.formatAlphaText();
-      if (formatAlphaText !== undefined)
-        control.formatAlphaText = formatAlphaText;
-      const getAxisElement = this.getAxisElement();
-      if (getAxisElement !== undefined) control.getAxisElement = getAxisElement;
-      const areaMode = this.areaMode();
-      if (areaMode !== undefined) control.areaMode = areaMode;
-      const areaLabel = this.areaLabel();
-      if (areaLabel !== undefined) control.areaLabel = areaLabel;
-      const colorNameMode = this.colorNameMode();
-      if (colorNameMode !== undefined) control.colorNameMode = colorNameMode;
-      const valueTextFormat = this.valueTextFormat();
-      if (valueTextFormat !== undefined)
-        control.valueTextFormat = valueTextFormat;
-      const valueTextOrder = this.valueTextOrder();
-      if (valueTextOrder !== undefined) control.valueTextOrder = valueTextOrder;
-      const colorNamer = this.colorNamer();
-      if (colorNamer !== undefined) control.colorNamer = colorNamer;
-      const getColorName = this.getColorName();
-      if (getColorName !== undefined) control.getColorName = getColorName;
-      const auditContrast = this.auditContrast();
-      if (auditContrast !== undefined) control.auditContrast = auditContrast;
-      const onContrastAudit = this.onContrastAudit();
-      if (onContrastAudit !== undefined)
-        control.onContrastAudit = onContrastAudit;
-      const showContrastAgainst = this.showContrastAgainst();
-      if (showContrastAgainst !== undefined)
-        control.showContrastAgainst = showContrastAgainst;
-      const runContrastAudit = this.runContrastAudit();
-      if (runContrastAudit !== undefined)
-        control.runContrastAudit = runContrastAudit;
-      const validateOn = this.validateOn();
-      if (validateOn !== undefined) control.validateOn = validateOn;
-      const errorMessages = this.errorMessages();
-      if (errorMessages !== undefined) control.errorMessages = errorMessages;
-      const onInvalidInput = this.onInvalidInput();
-      if (onInvalidInput !== undefined) control.onInvalidInput = onInvalidInput;
-      const announceChanges = this.announceChanges();
-      if (announceChanges !== undefined)
-        control.announceChanges = announceChanges;
-      const announceDebounceMs = this.announceDebounceMs();
-      if (announceDebounceMs !== undefined)
-        control.announceDebounceMs = announceDebounceMs;
-      const announceProgrammatic = this.announceProgrammatic();
-      if (announceProgrammatic !== undefined)
-        control.announceProgrammatic = announceProgrammatic;
-      const onAnnounce = this.onAnnounce();
-      if (onAnnounce !== undefined) control.onAnnounce = onAnnounce;
-      const announce = this.announce();
-      if (announce !== undefined) control.announce = announce;
-      const verbosity = this.verbosity();
-      if (verbosity !== undefined) control.verbosity = verbosity;
-      const persistVerbosity = this.persistVerbosity();
-      if (persistVerbosity !== undefined)
-        control.persistVerbosity = persistVerbosity;
-      const setVerbosity = this.setVerbosity();
-      if (setVerbosity !== undefined) control.setVerbosity = setVerbosity;
-      const keyboardStepPerAxis = this.keyboardStepPerAxis();
-      if (keyboardStepPerAxis !== undefined)
-        control.keyboardStepPerAxis = keyboardStepPerAxis;
-      const fineStep = this.fineStep();
-      if (fineStep !== undefined) control.fineStep = fineStep;
-      const wrapHue = this.wrapHue();
-      if (wrapHue !== undefined) control.wrapHue = wrapHue;
-      const onKeyStep = this.onKeyStep();
-      if (onKeyStep !== undefined) control.onKeyStep = onKeyStep;
-      const pageStepPerAxis = this.pageStepPerAxis();
-      if (pageStepPerAxis !== undefined)
-        control.pageStepPerAxis = pageStepPerAxis;
-      const homeEndAxisInArea = this.homeEndAxisInArea();
-      if (homeEndAxisInArea !== undefined)
-        control.homeEndAxisInArea = homeEndAxisInArea;
-      const areaCornerKeys = this.areaCornerKeys();
-      if (areaCornerKeys !== undefined) control.areaCornerKeys = areaCornerKeys;
-      const onLocaleChange = this.onLocaleChange();
-      if (onLocaleChange !== undefined) control.onLocaleChange = onLocaleChange;
-      const focusRingStyle = this.focusRingStyle();
-      if (focusRingStyle !== undefined) control.focusRingStyle = focusRingStyle;
-      const forceFocusRing = this.forceFocusRing();
-      if (forceFocusRing !== undefined) control.forceFocusRing = forceFocusRing;
-      const forcedColorsStrategy = this.forcedColorsStrategy();
-      if (forcedColorsStrategy !== undefined)
-        control.forcedColorsStrategy = forcedColorsStrategy;
-      const forcedColorsEmulate = this.forcedColorsEmulate();
-      if (forcedColorsEmulate !== undefined)
-        control.forcedColorsEmulate = forcedColorsEmulate;
-      const contrast = this.contrast();
-      if (contrast !== undefined) control.contrast = contrast;
-      const onContrastModeChange = this.onContrastModeChange();
-      if (onContrastModeChange !== undefined)
-        control.onContrastModeChange = onContrastModeChange;
-      const reducedMotion = this.reducedMotion();
-      if (reducedMotion !== undefined) control.reducedMotion = reducedMotion;
-      const animateThumb = this.animateThumb();
-      if (animateThumb !== undefined) control.animateThumb = animateThumb;
-      const minTargetSize = this.minTargetSize();
-      if (minTargetSize !== undefined) control.minTargetSize = minTargetSize;
-      const auditTargets = this.auditTargets();
-      if (auditTargets !== undefined) control.auditTargets = auditTargets;
-      const initialFocus = this.initialFocus();
-      if (initialFocus !== undefined) control.initialFocus = initialFocus;
-      const returnFocus = this.returnFocus();
-      if (returnFocus !== undefined) control.returnFocus = returnFocus;
-      const triggerLabel = this.triggerLabel();
-      if (triggerLabel !== undefined) control.triggerLabel = triggerLabel;
-      const inertBackground = this.inertBackground();
-      if (inertBackground !== undefined)
-        control.inertBackground = inertBackground;
-      const tabOrder = this.tabOrder();
-      if (tabOrder !== undefined) control.tabOrder = tabOrder;
-      const onFocusEscapeAttempt = this.onFocusEscapeAttempt();
-      if (onFocusEscapeAttempt !== undefined)
-        control.onFocusEscapeAttempt = onFocusEscapeAttempt;
-      const closeOnBlur = this.closeOnBlur();
-      if (closeOnBlur !== undefined) control.closeOnBlur = closeOnBlur;
-      const clickToSet = this.clickToSet();
-      if (clickToSet !== undefined) control.clickToSet = clickToSet;
-      const showStepButtons = this.showStepButtons();
-      if (showStepButtons !== undefined)
-        control.showStepButtons = showStepButtons;
-      const stepButtonLabels = this.stepButtonLabels();
-      if (stepButtonLabels !== undefined)
-        control.stepButtonLabels = stepButtonLabels;
-      const stepRepeat = this.stepRepeat();
-      if (stepRepeat !== undefined) control.stepRepeat = stepRepeat;
-      const pointerCancelBehavior = this.pointerCancelBehavior();
-      if (pointerCancelBehavior !== undefined)
-        control.pointerCancelBehavior = pointerCancelBehavior;
-      const swatchPattern = this.swatchPattern();
-      if (swatchPattern !== undefined) control.swatchPattern = swatchPattern;
-      const swatchLabel = this.swatchLabel();
-      if (swatchLabel !== undefined) control.swatchLabel = swatchLabel;
-      const onSwatchSelect = this.onSwatchSelect();
-      if (onSwatchSelect !== undefined) control.onSwatchSelect = onSwatchSelect;
-      const selectionFollowsFocus = this.selectionFollowsFocus();
-      if (selectionFollowsFocus !== undefined)
-        control.selectionFollowsFocus = selectionFollowsFocus;
-      const close = this.close();
-      if (close !== undefined) control.close = close;
-      const apcaTargets = this.apcaTargets();
-      if (apcaTargets !== undefined) control.apcaTargets = apcaTargets;
-      const apcaPolarityDisplay = this.apcaPolarityDisplay();
-      if (apcaPolarityDisplay !== undefined)
-        control.apcaPolarityDisplay = apcaPolarityDisplay;
-      const harmonies = this.harmonies();
-      if (harmonies !== undefined) control.harmonies = harmonies;
-      const harmonySpace = this.harmonySpace();
-      if (harmonySpace !== undefined) control.harmonySpace = harmonySpace;
-      const analogousAngle = this.analogousAngle();
-      if (analogousAngle !== undefined) control.analogousAngle = analogousAngle;
-      const analogousCount = this.analogousCount();
-      if (analogousCount !== undefined) control.analogousCount = analogousCount;
-      const tetradicVariant = this.tetradicVariant();
-      if (tetradicVariant !== undefined)
-        control.tetradicVariant = tetradicVariant;
-      const tetradicOffset = this.tetradicOffset();
-      if (tetradicOffset !== undefined) control.tetradicOffset = tetradicOffset;
-      const colorScales = this.colorScales();
-      if (colorScales !== undefined) control.colorScales = colorScales;
-      const scaleSteps = this.scaleSteps();
-      if (scaleSteps !== undefined) control.scaleSteps = scaleSteps;
-      const scaleMixSpace = this.scaleMixSpace();
-      if (scaleMixSpace !== undefined) control.scaleMixSpace = scaleMixSpace;
-      const swatchContrast = this.swatchContrast();
-      if (swatchContrast !== undefined) control.swatchContrast = swatchContrast;
-      const swatchContrastLevel = this.swatchContrastLevel();
-      if (swatchContrastLevel !== undefined)
-        control.swatchContrastLevel = swatchContrastLevel;
-      const swatchContrastFormat = this.swatchContrastFormat();
-      if (swatchContrastFormat !== undefined)
-        control.swatchContrastFormat = swatchContrastFormat;
-      const cvdSimulation = this.cvdSimulation();
-      if (cvdSimulation !== undefined) control.cvdSimulation = cvdSimulation;
-      const cvdTypes = this.cvdTypes();
-      if (cvdTypes !== undefined) control.cvdTypes = cvdTypes;
-      const cvdSeverity = this.cvdSeverity();
-      if (cvdSeverity !== undefined) control.cvdSeverity = cvdSeverity;
-      const cvdPaletteMode = this.cvdPaletteMode();
-      if (cvdPaletteMode !== undefined) control.cvdPaletteMode = cvdPaletteMode;
-      const cvdDistinctThreshold = this.cvdDistinctThreshold();
-      if (cvdDistinctThreshold !== undefined)
-        control.cvdDistinctThreshold = cvdDistinctThreshold;
-      const announceContrast = this.announceContrast();
-      if (announceContrast !== undefined)
-        control.announceContrast = announceContrast;
-      const announceDelay = this.announceDelay();
-      if (announceDelay !== undefined) control.announceDelay = announceDelay;
-      const messages = this.messages();
-      if (messages !== undefined) control.messages = messages;
-      const eyedropper = this.eyedropper();
-      if (eyedropper !== undefined) control.eyedropper = eyedropper;
-      const eyedropperButtonLabel = this.eyedropperButtonLabel();
-      if (eyedropperButtonLabel !== undefined)
-        control.eyedropperButtonLabel = eyedropperButtonLabel;
-      const eyedropperFallback = this.eyedropperFallback();
-      if (eyedropperFallback !== undefined)
-        control.eyedropperFallback = eyedropperFallback;
-      const eyedropperFallbackSource = this.eyedropperFallbackSource();
-      if (eyedropperFallbackSource !== undefined)
-        control.eyedropperFallbackSource = eyedropperFallbackSource;
-      const eyedropperUnsupportedText = this.eyedropperUnsupportedText();
-      if (eyedropperUnsupportedText !== undefined)
-        control.eyedropperUnsupportedText = eyedropperUnsupportedText;
-      const eyeDropperImpl = this.eyeDropperImpl();
-      if (eyeDropperImpl !== undefined) control.eyeDropperImpl = eyeDropperImpl;
-      const clipboardImpl = this.clipboardImpl();
-      if (clipboardImpl !== undefined) control.clipboardImpl = clipboardImpl;
-      const resizeObserverImpl = this.resizeObserverImpl();
-      if (resizeObserverImpl !== undefined)
-        control.resizeObserverImpl = resizeObserverImpl;
-      const onEyeDropperError = this.onEyeDropperError();
-      if (onEyeDropperError !== undefined)
-        control.onEyeDropperError = onEyeDropperError;
-      const openEyedropper = this.openEyedropper();
-      if (openEyedropper !== undefined) control.openEyedropper = openEyedropper;
-      const getContrastRatio = this.getContrastRatio();
-      if (getContrastRatio !== undefined)
-        control.getContrastRatio = getContrastRatio;
-      const getApcaContrast = this.getApcaContrast();
-      if (getApcaContrast !== undefined)
-        control.getApcaContrast = getApcaContrast;
-      const checkCompliance = this.checkCompliance();
-      if (checkCompliance !== undefined)
-        control.checkCompliance = checkCompliance;
-      const getHarmony = this.getHarmony();
-      if (getHarmony !== undefined) control.getHarmony = getHarmony;
-      const getScale = this.getScale();
-      if (getScale !== undefined) control.getScale = getScale;
-      const copyScale = this.copyScale();
-      if (copyScale !== undefined) control.copyScale = copyScale;
-      const simulateCvd = this.simulateCvd();
-      if (simulateCvd !== undefined) control.simulateCvd = simulateCvd;
-      const suggestCompliantColor = this.suggestCompliantColor();
-      if (suggestCompliantColor !== undefined)
-        control.suggestCompliantColor = suggestCompliantColor;
-      const swatchSearch = this.swatchSearch();
-      if (swatchSearch !== undefined) control.swatchSearch = swatchSearch;
-      const swatchSearchPlaceholder = this.swatchSearchPlaceholder();
-      if (swatchSearchPlaceholder !== undefined)
-        control.swatchSearchPlaceholder = swatchSearchPlaceholder;
-      const swatchFilter = this.swatchFilter();
-      if (swatchFilter !== undefined) control.swatchFilter = swatchFilter;
-      const swatchTemplate = this.swatchTemplate();
-      if (swatchTemplate !== undefined) control.swatchTemplate = swatchTemplate;
-      const importPalette = this.importPalette();
-      if (importPalette !== undefined) control.importPalette = importPalette;
-      const paletteDisplay = this.paletteDisplay();
-      if (paletteDisplay !== undefined) control.paletteDisplay = paletteDisplay;
-      const showScaleHeaders = this.showScaleHeaders();
-      if (showScaleHeaders !== undefined)
-        control.showScaleHeaders = showScaleHeaders;
-      const matrixOrientation = this.matrixOrientation();
-      if (matrixOrientation !== undefined)
-        control.matrixOrientation = matrixOrientation;
-      const tokenSource = this.tokenSource();
-      if (tokenSource !== undefined) control.tokenSource = tokenSource;
-      const tokenPrefix = this.tokenPrefix();
-      if (tokenPrefix !== undefined) control.tokenPrefix = tokenPrefix;
-      const tokenScope = this.tokenScope();
-      if (tokenScope !== undefined) control.tokenScope = tokenScope;
-      const tokenOutput = this.tokenOutput();
-      if (tokenOutput !== undefined) control.tokenOutput = tokenOutput;
-      const tokenReferenceFormat = this.tokenReferenceFormat();
-      if (tokenReferenceFormat !== undefined)
-        control.tokenReferenceFormat = tokenReferenceFormat;
-      const showRecent = this.showRecent();
-      if (showRecent !== undefined) control.showRecent = showRecent;
-      const recentMax = this.recentMax();
-      if (recentMax !== undefined) control.recentMax = recentMax;
-      const recentColors = this.recentColors();
-      if (recentColors !== undefined) control.recentColors = recentColors;
-      const recentCommitOn = this.recentCommitOn();
-      if (recentCommitOn !== undefined) control.recentCommitOn = recentCommitOn;
-      const recentStorage = this.recentStorage();
-      if (recentStorage !== undefined) control.recentStorage = recentStorage;
-      const recentStorageKey = this.recentStorageKey();
-      if (recentStorageKey !== undefined)
-        control.recentStorageKey = recentStorageKey;
-      const recentLabel = this.recentLabel();
-      if (recentLabel !== undefined) control.recentLabel = recentLabel;
-      const customLabel = this.customLabel();
-      if (customLabel !== undefined) control.customLabel = customLabel;
-      const customSwatches = this.customSwatches();
-      if (customSwatches !== undefined) control.customSwatches = customSwatches;
-      const allowCustomAdd = this.allowCustomAdd();
-      if (allowCustomAdd !== undefined) control.allowCustomAdd = allowCustomAdd;
-      const allowCustomRemove = this.allowCustomRemove();
-      if (allowCustomRemove !== undefined)
-        control.allowCustomRemove = allowCustomRemove;
-      const allowDuplicates = this.allowDuplicates();
-      if (allowDuplicates !== undefined)
-        control.allowDuplicates = allowDuplicates;
-      const customMax = this.customMax();
-      if (customMax !== undefined) control.customMax = customMax;
-      const clearRecent = this.clearRecent();
-      if (clearRecent !== undefined) control.clearRecent = clearRecent;
-      const addCustomSwatch = this.addCustomSwatch();
-      if (addCustomSwatch !== undefined)
-        control.addCustomSwatch = addCustomSwatch;
-      const allowCustomReorder = this.allowCustomReorder();
-      if (allowCustomReorder !== undefined)
-        control.allowCustomReorder = allowCustomReorder;
-      const customStorageKey = this.customStorageKey();
-      if (customStorageKey !== undefined)
-        control.customStorageKey = customStorageKey;
-      const customMergeStrategy = this.customMergeStrategy();
-      if (customMergeStrategy !== undefined)
-        control.customMergeStrategy = customMergeStrategy;
-      const customStorage = this.customStorage();
-      if (customStorage !== undefined) control.customStorage = customStorage;
-      const migrateStorage = this.migrateStorage();
-      if (migrateStorage !== undefined) control.migrateStorage = migrateStorage;
-      const moveCustomSwatch = this.moveCustomSwatch();
-      if (moveCustomSwatch !== undefined)
-        control.moveCustomSwatch = moveCustomSwatch;
-      const removeCustomSwatch = this.removeCustomSwatch();
-      if (removeCustomSwatch !== undefined)
-        control.removeCustomSwatch = removeCustomSwatch;
-      const palettes = this.palettes();
-      if (palettes !== undefined) control.palettes = palettes;
-      const paletteLayout = this.paletteLayout();
-      if (paletteLayout !== undefined) control.paletteLayout = paletteLayout;
-      const collapsibleGroups = this.collapsibleGroups();
-      if (collapsibleGroups !== undefined)
-        control.collapsibleGroups = collapsibleGroups;
-      const activePaletteId = this.activePaletteId();
-      if (activePaletteId !== undefined)
-        control.activePaletteId = activePaletteId;
-      const autoActivateSelectedTab = this.autoActivateSelectedTab();
-      if (autoActivateSelectedTab !== undefined)
-        control.autoActivateSelectedTab = autoActivateSelectedTab;
-      const selectedPaletteId = this.selectedPaletteId();
-      if (selectedPaletteId !== undefined)
-        control.selectedPaletteId = selectedPaletteId;
-      const swatchTooltip = this.swatchTooltip();
-      if (swatchTooltip !== undefined) control.swatchTooltip = swatchTooltip;
-      const swatchTooltipDelay = this.swatchTooltipDelay();
-      if (swatchTooltipDelay !== undefined)
-        control.swatchTooltipDelay = swatchTooltipDelay;
-      const swatchTooltipFormat = this.swatchTooltipFormat();
-      if (swatchTooltipFormat !== undefined)
-        control.swatchTooltipFormat = swatchTooltipFormat;
-      const swatchAriaLabel = this.swatchAriaLabel();
-      if (swatchAriaLabel !== undefined)
-        control.swatchAriaLabel = swatchAriaLabel;
-      const swatchShape = this.swatchShape();
-      if (swatchShape !== undefined) control.swatchShape = swatchShape;
-      const swatchSize = this.swatchSize();
-      if (swatchSize !== undefined) control.swatchSize = swatchSize;
-      const swatchGap = this.swatchGap();
-      if (swatchGap !== undefined) control.swatchGap = swatchGap;
-      const selectedIndicator = this.selectedIndicator();
-      if (selectedIndicator !== undefined)
-        control.selectedIndicator = selectedIndicator;
-      const indicatorContrastColors = this.indicatorContrastColors();
-      if (indicatorContrastColors !== undefined)
-        control.indicatorContrastColors = indicatorContrastColors;
-      const showCheckerboard = this.showCheckerboard();
-      if (showCheckerboard !== undefined)
-        control.showCheckerboard = showCheckerboard;
-      const showNoColor = this.showNoColor();
-      if (showNoColor !== undefined) control.showNoColor = showNoColor;
-      const noColorValue = this.noColorValue();
-      if (noColorValue !== undefined) control.noColorValue = noColorValue;
-      const noColorLabel = this.noColorLabel();
-      if (noColorLabel !== undefined) control.noColorLabel = noColorLabel;
-      const labelPosition = this.labelPosition();
-      if (labelPosition !== undefined) control.labelPosition = labelPosition;
-      const swatchAlign = this.swatchAlign();
-      if (swatchAlign !== undefined) control.swatchAlign = swatchAlign;
-      const toolbarSide = this.toolbarSide();
-      if (toolbarSide !== undefined) control.toolbarSide = toolbarSide;
-      const noColorPosition = this.noColorPosition();
-      if (noColorPosition !== undefined)
-        control.noColorPosition = noColorPosition;
-      const allowCustomValue = this.allowCustomValue();
-      if (allowCustomValue !== undefined)
-        control.allowCustomValue = allowCustomValue;
-      const focusSwatch = this.focusSwatch();
-      if (focusSwatch !== undefined) control.focusSwatch = focusSwatch;
-      const channelLabels = this.channelLabels();
-      if (channelLabels !== undefined) control.channelLabels = channelLabels;
-      const alphaFormat = this.alphaFormat();
-      if (alphaFormat !== undefined) control.alphaFormat = alphaFormat;
-      const showFormatTable = this.showFormatTable();
-      if (showFormatTable !== undefined)
-        control.showFormatTable = showFormatTable;
-      const formatTableFormats = this.formatTableFormats();
-      if (formatTableFormats !== undefined)
-        control.formatTableFormats = formatTableFormats;
-      const copyFormatter = this.copyFormatter();
-      if (copyFormatter !== undefined) control.copyFormatter = copyFormatter;
-      const emitNone = this.emitNone();
-      if (emitNone !== undefined) control.emitNone = emitNone;
-      const preserveHueOnAchromatic = this.preserveHueOnAchromatic();
-      if (preserveHueOnAchromatic !== undefined)
-        control.preserveHueOnAchromatic = preserveHueOnAchromatic;
-      const outputFormat = this.outputFormat();
-      if (outputFormat !== undefined) control.outputFormat = outputFormat;
-      const alphaOutput = this.alphaOutput();
-      if (alphaOutput !== undefined) control.alphaOutput = alphaOutput;
-      const alphaPrecision = this.alphaPrecision();
-      if (alphaPrecision !== undefined) control.alphaPrecision = alphaPrecision;
-      const precision = this.precision();
-      if (precision !== undefined) control.precision = precision;
-      const roundingMode = this.roundingMode();
-      if (roundingMode !== undefined) control.roundingMode = roundingMode;
-      const trimTrailingZeros = this.trimTrailingZeros();
-      if (trimTrailingZeros !== undefined)
-        control.trimTrailingZeros = trimTrailingZeros;
-      const oklchLightnessUnit = this.oklchLightnessUnit();
-      if (oklchLightnessUnit !== undefined)
-        control.oklchLightnessUnit = oklchLightnessUnit;
-      const preferNamedOutput = this.preferNamedOutput();
-      if (preferNamedOutput !== undefined)
-        control.preferNamedOutput = preferNamedOutput;
-      const allowCurrentColor = this.allowCurrentColor();
-      if (allowCurrentColor !== undefined)
-        control.allowCurrentColor = allowCurrentColor;
-      const currentColorResolver = this.currentColorResolver();
-      if (currentColorResolver !== undefined)
-        control.currentColorResolver = currentColorResolver;
-      const namedColorMatch = this.namedColorMatch();
-      if (namedColorMatch !== undefined)
-        control.namedColorMatch = namedColorMatch;
-      const displayMode = this.displayMode();
-      if (displayMode !== undefined) control.displayMode = displayMode;
-      const variant = this.variant();
-      if (variant !== undefined) control.variant = variant;
-      const showAlpha = this.showAlpha();
-      if (showAlpha !== undefined) control.showAlpha = showAlpha;
-      const alphaStep = this.alphaStep();
-      if (alphaStep !== undefined) control.alphaStep = alphaStep;
-      const disabled = this.disabled() || this.formDisabled();
-      if (disabled !== undefined) control.disabled = disabled;
-      const readonly = this.readonly();
-      if (readonly !== undefined) control.readonly = readonly;
-      const trigger = this.trigger();
-      if (trigger !== undefined) control.trigger = trigger;
-      const open = this.open();
-      if (open !== undefined) control.open = open;
-      const defaultOpen = this.defaultOpen();
-      if (defaultOpen !== undefined) control.defaultOpen = defaultOpen;
-      const closeOnSelect = this.closeOnSelect();
-      if (closeOnSelect !== undefined) control.closeOnSelect = closeOnSelect;
-      const inputFormat = this.inputFormat();
-      if (inputFormat !== undefined) control.inputFormat = inputFormat;
-      const openOnFocus = this.openOnFocus();
-      if (openOnFocus !== undefined) control.openOnFocus = openOnFocus;
-      const parseInput = this.parseInput();
-      if (parseInput !== undefined) control.parseInput = parseInput;
-      const triggerSlot = this.triggerSlot();
-      if (triggerSlot !== undefined) control.triggerSlot = triggerSlot;
-      const anchorElement = this.anchorElement();
-      if (anchorElement !== undefined) control.anchorElement = anchorElement;
-      const swatchPosition = this.swatchPosition();
-      if (swatchPosition !== undefined) control.swatchPosition = swatchPosition;
-      const size = this.size();
-      if (size !== undefined) control.size = size;
-      const panels = this.panels();
-      if (panels !== undefined) control.panels = panels;
-      const panelSlots = this.panelSlots();
-      if (panelSlots !== undefined) control.panelSlots = panelSlots;
-      const panelOrder = this.panelOrder();
-      if (panelOrder !== undefined) control.panelOrder = panelOrder;
-      const sliderOrientation = this.sliderOrientation();
-      if (sliderOrientation !== undefined)
-        control.sliderOrientation = sliderOrientation;
-      const sliderPosition = this.sliderPosition();
-      if (sliderPosition !== undefined) control.sliderPosition = sliderPosition;
-      const matchTriggerWidth = this.matchTriggerWidth();
-      if (matchTriggerWidth !== undefined)
-        control.matchTriggerWidth = matchTriggerWidth;
-      const minPanelWidth = this.minPanelWidth();
-      if (minPanelWidth !== undefined) control.minPanelWidth = minPanelWidth;
-      const onValueChange = this.onValueChange();
-      if (onValueChange !== undefined) control.onValueChange = onValueChange;
-      const commitMode = this.commitMode();
-      if (commitMode !== undefined) control.commitMode = commitMode;
-      const wheelValueSlider = this.wheelValueSlider();
-      if (wheelValueSlider !== undefined)
-        control.wheelValueSlider = wheelValueSlider;
-      const triangleRotation = this.triangleRotation();
-      if (triangleRotation !== undefined)
-        control.triangleRotation = triangleRotation;
-      const ringThickness = this.ringThickness();
-      if (ringThickness !== undefined) control.ringThickness = ringThickness;
-      const keyboardStep = this.keyboardStep();
-      if (keyboardStep !== undefined) control.keyboardStep = keyboardStep;
-      const largeStep = this.largeStep();
-      if (largeStep !== undefined) control.largeStep = largeStep;
-      const axisLockModifier = this.axisLockModifier();
-      if (axisLockModifier !== undefined)
-        control.axisLockModifier = axisLockModifier;
-      const responsive = this.responsive();
-      if (responsive !== undefined) control.responsive = responsive;
-      const minSize = this.minSize();
-      if (minSize !== undefined) control.minSize = minSize;
-      const maxSize = this.maxSize();
-      if (maxSize !== undefined) control.maxSize = maxSize;
-      const aspectRatio = this.aspectRatio();
-      if (aspectRatio !== undefined) control.aspectRatio = aspectRatio;
-      const adaptiveRules = this.adaptiveRules();
-      if (adaptiveRules !== undefined) control.adaptiveRules = adaptiveRules;
-      const placement = this.placement();
-      if (placement !== undefined) control.placement = placement;
-      const offset = this.offset();
-      if (offset !== undefined) control.offset = offset;
-      const flip = this.flip();
-      if (flip !== undefined) control.flip = flip;
-      const shift = this.shift();
-      if (shift !== undefined) control.shift = shift;
-      const portalTarget = this.portalTarget();
-      if (portalTarget !== undefined) control.portalTarget = portalTarget;
-      const sheetHeight = this.sheetHeight();
-      if (sheetHeight !== undefined) control.sheetHeight = sheetHeight;
-      const dismissOnSwipe = this.dismissOnSwipe();
-      if (dismissOnSwipe !== undefined) control.dismissOnSwipe = dismissOnSwipe;
-      const applyLabel = this.applyLabel();
-      if (applyLabel !== undefined) control.applyLabel = applyLabel;
-      const cancelLabel = this.cancelLabel();
-      if (cancelLabel !== undefined) control.cancelLabel = cancelLabel;
+      syncProp(control, 'value', this.value() ?? this.formValue());
+      syncProp(control, 'defaultValue', this.defaultValue());
+      syncProp(control, 'format', this.format());
+      syncProp(control, 'hexLength', this.hexLength());
+      syncProp(control, 'hexCase', this.hexCase());
+      syncProp(control, 'hexPrefix', this.hexPrefix());
+      syncProp(control, 'rgbSyntax', this.rgbSyntax());
+      syncProp(control, 'rgbChannelUnit', this.rgbChannelUnit());
+      syncProp(control, 'alphaUnit', this.alphaUnit());
+      syncProp(control, 'hueUnit', this.hueUnit());
+      syncProp(control, 'hslSyntax', this.hslSyntax());
+      syncProp(control, 'hsvLabel', this.hsvLabel());
+      syncProp(control, 'hsvStringTemplate', this.hsvStringTemplate());
+      syncProp(control, 'formats', this.formats());
+      syncProp(control, 'showFormatSwitcher', this.showFormatSwitcher());
+      syncProp(control, 'formatSwitcherVariant', this.formatSwitcherVariant());
+      syncProp(control, 'getValue', this.getValue());
+      syncProp(control, 'onGamutChange', this.onGamutChange());
+      syncProp(control, 'cmykConverter', this.cmykConverter());
+      syncProp(control, 'cmykStringTemplate', this.cmykStringTemplate());
+      syncProp(
+        control,
+        'showApproximationNotice',
+        this.showApproximationNotice(),
+      );
+      syncProp(control, 'acceptedSyntax', this.acceptedSyntax());
+      syncProp(control, 'onParseError', this.onParseError());
+      syncProp(control, 'valueType', this.valueType());
+      syncProp(control, 'serialize', this.serialize());
+      syncProp(control, 'deserialize', this.deserialize());
+      syncProp(control, 'onError', this.onError());
+      syncProp(control, 'roundOnlyOnOutput', this.roundOnlyOnOutput());
+      syncProp(control, 'workingGamut', this.workingGamut());
+      syncProp(control, 'detectDisplayGamut', this.detectDisplayGamut());
+      syncProp(
+        control,
+        'onDisplayGamutDetected',
+        this.onDisplayGamutDetected(),
+      );
+      syncProp(control, 'fallbackFormat', this.fallbackFormat());
+      syncProp(control, 'gamutCheck', this.gamutCheck());
+      syncProp(control, 'showGamutWarning', this.showGamutWarning());
+      syncProp(control, 'gamutDistanceMetric', this.gamutDistanceMetric());
+      syncProp(control, 'gamutMap', this.gamutMap());
+      syncProp(control, 'gamutMapTarget', this.gamutMapTarget());
+      syncProp(control, 'customGamutMapper', this.customGamutMapper());
+      syncProp(control, 'mapOn', this.mapOn());
+      syncProp(control, 'showHexField', this.showHexField());
+      syncProp(control, 'hexFieldLabel', this.hexFieldLabel());
+      syncProp(control, 'commitOn', this.commitOn());
+      syncProp(control, 'submitOnEnter', this.submitOnEnter());
+      syncProp(control, 'showChannelFields', this.showChannelFields());
+      syncProp(control, 'channelModel', this.channelModel());
+      syncProp(control, 'showSteppers', this.showSteppers());
+      syncProp(control, 'step', this.step());
+      syncProp(control, 'stepRepeatDelay', this.stepRepeatDelay());
+      syncProp(control, 'stepRepeatInterval', this.stepRepeatInterval());
+      syncProp(control, 'shiftStepMultiplier', this.shiftStepMultiplier());
+      syncProp(control, 'altStepMultiplier', this.altStepMultiplier());
+      syncProp(control, 'pageStep', this.pageStep());
+      syncProp(control, 'scrubbable', this.scrubbable());
+      syncProp(control, 'pointerLock', this.pointerLock());
+      syncProp(control, 'scrubSensitivity', this.scrubSensitivity());
+      syncProp(control, 'channelUnits', this.channelUnits());
+      syncProp(control, 'allowUnitSuffix', this.allowUnitSuffix());
+      syncProp(control, 'outOfRange', this.outOfRange());
+      syncProp(control, 'hueWrap', this.hueWrap());
+      syncProp(control, 'invalidBehavior', this.invalidBehavior());
+      syncProp(control, 'showValidation', this.showValidation());
+      syncProp(control, 'validate', this.validate());
+      syncProp(control, 'validationMessages', this.validationMessages());
+      syncProp(control, 'hexHashPrefix', this.hexHashPrefix());
+      syncProp(control, 'hexShorthandOutput', this.hexShorthandOutput());
+      syncProp(control, 'forceAlphaHex', this.forceAlphaHex());
+      syncProp(control, 'revert', this.revert());
+      syncProp(control, 'tolerantParsing', this.tolerantParsing());
+      syncProp(control, 'acceptFormats', this.acceptFormats());
+      syncProp(control, 'strictParsing', this.strictParsing());
+      syncProp(control, 'parseColor', this.parseColor());
+      syncProp(control, 'smartChannelPaste', this.smartChannelPaste());
+      syncProp(control, 'updateMode', this.updateMode());
+      syncProp(control, 'debounceMs', this.debounceMs());
+      syncProp(control, 'showCopyButton', this.showCopyButton());
+      syncProp(control, 'copyFormat', this.copyFormat());
+      syncProp(control, 'copyFormats', this.copyFormats());
+      syncProp(control, 'showPasteButton', this.showPasteButton());
+      syncProp(control, 'pasteShortcut', this.pasteShortcut());
+      syncProp(
+        control,
+        'clipboardReadPermission',
+        this.clipboardReadPermission(),
+      );
+      syncProp(control, 'copy', this.copy());
+      syncProp(control, 'paste', this.paste());
+      syncProp(control, 'displayPrecision', this.displayPrecision());
+      syncProp(control, 'allowExpressions', this.allowExpressions());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'numberFormat', this.numberFormat());
+      syncProp(control, 'gamut', this.gamut());
+      syncProp(control, 'gamutMapping', this.gamutMapping());
+      syncProp(control, 'preserveOriginalInput', this.preserveOriginalInput());
+      syncProp(control, 'parsers', this.parsers());
+      syncProp(control, 'formatters', this.formatters());
+      syncProp(control, 'registerParser', this.registerParser());
+      syncProp(control, 'registerFormatter', this.registerFormatter());
+      syncProp(control, 'swatches', this.swatches());
+      syncProp(control, 'swatchColumns', this.swatchColumns());
+      syncProp(control, 'keyboardWrap', this.keyboardWrap());
+      syncProp(control, 'swatchOnly', this.swatchOnly());
+      syncProp(control, 'eyeDropperImpl', this.eyeDropperImpl());
+      syncProp(control, 'clipboardImpl', this.clipboardImpl());
+      syncProp(control, 'resizeObserverImpl', this.resizeObserverImpl());
+      syncProp(control, 'onEyeDropperError', this.onEyeDropperError());
+      syncProp(control, 'openEyedropper', this.openEyedropper());
+      syncProp(control, 'getContrastRatio', this.getContrastRatio());
+      syncProp(control, 'getApcaContrast', this.getApcaContrast());
+      syncProp(control, 'checkCompliance', this.checkCompliance());
+      syncProp(control, 'getHarmony', this.getHarmony());
+      syncProp(control, 'getScale', this.getScale());
+      syncProp(control, 'copyScale', this.copyScale());
+      syncProp(control, 'simulateCvd', this.simulateCvd());
+      syncProp(control, 'suggestCompliantColor', this.suggestCompliantColor());
+      syncProp(control, 'swatchSearch', this.swatchSearch());
+      syncProp(
+        control,
+        'swatchSearchPlaceholder',
+        this.swatchSearchPlaceholder(),
+      );
+      syncProp(control, 'swatchFilter', this.swatchFilter());
+      syncProp(control, 'swatchTemplate', this.swatchTemplate());
+      syncProp(control, 'importPalette', this.importPalette());
+      syncProp(control, 'paletteDisplay', this.paletteDisplay());
+      syncProp(control, 'showScaleHeaders', this.showScaleHeaders());
+      syncProp(control, 'matrixOrientation', this.matrixOrientation());
+      syncProp(control, 'tokenSource', this.tokenSource());
+      syncProp(control, 'tokenPrefix', this.tokenPrefix());
+      syncProp(control, 'tokenScope', this.tokenScope());
+      syncProp(control, 'tokenOutput', this.tokenOutput());
+      syncProp(control, 'tokenReferenceFormat', this.tokenReferenceFormat());
+      syncProp(control, 'showRecent', this.showRecent());
+      syncProp(control, 'recentMax', this.recentMax());
+      syncProp(control, 'recentColors', this.recentColors());
+      syncProp(control, 'recentCommitOn', this.recentCommitOn());
+      syncProp(control, 'recentStorage', this.recentStorage());
+      syncProp(control, 'recentStorageKey', this.recentStorageKey());
+      syncProp(control, 'recentLabel', this.recentLabel());
+      syncProp(control, 'customLabel', this.customLabel());
+      syncProp(control, 'customSwatches', this.customSwatches());
+      syncProp(control, 'allowCustomAdd', this.allowCustomAdd());
+      syncProp(control, 'allowCustomRemove', this.allowCustomRemove());
+      syncProp(control, 'allowDuplicates', this.allowDuplicates());
+      syncProp(control, 'customMax', this.customMax());
+      syncProp(control, 'clearRecent', this.clearRecent());
+      syncProp(control, 'addCustomSwatch', this.addCustomSwatch());
+      syncProp(control, 'allowCustomReorder', this.allowCustomReorder());
+      syncProp(control, 'customStorageKey', this.customStorageKey());
+      syncProp(control, 'customMergeStrategy', this.customMergeStrategy());
+      syncProp(control, 'customStorage', this.customStorage());
+      syncProp(control, 'migrateStorage', this.migrateStorage());
+      syncProp(control, 'moveCustomSwatch', this.moveCustomSwatch());
+      syncProp(control, 'removeCustomSwatch', this.removeCustomSwatch());
+      syncProp(control, 'palettes', this.palettes());
+      syncProp(control, 'paletteLayout', this.paletteLayout());
+      syncProp(control, 'collapsibleGroups', this.collapsibleGroups());
+      syncProp(control, 'activePaletteId', this.activePaletteId());
+      syncProp(
+        control,
+        'autoActivateSelectedTab',
+        this.autoActivateSelectedTab(),
+      );
+      syncProp(control, 'selectedPaletteId', this.selectedPaletteId());
+      syncProp(control, 'swatchTooltip', this.swatchTooltip());
+      syncProp(control, 'swatchTooltipDelay', this.swatchTooltipDelay());
+      syncProp(control, 'swatchTooltipFormat', this.swatchTooltipFormat());
+      syncProp(control, 'swatchAriaLabel', this.swatchAriaLabel());
+      syncProp(control, 'swatchShape', this.swatchShape());
+      syncProp(control, 'swatchSize', this.swatchSize());
+      syncProp(control, 'swatchGap', this.swatchGap());
+      syncProp(control, 'selectedIndicator', this.selectedIndicator());
+      syncProp(
+        control,
+        'indicatorContrastColors',
+        this.indicatorContrastColors(),
+      );
+      syncProp(control, 'showCheckerboard', this.showCheckerboard());
+      syncProp(control, 'showNoColor', this.showNoColor());
+      syncProp(control, 'noColorValue', this.noColorValue());
+      syncProp(control, 'noColorLabel', this.noColorLabel());
+      syncProp(control, 'labelPosition', this.labelPosition());
+      syncProp(control, 'swatchAlign', this.swatchAlign());
+      syncProp(control, 'toolbarSide', this.toolbarSide());
+      syncProp(control, 'noColorPosition', this.noColorPosition());
+      syncProp(control, 'allowCustomValue', this.allowCustomValue());
+      syncProp(control, 'focusSwatch', this.focusSwatch());
+      syncProp(control, 'channelLabels', this.channelLabels());
+      syncProp(control, 'alphaFormat', this.alphaFormat());
+      syncProp(control, 'showFormatTable', this.showFormatTable());
+      syncProp(control, 'formatTableFormats', this.formatTableFormats());
+      syncProp(control, 'copyFormatter', this.copyFormatter());
+      syncProp(control, 'emitNone', this.emitNone());
+      syncProp(
+        control,
+        'preserveHueOnAchromatic',
+        this.preserveHueOnAchromatic(),
+      );
+      syncProp(control, 'outputFormat', this.outputFormat());
+      syncProp(control, 'alphaOutput', this.alphaOutput());
+      syncProp(control, 'alphaPrecision', this.alphaPrecision());
+      syncProp(control, 'precision', this.precision());
+      syncProp(control, 'roundingMode', this.roundingMode());
+      syncProp(control, 'trimTrailingZeros', this.trimTrailingZeros());
+      syncProp(control, 'oklchLightnessUnit', this.oklchLightnessUnit());
+      syncProp(control, 'preferNamedOutput', this.preferNamedOutput());
+      syncProp(control, 'allowCurrentColor', this.allowCurrentColor());
+      syncProp(control, 'currentColorResolver', this.currentColorResolver());
+      syncProp(control, 'namedColorMatch', this.namedColorMatch());
+      syncProp(control, 'displayMode', this.displayMode());
+      syncProp(control, 'variant', this.variant());
+      syncProp(control, 'showAlpha', this.showAlpha());
+      syncProp(control, 'alphaStep', this.alphaStep());
+      syncProp(control, 'disabled', this.disabled() || this.formDisabled());
+      syncProp(control, 'readonly', this.readonly());
+      syncProp(control, 'trigger', this.trigger());
+      syncProp(control, 'open', this.open());
+      syncProp(control, 'defaultOpen', this.defaultOpen());
+      syncProp(control, 'closeOnSelect', this.closeOnSelect());
+      syncProp(control, 'inputFormat', this.inputFormat());
+      syncProp(control, 'openOnFocus', this.openOnFocus());
+      syncProp(control, 'parseInput', this.parseInput());
+      syncProp(control, 'triggerSlot', this.triggerSlot());
+      syncProp(control, 'anchorElement', this.anchorElement());
+      syncProp(control, 'swatchPosition', this.swatchPosition());
+      syncProp(control, 'size', this.size());
+      syncProp(control, 'panels', this.panels());
+      syncProp(control, 'panelSlots', this.panelSlots());
+      syncProp(control, 'panelOrder', this.panelOrder());
+      syncProp(control, 'sliderOrientation', this.sliderOrientation());
+      syncProp(control, 'sliderPosition', this.sliderPosition());
+      syncProp(control, 'matchTriggerWidth', this.matchTriggerWidth());
+      syncProp(control, 'minPanelWidth', this.minPanelWidth());
+      syncProp(control, 'onValueChange', this.onValueChange());
+      syncProp(control, 'commitMode', this.commitMode());
+      syncProp(control, 'wheelValueSlider', this.wheelValueSlider());
+      syncProp(control, 'triangleRotation', this.triangleRotation());
+      syncProp(control, 'ringThickness', this.ringThickness());
+      syncProp(control, 'keyboardStep', this.keyboardStep());
+      syncProp(control, 'largeStep', this.largeStep());
+      syncProp(control, 'axisLockModifier', this.axisLockModifier());
+      syncProp(control, 'responsive', this.responsive());
+      syncProp(control, 'minSize', this.minSize());
+      syncProp(control, 'maxSize', this.maxSize());
+      syncProp(control, 'aspectRatio', this.aspectRatio());
+      syncProp(control, 'adaptiveRules', this.adaptiveRules());
+      syncProp(control, 'placement', this.placement());
+      syncProp(control, 'offset', this.offset());
+      syncProp(control, 'flip', this.flip());
+      syncProp(control, 'shift', this.shift());
+      syncProp(control, 'portalTarget', this.portalTarget());
+      syncProp(control, 'sheetHeight', this.sheetHeight());
+      syncProp(control, 'dismissOnSwipe', this.dismissOnSwipe());
+      syncProp(control, 'applyLabel', this.applyLabel());
+      syncProp(control, 'cancelLabel', this.cancelLabel());
+      syncProp(control, 'showContrast', this.showContrast());
+      syncProp(control, 'contrastBackground', this.contrastBackground());
+      syncProp(control, 'contrastBackgrounds', this.contrastBackgrounds());
+      syncProp(control, 'contrastBackdrop', this.contrastBackdrop());
+      syncProp(control, 'contrastPrecision', this.contrastPrecision());
+      syncProp(control, 'contrastRole', this.contrastRole());
+      syncProp(control, 'contrastAlphaMode', this.contrastAlphaMode());
+      syncProp(control, 'contrastLevels', this.contrastLevels());
+      syncProp(control, 'contrastTextSize', this.contrastTextSize());
+      syncProp(control, 'showContrastBadges', this.showContrastBadges());
+      syncProp(control, 'badgeRenderer', this.badgeRenderer());
+      syncProp(control, 'apca', this.apca());
+      syncProp(control, 'contrastOverlay', this.contrastOverlay());
+      syncProp(control, 'contrastOverlayLevel', this.contrastOverlayLevel());
+      syncProp(control, 'contrastOverlayStyle', this.contrastOverlayStyle());
+      syncProp(
+        control,
+        'contrastOverlayResolution',
+        this.contrastOverlayResolution(),
+      );
+      syncProp(
+        control,
+        'contrastOverlayAlgorithm',
+        this.contrastOverlayAlgorithm(),
+      );
+      syncProp(control, 'contrastOverlayTarget', this.contrastOverlayTarget());
+      syncProp(
+        control,
+        'contrastOverlayCompare',
+        this.contrastOverlayCompare(),
+      );
+      syncProp(control, 'mode', this.mode());
+      syncProp(control, 'allowedModes', this.allowedModes());
+      syncProp(control, 'gradientType', this.gradientType());
+      syncProp(control, 'allowedGradientTypes', this.allowedGradientTypes());
+      syncProp(control, 'stops', this.stops());
+      syncProp(control, 'angle', this.angle());
+      syncProp(control, 'fromAngle', this.fromAngle());
+      syncProp(control, 'angleKeywords', this.angleKeywords());
+      syncProp(control, 'angleSnap', this.angleSnap());
+      syncProp(control, 'radialShape', this.radialShape());
+      syncProp(control, 'radialSize', this.radialSize());
+      syncProp(control, 'center', this.center());
+      syncProp(control, 'conicTrackStyle', this.conicTrackStyle());
+      syncProp(control, 'stopPositionUnit', this.stopPositionUnit());
+      syncProp(control, 'repeating', this.repeating());
+      syncProp(control, 'repeatUnit', this.repeatUnit());
+      syncProp(control, 'maxStops', this.maxStops());
+      syncProp(control, 'minStops', this.minStops());
+      syncProp(control, 'removeOnDragOut', this.removeOnDragOut());
+      syncProp(control, 'snapStep', this.snapStep());
+      syncProp(control, 'positionUnit', this.positionUnit());
+      syncProp(control, 'positionPrecision', this.positionPrecision());
+      syncProp(control, 'gradientLength', this.gradientLength());
+      syncProp(control, 'outputColorFormat', this.outputColorFormat());
+      syncProp(control, 'outputPrecision', this.outputPrecision());
+      syncProp(control, 'outputMinimal', this.outputMinimal());
+      syncProp(control, 'includeProperty', this.includeProperty());
+      syncProp(control, 'allowTwoPositionStops', this.allowTwoPositionStops());
+      syncProp(control, 'showHints', this.showHints());
+      syncProp(control, 'hints', this.hints());
+      syncProp(control, 'interpolationSpace', this.interpolationSpace());
+      syncProp(control, 'hueInterpolation', this.hueInterpolation());
+      syncProp(control, 'interpolationFallback', this.interpolationFallback());
+      syncProp(control, 'showInterpolation', this.showInterpolation());
+      syncProp(control, 'lockEndpoints', this.lockEndpoints());
+      syncProp(control, 'showLocks', this.showLocks());
+      syncProp(control, 'showHardEdge', this.showHardEdge());
+      syncProp(control, 'showPaste', this.showPaste());
+      syncProp(control, 'showHistory', this.showHistory());
+      syncProp(control, 'showOrderList', this.showOrderList());
+      syncProp(control, 'showPreview', this.showPreview());
+      syncProp(control, 'previewSize', this.previewSize());
+      syncProp(control, 'historyLimit', this.historyLimit());
+      syncProp(control, 'controlled', this.controlled());
+      syncProp(control, 'slots', this.slots());
+      syncProp(control, 'activeSlot', this.activeSlot());
+      syncProp(control, 'contrastCheck', this.contrastCheck());
+      syncProp(control, 'contrastAlgorithm', this.contrastAlgorithm());
+      syncProp(control, 'contrastTarget', this.contrastTarget());
+      syncProp(control, 'selectedStopIndex', this.selectedStopIndex());
+      syncProp(control, 'gradient', this.gradient());
+      syncProp(control, 'setMode', this.setMode());
+      syncProp(control, 'addStop', this.addStop());
+      syncProp(control, 'removeStop', this.removeStop());
+      syncProp(control, 'selectStop', this.selectStop());
+      syncProp(control, 'moveStop', this.moveStop());
+      syncProp(control, 'splitStop', this.splitStop());
+      syncProp(control, 'makeHardEdge', this.makeHardEdge());
+      syncProp(control, 'setStopColor', this.setStopColor());
+      syncProp(control, 'setHint', this.setHint());
+      syncProp(control, 'toCSS', this.toCSS());
+      syncProp(control, 'parseGradient', this.parseGradient());
+      syncProp(control, 'setGradient', this.setGradient());
+      syncProp(control, 'copyGradient', this.copyGradient());
+      syncProp(control, 'swapSlots', this.swapSlots());
+      syncProp(control, 'setActiveSlot', this.setActiveSlot());
+      syncProp(control, 'undo', this.undo());
+      syncProp(control, 'redo', this.redo());
+      syncProp(control, 'getContrast', this.getContrast());
+      syncProp(control, 'colorAtPosition', this.colorAtPosition());
+      syncProp(control, 'showGamutReport', this.showGamutReport());
+      syncProp(control, 'simulateSrgbDisplay', this.simulateSrgbDisplay());
+      syncProp(control, 'gamutReport', this.gamutReport());
+      syncProp(control, 'getMappedValue', this.getMappedValue());
+      syncProp(control, 'getFallbackPair', this.getFallbackPair());
+      syncProp(control, 'required', this.required());
+      syncProp(control, 'clearable', this.clearable());
+      syncProp(control, 'resettable', this.resettable());
+      syncProp(control, 'devWarnings', this.devWarnings());
+      syncProp(control, 'emptyValue', this.emptyValue());
+      syncProp(control, 'emptyStart', this.emptyStart());
+      syncProp(control, 'placeholder', this.placeholder());
+      syncProp(control, 'clearLabel', this.clearLabel());
+      syncProp(control, 'resetLabel', this.resetLabel());
+      syncProp(control, 'resetValue', this.resetValue());
+      syncProp(control, 'errorMessage', this.errorMessage());
+      syncProp(control, 'validators', this.validators());
+      syncProp(control, 'submitFormat', this.submitFormat());
+      syncProp(control, 'includeAlphaInSubmit', this.includeAlphaInSubmit());
+      syncProp(control, 'changeTiming', this.changeTiming());
+      syncProp(control, 'name', this.name());
+      syncProp(control, 'readOnly', this.readOnly());
+      syncProp(control, 'formResetCallback', this.formResetCallback());
+      syncProp(control, 'formDisabledCallback', this.formDisabledCallback());
+      syncProp(
+        control,
+        'formStateRestoreCallback',
+        this.formStateRestoreCallback(),
+      );
+      syncProp(control, 'clear', this.clear());
+      syncProp(control, 'reset', this.reset());
+      syncProp(control, 'setValue', this.setValue());
+      syncProp(control, 'applyStaged', this.applyStaged());
+      syncProp(control, 'discardStaged', this.discardStaged());
+      syncProp(control, 'checkValidity', this.checkValidity());
+      syncProp(control, 'reportValidity', this.reportValidity());
+      syncProp(control, 'setCustomValidity', this.setCustomValidity());
+      syncProp(control, 'markPristine', this.markPristine());
+      syncProp(control, 'markUntouched', this.markUntouched());
+      syncProp(control, 'hueLabel', this.hueLabel());
+      syncProp(control, 'ariaLabelledBy', this.ariaLabelledBy());
+      syncProp(control, 'alphaLabel', this.alphaLabel());
+      syncProp(control, 'formatAlphaText', this.formatAlphaText());
+      syncProp(control, 'getAxisElement', this.getAxisElement());
+      syncProp(control, 'areaMode', this.areaMode());
+      syncProp(control, 'areaLabel', this.areaLabel());
+      syncProp(control, 'colorNameMode', this.colorNameMode());
+      syncProp(control, 'valueTextFormat', this.valueTextFormat());
+      syncProp(control, 'valueTextOrder', this.valueTextOrder());
+      syncProp(control, 'colorNamer', this.colorNamer());
+      syncProp(control, 'getColorName', this.getColorName());
+      syncProp(control, 'auditContrast', this.auditContrast());
+      syncProp(control, 'onContrastAudit', this.onContrastAudit());
+      syncProp(control, 'showContrastAgainst', this.showContrastAgainst());
+      syncProp(control, 'runContrastAudit', this.runContrastAudit());
+      syncProp(control, 'validateOn', this.validateOn());
+      syncProp(control, 'errorMessages', this.errorMessages());
+      syncProp(control, 'onInvalidInput', this.onInvalidInput());
+      syncProp(control, 'announceChanges', this.announceChanges());
+      syncProp(control, 'announceDebounceMs', this.announceDebounceMs());
+      syncProp(control, 'announceProgrammatic', this.announceProgrammatic());
+      syncProp(control, 'onAnnounce', this.onAnnounce());
+      syncProp(control, 'announce', this.announce());
+      syncProp(control, 'verbosity', this.verbosity());
+      syncProp(control, 'persistVerbosity', this.persistVerbosity());
+      syncProp(control, 'setVerbosity', this.setVerbosity());
+      syncProp(control, 'keyboardStepPerAxis', this.keyboardStepPerAxis());
+      syncProp(control, 'fineStep', this.fineStep());
+      syncProp(control, 'wrapHue', this.wrapHue());
+      syncProp(control, 'onKeyStep', this.onKeyStep());
+      syncProp(control, 'pageStepPerAxis', this.pageStepPerAxis());
+      syncProp(control, 'homeEndAxisInArea', this.homeEndAxisInArea());
+      syncProp(control, 'areaCornerKeys', this.areaCornerKeys());
+      syncProp(control, 'onLocaleChange', this.onLocaleChange());
+      syncProp(control, 'focusRingStyle', this.focusRingStyle());
+      syncProp(control, 'forceFocusRing', this.forceFocusRing());
+      syncProp(control, 'forcedColorsStrategy', this.forcedColorsStrategy());
+      syncProp(control, 'forcedColorsEmulate', this.forcedColorsEmulate());
+      syncProp(control, 'contrast', this.contrast());
+      syncProp(control, 'onContrastModeChange', this.onContrastModeChange());
+      syncProp(control, 'reducedMotion', this.reducedMotion());
+      syncProp(control, 'animateThumb', this.animateThumb());
+      syncProp(control, 'minTargetSize', this.minTargetSize());
+      syncProp(control, 'auditTargets', this.auditTargets());
+      syncProp(control, 'initialFocus', this.initialFocus());
+      syncProp(control, 'returnFocus', this.returnFocus());
+      syncProp(control, 'triggerLabel', this.triggerLabel());
+      syncProp(control, 'inertBackground', this.inertBackground());
+      syncProp(control, 'tabOrder', this.tabOrder());
+      syncProp(control, 'onFocusEscapeAttempt', this.onFocusEscapeAttempt());
+      syncProp(control, 'closeOnBlur', this.closeOnBlur());
+      syncProp(control, 'clickToSet', this.clickToSet());
+      syncProp(control, 'showStepButtons', this.showStepButtons());
+      syncProp(control, 'stepButtonLabels', this.stepButtonLabels());
+      syncProp(control, 'stepRepeat', this.stepRepeat());
+      syncProp(control, 'pointerCancelBehavior', this.pointerCancelBehavior());
+      syncProp(control, 'swatchPattern', this.swatchPattern());
+      syncProp(control, 'swatchLabel', this.swatchLabel());
+      syncProp(control, 'onSwatchSelect', this.onSwatchSelect());
+      syncProp(control, 'selectionFollowsFocus', this.selectionFollowsFocus());
+      syncProp(control, 'close', this.close());
+      syncProp(control, 'apcaTargets', this.apcaTargets());
+      syncProp(control, 'apcaPolarityDisplay', this.apcaPolarityDisplay());
+      syncProp(control, 'harmonies', this.harmonies());
+      syncProp(control, 'harmonySpace', this.harmonySpace());
+      syncProp(control, 'analogousAngle', this.analogousAngle());
+      syncProp(control, 'analogousCount', this.analogousCount());
+      syncProp(control, 'tetradicVariant', this.tetradicVariant());
+      syncProp(control, 'tetradicOffset', this.tetradicOffset());
+      syncProp(control, 'colorScales', this.colorScales());
+      syncProp(control, 'scaleSteps', this.scaleSteps());
+      syncProp(control, 'scaleMixSpace', this.scaleMixSpace());
+      syncProp(control, 'swatchContrast', this.swatchContrast());
+      syncProp(control, 'swatchContrastLevel', this.swatchContrastLevel());
+      syncProp(control, 'swatchContrastFormat', this.swatchContrastFormat());
+      syncProp(control, 'cvdSimulation', this.cvdSimulation());
+      syncProp(control, 'cvdTypes', this.cvdTypes());
+      syncProp(control, 'cvdSeverity', this.cvdSeverity());
+      syncProp(control, 'cvdPaletteMode', this.cvdPaletteMode());
+      syncProp(control, 'cvdDistinctThreshold', this.cvdDistinctThreshold());
+      syncProp(control, 'announceContrast', this.announceContrast());
+      syncProp(control, 'announceDelay', this.announceDelay());
+      syncProp(control, 'messages', this.messages());
+      syncProp(control, 'eyedropper', this.eyedropper());
+      syncProp(control, 'eyedropperButtonLabel', this.eyedropperButtonLabel());
+      syncProp(control, 'eyedropperFallback', this.eyedropperFallback());
+      syncProp(
+        control,
+        'eyedropperFallbackSource',
+        this.eyedropperFallbackSource(),
+      );
+      syncProp(
+        control,
+        'eyedropperUnsupportedText',
+        this.eyedropperUnsupportedText(),
+      );
     });
   }
 

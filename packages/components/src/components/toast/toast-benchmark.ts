@@ -69,6 +69,36 @@ const PLAN: Record<
  * Drives a toaster on a virtual clock so results do not depend on timers:
  * what is measured is the real work of the store (create, queue, expire).
  */
+/** Runs the benchmark creation and drain loop, returning peak and slice metrics. */
+function runBenchmarkLoop(
+  scenario: WarToastBenchmarkScenario,
+  store: ReturnType<typeof createToaster>,
+  clock: ReturnType<typeof createVirtualClock>,
+  now: () => number,
+  plan: { total: number; perTickMs: number },
+  batch: number,
+) {
+  let created = 0;
+  let longest = 0;
+  let peakVisible = 0;
+  let peakQueued = 0;
+  while (created < plan.total) {
+    const sliceStart = now();
+    for (let i = 0; i < batch && created < plan.total; i += 1, created += 1) {
+      const handle = store.show(`Toast ${created}`, { duration: 300 });
+      if (scenario === 'cycles') handle.dismiss();
+    }
+    longest = Math.max(longest, now() - sliceStart);
+    const state = store.getDebugState();
+    peakQueued = Math.max(peakQueued, state.queued);
+    peakVisible = Math.max(peakVisible, state.toasts.length - state.queued);
+    clock.advance(Math.max(plan.perTickMs / 10, 1));
+  }
+  for (let guard = 0; guard < 20_000 && store.getAll().length > 0; guard += 1)
+    clock.advance(300);
+  return { created, longest, peakVisible, peakQueued };
+}
+
 export function runToastBenchmark(
   scenario: WarToastBenchmarkScenario,
   options: { toasterId?: string; now?: () => number } = {},
@@ -90,25 +120,8 @@ export function runToastBenchmark(
   const heapStart = heap();
   const plan = PLAN[scenario];
   const batch = scenario === 'steady' ? 1 : Math.ceil(plan.total / 100);
-  let created = 0;
-  let longest = 0;
-  let peakVisible = 0;
-  let peakQueued = 0;
   const startedAt = now();
-  while (created < plan.total) {
-    const sliceStart = now();
-    for (let i = 0; i < batch && created < plan.total; i += 1, created += 1) {
-      const handle = store.show(`Toast ${created}`, { duration: 300 });
-      if (scenario === 'cycles') handle.dismiss();
-    }
-    longest = Math.max(longest, now() - sliceStart);
-    const state = store.getDebugState();
-    peakQueued = Math.max(peakQueued, state.queued);
-    peakVisible = Math.max(peakVisible, state.toasts.length - state.queued);
-    clock.advance(Math.max(plan.perTickMs / 10, 1));
-  }
-  for (let guard = 0; guard < 20_000 && store.getAll().length > 0; guard += 1)
-    clock.advance(300);
+  const { created, longest, peakVisible, peakQueued } = runBenchmarkLoop(scenario, store, clock, now, plan, batch);
   const end = store.getDebugState();
   const elapsed = Math.max(now() - startedAt, 0.001);
   const heapEnd = heap();

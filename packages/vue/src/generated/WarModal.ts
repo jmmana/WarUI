@@ -5,6 +5,7 @@ import type {
   WarModalOpenChangeDetail,
   WarModalReason,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -14,82 +15,6 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
-  open?: boolean;
-  controlled?: boolean;
-  heading?: string;
-  subtitle?: string;
-  label?: string;
-  kind?: 'dialog' | 'alertdialog';
-  size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
-  footerLayout?: 'end' | 'start' | 'between' | 'stacked';
-  noEscape?: boolean;
-  noBackdropClose?: boolean;
-  hideClose?: boolean;
-  closeLabel?: string;
-  initialFocus?: string;
-  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
-  nonModal?: boolean;
-  busy?: boolean;
-  backdropVariant?: 'dim' | 'blur' | 'solid' | 'none';
-  backdropOpacity?: number;
-  noScrollLock?: boolean;
-  maxDepth?: number;
-  transition?: 'fade' | 'zoom' | 'slide' | 'none';
-  duration?: number;
-  originElement?: HTMLElement | null;
-  container?: string;
-  returnTo?: string;
-  autoClose?: number;
-  noPauseOnHover?: boolean;
-  route?: string;
-  closeOnBack?: boolean;
-  placement?: 'center' | 'top' | 'bottom' | 'start' | 'end';
-  offset?: string;
-  width?: string;
-  maxHeight?: string;
-  fullscreen?: boolean;
-  fullscreenBelow?: number;
-  variant?: 'dialog' | 'drawer' | 'sheet';
-  edge?: 'start' | 'end' | 'top' | 'bottom';
-  noResponsive?: boolean;
-  resizable?: boolean;
-  minWidth?: number;
-  minHeight?: number;
-  movable?: boolean;
-  maximizable?: boolean;
-  minimizable?: boolean;
-  view?: 'normal' | 'minimized' | 'maximized';
-  padding?: string;
-  flush?: boolean;
-  noSafeAreas?: boolean;
-  noKeyboardAware?: boolean;
-  persistKey?: string;
-  noTrap?: boolean;
-  noRestoreFocus?: boolean;
-  shortcuts?: Record<string, string>;
-  announcements?: 'off' | 'polite' | 'assertive';
-  noFocusOnError?: boolean;
-  showKeys?: boolean;
-  severity?: '' | 'info' | 'success' | 'warning' | 'danger';
-  icon?: string;
-  buttons?: WarModalButton[];
-  defaultAction?: string;
-  loading?: boolean;
-  loadingText?: string;
-  heroHeight?: string;
-  elevation?: number;
-  dividers?: boolean;
-  spotlight?: string;
-  spotlightPadding?: number;
-  headerBadge?: string;
-  noSticky?: boolean;
-  attentionEffect?: 'shake' | 'pulse' | 'outline';
-  description?: string;
-  textAlternative?: string;
-  motion?: 'auto' | 'reduce' | 'full';
-  mode?: 'dialog' | 'toast' | 'banner';
-  layout?: 'default' | 'consent';
-  dangerLevel?: 'none' | 'type';
   confirmText?: string;
   dirty?: boolean;
   guard?: ((reason: WarModalReason) => boolean | Promise<boolean>) | null;
@@ -129,120 +54,88 @@ type NativeElement = HTMLElement & {
   compactBelow?: number;
   testId?: string;
   clock?: (() => number) | null;
+  resizable?: boolean;
+  minWidth?: number;
+  minHeight?: number;
+  movable?: boolean;
+  maximizable?: boolean;
+  minimizable?: boolean;
+  view?: 'normal' | 'minimized' | 'maximized';
+  padding?: string;
+  flush?: boolean;
+  noSafeAreas?: boolean;
+  noKeyboardAware?: boolean;
+  persistKey?: string;
+  noTrap?: boolean;
+  noRestoreFocus?: boolean;
+  shortcuts?: Record<string, string>;
+  announcements?: 'off' | 'polite' | 'assertive';
+  noFocusOnError?: boolean;
+  showKeys?: boolean;
+  severity?: '' | 'info' | 'success' | 'warning' | 'danger';
+  icon?: string;
+  buttons?: WarModalButton[];
+  defaultAction?: string;
+  loading?: boolean;
+  loadingText?: string;
+  heroHeight?: string;
+  elevation?: number;
+  dividers?: boolean;
+  spotlight?: string;
+  spotlightPadding?: number;
+  headerBadge?: string;
+  noSticky?: boolean;
+  attentionEffect?: 'shake' | 'pulse' | 'outline';
+  description?: string;
+  textAlternative?: string;
+  motion?: 'auto' | 'reduce' | 'full';
+  mode?: 'dialog' | 'toast' | 'banner';
+  layout?: 'default' | 'consent';
+  dangerLevel?: 'none' | 'type';
+  open?: boolean;
+  controlled?: boolean;
+  heading?: string;
+  subtitle?: string;
+  label?: string;
+  kind?: 'dialog' | 'alertdialog';
+  size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
+  footerLayout?: 'end' | 'start' | 'between' | 'stacked';
+  noEscape?: boolean;
+  noBackdropClose?: boolean;
+  hideClose?: boolean;
+  closeLabel?: string;
+  initialFocus?: string;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
+  nonModal?: boolean;
+  busy?: boolean;
+  backdropVariant?: 'dim' | 'blur' | 'solid' | 'none';
+  backdropOpacity?: number;
+  noScrollLock?: boolean;
+  maxDepth?: number;
+  transition?: 'fade' | 'zoom' | 'slide' | 'none';
+  duration?: number;
+  originElement?: HTMLElement | null;
+  container?: string;
+  returnTo?: string;
+  autoClose?: number;
+  noPauseOnHover?: boolean;
+  route?: string;
+  closeOnBack?: boolean;
+  placement?: 'center' | 'top' | 'bottom' | 'start' | 'end';
+  offset?: string;
+  width?: string;
+  maxHeight?: string;
+  fullscreen?: boolean;
+  fullscreenBelow?: number;
+  variant?: 'dialog' | 'drawer' | 'sheet';
+  edge?: 'start' | 'end' | 'top' | 'bottom';
+  noResponsive?: boolean;
 };
 
 export const WarModal = defineComponent({
   name: 'WarModal',
   inheritAttrs: false,
   props: {
-    open: { type: Boolean, default: undefined },
-    controlled: { type: Boolean, default: undefined },
-    heading: String,
-    subtitle: String,
-    label: String,
-    kind: { type: null as unknown as PropType<'dialog' | 'alertdialog'> },
-    size: {
-      type: null as unknown as PropType<'sm' | 'md' | 'lg' | 'xl' | 'full'>,
-    },
-    footerLayout: {
-      type: null as unknown as PropType<
-        'end' | 'start' | 'between' | 'stacked'
-      >,
-    },
-    noEscape: { type: Boolean, default: undefined },
-    noBackdropClose: { type: Boolean, default: undefined },
-    hideClose: { type: Boolean, default: undefined },
-    closeLabel: String,
-    initialFocus: String,
-    theme: {
-      type: null as unknown as PropType<
-        'light' | 'dark' | 'auto' | 'high-contrast'
-      >,
-    },
-    nonModal: { type: Boolean, default: undefined },
-    busy: { type: Boolean, default: undefined },
-    backdropVariant: {
-      type: null as unknown as PropType<'dim' | 'blur' | 'solid' | 'none'>,
-    },
-    backdropOpacity: Number,
-    noScrollLock: { type: Boolean, default: undefined },
-    maxDepth: Number,
-    transition: {
-      type: null as unknown as PropType<'fade' | 'zoom' | 'slide' | 'none'>,
-    },
-    duration: Number,
-    originElement: { type: null as unknown as PropType<HTMLElement | null> },
-    container: String,
-    returnTo: String,
-    autoClose: Number,
-    noPauseOnHover: { type: Boolean, default: undefined },
-    route: String,
-    closeOnBack: { type: Boolean, default: undefined },
-    placement: {
-      type: null as unknown as PropType<
-        'center' | 'top' | 'bottom' | 'start' | 'end'
-      >,
-    },
-    offset: String,
-    width: String,
-    maxHeight: String,
-    fullscreen: { type: Boolean, default: undefined },
-    fullscreenBelow: Number,
-    variant: {
-      type: null as unknown as PropType<'dialog' | 'drawer' | 'sheet'>,
-    },
-    edge: {
-      type: null as unknown as PropType<'start' | 'end' | 'top' | 'bottom'>,
-    },
-    noResponsive: { type: Boolean, default: undefined },
-    resizable: { type: Boolean, default: undefined },
-    minWidth: Number,
-    minHeight: Number,
-    movable: { type: Boolean, default: undefined },
-    maximizable: { type: Boolean, default: undefined },
-    minimizable: { type: Boolean, default: undefined },
-    view: {
-      type: null as unknown as PropType<'normal' | 'minimized' | 'maximized'>,
-    },
-    padding: String,
-    flush: { type: Boolean, default: undefined },
-    noSafeAreas: { type: Boolean, default: undefined },
-    noKeyboardAware: { type: Boolean, default: undefined },
-    persistKey: String,
-    noTrap: { type: Boolean, default: undefined },
-    noRestoreFocus: { type: Boolean, default: undefined },
-    shortcuts: { type: null as unknown as PropType<Record<string, string>> },
-    announcements: {
-      type: null as unknown as PropType<'off' | 'polite' | 'assertive'>,
-    },
-    noFocusOnError: { type: Boolean, default: undefined },
-    showKeys: { type: Boolean, default: undefined },
-    severity: {
-      type: null as unknown as PropType<
-        '' | 'info' | 'success' | 'warning' | 'danger'
-      >,
-    },
-    icon: String,
-    buttons: { type: null as unknown as PropType<WarModalButton[]> },
-    defaultAction: String,
-    loading: { type: Boolean, default: undefined },
-    loadingText: String,
-    heroHeight: String,
-    elevation: Number,
-    dividers: { type: Boolean, default: undefined },
-    spotlight: String,
-    spotlightPadding: Number,
-    headerBadge: String,
-    noSticky: { type: Boolean, default: undefined },
-    attentionEffect: {
-      type: null as unknown as PropType<'shake' | 'pulse' | 'outline'>,
-    },
-    description: String,
-    textAlternative: String,
-    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
-    mode: { type: null as unknown as PropType<'dialog' | 'toast' | 'banner'> },
-    layout: { type: null as unknown as PropType<'default' | 'consent'> },
-    dangerLevel: { type: null as unknown as PropType<'none' | 'type'> },
     confirmText: String,
     dirty: { type: Boolean, default: undefined },
     guard: {
@@ -309,6 +202,114 @@ export const WarModal = defineComponent({
     compactBelow: Number,
     testId: String,
     clock: { type: null as unknown as PropType<(() => number) | null> },
+    resizable: { type: Boolean, default: undefined },
+    minWidth: Number,
+    minHeight: Number,
+    movable: { type: Boolean, default: undefined },
+    maximizable: { type: Boolean, default: undefined },
+    minimizable: { type: Boolean, default: undefined },
+    view: {
+      type: null as unknown as PropType<'normal' | 'minimized' | 'maximized'>,
+    },
+    padding: String,
+    flush: { type: Boolean, default: undefined },
+    noSafeAreas: { type: Boolean, default: undefined },
+    noKeyboardAware: { type: Boolean, default: undefined },
+    persistKey: String,
+    noTrap: { type: Boolean, default: undefined },
+    noRestoreFocus: { type: Boolean, default: undefined },
+    shortcuts: { type: null as unknown as PropType<Record<string, string>> },
+    announcements: {
+      type: null as unknown as PropType<'off' | 'polite' | 'assertive'>,
+    },
+    noFocusOnError: { type: Boolean, default: undefined },
+    showKeys: { type: Boolean, default: undefined },
+    severity: {
+      type: null as unknown as PropType<
+        '' | 'info' | 'success' | 'warning' | 'danger'
+      >,
+    },
+    icon: String,
+    buttons: { type: null as unknown as PropType<WarModalButton[]> },
+    defaultAction: String,
+    loading: { type: Boolean, default: undefined },
+    loadingText: String,
+    heroHeight: String,
+    elevation: Number,
+    dividers: { type: Boolean, default: undefined },
+    spotlight: String,
+    spotlightPadding: Number,
+    headerBadge: String,
+    noSticky: { type: Boolean, default: undefined },
+    attentionEffect: {
+      type: null as unknown as PropType<'shake' | 'pulse' | 'outline'>,
+    },
+    description: String,
+    textAlternative: String,
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
+    mode: { type: null as unknown as PropType<'dialog' | 'toast' | 'banner'> },
+    layout: { type: null as unknown as PropType<'default' | 'consent'> },
+    dangerLevel: { type: null as unknown as PropType<'none' | 'type'> },
+    open: { type: Boolean, default: undefined },
+    controlled: { type: Boolean, default: undefined },
+    heading: String,
+    subtitle: String,
+    label: String,
+    kind: { type: null as unknown as PropType<'dialog' | 'alertdialog'> },
+    size: {
+      type: null as unknown as PropType<'sm' | 'md' | 'lg' | 'xl' | 'full'>,
+    },
+    footerLayout: {
+      type: null as unknown as PropType<
+        'end' | 'start' | 'between' | 'stacked'
+      >,
+    },
+    noEscape: { type: Boolean, default: undefined },
+    noBackdropClose: { type: Boolean, default: undefined },
+    hideClose: { type: Boolean, default: undefined },
+    closeLabel: String,
+    initialFocus: String,
+    theme: {
+      type: null as unknown as PropType<
+        'light' | 'dark' | 'auto' | 'high-contrast'
+      >,
+    },
+    nonModal: { type: Boolean, default: undefined },
+    busy: { type: Boolean, default: undefined },
+    backdropVariant: {
+      type: null as unknown as PropType<'dim' | 'blur' | 'solid' | 'none'>,
+    },
+    backdropOpacity: Number,
+    noScrollLock: { type: Boolean, default: undefined },
+    maxDepth: Number,
+    transition: {
+      type: null as unknown as PropType<'fade' | 'zoom' | 'slide' | 'none'>,
+    },
+    duration: Number,
+    originElement: { type: null as unknown as PropType<HTMLElement | null> },
+    container: String,
+    returnTo: String,
+    autoClose: Number,
+    noPauseOnHover: { type: Boolean, default: undefined },
+    route: String,
+    closeOnBack: { type: Boolean, default: undefined },
+    placement: {
+      type: null as unknown as PropType<
+        'center' | 'top' | 'bottom' | 'start' | 'end'
+      >,
+    },
+    offset: String,
+    width: String,
+    maxHeight: String,
+    fullscreen: { type: Boolean, default: undefined },
+    fullscreenBelow: Number,
+    variant: {
+      type: null as unknown as PropType<'dialog' | 'drawer' | 'sheet'>,
+    },
+    edge: {
+      type: null as unknown as PropType<'start' | 'end' | 'top' | 'bottom'>,
+    },
+    noResponsive: { type: Boolean, default: undefined },
   },
   emits: {
     'open-change': (event: CustomEvent<WarModalOpenChangeDetail>) =>
@@ -336,156 +337,118 @@ export const WarModal = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.open !== undefined) node.open = props.open;
-        if (props.controlled !== undefined) node.controlled = props.controlled;
-        if (props.heading !== undefined) node.heading = props.heading;
-        if (props.subtitle !== undefined) node.subtitle = props.subtitle;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.kind !== undefined) node.kind = props.kind;
-        if (props.size !== undefined) node.size = props.size;
-        if (props.footerLayout !== undefined)
-          node.footerLayout = props.footerLayout;
-        if (props.noEscape !== undefined) node.noEscape = props.noEscape;
-        if (props.noBackdropClose !== undefined)
-          node.noBackdropClose = props.noBackdropClose;
-        if (props.hideClose !== undefined) node.hideClose = props.hideClose;
-        if (props.closeLabel !== undefined) node.closeLabel = props.closeLabel;
-        if (props.initialFocus !== undefined)
-          node.initialFocus = props.initialFocus;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.nonModal !== undefined) node.nonModal = props.nonModal;
-        if (props.busy !== undefined) node.busy = props.busy;
-        if (props.backdropVariant !== undefined)
-          node.backdropVariant = props.backdropVariant;
-        if (props.backdropOpacity !== undefined)
-          node.backdropOpacity = props.backdropOpacity;
-        if (props.noScrollLock !== undefined)
-          node.noScrollLock = props.noScrollLock;
-        if (props.maxDepth !== undefined) node.maxDepth = props.maxDepth;
-        if (props.transition !== undefined) node.transition = props.transition;
-        if (props.duration !== undefined) node.duration = props.duration;
-        if (props.originElement !== undefined)
-          node.originElement = props.originElement;
-        if (props.container !== undefined) node.container = props.container;
-        if (props.returnTo !== undefined) node.returnTo = props.returnTo;
-        if (props.autoClose !== undefined) node.autoClose = props.autoClose;
-        if (props.noPauseOnHover !== undefined)
-          node.noPauseOnHover = props.noPauseOnHover;
-        if (props.route !== undefined) node.route = props.route;
-        if (props.closeOnBack !== undefined)
-          node.closeOnBack = props.closeOnBack;
-        if (props.placement !== undefined) node.placement = props.placement;
-        if (props.offset !== undefined) node.offset = props.offset;
-        if (props.width !== undefined) node.width = props.width;
-        if (props.maxHeight !== undefined) node.maxHeight = props.maxHeight;
-        if (props.fullscreen !== undefined) node.fullscreen = props.fullscreen;
-        if (props.fullscreenBelow !== undefined)
-          node.fullscreenBelow = props.fullscreenBelow;
-        if (props.variant !== undefined) node.variant = props.variant;
-        if (props.edge !== undefined) node.edge = props.edge;
-        if (props.noResponsive !== undefined)
-          node.noResponsive = props.noResponsive;
-        if (props.resizable !== undefined) node.resizable = props.resizable;
-        if (props.minWidth !== undefined) node.minWidth = props.minWidth;
-        if (props.minHeight !== undefined) node.minHeight = props.minHeight;
-        if (props.movable !== undefined) node.movable = props.movable;
-        if (props.maximizable !== undefined)
-          node.maximizable = props.maximizable;
-        if (props.minimizable !== undefined)
-          node.minimizable = props.minimizable;
-        if (props.view !== undefined) node.view = props.view;
-        if (props.padding !== undefined) node.padding = props.padding;
-        if (props.flush !== undefined) node.flush = props.flush;
-        if (props.noSafeAreas !== undefined)
-          node.noSafeAreas = props.noSafeAreas;
-        if (props.noKeyboardAware !== undefined)
-          node.noKeyboardAware = props.noKeyboardAware;
-        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
-        if (props.noTrap !== undefined) node.noTrap = props.noTrap;
-        if (props.noRestoreFocus !== undefined)
-          node.noRestoreFocus = props.noRestoreFocus;
-        if (props.shortcuts !== undefined) node.shortcuts = props.shortcuts;
-        if (props.announcements !== undefined)
-          node.announcements = props.announcements;
-        if (props.noFocusOnError !== undefined)
-          node.noFocusOnError = props.noFocusOnError;
-        if (props.showKeys !== undefined) node.showKeys = props.showKeys;
-        if (props.severity !== undefined) node.severity = props.severity;
-        if (props.icon !== undefined) node.icon = props.icon;
-        if (props.buttons !== undefined) node.buttons = props.buttons;
-        if (props.defaultAction !== undefined)
-          node.defaultAction = props.defaultAction;
-        if (props.loading !== undefined) node.loading = props.loading;
-        if (props.loadingText !== undefined)
-          node.loadingText = props.loadingText;
-        if (props.heroHeight !== undefined) node.heroHeight = props.heroHeight;
-        if (props.elevation !== undefined) node.elevation = props.elevation;
-        if (props.dividers !== undefined) node.dividers = props.dividers;
-        if (props.spotlight !== undefined) node.spotlight = props.spotlight;
-        if (props.spotlightPadding !== undefined)
-          node.spotlightPadding = props.spotlightPadding;
-        if (props.headerBadge !== undefined)
-          node.headerBadge = props.headerBadge;
-        if (props.noSticky !== undefined) node.noSticky = props.noSticky;
-        if (props.attentionEffect !== undefined)
-          node.attentionEffect = props.attentionEffect;
-        if (props.description !== undefined)
-          node.description = props.description;
-        if (props.textAlternative !== undefined)
-          node.textAlternative = props.textAlternative;
-        if (props.motion !== undefined) node.motion = props.motion;
-        if (props.mode !== undefined) node.mode = props.mode;
-        if (props.layout !== undefined) node.layout = props.layout;
-        if (props.dangerLevel !== undefined)
-          node.dangerLevel = props.dangerLevel;
-        if (props.confirmText !== undefined)
-          node.confirmText = props.confirmText;
-        if (props.dirty !== undefined) node.dirty = props.dirty;
-        if (props.guard !== undefined) node.guard = props.guard;
-        if (props.steps !== undefined) node.steps = props.steps;
-        if (props.step !== undefined) node.step = props.step;
-        if (props.media !== undefined) node.media = props.media;
-        if (props.mediaIndex !== undefined) node.mediaIndex = props.mediaIndex;
-        if (props.template !== undefined) node.template = props.template;
-        if (props.data !== undefined) node.data = props.data;
-        if (props.loader !== undefined) node.loader = props.loader;
-        if (props.keepAlive !== undefined) node.keepAlive = props.keepAlive;
-        if (props.onConfirm !== undefined) node.onConfirm = props.onConfirm;
-        if (props.resetOnClose !== undefined)
-          node.resetOnClose = props.resetOnClose;
-        if (props.frameSrc !== undefined) node.frameSrc = props.frameSrc;
-        if (props.frameSandbox !== undefined)
-          node.frameSandbox = props.frameSandbox;
-        if (props.frameOrigin !== undefined)
-          node.frameOrigin = props.frameOrigin;
-        if (props.printLayout !== undefined)
-          node.printLayout = props.printLayout;
-        if (props.dontShowAgain !== undefined)
-          node.dontShowAgain = props.dontShowAgain;
-        if (props.dismissDays !== undefined)
-          node.dismissDays = props.dismissDays;
-        if (props.storage !== undefined) node.storage = props.storage;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.brand !== undefined) node.brand = props.brand;
-        if (props.palette !== undefined) node.palette = props.palette;
-        if (props.fontScale !== undefined) node.fontScale = props.fontScale;
-        if (props.writingMode !== undefined)
-          node.writingMode = props.writingMode;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.pseudoLocale !== undefined)
-          node.pseudoLocale = props.pseudoLocale;
-        if (props.numberingSystem !== undefined)
-          node.numberingSystem = props.numberingSystem;
-        if (props.lazyParts !== undefined) node.lazyParts = props.lazyParts;
-        if (props.empty !== undefined) node.empty = props.empty;
-        if (props.emptyContent !== undefined)
-          node.emptyContent = props.emptyContent;
-        if (props.invalid !== undefined) node.invalid = props.invalid;
-        if (props.compactBelow !== undefined)
-          node.compactBelow = props.compactBelow;
-        if (props.testId !== undefined) node.testId = props.testId;
-        if (props.clock !== undefined) node.clock = props.clock;
+        syncProp(node, 'confirmText', props.confirmText);
+        syncProp(node, 'dirty', props.dirty);
+        syncProp(node, 'guard', props.guard);
+        syncProp(node, 'steps', props.steps);
+        syncProp(node, 'step', props.step);
+        syncProp(node, 'media', props.media);
+        syncProp(node, 'mediaIndex', props.mediaIndex);
+        syncProp(node, 'template', props.template);
+        syncProp(node, 'data', props.data);
+        syncProp(node, 'loader', props.loader);
+        syncProp(node, 'keepAlive', props.keepAlive);
+        syncProp(node, 'onConfirm', props.onConfirm);
+        syncProp(node, 'resetOnClose', props.resetOnClose);
+        syncProp(node, 'frameSrc', props.frameSrc);
+        syncProp(node, 'frameSandbox', props.frameSandbox);
+        syncProp(node, 'frameOrigin', props.frameOrigin);
+        syncProp(node, 'printLayout', props.printLayout);
+        syncProp(node, 'dontShowAgain', props.dontShowAgain);
+        syncProp(node, 'dismissDays', props.dismissDays);
+        syncProp(node, 'storage', props.storage);
+        syncProp(node, 'density', props.density);
+        syncProp(node, 'brand', props.brand);
+        syncProp(node, 'palette', props.palette);
+        syncProp(node, 'fontScale', props.fontScale);
+        syncProp(node, 'writingMode', props.writingMode);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'messages', props.messages);
+        syncProp(node, 'pseudoLocale', props.pseudoLocale);
+        syncProp(node, 'numberingSystem', props.numberingSystem);
+        syncProp(node, 'lazyParts', props.lazyParts);
+        syncProp(node, 'empty', props.empty);
+        syncProp(node, 'emptyContent', props.emptyContent);
+        syncProp(node, 'invalid', props.invalid);
+        syncProp(node, 'compactBelow', props.compactBelow);
+        syncProp(node, 'testId', props.testId);
+        syncProp(node, 'clock', props.clock);
+        syncProp(node, 'resizable', props.resizable);
+        syncProp(node, 'minWidth', props.minWidth);
+        syncProp(node, 'minHeight', props.minHeight);
+        syncProp(node, 'movable', props.movable);
+        syncProp(node, 'maximizable', props.maximizable);
+        syncProp(node, 'minimizable', props.minimizable);
+        syncProp(node, 'view', props.view);
+        syncProp(node, 'padding', props.padding);
+        syncProp(node, 'flush', props.flush);
+        syncProp(node, 'noSafeAreas', props.noSafeAreas);
+        syncProp(node, 'noKeyboardAware', props.noKeyboardAware);
+        syncProp(node, 'persistKey', props.persistKey);
+        syncProp(node, 'noTrap', props.noTrap);
+        syncProp(node, 'noRestoreFocus', props.noRestoreFocus);
+        syncProp(node, 'shortcuts', props.shortcuts);
+        syncProp(node, 'announcements', props.announcements);
+        syncProp(node, 'noFocusOnError', props.noFocusOnError);
+        syncProp(node, 'showKeys', props.showKeys);
+        syncProp(node, 'severity', props.severity);
+        syncProp(node, 'icon', props.icon);
+        syncProp(node, 'buttons', props.buttons);
+        syncProp(node, 'defaultAction', props.defaultAction);
+        syncProp(node, 'loading', props.loading);
+        syncProp(node, 'loadingText', props.loadingText);
+        syncProp(node, 'heroHeight', props.heroHeight);
+        syncProp(node, 'elevation', props.elevation);
+        syncProp(node, 'dividers', props.dividers);
+        syncProp(node, 'spotlight', props.spotlight);
+        syncProp(node, 'spotlightPadding', props.spotlightPadding);
+        syncProp(node, 'headerBadge', props.headerBadge);
+        syncProp(node, 'noSticky', props.noSticky);
+        syncProp(node, 'attentionEffect', props.attentionEffect);
+        syncProp(node, 'description', props.description);
+        syncProp(node, 'textAlternative', props.textAlternative);
+        syncProp(node, 'motion', props.motion);
+        syncProp(node, 'mode', props.mode);
+        syncProp(node, 'layout', props.layout);
+        syncProp(node, 'dangerLevel', props.dangerLevel);
+        syncProp(node, 'open', props.open);
+        syncProp(node, 'controlled', props.controlled);
+        syncProp(node, 'heading', props.heading);
+        syncProp(node, 'subtitle', props.subtitle);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'kind', props.kind);
+        syncProp(node, 'size', props.size);
+        syncProp(node, 'footerLayout', props.footerLayout);
+        syncProp(node, 'noEscape', props.noEscape);
+        syncProp(node, 'noBackdropClose', props.noBackdropClose);
+        syncProp(node, 'hideClose', props.hideClose);
+        syncProp(node, 'closeLabel', props.closeLabel);
+        syncProp(node, 'initialFocus', props.initialFocus);
+        syncProp(node, 'theme', props.theme);
+        syncProp(node, 'nonModal', props.nonModal);
+        syncProp(node, 'busy', props.busy);
+        syncProp(node, 'backdropVariant', props.backdropVariant);
+        syncProp(node, 'backdropOpacity', props.backdropOpacity);
+        syncProp(node, 'noScrollLock', props.noScrollLock);
+        syncProp(node, 'maxDepth', props.maxDepth);
+        syncProp(node, 'transition', props.transition);
+        syncProp(node, 'duration', props.duration);
+        syncProp(node, 'originElement', props.originElement);
+        syncProp(node, 'container', props.container);
+        syncProp(node, 'returnTo', props.returnTo);
+        syncProp(node, 'autoClose', props.autoClose);
+        syncProp(node, 'noPauseOnHover', props.noPauseOnHover);
+        syncProp(node, 'route', props.route);
+        syncProp(node, 'closeOnBack', props.closeOnBack);
+        syncProp(node, 'placement', props.placement);
+        syncProp(node, 'offset', props.offset);
+        syncProp(node, 'width', props.width);
+        syncProp(node, 'maxHeight', props.maxHeight);
+        syncProp(node, 'fullscreen', props.fullscreen);
+        syncProp(node, 'fullscreenBelow', props.fullscreenBelow);
+        syncProp(node, 'variant', props.variant);
+        syncProp(node, 'edge', props.edge);
+        syncProp(node, 'noResponsive', props.noResponsive);
       },
       { flush: 'post' },
     );
@@ -499,6 +462,7 @@ export const WarModal = defineComponent({
           'on:war-open-change': (
             event: CustomEvent<WarModalOpenChangeDetail>,
           ) => {
+            if (event.target !== event.currentTarget) return;
             emit('open-change', event);
             // Ignore events of nested elements and cancelled changes.
             if (event.target !== event.currentTarget || event.defaultPrevented)
@@ -512,12 +476,15 @@ export const WarModal = defineComponent({
             emit('locale-change', event);
           },
           'on:war-before-open': (event: CustomEvent<object>) => {
+            if (event.target !== event.currentTarget) return;
             emit('before-open', event);
           },
           'on:war-after-open': (event: CustomEvent<object>) => {
+            if (event.target !== event.currentTarget) return;
             emit('after-open', event);
           },
           'on:war-after-close': (event: CustomEvent<object>) => {
+            if (event.target !== event.currentTarget) return;
             emit('after-close', event);
           },
           'on:war-error': (event: CustomEvent<{ error: unknown }>) => {
@@ -535,6 +502,7 @@ export const WarModal = defineComponent({
           'on:war-close-request': (
             event: CustomEvent<WarModalOpenChangeDetail>,
           ) => {
+            if (event.target !== event.currentTarget) return;
             emit('close-request', event);
           },
         },

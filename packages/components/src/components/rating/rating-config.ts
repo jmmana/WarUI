@@ -4,27 +4,17 @@
  * the nearest provider, a farther provider, the global `WarUIConfig`, then the
  * built-in default.
  */
-export interface WarRatingProviderValues {
-  theme?: string;
-  density?: string;
-  locale?: string;
-  respectReducedMotion?: boolean;
-  i18n: Readonly<Record<string, string>>;
-}
+import {
+  emitUiConfigChange,
+  getUiConfigMessages,
+} from '../../base/ui-config-providers.js';
 
-const listeners = new Set<() => void>();
-
-function notify(): void {
-  for (const listener of [...listeners]) listener();
-}
-
-/** Calls `listener` whenever a `<war-ui-config>` changes; returns the stop function. */
-export function subscribeRatingConfig(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
+export {
+  getRatingProviderValues,
+  getRatingProviderValues as ratingProviderValues,
+  syncUiConfig as subscribeRatingConfig,
+  type WarRatingProviderValues,
+} from '../../base/ui-config-providers.js';
 
 const Base = globalThis.HTMLElement ?? (class {} as typeof HTMLElement);
 
@@ -42,34 +32,64 @@ export class WarUIConfigElement extends Base {
 
   private dictionary: Readonly<Record<string, string>> | undefined;
 
-  /** Message overrides; the `i18n` attribute accepts the same shape as JSON. */
-  get i18n(): Readonly<Record<string, string>> {
-    if (this.dictionary) return this.dictionary;
-    try {
-      const parsed: unknown = JSON.parse(this.getAttribute('i18n') ?? '{}');
-      return parsed && typeof parsed === 'object'
-        ? (parsed as Record<string, string>)
-        : {};
-    } catch {
-      return {};
-    }
+  /**
+   * Takes over an `i18n` assigned before the element was defined: left as an
+   * own property it would hide the accessor from every later assignment.
+   * @exception sync-public-contract: runs at the upgrade, before any other assignment.
+   */
+  constructor() {
+    super();
+    if (!Object.prototype.hasOwnProperty.call(this, 'i18n')) return;
+    const early = this as { i18n?: Readonly<Record<string, string>> };
+    const value = early.i18n;
+    delete early.i18n;
+    this.i18n = value;
   }
 
+  /**
+   * Message overrides; the `i18n` attribute accepts the same shape as JSON.
+   * @exception sync-public-contract: public property WarUIConfigElement.i18n is read synchronously by ratings.
+   */
+  get i18n(): Readonly<Record<string, string>> {
+    return (
+      this.dictionary ??
+      getUiConfigMessages({
+        getAttribute: (name: string) => this.getAttribute(name),
+      } as Element)
+    );
+  }
+
+  /**
+   * Sets the message overrides of the config element.
+   * @exception sync-public-contract: public property WarUIConfigElement.i18n is set by apps before ratings render.
+   */
   set i18n(value: Readonly<Record<string, string>> | null | undefined) {
     this.dictionary = value ?? undefined;
-    notify();
+    emitUiConfigChange();
   }
 
+  /**
+   * Tells the subscribers that an attribute changed.
+   * @exception sync-public-contract: browser custom element callback attributeChangedCallback runs on the attribute change.
+   */
   attributeChangedCallback(): void {
-    notify();
+    emitUiConfigChange();
   }
 
+  /**
+   * Tells the subscribers that the element connected.
+   * @exception sync-public-contract: browser custom element callback connectedCallback runs on connect.
+   */
   connectedCallback(): void {
-    notify();
+    emitUiConfigChange();
   }
 
+  /**
+   * Tells the subscribers that the element disconnected.
+   * @exception sync-public-contract: browser custom element callback disconnectedCallback runs on disconnect.
+   */
   disconnectedCallback(): void {
-    notify();
+    emitUiConfigChange();
   }
 }
 
@@ -78,32 +98,3 @@ if (
   !globalThis.customElements.get('war-ui-config')
 )
   globalThis.customElements.define('war-ui-config', WarUIConfigElement);
-
-function text(element: Element, name: string): string | undefined {
-  return element.getAttribute(name)?.trim() || undefined;
-}
-
-/** Merges the `<war-ui-config>` ancestors of `host`, the nearest one winning key by key. */
-export function ratingProviderValues(host: Element): WarRatingProviderValues {
-  const found: Element[] = [];
-  let node: Node | null = host;
-  while (node) {
-    if (node.nodeType === 1 && (node as Element).localName === 'war-ui-config')
-      found.push(node as Element);
-    node = node.parentNode ?? (node as Partial<ShadowRoot>).host ?? null;
-  }
-  const merged: WarRatingProviderValues = { i18n: {} };
-  const i18n: Record<string, string> = {};
-  for (const element of [...found].reverse()) {
-    merged.theme = text(element, 'theme') ?? merged.theme;
-    merged.density = text(element, 'density') ?? merged.density;
-    merged.locale = text(element, 'locale') ?? merged.locale;
-    const motion = text(element, 'respect-reduced-motion');
-    if (motion !== undefined) merged.respectReducedMotion = motion !== 'false';
-    const own = (element as WarUIConfigElement).i18n;
-    if (own && typeof own === 'object')
-      for (const [key, value] of Object.entries(own))
-        if (typeof value === 'string') i18n[key] = value;
-  }
-  return { ...merged, i18n };
-}

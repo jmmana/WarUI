@@ -1,4 +1,4 @@
-import manifest from '@warlockcode/warui/custom-elements.json';
+import manifest from 'virtual:warui-element-manifest/war-speed-dial';
 import { warSpeedDialExample } from '../../lib/speed-dial-example.js';
 import { speedDialApi } from '../../lib/speed-dial-a09.js';
 

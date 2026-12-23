@@ -17,6 +17,36 @@ public partial class WarSearchBox : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public bool? Voice { get; set; }
+    [Parameter] public JsonElement? Recognizer { get; set; }
+    [Parameter] public JsonElement? Page { get; set; }
+    [Parameter] public bool? Refine { get; set; }
+    [Parameter] public string? Builder { get; set; }
+    [Parameter] public bool? Followable { get; set; }
+    [Parameter] public bool? Followed { get; set; }
+    [Parameter] public JsonElement? NewCount { get; set; }
+    [Parameter] public JsonElement? Places { get; set; }
+    [Parameter] public bool? DateParsing { get; set; }
+    [Parameter] public bool? Scan { get; set; }
+    [Parameter] public bool? ImageSearch { get; set; }
+    [Parameter] public JsonElement? DateFormat { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public JsonElement? UnitSystem { get; set; }
+    [Parameter] public bool? SortSuggestions { get; set; }
+    [Parameter] public double? AbbreviateAt { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public JsonElement? WritingMode { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public JsonElement? Palette { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public bool? Tooltips { get; set; }
+    [Parameter] public bool? Animated { get; set; }
+    [Parameter] public string? TestId { get; set; }
+    [Parameter] public bool? Debug { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
     [Parameter] public string? Value { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Placeholder { get; set; }
@@ -60,36 +90,6 @@ public partial class WarSearchBox : IAsyncDisposable
     [Parameter] public JsonElement? Provider { get; set; }
     [Parameter] public double? Cache { get; set; }
     [Parameter] public JsonElement? SuggestionTemplate { get; set; }
-    [Parameter] public bool? Voice { get; set; }
-    [Parameter] public JsonElement? Recognizer { get; set; }
-    [Parameter] public JsonElement? Page { get; set; }
-    [Parameter] public bool? Refine { get; set; }
-    [Parameter] public string? Builder { get; set; }
-    [Parameter] public bool? Followable { get; set; }
-    [Parameter] public bool? Followed { get; set; }
-    [Parameter] public JsonElement? NewCount { get; set; }
-    [Parameter] public JsonElement? Places { get; set; }
-    [Parameter] public bool? DateParsing { get; set; }
-    [Parameter] public bool? Scan { get; set; }
-    [Parameter] public bool? ImageSearch { get; set; }
-    [Parameter] public JsonElement? DateFormat { get; set; }
-    [Parameter] public string? Calendar { get; set; }
-    [Parameter] public string? TimeZone { get; set; }
-    [Parameter] public string? Currency { get; set; }
-    [Parameter] public string? Unit { get; set; }
-    [Parameter] public JsonElement? UnitSystem { get; set; }
-    [Parameter] public bool? SortSuggestions { get; set; }
-    [Parameter] public double? AbbreviateAt { get; set; }
-    [Parameter] public bool? PseudoLocale { get; set; }
-    [Parameter] public JsonElement? WritingMode { get; set; }
-    [Parameter] public JsonElement? Theme { get; set; }
-    [Parameter] public JsonElement? Palette { get; set; }
-    [Parameter] public string? Motion { get; set; }
-    [Parameter] public bool? Tooltips { get; set; }
-    [Parameter] public bool? Animated { get; set; }
-    [Parameter] public string? TestId { get; set; }
-    [Parameter] public bool? Debug { get; set; }
-    [Parameter] public JsonElement? Clock { get; set; }
     [Parameter] public EventCallback<JsonElement> OnInput { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSearch { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelect { get; set; }
@@ -112,6 +112,26 @@ public partial class WarSearchBox : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["voice"] = Voice,
+        ["refine"] = Refine,
+        ["builder"] = Builder,
+        ["followable"] = Followable,
+        ["followed"] = Followed,
+        ["date-parsing"] = DateParsing,
+        ["scan"] = Scan,
+        ["image-search"] = ImageSearch,
+        ["calendar"] = Calendar,
+        ["time-zone"] = TimeZone,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["sort-suggestions"] = SortSuggestions,
+        ["abbreviate-at"] = AbbreviateAt,
+        ["pseudo-locale"] = PseudoLocale,
+        ["motion"] = Motion,
+        ["tooltips"] = Tooltips,
+        ["animated"] = Animated,
+        ["test-id"] = TestId,
+        ["debug"] = Debug,
         ["value"] = Value,
         ["label"] = Label,
         ["placeholder"] = Placeholder,
@@ -151,26 +171,6 @@ public partial class WarSearchBox : IAsyncDisposable
         ["shortcut"] = Shortcut,
         ["sync-url"] = SyncUrl,
         ["cache"] = Cache,
-        ["voice"] = Voice,
-        ["refine"] = Refine,
-        ["builder"] = Builder,
-        ["followable"] = Followable,
-        ["followed"] = Followed,
-        ["date-parsing"] = DateParsing,
-        ["scan"] = Scan,
-        ["image-search"] = ImageSearch,
-        ["calendar"] = Calendar,
-        ["time-zone"] = TimeZone,
-        ["currency"] = Currency,
-        ["unit"] = Unit,
-        ["sort-suggestions"] = SortSuggestions,
-        ["abbreviate-at"] = AbbreviateAt,
-        ["pseudo-locale"] = PseudoLocale,
-        ["motion"] = Motion,
-        ["tooltips"] = Tooltips,
-        ["animated"] = Animated,
-        ["test-id"] = TestId,
-        ["debug"] = Debug,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -204,6 +204,36 @@ public partial class WarSearchBox : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["voice"] = Voice,
+            ["recognizer"] = Recognizer,
+            ["page"] = Page,
+            ["refine"] = Refine,
+            ["builder"] = Builder,
+            ["followable"] = Followable,
+            ["followed"] = Followed,
+            ["newCount"] = NewCount,
+            ["places"] = Places,
+            ["dateParsing"] = DateParsing,
+            ["scan"] = Scan,
+            ["imageSearch"] = ImageSearch,
+            ["dateFormat"] = DateFormat,
+            ["calendar"] = Calendar,
+            ["timeZone"] = TimeZone,
+            ["currency"] = Currency,
+            ["unit"] = Unit,
+            ["unitSystem"] = UnitSystem,
+            ["sortSuggestions"] = SortSuggestions,
+            ["abbreviateAt"] = AbbreviateAt,
+            ["pseudoLocale"] = PseudoLocale,
+            ["writingMode"] = WritingMode,
+            ["theme"] = Theme,
+            ["palette"] = Palette,
+            ["motion"] = Motion,
+            ["tooltips"] = Tooltips,
+            ["animated"] = Animated,
+            ["testId"] = TestId,
+            ["debug"] = Debug,
+            ["clock"] = Clock,
             ["value"] = Value,
             ["label"] = Label,
             ["placeholder"] = Placeholder,
@@ -247,36 +277,6 @@ public partial class WarSearchBox : IAsyncDisposable
             ["provider"] = Provider,
             ["cache"] = Cache,
             ["suggestionTemplate"] = SuggestionTemplate,
-            ["voice"] = Voice,
-            ["recognizer"] = Recognizer,
-            ["page"] = Page,
-            ["refine"] = Refine,
-            ["builder"] = Builder,
-            ["followable"] = Followable,
-            ["followed"] = Followed,
-            ["newCount"] = NewCount,
-            ["places"] = Places,
-            ["dateParsing"] = DateParsing,
-            ["scan"] = Scan,
-            ["imageSearch"] = ImageSearch,
-            ["dateFormat"] = DateFormat,
-            ["calendar"] = Calendar,
-            ["timeZone"] = TimeZone,
-            ["currency"] = Currency,
-            ["unit"] = Unit,
-            ["unitSystem"] = UnitSystem,
-            ["sortSuggestions"] = SortSuggestions,
-            ["abbreviateAt"] = AbbreviateAt,
-            ["pseudoLocale"] = PseudoLocale,
-            ["writingMode"] = WritingMode,
-            ["theme"] = Theme,
-            ["palette"] = Palette,
-            ["motion"] = Motion,
-            ["tooltips"] = Tooltips,
-            ["animated"] = Animated,
-            ["testId"] = TestId,
-            ["debug"] = Debug,
-            ["clock"] = Clock,
         });
     }
 

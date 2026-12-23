@@ -38,37 +38,43 @@ interface HostInternals {
   custom(fn: WarRangeSliderTextFormat, raw: number): string;
 }
 
+/** Builds the tick list from the stops or from the scale configuration. */
+function computeTickList(self: HostInternals) {
+  const { min, max } = self.shownBounds;
+  const stops = self.stopList;
+  return stops.length
+    ? stops.map((s) => ({
+        rawValue: s.index,
+        major: true,
+        showLabel: true,
+        label: s.label,
+      }))
+    : computeTicks({
+        ticks: self.ticks,
+        minorTicks: 0,
+        min,
+        max,
+        step: self.rules.step,
+        scale: self.scale,
+        scaleExponent: self.scaleExponent,
+        scaleFn: self.scaleFn,
+        axis: self.axis,
+        type: self.type,
+        locale: self.language,
+        timeZone: self.timeZone || 'UTC',
+        trackWidth: self.width,
+        formatTick: (raw) => self.formatValue(raw),
+        tickFormat: self.tickFormat as never,
+      });
+}
+
 export function render(host: WarRangeSlider) {
   const self = host as unknown as HostInternals;
   if (!self.visible || self.orientation === 'vertical') return nothing;
-  const { min, max } = self.shownBounds;
   const stops = self.stopList;
   let ticks;
   try {
-    ticks = stops.length
-      ? stops.map((s) => ({
-          rawValue: s.index,
-          major: true,
-          showLabel: true,
-          label: s.label,
-        }))
-      : computeTicks({
-          ticks: self.ticks,
-          minorTicks: 0,
-          min,
-          max,
-          step: self.rules.step,
-          scale: self.scale,
-          scaleExponent: self.scaleExponent,
-          scaleFn: self.scaleFn,
-          axis: self.axis,
-          type: self.type,
-          locale: self.language,
-          timeZone: self.timeZone || 'UTC',
-          trackWidth: self.width,
-          formatTick: (raw) => self.formatValue(raw),
-          tickFormat: self.tickFormat as never,
-        });
+    ticks = computeTickList(self);
   } catch (error) {
     self.fail(error);
     return nothing;

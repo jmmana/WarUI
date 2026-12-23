@@ -76,6 +76,58 @@ const sheets = new WeakSet<ShadowRoot>();
 const CSS = `.safe-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;forced-color-adjust:none}.safe-hint{margin:4px 0;font-size:12px}`;
 const cache = new WeakMap<SwatchesHost, string>();
 
+/** Hatches or dims the cells that fail the contrast target. */
+function drawUnsafeCells(
+  ctx: CanvasRenderingContext2D,
+  grid: boolean[][],
+  style: string,
+  cw: number,
+  ch: number,
+  pens: { dark: string; dim: string },
+): void {
+  const { dark, dim } = pens;
+    grid.forEach((line, r) =>
+      line.forEach((safe, c) => {
+        if (safe) return;
+        if (style === 'dim') {
+          ctx.fillStyle = dim;
+          ctx.fillRect(c * cw, r * ch, cw, ch);
+        } else if ((c + r) % 2 === 0) {
+          ctx.strokeStyle = dark;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(c * cw, (r + 1) * ch);
+          ctx.lineTo((c + 1) * cw, r * ch);
+          ctx.stroke();
+        }
+      }),
+    );
+}
+
+/** Strokes the safe-region boundary, dashed for the second algorithm. */
+function drawContour(
+  ctx: CanvasRenderingContext2D,
+  edges: ReturnType<typeof contour>,
+  cell: { cw: number; ch: number; dashed: boolean },
+  [light, dark]: [string, string],
+): void {
+  const { cw, ch, dashed } = cell;
+  for (const [pen, width] of [
+    [light, 3],
+    [dark, 1.5],
+  ] as const) {
+    ctx.strokeStyle = pen;
+    ctx.lineWidth = width;
+    ctx.setLineDash(dashed ? [4, 3] : []);
+    ctx.beginPath();
+    for (const [x1, y1, x2, y2] of edges) {
+      ctx.moveTo(x1 * cw, y1 * ch);
+      ctx.lineTo(x2 * cw, y2 * ch);
+    }
+    ctx.stroke();
+  }
+}
+
 function draw(
   host: SwatchesHost,
   canvas: HTMLCanvasElement,
@@ -100,38 +152,10 @@ function draw(
     const cw = canvas.width / cols,
       ch = canvas.height / rows;
     if (index === 0 && style !== 'contour-only') {
-      grid.forEach((line, r) =>
-        line.forEach((safe, c) => {
-          if (safe) return;
-          if (style === 'dim') {
-            ctx.fillStyle = dim;
-            ctx.fillRect(c * cw, r * ch, cw, ch);
-          } else if ((c + r) % 2 === 0) {
-            ctx.strokeStyle = dark;
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(c * cw, (r + 1) * ch);
-            ctx.lineTo((c + 1) * cw, r * ch);
-            ctx.stroke();
-          }
-        }),
-      );
+      drawUnsafeCells(ctx, grid, style, cw, ch, { dark, dim });
     }
     const edges = contour(grid);
-    for (const [pen, width] of [
-      [light, 3],
-      [dark, 1.5],
-    ] as const) {
-      ctx.strokeStyle = pen;
-      ctx.lineWidth = width;
-      ctx.setLineDash(a === 'apca' && compare ? [4, 3] : []);
-      ctx.beginPath();
-      for (const [x1, y1, x2, y2] of edges) {
-        ctx.moveTo(x1 * cw, y1 * ch);
-        ctx.lineTo(x2 * cw, y2 * ch);
-      }
-      ctx.stroke();
-    }
+    drawContour(ctx, edges, { cw, ch, dashed: a === 'apca' && compare }, [light, dark]);
   });
   ctx.setLineDash([]);
 }

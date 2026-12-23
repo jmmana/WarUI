@@ -28,52 +28,18 @@ public partial class WarTimeline : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public JsonElement? Events { get; set; }
-    [Parameter] public string? DateField { get; set; }
-    [Parameter] public string? TitleField { get; set; }
-    [Parameter] public JsonElement? Types { get; set; }
-    [Parameter] public JsonElement? TypeStyles { get; set; }
-    [Parameter] public bool? ShowTypes { get; set; }
-    [Parameter] public JsonElement? Groups { get; set; }
-    [Parameter] public string? GroupBy { get; set; }
-    [Parameter] public JsonElement? DateFormat { get; set; }
-    [Parameter] public string? TimeZone { get; set; }
-    [Parameter] public bool? Loading { get; set; }
-    [Parameter] public string? Error { get; set; }
-    [Parameter] public string? SortBy { get; set; }
-    [Parameter] public JsonElement? Orientation { get; set; }
-    [Parameter] public bool? Reverse { get; set; }
-    [Parameter] public string? Align { get; set; }
-    [Parameter] public string? Spacing { get; set; }
-    [Parameter] public bool? Axis { get; set; }
-    [Parameter] public JsonElement? TickFormat { get; set; }
-    [Parameter] public string? Marker { get; set; }
-    [Parameter] public string? Connector { get; set; }
-    [Parameter] public string? Variant { get; set; }
-    [Parameter] public bool? Responsive { get; set; }
-    [Parameter] public double? Breakpoint { get; set; }
-    [Parameter] public JsonElement? GroupHeadings { get; set; }
-    [Parameter] public bool? ShowNow { get; set; }
-    [Parameter] public bool? Relative { get; set; }
-    [Parameter] public JsonElement? Now { get; set; }
-    [Parameter] public JsonElement? Clock { get; set; }
-    [Parameter] public bool? Collapsible { get; set; }
-    [Parameter] public JsonElement? RenderOpposite { get; set; }
-    [Parameter] public JsonElement? Template { get; set; }
-    [Parameter] public JsonElement? Height { get; set; }
-    [Parameter] public bool? Pan { get; set; }
-    [Parameter] public double? Zoom { get; set; }
-    [Parameter] public double? MinZoom { get; set; }
-    [Parameter] public double? MaxZoom { get; set; }
-    [Parameter] public double? DayWidth { get; set; }
-    [Parameter] public double? MinEventSize { get; set; }
-    [Parameter] public bool? Overview { get; set; }
-    [Parameter] public JsonElement? Presets { get; set; }
-    [Parameter] public bool? Toolbar { get; set; }
-    [Parameter] public bool? RangeSelect { get; set; }
-    [Parameter] public JsonElement? Range { get; set; }
-    [Parameter] public JsonElement? Keymap { get; set; }
-    [Parameter] public JsonElement? LoadWindow { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public bool? Isolate { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public double? MaxItems { get; set; }
+    [Parameter] public string? Sampling { get; set; }
+    [Parameter] public bool? Windowing { get; set; }
+    [Parameter] public double? ItemSize { get; set; }
+    [Parameter] public double? RenderBudget { get; set; }
     [Parameter] public bool? Animation { get; set; }
     [Parameter] public string? Motion { get; set; }
     [Parameter] public string? Value { get; set; }
@@ -125,18 +91,52 @@ public partial class WarTimeline : IAsyncDisposable
     [Parameter] public JsonElement? Palette { get; set; }
     [Parameter] public JsonElement? ColorScale { get; set; }
     [Parameter] public string? Locale { get; set; }
-    [Parameter] public string? NumberingSystem { get; set; }
-    [Parameter] public string? Calendar { get; set; }
-    [Parameter] public string? Currency { get; set; }
-    [Parameter] public string? Unit { get; set; }
-    [Parameter] public JsonElement? Messages { get; set; }
-    [Parameter] public bool? Isolate { get; set; }
-    [Parameter] public bool? PseudoLocale { get; set; }
-    [Parameter] public double? MaxItems { get; set; }
-    [Parameter] public string? Sampling { get; set; }
-    [Parameter] public bool? Windowing { get; set; }
-    [Parameter] public double? ItemSize { get; set; }
-    [Parameter] public double? RenderBudget { get; set; }
+    [Parameter] public JsonElement? Events { get; set; }
+    [Parameter] public string? DateField { get; set; }
+    [Parameter] public string? TitleField { get; set; }
+    [Parameter] public JsonElement? Types { get; set; }
+    [Parameter] public JsonElement? TypeStyles { get; set; }
+    [Parameter] public bool? ShowTypes { get; set; }
+    [Parameter] public JsonElement? Groups { get; set; }
+    [Parameter] public string? GroupBy { get; set; }
+    [Parameter] public JsonElement? DateFormat { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public string? SortBy { get; set; }
+    [Parameter] public JsonElement? Orientation { get; set; }
+    [Parameter] public bool? Reverse { get; set; }
+    [Parameter] public string? Align { get; set; }
+    [Parameter] public string? Spacing { get; set; }
+    [Parameter] public bool? Axis { get; set; }
+    [Parameter] public JsonElement? TickFormat { get; set; }
+    [Parameter] public string? Marker { get; set; }
+    [Parameter] public string? Connector { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public bool? Responsive { get; set; }
+    [Parameter] public double? Breakpoint { get; set; }
+    [Parameter] public JsonElement? GroupHeadings { get; set; }
+    [Parameter] public bool? ShowNow { get; set; }
+    [Parameter] public bool? Relative { get; set; }
+    [Parameter] public JsonElement? Now { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public bool? Collapsible { get; set; }
+    [Parameter] public JsonElement? RenderOpposite { get; set; }
+    [Parameter] public JsonElement? Template { get; set; }
+    [Parameter] public JsonElement? Height { get; set; }
+    [Parameter] public bool? Pan { get; set; }
+    [Parameter] public double? Zoom { get; set; }
+    [Parameter] public double? MinZoom { get; set; }
+    [Parameter] public double? MaxZoom { get; set; }
+    [Parameter] public double? DayWidth { get; set; }
+    [Parameter] public double? MinEventSize { get; set; }
+    [Parameter] public bool? Overview { get; set; }
+    [Parameter] public JsonElement? Presets { get; set; }
+    [Parameter] public bool? Toolbar { get; set; }
+    [Parameter] public bool? RangeSelect { get; set; }
+    [Parameter] public JsonElement? Range { get; set; }
+    [Parameter] public JsonElement? Keymap { get; set; }
+    [Parameter] public JsonElement? LoadWindow { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelect { get; set; }
     [Parameter] public EventCallback<string> OnValueChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
@@ -161,35 +161,17 @@ public partial class WarTimeline : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
-        ["date-field"] = DateField,
-        ["title-field"] = TitleField,
-        ["show-types"] = ShowTypes,
-        ["group-by"] = GroupBy,
-        ["time-zone"] = TimeZone,
-        ["loading"] = Loading,
-        ["error"] = Error,
-        ["sort-by"] = SortBy,
-        ["reverse"] = Reverse,
-        ["align"] = Align,
-        ["spacing"] = Spacing,
-        ["axis"] = Axis,
-        ["marker"] = Marker,
-        ["connector"] = Connector,
-        ["variant"] = Variant,
-        ["responsive"] = Responsive,
-        ["breakpoint"] = Breakpoint,
-        ["show-now"] = ShowNow,
-        ["relative"] = Relative,
-        ["collapsible"] = Collapsible,
-        ["pan"] = Pan,
-        ["zoom"] = Zoom,
-        ["min-zoom"] = MinZoom,
-        ["max-zoom"] = MaxZoom,
-        ["day-width"] = DayWidth,
-        ["min-event-size"] = MinEventSize,
-        ["overview"] = Overview,
-        ["toolbar"] = Toolbar,
-        ["range-select"] = RangeSelect,
+        ["numbering-system"] = NumberingSystem,
+        ["calendar"] = Calendar,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["isolate"] = Isolate,
+        ["pseudo-locale"] = PseudoLocale,
+        ["max-items"] = MaxItems,
+        ["sampling"] = Sampling,
+        ["windowing"] = Windowing,
+        ["item-size"] = ItemSize,
+        ["render-budget"] = RenderBudget,
         ["animation"] = Animation,
         ["motion"] = Motion,
         ["value"] = Value,
@@ -230,17 +212,35 @@ public partial class WarTimeline : IAsyncDisposable
         ["theme"] = Theme,
         ["brand"] = Brand,
         ["locale"] = Locale,
-        ["numbering-system"] = NumberingSystem,
-        ["calendar"] = Calendar,
-        ["currency"] = Currency,
-        ["unit"] = Unit,
-        ["isolate"] = Isolate,
-        ["pseudo-locale"] = PseudoLocale,
-        ["max-items"] = MaxItems,
-        ["sampling"] = Sampling,
-        ["windowing"] = Windowing,
-        ["item-size"] = ItemSize,
-        ["render-budget"] = RenderBudget,
+        ["date-field"] = DateField,
+        ["title-field"] = TitleField,
+        ["show-types"] = ShowTypes,
+        ["group-by"] = GroupBy,
+        ["time-zone"] = TimeZone,
+        ["loading"] = Loading,
+        ["error"] = Error,
+        ["sort-by"] = SortBy,
+        ["reverse"] = Reverse,
+        ["align"] = Align,
+        ["spacing"] = Spacing,
+        ["axis"] = Axis,
+        ["marker"] = Marker,
+        ["connector"] = Connector,
+        ["variant"] = Variant,
+        ["responsive"] = Responsive,
+        ["breakpoint"] = Breakpoint,
+        ["show-now"] = ShowNow,
+        ["relative"] = Relative,
+        ["collapsible"] = Collapsible,
+        ["pan"] = Pan,
+        ["zoom"] = Zoom,
+        ["min-zoom"] = MinZoom,
+        ["max-zoom"] = MaxZoom,
+        ["day-width"] = DayWidth,
+        ["min-event-size"] = MinEventSize,
+        ["overview"] = Overview,
+        ["toolbar"] = Toolbar,
+        ["range-select"] = RangeSelect,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -272,52 +272,18 @@ public partial class WarTimeline : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["events"] = Events,
-            ["dateField"] = DateField,
-            ["titleField"] = TitleField,
-            ["types"] = Types,
-            ["typeStyles"] = TypeStyles,
-            ["showTypes"] = ShowTypes,
-            ["groups"] = Groups,
-            ["groupBy"] = GroupBy,
-            ["dateFormat"] = DateFormat,
-            ["timeZone"] = TimeZone,
-            ["loading"] = Loading,
-            ["error"] = Error,
-            ["sortBy"] = SortBy,
-            ["orientation"] = Orientation,
-            ["reverse"] = Reverse,
-            ["align"] = Align,
-            ["spacing"] = Spacing,
-            ["axis"] = Axis,
-            ["tickFormat"] = TickFormat,
-            ["marker"] = Marker,
-            ["connector"] = Connector,
-            ["variant"] = Variant,
-            ["responsive"] = Responsive,
-            ["breakpoint"] = Breakpoint,
-            ["groupHeadings"] = GroupHeadings,
-            ["showNow"] = ShowNow,
-            ["relative"] = Relative,
-            ["now"] = Now,
-            ["clock"] = Clock,
-            ["collapsible"] = Collapsible,
-            ["renderOpposite"] = RenderOpposite,
-            ["template"] = Template,
-            ["height"] = Height,
-            ["pan"] = Pan,
-            ["zoom"] = Zoom,
-            ["minZoom"] = MinZoom,
-            ["maxZoom"] = MaxZoom,
-            ["dayWidth"] = DayWidth,
-            ["minEventSize"] = MinEventSize,
-            ["overview"] = Overview,
-            ["presets"] = Presets,
-            ["toolbar"] = Toolbar,
-            ["rangeSelect"] = RangeSelect,
-            ["range"] = Range,
-            ["keymap"] = Keymap,
-            ["loadWindow"] = LoadWindow,
+            ["numberingSystem"] = NumberingSystem,
+            ["calendar"] = Calendar,
+            ["currency"] = Currency,
+            ["unit"] = Unit,
+            ["messages"] = Messages,
+            ["isolate"] = Isolate,
+            ["pseudoLocale"] = PseudoLocale,
+            ["maxItems"] = MaxItems,
+            ["sampling"] = Sampling,
+            ["windowing"] = Windowing,
+            ["itemSize"] = ItemSize,
+            ["renderBudget"] = RenderBudget,
             ["animation"] = Animation,
             ["motion"] = Motion,
             ["value"] = Value,
@@ -369,18 +335,52 @@ public partial class WarTimeline : IAsyncDisposable
             ["palette"] = Palette,
             ["colorScale"] = ColorScale,
             ["locale"] = Locale,
-            ["numberingSystem"] = NumberingSystem,
-            ["calendar"] = Calendar,
-            ["currency"] = Currency,
-            ["unit"] = Unit,
-            ["messages"] = Messages,
-            ["isolate"] = Isolate,
-            ["pseudoLocale"] = PseudoLocale,
-            ["maxItems"] = MaxItems,
-            ["sampling"] = Sampling,
-            ["windowing"] = Windowing,
-            ["itemSize"] = ItemSize,
-            ["renderBudget"] = RenderBudget,
+            ["events"] = Events,
+            ["dateField"] = DateField,
+            ["titleField"] = TitleField,
+            ["types"] = Types,
+            ["typeStyles"] = TypeStyles,
+            ["showTypes"] = ShowTypes,
+            ["groups"] = Groups,
+            ["groupBy"] = GroupBy,
+            ["dateFormat"] = DateFormat,
+            ["timeZone"] = TimeZone,
+            ["loading"] = Loading,
+            ["error"] = Error,
+            ["sortBy"] = SortBy,
+            ["orientation"] = Orientation,
+            ["reverse"] = Reverse,
+            ["align"] = Align,
+            ["spacing"] = Spacing,
+            ["axis"] = Axis,
+            ["tickFormat"] = TickFormat,
+            ["marker"] = Marker,
+            ["connector"] = Connector,
+            ["variant"] = Variant,
+            ["responsive"] = Responsive,
+            ["breakpoint"] = Breakpoint,
+            ["groupHeadings"] = GroupHeadings,
+            ["showNow"] = ShowNow,
+            ["relative"] = Relative,
+            ["now"] = Now,
+            ["clock"] = Clock,
+            ["collapsible"] = Collapsible,
+            ["renderOpposite"] = RenderOpposite,
+            ["template"] = Template,
+            ["height"] = Height,
+            ["pan"] = Pan,
+            ["zoom"] = Zoom,
+            ["minZoom"] = MinZoom,
+            ["maxZoom"] = MaxZoom,
+            ["dayWidth"] = DayWidth,
+            ["minEventSize"] = MinEventSize,
+            ["overview"] = Overview,
+            ["presets"] = Presets,
+            ["toolbar"] = Toolbar,
+            ["rangeSelect"] = RangeSelect,
+            ["range"] = Range,
+            ["keymap"] = Keymap,
+            ["loadWindow"] = LoadWindow,
         });
     }
 

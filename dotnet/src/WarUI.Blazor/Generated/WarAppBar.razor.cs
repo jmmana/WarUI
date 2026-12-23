@@ -28,38 +28,27 @@ public partial class WarAppBar : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public string? Position { get; set; }
-    [Parameter] public string? Variant { get; set; }
-    [Parameter] public string? Surface { get; set; }
-    [Parameter] public string? Density { get; set; }
-    [Parameter] public string? NavVariant { get; set; }
-    [Parameter] public string? Divider { get; set; }
-    [Parameter] public string? Elevation { get; set; }
-    [Parameter] public bool? ElevateOnScroll { get; set; }
-    [Parameter] public bool? GlassOnScroll { get; set; }
-    [Parameter] public double? ScrollThreshold { get; set; }
-    [Parameter] public bool? HideOnScroll { get; set; }
-    [Parameter] public double? HideThreshold { get; set; }
-    [Parameter] public string? ScrollTarget { get; set; }
-    [Parameter] public bool? ShowScrollProgress { get; set; }
-    [Parameter] public bool? ScrollSpy { get; set; }
-    [Parameter] public double? ScrollSpyOffset { get; set; }
-    [Parameter] public bool? SyncScrollPadding { get; set; }
-    [Parameter] public bool? SelectionMode { get; set; }
-    [Parameter] public double? SelectedCount { get; set; }
-    [Parameter] public string? BottomLayout { get; set; }
-    [Parameter] public bool? HideOnKeyboard { get; set; }
-    [Parameter] public double? StackOrder { get; set; }
-    [Parameter] public string? BrandTitle { get; set; }
-    [Parameter] public string? BrandHref { get; set; }
-    [Parameter] public string? BrandLogoSrc { get; set; }
-    [Parameter] public string? BrandBadge { get; set; }
-    [Parameter] public bool? ShowBackButton { get; set; }
-    [Parameter] public string? BackHref { get; set; }
-    [Parameter] public string? BackLabel { get; set; }
-    [Parameter] public string? PageTitle { get; set; }
-    [Parameter] public string? PageSubtitle { get; set; }
-    [Parameter] public double? HeadingLevel { get; set; }
+    [Parameter] public JsonElement? UserMenuItems { get; set; }
+    [Parameter] public bool? ShowThemeToggle { get; set; }
+    [Parameter] public JsonElement? Locales { get; set; }
+    [Parameter] public bool? SyncDocumentLocale { get; set; }
+    [Parameter] public bool? ShowNotifications { get; set; }
+    [Parameter] public double? UnreadCount { get; set; }
+    [Parameter] public JsonElement? Apps { get; set; }
+    [Parameter] public string? MenuButton { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public double? LoadingProgress { get; set; }
+    [Parameter] public string? PrimaryAction { get; set; }
+    [Parameter] public string? Landmark { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public bool? ToolbarNavigation { get; set; }
+    [Parameter] public bool? AnnounceStateChanges { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public string? PrintMode { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? TestId { get; set; }
     [Parameter] public JsonElement? SaveStatus { get; set; }
     [Parameter] public string? LastSavedAt { get; set; }
     [Parameter] public JsonElement? Items { get; set; }
@@ -92,27 +81,38 @@ public partial class WarAppBar : IAsyncDisposable
     [Parameter] public double? CollapseBelow { get; set; }
     [Parameter] public double? VisibleActions { get; set; }
     [Parameter] public JsonElement? User { get; set; }
-    [Parameter] public JsonElement? UserMenuItems { get; set; }
-    [Parameter] public bool? ShowThemeToggle { get; set; }
-    [Parameter] public JsonElement? Locales { get; set; }
-    [Parameter] public bool? SyncDocumentLocale { get; set; }
-    [Parameter] public bool? ShowNotifications { get; set; }
-    [Parameter] public double? UnreadCount { get; set; }
-    [Parameter] public JsonElement? Apps { get; set; }
-    [Parameter] public string? MenuButton { get; set; }
-    [Parameter] public bool? Loading { get; set; }
-    [Parameter] public double? LoadingProgress { get; set; }
-    [Parameter] public string? PrimaryAction { get; set; }
-    [Parameter] public string? Landmark { get; set; }
-    [Parameter] public string? Label { get; set; }
-    [Parameter] public bool? ToolbarNavigation { get; set; }
-    [Parameter] public bool? AnnounceStateChanges { get; set; }
-    [Parameter] public string? Theme { get; set; }
-    [Parameter] public string? Motion { get; set; }
-    [Parameter] public string? PrintMode { get; set; }
-    [Parameter] public JsonElement? Messages { get; set; }
-    [Parameter] public string? NumberingSystem { get; set; }
-    [Parameter] public string? TestId { get; set; }
+    [Parameter] public string? Position { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public string? Surface { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? NavVariant { get; set; }
+    [Parameter] public string? Divider { get; set; }
+    [Parameter] public string? Elevation { get; set; }
+    [Parameter] public bool? ElevateOnScroll { get; set; }
+    [Parameter] public bool? GlassOnScroll { get; set; }
+    [Parameter] public double? ScrollThreshold { get; set; }
+    [Parameter] public bool? HideOnScroll { get; set; }
+    [Parameter] public double? HideThreshold { get; set; }
+    [Parameter] public string? ScrollTarget { get; set; }
+    [Parameter] public bool? ShowScrollProgress { get; set; }
+    [Parameter] public bool? ScrollSpy { get; set; }
+    [Parameter] public double? ScrollSpyOffset { get; set; }
+    [Parameter] public bool? SyncScrollPadding { get; set; }
+    [Parameter] public bool? SelectionMode { get; set; }
+    [Parameter] public double? SelectedCount { get; set; }
+    [Parameter] public string? BottomLayout { get; set; }
+    [Parameter] public bool? HideOnKeyboard { get; set; }
+    [Parameter] public double? StackOrder { get; set; }
+    [Parameter] public string? BrandTitle { get; set; }
+    [Parameter] public string? BrandHref { get; set; }
+    [Parameter] public string? BrandLogoSrc { get; set; }
+    [Parameter] public string? BrandBadge { get; set; }
+    [Parameter] public bool? ShowBackButton { get; set; }
+    [Parameter] public string? BackHref { get; set; }
+    [Parameter] public string? BackLabel { get; set; }
+    [Parameter] public string? PageTitle { get; set; }
+    [Parameter] public string? PageSubtitle { get; set; }
+    [Parameter] public double? HeadingLevel { get; set; }
     [Parameter] public EventCallback<WarAppBarNavSelectDetail> OnNavSelect { get; set; }
     [Parameter] public EventCallback<WarAppBarActionClickDetail> OnActionClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPrimaryAction { get; set; }
@@ -139,6 +139,46 @@ public partial class WarAppBar : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["show-theme-toggle"] = ShowThemeToggle,
+        ["sync-document-locale"] = SyncDocumentLocale,
+        ["show-notifications"] = ShowNotifications,
+        ["unread-count"] = UnreadCount,
+        ["menu-button"] = MenuButton,
+        ["loading"] = Loading,
+        ["loading-progress"] = LoadingProgress,
+        ["primary-action"] = PrimaryAction,
+        ["landmark"] = Landmark,
+        ["label"] = Label,
+        ["toolbar-navigation"] = ToolbarNavigation,
+        ["announce-state-changes"] = AnnounceStateChanges,
+        ["theme"] = Theme,
+        ["motion"] = Motion,
+        ["print-mode"] = PrintMode,
+        ["numbering-system"] = NumberingSystem,
+        ["test-id"] = TestId,
+        ["last-saved-at"] = LastSavedAt,
+        ["current-href"] = CurrentHref,
+        ["overflow-behavior"] = OverflowBehavior,
+        ["open-trigger"] = OpenTrigger,
+        ["breadcrumb-separator"] = BreadcrumbSeparator,
+        ["active-workspace"] = ActiveWorkspace,
+        ["announcement"] = Announcement,
+        ["announcement-variant"] = AnnouncementVariant,
+        ["dismissible-announcement"] = DismissibleAnnouncement,
+        ["skip-link-href"] = SkipLinkHref,
+        ["show-search"] = ShowSearch,
+        ["expandable-search"] = ExpandableSearch,
+        ["search-value"] = SearchValue,
+        ["search-loading"] = SearchLoading,
+        ["search-action"] = SearchAction,
+        ["search-name"] = SearchName,
+        ["search-debounce"] = SearchDebounce,
+        ["max-results"] = MaxResults,
+        ["show-command-trigger"] = ShowCommandTrigger,
+        ["command-shortcut"] = CommandShortcut,
+        ["max-badge"] = MaxBadge,
+        ["collapse-below"] = CollapseBelow,
+        ["visible-actions"] = VisibleActions,
         ["position"] = Position,
         ["variant"] = Variant,
         ["surface"] = Surface,
@@ -171,46 +211,6 @@ public partial class WarAppBar : IAsyncDisposable
         ["page-title"] = PageTitle,
         ["page-subtitle"] = PageSubtitle,
         ["heading-level"] = HeadingLevel,
-        ["last-saved-at"] = LastSavedAt,
-        ["current-href"] = CurrentHref,
-        ["overflow-behavior"] = OverflowBehavior,
-        ["open-trigger"] = OpenTrigger,
-        ["breadcrumb-separator"] = BreadcrumbSeparator,
-        ["active-workspace"] = ActiveWorkspace,
-        ["announcement"] = Announcement,
-        ["announcement-variant"] = AnnouncementVariant,
-        ["dismissible-announcement"] = DismissibleAnnouncement,
-        ["skip-link-href"] = SkipLinkHref,
-        ["show-search"] = ShowSearch,
-        ["expandable-search"] = ExpandableSearch,
-        ["search-value"] = SearchValue,
-        ["search-loading"] = SearchLoading,
-        ["search-action"] = SearchAction,
-        ["search-name"] = SearchName,
-        ["search-debounce"] = SearchDebounce,
-        ["max-results"] = MaxResults,
-        ["show-command-trigger"] = ShowCommandTrigger,
-        ["command-shortcut"] = CommandShortcut,
-        ["max-badge"] = MaxBadge,
-        ["collapse-below"] = CollapseBelow,
-        ["visible-actions"] = VisibleActions,
-        ["show-theme-toggle"] = ShowThemeToggle,
-        ["sync-document-locale"] = SyncDocumentLocale,
-        ["show-notifications"] = ShowNotifications,
-        ["unread-count"] = UnreadCount,
-        ["menu-button"] = MenuButton,
-        ["loading"] = Loading,
-        ["loading-progress"] = LoadingProgress,
-        ["primary-action"] = PrimaryAction,
-        ["landmark"] = Landmark,
-        ["label"] = Label,
-        ["toolbar-navigation"] = ToolbarNavigation,
-        ["announce-state-changes"] = AnnounceStateChanges,
-        ["theme"] = Theme,
-        ["motion"] = Motion,
-        ["print-mode"] = PrintMode,
-        ["numbering-system"] = NumberingSystem,
-        ["test-id"] = TestId,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -242,38 +242,27 @@ public partial class WarAppBar : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["position"] = Position,
-            ["variant"] = Variant,
-            ["surface"] = Surface,
-            ["density"] = Density,
-            ["navVariant"] = NavVariant,
-            ["divider"] = Divider,
-            ["elevation"] = Elevation,
-            ["elevateOnScroll"] = ElevateOnScroll,
-            ["glassOnScroll"] = GlassOnScroll,
-            ["scrollThreshold"] = ScrollThreshold,
-            ["hideOnScroll"] = HideOnScroll,
-            ["hideThreshold"] = HideThreshold,
-            ["scrollTarget"] = ScrollTarget,
-            ["showScrollProgress"] = ShowScrollProgress,
-            ["scrollSpy"] = ScrollSpy,
-            ["scrollSpyOffset"] = ScrollSpyOffset,
-            ["syncScrollPadding"] = SyncScrollPadding,
-            ["selectionMode"] = SelectionMode,
-            ["selectedCount"] = SelectedCount,
-            ["bottomLayout"] = BottomLayout,
-            ["hideOnKeyboard"] = HideOnKeyboard,
-            ["stackOrder"] = StackOrder,
-            ["brandTitle"] = BrandTitle,
-            ["brandHref"] = BrandHref,
-            ["brandLogoSrc"] = BrandLogoSrc,
-            ["brandBadge"] = BrandBadge,
-            ["showBackButton"] = ShowBackButton,
-            ["backHref"] = BackHref,
-            ["backLabel"] = BackLabel,
-            ["pageTitle"] = PageTitle,
-            ["pageSubtitle"] = PageSubtitle,
-            ["headingLevel"] = HeadingLevel,
+            ["userMenuItems"] = UserMenuItems,
+            ["showThemeToggle"] = ShowThemeToggle,
+            ["locales"] = Locales,
+            ["syncDocumentLocale"] = SyncDocumentLocale,
+            ["showNotifications"] = ShowNotifications,
+            ["unreadCount"] = UnreadCount,
+            ["apps"] = Apps,
+            ["menuButton"] = MenuButton,
+            ["loading"] = Loading,
+            ["loadingProgress"] = LoadingProgress,
+            ["primaryAction"] = PrimaryAction,
+            ["landmark"] = Landmark,
+            ["label"] = Label,
+            ["toolbarNavigation"] = ToolbarNavigation,
+            ["announceStateChanges"] = AnnounceStateChanges,
+            ["theme"] = Theme,
+            ["motion"] = Motion,
+            ["printMode"] = PrintMode,
+            ["messages"] = Messages,
+            ["numberingSystem"] = NumberingSystem,
+            ["testId"] = TestId,
             ["saveStatus"] = SaveStatus,
             ["lastSavedAt"] = LastSavedAt,
             ["items"] = Items,
@@ -306,27 +295,38 @@ public partial class WarAppBar : IAsyncDisposable
             ["collapseBelow"] = CollapseBelow,
             ["visibleActions"] = VisibleActions,
             ["user"] = User,
-            ["userMenuItems"] = UserMenuItems,
-            ["showThemeToggle"] = ShowThemeToggle,
-            ["locales"] = Locales,
-            ["syncDocumentLocale"] = SyncDocumentLocale,
-            ["showNotifications"] = ShowNotifications,
-            ["unreadCount"] = UnreadCount,
-            ["apps"] = Apps,
-            ["menuButton"] = MenuButton,
-            ["loading"] = Loading,
-            ["loadingProgress"] = LoadingProgress,
-            ["primaryAction"] = PrimaryAction,
-            ["landmark"] = Landmark,
-            ["label"] = Label,
-            ["toolbarNavigation"] = ToolbarNavigation,
-            ["announceStateChanges"] = AnnounceStateChanges,
-            ["theme"] = Theme,
-            ["motion"] = Motion,
-            ["printMode"] = PrintMode,
-            ["messages"] = Messages,
-            ["numberingSystem"] = NumberingSystem,
-            ["testId"] = TestId,
+            ["position"] = Position,
+            ["variant"] = Variant,
+            ["surface"] = Surface,
+            ["density"] = Density,
+            ["navVariant"] = NavVariant,
+            ["divider"] = Divider,
+            ["elevation"] = Elevation,
+            ["elevateOnScroll"] = ElevateOnScroll,
+            ["glassOnScroll"] = GlassOnScroll,
+            ["scrollThreshold"] = ScrollThreshold,
+            ["hideOnScroll"] = HideOnScroll,
+            ["hideThreshold"] = HideThreshold,
+            ["scrollTarget"] = ScrollTarget,
+            ["showScrollProgress"] = ShowScrollProgress,
+            ["scrollSpy"] = ScrollSpy,
+            ["scrollSpyOffset"] = ScrollSpyOffset,
+            ["syncScrollPadding"] = SyncScrollPadding,
+            ["selectionMode"] = SelectionMode,
+            ["selectedCount"] = SelectedCount,
+            ["bottomLayout"] = BottomLayout,
+            ["hideOnKeyboard"] = HideOnKeyboard,
+            ["stackOrder"] = StackOrder,
+            ["brandTitle"] = BrandTitle,
+            ["brandHref"] = BrandHref,
+            ["brandLogoSrc"] = BrandLogoSrc,
+            ["brandBadge"] = BrandBadge,
+            ["showBackButton"] = ShowBackButton,
+            ["backHref"] = BackHref,
+            ["backLabel"] = BackLabel,
+            ["pageTitle"] = PageTitle,
+            ["pageSubtitle"] = PageSubtitle,
+            ["headingLevel"] = HeadingLevel,
         });
     }
 

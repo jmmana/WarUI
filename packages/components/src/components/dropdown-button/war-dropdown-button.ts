@@ -5,78 +5,20 @@ import { findItem, valueOf } from '../dropdown/dropdown-model.js';
 import { WarSplitButton } from '../split-button/war-split-button.js';
 import { dropdownButtonStyles } from './dropdown-button-styles.js';
 import { defineFeatures } from '../../base/features.js';
+import {
+  formatCountText,
+  keepVisibleItems,
+} from './dropdown-button-format.js';
+import { applyGroupPalette, applyTriggerName } from './dropdown-button-trigger.js';
+import type { WarDropdownButtonAdapter, WarDropdownButtonItem, WarDropdownButtonPlural } from './dropdown-button-types.js';
 
-/** Menu entry with optional values that are formatted for the locale. */
-export interface WarDropdownButtonItem extends WarDropdownItem {
-  count?: number;
-  amount?: number;
-  /** ISO 4217 code used with `amount`. */
-  currency?: string;
-  /** Unit identifier used with `amount`, for example `kilometer`. */
-  unit?: string;
-  date?: Date | number | string;
-  children?: readonly WarDropdownButtonItem[];
-}
-export type WarDropdownButtonPlural = Partial<
-  Record<Intl.LDMLPluralRule, string>
->;
-export type WarDropdownButtonAdapter = (
-  raw: unknown,
-  index: number,
-) => WarDropdownButtonItem;
-
-const escape = (text: string) =>
-  text.replace(
-    /[&<>"]/g,
-    (c) =>
-      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string,
-  );
-
-/**
- * Server markup for a dropdown button. The entries are `war-menu-item`
- * children, so the element upgrades in place without rendering them twice.
- */
-export function renderWarDropdownButtonSsr(
-  label: string,
-  items: readonly Pick<WarDropdownButtonItem, 'id' | 'label'>[],
-): string {
-  const entries = items
-    .map(
-      (item) =>
-        `<war-menu-item item-id="${escape(item.id)}">${escape(item.label)}</war-menu-item>`,
-    )
-    .join('');
-  return `<war-dropdown-button label="${escape(label)}">${entries}</war-dropdown-button>`;
-}
-
-/** Small driver for tests in any framework. */
-export function warDropdownButtonDriver(element: WarDropdownButton) {
-  const nodes = () => [
-    ...(element.shadowRoot?.querySelectorAll<HTMLElement>('[part~="item"]') ??
-      []),
-  ];
-  return {
-    async open() {
-      await element.show();
-      await element.updateComplete;
-    },
-    async close() {
-      await element.hide();
-    },
-    labels: () =>
-      nodes().map(
-        (node) =>
-          node.querySelector('[part="label"]')?.textContent?.trim() ?? '',
-      ),
-    async choose(id: string) {
-      await this.open();
-      nodes()
-        .find((node) => node.dataset.id === id)
-        ?.click();
-      await element.updateComplete;
-    },
-  };
-}
+export type {
+  WarDropdownButtonAdapter,
+  WarDropdownButtonItem,
+  WarDropdownButtonPlural,
+};
+export { renderWarDropdownButtonSsr } from './dropdown-button-ssr.js';
+export { warDropdownButtonDriver } from './dropdown-button-driver.js';
 
 /**
  * A single button that opens a menu. It shares the menu of `war-dropdown`
@@ -190,7 +132,7 @@ export class WarDropdownButton extends WarSplitButton {
       ).detail;
       if (this.announce === 'off') return;
       this.announcement = this.multiple
-        ? this.countText(values.length)
+        ? formatCountText(this.format, this.pluralMessages, values.length)
         : (this.source.find((item) => valueOf(item) === value)?.label ?? value);
     };
     this.addEventListener('war-change', announce);
@@ -223,48 +165,18 @@ export class WarDropdownButton extends WarSplitButton {
     this.selectedItemId = '';
   }
 
-  private localized(item: WarDropdownButtonItem): WarDropdownButtonItem {
-    if (item.children)
-      return {
-        ...item,
-        children: item.children.map((child) => this.localized(child)),
-      };
-    const parts: string[] = [];
-    if (item.count !== undefined) parts.push(this.format.number(item.count));
-    if (item.amount !== undefined) {
-      const style: Intl.NumberFormatOptions = item.currency
-        ? { style: 'currency', currency: item.currency }
-        : item.unit
-          ? { style: 'unit', unit: item.unit }
-          : {};
-      parts.push(
-        this.format.number(item.amount, { ...this.numberFormat, ...style }),
-      );
-    }
-    if (item.date !== undefined)
-      parts.push(this.format.date(new Date(item.date), this.dateFormat));
-    return parts.length ? { ...item, meta: parts.join(' · ') } : item;
-  }
-
   protected override get source(): readonly WarDropdownItem[] {
     const adapted =
       this.adapter && this.rawItems
         ? this.rawItems.map(this.adapter)
         : (super.source as readonly WarDropdownButtonItem[]);
-    const keep = (items: readonly WarDropdownButtonItem[]) => {
-      const out: WarDropdownButtonItem[] = [];
-      for (const item of items) {
-        if (item.hidden || this.itemRule?.(item) === false) continue;
-        const next = this.localized(item);
-        out.push(
-          next.children ? { ...next, children: keep(next.children) } : next,
-        );
-      }
-      return out;
-    };
     // Entries without formatting or children keep their identity, so
     // checkbox state stays on the object the application gave.
-    return keep(adapted);
+    return keepVisibleItems(adapted, this.itemRule, {
+      format: this.format,
+      numberFormat: this.numberFormat,
+      dateFormat: this.dateFormat,
+    });
   }
 
   /** Changes one entry and re-renders only what differs. */
@@ -282,18 +194,9 @@ export class WarDropdownButton extends WarSplitButton {
     this.items = apply(this.items ?? []);
   }
 
-  private countText(count: number): string {
-    const rule = new Intl.PluralRules(this.format.locale).select(count);
-    const text =
-      this.pluralMessages?.[rule] ??
-      this.pluralMessages?.other ??
-      '{count} selected';
-    return text.replace('{count}', this.format.number(count));
-  }
-
   protected override get primaryText(): string {
     if (this.multiple && this.values.length)
-      return this.countText(this.values.length);
+      return formatCountText(this.format, this.pluralMessages, this.values.length);
     if (this.selectable && this.value) return this.selectedLabel;
     return this.selectedItem?.label ?? this.label;
   }
@@ -387,47 +290,8 @@ export class WarDropdownButton extends WarSplitButton {
       this.dataset.warTheme = this.theme;
     else if (changed.has('theme') && changed.get('theme') !== undefined)
       delete this.dataset.warTheme;
-    this.nameTrigger();
-    this.paint();
-  }
-
-  /** Carries the host's accessible name and description to the button. */
-  private nameTrigger(): void {
-    const button = this.renderRoot.querySelector<HTMLElement>(
-      this.split ? '[part="primary-button"]' : '[part~="trigger-button"]',
-    );
-    if (!button) return;
-    const root = this.getRootNode() as Document | ShadowRoot;
-    const textOf = (ids: string | null) =>
-      ids
-        ?.split(/\s+/)
-        .map((id) => root.querySelector(`#${CSS.escape(id)}`)?.textContent)
-        .join(' ')
-        .trim();
-    const name =
-      textOf(this.getAttribute('aria-labelledby')) ||
-      this.getAttribute('aria-label') ||
-      (this.iconOnly ? this.label : '');
-    const description =
-      textOf(this.getAttribute('aria-describedby')) ||
-      this.getAttribute('aria-description');
-    if (name) button.setAttribute('aria-label', name);
-    else if (!this.split) button.removeAttribute('aria-label');
-    if (description) button.setAttribute('aria-description', description);
-  }
-
-  private paint(): void {
-    if (!this.palette?.length) return;
-    const groups = [...new Set(this.source.map((item) => item.group ?? ''))];
-    for (const node of this.renderRoot.querySelectorAll<HTMLElement>(
-      '[part~="item"]',
-    )) {
-      const item = findItem(this.source, node.dataset.id ?? '');
-      const icon = node.querySelector<HTMLElement>('[part="icon-cell"]');
-      if (item && icon)
-        icon.style.color =
-          this.palette[groups.indexOf(item.group ?? '') % this.palette.length]!;
-    }
+    applyTriggerName(this);
+    applyGroupPalette(this, this.source);
   }
 }
 

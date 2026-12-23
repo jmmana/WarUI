@@ -67,6 +67,7 @@ import type {
   WarPivotGridWorkerOptions,
   WarPivotGridXlsxOptions,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -76,39 +77,105 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
-  data?: readonly WarPivotGridRecord[] | null | undefined;
-  dataSource?: WarPivotGridDataSource | undefined;
-  fields?: readonly WarPivotGridField[] | undefined;
-  hierarchies?: readonly WarPivotGridHierarchy[] | undefined;
-  rows?: readonly string[];
-  columns?: readonly string[];
-  values?: readonly WarPivotGridValue[];
-  filters?: Readonly<Record<string, WarPivotGridMemberFilter>> | undefined;
-  inferTypes?: boolean | WarPivotGridInferOptions | undefined;
-  blankMember?: WarPivotGridBlankMember | undefined;
-  treatEmptyStringAsNull?: boolean | undefined;
-  invalidValuePolicy?: 'null' | 'exclude' | 'keep' | undefined;
-  recordKey?: string | undefined;
-  recalcStrategy?: 'incremental' | 'full' | undefined;
-  instrumentation?: { enabled?: boolean } | undefined;
-  sortLocale?: string | undefined;
-  worker?: WarPivotGridWorkerOptions | undefined;
-  preserveState?: WarPivotGridPreserveState | undefined;
-  defaultExpandDepth?: number;
-  filterFields?: readonly string[] | undefined;
-  fieldList?: WarPivotGridFieldListOptions | undefined;
-  groupingBar?: WarPivotGridGroupingBarOptions | undefined;
-  layoutPresets?: readonly WarPivotGridLayoutPreset[] | undefined;
-  activePreset?: string | undefined;
-  layoutHistory?: WarPivotGridLayoutHistoryOptions | undefined;
-  layoutPersistence?: WarPivotGridLayoutPersistenceOptions | undefined;
+  layoutForm?: WarPivotGridLayoutForm;
+  compactIndent?: number;
+  compactHeaderCaption?: string | undefined;
+  fieldHeaderCaptions?: Readonly<Record<string, string>> | undefined;
+  mergeRepeatedHeaderCells?: boolean;
+  repeatItemLabels?: boolean;
+  repeatItemLabelsStyle?: 'repeat' | 'muted';
+  rowSubtotals?: WarPivotGridTotalPlacement | undefined;
+  rowGrandTotal?: WarPivotGridTotalPlacement;
+  pinGrandTotal?: boolean;
+  grandTotalLabel?: string;
+  subtotalLabelFormat?: string;
+  columnSubtotals?: WarPivotGridTotalPlacement | undefined;
+  columnGrandTotal?: WarPivotGridTotalPlacement;
+  fieldOptions?: Readonly<Record<string, WarPivotGridFieldOption>> | undefined;
+  suppressEmptyRows?: boolean;
+  suppressEmptyColumns?: boolean;
+  treatZeroAsEmpty?: boolean;
+  autoSizeColumns?: WarPivotGridAutoSize;
+  autoSizeOn?: readonly ('load' | 'expand' | 'dataChange')[] | undefined;
+  minColumnWidth?: number;
+  maxColumnWidth?: number;
+  resizableColumns?: boolean;
+  resizeGroupMode?: 'leaf' | 'proportional';
+  freezeColumnHeaders?: boolean;
+  stickyOffsetTop?: number;
+  freezeRowHeaders?: boolean | number | undefined;
+  frozenShadow?: boolean;
+  wrapHeaderText?: boolean;
+  headerMaxLines?: number;
+  autoHeaderHeight?: boolean;
+  viewMode?: WarPivotGridViewMode;
+  flatIncludeTotals?: boolean;
+  preserveExpandOnRefresh?: boolean;
+  initialExpandDepth?: number | undefined;
+  headerContextMenu?: boolean;
+  rowHeaderTemplate?: WarPivotGridHeaderTemplate | undefined;
+  columnHeaderTemplate?: WarPivotGridHeaderTemplate | undefined;
+  expandToggleTemplate?: WarPivotGridHeaderTemplate | undefined;
+  subtotalRowTemplate?: WarPivotGridHeaderTemplate | undefined;
+  label?: string;
+  emptyText?: string;
+  loading?: boolean;
+  result?: WarPivotGridResult | undefined;
+  widthsTick?: number;
+  layoutController?: unknown;
+  levelMenu?: unknown;
+  dialog?: unknown;
+  calculatedFields?: readonly WarPivotGridCalculatedField[];
+  calculatedItems?: readonly WarPivotGridCalculatedItem[];
+  expressionLimits?: WarPivotGridExpressionLimits | undefined;
+  allowValueFieldConfig?: boolean;
+  allowedAggregates?: readonly string[] | undefined;
+  headerSortEnabled?: boolean;
+  reportFilters?: readonly WarPivotGridReportFilter[] | undefined;
+  totalsMode?: 'visible' | 'all';
+  allowMultipleFiltersPerField?: boolean;
+  filterEvaluationOrder?: readonly WarPivotGridEvaluationStage[] | undefined;
+  filterIndicator?: { enabled?: boolean; position?: 'bar' } | undefined;
+  filterSummaryBar?: { enabled?: boolean } | undefined;
+  filterDescriptions?: Readonly<Record<string, string>> | undefined;
+  stateStorage?: WarPivotGridStateStorage | undefined;
+  stateStorageKey?: string;
+  requestDebounceMs?: number;
+  slicerContainer?: HTMLElement | undefined;
+  filterTick?: number;
+  requestError?: unknown;
   a11y?: WarPivotGridA11yOptions | undefined;
   i18n?: WarPivotGridI18nOptions | undefined;
   deterministic?: boolean | undefined;
   theme?: string | undefined;
   density?: WarPivotGridDensity | undefined;
   styling?: WarPivotGridStylingOptions | undefined;
-  messages?: WarPivotGridMessages | undefined;
+  labelledBy?: string | undefined;
+  computeMode?: 'main' | 'worker' | 'auto' | undefined;
+  exportOptions?: WarPivotGridExportOptions | undefined;
+  exportTitle?: string | undefined;
+  stateOptions?: WarPivotGridStateOptions | undefined;
+  csvOptions?: WarPivotGridCsvOptions | undefined;
+  xlsxOptions?: WarPivotGridXlsxOptions | undefined;
+  jsonOptions?: WarPivotGridJsonOptions | undefined;
+  pdfOptions?: WarPivotGridPdfOptions | undefined;
+  printOptions?: WarPivotGridPrintOptions | undefined;
+  exportMenuItems?: WarPivotGridExportMenuItem[] | undefined;
+  showExportMenu?: boolean | undefined;
+  exportMenuPosition?: 'start' | 'end' | undefined;
+  enableCsvExport?: boolean | undefined;
+  enableXlsxExport?: boolean | undefined;
+  chartDataOptions?: WarPivotGridChartDataOptions | undefined;
+  chartTypeOptions?: WarPivotGridChartTypeOptions | undefined;
+  showChartTypePicker?: boolean | undefined;
+  defaultFormat?: WarPivotGridNumberFormat | undefined;
+  emptyCellDisplay?: WarPivotGridEmptyDisplay | undefined;
+  formatOverrides?: readonly WarPivotGridFormatOverride[];
+  totalCellClass?: string | undefined;
+  grandTotalCellClass?: string | undefined;
+  errorCellText?: string;
+  numericMode?: 'float' | 'compensated' | 'decimal' | undefined;
+  decimalScale?: number | undefined;
   valuesPlacement?: WarPivotGridValuesPlacement;
   valuesPosition?: number | undefined;
   showValueHeader?: boolean;
@@ -182,191 +249,180 @@ type NativeElement = HTMLElement & {
   fastScrollThreshold?: number;
   placeholderRenderer?: ((cell: WarPivotGridCellTarget) => string) | undefined;
   memoryBudgetMB?: number | undefined;
-  labelledBy?: string | undefined;
-  computeMode?: 'main' | 'worker' | 'auto' | undefined;
-  exportOptions?: WarPivotGridExportOptions | undefined;
-  exportTitle?: string | undefined;
-  stateOptions?: WarPivotGridStateOptions | undefined;
-  csvOptions?: WarPivotGridCsvOptions | undefined;
-  xlsxOptions?: WarPivotGridXlsxOptions | undefined;
-  jsonOptions?: WarPivotGridJsonOptions | undefined;
-  pdfOptions?: WarPivotGridPdfOptions | undefined;
-  printOptions?: WarPivotGridPrintOptions | undefined;
-  exportMenuItems?: WarPivotGridExportMenuItem[] | undefined;
-  showExportMenu?: boolean | undefined;
-  exportMenuPosition?: 'start' | 'end' | undefined;
-  enableCsvExport?: boolean | undefined;
-  enableXlsxExport?: boolean | undefined;
-  chartDataOptions?: WarPivotGridChartDataOptions | undefined;
-  chartTypeOptions?: WarPivotGridChartTypeOptions | undefined;
-  showChartTypePicker?: boolean | undefined;
-  defaultFormat?: WarPivotGridNumberFormat | undefined;
-  emptyCellDisplay?: WarPivotGridEmptyDisplay | undefined;
-  formatOverrides?: readonly WarPivotGridFormatOverride[];
-  totalCellClass?: string | undefined;
-  grandTotalCellClass?: string | undefined;
-  errorCellText?: string;
-  numericMode?: 'float' | 'compensated' | 'decimal' | undefined;
-  decimalScale?: number | undefined;
-  calculatedFields?: readonly WarPivotGridCalculatedField[];
-  calculatedItems?: readonly WarPivotGridCalculatedItem[];
-  expressionLimits?: WarPivotGridExpressionLimits | undefined;
-  allowValueFieldConfig?: boolean;
-  allowedAggregates?: readonly string[] | undefined;
-  headerSortEnabled?: boolean;
-  reportFilters?: readonly WarPivotGridReportFilter[] | undefined;
-  totalsMode?: 'visible' | 'all';
-  allowMultipleFiltersPerField?: boolean;
-  filterEvaluationOrder?: readonly WarPivotGridEvaluationStage[] | undefined;
-  filterIndicator?: { enabled?: boolean; position?: 'bar' } | undefined;
-  filterSummaryBar?: { enabled?: boolean } | undefined;
-  filterDescriptions?: Readonly<Record<string, string>> | undefined;
-  stateStorage?: WarPivotGridStateStorage | undefined;
-  stateStorageKey?: string;
-  requestDebounceMs?: number;
-  slicerContainer?: HTMLElement | undefined;
-  layoutForm?: WarPivotGridLayoutForm;
-  compactIndent?: number;
-  compactHeaderCaption?: string | undefined;
-  fieldHeaderCaptions?: Readonly<Record<string, string>> | undefined;
-  mergeRepeatedHeaderCells?: boolean;
-  repeatItemLabels?: boolean;
-  repeatItemLabelsStyle?: 'repeat' | 'muted';
-  rowSubtotals?: WarPivotGridTotalPlacement | undefined;
-  rowGrandTotal?: WarPivotGridTotalPlacement;
-  pinGrandTotal?: boolean;
-  grandTotalLabel?: string;
-  subtotalLabelFormat?: string;
-  columnSubtotals?: WarPivotGridTotalPlacement | undefined;
-  columnGrandTotal?: WarPivotGridTotalPlacement;
-  fieldOptions?: Readonly<Record<string, WarPivotGridFieldOption>> | undefined;
-  suppressEmptyRows?: boolean;
-  suppressEmptyColumns?: boolean;
-  treatZeroAsEmpty?: boolean;
-  autoSizeColumns?: WarPivotGridAutoSize;
-  autoSizeOn?: readonly ('load' | 'expand' | 'dataChange')[] | undefined;
-  minColumnWidth?: number;
-  maxColumnWidth?: number;
-  resizableColumns?: boolean;
-  resizeGroupMode?: 'leaf' | 'proportional';
-  freezeColumnHeaders?: boolean;
-  stickyOffsetTop?: number;
-  freezeRowHeaders?: boolean | number | undefined;
-  frozenShadow?: boolean;
-  wrapHeaderText?: boolean;
-  headerMaxLines?: number;
-  autoHeaderHeight?: boolean;
-  viewMode?: WarPivotGridViewMode;
-  flatIncludeTotals?: boolean;
-  preserveExpandOnRefresh?: boolean;
-  initialExpandDepth?: number | undefined;
-  headerContextMenu?: boolean;
-  rowHeaderTemplate?: WarPivotGridHeaderTemplate | undefined;
-  columnHeaderTemplate?: WarPivotGridHeaderTemplate | undefined;
-  expandToggleTemplate?: WarPivotGridHeaderTemplate | undefined;
-  subtotalRowTemplate?: WarPivotGridHeaderTemplate | undefined;
-  label?: string;
-  emptyText?: string;
-  loading?: boolean;
-  result?: WarPivotGridResult | undefined;
-  filterTick?: number;
-  widthsTick?: number;
-  layoutController?: unknown;
-  requestError?: unknown;
-  levelMenu?: unknown;
-  dialog?: unknown;
+  data?: readonly WarPivotGridRecord[] | null | undefined;
+  dataSource?: WarPivotGridDataSource | undefined;
+  fields?: readonly WarPivotGridField[] | undefined;
+  hierarchies?: readonly WarPivotGridHierarchy[] | undefined;
+  rows?: readonly string[];
+  columns?: readonly string[];
+  values?: readonly WarPivotGridValue[];
+  filters?: Readonly<Record<string, WarPivotGridMemberFilter>> | undefined;
+  inferTypes?: boolean | WarPivotGridInferOptions | undefined;
+  blankMember?: WarPivotGridBlankMember | undefined;
+  treatEmptyStringAsNull?: boolean | undefined;
+  invalidValuePolicy?: 'null' | 'exclude' | 'keep' | undefined;
+  recordKey?: string | undefined;
+  recalcStrategy?: 'incremental' | 'full' | undefined;
+  instrumentation?: { enabled?: boolean } | undefined;
+  sortLocale?: string | undefined;
+  worker?: WarPivotGridWorkerOptions | undefined;
+  preserveState?: WarPivotGridPreserveState | undefined;
+  defaultExpandDepth?: number;
+  filterFields?: readonly string[] | undefined;
+  fieldList?: WarPivotGridFieldListOptions | undefined;
+  groupingBar?: WarPivotGridGroupingBarOptions | undefined;
+  layoutPresets?: readonly WarPivotGridLayoutPreset[] | undefined;
+  activePreset?: string | undefined;
+  layoutHistory?: WarPivotGridLayoutHistoryOptions | undefined;
+  layoutPersistence?: WarPivotGridLayoutPersistenceOptions | undefined;
+  messages?: WarPivotGridMessages | undefined;
 };
 
 export const WarPivotGrid = defineComponent({
   name: 'WarPivotGrid',
   inheritAttrs: false,
   props: {
-    data: {
+    layoutForm: { type: null as unknown as PropType<WarPivotGridLayoutForm> },
+    compactIndent: Number,
+    compactHeaderCaption: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    fieldHeaderCaptions: {
       type: null as unknown as PropType<
-        readonly WarPivotGridRecord[] | null | undefined
+        Readonly<Record<string, string>> | undefined
       >,
     },
-    dataSource: {
-      type: null as unknown as PropType<WarPivotGridDataSource | undefined>,
+    mergeRepeatedHeaderCells: { type: Boolean, default: undefined },
+    repeatItemLabels: { type: Boolean, default: undefined },
+    repeatItemLabelsStyle: {
+      type: null as unknown as PropType<'repeat' | 'muted'>,
     },
-    fields: {
+    rowSubtotals: {
+      type: null as unknown as PropType<WarPivotGridTotalPlacement | undefined>,
+    },
+    rowGrandTotal: {
+      type: null as unknown as PropType<WarPivotGridTotalPlacement>,
+    },
+    pinGrandTotal: { type: Boolean, default: undefined },
+    grandTotalLabel: String,
+    subtotalLabelFormat: String,
+    columnSubtotals: {
+      type: null as unknown as PropType<WarPivotGridTotalPlacement | undefined>,
+    },
+    columnGrandTotal: {
+      type: null as unknown as PropType<WarPivotGridTotalPlacement>,
+    },
+    fieldOptions: {
       type: null as unknown as PropType<
-        readonly WarPivotGridField[] | undefined
+        Readonly<Record<string, WarPivotGridFieldOption>> | undefined
       >,
     },
-    hierarchies: {
+    suppressEmptyRows: { type: Boolean, default: undefined },
+    suppressEmptyColumns: { type: Boolean, default: undefined },
+    treatZeroAsEmpty: { type: Boolean, default: undefined },
+    autoSizeColumns: {
+      type: null as unknown as PropType<WarPivotGridAutoSize>,
+    },
+    autoSizeOn: {
       type: null as unknown as PropType<
-        readonly WarPivotGridHierarchy[] | undefined
+        readonly ('load' | 'expand' | 'dataChange')[] | undefined
       >,
     },
-    rows: { type: null as unknown as PropType<readonly string[]> },
-    columns: { type: null as unknown as PropType<readonly string[]> },
-    values: { type: null as unknown as PropType<readonly WarPivotGridValue[]> },
-    filters: {
+    minColumnWidth: Number,
+    maxColumnWidth: Number,
+    resizableColumns: { type: Boolean, default: undefined },
+    resizeGroupMode: {
+      type: null as unknown as PropType<'leaf' | 'proportional'>,
+    },
+    freezeColumnHeaders: { type: Boolean, default: undefined },
+    stickyOffsetTop: Number,
+    freezeRowHeaders: {
+      type: null as unknown as PropType<boolean | number | undefined>,
+    },
+    frozenShadow: { type: Boolean, default: undefined },
+    wrapHeaderText: { type: Boolean, default: undefined },
+    headerMaxLines: Number,
+    autoHeaderHeight: { type: Boolean, default: undefined },
+    viewMode: { type: null as unknown as PropType<WarPivotGridViewMode> },
+    flatIncludeTotals: { type: Boolean, default: undefined },
+    preserveExpandOnRefresh: { type: Boolean, default: undefined },
+    initialExpandDepth: {
+      type: null as unknown as PropType<number | undefined>,
+    },
+    headerContextMenu: { type: Boolean, default: undefined },
+    rowHeaderTemplate: {
+      type: null as unknown as PropType<WarPivotGridHeaderTemplate | undefined>,
+    },
+    columnHeaderTemplate: {
+      type: null as unknown as PropType<WarPivotGridHeaderTemplate | undefined>,
+    },
+    expandToggleTemplate: {
+      type: null as unknown as PropType<WarPivotGridHeaderTemplate | undefined>,
+    },
+    subtotalRowTemplate: {
+      type: null as unknown as PropType<WarPivotGridHeaderTemplate | undefined>,
+    },
+    label: String,
+    emptyText: String,
+    loading: { type: Boolean, default: undefined },
+    result: {
+      type: null as unknown as PropType<WarPivotGridResult | undefined>,
+    },
+    widthsTick: Number,
+    layoutController: { type: null as unknown as PropType<unknown> },
+    levelMenu: { type: null as unknown as PropType<unknown> },
+    dialog: { type: null as unknown as PropType<unknown> },
+    calculatedFields: {
+      type: null as unknown as PropType<readonly WarPivotGridCalculatedField[]>,
+    },
+    calculatedItems: {
+      type: null as unknown as PropType<readonly WarPivotGridCalculatedItem[]>,
+    },
+    expressionLimits: {
       type: null as unknown as PropType<
-        Readonly<Record<string, WarPivotGridMemberFilter>> | undefined
+        WarPivotGridExpressionLimits | undefined
       >,
     },
-    inferTypes: {
-      type: null as unknown as PropType<
-        boolean | WarPivotGridInferOptions | undefined
-      >,
-    },
-    blankMember: {
-      type: null as unknown as PropType<WarPivotGridBlankMember | undefined>,
-    },
-    treatEmptyStringAsNull: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    invalidValuePolicy: {
-      type: null as unknown as PropType<
-        'null' | 'exclude' | 'keep' | undefined
-      >,
-    },
-    recordKey: { type: null as unknown as PropType<string | undefined> },
-    recalcStrategy: {
-      type: null as unknown as PropType<'incremental' | 'full' | undefined>,
-    },
-    instrumentation: {
-      type: null as unknown as PropType<{ enabled?: boolean } | undefined>,
-    },
-    sortLocale: { type: null as unknown as PropType<string | undefined> },
-    worker: {
-      type: null as unknown as PropType<WarPivotGridWorkerOptions | undefined>,
-    },
-    preserveState: {
-      type: null as unknown as PropType<WarPivotGridPreserveState | undefined>,
-    },
-    defaultExpandDepth: Number,
-    filterFields: {
+    allowValueFieldConfig: { type: Boolean, default: undefined },
+    allowedAggregates: {
       type: null as unknown as PropType<readonly string[] | undefined>,
     },
-    fieldList: {
+    headerSortEnabled: { type: Boolean, default: undefined },
+    reportFilters: {
       type: null as unknown as PropType<
-        WarPivotGridFieldListOptions | undefined
+        readonly WarPivotGridReportFilter[] | undefined
       >,
     },
-    groupingBar: {
+    totalsMode: { type: null as unknown as PropType<'visible' | 'all'> },
+    allowMultipleFiltersPerField: { type: Boolean, default: undefined },
+    filterEvaluationOrder: {
       type: null as unknown as PropType<
-        WarPivotGridGroupingBarOptions | undefined
+        readonly WarPivotGridEvaluationStage[] | undefined
       >,
     },
-    layoutPresets: {
+    filterIndicator: {
       type: null as unknown as PropType<
-        readonly WarPivotGridLayoutPreset[] | undefined
+        { enabled?: boolean; position?: 'bar' } | undefined
       >,
     },
-    activePreset: { type: null as unknown as PropType<string | undefined> },
-    layoutHistory: {
+    filterSummaryBar: {
+      type: null as unknown as PropType<{ enabled?: boolean } | undefined>,
+    },
+    filterDescriptions: {
       type: null as unknown as PropType<
-        WarPivotGridLayoutHistoryOptions | undefined
+        Readonly<Record<string, string>> | undefined
       >,
     },
-    layoutPersistence: {
-      type: null as unknown as PropType<
-        WarPivotGridLayoutPersistenceOptions | undefined
-      >,
+    stateStorage: {
+      type: null as unknown as PropType<WarPivotGridStateStorage | undefined>,
     },
+    stateStorageKey: String,
+    requestDebounceMs: Number,
+    slicerContainer: {
+      type: null as unknown as PropType<HTMLElement | undefined>,
+    },
+    filterTick: Number,
+    requestError: { type: null as unknown as PropType<unknown> },
     a11y: {
       type: null as unknown as PropType<WarPivotGridA11yOptions | undefined>,
     },
@@ -381,9 +437,78 @@ export const WarPivotGrid = defineComponent({
     styling: {
       type: null as unknown as PropType<WarPivotGridStylingOptions | undefined>,
     },
-    messages: {
-      type: null as unknown as PropType<WarPivotGridMessages | undefined>,
+    labelledBy: { type: null as unknown as PropType<string | undefined> },
+    computeMode: {
+      type: null as unknown as PropType<'main' | 'worker' | 'auto' | undefined>,
     },
+    exportOptions: {
+      type: null as unknown as PropType<WarPivotGridExportOptions | undefined>,
+    },
+    exportTitle: { type: null as unknown as PropType<string | undefined> },
+    stateOptions: {
+      type: null as unknown as PropType<WarPivotGridStateOptions | undefined>,
+    },
+    csvOptions: {
+      type: null as unknown as PropType<WarPivotGridCsvOptions | undefined>,
+    },
+    xlsxOptions: {
+      type: null as unknown as PropType<WarPivotGridXlsxOptions | undefined>,
+    },
+    jsonOptions: {
+      type: null as unknown as PropType<WarPivotGridJsonOptions | undefined>,
+    },
+    pdfOptions: {
+      type: null as unknown as PropType<WarPivotGridPdfOptions | undefined>,
+    },
+    printOptions: {
+      type: null as unknown as PropType<WarPivotGridPrintOptions | undefined>,
+    },
+    exportMenuItems: {
+      type: null as unknown as PropType<
+        WarPivotGridExportMenuItem[] | undefined
+      >,
+    },
+    showExportMenu: { type: null as unknown as PropType<boolean | undefined> },
+    exportMenuPosition: {
+      type: null as unknown as PropType<'start' | 'end' | undefined>,
+    },
+    enableCsvExport: { type: null as unknown as PropType<boolean | undefined> },
+    enableXlsxExport: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    chartDataOptions: {
+      type: null as unknown as PropType<
+        WarPivotGridChartDataOptions | undefined
+      >,
+    },
+    chartTypeOptions: {
+      type: null as unknown as PropType<
+        WarPivotGridChartTypeOptions | undefined
+      >,
+    },
+    showChartTypePicker: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    defaultFormat: {
+      type: null as unknown as PropType<WarPivotGridNumberFormat | undefined>,
+    },
+    emptyCellDisplay: {
+      type: null as unknown as PropType<WarPivotGridEmptyDisplay | undefined>,
+    },
+    formatOverrides: {
+      type: null as unknown as PropType<readonly WarPivotGridFormatOverride[]>,
+    },
+    totalCellClass: { type: null as unknown as PropType<string | undefined> },
+    grandTotalCellClass: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    errorCellText: String,
+    numericMode: {
+      type: null as unknown as PropType<
+        'float' | 'compensated' | 'decimal' | undefined
+      >,
+    },
+    decimalScale: { type: null as unknown as PropType<number | undefined> },
     valuesPlacement: {
       type: null as unknown as PropType<WarPivotGridValuesPlacement>,
     },
@@ -542,219 +667,95 @@ export const WarPivotGrid = defineComponent({
       >,
     },
     memoryBudgetMB: { type: null as unknown as PropType<number | undefined> },
-    labelledBy: { type: null as unknown as PropType<string | undefined> },
-    computeMode: {
-      type: null as unknown as PropType<'main' | 'worker' | 'auto' | undefined>,
-    },
-    exportOptions: {
-      type: null as unknown as PropType<WarPivotGridExportOptions | undefined>,
-    },
-    exportTitle: { type: null as unknown as PropType<string | undefined> },
-    stateOptions: {
-      type: null as unknown as PropType<WarPivotGridStateOptions | undefined>,
-    },
-    csvOptions: {
-      type: null as unknown as PropType<WarPivotGridCsvOptions | undefined>,
-    },
-    xlsxOptions: {
-      type: null as unknown as PropType<WarPivotGridXlsxOptions | undefined>,
-    },
-    jsonOptions: {
-      type: null as unknown as PropType<WarPivotGridJsonOptions | undefined>,
-    },
-    pdfOptions: {
-      type: null as unknown as PropType<WarPivotGridPdfOptions | undefined>,
-    },
-    printOptions: {
-      type: null as unknown as PropType<WarPivotGridPrintOptions | undefined>,
-    },
-    exportMenuItems: {
+    data: {
       type: null as unknown as PropType<
-        WarPivotGridExportMenuItem[] | undefined
+        readonly WarPivotGridRecord[] | null | undefined
       >,
     },
-    showExportMenu: { type: null as unknown as PropType<boolean | undefined> },
-    exportMenuPosition: {
-      type: null as unknown as PropType<'start' | 'end' | undefined>,
+    dataSource: {
+      type: null as unknown as PropType<WarPivotGridDataSource | undefined>,
     },
-    enableCsvExport: { type: null as unknown as PropType<boolean | undefined> },
-    enableXlsxExport: {
+    fields: {
+      type: null as unknown as PropType<
+        readonly WarPivotGridField[] | undefined
+      >,
+    },
+    hierarchies: {
+      type: null as unknown as PropType<
+        readonly WarPivotGridHierarchy[] | undefined
+      >,
+    },
+    rows: { type: null as unknown as PropType<readonly string[]> },
+    columns: { type: null as unknown as PropType<readonly string[]> },
+    values: { type: null as unknown as PropType<readonly WarPivotGridValue[]> },
+    filters: {
+      type: null as unknown as PropType<
+        Readonly<Record<string, WarPivotGridMemberFilter>> | undefined
+      >,
+    },
+    inferTypes: {
+      type: null as unknown as PropType<
+        boolean | WarPivotGridInferOptions | undefined
+      >,
+    },
+    blankMember: {
+      type: null as unknown as PropType<WarPivotGridBlankMember | undefined>,
+    },
+    treatEmptyStringAsNull: {
       type: null as unknown as PropType<boolean | undefined>,
     },
-    chartDataOptions: {
+    invalidValuePolicy: {
       type: null as unknown as PropType<
-        WarPivotGridChartDataOptions | undefined
+        'null' | 'exclude' | 'keep' | undefined
       >,
     },
-    chartTypeOptions: {
-      type: null as unknown as PropType<
-        WarPivotGridChartTypeOptions | undefined
-      >,
+    recordKey: { type: null as unknown as PropType<string | undefined> },
+    recalcStrategy: {
+      type: null as unknown as PropType<'incremental' | 'full' | undefined>,
     },
-    showChartTypePicker: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    defaultFormat: {
-      type: null as unknown as PropType<WarPivotGridNumberFormat | undefined>,
-    },
-    emptyCellDisplay: {
-      type: null as unknown as PropType<WarPivotGridEmptyDisplay | undefined>,
-    },
-    formatOverrides: {
-      type: null as unknown as PropType<readonly WarPivotGridFormatOverride[]>,
-    },
-    totalCellClass: { type: null as unknown as PropType<string | undefined> },
-    grandTotalCellClass: {
-      type: null as unknown as PropType<string | undefined>,
-    },
-    errorCellText: String,
-    numericMode: {
-      type: null as unknown as PropType<
-        'float' | 'compensated' | 'decimal' | undefined
-      >,
-    },
-    decimalScale: { type: null as unknown as PropType<number | undefined> },
-    calculatedFields: {
-      type: null as unknown as PropType<readonly WarPivotGridCalculatedField[]>,
-    },
-    calculatedItems: {
-      type: null as unknown as PropType<readonly WarPivotGridCalculatedItem[]>,
-    },
-    expressionLimits: {
-      type: null as unknown as PropType<
-        WarPivotGridExpressionLimits | undefined
-      >,
-    },
-    allowValueFieldConfig: { type: Boolean, default: undefined },
-    allowedAggregates: {
-      type: null as unknown as PropType<readonly string[] | undefined>,
-    },
-    headerSortEnabled: { type: Boolean, default: undefined },
-    reportFilters: {
-      type: null as unknown as PropType<
-        readonly WarPivotGridReportFilter[] | undefined
-      >,
-    },
-    totalsMode: { type: null as unknown as PropType<'visible' | 'all'> },
-    allowMultipleFiltersPerField: { type: Boolean, default: undefined },
-    filterEvaluationOrder: {
-      type: null as unknown as PropType<
-        readonly WarPivotGridEvaluationStage[] | undefined
-      >,
-    },
-    filterIndicator: {
-      type: null as unknown as PropType<
-        { enabled?: boolean; position?: 'bar' } | undefined
-      >,
-    },
-    filterSummaryBar: {
+    instrumentation: {
       type: null as unknown as PropType<{ enabled?: boolean } | undefined>,
     },
-    filterDescriptions: {
+    sortLocale: { type: null as unknown as PropType<string | undefined> },
+    worker: {
+      type: null as unknown as PropType<WarPivotGridWorkerOptions | undefined>,
+    },
+    preserveState: {
+      type: null as unknown as PropType<WarPivotGridPreserveState | undefined>,
+    },
+    defaultExpandDepth: Number,
+    filterFields: {
+      type: null as unknown as PropType<readonly string[] | undefined>,
+    },
+    fieldList: {
       type: null as unknown as PropType<
-        Readonly<Record<string, string>> | undefined
+        WarPivotGridFieldListOptions | undefined
       >,
     },
-    stateStorage: {
-      type: null as unknown as PropType<WarPivotGridStateStorage | undefined>,
-    },
-    stateStorageKey: String,
-    requestDebounceMs: Number,
-    slicerContainer: {
-      type: null as unknown as PropType<HTMLElement | undefined>,
-    },
-    layoutForm: { type: null as unknown as PropType<WarPivotGridLayoutForm> },
-    compactIndent: Number,
-    compactHeaderCaption: {
-      type: null as unknown as PropType<string | undefined>,
-    },
-    fieldHeaderCaptions: {
+    groupingBar: {
       type: null as unknown as PropType<
-        Readonly<Record<string, string>> | undefined
+        WarPivotGridGroupingBarOptions | undefined
       >,
     },
-    mergeRepeatedHeaderCells: { type: Boolean, default: undefined },
-    repeatItemLabels: { type: Boolean, default: undefined },
-    repeatItemLabelsStyle: {
-      type: null as unknown as PropType<'repeat' | 'muted'>,
-    },
-    rowSubtotals: {
-      type: null as unknown as PropType<WarPivotGridTotalPlacement | undefined>,
-    },
-    rowGrandTotal: {
-      type: null as unknown as PropType<WarPivotGridTotalPlacement>,
-    },
-    pinGrandTotal: { type: Boolean, default: undefined },
-    grandTotalLabel: String,
-    subtotalLabelFormat: String,
-    columnSubtotals: {
-      type: null as unknown as PropType<WarPivotGridTotalPlacement | undefined>,
-    },
-    columnGrandTotal: {
-      type: null as unknown as PropType<WarPivotGridTotalPlacement>,
-    },
-    fieldOptions: {
+    layoutPresets: {
       type: null as unknown as PropType<
-        Readonly<Record<string, WarPivotGridFieldOption>> | undefined
+        readonly WarPivotGridLayoutPreset[] | undefined
       >,
     },
-    suppressEmptyRows: { type: Boolean, default: undefined },
-    suppressEmptyColumns: { type: Boolean, default: undefined },
-    treatZeroAsEmpty: { type: Boolean, default: undefined },
-    autoSizeColumns: {
-      type: null as unknown as PropType<WarPivotGridAutoSize>,
-    },
-    autoSizeOn: {
+    activePreset: { type: null as unknown as PropType<string | undefined> },
+    layoutHistory: {
       type: null as unknown as PropType<
-        readonly ('load' | 'expand' | 'dataChange')[] | undefined
+        WarPivotGridLayoutHistoryOptions | undefined
       >,
     },
-    minColumnWidth: Number,
-    maxColumnWidth: Number,
-    resizableColumns: { type: Boolean, default: undefined },
-    resizeGroupMode: {
-      type: null as unknown as PropType<'leaf' | 'proportional'>,
+    layoutPersistence: {
+      type: null as unknown as PropType<
+        WarPivotGridLayoutPersistenceOptions | undefined
+      >,
     },
-    freezeColumnHeaders: { type: Boolean, default: undefined },
-    stickyOffsetTop: Number,
-    freezeRowHeaders: {
-      type: null as unknown as PropType<boolean | number | undefined>,
+    messages: {
+      type: null as unknown as PropType<WarPivotGridMessages | undefined>,
     },
-    frozenShadow: { type: Boolean, default: undefined },
-    wrapHeaderText: { type: Boolean, default: undefined },
-    headerMaxLines: Number,
-    autoHeaderHeight: { type: Boolean, default: undefined },
-    viewMode: { type: null as unknown as PropType<WarPivotGridViewMode> },
-    flatIncludeTotals: { type: Boolean, default: undefined },
-    preserveExpandOnRefresh: { type: Boolean, default: undefined },
-    initialExpandDepth: {
-      type: null as unknown as PropType<number | undefined>,
-    },
-    headerContextMenu: { type: Boolean, default: undefined },
-    rowHeaderTemplate: {
-      type: null as unknown as PropType<WarPivotGridHeaderTemplate | undefined>,
-    },
-    columnHeaderTemplate: {
-      type: null as unknown as PropType<WarPivotGridHeaderTemplate | undefined>,
-    },
-    expandToggleTemplate: {
-      type: null as unknown as PropType<WarPivotGridHeaderTemplate | undefined>,
-    },
-    subtotalRowTemplate: {
-      type: null as unknown as PropType<WarPivotGridHeaderTemplate | undefined>,
-    },
-    label: String,
-    emptyText: String,
-    loading: { type: Boolean, default: undefined },
-    result: {
-      type: null as unknown as PropType<WarPivotGridResult | undefined>,
-    },
-    filterTick: Number,
-    widthsTick: Number,
-    layoutController: { type: null as unknown as PropType<unknown> },
-    requestError: { type: null as unknown as PropType<unknown> },
-    levelMenu: { type: null as unknown as PropType<unknown> },
-    dialog: { type: null as unknown as PropType<unknown> },
   },
   emits: {
     'data-loaded': (event: CustomEvent) => event instanceof CustomEvent,
@@ -779,324 +780,203 @@ export const WarPivotGrid = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.data !== undefined) node.data = props.data;
-        if (props.dataSource !== undefined) node.dataSource = props.dataSource;
-        if (props.fields !== undefined) node.fields = props.fields;
-        if (props.hierarchies !== undefined)
-          node.hierarchies = props.hierarchies;
-        if (props.rows !== undefined) node.rows = props.rows;
-        if (props.columns !== undefined) node.columns = props.columns;
-        if (props.values !== undefined) node.values = props.values;
-        if (props.filters !== undefined) node.filters = props.filters;
-        if (props.inferTypes !== undefined) node.inferTypes = props.inferTypes;
-        if (props.blankMember !== undefined)
-          node.blankMember = props.blankMember;
-        if (props.treatEmptyStringAsNull !== undefined)
-          node.treatEmptyStringAsNull = props.treatEmptyStringAsNull;
-        if (props.invalidValuePolicy !== undefined)
-          node.invalidValuePolicy = props.invalidValuePolicy;
-        if (props.recordKey !== undefined) node.recordKey = props.recordKey;
-        if (props.recalcStrategy !== undefined)
-          node.recalcStrategy = props.recalcStrategy;
-        if (props.instrumentation !== undefined)
-          node.instrumentation = props.instrumentation;
-        if (props.sortLocale !== undefined) node.sortLocale = props.sortLocale;
-        if (props.worker !== undefined) node.worker = props.worker;
-        if (props.preserveState !== undefined)
-          node.preserveState = props.preserveState;
-        if (props.defaultExpandDepth !== undefined)
-          node.defaultExpandDepth = props.defaultExpandDepth;
-        if (props.filterFields !== undefined)
-          node.filterFields = props.filterFields;
-        if (props.fieldList !== undefined) node.fieldList = props.fieldList;
-        if (props.groupingBar !== undefined)
-          node.groupingBar = props.groupingBar;
-        if (props.layoutPresets !== undefined)
-          node.layoutPresets = props.layoutPresets;
-        if (props.activePreset !== undefined)
-          node.activePreset = props.activePreset;
-        if (props.layoutHistory !== undefined)
-          node.layoutHistory = props.layoutHistory;
-        if (props.layoutPersistence !== undefined)
-          node.layoutPersistence = props.layoutPersistence;
-        if (props.a11y !== undefined) node.a11y = props.a11y;
-        if (props.i18n !== undefined) node.i18n = props.i18n;
-        if (props.deterministic !== undefined)
-          node.deterministic = props.deterministic;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.styling !== undefined) node.styling = props.styling;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.valuesPlacement !== undefined)
-          node.valuesPlacement = props.valuesPlacement;
-        if (props.valuesPosition !== undefined)
-          node.valuesPosition = props.valuesPosition;
-        if (props.showValueHeader !== undefined)
-          node.showValueHeader = props.showValueHeader;
-        if (props.nullHandling !== undefined)
-          node.nullHandling = props.nullHandling;
-        if (props.emptyCellText !== undefined)
-          node.emptyCellText = props.emptyCellText;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.cellRenderer !== undefined)
-          node.cellRenderer = props.cellRenderer;
-        if (props.cellRendererDestroy !== undefined)
-          node.cellRendererDestroy = props.cellRendererDestroy;
-        if (props.rowHeaderRenderer !== undefined)
-          node.rowHeaderRenderer = props.rowHeaderRenderer;
-        if (props.columnHeaderRenderer !== undefined)
-          node.columnHeaderRenderer = props.columnHeaderRenderer;
-        if (props.cornerRenderer !== undefined)
-          node.cornerRenderer = props.cornerRenderer;
-        if (props.conditionalRules !== undefined)
-          node.conditionalRules = props.conditionalRules;
-        if (props.ruleEditor !== undefined) node.ruleEditor = props.ruleEditor;
-        if (props.conditionalA11y !== undefined)
-          node.conditionalA11y = props.conditionalA11y;
-        if (props.formatting !== undefined) node.formatting = props.formatting;
-        if (props.formatPersistence !== undefined)
-          node.formatPersistence = props.formatPersistence;
-        if (props.clipboard !== undefined) node.clipboard = props.clipboard;
-        if (props.drillDown !== undefined) node.drillDown = props.drillDown;
-        if (props.drillThroughOptions !== undefined)
-          node.drillThroughOptions = props.drillThroughOptions;
-        if (props.selection !== undefined) node.selection = props.selection;
-        if (props.contextMenu !== undefined)
-          node.contextMenu = props.contextMenu;
-        if (props.tooltip !== undefined) node.tooltip = props.tooltip;
-        if (props.pinning !== undefined) node.pinning = props.pinning;
-        if (props.breadcrumb !== undefined) node.breadcrumb = props.breadcrumb;
-        if (props.stateSync !== undefined) node.stateSync = props.stateSync;
-        if (props.hoverThrottleMs !== undefined)
-          node.hoverThrottleMs = props.hoverThrottleMs;
-        if (props.rowVirtualization !== undefined)
-          node.rowVirtualization = props.rowVirtualization;
-        if (props.columnVirtualization !== undefined)
-          node.columnVirtualization = props.columnVirtualization;
-        if (props.rowHeight !== undefined) node.rowHeight = props.rowHeight;
-        if (props.columnWidth !== undefined)
-          node.columnWidth = props.columnWidth;
-        if (props.rowBuffer !== undefined) node.rowBuffer = props.rowBuffer;
-        if (props.columnBuffer !== undefined)
-          node.columnBuffer = props.columnBuffer;
-        if (props.adaptiveBuffer !== undefined)
-          node.adaptiveBuffer = props.adaptiveBuffer;
-        if (props.viewportHeight !== undefined)
-          node.viewportHeight = props.viewportHeight;
-        if (props.viewportWidth !== undefined)
-          node.viewportWidth = props.viewportWidth;
-        if (props.estimatedRowHeight !== undefined)
-          node.estimatedRowHeight = props.estimatedRowHeight;
-        if (props.rowHeightMode !== undefined)
-          node.rowHeightMode = props.rowHeightMode;
-        if (props.getRowHeight !== undefined)
-          node.getRowHeight = props.getRowHeight;
-        if (props.columnWidthCallback !== undefined)
-          node.columnWidthCallback = props.columnWidthCallback;
-        if (props.aggregationCache !== undefined)
-          node.aggregationCache = props.aggregationCache;
-        if (props.timeSliceMs !== undefined)
-          node.timeSliceMs = props.timeSliceMs;
-        if (props.lazyBranches !== undefined)
-          node.lazyBranches = props.lazyBranches;
-        if (props.loadChildren !== undefined)
-          node.loadChildren = props.loadChildren;
-        if (props.childCountHint !== undefined)
-          node.childCountHint = props.childCountHint;
-        if (props.maxConcurrentLoads !== undefined)
-          node.maxConcurrentLoads = props.maxConcurrentLoads;
-        if (props.loadPriority !== undefined)
-          node.loadPriority = props.loadPriority;
-        if (props.maxPivotCells !== undefined)
-          node.maxPivotCells = props.maxPivotCells;
-        if (props.maxColumnLeaves !== undefined)
-          node.maxColumnLeaves = props.maxColumnLeaves;
-        if (props.resultGuardMode !== undefined)
-          node.resultGuardMode = props.resultGuardMode;
-        if (props.budgetProfile !== undefined)
-          node.budgetProfile = props.budgetProfile;
-        if (props.perfInstrumentation !== undefined)
-          node.perfInstrumentation = props.perfInstrumentation;
-        if (props.deferRenderOnFastScroll !== undefined)
-          node.deferRenderOnFastScroll = props.deferRenderOnFastScroll;
-        if (props.fastScrollThreshold !== undefined)
-          node.fastScrollThreshold = props.fastScrollThreshold;
-        if (props.placeholderRenderer !== undefined)
-          node.placeholderRenderer = props.placeholderRenderer;
-        if (props.memoryBudgetMB !== undefined)
-          node.memoryBudgetMB = props.memoryBudgetMB;
-        if (props.labelledBy !== undefined) node.labelledBy = props.labelledBy;
-        if (props.computeMode !== undefined)
-          node.computeMode = props.computeMode;
-        if (props.exportOptions !== undefined)
-          node.exportOptions = props.exportOptions;
-        if (props.exportTitle !== undefined)
-          node.exportTitle = props.exportTitle;
-        if (props.stateOptions !== undefined)
-          node.stateOptions = props.stateOptions;
-        if (props.csvOptions !== undefined) node.csvOptions = props.csvOptions;
-        if (props.xlsxOptions !== undefined)
-          node.xlsxOptions = props.xlsxOptions;
-        if (props.jsonOptions !== undefined)
-          node.jsonOptions = props.jsonOptions;
-        if (props.pdfOptions !== undefined) node.pdfOptions = props.pdfOptions;
-        if (props.printOptions !== undefined)
-          node.printOptions = props.printOptions;
-        if (props.exportMenuItems !== undefined)
-          node.exportMenuItems = props.exportMenuItems;
-        if (props.showExportMenu !== undefined)
-          node.showExportMenu = props.showExportMenu;
-        if (props.exportMenuPosition !== undefined)
-          node.exportMenuPosition = props.exportMenuPosition;
-        if (props.enableCsvExport !== undefined)
-          node.enableCsvExport = props.enableCsvExport;
-        if (props.enableXlsxExport !== undefined)
-          node.enableXlsxExport = props.enableXlsxExport;
-        if (props.chartDataOptions !== undefined)
-          node.chartDataOptions = props.chartDataOptions;
-        if (props.chartTypeOptions !== undefined)
-          node.chartTypeOptions = props.chartTypeOptions;
-        if (props.showChartTypePicker !== undefined)
-          node.showChartTypePicker = props.showChartTypePicker;
-        if (props.defaultFormat !== undefined)
-          node.defaultFormat = props.defaultFormat;
-        if (props.emptyCellDisplay !== undefined)
-          node.emptyCellDisplay = props.emptyCellDisplay;
-        if (props.formatOverrides !== undefined)
-          node.formatOverrides = props.formatOverrides;
-        if (props.totalCellClass !== undefined)
-          node.totalCellClass = props.totalCellClass;
-        if (props.grandTotalCellClass !== undefined)
-          node.grandTotalCellClass = props.grandTotalCellClass;
-        if (props.errorCellText !== undefined)
-          node.errorCellText = props.errorCellText;
-        if (props.numericMode !== undefined)
-          node.numericMode = props.numericMode;
-        if (props.decimalScale !== undefined)
-          node.decimalScale = props.decimalScale;
-        if (props.calculatedFields !== undefined)
-          node.calculatedFields = props.calculatedFields;
-        if (props.calculatedItems !== undefined)
-          node.calculatedItems = props.calculatedItems;
-        if (props.expressionLimits !== undefined)
-          node.expressionLimits = props.expressionLimits;
-        if (props.allowValueFieldConfig !== undefined)
-          node.allowValueFieldConfig = props.allowValueFieldConfig;
-        if (props.allowedAggregates !== undefined)
-          node.allowedAggregates = props.allowedAggregates;
-        if (props.headerSortEnabled !== undefined)
-          node.headerSortEnabled = props.headerSortEnabled;
-        if (props.reportFilters !== undefined)
-          node.reportFilters = props.reportFilters;
-        if (props.totalsMode !== undefined) node.totalsMode = props.totalsMode;
-        if (props.allowMultipleFiltersPerField !== undefined)
-          node.allowMultipleFiltersPerField =
-            props.allowMultipleFiltersPerField;
-        if (props.filterEvaluationOrder !== undefined)
-          node.filterEvaluationOrder = props.filterEvaluationOrder;
-        if (props.filterIndicator !== undefined)
-          node.filterIndicator = props.filterIndicator;
-        if (props.filterSummaryBar !== undefined)
-          node.filterSummaryBar = props.filterSummaryBar;
-        if (props.filterDescriptions !== undefined)
-          node.filterDescriptions = props.filterDescriptions;
-        if (props.stateStorage !== undefined)
-          node.stateStorage = props.stateStorage;
-        if (props.stateStorageKey !== undefined)
-          node.stateStorageKey = props.stateStorageKey;
-        if (props.requestDebounceMs !== undefined)
-          node.requestDebounceMs = props.requestDebounceMs;
-        if (props.slicerContainer !== undefined)
-          node.slicerContainer = props.slicerContainer;
-        if (props.layoutForm !== undefined) node.layoutForm = props.layoutForm;
-        if (props.compactIndent !== undefined)
-          node.compactIndent = props.compactIndent;
-        if (props.compactHeaderCaption !== undefined)
-          node.compactHeaderCaption = props.compactHeaderCaption;
-        if (props.fieldHeaderCaptions !== undefined)
-          node.fieldHeaderCaptions = props.fieldHeaderCaptions;
-        if (props.mergeRepeatedHeaderCells !== undefined)
-          node.mergeRepeatedHeaderCells = props.mergeRepeatedHeaderCells;
-        if (props.repeatItemLabels !== undefined)
-          node.repeatItemLabels = props.repeatItemLabels;
-        if (props.repeatItemLabelsStyle !== undefined)
-          node.repeatItemLabelsStyle = props.repeatItemLabelsStyle;
-        if (props.rowSubtotals !== undefined)
-          node.rowSubtotals = props.rowSubtotals;
-        if (props.rowGrandTotal !== undefined)
-          node.rowGrandTotal = props.rowGrandTotal;
-        if (props.pinGrandTotal !== undefined)
-          node.pinGrandTotal = props.pinGrandTotal;
-        if (props.grandTotalLabel !== undefined)
-          node.grandTotalLabel = props.grandTotalLabel;
-        if (props.subtotalLabelFormat !== undefined)
-          node.subtotalLabelFormat = props.subtotalLabelFormat;
-        if (props.columnSubtotals !== undefined)
-          node.columnSubtotals = props.columnSubtotals;
-        if (props.columnGrandTotal !== undefined)
-          node.columnGrandTotal = props.columnGrandTotal;
-        if (props.fieldOptions !== undefined)
-          node.fieldOptions = props.fieldOptions;
-        if (props.suppressEmptyRows !== undefined)
-          node.suppressEmptyRows = props.suppressEmptyRows;
-        if (props.suppressEmptyColumns !== undefined)
-          node.suppressEmptyColumns = props.suppressEmptyColumns;
-        if (props.treatZeroAsEmpty !== undefined)
-          node.treatZeroAsEmpty = props.treatZeroAsEmpty;
-        if (props.autoSizeColumns !== undefined)
-          node.autoSizeColumns = props.autoSizeColumns;
-        if (props.autoSizeOn !== undefined) node.autoSizeOn = props.autoSizeOn;
-        if (props.minColumnWidth !== undefined)
-          node.minColumnWidth = props.minColumnWidth;
-        if (props.maxColumnWidth !== undefined)
-          node.maxColumnWidth = props.maxColumnWidth;
-        if (props.resizableColumns !== undefined)
-          node.resizableColumns = props.resizableColumns;
-        if (props.resizeGroupMode !== undefined)
-          node.resizeGroupMode = props.resizeGroupMode;
-        if (props.freezeColumnHeaders !== undefined)
-          node.freezeColumnHeaders = props.freezeColumnHeaders;
-        if (props.stickyOffsetTop !== undefined)
-          node.stickyOffsetTop = props.stickyOffsetTop;
-        if (props.freezeRowHeaders !== undefined)
-          node.freezeRowHeaders = props.freezeRowHeaders;
-        if (props.frozenShadow !== undefined)
-          node.frozenShadow = props.frozenShadow;
-        if (props.wrapHeaderText !== undefined)
-          node.wrapHeaderText = props.wrapHeaderText;
-        if (props.headerMaxLines !== undefined)
-          node.headerMaxLines = props.headerMaxLines;
-        if (props.autoHeaderHeight !== undefined)
-          node.autoHeaderHeight = props.autoHeaderHeight;
-        if (props.viewMode !== undefined) node.viewMode = props.viewMode;
-        if (props.flatIncludeTotals !== undefined)
-          node.flatIncludeTotals = props.flatIncludeTotals;
-        if (props.preserveExpandOnRefresh !== undefined)
-          node.preserveExpandOnRefresh = props.preserveExpandOnRefresh;
-        if (props.initialExpandDepth !== undefined)
-          node.initialExpandDepth = props.initialExpandDepth;
-        if (props.headerContextMenu !== undefined)
-          node.headerContextMenu = props.headerContextMenu;
-        if (props.rowHeaderTemplate !== undefined)
-          node.rowHeaderTemplate = props.rowHeaderTemplate;
-        if (props.columnHeaderTemplate !== undefined)
-          node.columnHeaderTemplate = props.columnHeaderTemplate;
-        if (props.expandToggleTemplate !== undefined)
-          node.expandToggleTemplate = props.expandToggleTemplate;
-        if (props.subtotalRowTemplate !== undefined)
-          node.subtotalRowTemplate = props.subtotalRowTemplate;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.emptyText !== undefined) node.emptyText = props.emptyText;
-        if (props.loading !== undefined) node.loading = props.loading;
-        if (props.result !== undefined) node.result = props.result;
-        if (props.filterTick !== undefined) node.filterTick = props.filterTick;
-        if (props.widthsTick !== undefined) node.widthsTick = props.widthsTick;
-        if (props.layoutController !== undefined)
-          node.layoutController = props.layoutController;
-        if (props.requestError !== undefined)
-          node.requestError = props.requestError;
-        if (props.levelMenu !== undefined) node.levelMenu = props.levelMenu;
-        if (props.dialog !== undefined) node.dialog = props.dialog;
+        syncProp(node, 'layoutForm', props.layoutForm);
+        syncProp(node, 'compactIndent', props.compactIndent);
+        syncProp(node, 'compactHeaderCaption', props.compactHeaderCaption);
+        syncProp(node, 'fieldHeaderCaptions', props.fieldHeaderCaptions);
+        syncProp(
+          node,
+          'mergeRepeatedHeaderCells',
+          props.mergeRepeatedHeaderCells,
+        );
+        syncProp(node, 'repeatItemLabels', props.repeatItemLabels);
+        syncProp(node, 'repeatItemLabelsStyle', props.repeatItemLabelsStyle);
+        syncProp(node, 'rowSubtotals', props.rowSubtotals);
+        syncProp(node, 'rowGrandTotal', props.rowGrandTotal);
+        syncProp(node, 'pinGrandTotal', props.pinGrandTotal);
+        syncProp(node, 'grandTotalLabel', props.grandTotalLabel);
+        syncProp(node, 'subtotalLabelFormat', props.subtotalLabelFormat);
+        syncProp(node, 'columnSubtotals', props.columnSubtotals);
+        syncProp(node, 'columnGrandTotal', props.columnGrandTotal);
+        syncProp(node, 'fieldOptions', props.fieldOptions);
+        syncProp(node, 'suppressEmptyRows', props.suppressEmptyRows);
+        syncProp(node, 'suppressEmptyColumns', props.suppressEmptyColumns);
+        syncProp(node, 'treatZeroAsEmpty', props.treatZeroAsEmpty);
+        syncProp(node, 'autoSizeColumns', props.autoSizeColumns);
+        syncProp(node, 'autoSizeOn', props.autoSizeOn);
+        syncProp(node, 'minColumnWidth', props.minColumnWidth);
+        syncProp(node, 'maxColumnWidth', props.maxColumnWidth);
+        syncProp(node, 'resizableColumns', props.resizableColumns);
+        syncProp(node, 'resizeGroupMode', props.resizeGroupMode);
+        syncProp(node, 'freezeColumnHeaders', props.freezeColumnHeaders);
+        syncProp(node, 'stickyOffsetTop', props.stickyOffsetTop);
+        syncProp(node, 'freezeRowHeaders', props.freezeRowHeaders);
+        syncProp(node, 'frozenShadow', props.frozenShadow);
+        syncProp(node, 'wrapHeaderText', props.wrapHeaderText);
+        syncProp(node, 'headerMaxLines', props.headerMaxLines);
+        syncProp(node, 'autoHeaderHeight', props.autoHeaderHeight);
+        syncProp(node, 'viewMode', props.viewMode);
+        syncProp(node, 'flatIncludeTotals', props.flatIncludeTotals);
+        syncProp(
+          node,
+          'preserveExpandOnRefresh',
+          props.preserveExpandOnRefresh,
+        );
+        syncProp(node, 'initialExpandDepth', props.initialExpandDepth);
+        syncProp(node, 'headerContextMenu', props.headerContextMenu);
+        syncProp(node, 'rowHeaderTemplate', props.rowHeaderTemplate);
+        syncProp(node, 'columnHeaderTemplate', props.columnHeaderTemplate);
+        syncProp(node, 'expandToggleTemplate', props.expandToggleTemplate);
+        syncProp(node, 'subtotalRowTemplate', props.subtotalRowTemplate);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'emptyText', props.emptyText);
+        syncProp(node, 'loading', props.loading);
+        syncProp(node, 'result', props.result);
+        syncProp(node, 'widthsTick', props.widthsTick);
+        syncProp(node, 'layoutController', props.layoutController);
+        syncProp(node, 'levelMenu', props.levelMenu);
+        syncProp(node, 'dialog', props.dialog);
+        syncProp(node, 'calculatedFields', props.calculatedFields);
+        syncProp(node, 'calculatedItems', props.calculatedItems);
+        syncProp(node, 'expressionLimits', props.expressionLimits);
+        syncProp(node, 'allowValueFieldConfig', props.allowValueFieldConfig);
+        syncProp(node, 'allowedAggregates', props.allowedAggregates);
+        syncProp(node, 'headerSortEnabled', props.headerSortEnabled);
+        syncProp(node, 'reportFilters', props.reportFilters);
+        syncProp(node, 'totalsMode', props.totalsMode);
+        syncProp(
+          node,
+          'allowMultipleFiltersPerField',
+          props.allowMultipleFiltersPerField,
+        );
+        syncProp(node, 'filterEvaluationOrder', props.filterEvaluationOrder);
+        syncProp(node, 'filterIndicator', props.filterIndicator);
+        syncProp(node, 'filterSummaryBar', props.filterSummaryBar);
+        syncProp(node, 'filterDescriptions', props.filterDescriptions);
+        syncProp(node, 'stateStorage', props.stateStorage);
+        syncProp(node, 'stateStorageKey', props.stateStorageKey);
+        syncProp(node, 'requestDebounceMs', props.requestDebounceMs);
+        syncProp(node, 'slicerContainer', props.slicerContainer);
+        syncProp(node, 'filterTick', props.filterTick);
+        syncProp(node, 'requestError', props.requestError);
+        syncProp(node, 'a11y', props.a11y);
+        syncProp(node, 'i18n', props.i18n);
+        syncProp(node, 'deterministic', props.deterministic);
+        syncProp(node, 'theme', props.theme);
+        syncProp(node, 'density', props.density);
+        syncProp(node, 'styling', props.styling);
+        syncProp(node, 'labelledBy', props.labelledBy);
+        syncProp(node, 'computeMode', props.computeMode);
+        syncProp(node, 'exportOptions', props.exportOptions);
+        syncProp(node, 'exportTitle', props.exportTitle);
+        syncProp(node, 'stateOptions', props.stateOptions);
+        syncProp(node, 'csvOptions', props.csvOptions);
+        syncProp(node, 'xlsxOptions', props.xlsxOptions);
+        syncProp(node, 'jsonOptions', props.jsonOptions);
+        syncProp(node, 'pdfOptions', props.pdfOptions);
+        syncProp(node, 'printOptions', props.printOptions);
+        syncProp(node, 'exportMenuItems', props.exportMenuItems);
+        syncProp(node, 'showExportMenu', props.showExportMenu);
+        syncProp(node, 'exportMenuPosition', props.exportMenuPosition);
+        syncProp(node, 'enableCsvExport', props.enableCsvExport);
+        syncProp(node, 'enableXlsxExport', props.enableXlsxExport);
+        syncProp(node, 'chartDataOptions', props.chartDataOptions);
+        syncProp(node, 'chartTypeOptions', props.chartTypeOptions);
+        syncProp(node, 'showChartTypePicker', props.showChartTypePicker);
+        syncProp(node, 'defaultFormat', props.defaultFormat);
+        syncProp(node, 'emptyCellDisplay', props.emptyCellDisplay);
+        syncProp(node, 'formatOverrides', props.formatOverrides);
+        syncProp(node, 'totalCellClass', props.totalCellClass);
+        syncProp(node, 'grandTotalCellClass', props.grandTotalCellClass);
+        syncProp(node, 'errorCellText', props.errorCellText);
+        syncProp(node, 'numericMode', props.numericMode);
+        syncProp(node, 'decimalScale', props.decimalScale);
+        syncProp(node, 'valuesPlacement', props.valuesPlacement);
+        syncProp(node, 'valuesPosition', props.valuesPosition);
+        syncProp(node, 'showValueHeader', props.showValueHeader);
+        syncProp(node, 'nullHandling', props.nullHandling);
+        syncProp(node, 'emptyCellText', props.emptyCellText);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'cellRenderer', props.cellRenderer);
+        syncProp(node, 'cellRendererDestroy', props.cellRendererDestroy);
+        syncProp(node, 'rowHeaderRenderer', props.rowHeaderRenderer);
+        syncProp(node, 'columnHeaderRenderer', props.columnHeaderRenderer);
+        syncProp(node, 'cornerRenderer', props.cornerRenderer);
+        syncProp(node, 'conditionalRules', props.conditionalRules);
+        syncProp(node, 'ruleEditor', props.ruleEditor);
+        syncProp(node, 'conditionalA11y', props.conditionalA11y);
+        syncProp(node, 'formatting', props.formatting);
+        syncProp(node, 'formatPersistence', props.formatPersistence);
+        syncProp(node, 'clipboard', props.clipboard);
+        syncProp(node, 'drillDown', props.drillDown);
+        syncProp(node, 'drillThroughOptions', props.drillThroughOptions);
+        syncProp(node, 'selection', props.selection);
+        syncProp(node, 'contextMenu', props.contextMenu);
+        syncProp(node, 'tooltip', props.tooltip);
+        syncProp(node, 'pinning', props.pinning);
+        syncProp(node, 'breadcrumb', props.breadcrumb);
+        syncProp(node, 'stateSync', props.stateSync);
+        syncProp(node, 'hoverThrottleMs', props.hoverThrottleMs);
+        syncProp(node, 'rowVirtualization', props.rowVirtualization);
+        syncProp(node, 'columnVirtualization', props.columnVirtualization);
+        syncProp(node, 'rowHeight', props.rowHeight);
+        syncProp(node, 'columnWidth', props.columnWidth);
+        syncProp(node, 'rowBuffer', props.rowBuffer);
+        syncProp(node, 'columnBuffer', props.columnBuffer);
+        syncProp(node, 'adaptiveBuffer', props.adaptiveBuffer);
+        syncProp(node, 'viewportHeight', props.viewportHeight);
+        syncProp(node, 'viewportWidth', props.viewportWidth);
+        syncProp(node, 'estimatedRowHeight', props.estimatedRowHeight);
+        syncProp(node, 'rowHeightMode', props.rowHeightMode);
+        syncProp(node, 'getRowHeight', props.getRowHeight);
+        syncProp(node, 'columnWidthCallback', props.columnWidthCallback);
+        syncProp(node, 'aggregationCache', props.aggregationCache);
+        syncProp(node, 'timeSliceMs', props.timeSliceMs);
+        syncProp(node, 'lazyBranches', props.lazyBranches);
+        syncProp(node, 'loadChildren', props.loadChildren);
+        syncProp(node, 'childCountHint', props.childCountHint);
+        syncProp(node, 'maxConcurrentLoads', props.maxConcurrentLoads);
+        syncProp(node, 'loadPriority', props.loadPriority);
+        syncProp(node, 'maxPivotCells', props.maxPivotCells);
+        syncProp(node, 'maxColumnLeaves', props.maxColumnLeaves);
+        syncProp(node, 'resultGuardMode', props.resultGuardMode);
+        syncProp(node, 'budgetProfile', props.budgetProfile);
+        syncProp(node, 'perfInstrumentation', props.perfInstrumentation);
+        syncProp(
+          node,
+          'deferRenderOnFastScroll',
+          props.deferRenderOnFastScroll,
+        );
+        syncProp(node, 'fastScrollThreshold', props.fastScrollThreshold);
+        syncProp(node, 'placeholderRenderer', props.placeholderRenderer);
+        syncProp(node, 'memoryBudgetMB', props.memoryBudgetMB);
+        syncProp(node, 'data', props.data);
+        syncProp(node, 'dataSource', props.dataSource);
+        syncProp(node, 'fields', props.fields);
+        syncProp(node, 'hierarchies', props.hierarchies);
+        syncProp(node, 'rows', props.rows);
+        syncProp(node, 'columns', props.columns);
+        syncProp(node, 'values', props.values);
+        syncProp(node, 'filters', props.filters);
+        syncProp(node, 'inferTypes', props.inferTypes);
+        syncProp(node, 'blankMember', props.blankMember);
+        syncProp(node, 'treatEmptyStringAsNull', props.treatEmptyStringAsNull);
+        syncProp(node, 'invalidValuePolicy', props.invalidValuePolicy);
+        syncProp(node, 'recordKey', props.recordKey);
+        syncProp(node, 'recalcStrategy', props.recalcStrategy);
+        syncProp(node, 'instrumentation', props.instrumentation);
+        syncProp(node, 'sortLocale', props.sortLocale);
+        syncProp(node, 'worker', props.worker);
+        syncProp(node, 'preserveState', props.preserveState);
+        syncProp(node, 'defaultExpandDepth', props.defaultExpandDepth);
+        syncProp(node, 'filterFields', props.filterFields);
+        syncProp(node, 'fieldList', props.fieldList);
+        syncProp(node, 'groupingBar', props.groupingBar);
+        syncProp(node, 'layoutPresets', props.layoutPresets);
+        syncProp(node, 'activePreset', props.activePreset);
+        syncProp(node, 'layoutHistory', props.layoutHistory);
+        syncProp(node, 'layoutPersistence', props.layoutPersistence);
+        syncProp(node, 'messages', props.messages);
       },
       { flush: 'post' },
     );

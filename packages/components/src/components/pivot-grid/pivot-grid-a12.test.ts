@@ -287,7 +287,7 @@ test('F12-F14 RTL: dir from direction option, mirroring rules in the stylesheet,
   expect(css).toMatch(/:dir\(rtl\)\) \[data-mirrorable\]/);
   expect(css).toMatch(/inline-size|margin-inline|padding-inline|inset-inline/);
   expect(css).not.toMatch(/margin-left|padding-left|text-align: left/);
-  const { navigate, expandKeyAction } = await import('./pivot-a11.js');
+  const { getNavigationTarget, getExpandKeyAction } = await import('./pivot-a11.js');
   const d = {
     rows: 9,
     cols: 9,
@@ -297,12 +297,12 @@ test('F12-F14 RTL: dir from direction option, mirroring rules in the stylesheet,
     pageRows: 3,
     rtl: true,
   };
-  expect(navigate('ArrowLeft', { row: 3, col: 3 }, d)).toEqual({
+  expect(getNavigationTarget('ArrowLeft', { row: 3, col: 3 }, d)).toEqual({
     row: 3,
     col: 4,
   });
   expect(
-    expandKeyAction(
+    getExpandKeyAction(
       'ArrowRight',
       { expandable: true, expanded: true, hasParent: true },
       'apg',

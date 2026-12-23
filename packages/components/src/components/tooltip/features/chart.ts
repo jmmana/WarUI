@@ -5,13 +5,9 @@ import {
   type WarTooltipChartPoint,
 } from '../tooltip-integration.js';
 import type { WarTooltipSummary } from '../tooltip-reliability.js';
+import { parsePositiveInteger } from '../tooltip-parse-positive-integer.js';
 
 type Rel = Record<string, any>;
-
-const positive = (value: unknown, fallback: number): number =>
-  typeof value === 'number' && Number.isFinite(value) && value >= 1
-    ? Math.floor(value)
-    : fallback;
 
 const isPoint = (point: unknown): point is WarTooltipChartPoint => {
   const p = point as WarTooltipChartPoint | null;
@@ -98,23 +94,17 @@ const caches = new WeakMap<object, Built>();
 export function drop(rel: Rel): void {
   caches.delete(rel);
 }
-
-export function points(rel: Rel): readonly WarTooltipChartPoint[] {
-  return build(rel).shown;
+/** Validated and sampled chart points of a tooltip. */
+export function getChartPoints(rel: Rel): readonly WarTooltipChartPoint[] {
+  return createChartPointSet(rel).shown;
 }
-
-export function build(rel: Rel): Built {
+/** Builds the validated, sampled and windowed chart point set with its summary. */
+export function createChartPointSet(rel: Rel): Built {
   const host = rel.host;
   const raw: unknown = host.chartPoints;
   const list = Array.isArray(raw) ? (raw as readonly unknown[]) : [];
-  const max = positive(host.maxPoints, 10000);
-  const requested = ['head', 'stride', 'extremes'].includes(host.sampling)
-    ? host.sampling
-    : 'stride';
-  const features =
-    requested === 'extremes' && list.length > max
-      ? rel.feature('extremes', true)
-      : undefined;
+  const max = parsePositiveInteger(host.maxPoints, 10000);
+  const { features, requested } = resolveChartFeatures(host, list, max, rel);
   const ready = !!features;
   const windowing = host.windowing === true;
   const cached = caches.get(rel);
@@ -128,17 +118,7 @@ export function build(rel: Rel): Built {
     cached.windowing === windowing
   )
     return cached;
-  const valid = list.filter(isPoint);
-  let shown: WarTooltipChartPoint[] = valid;
-  let method: WarTooltipSummary['method'] = 'none';
-  if (valid.length > max) {
-    method = requested === 'head' ? 'head' : 'stride';
-    shown = requested === 'head' ? valid.slice(0, max) : stride(valid, max);
-    if (requested === 'extremes' && features?.extremes) {
-      method = 'extremes';
-      shown = features.extremes(valid, max);
-    }
-  }
+  const { shown, valid, method } = computeSampleChartPoints(list, max, requested, features);
   const next: Built = {
     raw,
     length: list.length,
@@ -160,13 +140,40 @@ export function build(rel: Rel): Built {
   return next;
 }
 
-export function nearest(
+/** Resolves the requested sampling method and the loaded chart features. */
+function resolveChartFeatures(host: any, list: readonly unknown[], max: number, rel: Rel): { features: any; requested: 'head' | 'stride' | 'extremes' } {
+  const requested = ['head', 'stride', 'extremes'].includes(host.sampling)
+    ? host.sampling
+    : 'stride';
+  const features = requested === 'extremes' && list.length > max
+    ? rel.feature('extremes', true)
+    : undefined;
+  return { features, requested };
+}
+
+/** Keeps the valid chart points and samples them when they exceed the maximum. */
+function computeSampleChartPoints(list: readonly unknown[], max: number, requested: any, features: any): { shown: WarTooltipChartPoint[]; valid: WarTooltipChartPoint[]; method: WarTooltipSummary['method'] } {
+  const valid = list.filter(isPoint);
+  let shown: WarTooltipChartPoint[] = valid;
+  let method: WarTooltipSummary['method'] = 'none';
+  if (valid.length > max) {
+    method = requested === 'head' ? 'head' : 'stride';
+    shown = requested === 'head' ? valid.slice(0, max) : stride(valid, max);
+    if (requested === 'extremes' && features?.extremes) {
+      method = 'extremes';
+      shown = features.extremes(valid, max);
+    }
+  }
+  return { shown, valid, method };
+}
+/** Finds the chart point nearest to a pointer position inside the target bounds. */
+export function getNearestPoint(
   rel: Rel,
   x: number,
   y: number,
   bounds: Pick<DOMRect, 'width' | 'height'>,
 ) {
-  const built = build(rel);
+  const built = createChartPointSet(rel);
   return rel.host.windowing
     ? windowedNearest(built.sorted, x, y, bounds)
     : nearestTooltipPoint(built.shown, x, y, bounds);

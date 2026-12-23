@@ -28,27 +28,27 @@ type Row = Record<string, unknown>;
 const name = (v: unknown): string => String(v);
 
 /** Nests flat `id`/`parent` rows, or groups table rows by columns. */
+/** Groups flat records hierarchically by a sequence of column keys. */
+function groupRecordsByColumns(rows: unknown[], columns: string[], f: WarHierarchyFields): unknown[] {
+  const [column, ...rest] = columns;
+  if (!column) return rows;
+  const groups = new Map<string, unknown[]>();
+  for (const row of rows) {
+    const key = name(field(row, column) ?? '(none)');
+    groups.set(key, [...(groups.get(key) ?? []), row]);
+  }
+  return [...groups].map(([label, own]) => ({
+    [f.label]: label,
+    [f.children]: groupRecordsByColumns(own, rest, f),
+  }));
+}
+
 export function nestRecords(
   records: unknown[],
   f: WarHierarchyFields,
   warnings: string[],
 ): unknown[] {
-  if (f.groupBy?.length) {
-    const group = (rows: unknown[], columns: string[]): unknown[] => {
-      const [column, ...rest] = columns;
-      if (!column) return rows;
-      const groups = new Map<string, unknown[]>();
-      for (const row of rows) {
-        const key = name(field(row, column) ?? '(none)');
-        groups.set(key, [...(groups.get(key) ?? []), row]);
-      }
-      return [...groups].map(([label, own]) => ({
-        [f.label]: label,
-        [f.children]: group(own, rest),
-      }));
-    };
-    return group(records, f.groupBy);
-  }
+  if (f.groupBy?.length) return groupRecordsByColumns(records, f.groupBy, f);
   if (!records.some((r) => field(r, f.parent) !== undefined)) return records;
   const nodes = new Map<string, Row>();
   for (const record of records) {
@@ -81,6 +81,25 @@ export function nestRecords(
     roots.push(node);
   }
   return roots;
+}
+
+/** Resolves a hierarchy node's numeric value from own edits, children sum, and warnings. */
+function resolveNodeValue(node: WarHierarchyNode, raw: unknown, f: WarHierarchyFields, edits: ReadonlyMap<string, number>, warnings: string[]): number {
+  let own = edits.get(node.key) ?? toNumber(field(raw, f.value));
+  const sum = node.children.reduce((acc, c) => acc + c.value, 0);
+  if (own !== null && own < 0) {
+    warnings.push(`${node.label}: negative value`);
+    own = 0;
+  }
+  if (node.children.length) {
+    if (f.branchValue === 'own' && own !== null) {
+      if (own < sum) warnings.push(`${node.label}: smaller than the sum of its children`);
+      return Math.max(own, sum);
+    }
+    return sum;
+  }
+  if (own === null) warnings.push(`${node.label}: no value`);
+  return own ?? 0;
 }
 
 export function buildTree(
@@ -122,23 +141,7 @@ export function buildTree(
       const inner = field(raw, f.children);
       if (Array.isArray(inner) && inner.length)
         node.children = walk(inner, depth + 1, node, new Set([...seen, raw]));
-      const written = field(raw, f.value);
-      let own = edits.get(key) ?? toNumber(written);
-      const sum = node.children.reduce((s, c) => s + c.value, 0);
-      if (own !== null && own < 0) {
-        warnings.push(`${label}: negative value`);
-        own = 0;
-      }
-      if (node.children.length) {
-        if (f.branchValue === 'own' && own !== null) {
-          if (own < sum)
-            warnings.push(`${label}: smaller than the sum of its children`);
-          node.value = Math.max(own, sum);
-        } else node.value = sum;
-      } else {
-        if (own === null) warnings.push(`${label}: no value`);
-        node.value = own ?? 0;
-      }
+      node.value = resolveNodeValue(node, raw, f, edits, warnings);
       return [node];
     });
   return walk(records, 1, null, new Set());

@@ -86,14 +86,11 @@ export interface WarScrollAreaController {
 export const isRtl = (node: Element): boolean =>
   node.ownerDocument.defaultView?.getComputedStyle?.(node).direction === 'rtl';
 
-export function createScrollAreaController(
-  options: WarScrollAreaControllerOptions,
-): WarScrollAreaController {
-  const { viewport } = options;
-  const listeners = new Set<(state: WarScrollAreaControllerState) => void>();
-  let drag:
-    { axis: WarScrollAreaAxis; pointer: number; thumb: number } | undefined;
+type DragSession = { axis: WarScrollAreaAxis; pointer: number; thumb: number };
 
+/** Builds geometry input readers, state snapshot, and imperative scroll mutators. */
+function createControllerReader(options: WarScrollAreaControllerOptions, listeners: Set<(state: WarScrollAreaControllerState) => void>, getDragging: () => WarScrollAreaAxis | null) {
+  const { viewport } = options;
   const input = (axis: WarScrollAreaAxis): WarScrollAreaThumbInput => {
     const y = axis === 'y';
     const size = y ? viewport.clientHeight : viewport.clientWidth;
@@ -120,7 +117,7 @@ export function createScrollAreaController(
       progressY: maxTop ? clamp(y.offset / maxTop, 0, 1) : 0,
       thumbX: thumbGeometry(x),
       thumbY: thumbGeometry(y),
-      dragging: drag?.axis ?? null,
+      dragging: getDragging(),
     };
   };
   const emit = () => {
@@ -133,13 +130,28 @@ export function createScrollAreaController(
       viewport.scrollLeft = isRtl(viewport) ? -left : left;
     emit();
   };
-  viewport.addEventListener('scroll', emit, { passive: true });
+  return { getState, emit, scrollTo };
+}
+
+/** Creates thumb pointer-drag lifecycle handlers bound to viewport scroll state. */
+function createControllerDragHandlers(options: WarScrollAreaControllerOptions, getState: () => WarScrollAreaControllerState, scrollTo: WarScrollAreaController['scrollTo'], emit: () => void, stateRef: { drag: DragSession | undefined }): Pick<WarScrollAreaController, 'startDrag' | 'moveDrag' | 'endDrag'> {
+  const { viewport } = options;
+  const input = (axis: WarScrollAreaAxis): WarScrollAreaThumbInput => {
+    const y = axis === 'y';
+    const size = y ? viewport.clientHeight : viewport.clientWidth;
+    return {
+      viewport: size,
+      content: y ? viewport.scrollHeight : viewport.scrollWidth,
+      offset: Math.abs(y ? viewport.scrollTop : viewport.scrollLeft),
+      track: options.track?.(axis) ?? size,
+      minSize: options.minThumbSize,
+      maxSize: options.maxThumbSize,
+    };
+  };
   return {
-    getState,
-    scrollTo,
     startDrag(axis, pointer) {
       const state = getState();
-      drag = {
+      stateRef.drag = {
         axis,
         pointer,
         thumb: (axis === 'y' ? state.thumbY : state.thumbX).position,
@@ -147,7 +159,7 @@ export function createScrollAreaController(
       emit();
     },
     moveDrag(pointer) {
-      if (!drag) return;
+      const { drag } = stateRef; if (!drag) return;
       const data = input(drag.axis);
       const sign = drag.axis === 'x' && isRtl(viewport) ? -1 : 1;
       const offset = offsetFromThumb(
@@ -158,17 +170,24 @@ export function createScrollAreaController(
       scrollTo(drag.axis === 'y' ? { top: offset } : { left: offset });
     },
     endDrag() {
-      drag = undefined;
+      stateRef.drag = undefined;
       emit();
     },
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    destroy() {
-      listeners.clear();
-      drag = undefined;
-      viewport.removeEventListener('scroll', emit);
-    },
+  };
+}
+
+export function createScrollAreaController(options: WarScrollAreaControllerOptions): WarScrollAreaController {
+  const { viewport } = options;
+  const listeners = new Set<(state: WarScrollAreaControllerState) => void>();
+  const stateRef: { drag: DragSession | undefined } = { drag: undefined };
+  const { getState, emit, scrollTo } = createControllerReader(options, listeners, () => stateRef.drag?.axis ?? null);
+  const dragHandlers = createControllerDragHandlers(options, getState, scrollTo, emit, stateRef);
+  viewport.addEventListener('scroll', emit, { passive: true });
+  return {
+    getState,
+    scrollTo,
+    ...dragHandlers,
+    subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
+    destroy() { listeners.clear(); stateRef.drag = undefined; viewport.removeEventListener('scroll', emit); },
   };
 }

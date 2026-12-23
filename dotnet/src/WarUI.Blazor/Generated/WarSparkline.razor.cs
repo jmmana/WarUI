@@ -17,40 +17,88 @@ public partial class WarSparkline : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public JsonElement? Data { get; set; }
-    [Parameter] public JsonElement? Values { get; set; }
-    [Parameter] public JsonElement? Series { get; set; }
-    [Parameter] public JsonElement? Type { get; set; }
-    [Parameter] public string? XField { get; set; }
-    [Parameter] public string? YField { get; set; }
-    [Parameter] public string? LabelField { get; set; }
-    [Parameter] public string? XType { get; set; }
-    [Parameter] public JsonElement? Categories { get; set; }
-    [Parameter] public JsonElement? NullHandling { get; set; }
-    [Parameter] public bool? ConnectNulls { get; set; }
-    [Parameter] public JsonElement? Min { get; set; }
-    [Parameter] public JsonElement? Max { get; set; }
-    [Parameter] public JsonElement? Domain { get; set; }
-    [Parameter] public double? DomainPadding { get; set; }
-    [Parameter] public JsonElement? Baseline { get; set; }
-    [Parameter] public JsonElement? BaselineValue { get; set; }
-    [Parameter] public double? WindowSize { get; set; }
-    [Parameter] public JsonElement? Window { get; set; }
-    [Parameter] public bool? Streaming { get; set; }
-    [Parameter] public bool? Paused { get; set; }
-    [Parameter] public bool? Normalise { get; set; }
-    [Parameter] public string? NormaliseMode { get; set; }
-    [Parameter] public bool? Downsample { get; set; }
-    [Parameter] public JsonElement? DownsampleMethod { get; set; }
-    [Parameter] public double? MaxPoints { get; set; }
-    [Parameter] public double? MinPoints { get; set; }
-    [Parameter] public string? Empty { get; set; }
-    [Parameter] public JsonElement? EmptyTemplate { get; set; }
-    [Parameter] public string? Error { get; set; }
-    [Parameter] public string? Stroke { get; set; }
-    [Parameter] public JsonElement? StrokeWidth { get; set; }
-    [Parameter] public string? StrokeDasharray { get; set; }
-    [Parameter] public string? Fill { get; set; }
+    [Parameter] public bool? LabelWrap { get; set; }
+    [Parameter] public double? LabelMaxLength { get; set; }
+    [Parameter] public JsonElement? TrendSymbols { get; set; }
+    [Parameter] public JsonElement? SymbolSet { get; set; }
+    [Parameter] public JsonElement? DataSource { get; set; }
+    [Parameter] public JsonElement? ValueGetter { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
+    [Parameter] public string? RootMargin { get; set; }
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public double? ResizeDebounce { get; set; }
+    [Parameter] public bool? PauseHidden { get; set; }
+    [Parameter] public bool? Worker { get; set; }
+    [Parameter] public bool? TestMode { get; set; }
+    [Parameter] public double? Seed { get; set; }
+    [Parameter] public JsonElement? FreezeTime { get; set; }
+    [Parameter] public bool? MetricsMarks { get; set; }
+    [Parameter] public bool? Sonify { get; set; }
+    [Parameter] public JsonElement? SonifyRange { get; set; }
+    [Parameter] public double? SonifySpeed { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public bool? ThemeTransition { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public JsonElement? Density { get; set; }
+    [Parameter] public bool? Inline { get; set; }
+    [Parameter] public string? Color { get; set; }
+    [Parameter] public bool? TrendColors { get; set; }
+    [Parameter] public double? TrendThreshold { get; set; }
+    [Parameter] public bool? InvertTrend { get; set; }
+    [Parameter] public string? BrandColor { get; set; }
+    [Parameter] public JsonElement? LineJoin { get; set; }
+    [Parameter] public JsonElement? LineCap { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public bool? MirrorSeries { get; set; }
+    [Parameter] public string? KeyDirection { get; set; }
+    [Parameter] public JsonElement? ValueFormat { get; set; }
+    [Parameter] public bool? Compact { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? CalendarSystem { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public JsonElement? DateFormat { get; set; }
+    [Parameter] public bool? ShowLabels { get; set; }
+    [Parameter] public string? StartLabel { get; set; }
+    [Parameter] public string? EndLabel { get; set; }
+    [Parameter] public JsonElement? LabelDir { get; set; }
+    [Parameter] public bool? AutoDetectDir { get; set; }
+    [Parameter] public bool? Tooltip { get; set; }
+    [Parameter] public JsonElement? TooltipFormat { get; set; }
+    [Parameter] public string? TooltipTemplate { get; set; }
+    [Parameter] public JsonElement? RenderLabel { get; set; }
+    [Parameter] public string? TooltipPlacement { get; set; }
+    [Parameter] public JsonElement? TooltipBoundary { get; set; }
+    [Parameter] public string? TooltipTrigger { get; set; }
+    [Parameter] public double? TooltipDismiss { get; set; }
+    [Parameter] public string? Crosshair { get; set; }
+    [Parameter] public bool? Interactive { get; set; }
+    [Parameter] public bool? Focusable { get; set; }
+    [Parameter] public bool? Wrap { get; set; }
+    [Parameter] public double? ActiveIndex { get; set; }
+    [Parameter] public string? Group { get; set; }
+    [Parameter] public bool? PauseOnInteract { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public bool? Summary { get; set; }
+    [Parameter] public string? SummaryParts { get; set; }
+    [Parameter] public JsonElement? SummaryFn { get; set; }
+    [Parameter] public bool? Decorative { get; set; }
+    [Parameter] public bool? TableView { get; set; }
+    [Parameter] public bool? TableToggle { get; set; }
+    [Parameter] public string? Announce { get; set; }
+    [Parameter] public JsonElement? AnnounceFormat { get; set; }
+    [Parameter] public double? AnnounceDelay { get; set; }
+    [Parameter] public string? ContrastMode { get; set; }
+    [Parameter] public bool? ForcedColors { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public bool? RespectReducedMotion { get; set; }
+    [Parameter] public bool? Encodings { get; set; }
+    [Parameter] public JsonElement? DashSet { get; set; }
+    [Parameter] public JsonElement? MarkerShapes { get; set; }
     [Parameter] public JsonElement? BarWidth { get; set; }
     [Parameter] public JsonElement? BarGap { get; set; }
     [Parameter] public JsonElement? Threshold { get; set; }
@@ -86,88 +134,40 @@ public partial class WarSparkline : IAsyncDisposable
     [Parameter] public bool? ClipMarkers { get; set; }
     [Parameter] public bool? ShowBandLegend { get; set; }
     [Parameter] public JsonElement? Rules { get; set; }
-    [Parameter] public bool? Tooltip { get; set; }
-    [Parameter] public JsonElement? TooltipFormat { get; set; }
-    [Parameter] public string? TooltipTemplate { get; set; }
-    [Parameter] public JsonElement? RenderLabel { get; set; }
-    [Parameter] public string? TooltipPlacement { get; set; }
-    [Parameter] public JsonElement? TooltipBoundary { get; set; }
-    [Parameter] public string? TooltipTrigger { get; set; }
-    [Parameter] public double? TooltipDismiss { get; set; }
-    [Parameter] public string? Crosshair { get; set; }
-    [Parameter] public bool? Interactive { get; set; }
-    [Parameter] public bool? Focusable { get; set; }
-    [Parameter] public bool? Wrap { get; set; }
-    [Parameter] public double? ActiveIndex { get; set; }
-    [Parameter] public string? Group { get; set; }
-    [Parameter] public bool? PauseOnInteract { get; set; }
-    [Parameter] public string? Label { get; set; }
-    [Parameter] public string? Description { get; set; }
-    [Parameter] public bool? Summary { get; set; }
-    [Parameter] public string? SummaryParts { get; set; }
-    [Parameter] public JsonElement? SummaryFn { get; set; }
-    [Parameter] public bool? Decorative { get; set; }
-    [Parameter] public bool? TableView { get; set; }
-    [Parameter] public bool? TableToggle { get; set; }
-    [Parameter] public string? Announce { get; set; }
-    [Parameter] public JsonElement? AnnounceFormat { get; set; }
-    [Parameter] public double? AnnounceDelay { get; set; }
-    [Parameter] public string? ContrastMode { get; set; }
-    [Parameter] public bool? ForcedColors { get; set; }
-    [Parameter] public string? Motion { get; set; }
-    [Parameter] public bool? RespectReducedMotion { get; set; }
-    [Parameter] public bool? Encodings { get; set; }
-    [Parameter] public JsonElement? DashSet { get; set; }
-    [Parameter] public JsonElement? MarkerShapes { get; set; }
-    [Parameter] public bool? Sonify { get; set; }
-    [Parameter] public JsonElement? SonifyRange { get; set; }
-    [Parameter] public double? SonifySpeed { get; set; }
-    [Parameter] public JsonElement? Theme { get; set; }
-    [Parameter] public bool? ThemeTransition { get; set; }
-    [Parameter] public string? Size { get; set; }
-    [Parameter] public JsonElement? Density { get; set; }
-    [Parameter] public bool? Inline { get; set; }
-    [Parameter] public string? Color { get; set; }
-    [Parameter] public bool? TrendColors { get; set; }
-    [Parameter] public double? TrendThreshold { get; set; }
-    [Parameter] public bool? InvertTrend { get; set; }
-    [Parameter] public string? BrandColor { get; set; }
-    [Parameter] public JsonElement? LineJoin { get; set; }
-    [Parameter] public JsonElement? LineCap { get; set; }
-    [Parameter] public string? Locale { get; set; }
-    [Parameter] public JsonElement? Messages { get; set; }
-    [Parameter] public bool? MirrorSeries { get; set; }
-    [Parameter] public string? KeyDirection { get; set; }
-    [Parameter] public JsonElement? ValueFormat { get; set; }
-    [Parameter] public bool? Compact { get; set; }
-    [Parameter] public string? Unit { get; set; }
-    [Parameter] public string? Currency { get; set; }
-    [Parameter] public string? NumberingSystem { get; set; }
-    [Parameter] public string? Calendar { get; set; }
-    [Parameter] public string? CalendarSystem { get; set; }
-    [Parameter] public string? TimeZone { get; set; }
-    [Parameter] public JsonElement? DateFormat { get; set; }
-    [Parameter] public bool? ShowLabels { get; set; }
-    [Parameter] public string? StartLabel { get; set; }
-    [Parameter] public string? EndLabel { get; set; }
-    [Parameter] public JsonElement? LabelDir { get; set; }
-    [Parameter] public bool? AutoDetectDir { get; set; }
-    [Parameter] public bool? LabelWrap { get; set; }
-    [Parameter] public double? LabelMaxLength { get; set; }
-    [Parameter] public JsonElement? TrendSymbols { get; set; }
-    [Parameter] public JsonElement? SymbolSet { get; set; }
-    [Parameter] public JsonElement? DataSource { get; set; }
-    [Parameter] public JsonElement? ValueGetter { get; set; }
-    [Parameter] public bool? Lazy { get; set; }
-    [Parameter] public string? RootMargin { get; set; }
-    [Parameter] public string? Placeholder { get; set; }
-    [Parameter] public double? ResizeDebounce { get; set; }
-    [Parameter] public bool? PauseHidden { get; set; }
-    [Parameter] public bool? Worker { get; set; }
-    [Parameter] public bool? TestMode { get; set; }
-    [Parameter] public double? Seed { get; set; }
-    [Parameter] public JsonElement? FreezeTime { get; set; }
-    [Parameter] public bool? MetricsMarks { get; set; }
+    [Parameter] public JsonElement? Data { get; set; }
+    [Parameter] public JsonElement? Values { get; set; }
+    [Parameter] public JsonElement? Series { get; set; }
+    [Parameter] public JsonElement? Type { get; set; }
+    [Parameter] public string? XField { get; set; }
+    [Parameter] public string? YField { get; set; }
+    [Parameter] public string? LabelField { get; set; }
+    [Parameter] public string? XType { get; set; }
+    [Parameter] public JsonElement? Categories { get; set; }
+    [Parameter] public JsonElement? NullHandling { get; set; }
+    [Parameter] public bool? ConnectNulls { get; set; }
+    [Parameter] public JsonElement? Min { get; set; }
+    [Parameter] public JsonElement? Max { get; set; }
+    [Parameter] public JsonElement? Domain { get; set; }
+    [Parameter] public double? DomainPadding { get; set; }
+    [Parameter] public JsonElement? Baseline { get; set; }
+    [Parameter] public JsonElement? BaselineValue { get; set; }
+    [Parameter] public double? WindowSize { get; set; }
+    [Parameter] public JsonElement? Window { get; set; }
+    [Parameter] public bool? Streaming { get; set; }
+    [Parameter] public bool? Paused { get; set; }
+    [Parameter] public bool? Normalise { get; set; }
+    [Parameter] public string? NormaliseMode { get; set; }
+    [Parameter] public bool? Downsample { get; set; }
+    [Parameter] public JsonElement? DownsampleMethod { get; set; }
+    [Parameter] public double? MaxPoints { get; set; }
+    [Parameter] public double? MinPoints { get; set; }
+    [Parameter] public string? Empty { get; set; }
+    [Parameter] public JsonElement? EmptyTemplate { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public string? Stroke { get; set; }
+    [Parameter] public JsonElement? StrokeWidth { get; set; }
+    [Parameter] public string? StrokeDasharray { get; set; }
+    [Parameter] public string? Fill { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPointClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBackgroundClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnActiveChange { get; set; }
@@ -181,44 +181,41 @@ public partial class WarSparkline : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
-        ["x-field"] = XField,
-        ["y-field"] = YField,
-        ["label-field"] = LabelField,
-        ["x-type"] = XType,
-        ["connect-nulls"] = ConnectNulls,
-        ["domain-padding"] = DomainPadding,
-        ["window-size"] = WindowSize,
-        ["streaming"] = Streaming,
-        ["paused"] = Paused,
-        ["normalise"] = Normalise,
-        ["normalise-mode"] = NormaliseMode,
-        ["downsample"] = Downsample,
-        ["max-points"] = MaxPoints,
-        ["min-points"] = MinPoints,
-        ["empty"] = Empty,
-        ["error"] = Error,
-        ["stroke"] = Stroke,
-        ["stroke-dasharray"] = StrokeDasharray,
-        ["fill"] = Fill,
-        ["draw-band"] = DrawBand,
-        ["tension"] = Tension,
-        ["positive-color"] = PositiveColor,
-        ["negative-color"] = NegativeColor,
-        ["crisp"] = Crisp,
-        ["renderer"] = Renderer,
-        ["backend"] = Backend,
-        ["auto-threshold"] = AutoThreshold,
-        ["show-start"] = ShowStart,
-        ["show-end"] = ShowEnd,
-        ["show-min"] = ShowMin,
-        ["show-max"] = ShowMax,
-        ["all-ties"] = AllTies,
-        ["highlight-spots"] = HighlightSpots,
-        ["show-trend"] = ShowTrend,
-        ["trend-display"] = TrendDisplay,
-        ["trend-from"] = TrendFrom,
-        ["clip-markers"] = ClipMarkers,
-        ["show-band-legend"] = ShowBandLegend,
+        ["label-wrap"] = LabelWrap,
+        ["label-max-length"] = LabelMaxLength,
+        ["lazy"] = Lazy,
+        ["root-margin"] = RootMargin,
+        ["placeholder"] = Placeholder,
+        ["resize-debounce"] = ResizeDebounce,
+        ["pause-hidden"] = PauseHidden,
+        ["worker"] = Worker,
+        ["test-mode"] = TestMode,
+        ["seed"] = Seed,
+        ["metrics-marks"] = MetricsMarks,
+        ["sonify"] = Sonify,
+        ["sonify-speed"] = SonifySpeed,
+        ["theme-transition"] = ThemeTransition,
+        ["size"] = Size,
+        ["inline"] = Inline,
+        ["color"] = Color,
+        ["trend-colors"] = TrendColors,
+        ["trend-threshold"] = TrendThreshold,
+        ["invert-trend"] = InvertTrend,
+        ["brand-color"] = BrandColor,
+        ["locale"] = Locale,
+        ["mirror-series"] = MirrorSeries,
+        ["key-direction"] = KeyDirection,
+        ["compact"] = Compact,
+        ["unit"] = Unit,
+        ["currency"] = Currency,
+        ["numbering-system"] = NumberingSystem,
+        ["calendar"] = Calendar,
+        ["calendar-system"] = CalendarSystem,
+        ["time-zone"] = TimeZone,
+        ["show-labels"] = ShowLabels,
+        ["start-label"] = StartLabel,
+        ["end-label"] = EndLabel,
+        ["auto-detect-dir"] = AutoDetectDir,
         ["tooltip"] = Tooltip,
         ["tooltip-template"] = TooltipTemplate,
         ["tooltip-placement"] = TooltipPlacement,
@@ -245,41 +242,44 @@ public partial class WarSparkline : IAsyncDisposable
         ["motion"] = Motion,
         ["respect-reduced-motion"] = RespectReducedMotion,
         ["encodings"] = Encodings,
-        ["sonify"] = Sonify,
-        ["sonify-speed"] = SonifySpeed,
-        ["theme-transition"] = ThemeTransition,
-        ["size"] = Size,
-        ["inline"] = Inline,
-        ["color"] = Color,
-        ["trend-colors"] = TrendColors,
-        ["trend-threshold"] = TrendThreshold,
-        ["invert-trend"] = InvertTrend,
-        ["brand-color"] = BrandColor,
-        ["locale"] = Locale,
-        ["mirror-series"] = MirrorSeries,
-        ["key-direction"] = KeyDirection,
-        ["compact"] = Compact,
-        ["unit"] = Unit,
-        ["currency"] = Currency,
-        ["numbering-system"] = NumberingSystem,
-        ["calendar"] = Calendar,
-        ["calendar-system"] = CalendarSystem,
-        ["time-zone"] = TimeZone,
-        ["show-labels"] = ShowLabels,
-        ["start-label"] = StartLabel,
-        ["end-label"] = EndLabel,
-        ["auto-detect-dir"] = AutoDetectDir,
-        ["label-wrap"] = LabelWrap,
-        ["label-max-length"] = LabelMaxLength,
-        ["lazy"] = Lazy,
-        ["root-margin"] = RootMargin,
-        ["placeholder"] = Placeholder,
-        ["resize-debounce"] = ResizeDebounce,
-        ["pause-hidden"] = PauseHidden,
-        ["worker"] = Worker,
-        ["test-mode"] = TestMode,
-        ["seed"] = Seed,
-        ["metrics-marks"] = MetricsMarks,
+        ["draw-band"] = DrawBand,
+        ["tension"] = Tension,
+        ["positive-color"] = PositiveColor,
+        ["negative-color"] = NegativeColor,
+        ["crisp"] = Crisp,
+        ["renderer"] = Renderer,
+        ["backend"] = Backend,
+        ["auto-threshold"] = AutoThreshold,
+        ["show-start"] = ShowStart,
+        ["show-end"] = ShowEnd,
+        ["show-min"] = ShowMin,
+        ["show-max"] = ShowMax,
+        ["all-ties"] = AllTies,
+        ["highlight-spots"] = HighlightSpots,
+        ["show-trend"] = ShowTrend,
+        ["trend-display"] = TrendDisplay,
+        ["trend-from"] = TrendFrom,
+        ["clip-markers"] = ClipMarkers,
+        ["show-band-legend"] = ShowBandLegend,
+        ["x-field"] = XField,
+        ["y-field"] = YField,
+        ["label-field"] = LabelField,
+        ["x-type"] = XType,
+        ["connect-nulls"] = ConnectNulls,
+        ["domain-padding"] = DomainPadding,
+        ["window-size"] = WindowSize,
+        ["streaming"] = Streaming,
+        ["paused"] = Paused,
+        ["normalise"] = Normalise,
+        ["normalise-mode"] = NormaliseMode,
+        ["downsample"] = Downsample,
+        ["max-points"] = MaxPoints,
+        ["min-points"] = MinPoints,
+        ["empty"] = Empty,
+        ["error"] = Error,
+        ["stroke"] = Stroke,
+        ["stroke-dasharray"] = StrokeDasharray,
+        ["fill"] = Fill,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -302,40 +302,88 @@ public partial class WarSparkline : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["data"] = Data,
-            ["values"] = Values,
-            ["series"] = Series,
-            ["type"] = Type,
-            ["xField"] = XField,
-            ["yField"] = YField,
-            ["labelField"] = LabelField,
-            ["xType"] = XType,
-            ["categories"] = Categories,
-            ["nullHandling"] = NullHandling,
-            ["connectNulls"] = ConnectNulls,
-            ["min"] = Min,
-            ["max"] = Max,
-            ["domain"] = Domain,
-            ["domainPadding"] = DomainPadding,
-            ["baseline"] = Baseline,
-            ["baselineValue"] = BaselineValue,
-            ["windowSize"] = WindowSize,
-            ["window"] = Window,
-            ["streaming"] = Streaming,
-            ["paused"] = Paused,
-            ["normalise"] = Normalise,
-            ["normaliseMode"] = NormaliseMode,
-            ["downsample"] = Downsample,
-            ["downsampleMethod"] = DownsampleMethod,
-            ["maxPoints"] = MaxPoints,
-            ["minPoints"] = MinPoints,
-            ["empty"] = Empty,
-            ["emptyTemplate"] = EmptyTemplate,
-            ["error"] = Error,
-            ["stroke"] = Stroke,
-            ["strokeWidth"] = StrokeWidth,
-            ["strokeDasharray"] = StrokeDasharray,
-            ["fill"] = Fill,
+            ["labelWrap"] = LabelWrap,
+            ["labelMaxLength"] = LabelMaxLength,
+            ["trendSymbols"] = TrendSymbols,
+            ["symbolSet"] = SymbolSet,
+            ["dataSource"] = DataSource,
+            ["valueGetter"] = ValueGetter,
+            ["lazy"] = Lazy,
+            ["rootMargin"] = RootMargin,
+            ["placeholder"] = Placeholder,
+            ["resizeDebounce"] = ResizeDebounce,
+            ["pauseHidden"] = PauseHidden,
+            ["worker"] = Worker,
+            ["testMode"] = TestMode,
+            ["seed"] = Seed,
+            ["freezeTime"] = FreezeTime,
+            ["metricsMarks"] = MetricsMarks,
+            ["sonify"] = Sonify,
+            ["sonifyRange"] = SonifyRange,
+            ["sonifySpeed"] = SonifySpeed,
+            ["theme"] = Theme,
+            ["themeTransition"] = ThemeTransition,
+            ["size"] = Size,
+            ["density"] = Density,
+            ["inline"] = Inline,
+            ["color"] = Color,
+            ["trendColors"] = TrendColors,
+            ["trendThreshold"] = TrendThreshold,
+            ["invertTrend"] = InvertTrend,
+            ["brandColor"] = BrandColor,
+            ["lineJoin"] = LineJoin,
+            ["lineCap"] = LineCap,
+            ["locale"] = Locale,
+            ["messages"] = Messages,
+            ["mirrorSeries"] = MirrorSeries,
+            ["keyDirection"] = KeyDirection,
+            ["valueFormat"] = ValueFormat,
+            ["compact"] = Compact,
+            ["unit"] = Unit,
+            ["currency"] = Currency,
+            ["numberingSystem"] = NumberingSystem,
+            ["calendar"] = Calendar,
+            ["calendarSystem"] = CalendarSystem,
+            ["timeZone"] = TimeZone,
+            ["dateFormat"] = DateFormat,
+            ["showLabels"] = ShowLabels,
+            ["startLabel"] = StartLabel,
+            ["endLabel"] = EndLabel,
+            ["labelDir"] = LabelDir,
+            ["autoDetectDir"] = AutoDetectDir,
+            ["tooltip"] = Tooltip,
+            ["tooltipFormat"] = TooltipFormat,
+            ["tooltipTemplate"] = TooltipTemplate,
+            ["renderLabel"] = RenderLabel,
+            ["tooltipPlacement"] = TooltipPlacement,
+            ["tooltipBoundary"] = TooltipBoundary,
+            ["tooltipTrigger"] = TooltipTrigger,
+            ["tooltipDismiss"] = TooltipDismiss,
+            ["crosshair"] = Crosshair,
+            ["interactive"] = Interactive,
+            ["focusable"] = Focusable,
+            ["wrap"] = Wrap,
+            ["activeIndex"] = ActiveIndex,
+            ["group"] = Group,
+            ["pauseOnInteract"] = PauseOnInteract,
+            ["label"] = Label,
+            ["description"] = Description,
+            ["summary"] = Summary,
+            ["summaryParts"] = SummaryParts,
+            ["summaryFn"] = SummaryFn,
+            ["decorative"] = Decorative,
+            ["tableView"] = TableView,
+            ["tableToggle"] = TableToggle,
+            ["announce"] = Announce,
+            ["announceFormat"] = AnnounceFormat,
+            ["announceDelay"] = AnnounceDelay,
+            ["contrastMode"] = ContrastMode,
+            ["forcedColors"] = ForcedColors,
+            ["motion"] = Motion,
+            ["respectReducedMotion"] = RespectReducedMotion,
+            ["encodings"] = Encodings,
+            ["dashSet"] = DashSet,
+            ["markerShapes"] = MarkerShapes,
             ["barWidth"] = BarWidth,
             ["barGap"] = BarGap,
             ["threshold"] = Threshold,
@@ -371,88 +419,40 @@ public partial class WarSparkline : IAsyncDisposable
             ["clipMarkers"] = ClipMarkers,
             ["showBandLegend"] = ShowBandLegend,
             ["rules"] = Rules,
-            ["tooltip"] = Tooltip,
-            ["tooltipFormat"] = TooltipFormat,
-            ["tooltipTemplate"] = TooltipTemplate,
-            ["renderLabel"] = RenderLabel,
-            ["tooltipPlacement"] = TooltipPlacement,
-            ["tooltipBoundary"] = TooltipBoundary,
-            ["tooltipTrigger"] = TooltipTrigger,
-            ["tooltipDismiss"] = TooltipDismiss,
-            ["crosshair"] = Crosshair,
-            ["interactive"] = Interactive,
-            ["focusable"] = Focusable,
-            ["wrap"] = Wrap,
-            ["activeIndex"] = ActiveIndex,
-            ["group"] = Group,
-            ["pauseOnInteract"] = PauseOnInteract,
-            ["label"] = Label,
-            ["description"] = Description,
-            ["summary"] = Summary,
-            ["summaryParts"] = SummaryParts,
-            ["summaryFn"] = SummaryFn,
-            ["decorative"] = Decorative,
-            ["tableView"] = TableView,
-            ["tableToggle"] = TableToggle,
-            ["announce"] = Announce,
-            ["announceFormat"] = AnnounceFormat,
-            ["announceDelay"] = AnnounceDelay,
-            ["contrastMode"] = ContrastMode,
-            ["forcedColors"] = ForcedColors,
-            ["motion"] = Motion,
-            ["respectReducedMotion"] = RespectReducedMotion,
-            ["encodings"] = Encodings,
-            ["dashSet"] = DashSet,
-            ["markerShapes"] = MarkerShapes,
-            ["sonify"] = Sonify,
-            ["sonifyRange"] = SonifyRange,
-            ["sonifySpeed"] = SonifySpeed,
-            ["theme"] = Theme,
-            ["themeTransition"] = ThemeTransition,
-            ["size"] = Size,
-            ["density"] = Density,
-            ["inline"] = Inline,
-            ["color"] = Color,
-            ["trendColors"] = TrendColors,
-            ["trendThreshold"] = TrendThreshold,
-            ["invertTrend"] = InvertTrend,
-            ["brandColor"] = BrandColor,
-            ["lineJoin"] = LineJoin,
-            ["lineCap"] = LineCap,
-            ["locale"] = Locale,
-            ["messages"] = Messages,
-            ["mirrorSeries"] = MirrorSeries,
-            ["keyDirection"] = KeyDirection,
-            ["valueFormat"] = ValueFormat,
-            ["compact"] = Compact,
-            ["unit"] = Unit,
-            ["currency"] = Currency,
-            ["numberingSystem"] = NumberingSystem,
-            ["calendar"] = Calendar,
-            ["calendarSystem"] = CalendarSystem,
-            ["timeZone"] = TimeZone,
-            ["dateFormat"] = DateFormat,
-            ["showLabels"] = ShowLabels,
-            ["startLabel"] = StartLabel,
-            ["endLabel"] = EndLabel,
-            ["labelDir"] = LabelDir,
-            ["autoDetectDir"] = AutoDetectDir,
-            ["labelWrap"] = LabelWrap,
-            ["labelMaxLength"] = LabelMaxLength,
-            ["trendSymbols"] = TrendSymbols,
-            ["symbolSet"] = SymbolSet,
-            ["dataSource"] = DataSource,
-            ["valueGetter"] = ValueGetter,
-            ["lazy"] = Lazy,
-            ["rootMargin"] = RootMargin,
-            ["placeholder"] = Placeholder,
-            ["resizeDebounce"] = ResizeDebounce,
-            ["pauseHidden"] = PauseHidden,
-            ["worker"] = Worker,
-            ["testMode"] = TestMode,
-            ["seed"] = Seed,
-            ["freezeTime"] = FreezeTime,
-            ["metricsMarks"] = MetricsMarks,
+            ["data"] = Data,
+            ["values"] = Values,
+            ["series"] = Series,
+            ["type"] = Type,
+            ["xField"] = XField,
+            ["yField"] = YField,
+            ["labelField"] = LabelField,
+            ["xType"] = XType,
+            ["categories"] = Categories,
+            ["nullHandling"] = NullHandling,
+            ["connectNulls"] = ConnectNulls,
+            ["min"] = Min,
+            ["max"] = Max,
+            ["domain"] = Domain,
+            ["domainPadding"] = DomainPadding,
+            ["baseline"] = Baseline,
+            ["baselineValue"] = BaselineValue,
+            ["windowSize"] = WindowSize,
+            ["window"] = Window,
+            ["streaming"] = Streaming,
+            ["paused"] = Paused,
+            ["normalise"] = Normalise,
+            ["normaliseMode"] = NormaliseMode,
+            ["downsample"] = Downsample,
+            ["downsampleMethod"] = DownsampleMethod,
+            ["maxPoints"] = MaxPoints,
+            ["minPoints"] = MinPoints,
+            ["empty"] = Empty,
+            ["emptyTemplate"] = EmptyTemplate,
+            ["error"] = Error,
+            ["stroke"] = Stroke,
+            ["strokeWidth"] = StrokeWidth,
+            ["strokeDasharray"] = StrokeDasharray,
+            ["fill"] = Fill,
         });
     }
 

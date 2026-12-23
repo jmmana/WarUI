@@ -6,6 +6,7 @@ import type {
   WarTabsGroup,
   WarTabsItem,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -15,96 +16,6 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
-  items?: WarTabsItem[];
-  value?: string;
-  defaultValue?: string;
-  valueField?: string;
-  controlled?: boolean;
-  label?: string;
-  description?: string;
-  orientation?: 'horizontal' | 'vertical';
-  activation?: 'automatic' | 'manual';
-  lazy?: boolean;
-  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
-  focusDisabled?: boolean;
-  wrap?: boolean;
-  keymap?: Partial<Record<'next' | 'previous' | 'first' | 'last', string>>;
-  badgeMax?: number;
-  iconPosition?: 'start' | 'end' | 'top';
-  tabTemplate?:
-    ((item: WarTabsItem, state: { selected: boolean }) => unknown) | undefined;
-  emptyTemplate?: ((item: WarTabsItem) => unknown) | undefined;
-  beforeLeave?:
-    | ((
-        from: string,
-        to: string,
-      ) => boolean | string | Promise<boolean | string>)
-    | undefined;
-  syncUrl?: '' | 'hash' | 'query' | 'path';
-  urlParam?: string;
-  persistKey?: string;
-  persistTtl?: number;
-  persistState?: boolean;
-  storage?: Storage | undefined;
-  hashTarget?: boolean;
-  controls?: boolean;
-  loop?: boolean;
-  shortcuts?: boolean;
-  shortcutKeys?: Record<string, string>;
-  historyLimit?: number;
-  position?: 'top' | 'bottom' | 'start' | 'end';
-  scrollButtons?: boolean;
-  overflow?: 'scroll' | 'menu';
-  maxVisible?: number;
-  fill?: 'content' | 'equal' | 'stretch';
-  minTabWidth?: string;
-  listWidth?: string;
-  collapsed?: boolean;
-  responsive?: boolean;
-  breakpoints?: { accordion?: number; select?: number };
-  fallback?: 'accordion' | 'select';
-  indicator?: 'line' | 'pill' | 'background' | 'slide';
-  size?: 'sm' | 'md' | 'lg';
-  density?: 'compact' | 'comfortable' | 'spacious';
-  variant?: 'line' | 'card' | 'pill' | 'segmented';
-  sticky?: boolean;
-  offsetTop?: number;
-  align?: 'start' | 'center' | 'end';
-  keepAlive?: boolean;
-  unloadAfter?: number;
-  transition?: 'none' | 'fade' | 'slide';
-  duration?: number;
-  panelHeight?: string;
-  keepScroll?: boolean;
-  preload?: 'none' | 'hover' | 'idle';
-  preloadLimit?: number;
-  closable?: boolean;
-  closeSelect?: 'next' | 'previous';
-  addable?: boolean;
-  addPosition?: 'end' | 'after';
-  maxTabs?: number;
-  reorderable?: boolean;
-  renamable?: boolean;
-  uniqueNames?: boolean;
-  detachable?: boolean;
-  detachHook?: ((value: string, nodes: Element[]) => void) | undefined;
-  contextMenu?: boolean;
-  longPress?: number;
-  recentLimit?: number;
-  groups?: WarTabsGroup[];
-  confirmClose?:
-    ((item: WarTabsItem) => boolean | Promise<boolean>) | undefined;
-  validate?: boolean;
-  mode?: 'tabs' | 'steps';
-  linear?: boolean;
-  dirty?: string[];
-  warnUnsaved?: boolean;
-  permissions?: string[];
-  permissionMode?: 'disable' | 'hide';
-  pattern?: '' | 'workspace';
-  undoable?: boolean;
-  debug?: boolean;
-  announce?: boolean;
   announceLevel?: 'minimal' | 'verbose';
   textAlternative?: 'off' | 'hidden' | 'visible';
   motion?: 'auto' | 'reduce' | 'full';
@@ -141,153 +52,103 @@ type NativeElement = HTMLElement & {
   loading?: boolean;
   clock?: (() => number) | undefined;
   testIds?: boolean;
+  preload?: 'none' | 'hover' | 'idle';
+  preloadLimit?: number;
+  closable?: boolean;
+  closeSelect?: 'next' | 'previous';
+  addable?: boolean;
+  addPosition?: 'end' | 'after';
+  maxTabs?: number;
+  reorderable?: boolean;
+  renamable?: boolean;
+  uniqueNames?: boolean;
+  detachable?: boolean;
+  detachHook?: ((value: string, nodes: Element[]) => void) | undefined;
+  contextMenu?: boolean;
+  longPress?: number;
+  recentLimit?: number;
+  groups?: WarTabsGroup[];
+  confirmClose?:
+    ((item: WarTabsItem) => boolean | Promise<boolean>) | undefined;
+  validate?: boolean;
+  mode?: 'tabs' | 'steps';
+  linear?: boolean;
+  dirty?: string[];
+  warnUnsaved?: boolean;
+  permissions?: string[];
+  permissionMode?: 'disable' | 'hide';
+  pattern?: '' | 'workspace';
+  undoable?: boolean;
+  debug?: boolean;
+  announce?: boolean;
+  loop?: boolean;
+  shortcuts?: boolean;
+  shortcutKeys?: Record<string, string>;
+  historyLimit?: number;
+  position?: 'top' | 'bottom' | 'start' | 'end';
+  scrollButtons?: boolean;
+  overflow?: 'scroll' | 'menu';
+  maxVisible?: number;
+  fill?: 'content' | 'equal' | 'stretch';
+  minTabWidth?: string;
+  listWidth?: string;
+  collapsed?: boolean;
+  responsive?: boolean;
+  breakpoints?: { accordion?: number; select?: number };
+  fallback?: 'accordion' | 'select';
+  indicator?: 'line' | 'pill' | 'background' | 'slide';
+  size?: 'sm' | 'md' | 'lg';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  variant?: 'line' | 'card' | 'pill' | 'segmented';
+  sticky?: boolean;
+  offsetTop?: number;
+  align?: 'start' | 'center' | 'end';
+  keepAlive?: boolean;
+  unloadAfter?: number;
+  transition?: 'none' | 'fade' | 'slide';
+  duration?: number;
+  panelHeight?: string;
+  keepScroll?: boolean;
+  items?: WarTabsItem[];
+  value?: string;
+  defaultValue?: string;
+  valueField?: string;
+  controlled?: boolean;
+  label?: string;
+  description?: string;
+  orientation?: 'horizontal' | 'vertical';
+  activation?: 'automatic' | 'manual';
+  lazy?: boolean;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
+  focusDisabled?: boolean;
+  wrap?: boolean;
+  keymap?: Partial<Record<'next' | 'previous' | 'first' | 'last', string>>;
+  badgeMax?: number;
+  iconPosition?: 'start' | 'end' | 'top';
+  tabTemplate?:
+    ((item: WarTabsItem, state: { selected: boolean }) => unknown) | undefined;
+  emptyTemplate?: ((item: WarTabsItem) => unknown) | undefined;
+  emptyState?: boolean;
+  beforeLeave?:
+    | ((
+        from: string,
+        to: string,
+      ) => boolean | string | Promise<boolean | string>)
+    | undefined;
+  syncUrl?: '' | 'hash' | 'query' | 'path';
+  urlParam?: string;
+  persistKey?: string;
+  persistTtl?: number;
+  persistState?: boolean;
+  storage?: Storage | undefined;
+  hashTarget?: boolean;
+  controls?: boolean;
 };
 
 export const WarTabs = defineComponent({
   name: 'WarTabs',
   inheritAttrs: false,
   props: {
-    items: { type: null as unknown as PropType<WarTabsItem[]> },
-    value: String,
-    defaultValue: String,
-    valueField: String,
-    controlled: { type: Boolean, default: undefined },
-    label: String,
-    description: String,
-    orientation: {
-      type: null as unknown as PropType<'horizontal' | 'vertical'>,
-    },
-    activation: { type: null as unknown as PropType<'automatic' | 'manual'> },
-    lazy: { type: Boolean, default: undefined },
-    theme: {
-      type: null as unknown as PropType<
-        'light' | 'dark' | 'auto' | 'high-contrast'
-      >,
-    },
-    focusDisabled: { type: Boolean, default: undefined },
-    wrap: { type: Boolean, default: undefined },
-    keymap: {
-      type: null as unknown as PropType<
-        Partial<Record<'next' | 'previous' | 'first' | 'last', string>>
-      >,
-    },
-    badgeMax: Number,
-    iconPosition: {
-      type: null as unknown as PropType<'start' | 'end' | 'top'>,
-    },
-    tabTemplate: {
-      type: null as unknown as PropType<
-        | ((item: WarTabsItem, state: { selected: boolean }) => unknown)
-        | undefined
-      >,
-    },
-    emptyTemplate: {
-      type: null as unknown as PropType<
-        ((item: WarTabsItem) => unknown) | undefined
-      >,
-    },
-    beforeLeave: {
-      type: null as unknown as PropType<
-        | ((
-            from: string,
-            to: string,
-          ) => boolean | string | Promise<boolean | string>)
-        | undefined
-      >,
-    },
-    syncUrl: {
-      type: null as unknown as PropType<'' | 'hash' | 'query' | 'path'>,
-    },
-    urlParam: String,
-    persistKey: String,
-    persistTtl: Number,
-    persistState: { type: Boolean, default: undefined },
-    storage: { type: null as unknown as PropType<Storage | undefined> },
-    hashTarget: { type: Boolean, default: undefined },
-    controls: { type: Boolean, default: undefined },
-    loop: { type: Boolean, default: undefined },
-    shortcuts: { type: Boolean, default: undefined },
-    shortcutKeys: { type: null as unknown as PropType<Record<string, string>> },
-    historyLimit: Number,
-    position: {
-      type: null as unknown as PropType<'top' | 'bottom' | 'start' | 'end'>,
-    },
-    scrollButtons: { type: Boolean, default: undefined },
-    overflow: { type: null as unknown as PropType<'scroll' | 'menu'> },
-    maxVisible: Number,
-    fill: {
-      type: null as unknown as PropType<'content' | 'equal' | 'stretch'>,
-    },
-    minTabWidth: String,
-    listWidth: String,
-    collapsed: { type: Boolean, default: undefined },
-    responsive: { type: Boolean, default: undefined },
-    breakpoints: {
-      type: null as unknown as PropType<{
-        accordion?: number;
-        select?: number;
-      }>,
-    },
-    fallback: { type: null as unknown as PropType<'accordion' | 'select'> },
-    indicator: {
-      type: null as unknown as PropType<
-        'line' | 'pill' | 'background' | 'slide'
-      >,
-    },
-    size: { type: null as unknown as PropType<'sm' | 'md' | 'lg'> },
-    density: {
-      type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
-    },
-    variant: {
-      type: null as unknown as PropType<'line' | 'card' | 'pill' | 'segmented'>,
-    },
-    sticky: { type: Boolean, default: undefined },
-    offsetTop: Number,
-    align: { type: null as unknown as PropType<'start' | 'center' | 'end'> },
-    keepAlive: { type: Boolean, default: undefined },
-    unloadAfter: Number,
-    transition: {
-      type: null as unknown as PropType<'none' | 'fade' | 'slide'>,
-    },
-    duration: Number,
-    panelHeight: String,
-    keepScroll: { type: Boolean, default: undefined },
-    preload: { type: null as unknown as PropType<'none' | 'hover' | 'idle'> },
-    preloadLimit: Number,
-    closable: { type: Boolean, default: undefined },
-    closeSelect: { type: null as unknown as PropType<'next' | 'previous'> },
-    addable: { type: Boolean, default: undefined },
-    addPosition: { type: null as unknown as PropType<'end' | 'after'> },
-    maxTabs: Number,
-    reorderable: { type: Boolean, default: undefined },
-    renamable: { type: Boolean, default: undefined },
-    uniqueNames: { type: Boolean, default: undefined },
-    detachable: { type: Boolean, default: undefined },
-    detachHook: {
-      type: null as unknown as PropType<
-        ((value: string, nodes: Element[]) => void) | undefined
-      >,
-    },
-    contextMenu: { type: Boolean, default: undefined },
-    longPress: Number,
-    recentLimit: Number,
-    groups: { type: null as unknown as PropType<WarTabsGroup[]> },
-    confirmClose: {
-      type: null as unknown as PropType<
-        ((item: WarTabsItem) => boolean | Promise<boolean>) | undefined
-      >,
-    },
-    validate: { type: Boolean, default: undefined },
-    mode: { type: null as unknown as PropType<'tabs' | 'steps'> },
-    linear: { type: Boolean, default: undefined },
-    dirty: { type: null as unknown as PropType<string[]> },
-    warnUnsaved: { type: Boolean, default: undefined },
-    permissions: { type: null as unknown as PropType<string[]> },
-    permissionMode: { type: null as unknown as PropType<'disable' | 'hide'> },
-    pattern: { type: null as unknown as PropType<'' | 'workspace'> },
-    undoable: { type: Boolean, default: undefined },
-    debug: { type: Boolean, default: undefined },
-    announce: { type: Boolean, default: undefined },
     announceLevel: { type: null as unknown as PropType<'minimal' | 'verbose'> },
     textAlternative: {
       type: null as unknown as PropType<'off' | 'hidden' | 'visible'>,
@@ -342,6 +203,148 @@ export const WarTabs = defineComponent({
     loading: { type: Boolean, default: undefined },
     clock: { type: null as unknown as PropType<(() => number) | undefined> },
     testIds: { type: Boolean, default: undefined },
+    preload: { type: null as unknown as PropType<'none' | 'hover' | 'idle'> },
+    preloadLimit: Number,
+    closable: { type: Boolean, default: undefined },
+    closeSelect: { type: null as unknown as PropType<'next' | 'previous'> },
+    addable: { type: Boolean, default: undefined },
+    addPosition: { type: null as unknown as PropType<'end' | 'after'> },
+    maxTabs: Number,
+    reorderable: { type: Boolean, default: undefined },
+    renamable: { type: Boolean, default: undefined },
+    uniqueNames: { type: Boolean, default: undefined },
+    detachable: { type: Boolean, default: undefined },
+    detachHook: {
+      type: null as unknown as PropType<
+        ((value: string, nodes: Element[]) => void) | undefined
+      >,
+    },
+    contextMenu: { type: Boolean, default: undefined },
+    longPress: Number,
+    recentLimit: Number,
+    groups: { type: null as unknown as PropType<WarTabsGroup[]> },
+    confirmClose: {
+      type: null as unknown as PropType<
+        ((item: WarTabsItem) => boolean | Promise<boolean>) | undefined
+      >,
+    },
+    validate: { type: Boolean, default: undefined },
+    mode: { type: null as unknown as PropType<'tabs' | 'steps'> },
+    linear: { type: Boolean, default: undefined },
+    dirty: { type: null as unknown as PropType<string[]> },
+    warnUnsaved: { type: Boolean, default: undefined },
+    permissions: { type: null as unknown as PropType<string[]> },
+    permissionMode: { type: null as unknown as PropType<'disable' | 'hide'> },
+    pattern: { type: null as unknown as PropType<'' | 'workspace'> },
+    undoable: { type: Boolean, default: undefined },
+    debug: { type: Boolean, default: undefined },
+    announce: { type: Boolean, default: undefined },
+    loop: { type: Boolean, default: undefined },
+    shortcuts: { type: Boolean, default: undefined },
+    shortcutKeys: { type: null as unknown as PropType<Record<string, string>> },
+    historyLimit: Number,
+    position: {
+      type: null as unknown as PropType<'top' | 'bottom' | 'start' | 'end'>,
+    },
+    scrollButtons: { type: Boolean, default: undefined },
+    overflow: { type: null as unknown as PropType<'scroll' | 'menu'> },
+    maxVisible: Number,
+    fill: {
+      type: null as unknown as PropType<'content' | 'equal' | 'stretch'>,
+    },
+    minTabWidth: String,
+    listWidth: String,
+    collapsed: { type: Boolean, default: undefined },
+    responsive: { type: Boolean, default: undefined },
+    breakpoints: {
+      type: null as unknown as PropType<{
+        accordion?: number;
+        select?: number;
+      }>,
+    },
+    fallback: { type: null as unknown as PropType<'accordion' | 'select'> },
+    indicator: {
+      type: null as unknown as PropType<
+        'line' | 'pill' | 'background' | 'slide'
+      >,
+    },
+    size: { type: null as unknown as PropType<'sm' | 'md' | 'lg'> },
+    density: {
+      type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
+    },
+    variant: {
+      type: null as unknown as PropType<'line' | 'card' | 'pill' | 'segmented'>,
+    },
+    sticky: { type: Boolean, default: undefined },
+    offsetTop: Number,
+    align: { type: null as unknown as PropType<'start' | 'center' | 'end'> },
+    keepAlive: { type: Boolean, default: undefined },
+    unloadAfter: Number,
+    transition: {
+      type: null as unknown as PropType<'none' | 'fade' | 'slide'>,
+    },
+    duration: Number,
+    panelHeight: String,
+    keepScroll: { type: Boolean, default: undefined },
+    items: { type: null as unknown as PropType<WarTabsItem[]> },
+    value: String,
+    defaultValue: String,
+    valueField: String,
+    controlled: { type: Boolean, default: undefined },
+    label: String,
+    description: String,
+    orientation: {
+      type: null as unknown as PropType<'horizontal' | 'vertical'>,
+    },
+    activation: { type: null as unknown as PropType<'automatic' | 'manual'> },
+    lazy: { type: Boolean, default: undefined },
+    theme: {
+      type: null as unknown as PropType<
+        'light' | 'dark' | 'auto' | 'high-contrast'
+      >,
+    },
+    focusDisabled: { type: Boolean, default: undefined },
+    wrap: { type: Boolean, default: undefined },
+    keymap: {
+      type: null as unknown as PropType<
+        Partial<Record<'next' | 'previous' | 'first' | 'last', string>>
+      >,
+    },
+    badgeMax: Number,
+    iconPosition: {
+      type: null as unknown as PropType<'start' | 'end' | 'top'>,
+    },
+    tabTemplate: {
+      type: null as unknown as PropType<
+        | ((item: WarTabsItem, state: { selected: boolean }) => unknown)
+        | undefined
+      >,
+    },
+    emptyTemplate: {
+      type: null as unknown as PropType<
+        ((item: WarTabsItem) => unknown) | undefined
+      >,
+    },
+    emptyState: { type: Boolean, default: undefined },
+    beforeLeave: {
+      type: null as unknown as PropType<
+        | ((
+            from: string,
+            to: string,
+          ) => boolean | string | Promise<boolean | string>)
+        | undefined
+      >,
+    },
+    syncUrl: {
+      type: null as unknown as PropType<'' | 'hash' | 'query' | 'path'>,
+    },
+    urlParam: String,
+    persistKey: String,
+    persistTtl: Number,
+    persistState: { type: Boolean, default: undefined },
+    storage: { type: null as unknown as PropType<Storage | undefined> },
+    hashTarget: { type: Boolean, default: undefined },
+    controls: { type: Boolean, default: undefined },
     modelValue: String,
   },
   emits: {
@@ -372,156 +375,118 @@ export const WarTabs = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.items !== undefined) node.items = props.items;
-        if ((props.modelValue ?? props.value) !== undefined)
-          node.value = props.modelValue ?? props.value;
-        if (props.defaultValue !== undefined)
-          node.defaultValue = props.defaultValue;
-        if (props.valueField !== undefined) node.valueField = props.valueField;
-        if (props.controlled !== undefined) node.controlled = props.controlled;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.description !== undefined)
-          node.description = props.description;
-        if (props.orientation !== undefined)
-          node.orientation = props.orientation;
-        if (props.activation !== undefined) node.activation = props.activation;
-        if (props.lazy !== undefined) node.lazy = props.lazy;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.focusDisabled !== undefined)
-          node.focusDisabled = props.focusDisabled;
-        if (props.wrap !== undefined) node.wrap = props.wrap;
-        if (props.keymap !== undefined) node.keymap = props.keymap;
-        if (props.badgeMax !== undefined) node.badgeMax = props.badgeMax;
-        if (props.iconPosition !== undefined)
-          node.iconPosition = props.iconPosition;
-        if (props.tabTemplate !== undefined)
-          node.tabTemplate = props.tabTemplate;
-        if (props.emptyTemplate !== undefined)
-          node.emptyTemplate = props.emptyTemplate;
-        if (props.beforeLeave !== undefined)
-          node.beforeLeave = props.beforeLeave;
-        if (props.syncUrl !== undefined) node.syncUrl = props.syncUrl;
-        if (props.urlParam !== undefined) node.urlParam = props.urlParam;
-        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
-        if (props.persistTtl !== undefined) node.persistTtl = props.persistTtl;
-        if (props.persistState !== undefined)
-          node.persistState = props.persistState;
-        if (props.storage !== undefined) node.storage = props.storage;
-        if (props.hashTarget !== undefined) node.hashTarget = props.hashTarget;
-        if (props.controls !== undefined) node.controls = props.controls;
-        if (props.loop !== undefined) node.loop = props.loop;
-        if (props.shortcuts !== undefined) node.shortcuts = props.shortcuts;
-        if (props.shortcutKeys !== undefined)
-          node.shortcutKeys = props.shortcutKeys;
-        if (props.historyLimit !== undefined)
-          node.historyLimit = props.historyLimit;
-        if (props.position !== undefined) node.position = props.position;
-        if (props.scrollButtons !== undefined)
-          node.scrollButtons = props.scrollButtons;
-        if (props.overflow !== undefined) node.overflow = props.overflow;
-        if (props.maxVisible !== undefined) node.maxVisible = props.maxVisible;
-        if (props.fill !== undefined) node.fill = props.fill;
-        if (props.minTabWidth !== undefined)
-          node.minTabWidth = props.minTabWidth;
-        if (props.listWidth !== undefined) node.listWidth = props.listWidth;
-        if (props.collapsed !== undefined) node.collapsed = props.collapsed;
-        if (props.responsive !== undefined) node.responsive = props.responsive;
-        if (props.breakpoints !== undefined)
-          node.breakpoints = props.breakpoints;
-        if (props.fallback !== undefined) node.fallback = props.fallback;
-        if (props.indicator !== undefined) node.indicator = props.indicator;
-        if (props.size !== undefined) node.size = props.size;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.variant !== undefined) node.variant = props.variant;
-        if (props.sticky !== undefined) node.sticky = props.sticky;
-        if (props.offsetTop !== undefined) node.offsetTop = props.offsetTop;
-        if (props.align !== undefined) node.align = props.align;
-        if (props.keepAlive !== undefined) node.keepAlive = props.keepAlive;
-        if (props.unloadAfter !== undefined)
-          node.unloadAfter = props.unloadAfter;
-        if (props.transition !== undefined) node.transition = props.transition;
-        if (props.duration !== undefined) node.duration = props.duration;
-        if (props.panelHeight !== undefined)
-          node.panelHeight = props.panelHeight;
-        if (props.keepScroll !== undefined) node.keepScroll = props.keepScroll;
-        if (props.preload !== undefined) node.preload = props.preload;
-        if (props.preloadLimit !== undefined)
-          node.preloadLimit = props.preloadLimit;
-        if (props.closable !== undefined) node.closable = props.closable;
-        if (props.closeSelect !== undefined)
-          node.closeSelect = props.closeSelect;
-        if (props.addable !== undefined) node.addable = props.addable;
-        if (props.addPosition !== undefined)
-          node.addPosition = props.addPosition;
-        if (props.maxTabs !== undefined) node.maxTabs = props.maxTabs;
-        if (props.reorderable !== undefined)
-          node.reorderable = props.reorderable;
-        if (props.renamable !== undefined) node.renamable = props.renamable;
-        if (props.uniqueNames !== undefined)
-          node.uniqueNames = props.uniqueNames;
-        if (props.detachable !== undefined) node.detachable = props.detachable;
-        if (props.detachHook !== undefined) node.detachHook = props.detachHook;
-        if (props.contextMenu !== undefined)
-          node.contextMenu = props.contextMenu;
-        if (props.longPress !== undefined) node.longPress = props.longPress;
-        if (props.recentLimit !== undefined)
-          node.recentLimit = props.recentLimit;
-        if (props.groups !== undefined) node.groups = props.groups;
-        if (props.confirmClose !== undefined)
-          node.confirmClose = props.confirmClose;
-        if (props.validate !== undefined) node.validate = props.validate;
-        if (props.mode !== undefined) node.mode = props.mode;
-        if (props.linear !== undefined) node.linear = props.linear;
-        if (props.dirty !== undefined) node.dirty = props.dirty;
-        if (props.warnUnsaved !== undefined)
-          node.warnUnsaved = props.warnUnsaved;
-        if (props.permissions !== undefined)
-          node.permissions = props.permissions;
-        if (props.permissionMode !== undefined)
-          node.permissionMode = props.permissionMode;
-        if (props.pattern !== undefined) node.pattern = props.pattern;
-        if (props.undoable !== undefined) node.undoable = props.undoable;
-        if (props.debug !== undefined) node.debug = props.debug;
-        if (props.announce !== undefined) node.announce = props.announce;
-        if (props.announceLevel !== undefined)
-          node.announceLevel = props.announceLevel;
-        if (props.textAlternative !== undefined)
-          node.textAlternative = props.textAlternative;
-        if (props.motion !== undefined) node.motion = props.motion;
-        if (props.touchTargets !== undefined)
-          node.touchTargets = props.touchTargets;
-        if (props.brand !== undefined) node.brand = props.brand;
-        if (props.palette !== undefined) node.palette = props.palette;
-        if (props.fontScale !== undefined) node.fontScale = props.fontScale;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.numberFormat !== undefined)
-          node.numberFormat = props.numberFormat;
-        if (props.numberingSystem !== undefined)
-          node.numberingSystem = props.numberingSystem;
-        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
-        if (props.calendar !== undefined) node.calendar = props.calendar;
-        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
-        if (props.relativeDates !== undefined)
-          node.relativeDates = props.relativeDates;
-        if (props.unitSystem !== undefined) node.unitSystem = props.unitSystem;
-        if (props.sortTabs !== undefined) node.sortTabs = props.sortTabs;
-        if (props.abbreviate !== undefined) node.abbreviate = props.abbreviate;
-        if (props.pseudoLocale !== undefined)
-          node.pseudoLocale = props.pseudoLocale;
-        if (props.writingMode !== undefined)
-          node.writingMode = props.writingMode;
-        if (props.adapter !== undefined) node.adapter = props.adapter;
-        if (props.data !== undefined) node.data = props.data;
-        if (props.maxRendered !== undefined)
-          node.maxRendered = props.maxRendered;
-        if (props.animateChanges !== undefined)
-          node.animateChanges = props.animateChanges;
-        if (props.renderBudget !== undefined)
-          node.renderBudget = props.renderBudget;
-        if (props.loading !== undefined) node.loading = props.loading;
-        if (props.clock !== undefined) node.clock = props.clock;
-        if (props.testIds !== undefined) node.testIds = props.testIds;
+        syncProp(node, 'announceLevel', props.announceLevel);
+        syncProp(node, 'textAlternative', props.textAlternative);
+        syncProp(node, 'motion', props.motion);
+        syncProp(node, 'touchTargets', props.touchTargets);
+        syncProp(node, 'brand', props.brand);
+        syncProp(node, 'palette', props.palette);
+        syncProp(node, 'fontScale', props.fontScale);
+        syncProp(node, 'messages', props.messages);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'numberFormat', props.numberFormat);
+        syncProp(node, 'numberingSystem', props.numberingSystem);
+        syncProp(node, 'dateFormat', props.dateFormat);
+        syncProp(node, 'calendar', props.calendar);
+        syncProp(node, 'timeZone', props.timeZone);
+        syncProp(node, 'relativeDates', props.relativeDates);
+        syncProp(node, 'unitSystem', props.unitSystem);
+        syncProp(node, 'sortTabs', props.sortTabs);
+        syncProp(node, 'abbreviate', props.abbreviate);
+        syncProp(node, 'pseudoLocale', props.pseudoLocale);
+        syncProp(node, 'writingMode', props.writingMode);
+        syncProp(node, 'adapter', props.adapter);
+        syncProp(node, 'data', props.data);
+        syncProp(node, 'maxRendered', props.maxRendered);
+        syncProp(node, 'animateChanges', props.animateChanges);
+        syncProp(node, 'renderBudget', props.renderBudget);
+        syncProp(node, 'loading', props.loading);
+        syncProp(node, 'clock', props.clock);
+        syncProp(node, 'testIds', props.testIds);
+        syncProp(node, 'preload', props.preload);
+        syncProp(node, 'preloadLimit', props.preloadLimit);
+        syncProp(node, 'closable', props.closable);
+        syncProp(node, 'closeSelect', props.closeSelect);
+        syncProp(node, 'addable', props.addable);
+        syncProp(node, 'addPosition', props.addPosition);
+        syncProp(node, 'maxTabs', props.maxTabs);
+        syncProp(node, 'reorderable', props.reorderable);
+        syncProp(node, 'renamable', props.renamable);
+        syncProp(node, 'uniqueNames', props.uniqueNames);
+        syncProp(node, 'detachable', props.detachable);
+        syncProp(node, 'detachHook', props.detachHook);
+        syncProp(node, 'contextMenu', props.contextMenu);
+        syncProp(node, 'longPress', props.longPress);
+        syncProp(node, 'recentLimit', props.recentLimit);
+        syncProp(node, 'groups', props.groups);
+        syncProp(node, 'confirmClose', props.confirmClose);
+        syncProp(node, 'validate', props.validate);
+        syncProp(node, 'mode', props.mode);
+        syncProp(node, 'linear', props.linear);
+        syncProp(node, 'dirty', props.dirty);
+        syncProp(node, 'warnUnsaved', props.warnUnsaved);
+        syncProp(node, 'permissions', props.permissions);
+        syncProp(node, 'permissionMode', props.permissionMode);
+        syncProp(node, 'pattern', props.pattern);
+        syncProp(node, 'undoable', props.undoable);
+        syncProp(node, 'debug', props.debug);
+        syncProp(node, 'announce', props.announce);
+        syncProp(node, 'loop', props.loop);
+        syncProp(node, 'shortcuts', props.shortcuts);
+        syncProp(node, 'shortcutKeys', props.shortcutKeys);
+        syncProp(node, 'historyLimit', props.historyLimit);
+        syncProp(node, 'position', props.position);
+        syncProp(node, 'scrollButtons', props.scrollButtons);
+        syncProp(node, 'overflow', props.overflow);
+        syncProp(node, 'maxVisible', props.maxVisible);
+        syncProp(node, 'fill', props.fill);
+        syncProp(node, 'minTabWidth', props.minTabWidth);
+        syncProp(node, 'listWidth', props.listWidth);
+        syncProp(node, 'collapsed', props.collapsed);
+        syncProp(node, 'responsive', props.responsive);
+        syncProp(node, 'breakpoints', props.breakpoints);
+        syncProp(node, 'fallback', props.fallback);
+        syncProp(node, 'indicator', props.indicator);
+        syncProp(node, 'size', props.size);
+        syncProp(node, 'density', props.density);
+        syncProp(node, 'variant', props.variant);
+        syncProp(node, 'sticky', props.sticky);
+        syncProp(node, 'offsetTop', props.offsetTop);
+        syncProp(node, 'align', props.align);
+        syncProp(node, 'keepAlive', props.keepAlive);
+        syncProp(node, 'unloadAfter', props.unloadAfter);
+        syncProp(node, 'transition', props.transition);
+        syncProp(node, 'duration', props.duration);
+        syncProp(node, 'panelHeight', props.panelHeight);
+        syncProp(node, 'keepScroll', props.keepScroll);
+        syncProp(node, 'items', props.items);
+        syncProp(node, 'value', props.modelValue ?? props.value);
+        syncProp(node, 'defaultValue', props.defaultValue);
+        syncProp(node, 'valueField', props.valueField);
+        syncProp(node, 'controlled', props.controlled);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'description', props.description);
+        syncProp(node, 'orientation', props.orientation);
+        syncProp(node, 'activation', props.activation);
+        syncProp(node, 'lazy', props.lazy);
+        syncProp(node, 'theme', props.theme);
+        syncProp(node, 'focusDisabled', props.focusDisabled);
+        syncProp(node, 'wrap', props.wrap);
+        syncProp(node, 'keymap', props.keymap);
+        syncProp(node, 'badgeMax', props.badgeMax);
+        syncProp(node, 'iconPosition', props.iconPosition);
+        syncProp(node, 'tabTemplate', props.tabTemplate);
+        syncProp(node, 'emptyTemplate', props.emptyTemplate);
+        syncProp(node, 'emptyState', props.emptyState);
+        syncProp(node, 'beforeLeave', props.beforeLeave);
+        syncProp(node, 'syncUrl', props.syncUrl);
+        syncProp(node, 'urlParam', props.urlParam);
+        syncProp(node, 'persistKey', props.persistKey);
+        syncProp(node, 'persistTtl', props.persistTtl);
+        syncProp(node, 'persistState', props.persistState);
+        syncProp(node, 'storage', props.storage);
+        syncProp(node, 'hashTarget', props.hashTarget);
+        syncProp(node, 'controls', props.controls);
       },
       { flush: 'post' },
     );
@@ -549,6 +514,7 @@ export const WarTabs = defineComponent({
             emit('beforechange', event);
           },
           'on:war-close': (event: CustomEvent<{ value: string }>) => {
+            if (event.target !== event.currentTarget) return;
             emit('close', event);
           },
           'on:war-add': (event: CustomEvent<{ item: WarTabsItem }>) => {

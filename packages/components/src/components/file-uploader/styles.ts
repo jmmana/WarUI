@@ -8,6 +8,9 @@ export const uploaderStyles = css`
   :host([hidden]) {
     display: none;
   }
+  :host([required]) [id$='-label']::after {
+    content: ' *' / '';
+  }
   .dropzone {
     display: flex;
     flex-direction: column;

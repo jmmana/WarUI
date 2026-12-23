@@ -17,6 +17,7 @@ public partial class WarTreeGrid : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? Opt { get; set; }
     [Parameter] public JsonElement? Data { get; set; }
     [Parameter] public JsonElement? DataSource { get; set; }
     [Parameter] public JsonElement? Columns { get; set; }
@@ -30,7 +31,6 @@ public partial class WarTreeGrid : IAsyncDisposable
     [Parameter] public JsonElement? SortModel { get; set; }
     [Parameter] public JsonElement? FilterModel { get; set; }
     [Parameter] public JsonElement? TotalRootCount { get; set; }
-    [Parameter] public JsonElement? Opt { get; set; }
     [Parameter] public JsonElement? Toolbar { get; set; }
     [Parameter] public JsonElement? ToolbarRender { get; set; }
     [Parameter] public JsonElement? StatusBar { get; set; }
@@ -95,6 +95,7 @@ public partial class WarTreeGrid : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["opt"] = Opt,
             ["data"] = Data,
             ["dataSource"] = DataSource,
             ["columns"] = Columns,
@@ -108,7 +109,6 @@ public partial class WarTreeGrid : IAsyncDisposable
             ["sortModel"] = SortModel,
             ["filterModel"] = FilterModel,
             ["totalRootCount"] = TotalRootCount,
-            ["opt"] = Opt,
             ["toolbar"] = Toolbar,
             ["toolbarRender"] = ToolbarRender,
             ["statusBar"] = StatusBar,

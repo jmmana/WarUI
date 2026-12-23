@@ -54,6 +54,11 @@
   "sideEffects": [
     "./dist/index.js",
     "./dist/components/**/war-*.js",
+    "./dist/components/**/full.js",
+    "./dist/components/icon/icons/*.js",
+    "./dist/components/avatar/avatar-group-leaf.js",
+    "./dist/components/chat/extras/*.js",
+    "./dist/components/gauge/gauge-*.js",
     "./dist/ssr.js",
     "./dist/autocomplete.js",
     "./dist/components/autocomplete/autocomplete-feature-*.js",
@@ -79,8 +84,8 @@
     "pretest": "node ../../tools/gen-barrels.mjs",
     "test": "vitest run --config ../../vitest.config.ts --project components",
     "prebuild": "node ../../tools/gen-barrels.mjs",
-    "build": "tsc -b && pnpm run manifest",
-    "manifest": "cem analyze"
+    "build": "tsc -b && node ../../tools/minify-styles/run.mjs && pnpm run manifest",
+    "manifest": "node ../../scripts/cached-manifest.mjs"
   },
   "dependencies": {
     "@floating-ui/dom": "1.8.0",
@@ -90,5 +95,10 @@
     "@lit-labs/ssr-client": "^1.1.8",
     "@lit-labs/ssr": "^4.1.0"
   },
-  "customElements": "dist/custom-elements.json"
+  "customElements": "dist/custom-elements.json",
+  "devDependencies": {
+    "@testing-library/dom": "10.4.2",
+    "jsdom": "31.3.0",
+    "shadow-dom-testing-library": "1.14.2"
+  }
 }

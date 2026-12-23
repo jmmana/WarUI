@@ -4,7 +4,7 @@ import {
   parseFormatProfile,
   tryFormatSql,
   type FormatSqlOptions,
-} from '../../../../packages/core/src/code-view/index.js';
+} from '@warlockcode/warui-core/code-view';
 import {
   textOf,
   tick,

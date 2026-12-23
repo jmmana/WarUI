@@ -40,11 +40,12 @@ export const styles = css`
   }
 `;
 
-export function startDelay(host: WarAlertDialog): void {
+/** Applies delay. */
+export function applyDelay(host: WarAlertDialog): void {
   const self = internal(host);
   self.waitingDelay = host.testMode ? 0 : host.confirmDelay;
   if (self.waitingDelay)
-    self.later(
+    self.applyLater(
       'delay',
       () => {
         self.waitingDelay = 0;
@@ -54,46 +55,49 @@ export function startDelay(host: WarAlertDialog): void {
     );
 }
 
-export function startSession(host: WarAlertDialog): void {
+/** Applies session. */
+export function applySession(host: WarAlertDialog): void {
   const self = internal(host);
   self.sessionLeft = host.sessionSeconds;
-  if (self.sessionLeft) tick(host);
+  if (self.sessionLeft) updateTick(host);
 }
 
-function tick(host: WarAlertDialog): void {
+function updateTick(host: WarAlertDialog): void {
   const self = internal(host);
-  self.later(
+  self.applyLater(
     'session',
     () => {
       self.sessionLeft--;
       self.requestUpdate();
-      if (self.sessionLeft > 0) tick(host);
-      else self.request('timeout');
+      if (self.sessionLeft > 0) updateTick(host);
+      else self.handleValue('timeout');
     },
     1000,
   );
   self.requestUpdate();
 }
 
-export function startCooldown(host: WarAlertDialog): void {
+/** Applies cooldown. */
+export function applyCooldown(host: WarAlertDialog): void {
   const self = internal(host);
   if (!host.cooldownMs) return;
-  self.cooling = true;
-  self.later('cooldown', () => (self.cooling = false), host.cooldownMs);
+  self.isCooling = true;
+  self.applyLater('cooldown', () => (self.isCooling = false), host.cooldownMs);
 }
 
-export function startUndo(
+/** Applies undo. */
+export function applyUndo(
   host: WarAlertDialog,
   result: WarAlertDialogResult,
 ): void {
   const self = internal(host);
   if (!host.undoMs) return;
-  self.undoPending = true;
+  self.isUndoPending = true;
   self.requestUpdate();
-  self.later(
+  self.applyLater(
     'undo',
     () => {
-      self.undoPending = false;
+      self.isUndoPending = false;
       self.requestUpdate();
       self.emit('commit', result);
     },
@@ -101,37 +105,41 @@ export function startUndo(
   );
 }
 
-export function undo(host: WarAlertDialog): void {
+/** Reverts the last choice during the undo grace period. */
+export function handleUndo(host: WarAlertDialog): void {
   const self = internal(host);
   clearTimeout(self.timers.get('undo'));
-  self.undoPending = false;
+  self.isUndoPending = false;
   self.requestUpdate();
   self.emit('undo', {});
 }
 
-export function startHold(host: WarAlertDialog): void {
+/** Updates hold. */
+export function updateHold(host: WarAlertDialog): void {
   const self = internal(host);
-  if (!host.holdMs || self.holding || self.blocked) return;
-  self.holding = true;
+  if (!host.holdMs || self.isHolding || self.blocked) return;
+  self.isHolding = true;
   self.requestUpdate();
-  self.later(
+  self.applyLater(
     'hold',
     () => {
-      endHold(host);
+      handleHoldEnd(host);
       void self.confirm();
     },
     host.holdMs,
   );
 }
 
-export function endHold(host: WarAlertDialog): void {
+/** Ends a press-and-hold without confirming. */
+export function handleHoldEnd(host: WarAlertDialog): void {
   const self = internal(host);
   clearTimeout(self.timers.get('hold'));
-  if (!self.holding) return;
-  self.holding = false;
+  if (!self.isHolding) return;
+  self.isHolding = false;
   self.requestUpdate();
 }
 
+/** Renders the value. */
 export function render(
   host: WarAlertDialog,
   where: 'session' | 'undo',
@@ -149,10 +157,19 @@ export function render(
       )}
     </p>`;
   }
-  if (!self.undoPending) return nothing;
-  const labels = self.text();
+  if (!self.isUndoPending) return nothing;
+  const labels = self.getText();
   return html`<div class="undo" part="undo" role="status">
     <span>${labels.done}</span>
-    <button type="button" @click=${() => undo(host)}>${labels.undo}</button>
+    <button type="button" @click=${() => handleUndo(host)}>${labels.undo}</button>
   </div>`;
 }
+
+// public names kept (rule 4)
+export {
+  applyDelay as startDelay,
+  applySession as startSession,
+  applyCooldown as startCooldown,
+  applyUndo as startUndo,
+  updateHold as startHold,
+};

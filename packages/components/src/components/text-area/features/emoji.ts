@@ -3,17 +3,17 @@
  * a chosen emoji. `emoji-picker` on the host loads it; the `:shortcode:`
  * replacement is also here.
  */
-import { css, html, nothing } from 'lit';
+import { css, html, nothing, type TemplateResult } from 'lit';
 import {
   applySkinTone,
   EMOJI_SKIN_TONES,
-  filterEmojis,
-  replaceShortcodeAtCaret,
+  getFilteredEmojis,
+  applyShortcodeAtCaret,
   type WarTextAreaEmojiEntry,
 } from '../text-area-editing-helpers.js';
 import type { WarTextAreaEmojiSelectDetail } from '../war-text-area.js';
 
-export { replaceShortcodeAtCaret };
+export { applyShortcodeAtCaret, applyShortcodeAtCaret as replaceShortcodeAtCaret };
 
 /** The host members this feature reads; private on the class, hence the cast. */
 export interface EmojiHost {
@@ -120,9 +120,10 @@ function insert(
     h.focusTextarea(undefined, false);
   }
 
+/** Renders the emoji picker panel. */
 export function render(h: EmojiHost) {
     if (!h.emojiPicker || !h.emojiPickerOpen) return nothing;
-    const filtered = filterEmojis(h.emojiSearchQuery);
+    const filtered = getFilteredEmojis(h.emojiSearchQuery);
     const toneLabels = [
       h.t('textAreaEmojiSkinToneDefault'),
       h.t('textAreaEmojiSkinTone', { tone: 1 }),
@@ -145,7 +146,15 @@ export function render(h: EmojiHost) {
         }
       }}
     >
-      <div class="emoji-header">
+      ${renderEmojiHeader(h, toneLabels)}
+      ${renderRecentEmojis(h)}
+      ${renderEmojiGrid(h, filtered)}
+    </div>`;
+  }
+
+/** Render the emoji header section. */
+function renderEmojiHeader(h: EmojiHost, toneLabels: string[]): TemplateResult<1> {
+  return html`<div class="emoji-header">
         <input
           type="search"
           part="emoji-search"
@@ -173,8 +182,13 @@ export function render(h: EmojiHost) {
             </button>`,
           )}
         </div>
-      </div>
-      ${h.recentEmojis.length > 0 && !h.emojiSearchQuery.trim()
+      </div>`;
+}
+
+
+/** Render the recent emojis section. */
+function renderRecentEmojis(h: EmojiHost): TemplateResult<1> {
+  return html`${h.recentEmojis.length > 0 && !h.emojiSearchQuery.trim()
         ? html`<div part="emoji-recents">
             <p class="emoji-section-label">${h.t('textAreaEmojiRecents')}</p>
             <div class="emoji-grid">
@@ -192,8 +206,13 @@ export function render(h: EmojiHost) {
               )}
             </div>
           </div>`
-        : nothing}
-      ${filtered.length > 0
+        : nothing}`;
+}
+
+
+/** Render the emoji grid section. */
+function renderEmojiGrid(h: EmojiHost, filtered: WarTextAreaEmojiEntry[]): TemplateResult<1> {
+  return html`${filtered.length > 0
         ? html`<div class="emoji-grid">
             ${filtered.map((entry: WarTextAreaEmojiEntry) => {
               const glyph = applySkinTone(entry, h.emojiSkinTone);
@@ -216,6 +235,6 @@ export function render(h: EmojiHost) {
           </div>`
         : html`<p class="emoji-section-label">
             ${h.t('textAreaEmojiEmpty')}
-          </p>`}
-    </div>`;
-  }
+          </p>`}`;
+}
+

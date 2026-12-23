@@ -32,7 +32,19 @@ export interface TreeDevtools {
   destroy(): void;
 }
 
-export function enableDevtools(grid: WarTreeGrid): TreeDevtools {
+interface DevtoolsState {
+  visible: boolean;
+  flash: boolean;
+  windowOn: boolean;
+  fps: number;
+  frames: number;
+  last: number;
+  raf: number;
+  destroyed: boolean;
+}
+
+/** Creates the hidden overlay element that shows the live numbers. */
+function createOverlay(): HTMLElement {
   const overlay = document.createElement('div');
   overlay.setAttribute('data-war-devtools', '');
   overlay.setAttribute('aria-hidden', 'true');
@@ -40,40 +52,32 @@ export function enableDevtools(grid: WarTreeGrid): TreeDevtools {
   overlay.style.cssText =
     'position:fixed;inset-block-end:8px;inset-inline-end:8px;z-index:2147483000;pointer-events:none;font:12px monospace;padding:4px 8px;background:Canvas;color:CanvasText;border:1px solid CanvasText;white-space:pre';
   document.body.append(overlay);
+  return overlay;
+}
 
-  const rerenders = new Map<string, number>();
-  let visible = false;
-  let flash = false;
-  let windowOn = true;
-  let fps = 0;
-  let frames = 0;
-  let last = 0;
-  let raf = 0;
-  let destroyed = false;
+/** Writes the rendered range and the frame rate into the overlay. */
+function renderOverlay(
+  grid: WarTreeGrid,
+  overlay: HTMLElement,
+  state: DevtoolsState,
+): void {
+  if (!state.visible) return;
+  const range = grid.scale.getRenderedRowRange();
+  const lines = [
+    `rows ${range.first}-${range.last} of ${grid.getRows().length}`,
+    `fps ${state.fps}`,
+  ];
+  if (state.windowOn) lines.push(`window ${range.last - range.first} drawn`);
+  overlay.textContent = lines.join('\n');
+}
 
-  const render = () => {
-    if (!visible) return;
-    const range = grid.scale.getRenderedRowRange();
-    const lines = [
-      `rows ${range.first}-${range.last} of ${grid.getRows().length}`,
-      `fps ${fps}`,
-    ];
-    if (windowOn) lines.push(`window ${range.last - range.first} drawn`);
-    overlay.textContent = lines.join('\n');
-  };
-
-  const tick = (t: number) => {
-    if (destroyed) return;
-    frames++;
-    if (t - last >= 1000) {
-      fps = Math.round((frames * 1000) / Math.max(1, t - last));
-      frames = 0;
-      last = t;
-      render();
-    }
-    raf = requestAnimationFrame(tick);
-  };
-
+/** Counts the re-renders of the rows of the grid and flags them on request. */
+function observeRerenders(
+  grid: WarTreeGrid,
+  state: DevtoolsState,
+  rerenders: Map<string, number>,
+  render: () => void,
+): MutationObserver {
   // re-render detection: a row whose subtree changed is counted and flagged
   const observer = new MutationObserver((records) => {
     for (const r of records) {
@@ -83,7 +87,7 @@ export function enableDevtools(grid: WarTreeGrid): TreeDevtools {
       const id = row?.dataset['key'];
       if (!row || !id) continue;
       rerenders.set(id, (rerenders.get(id) ?? 0) + 1);
-      if (flash) {
+      if (state.flash) {
         row.setAttribute('data-war-flash', '');
         row.style.outline = '2px solid Highlight';
         setTimeout(() => {
@@ -102,55 +106,110 @@ export function enableDevtools(grid: WarTreeGrid): TreeDevtools {
       attributes: true,
       attributeFilter: ['class', 'aria-expanded', 'aria-selected'],
     });
+  return observer;
+}
 
+/** Reads what the grid knows about one node. */
+function inspectNodeOf(
+  grid: WarTreeGrid,
+  id: string,
+): ReturnType<TreeDevtools['inspectNode']> {
+  const node = grid.getNodeById(id);
+  if (!node) return undefined;
+  return {
+    id,
+    level: node.level,
+    expanded: grid.getExpansionState().expanded.includes(id),
+    hasChildren: grid.model.isExpandable(node),
+    selected: grid.selection.getCheckState(id) === 'checked',
+    visibleIndex: grid.getRows().findIndex((r) => r.key === id),
+    loadState: node.loadState,
+    parentId: node.parent?.id,
+  };
+}
+
+/** Creates the initial counters and flags of the devtools. */
+function createDevtoolsState(): DevtoolsState {
+  return {
+    visible: false,
+    flash: false,
+    windowOn: true,
+    fps: 0,
+    frames: 0,
+    last: 0,
+    raf: 0,
+    destroyed: false,
+  };
+}
+
+/** Starts the frame loop that measures the frames per second. */
+function startFrameLoop(state: DevtoolsState, render: () => void): void {
+  const tick = (t: number) => {
+    if (state.destroyed) return;
+    state.frames++;
+    if (t - state.last >= 1000) {
+      state.fps = Math.round(
+        (state.frames * 1000) / Math.max(1, t - state.last),
+      );
+      state.frames = 0;
+      state.last = t;
+      render();
+    }
+    state.raf = requestAnimationFrame(tick);
+  };
+
+  if (typeof requestAnimationFrame === 'function')
+    state.raf = requestAnimationFrame(tick);
+}
+
+/** Listens for the Ctrl+Alt+D shortcut and returns its listener. */
+function listenShortcut(toggle: () => void): (e: KeyboardEvent) => void {
   const onKey = (e: KeyboardEvent) => {
     if (e.ctrlKey && e.altKey && e.key.toLowerCase() === 'd') {
       e.preventDefault();
-      api.toggle();
+      toggle();
     }
   };
   document.addEventListener('keydown', onKey);
-  if (typeof requestAnimationFrame === 'function')
-    raf = requestAnimationFrame(tick);
+  return onKey;
+}
+
+export function enableDevtools(grid: WarTreeGrid): TreeDevtools {
+  const overlay = createOverlay();
+  const rerenders = new Map<string, number>();
+  const state = createDevtoolsState();
+  const render = () => renderOverlay(grid, overlay, state);
+
+  const observer = observeRerenders(grid, state, rerenders, render);
+
+  const onKey = listenShortcut(() => api.toggle());
+  startFrameLoop(state, render);
 
   const api: TreeDevtools = {
     overlay,
     get visible() {
-      return visible;
+      return state.visible;
     },
     get fps() {
-      return fps;
+      return state.fps;
     },
     rerenders,
     toggle(force) {
-      visible = force ?? !visible;
-      overlay.hidden = !visible;
+      state.visible = force ?? !state.visible;
+      overlay.hidden = !state.visible;
       render();
     },
     highlightRerenders(on) {
-      flash = on;
+      state.flash = on;
     },
     showWindow(on) {
-      windowOn = on;
+      state.windowOn = on;
       render();
     },
-    inspectNode(id) {
-      const node = grid.getNodeById(id);
-      if (!node) return undefined;
-      return {
-        id,
-        level: node.level,
-        expanded: grid.getExpansionState().expanded.includes(id),
-        hasChildren: grid.model.isExpandable(node),
-        selected: grid.selection.getCheckState(id) === 'checked',
-        visibleIndex: grid.getRows().findIndex((r) => r.key === id),
-        loadState: node.loadState,
-        parentId: node.parent?.id,
-      };
-    },
+    inspectNode: (id) => inspectNodeOf(grid, id),
     destroy() {
-      destroyed = true;
-      cancelAnimationFrame(raf);
+      state.destroyed = true;
+      cancelAnimationFrame(state.raf);
       observer.disconnect();
       document.removeEventListener('keydown', onKey);
       overlay.remove();

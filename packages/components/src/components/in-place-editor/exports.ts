@@ -7,20 +7,22 @@ export type {
 export {
   inPlaceEditorCheckRules,
   inPlaceEditorConvertUnit,
-  inPlaceEditorCount,
   inPlaceEditorFormatDuration,
   inPlaceEditorIsEmail,
-  inPlaceEditorMask,
   inPlaceEditorNormalizeUrl,
   inPlaceEditorParseDuration,
   inPlaceEditorParseLocation,
   inPlaceEditorSanitize,
-  inPlaceEditorUnmask,
   type WarInPlaceEditorOption,
   type WarInPlaceEditorRules,
   type WarInPlaceEditorType,
   type WarInPlaceEditorValidator,
 } from './in-place-editor-model.js';
+export {
+  inPlaceEditorCount,
+  inPlaceEditorMask,
+  inPlaceEditorUnmask,
+} from './in-place-editor-text-tools.js';
 export {
   inPlaceEditorInteract,
   inPlaceEditorSetData,

@@ -7,13 +7,13 @@ import {
   autoCompleteRunLocalSmokeTest,
   autoCompleteRunPerfBenchmark,
   autoCompleteSnapshotMode,
-  autoCompleteSourceRecorder,
+  getAutoCompleteSourceRecorder,
   autoCompleteStaleGuard,
   autoCompleteTestIdCollisions,
   autoCompleteVisualVariants,
 } from './autocomplete-testing-extra.js';
 import {
-  autoCompleteDriver,
+  getAutoCompleteDriver,
   autoCompleteDriverPointer,
 } from './autocomplete-testing.js';
 import { WarAutocomplete } from './war-autocomplete.js';
@@ -67,7 +67,7 @@ describe('A25 mock sources and recorders', () => {
     await expect(slow).rejects.toMatchObject({ name: 'AbortError' });
   });
   it('F12 recorder tracks status, resets and expects calls', async () => {
-    const rec = autoCompleteSourceRecorder(
+    const rec = getAutoCompleteSourceRecorder(
       autoCompleteAsyncMockSource(['a'], { failOnQuery: ['x'] }),
     );
     await rec.source({ query: 'a' });
@@ -148,7 +148,7 @@ describe('A25 element helpers', () => {
   };
   it('F21 hover and tap-outside', async () => {
     const el = await make();
-    const d = autoCompleteDriver(el);
+    const d = getAutoCompleteDriver(el);
     await d.type('a');
     await d.waitForOptions();
     const p = autoCompleteDriverPointer(el);

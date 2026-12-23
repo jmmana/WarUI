@@ -1,5 +1,18 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment */
-import { html, nothing } from 'lit';
+import { css, html, nothing } from 'lit';
+
+export const styles = css`
+  table {
+    border-collapse: collapse;
+    font-size: 0.75em;
+  }
+  th,
+  td {
+    border: 1px solid var(--war-color-border-subtle);
+    padding: 0 0.375rem;
+    text-align: start;
+  }
+`;
 
 type Host = Record<string, any>;
 export function render(host: Host) {

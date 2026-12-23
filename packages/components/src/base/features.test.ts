@@ -263,8 +263,12 @@ test('the component constructor runs exactly once per element', async () => {
 test('a full entry exposes feature CSS in styles and elementStyles', () => {
   const { Class } = define(vi.fn(() => Promise.resolve(featureModule())));
   provideFeatures(Class, { extra: featureModule() });
-  const flat = [Class.styles].flat(Infinity);
-  expect(flat).toContain(extraStyles);
+  // A class with a single styles result gets the feature CSS joined into one
+  // result (button-shell keeps one stylesheet), so compare by CSS text.
+  const flat = [Class.styles].flat(Infinity) as { cssText: string }[];
+  expect(flat.map((s) => s.cssText).join('\n')).toContain(
+    extraStyles.cssText,
+  );
   expect(
     (Class as unknown as { elementStyles: unknown[] }).elementStyles,
   ).toContain(extraStyles);
@@ -491,4 +495,80 @@ test('isFeatureDefault treats any two empty plain objects as equal', () => {
   expect(isFeatureDefault(null, {})).toBe(false);
   expect(isFeatureDefault({}, { a: 1 })).toBe(false);
   expect(isFeatureDefault([], [])).toBe(true);
+});
+
+/** A class whose only feature is started by a trigger other than a property. */
+function defineTriggered(trigger: Partial<WarFeatures[string]>) {
+  const seen: string[] = [];
+  const load = vi.fn(() =>
+    Promise.resolve({
+      createController: (host: Fixture) => ({
+        hostConnected: () => seen.push('connected'),
+        willUpdate: (changed: Map<PropertyKey, unknown>) =>
+          seen.push(`will:${[...changed.keys()].join(',')}`),
+        updated: () => seen.push(`updated:${host.plain}`),
+      }),
+    }),
+  );
+  const features: WarFeatures = {
+    extra: { props: [], load, ...trigger },
+  };
+  const Class = class extends Fixture {
+    static override features = features;
+  };
+  customElements.define(tag(), Class);
+  return { Class, load, seen };
+}
+
+test('adding a listener for a feature event loads the feature', async () => {
+  const { Class, load } = defineTriggered({ events: ['war-extra'] });
+  const el = new Class();
+  document.body.append(el);
+  await el.updateComplete;
+  el.addEventListener('war-other', () => {});
+  expect(load).not.toHaveBeenCalled();
+  el.addEventListener('war-extra', () => {});
+  await el.updateComplete;
+  expect(load).toHaveBeenCalledOnce();
+});
+
+test('a host inside a matching ancestor loads a context feature on connect', async () => {
+  const { Class, load } = defineTriggered({ context: '[data-dark]' });
+  const outside = new Class();
+  document.body.append(outside);
+  await outside.updateComplete;
+  expect(load).not.toHaveBeenCalled();
+  const wrapper = document.createElement('div');
+  wrapper.dataset['dark'] = '';
+  const inside = new Class();
+  wrapper.append(inside);
+  document.body.append(wrapper);
+  await inside.updateComplete;
+  expect(load).toHaveBeenCalledOnce();
+});
+
+test('a development feature loads only while development warnings are on', async () => {
+  const { Class, load } = defineTriggered({ development: true });
+  const quiet = new Class();
+  document.body.append(quiet);
+  await quiet.updateComplete;
+  expect(load).not.toHaveBeenCalled();
+  setDevMode(true);
+  const loud = new Class();
+  document.body.append(loud);
+  await loud.updateComplete;
+  expect(load).toHaveBeenCalledOnce();
+});
+
+test('a loaded controller joins the host and sees each update in order', async () => {
+  const { Class, seen } = defineTriggered({ events: ['war-extra'] });
+  const el = new Class();
+  document.body.append(el);
+  el.addEventListener('war-extra', () => {});
+  await el.updateComplete;
+  expect(seen[0]).toBe('connected');
+  seen.length = 0;
+  el.plain = 'next';
+  await el.updateComplete;
+  expect(seen).toEqual(['will:plain', 'updated:next']);
 });

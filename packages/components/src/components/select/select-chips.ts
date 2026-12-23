@@ -1,4 +1,4 @@
-import { html, nothing } from 'lit';
+import { html, nothing, type TemplateResult } from 'lit';
 
 export interface Chip {
   value: unknown;
@@ -51,15 +51,7 @@ function onKey(event: KeyboardEvent, chip: Chip, settings: ChipSettings) {
   if (settings.move && event.altKey) {
     const from = settings.chips.indexOf(chip);
     const to =
-      event.key === back
-        ? from - 1
-        : event.key === forward
-          ? from + 1
-          : event.key === 'Home'
-            ? 0
-            : event.key === 'End'
-              ? settings.chips.length - 1
-              : undefined;
+      getMovedIndex(event, back, from, forward, settings);
     if (to === undefined) return;
     event.preventDefault();
     settings.move(from, to);
@@ -85,6 +77,19 @@ function onKey(event: KeyboardEvent, chip: Chip, settings: ChipSettings) {
   event.preventDefault();
 }
 
+/** Returns the index a chip moves to for the pressed key, or undefined. */
+function getMovedIndex(event: KeyboardEvent, back: string, from: number, forward: string, settings: ChipSettings) {
+  return event.key === back
+    ? from - 1
+    : event.key === forward
+      ? from + 1
+      : event.key === 'Home'
+        ? 0
+        : event.key === 'End'
+          ? settings.chips.length - 1
+          : undefined;
+}
+
 export function renderChips(settings: ChipSettings) {
   const { chips, max, expanded, readonly } = settings;
   const shown = max > 0 && !expanded ? chips.slice(0, max) : chips;
@@ -92,117 +97,116 @@ export function renderChips(settings: ChipSettings) {
   return html`<span part="tags" role="list">
     ${shown.map(
       (chip) =>
-        html`<span
+        renderChipItem(settings, chip, chips, readonly),
+    )}
+    ${
+      hidden
+        ? renderOverflowMore(settings, chips, max, hidden, readonly)
+        : nothing
+    }
+  </span>`;
+}
+
+/** Renders the overflow button with its popover of hidden chips. */
+function renderOverflowMore(settings: ChipSettings, chips: readonly Chip[], max: number, hidden: number, readonly: boolean): TemplateResult {
+  return html`<span
+            class="more-wrap"
+            @focusout=${(event: FocusEvent) => {
+      const wrap = event.currentTarget as HTMLElement;
+      if (!wrap.contains(event.relatedTarget as Node))
+        settings.popover?.close();
+    } }
+            @keydown=${(event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || !settings.popover?.open) return;
+      event.preventDefault();
+      event.stopPropagation();
+      settings.popover.close();
+      (event.currentTarget as HTMLElement)
+        .querySelector<HTMLElement>('[part=more]')
+        ?.focus();
+    } }
+            ><button
+              part="more"
+              type="button"
+              title=${chips
+      .slice(max)
+      .map((chip) => chip.label)
+      .join(', ')}
+              aria-label=${settings.overflowLabel(hidden)}
+              aria-haspopup=${settings.popover ? 'true' : nothing}
+              aria-expanded=${settings.popover ? String(settings.popover.open) : nothing}
+              @click=${settings.popover?.toggle ?? settings.expand}
+            >
+              ${settings.overflow
+      ? settings.overflow(
+        hidden,
+        chips.slice(max).map((chip) => chip.option)
+      )
+      : settings.moreLabel(hidden)}
+            </button>
+            ${settings.popover?.open
+      ? renderOverflowPopover(chips, max, readonly, settings)
+      : nothing}</span
+          >`;
+}
+
+/** Renders one removable tag chip. */
+function renderChipItem(settings: ChipSettings, chip: Chip, chips: readonly Chip[], readonly: boolean): TemplateResult {
+  return html`<span
           part="tag"
           role="listitem"
           ?data-armed=${settings.armed === chip.value}
           title=${chip.label}
           draggable=${settings.move ? 'true' : nothing}
-          @dragstart=${(event: DragEvent) =>
-            event.dataTransfer?.setData(
-              'text/plain',
-              String(chips.indexOf(chip)),
-            )}
-          @dragover=${(event: DragEvent) =>
-            settings.move && event.preventDefault()}
+          @dragstart=${(event: DragEvent) => event.dataTransfer?.setData(
+    'text/plain',
+    String(chips.indexOf(chip))
+  )}
+          @dragover=${(event: DragEvent) => settings.move && event.preventDefault()}
           @drop=${(event: DragEvent) => {
-            const from = event.dataTransfer?.getData('text/plain');
-            if (!settings.move || !from) return;
-            event.preventDefault();
-            settings.move(Number(from), chips.indexOf(chip));
-          }}
+      const from = event.dataTransfer?.getData('text/plain');
+      if (!settings.move || !from) return;
+      event.preventDefault();
+      settings.move(Number(from), chips.indexOf(chip));
+    } }
         >
           <span class="tag-text" dir="auto"
-            >${settings.render(chip.option, chip.label, () =>
-              settings.remove(chip.value, 'pointer'),
-            )}</span
+            >${settings.render(chip.option, chip.label, () => settings.remove(chip.value, 'pointer')
+    )}</span
           >
-          ${
-            readonly || chip.locked
-              ? nothing
-              : html`<button
+          ${readonly || chip.locked
+      ? nothing
+      : html`<button
                   part="tag-remove"
                   type="button"
                   tabindex=${settings.tabbable ? nothing : '-1'}
                   aria-label=${settings.removeLabel(chip.label)}
                   @click=${() => settings.remove(chip.value, 'pointer')}
-                  @keydown=${(event: KeyboardEvent) =>
-                    onKey(event, chip, settings)}
+                  @keydown=${(event: KeyboardEvent) => onKey(event, chip, settings)}
                 >
                   ×
-                </button>`
-          }
-        </span>`,
-    )}
-    ${
-      hidden
-        ? html`<span
-            class="more-wrap"
-            @focusout=${(event: FocusEvent) => {
-              const wrap = event.currentTarget as HTMLElement;
-              if (!wrap.contains(event.relatedTarget as Node))
-                settings.popover?.close();
-            }}
-            @keydown=${(event: KeyboardEvent) => {
-              if (event.key !== 'Escape' || !settings.popover?.open) return;
-              event.preventDefault();
-              event.stopPropagation();
-              settings.popover.close();
-              (event.currentTarget as HTMLElement)
-                .querySelector<HTMLElement>('[part=more]')
-                ?.focus();
-            }}
-            ><button
-              part="more"
-              type="button"
-              title=${chips
-                .slice(max)
-                .map((chip) => chip.label)
-                .join(', ')}
-              aria-label=${settings.overflowLabel(hidden)}
-              aria-haspopup=${settings.popover ? 'true' : nothing}
-              aria-expanded=${
-                settings.popover ? String(settings.popover.open) : nothing
-              }
-              @click=${settings.popover?.toggle ?? settings.expand}
-            >
-              ${
-                settings.overflow
-                  ? settings.overflow(
-                      hidden,
-                      chips.slice(max).map((chip) => chip.option),
-                    )
-                  : settings.moreLabel(hidden)
-              }
-            </button>
-            ${
-              settings.popover?.open
-                ? html`<span part="overflow-popover" role="list"
+                </button>`}
+        </span>`;
+}
+
+/** Renders the popover list of the hidden chips. */
+function renderOverflowPopover(chips: readonly Chip[], max: number, readonly: boolean, settings: ChipSettings): TemplateResult {
+  return html`<span part="overflow-popover" role="list"
                     >${chips
-                      .slice(max)
-                      .map(
-                        (chip) =>
-                          html`<span part="tag" role="listitem"
-                            ><span class="tag-text">${chip.label}</span>${
-                              readonly || chip.locked
-                                ? nothing
-                                : html`<button
+      .slice(max)
+      .map(
+        (chip) => html`<span part="tag" role="listitem"
+                            ><span class="tag-text">${chip.label}</span>${readonly || chip.locked
+            ? nothing
+            : html`<button
                                     part="tag-remove"
                                     type="button"
                                     aria-label=${settings.removeLabel(chip.label)}
-                                    @click=${() =>
-                                      settings.remove(chip.value, 'pointer')}
+                                    @click=${() => settings.remove(chip.value, 'pointer')}
                                   >
                                     ×
-                                  </button>`
-                            }</span
-                          >`,
-                      )}</span
-                  >`
-                : nothing
-            }</span
-          >`
-        : nothing
-    }
-  </span>`;
+                                  </button>`}</span
+                          >`
+      )}</span
+                  >`;
 }

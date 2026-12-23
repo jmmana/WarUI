@@ -272,7 +272,7 @@ export declare function createComputedColumns<TRow extends object>(options: Comp
   "create-grid.d.ts": "import { type ValueCacheOptions } from './value-cache.js';
 import { type GridPrintOptions, type GridPrintResult } from './print-layout.js';
 import { type ImportBatchChange, type ImportCommitOptions, type ImportCommitSummary, type ImportUndoState } from './import-commit.js';
-import { type DroppedFeature, type DroppedReport, type DroppedReportOptions } from './dropped-features.js';
+import { type DroppedFeature, type DroppedReport, type DroppedReportOptions } from './dropped-report.js';
 import { type ServerExportOptions, type ServerExportState } from './server-export.js';
 import type { ImportCell, ImportTable } from './import-table.js';
 import type { XlsxImageColumnOptions } from './xlsx-images.js';
@@ -286,7 +286,7 @@ import { type GridAggregator } from './aggregation.js';
 import { type JsonExportOptions } from './json-export.js';
 import type { StreamWorkerLike } from './stream-worker.js';
 import type { StreamImportInput, StreamImportOptions, StreamImportResult } from './streaming-import.js';
-import { type ExportResult, type ExportStartOptions } from './export-output.js';
+import type { ExportResult, ExportStartOptions } from './export-output.js';
 import type { GridCellRenderMode } from './trusted-cell-html.js';
 import { type XlsxCellType, type XlsxExport, type XlsxExportOptions } from './xlsx-export.js';
 import { type GridGroupPath, type GridGroupingOptions, type GridRowGroup } from './grouping.js';
@@ -1058,12 +1058,31 @@ export interface Diagnostics {
 export declare function createDiagnostics(options?: DiagnosticsOptions): Diagnostics;
 /** Serialises a report for local download. Never sent anywhere by the grid. */
 export declare function exportDiagnosticsJson(report: DiagnosticsReport): string;",
-  "dropped-features.d.ts": "/**
+  "dropped-features.d.ts": "import type { DroppedFeature, DroppedReport } from './dropped-report.js';
+/**
  * GRID-A20-F42: what an import could not read or an export could not write.
  * \`scanXlsxDropped\` lists the unsupported parts of a workbook (charts, pivot
  * tables, macros, images, notes, conditional formatting...);
  * \`droppedFromExportWarnings\` maps export warnings; \`buildDroppedReport\`
  * groups, logs in development builds and can abort with \`failOnDrop\`.
+ */
+export { buildDroppedReport, DroppedFeaturesError, type DroppedFeature, type DroppedGroup, type DroppedReport, type DroppedReportOptions, } from './dropped-report.js';
+/** Lists the parts of an .xlsx that the importer does not carry over. Never executes anything. */
+export declare function scanXlsxDropped(input: ArrayBuffer | Uint8Array, options?: {
+    readonly maxBytes?: number;
+}): DroppedFeature[];
+/** Maps export warnings (\`{ code, columnId? }\`) to dropped features. Unknown codes are kept as-is. */
+export declare function droppedFromExportWarnings(warnings: readonly {
+    readonly code: string;
+    readonly columnId?: string;
+}[]): DroppedFeature[];
+export interface DroppedFeaturesEvent extends DroppedReport {
+    readonly source: string;
+}",
+  "dropped-report.d.ts": "/**
+ * GRID-A20-F42: groups what was dropped, logs it in development builds and can
+ * abort with \`failOnDrop\`. Kept apart from the workbook scanner so a grid does
+ * not load the ZIP reader.
  */
 export interface DroppedFeature {
     /** Kind of feature, for example \`chart\`, \`pivot table\`, \`macro\`. */
@@ -1095,19 +1114,7 @@ export declare class DroppedFeaturesError extends Error {
     readonly report: DroppedReport;
     constructor(report: DroppedReport);
 }
-export declare function buildDroppedReport(operation: 'import' | 'export', items: readonly DroppedFeature[], options?: DroppedReportOptions): DroppedReport;
-/** Lists the parts of an .xlsx that the importer does not carry over. Never executes anything. */
-export declare function scanXlsxDropped(input: ArrayBuffer | Uint8Array, options?: {
-    readonly maxBytes?: number;
-}): DroppedFeature[];
-/** Maps export warnings (\`{ code, columnId? }\`) to dropped features. Unknown codes are kept as-is. */
-export declare function droppedFromExportWarnings(warnings: readonly {
-    readonly code: string;
-    readonly columnId?: string;
-}[]): DroppedFeature[];
-export interface DroppedFeaturesEvent extends DroppedReport {
-    readonly source: string;
-}",
+export declare function buildDroppedReport(operation: 'import' | 'export', items: readonly DroppedFeature[], options?: DroppedReportOptions): DroppedReport;",
   "events.d.ts": "import type { GridAfterPrintEvent, GridBeforePrintEvent } from './print-layout.js';
 import type { InvariantViolation } from './dev-diagnostics.js';
 import type { GridGroupExpansion } from './grouping.js';
@@ -1565,6 +1572,36 @@ export type ExportRowGrid<TRow extends object> = Pick<GridApi<TRow>, 'getColumns
 export declare function usesRowModel(options: ExportRowOptions): boolean;
 export declare function aggregateColumn<TRow extends object>(grid: Pick<GridApi<TRow>, 'getCellValue'>, column: ColumnDef<TRow>, rows: readonly TRow[]): ExportAggregateValue | undefined;
 export declare function buildExportRows<TRow extends object>(grid: ExportRowGrid<TRow>, rows: readonly TRow[], exported: readonly ColumnDef<TRow>[], options: ExportRowOptions): ExportRowModel<TRow>;",
+  "export-run.d.ts": "/**
+ * The work behind \`grid.runExport\` for the registered formats. Downloaded the
+ * first time an export runs, together with the export adapters.
+ */
+import type { GridApi } from './create-grid.js';
+import type { CsvExport, GridExportOptions, GridExportScope } from './csv-export.js';
+import type { createGridEvents } from './events.js';
+import { type ExportResult, type ExportStartOptions } from './export-output.js';
+import { type JsonExportOptions } from './json-export.js';
+import type { XlsxExport, XlsxExportOptions } from './xlsx-export.js';
+type Report = (code: string, columnId?: string) => void;
+/** What the grid lends to an export run. */
+export interface ExportRunGrid<TRow extends object> {
+    readonly api: GridApi<TRow>;
+    readonly events: ReturnType<typeof createGridEvents>;
+    readonly gridLocale: string | undefined;
+    readonly getRowId: ((row: TRow, position: number) => unknown) | undefined;
+    getRows(scope?: GridExportScope): readonly TRow[];
+    buildExport(options: GridExportOptions | JsonExportOptions | XlsxExportOptions, report?: Report): {
+        kind: 'xlsx';
+        file: XlsxExport;
+        rowCount: number;
+    } | {
+        kind: 'text';
+        file: CsvExport;
+        rowCount: number;
+    };
+}
+export declare function runRegisteredExport<TRow extends object>(grid: ExportRunGrid<TRow>, format: string, options: ExportStartOptions): Promise<ExportResult>;
+export {};",
   "expression-engine.d.ts": "/**
  * Safe expression engine for computed columns (GRID-A29-F13).
  *

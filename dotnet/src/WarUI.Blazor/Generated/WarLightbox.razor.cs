@@ -18,72 +18,32 @@ public partial class WarLightbox : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public JsonElement? Items { get; set; }
-    [Parameter] public double? Index { get; set; }
-    [Parameter] public bool? Opened { get; set; }
-    [Parameter] public string? Trigger { get; set; }
-    [Parameter] public string? Selector { get; set; }
-    [Parameter] public string? Backdrop { get; set; }
-    [Parameter] public JsonElement? BackdropOpacity { get; set; }
-    [Parameter] public bool? CloseOnBackdrop { get; set; }
-    [Parameter] public bool? CloseOnEscape { get; set; }
-    [Parameter] public bool? CloseOnSwipe { get; set; }
-    [Parameter] public bool? LockScroll { get; set; }
-    [Parameter] public bool? ScrollbarCompensation { get; set; }
-    [Parameter] public string? Transition { get; set; }
-    [Parameter] public double? Duration { get; set; }
-    [Parameter] public string? Easing { get; set; }
-    [Parameter] public bool? ZoomFromThumb { get; set; }
-    [Parameter] public bool? History { get; set; }
-    [Parameter] public string? HashFormat { get; set; }
-    [Parameter] public bool? Modal { get; set; }
-    [Parameter] public string? Mode { get; set; }
-    [Parameter] public string? Group { get; set; }
-    [Parameter] public JsonElement? ZIndex { get; set; }
-    [Parameter] public bool? Ambient { get; set; }
-    [Parameter] public double? AmbientBlur { get; set; }
-    [Parameter] public bool? Expanded { get; set; }
-    [Parameter] public string? Padding { get; set; }
-    [Parameter] public bool? Responsive { get; set; }
-    [Parameter] public string? Fit { get; set; }
-    [Parameter] public JsonElement? TypeRules { get; set; }
-    [Parameter] public JsonElement? Templates { get; set; }
-    [Parameter] public string? Fallback { get; set; }
-    [Parameter] public bool? Loop { get; set; }
-    [Parameter] public bool? Keyboard { get; set; }
-    [Parameter] public JsonElement? Keymap { get; set; }
-    [Parameter] public bool? Swipe { get; set; }
-    [Parameter] public double? DragThreshold { get; set; }
-    [Parameter] public bool? Thumbnails { get; set; }
-    [Parameter] public string? ThumbPosition { get; set; }
-    [Parameter] public JsonElement? ThumbSize { get; set; }
-    [Parameter] public JsonElement? ThumbSource { get; set; }
-    [Parameter] public double? Preload { get; set; }
-    [Parameter] public double? CacheSize { get; set; }
-    [Parameter] public bool? Autoplay { get; set; }
-    [Parameter] public double? Interval { get; set; }
-    [Parameter] public JsonElement? LoadMore { get; set; }
-    [Parameter] public bool? HasMore { get; set; }
-    [Parameter] public string? Filter { get; set; }
-    [Parameter] public bool? Selectable { get; set; }
-    [Parameter] public JsonElement? Selection { get; set; }
-    [Parameter] public bool? Compare { get; set; }
-    [Parameter] public JsonElement? ComparePair { get; set; }
-    [Parameter] public bool? Zoomable { get; set; }
-    [Parameter] public bool? WheelZoom { get; set; }
-    [Parameter] public double? MinZoom { get; set; }
-    [Parameter] public double? MaxZoom { get; set; }
-    [Parameter] public double? ZoomStep { get; set; }
-    [Parameter] public string? DoubleTap { get; set; }
-    [Parameter] public bool? PanLimit { get; set; }
-    [Parameter] public bool? Inertia { get; set; }
-    [Parameter] public bool? Minimap { get; set; }
-    [Parameter] public string? MinimapPosition { get; set; }
-    [Parameter] public JsonElement? Gestures { get; set; }
-    [Parameter] public bool? KeepView { get; set; }
-    [Parameter] public bool? Inspector { get; set; }
-    [Parameter] public bool? ZoomMedia { get; set; }
-    [Parameter] public bool? LockPlayer { get; set; }
+    [Parameter] public string? TextAlternative { get; set; }
+    [Parameter] public bool? ChangeSummary { get; set; }
+    [Parameter] public bool? ShowKeymap { get; set; }
+    [Parameter] public bool? KeyboardAlternatives { get; set; }
+    [Parameter] public bool? ShowOnFocus { get; set; }
+    [Parameter] public string? ForcedColors { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public string? TouchTargets { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Brand { get; set; }
+    [Parameter] public JsonElement? Palette { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public JsonElement? FontScale { get; set; }
+    [Parameter] public string? Nonce { get; set; }
+    [Parameter] public JsonElement? Adapter { get; set; }
+    [Parameter] public double? RenderBudget { get; set; }
+    [Parameter] public JsonElement? LoadFeature { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public bool? Invalid { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public string? EmptyContent { get; set; }
+    [Parameter] public string? ResizeMode { get; set; }
+    [Parameter] public double? MinSize { get; set; }
+    [Parameter] public JsonElement? Testid { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
     [Parameter] public string? CaptionPosition { get; set; }
     [Parameter] public bool? Toolbar { get; set; }
     [Parameter] public JsonElement? ToolbarItems { get; set; }
@@ -119,32 +79,72 @@ public partial class WarLightbox : IAsyncDisposable
     [Parameter] public JsonElement? LineHeight { get; set; }
     [Parameter] public bool? Announce { get; set; }
     [Parameter] public string? AnnounceLevel { get; set; }
-    [Parameter] public string? TextAlternative { get; set; }
-    [Parameter] public bool? ChangeSummary { get; set; }
-    [Parameter] public bool? ShowKeymap { get; set; }
-    [Parameter] public bool? KeyboardAlternatives { get; set; }
-    [Parameter] public bool? ShowOnFocus { get; set; }
-    [Parameter] public string? ForcedColors { get; set; }
-    [Parameter] public string? Motion { get; set; }
-    [Parameter] public string? TouchTargets { get; set; }
-    [Parameter] public string? Theme { get; set; }
-    [Parameter] public string? Brand { get; set; }
-    [Parameter] public JsonElement? Palette { get; set; }
-    [Parameter] public string? Size { get; set; }
-    [Parameter] public string? Density { get; set; }
-    [Parameter] public JsonElement? FontScale { get; set; }
-    [Parameter] public string? Nonce { get; set; }
-    [Parameter] public JsonElement? Adapter { get; set; }
-    [Parameter] public double? RenderBudget { get; set; }
-    [Parameter] public JsonElement? LoadFeature { get; set; }
-    [Parameter] public bool? Loading { get; set; }
-    [Parameter] public bool? Invalid { get; set; }
-    [Parameter] public string? Error { get; set; }
-    [Parameter] public string? EmptyContent { get; set; }
-    [Parameter] public string? ResizeMode { get; set; }
-    [Parameter] public double? MinSize { get; set; }
-    [Parameter] public JsonElement? Testid { get; set; }
-    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public bool? Keyboard { get; set; }
+    [Parameter] public JsonElement? Keymap { get; set; }
+    [Parameter] public bool? Swipe { get; set; }
+    [Parameter] public double? DragThreshold { get; set; }
+    [Parameter] public bool? Thumbnails { get; set; }
+    [Parameter] public string? ThumbPosition { get; set; }
+    [Parameter] public JsonElement? ThumbSize { get; set; }
+    [Parameter] public JsonElement? ThumbSource { get; set; }
+    [Parameter] public double? Preload { get; set; }
+    [Parameter] public double? CacheSize { get; set; }
+    [Parameter] public bool? Autoplay { get; set; }
+    [Parameter] public double? Interval { get; set; }
+    [Parameter] public JsonElement? LoadMore { get; set; }
+    [Parameter] public bool? HasMore { get; set; }
+    [Parameter] public string? Filter { get; set; }
+    [Parameter] public bool? Selectable { get; set; }
+    [Parameter] public JsonElement? Selection { get; set; }
+    [Parameter] public bool? Compare { get; set; }
+    [Parameter] public JsonElement? ComparePair { get; set; }
+    [Parameter] public bool? Zoomable { get; set; }
+    [Parameter] public bool? WheelZoom { get; set; }
+    [Parameter] public double? MinZoom { get; set; }
+    [Parameter] public double? MaxZoom { get; set; }
+    [Parameter] public double? ZoomStep { get; set; }
+    [Parameter] public string? DoubleTap { get; set; }
+    [Parameter] public bool? PanLimit { get; set; }
+    [Parameter] public bool? Inertia { get; set; }
+    [Parameter] public bool? Minimap { get; set; }
+    [Parameter] public string? MinimapPosition { get; set; }
+    [Parameter] public JsonElement? Gestures { get; set; }
+    [Parameter] public bool? KeepView { get; set; }
+    [Parameter] public bool? Inspector { get; set; }
+    [Parameter] public bool? ZoomMedia { get; set; }
+    [Parameter] public bool? LockPlayer { get; set; }
+    [Parameter] public JsonElement? Items { get; set; }
+    [Parameter] public double? Index { get; set; }
+    [Parameter] public bool? Opened { get; set; }
+    [Parameter] public string? Trigger { get; set; }
+    [Parameter] public string? Selector { get; set; }
+    [Parameter] public string? Backdrop { get; set; }
+    [Parameter] public JsonElement? BackdropOpacity { get; set; }
+    [Parameter] public bool? CloseOnBackdrop { get; set; }
+    [Parameter] public bool? CloseOnEscape { get; set; }
+    [Parameter] public bool? CloseOnSwipe { get; set; }
+    [Parameter] public bool? LockScroll { get; set; }
+    [Parameter] public bool? ScrollbarCompensation { get; set; }
+    [Parameter] public string? Transition { get; set; }
+    [Parameter] public double? Duration { get; set; }
+    [Parameter] public string? Easing { get; set; }
+    [Parameter] public bool? ZoomFromThumb { get; set; }
+    [Parameter] public bool? History { get; set; }
+    [Parameter] public string? HashFormat { get; set; }
+    [Parameter] public bool? Modal { get; set; }
+    [Parameter] public string? Mode { get; set; }
+    [Parameter] public string? Group { get; set; }
+    [Parameter] public JsonElement? ZIndex { get; set; }
+    [Parameter] public bool? Ambient { get; set; }
+    [Parameter] public double? AmbientBlur { get; set; }
+    [Parameter] public bool? Expanded { get; set; }
+    [Parameter] public string? Padding { get; set; }
+    [Parameter] public bool? Responsive { get; set; }
+    [Parameter] public string? Fit { get; set; }
+    [Parameter] public JsonElement? TypeRules { get; set; }
+    [Parameter] public JsonElement? Templates { get; set; }
+    [Parameter] public string? Fallback { get; set; }
+    [Parameter] public bool? Loop { get; set; }
     [Parameter] public JsonElement? Model { get; set; }
     [Parameter] public EventCallback<WarLightboxOpenChangeDetail> OnOpenChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeOpen { get; set; }
@@ -169,33 +169,51 @@ public partial class WarLightbox : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
-        ["index"] = Index,
-        ["open"] = Opened,
-        ["trigger"] = Trigger,
-        ["selector"] = Selector,
-        ["backdrop"] = Backdrop,
-        ["close-on-backdrop"] = CloseOnBackdrop,
-        ["close-on-escape"] = CloseOnEscape,
-        ["close-on-swipe"] = CloseOnSwipe,
-        ["lock-scroll"] = LockScroll,
-        ["scrollbar-compensation"] = ScrollbarCompensation,
-        ["transition"] = Transition,
-        ["duration"] = Duration,
-        ["easing"] = Easing,
-        ["zoom-from-thumb"] = ZoomFromThumb,
-        ["history"] = History,
-        ["hash-format"] = HashFormat,
-        ["modal"] = Modal,
-        ["mode"] = Mode,
-        ["group"] = Group,
-        ["ambient"] = Ambient,
-        ["ambient-blur"] = AmbientBlur,
-        ["expanded"] = Expanded,
-        ["padding"] = Padding,
-        ["responsive"] = Responsive,
-        ["fit"] = Fit,
-        ["fallback"] = Fallback,
-        ["loop"] = Loop,
+        ["text-alternative"] = TextAlternative,
+        ["change-summary"] = ChangeSummary,
+        ["show-keymap"] = ShowKeymap,
+        ["keyboard-alternatives"] = KeyboardAlternatives,
+        ["show-on-focus"] = ShowOnFocus,
+        ["forced-colors"] = ForcedColors,
+        ["motion"] = Motion,
+        ["touch-targets"] = TouchTargets,
+        ["theme"] = Theme,
+        ["brand"] = Brand,
+        ["size"] = Size,
+        ["density"] = Density,
+        ["nonce"] = Nonce,
+        ["render-budget"] = RenderBudget,
+        ["loading"] = Loading,
+        ["invalid"] = Invalid,
+        ["error"] = Error,
+        ["empty-content"] = EmptyContent,
+        ["resize-mode"] = ResizeMode,
+        ["min-size"] = MinSize,
+        ["caption-position"] = CaptionPosition,
+        ["toolbar"] = Toolbar,
+        ["auto-hide"] = AutoHide,
+        ["info-panel"] = InfoPanel,
+        ["indicator"] = Indicator,
+        ["watermark"] = Watermark,
+        ["print-layout"] = PrintLayout,
+        ["lazy"] = Lazy,
+        ["cross-origin"] = CrossOrigin,
+        ["persist-key"] = PersistKey,
+        ["label"] = Label,
+        ["locale"] = Locale,
+        ["calendar"] = Calendar,
+        ["time-zone"] = TimeZone,
+        ["numbering-system"] = NumberingSystem,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["unit-system"] = UnitSystem,
+        ["collator"] = Collator,
+        ["abbreviate"] = Abbreviate,
+        ["pseudo-locale"] = PseudoLocale,
+        ["bidi"] = Bidi,
+        ["writing-mode"] = WritingMode,
+        ["announce"] = Announce,
+        ["announce-level"] = AnnounceLevel,
         ["keyboard"] = Keyboard,
         ["swipe"] = Swipe,
         ["drag-threshold"] = DragThreshold,
@@ -223,51 +241,33 @@ public partial class WarLightbox : IAsyncDisposable
         ["inspector"] = Inspector,
         ["zoom-media"] = ZoomMedia,
         ["lock-player"] = LockPlayer,
-        ["caption-position"] = CaptionPosition,
-        ["toolbar"] = Toolbar,
-        ["auto-hide"] = AutoHide,
-        ["info-panel"] = InfoPanel,
-        ["indicator"] = Indicator,
-        ["watermark"] = Watermark,
-        ["print-layout"] = PrintLayout,
-        ["lazy"] = Lazy,
-        ["cross-origin"] = CrossOrigin,
-        ["persist-key"] = PersistKey,
-        ["label"] = Label,
-        ["locale"] = Locale,
-        ["calendar"] = Calendar,
-        ["time-zone"] = TimeZone,
-        ["numbering-system"] = NumberingSystem,
-        ["currency"] = Currency,
-        ["unit"] = Unit,
-        ["unit-system"] = UnitSystem,
-        ["collator"] = Collator,
-        ["abbreviate"] = Abbreviate,
-        ["pseudo-locale"] = PseudoLocale,
-        ["bidi"] = Bidi,
-        ["writing-mode"] = WritingMode,
-        ["announce"] = Announce,
-        ["announce-level"] = AnnounceLevel,
-        ["text-alternative"] = TextAlternative,
-        ["change-summary"] = ChangeSummary,
-        ["show-keymap"] = ShowKeymap,
-        ["keyboard-alternatives"] = KeyboardAlternatives,
-        ["show-on-focus"] = ShowOnFocus,
-        ["forced-colors"] = ForcedColors,
-        ["motion"] = Motion,
-        ["touch-targets"] = TouchTargets,
-        ["theme"] = Theme,
-        ["brand"] = Brand,
-        ["size"] = Size,
-        ["density"] = Density,
-        ["nonce"] = Nonce,
-        ["render-budget"] = RenderBudget,
-        ["loading"] = Loading,
-        ["invalid"] = Invalid,
-        ["error"] = Error,
-        ["empty-content"] = EmptyContent,
-        ["resize-mode"] = ResizeMode,
-        ["min-size"] = MinSize,
+        ["index"] = Index,
+        ["open"] = Opened,
+        ["trigger"] = Trigger,
+        ["selector"] = Selector,
+        ["backdrop"] = Backdrop,
+        ["close-on-backdrop"] = CloseOnBackdrop,
+        ["close-on-escape"] = CloseOnEscape,
+        ["close-on-swipe"] = CloseOnSwipe,
+        ["lock-scroll"] = LockScroll,
+        ["scrollbar-compensation"] = ScrollbarCompensation,
+        ["transition"] = Transition,
+        ["duration"] = Duration,
+        ["easing"] = Easing,
+        ["zoom-from-thumb"] = ZoomFromThumb,
+        ["history"] = History,
+        ["hash-format"] = HashFormat,
+        ["modal"] = Modal,
+        ["mode"] = Mode,
+        ["group"] = Group,
+        ["ambient"] = Ambient,
+        ["ambient-blur"] = AmbientBlur,
+        ["expanded"] = Expanded,
+        ["padding"] = Padding,
+        ["responsive"] = Responsive,
+        ["fit"] = Fit,
+        ["fallback"] = Fallback,
+        ["loop"] = Loop,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -300,72 +300,32 @@ public partial class WarLightbox : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["items"] = Items,
-            ["index"] = Index,
-            ["opened"] = Opened,
-            ["trigger"] = Trigger,
-            ["selector"] = Selector,
-            ["backdrop"] = Backdrop,
-            ["backdropOpacity"] = BackdropOpacity,
-            ["closeOnBackdrop"] = CloseOnBackdrop,
-            ["closeOnEscape"] = CloseOnEscape,
-            ["closeOnSwipe"] = CloseOnSwipe,
-            ["lockScroll"] = LockScroll,
-            ["scrollbarCompensation"] = ScrollbarCompensation,
-            ["transition"] = Transition,
-            ["duration"] = Duration,
-            ["easing"] = Easing,
-            ["zoomFromThumb"] = ZoomFromThumb,
-            ["history"] = History,
-            ["hashFormat"] = HashFormat,
-            ["modal"] = Modal,
-            ["mode"] = Mode,
-            ["group"] = Group,
-            ["zIndex"] = ZIndex,
-            ["ambient"] = Ambient,
-            ["ambientBlur"] = AmbientBlur,
-            ["expanded"] = Expanded,
-            ["padding"] = Padding,
-            ["responsive"] = Responsive,
-            ["fit"] = Fit,
-            ["typeRules"] = TypeRules,
-            ["templates"] = Templates,
-            ["fallback"] = Fallback,
-            ["loop"] = Loop,
-            ["keyboard"] = Keyboard,
-            ["keymap"] = Keymap,
-            ["swipe"] = Swipe,
-            ["dragThreshold"] = DragThreshold,
-            ["thumbnails"] = Thumbnails,
-            ["thumbPosition"] = ThumbPosition,
-            ["thumbSize"] = ThumbSize,
-            ["thumbSource"] = ThumbSource,
-            ["preload"] = Preload,
-            ["cacheSize"] = CacheSize,
-            ["autoplay"] = Autoplay,
-            ["interval"] = Interval,
-            ["loadMore"] = LoadMore,
-            ["hasMore"] = HasMore,
-            ["filter"] = Filter,
-            ["selectable"] = Selectable,
-            ["selection"] = Selection,
-            ["compare"] = Compare,
-            ["comparePair"] = ComparePair,
-            ["zoomable"] = Zoomable,
-            ["wheelZoom"] = WheelZoom,
-            ["minZoom"] = MinZoom,
-            ["maxZoom"] = MaxZoom,
-            ["zoomStep"] = ZoomStep,
-            ["doubleTap"] = DoubleTap,
-            ["panLimit"] = PanLimit,
-            ["inertia"] = Inertia,
-            ["minimap"] = Minimap,
-            ["minimapPosition"] = MinimapPosition,
-            ["gestures"] = Gestures,
-            ["keepView"] = KeepView,
-            ["inspector"] = Inspector,
-            ["zoomMedia"] = ZoomMedia,
-            ["lockPlayer"] = LockPlayer,
+            ["textAlternative"] = TextAlternative,
+            ["changeSummary"] = ChangeSummary,
+            ["showKeymap"] = ShowKeymap,
+            ["keyboardAlternatives"] = KeyboardAlternatives,
+            ["showOnFocus"] = ShowOnFocus,
+            ["forcedColors"] = ForcedColors,
+            ["motion"] = Motion,
+            ["touchTargets"] = TouchTargets,
+            ["theme"] = Theme,
+            ["brand"] = Brand,
+            ["palette"] = Palette,
+            ["size"] = Size,
+            ["density"] = Density,
+            ["fontScale"] = FontScale,
+            ["nonce"] = Nonce,
+            ["adapter"] = Adapter,
+            ["renderBudget"] = RenderBudget,
+            ["loadFeature"] = LoadFeature,
+            ["loading"] = Loading,
+            ["invalid"] = Invalid,
+            ["error"] = Error,
+            ["emptyContent"] = EmptyContent,
+            ["resizeMode"] = ResizeMode,
+            ["minSize"] = MinSize,
+            ["testid"] = Testid,
+            ["clock"] = Clock,
             ["captionPosition"] = CaptionPosition,
             ["toolbar"] = Toolbar,
             ["toolbarItems"] = ToolbarItems,
@@ -401,32 +361,72 @@ public partial class WarLightbox : IAsyncDisposable
             ["lineHeight"] = LineHeight,
             ["announce"] = Announce,
             ["announceLevel"] = AnnounceLevel,
-            ["textAlternative"] = TextAlternative,
-            ["changeSummary"] = ChangeSummary,
-            ["showKeymap"] = ShowKeymap,
-            ["keyboardAlternatives"] = KeyboardAlternatives,
-            ["showOnFocus"] = ShowOnFocus,
-            ["forcedColors"] = ForcedColors,
-            ["motion"] = Motion,
-            ["touchTargets"] = TouchTargets,
-            ["theme"] = Theme,
-            ["brand"] = Brand,
-            ["palette"] = Palette,
-            ["size"] = Size,
-            ["density"] = Density,
-            ["fontScale"] = FontScale,
-            ["nonce"] = Nonce,
-            ["adapter"] = Adapter,
-            ["renderBudget"] = RenderBudget,
-            ["loadFeature"] = LoadFeature,
-            ["loading"] = Loading,
-            ["invalid"] = Invalid,
-            ["error"] = Error,
-            ["emptyContent"] = EmptyContent,
-            ["resizeMode"] = ResizeMode,
-            ["minSize"] = MinSize,
-            ["testid"] = Testid,
-            ["clock"] = Clock,
+            ["keyboard"] = Keyboard,
+            ["keymap"] = Keymap,
+            ["swipe"] = Swipe,
+            ["dragThreshold"] = DragThreshold,
+            ["thumbnails"] = Thumbnails,
+            ["thumbPosition"] = ThumbPosition,
+            ["thumbSize"] = ThumbSize,
+            ["thumbSource"] = ThumbSource,
+            ["preload"] = Preload,
+            ["cacheSize"] = CacheSize,
+            ["autoplay"] = Autoplay,
+            ["interval"] = Interval,
+            ["loadMore"] = LoadMore,
+            ["hasMore"] = HasMore,
+            ["filter"] = Filter,
+            ["selectable"] = Selectable,
+            ["selection"] = Selection,
+            ["compare"] = Compare,
+            ["comparePair"] = ComparePair,
+            ["zoomable"] = Zoomable,
+            ["wheelZoom"] = WheelZoom,
+            ["minZoom"] = MinZoom,
+            ["maxZoom"] = MaxZoom,
+            ["zoomStep"] = ZoomStep,
+            ["doubleTap"] = DoubleTap,
+            ["panLimit"] = PanLimit,
+            ["inertia"] = Inertia,
+            ["minimap"] = Minimap,
+            ["minimapPosition"] = MinimapPosition,
+            ["gestures"] = Gestures,
+            ["keepView"] = KeepView,
+            ["inspector"] = Inspector,
+            ["zoomMedia"] = ZoomMedia,
+            ["lockPlayer"] = LockPlayer,
+            ["items"] = Items,
+            ["index"] = Index,
+            ["opened"] = Opened,
+            ["trigger"] = Trigger,
+            ["selector"] = Selector,
+            ["backdrop"] = Backdrop,
+            ["backdropOpacity"] = BackdropOpacity,
+            ["closeOnBackdrop"] = CloseOnBackdrop,
+            ["closeOnEscape"] = CloseOnEscape,
+            ["closeOnSwipe"] = CloseOnSwipe,
+            ["lockScroll"] = LockScroll,
+            ["scrollbarCompensation"] = ScrollbarCompensation,
+            ["transition"] = Transition,
+            ["duration"] = Duration,
+            ["easing"] = Easing,
+            ["zoomFromThumb"] = ZoomFromThumb,
+            ["history"] = History,
+            ["hashFormat"] = HashFormat,
+            ["modal"] = Modal,
+            ["mode"] = Mode,
+            ["group"] = Group,
+            ["zIndex"] = ZIndex,
+            ["ambient"] = Ambient,
+            ["ambientBlur"] = AmbientBlur,
+            ["expanded"] = Expanded,
+            ["padding"] = Padding,
+            ["responsive"] = Responsive,
+            ["fit"] = Fit,
+            ["typeRules"] = TypeRules,
+            ["templates"] = Templates,
+            ["fallback"] = Fallback,
+            ["loop"] = Loop,
             ["model"] = Model,
         });
     }

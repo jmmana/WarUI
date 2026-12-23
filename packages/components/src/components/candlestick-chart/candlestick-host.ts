@@ -1,0 +1,115 @@
+import type { WarCandlestickChart } from './war-candlestick-chart.js';
+import { nothing, type PropertyValues, type SVGTemplateResult } from 'lit';
+import type { ChartBox } from '../chart-kit/chart-element.js';
+import type { WarChartMark } from '../chart-kit/chart-types.js';
+import type { WarCandlestickChartCandle } from './candle-data.js';
+import type { WarCandlestickChartIndicator, WarCandlestickChartIndicatorResult } from './candle-indicators.js';
+import type { WarCandlestickChartModules } from './candle-modules.js';
+import type { WarCandlestickChartPattern } from './candle-patterns.js';
+import type { CandlePaintItem } from './candle-canvas.js';
+import type { CandleWorkerLike } from './candlestick-types.js';
+
+/** Private and protected members of WarCandlestickChart used by the split modules. */
+export interface CandlestickChartInternals {
+  cursor: { x: number; y: number; } | null;
+  pending: { time: number; price: number; }[];
+  picked: string;
+  syncTime: number | null;
+  raw: WarCandlestickChartCandle[];
+  series: WarCandlestickChartCandle[];
+  window: WarCandlestickChartCandle[];
+  start: number;
+  warnings: string[];
+  reported: string;
+  results: Map<WarCandlestickChartIndicator, WarCandlestickChartIndicatorResult>;
+  lod: number;
+  cost: number;
+  renders: number;
+  computed: number;
+  paintItems: CandlePaintItem[];
+  paintSize: { width: number; height: number; };
+  colorProbe: HTMLElement | undefined;
+  channel: CandleWorkerLike | undefined;
+  jobs: Map<number, { indicator: WarCandlestickChartIndicator; key: string; candles: WarCandlestickChartCandle[]; }>;
+  jobIds: number;
+  jobTotal: number;
+  jobDone: number;
+  modules: Partial<WarCandlestickChartModules>;
+  pendingModules: Map<string, Promise<void>>;
+  stats: { full: number; incremental: number; lastBars: number; worker: number; };
+  settled: Map<WarCandlestickChartIndicator, { key: string; candles: WarCandlestickChartCandle[]; result: WarCandlestickChartIndicatorResult; }>;
+  fired: Set<string>;
+  announcedAt: { time: number; price: number; };
+  replayTimer: number | undefined;
+  throttled: number | undefined;
+  lastPush: number;
+  panes: { id: string; top: number; height: number; }[];
+  geometry: { x0: number; slot: number; width: number; top: number; height: number; };
+  pointers: Map<number, number>;
+  dragFrom: { x: number; offset: number; } | null;
+  ids: number;
+  readServerData(): void;
+  willUpdate(changed: PropertyValues): void;
+  readonly up: string;
+  readonly down: string;
+  line(index: number): string;
+  time(t: number, long?: boolean): string;
+  readonly step: number;
+  local(t: number): { day: string; minutes: number; weekday: number };
+  buildMarks(records: unknown[]): WarChartMark[];
+  shape(c: WarCandlestickChartCandle[]): WarCandlestickChartCandle[];
+  paintCanvas(): void;
+  detected(candles: WarCandlestickChartCandle[]): { index: number; pattern: WarCandlestickChartPattern }[];
+  colorOf(c: WarCandlestickChartCandle, i: number): string;
+  watch(shown: WarCandlestickChartCandle[]): void;
+  record(c: WarCandlestickChartCandle): { time: string; open: number; high: number; low: number; close: number; volume: number; };
+  push(list: unknown[]): void;
+  pendingData: unknown[] | undefined;
+  indicator(i: WarCandlestickChartIndicator): WarCandlestickChartIndicatorResult;
+  viaFeature<M, R>(name: string, fn: (module: M) => R): Promise<R>;
+  indexOf(t: number): number;
+  timeAt(index: number): number;
+  describe(mark: WarChartMark): string;
+  tooltipContent(mark: WarChartMark): unknown;
+  activate(mark: WarChartMark, extend?: boolean): void;
+  cursorPrice(): number | undefined;
+  priceOf: ((y: number) => number) | undefined;
+  local2(event: MouseEvent): { x: number; y: number };
+  moved(event: PointerEvent): void;
+  wheel(event: WheelEvent): void;
+  keys(event: KeyboardEvent): void;
+  updated(changed: PropertyValues): void;
+  draw(marks: WarChartMark[], box: ChartBox): SVGTemplateResult;
+  renderRanges(): typeof nothing | import("lit").TemplateResult<1>;
+  feature<T>(name: string): T | undefined;
+  renderFeature(name: string, ...args: unknown[]): unknown;
+  emit<T>(name: string, detail?: T, options?: CustomEventInit<T>): boolean;
+  performUpdate(): void;
+  readonly direction: 'ltr' | 'rtl';
+  readonly disposables: Set<() => void>;
+uid: string;
+active: string;
+resolvedLocale: string;
+formatValue(value: number): string;
+formatPercent(value: number): string;
+mark(mark: WarChartMark, index: number, body: unknown): SVGTemplateResult;
+fill(mark: WarChartMark, index: number): string;
+visible(): WarChartMark[];
+records(): unknown[];
+plotBox(): ChartBox;
+marks: WarChartMark[];
+say(message: string): void;
+detail(mark: WarChartMark): unknown;
+select(key: string, extend?: boolean): void;
+setSelection(keys: string[], cause?: string): void;
+drillDown(key: string): boolean;
+text: Record<string, string> & { empty: string; value: string; item: string; chart: string };
+}
+
+/** WarCandlestickChart as the split modules see it: public members plus CandlestickChartInternals. */
+export type CandlestickChartHost = Pick<WarCandlestickChart, keyof WarCandlestickChart> & CandlestickChartInternals;
+
+/** Gives the split modules typed access to the element's private members. */
+export function getCandlestickChartHost(element: object): CandlestickChartHost {
+  return element as unknown as CandlestickChartHost;
+}

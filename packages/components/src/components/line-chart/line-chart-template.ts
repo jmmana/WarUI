@@ -1,0 +1,97 @@
+import type { LineChartHost } from './line-chart-host.js';
+import { type TemplateResult, html, nothing, svg } from 'lit';
+import { getAccessibleName } from './line-chart-label-text.js';
+import { keyed } from 'lit/directives/keyed.js';
+import {
+  createScene,
+  type LineScene,
+  renderAxes,
+  renderGrids,
+  renderSeriesFills,
+} from './line-chart-scene.js';
+import { renderSeries } from './line-chart-template-series.js';
+import { renderLegend, renderTable } from './line-chart-legend-list.js';
+import { getLinePart } from './line-chart-parts.js';
+import { renderSourceState } from './line-chart-plot.js';
+
+/** The `<svg>` element with its accessibility attributes and event handlers. */
+function renderSvg(scene: LineScene, content: unknown): TemplateResult {
+  const { chart, width, height, left, top, pw, ph } = scene;
+  const interactive = chart.tooltipMode !== 'none' || chart.keyboard;
+  const isA11yOn = chart.accessibility?.enabled !== false;
+  const name =
+    getAccessibleName(chart) || chart.localize.message('lineChartNoName');
+  const role = chart.accessibility?.role ?? (interactive ? 'group' : 'img');
+  return html`<svg
+    part="svg"
+    width=${width}
+    height=${height}
+    viewBox="0 0 ${width} ${height}"
+    role=${isA11yOn ? role : 'presentation'}
+    aria-label=${isA11yOn ? name : nothing}
+    aria-hidden=${isA11yOn ? nothing : 'true'}
+    tabindex=${isA11yOn && chart.keyboard ? '0' : nothing}
+    @keydown=${chart.handleKey}
+    @focus=${chart.handleEnter}
+    @blur=${chart.handleLeave}
+    @pointerenter=${chart.handleEnter}
+    @pointermove=${chart.handleMove}
+    @click=${chart.handleClick}
+    @pointerleave=${chart.handleLeave}
+  >
+    ${content}
+    <rect
+      class="hit"
+      x=${left}
+      y=${top}
+      width=${pw}
+      height=${ph}
+      aria-hidden="true"
+    ></rect>
+  </svg>`;
+}
+
+/** Render for the line chart. */
+export function render(chart: LineChartHost): TemplateResult {
+  const scene = createScene(chart);
+  const { domain, cats, width, height, painted, xAt } = scene;
+  const { gridY, gridX } = renderGrids(scene);
+  const activeIdx =
+    chart.active !== undefined && chart.active < cats.length
+      ? chart.active
+      : undefined;
+  const ui =
+    activeIdx === undefined ? undefined : getLinePart(chart, 'interaction');
+  const live = ui ? ui.getLiveText(chart, activeIdx!, domain) : '';
+  const fillsBelow = painted.map((s) => renderSeriesFills(scene, s, 'below'));
+  const fillsAbove = painted.map((s) => renderSeriesFills(scene, s, 'above'));
+  chart.markPos = [];
+  const lines = painted.map((s) => renderSeries(scene, s));
+  const activeMarks = ui ? ui.renderActiveMarks(scene, activeIdx) : nothing;
+  const axes = renderAxes(scene);
+  const tip =
+    ui && chart.tooltipMode === 'shared'
+      ? ui.renderTooltip(chart, activeIdx!, domain, xAt(activeIdx!), width)
+      : nothing;
+  const content = svg`${gridY}${gridX}${axes}${fillsBelow}${lines}${fillsAbove}${activeMarks}`;
+  return html`<div class="frame">
+    ${keyed(chart.version, renderSvg(scene, content))}
+    ${
+      scene.isCanvas
+        ? html`<canvas
+            class="marker-canvas"
+            part="marker-canvas"
+            width=${width}
+            height=${height}
+            aria-hidden="true"
+          ></canvas>`
+        : nothing
+    }
+    ${renderSourceState(chart)} ${tip}
+    ${scene.showLegend ? renderLegend(chart) : nothing}
+    ${renderTable(chart, domain)}
+    <div class="sr-only" role="status" aria-live="polite">
+      ${chart.keySeries ? chart.announcement : live}
+    </div>
+  </div>`;
+}

@@ -17,6 +17,52 @@ public partial class WarScrollArea : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public string? PersistStorage { get; set; }
+    [Parameter] public bool? HashScroll { get; set; }
+    [Parameter] public double? AnchorOffset { get; set; }
+    [Parameter] public double? LoadThreshold { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public bool? Exhausted { get; set; }
+    [Parameter] public double? ReachEndThreshold { get; set; }
+    [Parameter] public double? Throttle { get; set; }
+    [Parameter] public double? VirtualSize { get; set; }
+    [Parameter] public double? WheelSpeed { get; set; }
+    [Parameter] public bool? WheelToHorizontal { get; set; }
+    [Parameter] public bool? ShiftWheelHorizontal { get; set; }
+    [Parameter] public bool? WheelPassive { get; set; }
+    [Parameter] public JsonElement? Momentum { get; set; }
+    [Parameter] public double? Friction { get; set; }
+    [Parameter] public bool? DragToScroll { get; set; }
+    [Parameter] public double? DragThreshold { get; set; }
+    [Parameter] public bool? Locked { get; set; }
+    [Parameter] public JsonElement? ScrollShadows { get; set; }
+    [Parameter] public JsonElement? EdgeSize { get; set; }
+    [Parameter] public JsonElement? EdgeFeedback { get; set; }
+    [Parameter] public bool? PullToRefresh { get; set; }
+    [Parameter] public double? PullThreshold { get; set; }
+    [Parameter] public bool? Refreshing { get; set; }
+    [Parameter] public bool? AutoScrollOnDrag { get; set; }
+    [Parameter] public double? AutoScrollSpeed { get; set; }
+    [Parameter] public double? AutoScrollZone { get; set; }
+    [Parameter] public bool? Keyboard { get; set; }
+    [Parameter] public double? KeyStep { get; set; }
+    [Parameter] public double? PageStepRatio { get; set; }
+    [Parameter] public JsonElement? Keymap { get; set; }
+    [Parameter] public double? Zoom { get; set; }
+    [Parameter] public bool? Zoomable { get; set; }
+    [Parameter] public string? ZoomOrigin { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Labelledby { get; set; }
+    [Parameter] public bool? FocusableWhenScrollable { get; set; }
+    [Parameter] public bool? AccessibleScrollbars { get; set; }
+    [Parameter] public bool? AnnounceBoundaries { get; set; }
+    [Parameter] public string? ItemSelector { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public bool? IsolateBidi { get; set; }
+    [Parameter] public bool? ShowPositionTooltip { get; set; }
+    [Parameter] public JsonElement? FormatTooltip { get; set; }
     [Parameter] public JsonElement? Orientation { get; set; }
     [Parameter] public JsonElement? Height { get; set; }
     [Parameter] public JsonElement? MaxHeight { get; set; }
@@ -68,52 +114,6 @@ public partial class WarScrollArea : IAsyncDisposable
     [Parameter] public string? SnapAlign { get; set; }
     [Parameter] public string? SnapStop { get; set; }
     [Parameter] public string? PersistKey { get; set; }
-    [Parameter] public string? PersistStorage { get; set; }
-    [Parameter] public bool? HashScroll { get; set; }
-    [Parameter] public double? AnchorOffset { get; set; }
-    [Parameter] public double? LoadThreshold { get; set; }
-    [Parameter] public bool? Loading { get; set; }
-    [Parameter] public bool? Exhausted { get; set; }
-    [Parameter] public double? ReachEndThreshold { get; set; }
-    [Parameter] public double? Throttle { get; set; }
-    [Parameter] public double? VirtualSize { get; set; }
-    [Parameter] public double? WheelSpeed { get; set; }
-    [Parameter] public bool? WheelToHorizontal { get; set; }
-    [Parameter] public bool? ShiftWheelHorizontal { get; set; }
-    [Parameter] public bool? WheelPassive { get; set; }
-    [Parameter] public JsonElement? Momentum { get; set; }
-    [Parameter] public double? Friction { get; set; }
-    [Parameter] public bool? DragToScroll { get; set; }
-    [Parameter] public double? DragThreshold { get; set; }
-    [Parameter] public bool? Locked { get; set; }
-    [Parameter] public JsonElement? ScrollShadows { get; set; }
-    [Parameter] public JsonElement? EdgeSize { get; set; }
-    [Parameter] public JsonElement? EdgeFeedback { get; set; }
-    [Parameter] public bool? PullToRefresh { get; set; }
-    [Parameter] public double? PullThreshold { get; set; }
-    [Parameter] public bool? Refreshing { get; set; }
-    [Parameter] public bool? AutoScrollOnDrag { get; set; }
-    [Parameter] public double? AutoScrollSpeed { get; set; }
-    [Parameter] public double? AutoScrollZone { get; set; }
-    [Parameter] public bool? Keyboard { get; set; }
-    [Parameter] public double? KeyStep { get; set; }
-    [Parameter] public double? PageStepRatio { get; set; }
-    [Parameter] public JsonElement? Keymap { get; set; }
-    [Parameter] public double? Zoom { get; set; }
-    [Parameter] public bool? Zoomable { get; set; }
-    [Parameter] public string? ZoomOrigin { get; set; }
-    [Parameter] public string? Label { get; set; }
-    [Parameter] public string? Labelledby { get; set; }
-    [Parameter] public bool? FocusableWhenScrollable { get; set; }
-    [Parameter] public bool? AccessibleScrollbars { get; set; }
-    [Parameter] public bool? AnnounceBoundaries { get; set; }
-    [Parameter] public string? ItemSelector { get; set; }
-    [Parameter] public string? Locale { get; set; }
-    [Parameter] public string? NumberingSystem { get; set; }
-    [Parameter] public JsonElement? Messages { get; set; }
-    [Parameter] public bool? IsolateBidi { get; set; }
-    [Parameter] public bool? ShowPositionTooltip { get; set; }
-    [Parameter] public JsonElement? FormatTooltip { get; set; }
     [Parameter] public double? ScrollTop { get; set; }
     [Parameter] public double? ScrollLeft { get; set; }
     [Parameter] public EventCallback<JsonElement> OnScroll { get; set; }
@@ -143,31 +143,6 @@ public partial class WarScrollArea : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
-        ["fill"] = Fill,
-        ["auto-hide-delay"] = AutoHideDelay,
-        ["min-thumb-size"] = MinThumbSize,
-        ["placement-y"] = PlacementY,
-        ["placement-x"] = PlacementX,
-        ["page-overlap"] = PageOverlap,
-        ["arrows"] = Arrows,
-        ["arrow-step"] = ArrowStep,
-        ["arrow-repeat-delay"] = ArrowRepeatDelay,
-        ["corner"] = Corner,
-        ["chain-delay"] = ChainDelay,
-        ["chain-axis"] = ChainAxis,
-        ["inset-top"] = InsetTop,
-        ["inset-bottom"] = InsetBottom,
-        ["inset-start"] = InsetStart,
-        ["inset-end"] = InsetEnd,
-        ["print-preview"] = PrintPreview,
-        ["forced-colors"] = ForcedColors,
-        ["smooth"] = Smooth,
-        ["duration"] = Duration,
-        ["respect-reduced-motion"] = RespectReducedMotion,
-        ["stick-to-bottom"] = StickToBottom,
-        ["snap-align"] = SnapAlign,
-        ["snap-stop"] = SnapStop,
-        ["persist-key"] = PersistKey,
         ["persist-storage"] = PersistStorage,
         ["hash-scroll"] = HashScroll,
         ["anchor-offset"] = AnchorOffset,
@@ -207,6 +182,31 @@ public partial class WarScrollArea : IAsyncDisposable
         ["numbering-system"] = NumberingSystem,
         ["isolate-bidi"] = IsolateBidi,
         ["show-position-tooltip"] = ShowPositionTooltip,
+        ["fill"] = Fill,
+        ["auto-hide-delay"] = AutoHideDelay,
+        ["min-thumb-size"] = MinThumbSize,
+        ["placement-y"] = PlacementY,
+        ["placement-x"] = PlacementX,
+        ["page-overlap"] = PageOverlap,
+        ["arrows"] = Arrows,
+        ["arrow-step"] = ArrowStep,
+        ["arrow-repeat-delay"] = ArrowRepeatDelay,
+        ["corner"] = Corner,
+        ["chain-delay"] = ChainDelay,
+        ["chain-axis"] = ChainAxis,
+        ["inset-top"] = InsetTop,
+        ["inset-bottom"] = InsetBottom,
+        ["inset-start"] = InsetStart,
+        ["inset-end"] = InsetEnd,
+        ["print-preview"] = PrintPreview,
+        ["forced-colors"] = ForcedColors,
+        ["smooth"] = Smooth,
+        ["duration"] = Duration,
+        ["respect-reduced-motion"] = RespectReducedMotion,
+        ["stick-to-bottom"] = StickToBottom,
+        ["snap-align"] = SnapAlign,
+        ["snap-stop"] = SnapStop,
+        ["persist-key"] = PersistKey,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -244,6 +244,52 @@ public partial class WarScrollArea : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["persistStorage"] = PersistStorage,
+            ["hashScroll"] = HashScroll,
+            ["anchorOffset"] = AnchorOffset,
+            ["loadThreshold"] = LoadThreshold,
+            ["loading"] = Loading,
+            ["exhausted"] = Exhausted,
+            ["reachEndThreshold"] = ReachEndThreshold,
+            ["throttle"] = Throttle,
+            ["virtualSize"] = VirtualSize,
+            ["wheelSpeed"] = WheelSpeed,
+            ["wheelToHorizontal"] = WheelToHorizontal,
+            ["shiftWheelHorizontal"] = ShiftWheelHorizontal,
+            ["wheelPassive"] = WheelPassive,
+            ["momentum"] = Momentum,
+            ["friction"] = Friction,
+            ["dragToScroll"] = DragToScroll,
+            ["dragThreshold"] = DragThreshold,
+            ["locked"] = Locked,
+            ["scrollShadows"] = ScrollShadows,
+            ["edgeSize"] = EdgeSize,
+            ["edgeFeedback"] = EdgeFeedback,
+            ["pullToRefresh"] = PullToRefresh,
+            ["pullThreshold"] = PullThreshold,
+            ["refreshing"] = Refreshing,
+            ["autoScrollOnDrag"] = AutoScrollOnDrag,
+            ["autoScrollSpeed"] = AutoScrollSpeed,
+            ["autoScrollZone"] = AutoScrollZone,
+            ["keyboard"] = Keyboard,
+            ["keyStep"] = KeyStep,
+            ["pageStepRatio"] = PageStepRatio,
+            ["keymap"] = Keymap,
+            ["zoom"] = Zoom,
+            ["zoomable"] = Zoomable,
+            ["zoomOrigin"] = ZoomOrigin,
+            ["label"] = Label,
+            ["labelledby"] = Labelledby,
+            ["focusableWhenScrollable"] = FocusableWhenScrollable,
+            ["accessibleScrollbars"] = AccessibleScrollbars,
+            ["announceBoundaries"] = AnnounceBoundaries,
+            ["itemSelector"] = ItemSelector,
+            ["locale"] = Locale,
+            ["numberingSystem"] = NumberingSystem,
+            ["messages"] = Messages,
+            ["isolateBidi"] = IsolateBidi,
+            ["showPositionTooltip"] = ShowPositionTooltip,
+            ["formatTooltip"] = FormatTooltip,
             ["orientation"] = Orientation,
             ["height"] = Height,
             ["maxHeight"] = MaxHeight,
@@ -295,52 +341,6 @@ public partial class WarScrollArea : IAsyncDisposable
             ["snapAlign"] = SnapAlign,
             ["snapStop"] = SnapStop,
             ["persistKey"] = PersistKey,
-            ["persistStorage"] = PersistStorage,
-            ["hashScroll"] = HashScroll,
-            ["anchorOffset"] = AnchorOffset,
-            ["loadThreshold"] = LoadThreshold,
-            ["loading"] = Loading,
-            ["exhausted"] = Exhausted,
-            ["reachEndThreshold"] = ReachEndThreshold,
-            ["throttle"] = Throttle,
-            ["virtualSize"] = VirtualSize,
-            ["wheelSpeed"] = WheelSpeed,
-            ["wheelToHorizontal"] = WheelToHorizontal,
-            ["shiftWheelHorizontal"] = ShiftWheelHorizontal,
-            ["wheelPassive"] = WheelPassive,
-            ["momentum"] = Momentum,
-            ["friction"] = Friction,
-            ["dragToScroll"] = DragToScroll,
-            ["dragThreshold"] = DragThreshold,
-            ["locked"] = Locked,
-            ["scrollShadows"] = ScrollShadows,
-            ["edgeSize"] = EdgeSize,
-            ["edgeFeedback"] = EdgeFeedback,
-            ["pullToRefresh"] = PullToRefresh,
-            ["pullThreshold"] = PullThreshold,
-            ["refreshing"] = Refreshing,
-            ["autoScrollOnDrag"] = AutoScrollOnDrag,
-            ["autoScrollSpeed"] = AutoScrollSpeed,
-            ["autoScrollZone"] = AutoScrollZone,
-            ["keyboard"] = Keyboard,
-            ["keyStep"] = KeyStep,
-            ["pageStepRatio"] = PageStepRatio,
-            ["keymap"] = Keymap,
-            ["zoom"] = Zoom,
-            ["zoomable"] = Zoomable,
-            ["zoomOrigin"] = ZoomOrigin,
-            ["label"] = Label,
-            ["labelledby"] = Labelledby,
-            ["focusableWhenScrollable"] = FocusableWhenScrollable,
-            ["accessibleScrollbars"] = AccessibleScrollbars,
-            ["announceBoundaries"] = AnnounceBoundaries,
-            ["itemSelector"] = ItemSelector,
-            ["locale"] = Locale,
-            ["numberingSystem"] = NumberingSystem,
-            ["messages"] = Messages,
-            ["isolateBidi"] = IsolateBidi,
-            ["showPositionTooltip"] = ShowPositionTooltip,
-            ["formatTooltip"] = FormatTooltip,
             ["scrollTop"] = ScrollTop,
             ["scrollLeft"] = ScrollLeft,
         });

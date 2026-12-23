@@ -1,8 +1,10 @@
 import { css } from 'lit';
 import { WarElement } from '../../base/war-element.js';
+import { requiredLabelStyles } from '../../base/required-mark-styles.js';
 
 export const passwordInputStyles = [
   WarElement.styles,
+  requiredLabelStyles,
   css`
     :host {
       display: inline-block;
@@ -57,6 +59,7 @@ export const passwordInputStyles = [
     }
     [part='error'] {
       color: var(--war-color-danger, CanvasText);
+      font-size: var(--war-font-size-sm);
     }
     input[aria-invalid='true'] {
       border-color: var(--war-color-danger, CanvasText);

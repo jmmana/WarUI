@@ -22,7 +22,7 @@ export interface WarResizableBoxContext {
   parent: number;
 }
 
-/** Converts a CSS length such as `20rem`, `50%` or `320` to pixels. */
+/** Converts a CSS length such as `20rem`, `50%` or `320` to pixels. @exception sync-public-contract */
 export function boxLengthToPixels(
   value: string | number | null | undefined,
   context: WarResizableBoxContext,
@@ -62,7 +62,7 @@ export function boxLengthToPixels(
   }
 }
 
-/** Reads `16/9`, `1.5` or `4:3` as width divided by height. */
+/** Reads `16/9`, `1.5` or `4:3` as width divided by height. @exception sync-public-contract */
 export function boxParseRatio(
   value: string | number | null | undefined,
 ): number {
@@ -73,10 +73,12 @@ export function boxParseRatio(
   return b && Number.isFinite(b) ? a / b : a;
 }
 
+/** Stays in the core because the public API reads boxClamp synchronously. @exception sync-public-contract */
 export function boxClamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), Math.max(min, max));
 }
 
+/** Snaps a value to the nearest snap point for the public `boxConstrain()` helper. @exception sync-public-contract */
 function snap(
   value: number,
   stepSize: number,
@@ -99,6 +101,7 @@ function snap(
 /**
  * Applies bounds, steps, snap points and the aspect ratio to a wanted size.
  * `lead` says which axis the user is moving, so the other one follows.
+  * @exception sync-public-contract
  */
 export function boxConstrain(
   width: number,
@@ -145,7 +148,7 @@ export const HANDLE_NAMES = [
 ] as const;
 export type WarResizableBoxHandle = (typeof HANDLE_NAMES)[number];
 
-/** Reads `"e s se"`, `"all"` or an array into a list of handles. */
+/** Reads `"e s se"`, `"all"` or an array into a list of handles. @exception default-path */
 export function boxParseHandles(
   value: string | readonly string[] | null | undefined,
   axis: 'both' | 'horizontal' | 'vertical',

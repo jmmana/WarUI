@@ -119,13 +119,13 @@ public partial class WarInPlaceEditor : IAsyncDisposable
     [Parameter] public bool? ShowOnFocus { get; set; }
     [Parameter] public double? AriaPosinset { get; set; }
     [Parameter] public double? AriaSetsize { get; set; }
+    [Parameter] public JsonElement? RegisterForm { get; set; }
     [Parameter] public JsonElement? Online { get; set; }
     [Parameter] public string? ResizeMode { get; set; }
     [Parameter] public JsonElement? Mentions { get; set; }
     [Parameter] public JsonElement? TriggerChars { get; set; }
-    [Parameter] public JsonElement? RegisterForm { get; set; }
-    [Parameter] public string? LastAnnouncement { get; set; }
     [Parameter] public bool? UnmaskValue { get; set; }
+    [Parameter] public string? LastAnnouncement { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
@@ -411,13 +411,13 @@ public partial class WarInPlaceEditor : IAsyncDisposable
             ["showOnFocus"] = ShowOnFocus,
             ["ariaPosinset"] = AriaPosinset,
             ["ariaSetsize"] = AriaSetsize,
+            ["registerForm"] = RegisterForm,
             ["online"] = Online,
             ["resizeMode"] = ResizeMode,
             ["mentions"] = Mentions,
             ["triggerChars"] = TriggerChars,
-            ["registerForm"] = RegisterForm,
-            ["lastAnnouncement"] = LastAnnouncement,
             ["unmaskValue"] = UnmaskValue,
+            ["lastAnnouncement"] = LastAnnouncement,
             ["label"] = Label,
             ["locale"] = Locale,
             ["messages"] = Messages,

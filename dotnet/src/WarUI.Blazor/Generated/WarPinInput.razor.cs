@@ -68,14 +68,6 @@ public partial class WarPinInput : IAsyncDisposable
     [Parameter] public string? Shape { get; set; }
     [Parameter] public string? DefaultValue { get; set; }
     [Parameter] public string? Alternative { get; set; }
-    [Parameter] public bool? Revealable { get; set; }
-    [Parameter] public bool? Revealed { get; set; }
-    [Parameter] public string? Label { get; set; }
-    [Parameter] public string? Name { get; set; }
-    [Parameter] public string? Value { get; set; }
-    [Parameter] public bool? Required { get; set; }
-    [Parameter] public bool? Disabled { get; set; }
-    [Parameter] public bool? Readonly { get; set; }
     [Parameter] public JsonElement? HostLabel { get; set; }
     [Parameter] public JsonElement? LabelledBy { get; set; }
     [Parameter] public JsonElement? DescribedBy { get; set; }
@@ -112,6 +104,14 @@ public partial class WarPinInput : IAsyncDisposable
     [Parameter] public string? ResizeMode { get; set; }
     [Parameter] public string? TestId { get; set; }
     [Parameter] public bool? LogEvents { get; set; }
+    [Parameter] public bool? Revealable { get; set; }
+    [Parameter] public bool? Revealed { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Name { get; set; }
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public bool? Required { get; set; }
+    [Parameter] public bool? Disabled { get; set; }
+    [Parameter] public bool? Readonly { get; set; }
     [Parameter] public EventCallback<WarPinInputResendDetail> OnResend { get; set; }
     [Parameter] public EventCallback<WarPinInputExpireDetail> OnExpire { get; set; }
     [Parameter] public EventCallback<WarPinInputLockoutDetail> OnLockout { get; set; }
@@ -173,14 +173,6 @@ public partial class WarPinInput : IAsyncDisposable
         ["shape"] = Shape,
         ["default-value"] = DefaultValue,
         ["alternative"] = Alternative,
-        ["revealable"] = Revealable,
-        ["revealed"] = Revealed,
-        ["label"] = Label,
-        ["name"] = Name,
-        ["value"] = Value,
-        ["required"] = Required,
-        ["disabled"] = Disabled,
-        ["readonly"] = Readonly,
         ["announce"] = Announce,
         ["text-alternative"] = TextAlternative,
         ["keyboard-alternatives"] = KeyboardAlternatives,
@@ -211,6 +203,14 @@ public partial class WarPinInput : IAsyncDisposable
         ["resize-mode"] = ResizeMode,
         ["test-id"] = TestId,
         ["log-events"] = LogEvents,
+        ["revealable"] = Revealable,
+        ["revealed"] = Revealed,
+        ["label"] = Label,
+        ["name"] = Name,
+        ["value"] = Value,
+        ["required"] = Required,
+        ["disabled"] = Disabled,
+        ["readonly"] = Readonly,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -279,14 +279,6 @@ public partial class WarPinInput : IAsyncDisposable
             ["shape"] = Shape,
             ["defaultValue"] = DefaultValue,
             ["alternative"] = Alternative,
-            ["revealable"] = Revealable,
-            ["revealed"] = Revealed,
-            ["label"] = Label,
-            ["name"] = Name,
-            ["value"] = Value,
-            ["required"] = Required,
-            ["disabled"] = Disabled,
-            ["readonly"] = Readonly,
             ["hostLabel"] = HostLabel,
             ["labelledBy"] = LabelledBy,
             ["describedBy"] = DescribedBy,
@@ -323,6 +315,14 @@ public partial class WarPinInput : IAsyncDisposable
             ["resizeMode"] = ResizeMode,
             ["testId"] = TestId,
             ["logEvents"] = LogEvents,
+            ["revealable"] = Revealable,
+            ["revealed"] = Revealed,
+            ["label"] = Label,
+            ["name"] = Name,
+            ["value"] = Value,
+            ["required"] = Required,
+            ["disabled"] = Disabled,
+            ["readonly"] = Readonly,
         });
     }
 

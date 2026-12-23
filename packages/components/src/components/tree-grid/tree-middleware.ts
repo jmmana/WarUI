@@ -4,52 +4,9 @@
  * delay or block an action by not calling next. An optional undo/redo stack
  * records expansion, selection, sort and cell edits; a batch is one step.
  */
-import { devWarn } from '../../base/dev-warn.js';
 import type { WarTreeGrid } from './war-tree-grid.js';
-
-export type GridActionType =
-  | 'expand'
-  | 'collapse'
-  | 'select'
-  | 'sort'
-  | 'edit-start'
-  | 'edit'
-  | 'transaction';
-
-export interface GridAction {
-  type: GridActionType;
-  payload: unknown;
-  source: string;
-}
-export interface MiddlewareContext {
-  getState: WarTreeGrid['getState'];
-  /** Blocks the action with a reason that is announced. */
-  block(reason?: string): false;
-}
-export type Middleware = (
-  action: GridAction,
-  next: (action?: GridAction) => boolean | Promise<boolean>,
-  ctx: MiddlewareContext,
-) => boolean | void | Promise<boolean | void>;
-
-const KIND: Record<string, GridActionType> = {
-  expand: 'expand',
-  collapse: 'collapse',
-  select: 'select',
-  sortChange: 'sort',
-  editStart: 'edit-start',
-  editCommit: 'edit',
-};
-
-interface Step {
-  before: ReturnType<WarTreeGrid['getState']>;
-  after?: ReturnType<WarTreeGrid['getState']>;
-  edits: {
-    id: string;
-    col: string;
-    detail: { oldValue?: unknown; newValue?: unknown };
-  }[];
-}
+import { devWarn } from '../../base/dev-warn.js';
+import { type Middleware, type Step, KIND, type GridAction, type ChainState, type MiddlewareContext, type GridActionType } from './tree-middleware-types.js';
 
 export class TreeMiddleware {
   readonly list: Middleware[] = [];
@@ -90,23 +47,10 @@ export class TreeMiddleware {
     if (!type || this.replaying) return true;
     const track = this.undoEnabled && type !== 'edit-start';
     if (!this.list.length && !track) return true;
-    if (this.depth >= 4) {
-      devWarn(
-        'war-tree-grid',
-        'middleware re-entrancy limit reached; action blocked',
-        true,
-      );
-      return false;
-    }
+    if (this.depth >= 4) return this.blockReentrant();
     const before = track ? this.snapshot() : undefined;
     const reason: { text?: string } = {};
-    const ctx: MiddlewareContext = {
-      getState: (s) => this.grid.getState(s),
-      block: (r) => {
-        reason.text = r;
-        return false;
-      },
-    };
+    const ctx = this.createContext(reason);
     let action: GridAction = {
       type,
       payload,
@@ -116,12 +60,11 @@ export class TreeMiddleware {
       action = a;
       const mw = this.list[i];
       if (!mw) return true;
-      let called = false;
-      let result: boolean | Promise<boolean> = true;
+      const state: ChainState = { called: false, result: true };
       const next = (na?: GridAction): boolean | Promise<boolean> => {
-        called = true;
-        result = chain(i + 1, na ?? a);
-        return result;
+        state.called = true;
+        state.result = chain(i + 1, na ?? a);
+        return state.result;
       };
       this.depth++;
       let out: boolean | void | Promise<boolean | void>;
@@ -130,25 +73,8 @@ export class TreeMiddleware {
       } finally {
         this.depth--;
       }
-      if (out instanceof Promise) {
-        const timer = new Promise<boolean>((resolve) =>
-          setTimeout(() => {
-            if (!called) {
-              devWarn(
-                'war-tree-grid',
-                `middleware did not call next for "${a.type}" within 2000 ms`,
-                true,
-              );
-              resolve(false);
-            }
-          }, 2000),
-        );
-        return Promise.race([
-          out.then(async (v) => (called ? await result : v === true)),
-          timer,
-        ]);
-      }
-      if (!called) {
+      if (out instanceof Promise) return this.awaitAsync(out, a, state);
+      if (!state.called) {
         if (out !== false && reason.text === undefined)
           devWarn(
             'war-tree-grid',
@@ -157,26 +83,74 @@ export class TreeMiddleware {
           );
         return false;
       }
-      return result;
+      return state.result;
     };
-    const done = (ok: boolean): boolean => {
-      if (!ok) {
-        this.lastBlocked = {
-          type,
-          ...(reason.text ? { reason: reason.text } : {}),
-        };
-        this.grid.a11y.say(
-          reason.text ?? `${type} blocked`,
-          'blocked',
-          'assertive',
-        );
-        return false;
-      }
-      if (track && before) this.record(before, action);
-      return true;
-    };
+    const done = (ok: boolean): boolean =>
+      this.finish(ok, type, reason.text, track ? before : undefined, action);
     const res = chain(0, action);
     return res instanceof Promise ? res.then(done) : done(res);
+  }
+
+  /** Warns and blocks an action that re-entered the pipeline too deep. */
+  private blockReentrant(): boolean {
+    devWarn(
+      'war-tree-grid',
+      'middleware re-entrancy limit reached; action blocked',
+      true,
+    );
+    return false;
+  }
+
+  /** Creates the context given to every middleware of one run. */
+  private createContext(reason: { text?: string }): MiddlewareContext {
+    return {
+      getState: (s) => this.grid.getState(s),
+      block: (r) => {
+        reason.text = r;
+        return false;
+      },
+    };
+  }
+
+  /** Waits for an async middleware, blocking when it never calls next. */
+  private awaitAsync(
+    out: Promise<boolean | void>,
+    a: GridAction,
+    state: ChainState,
+  ): Promise<boolean> {
+    const timer = new Promise<boolean>((resolve) =>
+      setTimeout(() => {
+        if (!state.called) {
+          devWarn(
+            'war-tree-grid',
+            `middleware did not call next for "${a.type}" within 2000 ms`,
+            true,
+          );
+          resolve(false);
+        }
+      }, 2000),
+    );
+    return Promise.race([
+      out.then(async (v) => (state.called ? await state.result : v === true)),
+      timer,
+    ]);
+  }
+
+  /** Records a finished action, or reports why it was blocked. */
+  private finish(
+    isOk: boolean,
+    type: string,
+    reason: string | undefined,
+    before: Step['before'] | undefined,
+    action: GridAction,
+  ): boolean {
+    if (!isOk) {
+      this.lastBlocked = { type, ...(reason ? { reason } : {}) };
+      this.grid.a11y.say(reason ?? `${type} blocked`, 'blocked', 'assertive');
+      return false;
+    }
+    if (before) this.record(before, action);
+    return true;
   }
 
   /** Synchronous pipeline run for actions without a guard (transactions). */
@@ -293,3 +267,4 @@ export class TreeMiddleware {
     return true;
   }
 }
+export type { GridActionType, GridAction, MiddlewareContext, Middleware } from './tree-middleware-types.js';

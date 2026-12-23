@@ -26,66 +26,30 @@ export interface AutoCompleteCacheStore<V> extends ResultStore<V> {
   invalidate(match: string | ((key: string) => boolean)): number;
 }
 
-const shared = new Map<string, AutoCompleteCacheStore<unknown>>();
+export const shared = new Map<string, AutoCompleteCacheStore<unknown>>();
 
-/** Clears every named shared cache (tests, logout). */
-export function autoCompleteResetSharedCaches(): void {
-  shared.clear();
-}
-
-/** An adapter over `sessionStorage`-like storage; values must be JSON-serializable. */
-export function autoCompleteStorageAdapter<V>(
-  storage: Pick<
-    Storage,
-    'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'
-  >,
-  prefix = 'war-autocomplete:',
+/** Uses the given adapter, or an LRU cache with the size and ttl options. */
+function createCacheBackend<V>(
+  options: AutoCompleteCacheOptions<V>,
 ): AutoCompleteCacheAdapter<V> {
-  return {
-    get(key) {
-      const raw = storage.getItem(prefix + key);
-      if (raw === null) return undefined;
-      try {
-        return JSON.parse(raw) as V;
-      } catch {
-        return undefined;
-      }
-    },
-    set(key, value) {
-      try {
-        storage.setItem(prefix + key, JSON.stringify(value));
-      } catch {
-        /* quota exceeded: the cache is best effort */
-      }
-    },
-    delete(key) {
-      storage.removeItem(prefix + key);
-    },
-    clear() {
-      for (let i = storage.length - 1; i >= 0; i--) {
-        const k = storage.key(i);
-        if (k?.startsWith(prefix)) storage.removeItem(k);
-      }
-    },
-  };
+  return options.adapter ??
+  new LruCache<V>({
+    ...(options.maxEntries !== undefined
+      ? { maxEntries: options.maxEntries }
+      : {}),
+    ...(options.ttlMs !== undefined ? { ttlMs: options.ttlMs } : {}),
+  });
 }
 
 /** Builds the cache store of `AsyncSource`: LRU + TTL, optional shared namespace and backend. */
-export function autoCompleteCacheStore<V>(
+export function getAutoCompleteCacheStore<V>(
   options: AutoCompleteCacheOptions<V> = {},
 ): AutoCompleteCacheStore<V> {
   const named = options.namespace
     ? (shared.get(options.namespace) as AutoCompleteCacheStore<V> | undefined)
     : undefined;
   if (named) return named;
-  const backend: AutoCompleteCacheAdapter<V> =
-    options.adapter ??
-    new LruCache<V>({
-      ...(options.maxEntries !== undefined
-        ? { maxEntries: options.maxEntries }
-        : {}),
-      ...(options.ttlMs !== undefined ? { ttlMs: options.ttlMs } : {}),
-    });
+  const backend = createCacheBackend(options);
   const keys = new Set<string>();
   const store: AutoCompleteCacheStore<V> = {
     get keys() {
@@ -124,3 +88,5 @@ export function autoCompleteCacheStore<V>(
   if (options.namespace) shared.set(options.namespace, store);
   return store;
 }
+
+export { applyResetSharedCaches as autoCompleteResetSharedCaches, createStorageAdapter as autoCompleteStorageAdapter } from './autocomplete-cache-storage.js';

@@ -7,60 +7,14 @@
  * drawn (after filter and expansion), filtered = nodes matching the filter
  * (equal to total without one), selected = selected nodes.
  */
-import {
-  css,
-  html,
-  nothing,
-  type TemplateResult,
-} from 'lit';
+import { html, nothing, type TemplateResult } from 'lit';
 import { devWarn } from '../../../base/dev-warn.js';
 import { treeFormatNumber } from '../tree-intl.js';
+import { type Snapshot, type StatusBarConfig, type StatusPanel, type TreeStatusProps } from './status/status-types.js';
+export { TREE_STATUS_BUILTINS } from './status/status-types.js';
+export type { StatusPanelContext, StatusPanel, StatusBarConfig, TreeStatusProps } from './status/status-types.js';
+export { styles } from './status/status-styles.js';
 import type { WarTreeGrid } from '../war-tree-grid.js';
-
-export interface StatusPanelContext {
-  api: WarTreeGrid['api'];
-  values: Readonly<Record<string, string>>;
-}
-
-export interface StatusPanel {
-  id: string;
-  label?: string;
-  align?: 'start' | 'center' | 'end';
-  render?: (context: StatusPanelContext) => string | TemplateResult;
-  /** Subscribe to events; the returned function runs on destroy. */
-  onInit?: (api: WarTreeGrid['api'], update: () => void) => (() => void) | void;
-}
-
-export interface StatusBarConfig {
-  panels?: readonly (StatusPanel | string)[];
-  aggregateColumn?: string;
-  debounceMs?: number;
-  ariaLabel?: string;
-}
-
-export interface TreeStatusProps {
-  statusBar?: boolean | StatusBarConfig;
-}
-
-export const TREE_STATUS_BUILTINS = [
-  'total',
-  'visible',
-  'filtered',
-  'selected',
-  'sum',
-  'avg',
-  'loading',
-] as const;
-
-interface Snapshot {
-  total: number;
-  visible: number;
-  filtered: number;
-  selected: number;
-  sum: number | undefined;
-  avg: number | undefined;
-  loading: boolean;
-}
 
 export class TreeStatus {
   private snap: Snapshot | undefined;
@@ -101,7 +55,7 @@ export class TreeStatus {
     ];
     const out: StatusPanel[] = [];
     for (const p of list) {
-      const panel = typeof p === 'string' ? this.builtIn(p) : p;
+      const panel = typeof p === 'string' ? this.getBuiltIn(p) : p;
       if (!panel) {
         devWarn(
           'war-tree-grid',
@@ -114,15 +68,15 @@ export class TreeStatus {
     }
     return out;
   }
-  private builtIn(id: string): StatusPanel | undefined {
+  private getBuiltIn(id: string): StatusPanel | undefined {
     const labels: Record<string, string> = {
-      total: 'Total',
-      visible: 'Visible',
-      filtered: 'Filtered',
-      selected: 'Selected',
-      sum: 'Sum',
-      avg: 'Average',
-      loading: 'Status',
+      total: this.grid.intl.getBuiltInText('ui.total', 'Total'),
+      visible: this.grid.intl.getBuiltInText('ui.visible', 'Visible'),
+      filtered: this.grid.intl.getBuiltInText('ui.filtered', 'Filtered'),
+      selected: this.grid.intl.getBuiltInText('ui.selected', 'Selected'),
+      sum: this.grid.intl.getBuiltInText('ui.sum', 'Sum'),
+      avg: this.grid.intl.getBuiltInText('ui.average', 'Average'),
+      loading: this.grid.intl.getBuiltInText('ui.status', 'Status'),
     };
     if (!(id in labels)) return undefined;
     return {
@@ -247,7 +201,9 @@ export class TreeStatus {
       selected: String(s.selected),
       sum: this.format(s.sum),
       avg: this.format(s.avg),
-      loading: s.loading ? 'Loading…' : 'Ready',
+      loading: s.loading
+        ? this.grid.intl.getBuiltInText('ui.loadingEllipsis', 'Loading…')
+        : this.grid.intl.getBuiltInText('ui.ready', 'Ready'),
     };
   }
   getPanel(
@@ -296,7 +252,7 @@ export class TreeStatus {
       class="status-bar"
       role="status"
       aria-live="polite"
-      aria-label=${this.config?.ariaLabel ?? 'Status bar'}
+      aria-label=${this.config?.ariaLabel ?? this.grid.intl.getBuiltInText('ui.statusBar', 'Status bar')}
     >
       <span class="sb-group">${part('start')}</span>
       <span class="sb-group">${part('center')}</span>
@@ -319,21 +275,3 @@ export function get(host: WarTreeGrid): TreeStatus {
 export function render(host: WarTreeGrid) {
   return get(host).render();
 }
-
-export const styles = css`
-    .status-bar {
-      display: flex;
-      justify-content: space-between;
-      gap: 1rem;
-      padding: 0.25rem 0.5rem;
-      border-block-start: 1px solid var(--_border);
-    }
-    .sb-group {
-      display: flex;
-      gap: 1rem;
-    }
-    .sb-label {
-      opacity: 0.7;
-      margin-inline-end: 0.25rem;
-    }
-`;

@@ -10,6 +10,8 @@
       "import": "./dist/index.js"
     },
     "./tokens.css": "./dist/tokens.css",
+    "./bridge.css": "./dist/bridge.css",
+    "./motion.css": "./dist/motion.css",
     "./themes/*.css": "./dist/themes/*.css"
   },
   "sideEffects": [

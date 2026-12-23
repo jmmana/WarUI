@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import {
-  configureTooltipReliability,
-  registerTooltipFeature,
-  resetTooltipReliability,
-  tooltipMetrics,
+  setTooltipReliability,
+  setTooltipFeature,
+  applyTooltipReliabilityReset,
+  getTooltipMetrics,
   tooltipReferenceStates,
-  tooltipReplay,
+  getTooltipReplay,
 } from './tooltip-reliability.js';
 import { WarTooltip } from './war-tooltip.js';
 // Spanish is an explicit import: the tooltip texts in `es`.
@@ -175,7 +175,7 @@ beforeEach(() => {
 
 afterEach(() => {
   document.body.replaceChildren();
-  resetTooltipReliability();
+  applyTooltipReliabilityReset();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   delete (document as { hidden?: boolean }).hidden;
@@ -427,7 +427,7 @@ test('TOOL-A11-F04: no listeners, observers, frames or timers remain after remov
   expect(signals.every((signal) => signal.aborted)).toBe(true);
   expect(clock.frames).toBe(0);
   expect(clock.timers).toBe(0);
-  expect(tooltipMetrics().instances).toBe(0);
+  expect(getTooltipMetrics().instances).toBe(0);
 });
 
 test('TOOL-A11-F04: re-attaching restores a working tooltip', async () => {
@@ -438,7 +438,7 @@ test('TOOL-A11-F04: re-attaching restores a working tooltip', async () => {
   await settle(tip);
   expect(tip.show()).toBe(true);
   expect(tip.getState()).toMatchObject({ open: true, target: trigger });
-  expect(tooltipMetrics().instances).toBe(1);
+  expect(getTooltipMetrics().instances).toBe(1);
 });
 
 test('TOOL-A11-F04: rapid mounting leaves no registered instances', () => {
@@ -448,7 +448,7 @@ test('TOOL-A11-F04: rapid mounting leaves no registered instances', () => {
     document.body.append(tip);
     tip.remove();
   }
-  const metrics = tooltipMetrics();
+  const metrics = getTooltipMetrics();
   expect(metrics.instances).toBe(0);
 });
 
@@ -493,7 +493,7 @@ test('TOOL-A11-F05: start-up cost per instance is measured and shared state stay
   let ticks = 0;
   const clock = { ...fakeClock(), now: () => ticks++ };
   for (let i = 0; i < 200; i++) await add({ clock });
-  const metrics = tooltipMetrics();
+  const metrics = getTooltipMetrics();
   expect(metrics.instances).toBe(200);
   expect(metrics.perInstanceMs).toBeGreaterThan(0);
   expect(metrics.perInstanceMs).toBe(metrics.startupMs / 200);
@@ -530,15 +530,15 @@ test('TOOL-A11-F05: hundreds of instances share one observer', async () => {
   document.body.append(stage);
   for (let i = 0; i < 200; i++)
     await add({ resizeMode: 'container', minSize: 100 }, stage);
-  expect(tooltipMetrics().observersCreated).toBe(1);
+  expect(getTooltipMetrics().observersCreated).toBe(1);
   const created = FakeObserver.created.filter((o) => o.observed.has(stage));
   expect(created).toHaveLength(1);
   expect(created[0]!.observed.size).toBe(1);
   document.body.replaceChildren();
-  resetTooltipReliability();
+  applyTooltipReliabilityReset();
   for (let i = 0; i < 5; i++)
     await add({ resizeMode: 'container', sharedObservers: false });
-  expect(tooltipMetrics().observersCreated).toBe(5);
+  expect(getTooltipMetrics().observersCreated).toBe(5);
 });
 
 test('TOOL-A11-F05: lazy parts keep the accessible description intact', async () => {
@@ -564,7 +564,7 @@ function extremesLoader() {
       ) => list.slice(0, max),
     }),
   );
-  registerTooltipFeature('extremes', loader);
+  setTooltipFeature('extremes', loader);
   return loader;
 }
 
@@ -590,7 +590,7 @@ test('TOOL-A11-F06: rare features load only on first need and only once', async 
 
 test('TOOL-A11-F06: a placeholder is announced politely while loading', async () => {
   let release!: () => void;
-  registerTooltipFeature(
+  setTooltipFeature(
     'extremes',
     () =>
       new Promise((resolve) => {
@@ -624,7 +624,7 @@ test('TOOL-A11-F06: a failed load falls back to the simple view and can be retri
           extremes: (list: readonly never[], max: number) => list.slice(0, max),
         }),
   );
-  registerTooltipFeature('extremes', loader);
+  setTooltipFeature('extremes', loader);
   const errors: unknown[] = [];
   document.addEventListener('war-error', (event) =>
     errors.push((event as CustomEvent).detail),
@@ -917,7 +917,7 @@ test('TOOL-A11-F09: reflow keeps the reading order of the parts', async () => {
 test('TOOL-A11-F09: resize observation is off by default', async () => {
   window.ResizeObserver = FakeObserver as never;
   await add();
-  expect(tooltipMetrics().observersCreated).toBe(0);
+  expect(getTooltipMetrics().observersCreated).toBe(0);
 });
 
 // ---- F10 -----------------------------------------------------------------
@@ -976,7 +976,7 @@ test('TOOL-A11-F10: hooks can be removed per element and for production builds',
   expect(off.tip.eventLog).toEqual([]);
   const on = await add();
   expect(panelOf(on.tip).hasAttribute('data-testid')).toBe(true);
-  configureTooltipReliability({ production: true });
+  setTooltipReliability({ production: true });
   on.tip.requestUpdate();
   await settle(on.tip);
   expect(panelOf(on.tip).hasAttribute('data-testid')).toBe(false);
@@ -1121,7 +1121,7 @@ test('TOOL-A11-F12: the panel is off by default and in production', async () => 
   const off = await add({ perf: true });
   await settle(off.tip);
   expect(part(off.tip, 'diagnostics')).toBeNull();
-  configureTooltipReliability({ production: true });
+  setTooltipReliability({ production: true });
   const prod = await add({ perf: true, diagnosticsPanel: true });
   await settle(prod.tip);
   expect(part(prod.tip, 'diagnostics')).toBeNull();
@@ -1147,13 +1147,13 @@ test('TOOL-A11-F12: the panel is a labelled region that works from the keyboard'
 });
 
 test('TOOL-A11-F12: failing seeds replay the same order and logs stay bounded', async () => {
-  expect(tooltipReplay(42).map((s) => s.id)).toEqual(
-    tooltipReplay(42).map((s) => s.id),
+  expect(getTooltipReplay(42).map((s) => s.id)).toEqual(
+    getTooltipReplay(42).map((s) => s.id),
   );
-  expect(tooltipReplay(1).map((s) => s.id)).not.toEqual(
-    tooltipReplay(2).map((s) => s.id),
+  expect(getTooltipReplay(1).map((s) => s.id)).not.toEqual(
+    getTooltipReplay(2).map((s) => s.id),
   );
-  expect(tooltipReplay(7)).toHaveLength(tooltipReferenceStates.length);
+  expect(getTooltipReplay(7)).toHaveLength(tooltipReferenceStates.length);
   const clock = fakeClock();
   const { tip } = await add({ clock, perf: true });
   for (let i = 0; i < 120; i++) {

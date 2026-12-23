@@ -1,13 +1,16 @@
+import { getAutocompleteHost } from './autocomplete-host.js';
+import { isOptionMatches } from './autocomplete-values-validation.js';
 import type { WarAutocomplete } from './war-autocomplete.js';
 import { registerAutoCompleteFeature } from './autocomplete-features.js';
 
 import {
   AutoCompleteAsyncValidation,
   autoCompleteSchemaValidator,
-  autoCompleteValidate,
+  getAutoCompleteValidate,
 } from './autocomplete-validation.js';
 import type { AutoCompleteValidationError } from './autocomplete-validation.js';
-export function errors(
+/** Returns errors for the autocomplete. */
+export function getErrors(
   h: WarAutocomplete,
 ): readonly AutoCompleteValidationError[] {
   const values = h.multiple
@@ -16,13 +19,13 @@ export function errors(
       ? []
       : [h['model'].value];
   return [
-    ...autoCompleteValidate(
+    ...getAutoCompleteValidate(
       {
         required: h.required,
         ...(h.pattern ? { pattern: h.pattern } : {}),
         ...(h.patternMessage ? { patternMessage: h.patternMessage } : {}),
         mustMatch: h.mustMatch,
-        optionMatch: h['optionMatches'](),
+        optionMatch: isOptionMatches(getAutocompleteHost(h)),
         ...((h.minItems ?? h.minSelected) !== undefined
           ? { minItems: h.minItems ?? h.minSelected }
           : {}),
@@ -58,7 +61,8 @@ export function errors(
   ];
 }
 
-export function revalidate(
+/** Applies revalidation for the autocomplete. */
+export function applyRevalidation(
   h: WarAutocomplete,
 ): readonly AutoCompleteValidationError[] {
   if (h.asyncValidators?.length) {
@@ -68,7 +72,7 @@ export function revalidate(
       h.asyncDebounce,
       { ...(h.validationMessages ?? {}) },
     );
-    h['asyncPending'] = true;
+    h['isAsyncPending'] = true;
     void h['asyncRun']
       .run({
         text: h['model'].inputValue,
@@ -80,7 +84,7 @@ export function revalidate(
       })
       .then((res) => {
         if (res === undefined) return;
-        h['asyncPending'] = false;
+        h['isAsyncPending'] = false;
         h['asyncErrors'] = res;
         h['emit']('validity-change', { errors: h.errors });
         h.requestUpdate();
@@ -91,4 +95,4 @@ export function revalidate(
   return h.errors;
 }
 
-registerAutoCompleteFeature('validation', { errors, revalidate });
+registerAutoCompleteFeature('validation', { getErrors, applyRevalidation });

@@ -99,39 +99,7 @@ export function watchSpinnerConfig(
   }
   let watcher = docWatchers.get(doc);
   if (!watcher) {
-    const docListeners = new Set<() => void>();
-    const fire = (): void => {
-      for (const item of [...docListeners]) item();
-    };
-    listeners.add(fire);
-    let observer: MutationObserver | undefined;
-    if (typeof MutationObserver === 'function' && doc.documentElement) {
-      observer = new MutationObserver((records) => {
-        for (const record of records) {
-          if (
-            record.type === 'attributes' &&
-            record.target instanceof Element &&
-            record.target.localName === 'war-ui-config'
-          ) {
-            fire();
-            return;
-          }
-        }
-      });
-      observer.observe(doc.documentElement, {
-        attributes: true,
-        attributeFilter: [...SPINNER_CONFIG_ATTRS],
-        subtree: true,
-      });
-    }
-    watcher = {
-      listeners: docListeners,
-      observer,
-      observed: new WeakSet<Element>(),
-      unsubscribeDirect: () => {
-        listeners.delete(fire);
-      },
-    };
+    watcher = createSpinnerDocWatcher(doc);
     docWatchers.set(doc, watcher);
   }
   watcher.listeners.add(listener);
@@ -205,4 +173,41 @@ export function spinnerProviderValues(host: Element): WarSpinnerProviderValues {
     }
   }
   return { ...merged, i18n };
+}
+
+/** Creates the watcher that fires the listeners when a config element changes. */
+function createSpinnerDocWatcher(doc: Document): ConfigWatcher {
+  const docListeners = new Set<() => void>();
+  const fire = (): void => {
+    for (const item of [...docListeners]) item();
+  };
+  listeners.add(fire);
+  let observer: MutationObserver | undefined;
+  if (typeof MutationObserver === 'function' && doc.documentElement) {
+    observer = new MutationObserver((records) => {
+      for (const record of records) {
+        if (
+          record.type === 'attributes' &&
+          record.target instanceof Element &&
+          record.target.localName === 'war-ui-config'
+        ) {
+          fire();
+          return;
+        }
+      }
+    });
+    observer.observe(doc.documentElement, {
+      attributes: true,
+      attributeFilter: [...SPINNER_CONFIG_ATTRS],
+      subtree: true,
+    });
+  }
+  return {
+    listeners: docListeners,
+    observer,
+    observed: new WeakSet<Element>(),
+    unsubscribeDirect: () => {
+      listeners.delete(fire);
+    },
+  };
 }

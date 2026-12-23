@@ -21,38 +21,66 @@ public partial class WarSwitch : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public bool? Checked { get; set; }
-    [Parameter] public JsonElement? DefaultChecked { get; set; }
-    [Parameter] public bool? Indeterminate { get; set; }
-    [Parameter] public bool? TriState { get; set; }
-    [Parameter] public string? Cycle { get; set; }
-    [Parameter] public string? ResolveMode { get; set; }
-    [Parameter] public string? Value { get; set; }
-    [Parameter] public JsonElement? OnValue { get; set; }
-    [Parameter] public JsonElement? OffValue { get; set; }
-    [Parameter] public JsonElement? UnsetValue { get; set; }
-    [Parameter] public string? Name { get; set; }
-    [Parameter] public bool? Disabled { get; set; }
-    [Parameter] public bool? ReadOnly { get; set; }
-    [Parameter] public string? Reason { get; set; }
-    [Parameter] public bool? ShowReason { get; set; }
-    [Parameter] public bool? Required { get; set; }
-    [Parameter] public bool? Invalid { get; set; }
-    [Parameter] public string? Error { get; set; }
-    [Parameter] public string? ValidateOn { get; set; }
-    [Parameter] public bool? Controlled { get; set; }
-    [Parameter] public string? Group { get; set; }
-    [Parameter] public string? GroupLabel { get; set; }
-    [Parameter] public string? ConfirmChange { get; set; }
-    [Parameter] public string? ConfirmMessage { get; set; }
-    [Parameter] public JsonElement? ConfirmHandler { get; set; }
-    [Parameter] public string? Density { get; set; }
-    [Parameter] public string? OnLabel { get; set; }
-    [Parameter] public string? OffLabel { get; set; }
-    [Parameter] public string? OnIcon { get; set; }
-    [Parameter] public string? OffIcon { get; set; }
-    [Parameter] public string? LabelPosition { get; set; }
-    [Parameter] public string? Description { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public string? Adapter { get; set; }
+    [Parameter] public JsonElement? CustomAdapter { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? NumberFormat { get; set; }
+    [Parameter] public JsonElement? Count { get; set; }
+    [Parameter] public JsonElement? CountForms { get; set; }
+    [Parameter] public JsonElement? DateFormat { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? Bidi { get; set; }
+    [Parameter] public JsonElement? Amount { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public JsonElement? Collator { get; set; }
+    [Parameter] public bool? Abbreviate { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public string? WritingMode { get; set; }
+    [Parameter] public double? LineHeight { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public string? Brand { get; set; }
+    [Parameter] public string? Palette { get; set; }
+    [Parameter] public double? FontScale { get; set; }
+    [Parameter] public JsonElement? Tokens { get; set; }
+    [Parameter] public string? AnnounceLevel { get; set; }
+    [Parameter] public bool? TextAlternative { get; set; }
+    [Parameter] public bool? ShowOnFocus { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public bool? TouchTargets { get; set; }
+    [Parameter] public bool? Ssr { get; set; }
+    [Parameter] public bool? Progressive { get; set; }
+    [Parameter] public string? ConflictRule { get; set; }
+    [Parameter] public double? UpdatedAt { get; set; }
+    [Parameter] public bool? LazyParts { get; set; }
+    [Parameter] public bool? Print { get; set; }
+    [Parameter] public JsonElement? FailSafe { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public string? Keymap { get; set; }
+    [Parameter] public bool? EnterToggles { get; set; }
+    [Parameter] public bool? Draggable { get; set; }
+    [Parameter] public double? FlickVelocity { get; set; }
+    [Parameter] public bool? HoldToToggle { get; set; }
+    [Parameter] public double? HoldDuration { get; set; }
+    [Parameter] public double? Debounce { get; set; }
+    [Parameter] public double? Lock { get; set; }
+    [Parameter] public JsonElement? BeforeChange { get; set; }
+    [Parameter] public bool? States { get; set; }
+    [Parameter] public bool? Haptics { get; set; }
+    [Parameter] public bool? Sound { get; set; }
+    [Parameter] public string? Shortcut { get; set; }
+    [Parameter] public double? TouchTarget { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public string? Tone { get; set; }
+    [Parameter] public double? RenderBudget { get; set; }
+    [Parameter] public double? MaxPoints { get; set; }
+    [Parameter] public string? EmptyContent { get; set; }
+    [Parameter] public string? ResizeMode { get; set; }
+    [Parameter] public double? MinSize { get; set; }
+    [Parameter] public bool? ShowDiagnostics { get; set; }
     [Parameter] public string? Color { get; set; }
     [Parameter] public string? Shape { get; set; }
     [Parameter] public JsonElement? ThumbTemplate { get; set; }
@@ -85,66 +113,38 @@ public partial class WarSwitch : IAsyncDisposable
     [Parameter] public bool? SyncTabs { get; set; }
     [Parameter] public bool? OfflineQueue { get; set; }
     [Parameter] public bool? Optimistic { get; set; }
-    [Parameter] public bool? Ssr { get; set; }
-    [Parameter] public bool? Progressive { get; set; }
-    [Parameter] public string? ConflictRule { get; set; }
-    [Parameter] public double? UpdatedAt { get; set; }
-    [Parameter] public bool? LazyParts { get; set; }
-    [Parameter] public bool? Print { get; set; }
-    [Parameter] public JsonElement? FailSafe { get; set; }
-    [Parameter] public string? TimeZone { get; set; }
-    [Parameter] public string? Locale { get; set; }
-    [Parameter] public string? Keymap { get; set; }
-    [Parameter] public bool? EnterToggles { get; set; }
-    [Parameter] public bool? Draggable { get; set; }
-    [Parameter] public double? FlickVelocity { get; set; }
-    [Parameter] public bool? HoldToToggle { get; set; }
-    [Parameter] public double? HoldDuration { get; set; }
-    [Parameter] public double? Debounce { get; set; }
-    [Parameter] public double? Lock { get; set; }
-    [Parameter] public JsonElement? BeforeChange { get; set; }
-    [Parameter] public bool? States { get; set; }
-    [Parameter] public bool? Haptics { get; set; }
-    [Parameter] public bool? Sound { get; set; }
-    [Parameter] public string? Shortcut { get; set; }
-    [Parameter] public double? TouchTarget { get; set; }
-    [Parameter] public string? Size { get; set; }
-    [Parameter] public string? Tone { get; set; }
-    [Parameter] public double? RenderBudget { get; set; }
-    [Parameter] public double? MaxPoints { get; set; }
-    [Parameter] public string? EmptyContent { get; set; }
-    [Parameter] public string? ResizeMode { get; set; }
-    [Parameter] public double? MinSize { get; set; }
-    [Parameter] public bool? ShowDiagnostics { get; set; }
-    [Parameter] public JsonElement? Clock { get; set; }
-    [Parameter] public string? Adapter { get; set; }
-    [Parameter] public JsonElement? CustomAdapter { get; set; }
-    [Parameter] public JsonElement? Messages { get; set; }
-    [Parameter] public JsonElement? NumberFormat { get; set; }
-    [Parameter] public JsonElement? Count { get; set; }
-    [Parameter] public JsonElement? CountForms { get; set; }
-    [Parameter] public JsonElement? DateFormat { get; set; }
-    [Parameter] public string? Calendar { get; set; }
-    [Parameter] public string? NumberingSystem { get; set; }
-    [Parameter] public string? Bidi { get; set; }
-    [Parameter] public JsonElement? Amount { get; set; }
-    [Parameter] public string? Currency { get; set; }
-    [Parameter] public string? Unit { get; set; }
-    [Parameter] public JsonElement? Collator { get; set; }
-    [Parameter] public bool? Abbreviate { get; set; }
-    [Parameter] public bool? PseudoLocale { get; set; }
-    [Parameter] public string? WritingMode { get; set; }
-    [Parameter] public double? LineHeight { get; set; }
-    [Parameter] public JsonElement? Theme { get; set; }
-    [Parameter] public string? Brand { get; set; }
-    [Parameter] public string? Palette { get; set; }
-    [Parameter] public double? FontScale { get; set; }
-    [Parameter] public JsonElement? Tokens { get; set; }
-    [Parameter] public string? AnnounceLevel { get; set; }
-    [Parameter] public bool? TextAlternative { get; set; }
-    [Parameter] public bool? ShowOnFocus { get; set; }
-    [Parameter] public string? Motion { get; set; }
-    [Parameter] public bool? TouchTargets { get; set; }
+    [Parameter] public bool? Checked { get; set; }
+    [Parameter] public JsonElement? DefaultChecked { get; set; }
+    [Parameter] public bool? Indeterminate { get; set; }
+    [Parameter] public bool? TriState { get; set; }
+    [Parameter] public string? Cycle { get; set; }
+    [Parameter] public string? ResolveMode { get; set; }
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public JsonElement? OnValue { get; set; }
+    [Parameter] public JsonElement? OffValue { get; set; }
+    [Parameter] public JsonElement? UnsetValue { get; set; }
+    [Parameter] public string? Name { get; set; }
+    [Parameter] public bool? Disabled { get; set; }
+    [Parameter] public bool? ReadOnly { get; set; }
+    [Parameter] public string? Reason { get; set; }
+    [Parameter] public bool? ShowReason { get; set; }
+    [Parameter] public bool? Required { get; set; }
+    [Parameter] public bool? Invalid { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public string? ValidateOn { get; set; }
+    [Parameter] public bool? Controlled { get; set; }
+    [Parameter] public string? Group { get; set; }
+    [Parameter] public string? GroupLabel { get; set; }
+    [Parameter] public string? ConfirmChange { get; set; }
+    [Parameter] public string? ConfirmMessage { get; set; }
+    [Parameter] public JsonElement? ConfirmHandler { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? OnLabel { get; set; }
+    [Parameter] public string? OffLabel { get; set; }
+    [Parameter] public string? OnIcon { get; set; }
+    [Parameter] public string? OffIcon { get; set; }
+    [Parameter] public string? LabelPosition { get; set; }
+    [Parameter] public string? Description { get; set; }
     [Parameter] public EventCallback<WarSwitchKeyDetail> OnKey { get; set; }
     [Parameter] public EventCallback<WarSwitchAnnounceDetail> OnAnnounce { get; set; }
     [Parameter] public EventCallback<JsonElement> OnError { get; set; }
@@ -162,62 +162,24 @@ public partial class WarSwitch : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
-        ["checked"] = Checked,
-        ["indeterminate"] = Indeterminate,
-        ["tri-state"] = TriState,
-        ["cycle"] = Cycle,
-        ["resolve-mode"] = ResolveMode,
-        ["value"] = Value,
-        ["name"] = Name,
-        ["disabled"] = Disabled,
-        ["readonly"] = ReadOnly,
-        ["reason"] = Reason,
-        ["show-reason"] = ShowReason,
-        ["required"] = Required,
-        ["invalid"] = Invalid,
-        ["error"] = Error,
-        ["validate-on"] = ValidateOn,
-        ["controlled"] = Controlled,
-        ["group"] = Group,
-        ["group-label"] = GroupLabel,
-        ["confirm-change"] = ConfirmChange,
-        ["confirm-message"] = ConfirmMessage,
-        ["density"] = Density,
-        ["on-label"] = OnLabel,
-        ["off-label"] = OffLabel,
-        ["on-icon"] = OnIcon,
-        ["off-icon"] = OffIcon,
-        ["label-position"] = LabelPosition,
-        ["description"] = Description,
-        ["color"] = Color,
-        ["shape"] = Shape,
-        ["loading"] = Loading,
-        ["variant"] = Variant,
-        ["options"] = Options,
-        ["animation"] = Animation,
-        ["duration"] = Duration,
-        ["tooltip"] = Tooltip,
-        ["help-text"] = HelpText,
-        ["legend"] = Legend,
-        ["master"] = Master,
-        ["depends-on"] = DependsOn,
-        ["exclusive"] = Exclusive,
-        ["filter"] = Filter,
-        ["show-modified"] = ShowModified,
-        ["modified-label"] = ModifiedLabel,
-        ["locked"] = Locked,
-        ["lock-reason"] = LockReason,
-        ["schedule"] = Schedule,
-        ["auto-off"] = AutoOff,
-        ["autosave"] = Autosave,
-        ["submit-as"] = SubmitAs,
-        ["conflict"] = Conflict,
-        ["track-history"] = TrackHistory,
-        ["testing"] = Testing,
-        ["persist-key"] = PersistKey,
-        ["sync-tabs"] = SyncTabs,
-        ["offline-queue"] = OfflineQueue,
-        ["optimistic"] = Optimistic,
+        ["adapter"] = Adapter,
+        ["calendar"] = Calendar,
+        ["numbering-system"] = NumberingSystem,
+        ["bidi"] = Bidi,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["abbreviate"] = Abbreviate,
+        ["pseudo-locale"] = PseudoLocale,
+        ["writing-mode"] = WritingMode,
+        ["line-height"] = LineHeight,
+        ["brand"] = Brand,
+        ["palette"] = Palette,
+        ["font-scale"] = FontScale,
+        ["announce-level"] = AnnounceLevel,
+        ["text-alternative"] = TextAlternative,
+        ["show-on-focus"] = ShowOnFocus,
+        ["motion"] = Motion,
+        ["touch-targets"] = TouchTargets,
         ["ssr"] = Ssr,
         ["progressive"] = Progressive,
         ["conflict-rule"] = ConflictRule,
@@ -247,24 +209,62 @@ public partial class WarSwitch : IAsyncDisposable
         ["resize-mode"] = ResizeMode,
         ["min-size"] = MinSize,
         ["show-diagnostics"] = ShowDiagnostics,
-        ["adapter"] = Adapter,
-        ["calendar"] = Calendar,
-        ["numbering-system"] = NumberingSystem,
-        ["bidi"] = Bidi,
-        ["currency"] = Currency,
-        ["unit"] = Unit,
-        ["abbreviate"] = Abbreviate,
-        ["pseudo-locale"] = PseudoLocale,
-        ["writing-mode"] = WritingMode,
-        ["line-height"] = LineHeight,
-        ["brand"] = Brand,
-        ["palette"] = Palette,
-        ["font-scale"] = FontScale,
-        ["announce-level"] = AnnounceLevel,
-        ["text-alternative"] = TextAlternative,
-        ["show-on-focus"] = ShowOnFocus,
-        ["motion"] = Motion,
-        ["touch-targets"] = TouchTargets,
+        ["color"] = Color,
+        ["shape"] = Shape,
+        ["loading"] = Loading,
+        ["variant"] = Variant,
+        ["options"] = Options,
+        ["animation"] = Animation,
+        ["duration"] = Duration,
+        ["tooltip"] = Tooltip,
+        ["help-text"] = HelpText,
+        ["legend"] = Legend,
+        ["master"] = Master,
+        ["depends-on"] = DependsOn,
+        ["exclusive"] = Exclusive,
+        ["filter"] = Filter,
+        ["show-modified"] = ShowModified,
+        ["modified-label"] = ModifiedLabel,
+        ["locked"] = Locked,
+        ["lock-reason"] = LockReason,
+        ["schedule"] = Schedule,
+        ["auto-off"] = AutoOff,
+        ["autosave"] = Autosave,
+        ["submit-as"] = SubmitAs,
+        ["conflict"] = Conflict,
+        ["track-history"] = TrackHistory,
+        ["testing"] = Testing,
+        ["persist-key"] = PersistKey,
+        ["sync-tabs"] = SyncTabs,
+        ["offline-queue"] = OfflineQueue,
+        ["optimistic"] = Optimistic,
+        ["checked"] = Checked,
+        ["indeterminate"] = Indeterminate,
+        ["tri-state"] = TriState,
+        ["cycle"] = Cycle,
+        ["resolve-mode"] = ResolveMode,
+        ["value"] = Value,
+        ["name"] = Name,
+        ["disabled"] = Disabled,
+        ["readonly"] = ReadOnly,
+        ["reason"] = Reason,
+        ["show-reason"] = ShowReason,
+        ["required"] = Required,
+        ["invalid"] = Invalid,
+        ["error"] = Error,
+        ["validate-on"] = ValidateOn,
+        ["controlled"] = Controlled,
+        ["group"] = Group,
+        ["group-label"] = GroupLabel,
+        ["confirm-change"] = ConfirmChange,
+        ["confirm-message"] = ConfirmMessage,
+        ["density"] = Density,
+        ["on-label"] = OnLabel,
+        ["off-label"] = OffLabel,
+        ["on-icon"] = OnIcon,
+        ["off-icon"] = OffIcon,
+        ["label-position"] = LabelPosition,
+        ["description"] = Description,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -289,38 +289,66 @@ public partial class WarSwitch : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["checked"] = Checked,
-            ["defaultChecked"] = DefaultChecked,
-            ["indeterminate"] = Indeterminate,
-            ["triState"] = TriState,
-            ["cycle"] = Cycle,
-            ["resolveMode"] = ResolveMode,
-            ["value"] = Value,
-            ["onValue"] = OnValue,
-            ["offValue"] = OffValue,
-            ["unsetValue"] = UnsetValue,
-            ["name"] = Name,
-            ["disabled"] = Disabled,
-            ["readOnly"] = ReadOnly,
-            ["reason"] = Reason,
-            ["showReason"] = ShowReason,
-            ["required"] = Required,
-            ["invalid"] = Invalid,
-            ["error"] = Error,
-            ["validateOn"] = ValidateOn,
-            ["controlled"] = Controlled,
-            ["group"] = Group,
-            ["groupLabel"] = GroupLabel,
-            ["confirmChange"] = ConfirmChange,
-            ["confirmMessage"] = ConfirmMessage,
-            ["confirmHandler"] = ConfirmHandler,
-            ["density"] = Density,
-            ["onLabel"] = OnLabel,
-            ["offLabel"] = OffLabel,
-            ["onIcon"] = OnIcon,
-            ["offIcon"] = OffIcon,
-            ["labelPosition"] = LabelPosition,
-            ["description"] = Description,
+            ["clock"] = Clock,
+            ["adapter"] = Adapter,
+            ["customAdapter"] = CustomAdapter,
+            ["messages"] = Messages,
+            ["numberFormat"] = NumberFormat,
+            ["count"] = Count,
+            ["countForms"] = CountForms,
+            ["dateFormat"] = DateFormat,
+            ["calendar"] = Calendar,
+            ["numberingSystem"] = NumberingSystem,
+            ["bidi"] = Bidi,
+            ["amount"] = Amount,
+            ["currency"] = Currency,
+            ["unit"] = Unit,
+            ["collator"] = Collator,
+            ["abbreviate"] = Abbreviate,
+            ["pseudoLocale"] = PseudoLocale,
+            ["writingMode"] = WritingMode,
+            ["lineHeight"] = LineHeight,
+            ["theme"] = Theme,
+            ["brand"] = Brand,
+            ["palette"] = Palette,
+            ["fontScale"] = FontScale,
+            ["tokens"] = Tokens,
+            ["announceLevel"] = AnnounceLevel,
+            ["textAlternative"] = TextAlternative,
+            ["showOnFocus"] = ShowOnFocus,
+            ["motion"] = Motion,
+            ["touchTargets"] = TouchTargets,
+            ["ssr"] = Ssr,
+            ["progressive"] = Progressive,
+            ["conflictRule"] = ConflictRule,
+            ["updatedAt"] = UpdatedAt,
+            ["lazyParts"] = LazyParts,
+            ["print"] = Print,
+            ["failSafe"] = FailSafe,
+            ["timeZone"] = TimeZone,
+            ["locale"] = Locale,
+            ["keymap"] = Keymap,
+            ["enterToggles"] = EnterToggles,
+            ["draggable"] = Draggable,
+            ["flickVelocity"] = FlickVelocity,
+            ["holdToToggle"] = HoldToToggle,
+            ["holdDuration"] = HoldDuration,
+            ["debounce"] = Debounce,
+            ["lock"] = Lock,
+            ["beforeChange"] = BeforeChange,
+            ["states"] = States,
+            ["haptics"] = Haptics,
+            ["sound"] = Sound,
+            ["shortcut"] = Shortcut,
+            ["touchTarget"] = TouchTarget,
+            ["size"] = Size,
+            ["tone"] = Tone,
+            ["renderBudget"] = RenderBudget,
+            ["maxPoints"] = MaxPoints,
+            ["emptyContent"] = EmptyContent,
+            ["resizeMode"] = ResizeMode,
+            ["minSize"] = MinSize,
+            ["showDiagnostics"] = ShowDiagnostics,
             ["color"] = Color,
             ["shape"] = Shape,
             ["thumbTemplate"] = ThumbTemplate,
@@ -353,66 +381,38 @@ public partial class WarSwitch : IAsyncDisposable
             ["syncTabs"] = SyncTabs,
             ["offlineQueue"] = OfflineQueue,
             ["optimistic"] = Optimistic,
-            ["ssr"] = Ssr,
-            ["progressive"] = Progressive,
-            ["conflictRule"] = ConflictRule,
-            ["updatedAt"] = UpdatedAt,
-            ["lazyParts"] = LazyParts,
-            ["print"] = Print,
-            ["failSafe"] = FailSafe,
-            ["timeZone"] = TimeZone,
-            ["locale"] = Locale,
-            ["keymap"] = Keymap,
-            ["enterToggles"] = EnterToggles,
-            ["draggable"] = Draggable,
-            ["flickVelocity"] = FlickVelocity,
-            ["holdToToggle"] = HoldToToggle,
-            ["holdDuration"] = HoldDuration,
-            ["debounce"] = Debounce,
-            ["lock"] = Lock,
-            ["beforeChange"] = BeforeChange,
-            ["states"] = States,
-            ["haptics"] = Haptics,
-            ["sound"] = Sound,
-            ["shortcut"] = Shortcut,
-            ["touchTarget"] = TouchTarget,
-            ["size"] = Size,
-            ["tone"] = Tone,
-            ["renderBudget"] = RenderBudget,
-            ["maxPoints"] = MaxPoints,
-            ["emptyContent"] = EmptyContent,
-            ["resizeMode"] = ResizeMode,
-            ["minSize"] = MinSize,
-            ["showDiagnostics"] = ShowDiagnostics,
-            ["clock"] = Clock,
-            ["adapter"] = Adapter,
-            ["customAdapter"] = CustomAdapter,
-            ["messages"] = Messages,
-            ["numberFormat"] = NumberFormat,
-            ["count"] = Count,
-            ["countForms"] = CountForms,
-            ["dateFormat"] = DateFormat,
-            ["calendar"] = Calendar,
-            ["numberingSystem"] = NumberingSystem,
-            ["bidi"] = Bidi,
-            ["amount"] = Amount,
-            ["currency"] = Currency,
-            ["unit"] = Unit,
-            ["collator"] = Collator,
-            ["abbreviate"] = Abbreviate,
-            ["pseudoLocale"] = PseudoLocale,
-            ["writingMode"] = WritingMode,
-            ["lineHeight"] = LineHeight,
-            ["theme"] = Theme,
-            ["brand"] = Brand,
-            ["palette"] = Palette,
-            ["fontScale"] = FontScale,
-            ["tokens"] = Tokens,
-            ["announceLevel"] = AnnounceLevel,
-            ["textAlternative"] = TextAlternative,
-            ["showOnFocus"] = ShowOnFocus,
-            ["motion"] = Motion,
-            ["touchTargets"] = TouchTargets,
+            ["checked"] = Checked,
+            ["defaultChecked"] = DefaultChecked,
+            ["indeterminate"] = Indeterminate,
+            ["triState"] = TriState,
+            ["cycle"] = Cycle,
+            ["resolveMode"] = ResolveMode,
+            ["value"] = Value,
+            ["onValue"] = OnValue,
+            ["offValue"] = OffValue,
+            ["unsetValue"] = UnsetValue,
+            ["name"] = Name,
+            ["disabled"] = Disabled,
+            ["readOnly"] = ReadOnly,
+            ["reason"] = Reason,
+            ["showReason"] = ShowReason,
+            ["required"] = Required,
+            ["invalid"] = Invalid,
+            ["error"] = Error,
+            ["validateOn"] = ValidateOn,
+            ["controlled"] = Controlled,
+            ["group"] = Group,
+            ["groupLabel"] = GroupLabel,
+            ["confirmChange"] = ConfirmChange,
+            ["confirmMessage"] = ConfirmMessage,
+            ["confirmHandler"] = ConfirmHandler,
+            ["density"] = Density,
+            ["onLabel"] = OnLabel,
+            ["offLabel"] = OffLabel,
+            ["onIcon"] = OnIcon,
+            ["offIcon"] = OffIcon,
+            ["labelPosition"] = LabelPosition,
+            ["description"] = Description,
         });
     }
 

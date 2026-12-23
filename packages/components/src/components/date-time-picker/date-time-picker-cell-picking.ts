@@ -1,0 +1,239 @@
+import { representative, resolveViews, viewLadder } from '@warlockcode/warui-core/datetime/period';
+import type { ViewName } from '@warlockcode/warui-core/datetime/period';
+import { partsToWall, wallParts } from '@warlockcode/warui-core/datetime/zone';
+import type { DateTimePickerHost } from './date-time-picker-host.js';
+import { dayProblem, dayWall, isoDay } from './day-rules.js';
+import type { WarDateTimePickerSelectionSource } from './multi-selection.js';
+import { getAdvancedEdge, getReselectedRange } from './range-pick-rules.js';
+import { EMPTY_RANGE, rangeViolation } from './range-selection.js';
+import { getPickedRange } from './range-picking.js';
+import type { WarDateTimePickerRange } from './range-selection.js';
+import { handleRules, handleViewConfig } from './date-time-picker-constraints.js';
+import { getMultiplePeriods, getPeriodOptions, handleChangeView, handlePeriodKey } from './date-time-picker-periods.js';
+import { handlePeriodSpan, handlePickPeriodDay, handleSameUnit } from './date-time-picker-period-picking.js';
+import { handlePickDates } from './date-time-picker-day-selection.js';
+import { handlePickGesture } from './date-time-picker-pick-gestures.js';
+import { handleSelectedWall } from './date-time-picker-formatting.js';
+import { handleMarkDirty, syncForm, syncRefresh } from './date-time-picker-form-state.js';
+import { handleApi } from './date-time-picker-api-events.js';
+import { handleShiftPanesForPick } from './date-time-picker-pane-shift.js';
+import { handleRangeRules } from './date-time-picker-range-validation.js';
+import { handleSpanProblem } from './date-time-picker-span-check.js';
+
+/** Keeps or moves the cursor when an outside-month day is picked. */
+function handleAdjacentMonthPick(host: DateTimePickerHost, before: number, wall: number): void {
+  const a = wallParts(before);
+  const b = wallParts(wall);
+  if (a.year === b.year && a.month === b.month) return;
+  if (!host.navigateOnAdjacentSelect) {
+    host.cursor = before;
+    return;
+  }
+  queueMicrotask(() => {
+    host.pendingFocus = true;
+    host.emit('view-change', {
+      view: 'day',
+      previousView: 'day',
+      reason: 'adjacent-select',
+      year: b.year,
+      month: b.month,
+    });
+  });
+}
+
+/** Picks a period key, extending from the anchor with Shift. */
+function resolvePeriodCell(host: DateTimePickerHost, wall: number, source: WarDateTimePickerSelectionSource, event?: MouseEvent): void {
+  const key = handlePeriodKey(host, wall);
+  if (host.modifierSelection && event?.shiftKey && host.anchorDay)
+    handlePickDates(host, handlePeriodSpan(host, host.anchorDay, key), source, false);
+  else {
+    handlePickDates(host, [key], source, true);
+    host.anchorDay = key;
+  }
+}
+
+/** Clears the selection when the picked cell is the current one. */
+function handleDeselectCell(host: DateTimePickerHost, source: WarDateTimePickerSelectionSource): void {
+  if (!host.handleVetted(null, source)) return;
+  host.draft = undefined;
+  handleMarkDirty(host);
+  handleApi(host, 'clear').input(null, { source: 'selection' });
+  host.editing = undefined;
+  syncRefresh(host);
+}
+
+/** Commits a picked day in date or datetime mode, keeping the time part. */
+function applyDayCell(host: DateTimePickerHost, wall: number): void {
+  const p = wallParts(wall);
+  if (host.commitMode === 'confirm') {
+    const base = host.draft ?? handleSelectedWall(host);
+    const t = base === undefined ? undefined : wallParts(base);
+    host.draft = partsToWall({
+      year: p.year,
+      month: p.month,
+      day: p.day,
+      hour: t?.hour ?? 0,
+      minute: t?.minute ?? 0,
+      second: t?.second ?? 0,
+      millisecond: t?.millisecond ?? 0,
+    });
+    return;
+  }
+  handleApi(host, 'select').selectDate(
+    { year: p.year, month: p.month, day: p.day },
+    'selection',
+  );
+  host.editing = undefined;
+  syncRefresh(host);
+}
+
+/** Commits a picked month, quarter, year or decade period. */
+function applyPeriodCell(host: DateTimePickerHost, wall: number): void {
+  const unit = host.mode;
+  const anchor =
+    (unit === 'month'
+      ? host.monthValueAnchor
+      : unit === 'year'
+        ? host.yearValueAnchor
+        : unit === 'decade'
+          ? host.decadeValueAnchor
+          : undefined) ?? host.periodValue;
+  const target = representative(unit, wall, anchor, getPeriodOptions(host));
+  if (host.commitMode === 'confirm') host.draft = target;
+  else {
+    host.applyWall(target, 'selection');
+    host.editing = undefined;
+    syncRefresh(host);
+  }
+}
+
+/** Drills from a coarse cell down to the next finer view. */
+function handleDrillDownFromCell(host: DateTimePickerHost, view: ViewName, wall: number): void {
+  const finer = viewLadder(host.mode)[viewLadder(host.mode).indexOf(view) - 1];
+  if (!finer) return;
+  handleChangeView(host, finer, 'drill-down');
+  host.emit('drill-down', { from: view, to: finer, date: new Date(wall) });
+}
+
+/** Executes pickCell for WarDateTimePicker. */
+export function handlePickCell(host: DateTimePickerHost, view: ViewName, wall: number, event?: MouseEvent): void {
+  if (view === 'day' && !host.locked) host.relativeValue = undefined;
+  const views = resolveViews(host.mode, handleViewConfig(host));
+  const before = host.cursor;
+  host.cursor = wall;
+  if (view === 'day' && views.minView === 'day')
+    handleAdjacentMonthPick(host, before, wall);
+  if (view !== views.minView) return handleDrillDownFromCell(host, view, wall);
+  if (host.locked) return;
+  if (view === 'day' && dayProblem(wall, handleRules(host))) return;
+  if (view === 'day' && handlePickGesture(host, wall, event)) return;
+  const source = event && event.detail > 0 ? 'pointer' : 'keyboard';
+  if (getMultiplePeriods(host)) return resolvePeriodCell(host, wall, source, event);
+  if (view === 'day' && host.selection === 'range')
+    return host.handlePickRangeDay(wall, source);
+  const current = host.draft ?? handleSelectedWall(host);
+  if (
+    host.allowDeselect &&
+    current !== undefined &&
+    handleSameUnit(host, view, current, wall)
+  )
+    return handleDeselectCell(host, source);
+  const checked = host.handleVetted(isoDay(wall), source);
+  if (!checked) return;
+  if (checked.value !== isoDay(wall)) {
+    const replaced =
+      typeof checked.value === 'string' ? dayWall(checked.value) : undefined;
+    if (replaced === undefined) return;
+    wall = replaced;
+  }
+  if (host.mode === 'date' || host.mode === 'datetime') {
+    applyDayCell(host, wall);
+    if (host.mode === 'datetime') {
+      if (host.datetimeLayout === 'tabs' && host.autoAdvanceToTime)
+        host.tab = 'time';
+      return;
+    }
+  } else applyPeriodCell(host, wall);
+  if (host.commitMode === 'immediate' && host.closeOnSelect) host.hide();
+}
+
+/** Starts a range with an open start when the end edge is active. */
+function handleOpenStartPick(host: DateTimePickerHost, current: WarDateTimePickerRange, day: string, source: WarDateTimePickerSelectionSource): boolean {
+  if (!host.allowOpenStart || host.activeEnd !== 'end' || current.start) return false;
+  const vet = host.handleVetted({ start: null, end: day }, source, 'range');
+  if (!vet) return true;
+  host.hoverWall = undefined;
+  host.activeEnd = getAdvancedEdge(host.activeEdgeAdvance, 'end');
+  host.applyRange(vet.value as WarDateTimePickerRange);
+  return true;
+}
+
+/** Moves one edge of a complete range when reselect mode is on. */
+function handleReselectPick(host: DateTimePickerHost, current: WarDateTimePickerRange, day: string, source: WarDateTimePickerSelectionSource): boolean {
+  if (!current.start || !current.end || host.activeEnd || !host.reselectMode)
+    return false;
+  const moved = getReselectedRange(
+    { start: current.start, end: current.end },
+    day,
+    host.reselectMode,
+  );
+  if (!moved || rangeViolation(moved, handleRangeRules(host))) return false;
+  const vet = host.handleVetted(moved, source, 'range');
+  if (!vet) return true;
+  host.hoverWall = undefined;
+  host.applyRange(vet.value as WarDateTimePickerRange);
+  if (host.closeOnSelect || host.closeOnComplete) host.hide();
+  return true;
+}
+
+/** Records a refused range pick and asks for a re-render. */
+function handleRejectRangePick(host: DateTimePickerHost, reason: string, wall: number): void {
+  host.rangeProblem = reason;
+  host.emit('range-invalid', { reason, day: isoDay(wall) });
+  host.requestUpdate();
+}
+
+/** Applies a vetted range and closes or collects it when complete. */
+function applyRangePick(host: DateTimePickerHost, range: WarDateTimePickerRange, source: WarDateTimePickerSelectionSource): void {
+  const checked = host.handleVetted(range, source, 'range');
+  if (!checked) return;
+  host.hoverWall = undefined;
+  host.activeEnd = getAdvancedEdge(host.activeEdgeAdvance, host.activeEnd);
+  host.applyRange(checked.value as WarDateTimePickerRange);
+  if (host.multipleRanges && range.end) {
+    const done = { start: range.start!, end: range.end };
+    if (host.addRange(done))
+      host.applyRange({ start: null, end: null }, false);
+    return;
+  }
+  if (range.end && (host.closeOnSelect || host.closeOnComplete)) host.hide();
+}
+
+/** Executes pickRangeDay for WarDateTimePicker. */
+export function handlePickRangeDay(host: DateTimePickerHost, wall: number, source: WarDateTimePickerSelectionSource = 'api',): void {
+  const current = host.rangeValue ?? EMPTY_RANGE;
+  const day = isoDay(wall);
+  if (handlePickPeriodDay(host, day, source)) return;
+  handleShiftPanesForPick(host, wall, current);
+  if (handleOpenStartPick(host, current, day, source)) return;
+  if (handleReselectPick(host, current, day, source)) return;
+  const reversed = !!current.start && !current.end && day < current.start;
+  if (reversed && host.reversePolicy === 'restart') {
+    host.applyRange({ start: day, end: null });
+    return;
+  }
+  const refused =
+    (reversed && host.reversePolicy === 'reject') ||
+    (host.noSameDay && !current.end && current.start === day);
+  const result = refused
+    ? { range: current, violation: 'order' as const }
+    : getPickedRange(current, day, handleRangeRules(host), host.activeEnd);
+  if (result.violation) {
+    handleRejectRangePick(host, result.violation, wall);
+    syncForm(host);
+    return;
+  }
+  const spanBad = handleSpanProblem(host, result.range);
+  if (spanBad) return handleRejectRangePick(host, spanBad, wall);
+  applyRangePick(host, result.range, source);
+}

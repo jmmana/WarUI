@@ -1,3 +1,5 @@
+export { getMiddlewareChain as composeMiddleware, DebugLog } from './combo-middleware.js';
+
 /** Kinds of internal state transition a state reducer can intercept. */
 export type StateChangeAction =
   | 'open'
@@ -46,29 +48,6 @@ export type WarComboBoxMiddleware = (
   next: () => void,
 ) => void;
 
-/** Runs `list` as an ordered `(ctx, next)` chain ending in `last`. */
-export function composeMiddleware(
-  list: readonly WarComboBoxMiddleware[],
-): (ctx: MiddlewareContext, last: () => void) => void {
-  return (ctx, last) => {
-    const dispatch = (i: number): void => {
-      const layer = list[i];
-      if (!layer) {
-        last();
-        return;
-      }
-      let called = false;
-      layer(ctx, () => {
-        if (called) return;
-        called = true;
-        dispatch(i + 1);
-      });
-      if (!called) ctx.stopped = true;
-    };
-    dispatch(0);
-  };
-}
-
 /** What a plugin gets in `setup`. */
 export interface PluginContext {
   host: HTMLElement & Record<string, unknown>;
@@ -104,47 +83,30 @@ export interface DebugEntry {
   data: unknown;
 }
 
-/** Local-only recorder behind `inspect()`. It never leaves the page. */
-export class DebugLog {
-  entries: DebugEntry[] = [];
-  snapshots: WarComboBoxState[] = [];
-  paused = false;
-  private seq = 0;
+/** Names the group an item belongs to: "Recent" when it was chosen lately. */
+function resolveRecentGroup(
+  host: Record<string, unknown>,
+  item: unknown,
+  recent: readonly unknown[],
+): string {
+  const key = typeof host['textField'] === 'string' ? host['textField'] : '';
+  const raw = (item as Record<string, unknown> | undefined)?.[key] ?? item;
+  const text = typeof raw === 'string' ? raw : JSON.stringify(raw);
+  return recent.includes(text) ? 'Recent' : 'All';
+}
 
-  record(
-    kind: DebugEntry['kind'],
-    name: string,
-    data: unknown,
-  ): DebugEntry | undefined {
-    if (this.paused) return undefined;
-    const entry = { seq: ++this.seq, kind, name, data };
-    this.entries.push(entry);
-    if (this.entries.length > 500) this.entries.shift();
-    return entry;
-  }
-
-  snapshot(state: WarComboBoxState): void {
-    if (this.paused) return;
-    this.snapshots.push({ ...state });
-    if (this.snapshots.length > 100) this.snapshots.shift();
-  }
-
-  clear(): void {
-    this.entries = [];
-    this.snapshots = [];
-  }
-
-  export(): string {
-    return JSON.stringify(
-      { entries: this.entries, snapshots: this.snapshots },
-      null,
-      2,
-    );
-  }
+/** Reads the value that a war-change event added, or the single value. */
+function resolveChangedValue(e: Event): unknown {
+  const detail = (e as CustomEvent<{ value: unknown; added?: unknown[] }>)
+    .detail;
+  const list: unknown[] | undefined = Array.isArray(detail.value)
+    ? (detail.value as unknown[])
+    : undefined;
+  return list ? (detail.added?.[0] ?? list.at(-1)) : detail.value;
 }
 
 /** Reference plugin: pins what was chosen recently into a "Recent" group. */
-export function recentSelections(
+export function getRecentSelections(
   options: {
     max?: number;
     storage?: 'memory' | 'localStorage';
@@ -167,23 +129,10 @@ export function recentSelections(
         }
       }
       const previous: unknown = host.groupBy;
-      const label = (item: unknown): string => {
-        const key = typeof host.textField === 'string' ? host.textField : '';
-        const raw =
-          (item as Record<string, unknown> | undefined)?.[key] ?? item;
-        const text = typeof raw === 'string' ? raw : JSON.stringify(raw);
-        return recent.includes(text) ? 'Recent' : 'All';
-      };
-      host.groupBy = label;
+      host.groupBy = (item: unknown): string =>
+        resolveRecentGroup(host, item, recent);
       const remember = (e: Event): void => {
-        const detail = (e as CustomEvent<{ value: unknown; added?: unknown[] }>)
-          .detail;
-        const list: unknown[] | undefined = Array.isArray(detail.value)
-          ? (detail.value as unknown[])
-          : undefined;
-        const value: unknown = list
-          ? (detail.added?.[0] ?? list.at(-1))
-          : detail.value;
+        const value = resolveChangedValue(e);
         if (value === null || value === undefined) return;
         recent = [value, ...recent.filter((v) => v !== value)].slice(0, max);
         if (options.storage === 'localStorage')
@@ -213,3 +162,6 @@ export function groupCollapse(): WarComboBoxPlugin {
     },
   });
 }
+
+/** Keeps the public name `recentSelections` for existing imports. */
+export { getRecentSelections as recentSelections };

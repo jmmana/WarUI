@@ -2,11 +2,12 @@
 import { html, nothing } from 'lit';
 
 type Host = Record<string, any>;
+/** Renders the value. */
 export function render(host: Host) {
-  const all = host.clean(host.breadcrumbs);
+  const all = host.getClean(host.breadcrumbs);
   if (!all.length) return nothing;
   // On narrow bars only the parent of the current page is kept.
-  const crumbs = host.narrow && all.length > 1 ? [all.at(-2)!] : all;
+  const crumbs = host.isNarrow && all.length > 1 ? [all.at(-2)!] : all;
   return html`<nav part="row" aria-label="Breadcrumb">
     <ol part="breadcrumbs">
       ${crumbs.map(

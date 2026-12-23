@@ -55,8 +55,86 @@ interface HostInternals {
   zoomOut(): void;
 }
 
-export function render(host: WarRangeSlider) {
-  const self = host as unknown as HostInternals;
+interface ButtonOptions {
+  pressed?: boolean;
+  name?: string;
+  part?: string;
+}
+
+/** Renders one tool button that is disabled together with the slider. */
+function renderButton(
+  self: HostInternals,
+  label: string,
+  run: () => void,
+  options: ButtonOptions = {},
+) {
+  return html`<button
+    type="button"
+    part=${options.part ?? 'button'}
+    aria-pressed=${
+      options.pressed === undefined ? nothing : String(options.pressed)
+    }
+    aria-label=${options.name ?? nothing}
+    ?disabled=${self.disabled || self.disabledByForm}
+    @click=${run}
+  >
+    ${label}
+  </button>`;
+}
+
+/** Renders the text inputs that mirror each thumb value. */
+function renderInputs(self: HostInternals) {
+  if (!self.inputs) return nothing;
+  return html`<div class="tools">
+    ${self.points.map(
+      (_, i) =>
+        html`<input
+          part="input"
+          aria-label=${self.thumbName(i)}
+          type=${
+            self.type === 'date'
+              ? 'date'
+              : self.type === 'time'
+                ? 'time'
+                : 'text'
+          }
+          inputmode=${
+            self.type === 'number' && !self.stopList.length
+              ? 'decimal'
+              : nothing
+          }
+          .value=${String(self.externalOf(self.points)[i] ?? '')}
+          ?disabled=${self.disabled}
+          ?readonly=${self.readOnly}
+          @change=${(e: Event) => self.onEntry(e, i)}
+        />`,
+    )}
+  </div>`;
+}
+
+/** Renders the nudge and remove buttons for keyboard-free use. */
+function renderKeyboardAlternatives(self: HostInternals) {
+  if (!self.keyboardAlternatives) return nothing;
+  return html`<div class="tools">
+    ${self.points.map((_, i) => [
+      renderButton(self, '−', () => self.nudge(i, -1), {
+        name: self.text('rangeSliderDecrease', { name: self.thumbName(i) }),
+      }),
+      html`<span>${self.thumbText(i)}</span>`,
+      renderButton(self, '+', () => self.nudge(i, 1), {
+        name: self.text('rangeSliderIncrease', { name: self.thumbName(i) }),
+      }),
+      self.allowRemove && self.points.length > 2
+        ? renderButton(self, self.text('rangeSliderRemove'), () =>
+            self.removeThumb(i),
+          )
+        : nothing,
+    ])}
+  </div>`;
+}
+
+/** Renders the preset buttons, sorted when a collator is requested. */
+function renderPresets(self: HostInternals) {
   const presets = self.collator
     ? [...(self.presets ?? [])].sort((a, b) =>
         new Intl.Collator(self.language, { numeric: true }).compare(
@@ -65,162 +143,103 @@ export function render(host: WarRangeSlider) {
         ),
       )
     : (self.presets ?? []);
-  const button = (
-    label: string,
-    run: () => void,
-    options: { pressed?: boolean; name?: string; part?: string } = {},
-  ) =>
-    html`<button
-      type="button"
-      part=${options.part ?? 'button'}
-      aria-pressed=${
-        options.pressed === undefined ? nothing : String(options.pressed)
-      }
-      aria-label=${options.name ?? nothing}
-      ?disabled=${self.disabled || self.disabledByForm}
-      @click=${run}
-    >
-      ${label}
-    </button>`;
+  if (!presets.length) return nothing;
   const current = self.externalOf(self.points).join();
+  return html`<div class="tools" part="presets">
+    ${presets.map((preset) =>
+      renderButton(
+        self,
+        preset.label,
+        () => {
+          self.touch();
+          self.applyValue(preset.value, 'preset');
+        },
+        {
+          pressed:
+            self.externalOf(self.pointsOf(preset.value)).join() === current,
+        },
+      ),
+    )}
+  </div>`;
+}
+
+/** Renders the removable chip that shows a non-default value. */
+function renderChip(self: HostInternals) {
+  const pristineValue = self.pointsOf(self.defaultValue).join();
+  if (!self.chip || self.points.join() === pristineValue) return nothing;
+  return html`<div class="tools">
+    <button
+      type="button"
+      class="chip"
+      part="chip"
+      aria-label=${`${self.text('rangeSliderRemove')}: ${self.describe()}`}
+      @click=${() => self.reset()}
+    >
+      ${
+        self.chipTemplate
+          ? self.chipTemplate(self.describe())
+          : `${self.label || self.text('rangeSliderFilter')}: ${self.describe()}`
+      }
+      ✕
+    </button>
+  </div>`;
+}
+
+/** Renders the zoom buttons of the brush. */
+function renderBrush(self: HostInternals) {
+  if (!self.brush) return nothing;
+  return html`<div class="tools">
+    ${renderButton(self, 'Zoom to selection', () => {
+      const value = self.externalOf(self.points);
+      self.zoomTo(value[0] ?? null, value.at(-1) ?? null);
+    })}
+    ${renderButton(self, 'Zoom out', () => self.zoomOut())}
+  </div>`;
+}
+
+/** Renders the reset, clear and apply buttons. */
+function renderActions(self: HostInternals) {
+  if (!(self.resetButton || self.clearButton || self.apply)) return nothing;
+  return html`<div class="tools" part="actions">
+    ${
+      self.resetButton
+        ? renderButton(self, self.text('rangeSliderReset'), () => self.reset())
+        : nothing
+    }
+    ${
+      self.clearButton
+        ? renderButton(self, self.text('rangeSliderClear'), () => self.clear())
+        : nothing
+    }
+    ${
+      self.apply
+        ? renderButton(
+            self,
+            self.busy
+              ? self.text('rangeSliderLoading')
+              : self.text('rangeSliderApply'),
+            () => void self.submit(),
+          )
+        : nothing
+    }
+  </div>`;
+}
+
+export function render(host: WarRangeSlider) {
+  const self = host as unknown as HostInternals;
   const results =
     self.count && self.points.length
       ? self.text('rangeSliderResults', {
           count: self.count(self.points[0]!, self.points.at(-1)!),
         })
       : '';
-  const pristineValue = self.pointsOf(self.defaultValue).join();
   return html`
-    ${
-      self.inputs
-        ? html`<div class="tools">
-            ${self.points.map(
-              (_, i) =>
-                html`<input
-                  part="input"
-                  aria-label=${self.thumbName(i)}
-                  type=${
-                    self.type === 'date'
-                      ? 'date'
-                      : self.type === 'time'
-                        ? 'time'
-                        : 'text'
-                  }
-                  inputmode=${
-                    self.type === 'number' && !self.stopList.length
-                      ? 'decimal'
-                      : nothing
-                  }
-                  .value=${String(self.externalOf(self.points)[i] ?? '')}
-                  ?disabled=${self.disabled}
-                  ?readonly=${self.readOnly}
-                  @change=${(e: Event) => self.onEntry(e, i)}
-                />`,
-            )}
-          </div>`
-        : nothing
-    }
-    ${
-      self.keyboardAlternatives
-        ? html`<div class="tools">
-            ${self.points.map((_, i) => [
-              button('−', () => self.nudge(i, -1), {
-                name: self.text('rangeSliderDecrease', {
-                  name: self.thumbName(i),
-                }),
-              }),
-              html`<span>${self.thumbText(i)}</span>`,
-              button('+', () => self.nudge(i, 1), {
-                name: self.text('rangeSliderIncrease', {
-                  name: self.thumbName(i),
-                }),
-              }),
-              self.allowRemove && self.points.length > 2
-                ? button(self.text('rangeSliderRemove'), () =>
-                    self.removeThumb(i),
-                  )
-                : nothing,
-            ])}
-          </div>`
-        : nothing
-    }
-    ${
-      presets.length
-        ? html`<div class="tools" part="presets">
-            ${presets.map((preset) =>
-              button(
-                preset.label,
-                () => {
-                  self.touch();
-                  self.applyValue(preset.value, 'preset');
-                },
-                {
-                  pressed:
-                    self.externalOf(self.pointsOf(preset.value)).join() ===
-                    current,
-                },
-              ),
-            )}
-          </div>`
-        : nothing
-    }
-    ${
-      self.chip && self.points.join() !== pristineValue
-        ? html`<div class="tools">
-            <button
-              type="button"
-              class="chip"
-              part="chip"
-              aria-label=${`${self.text('rangeSliderRemove')}: ${self.describe()}`}
-              @click=${() => self.reset()}
-            >
-              ${
-                self.chipTemplate
-                  ? self.chipTemplate(self.describe())
-                  : `${self.label || self.text('rangeSliderFilter')}: ${self.describe()}`
-              }
-              ✕
-            </button>
-          </div>`
-        : nothing
-    }
+    ${renderInputs(self)}
+    ${renderKeyboardAlternatives(self)}
+    ${renderPresets(self)}
+    ${renderChip(self)}
     ${results ? html`<div part="results">${results}</div>` : nothing}
-    ${
-      self.brush
-        ? html`<div class="tools">
-            ${button('Zoom to selection', () => {
-              const value = self.externalOf(self.points);
-              self.zoomTo(value[0] ?? null, value.at(-1) ?? null);
-            })}
-            ${button('Zoom out', () => self.zoomOut())}
-          </div>`
-        : nothing
-    }
-    ${
-      self.resetButton || self.clearButton || self.apply
-        ? html`<div class="tools" part="actions">
-            ${
-              self.resetButton
-                ? button(self.text('rangeSliderReset'), () => self.reset())
-                : nothing
-            }
-            ${
-              self.clearButton
-                ? button(self.text('rangeSliderClear'), () => self.clear())
-                : nothing
-            }
-            ${
-              self.apply
-                ? button(
-                    self.busy
-                      ? self.text('rangeSliderLoading')
-                      : self.text('rangeSliderApply'),
-                    () => void self.submit(),
-                  )
-                : nothing
-            }
-          </div>`
-        : nothing
-    }
+    ${renderBrush(self)}
+    ${renderActions(self)}
   `;
 }

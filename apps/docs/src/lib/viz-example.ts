@@ -1,4 +1,5 @@
 import type { Control, Example, Framework } from './examples.js';
+import { demoActions } from './kit-example.js';
 
 export { check, choice } from './element-example.js';
 
@@ -203,7 +204,9 @@ export function defineViz<
           const node = doc.createElement('button');
           node.type = 'button';
           node.textContent = label;
-          node.addEventListener('click', () => void run());
+          node.addEventListener('click', () => {
+            demoActions.set(node, run());
+          });
           toolbar.append(node);
           return node;
         };

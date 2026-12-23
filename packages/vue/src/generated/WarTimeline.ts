@@ -16,6 +16,7 @@ import type {
   WarTimelineSelectDetail,
   WarTimelineType,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -25,54 +26,18 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
-  events?: WarTimelineEvent[] | undefined;
-  dateField?: string;
-  titleField?: string;
-  types?: string[] | undefined;
-  typeStyles?: Record<string, WarTimelineType> | undefined;
-  showTypes?: boolean;
-  groups?: WarTimelineGroup[] | undefined;
-  groupBy?: string;
-  dateFormat?: 'iso' | 'dmy' | Intl.DateTimeFormatOptions;
-  timeZone?: string;
-  loading?: boolean;
-  error?: string;
-  sortBy?: 'date' | 'title' | 'type';
-  orientation?: WarTimelineOrientation;
-  reverse?: boolean;
-  align?: 'start' | 'end' | 'alternate';
-  spacing?: 'even' | 'proportional';
-  axis?: boolean;
-  tickFormat?: ((time: number) => string) | undefined;
-  marker?: 'dot' | 'square' | 'diamond' | 'ring';
-  connector?: 'solid' | 'dashed' | 'none';
-  variant?: 'cards' | 'compact' | 'minimal';
-  responsive?: boolean;
-  breakpoint?: number;
-  groupHeadings?: 'month' | 'year' | '';
-  showNow?: boolean;
-  relative?: boolean;
-  now?: string | number | undefined;
-  clock?: (() => Date) | undefined;
-  collapsible?: boolean;
-  renderOpposite?: ((event: WarTimelineEvent) => unknown) | undefined;
-  template?:
-    ((event: WarTimelineEvent, item: WarTimelineItem) => unknown) | undefined;
-  height?: string | number | undefined;
-  pan?: boolean;
-  zoom?: number;
-  minZoom?: number;
-  maxZoom?: number;
-  dayWidth?: number;
-  minEventSize?: number;
-  overview?: boolean;
-  presets?: WarTimelinePreset[] | undefined;
-  toolbar?: boolean;
-  rangeSelect?: boolean;
-  range?: { start: string; end: string } | undefined;
-  keymap?: Record<string, WarTimelineCommand> | undefined;
-  loadWindow?:
-    ((window: { after: string }) => Promise<WarTimelineEvent[]>) | undefined;
+  numberingSystem?: string;
+  calendar?: string;
+  currency?: string;
+  unit?: string;
+  messages?: Partial<WarTimelineMessages> | undefined;
+  isolate?: boolean;
+  pseudoLocale?: boolean;
+  maxItems?: number;
+  sampling?: 'head' | 'even';
+  windowing?: boolean;
+  itemSize?: number;
+  renderBudget?: number;
   animation?: boolean;
   motion?: 'auto' | 'reduce' | 'full';
   value?: string;
@@ -124,24 +89,159 @@ type NativeElement = HTMLElement & {
   palette?: string[] | undefined;
   colorScale?: ((event: WarTimelineEvent) => string | undefined) | undefined;
   locale?: string;
-  numberingSystem?: string;
-  calendar?: string;
-  currency?: string;
-  unit?: string;
-  messages?: Partial<WarTimelineMessages> | undefined;
-  isolate?: boolean;
-  pseudoLocale?: boolean;
-  maxItems?: number;
-  sampling?: 'head' | 'even';
-  windowing?: boolean;
-  itemSize?: number;
-  renderBudget?: number;
+  events?: WarTimelineEvent[] | undefined;
+  dateField?: string;
+  titleField?: string;
+  types?: string[] | undefined;
+  typeStyles?: Record<string, WarTimelineType> | undefined;
+  showTypes?: boolean;
+  groups?: WarTimelineGroup[] | undefined;
+  groupBy?: string;
+  dateFormat?: 'iso' | 'dmy' | Intl.DateTimeFormatOptions;
+  timeZone?: string;
+  loading?: boolean;
+  error?: string;
+  sortBy?: 'date' | 'title' | 'type';
+  orientation?: WarTimelineOrientation;
+  reverse?: boolean;
+  align?: 'start' | 'end' | 'alternate';
+  spacing?: 'even' | 'proportional';
+  axis?: boolean;
+  tickFormat?: ((time: number) => string) | undefined;
+  marker?: 'dot' | 'square' | 'diamond' | 'ring';
+  connector?: 'solid' | 'dashed' | 'none';
+  variant?: 'cards' | 'compact' | 'minimal';
+  responsive?: boolean;
+  breakpoint?: number;
+  groupHeadings?: 'month' | 'year' | '';
+  showNow?: boolean;
+  relative?: boolean;
+  now?: string | number | undefined;
+  clock?: (() => Date) | undefined;
+  collapsible?: boolean;
+  renderOpposite?: ((event: WarTimelineEvent) => unknown) | undefined;
+  template?:
+    ((event: WarTimelineEvent, item: WarTimelineItem) => unknown) | undefined;
+  height?: string | number | undefined;
+  pan?: boolean;
+  zoom?: number;
+  minZoom?: number;
+  maxZoom?: number;
+  dayWidth?: number;
+  minEventSize?: number;
+  overview?: boolean;
+  presets?: WarTimelinePreset[] | undefined;
+  toolbar?: boolean;
+  rangeSelect?: boolean;
+  range?: { start: string; end: string } | undefined;
+  keymap?: Record<string, WarTimelineCommand> | undefined;
+  loadWindow?:
+    ((window: { after: string }) => Promise<WarTimelineEvent[]>) | undefined;
 };
 
 export const WarTimeline = defineComponent({
   name: 'WarTimeline',
   inheritAttrs: false,
   props: {
+    numberingSystem: String,
+    calendar: String,
+    currency: String,
+    unit: String,
+    messages: {
+      type: null as unknown as PropType<
+        Partial<WarTimelineMessages> | undefined
+      >,
+    },
+    isolate: { type: Boolean, default: undefined },
+    pseudoLocale: { type: Boolean, default: undefined },
+    maxItems: Number,
+    sampling: { type: null as unknown as PropType<'head' | 'even'> },
+    windowing: { type: Boolean, default: undefined },
+    itemSize: Number,
+    renderBudget: Number,
+    animation: { type: Boolean, default: undefined },
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
+    value: String,
+    selection: { type: null as unknown as PropType<string[] | undefined> },
+    selectable: { type: Boolean, default: undefined },
+    multiSelect: { type: Boolean, default: undefined },
+    tooltip: { type: Boolean, default: undefined },
+    detail: {
+      type: null as unknown as PropType<'none' | 'tooltip' | 'popover'>,
+    },
+    detailsPanel: { type: Boolean, default: undefined },
+    draggable: { type: Boolean, default: undefined },
+    snap: { type: null as unknown as PropType<'hour' | 'day' | 'week'> },
+    resizable: { type: Boolean, default: undefined },
+    minDuration: Number,
+    creatable: { type: Boolean, default: undefined },
+    editable: { type: Boolean, default: undefined },
+    deletable: { type: Boolean, default: undefined },
+    historyLimit: Number,
+    contextMenu: { type: Boolean, default: undefined },
+    menuActions: {
+      type: null as unknown as PropType<WarTimelineAction[] | undefined>,
+    },
+    commentable: { type: Boolean, default: undefined },
+    author: String,
+    links: { type: null as unknown as PropType<WarTimelineLink[] | undefined> },
+    criticalPath: { type: Boolean, default: undefined },
+    conflicts: { type: Boolean, default: undefined },
+    filter: {
+      type: null as unknown as PropType<
+        ((event: WarTimelineEvent) => boolean) | undefined
+      >,
+    },
+    highlight: {
+      type: null as unknown as PropType<
+        ((event: WarTimelineEvent) => boolean) | undefined
+      >,
+    },
+    search: String,
+    cluster: Number,
+    showStats: { type: Boolean, default: undefined },
+    compare: {
+      type: null as unknown as PropType<WarTimelineEvent[] | undefined>,
+    },
+    compareLabel: String,
+    bands: { type: null as unknown as PropType<WarTimelineBand[] | undefined> },
+    pattern: { type: null as unknown as PropType<'timeline' | 'feed'> },
+    dataTable: { type: Boolean, default: undefined },
+    textAlternative: { type: Boolean, default: undefined },
+    printPreview: { type: Boolean, default: undefined },
+    embedded: { type: Boolean, default: undefined },
+    reminders: {
+      type: null as unknown as PropType<WarTimelineReminder[] | undefined>,
+    },
+    adapter: {
+      type: null as unknown as PropType<WarTimelineAdapter | undefined>,
+    },
+    label: String,
+    announceChanges: { type: Boolean, default: undefined },
+    announceLevel: {
+      type: null as unknown as PropType<'polite' | 'assertive'>,
+    },
+    forcedColors: { type: Boolean, default: undefined },
+    touchTargets: { type: Boolean, default: undefined },
+    size: { type: null as unknown as PropType<'sm' | 'md' | 'lg'> },
+    density: {
+      type: null as unknown as PropType<
+        'compact' | 'comfortable' | 'spacious' | undefined
+      >,
+    },
+    theme: {
+      type: null as unknown as PropType<
+        'auto' | 'system' | 'light' | 'dark' | 'high-contrast'
+      >,
+    },
+    brand: String,
+    palette: { type: null as unknown as PropType<string[] | undefined> },
+    colorScale: {
+      type: null as unknown as PropType<
+        ((event: WarTimelineEvent) => string | undefined) | undefined
+      >,
+    },
+    locale: String,
     events: {
       type: null as unknown as PropType<WarTimelineEvent[] | undefined>,
     },
@@ -231,105 +331,6 @@ export const WarTimeline = defineComponent({
         ((window: { after: string }) => Promise<WarTimelineEvent[]>) | undefined
       >,
     },
-    animation: { type: Boolean, default: undefined },
-    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
-    value: String,
-    selection: { type: null as unknown as PropType<string[] | undefined> },
-    selectable: { type: Boolean, default: undefined },
-    multiSelect: { type: Boolean, default: undefined },
-    tooltip: { type: Boolean, default: undefined },
-    detail: {
-      type: null as unknown as PropType<'none' | 'tooltip' | 'popover'>,
-    },
-    detailsPanel: { type: Boolean, default: undefined },
-    draggable: { type: Boolean, default: undefined },
-    snap: { type: null as unknown as PropType<'hour' | 'day' | 'week'> },
-    resizable: { type: Boolean, default: undefined },
-    minDuration: Number,
-    creatable: { type: Boolean, default: undefined },
-    editable: { type: Boolean, default: undefined },
-    deletable: { type: Boolean, default: undefined },
-    historyLimit: Number,
-    contextMenu: { type: Boolean, default: undefined },
-    menuActions: {
-      type: null as unknown as PropType<WarTimelineAction[] | undefined>,
-    },
-    commentable: { type: Boolean, default: undefined },
-    author: String,
-    links: { type: null as unknown as PropType<WarTimelineLink[] | undefined> },
-    criticalPath: { type: Boolean, default: undefined },
-    conflicts: { type: Boolean, default: undefined },
-    filter: {
-      type: null as unknown as PropType<
-        ((event: WarTimelineEvent) => boolean) | undefined
-      >,
-    },
-    highlight: {
-      type: null as unknown as PropType<
-        ((event: WarTimelineEvent) => boolean) | undefined
-      >,
-    },
-    search: String,
-    cluster: Number,
-    showStats: { type: Boolean, default: undefined },
-    compare: {
-      type: null as unknown as PropType<WarTimelineEvent[] | undefined>,
-    },
-    compareLabel: String,
-    bands: { type: null as unknown as PropType<WarTimelineBand[] | undefined> },
-    pattern: { type: null as unknown as PropType<'timeline' | 'feed'> },
-    dataTable: { type: Boolean, default: undefined },
-    textAlternative: { type: Boolean, default: undefined },
-    printPreview: { type: Boolean, default: undefined },
-    embedded: { type: Boolean, default: undefined },
-    reminders: {
-      type: null as unknown as PropType<WarTimelineReminder[] | undefined>,
-    },
-    adapter: {
-      type: null as unknown as PropType<WarTimelineAdapter | undefined>,
-    },
-    label: String,
-    announceChanges: { type: Boolean, default: undefined },
-    announceLevel: {
-      type: null as unknown as PropType<'polite' | 'assertive'>,
-    },
-    forcedColors: { type: Boolean, default: undefined },
-    touchTargets: { type: Boolean, default: undefined },
-    size: { type: null as unknown as PropType<'sm' | 'md' | 'lg'> },
-    density: {
-      type: null as unknown as PropType<
-        'compact' | 'comfortable' | 'spacious' | undefined
-      >,
-    },
-    theme: {
-      type: null as unknown as PropType<
-        'auto' | 'system' | 'light' | 'dark' | 'high-contrast'
-      >,
-    },
-    brand: String,
-    palette: { type: null as unknown as PropType<string[] | undefined> },
-    colorScale: {
-      type: null as unknown as PropType<
-        ((event: WarTimelineEvent) => string | undefined) | undefined
-      >,
-    },
-    locale: String,
-    numberingSystem: String,
-    calendar: String,
-    currency: String,
-    unit: String,
-    messages: {
-      type: null as unknown as PropType<
-        Partial<WarTimelineMessages> | undefined
-      >,
-    },
-    isolate: { type: Boolean, default: undefined },
-    pseudoLocale: { type: Boolean, default: undefined },
-    maxItems: Number,
-    sampling: { type: null as unknown as PropType<'head' | 'even'> },
-    windowing: { type: Boolean, default: undefined },
-    itemSize: Number,
-    renderBudget: Number,
     modelValue: String,
   },
   emits: {
@@ -369,140 +370,115 @@ export const WarTimeline = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.events !== undefined) node.events = props.events;
-        if (props.dateField !== undefined) node.dateField = props.dateField;
-        if (props.titleField !== undefined) node.titleField = props.titleField;
-        if (props.types !== undefined) node.types = props.types;
-        if (props.typeStyles !== undefined) node.typeStyles = props.typeStyles;
-        if (props.showTypes !== undefined) node.showTypes = props.showTypes;
-        if (props.groups !== undefined) node.groups = props.groups;
-        if (props.groupBy !== undefined) node.groupBy = props.groupBy;
-        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
-        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
-        if (props.loading !== undefined) node.loading = props.loading;
-        if (props.error !== undefined) node.error = props.error;
-        if (props.sortBy !== undefined) node.sortBy = props.sortBy;
-        if (props.orientation !== undefined)
-          node.orientation = props.orientation;
-        if (props.reverse !== undefined) node.reverse = props.reverse;
-        if (props.align !== undefined) node.align = props.align;
-        if (props.spacing !== undefined) node.spacing = props.spacing;
-        if (props.axis !== undefined) node.axis = props.axis;
-        if (props.tickFormat !== undefined) node.tickFormat = props.tickFormat;
-        if (props.marker !== undefined) node.marker = props.marker;
-        if (props.connector !== undefined) node.connector = props.connector;
-        if (props.variant !== undefined) node.variant = props.variant;
-        if (props.responsive !== undefined) node.responsive = props.responsive;
-        if (props.breakpoint !== undefined) node.breakpoint = props.breakpoint;
-        if (props.groupHeadings !== undefined)
-          node.groupHeadings = props.groupHeadings;
-        if (props.showNow !== undefined) node.showNow = props.showNow;
-        if (props.relative !== undefined) node.relative = props.relative;
-        if (props.now !== undefined) node.now = props.now;
-        if (props.clock !== undefined) node.clock = props.clock;
-        if (props.collapsible !== undefined)
-          node.collapsible = props.collapsible;
-        if (props.renderOpposite !== undefined)
-          node.renderOpposite = props.renderOpposite;
-        if (props.template !== undefined) node.template = props.template;
-        if (props.height !== undefined) node.height = props.height;
-        if (props.pan !== undefined) node.pan = props.pan;
-        if (props.zoom !== undefined) node.zoom = props.zoom;
-        if (props.minZoom !== undefined) node.minZoom = props.minZoom;
-        if (props.maxZoom !== undefined) node.maxZoom = props.maxZoom;
-        if (props.dayWidth !== undefined) node.dayWidth = props.dayWidth;
-        if (props.minEventSize !== undefined)
-          node.minEventSize = props.minEventSize;
-        if (props.overview !== undefined) node.overview = props.overview;
-        if (props.presets !== undefined) node.presets = props.presets;
-        if (props.toolbar !== undefined) node.toolbar = props.toolbar;
-        if (props.rangeSelect !== undefined)
-          node.rangeSelect = props.rangeSelect;
-        if (props.range !== undefined) node.range = props.range;
-        if (props.keymap !== undefined) node.keymap = props.keymap;
-        if (props.loadWindow !== undefined) node.loadWindow = props.loadWindow;
-        if (props.animation !== undefined) node.animation = props.animation;
-        if (props.motion !== undefined) node.motion = props.motion;
-        if ((props.modelValue ?? props.value) !== undefined)
-          node.value = props.modelValue ?? props.value;
-        if (props.selection !== undefined) node.selection = props.selection;
-        if (props.selectable !== undefined) node.selectable = props.selectable;
-        if (props.multiSelect !== undefined)
-          node.multiSelect = props.multiSelect;
-        if (props.tooltip !== undefined) node.tooltip = props.tooltip;
-        if (props.detail !== undefined) node.detail = props.detail;
-        if (props.detailsPanel !== undefined)
-          node.detailsPanel = props.detailsPanel;
-        if (props.draggable !== undefined) node.draggable = props.draggable;
-        if (props.snap !== undefined) node.snap = props.snap;
-        if (props.resizable !== undefined) node.resizable = props.resizable;
-        if (props.minDuration !== undefined)
-          node.minDuration = props.minDuration;
-        if (props.creatable !== undefined) node.creatable = props.creatable;
-        if (props.editable !== undefined) node.editable = props.editable;
-        if (props.deletable !== undefined) node.deletable = props.deletable;
-        if (props.historyLimit !== undefined)
-          node.historyLimit = props.historyLimit;
-        if (props.contextMenu !== undefined)
-          node.contextMenu = props.contextMenu;
-        if (props.menuActions !== undefined)
-          node.menuActions = props.menuActions;
-        if (props.commentable !== undefined)
-          node.commentable = props.commentable;
-        if (props.author !== undefined) node.author = props.author;
-        if (props.links !== undefined) node.links = props.links;
-        if (props.criticalPath !== undefined)
-          node.criticalPath = props.criticalPath;
-        if (props.conflicts !== undefined) node.conflicts = props.conflicts;
-        if (props.filter !== undefined) node.filter = props.filter;
-        if (props.highlight !== undefined) node.highlight = props.highlight;
-        if (props.search !== undefined) node.search = props.search;
-        if (props.cluster !== undefined) node.cluster = props.cluster;
-        if (props.showStats !== undefined) node.showStats = props.showStats;
-        if (props.compare !== undefined) node.compare = props.compare;
-        if (props.compareLabel !== undefined)
-          node.compareLabel = props.compareLabel;
-        if (props.bands !== undefined) node.bands = props.bands;
-        if (props.pattern !== undefined) node.pattern = props.pattern;
-        if (props.dataTable !== undefined) node.dataTable = props.dataTable;
-        if (props.textAlternative !== undefined)
-          node.textAlternative = props.textAlternative;
-        if (props.printPreview !== undefined)
-          node.printPreview = props.printPreview;
-        if (props.embedded !== undefined) node.embedded = props.embedded;
-        if (props.reminders !== undefined) node.reminders = props.reminders;
-        if (props.adapter !== undefined) node.adapter = props.adapter;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.announceChanges !== undefined)
-          node.announceChanges = props.announceChanges;
-        if (props.announceLevel !== undefined)
-          node.announceLevel = props.announceLevel;
-        if (props.forcedColors !== undefined)
-          node.forcedColors = props.forcedColors;
-        if (props.touchTargets !== undefined)
-          node.touchTargets = props.touchTargets;
-        if (props.size !== undefined) node.size = props.size;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.brand !== undefined) node.brand = props.brand;
-        if (props.palette !== undefined) node.palette = props.palette;
-        if (props.colorScale !== undefined) node.colorScale = props.colorScale;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.numberingSystem !== undefined)
-          node.numberingSystem = props.numberingSystem;
-        if (props.calendar !== undefined) node.calendar = props.calendar;
-        if (props.currency !== undefined) node.currency = props.currency;
-        if (props.unit !== undefined) node.unit = props.unit;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.isolate !== undefined) node.isolate = props.isolate;
-        if (props.pseudoLocale !== undefined)
-          node.pseudoLocale = props.pseudoLocale;
-        if (props.maxItems !== undefined) node.maxItems = props.maxItems;
-        if (props.sampling !== undefined) node.sampling = props.sampling;
-        if (props.windowing !== undefined) node.windowing = props.windowing;
-        if (props.itemSize !== undefined) node.itemSize = props.itemSize;
-        if (props.renderBudget !== undefined)
-          node.renderBudget = props.renderBudget;
+        syncProp(node, 'numberingSystem', props.numberingSystem);
+        syncProp(node, 'calendar', props.calendar);
+        syncProp(node, 'currency', props.currency);
+        syncProp(node, 'unit', props.unit);
+        syncProp(node, 'messages', props.messages);
+        syncProp(node, 'isolate', props.isolate);
+        syncProp(node, 'pseudoLocale', props.pseudoLocale);
+        syncProp(node, 'maxItems', props.maxItems);
+        syncProp(node, 'sampling', props.sampling);
+        syncProp(node, 'windowing', props.windowing);
+        syncProp(node, 'itemSize', props.itemSize);
+        syncProp(node, 'renderBudget', props.renderBudget);
+        syncProp(node, 'animation', props.animation);
+        syncProp(node, 'motion', props.motion);
+        syncProp(node, 'value', props.modelValue ?? props.value);
+        syncProp(node, 'selection', props.selection);
+        syncProp(node, 'selectable', props.selectable);
+        syncProp(node, 'multiSelect', props.multiSelect);
+        syncProp(node, 'tooltip', props.tooltip);
+        syncProp(node, 'detail', props.detail);
+        syncProp(node, 'detailsPanel', props.detailsPanel);
+        syncProp(node, 'draggable', props.draggable);
+        syncProp(node, 'snap', props.snap);
+        syncProp(node, 'resizable', props.resizable);
+        syncProp(node, 'minDuration', props.minDuration);
+        syncProp(node, 'creatable', props.creatable);
+        syncProp(node, 'editable', props.editable);
+        syncProp(node, 'deletable', props.deletable);
+        syncProp(node, 'historyLimit', props.historyLimit);
+        syncProp(node, 'contextMenu', props.contextMenu);
+        syncProp(node, 'menuActions', props.menuActions);
+        syncProp(node, 'commentable', props.commentable);
+        syncProp(node, 'author', props.author);
+        syncProp(node, 'links', props.links);
+        syncProp(node, 'criticalPath', props.criticalPath);
+        syncProp(node, 'conflicts', props.conflicts);
+        syncProp(node, 'filter', props.filter);
+        syncProp(node, 'highlight', props.highlight);
+        syncProp(node, 'search', props.search);
+        syncProp(node, 'cluster', props.cluster);
+        syncProp(node, 'showStats', props.showStats);
+        syncProp(node, 'compare', props.compare);
+        syncProp(node, 'compareLabel', props.compareLabel);
+        syncProp(node, 'bands', props.bands);
+        syncProp(node, 'pattern', props.pattern);
+        syncProp(node, 'dataTable', props.dataTable);
+        syncProp(node, 'textAlternative', props.textAlternative);
+        syncProp(node, 'printPreview', props.printPreview);
+        syncProp(node, 'embedded', props.embedded);
+        syncProp(node, 'reminders', props.reminders);
+        syncProp(node, 'adapter', props.adapter);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'announceChanges', props.announceChanges);
+        syncProp(node, 'announceLevel', props.announceLevel);
+        syncProp(node, 'forcedColors', props.forcedColors);
+        syncProp(node, 'touchTargets', props.touchTargets);
+        syncProp(node, 'size', props.size);
+        syncProp(node, 'density', props.density);
+        syncProp(node, 'theme', props.theme);
+        syncProp(node, 'brand', props.brand);
+        syncProp(node, 'palette', props.palette);
+        syncProp(node, 'colorScale', props.colorScale);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'events', props.events);
+        syncProp(node, 'dateField', props.dateField);
+        syncProp(node, 'titleField', props.titleField);
+        syncProp(node, 'types', props.types);
+        syncProp(node, 'typeStyles', props.typeStyles);
+        syncProp(node, 'showTypes', props.showTypes);
+        syncProp(node, 'groups', props.groups);
+        syncProp(node, 'groupBy', props.groupBy);
+        syncProp(node, 'dateFormat', props.dateFormat);
+        syncProp(node, 'timeZone', props.timeZone);
+        syncProp(node, 'loading', props.loading);
+        syncProp(node, 'error', props.error);
+        syncProp(node, 'sortBy', props.sortBy);
+        syncProp(node, 'orientation', props.orientation);
+        syncProp(node, 'reverse', props.reverse);
+        syncProp(node, 'align', props.align);
+        syncProp(node, 'spacing', props.spacing);
+        syncProp(node, 'axis', props.axis);
+        syncProp(node, 'tickFormat', props.tickFormat);
+        syncProp(node, 'marker', props.marker);
+        syncProp(node, 'connector', props.connector);
+        syncProp(node, 'variant', props.variant);
+        syncProp(node, 'responsive', props.responsive);
+        syncProp(node, 'breakpoint', props.breakpoint);
+        syncProp(node, 'groupHeadings', props.groupHeadings);
+        syncProp(node, 'showNow', props.showNow);
+        syncProp(node, 'relative', props.relative);
+        syncProp(node, 'now', props.now);
+        syncProp(node, 'clock', props.clock);
+        syncProp(node, 'collapsible', props.collapsible);
+        syncProp(node, 'renderOpposite', props.renderOpposite);
+        syncProp(node, 'template', props.template);
+        syncProp(node, 'height', props.height);
+        syncProp(node, 'pan', props.pan);
+        syncProp(node, 'zoom', props.zoom);
+        syncProp(node, 'minZoom', props.minZoom);
+        syncProp(node, 'maxZoom', props.maxZoom);
+        syncProp(node, 'dayWidth', props.dayWidth);
+        syncProp(node, 'minEventSize', props.minEventSize);
+        syncProp(node, 'overview', props.overview);
+        syncProp(node, 'presets', props.presets);
+        syncProp(node, 'toolbar', props.toolbar);
+        syncProp(node, 'rangeSelect', props.rangeSelect);
+        syncProp(node, 'range', props.range);
+        syncProp(node, 'keymap', props.keymap);
+        syncProp(node, 'loadWindow', props.loadWindow);
       },
       { flush: 'post' },
     );
@@ -527,6 +503,7 @@ export const WarTimeline = defineComponent({
             emit('change', event);
           },
           'on:war-open': (event: CustomEvent<{ id: string }>) => {
+            if (event.target !== event.currentTarget) return;
             emit('open', event);
           },
           'on:war-action': (

@@ -17,6 +17,7 @@ import type {
   WarListBoxRank,
   WarListBoxRule,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -26,74 +27,35 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
-  items?: readonly WarListBoxInput[];
-  valueField?: string;
-  textField?: string;
-  value?: string[];
-  multiple?: boolean;
-  allowDeselect?: boolean;
-  maxSelected?: number | null;
-  minSelected?: number;
-  selectionRule?: WarListBoxRule | null;
-  checkboxes?: boolean;
-  selectAllControl?: boolean;
-  rangeSelect?: boolean;
-  keymap?: Record<string, string> | null;
-  wrap?: boolean;
-  typeahead?: boolean;
-  typeaheadDelay?: number;
-  activateOn?: 'click' | 'dblclick';
-  hoverActivates?: boolean;
-  showSummary?: boolean;
-  summaryTemplate?: ((items: readonly WarListBoxItem[]) => string) | null;
-  groupField?: string;
-  groupTemplate?: ((name: string, count: number) => string) | null;
-  itemTemplate?: WarListBoxItemTemplate | null;
-  highlight?: string;
-  matchStyle?: 'mark' | 'bold' | 'underline';
-  readOnly?: boolean;
-  disabled?: boolean;
-  disabledReason?: string;
-  loading?: boolean;
-  error?: string;
-  emptyContent?: string;
-  density?: 'compact' | 'comfortable' | 'spacious';
-  size?: 'sm' | 'md' | 'lg';
-  indicator?: 'check' | 'checkbox' | 'highlight';
-  previewTemplate?: WarListBoxItemTemplate | null;
-  searchable?: boolean;
-  placeholder?: string;
-  query?: string;
-  filterMode?: WarListBoxFilterMode;
-  searchFields?: readonly string[] | null;
-  filter?: WarListBoxFilter | null;
-  rank?: WarListBoxRank | null;
-  loadItems?: WarListBoxLoader | null;
-  debounce?: number;
-  sortBy?: string;
-  sortDirection?: 'asc' | 'desc';
-  comparer?: WarListBoxComparer | null;
-  showCount?: boolean;
-  noResults?: string;
-  facets?: readonly WarListBoxFacet[] | null;
-  pinned?: readonly string[] | null;
-  recent?: boolean;
-  recentLimit?: number;
-  searchGroups?: boolean;
-  ignoreAccents?: boolean;
-  caseSensitive?: boolean;
-  searchHistory?: boolean;
-  historyLimit?: number;
-  findMode?: boolean;
-  reorderable?: boolean;
-  dragHandle?: boolean;
-  dragGroup?: string;
-  dropRule?: ((item: WarListBoxItem) => boolean) | null;
-  copyOnDrop?: boolean;
-  transferTo?: string;
-  editable?: boolean;
-  editOnDoubleClick?: boolean;
-  expandedKeys?: readonly string[] | null;
+  unitSystem?: 'metric' | 'imperial';
+  abbreviate?: boolean;
+  pseudoLocale?: boolean;
+  bidi?: 'auto' | 'isolate' | 'off';
+  writingMode?: 'horizontal-tb' | 'vertical-rl';
+  lineHeight?: number | null;
+  announce?: boolean;
+  announceLevel?: 'off' | 'minimal' | 'normal' | 'verbose';
+  textAlternative?: 'sr-only' | 'visible' | 'hidden';
+  changeSummary?: boolean;
+  showKeymap?: boolean;
+  keyboardAlternatives?: boolean;
+  showOnFocus?: boolean;
+  forcedColors?: 'auto' | 'active';
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: 'auto' | 'comfortable' | 'large';
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  brand?: string;
+  palette?: WarListBoxPalette;
+  fontScale?: number | null;
+  nonce?: string;
+  adapter?: WarListBoxAdapter<never> | null;
+  renderBudget?: number;
+  lazyParts?: boolean;
+  loadFeature?: (() => Promise<WarListBoxItemTemplate>) | null;
+  resizeMode?: 'auto' | 'none';
+  minSize?: number;
+  testid?: string | null;
+  clock?: (() => number) | null;
   cascade?: boolean;
   pageSize?: number;
   totalCount?: number | null;
@@ -129,35 +91,74 @@ type NativeElement = HTMLElement & {
   numberingSystem?: string;
   currency?: string;
   unit?: string;
-  unitSystem?: 'metric' | 'imperial';
-  abbreviate?: boolean;
-  pseudoLocale?: boolean;
-  bidi?: 'auto' | 'isolate' | 'off';
-  writingMode?: 'horizontal-tb' | 'vertical-rl';
-  lineHeight?: number | null;
-  announce?: boolean;
-  announceLevel?: 'off' | 'minimal' | 'normal' | 'verbose';
-  textAlternative?: 'sr-only' | 'visible' | 'hidden';
-  changeSummary?: boolean;
-  showKeymap?: boolean;
-  keyboardAlternatives?: boolean;
-  showOnFocus?: boolean;
-  forcedColors?: 'auto' | 'active';
-  motion?: 'auto' | 'reduce' | 'full';
-  touchTargets?: 'auto' | 'comfortable' | 'large';
-  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
-  brand?: string;
-  palette?: WarListBoxPalette;
-  fontScale?: number | null;
-  nonce?: string;
-  adapter?: WarListBoxAdapter<never> | null;
-  renderBudget?: number;
-  lazyParts?: boolean;
-  loadFeature?: (() => Promise<WarListBoxItemTemplate>) | null;
-  resizeMode?: 'auto' | 'none';
-  minSize?: number;
-  testid?: string | null;
-  clock?: (() => number) | null;
+  previewTemplate?: WarListBoxItemTemplate | null;
+  searchable?: boolean;
+  placeholder?: string;
+  query?: string;
+  filterMode?: WarListBoxFilterMode;
+  searchFields?: readonly string[] | null;
+  filter?: WarListBoxFilter | null;
+  rank?: WarListBoxRank | null;
+  loadItems?: WarListBoxLoader | null;
+  debounce?: number;
+  sortBy?: string;
+  sortDirection?: 'asc' | 'desc';
+  comparer?: WarListBoxComparer | null;
+  showCount?: boolean;
+  noResults?: string;
+  facets?: readonly WarListBoxFacet[] | null;
+  pinned?: readonly string[] | null;
+  recent?: boolean;
+  recentLimit?: number;
+  searchGroups?: boolean;
+  ignoreAccents?: boolean;
+  caseSensitive?: boolean;
+  searchHistory?: boolean;
+  historyLimit?: number;
+  findMode?: boolean;
+  reorderable?: boolean;
+  dragHandle?: boolean;
+  dragGroup?: string;
+  dropRule?: ((item: WarListBoxItem) => boolean) | null;
+  copyOnDrop?: boolean;
+  transferTo?: string;
+  editable?: boolean;
+  editOnDoubleClick?: boolean;
+  expandedKeys?: readonly string[] | null;
+  items?: readonly WarListBoxInput[];
+  valueField?: string;
+  textField?: string;
+  value?: string[];
+  multiple?: boolean;
+  allowDeselect?: boolean;
+  maxSelected?: number | null;
+  minSelected?: number;
+  selectionRule?: WarListBoxRule | null;
+  checkboxes?: boolean;
+  selectAllControl?: boolean;
+  rangeSelect?: boolean;
+  keymap?: Record<string, string> | null;
+  wrap?: boolean;
+  typeahead?: boolean;
+  typeaheadDelay?: number;
+  activateOn?: 'click' | 'dblclick';
+  hoverActivates?: boolean;
+  showSummary?: boolean;
+  summaryTemplate?: ((items: readonly WarListBoxItem[]) => string) | null;
+  groupField?: string;
+  groupTemplate?: ((name: string, count: number) => string) | null;
+  itemTemplate?: WarListBoxItemTemplate | null;
+  highlight?: string;
+  matchStyle?: 'mark' | 'bold' | 'underline';
+  readOnly?: boolean;
+  disabled?: boolean;
+  disabledReason?: string;
+  loading?: boolean;
+  error?: string;
+  emptyContent?: string;
+  density?: 'compact' | 'comfortable' | 'spacious';
+  size?: 'sm' | 'md' | 'lg';
+  indicator?: 'check' | 'checkbox' | 'highlight';
   activeIndex?: number;
   model?: unknown;
 };
@@ -166,6 +167,148 @@ export const WarListBox = defineComponent({
   name: 'WarListBox',
   inheritAttrs: false,
   props: {
+    unitSystem: { type: null as unknown as PropType<'metric' | 'imperial'> },
+    abbreviate: { type: Boolean, default: undefined },
+    pseudoLocale: { type: Boolean, default: undefined },
+    bidi: { type: null as unknown as PropType<'auto' | 'isolate' | 'off'> },
+    writingMode: {
+      type: null as unknown as PropType<'horizontal-tb' | 'vertical-rl'>,
+    },
+    lineHeight: { type: null as unknown as PropType<number | null> },
+    announce: { type: Boolean, default: undefined },
+    announceLevel: {
+      type: null as unknown as PropType<
+        'off' | 'minimal' | 'normal' | 'verbose'
+      >,
+    },
+    textAlternative: {
+      type: null as unknown as PropType<'sr-only' | 'visible' | 'hidden'>,
+    },
+    changeSummary: { type: Boolean, default: undefined },
+    showKeymap: { type: Boolean, default: undefined },
+    keyboardAlternatives: { type: Boolean, default: undefined },
+    showOnFocus: { type: Boolean, default: undefined },
+    forcedColors: { type: null as unknown as PropType<'auto' | 'active'> },
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
+    touchTargets: {
+      type: null as unknown as PropType<'auto' | 'comfortable' | 'large'>,
+    },
+    theme: {
+      type: null as unknown as PropType<
+        'auto' | 'light' | 'dark' | 'high-contrast'
+      >,
+    },
+    brand: String,
+    palette: { type: null as unknown as PropType<WarListBoxPalette> },
+    fontScale: { type: null as unknown as PropType<number | null> },
+    nonce: String,
+    adapter: {
+      type: null as unknown as PropType<WarListBoxAdapter<never> | null>,
+    },
+    renderBudget: Number,
+    lazyParts: { type: Boolean, default: undefined },
+    loadFeature: {
+      type: null as unknown as PropType<
+        (() => Promise<WarListBoxItemTemplate>) | null
+      >,
+    },
+    resizeMode: { type: null as unknown as PropType<'auto' | 'none'> },
+    minSize: Number,
+    testid: { type: null as unknown as PropType<string | null> },
+    clock: { type: null as unknown as PropType<(() => number) | null> },
+    cascade: { type: Boolean, default: undefined },
+    pageSize: Number,
+    totalCount: { type: null as unknown as PropType<number | null> },
+    loadMore: {
+      type: null as unknown as PropType<
+        ((offset: number) => Promise<readonly WarListBoxInput[]>) | null
+      >,
+    },
+    clipboard: { type: Boolean, default: undefined },
+    pasteFormat: { type: null as unknown as PropType<'text' | 'value'> },
+    actions: {
+      type: null as unknown as PropType<readonly WarListBoxAction[] | null>,
+    },
+    height: String,
+    visibleRows: { type: null as unknown as PropType<number | null> },
+    scrollToSelected: { type: Boolean, default: undefined },
+    virtual: { type: Boolean, default: undefined },
+    itemHeight: Number,
+    buffer: Number,
+    name: String,
+    required: { type: Boolean, default: undefined },
+    invalid: { type: Boolean, default: undefined },
+    validate: { type: null as unknown as PropType<WarListBoxRule | null> },
+    controlled: { type: Boolean, default: undefined },
+    label: String,
+    hint: String,
+    mobile: { type: null as unknown as PropType<'auto' | 'native' | 'list'> },
+    mode: { type: null as unknown as PropType<'select' | 'navigate' | 'menu'> },
+    preset: { type: null as unknown as PropType<WarListBoxPreset> },
+    avatarField: String,
+    colorField: String,
+    creatable: { type: Boolean, default: undefined },
+    timeZone: String,
+    locale: String,
+    messages: {
+      type: null as unknown as PropType<Record<string, string> | null>,
+    },
+    numberFormat: {
+      type: null as unknown as PropType<WarListBoxNumberFormat | null>,
+    },
+    dateFormat: {
+      type: null as unknown as PropType<WarListBoxDateFormat | null>,
+    },
+    calendar: String,
+    numberingSystem: String,
+    currency: String,
+    unit: String,
+    previewTemplate: {
+      type: null as unknown as PropType<WarListBoxItemTemplate | null>,
+    },
+    searchable: { type: Boolean, default: undefined },
+    placeholder: String,
+    query: String,
+    filterMode: { type: null as unknown as PropType<WarListBoxFilterMode> },
+    searchFields: {
+      type: null as unknown as PropType<readonly string[] | null>,
+    },
+    filter: { type: null as unknown as PropType<WarListBoxFilter | null> },
+    rank: { type: null as unknown as PropType<WarListBoxRank | null> },
+    loadItems: { type: null as unknown as PropType<WarListBoxLoader | null> },
+    debounce: Number,
+    sortBy: String,
+    sortDirection: { type: null as unknown as PropType<'asc' | 'desc'> },
+    comparer: { type: null as unknown as PropType<WarListBoxComparer | null> },
+    showCount: { type: Boolean, default: undefined },
+    noResults: String,
+    facets: {
+      type: null as unknown as PropType<readonly WarListBoxFacet[] | null>,
+    },
+    pinned: { type: null as unknown as PropType<readonly string[] | null> },
+    recent: { type: Boolean, default: undefined },
+    recentLimit: Number,
+    searchGroups: { type: Boolean, default: undefined },
+    ignoreAccents: { type: Boolean, default: undefined },
+    caseSensitive: { type: Boolean, default: undefined },
+    searchHistory: { type: Boolean, default: undefined },
+    historyLimit: Number,
+    findMode: { type: Boolean, default: undefined },
+    reorderable: { type: Boolean, default: undefined },
+    dragHandle: { type: Boolean, default: undefined },
+    dragGroup: String,
+    dropRule: {
+      type: null as unknown as PropType<
+        ((item: WarListBoxItem) => boolean) | null
+      >,
+    },
+    copyOnDrop: { type: Boolean, default: undefined },
+    transferTo: String,
+    editable: { type: Boolean, default: undefined },
+    editOnDoubleClick: { type: Boolean, default: undefined },
+    expandedKeys: {
+      type: null as unknown as PropType<readonly string[] | null>,
+    },
     items: { type: null as unknown as PropType<readonly WarListBoxInput[]> },
     valueField: String,
     textField: String,
@@ -218,148 +361,6 @@ export const WarListBox = defineComponent({
     indicator: {
       type: null as unknown as PropType<'check' | 'checkbox' | 'highlight'>,
     },
-    previewTemplate: {
-      type: null as unknown as PropType<WarListBoxItemTemplate | null>,
-    },
-    searchable: { type: Boolean, default: undefined },
-    placeholder: String,
-    query: String,
-    filterMode: { type: null as unknown as PropType<WarListBoxFilterMode> },
-    searchFields: {
-      type: null as unknown as PropType<readonly string[] | null>,
-    },
-    filter: { type: null as unknown as PropType<WarListBoxFilter | null> },
-    rank: { type: null as unknown as PropType<WarListBoxRank | null> },
-    loadItems: { type: null as unknown as PropType<WarListBoxLoader | null> },
-    debounce: Number,
-    sortBy: String,
-    sortDirection: { type: null as unknown as PropType<'asc' | 'desc'> },
-    comparer: { type: null as unknown as PropType<WarListBoxComparer | null> },
-    showCount: { type: Boolean, default: undefined },
-    noResults: String,
-    facets: {
-      type: null as unknown as PropType<readonly WarListBoxFacet[] | null>,
-    },
-    pinned: { type: null as unknown as PropType<readonly string[] | null> },
-    recent: { type: Boolean, default: undefined },
-    recentLimit: Number,
-    searchGroups: { type: Boolean, default: undefined },
-    ignoreAccents: { type: Boolean, default: undefined },
-    caseSensitive: { type: Boolean, default: undefined },
-    searchHistory: { type: Boolean, default: undefined },
-    historyLimit: Number,
-    findMode: { type: Boolean, default: undefined },
-    reorderable: { type: Boolean, default: undefined },
-    dragHandle: { type: Boolean, default: undefined },
-    dragGroup: String,
-    dropRule: {
-      type: null as unknown as PropType<
-        ((item: WarListBoxItem) => boolean) | null
-      >,
-    },
-    copyOnDrop: { type: Boolean, default: undefined },
-    transferTo: String,
-    editable: { type: Boolean, default: undefined },
-    editOnDoubleClick: { type: Boolean, default: undefined },
-    expandedKeys: {
-      type: null as unknown as PropType<readonly string[] | null>,
-    },
-    cascade: { type: Boolean, default: undefined },
-    pageSize: Number,
-    totalCount: { type: null as unknown as PropType<number | null> },
-    loadMore: {
-      type: null as unknown as PropType<
-        ((offset: number) => Promise<readonly WarListBoxInput[]>) | null
-      >,
-    },
-    clipboard: { type: Boolean, default: undefined },
-    pasteFormat: { type: null as unknown as PropType<'text' | 'value'> },
-    actions: {
-      type: null as unknown as PropType<readonly WarListBoxAction[] | null>,
-    },
-    height: String,
-    visibleRows: { type: null as unknown as PropType<number | null> },
-    scrollToSelected: { type: Boolean, default: undefined },
-    virtual: { type: Boolean, default: undefined },
-    itemHeight: Number,
-    buffer: Number,
-    name: String,
-    required: { type: Boolean, default: undefined },
-    invalid: { type: Boolean, default: undefined },
-    validate: { type: null as unknown as PropType<WarListBoxRule | null> },
-    controlled: { type: Boolean, default: undefined },
-    label: String,
-    hint: String,
-    mobile: { type: null as unknown as PropType<'auto' | 'native' | 'list'> },
-    mode: { type: null as unknown as PropType<'select' | 'navigate' | 'menu'> },
-    preset: { type: null as unknown as PropType<WarListBoxPreset> },
-    avatarField: String,
-    colorField: String,
-    creatable: { type: Boolean, default: undefined },
-    timeZone: String,
-    locale: String,
-    messages: {
-      type: null as unknown as PropType<Record<string, string> | null>,
-    },
-    numberFormat: {
-      type: null as unknown as PropType<WarListBoxNumberFormat | null>,
-    },
-    dateFormat: {
-      type: null as unknown as PropType<WarListBoxDateFormat | null>,
-    },
-    calendar: String,
-    numberingSystem: String,
-    currency: String,
-    unit: String,
-    unitSystem: { type: null as unknown as PropType<'metric' | 'imperial'> },
-    abbreviate: { type: Boolean, default: undefined },
-    pseudoLocale: { type: Boolean, default: undefined },
-    bidi: { type: null as unknown as PropType<'auto' | 'isolate' | 'off'> },
-    writingMode: {
-      type: null as unknown as PropType<'horizontal-tb' | 'vertical-rl'>,
-    },
-    lineHeight: { type: null as unknown as PropType<number | null> },
-    announce: { type: Boolean, default: undefined },
-    announceLevel: {
-      type: null as unknown as PropType<
-        'off' | 'minimal' | 'normal' | 'verbose'
-      >,
-    },
-    textAlternative: {
-      type: null as unknown as PropType<'sr-only' | 'visible' | 'hidden'>,
-    },
-    changeSummary: { type: Boolean, default: undefined },
-    showKeymap: { type: Boolean, default: undefined },
-    keyboardAlternatives: { type: Boolean, default: undefined },
-    showOnFocus: { type: Boolean, default: undefined },
-    forcedColors: { type: null as unknown as PropType<'auto' | 'active'> },
-    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
-    touchTargets: {
-      type: null as unknown as PropType<'auto' | 'comfortable' | 'large'>,
-    },
-    theme: {
-      type: null as unknown as PropType<
-        'auto' | 'light' | 'dark' | 'high-contrast'
-      >,
-    },
-    brand: String,
-    palette: { type: null as unknown as PropType<WarListBoxPalette> },
-    fontScale: { type: null as unknown as PropType<number | null> },
-    nonce: String,
-    adapter: {
-      type: null as unknown as PropType<WarListBoxAdapter<never> | null>,
-    },
-    renderBudget: Number,
-    lazyParts: { type: Boolean, default: undefined },
-    loadFeature: {
-      type: null as unknown as PropType<
-        (() => Promise<WarListBoxItemTemplate>) | null
-      >,
-    },
-    resizeMode: { type: null as unknown as PropType<'auto' | 'none'> },
-    minSize: Number,
-    testid: { type: null as unknown as PropType<string | null> },
-    clock: { type: null as unknown as PropType<(() => number) | null> },
     activeIndex: Number,
     model: { type: null as unknown as PropType<unknown> },
   },
@@ -391,185 +392,140 @@ export const WarListBox = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.items !== undefined) node.items = props.items;
-        if (props.valueField !== undefined) node.valueField = props.valueField;
-        if (props.textField !== undefined) node.textField = props.textField;
-        if (props.modelValue !== undefined) node.value = props.modelValue;
-        if (props.multiple !== undefined) node.multiple = props.multiple;
-        if (props.allowDeselect !== undefined)
-          node.allowDeselect = props.allowDeselect;
-        if (props.maxSelected !== undefined)
-          node.maxSelected = props.maxSelected;
-        if (props.minSelected !== undefined)
-          node.minSelected = props.minSelected;
-        if (props.selectionRule !== undefined)
-          node.selectionRule = props.selectionRule;
-        if (props.checkboxes !== undefined) node.checkboxes = props.checkboxes;
-        if (props.selectAllControl !== undefined)
-          node.selectAllControl = props.selectAllControl;
-        if (props.rangeSelect !== undefined)
-          node.rangeSelect = props.rangeSelect;
-        if (props.keymap !== undefined) node.keymap = props.keymap;
-        if (props.wrap !== undefined) node.wrap = props.wrap;
-        if (props.typeahead !== undefined) node.typeahead = props.typeahead;
-        if (props.typeaheadDelay !== undefined)
-          node.typeaheadDelay = props.typeaheadDelay;
-        if (props.activateOn !== undefined) node.activateOn = props.activateOn;
-        if (props.hoverActivates !== undefined)
-          node.hoverActivates = props.hoverActivates;
-        if (props.showSummary !== undefined)
-          node.showSummary = props.showSummary;
-        if (props.summaryTemplate !== undefined)
-          node.summaryTemplate = props.summaryTemplate;
-        if (props.groupField !== undefined) node.groupField = props.groupField;
-        if (props.groupTemplate !== undefined)
-          node.groupTemplate = props.groupTemplate;
-        if (props.itemTemplate !== undefined)
-          node.itemTemplate = props.itemTemplate;
-        if (props.highlight !== undefined) node.highlight = props.highlight;
-        if (props.matchStyle !== undefined) node.matchStyle = props.matchStyle;
-        if (props.readOnly !== undefined) node.readOnly = props.readOnly;
-        if (props.disabled !== undefined) node.disabled = props.disabled;
-        if (props.disabledReason !== undefined)
-          node.disabledReason = props.disabledReason;
-        if (props.loading !== undefined) node.loading = props.loading;
-        if (props.error !== undefined) node.error = props.error;
-        if (props.emptyContent !== undefined)
-          node.emptyContent = props.emptyContent;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.size !== undefined) node.size = props.size;
-        if (props.indicator !== undefined) node.indicator = props.indicator;
-        if (props.previewTemplate !== undefined)
-          node.previewTemplate = props.previewTemplate;
-        if (props.searchable !== undefined) node.searchable = props.searchable;
-        if (props.placeholder !== undefined)
-          node.placeholder = props.placeholder;
-        if (props.query !== undefined) node.query = props.query;
-        if (props.filterMode !== undefined) node.filterMode = props.filterMode;
-        if (props.searchFields !== undefined)
-          node.searchFields = props.searchFields;
-        if (props.filter !== undefined) node.filter = props.filter;
-        if (props.rank !== undefined) node.rank = props.rank;
-        if (props.loadItems !== undefined) node.loadItems = props.loadItems;
-        if (props.debounce !== undefined) node.debounce = props.debounce;
-        if (props.sortBy !== undefined) node.sortBy = props.sortBy;
-        if (props.sortDirection !== undefined)
-          node.sortDirection = props.sortDirection;
-        if (props.comparer !== undefined) node.comparer = props.comparer;
-        if (props.showCount !== undefined) node.showCount = props.showCount;
-        if (props.noResults !== undefined) node.noResults = props.noResults;
-        if (props.facets !== undefined) node.facets = props.facets;
-        if (props.pinned !== undefined) node.pinned = props.pinned;
-        if (props.recent !== undefined) node.recent = props.recent;
-        if (props.recentLimit !== undefined)
-          node.recentLimit = props.recentLimit;
-        if (props.searchGroups !== undefined)
-          node.searchGroups = props.searchGroups;
-        if (props.ignoreAccents !== undefined)
-          node.ignoreAccents = props.ignoreAccents;
-        if (props.caseSensitive !== undefined)
-          node.caseSensitive = props.caseSensitive;
-        if (props.searchHistory !== undefined)
-          node.searchHistory = props.searchHistory;
-        if (props.historyLimit !== undefined)
-          node.historyLimit = props.historyLimit;
-        if (props.findMode !== undefined) node.findMode = props.findMode;
-        if (props.reorderable !== undefined)
-          node.reorderable = props.reorderable;
-        if (props.dragHandle !== undefined) node.dragHandle = props.dragHandle;
-        if (props.dragGroup !== undefined) node.dragGroup = props.dragGroup;
-        if (props.dropRule !== undefined) node.dropRule = props.dropRule;
-        if (props.copyOnDrop !== undefined) node.copyOnDrop = props.copyOnDrop;
-        if (props.transferTo !== undefined) node.transferTo = props.transferTo;
-        if (props.editable !== undefined) node.editable = props.editable;
-        if (props.editOnDoubleClick !== undefined)
-          node.editOnDoubleClick = props.editOnDoubleClick;
-        if (props.expandedKeys !== undefined)
-          node.expandedKeys = props.expandedKeys;
-        if (props.cascade !== undefined) node.cascade = props.cascade;
-        if (props.pageSize !== undefined) node.pageSize = props.pageSize;
-        if (props.totalCount !== undefined) node.totalCount = props.totalCount;
-        if (props.loadMore !== undefined) node.loadMore = props.loadMore;
-        if (props.clipboard !== undefined) node.clipboard = props.clipboard;
-        if (props.pasteFormat !== undefined)
-          node.pasteFormat = props.pasteFormat;
-        if (props.actions !== undefined) node.actions = props.actions;
-        if (props.height !== undefined) node.height = props.height;
-        if (props.visibleRows !== undefined)
-          node.visibleRows = props.visibleRows;
-        if (props.scrollToSelected !== undefined)
-          node.scrollToSelected = props.scrollToSelected;
-        if (props.virtual !== undefined) node.virtual = props.virtual;
-        if (props.itemHeight !== undefined) node.itemHeight = props.itemHeight;
-        if (props.buffer !== undefined) node.buffer = props.buffer;
-        if (props.name !== undefined) node.name = props.name;
-        if (props.required !== undefined) node.required = props.required;
-        if (props.invalid !== undefined) node.invalid = props.invalid;
-        if (props.validate !== undefined) node.validate = props.validate;
-        if (props.controlled !== undefined) node.controlled = props.controlled;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.hint !== undefined) node.hint = props.hint;
-        if (props.mobile !== undefined) node.mobile = props.mobile;
-        if (props.mode !== undefined) node.mode = props.mode;
-        if (props.preset !== undefined) node.preset = props.preset;
-        if (props.avatarField !== undefined)
-          node.avatarField = props.avatarField;
-        if (props.colorField !== undefined) node.colorField = props.colorField;
-        if (props.creatable !== undefined) node.creatable = props.creatable;
-        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.numberFormat !== undefined)
-          node.numberFormat = props.numberFormat;
-        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
-        if (props.calendar !== undefined) node.calendar = props.calendar;
-        if (props.numberingSystem !== undefined)
-          node.numberingSystem = props.numberingSystem;
-        if (props.currency !== undefined) node.currency = props.currency;
-        if (props.unit !== undefined) node.unit = props.unit;
-        if (props.unitSystem !== undefined) node.unitSystem = props.unitSystem;
-        if (props.abbreviate !== undefined) node.abbreviate = props.abbreviate;
-        if (props.pseudoLocale !== undefined)
-          node.pseudoLocale = props.pseudoLocale;
-        if (props.bidi !== undefined) node.bidi = props.bidi;
-        if (props.writingMode !== undefined)
-          node.writingMode = props.writingMode;
-        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
-        if (props.announce !== undefined) node.announce = props.announce;
-        if (props.announceLevel !== undefined)
-          node.announceLevel = props.announceLevel;
-        if (props.textAlternative !== undefined)
-          node.textAlternative = props.textAlternative;
-        if (props.changeSummary !== undefined)
-          node.changeSummary = props.changeSummary;
-        if (props.showKeymap !== undefined) node.showKeymap = props.showKeymap;
-        if (props.keyboardAlternatives !== undefined)
-          node.keyboardAlternatives = props.keyboardAlternatives;
-        if (props.showOnFocus !== undefined)
-          node.showOnFocus = props.showOnFocus;
-        if (props.forcedColors !== undefined)
-          node.forcedColors = props.forcedColors;
-        if (props.motion !== undefined) node.motion = props.motion;
-        if (props.touchTargets !== undefined)
-          node.touchTargets = props.touchTargets;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.brand !== undefined) node.brand = props.brand;
-        if (props.palette !== undefined) node.palette = props.palette;
-        if (props.fontScale !== undefined) node.fontScale = props.fontScale;
-        if (props.nonce !== undefined) node.nonce = props.nonce;
-        if (props.adapter !== undefined) node.adapter = props.adapter;
-        if (props.renderBudget !== undefined)
-          node.renderBudget = props.renderBudget;
-        if (props.lazyParts !== undefined) node.lazyParts = props.lazyParts;
-        if (props.loadFeature !== undefined)
-          node.loadFeature = props.loadFeature;
-        if (props.resizeMode !== undefined) node.resizeMode = props.resizeMode;
-        if (props.minSize !== undefined) node.minSize = props.minSize;
-        if (props.testid !== undefined) node.testid = props.testid;
-        if (props.clock !== undefined) node.clock = props.clock;
-        if (props.activeIndex !== undefined)
-          node.activeIndex = props.activeIndex;
-        if (props.model !== undefined) node.model = props.model;
+        syncProp(node, 'unitSystem', props.unitSystem);
+        syncProp(node, 'abbreviate', props.abbreviate);
+        syncProp(node, 'pseudoLocale', props.pseudoLocale);
+        syncProp(node, 'bidi', props.bidi);
+        syncProp(node, 'writingMode', props.writingMode);
+        syncProp(node, 'lineHeight', props.lineHeight);
+        syncProp(node, 'announce', props.announce);
+        syncProp(node, 'announceLevel', props.announceLevel);
+        syncProp(node, 'textAlternative', props.textAlternative);
+        syncProp(node, 'changeSummary', props.changeSummary);
+        syncProp(node, 'showKeymap', props.showKeymap);
+        syncProp(node, 'keyboardAlternatives', props.keyboardAlternatives);
+        syncProp(node, 'showOnFocus', props.showOnFocus);
+        syncProp(node, 'forcedColors', props.forcedColors);
+        syncProp(node, 'motion', props.motion);
+        syncProp(node, 'touchTargets', props.touchTargets);
+        syncProp(node, 'theme', props.theme);
+        syncProp(node, 'brand', props.brand);
+        syncProp(node, 'palette', props.palette);
+        syncProp(node, 'fontScale', props.fontScale);
+        syncProp(node, 'nonce', props.nonce);
+        syncProp(node, 'adapter', props.adapter);
+        syncProp(node, 'renderBudget', props.renderBudget);
+        syncProp(node, 'lazyParts', props.lazyParts);
+        syncProp(node, 'loadFeature', props.loadFeature);
+        syncProp(node, 'resizeMode', props.resizeMode);
+        syncProp(node, 'minSize', props.minSize);
+        syncProp(node, 'testid', props.testid);
+        syncProp(node, 'clock', props.clock);
+        syncProp(node, 'cascade', props.cascade);
+        syncProp(node, 'pageSize', props.pageSize);
+        syncProp(node, 'totalCount', props.totalCount);
+        syncProp(node, 'loadMore', props.loadMore);
+        syncProp(node, 'clipboard', props.clipboard);
+        syncProp(node, 'pasteFormat', props.pasteFormat);
+        syncProp(node, 'actions', props.actions);
+        syncProp(node, 'height', props.height);
+        syncProp(node, 'visibleRows', props.visibleRows);
+        syncProp(node, 'scrollToSelected', props.scrollToSelected);
+        syncProp(node, 'virtual', props.virtual);
+        syncProp(node, 'itemHeight', props.itemHeight);
+        syncProp(node, 'buffer', props.buffer);
+        syncProp(node, 'name', props.name);
+        syncProp(node, 'required', props.required);
+        syncProp(node, 'invalid', props.invalid);
+        syncProp(node, 'validate', props.validate);
+        syncProp(node, 'controlled', props.controlled);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'hint', props.hint);
+        syncProp(node, 'mobile', props.mobile);
+        syncProp(node, 'mode', props.mode);
+        syncProp(node, 'preset', props.preset);
+        syncProp(node, 'avatarField', props.avatarField);
+        syncProp(node, 'colorField', props.colorField);
+        syncProp(node, 'creatable', props.creatable);
+        syncProp(node, 'timeZone', props.timeZone);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'messages', props.messages);
+        syncProp(node, 'numberFormat', props.numberFormat);
+        syncProp(node, 'dateFormat', props.dateFormat);
+        syncProp(node, 'calendar', props.calendar);
+        syncProp(node, 'numberingSystem', props.numberingSystem);
+        syncProp(node, 'currency', props.currency);
+        syncProp(node, 'unit', props.unit);
+        syncProp(node, 'previewTemplate', props.previewTemplate);
+        syncProp(node, 'searchable', props.searchable);
+        syncProp(node, 'placeholder', props.placeholder);
+        syncProp(node, 'query', props.query);
+        syncProp(node, 'filterMode', props.filterMode);
+        syncProp(node, 'searchFields', props.searchFields);
+        syncProp(node, 'filter', props.filter);
+        syncProp(node, 'rank', props.rank);
+        syncProp(node, 'loadItems', props.loadItems);
+        syncProp(node, 'debounce', props.debounce);
+        syncProp(node, 'sortBy', props.sortBy);
+        syncProp(node, 'sortDirection', props.sortDirection);
+        syncProp(node, 'comparer', props.comparer);
+        syncProp(node, 'showCount', props.showCount);
+        syncProp(node, 'noResults', props.noResults);
+        syncProp(node, 'facets', props.facets);
+        syncProp(node, 'pinned', props.pinned);
+        syncProp(node, 'recent', props.recent);
+        syncProp(node, 'recentLimit', props.recentLimit);
+        syncProp(node, 'searchGroups', props.searchGroups);
+        syncProp(node, 'ignoreAccents', props.ignoreAccents);
+        syncProp(node, 'caseSensitive', props.caseSensitive);
+        syncProp(node, 'searchHistory', props.searchHistory);
+        syncProp(node, 'historyLimit', props.historyLimit);
+        syncProp(node, 'findMode', props.findMode);
+        syncProp(node, 'reorderable', props.reorderable);
+        syncProp(node, 'dragHandle', props.dragHandle);
+        syncProp(node, 'dragGroup', props.dragGroup);
+        syncProp(node, 'dropRule', props.dropRule);
+        syncProp(node, 'copyOnDrop', props.copyOnDrop);
+        syncProp(node, 'transferTo', props.transferTo);
+        syncProp(node, 'editable', props.editable);
+        syncProp(node, 'editOnDoubleClick', props.editOnDoubleClick);
+        syncProp(node, 'expandedKeys', props.expandedKeys);
+        syncProp(node, 'items', props.items);
+        syncProp(node, 'valueField', props.valueField);
+        syncProp(node, 'textField', props.textField);
+        syncProp(node, 'value', props.modelValue);
+        syncProp(node, 'multiple', props.multiple);
+        syncProp(node, 'allowDeselect', props.allowDeselect);
+        syncProp(node, 'maxSelected', props.maxSelected);
+        syncProp(node, 'minSelected', props.minSelected);
+        syncProp(node, 'selectionRule', props.selectionRule);
+        syncProp(node, 'checkboxes', props.checkboxes);
+        syncProp(node, 'selectAllControl', props.selectAllControl);
+        syncProp(node, 'rangeSelect', props.rangeSelect);
+        syncProp(node, 'keymap', props.keymap);
+        syncProp(node, 'wrap', props.wrap);
+        syncProp(node, 'typeahead', props.typeahead);
+        syncProp(node, 'typeaheadDelay', props.typeaheadDelay);
+        syncProp(node, 'activateOn', props.activateOn);
+        syncProp(node, 'hoverActivates', props.hoverActivates);
+        syncProp(node, 'showSummary', props.showSummary);
+        syncProp(node, 'summaryTemplate', props.summaryTemplate);
+        syncProp(node, 'groupField', props.groupField);
+        syncProp(node, 'groupTemplate', props.groupTemplate);
+        syncProp(node, 'itemTemplate', props.itemTemplate);
+        syncProp(node, 'highlight', props.highlight);
+        syncProp(node, 'matchStyle', props.matchStyle);
+        syncProp(node, 'readOnly', props.readOnly);
+        syncProp(node, 'disabled', props.disabled);
+        syncProp(node, 'disabledReason', props.disabledReason);
+        syncProp(node, 'loading', props.loading);
+        syncProp(node, 'error', props.error);
+        syncProp(node, 'emptyContent', props.emptyContent);
+        syncProp(node, 'density', props.density);
+        syncProp(node, 'size', props.size);
+        syncProp(node, 'indicator', props.indicator);
+        syncProp(node, 'activeIndex', props.activeIndex);
+        syncProp(node, 'model', props.model);
       },
       { flush: 'post' },
     );
@@ -616,6 +572,7 @@ export const WarListBox = defineComponent({
             emit('toggle', event);
           },
           'on:war-open': (event: CustomEvent<unknown>) => {
+            if (event.target !== event.currentTarget) return;
             emit('open', event);
           },
           'on:war-list-scroll': (event: CustomEvent<unknown>) => {

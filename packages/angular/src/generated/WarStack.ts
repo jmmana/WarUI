@@ -8,9 +8,11 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type { WarStackI18n } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
+  i18n?: WarStackI18n;
   axis?: string;
   gap?: string | number | null;
   rowGap?: string | number | null;
@@ -65,7 +67,6 @@ type NativeElement = HTMLElement & {
     | null;
   divider?: boolean;
   locale?: string | null;
-  i18n?: WarStackI18n;
   isolateBidi?: boolean;
   announceCountChanges?: boolean;
   ariaRole?: string | null;
@@ -101,6 +102,7 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarStack {
+  readonly i18n = input<WarStackI18n>();
   readonly axis = input<string>();
   readonly gap = input<string | number | null>();
   readonly rowGap = input<string | number | null>();
@@ -161,7 +163,6 @@ export class WarStack {
   >();
   readonly divider = input<boolean>();
   readonly locale = input<string | null>();
-  readonly i18n = input<WarStackI18n>();
   readonly isolateBidi = input<boolean>();
   readonly announceCountChanges = input<boolean>();
   readonly ariaRole = input<string | null>();
@@ -190,111 +191,56 @@ export class WarStack {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const axis = this.axis();
-      if (axis !== undefined) control.axis = axis;
-      const gap = this.gap();
-      if (gap !== undefined) control.gap = gap;
-      const rowGap = this.rowGap();
-      if (rowGap !== undefined) control.rowGap = rowGap;
-      const columnGap = this.columnGap();
-      if (columnGap !== undefined) control.columnGap = columnGap;
-      const wrap = this.wrap();
-      if (wrap !== undefined) control.wrap = wrap;
-      const wrapReverse = this.wrapReverse();
-      if (wrapReverse !== undefined) control.wrapReverse = wrapReverse;
-      const responsiveAxis = this.responsiveAxis();
-      if (responsiveAxis !== undefined) control.responsiveAxis = responsiveAxis;
-      const responsiveGap = this.responsiveGap();
-      if (responsiveGap !== undefined) control.responsiveGap = responsiveGap;
-      const responsiveWrap = this.responsiveWrap();
-      if (responsiveWrap !== undefined) control.responsiveWrap = responsiveWrap;
-      const responsiveJustify = this.responsiveJustify();
-      if (responsiveJustify !== undefined)
-        control.responsiveJustify = responsiveJustify;
-      const breakpoints = this.breakpoints();
-      if (breakpoints !== undefined) control.breakpoints = breakpoints;
-      const responsiveBasis = this.responsiveBasis();
-      if (responsiveBasis !== undefined)
-        control.responsiveBasis = responsiveBasis;
-      const viewportWidth = this.viewportWidth();
-      if (viewportWidth !== undefined) control.viewportWidth = viewportWidth;
-      const inline = this.inline();
-      if (inline !== undefined) control.inline = inline;
-      const fullWidth = this.fullWidth();
-      if (fullWidth !== undefined) control.fullWidth = fullWidth;
-      const equalize = this.equalize();
-      if (equalize !== undefined) control.equalize = equalize;
-      const minWidth = this.minWidth();
-      if (minWidth !== undefined) control.minWidth = minWidth;
-      const maxWidth = this.maxWidth();
-      if (maxWidth !== undefined) control.maxWidth = maxWidth;
-      const minHeight = this.minHeight();
-      if (minHeight !== undefined) control.minHeight = minHeight;
-      const maxHeight = this.maxHeight();
-      if (maxHeight !== undefined) control.maxHeight = maxHeight;
-      const grow = this.grow();
-      if (grow !== undefined) control.grow = grow;
-      const overflow = this.overflow();
-      if (overflow !== undefined) control.overflow = overflow;
-      const aspectRatio = this.aspectRatio();
-      if (aspectRatio !== undefined) control.aspectRatio = aspectRatio;
-      const align = this.align();
-      if (align !== undefined) control.align = align;
-      const justify = this.justify();
-      if (justify !== undefined) control.justify = justify;
-      const center = this.center();
-      if (center !== undefined) control.center = center;
-      const alignContent = this.alignContent();
-      if (alignContent !== undefined) control.alignContent = alignContent;
-      const responsiveAlign = this.responsiveAlign();
-      if (responsiveAlign !== undefined)
-        control.responsiveAlign = responsiveAlign;
-      const divider = this.divider();
-      if (divider !== undefined) control.divider = divider;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const i18n = this.i18n();
-      if (i18n !== undefined) control.i18n = i18n;
-      const isolateBidi = this.isolateBidi();
-      if (isolateBidi !== undefined) control.isolateBidi = isolateBidi;
-      const announceCountChanges = this.announceCountChanges();
-      if (announceCountChanges !== undefined)
-        control.announceCountChanges = announceCountChanges;
-      const ariaRole = this.ariaRole();
-      if (ariaRole !== undefined) control.ariaRole = ariaRole;
-      const ariaLabel = this.ariaLabel();
-      if (ariaLabel !== undefined) control.ariaLabel = ariaLabel;
-      const ariaLabelledby = this.ariaLabelledby();
-      if (ariaLabelledby !== undefined) control.ariaLabelledby = ariaLabelledby;
-      const rovingFocus = this.rovingFocus();
-      if (rovingFocus !== undefined) control.rovingFocus = rovingFocus;
-      const dividerStyle = this.dividerStyle();
-      if (dividerStyle !== undefined) control.dividerStyle = dividerStyle;
-      const theme = this.theme();
-      if (theme !== undefined) control.theme = theme;
-      const density = this.density();
-      if (density !== undefined) control.density = density;
-      const padding = this.padding();
-      if (padding !== undefined) control.padding = padding;
-      const paddingInline = this.paddingInline();
-      if (paddingInline !== undefined) control.paddingInline = paddingInline;
-      const paddingBlock = this.paddingBlock();
-      if (paddingBlock !== undefined) control.paddingBlock = paddingBlock;
-      const surface = this.surface();
-      if (surface !== undefined) control.surface = surface;
-      const bordered = this.bordered();
-      if (bordered !== undefined) control.bordered = bordered;
-      const rounded = this.rounded();
-      if (rounded !== undefined) control.rounded = rounded;
-      const unstyled = this.unstyled();
-      if (unstyled !== undefined) control.unstyled = unstyled;
-      const dividerInset = this.dividerInset();
-      if (dividerInset !== undefined) control.dividerInset = dividerInset;
-      const hideDividerOnWrap = this.hideDividerOnWrap();
-      if (hideDividerOnWrap !== undefined)
-        control.hideDividerOnWrap = hideDividerOnWrap;
-      const variant = this.variant();
-      if (variant !== undefined) control.variant = variant;
+      syncProp(control, 'i18n', this.i18n());
+      syncProp(control, 'axis', this.axis());
+      syncProp(control, 'gap', this.gap());
+      syncProp(control, 'rowGap', this.rowGap());
+      syncProp(control, 'columnGap', this.columnGap());
+      syncProp(control, 'wrap', this.wrap());
+      syncProp(control, 'wrapReverse', this.wrapReverse());
+      syncProp(control, 'responsiveAxis', this.responsiveAxis());
+      syncProp(control, 'responsiveGap', this.responsiveGap());
+      syncProp(control, 'responsiveWrap', this.responsiveWrap());
+      syncProp(control, 'responsiveJustify', this.responsiveJustify());
+      syncProp(control, 'breakpoints', this.breakpoints());
+      syncProp(control, 'responsiveBasis', this.responsiveBasis());
+      syncProp(control, 'viewportWidth', this.viewportWidth());
+      syncProp(control, 'inline', this.inline());
+      syncProp(control, 'fullWidth', this.fullWidth());
+      syncProp(control, 'equalize', this.equalize());
+      syncProp(control, 'minWidth', this.minWidth());
+      syncProp(control, 'maxWidth', this.maxWidth());
+      syncProp(control, 'minHeight', this.minHeight());
+      syncProp(control, 'maxHeight', this.maxHeight());
+      syncProp(control, 'grow', this.grow());
+      syncProp(control, 'overflow', this.overflow());
+      syncProp(control, 'aspectRatio', this.aspectRatio());
+      syncProp(control, 'align', this.align());
+      syncProp(control, 'justify', this.justify());
+      syncProp(control, 'center', this.center());
+      syncProp(control, 'alignContent', this.alignContent());
+      syncProp(control, 'responsiveAlign', this.responsiveAlign());
+      syncProp(control, 'divider', this.divider());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'isolateBidi', this.isolateBidi());
+      syncProp(control, 'announceCountChanges', this.announceCountChanges());
+      syncProp(control, 'ariaRole', this.ariaRole());
+      syncProp(control, 'ariaLabel', this.ariaLabel());
+      syncProp(control, 'ariaLabelledby', this.ariaLabelledby());
+      syncProp(control, 'rovingFocus', this.rovingFocus());
+      syncProp(control, 'dividerStyle', this.dividerStyle());
+      syncProp(control, 'theme', this.theme());
+      syncProp(control, 'density', this.density());
+      syncProp(control, 'padding', this.padding());
+      syncProp(control, 'paddingInline', this.paddingInline());
+      syncProp(control, 'paddingBlock', this.paddingBlock());
+      syncProp(control, 'surface', this.surface());
+      syncProp(control, 'bordered', this.bordered());
+      syncProp(control, 'rounded', this.rounded());
+      syncProp(control, 'unstyled', this.unstyled());
+      syncProp(control, 'dividerInset', this.dividerInset());
+      syncProp(control, 'hideDividerOnWrap', this.hideDividerOnWrap());
+      syncProp(control, 'variant', this.variant());
     });
   }
 

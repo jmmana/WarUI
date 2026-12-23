@@ -1,63 +1,12 @@
-import {
-  getWarGridClass,
-  type WarGridColumn,
-  type WarGridFilterModel,
-  type WarGridFilterOptions,
-  type WarGridPaginationOptions,
-  type WarGridOptions,
-  type WarGridSelectionMode,
-  type WarGridViewOptions,
-} from '@warlockcode/warui-core/grid/element';
-import { type GridApi } from '@warlockcode/warui-core/grid/create-grid';
-import { type GridConfig } from '@warlockcode/warui-core/grid/config';
-import { type GridView } from '@warlockcode/warui-core/grid/view/grid-view';
-import {
-  type WarGridDetailOptions,
-  type WarGridDetailPanels,
-  type WarGridTree,
-  type WarGridTreeOptions,
-} from '@warlockcode/warui-core/grid/element-tree';
-import {
-  type WarGridContextMenu,
-  type WarGridHeaderMenu,
-  type WarGridStatusBarOptions,
-  type WarGridToolbarOptions,
-} from '@warlockcode/warui-core/grid/element-chrome';
-import {
-  type WarGridValidation,
-  type WarGridValidationOptions,
-} from '@warlockcode/warui-core/grid/element-validation';
-import { type WarGridTexts } from '@warlockcode/warui-core/grid/element-texts';
-import {
-  type WarGridChanges,
-  type WarGridChangesOptions,
-} from '@warlockcode/warui-core/grid/element-changes';
-import {
-  type WarGridChromeState,
-  type WarGridCommand,
-  type WarGridCommandPaletteOptions,
-  type WarGridExportFormat,
-  type WarGridExportOptions,
-  type WarGridMenuOptions,
-  type WarGridPersistenceOptions,
-  type WarGridSideBarOptions,
-} from '@warlockcode/warui-core/grid/element-workspace';
-import { type WarGridAccessOptions } from '@warlockcode/warui-core/grid/element-access';
-import {
-  type WarGridServerData,
-  type WarGridServerState,
-} from '@warlockcode/warui-core/grid/element-server';
-import {
-  type WarGridGroupingOptions,
-  type WarGridGrouping,
-} from '@warlockcode/warui-core/grid/element-grouping';
-import { type FilterStore } from '@warlockcode/warui-core/grid/filter-kit';
-import { type Pagination } from '@warlockcode/warui-core/grid/pagination';
-import { type WarGridColumnGroups } from '@warlockcode/warui-core/grid/element-column-groups';
-import { type WarGridSpreadsheetOptions } from '@warlockcode/warui-core/grid/element-spreadsheet';
-import { type WarGridGroupSyncOptions } from '@warlockcode/warui-core/grid/element-sync';
-import { type WarGridFormulaOptions } from '@warlockcode/warui-core/grid/element-formulas';
-import { type WarGridPivotOptions } from '@warlockcode/warui-core/grid/element-pivot';
+import { WarGridFeatureProperties } from './grid-feature-properties.js';
+import type { WarGridColumn, WarGridFilterModel, WarGridFilterOptions, WarGridPaginationOptions, WarGridOptions, WarGridSelectionMode, WarGridViewOptions } from '@warlockcode/warui-core/grid/element';
+import type { GridApi } from '@warlockcode/warui-core/grid/create-grid';
+import type { GridConfig } from '@warlockcode/warui-core/grid/config';
+import type { GridView } from '@warlockcode/warui-core/grid/view/grid-view';
+import type { WarGridChromeState, WarGridCommand, WarGridExportFormat, WarGridExportOptions } from '@warlockcode/warui-core/grid/element-workspace';
+import type { WarGridGroupingOptions } from '@warlockcode/warui-core/grid/element-grouping';
+import type { FilterStore } from '@warlockcode/warui-core/grid/filter-kit';
+import type { Pagination } from '@warlockcode/warui-core/grid/pagination';
 
 export type {
   WarGridActiveCellChangeDetail,
@@ -127,8 +76,6 @@ export type WarGridConfig = Partial<GridConfig<WarGridRow>>;
 /** The renderer of `<war-grid>`, available while it is connected. */
 export type WarGridRenderer = GridView<WarGridRow>;
 
-const WarGridBase = getWarGridClass();
-
 /**
  * A complete data grid: virtual rows, sorting, filtering, pagination,
  * selection, inline editing, pinned columns, keyboard and ARIA. It draws in
@@ -192,7 +139,7 @@ const WarGridBase = getWarGridClass();
  * @cssprop --war-grid-focus-ring - Color of the focus outline.
  */
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging -- methods come from the core class
-export class WarGrid extends WarGridBase {
+export class WarGrid extends WarGridFeatureProperties {
   /** Columns: every core column option plus `editable` and `pinned`. */
   declare columns: readonly WarGridColumn[] | undefined;
   /** Rows to show. A new array keeps sorting, widths and history. */
@@ -231,86 +178,6 @@ export class WarGrid extends WarGridBase {
   declare quickFilter: string;
   /** Groups the rows: group by, display mode, subtotals, aggregates, group rows. */
   declare grouping: WarGridGroupingOptions | undefined;
-  /** The grouping kit while grouping is on: expand, collapse, group by, selection. */
-  declare readonly groupingApi: WarGridGrouping | undefined;
-  /** Shows the rows as a tree: parent ids or paths, lazy children, filtering, selection, aggregates. */
-  declare treeData: WarGridTreeOptions | undefined;
-  /** Master-detail: a panel under a row, filled by `render`. Works with or without `treeData`. */
-  declare detail: WarGridDetailOptions | undefined;
-  /** The tree kit while `treeData` or `detail` is set. */
-  declare readonly treeApi: WarGridTree | undefined;
-  /** The detail panels while `detail` is set. */
-  declare readonly detailApi: WarGridDetailPanels | undefined;
-  /** Cell, row and grid validators, warnings, summary and save policy. */
-  declare validation: WarGridValidationOptions | undefined;
-  /** Issues, `validate()`, `save()` and server errors while `validation` is set. */
-  declare readonly validationApi: WarGridValidation | undefined;
-  /** Pending changes, undo, paste, saving with rollback and conflicts. */
-  declare changes: WarGridChangesOptions | undefined;
-  /** The change set, history and save methods while `changes` is set. */
-  declare readonly changesApi: WarGridChanges | undefined;
-  /** Sidebar with tool panels: columns, filters and your own. */
-  declare sideBar: boolean | WarGridSideBarOptions | undefined;
-  /** Your commands, for the palette, menus, the toolbar and shortcuts. */
-  declare commands: readonly WarGridCommand[] | undefined;
-  /** Palette that searches every command (Ctrl or Cmd+K). */
-  declare commandPalette: boolean | WarGridCommandPaletteOptions | undefined;
-  /** Keyboard and touch behavior of the menus. */
-  declare menuOptions: WarGridMenuOptions | undefined;
-  /** Rows from a server that sorts, filters and pages them. */
-  declare serverData: WarGridServerData<Record<string, unknown>> | undefined;
-  /** Loading, error and total of the server rows. */
-  declare readonly serverState: WarGridServerState | undefined;
-  /** Keeps density, sidebar and recent commands in a storage. */
-  declare persistence: WarGridPersistenceOptions | undefined;
-  /** Toolbar above the grid: search, density, column chooser, export, your buttons. */
-  declare toolbar: WarGridToolbarOptions | undefined;
-  /** Status bar under the grid: row count, selection and aggregates. */
-  declare statusBar: boolean | WarGridStatusBarOptions | undefined;
-  /** Menu on each column header (right click or Shift+F10). */
-  declare headerMenu: WarGridHeaderMenu | undefined;
-  /** Context menu of the cells. */
-  declare contextMenu: WarGridContextMenu | undefined;
-  /** Language of the built-in texts (`en`, `es`); `undefined` follows the closest `lang`. */
-  declare locale: string | undefined;
-  /** Overrides any built-in text: toolbar, menus, status bar, validation. */
-  declare localeText: Partial<WarGridTexts> | undefined;
-  /** Accessible name of the grid. */
-  declare label: string | undefined;
-  /** `light`, `dark`, `high-contrast` or `auto`; `undefined` follows the page. */
-  declare theme: string | undefined;
-  /** `compact`, `standard` or `comfortable`; `undefined` follows the page. */
-  declare density: 'compact' | 'standard' | 'comfortable' | undefined;
-  /** Draws only the columns in view. */
-  declare columnVirtualization: boolean | { overscan?: number };
-  /** Visible title above the grid; names it when there is no `label`. */
-  declare caption: string | undefined;
-  /** Hidden text read with the grid name. */
-  declare description: string | undefined;
-  /** Speaks sort and filter changes in a polite live region. */
-  declare announce: boolean;
-  /** Keyboard model, announcer, forced colors, target size and shortcut help. */
-  declare access: WarGridAccessOptions | undefined;
-  /** Cells starting with `=` are calculated; the engine loads on demand. */
-  declare formulas: boolean | WarGridFormulaOptions | undefined;
-  /** Summarizes the rows over row and column fields; loads on demand. */
-  declare pivot: WarGridPivotOptions | undefined;
-  /** Cell ranges, clipboard, fill and range totals. */
-  declare spreadsheet: boolean | WarGridSpreadsheetOptions | undefined;
-  /** Grids with the same name mirror each other. */
-  declare syncGroup: string | undefined;
-  /** What `syncGroup` mirrors. */
-  declare syncOptions: WarGridGroupSyncOptions | undefined;
-  /** Collapsible column groups, keyed by group path. */
-  declare columnGroups: WarGridColumnGroups | undefined;
-  /** Rules empty rows down to the bottom of a short grid. */
-  declare emptyRows: boolean;
-  /** As tall as its rows, up to `height`. */
-  declare autoHeight: boolean;
-  /** The headless grid behind the element, while connected. */
-  declare readonly api: WarGridApi | undefined;
-  /** The renderer, while connected. */
-  declare readonly view: WarGridRenderer | undefined;
 }
 
 // Methods are declared by merging, so the wrappers do not turn them into properties.
@@ -342,11 +209,23 @@ export interface WarGrid {
   getOpenedToolPanel(): string | null;
   /** Draws an open panel again. */
   refreshToolPanel(id: string): void;
-  /** Writes the rows as a file or to the clipboard; false when cancelled. */
+  /**
+   * Writes the rows as a file or to the clipboard; false when cancelled.
+   *
+   * The export code downloads on the first call, and Safari refuses a
+   * clipboard write that waited for it. The toolbar menu downloads it when it
+   * opens; before calling `exportData('clipboard')` from your own button,
+   * preload it once, writing nothing:
+   * `grid.exportData('clipboard', { loadRows: async () => [], onBeforeExport: () => false })`
+   */
   exportData(
     format: WarGridExportFormat,
     options?: WarGridExportOptions,
   ): Promise<boolean>;
+  /** Downloads the rows as CSV (formula safe; `bom` for Excel); false when cancelled. */
+  exportCsv(options?: WarGridExportOptions): Promise<boolean>;
+  /** Downloads the rows as an Excel workbook with typed cells; false when cancelled. */
+  exportXlsx(options?: WarGridExportOptions): Promise<boolean>;
   getChromeState(): WarGridChromeState;
   /** Applies the keys a state has; the rest stays. */
   applyChromeState(state: Partial<WarGridChromeState>): void;

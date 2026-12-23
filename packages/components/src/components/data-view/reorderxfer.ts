@@ -113,6 +113,100 @@ const nameOf = (host: ReorderHost): string =>
   host.id ??
   'view';
 
+/** Maps the picked items to the target view's shape, skipping duplicates. */
+function mapTransferItems(
+  source: ReorderHost,
+  target: ReorderHost,
+  picked: Item[],
+  context: WarDataViewTransferContext,
+): Item[] {
+  const to = rowsOf(target);
+  const sourceKey = source.keyField;
+  const targetKey = target.keyField;
+  const mapped: Item[] = [];
+  for (const item of picked) {
+    const next = target.reorderOptions?.transformOnDrop?.(item, context) ?? {
+      ...item,
+    };
+    if (targetKey !== sourceKey && !(targetKey in next))
+      next[targetKey] = item[sourceKey];
+    if (to.some((row) => row[targetKey] === next[targetKey])) {
+      if (!target.reorderOptions?.allowDuplicates) continue;
+      next[targetKey] = `${String(next[targetKey])}-${transfers + 1}`;
+    }
+    mapped.push(next);
+  }
+  return mapped;
+}
+
+/** Records the transfer as undoable history on both views. */
+function recordTransferHistory(
+  source: ReorderHost,
+  target: ReorderHost,
+  count: number,
+  copy: boolean,
+  apply: () => void,
+  revert: () => void,
+): void {
+  let applied = true;
+  const entry = (host: ReorderHost): void =>
+    dataViewFeatures.recordHistory?.(host as never, {
+      label: `${copy ? 'copy' : 'move'} ${count} items`,
+      undo: () => {
+        if (!applied) return;
+        applied = false;
+        revert();
+      },
+      redo: () => {
+        if (applied) return;
+        applied = true;
+        apply();
+      },
+    });
+  entry(target);
+  entry(source);
+}
+
+/** Builds the before-item-drop detail for a transfer. */
+function buildDropDetail(
+  keys: Key[],
+  picked: Item[],
+  where: { key: Key; position: Position } | undefined,
+  from: Item[],
+  index: number,
+  transferId: string,
+): WarDataViewDrop & { transferId: string } {
+  return {
+    key: keys[0]!,
+    item: picked[0]!,
+    targetKey: where?.key ?? '',
+    position: where?.position ?? 'after',
+    fromIndex: from.indexOf(picked[0]!),
+    toIndex: index,
+    transferId,
+  };
+}
+
+/** Fires item-remove on the source and item-receive on the target. */
+function fireTransferEvents(
+  source: ReorderHost,
+  target: ReorderHost,
+  info: { keys: Key[]; picked: Item[]; mapped: Item[]; transferId: string; index: number; copy: boolean },
+): void {
+  const { keys, picked, mapped, transferId, index, copy } = info;
+  const moved = mapped.map((item) => item[target.keyField] as Key);
+  if (!copy)
+    fire(source, 'item-remove', { keys, items: picked, transferId, target });
+  fire(target, 'item-receive', {
+    items: mapped,
+    keys: moved,
+    transferId,
+    source,
+    index,
+    copy,
+  });
+}
+
 /** Moves or copies items between two views of one group. */
 export function transferDrop(
   source: ReorderHost,
@@ -131,32 +225,12 @@ export function transferDrop(
     .map((k) => from.find((row) => row[sourceKey] === k))
     .filter((item): item is Item => !!item);
   const context: WarDataViewTransferContext = { source, target, copy };
-  const mapped: Item[] = [];
-  for (const item of picked) {
-    const next = target.reorderOptions?.transformOnDrop?.(item, context) ?? {
-      ...item,
-    };
-    if (targetKey !== sourceKey && !(targetKey in next))
-      next[targetKey] = item[sourceKey];
-    if (to.some((row) => row[targetKey] === next[targetKey])) {
-      if (!target.reorderOptions?.allowDuplicates) continue;
-      next[targetKey] = `${String(next[targetKey])}-${transfers + 1}`;
-    }
-    mapped.push(next);
-  }
+  const mapped = mapTransferItems(source, target, picked, context);
   if (!mapped.length) return false;
   const at = where ? to.findIndex((row) => row[targetKey] === where.key) : -1;
   const index = at < 0 ? to.length : where?.position === 'before' ? at : at + 1;
   const transferId = `transfer-${++transfers}`;
-  const detail: WarDataViewDrop & { transferId: string } = {
-    key: keys[0]!,
-    item: picked[0]!,
-    targetKey: where?.key ?? '',
-    position: where?.position ?? 'after',
-    fromIndex: from.indexOf(picked[0]!),
-    toIndex: index,
-    transferId,
-  };
+  const detail = buildDropDetail(keys, picked, where, from, index, transferId);
   if (
     target.reorderOptions?.beforeItemDrop?.(detail) === false ||
     !fire(target, 'before-item-drop', detail, true)
@@ -173,34 +247,8 @@ export function transferDrop(
     source.data = sourceBefore;
   };
   apply();
-  const moved = mapped.map((item) => item[targetKey] as Key);
-  if (!copy)
-    fire(source, 'item-remove', { keys, items: picked, transferId, target });
-  fire(target, 'item-receive', {
-    items: mapped,
-    keys: moved,
-    transferId,
-    source,
-    index,
-    copy,
-  });
-  let applied = true;
-  const entry = (host: ReorderHost): void =>
-    dataViewFeatures.recordHistory?.(host as never, {
-      label: `${copy ? 'copy' : 'move'} ${mapped.length} items`,
-      undo: () => {
-        if (!applied) return;
-        applied = false;
-        revert();
-      },
-      redo: () => {
-        if (applied) return;
-        applied = true;
-        apply();
-      },
-    });
-  entry(target);
-  entry(source);
+  fireTransferEvents(source, target, { keys, picked, mapped, transferId, index, copy });
+  recordTransferHistory(source, target, mapped.length, copy, apply, revert);
   target.announcement = `${copy ? 'Copied' : 'Moved'} to ${nameOf(target)}, position ${index + 1}`;
   return true;
 }

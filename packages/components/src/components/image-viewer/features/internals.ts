@@ -30,7 +30,6 @@ export interface ImageViewerInternals {
   speak(message: string, level?: 'minimal' | 'normal' | 'verbose'): void;
   format(value: number | Date): string;
   isolate(text: string): TemplateResult | string;
-  button(name: string): TemplateResult;
   thumb(item: WarImageViewerItem, index: number): TemplateResult;
   mark(change: WarImageViewerMark, src?: string): void;
   diagnostics(): unknown;

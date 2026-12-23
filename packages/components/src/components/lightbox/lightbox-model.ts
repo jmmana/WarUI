@@ -146,36 +146,8 @@ export function stepIndex(
   return Math.min(length - 1, Math.max(0, next));
 }
 
-export interface WarLightboxAdapter<T = unknown> {
-  toModel(source: T): readonly WarLightboxItem[];
-  fromModel(items: readonly WarLightboxItem[]): T;
-}
-
-/** Adapter for `{ url, name }[]` records. */
-export const warLightboxFileAdapter: WarLightboxAdapter<
-  readonly { url: string; name: string }[]
-> = {
-  toModel: (files) =>
-    files.map((f) => ({ src: f.url, title: f.name, alt: f.name })),
-  fromModel: (items) =>
-    items.map((i) => ({ url: i.src ?? '', name: i.title ?? '' })),
-};
-
-const escapeHtml = (text: string) =>
-  text.replace(
-    /[&<>"]/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c,
-  );
-
-/** Server markup: plain links that still work without scripts. */
-export function renderWarLightboxSsr(
-  items: readonly WarLightboxItem[],
-): string {
-  const links = items
-    .map(
-      (i) =>
-        `<a href="${escapeHtml(safeUrl(i.src))}">${escapeHtml(i.title ?? i.alt ?? '')}</a>`,
-    )
-    .join('');
-  return `<war-lightbox>${links}</war-lightbox>`;
-}
+export {
+  warLightboxFileAdapter,
+  renderWarLightboxSsr,
+  type WarLightboxAdapter,
+} from './lightbox-static-markup.js';

@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-base-to-string */
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument */
+import type { ExportTable } from './exportdata-csv.js';
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 
 export interface WarDataViewClipboardOptions {
@@ -47,6 +48,11 @@ export async function copySelection(
     { cancelable: true },
   );
   if (allowed === false) return undefined;
+  return await computeLines(config, table, host);
+}
+
+/** Computes lines for copySelection. */
+async function computeLines(config: WarDataViewClipboardOptions, table: ExportTable, host: any) {
   const lines = [
     ...(config.includeHeaders ? [table.headers] : []),
     ...table.rows,
@@ -57,8 +63,7 @@ export async function copySelection(
     : '';
   const html = `<table>${head}<tbody>${table.rows
     .map(
-      (row: unknown[]) =>
-        `<tr>${row.map((cell) => `<td>${escapeHtml(cell)}</td>`).join('')}</tr>`,
+      (row: unknown[]) => `<tr>${row.map((cell) => `<td>${escapeHtml(cell)}</td>`).join('')}</tr>`
     )
     .join('')}</tbody></table>`;
   const clipboard = globalThis.navigator?.clipboard;

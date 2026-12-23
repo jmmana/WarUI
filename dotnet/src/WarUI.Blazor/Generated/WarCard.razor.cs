@@ -31,61 +31,78 @@ public partial class WarCard : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public string? Heading { get; set; }
-    [Parameter] public string? Subtitle { get; set; }
-    [Parameter] public string? Meta { get; set; }
-    [Parameter] public string? MetaPosition { get; set; }
-    [Parameter] public string? Body { get; set; }
-    [Parameter] public string? Footer { get; set; }
-    [Parameter] public double? HeadingLevel { get; set; }
-    [Parameter] public string? Label { get; set; }
-    [Parameter] public bool? LabelVisible { get; set; }
-    [Parameter] public bool? Flush { get; set; }
-    [Parameter] public string? MediaPosition { get; set; }
-    [Parameter] public string? MediaRatio { get; set; }
-    [Parameter] public bool? MediaDecorative { get; set; }
-    [Parameter] public string? MediaLabel { get; set; }
-    [Parameter] public string? MediaSrc { get; set; }
-    [Parameter] public string? MediaSrcset { get; set; }
-    [Parameter] public string? MediaSizes { get; set; }
-    [Parameter] public string? MediaAlt { get; set; }
-    [Parameter] public string? MediaKind { get; set; }
-    [Parameter] public JsonElement? ObjectFit { get; set; }
-    [Parameter] public string? ObjectPosition { get; set; }
-    [Parameter] public bool? LazyMedia { get; set; }
-    [Parameter] public string? Poster { get; set; }
-    [Parameter] public bool? Autoplay { get; set; }
-    [Parameter] public bool? Muted { get; set; }
-    [Parameter] public bool? MediaLoop { get; set; }
-    [Parameter] public bool? MediaControls { get; set; }
-    [Parameter] public bool? PlayOnHover { get; set; }
-    [Parameter] public JsonElement? MediaTracks { get; set; }
-    [Parameter] public double? TitleLines { get; set; }
-    [Parameter] public double? BodyLines { get; set; }
-    [Parameter] public double? LineClamp { get; set; }
-    [Parameter] public bool? ClampTitle { get; set; }
-    [Parameter] public bool? ClampExpandable { get; set; }
-    [Parameter] public double? BodyColumns { get; set; }
-    [Parameter] public string? ColumnGap { get; set; }
-    [Parameter] public string? Icon { get; set; }
-    [Parameter] public string? Avatar { get; set; }
-    [Parameter] public string? AvatarLabel { get; set; }
-    [Parameter] public double? MediaHideBelow { get; set; }
-    [Parameter] public double? MediaReplaceBelow { get; set; }
-    [Parameter] public string? MediaWidth { get; set; }
-    [Parameter] public double? StackBelow { get; set; }
-    [Parameter] public JsonElement? Align { get; set; }
-    [Parameter] public JsonElement? HeaderAlign { get; set; }
-    [Parameter] public JsonElement? ContentAlign { get; set; }
-    [Parameter] public JsonElement? FooterAlign { get; set; }
-    [Parameter] public JsonElement? ActionsAlign { get; set; }
-    [Parameter] public JsonElement? VerticalAlign { get; set; }
-    [Parameter] public string? MinWidth { get; set; }
-    [Parameter] public string? MaxWidth { get; set; }
-    [Parameter] public string? MinHeight { get; set; }
-    [Parameter] public string? MaxHeight { get; set; }
-    [Parameter] public string? MaxBodyHeight { get; set; }
-    [Parameter] public bool? BodyScroll { get; set; }
+    [Parameter] public bool? ReadOnly { get; set; }
+    [Parameter] public string? Surface { get; set; }
+    [Parameter] public string? BlurRadius { get; set; }
+    [Parameter] public bool? Gradient { get; set; }
+    [Parameter] public string? SurfaceTone { get; set; }
+    [Parameter] public string? LightDirection { get; set; }
+    [Parameter] public string? PrintVariant { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public bool? Unstyled { get; set; }
+    [Parameter] public JsonElement? TokenMap { get; set; }
+    [Parameter] public bool? LazyContent { get; set; }
+    [Parameter] public bool? ReleaseContent { get; set; }
+    [Parameter] public bool? AnimateExpand { get; set; }
+    [Parameter] public bool? ObserveSize { get; set; }
+    [Parameter] public string? FallbackText { get; set; }
+    [Parameter] public JsonElement? ErrorHandler { get; set; }
+    [Parameter] public bool? CollectMetrics { get; set; }
+    [Parameter] public JsonElement? MetricsHandler { get; set; }
+    [Parameter] public bool? Deterministic { get; set; }
+    [Parameter] public string? TestId { get; set; }
+    [Parameter] public JsonElement? TestIds { get; set; }
+    [Parameter] public double? LongPressDelay { get; set; }
+    [Parameter] public double? DoubleActivateDelay { get; set; }
+    [Parameter] public string? FocusRing { get; set; }
+    [Parameter] public JsonElement? ContextActions { get; set; }
+    [Parameter] public JsonElement? PrimaryAction { get; set; }
+    [Parameter] public JsonElement? SecondaryActions { get; set; }
+    [Parameter] public string? ActionOrder { get; set; }
+    [Parameter] public string? Amount { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Published { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? DateStyle { get; set; }
+    [Parameter] public string? TimeStyle { get; set; }
+    [Parameter] public double? MaxVisibleActions { get; set; }
+    [Parameter] public bool? ConfirmDestructive { get; set; }
+    [Parameter] public double? ConfirmTimeout { get; set; }
+    [Parameter] public JsonElement? ActionLoading { get; set; }
+    [Parameter] public JsonElement? ActionDisabled { get; set; }
+    [Parameter] public JsonElement? ActionShortcut { get; set; }
+    [Parameter] public bool? ShortcutHints { get; set; }
+    [Parameter] public bool? Busy { get; set; }
+    [Parameter] public bool? ActionsDisabled { get; set; }
+    [Parameter] public bool? FullWidthAction { get; set; }
+    [Parameter] public JsonElement? ActionResult { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public string? Appearance { get; set; }
+    [Parameter] public string? Tone { get; set; }
+    [Parameter] public string? Elevation { get; set; }
+    [Parameter] public string? HoverElevation { get; set; }
+    [Parameter] public string? FocusElevation { get; set; }
+    [Parameter] public bool? Interactive { get; set; }
+    [Parameter] public string? Radius { get; set; }
+    [Parameter] public string? Shape { get; set; }
+    [Parameter] public string? Accent { get; set; }
+    [Parameter] public string? AccentPosition { get; set; }
+    [Parameter] public bool? Selected { get; set; }
+    [Parameter] public bool? Selectable { get; set; }
+    [Parameter] public bool? Checked { get; set; }
+    [Parameter] public bool? Checkable { get; set; }
+    [Parameter] public bool? Disabled { get; set; }
+    [Parameter] public string? Name { get; set; }
+    [Parameter] public string? Href { get; set; }
+    [Parameter] public string? Target { get; set; }
+    [Parameter] public bool? RovingTabindex { get; set; }
+    [Parameter] public string? Orientation { get; set; }
+    [Parameter] public bool? Favouritable { get; set; }
+    [Parameter] public bool? Favourited { get; set; }
+    [Parameter] public bool? Pending { get; set; }
+    [Parameter] public bool? Reorderable { get; set; }
     [Parameter] public string? Badge { get; set; }
     [Parameter] public string? BadgeLabel { get; set; }
     [Parameter] public string? OverlayPosition { get; set; }
@@ -116,78 +133,61 @@ public partial class WarCard : IAsyncDisposable
     [Parameter] public double? SkeletonLines { get; set; }
     [Parameter] public string? Empty { get; set; }
     [Parameter] public string? EmptyAlign { get; set; }
-    [Parameter] public string? Variant { get; set; }
-    [Parameter] public string? Appearance { get; set; }
-    [Parameter] public string? Tone { get; set; }
-    [Parameter] public string? Elevation { get; set; }
-    [Parameter] public string? HoverElevation { get; set; }
-    [Parameter] public string? FocusElevation { get; set; }
-    [Parameter] public bool? Interactive { get; set; }
-    [Parameter] public string? Radius { get; set; }
-    [Parameter] public string? Shape { get; set; }
-    [Parameter] public string? Accent { get; set; }
-    [Parameter] public string? AccentPosition { get; set; }
-    [Parameter] public bool? Selected { get; set; }
-    [Parameter] public bool? Selectable { get; set; }
-    [Parameter] public bool? Checked { get; set; }
-    [Parameter] public bool? Checkable { get; set; }
-    [Parameter] public bool? Disabled { get; set; }
-    [Parameter] public string? Name { get; set; }
-    [Parameter] public string? Href { get; set; }
-    [Parameter] public string? Target { get; set; }
-    [Parameter] public bool? RovingTabindex { get; set; }
-    [Parameter] public string? Orientation { get; set; }
-    [Parameter] public bool? Favouritable { get; set; }
-    [Parameter] public bool? Favourited { get; set; }
-    [Parameter] public bool? Pending { get; set; }
-    [Parameter] public bool? Reorderable { get; set; }
-    [Parameter] public double? LongPressDelay { get; set; }
-    [Parameter] public double? DoubleActivateDelay { get; set; }
-    [Parameter] public string? FocusRing { get; set; }
-    [Parameter] public JsonElement? ContextActions { get; set; }
-    [Parameter] public JsonElement? PrimaryAction { get; set; }
-    [Parameter] public JsonElement? SecondaryActions { get; set; }
-    [Parameter] public string? ActionOrder { get; set; }
-    [Parameter] public string? Amount { get; set; }
-    [Parameter] public string? Currency { get; set; }
-    [Parameter] public string? Published { get; set; }
-    [Parameter] public string? TimeZone { get; set; }
-    [Parameter] public string? Calendar { get; set; }
-    [Parameter] public string? DateStyle { get; set; }
-    [Parameter] public string? TimeStyle { get; set; }
-    [Parameter] public double? MaxVisibleActions { get; set; }
-    [Parameter] public bool? ConfirmDestructive { get; set; }
-    [Parameter] public double? ConfirmTimeout { get; set; }
-    [Parameter] public JsonElement? ActionLoading { get; set; }
-    [Parameter] public JsonElement? ActionDisabled { get; set; }
-    [Parameter] public JsonElement? ActionShortcut { get; set; }
-    [Parameter] public bool? ShortcutHints { get; set; }
-    [Parameter] public bool? Busy { get; set; }
-    [Parameter] public bool? ActionsDisabled { get; set; }
-    [Parameter] public bool? FullWidthAction { get; set; }
-    [Parameter] public JsonElement? ActionResult { get; set; }
-    [Parameter] public bool? ReadOnly { get; set; }
-    [Parameter] public string? Surface { get; set; }
-    [Parameter] public string? BlurRadius { get; set; }
-    [Parameter] public bool? Gradient { get; set; }
-    [Parameter] public string? SurfaceTone { get; set; }
-    [Parameter] public string? LightDirection { get; set; }
-    [Parameter] public string? PrintVariant { get; set; }
-    [Parameter] public string? Theme { get; set; }
-    [Parameter] public string? Density { get; set; }
-    [Parameter] public bool? Unstyled { get; set; }
-    [Parameter] public JsonElement? TokenMap { get; set; }
-    [Parameter] public bool? LazyContent { get; set; }
-    [Parameter] public bool? ReleaseContent { get; set; }
-    [Parameter] public bool? AnimateExpand { get; set; }
-    [Parameter] public bool? ObserveSize { get; set; }
-    [Parameter] public string? FallbackText { get; set; }
-    [Parameter] public JsonElement? ErrorHandler { get; set; }
-    [Parameter] public bool? CollectMetrics { get; set; }
-    [Parameter] public JsonElement? MetricsHandler { get; set; }
-    [Parameter] public bool? Deterministic { get; set; }
-    [Parameter] public string? TestId { get; set; }
-    [Parameter] public JsonElement? TestIds { get; set; }
+    [Parameter] public double? TitleLines { get; set; }
+    [Parameter] public double? BodyLines { get; set; }
+    [Parameter] public double? LineClamp { get; set; }
+    [Parameter] public bool? ClampTitle { get; set; }
+    [Parameter] public bool? ClampExpandable { get; set; }
+    [Parameter] public double? BodyColumns { get; set; }
+    [Parameter] public string? ColumnGap { get; set; }
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public string? Avatar { get; set; }
+    [Parameter] public string? AvatarLabel { get; set; }
+    [Parameter] public double? MediaHideBelow { get; set; }
+    [Parameter] public double? MediaReplaceBelow { get; set; }
+    [Parameter] public string? MediaWidth { get; set; }
+    [Parameter] public double? StackBelow { get; set; }
+    [Parameter] public JsonElement? Align { get; set; }
+    [Parameter] public JsonElement? HeaderAlign { get; set; }
+    [Parameter] public JsonElement? ContentAlign { get; set; }
+    [Parameter] public JsonElement? FooterAlign { get; set; }
+    [Parameter] public JsonElement? ActionsAlign { get; set; }
+    [Parameter] public JsonElement? VerticalAlign { get; set; }
+    [Parameter] public string? MinWidth { get; set; }
+    [Parameter] public string? MaxWidth { get; set; }
+    [Parameter] public string? MinHeight { get; set; }
+    [Parameter] public string? MaxHeight { get; set; }
+    [Parameter] public string? MaxBodyHeight { get; set; }
+    [Parameter] public bool? BodyScroll { get; set; }
+    [Parameter] public string? MediaPosition { get; set; }
+    [Parameter] public string? MediaRatio { get; set; }
+    [Parameter] public bool? MediaDecorative { get; set; }
+    [Parameter] public string? MediaLabel { get; set; }
+    [Parameter] public string? MediaSrc { get; set; }
+    [Parameter] public string? MediaSrcset { get; set; }
+    [Parameter] public string? MediaSizes { get; set; }
+    [Parameter] public string? MediaAlt { get; set; }
+    [Parameter] public string? MediaKind { get; set; }
+    [Parameter] public JsonElement? ObjectFit { get; set; }
+    [Parameter] public string? ObjectPosition { get; set; }
+    [Parameter] public bool? LazyMedia { get; set; }
+    [Parameter] public string? Poster { get; set; }
+    [Parameter] public bool? Autoplay { get; set; }
+    [Parameter] public bool? Muted { get; set; }
+    [Parameter] public bool? MediaLoop { get; set; }
+    [Parameter] public bool? MediaControls { get; set; }
+    [Parameter] public bool? PlayOnHover { get; set; }
+    [Parameter] public JsonElement? MediaTracks { get; set; }
+    [Parameter] public string? Heading { get; set; }
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public string? Meta { get; set; }
+    [Parameter] public string? MetaPosition { get; set; }
+    [Parameter] public string? Body { get; set; }
+    [Parameter] public string? Footer { get; set; }
+    [Parameter] public double? HeadingLevel { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public bool? LabelVisible { get; set; }
+    [Parameter] public bool? Flush { get; set; }
     [Parameter] public string? Value { get; set; }
     [Parameter] public EventCallback<WarCardExpandChangeDetail> OnExpandChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnActivate { get; set; }
@@ -235,53 +235,67 @@ public partial class WarCard : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
-        ["heading"] = Heading,
-        ["subtitle"] = Subtitle,
-        ["meta"] = Meta,
-        ["meta-position"] = MetaPosition,
-        ["body"] = Body,
-        ["footer"] = Footer,
-        ["heading-level"] = HeadingLevel,
-        ["label"] = Label,
-        ["label-visible"] = LabelVisible,
-        ["flush"] = Flush,
-        ["media-position"] = MediaPosition,
-        ["media-ratio"] = MediaRatio,
-        ["media-decorative"] = MediaDecorative,
-        ["media-label"] = MediaLabel,
-        ["media-src"] = MediaSrc,
-        ["media-srcset"] = MediaSrcset,
-        ["media-sizes"] = MediaSizes,
-        ["media-alt"] = MediaAlt,
-        ["media-kind"] = MediaKind,
-        ["object-position"] = ObjectPosition,
-        ["lazy-media"] = LazyMedia,
-        ["poster"] = Poster,
-        ["autoplay"] = Autoplay,
-        ["muted"] = Muted,
-        ["media-loop"] = MediaLoop,
-        ["media-controls"] = MediaControls,
-        ["play-on-hover"] = PlayOnHover,
-        ["title-lines"] = TitleLines,
-        ["body-lines"] = BodyLines,
-        ["line-clamp"] = LineClamp,
-        ["clamp-title"] = ClampTitle,
-        ["clamp-expandable"] = ClampExpandable,
-        ["body-columns"] = BodyColumns,
-        ["column-gap"] = ColumnGap,
-        ["icon"] = Icon,
-        ["avatar"] = Avatar,
-        ["avatar-label"] = AvatarLabel,
-        ["media-hide-below"] = MediaHideBelow,
-        ["media-replace-below"] = MediaReplaceBelow,
-        ["media-width"] = MediaWidth,
-        ["stack-below"] = StackBelow,
-        ["min-width"] = MinWidth,
-        ["max-width"] = MaxWidth,
-        ["min-height"] = MinHeight,
-        ["max-height"] = MaxHeight,
-        ["max-body-height"] = MaxBodyHeight,
-        ["body-scroll"] = BodyScroll,
+        ["read-only"] = ReadOnly,
+        ["surface"] = Surface,
+        ["blur-radius"] = BlurRadius,
+        ["gradient"] = Gradient,
+        ["surface-tone"] = SurfaceTone,
+        ["light-direction"] = LightDirection,
+        ["print-variant"] = PrintVariant,
+        ["theme"] = Theme,
+        ["density"] = Density,
+        ["unstyled"] = Unstyled,
+        ["lazy-content"] = LazyContent,
+        ["release-content"] = ReleaseContent,
+        ["animate-expand"] = AnimateExpand,
+        ["observe-size"] = ObserveSize,
+        ["fallback-text"] = FallbackText,
+        ["collect-metrics"] = CollectMetrics,
+        ["deterministic"] = Deterministic,
+        ["data-testid"] = TestId,
+        ["long-press-delay"] = LongPressDelay,
+        ["double-activate-delay"] = DoubleActivateDelay,
+        ["focus-ring"] = FocusRing,
+        ["action-order"] = ActionOrder,
+        ["amount"] = Amount,
+        ["currency"] = Currency,
+        ["published"] = Published,
+        ["time-zone"] = TimeZone,
+        ["calendar"] = Calendar,
+        ["date-style"] = DateStyle,
+        ["time-style"] = TimeStyle,
+        ["max-visible-actions"] = MaxVisibleActions,
+        ["confirm-destructive"] = ConfirmDestructive,
+        ["confirm-timeout"] = ConfirmTimeout,
+        ["shortcut-hints"] = ShortcutHints,
+        ["busy"] = Busy,
+        ["actions-disabled"] = ActionsDisabled,
+        ["full-width-action"] = FullWidthAction,
+        ["variant"] = Variant,
+        ["appearance"] = Appearance,
+        ["tone"] = Tone,
+        ["elevation"] = Elevation,
+        ["hover-elevation"] = HoverElevation,
+        ["focus-elevation"] = FocusElevation,
+        ["interactive"] = Interactive,
+        ["radius"] = Radius,
+        ["shape"] = Shape,
+        ["accent"] = Accent,
+        ["accent-position"] = AccentPosition,
+        ["selected"] = Selected,
+        ["selectable"] = Selectable,
+        ["checked"] = Checked,
+        ["checkable"] = Checkable,
+        ["disabled"] = Disabled,
+        ["name"] = Name,
+        ["href"] = Href,
+        ["target"] = Target,
+        ["roving-tabindex"] = RovingTabindex,
+        ["orientation"] = Orientation,
+        ["favouritable"] = Favouritable,
+        ["favourited"] = Favourited,
+        ["pending"] = Pending,
+        ["reorderable"] = Reorderable,
         ["badge"] = Badge,
         ["badge-label"] = BadgeLabel,
         ["overlay-position"] = OverlayPosition,
@@ -311,67 +325,53 @@ public partial class WarCard : IAsyncDisposable
         ["skeleton-lines"] = SkeletonLines,
         ["empty"] = Empty,
         ["empty-align"] = EmptyAlign,
-        ["variant"] = Variant,
-        ["appearance"] = Appearance,
-        ["tone"] = Tone,
-        ["elevation"] = Elevation,
-        ["hover-elevation"] = HoverElevation,
-        ["focus-elevation"] = FocusElevation,
-        ["interactive"] = Interactive,
-        ["radius"] = Radius,
-        ["shape"] = Shape,
-        ["accent"] = Accent,
-        ["accent-position"] = AccentPosition,
-        ["selected"] = Selected,
-        ["selectable"] = Selectable,
-        ["checked"] = Checked,
-        ["checkable"] = Checkable,
-        ["disabled"] = Disabled,
-        ["name"] = Name,
-        ["href"] = Href,
-        ["target"] = Target,
-        ["roving-tabindex"] = RovingTabindex,
-        ["orientation"] = Orientation,
-        ["favouritable"] = Favouritable,
-        ["favourited"] = Favourited,
-        ["pending"] = Pending,
-        ["reorderable"] = Reorderable,
-        ["long-press-delay"] = LongPressDelay,
-        ["double-activate-delay"] = DoubleActivateDelay,
-        ["focus-ring"] = FocusRing,
-        ["action-order"] = ActionOrder,
-        ["amount"] = Amount,
-        ["currency"] = Currency,
-        ["published"] = Published,
-        ["time-zone"] = TimeZone,
-        ["calendar"] = Calendar,
-        ["date-style"] = DateStyle,
-        ["time-style"] = TimeStyle,
-        ["max-visible-actions"] = MaxVisibleActions,
-        ["confirm-destructive"] = ConfirmDestructive,
-        ["confirm-timeout"] = ConfirmTimeout,
-        ["shortcut-hints"] = ShortcutHints,
-        ["busy"] = Busy,
-        ["actions-disabled"] = ActionsDisabled,
-        ["full-width-action"] = FullWidthAction,
-        ["read-only"] = ReadOnly,
-        ["surface"] = Surface,
-        ["blur-radius"] = BlurRadius,
-        ["gradient"] = Gradient,
-        ["surface-tone"] = SurfaceTone,
-        ["light-direction"] = LightDirection,
-        ["print-variant"] = PrintVariant,
-        ["theme"] = Theme,
-        ["density"] = Density,
-        ["unstyled"] = Unstyled,
-        ["lazy-content"] = LazyContent,
-        ["release-content"] = ReleaseContent,
-        ["animate-expand"] = AnimateExpand,
-        ["observe-size"] = ObserveSize,
-        ["fallback-text"] = FallbackText,
-        ["collect-metrics"] = CollectMetrics,
-        ["deterministic"] = Deterministic,
-        ["data-testid"] = TestId,
+        ["title-lines"] = TitleLines,
+        ["body-lines"] = BodyLines,
+        ["line-clamp"] = LineClamp,
+        ["clamp-title"] = ClampTitle,
+        ["clamp-expandable"] = ClampExpandable,
+        ["body-columns"] = BodyColumns,
+        ["column-gap"] = ColumnGap,
+        ["icon"] = Icon,
+        ["avatar"] = Avatar,
+        ["avatar-label"] = AvatarLabel,
+        ["media-hide-below"] = MediaHideBelow,
+        ["media-replace-below"] = MediaReplaceBelow,
+        ["media-width"] = MediaWidth,
+        ["stack-below"] = StackBelow,
+        ["min-width"] = MinWidth,
+        ["max-width"] = MaxWidth,
+        ["min-height"] = MinHeight,
+        ["max-height"] = MaxHeight,
+        ["max-body-height"] = MaxBodyHeight,
+        ["body-scroll"] = BodyScroll,
+        ["media-position"] = MediaPosition,
+        ["media-ratio"] = MediaRatio,
+        ["media-decorative"] = MediaDecorative,
+        ["media-label"] = MediaLabel,
+        ["media-src"] = MediaSrc,
+        ["media-srcset"] = MediaSrcset,
+        ["media-sizes"] = MediaSizes,
+        ["media-alt"] = MediaAlt,
+        ["media-kind"] = MediaKind,
+        ["object-position"] = ObjectPosition,
+        ["lazy-media"] = LazyMedia,
+        ["poster"] = Poster,
+        ["autoplay"] = Autoplay,
+        ["muted"] = Muted,
+        ["media-loop"] = MediaLoop,
+        ["media-controls"] = MediaControls,
+        ["play-on-hover"] = PlayOnHover,
+        ["heading"] = Heading,
+        ["subtitle"] = Subtitle,
+        ["meta"] = Meta,
+        ["meta-position"] = MetaPosition,
+        ["body"] = Body,
+        ["footer"] = Footer,
+        ["heading-level"] = HeadingLevel,
+        ["label"] = Label,
+        ["label-visible"] = LabelVisible,
+        ["flush"] = Flush,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -412,61 +412,78 @@ public partial class WarCard : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["heading"] = Heading,
-            ["subtitle"] = Subtitle,
-            ["meta"] = Meta,
-            ["metaPosition"] = MetaPosition,
-            ["body"] = Body,
-            ["footer"] = Footer,
-            ["headingLevel"] = HeadingLevel,
-            ["label"] = Label,
-            ["labelVisible"] = LabelVisible,
-            ["flush"] = Flush,
-            ["mediaPosition"] = MediaPosition,
-            ["mediaRatio"] = MediaRatio,
-            ["mediaDecorative"] = MediaDecorative,
-            ["mediaLabel"] = MediaLabel,
-            ["mediaSrc"] = MediaSrc,
-            ["mediaSrcset"] = MediaSrcset,
-            ["mediaSizes"] = MediaSizes,
-            ["mediaAlt"] = MediaAlt,
-            ["mediaKind"] = MediaKind,
-            ["objectFit"] = ObjectFit,
-            ["objectPosition"] = ObjectPosition,
-            ["lazyMedia"] = LazyMedia,
-            ["poster"] = Poster,
-            ["autoplay"] = Autoplay,
-            ["muted"] = Muted,
-            ["mediaLoop"] = MediaLoop,
-            ["mediaControls"] = MediaControls,
-            ["playOnHover"] = PlayOnHover,
-            ["mediaTracks"] = MediaTracks,
-            ["titleLines"] = TitleLines,
-            ["bodyLines"] = BodyLines,
-            ["lineClamp"] = LineClamp,
-            ["clampTitle"] = ClampTitle,
-            ["clampExpandable"] = ClampExpandable,
-            ["bodyColumns"] = BodyColumns,
-            ["columnGap"] = ColumnGap,
-            ["icon"] = Icon,
-            ["avatar"] = Avatar,
-            ["avatarLabel"] = AvatarLabel,
-            ["mediaHideBelow"] = MediaHideBelow,
-            ["mediaReplaceBelow"] = MediaReplaceBelow,
-            ["mediaWidth"] = MediaWidth,
-            ["stackBelow"] = StackBelow,
-            ["align"] = Align,
-            ["headerAlign"] = HeaderAlign,
-            ["contentAlign"] = ContentAlign,
-            ["footerAlign"] = FooterAlign,
-            ["actionsAlign"] = ActionsAlign,
-            ["verticalAlign"] = VerticalAlign,
-            ["minWidth"] = MinWidth,
-            ["maxWidth"] = MaxWidth,
-            ["minHeight"] = MinHeight,
-            ["maxHeight"] = MaxHeight,
-            ["maxBodyHeight"] = MaxBodyHeight,
-            ["bodyScroll"] = BodyScroll,
+            ["readOnly"] = ReadOnly,
+            ["surface"] = Surface,
+            ["blurRadius"] = BlurRadius,
+            ["gradient"] = Gradient,
+            ["surfaceTone"] = SurfaceTone,
+            ["lightDirection"] = LightDirection,
+            ["printVariant"] = PrintVariant,
+            ["theme"] = Theme,
+            ["density"] = Density,
+            ["unstyled"] = Unstyled,
+            ["tokenMap"] = TokenMap,
+            ["lazyContent"] = LazyContent,
+            ["releaseContent"] = ReleaseContent,
+            ["animateExpand"] = AnimateExpand,
+            ["observeSize"] = ObserveSize,
+            ["fallbackText"] = FallbackText,
+            ["errorHandler"] = ErrorHandler,
+            ["collectMetrics"] = CollectMetrics,
+            ["metricsHandler"] = MetricsHandler,
+            ["deterministic"] = Deterministic,
+            ["testId"] = TestId,
+            ["testIds"] = TestIds,
+            ["longPressDelay"] = LongPressDelay,
+            ["doubleActivateDelay"] = DoubleActivateDelay,
+            ["focusRing"] = FocusRing,
+            ["contextActions"] = ContextActions,
+            ["primaryAction"] = PrimaryAction,
+            ["secondaryActions"] = SecondaryActions,
+            ["actionOrder"] = ActionOrder,
+            ["amount"] = Amount,
+            ["currency"] = Currency,
+            ["published"] = Published,
+            ["timeZone"] = TimeZone,
+            ["calendar"] = Calendar,
+            ["dateStyle"] = DateStyle,
+            ["timeStyle"] = TimeStyle,
+            ["maxVisibleActions"] = MaxVisibleActions,
+            ["confirmDestructive"] = ConfirmDestructive,
+            ["confirmTimeout"] = ConfirmTimeout,
+            ["actionLoading"] = ActionLoading,
+            ["actionDisabled"] = ActionDisabled,
+            ["actionShortcut"] = ActionShortcut,
+            ["shortcutHints"] = ShortcutHints,
+            ["busy"] = Busy,
+            ["actionsDisabled"] = ActionsDisabled,
+            ["fullWidthAction"] = FullWidthAction,
+            ["actionResult"] = ActionResult,
+            ["variant"] = Variant,
+            ["appearance"] = Appearance,
+            ["tone"] = Tone,
+            ["elevation"] = Elevation,
+            ["hoverElevation"] = HoverElevation,
+            ["focusElevation"] = FocusElevation,
+            ["interactive"] = Interactive,
+            ["radius"] = Radius,
+            ["shape"] = Shape,
+            ["accent"] = Accent,
+            ["accentPosition"] = AccentPosition,
+            ["selected"] = Selected,
+            ["selectable"] = Selectable,
+            ["checked"] = Checked,
+            ["checkable"] = Checkable,
+            ["disabled"] = Disabled,
+            ["name"] = Name,
+            ["href"] = Href,
+            ["target"] = Target,
+            ["rovingTabindex"] = RovingTabindex,
+            ["orientation"] = Orientation,
+            ["favouritable"] = Favouritable,
+            ["favourited"] = Favourited,
+            ["pending"] = Pending,
+            ["reorderable"] = Reorderable,
             ["badge"] = Badge,
             ["badgeLabel"] = BadgeLabel,
             ["overlayPosition"] = OverlayPosition,
@@ -497,78 +514,61 @@ public partial class WarCard : IAsyncDisposable
             ["skeletonLines"] = SkeletonLines,
             ["empty"] = Empty,
             ["emptyAlign"] = EmptyAlign,
-            ["variant"] = Variant,
-            ["appearance"] = Appearance,
-            ["tone"] = Tone,
-            ["elevation"] = Elevation,
-            ["hoverElevation"] = HoverElevation,
-            ["focusElevation"] = FocusElevation,
-            ["interactive"] = Interactive,
-            ["radius"] = Radius,
-            ["shape"] = Shape,
-            ["accent"] = Accent,
-            ["accentPosition"] = AccentPosition,
-            ["selected"] = Selected,
-            ["selectable"] = Selectable,
-            ["checked"] = Checked,
-            ["checkable"] = Checkable,
-            ["disabled"] = Disabled,
-            ["name"] = Name,
-            ["href"] = Href,
-            ["target"] = Target,
-            ["rovingTabindex"] = RovingTabindex,
-            ["orientation"] = Orientation,
-            ["favouritable"] = Favouritable,
-            ["favourited"] = Favourited,
-            ["pending"] = Pending,
-            ["reorderable"] = Reorderable,
-            ["longPressDelay"] = LongPressDelay,
-            ["doubleActivateDelay"] = DoubleActivateDelay,
-            ["focusRing"] = FocusRing,
-            ["contextActions"] = ContextActions,
-            ["primaryAction"] = PrimaryAction,
-            ["secondaryActions"] = SecondaryActions,
-            ["actionOrder"] = ActionOrder,
-            ["amount"] = Amount,
-            ["currency"] = Currency,
-            ["published"] = Published,
-            ["timeZone"] = TimeZone,
-            ["calendar"] = Calendar,
-            ["dateStyle"] = DateStyle,
-            ["timeStyle"] = TimeStyle,
-            ["maxVisibleActions"] = MaxVisibleActions,
-            ["confirmDestructive"] = ConfirmDestructive,
-            ["confirmTimeout"] = ConfirmTimeout,
-            ["actionLoading"] = ActionLoading,
-            ["actionDisabled"] = ActionDisabled,
-            ["actionShortcut"] = ActionShortcut,
-            ["shortcutHints"] = ShortcutHints,
-            ["busy"] = Busy,
-            ["actionsDisabled"] = ActionsDisabled,
-            ["fullWidthAction"] = FullWidthAction,
-            ["actionResult"] = ActionResult,
-            ["readOnly"] = ReadOnly,
-            ["surface"] = Surface,
-            ["blurRadius"] = BlurRadius,
-            ["gradient"] = Gradient,
-            ["surfaceTone"] = SurfaceTone,
-            ["lightDirection"] = LightDirection,
-            ["printVariant"] = PrintVariant,
-            ["theme"] = Theme,
-            ["density"] = Density,
-            ["unstyled"] = Unstyled,
-            ["tokenMap"] = TokenMap,
-            ["lazyContent"] = LazyContent,
-            ["releaseContent"] = ReleaseContent,
-            ["animateExpand"] = AnimateExpand,
-            ["observeSize"] = ObserveSize,
-            ["fallbackText"] = FallbackText,
-            ["errorHandler"] = ErrorHandler,
-            ["collectMetrics"] = CollectMetrics,
-            ["metricsHandler"] = MetricsHandler,
-            ["deterministic"] = Deterministic,
-            ["testId"] = TestId,
-            ["testIds"] = TestIds,
+            ["titleLines"] = TitleLines,
+            ["bodyLines"] = BodyLines,
+            ["lineClamp"] = LineClamp,
+            ["clampTitle"] = ClampTitle,
+            ["clampExpandable"] = ClampExpandable,
+            ["bodyColumns"] = BodyColumns,
+            ["columnGap"] = ColumnGap,
+            ["icon"] = Icon,
+            ["avatar"] = Avatar,
+            ["avatarLabel"] = AvatarLabel,
+            ["mediaHideBelow"] = MediaHideBelow,
+            ["mediaReplaceBelow"] = MediaReplaceBelow,
+            ["mediaWidth"] = MediaWidth,
+            ["stackBelow"] = StackBelow,
+            ["align"] = Align,
+            ["headerAlign"] = HeaderAlign,
+            ["contentAlign"] = ContentAlign,
+            ["footerAlign"] = FooterAlign,
+            ["actionsAlign"] = ActionsAlign,
+            ["verticalAlign"] = VerticalAlign,
+            ["minWidth"] = MinWidth,
+            ["maxWidth"] = MaxWidth,
+            ["minHeight"] = MinHeight,
+            ["maxHeight"] = MaxHeight,
+            ["maxBodyHeight"] = MaxBodyHeight,
+            ["bodyScroll"] = BodyScroll,
+            ["mediaPosition"] = MediaPosition,
+            ["mediaRatio"] = MediaRatio,
+            ["mediaDecorative"] = MediaDecorative,
+            ["mediaLabel"] = MediaLabel,
+            ["mediaSrc"] = MediaSrc,
+            ["mediaSrcset"] = MediaSrcset,
+            ["mediaSizes"] = MediaSizes,
+            ["mediaAlt"] = MediaAlt,
+            ["mediaKind"] = MediaKind,
+            ["objectFit"] = ObjectFit,
+            ["objectPosition"] = ObjectPosition,
+            ["lazyMedia"] = LazyMedia,
+            ["poster"] = Poster,
+            ["autoplay"] = Autoplay,
+            ["muted"] = Muted,
+            ["mediaLoop"] = MediaLoop,
+            ["mediaControls"] = MediaControls,
+            ["playOnHover"] = PlayOnHover,
+            ["mediaTracks"] = MediaTracks,
+            ["heading"] = Heading,
+            ["subtitle"] = Subtitle,
+            ["meta"] = Meta,
+            ["metaPosition"] = MetaPosition,
+            ["body"] = Body,
+            ["footer"] = Footer,
+            ["headingLevel"] = HeadingLevel,
+            ["label"] = Label,
+            ["labelVisible"] = LabelVisible,
+            ["flush"] = Flush,
             ["value"] = Value,
         });
     }

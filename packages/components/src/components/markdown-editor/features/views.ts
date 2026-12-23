@@ -1,0 +1,20 @@
+/** Every view but the plain source one: preview, split divider and rich mode. */
+import type { MarkdownEditorHost } from '../markdown-editor-host.js';
+import { renderDivider, renderPreviewPane } from '../markdown-editor-view-preview-pane.js';
+import { renderRichPane } from '../markdown-editor-view-rich-pane.js';
+
+export { renderPreview, renderPreviewNow } from '../markdown-editor-view-preview-update.js';
+export { syncFrom } from '../markdown-editor-scroll-sync.js';
+export { renderRich } from '../markdown-editor-view-rich.js';
+
+/** Renders one of the panes of these views. */
+export function render(
+  editor: MarkdownEditorHost,
+  pane: 'preview' | 'rich' | 'divider',
+  empty: boolean,
+) {
+  if (pane === 'rich') return renderRichPane(editor, empty);
+  return pane === 'preview'
+    ? renderPreviewPane(editor, empty)
+    : renderDivider(editor, editor.currentSplitRatio);
+}

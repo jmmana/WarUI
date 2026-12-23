@@ -32,37 +32,7 @@ export function syncRoles(host: RoleHost): void {
   const role = resolveRole(host);
   const root = host.shadowRoot;
   if (!root) return;
-  if (
-    role === 'listbox' &&
-    host.itemInteractive &&
-    host.a11yRole === 'listbox' &&
-    !warned.has(host)
-  ) {
-    warned.add(host);
-    console.warn(
-      'WarDataView: a11yRole "listbox" with itemInteractive content is invalid; options must not contain interactive controls.',
-    );
-  }
-  const container = root.querySelector<HTMLElement>('[data-war-container]');
-  if (container) {
-    container.setAttribute('role', role);
-    if (role === 'grid') {
-      container.removeAttribute('aria-multiselectable');
-    } else {
-      container.removeAttribute('aria-rowcount');
-      container.removeAttribute('aria-colcount');
-    }
-    if (role !== 'list' && host.selectionMode === 'multiple')
-      container.setAttribute('aria-multiselectable', 'true');
-    else container.removeAttribute('aria-multiselectable');
-    if (role === 'grid' && host.selectionMode === 'multiple')
-      container.setAttribute('aria-multiselectable', 'true');
-    const empty = root.querySelector<HTMLElement>('[part="empty"]');
-    if (empty) {
-      if (!empty.id) empty.id = 'war-empty';
-      container.setAttribute('aria-describedby', empty.id);
-    } else container.removeAttribute('aria-describedby');
-  }
+  computeContainerOfSyncRolesMain(role, host, root);
   for (const row of root.querySelectorAll<HTMLElement>('[data-war-row]')) {
     row.setAttribute('role', ITEM_ROLE[role]);
     if (role === 'list') row.removeAttribute('aria-selected');
@@ -91,3 +61,36 @@ export function syncRoles(host: RoleHost): void {
 }
 
 registerDataViewFeatures({ resolveRole: resolveRole, syncRoles: syncRoles });
+
+/** Computes container of sync roles main for syncRoles. */
+function computeContainerOfSyncRolesMain(role: string, host: RoleHost, root: ShadowRoot) {
+  if (role === 'listbox' &&
+    host.itemInteractive &&
+    host.a11yRole === 'listbox' &&
+    !warned.has(host)) {
+    warned.add(host);
+    console.warn(
+      'WarDataView: a11yRole "listbox" with itemInteractive content is invalid; options must not contain interactive controls.'
+    );
+  }
+  const container = root.querySelector<HTMLElement>('[data-war-container]');
+  if (container) {
+    container.setAttribute('role', role);
+    if (role === 'grid') {
+      container.removeAttribute('aria-multiselectable');
+    } else {
+      container.removeAttribute('aria-rowcount');
+      container.removeAttribute('aria-colcount');
+    }
+    if (role !== 'list' && host.selectionMode === 'multiple')
+      container.setAttribute('aria-multiselectable', 'true');
+    else container.removeAttribute('aria-multiselectable');
+    if (role === 'grid' && host.selectionMode === 'multiple')
+      container.setAttribute('aria-multiselectable', 'true');
+    const empty = root.querySelector<HTMLElement>('[part="empty"]');
+    if (empty) {
+      if (!empty.id) empty.id = 'war-empty';
+      container.setAttribute('aria-describedby', empty.id);
+    } else container.removeAttribute('aria-describedby');
+  }
+}

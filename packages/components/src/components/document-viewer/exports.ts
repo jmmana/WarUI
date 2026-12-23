@@ -45,6 +45,6 @@ export {
   WarDocumentViewerRegistry,
   type WarDocumentViewerConformanceResult,
 } from './viewer-formats.js';
-export { WarDocumentViewerWorkerPool } from './viewer-extend.js';
+export { WarDocumentViewerWorkerPool } from './viewer-worker-pool.js';
 export { warDocumentViewerCanvasLimits } from './viewer-render-math.js';
 export type * from './viewer-render-types.js';

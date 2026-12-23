@@ -1,5 +1,5 @@
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
-import type { PagingHost, WarDataViewCursorResult } from './paging.js';
+import type { PagingHost, WarDataViewCursorResult, WarDataViewPagingOptions } from './paging.js';
 
 type Item = Record<string, unknown>;
 
@@ -115,12 +115,19 @@ export function loadNextCursor(host: PagingHost): void {
       error instanceof Error ? error : new Error(String(error)),
     );
   }
+  emitReachEnd(promise, seq, state, controller, host, requested, options);
+}
+
+const listening = new WeakSet<object>();
+
+/** Emits reach end for loadNextCursor. */
+function emitReachEnd(promise: Promise<WarDataViewCursorResult>, seq: number, state: CursorState, controller: AbortController, host: PagingHost, requested: string | null, options: WarDataViewPagingOptions) {
   promise.then(
     (result) => {
       if (seq !== state.seq || controller.signal.aborted) return;
       state.loading = false;
       host.removeAttribute('aria-busy');
-      const keyField = (host as unknown as { keyField?: string }).keyField;
+      const keyField = (host as unknown as { keyField?: string; }).keyField;
       const fresh = result.items.filter((item) => {
         if (!keyField) return true;
         const key = item[keyField];
@@ -133,7 +140,7 @@ export function loadNextCursor(host: PagingHost): void {
       const next = result.nextCursor;
       if (next !== null && (next === requested || state.cursors.has(next))) {
         console.warn(
-          `[war-data-view] the server repeated cursor "${next}", loading stopped`,
+          `[war-data-view] the server repeated cursor "${next}", loading stopped`
         );
         state.done = true;
       } else if (next === null) {
@@ -153,15 +160,12 @@ export function loadNextCursor(host: PagingHost): void {
       state.error = error;
       host.removeAttribute('aria-busy');
       host.emit('load-error', { error });
-      dataViewFeatures.onBatchFailure?.(host, error, () =>
-        loadNextCursor(host),
+      dataViewFeatures.onBatchFailure?.(host, error, () => loadNextCursor(host)
       );
       host.requestUpdate();
-    },
+    }
   );
 }
-
-const listening = new WeakSet<object>();
 
 /** After each render: first load, reset on sort/filter, auto-fill and scroll hook. */
 export function syncCursor(host: PagingHost): void {

@@ -25,6 +25,8 @@ export interface AlertInternals {
   expiredActions: string[];
   confirming: WarAlertAction | undefined;
   overflowOpen: boolean;
+  validationText: string;
+  rateLimited: boolean;
   readonly locale: string;
   readonly localize: LocalizeController;
   readonly updateComplete: Promise<boolean>;

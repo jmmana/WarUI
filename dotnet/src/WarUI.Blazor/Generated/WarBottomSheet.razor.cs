@@ -17,37 +17,35 @@ public partial class WarBottomSheet : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public bool? Open { get; set; }
-    [Parameter] public bool? DefaultOpen { get; set; }
-    [Parameter] public bool? Controlled { get; set; }
-    [Parameter] public bool? Modal { get; set; }
-    [Parameter] public bool? Contained { get; set; }
-    [Parameter] public bool? Dismissible { get; set; }
-    [Parameter] public bool? CloseOnEscape { get; set; }
-    [Parameter] public bool? CloseOnBackdrop { get; set; }
-    [Parameter] public bool? CloseButton { get; set; }
-    [Parameter] public string? CloseButtonPosition { get; set; }
-    [Parameter] public bool? HistoryDismiss { get; set; }
-    [Parameter] public string? Heading { get; set; }
-    [Parameter] public string? Description { get; set; }
-    [Parameter] public string? Label { get; set; }
-    [Parameter] public JsonElement? SnapPoints { get; set; }
-    [Parameter] public string? SnapPoint { get; set; }
-    [Parameter] public string? DefaultSnapPoint { get; set; }
-    [Parameter] public bool? ControlledSnap { get; set; }
-    [Parameter] public JsonElement? SnapPointLabels { get; set; }
-    [Parameter] public JsonElement? Profiles { get; set; }
-    [Parameter] public double? MinHeight { get; set; }
-    [Parameter] public double? MaxHeight { get; set; }
-    [Parameter] public double? TopClearance { get; set; }
-    [Parameter] public double? BottomOffset { get; set; }
-    [Parameter] public bool? SafeArea { get; set; }
-    [Parameter] public string? DesktopMaxWidth { get; set; }
-    [Parameter] public string? MinWidth { get; set; }
-    [Parameter] public string? Align { get; set; }
-    [Parameter] public bool? Swipeable { get; set; }
-    [Parameter] public double? DistanceThreshold { get; set; }
-    [Parameter] public double? VelocityThreshold { get; set; }
+    [Parameter] public bool? RestoreFocus { get; set; }
+    [Parameter] public bool? AnnounceDetents { get; set; }
+    [Parameter] public bool? IsolateBidi { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public JsonElement? I18nOverrides { get; set; }
+    [Parameter] public bool? LockBodyScroll { get; set; }
+    [Parameter] public bool? LazyMount { get; set; }
+    [Parameter] public bool? UnmountOnClose { get; set; }
+    [Parameter] public bool? Takeover { get; set; }
+    [Parameter] public JsonElement? Preset { get; set; }
+    [Parameter] public bool? Headless { get; set; }
+    [Parameter] public bool? Split { get; set; }
+    [Parameter] public double? SplitRatio { get; set; }
+    [Parameter] public string? PeekAt { get; set; }
+    [Parameter] public string? FooterMode { get; set; }
+    [Parameter] public string? Panel { get; set; }
+    [Parameter] public JsonElement? Actions { get; set; }
+    [Parameter] public bool? Pending { get; set; }
+    [Parameter] public bool? PendingCancelable { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public bool? Dirty { get; set; }
+    [Parameter] public JsonElement? BeforeClose { get; set; }
+    [Parameter] public string? StorageKey { get; set; }
+    [Parameter] public string? PushTarget { get; set; }
+    [Parameter] public double? ExpiresAt { get; set; }
+    [Parameter] public bool? ScaleParents { get; set; }
+    [Parameter] public double? DisplaceParent { get; set; }
+    [Parameter] public JsonElement? SessionData { get; set; }
     [Parameter] public double? VelocityWindow { get; set; }
     [Parameter] public double? MaxSkip { get; set; }
     [Parameter] public double? Resistance { get; set; }
@@ -79,35 +77,37 @@ public partial class WarBottomSheet : IAsyncDisposable
     [Parameter] public bool? TrapFocus { get; set; }
     [Parameter] public string? InitialFocus { get; set; }
     [Parameter] public string? ReturnFocusTo { get; set; }
-    [Parameter] public bool? RestoreFocus { get; set; }
-    [Parameter] public bool? AnnounceDetents { get; set; }
-    [Parameter] public bool? IsolateBidi { get; set; }
-    [Parameter] public string? Locale { get; set; }
-    [Parameter] public string? NumberingSystem { get; set; }
-    [Parameter] public JsonElement? I18nOverrides { get; set; }
-    [Parameter] public bool? LockBodyScroll { get; set; }
-    [Parameter] public bool? LazyMount { get; set; }
-    [Parameter] public bool? UnmountOnClose { get; set; }
-    [Parameter] public bool? Takeover { get; set; }
-    [Parameter] public JsonElement? Preset { get; set; }
-    [Parameter] public bool? Headless { get; set; }
-    [Parameter] public bool? Split { get; set; }
-    [Parameter] public double? SplitRatio { get; set; }
-    [Parameter] public string? PeekAt { get; set; }
-    [Parameter] public string? FooterMode { get; set; }
-    [Parameter] public string? Panel { get; set; }
-    [Parameter] public JsonElement? Actions { get; set; }
-    [Parameter] public bool? Pending { get; set; }
-    [Parameter] public bool? PendingCancelable { get; set; }
-    [Parameter] public string? Error { get; set; }
-    [Parameter] public bool? Dirty { get; set; }
-    [Parameter] public JsonElement? BeforeClose { get; set; }
-    [Parameter] public string? StorageKey { get; set; }
-    [Parameter] public string? PushTarget { get; set; }
-    [Parameter] public double? ExpiresAt { get; set; }
-    [Parameter] public bool? ScaleParents { get; set; }
-    [Parameter] public double? DisplaceParent { get; set; }
-    [Parameter] public JsonElement? SessionData { get; set; }
+    [Parameter] public bool? Open { get; set; }
+    [Parameter] public bool? DefaultOpen { get; set; }
+    [Parameter] public bool? Controlled { get; set; }
+    [Parameter] public bool? Modal { get; set; }
+    [Parameter] public bool? Contained { get; set; }
+    [Parameter] public bool? Dismissible { get; set; }
+    [Parameter] public bool? CloseOnEscape { get; set; }
+    [Parameter] public bool? CloseOnBackdrop { get; set; }
+    [Parameter] public bool? CloseButton { get; set; }
+    [Parameter] public string? CloseButtonPosition { get; set; }
+    [Parameter] public bool? HistoryDismiss { get; set; }
+    [Parameter] public string? Heading { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public JsonElement? SnapPoints { get; set; }
+    [Parameter] public string? SnapPoint { get; set; }
+    [Parameter] public string? DefaultSnapPoint { get; set; }
+    [Parameter] public bool? ControlledSnap { get; set; }
+    [Parameter] public JsonElement? SnapPointLabels { get; set; }
+    [Parameter] public JsonElement? Profiles { get; set; }
+    [Parameter] public double? MinHeight { get; set; }
+    [Parameter] public double? MaxHeight { get; set; }
+    [Parameter] public double? TopClearance { get; set; }
+    [Parameter] public double? BottomOffset { get; set; }
+    [Parameter] public bool? SafeArea { get; set; }
+    [Parameter] public string? DesktopMaxWidth { get; set; }
+    [Parameter] public string? MinWidth { get; set; }
+    [Parameter] public string? Align { get; set; }
+    [Parameter] public bool? Swipeable { get; set; }
+    [Parameter] public double? DistanceThreshold { get; set; }
+    [Parameter] public double? VelocityThreshold { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeOpen { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeClose { get; set; }
     [Parameter] public EventCallback<JsonElement> OnOpenChange { get; set; }
@@ -141,6 +141,55 @@ public partial class WarBottomSheet : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["restore-focus"] = RestoreFocus,
+        ["announce-detents"] = AnnounceDetents,
+        ["isolate-bidi"] = IsolateBidi,
+        ["locale"] = Locale,
+        ["numbering-system"] = NumberingSystem,
+        ["lock-body-scroll"] = LockBodyScroll,
+        ["lazy-mount"] = LazyMount,
+        ["unmount-on-close"] = UnmountOnClose,
+        ["takeover"] = Takeover,
+        ["headless"] = Headless,
+        ["split"] = Split,
+        ["split-ratio"] = SplitRatio,
+        ["peek-at"] = PeekAt,
+        ["footer-mode"] = FooterMode,
+        ["panel"] = Panel,
+        ["pending"] = Pending,
+        ["pending-cancelable"] = PendingCancelable,
+        ["error"] = Error,
+        ["dirty"] = Dirty,
+        ["storage-key"] = StorageKey,
+        ["push-target"] = PushTarget,
+        ["expires-at"] = ExpiresAt,
+        ["scale-parents"] = ScaleParents,
+        ["displace-parent"] = DisplaceParent,
+        ["velocity-window"] = VelocityWindow,
+        ["max-skip"] = MaxSkip,
+        ["resistance"] = Resistance,
+        ["resistance-cap"] = ResistanceCap,
+        ["dismiss-threshold"] = DismissThreshold,
+        ["drag-dismiss"] = DragDismiss,
+        ["swipe-direction"] = SwipeDirection,
+        ["edge-reveal"] = EdgeReveal,
+        ["edge-size"] = EdgeSize,
+        ["theme"] = Theme,
+        ["flatten-on-full-height"] = FlattenOnFullHeight,
+        ["show-handle"] = ShowHandle,
+        ["handle-position"] = HandlePosition,
+        ["sticky-header"] = StickyHeader,
+        ["sticky-footer"] = StickyFooter,
+        ["scroll-handoff"] = ScrollHandoff,
+        ["expand-on-scroll"] = ExpandOnScroll,
+        ["contain-scroll"] = ContainScroll,
+        ["adjust-for-keyboard"] = AdjustForKeyboard,
+        ["keyboard-inset"] = KeyboardInset,
+        ["scroll-key"] = ScrollKey,
+        ["preserve-anchor"] = PreserveAnchor,
+        ["trap-focus"] = TrapFocus,
+        ["initial-focus"] = InitialFocus,
+        ["return-focus-to"] = ReturnFocusTo,
         ["open"] = Open,
         ["default-open"] = DefaultOpen,
         ["controlled"] = Controlled,
@@ -169,55 +218,6 @@ public partial class WarBottomSheet : IAsyncDisposable
         ["swipeable"] = Swipeable,
         ["distance-threshold"] = DistanceThreshold,
         ["velocity-threshold"] = VelocityThreshold,
-        ["velocity-window"] = VelocityWindow,
-        ["max-skip"] = MaxSkip,
-        ["resistance"] = Resistance,
-        ["resistance-cap"] = ResistanceCap,
-        ["dismiss-threshold"] = DismissThreshold,
-        ["drag-dismiss"] = DragDismiss,
-        ["swipe-direction"] = SwipeDirection,
-        ["edge-reveal"] = EdgeReveal,
-        ["edge-size"] = EdgeSize,
-        ["theme"] = Theme,
-        ["flatten-on-full-height"] = FlattenOnFullHeight,
-        ["show-handle"] = ShowHandle,
-        ["handle-position"] = HandlePosition,
-        ["sticky-header"] = StickyHeader,
-        ["sticky-footer"] = StickyFooter,
-        ["scroll-handoff"] = ScrollHandoff,
-        ["expand-on-scroll"] = ExpandOnScroll,
-        ["contain-scroll"] = ContainScroll,
-        ["adjust-for-keyboard"] = AdjustForKeyboard,
-        ["keyboard-inset"] = KeyboardInset,
-        ["scroll-key"] = ScrollKey,
-        ["preserve-anchor"] = PreserveAnchor,
-        ["trap-focus"] = TrapFocus,
-        ["initial-focus"] = InitialFocus,
-        ["return-focus-to"] = ReturnFocusTo,
-        ["restore-focus"] = RestoreFocus,
-        ["announce-detents"] = AnnounceDetents,
-        ["isolate-bidi"] = IsolateBidi,
-        ["locale"] = Locale,
-        ["numbering-system"] = NumberingSystem,
-        ["lock-body-scroll"] = LockBodyScroll,
-        ["lazy-mount"] = LazyMount,
-        ["unmount-on-close"] = UnmountOnClose,
-        ["takeover"] = Takeover,
-        ["headless"] = Headless,
-        ["split"] = Split,
-        ["split-ratio"] = SplitRatio,
-        ["peek-at"] = PeekAt,
-        ["footer-mode"] = FooterMode,
-        ["panel"] = Panel,
-        ["pending"] = Pending,
-        ["pending-cancelable"] = PendingCancelable,
-        ["error"] = Error,
-        ["dirty"] = Dirty,
-        ["storage-key"] = StorageKey,
-        ["push-target"] = PushTarget,
-        ["expires-at"] = ExpiresAt,
-        ["scale-parents"] = ScaleParents,
-        ["displace-parent"] = DisplaceParent,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -254,37 +254,35 @@ public partial class WarBottomSheet : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["open"] = Open,
-            ["defaultOpen"] = DefaultOpen,
-            ["controlled"] = Controlled,
-            ["modal"] = Modal,
-            ["contained"] = Contained,
-            ["dismissible"] = Dismissible,
-            ["closeOnEscape"] = CloseOnEscape,
-            ["closeOnBackdrop"] = CloseOnBackdrop,
-            ["closeButton"] = CloseButton,
-            ["closeButtonPosition"] = CloseButtonPosition,
-            ["historyDismiss"] = HistoryDismiss,
-            ["heading"] = Heading,
-            ["description"] = Description,
-            ["label"] = Label,
-            ["snapPoints"] = SnapPoints,
-            ["snapPoint"] = SnapPoint,
-            ["defaultSnapPoint"] = DefaultSnapPoint,
-            ["controlledSnap"] = ControlledSnap,
-            ["snapPointLabels"] = SnapPointLabels,
-            ["profiles"] = Profiles,
-            ["minHeight"] = MinHeight,
-            ["maxHeight"] = MaxHeight,
-            ["topClearance"] = TopClearance,
-            ["bottomOffset"] = BottomOffset,
-            ["safeArea"] = SafeArea,
-            ["desktopMaxWidth"] = DesktopMaxWidth,
-            ["minWidth"] = MinWidth,
-            ["align"] = Align,
-            ["swipeable"] = Swipeable,
-            ["distanceThreshold"] = DistanceThreshold,
-            ["velocityThreshold"] = VelocityThreshold,
+            ["restoreFocus"] = RestoreFocus,
+            ["announceDetents"] = AnnounceDetents,
+            ["isolateBidi"] = IsolateBidi,
+            ["locale"] = Locale,
+            ["numberingSystem"] = NumberingSystem,
+            ["i18nOverrides"] = I18nOverrides,
+            ["lockBodyScroll"] = LockBodyScroll,
+            ["lazyMount"] = LazyMount,
+            ["unmountOnClose"] = UnmountOnClose,
+            ["takeover"] = Takeover,
+            ["preset"] = Preset,
+            ["headless"] = Headless,
+            ["split"] = Split,
+            ["splitRatio"] = SplitRatio,
+            ["peekAt"] = PeekAt,
+            ["footerMode"] = FooterMode,
+            ["panel"] = Panel,
+            ["actions"] = Actions,
+            ["pending"] = Pending,
+            ["pendingCancelable"] = PendingCancelable,
+            ["error"] = Error,
+            ["dirty"] = Dirty,
+            ["beforeClose"] = BeforeClose,
+            ["storageKey"] = StorageKey,
+            ["pushTarget"] = PushTarget,
+            ["expiresAt"] = ExpiresAt,
+            ["scaleParents"] = ScaleParents,
+            ["displaceParent"] = DisplaceParent,
+            ["sessionData"] = SessionData,
             ["velocityWindow"] = VelocityWindow,
             ["maxSkip"] = MaxSkip,
             ["resistance"] = Resistance,
@@ -316,35 +314,37 @@ public partial class WarBottomSheet : IAsyncDisposable
             ["trapFocus"] = TrapFocus,
             ["initialFocus"] = InitialFocus,
             ["returnFocusTo"] = ReturnFocusTo,
-            ["restoreFocus"] = RestoreFocus,
-            ["announceDetents"] = AnnounceDetents,
-            ["isolateBidi"] = IsolateBidi,
-            ["locale"] = Locale,
-            ["numberingSystem"] = NumberingSystem,
-            ["i18nOverrides"] = I18nOverrides,
-            ["lockBodyScroll"] = LockBodyScroll,
-            ["lazyMount"] = LazyMount,
-            ["unmountOnClose"] = UnmountOnClose,
-            ["takeover"] = Takeover,
-            ["preset"] = Preset,
-            ["headless"] = Headless,
-            ["split"] = Split,
-            ["splitRatio"] = SplitRatio,
-            ["peekAt"] = PeekAt,
-            ["footerMode"] = FooterMode,
-            ["panel"] = Panel,
-            ["actions"] = Actions,
-            ["pending"] = Pending,
-            ["pendingCancelable"] = PendingCancelable,
-            ["error"] = Error,
-            ["dirty"] = Dirty,
-            ["beforeClose"] = BeforeClose,
-            ["storageKey"] = StorageKey,
-            ["pushTarget"] = PushTarget,
-            ["expiresAt"] = ExpiresAt,
-            ["scaleParents"] = ScaleParents,
-            ["displaceParent"] = DisplaceParent,
-            ["sessionData"] = SessionData,
+            ["open"] = Open,
+            ["defaultOpen"] = DefaultOpen,
+            ["controlled"] = Controlled,
+            ["modal"] = Modal,
+            ["contained"] = Contained,
+            ["dismissible"] = Dismissible,
+            ["closeOnEscape"] = CloseOnEscape,
+            ["closeOnBackdrop"] = CloseOnBackdrop,
+            ["closeButton"] = CloseButton,
+            ["closeButtonPosition"] = CloseButtonPosition,
+            ["historyDismiss"] = HistoryDismiss,
+            ["heading"] = Heading,
+            ["description"] = Description,
+            ["label"] = Label,
+            ["snapPoints"] = SnapPoints,
+            ["snapPoint"] = SnapPoint,
+            ["defaultSnapPoint"] = DefaultSnapPoint,
+            ["controlledSnap"] = ControlledSnap,
+            ["snapPointLabels"] = SnapPointLabels,
+            ["profiles"] = Profiles,
+            ["minHeight"] = MinHeight,
+            ["maxHeight"] = MaxHeight,
+            ["topClearance"] = TopClearance,
+            ["bottomOffset"] = BottomOffset,
+            ["safeArea"] = SafeArea,
+            ["desktopMaxWidth"] = DesktopMaxWidth,
+            ["minWidth"] = MinWidth,
+            ["align"] = Align,
+            ["swipeable"] = Swipeable,
+            ["distanceThreshold"] = DistanceThreshold,
+            ["velocityThreshold"] = VelocityThreshold,
         });
     }
 

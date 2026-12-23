@@ -12,6 +12,7 @@ import type {
   WarMarkdownEditorSplitOrientation,
   WarMarkdownEditorViewState,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -235,97 +236,68 @@ export const WarMarkdownEditor = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.modelValue !== undefined) node.value = props.modelValue;
-        if (props.defaultValue !== undefined)
-          node.defaultValue = props.defaultValue;
-        if (props.mode !== undefined) node.mode = props.mode;
-        if (props.defaultMode !== undefined)
-          node.defaultMode = props.defaultMode;
-        if (props.modes !== undefined) node.modes = props.modes;
-        if (props.modeLabels !== undefined) node.modeLabels = props.modeLabels;
-        if (props.showModeSwitcher !== undefined)
-          node.showModeSwitcher = props.showModeSwitcher;
-        if (props.placeholder !== undefined)
-          node.placeholder = props.placeholder;
-        if (props.placeholderInPreview !== undefined)
-          node.placeholderInPreview = props.placeholderInPreview;
-        if (props.readOnly !== undefined) node.readOnly = props.readOnly;
-        if (props.disabled !== undefined) node.disabled = props.disabled;
-        if (props.name !== undefined) node.name = props.name;
-        if (props.required !== undefined) node.required = props.required;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.lineWrapping !== undefined)
-          node.lineWrapping = props.lineWrapping;
-        if (props.sourceHighlighting !== undefined)
-          node.sourceHighlighting = props.sourceHighlighting;
-        if (props.tabSize !== undefined) node.tabSize = props.tabSize;
-        if (props.insertSpaces !== undefined)
-          node.insertSpaces = props.insertSpaces;
-        if (props.unsupportedSyntaxStrategy !== undefined)
-          node.unsupportedSyntaxStrategy = props.unsupportedSyntaxStrategy;
-        if (props.dialect !== undefined) node.dialect = props.dialect;
-        if (props.dialectOptions !== undefined)
-          node.dialectOptions = props.dialectOptions;
-        if (props.extensions !== undefined) node.extensions = props.extensions;
-        if (props.htmlPolicy !== undefined) node.htmlPolicy = props.htmlPolicy;
-        if (props.htmlAllowlist !== undefined)
-          node.htmlAllowlist = props.htmlAllowlist;
-        if (props.sanitize !== undefined) node.sanitize = props.sanitize;
-        if (props.linkBase !== undefined) node.linkBase = props.linkBase;
-        if (props.sourcePositions !== undefined)
-          node.sourcePositions = props.sourcePositions;
-        if (props.jumpToSource !== undefined)
-          node.jumpToSource = props.jumpToSource;
-        if (props.headingIds !== undefined) node.headingIds = props.headingIds;
-        if (props.headingIdPrefix !== undefined)
-          node.headingIdPrefix = props.headingIdPrefix;
-        if (props.slugify !== undefined) node.slugify = props.slugify;
-        if (props.linkTarget !== undefined) node.linkTarget = props.linkTarget;
-        if (props.linkRel !== undefined) node.linkRel = props.linkRel;
-        if (props.previewPosition !== undefined)
-          node.previewPosition = props.previewPosition;
-        if (props.splitRatio !== undefined) node.splitRatio = props.splitRatio;
-        if (props.defaultSplitRatio !== undefined)
-          node.defaultSplitRatio = props.defaultSplitRatio;
-        if (props.minPaneSize !== undefined)
-          node.minPaneSize = props.minPaneSize;
-        if (props.resizable !== undefined) node.resizable = props.resizable;
-        if (props.syncScroll !== undefined) node.syncScroll = props.syncScroll;
-        if (props.syncScrollDirection !== undefined)
-          node.syncScrollDirection = props.syncScrollDirection;
-        if (props.syncScrollMode !== undefined)
-          node.syncScrollMode = props.syncScrollMode;
-        if (props.splitOrientation !== undefined)
-          node.splitOrientation = props.splitOrientation;
-        if (props.narrowFallback !== undefined)
-          node.narrowFallback = props.narrowFallback;
-        if (props.narrowBreakpoint !== undefined)
-          node.narrowBreakpoint = props.narrowBreakpoint;
-        if (props.previewUpdate !== undefined)
-          node.previewUpdate = props.previewUpdate;
-        if (props.previewDebounceMs !== undefined)
-          node.previewDebounceMs = props.previewDebounceMs;
-        if (props.incrementalPreview !== undefined)
-          node.incrementalPreview = props.incrementalPreview;
-        if (props.virtualization !== undefined)
-          node.virtualization = props.virtualization;
-        if (props.keyBindings !== undefined)
-          node.keyBindings = props.keyBindings;
-        if (props.shortcutsEnabled !== undefined)
-          node.shortcutsEnabled = props.shortcutsEnabled;
-        if (props.platform !== undefined) node.platform = props.platform;
-        if (props.externalUpdatePolicy !== undefined)
-          node.externalUpdatePolicy = props.externalUpdatePolicy;
-        if (props.historyPolicy !== undefined)
-          node.historyPolicy = props.historyPolicy;
-        if (props.initialViewState !== undefined)
-          node.initialViewState = props.initialViewState;
-        if (props.scrollAnchorStrategy !== undefined)
-          node.scrollAnchorStrategy = props.scrollAnchorStrategy;
-        if (props.previewClassName !== undefined)
-          node.previewClassName = props.previewClassName;
-        if (props.showStatus !== undefined) node.showStatus = props.showStatus;
-        if (props.helpOpen !== undefined) node.helpOpen = props.helpOpen;
+        syncProp(node, 'value', props.modelValue);
+        syncProp(node, 'defaultValue', props.defaultValue);
+        syncProp(node, 'mode', props.mode);
+        syncProp(node, 'defaultMode', props.defaultMode);
+        syncProp(node, 'modes', props.modes);
+        syncProp(node, 'modeLabels', props.modeLabels);
+        syncProp(node, 'showModeSwitcher', props.showModeSwitcher);
+        syncProp(node, 'placeholder', props.placeholder);
+        syncProp(node, 'placeholderInPreview', props.placeholderInPreview);
+        syncProp(node, 'readOnly', props.readOnly);
+        syncProp(node, 'disabled', props.disabled);
+        syncProp(node, 'name', props.name);
+        syncProp(node, 'required', props.required);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'lineWrapping', props.lineWrapping);
+        syncProp(node, 'sourceHighlighting', props.sourceHighlighting);
+        syncProp(node, 'tabSize', props.tabSize);
+        syncProp(node, 'insertSpaces', props.insertSpaces);
+        syncProp(
+          node,
+          'unsupportedSyntaxStrategy',
+          props.unsupportedSyntaxStrategy,
+        );
+        syncProp(node, 'dialect', props.dialect);
+        syncProp(node, 'dialectOptions', props.dialectOptions);
+        syncProp(node, 'extensions', props.extensions);
+        syncProp(node, 'htmlPolicy', props.htmlPolicy);
+        syncProp(node, 'htmlAllowlist', props.htmlAllowlist);
+        syncProp(node, 'sanitize', props.sanitize);
+        syncProp(node, 'linkBase', props.linkBase);
+        syncProp(node, 'sourcePositions', props.sourcePositions);
+        syncProp(node, 'jumpToSource', props.jumpToSource);
+        syncProp(node, 'headingIds', props.headingIds);
+        syncProp(node, 'headingIdPrefix', props.headingIdPrefix);
+        syncProp(node, 'slugify', props.slugify);
+        syncProp(node, 'linkTarget', props.linkTarget);
+        syncProp(node, 'linkRel', props.linkRel);
+        syncProp(node, 'previewPosition', props.previewPosition);
+        syncProp(node, 'splitRatio', props.splitRatio);
+        syncProp(node, 'defaultSplitRatio', props.defaultSplitRatio);
+        syncProp(node, 'minPaneSize', props.minPaneSize);
+        syncProp(node, 'resizable', props.resizable);
+        syncProp(node, 'syncScroll', props.syncScroll);
+        syncProp(node, 'syncScrollDirection', props.syncScrollDirection);
+        syncProp(node, 'syncScrollMode', props.syncScrollMode);
+        syncProp(node, 'splitOrientation', props.splitOrientation);
+        syncProp(node, 'narrowFallback', props.narrowFallback);
+        syncProp(node, 'narrowBreakpoint', props.narrowBreakpoint);
+        syncProp(node, 'previewUpdate', props.previewUpdate);
+        syncProp(node, 'previewDebounceMs', props.previewDebounceMs);
+        syncProp(node, 'incrementalPreview', props.incrementalPreview);
+        syncProp(node, 'virtualization', props.virtualization);
+        syncProp(node, 'keyBindings', props.keyBindings);
+        syncProp(node, 'shortcutsEnabled', props.shortcutsEnabled);
+        syncProp(node, 'platform', props.platform);
+        syncProp(node, 'externalUpdatePolicy', props.externalUpdatePolicy);
+        syncProp(node, 'historyPolicy', props.historyPolicy);
+        syncProp(node, 'initialViewState', props.initialViewState);
+        syncProp(node, 'scrollAnchorStrategy', props.scrollAnchorStrategy);
+        syncProp(node, 'previewClassName', props.previewClassName);
+        syncProp(node, 'showStatus', props.showStatus);
+        syncProp(node, 'helpOpen', props.helpOpen);
       },
       { flush: 'post' },
     );

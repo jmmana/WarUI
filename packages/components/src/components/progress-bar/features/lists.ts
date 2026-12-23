@@ -45,6 +45,52 @@ function rows(host: WarProgressBar): (readonly [string, string])[] {
   return all;
 }
 
+/** Renders the sortable color legend list for multi-segment progress bars. */
+function renderProgressLegend(host: WarProgressBar, h: ProgressInternals, parts: ProgressPart[], entries: { part: ProgressPart; index: number }[]) {
+  return (
+      host.legend && parts.length
+        ? html`<ul class="legend" part="legend">
+            ${entries.map(
+              ({ part, index }) =>
+                html`<li>
+                  <span
+                    class="swatch"
+                    ${paint({
+                      'background-color': progressColor(part.color, index),
+                    })}
+                  ></span>
+                  <bdi>${part.label}</bdi> ${h.number(part.value)}
+                </li>`,
+            )}
+          </ul>`
+        : nothing
+    );
+}
+
+/** Renders an accessible screen-reader table summarizing progress values, segments, and markers. */
+function renderProgressDataTable(host: WarProgressBar, h: ProgressInternals) {
+  return (
+      host.textAlternative
+        ? html`<table class="sr-only">
+            <caption>
+              ${h.text('progressBarData')}
+            </caption>
+            <tr>
+              <th>${h.text('progressBarName')}</th>
+              <th>${h.text('progressBarAmount')}</th>
+            </tr>
+            ${rows(host).map(
+              ([name, value]) =>
+                html`<tr>
+                  <th scope="row">${name}</th>
+                  <td>${value}</td>
+                </tr>`,
+            )}
+          </table>`
+        : nothing
+    );
+}
+
 export function render(host: WarProgressBar) {
   const h = host as unknown as ProgressInternals;
   const steps = list<ProgressPart>(host.steps);
@@ -72,43 +118,7 @@ export function render(host: WarProgressBar) {
           </ol>`
         : nothing
     }
-    ${
-      host.legend && parts.length
-        ? html`<ul class="legend" part="legend">
-            ${entries.map(
-              ({ part, index }) =>
-                html`<li>
-                  <span
-                    class="swatch"
-                    ${paint({
-                      'background-color': progressColor(part.color, index),
-                    })}
-                  ></span>
-                  <bdi>${part.label}</bdi> ${h.number(part.value)}
-                </li>`,
-            )}
-          </ul>`
-        : nothing
-    }
-    ${
-      host.textAlternative
-        ? html`<table class="sr-only">
-            <caption>
-              ${h.text('progressBarData')}
-            </caption>
-            <tr>
-              <th>${h.text('progressBarName')}</th>
-              <th>${h.text('progressBarAmount')}</th>
-            </tr>
-            ${rows(host).map(
-              ([name, value]) =>
-                html`<tr>
-                  <th scope="row">${name}</th>
-                  <td>${value}</td>
-                </tr>`,
-            )}
-          </table>`
-        : nothing
-    }
+    ${renderProgressLegend(host, h, parts, entries)}
+    ${renderProgressDataTable(host, h)}
   `;
 }

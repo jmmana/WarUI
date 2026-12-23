@@ -197,16 +197,16 @@ test('A05-F14/F15 ripple and opt in haptics', async () => {
 
 test('A05-F16..F18 two step, popover and beforeActivate', async () => {
   const activate = vi.fn();
-  const disarm = vi.fn();
+  const closeArmedConfirm = vi.fn();
   const two = await make({
     confirmMode: 'two-step',
     onActivate: activate,
-    onConfirmDisarm: disarm,
+    onConfirmDisarm: closeArmedConfirm,
   });
   two.click();
   expect(activate).not.toHaveBeenCalled();
   vi.advanceTimersByTime(4000);
-  expect(disarm).toHaveBeenCalledWith('timeout');
+  expect(closeArmedConfirm).toHaveBeenCalledWith('timeout');
   two.click();
   two.click();
   expect(activate).toHaveBeenCalledOnce();

@@ -18,36 +18,26 @@ public partial class WarBackdrop : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public bool? Open { get; set; }
-    [Parameter] public double? Opacity { get; set; }
-    [Parameter] public string? Color { get; set; }
-    [Parameter] public double? BlurRadius { get; set; }
-    [Parameter] public string? Background { get; set; }
-    [Parameter] public JsonElement? Container { get; set; }
-    [Parameter] public bool? Fixed { get; set; }
-    [Parameter] public JsonElement? ZIndex { get; set; }
-    [Parameter] public string? Layer { get; set; }
-    [Parameter] public string? Stack { get; set; }
-    [Parameter] public string? Transition { get; set; }
-    [Parameter] public double? Duration { get; set; }
-    [Parameter] public string? Easing { get; set; }
-    [Parameter] public double? Delay { get; set; }
-    [Parameter] public double? MinDuration { get; set; }
-    [Parameter] public JsonElement? Spotlight { get; set; }
-    [Parameter] public double? SpotlightPadding { get; set; }
-    [Parameter] public string? SpotlightShape { get; set; }
-    [Parameter] public double? SpotlightRadius { get; set; }
-    [Parameter] public bool? SafeArea { get; set; }
-    [Parameter] public bool? DismissOnClick { get; set; }
-    [Parameter] public bool? DismissOnEscape { get; set; }
-    [Parameter] public string? Pointer { get; set; }
-    [Parameter] public bool? LockScroll { get; set; }
-    [Parameter] public string? Swipe { get; set; }
-    [Parameter] public double? SwipeThreshold { get; set; }
-    [Parameter] public bool? Passive { get; set; }
-    [Parameter] public string? CloseButton { get; set; }
-    [Parameter] public string? CloseLabel { get; set; }
-    [Parameter] public bool? Modal { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public string? Message { get; set; }
+    [Parameter] public string? Detail { get; set; }
+    [Parameter] public JsonElement? Progress { get; set; }
+    [Parameter] public JsonElement? Steps { get; set; }
+    [Parameter] public double? Step { get; set; }
+    [Parameter] public JsonElement? CancelAfter { get; set; }
+    [Parameter] public string? CancelLabel { get; set; }
+    [Parameter] public JsonElement? Timeout { get; set; }
+    [Parameter] public string? ErrorMessage { get; set; }
+    [Parameter] public string? RetryLabel { get; set; }
+    [Parameter] public bool? Skeleton { get; set; }
+    [Parameter] public double? SkeletonLines { get; set; }
+    [Parameter] public double? SuccessDuration { get; set; }
+    [Parameter] public string? BusyText { get; set; }
+    [Parameter] public string? DoneText { get; set; }
+    [Parameter] public string? Align { get; set; }
+    [Parameter] public string? PassZones { get; set; }
+    [Parameter] public double? HoverDismiss { get; set; }
+    [Parameter] public string? Propagation { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
     [Parameter] public bool? Pseudo { get; set; }
     [Parameter] public string? Locale { get; set; }
@@ -88,26 +78,36 @@ public partial class WarBackdrop : IAsyncDisposable
     [Parameter] public bool? Portal { get; set; }
     [Parameter] public string? RouteRule { get; set; }
     [Parameter] public string? Print { get; set; }
-    [Parameter] public bool? Loading { get; set; }
-    [Parameter] public string? Message { get; set; }
-    [Parameter] public string? Detail { get; set; }
-    [Parameter] public JsonElement? Progress { get; set; }
-    [Parameter] public JsonElement? Steps { get; set; }
-    [Parameter] public double? Step { get; set; }
-    [Parameter] public JsonElement? CancelAfter { get; set; }
-    [Parameter] public string? CancelLabel { get; set; }
-    [Parameter] public JsonElement? Timeout { get; set; }
-    [Parameter] public string? ErrorMessage { get; set; }
-    [Parameter] public string? RetryLabel { get; set; }
-    [Parameter] public bool? Skeleton { get; set; }
-    [Parameter] public double? SkeletonLines { get; set; }
-    [Parameter] public double? SuccessDuration { get; set; }
-    [Parameter] public string? BusyText { get; set; }
-    [Parameter] public string? DoneText { get; set; }
-    [Parameter] public string? Align { get; set; }
-    [Parameter] public string? PassZones { get; set; }
-    [Parameter] public double? HoverDismiss { get; set; }
-    [Parameter] public string? Propagation { get; set; }
+    [Parameter] public bool? Open { get; set; }
+    [Parameter] public double? Opacity { get; set; }
+    [Parameter] public string? Color { get; set; }
+    [Parameter] public double? BlurRadius { get; set; }
+    [Parameter] public string? Background { get; set; }
+    [Parameter] public JsonElement? Container { get; set; }
+    [Parameter] public bool? Fixed { get; set; }
+    [Parameter] public JsonElement? ZIndex { get; set; }
+    [Parameter] public string? Layer { get; set; }
+    [Parameter] public string? Stack { get; set; }
+    [Parameter] public string? Transition { get; set; }
+    [Parameter] public double? Duration { get; set; }
+    [Parameter] public string? Easing { get; set; }
+    [Parameter] public double? Delay { get; set; }
+    [Parameter] public double? MinDuration { get; set; }
+    [Parameter] public JsonElement? Spotlight { get; set; }
+    [Parameter] public double? SpotlightPadding { get; set; }
+    [Parameter] public string? SpotlightShape { get; set; }
+    [Parameter] public double? SpotlightRadius { get; set; }
+    [Parameter] public bool? SafeArea { get; set; }
+    [Parameter] public bool? DismissOnClick { get; set; }
+    [Parameter] public bool? DismissOnEscape { get; set; }
+    [Parameter] public string? Pointer { get; set; }
+    [Parameter] public bool? LockScroll { get; set; }
+    [Parameter] public string? Swipe { get; set; }
+    [Parameter] public double? SwipeThreshold { get; set; }
+    [Parameter] public bool? Passive { get; set; }
+    [Parameter] public string? CloseButton { get; set; }
+    [Parameter] public string? CloseLabel { get; set; }
+    [Parameter] public bool? Modal { get; set; }
     [Parameter] public JsonElement? BeforeDismiss { get; set; }
     [Parameter] public JsonElement? ImageLoader { get; set; }
     [Parameter] public EventCallback<JsonElement> OnShow { get; set; }
@@ -119,33 +119,22 @@ public partial class WarBackdrop : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
-        ["open"] = Open,
-        ["opacity"] = Opacity,
-        ["color"] = Color,
-        ["blur"] = BlurRadius,
-        ["background"] = Background,
-        ["fixed"] = Fixed,
-        ["layer"] = Layer,
-        ["stack"] = Stack,
-        ["transition"] = Transition,
-        ["duration"] = Duration,
-        ["easing"] = Easing,
-        ["delay"] = Delay,
-        ["min-duration"] = MinDuration,
-        ["spotlight-padding"] = SpotlightPadding,
-        ["spotlight-shape"] = SpotlightShape,
-        ["spotlight-radius"] = SpotlightRadius,
-        ["safe-area"] = SafeArea,
-        ["dismiss-on-click"] = DismissOnClick,
-        ["dismiss-on-escape"] = DismissOnEscape,
-        ["pointer"] = Pointer,
-        ["lock-scroll"] = LockScroll,
-        ["swipe"] = Swipe,
-        ["swipe-threshold"] = SwipeThreshold,
-        ["passive"] = Passive,
-        ["close-button"] = CloseButton,
-        ["close-label"] = CloseLabel,
-        ["modal"] = Modal,
+        ["loading"] = Loading,
+        ["message"] = Message,
+        ["detail"] = Detail,
+        ["step"] = Step,
+        ["cancel-label"] = CancelLabel,
+        ["error-message"] = ErrorMessage,
+        ["retry-label"] = RetryLabel,
+        ["skeleton"] = Skeleton,
+        ["skeleton-lines"] = SkeletonLines,
+        ["success-duration"] = SuccessDuration,
+        ["busy-text"] = BusyText,
+        ["done-text"] = DoneText,
+        ["align"] = Align,
+        ["pass-zones"] = PassZones,
+        ["hover-dismiss"] = HoverDismiss,
+        ["propagation"] = Propagation,
         ["pseudo"] = Pseudo,
         ["locale"] = Locale,
         ["direction"] = TextDirection,
@@ -180,22 +169,33 @@ public partial class WarBackdrop : IAsyncDisposable
         ["portal"] = Portal,
         ["route-rule"] = RouteRule,
         ["print"] = Print,
-        ["loading"] = Loading,
-        ["message"] = Message,
-        ["detail"] = Detail,
-        ["step"] = Step,
-        ["cancel-label"] = CancelLabel,
-        ["error-message"] = ErrorMessage,
-        ["retry-label"] = RetryLabel,
-        ["skeleton"] = Skeleton,
-        ["skeleton-lines"] = SkeletonLines,
-        ["success-duration"] = SuccessDuration,
-        ["busy-text"] = BusyText,
-        ["done-text"] = DoneText,
-        ["align"] = Align,
-        ["pass-zones"] = PassZones,
-        ["hover-dismiss"] = HoverDismiss,
-        ["propagation"] = Propagation,
+        ["open"] = Open,
+        ["opacity"] = Opacity,
+        ["color"] = Color,
+        ["blur"] = BlurRadius,
+        ["background"] = Background,
+        ["fixed"] = Fixed,
+        ["layer"] = Layer,
+        ["stack"] = Stack,
+        ["transition"] = Transition,
+        ["duration"] = Duration,
+        ["easing"] = Easing,
+        ["delay"] = Delay,
+        ["min-duration"] = MinDuration,
+        ["spotlight-padding"] = SpotlightPadding,
+        ["spotlight-shape"] = SpotlightShape,
+        ["spotlight-radius"] = SpotlightRadius,
+        ["safe-area"] = SafeArea,
+        ["dismiss-on-click"] = DismissOnClick,
+        ["dismiss-on-escape"] = DismissOnEscape,
+        ["pointer"] = Pointer,
+        ["lock-scroll"] = LockScroll,
+        ["swipe"] = Swipe,
+        ["swipe-threshold"] = SwipeThreshold,
+        ["passive"] = Passive,
+        ["close-button"] = CloseButton,
+        ["close-label"] = CloseLabel,
+        ["modal"] = Modal,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -217,36 +217,26 @@ public partial class WarBackdrop : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["open"] = Open,
-            ["opacity"] = Opacity,
-            ["color"] = Color,
-            ["blurRadius"] = BlurRadius,
-            ["background"] = Background,
-            ["container"] = Container,
-            ["fixed"] = Fixed,
-            ["zIndex"] = ZIndex,
-            ["layer"] = Layer,
-            ["stack"] = Stack,
-            ["transition"] = Transition,
-            ["duration"] = Duration,
-            ["easing"] = Easing,
-            ["delay"] = Delay,
-            ["minDuration"] = MinDuration,
-            ["spotlight"] = Spotlight,
-            ["spotlightPadding"] = SpotlightPadding,
-            ["spotlightShape"] = SpotlightShape,
-            ["spotlightRadius"] = SpotlightRadius,
-            ["safeArea"] = SafeArea,
-            ["dismissOnClick"] = DismissOnClick,
-            ["dismissOnEscape"] = DismissOnEscape,
-            ["pointer"] = Pointer,
-            ["lockScroll"] = LockScroll,
-            ["swipe"] = Swipe,
-            ["swipeThreshold"] = SwipeThreshold,
-            ["passive"] = Passive,
-            ["closeButton"] = CloseButton,
-            ["closeLabel"] = CloseLabel,
-            ["modal"] = Modal,
+            ["loading"] = Loading,
+            ["message"] = Message,
+            ["detail"] = Detail,
+            ["progress"] = Progress,
+            ["steps"] = Steps,
+            ["step"] = Step,
+            ["cancelAfter"] = CancelAfter,
+            ["cancelLabel"] = CancelLabel,
+            ["timeout"] = Timeout,
+            ["errorMessage"] = ErrorMessage,
+            ["retryLabel"] = RetryLabel,
+            ["skeleton"] = Skeleton,
+            ["skeletonLines"] = SkeletonLines,
+            ["successDuration"] = SuccessDuration,
+            ["busyText"] = BusyText,
+            ["doneText"] = DoneText,
+            ["align"] = Align,
+            ["passZones"] = PassZones,
+            ["hoverDismiss"] = HoverDismiss,
+            ["propagation"] = Propagation,
             ["messages"] = Messages,
             ["pseudo"] = Pseudo,
             ["locale"] = Locale,
@@ -287,26 +277,36 @@ public partial class WarBackdrop : IAsyncDisposable
             ["portal"] = Portal,
             ["routeRule"] = RouteRule,
             ["print"] = Print,
-            ["loading"] = Loading,
-            ["message"] = Message,
-            ["detail"] = Detail,
-            ["progress"] = Progress,
-            ["steps"] = Steps,
-            ["step"] = Step,
-            ["cancelAfter"] = CancelAfter,
-            ["cancelLabel"] = CancelLabel,
-            ["timeout"] = Timeout,
-            ["errorMessage"] = ErrorMessage,
-            ["retryLabel"] = RetryLabel,
-            ["skeleton"] = Skeleton,
-            ["skeletonLines"] = SkeletonLines,
-            ["successDuration"] = SuccessDuration,
-            ["busyText"] = BusyText,
-            ["doneText"] = DoneText,
-            ["align"] = Align,
-            ["passZones"] = PassZones,
-            ["hoverDismiss"] = HoverDismiss,
-            ["propagation"] = Propagation,
+            ["open"] = Open,
+            ["opacity"] = Opacity,
+            ["color"] = Color,
+            ["blurRadius"] = BlurRadius,
+            ["background"] = Background,
+            ["container"] = Container,
+            ["fixed"] = Fixed,
+            ["zIndex"] = ZIndex,
+            ["layer"] = Layer,
+            ["stack"] = Stack,
+            ["transition"] = Transition,
+            ["duration"] = Duration,
+            ["easing"] = Easing,
+            ["delay"] = Delay,
+            ["minDuration"] = MinDuration,
+            ["spotlight"] = Spotlight,
+            ["spotlightPadding"] = SpotlightPadding,
+            ["spotlightShape"] = SpotlightShape,
+            ["spotlightRadius"] = SpotlightRadius,
+            ["safeArea"] = SafeArea,
+            ["dismissOnClick"] = DismissOnClick,
+            ["dismissOnEscape"] = DismissOnEscape,
+            ["pointer"] = Pointer,
+            ["lockScroll"] = LockScroll,
+            ["swipe"] = Swipe,
+            ["swipeThreshold"] = SwipeThreshold,
+            ["passive"] = Passive,
+            ["closeButton"] = CloseButton,
+            ["closeLabel"] = CloseLabel,
+            ["modal"] = Modal,
             ["beforeDismiss"] = BeforeDismiss,
             ["imageLoader"] = ImageLoader,
         });

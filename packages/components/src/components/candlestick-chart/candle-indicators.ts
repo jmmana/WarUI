@@ -90,23 +90,8 @@ function trueRange(c: WarCandlestickChartCandle[]): number[] {
   );
 }
 
-export function computeIndicator(
-  i: WarCandlestickChartIndicator,
-  c: WarCandlestickChartCandle[],
-): WarCandlestickChartIndicatorResult {
-  const close = c.map((x) => x.c);
-  const p = i.period;
-  if (i.type === 'sma')
-    return {
-      pane: 'price',
-      lines: [{ name: `SMA ${p ?? 20}`, values: sma(close, p ?? 20) }],
-    };
-  if (i.type === 'ema')
-    return {
-      pane: 'price',
-      lines: [{ name: `EMA ${p ?? 20}`, values: ema(close, p ?? 20) }],
-    };
-  if (i.type === 'bollinger') {
+/** Computes Bollinger Bands (mid, upper, lower). */
+function computeBollinger(i: WarCandlestickChartIndicator, c: WarCandlestickChartCandle[], close: number[], p: number | undefined): WarCandlestickChartIndicatorResult {
     const n = p ?? 20;
     const mid = sma(close, n);
     const sd = close.map((_, k) => {
@@ -128,8 +113,9 @@ export function computeIndicator(
       ],
       cloud: { a: band(1), b: band(-1) },
     };
-  }
-  if (i.type === 'vwap') {
+}
+/** Computes cumulative Volume Weighted Average Price (VWAP). */
+function computeVwap(i: WarCandlestickChartIndicator, c: WarCandlestickChartCandle[]): WarCandlestickChartIndicatorResult {
     let pv = 0;
     let vol = 0;
     return {
@@ -145,8 +131,9 @@ export function computeIndicator(
         },
       ],
     };
-  }
-  if (i.type === 'rsi') {
+}
+/** Computes Relative Strength Index (RSI). */
+function computeRsi(i: WarCandlestickChartIndicator, c: WarCandlestickChartCandle[], close: number[], p: number | undefined): WarCandlestickChartIndicatorResult {
     const n = p ?? 14;
     const values = nulls(c.length);
     let gain = 0;
@@ -169,8 +156,9 @@ export function computeIndicator(
       guides: [30, 70],
       lines: [{ name: `RSI ${n}`, values }],
     };
-  }
-  if (i.type === 'macd') {
+}
+/** Computes Moving Average Convergence Divergence (MACD). */
+function computeMacd(i: WarCandlestickChartIndicator, c: WarCandlestickChartCandle[], close: number[]): WarCandlestickChartIndicatorResult {
     const fast = ema(close, 12);
     const slow = ema(close, 26);
     const line = fast.map((f, k) =>
@@ -198,8 +186,9 @@ export function computeIndicator(
         { name: 'Signal', values: sig, color: 3 },
       ],
     };
-  }
-  if (i.type === 'stochastic') {
+}
+/** Computes Stochastic %K and %D oscillator. */
+function computeStochastic(i: WarCandlestickChartIndicator, c: WarCandlestickChartCandle[], close: number[], p: number | undefined): WarCandlestickChartIndicatorResult {
     const n = p ?? 14;
     const hi = c.map((x) => x.h);
     const lo = c.map((x) => x.l);
@@ -226,15 +215,9 @@ export function computeIndicator(
         },
       ],
     };
-  }
-  if (i.type === 'atr') {
-    const n = p ?? 14;
-    return {
-      pane: 'own',
-      lines: [{ name: `ATR ${n}`, values: sma(trueRange(c), n) }],
-    };
-  }
-  if (i.type === 'ichimoku') {
+}
+/** Computes Ichimoku Cloud lines. */
+function computeIchimoku(i: WarCandlestickChartIndicator, c: WarCandlestickChartCandle[]): WarCandlestickChartIndicatorResult {
     const hi = c.map((x) => x.h);
     const lo = c.map((x) => x.l);
     const mid = (n: number) =>
@@ -255,8 +238,9 @@ export function computeIndicator(
       ],
       cloud: { a, b },
     };
-  }
-  if (i.type === 'profile') {
+}
+/** Computes volume-by-price profile. */
+function computeVolumeProfile(i: WarCandlestickChartIndicator, c: WarCandlestickChartCandle[], close: number[], p: number | undefined): WarCandlestickChartIndicatorResult {
     const low = Math.min(...c.map((x) => x.l));
     const high = Math.max(...c.map((x) => x.h));
     const n = p ?? 16;
@@ -273,7 +257,37 @@ export function computeIndicator(
         volume: v,
       })),
     };
+}
+export function computeIndicator(
+  i: WarCandlestickChartIndicator,
+  c: WarCandlestickChartCandle[],
+): WarCandlestickChartIndicatorResult {
+  const close = c.map((x) => x.c);
+  const p = i.period;
+  if (i.type === 'sma')
+    return {
+      pane: 'price',
+      lines: [{ name: `SMA ${p ?? 20}`, values: sma(close, p ?? 20) }],
+    };
+  if (i.type === 'ema')
+    return {
+      pane: 'price',
+      lines: [{ name: `EMA ${p ?? 20}`, values: ema(close, p ?? 20) }],
+    };
+  if (i.type === 'bollinger') return computeBollinger(i, c, close, p);
+  if (i.type === 'vwap') return computeVwap(i, c);
+  if (i.type === 'rsi') return computeRsi(i, c, close, p);
+  if (i.type === 'macd') return computeMacd(i, c, close);
+  if (i.type === 'stochastic') return computeStochastic(i, c, close, p);
+  if (i.type === 'atr') {
+    const n = p ?? 14;
+    return {
+      pane: 'own',
+      lines: [{ name: `ATR ${n}`, values: sma(trueRange(c), n) }],
+    };
   }
+  if (i.type === 'ichimoku') return computeIchimoku(i, c);
+  if (i.type === 'profile') return computeVolumeProfile(i, c, close, p);
   return {
     pane: 'own',
     lines: [

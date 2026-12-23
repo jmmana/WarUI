@@ -17,6 +17,36 @@ public partial class WarRichTextEditor : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? Migrations { get; set; }
+    [Parameter] public bool? FailOnMissingMigration { get; set; }
+    [Parameter] public bool? KeepStoredMarks { get; set; }
+    [Parameter] public double? MarkStateDebounce { get; set; }
+    [Parameter] public bool? MarkStateAttributes { get; set; }
+    [Parameter] public JsonElement? Toolbar { get; set; }
+    [Parameter] public JsonElement? Keymap { get; set; }
+    [Parameter] public JsonElement? MarkOptions { get; set; }
+    [Parameter] public JsonElement? Platform { get; set; }
+    [Parameter] public bool? PasteAsPlainText { get; set; }
+    [Parameter] public bool? StripUnknownMarks { get; set; }
+    [Parameter] public string? PlainTextNewlines { get; set; }
+    [Parameter] public JsonElement? TransformPastedContent { get; set; }
+    [Parameter] public JsonElement? OnPaste { get; set; }
+    [Parameter] public JsonElement? OnReady { get; set; }
+    [Parameter] public JsonElement? OnValueChange { get; set; }
+    [Parameter] public JsonElement? OnTransaction { get; set; }
+    [Parameter] public JsonElement? OnSelectionChange { get; set; }
+    [Parameter] public JsonElement? OnNormalize { get; set; }
+    [Parameter] public JsonElement? OnTransactionRejected { get; set; }
+    [Parameter] public JsonElement? OnEditableChange { get; set; }
+    [Parameter] public JsonElement? OnCompositionStart { get; set; }
+    [Parameter] public JsonElement? OnCompositionEnd { get; set; }
+    [Parameter] public JsonElement? OnAttributeError { get; set; }
+    [Parameter] public JsonElement? OnMigrate { get; set; }
+    [Parameter] public JsonElement? OnLossyConversion { get; set; }
+    [Parameter] public JsonElement? OnEditorError { get; set; }
+    [Parameter] public JsonElement? OnMarkRejected { get; set; }
+    [Parameter] public JsonElement? OnMarkAdjusted { get; set; }
+    [Parameter] public JsonElement? OnMarkStateChange { get; set; }
     [Parameter] public JsonElement? Value { get; set; }
     [Parameter] public JsonElement? DefaultValue { get; set; }
     [Parameter] public string? Placeholder { get; set; }
@@ -47,36 +77,6 @@ public partial class WarRichTextEditor : IAsyncDisposable
     [Parameter] public string? Name { get; set; }
     [Parameter] public bool? Required { get; set; }
     [Parameter] public JsonElement? SchemaVersion { get; set; }
-    [Parameter] public JsonElement? Migrations { get; set; }
-    [Parameter] public bool? FailOnMissingMigration { get; set; }
-    [Parameter] public double? MarkStateDebounce { get; set; }
-    [Parameter] public bool? MarkStateAttributes { get; set; }
-    [Parameter] public bool? KeepStoredMarks { get; set; }
-    [Parameter] public JsonElement? Toolbar { get; set; }
-    [Parameter] public JsonElement? Keymap { get; set; }
-    [Parameter] public JsonElement? MarkOptions { get; set; }
-    [Parameter] public JsonElement? OnMarkStateChange { get; set; }
-    [Parameter] public JsonElement? OnMarkAdjusted { get; set; }
-    [Parameter] public JsonElement? OnMarkRejected { get; set; }
-    [Parameter] public JsonElement? Platform { get; set; }
-    [Parameter] public bool? PasteAsPlainText { get; set; }
-    [Parameter] public bool? StripUnknownMarks { get; set; }
-    [Parameter] public string? PlainTextNewlines { get; set; }
-    [Parameter] public JsonElement? TransformPastedContent { get; set; }
-    [Parameter] public JsonElement? OnPaste { get; set; }
-    [Parameter] public JsonElement? OnReady { get; set; }
-    [Parameter] public JsonElement? OnValueChange { get; set; }
-    [Parameter] public JsonElement? OnTransaction { get; set; }
-    [Parameter] public JsonElement? OnSelectionChange { get; set; }
-    [Parameter] public JsonElement? OnNormalize { get; set; }
-    [Parameter] public JsonElement? OnTransactionRejected { get; set; }
-    [Parameter] public JsonElement? OnEditableChange { get; set; }
-    [Parameter] public JsonElement? OnCompositionStart { get; set; }
-    [Parameter] public JsonElement? OnCompositionEnd { get; set; }
-    [Parameter] public JsonElement? OnAttributeError { get; set; }
-    [Parameter] public JsonElement? OnMigrate { get; set; }
-    [Parameter] public JsonElement? OnLossyConversion { get; set; }
-    [Parameter] public JsonElement? OnEditorError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelectionchange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTransactionrejected { get; set; }
@@ -95,6 +95,13 @@ public partial class WarRichTextEditor : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["fail-on-missing-migration"] = FailOnMissingMigration,
+        ["keep-stored-marks"] = KeepStoredMarks,
+        ["mark-state-debounce"] = MarkStateDebounce,
+        ["mark-state-attributes"] = MarkStateAttributes,
+        ["paste-as-plain-text"] = PasteAsPlainText,
+        ["strip-unknown-marks"] = StripUnknownMarks,
+        ["plain-text-newlines"] = PlainTextNewlines,
         ["placeholder"] = Placeholder,
         ["auto-focus"] = AutoFocus,
         ["editable"] = Editable,
@@ -115,13 +122,6 @@ public partial class WarRichTextEditor : IAsyncDisposable
         ["labelled-by"] = LabelledBy,
         ["name"] = Name,
         ["required"] = Required,
-        ["fail-on-missing-migration"] = FailOnMissingMigration,
-        ["mark-state-debounce"] = MarkStateDebounce,
-        ["mark-state-attributes"] = MarkStateAttributes,
-        ["keep-stored-marks"] = KeepStoredMarks,
-        ["paste-as-plain-text"] = PasteAsPlainText,
-        ["strip-unknown-marks"] = StripUnknownMarks,
-        ["plain-text-newlines"] = PlainTextNewlines,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -149,6 +149,36 @@ public partial class WarRichTextEditor : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["migrations"] = Migrations,
+            ["failOnMissingMigration"] = FailOnMissingMigration,
+            ["keepStoredMarks"] = KeepStoredMarks,
+            ["markStateDebounce"] = MarkStateDebounce,
+            ["markStateAttributes"] = MarkStateAttributes,
+            ["toolbar"] = Toolbar,
+            ["keymap"] = Keymap,
+            ["markOptions"] = MarkOptions,
+            ["platform"] = Platform,
+            ["pasteAsPlainText"] = PasteAsPlainText,
+            ["stripUnknownMarks"] = StripUnknownMarks,
+            ["plainTextNewlines"] = PlainTextNewlines,
+            ["transformPastedContent"] = TransformPastedContent,
+            ["onPaste"] = OnPaste,
+            ["onReady"] = OnReady,
+            ["onValueChange"] = OnValueChange,
+            ["onTransaction"] = OnTransaction,
+            ["onSelectionChange"] = OnSelectionChange,
+            ["onNormalize"] = OnNormalize,
+            ["onTransactionRejected"] = OnTransactionRejected,
+            ["onEditableChange"] = OnEditableChange,
+            ["onCompositionStart"] = OnCompositionStart,
+            ["onCompositionEnd"] = OnCompositionEnd,
+            ["onAttributeError"] = OnAttributeError,
+            ["onMigrate"] = OnMigrate,
+            ["onLossyConversion"] = OnLossyConversion,
+            ["onEditorError"] = OnEditorError,
+            ["onMarkRejected"] = OnMarkRejected,
+            ["onMarkAdjusted"] = OnMarkAdjusted,
+            ["onMarkStateChange"] = OnMarkStateChange,
             ["value"] = Value,
             ["defaultValue"] = DefaultValue,
             ["placeholder"] = Placeholder,
@@ -179,36 +209,6 @@ public partial class WarRichTextEditor : IAsyncDisposable
             ["name"] = Name,
             ["required"] = Required,
             ["schemaVersion"] = SchemaVersion,
-            ["migrations"] = Migrations,
-            ["failOnMissingMigration"] = FailOnMissingMigration,
-            ["markStateDebounce"] = MarkStateDebounce,
-            ["markStateAttributes"] = MarkStateAttributes,
-            ["keepStoredMarks"] = KeepStoredMarks,
-            ["toolbar"] = Toolbar,
-            ["keymap"] = Keymap,
-            ["markOptions"] = MarkOptions,
-            ["onMarkStateChange"] = OnMarkStateChange,
-            ["onMarkAdjusted"] = OnMarkAdjusted,
-            ["onMarkRejected"] = OnMarkRejected,
-            ["platform"] = Platform,
-            ["pasteAsPlainText"] = PasteAsPlainText,
-            ["stripUnknownMarks"] = StripUnknownMarks,
-            ["plainTextNewlines"] = PlainTextNewlines,
-            ["transformPastedContent"] = TransformPastedContent,
-            ["onPaste"] = OnPaste,
-            ["onReady"] = OnReady,
-            ["onValueChange"] = OnValueChange,
-            ["onTransaction"] = OnTransaction,
-            ["onSelectionChange"] = OnSelectionChange,
-            ["onNormalize"] = OnNormalize,
-            ["onTransactionRejected"] = OnTransactionRejected,
-            ["onEditableChange"] = OnEditableChange,
-            ["onCompositionStart"] = OnCompositionStart,
-            ["onCompositionEnd"] = OnCompositionEnd,
-            ["onAttributeError"] = OnAttributeError,
-            ["onMigrate"] = OnMigrate,
-            ["onLossyConversion"] = OnLossyConversion,
-            ["onEditorError"] = OnEditorError,
         });
     }
 

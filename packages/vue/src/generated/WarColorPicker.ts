@@ -41,6 +41,7 @@ import type {
   WarColorPickerValueCallback,
   WarColorPickerVariant,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -175,6 +176,201 @@ type NativeElement = HTMLElement & {
   swatchColumns?: number | undefined;
   keyboardWrap?: 'none' | 'row' | 'all' | undefined;
   swatchOnly?: boolean | undefined;
+  eyeDropperImpl?:
+    | (new () => {
+        open(o?: { signal?: AbortSignal }): Promise<{ sRGBHex: string }>;
+      })
+    | undefined;
+  clipboardImpl?: Pick<Clipboard, 'writeText' | 'readText'> | undefined;
+  resizeObserverImpl?: typeof ResizeObserver | undefined;
+  onEyeDropperError?: ((reason: string, error?: unknown) => void) | undefined;
+  openEyedropper?: (options?: {
+    signal?: AbortSignal;
+  }) => Promise<string | undefined>;
+  getContrastRatio?: (
+    foreground?: string | WarColorPickerColor,
+    background?: string | WarColorPickerColor,
+  ) => number;
+  getApcaContrast?: (
+    text?: string | WarColorPickerColor,
+    background?: string | WarColorPickerColor,
+  ) => number;
+  checkCompliance?: (
+    ratio?: number,
+    size?: 'normal' | 'large',
+  ) => { ratio: number; AA: boolean; AAA: boolean; nonText: boolean };
+  getHarmony?: (
+    type: 'complementary' | 'analogous' | 'triadic' | 'tetradic',
+  ) => string[];
+  getScale?: (kind: 'tints' | 'shades' | 'tones', steps?: number) => string[];
+  copyScale?: (kind: 'tints' | 'shades' | 'tones') => Promise<string>;
+  simulateCvd?: (
+    type: 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia',
+    severity?: number,
+  ) => string;
+  suggestCompliantColor?: (options?: {
+    target?: number;
+    direction?: 'auto' | 'lighter' | 'darker';
+    background?: string | WarColorPickerColor;
+  }) => string | undefined;
+  swatchSearch?: boolean | undefined;
+  swatchSearchPlaceholder?: string | undefined;
+  swatchFilter?: ((swatch: unknown, query: string) => boolean) | undefined;
+  swatchTemplate?:
+    | ((context: {
+        color: string;
+        label: string | undefined;
+        index: number;
+        selected: boolean;
+        focused: boolean;
+        paletteId: string | undefined;
+      }) => WarColorPickerTemplateResult | string)
+    | undefined;
+  importPalette?: (
+    data: unknown,
+    format: 'material' | 'tailwind' | 'openColor' | 'generic',
+  ) => {
+    palettes: WarColorPickerPalette[];
+    warnings: { path: string; reason: string }[];
+  };
+  paletteDisplay?: 'grid' | 'matrix' | undefined;
+  showScaleHeaders?: boolean | undefined;
+  matrixOrientation?: 'hues-rows' | 'hues-columns' | undefined;
+  tokenSource?: 'object' | 'cssVariables' | undefined;
+  tokenPrefix?: string | undefined;
+  tokenScope?: 'self' | 'document' | undefined;
+  tokenOutput?: 'resolved' | 'reference' | 'both' | undefined;
+  tokenReferenceFormat?: string | undefined;
+  showRecent?: boolean | undefined;
+  recentMax?: number | undefined;
+  recentColors?: string[] | undefined;
+  recentCommitOn?: 'change' | 'swatch' | undefined;
+  recentStorage?:
+    | 'memory'
+    | 'local'
+    | {
+        load: (key: string) => unknown;
+        save: (key: string, payload: unknown) => unknown;
+        clear: (key: string) => unknown;
+      }
+    | undefined;
+  recentStorageKey?: string | undefined;
+  recentLabel?: string | undefined;
+  customLabel?: string | undefined;
+  customSwatches?: (string | WarColorPickerColor)[] | undefined;
+  allowCustomAdd?: boolean | undefined;
+  allowCustomRemove?: boolean | undefined;
+  allowDuplicates?: boolean | undefined;
+  customMax?: number | undefined;
+  clearRecent?: () => void;
+  addCustomSwatch?: (color?: string | WarColorPickerColor) => {
+    ok: boolean;
+    reason?: string;
+  };
+  allowCustomReorder?: boolean | undefined;
+  customStorageKey?: string | undefined;
+  customMergeStrategy?: 'replace' | 'prepend' | 'append' | undefined;
+  customStorage?:
+    | 'local'
+    | {
+        load: (key: string) => unknown;
+        save: (key: string, payload: unknown) => unknown;
+        clear: (key: string) => unknown;
+      }
+    | undefined;
+  migrateStorage?: ((payload: unknown) => unknown) | undefined;
+  moveCustomSwatch?: (from: number, to: number) => boolean;
+  removeCustomSwatch?: (index: number) => boolean;
+  palettes?: WarColorPickerPalette[] | undefined;
+  paletteLayout?: 'groups' | 'tabs' | undefined;
+  collapsibleGroups?: boolean | undefined;
+  activePaletteId?: string | undefined;
+  autoActivateSelectedTab?: boolean | undefined;
+  selectedPaletteId?: string | undefined;
+  swatchTooltip?: boolean | undefined;
+  swatchTooltipDelay?: number | undefined;
+  swatchTooltipFormat?:
+    'label' | 'hex' | ((swatch: unknown, index: number) => string) | undefined;
+  swatchAriaLabel?: ((swatch: unknown, index: number) => string) | undefined;
+  swatchShape?: 'square' | 'rounded' | 'circle' | undefined;
+  swatchSize?: 'sm' | 'md' | 'lg' | number | undefined;
+  swatchGap?: number | undefined;
+  selectedIndicator?: 'check' | 'ring' | 'none' | undefined;
+  indicatorContrastColors?: [string, string] | undefined;
+  showCheckerboard?: boolean | undefined;
+  showNoColor?: boolean | undefined;
+  noColorValue?: string | undefined;
+  noColorLabel?: string | undefined;
+  labelPosition?: 'start' | 'end' | 'left' | 'right' | 'top' | undefined;
+  swatchAlign?: 'start' | 'end' | 'left' | 'right' | 'center' | undefined;
+  toolbarSide?: 'start' | 'end' | 'left' | 'right' | undefined;
+  noColorPosition?: 'start' | 'end' | undefined;
+  allowCustomValue?: boolean | undefined;
+  focusSwatch?: (index: number) => void;
+  channelLabels?: 'short' | 'long' | undefined;
+  alphaFormat?: 'percent' | 'decimal' | undefined;
+  showFormatTable?: boolean | undefined;
+  formatTableFormats?: WarColorPickerFormat[] | undefined;
+  copyFormatter?: ((format: string, text: string) => string) | undefined;
+  emitNone?: boolean | undefined;
+  preserveHueOnAchromatic?: boolean | undefined;
+  outputFormat?: WarColorPickerFormat | undefined;
+  alphaOutput?: WarColorPickerAlphaOutput;
+  alphaPrecision?: number;
+  precision?: WarColorPickerPrecision | undefined;
+  roundingMode?: WarColorPickerRoundingMode;
+  trimTrailingZeros?: boolean;
+  oklchLightnessUnit?: WarColorPickerChannelUnit;
+  preferNamedOutput?: boolean;
+  allowCurrentColor?: boolean;
+  currentColorResolver?: WarColorPickerFormatOptions['currentColorResolver'];
+  namedColorMatch?: 'exact' | 'off';
+  displayMode?: WarColorPickerDisplayMode;
+  variant?: WarColorPickerVariant;
+  showAlpha?: boolean;
+  alphaStep?: number;
+  disabled?: boolean;
+  readonly?: boolean;
+  trigger?: WarColorPickerTrigger;
+  open?: boolean | undefined;
+  defaultOpen?: boolean;
+  closeOnSelect?: boolean;
+  inputFormat?: WarColorPickerFormat;
+  openOnFocus?: boolean;
+  parseInput?: WarColorPickerParser | undefined;
+  triggerSlot?: WarColorPickerRenderer | undefined;
+  anchorElement?: WarColorPickerAnchorElement | undefined;
+  swatchPosition?: WarColorPickerPosition;
+  size?: WarColorPickerSize;
+  panels?: readonly WarColorPickerPanel[] | undefined;
+  panelSlots?: WarColorPickerPanelSlots;
+  panelOrder?: readonly WarColorPickerPanel[];
+  sliderOrientation?: WarColorPickerOrientation;
+  sliderPosition?: WarColorPickerPosition;
+  matchTriggerWidth?: boolean;
+  minPanelWidth?: number;
+  onValueChange?: WarColorPickerValueCallback | undefined;
+  commitMode?: WarColorPickerCommitMode;
+  wheelValueSlider?: boolean;
+  triangleRotation?: WarColorPickerTriangleRotation;
+  ringThickness?: number;
+  keyboardStep?: number;
+  largeStep?: number;
+  axisLockModifier?: WarColorPickerAxisLockModifier;
+  responsive?: boolean;
+  minSize?: number;
+  maxSize?: number;
+  aspectRatio?: string;
+  adaptiveRules?: WarColorPickerAdaptiveRules | undefined;
+  placement?: WarColorPickerPlacement;
+  offset?: number;
+  flip?: boolean;
+  shift?: boolean;
+  portalTarget?: WarColorPickerPortalTarget;
+  sheetHeight?: WarColorPickerSheetHeight;
+  dismissOnSwipe?: boolean;
+  applyLabel?: string;
+  cancelLabel?: string;
   showContrast?: boolean | undefined;
   contrastBackground?: string | WarColorPickerColor | undefined;
   contrastBackgrounds?:
@@ -451,201 +647,6 @@ type NativeElement = HTMLElement & {
   eyedropperFallback?: 'hide' | 'message' | 'source' | undefined;
   eyedropperFallbackSource?: HTMLImageElement | HTMLCanvasElement | undefined;
   eyedropperUnsupportedText?: string | undefined;
-  eyeDropperImpl?:
-    | (new () => {
-        open(o?: { signal?: AbortSignal }): Promise<{ sRGBHex: string }>;
-      })
-    | undefined;
-  clipboardImpl?: Pick<Clipboard, 'writeText' | 'readText'> | undefined;
-  resizeObserverImpl?: typeof ResizeObserver | undefined;
-  onEyeDropperError?: ((reason: string, error?: unknown) => void) | undefined;
-  openEyedropper?: (options?: {
-    signal?: AbortSignal;
-  }) => Promise<string | undefined>;
-  getContrastRatio?: (
-    foreground?: string | WarColorPickerColor,
-    background?: string | WarColorPickerColor,
-  ) => number;
-  getApcaContrast?: (
-    text?: string | WarColorPickerColor,
-    background?: string | WarColorPickerColor,
-  ) => number;
-  checkCompliance?: (
-    ratio?: number,
-    size?: 'normal' | 'large',
-  ) => { ratio: number; AA: boolean; AAA: boolean; nonText: boolean };
-  getHarmony?: (
-    type: 'complementary' | 'analogous' | 'triadic' | 'tetradic',
-  ) => string[];
-  getScale?: (kind: 'tints' | 'shades' | 'tones', steps?: number) => string[];
-  copyScale?: (kind: 'tints' | 'shades' | 'tones') => Promise<string>;
-  simulateCvd?: (
-    type: 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia',
-    severity?: number,
-  ) => string;
-  suggestCompliantColor?: (options?: {
-    target?: number;
-    direction?: 'auto' | 'lighter' | 'darker';
-    background?: string | WarColorPickerColor;
-  }) => string | undefined;
-  swatchSearch?: boolean | undefined;
-  swatchSearchPlaceholder?: string | undefined;
-  swatchFilter?: ((swatch: unknown, query: string) => boolean) | undefined;
-  swatchTemplate?:
-    | ((context: {
-        color: string;
-        label: string | undefined;
-        index: number;
-        selected: boolean;
-        focused: boolean;
-        paletteId: string | undefined;
-      }) => WarColorPickerTemplateResult | string)
-    | undefined;
-  importPalette?: (
-    data: unknown,
-    format: 'material' | 'tailwind' | 'openColor' | 'generic',
-  ) => {
-    palettes: WarColorPickerPalette[];
-    warnings: { path: string; reason: string }[];
-  };
-  paletteDisplay?: 'grid' | 'matrix' | undefined;
-  showScaleHeaders?: boolean | undefined;
-  matrixOrientation?: 'hues-rows' | 'hues-columns' | undefined;
-  tokenSource?: 'object' | 'cssVariables' | undefined;
-  tokenPrefix?: string | undefined;
-  tokenScope?: 'self' | 'document' | undefined;
-  tokenOutput?: 'resolved' | 'reference' | 'both' | undefined;
-  tokenReferenceFormat?: string | undefined;
-  showRecent?: boolean | undefined;
-  recentMax?: number | undefined;
-  recentColors?: string[] | undefined;
-  recentCommitOn?: 'change' | 'swatch' | undefined;
-  recentStorage?:
-    | 'memory'
-    | 'local'
-    | {
-        load: (key: string) => unknown;
-        save: (key: string, payload: unknown) => unknown;
-        clear: (key: string) => unknown;
-      }
-    | undefined;
-  recentStorageKey?: string | undefined;
-  recentLabel?: string | undefined;
-  customLabel?: string | undefined;
-  customSwatches?: (string | WarColorPickerColor)[] | undefined;
-  allowCustomAdd?: boolean | undefined;
-  allowCustomRemove?: boolean | undefined;
-  allowDuplicates?: boolean | undefined;
-  customMax?: number | undefined;
-  clearRecent?: () => void;
-  addCustomSwatch?: (color?: string | WarColorPickerColor) => {
-    ok: boolean;
-    reason?: string;
-  };
-  allowCustomReorder?: boolean | undefined;
-  customStorageKey?: string | undefined;
-  customMergeStrategy?: 'replace' | 'prepend' | 'append' | undefined;
-  customStorage?:
-    | 'local'
-    | {
-        load: (key: string) => unknown;
-        save: (key: string, payload: unknown) => unknown;
-        clear: (key: string) => unknown;
-      }
-    | undefined;
-  migrateStorage?: ((payload: unknown) => unknown) | undefined;
-  moveCustomSwatch?: (from: number, to: number) => boolean;
-  removeCustomSwatch?: (index: number) => boolean;
-  palettes?: WarColorPickerPalette[] | undefined;
-  paletteLayout?: 'groups' | 'tabs' | undefined;
-  collapsibleGroups?: boolean | undefined;
-  activePaletteId?: string | undefined;
-  autoActivateSelectedTab?: boolean | undefined;
-  selectedPaletteId?: string | undefined;
-  swatchTooltip?: boolean | undefined;
-  swatchTooltipDelay?: number | undefined;
-  swatchTooltipFormat?:
-    'label' | 'hex' | ((swatch: unknown, index: number) => string) | undefined;
-  swatchAriaLabel?: ((swatch: unknown, index: number) => string) | undefined;
-  swatchShape?: 'square' | 'rounded' | 'circle' | undefined;
-  swatchSize?: 'sm' | 'md' | 'lg' | number | undefined;
-  swatchGap?: number | undefined;
-  selectedIndicator?: 'check' | 'ring' | 'none' | undefined;
-  indicatorContrastColors?: [string, string] | undefined;
-  showCheckerboard?: boolean | undefined;
-  showNoColor?: boolean | undefined;
-  noColorValue?: string | undefined;
-  noColorLabel?: string | undefined;
-  labelPosition?: 'start' | 'end' | 'left' | 'right' | 'top' | undefined;
-  swatchAlign?: 'start' | 'end' | 'left' | 'right' | 'center' | undefined;
-  toolbarSide?: 'start' | 'end' | 'left' | 'right' | undefined;
-  noColorPosition?: 'start' | 'end' | undefined;
-  allowCustomValue?: boolean | undefined;
-  focusSwatch?: (index: number) => void;
-  channelLabels?: 'short' | 'long' | undefined;
-  alphaFormat?: 'percent' | 'decimal' | undefined;
-  showFormatTable?: boolean | undefined;
-  formatTableFormats?: WarColorPickerFormat[] | undefined;
-  copyFormatter?: ((format: string, text: string) => string) | undefined;
-  emitNone?: boolean | undefined;
-  preserveHueOnAchromatic?: boolean | undefined;
-  outputFormat?: WarColorPickerFormat | undefined;
-  alphaOutput?: WarColorPickerAlphaOutput;
-  alphaPrecision?: number;
-  precision?: WarColorPickerPrecision | undefined;
-  roundingMode?: WarColorPickerRoundingMode;
-  trimTrailingZeros?: boolean;
-  oklchLightnessUnit?: WarColorPickerChannelUnit;
-  preferNamedOutput?: boolean;
-  allowCurrentColor?: boolean;
-  currentColorResolver?: WarColorPickerFormatOptions['currentColorResolver'];
-  namedColorMatch?: 'exact' | 'off';
-  displayMode?: WarColorPickerDisplayMode;
-  variant?: WarColorPickerVariant;
-  showAlpha?: boolean;
-  alphaStep?: number;
-  disabled?: boolean;
-  readonly?: boolean;
-  trigger?: WarColorPickerTrigger;
-  open?: boolean | undefined;
-  defaultOpen?: boolean;
-  closeOnSelect?: boolean;
-  inputFormat?: WarColorPickerFormat;
-  openOnFocus?: boolean;
-  parseInput?: WarColorPickerParser | undefined;
-  triggerSlot?: WarColorPickerRenderer | undefined;
-  anchorElement?: WarColorPickerAnchorElement | undefined;
-  swatchPosition?: WarColorPickerPosition;
-  size?: WarColorPickerSize;
-  panels?: readonly WarColorPickerPanel[] | undefined;
-  panelSlots?: WarColorPickerPanelSlots;
-  panelOrder?: readonly WarColorPickerPanel[];
-  sliderOrientation?: WarColorPickerOrientation;
-  sliderPosition?: WarColorPickerPosition;
-  matchTriggerWidth?: boolean;
-  minPanelWidth?: number;
-  onValueChange?: WarColorPickerValueCallback | undefined;
-  commitMode?: WarColorPickerCommitMode;
-  wheelValueSlider?: boolean;
-  triangleRotation?: WarColorPickerTriangleRotation;
-  ringThickness?: number;
-  keyboardStep?: number;
-  largeStep?: number;
-  axisLockModifier?: WarColorPickerAxisLockModifier;
-  responsive?: boolean;
-  minSize?: number;
-  maxSize?: number;
-  aspectRatio?: string;
-  adaptiveRules?: WarColorPickerAdaptiveRules | undefined;
-  placement?: WarColorPickerPlacement;
-  offset?: number;
-  flip?: boolean;
-  shift?: boolean;
-  portalTarget?: WarColorPickerPortalTarget;
-  sheetHeight?: WarColorPickerSheetHeight;
-  dismissOnSwipe?: boolean;
-  applyLabel?: string;
-  cancelLabel?: string;
 };
 
 export const WarColorPicker = defineComponent({
@@ -924,6 +925,427 @@ export const WarColorPicker = defineComponent({
       type: null as unknown as PropType<'none' | 'row' | 'all' | undefined>,
     },
     swatchOnly: { type: null as unknown as PropType<boolean | undefined> },
+    eyeDropperImpl: {
+      type: null as unknown as PropType<
+        | (new () => {
+            open(o?: { signal?: AbortSignal }): Promise<{ sRGBHex: string }>;
+          })
+        | undefined
+      >,
+    },
+    clipboardImpl: {
+      type: null as unknown as PropType<
+        Pick<Clipboard, 'writeText' | 'readText'> | undefined
+      >,
+    },
+    resizeObserverImpl: {
+      type: null as unknown as PropType<typeof ResizeObserver | undefined>,
+    },
+    onEyeDropperError: {
+      type: null as unknown as PropType<
+        ((reason: string, error?: unknown) => void) | undefined
+      >,
+    },
+    openEyedropper: {
+      type: null as unknown as PropType<
+        (options?: { signal?: AbortSignal }) => Promise<string | undefined>
+      >,
+    },
+    getContrastRatio: {
+      type: null as unknown as PropType<
+        (
+          foreground?: string | WarColorPickerColor,
+          background?: string | WarColorPickerColor,
+        ) => number
+      >,
+    },
+    getApcaContrast: {
+      type: null as unknown as PropType<
+        (
+          text?: string | WarColorPickerColor,
+          background?: string | WarColorPickerColor,
+        ) => number
+      >,
+    },
+    checkCompliance: {
+      type: null as unknown as PropType<
+        (
+          ratio?: number,
+          size?: 'normal' | 'large',
+        ) => { ratio: number; AA: boolean; AAA: boolean; nonText: boolean }
+      >,
+    },
+    getHarmony: {
+      type: null as unknown as PropType<
+        (
+          type: 'complementary' | 'analogous' | 'triadic' | 'tetradic',
+        ) => string[]
+      >,
+    },
+    getScale: {
+      type: null as unknown as PropType<
+        (kind: 'tints' | 'shades' | 'tones', steps?: number) => string[]
+      >,
+    },
+    copyScale: {
+      type: null as unknown as PropType<
+        (kind: 'tints' | 'shades' | 'tones') => Promise<string>
+      >,
+    },
+    simulateCvd: {
+      type: null as unknown as PropType<
+        (
+          type: 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia',
+          severity?: number,
+        ) => string
+      >,
+    },
+    suggestCompliantColor: {
+      type: null as unknown as PropType<
+        (options?: {
+          target?: number;
+          direction?: 'auto' | 'lighter' | 'darker';
+          background?: string | WarColorPickerColor;
+        }) => string | undefined
+      >,
+    },
+    swatchSearch: { type: null as unknown as PropType<boolean | undefined> },
+    swatchSearchPlaceholder: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    swatchFilter: {
+      type: null as unknown as PropType<
+        ((swatch: unknown, query: string) => boolean) | undefined
+      >,
+    },
+    swatchTemplate: {
+      type: null as unknown as PropType<
+        | ((context: {
+            color: string;
+            label: string | undefined;
+            index: number;
+            selected: boolean;
+            focused: boolean;
+            paletteId: string | undefined;
+          }) => WarColorPickerTemplateResult | string)
+        | undefined
+      >,
+    },
+    importPalette: {
+      type: null as unknown as PropType<
+        (
+          data: unknown,
+          format: 'material' | 'tailwind' | 'openColor' | 'generic',
+        ) => {
+          palettes: WarColorPickerPalette[];
+          warnings: { path: string; reason: string }[];
+        }
+      >,
+    },
+    paletteDisplay: {
+      type: null as unknown as PropType<'grid' | 'matrix' | undefined>,
+    },
+    showScaleHeaders: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    matrixOrientation: {
+      type: null as unknown as PropType<
+        'hues-rows' | 'hues-columns' | undefined
+      >,
+    },
+    tokenSource: {
+      type: null as unknown as PropType<'object' | 'cssVariables' | undefined>,
+    },
+    tokenPrefix: { type: null as unknown as PropType<string | undefined> },
+    tokenScope: {
+      type: null as unknown as PropType<'self' | 'document' | undefined>,
+    },
+    tokenOutput: {
+      type: null as unknown as PropType<
+        'resolved' | 'reference' | 'both' | undefined
+      >,
+    },
+    tokenReferenceFormat: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    showRecent: { type: null as unknown as PropType<boolean | undefined> },
+    recentMax: { type: null as unknown as PropType<number | undefined> },
+    recentColors: { type: null as unknown as PropType<string[] | undefined> },
+    recentCommitOn: {
+      type: null as unknown as PropType<'change' | 'swatch' | undefined>,
+    },
+    recentStorage: {
+      type: null as unknown as PropType<
+        | 'memory'
+        | 'local'
+        | {
+            load: (key: string) => unknown;
+            save: (key: string, payload: unknown) => unknown;
+            clear: (key: string) => unknown;
+          }
+        | undefined
+      >,
+    },
+    recentStorageKey: { type: null as unknown as PropType<string | undefined> },
+    recentLabel: { type: null as unknown as PropType<string | undefined> },
+    customLabel: { type: null as unknown as PropType<string | undefined> },
+    customSwatches: {
+      type: null as unknown as PropType<
+        (string | WarColorPickerColor)[] | undefined
+      >,
+    },
+    allowCustomAdd: { type: null as unknown as PropType<boolean | undefined> },
+    allowCustomRemove: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    allowDuplicates: { type: null as unknown as PropType<boolean | undefined> },
+    customMax: { type: null as unknown as PropType<number | undefined> },
+    clearRecent: { type: null as unknown as PropType<() => void> },
+    addCustomSwatch: {
+      type: null as unknown as PropType<
+        (color?: string | WarColorPickerColor) => {
+          ok: boolean;
+          reason?: string;
+        }
+      >,
+    },
+    allowCustomReorder: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    customStorageKey: { type: null as unknown as PropType<string | undefined> },
+    customMergeStrategy: {
+      type: null as unknown as PropType<
+        'replace' | 'prepend' | 'append' | undefined
+      >,
+    },
+    customStorage: {
+      type: null as unknown as PropType<
+        | 'local'
+        | {
+            load: (key: string) => unknown;
+            save: (key: string, payload: unknown) => unknown;
+            clear: (key: string) => unknown;
+          }
+        | undefined
+      >,
+    },
+    migrateStorage: {
+      type: null as unknown as PropType<
+        ((payload: unknown) => unknown) | undefined
+      >,
+    },
+    moveCustomSwatch: {
+      type: null as unknown as PropType<(from: number, to: number) => boolean>,
+    },
+    removeCustomSwatch: {
+      type: null as unknown as PropType<(index: number) => boolean>,
+    },
+    palettes: {
+      type: null as unknown as PropType<WarColorPickerPalette[] | undefined>,
+    },
+    paletteLayout: {
+      type: null as unknown as PropType<'groups' | 'tabs' | undefined>,
+    },
+    collapsibleGroups: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    activePaletteId: { type: null as unknown as PropType<string | undefined> },
+    autoActivateSelectedTab: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    selectedPaletteId: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    swatchTooltip: { type: null as unknown as PropType<boolean | undefined> },
+    swatchTooltipDelay: {
+      type: null as unknown as PropType<number | undefined>,
+    },
+    swatchTooltipFormat: {
+      type: null as unknown as PropType<
+        | 'label'
+        | 'hex'
+        | ((swatch: unknown, index: number) => string)
+        | undefined
+      >,
+    },
+    swatchAriaLabel: {
+      type: null as unknown as PropType<
+        ((swatch: unknown, index: number) => string) | undefined
+      >,
+    },
+    swatchShape: {
+      type: null as unknown as PropType<
+        'square' | 'rounded' | 'circle' | undefined
+      >,
+    },
+    swatchSize: {
+      type: null as unknown as PropType<
+        'sm' | 'md' | 'lg' | number | undefined
+      >,
+    },
+    swatchGap: { type: null as unknown as PropType<number | undefined> },
+    selectedIndicator: {
+      type: null as unknown as PropType<'check' | 'ring' | 'none' | undefined>,
+    },
+    indicatorContrastColors: {
+      type: null as unknown as PropType<[string, string] | undefined>,
+    },
+    showCheckerboard: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    showNoColor: { type: null as unknown as PropType<boolean | undefined> },
+    noColorValue: { type: null as unknown as PropType<string | undefined> },
+    noColorLabel: { type: null as unknown as PropType<string | undefined> },
+    labelPosition: {
+      type: null as unknown as PropType<
+        'start' | 'end' | 'left' | 'right' | 'top' | undefined
+      >,
+    },
+    swatchAlign: {
+      type: null as unknown as PropType<
+        'start' | 'end' | 'left' | 'right' | 'center' | undefined
+      >,
+    },
+    toolbarSide: {
+      type: null as unknown as PropType<
+        'start' | 'end' | 'left' | 'right' | undefined
+      >,
+    },
+    noColorPosition: {
+      type: null as unknown as PropType<'start' | 'end' | undefined>,
+    },
+    allowCustomValue: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    focusSwatch: { type: null as unknown as PropType<(index: number) => void> },
+    channelLabels: {
+      type: null as unknown as PropType<'short' | 'long' | undefined>,
+    },
+    alphaFormat: {
+      type: null as unknown as PropType<'percent' | 'decimal' | undefined>,
+    },
+    showFormatTable: { type: null as unknown as PropType<boolean | undefined> },
+    formatTableFormats: {
+      type: null as unknown as PropType<WarColorPickerFormat[] | undefined>,
+    },
+    copyFormatter: {
+      type: null as unknown as PropType<
+        ((format: string, text: string) => string) | undefined
+      >,
+    },
+    emitNone: { type: null as unknown as PropType<boolean | undefined> },
+    preserveHueOnAchromatic: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    outputFormat: {
+      type: null as unknown as PropType<WarColorPickerFormat | undefined>,
+    },
+    alphaOutput: {
+      type: null as unknown as PropType<WarColorPickerAlphaOutput>,
+    },
+    alphaPrecision: Number,
+    precision: {
+      type: null as unknown as PropType<WarColorPickerPrecision | undefined>,
+    },
+    roundingMode: {
+      type: null as unknown as PropType<WarColorPickerRoundingMode>,
+    },
+    trimTrailingZeros: { type: Boolean, default: undefined },
+    oklchLightnessUnit: {
+      type: null as unknown as PropType<WarColorPickerChannelUnit>,
+    },
+    preferNamedOutput: { type: Boolean, default: undefined },
+    allowCurrentColor: { type: Boolean, default: undefined },
+    currentColorResolver: {
+      type: null as unknown as PropType<
+        WarColorPickerFormatOptions['currentColorResolver']
+      >,
+    },
+    namedColorMatch: { type: null as unknown as PropType<'exact' | 'off'> },
+    displayMode: {
+      type: null as unknown as PropType<WarColorPickerDisplayMode>,
+    },
+    variant: { type: null as unknown as PropType<WarColorPickerVariant> },
+    showAlpha: { type: Boolean, default: undefined },
+    alphaStep: Number,
+    disabled: { type: Boolean, default: undefined },
+    readonly: { type: Boolean, default: undefined },
+    trigger: { type: null as unknown as PropType<WarColorPickerTrigger> },
+    open: { type: null as unknown as PropType<boolean | undefined> },
+    defaultOpen: { type: Boolean, default: undefined },
+    closeOnSelect: { type: Boolean, default: undefined },
+    inputFormat: { type: null as unknown as PropType<WarColorPickerFormat> },
+    openOnFocus: { type: Boolean, default: undefined },
+    parseInput: {
+      type: null as unknown as PropType<WarColorPickerParser | undefined>,
+    },
+    triggerSlot: {
+      type: null as unknown as PropType<WarColorPickerRenderer | undefined>,
+    },
+    anchorElement: {
+      type: null as unknown as PropType<
+        WarColorPickerAnchorElement | undefined
+      >,
+    },
+    swatchPosition: {
+      type: null as unknown as PropType<WarColorPickerPosition>,
+    },
+    size: { type: null as unknown as PropType<WarColorPickerSize> },
+    panels: {
+      type: null as unknown as PropType<
+        readonly WarColorPickerPanel[] | undefined
+      >,
+    },
+    panelSlots: { type: null as unknown as PropType<WarColorPickerPanelSlots> },
+    panelOrder: {
+      type: null as unknown as PropType<readonly WarColorPickerPanel[]>,
+    },
+    sliderOrientation: {
+      type: null as unknown as PropType<WarColorPickerOrientation>,
+    },
+    sliderPosition: {
+      type: null as unknown as PropType<WarColorPickerPosition>,
+    },
+    matchTriggerWidth: { type: Boolean, default: undefined },
+    minPanelWidth: Number,
+    onValueChange: {
+      type: null as unknown as PropType<
+        WarColorPickerValueCallback | undefined
+      >,
+    },
+    commitMode: { type: null as unknown as PropType<WarColorPickerCommitMode> },
+    wheelValueSlider: { type: Boolean, default: undefined },
+    triangleRotation: {
+      type: null as unknown as PropType<WarColorPickerTriangleRotation>,
+    },
+    ringThickness: Number,
+    keyboardStep: Number,
+    largeStep: Number,
+    axisLockModifier: {
+      type: null as unknown as PropType<WarColorPickerAxisLockModifier>,
+    },
+    responsive: { type: Boolean, default: undefined },
+    minSize: Number,
+    maxSize: Number,
+    aspectRatio: String,
+    adaptiveRules: {
+      type: null as unknown as PropType<
+        WarColorPickerAdaptiveRules | undefined
+      >,
+    },
+    placement: { type: null as unknown as PropType<WarColorPickerPlacement> },
+    offset: Number,
+    flip: { type: Boolean, default: undefined },
+    shift: { type: Boolean, default: undefined },
+    portalTarget: {
+      type: null as unknown as PropType<WarColorPickerPortalTarget>,
+    },
+    sheetHeight: {
+      type: null as unknown as PropType<WarColorPickerSheetHeight>,
+    },
+    dismissOnSwipe: { type: Boolean, default: undefined },
+    applyLabel: String,
+    cancelLabel: String,
     showContrast: { type: null as unknown as PropType<boolean | undefined> },
     contrastBackground: {
       type: null as unknown as PropType<
@@ -1525,427 +1947,6 @@ export const WarColorPicker = defineComponent({
     eyedropperUnsupportedText: {
       type: null as unknown as PropType<string | undefined>,
     },
-    eyeDropperImpl: {
-      type: null as unknown as PropType<
-        | (new () => {
-            open(o?: { signal?: AbortSignal }): Promise<{ sRGBHex: string }>;
-          })
-        | undefined
-      >,
-    },
-    clipboardImpl: {
-      type: null as unknown as PropType<
-        Pick<Clipboard, 'writeText' | 'readText'> | undefined
-      >,
-    },
-    resizeObserverImpl: {
-      type: null as unknown as PropType<typeof ResizeObserver | undefined>,
-    },
-    onEyeDropperError: {
-      type: null as unknown as PropType<
-        ((reason: string, error?: unknown) => void) | undefined
-      >,
-    },
-    openEyedropper: {
-      type: null as unknown as PropType<
-        (options?: { signal?: AbortSignal }) => Promise<string | undefined>
-      >,
-    },
-    getContrastRatio: {
-      type: null as unknown as PropType<
-        (
-          foreground?: string | WarColorPickerColor,
-          background?: string | WarColorPickerColor,
-        ) => number
-      >,
-    },
-    getApcaContrast: {
-      type: null as unknown as PropType<
-        (
-          text?: string | WarColorPickerColor,
-          background?: string | WarColorPickerColor,
-        ) => number
-      >,
-    },
-    checkCompliance: {
-      type: null as unknown as PropType<
-        (
-          ratio?: number,
-          size?: 'normal' | 'large',
-        ) => { ratio: number; AA: boolean; AAA: boolean; nonText: boolean }
-      >,
-    },
-    getHarmony: {
-      type: null as unknown as PropType<
-        (
-          type: 'complementary' | 'analogous' | 'triadic' | 'tetradic',
-        ) => string[]
-      >,
-    },
-    getScale: {
-      type: null as unknown as PropType<
-        (kind: 'tints' | 'shades' | 'tones', steps?: number) => string[]
-      >,
-    },
-    copyScale: {
-      type: null as unknown as PropType<
-        (kind: 'tints' | 'shades' | 'tones') => Promise<string>
-      >,
-    },
-    simulateCvd: {
-      type: null as unknown as PropType<
-        (
-          type: 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia',
-          severity?: number,
-        ) => string
-      >,
-    },
-    suggestCompliantColor: {
-      type: null as unknown as PropType<
-        (options?: {
-          target?: number;
-          direction?: 'auto' | 'lighter' | 'darker';
-          background?: string | WarColorPickerColor;
-        }) => string | undefined
-      >,
-    },
-    swatchSearch: { type: null as unknown as PropType<boolean | undefined> },
-    swatchSearchPlaceholder: {
-      type: null as unknown as PropType<string | undefined>,
-    },
-    swatchFilter: {
-      type: null as unknown as PropType<
-        ((swatch: unknown, query: string) => boolean) | undefined
-      >,
-    },
-    swatchTemplate: {
-      type: null as unknown as PropType<
-        | ((context: {
-            color: string;
-            label: string | undefined;
-            index: number;
-            selected: boolean;
-            focused: boolean;
-            paletteId: string | undefined;
-          }) => WarColorPickerTemplateResult | string)
-        | undefined
-      >,
-    },
-    importPalette: {
-      type: null as unknown as PropType<
-        (
-          data: unknown,
-          format: 'material' | 'tailwind' | 'openColor' | 'generic',
-        ) => {
-          palettes: WarColorPickerPalette[];
-          warnings: { path: string; reason: string }[];
-        }
-      >,
-    },
-    paletteDisplay: {
-      type: null as unknown as PropType<'grid' | 'matrix' | undefined>,
-    },
-    showScaleHeaders: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    matrixOrientation: {
-      type: null as unknown as PropType<
-        'hues-rows' | 'hues-columns' | undefined
-      >,
-    },
-    tokenSource: {
-      type: null as unknown as PropType<'object' | 'cssVariables' | undefined>,
-    },
-    tokenPrefix: { type: null as unknown as PropType<string | undefined> },
-    tokenScope: {
-      type: null as unknown as PropType<'self' | 'document' | undefined>,
-    },
-    tokenOutput: {
-      type: null as unknown as PropType<
-        'resolved' | 'reference' | 'both' | undefined
-      >,
-    },
-    tokenReferenceFormat: {
-      type: null as unknown as PropType<string | undefined>,
-    },
-    showRecent: { type: null as unknown as PropType<boolean | undefined> },
-    recentMax: { type: null as unknown as PropType<number | undefined> },
-    recentColors: { type: null as unknown as PropType<string[] | undefined> },
-    recentCommitOn: {
-      type: null as unknown as PropType<'change' | 'swatch' | undefined>,
-    },
-    recentStorage: {
-      type: null as unknown as PropType<
-        | 'memory'
-        | 'local'
-        | {
-            load: (key: string) => unknown;
-            save: (key: string, payload: unknown) => unknown;
-            clear: (key: string) => unknown;
-          }
-        | undefined
-      >,
-    },
-    recentStorageKey: { type: null as unknown as PropType<string | undefined> },
-    recentLabel: { type: null as unknown as PropType<string | undefined> },
-    customLabel: { type: null as unknown as PropType<string | undefined> },
-    customSwatches: {
-      type: null as unknown as PropType<
-        (string | WarColorPickerColor)[] | undefined
-      >,
-    },
-    allowCustomAdd: { type: null as unknown as PropType<boolean | undefined> },
-    allowCustomRemove: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    allowDuplicates: { type: null as unknown as PropType<boolean | undefined> },
-    customMax: { type: null as unknown as PropType<number | undefined> },
-    clearRecent: { type: null as unknown as PropType<() => void> },
-    addCustomSwatch: {
-      type: null as unknown as PropType<
-        (color?: string | WarColorPickerColor) => {
-          ok: boolean;
-          reason?: string;
-        }
-      >,
-    },
-    allowCustomReorder: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    customStorageKey: { type: null as unknown as PropType<string | undefined> },
-    customMergeStrategy: {
-      type: null as unknown as PropType<
-        'replace' | 'prepend' | 'append' | undefined
-      >,
-    },
-    customStorage: {
-      type: null as unknown as PropType<
-        | 'local'
-        | {
-            load: (key: string) => unknown;
-            save: (key: string, payload: unknown) => unknown;
-            clear: (key: string) => unknown;
-          }
-        | undefined
-      >,
-    },
-    migrateStorage: {
-      type: null as unknown as PropType<
-        ((payload: unknown) => unknown) | undefined
-      >,
-    },
-    moveCustomSwatch: {
-      type: null as unknown as PropType<(from: number, to: number) => boolean>,
-    },
-    removeCustomSwatch: {
-      type: null as unknown as PropType<(index: number) => boolean>,
-    },
-    palettes: {
-      type: null as unknown as PropType<WarColorPickerPalette[] | undefined>,
-    },
-    paletteLayout: {
-      type: null as unknown as PropType<'groups' | 'tabs' | undefined>,
-    },
-    collapsibleGroups: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    activePaletteId: { type: null as unknown as PropType<string | undefined> },
-    autoActivateSelectedTab: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    selectedPaletteId: {
-      type: null as unknown as PropType<string | undefined>,
-    },
-    swatchTooltip: { type: null as unknown as PropType<boolean | undefined> },
-    swatchTooltipDelay: {
-      type: null as unknown as PropType<number | undefined>,
-    },
-    swatchTooltipFormat: {
-      type: null as unknown as PropType<
-        | 'label'
-        | 'hex'
-        | ((swatch: unknown, index: number) => string)
-        | undefined
-      >,
-    },
-    swatchAriaLabel: {
-      type: null as unknown as PropType<
-        ((swatch: unknown, index: number) => string) | undefined
-      >,
-    },
-    swatchShape: {
-      type: null as unknown as PropType<
-        'square' | 'rounded' | 'circle' | undefined
-      >,
-    },
-    swatchSize: {
-      type: null as unknown as PropType<
-        'sm' | 'md' | 'lg' | number | undefined
-      >,
-    },
-    swatchGap: { type: null as unknown as PropType<number | undefined> },
-    selectedIndicator: {
-      type: null as unknown as PropType<'check' | 'ring' | 'none' | undefined>,
-    },
-    indicatorContrastColors: {
-      type: null as unknown as PropType<[string, string] | undefined>,
-    },
-    showCheckerboard: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    showNoColor: { type: null as unknown as PropType<boolean | undefined> },
-    noColorValue: { type: null as unknown as PropType<string | undefined> },
-    noColorLabel: { type: null as unknown as PropType<string | undefined> },
-    labelPosition: {
-      type: null as unknown as PropType<
-        'start' | 'end' | 'left' | 'right' | 'top' | undefined
-      >,
-    },
-    swatchAlign: {
-      type: null as unknown as PropType<
-        'start' | 'end' | 'left' | 'right' | 'center' | undefined
-      >,
-    },
-    toolbarSide: {
-      type: null as unknown as PropType<
-        'start' | 'end' | 'left' | 'right' | undefined
-      >,
-    },
-    noColorPosition: {
-      type: null as unknown as PropType<'start' | 'end' | undefined>,
-    },
-    allowCustomValue: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    focusSwatch: { type: null as unknown as PropType<(index: number) => void> },
-    channelLabels: {
-      type: null as unknown as PropType<'short' | 'long' | undefined>,
-    },
-    alphaFormat: {
-      type: null as unknown as PropType<'percent' | 'decimal' | undefined>,
-    },
-    showFormatTable: { type: null as unknown as PropType<boolean | undefined> },
-    formatTableFormats: {
-      type: null as unknown as PropType<WarColorPickerFormat[] | undefined>,
-    },
-    copyFormatter: {
-      type: null as unknown as PropType<
-        ((format: string, text: string) => string) | undefined
-      >,
-    },
-    emitNone: { type: null as unknown as PropType<boolean | undefined> },
-    preserveHueOnAchromatic: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    outputFormat: {
-      type: null as unknown as PropType<WarColorPickerFormat | undefined>,
-    },
-    alphaOutput: {
-      type: null as unknown as PropType<WarColorPickerAlphaOutput>,
-    },
-    alphaPrecision: Number,
-    precision: {
-      type: null as unknown as PropType<WarColorPickerPrecision | undefined>,
-    },
-    roundingMode: {
-      type: null as unknown as PropType<WarColorPickerRoundingMode>,
-    },
-    trimTrailingZeros: { type: Boolean, default: undefined },
-    oklchLightnessUnit: {
-      type: null as unknown as PropType<WarColorPickerChannelUnit>,
-    },
-    preferNamedOutput: { type: Boolean, default: undefined },
-    allowCurrentColor: { type: Boolean, default: undefined },
-    currentColorResolver: {
-      type: null as unknown as PropType<
-        WarColorPickerFormatOptions['currentColorResolver']
-      >,
-    },
-    namedColorMatch: { type: null as unknown as PropType<'exact' | 'off'> },
-    displayMode: {
-      type: null as unknown as PropType<WarColorPickerDisplayMode>,
-    },
-    variant: { type: null as unknown as PropType<WarColorPickerVariant> },
-    showAlpha: { type: Boolean, default: undefined },
-    alphaStep: Number,
-    disabled: { type: Boolean, default: undefined },
-    readonly: { type: Boolean, default: undefined },
-    trigger: { type: null as unknown as PropType<WarColorPickerTrigger> },
-    open: { type: null as unknown as PropType<boolean | undefined> },
-    defaultOpen: { type: Boolean, default: undefined },
-    closeOnSelect: { type: Boolean, default: undefined },
-    inputFormat: { type: null as unknown as PropType<WarColorPickerFormat> },
-    openOnFocus: { type: Boolean, default: undefined },
-    parseInput: {
-      type: null as unknown as PropType<WarColorPickerParser | undefined>,
-    },
-    triggerSlot: {
-      type: null as unknown as PropType<WarColorPickerRenderer | undefined>,
-    },
-    anchorElement: {
-      type: null as unknown as PropType<
-        WarColorPickerAnchorElement | undefined
-      >,
-    },
-    swatchPosition: {
-      type: null as unknown as PropType<WarColorPickerPosition>,
-    },
-    size: { type: null as unknown as PropType<WarColorPickerSize> },
-    panels: {
-      type: null as unknown as PropType<
-        readonly WarColorPickerPanel[] | undefined
-      >,
-    },
-    panelSlots: { type: null as unknown as PropType<WarColorPickerPanelSlots> },
-    panelOrder: {
-      type: null as unknown as PropType<readonly WarColorPickerPanel[]>,
-    },
-    sliderOrientation: {
-      type: null as unknown as PropType<WarColorPickerOrientation>,
-    },
-    sliderPosition: {
-      type: null as unknown as PropType<WarColorPickerPosition>,
-    },
-    matchTriggerWidth: { type: Boolean, default: undefined },
-    minPanelWidth: Number,
-    onValueChange: {
-      type: null as unknown as PropType<
-        WarColorPickerValueCallback | undefined
-      >,
-    },
-    commitMode: { type: null as unknown as PropType<WarColorPickerCommitMode> },
-    wheelValueSlider: { type: Boolean, default: undefined },
-    triangleRotation: {
-      type: null as unknown as PropType<WarColorPickerTriangleRotation>,
-    },
-    ringThickness: Number,
-    keyboardStep: Number,
-    largeStep: Number,
-    axisLockModifier: {
-      type: null as unknown as PropType<WarColorPickerAxisLockModifier>,
-    },
-    responsive: { type: Boolean, default: undefined },
-    minSize: Number,
-    maxSize: Number,
-    aspectRatio: String,
-    adaptiveRules: {
-      type: null as unknown as PropType<
-        WarColorPickerAdaptiveRules | undefined
-      >,
-    },
-    placement: { type: null as unknown as PropType<WarColorPickerPlacement> },
-    offset: Number,
-    flip: { type: Boolean, default: undefined },
-    shift: { type: Boolean, default: undefined },
-    portalTarget: {
-      type: null as unknown as PropType<WarColorPickerPortalTarget>,
-    },
-    sheetHeight: {
-      type: null as unknown as PropType<WarColorPickerSheetHeight>,
-    },
-    dismissOnSwipe: { type: Boolean, default: undefined },
-    applyLabel: String,
-    cancelLabel: String,
   },
   emits: {},
   setup(props, { attrs, slots }) {
@@ -1954,760 +1955,497 @@ export const WarColorPicker = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.value !== undefined) node.value = props.value;
-        if (props.defaultValue !== undefined)
-          node.defaultValue = props.defaultValue;
-        if (props.format !== undefined) node.format = props.format;
-        if (props.hexLength !== undefined) node.hexLength = props.hexLength;
-        if (props.hexCase !== undefined) node.hexCase = props.hexCase;
-        if (props.hexPrefix !== undefined) node.hexPrefix = props.hexPrefix;
-        if (props.rgbSyntax !== undefined) node.rgbSyntax = props.rgbSyntax;
-        if (props.rgbChannelUnit !== undefined)
-          node.rgbChannelUnit = props.rgbChannelUnit;
-        if (props.alphaUnit !== undefined) node.alphaUnit = props.alphaUnit;
-        if (props.hueUnit !== undefined) node.hueUnit = props.hueUnit;
-        if (props.hslSyntax !== undefined) node.hslSyntax = props.hslSyntax;
-        if (props.hsvLabel !== undefined) node.hsvLabel = props.hsvLabel;
-        if (props.hsvStringTemplate !== undefined)
-          node.hsvStringTemplate = props.hsvStringTemplate;
-        if (props.formats !== undefined) node.formats = props.formats;
-        if (props.showFormatSwitcher !== undefined)
-          node.showFormatSwitcher = props.showFormatSwitcher;
-        if (props.formatSwitcherVariant !== undefined)
-          node.formatSwitcherVariant = props.formatSwitcherVariant;
-        if (props.getValue !== undefined) node.getValue = props.getValue;
-        if (props.onGamutChange !== undefined)
-          node.onGamutChange = props.onGamutChange;
-        if (props.cmykConverter !== undefined)
-          node.cmykConverter = props.cmykConverter;
-        if (props.cmykStringTemplate !== undefined)
-          node.cmykStringTemplate = props.cmykStringTemplate;
-        if (props.showApproximationNotice !== undefined)
-          node.showApproximationNotice = props.showApproximationNotice;
-        if (props.acceptedSyntax !== undefined)
-          node.acceptedSyntax = props.acceptedSyntax;
-        if (props.onParseError !== undefined)
-          node.onParseError = props.onParseError;
-        if (props.valueType !== undefined) node.valueType = props.valueType;
-        if (props.serialize !== undefined) node.serialize = props.serialize;
-        if (props.deserialize !== undefined)
-          node.deserialize = props.deserialize;
-        if (props.onError !== undefined) node.onError = props.onError;
-        if (props.roundOnlyOnOutput !== undefined)
-          node.roundOnlyOnOutput = props.roundOnlyOnOutput;
-        if (props.workingGamut !== undefined)
-          node.workingGamut = props.workingGamut;
-        if (props.detectDisplayGamut !== undefined)
-          node.detectDisplayGamut = props.detectDisplayGamut;
-        if (props.onDisplayGamutDetected !== undefined)
-          node.onDisplayGamutDetected = props.onDisplayGamutDetected;
-        if (props.fallbackFormat !== undefined)
-          node.fallbackFormat = props.fallbackFormat;
-        if (props.gamutCheck !== undefined) node.gamutCheck = props.gamutCheck;
-        if (props.showGamutWarning !== undefined)
-          node.showGamutWarning = props.showGamutWarning;
-        if (props.gamutDistanceMetric !== undefined)
-          node.gamutDistanceMetric = props.gamutDistanceMetric;
-        if (props.gamutMap !== undefined) node.gamutMap = props.gamutMap;
-        if (props.gamutMapTarget !== undefined)
-          node.gamutMapTarget = props.gamutMapTarget;
-        if (props.customGamutMapper !== undefined)
-          node.customGamutMapper = props.customGamutMapper;
-        if (props.mapOn !== undefined) node.mapOn = props.mapOn;
-        if (props.showHexField !== undefined)
-          node.showHexField = props.showHexField;
-        if (props.hexFieldLabel !== undefined)
-          node.hexFieldLabel = props.hexFieldLabel;
-        if (props.commitOn !== undefined) node.commitOn = props.commitOn;
-        if (props.submitOnEnter !== undefined)
-          node.submitOnEnter = props.submitOnEnter;
-        if (props.showChannelFields !== undefined)
-          node.showChannelFields = props.showChannelFields;
-        if (props.channelModel !== undefined)
-          node.channelModel = props.channelModel;
-        if (props.showSteppers !== undefined)
-          node.showSteppers = props.showSteppers;
-        if (props.step !== undefined) node.step = props.step;
-        if (props.stepRepeatDelay !== undefined)
-          node.stepRepeatDelay = props.stepRepeatDelay;
-        if (props.stepRepeatInterval !== undefined)
-          node.stepRepeatInterval = props.stepRepeatInterval;
-        if (props.shiftStepMultiplier !== undefined)
-          node.shiftStepMultiplier = props.shiftStepMultiplier;
-        if (props.altStepMultiplier !== undefined)
-          node.altStepMultiplier = props.altStepMultiplier;
-        if (props.pageStep !== undefined) node.pageStep = props.pageStep;
-        if (props.scrubbable !== undefined) node.scrubbable = props.scrubbable;
-        if (props.pointerLock !== undefined)
-          node.pointerLock = props.pointerLock;
-        if (props.scrubSensitivity !== undefined)
-          node.scrubSensitivity = props.scrubSensitivity;
-        if (props.channelUnits !== undefined)
-          node.channelUnits = props.channelUnits;
-        if (props.allowUnitSuffix !== undefined)
-          node.allowUnitSuffix = props.allowUnitSuffix;
-        if (props.outOfRange !== undefined) node.outOfRange = props.outOfRange;
-        if (props.hueWrap !== undefined) node.hueWrap = props.hueWrap;
-        if (props.invalidBehavior !== undefined)
-          node.invalidBehavior = props.invalidBehavior;
-        if (props.showValidation !== undefined)
-          node.showValidation = props.showValidation;
-        if (props.validate !== undefined) node.validate = props.validate;
-        if (props.validationMessages !== undefined)
-          node.validationMessages = props.validationMessages;
-        if (props.hexHashPrefix !== undefined)
-          node.hexHashPrefix = props.hexHashPrefix;
-        if (props.hexShorthandOutput !== undefined)
-          node.hexShorthandOutput = props.hexShorthandOutput;
-        if (props.forceAlphaHex !== undefined)
-          node.forceAlphaHex = props.forceAlphaHex;
-        if (props.revert !== undefined) node.revert = props.revert;
-        if (props.tolerantParsing !== undefined)
-          node.tolerantParsing = props.tolerantParsing;
-        if (props.acceptFormats !== undefined)
-          node.acceptFormats = props.acceptFormats;
-        if (props.strictParsing !== undefined)
-          node.strictParsing = props.strictParsing;
-        if (props.parseColor !== undefined) node.parseColor = props.parseColor;
-        if (props.smartChannelPaste !== undefined)
-          node.smartChannelPaste = props.smartChannelPaste;
-        if (props.updateMode !== undefined) node.updateMode = props.updateMode;
-        if (props.debounceMs !== undefined) node.debounceMs = props.debounceMs;
-        if (props.showCopyButton !== undefined)
-          node.showCopyButton = props.showCopyButton;
-        if (props.copyFormat !== undefined) node.copyFormat = props.copyFormat;
-        if (props.copyFormats !== undefined)
-          node.copyFormats = props.copyFormats;
-        if (props.showPasteButton !== undefined)
-          node.showPasteButton = props.showPasteButton;
-        if (props.pasteShortcut !== undefined)
-          node.pasteShortcut = props.pasteShortcut;
-        if (props.clipboardReadPermission !== undefined)
-          node.clipboardReadPermission = props.clipboardReadPermission;
-        if (props.copy !== undefined) node.copy = props.copy;
-        if (props.paste !== undefined) node.paste = props.paste;
-        if (props.displayPrecision !== undefined)
-          node.displayPrecision = props.displayPrecision;
-        if (props.allowExpressions !== undefined)
-          node.allowExpressions = props.allowExpressions;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.numberFormat !== undefined)
-          node.numberFormat = props.numberFormat;
-        if (props.gamut !== undefined) node.gamut = props.gamut;
-        if (props.gamutMapping !== undefined)
-          node.gamutMapping = props.gamutMapping;
-        if (props.preserveOriginalInput !== undefined)
-          node.preserveOriginalInput = props.preserveOriginalInput;
-        if (props.parsers !== undefined) node.parsers = props.parsers;
-        if (props.formatters !== undefined) node.formatters = props.formatters;
-        if (props.registerParser !== undefined)
-          node.registerParser = props.registerParser;
-        if (props.registerFormatter !== undefined)
-          node.registerFormatter = props.registerFormatter;
-        if (props.swatches !== undefined) node.swatches = props.swatches;
-        if (props.swatchColumns !== undefined)
-          node.swatchColumns = props.swatchColumns;
-        if (props.keyboardWrap !== undefined)
-          node.keyboardWrap = props.keyboardWrap;
-        if (props.swatchOnly !== undefined) node.swatchOnly = props.swatchOnly;
-        if (props.showContrast !== undefined)
-          node.showContrast = props.showContrast;
-        if (props.contrastBackground !== undefined)
-          node.contrastBackground = props.contrastBackground;
-        if (props.contrastBackgrounds !== undefined)
-          node.contrastBackgrounds = props.contrastBackgrounds;
-        if (props.contrastBackdrop !== undefined)
-          node.contrastBackdrop = props.contrastBackdrop;
-        if (props.contrastPrecision !== undefined)
-          node.contrastPrecision = props.contrastPrecision;
-        if (props.contrastRole !== undefined)
-          node.contrastRole = props.contrastRole;
-        if (props.contrastAlphaMode !== undefined)
-          node.contrastAlphaMode = props.contrastAlphaMode;
-        if (props.contrastLevels !== undefined)
-          node.contrastLevels = props.contrastLevels;
-        if (props.contrastTextSize !== undefined)
-          node.contrastTextSize = props.contrastTextSize;
-        if (props.showContrastBadges !== undefined)
-          node.showContrastBadges = props.showContrastBadges;
-        if (props.badgeRenderer !== undefined)
-          node.badgeRenderer = props.badgeRenderer;
-        if (props.apca !== undefined) node.apca = props.apca;
-        if (props.contrastOverlay !== undefined)
-          node.contrastOverlay = props.contrastOverlay;
-        if (props.contrastOverlayLevel !== undefined)
-          node.contrastOverlayLevel = props.contrastOverlayLevel;
-        if (props.contrastOverlayStyle !== undefined)
-          node.contrastOverlayStyle = props.contrastOverlayStyle;
-        if (props.contrastOverlayResolution !== undefined)
-          node.contrastOverlayResolution = props.contrastOverlayResolution;
-        if (props.contrastOverlayAlgorithm !== undefined)
-          node.contrastOverlayAlgorithm = props.contrastOverlayAlgorithm;
-        if (props.contrastOverlayTarget !== undefined)
-          node.contrastOverlayTarget = props.contrastOverlayTarget;
-        if (props.contrastOverlayCompare !== undefined)
-          node.contrastOverlayCompare = props.contrastOverlayCompare;
-        if (props.mode !== undefined) node.mode = props.mode;
-        if (props.allowedModes !== undefined)
-          node.allowedModes = props.allowedModes;
-        if (props.gradientType !== undefined)
-          node.gradientType = props.gradientType;
-        if (props.allowedGradientTypes !== undefined)
-          node.allowedGradientTypes = props.allowedGradientTypes;
-        if (props.stops !== undefined) node.stops = props.stops;
-        if (props.angle !== undefined) node.angle = props.angle;
-        if (props.fromAngle !== undefined) node.fromAngle = props.fromAngle;
-        if (props.angleKeywords !== undefined)
-          node.angleKeywords = props.angleKeywords;
-        if (props.angleSnap !== undefined) node.angleSnap = props.angleSnap;
-        if (props.radialShape !== undefined)
-          node.radialShape = props.radialShape;
-        if (props.radialSize !== undefined) node.radialSize = props.radialSize;
-        if (props.center !== undefined) node.center = props.center;
-        if (props.conicTrackStyle !== undefined)
-          node.conicTrackStyle = props.conicTrackStyle;
-        if (props.stopPositionUnit !== undefined)
-          node.stopPositionUnit = props.stopPositionUnit;
-        if (props.repeating !== undefined) node.repeating = props.repeating;
-        if (props.repeatUnit !== undefined) node.repeatUnit = props.repeatUnit;
-        if (props.maxStops !== undefined) node.maxStops = props.maxStops;
-        if (props.minStops !== undefined) node.minStops = props.minStops;
-        if (props.removeOnDragOut !== undefined)
-          node.removeOnDragOut = props.removeOnDragOut;
-        if (props.snapStep !== undefined) node.snapStep = props.snapStep;
-        if (props.positionUnit !== undefined)
-          node.positionUnit = props.positionUnit;
-        if (props.positionPrecision !== undefined)
-          node.positionPrecision = props.positionPrecision;
-        if (props.gradientLength !== undefined)
-          node.gradientLength = props.gradientLength;
-        if (props.outputColorFormat !== undefined)
-          node.outputColorFormat = props.outputColorFormat;
-        if (props.outputPrecision !== undefined)
-          node.outputPrecision = props.outputPrecision;
-        if (props.outputMinimal !== undefined)
-          node.outputMinimal = props.outputMinimal;
-        if (props.includeProperty !== undefined)
-          node.includeProperty = props.includeProperty;
-        if (props.allowTwoPositionStops !== undefined)
-          node.allowTwoPositionStops = props.allowTwoPositionStops;
-        if (props.showHints !== undefined) node.showHints = props.showHints;
-        if (props.hints !== undefined) node.hints = props.hints;
-        if (props.interpolationSpace !== undefined)
-          node.interpolationSpace = props.interpolationSpace;
-        if (props.hueInterpolation !== undefined)
-          node.hueInterpolation = props.hueInterpolation;
-        if (props.interpolationFallback !== undefined)
-          node.interpolationFallback = props.interpolationFallback;
-        if (props.showInterpolation !== undefined)
-          node.showInterpolation = props.showInterpolation;
-        if (props.lockEndpoints !== undefined)
-          node.lockEndpoints = props.lockEndpoints;
-        if (props.showLocks !== undefined) node.showLocks = props.showLocks;
-        if (props.showHardEdge !== undefined)
-          node.showHardEdge = props.showHardEdge;
-        if (props.showPaste !== undefined) node.showPaste = props.showPaste;
-        if (props.showHistory !== undefined)
-          node.showHistory = props.showHistory;
-        if (props.showOrderList !== undefined)
-          node.showOrderList = props.showOrderList;
-        if (props.showPreview !== undefined)
-          node.showPreview = props.showPreview;
-        if (props.previewSize !== undefined)
-          node.previewSize = props.previewSize;
-        if (props.historyLimit !== undefined)
-          node.historyLimit = props.historyLimit;
-        if (props.controlled !== undefined) node.controlled = props.controlled;
-        if (props.slots !== undefined) node.slots = props.slots;
-        if (props.activeSlot !== undefined) node.activeSlot = props.activeSlot;
-        if (props.contrastCheck !== undefined)
-          node.contrastCheck = props.contrastCheck;
-        if (props.contrastAlgorithm !== undefined)
-          node.contrastAlgorithm = props.contrastAlgorithm;
-        if (props.contrastTarget !== undefined)
-          node.contrastTarget = props.contrastTarget;
-        if (props.selectedStopIndex !== undefined)
-          node.selectedStopIndex = props.selectedStopIndex;
-        if (props.gradient !== undefined) node.gradient = props.gradient;
-        if (props.setMode !== undefined) node.setMode = props.setMode;
-        if (props.addStop !== undefined) node.addStop = props.addStop;
-        if (props.removeStop !== undefined) node.removeStop = props.removeStop;
-        if (props.selectStop !== undefined) node.selectStop = props.selectStop;
-        if (props.moveStop !== undefined) node.moveStop = props.moveStop;
-        if (props.splitStop !== undefined) node.splitStop = props.splitStop;
-        if (props.makeHardEdge !== undefined)
-          node.makeHardEdge = props.makeHardEdge;
-        if (props.setStopColor !== undefined)
-          node.setStopColor = props.setStopColor;
-        if (props.setHint !== undefined) node.setHint = props.setHint;
-        if (props.toCSS !== undefined) node.toCSS = props.toCSS;
-        if (props.parseGradient !== undefined)
-          node.parseGradient = props.parseGradient;
-        if (props.setGradient !== undefined)
-          node.setGradient = props.setGradient;
-        if (props.copyGradient !== undefined)
-          node.copyGradient = props.copyGradient;
-        if (props.swapSlots !== undefined) node.swapSlots = props.swapSlots;
-        if (props.setActiveSlot !== undefined)
-          node.setActiveSlot = props.setActiveSlot;
-        if (props.undo !== undefined) node.undo = props.undo;
-        if (props.redo !== undefined) node.redo = props.redo;
-        if (props.getContrast !== undefined)
-          node.getContrast = props.getContrast;
-        if (props.colorAtPosition !== undefined)
-          node.colorAtPosition = props.colorAtPosition;
-        if (props.showGamutReport !== undefined)
-          node.showGamutReport = props.showGamutReport;
-        if (props.simulateSrgbDisplay !== undefined)
-          node.simulateSrgbDisplay = props.simulateSrgbDisplay;
-        if (props.gamutReport !== undefined)
-          node.gamutReport = props.gamutReport;
-        if (props.getMappedValue !== undefined)
-          node.getMappedValue = props.getMappedValue;
-        if (props.getFallbackPair !== undefined)
-          node.getFallbackPair = props.getFallbackPair;
-        if (props.required !== undefined) node.required = props.required;
-        if (props.clearable !== undefined) node.clearable = props.clearable;
-        if (props.resettable !== undefined) node.resettable = props.resettable;
-        if (props.devWarnings !== undefined)
-          node.devWarnings = props.devWarnings;
-        if (props.emptyValue !== undefined) node.emptyValue = props.emptyValue;
-        if (props.emptyStart !== undefined) node.emptyStart = props.emptyStart;
-        if (props.placeholder !== undefined)
-          node.placeholder = props.placeholder;
-        if (props.clearLabel !== undefined) node.clearLabel = props.clearLabel;
-        if (props.resetLabel !== undefined) node.resetLabel = props.resetLabel;
-        if (props.resetValue !== undefined) node.resetValue = props.resetValue;
-        if (props.errorMessage !== undefined)
-          node.errorMessage = props.errorMessage;
-        if (props.validators !== undefined) node.validators = props.validators;
-        if (props.submitFormat !== undefined)
-          node.submitFormat = props.submitFormat;
-        if (props.includeAlphaInSubmit !== undefined)
-          node.includeAlphaInSubmit = props.includeAlphaInSubmit;
-        if (props.changeTiming !== undefined)
-          node.changeTiming = props.changeTiming;
-        if (props.name !== undefined) node.name = props.name;
-        if (props.readOnly !== undefined) node.readOnly = props.readOnly;
-        if (props.formResetCallback !== undefined)
-          node.formResetCallback = props.formResetCallback;
-        if (props.formDisabledCallback !== undefined)
-          node.formDisabledCallback = props.formDisabledCallback;
-        if (props.formStateRestoreCallback !== undefined)
-          node.formStateRestoreCallback = props.formStateRestoreCallback;
-        if (props.clear !== undefined) node.clear = props.clear;
-        if (props.reset !== undefined) node.reset = props.reset;
-        if (props.setValue !== undefined) node.setValue = props.setValue;
-        if (props.applyStaged !== undefined)
-          node.applyStaged = props.applyStaged;
-        if (props.discardStaged !== undefined)
-          node.discardStaged = props.discardStaged;
-        if (props.checkValidity !== undefined)
-          node.checkValidity = props.checkValidity;
-        if (props.reportValidity !== undefined)
-          node.reportValidity = props.reportValidity;
-        if (props.setCustomValidity !== undefined)
-          node.setCustomValidity = props.setCustomValidity;
-        if (props.markPristine !== undefined)
-          node.markPristine = props.markPristine;
-        if (props.markUntouched !== undefined)
-          node.markUntouched = props.markUntouched;
-        if (props.hueLabel !== undefined) node.hueLabel = props.hueLabel;
-        if (props.ariaLabelledBy !== undefined)
-          node.ariaLabelledBy = props.ariaLabelledBy;
-        if (props.alphaLabel !== undefined) node.alphaLabel = props.alphaLabel;
-        if (props.formatAlphaText !== undefined)
-          node.formatAlphaText = props.formatAlphaText;
-        if (props.getAxisElement !== undefined)
-          node.getAxisElement = props.getAxisElement;
-        if (props.areaMode !== undefined) node.areaMode = props.areaMode;
-        if (props.areaLabel !== undefined) node.areaLabel = props.areaLabel;
-        if (props.colorNameMode !== undefined)
-          node.colorNameMode = props.colorNameMode;
-        if (props.valueTextFormat !== undefined)
-          node.valueTextFormat = props.valueTextFormat;
-        if (props.valueTextOrder !== undefined)
-          node.valueTextOrder = props.valueTextOrder;
-        if (props.colorNamer !== undefined) node.colorNamer = props.colorNamer;
-        if (props.getColorName !== undefined)
-          node.getColorName = props.getColorName;
-        if (props.auditContrast !== undefined)
-          node.auditContrast = props.auditContrast;
-        if (props.onContrastAudit !== undefined)
-          node.onContrastAudit = props.onContrastAudit;
-        if (props.showContrastAgainst !== undefined)
-          node.showContrastAgainst = props.showContrastAgainst;
-        if (props.runContrastAudit !== undefined)
-          node.runContrastAudit = props.runContrastAudit;
-        if (props.validateOn !== undefined) node.validateOn = props.validateOn;
-        if (props.errorMessages !== undefined)
-          node.errorMessages = props.errorMessages;
-        if (props.onInvalidInput !== undefined)
-          node.onInvalidInput = props.onInvalidInput;
-        if (props.announceChanges !== undefined)
-          node.announceChanges = props.announceChanges;
-        if (props.announceDebounceMs !== undefined)
-          node.announceDebounceMs = props.announceDebounceMs;
-        if (props.announceProgrammatic !== undefined)
-          node.announceProgrammatic = props.announceProgrammatic;
-        if (props.onAnnounce !== undefined) node.onAnnounce = props.onAnnounce;
-        if (props.announce !== undefined) node.announce = props.announce;
-        if (props.verbosity !== undefined) node.verbosity = props.verbosity;
-        if (props.persistVerbosity !== undefined)
-          node.persistVerbosity = props.persistVerbosity;
-        if (props.setVerbosity !== undefined)
-          node.setVerbosity = props.setVerbosity;
-        if (props.keyboardStepPerAxis !== undefined)
-          node.keyboardStepPerAxis = props.keyboardStepPerAxis;
-        if (props.fineStep !== undefined) node.fineStep = props.fineStep;
-        if (props.wrapHue !== undefined) node.wrapHue = props.wrapHue;
-        if (props.onKeyStep !== undefined) node.onKeyStep = props.onKeyStep;
-        if (props.pageStepPerAxis !== undefined)
-          node.pageStepPerAxis = props.pageStepPerAxis;
-        if (props.homeEndAxisInArea !== undefined)
-          node.homeEndAxisInArea = props.homeEndAxisInArea;
-        if (props.areaCornerKeys !== undefined)
-          node.areaCornerKeys = props.areaCornerKeys;
-        if (props.onLocaleChange !== undefined)
-          node.onLocaleChange = props.onLocaleChange;
-        if (props.focusRingStyle !== undefined)
-          node.focusRingStyle = props.focusRingStyle;
-        if (props.forceFocusRing !== undefined)
-          node.forceFocusRing = props.forceFocusRing;
-        if (props.forcedColorsStrategy !== undefined)
-          node.forcedColorsStrategy = props.forcedColorsStrategy;
-        if (props.forcedColorsEmulate !== undefined)
-          node.forcedColorsEmulate = props.forcedColorsEmulate;
-        if (props.contrast !== undefined) node.contrast = props.contrast;
-        if (props.onContrastModeChange !== undefined)
-          node.onContrastModeChange = props.onContrastModeChange;
-        if (props.reducedMotion !== undefined)
-          node.reducedMotion = props.reducedMotion;
-        if (props.animateThumb !== undefined)
-          node.animateThumb = props.animateThumb;
-        if (props.minTargetSize !== undefined)
-          node.minTargetSize = props.minTargetSize;
-        if (props.auditTargets !== undefined)
-          node.auditTargets = props.auditTargets;
-        if (props.initialFocus !== undefined)
-          node.initialFocus = props.initialFocus;
-        if (props.returnFocus !== undefined)
-          node.returnFocus = props.returnFocus;
-        if (props.triggerLabel !== undefined)
-          node.triggerLabel = props.triggerLabel;
-        if (props.inertBackground !== undefined)
-          node.inertBackground = props.inertBackground;
-        if (props.tabOrder !== undefined) node.tabOrder = props.tabOrder;
-        if (props.onFocusEscapeAttempt !== undefined)
-          node.onFocusEscapeAttempt = props.onFocusEscapeAttempt;
-        if (props.closeOnBlur !== undefined)
-          node.closeOnBlur = props.closeOnBlur;
-        if (props.clickToSet !== undefined) node.clickToSet = props.clickToSet;
-        if (props.showStepButtons !== undefined)
-          node.showStepButtons = props.showStepButtons;
-        if (props.stepButtonLabels !== undefined)
-          node.stepButtonLabels = props.stepButtonLabels;
-        if (props.stepRepeat !== undefined) node.stepRepeat = props.stepRepeat;
-        if (props.pointerCancelBehavior !== undefined)
-          node.pointerCancelBehavior = props.pointerCancelBehavior;
-        if (props.swatchPattern !== undefined)
-          node.swatchPattern = props.swatchPattern;
-        if (props.swatchLabel !== undefined)
-          node.swatchLabel = props.swatchLabel;
-        if (props.onSwatchSelect !== undefined)
-          node.onSwatchSelect = props.onSwatchSelect;
-        if (props.selectionFollowsFocus !== undefined)
-          node.selectionFollowsFocus = props.selectionFollowsFocus;
-        if (props.close !== undefined) node.close = props.close;
-        if (props.apcaTargets !== undefined)
-          node.apcaTargets = props.apcaTargets;
-        if (props.apcaPolarityDisplay !== undefined)
-          node.apcaPolarityDisplay = props.apcaPolarityDisplay;
-        if (props.harmonies !== undefined) node.harmonies = props.harmonies;
-        if (props.harmonySpace !== undefined)
-          node.harmonySpace = props.harmonySpace;
-        if (props.analogousAngle !== undefined)
-          node.analogousAngle = props.analogousAngle;
-        if (props.analogousCount !== undefined)
-          node.analogousCount = props.analogousCount;
-        if (props.tetradicVariant !== undefined)
-          node.tetradicVariant = props.tetradicVariant;
-        if (props.tetradicOffset !== undefined)
-          node.tetradicOffset = props.tetradicOffset;
-        if (props.colorScales !== undefined)
-          node.colorScales = props.colorScales;
-        if (props.scaleSteps !== undefined) node.scaleSteps = props.scaleSteps;
-        if (props.scaleMixSpace !== undefined)
-          node.scaleMixSpace = props.scaleMixSpace;
-        if (props.swatchContrast !== undefined)
-          node.swatchContrast = props.swatchContrast;
-        if (props.swatchContrastLevel !== undefined)
-          node.swatchContrastLevel = props.swatchContrastLevel;
-        if (props.swatchContrastFormat !== undefined)
-          node.swatchContrastFormat = props.swatchContrastFormat;
-        if (props.cvdSimulation !== undefined)
-          node.cvdSimulation = props.cvdSimulation;
-        if (props.cvdTypes !== undefined) node.cvdTypes = props.cvdTypes;
-        if (props.cvdSeverity !== undefined)
-          node.cvdSeverity = props.cvdSeverity;
-        if (props.cvdPaletteMode !== undefined)
-          node.cvdPaletteMode = props.cvdPaletteMode;
-        if (props.cvdDistinctThreshold !== undefined)
-          node.cvdDistinctThreshold = props.cvdDistinctThreshold;
-        if (props.announceContrast !== undefined)
-          node.announceContrast = props.announceContrast;
-        if (props.announceDelay !== undefined)
-          node.announceDelay = props.announceDelay;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.eyedropper !== undefined) node.eyedropper = props.eyedropper;
-        if (props.eyedropperButtonLabel !== undefined)
-          node.eyedropperButtonLabel = props.eyedropperButtonLabel;
-        if (props.eyedropperFallback !== undefined)
-          node.eyedropperFallback = props.eyedropperFallback;
-        if (props.eyedropperFallbackSource !== undefined)
-          node.eyedropperFallbackSource = props.eyedropperFallbackSource;
-        if (props.eyedropperUnsupportedText !== undefined)
-          node.eyedropperUnsupportedText = props.eyedropperUnsupportedText;
-        if (props.eyeDropperImpl !== undefined)
-          node.eyeDropperImpl = props.eyeDropperImpl;
-        if (props.clipboardImpl !== undefined)
-          node.clipboardImpl = props.clipboardImpl;
-        if (props.resizeObserverImpl !== undefined)
-          node.resizeObserverImpl = props.resizeObserverImpl;
-        if (props.onEyeDropperError !== undefined)
-          node.onEyeDropperError = props.onEyeDropperError;
-        if (props.openEyedropper !== undefined)
-          node.openEyedropper = props.openEyedropper;
-        if (props.getContrastRatio !== undefined)
-          node.getContrastRatio = props.getContrastRatio;
-        if (props.getApcaContrast !== undefined)
-          node.getApcaContrast = props.getApcaContrast;
-        if (props.checkCompliance !== undefined)
-          node.checkCompliance = props.checkCompliance;
-        if (props.getHarmony !== undefined) node.getHarmony = props.getHarmony;
-        if (props.getScale !== undefined) node.getScale = props.getScale;
-        if (props.copyScale !== undefined) node.copyScale = props.copyScale;
-        if (props.simulateCvd !== undefined)
-          node.simulateCvd = props.simulateCvd;
-        if (props.suggestCompliantColor !== undefined)
-          node.suggestCompliantColor = props.suggestCompliantColor;
-        if (props.swatchSearch !== undefined)
-          node.swatchSearch = props.swatchSearch;
-        if (props.swatchSearchPlaceholder !== undefined)
-          node.swatchSearchPlaceholder = props.swatchSearchPlaceholder;
-        if (props.swatchFilter !== undefined)
-          node.swatchFilter = props.swatchFilter;
-        if (props.swatchTemplate !== undefined)
-          node.swatchTemplate = props.swatchTemplate;
-        if (props.importPalette !== undefined)
-          node.importPalette = props.importPalette;
-        if (props.paletteDisplay !== undefined)
-          node.paletteDisplay = props.paletteDisplay;
-        if (props.showScaleHeaders !== undefined)
-          node.showScaleHeaders = props.showScaleHeaders;
-        if (props.matrixOrientation !== undefined)
-          node.matrixOrientation = props.matrixOrientation;
-        if (props.tokenSource !== undefined)
-          node.tokenSource = props.tokenSource;
-        if (props.tokenPrefix !== undefined)
-          node.tokenPrefix = props.tokenPrefix;
-        if (props.tokenScope !== undefined) node.tokenScope = props.tokenScope;
-        if (props.tokenOutput !== undefined)
-          node.tokenOutput = props.tokenOutput;
-        if (props.tokenReferenceFormat !== undefined)
-          node.tokenReferenceFormat = props.tokenReferenceFormat;
-        if (props.showRecent !== undefined) node.showRecent = props.showRecent;
-        if (props.recentMax !== undefined) node.recentMax = props.recentMax;
-        if (props.recentColors !== undefined)
-          node.recentColors = props.recentColors;
-        if (props.recentCommitOn !== undefined)
-          node.recentCommitOn = props.recentCommitOn;
-        if (props.recentStorage !== undefined)
-          node.recentStorage = props.recentStorage;
-        if (props.recentStorageKey !== undefined)
-          node.recentStorageKey = props.recentStorageKey;
-        if (props.recentLabel !== undefined)
-          node.recentLabel = props.recentLabel;
-        if (props.customLabel !== undefined)
-          node.customLabel = props.customLabel;
-        if (props.customSwatches !== undefined)
-          node.customSwatches = props.customSwatches;
-        if (props.allowCustomAdd !== undefined)
-          node.allowCustomAdd = props.allowCustomAdd;
-        if (props.allowCustomRemove !== undefined)
-          node.allowCustomRemove = props.allowCustomRemove;
-        if (props.allowDuplicates !== undefined)
-          node.allowDuplicates = props.allowDuplicates;
-        if (props.customMax !== undefined) node.customMax = props.customMax;
-        if (props.clearRecent !== undefined)
-          node.clearRecent = props.clearRecent;
-        if (props.addCustomSwatch !== undefined)
-          node.addCustomSwatch = props.addCustomSwatch;
-        if (props.allowCustomReorder !== undefined)
-          node.allowCustomReorder = props.allowCustomReorder;
-        if (props.customStorageKey !== undefined)
-          node.customStorageKey = props.customStorageKey;
-        if (props.customMergeStrategy !== undefined)
-          node.customMergeStrategy = props.customMergeStrategy;
-        if (props.customStorage !== undefined)
-          node.customStorage = props.customStorage;
-        if (props.migrateStorage !== undefined)
-          node.migrateStorage = props.migrateStorage;
-        if (props.moveCustomSwatch !== undefined)
-          node.moveCustomSwatch = props.moveCustomSwatch;
-        if (props.removeCustomSwatch !== undefined)
-          node.removeCustomSwatch = props.removeCustomSwatch;
-        if (props.palettes !== undefined) node.palettes = props.palettes;
-        if (props.paletteLayout !== undefined)
-          node.paletteLayout = props.paletteLayout;
-        if (props.collapsibleGroups !== undefined)
-          node.collapsibleGroups = props.collapsibleGroups;
-        if (props.activePaletteId !== undefined)
-          node.activePaletteId = props.activePaletteId;
-        if (props.autoActivateSelectedTab !== undefined)
-          node.autoActivateSelectedTab = props.autoActivateSelectedTab;
-        if (props.selectedPaletteId !== undefined)
-          node.selectedPaletteId = props.selectedPaletteId;
-        if (props.swatchTooltip !== undefined)
-          node.swatchTooltip = props.swatchTooltip;
-        if (props.swatchTooltipDelay !== undefined)
-          node.swatchTooltipDelay = props.swatchTooltipDelay;
-        if (props.swatchTooltipFormat !== undefined)
-          node.swatchTooltipFormat = props.swatchTooltipFormat;
-        if (props.swatchAriaLabel !== undefined)
-          node.swatchAriaLabel = props.swatchAriaLabel;
-        if (props.swatchShape !== undefined)
-          node.swatchShape = props.swatchShape;
-        if (props.swatchSize !== undefined) node.swatchSize = props.swatchSize;
-        if (props.swatchGap !== undefined) node.swatchGap = props.swatchGap;
-        if (props.selectedIndicator !== undefined)
-          node.selectedIndicator = props.selectedIndicator;
-        if (props.indicatorContrastColors !== undefined)
-          node.indicatorContrastColors = props.indicatorContrastColors;
-        if (props.showCheckerboard !== undefined)
-          node.showCheckerboard = props.showCheckerboard;
-        if (props.showNoColor !== undefined)
-          node.showNoColor = props.showNoColor;
-        if (props.noColorValue !== undefined)
-          node.noColorValue = props.noColorValue;
-        if (props.noColorLabel !== undefined)
-          node.noColorLabel = props.noColorLabel;
-        if (props.labelPosition !== undefined)
-          node.labelPosition = props.labelPosition;
-        if (props.swatchAlign !== undefined)
-          node.swatchAlign = props.swatchAlign;
-        if (props.toolbarSide !== undefined)
-          node.toolbarSide = props.toolbarSide;
-        if (props.noColorPosition !== undefined)
-          node.noColorPosition = props.noColorPosition;
-        if (props.allowCustomValue !== undefined)
-          node.allowCustomValue = props.allowCustomValue;
-        if (props.focusSwatch !== undefined)
-          node.focusSwatch = props.focusSwatch;
-        if (props.channelLabels !== undefined)
-          node.channelLabels = props.channelLabels;
-        if (props.alphaFormat !== undefined)
-          node.alphaFormat = props.alphaFormat;
-        if (props.showFormatTable !== undefined)
-          node.showFormatTable = props.showFormatTable;
-        if (props.formatTableFormats !== undefined)
-          node.formatTableFormats = props.formatTableFormats;
-        if (props.copyFormatter !== undefined)
-          node.copyFormatter = props.copyFormatter;
-        if (props.emitNone !== undefined) node.emitNone = props.emitNone;
-        if (props.preserveHueOnAchromatic !== undefined)
-          node.preserveHueOnAchromatic = props.preserveHueOnAchromatic;
-        if (props.outputFormat !== undefined)
-          node.outputFormat = props.outputFormat;
-        if (props.alphaOutput !== undefined)
-          node.alphaOutput = props.alphaOutput;
-        if (props.alphaPrecision !== undefined)
-          node.alphaPrecision = props.alphaPrecision;
-        if (props.precision !== undefined) node.precision = props.precision;
-        if (props.roundingMode !== undefined)
-          node.roundingMode = props.roundingMode;
-        if (props.trimTrailingZeros !== undefined)
-          node.trimTrailingZeros = props.trimTrailingZeros;
-        if (props.oklchLightnessUnit !== undefined)
-          node.oklchLightnessUnit = props.oklchLightnessUnit;
-        if (props.preferNamedOutput !== undefined)
-          node.preferNamedOutput = props.preferNamedOutput;
-        if (props.allowCurrentColor !== undefined)
-          node.allowCurrentColor = props.allowCurrentColor;
-        if (props.currentColorResolver !== undefined)
-          node.currentColorResolver = props.currentColorResolver;
-        if (props.namedColorMatch !== undefined)
-          node.namedColorMatch = props.namedColorMatch;
-        if (props.displayMode !== undefined)
-          node.displayMode = props.displayMode;
-        if (props.variant !== undefined) node.variant = props.variant;
-        if (props.showAlpha !== undefined) node.showAlpha = props.showAlpha;
-        if (props.alphaStep !== undefined) node.alphaStep = props.alphaStep;
-        if (props.disabled !== undefined) node.disabled = props.disabled;
-        if (props.readonly !== undefined) node.readonly = props.readonly;
-        if (props.trigger !== undefined) node.trigger = props.trigger;
-        if (props.open !== undefined) node.open = props.open;
-        if (props.defaultOpen !== undefined)
-          node.defaultOpen = props.defaultOpen;
-        if (props.closeOnSelect !== undefined)
-          node.closeOnSelect = props.closeOnSelect;
-        if (props.inputFormat !== undefined)
-          node.inputFormat = props.inputFormat;
-        if (props.openOnFocus !== undefined)
-          node.openOnFocus = props.openOnFocus;
-        if (props.parseInput !== undefined) node.parseInput = props.parseInput;
-        if (props.triggerSlot !== undefined)
-          node.triggerSlot = props.triggerSlot;
-        if (props.anchorElement !== undefined)
-          node.anchorElement = props.anchorElement;
-        if (props.swatchPosition !== undefined)
-          node.swatchPosition = props.swatchPosition;
-        if (props.size !== undefined) node.size = props.size;
-        if (props.panels !== undefined) node.panels = props.panels;
-        if (props.panelSlots !== undefined) node.panelSlots = props.panelSlots;
-        if (props.panelOrder !== undefined) node.panelOrder = props.panelOrder;
-        if (props.sliderOrientation !== undefined)
-          node.sliderOrientation = props.sliderOrientation;
-        if (props.sliderPosition !== undefined)
-          node.sliderPosition = props.sliderPosition;
-        if (props.matchTriggerWidth !== undefined)
-          node.matchTriggerWidth = props.matchTriggerWidth;
-        if (props.minPanelWidth !== undefined)
-          node.minPanelWidth = props.minPanelWidth;
-        if (props.onValueChange !== undefined)
-          node.onValueChange = props.onValueChange;
-        if (props.commitMode !== undefined) node.commitMode = props.commitMode;
-        if (props.wheelValueSlider !== undefined)
-          node.wheelValueSlider = props.wheelValueSlider;
-        if (props.triangleRotation !== undefined)
-          node.triangleRotation = props.triangleRotation;
-        if (props.ringThickness !== undefined)
-          node.ringThickness = props.ringThickness;
-        if (props.keyboardStep !== undefined)
-          node.keyboardStep = props.keyboardStep;
-        if (props.largeStep !== undefined) node.largeStep = props.largeStep;
-        if (props.axisLockModifier !== undefined)
-          node.axisLockModifier = props.axisLockModifier;
-        if (props.responsive !== undefined) node.responsive = props.responsive;
-        if (props.minSize !== undefined) node.minSize = props.minSize;
-        if (props.maxSize !== undefined) node.maxSize = props.maxSize;
-        if (props.aspectRatio !== undefined)
-          node.aspectRatio = props.aspectRatio;
-        if (props.adaptiveRules !== undefined)
-          node.adaptiveRules = props.adaptiveRules;
-        if (props.placement !== undefined) node.placement = props.placement;
-        if (props.offset !== undefined) node.offset = props.offset;
-        if (props.flip !== undefined) node.flip = props.flip;
-        if (props.shift !== undefined) node.shift = props.shift;
-        if (props.portalTarget !== undefined)
-          node.portalTarget = props.portalTarget;
-        if (props.sheetHeight !== undefined)
-          node.sheetHeight = props.sheetHeight;
-        if (props.dismissOnSwipe !== undefined)
-          node.dismissOnSwipe = props.dismissOnSwipe;
-        if (props.applyLabel !== undefined) node.applyLabel = props.applyLabel;
-        if (props.cancelLabel !== undefined)
-          node.cancelLabel = props.cancelLabel;
+        syncProp(node, 'value', props.value);
+        syncProp(node, 'defaultValue', props.defaultValue);
+        syncProp(node, 'format', props.format);
+        syncProp(node, 'hexLength', props.hexLength);
+        syncProp(node, 'hexCase', props.hexCase);
+        syncProp(node, 'hexPrefix', props.hexPrefix);
+        syncProp(node, 'rgbSyntax', props.rgbSyntax);
+        syncProp(node, 'rgbChannelUnit', props.rgbChannelUnit);
+        syncProp(node, 'alphaUnit', props.alphaUnit);
+        syncProp(node, 'hueUnit', props.hueUnit);
+        syncProp(node, 'hslSyntax', props.hslSyntax);
+        syncProp(node, 'hsvLabel', props.hsvLabel);
+        syncProp(node, 'hsvStringTemplate', props.hsvStringTemplate);
+        syncProp(node, 'formats', props.formats);
+        syncProp(node, 'showFormatSwitcher', props.showFormatSwitcher);
+        syncProp(node, 'formatSwitcherVariant', props.formatSwitcherVariant);
+        syncProp(node, 'getValue', props.getValue);
+        syncProp(node, 'onGamutChange', props.onGamutChange);
+        syncProp(node, 'cmykConverter', props.cmykConverter);
+        syncProp(node, 'cmykStringTemplate', props.cmykStringTemplate);
+        syncProp(
+          node,
+          'showApproximationNotice',
+          props.showApproximationNotice,
+        );
+        syncProp(node, 'acceptedSyntax', props.acceptedSyntax);
+        syncProp(node, 'onParseError', props.onParseError);
+        syncProp(node, 'valueType', props.valueType);
+        syncProp(node, 'serialize', props.serialize);
+        syncProp(node, 'deserialize', props.deserialize);
+        syncProp(node, 'onError', props.onError);
+        syncProp(node, 'roundOnlyOnOutput', props.roundOnlyOnOutput);
+        syncProp(node, 'workingGamut', props.workingGamut);
+        syncProp(node, 'detectDisplayGamut', props.detectDisplayGamut);
+        syncProp(node, 'onDisplayGamutDetected', props.onDisplayGamutDetected);
+        syncProp(node, 'fallbackFormat', props.fallbackFormat);
+        syncProp(node, 'gamutCheck', props.gamutCheck);
+        syncProp(node, 'showGamutWarning', props.showGamutWarning);
+        syncProp(node, 'gamutDistanceMetric', props.gamutDistanceMetric);
+        syncProp(node, 'gamutMap', props.gamutMap);
+        syncProp(node, 'gamutMapTarget', props.gamutMapTarget);
+        syncProp(node, 'customGamutMapper', props.customGamutMapper);
+        syncProp(node, 'mapOn', props.mapOn);
+        syncProp(node, 'showHexField', props.showHexField);
+        syncProp(node, 'hexFieldLabel', props.hexFieldLabel);
+        syncProp(node, 'commitOn', props.commitOn);
+        syncProp(node, 'submitOnEnter', props.submitOnEnter);
+        syncProp(node, 'showChannelFields', props.showChannelFields);
+        syncProp(node, 'channelModel', props.channelModel);
+        syncProp(node, 'showSteppers', props.showSteppers);
+        syncProp(node, 'step', props.step);
+        syncProp(node, 'stepRepeatDelay', props.stepRepeatDelay);
+        syncProp(node, 'stepRepeatInterval', props.stepRepeatInterval);
+        syncProp(node, 'shiftStepMultiplier', props.shiftStepMultiplier);
+        syncProp(node, 'altStepMultiplier', props.altStepMultiplier);
+        syncProp(node, 'pageStep', props.pageStep);
+        syncProp(node, 'scrubbable', props.scrubbable);
+        syncProp(node, 'pointerLock', props.pointerLock);
+        syncProp(node, 'scrubSensitivity', props.scrubSensitivity);
+        syncProp(node, 'channelUnits', props.channelUnits);
+        syncProp(node, 'allowUnitSuffix', props.allowUnitSuffix);
+        syncProp(node, 'outOfRange', props.outOfRange);
+        syncProp(node, 'hueWrap', props.hueWrap);
+        syncProp(node, 'invalidBehavior', props.invalidBehavior);
+        syncProp(node, 'showValidation', props.showValidation);
+        syncProp(node, 'validate', props.validate);
+        syncProp(node, 'validationMessages', props.validationMessages);
+        syncProp(node, 'hexHashPrefix', props.hexHashPrefix);
+        syncProp(node, 'hexShorthandOutput', props.hexShorthandOutput);
+        syncProp(node, 'forceAlphaHex', props.forceAlphaHex);
+        syncProp(node, 'revert', props.revert);
+        syncProp(node, 'tolerantParsing', props.tolerantParsing);
+        syncProp(node, 'acceptFormats', props.acceptFormats);
+        syncProp(node, 'strictParsing', props.strictParsing);
+        syncProp(node, 'parseColor', props.parseColor);
+        syncProp(node, 'smartChannelPaste', props.smartChannelPaste);
+        syncProp(node, 'updateMode', props.updateMode);
+        syncProp(node, 'debounceMs', props.debounceMs);
+        syncProp(node, 'showCopyButton', props.showCopyButton);
+        syncProp(node, 'copyFormat', props.copyFormat);
+        syncProp(node, 'copyFormats', props.copyFormats);
+        syncProp(node, 'showPasteButton', props.showPasteButton);
+        syncProp(node, 'pasteShortcut', props.pasteShortcut);
+        syncProp(
+          node,
+          'clipboardReadPermission',
+          props.clipboardReadPermission,
+        );
+        syncProp(node, 'copy', props.copy);
+        syncProp(node, 'paste', props.paste);
+        syncProp(node, 'displayPrecision', props.displayPrecision);
+        syncProp(node, 'allowExpressions', props.allowExpressions);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'numberFormat', props.numberFormat);
+        syncProp(node, 'gamut', props.gamut);
+        syncProp(node, 'gamutMapping', props.gamutMapping);
+        syncProp(node, 'preserveOriginalInput', props.preserveOriginalInput);
+        syncProp(node, 'parsers', props.parsers);
+        syncProp(node, 'formatters', props.formatters);
+        syncProp(node, 'registerParser', props.registerParser);
+        syncProp(node, 'registerFormatter', props.registerFormatter);
+        syncProp(node, 'swatches', props.swatches);
+        syncProp(node, 'swatchColumns', props.swatchColumns);
+        syncProp(node, 'keyboardWrap', props.keyboardWrap);
+        syncProp(node, 'swatchOnly', props.swatchOnly);
+        syncProp(node, 'eyeDropperImpl', props.eyeDropperImpl);
+        syncProp(node, 'clipboardImpl', props.clipboardImpl);
+        syncProp(node, 'resizeObserverImpl', props.resizeObserverImpl);
+        syncProp(node, 'onEyeDropperError', props.onEyeDropperError);
+        syncProp(node, 'openEyedropper', props.openEyedropper);
+        syncProp(node, 'getContrastRatio', props.getContrastRatio);
+        syncProp(node, 'getApcaContrast', props.getApcaContrast);
+        syncProp(node, 'checkCompliance', props.checkCompliance);
+        syncProp(node, 'getHarmony', props.getHarmony);
+        syncProp(node, 'getScale', props.getScale);
+        syncProp(node, 'copyScale', props.copyScale);
+        syncProp(node, 'simulateCvd', props.simulateCvd);
+        syncProp(node, 'suggestCompliantColor', props.suggestCompliantColor);
+        syncProp(node, 'swatchSearch', props.swatchSearch);
+        syncProp(
+          node,
+          'swatchSearchPlaceholder',
+          props.swatchSearchPlaceholder,
+        );
+        syncProp(node, 'swatchFilter', props.swatchFilter);
+        syncProp(node, 'swatchTemplate', props.swatchTemplate);
+        syncProp(node, 'importPalette', props.importPalette);
+        syncProp(node, 'paletteDisplay', props.paletteDisplay);
+        syncProp(node, 'showScaleHeaders', props.showScaleHeaders);
+        syncProp(node, 'matrixOrientation', props.matrixOrientation);
+        syncProp(node, 'tokenSource', props.tokenSource);
+        syncProp(node, 'tokenPrefix', props.tokenPrefix);
+        syncProp(node, 'tokenScope', props.tokenScope);
+        syncProp(node, 'tokenOutput', props.tokenOutput);
+        syncProp(node, 'tokenReferenceFormat', props.tokenReferenceFormat);
+        syncProp(node, 'showRecent', props.showRecent);
+        syncProp(node, 'recentMax', props.recentMax);
+        syncProp(node, 'recentColors', props.recentColors);
+        syncProp(node, 'recentCommitOn', props.recentCommitOn);
+        syncProp(node, 'recentStorage', props.recentStorage);
+        syncProp(node, 'recentStorageKey', props.recentStorageKey);
+        syncProp(node, 'recentLabel', props.recentLabel);
+        syncProp(node, 'customLabel', props.customLabel);
+        syncProp(node, 'customSwatches', props.customSwatches);
+        syncProp(node, 'allowCustomAdd', props.allowCustomAdd);
+        syncProp(node, 'allowCustomRemove', props.allowCustomRemove);
+        syncProp(node, 'allowDuplicates', props.allowDuplicates);
+        syncProp(node, 'customMax', props.customMax);
+        syncProp(node, 'clearRecent', props.clearRecent);
+        syncProp(node, 'addCustomSwatch', props.addCustomSwatch);
+        syncProp(node, 'allowCustomReorder', props.allowCustomReorder);
+        syncProp(node, 'customStorageKey', props.customStorageKey);
+        syncProp(node, 'customMergeStrategy', props.customMergeStrategy);
+        syncProp(node, 'customStorage', props.customStorage);
+        syncProp(node, 'migrateStorage', props.migrateStorage);
+        syncProp(node, 'moveCustomSwatch', props.moveCustomSwatch);
+        syncProp(node, 'removeCustomSwatch', props.removeCustomSwatch);
+        syncProp(node, 'palettes', props.palettes);
+        syncProp(node, 'paletteLayout', props.paletteLayout);
+        syncProp(node, 'collapsibleGroups', props.collapsibleGroups);
+        syncProp(node, 'activePaletteId', props.activePaletteId);
+        syncProp(
+          node,
+          'autoActivateSelectedTab',
+          props.autoActivateSelectedTab,
+        );
+        syncProp(node, 'selectedPaletteId', props.selectedPaletteId);
+        syncProp(node, 'swatchTooltip', props.swatchTooltip);
+        syncProp(node, 'swatchTooltipDelay', props.swatchTooltipDelay);
+        syncProp(node, 'swatchTooltipFormat', props.swatchTooltipFormat);
+        syncProp(node, 'swatchAriaLabel', props.swatchAriaLabel);
+        syncProp(node, 'swatchShape', props.swatchShape);
+        syncProp(node, 'swatchSize', props.swatchSize);
+        syncProp(node, 'swatchGap', props.swatchGap);
+        syncProp(node, 'selectedIndicator', props.selectedIndicator);
+        syncProp(
+          node,
+          'indicatorContrastColors',
+          props.indicatorContrastColors,
+        );
+        syncProp(node, 'showCheckerboard', props.showCheckerboard);
+        syncProp(node, 'showNoColor', props.showNoColor);
+        syncProp(node, 'noColorValue', props.noColorValue);
+        syncProp(node, 'noColorLabel', props.noColorLabel);
+        syncProp(node, 'labelPosition', props.labelPosition);
+        syncProp(node, 'swatchAlign', props.swatchAlign);
+        syncProp(node, 'toolbarSide', props.toolbarSide);
+        syncProp(node, 'noColorPosition', props.noColorPosition);
+        syncProp(node, 'allowCustomValue', props.allowCustomValue);
+        syncProp(node, 'focusSwatch', props.focusSwatch);
+        syncProp(node, 'channelLabels', props.channelLabels);
+        syncProp(node, 'alphaFormat', props.alphaFormat);
+        syncProp(node, 'showFormatTable', props.showFormatTable);
+        syncProp(node, 'formatTableFormats', props.formatTableFormats);
+        syncProp(node, 'copyFormatter', props.copyFormatter);
+        syncProp(node, 'emitNone', props.emitNone);
+        syncProp(
+          node,
+          'preserveHueOnAchromatic',
+          props.preserveHueOnAchromatic,
+        );
+        syncProp(node, 'outputFormat', props.outputFormat);
+        syncProp(node, 'alphaOutput', props.alphaOutput);
+        syncProp(node, 'alphaPrecision', props.alphaPrecision);
+        syncProp(node, 'precision', props.precision);
+        syncProp(node, 'roundingMode', props.roundingMode);
+        syncProp(node, 'trimTrailingZeros', props.trimTrailingZeros);
+        syncProp(node, 'oklchLightnessUnit', props.oklchLightnessUnit);
+        syncProp(node, 'preferNamedOutput', props.preferNamedOutput);
+        syncProp(node, 'allowCurrentColor', props.allowCurrentColor);
+        syncProp(node, 'currentColorResolver', props.currentColorResolver);
+        syncProp(node, 'namedColorMatch', props.namedColorMatch);
+        syncProp(node, 'displayMode', props.displayMode);
+        syncProp(node, 'variant', props.variant);
+        syncProp(node, 'showAlpha', props.showAlpha);
+        syncProp(node, 'alphaStep', props.alphaStep);
+        syncProp(node, 'disabled', props.disabled);
+        syncProp(node, 'readonly', props.readonly);
+        syncProp(node, 'trigger', props.trigger);
+        syncProp(node, 'open', props.open);
+        syncProp(node, 'defaultOpen', props.defaultOpen);
+        syncProp(node, 'closeOnSelect', props.closeOnSelect);
+        syncProp(node, 'inputFormat', props.inputFormat);
+        syncProp(node, 'openOnFocus', props.openOnFocus);
+        syncProp(node, 'parseInput', props.parseInput);
+        syncProp(node, 'triggerSlot', props.triggerSlot);
+        syncProp(node, 'anchorElement', props.anchorElement);
+        syncProp(node, 'swatchPosition', props.swatchPosition);
+        syncProp(node, 'size', props.size);
+        syncProp(node, 'panels', props.panels);
+        syncProp(node, 'panelSlots', props.panelSlots);
+        syncProp(node, 'panelOrder', props.panelOrder);
+        syncProp(node, 'sliderOrientation', props.sliderOrientation);
+        syncProp(node, 'sliderPosition', props.sliderPosition);
+        syncProp(node, 'matchTriggerWidth', props.matchTriggerWidth);
+        syncProp(node, 'minPanelWidth', props.minPanelWidth);
+        syncProp(node, 'onValueChange', props.onValueChange);
+        syncProp(node, 'commitMode', props.commitMode);
+        syncProp(node, 'wheelValueSlider', props.wheelValueSlider);
+        syncProp(node, 'triangleRotation', props.triangleRotation);
+        syncProp(node, 'ringThickness', props.ringThickness);
+        syncProp(node, 'keyboardStep', props.keyboardStep);
+        syncProp(node, 'largeStep', props.largeStep);
+        syncProp(node, 'axisLockModifier', props.axisLockModifier);
+        syncProp(node, 'responsive', props.responsive);
+        syncProp(node, 'minSize', props.minSize);
+        syncProp(node, 'maxSize', props.maxSize);
+        syncProp(node, 'aspectRatio', props.aspectRatio);
+        syncProp(node, 'adaptiveRules', props.adaptiveRules);
+        syncProp(node, 'placement', props.placement);
+        syncProp(node, 'offset', props.offset);
+        syncProp(node, 'flip', props.flip);
+        syncProp(node, 'shift', props.shift);
+        syncProp(node, 'portalTarget', props.portalTarget);
+        syncProp(node, 'sheetHeight', props.sheetHeight);
+        syncProp(node, 'dismissOnSwipe', props.dismissOnSwipe);
+        syncProp(node, 'applyLabel', props.applyLabel);
+        syncProp(node, 'cancelLabel', props.cancelLabel);
+        syncProp(node, 'showContrast', props.showContrast);
+        syncProp(node, 'contrastBackground', props.contrastBackground);
+        syncProp(node, 'contrastBackgrounds', props.contrastBackgrounds);
+        syncProp(node, 'contrastBackdrop', props.contrastBackdrop);
+        syncProp(node, 'contrastPrecision', props.contrastPrecision);
+        syncProp(node, 'contrastRole', props.contrastRole);
+        syncProp(node, 'contrastAlphaMode', props.contrastAlphaMode);
+        syncProp(node, 'contrastLevels', props.contrastLevels);
+        syncProp(node, 'contrastTextSize', props.contrastTextSize);
+        syncProp(node, 'showContrastBadges', props.showContrastBadges);
+        syncProp(node, 'badgeRenderer', props.badgeRenderer);
+        syncProp(node, 'apca', props.apca);
+        syncProp(node, 'contrastOverlay', props.contrastOverlay);
+        syncProp(node, 'contrastOverlayLevel', props.contrastOverlayLevel);
+        syncProp(node, 'contrastOverlayStyle', props.contrastOverlayStyle);
+        syncProp(
+          node,
+          'contrastOverlayResolution',
+          props.contrastOverlayResolution,
+        );
+        syncProp(
+          node,
+          'contrastOverlayAlgorithm',
+          props.contrastOverlayAlgorithm,
+        );
+        syncProp(node, 'contrastOverlayTarget', props.contrastOverlayTarget);
+        syncProp(node, 'contrastOverlayCompare', props.contrastOverlayCompare);
+        syncProp(node, 'mode', props.mode);
+        syncProp(node, 'allowedModes', props.allowedModes);
+        syncProp(node, 'gradientType', props.gradientType);
+        syncProp(node, 'allowedGradientTypes', props.allowedGradientTypes);
+        syncProp(node, 'stops', props.stops);
+        syncProp(node, 'angle', props.angle);
+        syncProp(node, 'fromAngle', props.fromAngle);
+        syncProp(node, 'angleKeywords', props.angleKeywords);
+        syncProp(node, 'angleSnap', props.angleSnap);
+        syncProp(node, 'radialShape', props.radialShape);
+        syncProp(node, 'radialSize', props.radialSize);
+        syncProp(node, 'center', props.center);
+        syncProp(node, 'conicTrackStyle', props.conicTrackStyle);
+        syncProp(node, 'stopPositionUnit', props.stopPositionUnit);
+        syncProp(node, 'repeating', props.repeating);
+        syncProp(node, 'repeatUnit', props.repeatUnit);
+        syncProp(node, 'maxStops', props.maxStops);
+        syncProp(node, 'minStops', props.minStops);
+        syncProp(node, 'removeOnDragOut', props.removeOnDragOut);
+        syncProp(node, 'snapStep', props.snapStep);
+        syncProp(node, 'positionUnit', props.positionUnit);
+        syncProp(node, 'positionPrecision', props.positionPrecision);
+        syncProp(node, 'gradientLength', props.gradientLength);
+        syncProp(node, 'outputColorFormat', props.outputColorFormat);
+        syncProp(node, 'outputPrecision', props.outputPrecision);
+        syncProp(node, 'outputMinimal', props.outputMinimal);
+        syncProp(node, 'includeProperty', props.includeProperty);
+        syncProp(node, 'allowTwoPositionStops', props.allowTwoPositionStops);
+        syncProp(node, 'showHints', props.showHints);
+        syncProp(node, 'hints', props.hints);
+        syncProp(node, 'interpolationSpace', props.interpolationSpace);
+        syncProp(node, 'hueInterpolation', props.hueInterpolation);
+        syncProp(node, 'interpolationFallback', props.interpolationFallback);
+        syncProp(node, 'showInterpolation', props.showInterpolation);
+        syncProp(node, 'lockEndpoints', props.lockEndpoints);
+        syncProp(node, 'showLocks', props.showLocks);
+        syncProp(node, 'showHardEdge', props.showHardEdge);
+        syncProp(node, 'showPaste', props.showPaste);
+        syncProp(node, 'showHistory', props.showHistory);
+        syncProp(node, 'showOrderList', props.showOrderList);
+        syncProp(node, 'showPreview', props.showPreview);
+        syncProp(node, 'previewSize', props.previewSize);
+        syncProp(node, 'historyLimit', props.historyLimit);
+        syncProp(node, 'controlled', props.controlled);
+        syncProp(node, 'slots', props.slots);
+        syncProp(node, 'activeSlot', props.activeSlot);
+        syncProp(node, 'contrastCheck', props.contrastCheck);
+        syncProp(node, 'contrastAlgorithm', props.contrastAlgorithm);
+        syncProp(node, 'contrastTarget', props.contrastTarget);
+        syncProp(node, 'selectedStopIndex', props.selectedStopIndex);
+        syncProp(node, 'gradient', props.gradient);
+        syncProp(node, 'setMode', props.setMode);
+        syncProp(node, 'addStop', props.addStop);
+        syncProp(node, 'removeStop', props.removeStop);
+        syncProp(node, 'selectStop', props.selectStop);
+        syncProp(node, 'moveStop', props.moveStop);
+        syncProp(node, 'splitStop', props.splitStop);
+        syncProp(node, 'makeHardEdge', props.makeHardEdge);
+        syncProp(node, 'setStopColor', props.setStopColor);
+        syncProp(node, 'setHint', props.setHint);
+        syncProp(node, 'toCSS', props.toCSS);
+        syncProp(node, 'parseGradient', props.parseGradient);
+        syncProp(node, 'setGradient', props.setGradient);
+        syncProp(node, 'copyGradient', props.copyGradient);
+        syncProp(node, 'swapSlots', props.swapSlots);
+        syncProp(node, 'setActiveSlot', props.setActiveSlot);
+        syncProp(node, 'undo', props.undo);
+        syncProp(node, 'redo', props.redo);
+        syncProp(node, 'getContrast', props.getContrast);
+        syncProp(node, 'colorAtPosition', props.colorAtPosition);
+        syncProp(node, 'showGamutReport', props.showGamutReport);
+        syncProp(node, 'simulateSrgbDisplay', props.simulateSrgbDisplay);
+        syncProp(node, 'gamutReport', props.gamutReport);
+        syncProp(node, 'getMappedValue', props.getMappedValue);
+        syncProp(node, 'getFallbackPair', props.getFallbackPair);
+        syncProp(node, 'required', props.required);
+        syncProp(node, 'clearable', props.clearable);
+        syncProp(node, 'resettable', props.resettable);
+        syncProp(node, 'devWarnings', props.devWarnings);
+        syncProp(node, 'emptyValue', props.emptyValue);
+        syncProp(node, 'emptyStart', props.emptyStart);
+        syncProp(node, 'placeholder', props.placeholder);
+        syncProp(node, 'clearLabel', props.clearLabel);
+        syncProp(node, 'resetLabel', props.resetLabel);
+        syncProp(node, 'resetValue', props.resetValue);
+        syncProp(node, 'errorMessage', props.errorMessage);
+        syncProp(node, 'validators', props.validators);
+        syncProp(node, 'submitFormat', props.submitFormat);
+        syncProp(node, 'includeAlphaInSubmit', props.includeAlphaInSubmit);
+        syncProp(node, 'changeTiming', props.changeTiming);
+        syncProp(node, 'name', props.name);
+        syncProp(node, 'readOnly', props.readOnly);
+        syncProp(node, 'formResetCallback', props.formResetCallback);
+        syncProp(node, 'formDisabledCallback', props.formDisabledCallback);
+        syncProp(
+          node,
+          'formStateRestoreCallback',
+          props.formStateRestoreCallback,
+        );
+        syncProp(node, 'clear', props.clear);
+        syncProp(node, 'reset', props.reset);
+        syncProp(node, 'setValue', props.setValue);
+        syncProp(node, 'applyStaged', props.applyStaged);
+        syncProp(node, 'discardStaged', props.discardStaged);
+        syncProp(node, 'checkValidity', props.checkValidity);
+        syncProp(node, 'reportValidity', props.reportValidity);
+        syncProp(node, 'setCustomValidity', props.setCustomValidity);
+        syncProp(node, 'markPristine', props.markPristine);
+        syncProp(node, 'markUntouched', props.markUntouched);
+        syncProp(node, 'hueLabel', props.hueLabel);
+        syncProp(node, 'ariaLabelledBy', props.ariaLabelledBy);
+        syncProp(node, 'alphaLabel', props.alphaLabel);
+        syncProp(node, 'formatAlphaText', props.formatAlphaText);
+        syncProp(node, 'getAxisElement', props.getAxisElement);
+        syncProp(node, 'areaMode', props.areaMode);
+        syncProp(node, 'areaLabel', props.areaLabel);
+        syncProp(node, 'colorNameMode', props.colorNameMode);
+        syncProp(node, 'valueTextFormat', props.valueTextFormat);
+        syncProp(node, 'valueTextOrder', props.valueTextOrder);
+        syncProp(node, 'colorNamer', props.colorNamer);
+        syncProp(node, 'getColorName', props.getColorName);
+        syncProp(node, 'auditContrast', props.auditContrast);
+        syncProp(node, 'onContrastAudit', props.onContrastAudit);
+        syncProp(node, 'showContrastAgainst', props.showContrastAgainst);
+        syncProp(node, 'runContrastAudit', props.runContrastAudit);
+        syncProp(node, 'validateOn', props.validateOn);
+        syncProp(node, 'errorMessages', props.errorMessages);
+        syncProp(node, 'onInvalidInput', props.onInvalidInput);
+        syncProp(node, 'announceChanges', props.announceChanges);
+        syncProp(node, 'announceDebounceMs', props.announceDebounceMs);
+        syncProp(node, 'announceProgrammatic', props.announceProgrammatic);
+        syncProp(node, 'onAnnounce', props.onAnnounce);
+        syncProp(node, 'announce', props.announce);
+        syncProp(node, 'verbosity', props.verbosity);
+        syncProp(node, 'persistVerbosity', props.persistVerbosity);
+        syncProp(node, 'setVerbosity', props.setVerbosity);
+        syncProp(node, 'keyboardStepPerAxis', props.keyboardStepPerAxis);
+        syncProp(node, 'fineStep', props.fineStep);
+        syncProp(node, 'wrapHue', props.wrapHue);
+        syncProp(node, 'onKeyStep', props.onKeyStep);
+        syncProp(node, 'pageStepPerAxis', props.pageStepPerAxis);
+        syncProp(node, 'homeEndAxisInArea', props.homeEndAxisInArea);
+        syncProp(node, 'areaCornerKeys', props.areaCornerKeys);
+        syncProp(node, 'onLocaleChange', props.onLocaleChange);
+        syncProp(node, 'focusRingStyle', props.focusRingStyle);
+        syncProp(node, 'forceFocusRing', props.forceFocusRing);
+        syncProp(node, 'forcedColorsStrategy', props.forcedColorsStrategy);
+        syncProp(node, 'forcedColorsEmulate', props.forcedColorsEmulate);
+        syncProp(node, 'contrast', props.contrast);
+        syncProp(node, 'onContrastModeChange', props.onContrastModeChange);
+        syncProp(node, 'reducedMotion', props.reducedMotion);
+        syncProp(node, 'animateThumb', props.animateThumb);
+        syncProp(node, 'minTargetSize', props.minTargetSize);
+        syncProp(node, 'auditTargets', props.auditTargets);
+        syncProp(node, 'initialFocus', props.initialFocus);
+        syncProp(node, 'returnFocus', props.returnFocus);
+        syncProp(node, 'triggerLabel', props.triggerLabel);
+        syncProp(node, 'inertBackground', props.inertBackground);
+        syncProp(node, 'tabOrder', props.tabOrder);
+        syncProp(node, 'onFocusEscapeAttempt', props.onFocusEscapeAttempt);
+        syncProp(node, 'closeOnBlur', props.closeOnBlur);
+        syncProp(node, 'clickToSet', props.clickToSet);
+        syncProp(node, 'showStepButtons', props.showStepButtons);
+        syncProp(node, 'stepButtonLabels', props.stepButtonLabels);
+        syncProp(node, 'stepRepeat', props.stepRepeat);
+        syncProp(node, 'pointerCancelBehavior', props.pointerCancelBehavior);
+        syncProp(node, 'swatchPattern', props.swatchPattern);
+        syncProp(node, 'swatchLabel', props.swatchLabel);
+        syncProp(node, 'onSwatchSelect', props.onSwatchSelect);
+        syncProp(node, 'selectionFollowsFocus', props.selectionFollowsFocus);
+        syncProp(node, 'close', props.close);
+        syncProp(node, 'apcaTargets', props.apcaTargets);
+        syncProp(node, 'apcaPolarityDisplay', props.apcaPolarityDisplay);
+        syncProp(node, 'harmonies', props.harmonies);
+        syncProp(node, 'harmonySpace', props.harmonySpace);
+        syncProp(node, 'analogousAngle', props.analogousAngle);
+        syncProp(node, 'analogousCount', props.analogousCount);
+        syncProp(node, 'tetradicVariant', props.tetradicVariant);
+        syncProp(node, 'tetradicOffset', props.tetradicOffset);
+        syncProp(node, 'colorScales', props.colorScales);
+        syncProp(node, 'scaleSteps', props.scaleSteps);
+        syncProp(node, 'scaleMixSpace', props.scaleMixSpace);
+        syncProp(node, 'swatchContrast', props.swatchContrast);
+        syncProp(node, 'swatchContrastLevel', props.swatchContrastLevel);
+        syncProp(node, 'swatchContrastFormat', props.swatchContrastFormat);
+        syncProp(node, 'cvdSimulation', props.cvdSimulation);
+        syncProp(node, 'cvdTypes', props.cvdTypes);
+        syncProp(node, 'cvdSeverity', props.cvdSeverity);
+        syncProp(node, 'cvdPaletteMode', props.cvdPaletteMode);
+        syncProp(node, 'cvdDistinctThreshold', props.cvdDistinctThreshold);
+        syncProp(node, 'announceContrast', props.announceContrast);
+        syncProp(node, 'announceDelay', props.announceDelay);
+        syncProp(node, 'messages', props.messages);
+        syncProp(node, 'eyedropper', props.eyedropper);
+        syncProp(node, 'eyedropperButtonLabel', props.eyedropperButtonLabel);
+        syncProp(node, 'eyedropperFallback', props.eyedropperFallback);
+        syncProp(
+          node,
+          'eyedropperFallbackSource',
+          props.eyedropperFallbackSource,
+        );
+        syncProp(
+          node,
+          'eyedropperUnsupportedText',
+          props.eyedropperUnsupportedText,
+        );
       },
       { flush: 'post' },
     );

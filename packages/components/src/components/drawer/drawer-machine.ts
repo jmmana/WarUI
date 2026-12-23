@@ -20,6 +20,39 @@ export interface WarDrawerMachine {
  * right one. With `transitionDuration` above zero the transition ends on its
  * own after that many milliseconds. `canClose` can veto a close.
  */
+/** Applies one drawer machine event and returns the resulting snapshot. */
+function applyMachineEvent(
+  event: WarDrawerMachineEvent,
+  snapshot: WarDrawerMachineSnapshot,
+  canClose: (() => boolean) | undefined,
+  set: (next: WarDrawerMachineSnapshot) => WarDrawerMachineSnapshot,
+  finishLater: () => void,
+): WarDrawerMachineSnapshot {
+  const { state } = snapshot;
+  const action =
+    event === 'TOGGLE'
+      ? state === 'closed' || state === 'closing'
+        ? 'OPEN'
+        : 'CLOSE'
+      : event;
+  if (action === 'OPEN' && (state === 'closed' || state === 'closing')) {
+    const next = set({ state: 'opening', blocked: false });
+    finishLater();
+    return next;
+  }
+  if (action === 'CLOSE' && (state === 'open' || state === 'opening')) {
+    if (canClose && !canClose()) return set({ state, blocked: true });
+    const next = set({ state: 'closing', blocked: false });
+    finishLater();
+    return next;
+  }
+  if (action === 'TRANSITION_END') {
+    if (state === 'opening') return set({ state: 'open', blocked: false });
+    if (state === 'closing') return set({ state: 'closed', blocked: false });
+  }
+  return snapshot;
+}
+
 export function createDrawerMachine(
   options: {
     transitionDuration?: number;
@@ -51,33 +84,7 @@ export function createDrawerMachine(
         listeners.delete(listener);
       };
     },
-    send(event) {
-      const { state } = snapshot;
-      const action =
-        event === 'TOGGLE'
-          ? state === 'closed' || state === 'closing'
-            ? 'OPEN'
-            : 'CLOSE'
-          : event;
-      if (action === 'OPEN' && (state === 'closed' || state === 'closing')) {
-        const next = set({ state: 'opening', blocked: false });
-        finishLater();
-        return next;
-      }
-      if (action === 'CLOSE' && (state === 'open' || state === 'opening')) {
-        if (options.canClose && !options.canClose())
-          return set({ state, blocked: true });
-        const next = set({ state: 'closing', blocked: false });
-        finishLater();
-        return next;
-      }
-      if (action === 'TRANSITION_END') {
-        if (state === 'opening') return set({ state: 'open', blocked: false });
-        if (state === 'closing')
-          return set({ state: 'closed', blocked: false });
-      }
-      return snapshot;
-    },
+    send: (event) => applyMachineEvent(event, snapshot, options.canClose, set, finishLater),
   };
   return machine;
 }
@@ -111,27 +118,9 @@ let counter = 0;
  * Headless drawer: state and the attributes and handlers each part needs, with
  * no markup or styles. Spread the props of each getter onto your own elements.
  */
-export function createDrawer(
-  options: WarDrawerHeadlessOptions = {},
-): WarDrawerHeadless {
-  counter += 1;
-  const id = options.id ?? `war-drawer-${counter}`;
-  const machine = createDrawerMachine(options);
-  const isOpen = (): boolean => {
-    const { state } = machine.getSnapshot();
-    return state === 'open' || state === 'opening';
-  };
+/** Builds ARIA and event prop getters for each headless drawer part. */
+function createDrawerPartGetters(id: string, options: WarDrawerHeadlessOptions, machine: WarDrawerMachine, isOpen: () => boolean) {
   return {
-    get state() {
-      return machine.getSnapshot();
-    },
-    get isOpen() {
-      return isOpen();
-    },
-    open: () => void machine.send('OPEN'),
-    close: () => void machine.send('CLOSE'),
-    toggle: () => void machine.send('TOGGLE'),
-    subscribe: (listener) => machine.subscribe(listener),
     getTriggerProps: () => ({
       'aria-haspopup': 'dialog',
       'aria-expanded': String(isOpen()),
@@ -164,5 +153,30 @@ export function createDrawer(
       hidden: machine.getSnapshot().state === 'closed',
       onclick: () => machine.send('CLOSE'),
     }),
+  };
+}
+
+export function createDrawer(
+  options: WarDrawerHeadlessOptions = {},
+): WarDrawerHeadless {
+  counter += 1;
+  const id = options.id ?? `war-drawer-${counter}`;
+  const machine = createDrawerMachine(options);
+  const isOpen = (): boolean => {
+    const { state } = machine.getSnapshot();
+    return state === 'open' || state === 'opening';
+  };
+  return {
+    get state() {
+      return machine.getSnapshot();
+    },
+    get isOpen() {
+      return isOpen();
+    },
+    open: () => void machine.send('OPEN'),
+    close: () => void machine.send('CLOSE'),
+    toggle: () => void machine.send('TOGGLE'),
+    subscribe: (listener) => machine.subscribe(listener),
+    ...createDrawerPartGetters(id, options, machine, isOpen),
   };
 }

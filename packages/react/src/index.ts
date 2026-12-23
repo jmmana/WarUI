@@ -16,9 +16,11 @@ export {
 export {
   WarDiagram,
   type WarDiagramHandle,
+  type WarDiagramPanels,
   type WarDiagramProps,
 } from './war-diagram.js';
 export { WarSpinner, type WarSpinnerProps } from './war-spinner.js';
+export { WarIconSvg, type WarIconSvgProps } from './war-icon-svg.js';
 export { useMasonry, type UseMasonryResult } from './use-masonry.js';
 export {
   useSpinner,
@@ -43,3 +45,17 @@ export {
   type WarToasterProviderProps,
 } from './use-toast.js';
 export { useAppBar, type WarAppBarRef } from './use-app-bar.js';
+export {
+  animate,
+  type AnimateOptions,
+  type AnimationHandle,
+} from '@warlockcode/warui-core/motion/animate';
+export { useReducedMotion } from './use-reduced-motion.js';
+export {
+  WarAnimatedNumber,
+  type WarAnimatedNumberProps,
+} from './war-animated-number.js';
+export {
+  WarAnimatedBeam,
+  type WarAnimatedBeamProps,
+} from './war-animated-beam.js';

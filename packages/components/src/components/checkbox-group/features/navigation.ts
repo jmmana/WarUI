@@ -19,6 +19,7 @@ const displayValue = (value: unknown): string =>
         ? ''
         : 'Option';
 
+/** Handles one key press on an option input: arrows, typeahead and range extension. */
 export function handle(
   host: WarCheckboxGroup,
   event: KeyboardEvent,
@@ -31,24 +32,7 @@ export function handle(
     h.roving &&
     ['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft'].includes(event.key)
   ) {
-    event.preventDefault();
-    const forward = h.textDirection === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
-    const direction = ['ArrowDown', forward].includes(event.key) ? 1 : -1;
-    const options = h
-      .flatten(h.visibleOptions(h.mappedOptions()))
-      .filter((item) => !h.isDisabled(item));
-    const current = options.findIndex((item) =>
-      Object.is(item.value, option.value),
-    );
-    const next = options.length
-      ? options[(current + direction + options.length) % options.length]
-      : undefined;
-    if (next) {
-      const nextIndex = h
-        .flatten(h.visibleOptions(h.mappedOptions()))
-        .findIndex((item) => Object.is(item.value, next.value));
-      inputs[nextIndex]?.focus();
-    }
+    moveFocus(h, event, option, inputs);
     return;
   }
   if (
@@ -58,31 +42,78 @@ export function handle(
     !event.metaKey &&
     !event.altKey
   ) {
-    h.typeahead += event.key.toLocaleLowerCase(h.localize.locale);
-    if (h.typeaheadTimer) clearTimeout(h.typeaheadTimer);
-    h.typeaheadTimer = setTimeout(() => {
-      h.typeahead = '';
-    }, 700);
-    const options = h.flatten(h.visibleOptions(h.mappedOptions()));
-    const start = options.findIndex((item) =>
-      Object.is(item.value, option.value),
-    );
-    for (let offset = 1; offset <= options.length; offset++) {
-      const candidateIndex = (start + offset) % options.length;
-      const candidate = options[candidateIndex];
-      if (
-        candidate &&
-        !h.isDisabled(candidate) &&
-        (candidate.label ?? displayValue(candidate.value))
-          .toLocaleLowerCase(h.localize.locale)
-          .startsWith(h.typeahead)
-      ) {
-        inputs[candidateIndex]?.focus();
-        break;
-      }
-    }
+    typeahead(h, event, option, inputs);
     return;
   }
+  extendRange(h, event, option, index);
+}
+
+/** Moves focus to the next or previous enabled option. */
+function moveFocus(
+  h: CheckboxGroupInternals,
+  event: KeyboardEvent,
+  option: WarCheckboxGroupOption,
+  inputs: HTMLInputElement[],
+): void {
+  event.preventDefault();
+  const forward = h.textDirection === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+  const direction = ['ArrowDown', forward].includes(event.key) ? 1 : -1;
+  const options = h
+    .flatten(h.visibleOptions(h.mappedOptions()))
+    .filter((item) => !h.isDisabled(item));
+  const current = options.findIndex((item) =>
+    Object.is(item.value, option.value),
+  );
+  const next = options.length
+    ? options[(current + direction + options.length) % options.length]
+    : undefined;
+  if (next) {
+    const nextIndex = h
+      .flatten(h.visibleOptions(h.mappedOptions()))
+      .findIndex((item) => Object.is(item.value, next.value));
+    inputs[nextIndex]?.focus();
+  }
+}
+
+/** Focuses the next option whose label starts with the typed characters. */
+function typeahead(
+  h: CheckboxGroupInternals,
+  event: KeyboardEvent,
+  option: WarCheckboxGroupOption,
+  inputs: HTMLInputElement[],
+): void {
+  h.typeahead += event.key.toLocaleLowerCase(h.localize.locale);
+  if (h.typeaheadTimer) clearTimeout(h.typeaheadTimer);
+  h.typeaheadTimer = setTimeout(() => {
+    h.typeahead = '';
+  }, 700);
+  const options = h.flatten(h.visibleOptions(h.mappedOptions()));
+  const start = options.findIndex((item) =>
+    Object.is(item.value, option.value),
+  );
+  for (let offset = 1; offset <= options.length; offset++) {
+    const candidateIndex = (start + offset) % options.length;
+    const candidate = options[candidateIndex];
+    if (
+      candidate &&
+      !h.isDisabled(candidate) &&
+      (candidate.label ?? displayValue(candidate.value))
+        .toLocaleLowerCase(h.localize.locale)
+        .startsWith(h.typeahead)
+    ) {
+      inputs[candidateIndex]?.focus();
+      break;
+    }
+  }
+}
+
+/** Extends the selection range with Shift and the arrow keys. */
+function extendRange(
+  h: CheckboxGroupInternals,
+  event: KeyboardEvent,
+  option: WarCheckboxGroupOption,
+  index: number,
+): void {
   if (
     !h.rangeSelect ||
     !event.shiftKey ||

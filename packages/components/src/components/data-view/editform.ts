@@ -183,41 +183,7 @@ export function renderEditorForm(
   const form = forms.get(host);
   const options = host.editing;
   if (!form || !options) return nothing;
-  const mode = options.editMode === 'dialog' ? 'dialog' : 'panel';
-  const title =
-    options.editorTitle?.(form.draft) ??
-    String(form.draft.name ?? form.draft.title ?? `Item ${String(form.key)}`);
-  const context: WarDataViewEditorContext = {
-    draft: form.draft,
-    save: () => saveEditorForm(host),
-    cancel: () => closeEditorForm(host, 'cancel'),
-  };
-  const body = options.editorTemplate
-    ? options.editorTemplate(context)
-    : html`${fieldsOf(host).map((entry, index) => {
-          const id = `war-form-${String(index)}`;
-          const error = form.errors.find((e) => e.field === entry.field);
-          return html`<label for=${id} part="edit-label"
-              >${entry.label ?? entry.field}</label
-            ><input
-              id=${id}
-              data-group=${entry.group ?? ''}
-              type=${entry.type ?? 'text'}
-              ?readonly=${entry.readOnly}
-              aria-invalid=${error ? 'true' : 'false'}
-              aria-describedby=${error ? `${id}-error` : ''}
-              .value=${String(form.draft[entry.field] ?? '')}
-              @input=${(event: Event) => {
-                const raw = (event.target as HTMLInputElement).value;
-                form.draft[entry.field] =
-                  entry.type === 'number' && raw !== '' ? Number(raw) : raw;
-              }}
-            />`;
-        })}<button type="button" data-save @click=${() => saveEditorForm(host)}>
-          Save</button
-        ><button type="button" data-cancel @click=${() => context.cancel()}>
-          Cancel
-        </button>`;
+  const { mode, context, title, body }: { mode: string; context: WarDataViewEditorContext; title: string; body: TemplateResult; } = computeMode(options, form, host);
   return html`<div
     part="edit-form"
     role=${mode === 'dialog' ? 'dialog' : 'region'}
@@ -264,3 +230,42 @@ registerDataViewFeatures({
       : base?.(host as never, key, field, initial);
   }) as never,
 });
+
+/** Computes mode for renderEditorForm. */
+function computeMode(options: WarDataViewEditing, form: Form, host: FormHost) {
+  const mode = options.editMode === 'dialog' ? 'dialog' : 'panel';
+  const title = options.editorTitle?.(form.draft) ??
+    String(form.draft.name ?? form.draft.title ?? `Item ${String(form.key)}`);
+  const context: WarDataViewEditorContext = {
+    draft: form.draft,
+    save: () => saveEditorForm(host),
+    cancel: () => closeEditorForm(host, 'cancel'),
+  };
+  const body = options.editorTemplate
+    ? options.editorTemplate(context)
+    : html`${fieldsOf(host).map((entry, index) => {
+      const id = `war-form-${String(index)}`;
+      const error = form.errors.find((e) => e.field === entry.field);
+      return html`<label for=${id} part="edit-label"
+              >${entry.label ?? entry.field}</label
+            ><input
+              id=${id}
+              data-group=${entry.group ?? ''}
+              type=${entry.type ?? 'text'}
+              ?readonly=${entry.readOnly}
+              aria-invalid=${error ? 'true' : 'false'}
+              aria-describedby=${error ? `${id}-error` : ''}
+              .value=${String(form.draft[entry.field] ?? '')}
+              @input=${(event: Event) => {
+          const raw = (event.target as HTMLInputElement).value;
+          form.draft[entry.field] =
+            entry.type === 'number' && raw !== '' ? Number(raw) : raw;
+        } }
+            />`;
+    })}<button type="button" data-save @click=${() => saveEditorForm(host)}>
+          Save</button
+        ><button type="button" data-cancel @click=${() => context.cancel()}>
+          Cancel
+        </button>`;
+  return { mode, context, title, body };
+}

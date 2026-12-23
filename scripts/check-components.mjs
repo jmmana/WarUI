@@ -1,5 +1,5 @@
 // Component weight checks: lazy leaks, undeclared features, orphan feature files, duplicate
-// function bodies and feature-default constants. Rules: CONTRIBUTING.md, "Component weight rules".
+// function bodies, unbalanced style braces, feature-default constants and naming of new/changed code (WARUI_BASE_REF, default origin/develop). Rules: CONTRIBUTING.md, "Component weight rules".
 //   node scripts/check-components.mjs                    all checks (run `tsc -b packages/components` first)
 //   node scripts/check-components.mjs --update-baseline  rewrite the duplicate baseline (see header of the JSON)
 //   node scripts/check-components.mjs --shrink-baseline  drop baseline entries that no longer duplicate
@@ -8,8 +8,12 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { checkDefaults } from './component-checks/defaults.mjs';
 import { compareBaseline, findDuplicates, shrink } from './component-checks/duplicates.mjs';
+import { findInternalsViolations } from './component-checks/internals.mjs';
 import { findUndeclared } from './component-checks/lazy-declared.mjs';
+import { checkNaming } from './component-checks/naming.mjs';
 import { findOrphans } from './component-checks/orphans.mjs';
+import { findUnbalancedStyles, KNOWN_UNBALANCED } from './component-checks/style-braces.mjs';
+import { reportViolations, runFileSizeCheck } from '../tools/file-size/run.mjs';
 
 const baselinePath = fileURLToPath(new URL('./component-checks/duplicates-baseline.json', import.meta.url));
 const empty = { orphans: [], undeclared: [], duplicates: {} };
@@ -59,6 +63,18 @@ if (staleLists.length) fail('baseline lists items that are fixed', staleLists, '
 
 const bad = checkDefaults();
 if (bad.length) fail('feature prop defaults must be inline literals', bad.map((d) => `${d.file}:${d.line} ${d.feature}.${d.prop}: ${d.reason}`), 'write [] / {} / the literal inline; never share or freeze a default');
+
+const braces = diff(findUnbalancedStyles(), KNOWN_UNBALANCED);
+if (braces.added.length) fail('css`` literal with unbalanced braces', braces.added, 'close every rule inside the same literal');
+if (braces.stale.length) fail('KNOWN_UNBALANCED lists files that are fixed', braces.stale, 'delete the entry in scripts/component-checks/style-braces.mjs');
+
+const direct = findInternalsViolations();
+if (direct.length) fail('direct ElementInternals calls (jsdom lacks these members)', direct, 'use the helpers in packages/components/src/functions/form/ (setInternalsFormValue, setInternalsValidity, isInternalsValid, handleInternalsReport, getCustomStates)');
+
+const naming = checkNaming();
+if (naming.length) fail('naming standard (CONTRIBUTING.md, unbreakable rule 4) in new or changed code', naming, 'rename to an approved verb + object, one function per file under functions/<area>/<kebab-name>.ts, full-word variables, one-line JSDoc');
+
+if (reportViolations(runFileSizeCheck(process.cwd()).violations)) failed++;
 
 const { added, stale } = compareBaseline(current, base.duplicates);
 if (added.length)

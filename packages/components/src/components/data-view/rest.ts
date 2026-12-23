@@ -37,50 +37,7 @@ export function createRestProvider(
       const params: Record<string, string> = {};
       const size = Number(query.pageSize);
       const index = Number(query.pageIndex);
-      if (Number.isFinite(size) && size > 0) {
-        if (options.paging === 'offset') {
-          params[names.offset] = String(
-            (Number.isFinite(index) ? index : 0) * size,
-          );
-          params[names.limit] = String(size);
-        } else {
-          params[names.page] = String(
-            (Number.isFinite(index) ? index : 0) + (options.pageBase ?? 1),
-          );
-          params[names.size] = String(size);
-        }
-      }
-      if (query.sort !== undefined)
-        params[names.sort] = JSON.stringify(query.sort);
-      if (query.filter !== undefined)
-        params[names.filter] = JSON.stringify(query.filter);
-      const text = serialize(params);
-      const url = text
-        ? `${options.url}${options.url.includes('?') ? '&' : '?'}${text}`
-        : options.url;
-      let request: WarDataViewRestRequest = {
-        url,
-        headers: { Accept: 'application/json', ...options.headers },
-        signal,
-      };
-      request = (await options.beforeRequest?.(request)) ?? request;
-      const response = await (options.fetch ?? fetch)(request.url, {
-        headers: request.headers,
-        signal,
-      });
-      await options.afterResponse?.(response);
-      if (!response.ok)
-        throw Object.assign(
-          new Error(`HTTP ${response.status} ${response.statusText}`.trim()),
-          { status: response.status, headers: response.headers },
-        );
-      const body: unknown = await response.json();
-      const items = read(body, options.itemsPath);
-      if (!Array.isArray(items))
-        throw Object.assign(
-          new Error(`No items array at "${options.itemsPath ?? ''}"`),
-          { code: 'schema' },
-        );
+      const { response, body, items }: { response: Response; body: unknown; items: unknown; } = await computeTextForLoad(size, options, params, names, index, query, serialize, signal);
       const header = options.totalHeader
         ? response.headers.get(options.totalHeader)
         : null;
@@ -92,4 +49,53 @@ export function createRestProvider(
       };
     },
   };
+}
+
+/** Computes text for load for load. */
+async function computeTextForLoad(size: number, options: WarDataViewRestOptions, params: Record<string, string>, names: { page: string; size: string; offset: string; limit: string; sort: string; filter: string; }, index: number, query: Readonly<Record<string, unknown>>, serialize: (params: Readonly<Record<string, string>>) => string, signal: AbortSignal) {
+  if (Number.isFinite(size) && size > 0) {
+    if (options.paging === 'offset') {
+      params[names.offset] = String(
+        (Number.isFinite(index) ? index : 0) * size
+      );
+      params[names.limit] = String(size);
+    } else {
+      params[names.page] = String(
+        (Number.isFinite(index) ? index : 0) + (options.pageBase ?? 1)
+      );
+      params[names.size] = String(size);
+    }
+  }
+  if (query.sort !== undefined)
+    params[names.sort] = JSON.stringify(query.sort);
+  if (query.filter !== undefined)
+    params[names.filter] = JSON.stringify(query.filter);
+  const text = serialize(params);
+  const url = text
+    ? `${options.url}${options.url.includes('?') ? '&' : '?'}${text}`
+    : options.url;
+  let request: WarDataViewRestRequest = {
+    url,
+    headers: { Accept: 'application/json', ...options.headers },
+    signal,
+  };
+  request = (await options.beforeRequest?.(request)) ?? request;
+  const response = await (options.fetch ?? fetch)(request.url, {
+    headers: request.headers,
+    signal,
+  });
+  await options.afterResponse?.(response);
+  if (!response.ok)
+    throw Object.assign(
+      new Error(`HTTP ${response.status} ${response.statusText}`.trim()),
+      { status: response.status, headers: response.headers }
+    );
+  const body: unknown = await response.json();
+  const items = read(body, options.itemsPath);
+  if (!Array.isArray(items))
+    throw Object.assign(
+      new Error(`No items array at "${options.itemsPath ?? ''}"`),
+      { code: 'schema' }
+    );
+  return { response, body, items };
 }

@@ -25,3 +25,29 @@ test('only binds the Vue emitter when the custom element declares an event', asy
   expect(code).toContain('setup(props, { attrs, slots })');
   expect(code).not.toContain('slots, emit');
 });
+
+test('binds the value key of an object detail in two-way wrappers', () => {
+  const read = (path: string) =>
+    readFileSync(new URL(path, import.meta.url), 'utf8');
+
+  expect(read('./generated/WarCodeEditor.ts')).toContain(
+    "emit('update:modelValue', event.detail.value)",
+  );
+  expect(read('../../angular/src/generated/WarCodeEditor.ts')).toContain(
+    '.detail.value;',
+  );
+  expect(
+    read('../../../dotnet/src/WarUI.Blazor/Generated/WarCodeEditor.razor.cs'),
+  ).toContain('detail.GetProperty("value").GetString()');
+
+  // The mind map's detail is the value itself, so no key is read.
+  expect(read('./generated/WarMindMap.ts')).toContain(
+    "emit('update:modelValue', event.detail);",
+  );
+  expect(read('../../angular/src/generated/WarMindMap.ts')).toContain(
+    'CustomEvent<WarMindMapTopic>).detail;',
+  );
+  expect(
+    read('../../../dotnet/src/WarUI.Blazor/Generated/WarMindMap.razor.cs'),
+  ).toContain('Value = detail.Clone();');
+});

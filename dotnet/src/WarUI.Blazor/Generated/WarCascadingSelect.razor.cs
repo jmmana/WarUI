@@ -17,6 +17,80 @@ public partial class WarCascadingSelect : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? LoadData { get; set; }
+    [Parameter] public JsonElement? RemoteSearch { get; set; }
+    [Parameter] public double? SearchDelay { get; set; }
+    [Parameter] public bool? Cache { get; set; }
+    [Parameter] public double? CacheTtl { get; set; }
+    [Parameter] public double? MaxConcurrent { get; set; }
+    [Parameter] public string? Mode { get; set; }
+    [Parameter] public bool? ResetOnChange { get; set; }
+    [Parameter] public bool? Virtualize { get; set; }
+    [Parameter] public double? RowHeight { get; set; }
+    [Parameter] public double? Overscan { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public string? Dir { get; set; }
+    [Parameter] public bool? MirrorArrows { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public bool? Announce { get; set; }
+    [Parameter] public string? BrandColor { get; set; }
+    [Parameter] public string? LabelLocale { get; set; }
+    [Parameter] public bool? TestMode { get; set; }
+    [Parameter] public JsonElement? Error { get; set; }
+    [Parameter] public JsonElement? EmptyTemplate { get; set; }
+    [Parameter] public JsonElement? ErrorTemplate { get; set; }
+    [Parameter] public JsonElement? OptionTemplate { get; set; }
+    [Parameter] public double? State { get; set; }
+    [Parameter] public string? Separator { get; set; }
+    [Parameter] public bool? Clearable { get; set; }
+    [Parameter] public bool? Required { get; set; }
+    [Parameter] public JsonElement? Validators { get; set; }
+    [Parameter] public string? Name { get; set; }
+    [Parameter] public bool? Disabled { get; set; }
+    [Parameter] public bool? ReadOnly { get; set; }
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public bool? Block { get; set; }
+    [Parameter] public string? Status { get; set; }
+    [Parameter] public string? StatusMessage { get; set; }
+    [Parameter] public bool? ShowPath { get; set; }
+    [Parameter] public string? DisplayMode { get; set; }
+    [Parameter] public JsonElement? DisplayRender { get; set; }
+    [Parameter] public JsonElement? FormatPath { get; set; }
+    [Parameter] public JsonElement? LevelFormat { get; set; }
+    [Parameter] public string? TagMode { get; set; }
+    [Parameter] public JsonElement? MaxTagCount { get; set; }
+    [Parameter] public bool? Truncate { get; set; }
+    [Parameter] public bool? Wrap { get; set; }
+    [Parameter] public JsonElement? MaxLines { get; set; }
+    [Parameter] public bool? ShowSearch { get; set; }
+    [Parameter] public bool? Highlight { get; set; }
+    [Parameter] public bool? IgnoreCase { get; set; }
+    [Parameter] public bool? IgnoreAccents { get; set; }
+    [Parameter] public bool? ResultPath { get; set; }
+    [Parameter] public string? ResultSeparator { get; set; }
+    [Parameter] public JsonElement? Filter { get; set; }
+    [Parameter] public bool? Fuzzy { get; set; }
+    [Parameter] public JsonElement? SearchFields { get; set; }
+    [Parameter] public bool? SearchLeavesOnly { get; set; }
+    [Parameter] public JsonElement? ResultLimit { get; set; }
+    [Parameter] public bool? SortResults { get; set; }
+    [Parameter] public bool? TypeAhead { get; set; }
+    [Parameter] public double? TypeAheadDelay { get; set; }
+    [Parameter] public double? PageSize { get; set; }
+    [Parameter] public bool? KeepSearch { get; set; }
+    [Parameter] public bool? SelectAllMatches { get; set; }
+    [Parameter] public string? EscapeBehavior { get; set; }
+    [Parameter] public string? EnterBehavior { get; set; }
+    [Parameter] public JsonElement? Keymap { get; set; }
+    [Parameter] public string? FocusModel { get; set; }
+    [Parameter] public string? FocusOnOpen { get; set; }
+    [Parameter] public bool? ReturnFocus { get; set; }
     [Parameter] public JsonElement? Options { get; set; }
     [Parameter] public JsonElement? FieldNames { get; set; }
     [Parameter] public JsonElement? LabelField { get; set; }
@@ -82,80 +156,6 @@ public partial class WarCascadingSelect : IAsyncDisposable
     [Parameter] public JsonElement? MaxSelected { get; set; }
     [Parameter] public bool? ShowSelectAll { get; set; }
     [Parameter] public JsonElement? ResolveValue { get; set; }
-    [Parameter] public string? Separator { get; set; }
-    [Parameter] public bool? Clearable { get; set; }
-    [Parameter] public bool? Required { get; set; }
-    [Parameter] public JsonElement? Validators { get; set; }
-    [Parameter] public string? Name { get; set; }
-    [Parameter] public bool? Disabled { get; set; }
-    [Parameter] public bool? ReadOnly { get; set; }
-    [Parameter] public string? Placeholder { get; set; }
-    [Parameter] public string? Label { get; set; }
-    [Parameter] public string? Size { get; set; }
-    [Parameter] public string? Variant { get; set; }
-    [Parameter] public bool? Block { get; set; }
-    [Parameter] public string? Status { get; set; }
-    [Parameter] public string? StatusMessage { get; set; }
-    [Parameter] public bool? ShowPath { get; set; }
-    [Parameter] public string? DisplayMode { get; set; }
-    [Parameter] public JsonElement? DisplayRender { get; set; }
-    [Parameter] public JsonElement? FormatPath { get; set; }
-    [Parameter] public JsonElement? LevelFormat { get; set; }
-    [Parameter] public string? TagMode { get; set; }
-    [Parameter] public JsonElement? MaxTagCount { get; set; }
-    [Parameter] public bool? Truncate { get; set; }
-    [Parameter] public bool? Wrap { get; set; }
-    [Parameter] public JsonElement? MaxLines { get; set; }
-    [Parameter] public bool? ShowSearch { get; set; }
-    [Parameter] public bool? Highlight { get; set; }
-    [Parameter] public bool? IgnoreCase { get; set; }
-    [Parameter] public bool? IgnoreAccents { get; set; }
-    [Parameter] public bool? ResultPath { get; set; }
-    [Parameter] public string? ResultSeparator { get; set; }
-    [Parameter] public JsonElement? Filter { get; set; }
-    [Parameter] public bool? Fuzzy { get; set; }
-    [Parameter] public JsonElement? SearchFields { get; set; }
-    [Parameter] public bool? SearchLeavesOnly { get; set; }
-    [Parameter] public JsonElement? ResultLimit { get; set; }
-    [Parameter] public bool? SortResults { get; set; }
-    [Parameter] public bool? TypeAhead { get; set; }
-    [Parameter] public double? TypeAheadDelay { get; set; }
-    [Parameter] public double? PageSize { get; set; }
-    [Parameter] public bool? KeepSearch { get; set; }
-    [Parameter] public bool? SelectAllMatches { get; set; }
-    [Parameter] public string? EscapeBehavior { get; set; }
-    [Parameter] public string? EnterBehavior { get; set; }
-    [Parameter] public JsonElement? Keymap { get; set; }
-    [Parameter] public string? FocusModel { get; set; }
-    [Parameter] public string? FocusOnOpen { get; set; }
-    [Parameter] public bool? ReturnFocus { get; set; }
-    [Parameter] public JsonElement? LoadData { get; set; }
-    [Parameter] public JsonElement? RemoteSearch { get; set; }
-    [Parameter] public double? SearchDelay { get; set; }
-    [Parameter] public bool? Cache { get; set; }
-    [Parameter] public double? CacheTtl { get; set; }
-    [Parameter] public double? MaxConcurrent { get; set; }
-    [Parameter] public string? Mode { get; set; }
-    [Parameter] public bool? ResetOnChange { get; set; }
-    [Parameter] public bool? Virtualize { get; set; }
-    [Parameter] public double? RowHeight { get; set; }
-    [Parameter] public double? Overscan { get; set; }
-    [Parameter] public JsonElement? Messages { get; set; }
-    [Parameter] public string? Locale { get; set; }
-    [Parameter] public string? Dir { get; set; }
-    [Parameter] public bool? MirrorArrows { get; set; }
-    [Parameter] public string? Theme { get; set; }
-    [Parameter] public string? Density { get; set; }
-    [Parameter] public string? Motion { get; set; }
-    [Parameter] public bool? Announce { get; set; }
-    [Parameter] public string? BrandColor { get; set; }
-    [Parameter] public string? LabelLocale { get; set; }
-    [Parameter] public bool? TestMode { get; set; }
-    [Parameter] public JsonElement? Error { get; set; }
-    [Parameter] public JsonElement? EmptyTemplate { get; set; }
-    [Parameter] public JsonElement? ErrorTemplate { get; set; }
-    [Parameter] public JsonElement? OptionTemplate { get; set; }
-    [Parameter] public double? State { get; set; }
     [Parameter] public JsonElement? Serialize { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnExpand { get; set; }
@@ -172,6 +172,62 @@ public partial class WarCascadingSelect : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["search-delay"] = SearchDelay,
+        ["cache"] = Cache,
+        ["cache-ttl"] = CacheTtl,
+        ["max-concurrent"] = MaxConcurrent,
+        ["mode"] = Mode,
+        ["reset-on-change"] = ResetOnChange,
+        ["virtualize"] = Virtualize,
+        ["row-height"] = RowHeight,
+        ["overscan"] = Overscan,
+        ["locale"] = Locale,
+        ["dir"] = Dir,
+        ["mirror-arrows"] = MirrorArrows,
+        ["theme"] = Theme,
+        ["density"] = Density,
+        ["motion"] = Motion,
+        ["announce"] = Announce,
+        ["brand-color"] = BrandColor,
+        ["test-mode"] = TestMode,
+        ["state"] = State,
+        ["separator"] = Separator,
+        ["clearable"] = Clearable,
+        ["required"] = Required,
+        ["name"] = Name,
+        ["disabled"] = Disabled,
+        ["readonly"] = ReadOnly,
+        ["placeholder"] = Placeholder,
+        ["label"] = Label,
+        ["size"] = Size,
+        ["variant"] = Variant,
+        ["block"] = Block,
+        ["status"] = Status,
+        ["status-message"] = StatusMessage,
+        ["show-path"] = ShowPath,
+        ["display-mode"] = DisplayMode,
+        ["tag-mode"] = TagMode,
+        ["truncate"] = Truncate,
+        ["wrap"] = Wrap,
+        ["show-search"] = ShowSearch,
+        ["highlight"] = Highlight,
+        ["ignore-case"] = IgnoreCase,
+        ["ignore-accents"] = IgnoreAccents,
+        ["result-path"] = ResultPath,
+        ["result-separator"] = ResultSeparator,
+        ["fuzzy"] = Fuzzy,
+        ["search-leaves-only"] = SearchLeavesOnly,
+        ["sort-results"] = SortResults,
+        ["type-ahead"] = TypeAhead,
+        ["type-ahead-delay"] = TypeAheadDelay,
+        ["page-size"] = PageSize,
+        ["keep-search"] = KeepSearch,
+        ["select-all-matches"] = SelectAllMatches,
+        ["escape-behavior"] = EscapeBehavior,
+        ["enter-behavior"] = EnterBehavior,
+        ["focus-model"] = FocusModel,
+        ["focus-on-open"] = FocusOnOpen,
+        ["return-focus"] = ReturnFocus,
         ["id-field"] = IdField,
         ["parent-field"] = ParentField,
         ["group-by"] = GroupBy,
@@ -215,62 +271,6 @@ public partial class WarCascadingSelect : IAsyncDisposable
         ["multiple"] = Multiple,
         ["check-strictly"] = CheckStrictly,
         ["show-select-all"] = ShowSelectAll,
-        ["separator"] = Separator,
-        ["clearable"] = Clearable,
-        ["required"] = Required,
-        ["name"] = Name,
-        ["disabled"] = Disabled,
-        ["readonly"] = ReadOnly,
-        ["placeholder"] = Placeholder,
-        ["label"] = Label,
-        ["size"] = Size,
-        ["variant"] = Variant,
-        ["block"] = Block,
-        ["status"] = Status,
-        ["status-message"] = StatusMessage,
-        ["show-path"] = ShowPath,
-        ["display-mode"] = DisplayMode,
-        ["tag-mode"] = TagMode,
-        ["truncate"] = Truncate,
-        ["wrap"] = Wrap,
-        ["show-search"] = ShowSearch,
-        ["highlight"] = Highlight,
-        ["ignore-case"] = IgnoreCase,
-        ["ignore-accents"] = IgnoreAccents,
-        ["result-path"] = ResultPath,
-        ["result-separator"] = ResultSeparator,
-        ["fuzzy"] = Fuzzy,
-        ["search-leaves-only"] = SearchLeavesOnly,
-        ["sort-results"] = SortResults,
-        ["type-ahead"] = TypeAhead,
-        ["type-ahead-delay"] = TypeAheadDelay,
-        ["page-size"] = PageSize,
-        ["keep-search"] = KeepSearch,
-        ["select-all-matches"] = SelectAllMatches,
-        ["escape-behavior"] = EscapeBehavior,
-        ["enter-behavior"] = EnterBehavior,
-        ["focus-model"] = FocusModel,
-        ["focus-on-open"] = FocusOnOpen,
-        ["return-focus"] = ReturnFocus,
-        ["search-delay"] = SearchDelay,
-        ["cache"] = Cache,
-        ["cache-ttl"] = CacheTtl,
-        ["max-concurrent"] = MaxConcurrent,
-        ["mode"] = Mode,
-        ["reset-on-change"] = ResetOnChange,
-        ["virtualize"] = Virtualize,
-        ["row-height"] = RowHeight,
-        ["overscan"] = Overscan,
-        ["locale"] = Locale,
-        ["dir"] = Dir,
-        ["mirror-arrows"] = MirrorArrows,
-        ["theme"] = Theme,
-        ["density"] = Density,
-        ["motion"] = Motion,
-        ["announce"] = Announce,
-        ["brand-color"] = BrandColor,
-        ["test-mode"] = TestMode,
-        ["state"] = State,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -295,6 +295,80 @@ public partial class WarCascadingSelect : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["loadData"] = LoadData,
+            ["remoteSearch"] = RemoteSearch,
+            ["searchDelay"] = SearchDelay,
+            ["cache"] = Cache,
+            ["cacheTtl"] = CacheTtl,
+            ["maxConcurrent"] = MaxConcurrent,
+            ["mode"] = Mode,
+            ["resetOnChange"] = ResetOnChange,
+            ["virtualize"] = Virtualize,
+            ["rowHeight"] = RowHeight,
+            ["overscan"] = Overscan,
+            ["messages"] = Messages,
+            ["locale"] = Locale,
+            ["dir"] = Dir,
+            ["mirrorArrows"] = MirrorArrows,
+            ["theme"] = Theme,
+            ["density"] = Density,
+            ["motion"] = Motion,
+            ["announce"] = Announce,
+            ["brandColor"] = BrandColor,
+            ["labelLocale"] = LabelLocale,
+            ["testMode"] = TestMode,
+            ["error"] = Error,
+            ["emptyTemplate"] = EmptyTemplate,
+            ["errorTemplate"] = ErrorTemplate,
+            ["optionTemplate"] = OptionTemplate,
+            ["state"] = State,
+            ["separator"] = Separator,
+            ["clearable"] = Clearable,
+            ["required"] = Required,
+            ["validators"] = Validators,
+            ["name"] = Name,
+            ["disabled"] = Disabled,
+            ["readOnly"] = ReadOnly,
+            ["placeholder"] = Placeholder,
+            ["label"] = Label,
+            ["size"] = Size,
+            ["variant"] = Variant,
+            ["block"] = Block,
+            ["status"] = Status,
+            ["statusMessage"] = StatusMessage,
+            ["showPath"] = ShowPath,
+            ["displayMode"] = DisplayMode,
+            ["displayRender"] = DisplayRender,
+            ["formatPath"] = FormatPath,
+            ["levelFormat"] = LevelFormat,
+            ["tagMode"] = TagMode,
+            ["maxTagCount"] = MaxTagCount,
+            ["truncate"] = Truncate,
+            ["wrap"] = Wrap,
+            ["maxLines"] = MaxLines,
+            ["showSearch"] = ShowSearch,
+            ["highlight"] = Highlight,
+            ["ignoreCase"] = IgnoreCase,
+            ["ignoreAccents"] = IgnoreAccents,
+            ["resultPath"] = ResultPath,
+            ["resultSeparator"] = ResultSeparator,
+            ["filter"] = Filter,
+            ["fuzzy"] = Fuzzy,
+            ["searchFields"] = SearchFields,
+            ["searchLeavesOnly"] = SearchLeavesOnly,
+            ["resultLimit"] = ResultLimit,
+            ["sortResults"] = SortResults,
+            ["typeAhead"] = TypeAhead,
+            ["typeAheadDelay"] = TypeAheadDelay,
+            ["pageSize"] = PageSize,
+            ["keepSearch"] = KeepSearch,
+            ["selectAllMatches"] = SelectAllMatches,
+            ["escapeBehavior"] = EscapeBehavior,
+            ["enterBehavior"] = EnterBehavior,
+            ["keymap"] = Keymap,
+            ["focusModel"] = FocusModel,
+            ["focusOnOpen"] = FocusOnOpen,
+            ["returnFocus"] = ReturnFocus,
             ["options"] = Options,
             ["fieldNames"] = FieldNames,
             ["labelField"] = LabelField,
@@ -360,80 +434,6 @@ public partial class WarCascadingSelect : IAsyncDisposable
             ["maxSelected"] = MaxSelected,
             ["showSelectAll"] = ShowSelectAll,
             ["resolveValue"] = ResolveValue,
-            ["separator"] = Separator,
-            ["clearable"] = Clearable,
-            ["required"] = Required,
-            ["validators"] = Validators,
-            ["name"] = Name,
-            ["disabled"] = Disabled,
-            ["readOnly"] = ReadOnly,
-            ["placeholder"] = Placeholder,
-            ["label"] = Label,
-            ["size"] = Size,
-            ["variant"] = Variant,
-            ["block"] = Block,
-            ["status"] = Status,
-            ["statusMessage"] = StatusMessage,
-            ["showPath"] = ShowPath,
-            ["displayMode"] = DisplayMode,
-            ["displayRender"] = DisplayRender,
-            ["formatPath"] = FormatPath,
-            ["levelFormat"] = LevelFormat,
-            ["tagMode"] = TagMode,
-            ["maxTagCount"] = MaxTagCount,
-            ["truncate"] = Truncate,
-            ["wrap"] = Wrap,
-            ["maxLines"] = MaxLines,
-            ["showSearch"] = ShowSearch,
-            ["highlight"] = Highlight,
-            ["ignoreCase"] = IgnoreCase,
-            ["ignoreAccents"] = IgnoreAccents,
-            ["resultPath"] = ResultPath,
-            ["resultSeparator"] = ResultSeparator,
-            ["filter"] = Filter,
-            ["fuzzy"] = Fuzzy,
-            ["searchFields"] = SearchFields,
-            ["searchLeavesOnly"] = SearchLeavesOnly,
-            ["resultLimit"] = ResultLimit,
-            ["sortResults"] = SortResults,
-            ["typeAhead"] = TypeAhead,
-            ["typeAheadDelay"] = TypeAheadDelay,
-            ["pageSize"] = PageSize,
-            ["keepSearch"] = KeepSearch,
-            ["selectAllMatches"] = SelectAllMatches,
-            ["escapeBehavior"] = EscapeBehavior,
-            ["enterBehavior"] = EnterBehavior,
-            ["keymap"] = Keymap,
-            ["focusModel"] = FocusModel,
-            ["focusOnOpen"] = FocusOnOpen,
-            ["returnFocus"] = ReturnFocus,
-            ["loadData"] = LoadData,
-            ["remoteSearch"] = RemoteSearch,
-            ["searchDelay"] = SearchDelay,
-            ["cache"] = Cache,
-            ["cacheTtl"] = CacheTtl,
-            ["maxConcurrent"] = MaxConcurrent,
-            ["mode"] = Mode,
-            ["resetOnChange"] = ResetOnChange,
-            ["virtualize"] = Virtualize,
-            ["rowHeight"] = RowHeight,
-            ["overscan"] = Overscan,
-            ["messages"] = Messages,
-            ["locale"] = Locale,
-            ["dir"] = Dir,
-            ["mirrorArrows"] = MirrorArrows,
-            ["theme"] = Theme,
-            ["density"] = Density,
-            ["motion"] = Motion,
-            ["announce"] = Announce,
-            ["brandColor"] = BrandColor,
-            ["labelLocale"] = LabelLocale,
-            ["testMode"] = TestMode,
-            ["error"] = Error,
-            ["emptyTemplate"] = EmptyTemplate,
-            ["errorTemplate"] = ErrorTemplate,
-            ["optionTemplate"] = OptionTemplate,
-            ["state"] = State,
             ["serialize"] = Serialize,
         });
     }

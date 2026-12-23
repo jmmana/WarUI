@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
@@ -23,6 +24,8 @@ type NativeElement = HTMLElement & {
   name?: string;
   label?: string;
   disabled?: boolean;
+  state?: 'unchecked' | 'indeterminate' | 'checked' | undefined;
+  indeterminate?: boolean;
   readOnly?: boolean;
   invalid?: boolean;
   required?: boolean;
@@ -38,7 +41,10 @@ type NativeElement = HTMLElement & {
   validationTiming?: 'onChange' | 'onBlur' | 'onSubmit';
   description?: string;
   showRequiredIndicator?: boolean;
-  errorShown?: boolean;
+  animated?: boolean;
+  transitionDuration?: number;
+  showStateBadge?: boolean;
+  trackHistory?: boolean;
   announceChanges?: boolean;
   announcementFormatter?:
     | ((
@@ -50,7 +56,6 @@ type NativeElement = HTMLElement & {
   indeterminateLabel?: string;
   checkedLabel?: string;
   respectReducedMotion?: boolean;
-  announcement?: string;
   theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
   density?: 'compact' | 'comfortable' | 'spacious';
   checkedIcon?: string;
@@ -58,12 +63,8 @@ type NativeElement = HTMLElement & {
   labelPosition?: 'end' | 'start';
   labelAlign?: 'center' | 'top';
   variant?: 'default' | 'accent' | 'subtle';
-  animated?: boolean;
-  transitionDuration?: number;
-  showStateBadge?: boolean;
-  trackHistory?: boolean;
-  state?: 'unchecked' | 'indeterminate' | 'checked' | undefined;
-  indeterminate?: boolean;
+  announcement?: string;
+  errorShown?: boolean;
   value?: string;
 };
 
@@ -100,6 +101,10 @@ export class WarTriStateCheckbox implements ControlValueAccessor {
   readonly name = input<string>();
   readonly label = input<string>();
   readonly disabled = input<boolean>();
+  readonly state = input<
+    'unchecked' | 'indeterminate' | 'checked' | undefined
+  >();
+  readonly indeterminate = input<boolean>();
   readonly readOnly = input<boolean>();
   readonly invalid = input<boolean>();
   readonly required = input<boolean>();
@@ -116,7 +121,10 @@ export class WarTriStateCheckbox implements ControlValueAccessor {
   readonly validationTiming = input<'onChange' | 'onBlur' | 'onSubmit'>();
   readonly description = input<string>();
   readonly showRequiredIndicator = input<boolean>();
-  readonly errorShown = input<boolean>();
+  readonly animated = input<boolean>();
+  readonly transitionDuration = input<number>();
+  readonly showStateBadge = input<boolean>();
+  readonly trackHistory = input<boolean>();
   readonly announceChanges = input<boolean>();
   readonly announcementFormatter = input<
     | ((
@@ -129,7 +137,6 @@ export class WarTriStateCheckbox implements ControlValueAccessor {
   readonly indeterminateLabel = input<string>();
   readonly checkedLabel = input<string>();
   readonly respectReducedMotion = input<boolean>();
-  readonly announcement = input<string>();
   readonly theme = input<'auto' | 'light' | 'dark' | 'high-contrast'>();
   readonly density = input<'compact' | 'comfortable' | 'spacious'>();
   readonly checkedIcon = input<string>();
@@ -137,14 +144,8 @@ export class WarTriStateCheckbox implements ControlValueAccessor {
   readonly labelPosition = input<'end' | 'start'>();
   readonly labelAlign = input<'center' | 'top'>();
   readonly variant = input<'default' | 'accent' | 'subtle'>();
-  readonly animated = input<boolean>();
-  readonly transitionDuration = input<number>();
-  readonly showStateBadge = input<boolean>();
-  readonly trackHistory = input<boolean>();
-  readonly state = input<
-    'unchecked' | 'indeterminate' | 'checked' | undefined
-  >();
-  readonly indeterminate = input<boolean>();
+  readonly announcement = input<string>();
+  readonly errorShown = input<boolean>();
   readonly value = input<string>();
   readonly change = output<
     CustomEvent<{
@@ -173,106 +174,65 @@ export class WarTriStateCheckbox implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const defaultState = this.defaultState();
-      if (defaultState !== undefined) control.defaultState = defaultState;
-      const cycleOrder = this.cycleOrder();
-      if (cycleOrder !== undefined) control.cycleOrder = cycleOrder;
-      const skipIndeterminateOnClick = this.skipIndeterminateOnClick();
-      if (skipIndeterminateOnClick !== undefined)
-        control.skipIndeterminateOnClick = skipIndeterminateOnClick;
-      const indeterminateTargetState = this.indeterminateTargetState();
-      if (indeterminateTargetState !== undefined)
-        control.indeterminateTargetState = indeterminateTargetState;
-      const checkedValue = this.checkedValue();
-      if (checkedValue !== undefined) control.checkedValue = checkedValue;
-      const indeterminateValue = this.indeterminateValue();
-      if (indeterminateValue !== undefined)
-        control.indeterminateValue = indeterminateValue;
-      const uncheckedValue = this.uncheckedValue();
-      if (uncheckedValue !== undefined) control.uncheckedValue = uncheckedValue;
-      const name = this.name();
-      if (name !== undefined) control.name = name;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const disabled = this.disabled() || this.formDisabled();
-      if (disabled !== undefined) control.disabled = disabled;
-      const readOnly = this.readOnly();
-      if (readOnly !== undefined) control.readOnly = readOnly;
-      const invalid = this.invalid();
-      if (invalid !== undefined) control.invalid = invalid;
-      const required = this.required();
-      if (required !== undefined) control.required = required;
-      const allowIndeterminateAsValid = this.allowIndeterminateAsValid();
-      if (allowIndeterminateAsValid !== undefined)
-        control.allowIndeterminateAsValid = allowIndeterminateAsValid;
-      const submitWhenIndeterminate = this.submitWhenIndeterminate();
-      if (submitWhenIndeterminate !== undefined)
-        control.submitWhenIndeterminate = submitWhenIndeterminate;
-      const submitWhenUnchecked = this.submitWhenUnchecked();
-      if (submitWhenUnchecked !== undefined)
-        control.submitWhenUnchecked = submitWhenUnchecked;
-      const validator = this.validator();
-      if (validator !== undefined) control.validator = validator;
-      const errorMessage = this.errorMessage();
-      if (errorMessage !== undefined) control.errorMessage = errorMessage;
-      const validationTiming = this.validationTiming();
-      if (validationTiming !== undefined)
-        control.validationTiming = validationTiming;
-      const description = this.description();
-      if (description !== undefined) control.description = description;
-      const showRequiredIndicator = this.showRequiredIndicator();
-      if (showRequiredIndicator !== undefined)
-        control.showRequiredIndicator = showRequiredIndicator;
-      const errorShown = this.errorShown();
-      if (errorShown !== undefined) control.errorShown = errorShown;
-      const announceChanges = this.announceChanges();
-      if (announceChanges !== undefined)
-        control.announceChanges = announceChanges;
-      const announcementFormatter = this.announcementFormatter();
-      if (announcementFormatter !== undefined)
-        control.announcementFormatter = announcementFormatter;
-      const uncheckedLabel = this.uncheckedLabel();
-      if (uncheckedLabel !== undefined) control.uncheckedLabel = uncheckedLabel;
-      const indeterminateLabel = this.indeterminateLabel();
-      if (indeterminateLabel !== undefined)
-        control.indeterminateLabel = indeterminateLabel;
-      const checkedLabel = this.checkedLabel();
-      if (checkedLabel !== undefined) control.checkedLabel = checkedLabel;
-      const respectReducedMotion = this.respectReducedMotion();
-      if (respectReducedMotion !== undefined)
-        control.respectReducedMotion = respectReducedMotion;
-      const announcement = this.announcement();
-      if (announcement !== undefined) control.announcement = announcement;
-      const theme = this.theme();
-      if (theme !== undefined) control.theme = theme;
-      const density = this.density();
-      if (density !== undefined) control.density = density;
-      const checkedIcon = this.checkedIcon();
-      if (checkedIcon !== undefined) control.checkedIcon = checkedIcon;
-      const indeterminateIcon = this.indeterminateIcon();
-      if (indeterminateIcon !== undefined)
-        control.indeterminateIcon = indeterminateIcon;
-      const labelPosition = this.labelPosition();
-      if (labelPosition !== undefined) control.labelPosition = labelPosition;
-      const labelAlign = this.labelAlign();
-      if (labelAlign !== undefined) control.labelAlign = labelAlign;
-      const variant = this.variant();
-      if (variant !== undefined) control.variant = variant;
-      const animated = this.animated();
-      if (animated !== undefined) control.animated = animated;
-      const transitionDuration = this.transitionDuration();
-      if (transitionDuration !== undefined)
-        control.transitionDuration = transitionDuration;
-      const showStateBadge = this.showStateBadge();
-      if (showStateBadge !== undefined) control.showStateBadge = showStateBadge;
-      const trackHistory = this.trackHistory();
-      if (trackHistory !== undefined) control.trackHistory = trackHistory;
-      const state = this.state();
-      if (state !== undefined) control.state = state;
-      const indeterminate = this.indeterminate();
-      if (indeterminate !== undefined) control.indeterminate = indeterminate;
-      const value = this.value() ?? this.formValue();
-      if (value !== undefined) control.value = value;
+      syncProp(control, 'defaultState', this.defaultState());
+      syncProp(control, 'cycleOrder', this.cycleOrder());
+      syncProp(
+        control,
+        'skipIndeterminateOnClick',
+        this.skipIndeterminateOnClick(),
+      );
+      syncProp(
+        control,
+        'indeterminateTargetState',
+        this.indeterminateTargetState(),
+      );
+      syncProp(control, 'checkedValue', this.checkedValue());
+      syncProp(control, 'indeterminateValue', this.indeterminateValue());
+      syncProp(control, 'uncheckedValue', this.uncheckedValue());
+      syncProp(control, 'name', this.name());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'disabled', this.disabled() || this.formDisabled());
+      syncProp(control, 'state', this.state());
+      syncProp(control, 'indeterminate', this.indeterminate());
+      syncProp(control, 'readOnly', this.readOnly());
+      syncProp(control, 'invalid', this.invalid());
+      syncProp(control, 'required', this.required());
+      syncProp(
+        control,
+        'allowIndeterminateAsValid',
+        this.allowIndeterminateAsValid(),
+      );
+      syncProp(
+        control,
+        'submitWhenIndeterminate',
+        this.submitWhenIndeterminate(),
+      );
+      syncProp(control, 'submitWhenUnchecked', this.submitWhenUnchecked());
+      syncProp(control, 'validator', this.validator());
+      syncProp(control, 'errorMessage', this.errorMessage());
+      syncProp(control, 'validationTiming', this.validationTiming());
+      syncProp(control, 'description', this.description());
+      syncProp(control, 'showRequiredIndicator', this.showRequiredIndicator());
+      syncProp(control, 'animated', this.animated());
+      syncProp(control, 'transitionDuration', this.transitionDuration());
+      syncProp(control, 'showStateBadge', this.showStateBadge());
+      syncProp(control, 'trackHistory', this.trackHistory());
+      syncProp(control, 'announceChanges', this.announceChanges());
+      syncProp(control, 'announcementFormatter', this.announcementFormatter());
+      syncProp(control, 'uncheckedLabel', this.uncheckedLabel());
+      syncProp(control, 'indeterminateLabel', this.indeterminateLabel());
+      syncProp(control, 'checkedLabel', this.checkedLabel());
+      syncProp(control, 'respectReducedMotion', this.respectReducedMotion());
+      syncProp(control, 'theme', this.theme());
+      syncProp(control, 'density', this.density());
+      syncProp(control, 'checkedIcon', this.checkedIcon());
+      syncProp(control, 'indeterminateIcon', this.indeterminateIcon());
+      syncProp(control, 'labelPosition', this.labelPosition());
+      syncProp(control, 'labelAlign', this.labelAlign());
+      syncProp(control, 'variant', this.variant());
+      syncProp(control, 'announcement', this.announcement());
+      syncProp(control, 'errorShown', this.errorShown());
+      syncProp(control, 'value', this.value() ?? this.formValue());
     });
   }
 

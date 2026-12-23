@@ -22,6 +22,7 @@ import type {
   WarOrgChartShape,
   WarOrgChartSummaryItem,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -31,31 +32,29 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
-  idField?: string;
-  parentField?: string;
-  titleField?: string;
-  photoField?: string;
-  badgeField?: string;
-  vacantField?: string;
-  tagsField?: string;
-  hasChildrenField?: string;
-  rollupField?: string;
-  colorBy?: string;
-  keyFn?: ((record: unknown, index: number) => string) | undefined;
-  virtualRoot?: string;
-  links?: WarOrgChartLink[] | undefined;
-  fields?: string[] | undefined;
-  nodeTemplate?: ((record: unknown) => string[]) | undefined;
-  loadChildren?: ((record: unknown) => Promise<unknown[]>) | undefined;
-  highlightRules?: WarOrgChartRule[] | undefined;
-  layoutOverride?: Record<string, WarOrgChartChildLayout> | undefined;
-  levelNames?: string[] | undefined;
-  orientation?: WarOrgChartOrientation;
-  siblingGap?: number;
-  levelGap?: number;
-  nodeWidth?: number;
-  nodeHeight?: number;
-  sizeMode?: 'fixed' | 'content';
+  labelField?: string;
+  legend?: WarChartLegendPosition;
+  height?: number;
+  searchFields?: string[];
+  treeKeys?: boolean;
+  keymap?: Partial<WarOrgChartKeymap> | undefined;
+  assistantField?: string;
+  groupField?: string;
+  summary?: boolean;
+  summaryItems?: WarOrgChartSummaryItem[] | undefined;
+  successors?: Record<string, string[]> | undefined;
+  detailPanel?: boolean;
+  actions?: WarOrgChartAction[] | undefined;
+  layoutMode?: 'tree' | 'radial';
+  detailTemplate?: ((record: unknown) => string[]) | undefined;
+  inlineEdit?: boolean;
+  nodeActions?: boolean;
+  tableView?: boolean;
+  tableColumns?: string[] | undefined;
+  tableSort?: { field: string; dir: 'asc' | 'desc' } | undefined;
+  tableFilter?: string;
+  lineHeight?: number | undefined;
+  writingMode?: WarChartWritingMode;
   childLayout?: WarOrgChartChildLayout;
   parentAlign?: WarOrgChartParentAlign;
   connectorStyle?: WarOrgChartConnectorStyle;
@@ -81,29 +80,48 @@ type NativeElement = HTMLElement & {
   tagFilter?: string;
   filters?: Record<string, unknown> | undefined;
   filterMode?: WarOrgChartFilterMode;
-  searchFields?: string[];
-  treeKeys?: boolean;
-  keymap?: Partial<WarOrgChartKeymap> | undefined;
-  assistantField?: string;
-  groupField?: string;
-  summary?: boolean;
-  summaryItems?: WarOrgChartSummaryItem[] | undefined;
-  successors?: Record<string, string[]> | undefined;
-  detailPanel?: boolean;
-  detailTemplate?: ((record: unknown) => string[]) | undefined;
-  actions?: WarOrgChartAction[] | undefined;
-  layoutMode?: 'tree' | 'radial';
-  inlineEdit?: boolean;
-  nodeActions?: boolean;
-  tableView?: boolean;
-  tableColumns?: string[] | undefined;
-  tableSort?: { field: string; dir: 'asc' | 'desc' } | undefined;
-  tableFilter?: string;
-  lineHeight?: number | undefined;
-  labelField?: string;
-  writingMode?: WarChartWritingMode;
-  legend?: WarChartLegendPosition;
-  height?: number;
+  idField?: string;
+  parentField?: string;
+  titleField?: string;
+  photoField?: string;
+  badgeField?: string;
+  vacantField?: string;
+  tagsField?: string;
+  hasChildrenField?: string;
+  rollupField?: string;
+  colorBy?: string;
+  keyFn?: ((record: unknown, index: number) => string) | undefined;
+  virtualRoot?: string;
+  links?: WarOrgChartLink[] | undefined;
+  fields?: string[] | undefined;
+  nodeTemplate?: ((record: unknown) => string[]) | undefined;
+  loadChildren?: ((record: unknown) => Promise<unknown[]>) | undefined;
+  highlightRules?: WarOrgChartRule[] | undefined;
+  layoutOverride?: Record<string, WarOrgChartChildLayout> | undefined;
+  levelNames?: string[] | undefined;
+  orientation?: WarOrgChartOrientation;
+  siblingGap?: number;
+  levelGap?: number;
+  nodeWidth?: number;
+  nodeHeight?: number;
+  sizeMode?: 'fixed' | 'content';
+  frame?: number;
+  frameDuration?: number;
+  compareData?: unknown[] | undefined;
+  unit?: string;
+  valueFormat?: Intl.NumberFormatOptions | undefined;
+  formatter?: ((value: number) => string) | undefined;
+  locale?: string;
+  messages?: Partial<WarChartMessages> | undefined;
+  theme?: WarChartTheme | '';
+  density?: 'compact' | 'normal' | 'comfortable' | '';
+  noAnimation?: boolean;
+  duration?: number;
+  stagger?: number;
+  patterns?: boolean;
+  gradient?: boolean;
+  exportName?: string;
+  lazy?: boolean;
   data?: unknown[];
   valueField?: string;
   colorField?: string;
@@ -134,29 +152,82 @@ type NativeElement = HTMLElement & {
   emptyText?: string;
   source?: ((signal: AbortSignal) => Promise<unknown[]>) | undefined;
   frames?: WarChartFrame[] | undefined;
-  frame?: number;
-  frameDuration?: number;
-  compareData?: unknown[] | undefined;
-  unit?: string;
-  valueFormat?: Intl.NumberFormatOptions | undefined;
-  formatter?: ((value: number) => string) | undefined;
-  locale?: string;
-  messages?: Partial<WarChartMessages> | undefined;
-  theme?: WarChartTheme | '';
-  density?: 'compact' | 'normal' | 'comfortable' | '';
-  noAnimation?: boolean;
-  duration?: number;
-  stagger?: number;
-  patterns?: boolean;
-  gradient?: boolean;
-  exportName?: string;
-  lazy?: boolean;
 };
 
 export const WarOrgChart = defineComponent({
   name: 'WarOrgChart',
   inheritAttrs: false,
   props: {
+    labelField: String,
+    legend: { type: null as unknown as PropType<WarChartLegendPosition> },
+    height: Number,
+    searchFields: { type: null as unknown as PropType<string[]> },
+    treeKeys: { type: Boolean, default: undefined },
+    keymap: {
+      type: null as unknown as PropType<Partial<WarOrgChartKeymap> | undefined>,
+    },
+    assistantField: String,
+    groupField: String,
+    summary: { type: Boolean, default: undefined },
+    summaryItems: {
+      type: null as unknown as PropType<WarOrgChartSummaryItem[] | undefined>,
+    },
+    successors: {
+      type: null as unknown as PropType<Record<string, string[]> | undefined>,
+    },
+    detailPanel: { type: Boolean, default: undefined },
+    actions: {
+      type: null as unknown as PropType<WarOrgChartAction[] | undefined>,
+    },
+    layoutMode: { type: null as unknown as PropType<'tree' | 'radial'> },
+    detailTemplate: {
+      type: null as unknown as PropType<
+        ((record: unknown) => string[]) | undefined
+      >,
+    },
+    inlineEdit: { type: Boolean, default: undefined },
+    nodeActions: { type: Boolean, default: undefined },
+    tableView: { type: Boolean, default: undefined },
+    tableColumns: { type: null as unknown as PropType<string[] | undefined> },
+    tableSort: {
+      type: null as unknown as PropType<
+        { field: string; dir: 'asc' | 'desc' } | undefined
+      >,
+    },
+    tableFilter: String,
+    lineHeight: { type: null as unknown as PropType<number | undefined> },
+    writingMode: { type: null as unknown as PropType<WarChartWritingMode> },
+    childLayout: { type: null as unknown as PropType<WarOrgChartChildLayout> },
+    parentAlign: { type: null as unknown as PropType<WarOrgChartParentAlign> },
+    connectorStyle: {
+      type: null as unknown as PropType<WarOrgChartConnectorStyle>,
+    },
+    shape: { type: null as unknown as PropType<WarOrgChartShape> },
+    levelBands: { type: Boolean, default: undefined },
+    animated: { type: Boolean, default: undefined },
+    autoFit: { type: Boolean, default: undefined },
+    lod: { type: Boolean, default: undefined },
+    lodThresholds: { type: null as unknown as PropType<[number, number]> },
+    expandButton: { type: Boolean, default: undefined },
+    showCount: { type: Boolean, default: undefined },
+    avatarStack: { type: Boolean, default: undefined },
+    collapsed: { type: null as unknown as PropType<string[]> },
+    depth: Number,
+    rootId: String,
+    zoom: Number,
+    pan: { type: null as unknown as PropType<[number, number]> },
+    controls: { type: Boolean, default: undefined },
+    minimap: { type: Boolean, default: undefined },
+    breadcrumbs: { type: Boolean, default: undefined },
+    draggable: { type: Boolean, default: undefined },
+    spanLimits: {
+      type: null as unknown as PropType<[number, number] | undefined>,
+    },
+    tagFilter: String,
+    filters: {
+      type: null as unknown as PropType<Record<string, unknown> | undefined>,
+    },
+    filterMode: { type: null as unknown as PropType<WarOrgChartFilterMode> },
     idField: String,
     parentField: String,
     titleField: String,
@@ -200,76 +271,35 @@ export const WarOrgChart = defineComponent({
     nodeWidth: Number,
     nodeHeight: Number,
     sizeMode: { type: null as unknown as PropType<'fixed' | 'content'> },
-    childLayout: { type: null as unknown as PropType<WarOrgChartChildLayout> },
-    parentAlign: { type: null as unknown as PropType<WarOrgChartParentAlign> },
-    connectorStyle: {
-      type: null as unknown as PropType<WarOrgChartConnectorStyle>,
+    frame: Number,
+    frameDuration: Number,
+    compareData: { type: null as unknown as PropType<unknown[] | undefined> },
+    unit: String,
+    valueFormat: {
+      type: null as unknown as PropType<Intl.NumberFormatOptions | undefined>,
     },
-    shape: { type: null as unknown as PropType<WarOrgChartShape> },
-    levelBands: { type: Boolean, default: undefined },
-    animated: { type: Boolean, default: undefined },
-    autoFit: { type: Boolean, default: undefined },
-    lod: { type: Boolean, default: undefined },
-    lodThresholds: { type: null as unknown as PropType<[number, number]> },
-    expandButton: { type: Boolean, default: undefined },
-    showCount: { type: Boolean, default: undefined },
-    avatarStack: { type: Boolean, default: undefined },
-    collapsed: { type: null as unknown as PropType<string[]> },
-    depth: Number,
-    rootId: String,
-    zoom: Number,
-    pan: { type: null as unknown as PropType<[number, number]> },
-    controls: { type: Boolean, default: undefined },
-    minimap: { type: Boolean, default: undefined },
-    breadcrumbs: { type: Boolean, default: undefined },
-    draggable: { type: Boolean, default: undefined },
-    spanLimits: {
-      type: null as unknown as PropType<[number, number] | undefined>,
-    },
-    tagFilter: String,
-    filters: {
-      type: null as unknown as PropType<Record<string, unknown> | undefined>,
-    },
-    filterMode: { type: null as unknown as PropType<WarOrgChartFilterMode> },
-    searchFields: { type: null as unknown as PropType<string[]> },
-    treeKeys: { type: Boolean, default: undefined },
-    keymap: {
-      type: null as unknown as PropType<Partial<WarOrgChartKeymap> | undefined>,
-    },
-    assistantField: String,
-    groupField: String,
-    summary: { type: Boolean, default: undefined },
-    summaryItems: {
-      type: null as unknown as PropType<WarOrgChartSummaryItem[] | undefined>,
-    },
-    successors: {
-      type: null as unknown as PropType<Record<string, string[]> | undefined>,
-    },
-    detailPanel: { type: Boolean, default: undefined },
-    detailTemplate: {
+    formatter: {
       type: null as unknown as PropType<
-        ((record: unknown) => string[]) | undefined
+        ((value: number) => string) | undefined
       >,
     },
-    actions: {
-      type: null as unknown as PropType<WarOrgChartAction[] | undefined>,
+    locale: String,
+    messages: {
+      type: null as unknown as PropType<Partial<WarChartMessages> | undefined>,
     },
-    layoutMode: { type: null as unknown as PropType<'tree' | 'radial'> },
-    inlineEdit: { type: Boolean, default: undefined },
-    nodeActions: { type: Boolean, default: undefined },
-    tableView: { type: Boolean, default: undefined },
-    tableColumns: { type: null as unknown as PropType<string[] | undefined> },
-    tableSort: {
+    theme: { type: null as unknown as PropType<WarChartTheme | ''> },
+    density: {
       type: null as unknown as PropType<
-        { field: string; dir: 'asc' | 'desc' } | undefined
+        'compact' | 'normal' | 'comfortable' | ''
       >,
     },
-    tableFilter: String,
-    lineHeight: { type: null as unknown as PropType<number | undefined> },
-    labelField: String,
-    writingMode: { type: null as unknown as PropType<WarChartWritingMode> },
-    legend: { type: null as unknown as PropType<WarChartLegendPosition> },
-    height: Number,
+    noAnimation: { type: Boolean, default: undefined },
+    duration: Number,
+    stagger: Number,
+    patterns: { type: Boolean, default: undefined },
+    gradient: { type: Boolean, default: undefined },
+    exportName: String,
+    lazy: { type: Boolean, default: undefined },
     data: { type: null as unknown as PropType<unknown[]> },
     valueField: String,
     colorField: String,
@@ -320,35 +350,6 @@ export const WarOrgChart = defineComponent({
       >,
     },
     frames: { type: null as unknown as PropType<WarChartFrame[] | undefined> },
-    frame: Number,
-    frameDuration: Number,
-    compareData: { type: null as unknown as PropType<unknown[] | undefined> },
-    unit: String,
-    valueFormat: {
-      type: null as unknown as PropType<Intl.NumberFormatOptions | undefined>,
-    },
-    formatter: {
-      type: null as unknown as PropType<
-        ((value: number) => string) | undefined
-      >,
-    },
-    locale: String,
-    messages: {
-      type: null as unknown as PropType<Partial<WarChartMessages> | undefined>,
-    },
-    theme: { type: null as unknown as PropType<WarChartTheme | ''> },
-    density: {
-      type: null as unknown as PropType<
-        'compact' | 'normal' | 'comfortable' | ''
-      >,
-    },
-    noAnimation: { type: Boolean, default: undefined },
-    duration: Number,
-    stagger: Number,
-    patterns: { type: Boolean, default: undefined },
-    gradient: { type: Boolean, default: undefined },
-    exportName: String,
-    lazy: { type: Boolean, default: undefined },
   },
   emits: {
     'item-click': (event: CustomEvent) => event instanceof CustomEvent,
@@ -371,164 +372,126 @@ export const WarOrgChart = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.idField !== undefined) node.idField = props.idField;
-        if (props.parentField !== undefined)
-          node.parentField = props.parentField;
-        if (props.titleField !== undefined) node.titleField = props.titleField;
-        if (props.photoField !== undefined) node.photoField = props.photoField;
-        if (props.badgeField !== undefined) node.badgeField = props.badgeField;
-        if (props.vacantField !== undefined)
-          node.vacantField = props.vacantField;
-        if (props.tagsField !== undefined) node.tagsField = props.tagsField;
-        if (props.hasChildrenField !== undefined)
-          node.hasChildrenField = props.hasChildrenField;
-        if (props.rollupField !== undefined)
-          node.rollupField = props.rollupField;
-        if (props.colorBy !== undefined) node.colorBy = props.colorBy;
-        if (props.keyFn !== undefined) node.keyFn = props.keyFn;
-        if (props.virtualRoot !== undefined)
-          node.virtualRoot = props.virtualRoot;
-        if (props.links !== undefined) node.links = props.links;
-        if (props.fields !== undefined) node.fields = props.fields;
-        if (props.nodeTemplate !== undefined)
-          node.nodeTemplate = props.nodeTemplate;
-        if (props.loadChildren !== undefined)
-          node.loadChildren = props.loadChildren;
-        if (props.highlightRules !== undefined)
-          node.highlightRules = props.highlightRules;
-        if (props.layoutOverride !== undefined)
-          node.layoutOverride = props.layoutOverride;
-        if (props.levelNames !== undefined) node.levelNames = props.levelNames;
-        if (props.orientation !== undefined)
-          node.orientation = props.orientation;
-        if (props.siblingGap !== undefined) node.siblingGap = props.siblingGap;
-        if (props.levelGap !== undefined) node.levelGap = props.levelGap;
-        if (props.nodeWidth !== undefined) node.nodeWidth = props.nodeWidth;
-        if (props.nodeHeight !== undefined) node.nodeHeight = props.nodeHeight;
-        if (props.sizeMode !== undefined) node.sizeMode = props.sizeMode;
-        if (props.childLayout !== undefined)
-          node.childLayout = props.childLayout;
-        if (props.parentAlign !== undefined)
-          node.parentAlign = props.parentAlign;
-        if (props.connectorStyle !== undefined)
-          node.connectorStyle = props.connectorStyle;
-        if (props.shape !== undefined) node.shape = props.shape;
-        if (props.levelBands !== undefined) node.levelBands = props.levelBands;
-        if (props.animated !== undefined) node.animated = props.animated;
-        if (props.autoFit !== undefined) node.autoFit = props.autoFit;
-        if (props.lod !== undefined) node.lod = props.lod;
-        if (props.lodThresholds !== undefined)
-          node.lodThresholds = props.lodThresholds;
-        if (props.expandButton !== undefined)
-          node.expandButton = props.expandButton;
-        if (props.showCount !== undefined) node.showCount = props.showCount;
-        if (props.avatarStack !== undefined)
-          node.avatarStack = props.avatarStack;
-        if (props.collapsed !== undefined) node.collapsed = props.collapsed;
-        if (props.depth !== undefined) node.depth = props.depth;
-        if (props.rootId !== undefined) node.rootId = props.rootId;
-        if (props.zoom !== undefined) node.zoom = props.zoom;
-        if (props.pan !== undefined) node.pan = props.pan;
-        if (props.controls !== undefined) node.controls = props.controls;
-        if (props.minimap !== undefined) node.minimap = props.minimap;
-        if (props.breadcrumbs !== undefined)
-          node.breadcrumbs = props.breadcrumbs;
-        if (props.draggable !== undefined) node.draggable = props.draggable;
-        if (props.spanLimits !== undefined) node.spanLimits = props.spanLimits;
-        if (props.tagFilter !== undefined) node.tagFilter = props.tagFilter;
-        if (props.filters !== undefined) node.filters = props.filters;
-        if (props.filterMode !== undefined) node.filterMode = props.filterMode;
-        if (props.searchFields !== undefined)
-          node.searchFields = props.searchFields;
-        if (props.treeKeys !== undefined) node.treeKeys = props.treeKeys;
-        if (props.keymap !== undefined) node.keymap = props.keymap;
-        if (props.assistantField !== undefined)
-          node.assistantField = props.assistantField;
-        if (props.groupField !== undefined) node.groupField = props.groupField;
-        if (props.summary !== undefined) node.summary = props.summary;
-        if (props.summaryItems !== undefined)
-          node.summaryItems = props.summaryItems;
-        if (props.successors !== undefined) node.successors = props.successors;
-        if (props.detailPanel !== undefined)
-          node.detailPanel = props.detailPanel;
-        if (props.detailTemplate !== undefined)
-          node.detailTemplate = props.detailTemplate;
-        if (props.actions !== undefined) node.actions = props.actions;
-        if (props.layoutMode !== undefined) node.layoutMode = props.layoutMode;
-        if (props.inlineEdit !== undefined) node.inlineEdit = props.inlineEdit;
-        if (props.nodeActions !== undefined)
-          node.nodeActions = props.nodeActions;
-        if (props.tableView !== undefined) node.tableView = props.tableView;
-        if (props.tableColumns !== undefined)
-          node.tableColumns = props.tableColumns;
-        if (props.tableSort !== undefined) node.tableSort = props.tableSort;
-        if (props.tableFilter !== undefined)
-          node.tableFilter = props.tableFilter;
-        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
-        if (props.labelField !== undefined) node.labelField = props.labelField;
-        if (props.writingMode !== undefined)
-          node.writingMode = props.writingMode;
-        if (props.legend !== undefined) node.legend = props.legend;
-        if (props.height !== undefined) node.height = props.height;
-        if (props.data !== undefined) node.data = props.data;
-        if (props.valueField !== undefined) node.valueField = props.valueField;
-        if (props.colorField !== undefined) node.colorField = props.colorField;
-        if (props.childrenField !== undefined)
-          node.childrenField = props.childrenField;
-        if (props.colors !== undefined) node.colors = props.colors;
-        if (props.thresholds !== undefined) node.thresholds = props.thresholds;
-        if (props.sort !== undefined) node.sort = props.sort;
-        if (props.aggregate !== undefined) node.aggregate = props.aggregate;
-        if (props.heading !== undefined) node.heading = props.heading;
-        if (props.subheading !== undefined) node.subheading = props.subheading;
-        if (props.caption !== undefined) node.caption = props.caption;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.description !== undefined)
-          node.description = props.description;
-        if (props.width !== undefined) node.width = props.width;
-        if (props.legendValues !== undefined)
-          node.legendValues = props.legendValues;
-        if (props.legendFormat !== undefined)
-          node.legendFormat = props.legendFormat;
-        if (props.noLegendToggle !== undefined)
-          node.noLegendToggle = props.noLegendToggle;
-        if (props.hiddenKeys !== undefined) node.hiddenKeys = props.hiddenKeys;
-        if (props.highlightKeys !== undefined)
-          node.highlightKeys = props.highlightKeys;
-        if (props.noTooltip !== undefined) node.noTooltip = props.noTooltip;
-        if (props.pinTooltip !== undefined) node.pinTooltip = props.pinTooltip;
-        if (props.tooltipFormat !== undefined)
-          node.tooltipFormat = props.tooltipFormat;
-        if (props.selectionMode !== undefined)
-          node.selectionMode = props.selectionMode;
-        if (props.selected !== undefined) node.selected = props.selected;
-        if (props.table !== undefined) node.table = props.table;
-        if (props.loading !== undefined) node.loading = props.loading;
-        if (props.error !== undefined) node.error = props.error;
-        if (props.emptyText !== undefined) node.emptyText = props.emptyText;
-        if (props.source !== undefined) node.source = props.source;
-        if (props.frames !== undefined) node.frames = props.frames;
-        if (props.frame !== undefined) node.frame = props.frame;
-        if (props.frameDuration !== undefined)
-          node.frameDuration = props.frameDuration;
-        if (props.compareData !== undefined)
-          node.compareData = props.compareData;
-        if (props.unit !== undefined) node.unit = props.unit;
-        if (props.valueFormat !== undefined)
-          node.valueFormat = props.valueFormat;
-        if (props.formatter !== undefined) node.formatter = props.formatter;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.noAnimation !== undefined)
-          node.noAnimation = props.noAnimation;
-        if (props.duration !== undefined) node.duration = props.duration;
-        if (props.stagger !== undefined) node.stagger = props.stagger;
-        if (props.patterns !== undefined) node.patterns = props.patterns;
-        if (props.gradient !== undefined) node.gradient = props.gradient;
-        if (props.exportName !== undefined) node.exportName = props.exportName;
-        if (props.lazy !== undefined) node.lazy = props.lazy;
+        syncProp(node, 'labelField', props.labelField);
+        syncProp(node, 'legend', props.legend);
+        syncProp(node, 'height', props.height);
+        syncProp(node, 'searchFields', props.searchFields);
+        syncProp(node, 'treeKeys', props.treeKeys);
+        syncProp(node, 'keymap', props.keymap);
+        syncProp(node, 'assistantField', props.assistantField);
+        syncProp(node, 'groupField', props.groupField);
+        syncProp(node, 'summary', props.summary);
+        syncProp(node, 'summaryItems', props.summaryItems);
+        syncProp(node, 'successors', props.successors);
+        syncProp(node, 'detailPanel', props.detailPanel);
+        syncProp(node, 'actions', props.actions);
+        syncProp(node, 'layoutMode', props.layoutMode);
+        syncProp(node, 'detailTemplate', props.detailTemplate);
+        syncProp(node, 'inlineEdit', props.inlineEdit);
+        syncProp(node, 'nodeActions', props.nodeActions);
+        syncProp(node, 'tableView', props.tableView);
+        syncProp(node, 'tableColumns', props.tableColumns);
+        syncProp(node, 'tableSort', props.tableSort);
+        syncProp(node, 'tableFilter', props.tableFilter);
+        syncProp(node, 'lineHeight', props.lineHeight);
+        syncProp(node, 'writingMode', props.writingMode);
+        syncProp(node, 'childLayout', props.childLayout);
+        syncProp(node, 'parentAlign', props.parentAlign);
+        syncProp(node, 'connectorStyle', props.connectorStyle);
+        syncProp(node, 'shape', props.shape);
+        syncProp(node, 'levelBands', props.levelBands);
+        syncProp(node, 'animated', props.animated);
+        syncProp(node, 'autoFit', props.autoFit);
+        syncProp(node, 'lod', props.lod);
+        syncProp(node, 'lodThresholds', props.lodThresholds);
+        syncProp(node, 'expandButton', props.expandButton);
+        syncProp(node, 'showCount', props.showCount);
+        syncProp(node, 'avatarStack', props.avatarStack);
+        syncProp(node, 'collapsed', props.collapsed);
+        syncProp(node, 'depth', props.depth);
+        syncProp(node, 'rootId', props.rootId);
+        syncProp(node, 'zoom', props.zoom);
+        syncProp(node, 'pan', props.pan);
+        syncProp(node, 'controls', props.controls);
+        syncProp(node, 'minimap', props.minimap);
+        syncProp(node, 'breadcrumbs', props.breadcrumbs);
+        syncProp(node, 'draggable', props.draggable);
+        syncProp(node, 'spanLimits', props.spanLimits);
+        syncProp(node, 'tagFilter', props.tagFilter);
+        syncProp(node, 'filters', props.filters);
+        syncProp(node, 'filterMode', props.filterMode);
+        syncProp(node, 'idField', props.idField);
+        syncProp(node, 'parentField', props.parentField);
+        syncProp(node, 'titleField', props.titleField);
+        syncProp(node, 'photoField', props.photoField);
+        syncProp(node, 'badgeField', props.badgeField);
+        syncProp(node, 'vacantField', props.vacantField);
+        syncProp(node, 'tagsField', props.tagsField);
+        syncProp(node, 'hasChildrenField', props.hasChildrenField);
+        syncProp(node, 'rollupField', props.rollupField);
+        syncProp(node, 'colorBy', props.colorBy);
+        syncProp(node, 'keyFn', props.keyFn);
+        syncProp(node, 'virtualRoot', props.virtualRoot);
+        syncProp(node, 'links', props.links);
+        syncProp(node, 'fields', props.fields);
+        syncProp(node, 'nodeTemplate', props.nodeTemplate);
+        syncProp(node, 'loadChildren', props.loadChildren);
+        syncProp(node, 'highlightRules', props.highlightRules);
+        syncProp(node, 'layoutOverride', props.layoutOverride);
+        syncProp(node, 'levelNames', props.levelNames);
+        syncProp(node, 'orientation', props.orientation);
+        syncProp(node, 'siblingGap', props.siblingGap);
+        syncProp(node, 'levelGap', props.levelGap);
+        syncProp(node, 'nodeWidth', props.nodeWidth);
+        syncProp(node, 'nodeHeight', props.nodeHeight);
+        syncProp(node, 'sizeMode', props.sizeMode);
+        syncProp(node, 'frame', props.frame);
+        syncProp(node, 'frameDuration', props.frameDuration);
+        syncProp(node, 'compareData', props.compareData);
+        syncProp(node, 'unit', props.unit);
+        syncProp(node, 'valueFormat', props.valueFormat);
+        syncProp(node, 'formatter', props.formatter);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'messages', props.messages);
+        syncProp(node, 'theme', props.theme);
+        syncProp(node, 'density', props.density);
+        syncProp(node, 'noAnimation', props.noAnimation);
+        syncProp(node, 'duration', props.duration);
+        syncProp(node, 'stagger', props.stagger);
+        syncProp(node, 'patterns', props.patterns);
+        syncProp(node, 'gradient', props.gradient);
+        syncProp(node, 'exportName', props.exportName);
+        syncProp(node, 'lazy', props.lazy);
+        syncProp(node, 'data', props.data);
+        syncProp(node, 'valueField', props.valueField);
+        syncProp(node, 'colorField', props.colorField);
+        syncProp(node, 'childrenField', props.childrenField);
+        syncProp(node, 'colors', props.colors);
+        syncProp(node, 'thresholds', props.thresholds);
+        syncProp(node, 'sort', props.sort);
+        syncProp(node, 'aggregate', props.aggregate);
+        syncProp(node, 'heading', props.heading);
+        syncProp(node, 'subheading', props.subheading);
+        syncProp(node, 'caption', props.caption);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'description', props.description);
+        syncProp(node, 'width', props.width);
+        syncProp(node, 'legendValues', props.legendValues);
+        syncProp(node, 'legendFormat', props.legendFormat);
+        syncProp(node, 'noLegendToggle', props.noLegendToggle);
+        syncProp(node, 'hiddenKeys', props.hiddenKeys);
+        syncProp(node, 'highlightKeys', props.highlightKeys);
+        syncProp(node, 'noTooltip', props.noTooltip);
+        syncProp(node, 'pinTooltip', props.pinTooltip);
+        syncProp(node, 'tooltipFormat', props.tooltipFormat);
+        syncProp(node, 'selectionMode', props.selectionMode);
+        syncProp(node, 'selected', props.selected);
+        syncProp(node, 'table', props.table);
+        syncProp(node, 'loading', props.loading);
+        syncProp(node, 'error', props.error);
+        syncProp(node, 'emptyText', props.emptyText);
+        syncProp(node, 'source', props.source);
+        syncProp(node, 'frames', props.frames);
       },
       { flush: 'post' },
     );

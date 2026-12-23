@@ -1,0 +1,85 @@
+import { type LineChartHost } from './line-chart-host.js';
+import { getDomain } from './line-chart-point-data.js';
+import { applyRetry } from './line-chart-source.js';
+
+import { type WarLineChartGrid } from './line-chart-types.js';
+import { html, nothing, svg, type TemplateResult } from 'lit';
+
+/** Grid lines for the line chart. */
+export function renderGridLines(
+  chart: LineChartHost,
+  kind: 'x' | 'y',
+  positions: number[],
+  grid: WarLineChartGrid,
+  p: { left: number; top: number; width: number; height: number },
+): TemplateResult {
+  const snap = (v: number) => Math.round(v - 0.5) + 0.5;
+  const w = grid.width ?? 1;
+  return svg`<g class="grid ${grid.layer === 'above' ? 'grid-above' : ''}" aria-hidden="true" data-grid=${kind}>
+      ${positions.map((pos) => {
+        const v = w % 2 ? snap(pos) : Math.round(pos);
+        return kind === 'y'
+          ? svg`<line class="grid-line" x1=${p.left} x2=${p.left + p.width} y1=${v} y2=${v} stroke=${grid.color ?? ''} stroke-width=${w} stroke-dasharray=${grid.dash ?? '4 4'} opacity=${grid.opacity ?? 1}></line>`
+          : svg`<line class="grid-line" y1=${p.top} y2=${p.top + p.height} x1=${v} x2=${v} stroke=${grid.color ?? ''} stroke-width=${w} stroke-dasharray=${grid.dash ?? '4 4'} opacity=${grid.opacity ?? 1}></line>`;
+      })}
+    </g>`;
+}
+
+/** Measures the plot box inside the chart from the label sizes and the axes, and stores it on the chart. */
+export function resolvePlotBox(
+  chart: LineChartHost,
+  size: { W: number; H: number; yLen: number; xLen: number; rot: number },
+): { left: number; top: number; pw: number; ph: number } {
+  const { W, H, yLen, xLen, rot } = size;
+  const left = Math.max(36, Math.ceil(yLen * 6.6) + 14);
+  const right = chart.resolved.series.some((s) => s.visible && s.axis === 'y2')
+    ? 52
+    : 16;
+  const top = 12;
+  const rad = (Math.abs(rot) * Math.PI) / 180;
+  const bottom = 26 + (rot ? Math.ceil(xLen * 6.4 * Math.sin(rad)) : 0);
+  const pw = Math.max(10, W - left - right);
+  const ph = Math.max(10, H - top - bottom);
+  chart.plot = { left, top, width: pw, height: ph };
+  return { left, top, pw, ph };
+}
+
+/** Render source state for the line chart. */
+export function renderSourceState(
+  chart: LineChartHost,
+): TemplateResult | typeof nothing {
+  const st = chart.sourceState;
+  const status = chart.failedParts.size ? 'error' : st?.status;
+  if (status !== 'loading' && status !== 'error') return nothing;
+  return status === 'loading'
+    ? html`<div part="status" class="status" role="status">
+        ${chart.localize.message('lineChartLoading')}
+      </div>`
+    : html`<div part="status" class="status" role="alert">
+        ${chart.localize.message('lineChartError')}
+        <button type="button" class="retry" @click=${() => applyRetry(chart)}>
+          ${chart.localize.message('lineChartRetry')}
+        </button>
+      </div>`;
+}
+
+/** Builds the domain of the second y axis (when a series uses it) and the function that maps a value to y on it. */
+export function resolveSecondAxis(
+  chart: LineChartHost,
+  plot: { top: number; ph: number; yAt: (v: number) => number },
+): {
+  domain2: ReturnType<typeof getDomain> | undefined;
+  yAt2: (v: number) => number;
+} {
+  const { top, ph, yAt } = plot;
+  const domain2 = chart.resolved.series.some(
+    (s) => s.visible && s.axis === 'y2',
+  )
+    ? getDomain(chart, 'y2')
+    : undefined;
+  const yAt2 = (v: number) =>
+    domain2
+      ? top + ((domain2.max - v) / (domain2.max - domain2.min)) * ph
+      : yAt(v);
+  return { domain2, yAt2 };
+}

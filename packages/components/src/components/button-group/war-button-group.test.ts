@@ -76,6 +76,8 @@ test('BUTTO-A01-F01 buttons that are hidden do not take a corner position', asyn
 
 test('BUTTO-A01-F01 non-button children are left alone and removed buttons are released', async () => {
   const group = await make({ size: 'sm' });
+  // The shared size loads the buttons' size feature on demand.
+  await Promise.all(kids(group).map((el) => el.updateComplete));
   const span = document.createElement('span');
   group.append(span);
   const first = kids(group)[0]!;
@@ -283,6 +285,8 @@ test('BUTTO-A01-F07 the more trigger is a labelled menu button; items run the or
   const cut = kids(group)[0]!;
   const clicked = vi.fn();
   cut.addEventListener('war-click', clicked);
+  // A war-click listener loads the button's activation feature on demand.
+  await cut.updateComplete;
   more.click();
   await group.updateComplete;
   expect(group.openedMenu).toBe('overflow');

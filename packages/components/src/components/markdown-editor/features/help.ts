@@ -1,5 +1,7 @@
 /** Help: the keyboard shortcut list shown while `helpOpen` is set. */
 import { html } from 'lit';
+import type { MarkdownEditorHost } from '../markdown-editor-host.js';
+import { getMessage } from '../markdown-editor-messages.js';
 
 const names: Record<string, string> = {
   modeSource: 'Source mode',
@@ -13,17 +15,18 @@ const names: Record<string, string> = {
   help: 'Show shortcuts',
 };
 
+/** Renders the help panel. */
 export function render(
-  _host: unknown,
+  host: MarkdownEditorHost,
   bindings: Record<string, string>,
   label: (binding: string) => string,
   title: string,
 ) {
   return html`<dl class="help" part="help" role="region" aria-label=${title}>
-    ${Object.entries(bindings).map(
+${Object.entries(bindings).map(
       ([action, binding]) =>
-        html`<dt>${names[action] ?? action}</dt>
-          <dd><kbd>${label(binding)}</kbd></dd>`,
+        html`<dt>${getMessage(host, action, names[action] ?? action)}</dt>
+<dd><kbd>${label(binding)}</kbd></dd>`,
     )}
-  </dl>`;
+</dl>`;
 }

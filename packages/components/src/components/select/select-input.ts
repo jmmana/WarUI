@@ -37,43 +37,13 @@ export abstract class SelectInput extends SelectPopup {
       this.commit(this.clearValue, 'deselect', source);
   }
 
+  /** Called before the expansion handler moves focus. */
   protected readonly onKeydown = (event: KeyboardEvent): void => {
     if (this.locked || event.isComposing || this.composing) return;
     const { key } = event;
     const inSearch = (event.target as Element).matches('[part=search]');
     const current = this.shown ? this.view[this.active] : undefined;
-    if (current && event.altKey && event.code === 'KeyP' && this.allowPinning) {
-      event.preventDefault();
-      this.togglePin(current.value);
-      return;
-    }
-    if (
-      current?.section === 'recent' &&
-      this.recentClearable &&
-      key === 'Delete'
-    ) {
-      event.preventDefault();
-      this.removeRecent(current.value);
-      return;
-    }
-    if (this.shown && this.groupKey(event)) {
-      event.preventDefault();
-      return;
-    }
-    if (this.multiple && this.multipleKey(event, inSearch)) {
-      event.preventDefault();
-      return;
-    }
-    if (
-      key === 'Tab' &&
-      this.creatable &&
-      this.tokenSeparators.includes('\t') &&
-      this.typedQuery
-    ) {
-      event.preventDefault();
-      this.createFrom(this.typedQuery, 'keyboard');
-      return;
-    }
+    if (this.handleEditingKey(event, current, inSearch)) return;
     const printable =
       key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey;
     if (!inSearch && printable && (key !== ' ' || this.typed)) {
@@ -84,7 +54,55 @@ export abstract class SelectInput extends SelectPopup {
       } else this.typeahead(key);
       return;
     }
-    if (!this.shown) {
+    if (!this.shown) return this.handleClosedKey(event);
+    this.handleListKey(event, inSearch);
+  };
+
+  /** Handles pinning, recent deletion, group, multiple and token keys. */
+  private handleEditingKey(
+    event: KeyboardEvent,
+    current: Item | undefined,
+    inSearch: boolean,
+  ): boolean {
+    const { key } = event;
+    if (current && event.altKey && event.code === 'KeyP' && this.allowPinning) {
+      event.preventDefault();
+      this.togglePin(current.value);
+      return true;
+    }
+    if (
+      current?.section === 'recent' &&
+      this.recentClearable &&
+      key === 'Delete'
+    ) {
+      event.preventDefault();
+      this.removeRecent(current.value);
+      return true;
+    }
+    if (this.shown && this.groupKey(event)) {
+      event.preventDefault();
+      return true;
+    }
+    if (this.multiple && this.multipleKey(event, inSearch)) {
+      event.preventDefault();
+      return true;
+    }
+    if (
+      key === 'Tab' &&
+      this.creatable &&
+      this.tokenSeparators.includes('\t') &&
+      this.typedQuery
+    ) {
+      event.preventDefault();
+      this.createFrom(this.typedQuery, 'keyboard');
+      return true;
+    }
+    return false;
+  }
+
+  /** Handles the keys of a closed select. */
+  private handleClosedKey(event: KeyboardEvent): void {
+    const { key } = event;
       if (this.closedKey(event)) {
         event.preventDefault();
         return;
@@ -101,7 +119,11 @@ export abstract class SelectInput extends SelectPopup {
       if (key === 'Home') this.active = this.edge(1);
       if (key === 'End') this.active = this.edge(-1);
       return;
-    }
+  }
+
+  /** Handles the keys of an open list: tab, key actions and navigation. */
+  private handleListKey(event: KeyboardEvent, inSearch: boolean): void {
+    const { key } = event;
     if (key === 'Tab') {
       if (this.tabIntoPanel(event)) return;
       if (inSearch) this.focusTrigger();
@@ -146,7 +168,7 @@ export abstract class SelectInput extends SelectPopup {
       this.choose(this.active, 'keyboard', event);
     else return;
     event.preventDefault();
-  };
+  }
 
   /** Chip and bulk shortcuts; returns whether the key was used. */
   protected multipleKey(event: KeyboardEvent, inSearch: boolean): boolean {

@@ -34,46 +34,29 @@ public partial class WarPagination : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public double? Page { get; set; }
-    [Parameter] public double? PageSize { get; set; }
-    [Parameter] public JsonElement? TotalItems { get; set; }
-    [Parameter] public JsonElement? TotalPages { get; set; }
-    [Parameter] public double? SiblingCount { get; set; }
-    [Parameter] public double? BoundaryCount { get; set; }
-    [Parameter] public double? EllipsisMinGap { get; set; }
-    [Parameter] public bool? ShowPrevButton { get; set; }
-    [Parameter] public bool? ShowNextButton { get; set; }
-    [Parameter] public bool? ShowFirstButton { get; set; }
-    [Parameter] public bool? ShowLastButton { get; set; }
-    [Parameter] public JsonElement? ClampPolicy { get; set; }
-    [Parameter] public double? EmptyPageCount { get; set; }
-    [Parameter] public bool? HideWhenEmpty { get; set; }
-    [Parameter] public string? Label { get; set; }
-    [Parameter] public string? Labelledby { get; set; }
-    [Parameter] public bool? Landmark { get; set; }
-    [Parameter] public string? CurrentValue { get; set; }
-    [Parameter] public bool? Disabled { get; set; }
-    [Parameter] public JsonElement? DisabledStrategy { get; set; }
-    [Parameter] public bool? ShowInfo { get; set; }
-    [Parameter] public string? InfoPreset { get; set; }
-    [Parameter] public string? InfoTemplate { get; set; }
-    [Parameter] public string? InfoPlacement { get; set; }
-    [Parameter] public JsonElement? InfoFormatter { get; set; }
-    [Parameter] public string? ItemLabel { get; set; }
-    [Parameter] public string? ItemLabelPlural { get; set; }
-    [Parameter] public JsonElement? NumberFormatOptions { get; set; }
-    [Parameter] public string? RangeSeparator { get; set; }
-    [Parameter] public string? NumberNotation { get; set; }
-    [Parameter] public double? CompactThreshold { get; set; }
-    [Parameter] public string? TotalMode { get; set; }
-    [Parameter] public JsonElement? HasMore { get; set; }
-    [Parameter] public JsonElement? UnfilteredTotalItems { get; set; }
-    [Parameter] public double? SelectedCount { get; set; }
-    [Parameter] public double? CondenseBelow { get; set; }
-    [Parameter] public bool? AnnounceRangeChanges { get; set; }
-    [Parameter] public string? AnnouncePoliteness { get; set; }
-    [Parameter] public double? AnnounceDebounce { get; set; }
-    [Parameter] public JsonElement? AnnounceFormatter { get; set; }
+    [Parameter] public string? BreakpointTarget { get; set; }
+    [Parameter] public string? FocusStrategy { get; set; }
+    [Parameter] public bool? KeyboardShortcuts { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public JsonElement? ClassNames { get; set; }
+    [Parameter] public JsonElement? PartStyles { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public bool? Unstyled { get; set; }
+    [Parameter] public string? TestId { get; set; }
+    [Parameter] public JsonElement? IndexBase { get; set; }
+    [Parameter] public JsonElement? DefaultPage { get; set; }
+    [Parameter] public JsonElement? DefaultPageSize { get; set; }
+    [Parameter] public JsonElement? ResetKey { get; set; }
+    [Parameter] public double? MinPageSize { get; set; }
+    [Parameter] public JsonElement? MaxCursorHistory { get; set; }
+    [Parameter] public string? NumericMode { get; set; }
+    [Parameter] public JsonElement? BigTotal { get; set; }
+    [Parameter] public JsonElement? BigPage { get; set; }
+    [Parameter] public JsonElement? BigPageSize { get; set; }
+    [Parameter] public JsonElement? Controller { get; set; }
+    [Parameter] public double? Retries { get; set; }
+    [Parameter] public double? RetryDelay { get; set; }
     [Parameter] public bool? ShowPageSizeSelector { get; set; }
     [Parameter] public JsonElement? PageSizeOptions { get; set; }
     [Parameter] public JsonElement? MaxPageSize { get; set; }
@@ -126,29 +109,46 @@ public partial class WarPagination : IAsyncDisposable
     [Parameter] public JsonElement? GetPageHref { get; set; }
     [Parameter] public JsonElement? RenderItemContent { get; set; }
     [Parameter] public JsonElement? Breakpoints { get; set; }
-    [Parameter] public string? BreakpointTarget { get; set; }
-    [Parameter] public string? FocusStrategy { get; set; }
-    [Parameter] public bool? KeyboardShortcuts { get; set; }
-    [Parameter] public JsonElement? Messages { get; set; }
-    [Parameter] public string? NumberingSystem { get; set; }
-    [Parameter] public JsonElement? ClassNames { get; set; }
-    [Parameter] public JsonElement? PartStyles { get; set; }
-    [Parameter] public string? Density { get; set; }
-    [Parameter] public bool? Unstyled { get; set; }
-    [Parameter] public string? TestId { get; set; }
-    [Parameter] public JsonElement? IndexBase { get; set; }
-    [Parameter] public JsonElement? DefaultPage { get; set; }
-    [Parameter] public JsonElement? DefaultPageSize { get; set; }
-    [Parameter] public JsonElement? ResetKey { get; set; }
-    [Parameter] public double? MinPageSize { get; set; }
-    [Parameter] public JsonElement? MaxCursorHistory { get; set; }
-    [Parameter] public string? NumericMode { get; set; }
-    [Parameter] public JsonElement? BigTotal { get; set; }
-    [Parameter] public JsonElement? BigPage { get; set; }
-    [Parameter] public JsonElement? BigPageSize { get; set; }
-    [Parameter] public JsonElement? Controller { get; set; }
-    [Parameter] public double? Retries { get; set; }
-    [Parameter] public double? RetryDelay { get; set; }
+    [Parameter] public double? Page { get; set; }
+    [Parameter] public double? PageSize { get; set; }
+    [Parameter] public JsonElement? TotalItems { get; set; }
+    [Parameter] public JsonElement? TotalPages { get; set; }
+    [Parameter] public double? SiblingCount { get; set; }
+    [Parameter] public double? BoundaryCount { get; set; }
+    [Parameter] public double? EllipsisMinGap { get; set; }
+    [Parameter] public bool? ShowPrevButton { get; set; }
+    [Parameter] public bool? ShowNextButton { get; set; }
+    [Parameter] public bool? ShowFirstButton { get; set; }
+    [Parameter] public bool? ShowLastButton { get; set; }
+    [Parameter] public JsonElement? ClampPolicy { get; set; }
+    [Parameter] public double? EmptyPageCount { get; set; }
+    [Parameter] public bool? HideWhenEmpty { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Labelledby { get; set; }
+    [Parameter] public bool? Landmark { get; set; }
+    [Parameter] public string? CurrentValue { get; set; }
+    [Parameter] public bool? Disabled { get; set; }
+    [Parameter] public JsonElement? DisabledStrategy { get; set; }
+    [Parameter] public bool? ShowInfo { get; set; }
+    [Parameter] public string? InfoPreset { get; set; }
+    [Parameter] public string? InfoTemplate { get; set; }
+    [Parameter] public string? InfoPlacement { get; set; }
+    [Parameter] public JsonElement? InfoFormatter { get; set; }
+    [Parameter] public string? ItemLabel { get; set; }
+    [Parameter] public string? ItemLabelPlural { get; set; }
+    [Parameter] public JsonElement? NumberFormatOptions { get; set; }
+    [Parameter] public string? RangeSeparator { get; set; }
+    [Parameter] public string? NumberNotation { get; set; }
+    [Parameter] public double? CompactThreshold { get; set; }
+    [Parameter] public string? TotalMode { get; set; }
+    [Parameter] public JsonElement? HasMore { get; set; }
+    [Parameter] public JsonElement? UnfilteredTotalItems { get; set; }
+    [Parameter] public double? SelectedCount { get; set; }
+    [Parameter] public double? CondenseBelow { get; set; }
+    [Parameter] public bool? AnnounceRangeChanges { get; set; }
+    [Parameter] public string? AnnouncePoliteness { get; set; }
+    [Parameter] public double? AnnounceDebounce { get; set; }
+    [Parameter] public JsonElement? AnnounceFormatter { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPageChange { get; set; }
     [Parameter] public EventCallback<WarPaginationPageSizeChangeDetail> OnPageSizeChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
@@ -185,37 +185,17 @@ public partial class WarPagination : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
-        ["page"] = Page,
-        ["page-size"] = PageSize,
-        ["sibling-count"] = SiblingCount,
-        ["boundary-count"] = BoundaryCount,
-        ["ellipsis-min-gap"] = EllipsisMinGap,
-        ["show-prev-button"] = ShowPrevButton,
-        ["show-next-button"] = ShowNextButton,
-        ["show-first-button"] = ShowFirstButton,
-        ["show-last-button"] = ShowLastButton,
-        ["empty-page-count"] = EmptyPageCount,
-        ["hide-when-empty"] = HideWhenEmpty,
-        ["label"] = Label,
-        ["labelledby"] = Labelledby,
-        ["landmark"] = Landmark,
-        ["current-value"] = CurrentValue,
-        ["disabled"] = Disabled,
-        ["show-info"] = ShowInfo,
-        ["info-preset"] = InfoPreset,
-        ["info-template"] = InfoTemplate,
-        ["info-placement"] = InfoPlacement,
-        ["item-label"] = ItemLabel,
-        ["item-label-plural"] = ItemLabelPlural,
-        ["range-separator"] = RangeSeparator,
-        ["number-notation"] = NumberNotation,
-        ["compact-threshold"] = CompactThreshold,
-        ["total-mode"] = TotalMode,
-        ["selected-count"] = SelectedCount,
-        ["condense-below"] = CondenseBelow,
-        ["announce-range-changes"] = AnnounceRangeChanges,
-        ["announce-politeness"] = AnnouncePoliteness,
-        ["announce-debounce"] = AnnounceDebounce,
+        ["breakpoint-target"] = BreakpointTarget,
+        ["focus-strategy"] = FocusStrategy,
+        ["keyboard-shortcuts"] = KeyboardShortcuts,
+        ["numbering-system"] = NumberingSystem,
+        ["density"] = Density,
+        ["unstyled"] = Unstyled,
+        ["test-id"] = TestId,
+        ["min-page-size"] = MinPageSize,
+        ["numeric-mode"] = NumericMode,
+        ["retries"] = Retries,
+        ["retry-delay"] = RetryDelay,
         ["show-page-size-selector"] = ShowPageSizeSelector,
         ["show-all-option"] = ShowAllOption,
         ["all-selected"] = AllSelected,
@@ -254,17 +234,37 @@ public partial class WarPagination : IAsyncDisposable
         ["hide-disabled-edges"] = HideDisabledEdges,
         ["ellipsis-action"] = EllipsisAction,
         ["jump-step"] = JumpStep,
-        ["breakpoint-target"] = BreakpointTarget,
-        ["focus-strategy"] = FocusStrategy,
-        ["keyboard-shortcuts"] = KeyboardShortcuts,
-        ["numbering-system"] = NumberingSystem,
-        ["density"] = Density,
-        ["unstyled"] = Unstyled,
-        ["test-id"] = TestId,
-        ["min-page-size"] = MinPageSize,
-        ["numeric-mode"] = NumericMode,
-        ["retries"] = Retries,
-        ["retry-delay"] = RetryDelay,
+        ["page"] = Page,
+        ["page-size"] = PageSize,
+        ["sibling-count"] = SiblingCount,
+        ["boundary-count"] = BoundaryCount,
+        ["ellipsis-min-gap"] = EllipsisMinGap,
+        ["show-prev-button"] = ShowPrevButton,
+        ["show-next-button"] = ShowNextButton,
+        ["show-first-button"] = ShowFirstButton,
+        ["show-last-button"] = ShowLastButton,
+        ["empty-page-count"] = EmptyPageCount,
+        ["hide-when-empty"] = HideWhenEmpty,
+        ["label"] = Label,
+        ["labelledby"] = Labelledby,
+        ["landmark"] = Landmark,
+        ["current-value"] = CurrentValue,
+        ["disabled"] = Disabled,
+        ["show-info"] = ShowInfo,
+        ["info-preset"] = InfoPreset,
+        ["info-template"] = InfoTemplate,
+        ["info-placement"] = InfoPlacement,
+        ["item-label"] = ItemLabel,
+        ["item-label-plural"] = ItemLabelPlural,
+        ["range-separator"] = RangeSeparator,
+        ["number-notation"] = NumberNotation,
+        ["compact-threshold"] = CompactThreshold,
+        ["total-mode"] = TotalMode,
+        ["selected-count"] = SelectedCount,
+        ["condense-below"] = CondenseBelow,
+        ["announce-range-changes"] = AnnounceRangeChanges,
+        ["announce-politeness"] = AnnouncePoliteness,
+        ["announce-debounce"] = AnnounceDebounce,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -305,46 +305,29 @@ public partial class WarPagination : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["page"] = Page,
-            ["pageSize"] = PageSize,
-            ["totalItems"] = TotalItems,
-            ["totalPages"] = TotalPages,
-            ["siblingCount"] = SiblingCount,
-            ["boundaryCount"] = BoundaryCount,
-            ["ellipsisMinGap"] = EllipsisMinGap,
-            ["showPrevButton"] = ShowPrevButton,
-            ["showNextButton"] = ShowNextButton,
-            ["showFirstButton"] = ShowFirstButton,
-            ["showLastButton"] = ShowLastButton,
-            ["clampPolicy"] = ClampPolicy,
-            ["emptyPageCount"] = EmptyPageCount,
-            ["hideWhenEmpty"] = HideWhenEmpty,
-            ["label"] = Label,
-            ["labelledby"] = Labelledby,
-            ["landmark"] = Landmark,
-            ["currentValue"] = CurrentValue,
-            ["disabled"] = Disabled,
-            ["disabledStrategy"] = DisabledStrategy,
-            ["showInfo"] = ShowInfo,
-            ["infoPreset"] = InfoPreset,
-            ["infoTemplate"] = InfoTemplate,
-            ["infoPlacement"] = InfoPlacement,
-            ["infoFormatter"] = InfoFormatter,
-            ["itemLabel"] = ItemLabel,
-            ["itemLabelPlural"] = ItemLabelPlural,
-            ["numberFormatOptions"] = NumberFormatOptions,
-            ["rangeSeparator"] = RangeSeparator,
-            ["numberNotation"] = NumberNotation,
-            ["compactThreshold"] = CompactThreshold,
-            ["totalMode"] = TotalMode,
-            ["hasMore"] = HasMore,
-            ["unfilteredTotalItems"] = UnfilteredTotalItems,
-            ["selectedCount"] = SelectedCount,
-            ["condenseBelow"] = CondenseBelow,
-            ["announceRangeChanges"] = AnnounceRangeChanges,
-            ["announcePoliteness"] = AnnouncePoliteness,
-            ["announceDebounce"] = AnnounceDebounce,
-            ["announceFormatter"] = AnnounceFormatter,
+            ["breakpointTarget"] = BreakpointTarget,
+            ["focusStrategy"] = FocusStrategy,
+            ["keyboardShortcuts"] = KeyboardShortcuts,
+            ["messages"] = Messages,
+            ["numberingSystem"] = NumberingSystem,
+            ["classNames"] = ClassNames,
+            ["partStyles"] = PartStyles,
+            ["density"] = Density,
+            ["unstyled"] = Unstyled,
+            ["testId"] = TestId,
+            ["indexBase"] = IndexBase,
+            ["defaultPage"] = DefaultPage,
+            ["defaultPageSize"] = DefaultPageSize,
+            ["resetKey"] = ResetKey,
+            ["minPageSize"] = MinPageSize,
+            ["maxCursorHistory"] = MaxCursorHistory,
+            ["numericMode"] = NumericMode,
+            ["bigTotal"] = BigTotal,
+            ["bigPage"] = BigPage,
+            ["bigPageSize"] = BigPageSize,
+            ["controller"] = Controller,
+            ["retries"] = Retries,
+            ["retryDelay"] = RetryDelay,
             ["showPageSizeSelector"] = ShowPageSizeSelector,
             ["pageSizeOptions"] = PageSizeOptions,
             ["maxPageSize"] = MaxPageSize,
@@ -397,29 +380,46 @@ public partial class WarPagination : IAsyncDisposable
             ["getPageHref"] = GetPageHref,
             ["renderItemContent"] = RenderItemContent,
             ["breakpoints"] = Breakpoints,
-            ["breakpointTarget"] = BreakpointTarget,
-            ["focusStrategy"] = FocusStrategy,
-            ["keyboardShortcuts"] = KeyboardShortcuts,
-            ["messages"] = Messages,
-            ["numberingSystem"] = NumberingSystem,
-            ["classNames"] = ClassNames,
-            ["partStyles"] = PartStyles,
-            ["density"] = Density,
-            ["unstyled"] = Unstyled,
-            ["testId"] = TestId,
-            ["indexBase"] = IndexBase,
-            ["defaultPage"] = DefaultPage,
-            ["defaultPageSize"] = DefaultPageSize,
-            ["resetKey"] = ResetKey,
-            ["minPageSize"] = MinPageSize,
-            ["maxCursorHistory"] = MaxCursorHistory,
-            ["numericMode"] = NumericMode,
-            ["bigTotal"] = BigTotal,
-            ["bigPage"] = BigPage,
-            ["bigPageSize"] = BigPageSize,
-            ["controller"] = Controller,
-            ["retries"] = Retries,
-            ["retryDelay"] = RetryDelay,
+            ["page"] = Page,
+            ["pageSize"] = PageSize,
+            ["totalItems"] = TotalItems,
+            ["totalPages"] = TotalPages,
+            ["siblingCount"] = SiblingCount,
+            ["boundaryCount"] = BoundaryCount,
+            ["ellipsisMinGap"] = EllipsisMinGap,
+            ["showPrevButton"] = ShowPrevButton,
+            ["showNextButton"] = ShowNextButton,
+            ["showFirstButton"] = ShowFirstButton,
+            ["showLastButton"] = ShowLastButton,
+            ["clampPolicy"] = ClampPolicy,
+            ["emptyPageCount"] = EmptyPageCount,
+            ["hideWhenEmpty"] = HideWhenEmpty,
+            ["label"] = Label,
+            ["labelledby"] = Labelledby,
+            ["landmark"] = Landmark,
+            ["currentValue"] = CurrentValue,
+            ["disabled"] = Disabled,
+            ["disabledStrategy"] = DisabledStrategy,
+            ["showInfo"] = ShowInfo,
+            ["infoPreset"] = InfoPreset,
+            ["infoTemplate"] = InfoTemplate,
+            ["infoPlacement"] = InfoPlacement,
+            ["infoFormatter"] = InfoFormatter,
+            ["itemLabel"] = ItemLabel,
+            ["itemLabelPlural"] = ItemLabelPlural,
+            ["numberFormatOptions"] = NumberFormatOptions,
+            ["rangeSeparator"] = RangeSeparator,
+            ["numberNotation"] = NumberNotation,
+            ["compactThreshold"] = CompactThreshold,
+            ["totalMode"] = TotalMode,
+            ["hasMore"] = HasMore,
+            ["unfilteredTotalItems"] = UnfilteredTotalItems,
+            ["selectedCount"] = SelectedCount,
+            ["condenseBelow"] = CondenseBelow,
+            ["announceRangeChanges"] = AnnounceRangeChanges,
+            ["announcePoliteness"] = AnnouncePoliteness,
+            ["announceDebounce"] = AnnounceDebounce,
+            ["announceFormatter"] = AnnounceFormatter,
         });
     }
 

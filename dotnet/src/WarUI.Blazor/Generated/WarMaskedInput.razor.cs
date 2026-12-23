@@ -17,6 +17,31 @@ public partial class WarMaskedInput : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? VisibleChars { get; set; }
+    [Parameter] public JsonElement? CopyPolicy { get; set; }
+    [Parameter] public JsonElement? LockedUntil { get; set; }
+    [Parameter] public JsonElement? SuggestFix { get; set; }
+    [Parameter] public string? Preview { get; set; }
+    [Parameter] public JsonElement? Palette { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public JsonElement? RemainingMessages { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public JsonElement? LabelWritingMode { get; set; }
+    [Parameter] public JsonElement? Layout { get; set; }
+    [Parameter] public JsonElement? Align { get; set; }
+    [Parameter] public bool? TabularNums { get; set; }
+    [Parameter] public JsonElement? FeedbackAnimation { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public bool? AutoWidth { get; set; }
+    [Parameter] public bool? Describe { get; set; }
+    [Parameter] public string? AnnounceLevel { get; set; }
+    [Parameter] public string? PersistKey { get; set; }
+    [Parameter] public double? DraftTtl { get; set; }
+    [Parameter] public JsonElement? DraftStorage { get; set; }
+    [Parameter] public bool? Debug { get; set; }
+    [Parameter] public bool? EscapeReverts { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
     [Parameter] public string? Preset { get; set; }
     [Parameter] public string? Country { get; set; }
     [Parameter] public string? IdType { get; set; }
@@ -43,67 +68,40 @@ public partial class WarMaskedInput : IAsyncDisposable
     [Parameter] public JsonElement? Validators { get; set; }
     [Parameter] public bool? Secret { get; set; }
     [Parameter] public double? RevealTimeout { get; set; }
-    [Parameter] public JsonElement? VisibleChars { get; set; }
-    [Parameter] public JsonElement? CopyPolicy { get; set; }
-    [Parameter] public JsonElement? LockedUntil { get; set; }
-    [Parameter] public JsonElement? SuggestFix { get; set; }
-    [Parameter] public string? Preview { get; set; }
-    [Parameter] public JsonElement? Layout { get; set; }
-    [Parameter] public JsonElement? Align { get; set; }
-    [Parameter] public bool? TabularNums { get; set; }
-    [Parameter] public JsonElement? FeedbackAnimation { get; set; }
-    [Parameter] public string? Motion { get; set; }
-    [Parameter] public bool? AutoWidth { get; set; }
-    [Parameter] public bool? Describe { get; set; }
-    [Parameter] public string? AnnounceLevel { get; set; }
-    [Parameter] public string? PersistKey { get; set; }
-    [Parameter] public double? DraftTtl { get; set; }
-    [Parameter] public JsonElement? DraftStorage { get; set; }
-    [Parameter] public bool? Debug { get; set; }
-    [Parameter] public bool? EscapeReverts { get; set; }
-    [Parameter] public JsonElement? Clock { get; set; }
-    [Parameter] public JsonElement? Palette { get; set; }
-    [Parameter] public string? Calendar { get; set; }
-    [Parameter] public string? TimeZone { get; set; }
-    [Parameter] public JsonElement? RemainingMessages { get; set; }
-    [Parameter] public bool? PseudoLocale { get; set; }
-    [Parameter] public JsonElement? LabelWritingMode { get; set; }
-    [Parameter] public string? DefaultValue { get; set; }
-    [Parameter] public string? HydrationPolicy { get; set; }
-    [Parameter] public bool? Autofocus { get; set; }
-    [Parameter] public string? Mask { get; set; }
-    [Parameter] public bool? Unmask { get; set; }
-    [Parameter] public string? AllowedChars { get; set; }
-    [Parameter] public string? TextCase { get; set; }
-    [Parameter] public string? Trim { get; set; }
-    [Parameter] public JsonElement? Counter { get; set; }
-    [Parameter] public JsonElement? CountMode { get; set; }
-    [Parameter] public JsonElement? MaxWords { get; set; }
-    [Parameter] public bool? Clearable { get; set; }
-    [Parameter] public bool? Revealable { get; set; }
-    [Parameter] public bool? Copyable { get; set; }
-    [Parameter] public bool? Loading { get; set; }
-    [Parameter] public string? PrefixText { get; set; }
-    [Parameter] public string? SuffixText { get; set; }
-    [Parameter] public string? Variant { get; set; }
-    [Parameter] public string? Size { get; set; }
-    [Parameter] public bool? FullWidth { get; set; }
-    [Parameter] public bool? ShowOptional { get; set; }
-    [Parameter] public string? EnterKeyHint { get; set; }
-    [Parameter] public string? SpellCheck { get; set; }
-    [Parameter] public string? Autocapitalize { get; set; }
-    [Parameter] public JsonElement? Suggestions { get; set; }
-    [Parameter] public bool? Dirty { get; set; }
-    [Parameter] public bool? Touched { get; set; }
-    [Parameter] public string? Type { get; set; }
-    [Parameter] public string? Label { get; set; }
-    [Parameter] public string? LabelPlacement { get; set; }
-    [Parameter] public string? LabelWidth { get; set; }
-    [Parameter] public double? PlacementBreakpoint { get; set; }
-    [Parameter] public string? Density { get; set; }
-    [Parameter] public string? InfoHint { get; set; }
-    [Parameter] public bool? Unstyled { get; set; }
-    [Parameter] public JsonElement? PartClasses { get; set; }
+    [Parameter] public bool? Multiline { get; set; }
+    [Parameter] public double? Rows { get; set; }
+    [Parameter] public bool? AutoGrow { get; set; }
+    [Parameter] public bool? NoShrink { get; set; }
+    [Parameter] public JsonElement? MinRows { get; set; }
+    [Parameter] public JsonElement? MaxRows { get; set; }
+    [Parameter] public string? Resize { get; set; }
+    [Parameter] public double? ResizeStep { get; set; }
+    [Parameter] public string? Wrap { get; set; }
+    [Parameter] public double? WrapColumn { get; set; }
+    [Parameter] public string? TabBehavior { get; set; }
+    [Parameter] public double? TabSize { get; set; }
+    [Parameter] public bool? InsertSpaces { get; set; }
+    [Parameter] public string? EnterBehavior { get; set; }
+    [Parameter] public bool? SizeToPlaceholder { get; set; }
+    [Parameter] public double? DebounceMs { get; set; }
+    [Parameter] public double? ThrottleMs { get; set; }
+    [Parameter] public bool? NoThrottleTrailing { get; set; }
+    [Parameter] public bool? Coalesce { get; set; }
+    [Parameter] public bool? PerfMarks { get; set; }
+    [Parameter] public bool? TestMode { get; set; }
+    [Parameter] public string? TestId { get; set; }
+    [Parameter] public JsonElement? Rules { get; set; }
+    [Parameter] public string? DependsOn { get; set; }
+    [Parameter] public JsonElement? AsyncValidator { get; set; }
+    [Parameter] public double? AsyncDebounce { get; set; }
+    [Parameter] public string? MessageDisplay { get; set; }
+    [Parameter] public string? Purpose { get; set; }
+    [Parameter] public bool? DetectAutofill { get; set; }
+    [Parameter] public bool? AnnounceAutofill { get; set; }
+    [Parameter] public JsonElement? SuggestionProvider { get; set; }
+    [Parameter] public JsonElement? AriaDelegate { get; set; }
+    [Parameter] public JsonElement? BeforeKey { get; set; }
+    [Parameter] public string? InlineHint { get; set; }
     [Parameter] public bool? VisuallyHiddenLabel { get; set; }
     [Parameter] public string? InputId { get; set; }
     [Parameter] public string? Placeholder { get; set; }
@@ -146,40 +144,42 @@ public partial class WarMaskedInput : IAsyncDisposable
     [Parameter] public bool? LocalizedCounter { get; set; }
     [Parameter] public JsonElement? TextDirection { get; set; }
     [Parameter] public bool? NormalizeDigits { get; set; }
-    [Parameter] public bool? Multiline { get; set; }
-    [Parameter] public double? Rows { get; set; }
-    [Parameter] public bool? AutoGrow { get; set; }
-    [Parameter] public bool? NoShrink { get; set; }
-    [Parameter] public JsonElement? MinRows { get; set; }
-    [Parameter] public JsonElement? MaxRows { get; set; }
-    [Parameter] public string? Resize { get; set; }
-    [Parameter] public double? ResizeStep { get; set; }
-    [Parameter] public string? Wrap { get; set; }
-    [Parameter] public double? WrapColumn { get; set; }
-    [Parameter] public string? TabBehavior { get; set; }
-    [Parameter] public double? TabSize { get; set; }
-    [Parameter] public bool? InsertSpaces { get; set; }
-    [Parameter] public string? EnterBehavior { get; set; }
-    [Parameter] public bool? SizeToPlaceholder { get; set; }
-    [Parameter] public double? DebounceMs { get; set; }
-    [Parameter] public double? ThrottleMs { get; set; }
-    [Parameter] public bool? NoThrottleTrailing { get; set; }
-    [Parameter] public bool? Coalesce { get; set; }
-    [Parameter] public bool? PerfMarks { get; set; }
-    [Parameter] public bool? TestMode { get; set; }
-    [Parameter] public string? TestId { get; set; }
-    [Parameter] public JsonElement? Rules { get; set; }
-    [Parameter] public string? DependsOn { get; set; }
-    [Parameter] public JsonElement? AsyncValidator { get; set; }
-    [Parameter] public double? AsyncDebounce { get; set; }
-    [Parameter] public string? MessageDisplay { get; set; }
-    [Parameter] public string? Purpose { get; set; }
-    [Parameter] public bool? DetectAutofill { get; set; }
-    [Parameter] public bool? AnnounceAutofill { get; set; }
-    [Parameter] public JsonElement? SuggestionProvider { get; set; }
-    [Parameter] public JsonElement? AriaDelegate { get; set; }
-    [Parameter] public JsonElement? BeforeKey { get; set; }
-    [Parameter] public string? InlineHint { get; set; }
+    [Parameter] public string? DefaultValue { get; set; }
+    [Parameter] public string? HydrationPolicy { get; set; }
+    [Parameter] public bool? Autofocus { get; set; }
+    [Parameter] public string? Mask { get; set; }
+    [Parameter] public bool? Unmask { get; set; }
+    [Parameter] public string? AllowedChars { get; set; }
+    [Parameter] public string? TextCase { get; set; }
+    [Parameter] public string? Trim { get; set; }
+    [Parameter] public JsonElement? Counter { get; set; }
+    [Parameter] public JsonElement? CountMode { get; set; }
+    [Parameter] public JsonElement? MaxWords { get; set; }
+    [Parameter] public bool? Clearable { get; set; }
+    [Parameter] public bool? Revealable { get; set; }
+    [Parameter] public bool? Copyable { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public string? PrefixText { get; set; }
+    [Parameter] public string? SuffixText { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public bool? FullWidth { get; set; }
+    [Parameter] public bool? ShowOptional { get; set; }
+    [Parameter] public string? EnterKeyHint { get; set; }
+    [Parameter] public string? SpellCheck { get; set; }
+    [Parameter] public string? Autocapitalize { get; set; }
+    [Parameter] public JsonElement? Suggestions { get; set; }
+    [Parameter] public bool? Dirty { get; set; }
+    [Parameter] public bool? Touched { get; set; }
+    [Parameter] public string? Type { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? LabelPlacement { get; set; }
+    [Parameter] public string? LabelWidth { get; set; }
+    [Parameter] public double? PlacementBreakpoint { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? InfoHint { get; set; }
+    [Parameter] public bool? Unstyled { get; set; }
+    [Parameter] public JsonElement? PartClasses { get; set; }
     [Parameter] public string? Value { get; set; }
     [Parameter] public EventCallback<JsonElement> OnComplete { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPaste { get; set; }
@@ -211,6 +211,19 @@ public partial class WarMaskedInput : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["preview"] = Preview,
+        ["calendar"] = Calendar,
+        ["time-zone"] = TimeZone,
+        ["pseudo-locale"] = PseudoLocale,
+        ["tabular-nums"] = TabularNums,
+        ["motion"] = Motion,
+        ["auto-width"] = AutoWidth,
+        ["describe"] = Describe,
+        ["announce-level"] = AnnounceLevel,
+        ["persist-key"] = PersistKey,
+        ["draft-ttl"] = DraftTtl,
+        ["debug"] = Debug,
+        ["escape-reverts"] = EscapeReverts,
         ["preset"] = Preset,
         ["country"] = Country,
         ["id-type"] = IdType,
@@ -229,19 +242,57 @@ public partial class WarMaskedInput : IAsyncDisposable
         ["undo-group-ms"] = UndoGroupMs,
         ["secret"] = Secret,
         ["reveal-timeout"] = RevealTimeout,
-        ["preview"] = Preview,
-        ["tabular-nums"] = TabularNums,
-        ["motion"] = Motion,
-        ["auto-width"] = AutoWidth,
-        ["describe"] = Describe,
-        ["announce-level"] = AnnounceLevel,
-        ["persist-key"] = PersistKey,
-        ["draft-ttl"] = DraftTtl,
-        ["debug"] = Debug,
-        ["escape-reverts"] = EscapeReverts,
-        ["calendar"] = Calendar,
-        ["time-zone"] = TimeZone,
-        ["pseudo-locale"] = PseudoLocale,
+        ["multiline"] = Multiline,
+        ["rows"] = Rows,
+        ["auto-grow"] = AutoGrow,
+        ["no-shrink"] = NoShrink,
+        ["resize"] = Resize,
+        ["resize-step"] = ResizeStep,
+        ["wrap"] = Wrap,
+        ["wrap-column"] = WrapColumn,
+        ["tab-behavior"] = TabBehavior,
+        ["tab-size"] = TabSize,
+        ["insert-spaces"] = InsertSpaces,
+        ["enter-behavior"] = EnterBehavior,
+        ["size-to-placeholder"] = SizeToPlaceholder,
+        ["debounce-ms"] = DebounceMs,
+        ["throttle-ms"] = ThrottleMs,
+        ["no-throttle-trailing"] = NoThrottleTrailing,
+        ["coalesce"] = Coalesce,
+        ["perf-marks"] = PerfMarks,
+        ["test-mode"] = TestMode,
+        ["data-testid"] = TestId,
+        ["depends-on"] = DependsOn,
+        ["async-debounce"] = AsyncDebounce,
+        ["message-display"] = MessageDisplay,
+        ["purpose"] = Purpose,
+        ["detect-autofill"] = DetectAutofill,
+        ["announce-autofill"] = AnnounceAutofill,
+        ["inline-hint"] = InlineHint,
+        ["visually-hidden-label"] = VisuallyHiddenLabel,
+        ["input-id"] = InputId,
+        ["placeholder"] = Placeholder,
+        ["helper-text"] = HelperText,
+        ["error-text"] = ErrorText,
+        ["validation-trigger"] = ValidationTrigger,
+        ["required"] = Required,
+        ["disabled"] = Disabled,
+        ["readonly"] = Readonly,
+        ["name"] = Name,
+        ["pattern"] = Pattern,
+        ["max-length-mode"] = MaxLengthMode,
+        ["autocomplete"] = Autocomplete,
+        ["inputmode"] = InputMode,
+        ["searchable"] = Searchable,
+        ["status-icons"] = StatusIcons,
+        ["escape-clears"] = EscapeClears,
+        ["clean-paste"] = CleanPaste,
+        ["reject-feedback"] = RejectFeedback,
+        ["counter-threshold"] = CounterThreshold,
+        ["ignore-whitespace"] = IgnoreWhitespace,
+        ["announce-delay"] = AnnounceDelay,
+        ["localized-counter"] = LocalizedCounter,
+        ["normalize-digits"] = NormalizeDigits,
         ["default-value"] = DefaultValue,
         ["hydration-policy"] = HydrationPolicy,
         ["autofocus"] = Autofocus,
@@ -273,57 +324,6 @@ public partial class WarMaskedInput : IAsyncDisposable
         ["density"] = Density,
         ["info-hint"] = InfoHint,
         ["unstyled"] = Unstyled,
-        ["visually-hidden-label"] = VisuallyHiddenLabel,
-        ["input-id"] = InputId,
-        ["placeholder"] = Placeholder,
-        ["helper-text"] = HelperText,
-        ["error-text"] = ErrorText,
-        ["validation-trigger"] = ValidationTrigger,
-        ["required"] = Required,
-        ["disabled"] = Disabled,
-        ["readonly"] = Readonly,
-        ["name"] = Name,
-        ["pattern"] = Pattern,
-        ["max-length-mode"] = MaxLengthMode,
-        ["autocomplete"] = Autocomplete,
-        ["inputmode"] = InputMode,
-        ["searchable"] = Searchable,
-        ["status-icons"] = StatusIcons,
-        ["escape-clears"] = EscapeClears,
-        ["clean-paste"] = CleanPaste,
-        ["reject-feedback"] = RejectFeedback,
-        ["counter-threshold"] = CounterThreshold,
-        ["ignore-whitespace"] = IgnoreWhitespace,
-        ["announce-delay"] = AnnounceDelay,
-        ["localized-counter"] = LocalizedCounter,
-        ["normalize-digits"] = NormalizeDigits,
-        ["multiline"] = Multiline,
-        ["rows"] = Rows,
-        ["auto-grow"] = AutoGrow,
-        ["no-shrink"] = NoShrink,
-        ["resize"] = Resize,
-        ["resize-step"] = ResizeStep,
-        ["wrap"] = Wrap,
-        ["wrap-column"] = WrapColumn,
-        ["tab-behavior"] = TabBehavior,
-        ["tab-size"] = TabSize,
-        ["insert-spaces"] = InsertSpaces,
-        ["enter-behavior"] = EnterBehavior,
-        ["size-to-placeholder"] = SizeToPlaceholder,
-        ["debounce-ms"] = DebounceMs,
-        ["throttle-ms"] = ThrottleMs,
-        ["no-throttle-trailing"] = NoThrottleTrailing,
-        ["coalesce"] = Coalesce,
-        ["perf-marks"] = PerfMarks,
-        ["test-mode"] = TestMode,
-        ["data-testid"] = TestId,
-        ["depends-on"] = DependsOn,
-        ["async-debounce"] = AsyncDebounce,
-        ["message-display"] = MessageDisplay,
-        ["purpose"] = Purpose,
-        ["detect-autofill"] = DetectAutofill,
-        ["announce-autofill"] = AnnounceAutofill,
-        ["inline-hint"] = InlineHint,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -360,6 +360,31 @@ public partial class WarMaskedInput : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["visibleChars"] = VisibleChars,
+            ["copyPolicy"] = CopyPolicy,
+            ["lockedUntil"] = LockedUntil,
+            ["suggestFix"] = SuggestFix,
+            ["preview"] = Preview,
+            ["palette"] = Palette,
+            ["calendar"] = Calendar,
+            ["timeZone"] = TimeZone,
+            ["remainingMessages"] = RemainingMessages,
+            ["pseudoLocale"] = PseudoLocale,
+            ["labelWritingMode"] = LabelWritingMode,
+            ["layout"] = Layout,
+            ["align"] = Align,
+            ["tabularNums"] = TabularNums,
+            ["feedbackAnimation"] = FeedbackAnimation,
+            ["motion"] = Motion,
+            ["autoWidth"] = AutoWidth,
+            ["describe"] = Describe,
+            ["announceLevel"] = AnnounceLevel,
+            ["persistKey"] = PersistKey,
+            ["draftTtl"] = DraftTtl,
+            ["draftStorage"] = DraftStorage,
+            ["debug"] = Debug,
+            ["escapeReverts"] = EscapeReverts,
+            ["clock"] = Clock,
             ["preset"] = Preset,
             ["country"] = Country,
             ["idType"] = IdType,
@@ -386,67 +411,40 @@ public partial class WarMaskedInput : IAsyncDisposable
             ["validators"] = Validators,
             ["secret"] = Secret,
             ["revealTimeout"] = RevealTimeout,
-            ["visibleChars"] = VisibleChars,
-            ["copyPolicy"] = CopyPolicy,
-            ["lockedUntil"] = LockedUntil,
-            ["suggestFix"] = SuggestFix,
-            ["preview"] = Preview,
-            ["layout"] = Layout,
-            ["align"] = Align,
-            ["tabularNums"] = TabularNums,
-            ["feedbackAnimation"] = FeedbackAnimation,
-            ["motion"] = Motion,
-            ["autoWidth"] = AutoWidth,
-            ["describe"] = Describe,
-            ["announceLevel"] = AnnounceLevel,
-            ["persistKey"] = PersistKey,
-            ["draftTtl"] = DraftTtl,
-            ["draftStorage"] = DraftStorage,
-            ["debug"] = Debug,
-            ["escapeReverts"] = EscapeReverts,
-            ["clock"] = Clock,
-            ["palette"] = Palette,
-            ["calendar"] = Calendar,
-            ["timeZone"] = TimeZone,
-            ["remainingMessages"] = RemainingMessages,
-            ["pseudoLocale"] = PseudoLocale,
-            ["labelWritingMode"] = LabelWritingMode,
-            ["defaultValue"] = DefaultValue,
-            ["hydrationPolicy"] = HydrationPolicy,
-            ["autofocus"] = Autofocus,
-            ["mask"] = Mask,
-            ["unmask"] = Unmask,
-            ["allowedChars"] = AllowedChars,
-            ["textCase"] = TextCase,
-            ["trim"] = Trim,
-            ["counter"] = Counter,
-            ["countMode"] = CountMode,
-            ["maxWords"] = MaxWords,
-            ["clearable"] = Clearable,
-            ["revealable"] = Revealable,
-            ["copyable"] = Copyable,
-            ["loading"] = Loading,
-            ["prefixText"] = PrefixText,
-            ["suffixText"] = SuffixText,
-            ["variant"] = Variant,
-            ["size"] = Size,
-            ["fullWidth"] = FullWidth,
-            ["showOptional"] = ShowOptional,
-            ["enterKeyHint"] = EnterKeyHint,
-            ["spellCheck"] = SpellCheck,
-            ["autocapitalize"] = Autocapitalize,
-            ["suggestions"] = Suggestions,
-            ["dirty"] = Dirty,
-            ["touched"] = Touched,
-            ["type"] = Type,
-            ["label"] = Label,
-            ["labelPlacement"] = LabelPlacement,
-            ["labelWidth"] = LabelWidth,
-            ["placementBreakpoint"] = PlacementBreakpoint,
-            ["density"] = Density,
-            ["infoHint"] = InfoHint,
-            ["unstyled"] = Unstyled,
-            ["partClasses"] = PartClasses,
+            ["multiline"] = Multiline,
+            ["rows"] = Rows,
+            ["autoGrow"] = AutoGrow,
+            ["noShrink"] = NoShrink,
+            ["minRows"] = MinRows,
+            ["maxRows"] = MaxRows,
+            ["resize"] = Resize,
+            ["resizeStep"] = ResizeStep,
+            ["wrap"] = Wrap,
+            ["wrapColumn"] = WrapColumn,
+            ["tabBehavior"] = TabBehavior,
+            ["tabSize"] = TabSize,
+            ["insertSpaces"] = InsertSpaces,
+            ["enterBehavior"] = EnterBehavior,
+            ["sizeToPlaceholder"] = SizeToPlaceholder,
+            ["debounceMs"] = DebounceMs,
+            ["throttleMs"] = ThrottleMs,
+            ["noThrottleTrailing"] = NoThrottleTrailing,
+            ["coalesce"] = Coalesce,
+            ["perfMarks"] = PerfMarks,
+            ["testMode"] = TestMode,
+            ["testId"] = TestId,
+            ["rules"] = Rules,
+            ["dependsOn"] = DependsOn,
+            ["asyncValidator"] = AsyncValidator,
+            ["asyncDebounce"] = AsyncDebounce,
+            ["messageDisplay"] = MessageDisplay,
+            ["purpose"] = Purpose,
+            ["detectAutofill"] = DetectAutofill,
+            ["announceAutofill"] = AnnounceAutofill,
+            ["suggestionProvider"] = SuggestionProvider,
+            ["ariaDelegate"] = AriaDelegate,
+            ["beforeKey"] = BeforeKey,
+            ["inlineHint"] = InlineHint,
             ["visuallyHiddenLabel"] = VisuallyHiddenLabel,
             ["inputId"] = InputId,
             ["placeholder"] = Placeholder,
@@ -489,40 +487,42 @@ public partial class WarMaskedInput : IAsyncDisposable
             ["localizedCounter"] = LocalizedCounter,
             ["textDirection"] = TextDirection,
             ["normalizeDigits"] = NormalizeDigits,
-            ["multiline"] = Multiline,
-            ["rows"] = Rows,
-            ["autoGrow"] = AutoGrow,
-            ["noShrink"] = NoShrink,
-            ["minRows"] = MinRows,
-            ["maxRows"] = MaxRows,
-            ["resize"] = Resize,
-            ["resizeStep"] = ResizeStep,
-            ["wrap"] = Wrap,
-            ["wrapColumn"] = WrapColumn,
-            ["tabBehavior"] = TabBehavior,
-            ["tabSize"] = TabSize,
-            ["insertSpaces"] = InsertSpaces,
-            ["enterBehavior"] = EnterBehavior,
-            ["sizeToPlaceholder"] = SizeToPlaceholder,
-            ["debounceMs"] = DebounceMs,
-            ["throttleMs"] = ThrottleMs,
-            ["noThrottleTrailing"] = NoThrottleTrailing,
-            ["coalesce"] = Coalesce,
-            ["perfMarks"] = PerfMarks,
-            ["testMode"] = TestMode,
-            ["testId"] = TestId,
-            ["rules"] = Rules,
-            ["dependsOn"] = DependsOn,
-            ["asyncValidator"] = AsyncValidator,
-            ["asyncDebounce"] = AsyncDebounce,
-            ["messageDisplay"] = MessageDisplay,
-            ["purpose"] = Purpose,
-            ["detectAutofill"] = DetectAutofill,
-            ["announceAutofill"] = AnnounceAutofill,
-            ["suggestionProvider"] = SuggestionProvider,
-            ["ariaDelegate"] = AriaDelegate,
-            ["beforeKey"] = BeforeKey,
-            ["inlineHint"] = InlineHint,
+            ["defaultValue"] = DefaultValue,
+            ["hydrationPolicy"] = HydrationPolicy,
+            ["autofocus"] = Autofocus,
+            ["mask"] = Mask,
+            ["unmask"] = Unmask,
+            ["allowedChars"] = AllowedChars,
+            ["textCase"] = TextCase,
+            ["trim"] = Trim,
+            ["counter"] = Counter,
+            ["countMode"] = CountMode,
+            ["maxWords"] = MaxWords,
+            ["clearable"] = Clearable,
+            ["revealable"] = Revealable,
+            ["copyable"] = Copyable,
+            ["loading"] = Loading,
+            ["prefixText"] = PrefixText,
+            ["suffixText"] = SuffixText,
+            ["variant"] = Variant,
+            ["size"] = Size,
+            ["fullWidth"] = FullWidth,
+            ["showOptional"] = ShowOptional,
+            ["enterKeyHint"] = EnterKeyHint,
+            ["spellCheck"] = SpellCheck,
+            ["autocapitalize"] = Autocapitalize,
+            ["suggestions"] = Suggestions,
+            ["dirty"] = Dirty,
+            ["touched"] = Touched,
+            ["type"] = Type,
+            ["label"] = Label,
+            ["labelPlacement"] = LabelPlacement,
+            ["labelWidth"] = LabelWidth,
+            ["placementBreakpoint"] = PlacementBreakpoint,
+            ["density"] = Density,
+            ["infoHint"] = InfoHint,
+            ["unstyled"] = Unstyled,
+            ["partClasses"] = PartClasses,
             ["value"] = Value,
         });
     }

@@ -1,11 +1,14 @@
 import type {
   featuresLoading,
   featureModule,
-  flushFeatures,
+  loadContextFeatures,
+  loadChangedFeatures,
   noteFeature,
+  loadListenerFeatures,
   noteUnloadedFeatures,
   renderFeature,
-  trackFeatureHost,
+  syncFeatureHost,
+  updateFeatureControllers,
 } from './features.js';
 
 /**
@@ -17,10 +20,18 @@ export const featureHooks: {
   run?: {
     featuresLoading: typeof featuresLoading;
     featureModule: typeof featureModule;
-    flushFeatures: typeof flushFeatures;
+    loadChangedFeatures: typeof loadChangedFeatures;
     noteFeature: typeof noteFeature;
+    loadListenerFeatures: typeof loadListenerFeatures;
     noteUnloadedFeatures: typeof noteUnloadedFeatures;
     renderFeature: typeof renderFeature;
-    trackFeatureHost: typeof trackFeatureHost;
+    syncFeatureHost: typeof syncFeatureHost;
+    updateFeatureControllers: typeof updateFeatureControllers;
+    loadContextFeatures: typeof loadContextFeatures;
   };
+  /**
+   * Loads the pending index of a class with one, else undefined. Filled by
+   * `base/lazy-feature-index`, which only such classes import.
+   */
+  loadIndex?: (cls: object) => Promise<unknown> | undefined;
 } = {};

@@ -84,13 +84,13 @@
       "id": "EPIC-CMP-004",
       "name": "WarSpreadsheet",
       "family": "M01",
-      "epic": null
+      "epic": 318
     },
     {
       "id": "EPIC-CMP-005",
       "name": "WarPropertyGrid",
       "family": "M01",
-      "epic": null
+      "epic": 305
     },
     {
       "id": "EPIC-CMP-006",
@@ -354,13 +354,13 @@
       "id": "EPIC-CMP-049",
       "name": "WarDateRangePicker",
       "family": "M05",
-      "epic": null
+      "epic": 272
     },
     {
       "id": "EPIC-CMP-050",
       "name": "WarTimePicker",
       "family": "M05",
-      "epic": null
+      "epic": 1131
     },
     {
       "id": "EPIC-CMP-051",
@@ -384,7 +384,7 @@
       "id": "EPIC-CMP-054",
       "name": "WarClock",
       "family": "M05",
-      "epic": null
+      "epic": 1050
     },
     {
       "id": "EPIC-CMP-055",
@@ -450,7 +450,7 @@
       "id": "EPIC-CMP-065",
       "name": "WarTreeView",
       "family": "M06",
-      "epic": null
+      "epic": 323
     },
     {
       "id": "EPIC-CMP-066",
@@ -462,7 +462,7 @@
       "id": "EPIC-CMP-067",
       "name": "WarCommandPalette",
       "family": "M06",
-      "epic": null
+      "epic": 251
     },
     {
       "id": "EPIC-CMP-068",
@@ -750,7 +750,7 @@
       "id": "EPIC-CMP-115",
       "name": "WarGeoMap",
       "family": "M10",
-      "epic": null
+      "epic": 609
     },
     {
       "id": "EPIC-CMP-116",
@@ -804,7 +804,7 @@
       "id": "EPIC-CMP-124",
       "name": "WarMindMap",
       "family": "M11",
-      "epic": null
+      "epic": 763
     },
     {
       "id": "EPIC-CMP-125",
@@ -822,7 +822,7 @@
       "id": "EPIC-CMP-127",
       "name": "WarCodeEditor",
       "family": "M11",
-      "epic": null
+      "epic": 1190
     },
     {
       "id": "EPIC-CMP-128",
@@ -864,7 +864,7 @@
       "id": "EPIC-CMP-134",
       "name": "WarVideoPlayer",
       "family": "M12",
-      "epic": null
+      "epic": 1211
     },
     {
       "id": "EPIC-CMP-135",
@@ -883,6 +883,18 @@
       "name": "WarDocumentViewer",
       "family": "M12",
       "epic": 72
+    },
+    {
+      "id": "EPIC-CMP-140",
+      "name": "WarStat",
+      "family": "M10",
+      "epic": 3796
+    },
+    {
+      "id": "EPIC-CMP-141",
+      "name": "WarIcon",
+      "family": "M09",
+      "epic": 3557
     }
   ]
 }

@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
@@ -18,22 +19,12 @@ type NativeElement = HTMLElement & {
   unpressedValue?: string | undefined;
   name?: string;
   submitWhenUnpressed?: boolean;
-  pressedLabel?: string | undefined;
-  unpressedLabel?: string | undefined;
-  icon?: string | undefined;
-  pressedIcon?: string | undefined;
-  unpressedIcon?: string | undefined;
-  badge?: string | undefined;
-  badgeVariant?: string | undefined;
-  loading?: boolean;
-  shortcut?: string | undefined;
-  tooltip?: string | undefined;
-  indicator?: string | undefined;
-  wrapLabel?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
   trackHistory?: boolean;
   label?: string;
+  pressed?: boolean;
+  value?: string;
   tone?:
     | 'primary'
     | 'neutral'
@@ -45,23 +36,33 @@ type NativeElement = HTMLElement & {
   appearance?: 'filled' | 'outlined' | 'soft' | undefined;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   shape?: 'circle' | 'rounded' | 'square' | 'pill' | undefined;
-  theme?: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
-  variant?: 'outlined' | 'filled' | 'ghost' | 'soft' | undefined;
-  color?: 'default' | 'primary' | 'success' | 'warning' | 'danger' | undefined;
-  align?: 'center' | 'start' | 'space-between' | undefined;
-  fullWidth?: boolean;
   animated?: boolean;
   transitionDuration?: number;
   ignoreModifiers?: boolean;
   density?: 'compact' | 'spacious' | undefined;
   labelledBy?: string | undefined;
   describedBy?: string | undefined;
+  announceChanges?: boolean;
+  pressedLabel?: string | undefined;
+  unpressedLabel?: string | undefined;
+  icon?: string | undefined;
+  pressedIcon?: string | undefined;
+  unpressedIcon?: string | undefined;
+  badge?: string | undefined;
+  badgeVariant?: string | undefined;
+  loading?: boolean;
+  shortcut?: string | undefined;
+  respectReducedMotion?: boolean;
+  tooltip?: string | undefined;
+  indicator?: string | undefined;
+  wrapLabel?: boolean;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
+  variant?: 'outlined' | 'filled' | 'ghost' | 'soft' | undefined;
+  color?: 'default' | 'primary' | 'success' | 'warning' | 'danger' | undefined;
+  align?: 'center' | 'start' | 'space-between' | undefined;
+  fullWidth?: boolean;
   locale?: string | undefined;
   i18n?: { pressed?: string; notPressed?: string } | undefined;
-  announceChanges?: boolean;
-  respectReducedMotion?: boolean;
-  pressed?: boolean;
-  value?: string;
 };
 
 @Component({
@@ -98,22 +99,12 @@ export class WarToggleButton implements ControlValueAccessor {
   readonly unpressedValue = input<string | undefined>();
   readonly name = input<string>();
   readonly submitWhenUnpressed = input<boolean>();
-  readonly pressedLabel = input<string | undefined>();
-  readonly unpressedLabel = input<string | undefined>();
-  readonly icon = input<string | undefined>();
-  readonly pressedIcon = input<string | undefined>();
-  readonly unpressedIcon = input<string | undefined>();
-  readonly badge = input<string | undefined>();
-  readonly badgeVariant = input<string | undefined>();
-  readonly loading = input<boolean>();
-  readonly shortcut = input<string | undefined>();
-  readonly tooltip = input<string | undefined>();
-  readonly indicator = input<string | undefined>();
-  readonly wrapLabel = input<boolean>();
   readonly disabled = input<boolean>();
   readonly readOnly = input<boolean>();
   readonly trackHistory = input<boolean>();
   readonly label = input<string>();
+  readonly pressed = input<boolean>();
+  readonly value = input<string>();
   readonly tone = input<
     | 'primary'
     | 'neutral'
@@ -128,6 +119,26 @@ export class WarToggleButton implements ControlValueAccessor {
   readonly shape = input<
     'circle' | 'rounded' | 'square' | 'pill' | undefined
   >();
+  readonly animated = input<boolean>();
+  readonly transitionDuration = input<number>();
+  readonly ignoreModifiers = input<boolean>();
+  readonly density = input<'compact' | 'spacious' | undefined>();
+  readonly labelledBy = input<string | undefined>();
+  readonly describedBy = input<string | undefined>();
+  readonly announceChanges = input<boolean>();
+  readonly pressedLabel = input<string | undefined>();
+  readonly unpressedLabel = input<string | undefined>();
+  readonly icon = input<string | undefined>();
+  readonly pressedIcon = input<string | undefined>();
+  readonly unpressedIcon = input<string | undefined>();
+  readonly badge = input<string | undefined>();
+  readonly badgeVariant = input<string | undefined>();
+  readonly loading = input<boolean>();
+  readonly shortcut = input<string | undefined>();
+  readonly respectReducedMotion = input<boolean>();
+  readonly tooltip = input<string | undefined>();
+  readonly indicator = input<string | undefined>();
+  readonly wrapLabel = input<boolean>();
   readonly theme = input<
     'auto' | 'light' | 'dark' | 'high-contrast' | undefined
   >();
@@ -139,20 +150,10 @@ export class WarToggleButton implements ControlValueAccessor {
   >();
   readonly align = input<'center' | 'start' | 'space-between' | undefined>();
   readonly fullWidth = input<boolean>();
-  readonly animated = input<boolean>();
-  readonly transitionDuration = input<number>();
-  readonly ignoreModifiers = input<boolean>();
-  readonly density = input<'compact' | 'spacious' | undefined>();
-  readonly labelledBy = input<string | undefined>();
-  readonly describedBy = input<string | undefined>();
   readonly locale = input<string | undefined>();
   readonly i18n = input<
     { pressed?: string; notPressed?: string } | undefined
   >();
-  readonly announceChanges = input<boolean>();
-  readonly respectReducedMotion = input<boolean>();
-  readonly pressed = input<boolean>();
-  readonly value = input<string>();
   readonly input = output<
     CustomEvent<{
       pressed: boolean;
@@ -176,95 +177,48 @@ export class WarToggleButton implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const defaultPressed = this.defaultPressed();
-      if (defaultPressed !== undefined) control.defaultPressed = defaultPressed;
-      const pressedValue = this.pressedValue();
-      if (pressedValue !== undefined) control.pressedValue = pressedValue;
-      const unpressedValue = this.unpressedValue();
-      if (unpressedValue !== undefined) control.unpressedValue = unpressedValue;
-      const name = this.name();
-      if (name !== undefined) control.name = name;
-      const submitWhenUnpressed = this.submitWhenUnpressed();
-      if (submitWhenUnpressed !== undefined)
-        control.submitWhenUnpressed = submitWhenUnpressed;
-      const pressedLabel = this.pressedLabel();
-      if (pressedLabel !== undefined) control.pressedLabel = pressedLabel;
-      const unpressedLabel = this.unpressedLabel();
-      if (unpressedLabel !== undefined) control.unpressedLabel = unpressedLabel;
-      const icon = this.icon();
-      if (icon !== undefined) control.icon = icon;
-      const pressedIcon = this.pressedIcon();
-      if (pressedIcon !== undefined) control.pressedIcon = pressedIcon;
-      const unpressedIcon = this.unpressedIcon();
-      if (unpressedIcon !== undefined) control.unpressedIcon = unpressedIcon;
-      const badge = this.badge();
-      if (badge !== undefined) control.badge = badge;
-      const badgeVariant = this.badgeVariant();
-      if (badgeVariant !== undefined) control.badgeVariant = badgeVariant;
-      const loading = this.loading();
-      if (loading !== undefined) control.loading = loading;
-      const shortcut = this.shortcut();
-      if (shortcut !== undefined) control.shortcut = shortcut;
-      const tooltip = this.tooltip();
-      if (tooltip !== undefined) control.tooltip = tooltip;
-      const indicator = this.indicator();
-      if (indicator !== undefined) control.indicator = indicator;
-      const wrapLabel = this.wrapLabel();
-      if (wrapLabel !== undefined) control.wrapLabel = wrapLabel;
-      const disabled = this.disabled() || this.formDisabled();
-      if (disabled !== undefined) control.disabled = disabled;
-      const readOnly = this.readOnly();
-      if (readOnly !== undefined) control.readOnly = readOnly;
-      const trackHistory = this.trackHistory();
-      if (trackHistory !== undefined) control.trackHistory = trackHistory;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const tone = this.tone();
-      if (tone !== undefined) control.tone = tone;
-      const appearance = this.appearance();
-      if (appearance !== undefined) control.appearance = appearance;
-      const size = this.size();
-      if (size !== undefined) control.size = size;
-      const shape = this.shape();
-      if (shape !== undefined) control.shape = shape;
-      const theme = this.theme();
-      if (theme !== undefined) control.theme = theme;
-      const variant = this.variant();
-      if (variant !== undefined) control.variant = variant;
-      const color = this.color();
-      if (color !== undefined) control.color = color;
-      const align = this.align();
-      if (align !== undefined) control.align = align;
-      const fullWidth = this.fullWidth();
-      if (fullWidth !== undefined) control.fullWidth = fullWidth;
-      const animated = this.animated();
-      if (animated !== undefined) control.animated = animated;
-      const transitionDuration = this.transitionDuration();
-      if (transitionDuration !== undefined)
-        control.transitionDuration = transitionDuration;
-      const ignoreModifiers = this.ignoreModifiers();
-      if (ignoreModifiers !== undefined)
-        control.ignoreModifiers = ignoreModifiers;
-      const density = this.density();
-      if (density !== undefined) control.density = density;
-      const labelledBy = this.labelledBy();
-      if (labelledBy !== undefined) control.labelledBy = labelledBy;
-      const describedBy = this.describedBy();
-      if (describedBy !== undefined) control.describedBy = describedBy;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const i18n = this.i18n();
-      if (i18n !== undefined) control.i18n = i18n;
-      const announceChanges = this.announceChanges();
-      if (announceChanges !== undefined)
-        control.announceChanges = announceChanges;
-      const respectReducedMotion = this.respectReducedMotion();
-      if (respectReducedMotion !== undefined)
-        control.respectReducedMotion = respectReducedMotion;
-      const pressed = this.pressed();
-      if (pressed !== undefined) control.pressed = pressed;
-      const value = this.value() ?? this.formValue();
-      if (value !== undefined) control.value = value;
+      syncProp(control, 'defaultPressed', this.defaultPressed());
+      syncProp(control, 'pressedValue', this.pressedValue());
+      syncProp(control, 'unpressedValue', this.unpressedValue());
+      syncProp(control, 'name', this.name());
+      syncProp(control, 'submitWhenUnpressed', this.submitWhenUnpressed());
+      syncProp(control, 'disabled', this.disabled() || this.formDisabled());
+      syncProp(control, 'readOnly', this.readOnly());
+      syncProp(control, 'trackHistory', this.trackHistory());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'pressed', this.pressed());
+      syncProp(control, 'value', this.value() ?? this.formValue());
+      syncProp(control, 'tone', this.tone());
+      syncProp(control, 'appearance', this.appearance());
+      syncProp(control, 'size', this.size());
+      syncProp(control, 'shape', this.shape());
+      syncProp(control, 'animated', this.animated());
+      syncProp(control, 'transitionDuration', this.transitionDuration());
+      syncProp(control, 'ignoreModifiers', this.ignoreModifiers());
+      syncProp(control, 'density', this.density());
+      syncProp(control, 'labelledBy', this.labelledBy());
+      syncProp(control, 'describedBy', this.describedBy());
+      syncProp(control, 'announceChanges', this.announceChanges());
+      syncProp(control, 'pressedLabel', this.pressedLabel());
+      syncProp(control, 'unpressedLabel', this.unpressedLabel());
+      syncProp(control, 'icon', this.icon());
+      syncProp(control, 'pressedIcon', this.pressedIcon());
+      syncProp(control, 'unpressedIcon', this.unpressedIcon());
+      syncProp(control, 'badge', this.badge());
+      syncProp(control, 'badgeVariant', this.badgeVariant());
+      syncProp(control, 'loading', this.loading());
+      syncProp(control, 'shortcut', this.shortcut());
+      syncProp(control, 'respectReducedMotion', this.respectReducedMotion());
+      syncProp(control, 'tooltip', this.tooltip());
+      syncProp(control, 'indicator', this.indicator());
+      syncProp(control, 'wrapLabel', this.wrapLabel());
+      syncProp(control, 'theme', this.theme());
+      syncProp(control, 'variant', this.variant());
+      syncProp(control, 'color', this.color());
+      syncProp(control, 'align', this.align());
+      syncProp(control, 'fullWidth', this.fullWidth());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'i18n', this.i18n());
     });
   }
 

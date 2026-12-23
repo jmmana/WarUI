@@ -44,75 +44,88 @@ function setMode(host: ActionHost, row: HTMLElement | null): void {
   );
 }
 
+/** Escape leaves action mode; Tab cycles the controls inside the active row. */
+function activeRowKeydown(host: ActionHost, event: KeyboardEvent, row: HTMLElement, origin: HTMLElement): void {
+  if (event.key === 'Escape') {
+    if (origin.closest('[aria-expanded="true"]')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setMode(host, null);
+    row.focus();
+  } else if (event.key === 'Tab') {
+    const inner = innerOf(row);
+    if (!inner.length) return;
+    const at = inner.indexOf(origin);
+    const next = event.shiftKey
+      ? at <= 0
+        ? inner.length - 1
+        : at - 1
+      : at === inner.length - 1
+        ? 0
+        : at + 1;
+    event.preventDefault();
+    inner[next]?.focus();
+  }
+}
+
+/** Enter/F2 on a row: open its link or enter action mode. */
+function rowActionKeydown(host: ActionHost, event: KeyboardEvent, row: HTMLElement): void {
+  const options = host.a11y;
+  const keys = options?.actionModeKeys === 'f2' ? ['F2'] : ['Enter', 'F2'];
+  const action = options?.defaultItemAction ?? 'enter-action-mode';
+  if (event.key === 'Enter' && action === 'open-link') {
+    const link = row.querySelector<HTMLElement>('a[href]');
+    if (link) {
+      event.preventDefault();
+      link.click();
+    }
+    return;
+  }
+  if (event.key === 'Enter' && action === 'none') return;
+  if (!keys.includes(event.key)) return;
+  const inner = innerOf(row);
+  if (!inner.length) return;
+  event.preventDefault();
+  setMode(host, row);
+  if (
+    inner.length === 1 &&
+    event.key === 'Enter' &&
+    action !== 'enter-action-mode'
+  )
+    inner[0]!.click();
+  else inner[0]!.focus();
+}
+
+/** Routes a host keydown to the active-row or row-level handler. */
+function actionKeydown(host: ActionHost, event: KeyboardEvent): void {
+  if (!host.itemInteractive) return;
+  const row = rowOf(event);
+  if (!row) return;
+  const origin = event.composedPath()[0] as HTMLElement;
+  if (modes.get(host) === row && origin !== row)
+    return activeRowKeydown(host, event, row, origin);
+  if (origin !== row) return;
+  rowActionKeydown(host, event, row);
+}
+
+/** Moves action mode with focus: leaving a row closes its mode. */
+function actionFocusin(host: ActionHost, event: Event): void {
+  if (!host.itemInteractive) return;
+  const row = rowOf(event);
+  const origin = event.composedPath()[0] as HTMLElement;
+  if (!row) return;
+  if (origin === row) {
+    if (modes.get(host) && modes.get(host) !== row) setMode(host, null);
+    return;
+  }
+  setMode(host, row);
+}
+
 function install(host: ActionHost): void {
   if (installed.has(host)) return;
   installed.add(host);
-  host.addEventListener('keydown', (event) => {
-    if (!host.itemInteractive) return;
-    const options = host.a11y;
-    const row = rowOf(event);
-    if (!row) return;
-    const origin = event.composedPath()[0] as HTMLElement;
-    const active = modes.get(host);
-    if (active === row && origin !== row) {
-      if (event.key === 'Escape') {
-        if (origin.closest('[aria-expanded="true"]')) return;
-        event.preventDefault();
-        event.stopPropagation();
-        setMode(host, null);
-        row.focus();
-      } else if (event.key === 'Tab') {
-        const inner = innerOf(row);
-        if (!inner.length) return;
-        const at = inner.indexOf(origin);
-        const next = event.shiftKey
-          ? at <= 0
-            ? inner.length - 1
-            : at - 1
-          : at === inner.length - 1
-            ? 0
-            : at + 1;
-        event.preventDefault();
-        inner[next]?.focus();
-      }
-      return;
-    }
-    if (origin !== row) return;
-    const keys = options?.actionModeKeys === 'f2' ? ['F2'] : ['Enter', 'F2'];
-    const action = options?.defaultItemAction ?? 'enter-action-mode';
-    if (event.key === 'Enter' && action === 'open-link') {
-      const link = row.querySelector<HTMLElement>('a[href]');
-      if (link) {
-        event.preventDefault();
-        link.click();
-      }
-      return;
-    }
-    if (event.key === 'Enter' && action === 'none') return;
-    if (!keys.includes(event.key)) return;
-    const inner = innerOf(row);
-    if (!inner.length) return;
-    event.preventDefault();
-    setMode(host, row);
-    if (
-      inner.length === 1 &&
-      event.key === 'Enter' &&
-      action !== 'enter-action-mode'
-    )
-      inner[0]!.click();
-    else inner[0]!.focus();
-  });
-  host.addEventListener('focusin', (event) => {
-    if (!host.itemInteractive) return;
-    const row = rowOf(event);
-    const origin = event.composedPath()[0] as HTMLElement;
-    if (!row) return;
-    if (origin === row) {
-      if (modes.get(host) && modes.get(host) !== row) setMode(host, null);
-      return;
-    }
-    setMode(host, row);
-  });
+  host.addEventListener('keydown', (event) => actionKeydown(host, event));
+  host.addEventListener('focusin', (event) => actionFocusin(host, event));
 }
 
 export function syncAction(host: ActionHost): void {

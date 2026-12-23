@@ -7,7 +7,7 @@ export const defaultBreakpoints: WarGridSystemBreakpoints = {
   xl: 1280,
 };
 
-/** Name of the widest breakpoint that fits, or "base" for a narrow grid. */
+/** Name of the widest breakpoint that fits, or "base" for a narrow grid. @exception default-path */
 export function breakpointFor(
   width: number,
   breakpoints: WarGridSystemBreakpoints,
@@ -25,6 +25,7 @@ export function breakpointFor(
 /**
  * Reads a responsive value such as `12 md:6 lg:4`. The plain value is the
  * base; a breakpoint inherits from the next smaller one that is declared.
+  * @exception sync-public-contract
  */
 export function responsive(
   value: string | undefined,
@@ -54,7 +55,7 @@ export function responsive(
   return result;
 }
 
-/** Columns for a width: explicit per breakpoint, else the default. */
+/** Columns for a width: explicit per breakpoint, else the default. @exception default-path */
 export function columnsFor(
   current: string,
   fallback: number,
@@ -79,7 +80,7 @@ export interface WarGridSystemCellSpec {
   order?: number;
 }
 
-/** CSS placement of a cell inside a grid with `columns` columns. */
+/** CSS placement of a cell inside a grid with `columns` columns. @exception sync-public-contract */
 export function placement(
   spec: WarGridSystemCellSpec,
   columns: number,

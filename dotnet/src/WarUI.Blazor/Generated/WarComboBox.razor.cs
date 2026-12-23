@@ -50,6 +50,7 @@ public partial class WarComboBox : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? LastFilter { get; set; }
     [Parameter] public string? DefaultValue { get; set; }
     [Parameter] public JsonElement? FilterMode { get; set; }
     [Parameter] public bool? CaseSensitive { get; set; }
@@ -123,6 +124,14 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public JsonElement? Columns { get; set; }
     [Parameter] public JsonElement? StateReducer { get; set; }
     [Parameter] public JsonElement? Middleware { get; set; }
+    [Parameter] public string? IconField { get; set; }
+    [Parameter] public string? AvatarField { get; set; }
+    [Parameter] public string? BadgeField { get; set; }
+    [Parameter] public string? SeparatorField { get; set; }
+    [Parameter] public string? ReadonlyField { get; set; }
+    [Parameter] public bool? StickyGroups { get; set; }
+    [Parameter] public bool? CollapsibleGroups { get; set; }
+    [Parameter] public bool? SelectableGroups { get; set; }
     [Parameter] public JsonElement? Plugins { get; set; }
     [Parameter] public bool? Devtools { get; set; }
     [Parameter] public string? DebugLabel { get; set; }
@@ -170,14 +179,6 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public double? EstimatedItemHeight { get; set; }
     [Parameter] public JsonElement? EstimateItemHeight { get; set; }
     [Parameter] public double? GroupHeaderHeight { get; set; }
-    [Parameter] public string? IconField { get; set; }
-    [Parameter] public string? AvatarField { get; set; }
-    [Parameter] public string? BadgeField { get; set; }
-    [Parameter] public string? SeparatorField { get; set; }
-    [Parameter] public string? ReadonlyField { get; set; }
-    [Parameter] public bool? StickyGroups { get; set; }
-    [Parameter] public bool? CollapsibleGroups { get; set; }
-    [Parameter] public bool? SelectableGroups { get; set; }
     [Parameter] public JsonElement? SourceOptions { get; set; }
     [Parameter] public JsonElement? SourceParams { get; set; }
     [Parameter] public JsonElement? PrepareRequest { get; set; }
@@ -207,7 +208,304 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public bool? TestMode { get; set; }
     [Parameter] public bool? DevWarnings { get; set; }
     [Parameter] public string? SuppressWarnings { get; set; }
-    [Parameter] public JsonElement? LastFilter { get; set; }
+    [Parameter] public JsonElement? FuzzyMaxDistance { get; set; }
+    [Parameter] public JsonElement? SearchFields { get; set; }
+    [Parameter] public JsonElement? FieldWeights { get; set; }
+    [Parameter] public bool? SortByScore { get; set; }
+    [Parameter] public JsonElement? SortComparer { get; set; }
+    [Parameter] public JsonElement? FilterFn { get; set; }
+    [Parameter] public JsonElement? Normalizer { get; set; }
+    [Parameter] public string? NormalizerPosition { get; set; }
+    [Parameter] public double? TotalMatches { get; set; }
+    [Parameter] public bool? VirtualScroll { get; set; }
+    [Parameter] public string? IdPrefix { get; set; }
+    [Parameter] public double? ItemHeight { get; set; }
+    [Parameter] public JsonElement? GetOptionHeight { get; set; }
+    [Parameter] public JsonElement? EstimatedOptionHeight { get; set; }
+    [Parameter] public double? ListHeight { get; set; }
+    [Parameter] public double? Overscan { get; set; }
+    [Parameter] public JsonElement? GroupBy { get; set; }
+    [Parameter] public string? LoadingText { get; set; }
+    [Parameter] public string? ErrorText { get; set; }
+    [Parameter] public double? LoadingDelay { get; set; }
+    [Parameter] public JsonElement? ListMaxHeight { get; set; }
+    [Parameter] public JsonElement? PopupGap { get; set; }
+    [Parameter] public bool? ClickToggle { get; set; }
+    [Parameter] public bool? SelectOnTab { get; set; }
+    [Parameter] public string? MetaField { get; set; }
+    [Parameter] public bool? Dividers { get; set; }
+    [Parameter] public string? HeaderText { get; set; }
+    [Parameter] public string? FooterText { get; set; }
+    [Parameter] public string? DisabledReasonField { get; set; }
+    [Parameter] public bool? Truncate { get; set; }
+    [Parameter] public string? PopupPlacement { get; set; }
+    [Parameter] public string? ListWidth { get; set; }
+    [Parameter] public string? InputRateMode { get; set; }
+    [Parameter] public string? ThrottleEdges { get; set; }
+    [Parameter] public string? RetryText { get; set; }
+    [Parameter] public double? RetryAttempts { get; set; }
+    [Parameter] public double? RetryBaseMs { get; set; }
+    [Parameter] public double? TimeoutMs { get; set; }
+    [Parameter] public bool? CancelOnClose { get; set; }
+    [Parameter] public JsonElement? AdaptiveDebounce { get; set; }
+    [Parameter] public double? PageSize { get; set; }
+    [Parameter] public string? LoadMode { get; set; }
+    [Parameter] public double? LoadThreshold { get; set; }
+    [Parameter] public string? LoadingMoreText { get; set; }
+    [Parameter] public string? EndText { get; set; }
+    [Parameter] public bool? ShowTotal { get; set; }
+    [Parameter] public JsonElement? DedupeKey { get; set; }
+    [Parameter] public bool? Editable { get; set; }
+    [Parameter] public double? TypeaheadTimeout { get; set; }
+    [Parameter] public string? TypeaheadMatcher { get; set; }
+    [Parameter] public string? TouchAutofill { get; set; }
+    [Parameter] public bool? GhostTapToAccept { get; set; }
+    [Parameter] public string? EditableTokens { get; set; }
+    [Parameter] public bool? UndoTokenize { get; set; }
+    [Parameter] public JsonElement? PastePreviewThreshold { get; set; }
+    [Parameter] public JsonElement? ResolveValues { get; set; }
+    [Parameter] public string? UnknownValue { get; set; }
+    [Parameter] public string? TagOverflow { get; set; }
+    [Parameter] public double? ReserveInputWidth { get; set; }
+    [Parameter] public bool? OverflowPopup { get; set; }
+    [Parameter] public bool? OverflowPopupOpen { get; set; }
+    [Parameter] public bool? GroupSelectAll { get; set; }
+    [Parameter] public JsonElement? TreeData { get; set; }
+    [Parameter] public string? HasChildrenField { get; set; }
+    [Parameter] public JsonElement? ExpandedNodeKeys { get; set; }
+    [Parameter] public string? TreeFilterMode { get; set; }
+    [Parameter] public bool? ShowNodePath { get; set; }
+    [Parameter] public string? SelectableNodeKind { get; set; }
+    [Parameter] public JsonElement? IsNodeSelectable { get; set; }
+    [Parameter] public JsonElement? LoadNodeChildren { get; set; }
+    [Parameter] public JsonElement? Scopes { get; set; }
+    [Parameter] public string? ActiveScope { get; set; }
+    [Parameter] public string? ScopeField { get; set; }
+    [Parameter] public bool? ShowScopeCounts { get; set; }
+    [Parameter] public JsonElement? ScopePrefixes { get; set; }
+    [Parameter] public bool? StripPrefixFromQuery { get; set; }
+    [Parameter] public JsonElement? Highlighter { get; set; }
+    [Parameter] public bool? IsolateBidi { get; set; }
+    [Parameter] public string? MatchMode { get; set; }
+    [Parameter] public bool? IgnoreWidth { get; set; }
+    [Parameter] public bool? CollapseWhitespace { get; set; }
+    [Parameter] public bool? NoTrimQuery { get; set; }
+    [Parameter] public JsonElement? FuzzyThreshold { get; set; }
+    [Parameter] public JsonElement? MinInputWidth { get; set; }
+    [Parameter] public bool? DebugOverlay { get; set; }
+    [Parameter] public bool? DebugEvents { get; set; }
+    [Parameter] public bool? PlaceholderWhileScrolling { get; set; }
+    [Parameter] public JsonElement? PlaceholderTemplate { get; set; }
+    [Parameter] public double? ScrollIdleMs { get; set; }
+    [Parameter] public string? AutofillBehavior { get; set; }
+    [Parameter] public JsonElement? OptionMatcher { get; set; }
+    [Parameter] public string? SheetTitle { get; set; }
+    [Parameter] public string? SheetCloseLabel { get; set; }
+    [Parameter] public bool? ShowSheetCloseButton { get; set; }
+    [Parameter] public string? SheetDoneLabel { get; set; }
+    [Parameter] public bool? SheetAutoFocus { get; set; }
+    [Parameter] public bool? SheetRestoreFocus { get; set; }
+    [Parameter] public string? SheetAnimation { get; set; }
+    [Parameter] public double? SheetAnimationDuration { get; set; }
+    [Parameter] public bool? SwipeToDismiss { get; set; }
+    [Parameter] public double? SwipeDismissThreshold { get; set; }
+    [Parameter] public double? SwipeVelocityThreshold { get; set; }
+    [Parameter] public string? SwipeHandle { get; set; }
+    [Parameter] public string? SwipeFromContent { get; set; }
+    [Parameter] public bool? LockBodyScroll { get; set; }
+    [Parameter] public bool? CloseOnHistoryBack { get; set; }
+    [Parameter] public bool? HideKeyboardOnScroll { get; set; }
+    [Parameter] public bool? RespectSafeArea { get; set; }
+    [Parameter] public bool? PresentationLockWhileOpen { get; set; }
+    [Parameter] public JsonElement? SheetDetents { get; set; }
+    [Parameter] public double? InitialDetent { get; set; }
+    [Parameter] public bool? ExpandOnInputFocus { get; set; }
+    [Parameter] public string? Haptics { get; set; }
+    [Parameter] public bool? ScrollIntoViewOnFocus { get; set; }
+    [Parameter] public string? PositionStrategy { get; set; }
+    [Parameter] public string? Portal { get; set; }
+    [Parameter] public JsonElement? EmptyPanelSummary { get; set; }
+    [Parameter] public string? RenderMode { get; set; }
+    [Parameter] public JsonElement? HtmlSanitizer { get; set; }
+    [Parameter] public string? CspNonce { get; set; }
+    [Parameter] public JsonElement? RedactQuery { get; set; }
+    [Parameter] public JsonElement? LoadLocale { get; set; }
+    [Parameter] public string? AriaPopup { get; set; }
+    [Parameter] public JsonElement? AnchorElement { get; set; }
+    [Parameter] public bool? KeyboardAware { get; set; }
+    [Parameter] public string? PresentationMode { get; set; }
+    [Parameter] public JsonElement? Cache { get; set; }
+    [Parameter] public JsonElement? CacheKey { get; set; }
+    [Parameter] public string? StreamMode { get; set; }
+    [Parameter] public bool? StaleWhileRevalidate { get; set; }
+    [Parameter] public string? DefaultInputValue { get; set; }
+    [Parameter] public JsonElement? BeforeValueChange { get; set; }
+    [Parameter] public JsonElement? ParseInput { get; set; }
+    [Parameter] public JsonElement? DeserializeValue { get; set; }
+    [Parameter] public JsonElement? VetoTimeoutMs { get; set; }
+    [Parameter] public JsonElement? DataSource { get; set; }
+    [Parameter] public double? Debounce { get; set; }
+    [Parameter] public bool? Highlight { get; set; }
+    [Parameter] public JsonElement? SectionTemplates { get; set; }
+    [Parameter] public JsonElement? SectionHeaderTemplate { get; set; }
+    [Parameter] public JsonElement? GroupsResponseMapper { get; set; }
+    [Parameter] public JsonElement? IsOptionDisabled { get; set; }
+    [Parameter] public bool? ArrowKeysNavigateGridWhenClosed { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? ReduceMotion { get; set; }
+    [Parameter] public string? SearchAliasesField { get; set; }
+    [Parameter] public bool? NormalizeDigits { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public JsonElement? GroupTotals { get; set; }
+    [Parameter] public JsonElement? MaxLoadedItems { get; set; }
+    [Parameter] public JsonElement? Schema { get; set; }
+    [Parameter] public JsonElement? SchemaIssueMapper { get; set; }
+    [Parameter] public JsonElement? ResolveValue { get; set; }
+    [Parameter] public string? UnresolvedPolicy { get; set; }
+    [Parameter] public bool? Hydrating { get; set; }
+    [Parameter] public JsonElement? PrefixTemplate { get; set; }
+    [Parameter] public JsonElement? SuffixTemplate { get; set; }
+    [Parameter] public JsonElement? ClearTemplate { get; set; }
+    [Parameter] public JsonElement? ToggleTemplate { get; set; }
+    [Parameter] public bool? PrefixInteractive { get; set; }
+    [Parameter] public string? ClearButtonLabel { get; set; }
+    [Parameter] public bool? MirrorIcons { get; set; }
+    [Parameter] public bool? FullWidth { get; set; }
+    [Parameter] public JsonElement? BeforeKeyAction { get; set; }
+    [Parameter] public string? Autofill { get; set; }
+    [Parameter] public JsonElement? AutofillCase { get; set; }
+    [Parameter] public bool? AutofillOnPaste { get; set; }
+    [Parameter] public JsonElement? CompletionMatcher { get; set; }
+    [Parameter] public JsonElement? GhostAcceptKeys { get; set; }
+    [Parameter] public string? Preset { get; set; }
+    [Parameter] public bool? FreeSolo { get; set; }
+    [Parameter] public JsonElement? NormalizeEntry { get; set; }
+    [Parameter] public bool? TrimEntries { get; set; }
+    [Parameter] public string? EntryCase { get; set; }
+    [Parameter] public JsonElement? ValidateEntry { get; set; }
+    [Parameter] public string? DuplicatePolicy { get; set; }
+    [Parameter] public JsonElement? DuplicateCompare { get; set; }
+    [Parameter] public bool? MatchExistingOnCreate { get; set; }
+    [Parameter] public JsonElement? MaxCreated { get; set; }
+    [Parameter] public JsonElement? MaxEntryLength { get; set; }
+    [Parameter] public JsonElement? CreateOptionLabel { get; set; }
+    [Parameter] public string? CreatePosition { get; set; }
+    [Parameter] public JsonElement? OnCreate { get; set; }
+    [Parameter] public string? InvalidBehavior { get; set; }
+    [Parameter] public JsonElement? TokenSeparatorPattern { get; set; }
+    [Parameter] public bool? TokenizeOnPaste { get; set; }
+    [Parameter] public string? QuoteChar { get; set; }
+    [Parameter] public JsonElement? MaxPasteEntries { get; set; }
+    [Parameter] public JsonElement? CommitOn { get; set; }
+    [Parameter] public JsonElement? Selection { get; set; }
+    [Parameter] public bool? HideSelected { get; set; }
+    [Parameter] public bool? ToggleOnReselect { get; set; }
+    [Parameter] public JsonElement? MaxVisibleTags { get; set; }
+    [Parameter] public bool? CloseOnPick { get; set; }
+    [Parameter] public bool? ClearQueryOnSelect { get; set; }
+    [Parameter] public JsonElement? TokenSeparators { get; set; }
+    [Parameter] public bool? PasteSplit { get; set; }
+    [Parameter] public string? BackspaceMode { get; set; }
+    [Parameter] public string? LockedField { get; set; }
+    [Parameter] public JsonElement? LockedTags { get; set; }
+    [Parameter] public bool? ShowSelectAll { get; set; }
+    [Parameter] public string? SelectAllText { get; set; }
+    [Parameter] public string? DeselectAllText { get; set; }
+    [Parameter] public JsonElement? TagTemplate { get; set; }
+    [Parameter] public JsonElement? TagClass { get; set; }
+    [Parameter] public JsonElement? BeforeTagAdd { get; set; }
+    [Parameter] public JsonElement? BeforeTagRemove { get; set; }
+    [Parameter] public string? RemoveLabel { get; set; }
+    [Parameter] public JsonElement? OverflowLabel { get; set; }
+    [Parameter] public JsonElement? Adapter { get; set; }
+    [Parameter] public JsonElement? Hooks { get; set; }
+    [Parameter] public JsonElement? ExtraParams { get; set; }
+    [Parameter] public JsonElement? Validators { get; set; }
+    [Parameter] public JsonElement? AsyncValidators { get; set; }
+    [Parameter] public double? AsyncDebounce { get; set; }
+    [Parameter] public JsonElement? Pattern { get; set; }
+    [Parameter] public string? PatternMessage { get; set; }
+    [Parameter] public bool? MustMatch { get; set; }
+    [Parameter] public JsonElement? MinItems { get; set; }
+    [Parameter] public JsonElement? MaxItems { get; set; }
+    [Parameter] public JsonElement? ValidationMessages { get; set; }
+    [Parameter] public string? ErrorTiming { get; set; }
+    [Parameter] public JsonElement? ExternalErrors { get; set; }
+    [Parameter] public JsonElement? ValidationContext { get; set; }
+    [Parameter] public JsonElement? AutoLoadPageLimit { get; set; }
+    [Parameter] public string? TotalCountKind { get; set; }
+    [Parameter] public bool? PreserveScrollOnLoad { get; set; }
+    [Parameter] public double? FilterDelayMs { get; set; }
+    [Parameter] public JsonElement? MaxRendered { get; set; }
+    [Parameter] public bool? LazyMount { get; set; }
+    [Parameter] public bool? EnableMetrics { get; set; }
+    [Parameter] public double? MetricsSampleRate { get; set; }
+    [Parameter] public bool? ScrollRestoration { get; set; }
+    [Parameter] public JsonElement? ItemKey { get; set; }
+    [Parameter] public JsonElement? ListPlacement { get; set; }
+    [Parameter] public bool? Flip { get; set; }
+    [Parameter] public double? FlipMinSpace { get; set; }
+    [Parameter] public bool? Shift { get; set; }
+    [Parameter] public JsonElement? CollisionBoundary { get; set; }
+    [Parameter] public double? CollisionPadding { get; set; }
+    [Parameter] public bool? FitToAvailableSpace { get; set; }
+    [Parameter] public double? MinPopupHeight { get; set; }
+    [Parameter] public string? ScrollBehavior { get; set; }
+    [Parameter] public bool? HideWhenDetached { get; set; }
+    [Parameter] public JsonElement? ZIndex { get; set; }
+    [Parameter] public string? Animation { get; set; }
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public bool? InvalidState { get; set; }
+    [Parameter] public JsonElement? SpokenMessages { get; set; }
+    [Parameter] public JsonElement? FormatResultsMessage { get; set; }
+    [Parameter] public string? AriaLabelText { get; set; }
+    [Parameter] public bool? RespectReducedMotion { get; set; }
+    [Parameter] public bool? TouchTargetMode { get; set; }
+    [Parameter] public string? HomeEndTarget { get; set; }
+    [Parameter] public JsonElement? PageJump { get; set; }
+    [Parameter] public bool? LoopNavigation { get; set; }
+    [Parameter] public string? TabBehavior { get; set; }
+    [Parameter] public string? StateKey { get; set; }
+    [Parameter] public bool? ExpandOnMatch { get; set; }
+    [Parameter] public JsonElement? GroupLimit { get; set; }
+    [Parameter] public bool? ShowGroupCount { get; set; }
+    [Parameter] public string? ShowMoreText { get; set; }
+    [Parameter] public JsonElement? SanitizePaste { get; set; }
+    [Parameter] public JsonElement? MaxQueryLength { get; set; }
+    [Parameter] public bool? Sensitive { get; set; }
+    [Parameter] public bool? PiiFilter { get; set; }
+    [Parameter] public JsonElement? QueryMiddleware { get; set; }
+    [Parameter] public JsonElement? ResultsMiddleware { get; set; }
+    [Parameter] public JsonElement? SelectionMiddleware { get; set; }
+    [Parameter] public JsonElement? RecentSearches { get; set; }
+    [Parameter] public JsonElement? EmptyQuery { get; set; }
+    [Parameter] public string? SuggestionContext { get; set; }
+    [Parameter] public JsonElement? SuggestionProviders { get; set; }
+    [Parameter] public string? KeyboardMode { get; set; }
+    [Parameter] public string? EnterAction { get; set; }
+    [Parameter] public string? NativeAutocomplete { get; set; }
+    [Parameter] public string? AutoCapitalize { get; set; }
+    [Parameter] public string? AutoCorrect { get; set; }
+    [Parameter] public bool? SpellCheck { get; set; }
+    [Parameter] public JsonElement? MinTouchTarget { get; set; }
+    [Parameter] public double? TapMoveTolerance { get; set; }
+    [Parameter] public bool? Collate { get; set; }
+    [Parameter] public JsonElement? CollatorOptions { get; set; }
+    [Parameter] public string? DisplayNamesType { get; set; }
+    [Parameter] public string? FieldDensity { get; set; }
+    [Parameter] public JsonElement? GetOptionClass { get; set; }
+    [Parameter] public string? FieldVariant { get; set; }
+    [Parameter] public string? FieldSize { get; set; }
+    [Parameter] public string? LabelPosition { get; set; }
+    [Parameter] public string? PrefixText { get; set; }
+    [Parameter] public string? SuffixText { get; set; }
+    [Parameter] public bool? ShowToggle { get; set; }
+    [Parameter] public string? ToggleButtonLabel { get; set; }
+    [Parameter] public string? ClearVisibility { get; set; }
+    [Parameter] public string? FieldStatus { get; set; }
+    [Parameter] public bool? ShowSpinner { get; set; }
+    [Parameter] public double? SpinnerMinMs { get; set; }
+    [Parameter] public JsonElement? AdornmentOrder { get; set; }
     [Parameter] public JsonElement? Options { get; set; }
     [Parameter] public string? Value { get; set; }
     [Parameter] public string? Placeholder { get; set; }
@@ -260,304 +558,6 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public string? EmptyGroupMode { get; set; }
     [Parameter] public JsonElement? CollapsedGroups { get; set; }
     [Parameter] public bool? PersistGroupState { get; set; }
-    [Parameter] public string? StateKey { get; set; }
-    [Parameter] public bool? ExpandOnMatch { get; set; }
-    [Parameter] public JsonElement? GroupLimit { get; set; }
-    [Parameter] public bool? ShowGroupCount { get; set; }
-    [Parameter] public string? ShowMoreText { get; set; }
-    [Parameter] public JsonElement? SanitizePaste { get; set; }
-    [Parameter] public JsonElement? MaxQueryLength { get; set; }
-    [Parameter] public bool? Sensitive { get; set; }
-    [Parameter] public bool? PiiFilter { get; set; }
-    [Parameter] public JsonElement? QueryMiddleware { get; set; }
-    [Parameter] public JsonElement? ResultsMiddleware { get; set; }
-    [Parameter] public JsonElement? SelectionMiddleware { get; set; }
-    [Parameter] public JsonElement? RecentSearches { get; set; }
-    [Parameter] public JsonElement? EmptyQuery { get; set; }
-    [Parameter] public string? SuggestionContext { get; set; }
-    [Parameter] public JsonElement? SuggestionProviders { get; set; }
-    [Parameter] public string? KeyboardMode { get; set; }
-    [Parameter] public string? EnterAction { get; set; }
-    [Parameter] public string? NativeAutocomplete { get; set; }
-    [Parameter] public string? AutoCapitalize { get; set; }
-    [Parameter] public string? AutoCorrect { get; set; }
-    [Parameter] public bool? SpellCheck { get; set; }
-    [Parameter] public JsonElement? MinTouchTarget { get; set; }
-    [Parameter] public double? TapMoveTolerance { get; set; }
-    [Parameter] public bool? Collate { get; set; }
-    [Parameter] public JsonElement? CollatorOptions { get; set; }
-    [Parameter] public string? DisplayNamesType { get; set; }
-    [Parameter] public string? FieldDensity { get; set; }
-    [Parameter] public JsonElement? GetOptionClass { get; set; }
-    [Parameter] public string? FieldVariant { get; set; }
-    [Parameter] public string? FieldSize { get; set; }
-    [Parameter] public string? LabelPosition { get; set; }
-    [Parameter] public string? PrefixText { get; set; }
-    [Parameter] public string? SuffixText { get; set; }
-    [Parameter] public bool? ShowToggle { get; set; }
-    [Parameter] public string? ToggleButtonLabel { get; set; }
-    [Parameter] public string? ClearVisibility { get; set; }
-    [Parameter] public string? FieldStatus { get; set; }
-    [Parameter] public bool? ShowSpinner { get; set; }
-    [Parameter] public double? SpinnerMinMs { get; set; }
-    [Parameter] public JsonElement? AdornmentOrder { get; set; }
-    [Parameter] public JsonElement? Validators { get; set; }
-    [Parameter] public JsonElement? AsyncValidators { get; set; }
-    [Parameter] public double? AsyncDebounce { get; set; }
-    [Parameter] public JsonElement? Pattern { get; set; }
-    [Parameter] public string? PatternMessage { get; set; }
-    [Parameter] public bool? MustMatch { get; set; }
-    [Parameter] public JsonElement? MinItems { get; set; }
-    [Parameter] public JsonElement? MaxItems { get; set; }
-    [Parameter] public JsonElement? ValidationMessages { get; set; }
-    [Parameter] public string? ErrorTiming { get; set; }
-    [Parameter] public JsonElement? ExternalErrors { get; set; }
-    [Parameter] public JsonElement? ValidationContext { get; set; }
-    [Parameter] public JsonElement? AutoLoadPageLimit { get; set; }
-    [Parameter] public string? TotalCountKind { get; set; }
-    [Parameter] public bool? PreserveScrollOnLoad { get; set; }
-    [Parameter] public double? FilterDelayMs { get; set; }
-    [Parameter] public JsonElement? MaxRendered { get; set; }
-    [Parameter] public bool? LazyMount { get; set; }
-    [Parameter] public bool? EnableMetrics { get; set; }
-    [Parameter] public double? MetricsSampleRate { get; set; }
-    [Parameter] public bool? ScrollRestoration { get; set; }
-    [Parameter] public JsonElement? ItemKey { get; set; }
-    [Parameter] public JsonElement? ListPlacement { get; set; }
-    [Parameter] public bool? Flip { get; set; }
-    [Parameter] public double? FlipMinSpace { get; set; }
-    [Parameter] public bool? Shift { get; set; }
-    [Parameter] public JsonElement? CollisionBoundary { get; set; }
-    [Parameter] public double? CollisionPadding { get; set; }
-    [Parameter] public bool? FitToAvailableSpace { get; set; }
-    [Parameter] public double? MinPopupHeight { get; set; }
-    [Parameter] public string? ScrollBehavior { get; set; }
-    [Parameter] public bool? HideWhenDetached { get; set; }
-    [Parameter] public JsonElement? ZIndex { get; set; }
-    [Parameter] public string? Animation { get; set; }
-    [Parameter] public string? Hint { get; set; }
-    [Parameter] public bool? InvalidState { get; set; }
-    [Parameter] public JsonElement? SpokenMessages { get; set; }
-    [Parameter] public JsonElement? FormatResultsMessage { get; set; }
-    [Parameter] public string? AriaLabelText { get; set; }
-    [Parameter] public bool? RespectReducedMotion { get; set; }
-    [Parameter] public bool? TouchTargetMode { get; set; }
-    [Parameter] public string? HomeEndTarget { get; set; }
-    [Parameter] public JsonElement? PageJump { get; set; }
-    [Parameter] public bool? LoopNavigation { get; set; }
-    [Parameter] public string? TabBehavior { get; set; }
-    [Parameter] public JsonElement? BeforeKeyAction { get; set; }
-    [Parameter] public string? Autofill { get; set; }
-    [Parameter] public JsonElement? AutofillCase { get; set; }
-    [Parameter] public bool? AutofillOnPaste { get; set; }
-    [Parameter] public JsonElement? CompletionMatcher { get; set; }
-    [Parameter] public JsonElement? GhostAcceptKeys { get; set; }
-    [Parameter] public string? Preset { get; set; }
-    [Parameter] public bool? FreeSolo { get; set; }
-    [Parameter] public JsonElement? NormalizeEntry { get; set; }
-    [Parameter] public bool? TrimEntries { get; set; }
-    [Parameter] public string? EntryCase { get; set; }
-    [Parameter] public JsonElement? ValidateEntry { get; set; }
-    [Parameter] public string? DuplicatePolicy { get; set; }
-    [Parameter] public JsonElement? DuplicateCompare { get; set; }
-    [Parameter] public bool? MatchExistingOnCreate { get; set; }
-    [Parameter] public JsonElement? MaxCreated { get; set; }
-    [Parameter] public JsonElement? MaxEntryLength { get; set; }
-    [Parameter] public JsonElement? CreateOptionLabel { get; set; }
-    [Parameter] public string? CreatePosition { get; set; }
-    [Parameter] public JsonElement? OnCreate { get; set; }
-    [Parameter] public string? InvalidBehavior { get; set; }
-    [Parameter] public JsonElement? TokenSeparatorPattern { get; set; }
-    [Parameter] public bool? TokenizeOnPaste { get; set; }
-    [Parameter] public string? QuoteChar { get; set; }
-    [Parameter] public JsonElement? MaxPasteEntries { get; set; }
-    [Parameter] public JsonElement? CommitOn { get; set; }
-    [Parameter] public JsonElement? Selection { get; set; }
-    [Parameter] public bool? HideSelected { get; set; }
-    [Parameter] public bool? ToggleOnReselect { get; set; }
-    [Parameter] public JsonElement? MaxVisibleTags { get; set; }
-    [Parameter] public bool? CloseOnPick { get; set; }
-    [Parameter] public bool? ClearQueryOnSelect { get; set; }
-    [Parameter] public JsonElement? TokenSeparators { get; set; }
-    [Parameter] public bool? PasteSplit { get; set; }
-    [Parameter] public string? BackspaceMode { get; set; }
-    [Parameter] public string? LockedField { get; set; }
-    [Parameter] public JsonElement? LockedTags { get; set; }
-    [Parameter] public bool? ShowSelectAll { get; set; }
-    [Parameter] public string? SelectAllText { get; set; }
-    [Parameter] public string? DeselectAllText { get; set; }
-    [Parameter] public JsonElement? TagTemplate { get; set; }
-    [Parameter] public JsonElement? TagClass { get; set; }
-    [Parameter] public JsonElement? BeforeTagAdd { get; set; }
-    [Parameter] public JsonElement? BeforeTagRemove { get; set; }
-    [Parameter] public string? RemoveLabel { get; set; }
-    [Parameter] public JsonElement? OverflowLabel { get; set; }
-    [Parameter] public JsonElement? Adapter { get; set; }
-    [Parameter] public JsonElement? Hooks { get; set; }
-    [Parameter] public JsonElement? ExtraParams { get; set; }
-    [Parameter] public JsonElement? Cache { get; set; }
-    [Parameter] public JsonElement? CacheKey { get; set; }
-    [Parameter] public string? StreamMode { get; set; }
-    [Parameter] public bool? StaleWhileRevalidate { get; set; }
-    [Parameter] public string? DefaultInputValue { get; set; }
-    [Parameter] public JsonElement? BeforeValueChange { get; set; }
-    [Parameter] public JsonElement? ParseInput { get; set; }
-    [Parameter] public JsonElement? DeserializeValue { get; set; }
-    [Parameter] public JsonElement? VetoTimeoutMs { get; set; }
-    [Parameter] public JsonElement? DataSource { get; set; }
-    [Parameter] public double? Debounce { get; set; }
-    [Parameter] public bool? Highlight { get; set; }
-    [Parameter] public JsonElement? SectionTemplates { get; set; }
-    [Parameter] public JsonElement? SectionHeaderTemplate { get; set; }
-    [Parameter] public JsonElement? GroupsResponseMapper { get; set; }
-    [Parameter] public JsonElement? IsOptionDisabled { get; set; }
-    [Parameter] public bool? ArrowKeysNavigateGridWhenClosed { get; set; }
-    [Parameter] public string? Theme { get; set; }
-    [Parameter] public string? ReduceMotion { get; set; }
-    [Parameter] public string? SearchAliasesField { get; set; }
-    [Parameter] public bool? NormalizeDigits { get; set; }
-    [Parameter] public bool? PseudoLocale { get; set; }
-    [Parameter] public JsonElement? GroupTotals { get; set; }
-    [Parameter] public JsonElement? MaxLoadedItems { get; set; }
-    [Parameter] public JsonElement? Schema { get; set; }
-    [Parameter] public JsonElement? SchemaIssueMapper { get; set; }
-    [Parameter] public JsonElement? ResolveValue { get; set; }
-    [Parameter] public string? UnresolvedPolicy { get; set; }
-    [Parameter] public bool? Hydrating { get; set; }
-    [Parameter] public JsonElement? PrefixTemplate { get; set; }
-    [Parameter] public JsonElement? SuffixTemplate { get; set; }
-    [Parameter] public JsonElement? ClearTemplate { get; set; }
-    [Parameter] public JsonElement? ToggleTemplate { get; set; }
-    [Parameter] public bool? PrefixInteractive { get; set; }
-    [Parameter] public string? ClearButtonLabel { get; set; }
-    [Parameter] public bool? MirrorIcons { get; set; }
-    [Parameter] public bool? FullWidth { get; set; }
-    [Parameter] public JsonElement? MinInputWidth { get; set; }
-    [Parameter] public bool? DebugOverlay { get; set; }
-    [Parameter] public bool? DebugEvents { get; set; }
-    [Parameter] public bool? PlaceholderWhileScrolling { get; set; }
-    [Parameter] public JsonElement? PlaceholderTemplate { get; set; }
-    [Parameter] public double? ScrollIdleMs { get; set; }
-    [Parameter] public string? AutofillBehavior { get; set; }
-    [Parameter] public JsonElement? OptionMatcher { get; set; }
-    [Parameter] public string? SheetTitle { get; set; }
-    [Parameter] public string? SheetCloseLabel { get; set; }
-    [Parameter] public bool? ShowSheetCloseButton { get; set; }
-    [Parameter] public string? SheetDoneLabel { get; set; }
-    [Parameter] public bool? SheetAutoFocus { get; set; }
-    [Parameter] public bool? SheetRestoreFocus { get; set; }
-    [Parameter] public string? SheetAnimation { get; set; }
-    [Parameter] public double? SheetAnimationDuration { get; set; }
-    [Parameter] public bool? SwipeToDismiss { get; set; }
-    [Parameter] public double? SwipeDismissThreshold { get; set; }
-    [Parameter] public double? SwipeVelocityThreshold { get; set; }
-    [Parameter] public string? SwipeHandle { get; set; }
-    [Parameter] public string? SwipeFromContent { get; set; }
-    [Parameter] public bool? LockBodyScroll { get; set; }
-    [Parameter] public bool? CloseOnHistoryBack { get; set; }
-    [Parameter] public bool? HideKeyboardOnScroll { get; set; }
-    [Parameter] public bool? RespectSafeArea { get; set; }
-    [Parameter] public bool? PresentationLockWhileOpen { get; set; }
-    [Parameter] public JsonElement? SheetDetents { get; set; }
-    [Parameter] public double? InitialDetent { get; set; }
-    [Parameter] public bool? ExpandOnInputFocus { get; set; }
-    [Parameter] public string? Haptics { get; set; }
-    [Parameter] public bool? ScrollIntoViewOnFocus { get; set; }
-    [Parameter] public string? PositionStrategy { get; set; }
-    [Parameter] public string? Portal { get; set; }
-    [Parameter] public JsonElement? EmptyPanelSummary { get; set; }
-    [Parameter] public string? RenderMode { get; set; }
-    [Parameter] public JsonElement? HtmlSanitizer { get; set; }
-    [Parameter] public string? CspNonce { get; set; }
-    [Parameter] public JsonElement? RedactQuery { get; set; }
-    [Parameter] public JsonElement? LoadLocale { get; set; }
-    [Parameter] public string? AriaPopup { get; set; }
-    [Parameter] public JsonElement? AnchorElement { get; set; }
-    [Parameter] public bool? KeyboardAware { get; set; }
-    [Parameter] public string? PresentationMode { get; set; }
-    [Parameter] public bool? Editable { get; set; }
-    [Parameter] public double? TypeaheadTimeout { get; set; }
-    [Parameter] public string? TypeaheadMatcher { get; set; }
-    [Parameter] public string? TouchAutofill { get; set; }
-    [Parameter] public bool? GhostTapToAccept { get; set; }
-    [Parameter] public string? EditableTokens { get; set; }
-    [Parameter] public bool? UndoTokenize { get; set; }
-    [Parameter] public JsonElement? PastePreviewThreshold { get; set; }
-    [Parameter] public JsonElement? ResolveValues { get; set; }
-    [Parameter] public string? UnknownValue { get; set; }
-    [Parameter] public string? TagOverflow { get; set; }
-    [Parameter] public double? ReserveInputWidth { get; set; }
-    [Parameter] public bool? OverflowPopup { get; set; }
-    [Parameter] public bool? OverflowPopupOpen { get; set; }
-    [Parameter] public bool? GroupSelectAll { get; set; }
-    [Parameter] public JsonElement? TreeData { get; set; }
-    [Parameter] public string? HasChildrenField { get; set; }
-    [Parameter] public JsonElement? ExpandedNodeKeys { get; set; }
-    [Parameter] public string? TreeFilterMode { get; set; }
-    [Parameter] public bool? ShowNodePath { get; set; }
-    [Parameter] public string? SelectableNodeKind { get; set; }
-    [Parameter] public JsonElement? IsNodeSelectable { get; set; }
-    [Parameter] public JsonElement? LoadNodeChildren { get; set; }
-    [Parameter] public JsonElement? Scopes { get; set; }
-    [Parameter] public string? ActiveScope { get; set; }
-    [Parameter] public string? ScopeField { get; set; }
-    [Parameter] public bool? ShowScopeCounts { get; set; }
-    [Parameter] public JsonElement? ScopePrefixes { get; set; }
-    [Parameter] public bool? StripPrefixFromQuery { get; set; }
-    [Parameter] public JsonElement? Highlighter { get; set; }
-    [Parameter] public bool? IsolateBidi { get; set; }
-    [Parameter] public string? MatchMode { get; set; }
-    [Parameter] public bool? IgnoreWidth { get; set; }
-    [Parameter] public bool? CollapseWhitespace { get; set; }
-    [Parameter] public bool? NoTrimQuery { get; set; }
-    [Parameter] public JsonElement? FuzzyThreshold { get; set; }
-    [Parameter] public JsonElement? FuzzyMaxDistance { get; set; }
-    [Parameter] public JsonElement? SearchFields { get; set; }
-    [Parameter] public JsonElement? FieldWeights { get; set; }
-    [Parameter] public bool? SortByScore { get; set; }
-    [Parameter] public JsonElement? SortComparer { get; set; }
-    [Parameter] public JsonElement? FilterFn { get; set; }
-    [Parameter] public JsonElement? Normalizer { get; set; }
-    [Parameter] public string? NormalizerPosition { get; set; }
-    [Parameter] public double? TotalMatches { get; set; }
-    [Parameter] public bool? VirtualScroll { get; set; }
-    [Parameter] public string? IdPrefix { get; set; }
-    [Parameter] public double? ItemHeight { get; set; }
-    [Parameter] public JsonElement? GetOptionHeight { get; set; }
-    [Parameter] public JsonElement? EstimatedOptionHeight { get; set; }
-    [Parameter] public double? ListHeight { get; set; }
-    [Parameter] public double? Overscan { get; set; }
-    [Parameter] public JsonElement? GroupBy { get; set; }
-    [Parameter] public string? LoadingText { get; set; }
-    [Parameter] public string? ErrorText { get; set; }
-    [Parameter] public double? LoadingDelay { get; set; }
-    [Parameter] public JsonElement? ListMaxHeight { get; set; }
-    [Parameter] public JsonElement? PopupGap { get; set; }
-    [Parameter] public bool? ClickToggle { get; set; }
-    [Parameter] public bool? SelectOnTab { get; set; }
-    [Parameter] public string? MetaField { get; set; }
-    [Parameter] public bool? Dividers { get; set; }
-    [Parameter] public string? HeaderText { get; set; }
-    [Parameter] public string? FooterText { get; set; }
-    [Parameter] public string? DisabledReasonField { get; set; }
-    [Parameter] public bool? Truncate { get; set; }
-    [Parameter] public string? PopupPlacement { get; set; }
-    [Parameter] public string? ListWidth { get; set; }
-    [Parameter] public string? InputRateMode { get; set; }
-    [Parameter] public string? ThrottleEdges { get; set; }
-    [Parameter] public string? RetryText { get; set; }
-    [Parameter] public double? RetryAttempts { get; set; }
-    [Parameter] public double? RetryBaseMs { get; set; }
-    [Parameter] public double? TimeoutMs { get; set; }
-    [Parameter] public bool? CancelOnClose { get; set; }
-    [Parameter] public JsonElement? AdaptiveDebounce { get; set; }
-    [Parameter] public double? PageSize { get; set; }
-    [Parameter] public string? LoadMode { get; set; }
-    [Parameter] public double? LoadThreshold { get; set; }
-    [Parameter] public string? LoadingMoreText { get; set; }
-    [Parameter] public string? EndText { get; set; }
-    [Parameter] public bool? ShowTotal { get; set; }
-    [Parameter] public JsonElement? DedupeKey { get; set; }
     [Parameter] public string? InputValue { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<WarComboBoxInputDetail> OnInput { get; set; }
@@ -667,6 +667,14 @@ public partial class WarComboBox : IAsyncDisposable
         ["animated"] = Animated,
         ["mobile-mode"] = MobileMode,
         ["mobile-breakpoint"] = MobileBreakpoint,
+        ["icon-field"] = IconField,
+        ["avatar-field"] = AvatarField,
+        ["badge-field"] = BadgeField,
+        ["separator-field"] = SeparatorField,
+        ["readonly-field"] = ReadonlyField,
+        ["sticky-groups"] = StickyGroups,
+        ["collapsible-groups"] = CollapsibleGroups,
+        ["selectable-groups"] = SelectableGroups,
         ["devtools"] = Devtools,
         ["debug-label"] = DebugLabel,
         ["style-injection"] = StyleInjection,
@@ -706,14 +714,6 @@ public partial class WarComboBox : IAsyncDisposable
         ["auto-item-height"] = AutoItemHeight,
         ["estimated-item-height"] = EstimatedItemHeight,
         ["group-header-height"] = GroupHeaderHeight,
-        ["icon-field"] = IconField,
-        ["avatar-field"] = AvatarField,
-        ["badge-field"] = BadgeField,
-        ["separator-field"] = SeparatorField,
-        ["readonly-field"] = ReadonlyField,
-        ["sticky-groups"] = StickyGroups,
-        ["collapsible-groups"] = CollapsibleGroups,
-        ["selectable-groups"] = SelectableGroups,
         ["infinite-scroll"] = InfiniteScroll,
         ["load-more-text"] = LoadMoreText,
         ["locale"] = Locale,
@@ -734,134 +734,64 @@ public partial class WarComboBox : IAsyncDisposable
         ["test-mode"] = TestMode,
         ["dev-warnings"] = DevWarnings,
         ["suppress-warnings"] = SuppressWarnings,
-        ["value"] = Value,
-        ["placeholder"] = Placeholder,
-        ["label"] = Label,
-        ["name"] = Name,
-        ["disabled"] = Disabled,
-        ["readonly"] = Readonly,
-        ["required"] = Required,
-        ["clearable"] = Clearable,
-        ["allow-custom"] = AllowCustom,
-        ["text-field"] = TextField,
-        ["value-field"] = ValueField,
-        ["description-field"] = DescriptionField,
-        ["disabled-field"] = DisabledField,
-        ["min-length"] = MinLength,
-        ["ignore-diacritics"] = IgnoreDiacritics,
-        ["auto-highlight"] = AutoHighlight,
-        ["no-results-text"] = NoResultsText,
-        ["filter-side"] = FilterSide,
-        ["cache-namespace"] = CacheNamespace,
-        ["local-refinement"] = LocalRefinement,
-        ["dedupe-in-flight"] = DedupeInFlight,
-        ["prefetch-on-focus"] = PrefetchOnFocus,
-        ["prefetch-on-hover"] = PrefetchOnHover,
-        ["prefetch-query"] = PrefetchQuery,
-        ["offline-text"] = OfflineText,
-        ["template-key-field"] = TemplateKeyField,
-        ["sticky-group-headers"] = StickyGroupHeaders,
-        ["selected-indicator"] = SelectedIndicator,
-        ["avatar-shape"] = AvatarShape,
-        ["fallback-group-label"] = FallbackGroupLabel,
-        ["hide-fallback-group"] = HideFallbackGroup,
-        ["empty-group-mode"] = EmptyGroupMode,
-        ["persist-group-state"] = PersistGroupState,
-        ["state-key"] = StateKey,
-        ["expand-on-match"] = ExpandOnMatch,
-        ["show-group-count"] = ShowGroupCount,
-        ["show-more-text"] = ShowMoreText,
-        ["sensitive"] = Sensitive,
-        ["pii-filter"] = PiiFilter,
-        ["suggestion-context"] = SuggestionContext,
-        ["keyboard-mode"] = KeyboardMode,
-        ["enter-action"] = EnterAction,
-        ["native-autocomplete"] = NativeAutocomplete,
-        ["auto-capitalize"] = AutoCapitalize,
-        ["auto-correct"] = AutoCorrect,
-        ["spell-check"] = SpellCheck,
-        ["tap-move-tolerance"] = TapMoveTolerance,
-        ["collate"] = Collate,
-        ["display-names-type"] = DisplayNamesType,
-        ["field-density"] = FieldDensity,
-        ["field-variant"] = FieldVariant,
-        ["field-size"] = FieldSize,
-        ["label-position"] = LabelPosition,
-        ["prefix-text"] = PrefixText,
-        ["suffix-text"] = SuffixText,
-        ["show-toggle"] = ShowToggle,
-        ["toggle-button-label"] = ToggleButtonLabel,
-        ["clear-visibility"] = ClearVisibility,
-        ["field-status"] = FieldStatus,
-        ["show-spinner"] = ShowSpinner,
-        ["spinner-min-ms"] = SpinnerMinMs,
-        ["async-debounce"] = AsyncDebounce,
-        ["pattern-message"] = PatternMessage,
-        ["must-match"] = MustMatch,
-        ["error-timing"] = ErrorTiming,
-        ["total-count-kind"] = TotalCountKind,
-        ["preserve-scroll-on-load"] = PreserveScrollOnLoad,
-        ["filter-delay-ms"] = FilterDelayMs,
-        ["lazy-mount"] = LazyMount,
-        ["enable-metrics"] = EnableMetrics,
-        ["metrics-sample-rate"] = MetricsSampleRate,
-        ["scroll-restoration"] = ScrollRestoration,
-        ["flip"] = Flip,
-        ["flip-min-space"] = FlipMinSpace,
-        ["shift"] = Shift,
-        ["collision-padding"] = CollisionPadding,
-        ["fit-to-available-space"] = FitToAvailableSpace,
-        ["min-popup-height"] = MinPopupHeight,
-        ["scroll-behavior"] = ScrollBehavior,
-        ["hide-when-detached"] = HideWhenDetached,
-        ["animation"] = Animation,
-        ["hint"] = Hint,
-        ["invalid"] = InvalidState,
-        ["aria-label-text"] = AriaLabelText,
-        ["respect-reduced-motion"] = RespectReducedMotion,
-        ["touch-target-mode"] = TouchTargetMode,
-        ["home-end-target"] = HomeEndTarget,
-        ["loop-navigation"] = LoopNavigation,
-        ["tab-behavior"] = TabBehavior,
-        ["autofill"] = Autofill,
-        ["autofill-on-paste"] = AutofillOnPaste,
-        ["preset"] = Preset,
-        ["free-solo"] = FreeSolo,
-        ["trim-entries"] = TrimEntries,
-        ["entry-case"] = EntryCase,
-        ["duplicate-policy"] = DuplicatePolicy,
-        ["match-existing-on-create"] = MatchExistingOnCreate,
-        ["create-position"] = CreatePosition,
-        ["invalid-behavior"] = InvalidBehavior,
-        ["tokenize-on-paste"] = TokenizeOnPaste,
-        ["quote-char"] = QuoteChar,
-        ["hide-selected"] = HideSelected,
-        ["toggle-on-reselect"] = ToggleOnReselect,
-        ["close-on-pick"] = CloseOnPick,
-        ["clear-query-on-select"] = ClearQueryOnSelect,
-        ["paste-split"] = PasteSplit,
-        ["backspace-mode"] = BackspaceMode,
-        ["locked-field"] = LockedField,
-        ["show-select-all"] = ShowSelectAll,
-        ["select-all-text"] = SelectAllText,
-        ["deselect-all-text"] = DeselectAllText,
-        ["remove-label"] = RemoveLabel,
-        ["stream-mode"] = StreamMode,
-        ["stale-while-revalidate"] = StaleWhileRevalidate,
-        ["default-input-value"] = DefaultInputValue,
-        ["debounce"] = Debounce,
-        ["highlight"] = Highlight,
-        ["arrow-keys-navigate-grid-when-closed"] = ArrowKeysNavigateGridWhenClosed,
-        ["theme"] = Theme,
-        ["reduce-motion"] = ReduceMotion,
-        ["search-aliases-field"] = SearchAliasesField,
-        ["normalize-digits"] = NormalizeDigits,
-        ["pseudo-locale"] = PseudoLocale,
-        ["unresolved-policy"] = UnresolvedPolicy,
-        ["prefix-interactive"] = PrefixInteractive,
-        ["clear-button-label"] = ClearButtonLabel,
-        ["mirror-icons"] = MirrorIcons,
-        ["full-width"] = FullWidth,
+        ["normalizer-position"] = NormalizerPosition,
+        ["virtual-scroll"] = VirtualScroll,
+        ["id-prefix"] = IdPrefix,
+        ["item-height"] = ItemHeight,
+        ["list-height"] = ListHeight,
+        ["overscan"] = Overscan,
+        ["loading-text"] = LoadingText,
+        ["error-text"] = ErrorText,
+        ["loading-delay"] = LoadingDelay,
+        ["click-toggle"] = ClickToggle,
+        ["select-on-tab"] = SelectOnTab,
+        ["meta-field"] = MetaField,
+        ["dividers"] = Dividers,
+        ["header-text"] = HeaderText,
+        ["footer-text"] = FooterText,
+        ["disabled-reason-field"] = DisabledReasonField,
+        ["truncate"] = Truncate,
+        ["popup-placement"] = PopupPlacement,
+        ["list-width"] = ListWidth,
+        ["input-rate-mode"] = InputRateMode,
+        ["throttle-edges"] = ThrottleEdges,
+        ["retry-text"] = RetryText,
+        ["retry-attempts"] = RetryAttempts,
+        ["retry-base-ms"] = RetryBaseMs,
+        ["timeout-ms"] = TimeoutMs,
+        ["cancel-on-close"] = CancelOnClose,
+        ["page-size"] = PageSize,
+        ["load-mode"] = LoadMode,
+        ["load-threshold"] = LoadThreshold,
+        ["loading-more-text"] = LoadingMoreText,
+        ["end-text"] = EndText,
+        ["show-total"] = ShowTotal,
+        ["editable"] = Editable,
+        ["typeahead-timeout"] = TypeaheadTimeout,
+        ["typeahead-matcher"] = TypeaheadMatcher,
+        ["touch-autofill"] = TouchAutofill,
+        ["ghost-tap-to-accept"] = GhostTapToAccept,
+        ["editable-tokens"] = EditableTokens,
+        ["undo-tokenize"] = UndoTokenize,
+        ["unknown-value"] = UnknownValue,
+        ["tag-overflow"] = TagOverflow,
+        ["reserve-input-width"] = ReserveInputWidth,
+        ["overflow-popup"] = OverflowPopup,
+        ["overflow-popup-open"] = OverflowPopupOpen,
+        ["group-select-all"] = GroupSelectAll,
+        ["has-children-field"] = HasChildrenField,
+        ["tree-filter-mode"] = TreeFilterMode,
+        ["show-node-path"] = ShowNodePath,
+        ["selectable-node-kind"] = SelectableNodeKind,
+        ["active-scope"] = ActiveScope,
+        ["scope-field"] = ScopeField,
+        ["show-scope-counts"] = ShowScopeCounts,
+        ["strip-prefix-from-query"] = StripPrefixFromQuery,
+        ["isolate-bidi"] = IsolateBidi,
+        ["match-mode"] = MatchMode,
+        ["ignore-width"] = IgnoreWidth,
+        ["collapse-whitespace"] = CollapseWhitespace,
+        ["no-trim-query"] = NoTrimQuery,
         ["debug-overlay"] = DebugOverlay,
         ["debug-events"] = DebugEvents,
         ["placeholder-while-scrolling"] = PlaceholderWhileScrolling,
@@ -896,64 +826,134 @@ public partial class WarComboBox : IAsyncDisposable
         ["aria-popup"] = AriaPopup,
         ["keyboard-aware"] = KeyboardAware,
         ["presentation-mode"] = PresentationMode,
-        ["editable"] = Editable,
-        ["typeahead-timeout"] = TypeaheadTimeout,
-        ["typeahead-matcher"] = TypeaheadMatcher,
-        ["touch-autofill"] = TouchAutofill,
-        ["ghost-tap-to-accept"] = GhostTapToAccept,
-        ["editable-tokens"] = EditableTokens,
-        ["undo-tokenize"] = UndoTokenize,
-        ["unknown-value"] = UnknownValue,
-        ["tag-overflow"] = TagOverflow,
-        ["reserve-input-width"] = ReserveInputWidth,
-        ["overflow-popup"] = OverflowPopup,
-        ["overflow-popup-open"] = OverflowPopupOpen,
-        ["group-select-all"] = GroupSelectAll,
-        ["has-children-field"] = HasChildrenField,
-        ["tree-filter-mode"] = TreeFilterMode,
-        ["show-node-path"] = ShowNodePath,
-        ["selectable-node-kind"] = SelectableNodeKind,
-        ["active-scope"] = ActiveScope,
-        ["scope-field"] = ScopeField,
-        ["show-scope-counts"] = ShowScopeCounts,
-        ["strip-prefix-from-query"] = StripPrefixFromQuery,
-        ["isolate-bidi"] = IsolateBidi,
-        ["match-mode"] = MatchMode,
-        ["ignore-width"] = IgnoreWidth,
-        ["collapse-whitespace"] = CollapseWhitespace,
-        ["no-trim-query"] = NoTrimQuery,
-        ["normalizer-position"] = NormalizerPosition,
-        ["virtual-scroll"] = VirtualScroll,
-        ["id-prefix"] = IdPrefix,
-        ["item-height"] = ItemHeight,
-        ["list-height"] = ListHeight,
-        ["overscan"] = Overscan,
-        ["loading-text"] = LoadingText,
-        ["error-text"] = ErrorText,
-        ["loading-delay"] = LoadingDelay,
-        ["click-toggle"] = ClickToggle,
-        ["select-on-tab"] = SelectOnTab,
-        ["meta-field"] = MetaField,
-        ["dividers"] = Dividers,
-        ["header-text"] = HeaderText,
-        ["footer-text"] = FooterText,
-        ["disabled-reason-field"] = DisabledReasonField,
-        ["truncate"] = Truncate,
-        ["popup-placement"] = PopupPlacement,
-        ["list-width"] = ListWidth,
-        ["input-rate-mode"] = InputRateMode,
-        ["throttle-edges"] = ThrottleEdges,
-        ["retry-text"] = RetryText,
-        ["retry-attempts"] = RetryAttempts,
-        ["retry-base-ms"] = RetryBaseMs,
-        ["timeout-ms"] = TimeoutMs,
-        ["cancel-on-close"] = CancelOnClose,
-        ["page-size"] = PageSize,
-        ["load-mode"] = LoadMode,
-        ["load-threshold"] = LoadThreshold,
-        ["loading-more-text"] = LoadingMoreText,
-        ["end-text"] = EndText,
-        ["show-total"] = ShowTotal,
+        ["stream-mode"] = StreamMode,
+        ["stale-while-revalidate"] = StaleWhileRevalidate,
+        ["default-input-value"] = DefaultInputValue,
+        ["debounce"] = Debounce,
+        ["highlight"] = Highlight,
+        ["arrow-keys-navigate-grid-when-closed"] = ArrowKeysNavigateGridWhenClosed,
+        ["theme"] = Theme,
+        ["reduce-motion"] = ReduceMotion,
+        ["search-aliases-field"] = SearchAliasesField,
+        ["normalize-digits"] = NormalizeDigits,
+        ["pseudo-locale"] = PseudoLocale,
+        ["unresolved-policy"] = UnresolvedPolicy,
+        ["prefix-interactive"] = PrefixInteractive,
+        ["clear-button-label"] = ClearButtonLabel,
+        ["mirror-icons"] = MirrorIcons,
+        ["full-width"] = FullWidth,
+        ["autofill"] = Autofill,
+        ["autofill-on-paste"] = AutofillOnPaste,
+        ["preset"] = Preset,
+        ["free-solo"] = FreeSolo,
+        ["trim-entries"] = TrimEntries,
+        ["entry-case"] = EntryCase,
+        ["duplicate-policy"] = DuplicatePolicy,
+        ["match-existing-on-create"] = MatchExistingOnCreate,
+        ["create-position"] = CreatePosition,
+        ["invalid-behavior"] = InvalidBehavior,
+        ["tokenize-on-paste"] = TokenizeOnPaste,
+        ["quote-char"] = QuoteChar,
+        ["hide-selected"] = HideSelected,
+        ["toggle-on-reselect"] = ToggleOnReselect,
+        ["close-on-pick"] = CloseOnPick,
+        ["clear-query-on-select"] = ClearQueryOnSelect,
+        ["paste-split"] = PasteSplit,
+        ["backspace-mode"] = BackspaceMode,
+        ["locked-field"] = LockedField,
+        ["show-select-all"] = ShowSelectAll,
+        ["select-all-text"] = SelectAllText,
+        ["deselect-all-text"] = DeselectAllText,
+        ["remove-label"] = RemoveLabel,
+        ["async-debounce"] = AsyncDebounce,
+        ["pattern-message"] = PatternMessage,
+        ["must-match"] = MustMatch,
+        ["error-timing"] = ErrorTiming,
+        ["total-count-kind"] = TotalCountKind,
+        ["preserve-scroll-on-load"] = PreserveScrollOnLoad,
+        ["filter-delay-ms"] = FilterDelayMs,
+        ["lazy-mount"] = LazyMount,
+        ["enable-metrics"] = EnableMetrics,
+        ["metrics-sample-rate"] = MetricsSampleRate,
+        ["scroll-restoration"] = ScrollRestoration,
+        ["flip"] = Flip,
+        ["flip-min-space"] = FlipMinSpace,
+        ["shift"] = Shift,
+        ["collision-padding"] = CollisionPadding,
+        ["fit-to-available-space"] = FitToAvailableSpace,
+        ["min-popup-height"] = MinPopupHeight,
+        ["scroll-behavior"] = ScrollBehavior,
+        ["hide-when-detached"] = HideWhenDetached,
+        ["animation"] = Animation,
+        ["hint"] = Hint,
+        ["invalid"] = InvalidState,
+        ["aria-label-text"] = AriaLabelText,
+        ["respect-reduced-motion"] = RespectReducedMotion,
+        ["touch-target-mode"] = TouchTargetMode,
+        ["home-end-target"] = HomeEndTarget,
+        ["loop-navigation"] = LoopNavigation,
+        ["tab-behavior"] = TabBehavior,
+        ["state-key"] = StateKey,
+        ["expand-on-match"] = ExpandOnMatch,
+        ["show-group-count"] = ShowGroupCount,
+        ["show-more-text"] = ShowMoreText,
+        ["sensitive"] = Sensitive,
+        ["pii-filter"] = PiiFilter,
+        ["suggestion-context"] = SuggestionContext,
+        ["keyboard-mode"] = KeyboardMode,
+        ["enter-action"] = EnterAction,
+        ["native-autocomplete"] = NativeAutocomplete,
+        ["auto-capitalize"] = AutoCapitalize,
+        ["auto-correct"] = AutoCorrect,
+        ["spell-check"] = SpellCheck,
+        ["tap-move-tolerance"] = TapMoveTolerance,
+        ["collate"] = Collate,
+        ["display-names-type"] = DisplayNamesType,
+        ["field-density"] = FieldDensity,
+        ["field-variant"] = FieldVariant,
+        ["field-size"] = FieldSize,
+        ["label-position"] = LabelPosition,
+        ["prefix-text"] = PrefixText,
+        ["suffix-text"] = SuffixText,
+        ["show-toggle"] = ShowToggle,
+        ["toggle-button-label"] = ToggleButtonLabel,
+        ["clear-visibility"] = ClearVisibility,
+        ["field-status"] = FieldStatus,
+        ["show-spinner"] = ShowSpinner,
+        ["spinner-min-ms"] = SpinnerMinMs,
+        ["value"] = Value,
+        ["placeholder"] = Placeholder,
+        ["label"] = Label,
+        ["name"] = Name,
+        ["disabled"] = Disabled,
+        ["readonly"] = Readonly,
+        ["required"] = Required,
+        ["clearable"] = Clearable,
+        ["allow-custom"] = AllowCustom,
+        ["text-field"] = TextField,
+        ["value-field"] = ValueField,
+        ["description-field"] = DescriptionField,
+        ["disabled-field"] = DisabledField,
+        ["min-length"] = MinLength,
+        ["ignore-diacritics"] = IgnoreDiacritics,
+        ["auto-highlight"] = AutoHighlight,
+        ["no-results-text"] = NoResultsText,
+        ["filter-side"] = FilterSide,
+        ["cache-namespace"] = CacheNamespace,
+        ["local-refinement"] = LocalRefinement,
+        ["dedupe-in-flight"] = DedupeInFlight,
+        ["prefetch-on-focus"] = PrefetchOnFocus,
+        ["prefetch-on-hover"] = PrefetchOnHover,
+        ["prefetch-query"] = PrefetchQuery,
+        ["offline-text"] = OfflineText,
+        ["template-key-field"] = TemplateKeyField,
+        ["sticky-group-headers"] = StickyGroupHeaders,
+        ["selected-indicator"] = SelectedIndicator,
+        ["avatar-shape"] = AvatarShape,
+        ["fallback-group-label"] = FallbackGroupLabel,
+        ["hide-fallback-group"] = HideFallbackGroup,
+        ["empty-group-mode"] = EmptyGroupMode,
+        ["persist-group-state"] = PersistGroupState,
         ["input-value"] = InputValue,
     };
 
@@ -1024,6 +1024,7 @@ public partial class WarComboBox : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["lastFilter"] = LastFilter,
             ["defaultValue"] = DefaultValue,
             ["filterMode"] = FilterMode,
             ["caseSensitive"] = CaseSensitive,
@@ -1097,6 +1098,14 @@ public partial class WarComboBox : IAsyncDisposable
             ["columns"] = Columns,
             ["stateReducer"] = StateReducer,
             ["middleware"] = Middleware,
+            ["iconField"] = IconField,
+            ["avatarField"] = AvatarField,
+            ["badgeField"] = BadgeField,
+            ["separatorField"] = SeparatorField,
+            ["readonlyField"] = ReadonlyField,
+            ["stickyGroups"] = StickyGroups,
+            ["collapsibleGroups"] = CollapsibleGroups,
+            ["selectableGroups"] = SelectableGroups,
             ["plugins"] = Plugins,
             ["devtools"] = Devtools,
             ["debugLabel"] = DebugLabel,
@@ -1144,14 +1153,6 @@ public partial class WarComboBox : IAsyncDisposable
             ["estimatedItemHeight"] = EstimatedItemHeight,
             ["estimateItemHeight"] = EstimateItemHeight,
             ["groupHeaderHeight"] = GroupHeaderHeight,
-            ["iconField"] = IconField,
-            ["avatarField"] = AvatarField,
-            ["badgeField"] = BadgeField,
-            ["separatorField"] = SeparatorField,
-            ["readonlyField"] = ReadonlyField,
-            ["stickyGroups"] = StickyGroups,
-            ["collapsibleGroups"] = CollapsibleGroups,
-            ["selectableGroups"] = SelectableGroups,
             ["sourceOptions"] = SourceOptions,
             ["sourceParams"] = SourceParams,
             ["prepareRequest"] = PrepareRequest,
@@ -1181,7 +1182,304 @@ public partial class WarComboBox : IAsyncDisposable
             ["testMode"] = TestMode,
             ["devWarnings"] = DevWarnings,
             ["suppressWarnings"] = SuppressWarnings,
-            ["lastFilter"] = LastFilter,
+            ["fuzzyMaxDistance"] = FuzzyMaxDistance,
+            ["searchFields"] = SearchFields,
+            ["fieldWeights"] = FieldWeights,
+            ["sortByScore"] = SortByScore,
+            ["sortComparer"] = SortComparer,
+            ["filterFn"] = FilterFn,
+            ["normalizer"] = Normalizer,
+            ["normalizerPosition"] = NormalizerPosition,
+            ["totalMatches"] = TotalMatches,
+            ["virtualScroll"] = VirtualScroll,
+            ["idPrefix"] = IdPrefix,
+            ["itemHeight"] = ItemHeight,
+            ["getOptionHeight"] = GetOptionHeight,
+            ["estimatedOptionHeight"] = EstimatedOptionHeight,
+            ["listHeight"] = ListHeight,
+            ["overscan"] = Overscan,
+            ["groupBy"] = GroupBy,
+            ["loadingText"] = LoadingText,
+            ["errorText"] = ErrorText,
+            ["loadingDelay"] = LoadingDelay,
+            ["listMaxHeight"] = ListMaxHeight,
+            ["popupGap"] = PopupGap,
+            ["clickToggle"] = ClickToggle,
+            ["selectOnTab"] = SelectOnTab,
+            ["metaField"] = MetaField,
+            ["dividers"] = Dividers,
+            ["headerText"] = HeaderText,
+            ["footerText"] = FooterText,
+            ["disabledReasonField"] = DisabledReasonField,
+            ["truncate"] = Truncate,
+            ["popupPlacement"] = PopupPlacement,
+            ["listWidth"] = ListWidth,
+            ["inputRateMode"] = InputRateMode,
+            ["throttleEdges"] = ThrottleEdges,
+            ["retryText"] = RetryText,
+            ["retryAttempts"] = RetryAttempts,
+            ["retryBaseMs"] = RetryBaseMs,
+            ["timeoutMs"] = TimeoutMs,
+            ["cancelOnClose"] = CancelOnClose,
+            ["adaptiveDebounce"] = AdaptiveDebounce,
+            ["pageSize"] = PageSize,
+            ["loadMode"] = LoadMode,
+            ["loadThreshold"] = LoadThreshold,
+            ["loadingMoreText"] = LoadingMoreText,
+            ["endText"] = EndText,
+            ["showTotal"] = ShowTotal,
+            ["dedupeKey"] = DedupeKey,
+            ["editable"] = Editable,
+            ["typeaheadTimeout"] = TypeaheadTimeout,
+            ["typeaheadMatcher"] = TypeaheadMatcher,
+            ["touchAutofill"] = TouchAutofill,
+            ["ghostTapToAccept"] = GhostTapToAccept,
+            ["editableTokens"] = EditableTokens,
+            ["undoTokenize"] = UndoTokenize,
+            ["pastePreviewThreshold"] = PastePreviewThreshold,
+            ["resolveValues"] = ResolveValues,
+            ["unknownValue"] = UnknownValue,
+            ["tagOverflow"] = TagOverflow,
+            ["reserveInputWidth"] = ReserveInputWidth,
+            ["overflowPopup"] = OverflowPopup,
+            ["overflowPopupOpen"] = OverflowPopupOpen,
+            ["groupSelectAll"] = GroupSelectAll,
+            ["treeData"] = TreeData,
+            ["hasChildrenField"] = HasChildrenField,
+            ["expandedNodeKeys"] = ExpandedNodeKeys,
+            ["treeFilterMode"] = TreeFilterMode,
+            ["showNodePath"] = ShowNodePath,
+            ["selectableNodeKind"] = SelectableNodeKind,
+            ["isNodeSelectable"] = IsNodeSelectable,
+            ["loadNodeChildren"] = LoadNodeChildren,
+            ["scopes"] = Scopes,
+            ["activeScope"] = ActiveScope,
+            ["scopeField"] = ScopeField,
+            ["showScopeCounts"] = ShowScopeCounts,
+            ["scopePrefixes"] = ScopePrefixes,
+            ["stripPrefixFromQuery"] = StripPrefixFromQuery,
+            ["highlighter"] = Highlighter,
+            ["isolateBidi"] = IsolateBidi,
+            ["matchMode"] = MatchMode,
+            ["ignoreWidth"] = IgnoreWidth,
+            ["collapseWhitespace"] = CollapseWhitespace,
+            ["noTrimQuery"] = NoTrimQuery,
+            ["fuzzyThreshold"] = FuzzyThreshold,
+            ["minInputWidth"] = MinInputWidth,
+            ["debugOverlay"] = DebugOverlay,
+            ["debugEvents"] = DebugEvents,
+            ["placeholderWhileScrolling"] = PlaceholderWhileScrolling,
+            ["placeholderTemplate"] = PlaceholderTemplate,
+            ["scrollIdleMs"] = ScrollIdleMs,
+            ["autofillBehavior"] = AutofillBehavior,
+            ["optionMatcher"] = OptionMatcher,
+            ["sheetTitle"] = SheetTitle,
+            ["sheetCloseLabel"] = SheetCloseLabel,
+            ["showSheetCloseButton"] = ShowSheetCloseButton,
+            ["sheetDoneLabel"] = SheetDoneLabel,
+            ["sheetAutoFocus"] = SheetAutoFocus,
+            ["sheetRestoreFocus"] = SheetRestoreFocus,
+            ["sheetAnimation"] = SheetAnimation,
+            ["sheetAnimationDuration"] = SheetAnimationDuration,
+            ["swipeToDismiss"] = SwipeToDismiss,
+            ["swipeDismissThreshold"] = SwipeDismissThreshold,
+            ["swipeVelocityThreshold"] = SwipeVelocityThreshold,
+            ["swipeHandle"] = SwipeHandle,
+            ["swipeFromContent"] = SwipeFromContent,
+            ["lockBodyScroll"] = LockBodyScroll,
+            ["closeOnHistoryBack"] = CloseOnHistoryBack,
+            ["hideKeyboardOnScroll"] = HideKeyboardOnScroll,
+            ["respectSafeArea"] = RespectSafeArea,
+            ["presentationLockWhileOpen"] = PresentationLockWhileOpen,
+            ["sheetDetents"] = SheetDetents,
+            ["initialDetent"] = InitialDetent,
+            ["expandOnInputFocus"] = ExpandOnInputFocus,
+            ["haptics"] = Haptics,
+            ["scrollIntoViewOnFocus"] = ScrollIntoViewOnFocus,
+            ["positionStrategy"] = PositionStrategy,
+            ["portal"] = Portal,
+            ["emptyPanelSummary"] = EmptyPanelSummary,
+            ["renderMode"] = RenderMode,
+            ["htmlSanitizer"] = HtmlSanitizer,
+            ["cspNonce"] = CspNonce,
+            ["redactQuery"] = RedactQuery,
+            ["loadLocale"] = LoadLocale,
+            ["ariaPopup"] = AriaPopup,
+            ["anchorElement"] = AnchorElement,
+            ["keyboardAware"] = KeyboardAware,
+            ["presentationMode"] = PresentationMode,
+            ["cache"] = Cache,
+            ["cacheKey"] = CacheKey,
+            ["streamMode"] = StreamMode,
+            ["staleWhileRevalidate"] = StaleWhileRevalidate,
+            ["defaultInputValue"] = DefaultInputValue,
+            ["beforeValueChange"] = BeforeValueChange,
+            ["parseInput"] = ParseInput,
+            ["deserializeValue"] = DeserializeValue,
+            ["vetoTimeoutMs"] = VetoTimeoutMs,
+            ["dataSource"] = DataSource,
+            ["debounce"] = Debounce,
+            ["highlight"] = Highlight,
+            ["sectionTemplates"] = SectionTemplates,
+            ["sectionHeaderTemplate"] = SectionHeaderTemplate,
+            ["groupsResponseMapper"] = GroupsResponseMapper,
+            ["isOptionDisabled"] = IsOptionDisabled,
+            ["arrowKeysNavigateGridWhenClosed"] = ArrowKeysNavigateGridWhenClosed,
+            ["theme"] = Theme,
+            ["reduceMotion"] = ReduceMotion,
+            ["searchAliasesField"] = SearchAliasesField,
+            ["normalizeDigits"] = NormalizeDigits,
+            ["pseudoLocale"] = PseudoLocale,
+            ["groupTotals"] = GroupTotals,
+            ["maxLoadedItems"] = MaxLoadedItems,
+            ["schema"] = Schema,
+            ["schemaIssueMapper"] = SchemaIssueMapper,
+            ["resolveValue"] = ResolveValue,
+            ["unresolvedPolicy"] = UnresolvedPolicy,
+            ["hydrating"] = Hydrating,
+            ["prefixTemplate"] = PrefixTemplate,
+            ["suffixTemplate"] = SuffixTemplate,
+            ["clearTemplate"] = ClearTemplate,
+            ["toggleTemplate"] = ToggleTemplate,
+            ["prefixInteractive"] = PrefixInteractive,
+            ["clearButtonLabel"] = ClearButtonLabel,
+            ["mirrorIcons"] = MirrorIcons,
+            ["fullWidth"] = FullWidth,
+            ["beforeKeyAction"] = BeforeKeyAction,
+            ["autofill"] = Autofill,
+            ["autofillCase"] = AutofillCase,
+            ["autofillOnPaste"] = AutofillOnPaste,
+            ["completionMatcher"] = CompletionMatcher,
+            ["ghostAcceptKeys"] = GhostAcceptKeys,
+            ["preset"] = Preset,
+            ["freeSolo"] = FreeSolo,
+            ["normalizeEntry"] = NormalizeEntry,
+            ["trimEntries"] = TrimEntries,
+            ["entryCase"] = EntryCase,
+            ["validateEntry"] = ValidateEntry,
+            ["duplicatePolicy"] = DuplicatePolicy,
+            ["duplicateCompare"] = DuplicateCompare,
+            ["matchExistingOnCreate"] = MatchExistingOnCreate,
+            ["maxCreated"] = MaxCreated,
+            ["maxEntryLength"] = MaxEntryLength,
+            ["createOptionLabel"] = CreateOptionLabel,
+            ["createPosition"] = CreatePosition,
+            ["onCreate"] = OnCreate,
+            ["invalidBehavior"] = InvalidBehavior,
+            ["tokenSeparatorPattern"] = TokenSeparatorPattern,
+            ["tokenizeOnPaste"] = TokenizeOnPaste,
+            ["quoteChar"] = QuoteChar,
+            ["maxPasteEntries"] = MaxPasteEntries,
+            ["commitOn"] = CommitOn,
+            ["selection"] = Selection,
+            ["hideSelected"] = HideSelected,
+            ["toggleOnReselect"] = ToggleOnReselect,
+            ["maxVisibleTags"] = MaxVisibleTags,
+            ["closeOnPick"] = CloseOnPick,
+            ["clearQueryOnSelect"] = ClearQueryOnSelect,
+            ["tokenSeparators"] = TokenSeparators,
+            ["pasteSplit"] = PasteSplit,
+            ["backspaceMode"] = BackspaceMode,
+            ["lockedField"] = LockedField,
+            ["lockedTags"] = LockedTags,
+            ["showSelectAll"] = ShowSelectAll,
+            ["selectAllText"] = SelectAllText,
+            ["deselectAllText"] = DeselectAllText,
+            ["tagTemplate"] = TagTemplate,
+            ["tagClass"] = TagClass,
+            ["beforeTagAdd"] = BeforeTagAdd,
+            ["beforeTagRemove"] = BeforeTagRemove,
+            ["removeLabel"] = RemoveLabel,
+            ["overflowLabel"] = OverflowLabel,
+            ["adapter"] = Adapter,
+            ["hooks"] = Hooks,
+            ["extraParams"] = ExtraParams,
+            ["validators"] = Validators,
+            ["asyncValidators"] = AsyncValidators,
+            ["asyncDebounce"] = AsyncDebounce,
+            ["pattern"] = Pattern,
+            ["patternMessage"] = PatternMessage,
+            ["mustMatch"] = MustMatch,
+            ["minItems"] = MinItems,
+            ["maxItems"] = MaxItems,
+            ["validationMessages"] = ValidationMessages,
+            ["errorTiming"] = ErrorTiming,
+            ["externalErrors"] = ExternalErrors,
+            ["validationContext"] = ValidationContext,
+            ["autoLoadPageLimit"] = AutoLoadPageLimit,
+            ["totalCountKind"] = TotalCountKind,
+            ["preserveScrollOnLoad"] = PreserveScrollOnLoad,
+            ["filterDelayMs"] = FilterDelayMs,
+            ["maxRendered"] = MaxRendered,
+            ["lazyMount"] = LazyMount,
+            ["enableMetrics"] = EnableMetrics,
+            ["metricsSampleRate"] = MetricsSampleRate,
+            ["scrollRestoration"] = ScrollRestoration,
+            ["itemKey"] = ItemKey,
+            ["listPlacement"] = ListPlacement,
+            ["flip"] = Flip,
+            ["flipMinSpace"] = FlipMinSpace,
+            ["shift"] = Shift,
+            ["collisionBoundary"] = CollisionBoundary,
+            ["collisionPadding"] = CollisionPadding,
+            ["fitToAvailableSpace"] = FitToAvailableSpace,
+            ["minPopupHeight"] = MinPopupHeight,
+            ["scrollBehavior"] = ScrollBehavior,
+            ["hideWhenDetached"] = HideWhenDetached,
+            ["zIndex"] = ZIndex,
+            ["animation"] = Animation,
+            ["hint"] = Hint,
+            ["invalidState"] = InvalidState,
+            ["spokenMessages"] = SpokenMessages,
+            ["formatResultsMessage"] = FormatResultsMessage,
+            ["ariaLabelText"] = AriaLabelText,
+            ["respectReducedMotion"] = RespectReducedMotion,
+            ["touchTargetMode"] = TouchTargetMode,
+            ["homeEndTarget"] = HomeEndTarget,
+            ["pageJump"] = PageJump,
+            ["loopNavigation"] = LoopNavigation,
+            ["tabBehavior"] = TabBehavior,
+            ["stateKey"] = StateKey,
+            ["expandOnMatch"] = ExpandOnMatch,
+            ["groupLimit"] = GroupLimit,
+            ["showGroupCount"] = ShowGroupCount,
+            ["showMoreText"] = ShowMoreText,
+            ["sanitizePaste"] = SanitizePaste,
+            ["maxQueryLength"] = MaxQueryLength,
+            ["sensitive"] = Sensitive,
+            ["piiFilter"] = PiiFilter,
+            ["queryMiddleware"] = QueryMiddleware,
+            ["resultsMiddleware"] = ResultsMiddleware,
+            ["selectionMiddleware"] = SelectionMiddleware,
+            ["recentSearches"] = RecentSearches,
+            ["emptyQuery"] = EmptyQuery,
+            ["suggestionContext"] = SuggestionContext,
+            ["suggestionProviders"] = SuggestionProviders,
+            ["keyboardMode"] = KeyboardMode,
+            ["enterAction"] = EnterAction,
+            ["nativeAutocomplete"] = NativeAutocomplete,
+            ["autoCapitalize"] = AutoCapitalize,
+            ["autoCorrect"] = AutoCorrect,
+            ["spellCheck"] = SpellCheck,
+            ["minTouchTarget"] = MinTouchTarget,
+            ["tapMoveTolerance"] = TapMoveTolerance,
+            ["collate"] = Collate,
+            ["collatorOptions"] = CollatorOptions,
+            ["displayNamesType"] = DisplayNamesType,
+            ["fieldDensity"] = FieldDensity,
+            ["getOptionClass"] = GetOptionClass,
+            ["fieldVariant"] = FieldVariant,
+            ["fieldSize"] = FieldSize,
+            ["labelPosition"] = LabelPosition,
+            ["prefixText"] = PrefixText,
+            ["suffixText"] = SuffixText,
+            ["showToggle"] = ShowToggle,
+            ["toggleButtonLabel"] = ToggleButtonLabel,
+            ["clearVisibility"] = ClearVisibility,
+            ["fieldStatus"] = FieldStatus,
+            ["showSpinner"] = ShowSpinner,
+            ["spinnerMinMs"] = SpinnerMinMs,
+            ["adornmentOrder"] = AdornmentOrder,
             ["options"] = Options,
             ["value"] = Value,
             ["placeholder"] = Placeholder,
@@ -1234,304 +1532,6 @@ public partial class WarComboBox : IAsyncDisposable
             ["emptyGroupMode"] = EmptyGroupMode,
             ["collapsedGroups"] = CollapsedGroups,
             ["persistGroupState"] = PersistGroupState,
-            ["stateKey"] = StateKey,
-            ["expandOnMatch"] = ExpandOnMatch,
-            ["groupLimit"] = GroupLimit,
-            ["showGroupCount"] = ShowGroupCount,
-            ["showMoreText"] = ShowMoreText,
-            ["sanitizePaste"] = SanitizePaste,
-            ["maxQueryLength"] = MaxQueryLength,
-            ["sensitive"] = Sensitive,
-            ["piiFilter"] = PiiFilter,
-            ["queryMiddleware"] = QueryMiddleware,
-            ["resultsMiddleware"] = ResultsMiddleware,
-            ["selectionMiddleware"] = SelectionMiddleware,
-            ["recentSearches"] = RecentSearches,
-            ["emptyQuery"] = EmptyQuery,
-            ["suggestionContext"] = SuggestionContext,
-            ["suggestionProviders"] = SuggestionProviders,
-            ["keyboardMode"] = KeyboardMode,
-            ["enterAction"] = EnterAction,
-            ["nativeAutocomplete"] = NativeAutocomplete,
-            ["autoCapitalize"] = AutoCapitalize,
-            ["autoCorrect"] = AutoCorrect,
-            ["spellCheck"] = SpellCheck,
-            ["minTouchTarget"] = MinTouchTarget,
-            ["tapMoveTolerance"] = TapMoveTolerance,
-            ["collate"] = Collate,
-            ["collatorOptions"] = CollatorOptions,
-            ["displayNamesType"] = DisplayNamesType,
-            ["fieldDensity"] = FieldDensity,
-            ["getOptionClass"] = GetOptionClass,
-            ["fieldVariant"] = FieldVariant,
-            ["fieldSize"] = FieldSize,
-            ["labelPosition"] = LabelPosition,
-            ["prefixText"] = PrefixText,
-            ["suffixText"] = SuffixText,
-            ["showToggle"] = ShowToggle,
-            ["toggleButtonLabel"] = ToggleButtonLabel,
-            ["clearVisibility"] = ClearVisibility,
-            ["fieldStatus"] = FieldStatus,
-            ["showSpinner"] = ShowSpinner,
-            ["spinnerMinMs"] = SpinnerMinMs,
-            ["adornmentOrder"] = AdornmentOrder,
-            ["validators"] = Validators,
-            ["asyncValidators"] = AsyncValidators,
-            ["asyncDebounce"] = AsyncDebounce,
-            ["pattern"] = Pattern,
-            ["patternMessage"] = PatternMessage,
-            ["mustMatch"] = MustMatch,
-            ["minItems"] = MinItems,
-            ["maxItems"] = MaxItems,
-            ["validationMessages"] = ValidationMessages,
-            ["errorTiming"] = ErrorTiming,
-            ["externalErrors"] = ExternalErrors,
-            ["validationContext"] = ValidationContext,
-            ["autoLoadPageLimit"] = AutoLoadPageLimit,
-            ["totalCountKind"] = TotalCountKind,
-            ["preserveScrollOnLoad"] = PreserveScrollOnLoad,
-            ["filterDelayMs"] = FilterDelayMs,
-            ["maxRendered"] = MaxRendered,
-            ["lazyMount"] = LazyMount,
-            ["enableMetrics"] = EnableMetrics,
-            ["metricsSampleRate"] = MetricsSampleRate,
-            ["scrollRestoration"] = ScrollRestoration,
-            ["itemKey"] = ItemKey,
-            ["listPlacement"] = ListPlacement,
-            ["flip"] = Flip,
-            ["flipMinSpace"] = FlipMinSpace,
-            ["shift"] = Shift,
-            ["collisionBoundary"] = CollisionBoundary,
-            ["collisionPadding"] = CollisionPadding,
-            ["fitToAvailableSpace"] = FitToAvailableSpace,
-            ["minPopupHeight"] = MinPopupHeight,
-            ["scrollBehavior"] = ScrollBehavior,
-            ["hideWhenDetached"] = HideWhenDetached,
-            ["zIndex"] = ZIndex,
-            ["animation"] = Animation,
-            ["hint"] = Hint,
-            ["invalidState"] = InvalidState,
-            ["spokenMessages"] = SpokenMessages,
-            ["formatResultsMessage"] = FormatResultsMessage,
-            ["ariaLabelText"] = AriaLabelText,
-            ["respectReducedMotion"] = RespectReducedMotion,
-            ["touchTargetMode"] = TouchTargetMode,
-            ["homeEndTarget"] = HomeEndTarget,
-            ["pageJump"] = PageJump,
-            ["loopNavigation"] = LoopNavigation,
-            ["tabBehavior"] = TabBehavior,
-            ["beforeKeyAction"] = BeforeKeyAction,
-            ["autofill"] = Autofill,
-            ["autofillCase"] = AutofillCase,
-            ["autofillOnPaste"] = AutofillOnPaste,
-            ["completionMatcher"] = CompletionMatcher,
-            ["ghostAcceptKeys"] = GhostAcceptKeys,
-            ["preset"] = Preset,
-            ["freeSolo"] = FreeSolo,
-            ["normalizeEntry"] = NormalizeEntry,
-            ["trimEntries"] = TrimEntries,
-            ["entryCase"] = EntryCase,
-            ["validateEntry"] = ValidateEntry,
-            ["duplicatePolicy"] = DuplicatePolicy,
-            ["duplicateCompare"] = DuplicateCompare,
-            ["matchExistingOnCreate"] = MatchExistingOnCreate,
-            ["maxCreated"] = MaxCreated,
-            ["maxEntryLength"] = MaxEntryLength,
-            ["createOptionLabel"] = CreateOptionLabel,
-            ["createPosition"] = CreatePosition,
-            ["onCreate"] = OnCreate,
-            ["invalidBehavior"] = InvalidBehavior,
-            ["tokenSeparatorPattern"] = TokenSeparatorPattern,
-            ["tokenizeOnPaste"] = TokenizeOnPaste,
-            ["quoteChar"] = QuoteChar,
-            ["maxPasteEntries"] = MaxPasteEntries,
-            ["commitOn"] = CommitOn,
-            ["selection"] = Selection,
-            ["hideSelected"] = HideSelected,
-            ["toggleOnReselect"] = ToggleOnReselect,
-            ["maxVisibleTags"] = MaxVisibleTags,
-            ["closeOnPick"] = CloseOnPick,
-            ["clearQueryOnSelect"] = ClearQueryOnSelect,
-            ["tokenSeparators"] = TokenSeparators,
-            ["pasteSplit"] = PasteSplit,
-            ["backspaceMode"] = BackspaceMode,
-            ["lockedField"] = LockedField,
-            ["lockedTags"] = LockedTags,
-            ["showSelectAll"] = ShowSelectAll,
-            ["selectAllText"] = SelectAllText,
-            ["deselectAllText"] = DeselectAllText,
-            ["tagTemplate"] = TagTemplate,
-            ["tagClass"] = TagClass,
-            ["beforeTagAdd"] = BeforeTagAdd,
-            ["beforeTagRemove"] = BeforeTagRemove,
-            ["removeLabel"] = RemoveLabel,
-            ["overflowLabel"] = OverflowLabel,
-            ["adapter"] = Adapter,
-            ["hooks"] = Hooks,
-            ["extraParams"] = ExtraParams,
-            ["cache"] = Cache,
-            ["cacheKey"] = CacheKey,
-            ["streamMode"] = StreamMode,
-            ["staleWhileRevalidate"] = StaleWhileRevalidate,
-            ["defaultInputValue"] = DefaultInputValue,
-            ["beforeValueChange"] = BeforeValueChange,
-            ["parseInput"] = ParseInput,
-            ["deserializeValue"] = DeserializeValue,
-            ["vetoTimeoutMs"] = VetoTimeoutMs,
-            ["dataSource"] = DataSource,
-            ["debounce"] = Debounce,
-            ["highlight"] = Highlight,
-            ["sectionTemplates"] = SectionTemplates,
-            ["sectionHeaderTemplate"] = SectionHeaderTemplate,
-            ["groupsResponseMapper"] = GroupsResponseMapper,
-            ["isOptionDisabled"] = IsOptionDisabled,
-            ["arrowKeysNavigateGridWhenClosed"] = ArrowKeysNavigateGridWhenClosed,
-            ["theme"] = Theme,
-            ["reduceMotion"] = ReduceMotion,
-            ["searchAliasesField"] = SearchAliasesField,
-            ["normalizeDigits"] = NormalizeDigits,
-            ["pseudoLocale"] = PseudoLocale,
-            ["groupTotals"] = GroupTotals,
-            ["maxLoadedItems"] = MaxLoadedItems,
-            ["schema"] = Schema,
-            ["schemaIssueMapper"] = SchemaIssueMapper,
-            ["resolveValue"] = ResolveValue,
-            ["unresolvedPolicy"] = UnresolvedPolicy,
-            ["hydrating"] = Hydrating,
-            ["prefixTemplate"] = PrefixTemplate,
-            ["suffixTemplate"] = SuffixTemplate,
-            ["clearTemplate"] = ClearTemplate,
-            ["toggleTemplate"] = ToggleTemplate,
-            ["prefixInteractive"] = PrefixInteractive,
-            ["clearButtonLabel"] = ClearButtonLabel,
-            ["mirrorIcons"] = MirrorIcons,
-            ["fullWidth"] = FullWidth,
-            ["minInputWidth"] = MinInputWidth,
-            ["debugOverlay"] = DebugOverlay,
-            ["debugEvents"] = DebugEvents,
-            ["placeholderWhileScrolling"] = PlaceholderWhileScrolling,
-            ["placeholderTemplate"] = PlaceholderTemplate,
-            ["scrollIdleMs"] = ScrollIdleMs,
-            ["autofillBehavior"] = AutofillBehavior,
-            ["optionMatcher"] = OptionMatcher,
-            ["sheetTitle"] = SheetTitle,
-            ["sheetCloseLabel"] = SheetCloseLabel,
-            ["showSheetCloseButton"] = ShowSheetCloseButton,
-            ["sheetDoneLabel"] = SheetDoneLabel,
-            ["sheetAutoFocus"] = SheetAutoFocus,
-            ["sheetRestoreFocus"] = SheetRestoreFocus,
-            ["sheetAnimation"] = SheetAnimation,
-            ["sheetAnimationDuration"] = SheetAnimationDuration,
-            ["swipeToDismiss"] = SwipeToDismiss,
-            ["swipeDismissThreshold"] = SwipeDismissThreshold,
-            ["swipeVelocityThreshold"] = SwipeVelocityThreshold,
-            ["swipeHandle"] = SwipeHandle,
-            ["swipeFromContent"] = SwipeFromContent,
-            ["lockBodyScroll"] = LockBodyScroll,
-            ["closeOnHistoryBack"] = CloseOnHistoryBack,
-            ["hideKeyboardOnScroll"] = HideKeyboardOnScroll,
-            ["respectSafeArea"] = RespectSafeArea,
-            ["presentationLockWhileOpen"] = PresentationLockWhileOpen,
-            ["sheetDetents"] = SheetDetents,
-            ["initialDetent"] = InitialDetent,
-            ["expandOnInputFocus"] = ExpandOnInputFocus,
-            ["haptics"] = Haptics,
-            ["scrollIntoViewOnFocus"] = ScrollIntoViewOnFocus,
-            ["positionStrategy"] = PositionStrategy,
-            ["portal"] = Portal,
-            ["emptyPanelSummary"] = EmptyPanelSummary,
-            ["renderMode"] = RenderMode,
-            ["htmlSanitizer"] = HtmlSanitizer,
-            ["cspNonce"] = CspNonce,
-            ["redactQuery"] = RedactQuery,
-            ["loadLocale"] = LoadLocale,
-            ["ariaPopup"] = AriaPopup,
-            ["anchorElement"] = AnchorElement,
-            ["keyboardAware"] = KeyboardAware,
-            ["presentationMode"] = PresentationMode,
-            ["editable"] = Editable,
-            ["typeaheadTimeout"] = TypeaheadTimeout,
-            ["typeaheadMatcher"] = TypeaheadMatcher,
-            ["touchAutofill"] = TouchAutofill,
-            ["ghostTapToAccept"] = GhostTapToAccept,
-            ["editableTokens"] = EditableTokens,
-            ["undoTokenize"] = UndoTokenize,
-            ["pastePreviewThreshold"] = PastePreviewThreshold,
-            ["resolveValues"] = ResolveValues,
-            ["unknownValue"] = UnknownValue,
-            ["tagOverflow"] = TagOverflow,
-            ["reserveInputWidth"] = ReserveInputWidth,
-            ["overflowPopup"] = OverflowPopup,
-            ["overflowPopupOpen"] = OverflowPopupOpen,
-            ["groupSelectAll"] = GroupSelectAll,
-            ["treeData"] = TreeData,
-            ["hasChildrenField"] = HasChildrenField,
-            ["expandedNodeKeys"] = ExpandedNodeKeys,
-            ["treeFilterMode"] = TreeFilterMode,
-            ["showNodePath"] = ShowNodePath,
-            ["selectableNodeKind"] = SelectableNodeKind,
-            ["isNodeSelectable"] = IsNodeSelectable,
-            ["loadNodeChildren"] = LoadNodeChildren,
-            ["scopes"] = Scopes,
-            ["activeScope"] = ActiveScope,
-            ["scopeField"] = ScopeField,
-            ["showScopeCounts"] = ShowScopeCounts,
-            ["scopePrefixes"] = ScopePrefixes,
-            ["stripPrefixFromQuery"] = StripPrefixFromQuery,
-            ["highlighter"] = Highlighter,
-            ["isolateBidi"] = IsolateBidi,
-            ["matchMode"] = MatchMode,
-            ["ignoreWidth"] = IgnoreWidth,
-            ["collapseWhitespace"] = CollapseWhitespace,
-            ["noTrimQuery"] = NoTrimQuery,
-            ["fuzzyThreshold"] = FuzzyThreshold,
-            ["fuzzyMaxDistance"] = FuzzyMaxDistance,
-            ["searchFields"] = SearchFields,
-            ["fieldWeights"] = FieldWeights,
-            ["sortByScore"] = SortByScore,
-            ["sortComparer"] = SortComparer,
-            ["filterFn"] = FilterFn,
-            ["normalizer"] = Normalizer,
-            ["normalizerPosition"] = NormalizerPosition,
-            ["totalMatches"] = TotalMatches,
-            ["virtualScroll"] = VirtualScroll,
-            ["idPrefix"] = IdPrefix,
-            ["itemHeight"] = ItemHeight,
-            ["getOptionHeight"] = GetOptionHeight,
-            ["estimatedOptionHeight"] = EstimatedOptionHeight,
-            ["listHeight"] = ListHeight,
-            ["overscan"] = Overscan,
-            ["groupBy"] = GroupBy,
-            ["loadingText"] = LoadingText,
-            ["errorText"] = ErrorText,
-            ["loadingDelay"] = LoadingDelay,
-            ["listMaxHeight"] = ListMaxHeight,
-            ["popupGap"] = PopupGap,
-            ["clickToggle"] = ClickToggle,
-            ["selectOnTab"] = SelectOnTab,
-            ["metaField"] = MetaField,
-            ["dividers"] = Dividers,
-            ["headerText"] = HeaderText,
-            ["footerText"] = FooterText,
-            ["disabledReasonField"] = DisabledReasonField,
-            ["truncate"] = Truncate,
-            ["popupPlacement"] = PopupPlacement,
-            ["listWidth"] = ListWidth,
-            ["inputRateMode"] = InputRateMode,
-            ["throttleEdges"] = ThrottleEdges,
-            ["retryText"] = RetryText,
-            ["retryAttempts"] = RetryAttempts,
-            ["retryBaseMs"] = RetryBaseMs,
-            ["timeoutMs"] = TimeoutMs,
-            ["cancelOnClose"] = CancelOnClose,
-            ["adaptiveDebounce"] = AdaptiveDebounce,
-            ["pageSize"] = PageSize,
-            ["loadMode"] = LoadMode,
-            ["loadThreshold"] = LoadThreshold,
-            ["loadingMoreText"] = LoadingMoreText,
-            ["endText"] = EndText,
-            ["showTotal"] = ShowTotal,
-            ["dedupeKey"] = DedupeKey,
             ["inputValue"] = InputValue,
         });
     }

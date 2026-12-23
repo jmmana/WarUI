@@ -21,36 +21,6 @@ public partial class WarIconButton : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public string? Icon { get; set; }
-    [Parameter] public string? IconSet { get; set; }
-    [Parameter] public bool? Filled { get; set; }
-    [Parameter] public bool? Active { get; set; }
-    [Parameter] public string? ActiveIcon { get; set; }
-    [Parameter] public bool? Toggle { get; set; }
-    [Parameter] public string? Label { get; set; }
-    [Parameter] public string? Locale { get; set; }
-    [Parameter] public string? NumberingSystem { get; set; }
-    [Parameter] public string? BadgeFormat { get; set; }
-    [Parameter] public string? Currency { get; set; }
-    [Parameter] public string? Unit { get; set; }
-    [Parameter] public string? Bidi { get; set; }
-    [Parameter] public bool? PseudoLocale { get; set; }
-    [Parameter] public string? WritingMode { get; set; }
-    [Parameter] public JsonElement? LineHeight { get; set; }
-    [Parameter] public string? Theme { get; set; }
-    [Parameter] public string? Palette { get; set; }
-    [Parameter] public JsonElement? FontScale { get; set; }
-    [Parameter] public bool? ShowLabel { get; set; }
-    [Parameter] public string? LabelPosition { get; set; }
-    [Parameter] public JsonElement? LabelMinWidthPx { get; set; }
-    [Parameter] public string? IconSize { get; set; }
-    [Parameter] public string? Color { get; set; }
-    [Parameter] public string? Size { get; set; }
-    [Parameter] public JsonElement? Tone { get; set; }
-    [Parameter] public string? Appearance { get; set; }
-    [Parameter] public string? Shape { get; set; }
-    [Parameter] public string? Mirror { get; set; }
-    [Parameter] public bool? Lazy { get; set; }
     [Parameter] public string? Image { get; set; }
     [Parameter] public string? Animation { get; set; }
     [Parameter] public bool? Disabled { get; set; }
@@ -96,6 +66,36 @@ public partial class WarIconButton : IAsyncDisposable
     [Parameter] public bool? TouchTarget { get; set; }
     [Parameter] public JsonElement? ItemPosition { get; set; }
     [Parameter] public JsonElement? ItemCount { get; set; }
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public string? IconSet { get; set; }
+    [Parameter] public bool? Filled { get; set; }
+    [Parameter] public bool? Active { get; set; }
+    [Parameter] public string? ActiveIcon { get; set; }
+    [Parameter] public bool? Toggle { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? BadgeFormat { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public string? Bidi { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public string? WritingMode { get; set; }
+    [Parameter] public JsonElement? LineHeight { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Palette { get; set; }
+    [Parameter] public JsonElement? FontScale { get; set; }
+    [Parameter] public bool? ShowLabel { get; set; }
+    [Parameter] public string? LabelPosition { get; set; }
+    [Parameter] public JsonElement? LabelMinWidthPx { get; set; }
+    [Parameter] public string? IconSize { get; set; }
+    [Parameter] public string? Color { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public JsonElement? Tone { get; set; }
+    [Parameter] public string? Appearance { get; set; }
+    [Parameter] public string? Shape { get; set; }
+    [Parameter] public string? Mirror { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
     [Parameter] public JsonElement? Action { get; set; }
     [Parameter] public EventCallback<WarIconButtonIconButtonClickDetail> OnIconButtonClick { get; set; }
     [Parameter] public EventCallback<WarIconButtonIconButtonToggleDetail> OnIconButtonToggle { get; set; }
@@ -110,32 +110,6 @@ public partial class WarIconButton : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
-        ["icon"] = Icon,
-        ["icon-set"] = IconSet,
-        ["filled"] = Filled,
-        ["active"] = Active,
-        ["active-icon"] = ActiveIcon,
-        ["toggle"] = Toggle,
-        ["label"] = Label,
-        ["locale"] = Locale,
-        ["numbering-system"] = NumberingSystem,
-        ["badge-format"] = BadgeFormat,
-        ["currency"] = Currency,
-        ["unit"] = Unit,
-        ["bidi"] = Bidi,
-        ["pseudo-locale"] = PseudoLocale,
-        ["writing-mode"] = WritingMode,
-        ["theme"] = Theme,
-        ["palette"] = Palette,
-        ["show-label"] = ShowLabel,
-        ["label-position"] = LabelPosition,
-        ["icon-size"] = IconSize,
-        ["color"] = Color,
-        ["size"] = Size,
-        ["appearance"] = Appearance,
-        ["shape"] = Shape,
-        ["mirror"] = Mirror,
-        ["lazy"] = Lazy,
         ["image"] = Image,
         ["animation"] = Animation,
         ["disabled"] = Disabled,
@@ -171,6 +145,32 @@ public partial class WarIconButton : IAsyncDisposable
         ["focus-fallback"] = FocusFallback,
         ["motion"] = Motion,
         ["touch-target"] = TouchTarget,
+        ["icon"] = Icon,
+        ["icon-set"] = IconSet,
+        ["filled"] = Filled,
+        ["active"] = Active,
+        ["active-icon"] = ActiveIcon,
+        ["toggle"] = Toggle,
+        ["label"] = Label,
+        ["locale"] = Locale,
+        ["numbering-system"] = NumberingSystem,
+        ["badge-format"] = BadgeFormat,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["bidi"] = Bidi,
+        ["pseudo-locale"] = PseudoLocale,
+        ["writing-mode"] = WritingMode,
+        ["theme"] = Theme,
+        ["palette"] = Palette,
+        ["show-label"] = ShowLabel,
+        ["label-position"] = LabelPosition,
+        ["icon-size"] = IconSize,
+        ["color"] = Color,
+        ["size"] = Size,
+        ["appearance"] = Appearance,
+        ["shape"] = Shape,
+        ["mirror"] = Mirror,
+        ["lazy"] = Lazy,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -191,36 +191,6 @@ public partial class WarIconButton : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["icon"] = Icon,
-            ["iconSet"] = IconSet,
-            ["filled"] = Filled,
-            ["active"] = Active,
-            ["activeIcon"] = ActiveIcon,
-            ["toggle"] = Toggle,
-            ["label"] = Label,
-            ["locale"] = Locale,
-            ["numberingSystem"] = NumberingSystem,
-            ["badgeFormat"] = BadgeFormat,
-            ["currency"] = Currency,
-            ["unit"] = Unit,
-            ["bidi"] = Bidi,
-            ["pseudoLocale"] = PseudoLocale,
-            ["writingMode"] = WritingMode,
-            ["lineHeight"] = LineHeight,
-            ["theme"] = Theme,
-            ["palette"] = Palette,
-            ["fontScale"] = FontScale,
-            ["showLabel"] = ShowLabel,
-            ["labelPosition"] = LabelPosition,
-            ["labelMinWidthPx"] = LabelMinWidthPx,
-            ["iconSize"] = IconSize,
-            ["color"] = Color,
-            ["size"] = Size,
-            ["tone"] = Tone,
-            ["appearance"] = Appearance,
-            ["shape"] = Shape,
-            ["mirror"] = Mirror,
-            ["lazy"] = Lazy,
             ["image"] = Image,
             ["animation"] = Animation,
             ["disabled"] = Disabled,
@@ -266,6 +236,36 @@ public partial class WarIconButton : IAsyncDisposable
             ["touchTarget"] = TouchTarget,
             ["itemPosition"] = ItemPosition,
             ["itemCount"] = ItemCount,
+            ["icon"] = Icon,
+            ["iconSet"] = IconSet,
+            ["filled"] = Filled,
+            ["active"] = Active,
+            ["activeIcon"] = ActiveIcon,
+            ["toggle"] = Toggle,
+            ["label"] = Label,
+            ["locale"] = Locale,
+            ["numberingSystem"] = NumberingSystem,
+            ["badgeFormat"] = BadgeFormat,
+            ["currency"] = Currency,
+            ["unit"] = Unit,
+            ["bidi"] = Bidi,
+            ["pseudoLocale"] = PseudoLocale,
+            ["writingMode"] = WritingMode,
+            ["lineHeight"] = LineHeight,
+            ["theme"] = Theme,
+            ["palette"] = Palette,
+            ["fontScale"] = FontScale,
+            ["showLabel"] = ShowLabel,
+            ["labelPosition"] = LabelPosition,
+            ["labelMinWidthPx"] = LabelMinWidthPx,
+            ["iconSize"] = IconSize,
+            ["color"] = Color,
+            ["size"] = Size,
+            ["tone"] = Tone,
+            ["appearance"] = Appearance,
+            ["shape"] = Shape,
+            ["mirror"] = Mirror,
+            ["lazy"] = Lazy,
             ["action"] = Action,
         });
     }

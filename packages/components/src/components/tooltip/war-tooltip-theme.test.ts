@@ -6,10 +6,10 @@ import {
   TOOLTIP_THEMES,
   TooltipThemeProvider,
   createTooltipTheme,
-  exportTooltipTokens,
-  safeTooltipTokens,
+  getTooltipTokens,
+  parseTooltipTokens,
   tooltipColorScale,
-  tooltipContrastReport,
+  getTooltipContrastReport,
   tooltipPaletteReport,
   tooltipPaletteTokens,
   tooltipPalettes,
@@ -122,14 +122,14 @@ test('TOOL-A08-F01: invalid or unsafe token values are ignored and missing token
     '--war-tooltip-shadow': '@import "x"',
   };
   await tip.updateComplete;
-  expect(safeTooltipTokens(tip.tokens)).toEqual({
+  expect(parseTooltipTokens(tip.tokens)).toEqual({
     '--war-tooltip-radius': '4px',
   });
 });
 
 test('TOOL-A08-F01: colour pairs of the default bubble are checked for contrast', () => {
   for (const theme of ['light', 'dark'] as const) {
-    const rows = tooltipContrastReport(theme);
+    const rows = getTooltipContrastReport(theme);
     expect(rows.find((row) => row.name === 'bubble text on bubble')?.pass).toBe(
       true,
     );
@@ -143,7 +143,7 @@ test('TOOL-A08-F02: light, dark and high-contrast are the complete theme list', 
   expect(TOOLTIP_THEMES).toEqual(['auto', 'light', 'dark', 'high-contrast']);
   for (const theme of ['light', 'dark'] as const)
     expect(
-      tooltipContrastReport(theme)
+      getTooltipContrastReport(theme)
         .filter((row) => !row.pass)
         .map((row) => row.name),
     ).toEqual([]);
@@ -219,7 +219,7 @@ test('TOOL-A08-F03: high-contrast is a complete theme with stronger borders', as
 });
 
 test('TOOL-A08-F03: the high-contrast palette meets the enhanced ratios', () => {
-  const rows = tooltipContrastReport('high-contrast');
+  const rows = getTooltipContrastReport('high-contrast');
   expect(rows.every((row) => row.pass)).toBe(true);
   expect(rows.find((row) => row.name === 'border on page')?.required).toBe(7);
   expect(
@@ -698,12 +698,12 @@ test('TOOL-A08-F11: a provider region retunes the tooltips inside it when it cha
 // F12 ----------------------------------------------------------------------
 
 test('TOOL-A08-F12: the export contains every token, the base theme and contrast data', () => {
-  const text = exportTooltipTokens('dark', ':root', { contrast: true });
+  const text = getTooltipTokens('dark', ':root', { contrast: true });
   for (const token of TOOLTIP_TOKENS) expect(text).toContain(`${token.name}:`);
   expect(text).toContain('--war-color-surface');
   expect(text).toContain('Tooltip contrast, dark theme');
   expect(text).toMatch(/pass|FAIL/);
-  expect(() => exportTooltipTokens('light', '{bad')).toThrow(TypeError);
+  expect(() => getTooltipTokens('light', '{bad')).toThrow(TypeError);
 });
 
 test('TOOL-A08-F12: instance tokens live in an adopted sheet or a nonce style', async () => {

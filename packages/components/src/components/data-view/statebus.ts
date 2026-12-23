@@ -182,6 +182,26 @@ function commandHandlers(
 export function syncBus(host: Host): void {
   const config: WarDataViewBusOptions | undefined = host.stateOptions?.bus;
   if (!config?.bus) return;
+  const { active, state, bus, source }: { active: Key | undefined; state: Memory | undefined; bus: WarDataBus; source: string; } = computeState(host, config);
+  if (active !== state.active) {
+    state.active = active;
+    clearTimeout(state.detail);
+    const publish = (): void =>
+      bus.publish('view:activeItem', {
+        key: active,
+        item: active === undefined ? undefined : host.getItemByKey(active),
+        source,
+      });
+    const wait = config.detailSyncDebounceMs ?? 0;
+    if (wait > 0) state.detail = setTimeout(publish, wait);
+    else publish();
+  }
+}
+
+registerDataViewFeatures({ syncBus, createDataBus });
+
+/** Computes state for syncBus. */
+function computeState(host: any, config: WarDataViewBusOptions) {
   let state = memory.get(host);
   const bus = config.bus;
   if (!state) {
@@ -193,8 +213,7 @@ export function syncBus(host: Host): void {
     };
     memory.set(host, state);
     commandHandlers(host, state, config);
-    host.addEventListener('war-state-change', (event: CustomEvent) =>
-      bus.publish('view:stateChanged', event.detail),
+    host.addEventListener('war-state-change', (event: CustomEvent) => bus.publish('view:stateChanged', event.detail)
     );
   }
   const selection = JSON.stringify(host.selectedKeys);
@@ -217,21 +236,6 @@ export function syncBus(host: Host): void {
       });
   }
   const source = config.activeItemSource ?? 'focus';
-  const active: Key | undefined =
-    source === 'selection' ? host.selectedKeys[0] : host.focusedKey;
-  if (active !== state.active) {
-    state.active = active;
-    clearTimeout(state.detail);
-    const publish = (): void =>
-      bus.publish('view:activeItem', {
-        key: active,
-        item: active === undefined ? undefined : host.getItemByKey(active),
-        source,
-      });
-    const wait = config.detailSyncDebounceMs ?? 0;
-    if (wait > 0) state.detail = setTimeout(publish, wait);
-    else publish();
-  }
+  const active: Key | undefined = source === 'selection' ? host.selectedKeys[0] : host.focusedKey;
+  return { active, state, bus, source };
 }
-
-registerDataViewFeatures({ syncBus, createDataBus });

@@ -10,6 +10,8 @@ import type {
   WarImageViewerItem,
 } from '../war-image-viewer.js';
 import type { ImageViewerInternals } from './internals.js';
+import type { ImageViewerHost } from '../image-viewer-host.js';
+import { renderButton } from './stage.js';
 
 const internal = (host: WarImageViewer) =>
   host as unknown as ImageViewerInternals;
@@ -32,6 +34,71 @@ function renderThumb(
   </button>`;
 }
 
+/** The pin buttons of the regions and notes of an image. */
+function renderNotes(host: WarImageViewer, item: WarImageViewerItem) {
+  const self = internal(host);
+  const notes = [...(item.regions ?? []), ...(host.notes[item.src] ?? [])];
+  if (!notes.length) return nothing;
+  return notes.map(
+    (note, i) =>
+      html`<button
+        type="button"
+        class="note"
+        part="note"
+        title=${note.text}
+        aria-label=${self.text('viewerPin', { index: i + 1, text: note.text })}
+        style=${styleMap({
+          insetInlineStart: `${note.x * 100}%`,
+          insetBlockStart: `${note.y * 100}%`,
+          inlineSize: `${(note.width ?? 0) * 100}%`,
+          blockSize: `${(note.height ?? 0) * 100}%`,
+        })}
+        @pointerdown=${(e: Event) => e.stopPropagation()}
+        @click=${() => self.speak(note.text, 'minimal')}
+      ></button>`,
+  );
+}
+
+/** The minimap shown while zoomed in. */
+function renderMinimap(host: WarImageViewer, src: string) {
+  const self = internal(host);
+  const v = self.view;
+  return host.minimap && host.zoom > 1 && src
+    ? html`<div class="map" part="minimap" aria-label=${self.text('viewerMap')}>
+        <img src=${src} alt="" />
+        <span
+          style=${styleMap({
+            width: `${100 / host.zoom}%`,
+            height: `${100 / host.zoom}%`,
+            left: `${50 - 50 / host.zoom - (v.x / host.zoom / (self.hostWidth || 600)) * 100}%`,
+            top: `${50 - 50 / host.zoom - (v.y / host.zoom / 288) * 100}%`,
+          })}
+        ></span>
+      </div>`
+    : nothing;
+}
+
+/** The context menu opened at the pointer. */
+function renderContextMenu(host: WarImageViewer) {
+  const self = internal(host);
+  return self.menu
+    ? html`<div
+        class="menu"
+        part="menu"
+        style=${styleMap({
+          left: `${self.menu.x}px`,
+          top: `${self.menu.y}px`,
+        })}
+        @pointerdown=${(e: Event) => e.stopPropagation()}
+        @click=${() => self.setMenu(null)}
+      >
+        ${['rotate', 'flip', 'download', 'share'].map((n) =>
+          renderButton(host as unknown as ImageViewerHost, n),
+        )}
+      </div>`
+    : nothing;
+}
+
 export function render(host: WarImageViewer, slot?: string) {
   const self = internal(host);
   const list = self.shown;
@@ -49,65 +116,8 @@ export function render(host: WarImageViewer, slot?: string) {
     </div>`;
   }
   if (!item) return nothing;
-  if (slot === 'notes') {
-    const notes = [...(item.regions ?? []), ...(host.notes[item.src] ?? [])];
-    if (!notes.length) return nothing;
-    return notes.map(
-      (note, i) =>
-        html`<button
-          type="button"
-          class="note"
-          part="note"
-          title=${note.text}
-          aria-label=${self.text('viewerPin', { index: i + 1, text: note.text })}
-          style=${styleMap({
-            insetInlineStart: `${note.x * 100}%`,
-            insetBlockStart: `${note.y * 100}%`,
-            inlineSize: `${(note.width ?? 0) * 100}%`,
-            blockSize: `${(note.height ?? 0) * 100}%`,
-          })}
-          @pointerdown=${(e: Event) => e.stopPropagation()}
-          @click=${() => self.speak(note.text, 'minimal')}
-        ></button>`,
-    );
-  }
-  if (slot === 'stage') {
-    const v = self.view;
-    const src = item.src;
-    return html`${
-      host.minimap && host.zoom > 1 && src
-        ? html`<div
-            class="map"
-            part="minimap"
-            aria-label=${self.text('viewerMap')}
-          >
-            <img src=${src} alt="" />
-            <span
-              style=${styleMap({
-                width: `${100 / host.zoom}%`,
-                height: `${100 / host.zoom}%`,
-                left: `${50 - 50 / host.zoom - (v.x / host.zoom / (self.hostWidth || 600)) * 100}%`,
-                top: `${50 - 50 / host.zoom - (v.y / host.zoom / 288) * 100}%`,
-              })}
-            ></span>
-          </div>`
-        : nothing
-    }${
-      self.menu
-        ? html`<div
-            class="menu"
-            part="menu"
-            style=${styleMap({
-              left: `${self.menu.x}px`,
-              top: `${self.menu.y}px`,
-            })}
-            @pointerdown=${(e: Event) => e.stopPropagation()}
-            @click=${() => self.setMenu(null)}
-          >
-            ${['rotate', 'flip', 'download', 'share'].map((n) => self.button(n))}
-          </div>`
-        : nothing
-    }`;
-  }
+  if (slot === 'notes') return renderNotes(host, item);
+  if (slot === 'stage')
+    return html`${renderMinimap(host, item.src)}${renderContextMenu(host)}`;
   return nothing;
 }

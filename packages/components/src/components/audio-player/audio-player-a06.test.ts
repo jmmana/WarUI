@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import './war-audio-player.js';
 import {
-  audioPlayerMake,
+  createAudioPlayerBench,
   audioPlayerSettle,
   audioPlayerQuery,
   audioPlayerQueryAll,
   audioPlayerStubFetch,
   audioPlayerFakeContext,
-  audioPlayerFake,
+  getAudioPlayerFake,
 } from './audio-player-testkit.js';
 
 afterEach(() => {
@@ -17,7 +17,7 @@ afterEach(() => {
 
 describe('A06 features', () => {
   it('AUDI-A06-F01 Playback milestones and listen time', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { s, F, log } = bench;
     const u = () => audioPlayerSettle(s);
     await s.play();
@@ -35,7 +35,7 @@ describe('A06 features', () => {
   });
 
   it('AUDI-A06-F02 Custom Web Audio graph hook', async () => {
-    const bench = await audioPlayerMake({ audioContextFactory: () => audioPlayerFakeContext() });
+    const bench = await createAudioPlayerBench({ audioContextFactory: () => audioPlayerFakeContext() });
     const { s } = bench;
     let ready = 0;
     s.onAudioGraphReady = (graph) => {
@@ -49,7 +49,7 @@ describe('A06 features', () => {
   });
 
   it('AUDI-A06-F03 CORS mode and authenticated audio', async () => {
-    const bench = await audioPlayerMake({ crossOrigin: 'use-credentials' });
+    const bench = await createAudioPlayerBench({ crossOrigin: 'use-credentials' });
     const { s, F } = bench;
     const u = () => audioPlayerSettle(s);
     expect(F.media.crossOrigin).toBe('use-credentials');
@@ -67,7 +67,7 @@ describe('A06 features', () => {
   });
 
   it('AUDI-A06-F04 Audio output device selector', async () => {
-    const bench = await audioPlayerMake({ showOutputDeviceSelector: true });
+    const bench = await createAudioPlayerBench({ showOutputDeviceSelector: true });
     const { s, F, log } = bench;
     const q = (sel: string) => audioPlayerQuery(s, sel);
     let chosen = '';
@@ -82,7 +82,7 @@ describe('A06 features', () => {
   });
 
   it('AUDI-A06-F05 Embedded metadata extraction', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { s, log } = bench;
     const u = () => audioPlayerSettle(s);
     const stubFetch = audioPlayerStubFetch;
@@ -107,7 +107,7 @@ describe('A06 features', () => {
   });
 
   it('AUDI-A06-F06 Local file drop and preview', async () => {
-    const bench = await audioPlayerMake({ allowFileDrop: true });
+    const bench = await createAudioPlayerBench({ allowFileDrop: true });
     const { s, log } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -129,7 +129,7 @@ describe('A06 features', () => {
   });
 
   it('AUDI-A06-F07 Precision cue points', async () => {
-    const bench = await audioPlayerMake({ cuePoints: [10, 20] });
+    const bench = await createAudioPlayerBench({ cuePoints: [10, 20] });
     const { F, log } = bench;
     F.tick(9);
     F.tick(11);
@@ -144,7 +144,7 @@ describe('A06 features', () => {
   });
 
   it('AUDI-A06-F08 Silence auto-skip', async () => {
-    const bench = await audioPlayerMake({ skipSilence: true, silenceThresholdDb: -45 });
+    const bench = await createAudioPlayerBench({ skipSilence: true, silenceThresholdDb: -45 });
     const { s, F } = bench;
     s.reportLevel(-60, 0.5);
     expect(F.media.playbackRate).toBe(3);
@@ -158,7 +158,7 @@ describe('A06 features', () => {
   });
 
   it('AUDI-A06-F09 Fade in and fade out', async () => {
-    const bench = await audioPlayerMake({ fadeDuration: 1 });
+    const bench = await createAudioPlayerBench({ fadeDuration: 1 });
     const { s, F } = bench;
     const u = () => audioPlayerSettle(s);
     const seen: number[] = [];
@@ -173,8 +173,8 @@ describe('A06 features', () => {
   });
 
   it('AUDI-A06-F10 Declarative audio element enhancement', async () => {
-    await audioPlayerMake({});
-    const fake = audioPlayerFake;
+    await createAudioPlayerBench({});
+    const fake = getAudioPlayerFake;
     const el = document.createElement('war-audio-player');
     fake(el);
     el.innerHTML = '<audio controls title="Light" src="data:audio/wav;base64,AAAA"></audio>';
@@ -188,9 +188,9 @@ describe('A06 features', () => {
   });
 
   it('AUDI-A06-F11 Peak cache persistence', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { s } = bench;
-    const make = audioPlayerMake;
+    const make = createAudioPlayerBench;
     const stubFetch = audioPlayerStubFetch;
     const restore = stubFetch({ 'a.mp3': new ArrayBuffer(8) });
     s.audioDecoder = () => Promise.resolve(new Float32Array([0, 0.5, -1, 0.25]));
@@ -205,7 +205,7 @@ describe('A06 features', () => {
   });
 
   it('AUDI-A06-F12 Developer audio inspector', async () => {
-    const bench = await audioPlayerMake({ devInspector: true, src: 'https://cdn.example/x.mp3', visualizer: 'spectrum' });
+    const bench = await createAudioPlayerBench({ devInspector: true, src: 'https://cdn.example/x.mp3', visualizer: 'spectrum' });
     const { s, F } = bench;
     const u = () => audioPlayerSettle(s);
     const qa = (sel: string) => audioPlayerQueryAll(s, sel);

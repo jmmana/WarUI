@@ -17,6 +17,45 @@ public partial class WarRadioGroup : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public string? Exclusive { get; set; }
+    [Parameter] public string? PersistKey { get; set; }
+    [Parameter] public bool? Sensitive { get; set; }
+    [Parameter] public JsonElement? SaveChoice { get; set; }
+    [Parameter] public bool? Busy { get; set; }
+    [Parameter] public JsonElement? SubmitValue { get; set; }
+    [Parameter] public JsonElement? LoadItems { get; set; }
+    [Parameter] public string? CacheKey { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public string? ErrorState { get; set; }
+    [Parameter] public bool? Searchable { get; set; }
+    [Parameter] public string? Filter { get; set; }
+    [Parameter] public string? SortBy { get; set; }
+    [Parameter] public JsonElement? Comparer { get; set; }
+    [Parameter] public bool? Virtual { get; set; }
+    [Parameter] public double? ItemHeight { get; set; }
+    [Parameter] public double? MaxItems { get; set; }
+    [Parameter] public JsonElement? Presets { get; set; }
+    [Parameter] public bool? Summary { get; set; }
+    [Parameter] public JsonElement? SummaryTemplate { get; set; }
+    [Parameter] public double? HistoryLimit { get; set; }
+    [Parameter] public string? Announce { get; set; }
+    [Parameter] public string? TextAlternative { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public JsonElement? Palette { get; set; }
+    [Parameter] public double? FontScale { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public JsonElement? NumberFormat { get; set; }
+    [Parameter] public JsonElement? DateFormat { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public string? WritingMode { get; set; }
+    [Parameter] public string? TestId { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public bool? Debug { get; set; }
     [Parameter] public JsonElement? Options { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Hint { get; set; }
@@ -65,45 +104,6 @@ public partial class WarRadioGroup : IAsyncDisposable
     [Parameter] public JsonElement? AsyncValidator { get; set; }
     [Parameter] public JsonElement? Warn { get; set; }
     [Parameter] public string? Parent { get; set; }
-    [Parameter] public string? Exclusive { get; set; }
-    [Parameter] public string? PersistKey { get; set; }
-    [Parameter] public bool? Sensitive { get; set; }
-    [Parameter] public JsonElement? SaveChoice { get; set; }
-    [Parameter] public bool? Busy { get; set; }
-    [Parameter] public JsonElement? SubmitValue { get; set; }
-    [Parameter] public JsonElement? LoadItems { get; set; }
-    [Parameter] public string? CacheKey { get; set; }
-    [Parameter] public bool? Loading { get; set; }
-    [Parameter] public string? ErrorState { get; set; }
-    [Parameter] public bool? Searchable { get; set; }
-    [Parameter] public string? Filter { get; set; }
-    [Parameter] public string? SortBy { get; set; }
-    [Parameter] public JsonElement? Comparer { get; set; }
-    [Parameter] public bool? Virtual { get; set; }
-    [Parameter] public double? ItemHeight { get; set; }
-    [Parameter] public double? MaxItems { get; set; }
-    [Parameter] public JsonElement? Presets { get; set; }
-    [Parameter] public bool? Summary { get; set; }
-    [Parameter] public JsonElement? SummaryTemplate { get; set; }
-    [Parameter] public double? HistoryLimit { get; set; }
-    [Parameter] public string? Announce { get; set; }
-    [Parameter] public string? TextAlternative { get; set; }
-    [Parameter] public string? Motion { get; set; }
-    [Parameter] public JsonElement? Theme { get; set; }
-    [Parameter] public JsonElement? Palette { get; set; }
-    [Parameter] public double? FontScale { get; set; }
-    [Parameter] public JsonElement? Messages { get; set; }
-    [Parameter] public string? Locale { get; set; }
-    [Parameter] public string? Currency { get; set; }
-    [Parameter] public string? Unit { get; set; }
-    [Parameter] public JsonElement? NumberFormat { get; set; }
-    [Parameter] public JsonElement? DateFormat { get; set; }
-    [Parameter] public string? NumberingSystem { get; set; }
-    [Parameter] public bool? PseudoLocale { get; set; }
-    [Parameter] public string? WritingMode { get; set; }
-    [Parameter] public string? TestId { get; set; }
-    [Parameter] public JsonElement? Clock { get; set; }
-    [Parameter] public bool? Debug { get; set; }
     [Parameter] public string? DefaultValue { get; set; }
     [Parameter] public string? Name { get; set; }
     [Parameter] public bool? Disabled { get; set; }
@@ -125,6 +125,33 @@ public partial class WarRadioGroup : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["exclusive"] = Exclusive,
+        ["persist-key"] = PersistKey,
+        ["sensitive"] = Sensitive,
+        ["busy"] = Busy,
+        ["cache-key"] = CacheKey,
+        ["loading"] = Loading,
+        ["error-state"] = ErrorState,
+        ["searchable"] = Searchable,
+        ["filter"] = Filter,
+        ["sort-by"] = SortBy,
+        ["virtual"] = Virtual,
+        ["item-height"] = ItemHeight,
+        ["max-items"] = MaxItems,
+        ["summary"] = Summary,
+        ["history-limit"] = HistoryLimit,
+        ["announce"] = Announce,
+        ["text-alternative"] = TextAlternative,
+        ["motion"] = Motion,
+        ["font-scale"] = FontScale,
+        ["locale"] = Locale,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["numbering-system"] = NumberingSystem,
+        ["pseudo-locale"] = PseudoLocale,
+        ["writing-mode"] = WritingMode,
+        ["test-id"] = TestId,
+        ["debug"] = Debug,
         ["label"] = Label,
         ["hint"] = Hint,
         ["orientation"] = Orientation,
@@ -163,33 +190,6 @@ public partial class WarRadioGroup : IAsyncDisposable
         ["error"] = Error,
         ["show-error"] = ShowError,
         ["parent"] = Parent,
-        ["exclusive"] = Exclusive,
-        ["persist-key"] = PersistKey,
-        ["sensitive"] = Sensitive,
-        ["busy"] = Busy,
-        ["cache-key"] = CacheKey,
-        ["loading"] = Loading,
-        ["error-state"] = ErrorState,
-        ["searchable"] = Searchable,
-        ["filter"] = Filter,
-        ["sort-by"] = SortBy,
-        ["virtual"] = Virtual,
-        ["item-height"] = ItemHeight,
-        ["max-items"] = MaxItems,
-        ["summary"] = Summary,
-        ["history-limit"] = HistoryLimit,
-        ["announce"] = Announce,
-        ["text-alternative"] = TextAlternative,
-        ["motion"] = Motion,
-        ["font-scale"] = FontScale,
-        ["locale"] = Locale,
-        ["currency"] = Currency,
-        ["unit"] = Unit,
-        ["numbering-system"] = NumberingSystem,
-        ["pseudo-locale"] = PseudoLocale,
-        ["writing-mode"] = WritingMode,
-        ["test-id"] = TestId,
-        ["debug"] = Debug,
         ["value"] = DefaultValue,
         ["name"] = Name,
         ["disabled"] = Disabled,
@@ -216,6 +216,45 @@ public partial class WarRadioGroup : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["exclusive"] = Exclusive,
+            ["persistKey"] = PersistKey,
+            ["sensitive"] = Sensitive,
+            ["saveChoice"] = SaveChoice,
+            ["busy"] = Busy,
+            ["submitValue"] = SubmitValue,
+            ["loadItems"] = LoadItems,
+            ["cacheKey"] = CacheKey,
+            ["loading"] = Loading,
+            ["errorState"] = ErrorState,
+            ["searchable"] = Searchable,
+            ["filter"] = Filter,
+            ["sortBy"] = SortBy,
+            ["comparer"] = Comparer,
+            ["virtual"] = Virtual,
+            ["itemHeight"] = ItemHeight,
+            ["maxItems"] = MaxItems,
+            ["presets"] = Presets,
+            ["summary"] = Summary,
+            ["summaryTemplate"] = SummaryTemplate,
+            ["historyLimit"] = HistoryLimit,
+            ["announce"] = Announce,
+            ["textAlternative"] = TextAlternative,
+            ["motion"] = Motion,
+            ["theme"] = Theme,
+            ["palette"] = Palette,
+            ["fontScale"] = FontScale,
+            ["messages"] = Messages,
+            ["locale"] = Locale,
+            ["currency"] = Currency,
+            ["unit"] = Unit,
+            ["numberFormat"] = NumberFormat,
+            ["dateFormat"] = DateFormat,
+            ["numberingSystem"] = NumberingSystem,
+            ["pseudoLocale"] = PseudoLocale,
+            ["writingMode"] = WritingMode,
+            ["testId"] = TestId,
+            ["clock"] = Clock,
+            ["debug"] = Debug,
             ["options"] = Options,
             ["label"] = Label,
             ["hint"] = Hint,
@@ -264,45 +303,6 @@ public partial class WarRadioGroup : IAsyncDisposable
             ["asyncValidator"] = AsyncValidator,
             ["warn"] = Warn,
             ["parent"] = Parent,
-            ["exclusive"] = Exclusive,
-            ["persistKey"] = PersistKey,
-            ["sensitive"] = Sensitive,
-            ["saveChoice"] = SaveChoice,
-            ["busy"] = Busy,
-            ["submitValue"] = SubmitValue,
-            ["loadItems"] = LoadItems,
-            ["cacheKey"] = CacheKey,
-            ["loading"] = Loading,
-            ["errorState"] = ErrorState,
-            ["searchable"] = Searchable,
-            ["filter"] = Filter,
-            ["sortBy"] = SortBy,
-            ["comparer"] = Comparer,
-            ["virtual"] = Virtual,
-            ["itemHeight"] = ItemHeight,
-            ["maxItems"] = MaxItems,
-            ["presets"] = Presets,
-            ["summary"] = Summary,
-            ["summaryTemplate"] = SummaryTemplate,
-            ["historyLimit"] = HistoryLimit,
-            ["announce"] = Announce,
-            ["textAlternative"] = TextAlternative,
-            ["motion"] = Motion,
-            ["theme"] = Theme,
-            ["palette"] = Palette,
-            ["fontScale"] = FontScale,
-            ["messages"] = Messages,
-            ["locale"] = Locale,
-            ["currency"] = Currency,
-            ["unit"] = Unit,
-            ["numberFormat"] = NumberFormat,
-            ["dateFormat"] = DateFormat,
-            ["numberingSystem"] = NumberingSystem,
-            ["pseudoLocale"] = PseudoLocale,
-            ["writingMode"] = WritingMode,
-            ["testId"] = TestId,
-            ["clock"] = Clock,
-            ["debug"] = Debug,
             ["defaultValue"] = DefaultValue,
             ["name"] = Name,
             ["disabled"] = Disabled,

@@ -1,6 +1,6 @@
 import { firstVisibleIndex } from './scroll-index.js';
 import { registerDataViewFeatures } from './features.js';
-import type { PagingHost, WarDataViewCursorResult } from './paging.js';
+import type { PagingHost, WarDataViewCursorResult, WarDataViewPagingOptions } from './paging.js';
 
 type Item = Record<string, unknown>;
 type Direction = 'before' | 'after';
@@ -89,34 +89,39 @@ export async function loadDirection(
     if (next === null || next === state.cursors[direction])
       state.more[direction] = false;
     state.cursors[direction] = next;
-    if (direction === 'before') {
-      const keys = host.visibleKeys();
-      const index = keys.length ? firstVisibleIndex(host) : 0;
-      state.pending = {
-        key: keys[index],
-        offset: keys.length ? host.getItemOffset(index) - host.scrollTop : 0,
-      };
-      state.items = [...fresh, ...state.items];
-      if (!state.more.before) {
-        options.onReachStart?.();
-        host.emit('reach-start', {});
-      }
-    } else {
-      state.items = [...state.items, ...fresh];
-      if (options.followOutput && !wasNearEnd && fresh.length)
-        state.unseen += fresh.length;
-    }
-    host.data = state.items;
-    await host.updateComplete;
-    applyPrependAnchor(host);
-    if (direction === 'after' && options.followOutput && wasNearEnd)
-      host.scrollTop = host.scrollHeight;
-    host.requestUpdate();
+    await emitReachStartOfLoadDirectionEarly(direction, host, state, fresh, options, wasNearEnd);
   } catch (error) {
     host.emit('load-error', { error, direction });
   } finally {
     state.flight[direction] = false;
   }
+}
+
+/** Emits reach start of load direction early for loadDirection. */
+async function emitReachStartOfLoadDirectionEarly(direction: string, host: BidiHost, state: BidiState, fresh: Record<string, unknown>[], options: WarDataViewPagingOptions, wasNearEnd: boolean) {
+  if (direction === 'before') {
+    const keys = host.visibleKeys();
+    const index = keys.length ? firstVisibleIndex(host) : 0;
+    state.pending = {
+      key: keys[index],
+      offset: keys.length ? host.getItemOffset(index) - host.scrollTop : 0,
+    };
+    state.items = [...fresh, ...state.items];
+    if (!state.more.before) {
+      options.onReachStart?.();
+      host.emit('reach-start', {});
+    }
+  } else {
+    state.items = [...state.items, ...fresh];
+    if (options.followOutput && !wasNearEnd && fresh.length)
+      state.unseen += fresh.length;
+  }
+  host.data = state.items;
+  await host.updateComplete;
+  applyPrependAnchor(host);
+  if (direction === 'after' && options.followOutput && wasNearEnd)
+    host.scrollTop = host.scrollHeight;
+  host.requestUpdate();
 }
 
 /** After a prepend, moves scrollTop so the anchor row keeps its position. */

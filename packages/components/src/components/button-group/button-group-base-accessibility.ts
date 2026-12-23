@@ -1,0 +1,55 @@
+import { getAccessibleName, getButtonGroupKeymap, getButtonGroupKeyboardAlternatives, getChangeSummary, getDescribe, computeDescribeChanges, emitAnnounce } from './button-group-accessibility.js';
+import { getButtonGroupHost } from './button-group-host.js';
+import type { ButtonGroupKeyBinding, ButtonGroupPointerAlternative, ButtonGroupTextFormat } from './button-group-a11y.js';
+import { handleTipLeave, handleGroupKey } from './button-group-focus-recovery.js';
+import { ButtonGroupDiagnosticsBase } from './button-group-base-diagnostics.js';
+
+/** Holds the accessible name, keyboard help, change summary and announcements of the button group. */
+export class ButtonGroupAccessibilityBase extends ButtonGroupDiagnosticsBase {
+  /** Computed accessible name from `label`, `aria-label`, `aria-labelledby`, or `title`. */
+  get accessibleName(): string {
+    return getAccessibleName(getButtonGroupHost(this));
+  }
+
+  /** Documented keyboard shortcuts for the group's current configuration. */
+  get keymap(): readonly ButtonGroupKeyBinding[] {
+    return getButtonGroupKeymap(getButtonGroupHost(this));
+  }
+
+  /** Documented pointer-free alternatives for all interactions. */
+  get keyboardAlternatives(): readonly ButtonGroupPointerAlternative[] {
+    return getButtonGroupKeyboardAlternatives(getButtonGroupHost(this));
+  }
+
+  /** Concise summary of changes since the baseline or last `describeChanges()` call. */
+  get changeSummary(): string {
+    return getChangeSummary(getButtonGroupHost(this));
+  }
+
+  /** Returns a readable text description of all buttons and the current selection state. */
+  describe(format: ButtonGroupTextFormat = 'summary'): string {
+    return getDescribe(getButtonGroupHost(this), format);
+  }
+
+  /** Computes and returns what changed since the last summary, optionally announcing it politely. */
+  describeChanges(announce = true): string {
+    return computeDescribeChanges(getButtonGroupHost(this), announce);
+  }
+
+  /** Queues a polite screen-reader announcement, grouping rapid bursts into one message. */
+  announce(
+    message: string,
+    options: {
+      immediate?: boolean;
+      level?: 'minimal' | 'normal' | 'verbose';
+    } = {},
+  ): void {
+    emitAnnounce(getButtonGroupHost(this), message, options);
+  }
+
+  protected readonly onTipLeave = (event: PointerEvent): void =>
+    handleTipLeave(getButtonGroupHost(this), event);
+
+  protected readonly onGroupKey = (event: KeyboardEvent): void =>
+    handleGroupKey(getButtonGroupHost(this), event);
+}

@@ -1,0 +1,115 @@
+import { html, nothing } from 'lit';
+import { ifDefined } from 'lit/directives/if-defined.js';
+import { ALERT_ICONS } from './severity.js';
+import type { AlertHost } from './alert-host.js';
+import './alert-theming.js';
+import './alert-visibility.js';
+
+/** Handles onSeverityRegistered callback for WarAlert. */
+export function handleSeverityRegistered(host: AlertHost, event: Event): void {
+  if ((event as CustomEvent<string>).detail === host.requestedSeverity)
+    host.requestUpdate();
+}
+
+/** Handles onIconError callback for WarAlert. */
+export function handleIconError(host: AlertHost, event: Event): void {
+  host.failedImages.add(event.currentTarget as HTMLImageElement);
+  host.requestUpdate();
+}
+
+/** Handles onIconLoad callback for WarAlert. */
+export function handleIconLoad(host: AlertHost, event: Event): void {
+  if (host.failedImages.delete(event.currentTarget as HTMLImageElement))
+    host.requestUpdate();
+}
+
+/** Executes clearIconListeners for WarAlert. */
+export function applyIconListeners(host: AlertHost): void {
+  for (const image of host.iconImages) {
+    image.removeEventListener('error', host.onIconError);
+    image.removeEventListener('load', host.onIconLoad);
+  }
+  host.iconImages.clear();
+}
+
+/** Executes syncIconListeners for WarAlert. */
+export function syncIconListeners(host: AlertHost): void {
+  const assigned =
+    host.renderRoot
+      .querySelector<HTMLSlotElement>('slot[name="icon"]')
+      ?.assignedElements() ?? [];
+  const images = assigned.filter(
+    (element): element is HTMLImageElement =>
+      element instanceof HTMLImageElement,
+  );
+  if (
+    images.length === host.iconImages.size &&
+    images.every((image) => host.iconImages.has(image))
+  )
+    return;
+  host.clearIconListeners();
+  for (const image of images) {
+    image.addEventListener('error', host.onIconError);
+    image.addEventListener('load', host.onIconLoad);
+    host.iconImages.add(image);
+    if (
+      image.complete &&
+      (image.currentSrc || image.getAttribute('src')) &&
+      !image.naturalWidth
+    ) {
+      host.failedImages.add(image);
+    }
+  }
+  host.requestUpdate();
+}
+
+/** Handles onIconSlot callback for WarAlert. */
+export function handleIconSlot(host: AlertHost): void {
+  host.requestUpdate();
+}
+
+/** Renders the icon slot with the item image, icon or rail initial. */
+export function renderIcon(host: AlertHost, defaultIcon: string) {
+  const custom = typeof host.icon === 'string' ? host.icon.trim() : '';
+  const name = custom || defaultIcon;
+  const path = ALERT_ICONS.get(name);
+  const label =
+    host.showIcon && typeof host.iconLabel === 'string'
+      ? host.iconLabel.trim()
+      : '';
+  const assigned =
+    host.renderRoot
+      .querySelector<HTMLSlotElement>('slot[name="icon"]')
+      ?.assignedElements() ?? [];
+  const failed =
+    assigned.length > 0 &&
+    assigned.every(
+      (element) =>
+        element instanceof HTMLImageElement && host.failedImages.has(element),
+    );
+  const graphic = path
+    ? html`<svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.75"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d=${path}></path>
+      </svg>`
+    : name;
+  return html`<span
+    part="icon"
+    ?data-hidden=${!host.showIcon}
+    ?data-directional=${host.directionalIcon}
+    role=${ifDefined(label ? 'img' : undefined)}
+    aria-label=${ifDefined(label || undefined)}
+    aria-hidden=${ifDefined(label ? undefined : 'true')}
+  >
+    <slot name="icon" ?hidden=${failed} @slotchange=${host.onIconSlot}
+      >${graphic}</slot
+    >
+    ${failed ? graphic : nothing}
+  </span>`;
+}

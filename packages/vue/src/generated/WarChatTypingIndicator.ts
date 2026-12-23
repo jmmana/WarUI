@@ -3,6 +3,7 @@ import type {
   WarChatIndicatorVariant,
   WarChatMotion,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -34,10 +35,10 @@ export const WarChatTypingIndicator = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.motion !== undefined) node.motion = props.motion;
-        if (props.variant !== undefined) node.variant = props.variant;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.locale !== undefined) node.locale = props.locale;
+        syncProp(node, 'motion', props.motion);
+        syncProp(node, 'variant', props.variant);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'locale', props.locale);
       },
       { flush: 'post' },
     );

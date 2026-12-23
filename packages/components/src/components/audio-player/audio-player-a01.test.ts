@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import './war-audio-player.js';
 import {
-  audioPlayerMake,
+  createAudioPlayerBench,
   audioPlayerSettle,
   audioPlayerQuery,
 } from './audio-player-testkit.js';
@@ -13,7 +13,7 @@ afterEach(() => {
 
 describe('A01 features', () => {
   it('AUDI-A01-F01 Play, pause and stop transport', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { s, F, log } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -32,7 +32,7 @@ describe('A01 features', () => {
   });
 
   it('AUDI-A01-F02 Timeline scrubber with hover preview', async () => {
-    const bench = await audioPlayerMake({ scrubMode: 'live' });
+    const bench = await createAudioPlayerBench({ scrubMode: 'live' });
     const { s, F } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -49,7 +49,7 @@ describe('A01 features', () => {
   });
 
   it('AUDI-A01-F03 Buffered ranges and loading spinner', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { s, F, log } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -67,7 +67,7 @@ describe('A01 features', () => {
   });
 
   it('AUDI-A01-F04 Skip backward and forward buttons', async () => {
-    const bench = await audioPlayerMake({ showSkipButtons: true });
+    const bench = await createAudioPlayerBench({ showSkipButtons: true });
     const { s, F } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -88,7 +88,7 @@ describe('A01 features', () => {
   });
 
   it('AUDI-A01-F05 Playback rate selector with pitch preservation', async () => {
-    const bench = await audioPlayerMake({ showSpeed: true });
+    const bench = await createAudioPlayerBench({ showSpeed: true });
     const { s, F, log } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -107,7 +107,7 @@ describe('A01 features', () => {
   });
 
   it('AUDI-A01-F06 Volume slider, mute and perceptual gain', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { s, F } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -129,7 +129,7 @@ describe('A01 features', () => {
   });
 
   it('AUDI-A01-F07 Elapsed, remaining and total time display', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { s, F } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -145,7 +145,7 @@ describe('A01 features', () => {
   });
 
   it('AUDI-A01-F08 Loop modes and A-B segment loop', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { s, F } = bench;
     const u = () => audioPlayerSettle(s);
     s.cycleLoop();
@@ -164,7 +164,7 @@ describe('A01 features', () => {
   });
 
   it('AUDI-A01-F09 Autoplay policy handling with click-to-unmute', async () => {
-    const bench = await audioPlayerMake({ autoplayPolicy: 'muted-fallback' });
+    const bench = await createAudioPlayerBench({ autoplayPolicy: 'muted-fallback' });
     const { s, F, log } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -188,7 +188,7 @@ describe('A01 features', () => {
   });
 
   it('AUDI-A01-F10 Preload strategies and lazy source loading', async () => {
-    const bench = await audioPlayerMake({ lazyLoad: true, src: 'lazy.mp3', preload: 'none' });
+    const bench = await createAudioPlayerBench({ lazyLoad: true, src: 'lazy.mp3', preload: 'none' });
     const { s, F } = bench;
     const u = () => audioPlayerSettle(s);
     await u();
@@ -202,10 +202,10 @@ describe('A01 features', () => {
   });
 
   it('AUDI-A01-F11 Auto-pause coordination across players', async () => {
-    const bench = await audioPlayerMake({ playbackGroup: 'podcast' });
+    const bench = await createAudioPlayerBench({ playbackGroup: 'podcast' });
     const { s } = bench;
     const u = () => audioPlayerSettle(s);
-    const make = audioPlayerMake;
+    const make = createAudioPlayerBench;
     const second = await make({ src: 'b.mp3', playbackGroup: 'podcast' });
     const other = second.s;
     await s.play();
@@ -219,9 +219,9 @@ describe('A01 features', () => {
   });
 
   it('AUDI-A01-F12 Persistent position and settings resume', async () => {
-    const bench = await audioPlayerMake({ storageKey: 'ep1' });
+    const bench = await createAudioPlayerBench({ storageKey: 'ep1' });
     const { s, F } = bench;
-    const make = audioPlayerMake;
+    const make = createAudioPlayerBench;
     F.tick(42);
     s.setVolume(0.4);
     s.setPlaybackRate(1.5);

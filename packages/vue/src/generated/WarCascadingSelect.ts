@@ -11,6 +11,7 @@ import type {
   CascadingValueMode,
   WarCascadingSelectTemplateResult,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -20,6 +21,90 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  loadData?: CascadingLoader | undefined;
+  remoteSearch?:
+    | ((
+        text: string,
+        signal: AbortSignal,
+      ) => Promise<readonly unknown[]> | readonly unknown[])
+    | undefined;
+  searchDelay?: number;
+  cache?: boolean;
+  cacheTtl?: number;
+  maxConcurrent?: number;
+  mode?: 'popup' | 'stepped';
+  resetOnChange?: boolean;
+  virtualize?: boolean;
+  rowHeight?: number;
+  overscan?: number;
+  messages?: CascadingMessageOverrides | undefined;
+  locale?: string;
+  dir?: string;
+  mirrorArrows?: boolean;
+  theme?: string;
+  density?: string;
+  motion?: string;
+  announce?: boolean;
+  brandColor?: string | undefined;
+  labelLocale?: string | undefined;
+  testMode?: boolean;
+  error?: unknown;
+  emptyTemplate?: (() => WarCascadingSelectTemplateResult | string) | undefined;
+  errorTemplate?:
+    ((error: unknown) => WarCascadingSelectTemplateResult | string) | undefined;
+  optionTemplate?:
+    | ((node: CascadingNode) => WarCascadingSelectTemplateResult | string)
+    | undefined;
+  state?: number;
+  separator?: string;
+  clearable?: boolean;
+  required?: boolean;
+  validators?:
+    readonly ((value: unknown) => string | null | undefined)[] | undefined;
+  name?: string;
+  disabled?: boolean;
+  readOnly?: boolean;
+  placeholder?: string | undefined;
+  label?: string;
+  size?: string;
+  variant?: string;
+  block?: boolean;
+  status?: string;
+  statusMessage?: string;
+  showPath?: boolean;
+  displayMode?: 'path' | 'leaf';
+  displayRender?:
+    ((labels: string[], nodes: CascadingNode[]) => string) | undefined;
+  formatPath?: ((labels: string[]) => string) | undefined;
+  levelFormat?: ((label: string, level: number) => string) | undefined;
+  tagMode?: 'path' | 'leaf' | 'text';
+  maxTagCount?: number | string | undefined;
+  truncate?: boolean;
+  wrap?: boolean;
+  maxLines?: number | undefined;
+  showSearch?: boolean;
+  highlight?: boolean;
+  ignoreCase?: boolean;
+  ignoreAccents?: boolean;
+  resultPath?: boolean;
+  resultSeparator?: string;
+  filter?: CascadingSearchOptions['filter'];
+  fuzzy?: boolean;
+  searchFields?: CascadingSearchOptions['fields'];
+  searchLeavesOnly?: boolean;
+  resultLimit?: number | undefined;
+  sortResults?: boolean;
+  typeAhead?: boolean;
+  typeAheadDelay?: number;
+  pageSize?: number;
+  keepSearch?: boolean;
+  selectAllMatches?: boolean;
+  escapeBehavior?: 'close' | 'back';
+  enterBehavior?: 'select' | 'expand';
+  keymap?: Record<string, string> | undefined;
+  focusModel?: 'descendant' | 'roving';
+  focusOnOpen?: 'search' | 'list' | 'field';
+  returnFocus?: boolean;
   options?: readonly unknown[];
   fieldNames?: CascadingFieldNames | undefined;
   labelField?: CascadingAccessor | undefined;
@@ -88,90 +173,6 @@ type NativeElement = HTMLElement & {
   resolveValue?:
     | ((value: unknown) => Promise<readonly unknown[]> | readonly unknown[])
     | undefined;
-  separator?: string;
-  clearable?: boolean;
-  required?: boolean;
-  validators?:
-    readonly ((value: unknown) => string | null | undefined)[] | undefined;
-  name?: string;
-  disabled?: boolean;
-  readOnly?: boolean;
-  placeholder?: string | undefined;
-  label?: string;
-  size?: string;
-  variant?: string;
-  block?: boolean;
-  status?: string;
-  statusMessage?: string;
-  showPath?: boolean;
-  displayMode?: 'path' | 'leaf';
-  displayRender?:
-    ((labels: string[], nodes: CascadingNode[]) => string) | undefined;
-  formatPath?: ((labels: string[]) => string) | undefined;
-  levelFormat?: ((label: string, level: number) => string) | undefined;
-  tagMode?: 'path' | 'leaf' | 'text';
-  maxTagCount?: number | string | undefined;
-  truncate?: boolean;
-  wrap?: boolean;
-  maxLines?: number | undefined;
-  showSearch?: boolean;
-  highlight?: boolean;
-  ignoreCase?: boolean;
-  ignoreAccents?: boolean;
-  resultPath?: boolean;
-  resultSeparator?: string;
-  filter?: CascadingSearchOptions['filter'];
-  fuzzy?: boolean;
-  searchFields?: CascadingSearchOptions['fields'];
-  searchLeavesOnly?: boolean;
-  resultLimit?: number | undefined;
-  sortResults?: boolean;
-  typeAhead?: boolean;
-  typeAheadDelay?: number;
-  pageSize?: number;
-  keepSearch?: boolean;
-  selectAllMatches?: boolean;
-  escapeBehavior?: 'close' | 'back';
-  enterBehavior?: 'select' | 'expand';
-  keymap?: Record<string, string> | undefined;
-  focusModel?: 'descendant' | 'roving';
-  focusOnOpen?: 'search' | 'list' | 'field';
-  returnFocus?: boolean;
-  loadData?: CascadingLoader | undefined;
-  remoteSearch?:
-    | ((
-        text: string,
-        signal: AbortSignal,
-      ) => Promise<readonly unknown[]> | readonly unknown[])
-    | undefined;
-  searchDelay?: number;
-  cache?: boolean;
-  cacheTtl?: number;
-  maxConcurrent?: number;
-  mode?: 'popup' | 'stepped';
-  resetOnChange?: boolean;
-  virtualize?: boolean;
-  rowHeight?: number;
-  overscan?: number;
-  messages?: CascadingMessageOverrides | undefined;
-  locale?: string;
-  dir?: string;
-  mirrorArrows?: boolean;
-  theme?: string;
-  density?: string;
-  motion?: string;
-  announce?: boolean;
-  brandColor?: string | undefined;
-  labelLocale?: string | undefined;
-  testMode?: boolean;
-  error?: unknown;
-  emptyTemplate?: (() => WarCascadingSelectTemplateResult | string) | undefined;
-  errorTemplate?:
-    ((error: unknown) => WarCascadingSelectTemplateResult | string) | undefined;
-  optionTemplate?:
-    | ((node: CascadingNode) => WarCascadingSelectTemplateResult | string)
-    | undefined;
-  state?: number;
   serialize?: ((node: CascadingNode) => string) | undefined;
 };
 
@@ -179,6 +180,132 @@ export const WarCascadingSelect = defineComponent({
   name: 'WarCascadingSelect',
   inheritAttrs: false,
   props: {
+    loadData: {
+      type: null as unknown as PropType<CascadingLoader | undefined>,
+    },
+    remoteSearch: {
+      type: null as unknown as PropType<
+        | ((
+            text: string,
+            signal: AbortSignal,
+          ) => Promise<readonly unknown[]> | readonly unknown[])
+        | undefined
+      >,
+    },
+    searchDelay: Number,
+    cache: { type: Boolean, default: undefined },
+    cacheTtl: Number,
+    maxConcurrent: Number,
+    mode: { type: null as unknown as PropType<'popup' | 'stepped'> },
+    resetOnChange: { type: Boolean, default: undefined },
+    virtualize: { type: Boolean, default: undefined },
+    rowHeight: Number,
+    overscan: Number,
+    messages: {
+      type: null as unknown as PropType<CascadingMessageOverrides | undefined>,
+    },
+    locale: String,
+    dir: String,
+    mirrorArrows: { type: Boolean, default: undefined },
+    theme: String,
+    density: String,
+    motion: String,
+    announce: { type: Boolean, default: undefined },
+    brandColor: { type: null as unknown as PropType<string | undefined> },
+    labelLocale: { type: null as unknown as PropType<string | undefined> },
+    testMode: { type: Boolean, default: undefined },
+    error: { type: null as unknown as PropType<unknown> },
+    emptyTemplate: {
+      type: null as unknown as PropType<
+        (() => WarCascadingSelectTemplateResult | string) | undefined
+      >,
+    },
+    errorTemplate: {
+      type: null as unknown as PropType<
+        | ((error: unknown) => WarCascadingSelectTemplateResult | string)
+        | undefined
+      >,
+    },
+    optionTemplate: {
+      type: null as unknown as PropType<
+        | ((node: CascadingNode) => WarCascadingSelectTemplateResult | string)
+        | undefined
+      >,
+    },
+    state: Number,
+    separator: String,
+    clearable: { type: Boolean, default: undefined },
+    required: { type: Boolean, default: undefined },
+    validators: {
+      type: null as unknown as PropType<
+        readonly ((value: unknown) => string | null | undefined)[] | undefined
+      >,
+    },
+    name: String,
+    disabled: { type: Boolean, default: undefined },
+    readOnly: { type: Boolean, default: undefined },
+    placeholder: { type: null as unknown as PropType<string | undefined> },
+    label: String,
+    size: String,
+    variant: String,
+    block: { type: Boolean, default: undefined },
+    status: String,
+    statusMessage: String,
+    showPath: { type: Boolean, default: undefined },
+    displayMode: { type: null as unknown as PropType<'path' | 'leaf'> },
+    displayRender: {
+      type: null as unknown as PropType<
+        ((labels: string[], nodes: CascadingNode[]) => string) | undefined
+      >,
+    },
+    formatPath: {
+      type: null as unknown as PropType<
+        ((labels: string[]) => string) | undefined
+      >,
+    },
+    levelFormat: {
+      type: null as unknown as PropType<
+        ((label: string, level: number) => string) | undefined
+      >,
+    },
+    tagMode: { type: null as unknown as PropType<'path' | 'leaf' | 'text'> },
+    maxTagCount: {
+      type: null as unknown as PropType<number | string | undefined>,
+    },
+    truncate: { type: Boolean, default: undefined },
+    wrap: { type: Boolean, default: undefined },
+    maxLines: { type: null as unknown as PropType<number | undefined> },
+    showSearch: { type: Boolean, default: undefined },
+    highlight: { type: Boolean, default: undefined },
+    ignoreCase: { type: Boolean, default: undefined },
+    ignoreAccents: { type: Boolean, default: undefined },
+    resultPath: { type: Boolean, default: undefined },
+    resultSeparator: String,
+    filter: {
+      type: null as unknown as PropType<CascadingSearchOptions['filter']>,
+    },
+    fuzzy: { type: Boolean, default: undefined },
+    searchFields: {
+      type: null as unknown as PropType<CascadingSearchOptions['fields']>,
+    },
+    searchLeavesOnly: { type: Boolean, default: undefined },
+    resultLimit: { type: null as unknown as PropType<number | undefined> },
+    sortResults: { type: Boolean, default: undefined },
+    typeAhead: { type: Boolean, default: undefined },
+    typeAheadDelay: Number,
+    pageSize: Number,
+    keepSearch: { type: Boolean, default: undefined },
+    selectAllMatches: { type: Boolean, default: undefined },
+    escapeBehavior: { type: null as unknown as PropType<'close' | 'back'> },
+    enterBehavior: { type: null as unknown as PropType<'select' | 'expand'> },
+    keymap: {
+      type: null as unknown as PropType<Record<string, string> | undefined>,
+    },
+    focusModel: { type: null as unknown as PropType<'descendant' | 'roving'> },
+    focusOnOpen: {
+      type: null as unknown as PropType<'search' | 'list' | 'field'>,
+    },
+    returnFocus: { type: Boolean, default: undefined },
     options: { type: null as unknown as PropType<readonly unknown[]> },
     fieldNames: {
       type: null as unknown as PropType<CascadingFieldNames | undefined>,
@@ -280,132 +407,6 @@ export const WarCascadingSelect = defineComponent({
         | undefined
       >,
     },
-    separator: String,
-    clearable: { type: Boolean, default: undefined },
-    required: { type: Boolean, default: undefined },
-    validators: {
-      type: null as unknown as PropType<
-        readonly ((value: unknown) => string | null | undefined)[] | undefined
-      >,
-    },
-    name: String,
-    disabled: { type: Boolean, default: undefined },
-    readOnly: { type: Boolean, default: undefined },
-    placeholder: { type: null as unknown as PropType<string | undefined> },
-    label: String,
-    size: String,
-    variant: String,
-    block: { type: Boolean, default: undefined },
-    status: String,
-    statusMessage: String,
-    showPath: { type: Boolean, default: undefined },
-    displayMode: { type: null as unknown as PropType<'path' | 'leaf'> },
-    displayRender: {
-      type: null as unknown as PropType<
-        ((labels: string[], nodes: CascadingNode[]) => string) | undefined
-      >,
-    },
-    formatPath: {
-      type: null as unknown as PropType<
-        ((labels: string[]) => string) | undefined
-      >,
-    },
-    levelFormat: {
-      type: null as unknown as PropType<
-        ((label: string, level: number) => string) | undefined
-      >,
-    },
-    tagMode: { type: null as unknown as PropType<'path' | 'leaf' | 'text'> },
-    maxTagCount: {
-      type: null as unknown as PropType<number | string | undefined>,
-    },
-    truncate: { type: Boolean, default: undefined },
-    wrap: { type: Boolean, default: undefined },
-    maxLines: { type: null as unknown as PropType<number | undefined> },
-    showSearch: { type: Boolean, default: undefined },
-    highlight: { type: Boolean, default: undefined },
-    ignoreCase: { type: Boolean, default: undefined },
-    ignoreAccents: { type: Boolean, default: undefined },
-    resultPath: { type: Boolean, default: undefined },
-    resultSeparator: String,
-    filter: {
-      type: null as unknown as PropType<CascadingSearchOptions['filter']>,
-    },
-    fuzzy: { type: Boolean, default: undefined },
-    searchFields: {
-      type: null as unknown as PropType<CascadingSearchOptions['fields']>,
-    },
-    searchLeavesOnly: { type: Boolean, default: undefined },
-    resultLimit: { type: null as unknown as PropType<number | undefined> },
-    sortResults: { type: Boolean, default: undefined },
-    typeAhead: { type: Boolean, default: undefined },
-    typeAheadDelay: Number,
-    pageSize: Number,
-    keepSearch: { type: Boolean, default: undefined },
-    selectAllMatches: { type: Boolean, default: undefined },
-    escapeBehavior: { type: null as unknown as PropType<'close' | 'back'> },
-    enterBehavior: { type: null as unknown as PropType<'select' | 'expand'> },
-    keymap: {
-      type: null as unknown as PropType<Record<string, string> | undefined>,
-    },
-    focusModel: { type: null as unknown as PropType<'descendant' | 'roving'> },
-    focusOnOpen: {
-      type: null as unknown as PropType<'search' | 'list' | 'field'>,
-    },
-    returnFocus: { type: Boolean, default: undefined },
-    loadData: {
-      type: null as unknown as PropType<CascadingLoader | undefined>,
-    },
-    remoteSearch: {
-      type: null as unknown as PropType<
-        | ((
-            text: string,
-            signal: AbortSignal,
-          ) => Promise<readonly unknown[]> | readonly unknown[])
-        | undefined
-      >,
-    },
-    searchDelay: Number,
-    cache: { type: Boolean, default: undefined },
-    cacheTtl: Number,
-    maxConcurrent: Number,
-    mode: { type: null as unknown as PropType<'popup' | 'stepped'> },
-    resetOnChange: { type: Boolean, default: undefined },
-    virtualize: { type: Boolean, default: undefined },
-    rowHeight: Number,
-    overscan: Number,
-    messages: {
-      type: null as unknown as PropType<CascadingMessageOverrides | undefined>,
-    },
-    locale: String,
-    dir: String,
-    mirrorArrows: { type: Boolean, default: undefined },
-    theme: String,
-    density: String,
-    motion: String,
-    announce: { type: Boolean, default: undefined },
-    brandColor: { type: null as unknown as PropType<string | undefined> },
-    labelLocale: { type: null as unknown as PropType<string | undefined> },
-    testMode: { type: Boolean, default: undefined },
-    error: { type: null as unknown as PropType<unknown> },
-    emptyTemplate: {
-      type: null as unknown as PropType<
-        (() => WarCascadingSelectTemplateResult | string) | undefined
-      >,
-    },
-    errorTemplate: {
-      type: null as unknown as PropType<
-        | ((error: unknown) => WarCascadingSelectTemplateResult | string)
-        | undefined
-      >,
-    },
-    optionTemplate: {
-      type: null as unknown as PropType<
-        | ((node: CascadingNode) => WarCascadingSelectTemplateResult | string)
-        | undefined
-      >,
-    },
-    state: Number,
     serialize: {
       type: null as unknown as PropType<
         ((node: CascadingNode) => string) | undefined
@@ -429,208 +430,146 @@ export const WarCascadingSelect = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.options !== undefined) node.options = props.options;
-        if (props.fieldNames !== undefined) node.fieldNames = props.fieldNames;
-        if (props.labelField !== undefined) node.labelField = props.labelField;
-        if (props.valueField !== undefined) node.valueField = props.valueField;
-        if (props.childrenField !== undefined)
-          node.childrenField = props.childrenField;
-        if (props.idField !== undefined) node.idField = props.idField;
-        if (props.parentField !== undefined)
-          node.parentField = props.parentField;
-        if (props.rootValue !== undefined) node.rootValue = props.rootValue;
-        if (props.groupBy !== undefined) node.groupBy = props.groupBy;
-        if (props.selectableLevels !== undefined)
-          node.selectableLevels = props.selectableLevels;
-        if (props.leafOnly !== undefined) node.leafOnly = props.leafOnly;
-        if (props.isLeaf !== undefined) node.isLeaf = props.isLeaf;
-        if (props.visibleWhen !== undefined)
-          node.visibleWhen = props.visibleWhen;
-        if (props.context !== undefined) node.context = props.context;
-        if (props.sort !== undefined) node.sort = props.sort;
-        if (props.metricsMarks !== undefined)
-          node.metricsMarks = props.metricsMarks;
-        if (props.labelDir !== undefined) node.labelDir = props.labelDir;
-        if (props.autoDetectDir !== undefined)
-          node.autoDetectDir = props.autoDetectDir;
-        if (props.fallbackLocales !== undefined)
-          node.fallbackLocales = props.fallbackLocales;
-        if (props.numberingSystem !== undefined)
-          node.numberingSystem = props.numberingSystem;
-        if (props.labelWrap !== undefined) node.labelWrap = props.labelWrap;
-        if (props.localeSeparators !== undefined)
-          node.localeSeparators = props.localeSeparators;
-        if (props.searchLocale !== undefined)
-          node.searchLocale = props.searchLocale;
-        if (props.searchNormalize !== undefined)
-          node.searchNormalize = props.searchNormalize;
-        if (props.columnStyle !== undefined)
-          node.columnStyle = props.columnStyle;
-        if (props.stateStyles !== undefined)
-          node.stateStyles = props.stateStyles;
-        if (props.themeTransition !== undefined)
-          node.themeTransition = props.themeTransition;
-        if (props.spokenSeparator !== undefined)
-          node.spokenSeparator = props.spokenSeparator;
-        if (props.noResultsText !== undefined)
-          node.noResultsText = props.noResultsText;
-        if (props.contrastMode !== undefined)
-          node.contrastMode = props.contrastMode;
-        if (props.prefetch !== undefined) node.prefetch = props.prefetch;
-        if (props.prefetchDelay !== undefined)
-          node.prefetchDelay = props.prefetchDelay;
-        if (props.prefetchLimit !== undefined)
-          node.prefetchLimit = props.prefetchLimit;
-        if (props.expandIcon !== undefined) node.expandIcon = props.expandIcon;
-        if (props.loadingIcon !== undefined)
-          node.loadingIcon = props.loadingIcon;
-        if (props.scrollToActive !== undefined)
-          node.scrollToActive = props.scrollToActive;
-        if (props.scrollBehavior !== undefined)
-          node.scrollBehavior = props.scrollBehavior;
-        if (props.controlled !== undefined) node.controlled = props.controlled;
-        if (props.numericSort !== undefined)
-          node.numericSort = props.numericSort;
-        if (props.display !== undefined) node.display = props.display;
-        if (props.columnWidth !== undefined)
-          node.columnWidth = props.columnWidth;
-        if (props.maxHeight !== undefined) node.maxHeight = props.maxHeight;
-        if (props.expandTrigger !== undefined)
-          node.expandTrigger = props.expandTrigger;
-        if (props.hoverDelay !== undefined) node.hoverDelay = props.hoverDelay;
-        if (props.placement !== undefined) node.placement = props.placement;
-        if (props.flip !== undefined) node.flip = props.flip;
-        if (props.offset !== undefined) node.offset = props.offset;
-        if (props.compactMode !== undefined)
-          node.compactMode = props.compactMode;
-        if (props.breakpoint !== undefined) node.breakpoint = props.breakpoint;
-        if (props.open !== undefined) node.open = props.open;
-        if (props.closeOnSelect !== undefined)
-          node.closeOnSelect = props.closeOnSelect;
-        if (props.inline !== undefined) node.inline = props.inline;
-        if (props.height !== undefined) node.height = props.height;
-        if (props.pathHeader !== undefined) node.pathHeader = props.pathHeader;
-        if (props.expandDisabled !== undefined)
-          node.expandDisabled = props.expandDisabled;
-        if (props.modelValue !== undefined) node.value = props.modelValue;
-        if (props.defaultValue !== undefined)
-          node.defaultValue = props.defaultValue;
-        if (props.valueMode !== undefined) node.valueMode = props.valueMode;
-        if (props.changeOnSelect !== undefined)
-          node.changeOnSelect = props.changeOnSelect;
-        if (props.multiple !== undefined) node.multiple = props.multiple;
-        if (props.checkStrictly !== undefined)
-          node.checkStrictly = props.checkStrictly;
-        if (props.checkStrategy !== undefined)
-          node.checkStrategy = props.checkStrategy;
-        if (props.maxSelected !== undefined)
-          node.maxSelected = props.maxSelected;
-        if (props.showSelectAll !== undefined)
-          node.showSelectAll = props.showSelectAll;
-        if (props.resolveValue !== undefined)
-          node.resolveValue = props.resolveValue;
-        if (props.separator !== undefined) node.separator = props.separator;
-        if (props.clearable !== undefined) node.clearable = props.clearable;
-        if (props.required !== undefined) node.required = props.required;
-        if (props.validators !== undefined) node.validators = props.validators;
-        if (props.name !== undefined) node.name = props.name;
-        if (props.disabled !== undefined) node.disabled = props.disabled;
-        if (props.readOnly !== undefined) node.readOnly = props.readOnly;
-        if (props.placeholder !== undefined)
-          node.placeholder = props.placeholder;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.size !== undefined) node.size = props.size;
-        if (props.variant !== undefined) node.variant = props.variant;
-        if (props.block !== undefined) node.block = props.block;
-        if (props.status !== undefined) node.status = props.status;
-        if (props.statusMessage !== undefined)
-          node.statusMessage = props.statusMessage;
-        if (props.showPath !== undefined) node.showPath = props.showPath;
-        if (props.displayMode !== undefined)
-          node.displayMode = props.displayMode;
-        if (props.displayRender !== undefined)
-          node.displayRender = props.displayRender;
-        if (props.formatPath !== undefined) node.formatPath = props.formatPath;
-        if (props.levelFormat !== undefined)
-          node.levelFormat = props.levelFormat;
-        if (props.tagMode !== undefined) node.tagMode = props.tagMode;
-        if (props.maxTagCount !== undefined)
-          node.maxTagCount = props.maxTagCount;
-        if (props.truncate !== undefined) node.truncate = props.truncate;
-        if (props.wrap !== undefined) node.wrap = props.wrap;
-        if (props.maxLines !== undefined) node.maxLines = props.maxLines;
-        if (props.showSearch !== undefined) node.showSearch = props.showSearch;
-        if (props.highlight !== undefined) node.highlight = props.highlight;
-        if (props.ignoreCase !== undefined) node.ignoreCase = props.ignoreCase;
-        if (props.ignoreAccents !== undefined)
-          node.ignoreAccents = props.ignoreAccents;
-        if (props.resultPath !== undefined) node.resultPath = props.resultPath;
-        if (props.resultSeparator !== undefined)
-          node.resultSeparator = props.resultSeparator;
-        if (props.filter !== undefined) node.filter = props.filter;
-        if (props.fuzzy !== undefined) node.fuzzy = props.fuzzy;
-        if (props.searchFields !== undefined)
-          node.searchFields = props.searchFields;
-        if (props.searchLeavesOnly !== undefined)
-          node.searchLeavesOnly = props.searchLeavesOnly;
-        if (props.resultLimit !== undefined)
-          node.resultLimit = props.resultLimit;
-        if (props.sortResults !== undefined)
-          node.sortResults = props.sortResults;
-        if (props.typeAhead !== undefined) node.typeAhead = props.typeAhead;
-        if (props.typeAheadDelay !== undefined)
-          node.typeAheadDelay = props.typeAheadDelay;
-        if (props.pageSize !== undefined) node.pageSize = props.pageSize;
-        if (props.keepSearch !== undefined) node.keepSearch = props.keepSearch;
-        if (props.selectAllMatches !== undefined)
-          node.selectAllMatches = props.selectAllMatches;
-        if (props.escapeBehavior !== undefined)
-          node.escapeBehavior = props.escapeBehavior;
-        if (props.enterBehavior !== undefined)
-          node.enterBehavior = props.enterBehavior;
-        if (props.keymap !== undefined) node.keymap = props.keymap;
-        if (props.focusModel !== undefined) node.focusModel = props.focusModel;
-        if (props.focusOnOpen !== undefined)
-          node.focusOnOpen = props.focusOnOpen;
-        if (props.returnFocus !== undefined)
-          node.returnFocus = props.returnFocus;
-        if (props.loadData !== undefined) node.loadData = props.loadData;
-        if (props.remoteSearch !== undefined)
-          node.remoteSearch = props.remoteSearch;
-        if (props.searchDelay !== undefined)
-          node.searchDelay = props.searchDelay;
-        if (props.cache !== undefined) node.cache = props.cache;
-        if (props.cacheTtl !== undefined) node.cacheTtl = props.cacheTtl;
-        if (props.maxConcurrent !== undefined)
-          node.maxConcurrent = props.maxConcurrent;
-        if (props.mode !== undefined) node.mode = props.mode;
-        if (props.resetOnChange !== undefined)
-          node.resetOnChange = props.resetOnChange;
-        if (props.virtualize !== undefined) node.virtualize = props.virtualize;
-        if (props.rowHeight !== undefined) node.rowHeight = props.rowHeight;
-        if (props.overscan !== undefined) node.overscan = props.overscan;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.dir !== undefined) node.dir = props.dir;
-        if (props.mirrorArrows !== undefined)
-          node.mirrorArrows = props.mirrorArrows;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.motion !== undefined) node.motion = props.motion;
-        if (props.announce !== undefined) node.announce = props.announce;
-        if (props.brandColor !== undefined) node.brandColor = props.brandColor;
-        if (props.labelLocale !== undefined)
-          node.labelLocale = props.labelLocale;
-        if (props.testMode !== undefined) node.testMode = props.testMode;
-        if (props.error !== undefined) node.error = props.error;
-        if (props.emptyTemplate !== undefined)
-          node.emptyTemplate = props.emptyTemplate;
-        if (props.errorTemplate !== undefined)
-          node.errorTemplate = props.errorTemplate;
-        if (props.optionTemplate !== undefined)
-          node.optionTemplate = props.optionTemplate;
-        if (props.state !== undefined) node.state = props.state;
-        if (props.serialize !== undefined) node.serialize = props.serialize;
+        syncProp(node, 'loadData', props.loadData);
+        syncProp(node, 'remoteSearch', props.remoteSearch);
+        syncProp(node, 'searchDelay', props.searchDelay);
+        syncProp(node, 'cache', props.cache);
+        syncProp(node, 'cacheTtl', props.cacheTtl);
+        syncProp(node, 'maxConcurrent', props.maxConcurrent);
+        syncProp(node, 'mode', props.mode);
+        syncProp(node, 'resetOnChange', props.resetOnChange);
+        syncProp(node, 'virtualize', props.virtualize);
+        syncProp(node, 'rowHeight', props.rowHeight);
+        syncProp(node, 'overscan', props.overscan);
+        syncProp(node, 'messages', props.messages);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'dir', props.dir);
+        syncProp(node, 'mirrorArrows', props.mirrorArrows);
+        syncProp(node, 'theme', props.theme);
+        syncProp(node, 'density', props.density);
+        syncProp(node, 'motion', props.motion);
+        syncProp(node, 'announce', props.announce);
+        syncProp(node, 'brandColor', props.brandColor);
+        syncProp(node, 'labelLocale', props.labelLocale);
+        syncProp(node, 'testMode', props.testMode);
+        syncProp(node, 'error', props.error);
+        syncProp(node, 'emptyTemplate', props.emptyTemplate);
+        syncProp(node, 'errorTemplate', props.errorTemplate);
+        syncProp(node, 'optionTemplate', props.optionTemplate);
+        syncProp(node, 'state', props.state);
+        syncProp(node, 'separator', props.separator);
+        syncProp(node, 'clearable', props.clearable);
+        syncProp(node, 'required', props.required);
+        syncProp(node, 'validators', props.validators);
+        syncProp(node, 'name', props.name);
+        syncProp(node, 'disabled', props.disabled);
+        syncProp(node, 'readOnly', props.readOnly);
+        syncProp(node, 'placeholder', props.placeholder);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'size', props.size);
+        syncProp(node, 'variant', props.variant);
+        syncProp(node, 'block', props.block);
+        syncProp(node, 'status', props.status);
+        syncProp(node, 'statusMessage', props.statusMessage);
+        syncProp(node, 'showPath', props.showPath);
+        syncProp(node, 'displayMode', props.displayMode);
+        syncProp(node, 'displayRender', props.displayRender);
+        syncProp(node, 'formatPath', props.formatPath);
+        syncProp(node, 'levelFormat', props.levelFormat);
+        syncProp(node, 'tagMode', props.tagMode);
+        syncProp(node, 'maxTagCount', props.maxTagCount);
+        syncProp(node, 'truncate', props.truncate);
+        syncProp(node, 'wrap', props.wrap);
+        syncProp(node, 'maxLines', props.maxLines);
+        syncProp(node, 'showSearch', props.showSearch);
+        syncProp(node, 'highlight', props.highlight);
+        syncProp(node, 'ignoreCase', props.ignoreCase);
+        syncProp(node, 'ignoreAccents', props.ignoreAccents);
+        syncProp(node, 'resultPath', props.resultPath);
+        syncProp(node, 'resultSeparator', props.resultSeparator);
+        syncProp(node, 'filter', props.filter);
+        syncProp(node, 'fuzzy', props.fuzzy);
+        syncProp(node, 'searchFields', props.searchFields);
+        syncProp(node, 'searchLeavesOnly', props.searchLeavesOnly);
+        syncProp(node, 'resultLimit', props.resultLimit);
+        syncProp(node, 'sortResults', props.sortResults);
+        syncProp(node, 'typeAhead', props.typeAhead);
+        syncProp(node, 'typeAheadDelay', props.typeAheadDelay);
+        syncProp(node, 'pageSize', props.pageSize);
+        syncProp(node, 'keepSearch', props.keepSearch);
+        syncProp(node, 'selectAllMatches', props.selectAllMatches);
+        syncProp(node, 'escapeBehavior', props.escapeBehavior);
+        syncProp(node, 'enterBehavior', props.enterBehavior);
+        syncProp(node, 'keymap', props.keymap);
+        syncProp(node, 'focusModel', props.focusModel);
+        syncProp(node, 'focusOnOpen', props.focusOnOpen);
+        syncProp(node, 'returnFocus', props.returnFocus);
+        syncProp(node, 'options', props.options);
+        syncProp(node, 'fieldNames', props.fieldNames);
+        syncProp(node, 'labelField', props.labelField);
+        syncProp(node, 'valueField', props.valueField);
+        syncProp(node, 'childrenField', props.childrenField);
+        syncProp(node, 'idField', props.idField);
+        syncProp(node, 'parentField', props.parentField);
+        syncProp(node, 'rootValue', props.rootValue);
+        syncProp(node, 'groupBy', props.groupBy);
+        syncProp(node, 'selectableLevels', props.selectableLevels);
+        syncProp(node, 'leafOnly', props.leafOnly);
+        syncProp(node, 'isLeaf', props.isLeaf);
+        syncProp(node, 'visibleWhen', props.visibleWhen);
+        syncProp(node, 'context', props.context);
+        syncProp(node, 'sort', props.sort);
+        syncProp(node, 'metricsMarks', props.metricsMarks);
+        syncProp(node, 'labelDir', props.labelDir);
+        syncProp(node, 'autoDetectDir', props.autoDetectDir);
+        syncProp(node, 'fallbackLocales', props.fallbackLocales);
+        syncProp(node, 'numberingSystem', props.numberingSystem);
+        syncProp(node, 'labelWrap', props.labelWrap);
+        syncProp(node, 'localeSeparators', props.localeSeparators);
+        syncProp(node, 'searchLocale', props.searchLocale);
+        syncProp(node, 'searchNormalize', props.searchNormalize);
+        syncProp(node, 'columnStyle', props.columnStyle);
+        syncProp(node, 'stateStyles', props.stateStyles);
+        syncProp(node, 'themeTransition', props.themeTransition);
+        syncProp(node, 'spokenSeparator', props.spokenSeparator);
+        syncProp(node, 'noResultsText', props.noResultsText);
+        syncProp(node, 'contrastMode', props.contrastMode);
+        syncProp(node, 'prefetch', props.prefetch);
+        syncProp(node, 'prefetchDelay', props.prefetchDelay);
+        syncProp(node, 'prefetchLimit', props.prefetchLimit);
+        syncProp(node, 'expandIcon', props.expandIcon);
+        syncProp(node, 'loadingIcon', props.loadingIcon);
+        syncProp(node, 'scrollToActive', props.scrollToActive);
+        syncProp(node, 'scrollBehavior', props.scrollBehavior);
+        syncProp(node, 'controlled', props.controlled);
+        syncProp(node, 'numericSort', props.numericSort);
+        syncProp(node, 'display', props.display);
+        syncProp(node, 'columnWidth', props.columnWidth);
+        syncProp(node, 'maxHeight', props.maxHeight);
+        syncProp(node, 'expandTrigger', props.expandTrigger);
+        syncProp(node, 'hoverDelay', props.hoverDelay);
+        syncProp(node, 'placement', props.placement);
+        syncProp(node, 'flip', props.flip);
+        syncProp(node, 'offset', props.offset);
+        syncProp(node, 'compactMode', props.compactMode);
+        syncProp(node, 'breakpoint', props.breakpoint);
+        syncProp(node, 'open', props.open);
+        syncProp(node, 'closeOnSelect', props.closeOnSelect);
+        syncProp(node, 'inline', props.inline);
+        syncProp(node, 'height', props.height);
+        syncProp(node, 'pathHeader', props.pathHeader);
+        syncProp(node, 'expandDisabled', props.expandDisabled);
+        syncProp(node, 'value', props.modelValue);
+        syncProp(node, 'defaultValue', props.defaultValue);
+        syncProp(node, 'valueMode', props.valueMode);
+        syncProp(node, 'changeOnSelect', props.changeOnSelect);
+        syncProp(node, 'multiple', props.multiple);
+        syncProp(node, 'checkStrictly', props.checkStrictly);
+        syncProp(node, 'checkStrategy', props.checkStrategy);
+        syncProp(node, 'maxSelected', props.maxSelected);
+        syncProp(node, 'showSelectAll', props.showSelectAll);
+        syncProp(node, 'resolveValue', props.resolveValue);
+        syncProp(node, 'serialize', props.serialize);
       },
       { flush: 'post' },
     );

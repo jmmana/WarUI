@@ -1,0 +1,179 @@
+import { formatTokens } from '@warlockcode/warui-core/datetime/format';
+import { periodBounds, startOfDay } from '@warlockcode/warui-core/datetime/period';
+import type { ViewName } from '@warlockcode/warui-core/datetime/period';
+import { cellMarks } from './cell-content.js';
+import type { WarDateTimePickerCellContext } from './cell-content.js';
+import type { DateTimePickerHost } from './date-time-picker-host.js';
+import { dayProblem, isoDay } from './day-rules.js';
+import { annotationText, heatLevel } from './range-annotations.js';
+import { getPeriodOptions } from './date-time-picker-periods.js';
+import { handleSameUnit, handleUnitMode } from './date-time-picker-period-picking.js';
+import { formatTodayWall, getFormatOptions, handleNowWall } from './date-time-picker-formatting.js';
+import { handleRules } from './date-time-picker-constraints.js';
+import { handleRangePosition } from './date-time-picker-range-position.js';
+import { getAnnotated, handleHeatRange } from './date-time-picker-day-marks.js';
+import { handleCompareMarks } from './date-time-picker-compare-render.js';
+import { getMultiple } from './date-time-picker-multi-select.js';
+import { handleWeekendDays } from './date-time-picker-week-labels.js';
+import { handlePreviewLengthText } from './date-time-picker-range-preview.js';
+
+/** Selection, focus and rule facts for one calendar cell. */
+export interface CellStatus {
+  selected: boolean;
+  today: boolean;
+  focusable: boolean;
+  disabled: boolean;
+  full: boolean;
+  reason: { code: string; message: string } | undefined;
+  ranged: ReturnType<typeof handleRangePosition> | undefined;
+}
+
+/** Annotation, heat and marker facts for one calendar cell. */
+export interface CellAnnotations {
+  dayIso: string | undefined;
+  meta: ReturnType<DateTimePickerHost['getDayMeta']> | undefined;
+  heat: ReturnType<typeof heatLevel> | undefined;
+  markers: ReturnType<typeof handleCompareMarks> | undefined;
+  marks: ReturnType<typeof cellMarks> | undefined;
+}
+
+/** Computes the selection, focus and rule status of one cell. */
+export function computeCellStatus(host: DateTimePickerHost, view: ViewName, wall: number, outside: boolean, selected: boolean): CellStatus {
+  const bounds = periodBounds(
+    view === 'day' ? 'date' : handleUnitMode(host, view),
+    wall,
+    getPeriodOptions(host),
+  );
+  const found = view === 'day' ? dayProblem(wall, handleRules(host)) : undefined;
+  return {
+    selected,
+    today:
+      view === 'day'
+        ? startOfDay(wall) === formatTodayWall(host)
+        : handleSameUnit(host, view, wall, handleNowWall(host)),
+    focusable: handleSameUnit(host, view, wall, host.cursor),
+    disabled:
+      host.locked ||
+      host.blocked(bounds.start, bounds.end) ||
+      (view === 'day' && outside && !host.selectAdjacentDays),
+    full:
+      view === 'day' &&
+      getMultiple(host) &&
+      !selected &&
+      host.maxSelectionsBehavior !== 'replace-oldest' &&
+      host.maxSelections !== undefined &&
+      (host.selectedDates?.length ?? 0) >= host.maxSelections,
+    reason: found && {
+      code: found.code,
+      message: host.errorMessages?.[found.code] ?? found.message,
+    },
+    ranged:
+      view === 'day' && host.selection === 'range'
+        ? handleRangePosition(host, wall)
+        : undefined,
+  };
+}
+
+/** Computes the annotation, heat and marker facts of one cell. */
+export function computeCellAnnotations(host: DateTimePickerHost, view: ViewName, wall: number): CellAnnotations {
+  const dayIso = view === 'day' ? isoDay(wall) : undefined;
+  const meta = dayIso && getAnnotated(host) ? host.getDayMeta(dayIso) : undefined;
+  return {
+    dayIso,
+    meta,
+    heat:
+      meta?.value !== undefined && host.heatmap
+        ? heatLevel(
+            meta.value,
+            handleHeatRange(host).min,
+            handleHeatRange(host).max,
+            host.heatmap,
+          )
+        : undefined,
+    markers:
+      view === 'day' &&
+      host.selection === 'range' &&
+      (host.compareEnabled || host.ranges?.length)
+        ? handleCompareMarks(host, isoDay(wall))
+        : undefined,
+    marks:
+      view === 'day'
+        ? cellMarks(isoDay(wall), {
+            badges: host.dayBadges,
+            badgeMax: host.badgeMax,
+            hideZeroBadges: host.hideZeroBadges,
+            indicators: host.dayIndicators,
+            categories: host.indicatorCategories,
+            maxIndicators: host.maxIndicators,
+            position: host.indicatorPosition,
+          })
+        : undefined,
+  };
+}
+
+/** Computes the accessible name read for one cell. */
+export function computeCellName(host: DateTimePickerHost, view: ViewName, wall: number, label: string, status: CellStatus, meta: CellAnnotations['meta']): string {
+  const dayLabel =
+    view === 'day'
+      ? formatTokens(wall, 'EEEE, MMMM d, yyyy', getFormatOptions(host))
+      : label;
+  const part = status.ranged?.part;
+  const rangeName =
+    part === 'start'
+      ? (host.startLabel ?? 'range start')
+      : part === 'end'
+        ? (host.endLabel ?? 'range end')
+        : part === 'middle'
+          ? (host.inRangeLabel ?? 'in range')
+          : '';
+  return [
+    dayLabel,
+    host.annotationAnnouncement
+      ? annotationText(meta, host.dayCategories)
+      : '',
+    status.full ? `Maximum of ${host.maxSelections} dates reached` : '',
+    status.today ? (host.todayLabel ?? host.i18n.message('dtpToday')) : '',
+    rangeName,
+    status.reason?.message ?? '',
+  ]
+    .filter(Boolean)
+    .join(', ');
+}
+
+/** Builds the render context and the description for one cell. */
+export function computeCellDescription(host: DateTimePickerHost, view: ViewName, wall: number, label: string, outside: boolean, facts: { status: CellStatus; ann: CellAnnotations }): { context: WarDateTimePickerCellContext | undefined; described: string } {
+  const { status, ann } = facts;
+  const context: WarDateTimePickerCellContext | undefined =
+    view === 'day' && (host.renderDayCell || host.getCellDescription)
+      ? {
+          date: new Date(wall),
+          iso: isoDay(wall),
+          label: host.getDigits(label),
+          isToday: status.today,
+          isSelected: status.selected,
+          isDisabled: status.disabled || !!status.reason,
+          isAdjacent: outside,
+        }
+      : undefined;
+  const dayIso = ann.dayIso;
+  const described = [
+    context ? (host.getCellDescription?.(context) ?? '') : '',
+    dayIso ? (host.dayDescriptionFormatter?.(dayIso) ?? '') : '',
+    dayIso && host.previewDescriptionTemplate
+      ? handlePreviewLengthText(host, dayIso)
+      : '',
+    ...(ann.marks?.words ?? []),
+  ]
+    .filter(Boolean)
+    .join(', ');
+  return { context, described };
+}
+
+/** Tells whether a day cell falls on a highlighted weekend day. */
+export function isWeekendCell(host: DateTimePickerHost, view: ViewName, wall: number): boolean {
+  return (
+    view === 'day' &&
+    !!host.highlightWeekends &&
+    handleWeekendDays(host).includes(new Date(wall).getUTCDay())
+  );
+}

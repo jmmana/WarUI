@@ -171,7 +171,7 @@ export const virtualScrollerSpecsA11: VirtualScrollerSpec[] = [
     'VIRT-A11-F04',
     'Configurable overscan with direction bias',
     'Overscan rows are clamped to the data, and bias moves them in the scroll direction.',
-    { ...base, overscan: 4, scrollSettleDelay: 40 },
+    { ...base, overscan: 4, scrollSettleDelay: 1000 },
     async (h) => {
       h.s.items = nums(100000);
       await h.settle();
@@ -201,7 +201,10 @@ export const virtualScrollerSpecsA11: VirtualScrollerSpec[] = [
         r.visibleStart - r.start >= 6,
         'the bias follows a reversed direction',
       );
-      await wait(120);
+      await h.until(
+        () => !h.s.hasAttribute('data-scrolling'),
+        'scrolling ends',
+      );
       r = h.s.getVisibleRange();
       h.check(
         r.visibleStart - r.start === 4 && r.end - r.visibleEnd === 4,
@@ -474,14 +477,21 @@ export const virtualScrollerSpecsA11: VirtualScrollerSpec[] = [
       h.s.items = nums(2000);
       await h.settle();
       await h.scroll(300);
-      await h.scroll(500);
+      // Scrolled and timed in the same task: a 30ms timer started here always
+      // fires before the 80ms settle timer, however busy the machine is.
+      h.viewport().scrollTop = 500;
+      h.viewport().dispatchEvent(new Event('scroll'));
+      const early = wait(30);
       h.check(h.s.hasAttribute('data-scrolling'), 'scrolling is on');
-      await wait(30);
+      await early;
       h.check(
         h.events('scrollend').length === 0,
         'not settled before the delay',
       );
-      await wait(120);
+      await h.until(
+        () => h.events('scrollend').length > 0,
+        'settled after the delay',
+      );
       h.check(
         h.events('scrollend').length === 1,
         'settled once after the delay',
@@ -682,7 +692,7 @@ export const virtualScrollerSpecsA11: VirtualScrollerSpec[] = [
       const math = (
         customElements.get('war-virtual-scroller') as unknown as {
           performance: {
-            math: typeof import('../../../../packages/components/src/components/virtual-scroller/virtual-scroller-perf.js').WarVirtualMath;
+            math: typeof import('@warlockcode/warui/components/virtual-scroller/virtual-scroller-perf').WarVirtualMath;
           };
         }
       ).performance.math;
@@ -894,8 +904,10 @@ export const virtualScrollerSpecsA11: VirtualScrollerSpec[] = [
     async (h) => {
       h.s.items = nums(5000);
       await h.settle();
-      await wait(130);
-      await h.settle();
+      await h.until(
+        () => h.events('metricssample').length >= 2,
+        'samples arrive at the interval',
+      );
       const hud = h.s.shadowRoot?.querySelector('.hud');
       h.check(
         !!hud && hud.textContent.includes('nodes'),

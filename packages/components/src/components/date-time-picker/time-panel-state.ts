@@ -1,0 +1,103 @@
+import { type TimeParts, type ClockUnit, TypeaheadBuffer } from './time-panel.js';
+
+/** What the time panel reads from and writes to the picker. */
+export interface TimePanelHost {
+  readonly root: ShadowRoot | null;
+  readonly hostElement: HTMLElement;
+  parts(): TimeParts | undefined;
+  hourCycle(): 'h12' | 'h23';
+  withSeconds(): boolean;
+  steps(): { hour: number; minute: number; second: number };
+  locked(): boolean;
+  periods(): { am: string; pm: string };
+  blocked(unit: ClockUnit, value: number): boolean;
+  pick(part: ClockUnit, value: number): void;
+  pickParts(parts: TimeParts): void;
+  digits(text: string): string;
+  t(key: string, fallback: string, values?: Record<string, string>): string;
+  emit(name: string, detail: unknown): void;
+  update(): void;
+  options(): {
+    typeaheadTimeout: number;
+    pageSize: number;
+    wrapNavigation: boolean;
+    clockAutoAdvance: boolean;
+    clockStep: number | undefined;
+    clockAccessibleMode: 'slider' | 'spinbutton';
+    commitOn: 'pointerup' | 'click';
+    pointerCancel: boolean;
+    dialHitRadius: number;
+    showSteppers: boolean;
+    showColumnHeaders: boolean;
+    columnLabels:
+      Partial<Record<'hour' | 'minute' | 'second', string>> | undefined;
+    showInputModeToggle: boolean;
+    inputMode: 'clock' | 'text';
+    clockAriaLabel: string | undefined;
+    clockInnerRing: boolean;
+    clockDrag: boolean;
+    dragSnap: 'step' | 'label';
+    stepperRepeatDelay: number;
+    stepperRepeatRate: number;
+    stepperWrap: boolean;
+    stepperCarry: boolean;
+  };
+}
+
+/** State, unit switching and commits of the time panel controller. */
+export class TimePanelState {
+  unit: ClockUnit = 'hour';
+
+  preview: number | undefined;
+
+  protected dragging = false;
+
+  protected moved = false;
+
+  protected timer: ReturnType<typeof setTimeout> | undefined;
+
+  protected readonly typed = new TypeaheadBuffer(
+    () => this.host.options().typeaheadTimeout,
+  );
+
+
+  constructor(protected readonly host: TimePanelHost) {}
+
+
+  // ---- clock ----------------------------------------------------------------------
+
+  setUnit(unit: ClockUnit): void {
+    if (unit === this.unit) return;
+    const previous = this.unit;
+    this.unit = unit;
+    this.host.emit('clock-view-change', { view: unit, previousView: previous });
+    this.host.update();
+  }
+
+
+  protected clockValue(unit: ClockUnit, value: number): number {
+    const steps = this.host.steps();
+    if (unit === 'hour') {
+      if (value === 0 || value > 12) return value;
+      const pm = (this.host.parts()?.hour ?? 0) >= 12;
+      return (value % 12) + (pm ? 12 : 0);
+    }
+    const step = unit === 'minute' ? steps.minute : steps.second;
+    return (Math.round(value / step) * step) % 60;
+  }
+
+
+  protected commit(unit: ClockUnit, value: number): void {
+    this.host.pick(unit, this.clockValue(unit, value));
+    const o = this.host.options();
+    if (o.clockAutoAdvance) {
+      const next: ClockUnit | undefined =
+        unit === 'hour'
+          ? 'minute'
+          : unit === 'minute' && this.host.withSeconds()
+            ? 'second'
+            : undefined;
+      if (next) this.setUnit(next);
+    }
+  }
+}

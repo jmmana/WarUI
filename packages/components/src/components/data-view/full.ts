@@ -14,6 +14,10 @@ import * as facets from './features/facets.js';
 import * as remote from './features/remote.js';
 import * as masonry from './features/masonry.js';
 import * as stickyWarn from './features/sticky-warn.js';
+import * as breakpoints from './features/breakpoints.js';
+import * as persistedLayout from './features/persisted-layout.js';
+import * as hooks from './features/hooks.js';
+import * as transition from './features/transition.js';
 
 provideFeatures(WarDataView, {
   sort,
@@ -26,6 +30,10 @@ provideFeatures(WarDataView, {
   remote,
   masonry,
   stickyWarn,
+  breakpoints,
+  persistedLayout,
+  hooks,
+  transition,
 });
 
 export * from './war-data-view.js';

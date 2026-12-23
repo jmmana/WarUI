@@ -19,23 +19,50 @@ const escape = (text: string) =>
  * The state, keyboard and ARIA of a split button without any markup, for
  * custom renderers.
  */
+/** Applies a state patch and notifies subscribers when any field changes. */
+function createHeadlessSetter(state: WarSplitButtonControllerState, listeners: Set<(s: WarSplitButtonControllerState) => void>) {
+  return (patch: Partial<WarSplitButtonControllerState>) => {
+      if (
+        Object.entries(patch).every(
+          ([key, value]) =>
+            state[key as keyof WarSplitButtonControllerState] === value,
+        )
+      )
+        return;
+      Object.assign(state, patch);
+      for (const listener of listeners) listener({ ...state });
+  };
+}
+
+/** Builds primary, trigger, and item ARIA/event prop getters for the headless controller. */
+function createHeadlessPropGetters(options: WarSplitButtonControllerOptions, state: WarSplitButtonControllerState, toggle: () => void, select: (index?: number) => void) {
+  return {
+    getPrimaryProps: () => ({
+      type: 'button' as const,
+      onClick: () => options.onPrimary?.(),
+    }),
+    getTriggerProps: () => ({
+      type: 'button' as const,
+      'aria-haspopup': 'menu' as const,
+      'aria-expanded': state.open,
+      'aria-label': `More options: ${options.label ?? 'menu'}`,
+      onClick: () => toggle(),
+    }),
+    getItemProps: (index: number) => ({
+      role: 'menuitem' as const,
+      tabIndex: state.active === index ? 0 : -1,
+      onClick: () => select(index),
+    }),
+  };
+}
+
 export function createSplitButtonController(
   options: WarSplitButtonControllerOptions,
 ) {
   const state: WarSplitButtonControllerState = { open: false, active: 0 };
   const listeners = new Set<(s: WarSplitButtonControllerState) => void>();
   const enabled = () => options.items.filter((item) => !item.disabled);
-  const set = (patch: Partial<WarSplitButtonControllerState>) => {
-    if (
-      Object.entries(patch).every(
-        ([key, value]) =>
-          state[key as keyof WarSplitButtonControllerState] === value,
-      )
-    )
-      return;
-    Object.assign(state, patch);
-    for (const listener of listeners) listener({ ...state });
-  };
+  const set = createHeadlessSetter(state, listeners);
   const controller = {
     getState: () => ({ ...state }),
     subscribe(listener: (s: WarSplitButtonControllerState) => void) {
@@ -51,22 +78,7 @@ export function createSplitButtonController(
       controller.close();
       options.onSelect?.(item);
     },
-    getPrimaryProps: () => ({
-      type: 'button' as const,
-      onClick: () => options.onPrimary?.(),
-    }),
-    getTriggerProps: () => ({
-      type: 'button' as const,
-      'aria-haspopup': 'menu' as const,
-      'aria-expanded': state.open,
-      'aria-label': `More options: ${options.label ?? 'menu'}`,
-      onClick: () => controller.toggle(),
-    }),
-    getItemProps: (index: number) => ({
-      role: 'menuitem' as const,
-      tabIndex: state.active === index ? 0 : -1,
-      onClick: () => controller.select(index),
-    }),
+    ...createHeadlessPropGetters(options, state, () => controller.toggle(), (index) => controller.select(index)),
     /** Returns `true` when the key was used. */
     onKeyDown(key: string): boolean {
       const count = enabled().length;

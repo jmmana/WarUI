@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 
 type NativeElement = HTMLElement & {
   value?: number | null;
@@ -39,10 +40,10 @@ type NativeElement = HTMLElement & {
     ratingScore?: string;
     ratingRequired?: string;
   };
-  respectReducedMotion?: boolean | undefined;
   ariaLabel?: string | null;
   ariaLabelledby?: string | null;
   announceChange?: boolean;
+  respectReducedMotion?: boolean | undefined;
   animated?: boolean;
 };
 
@@ -97,10 +98,10 @@ export class WarRating {
     ratingScore?: string;
     ratingRequired?: string;
   }>();
-  readonly respectReducedMotion = input<boolean | undefined>();
   readonly ariaLabel = input<string | null>();
   readonly ariaLabelledby = input<string | null>();
   readonly announceChange = input<boolean>();
+  readonly respectReducedMotion = input<boolean | undefined>();
   readonly animated = input<boolean>();
   readonly change = output<CustomEvent<unknown>>();
   readonly hoverChange = output<CustomEvent<unknown>>();
@@ -111,61 +112,33 @@ export class WarRating {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const value = this.value();
-      if (value !== undefined) control.value = value;
-      const defaultValue = this.defaultValue();
-      if (defaultValue !== undefined) control.defaultValue = defaultValue;
-      const max = this.max();
-      if (max !== undefined) control.max = max;
-      const allowHalf = this.allowHalf();
-      if (allowHalf !== undefined) control.allowHalf = allowHalf;
-      const allowClear = this.allowClear();
-      if (allowClear !== undefined) control.allowClear = allowClear;
-      const readonly = this.readonly();
-      if (readonly !== undefined) control.readonly = readonly;
-      const disabled = this.disabled();
-      if (disabled !== undefined) control.disabled = disabled;
-      const name = this.name();
-      if (name !== undefined) control.name = name;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const size = this.size();
-      if (size !== undefined) control.size = size;
-      const icon = this.icon();
-      if (icon !== undefined) control.icon = icon;
-      const tooltips = this.tooltips();
-      if (tooltips !== undefined) control.tooltips = tooltips;
-      const showLabel = this.showLabel();
-      if (showLabel !== undefined) control.showLabel = showLabel;
-      const labelFormat = this.labelFormat();
-      if (labelFormat !== undefined) control.labelFormat = labelFormat;
-      const theme = this.theme();
-      if (theme !== undefined) control.theme = theme;
-      const density = this.density();
-      if (density !== undefined) control.density = density;
-      const unstyled = this.unstyled();
-      if (unstyled !== undefined) control.unstyled = unstyled;
-      const required = this.required();
-      if (required !== undefined) control.required = required;
-      const invalid = this.invalid();
-      if (invalid !== undefined) control.invalid = invalid;
-      const getItemLabel = this.getItemLabel();
-      if (getItemLabel !== undefined) control.getItemLabel = getItemLabel;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const i18n = this.i18n();
-      if (i18n !== undefined) control.i18n = i18n;
-      const respectReducedMotion = this.respectReducedMotion();
-      if (respectReducedMotion !== undefined)
-        control.respectReducedMotion = respectReducedMotion;
-      const ariaLabel = this.ariaLabel();
-      if (ariaLabel !== undefined) control.ariaLabel = ariaLabel;
-      const ariaLabelledby = this.ariaLabelledby();
-      if (ariaLabelledby !== undefined) control.ariaLabelledby = ariaLabelledby;
-      const announceChange = this.announceChange();
-      if (announceChange !== undefined) control.announceChange = announceChange;
-      const animated = this.animated();
-      if (animated !== undefined) control.animated = animated;
+      syncProp(control, 'value', this.value());
+      syncProp(control, 'defaultValue', this.defaultValue());
+      syncProp(control, 'max', this.max());
+      syncProp(control, 'allowHalf', this.allowHalf());
+      syncProp(control, 'allowClear', this.allowClear());
+      syncProp(control, 'readonly', this.readonly());
+      syncProp(control, 'disabled', this.disabled());
+      syncProp(control, 'name', this.name());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'size', this.size());
+      syncProp(control, 'icon', this.icon());
+      syncProp(control, 'tooltips', this.tooltips());
+      syncProp(control, 'showLabel', this.showLabel());
+      syncProp(control, 'labelFormat', this.labelFormat());
+      syncProp(control, 'theme', this.theme());
+      syncProp(control, 'density', this.density());
+      syncProp(control, 'unstyled', this.unstyled());
+      syncProp(control, 'required', this.required());
+      syncProp(control, 'invalid', this.invalid());
+      syncProp(control, 'getItemLabel', this.getItemLabel());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'i18n', this.i18n());
+      syncProp(control, 'ariaLabel', this.ariaLabel());
+      syncProp(control, 'ariaLabelledby', this.ariaLabelledby());
+      syncProp(control, 'announceChange', this.announceChange());
+      syncProp(control, 'respectReducedMotion', this.respectReducedMotion());
+      syncProp(control, 'animated', this.animated());
     });
   }
 

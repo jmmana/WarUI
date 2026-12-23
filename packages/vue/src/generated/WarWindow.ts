@@ -17,6 +17,7 @@ import type {
   WarWindowTransferDetail,
   WarWindowVisibilityDetail,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -26,6 +27,63 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  dock?: '' | 'start' | 'end';
+  src?: string;
+  sandbox?: string;
+  allowedOrigins?: string;
+  syncUrl?: string;
+  sheetBelow?: number;
+  shortcuts?: Record<string, WarWindowCommand>;
+  history?: boolean;
+  historyLimit?: number;
+  description?: string;
+  announceLevel?: 'off' | 'state' | 'all';
+  textAlternative?: 'hidden' | 'visible' | 'none';
+  motion?: 'auto' | 'reduce' | 'full';
+  theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
+  size?: '' | 'small' | 'medium' | 'large';
+  messages?: Record<string, string>;
+  numberFormat?: Intl.NumberFormatOptions;
+  dateFormat?: Intl.DateTimeFormatOptions;
+  calendar?: string;
+  timeZone?: string;
+  numberingSystem?: string;
+  unit?: '' | 'inch' | 'centimeter';
+  pseudoLocale?: boolean;
+  writingMode?: '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  clock?: () => Date;
+  renderBudget?: number;
+  testHooks?: boolean;
+  diagnosticsPanel?: boolean;
+  scheduleFrame?: (frame: () => void) => void;
+  smooth?: boolean;
+  sizePresets?: Record<string, WarWindowSize>;
+  persistKey?: string;
+  layer?: WarWindowLayer;
+  alwaysOnTop?: boolean;
+  parentId?: string;
+  singleton?: string;
+  group?: string;
+  pinned?: boolean;
+  lazy?: boolean;
+  unload?: boolean;
+  dropTarget?: boolean;
+  buttons?: string;
+  closeOnEscape?: boolean;
+  label?: string;
+  frameless?: boolean;
+  opacity?: number;
+  backgroundBlur?: number;
+  density?: 'compact' | 'normal' | 'spacious';
+  grips?: boolean;
+  animation?: 'none' | 'fade' | 'scale';
+  busy?: boolean;
+  busyMessage?: string;
+  badge?: string;
+  dirty?: boolean;
+  dirtyMessage?: string;
+  timeout?: number;
+  collapsed?: boolean;
   open?: boolean;
   heading?: string;
   subtitle?: string;
@@ -59,63 +117,6 @@ type NativeElement = HTMLElement & {
   snapDistance?: number;
   inertia?: boolean;
   friction?: number;
-  scheduleFrame?: (frame: () => void) => void;
-  smooth?: boolean;
-  sizePresets?: Record<string, WarWindowSize>;
-  persistKey?: string;
-  layer?: WarWindowLayer;
-  alwaysOnTop?: boolean;
-  parentId?: string;
-  singleton?: string;
-  group?: string;
-  pinned?: boolean;
-  lazy?: boolean;
-  unload?: boolean;
-  dropTarget?: boolean;
-  buttons?: string;
-  closeOnEscape?: boolean;
-  label?: string;
-  frameless?: boolean;
-  opacity?: number;
-  backgroundBlur?: number;
-  density?: 'compact' | 'normal' | 'spacious';
-  grips?: boolean;
-  animation?: 'none' | 'fade' | 'scale';
-  busy?: boolean;
-  busyMessage?: string;
-  badge?: string;
-  dirty?: boolean;
-  dirtyMessage?: string;
-  timeout?: number;
-  collapsed?: boolean;
-  dock?: '' | 'start' | 'end';
-  src?: string;
-  sandbox?: string;
-  allowedOrigins?: string;
-  syncUrl?: string;
-  sheetBelow?: number;
-  shortcuts?: Record<string, WarWindowCommand>;
-  history?: boolean;
-  historyLimit?: number;
-  description?: string;
-  announceLevel?: 'off' | 'state' | 'all';
-  textAlternative?: 'hidden' | 'visible' | 'none';
-  motion?: 'auto' | 'reduce' | 'full';
-  theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
-  size?: '' | 'small' | 'medium' | 'large';
-  messages?: Record<string, string>;
-  numberFormat?: Intl.NumberFormatOptions;
-  dateFormat?: Intl.DateTimeFormatOptions;
-  calendar?: string;
-  timeZone?: string;
-  numberingSystem?: string;
-  unit?: '' | 'inch' | 'centimeter';
-  pseudoLocale?: boolean;
-  writingMode?: '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
-  clock?: () => Date;
-  renderBudget?: number;
-  testHooks?: boolean;
-  diagnosticsPanel?: boolean;
   openedAt?: Date | null;
   beforeClose?: (() => boolean | Promise<boolean>) | null;
 };
@@ -124,74 +125,6 @@ export const WarWindow = defineComponent({
   name: 'WarWindow',
   inheritAttrs: false,
   props: {
-    open: { type: Boolean, default: undefined },
-    heading: String,
-    subtitle: String,
-    icon: String,
-    x: String,
-    y: String,
-    width: String,
-    height: String,
-    minWidth: Number,
-    minHeight: Number,
-    maxWidth: Number,
-    maxHeight: Number,
-    modal: { type: Boolean, default: undefined },
-    controlled: { type: Boolean, default: undefined },
-    windowState: { type: null as unknown as PropType<WarWindowState> },
-    boundary: { type: null as unknown as PropType<'viewport' | 'parent'> },
-    keepVisible: Number,
-    noDrag: { type: Boolean, default: undefined },
-    limitArea: { type: null as unknown as PropType<WarWindowArea | null> },
-    transferTo: String,
-    handle: String,
-    cancel: String,
-    resizable: { type: Boolean, default: undefined },
-    aspectRatio: Number,
-    keyboardMove: { type: Boolean, default: undefined },
-    step: Number,
-    snap: { type: Boolean, default: undefined },
-    zones: String,
-    snapToWindows: { type: Boolean, default: undefined },
-    grid: Number,
-    snapDistance: Number,
-    inertia: { type: Boolean, default: undefined },
-    friction: Number,
-    scheduleFrame: {
-      type: null as unknown as PropType<(frame: () => void) => void>,
-    },
-    smooth: { type: Boolean, default: undefined },
-    sizePresets: {
-      type: null as unknown as PropType<Record<string, WarWindowSize>>,
-    },
-    persistKey: String,
-    layer: { type: null as unknown as PropType<WarWindowLayer> },
-    alwaysOnTop: { type: Boolean, default: undefined },
-    parentId: String,
-    singleton: String,
-    group: String,
-    pinned: { type: Boolean, default: undefined },
-    lazy: { type: Boolean, default: undefined },
-    unload: { type: Boolean, default: undefined },
-    dropTarget: { type: Boolean, default: undefined },
-    buttons: String,
-    closeOnEscape: { type: Boolean, default: undefined },
-    label: String,
-    frameless: { type: Boolean, default: undefined },
-    opacity: Number,
-    backgroundBlur: Number,
-    density: {
-      type: null as unknown as PropType<'compact' | 'normal' | 'spacious'>,
-    },
-    grips: { type: Boolean, default: undefined },
-    animation: { type: null as unknown as PropType<'none' | 'fade' | 'scale'> },
-    busy: { type: Boolean, default: undefined },
-    busyMessage: String,
-    badge: String,
-    dirty: { type: Boolean, default: undefined },
-    dirtyMessage: String,
-    timeout: Number,
-    collapsed: { type: Boolean, default: undefined },
     dock: { type: null as unknown as PropType<'' | 'start' | 'end'> },
     src: String,
     sandbox: String,
@@ -240,6 +173,74 @@ export const WarWindow = defineComponent({
     renderBudget: Number,
     testHooks: { type: Boolean, default: undefined },
     diagnosticsPanel: { type: Boolean, default: undefined },
+    scheduleFrame: {
+      type: null as unknown as PropType<(frame: () => void) => void>,
+    },
+    smooth: { type: Boolean, default: undefined },
+    sizePresets: {
+      type: null as unknown as PropType<Record<string, WarWindowSize>>,
+    },
+    persistKey: String,
+    layer: { type: null as unknown as PropType<WarWindowLayer> },
+    alwaysOnTop: { type: Boolean, default: undefined },
+    parentId: String,
+    singleton: String,
+    group: String,
+    pinned: { type: Boolean, default: undefined },
+    lazy: { type: Boolean, default: undefined },
+    unload: { type: Boolean, default: undefined },
+    dropTarget: { type: Boolean, default: undefined },
+    buttons: String,
+    closeOnEscape: { type: Boolean, default: undefined },
+    label: String,
+    frameless: { type: Boolean, default: undefined },
+    opacity: Number,
+    backgroundBlur: Number,
+    density: {
+      type: null as unknown as PropType<'compact' | 'normal' | 'spacious'>,
+    },
+    grips: { type: Boolean, default: undefined },
+    animation: { type: null as unknown as PropType<'none' | 'fade' | 'scale'> },
+    busy: { type: Boolean, default: undefined },
+    busyMessage: String,
+    badge: String,
+    dirty: { type: Boolean, default: undefined },
+    dirtyMessage: String,
+    timeout: Number,
+    collapsed: { type: Boolean, default: undefined },
+    open: { type: Boolean, default: undefined },
+    heading: String,
+    subtitle: String,
+    icon: String,
+    x: String,
+    y: String,
+    width: String,
+    height: String,
+    minWidth: Number,
+    minHeight: Number,
+    maxWidth: Number,
+    maxHeight: Number,
+    modal: { type: Boolean, default: undefined },
+    controlled: { type: Boolean, default: undefined },
+    windowState: { type: null as unknown as PropType<WarWindowState> },
+    boundary: { type: null as unknown as PropType<'viewport' | 'parent'> },
+    keepVisible: Number,
+    noDrag: { type: Boolean, default: undefined },
+    limitArea: { type: null as unknown as PropType<WarWindowArea | null> },
+    transferTo: String,
+    handle: String,
+    cancel: String,
+    resizable: { type: Boolean, default: undefined },
+    aspectRatio: Number,
+    keyboardMove: { type: Boolean, default: undefined },
+    step: Number,
+    snap: { type: Boolean, default: undefined },
+    zones: String,
+    snapToWindows: { type: Boolean, default: undefined },
+    grid: Number,
+    snapDistance: Number,
+    inertia: { type: Boolean, default: undefined },
+    friction: Number,
     openedAt: { type: null as unknown as PropType<Date | null> },
     beforeClose: {
       type: null as unknown as PropType<
@@ -302,123 +303,98 @@ export const WarWindow = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.open !== undefined) node.open = props.open;
-        if (props.heading !== undefined) node.heading = props.heading;
-        if (props.subtitle !== undefined) node.subtitle = props.subtitle;
-        if (props.icon !== undefined) node.icon = props.icon;
-        if (props.x !== undefined) node.x = props.x;
-        if (props.y !== undefined) node.y = props.y;
-        if (props.width !== undefined) node.width = props.width;
-        if (props.height !== undefined) node.height = props.height;
-        if (props.minWidth !== undefined) node.minWidth = props.minWidth;
-        if (props.minHeight !== undefined) node.minHeight = props.minHeight;
-        if (props.maxWidth !== undefined) node.maxWidth = props.maxWidth;
-        if (props.maxHeight !== undefined) node.maxHeight = props.maxHeight;
-        if (props.modal !== undefined) node.modal = props.modal;
-        if (props.controlled !== undefined) node.controlled = props.controlled;
-        if (props.windowState !== undefined)
-          node.windowState = props.windowState;
-        if (props.boundary !== undefined) node.boundary = props.boundary;
-        if (props.keepVisible !== undefined)
-          node.keepVisible = props.keepVisible;
-        if (props.noDrag !== undefined) node.noDrag = props.noDrag;
-        if (props.limitArea !== undefined) node.limitArea = props.limitArea;
-        if (props.transferTo !== undefined) node.transferTo = props.transferTo;
-        if (props.handle !== undefined) node.handle = props.handle;
-        if (props.cancel !== undefined) node.cancel = props.cancel;
-        if (props.resizable !== undefined) node.resizable = props.resizable;
-        if (props.aspectRatio !== undefined)
-          node.aspectRatio = props.aspectRatio;
-        if (props.keyboardMove !== undefined)
-          node.keyboardMove = props.keyboardMove;
-        if (props.step !== undefined) node.step = props.step;
-        if (props.snap !== undefined) node.snap = props.snap;
-        if (props.zones !== undefined) node.zones = props.zones;
-        if (props.snapToWindows !== undefined)
-          node.snapToWindows = props.snapToWindows;
-        if (props.grid !== undefined) node.grid = props.grid;
-        if (props.snapDistance !== undefined)
-          node.snapDistance = props.snapDistance;
-        if (props.inertia !== undefined) node.inertia = props.inertia;
-        if (props.friction !== undefined) node.friction = props.friction;
-        if (props.scheduleFrame !== undefined)
-          node.scheduleFrame = props.scheduleFrame;
-        if (props.smooth !== undefined) node.smooth = props.smooth;
-        if (props.sizePresets !== undefined)
-          node.sizePresets = props.sizePresets;
-        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
-        if (props.layer !== undefined) node.layer = props.layer;
-        if (props.alwaysOnTop !== undefined)
-          node.alwaysOnTop = props.alwaysOnTop;
-        if (props.parentId !== undefined) node.parentId = props.parentId;
-        if (props.singleton !== undefined) node.singleton = props.singleton;
-        if (props.group !== undefined) node.group = props.group;
-        if (props.pinned !== undefined) node.pinned = props.pinned;
-        if (props.lazy !== undefined) node.lazy = props.lazy;
-        if (props.unload !== undefined) node.unload = props.unload;
-        if (props.dropTarget !== undefined) node.dropTarget = props.dropTarget;
-        if (props.buttons !== undefined) node.buttons = props.buttons;
-        if (props.closeOnEscape !== undefined)
-          node.closeOnEscape = props.closeOnEscape;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.frameless !== undefined) node.frameless = props.frameless;
-        if (props.opacity !== undefined) node.opacity = props.opacity;
-        if (props.backgroundBlur !== undefined)
-          node.backgroundBlur = props.backgroundBlur;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.grips !== undefined) node.grips = props.grips;
-        if (props.animation !== undefined) node.animation = props.animation;
-        if (props.busy !== undefined) node.busy = props.busy;
-        if (props.busyMessage !== undefined)
-          node.busyMessage = props.busyMessage;
-        if (props.badge !== undefined) node.badge = props.badge;
-        if (props.dirty !== undefined) node.dirty = props.dirty;
-        if (props.dirtyMessage !== undefined)
-          node.dirtyMessage = props.dirtyMessage;
-        if (props.timeout !== undefined) node.timeout = props.timeout;
-        if (props.collapsed !== undefined) node.collapsed = props.collapsed;
-        if (props.dock !== undefined) node.dock = props.dock;
-        if (props.src !== undefined) node.src = props.src;
-        if (props.sandbox !== undefined) node.sandbox = props.sandbox;
-        if (props.allowedOrigins !== undefined)
-          node.allowedOrigins = props.allowedOrigins;
-        if (props.syncUrl !== undefined) node.syncUrl = props.syncUrl;
-        if (props.sheetBelow !== undefined) node.sheetBelow = props.sheetBelow;
-        if (props.shortcuts !== undefined) node.shortcuts = props.shortcuts;
-        if (props.history !== undefined) node.history = props.history;
-        if (props.historyLimit !== undefined)
-          node.historyLimit = props.historyLimit;
-        if (props.description !== undefined)
-          node.description = props.description;
-        if (props.announceLevel !== undefined)
-          node.announceLevel = props.announceLevel;
-        if (props.textAlternative !== undefined)
-          node.textAlternative = props.textAlternative;
-        if (props.motion !== undefined) node.motion = props.motion;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.size !== undefined) node.size = props.size;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.numberFormat !== undefined)
-          node.numberFormat = props.numberFormat;
-        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
-        if (props.calendar !== undefined) node.calendar = props.calendar;
-        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
-        if (props.numberingSystem !== undefined)
-          node.numberingSystem = props.numberingSystem;
-        if (props.unit !== undefined) node.unit = props.unit;
-        if (props.pseudoLocale !== undefined)
-          node.pseudoLocale = props.pseudoLocale;
-        if (props.writingMode !== undefined)
-          node.writingMode = props.writingMode;
-        if (props.clock !== undefined) node.clock = props.clock;
-        if (props.renderBudget !== undefined)
-          node.renderBudget = props.renderBudget;
-        if (props.testHooks !== undefined) node.testHooks = props.testHooks;
-        if (props.diagnosticsPanel !== undefined)
-          node.diagnosticsPanel = props.diagnosticsPanel;
-        if (props.openedAt !== undefined) node.openedAt = props.openedAt;
-        if (props.beforeClose !== undefined)
-          node.beforeClose = props.beforeClose;
+        syncProp(node, 'dock', props.dock);
+        syncProp(node, 'src', props.src);
+        syncProp(node, 'sandbox', props.sandbox);
+        syncProp(node, 'allowedOrigins', props.allowedOrigins);
+        syncProp(node, 'syncUrl', props.syncUrl);
+        syncProp(node, 'sheetBelow', props.sheetBelow);
+        syncProp(node, 'shortcuts', props.shortcuts);
+        syncProp(node, 'history', props.history);
+        syncProp(node, 'historyLimit', props.historyLimit);
+        syncProp(node, 'description', props.description);
+        syncProp(node, 'announceLevel', props.announceLevel);
+        syncProp(node, 'textAlternative', props.textAlternative);
+        syncProp(node, 'motion', props.motion);
+        syncProp(node, 'theme', props.theme);
+        syncProp(node, 'size', props.size);
+        syncProp(node, 'messages', props.messages);
+        syncProp(node, 'numberFormat', props.numberFormat);
+        syncProp(node, 'dateFormat', props.dateFormat);
+        syncProp(node, 'calendar', props.calendar);
+        syncProp(node, 'timeZone', props.timeZone);
+        syncProp(node, 'numberingSystem', props.numberingSystem);
+        syncProp(node, 'unit', props.unit);
+        syncProp(node, 'pseudoLocale', props.pseudoLocale);
+        syncProp(node, 'writingMode', props.writingMode);
+        syncProp(node, 'clock', props.clock);
+        syncProp(node, 'renderBudget', props.renderBudget);
+        syncProp(node, 'testHooks', props.testHooks);
+        syncProp(node, 'diagnosticsPanel', props.diagnosticsPanel);
+        syncProp(node, 'scheduleFrame', props.scheduleFrame);
+        syncProp(node, 'smooth', props.smooth);
+        syncProp(node, 'sizePresets', props.sizePresets);
+        syncProp(node, 'persistKey', props.persistKey);
+        syncProp(node, 'layer', props.layer);
+        syncProp(node, 'alwaysOnTop', props.alwaysOnTop);
+        syncProp(node, 'parentId', props.parentId);
+        syncProp(node, 'singleton', props.singleton);
+        syncProp(node, 'group', props.group);
+        syncProp(node, 'pinned', props.pinned);
+        syncProp(node, 'lazy', props.lazy);
+        syncProp(node, 'unload', props.unload);
+        syncProp(node, 'dropTarget', props.dropTarget);
+        syncProp(node, 'buttons', props.buttons);
+        syncProp(node, 'closeOnEscape', props.closeOnEscape);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'frameless', props.frameless);
+        syncProp(node, 'opacity', props.opacity);
+        syncProp(node, 'backgroundBlur', props.backgroundBlur);
+        syncProp(node, 'density', props.density);
+        syncProp(node, 'grips', props.grips);
+        syncProp(node, 'animation', props.animation);
+        syncProp(node, 'busy', props.busy);
+        syncProp(node, 'busyMessage', props.busyMessage);
+        syncProp(node, 'badge', props.badge);
+        syncProp(node, 'dirty', props.dirty);
+        syncProp(node, 'dirtyMessage', props.dirtyMessage);
+        syncProp(node, 'timeout', props.timeout);
+        syncProp(node, 'collapsed', props.collapsed);
+        syncProp(node, 'open', props.open);
+        syncProp(node, 'heading', props.heading);
+        syncProp(node, 'subtitle', props.subtitle);
+        syncProp(node, 'icon', props.icon);
+        syncProp(node, 'x', props.x);
+        syncProp(node, 'y', props.y);
+        syncProp(node, 'width', props.width);
+        syncProp(node, 'height', props.height);
+        syncProp(node, 'minWidth', props.minWidth);
+        syncProp(node, 'minHeight', props.minHeight);
+        syncProp(node, 'maxWidth', props.maxWidth);
+        syncProp(node, 'maxHeight', props.maxHeight);
+        syncProp(node, 'modal', props.modal);
+        syncProp(node, 'controlled', props.controlled);
+        syncProp(node, 'windowState', props.windowState);
+        syncProp(node, 'boundary', props.boundary);
+        syncProp(node, 'keepVisible', props.keepVisible);
+        syncProp(node, 'noDrag', props.noDrag);
+        syncProp(node, 'limitArea', props.limitArea);
+        syncProp(node, 'transferTo', props.transferTo);
+        syncProp(node, 'handle', props.handle);
+        syncProp(node, 'cancel', props.cancel);
+        syncProp(node, 'resizable', props.resizable);
+        syncProp(node, 'aspectRatio', props.aspectRatio);
+        syncProp(node, 'keyboardMove', props.keyboardMove);
+        syncProp(node, 'step', props.step);
+        syncProp(node, 'snap', props.snap);
+        syncProp(node, 'zones', props.zones);
+        syncProp(node, 'snapToWindows', props.snapToWindows);
+        syncProp(node, 'grid', props.grid);
+        syncProp(node, 'snapDistance', props.snapDistance);
+        syncProp(node, 'inertia', props.inertia);
+        syncProp(node, 'friction', props.friction);
+        syncProp(node, 'openedAt', props.openedAt);
+        syncProp(node, 'beforeClose', props.beforeClose);
       },
       { flush: 'post' },
     );
@@ -435,22 +411,27 @@ export const WarWindow = defineComponent({
           'on:war-before-open': (
             event: CustomEvent<WarWindowLifecycleDetail>,
           ) => {
+            if (event.target !== event.currentTarget) return;
             emit('before-open', event);
           },
           'on:war-before-close': (
             event: CustomEvent<WarWindowLifecycleDetail>,
           ) => {
+            if (event.target !== event.currentTarget) return;
             emit('before-close', event);
           },
           'on:war-open': (event: CustomEvent<WarWindowLifecycleDetail>) => {
+            if (event.target !== event.currentTarget) return;
             emit('open', event);
           },
           'on:war-close': (event: CustomEvent<WarWindowLifecycleDetail>) => {
+            if (event.target !== event.currentTarget) return;
             emit('close', event);
           },
           'on:war-open-change': (
             event: CustomEvent<WarWindowOpenChangeDetail>,
           ) => {
+            if (event.target !== event.currentTarget) return;
             emit('open-change', event);
             // Ignore events of nested elements and cancelled changes.
             if (event.target !== event.currentTarget || event.defaultPrevented)

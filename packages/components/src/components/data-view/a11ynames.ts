@@ -118,41 +118,7 @@ export function syncNames(host: NameHost): void {
   const options = host.a11y;
   const root = host.shadowRoot;
   if (!options || !root) return;
-  const container = root.querySelector<HTMLElement>('[data-war-container]');
-  if (container) {
-    const messages = options.messages ?? {};
-    if (options.labelledBy) {
-      container.setAttribute('aria-labelledby', options.labelledBy);
-      container.removeAttribute('aria-label');
-    } else {
-      container.removeAttribute('aria-labelledby');
-      container.setAttribute(
-        'aria-label',
-        options.label ?? messages[DEFAULT_VIEW_NAME] ?? DEFAULT_VIEW_NAME,
-      );
-    }
-    if (options.describedBy)
-      container.setAttribute('aria-describedby', options.describedBy);
-    if (!options.label && !options.labelledBy && options.warnings !== false) {
-      if (!warned.has(host)) {
-        warned.add(host);
-        console.warn(
-          'WarDataView: the view has no explicit accessible name. Set a11y.label or a11y.labelledBy.',
-        );
-      }
-    }
-  }
-  const messages = options.messages;
-  if (messages)
-    for (const el of root.querySelectorAll<HTMLElement>('[aria-label]')) {
-      if (el === container) continue;
-      const original = originals.get(el) ?? el.getAttribute('aria-label')!;
-      originals.set(el, original);
-      const next = messages[original];
-      if (next !== undefined) el.setAttribute('aria-label', next);
-      else el.setAttribute('aria-label', original);
-    }
-  const keys = host.visibleKeys();
+  const keys = computeContainer(root, options, host);
   for (const row of root.querySelectorAll<HTMLElement>('[data-war-row]')) {
     const raw = row.getAttribute('data-key');
     const at = keys.findIndex((key) => String(key) === raw);
@@ -174,6 +140,46 @@ const nameOf = (el: HTMLElement): string =>
     el.textContent ??
     ''
   ).trim();
+
+/** Computes container for syncNames. */
+function computeContainer(root: ShadowRoot, options: WarDataViewA11y, host: NameHost) {
+  const container = root.querySelector<HTMLElement>('[data-war-container]');
+  if (container) {
+    const messages = options.messages ?? {};
+    if (options.labelledBy) {
+      container.setAttribute('aria-labelledby', options.labelledBy);
+      container.removeAttribute('aria-label');
+    } else {
+      container.removeAttribute('aria-labelledby');
+      container.setAttribute(
+        'aria-label',
+        options.label ?? messages[DEFAULT_VIEW_NAME] ?? DEFAULT_VIEW_NAME
+      );
+    }
+    if (options.describedBy)
+      container.setAttribute('aria-describedby', options.describedBy);
+    if (!options.label && !options.labelledBy && options.warnings !== false) {
+      if (!warned.has(host)) {
+        warned.add(host);
+        console.warn(
+          'WarDataView: the view has no explicit accessible name. Set a11y.label or a11y.labelledBy.'
+        );
+      }
+    }
+  }
+  const messages = options.messages;
+  if (messages)
+    for (const el of root.querySelectorAll<HTMLElement>('[aria-label]')) {
+      if (el === container) continue;
+      const original = originals.get(el) ?? el.getAttribute('aria-label')!;
+      originals.set(el, original);
+      const next = messages[original];
+      if (next !== undefined) el.setAttribute('aria-label', next);
+      else el.setAttribute('aria-label', original);
+    }
+  const keys = host.visibleKeys();
+  return keys;
+}
 
 /** Lists accessibility naming problems of the rendered controls. */
 export function auditNames(host: NameHost): string[] {

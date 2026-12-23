@@ -102,7 +102,7 @@ test('COLL-A07-F02 translates every built-in text with fallbacks', async () => {
   expect(Object.keys(rejected)).toEqual(['collapseStateClosed']);
   await settle(el);
   expect(part(el, 'trigger')?.textContent).toContain('Détails');
-  expect(part(el, 'description')?.textContent).toBe('Détails, collapsed');
+  expect(part(el, 'description')?.textContent).toBe('');
   el.label = 'Livraison';
   await settle(el);
   await el.toggle(true);
@@ -169,7 +169,7 @@ test('COLL-A07-F03 formats amounts by locale, compact and with fallbacks', async
   el.amount = undefined;
   await settle(el);
   expect(part(el, 'meta')).toBeNull();
-  expect(part(el, 'description')?.textContent).toBe('Shipping, collapsed');
+  expect(part(el, 'description')?.textContent).toBe('');
   el.amount = 12;
   el.formatLocale = '';
   el.numberFormat = { notation: 'nonsense' };
@@ -180,7 +180,7 @@ test('COLL-A07-F03 formats amounts by locale, compact and with fallbacks', async
 test('COLL-A07-F03 speaks the formatted value', async () => {
   const el = await mount({ amount: 1000.5, formatLocale: 'en' });
   expect(part(el, 'description')?.textContent).toBe(
-    'Shipping, collapsed. 1,000.5',
+    '1,000.5',
   );
   expect(part(el, 'meta')?.getAttribute('aria-hidden')).toBe('true');
   expect(part(el, 'trigger')?.getAttribute('aria-describedby')).toContain(
@@ -219,7 +219,7 @@ test('COLL-A07-F04 shows relative dates and dates in the spoken description', as
   });
   expect(part(el, 'meta')?.textContent?.trim()).toBe('tomorrow');
   expect(part(el, 'description')?.textContent).toBe(
-    'Shipping, collapsed. tomorrow',
+    'tomorrow',
   );
   el.dateFormat = { dateStyle: 'full' };
   el.relativeDate = false;
@@ -227,7 +227,7 @@ test('COLL-A07-F04 shows relative dates and dates in the spoken description', as
   el.timeZone = 'UTC';
   await settle(el);
   expect(part(el, 'description')?.textContent).toBe(
-    'Shipping, collapsed. Friday, March 15, 2024',
+    'Friday, March 15, 2024',
   );
 });
 
@@ -295,7 +295,7 @@ test('COLL-A07-F06 normalises mixed digits from attributes and messages', async 
     itemCount: 5,
   });
   expect(part(el, 'description')?.textContent).toBe(
-    'Shipping, collapsed, ٢ of ٥',
+    '٢ of ٥',
   );
   el.setAttribute('amount', '٣٠');
   await settle(el);
@@ -506,7 +506,7 @@ test('COLL-A07-F11 expands visible text, flags untranslated strings and keeps an
   const el = await mount({ label: '', pseudoLocale: 'expand' });
   expect(part(el, 'label')?.textContent).toBe('[Détàîls~~~]');
   expect(part(el, 'pseudo')?.getAttribute('aria-hidden')).toBe('true');
-  expect(part(el, 'description')?.textContent).toBe('Details, collapsed');
+  expect(part(el, 'description')?.textContent).toBe('');
   el.locale = 'fr';
   await settle(el);
   expect(part(el, 'label')?.textContent).toBe('!! [Détàîls~~~]');

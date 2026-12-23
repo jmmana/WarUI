@@ -2,7 +2,11 @@
  * BottomSheet pointer/touch drag gestures, scroll handoff, velocity settle and rubber-band resistance.
  * Roadmap IDs: BSHT-A03-F01, BSHT-A03-F02, BSHT-A03-F03, BSHT-A03-F04, BSHT-A03-F05.
  */
-import { resist, settleDetent, velocityOf } from '../sheet-geometry.js';
+import {
+  computeResistance as resist,
+  computeSettleDetent as settleDetent,
+  computeVelocity as velocityOf,
+} from '../sheet-drag-math.js';
 import type {
   WarBottomSheet,
   WarBottomSheetDragDetail,
@@ -105,17 +109,8 @@ export function startGesture(
   return true;
 }
 
-export function moveGesture(
-  host: WarBottomSheet,
-  x: number,
-  y: number,
-  time: number,
-): boolean {
-  const self = internal(host);
-  const gesture = self.gesture;
-  if (!gesture) return false;
-  const dx = x - gesture.x;
-  const dy = y - gesture.y;
+/** Resolves a pending drag gesture into horizontal or vertical mode once slop is crossed. */
+function resolvePendingGesture(host: WarBottomSheet, self: BottomSheetInternals, gesture: SheetGesture, dx: number, dy: number): boolean {
   if (gesture.mode === 'pending') {
     if (Math.hypot(dx, dy) < profileFor(host, gesture.type).slop) return false;
     const horizontal = Math.abs(dx) > Math.abs(dy);
@@ -154,6 +149,22 @@ export function moveGesture(
       target: host.snapPoint,
     });
   }
+  return true;
+}
+
+/** Handles move gesture. */
+export function applyGestureMove(
+  host: WarBottomSheet,
+  x: number,
+  y: number,
+  time: number,
+): boolean {
+  const self = internal(host);
+  const gesture = self.gesture;
+  if (!gesture) return false;
+  const dx = x - gesture.x;
+  const dy = y - gesture.y;
+  if (!resolvePendingGesture(host, self, gesture, dx, dy)) return false;
   if (gesture.mode === 'horizontal') {
     const sign = self.direction === 'rtl' ? -1 : 1;
     const forward = Math.max(0, dx * sign);
@@ -185,20 +196,8 @@ export function moveGesture(
   return true;
 }
 
-export function endGesture(
-  host: WarBottomSheet,
-  time: number,
-  cancelled: boolean,
-): void {
-  const self = internal(host);
-  const gesture = self.gesture;
-  self.gesture = null;
-  if (!gesture || gesture.mode === 'pending') return;
-  if (cancelled) {
-    self.rest(true);
-    return;
-  }
-  const velocity = velocityOf(gesture.samples, time, host.velocityWindow);
+/** Completes a horizontal swipe gesture by dismissing or snapping back. */
+function handleHorizontalGesture(host: WarBottomSheet, self: BottomSheetInternals, gesture: SheetGesture, velocity: number): boolean {
   if (gesture.mode === 'horizontal') {
     const width = self.surface?.offsetWidth || self.hostSize.width;
     const away =
@@ -209,10 +208,29 @@ export function endGesture(
       velocity,
       target: away ? null : host.snapPoint,
     });
-    if (away && host.dismissible) void self.request(false, 'drag', 'user');
-    else self.rest(true);
+    if (away && host.dismissible) void self.handleValue(false, 'drag', 'user');
+    else self.applyRest(true);
+    return true;
+  }
+  return false;
+}
+
+/** Handles end gesture. */
+export function handleGestureEnd(
+  host: WarBottomSheet,
+  time: number,
+  cancelled: boolean,
+): void {
+  const self = internal(host);
+  const gesture = self.gesture;
+  self.gesture = null;
+  if (!gesture || gesture.mode === 'pending') return;
+  if (cancelled) {
+    self.applyRest(true);
     return;
   }
+  const velocity = velocityOf(gesture.samples, time, host.velocityWindow);
+  if (handleHorizontalGesture(host, self, gesture, velocity)) return;
   const target = settleDetent({
     detents: self.resolved,
     start: host.snapPoint,
@@ -233,10 +251,25 @@ export function endGesture(
   root?.removeAttribute('data-dragging');
   void self.surface?.offsetWidth;
   if (target === null) {
-    void self.request(false, 'drag', 'user');
+    void self.handleValue(false, 'drag', 'user');
     return;
   }
   const detent = self.resolved.find((entry) => entry.id === target);
-  self.rest(true);
-  if (detent && detent.id !== host.snapPoint) self.proposeSnap(detent);
+  self.applyRest(true);
+  if (detent && detent.id !== host.snapPoint) self.applyProposeSnap(detent);
 }
+
+/** Keeps the original public name moveGesture as an alias of applyGestureMove. */
+export { applyGestureMove as moveGesture };
+
+/** Keeps the original public name endGesture as an alias of handleGestureEnd. */
+export { handleGestureEnd as endGesture };
+
+export {
+  handlePointerDown,
+  handlePointerMove,
+  handlePointerEnd,
+  handleTouchStart,
+  handleTouchMove,
+  handleTouchEnd,
+} from '../sheet-gesture-events.js';

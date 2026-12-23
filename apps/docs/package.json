@@ -4,9 +4,9 @@
   "type": "module",
   "scripts": {
     "test": "vitest run --config ../../vitest.config.ts --project docs --maxWorkers=2",
-    "build": "node scripts/measure-bundles.mjs && node scripts/astro.mjs build && node scripts/write-redirects.mjs && vite build --config ../../tools/wrapper-gen/vite.empty-state.config.ts && vite build --config ../../tools/wrapper-gen/vite.collapse.config.ts",
+    "build": "node ../../scripts/function-catalog/generate.mjs --site --quiet && node scripts/measure-bundles.mjs && node scripts/astro.mjs build && node scripts/write-redirects.mjs && vite build --config ../../tools/wrapper-gen/vite.empty-state.config.ts && vite build --config ../../tools/wrapper-gen/vite.collapse.config.ts && node scripts/check-dist-size.mjs",
     "preview": "node scripts/astro.mjs preview",
-    "dev": "node scripts/astro.mjs dev"
+    "dev": "node scripts/prepare-dev.mjs && node scripts/astro.mjs dev"
   },
   "dependencies": {
     "@angular/compiler": "22.3.0",
@@ -30,6 +30,7 @@
   "devDependencies": {
     "esbuild": "0.28.2",
     "formik": "^2.4.9",
+    "pdfjs-dist": "^6.5.438",
     "react-hook-form": "^7.93.0",
     "vee-validate": "^4.15.1"
   }

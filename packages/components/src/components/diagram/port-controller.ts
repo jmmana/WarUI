@@ -23,44 +23,14 @@ import {
 } from '@warlockcode/warui-core/diagram/model';
 import { type TPoint } from '@warlockcode/warui-core/diagram/transform';
 import type { TransformHost } from './transform-controller.js';
-
-/** Port options, set as `transformOptions.ports`. Ports render only when this object exists. */
-export interface DiagramPortOptions {
-  /** Default visibility for ports that set none. */
-  visibility?: 'always' | 'hover' | 'selected' | 'connecting' | 'hidden';
-  showLabels?: boolean;
-  /** Dragging from a port creates connectors. */
-  connect?: boolean;
-  /** Distance in model units within which a drag snaps to a port. */
-  magnetRadius?: number;
-  /** Highlight valid and invalid targets while dragging. */
-  highlightTargets?: boolean;
-  validate?: (from: PortRef, to: PortRef) => string | undefined;
-  /** Keyboard: P on a selected node walks its ports; Enter starts and completes a connection. */
-  keyboard?: boolean;
-  /** Spread connectors that share a port sideways. */
-  fan?: boolean;
-  /** Custom port drawing; return an SVG template centred on (0, 0). */
-  render?: (port: DiagramPort, node: DiagramNode) => TemplateResult;
-  /** What to do with connectors of a removed port. */
-  removePolicy?: 'remove' | 'block';
-  /** Shift+drag from a connected port moves that connector's end; `allowDetachToFloating` lets a drop on empty canvas detach it. */
-  reconnect?: { allowDetachToFloating?: boolean };
-  /** Dropping a connection on a node boundary creates a port there; unused dynamic ports are removed with their last connector. */
-  dynamicPorts?: boolean;
-  /** Simplify ports at low zoom (`simple` draws bare dots without labels, `hidden` draws none). */
-  levelOfDetail?: { simple?: number; hidden?: number };
-  /** Use a spatial index for snapping once the diagram has more nodes than this. Default 200. */
-  spatialIndexThreshold?: number;
-}
-
+import type { DiagramPortOptions } from './port-options.js';
+import { portShape } from './port-shape.js';
+export type { DiagramPortOptions } from './port-options.js';
 type Connect = {
   pointerId: number; from: PortRef; to: TPoint; target?: PortRef; reason?: string; moved: boolean;
   reconnect?: { connector: DiagramConnector; end: 'source' | 'target' };
   dynamicNode?: DiagramNode;
 };
-
-const SHAPE_SIZE = 8;
 
 export class DiagramPortController {
   options: DiagramPortOptions | undefined;
@@ -152,7 +122,7 @@ export class DiagramPortController {
     if (!c || c.pointerId !== event.pointerId) return false;
     this.connect = undefined;
     if (c.reconnect) {
-      this.finishReconnect(c);
+      this.handleFinishReconnect(c);
     } else if (!c.moved) {
       this.host.emitTransform('port-click', { nodeId: c.from.node.id, portId: c.from.port.id });
     } else if (c.target && !c.reason) {
@@ -161,7 +131,7 @@ export class DiagramPortController {
     } else if (c.dynamicNode) {
       const at = c.to;
       const port = diagramDynamicPort(c.dynamicNode, at, `dyn-${this.host.model.connectors.length + 1}-${Math.round(at.x)}-${Math.round(at.y)}`);
-      this.host.record();
+      this.host.setSnapshot();
       this.host.model.updateNode(c.dynamicNode.id, { ports: [...(c.dynamicNode.ports ?? []), port] });
       const node = this.host.model.getNode(c.dynamicNode.id);
       const to = node && this.ref(node.id, port.id);
@@ -178,7 +148,7 @@ export class DiagramPortController {
     return true;
   }
 
-  private finishReconnect(c: Connect): void {
+  private handleFinishReconnect(c: Connect): void {
     const r = c.reconnect!;
     const plan = c.target && !c.reason
       ? diagramPlanReconnect(this.host.model.connectors, r.connector.id, r.end, { nodeId: c.target.node.id, portId: c.target.port.id })
@@ -189,7 +159,7 @@ export class DiagramPortController {
       this.host.emitTransform('reconnect-cancel', { id: r.connector.id, reason: plan.reason });
       return;
     }
-    this.host.record();
+    this.host.setSnapshot();
     this.host.model.removeConnector(r.connector.id);
     this.host.model.addConnector(plan.connector);
     this.pruneDynamic();
@@ -209,7 +179,7 @@ export class DiagramPortController {
 
   private createConnector(s: PortRef, t: PortRef): void {
     const id = `${s.node.id}.${s.port.id}->${t.node.id}.${t.port.id}`;
-    this.host.record();
+    this.host.setSnapshot();
     this.host.model.addConnector({ id, source: { nodeId: s.node.id, portId: s.port.id }, target: { nodeId: t.node.id, portId: t.port.id } });
     this.host.emitTransform('port-connect', { id, source: { nodeId: s.node.id, portId: s.port.id }, target: { nodeId: t.node.id, portId: t.port.id } });
     this.host.announce(`Connected ${portAccessibleName(s.node, s.port, this.host.model.connectors)} to ${t.port.label ?? t.port.id}`);
@@ -251,7 +221,7 @@ export class DiagramPortController {
   addPort(nodeId: string, port: DiagramPort): boolean {
     const node = this.host.model.getNode(nodeId);
     if (!node || node.ports?.some((p) => p.id === port.id)) return false;
-    this.host.record();
+    this.host.setSnapshot();
     this.host.model.updateNode(nodeId, { ports: [...(node.ports ?? []), port] });
     this.host.emitTransform('port-add', { nodeId, port });
     this.host.requestUpdate();
@@ -261,7 +231,7 @@ export class DiagramPortController {
   updatePort(nodeId: string, portId: string, patch: Partial<Omit<DiagramPort, 'id'>>): boolean {
     const node = this.host.model.getNode(nodeId);
     if (!node?.ports?.some((p) => p.id === portId)) return false;
-    this.host.record();
+    this.host.setSnapshot();
     this.host.model.updateNode(nodeId, { ports: node.ports.map((p) => (p.id === portId ? { ...p, ...patch } : p)) });
     this.host.emitTransform('port-update', { nodeId, portId, patch });
     this.host.requestUpdate();
@@ -274,7 +244,7 @@ export class DiagramPortController {
     if (!node?.ports?.some((p) => p.id === portId)) return false;
     const attached = this.host.model.connectors.filter((c) => (c.source.nodeId === nodeId && c.source.portId === portId) || (c.target.nodeId === nodeId && c.target.portId === portId));
     if (attached.length && this.options?.removePolicy === 'block') return false;
-    this.host.record();
+    this.host.setSnapshot();
     for (const c of attached) this.host.model.removeConnector(c.id);
     this.host.model.updateNode(nodeId, { ports: node.ports.filter((p) => p.id !== portId) });
     this.host.emitTransform('port-remove', { nodeId, portId, removedConnectors: attached.map((c) => c.id) });
@@ -291,13 +261,6 @@ export class DiagramPortController {
     return this.connect !== undefined || this.kb !== undefined;
   }
 
-  private shape(port: DiagramPort): TemplateResult {
-    const r = (port.size ?? SHAPE_SIZE) / 2;
-    if (port.shape === 'square') return svg`<rect x=${-r} y=${-r} width=${r * 2} height=${r * 2}></rect>`;
-    if (port.shape === 'diamond') return svg`<polygon points=${`0,${-r} ${r},0 0,${r} ${-r},0`}></polygon>`;
-    if (port.shape === 'triangle') return svg`<polygon points=${`0,${-r} ${r},${r} ${-r},${r}`}></polygon>`;
-    return svg`<circle r=${r}></circle>`;
-  }
 
   render(): TemplateResult[] {
     const o = this.options;
@@ -321,7 +284,7 @@ export class DiagramPortController {
         const full = port.maxConnections !== undefined && count >= port.maxConnections;
         const cls = `tf-port${state}${kbOn ? ' focused' : ''}${full ? ' full' : ''}${this.hoverPort === port.id ? ' hover' : ''} dir-${port.direction ?? 'bidirectional'}`;
         const label = port.label && o.showLabels !== false && detail === 'full' ? svg`<text class="tf-port-label" x=${port.side === 'left' ? -8 : 8} y="3" text-anchor=${port.side === 'left' ? 'end' : 'start'}>${port.label}</text>` : '';
-        return svg`<g class=${cls} part="port" data-node-id=${node.id} data-port-id=${port.id} data-side=${port.side ?? ''} role="button" aria-label=${portAccessibleName(node, port, conns)} transform=${`translate(${at.x} ${at.y})`}><circle class="tf-port-hit" r="12"></circle>${o.render ? o.render(port, node) : this.shape(port)}${label}</g>`;
+        return svg`<g class=${cls} part="port" data-node-id=${node.id} data-port-id=${port.id} data-side=${port.side ?? ''} role="button" aria-label=${portAccessibleName(node, port, conns)} transform=${`translate(${at.x} ${at.y})`}><circle class="tf-port-hit" r="12"></circle>${o.render ? o.render(port, node) : portShape(port)}${label}</g>`;
       })}</g>`);
     }
     if (this.connect) {

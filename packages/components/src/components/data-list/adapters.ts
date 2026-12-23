@@ -167,10 +167,48 @@ export function createRestAdapter(
   };
 }
 
+type GraphQLNames = { first: string; after: string; orderBy: string; filter: string };
+type GraphQLNode =
+  | {
+      edges?: ({ node?: unknown } | null)[];
+      pageInfo?: { endCursor?: unknown; hasNextPage?: boolean };
+    }
+  | unknown[]
+  | undefined;
+
+/** Builds the GraphQL variables from the data request. */
+function buildGraphQLVariables(names: GraphQLNames, request: WarDataListRequest) {
+  const variables: Record<string, unknown> = { [names.first]: request.count };
+  if (request.cursor !== undefined && request.cursor !== null)
+    variables[names.after] = request.cursor;
+  const sorts = sortParts(request.sort);
+  if (sorts.length) variables[names.orderBy] = request.sort;
+  if (request.filter !== undefined && request.filter !== '')
+    variables[names.filter] = request.filter;
+  return variables;
+}
+
+/** Converts a GraphQL connection node into a provider response. */
+function readGraphQLConnection(node: GraphQLNode, count: number, connectionPath: WarDataListGraphQLConfig['connectionPath']): WarDataListResponse {
+  if (Array.isArray(node))
+    return { items: node, hasMore: node.length >= count };
+  if (!node || !Array.isArray(node.edges))
+    throw new WarDataListMappingError(connectionPath);
+  const items = node.edges
+    .map((edge) => edge?.node)
+    .filter((entry) => entry !== null && entry !== undefined);
+  const info = node.pageInfo;
+  return {
+    items,
+    nextCursor: info?.endCursor,
+    hasMore: info?.hasNextPage ?? items.length >= count,
+  };
+}
+
 export function createGraphQLAdapter(
   config: WarDataListGraphQLConfig,
 ): WarDataListProvider {
-  const names = {
+  const names: GraphQLNames = {
     first: 'first',
     after: 'after',
     orderBy: 'orderBy',
@@ -178,13 +216,7 @@ export function createGraphQLAdapter(
     ...config.variablesMap,
   };
   return async (request): Promise<WarDataListResponse> => {
-    const variables: Record<string, unknown> = { [names.first]: request.count };
-    if (request.cursor !== undefined && request.cursor !== null)
-      variables[names.after] = request.cursor;
-    const sorts = sortParts(request.sort);
-    if (sorts.length) variables[names.orderBy] = request.sort;
-    if (request.filter !== undefined && request.filter !== '')
-      variables[names.filter] = request.filter;
+    const variables = buildGraphQLVariables(names, request);
     const doFetch = config.fetchImpl ?? fetch;
     const response = await doFetch(config.endpoint, {
       method: 'POST',
@@ -201,13 +233,7 @@ export function createGraphQLAdapter(
       data?: unknown;
       errors?: { message?: string }[];
     };
-    const node = read(body.data, config.connectionPath) as
-      | {
-          edges?: ({ node?: unknown } | null)[];
-          pageInfo?: { endCursor?: unknown; hasNextPage?: boolean };
-        }
-      | unknown[]
-      | undefined;
+    const node = read(body.data, config.connectionPath) as GraphQLNode;
     if (body.errors?.length) {
       const error = new Error(
         body.errors.map((entry) => entry.message ?? 'GraphQL error').join('; '),
@@ -217,18 +243,6 @@ export function createGraphQLAdapter(
       if (config.partialDataPolicy === 'keep') error.partial = node;
       throw error;
     }
-    if (Array.isArray(node))
-      return { items: node, hasMore: node.length >= request.count };
-    if (!node || !Array.isArray(node.edges))
-      throw new WarDataListMappingError(config.connectionPath);
-    const items = node.edges
-      .map((edge) => edge?.node)
-      .filter((entry) => entry !== null && entry !== undefined);
-    const info = node.pageInfo;
-    return {
-      items,
-      nextCursor: info?.endCursor,
-      hasMore: info?.hasNextPage ?? items.length >= request.count,
-    };
+    return readGraphQLConnection(node, request.count, config.connectionPath);
   };
 }

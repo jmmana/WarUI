@@ -2,6 +2,8 @@
 import { html, nothing } from 'lit';
 
 type Host = Record<string, any>;
+export { getMenuActions, setMenuPosition } from '../tabs-menu-actions.js';
+
 export function render(host: Host, hidden: any) {
   if (!host.menu) return nothing;
   const { type, value } = host.menu;

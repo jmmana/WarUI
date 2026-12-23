@@ -2,17 +2,17 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { make, q, qa, record, delay, until } from './pivot-grid-test-kit.js';
 import type { WarPivotGrid } from './war-pivot-grid.js';
 import {
-  buildCsv,
-  fileNameFor,
+  createCsv,
+  getFileName,
   type WarPivotGridExportRow,
   type WarPivotGridExportTable,
 } from './pivot-export.js';
 import {
-  buildPdf,
-  dateSerial,
-  pdfText,
-  placeSummaries,
-  zip,
+  createPdf,
+  computeDateSerial,
+  formatPdfText,
+  getPlacedSummaryRows,
+  createZip,
 } from './pivot-export-binary.js';
 import {
   chartDataOf,
@@ -184,7 +184,7 @@ test('F05 XLSX holds numbers, date serials and percent formats in a valid packag
   expect(xml).toMatch(/<c r="B\d+"[^>]*><v>[\d.]+/);
   expect(xml).not.toMatch(/<c r="B\d+"[^>]*t="inlineStr"[^>]*><is><t[^>]*>\d/);
   expect(files['xl/styles.xml']).toContain('0.0%');
-  expect(dateSerial(new Date(Date.UTC(1970, 0, 1)))).toBe(25569);
+  expect(computeDateSerial(new Date(Date.UTC(1970, 0, 1)))).toBe(25569);
   const t: WarPivotGridExportTable = {
     title: 't',
     headers: [['Day', 'v']],
@@ -207,10 +207,10 @@ test('F05 XLSX holds numbers, date serials and percent formats in a valid packag
     rtl: false,
     locale: 'en',
   };
-  const { buildXlsx } = await import('./pivot-export-binary.js');
-  const x = unzip(buildXlsx(t, {}).bytes);
+  const { createXlsx } = await import('./pivot-export-binary.js');
+  const x = unzip(createXlsx(t, {}).bytes);
   expect(x['xl/worksheets/sheet1.xml']).toContain(
-    String(dateSerial(new Date(Date.UTC(2024, 2, 1)))),
+    String(computeDateSerial(new Date(Date.UTC(2024, 2, 1)))),
   );
   expect(x['xl/styles.xml']).toContain('yyyy-mm-dd');
 });
@@ -250,12 +250,12 @@ test('F06 outline levels, collapsed rows kept hidden, summary position, indentat
     row('value', ['a', 'y']),
     row('subtotal', ['a']),
   ];
-  expect(placeSummaries(rows, 'above').map((r) => r.kind)).toEqual([
+  expect(getPlacedSummaryRows(rows, 'above').map((r) => r.kind)).toEqual([
     'subtotal',
     'value',
     'value',
   ]);
-  expect(placeSummaries(rows, 'below').map((r) => r.kind)).toEqual([
+  expect(getPlacedSummaryRows(rows, 'below').map((r) => r.kind)).toEqual([
     'value',
     'value',
     'subtotal',
@@ -379,7 +379,7 @@ test('F11 PDF page size, embedded text and font floor with column paging', async
     pdfOptions: { pageSize: 'letter', orientation: 'landscape' },
   });
   const r = await el.exportToPdf({ delivery: 'return' });
-  const src = pdfText(r.data as Uint8Array);
+  const src = formatPdfText(r.data as Uint8Array);
   expect(src.startsWith('%PDF-')).toBe(true);
   expect(src).toContain('/MediaBox [0 0 792 612]');
   expect(src).toContain('North');
@@ -406,7 +406,7 @@ test('F11 PDF page size, embedded text and font floor with column paging', async
     rtl: false,
     locale: 'en',
   };
-  const b = buildPdf(wide, {
+  const b = createPdf(wide, {
     fitMode: 'fitWidth',
     minFontSize: 7,
     fontSize: 9,
@@ -437,7 +437,7 @@ test('F12 repeated headers, page tokens, page order and kept groups', () => {
     rtl: false,
     locale: 'en',
   };
-  const p = buildPdf(t, {
+  const p = createPdf(t, {
     pageSize: 'a4',
     margins: 36,
     fontSize: 40,
@@ -450,7 +450,7 @@ test('F12 repeated headers, page tokens, page order and kept groups', () => {
     expect(page).toContain('Sum');
     expect(page).toContain(`T ${i + 1}/${p.pages}`);
   });
-  const k = buildPdf(t, { fontSize: 40, keepGroupsTogether: true });
+  const k = createPdf(t, { fontSize: 40, keepGroupsTogether: true });
   for (const page of k.pagesText) {
     const groups = new Set(page.filter((s) => /^g\d+$/.test(s)));
     for (const g of groups) expect(page.filter((s) => s === g).length).toBe(6);
@@ -465,12 +465,12 @@ test('F12 repeated headers, page tokens, page order and kept groups', () => {
       valueIdx: Array(30).fill(0),
     })),
   };
-  const a = buildPdf(wide, {
+  const a = createPdf(wide, {
     fontSize: 20,
     fitMode: 'actual',
     pageOrder: 'downThenOver',
   });
-  const b = buildPdf(wide, {
+  const b = createPdf(wide, {
     fontSize: 20,
     fitMode: 'actual',
     pageOrder: 'overThenDown',
@@ -563,7 +563,7 @@ test('F14 lifecycle hooks fire in order, cancel stops output, transforms reach t
 test('F15 file name templates, results and delivery modes', async () => {
   const day = new Date(Date.UTC(2025, 0, 2));
   expect(
-    fileNameFor(
+    getFileName(
       'csv',
       {
         fileNameTemplate: '{title}-{date}-{scope}.{format}',
@@ -806,7 +806,7 @@ test('F22 tagged PDF with alt text and locale, RTL XLSX flag', async () => {
     ...two,
     pdfOptions: { tagged: true, chartAltText: 'Revenue by region' },
   });
-  const src = pdfText(
+  const src = formatPdfText(
     (await el.exportToPdf({ delivery: 'return', locale: 'de-DE' }))
       .data as Uint8Array,
   );
@@ -822,7 +822,7 @@ test('F22 tagged PDF with alt text and locale, RTL XLSX flag', async () => {
   expect(rtl.xml).toContain('rightToLeft="1"');
   expect((await sheet(el)).xml).not.toContain('rightToLeft');
   expect(
-    buildCsv(
+    createCsv(
       {
         title: '',
         headers: [['a']],
@@ -839,6 +839,6 @@ test('F22 tagged PDF with alt text and locale, RTL XLSX flag', async () => {
     ),
   ).toBe('a');
   expect(
-    zip([{ name: 'a', data: new Uint8Array([1]) }]).length,
+    createZip([{ name: 'a', data: new Uint8Array([1]) }]).length,
   ).toBeGreaterThan(30);
 });

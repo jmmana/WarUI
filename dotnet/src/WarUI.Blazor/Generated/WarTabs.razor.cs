@@ -22,89 +22,6 @@ public partial class WarTabs : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public JsonElement? Items { get; set; }
-    [Parameter] public string? Value { get; set; }
-    [Parameter] public string? DefaultValue { get; set; }
-    [Parameter] public string? ValueField { get; set; }
-    [Parameter] public bool? Controlled { get; set; }
-    [Parameter] public string? Label { get; set; }
-    [Parameter] public string? Description { get; set; }
-    [Parameter] public string? Orientation { get; set; }
-    [Parameter] public string? Activation { get; set; }
-    [Parameter] public bool? Lazy { get; set; }
-    [Parameter] public string? Theme { get; set; }
-    [Parameter] public bool? FocusDisabled { get; set; }
-    [Parameter] public bool? Wrap { get; set; }
-    [Parameter] public JsonElement? Keymap { get; set; }
-    [Parameter] public double? BadgeMax { get; set; }
-    [Parameter] public string? IconPosition { get; set; }
-    [Parameter] public JsonElement? TabTemplate { get; set; }
-    [Parameter] public JsonElement? EmptyTemplate { get; set; }
-    [Parameter] public JsonElement? BeforeLeave { get; set; }
-    [Parameter] public JsonElement? SyncUrl { get; set; }
-    [Parameter] public string? UrlParam { get; set; }
-    [Parameter] public string? PersistKey { get; set; }
-    [Parameter] public double? PersistTtl { get; set; }
-    [Parameter] public bool? PersistState { get; set; }
-    [Parameter] public JsonElement? Storage { get; set; }
-    [Parameter] public bool? HashTarget { get; set; }
-    [Parameter] public bool? Controls { get; set; }
-    [Parameter] public bool? Loop { get; set; }
-    [Parameter] public bool? Shortcuts { get; set; }
-    [Parameter] public JsonElement? ShortcutKeys { get; set; }
-    [Parameter] public double? HistoryLimit { get; set; }
-    [Parameter] public string? Position { get; set; }
-    [Parameter] public bool? ScrollButtons { get; set; }
-    [Parameter] public string? Overflow { get; set; }
-    [Parameter] public double? MaxVisible { get; set; }
-    [Parameter] public string? Fill { get; set; }
-    [Parameter] public string? MinTabWidth { get; set; }
-    [Parameter] public string? ListWidth { get; set; }
-    [Parameter] public bool? Collapsed { get; set; }
-    [Parameter] public bool? Responsive { get; set; }
-    [Parameter] public JsonElement? Breakpoints { get; set; }
-    [Parameter] public string? Fallback { get; set; }
-    [Parameter] public string? Indicator { get; set; }
-    [Parameter] public string? Size { get; set; }
-    [Parameter] public string? Density { get; set; }
-    [Parameter] public string? Variant { get; set; }
-    [Parameter] public bool? Sticky { get; set; }
-    [Parameter] public double? OffsetTop { get; set; }
-    [Parameter] public string? Align { get; set; }
-    [Parameter] public bool? KeepAlive { get; set; }
-    [Parameter] public double? UnloadAfter { get; set; }
-    [Parameter] public string? Transition { get; set; }
-    [Parameter] public double? Duration { get; set; }
-    [Parameter] public string? PanelHeight { get; set; }
-    [Parameter] public bool? KeepScroll { get; set; }
-    [Parameter] public string? Preload { get; set; }
-    [Parameter] public double? PreloadLimit { get; set; }
-    [Parameter] public bool? Closable { get; set; }
-    [Parameter] public string? CloseSelect { get; set; }
-    [Parameter] public bool? Addable { get; set; }
-    [Parameter] public string? AddPosition { get; set; }
-    [Parameter] public double? MaxTabs { get; set; }
-    [Parameter] public bool? Reorderable { get; set; }
-    [Parameter] public bool? Renamable { get; set; }
-    [Parameter] public bool? UniqueNames { get; set; }
-    [Parameter] public bool? Detachable { get; set; }
-    [Parameter] public JsonElement? DetachHook { get; set; }
-    [Parameter] public bool? ContextMenu { get; set; }
-    [Parameter] public double? LongPress { get; set; }
-    [Parameter] public double? RecentLimit { get; set; }
-    [Parameter] public JsonElement? Groups { get; set; }
-    [Parameter] public JsonElement? ConfirmClose { get; set; }
-    [Parameter] public bool? Validate { get; set; }
-    [Parameter] public string? Mode { get; set; }
-    [Parameter] public bool? Linear { get; set; }
-    [Parameter] public JsonElement? Dirty { get; set; }
-    [Parameter] public bool? WarnUnsaved { get; set; }
-    [Parameter] public JsonElement? Permissions { get; set; }
-    [Parameter] public string? PermissionMode { get; set; }
-    [Parameter] public JsonElement? Pattern { get; set; }
-    [Parameter] public bool? Undoable { get; set; }
-    [Parameter] public bool? Debug { get; set; }
-    [Parameter] public bool? Announce { get; set; }
     [Parameter] public string? AnnounceLevel { get; set; }
     [Parameter] public string? TextAlternative { get; set; }
     [Parameter] public string? Motion { get; set; }
@@ -133,6 +50,90 @@ public partial class WarTabs : IAsyncDisposable
     [Parameter] public bool? Loading { get; set; }
     [Parameter] public JsonElement? Clock { get; set; }
     [Parameter] public bool? TestIds { get; set; }
+    [Parameter] public string? Preload { get; set; }
+    [Parameter] public double? PreloadLimit { get; set; }
+    [Parameter] public bool? Closable { get; set; }
+    [Parameter] public string? CloseSelect { get; set; }
+    [Parameter] public bool? Addable { get; set; }
+    [Parameter] public string? AddPosition { get; set; }
+    [Parameter] public double? MaxTabs { get; set; }
+    [Parameter] public bool? Reorderable { get; set; }
+    [Parameter] public bool? Renamable { get; set; }
+    [Parameter] public bool? UniqueNames { get; set; }
+    [Parameter] public bool? Detachable { get; set; }
+    [Parameter] public JsonElement? DetachHook { get; set; }
+    [Parameter] public bool? ContextMenu { get; set; }
+    [Parameter] public double? LongPress { get; set; }
+    [Parameter] public double? RecentLimit { get; set; }
+    [Parameter] public JsonElement? Groups { get; set; }
+    [Parameter] public JsonElement? ConfirmClose { get; set; }
+    [Parameter] public bool? Validate { get; set; }
+    [Parameter] public string? Mode { get; set; }
+    [Parameter] public bool? Linear { get; set; }
+    [Parameter] public JsonElement? Dirty { get; set; }
+    [Parameter] public bool? WarnUnsaved { get; set; }
+    [Parameter] public JsonElement? Permissions { get; set; }
+    [Parameter] public string? PermissionMode { get; set; }
+    [Parameter] public JsonElement? Pattern { get; set; }
+    [Parameter] public bool? Undoable { get; set; }
+    [Parameter] public bool? Debug { get; set; }
+    [Parameter] public bool? Announce { get; set; }
+    [Parameter] public bool? Loop { get; set; }
+    [Parameter] public bool? Shortcuts { get; set; }
+    [Parameter] public JsonElement? ShortcutKeys { get; set; }
+    [Parameter] public double? HistoryLimit { get; set; }
+    [Parameter] public string? Position { get; set; }
+    [Parameter] public bool? ScrollButtons { get; set; }
+    [Parameter] public string? Overflow { get; set; }
+    [Parameter] public double? MaxVisible { get; set; }
+    [Parameter] public string? Fill { get; set; }
+    [Parameter] public string? MinTabWidth { get; set; }
+    [Parameter] public string? ListWidth { get; set; }
+    [Parameter] public bool? Collapsed { get; set; }
+    [Parameter] public bool? Responsive { get; set; }
+    [Parameter] public JsonElement? Breakpoints { get; set; }
+    [Parameter] public string? Fallback { get; set; }
+    [Parameter] public string? Indicator { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public bool? Sticky { get; set; }
+    [Parameter] public double? OffsetTop { get; set; }
+    [Parameter] public string? Align { get; set; }
+    [Parameter] public bool? KeepAlive { get; set; }
+    [Parameter] public double? UnloadAfter { get; set; }
+    [Parameter] public string? Transition { get; set; }
+    [Parameter] public double? Duration { get; set; }
+    [Parameter] public string? PanelHeight { get; set; }
+    [Parameter] public bool? KeepScroll { get; set; }
+    [Parameter] public JsonElement? Items { get; set; }
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public string? DefaultValue { get; set; }
+    [Parameter] public string? ValueField { get; set; }
+    [Parameter] public bool? Controlled { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public string? Orientation { get; set; }
+    [Parameter] public string? Activation { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public bool? FocusDisabled { get; set; }
+    [Parameter] public bool? Wrap { get; set; }
+    [Parameter] public JsonElement? Keymap { get; set; }
+    [Parameter] public double? BadgeMax { get; set; }
+    [Parameter] public string? IconPosition { get; set; }
+    [Parameter] public JsonElement? TabTemplate { get; set; }
+    [Parameter] public JsonElement? EmptyTemplate { get; set; }
+    [Parameter] public bool? EmptyState { get; set; }
+    [Parameter] public JsonElement? BeforeLeave { get; set; }
+    [Parameter] public JsonElement? SyncUrl { get; set; }
+    [Parameter] public string? UrlParam { get; set; }
+    [Parameter] public string? PersistKey { get; set; }
+    [Parameter] public double? PersistTtl { get; set; }
+    [Parameter] public bool? PersistState { get; set; }
+    [Parameter] public JsonElement? Storage { get; set; }
+    [Parameter] public bool? HashTarget { get; set; }
+    [Parameter] public bool? Controls { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<string> OnValueChange { get; set; }
     [Parameter] public EventCallback<WarTabsPanelRenderDetail> OnPanelRender { get; set; }
@@ -152,26 +153,49 @@ public partial class WarTabs : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
-        ["value"] = Value,
-        ["default-value"] = DefaultValue,
-        ["value-field"] = ValueField,
-        ["controlled"] = Controlled,
-        ["label"] = Label,
-        ["description"] = Description,
-        ["orientation"] = Orientation,
-        ["activation"] = Activation,
-        ["lazy"] = Lazy,
-        ["theme"] = Theme,
-        ["focus-disabled"] = FocusDisabled,
-        ["wrap"] = Wrap,
-        ["badge-max"] = BadgeMax,
-        ["icon-position"] = IconPosition,
-        ["url-param"] = UrlParam,
-        ["persist-key"] = PersistKey,
-        ["persist-ttl"] = PersistTtl,
-        ["persist-state"] = PersistState,
-        ["hash-target"] = HashTarget,
-        ["controls"] = Controls,
+        ["announce-level"] = AnnounceLevel,
+        ["text-alternative"] = TextAlternative,
+        ["motion"] = Motion,
+        ["touch-targets"] = TouchTargets,
+        ["palette"] = Palette,
+        ["font-scale"] = FontScale,
+        ["locale"] = Locale,
+        ["numbering-system"] = NumberingSystem,
+        ["calendar"] = Calendar,
+        ["time-zone"] = TimeZone,
+        ["relative-dates"] = RelativeDates,
+        ["unit-system"] = UnitSystem,
+        ["sort-tabs"] = SortTabs,
+        ["abbreviate"] = Abbreviate,
+        ["pseudo-locale"] = PseudoLocale,
+        ["writing-mode"] = WritingMode,
+        ["max-rendered"] = MaxRendered,
+        ["animate-changes"] = AnimateChanges,
+        ["render-budget"] = RenderBudget,
+        ["loading"] = Loading,
+        ["test-ids"] = TestIds,
+        ["preload"] = Preload,
+        ["preload-limit"] = PreloadLimit,
+        ["closable"] = Closable,
+        ["close-select"] = CloseSelect,
+        ["addable"] = Addable,
+        ["add-position"] = AddPosition,
+        ["max-tabs"] = MaxTabs,
+        ["reorderable"] = Reorderable,
+        ["renamable"] = Renamable,
+        ["unique-names"] = UniqueNames,
+        ["detachable"] = Detachable,
+        ["context-menu"] = ContextMenu,
+        ["long-press"] = LongPress,
+        ["recent-limit"] = RecentLimit,
+        ["validate"] = Validate,
+        ["mode"] = Mode,
+        ["linear"] = Linear,
+        ["warn-unsaved"] = WarnUnsaved,
+        ["permission-mode"] = PermissionMode,
+        ["undoable"] = Undoable,
+        ["debug"] = Debug,
+        ["announce"] = Announce,
         ["loop"] = Loop,
         ["shortcuts"] = Shortcuts,
         ["history-limit"] = HistoryLimit,
@@ -198,49 +222,27 @@ public partial class WarTabs : IAsyncDisposable
         ["duration"] = Duration,
         ["panel-height"] = PanelHeight,
         ["keep-scroll"] = KeepScroll,
-        ["preload"] = Preload,
-        ["preload-limit"] = PreloadLimit,
-        ["closable"] = Closable,
-        ["close-select"] = CloseSelect,
-        ["addable"] = Addable,
-        ["add-position"] = AddPosition,
-        ["max-tabs"] = MaxTabs,
-        ["reorderable"] = Reorderable,
-        ["renamable"] = Renamable,
-        ["unique-names"] = UniqueNames,
-        ["detachable"] = Detachable,
-        ["context-menu"] = ContextMenu,
-        ["long-press"] = LongPress,
-        ["recent-limit"] = RecentLimit,
-        ["validate"] = Validate,
-        ["mode"] = Mode,
-        ["linear"] = Linear,
-        ["warn-unsaved"] = WarnUnsaved,
-        ["permission-mode"] = PermissionMode,
-        ["undoable"] = Undoable,
-        ["debug"] = Debug,
-        ["announce"] = Announce,
-        ["announce-level"] = AnnounceLevel,
-        ["text-alternative"] = TextAlternative,
-        ["motion"] = Motion,
-        ["touch-targets"] = TouchTargets,
-        ["palette"] = Palette,
-        ["font-scale"] = FontScale,
-        ["locale"] = Locale,
-        ["numbering-system"] = NumberingSystem,
-        ["calendar"] = Calendar,
-        ["time-zone"] = TimeZone,
-        ["relative-dates"] = RelativeDates,
-        ["unit-system"] = UnitSystem,
-        ["sort-tabs"] = SortTabs,
-        ["abbreviate"] = Abbreviate,
-        ["pseudo-locale"] = PseudoLocale,
-        ["writing-mode"] = WritingMode,
-        ["max-rendered"] = MaxRendered,
-        ["animate-changes"] = AnimateChanges,
-        ["render-budget"] = RenderBudget,
-        ["loading"] = Loading,
-        ["test-ids"] = TestIds,
+        ["value"] = Value,
+        ["default-value"] = DefaultValue,
+        ["value-field"] = ValueField,
+        ["controlled"] = Controlled,
+        ["label"] = Label,
+        ["description"] = Description,
+        ["orientation"] = Orientation,
+        ["activation"] = Activation,
+        ["lazy"] = Lazy,
+        ["theme"] = Theme,
+        ["focus-disabled"] = FocusDisabled,
+        ["wrap"] = Wrap,
+        ["badge-max"] = BadgeMax,
+        ["icon-position"] = IconPosition,
+        ["empty-state"] = EmptyState,
+        ["url-param"] = UrlParam,
+        ["persist-key"] = PersistKey,
+        ["persist-ttl"] = PersistTtl,
+        ["persist-state"] = PersistState,
+        ["hash-target"] = HashTarget,
+        ["controls"] = Controls,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -266,89 +268,6 @@ public partial class WarTabs : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["items"] = Items,
-            ["value"] = Value,
-            ["defaultValue"] = DefaultValue,
-            ["valueField"] = ValueField,
-            ["controlled"] = Controlled,
-            ["label"] = Label,
-            ["description"] = Description,
-            ["orientation"] = Orientation,
-            ["activation"] = Activation,
-            ["lazy"] = Lazy,
-            ["theme"] = Theme,
-            ["focusDisabled"] = FocusDisabled,
-            ["wrap"] = Wrap,
-            ["keymap"] = Keymap,
-            ["badgeMax"] = BadgeMax,
-            ["iconPosition"] = IconPosition,
-            ["tabTemplate"] = TabTemplate,
-            ["emptyTemplate"] = EmptyTemplate,
-            ["beforeLeave"] = BeforeLeave,
-            ["syncUrl"] = SyncUrl,
-            ["urlParam"] = UrlParam,
-            ["persistKey"] = PersistKey,
-            ["persistTtl"] = PersistTtl,
-            ["persistState"] = PersistState,
-            ["storage"] = Storage,
-            ["hashTarget"] = HashTarget,
-            ["controls"] = Controls,
-            ["loop"] = Loop,
-            ["shortcuts"] = Shortcuts,
-            ["shortcutKeys"] = ShortcutKeys,
-            ["historyLimit"] = HistoryLimit,
-            ["position"] = Position,
-            ["scrollButtons"] = ScrollButtons,
-            ["overflow"] = Overflow,
-            ["maxVisible"] = MaxVisible,
-            ["fill"] = Fill,
-            ["minTabWidth"] = MinTabWidth,
-            ["listWidth"] = ListWidth,
-            ["collapsed"] = Collapsed,
-            ["responsive"] = Responsive,
-            ["breakpoints"] = Breakpoints,
-            ["fallback"] = Fallback,
-            ["indicator"] = Indicator,
-            ["size"] = Size,
-            ["density"] = Density,
-            ["variant"] = Variant,
-            ["sticky"] = Sticky,
-            ["offsetTop"] = OffsetTop,
-            ["align"] = Align,
-            ["keepAlive"] = KeepAlive,
-            ["unloadAfter"] = UnloadAfter,
-            ["transition"] = Transition,
-            ["duration"] = Duration,
-            ["panelHeight"] = PanelHeight,
-            ["keepScroll"] = KeepScroll,
-            ["preload"] = Preload,
-            ["preloadLimit"] = PreloadLimit,
-            ["closable"] = Closable,
-            ["closeSelect"] = CloseSelect,
-            ["addable"] = Addable,
-            ["addPosition"] = AddPosition,
-            ["maxTabs"] = MaxTabs,
-            ["reorderable"] = Reorderable,
-            ["renamable"] = Renamable,
-            ["uniqueNames"] = UniqueNames,
-            ["detachable"] = Detachable,
-            ["detachHook"] = DetachHook,
-            ["contextMenu"] = ContextMenu,
-            ["longPress"] = LongPress,
-            ["recentLimit"] = RecentLimit,
-            ["groups"] = Groups,
-            ["confirmClose"] = ConfirmClose,
-            ["validate"] = Validate,
-            ["mode"] = Mode,
-            ["linear"] = Linear,
-            ["dirty"] = Dirty,
-            ["warnUnsaved"] = WarnUnsaved,
-            ["permissions"] = Permissions,
-            ["permissionMode"] = PermissionMode,
-            ["pattern"] = Pattern,
-            ["undoable"] = Undoable,
-            ["debug"] = Debug,
-            ["announce"] = Announce,
             ["announceLevel"] = AnnounceLevel,
             ["textAlternative"] = TextAlternative,
             ["motion"] = Motion,
@@ -377,6 +296,90 @@ public partial class WarTabs : IAsyncDisposable
             ["loading"] = Loading,
             ["clock"] = Clock,
             ["testIds"] = TestIds,
+            ["preload"] = Preload,
+            ["preloadLimit"] = PreloadLimit,
+            ["closable"] = Closable,
+            ["closeSelect"] = CloseSelect,
+            ["addable"] = Addable,
+            ["addPosition"] = AddPosition,
+            ["maxTabs"] = MaxTabs,
+            ["reorderable"] = Reorderable,
+            ["renamable"] = Renamable,
+            ["uniqueNames"] = UniqueNames,
+            ["detachable"] = Detachable,
+            ["detachHook"] = DetachHook,
+            ["contextMenu"] = ContextMenu,
+            ["longPress"] = LongPress,
+            ["recentLimit"] = RecentLimit,
+            ["groups"] = Groups,
+            ["confirmClose"] = ConfirmClose,
+            ["validate"] = Validate,
+            ["mode"] = Mode,
+            ["linear"] = Linear,
+            ["dirty"] = Dirty,
+            ["warnUnsaved"] = WarnUnsaved,
+            ["permissions"] = Permissions,
+            ["permissionMode"] = PermissionMode,
+            ["pattern"] = Pattern,
+            ["undoable"] = Undoable,
+            ["debug"] = Debug,
+            ["announce"] = Announce,
+            ["loop"] = Loop,
+            ["shortcuts"] = Shortcuts,
+            ["shortcutKeys"] = ShortcutKeys,
+            ["historyLimit"] = HistoryLimit,
+            ["position"] = Position,
+            ["scrollButtons"] = ScrollButtons,
+            ["overflow"] = Overflow,
+            ["maxVisible"] = MaxVisible,
+            ["fill"] = Fill,
+            ["minTabWidth"] = MinTabWidth,
+            ["listWidth"] = ListWidth,
+            ["collapsed"] = Collapsed,
+            ["responsive"] = Responsive,
+            ["breakpoints"] = Breakpoints,
+            ["fallback"] = Fallback,
+            ["indicator"] = Indicator,
+            ["size"] = Size,
+            ["density"] = Density,
+            ["variant"] = Variant,
+            ["sticky"] = Sticky,
+            ["offsetTop"] = OffsetTop,
+            ["align"] = Align,
+            ["keepAlive"] = KeepAlive,
+            ["unloadAfter"] = UnloadAfter,
+            ["transition"] = Transition,
+            ["duration"] = Duration,
+            ["panelHeight"] = PanelHeight,
+            ["keepScroll"] = KeepScroll,
+            ["items"] = Items,
+            ["value"] = Value,
+            ["defaultValue"] = DefaultValue,
+            ["valueField"] = ValueField,
+            ["controlled"] = Controlled,
+            ["label"] = Label,
+            ["description"] = Description,
+            ["orientation"] = Orientation,
+            ["activation"] = Activation,
+            ["lazy"] = Lazy,
+            ["theme"] = Theme,
+            ["focusDisabled"] = FocusDisabled,
+            ["wrap"] = Wrap,
+            ["keymap"] = Keymap,
+            ["badgeMax"] = BadgeMax,
+            ["iconPosition"] = IconPosition,
+            ["tabTemplate"] = TabTemplate,
+            ["emptyTemplate"] = EmptyTemplate,
+            ["emptyState"] = EmptyState,
+            ["beforeLeave"] = BeforeLeave,
+            ["syncUrl"] = SyncUrl,
+            ["urlParam"] = UrlParam,
+            ["persistKey"] = PersistKey,
+            ["persistTtl"] = PersistTtl,
+            ["persistState"] = PersistState,
+            ["storage"] = Storage,
+            ["hashTarget"] = HashTarget,
+            ["controls"] = Controls,
         });
     }
 

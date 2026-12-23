@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   ChatMessage,
   WarChatExtraMessages,
@@ -76,32 +77,19 @@ export class WarChatHistory {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const messages = this.messages();
-      if (messages !== undefined) control.messages = messages;
-      const renderRow = this.renderRow();
-      if (renderRow !== undefined) control.renderRow = renderRow;
-      const storeKey = this.storeKey();
-      if (storeKey !== undefined) control.storeKey = storeKey;
-      const estimate = this.estimate();
-      if (estimate !== undefined) control.estimate = estimate;
-      const overscan = this.overscan();
-      if (overscan !== undefined) control.overscan = overscan;
-      const lastReadId = this.lastReadId();
-      if (lastReadId !== undefined) control.lastReadId = lastReadId;
-      const hasOlder = this.hasOlder();
-      if (hasOlder !== undefined) control.hasOlder = hasOlder;
-      const loadingOlder = this.loadingOlder();
-      if (loadingOlder !== undefined) control.loadingOlder = loadingOlder;
-      const storage = this.storage();
-      if (storage !== undefined) control.storage = storage;
-      const win = this.win();
-      if (win !== undefined) control.win = win;
-      const highlight = this.highlight();
-      if (highlight !== undefined) control.highlight = highlight;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const labels = this.labels();
-      if (labels !== undefined) control.labels = labels;
+      syncProp(control, 'messages', this.messages());
+      syncProp(control, 'renderRow', this.renderRow());
+      syncProp(control, 'storeKey', this.storeKey());
+      syncProp(control, 'estimate', this.estimate());
+      syncProp(control, 'overscan', this.overscan());
+      syncProp(control, 'lastReadId', this.lastReadId());
+      syncProp(control, 'hasOlder', this.hasOlder());
+      syncProp(control, 'loadingOlder', this.loadingOlder());
+      syncProp(control, 'storage', this.storage());
+      syncProp(control, 'win', this.win());
+      syncProp(control, 'highlight', this.highlight());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'labels', this.labels());
     });
   }
 

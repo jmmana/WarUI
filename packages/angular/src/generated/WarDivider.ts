@@ -8,12 +8,76 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 
 type NativeElement = HTMLElement & {
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  sampling?: string;
+  windowStart?: number;
+  animateUpdates?: boolean;
+  clock?: {
+    now(): number;
+    setTimeout(callback: () => void, delay?: number): number;
+    clearTimeout(handle: number | undefined): void;
+  };
+  itemsProvider?:
+    | (() =>
+        | readonly (
+            string | { label?: string; tone?: string; hidden?: boolean }
+          )[]
+        | Promise<
+            readonly (
+              string | { label?: string; tone?: string; hidden?: boolean }
+            )[]
+          >)
+    | undefined;
+  labelFormatter?: ((label: string, index: number) => string) | undefined;
+  paused?: boolean;
+  pixelRatio?: number;
+  for?: string | undefined;
+  hideBelow?: string | undefined;
+  responsive?: string | undefined;
+  resizable?: boolean;
+  value?: number | undefined;
+  min?: number | undefined;
+  max?: number | undefined;
+  step?: number | undefined;
+  variant?: string;
+  selfAlign?: string | undefined;
+  size?: string | undefined;
+  labelBackground?: boolean;
+  labelOrientation?: string;
+  heading?: string | undefined;
+  action?: string | undefined;
+  count?: string | undefined;
+  date?: string | undefined;
+  collapsible?: boolean;
+  expanded?: boolean;
+  maxLines?: string | undefined;
+  hasSlotted?: boolean;
+  tooltip?: string;
+  drawn?: boolean;
+  announceLevel?: string;
+  textAlternative?: string;
+  motion?: string;
+  showOnFocus?: boolean;
+  touchTargets?: boolean;
+  changeSummary?: string;
+  tooltipOpen?: boolean;
+  renderBudget?: number;
+  testHooks?: boolean;
+  fixedLocale?: string;
+  resizeMode?: string;
+  minSize?: number;
+  invalid?: boolean;
+  emptyContent?: string;
+  lazyParts?: boolean;
+  lazy?: boolean;
+  diagnose?: boolean;
+  maxPoints?: number;
   orientation?: string;
   locale?: string | undefined;
   numberingSystem?: string | undefined;
-  numberFormat?: Intl.NumberFormatOptions;
   calendar?: string | undefined;
   timeZone?: string | undefined;
   currency?: string | undefined;
@@ -48,70 +112,7 @@ type NativeElement = HTMLElement & {
     | undefined;
   theme?: string | undefined;
   density?: string | undefined;
-  size?: string | undefined;
-  labelBackground?: boolean;
-  labelOrientation?: string;
-  heading?: string | undefined;
-  action?: string | undefined;
-  count?: string | undefined;
-  date?: string | undefined;
-  collapsible?: boolean;
-  expanded?: boolean;
-  maxLines?: string | undefined;
-  hasSlotted?: boolean;
-  tooltip?: string;
-  drawn?: boolean;
-  announceLevel?: string;
-  textAlternative?: string;
-  motion?: string;
-  showOnFocus?: boolean;
-  touchTargets?: boolean;
-  changeSummary?: string;
-  tooltipOpen?: boolean;
-  renderBudget?: number;
-  testHooks?: boolean;
-  fixedLocale?: string;
-  resizeMode?: string;
-  minSize?: number;
-  invalid?: boolean;
-  emptyContent?: string;
-  lazyParts?: boolean;
-  lazy?: boolean;
-  diagnose?: boolean;
-  maxPoints?: number;
-  sampling?: string;
-  windowStart?: number;
-  animateUpdates?: boolean;
-  clock?: {
-    now(): number;
-    setTimeout(callback: () => void, delay?: number): number;
-    clearTimeout(handle: number | undefined): void;
-  };
-  itemsProvider?:
-    | (() =>
-        | readonly (
-            string | { label?: string; tone?: string; hidden?: boolean }
-          )[]
-        | Promise<
-            readonly (
-              string | { label?: string; tone?: string; hidden?: boolean }
-            )[]
-          >)
-    | undefined;
-  labelFormatter?: ((label: string, index: number) => string) | undefined;
-  paused?: boolean;
   featureState?: 'idle' | 'loading' | 'ready' | 'failed';
-  pixelRatio?: number;
-  for?: string | undefined;
-  hideBelow?: string | undefined;
-  responsive?: string | undefined;
-  resizable?: boolean;
-  value?: number | undefined;
-  min?: number | undefined;
-  max?: number | undefined;
-  step?: number | undefined;
-  variant?: string;
-  selfAlign?: string | undefined;
 };
 
 @Component({
@@ -142,10 +143,76 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarDivider {
+  readonly numberFormat = input<Intl.NumberFormatOptions | undefined>();
+  readonly sampling = input<string>();
+  readonly windowStart = input<number>();
+  readonly animateUpdates = input<boolean>();
+  readonly clock = input<{
+    now(): number;
+    setTimeout(callback: () => void, delay?: number): number;
+    clearTimeout(handle: number | undefined): void;
+  }>();
+  readonly itemsProvider = input<
+    | (() =>
+        | readonly (
+            string | { label?: string; tone?: string; hidden?: boolean }
+          )[]
+        | Promise<
+            readonly (
+              string | { label?: string; tone?: string; hidden?: boolean }
+            )[]
+          >)
+    | undefined
+  >();
+  readonly labelFormatter = input<
+    ((label: string, index: number) => string) | undefined
+  >();
+  readonly paused = input<boolean>();
+  readonly pixelRatio = input<number>();
+  readonly for = input<string | undefined>();
+  readonly hideBelow = input<string | undefined>();
+  readonly responsive = input<string | undefined>();
+  readonly resizable = input<boolean>();
+  readonly value = input<number | undefined>();
+  readonly min = input<number | undefined>();
+  readonly max = input<number | undefined>();
+  readonly step = input<number | undefined>();
+  readonly variant = input<string>();
+  readonly selfAlign = input<string | undefined>();
+  readonly size = input<string | undefined>();
+  readonly labelBackground = input<boolean>();
+  readonly labelOrientation = input<string>();
+  readonly heading = input<string | undefined>();
+  readonly action = input<string | undefined>();
+  readonly count = input<string | undefined>();
+  readonly date = input<string | undefined>();
+  readonly collapsible = input<boolean>();
+  readonly expanded = input<boolean>();
+  readonly maxLines = input<string | undefined>();
+  readonly hasSlotted = input<boolean>();
+  readonly tooltip = input<string>();
+  readonly drawn = input<boolean>();
+  readonly announceLevel = input<string>();
+  readonly textAlternative = input<string>();
+  readonly motion = input<string>();
+  readonly showOnFocus = input<boolean>();
+  readonly touchTargets = input<boolean>();
+  readonly changeSummary = input<string>();
+  readonly tooltipOpen = input<boolean>();
+  readonly renderBudget = input<number>();
+  readonly testHooks = input<boolean>();
+  readonly fixedLocale = input<string>();
+  readonly resizeMode = input<string>();
+  readonly minSize = input<number>();
+  readonly invalid = input<boolean>();
+  readonly emptyContent = input<string>();
+  readonly lazyParts = input<boolean>();
+  readonly lazy = input<boolean>();
+  readonly diagnose = input<boolean>();
+  readonly maxPoints = input<number>();
   readonly orientation = input<string>();
   readonly locale = input<string | undefined>();
   readonly numberingSystem = input<string | undefined>();
-  readonly numberFormat = input<Intl.NumberFormatOptions>();
   readonly calendar = input<string | undefined>();
   readonly timeZone = input<string | undefined>();
   readonly currency = input<string | undefined>();
@@ -183,73 +250,7 @@ export class WarDivider {
   >();
   readonly theme = input<string | undefined>();
   readonly density = input<string | undefined>();
-  readonly size = input<string | undefined>();
-  readonly labelBackground = input<boolean>();
-  readonly labelOrientation = input<string>();
-  readonly heading = input<string | undefined>();
-  readonly action = input<string | undefined>();
-  readonly count = input<string | undefined>();
-  readonly date = input<string | undefined>();
-  readonly collapsible = input<boolean>();
-  readonly expanded = input<boolean>();
-  readonly maxLines = input<string | undefined>();
-  readonly hasSlotted = input<boolean>();
-  readonly tooltip = input<string>();
-  readonly drawn = input<boolean>();
-  readonly announceLevel = input<string>();
-  readonly textAlternative = input<string>();
-  readonly motion = input<string>();
-  readonly showOnFocus = input<boolean>();
-  readonly touchTargets = input<boolean>();
-  readonly changeSummary = input<string>();
-  readonly tooltipOpen = input<boolean>();
-  readonly renderBudget = input<number>();
-  readonly testHooks = input<boolean>();
-  readonly fixedLocale = input<string>();
-  readonly resizeMode = input<string>();
-  readonly minSize = input<number>();
-  readonly invalid = input<boolean>();
-  readonly emptyContent = input<string>();
-  readonly lazyParts = input<boolean>();
-  readonly lazy = input<boolean>();
-  readonly diagnose = input<boolean>();
-  readonly maxPoints = input<number>();
-  readonly sampling = input<string>();
-  readonly windowStart = input<number>();
-  readonly animateUpdates = input<boolean>();
-  readonly clock = input<{
-    now(): number;
-    setTimeout(callback: () => void, delay?: number): number;
-    clearTimeout(handle: number | undefined): void;
-  }>();
-  readonly itemsProvider = input<
-    | (() =>
-        | readonly (
-            string | { label?: string; tone?: string; hidden?: boolean }
-          )[]
-        | Promise<
-            readonly (
-              string | { label?: string; tone?: string; hidden?: boolean }
-            )[]
-          >)
-    | undefined
-  >();
-  readonly labelFormatter = input<
-    ((label: string, index: number) => string) | undefined
-  >();
-  readonly paused = input<boolean>();
   readonly featureState = input<'idle' | 'loading' | 'ready' | 'failed'>();
-  readonly pixelRatio = input<number>();
-  readonly for = input<string | undefined>();
-  readonly hideBelow = input<string | undefined>();
-  readonly responsive = input<string | undefined>();
-  readonly resizable = input<boolean>();
-  readonly value = input<number | undefined>();
-  readonly min = input<number | undefined>();
-  readonly max = input<number | undefined>();
-  readonly step = input<number | undefined>();
-  readonly variant = input<string>();
-  readonly selfAlign = input<string | undefined>();
   readonly localechange =
     output<CustomEvent<{ locale: string; direction: string }>>();
   readonly resizeStart = output<CustomEvent<{ value: number }>>();
@@ -272,182 +273,92 @@ export class WarDivider {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const orientation = this.orientation();
-      if (orientation !== undefined) control.orientation = orientation;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const numberingSystem = this.numberingSystem();
-      if (numberingSystem !== undefined)
-        control.numberingSystem = numberingSystem;
-      const numberFormat = this.numberFormat();
-      if (numberFormat !== undefined) control.numberFormat = numberFormat;
-      const calendar = this.calendar();
-      if (calendar !== undefined) control.calendar = calendar;
-      const timeZone = this.timeZone();
-      if (timeZone !== undefined) control.timeZone = timeZone;
-      const currency = this.currency();
-      if (currency !== undefined) control.currency = currency;
-      const unit = this.unit();
-      if (unit !== undefined) control.unit = unit;
-      const unitSystem = this.unitSystem();
-      if (unitSystem !== undefined) control.unitSystem = unitSystem;
-      const writingMode = this.writingMode();
-      if (writingMode !== undefined) control.writingMode = writingMode;
-      const pseudoLocale = this.pseudoLocale();
-      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
-      const bidi = this.bidi();
-      if (bidi !== undefined) control.bidi = bidi;
-      const lineStyle = this.lineStyle();
-      if (lineStyle !== undefined) control.lineStyle = lineStyle;
-      const thickness = this.thickness();
-      if (thickness !== undefined) control.thickness = thickness;
-      const length = this.length();
-      if (length !== undefined) control.length = length;
-      const align = this.align();
-      if (align !== undefined) control.align = align;
-      const tone = this.tone();
-      if (tone !== undefined) control.tone = tone;
-      const opacity = this.opacity();
-      if (opacity !== undefined) control.opacity = opacity;
-      const gradient = this.gradient();
-      if (gradient !== undefined) control.gradient = gradient;
-      const inset = this.inset();
-      if (inset !== undefined) control.inset = inset;
-      const spacing = this.spacing();
-      if (spacing !== undefined) control.spacing = spacing;
-      const cap = this.cap();
-      if (cap !== undefined) control.cap = cap;
-      const pattern = this.pattern();
-      if (pattern !== undefined) control.pattern = pattern;
-      const hairline = this.hairline();
-      if (hairline !== undefined) control.hairline = hairline;
-      const drawIn = this.drawIn();
-      if (drawIn !== undefined) control.drawIn = drawIn;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const labelPosition = this.labelPosition();
-      if (labelPosition !== undefined) control.labelPosition = labelPosition;
-      const labelOffset = this.labelOffset();
-      if (labelOffset !== undefined) control.labelOffset = labelOffset;
-      const decorative = this.decorative();
-      if (decorative !== undefined) control.decorative = decorative;
-      const printMode = this.printMode();
-      if (printMode !== undefined) control.printMode = printMode;
-      const surface = this.surface();
-      if (surface !== undefined) control.surface = surface;
-      const hideWhenEmpty = this.hideWhenEmpty();
-      if (hideWhenEmpty !== undefined) control.hideWhenEmpty = hideWhenEmpty;
-      const loading = this.loading();
-      if (loading !== undefined) control.loading = loading;
-      const items = this.items();
-      if (items !== undefined) control.items = items;
-      const theme = this.theme();
-      if (theme !== undefined) control.theme = theme;
-      const density = this.density();
-      if (density !== undefined) control.density = density;
-      const size = this.size();
-      if (size !== undefined) control.size = size;
-      const labelBackground = this.labelBackground();
-      if (labelBackground !== undefined)
-        control.labelBackground = labelBackground;
-      const labelOrientation = this.labelOrientation();
-      if (labelOrientation !== undefined)
-        control.labelOrientation = labelOrientation;
-      const heading = this.heading();
-      if (heading !== undefined) control.heading = heading;
-      const action = this.action();
-      if (action !== undefined) control.action = action;
-      const count = this.count();
-      if (count !== undefined) control.count = count;
-      const date = this.date();
-      if (date !== undefined) control.date = date;
-      const collapsible = this.collapsible();
-      if (collapsible !== undefined) control.collapsible = collapsible;
-      const expanded = this.expanded();
-      if (expanded !== undefined) control.expanded = expanded;
-      const maxLines = this.maxLines();
-      if (maxLines !== undefined) control.maxLines = maxLines;
-      const hasSlotted = this.hasSlotted();
-      if (hasSlotted !== undefined) control.hasSlotted = hasSlotted;
-      const tooltip = this.tooltip();
-      if (tooltip !== undefined) control.tooltip = tooltip;
-      const drawn = this.drawn();
-      if (drawn !== undefined) control.drawn = drawn;
-      const announceLevel = this.announceLevel();
-      if (announceLevel !== undefined) control.announceLevel = announceLevel;
-      const textAlternative = this.textAlternative();
-      if (textAlternative !== undefined)
-        control.textAlternative = textAlternative;
-      const motion = this.motion();
-      if (motion !== undefined) control.motion = motion;
-      const showOnFocus = this.showOnFocus();
-      if (showOnFocus !== undefined) control.showOnFocus = showOnFocus;
-      const touchTargets = this.touchTargets();
-      if (touchTargets !== undefined) control.touchTargets = touchTargets;
-      const changeSummary = this.changeSummary();
-      if (changeSummary !== undefined) control.changeSummary = changeSummary;
-      const tooltipOpen = this.tooltipOpen();
-      if (tooltipOpen !== undefined) control.tooltipOpen = tooltipOpen;
-      const renderBudget = this.renderBudget();
-      if (renderBudget !== undefined) control.renderBudget = renderBudget;
-      const testHooks = this.testHooks();
-      if (testHooks !== undefined) control.testHooks = testHooks;
-      const fixedLocale = this.fixedLocale();
-      if (fixedLocale !== undefined) control.fixedLocale = fixedLocale;
-      const resizeMode = this.resizeMode();
-      if (resizeMode !== undefined) control.resizeMode = resizeMode;
-      const minSize = this.minSize();
-      if (minSize !== undefined) control.minSize = minSize;
-      const invalid = this.invalid();
-      if (invalid !== undefined) control.invalid = invalid;
-      const emptyContent = this.emptyContent();
-      if (emptyContent !== undefined) control.emptyContent = emptyContent;
-      const lazyParts = this.lazyParts();
-      if (lazyParts !== undefined) control.lazyParts = lazyParts;
-      const lazy = this.lazy();
-      if (lazy !== undefined) control.lazy = lazy;
-      const diagnose = this.diagnose();
-      if (diagnose !== undefined) control.diagnose = diagnose;
-      const maxPoints = this.maxPoints();
-      if (maxPoints !== undefined) control.maxPoints = maxPoints;
-      const sampling = this.sampling();
-      if (sampling !== undefined) control.sampling = sampling;
-      const windowStart = this.windowStart();
-      if (windowStart !== undefined) control.windowStart = windowStart;
-      const animateUpdates = this.animateUpdates();
-      if (animateUpdates !== undefined) control.animateUpdates = animateUpdates;
-      const clock = this.clock();
-      if (clock !== undefined) control.clock = clock;
-      const itemsProvider = this.itemsProvider();
-      if (itemsProvider !== undefined) control.itemsProvider = itemsProvider;
-      const labelFormatter = this.labelFormatter();
-      if (labelFormatter !== undefined) control.labelFormatter = labelFormatter;
-      const paused = this.paused();
-      if (paused !== undefined) control.paused = paused;
-      const featureState = this.featureState();
-      if (featureState !== undefined) control.featureState = featureState;
-      const pixelRatio = this.pixelRatio();
-      if (pixelRatio !== undefined) control.pixelRatio = pixelRatio;
-      const forTarget = this.for();
-      if (forTarget !== undefined) control.for = forTarget;
-      const hideBelow = this.hideBelow();
-      if (hideBelow !== undefined) control.hideBelow = hideBelow;
-      const responsive = this.responsive();
-      if (responsive !== undefined) control.responsive = responsive;
-      const resizable = this.resizable();
-      if (resizable !== undefined) control.resizable = resizable;
-      const value = this.value();
-      if (value !== undefined) control.value = value;
-      const min = this.min();
-      if (min !== undefined) control.min = min;
-      const max = this.max();
-      if (max !== undefined) control.max = max;
-      const step = this.step();
-      if (step !== undefined) control.step = step;
-      const variant = this.variant();
-      if (variant !== undefined) control.variant = variant;
-      const selfAlign = this.selfAlign();
-      if (selfAlign !== undefined) control.selfAlign = selfAlign;
+      syncProp(control, 'numberFormat', this.numberFormat());
+      syncProp(control, 'sampling', this.sampling());
+      syncProp(control, 'windowStart', this.windowStart());
+      syncProp(control, 'animateUpdates', this.animateUpdates());
+      syncProp(control, 'clock', this.clock());
+      syncProp(control, 'itemsProvider', this.itemsProvider());
+      syncProp(control, 'labelFormatter', this.labelFormatter());
+      syncProp(control, 'paused', this.paused());
+      syncProp(control, 'pixelRatio', this.pixelRatio());
+      syncProp(control, 'for', this.for());
+      syncProp(control, 'hideBelow', this.hideBelow());
+      syncProp(control, 'responsive', this.responsive());
+      syncProp(control, 'resizable', this.resizable());
+      syncProp(control, 'value', this.value());
+      syncProp(control, 'min', this.min());
+      syncProp(control, 'max', this.max());
+      syncProp(control, 'step', this.step());
+      syncProp(control, 'variant', this.variant());
+      syncProp(control, 'selfAlign', this.selfAlign());
+      syncProp(control, 'size', this.size());
+      syncProp(control, 'labelBackground', this.labelBackground());
+      syncProp(control, 'labelOrientation', this.labelOrientation());
+      syncProp(control, 'heading', this.heading());
+      syncProp(control, 'action', this.action());
+      syncProp(control, 'count', this.count());
+      syncProp(control, 'date', this.date());
+      syncProp(control, 'collapsible', this.collapsible());
+      syncProp(control, 'expanded', this.expanded());
+      syncProp(control, 'maxLines', this.maxLines());
+      syncProp(control, 'hasSlotted', this.hasSlotted());
+      syncProp(control, 'tooltip', this.tooltip());
+      syncProp(control, 'drawn', this.drawn());
+      syncProp(control, 'announceLevel', this.announceLevel());
+      syncProp(control, 'textAlternative', this.textAlternative());
+      syncProp(control, 'motion', this.motion());
+      syncProp(control, 'showOnFocus', this.showOnFocus());
+      syncProp(control, 'touchTargets', this.touchTargets());
+      syncProp(control, 'changeSummary', this.changeSummary());
+      syncProp(control, 'tooltipOpen', this.tooltipOpen());
+      syncProp(control, 'renderBudget', this.renderBudget());
+      syncProp(control, 'testHooks', this.testHooks());
+      syncProp(control, 'fixedLocale', this.fixedLocale());
+      syncProp(control, 'resizeMode', this.resizeMode());
+      syncProp(control, 'minSize', this.minSize());
+      syncProp(control, 'invalid', this.invalid());
+      syncProp(control, 'emptyContent', this.emptyContent());
+      syncProp(control, 'lazyParts', this.lazyParts());
+      syncProp(control, 'lazy', this.lazy());
+      syncProp(control, 'diagnose', this.diagnose());
+      syncProp(control, 'maxPoints', this.maxPoints());
+      syncProp(control, 'orientation', this.orientation());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'numberingSystem', this.numberingSystem());
+      syncProp(control, 'calendar', this.calendar());
+      syncProp(control, 'timeZone', this.timeZone());
+      syncProp(control, 'currency', this.currency());
+      syncProp(control, 'unit', this.unit());
+      syncProp(control, 'unitSystem', this.unitSystem());
+      syncProp(control, 'writingMode', this.writingMode());
+      syncProp(control, 'pseudoLocale', this.pseudoLocale());
+      syncProp(control, 'bidi', this.bidi());
+      syncProp(control, 'lineStyle', this.lineStyle());
+      syncProp(control, 'thickness', this.thickness());
+      syncProp(control, 'length', this.length());
+      syncProp(control, 'align', this.align());
+      syncProp(control, 'tone', this.tone());
+      syncProp(control, 'opacity', this.opacity());
+      syncProp(control, 'gradient', this.gradient());
+      syncProp(control, 'inset', this.inset());
+      syncProp(control, 'spacing', this.spacing());
+      syncProp(control, 'cap', this.cap());
+      syncProp(control, 'pattern', this.pattern());
+      syncProp(control, 'hairline', this.hairline());
+      syncProp(control, 'drawIn', this.drawIn());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'labelPosition', this.labelPosition());
+      syncProp(control, 'labelOffset', this.labelOffset());
+      syncProp(control, 'decorative', this.decorative());
+      syncProp(control, 'printMode', this.printMode());
+      syncProp(control, 'surface', this.surface());
+      syncProp(control, 'hideWhenEmpty', this.hideWhenEmpty());
+      syncProp(control, 'loading', this.loading());
+      syncProp(control, 'items', this.items());
+      syncProp(control, 'theme', this.theme());
+      syncProp(control, 'density', this.density());
+      syncProp(control, 'featureState', this.featureState());
     });
   }
 

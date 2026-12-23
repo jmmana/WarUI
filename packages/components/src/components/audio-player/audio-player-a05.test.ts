@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import './war-audio-player.js';
 import {
-  audioPlayerMake,
+  createAudioPlayerBench,
   audioPlayerSettle,
   audioPlayerQuery,
   audioPlayerQueryAll,
@@ -16,7 +16,7 @@ afterEach(() => {
 
 describe('A05 features', () => {
   it('AUDI-A05-F01 Five layout variants', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { s } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -30,7 +30,7 @@ describe('A05 features', () => {
   });
 
   it('AUDI-A05-F02 Floating mini-player with expand and dismiss', async () => {
-    const bench = await audioPlayerMake({ variant: 'floating', expanded: false, dismissible: true });
+    const bench = await createAudioPlayerBench({ variant: 'floating', expanded: false, dismissible: true });
     const { s, log } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -48,7 +48,7 @@ describe('A05 features', () => {
   });
 
   it('AUDI-A05-F03 Cover artwork with fallback and spin', async () => {
-    const bench = await audioPlayerMake({ artwork: 'cover.jpg', artworkAlt: 'Cover', artworkShape: 'circle', spinArtwork: true, motion: 'full', trackTitle: 'Night' });
+    const bench = await createAudioPlayerBench({ artwork: 'cover.jpg', artworkAlt: 'Cover', artworkShape: 'circle', spinArtwork: true, motion: 'full', trackTitle: 'Night' });
     const { s } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -69,7 +69,7 @@ describe('A05 features', () => {
   });
 
   it('AUDI-A05-F04 Title, artist, badge and marquee', async () => {
-    const bench = await audioPlayerMake({ trackTitle: 'A very long episode title', artist: 'Ada', badge: 'NEW', marqueeTitle: true, motion: 'full' });
+    const bench = await createAudioPlayerBench({ trackTitle: 'A very long episode title', artist: 'Ada', badge: 'NEW', marqueeTitle: true, motion: 'full' });
     const { s } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -83,7 +83,7 @@ describe('A05 features', () => {
   });
 
   it('AUDI-A05-F05 Container-query responsive layout', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { s } = bench;
     const q = (sel: string) => audioPlayerQuery(s, sel);
     const css = (customElements.get('war-audio-player') as unknown as { styles: { cssText?: string }[] }).styles
@@ -96,7 +96,7 @@ describe('A05 features', () => {
   });
 
   it('AUDI-A05-F06 Custom action slots', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { s } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -111,7 +111,7 @@ describe('A05 features', () => {
   });
 
   it('AUDI-A05-F07 Chat voice-note preset', async () => {
-    const bench = await audioPlayerMake({ variant: 'compact', voiceNote: true, unplayed: true });
+    const bench = await createAudioPlayerBench({ variant: 'compact', voiceNote: true, unplayed: true });
     const { s, log } = bench;
     const u = () => audioPlayerSettle(s);
     expect(s.hasAttribute('voice-note')).toBe(true);
@@ -126,7 +126,7 @@ describe('A05 features', () => {
   });
 
   it('AUDI-A05-F08 Ambient artwork backdrop', async () => {
-    const bench = await audioPlayerMake({ ambientBackdrop: true, artwork: 'cover.jpg' });
+    const bench = await createAudioPlayerBench({ ambientBackdrop: true, artwork: 'cover.jpg' });
     const { s } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -138,7 +138,7 @@ describe('A05 features', () => {
   });
 
   it('AUDI-A05-F09 Keyboard shortcut help', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { s } = bench;
     const q = (sel: string) => audioPlayerQuery(s, sel);
     const qa = (sel: string) => audioPlayerQueryAll(s, sel);
@@ -155,7 +155,7 @@ describe('A05 features', () => {
   });
 
   it('AUDI-A05-F10 Control visibility flags', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { s } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -178,7 +178,7 @@ describe('A05 features', () => {
   });
 
   it('AUDI-A05-F11 Skeleton loading state', async () => {
-    const bench = await audioPlayerMake({ loading: true });
+    const bench = await createAudioPlayerBench({ loading: true });
     const { s } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -191,7 +191,7 @@ describe('A05 features', () => {
   });
 
   it('AUDI-A05-F12 Headless playback controller', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { s, F } = bench;
     const u = () => audioPlayerSettle(s);
     const headless = audioPlayerHeadless;

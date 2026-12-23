@@ -1,0 +1,118 @@
+import type { WarElement } from '../../base/war-element.js';
+import type { WarSidebar } from './war-sidebar.js';
+import { nothing, type TemplateResult } from 'lit';
+import '../../features/shared/persistence.js';
+import { FocusRestoreController } from '../../controllers/focus-restore.js';
+import { FocusTrapController } from '../../controllers/focus-trap.js';
+import { LocalizeController } from '../../controllers/localize-controller.js';
+import type { WarSidebarItem, WarSidebarState } from './sidebar-model.js';
+import type { WarSidebarChangeDetail, UiState, Row, Section } from './sidebar-types.js';
+
+/** Private and protected members of WarSidebar used by the split modules. */
+export interface SidebarInternals {
+  ui: UiState;
+  put<K extends keyof UiState>(key: K, value: UiState[K]): void;
+  localize: LocalizeController;
+  restore: FocusRestoreController;
+  trap: FocusTrapController;
+  media: MediaQueryList | undefined;
+  autoMedia: MediaQueryList | undefined;
+  beforeAuto: boolean | undefined;
+  resizer: ResizeObserver | undefined;
+  modal: boolean;
+  saved: WarSidebarState;
+  history: WarSidebarState[];
+  lazy: Map<string, readonly WarSidebarItem[]>;
+  pending: Set<string>;
+  failed: Set<string>;
+  warnings: string[];
+  log: string[];
+  tree: WarSidebarItem[];
+  visibleRows: Row[];
+  changes: string;
+  renders: number;
+  typed: string;
+  typedAt: number;
+  dragged: string;
+  hoverTimer: number | undefined;
+  observer: MutationObserver | undefined;
+  mediaBelow(width: number): MediaQueryList | undefined;
+  onMedia: () => void;
+  watchBreakpoint(): void;
+  onAuto: () => void;
+  applyAuto(small: boolean): void;
+  watchAutoCollapse(): void;
+  onResize(): void;
+  lastWidth: number;
+  fit(available: number): void;
+  onEscape: (event: KeyboardEvent) => void;
+  onShortcut: (event: KeyboardEvent) => void;
+  text(key: string, values?: Record<string, string | number>): string;
+  number(value: number, options?: Intl.NumberFormatOptions): string;
+  date(value: string | number | Date): string;
+  name(item: WarSidebarItem): string;
+  details(item: WarSidebarItem): string;
+  badge(item: WarSidebarItem): string;
+  slotted(): WarSidebarItem[];
+  source(): WarSidebarItem[];
+  personal(source: WarSidebarItem[]): WarSidebarItem[];
+  sections(): Section[];
+  isOpen(item: WarSidebarItem): boolean;
+  rows(sections: Section[]): Row[];
+  isCurrent(item: WarSidebarItem): boolean;
+  readonly storageKey: string;
+  load(): void;
+  save(patch: WarSidebarState): void;
+  edit(patch: WarSidebarState, id: string, action: string): void;
+  change(name: string, id: string, extra?: Partial<WarSidebarChangeDetail>): void;
+  fail(action: string, error: unknown): void;
+  notify(): void;
+  say(message: string): void;
+  close(): void;
+  setExpanded(id: string, expanded: boolean, programmatic: boolean): void;
+  loadInto(item: WarSidebarItem): Promise<void>;
+  diff(before: WarSidebarItem[], after: WarSidebarItem[]): string;
+  readonly floating: boolean;
+  readonly rail: boolean;
+  indicate(): void;
+  onScroll(event: Event): void;
+  proceed(item: WarSidebarItem): void;
+  emitNavigate(item: WarSidebarItem): boolean;
+  activate(event: MouseEvent, item: WarSidebarItem): void;
+  openParent(item: WarSidebarItem): void;
+  links(): HTMLElement[];
+  stops(): HTMLElement[];
+  move(id: string, step: number): void;
+  drop(target: string): void;
+  handleKey(event: KeyboardEvent): void;
+  hover(inside: boolean): void;
+  setWidth(value: number): void;
+  dragTo(value: number): void;
+  startResize(event: PointerEvent): void;
+  resizeKey(event: KeyboardEvent): void;
+  button(label: string, glyph: unknown, action: () => void, pressed?: boolean): TemplateResult;
+  content(item: WarSidebarItem, current: boolean): unknown;
+  renderLink(row: Row): TemplateResult<1>;
+  extras(row: Row): TemplateResult<1>;
+  renderRow(row: Row, flat: boolean): TemplateResult;
+  renderSections(sections: Section[]): TemplateResult<1> | TemplateResult<1>[];
+  renderTools(): unknown;
+  renderBar(): unknown;
+  renderNotifications(): typeof nothing | TemplateResult<1>;
+  renderHint(): typeof nothing | TemplateResult<1>;
+  renderBody(sections: Section[]): TemplateResult<1> | TemplateResult<1>[];
+  feature<T>(name: string): T | undefined;
+  renderFeature(name: string, ...args: unknown[]): unknown;
+  emit<T>(name: string, detail?: T, options?: CustomEventInit<T>): boolean;
+  performUpdate(): void;
+  readonly direction: 'ltr' | 'rtl';
+  readonly disposables: Set<() => void>;
+}
+
+/** WarSidebar as the split modules see it: public members plus SidebarInternals. */
+export type SidebarHost = Pick<WarSidebar, keyof WarSidebar> & SidebarInternals;
+
+/** Gives the split modules typed access to the element's private members. */
+export function getSidebarHost(element: WarElement): SidebarHost {
+  return element as unknown as SidebarHost;
+}

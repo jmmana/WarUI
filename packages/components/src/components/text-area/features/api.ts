@@ -1,15 +1,16 @@
 /** api: optional public methods of the text area (versions, annotations, export, reports); loaded on first use. */
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-argument */
 
-import { DEFAULT_MAX_VERSIONS, applyRemoteEditToText, encodeTextBytes, normalizeLineEndings, reconcileAnnotations, trimVersionsToLimit, type WarTextAreaAnnotation, type WarTextAreaFileEncoding, type WarTextAreaLineEnding, type WarTextAreaRemoteChange, type WarTextAreaVersion } from '../text-area-collaboration-helpers.js';
-import { buildKeyboardAlternatives, summarizeChangesOverTime, type WarTextAreaKeyboardAlternative } from '../text-area-a11y-helpers.js';
-import { getFormattingShortcutDocs, normalizeMentionTriggers, reconcileMentionTokens, type WarTextAreaShortcutDoc } from '../text-area-editing-helpers.js';
-import { clampSelectionIndex, normalizePositiveLimit, normalizeResize } from '../text-area-helpers.js';
+import { DEFAULT_MAX_VERSIONS, handleDownloadFile, getTextBytes, getNormalizedLineEndings, getVersionsWithinLimit, type WarTextAreaAnnotation, type WarTextAreaFileEncoding, type WarTextAreaLineEnding, type WarTextAreaVersion } from '../text-area-collaboration-helpers.js';
+import { createKeyboardAlternatives, getChangesOverTimeSummary, type WarTextAreaKeyboardAlternative } from '../text-area-a11y-helpers.js';
+import { getFormattingShortcutDocs, getNormalizedMentionTriggers, type WarTextAreaShortcutDoc } from '../text-area-editing-helpers.js';
+import { getClampedSelectionIndex, getPositiveLimit, getNormalizedResize } from '../text-area-helpers.js';
 import { resolveSendOnEnter, resolveToolbarItems } from '../text-area-presentation-helpers.js';
 
 /** The component instance; its private members are read here. */
 type Host = HTMLElement & Record<string, any>;
 
+/** Returns the form-field state (name, value, position, flags) of the text area. */
 export function getItemState(h: Host): {
     name: string;
     value: string;
@@ -29,7 +30,7 @@ export function getItemState(h: Host): {
   const items = h.getLineItems();
   const active = items.find((it: any) => it.active);
   const hasMention =
-    normalizeMentionTriggers(h.triggers, h.mentions.length > 0).length >
+    getNormalizedMentionTriggers(h.triggers, h.mentions.length > 0).length >
     0;
   return {
     name: h.accessibleName,
@@ -69,10 +70,11 @@ export function getShortcutReference(h: Host): readonly WarTextAreaShortcutDoc[]
   return docs;
 }
 
-export function describeChanges(h: Host, options: { announce?: boolean } = {}): string {
+/** Builds a human-readable description of the changes since the last version. */
+export function getChangesDescription(h: Host, options: { announce?: boolean } = {}): string {
   const current = h.captureChangeSnapshot();
   const baseline = h.changeBaseline ?? current;
-  const { summary, changed } = summarizeChangesOverTime(
+  const { summary, changed } = getChangesOverTimeSummary(
     baseline,
     current,
     h.accessibleName,
@@ -102,7 +104,8 @@ export function getEventOrderReference(): readonly string[] {
   ];
 }
 
-export function saveVersion(h: Host, label?: string, author?: string): WarTextAreaVersion {
+/** Saves the current text as a named version and returns it. */
+export function createVersion(h: Host, label?: string, author?: string): WarTextAreaVersion {
   const version: WarTextAreaVersion = {
     id: `ver-${h.now()}-${h.versions.length + 1}`,
     value: h.value,
@@ -110,8 +113,8 @@ export function saveVersion(h: Host, label?: string, author?: string): WarTextAr
     ...(author ? { author } : {}),
     timestamp: h.now(),
   };
-  const limit = normalizePositiveLimit(h.maxVersions) ?? DEFAULT_MAX_VERSIONS;
-  h.versions = trimVersionsToLimit([...h.versions, version], limit);
+  const limit = getPositiveLimit(h.maxVersions) ?? DEFAULT_MAX_VERSIONS;
+  h.versions = getVersionsWithinLimit([...h.versions, version], limit);
   h.selectedVersionId = version.id;
   h.emit('text-area-version-save', {
     version,
@@ -143,15 +146,16 @@ export function restoreVersion(h: Host, versionId: string): boolean {
   return true;
 }
 
-export function addAnnotation(h: Host, input: { start?: number; end?: number; body: string; author?: string; id?: string;
+/** Adds an annotation to a range of the text and returns it. */
+export function createAnnotation(h: Host, input: { start?: number; end?: number; body: string; author?: string; id?: string;
   }): WarTextAreaAnnotation | undefined {
   const body = input.body.trim();
   if (!body) return undefined;
   const activeRange = h.getActiveSelectionRange();
   const rawStart = input.start ?? activeRange.start;
   const rawEnd = input.end ?? activeRange.end;
-  const start = clampSelectionIndex(rawStart, h.value.length);
-  const end = Math.max(start, clampSelectionIndex(rawEnd, h.value.length));
+  const start = getClampedSelectionIndex(rawStart, h.value.length);
+  const end = Math.max(start, getClampedSelectionIndex(rawEnd, h.value.length));
   const quote = h.value.slice(start, end);
   const annotation: WarTextAreaAnnotation = {
     id: input.id ?? `ann-${h.now()}-${h.annotations.length + 1}`,
@@ -176,11 +180,12 @@ export function addAnnotation(h: Host, input: { start?: number; end?: number; bo
   return annotation;
 }
 
+/** Lists the keyboard alternatives available for the text area shortcuts. */
 export function getKeyboardAlternatives(h: Host): readonly WarTextAreaKeyboardAlternative[] {
   const box = h.resolveEffectiveBoxConfig();
   const toolbarItems = resolveToolbarItems(h.toolbar, h.toolbarPosition);
-  return buildKeyboardAlternatives({
-    resizeEnabled: normalizeResize(h.resize) !== 'none',
+  return createKeyboardAlternatives({
+    resizeEnabled: getNormalizedResize(h.resize) !== 'none',
     attachable: box.attachable,
     dropText: h.dropText,
     hasTooltip: Boolean(h.tooltip.trim()),
@@ -198,7 +203,8 @@ export function getKeyboardAlternatives(h: Host): readonly WarTextAreaKeyboardAl
   });
 }
 
-export function exportFile(h: Host, options?: { fileName?: string; encoding?: WarTextAreaFileEncoding; lineEnding?: WarTextAreaLineEnding; mimeType?: string;
+/** Exports the current text as a downloadable file. */
+export function handleExportFile(h: Host, options?: { fileName?: string; encoding?: WarTextAreaFileEncoding; lineEnding?: WarTextAreaLineEnding; mimeType?: string;
   }): {
     ok: boolean;
     fileName: string;
@@ -215,114 +221,24 @@ export function exportFile(h: Host, options?: { fileName?: string; encoding?: Wa
   const fileName =
     options?.fileName?.trim() ||
     `${h.name?.trim() || 'notes'}.txt`;
-  const content = normalizeLineEndings(h.value, lineEnding);
-  const bytes = encodeTextBytes(content, encoding);
+  const content = getNormalizedLineEndings(h.value, lineEnding);
+  const bytes = getTextBytes(content, encoding);
   const mimeType = options?.mimeType || `text/plain;charset=${encoding}`;
+  const summary = { fileName, encoding, lineEnding, size: bytes.byteLength };
 
   try {
-    if (
-      typeof Blob !== 'undefined' &&
-      typeof URL !== 'undefined' &&
-      typeof URL.createObjectURL === 'function'
-    ) {
-      const blob = new Blob([bytes as unknown as BlobPart], { type: mimeType });
-      const url = URL.createObjectURL(blob);
-      const anchor = h.ownerDocument.createElement('a');
-      anchor.href = url;
-      anchor.download = fileName;
-      anchor.style.display = 'none';
-      h.ownerDocument.body.append(anchor);
-      anchor.click();
-      anchor.remove();
-      if (typeof URL.revokeObjectURL === 'function') {
-        URL.revokeObjectURL(url);
-      }
-    }
+    handleDownloadFile(h.ownerDocument, bytes, mimeType, fileName);
     h.announce(h.t('textAreaExportSuccess', { name: fileName }));
-    h.emit('text-area-export', {
-      fileName,
-      encoding,
-      lineEnding,
-      size: bytes.byteLength,
-    });
-    return {
-      ok: true,
-      fileName,
-      encoding,
-      lineEnding,
-      size: bytes.byteLength,
-      content,
-    };
+    h.emit('text-area-export', summary);
+    return { ok: true, ...summary, content };
   } catch (err) {
     const msg =
       err instanceof Error && err.message
         ? err.message
         : h.t('textAreaExportError');
     h.announce(msg);
-    return {
-      ok: false,
-      fileName,
-      encoding,
-      lineEnding,
-      size: bytes.byteLength,
-      content,
-      error: msg,
-    };
+    return { ok: false, ...summary, content, error: msg };
   }
 }
 
-export function applyRemoteChange(h: Host, change: WarTextAreaRemoteChange): boolean {
-  if (!change || typeof change !== 'object') return false;
-  const previous = h.value;
-  const ta = h.textareaElement;
-  const curStart = ta ? ta.selectionStart : (h.selectionStart ?? previous.length);
-  const curEnd = ta ? ta.selectionEnd : (h.selectionEnd ?? curStart);
-
-  const applied = applyRemoteEditToText(previous, curStart, curEnd, change);
-  h.pendingInternalValue = applied.value;
-  h.value = applied.value;
-  h.committedValue = applied.value;
-  h.selectionStart = applied.selectionStart;
-  h.selectionEnd = applied.selectionEnd;
-  h.savedSelection = {
-    start: applied.selectionStart,
-    end: applied.selectionEnd,
-  };
-  h.mentionTokens = reconcileMentionTokens(
-    h.mentionTokens,
-    applied.value,
-  );
-  h.annotations = reconcileAnnotations(
-    h.annotations,
-    previous,
-    applied.value,
-  );
-
-  if (ta) {
-    ta.value = applied.value;
-    h.applySelectionToElement(applied.selectionStart, applied.selectionEnd);
-  }
-  h.syncFormValue();
-  h.syncHostFlags();
-  if (h.resolveEffectiveBoxConfig().autoGrow) h.syncAutoGrow();
-  h.emitMentionsIfChanged();
-
-  const now = h.now();
-  if (now - h.lastRemoteAnnounceAt > 1200) {
-    h.lastRemoteAnnounceAt = now;
-    h.announce(
-      change.author
-        ? h.t('textAreaRemoteEditedBy', { author: change.author })
-        : h.t('textAreaRemoteUpdated'),
-    );
-  }
-
-  h.emit('text-area-remote-change', {
-    change,
-    value: applied.value,
-    previousValue: previous,
-    selectionStart: applied.selectionStart,
-    selectionEnd: applied.selectionEnd,
-  });
-  return true;
-}
+export { applyRemoteChange } from '../text-area-api-remote-change.js';

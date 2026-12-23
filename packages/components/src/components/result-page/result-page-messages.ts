@@ -67,7 +67,10 @@ const rows: Readonly<Record<string, string>> = {
 
 const registered = new Map<string, Partial<WarResultPageMessages>>();
 
-/** Adds or overrides the strings of one language, for every instance created or re-rendered later. */
+/**
+ * Adds or overrides the strings of one language, for every instance created or re-rendered later.
+ * @exception sync-public-contract: callers register before the page renders, so it cannot wait for a lazy module.
+ */
 export function registerResultPageLocale(
   tag: string,
   messages: Partial<WarResultPageMessages>,
@@ -79,13 +82,14 @@ export function registerResultPageLocale(
 /** Languages that ship with the component. */
 export const warResultPageLocales: readonly string[] = Object.keys(rows);
 
+/** Builds the strings for a language from the packed table, or an empty object. @exception default-path */
 function builtIn(language: string): Partial<WarResultPageMessages> {
   const row = rows[language]?.split('|');
   if (!row) return {};
   return Object.fromEntries(keys.map((key, index) => [key, row[index]!]));
 }
 
-/** Strings for a BCP 47 tag: English, then the language, then registrations. */
+/** Strings for a BCP 47 tag: English, then the language, then registrations. @exception default-path */
 export function resultPageMessages(tag: string): WarResultPageMessages {
   const full = tag.toLowerCase();
   const language = full.split('-')[0]!;

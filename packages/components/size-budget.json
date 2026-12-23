@@ -97,6 +97,14 @@
       "budget": 79.8,
       "enforce": false
     },
+    "clock/war-clock": {
+      "budget": 16.2,
+      "enforce": false
+    },
+    "code-editor/war-code-editor": {
+      "budget": 14.7,
+      "enforce": false
+    },
     "code-view/war-code-view": {
       "budget": 89.5,
       "enforce": false
@@ -111,6 +119,14 @@
     },
     "combo-box/war-combo-box": {
       "budget": 99.7,
+      "enforce": false
+    },
+    "spreadsheet/war-spreadsheet": {
+      "budget": 33.5,
+      "enforce": false
+    },
+    "command-palette/war-command-palette": {
+      "budget": 12.4,
       "enforce": false
     },
     "context-menu/war-context-menu": {
@@ -143,6 +159,14 @@
     },
     "data-view/war-data-view": {
       "budget": 46.7,
+      "enforce": false
+    },
+    "date-picker/war-date-picker": {
+      "budget": 16.7,
+      "enforce": false
+    },
+    "date-range-picker/war-date-range-picker": {
+      "budget": 17.3,
       "enforce": false
     },
     "date-time-picker/war-date-time-picker": {
@@ -185,12 +209,24 @@
       "budget": 87.3,
       "enforce": false
     },
+    "file-manager/war-file-manager": {
+      "budget": 27.3,
+      "enforce": false
+    },
     "file-uploader/war-file-uploader": {
       "budget": 79.1,
       "enforce": false
     },
+    "form/war-form": {
+      "budget": 12.1,
+      "enforce": false
+    },
     "funnel-chart/war-funnel-chart": {
       "budget": 29.2,
+      "enforce": false
+    },
+    "geo-map/war-geo-map": {
+      "budget": 21.8,
       "enforce": false
     },
     "gauge/war-gauge": {
@@ -213,12 +249,20 @@
       "budget": 42.8,
       "enforce": false
     },
+    "icon/war-icon": {
+      "budget": 8.5,
+      "enforce": false
+    },
     "icon-button/war-icon-button": {
       "budget": 75,
       "enforce": false
     },
     "image-comparer/war-image-comparer": {
       "budget": 91.2,
+      "enforce": false
+    },
+    "image-editor/war-image-editor": {
+      "budget": 11.6,
       "enforce": false
     },
     "image-viewer/war-image-viewer": {
@@ -269,6 +313,10 @@
       "budget": 106.6,
       "enforce": false
     },
+    "mind-map/war-mind-map": {
+      "budget": 20.2,
+      "enforce": false
+    },
     "modal/war-modal": {
       "budget": 27.9,
       "enforce": false
@@ -297,6 +345,10 @@
       "budget": 68.5,
       "enforce": false
     },
+    "pdf-viewer/war-pdf-viewer": {
+      "budget": 16.3,
+      "enforce": false
+    },
     "pie-chart/war-pie-chart": {
       "budget": 30.2,
       "enforce": false
@@ -315,6 +367,10 @@
     },
     "progress-bar/war-progress-bar": {
       "budget": 67.9,
+      "enforce": false
+    },
+    "query-builder/war-query-builder": {
+      "budget": 23.9,
       "enforce": false
     },
     "radar-chart/war-radar-chart": {
@@ -351,6 +407,10 @@
     },
     "scatter-chart/war-scatter-chart": {
       "budget": 37.5,
+      "enforce": false
+    },
+    "scheduler/war-scheduler": {
+      "budget": 26.2,
       "enforce": false
     },
     "scroll-area/war-scroll-area": {
@@ -405,6 +465,10 @@
       "budget": 21.3,
       "enforce": false
     },
+    "stat/war-stat": {
+      "budget": 11.3,
+      "enforce": false
+    },
     "stepper/war-stepper": {
       "budget": 92.1,
       "enforce": false
@@ -427,6 +491,10 @@
     },
     "text-box/war-text-box": {
       "budget": 74.8,
+      "enforce": false
+    },
+    "time-picker/war-time-picker": {
+      "budget": 15.9,
       "enforce": false
     },
     "timeline/war-timeline": {
@@ -457,12 +525,20 @@
       "budget": 175.2,
       "enforce": false
     },
+    "tree-view/war-tree-view": {
+      "budget": 30.8,
+      "enforce": false
+    },
     "treemap/war-treemap": {
       "budget": 33.1,
       "enforce": false
     },
     "tri-state-checkbox/war-tri-state-checkbox": {
       "budget": 62.4,
+      "enforce": false
+    },
+    "video-player/war-video-player": {
+      "budget": 16.7,
       "enforce": false
     },
     "virtual-scroller/war-virtual-scroller": {
@@ -479,6 +555,10 @@
     },
     "lit (floor)": {
       "budget": 7,
+      "enforce": false
+    },
+    "property-grid/war-property-grid": {
+      "budget": 12.4,
       "enforce": false
     }
   }

@@ -6,6 +6,7 @@ import type {
   WarSidebarNavigateDetail,
   WarSidebarToggleDetail,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -15,34 +16,34 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
-  items?: readonly WarSidebarItem[] | undefined;
-  label?: string;
-  active?: string;
-  currentPath?: string;
-  collapsible?: boolean;
-  collapsed?: boolean;
-  overlay?: boolean;
-  open?: boolean;
-  breakpoint?: number;
-  expanded?: readonly string[];
-  accordion?: boolean;
-  collapsibleGroups?: boolean;
-  controlled?: boolean;
-  closable?: boolean;
-  closed?: boolean;
-  hoverExpand?: boolean;
-  hoverDelay?: number;
-  pinnable?: boolean;
-  pinned?: boolean;
-  resizable?: boolean;
-  width?: number;
-  minWidth?: number;
-  maxWidth?: number;
-  side?: 'start' | 'end';
-  motion?: 'auto' | 'reduce' | 'full';
-  duration?: number;
-  shortcut?: string;
-  autoCollapse?: number;
+  loadChildren?:
+    ((item: WarSidebarItem) => Promise<readonly WarSidebarItem[]>) | undefined;
+  itemTemplate?:
+    | ((
+        item: WarSidebarItem,
+        state: { active: boolean; collapsed: boolean },
+      ) => unknown)
+    | undefined;
+  data?: unknown;
+  adapter?: ((data: unknown) => readonly WarSidebarItem[]) | undefined;
+  configVersion?: number;
+  loading?: boolean;
+  error?: string;
+  virtual?: boolean;
+  messages?: Readonly<Record<string, string>> | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  numberingSystem?: string;
+  maxBadge?: number;
+  dateFormat?: Intl.DateTimeFormatOptions | 'relative' | undefined;
+  timeZone?: string;
+  calendar?: string;
+  sortLabels?: boolean;
+  maxLabel?: number;
+  pseudoLocale?: boolean;
+  writing?: '' | 'vertical';
+  announce?: 'off' | 'polite' | 'assertive';
+  textAlternative?: boolean;
+  clock?: (() => number) | undefined;
   resizeMode?: 'viewport' | 'container';
   persistKey?: string;
   position?: 'static' | 'sticky' | 'fixed';
@@ -79,70 +80,91 @@ type NativeElement = HTMLElement & {
   dirty?: boolean;
   beforeNavigate?:
     ((item: WarSidebarItem) => boolean | Promise<boolean>) | undefined;
-  loadChildren?:
-    ((item: WarSidebarItem) => Promise<readonly WarSidebarItem[]>) | undefined;
-  itemTemplate?:
-    | ((
-        item: WarSidebarItem,
-        state: { active: boolean; collapsed: boolean },
-      ) => unknown)
-    | undefined;
-  data?: unknown;
-  adapter?: ((data: unknown) => readonly WarSidebarItem[]) | undefined;
-  configVersion?: number;
-  loading?: boolean;
-  error?: string;
-  virtual?: boolean;
-  messages?: Readonly<Record<string, string>> | undefined;
-  numberFormat?: Intl.NumberFormatOptions | undefined;
-  numberingSystem?: string;
-  maxBadge?: number;
-  dateFormat?: Intl.DateTimeFormatOptions | 'relative' | undefined;
-  timeZone?: string;
-  calendar?: string;
-  sortLabels?: boolean;
-  maxLabel?: number;
-  pseudoLocale?: boolean;
-  writing?: '' | 'vertical';
-  announce?: 'off' | 'polite' | 'assertive';
-  textAlternative?: boolean;
-  clock?: (() => number) | undefined;
+  items?: readonly WarSidebarItem[] | undefined;
+  label?: string;
+  active?: string;
+  currentPath?: string;
+  collapsible?: boolean;
+  collapsed?: boolean;
+  overlay?: boolean;
+  open?: boolean;
+  breakpoint?: number;
+  expanded?: readonly string[];
+  accordion?: boolean;
+  collapsibleGroups?: boolean;
+  controlled?: boolean;
+  closable?: boolean;
+  closed?: boolean;
+  hoverExpand?: boolean;
+  hoverDelay?: number;
+  pinnable?: boolean;
+  pinned?: boolean;
+  resizable?: boolean;
+  width?: number;
+  minWidth?: number;
+  maxWidth?: number;
+  side?: 'start' | 'end';
+  motion?: 'auto' | 'reduce' | 'full';
+  duration?: number;
+  shortcut?: string;
+  autoCollapse?: number;
 };
 
 export const WarSidebar = defineComponent({
   name: 'WarSidebar',
   inheritAttrs: false,
   props: {
-    items: {
-      type: null as unknown as PropType<readonly WarSidebarItem[] | undefined>,
+    loadChildren: {
+      type: null as unknown as PropType<
+        | ((item: WarSidebarItem) => Promise<readonly WarSidebarItem[]>)
+        | undefined
+      >,
     },
-    label: String,
-    active: String,
-    currentPath: String,
-    collapsible: { type: Boolean, default: undefined },
-    collapsed: { type: Boolean, default: undefined },
-    overlay: { type: Boolean, default: undefined },
-    open: { type: Boolean, default: undefined },
-    breakpoint: Number,
-    expanded: { type: null as unknown as PropType<readonly string[]> },
-    accordion: { type: Boolean, default: undefined },
-    collapsibleGroups: { type: Boolean, default: undefined },
-    controlled: { type: Boolean, default: undefined },
-    closable: { type: Boolean, default: undefined },
-    closed: { type: Boolean, default: undefined },
-    hoverExpand: { type: Boolean, default: undefined },
-    hoverDelay: Number,
-    pinnable: { type: Boolean, default: undefined },
-    pinned: { type: Boolean, default: undefined },
-    resizable: { type: Boolean, default: undefined },
-    width: Number,
-    minWidth: Number,
-    maxWidth: Number,
-    side: { type: null as unknown as PropType<'start' | 'end'> },
-    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
-    duration: Number,
-    shortcut: String,
-    autoCollapse: Number,
+    itemTemplate: {
+      type: null as unknown as PropType<
+        | ((
+            item: WarSidebarItem,
+            state: { active: boolean; collapsed: boolean },
+          ) => unknown)
+        | undefined
+      >,
+    },
+    data: { type: null as unknown as PropType<unknown> },
+    adapter: {
+      type: null as unknown as PropType<
+        ((data: unknown) => readonly WarSidebarItem[]) | undefined
+      >,
+    },
+    configVersion: Number,
+    loading: { type: Boolean, default: undefined },
+    error: String,
+    virtual: { type: Boolean, default: undefined },
+    messages: {
+      type: null as unknown as PropType<
+        Readonly<Record<string, string>> | undefined
+      >,
+    },
+    numberFormat: {
+      type: null as unknown as PropType<Intl.NumberFormatOptions | undefined>,
+    },
+    numberingSystem: String,
+    maxBadge: Number,
+    dateFormat: {
+      type: null as unknown as PropType<
+        Intl.DateTimeFormatOptions | 'relative' | undefined
+      >,
+    },
+    timeZone: String,
+    calendar: String,
+    sortLabels: { type: Boolean, default: undefined },
+    maxLabel: Number,
+    pseudoLocale: { type: Boolean, default: undefined },
+    writing: { type: null as unknown as PropType<'' | 'vertical'> },
+    announce: {
+      type: null as unknown as PropType<'off' | 'polite' | 'assertive'>,
+    },
+    textAlternative: { type: Boolean, default: undefined },
+    clock: { type: null as unknown as PropType<(() => number) | undefined> },
     resizeMode: { type: null as unknown as PropType<'viewport' | 'container'> },
     persistKey: String,
     position: {
@@ -209,57 +231,36 @@ export const WarSidebar = defineComponent({
         ((item: WarSidebarItem) => boolean | Promise<boolean>) | undefined
       >,
     },
-    loadChildren: {
-      type: null as unknown as PropType<
-        | ((item: WarSidebarItem) => Promise<readonly WarSidebarItem[]>)
-        | undefined
-      >,
+    items: {
+      type: null as unknown as PropType<readonly WarSidebarItem[] | undefined>,
     },
-    itemTemplate: {
-      type: null as unknown as PropType<
-        | ((
-            item: WarSidebarItem,
-            state: { active: boolean; collapsed: boolean },
-          ) => unknown)
-        | undefined
-      >,
-    },
-    data: { type: null as unknown as PropType<unknown> },
-    adapter: {
-      type: null as unknown as PropType<
-        ((data: unknown) => readonly WarSidebarItem[]) | undefined
-      >,
-    },
-    configVersion: Number,
-    loading: { type: Boolean, default: undefined },
-    error: String,
-    virtual: { type: Boolean, default: undefined },
-    messages: {
-      type: null as unknown as PropType<
-        Readonly<Record<string, string>> | undefined
-      >,
-    },
-    numberFormat: {
-      type: null as unknown as PropType<Intl.NumberFormatOptions | undefined>,
-    },
-    numberingSystem: String,
-    maxBadge: Number,
-    dateFormat: {
-      type: null as unknown as PropType<
-        Intl.DateTimeFormatOptions | 'relative' | undefined
-      >,
-    },
-    timeZone: String,
-    calendar: String,
-    sortLabels: { type: Boolean, default: undefined },
-    maxLabel: Number,
-    pseudoLocale: { type: Boolean, default: undefined },
-    writing: { type: null as unknown as PropType<'' | 'vertical'> },
-    announce: {
-      type: null as unknown as PropType<'off' | 'polite' | 'assertive'>,
-    },
-    textAlternative: { type: Boolean, default: undefined },
-    clock: { type: null as unknown as PropType<(() => number) | undefined> },
+    label: String,
+    active: String,
+    currentPath: String,
+    collapsible: { type: Boolean, default: undefined },
+    collapsed: { type: Boolean, default: undefined },
+    overlay: { type: Boolean, default: undefined },
+    open: { type: Boolean, default: undefined },
+    breakpoint: Number,
+    expanded: { type: null as unknown as PropType<readonly string[]> },
+    accordion: { type: Boolean, default: undefined },
+    collapsibleGroups: { type: Boolean, default: undefined },
+    controlled: { type: Boolean, default: undefined },
+    closable: { type: Boolean, default: undefined },
+    closed: { type: Boolean, default: undefined },
+    hoverExpand: { type: Boolean, default: undefined },
+    hoverDelay: Number,
+    pinnable: { type: Boolean, default: undefined },
+    pinned: { type: Boolean, default: undefined },
+    resizable: { type: Boolean, default: undefined },
+    width: Number,
+    minWidth: Number,
+    maxWidth: Number,
+    side: { type: null as unknown as PropType<'start' | 'end'> },
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
+    duration: Number,
+    shortcut: String,
+    autoCollapse: Number,
   },
   emits: {
     navigate: (event: CustomEvent<WarSidebarNavigateDetail>) =>
@@ -287,111 +288,89 @@ export const WarSidebar = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.items !== undefined) node.items = props.items;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.active !== undefined) node.active = props.active;
-        if (props.currentPath !== undefined)
-          node.currentPath = props.currentPath;
-        if (props.collapsible !== undefined)
-          node.collapsible = props.collapsible;
-        if (props.collapsed !== undefined) node.collapsed = props.collapsed;
-        if (props.overlay !== undefined) node.overlay = props.overlay;
-        if (props.open !== undefined) node.open = props.open;
-        if (props.breakpoint !== undefined) node.breakpoint = props.breakpoint;
-        if (props.expanded !== undefined) node.expanded = props.expanded;
-        if (props.accordion !== undefined) node.accordion = props.accordion;
-        if (props.collapsibleGroups !== undefined)
-          node.collapsibleGroups = props.collapsibleGroups;
-        if (props.controlled !== undefined) node.controlled = props.controlled;
-        if (props.closable !== undefined) node.closable = props.closable;
-        if (props.closed !== undefined) node.closed = props.closed;
-        if (props.hoverExpand !== undefined)
-          node.hoverExpand = props.hoverExpand;
-        if (props.hoverDelay !== undefined) node.hoverDelay = props.hoverDelay;
-        if (props.pinnable !== undefined) node.pinnable = props.pinnable;
-        if (props.pinned !== undefined) node.pinned = props.pinned;
-        if (props.resizable !== undefined) node.resizable = props.resizable;
-        if (props.width !== undefined) node.width = props.width;
-        if (props.minWidth !== undefined) node.minWidth = props.minWidth;
-        if (props.maxWidth !== undefined) node.maxWidth = props.maxWidth;
-        if (props.side !== undefined) node.side = props.side;
-        if (props.motion !== undefined) node.motion = props.motion;
-        if (props.duration !== undefined) node.duration = props.duration;
-        if (props.shortcut !== undefined) node.shortcut = props.shortcut;
-        if (props.autoCollapse !== undefined)
-          node.autoCollapse = props.autoCollapse;
-        if (props.resizeMode !== undefined) node.resizeMode = props.resizeMode;
-        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
-        if (props.position !== undefined) node.position = props.position;
-        if (props.mobileMode !== undefined) node.mobileMode = props.mobileMode;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.size !== undefined) node.size = props.size;
-        if (props.variant !== undefined) node.variant = props.variant;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.wrap !== undefined) node.wrap = props.wrap;
-        if (props.scrollIndicators !== undefined)
-          node.scrollIndicators = props.scrollIndicators;
-        if (props.priority !== undefined) node.priority = props.priority;
-        if (props.minContentWidth !== undefined)
-          node.minContentWidth = props.minContentWidth;
-        if (props.searchable !== undefined) node.searchable = props.searchable;
-        if (props.query !== undefined) node.query = props.query;
-        if (props.workspaces !== undefined) node.workspaces = props.workspaces;
-        if (props.workspace !== undefined) node.workspace = props.workspace;
-        if (props.permissions !== undefined)
-          node.permissions = props.permissions;
-        if (props.quickActions !== undefined)
-          node.quickActions = props.quickActions;
-        if (props.itemActions !== undefined)
-          node.itemActions = props.itemActions;
-        if (props.favorites !== undefined) node.favorites = props.favorites;
-        if (props.recentLimit !== undefined)
-          node.recentLimit = props.recentLimit;
-        if (props.adaptive !== undefined) node.adaptive = props.adaptive;
-        if (props.sortable !== undefined) node.sortable = props.sortable;
-        if (props.customizable !== undefined)
-          node.customizable = props.customizable;
-        if (props.editing !== undefined) node.editing = props.editing;
-        if (props.notifications !== undefined)
-          node.notifications = props.notifications;
-        if (props.helpHref !== undefined) node.helpHref = props.helpHref;
-        if (props.tour !== undefined) node.tour = props.tour;
-        if (props.promoDismissible !== undefined)
-          node.promoDismissible = props.promoDismissible;
-        if (props.tagFilter !== undefined) node.tagFilter = props.tagFilter;
-        if (props.tag !== undefined) node.tag = props.tag;
-        if (props.dirty !== undefined) node.dirty = props.dirty;
-        if (props.beforeNavigate !== undefined)
-          node.beforeNavigate = props.beforeNavigate;
-        if (props.loadChildren !== undefined)
-          node.loadChildren = props.loadChildren;
-        if (props.itemTemplate !== undefined)
-          node.itemTemplate = props.itemTemplate;
-        if (props.data !== undefined) node.data = props.data;
-        if (props.adapter !== undefined) node.adapter = props.adapter;
-        if (props.configVersion !== undefined)
-          node.configVersion = props.configVersion;
-        if (props.loading !== undefined) node.loading = props.loading;
-        if (props.error !== undefined) node.error = props.error;
-        if (props.virtual !== undefined) node.virtual = props.virtual;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.numberFormat !== undefined)
-          node.numberFormat = props.numberFormat;
-        if (props.numberingSystem !== undefined)
-          node.numberingSystem = props.numberingSystem;
-        if (props.maxBadge !== undefined) node.maxBadge = props.maxBadge;
-        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
-        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
-        if (props.calendar !== undefined) node.calendar = props.calendar;
-        if (props.sortLabels !== undefined) node.sortLabels = props.sortLabels;
-        if (props.maxLabel !== undefined) node.maxLabel = props.maxLabel;
-        if (props.pseudoLocale !== undefined)
-          node.pseudoLocale = props.pseudoLocale;
-        if (props.writing !== undefined) node.writing = props.writing;
-        if (props.announce !== undefined) node.announce = props.announce;
-        if (props.textAlternative !== undefined)
-          node.textAlternative = props.textAlternative;
-        if (props.clock !== undefined) node.clock = props.clock;
+        syncProp(node, 'loadChildren', props.loadChildren);
+        syncProp(node, 'itemTemplate', props.itemTemplate);
+        syncProp(node, 'data', props.data);
+        syncProp(node, 'adapter', props.adapter);
+        syncProp(node, 'configVersion', props.configVersion);
+        syncProp(node, 'loading', props.loading);
+        syncProp(node, 'error', props.error);
+        syncProp(node, 'virtual', props.virtual);
+        syncProp(node, 'messages', props.messages);
+        syncProp(node, 'numberFormat', props.numberFormat);
+        syncProp(node, 'numberingSystem', props.numberingSystem);
+        syncProp(node, 'maxBadge', props.maxBadge);
+        syncProp(node, 'dateFormat', props.dateFormat);
+        syncProp(node, 'timeZone', props.timeZone);
+        syncProp(node, 'calendar', props.calendar);
+        syncProp(node, 'sortLabels', props.sortLabels);
+        syncProp(node, 'maxLabel', props.maxLabel);
+        syncProp(node, 'pseudoLocale', props.pseudoLocale);
+        syncProp(node, 'writing', props.writing);
+        syncProp(node, 'announce', props.announce);
+        syncProp(node, 'textAlternative', props.textAlternative);
+        syncProp(node, 'clock', props.clock);
+        syncProp(node, 'resizeMode', props.resizeMode);
+        syncProp(node, 'persistKey', props.persistKey);
+        syncProp(node, 'position', props.position);
+        syncProp(node, 'mobileMode', props.mobileMode);
+        syncProp(node, 'density', props.density);
+        syncProp(node, 'size', props.size);
+        syncProp(node, 'variant', props.variant);
+        syncProp(node, 'theme', props.theme);
+        syncProp(node, 'wrap', props.wrap);
+        syncProp(node, 'scrollIndicators', props.scrollIndicators);
+        syncProp(node, 'priority', props.priority);
+        syncProp(node, 'minContentWidth', props.minContentWidth);
+        syncProp(node, 'searchable', props.searchable);
+        syncProp(node, 'query', props.query);
+        syncProp(node, 'workspaces', props.workspaces);
+        syncProp(node, 'workspace', props.workspace);
+        syncProp(node, 'permissions', props.permissions);
+        syncProp(node, 'quickActions', props.quickActions);
+        syncProp(node, 'itemActions', props.itemActions);
+        syncProp(node, 'favorites', props.favorites);
+        syncProp(node, 'recentLimit', props.recentLimit);
+        syncProp(node, 'adaptive', props.adaptive);
+        syncProp(node, 'sortable', props.sortable);
+        syncProp(node, 'customizable', props.customizable);
+        syncProp(node, 'editing', props.editing);
+        syncProp(node, 'notifications', props.notifications);
+        syncProp(node, 'helpHref', props.helpHref);
+        syncProp(node, 'tour', props.tour);
+        syncProp(node, 'promoDismissible', props.promoDismissible);
+        syncProp(node, 'tagFilter', props.tagFilter);
+        syncProp(node, 'tag', props.tag);
+        syncProp(node, 'dirty', props.dirty);
+        syncProp(node, 'beforeNavigate', props.beforeNavigate);
+        syncProp(node, 'items', props.items);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'active', props.active);
+        syncProp(node, 'currentPath', props.currentPath);
+        syncProp(node, 'collapsible', props.collapsible);
+        syncProp(node, 'collapsed', props.collapsed);
+        syncProp(node, 'overlay', props.overlay);
+        syncProp(node, 'open', props.open);
+        syncProp(node, 'breakpoint', props.breakpoint);
+        syncProp(node, 'expanded', props.expanded);
+        syncProp(node, 'accordion', props.accordion);
+        syncProp(node, 'collapsibleGroups', props.collapsibleGroups);
+        syncProp(node, 'controlled', props.controlled);
+        syncProp(node, 'closable', props.closable);
+        syncProp(node, 'closed', props.closed);
+        syncProp(node, 'hoverExpand', props.hoverExpand);
+        syncProp(node, 'hoverDelay', props.hoverDelay);
+        syncProp(node, 'pinnable', props.pinnable);
+        syncProp(node, 'pinned', props.pinned);
+        syncProp(node, 'resizable', props.resizable);
+        syncProp(node, 'width', props.width);
+        syncProp(node, 'minWidth', props.minWidth);
+        syncProp(node, 'maxWidth', props.maxWidth);
+        syncProp(node, 'side', props.side);
+        syncProp(node, 'motion', props.motion);
+        syncProp(node, 'duration', props.duration);
+        syncProp(node, 'shortcut', props.shortcut);
+        syncProp(node, 'autoCollapse', props.autoCollapse);
       },
       { flush: 'post' },
     );

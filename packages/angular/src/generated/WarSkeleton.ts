@@ -8,8 +8,10 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 
 type NativeElement = HTMLElement & {
+  i18n?: { locale?: string; loadingLabel?: string; completeLabel?: string };
   loading?: boolean;
   minDuration?: number;
   delay?: number;
@@ -50,7 +52,6 @@ type NativeElement = HTMLElement & {
   completeLabel?: string | undefined;
   loadingLabel?: string | undefined;
   locale?: string | undefined;
-  i18n?: { locale?: string; loadingLabel?: string; completeLabel?: string };
   labelCount?: number | undefined;
 };
 
@@ -67,6 +68,11 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarSkeleton {
+  readonly i18n = input<{
+    locale?: string;
+    loadingLabel?: string;
+    completeLabel?: string;
+  }>();
   readonly loading = input<boolean>();
   readonly minDuration = input<number>();
   readonly delay = input<number>();
@@ -112,11 +118,6 @@ export class WarSkeleton {
   readonly completeLabel = input<string | undefined>();
   readonly loadingLabel = input<string | undefined>();
   readonly locale = input<string | undefined>();
-  readonly i18n = input<{
-    locale?: string;
-    loadingLabel?: string;
-    completeLabel?: string;
-  }>();
   readonly labelCount = input<number | undefined>();
   readonly loadingChange =
     output<CustomEvent<{ loading: boolean; previousLoading: boolean }>>();
@@ -127,87 +128,45 @@ export class WarSkeleton {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const loading = this.loading();
-      if (loading !== undefined) control.loading = loading;
-      const minDuration = this.minDuration();
-      if (minDuration !== undefined) control.minDuration = minDuration;
-      const delay = this.delay();
-      if (delay !== undefined) control.delay = delay;
-      const fadeDuration = this.fadeDuration();
-      if (fadeDuration !== undefined) control.fadeDuration = fadeDuration;
-      const animated = this.animated();
-      if (animated !== undefined) control.animated = animated;
-      const variant = this.variant();
-      if (variant !== undefined) control.variant = variant;
-      const lines = this.lines();
-      if (lines !== undefined) control.lines = lines;
-      const width = this.width();
-      if (width !== undefined) control.width = width;
-      const height = this.height();
-      if (height !== undefined) control.height = height;
-      const count = this.count();
-      if (count !== undefined) control.count = count;
-      const lastLineWidth = this.lastLineWidth();
-      if (lastLineWidth !== undefined) control.lastLineWidth = lastLineWidth;
-      const lineHeight = this.lineHeight();
-      if (lineHeight !== undefined) control.lineHeight = lineHeight;
-      const lineGap = this.lineGap();
-      if (lineGap !== undefined) control.lineGap = lineGap;
-      const lineWidths = this.lineWidths();
-      if (lineWidths !== undefined) control.lineWidths = lineWidths;
-      const inline = this.inline();
-      if (inline !== undefined) control.inline = inline;
-      const maxWidth = this.maxWidth();
-      if (maxWidth !== undefined) control.maxWidth = maxWidth;
-      const minWidth = this.minWidth();
-      if (minWidth !== undefined) control.minWidth = minWidth;
-      const maxHeight = this.maxHeight();
-      if (maxHeight !== undefined) control.maxHeight = maxHeight;
-      const minHeight = this.minHeight();
-      if (minHeight !== undefined) control.minHeight = minHeight;
-      const gap = this.gap();
-      if (gap !== undefined) control.gap = gap;
-      const responsiveLines = this.responsiveLines();
-      if (responsiveLines !== undefined)
-        control.responsiveLines = responsiveLines;
-      const aspectRatio = this.aspectRatio();
-      if (aspectRatio !== undefined) control.aspectRatio = aspectRatio;
-      const animation = this.animation();
-      if (animation !== undefined) control.animation = animation;
-      const theme = this.theme();
-      if (theme !== undefined) control.theme = theme;
-      const density = this.density();
-      if (density !== undefined) control.density = density;
-      const radius = this.radius();
-      if (radius !== undefined) control.radius = radius;
-      const color = this.color();
-      if (color !== undefined) control.color = color;
-      const highlightColor = this.highlightColor();
-      if (highlightColor !== undefined) control.highlightColor = highlightColor;
-      const bordered = this.bordered();
-      if (bordered !== undefined) control.bordered = bordered;
-      const unstyled = this.unstyled();
-      if (unstyled !== undefined) control.unstyled = unstyled;
-      const group = this.group();
-      if (group !== undefined) control.group = group;
-      const keepMounted = this.keepMounted();
-      if (keepMounted !== undefined) control.keepMounted = keepMounted;
-      const respectReducedMotion = this.respectReducedMotion();
-      if (respectReducedMotion !== undefined)
-        control.respectReducedMotion = respectReducedMotion;
-      const announceComplete = this.announceComplete();
-      if (announceComplete !== undefined)
-        control.announceComplete = announceComplete;
-      const completeLabel = this.completeLabel();
-      if (completeLabel !== undefined) control.completeLabel = completeLabel;
-      const loadingLabel = this.loadingLabel();
-      if (loadingLabel !== undefined) control.loadingLabel = loadingLabel;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const i18n = this.i18n();
-      if (i18n !== undefined) control.i18n = i18n;
-      const labelCount = this.labelCount();
-      if (labelCount !== undefined) control.labelCount = labelCount;
+      syncProp(control, 'i18n', this.i18n());
+      syncProp(control, 'loading', this.loading());
+      syncProp(control, 'minDuration', this.minDuration());
+      syncProp(control, 'delay', this.delay());
+      syncProp(control, 'fadeDuration', this.fadeDuration());
+      syncProp(control, 'animated', this.animated());
+      syncProp(control, 'variant', this.variant());
+      syncProp(control, 'lines', this.lines());
+      syncProp(control, 'width', this.width());
+      syncProp(control, 'height', this.height());
+      syncProp(control, 'count', this.count());
+      syncProp(control, 'lastLineWidth', this.lastLineWidth());
+      syncProp(control, 'lineHeight', this.lineHeight());
+      syncProp(control, 'lineGap', this.lineGap());
+      syncProp(control, 'lineWidths', this.lineWidths());
+      syncProp(control, 'inline', this.inline());
+      syncProp(control, 'maxWidth', this.maxWidth());
+      syncProp(control, 'minWidth', this.minWidth());
+      syncProp(control, 'maxHeight', this.maxHeight());
+      syncProp(control, 'minHeight', this.minHeight());
+      syncProp(control, 'gap', this.gap());
+      syncProp(control, 'responsiveLines', this.responsiveLines());
+      syncProp(control, 'aspectRatio', this.aspectRatio());
+      syncProp(control, 'animation', this.animation());
+      syncProp(control, 'theme', this.theme());
+      syncProp(control, 'density', this.density());
+      syncProp(control, 'radius', this.radius());
+      syncProp(control, 'color', this.color());
+      syncProp(control, 'highlightColor', this.highlightColor());
+      syncProp(control, 'bordered', this.bordered());
+      syncProp(control, 'unstyled', this.unstyled());
+      syncProp(control, 'group', this.group());
+      syncProp(control, 'keepMounted', this.keepMounted());
+      syncProp(control, 'respectReducedMotion', this.respectReducedMotion());
+      syncProp(control, 'announceComplete', this.announceComplete());
+      syncProp(control, 'completeLabel', this.completeLabel());
+      syncProp(control, 'loadingLabel', this.loadingLabel());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'labelCount', this.labelCount());
     });
   }
 

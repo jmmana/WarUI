@@ -1,7 +1,7 @@
 import { afterEach, expect, it } from 'vitest';
 import './war-combo-box.js';
 import type { WarComboBox } from './war-combo-box.js';
-import { resetAutocompleteIds } from '../autocomplete/war-autocomplete.js';
+import { applyResetAutocompleteIds } from '../autocomplete/war-autocomplete.js';
 
 afterEach(() => document.body.replaceChildren());
 
@@ -25,7 +25,7 @@ const ids = (b: WarComboBox) => ({
 });
 
 it('COMB-A13-F09 ids are unique, prefixed, explicit or derived from the option key', async () => {
-  resetAutocompleteIds();
+  applyResetAutocompleteIds();
   const a = await make((b) => (b.idPrefix = 'shop'));
   const b = await make((x) => (x.idPrefix = 'shop'));
   const c = await make((x) => x.setAttribute('id', 'country'));
@@ -42,10 +42,10 @@ it('COMB-A13-F09 ids are unique, prefixed, explicit or derived from the option k
 });
 
 it('COMB-A13-F09 resetting the counter makes a second render produce the same ids', async () => {
-  resetAutocompleteIds();
+  applyResetAutocompleteIds();
   const first = ids(await make(() => undefined)).list;
   document.body.replaceChildren();
-  resetAutocompleteIds();
+  applyResetAutocompleteIds();
   const second = ids(await make(() => undefined)).list;
   expect(second).toBe(first);
 });

@@ -1,6 +1,6 @@
 /** versions: moved out of the core, loaded when it is used. */
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return */
-import { css, html, nothing } from 'lit';
+import { css, html, nothing, type TemplateResult } from 'lit';
 import type { WarTextAreaDiffChunk, WarTextAreaVersion } from '../text-area-collaboration-helpers.js';
 
 export const styles = css`
@@ -44,15 +44,7 @@ export function renderVersionsPanel(h: Host) {
     <div class="panel-header">
       <span>${h.t('textAreaVersionsLabel')}</span>
       <span class="draft-bar-actions">
-        ${!h.disabled && !h.readOnly
-          ? html`<button
-              type="button"
-              class="tool-btn"
-              @click=${() => h.saveVersion()}
-            >
-              ${h.t('textAreaVersionsSave')}
-            </button>`
-          : nothing}
+        ${renderToolBtn(h)}
         <button
           type="button"
           class="tool-btn"
@@ -63,7 +55,27 @@ export function renderVersionsPanel(h: Host) {
         </button>
       </span>
     </div>
-    ${h.versions.length === 0
+    ${renderVersionsList(h)}
+    ${renderDiffView(h, activeDiff)}
+  </div>`;
+}
+
+/** Render the tool btn section. */
+function renderToolBtn(h: Host): TemplateResult<1> | typeof nothing {
+  return !h.disabled && !h.readOnly
+          ? html`<button
+              type="button"
+              class="tool-btn"
+              @click=${() => h.saveVersion()}
+            >
+              ${h.t('textAreaVersionsSave')}
+            </button>`
+          : nothing;
+}
+
+/** Render the versions list section. */
+function renderVersionsList(h: Host): TemplateResult<1> {
+  return h.versions.length === 0
       ? html`<p class="option-meta">${h.t('textAreaVersionsEmpty')}</p>`
       : html`<div part="versions-list" class="versions-list" role="list">
           ${h.versions.map((ver: WarTextAreaVersion) => {
@@ -100,8 +112,12 @@ export function renderVersionsPanel(h: Host) {
               </span>
             </div>`;
           })}
-        </div>`}
-    ${activeDiff
+        </div>`;
+}
+
+/** Render the diff view section. */
+function renderDiffView(h: Host, activeDiff: any): TemplateResult<1> | typeof nothing {
+  return activeDiff
       ? html`<div
           part="diff-view"
           class="diff-view"
@@ -130,6 +146,6 @@ export function renderVersionsPanel(h: Host) {
             )}
           </div>
         </div>`
-      : nothing}
-  </div>`;
+      : nothing;
 }
+

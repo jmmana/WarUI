@@ -5,24 +5,24 @@ const sources = import.meta.glob<string>(
   ],
   { query: '?raw', import: 'default', eager: true },
 );
-import * as packaging2 from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-packaging.js';
+import * as packaging2 from '@warlockcode/warui/components/virtual-scroller/virtual-scroller-packaging';
 import {
   flushMeasurements,
   mockLayout,
   scrollTo as scrollMock,
-} from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-testing.js';
+} from '@warlockcode/warui/components/virtual-scroller/virtual-scroller-testing';
 import {
   virtualScrollerChecks,
   virtualScrollerStatements,
 } from './virtual-scroller-behaviour.js';
-import * as docs from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-docs.js';
-import * as typed from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-types.js';
+import * as docs from '@warlockcode/warui/components/virtual-scroller/virtual-scroller-docs';
+import * as typed from '@warlockcode/warui/components/virtual-scroller/virtual-scroller-types';
 import {
   createScrollerPageObject,
   createVisualFixture,
   scrollToIndexAndSettle,
   simulateScroll,
-} from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-testing.js';
+} from '@warlockcode/warui/components/virtual-scroller/virtual-scroller-testing';
 import {
   virtualScrollerSpec as spec,
   type VirtualScrollerHarness,
@@ -179,7 +179,10 @@ export const virtualScrollerSpecsA14: VirtualScrollerSpec[] = [
         onDevWarning: (w: never) => seen.push(w),
       });
       h.check(seen.length === 0, 'nothing is reported before the layout frame');
-      await wait(20);
+      await h.until(
+        () => seen.some((x) => x.code === 'ZERO_SIZE_VIEWPORT'),
+        'a zero height warns',
+      );
       const w = seen.find((x) => x.code === 'ZERO_SIZE_VIEWPORT');
       h.check(
         !!w && typeof w.payload.path === 'string' && 'overflow' in w.payload,
@@ -188,11 +191,13 @@ export const virtualScrollerSpecsA14: VirtualScrollerSpec[] = [
       const big = await make(h, {
         height: 900000,
         devSafetyCap: 200,
-        items: nums(5000),
+        items: nums(500),
         onDevWarning: (x: never) => seen.push(x),
       });
-      await wait(20);
-      await big.updateComplete;
+      await h.until(
+        () => seen.some((x) => x.code === 'UNBOUNDED_VIEWPORT'),
+        'an unbounded viewport warns',
+      );
       h.check(
         seen.some((x) => x.code === 'UNBOUNDED_VIEWPORT'),
         'an unbounded viewport warns',

@@ -56,6 +56,11 @@ public partial class WarTooltip : IAsyncDisposable
     [Parameter] public bool? AutoUpdate { get; set; }
     [Parameter] public string? Touch { get; set; }
     [Parameter] public string? Title { get; set; }
+    [Parameter] public bool? Open { get; set; }
+    [Parameter] public double? OpenDelay { get; set; }
+    [Parameter] public double? CloseDelay { get; set; }
+    [Parameter] public string? Placement { get; set; }
+    [Parameter] public JsonElement? MaxWidth { get; set; }
     [Parameter] public string? Shortcut { get; set; }
     [Parameter] public string? Type { get; set; }
     [Parameter] public string? Icon { get; set; }
@@ -147,11 +152,6 @@ public partial class WarTooltip : IAsyncDisposable
     [Parameter] public string? TextAlternative { get; set; }
     [Parameter] public string? Motion { get; set; }
     [Parameter] public string? TouchTargets { get; set; }
-    [Parameter] public double? OpenDelay { get; set; }
-    [Parameter] public double? CloseDelay { get; set; }
-    [Parameter] public string? Placement { get; set; }
-    [Parameter] public JsonElement? MaxWidth { get; set; }
-    [Parameter] public bool? Open { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeShow { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPosition { get; set; }
     [Parameter] public EventCallback<WarTooltipContentChangeDetail> OnContentChange { get; set; }
@@ -200,6 +200,10 @@ public partial class WarTooltip : IAsyncDisposable
         ["auto-update"] = AutoUpdate,
         ["touch"] = Touch,
         ["title"] = Title,
+        ["open"] = Open,
+        ["open-delay"] = OpenDelay,
+        ["close-delay"] = CloseDelay,
+        ["placement"] = Placement,
         ["shortcut"] = Shortcut,
         ["type"] = Type,
         ["icon"] = Icon,
@@ -268,10 +272,6 @@ public partial class WarTooltip : IAsyncDisposable
         ["text-alternative"] = TextAlternative,
         ["motion"] = Motion,
         ["touch-targets"] = TouchTargets,
-        ["open-delay"] = OpenDelay,
-        ["close-delay"] = CloseDelay,
-        ["placement"] = Placement,
-        ["open"] = Open,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -334,6 +334,11 @@ public partial class WarTooltip : IAsyncDisposable
             ["autoUpdate"] = AutoUpdate,
             ["touch"] = Touch,
             ["title"] = Title,
+            ["open"] = Open,
+            ["openDelay"] = OpenDelay,
+            ["closeDelay"] = CloseDelay,
+            ["placement"] = Placement,
+            ["maxWidth"] = MaxWidth,
             ["shortcut"] = Shortcut,
             ["type"] = Type,
             ["icon"] = Icon,
@@ -425,11 +430,6 @@ public partial class WarTooltip : IAsyncDisposable
             ["textAlternative"] = TextAlternative,
             ["motion"] = Motion,
             ["touchTargets"] = TouchTargets,
-            ["openDelay"] = OpenDelay,
-            ["closeDelay"] = CloseDelay,
-            ["placement"] = Placement,
-            ["maxWidth"] = MaxWidth,
-            ["open"] = Open,
         });
     }
 

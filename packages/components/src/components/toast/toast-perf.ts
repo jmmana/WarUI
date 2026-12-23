@@ -34,6 +34,41 @@ export interface WarToastPerfOptions {
  * Local-only instrumentation: frame rate, queue depth, pool reuse and the
  * announcement rate. Nothing is stored beyond the page and nothing is sent.
  */
+/** Formats a performance sample as multi-line overlay text. */
+function formatPerfOverlay(s: WarToastPerfSample): string {
+  return [
+    `fps ${s.fps}  long frames ${s.longFrames}`,
+    `visible ${s.visible}  queued ${s.queued}  timers ${s.timers}`,
+    `pool reuse ${s.poolReused}`,
+    `announcements ${s.announcements} (${s.announcementsPerSecond}/s)`,
+  ].join('\n');
+}
+
+/** Builds a WarToastPerfSample from counters and store debug state. */
+function createPerfSample(
+  store: ReturnType<typeof createToaster>,
+  options: WarToastPerfOptions,
+  seconds: number,
+  frames: number,
+  longFrames: number,
+  announcements: number,
+): WarToastPerfSample {
+  const debug = store.getDebugState();
+  const result: WarToastPerfSample = {
+    fps: Math.round(frames / seconds),
+    frames,
+    longFrames,
+    visible: debug.toasts.length - debug.queued,
+    queued: debug.queued,
+    timers: debug.timers,
+    poolReused: options.pool?.stats.reused ?? 0,
+    announcements,
+    announcementsPerSecond: Number((announcements / seconds).toFixed(2)),
+  };
+  options.onSample?.(result);
+  return result;
+}
+
 export function startToastPerfMonitor(
   options: WarToastPerfOptions = {},
 ): WarToastPerfMonitor {
@@ -60,23 +95,7 @@ export function startToastPerfMonitor(
   const stopAnnouncements = store.announcer.subscribe(() => {
     announcements += 1;
   });
-  const sample = (): WarToastPerfSample => {
-    const seconds = Math.max((now() - started) / 1000, 0.001);
-    const debug = store.getDebugState();
-    const result: WarToastPerfSample = {
-      fps: Math.round(frames / seconds),
-      frames,
-      longFrames,
-      visible: debug.toasts.length - debug.queued,
-      queued: debug.queued,
-      timers: debug.timers,
-      poolReused: options.pool?.stats.reused ?? 0,
-      announcements,
-      announcementsPerSecond: Number((announcements / seconds).toFixed(2)),
-    };
-    options.onSample?.(result);
-    return result;
-  };
+  const sample = (): WarToastPerfSample => createPerfSample(store, options, Math.max((now() - started) / 1000, 0.001), frames, longFrames, announcements);
   let overlay: HTMLElement | undefined;
   let refresh: ReturnType<typeof setInterval> | undefined;
   return {
@@ -86,15 +105,7 @@ export function startToastPerfMonitor(
       overlay = document.createElement('pre');
       overlay.setAttribute('data-war-toast-perf', '');
       overlay.setAttribute('aria-hidden', 'true');
-      const render = () => {
-        const s = sample();
-        overlay!.textContent = [
-          `fps ${s.fps}  long frames ${s.longFrames}`,
-          `visible ${s.visible}  queued ${s.queued}  timers ${s.timers}`,
-          `pool reuse ${s.poolReused}`,
-          `announcements ${s.announcements} (${s.announcementsPerSecond}/s)`,
-        ].join('\n');
-      };
+      const render = () => { overlay!.textContent = formatPerfOverlay(sample()); };
       render();
       refresh = setInterval(render, 500);
       host.append(overlay);

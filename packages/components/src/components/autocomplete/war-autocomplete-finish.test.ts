@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   AutoCompleteBidirectionalPager,
   AutoCompleteVirtualPages,
-  autoCompleteWorkerFilter,
+  getAutoCompleteWorkerFilter,
 } from './autocomplete-paging.js';
 import {
   autoCompleteHydrateOn,
@@ -161,7 +161,7 @@ describe('finish: paging, layers and locales', () => {
     });
 
   it('A13-F15 filters through a worker or falls back', async () => {
-    const f = autoCompleteWorkerFilter(['Alpha', 'Beta', 'Gamma']);
+    const f = getAutoCompleteWorkerFilter(['Alpha', 'Beta', 'Gamma']);
     expect(await f.filter('a')).toEqual(['Alpha', 'Beta', 'Gamma']);
     expect(await f.filter('mm')).toEqual(['Gamma']);
     expect(f.usesWorker).toBe(false);

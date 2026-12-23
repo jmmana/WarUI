@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarBarChartAccessibility,
   WarBarChartAccessor,
@@ -84,40 +85,28 @@ import type {
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
+  featuresReady?: Promise<void>;
+  plugins?: WarBarChartPlugin[] | undefined;
+  pluginOptions?: Record<string, Record<string, unknown> | false> | undefined;
+  pluginErrorPolicy?: 'isolate' | 'throw' | undefined;
+  barShape?: string | WarBarChartShape | undefined;
+  testId?: string | undefined;
+  testIdAttribute?: string | undefined;
+  idSeed?: string | undefined;
+  combo?: WarBarChartCombo | undefined;
+  sparkline?: boolean | WarBarChartSparkline | undefined;
+  appearance?: WarBarChartAppearance | undefined;
+  accessibility?: WarBarChartAccessibility | undefined;
+  responsive?: WarBarChartResponsive | undefined;
+  unstyled?: boolean;
+  toolbar?: boolean | WarBarChartToolbar | undefined;
+  contextMenu?: boolean | WarBarChartContextMenu | undefined;
+  toolState?: Record<string, WarBarChartToolState>;
+  interactionMode?: 'zoomSelect' | 'pan' | undefined;
+  stateOptions?: WarBarChartStateOptions | undefined;
   performance?: WarBarChartPerformance | undefined;
   pipeline?: WarBarChartDataPipeline | undefined;
   streaming?: WarBarChartStreaming | undefined;
-  maxItems?: number | undefined;
-  transforms?: WarBarChartTransform[] | undefined;
-  categoryType?: WarBarChartTypedCategories['categoryType'];
-  categoryParse?: WarBarChartTypedCategories['categoryParse'];
-  categoryFormat?: WarBarChartTypedCategories['categoryFormat'];
-  categoryUtc?: boolean | undefined;
-  schema?: WarBarChartSchema | undefined;
-  validation?: 'off' | 'warn' | 'strict' | undefined;
-  debugPanel?: boolean;
-  remote?: WarBarChartRemote | undefined;
-  onWarning?: ((warning: WarBarChartWarning) => void) | undefined;
-  warningLevel?: WarBarChartWarningLevel | undefined;
-  suppressWarnings?: WarBarChartWarningSuppression[] | undefined;
-  silenceDeprecations?: boolean;
-  barRadius?: number | undefined;
-  valueAxisReversed?: boolean;
-  pixelSnap?: boolean;
-  pixelRatio?: number | undefined;
-  thinning?: boolean | { minBarPx?: number } | undefined;
-  aggregation?: WarBarChartAggregation | undefined;
-  virtualization?: WarBarChartVirtualization | undefined;
-  thinningStrategy?: WarBarChartThinningStrategy | undefined;
-  onRenderComplete?:
-    ((stats: { duration: number; elements: number }) => void) | undefined;
-  raiseOnHover?: boolean;
-  syncZero?: boolean;
-  alignTicks?: boolean;
-  sync?: WarBarChartSync | undefined;
-  brush?: WarBarChartBrush | undefined;
-  touch?: WarBarChartTouch | undefined;
-  experimental?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
   playback?: WarBarChartPlayback | undefined;
@@ -134,6 +123,23 @@ type NativeElement = HTMLElement & {
   annotations?: WarBarChartAnnotation[] | undefined;
   annotationMode?: WarBarChartAnnotationMode | undefined;
   annotationOptions?: WarBarChartAnnotationOptions | undefined;
+  animation?: WarBarChartAnimation | false | undefined;
+  encoding?: WarBarChartEncoding | undefined;
+  numberOptions?: Intl.NumberFormatOptions | undefined;
+  dateOptions?: Intl.DateTimeFormatOptions | undefined;
+  numberingSystem?: string | undefined;
+  textDirection?: 'ltr' | 'rtl' | 'auto' | undefined;
+  messages?: WarBarChartMessages | undefined;
+  catalogs?: Record<string, WarBarChartMessages> | undefined;
+  pseudoLocale?: boolean;
+  localeSort?: 'asc' | 'desc' | undefined;
+  valueFormatter?:
+    ((value: number, context: { locale: string }) => string) | undefined;
+  exportOptions?: WarBarChartExport | undefined;
+  zoom?: WarBarChartZoom | undefined;
+  viewport?: WarBarChartViewport | undefined;
+  drilldown?: WarBarChartDrilldown | undefined;
+  notice?: string;
   data?: unknown;
   series?: {
     key: WarBarChartAccessor;
@@ -170,6 +176,11 @@ type NativeElement = HTMLElement & {
   }[];
   categoryKey?: WarBarChartAccessor;
   valueKey?: WarBarChartAccessor;
+  orientation?: 'vertical' | 'horizontal';
+  width?: number | undefined;
+  height?: number;
+  barRatio?: number;
+  stacked?: boolean;
   seriesField?: string | undefined;
   valueFields?: string[] | undefined;
   categories?: string[] | undefined;
@@ -190,11 +201,6 @@ type NativeElement = HTMLElement & {
   normalizeTo?: 'none' | 'percentOfTotal' | 'percentOfCategory';
   showDataTable?: boolean;
   layout?: 'grouped' | 'stacked' | 'percent' | 'overlapped' | 'waterfall';
-  limits?: WarBarChartLimits | undefined;
-  fillMissing?: 'gap' | 'zero' | 'collapse';
-  stackOffset?: 'none' | 'centered';
-  neutralSplit?: boolean;
-  waterfall?: WarBarChartWaterfall | undefined;
   aspectRatio?: number | undefined;
   minHeight?: number | undefined;
   maxHeight?: number | undefined;
@@ -213,18 +219,57 @@ type NativeElement = HTMLElement & {
   baseline?: number;
   baselineLine?: WarBarChartBaselineLine | undefined;
   stackTotals?: boolean;
+  waterfall?: WarBarChartWaterfall | undefined;
+  maxItems?: number | undefined;
+  transforms?: WarBarChartTransform[] | undefined;
+  categoryType?: WarBarChartTypedCategories['categoryType'];
+  categoryParse?: WarBarChartTypedCategories['categoryParse'];
+  categoryFormat?: WarBarChartTypedCategories['categoryFormat'];
+  categoryUtc?: boolean | undefined;
+  schema?: WarBarChartSchema | undefined;
+  onWarning?: ((warning: WarBarChartWarning) => void) | undefined;
+  warningLevel?: WarBarChartWarningLevel | undefined;
+  suppressWarnings?: WarBarChartWarningSuppression[] | undefined;
+  silenceDeprecations?: boolean;
+  barRadius?: number | undefined;
+  experimental?: boolean;
+  brush?: WarBarChartBrush | undefined;
+  sync?: WarBarChartSync | undefined;
+  touch?: WarBarChartTouch | undefined;
+  syncZero?: boolean;
+  alignTicks?: boolean;
+  raiseOnHover?: boolean;
+  thinning?: boolean | { minBarPx?: number } | undefined;
+  aggregation?: WarBarChartAggregation | undefined;
+  virtualization?: WarBarChartVirtualization | undefined;
+  thinningStrategy?: WarBarChartThinningStrategy | undefined;
+  onRenderComplete?:
+    ((stats: { duration: number; elements: number }) => void) | undefined;
+  pixelSnap?: boolean;
+  pixelRatio?: number | undefined;
+  valueAxisReversed?: boolean;
+  remote?: WarBarChartRemote | undefined;
+  validation?: 'off' | 'warn' | 'strict' | undefined;
+  debugPanel?: boolean;
+  limits?: WarBarChartLimits | undefined;
+  stackOffset?: 'none' | 'centered';
+  fillMissing?: 'gap' | 'zero' | 'collapse';
+  neutralSplit?: boolean;
   stackLabels?: WarBarChartStackLabels | undefined;
   stackOrder?: 'none' | 'reverse' | 'ascending' | 'descending';
   collapseEmptySlots?: boolean;
+  categoryAxis?: WarBarChartCategoryAxis | undefined;
+  collapsedGroups?: string[];
   hover?: WarBarChartHover | undefined;
   selectionMode?: 'none' | 'single' | 'multiple';
   selectedKeys?: string[];
-  styleMemoKey?: ((datum: unknown) => unknown) | undefined;
-  incrementalUpdate?: boolean;
+  barLabelFormatter?: ((bar: WarBarChartBarEvent) => string) | undefined;
+  ariaLabelFormatter?: ((bar: WarBarChartBarEvent) => string) | undefined;
   print?: WarBarChartPrint | undefined;
   keyboard?: WarBarChartKeyboard | undefined;
   accessibleTable?: boolean;
-  ariaLabelFormatter?: ((bar: WarBarChartBarEvent) => string) | undefined;
+  styleMemoKey?: ((datum: unknown) => unknown) | undefined;
+  incrementalUpdate?: boolean;
   ariaEncodingSummary?: boolean | 'brief' | 'verbose' | undefined;
   encodingDescription?: string | (() => string) | undefined;
   dataTableView?: boolean | undefined;
@@ -234,20 +279,12 @@ type NativeElement = HTMLElement & {
         simulate?: boolean;
       }
     | undefined;
-  barLabelFormatter?: ((bar: WarBarChartBarEvent) => string) | undefined;
   tableToggle?: boolean;
   breakpoints?: WarBarChartBreakpoint[] | undefined;
   compactBelow?: number | undefined;
   palette?: 'default' | 'status' | 'cool' | 'mono';
   colorRules?: WarBarChartColorRule[] | undefined;
-  categoryAxis?: WarBarChartCategoryAxis | undefined;
-  collapsedGroups?: string[];
   valueAxis?: WarBarChartValueAxis | undefined;
-  orientation?: 'vertical' | 'horizontal';
-  width?: number | undefined;
-  height?: number;
-  barRatio?: number;
-  stacked?: boolean;
   categoryFormatter?: ((category: string, index: number) => string) | undefined;
   valueTickFormatter?: ((value: number) => string) | undefined;
   tickCount?: number;
@@ -282,42 +319,6 @@ type NativeElement = HTMLElement & {
   noAnimation?: boolean;
   label?: string;
   description?: string;
-  animation?: WarBarChartAnimation | false | undefined;
-  encoding?: WarBarChartEncoding | undefined;
-  numberOptions?: Intl.NumberFormatOptions | undefined;
-  dateOptions?: Intl.DateTimeFormatOptions | undefined;
-  numberingSystem?: string | undefined;
-  textDirection?: 'ltr' | 'rtl' | 'auto' | undefined;
-  messages?: WarBarChartMessages | undefined;
-  catalogs?: Record<string, WarBarChartMessages> | undefined;
-  pseudoLocale?: boolean;
-  localeSort?: 'asc' | 'desc' | undefined;
-  valueFormatter?:
-    ((value: number, context: { locale: string }) => string) | undefined;
-  exportOptions?: WarBarChartExport | undefined;
-  toolbar?: boolean | WarBarChartToolbar | undefined;
-  contextMenu?: boolean | WarBarChartContextMenu | undefined;
-  toolState?: Record<string, WarBarChartToolState>;
-  interactionMode?: 'zoomSelect' | 'pan' | undefined;
-  stateOptions?: WarBarChartStateOptions | undefined;
-  featuresReady?: Promise<void>;
-  appearance?: WarBarChartAppearance | undefined;
-  accessibility?: WarBarChartAccessibility | undefined;
-  responsive?: WarBarChartResponsive | undefined;
-  unstyled?: boolean;
-  combo?: WarBarChartCombo | undefined;
-  sparkline?: boolean | WarBarChartSparkline | undefined;
-  plugins?: WarBarChartPlugin[] | undefined;
-  pluginOptions?: Record<string, Record<string, unknown> | false> | undefined;
-  pluginErrorPolicy?: 'isolate' | 'throw' | undefined;
-  barShape?: string | WarBarChartShape | undefined;
-  testId?: string | undefined;
-  testIdAttribute?: string | undefined;
-  idSeed?: string | undefined;
-  zoom?: WarBarChartZoom | undefined;
-  viewport?: WarBarChartViewport | undefined;
-  drilldown?: WarBarChartDrilldown | undefined;
-  notice?: string;
 };
 
 @Component({
@@ -383,46 +384,30 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarBarChart {
+  readonly featuresReady = input<Promise<void>>();
+  readonly plugins = input<WarBarChartPlugin[] | undefined>();
+  readonly pluginOptions = input<
+    Record<string, Record<string, unknown> | false> | undefined
+  >();
+  readonly pluginErrorPolicy = input<'isolate' | 'throw' | undefined>();
+  readonly barShape = input<string | WarBarChartShape | undefined>();
+  readonly testId = input<string | undefined>();
+  readonly testIdAttribute = input<string | undefined>();
+  readonly idSeed = input<string | undefined>();
+  readonly combo = input<WarBarChartCombo | undefined>();
+  readonly sparkline = input<boolean | WarBarChartSparkline | undefined>();
+  readonly appearance = input<WarBarChartAppearance | undefined>();
+  readonly accessibility = input<WarBarChartAccessibility | undefined>();
+  readonly responsive = input<WarBarChartResponsive | undefined>();
+  readonly unstyled = input<boolean>();
+  readonly toolbar = input<boolean | WarBarChartToolbar | undefined>();
+  readonly contextMenu = input<boolean | WarBarChartContextMenu | undefined>();
+  readonly toolState = input<Record<string, WarBarChartToolState>>();
+  readonly interactionMode = input<'zoomSelect' | 'pan' | undefined>();
+  readonly stateOptions = input<WarBarChartStateOptions | undefined>();
   readonly performance = input<WarBarChartPerformance | undefined>();
   readonly pipeline = input<WarBarChartDataPipeline | undefined>();
   readonly streaming = input<WarBarChartStreaming | undefined>();
-  readonly maxItems = input<number | undefined>();
-  readonly transforms = input<WarBarChartTransform[] | undefined>();
-  readonly categoryType = input<WarBarChartTypedCategories['categoryType']>();
-  readonly categoryParse = input<WarBarChartTypedCategories['categoryParse']>();
-  readonly categoryFormat =
-    input<WarBarChartTypedCategories['categoryFormat']>();
-  readonly categoryUtc = input<boolean | undefined>();
-  readonly schema = input<WarBarChartSchema | undefined>();
-  readonly validation = input<'off' | 'warn' | 'strict' | undefined>();
-  readonly debugPanel = input<boolean>();
-  readonly remote = input<WarBarChartRemote | undefined>();
-  readonly onWarning = input<
-    ((warning: WarBarChartWarning) => void) | undefined
-  >();
-  readonly warningLevel = input<WarBarChartWarningLevel | undefined>();
-  readonly suppressWarnings = input<
-    WarBarChartWarningSuppression[] | undefined
-  >();
-  readonly silenceDeprecations = input<boolean>();
-  readonly barRadius = input<number | undefined>();
-  readonly valueAxisReversed = input<boolean>();
-  readonly pixelSnap = input<boolean>();
-  readonly pixelRatio = input<number | undefined>();
-  readonly thinning = input<boolean | { minBarPx?: number } | undefined>();
-  readonly aggregation = input<WarBarChartAggregation | undefined>();
-  readonly virtualization = input<WarBarChartVirtualization | undefined>();
-  readonly thinningStrategy = input<WarBarChartThinningStrategy | undefined>();
-  readonly onRenderComplete = input<
-    ((stats: { duration: number; elements: number }) => void) | undefined
-  >();
-  readonly raiseOnHover = input<boolean>();
-  readonly syncZero = input<boolean>();
-  readonly alignTicks = input<boolean>();
-  readonly sync = input<WarBarChartSync | undefined>();
-  readonly brush = input<WarBarChartBrush | undefined>();
-  readonly touch = input<WarBarChartTouch | undefined>();
-  readonly experimental = input<boolean>();
   readonly liveRender = input<WarBarChartLiveRender | undefined>();
   readonly race = input<WarBarChartRace | undefined>();
   readonly playback = input<WarBarChartPlayback | undefined>();
@@ -441,6 +426,24 @@ export class WarBarChart {
   readonly annotationOptions = input<
     WarBarChartAnnotationOptions | undefined
   >();
+  readonly animation = input<WarBarChartAnimation | false | undefined>();
+  readonly encoding = input<WarBarChartEncoding | undefined>();
+  readonly numberOptions = input<Intl.NumberFormatOptions | undefined>();
+  readonly dateOptions = input<Intl.DateTimeFormatOptions | undefined>();
+  readonly numberingSystem = input<string | undefined>();
+  readonly textDirection = input<'ltr' | 'rtl' | 'auto' | undefined>();
+  readonly messages = input<WarBarChartMessages | undefined>();
+  readonly catalogs = input<Record<string, WarBarChartMessages> | undefined>();
+  readonly pseudoLocale = input<boolean>();
+  readonly localeSort = input<'asc' | 'desc' | undefined>();
+  readonly valueFormatter = input<
+    ((value: number, context: { locale: string }) => string) | undefined
+  >();
+  readonly exportOptions = input<WarBarChartExport | undefined>();
+  readonly zoom = input<WarBarChartZoom | undefined>();
+  readonly viewport = input<WarBarChartViewport | undefined>();
+  readonly drilldown = input<WarBarChartDrilldown | undefined>();
+  readonly notice = input<string>();
   readonly data = input<unknown>();
   readonly series = input<
     {
@@ -479,6 +482,11 @@ export class WarBarChart {
   >();
   readonly categoryKey = input<WarBarChartAccessor>();
   readonly valueKey = input<WarBarChartAccessor>();
+  readonly orientation = input<'vertical' | 'horizontal'>();
+  readonly width = input<number | undefined>();
+  readonly height = input<number>();
+  readonly barRatio = input<number>();
+  readonly stacked = input<boolean>();
   readonly seriesField = input<string | undefined>();
   readonly valueFields = input<string[] | undefined>();
   readonly categories = input<string[] | undefined>();
@@ -508,11 +516,6 @@ export class WarBarChart {
   readonly layout = input<
     'grouped' | 'stacked' | 'percent' | 'overlapped' | 'waterfall'
   >();
-  readonly limits = input<WarBarChartLimits | undefined>();
-  readonly fillMissing = input<'gap' | 'zero' | 'collapse'>();
-  readonly stackOffset = input<'none' | 'centered'>();
-  readonly neutralSplit = input<boolean>();
-  readonly waterfall = input<WarBarChartWaterfall | undefined>();
   readonly aspectRatio = input<number | undefined>();
   readonly minHeight = input<number | undefined>();
   readonly maxHeight = input<number | undefined>();
@@ -531,22 +534,69 @@ export class WarBarChart {
   readonly baseline = input<number>();
   readonly baselineLine = input<WarBarChartBaselineLine | undefined>();
   readonly stackTotals = input<boolean>();
+  readonly waterfall = input<WarBarChartWaterfall | undefined>();
+  readonly maxItems = input<number | undefined>();
+  readonly transforms = input<WarBarChartTransform[] | undefined>();
+  readonly categoryType = input<WarBarChartTypedCategories['categoryType']>();
+  readonly categoryParse = input<WarBarChartTypedCategories['categoryParse']>();
+  readonly categoryFormat =
+    input<WarBarChartTypedCategories['categoryFormat']>();
+  readonly categoryUtc = input<boolean | undefined>();
+  readonly schema = input<WarBarChartSchema | undefined>();
+  readonly onWarning = input<
+    ((warning: WarBarChartWarning) => void) | undefined
+  >();
+  readonly warningLevel = input<WarBarChartWarningLevel | undefined>();
+  readonly suppressWarnings = input<
+    WarBarChartWarningSuppression[] | undefined
+  >();
+  readonly silenceDeprecations = input<boolean>();
+  readonly barRadius = input<number | undefined>();
+  readonly experimental = input<boolean>();
+  readonly brush = input<WarBarChartBrush | undefined>();
+  readonly sync = input<WarBarChartSync | undefined>();
+  readonly touch = input<WarBarChartTouch | undefined>();
+  readonly syncZero = input<boolean>();
+  readonly alignTicks = input<boolean>();
+  readonly raiseOnHover = input<boolean>();
+  readonly thinning = input<boolean | { minBarPx?: number } | undefined>();
+  readonly aggregation = input<WarBarChartAggregation | undefined>();
+  readonly virtualization = input<WarBarChartVirtualization | undefined>();
+  readonly thinningStrategy = input<WarBarChartThinningStrategy | undefined>();
+  readonly onRenderComplete = input<
+    ((stats: { duration: number; elements: number }) => void) | undefined
+  >();
+  readonly pixelSnap = input<boolean>();
+  readonly pixelRatio = input<number | undefined>();
+  readonly valueAxisReversed = input<boolean>();
+  readonly remote = input<WarBarChartRemote | undefined>();
+  readonly validation = input<'off' | 'warn' | 'strict' | undefined>();
+  readonly debugPanel = input<boolean>();
+  readonly limits = input<WarBarChartLimits | undefined>();
+  readonly stackOffset = input<'none' | 'centered'>();
+  readonly fillMissing = input<'gap' | 'zero' | 'collapse'>();
+  readonly neutralSplit = input<boolean>();
   readonly stackLabels = input<WarBarChartStackLabels | undefined>();
   readonly stackOrder = input<
     'none' | 'reverse' | 'ascending' | 'descending'
   >();
   readonly collapseEmptySlots = input<boolean>();
+  readonly categoryAxis = input<WarBarChartCategoryAxis | undefined>();
+  readonly collapsedGroups = input<string[]>();
   readonly hover = input<WarBarChartHover | undefined>();
   readonly selectionMode = input<'none' | 'single' | 'multiple'>();
   readonly selectedKeys = input<string[]>();
-  readonly styleMemoKey = input<((datum: unknown) => unknown) | undefined>();
-  readonly incrementalUpdate = input<boolean>();
-  readonly print = input<WarBarChartPrint | undefined>();
-  readonly keyboard = input<WarBarChartKeyboard | undefined>();
-  readonly accessibleTable = input<boolean>();
+  readonly barLabelFormatter = input<
+    ((bar: WarBarChartBarEvent) => string) | undefined
+  >();
   readonly ariaLabelFormatter = input<
     ((bar: WarBarChartBarEvent) => string) | undefined
   >();
+  readonly print = input<WarBarChartPrint | undefined>();
+  readonly keyboard = input<WarBarChartKeyboard | undefined>();
+  readonly accessibleTable = input<boolean>();
+  readonly styleMemoKey = input<((datum: unknown) => unknown) | undefined>();
+  readonly incrementalUpdate = input<boolean>();
   readonly ariaEncodingSummary = input<
     boolean | 'brief' | 'verbose' | undefined
   >();
@@ -559,22 +609,12 @@ export class WarBarChart {
       }
     | undefined
   >();
-  readonly barLabelFormatter = input<
-    ((bar: WarBarChartBarEvent) => string) | undefined
-  >();
   readonly tableToggle = input<boolean>();
   readonly breakpoints = input<WarBarChartBreakpoint[] | undefined>();
   readonly compactBelow = input<number | undefined>();
   readonly palette = input<'default' | 'status' | 'cool' | 'mono'>();
   readonly colorRules = input<WarBarChartColorRule[] | undefined>();
-  readonly categoryAxis = input<WarBarChartCategoryAxis | undefined>();
-  readonly collapsedGroups = input<string[]>();
   readonly valueAxis = input<WarBarChartValueAxis | undefined>();
-  readonly orientation = input<'vertical' | 'horizontal'>();
-  readonly width = input<number | undefined>();
-  readonly height = input<number>();
-  readonly barRatio = input<number>();
-  readonly stacked = input<boolean>();
   readonly categoryFormatter = input<
     ((category: string, index: number) => string) | undefined
   >();
@@ -618,45 +658,6 @@ export class WarBarChart {
   readonly noAnimation = input<boolean>();
   readonly label = input<string>();
   readonly description = input<string>();
-  readonly animation = input<WarBarChartAnimation | false | undefined>();
-  readonly encoding = input<WarBarChartEncoding | undefined>();
-  readonly numberOptions = input<Intl.NumberFormatOptions | undefined>();
-  readonly dateOptions = input<Intl.DateTimeFormatOptions | undefined>();
-  readonly numberingSystem = input<string | undefined>();
-  readonly textDirection = input<'ltr' | 'rtl' | 'auto' | undefined>();
-  readonly messages = input<WarBarChartMessages | undefined>();
-  readonly catalogs = input<Record<string, WarBarChartMessages> | undefined>();
-  readonly pseudoLocale = input<boolean>();
-  readonly localeSort = input<'asc' | 'desc' | undefined>();
-  readonly valueFormatter = input<
-    ((value: number, context: { locale: string }) => string) | undefined
-  >();
-  readonly exportOptions = input<WarBarChartExport | undefined>();
-  readonly toolbar = input<boolean | WarBarChartToolbar | undefined>();
-  readonly contextMenu = input<boolean | WarBarChartContextMenu | undefined>();
-  readonly toolState = input<Record<string, WarBarChartToolState>>();
-  readonly interactionMode = input<'zoomSelect' | 'pan' | undefined>();
-  readonly stateOptions = input<WarBarChartStateOptions | undefined>();
-  readonly featuresReady = input<Promise<void>>();
-  readonly appearance = input<WarBarChartAppearance | undefined>();
-  readonly accessibility = input<WarBarChartAccessibility | undefined>();
-  readonly responsive = input<WarBarChartResponsive | undefined>();
-  readonly unstyled = input<boolean>();
-  readonly combo = input<WarBarChartCombo | undefined>();
-  readonly sparkline = input<boolean | WarBarChartSparkline | undefined>();
-  readonly plugins = input<WarBarChartPlugin[] | undefined>();
-  readonly pluginOptions = input<
-    Record<string, Record<string, unknown> | false> | undefined
-  >();
-  readonly pluginErrorPolicy = input<'isolate' | 'throw' | undefined>();
-  readonly barShape = input<string | WarBarChartShape | undefined>();
-  readonly testId = input<string | undefined>();
-  readonly testIdAttribute = input<string | undefined>();
-  readonly idSeed = input<string | undefined>();
-  readonly zoom = input<WarBarChartZoom | undefined>();
-  readonly viewport = input<WarBarChartViewport | undefined>();
-  readonly drilldown = input<WarBarChartDrilldown | undefined>();
-  readonly notice = input<string>();
   readonly seriesVisibility = output<CustomEvent<unknown>>();
   readonly barClick = output<CustomEvent<unknown>>();
   readonly barDblclick = output<CustomEvent<unknown>>();
@@ -712,393 +713,185 @@ export class WarBarChart {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const performance = this.performance();
-      if (performance !== undefined) control.performance = performance;
-      const pipeline = this.pipeline();
-      if (pipeline !== undefined) control.pipeline = pipeline;
-      const streaming = this.streaming();
-      if (streaming !== undefined) control.streaming = streaming;
-      const maxItems = this.maxItems();
-      if (maxItems !== undefined) control.maxItems = maxItems;
-      const transforms = this.transforms();
-      if (transforms !== undefined) control.transforms = transforms;
-      const categoryType = this.categoryType();
-      if (categoryType !== undefined) control.categoryType = categoryType;
-      const categoryParse = this.categoryParse();
-      if (categoryParse !== undefined) control.categoryParse = categoryParse;
-      const categoryFormat = this.categoryFormat();
-      if (categoryFormat !== undefined) control.categoryFormat = categoryFormat;
-      const categoryUtc = this.categoryUtc();
-      if (categoryUtc !== undefined) control.categoryUtc = categoryUtc;
-      const schema = this.schema();
-      if (schema !== undefined) control.schema = schema;
-      const validation = this.validation();
-      if (validation !== undefined) control.validation = validation;
-      const debugPanel = this.debugPanel();
-      if (debugPanel !== undefined) control.debugPanel = debugPanel;
-      const remote = this.remote();
-      if (remote !== undefined) control.remote = remote;
-      const onWarning = this.onWarning();
-      if (onWarning !== undefined) control.onWarning = onWarning;
-      const warningLevel = this.warningLevel();
-      if (warningLevel !== undefined) control.warningLevel = warningLevel;
-      const suppressWarnings = this.suppressWarnings();
-      if (suppressWarnings !== undefined)
-        control.suppressWarnings = suppressWarnings;
-      const silenceDeprecations = this.silenceDeprecations();
-      if (silenceDeprecations !== undefined)
-        control.silenceDeprecations = silenceDeprecations;
-      const barRadius = this.barRadius();
-      if (barRadius !== undefined) control.barRadius = barRadius;
-      const valueAxisReversed = this.valueAxisReversed();
-      if (valueAxisReversed !== undefined)
-        control.valueAxisReversed = valueAxisReversed;
-      const pixelSnap = this.pixelSnap();
-      if (pixelSnap !== undefined) control.pixelSnap = pixelSnap;
-      const pixelRatio = this.pixelRatio();
-      if (pixelRatio !== undefined) control.pixelRatio = pixelRatio;
-      const thinning = this.thinning();
-      if (thinning !== undefined) control.thinning = thinning;
-      const aggregation = this.aggregation();
-      if (aggregation !== undefined) control.aggregation = aggregation;
-      const virtualization = this.virtualization();
-      if (virtualization !== undefined) control.virtualization = virtualization;
-      const thinningStrategy = this.thinningStrategy();
-      if (thinningStrategy !== undefined)
-        control.thinningStrategy = thinningStrategy;
-      const onRenderComplete = this.onRenderComplete();
-      if (onRenderComplete !== undefined)
-        control.onRenderComplete = onRenderComplete;
-      const raiseOnHover = this.raiseOnHover();
-      if (raiseOnHover !== undefined) control.raiseOnHover = raiseOnHover;
-      const syncZero = this.syncZero();
-      if (syncZero !== undefined) control.syncZero = syncZero;
-      const alignTicks = this.alignTicks();
-      if (alignTicks !== undefined) control.alignTicks = alignTicks;
-      const sync = this.sync();
-      if (sync !== undefined) control.sync = sync;
-      const brush = this.brush();
-      if (brush !== undefined) control.brush = brush;
-      const touch = this.touch();
-      if (touch !== undefined) control.touch = touch;
-      const experimental = this.experimental();
-      if (experimental !== undefined) control.experimental = experimental;
-      const liveRender = this.liveRender();
-      if (liveRender !== undefined) control.liveRender = liveRender;
-      const race = this.race();
-      if (race !== undefined) control.race = race;
-      const playback = this.playback();
-      if (playback !== undefined) control.playback = playback;
-      const liveOptions = this.liveOptions();
-      if (liveOptions !== undefined) control.liveOptions = liveOptions;
-      const editing = this.editing();
-      if (editing !== undefined) control.editing = editing;
-      const defaultData = this.defaultData();
-      if (defaultData !== undefined) control.defaultData = defaultData;
-      const gridLines = this.gridLines();
-      if (gridLines !== undefined) control.gridLines = gridLines;
-      const referenceLines = this.referenceLines();
-      if (referenceLines !== undefined) control.referenceLines = referenceLines;
-      const thresholdLines = this.thresholdLines();
-      if (thresholdLines !== undefined) control.thresholdLines = thresholdLines;
-      const bands = this.bands();
-      if (bands !== undefined) control.bands = bands;
-      const valueAxes = this.valueAxes();
-      if (valueAxes !== undefined) control.valueAxes = valueAxes;
-      const statLines = this.statLines();
-      if (statLines !== undefined) control.statLines = statLines;
-      const statBands = this.statBands();
-      if (statBands !== undefined) control.statBands = statBands;
-      const annotations = this.annotations();
-      if (annotations !== undefined) control.annotations = annotations;
-      const annotationMode = this.annotationMode();
-      if (annotationMode !== undefined) control.annotationMode = annotationMode;
-      const annotationOptions = this.annotationOptions();
-      if (annotationOptions !== undefined)
-        control.annotationOptions = annotationOptions;
-      const data = this.data();
-      if (data !== undefined) control.data = data;
-      const series = this.series();
-      if (series !== undefined) control.series = series;
-      const categoryKey = this.categoryKey();
-      if (categoryKey !== undefined) control.categoryKey = categoryKey;
-      const valueKey = this.valueKey();
-      if (valueKey !== undefined) control.valueKey = valueKey;
-      const seriesField = this.seriesField();
-      if (seriesField !== undefined) control.seriesField = seriesField;
-      const valueFields = this.valueFields();
-      if (valueFields !== undefined) control.valueFields = valueFields;
-      const categories = this.categories();
-      if (categories !== undefined) control.categories = categories;
-      const categoryOrder = this.categoryOrder();
-      if (categoryOrder !== undefined) control.categoryOrder = categoryOrder;
-      const filter = this.filter();
-      if (filter !== undefined) control.filter = filter;
-      const aggregate = this.aggregate();
-      if (aggregate !== undefined) control.aggregate = aggregate;
-      const nullPolicy = this.nullPolicy();
-      if (nullPolicy !== undefined) control.nullPolicy = nullPolicy;
-      const invalidValueMode = this.invalidValueMode();
-      if (invalidValueMode !== undefined)
-        control.invalidValueMode = invalidValueMode;
-      const coerce = this.coerce();
-      if (coerce !== undefined) control.coerce = coerce;
-      const sort = this.sort();
-      if (sort !== undefined) control.sort = sort;
-      const topN = this.topN();
-      if (topN !== undefined) control.topN = topN;
-      const normalizeTo = this.normalizeTo();
-      if (normalizeTo !== undefined) control.normalizeTo = normalizeTo;
-      const showDataTable = this.showDataTable();
-      if (showDataTable !== undefined) control.showDataTable = showDataTable;
-      const layout = this.layout();
-      if (layout !== undefined) control.layout = layout;
-      const limits = this.limits();
-      if (limits !== undefined) control.limits = limits;
-      const fillMissing = this.fillMissing();
-      if (fillMissing !== undefined) control.fillMissing = fillMissing;
-      const stackOffset = this.stackOffset();
-      if (stackOffset !== undefined) control.stackOffset = stackOffset;
-      const neutralSplit = this.neutralSplit();
-      if (neutralSplit !== undefined) control.neutralSplit = neutralSplit;
-      const waterfall = this.waterfall();
-      if (waterfall !== undefined) control.waterfall = waterfall;
-      const aspectRatio = this.aspectRatio();
-      if (aspectRatio !== undefined) control.aspectRatio = aspectRatio;
-      const minHeight = this.minHeight();
-      if (minHeight !== undefined) control.minHeight = minHeight;
-      const maxHeight = this.maxHeight();
-      if (maxHeight !== undefined) control.maxHeight = maxHeight;
-      const padding = this.padding();
-      if (padding !== undefined) control.padding = padding;
-      const categoryGapRatio = this.categoryGapRatio();
-      if (categoryGapRatio !== undefined)
-        control.categoryGapRatio = categoryGapRatio;
-      const outerPaddingRatio = this.outerPaddingRatio();
-      if (outerPaddingRatio !== undefined)
-        control.outerPaddingRatio = outerPaddingRatio;
-      const barPadding = this.barPadding();
-      if (barPadding !== undefined) control.barPadding = barPadding;
-      const barOverlap = this.barOverlap();
-      if (barOverlap !== undefined) control.barOverlap = barOverlap;
-      const barWidth = this.barWidth();
-      if (barWidth !== undefined) control.barWidth = barWidth;
-      const barMinWidth = this.barMinWidth();
-      if (barMinWidth !== undefined) control.barMinWidth = barMinWidth;
-      const barMaxWidth = this.barMaxWidth();
-      if (barMaxWidth !== undefined) control.barMaxWidth = barMaxWidth;
-      const cornerRadius = this.cornerRadius();
-      if (cornerRadius !== undefined) control.cornerRadius = cornerRadius;
-      const cornerRadiusMode = this.cornerRadiusMode();
-      if (cornerRadiusMode !== undefined)
-        control.cornerRadiusMode = cornerRadiusMode;
-      const minBarLength = this.minBarLength();
-      if (minBarLength !== undefined) control.minBarLength = minBarLength;
-      const zeroValueDisplay = this.zeroValueDisplay();
-      if (zeroValueDisplay !== undefined)
-        control.zeroValueDisplay = zeroValueDisplay;
-      const baseline = this.baseline();
-      if (baseline !== undefined) control.baseline = baseline;
-      const baselineLine = this.baselineLine();
-      if (baselineLine !== undefined) control.baselineLine = baselineLine;
-      const stackTotals = this.stackTotals();
-      if (stackTotals !== undefined) control.stackTotals = stackTotals;
-      const stackLabels = this.stackLabels();
-      if (stackLabels !== undefined) control.stackLabels = stackLabels;
-      const stackOrder = this.stackOrder();
-      if (stackOrder !== undefined) control.stackOrder = stackOrder;
-      const collapseEmptySlots = this.collapseEmptySlots();
-      if (collapseEmptySlots !== undefined)
-        control.collapseEmptySlots = collapseEmptySlots;
-      const hover = this.hover();
-      if (hover !== undefined) control.hover = hover;
-      const selectionMode = this.selectionMode();
-      if (selectionMode !== undefined) control.selectionMode = selectionMode;
-      const selectedKeys = this.selectedKeys();
-      if (selectedKeys !== undefined) control.selectedKeys = selectedKeys;
-      const styleMemoKey = this.styleMemoKey();
-      if (styleMemoKey !== undefined) control.styleMemoKey = styleMemoKey;
-      const incrementalUpdate = this.incrementalUpdate();
-      if (incrementalUpdate !== undefined)
-        control.incrementalUpdate = incrementalUpdate;
-      const print = this.print();
-      if (print !== undefined) control.print = print;
-      const keyboard = this.keyboard();
-      if (keyboard !== undefined) control.keyboard = keyboard;
-      const accessibleTable = this.accessibleTable();
-      if (accessibleTable !== undefined)
-        control.accessibleTable = accessibleTable;
-      const ariaLabelFormatter = this.ariaLabelFormatter();
-      if (ariaLabelFormatter !== undefined)
-        control.ariaLabelFormatter = ariaLabelFormatter;
-      const ariaEncodingSummary = this.ariaEncodingSummary();
-      if (ariaEncodingSummary !== undefined)
-        control.ariaEncodingSummary = ariaEncodingSummary;
-      const encodingDescription = this.encodingDescription();
-      if (encodingDescription !== undefined)
-        control.encodingDescription = encodingDescription;
-      const dataTableView = this.dataTableView();
-      if (dataTableView !== undefined) control.dataTableView = dataTableView;
-      const forcedColors = this.forcedColors();
-      if (forcedColors !== undefined) control.forcedColors = forcedColors;
-      const barLabelFormatter = this.barLabelFormatter();
-      if (barLabelFormatter !== undefined)
-        control.barLabelFormatter = barLabelFormatter;
-      const tableToggle = this.tableToggle();
-      if (tableToggle !== undefined) control.tableToggle = tableToggle;
-      const breakpoints = this.breakpoints();
-      if (breakpoints !== undefined) control.breakpoints = breakpoints;
-      const compactBelow = this.compactBelow();
-      if (compactBelow !== undefined) control.compactBelow = compactBelow;
-      const palette = this.palette();
-      if (palette !== undefined) control.palette = palette;
-      const colorRules = this.colorRules();
-      if (colorRules !== undefined) control.colorRules = colorRules;
-      const categoryAxis = this.categoryAxis();
-      if (categoryAxis !== undefined) control.categoryAxis = categoryAxis;
-      const collapsedGroups = this.collapsedGroups();
-      if (collapsedGroups !== undefined)
-        control.collapsedGroups = collapsedGroups;
-      const valueAxis = this.valueAxis();
-      if (valueAxis !== undefined) control.valueAxis = valueAxis;
-      const orientation = this.orientation();
-      if (orientation !== undefined) control.orientation = orientation;
-      const width = this.width();
-      if (width !== undefined) control.width = width;
-      const height = this.height();
-      if (height !== undefined) control.height = height;
-      const barRatio = this.barRatio();
-      if (barRatio !== undefined) control.barRatio = barRatio;
-      const stacked = this.stacked();
-      if (stacked !== undefined) control.stacked = stacked;
-      const categoryFormatter = this.categoryFormatter();
-      if (categoryFormatter !== undefined)
-        control.categoryFormatter = categoryFormatter;
-      const valueTickFormatter = this.valueTickFormatter();
-      if (valueTickFormatter !== undefined)
-        control.valueTickFormatter = valueTickFormatter;
-      const tickCount = this.tickCount();
-      if (tickCount !== undefined) control.tickCount = tickCount;
-      const numberFormat = this.numberFormat();
-      if (numberFormat !== undefined) control.numberFormat = numberFormat;
-      const currency = this.currency();
-      if (currency !== undefined) control.currency = currency;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const grid = this.grid();
-      if (grid !== undefined) control.grid = grid;
-      const showValues = this.showValues();
-      if (showValues !== undefined) control.showValues = showValues;
-      const valueLabelFormatter = this.valueLabelFormatter();
-      if (valueLabelFormatter !== undefined)
-        control.valueLabelFormatter = valueLabelFormatter;
-      const dataLabels = this.dataLabels();
-      if (dataLabels !== undefined) control.dataLabels = dataLabels;
-      const legend = this.legend();
-      if (legend !== undefined) control.legend = legend;
-      const tooltipOptions = this.tooltipOptions();
-      if (tooltipOptions !== undefined) control.tooltipOptions = tooltipOptions;
-      const hiddenSeries = this.hiddenSeries();
-      if (hiddenSeries !== undefined) control.hiddenSeries = hiddenSeries;
-      const interaction = this.interaction();
-      if (interaction !== undefined) control.interaction = interaction;
-      const linkGroup = this.linkGroup();
-      if (linkGroup !== undefined) control.linkGroup = linkGroup;
-      const highlightedKeys = this.highlightedKeys();
-      if (highlightedKeys !== undefined)
-        control.highlightedKeys = highlightedKeys;
-      const tooltipMode = this.tooltipMode();
-      if (tooltipMode !== undefined) control.tooltipMode = tooltipMode;
-      const tooltipFormatter = this.tooltipFormatter();
-      if (tooltipFormatter !== undefined)
-        control.tooltipFormatter = tooltipFormatter;
-      const tooltipLabelFormatter = this.tooltipLabelFormatter();
-      if (tooltipLabelFormatter !== undefined)
-        control.tooltipLabelFormatter = tooltipLabelFormatter;
-      const colorKey = this.colorKey();
-      if (colorKey !== undefined) control.colorKey = colorKey;
-      const barColor = this.barColor();
-      if (barColor !== undefined) control.barColor = barColor;
-      const noAnimation = this.noAnimation();
-      if (noAnimation !== undefined) control.noAnimation = noAnimation;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const description = this.description();
-      if (description !== undefined) control.description = description;
-      const animation = this.animation();
-      if (animation !== undefined) control.animation = animation;
-      const encoding = this.encoding();
-      if (encoding !== undefined) control.encoding = encoding;
-      const numberOptions = this.numberOptions();
-      if (numberOptions !== undefined) control.numberOptions = numberOptions;
-      const dateOptions = this.dateOptions();
-      if (dateOptions !== undefined) control.dateOptions = dateOptions;
-      const numberingSystem = this.numberingSystem();
-      if (numberingSystem !== undefined)
-        control.numberingSystem = numberingSystem;
-      const textDirection = this.textDirection();
-      if (textDirection !== undefined) control.textDirection = textDirection;
-      const messages = this.messages();
-      if (messages !== undefined) control.messages = messages;
-      const catalogs = this.catalogs();
-      if (catalogs !== undefined) control.catalogs = catalogs;
-      const pseudoLocale = this.pseudoLocale();
-      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
-      const localeSort = this.localeSort();
-      if (localeSort !== undefined) control.localeSort = localeSort;
-      const valueFormatter = this.valueFormatter();
-      if (valueFormatter !== undefined) control.valueFormatter = valueFormatter;
-      const exportOptions = this.exportOptions();
-      if (exportOptions !== undefined) control.exportOptions = exportOptions;
-      const toolbar = this.toolbar();
-      if (toolbar !== undefined) control.toolbar = toolbar;
-      const contextMenu = this.contextMenu();
-      if (contextMenu !== undefined) control.contextMenu = contextMenu;
-      const toolState = this.toolState();
-      if (toolState !== undefined) control.toolState = toolState;
-      const interactionMode = this.interactionMode();
-      if (interactionMode !== undefined)
-        control.interactionMode = interactionMode;
-      const stateOptions = this.stateOptions();
-      if (stateOptions !== undefined) control.stateOptions = stateOptions;
-      const featuresReady = this.featuresReady();
-      if (featuresReady !== undefined) control.featuresReady = featuresReady;
-      const appearance = this.appearance();
-      if (appearance !== undefined) control.appearance = appearance;
-      const accessibility = this.accessibility();
-      if (accessibility !== undefined) control.accessibility = accessibility;
-      const responsive = this.responsive();
-      if (responsive !== undefined) control.responsive = responsive;
-      const unstyled = this.unstyled();
-      if (unstyled !== undefined) control.unstyled = unstyled;
-      const combo = this.combo();
-      if (combo !== undefined) control.combo = combo;
-      const sparkline = this.sparkline();
-      if (sparkline !== undefined) control.sparkline = sparkline;
-      const plugins = this.plugins();
-      if (plugins !== undefined) control.plugins = plugins;
-      const pluginOptions = this.pluginOptions();
-      if (pluginOptions !== undefined) control.pluginOptions = pluginOptions;
-      const pluginErrorPolicy = this.pluginErrorPolicy();
-      if (pluginErrorPolicy !== undefined)
-        control.pluginErrorPolicy = pluginErrorPolicy;
-      const barShape = this.barShape();
-      if (barShape !== undefined) control.barShape = barShape;
-      const testId = this.testId();
-      if (testId !== undefined) control.testId = testId;
-      const testIdAttribute = this.testIdAttribute();
-      if (testIdAttribute !== undefined)
-        control.testIdAttribute = testIdAttribute;
-      const idSeed = this.idSeed();
-      if (idSeed !== undefined) control.idSeed = idSeed;
-      const zoom = this.zoom();
-      if (zoom !== undefined) control.zoom = zoom;
-      const viewport = this.viewport();
-      if (viewport !== undefined) control.viewport = viewport;
-      const drilldown = this.drilldown();
-      if (drilldown !== undefined) control.drilldown = drilldown;
-      const notice = this.notice();
-      if (notice !== undefined) control.notice = notice;
+      syncProp(control, 'featuresReady', this.featuresReady());
+      syncProp(control, 'plugins', this.plugins());
+      syncProp(control, 'pluginOptions', this.pluginOptions());
+      syncProp(control, 'pluginErrorPolicy', this.pluginErrorPolicy());
+      syncProp(control, 'barShape', this.barShape());
+      syncProp(control, 'testId', this.testId());
+      syncProp(control, 'testIdAttribute', this.testIdAttribute());
+      syncProp(control, 'idSeed', this.idSeed());
+      syncProp(control, 'combo', this.combo());
+      syncProp(control, 'sparkline', this.sparkline());
+      syncProp(control, 'appearance', this.appearance());
+      syncProp(control, 'accessibility', this.accessibility());
+      syncProp(control, 'responsive', this.responsive());
+      syncProp(control, 'unstyled', this.unstyled());
+      syncProp(control, 'toolbar', this.toolbar());
+      syncProp(control, 'contextMenu', this.contextMenu());
+      syncProp(control, 'toolState', this.toolState());
+      syncProp(control, 'interactionMode', this.interactionMode());
+      syncProp(control, 'stateOptions', this.stateOptions());
+      syncProp(control, 'performance', this.performance());
+      syncProp(control, 'pipeline', this.pipeline());
+      syncProp(control, 'streaming', this.streaming());
+      syncProp(control, 'liveRender', this.liveRender());
+      syncProp(control, 'race', this.race());
+      syncProp(control, 'playback', this.playback());
+      syncProp(control, 'liveOptions', this.liveOptions());
+      syncProp(control, 'editing', this.editing());
+      syncProp(control, 'defaultData', this.defaultData());
+      syncProp(control, 'gridLines', this.gridLines());
+      syncProp(control, 'referenceLines', this.referenceLines());
+      syncProp(control, 'thresholdLines', this.thresholdLines());
+      syncProp(control, 'bands', this.bands());
+      syncProp(control, 'valueAxes', this.valueAxes());
+      syncProp(control, 'statLines', this.statLines());
+      syncProp(control, 'statBands', this.statBands());
+      syncProp(control, 'annotations', this.annotations());
+      syncProp(control, 'annotationMode', this.annotationMode());
+      syncProp(control, 'annotationOptions', this.annotationOptions());
+      syncProp(control, 'animation', this.animation());
+      syncProp(control, 'encoding', this.encoding());
+      syncProp(control, 'numberOptions', this.numberOptions());
+      syncProp(control, 'dateOptions', this.dateOptions());
+      syncProp(control, 'numberingSystem', this.numberingSystem());
+      syncProp(control, 'textDirection', this.textDirection());
+      syncProp(control, 'messages', this.messages());
+      syncProp(control, 'catalogs', this.catalogs());
+      syncProp(control, 'pseudoLocale', this.pseudoLocale());
+      syncProp(control, 'localeSort', this.localeSort());
+      syncProp(control, 'valueFormatter', this.valueFormatter());
+      syncProp(control, 'exportOptions', this.exportOptions());
+      syncProp(control, 'zoom', this.zoom());
+      syncProp(control, 'viewport', this.viewport());
+      syncProp(control, 'drilldown', this.drilldown());
+      syncProp(control, 'notice', this.notice());
+      syncProp(control, 'data', this.data());
+      syncProp(control, 'series', this.series());
+      syncProp(control, 'categoryKey', this.categoryKey());
+      syncProp(control, 'valueKey', this.valueKey());
+      syncProp(control, 'orientation', this.orientation());
+      syncProp(control, 'width', this.width());
+      syncProp(control, 'height', this.height());
+      syncProp(control, 'barRatio', this.barRatio());
+      syncProp(control, 'stacked', this.stacked());
+      syncProp(control, 'seriesField', this.seriesField());
+      syncProp(control, 'valueFields', this.valueFields());
+      syncProp(control, 'categories', this.categories());
+      syncProp(control, 'categoryOrder', this.categoryOrder());
+      syncProp(control, 'filter', this.filter());
+      syncProp(control, 'aggregate', this.aggregate());
+      syncProp(control, 'nullPolicy', this.nullPolicy());
+      syncProp(control, 'invalidValueMode', this.invalidValueMode());
+      syncProp(control, 'coerce', this.coerce());
+      syncProp(control, 'sort', this.sort());
+      syncProp(control, 'topN', this.topN());
+      syncProp(control, 'normalizeTo', this.normalizeTo());
+      syncProp(control, 'showDataTable', this.showDataTable());
+      syncProp(control, 'layout', this.layout());
+      syncProp(control, 'aspectRatio', this.aspectRatio());
+      syncProp(control, 'minHeight', this.minHeight());
+      syncProp(control, 'maxHeight', this.maxHeight());
+      syncProp(control, 'padding', this.padding());
+      syncProp(control, 'categoryGapRatio', this.categoryGapRatio());
+      syncProp(control, 'outerPaddingRatio', this.outerPaddingRatio());
+      syncProp(control, 'barPadding', this.barPadding());
+      syncProp(control, 'barOverlap', this.barOverlap());
+      syncProp(control, 'barWidth', this.barWidth());
+      syncProp(control, 'barMinWidth', this.barMinWidth());
+      syncProp(control, 'barMaxWidth', this.barMaxWidth());
+      syncProp(control, 'cornerRadius', this.cornerRadius());
+      syncProp(control, 'cornerRadiusMode', this.cornerRadiusMode());
+      syncProp(control, 'minBarLength', this.minBarLength());
+      syncProp(control, 'zeroValueDisplay', this.zeroValueDisplay());
+      syncProp(control, 'baseline', this.baseline());
+      syncProp(control, 'baselineLine', this.baselineLine());
+      syncProp(control, 'stackTotals', this.stackTotals());
+      syncProp(control, 'waterfall', this.waterfall());
+      syncProp(control, 'maxItems', this.maxItems());
+      syncProp(control, 'transforms', this.transforms());
+      syncProp(control, 'categoryType', this.categoryType());
+      syncProp(control, 'categoryParse', this.categoryParse());
+      syncProp(control, 'categoryFormat', this.categoryFormat());
+      syncProp(control, 'categoryUtc', this.categoryUtc());
+      syncProp(control, 'schema', this.schema());
+      syncProp(control, 'onWarning', this.onWarning());
+      syncProp(control, 'warningLevel', this.warningLevel());
+      syncProp(control, 'suppressWarnings', this.suppressWarnings());
+      syncProp(control, 'silenceDeprecations', this.silenceDeprecations());
+      syncProp(control, 'barRadius', this.barRadius());
+      syncProp(control, 'experimental', this.experimental());
+      syncProp(control, 'brush', this.brush());
+      syncProp(control, 'sync', this.sync());
+      syncProp(control, 'touch', this.touch());
+      syncProp(control, 'syncZero', this.syncZero());
+      syncProp(control, 'alignTicks', this.alignTicks());
+      syncProp(control, 'raiseOnHover', this.raiseOnHover());
+      syncProp(control, 'thinning', this.thinning());
+      syncProp(control, 'aggregation', this.aggregation());
+      syncProp(control, 'virtualization', this.virtualization());
+      syncProp(control, 'thinningStrategy', this.thinningStrategy());
+      syncProp(control, 'onRenderComplete', this.onRenderComplete());
+      syncProp(control, 'pixelSnap', this.pixelSnap());
+      syncProp(control, 'pixelRatio', this.pixelRatio());
+      syncProp(control, 'valueAxisReversed', this.valueAxisReversed());
+      syncProp(control, 'remote', this.remote());
+      syncProp(control, 'validation', this.validation());
+      syncProp(control, 'debugPanel', this.debugPanel());
+      syncProp(control, 'limits', this.limits());
+      syncProp(control, 'stackOffset', this.stackOffset());
+      syncProp(control, 'fillMissing', this.fillMissing());
+      syncProp(control, 'neutralSplit', this.neutralSplit());
+      syncProp(control, 'stackLabels', this.stackLabels());
+      syncProp(control, 'stackOrder', this.stackOrder());
+      syncProp(control, 'collapseEmptySlots', this.collapseEmptySlots());
+      syncProp(control, 'categoryAxis', this.categoryAxis());
+      syncProp(control, 'collapsedGroups', this.collapsedGroups());
+      syncProp(control, 'hover', this.hover());
+      syncProp(control, 'selectionMode', this.selectionMode());
+      syncProp(control, 'selectedKeys', this.selectedKeys());
+      syncProp(control, 'barLabelFormatter', this.barLabelFormatter());
+      syncProp(control, 'ariaLabelFormatter', this.ariaLabelFormatter());
+      syncProp(control, 'print', this.print());
+      syncProp(control, 'keyboard', this.keyboard());
+      syncProp(control, 'accessibleTable', this.accessibleTable());
+      syncProp(control, 'styleMemoKey', this.styleMemoKey());
+      syncProp(control, 'incrementalUpdate', this.incrementalUpdate());
+      syncProp(control, 'ariaEncodingSummary', this.ariaEncodingSummary());
+      syncProp(control, 'encodingDescription', this.encodingDescription());
+      syncProp(control, 'dataTableView', this.dataTableView());
+      syncProp(control, 'forcedColors', this.forcedColors());
+      syncProp(control, 'tableToggle', this.tableToggle());
+      syncProp(control, 'breakpoints', this.breakpoints());
+      syncProp(control, 'compactBelow', this.compactBelow());
+      syncProp(control, 'palette', this.palette());
+      syncProp(control, 'colorRules', this.colorRules());
+      syncProp(control, 'valueAxis', this.valueAxis());
+      syncProp(control, 'categoryFormatter', this.categoryFormatter());
+      syncProp(control, 'valueTickFormatter', this.valueTickFormatter());
+      syncProp(control, 'tickCount', this.tickCount());
+      syncProp(control, 'numberFormat', this.numberFormat());
+      syncProp(control, 'currency', this.currency());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'grid', this.grid());
+      syncProp(control, 'showValues', this.showValues());
+      syncProp(control, 'valueLabelFormatter', this.valueLabelFormatter());
+      syncProp(control, 'dataLabels', this.dataLabels());
+      syncProp(control, 'legend', this.legend());
+      syncProp(control, 'tooltipOptions', this.tooltipOptions());
+      syncProp(control, 'hiddenSeries', this.hiddenSeries());
+      syncProp(control, 'interaction', this.interaction());
+      syncProp(control, 'linkGroup', this.linkGroup());
+      syncProp(control, 'highlightedKeys', this.highlightedKeys());
+      syncProp(control, 'tooltipMode', this.tooltipMode());
+      syncProp(control, 'tooltipFormatter', this.tooltipFormatter());
+      syncProp(control, 'tooltipLabelFormatter', this.tooltipLabelFormatter());
+      syncProp(control, 'colorKey', this.colorKey());
+      syncProp(control, 'barColor', this.barColor());
+      syncProp(control, 'noAnimation', this.noAnimation());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'description', this.description());
     });
   }
 

@@ -4,6 +4,7 @@ import {
   type ElementModel,
   type PropertyModel,
 } from './model.ts';
+import { isOwnStateEvent, SYNC_PROP_IMPORT } from './own-state.ts';
 
 function propDeclaration(property: PropertyModel): string {
   const value = property.name;
@@ -30,6 +31,44 @@ const vueModels: Readonly<
   },
 };
 
+/** The `on:` entries that re-emit the element's events and feed its models. */
+function renderListeners(
+  element: ElementModel,
+  modelsValue: boolean,
+): string[] {
+  const model = element.model;
+  const modelProp =
+    model?.property === 'value' ? 'modelValue' : model?.property;
+  const extra = vueModels[element.tag];
+  const eventName = (name: string) => name.slice(4);
+  return element.events.map(({ name, type }) => {
+    const own =
+      name === extra?.event
+        ? `
+        emit('update:${extra.property}', (event as CustomEvent<{ index: number }>).detail.index);`
+        : '';
+    const twoWay =
+      name === model?.event
+        ? `
+        // Ignore events of nested elements and cancelled changes.
+        if (event.target !== event.currentTarget || event.defaultPrevented) return;
+        emit('update:${modelProp}', ${model.event === 'war-open-change' ? '(event as CustomEvent<{ open: boolean }>).detail.open' : model.detailKey ? `event.detail.${model.detailKey}` : 'event.detail'});`
+        : '';
+    const update =
+      modelsValue && name === 'war-change'
+        ? `
+        const value = control.value?.value;
+        if (value !== undefined) emit('update:modelValue', value);`
+        : '';
+    const guard = isOwnStateEvent(name)
+      ? '\n        if (event.target !== event.currentTarget) return;'
+      : '';
+    return `      ${JSON.stringify('on:' + name)}: (event: ${type}) => {${guard}
+        emit(${JSON.stringify(eventName(name))}, event);${update}${twoWay}${own}
+      },`;
+  });
+}
+
 export function renderVue(element: ElementModel): string {
   const numericValue = element.properties.find(
     ({ name, type }) => name === 'value' && type.includes('number'),
@@ -50,8 +89,16 @@ export function renderVue(element: ElementModel): string {
   const props = element.properties.map((property) =>
     propDeclaration({ ...property, name: bindingName(property.name) }),
   );
+  // A value that is data, not text or a number, takes any type.
+  const objectValue = element.properties.find(
+    ({ name, type }) => name === 'value' && !/string|number/.test(type),
+  );
   if (model?.property === 'value')
-    props.push(`    modelValue: ${numericValue ? 'Number' : 'String'},`);
+    props.push(
+      objectValue
+        ? propDeclaration({ ...objectValue, name: 'modelValue' })
+        : `    modelValue: ${numericValue ? 'Number' : 'String'},`,
+    );
   const eventName = (name: string) => name.slice(4);
   const emitDeclarations = element.events.map(
     ({ name, type }) =>
@@ -68,42 +115,20 @@ export function renderVue(element: ElementModel): string {
     );
   if (model)
     emitDeclarations.push(
-      `    'update:${modelProp}': (value: ${model.event === 'war-open-change' ? 'boolean' : (numericValue?.type ?? 'string')}) => value !== undefined,`,
+      `    'update:${modelProp}': (value: ${model.event === 'war-open-change' ? 'boolean' : objectValue ? 'unknown' : (numericValue?.type ?? 'string')}) => value !== undefined,`,
     );
   const extra = vueModels[element.tag];
   if (extra)
     emitDeclarations.push(
       `    'update:${extra.property}': (value: ${extra.type}) => typeof value === '${extra.type}',`,
     );
-  const listeners = element.events.map(({ name, type }) => {
-    const own =
-      name === extra?.event
-        ? `
-        emit('update:${extra.property}', (event as CustomEvent<{ index: number }>).detail.index);`
-        : '';
-    const twoWay =
-      name === model?.event
-        ? `
-        // Ignore events of nested elements and cancelled changes.
-        if (event.target !== event.currentTarget || event.defaultPrevented) return;
-        emit('update:${modelProp}', ${model.event === 'war-open-change' ? '(event as CustomEvent<{ open: boolean }>).detail.open' : 'event.detail'});`
-        : '';
-    const update =
-      modelsValue && name === 'war-change'
-        ? `
-        const value = control.value?.value;
-        if (value !== undefined) emit('update:modelValue', value);`
-        : '';
-    return `      ${JSON.stringify('on:' + name)}: (event: ${type}) => {
-        emit(${JSON.stringify(eventName(name))}, event);${update}${twoWay}${own}
-      },`;
-  });
+  const listeners = renderListeners(element, modelsValue);
   const assignments = element.properties.map(({ name }) => {
     const source =
       model?.property === 'value' && name === 'value'
         ? '(props.modelValue ?? props.value)'
         : `props.${bindingName(name)}`;
-    return `      if (${source} !== undefined) node.${name} = ${source};`;
+    return `      syncProp(node, '${name}', ${source});`;
   });
   const namedSlots = element.slots.filter(Boolean).map(
     (name) => `        slots[${JSON.stringify(name)}]
@@ -119,7 +144,7 @@ export function renderVue(element: ElementModel): string {
     imports.push('type PropType');
   const avatarTypes = publicTypeImport(element);
   return `// Generated by WarUI. Do not edit.
-${avatarTypes ? `${avatarTypes}\n` : ''}import { ${imports.join(', ')} } from 'vue';
+${avatarTypes ? `${avatarTypes}\n` : ''}${element.properties.length > 0 ? `${SYNC_PROP_IMPORT}\n` : ''}import { ${imports.join(', ')} } from 'vue';
 
 ${
   nativeTypeImport(element) ||

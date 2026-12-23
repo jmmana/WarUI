@@ -12,11 +12,14 @@ import type {
   DiagramNodeFields,
   DiagramNodeState,
   DiagramNodeStyle,
+  DiagramPoint,
   DiagramReconcileMode,
+  DiagramTableOptions,
   DiagramTextDirectionOption,
   DiagramThemeName,
   DiagramViewportState,
 } from '@warlockcode/warui-core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -26,6 +29,89 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  a11yArrowNavigation?: 'spatial' | 'order' | 'off';
+  a11yDirectionalCone?: number;
+  a11yWrap?: boolean;
+  a11yContainerRole?: 'application' | 'graphics-document' | 'group';
+  a11yNodeRoleDescription?: string;
+  a11yEdgeRoleDescription?: string;
+  a11yConnectionCounts?: boolean;
+  a11yGetNodeLabel?: ((node: DiagramNode) => string | undefined) | undefined;
+  a11yGetEdgeLabel?:
+    ((connector: DiagramConnector) => string | undefined) | undefined;
+  a11yGetItemDescription?:
+    | ((item: { kind: 'node' | 'edge'; id: string }) => string | undefined)
+    | undefined;
+  nodeFields?: DiagramNodeFields;
+  edgeFields?: DiagramEdgeFields;
+  reconcile?: DiagramReconcileMode;
+  preserveLayoutOnUpdate?: boolean;
+  showTypes?: boolean;
+  groupPadding?: number;
+  showGroupBorder?: boolean;
+  collapsedSize?: { width: number; height: number };
+  motion?: boolean;
+  animatedEdges?: boolean;
+  relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
+  allowSelfReference?: boolean;
+  connectorEditing?: boolean;
+  tableOptions?: DiagramTableOptions | undefined;
+  searchEnabled?: boolean;
+  searchCaseSensitive?: boolean;
+  searchWholeWord?: boolean;
+  searchIncludeEdges?: boolean;
+  searchDimNonMatches?: boolean;
+  searchDimOpacity?: number;
+  searchWrapAround?: boolean;
+  searchAutoFocusMatch?: boolean;
+  theme?: DiagramThemeName;
+  themeTransition?: boolean;
+  animation?: DiagramAnimationConfig;
+  locale?: string;
+  messages?: DiagramMessages;
+  fallbackLocales?: readonly string[];
+  showMessageKeys?: boolean;
+  textDirection?: DiagramTextDirectionOption;
+  a11yEnabled?: boolean;
+  a11yEntryNode?: string;
+  a11yRememberLastFocus?: boolean;
+  adaptiveGrid?: boolean;
+  zoomStep?: number;
+  zoomPresets?: readonly number[];
+  pageWidth?: number;
+  pageHeight?: number;
+  autoExpandPages?: boolean;
+  clampNodesToCanvas?: boolean;
+  showMinimap?: boolean;
+  autoPanEnabled?: boolean;
+  autoPanEdgeSize?: number;
+  autoPanMaxSpeed?: number;
+  touchOneFingerAction?: 'pan' | 'select' | 'none';
+  touchInertia?: boolean;
+  touchInertiaFriction?: number;
+  motionPolicy?: 'system' | 'always' | 'never';
+  motionDuration?: number;
+  motionEasing?: string;
+  showAnchors?: boolean;
+  styleClasses?: Record<string, DiagramNodeStyle>;
+  shapeDefaults?: Record<string, DiagramNodeStyle>;
+  highlightedIds?: string[];
+  renderShadows?: boolean;
+  highContrast?: 'auto' | 'on' | 'off';
+  connectorDefaults?: Partial<
+    Omit<DiagramConnector, 'id' | 'source' | 'target'>
+  >;
+  selectedConnectorIds?: string[];
+  connectorHitWidth?: number;
+  connectorsSelectable?: boolean;
+  parallelSpacing?: number;
+  decoratorScaleWithStroke?: boolean;
+  dashScaleWithStroke?: boolean;
+  snapToGrid?: number;
+  htmlOverlay?: boolean;
+  fitOnLoad?: boolean;
+  wheelAction?: 'zoom' | 'pan' | 'none';
+  toolbar?: 'full' | 'view' | 'none';
   model?: DiagramModel;
   viewport?: DiagramViewportState;
   selectedIds?: string[];
@@ -78,88 +164,11 @@ type NativeElement = HTMLElement & {
   virtualizationEnabled?: boolean;
   virtualizationBuffer?: number;
   wheelZoomSensitivity?: number;
-  adaptiveGrid?: boolean;
-  zoomStep?: number;
-  zoomPresets?: readonly number[];
-  pageWidth?: number;
-  pageHeight?: number;
-  autoExpandPages?: boolean;
-  clampNodesToCanvas?: boolean;
-  showMinimap?: boolean;
-  autoPanEnabled?: boolean;
-  autoPanEdgeSize?: number;
-  autoPanMaxSpeed?: number;
-  touchOneFingerAction?: 'pan' | 'select' | 'none';
-  touchInertia?: boolean;
-  touchInertiaFriction?: number;
-  motionPolicy?: 'system' | 'always' | 'never';
-  motionDuration?: number;
-  motionEasing?: string;
-  showAnchors?: boolean;
-  styleClasses?: Record<string, DiagramNodeStyle>;
-  shapeDefaults?: Record<string, DiagramNodeStyle>;
-  highlightedIds?: string[];
-  renderShadows?: boolean;
-  highContrast?: 'auto' | 'on' | 'off';
-  connectorDefaults?: Partial<
-    Omit<DiagramConnector, 'id' | 'source' | 'target'>
-  >;
-  selectedConnectorIds?: string[];
-  connectorHitWidth?: number;
-  connectorsSelectable?: boolean;
-  parallelSpacing?: number;
-  decoratorScaleWithStroke?: boolean;
-  dashScaleWithStroke?: boolean;
-  snapToGrid?: number;
-  motion?: boolean;
-  animatedEdges?: boolean;
-  relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
-  allowSelfReference?: boolean;
-  searchEnabled?: boolean;
-  searchCaseSensitive?: boolean;
-  searchWholeWord?: boolean;
-  searchIncludeEdges?: boolean;
-  searchDimNonMatches?: boolean;
-  searchDimOpacity?: number;
-  searchWrapAround?: boolean;
-  searchAutoFocusMatch?: boolean;
-  theme?: DiagramThemeName;
-  themeTransition?: boolean;
-  animation?: DiagramAnimationConfig;
-  locale?: string;
-  messages?: DiagramMessages;
-  fallbackLocales?: readonly string[];
-  showMessageKeys?: boolean;
-  textDirection?: DiagramTextDirectionOption;
-  a11yEnabled?: boolean;
-  a11yEntryNode?: string;
-  a11yRememberLastFocus?: boolean;
-  a11yArrowNavigation?: 'spatial' | 'order' | 'off';
-  a11yDirectionalCone?: number;
-  a11yWrap?: boolean;
-  a11yContainerRole?: 'application' | 'graphics-document' | 'group';
-  a11yNodeRoleDescription?: string;
-  a11yEdgeRoleDescription?: string;
-  a11yConnectionCounts?: boolean;
-  a11yGetNodeLabel?: ((node: DiagramNode) => string | undefined) | undefined;
-  a11yGetEdgeLabel?:
-    ((connector: DiagramConnector) => string | undefined) | undefined;
-  a11yGetItemDescription?:
-    | ((item: { kind: 'node' | 'edge'; id: string }) => string | undefined)
-    | undefined;
-  nodeFields?: DiagramNodeFields;
-  edgeFields?: DiagramEdgeFields;
-  reconcile?: DiagramReconcileMode;
-  preserveLayoutOnUpdate?: boolean;
   layout?: DiagramLayoutOptions;
-  showTypes?: boolean;
-  groupPadding?: number;
-  showGroupBorder?: boolean;
-  collapsedSize?: { width: number; height: number };
-  edges?: DiagramConnector[];
-  options?: Record<string, unknown> | undefined;
   nodes?: DiagramNode[];
   connectors?: DiagramConnector[];
+  edges?: DiagramConnector[];
+  options?: Record<string, unknown> | undefined;
   layers?: readonly DiagramLayer[];
 };
 
@@ -167,6 +176,123 @@ export const WarDiagram = defineComponent({
   name: 'WarDiagram',
   inheritAttrs: false,
   props: {
+    a11yArrowNavigation: {
+      type: null as unknown as PropType<'spatial' | 'order' | 'off'>,
+    },
+    a11yDirectionalCone: Number,
+    a11yWrap: { type: Boolean, default: undefined },
+    a11yContainerRole: {
+      type: null as unknown as PropType<
+        'application' | 'graphics-document' | 'group'
+      >,
+    },
+    a11yNodeRoleDescription: String,
+    a11yEdgeRoleDescription: String,
+    a11yConnectionCounts: { type: Boolean, default: undefined },
+    a11yGetNodeLabel: {
+      type: null as unknown as PropType<
+        ((node: DiagramNode) => string | undefined) | undefined
+      >,
+    },
+    a11yGetEdgeLabel: {
+      type: null as unknown as PropType<
+        ((connector: DiagramConnector) => string | undefined) | undefined
+      >,
+    },
+    a11yGetItemDescription: {
+      type: null as unknown as PropType<
+        | ((item: { kind: 'node' | 'edge'; id: string }) => string | undefined)
+        | undefined
+      >,
+    },
+    nodeFields: { type: null as unknown as PropType<DiagramNodeFields> },
+    edgeFields: { type: null as unknown as PropType<DiagramEdgeFields> },
+    reconcile: { type: null as unknown as PropType<DiagramReconcileMode> },
+    preserveLayoutOnUpdate: { type: Boolean, default: undefined },
+    showTypes: { type: Boolean, default: undefined },
+    groupPadding: Number,
+    showGroupBorder: { type: Boolean, default: undefined },
+    collapsedSize: {
+      type: null as unknown as PropType<{ width: number; height: number }>,
+    },
+    motion: { type: Boolean, default: undefined },
+    animatedEdges: { type: Boolean, default: undefined },
+    relationshipRouting: {
+      type: null as unknown as PropType<'orthogonal' | 'curved' | 'straight'>,
+    },
+    allowSelfReference: { type: Boolean, default: undefined },
+    connectorEditing: { type: Boolean, default: undefined },
+    tableOptions: {
+      type: null as unknown as PropType<DiagramTableOptions | undefined>,
+    },
+    searchEnabled: { type: Boolean, default: undefined },
+    searchCaseSensitive: { type: Boolean, default: undefined },
+    searchWholeWord: { type: Boolean, default: undefined },
+    searchIncludeEdges: { type: Boolean, default: undefined },
+    searchDimNonMatches: { type: Boolean, default: undefined },
+    searchDimOpacity: Number,
+    searchWrapAround: { type: Boolean, default: undefined },
+    searchAutoFocusMatch: { type: Boolean, default: undefined },
+    theme: { type: null as unknown as PropType<DiagramThemeName> },
+    themeTransition: { type: Boolean, default: undefined },
+    animation: { type: null as unknown as PropType<DiagramAnimationConfig> },
+    locale: String,
+    messages: { type: null as unknown as PropType<DiagramMessages> },
+    fallbackLocales: { type: null as unknown as PropType<readonly string[]> },
+    showMessageKeys: { type: Boolean, default: undefined },
+    textDirection: {
+      type: null as unknown as PropType<DiagramTextDirectionOption>,
+    },
+    a11yEnabled: { type: Boolean, default: undefined },
+    a11yEntryNode: String,
+    a11yRememberLastFocus: { type: Boolean, default: undefined },
+    adaptiveGrid: { type: Boolean, default: undefined },
+    zoomStep: Number,
+    zoomPresets: { type: null as unknown as PropType<readonly number[]> },
+    pageWidth: Number,
+    pageHeight: Number,
+    autoExpandPages: { type: Boolean, default: undefined },
+    clampNodesToCanvas: { type: Boolean, default: undefined },
+    showMinimap: { type: Boolean, default: undefined },
+    autoPanEnabled: { type: Boolean, default: undefined },
+    autoPanEdgeSize: Number,
+    autoPanMaxSpeed: Number,
+    touchOneFingerAction: {
+      type: null as unknown as PropType<'pan' | 'select' | 'none'>,
+    },
+    touchInertia: { type: Boolean, default: undefined },
+    touchInertiaFriction: Number,
+    motionPolicy: {
+      type: null as unknown as PropType<'system' | 'always' | 'never'>,
+    },
+    motionDuration: Number,
+    motionEasing: String,
+    showAnchors: { type: Boolean, default: undefined },
+    styleClasses: {
+      type: null as unknown as PropType<Record<string, DiagramNodeStyle>>,
+    },
+    shapeDefaults: {
+      type: null as unknown as PropType<Record<string, DiagramNodeStyle>>,
+    },
+    highlightedIds: { type: null as unknown as PropType<string[]> },
+    renderShadows: { type: Boolean, default: undefined },
+    highContrast: { type: null as unknown as PropType<'auto' | 'on' | 'off'> },
+    connectorDefaults: {
+      type: null as unknown as PropType<
+        Partial<Omit<DiagramConnector, 'id' | 'source' | 'target'>>
+      >,
+    },
+    selectedConnectorIds: { type: null as unknown as PropType<string[]> },
+    connectorHitWidth: Number,
+    connectorsSelectable: { type: Boolean, default: undefined },
+    parallelSpacing: Number,
+    decoratorScaleWithStroke: { type: Boolean, default: undefined },
+    dashScaleWithStroke: { type: Boolean, default: undefined },
+    snapToGrid: Number,
+    htmlOverlay: { type: Boolean, default: undefined },
+    fitOnLoad: { type: Boolean, default: undefined },
+    wheelAction: { type: null as unknown as PropType<'zoom' | 'pan' | 'none'> },
+    toolbar: { type: null as unknown as PropType<'full' | 'view' | 'none'> },
     model: { type: null as unknown as PropType<DiagramModel> },
     viewport: { type: null as unknown as PropType<DiagramViewportState> },
     selectedIds: { type: null as unknown as PropType<string[]> },
@@ -242,122 +368,13 @@ export const WarDiagram = defineComponent({
     virtualizationEnabled: { type: Boolean, default: undefined },
     virtualizationBuffer: Number,
     wheelZoomSensitivity: Number,
-    adaptiveGrid: { type: Boolean, default: undefined },
-    zoomStep: Number,
-    zoomPresets: { type: null as unknown as PropType<readonly number[]> },
-    pageWidth: Number,
-    pageHeight: Number,
-    autoExpandPages: { type: Boolean, default: undefined },
-    clampNodesToCanvas: { type: Boolean, default: undefined },
-    showMinimap: { type: Boolean, default: undefined },
-    autoPanEnabled: { type: Boolean, default: undefined },
-    autoPanEdgeSize: Number,
-    autoPanMaxSpeed: Number,
-    touchOneFingerAction: {
-      type: null as unknown as PropType<'pan' | 'select' | 'none'>,
-    },
-    touchInertia: { type: Boolean, default: undefined },
-    touchInertiaFriction: Number,
-    motionPolicy: {
-      type: null as unknown as PropType<'system' | 'always' | 'never'>,
-    },
-    motionDuration: Number,
-    motionEasing: String,
-    showAnchors: { type: Boolean, default: undefined },
-    styleClasses: {
-      type: null as unknown as PropType<Record<string, DiagramNodeStyle>>,
-    },
-    shapeDefaults: {
-      type: null as unknown as PropType<Record<string, DiagramNodeStyle>>,
-    },
-    highlightedIds: { type: null as unknown as PropType<string[]> },
-    renderShadows: { type: Boolean, default: undefined },
-    highContrast: { type: null as unknown as PropType<'auto' | 'on' | 'off'> },
-    connectorDefaults: {
-      type: null as unknown as PropType<
-        Partial<Omit<DiagramConnector, 'id' | 'source' | 'target'>>
-      >,
-    },
-    selectedConnectorIds: { type: null as unknown as PropType<string[]> },
-    connectorHitWidth: Number,
-    connectorsSelectable: { type: Boolean, default: undefined },
-    parallelSpacing: Number,
-    decoratorScaleWithStroke: { type: Boolean, default: undefined },
-    dashScaleWithStroke: { type: Boolean, default: undefined },
-    snapToGrid: Number,
-    motion: { type: Boolean, default: undefined },
-    animatedEdges: { type: Boolean, default: undefined },
-    relationshipRouting: {
-      type: null as unknown as PropType<'orthogonal' | 'curved' | 'straight'>,
-    },
-    allowSelfReference: { type: Boolean, default: undefined },
-    searchEnabled: { type: Boolean, default: undefined },
-    searchCaseSensitive: { type: Boolean, default: undefined },
-    searchWholeWord: { type: Boolean, default: undefined },
-    searchIncludeEdges: { type: Boolean, default: undefined },
-    searchDimNonMatches: { type: Boolean, default: undefined },
-    searchDimOpacity: Number,
-    searchWrapAround: { type: Boolean, default: undefined },
-    searchAutoFocusMatch: { type: Boolean, default: undefined },
-    theme: { type: null as unknown as PropType<DiagramThemeName> },
-    themeTransition: { type: Boolean, default: undefined },
-    animation: { type: null as unknown as PropType<DiagramAnimationConfig> },
-    locale: String,
-    messages: { type: null as unknown as PropType<DiagramMessages> },
-    fallbackLocales: { type: null as unknown as PropType<readonly string[]> },
-    showMessageKeys: { type: Boolean, default: undefined },
-    textDirection: {
-      type: null as unknown as PropType<DiagramTextDirectionOption>,
-    },
-    a11yEnabled: { type: Boolean, default: undefined },
-    a11yEntryNode: String,
-    a11yRememberLastFocus: { type: Boolean, default: undefined },
-    a11yArrowNavigation: {
-      type: null as unknown as PropType<'spatial' | 'order' | 'off'>,
-    },
-    a11yDirectionalCone: Number,
-    a11yWrap: { type: Boolean, default: undefined },
-    a11yContainerRole: {
-      type: null as unknown as PropType<
-        'application' | 'graphics-document' | 'group'
-      >,
-    },
-    a11yNodeRoleDescription: String,
-    a11yEdgeRoleDescription: String,
-    a11yConnectionCounts: { type: Boolean, default: undefined },
-    a11yGetNodeLabel: {
-      type: null as unknown as PropType<
-        ((node: DiagramNode) => string | undefined) | undefined
-      >,
-    },
-    a11yGetEdgeLabel: {
-      type: null as unknown as PropType<
-        ((connector: DiagramConnector) => string | undefined) | undefined
-      >,
-    },
-    a11yGetItemDescription: {
-      type: null as unknown as PropType<
-        | ((item: { kind: 'node' | 'edge'; id: string }) => string | undefined)
-        | undefined
-      >,
-    },
-    nodeFields: { type: null as unknown as PropType<DiagramNodeFields> },
-    edgeFields: { type: null as unknown as PropType<DiagramEdgeFields> },
-    reconcile: { type: null as unknown as PropType<DiagramReconcileMode> },
-    preserveLayoutOnUpdate: { type: Boolean, default: undefined },
     layout: { type: null as unknown as PropType<DiagramLayoutOptions> },
-    showTypes: { type: Boolean, default: undefined },
-    groupPadding: Number,
-    showGroupBorder: { type: Boolean, default: undefined },
-    collapsedSize: {
-      type: null as unknown as PropType<{ width: number; height: number }>,
-    },
+    nodes: { type: null as unknown as PropType<DiagramNode[]> },
+    connectors: { type: null as unknown as PropType<DiagramConnector[]> },
     edges: { type: null as unknown as PropType<DiagramConnector[]> },
     options: {
       type: null as unknown as PropType<Record<string, unknown> | undefined>,
     },
-    nodes: { type: null as unknown as PropType<DiagramNode[]> },
-    connectors: { type: null as unknown as PropType<DiagramConnector[]> },
     layers: { type: null as unknown as PropType<readonly DiagramLayer[]> },
   },
   emits: {
@@ -468,6 +485,17 @@ export const WarDiagram = defineComponent({
     'node-state-change': (
       event: CustomEvent<{ id: string; states: DiagramNodeState[] }>,
     ) => event instanceof CustomEvent,
+    'table-toggle': (event: CustomEvent<{ id: string; expanded: boolean }>) =>
+      event instanceof CustomEvent,
+    'table-colors': (
+      event: CustomEvent<{
+        colors: Record<string, string>;
+        conflicts: [string, string][];
+      }>,
+    ) => event instanceof CustomEvent,
+    'connector-route-change': (
+      event: CustomEvent<{ id: string; points: DiagramPoint[] }>,
+    ) => event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -475,207 +503,142 @@ export const WarDiagram = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.model !== undefined) node.model = props.model;
-        if (props.viewport !== undefined) node.viewport = props.viewport;
-        if (props.selectedIds !== undefined)
-          node.selectedIds = props.selectedIds;
-        if (props.transformOptions !== undefined)
-          node.transformOptions = props.transformOptions;
-        if (props.selectionMode !== undefined)
-          node.selectionMode = props.selectionMode;
-        if (props.clearOnBackgroundClick !== undefined)
-          node.clearOnBackgroundClick = props.clearOnBackgroundClick;
-        if (props.selectionAnnouncement !== undefined)
-          node.selectionAnnouncement = props.selectionAnnouncement;
-        if (props.pointerBubbling !== undefined)
-          node.pointerBubbling = props.pointerBubbling;
-        if (props.readOnly !== undefined) node.readOnly = props.readOnly;
-        if (props.activeLayer !== undefined)
-          node.activeLayer = props.activeLayer;
-        if (props.nudgeStep !== undefined) node.nudgeStep = props.nudgeStep;
-        if (props.soloLayer !== undefined) node.soloLayer = props.soloLayer;
-        if (props.lockIndicators !== undefined)
-          node.lockIndicators = props.lockIndicators;
-        if (props.editPolicy !== undefined) node.editPolicy = props.editPolicy;
-        if (props.dragAxis !== undefined) node.dragAxis = props.dragAxis;
-        if (props.selectableTypes !== undefined)
-          node.selectableTypes = props.selectableTypes;
-        if (props.connectorLayer !== undefined)
-          node.connectorLayer = props.connectorLayer;
-        if (props.readOnlyExceptions !== undefined)
-          node.readOnlyExceptions = props.readOnlyExceptions;
-        if (props.strictLock !== undefined) node.strictLock = props.strictLock;
-        if (props.tooltipEnabled !== undefined)
-          node.tooltipEnabled = props.tooltipEnabled;
-        if (props.tooltipTargets !== undefined)
-          node.tooltipTargets = props.tooltipTargets;
-        if (props.tooltipTextField !== undefined)
-          node.tooltipTextField = props.tooltipTextField;
-        if (props.tooltipShowDelay !== undefined)
-          node.tooltipShowDelay = props.tooltipShowDelay;
-        if (props.tooltipHideDelay !== undefined)
-          node.tooltipHideDelay = props.tooltipHideDelay;
-        if (props.tooltip !== undefined) node.tooltip = props.tooltip;
-        if (props.minZoom !== undefined) node.minZoom = props.minZoom;
-        if (props.maxZoom !== undefined) node.maxZoom = props.maxZoom;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.background !== undefined) node.background = props.background;
-        if (props.canvasMode !== undefined) node.canvasMode = props.canvasMode;
-        if (props.canvasWidth !== undefined)
-          node.canvasWidth = props.canvasWidth;
-        if (props.canvasHeight !== undefined)
-          node.canvasHeight = props.canvasHeight;
-        if (props.panEnabled !== undefined) node.panEnabled = props.panEnabled;
-        if (props.panTriggers !== undefined)
-          node.panTriggers = props.panTriggers;
-        if (props.panBoundsMode !== undefined)
-          node.panBoundsMode = props.panBoundsMode;
-        if (props.panBoundsSlack !== undefined)
-          node.panBoundsSlack = props.panBoundsSlack;
-        if (props.showScrollbars !== undefined)
-          node.showScrollbars = props.showScrollbars;
-        if (props.virtualizationEnabled !== undefined)
-          node.virtualizationEnabled = props.virtualizationEnabled;
-        if (props.virtualizationBuffer !== undefined)
-          node.virtualizationBuffer = props.virtualizationBuffer;
-        if (props.wheelZoomSensitivity !== undefined)
-          node.wheelZoomSensitivity = props.wheelZoomSensitivity;
-        if (props.adaptiveGrid !== undefined)
-          node.adaptiveGrid = props.adaptiveGrid;
-        if (props.zoomStep !== undefined) node.zoomStep = props.zoomStep;
-        if (props.zoomPresets !== undefined)
-          node.zoomPresets = props.zoomPresets;
-        if (props.pageWidth !== undefined) node.pageWidth = props.pageWidth;
-        if (props.pageHeight !== undefined) node.pageHeight = props.pageHeight;
-        if (props.autoExpandPages !== undefined)
-          node.autoExpandPages = props.autoExpandPages;
-        if (props.clampNodesToCanvas !== undefined)
-          node.clampNodesToCanvas = props.clampNodesToCanvas;
-        if (props.showMinimap !== undefined)
-          node.showMinimap = props.showMinimap;
-        if (props.autoPanEnabled !== undefined)
-          node.autoPanEnabled = props.autoPanEnabled;
-        if (props.autoPanEdgeSize !== undefined)
-          node.autoPanEdgeSize = props.autoPanEdgeSize;
-        if (props.autoPanMaxSpeed !== undefined)
-          node.autoPanMaxSpeed = props.autoPanMaxSpeed;
-        if (props.touchOneFingerAction !== undefined)
-          node.touchOneFingerAction = props.touchOneFingerAction;
-        if (props.touchInertia !== undefined)
-          node.touchInertia = props.touchInertia;
-        if (props.touchInertiaFriction !== undefined)
-          node.touchInertiaFriction = props.touchInertiaFriction;
-        if (props.motionPolicy !== undefined)
-          node.motionPolicy = props.motionPolicy;
-        if (props.motionDuration !== undefined)
-          node.motionDuration = props.motionDuration;
-        if (props.motionEasing !== undefined)
-          node.motionEasing = props.motionEasing;
-        if (props.showAnchors !== undefined)
-          node.showAnchors = props.showAnchors;
-        if (props.styleClasses !== undefined)
-          node.styleClasses = props.styleClasses;
-        if (props.shapeDefaults !== undefined)
-          node.shapeDefaults = props.shapeDefaults;
-        if (props.highlightedIds !== undefined)
-          node.highlightedIds = props.highlightedIds;
-        if (props.renderShadows !== undefined)
-          node.renderShadows = props.renderShadows;
-        if (props.highContrast !== undefined)
-          node.highContrast = props.highContrast;
-        if (props.connectorDefaults !== undefined)
-          node.connectorDefaults = props.connectorDefaults;
-        if (props.selectedConnectorIds !== undefined)
-          node.selectedConnectorIds = props.selectedConnectorIds;
-        if (props.connectorHitWidth !== undefined)
-          node.connectorHitWidth = props.connectorHitWidth;
-        if (props.connectorsSelectable !== undefined)
-          node.connectorsSelectable = props.connectorsSelectable;
-        if (props.parallelSpacing !== undefined)
-          node.parallelSpacing = props.parallelSpacing;
-        if (props.decoratorScaleWithStroke !== undefined)
-          node.decoratorScaleWithStroke = props.decoratorScaleWithStroke;
-        if (props.dashScaleWithStroke !== undefined)
-          node.dashScaleWithStroke = props.dashScaleWithStroke;
-        if (props.snapToGrid !== undefined) node.snapToGrid = props.snapToGrid;
-        if (props.motion !== undefined) node.motion = props.motion;
-        if (props.animatedEdges !== undefined)
-          node.animatedEdges = props.animatedEdges;
-        if (props.relationshipRouting !== undefined)
-          node.relationshipRouting = props.relationshipRouting;
-        if (props.allowSelfReference !== undefined)
-          node.allowSelfReference = props.allowSelfReference;
-        if (props.searchEnabled !== undefined)
-          node.searchEnabled = props.searchEnabled;
-        if (props.searchCaseSensitive !== undefined)
-          node.searchCaseSensitive = props.searchCaseSensitive;
-        if (props.searchWholeWord !== undefined)
-          node.searchWholeWord = props.searchWholeWord;
-        if (props.searchIncludeEdges !== undefined)
-          node.searchIncludeEdges = props.searchIncludeEdges;
-        if (props.searchDimNonMatches !== undefined)
-          node.searchDimNonMatches = props.searchDimNonMatches;
-        if (props.searchDimOpacity !== undefined)
-          node.searchDimOpacity = props.searchDimOpacity;
-        if (props.searchWrapAround !== undefined)
-          node.searchWrapAround = props.searchWrapAround;
-        if (props.searchAutoFocusMatch !== undefined)
-          node.searchAutoFocusMatch = props.searchAutoFocusMatch;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.themeTransition !== undefined)
-          node.themeTransition = props.themeTransition;
-        if (props.animation !== undefined) node.animation = props.animation;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.fallbackLocales !== undefined)
-          node.fallbackLocales = props.fallbackLocales;
-        if (props.showMessageKeys !== undefined)
-          node.showMessageKeys = props.showMessageKeys;
-        if (props.textDirection !== undefined)
-          node.textDirection = props.textDirection;
-        if (props.a11yEnabled !== undefined)
-          node.a11yEnabled = props.a11yEnabled;
-        if (props.a11yEntryNode !== undefined)
-          node.a11yEntryNode = props.a11yEntryNode;
-        if (props.a11yRememberLastFocus !== undefined)
-          node.a11yRememberLastFocus = props.a11yRememberLastFocus;
-        if (props.a11yArrowNavigation !== undefined)
-          node.a11yArrowNavigation = props.a11yArrowNavigation;
-        if (props.a11yDirectionalCone !== undefined)
-          node.a11yDirectionalCone = props.a11yDirectionalCone;
-        if (props.a11yWrap !== undefined) node.a11yWrap = props.a11yWrap;
-        if (props.a11yContainerRole !== undefined)
-          node.a11yContainerRole = props.a11yContainerRole;
-        if (props.a11yNodeRoleDescription !== undefined)
-          node.a11yNodeRoleDescription = props.a11yNodeRoleDescription;
-        if (props.a11yEdgeRoleDescription !== undefined)
-          node.a11yEdgeRoleDescription = props.a11yEdgeRoleDescription;
-        if (props.a11yConnectionCounts !== undefined)
-          node.a11yConnectionCounts = props.a11yConnectionCounts;
-        if (props.a11yGetNodeLabel !== undefined)
-          node.a11yGetNodeLabel = props.a11yGetNodeLabel;
-        if (props.a11yGetEdgeLabel !== undefined)
-          node.a11yGetEdgeLabel = props.a11yGetEdgeLabel;
-        if (props.a11yGetItemDescription !== undefined)
-          node.a11yGetItemDescription = props.a11yGetItemDescription;
-        if (props.nodeFields !== undefined) node.nodeFields = props.nodeFields;
-        if (props.edgeFields !== undefined) node.edgeFields = props.edgeFields;
-        if (props.reconcile !== undefined) node.reconcile = props.reconcile;
-        if (props.preserveLayoutOnUpdate !== undefined)
-          node.preserveLayoutOnUpdate = props.preserveLayoutOnUpdate;
-        if (props.layout !== undefined) node.layout = props.layout;
-        if (props.showTypes !== undefined) node.showTypes = props.showTypes;
-        if (props.groupPadding !== undefined)
-          node.groupPadding = props.groupPadding;
-        if (props.showGroupBorder !== undefined)
-          node.showGroupBorder = props.showGroupBorder;
-        if (props.collapsedSize !== undefined)
-          node.collapsedSize = props.collapsedSize;
-        if (props.edges !== undefined) node.edges = props.edges;
-        if (props.options !== undefined) node.options = props.options;
-        if (props.nodes !== undefined) node.nodes = props.nodes;
-        if (props.connectors !== undefined) node.connectors = props.connectors;
-        if (props.layers !== undefined) node.layers = props.layers;
+        syncProp(node, 'a11yArrowNavigation', props.a11yArrowNavigation);
+        syncProp(node, 'a11yDirectionalCone', props.a11yDirectionalCone);
+        syncProp(node, 'a11yWrap', props.a11yWrap);
+        syncProp(node, 'a11yContainerRole', props.a11yContainerRole);
+        syncProp(
+          node,
+          'a11yNodeRoleDescription',
+          props.a11yNodeRoleDescription,
+        );
+        syncProp(
+          node,
+          'a11yEdgeRoleDescription',
+          props.a11yEdgeRoleDescription,
+        );
+        syncProp(node, 'a11yConnectionCounts', props.a11yConnectionCounts);
+        syncProp(node, 'a11yGetNodeLabel', props.a11yGetNodeLabel);
+        syncProp(node, 'a11yGetEdgeLabel', props.a11yGetEdgeLabel);
+        syncProp(node, 'a11yGetItemDescription', props.a11yGetItemDescription);
+        syncProp(node, 'nodeFields', props.nodeFields);
+        syncProp(node, 'edgeFields', props.edgeFields);
+        syncProp(node, 'reconcile', props.reconcile);
+        syncProp(node, 'preserveLayoutOnUpdate', props.preserveLayoutOnUpdate);
+        syncProp(node, 'showTypes', props.showTypes);
+        syncProp(node, 'groupPadding', props.groupPadding);
+        syncProp(node, 'showGroupBorder', props.showGroupBorder);
+        syncProp(node, 'collapsedSize', props.collapsedSize);
+        syncProp(node, 'motion', props.motion);
+        syncProp(node, 'animatedEdges', props.animatedEdges);
+        syncProp(node, 'relationshipRouting', props.relationshipRouting);
+        syncProp(node, 'allowSelfReference', props.allowSelfReference);
+        syncProp(node, 'connectorEditing', props.connectorEditing);
+        syncProp(node, 'tableOptions', props.tableOptions);
+        syncProp(node, 'searchEnabled', props.searchEnabled);
+        syncProp(node, 'searchCaseSensitive', props.searchCaseSensitive);
+        syncProp(node, 'searchWholeWord', props.searchWholeWord);
+        syncProp(node, 'searchIncludeEdges', props.searchIncludeEdges);
+        syncProp(node, 'searchDimNonMatches', props.searchDimNonMatches);
+        syncProp(node, 'searchDimOpacity', props.searchDimOpacity);
+        syncProp(node, 'searchWrapAround', props.searchWrapAround);
+        syncProp(node, 'searchAutoFocusMatch', props.searchAutoFocusMatch);
+        syncProp(node, 'theme', props.theme);
+        syncProp(node, 'themeTransition', props.themeTransition);
+        syncProp(node, 'animation', props.animation);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'messages', props.messages);
+        syncProp(node, 'fallbackLocales', props.fallbackLocales);
+        syncProp(node, 'showMessageKeys', props.showMessageKeys);
+        syncProp(node, 'textDirection', props.textDirection);
+        syncProp(node, 'a11yEnabled', props.a11yEnabled);
+        syncProp(node, 'a11yEntryNode', props.a11yEntryNode);
+        syncProp(node, 'a11yRememberLastFocus', props.a11yRememberLastFocus);
+        syncProp(node, 'adaptiveGrid', props.adaptiveGrid);
+        syncProp(node, 'zoomStep', props.zoomStep);
+        syncProp(node, 'zoomPresets', props.zoomPresets);
+        syncProp(node, 'pageWidth', props.pageWidth);
+        syncProp(node, 'pageHeight', props.pageHeight);
+        syncProp(node, 'autoExpandPages', props.autoExpandPages);
+        syncProp(node, 'clampNodesToCanvas', props.clampNodesToCanvas);
+        syncProp(node, 'showMinimap', props.showMinimap);
+        syncProp(node, 'autoPanEnabled', props.autoPanEnabled);
+        syncProp(node, 'autoPanEdgeSize', props.autoPanEdgeSize);
+        syncProp(node, 'autoPanMaxSpeed', props.autoPanMaxSpeed);
+        syncProp(node, 'touchOneFingerAction', props.touchOneFingerAction);
+        syncProp(node, 'touchInertia', props.touchInertia);
+        syncProp(node, 'touchInertiaFriction', props.touchInertiaFriction);
+        syncProp(node, 'motionPolicy', props.motionPolicy);
+        syncProp(node, 'motionDuration', props.motionDuration);
+        syncProp(node, 'motionEasing', props.motionEasing);
+        syncProp(node, 'showAnchors', props.showAnchors);
+        syncProp(node, 'styleClasses', props.styleClasses);
+        syncProp(node, 'shapeDefaults', props.shapeDefaults);
+        syncProp(node, 'highlightedIds', props.highlightedIds);
+        syncProp(node, 'renderShadows', props.renderShadows);
+        syncProp(node, 'highContrast', props.highContrast);
+        syncProp(node, 'connectorDefaults', props.connectorDefaults);
+        syncProp(node, 'selectedConnectorIds', props.selectedConnectorIds);
+        syncProp(node, 'connectorHitWidth', props.connectorHitWidth);
+        syncProp(node, 'connectorsSelectable', props.connectorsSelectable);
+        syncProp(node, 'parallelSpacing', props.parallelSpacing);
+        syncProp(
+          node,
+          'decoratorScaleWithStroke',
+          props.decoratorScaleWithStroke,
+        );
+        syncProp(node, 'dashScaleWithStroke', props.dashScaleWithStroke);
+        syncProp(node, 'snapToGrid', props.snapToGrid);
+        syncProp(node, 'htmlOverlay', props.htmlOverlay);
+        syncProp(node, 'fitOnLoad', props.fitOnLoad);
+        syncProp(node, 'wheelAction', props.wheelAction);
+        syncProp(node, 'toolbar', props.toolbar);
+        syncProp(node, 'model', props.model);
+        syncProp(node, 'viewport', props.viewport);
+        syncProp(node, 'selectedIds', props.selectedIds);
+        syncProp(node, 'transformOptions', props.transformOptions);
+        syncProp(node, 'selectionMode', props.selectionMode);
+        syncProp(node, 'clearOnBackgroundClick', props.clearOnBackgroundClick);
+        syncProp(node, 'selectionAnnouncement', props.selectionAnnouncement);
+        syncProp(node, 'pointerBubbling', props.pointerBubbling);
+        syncProp(node, 'readOnly', props.readOnly);
+        syncProp(node, 'activeLayer', props.activeLayer);
+        syncProp(node, 'nudgeStep', props.nudgeStep);
+        syncProp(node, 'soloLayer', props.soloLayer);
+        syncProp(node, 'lockIndicators', props.lockIndicators);
+        syncProp(node, 'editPolicy', props.editPolicy);
+        syncProp(node, 'dragAxis', props.dragAxis);
+        syncProp(node, 'selectableTypes', props.selectableTypes);
+        syncProp(node, 'connectorLayer', props.connectorLayer);
+        syncProp(node, 'readOnlyExceptions', props.readOnlyExceptions);
+        syncProp(node, 'strictLock', props.strictLock);
+        syncProp(node, 'tooltipEnabled', props.tooltipEnabled);
+        syncProp(node, 'tooltipTargets', props.tooltipTargets);
+        syncProp(node, 'tooltipTextField', props.tooltipTextField);
+        syncProp(node, 'tooltipShowDelay', props.tooltipShowDelay);
+        syncProp(node, 'tooltipHideDelay', props.tooltipHideDelay);
+        syncProp(node, 'tooltip', props.tooltip);
+        syncProp(node, 'minZoom', props.minZoom);
+        syncProp(node, 'maxZoom', props.maxZoom);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'background', props.background);
+        syncProp(node, 'canvasMode', props.canvasMode);
+        syncProp(node, 'canvasWidth', props.canvasWidth);
+        syncProp(node, 'canvasHeight', props.canvasHeight);
+        syncProp(node, 'panEnabled', props.panEnabled);
+        syncProp(node, 'panTriggers', props.panTriggers);
+        syncProp(node, 'panBoundsMode', props.panBoundsMode);
+        syncProp(node, 'panBoundsSlack', props.panBoundsSlack);
+        syncProp(node, 'showScrollbars', props.showScrollbars);
+        syncProp(node, 'virtualizationEnabled', props.virtualizationEnabled);
+        syncProp(node, 'virtualizationBuffer', props.virtualizationBuffer);
+        syncProp(node, 'wheelZoomSensitivity', props.wheelZoomSensitivity);
+        syncProp(node, 'layout', props.layout);
+        syncProp(node, 'nodes', props.nodes);
+        syncProp(node, 'connectors', props.connectors);
+        syncProp(node, 'edges', props.edges);
+        syncProp(node, 'options', props.options);
+        syncProp(node, 'layers', props.layers);
       },
       { flush: 'post' },
     );
@@ -866,6 +829,24 @@ export const WarDiagram = defineComponent({
             event: CustomEvent<{ id: string; states: DiagramNodeState[] }>,
           ) => {
             emit('node-state-change', event);
+          },
+          'on:war-table-toggle': (
+            event: CustomEvent<{ id: string; expanded: boolean }>,
+          ) => {
+            emit('table-toggle', event);
+          },
+          'on:war-table-colors': (
+            event: CustomEvent<{
+              colors: Record<string, string>;
+              conflicts: [string, string][];
+            }>,
+          ) => {
+            emit('table-colors', event);
+          },
+          'on:war-connector-route-change': (
+            event: CustomEvent<{ id: string; points: DiagramPoint[] }>,
+          ) => {
+            emit('connector-route-change', event);
           },
         },
         [...(slots.default?.() ?? [])],

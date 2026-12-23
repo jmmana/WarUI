@@ -793,12 +793,12 @@ export const virtualScrollerSpecsA10: VirtualScrollerSpec[] = [
         duration: 0,
       });
       h.check(!!reached, 'a zero duration still completes');
-      const t = performance.now();
+      // A clock that moves 10ms each time it is read, so that late frames do
+      // not count against the duration.
+      let time = 0;
+      h.s.clock = () => (time += 10);
       await h.s.scrollToIndex(0, { behavior: 'smooth' });
-      h.check(
-        performance.now() - t < 2000,
-        'a very long smooth scroll is capped',
-      );
+      h.check(time < 2000, 'a very long smooth scroll is capped');
     },
   ),
   spec(

@@ -1,76 +1,27 @@
-import {
-  arrow,
-  autoUpdate,
-  computePosition,
-  flip,
-  limitShift,
-  offset,
-  shift,
-  size,
-  type Placement,
-} from '@floating-ui/dom';
+import type { Placement } from '@floating-ui/dom';
 import { type ReactiveController } from 'lit';
 import { FocusTrapController } from '../focus-trap.js';
 import { type ControllerHost } from '../focus-utils.js';
 import { stackFor } from './stack.js';
 import { lockScroll } from './scroll-lock.js';
+import { updateOverlayPosition } from './overlay-position.js';
+import {
+  syncWithAnchor,
+  applyPanelHold,
+  applyPanelRelease,
+  loadFloatingOnUse,
+} from './floating-loader.js';
+import type {
+  OpenLayer,
+  OverlayCloseReason,
+  OverlayOptions,
+} from './overlay-types.js';
 
-export type OverlayMode = 'popover' | 'modal' | 'hint';
-export type OverlayCloseReason =
-  | 'api'
-  | 'escape'
-  | 'outside-pointer'
-  | 'focus-leave'
-  | 'native'
-  | 'accept'
-  | 'cancel';
-export interface OverlayOptions {
-  mode: OverlayMode;
-  panel: () => HTMLElement | undefined;
-  anchor: () => HTMLElement | undefined;
-  placement?: Placement;
-  offset?: number;
-  /** Shift along the anchor edge, in px. */
-  crossOffset?: number;
-  /** CSS positioning used for the panel; fixed by default. */
-  strategy?: 'fixed' | 'absolute';
-  /** Skips the resize and scroll watcher when false. */
-  autoReposition?: boolean;
-  /** False keeps the panel in normal flow layering instead of the top layer. */
-  topLayer?: boolean;
-  /** Stacking order applied to the panel. */
-  zIndex?: number;
-  /** `false` keeps the preferred side even when it overflows. */
-  flip?: boolean | undefined;
-  fallbackPlacements?: Placement[] | undefined;
-  /** What to use when no placement fits: the roomiest (default) or the preferred one. */
-  flipStrategy?: 'best-fit' | 'first-fit' | undefined;
-  shift?: boolean | undefined;
-  /** Stops shifting before the layer would detach from its anchor. */
-  limitShift?: boolean | undefined;
-  boundary?: Element | undefined;
-  collisionPadding?:
-    | number
-    | Partial<Record<'top' | 'right' | 'bottom' | 'left', number>>
-    | undefined;
-  onPlacement?: ((placement: Placement) => void) | undefined;
-  arrow?: () => HTMLElement | undefined;
-  dismissEscape?: boolean;
-  dismissPointer?: boolean;
-  dismissFocus?: boolean;
-  focusItems?: () => readonly HTMLElement[];
-  /** CSS selector of outside elements that must not dismiss the overlay. */
-  ignore?: string | undefined;
-}
-
-interface OpenLayer {
-  panel: HTMLElement;
-  anchor: HTMLElement;
-  popover: string | null;
-  inert: boolean;
-  cleanup?: () => void;
-  unlock?: () => void;
-}
+export type {
+  OverlayCloseReason,
+  OverlayMode,
+  OverlayOptions,
+} from './overlay-types.js';
 
 /** Controls a positioned floating layer. CSS rules supply the panel's visual design. */
 export class OverlayController implements ReactiveController {
@@ -95,6 +46,9 @@ export class OverlayController implements ReactiveController {
         : [];
     });
     host.addController(this);
+    // A plain controller host (in tests) may not be an event target.
+    if (options.position !== false && host instanceof EventTarget)
+      loadFloatingOnUse(host);
   }
 
   get isOpen(): boolean {
@@ -127,10 +81,39 @@ export class OverlayController implements ReactiveController {
     this.active = layer;
     panel.hidden = false;
     if (this.options.mode === 'hint') panel.inert = true;
+    this.openLayer(layer, panel, wasHidden);
+    // Only a panel that will be positioned waits hidden for the library.
+    if (this.options.position === false) applyPanelRelease(panel);
+    else applyPanelHold(panel);
+
+    const document = panel.ownerDocument;
+    stackFor(document).push(this);
+    document.addEventListener('keydown', this.onKey, true);
+    document.addEventListener('pointerdown', this.onPointer, true);
+    document.addEventListener('focusin', this.onFocus, true);
+    if (this.options.zIndex !== undefined)
+      panel.style.zIndex = String(this.options.zIndex);
+    if (this.options.position === false) this.active.cleanup = () => undefined;
+    else if (this.options.autoReposition === false) {
+      this.updatePosition();
+      this.active.cleanup = () => applyPanelRelease(panel);
+    } else
+      this.active.cleanup = syncWithAnchor(anchor, panel, this.updatePosition);
+    this.host.requestUpdate();
+    this.emit('open', { anchor });
+    return true;
+  }
+
+  /** Shows the panel in the modal, popover or plain layer, undoing everything when that fails. */
+  private openLayer(
+    layer: OpenLayer,
+    panel: HTMLElement,
+    wasHidden: boolean | 'until-found',
+  ): void {
     try {
       if (this.options.mode === 'modal' && panel instanceof HTMLDialogElement) {
         panel.showModal();
-        this.active.unlock = lockScroll(panel.ownerDocument);
+        layer.unlock = lockScroll(panel.ownerDocument);
         panel.addEventListener('cancel', this.onNativeCancel);
         panel.addEventListener('close', this.onNativeClose);
       } else if (
@@ -148,21 +131,6 @@ export class OverlayController implements ReactiveController {
       else panel.setAttribute('popover', layer.popover);
       throw error;
     }
-
-    const document = panel.ownerDocument;
-    stackFor(document).push(this);
-    document.addEventListener('keydown', this.onKey, true);
-    document.addEventListener('pointerdown', this.onPointer, true);
-    document.addEventListener('focusin', this.onFocus, true);
-    if (this.options.zIndex !== undefined)
-      panel.style.zIndex = String(this.options.zIndex);
-    if (this.options.autoReposition === false) {
-      this.updatePosition();
-      this.active.cleanup = () => undefined;
-    } else this.active.cleanup = autoUpdate(anchor, panel, this.updatePosition);
-    this.host.requestUpdate();
-    this.emit('open', { anchor });
-    return true;
   }
 
   close(reason: OverlayCloseReason = 'api'): boolean {
@@ -308,90 +276,15 @@ export class OverlayController implements ReactiveController {
 
   private readonly updatePosition = (): void => {
     const layer = this.active;
-    if (!layer) return;
+    if (!layer || this.options.position === false) return;
     const request = ++this.positionRequest;
-    const tip = this.options.arrow?.();
-    const options = this.options;
-    const area = {
-      padding: options.collisionPadding ?? 4,
-      ...(options.boundary ? { boundary: options.boundary } : {}),
-    };
-    void computePosition(layer.anchor, layer.panel, {
+    updateOverlayPosition({
+      layer,
+      options: this.options,
       placement: this.placement,
-      strategy: options.strategy ?? 'fixed',
-      middleware: [
-        offset({
-          mainAxis: this.options.offset ?? 4,
-          crossAxis: this.options.crossOffset ?? 0,
-        }),
-        ...(options.flip === false
-          ? []
-          : [
-              flip({
-                ...(options.boundary ? { boundary: options.boundary } : {}),
-                ...(options.collisionPadding === undefined
-                  ? {}
-                  : { padding: options.collisionPadding }),
-                ...(options.fallbackPlacements
-                  ? { fallbackPlacements: options.fallbackPlacements }
-                  : {}),
-                ...(options.flipStrategy === 'first-fit'
-                  ? { fallbackStrategy: 'initialPlacement' as const }
-                  : {}),
-              }),
-            ]),
-        ...(options.shift === false
-          ? []
-          : [
-              shift({
-                ...area,
-                ...(options.limitShift ? { limiter: limitShift() } : {}),
-              }),
-            ]),
-        size({
-          ...area,
-          apply: ({ availableWidth, availableHeight }) => {
-            if (this.positionRequest !== request) return;
-            layer.panel.style.setProperty(
-              '--war-overlay-available-width',
-              `${Math.max(0, availableWidth)}px`,
-            );
-            layer.panel.style.setProperty(
-              '--war-overlay-available-height',
-              `${Math.max(0, availableHeight)}px`,
-            );
-          },
-        }),
-        ...(tip ? [arrow({ element: tip })] : []),
-      ],
-    })
-      .then(({ x, y, placement, strategy, middlewareData }) => {
-        if (this.positionRequest !== request || layer !== this.active) return;
-        Object.assign(layer.panel.style, {
-          position: strategy,
-          left: `${x}px`,
-          top: `${y}px`,
-          right: 'auto',
-          bottom: 'auto',
-          margin: '0',
-        });
-        if (layer.panel.dataset.placement !== placement) {
-          layer.panel.dataset.placement = placement;
-          options.onPlacement?.(placement);
-        }
-        if (tip) {
-          tip.style.left =
-            middlewareData.arrow?.x === undefined
-              ? ''
-              : `${middlewareData.arrow.x}px`;
-          tip.style.top =
-            middlewareData.arrow?.y === undefined
-              ? ''
-              : `${middlewareData.arrow.y}px`;
-        }
-      })
-      .catch(() => {
-        // A detached or unmeasurable anchor is handled by the next position update.
-      });
+      tip: this.options.arrow?.(),
+      isStale: () => this.positionRequest !== request,
+      isActive: () => layer === this.active,
+    });
   };
 }

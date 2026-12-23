@@ -6,6 +6,7 @@ import type {
   WarAlertSelection,
   WarAlertStore,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -15,76 +16,31 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
-  severity?: string | undefined;
-  inheritSeverity?: boolean;
-  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
-  variant?: 'filled' | 'outlined' | 'soft' | undefined;
-  icon?: string | undefined;
-  iconLabel?: string | undefined;
-  showIcon?: boolean;
-  density?: 'compact' | 'comfortable' | 'spacious';
-  accent?: boolean;
-  accentPosition?: 'start' | 'end' | 'top' | 'bottom';
-  elevation?: number;
-  shadow?: boolean;
-  monochrome?: boolean;
-  inverse?: boolean;
-  politeness?: 'polite' | 'assertive' | 'off' | undefined;
-  surface?: 'flat' | 'gradient' | undefined;
-  gradient?: boolean;
-  statusIndicator?: boolean;
-  indicatorTarget?: string | Element | undefined;
-  indicatorLabel?: string | undefined;
-  collapsed?: boolean;
-  dismissible?: boolean;
-  open?: boolean;
-  heading?: string;
-  description?: string;
-  media?: string;
-  mediaAlt?: string;
-  mediaPosition?: 'start' | 'end' | 'top' | 'bottom';
-  closable?: boolean;
-  closeButton?: boolean;
-  singleLine?: boolean;
-  compact?: boolean;
-  maxLines?: number;
-  expandable?: boolean;
-  expanded?: boolean;
-  showMoreLabel?: string;
-  showLessLabel?: string;
-  timestamp?: string;
-  meta?: string;
-  code?: boolean;
-  loading?: boolean;
-  messages?: string[] | undefined;
-  priority?: 'all' | 'primary' | 'auto';
-  detailsOpen?: boolean;
-  autoClose?: boolean;
-  duration?: number;
-  durationBySeverity?: { [severity: string]: number } | undefined;
-  pauseOnHover?: boolean;
-  pauseOnFocus?: boolean;
-  transitionDuration?: number;
-  persistent?: boolean;
-  queue?: string;
-  queuePriority?: number;
-  showProgress?: boolean;
-  progressType?: 'bar' | 'thin';
-  historySize?: number;
-  primaryAction?: WarAlertAction | undefined;
-  secondaryActions?: WarAlertAction[] | undefined;
-  undoAction?: WarAlertAction | undefined;
-  actionOrder?: 'auto' | 'primary-first' | 'primary-last';
-  formControls?: WarAlertFormControl[] | undefined;
-  actionLoading?: string[] | undefined;
-  actionDisabled?: string[] | undefined;
-  confirmDestructive?: boolean;
-  maxVisibleActions?: number;
-  busy?: boolean;
-  actionsDisabled?: boolean;
-  updateOnAction?: boolean;
-  actionCallback?: ((actionId: string) => unknown) | undefined;
-  undoCallback?: ((actionId: string) => void) | undefined;
+  highContrast?: boolean;
+  severityTokens?:
+    { [severity: string]: { [token: string]: string } } | undefined;
+  theme?: { [token: string]: string } | undefined;
+  tokenMap?: { [componentToken: string]: string } | undefined;
+  formatTimestamp?: boolean;
+  timeZone?: string;
+  calendar?: string;
+  count?: number | undefined;
+  countMessages?: WarAlertPluralForms | undefined;
+  directionalIcon?: boolean;
+  defaultOpen?: boolean | undefined;
+  ssrOpen?: boolean;
+  validationFor?: string;
+  lazyContent?: boolean;
+  releaseContent?: boolean;
+  observeSize?: boolean;
+  fallback?: string;
+  contentErrorCallback?: ((error: unknown) => void) | undefined;
+  virtualizeMessages?: boolean;
+  overscan?: number;
+  onMetrics?:
+    ((metric: { name: string; duration: number }) => void) | undefined;
+  maxConcurrentOpen?: number;
+  testMode?: boolean;
   placement?: 'inline' | 'banner' | 'toast' | 'contextual';
   placementBreakpoints?:
     { [minWidth: number]: 'inline' | 'banner' | 'toast' } | undefined;
@@ -145,153 +101,125 @@ type NativeElement = HTMLElement & {
   testId?: string;
   stripTestIds?: boolean;
   colorScheme?: 'light' | 'dark' | 'system' | undefined;
-  highContrast?: boolean;
-  severityTokens?:
-    { [severity: string]: { [token: string]: string } } | undefined;
-  theme?: { [token: string]: string } | undefined;
-  tokenMap?: { [componentToken: string]: string } | undefined;
-  formatTimestamp?: boolean;
-  timeZone?: string;
-  calendar?: string;
-  count?: number | undefined;
-  countMessages?: WarAlertPluralForms | undefined;
-  directionalIcon?: boolean;
-  defaultOpen?: boolean | undefined;
-  ssrOpen?: boolean;
-  validationFor?: string;
-  lazyContent?: boolean;
-  releaseContent?: boolean;
-  observeSize?: boolean;
-  fallback?: string;
-  contentErrorCallback?: ((error: unknown) => void) | undefined;
-  virtualizeMessages?: boolean;
-  overscan?: number;
-  onMetrics?:
-    ((metric: { name: string; duration: number }) => void) | undefined;
-  maxConcurrentOpen?: number;
-  testMode?: boolean;
+  loading?: boolean;
+  messages?: string[] | undefined;
+  priority?: 'all' | 'primary' | 'auto';
+  detailsOpen?: boolean;
+  autoClose?: boolean;
+  duration?: number;
+  durationBySeverity?: { [severity: string]: number } | undefined;
+  pauseOnHover?: boolean;
+  pauseOnFocus?: boolean;
+  transitionDuration?: number;
+  persistent?: boolean;
+  queue?: string;
+  queuePriority?: number;
+  showProgress?: boolean;
+  progressType?: 'bar' | 'thin';
+  historySize?: number;
+  primaryAction?: WarAlertAction | undefined;
+  secondaryActions?: WarAlertAction[] | undefined;
+  undoAction?: WarAlertAction | undefined;
+  actionOrder?: 'auto' | 'primary-first' | 'primary-last';
+  formControls?: WarAlertFormControl[] | undefined;
+  actionLoading?: string[] | undefined;
+  actionDisabled?: string[] | undefined;
+  confirmDestructive?: boolean;
+  maxVisibleActions?: number;
+  busy?: boolean;
+  actionsDisabled?: boolean;
+  updateOnAction?: boolean;
+  actionCallback?: ((actionId: string) => unknown) | undefined;
+  undoCallback?: ((actionId: string) => void) | undefined;
+  severity?: string | undefined;
+  inheritSeverity?: boolean;
+  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
+  variant?: 'filled' | 'outlined' | 'soft' | undefined;
+  icon?: string | undefined;
+  iconLabel?: string | undefined;
+  showIcon?: boolean;
+  density?: 'compact' | 'comfortable' | 'spacious';
+  accent?: boolean;
+  accentPosition?: 'start' | 'end' | 'top' | 'bottom';
+  elevation?: number;
+  shadow?: boolean;
+  monochrome?: boolean;
+  inverse?: boolean;
+  politeness?: 'polite' | 'assertive' | 'off' | undefined;
+  surface?: 'flat' | 'gradient' | undefined;
+  gradient?: boolean;
+  statusIndicator?: boolean;
+  indicatorTarget?: string | Element | undefined;
+  indicatorLabel?: string | undefined;
+  collapsed?: boolean;
+  dismissible?: boolean;
+  open?: boolean;
+  heading?: string;
+  description?: string;
+  media?: string;
+  mediaAlt?: string;
+  mediaPosition?: 'start' | 'end' | 'top' | 'bottom';
+  closable?: boolean;
+  closeButton?: boolean;
+  singleLine?: boolean;
+  compact?: boolean;
+  maxLines?: number;
+  expandable?: boolean;
+  expanded?: boolean;
+  showMoreLabel?: string;
+  showLessLabel?: string;
+  timestamp?: string;
+  meta?: string;
+  code?: boolean;
 };
 
 export const WarAlert = defineComponent({
   name: 'WarAlert',
   inheritAttrs: false,
   props: {
-    severity: { type: null as unknown as PropType<string | undefined> },
-    inheritSeverity: { type: Boolean, default: undefined },
-    appearance: {
+    highContrast: { type: Boolean, default: undefined },
+    severityTokens: {
       type: null as unknown as PropType<
-        'filled' | 'outlined' | 'soft' | undefined
+        { [severity: string]: { [token: string]: string } } | undefined
       >,
     },
-    variant: {
+    theme: {
       type: null as unknown as PropType<
-        'filled' | 'outlined' | 'soft' | undefined
+        { [token: string]: string } | undefined
       >,
     },
-    icon: { type: null as unknown as PropType<string | undefined> },
-    iconLabel: { type: null as unknown as PropType<string | undefined> },
-    showIcon: { type: Boolean, default: undefined },
-    density: {
-      type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
-    },
-    accent: { type: Boolean, default: undefined },
-    accentPosition: {
-      type: null as unknown as PropType<'start' | 'end' | 'top' | 'bottom'>,
-    },
-    elevation: Number,
-    shadow: { type: Boolean, default: undefined },
-    monochrome: { type: Boolean, default: undefined },
-    inverse: { type: Boolean, default: undefined },
-    politeness: {
+    tokenMap: {
       type: null as unknown as PropType<
-        'polite' | 'assertive' | 'off' | undefined
+        { [componentToken: string]: string } | undefined
       >,
     },
-    surface: {
-      type: null as unknown as PropType<'flat' | 'gradient' | undefined>,
+    formatTimestamp: { type: Boolean, default: undefined },
+    timeZone: String,
+    calendar: String,
+    count: { type: null as unknown as PropType<number | undefined> },
+    countMessages: {
+      type: null as unknown as PropType<WarAlertPluralForms | undefined>,
     },
-    gradient: { type: Boolean, default: undefined },
-    statusIndicator: { type: Boolean, default: undefined },
-    indicatorTarget: {
-      type: null as unknown as PropType<string | Element | undefined>,
+    directionalIcon: { type: Boolean, default: undefined },
+    defaultOpen: { type: null as unknown as PropType<boolean | undefined> },
+    ssrOpen: { type: Boolean, default: undefined },
+    validationFor: String,
+    lazyContent: { type: Boolean, default: undefined },
+    releaseContent: { type: Boolean, default: undefined },
+    observeSize: { type: Boolean, default: undefined },
+    fallback: String,
+    contentErrorCallback: {
+      type: null as unknown as PropType<((error: unknown) => void) | undefined>,
     },
-    indicatorLabel: { type: null as unknown as PropType<string | undefined> },
-    collapsed: { type: Boolean, default: undefined },
-    dismissible: { type: Boolean, default: undefined },
-    open: { type: Boolean, default: undefined },
-    heading: String,
-    description: String,
-    media: String,
-    mediaAlt: String,
-    mediaPosition: {
-      type: null as unknown as PropType<'start' | 'end' | 'top' | 'bottom'>,
-    },
-    closable: { type: Boolean, default: undefined },
-    closeButton: { type: Boolean, default: undefined },
-    singleLine: { type: Boolean, default: undefined },
-    compact: { type: Boolean, default: undefined },
-    maxLines: Number,
-    expandable: { type: Boolean, default: undefined },
-    expanded: { type: Boolean, default: undefined },
-    showMoreLabel: String,
-    showLessLabel: String,
-    timestamp: String,
-    meta: String,
-    code: { type: Boolean, default: undefined },
-    loading: { type: Boolean, default: undefined },
-    messages: { type: null as unknown as PropType<string[] | undefined> },
-    priority: { type: null as unknown as PropType<'all' | 'primary' | 'auto'> },
-    detailsOpen: { type: Boolean, default: undefined },
-    autoClose: { type: Boolean, default: undefined },
-    duration: Number,
-    durationBySeverity: {
+    virtualizeMessages: { type: Boolean, default: undefined },
+    overscan: Number,
+    onMetrics: {
       type: null as unknown as PropType<
-        { [severity: string]: number } | undefined
+        ((metric: { name: string; duration: number }) => void) | undefined
       >,
     },
-    pauseOnHover: { type: Boolean, default: undefined },
-    pauseOnFocus: { type: Boolean, default: undefined },
-    transitionDuration: Number,
-    persistent: { type: Boolean, default: undefined },
-    queue: String,
-    queuePriority: Number,
-    showProgress: { type: Boolean, default: undefined },
-    progressType: { type: null as unknown as PropType<'bar' | 'thin'> },
-    historySize: Number,
-    primaryAction: {
-      type: null as unknown as PropType<WarAlertAction | undefined>,
-    },
-    secondaryActions: {
-      type: null as unknown as PropType<WarAlertAction[] | undefined>,
-    },
-    undoAction: {
-      type: null as unknown as PropType<WarAlertAction | undefined>,
-    },
-    actionOrder: {
-      type: null as unknown as PropType<
-        'auto' | 'primary-first' | 'primary-last'
-      >,
-    },
-    formControls: {
-      type: null as unknown as PropType<WarAlertFormControl[] | undefined>,
-    },
-    actionLoading: { type: null as unknown as PropType<string[] | undefined> },
-    actionDisabled: { type: null as unknown as PropType<string[] | undefined> },
-    confirmDestructive: { type: Boolean, default: undefined },
-    maxVisibleActions: Number,
-    busy: { type: Boolean, default: undefined },
-    actionsDisabled: { type: Boolean, default: undefined },
-    updateOnAction: { type: Boolean, default: undefined },
-    actionCallback: {
-      type: null as unknown as PropType<
-        ((actionId: string) => unknown) | undefined
-      >,
-    },
-    undoCallback: {
-      type: null as unknown as PropType<
-        ((actionId: string) => void) | undefined
-      >,
-    },
+    maxConcurrentOpen: Number,
+    testMode: { type: Boolean, default: undefined },
     placement: {
       type: null as unknown as PropType<
         'inline' | 'banner' | 'toast' | 'contextual'
@@ -394,49 +322,122 @@ export const WarAlert = defineComponent({
         'light' | 'dark' | 'system' | undefined
       >,
     },
-    highContrast: { type: Boolean, default: undefined },
-    severityTokens: {
+    loading: { type: Boolean, default: undefined },
+    messages: { type: null as unknown as PropType<string[] | undefined> },
+    priority: { type: null as unknown as PropType<'all' | 'primary' | 'auto'> },
+    detailsOpen: { type: Boolean, default: undefined },
+    autoClose: { type: Boolean, default: undefined },
+    duration: Number,
+    durationBySeverity: {
       type: null as unknown as PropType<
-        { [severity: string]: { [token: string]: string } } | undefined
+        { [severity: string]: number } | undefined
       >,
     },
-    theme: {
+    pauseOnHover: { type: Boolean, default: undefined },
+    pauseOnFocus: { type: Boolean, default: undefined },
+    transitionDuration: Number,
+    persistent: { type: Boolean, default: undefined },
+    queue: String,
+    queuePriority: Number,
+    showProgress: { type: Boolean, default: undefined },
+    progressType: { type: null as unknown as PropType<'bar' | 'thin'> },
+    historySize: Number,
+    primaryAction: {
+      type: null as unknown as PropType<WarAlertAction | undefined>,
+    },
+    secondaryActions: {
+      type: null as unknown as PropType<WarAlertAction[] | undefined>,
+    },
+    undoAction: {
+      type: null as unknown as PropType<WarAlertAction | undefined>,
+    },
+    actionOrder: {
       type: null as unknown as PropType<
-        { [token: string]: string } | undefined
+        'auto' | 'primary-first' | 'primary-last'
       >,
     },
-    tokenMap: {
+    formControls: {
+      type: null as unknown as PropType<WarAlertFormControl[] | undefined>,
+    },
+    actionLoading: { type: null as unknown as PropType<string[] | undefined> },
+    actionDisabled: { type: null as unknown as PropType<string[] | undefined> },
+    confirmDestructive: { type: Boolean, default: undefined },
+    maxVisibleActions: Number,
+    busy: { type: Boolean, default: undefined },
+    actionsDisabled: { type: Boolean, default: undefined },
+    updateOnAction: { type: Boolean, default: undefined },
+    actionCallback: {
       type: null as unknown as PropType<
-        { [componentToken: string]: string } | undefined
+        ((actionId: string) => unknown) | undefined
       >,
     },
-    formatTimestamp: { type: Boolean, default: undefined },
-    timeZone: String,
-    calendar: String,
-    count: { type: null as unknown as PropType<number | undefined> },
-    countMessages: {
-      type: null as unknown as PropType<WarAlertPluralForms | undefined>,
-    },
-    directionalIcon: { type: Boolean, default: undefined },
-    defaultOpen: { type: null as unknown as PropType<boolean | undefined> },
-    ssrOpen: { type: Boolean, default: undefined },
-    validationFor: String,
-    lazyContent: { type: Boolean, default: undefined },
-    releaseContent: { type: Boolean, default: undefined },
-    observeSize: { type: Boolean, default: undefined },
-    fallback: String,
-    contentErrorCallback: {
-      type: null as unknown as PropType<((error: unknown) => void) | undefined>,
-    },
-    virtualizeMessages: { type: Boolean, default: undefined },
-    overscan: Number,
-    onMetrics: {
+    undoCallback: {
       type: null as unknown as PropType<
-        ((metric: { name: string; duration: number }) => void) | undefined
+        ((actionId: string) => void) | undefined
       >,
     },
-    maxConcurrentOpen: Number,
-    testMode: { type: Boolean, default: undefined },
+    severity: { type: null as unknown as PropType<string | undefined> },
+    inheritSeverity: { type: Boolean, default: undefined },
+    appearance: {
+      type: null as unknown as PropType<
+        'filled' | 'outlined' | 'soft' | undefined
+      >,
+    },
+    variant: {
+      type: null as unknown as PropType<
+        'filled' | 'outlined' | 'soft' | undefined
+      >,
+    },
+    icon: { type: null as unknown as PropType<string | undefined> },
+    iconLabel: { type: null as unknown as PropType<string | undefined> },
+    showIcon: { type: Boolean, default: undefined },
+    density: {
+      type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
+    },
+    accent: { type: Boolean, default: undefined },
+    accentPosition: {
+      type: null as unknown as PropType<'start' | 'end' | 'top' | 'bottom'>,
+    },
+    elevation: Number,
+    shadow: { type: Boolean, default: undefined },
+    monochrome: { type: Boolean, default: undefined },
+    inverse: { type: Boolean, default: undefined },
+    politeness: {
+      type: null as unknown as PropType<
+        'polite' | 'assertive' | 'off' | undefined
+      >,
+    },
+    surface: {
+      type: null as unknown as PropType<'flat' | 'gradient' | undefined>,
+    },
+    gradient: { type: Boolean, default: undefined },
+    statusIndicator: { type: Boolean, default: undefined },
+    indicatorTarget: {
+      type: null as unknown as PropType<string | Element | undefined>,
+    },
+    indicatorLabel: { type: null as unknown as PropType<string | undefined> },
+    collapsed: { type: Boolean, default: undefined },
+    dismissible: { type: Boolean, default: undefined },
+    open: { type: Boolean, default: undefined },
+    heading: String,
+    description: String,
+    media: String,
+    mediaAlt: String,
+    mediaPosition: {
+      type: null as unknown as PropType<'start' | 'end' | 'top' | 'bottom'>,
+    },
+    closable: { type: Boolean, default: undefined },
+    closeButton: { type: Boolean, default: undefined },
+    singleLine: { type: Boolean, default: undefined },
+    compact: { type: Boolean, default: undefined },
+    maxLines: Number,
+    expandable: { type: Boolean, default: undefined },
+    expanded: { type: Boolean, default: undefined },
+    showMoreLabel: String,
+    showLessLabel: String,
+    timestamp: String,
+    meta: String,
+    code: { type: Boolean, default: undefined },
   },
   emits: {
     dismiss: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
@@ -458,228 +459,155 @@ export const WarAlert = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.severity !== undefined) node.severity = props.severity;
-        if (props.inheritSeverity !== undefined)
-          node.inheritSeverity = props.inheritSeverity;
-        if (props.appearance !== undefined) node.appearance = props.appearance;
-        if (props.variant !== undefined) node.variant = props.variant;
-        if (props.icon !== undefined) node.icon = props.icon;
-        if (props.iconLabel !== undefined) node.iconLabel = props.iconLabel;
-        if (props.showIcon !== undefined) node.showIcon = props.showIcon;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.accent !== undefined) node.accent = props.accent;
-        if (props.accentPosition !== undefined)
-          node.accentPosition = props.accentPosition;
-        if (props.elevation !== undefined) node.elevation = props.elevation;
-        if (props.shadow !== undefined) node.shadow = props.shadow;
-        if (props.monochrome !== undefined) node.monochrome = props.monochrome;
-        if (props.inverse !== undefined) node.inverse = props.inverse;
-        if (props.politeness !== undefined) node.politeness = props.politeness;
-        if (props.surface !== undefined) node.surface = props.surface;
-        if (props.gradient !== undefined) node.gradient = props.gradient;
-        if (props.statusIndicator !== undefined)
-          node.statusIndicator = props.statusIndicator;
-        if (props.indicatorTarget !== undefined)
-          node.indicatorTarget = props.indicatorTarget;
-        if (props.indicatorLabel !== undefined)
-          node.indicatorLabel = props.indicatorLabel;
-        if (props.collapsed !== undefined) node.collapsed = props.collapsed;
-        if (props.dismissible !== undefined)
-          node.dismissible = props.dismissible;
-        if (props.open !== undefined) node.open = props.open;
-        if (props.heading !== undefined) node.heading = props.heading;
-        if (props.description !== undefined)
-          node.description = props.description;
-        if (props.media !== undefined) node.media = props.media;
-        if (props.mediaAlt !== undefined) node.mediaAlt = props.mediaAlt;
-        if (props.mediaPosition !== undefined)
-          node.mediaPosition = props.mediaPosition;
-        if (props.closable !== undefined) node.closable = props.closable;
-        if (props.closeButton !== undefined)
-          node.closeButton = props.closeButton;
-        if (props.singleLine !== undefined) node.singleLine = props.singleLine;
-        if (props.compact !== undefined) node.compact = props.compact;
-        if (props.maxLines !== undefined) node.maxLines = props.maxLines;
-        if (props.expandable !== undefined) node.expandable = props.expandable;
-        if (props.expanded !== undefined) node.expanded = props.expanded;
-        if (props.showMoreLabel !== undefined)
-          node.showMoreLabel = props.showMoreLabel;
-        if (props.showLessLabel !== undefined)
-          node.showLessLabel = props.showLessLabel;
-        if (props.timestamp !== undefined) node.timestamp = props.timestamp;
-        if (props.meta !== undefined) node.meta = props.meta;
-        if (props.code !== undefined) node.code = props.code;
-        if (props.loading !== undefined) node.loading = props.loading;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.priority !== undefined) node.priority = props.priority;
-        if (props.detailsOpen !== undefined)
-          node.detailsOpen = props.detailsOpen;
-        if (props.autoClose !== undefined) node.autoClose = props.autoClose;
-        if (props.duration !== undefined) node.duration = props.duration;
-        if (props.durationBySeverity !== undefined)
-          node.durationBySeverity = props.durationBySeverity;
-        if (props.pauseOnHover !== undefined)
-          node.pauseOnHover = props.pauseOnHover;
-        if (props.pauseOnFocus !== undefined)
-          node.pauseOnFocus = props.pauseOnFocus;
-        if (props.transitionDuration !== undefined)
-          node.transitionDuration = props.transitionDuration;
-        if (props.persistent !== undefined) node.persistent = props.persistent;
-        if (props.queue !== undefined) node.queue = props.queue;
-        if (props.queuePriority !== undefined)
-          node.queuePriority = props.queuePriority;
-        if (props.showProgress !== undefined)
-          node.showProgress = props.showProgress;
-        if (props.progressType !== undefined)
-          node.progressType = props.progressType;
-        if (props.historySize !== undefined)
-          node.historySize = props.historySize;
-        if (props.primaryAction !== undefined)
-          node.primaryAction = props.primaryAction;
-        if (props.secondaryActions !== undefined)
-          node.secondaryActions = props.secondaryActions;
-        if (props.undoAction !== undefined) node.undoAction = props.undoAction;
-        if (props.actionOrder !== undefined)
-          node.actionOrder = props.actionOrder;
-        if (props.formControls !== undefined)
-          node.formControls = props.formControls;
-        if (props.actionLoading !== undefined)
-          node.actionLoading = props.actionLoading;
-        if (props.actionDisabled !== undefined)
-          node.actionDisabled = props.actionDisabled;
-        if (props.confirmDestructive !== undefined)
-          node.confirmDestructive = props.confirmDestructive;
-        if (props.maxVisibleActions !== undefined)
-          node.maxVisibleActions = props.maxVisibleActions;
-        if (props.busy !== undefined) node.busy = props.busy;
-        if (props.actionsDisabled !== undefined)
-          node.actionsDisabled = props.actionsDisabled;
-        if (props.updateOnAction !== undefined)
-          node.updateOnAction = props.updateOnAction;
-        if (props.actionCallback !== undefined)
-          node.actionCallback = props.actionCallback;
-        if (props.undoCallback !== undefined)
-          node.undoCallback = props.undoCallback;
-        if (props.placement !== undefined) node.placement = props.placement;
-        if (props.placementBreakpoints !== undefined)
-          node.placementBreakpoints = props.placementBreakpoints;
-        if (props.position !== undefined) node.position = props.position;
-        if (props.bannerTarget !== undefined)
-          node.bannerTarget = props.bannerTarget;
-        if (props.sticky !== undefined) node.sticky = props.sticky;
-        if (props.fixed !== undefined) node.fixed = props.fixed;
-        if (props.offset !== undefined) node.offset = props.offset;
-        if (props.stack !== undefined) node.stack = props.stack;
-        if (props.stackGap !== undefined) node.stackGap = props.stackGap;
-        if (props.stackOffset !== undefined)
-          node.stackOffset = props.stackOffset;
-        if (props.avoidCollisions !== undefined)
-          node.avoidCollisions = props.avoidCollisions;
-        if (props.collisionPadding !== undefined)
-          node.collisionPadding = props.collisionPadding;
-        if (props.portal !== undefined) node.portal = props.portal;
-        if (props.portalHost !== undefined) node.portalHost = props.portalHost;
-        if (props.maxWidth !== undefined) node.maxWidth = props.maxWidth;
-        if (props.measure !== undefined) node.measure = props.measure;
-        if (props.align !== undefined) node.align = props.align;
-        if (props.contentAlign !== undefined)
-          node.contentAlign = props.contentAlign;
-        if (props.safeArea !== undefined) node.safeArea = props.safeArea;
-        if (props.safeAreaPadding !== undefined)
-          node.safeAreaPadding = props.safeAreaPadding;
-        if (props.anchor !== undefined) node.anchor = props.anchor;
-        if (props.side !== undefined) node.side = props.side;
-        if (props.when !== undefined) node.when = props.when;
-        if (props.visible !== undefined) node.visible = props.visible;
-        if (props.suppressible !== undefined)
-          node.suppressible = props.suppressible;
-        if (props.suppressionKey !== undefined)
-          node.suppressionKey = props.suppressionKey;
-        if (props.visibleFrom !== undefined)
-          node.visibleFrom = props.visibleFrom;
-        if (props.visibleUntil !== undefined)
-          node.visibleUntil = props.visibleUntil;
-        if (props.now !== undefined) node.now = props.now;
-        if (props.maxShows !== undefined) node.maxShows = props.maxShows;
-        if (props.frequency !== undefined) node.frequency = props.frequency;
-        if (props.escalateAfter !== undefined)
-          node.escalateAfter = props.escalateAfter;
-        if (props.escalatedSeverity !== undefined)
-          node.escalatedSeverity = props.escalatedSeverity;
-        if (props.store !== undefined) node.store = props.store;
-        if (props.select !== undefined) node.select = props.select;
-        if (props.group !== undefined) node.group = props.group;
-        if (props.groupPolicy !== undefined)
-          node.groupPolicy = props.groupPolicy;
-        if (props.deferUntil !== undefined) node.deferUntil = props.deferUntil;
-        if (props.deferCondition !== undefined)
-          node.deferCondition = props.deferCondition;
-        if (props.morph !== undefined) node.morph = props.morph;
-        if (props.syncAcrossTabs !== undefined)
-          node.syncAcrossTabs = props.syncAcrossTabs;
-        if (props.broadcastKey !== undefined)
-          node.broadcastKey = props.broadcastKey;
-        if (props.featureFlag !== undefined)
-          node.featureFlag = props.featureFlag;
-        if (props.experimentVariant !== undefined)
-          node.experimentVariant = props.experimentVariant;
-        if (props.flagProvider !== undefined)
-          node.flagProvider = props.flagProvider;
-        if (props.flagFallback !== undefined)
-          node.flagFallback = props.flagFallback;
-        if (props.closeOnEscape !== undefined)
-          node.closeOnEscape = props.closeOnEscape;
-        if (props.autoFocus !== undefined) node.autoFocus = props.autoFocus;
-        if (props.restoreFocus !== undefined)
-          node.restoreFocus = props.restoreFocus;
-        if (props.initialFocus !== undefined)
-          node.initialFocus = props.initialFocus;
-        if (props.statusText !== undefined) node.statusText = props.statusText;
-        if (props.respectReducedMotion !== undefined)
-          node.respectReducedMotion = props.respectReducedMotion;
-        if (props.minTouchTarget !== undefined)
-          node.minTouchTarget = props.minTouchTarget;
-        if (props.testId !== undefined) node.testId = props.testId;
-        if (props.stripTestIds !== undefined)
-          node.stripTestIds = props.stripTestIds;
-        if (props.colorScheme !== undefined)
-          node.colorScheme = props.colorScheme;
-        if (props.highContrast !== undefined)
-          node.highContrast = props.highContrast;
-        if (props.severityTokens !== undefined)
-          node.severityTokens = props.severityTokens;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.tokenMap !== undefined) node.tokenMap = props.tokenMap;
-        if (props.formatTimestamp !== undefined)
-          node.formatTimestamp = props.formatTimestamp;
-        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
-        if (props.calendar !== undefined) node.calendar = props.calendar;
-        if (props.count !== undefined) node.count = props.count;
-        if (props.countMessages !== undefined)
-          node.countMessages = props.countMessages;
-        if (props.directionalIcon !== undefined)
-          node.directionalIcon = props.directionalIcon;
-        if (props.defaultOpen !== undefined)
-          node.defaultOpen = props.defaultOpen;
-        if (props.ssrOpen !== undefined) node.ssrOpen = props.ssrOpen;
-        if (props.validationFor !== undefined)
-          node.validationFor = props.validationFor;
-        if (props.lazyContent !== undefined)
-          node.lazyContent = props.lazyContent;
-        if (props.releaseContent !== undefined)
-          node.releaseContent = props.releaseContent;
-        if (props.observeSize !== undefined)
-          node.observeSize = props.observeSize;
-        if (props.fallback !== undefined) node.fallback = props.fallback;
-        if (props.contentErrorCallback !== undefined)
-          node.contentErrorCallback = props.contentErrorCallback;
-        if (props.virtualizeMessages !== undefined)
-          node.virtualizeMessages = props.virtualizeMessages;
-        if (props.overscan !== undefined) node.overscan = props.overscan;
-        if (props.onMetrics !== undefined) node.onMetrics = props.onMetrics;
-        if (props.maxConcurrentOpen !== undefined)
-          node.maxConcurrentOpen = props.maxConcurrentOpen;
-        if (props.testMode !== undefined) node.testMode = props.testMode;
+        syncProp(node, 'highContrast', props.highContrast);
+        syncProp(node, 'severityTokens', props.severityTokens);
+        syncProp(node, 'theme', props.theme);
+        syncProp(node, 'tokenMap', props.tokenMap);
+        syncProp(node, 'formatTimestamp', props.formatTimestamp);
+        syncProp(node, 'timeZone', props.timeZone);
+        syncProp(node, 'calendar', props.calendar);
+        syncProp(node, 'count', props.count);
+        syncProp(node, 'countMessages', props.countMessages);
+        syncProp(node, 'directionalIcon', props.directionalIcon);
+        syncProp(node, 'defaultOpen', props.defaultOpen);
+        syncProp(node, 'ssrOpen', props.ssrOpen);
+        syncProp(node, 'validationFor', props.validationFor);
+        syncProp(node, 'lazyContent', props.lazyContent);
+        syncProp(node, 'releaseContent', props.releaseContent);
+        syncProp(node, 'observeSize', props.observeSize);
+        syncProp(node, 'fallback', props.fallback);
+        syncProp(node, 'contentErrorCallback', props.contentErrorCallback);
+        syncProp(node, 'virtualizeMessages', props.virtualizeMessages);
+        syncProp(node, 'overscan', props.overscan);
+        syncProp(node, 'onMetrics', props.onMetrics);
+        syncProp(node, 'maxConcurrentOpen', props.maxConcurrentOpen);
+        syncProp(node, 'testMode', props.testMode);
+        syncProp(node, 'placement', props.placement);
+        syncProp(node, 'placementBreakpoints', props.placementBreakpoints);
+        syncProp(node, 'position', props.position);
+        syncProp(node, 'bannerTarget', props.bannerTarget);
+        syncProp(node, 'sticky', props.sticky);
+        syncProp(node, 'fixed', props.fixed);
+        syncProp(node, 'offset', props.offset);
+        syncProp(node, 'stack', props.stack);
+        syncProp(node, 'stackGap', props.stackGap);
+        syncProp(node, 'stackOffset', props.stackOffset);
+        syncProp(node, 'avoidCollisions', props.avoidCollisions);
+        syncProp(node, 'collisionPadding', props.collisionPadding);
+        syncProp(node, 'portal', props.portal);
+        syncProp(node, 'portalHost', props.portalHost);
+        syncProp(node, 'maxWidth', props.maxWidth);
+        syncProp(node, 'measure', props.measure);
+        syncProp(node, 'align', props.align);
+        syncProp(node, 'contentAlign', props.contentAlign);
+        syncProp(node, 'safeArea', props.safeArea);
+        syncProp(node, 'safeAreaPadding', props.safeAreaPadding);
+        syncProp(node, 'anchor', props.anchor);
+        syncProp(node, 'side', props.side);
+        syncProp(node, 'when', props.when);
+        syncProp(node, 'visible', props.visible);
+        syncProp(node, 'suppressible', props.suppressible);
+        syncProp(node, 'suppressionKey', props.suppressionKey);
+        syncProp(node, 'visibleFrom', props.visibleFrom);
+        syncProp(node, 'visibleUntil', props.visibleUntil);
+        syncProp(node, 'now', props.now);
+        syncProp(node, 'maxShows', props.maxShows);
+        syncProp(node, 'frequency', props.frequency);
+        syncProp(node, 'escalateAfter', props.escalateAfter);
+        syncProp(node, 'escalatedSeverity', props.escalatedSeverity);
+        syncProp(node, 'store', props.store);
+        syncProp(node, 'select', props.select);
+        syncProp(node, 'group', props.group);
+        syncProp(node, 'groupPolicy', props.groupPolicy);
+        syncProp(node, 'deferUntil', props.deferUntil);
+        syncProp(node, 'deferCondition', props.deferCondition);
+        syncProp(node, 'morph', props.morph);
+        syncProp(node, 'syncAcrossTabs', props.syncAcrossTabs);
+        syncProp(node, 'broadcastKey', props.broadcastKey);
+        syncProp(node, 'featureFlag', props.featureFlag);
+        syncProp(node, 'experimentVariant', props.experimentVariant);
+        syncProp(node, 'flagProvider', props.flagProvider);
+        syncProp(node, 'flagFallback', props.flagFallback);
+        syncProp(node, 'closeOnEscape', props.closeOnEscape);
+        syncProp(node, 'autoFocus', props.autoFocus);
+        syncProp(node, 'restoreFocus', props.restoreFocus);
+        syncProp(node, 'initialFocus', props.initialFocus);
+        syncProp(node, 'statusText', props.statusText);
+        syncProp(node, 'respectReducedMotion', props.respectReducedMotion);
+        syncProp(node, 'minTouchTarget', props.minTouchTarget);
+        syncProp(node, 'testId', props.testId);
+        syncProp(node, 'stripTestIds', props.stripTestIds);
+        syncProp(node, 'colorScheme', props.colorScheme);
+        syncProp(node, 'loading', props.loading);
+        syncProp(node, 'messages', props.messages);
+        syncProp(node, 'priority', props.priority);
+        syncProp(node, 'detailsOpen', props.detailsOpen);
+        syncProp(node, 'autoClose', props.autoClose);
+        syncProp(node, 'duration', props.duration);
+        syncProp(node, 'durationBySeverity', props.durationBySeverity);
+        syncProp(node, 'pauseOnHover', props.pauseOnHover);
+        syncProp(node, 'pauseOnFocus', props.pauseOnFocus);
+        syncProp(node, 'transitionDuration', props.transitionDuration);
+        syncProp(node, 'persistent', props.persistent);
+        syncProp(node, 'queue', props.queue);
+        syncProp(node, 'queuePriority', props.queuePriority);
+        syncProp(node, 'showProgress', props.showProgress);
+        syncProp(node, 'progressType', props.progressType);
+        syncProp(node, 'historySize', props.historySize);
+        syncProp(node, 'primaryAction', props.primaryAction);
+        syncProp(node, 'secondaryActions', props.secondaryActions);
+        syncProp(node, 'undoAction', props.undoAction);
+        syncProp(node, 'actionOrder', props.actionOrder);
+        syncProp(node, 'formControls', props.formControls);
+        syncProp(node, 'actionLoading', props.actionLoading);
+        syncProp(node, 'actionDisabled', props.actionDisabled);
+        syncProp(node, 'confirmDestructive', props.confirmDestructive);
+        syncProp(node, 'maxVisibleActions', props.maxVisibleActions);
+        syncProp(node, 'busy', props.busy);
+        syncProp(node, 'actionsDisabled', props.actionsDisabled);
+        syncProp(node, 'updateOnAction', props.updateOnAction);
+        syncProp(node, 'actionCallback', props.actionCallback);
+        syncProp(node, 'undoCallback', props.undoCallback);
+        syncProp(node, 'severity', props.severity);
+        syncProp(node, 'inheritSeverity', props.inheritSeverity);
+        syncProp(node, 'appearance', props.appearance);
+        syncProp(node, 'variant', props.variant);
+        syncProp(node, 'icon', props.icon);
+        syncProp(node, 'iconLabel', props.iconLabel);
+        syncProp(node, 'showIcon', props.showIcon);
+        syncProp(node, 'density', props.density);
+        syncProp(node, 'accent', props.accent);
+        syncProp(node, 'accentPosition', props.accentPosition);
+        syncProp(node, 'elevation', props.elevation);
+        syncProp(node, 'shadow', props.shadow);
+        syncProp(node, 'monochrome', props.monochrome);
+        syncProp(node, 'inverse', props.inverse);
+        syncProp(node, 'politeness', props.politeness);
+        syncProp(node, 'surface', props.surface);
+        syncProp(node, 'gradient', props.gradient);
+        syncProp(node, 'statusIndicator', props.statusIndicator);
+        syncProp(node, 'indicatorTarget', props.indicatorTarget);
+        syncProp(node, 'indicatorLabel', props.indicatorLabel);
+        syncProp(node, 'collapsed', props.collapsed);
+        syncProp(node, 'dismissible', props.dismissible);
+        syncProp(node, 'open', props.open);
+        syncProp(node, 'heading', props.heading);
+        syncProp(node, 'description', props.description);
+        syncProp(node, 'media', props.media);
+        syncProp(node, 'mediaAlt', props.mediaAlt);
+        syncProp(node, 'mediaPosition', props.mediaPosition);
+        syncProp(node, 'closable', props.closable);
+        syncProp(node, 'closeButton', props.closeButton);
+        syncProp(node, 'singleLine', props.singleLine);
+        syncProp(node, 'compact', props.compact);
+        syncProp(node, 'maxLines', props.maxLines);
+        syncProp(node, 'expandable', props.expandable);
+        syncProp(node, 'expanded', props.expanded);
+        syncProp(node, 'showMoreLabel', props.showMoreLabel);
+        syncProp(node, 'showLessLabel', props.showLessLabel);
+        syncProp(node, 'timestamp', props.timestamp);
+        syncProp(node, 'meta', props.meta);
+        syncProp(node, 'code', props.code);
       },
       { flush: 'post' },
     );
@@ -691,6 +619,7 @@ export const WarAlert = defineComponent({
           ...attrs,
           ref: control,
           'on:war-dismiss': (event: CustomEvent<unknown>) => {
+            if (event.target !== event.currentTarget) return;
             emit('dismiss', event);
           },
           'on:war-action': (event: CustomEvent<unknown>) => {
@@ -703,6 +632,7 @@ export const WarAlert = defineComponent({
             emit('form-submit', event);
           },
           'on:war-open-change': (event: CustomEvent<unknown>) => {
+            if (event.target !== event.currentTarget) return;
             emit('open-change', event);
           },
           'on:war-escalate': (event: CustomEvent<unknown>) => {

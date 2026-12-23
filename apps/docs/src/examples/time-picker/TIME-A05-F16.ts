@@ -1,4 +1,14 @@
-import { timeDemos2 } from '../../lib/time-demos-2.js';
-import { featureExample } from '../../lib/datetime-feature.js';
+import { datePickerExample } from '../../lib/date-pickers-example.js';
 
-export default featureExample('TIME-A05-F16', timeDemos2['TIME-A05-F16']!);
+export default datePickerExample({
+  featureId: 'TIME-A05-F16',
+  tag: 'war-time-picker',
+  title: 'Required time in a form',
+  description: 'The value HH:mm is submitted with the form, and a required field blocks it when empty.',
+  expectedBehavior: 'Submit the form without a time: the browser points at the field.',
+  attributes: {
+    label: 'Pickup',
+    name: 'pickup',
+    required: true,
+  },
+});

@@ -73,6 +73,7 @@ import type {
   WarBarChartWaterfall,
   WarBarChartZoom,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -82,40 +83,28 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  featuresReady?: Promise<void>;
+  plugins?: WarBarChartPlugin[] | undefined;
+  pluginOptions?: Record<string, Record<string, unknown> | false> | undefined;
+  pluginErrorPolicy?: 'isolate' | 'throw' | undefined;
+  barShape?: string | WarBarChartShape | undefined;
+  testId?: string | undefined;
+  testIdAttribute?: string | undefined;
+  idSeed?: string | undefined;
+  combo?: WarBarChartCombo | undefined;
+  sparkline?: boolean | WarBarChartSparkline | undefined;
+  appearance?: WarBarChartAppearance | undefined;
+  accessibility?: WarBarChartAccessibility | undefined;
+  responsive?: WarBarChartResponsive | undefined;
+  unstyled?: boolean;
+  toolbar?: boolean | WarBarChartToolbar | undefined;
+  contextMenu?: boolean | WarBarChartContextMenu | undefined;
+  toolState?: Record<string, WarBarChartToolState>;
+  interactionMode?: 'zoomSelect' | 'pan' | undefined;
+  stateOptions?: WarBarChartStateOptions | undefined;
   performance?: WarBarChartPerformance | undefined;
   pipeline?: WarBarChartDataPipeline | undefined;
   streaming?: WarBarChartStreaming | undefined;
-  maxItems?: number | undefined;
-  transforms?: WarBarChartTransform[] | undefined;
-  categoryType?: WarBarChartTypedCategories['categoryType'];
-  categoryParse?: WarBarChartTypedCategories['categoryParse'];
-  categoryFormat?: WarBarChartTypedCategories['categoryFormat'];
-  categoryUtc?: boolean | undefined;
-  schema?: WarBarChartSchema | undefined;
-  validation?: 'off' | 'warn' | 'strict' | undefined;
-  debugPanel?: boolean;
-  remote?: WarBarChartRemote | undefined;
-  onWarning?: ((warning: WarBarChartWarning) => void) | undefined;
-  warningLevel?: WarBarChartWarningLevel | undefined;
-  suppressWarnings?: WarBarChartWarningSuppression[] | undefined;
-  silenceDeprecations?: boolean;
-  barRadius?: number | undefined;
-  valueAxisReversed?: boolean;
-  pixelSnap?: boolean;
-  pixelRatio?: number | undefined;
-  thinning?: boolean | { minBarPx?: number } | undefined;
-  aggregation?: WarBarChartAggregation | undefined;
-  virtualization?: WarBarChartVirtualization | undefined;
-  thinningStrategy?: WarBarChartThinningStrategy | undefined;
-  onRenderComplete?:
-    ((stats: { duration: number; elements: number }) => void) | undefined;
-  raiseOnHover?: boolean;
-  syncZero?: boolean;
-  alignTicks?: boolean;
-  sync?: WarBarChartSync | undefined;
-  brush?: WarBarChartBrush | undefined;
-  touch?: WarBarChartTouch | undefined;
-  experimental?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
   playback?: WarBarChartPlayback | undefined;
@@ -132,6 +121,23 @@ type NativeElement = HTMLElement & {
   annotations?: WarBarChartAnnotation[] | undefined;
   annotationMode?: WarBarChartAnnotationMode | undefined;
   annotationOptions?: WarBarChartAnnotationOptions | undefined;
+  animation?: WarBarChartAnimation | false | undefined;
+  encoding?: WarBarChartEncoding | undefined;
+  numberOptions?: Intl.NumberFormatOptions | undefined;
+  dateOptions?: Intl.DateTimeFormatOptions | undefined;
+  numberingSystem?: string | undefined;
+  textDirection?: 'ltr' | 'rtl' | 'auto' | undefined;
+  messages?: WarBarChartMessages | undefined;
+  catalogs?: Record<string, WarBarChartMessages> | undefined;
+  pseudoLocale?: boolean;
+  localeSort?: 'asc' | 'desc' | undefined;
+  valueFormatter?:
+    ((value: number, context: { locale: string }) => string) | undefined;
+  exportOptions?: WarBarChartExport | undefined;
+  zoom?: WarBarChartZoom | undefined;
+  viewport?: WarBarChartViewport | undefined;
+  drilldown?: WarBarChartDrilldown | undefined;
+  notice?: string;
   data?: unknown;
   series?: {
     key: WarBarChartAccessor;
@@ -168,6 +174,11 @@ type NativeElement = HTMLElement & {
   }[];
   categoryKey?: WarBarChartAccessor;
   valueKey?: WarBarChartAccessor;
+  orientation?: 'vertical' | 'horizontal';
+  width?: number | undefined;
+  height?: number;
+  barRatio?: number;
+  stacked?: boolean;
   seriesField?: string | undefined;
   valueFields?: string[] | undefined;
   categories?: string[] | undefined;
@@ -188,11 +199,6 @@ type NativeElement = HTMLElement & {
   normalizeTo?: 'none' | 'percentOfTotal' | 'percentOfCategory';
   showDataTable?: boolean;
   layout?: 'grouped' | 'stacked' | 'percent' | 'overlapped' | 'waterfall';
-  limits?: WarBarChartLimits | undefined;
-  fillMissing?: 'gap' | 'zero' | 'collapse';
-  stackOffset?: 'none' | 'centered';
-  neutralSplit?: boolean;
-  waterfall?: WarBarChartWaterfall | undefined;
   aspectRatio?: number | undefined;
   minHeight?: number | undefined;
   maxHeight?: number | undefined;
@@ -211,18 +217,57 @@ type NativeElement = HTMLElement & {
   baseline?: number;
   baselineLine?: WarBarChartBaselineLine | undefined;
   stackTotals?: boolean;
+  waterfall?: WarBarChartWaterfall | undefined;
+  maxItems?: number | undefined;
+  transforms?: WarBarChartTransform[] | undefined;
+  categoryType?: WarBarChartTypedCategories['categoryType'];
+  categoryParse?: WarBarChartTypedCategories['categoryParse'];
+  categoryFormat?: WarBarChartTypedCategories['categoryFormat'];
+  categoryUtc?: boolean | undefined;
+  schema?: WarBarChartSchema | undefined;
+  onWarning?: ((warning: WarBarChartWarning) => void) | undefined;
+  warningLevel?: WarBarChartWarningLevel | undefined;
+  suppressWarnings?: WarBarChartWarningSuppression[] | undefined;
+  silenceDeprecations?: boolean;
+  barRadius?: number | undefined;
+  experimental?: boolean;
+  brush?: WarBarChartBrush | undefined;
+  sync?: WarBarChartSync | undefined;
+  touch?: WarBarChartTouch | undefined;
+  syncZero?: boolean;
+  alignTicks?: boolean;
+  raiseOnHover?: boolean;
+  thinning?: boolean | { minBarPx?: number } | undefined;
+  aggregation?: WarBarChartAggregation | undefined;
+  virtualization?: WarBarChartVirtualization | undefined;
+  thinningStrategy?: WarBarChartThinningStrategy | undefined;
+  onRenderComplete?:
+    ((stats: { duration: number; elements: number }) => void) | undefined;
+  pixelSnap?: boolean;
+  pixelRatio?: number | undefined;
+  valueAxisReversed?: boolean;
+  remote?: WarBarChartRemote | undefined;
+  validation?: 'off' | 'warn' | 'strict' | undefined;
+  debugPanel?: boolean;
+  limits?: WarBarChartLimits | undefined;
+  stackOffset?: 'none' | 'centered';
+  fillMissing?: 'gap' | 'zero' | 'collapse';
+  neutralSplit?: boolean;
   stackLabels?: WarBarChartStackLabels | undefined;
   stackOrder?: 'none' | 'reverse' | 'ascending' | 'descending';
   collapseEmptySlots?: boolean;
+  categoryAxis?: WarBarChartCategoryAxis | undefined;
+  collapsedGroups?: string[];
   hover?: WarBarChartHover | undefined;
   selectionMode?: 'none' | 'single' | 'multiple';
   selectedKeys?: string[];
-  styleMemoKey?: ((datum: unknown) => unknown) | undefined;
-  incrementalUpdate?: boolean;
+  barLabelFormatter?: ((bar: WarBarChartBarEvent) => string) | undefined;
+  ariaLabelFormatter?: ((bar: WarBarChartBarEvent) => string) | undefined;
   print?: WarBarChartPrint | undefined;
   keyboard?: WarBarChartKeyboard | undefined;
   accessibleTable?: boolean;
-  ariaLabelFormatter?: ((bar: WarBarChartBarEvent) => string) | undefined;
+  styleMemoKey?: ((datum: unknown) => unknown) | undefined;
+  incrementalUpdate?: boolean;
   ariaEncodingSummary?: boolean | 'brief' | 'verbose' | undefined;
   encodingDescription?: string | (() => string) | undefined;
   dataTableView?: boolean | undefined;
@@ -232,20 +277,12 @@ type NativeElement = HTMLElement & {
         simulate?: boolean;
       }
     | undefined;
-  barLabelFormatter?: ((bar: WarBarChartBarEvent) => string) | undefined;
   tableToggle?: boolean;
   breakpoints?: WarBarChartBreakpoint[] | undefined;
   compactBelow?: number | undefined;
   palette?: 'default' | 'status' | 'cool' | 'mono';
   colorRules?: WarBarChartColorRule[] | undefined;
-  categoryAxis?: WarBarChartCategoryAxis | undefined;
-  collapsedGroups?: string[];
   valueAxis?: WarBarChartValueAxis | undefined;
-  orientation?: 'vertical' | 'horizontal';
-  width?: number | undefined;
-  height?: number;
-  barRatio?: number;
-  stacked?: boolean;
   categoryFormatter?: ((category: string, index: number) => string) | undefined;
   valueTickFormatter?: ((value: number) => string) | undefined;
   tickCount?: number;
@@ -280,48 +317,65 @@ type NativeElement = HTMLElement & {
   noAnimation?: boolean;
   label?: string;
   description?: string;
-  animation?: WarBarChartAnimation | false | undefined;
-  encoding?: WarBarChartEncoding | undefined;
-  numberOptions?: Intl.NumberFormatOptions | undefined;
-  dateOptions?: Intl.DateTimeFormatOptions | undefined;
-  numberingSystem?: string | undefined;
-  textDirection?: 'ltr' | 'rtl' | 'auto' | undefined;
-  messages?: WarBarChartMessages | undefined;
-  catalogs?: Record<string, WarBarChartMessages> | undefined;
-  pseudoLocale?: boolean;
-  localeSort?: 'asc' | 'desc' | undefined;
-  valueFormatter?:
-    ((value: number, context: { locale: string }) => string) | undefined;
-  exportOptions?: WarBarChartExport | undefined;
-  toolbar?: boolean | WarBarChartToolbar | undefined;
-  contextMenu?: boolean | WarBarChartContextMenu | undefined;
-  toolState?: Record<string, WarBarChartToolState>;
-  interactionMode?: 'zoomSelect' | 'pan' | undefined;
-  stateOptions?: WarBarChartStateOptions | undefined;
-  featuresReady?: Promise<void>;
-  appearance?: WarBarChartAppearance | undefined;
-  accessibility?: WarBarChartAccessibility | undefined;
-  responsive?: WarBarChartResponsive | undefined;
-  unstyled?: boolean;
-  combo?: WarBarChartCombo | undefined;
-  sparkline?: boolean | WarBarChartSparkline | undefined;
-  plugins?: WarBarChartPlugin[] | undefined;
-  pluginOptions?: Record<string, Record<string, unknown> | false> | undefined;
-  pluginErrorPolicy?: 'isolate' | 'throw' | undefined;
-  barShape?: string | WarBarChartShape | undefined;
-  testId?: string | undefined;
-  testIdAttribute?: string | undefined;
-  idSeed?: string | undefined;
-  zoom?: WarBarChartZoom | undefined;
-  viewport?: WarBarChartViewport | undefined;
-  drilldown?: WarBarChartDrilldown | undefined;
-  notice?: string;
 };
 
 export const WarBarChart = defineComponent({
   name: 'WarBarChart',
   inheritAttrs: false,
   props: {
+    featuresReady: { type: null as unknown as PropType<Promise<void>> },
+    plugins: {
+      type: null as unknown as PropType<WarBarChartPlugin[] | undefined>,
+    },
+    pluginOptions: {
+      type: null as unknown as PropType<
+        Record<string, Record<string, unknown> | false> | undefined
+      >,
+    },
+    pluginErrorPolicy: {
+      type: null as unknown as PropType<'isolate' | 'throw' | undefined>,
+    },
+    barShape: {
+      type: null as unknown as PropType<string | WarBarChartShape | undefined>,
+    },
+    testId: { type: null as unknown as PropType<string | undefined> },
+    testIdAttribute: { type: null as unknown as PropType<string | undefined> },
+    idSeed: { type: null as unknown as PropType<string | undefined> },
+    combo: { type: null as unknown as PropType<WarBarChartCombo | undefined> },
+    sparkline: {
+      type: null as unknown as PropType<
+        boolean | WarBarChartSparkline | undefined
+      >,
+    },
+    appearance: {
+      type: null as unknown as PropType<WarBarChartAppearance | undefined>,
+    },
+    accessibility: {
+      type: null as unknown as PropType<WarBarChartAccessibility | undefined>,
+    },
+    responsive: {
+      type: null as unknown as PropType<WarBarChartResponsive | undefined>,
+    },
+    unstyled: { type: Boolean, default: undefined },
+    toolbar: {
+      type: null as unknown as PropType<
+        boolean | WarBarChartToolbar | undefined
+      >,
+    },
+    contextMenu: {
+      type: null as unknown as PropType<
+        boolean | WarBarChartContextMenu | undefined
+      >,
+    },
+    toolState: {
+      type: null as unknown as PropType<Record<string, WarBarChartToolState>>,
+    },
+    interactionMode: {
+      type: null as unknown as PropType<'zoomSelect' | 'pan' | undefined>,
+    },
+    stateOptions: {
+      type: null as unknown as PropType<WarBarChartStateOptions | undefined>,
+    },
     performance: {
       type: null as unknown as PropType<WarBarChartPerformance | undefined>,
     },
@@ -331,82 +385,6 @@ export const WarBarChart = defineComponent({
     streaming: {
       type: null as unknown as PropType<WarBarChartStreaming | undefined>,
     },
-    maxItems: { type: null as unknown as PropType<number | undefined> },
-    transforms: {
-      type: null as unknown as PropType<WarBarChartTransform[] | undefined>,
-    },
-    categoryType: {
-      type: null as unknown as PropType<
-        WarBarChartTypedCategories['categoryType']
-      >,
-    },
-    categoryParse: {
-      type: null as unknown as PropType<
-        WarBarChartTypedCategories['categoryParse']
-      >,
-    },
-    categoryFormat: {
-      type: null as unknown as PropType<
-        WarBarChartTypedCategories['categoryFormat']
-      >,
-    },
-    categoryUtc: { type: null as unknown as PropType<boolean | undefined> },
-    schema: {
-      type: null as unknown as PropType<WarBarChartSchema | undefined>,
-    },
-    validation: {
-      type: null as unknown as PropType<'off' | 'warn' | 'strict' | undefined>,
-    },
-    debugPanel: { type: Boolean, default: undefined },
-    remote: {
-      type: null as unknown as PropType<WarBarChartRemote | undefined>,
-    },
-    onWarning: {
-      type: null as unknown as PropType<
-        ((warning: WarBarChartWarning) => void) | undefined
-      >,
-    },
-    warningLevel: {
-      type: null as unknown as PropType<WarBarChartWarningLevel | undefined>,
-    },
-    suppressWarnings: {
-      type: null as unknown as PropType<
-        WarBarChartWarningSuppression[] | undefined
-      >,
-    },
-    silenceDeprecations: { type: Boolean, default: undefined },
-    barRadius: { type: null as unknown as PropType<number | undefined> },
-    valueAxisReversed: { type: Boolean, default: undefined },
-    pixelSnap: { type: Boolean, default: undefined },
-    pixelRatio: { type: null as unknown as PropType<number | undefined> },
-    thinning: {
-      type: null as unknown as PropType<
-        boolean | { minBarPx?: number } | undefined
-      >,
-    },
-    aggregation: {
-      type: null as unknown as PropType<WarBarChartAggregation | undefined>,
-    },
-    virtualization: {
-      type: null as unknown as PropType<WarBarChartVirtualization | undefined>,
-    },
-    thinningStrategy: {
-      type: null as unknown as PropType<
-        WarBarChartThinningStrategy | undefined
-      >,
-    },
-    onRenderComplete: {
-      type: null as unknown as PropType<
-        ((stats: { duration: number; elements: number }) => void) | undefined
-      >,
-    },
-    raiseOnHover: { type: Boolean, default: undefined },
-    syncZero: { type: Boolean, default: undefined },
-    alignTicks: { type: Boolean, default: undefined },
-    sync: { type: null as unknown as PropType<WarBarChartSync | undefined> },
-    brush: { type: null as unknown as PropType<WarBarChartBrush | undefined> },
-    touch: { type: null as unknown as PropType<WarBarChartTouch | undefined> },
-    experimental: { type: Boolean, default: undefined },
     liveRender: {
       type: null as unknown as PropType<WarBarChartLiveRender | undefined>,
     },
@@ -451,6 +429,52 @@ export const WarBarChart = defineComponent({
         WarBarChartAnnotationOptions | undefined
       >,
     },
+    animation: {
+      type: null as unknown as PropType<
+        WarBarChartAnimation | false | undefined
+      >,
+    },
+    encoding: {
+      type: null as unknown as PropType<WarBarChartEncoding | undefined>,
+    },
+    numberOptions: {
+      type: null as unknown as PropType<Intl.NumberFormatOptions | undefined>,
+    },
+    dateOptions: {
+      type: null as unknown as PropType<Intl.DateTimeFormatOptions | undefined>,
+    },
+    numberingSystem: { type: null as unknown as PropType<string | undefined> },
+    textDirection: {
+      type: null as unknown as PropType<'ltr' | 'rtl' | 'auto' | undefined>,
+    },
+    messages: {
+      type: null as unknown as PropType<WarBarChartMessages | undefined>,
+    },
+    catalogs: {
+      type: null as unknown as PropType<
+        Record<string, WarBarChartMessages> | undefined
+      >,
+    },
+    pseudoLocale: { type: Boolean, default: undefined },
+    localeSort: {
+      type: null as unknown as PropType<'asc' | 'desc' | undefined>,
+    },
+    valueFormatter: {
+      type: null as unknown as PropType<
+        ((value: number, context: { locale: string }) => string) | undefined
+      >,
+    },
+    exportOptions: {
+      type: null as unknown as PropType<WarBarChartExport | undefined>,
+    },
+    zoom: { type: null as unknown as PropType<WarBarChartZoom | undefined> },
+    viewport: {
+      type: null as unknown as PropType<WarBarChartViewport | undefined>,
+    },
+    drilldown: {
+      type: null as unknown as PropType<WarBarChartDrilldown | undefined>,
+    },
+    notice: String,
     data: { type: null as unknown as PropType<unknown> },
     series: {
       type: null as unknown as PropType<
@@ -491,6 +515,13 @@ export const WarBarChart = defineComponent({
     },
     categoryKey: { type: null as unknown as PropType<WarBarChartAccessor> },
     valueKey: { type: null as unknown as PropType<WarBarChartAccessor> },
+    orientation: {
+      type: null as unknown as PropType<'vertical' | 'horizontal'>,
+    },
+    width: { type: null as unknown as PropType<number | undefined> },
+    height: Number,
+    barRatio: Number,
+    stacked: { type: Boolean, default: undefined },
     seriesField: { type: null as unknown as PropType<string | undefined> },
     valueFields: { type: null as unknown as PropType<string[] | undefined> },
     categories: { type: null as unknown as PropType<string[] | undefined> },
@@ -534,17 +565,6 @@ export const WarBarChart = defineComponent({
         'grouped' | 'stacked' | 'percent' | 'overlapped' | 'waterfall'
       >,
     },
-    limits: {
-      type: null as unknown as PropType<WarBarChartLimits | undefined>,
-    },
-    fillMissing: {
-      type: null as unknown as PropType<'gap' | 'zero' | 'collapse'>,
-    },
-    stackOffset: { type: null as unknown as PropType<'none' | 'centered'> },
-    neutralSplit: { type: Boolean, default: undefined },
-    waterfall: {
-      type: null as unknown as PropType<WarBarChartWaterfall | undefined>,
-    },
     aspectRatio: { type: null as unknown as PropType<number | undefined> },
     minHeight: { type: null as unknown as PropType<number | undefined> },
     maxHeight: { type: null as unknown as PropType<number | undefined> },
@@ -573,6 +593,93 @@ export const WarBarChart = defineComponent({
       type: null as unknown as PropType<WarBarChartBaselineLine | undefined>,
     },
     stackTotals: { type: Boolean, default: undefined },
+    waterfall: {
+      type: null as unknown as PropType<WarBarChartWaterfall | undefined>,
+    },
+    maxItems: { type: null as unknown as PropType<number | undefined> },
+    transforms: {
+      type: null as unknown as PropType<WarBarChartTransform[] | undefined>,
+    },
+    categoryType: {
+      type: null as unknown as PropType<
+        WarBarChartTypedCategories['categoryType']
+      >,
+    },
+    categoryParse: {
+      type: null as unknown as PropType<
+        WarBarChartTypedCategories['categoryParse']
+      >,
+    },
+    categoryFormat: {
+      type: null as unknown as PropType<
+        WarBarChartTypedCategories['categoryFormat']
+      >,
+    },
+    categoryUtc: { type: null as unknown as PropType<boolean | undefined> },
+    schema: {
+      type: null as unknown as PropType<WarBarChartSchema | undefined>,
+    },
+    onWarning: {
+      type: null as unknown as PropType<
+        ((warning: WarBarChartWarning) => void) | undefined
+      >,
+    },
+    warningLevel: {
+      type: null as unknown as PropType<WarBarChartWarningLevel | undefined>,
+    },
+    suppressWarnings: {
+      type: null as unknown as PropType<
+        WarBarChartWarningSuppression[] | undefined
+      >,
+    },
+    silenceDeprecations: { type: Boolean, default: undefined },
+    barRadius: { type: null as unknown as PropType<number | undefined> },
+    experimental: { type: Boolean, default: undefined },
+    brush: { type: null as unknown as PropType<WarBarChartBrush | undefined> },
+    sync: { type: null as unknown as PropType<WarBarChartSync | undefined> },
+    touch: { type: null as unknown as PropType<WarBarChartTouch | undefined> },
+    syncZero: { type: Boolean, default: undefined },
+    alignTicks: { type: Boolean, default: undefined },
+    raiseOnHover: { type: Boolean, default: undefined },
+    thinning: {
+      type: null as unknown as PropType<
+        boolean | { minBarPx?: number } | undefined
+      >,
+    },
+    aggregation: {
+      type: null as unknown as PropType<WarBarChartAggregation | undefined>,
+    },
+    virtualization: {
+      type: null as unknown as PropType<WarBarChartVirtualization | undefined>,
+    },
+    thinningStrategy: {
+      type: null as unknown as PropType<
+        WarBarChartThinningStrategy | undefined
+      >,
+    },
+    onRenderComplete: {
+      type: null as unknown as PropType<
+        ((stats: { duration: number; elements: number }) => void) | undefined
+      >,
+    },
+    pixelSnap: { type: Boolean, default: undefined },
+    pixelRatio: { type: null as unknown as PropType<number | undefined> },
+    valueAxisReversed: { type: Boolean, default: undefined },
+    remote: {
+      type: null as unknown as PropType<WarBarChartRemote | undefined>,
+    },
+    validation: {
+      type: null as unknown as PropType<'off' | 'warn' | 'strict' | undefined>,
+    },
+    debugPanel: { type: Boolean, default: undefined },
+    limits: {
+      type: null as unknown as PropType<WarBarChartLimits | undefined>,
+    },
+    stackOffset: { type: null as unknown as PropType<'none' | 'centered'> },
+    fillMissing: {
+      type: null as unknown as PropType<'gap' | 'zero' | 'collapse'>,
+    },
+    neutralSplit: { type: Boolean, default: undefined },
     stackLabels: {
       type: null as unknown as PropType<WarBarChartStackLabels | undefined>,
     },
@@ -582,27 +689,36 @@ export const WarBarChart = defineComponent({
       >,
     },
     collapseEmptySlots: { type: Boolean, default: undefined },
+    categoryAxis: {
+      type: null as unknown as PropType<WarBarChartCategoryAxis | undefined>,
+    },
+    collapsedGroups: { type: null as unknown as PropType<string[]> },
     hover: { type: null as unknown as PropType<WarBarChartHover | undefined> },
     selectionMode: {
       type: null as unknown as PropType<'none' | 'single' | 'multiple'>,
     },
     selectedKeys: { type: null as unknown as PropType<string[]> },
+    barLabelFormatter: {
+      type: null as unknown as PropType<
+        ((bar: WarBarChartBarEvent) => string) | undefined
+      >,
+    },
+    ariaLabelFormatter: {
+      type: null as unknown as PropType<
+        ((bar: WarBarChartBarEvent) => string) | undefined
+      >,
+    },
+    print: { type: null as unknown as PropType<WarBarChartPrint | undefined> },
+    keyboard: {
+      type: null as unknown as PropType<WarBarChartKeyboard | undefined>,
+    },
+    accessibleTable: { type: Boolean, default: undefined },
     styleMemoKey: {
       type: null as unknown as PropType<
         ((datum: unknown) => unknown) | undefined
       >,
     },
     incrementalUpdate: { type: Boolean, default: undefined },
-    print: { type: null as unknown as PropType<WarBarChartPrint | undefined> },
-    keyboard: {
-      type: null as unknown as PropType<WarBarChartKeyboard | undefined>,
-    },
-    accessibleTable: { type: Boolean, default: undefined },
-    ariaLabelFormatter: {
-      type: null as unknown as PropType<
-        ((bar: WarBarChartBarEvent) => string) | undefined
-      >,
-    },
     ariaEncodingSummary: {
       type: null as unknown as PropType<
         boolean | 'brief' | 'verbose' | undefined
@@ -621,11 +737,6 @@ export const WarBarChart = defineComponent({
         | undefined
       >,
     },
-    barLabelFormatter: {
-      type: null as unknown as PropType<
-        ((bar: WarBarChartBarEvent) => string) | undefined
-      >,
-    },
     tableToggle: { type: Boolean, default: undefined },
     breakpoints: {
       type: null as unknown as PropType<WarBarChartBreakpoint[] | undefined>,
@@ -637,20 +748,9 @@ export const WarBarChart = defineComponent({
     colorRules: {
       type: null as unknown as PropType<WarBarChartColorRule[] | undefined>,
     },
-    categoryAxis: {
-      type: null as unknown as PropType<WarBarChartCategoryAxis | undefined>,
-    },
-    collapsedGroups: { type: null as unknown as PropType<string[]> },
     valueAxis: {
       type: null as unknown as PropType<WarBarChartValueAxis | undefined>,
     },
-    orientation: {
-      type: null as unknown as PropType<'vertical' | 'horizontal'>,
-    },
-    width: { type: null as unknown as PropType<number | undefined> },
-    height: Number,
-    barRatio: Number,
-    stacked: { type: Boolean, default: undefined },
     categoryFormatter: {
       type: null as unknown as PropType<
         ((category: string, index: number) => string) | undefined
@@ -720,105 +820,6 @@ export const WarBarChart = defineComponent({
     noAnimation: { type: Boolean, default: undefined },
     label: String,
     description: String,
-    animation: {
-      type: null as unknown as PropType<
-        WarBarChartAnimation | false | undefined
-      >,
-    },
-    encoding: {
-      type: null as unknown as PropType<WarBarChartEncoding | undefined>,
-    },
-    numberOptions: {
-      type: null as unknown as PropType<Intl.NumberFormatOptions | undefined>,
-    },
-    dateOptions: {
-      type: null as unknown as PropType<Intl.DateTimeFormatOptions | undefined>,
-    },
-    numberingSystem: { type: null as unknown as PropType<string | undefined> },
-    textDirection: {
-      type: null as unknown as PropType<'ltr' | 'rtl' | 'auto' | undefined>,
-    },
-    messages: {
-      type: null as unknown as PropType<WarBarChartMessages | undefined>,
-    },
-    catalogs: {
-      type: null as unknown as PropType<
-        Record<string, WarBarChartMessages> | undefined
-      >,
-    },
-    pseudoLocale: { type: Boolean, default: undefined },
-    localeSort: {
-      type: null as unknown as PropType<'asc' | 'desc' | undefined>,
-    },
-    valueFormatter: {
-      type: null as unknown as PropType<
-        ((value: number, context: { locale: string }) => string) | undefined
-      >,
-    },
-    exportOptions: {
-      type: null as unknown as PropType<WarBarChartExport | undefined>,
-    },
-    toolbar: {
-      type: null as unknown as PropType<
-        boolean | WarBarChartToolbar | undefined
-      >,
-    },
-    contextMenu: {
-      type: null as unknown as PropType<
-        boolean | WarBarChartContextMenu | undefined
-      >,
-    },
-    toolState: {
-      type: null as unknown as PropType<Record<string, WarBarChartToolState>>,
-    },
-    interactionMode: {
-      type: null as unknown as PropType<'zoomSelect' | 'pan' | undefined>,
-    },
-    stateOptions: {
-      type: null as unknown as PropType<WarBarChartStateOptions | undefined>,
-    },
-    featuresReady: { type: null as unknown as PropType<Promise<void>> },
-    appearance: {
-      type: null as unknown as PropType<WarBarChartAppearance | undefined>,
-    },
-    accessibility: {
-      type: null as unknown as PropType<WarBarChartAccessibility | undefined>,
-    },
-    responsive: {
-      type: null as unknown as PropType<WarBarChartResponsive | undefined>,
-    },
-    unstyled: { type: Boolean, default: undefined },
-    combo: { type: null as unknown as PropType<WarBarChartCombo | undefined> },
-    sparkline: {
-      type: null as unknown as PropType<
-        boolean | WarBarChartSparkline | undefined
-      >,
-    },
-    plugins: {
-      type: null as unknown as PropType<WarBarChartPlugin[] | undefined>,
-    },
-    pluginOptions: {
-      type: null as unknown as PropType<
-        Record<string, Record<string, unknown> | false> | undefined
-      >,
-    },
-    pluginErrorPolicy: {
-      type: null as unknown as PropType<'isolate' | 'throw' | undefined>,
-    },
-    barShape: {
-      type: null as unknown as PropType<string | WarBarChartShape | undefined>,
-    },
-    testId: { type: null as unknown as PropType<string | undefined> },
-    testIdAttribute: { type: null as unknown as PropType<string | undefined> },
-    idSeed: { type: null as unknown as PropType<string | undefined> },
-    zoom: { type: null as unknown as PropType<WarBarChartZoom | undefined> },
-    viewport: {
-      type: null as unknown as PropType<WarBarChartViewport | undefined>,
-    },
-    drilldown: {
-      type: null as unknown as PropType<WarBarChartDrilldown | undefined>,
-    },
-    notice: String,
   },
   emits: {
     'series-visibility': (event: CustomEvent<unknown>) =>
@@ -918,275 +919,185 @@ export const WarBarChart = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.performance !== undefined)
-          node.performance = props.performance;
-        if (props.pipeline !== undefined) node.pipeline = props.pipeline;
-        if (props.streaming !== undefined) node.streaming = props.streaming;
-        if (props.maxItems !== undefined) node.maxItems = props.maxItems;
-        if (props.transforms !== undefined) node.transforms = props.transforms;
-        if (props.categoryType !== undefined)
-          node.categoryType = props.categoryType;
-        if (props.categoryParse !== undefined)
-          node.categoryParse = props.categoryParse;
-        if (props.categoryFormat !== undefined)
-          node.categoryFormat = props.categoryFormat;
-        if (props.categoryUtc !== undefined)
-          node.categoryUtc = props.categoryUtc;
-        if (props.schema !== undefined) node.schema = props.schema;
-        if (props.validation !== undefined) node.validation = props.validation;
-        if (props.debugPanel !== undefined) node.debugPanel = props.debugPanel;
-        if (props.remote !== undefined) node.remote = props.remote;
-        if (props.onWarning !== undefined) node.onWarning = props.onWarning;
-        if (props.warningLevel !== undefined)
-          node.warningLevel = props.warningLevel;
-        if (props.suppressWarnings !== undefined)
-          node.suppressWarnings = props.suppressWarnings;
-        if (props.silenceDeprecations !== undefined)
-          node.silenceDeprecations = props.silenceDeprecations;
-        if (props.barRadius !== undefined) node.barRadius = props.barRadius;
-        if (props.valueAxisReversed !== undefined)
-          node.valueAxisReversed = props.valueAxisReversed;
-        if (props.pixelSnap !== undefined) node.pixelSnap = props.pixelSnap;
-        if (props.pixelRatio !== undefined) node.pixelRatio = props.pixelRatio;
-        if (props.thinning !== undefined) node.thinning = props.thinning;
-        if (props.aggregation !== undefined)
-          node.aggregation = props.aggregation;
-        if (props.virtualization !== undefined)
-          node.virtualization = props.virtualization;
-        if (props.thinningStrategy !== undefined)
-          node.thinningStrategy = props.thinningStrategy;
-        if (props.onRenderComplete !== undefined)
-          node.onRenderComplete = props.onRenderComplete;
-        if (props.raiseOnHover !== undefined)
-          node.raiseOnHover = props.raiseOnHover;
-        if (props.syncZero !== undefined) node.syncZero = props.syncZero;
-        if (props.alignTicks !== undefined) node.alignTicks = props.alignTicks;
-        if (props.sync !== undefined) node.sync = props.sync;
-        if (props.brush !== undefined) node.brush = props.brush;
-        if (props.touch !== undefined) node.touch = props.touch;
-        if (props.experimental !== undefined)
-          node.experimental = props.experimental;
-        if (props.liveRender !== undefined) node.liveRender = props.liveRender;
-        if (props.race !== undefined) node.race = props.race;
-        if (props.playback !== undefined) node.playback = props.playback;
-        if (props.liveOptions !== undefined)
-          node.liveOptions = props.liveOptions;
-        if (props.editing !== undefined) node.editing = props.editing;
-        if (props.defaultData !== undefined)
-          node.defaultData = props.defaultData;
-        if (props.gridLines !== undefined) node.gridLines = props.gridLines;
-        if (props.referenceLines !== undefined)
-          node.referenceLines = props.referenceLines;
-        if (props.thresholdLines !== undefined)
-          node.thresholdLines = props.thresholdLines;
-        if (props.bands !== undefined) node.bands = props.bands;
-        if (props.valueAxes !== undefined) node.valueAxes = props.valueAxes;
-        if (props.statLines !== undefined) node.statLines = props.statLines;
-        if (props.statBands !== undefined) node.statBands = props.statBands;
-        if (props.annotations !== undefined)
-          node.annotations = props.annotations;
-        if (props.annotationMode !== undefined)
-          node.annotationMode = props.annotationMode;
-        if (props.annotationOptions !== undefined)
-          node.annotationOptions = props.annotationOptions;
-        if (props.data !== undefined) node.data = props.data;
-        if (props.series !== undefined) node.series = props.series;
-        if (props.categoryKey !== undefined)
-          node.categoryKey = props.categoryKey;
-        if (props.valueKey !== undefined) node.valueKey = props.valueKey;
-        if (props.seriesField !== undefined)
-          node.seriesField = props.seriesField;
-        if (props.valueFields !== undefined)
-          node.valueFields = props.valueFields;
-        if (props.categories !== undefined) node.categories = props.categories;
-        if (props.categoryOrder !== undefined)
-          node.categoryOrder = props.categoryOrder;
-        if (props.filter !== undefined) node.filter = props.filter;
-        if (props.aggregate !== undefined) node.aggregate = props.aggregate;
-        if (props.nullPolicy !== undefined) node.nullPolicy = props.nullPolicy;
-        if (props.invalidValueMode !== undefined)
-          node.invalidValueMode = props.invalidValueMode;
-        if (props.coerce !== undefined) node.coerce = props.coerce;
-        if (props.sort !== undefined) node.sort = props.sort;
-        if (props.topN !== undefined) node.topN = props.topN;
-        if (props.normalizeTo !== undefined)
-          node.normalizeTo = props.normalizeTo;
-        if (props.showDataTable !== undefined)
-          node.showDataTable = props.showDataTable;
-        if (props.layout !== undefined) node.layout = props.layout;
-        if (props.limits !== undefined) node.limits = props.limits;
-        if (props.fillMissing !== undefined)
-          node.fillMissing = props.fillMissing;
-        if (props.stackOffset !== undefined)
-          node.stackOffset = props.stackOffset;
-        if (props.neutralSplit !== undefined)
-          node.neutralSplit = props.neutralSplit;
-        if (props.waterfall !== undefined) node.waterfall = props.waterfall;
-        if (props.aspectRatio !== undefined)
-          node.aspectRatio = props.aspectRatio;
-        if (props.minHeight !== undefined) node.minHeight = props.minHeight;
-        if (props.maxHeight !== undefined) node.maxHeight = props.maxHeight;
-        if (props.padding !== undefined) node.padding = props.padding;
-        if (props.categoryGapRatio !== undefined)
-          node.categoryGapRatio = props.categoryGapRatio;
-        if (props.outerPaddingRatio !== undefined)
-          node.outerPaddingRatio = props.outerPaddingRatio;
-        if (props.barPadding !== undefined) node.barPadding = props.barPadding;
-        if (props.barOverlap !== undefined) node.barOverlap = props.barOverlap;
-        if (props.barWidth !== undefined) node.barWidth = props.barWidth;
-        if (props.barMinWidth !== undefined)
-          node.barMinWidth = props.barMinWidth;
-        if (props.barMaxWidth !== undefined)
-          node.barMaxWidth = props.barMaxWidth;
-        if (props.cornerRadius !== undefined)
-          node.cornerRadius = props.cornerRadius;
-        if (props.cornerRadiusMode !== undefined)
-          node.cornerRadiusMode = props.cornerRadiusMode;
-        if (props.minBarLength !== undefined)
-          node.minBarLength = props.minBarLength;
-        if (props.zeroValueDisplay !== undefined)
-          node.zeroValueDisplay = props.zeroValueDisplay;
-        if (props.baseline !== undefined) node.baseline = props.baseline;
-        if (props.baselineLine !== undefined)
-          node.baselineLine = props.baselineLine;
-        if (props.stackTotals !== undefined)
-          node.stackTotals = props.stackTotals;
-        if (props.stackLabels !== undefined)
-          node.stackLabels = props.stackLabels;
-        if (props.stackOrder !== undefined) node.stackOrder = props.stackOrder;
-        if (props.collapseEmptySlots !== undefined)
-          node.collapseEmptySlots = props.collapseEmptySlots;
-        if (props.hover !== undefined) node.hover = props.hover;
-        if (props.selectionMode !== undefined)
-          node.selectionMode = props.selectionMode;
-        if (props.selectedKeys !== undefined)
-          node.selectedKeys = props.selectedKeys;
-        if (props.styleMemoKey !== undefined)
-          node.styleMemoKey = props.styleMemoKey;
-        if (props.incrementalUpdate !== undefined)
-          node.incrementalUpdate = props.incrementalUpdate;
-        if (props.print !== undefined) node.print = props.print;
-        if (props.keyboard !== undefined) node.keyboard = props.keyboard;
-        if (props.accessibleTable !== undefined)
-          node.accessibleTable = props.accessibleTable;
-        if (props.ariaLabelFormatter !== undefined)
-          node.ariaLabelFormatter = props.ariaLabelFormatter;
-        if (props.ariaEncodingSummary !== undefined)
-          node.ariaEncodingSummary = props.ariaEncodingSummary;
-        if (props.encodingDescription !== undefined)
-          node.encodingDescription = props.encodingDescription;
-        if (props.dataTableView !== undefined)
-          node.dataTableView = props.dataTableView;
-        if (props.forcedColors !== undefined)
-          node.forcedColors = props.forcedColors;
-        if (props.barLabelFormatter !== undefined)
-          node.barLabelFormatter = props.barLabelFormatter;
-        if (props.tableToggle !== undefined)
-          node.tableToggle = props.tableToggle;
-        if (props.breakpoints !== undefined)
-          node.breakpoints = props.breakpoints;
-        if (props.compactBelow !== undefined)
-          node.compactBelow = props.compactBelow;
-        if (props.palette !== undefined) node.palette = props.palette;
-        if (props.colorRules !== undefined) node.colorRules = props.colorRules;
-        if (props.categoryAxis !== undefined)
-          node.categoryAxis = props.categoryAxis;
-        if (props.collapsedGroups !== undefined)
-          node.collapsedGroups = props.collapsedGroups;
-        if (props.valueAxis !== undefined) node.valueAxis = props.valueAxis;
-        if (props.orientation !== undefined)
-          node.orientation = props.orientation;
-        if (props.width !== undefined) node.width = props.width;
-        if (props.height !== undefined) node.height = props.height;
-        if (props.barRatio !== undefined) node.barRatio = props.barRatio;
-        if (props.stacked !== undefined) node.stacked = props.stacked;
-        if (props.categoryFormatter !== undefined)
-          node.categoryFormatter = props.categoryFormatter;
-        if (props.valueTickFormatter !== undefined)
-          node.valueTickFormatter = props.valueTickFormatter;
-        if (props.tickCount !== undefined) node.tickCount = props.tickCount;
-        if (props.numberFormat !== undefined)
-          node.numberFormat = props.numberFormat;
-        if (props.currency !== undefined) node.currency = props.currency;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.grid !== undefined) node.grid = props.grid;
-        if (props.showValues !== undefined) node.showValues = props.showValues;
-        if (props.valueLabelFormatter !== undefined)
-          node.valueLabelFormatter = props.valueLabelFormatter;
-        if (props.dataLabels !== undefined) node.dataLabels = props.dataLabels;
-        if (props.legend !== undefined) node.legend = props.legend;
-        if (props.tooltipOptions !== undefined)
-          node.tooltipOptions = props.tooltipOptions;
-        if (props.hiddenSeries !== undefined)
-          node.hiddenSeries = props.hiddenSeries;
-        if (props.interaction !== undefined)
-          node.interaction = props.interaction;
-        if (props.linkGroup !== undefined) node.linkGroup = props.linkGroup;
-        if (props.highlightedKeys !== undefined)
-          node.highlightedKeys = props.highlightedKeys;
-        if (props.tooltipMode !== undefined)
-          node.tooltipMode = props.tooltipMode;
-        if (props.tooltipFormatter !== undefined)
-          node.tooltipFormatter = props.tooltipFormatter;
-        if (props.tooltipLabelFormatter !== undefined)
-          node.tooltipLabelFormatter = props.tooltipLabelFormatter;
-        if (props.colorKey !== undefined) node.colorKey = props.colorKey;
-        if (props.barColor !== undefined) node.barColor = props.barColor;
-        if (props.noAnimation !== undefined)
-          node.noAnimation = props.noAnimation;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.description !== undefined)
-          node.description = props.description;
-        if (props.animation !== undefined) node.animation = props.animation;
-        if (props.encoding !== undefined) node.encoding = props.encoding;
-        if (props.numberOptions !== undefined)
-          node.numberOptions = props.numberOptions;
-        if (props.dateOptions !== undefined)
-          node.dateOptions = props.dateOptions;
-        if (props.numberingSystem !== undefined)
-          node.numberingSystem = props.numberingSystem;
-        if (props.textDirection !== undefined)
-          node.textDirection = props.textDirection;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.catalogs !== undefined) node.catalogs = props.catalogs;
-        if (props.pseudoLocale !== undefined)
-          node.pseudoLocale = props.pseudoLocale;
-        if (props.localeSort !== undefined) node.localeSort = props.localeSort;
-        if (props.valueFormatter !== undefined)
-          node.valueFormatter = props.valueFormatter;
-        if (props.exportOptions !== undefined)
-          node.exportOptions = props.exportOptions;
-        if (props.toolbar !== undefined) node.toolbar = props.toolbar;
-        if (props.contextMenu !== undefined)
-          node.contextMenu = props.contextMenu;
-        if (props.toolState !== undefined) node.toolState = props.toolState;
-        if (props.interactionMode !== undefined)
-          node.interactionMode = props.interactionMode;
-        if (props.stateOptions !== undefined)
-          node.stateOptions = props.stateOptions;
-        if (props.featuresReady !== undefined)
-          node.featuresReady = props.featuresReady;
-        if (props.appearance !== undefined) node.appearance = props.appearance;
-        if (props.accessibility !== undefined)
-          node.accessibility = props.accessibility;
-        if (props.responsive !== undefined) node.responsive = props.responsive;
-        if (props.unstyled !== undefined) node.unstyled = props.unstyled;
-        if (props.combo !== undefined) node.combo = props.combo;
-        if (props.sparkline !== undefined) node.sparkline = props.sparkline;
-        if (props.plugins !== undefined) node.plugins = props.plugins;
-        if (props.pluginOptions !== undefined)
-          node.pluginOptions = props.pluginOptions;
-        if (props.pluginErrorPolicy !== undefined)
-          node.pluginErrorPolicy = props.pluginErrorPolicy;
-        if (props.barShape !== undefined) node.barShape = props.barShape;
-        if (props.testId !== undefined) node.testId = props.testId;
-        if (props.testIdAttribute !== undefined)
-          node.testIdAttribute = props.testIdAttribute;
-        if (props.idSeed !== undefined) node.idSeed = props.idSeed;
-        if (props.zoom !== undefined) node.zoom = props.zoom;
-        if (props.viewport !== undefined) node.viewport = props.viewport;
-        if (props.drilldown !== undefined) node.drilldown = props.drilldown;
-        if (props.notice !== undefined) node.notice = props.notice;
+        syncProp(node, 'featuresReady', props.featuresReady);
+        syncProp(node, 'plugins', props.plugins);
+        syncProp(node, 'pluginOptions', props.pluginOptions);
+        syncProp(node, 'pluginErrorPolicy', props.pluginErrorPolicy);
+        syncProp(node, 'barShape', props.barShape);
+        syncProp(node, 'testId', props.testId);
+        syncProp(node, 'testIdAttribute', props.testIdAttribute);
+        syncProp(node, 'idSeed', props.idSeed);
+        syncProp(node, 'combo', props.combo);
+        syncProp(node, 'sparkline', props.sparkline);
+        syncProp(node, 'appearance', props.appearance);
+        syncProp(node, 'accessibility', props.accessibility);
+        syncProp(node, 'responsive', props.responsive);
+        syncProp(node, 'unstyled', props.unstyled);
+        syncProp(node, 'toolbar', props.toolbar);
+        syncProp(node, 'contextMenu', props.contextMenu);
+        syncProp(node, 'toolState', props.toolState);
+        syncProp(node, 'interactionMode', props.interactionMode);
+        syncProp(node, 'stateOptions', props.stateOptions);
+        syncProp(node, 'performance', props.performance);
+        syncProp(node, 'pipeline', props.pipeline);
+        syncProp(node, 'streaming', props.streaming);
+        syncProp(node, 'liveRender', props.liveRender);
+        syncProp(node, 'race', props.race);
+        syncProp(node, 'playback', props.playback);
+        syncProp(node, 'liveOptions', props.liveOptions);
+        syncProp(node, 'editing', props.editing);
+        syncProp(node, 'defaultData', props.defaultData);
+        syncProp(node, 'gridLines', props.gridLines);
+        syncProp(node, 'referenceLines', props.referenceLines);
+        syncProp(node, 'thresholdLines', props.thresholdLines);
+        syncProp(node, 'bands', props.bands);
+        syncProp(node, 'valueAxes', props.valueAxes);
+        syncProp(node, 'statLines', props.statLines);
+        syncProp(node, 'statBands', props.statBands);
+        syncProp(node, 'annotations', props.annotations);
+        syncProp(node, 'annotationMode', props.annotationMode);
+        syncProp(node, 'annotationOptions', props.annotationOptions);
+        syncProp(node, 'animation', props.animation);
+        syncProp(node, 'encoding', props.encoding);
+        syncProp(node, 'numberOptions', props.numberOptions);
+        syncProp(node, 'dateOptions', props.dateOptions);
+        syncProp(node, 'numberingSystem', props.numberingSystem);
+        syncProp(node, 'textDirection', props.textDirection);
+        syncProp(node, 'messages', props.messages);
+        syncProp(node, 'catalogs', props.catalogs);
+        syncProp(node, 'pseudoLocale', props.pseudoLocale);
+        syncProp(node, 'localeSort', props.localeSort);
+        syncProp(node, 'valueFormatter', props.valueFormatter);
+        syncProp(node, 'exportOptions', props.exportOptions);
+        syncProp(node, 'zoom', props.zoom);
+        syncProp(node, 'viewport', props.viewport);
+        syncProp(node, 'drilldown', props.drilldown);
+        syncProp(node, 'notice', props.notice);
+        syncProp(node, 'data', props.data);
+        syncProp(node, 'series', props.series);
+        syncProp(node, 'categoryKey', props.categoryKey);
+        syncProp(node, 'valueKey', props.valueKey);
+        syncProp(node, 'orientation', props.orientation);
+        syncProp(node, 'width', props.width);
+        syncProp(node, 'height', props.height);
+        syncProp(node, 'barRatio', props.barRatio);
+        syncProp(node, 'stacked', props.stacked);
+        syncProp(node, 'seriesField', props.seriesField);
+        syncProp(node, 'valueFields', props.valueFields);
+        syncProp(node, 'categories', props.categories);
+        syncProp(node, 'categoryOrder', props.categoryOrder);
+        syncProp(node, 'filter', props.filter);
+        syncProp(node, 'aggregate', props.aggregate);
+        syncProp(node, 'nullPolicy', props.nullPolicy);
+        syncProp(node, 'invalidValueMode', props.invalidValueMode);
+        syncProp(node, 'coerce', props.coerce);
+        syncProp(node, 'sort', props.sort);
+        syncProp(node, 'topN', props.topN);
+        syncProp(node, 'normalizeTo', props.normalizeTo);
+        syncProp(node, 'showDataTable', props.showDataTable);
+        syncProp(node, 'layout', props.layout);
+        syncProp(node, 'aspectRatio', props.aspectRatio);
+        syncProp(node, 'minHeight', props.minHeight);
+        syncProp(node, 'maxHeight', props.maxHeight);
+        syncProp(node, 'padding', props.padding);
+        syncProp(node, 'categoryGapRatio', props.categoryGapRatio);
+        syncProp(node, 'outerPaddingRatio', props.outerPaddingRatio);
+        syncProp(node, 'barPadding', props.barPadding);
+        syncProp(node, 'barOverlap', props.barOverlap);
+        syncProp(node, 'barWidth', props.barWidth);
+        syncProp(node, 'barMinWidth', props.barMinWidth);
+        syncProp(node, 'barMaxWidth', props.barMaxWidth);
+        syncProp(node, 'cornerRadius', props.cornerRadius);
+        syncProp(node, 'cornerRadiusMode', props.cornerRadiusMode);
+        syncProp(node, 'minBarLength', props.minBarLength);
+        syncProp(node, 'zeroValueDisplay', props.zeroValueDisplay);
+        syncProp(node, 'baseline', props.baseline);
+        syncProp(node, 'baselineLine', props.baselineLine);
+        syncProp(node, 'stackTotals', props.stackTotals);
+        syncProp(node, 'waterfall', props.waterfall);
+        syncProp(node, 'maxItems', props.maxItems);
+        syncProp(node, 'transforms', props.transforms);
+        syncProp(node, 'categoryType', props.categoryType);
+        syncProp(node, 'categoryParse', props.categoryParse);
+        syncProp(node, 'categoryFormat', props.categoryFormat);
+        syncProp(node, 'categoryUtc', props.categoryUtc);
+        syncProp(node, 'schema', props.schema);
+        syncProp(node, 'onWarning', props.onWarning);
+        syncProp(node, 'warningLevel', props.warningLevel);
+        syncProp(node, 'suppressWarnings', props.suppressWarnings);
+        syncProp(node, 'silenceDeprecations', props.silenceDeprecations);
+        syncProp(node, 'barRadius', props.barRadius);
+        syncProp(node, 'experimental', props.experimental);
+        syncProp(node, 'brush', props.brush);
+        syncProp(node, 'sync', props.sync);
+        syncProp(node, 'touch', props.touch);
+        syncProp(node, 'syncZero', props.syncZero);
+        syncProp(node, 'alignTicks', props.alignTicks);
+        syncProp(node, 'raiseOnHover', props.raiseOnHover);
+        syncProp(node, 'thinning', props.thinning);
+        syncProp(node, 'aggregation', props.aggregation);
+        syncProp(node, 'virtualization', props.virtualization);
+        syncProp(node, 'thinningStrategy', props.thinningStrategy);
+        syncProp(node, 'onRenderComplete', props.onRenderComplete);
+        syncProp(node, 'pixelSnap', props.pixelSnap);
+        syncProp(node, 'pixelRatio', props.pixelRatio);
+        syncProp(node, 'valueAxisReversed', props.valueAxisReversed);
+        syncProp(node, 'remote', props.remote);
+        syncProp(node, 'validation', props.validation);
+        syncProp(node, 'debugPanel', props.debugPanel);
+        syncProp(node, 'limits', props.limits);
+        syncProp(node, 'stackOffset', props.stackOffset);
+        syncProp(node, 'fillMissing', props.fillMissing);
+        syncProp(node, 'neutralSplit', props.neutralSplit);
+        syncProp(node, 'stackLabels', props.stackLabels);
+        syncProp(node, 'stackOrder', props.stackOrder);
+        syncProp(node, 'collapseEmptySlots', props.collapseEmptySlots);
+        syncProp(node, 'categoryAxis', props.categoryAxis);
+        syncProp(node, 'collapsedGroups', props.collapsedGroups);
+        syncProp(node, 'hover', props.hover);
+        syncProp(node, 'selectionMode', props.selectionMode);
+        syncProp(node, 'selectedKeys', props.selectedKeys);
+        syncProp(node, 'barLabelFormatter', props.barLabelFormatter);
+        syncProp(node, 'ariaLabelFormatter', props.ariaLabelFormatter);
+        syncProp(node, 'print', props.print);
+        syncProp(node, 'keyboard', props.keyboard);
+        syncProp(node, 'accessibleTable', props.accessibleTable);
+        syncProp(node, 'styleMemoKey', props.styleMemoKey);
+        syncProp(node, 'incrementalUpdate', props.incrementalUpdate);
+        syncProp(node, 'ariaEncodingSummary', props.ariaEncodingSummary);
+        syncProp(node, 'encodingDescription', props.encodingDescription);
+        syncProp(node, 'dataTableView', props.dataTableView);
+        syncProp(node, 'forcedColors', props.forcedColors);
+        syncProp(node, 'tableToggle', props.tableToggle);
+        syncProp(node, 'breakpoints', props.breakpoints);
+        syncProp(node, 'compactBelow', props.compactBelow);
+        syncProp(node, 'palette', props.palette);
+        syncProp(node, 'colorRules', props.colorRules);
+        syncProp(node, 'valueAxis', props.valueAxis);
+        syncProp(node, 'categoryFormatter', props.categoryFormatter);
+        syncProp(node, 'valueTickFormatter', props.valueTickFormatter);
+        syncProp(node, 'tickCount', props.tickCount);
+        syncProp(node, 'numberFormat', props.numberFormat);
+        syncProp(node, 'currency', props.currency);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'grid', props.grid);
+        syncProp(node, 'showValues', props.showValues);
+        syncProp(node, 'valueLabelFormatter', props.valueLabelFormatter);
+        syncProp(node, 'dataLabels', props.dataLabels);
+        syncProp(node, 'legend', props.legend);
+        syncProp(node, 'tooltipOptions', props.tooltipOptions);
+        syncProp(node, 'hiddenSeries', props.hiddenSeries);
+        syncProp(node, 'interaction', props.interaction);
+        syncProp(node, 'linkGroup', props.linkGroup);
+        syncProp(node, 'highlightedKeys', props.highlightedKeys);
+        syncProp(node, 'tooltipMode', props.tooltipMode);
+        syncProp(node, 'tooltipFormatter', props.tooltipFormatter);
+        syncProp(node, 'tooltipLabelFormatter', props.tooltipLabelFormatter);
+        syncProp(node, 'colorKey', props.colorKey);
+        syncProp(node, 'barColor', props.barColor);
+        syncProp(node, 'noAnimation', props.noAnimation);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'description', props.description);
       },
       { flush: 'post' },
     );

@@ -21,18 +21,17 @@ import type {
   WarGridTreeExpandChangeDetail,
   WarGridTreeOptions,
 } from './element-tree.js';
-import {
-  mountChrome,
-  mountIssueSummary,
-  type WarGridContextMenu,
-  type WarGridHeaderMenu,
-  type WarGridStatusBarOptions,
-  type WarGridToolbarOptions,
+import { chromePart, mountElementBars } from './element-bars.js';
+import type {
+  WarGridContextMenu,
+  WarGridHeaderMenu,
+  WarGridStatusBarOptions,
+  WarGridToolbarOptions,
 } from './element-chrome.js';
-import {
-  type ElementValidation,
-  type WarGridValidation,
-  type WarGridValidationOptions,
+import type {
+  ElementValidation,
+  WarGridValidation,
+  WarGridValidationOptions,
 } from './element-validation.js';
 import { warGridTexts, type WarGridTexts } from './element-texts.js';
 import {
@@ -66,18 +65,18 @@ import {
   type ColumnGroupsModel,
   type WarGridColumnGroups,
 } from './element-column-groups.js';
-import {
-  type ElementChanges,
-  type WarGridChanges,
-  type WarGridChangesOptions,
+import type {
+  ElementChanges,
+  WarGridChanges,
+  WarGridChangesOptions,
 } from './element-changes.js';
 import {
   createWorkspace,
+  applyExportMethods,
+  type WarGridExportMethods,
   type WarGridChromeState,
   type WarGridCommand,
   type WarGridCommandPaletteOptions,
-  type WarGridExportFormat,
-  type WarGridExportOptions,
   type WarGridMenuOptions,
   type WarGridPersistenceOptions,
   type WarGridSideBarOptions,
@@ -246,7 +245,8 @@ export interface WarGridErrorDetail {
 }
 
 /** The `<war-grid>` element: a complete data grid over the headless WarGrid core. */
-export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
+export interface WarGridElement<TRow extends object = Row>
+  extends HTMLElement, WarGridExportMethods {
   /** Columns with every core option. Wins over `config.columns`. */
   columns: readonly WarGridColumn<TRow>[] | undefined;
   /** Rows to show. Assigning a new array keeps sorting and column widths. */
@@ -404,11 +404,6 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   getOpenedToolPanel(): string | null;
   /** Draws an open panel again. */
   refreshToolPanel(id: string): void;
-  /** Writes the rows as a file or to the clipboard; false when cancelled. */
-  exportData(
-    format: WarGridExportFormat,
-    options?: WarGridExportOptions,
-  ): Promise<boolean>;
   getChromeState(): WarGridChromeState;
   /** Applies the keys a state has; the rest stays. */
   applyChromeState(state: Partial<WarGridChromeState>): void;
@@ -583,7 +578,7 @@ function createClass(): CustomElementConstructor {
     private menus: WarGridMenuOptions | undefined;
     private persist: WarGridPersistenceOptions | undefined;
     private readonly space = createWorkspace(
-      this,
+      this as unknown as WarGridElement<Row>,
       () => ({
         sideBar: this.side,
         commands: this.cmds,
@@ -819,12 +814,6 @@ function createClass(): CustomElementConstructor {
     }
     refreshToolPanel(id: string): void {
       this.space.refreshToolPanel(id);
-    }
-    exportData(
-      format: WarGridExportFormat,
-      options?: WarGridExportOptions,
-    ): Promise<boolean> {
-      return this.space.exportData(format, options);
     }
     getChromeState(): WarGridChromeState {
       return this.space.getChromeState();
@@ -2604,32 +2593,29 @@ function createClass(): CustomElementConstructor {
     }
 
     private mountExtras(view: GridView<Row>): void {
-      const element = this as unknown as WarGridElement<Row>;
-      this.releases.push(
-        mountChrome(element, {
+      const checking = this.checking;
+      mountElementBars(
+        this as unknown as WarGridElement<Row>,
+        {
           texts: this.texts(),
           toolbar: this.tools,
           statusBar: this.status,
           headerMenu: this.headMenu,
           contextMenu: this.cellMenu,
           workspace: this.space,
-        }),
-        this.space.mount(view.element, view.gridElement),
+        },
+        checking && this.checks?.summary
+          ? {
+              read: () => checking.api.getIssues(),
+              bind: (draw) => (this.drawChecks = draw),
+            }
+          : undefined,
+        { isCurrent: () => this.currentView === view, releases: this.releases, fail: (e) => this.fail(e) },
       );
+      this.releases.push(this.space.mount(view.element, view.gridElement));
       if (this.tracking)
         this.releases.push(this.tracking.mount(view.element, view.gridElement));
-      const checking = this.checking;
-      if (!checking) return;
-      if (this.checks?.summary) {
-        const summary = mountIssueSummary(element, this.texts());
-        this.drawChecks = () => summary.draw(checking.api.getIssues());
-        this.drawChecks();
-        this.releases.push(() => {
-          this.drawChecks = undefined;
-          summary.destroy();
-        });
-      }
-      if (this.checks?.trigger === 'load')
+      if (checking && this.checks?.trigger === 'load')
         queueMicrotask(() => {
           if (this.currentView === view) void checking.validate();
         });
@@ -2728,6 +2714,7 @@ function createClass(): CustomElementConstructor {
       this.emit('war-cell-click', detail);
     }
   }
+  applyExportMethods(WarGrid.prototype);
   return WarGrid;
 }
 
@@ -2798,6 +2785,7 @@ function positive(value: number | undefined | null): number | undefined {
 /** Loaded lazy parts; `full.ts` fills them in before the first grid exists. */
 const features: {
   validation?: typeof import('./element-validation.js');
+  chrome?: typeof import('./element-chrome.js');
   changes?: typeof import('./element-changes.js');
   grouping?: typeof import('./element-grouping.js');
   tree?: typeof import('./element-tree.js');
@@ -2811,6 +2799,7 @@ const features: {
 export function provideGridFeatures(loaded: typeof features): void {
   Object.assign(features, loaded);
   if (loaded.grouping) groupingModule = loaded.grouping;
+  if (loaded.chrome) chromePart.provide(loaded.chrome);
   if (loaded.serverBlocks && loaded.serverExtras)
     serverParts = { blocks: loaded.serverBlocks, extras: loaded.serverExtras };
   if (loaded.sync) syncModule = loaded.sync;

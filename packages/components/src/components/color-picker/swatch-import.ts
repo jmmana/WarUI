@@ -18,6 +18,38 @@ const NAMES: Record<WarColorPickerImportFormat, string> = {
   generic: 'Imported',
 };
 
+/** Sorts one top-level entry into the scale, the flat list or a warning. */
+function collectEntry(
+  hue: string,
+  value: unknown,
+  isColor: (value: string) => boolean,
+  sinks: {
+    scale: Record<string, Record<string, string>>;
+    flat: string[];
+    warnings: WarColorPickerImportWarning[];
+  },
+): void {
+  const { scale, flat, warnings } = sinks;
+  const path = `$.${hue}`;
+  if (typeof value === 'string') {
+    if (isColor(value)) flat.push(value);
+    else warnings.push({ path, reason: 'not-a-color' });
+  } else if (value && typeof value === 'object') {
+    const shades = Array.isArray(value)
+      ? value.map((v, i) => [String(i), v] as const)
+      : Object.entries(value as Record<string, unknown>);
+    for (const [shade, color] of shades) {
+      if (typeof color === 'string' && isColor(color))
+        (scale[hue] ??= {})[shade] = color;
+      else
+        warnings.push({
+          path: `${path}.${shade}`,
+          reason: typeof color === 'string' ? 'not-a-color' : 'unsupported',
+        });
+    }
+  } else warnings.push({ path, reason: 'unsupported' });
+}
+
 /**
  * Converts user-supplied palette data into palettes. Pure and deterministic:
  * it never reads the network or any global, and it bundles no palette values.
@@ -48,26 +80,8 @@ export function importPalette(
   const entries = Array.isArray(input)
     ? input.map((v, i) => [String(i), v] as const)
     : Object.entries(input as Record<string, unknown>);
-  for (const [hue, value] of entries) {
-    const path = `$.${hue}`;
-    if (typeof value === 'string') {
-      if (isColor(value)) flat.push(value);
-      else warnings.push({ path, reason: 'not-a-color' });
-    } else if (value && typeof value === 'object') {
-      const shades = Array.isArray(value)
-        ? value.map((v, i) => [String(i), v] as const)
-        : Object.entries(value as Record<string, unknown>);
-      for (const [shade, color] of shades) {
-        if (typeof color === 'string' && isColor(color))
-          (scale[hue] ??= {})[shade] = color;
-        else
-          warnings.push({
-            path: `${path}.${shade}`,
-            reason: typeof color === 'string' ? 'not-a-color' : 'unsupported',
-          });
-      }
-    } else warnings.push({ path, reason: 'unsupported' });
-  }
+  for (const [hue, value] of entries)
+    collectEntry(hue, value, isColor, { scale, flat, warnings });
   const palettes: WarColorPickerPalette[] = [];
   if (Object.keys(scale).length)
     palettes.push({ id: format, name: NAMES[format], scale });

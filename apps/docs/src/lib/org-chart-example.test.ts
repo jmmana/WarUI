@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
+// One action imports the whole library: load it here, outside any test timeout.
+import '@warlockcode/warui';
 import type { Example } from './examples.js';
+import { demoActions } from './kit-example.js';
 
 const modules = import.meta.glob<{ default: Example }>(
   '../examples/org-chart/*.ts',
@@ -21,10 +24,12 @@ describe('org-chart live examples', () => {
       Object.fromEntries(example.controls.map((c) => [c.name, c.default!])),
     );
     expect(target.querySelector(example.element!)).not.toBeNull();
-    for (const button of target.querySelectorAll<HTMLButtonElement>(
-      ':scope > div > button',
-    ))
-      button.click();
+    const buttons = [
+      ...target.querySelectorAll<HTMLButtonElement>(':scope > div > button'),
+    ];
+    for (const button of buttons) button.click();
+    // An action may still be importing code when the test file ends.
+    await Promise.all(buttons.map((button) => demoActions.get(button)));
     expect(error).not.toHaveBeenCalled();
     error.mockRestore();
   });

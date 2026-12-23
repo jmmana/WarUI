@@ -135,6 +135,11 @@ export function exportGroupedView(
         ),
       ]
     : [];
+  return computeHead(options, aggIds, fields, rows);
+}
+
+/** Computes head for exportGroupedView. */
+function computeHead(options: WarDataViewGroupExportOptions, aggIds: string[], fields: string[], rows: { group: WarDataViewGroupInfo; items: WarDataViewItem[]; collapsed: boolean; }[]) {
   const head = [
     'level',
     'type',
@@ -158,7 +163,7 @@ export function exportGroupedView(
         ...fields.map(() => ''),
       ]
         .map(csvCell)
-        .join(','),
+        .join(',')
     );
     for (const item of items)
       lines.push(
@@ -172,7 +177,7 @@ export function exportGroupedView(
           ...fields.map((f) => item[f]),
         ]
           .map(csvCell)
-          .join(','),
+          .join(',')
       );
   }
   return `${options.bom ? '﻿' : ''}${lines.join('\r\n')}`;

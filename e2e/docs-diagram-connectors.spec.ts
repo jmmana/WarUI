@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { watchPageErrors } from './fixtures/watch-page-errors.js';
 
 test.use({ baseURL: 'http://127.0.0.1:4321' });
 
@@ -16,16 +17,6 @@ const examples: Record<string, number> = {
   'DIAG-A03-F10': 2,
   'DIAG-A03-F21': 6,
 };
-
-function watchErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error' || message.type() === 'warning')
-      errors.push(message.text());
-  });
-  page.on('pageerror', (error) => errors.push(String(error)));
-  return errors;
-}
 
 type Point = { x: number; y: number };
 type Host = HTMLElement & {
@@ -69,7 +60,7 @@ for (const scheme of ['light', 'dark'] as const) {
   }) => {
     test.slow();
     await page.emulateMedia({ colorScheme: scheme });
-    const errors = watchErrors(page);
+    const errors = watchPageErrors(page);
     for (const [id, count] of Object.entries(examples)) {
       await page.goto(`/components/diagram/${id}/`);
       const lines = diagram(page).locator('.diagram-connector .connector');
@@ -96,7 +87,7 @@ for (const scheme of ['light', 'dark'] as const) {
 test('WarDiagram connectors are selected near the line, by keyboard, and cleared on the surface', async ({
   page,
 }) => {
-  const errors = watchErrors(page);
+  const errors = watchPageErrors(page);
   await page.goto('/components/diagram/DIAG-A03-F05/');
   await expect(connector(page, 'order-stock')).toBeVisible();
   await page.waitForLoadState('networkidle');
@@ -133,7 +124,7 @@ test('WarDiagram connectors are selected near the line, by keyboard, and cleared
 test('WarDiagram routes follow dragged nodes and keep their geometry', async ({
   page,
 }) => {
-  const errors = watchErrors(page);
+  const errors = watchPageErrors(page);
   await page.goto('/components/diagram/DIAG-A03-F06/');
   await expect(connector(page, 'order-ship')).toBeVisible();
   await page.waitForLoadState('networkidle');

@@ -21,6 +21,16 @@ export interface WarToastLazyMount {
  * the first toast is requested; optionally removes it again after a quiet
  * period. Safe to call where no DOM exists (it does nothing).
  */
+/** Loads the toaster module and appends a new war-toaster element to the parent. */
+async function createLazyToasterElement(id: string, parent: Element | undefined, isCancelled: () => boolean): Promise<WarToaster | undefined> {
+  await import('./war-toaster.js');
+  if (isCancelled()) return undefined;
+  const element = document.createElement('war-toaster') as WarToaster;
+  element.toasterId = id;
+  (parent ?? document.body).append(element);
+  return element;
+}
+
 export function mountToasterLazily(
   options: WarToastLazyOptions = {},
 ): WarToastLazyMount {
@@ -33,11 +43,9 @@ export function mountToasterLazily(
 
   const mount = async () => {
     if (element || typeof document === 'undefined') return;
-    await import('./war-toaster.js');
-    if (element || state.disposed) return;
-    element = document.createElement('war-toaster') as WarToaster;
-    element.toasterId = id;
-    (options.parent ?? document.body).append(element);
+    const created = await createLazyToasterElement(id, options.parent, () => Boolean(element) || state.disposed);
+    if (!created) return;
+    element = created;
     mounts += 1;
   };
 

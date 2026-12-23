@@ -43,38 +43,23 @@ export interface CellMarks {
   position?: 'bottom' | 'top' | 'corner' | undefined;
 }
 
-/** Badge and dots of one day, plus the words a screen reader needs for them. */
-export function cellMarks(iso: string, marks: CellMarks) {
-  const badge = marks.badges?.find(
-    (b) => b.date === iso && !(marks.hideZeroBadges && b.value === 0),
-  );
-  const max = marks.badgeMax ?? 99;
+/** Renders the numeric badge of a day. */
+function renderBadge(badge: WarDateTimePickerBadge | undefined, max: number) {
+  return badge
+    ? html`<span
+        part="badge"
+        class="badge"
+        data-variant=${badge.variant ?? 'neutral'}
+        aria-hidden="true"
+        >${typeof badge.value === 'number' && badge.value > max ? `${max}+` : badge.value}</span
+      >`
+    : nothing;
+}
+
+/** Renders the indicator dots of a day, with the overflow count. */
+function renderDots(found: readonly WarDateTimePickerIndicator[], shown: readonly WarDateTimePickerIndicator[], marks: CellMarks) {
   const categories = marks.categories;
-  const order = (category: string | undefined) =>
-    categories?.findIndex((c) => c.id === category) ?? 0;
-  const found = (marks.indicators ?? [])
-    .filter((i) => i.date === iso && (!categories || order(i.category) >= 0))
-    .sort((a, b) => order(a.category) - order(b.category));
-  const shown = found.slice(0, Math.max(marks.maxIndicators ?? 3, 0));
-  const words = [
-    badge ? String(badge.value) : '',
-    ...found.map(
-      (i) =>
-        i.label ?? categories?.find((c) => c.id === i.category)?.label ?? '',
-    ),
-  ].filter(Boolean);
-  const content = html`${
-    badge
-      ? html`<span
-          part="badge"
-          class="badge"
-          data-variant=${badge.variant ?? 'neutral'}
-          aria-hidden="true"
-          >${typeof badge.value === 'number' && badge.value > max ? `${max}+` : badge.value}</span
-        >`
-      : nothing
-  }${
-    found.length
+  return found.length
       ? html`<span
           part="indicators"
           class="dots"
@@ -94,14 +79,63 @@ export function cellMarks(iso: string, marks: CellMarks) {
               : nothing
           }</span
         >`
-      : nothing
-  }`;
+      : nothing;
+}
+
+/** Badge and dots of one day, plus the words a screen reader needs for them. */
+export function getCellMarks(iso: string, marks: CellMarks) {
+  const badge = marks.badges?.find(
+    (b) => b.date === iso && !(marks.hideZeroBadges && b.value === 0),
+  );
+  const max = marks.badgeMax ?? 99;
+  const categories = marks.categories;
+  const order = (category: string | undefined) =>
+    categories?.findIndex((c) => c.id === category) ?? 0;
+  const found = (marks.indicators ?? [])
+    .filter((i) => i.date === iso && (!categories || order(i.category) >= 0))
+    .sort((a, b) => order(a.category) - order(b.category));
+  const shown = found.slice(0, Math.max(marks.maxIndicators ?? 3, 0));
+  const words = [
+    badge ? String(badge.value) : '',
+    ...found.map(
+      (i) =>
+        i.label ?? categories?.find((c) => c.id === i.category)?.label ?? '',
+    ),
+  ].filter(Boolean);
+  const content = html`${renderBadge(badge, max)}${renderDots(found, shown, marks)}`;
   return { content, words };
 }
 
 export const cellContentStyles = css`
   .cell {
     position: relative;
+  }
+  /* Default look of days out of range and of the header buttons. */
+  .cell:disabled,
+  .cell[aria-disabled='true'] {
+    opacity: 0.45;
+    text-decoration: line-through;
+    cursor: not-allowed;
+  }
+  .header button {
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--war-radius-sm);
+    min-inline-size: var(--war-control-block-size, 2.25rem);
+    min-block-size: var(--war-control-block-size, 2.25rem);
+    cursor: pointer;
+  }
+  .header button:hover:not(:disabled) {
+    border-color: var(--war-color-border-subtle);
+  }
+  .header button:disabled:not(.title) {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .header button:focus-visible {
+    outline: var(--war-focus-width, 2px) solid var(--war-color-focus-ring);
   }
   /* Room above every number, so a badge never covers one. */
   .cell[data-badged] {
@@ -155,3 +189,4 @@ export const cellContentStyles = css`
     background: var(--war-color-primary);
   }
 `;
+export { getCellMarks as cellMarks };

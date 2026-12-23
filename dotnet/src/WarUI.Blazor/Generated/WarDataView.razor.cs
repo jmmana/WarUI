@@ -17,46 +17,183 @@ public partial class WarDataView : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public string? KeyField { get; set; }
-    [Parameter] public JsonElement? KeyFn { get; set; }
-    [Parameter] public JsonElement? Columns { get; set; }
-    [Parameter] public JsonElement? ItemTemplate { get; set; }
-    [Parameter] public JsonElement? SelectedKeys { get; set; }
-    [Parameter] public JsonElement? Filter { get; set; }
-    [Parameter] public JsonElement? Compare { get; set; }
-    [Parameter] public bool? AutoLoad { get; set; }
     [Parameter] public JsonElement? EmptyTemplate { get; set; }
-    [Parameter] public JsonElement? NoResultsTemplate { get; set; }
-    [Parameter] public JsonElement? LoadingTemplate { get; set; }
-    [Parameter] public JsonElement? SkeletonTemplate { get; set; }
-    [Parameter] public JsonElement? LayoutSkeletonTemplates { get; set; }
-    [Parameter] public JsonElement? SkeletonCount { get; set; }
-    [Parameter] public string? SkeletonAnimation { get; set; }
-    [Parameter] public double? LoadingDelay { get; set; }
-    [Parameter] public JsonElement? ErrorTemplate { get; set; }
-    [Parameter] public JsonElement? RefreshIndicator { get; set; }
-    [Parameter] public bool? KeepDataOnError { get; set; }
-    [Parameter] public JsonElement? SeparatorTemplate { get; set; }
-    [Parameter] public bool? ShowSeparators { get; set; }
-    [Parameter] public JsonElement? GroupBy { get; set; }
-    [Parameter] public JsonElement? GroupHeaderTemplate { get; set; }
-    [Parameter] public JsonElement? GroupHeaderLabel { get; set; }
-    [Parameter] public JsonElement? GroupKeyEquals { get; set; }
-    [Parameter] public JsonElement? MaxGroupDepth { get; set; }
-    [Parameter] public double? GroupIndent { get; set; }
-    [Parameter] public JsonElement? GroupOptions { get; set; }
-    [Parameter] public JsonElement? Virtualization { get; set; }
-    [Parameter] public JsonElement? KeyboardNavigation { get; set; }
-    [Parameter] public JsonElement? ScrollRestoration { get; set; }
-    [Parameter] public JsonElement? SelectionOptions { get; set; }
-    [Parameter] public JsonElement? Editing { get; set; }
-    [Parameter] public JsonElement? Reorderable { get; set; }
-    [Parameter] public JsonElement? A11y { get; set; }
-    [Parameter] public string? A11yRole { get; set; }
-    [Parameter] public JsonElement? Messages { get; set; }
-    [Parameter] public JsonElement? Formatting { get; set; }
-    [Parameter] public JsonElement? Theme { get; set; }
-    [Parameter] public JsonElement? StateOptions { get; set; }
+    [Parameter] public JsonElement? AnchorKey { get; set; }
+    [Parameter] public JsonElement? Data { get; set; }
+    [Parameter] public bool? PointerAdaptive { get; set; }
+    [Parameter] public bool? CoarsePointerSafeguard { get; set; }
+    [Parameter] public string? HoverActions { get; set; }
+    [Parameter] public string? Gap { get; set; }
+    [Parameter] public string? RowGap { get; set; }
+    [Parameter] public string? ColumnGap { get; set; }
+    [Parameter] public string? MasonryOrder { get; set; }
+    [Parameter] public JsonElement? OnLayoutComplete { get; set; }
+    [Parameter] public bool? StripAtStart { get; set; }
+    [Parameter] public bool? StripAtEnd { get; set; }
+    [Parameter] public JsonElement? CompactSlots { get; set; }
+    [Parameter] public JsonElement? DenseSlots { get; set; }
+    [Parameter] public bool? EqualHeightRows { get; set; }
+    [Parameter] public JsonElement? GroupDescriptors { get; set; }
+    [Parameter] public JsonElement? ExpandedGroupKeys { get; set; }
+    [Parameter] public JsonElement? OnDataChange { get; set; }
+    [Parameter] public JsonElement? OnLoadStateChange { get; set; }
+    [Parameter] public JsonElement? OnDuplicateKey { get; set; }
+    [Parameter] public JsonElement? OnError { get; set; }
+    [Parameter] public JsonElement? OnRowsRendered { get; set; }
+    [Parameter] public JsonElement? OnItemsChanged { get; set; }
+    [Parameter] public JsonElement? OnStreamComplete { get; set; }
+    [Parameter] public JsonElement? OnStreamError { get; set; }
+    [Parameter] public JsonElement? OnRequestCancelled { get; set; }
+    [Parameter] public JsonElement? OnRetry { get; set; }
+    [Parameter] public JsonElement? OnPoll { get; set; }
+    [Parameter] public JsonElement? OnCacheHit { get; set; }
+    [Parameter] public JsonElement? OnMutationPending { get; set; }
+    [Parameter] public JsonElement? OnMutationCommit { get; set; }
+    [Parameter] public JsonElement? OnMutationRollback { get; set; }
+    [Parameter] public JsonElement? OnItemClick { get; set; }
+    [Parameter] public JsonElement? OnGroupExpand { get; set; }
+    [Parameter] public JsonElement? OnPageChange { get; set; }
+    [Parameter] public JsonElement? OnQueryChange { get; set; }
+    [Parameter] public bool? ShowClearAll { get; set; }
+    [Parameter] public JsonElement? ClearAllScope { get; set; }
+    [Parameter] public bool? ConfirmClearAll { get; set; }
+    [Parameter] public JsonElement? DefaultFilters { get; set; }
+    [Parameter] public JsonElement? OnClearAll { get; set; }
+    [Parameter] public string? ExpressionCombineMode { get; set; }
+    [Parameter] public JsonElement? Operators { get; set; }
+    [Parameter] public string? ToolbarPosition { get; set; }
+    [Parameter] public JsonElement? LayoutTemplates { get; set; }
+    [Parameter] public JsonElement? FieldMap { get; set; }
+    [Parameter] public JsonElement? Templates { get; set; }
+    [Parameter] public JsonElement? ItemClass { get; set; }
+    [Parameter] public JsonElement? ItemStyle { get; set; }
+    [Parameter] public JsonElement? ItemRendered { get; set; }
+    [Parameter] public JsonElement? ItemUpdated { get; set; }
+    [Parameter] public JsonElement? ItemRemoved { get; set; }
+    [Parameter] public JsonElement? ViewRendered { get; set; }
+    [Parameter] public JsonElement? Highlight { get; set; }
+    [Parameter] public JsonElement? SelectionMode { get; set; }
+    [Parameter] public JsonElement? Sanitizer { get; set; }
+    [Parameter] public bool? AllowUnsafeHtml { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? ResponsiveTemplates { get; set; }
+    [Parameter] public bool? Virtual { get; set; }
+    [Parameter] public double? EstimatedItemSize { get; set; }
+    [Parameter] public JsonElement? ItemSizeChange { get; set; }
+    [Parameter] public JsonElement? TemplateSelector { get; set; }
+    [Parameter] public string? FallbackTemplateKey { get; set; }
+    [Parameter] public bool? PersistLayout { get; set; }
+    [Parameter] public string? PersistKey { get; set; }
+    [Parameter] public JsonElement? PersistFields { get; set; }
+    [Parameter] public JsonElement? StorageAdapter { get; set; }
+    [Parameter] public string? DeviceProfiles { get; set; }
+    [Parameter] public string? SearchDraft { get; set; }
+    [Parameter] public JsonElement? SearchFields { get; set; }
+    [Parameter] public bool? SearchScopeSelector { get; set; }
+    [Parameter] public string? SearchScope { get; set; }
+    [Parameter] public JsonElement? OnSearchInput { get; set; }
+    [Parameter] public JsonElement? OnSearchChange { get; set; }
+    [Parameter] public JsonElement? OnSearchScopeChange { get; set; }
+    [Parameter] public JsonElement? Fuzzy { get; set; }
+    [Parameter] public bool? HighlightMatches { get; set; }
+    [Parameter] public JsonElement? Facets { get; set; }
+    [Parameter] public JsonElement? FacetState { get; set; }
+    [Parameter] public JsonElement? Now { get; set; }
+    [Parameter] public JsonElement? OnFilterChange { get; set; }
+    [Parameter] public string? Mode { get; set; }
+    [Parameter] public JsonElement? DataSource { get; set; }
+    [Parameter] public JsonElement? ServerCapabilities { get; set; }
+    [Parameter] public JsonElement? OnQueryError { get; set; }
+    [Parameter] public bool? RequestFacetCounts { get; set; }
+    [Parameter] public JsonElement? OnFacetCountsChange { get; set; }
+    [Parameter] public bool? FacetCountsLoading { get; set; }
+    [Parameter] public JsonElement? Presets { get; set; }
+    [Parameter] public JsonElement? PresetStorage { get; set; }
+    [Parameter] public JsonElement? PresetScope { get; set; }
+    [Parameter] public string? DefaultPresetId { get; set; }
+    [Parameter] public JsonElement? OnPresetChange { get; set; }
+    [Parameter] public JsonElement? UrlSync { get; set; }
+    [Parameter] public JsonElement? OnQueryStateChange { get; set; }
+    [Parameter] public bool? ShowFilterChips { get; set; }
+    [Parameter] public string? ChipGrouping { get; set; }
+    [Parameter] public JsonElement? ChipFormatter { get; set; }
+    [Parameter] public JsonElement? OnChipRemove { get; set; }
+    [Parameter] public JsonElement? ServerFacets { get; set; }
+    [Parameter] public string? ActivePresetId { get; set; }
+    [Parameter] public string? PresetError { get; set; }
+    [Parameter] public bool? PresetSaving { get; set; }
+    [Parameter] public double? FacetTick { get; set; }
+    [Parameter] public string? LayoutSwitcherPosition { get; set; }
+    [Parameter] public JsonElement? OnLayoutChange { get; set; }
+    [Parameter] public string? Transition { get; set; }
+    [Parameter] public double? TransitionDuration { get; set; }
+    [Parameter] public string? TransitionEasing { get; set; }
+    [Parameter] public double? TransitionMaxItems { get; set; }
+    [Parameter] public JsonElement? OnTransitionStart { get; set; }
+    [Parameter] public JsonElement? OnTransitionEnd { get; set; }
+    [Parameter] public bool? PreserveFocus { get; set; }
+    [Parameter] public string? ScrollAnchor { get; set; }
+    [Parameter] public string? ResponsiveMode { get; set; }
+    [Parameter] public double? MinItemWidth { get; set; }
+    [Parameter] public double? MaxColumns { get; set; }
+    [Parameter] public JsonElement? OnColumnsChange { get; set; }
+    [Parameter] public JsonElement? Breakpoints { get; set; }
+    [Parameter] public string? BreakpointBasis { get; set; }
+    [Parameter] public JsonElement? OnBreakpointChange { get; set; }
+    [Parameter] public string? ActiveBreakpoint { get; set; }
+    [Parameter] public string? TableReflow { get; set; }
+    [Parameter] public double? ReflowBelow { get; set; }
+    [Parameter] public double? TableWidth { get; set; }
+    [Parameter] public bool? StickyHeader { get; set; }
+    [Parameter] public bool? StickyFooter { get; set; }
+    [Parameter] public double? StickyOffset { get; set; }
+    [Parameter] public string? ScrollContainer { get; set; }
+    [Parameter] public JsonElement? HeaderTemplate { get; set; }
+    [Parameter] public JsonElement? FooterTemplate { get; set; }
+    [Parameter] public JsonElement? Slots { get; set; }
+    [Parameter] public string? SearchText { get; set; }
+    [Parameter] public bool? Searchable { get; set; }
+    [Parameter] public string? SearchPlaceholder { get; set; }
+    [Parameter] public bool? SearchCaseSensitive { get; set; }
+    [Parameter] public string? SearchSensitivity { get; set; }
+    [Parameter] public double? SearchDebounceMs { get; set; }
+    [Parameter] public double? SearchMinLength { get; set; }
+    [Parameter] public bool? SearchOnEnter { get; set; }
+    [Parameter] public double? MaxSortLevels { get; set; }
+    [Parameter] public bool? ShowSortDirection { get; set; }
+    [Parameter] public bool? SortMenuOpen { get; set; }
+    [Parameter] public JsonElement? OnSortChange { get; set; }
+    [Parameter] public JsonElement? FilterExpression { get; set; }
+    [Parameter] public JsonElement? SerializeFilter { get; set; }
+    [Parameter] public double? FilterDebounce { get; set; }
+    [Parameter] public bool? Optimistic { get; set; }
+    [Parameter] public JsonElement? Layout { get; set; }
+    [Parameter] public double? GridColumns { get; set; }
+    [Parameter] public JsonElement? CardTemplate { get; set; }
+    [Parameter] public JsonElement? RowColumns { get; set; }
+    [Parameter] public bool? ShowRowHeader { get; set; }
+    [Parameter] public double? StripItemWidth { get; set; }
+    [Parameter] public string? Snap { get; set; }
+    [Parameter] public bool? ShowStripControls { get; set; }
+    [Parameter] public JsonElement? OnStripScroll { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public JsonElement? DensityTokens { get; set; }
+    [Parameter] public string? MediaField { get; set; }
+    [Parameter] public string? MediaAltField { get; set; }
+    [Parameter] public JsonElement? MediaAspectRatio { get; set; }
+    [Parameter] public string? MediaFit { get; set; }
+    [Parameter] public bool? MediaLazy { get; set; }
+    [Parameter] public string? MediaFallbackSrc { get; set; }
+    [Parameter] public JsonElement? MediaPlaceholderTemplate { get; set; }
+    [Parameter] public JsonElement? MediaFallbackTemplate { get; set; }
+    [Parameter] public JsonElement? ImageError { get; set; }
+    [Parameter] public string? MediaRootMargin { get; set; }
+    [Parameter] public JsonElement? ImageLoad { get; set; }
+    [Parameter] public JsonElement? MediaFocalPoint { get; set; }
+    [Parameter] public string? MediaPlaceholder { get; set; }
+    [Parameter] public bool? ForceMediaRatio { get; set; }
+    [Parameter] public bool? LayoutSwitcher { get; set; }
+    [Parameter] public JsonElement? LayoutModes { get; set; }
     [Parameter] public JsonElement? IndexBar { get; set; }
     [Parameter] public JsonElement? ItemInteractive { get; set; }
     [Parameter] public JsonElement? ReorderOptions { get; set; }
@@ -99,223 +236,86 @@ public partial class WarDataView : IAsyncDisposable
     [Parameter] public bool? MultiSort { get; set; }
     [Parameter] public JsonElement? Comparators { get; set; }
     [Parameter] public JsonElement? Collation { get; set; }
-    [Parameter] public double? MaxSortLevels { get; set; }
-    [Parameter] public bool? ShowSortDirection { get; set; }
-    [Parameter] public bool? SortMenuOpen { get; set; }
-    [Parameter] public JsonElement? OnSortChange { get; set; }
-    [Parameter] public JsonElement? FilterExpression { get; set; }
-    [Parameter] public JsonElement? SerializeFilter { get; set; }
-    [Parameter] public double? FilterDebounce { get; set; }
-    [Parameter] public bool? Optimistic { get; set; }
-    [Parameter] public JsonElement? Layout { get; set; }
-    [Parameter] public double? GridColumns { get; set; }
-    [Parameter] public JsonElement? CardTemplate { get; set; }
-    [Parameter] public JsonElement? RowColumns { get; set; }
-    [Parameter] public bool? ShowRowHeader { get; set; }
-    [Parameter] public double? StripItemWidth { get; set; }
-    [Parameter] public string? Snap { get; set; }
-    [Parameter] public bool? ShowStripControls { get; set; }
-    [Parameter] public JsonElement? OnStripScroll { get; set; }
-    [Parameter] public string? Density { get; set; }
-    [Parameter] public JsonElement? DensityTokens { get; set; }
-    [Parameter] public string? MediaField { get; set; }
-    [Parameter] public string? MediaAltField { get; set; }
-    [Parameter] public JsonElement? MediaAspectRatio { get; set; }
-    [Parameter] public string? MediaFit { get; set; }
-    [Parameter] public bool? MediaLazy { get; set; }
-    [Parameter] public string? MediaFallbackSrc { get; set; }
-    [Parameter] public JsonElement? MediaPlaceholderTemplate { get; set; }
-    [Parameter] public JsonElement? MediaFallbackTemplate { get; set; }
-    [Parameter] public JsonElement? ImageError { get; set; }
-    [Parameter] public string? MediaRootMargin { get; set; }
-    [Parameter] public JsonElement? ImageLoad { get; set; }
-    [Parameter] public JsonElement? MediaFocalPoint { get; set; }
-    [Parameter] public string? MediaPlaceholder { get; set; }
-    [Parameter] public bool? ForceMediaRatio { get; set; }
-    [Parameter] public bool? LayoutSwitcher { get; set; }
-    [Parameter] public JsonElement? LayoutModes { get; set; }
-    [Parameter] public string? LayoutSwitcherPosition { get; set; }
-    [Parameter] public JsonElement? OnLayoutChange { get; set; }
-    [Parameter] public string? Transition { get; set; }
-    [Parameter] public double? TransitionDuration { get; set; }
-    [Parameter] public string? TransitionEasing { get; set; }
-    [Parameter] public double? TransitionMaxItems { get; set; }
-    [Parameter] public JsonElement? OnTransitionStart { get; set; }
-    [Parameter] public JsonElement? OnTransitionEnd { get; set; }
-    [Parameter] public bool? PreserveFocus { get; set; }
-    [Parameter] public string? ScrollAnchor { get; set; }
-    [Parameter] public string? ResponsiveMode { get; set; }
-    [Parameter] public double? MinItemWidth { get; set; }
-    [Parameter] public double? MaxColumns { get; set; }
-    [Parameter] public JsonElement? OnColumnsChange { get; set; }
-    [Parameter] public JsonElement? Breakpoints { get; set; }
-    [Parameter] public string? BreakpointBasis { get; set; }
-    [Parameter] public JsonElement? OnBreakpointChange { get; set; }
-    [Parameter] public string? ActiveBreakpoint { get; set; }
-    [Parameter] public string? TableReflow { get; set; }
-    [Parameter] public double? ReflowBelow { get; set; }
-    [Parameter] public double? TableWidth { get; set; }
-    [Parameter] public bool? StickyHeader { get; set; }
-    [Parameter] public bool? StickyFooter { get; set; }
-    [Parameter] public double? StickyOffset { get; set; }
-    [Parameter] public string? ScrollContainer { get; set; }
-    [Parameter] public JsonElement? HeaderTemplate { get; set; }
-    [Parameter] public JsonElement? FooterTemplate { get; set; }
-    [Parameter] public JsonElement? Slots { get; set; }
-    [Parameter] public string? SearchText { get; set; }
-    [Parameter] public bool? Searchable { get; set; }
-    [Parameter] public string? SearchPlaceholder { get; set; }
-    [Parameter] public bool? SearchCaseSensitive { get; set; }
-    [Parameter] public string? SearchSensitivity { get; set; }
-    [Parameter] public double? SearchDebounceMs { get; set; }
-    [Parameter] public double? SearchMinLength { get; set; }
-    [Parameter] public bool? SearchOnEnter { get; set; }
-    [Parameter] public JsonElement? SearchFields { get; set; }
-    [Parameter] public bool? SearchScopeSelector { get; set; }
-    [Parameter] public string? SearchScope { get; set; }
-    [Parameter] public JsonElement? OnSearchInput { get; set; }
-    [Parameter] public JsonElement? OnSearchChange { get; set; }
-    [Parameter] public JsonElement? OnSearchScopeChange { get; set; }
-    [Parameter] public JsonElement? Fuzzy { get; set; }
-    [Parameter] public bool? HighlightMatches { get; set; }
-    [Parameter] public JsonElement? Facets { get; set; }
-    [Parameter] public JsonElement? FacetState { get; set; }
-    [Parameter] public JsonElement? Now { get; set; }
-    [Parameter] public JsonElement? OnFilterChange { get; set; }
-    [Parameter] public string? Mode { get; set; }
-    [Parameter] public JsonElement? DataSource { get; set; }
-    [Parameter] public JsonElement? ServerCapabilities { get; set; }
-    [Parameter] public JsonElement? OnQueryError { get; set; }
-    [Parameter] public bool? RequestFacetCounts { get; set; }
-    [Parameter] public JsonElement? OnFacetCountsChange { get; set; }
-    [Parameter] public bool? FacetCountsLoading { get; set; }
-    [Parameter] public JsonElement? Presets { get; set; }
-    [Parameter] public JsonElement? PresetStorage { get; set; }
-    [Parameter] public JsonElement? PresetScope { get; set; }
-    [Parameter] public string? DefaultPresetId { get; set; }
-    [Parameter] public JsonElement? OnPresetChange { get; set; }
-    [Parameter] public JsonElement? UrlSync { get; set; }
-    [Parameter] public JsonElement? OnQueryStateChange { get; set; }
-    [Parameter] public bool? ShowFilterChips { get; set; }
-    [Parameter] public string? ChipGrouping { get; set; }
-    [Parameter] public JsonElement? ChipFormatter { get; set; }
-    [Parameter] public JsonElement? OnChipRemove { get; set; }
-    [Parameter] public bool? ShowClearAll { get; set; }
-    [Parameter] public JsonElement? ClearAllScope { get; set; }
-    [Parameter] public bool? ConfirmClearAll { get; set; }
-    [Parameter] public JsonElement? DefaultFilters { get; set; }
-    [Parameter] public JsonElement? OnClearAll { get; set; }
-    [Parameter] public string? ExpressionCombineMode { get; set; }
-    [Parameter] public JsonElement? Operators { get; set; }
-    [Parameter] public string? ToolbarPosition { get; set; }
-    [Parameter] public JsonElement? LayoutTemplates { get; set; }
-    [Parameter] public JsonElement? FieldMap { get; set; }
-    [Parameter] public JsonElement? Templates { get; set; }
-    [Parameter] public JsonElement? ItemClass { get; set; }
-    [Parameter] public JsonElement? ItemStyle { get; set; }
-    [Parameter] public JsonElement? ItemRendered { get; set; }
-    [Parameter] public JsonElement? ItemUpdated { get; set; }
-    [Parameter] public JsonElement? ItemRemoved { get; set; }
-    [Parameter] public JsonElement? ViewRendered { get; set; }
-    [Parameter] public JsonElement? Highlight { get; set; }
-    [Parameter] public JsonElement? SelectionMode { get; set; }
-    [Parameter] public JsonElement? Sanitizer { get; set; }
-    [Parameter] public bool? AllowUnsafeHtml { get; set; }
-    [Parameter] public string? Locale { get; set; }
-    [Parameter] public JsonElement? ResponsiveTemplates { get; set; }
-    [Parameter] public bool? Virtual { get; set; }
-    [Parameter] public double? EstimatedItemSize { get; set; }
-    [Parameter] public JsonElement? ItemSizeChange { get; set; }
-    [Parameter] public JsonElement? TemplateSelector { get; set; }
-    [Parameter] public string? FallbackTemplateKey { get; set; }
-    [Parameter] public bool? PersistLayout { get; set; }
-    [Parameter] public string? PersistKey { get; set; }
-    [Parameter] public JsonElement? PersistFields { get; set; }
-    [Parameter] public JsonElement? StorageAdapter { get; set; }
-    [Parameter] public string? DeviceProfiles { get; set; }
-    [Parameter] public bool? PointerAdaptive { get; set; }
-    [Parameter] public bool? CoarsePointerSafeguard { get; set; }
-    [Parameter] public string? HoverActions { get; set; }
-    [Parameter] public string? Gap { get; set; }
-    [Parameter] public string? RowGap { get; set; }
-    [Parameter] public string? ColumnGap { get; set; }
-    [Parameter] public string? MasonryOrder { get; set; }
-    [Parameter] public JsonElement? OnLayoutComplete { get; set; }
-    [Parameter] public bool? StripAtStart { get; set; }
-    [Parameter] public bool? StripAtEnd { get; set; }
-    [Parameter] public JsonElement? CompactSlots { get; set; }
-    [Parameter] public JsonElement? DenseSlots { get; set; }
-    [Parameter] public bool? EqualHeightRows { get; set; }
-    [Parameter] public JsonElement? GroupDescriptors { get; set; }
-    [Parameter] public JsonElement? ExpandedGroupKeys { get; set; }
-    [Parameter] public JsonElement? OnDataChange { get; set; }
-    [Parameter] public JsonElement? OnLoadStateChange { get; set; }
-    [Parameter] public JsonElement? OnDuplicateKey { get; set; }
-    [Parameter] public JsonElement? OnError { get; set; }
-    [Parameter] public JsonElement? OnRowsRendered { get; set; }
-    [Parameter] public JsonElement? OnItemsChanged { get; set; }
-    [Parameter] public JsonElement? OnStreamComplete { get; set; }
-    [Parameter] public JsonElement? OnStreamError { get; set; }
-    [Parameter] public JsonElement? OnRequestCancelled { get; set; }
-    [Parameter] public JsonElement? OnRetry { get; set; }
-    [Parameter] public JsonElement? OnPoll { get; set; }
-    [Parameter] public JsonElement? OnCacheHit { get; set; }
-    [Parameter] public JsonElement? OnMutationPending { get; set; }
-    [Parameter] public JsonElement? OnMutationCommit { get; set; }
-    [Parameter] public JsonElement? OnMutationRollback { get; set; }
-    [Parameter] public JsonElement? OnItemClick { get; set; }
-    [Parameter] public JsonElement? OnGroupExpand { get; set; }
-    [Parameter] public JsonElement? OnPageChange { get; set; }
-    [Parameter] public JsonElement? OnQueryChange { get; set; }
-    [Parameter] public JsonElement? Data { get; set; }
-    [Parameter] public JsonElement? AnchorKey { get; set; }
-    [Parameter] public string? SearchDraft { get; set; }
-    [Parameter] public JsonElement? ServerFacets { get; set; }
-    [Parameter] public string? ActivePresetId { get; set; }
-    [Parameter] public string? PresetError { get; set; }
-    [Parameter] public bool? PresetSaving { get; set; }
-    [Parameter] public double? FacetTick { get; set; }
+    [Parameter] public string? KeyField { get; set; }
+    [Parameter] public JsonElement? KeyFn { get; set; }
+    [Parameter] public JsonElement? Columns { get; set; }
+    [Parameter] public JsonElement? ItemTemplate { get; set; }
+    [Parameter] public JsonElement? SelectedKeys { get; set; }
+    [Parameter] public JsonElement? Filter { get; set; }
+    [Parameter] public JsonElement? Compare { get; set; }
+    [Parameter] public bool? AutoLoad { get; set; }
+    [Parameter] public JsonElement? NoResultsTemplate { get; set; }
+    [Parameter] public JsonElement? LoadingTemplate { get; set; }
+    [Parameter] public JsonElement? SkeletonTemplate { get; set; }
+    [Parameter] public JsonElement? LayoutSkeletonTemplates { get; set; }
+    [Parameter] public JsonElement? SkeletonCount { get; set; }
+    [Parameter] public string? SkeletonAnimation { get; set; }
+    [Parameter] public double? LoadingDelay { get; set; }
+    [Parameter] public JsonElement? ErrorTemplate { get; set; }
+    [Parameter] public JsonElement? RefreshIndicator { get; set; }
+    [Parameter] public bool? KeepDataOnError { get; set; }
+    [Parameter] public JsonElement? SeparatorTemplate { get; set; }
+    [Parameter] public bool? ShowSeparators { get; set; }
+    [Parameter] public JsonElement? GroupBy { get; set; }
+    [Parameter] public JsonElement? GroupHeaderTemplate { get; set; }
+    [Parameter] public JsonElement? GroupHeaderLabel { get; set; }
+    [Parameter] public JsonElement? GroupKeyEquals { get; set; }
+    [Parameter] public JsonElement? MaxGroupDepth { get; set; }
+    [Parameter] public double? GroupIndent { get; set; }
+    [Parameter] public JsonElement? GroupOptions { get; set; }
+    [Parameter] public JsonElement? Virtualization { get; set; }
+    [Parameter] public JsonElement? KeyboardNavigation { get; set; }
+    [Parameter] public JsonElement? ScrollRestoration { get; set; }
+    [Parameter] public JsonElement? SelectionOptions { get; set; }
+    [Parameter] public JsonElement? Editing { get; set; }
+    [Parameter] public JsonElement? Reorderable { get; set; }
+    [Parameter] public JsonElement? A11y { get; set; }
+    [Parameter] public string? A11yRole { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? Formatting { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public JsonElement? StateOptions { get; set; }
 
 
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
-        ["keyField"] = KeyField,
-        ["auto-load"] = AutoLoad,
-        ["skeleton-animation"] = SkeletonAnimation,
-        ["loading-delay"] = LoadingDelay,
-        ["keepDataOnError"] = KeepDataOnError,
-        ["show-separators"] = ShowSeparators,
-        ["group-indent"] = GroupIndent,
-        ["a11y-role"] = A11yRole,
-        ["preserveScroll"] = PreserveScroll,
-        ["polling-interval"] = PollingInterval,
-        ["pause-when-hidden"] = PauseWhenHidden,
-        ["page-size"] = PageSize,
-        ["page-index"] = PageIndex,
-        ["sort-dropdown-label"] = SortDropdownLabel,
-        ["show-unsorted"] = ShowUnsorted,
-        ["multi-sort"] = MultiSort,
-        ["max-sort-levels"] = MaxSortLevels,
-        ["show-sort-direction"] = ShowSortDirection,
-        ["sortMenuOpen"] = SortMenuOpen,
-        ["filter-debounce"] = FilterDebounce,
-        ["optimistic"] = Optimistic,
-        ["grid-columns"] = GridColumns,
-        ["show-row-header"] = ShowRowHeader,
-        ["strip-item-width"] = StripItemWidth,
-        ["snap"] = Snap,
-        ["show-strip-controls"] = ShowStripControls,
-        ["density"] = Density,
-        ["media-field"] = MediaField,
-        ["media-alt-field"] = MediaAltField,
-        ["media-fit"] = MediaFit,
-        ["media-lazy"] = MediaLazy,
-        ["media-fallback-src"] = MediaFallbackSrc,
-        ["media-root-margin"] = MediaRootMargin,
-        ["media-placeholder"] = MediaPlaceholder,
-        ["force-media-ratio"] = ForceMediaRatio,
-        ["layout-switcher"] = LayoutSwitcher,
+        ["pointer-adaptive"] = PointerAdaptive,
+        ["coarse-pointer-safeguard"] = CoarsePointerSafeguard,
+        ["hover-actions"] = HoverActions,
+        ["gap"] = Gap,
+        ["row-gap"] = RowGap,
+        ["column-gap"] = ColumnGap,
+        ["masonry-order"] = MasonryOrder,
+        ["stripAtStart"] = StripAtStart,
+        ["stripAtEnd"] = StripAtEnd,
+        ["equal-height-rows"] = EqualHeightRows,
+        ["show-clear-all"] = ShowClearAll,
+        ["confirm-clear-all"] = ConfirmClearAll,
+        ["expression-combine-mode"] = ExpressionCombineMode,
+        ["toolbar-position"] = ToolbarPosition,
+        ["allow-unsafe-html"] = AllowUnsafeHtml,
+        ["locale"] = Locale,
+        ["virtual"] = Virtual,
+        ["estimated-item-size"] = EstimatedItemSize,
+        ["fallback-template-key"] = FallbackTemplateKey,
+        ["persist-layout"] = PersistLayout,
+        ["persist-key"] = PersistKey,
+        ["device-profiles"] = DeviceProfiles,
+        ["searchDraft"] = SearchDraft,
+        ["search-scope-selector"] = SearchScopeSelector,
+        ["search-scope"] = SearchScope,
+        ["highlight-matches"] = HighlightMatches,
+        ["mode"] = Mode,
+        ["request-facet-counts"] = RequestFacetCounts,
+        ["facetCountsLoading"] = FacetCountsLoading,
+        ["default-preset-id"] = DefaultPresetId,
+        ["show-filter-chips"] = ShowFilterChips,
+        ["chip-grouping"] = ChipGrouping,
+        ["activePresetId"] = ActivePresetId,
+        ["presetError"] = PresetError,
+        ["presetSaving"] = PresetSaving,
+        ["facetTick"] = FacetTick,
         ["layout-switcher-position"] = LayoutSwitcherPosition,
         ["transition"] = Transition,
         ["transition-duration"] = TransitionDuration,
@@ -342,42 +342,42 @@ public partial class WarDataView : IAsyncDisposable
         ["search-debounce-ms"] = SearchDebounceMs,
         ["search-min-length"] = SearchMinLength,
         ["search-on-enter"] = SearchOnEnter,
-        ["search-scope-selector"] = SearchScopeSelector,
-        ["search-scope"] = SearchScope,
-        ["highlight-matches"] = HighlightMatches,
-        ["mode"] = Mode,
-        ["request-facet-counts"] = RequestFacetCounts,
-        ["facetCountsLoading"] = FacetCountsLoading,
-        ["default-preset-id"] = DefaultPresetId,
-        ["show-filter-chips"] = ShowFilterChips,
-        ["chip-grouping"] = ChipGrouping,
-        ["show-clear-all"] = ShowClearAll,
-        ["confirm-clear-all"] = ConfirmClearAll,
-        ["expression-combine-mode"] = ExpressionCombineMode,
-        ["toolbar-position"] = ToolbarPosition,
-        ["allow-unsafe-html"] = AllowUnsafeHtml,
-        ["locale"] = Locale,
-        ["virtual"] = Virtual,
-        ["estimated-item-size"] = EstimatedItemSize,
-        ["fallback-template-key"] = FallbackTemplateKey,
-        ["persist-layout"] = PersistLayout,
-        ["persist-key"] = PersistKey,
-        ["device-profiles"] = DeviceProfiles,
-        ["pointer-adaptive"] = PointerAdaptive,
-        ["coarse-pointer-safeguard"] = CoarsePointerSafeguard,
-        ["hover-actions"] = HoverActions,
-        ["gap"] = Gap,
-        ["row-gap"] = RowGap,
-        ["column-gap"] = ColumnGap,
-        ["masonry-order"] = MasonryOrder,
-        ["stripAtStart"] = StripAtStart,
-        ["stripAtEnd"] = StripAtEnd,
-        ["equal-height-rows"] = EqualHeightRows,
-        ["searchDraft"] = SearchDraft,
-        ["activePresetId"] = ActivePresetId,
-        ["presetError"] = PresetError,
-        ["presetSaving"] = PresetSaving,
-        ["facetTick"] = FacetTick,
+        ["max-sort-levels"] = MaxSortLevels,
+        ["show-sort-direction"] = ShowSortDirection,
+        ["sortMenuOpen"] = SortMenuOpen,
+        ["filter-debounce"] = FilterDebounce,
+        ["optimistic"] = Optimistic,
+        ["grid-columns"] = GridColumns,
+        ["show-row-header"] = ShowRowHeader,
+        ["strip-item-width"] = StripItemWidth,
+        ["snap"] = Snap,
+        ["show-strip-controls"] = ShowStripControls,
+        ["density"] = Density,
+        ["media-field"] = MediaField,
+        ["media-alt-field"] = MediaAltField,
+        ["media-fit"] = MediaFit,
+        ["media-lazy"] = MediaLazy,
+        ["media-fallback-src"] = MediaFallbackSrc,
+        ["media-root-margin"] = MediaRootMargin,
+        ["media-placeholder"] = MediaPlaceholder,
+        ["force-media-ratio"] = ForceMediaRatio,
+        ["layout-switcher"] = LayoutSwitcher,
+        ["preserveScroll"] = PreserveScroll,
+        ["polling-interval"] = PollingInterval,
+        ["pause-when-hidden"] = PauseWhenHidden,
+        ["page-size"] = PageSize,
+        ["page-index"] = PageIndex,
+        ["sort-dropdown-label"] = SortDropdownLabel,
+        ["show-unsorted"] = ShowUnsorted,
+        ["multi-sort"] = MultiSort,
+        ["keyField"] = KeyField,
+        ["auto-load"] = AutoLoad,
+        ["skeleton-animation"] = SkeletonAnimation,
+        ["loading-delay"] = LoadingDelay,
+        ["keepDataOnError"] = KeepDataOnError,
+        ["show-separators"] = ShowSeparators,
+        ["group-indent"] = GroupIndent,
+        ["a11y-role"] = A11yRole,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -395,46 +395,183 @@ public partial class WarDataView : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["keyField"] = KeyField,
-            ["keyFn"] = KeyFn,
-            ["columns"] = Columns,
-            ["itemTemplate"] = ItemTemplate,
-            ["selectedKeys"] = SelectedKeys,
-            ["filter"] = Filter,
-            ["compare"] = Compare,
-            ["autoLoad"] = AutoLoad,
             ["emptyTemplate"] = EmptyTemplate,
-            ["noResultsTemplate"] = NoResultsTemplate,
-            ["loadingTemplate"] = LoadingTemplate,
-            ["skeletonTemplate"] = SkeletonTemplate,
-            ["layoutSkeletonTemplates"] = LayoutSkeletonTemplates,
-            ["skeletonCount"] = SkeletonCount,
-            ["skeletonAnimation"] = SkeletonAnimation,
-            ["loadingDelay"] = LoadingDelay,
-            ["errorTemplate"] = ErrorTemplate,
-            ["refreshIndicator"] = RefreshIndicator,
-            ["keepDataOnError"] = KeepDataOnError,
-            ["separatorTemplate"] = SeparatorTemplate,
-            ["showSeparators"] = ShowSeparators,
-            ["groupBy"] = GroupBy,
-            ["groupHeaderTemplate"] = GroupHeaderTemplate,
-            ["groupHeaderLabel"] = GroupHeaderLabel,
-            ["groupKeyEquals"] = GroupKeyEquals,
-            ["maxGroupDepth"] = MaxGroupDepth,
-            ["groupIndent"] = GroupIndent,
-            ["groupOptions"] = GroupOptions,
-            ["virtualization"] = Virtualization,
-            ["keyboardNavigation"] = KeyboardNavigation,
-            ["scrollRestoration"] = ScrollRestoration,
-            ["selectionOptions"] = SelectionOptions,
-            ["editing"] = Editing,
-            ["reorderable"] = Reorderable,
-            ["a11y"] = A11y,
-            ["a11yRole"] = A11yRole,
-            ["messages"] = Messages,
-            ["formatting"] = Formatting,
-            ["theme"] = Theme,
-            ["stateOptions"] = StateOptions,
+            ["anchorKey"] = AnchorKey,
+            ["data"] = Data,
+            ["pointerAdaptive"] = PointerAdaptive,
+            ["coarsePointerSafeguard"] = CoarsePointerSafeguard,
+            ["hoverActions"] = HoverActions,
+            ["gap"] = Gap,
+            ["rowGap"] = RowGap,
+            ["columnGap"] = ColumnGap,
+            ["masonryOrder"] = MasonryOrder,
+            ["onLayoutComplete"] = OnLayoutComplete,
+            ["stripAtStart"] = StripAtStart,
+            ["stripAtEnd"] = StripAtEnd,
+            ["compactSlots"] = CompactSlots,
+            ["denseSlots"] = DenseSlots,
+            ["equalHeightRows"] = EqualHeightRows,
+            ["groupDescriptors"] = GroupDescriptors,
+            ["expandedGroupKeys"] = ExpandedGroupKeys,
+            ["onDataChange"] = OnDataChange,
+            ["onLoadStateChange"] = OnLoadStateChange,
+            ["onDuplicateKey"] = OnDuplicateKey,
+            ["onError"] = OnError,
+            ["onRowsRendered"] = OnRowsRendered,
+            ["onItemsChanged"] = OnItemsChanged,
+            ["onStreamComplete"] = OnStreamComplete,
+            ["onStreamError"] = OnStreamError,
+            ["onRequestCancelled"] = OnRequestCancelled,
+            ["onRetry"] = OnRetry,
+            ["onPoll"] = OnPoll,
+            ["onCacheHit"] = OnCacheHit,
+            ["onMutationPending"] = OnMutationPending,
+            ["onMutationCommit"] = OnMutationCommit,
+            ["onMutationRollback"] = OnMutationRollback,
+            ["onItemClick"] = OnItemClick,
+            ["onGroupExpand"] = OnGroupExpand,
+            ["onPageChange"] = OnPageChange,
+            ["onQueryChange"] = OnQueryChange,
+            ["showClearAll"] = ShowClearAll,
+            ["clearAllScope"] = ClearAllScope,
+            ["confirmClearAll"] = ConfirmClearAll,
+            ["defaultFilters"] = DefaultFilters,
+            ["onClearAll"] = OnClearAll,
+            ["expressionCombineMode"] = ExpressionCombineMode,
+            ["operators"] = Operators,
+            ["toolbarPosition"] = ToolbarPosition,
+            ["layoutTemplates"] = LayoutTemplates,
+            ["fieldMap"] = FieldMap,
+            ["templates"] = Templates,
+            ["itemClass"] = ItemClass,
+            ["itemStyle"] = ItemStyle,
+            ["itemRendered"] = ItemRendered,
+            ["itemUpdated"] = ItemUpdated,
+            ["itemRemoved"] = ItemRemoved,
+            ["viewRendered"] = ViewRendered,
+            ["highlight"] = Highlight,
+            ["selectionMode"] = SelectionMode,
+            ["sanitizer"] = Sanitizer,
+            ["allowUnsafeHtml"] = AllowUnsafeHtml,
+            ["locale"] = Locale,
+            ["responsiveTemplates"] = ResponsiveTemplates,
+            ["virtual"] = Virtual,
+            ["estimatedItemSize"] = EstimatedItemSize,
+            ["itemSizeChange"] = ItemSizeChange,
+            ["templateSelector"] = TemplateSelector,
+            ["fallbackTemplateKey"] = FallbackTemplateKey,
+            ["persistLayout"] = PersistLayout,
+            ["persistKey"] = PersistKey,
+            ["persistFields"] = PersistFields,
+            ["storageAdapter"] = StorageAdapter,
+            ["deviceProfiles"] = DeviceProfiles,
+            ["searchDraft"] = SearchDraft,
+            ["searchFields"] = SearchFields,
+            ["searchScopeSelector"] = SearchScopeSelector,
+            ["searchScope"] = SearchScope,
+            ["onSearchInput"] = OnSearchInput,
+            ["onSearchChange"] = OnSearchChange,
+            ["onSearchScopeChange"] = OnSearchScopeChange,
+            ["fuzzy"] = Fuzzy,
+            ["highlightMatches"] = HighlightMatches,
+            ["facets"] = Facets,
+            ["facetState"] = FacetState,
+            ["now"] = Now,
+            ["onFilterChange"] = OnFilterChange,
+            ["mode"] = Mode,
+            ["dataSource"] = DataSource,
+            ["serverCapabilities"] = ServerCapabilities,
+            ["onQueryError"] = OnQueryError,
+            ["requestFacetCounts"] = RequestFacetCounts,
+            ["onFacetCountsChange"] = OnFacetCountsChange,
+            ["facetCountsLoading"] = FacetCountsLoading,
+            ["presets"] = Presets,
+            ["presetStorage"] = PresetStorage,
+            ["presetScope"] = PresetScope,
+            ["defaultPresetId"] = DefaultPresetId,
+            ["onPresetChange"] = OnPresetChange,
+            ["urlSync"] = UrlSync,
+            ["onQueryStateChange"] = OnQueryStateChange,
+            ["showFilterChips"] = ShowFilterChips,
+            ["chipGrouping"] = ChipGrouping,
+            ["chipFormatter"] = ChipFormatter,
+            ["onChipRemove"] = OnChipRemove,
+            ["serverFacets"] = ServerFacets,
+            ["activePresetId"] = ActivePresetId,
+            ["presetError"] = PresetError,
+            ["presetSaving"] = PresetSaving,
+            ["facetTick"] = FacetTick,
+            ["layoutSwitcherPosition"] = LayoutSwitcherPosition,
+            ["onLayoutChange"] = OnLayoutChange,
+            ["transition"] = Transition,
+            ["transitionDuration"] = TransitionDuration,
+            ["transitionEasing"] = TransitionEasing,
+            ["transitionMaxItems"] = TransitionMaxItems,
+            ["onTransitionStart"] = OnTransitionStart,
+            ["onTransitionEnd"] = OnTransitionEnd,
+            ["preserveFocus"] = PreserveFocus,
+            ["scrollAnchor"] = ScrollAnchor,
+            ["responsiveMode"] = ResponsiveMode,
+            ["minItemWidth"] = MinItemWidth,
+            ["maxColumns"] = MaxColumns,
+            ["onColumnsChange"] = OnColumnsChange,
+            ["breakpoints"] = Breakpoints,
+            ["breakpointBasis"] = BreakpointBasis,
+            ["onBreakpointChange"] = OnBreakpointChange,
+            ["activeBreakpoint"] = ActiveBreakpoint,
+            ["tableReflow"] = TableReflow,
+            ["reflowBelow"] = ReflowBelow,
+            ["tableWidth"] = TableWidth,
+            ["stickyHeader"] = StickyHeader,
+            ["stickyFooter"] = StickyFooter,
+            ["stickyOffset"] = StickyOffset,
+            ["scrollContainer"] = ScrollContainer,
+            ["headerTemplate"] = HeaderTemplate,
+            ["footerTemplate"] = FooterTemplate,
+            ["slots"] = Slots,
+            ["searchText"] = SearchText,
+            ["searchable"] = Searchable,
+            ["searchPlaceholder"] = SearchPlaceholder,
+            ["searchCaseSensitive"] = SearchCaseSensitive,
+            ["searchSensitivity"] = SearchSensitivity,
+            ["searchDebounceMs"] = SearchDebounceMs,
+            ["searchMinLength"] = SearchMinLength,
+            ["searchOnEnter"] = SearchOnEnter,
+            ["maxSortLevels"] = MaxSortLevels,
+            ["showSortDirection"] = ShowSortDirection,
+            ["sortMenuOpen"] = SortMenuOpen,
+            ["onSortChange"] = OnSortChange,
+            ["filterExpression"] = FilterExpression,
+            ["serializeFilter"] = SerializeFilter,
+            ["filterDebounce"] = FilterDebounce,
+            ["optimistic"] = Optimistic,
+            ["layout"] = Layout,
+            ["gridColumns"] = GridColumns,
+            ["cardTemplate"] = CardTemplate,
+            ["rowColumns"] = RowColumns,
+            ["showRowHeader"] = ShowRowHeader,
+            ["stripItemWidth"] = StripItemWidth,
+            ["snap"] = Snap,
+            ["showStripControls"] = ShowStripControls,
+            ["onStripScroll"] = OnStripScroll,
+            ["density"] = Density,
+            ["densityTokens"] = DensityTokens,
+            ["mediaField"] = MediaField,
+            ["mediaAltField"] = MediaAltField,
+            ["mediaAspectRatio"] = MediaAspectRatio,
+            ["mediaFit"] = MediaFit,
+            ["mediaLazy"] = MediaLazy,
+            ["mediaFallbackSrc"] = MediaFallbackSrc,
+            ["mediaPlaceholderTemplate"] = MediaPlaceholderTemplate,
+            ["mediaFallbackTemplate"] = MediaFallbackTemplate,
+            ["imageError"] = ImageError,
+            ["mediaRootMargin"] = MediaRootMargin,
+            ["imageLoad"] = ImageLoad,
+            ["mediaFocalPoint"] = MediaFocalPoint,
+            ["mediaPlaceholder"] = MediaPlaceholder,
+            ["forceMediaRatio"] = ForceMediaRatio,
+            ["layoutSwitcher"] = LayoutSwitcher,
+            ["layoutModes"] = LayoutModes,
             ["indexBar"] = IndexBar,
             ["itemInteractive"] = ItemInteractive,
             ["reorderOptions"] = ReorderOptions,
@@ -477,182 +614,45 @@ public partial class WarDataView : IAsyncDisposable
             ["multiSort"] = MultiSort,
             ["comparators"] = Comparators,
             ["collation"] = Collation,
-            ["maxSortLevels"] = MaxSortLevels,
-            ["showSortDirection"] = ShowSortDirection,
-            ["sortMenuOpen"] = SortMenuOpen,
-            ["onSortChange"] = OnSortChange,
-            ["filterExpression"] = FilterExpression,
-            ["serializeFilter"] = SerializeFilter,
-            ["filterDebounce"] = FilterDebounce,
-            ["optimistic"] = Optimistic,
-            ["layout"] = Layout,
-            ["gridColumns"] = GridColumns,
-            ["cardTemplate"] = CardTemplate,
-            ["rowColumns"] = RowColumns,
-            ["showRowHeader"] = ShowRowHeader,
-            ["stripItemWidth"] = StripItemWidth,
-            ["snap"] = Snap,
-            ["showStripControls"] = ShowStripControls,
-            ["onStripScroll"] = OnStripScroll,
-            ["density"] = Density,
-            ["densityTokens"] = DensityTokens,
-            ["mediaField"] = MediaField,
-            ["mediaAltField"] = MediaAltField,
-            ["mediaAspectRatio"] = MediaAspectRatio,
-            ["mediaFit"] = MediaFit,
-            ["mediaLazy"] = MediaLazy,
-            ["mediaFallbackSrc"] = MediaFallbackSrc,
-            ["mediaPlaceholderTemplate"] = MediaPlaceholderTemplate,
-            ["mediaFallbackTemplate"] = MediaFallbackTemplate,
-            ["imageError"] = ImageError,
-            ["mediaRootMargin"] = MediaRootMargin,
-            ["imageLoad"] = ImageLoad,
-            ["mediaFocalPoint"] = MediaFocalPoint,
-            ["mediaPlaceholder"] = MediaPlaceholder,
-            ["forceMediaRatio"] = ForceMediaRatio,
-            ["layoutSwitcher"] = LayoutSwitcher,
-            ["layoutModes"] = LayoutModes,
-            ["layoutSwitcherPosition"] = LayoutSwitcherPosition,
-            ["onLayoutChange"] = OnLayoutChange,
-            ["transition"] = Transition,
-            ["transitionDuration"] = TransitionDuration,
-            ["transitionEasing"] = TransitionEasing,
-            ["transitionMaxItems"] = TransitionMaxItems,
-            ["onTransitionStart"] = OnTransitionStart,
-            ["onTransitionEnd"] = OnTransitionEnd,
-            ["preserveFocus"] = PreserveFocus,
-            ["scrollAnchor"] = ScrollAnchor,
-            ["responsiveMode"] = ResponsiveMode,
-            ["minItemWidth"] = MinItemWidth,
-            ["maxColumns"] = MaxColumns,
-            ["onColumnsChange"] = OnColumnsChange,
-            ["breakpoints"] = Breakpoints,
-            ["breakpointBasis"] = BreakpointBasis,
-            ["onBreakpointChange"] = OnBreakpointChange,
-            ["activeBreakpoint"] = ActiveBreakpoint,
-            ["tableReflow"] = TableReflow,
-            ["reflowBelow"] = ReflowBelow,
-            ["tableWidth"] = TableWidth,
-            ["stickyHeader"] = StickyHeader,
-            ["stickyFooter"] = StickyFooter,
-            ["stickyOffset"] = StickyOffset,
-            ["scrollContainer"] = ScrollContainer,
-            ["headerTemplate"] = HeaderTemplate,
-            ["footerTemplate"] = FooterTemplate,
-            ["slots"] = Slots,
-            ["searchText"] = SearchText,
-            ["searchable"] = Searchable,
-            ["searchPlaceholder"] = SearchPlaceholder,
-            ["searchCaseSensitive"] = SearchCaseSensitive,
-            ["searchSensitivity"] = SearchSensitivity,
-            ["searchDebounceMs"] = SearchDebounceMs,
-            ["searchMinLength"] = SearchMinLength,
-            ["searchOnEnter"] = SearchOnEnter,
-            ["searchFields"] = SearchFields,
-            ["searchScopeSelector"] = SearchScopeSelector,
-            ["searchScope"] = SearchScope,
-            ["onSearchInput"] = OnSearchInput,
-            ["onSearchChange"] = OnSearchChange,
-            ["onSearchScopeChange"] = OnSearchScopeChange,
-            ["fuzzy"] = Fuzzy,
-            ["highlightMatches"] = HighlightMatches,
-            ["facets"] = Facets,
-            ["facetState"] = FacetState,
-            ["now"] = Now,
-            ["onFilterChange"] = OnFilterChange,
-            ["mode"] = Mode,
-            ["dataSource"] = DataSource,
-            ["serverCapabilities"] = ServerCapabilities,
-            ["onQueryError"] = OnQueryError,
-            ["requestFacetCounts"] = RequestFacetCounts,
-            ["onFacetCountsChange"] = OnFacetCountsChange,
-            ["facetCountsLoading"] = FacetCountsLoading,
-            ["presets"] = Presets,
-            ["presetStorage"] = PresetStorage,
-            ["presetScope"] = PresetScope,
-            ["defaultPresetId"] = DefaultPresetId,
-            ["onPresetChange"] = OnPresetChange,
-            ["urlSync"] = UrlSync,
-            ["onQueryStateChange"] = OnQueryStateChange,
-            ["showFilterChips"] = ShowFilterChips,
-            ["chipGrouping"] = ChipGrouping,
-            ["chipFormatter"] = ChipFormatter,
-            ["onChipRemove"] = OnChipRemove,
-            ["showClearAll"] = ShowClearAll,
-            ["clearAllScope"] = ClearAllScope,
-            ["confirmClearAll"] = ConfirmClearAll,
-            ["defaultFilters"] = DefaultFilters,
-            ["onClearAll"] = OnClearAll,
-            ["expressionCombineMode"] = ExpressionCombineMode,
-            ["operators"] = Operators,
-            ["toolbarPosition"] = ToolbarPosition,
-            ["layoutTemplates"] = LayoutTemplates,
-            ["fieldMap"] = FieldMap,
-            ["templates"] = Templates,
-            ["itemClass"] = ItemClass,
-            ["itemStyle"] = ItemStyle,
-            ["itemRendered"] = ItemRendered,
-            ["itemUpdated"] = ItemUpdated,
-            ["itemRemoved"] = ItemRemoved,
-            ["viewRendered"] = ViewRendered,
-            ["highlight"] = Highlight,
-            ["selectionMode"] = SelectionMode,
-            ["sanitizer"] = Sanitizer,
-            ["allowUnsafeHtml"] = AllowUnsafeHtml,
-            ["locale"] = Locale,
-            ["responsiveTemplates"] = ResponsiveTemplates,
-            ["virtual"] = Virtual,
-            ["estimatedItemSize"] = EstimatedItemSize,
-            ["itemSizeChange"] = ItemSizeChange,
-            ["templateSelector"] = TemplateSelector,
-            ["fallbackTemplateKey"] = FallbackTemplateKey,
-            ["persistLayout"] = PersistLayout,
-            ["persistKey"] = PersistKey,
-            ["persistFields"] = PersistFields,
-            ["storageAdapter"] = StorageAdapter,
-            ["deviceProfiles"] = DeviceProfiles,
-            ["pointerAdaptive"] = PointerAdaptive,
-            ["coarsePointerSafeguard"] = CoarsePointerSafeguard,
-            ["hoverActions"] = HoverActions,
-            ["gap"] = Gap,
-            ["rowGap"] = RowGap,
-            ["columnGap"] = ColumnGap,
-            ["masonryOrder"] = MasonryOrder,
-            ["onLayoutComplete"] = OnLayoutComplete,
-            ["stripAtStart"] = StripAtStart,
-            ["stripAtEnd"] = StripAtEnd,
-            ["compactSlots"] = CompactSlots,
-            ["denseSlots"] = DenseSlots,
-            ["equalHeightRows"] = EqualHeightRows,
-            ["groupDescriptors"] = GroupDescriptors,
-            ["expandedGroupKeys"] = ExpandedGroupKeys,
-            ["onDataChange"] = OnDataChange,
-            ["onLoadStateChange"] = OnLoadStateChange,
-            ["onDuplicateKey"] = OnDuplicateKey,
-            ["onError"] = OnError,
-            ["onRowsRendered"] = OnRowsRendered,
-            ["onItemsChanged"] = OnItemsChanged,
-            ["onStreamComplete"] = OnStreamComplete,
-            ["onStreamError"] = OnStreamError,
-            ["onRequestCancelled"] = OnRequestCancelled,
-            ["onRetry"] = OnRetry,
-            ["onPoll"] = OnPoll,
-            ["onCacheHit"] = OnCacheHit,
-            ["onMutationPending"] = OnMutationPending,
-            ["onMutationCommit"] = OnMutationCommit,
-            ["onMutationRollback"] = OnMutationRollback,
-            ["onItemClick"] = OnItemClick,
-            ["onGroupExpand"] = OnGroupExpand,
-            ["onPageChange"] = OnPageChange,
-            ["onQueryChange"] = OnQueryChange,
-            ["data"] = Data,
-            ["anchorKey"] = AnchorKey,
-            ["searchDraft"] = SearchDraft,
-            ["serverFacets"] = ServerFacets,
-            ["activePresetId"] = ActivePresetId,
-            ["presetError"] = PresetError,
-            ["presetSaving"] = PresetSaving,
-            ["facetTick"] = FacetTick,
+            ["keyField"] = KeyField,
+            ["keyFn"] = KeyFn,
+            ["columns"] = Columns,
+            ["itemTemplate"] = ItemTemplate,
+            ["selectedKeys"] = SelectedKeys,
+            ["filter"] = Filter,
+            ["compare"] = Compare,
+            ["autoLoad"] = AutoLoad,
+            ["noResultsTemplate"] = NoResultsTemplate,
+            ["loadingTemplate"] = LoadingTemplate,
+            ["skeletonTemplate"] = SkeletonTemplate,
+            ["layoutSkeletonTemplates"] = LayoutSkeletonTemplates,
+            ["skeletonCount"] = SkeletonCount,
+            ["skeletonAnimation"] = SkeletonAnimation,
+            ["loadingDelay"] = LoadingDelay,
+            ["errorTemplate"] = ErrorTemplate,
+            ["refreshIndicator"] = RefreshIndicator,
+            ["keepDataOnError"] = KeepDataOnError,
+            ["separatorTemplate"] = SeparatorTemplate,
+            ["showSeparators"] = ShowSeparators,
+            ["groupBy"] = GroupBy,
+            ["groupHeaderTemplate"] = GroupHeaderTemplate,
+            ["groupHeaderLabel"] = GroupHeaderLabel,
+            ["groupKeyEquals"] = GroupKeyEquals,
+            ["maxGroupDepth"] = MaxGroupDepth,
+            ["groupIndent"] = GroupIndent,
+            ["groupOptions"] = GroupOptions,
+            ["virtualization"] = Virtualization,
+            ["keyboardNavigation"] = KeyboardNavigation,
+            ["scrollRestoration"] = ScrollRestoration,
+            ["selectionOptions"] = SelectionOptions,
+            ["editing"] = Editing,
+            ["reorderable"] = Reorderable,
+            ["a11y"] = A11y,
+            ["a11yRole"] = A11yRole,
+            ["messages"] = Messages,
+            ["formatting"] = Formatting,
+            ["theme"] = Theme,
+            ["stateOptions"] = StateOptions,
         });
     }
 

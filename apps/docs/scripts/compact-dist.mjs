@@ -10,6 +10,7 @@ import {
 } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { oversized, report } from './check-dist-size.mjs';
 import { shell } from './shell-dist.mjs';
 
 const LIMIT = 20000;
@@ -64,4 +65,7 @@ if (
     console.error(`compact-dist: ${result.files} files exceeds ${LIMIT}`);
     process.exit(1);
   }
+  // Packing creates the shard files, so the size limit is checked again here.
+  const dist = fileURLToPath(new URL('../dist/', import.meta.url));
+  if (!report(oversized(dist))) process.exit(1);
 }

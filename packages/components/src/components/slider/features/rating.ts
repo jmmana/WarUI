@@ -19,11 +19,12 @@ interface HostInternals {
   internalRaw: number;
   isInteractionLocked: boolean;
   neutralStart: boolean;
-  selectRatingStop(value: number): void;
+  setRatingStop(value: number): void;
   clearRating(): void;
-  message(key: string): string;
+  getMessage(key: string): string;
 }
 
+/** Renders the rating stop buttons. */
 export function renderRating(
   host: WarSlider,
   accessibleName: string,
@@ -49,7 +50,7 @@ export function renderRating(
         aria-setsize=${rStops.length}
         ?data-active=${active}
         ?disabled=${self.isInteractionLocked}
-        @click=${() => self.selectRatingStop(stop.value)}
+        @click=${() => self.setRatingStop(stop.value)}
       >
         ${
           stop.emoji
@@ -68,7 +69,7 @@ export function renderRating(
             ?disabled=${self.isInteractionLocked}
             @click=${() => self.clearRating()}
           >
-            ${self.message('sliderRatingClear')}
+            ${self.getMessage('sliderRatingClear')}
           </button>`
         : nothing
     }

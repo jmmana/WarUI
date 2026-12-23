@@ -1,0 +1,172 @@
+
+/** Pure helpers of WarAudioPlayer: time, cues, peaks, queue and text. */
+import {
+  formatMediaTime as formatAudioPlayerTime,
+  getSpokenMediaTime,
+} from '../../controllers/media-time.js';
+
+export interface WarAudioPlayerCue {
+  start: number;
+  end: number;
+  text: string;
+  speaker?: string;
+  words?: { start: number; end: number; text: string }[];
+}
+
+export interface WarAudioPlayerChapter {
+  id?: string;
+  title: string;
+  startTime: number;
+  endTime?: number;
+}
+
+export interface WarAudioPlayerTrack {
+  id?: string;
+  src: string;
+  title?: string;
+  artist?: string;
+  artwork?: string;
+  duration?: number;
+  favorite?: boolean;
+}
+
+
+export {
+  formatAudioPlayerTime,
+  getSpokenMediaTime as getAudioPlayerSpokenTime,
+};
+
+/** Gets audio player clamp. */
+export function getAudioPlayerClamp(v: number, lo: number, hi: number): number {
+  return Math.min(hi, Math.max(lo, v));
+}
+
+
+/** Perceptual gain for a 0..1 slider value. */
+export function getAudioPlayerGain(
+  value: number,
+  curve: 'logarithmic' | 'linear',
+): number {
+  const v = getAudioPlayerClamp(value, 0, 1);
+  return curve === 'logarithmic' ? v * v : v;
+}
+
+
+/** Inverse of audioPlayerGain. */
+export function getAudioPlayerSliderFromGain(
+  gain: number,
+  curve: 'logarithmic' | 'linear',
+): number {
+  const g = getAudioPlayerClamp(gain, 0, 1);
+  return curve === 'logarithmic' ? Math.sqrt(g) : g;
+}
+
+
+/** Index of the cue active at a time, in O(log n); -1 when none. */
+export function getAudioPlayerCue(
+  cues: readonly { start: number; end: number }[],
+  time: number,
+): number {
+  let lo = 0;
+  let hi = cues.length - 1;
+  let found = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (cues[mid]!.start <= time) {
+      found = mid;
+      lo = mid + 1;
+    } else hi = mid - 1;
+  }
+  return found >= 0 && time < cues[found]!.end ? found : -1;
+}
+
+
+/** Lowercases, normalizes to NFC and optionally removes accents. */
+export function getAudioPlayerFold(text: string, accents = true): string {
+  const base = text.normalize('NFC').toLowerCase();
+  return accents
+    ? base
+        .normalize('NFD')
+        .replace(/\p{M}/gu, '')
+        .normalize('NFC')
+    : base;
+}
+
+
+/** Gets audio player search. */
+export function getAudioPlayerSearch<T>(
+  items: readonly T[],
+  query: string,
+  text: (item: T) => string,
+  accents = true,
+): number[] {
+  const q = getAudioPlayerFold(query.trim(), accents);
+  if (!q) return [];
+  const hits: number[] = [];
+  items.forEach((item, i) => {
+    if (getAudioPlayerFold(text(item), accents).includes(q)) hits.push(i);
+  });
+  return hits;
+}
+
+
+/** Fisher-Yates order of n tracks, current first. */
+export function getAudioPlayerShuffleOrder(
+  n: number,
+  current: number,
+  random: () => number = Math.random,
+): number[] {
+  const rest = Array.from({ length: n }, (_, i) => i).filter(
+    (i) => i !== current,
+  );
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [rest[i], rest[j]] = [rest[j]!, rest[i]!];
+  }
+  return current >= 0 && current < n ? [current, ...rest] : rest;
+}
+
+
+/** Gets audio player move. */
+export function getAudioPlayerMove<T>(list: readonly T[], from: number, to: number): T[] {
+  const copy = [...list];
+  if (from < 0 || from >= copy.length) return copy;
+  const [item] = copy.splice(from, 1);
+  copy.splice(getAudioPlayerClamp(to, 0, copy.length), 0, item as T);
+  return copy;
+}
+
+
+/** Peak and RMS level in dBFS. */
+export function getAudioPlayerLevel(samples: ArrayLike<number>): {
+  peakDb: number;
+  rmsDb: number;
+} {
+  let peak = 0;
+  let sum = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const v = Math.abs(samples[i] ?? 0);
+    peak = Math.max(peak, v);
+    sum += v * v;
+  }
+  const db = (v: number) => (v <= 0 ? -Infinity : 20 * Math.log10(v));
+  return {
+    peakDb: db(peak),
+    rmsDb: db(samples.length ? Math.sqrt(sum / samples.length) : 0),
+  };
+}
+
+/** Keeps the original public name audioPlayerFormatTime as an alias of formatAudioPlayerTime. */
+export { formatAudioPlayerTime as audioPlayerFormatTime };
+
+/** Keeps the original public name audioPlayerParseCues as an alias of parseAudioPlayerCues. */
+export {
+  getStamp,
+  parseAudioPlayerCues,
+  parseAudioPlayerCues as audioPlayerParseCues,
+} from './audio-player-cue-parsing.js';
+
+/** Keeps the original public name audioPlayerFindCue as an alias of getAudioPlayerCue. */
+export { getAudioPlayerCue as audioPlayerFindCue };
+
+export { getAudioPlayerPeaks } from './audio-player-file-data.js';

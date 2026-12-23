@@ -1,11 +1,11 @@
 import type { MiddlewareState } from '@floating-ui/dom';
 import { afterEach, expect, test, vi } from 'vitest';
 import {
-  avoidance,
-  placementFor,
-  virtualReference,
+  computeAvoidance,
+  resolvePlacement,
+  createVirtualReference,
 } from './tooltip-placement.js';
-import { WarTooltip } from './war-tooltip.js';
+import { WarTooltip } from './full.js';
 
 const geo = vi.hoisted(() => ({
   selected: '',
@@ -200,17 +200,17 @@ test('TOOL-A02-F06 independent boundary and portal preserve the description', as
 });
 test('TOOL-A02-F07 points, rectangles and moving element bounds', () => {
   expect(
-    virtualReference({ x: 24, y: 39 })?.getBoundingClientRect(),
+    createVirtualReference({ x: 24, y: 39 })?.getBoundingClientRect(),
   ).toMatchObject({ x: 24, y: 39, width: 0 });
   expect(
-    virtualReference({
+    createVirtualReference({
       x: 30,
       y: 40,
       width: 70,
       height: 9,
     })?.getBoundingClientRect(),
   ).toMatchObject({ x: 30, width: 70, height: 9 });
-  expect(virtualReference({ x: NaN, y: 0 })).toBeUndefined();
+  expect(createVirtualReference({ x: NaN, y: 0 })).toBeUndefined();
   const a = document.createElement('span'),
     b = document.createElement('span');
   document.body.append(a, b);
@@ -218,7 +218,7 @@ test('TOOL-A02-F07 points, rectangles and moving element bounds', () => {
   const second = vi
     .spyOn(b, 'getBoundingClientRect')
     .mockReturnValue(box(40, 2, 10, 10));
-  const union = virtualReference([a, b]);
+  const union = createVirtualReference([a, b]);
   expect(union?.getBoundingClientRect()).toMatchObject({
     x: 10,
     y: 2,
@@ -227,7 +227,7 @@ test('TOOL-A02-F07 points, rectangles and moving element bounds', () => {
   });
   second.mockReturnValue(box(50, 2, 10, 10));
   expect(union?.getBoundingClientRect().width).toBe(50);
-  expect(virtualReference(document.createRange())).toBeUndefined();
+  expect(createVirtualReference(document.createRange())).toBeUndefined();
 });
 test('TOOL-A02-F08 exact and minimum widths respect CSS maximum', async () => {
   const { tip, panel } = await add({ matchWidth: 'exact', maxWidth: '18rem' });
@@ -256,7 +256,7 @@ test('TOOL-A02-F09 steers around obstacles and dismisses the oldest when boxed i
     boundary: [],
   };
   const dismiss = vi.fn(() => true);
-  const clear = avoidance(bounds, () => ({
+  const clear = computeAvoidance(bounds, () => ({
     elements: [obstacle],
     earlier: [],
     closeOldest: false,
@@ -264,7 +264,7 @@ test('TOOL-A02-F09 steers around obstacles and dismisses the oldest when boxed i
   const move = await clear.fn(state);
   expect(Math.hypot((move.x ?? 10) - 10, (move.y ?? 10) - 10)).toBe(17);
   geo.overflow.mockResolvedValueOnce({ top: 0, left: 0, right: 0, bottom: 0 });
-  const blocked = avoidance(bounds, () => ({
+  const blocked = computeAvoidance(bounds, () => ({
     elements: [],
     earlier: [{ panel: older, dismiss }],
     closeOldest: true,
@@ -315,16 +315,16 @@ test('TOOL-A02-F11 releases positioning observers and supports explicit refresh'
   expect(geo.position.mock.calls.length).toBeGreaterThan(before);
 });
 test('TOOL-A02-F12 logical placements follow writing modes and physical placements stay fixed', () => {
-  expect(placementFor('inline-end', true, 'rtl', 'horizontal-tb')).toBe('left');
-  expect(placementFor('top-start', true, 'rtl', 'horizontal-tb')).toBe(
+  expect(resolvePlacement('inline-end', true, 'rtl', 'horizontal-tb')).toBe('left');
+  expect(resolvePlacement('top-start', true, 'rtl', 'horizontal-tb')).toBe(
     'top-end',
   );
-  expect(placementFor('top-start', false, 'rtl', 'horizontal-tb')).toBe(
+  expect(resolvePlacement('top-start', false, 'rtl', 'horizontal-tb')).toBe(
     'top-start',
   );
-  expect(placementFor('inline-start-end', true, 'ltr', 'vertical-rl')).toBe(
+  expect(resolvePlacement('inline-start-end', true, 'ltr', 'vertical-rl')).toBe(
     'top-start',
   );
-  expect(placementFor('block-start', true, 'ltr', 'vertical-lr')).toBe('left');
-  expect(placementFor('right', true, 'rtl', 'vertical-rl')).toBe('right');
+  expect(resolvePlacement('block-start', true, 'ltr', 'vertical-lr')).toBe('left');
+  expect(resolvePlacement('right', true, 'rtl', 'vertical-rl')).toBe('right');
 });

@@ -1,5 +1,4 @@
 /** Canvas 2D and instanced WebGL painters, and pointer hit testing. */
-import type { BarShape } from './bar-chart-layout.js';
 
 export interface Rect {
   x: number;
@@ -48,13 +47,8 @@ export function channels(color: string): [number, number, number] {
   return [(parts[0] ?? 0) / 255, (parts[1] ?? 0) / 255, (parts[2] ?? 0) / 255];
 }
 
-/** Draws every bar with one instanced call. Returns false if it cannot. */
-export function paintWebgl(
-  gl: WebGL2RenderingContext,
-  rects: Rect[],
-  width: number,
-  height: number,
-): boolean {
+/** Creates a program with the vertex and fragment shaders attached. */
+function createProgram(gl: WebGL2RenderingContext): WebGLProgram {
   const program = gl.createProgram();
   for (const [type, source] of [
     [gl.VERTEX_SHADER, vertex],
@@ -65,30 +59,56 @@ export function paintWebgl(
     gl.compileShader(shader);
     gl.attachShader(program, shader);
   }
+  return program;
+}
+
+/** Uploads data to a buffer and binds it to a named attribute. */
+function computeBindAttribute(
+  gl: WebGL2RenderingContext,
+  program: WebGLProgram,
+  name: string,
+  size: number,
+  data: Float32Array,
+  divisor: number,
+): void {
+  const at = gl.getAttribLocation(program, name);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(at);
+  gl.vertexAttribPointer(at, size, gl.FLOAT, false, 0, 0);
+  gl.vertexAttribDivisor(at, divisor);
+}
+
+/** Draws every bar with one instanced call. Returns false if it cannot. */
+export function renderWebgl(
+  gl: WebGL2RenderingContext,
+  rects: Rect[],
+  width: number,
+  height: number,
+): boolean {
+  const program = createProgram(gl);
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return false;
   gl.useProgram(program);
-  const attribute = (
-    name: string,
-    size: number,
-    data: Float32Array,
-    divisor: number,
-  ) => {
-    const at = gl.getAttribLocation(program, name);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(at);
-    gl.vertexAttribPointer(at, size, gl.FLOAT, false, 0, 0);
-    gl.vertexAttribDivisor(at, divisor);
-  };
-  attribute('corner', 2, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), 0);
-  attribute(
+  computeBindAttribute(
+    gl,
+    program,
+    'corner',
+    2,
+    new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]),
+    0,
+  );
+  computeBindAttribute(
+    gl,
+    program,
     'rect',
     4,
     new Float32Array(rects.flatMap((r) => [r.x, r.y, r.width, r.height])),
     1,
   );
-  attribute(
+  computeBindAttribute(
+    gl,
+    program,
     'tint',
     3,
     new Float32Array(rects.flatMap((r) => channels(r.color))),
@@ -102,34 +122,6 @@ export function paintWebgl(
   return true;
 }
 
-/** Binary search by category band, then the bar under the point. */
-export function barAt(
-  shapes: BarShape[],
-  x: number,
-  y: number,
-  horizontal: boolean,
-): BarShape | undefined {
-  const along = (s: BarShape) => (horizontal ? s.y : s.x);
-  const size = (s: BarShape) => (horizontal ? s.height : s.width);
-  const at = horizontal ? y : x;
-  const sorted = [...shapes].sort((a, b) => along(a) - along(b));
-  let low = 0;
-  let high = sorted.length;
-  while (low < high) {
-    const middle = (low + high) >> 1;
-    if (along(sorted[middle]!) <= at) low = middle + 1;
-    else high = middle;
-  }
-  for (let i = low - 1; i >= 0 && i >= low - 8; i--) {
-    const s = sorted[i]!;
-    if (
-      at <= along(s) + size(s) &&
-      x >= s.x &&
-      x <= s.x + s.width &&
-      y >= s.y &&
-      y <= s.y + s.height
-    )
-      return s;
-  }
-  return undefined;
-}
+export { renderWebgl as paintWebgl };
+
+export { getBarAt as barAt } from './bar-chart-hit.js';

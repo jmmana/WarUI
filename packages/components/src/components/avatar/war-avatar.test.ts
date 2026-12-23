@@ -1,6 +1,6 @@
 import type { CSSResult } from 'lit';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { clearAllFailures } from './avatar-helpers.js';
+import { applyAllFailuresReset } from './avatar-helpers.js';
 import { WarAvatar, formatBadge, initialsOf } from './war-avatar.js';
 
 async function add(
@@ -275,7 +275,7 @@ async function settle(avatar: WarAvatar): Promise<void> {
 
 afterEach(() => {
   document.body.replaceChildren();
-  clearAllFailures();
+  applyAllFailuresReset();
   vi.useRealTimers();
   vi.restoreAllMocks();
   WarAvatar.development = false;

@@ -17,6 +17,41 @@ public partial class WarHeatmap : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? Legend { get; set; }
+    [Parameter] public double? LabelLength { get; set; }
+    [Parameter] public double? LabelEvery { get; set; }
+    [Parameter] public string? XTitle { get; set; }
+    [Parameter] public string? YTitle { get; set; }
+    [Parameter] public JsonElement? TickFormat { get; set; }
+    [Parameter] public JsonElement? ColumnGroups { get; set; }
+    [Parameter] public JsonElement? CollapsedGroups { get; set; }
+    [Parameter] public JsonElement? SortRows { get; set; }
+    [Parameter] public JsonElement? SortColumns { get; set; }
+    [Parameter] public JsonElement? RowOrder { get; set; }
+    [Parameter] public bool? Reorderable { get; set; }
+    [Parameter] public bool? Marginals { get; set; }
+    [Parameter] public string? ScaleLegend { get; set; }
+    [Parameter] public string? LegendTitle { get; set; }
+    [Parameter] public double? LegendTicks { get; set; }
+    [Parameter] public JsonElement? ValueRange { get; set; }
+    [Parameter] public bool? Crosshair { get; set; }
+    [Parameter] public bool? Brush { get; set; }
+    [Parameter] public bool? HeaderSelect { get; set; }
+    [Parameter] public double? Zoom { get; set; }
+    [Parameter] public double? ScrollX { get; set; }
+    [Parameter] public double? ScrollY { get; set; }
+    [Parameter] public JsonElement? Keymap { get; set; }
+    [Parameter] public JsonElement? DetailData { get; set; }
+    [Parameter] public string? Triangle { get; set; }
+    [Parameter] public bool? HideDiagonal { get; set; }
+    [Parameter] public JsonElement? Cluster { get; set; }
+    [Parameter] public string? Distance { get; set; }
+    [Parameter] public string? BackgroundImage { get; set; }
+    [Parameter] public double? OverlayOpacity { get; set; }
+    [Parameter] public JsonElement? Notes { get; set; }
+    [Parameter] public string? CompareMode { get; set; }
+    [Parameter] public double? Anomaly { get; set; }
+    [Parameter] public bool? Summary { get; set; }
     [Parameter] public string? CalendarSystem { get; set; }
     [Parameter] public JsonElement? TileLoader { get; set; }
     [Parameter] public double? TileSize { get; set; }
@@ -73,41 +108,25 @@ public partial class WarHeatmap : IAsyncDisposable
     [Parameter] public string? XAxis { get; set; }
     [Parameter] public string? YAxis { get; set; }
     [Parameter] public double? LabelRotation { get; set; }
-    [Parameter] public double? LabelLength { get; set; }
-    [Parameter] public double? LabelEvery { get; set; }
-    [Parameter] public string? XTitle { get; set; }
-    [Parameter] public string? YTitle { get; set; }
-    [Parameter] public JsonElement? TickFormat { get; set; }
-    [Parameter] public JsonElement? ColumnGroups { get; set; }
-    [Parameter] public JsonElement? CollapsedGroups { get; set; }
-    [Parameter] public JsonElement? SortRows { get; set; }
-    [Parameter] public JsonElement? SortColumns { get; set; }
-    [Parameter] public JsonElement? RowOrder { get; set; }
-    [Parameter] public bool? Reorderable { get; set; }
-    [Parameter] public bool? Marginals { get; set; }
-    [Parameter] public string? ScaleLegend { get; set; }
-    [Parameter] public string? LegendTitle { get; set; }
-    [Parameter] public double? LegendTicks { get; set; }
-    [Parameter] public JsonElement? ValueRange { get; set; }
-    [Parameter] public bool? Crosshair { get; set; }
-    [Parameter] public bool? Brush { get; set; }
-    [Parameter] public bool? HeaderSelect { get; set; }
-    [Parameter] public double? Zoom { get; set; }
-    [Parameter] public double? ScrollX { get; set; }
-    [Parameter] public double? ScrollY { get; set; }
-    [Parameter] public JsonElement? Keymap { get; set; }
-    [Parameter] public JsonElement? DetailData { get; set; }
-    [Parameter] public string? Triangle { get; set; }
-    [Parameter] public bool? HideDiagonal { get; set; }
-    [Parameter] public JsonElement? Cluster { get; set; }
-    [Parameter] public string? Distance { get; set; }
-    [Parameter] public string? BackgroundImage { get; set; }
-    [Parameter] public double? OverlayOpacity { get; set; }
-    [Parameter] public JsonElement? Notes { get; set; }
-    [Parameter] public string? CompareMode { get; set; }
-    [Parameter] public double? Anomaly { get; set; }
-    [Parameter] public bool? Summary { get; set; }
-    [Parameter] public JsonElement? Legend { get; set; }
+    [Parameter] public double? Frame { get; set; }
+    [Parameter] public double? FrameDuration { get; set; }
+    [Parameter] public JsonElement? CompareData { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public JsonElement? ValueFormat { get; set; }
+    [Parameter] public JsonElement? Formatter { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public JsonElement? Density { get; set; }
+    [Parameter] public bool? NoAnimation { get; set; }
+    [Parameter] public double? Duration { get; set; }
+    [Parameter] public double? Stagger { get; set; }
+    [Parameter] public bool? Patterns { get; set; }
+    [Parameter] public bool? Gradient { get; set; }
+    [Parameter] public string? ExportName { get; set; }
+    [Parameter] public JsonElement? WritingMode { get; set; }
+    [Parameter] public JsonElement? LineHeight { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
     [Parameter] public JsonElement? Data { get; set; }
     [Parameter] public string? LabelField { get; set; }
     [Parameter] public string? ValueField { get; set; }
@@ -140,25 +159,6 @@ public partial class WarHeatmap : IAsyncDisposable
     [Parameter] public string? EmptyText { get; set; }
     [Parameter] public JsonElement? Source { get; set; }
     [Parameter] public JsonElement? Frames { get; set; }
-    [Parameter] public double? Frame { get; set; }
-    [Parameter] public double? FrameDuration { get; set; }
-    [Parameter] public JsonElement? CompareData { get; set; }
-    [Parameter] public string? Unit { get; set; }
-    [Parameter] public JsonElement? ValueFormat { get; set; }
-    [Parameter] public JsonElement? Formatter { get; set; }
-    [Parameter] public string? Locale { get; set; }
-    [Parameter] public JsonElement? Messages { get; set; }
-    [Parameter] public JsonElement? Theme { get; set; }
-    [Parameter] public JsonElement? Density { get; set; }
-    [Parameter] public bool? NoAnimation { get; set; }
-    [Parameter] public double? Duration { get; set; }
-    [Parameter] public double? Stagger { get; set; }
-    [Parameter] public bool? Patterns { get; set; }
-    [Parameter] public bool? Gradient { get; set; }
-    [Parameter] public string? ExportName { get; set; }
-    [Parameter] public JsonElement? WritingMode { get; set; }
-    [Parameter] public JsonElement? LineHeight { get; set; }
-    [Parameter] public bool? Lazy { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemHover { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemMenu { get; set; }
@@ -176,6 +176,29 @@ public partial class WarHeatmap : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["label-length"] = LabelLength,
+        ["label-every"] = LabelEvery,
+        ["x-title"] = XTitle,
+        ["y-title"] = YTitle,
+        ["reorderable"] = Reorderable,
+        ["marginals"] = Marginals,
+        ["scale-legend"] = ScaleLegend,
+        ["legend-title"] = LegendTitle,
+        ["legend-ticks"] = LegendTicks,
+        ["crosshair"] = Crosshair,
+        ["brush"] = Brush,
+        ["header-select"] = HeaderSelect,
+        ["zoom"] = Zoom,
+        ["scrollX"] = ScrollX,
+        ["scrollY"] = ScrollY,
+        ["triangle"] = Triangle,
+        ["hide-diagonal"] = HideDiagonal,
+        ["distance"] = Distance,
+        ["background-image"] = BackgroundImage,
+        ["overlay-opacity"] = OverlayOpacity,
+        ["compare-mode"] = CompareMode,
+        ["anomaly"] = Anomaly,
+        ["summary"] = Summary,
         ["calendar-system"] = CalendarSystem,
         ["tile-size"] = TileSize,
         ["renderer"] = Renderer,
@@ -212,29 +235,17 @@ public partial class WarHeatmap : IAsyncDisposable
         ["x-axis"] = XAxis,
         ["y-axis"] = YAxis,
         ["label-rotation"] = LabelRotation,
-        ["label-length"] = LabelLength,
-        ["label-every"] = LabelEvery,
-        ["x-title"] = XTitle,
-        ["y-title"] = YTitle,
-        ["reorderable"] = Reorderable,
-        ["marginals"] = Marginals,
-        ["scale-legend"] = ScaleLegend,
-        ["legend-title"] = LegendTitle,
-        ["legend-ticks"] = LegendTicks,
-        ["crosshair"] = Crosshair,
-        ["brush"] = Brush,
-        ["header-select"] = HeaderSelect,
-        ["zoom"] = Zoom,
-        ["scrollX"] = ScrollX,
-        ["scrollY"] = ScrollY,
-        ["triangle"] = Triangle,
-        ["hide-diagonal"] = HideDiagonal,
-        ["distance"] = Distance,
-        ["background-image"] = BackgroundImage,
-        ["overlay-opacity"] = OverlayOpacity,
-        ["compare-mode"] = CompareMode,
-        ["anomaly"] = Anomaly,
-        ["summary"] = Summary,
+        ["frame"] = Frame,
+        ["frame-duration"] = FrameDuration,
+        ["unit"] = Unit,
+        ["locale"] = Locale,
+        ["no-animation"] = NoAnimation,
+        ["duration"] = Duration,
+        ["stagger"] = Stagger,
+        ["patterns"] = Patterns,
+        ["gradient"] = Gradient,
+        ["export-name"] = ExportName,
+        ["lazy"] = Lazy,
         ["label-field"] = LabelField,
         ["value-field"] = ValueField,
         ["color-field"] = ColorField,
@@ -253,17 +264,6 @@ public partial class WarHeatmap : IAsyncDisposable
         ["loading"] = Loading,
         ["error"] = Error,
         ["empty-text"] = EmptyText,
-        ["frame"] = Frame,
-        ["frame-duration"] = FrameDuration,
-        ["unit"] = Unit,
-        ["locale"] = Locale,
-        ["no-animation"] = NoAnimation,
-        ["duration"] = Duration,
-        ["stagger"] = Stagger,
-        ["patterns"] = Patterns,
-        ["gradient"] = Gradient,
-        ["export-name"] = ExportName,
-        ["lazy"] = Lazy,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -292,6 +292,41 @@ public partial class WarHeatmap : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["legend"] = Legend,
+            ["labelLength"] = LabelLength,
+            ["labelEvery"] = LabelEvery,
+            ["xTitle"] = XTitle,
+            ["yTitle"] = YTitle,
+            ["tickFormat"] = TickFormat,
+            ["columnGroups"] = ColumnGroups,
+            ["collapsedGroups"] = CollapsedGroups,
+            ["sortRows"] = SortRows,
+            ["sortColumns"] = SortColumns,
+            ["rowOrder"] = RowOrder,
+            ["reorderable"] = Reorderable,
+            ["marginals"] = Marginals,
+            ["scaleLegend"] = ScaleLegend,
+            ["legendTitle"] = LegendTitle,
+            ["legendTicks"] = LegendTicks,
+            ["valueRange"] = ValueRange,
+            ["crosshair"] = Crosshair,
+            ["brush"] = Brush,
+            ["headerSelect"] = HeaderSelect,
+            ["zoom"] = Zoom,
+            ["scrollX"] = ScrollX,
+            ["scrollY"] = ScrollY,
+            ["keymap"] = Keymap,
+            ["detailData"] = DetailData,
+            ["triangle"] = Triangle,
+            ["hideDiagonal"] = HideDiagonal,
+            ["cluster"] = Cluster,
+            ["distance"] = Distance,
+            ["backgroundImage"] = BackgroundImage,
+            ["overlayOpacity"] = OverlayOpacity,
+            ["notes"] = Notes,
+            ["compareMode"] = CompareMode,
+            ["anomaly"] = Anomaly,
+            ["summary"] = Summary,
             ["calendarSystem"] = CalendarSystem,
             ["tileLoader"] = TileLoader,
             ["tileSize"] = TileSize,
@@ -348,41 +383,25 @@ public partial class WarHeatmap : IAsyncDisposable
             ["xAxis"] = XAxis,
             ["yAxis"] = YAxis,
             ["labelRotation"] = LabelRotation,
-            ["labelLength"] = LabelLength,
-            ["labelEvery"] = LabelEvery,
-            ["xTitle"] = XTitle,
-            ["yTitle"] = YTitle,
-            ["tickFormat"] = TickFormat,
-            ["columnGroups"] = ColumnGroups,
-            ["collapsedGroups"] = CollapsedGroups,
-            ["sortRows"] = SortRows,
-            ["sortColumns"] = SortColumns,
-            ["rowOrder"] = RowOrder,
-            ["reorderable"] = Reorderable,
-            ["marginals"] = Marginals,
-            ["scaleLegend"] = ScaleLegend,
-            ["legendTitle"] = LegendTitle,
-            ["legendTicks"] = LegendTicks,
-            ["valueRange"] = ValueRange,
-            ["crosshair"] = Crosshair,
-            ["brush"] = Brush,
-            ["headerSelect"] = HeaderSelect,
-            ["zoom"] = Zoom,
-            ["scrollX"] = ScrollX,
-            ["scrollY"] = ScrollY,
-            ["keymap"] = Keymap,
-            ["detailData"] = DetailData,
-            ["triangle"] = Triangle,
-            ["hideDiagonal"] = HideDiagonal,
-            ["cluster"] = Cluster,
-            ["distance"] = Distance,
-            ["backgroundImage"] = BackgroundImage,
-            ["overlayOpacity"] = OverlayOpacity,
-            ["notes"] = Notes,
-            ["compareMode"] = CompareMode,
-            ["anomaly"] = Anomaly,
-            ["summary"] = Summary,
-            ["legend"] = Legend,
+            ["frame"] = Frame,
+            ["frameDuration"] = FrameDuration,
+            ["compareData"] = CompareData,
+            ["unit"] = Unit,
+            ["valueFormat"] = ValueFormat,
+            ["formatter"] = Formatter,
+            ["locale"] = Locale,
+            ["messages"] = Messages,
+            ["theme"] = Theme,
+            ["density"] = Density,
+            ["noAnimation"] = NoAnimation,
+            ["duration"] = Duration,
+            ["stagger"] = Stagger,
+            ["patterns"] = Patterns,
+            ["gradient"] = Gradient,
+            ["exportName"] = ExportName,
+            ["writingMode"] = WritingMode,
+            ["lineHeight"] = LineHeight,
+            ["lazy"] = Lazy,
             ["data"] = Data,
             ["labelField"] = LabelField,
             ["valueField"] = ValueField,
@@ -415,25 +434,6 @@ public partial class WarHeatmap : IAsyncDisposable
             ["emptyText"] = EmptyText,
             ["source"] = Source,
             ["frames"] = Frames,
-            ["frame"] = Frame,
-            ["frameDuration"] = FrameDuration,
-            ["compareData"] = CompareData,
-            ["unit"] = Unit,
-            ["valueFormat"] = ValueFormat,
-            ["formatter"] = Formatter,
-            ["locale"] = Locale,
-            ["messages"] = Messages,
-            ["theme"] = Theme,
-            ["density"] = Density,
-            ["noAnimation"] = NoAnimation,
-            ["duration"] = Duration,
-            ["stagger"] = Stagger,
-            ["patterns"] = Patterns,
-            ["gradient"] = Gradient,
-            ["exportName"] = ExportName,
-            ["writingMode"] = WritingMode,
-            ["lineHeight"] = LineHeight,
-            ["lazy"] = Lazy,
         });
     }
 
