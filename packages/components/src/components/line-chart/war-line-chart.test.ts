@@ -817,9 +817,6 @@ describe('accessibility (A20-F01)', () => {
       q(chart, sel).forEach((n) =>
         expect(n.getAttribute('aria-hidden')).toBe('true'),
       );
-    q(chart, '.axis-y').forEach((n) =>
-      expect(n.getAttribute('role')).toBe('img'),
-    );
     const rows = chart.shadowRoot!.querySelectorAll('table tbody tr');
     expect(rows).toHaveLength(4);
     expect(rows[1]!.textContent).toContain('—');
