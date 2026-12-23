@@ -129,6 +129,15 @@ export type GridListener<K extends keyof GridEventMap> = (
   event: GridEventMap[K],
 ) => void;
 
+/** What the export code needs from the event hub of one grid. */
+export interface GridEventHub {
+  emit<K extends keyof GridEventMap>(name: K, event: GridEventMap[K]): void;
+  emitCollect<K extends keyof GridEventMap>(
+    name: K,
+    event: GridEventMap[K],
+  ): { errors: unknown[]; pending: Promise<unknown>[] };
+}
+
 interface Entry {
   readonly listener: unknown;
   readonly run: (event: GridEventMap[keyof GridEventMap]) => unknown;
@@ -136,7 +145,7 @@ interface Entry {
   readonly remove: () => void;
 }
 
-/** Creates the event hub of one grid; the export options type it, so the declaration must ship. */
+/** @internal */
 export function createGridEvents(report: (error: unknown) => void) {
   const groups = new Map<keyof GridEventMap, Set<Entry>>();
 
