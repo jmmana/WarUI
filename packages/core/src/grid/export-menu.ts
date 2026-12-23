@@ -2,10 +2,10 @@ import type { GridApi } from './create-grid.js';
 import type { GridExportScope } from './csv-export.js';
 import { importTable } from './csv-import.js';
 import { getExportAdapters } from './export-adapters.js';
+import './export-run.js'; // the menu exports, so `runExport` does not wait here
 import type { ImportCommitMode } from './import-commit.js';
 import { acceptedImportTypes, parseImportTable } from './import-parsers.js';
 import { createGridLocale, type GridLocale } from './locale.js';
-
 /** Message keys used by the menu; all live in the grid i18n catalog. */
 export const exportMenuMessageKeys = [
   'exportMenu.button',

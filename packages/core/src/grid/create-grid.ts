@@ -61,15 +61,7 @@ import {
 } from './grid-environment.js';
 import { aggregateGroup, type GridAggregator } from './aggregation.js';
 import {
-  getExportAdapter,
-  getExportAdapters,
-  isBuiltinExportAdapter,
-  runAdapterExport,
-  type ExportAdapter,
-} from './export-adapters.js';
-import {
   createJsonExport,
-  createJsonLinesExport,
   type JsonExportOptions,
 } from './json-export.js';
 import type { StreamWorkerLike } from './stream-worker.js';
@@ -79,11 +71,7 @@ import type {
   StreamImportOptions,
   StreamImportResult,
 } from './streaming-import.js';
-import {
-  runExport,
-  type ExportResult,
-  type ExportStartOptions,
-} from './export-output.js';
+import type { ExportResult, ExportStartOptions } from './export-output.js';
 import type { GridCellRenderMode } from './trusted-cell-html.js';
 import {
   createXlsxExport,
@@ -1546,35 +1534,6 @@ function createGridCore<TRow extends object>(
     );
   }
 
-  function runAdapterForGrid(
-    adapter: ExportAdapter,
-    current: ExportStartOptions,
-    warn: (code: string, columnId?: string) => void,
-  ) {
-    const rows = getExportRows(current.scope);
-    if (current.scope === 'selected' && rows.length === 0) {
-      events.emit('export:warning', { code: 'empty-selection' });
-      warn('empty-selection');
-    }
-    return runAdapterExport(
-      adapter,
-      {
-        grid: api,
-        rows,
-        gridLocale,
-        getRowId: (row, position) => getRowId?.(row, position),
-        onError: (columnId, error) =>
-          events.emit('exportError', { columnId, error }),
-        onDuplicate: (columnIds) => {
-          events.emit('export:duplicate-columns', { columnIds });
-          warn('duplicate-columns');
-        },
-      },
-      current,
-      warn,
-    );
-  }
-
   function buildExport(
     options: GridExportOptions | JsonExportOptions | XlsxExportOptions,
     report: (code: string, columnId?: string) => void = () => undefined,
@@ -2524,53 +2483,19 @@ function createGridCore<TRow extends object>(
             options as ExportStartOptions & StreamExportOptions<TRow>,
           ),
         );
-      return runExport(
-        { events },
-        {
-          format: options.format,
-          options: { ...options } as ExportStartOptions,
-          totalRows: (current) => getExportRows(current.scope).length,
-          produce: (current, warn) => {
-            const adapter = getExportAdapter(current.format);
-            if (!adapter)
-              throw new RangeError(
-                `Unknown export format "${current.format}". Registered formats: ${getExportAdapters()
-                  .map(({ id }) => id)
-                  .join(', ')}.`,
-              );
-            if (!isBuiltinExportAdapter(adapter))
-              return runAdapterForGrid(adapter, current, warn);
-            if (current.format === 'jsonl') {
-              const rows = getExportRows(current.scope);
-              const file = createJsonLinesExport(
-                api,
-                rows,
-                current as never,
-                (columnId, error) =>
-                  events.emit('exportError', { columnId, error }),
-                (columnId) => {
-                  events.emit('export:non-finite', { columnId });
-                  warn('non-finite', columnId);
-                },
-              );
-              return { ...file, rowCount: rows.length };
-            }
-            const built = buildExport(
-              { ...current, download: false } as never,
-              warn,
-            );
-            return built.kind === 'xlsx'
-              ? {
-                  bytes: built.file.bytes,
-                  fileName: built.file.fileName,
-                  rowCount: built.rowCount,
-                }
-              : {
-                  text: built.file.text,
-                  fileName: built.file.fileName,
-                  rowCount: built.rowCount,
-                };
-          },
+      const request = { ...options } as ExportStartOptions;
+      return import('./export-run.js').then(
+        (run) => {
+          active();
+          return run.runRegisteredExport<TRow>(
+            { api, events, gridLocale, getRowId, getRows: getExportRows, buildExport },
+            options.format,
+            request,
+          );
+        },
+        (error: unknown) => {
+          events.emit('exportError', { error, reason: 'failed', format: options.format });
+          throw error;
         },
       );
     },
