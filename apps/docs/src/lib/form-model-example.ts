@@ -18,7 +18,7 @@ export interface FormDemo {
 export const field = (id: string, label: string, name: string, extra = ''): string =>
   `<div><label for="${id}">${label}</label><input id="${id}" name="${name}" ${extra} /></div>`;
 
-const createElement = <K extends keyof HTMLElementTagNameMap>(
+export const createElement = <K extends keyof HTMLElementTagNameMap>(
   target: HTMLElement,
   tag: K,
   attributes: Readonly<Record<string, string>>,
