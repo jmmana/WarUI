@@ -117,6 +117,8 @@ export function getActiveStyles(host: WarTransferListHost): string[] {
 
 /** Syncs styles. */
 export function syncStyles(host: WarTransferListHost): void {
+    // An update can still run after the page (or a test's window) is gone.
+    if (typeof CSSStyleSheet === 'undefined') return;
     const root = host.renderRoot as ShadowRoot;
     const own = (host.constructor as typeof WarTransferList).elementStyles;
     const keep = (x: unknown): boolean =>
