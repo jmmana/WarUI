@@ -8,6 +8,7 @@ import * as interaction from './hover.js';
 import * as source from './source-load.js';
 import * as stroke from './rich-stroke.js';
 import * as style from './line-style.js';
+import * as time from './time-axis.js';
 import { lineParts } from '../line-chart-parts.js';
 
 Object.assign(lineParts, {
@@ -20,4 +21,5 @@ Object.assign(lineParts, {
   source,
   stroke,
   style,
+  time,
 });

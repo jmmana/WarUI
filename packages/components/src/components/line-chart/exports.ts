@@ -29,5 +29,6 @@ export {
   type WarLineChartEmphasis,
   type WarLineChartValueGrid,
   type WarLineChartXAxis,
+  type WarLineChartTimeUnit,
   type WarLineChartYAxis,
 } from './war-line-chart.js';

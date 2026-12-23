@@ -1,3 +1,4 @@
+import { getTimePart } from '../line-chart-parts.js';
 import type { LineChartHost } from '../line-chart-host.js';
 import { lineChartNearest } from '../line-chart-markers.js';
 import {
@@ -60,6 +61,8 @@ export function getIndexAt(
   const box = svgEl.getBoundingClientRect();
   const scale = box.width ? chart.chartWidth / box.width : 1;
   const x = (clientX - box.left) * scale - chart.plot.left;
+  const near = getTimePart(chart)?.getNearestIndex(chart, x);
+  if (near !== undefined) return near;
   const edge = chart.xAxis?.placement === 'edge';
   const i =
     edge && n > 1

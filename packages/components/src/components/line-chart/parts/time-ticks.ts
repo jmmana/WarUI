@@ -1,10 +1,5 @@
 /** Calendar-aligned ticks of a time axis. */
-import {
-  DAY,
-  getFirstInstant,
-  getInstants,
-  getWallTime,
-} from './time-zone.js';
+import { DAY, getFirstInstant, getInstants, getWallTime } from './time-zone.js';
 import type { WarLineChartTimeUnit } from '../line-chart-types.js';
 
 export interface TimeInterval {

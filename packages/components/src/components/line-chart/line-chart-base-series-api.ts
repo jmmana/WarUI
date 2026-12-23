@@ -45,6 +45,12 @@ export class LineChartSeriesApiBase extends LineChartStateBase {
     return applyPrependedPoints(getLineChartHost(this), rows);
   }
 
+  /** The zone a time axis writes its ticks and labels in. */
+  setTimeZone(timeZone: string): void {
+    const host = getLineChartHost(this);
+    host.xAxis = { ...host.xAxis, timeZone };
+  }
+
   /** Queues records and applies them together once per `interval` ms (default: next frame, 16 ms). `dataOptions.maxPoints` drops the oldest. */
   pushBatched(rows: unknown[], interval = 16): void {
     return applyBatchedPush(getLineChartHost(this), rows, interval);

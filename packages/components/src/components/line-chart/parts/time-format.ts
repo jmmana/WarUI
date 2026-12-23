@@ -73,10 +73,7 @@ export function formatTemplate(
     FY: () => String(fiscal.year),
     fy: () => two(fiscal.year % 100),
   };
-  return template.replace(
-    /\{(\w+)\}/g,
-    (all, name) => tokens[name]?.() ?? all,
-  );
+  return template.replace(/\{(\w+)\}/g, (all, name) => tokens[name]?.() ?? all);
 }
 
 /** A tick label: the unit of the ticks, or the larger one where a tick starts it. */
@@ -109,7 +106,8 @@ export function formatTick(
     return write(instant, time, { month: 'short', day: 'numeric' });
   }
   if (isNewDay) return write(instant, time, { month: 'short', day: 'numeric' });
-  if (unit === 'millisecond') return formatTemplate('{ss}.{SSS}', instant, time);
+  if (unit === 'millisecond')
+    return formatTemplate('{ss}.{SSS}', instant, time);
   return formatTemplate(
     unit === 'second' ? '{HH}:{mm}:{ss}' : '{HH}:{mm}',
     instant,

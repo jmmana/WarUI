@@ -4,7 +4,7 @@ import type { LineChartHost } from './line-chart-host.js';
 import type { PropertyValues } from 'lit';
 import { lineChartChanged } from './line-chart-data-changes.js';
 import { getRecordShape, isLineStyled } from './line-chart-records.js';
-import { applyDrawPart, getLinePart } from './line-chart-parts.js';
+import { applyDrawPart, getLinePart, getTimePart } from './line-chart-parts.js';
 import { resolveSeries } from './line-chart-resolve.js';
 
 const RESOLVE_KEYS = [
@@ -48,6 +48,14 @@ function resolveChartData(chart: LineChartHost): void {
   const m = chart.markers ?? {};
   const shaped = getRecordShape(chart);
   chart.shaped = shaped;
+  const time = getTimePart(chart);
+  // A time axis draws nothing until the code that reads instants is here.
+  const isWaiting =
+    !isServer &&
+    !time &&
+    chart.xAxis?.type === 'time' &&
+    !chart.failedParts.has('time');
+  chart.isDataPending ||= isWaiting;
   chart.resolved = resolveSeries({
     data: shaped.data,
     series: shaped.series,
@@ -63,6 +71,8 @@ function resolveChartData(chart: LineChartHost): void {
     isReversed: chart.xAxis?.reverse === true,
     hidden: chart.hiddenIds,
     seriesName: (n) => chart.localize.message('lineChartSeriesN', { n }),
+    ...(isWaiting && { data: [], series: [] }),
+    ...time?.getTimeShape(chart, shaped),
   });
   chart.resolved.issues.unshift(...shaped.issues);
   if (!isLineStyled(chart)) return;
