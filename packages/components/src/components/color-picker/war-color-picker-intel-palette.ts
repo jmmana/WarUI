@@ -159,7 +159,7 @@ function renderCvdPreview(host: FieldsHost): TemplateResult {
     </div>`;
 }
 
-
+/** Renders the colour insights panel, or nothing without insights. */
 export function render(host: FieldsHost): TemplateResult | undefined {
   const h = rec(host);
   const parts: (TemplateResult | typeof nothing)[] = [contrastBlock(host)];
