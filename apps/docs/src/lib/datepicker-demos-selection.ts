@@ -36,6 +36,29 @@ export const selectionDemos: Record<string, Feature> = {
     props: range(),
     setup: (h) => watch(h, ['range-change']),
   },
+  'DATE-A05-F08': {
+    title: 'Range serialization and partial ranges',
+    behaviour:
+      'The output is null until both days are picked, and uses the value format. Picking an earlier second day swaps the two.',
+    props: range({ emitPartialRange: false, valueFormat: 'dd/MM/yyyy' }),
+    setup: (h) => {
+      watch(h, ['range-change']);
+      h.button('getRangeOutput()', () =>
+        h.log(`output ${JSON.stringify(h.el.getRangeOutput())}`),
+      );
+    },
+  },
+  'DATE-A05-F12': {
+    title: 'Week value serialization',
+    behaviour:
+      'With valueFormat "week" the value is the ISO week, its Monday and its Sunday. The week text alone is accepted as input.',
+    props: { mode: 'week', valueFormat: 'week', defaultValue: '2025-W01' },
+    setup: (h) => {
+      h.button('getValue()', () =>
+        h.log(`getValue ${JSON.stringify(h.el.getValue())}`),
+      );
+    },
+  },
   'DATE-A05-F09': {
     title: 'Range length limits',
     behaviour:

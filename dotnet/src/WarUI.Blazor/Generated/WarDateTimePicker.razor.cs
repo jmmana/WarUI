@@ -558,6 +558,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? Adapter { get; set; }
     [Parameter] public JsonElement? ParseValue { get; set; }
     [Parameter] public string? ValueFormat { get; set; }
+    [Parameter] public JsonElement? EmitPartialRange { get; set; }
     [Parameter] public JsonElement? OpenOnFocus { get; set; }
     [Parameter] public JsonElement? Mask { get; set; }
     [Parameter] public JsonElement? Lenient { get; set; }
@@ -1429,6 +1430,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["adapter"] = Adapter,
             ["parseValue"] = ParseValue,
             ["valueFormat"] = ValueFormat,
+            ["emitPartialRange"] = EmitPartialRange,
             ["openOnFocus"] = OpenOnFocus,
             ["mask"] = Mask,
             ["lenient"] = Lenient,

@@ -135,6 +135,27 @@ test('A05-F04/F07 range with partial value', async () => {
   expect(c.log()).toContain('"complete":true');
 });
 
+test('A05-F08 range output waits for both ends and is formatted', async () => {
+  const c = await open('DATE-A05-F08');
+  expect(c.el.getRangeOutput()).toBeNull();
+  c.el.setRange('2024-03-20');
+  expect(c.el.getRangeOutput()).toBeNull();
+  c.el.setRange('2024-03-10', '2024-03-20');
+  expect(c.el.getRangeOutput()).toEqual({
+    start: '10/03/2024',
+    end: '20/03/2024',
+  });
+});
+
+test('A05-F12 week value', async () => {
+  const c = await open('DATE-A05-F12');
+  expect(c.el.getValue()).toEqual({
+    week: '2025-W01',
+    start: '2024-12-30',
+    end: '2025-01-05',
+  });
+});
+
 test('A05-F09 length limits', async () => {
   const c = await open('DATE-A05-F09');
   await c.tap(c.day('2024-03-11'));

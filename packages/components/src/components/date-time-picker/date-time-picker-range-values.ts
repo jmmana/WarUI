@@ -9,6 +9,7 @@ import type { WarDateTimePickerRange } from './range-selection.js';
 import { rangeInput, rangeOutput, sameRange as sameRangeValue } from './range-shape.js';
 import type { RangeShapeOptions } from './range-shape.js';
 import { parseText } from './date-time-picker-text-parsing.js';
+import { getFormatAdapter } from './range-format.js';
 import { handleMarkDirty, syncForm, syncRefresh } from './date-time-picker-form-state.js';
 import { handlePeriodOfDay } from './date-time-picker-periods.js';
 import { handleRangeRules } from './date-time-picker-range-validation.js';
@@ -94,7 +95,11 @@ export function handleRangeShapeOptions(host: DateTimePickerHost): RangeShapeOpt
   return {
     shape: host.valueShape,
     boundary: host.endBoundary,
-    adapter: host.rangeAdapter,
+    adapter:
+      host.rangeAdapter ??
+      (host.valueFormat && host.mode === 'date'
+        ? getFormatAdapter(host.valueFormat)
+        : undefined),
     format: host.formatRangeValue,
     parse: host.parseRangeValue,
   };
@@ -102,10 +107,10 @@ export function handleRangeShapeOptions(host: DateTimePickerHost): RangeShapeOpt
 
 /** Executes getRangeOutput for WarDateTimePicker. */
 export function getRangeOutput(host: DateTimePickerHost): unknown {
-  return rangeOutput(
-    host.rangeValue ?? EMPTY_RANGE,
-    handleRangeShapeOptions(host),
-  );
+  const range = host.rangeValue ?? EMPTY_RANGE;
+  // A host that did not ask for partial ranges sees null until both ends exist.
+  if (host.emitPartialRange === false && !(range.start && range.end)) return null;
+  return rangeOutput(range, handleRangeShapeOptions(host));
 }
 
 /** Executes setRangeOutput for WarDateTimePicker. */
@@ -213,6 +218,10 @@ export function applyRange(host: DateTimePickerHost, range: WarDateTimePickerRan
   }
   host.lastEmitted = { ...range };
   const complete = !!(range.start && range.end);
+  if (host.emitPartialRange === false && range.start && !range.end) {
+    syncForm(host);
+    return;
+  }
   const output = host.getRangeOutput();
   host.emit('range-change', { value: { ...range }, complete, output });
   if (complete) host.emit('range-commit', { value: { ...range }, output });
