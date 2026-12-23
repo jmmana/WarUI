@@ -6,7 +6,6 @@ import './war-color-picker-responsive.js';
 import './formats.js';
 import './war-color-picker-fields.js';
 import './war-color-picker-swatches.js';
-import './swatch-import.js';
 import './war-color-picker-intel.js';
 import './war-color-picker-safe.js';
 import './war-color-picker-gradient.js';

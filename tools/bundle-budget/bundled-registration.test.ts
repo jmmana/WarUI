@@ -140,3 +140,16 @@ for (const file of [
     );
     expect(code).toMatch(/define\([`'"]war-ui-config/u);
   });
+
+it(
+  'keeps the palette importer, which the swatches take by name',
+  { timeout: 120_000 },
+  async () => {
+    const ids = await listBundled(
+      `import '${src}components/color-picker/war-color-picker.ts'; import '${src}components/color-picker/full.ts';`,
+    );
+    expect(ids.some((id) => id.endsWith('color-picker/swatch-import.ts'))).toBe(
+      true,
+    );
+  },
+);
