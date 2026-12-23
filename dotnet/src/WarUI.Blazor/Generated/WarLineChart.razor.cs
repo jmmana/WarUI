@@ -33,6 +33,10 @@ public partial class WarLineChart : IAsyncDisposable
     [Parameter] public JsonElement? DataOptions { get; set; }
     [Parameter] public JsonElement? Y2Axis { get; set; }
     [Parameter] public JsonElement? Emphasis { get; set; }
+    [Parameter] public JsonElement? Crosshair { get; set; }
+    [Parameter] public JsonElement? A11y { get; set; }
+    [Parameter] public JsonElement? Defaults { get; set; }
+    [Parameter] public JsonElement? Plot { get; set; }
     [Parameter] public JsonElement? Source { get; set; }
     [Parameter] public JsonElement? DataVersion { get; set; }
     [Parameter] public JsonElement? XAxis { get; set; }
@@ -116,6 +120,10 @@ public partial class WarLineChart : IAsyncDisposable
             ["dataOptions"] = DataOptions,
             ["y2Axis"] = Y2Axis,
             ["emphasis"] = Emphasis,
+            ["crosshair"] = Crosshair,
+            ["a11y"] = A11y,
+            ["defaults"] = Defaults,
+            ["plot"] = Plot,
             ["source"] = Source,
             ["dataVersion"] = DataVersion,
             ["xAxis"] = XAxis,

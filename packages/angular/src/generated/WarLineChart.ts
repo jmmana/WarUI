@@ -10,13 +10,18 @@ import {
 } from '@angular/core';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
+  WarLineChartA11y,
   WarLineChartAccessibility,
   WarLineChartColorAssignment,
+  WarLineChartCrosshair,
   WarLineChartCurve,
   WarLineChartDataOptions,
+  WarLineChartDefaults,
+  WarLineChartLegend,
   WarLineChartMarkers,
   WarLineChartMissing,
   WarLineChartPalette,
+  WarLineChartPlot,
   WarLineChartSeries,
   WarLineChartSeriesEmphasis,
   WarLineChartSize,
@@ -50,12 +55,16 @@ type NativeElement = HTMLElement & {
   dataOptions?: WarLineChartDataOptions | undefined;
   y2Axis?: WarLineChartYAxis | undefined;
   emphasis?: WarLineChartSeriesEmphasis | undefined;
+  crosshair?: WarLineChartCrosshair | undefined;
+  a11y?: WarLineChartA11y | undefined;
+  defaults?: WarLineChartDefaults | undefined;
+  plot?: WarLineChartPlot | undefined;
   source?: unknown;
   dataVersion?: unknown;
   xAxis?: WarLineChartXAxis | undefined;
   yAxis?: WarLineChartYAxis | undefined;
   tooltip?: WarLineChartTooltip | undefined;
-  legend?: boolean | { visible?: boolean; groupLinked?: boolean } | undefined;
+  legend?: boolean | WarLineChartLegend | undefined;
   renderer?: 'svg' | 'canvas' | undefined;
   width?: WarLineChartSize | undefined;
   height?: WarLineChartSize | undefined;
@@ -115,14 +124,16 @@ export class WarLineChart {
   readonly dataOptions = input<WarLineChartDataOptions | undefined>();
   readonly y2Axis = input<WarLineChartYAxis | undefined>();
   readonly emphasis = input<WarLineChartSeriesEmphasis | undefined>();
+  readonly crosshair = input<WarLineChartCrosshair | undefined>();
+  readonly a11y = input<WarLineChartA11y | undefined>();
+  readonly defaults = input<WarLineChartDefaults | undefined>();
+  readonly plot = input<WarLineChartPlot | undefined>();
   readonly source = input<unknown>();
   readonly dataVersion = input<unknown>();
   readonly xAxis = input<WarLineChartXAxis | undefined>();
   readonly yAxis = input<WarLineChartYAxis | undefined>();
   readonly tooltip = input<WarLineChartTooltip | undefined>();
-  readonly legend = input<
-    boolean | { visible?: boolean; groupLinked?: boolean } | undefined
-  >();
+  readonly legend = input<boolean | WarLineChartLegend | undefined>();
   readonly renderer = input<'svg' | 'canvas' | undefined>();
   readonly width = input<WarLineChartSize | undefined>();
   readonly height = input<WarLineChartSize | undefined>();
@@ -166,6 +177,10 @@ export class WarLineChart {
       syncProp(control, 'dataOptions', this.dataOptions());
       syncProp(control, 'y2Axis', this.y2Axis());
       syncProp(control, 'emphasis', this.emphasis());
+      syncProp(control, 'crosshair', this.crosshair());
+      syncProp(control, 'a11y', this.a11y());
+      syncProp(control, 'defaults', this.defaults());
+      syncProp(control, 'plot', this.plot());
       syncProp(control, 'source', this.source());
       syncProp(control, 'dataVersion', this.dataVersion());
       syncProp(control, 'xAxis', this.xAxis());

@@ -3,13 +3,18 @@
 import '@warlockcode/warui/components/line-chart/war-line-chart';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
+  WarLineChartA11y,
   WarLineChartAccessibility,
   WarLineChartColorAssignment,
+  WarLineChartCrosshair,
   WarLineChartCurve,
   WarLineChartDataOptions,
+  WarLineChartDefaults,
+  WarLineChartLegend,
   WarLineChartMarkers,
   WarLineChartMissing,
   WarLineChartPalette,
+  WarLineChartPlot,
   WarLineChartSeries,
   WarLineChartSeriesEmphasis,
   WarLineChartSize,
@@ -51,12 +56,16 @@ type NativeElement = HTMLElement & {
   dataOptions?: WarLineChartDataOptions | undefined;
   y2Axis?: WarLineChartYAxis | undefined;
   emphasis?: WarLineChartSeriesEmphasis | undefined;
+  crosshair?: WarLineChartCrosshair | undefined;
+  a11y?: WarLineChartA11y | undefined;
+  defaults?: WarLineChartDefaults | undefined;
+  plot?: WarLineChartPlot | undefined;
   source?: unknown;
   dataVersion?: unknown;
   xAxis?: WarLineChartXAxis | undefined;
   yAxis?: WarLineChartYAxis | undefined;
   tooltip?: WarLineChartTooltip | undefined;
-  legend?: boolean | { visible?: boolean; groupLinked?: boolean } | undefined;
+  legend?: boolean | WarLineChartLegend | undefined;
   renderer?: 'svg' | 'canvas' | undefined;
   width?: WarLineChartSize | undefined;
   height?: WarLineChartSize | undefined;
@@ -85,6 +94,10 @@ export interface WarLineChartProps extends Omit<
   | 'dataOptions'
   | 'y2Axis'
   | 'emphasis'
+  | 'crosshair'
+  | 'a11y'
+  | 'defaults'
+  | 'plot'
   | 'source'
   | 'dataVersion'
   | 'xAxis'
@@ -135,12 +148,16 @@ export interface WarLineChartProps extends Omit<
   dataOptions?: WarLineChartDataOptions | undefined;
   y2Axis?: WarLineChartYAxis | undefined;
   emphasis?: WarLineChartSeriesEmphasis | undefined;
+  crosshair?: WarLineChartCrosshair | undefined;
+  a11y?: WarLineChartA11y | undefined;
+  defaults?: WarLineChartDefaults | undefined;
+  plot?: WarLineChartPlot | undefined;
   source?: unknown;
   dataVersion?: unknown;
   xAxis?: WarLineChartXAxis | undefined;
   yAxis?: WarLineChartYAxis | undefined;
   tooltip?: WarLineChartTooltip | undefined;
-  legend?: boolean | { visible?: boolean; groupLinked?: boolean } | undefined;
+  legend?: boolean | WarLineChartLegend | undefined;
   renderer?: 'svg' | 'canvas' | undefined;
   width?: WarLineChartSize | undefined;
   height?: WarLineChartSize | undefined;
@@ -182,6 +199,10 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       dataOptions,
       y2Axis,
       emphasis,
+      crosshair,
+      a11y,
+      defaults,
+      plot,
       source,
       dataVersion,
       xAxis,
@@ -234,6 +255,10 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       syncProp(node, 'dataOptions', dataOptions);
       syncProp(node, 'y2Axis', y2Axis);
       syncProp(node, 'emphasis', emphasis);
+      syncProp(node, 'crosshair', crosshair);
+      syncProp(node, 'a11y', a11y);
+      syncProp(node, 'defaults', defaults);
+      syncProp(node, 'plot', plot);
       syncProp(node, 'source', source);
       syncProp(node, 'dataVersion', dataVersion);
       syncProp(node, 'xAxis', xAxis);

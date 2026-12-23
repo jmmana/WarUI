@@ -205,14 +205,14 @@ describe('A04 acceptance', () => {
     const c = await mount({
       series: [
         { yField: 'w', area: true },
-        { yField: 'v', area: { color: '#123456' } },
+        { yField: 'v', area: { color: 'var(--war-color-info)' } },
       ],
     });
     const [token, own] = plot(c, 'path.area').map((p) =>
       p.getAttribute('fill'),
     );
     expect(token).toContain('--war-line-area-color-1');
-    expect(own).toBe('#123456');
+    expect(own).toBe('var(--war-color-info)');
   });
 
   it('LINE-A04-F25 minmax keeps the extremes of a column', async () => {
