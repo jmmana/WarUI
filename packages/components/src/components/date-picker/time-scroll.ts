@@ -24,6 +24,11 @@ export class TimeScroll {
       this.shown = new WeakMap();
       return;
     }
+    // The dialog is shown after this render; only then do the lists have a height.
+    requestAnimationFrame(() => this.handleScroll(columns));
+  }
+
+  private handleScroll(columns: readonly HTMLElement[]): void {
     columns.forEach((column, index) => {
       const options = [
         ...column.querySelectorAll<HTMLElement>('[role=option]'),

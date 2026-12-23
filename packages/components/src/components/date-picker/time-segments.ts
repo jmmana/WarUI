@@ -132,12 +132,11 @@ export class TimeSegments {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (!this.handleEdit(editor, event.key)) return;
     event.preventDefault();
+    // Now, not after the render: keys typed fast must reach the next part.
+    host.renderRoot
+      .querySelector<HTMLElement>(`[data-segment="${editor.active}"]`)
+      ?.focus();
     host.requestUpdate();
-    void host.updateComplete.then(() =>
-      host.renderRoot
-        .querySelector<HTMLElement>(`[data-segment="${editor.active}"]`)
-        ?.focus(),
-    );
   }
 
   private renderSegment(editor: SegmentEditor, index: number): TemplateResult {
