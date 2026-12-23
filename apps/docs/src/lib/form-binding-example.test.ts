@@ -634,6 +634,15 @@ describe('form binding examples, F18 to F25', () => {
     expect(target.querySelector('[data-result]')!.textContent).toMatch(message);
   });
 
+  it('F24 writes to its form through typed paths', async () => {
+    const target = await render('FORM-A02-F24');
+    await click(target, 'Write with typed paths');
+    expect(panel(target)['values']).toEqual({
+      address: { city: 'Medellin' },
+      items: [{ qty: 2 }],
+    });
+  });
+
   it('F25 lists the fields and writes nothing', async () => {
     const target = await render('FORM-A02-F25');
     await wait();

@@ -1,7 +1,20 @@
+import type { WarForm } from '@warlockcode/warui';
 import type { Example } from '../../lib/examples.js';
-import { demoSources, renderFormDemo } from '../../lib/form-model-example.js';
+import {
+  demoSources,
+  field,
+  renderFormDemo,
+} from '../../lib/form-model-example.js';
 
-const fields = `<pre data-code aria-label="TypeScript" tabindex="0"></pre>
+/** The values of the form: its paths are what `WarForm<Values>` accepts. */
+interface Values {
+  address: { city: string };
+  items: { qty: number }[];
+}
+
+const fields = `${field('a02f24-city', 'City', 'address.city')}
+${field('a02f24-qty', 'Quantity', 'items[0].qty', 'type="number"')}
+<p>TypeScript: <code data-code></code></p>
 <p data-result role="status" aria-live="polite"></p>`;
 
 /** Each snippet and what `tsc` says of it, as the type test of war-form proves. */
@@ -44,7 +57,17 @@ const example: Example = {
     const [code, result] = SNIPPETS[String(values['preset'] ?? 'typo')]!;
     await renderFormDemo(target, {
       fields,
-      panel: () => ({ snippet: code }),
+      properties: {
+        initialValues: { address: { city: 'Cali' }, items: [{ qty: 1 }] },
+      },
+      actions: {
+        'Write with typed paths': async (form) => {
+          const typed = form as WarForm<Values>;
+          await typed.setValue('address.city', 'Medellin');
+          await typed.setValue('items[0].qty', 2);
+        },
+      },
+      panel: (form) => ({ snippet: code, values: form.getValues() }),
       setup: (form) => {
         form.querySelector('[data-code]')!.textContent = code;
         form.querySelector('[data-result]')!.textContent = result;
