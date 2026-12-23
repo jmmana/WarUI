@@ -4,6 +4,8 @@
 @page "/"
 @page "/integrations"
 @page "/regions"
+@page "/regions-post"
+@using BlazorServer
 @inject NavigationManager Navigation
 
 <!DOCTYPE html>
@@ -17,6 +19,10 @@
     @if (Navigation.ToBaseRelativePath(Navigation.Uri).StartsWith("integrations", StringComparison.Ordinal))
     {
         <Integrations @rendermode="InteractiveServer" />
+    }
+    else if (Navigation.ToBaseRelativePath(Navigation.Uri) == "regions-post")
+    {
+        <RegionsPost />
     }
     else if (Navigation.ToBaseRelativePath(Navigation.Uri) == "regions")
     {

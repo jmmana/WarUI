@@ -147,6 +147,9 @@ export async function setFieldState(element, previous, classes, isInvalid, messa
   // A reference, not an id: the message is outside the element's shadow tree.
   if ('ariaDescribedByElements' in input)
     input.ariaDescribedByElements = message ? [message] : null;
+  else if (message)
+    input.setAttribute('aria-description', message.textContent.trim());
+  else input.removeAttribute('aria-description');
 }
 
 /** Calls a public method of the element, once it is defined. */

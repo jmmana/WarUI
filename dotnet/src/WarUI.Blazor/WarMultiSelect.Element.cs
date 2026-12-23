@@ -1,9 +1,13 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
 public partial class WarMultiSelect
 {
-    /// <summary>The element, for the typed field that wraps this component.</summary>
-    internal ElementReference Element => element;
+    /// <summary>The element and the browser module, for the typed field.</summary>
+    private protected ElementReference Element => element;
+
+    /// <summary>Null until the component has been attached in the browser.</summary>
+    private protected IJSObjectReference? Browser => module;
 }

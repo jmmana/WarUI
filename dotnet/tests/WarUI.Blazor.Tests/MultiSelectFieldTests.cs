@@ -58,9 +58,8 @@ public sealed class MultiSelectFieldTests : IDisposable
 
     private static Task Choose<TItem>(IRenderedComponent<WarMultiSelectField<TItem>> field, string json)
     {
-        var inner = field.FindComponent<WarMultiSelect>();
         var detail = JsonDocument.Parse($"{{\"value\":{json}}}").RootElement;
-        return inner.InvokeAsync(() => inner.Instance.ReceiveOnChange(detail));
+        return field.InvokeAsync(() => field.Instance.ReceiveOnChange(detail));
     }
 
     private string SentValue() => ((JsonElement)((IReadOnlyDictionary<string, object?>)
