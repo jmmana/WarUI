@@ -3,6 +3,7 @@
  * content alignment and overflow maps, against the viewport or a container
  * (`responsive`, `container-name`). Loaded by a breakpoint map.
  */
+import { renderStyleElement } from '../../../base/style-element.js';
 import { html, nothing } from 'lit';
 import type { WarFeatureController } from '../../../base/features.js';
 import { enumOr } from '../../../base/variants.js';
@@ -85,16 +86,16 @@ export function render(host: WarButton): unknown {
     rules[key] = { ...rule, hasEndSlot: Boolean(runtime.hasEndSlot) };
   }
   const provider = runtime.provider;
-  return html`<style>
-    ${renderResponsiveCss(
+  return html`${renderStyleElement(
+    renderResponsiveCss(
       rules,
       host.responsive,
       provider?.breakpoints ?? {},
       provider?.containerBreakpoints ?? {},
       host.containerName,
       hasContainer(host),
-    )}
-  </style>`;
+    ),
+  )}`;
 }
 
 /** Repairs an unknown `responsive` mode. */

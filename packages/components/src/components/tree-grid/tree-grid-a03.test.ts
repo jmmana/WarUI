@@ -239,10 +239,26 @@ test('TREE-A03-F05 auto size fits the content, the tree indent and the header wi
     id: `m${i}`,
     name: `Row ${i}`,
   }));
-  const big = await make({ autoSizeStrategy: 'all' }, many);
-  const t = performance.now();
-  await big.autoSizeColumns();
-  expect(performance.now() - t).toBeLessThan(300);
+  let measured = 0;
+  const big = await make(
+    {
+      autoSizeStrategy: 'all',
+      measureText: (t: string) => {
+        measured += 1;
+        return t.length;
+      },
+    },
+    many,
+  );
+  const resized = record(big, 'war-column-auto-sized');
+  const reads = vi.spyOn(Element.prototype, 'getBoundingClientRect');
+  const columns = Object.keys(await big.autoSizeColumns()).length;
+  // Work instead of wall clock: one measurement per cell and header, one
+  // resize per column and no layout read per row, on any machine.
+  expect(columns).toBeGreaterThan(0);
+  expect(measured).toBe(columns * (many.length + 1));
+  expect(resized).toHaveLength(columns);
+  expect(reads.mock.calls.length).toBeLessThanOrEqual(columns);
   const sample = await make(
     {
       autoSizeStrategy: 'sample',

@@ -1,3 +1,4 @@
+import { renderStyleElement } from '../../base/style-element.js';
 import { type FieldsHost, features } from './features.js';
 import { type TemplateResult, nothing, html } from 'lit';
 import { WarColorPicker } from './war-color-picker.js';
@@ -18,8 +19,7 @@ function render(host: FieldsHost): TemplateResult | undefined {
     actions(host),
   ];
   if (parts.every((p) => p === nothing)) return undefined;
-  // A property binding: server rendering cannot bind text inside a style element.
-  return html`<style .textContent=${String(CSS)}></style>
+  return html`${renderStyleElement(String(CSS))}
     <div class="fields" role="group" aria-label="Color fields">${parts}</div>`;
 }
 
