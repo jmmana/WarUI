@@ -71,7 +71,63 @@ export function scrollToIndex(host: IndexHost, letter: string): boolean {
     `[part="group-header"][data-key="${CSS.escape(group.key)}"]`,
   );
   target?.scrollIntoView?.({ block: 'start' });
+  // A virtualized list may not have drawn that header: the row model knows where it is.
+  if (!target) dataViewFeatures.scrollToGroupVirtual?.(host as never, group.keyPath);
+  target?.querySelector<HTMLElement>('button, [role="button"]')?.focus({ preventScroll: true });
   return true;
+}
+
+/** Arrow keys, Home and End move between the letters that have groups. */
+function moveLetter(event: KeyboardEvent): void {
+  const nav = event.currentTarget as HTMLElement;
+  const letters = [...nav.querySelectorAll<HTMLElement>('button[aria-disabled="false"]')];
+  const at = letters.indexOf(event.target as HTMLElement);
+  const next: Record<string, number> = {
+    ArrowUp: at - 1,
+    ArrowLeft: at - 1,
+    ArrowDown: at + 1,
+    ArrowRight: at + 1,
+    Home: 0,
+    End: letters.length - 1,
+  };
+  if (!(event.key in next)) return;
+  event.preventDefault();
+  event.stopPropagation();
+  letters[Math.max(0, Math.min(letters.length - 1, next[event.key]!))]?.focus();
+}
+
+const tracked = new WeakSet<IndexHost>();
+
+/** Marks the letter of the first group still in view. */
+function markLetter(host: IndexHost): void {
+  const config = host.groupOptions?.indexBar;
+  if (!config) return;
+  const line = Math.max(0, host.getBoundingClientRect().top) + 2;
+  const first = [...(host.shadowRoot?.querySelectorAll<HTMLElement>('[part="group"], [data-virtual]') ?? [])]
+    .find((el) => el.getBoundingClientRect().bottom > line);
+  const key = first?.dataset['group'] ?? first?.querySelector<HTMLElement>('[part="group-header"]')?.dataset['key'];
+  const groups = host.getGroups();
+  const path = groups.find((g) => g.key === key)?.keyPath[0];
+  const top = groups.find((g) => g.level === 0 && g.keyPath[0] === path);
+  const current = top && letterOf(top, host.groupOptions, config === true ? undefined : config.locale);
+  for (const button of host.shadowRoot?.querySelectorAll('[part="index-letter"]') ?? [])
+    if (button.textContent?.trim() === current) button.setAttribute('aria-current', 'true');
+    else button.removeAttribute('aria-current');
+}
+
+/** Follows the scroll of the component and of the page. */
+function trackLetter(host: IndexHost): void {
+  void (host as { updateComplete?: Promise<unknown> }).updateComplete?.then(() => markLetter(host));
+  if (tracked.has(host)) return;
+  tracked.add(host);
+  const onScroll = (): void => {
+    if (host.isConnected) return void requestAnimationFrame(() => markLetter(host));
+    tracked.delete(host);
+    host.removeEventListener('scroll', onScroll);
+    document.removeEventListener('scroll', onScroll, true);
+  };
+  host.addEventListener('scroll', onScroll, { passive: true });
+  document.addEventListener('scroll', onScroll, { capture: true, passive: true });
 }
 
 export function renderIndexBar(
@@ -81,10 +137,12 @@ export function renderIndexBar(
   if (!config) return nothing;
   const entries = letters(host);
   const bar = config === true ? {} : config;
+  trackLetter(host);
   return html`<nav
     part="index-bar"
     aria-label="Index"
     data-position=${bar.position ?? 'end'}
+    @keydown=${moveLetter}
   >
     ${entries.map(
       ({ letter, group }) =>

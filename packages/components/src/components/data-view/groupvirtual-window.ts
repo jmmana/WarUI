@@ -84,6 +84,11 @@ export function setStickyOffset(host: object, px: number): void {
 }
 
 
+const topFor = (host: VirtualHost, rows: WarDataViewVirtualRow[], index: number): number => {
+  const { base, stickyOffset } = stateOf(host);
+  return Math.max(0, base + offsetOfRow(host, rows, index) - stickyOffset);
+};
+
 /** Scroll position that places a group header just under the sticky offset. */
 export function scrollTopForGroup(
   host: VirtualHost,
@@ -95,10 +100,7 @@ export function scrollTopForGroup(
     .find((g) => g.keyPath.join('\u0000') === keyPath.join('\u0000'));
   const index = group ? rows.findIndex((r) => r.id === `h:${group.key}`) : -1;
   if (index < 0) return undefined;
-  return Math.max(
-    0,
-    offsetOfRow(host, rows, index) - stateOf(host).stickyOffset,
-  );
+  return topFor(host, rows, index);
 }
 
 
@@ -111,10 +113,7 @@ export function scrollTopForItem(
     (r) => r.kind === 'item' && r.itemKey === itemKey,
   );
   if (index < 0) return undefined;
-  return Math.max(
-    0,
-    offsetOfRow(host, rows, index) - stateOf(host).stickyOffset,
-  );
+  return topFor(host, rows, index);
 }
 
 

@@ -30,9 +30,16 @@ export function setItemExpanded(
 
 
 /** Expands every ancestor of an item and scrolls it into view. */
-export function expandToItem(host: TreeHost, key: Key): void {
+export function expandToItem(host: TreeHost, key: Key, drawn = false): void {
   const map = parentKeys.get(host);
-  if (!map) return;
+  if (!map?.has(key)) {
+    // Asked before the tree was drawn: try once more after the next draw.
+    if (!drawn)
+      void (host as { updateComplete?: Promise<unknown> }).updateComplete?.then(() =>
+        expandToItem(host, key, true),
+      );
+    return;
+  }
   const chain: Key[] = [];
   for (let at = map.get(key) ?? null; at !== null; at = map.get(at) ?? null)
     chain.push(at);
@@ -95,6 +102,8 @@ export function renderTreeToggle(
             </button>`
       }</span
     >`;
+  if (state === 'empty' && d.expanded)
+    return html`<span part="tree-indent"><span part="tree-empty" role="status">No items</span></span>`;
   return html`<span
     part="tree-indent"
     data-lines=${String(!!host.treeData.lines)}

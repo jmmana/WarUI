@@ -78,6 +78,8 @@ interface Store {
   rootsStatus: 'idle' | 'loading' | 'error' | 'done';
   generation: number;
   pending: Set<string>;
+  /** Ids of the groups shown open; kept over a refetch. */
+  open: Set<string>;
 }
 
 
@@ -100,6 +102,7 @@ export function storeOf(host: object): Store {
         rootsStatus: 'idle',
         generation: 0,
         pending: new Set(),
+        open: new Set(),
       }),
     );
   return store;
@@ -166,8 +169,10 @@ export async function loadGroupHeaders(
     if (controller.signal.aborted || generation !== store.generation) return;
     const nodes = groups.map((group) => makeNode(parentPath, group));
     for (const node of nodes) store.nodes.set(idOf(node.keyPath), node);
-    if (parent) parent.children = nodes;
-    else {
+    if (parent) {
+      parent.children = nodes;
+      parent.status = 'done';
+    } else {
       store.roots = nodes;
       store.rootsStatus = 'done';
     }
@@ -179,6 +184,7 @@ export async function loadGroupHeaders(
   } catch (error) {
     if (controller.signal.aborted || generation !== store.generation) return;
     if (!parentPath.length) store.rootsStatus = 'error';
+    if (parent) parent.status = 'error';
     host.emit('group-load-error', { keyPath: parentPath, error });
   } finally {
     if (store.controllers.get(id) === controller) store.controllers.delete(id);

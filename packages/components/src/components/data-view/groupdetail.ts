@@ -75,6 +75,12 @@ export function setDetailOpen(
   host.requestUpdate();
 }
 
+/** Returns focus from a panel to the button that opened it. */
+function focusToggle(event: Event, key: Key): void {
+  const root = (event.currentTarget as Element).getRootNode() as ParentNode;
+  root.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(`detail-${String(key)}`)}"]`)?.focus();
+}
+
 /** Panel row after an item; content renders only after the first opening. */
 export function renderDetail(
   host: DetailHost,
@@ -92,6 +98,11 @@ export function renderDetail(
     part="detail"
     data-detail-for=${String(key)}
     ?hidden=${!isOpen}
+    @keydown=${(event: KeyboardEvent) => {
+      // Keys typed in the panel are not the list's to act on.
+      event.stopPropagation();
+      if (event.key === 'Escape') focusToggle(event, key);
+    }}
   >
     <div role="gridcell" id=${`detail-${String(key)}`}>
       ${config.template({

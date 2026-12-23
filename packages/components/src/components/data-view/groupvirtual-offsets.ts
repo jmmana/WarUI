@@ -54,6 +54,8 @@ interface State {
   focusedId?: string;
   range: string;
   stickyOffset: number;
+  /** Pixels of the component's scroll content above the first row. */
+  base: number;
 }
 
 
@@ -64,7 +66,7 @@ export const stateOf = (host: object): State => {
   if (!state)
     states.set(
       host,
-      (state = { heights: new Map(), range: '', stickyOffset: 0 }),
+      (state = { heights: new Map(), range: '', stickyOffset: 0, base: 0 }),
     );
   return state;
 };
