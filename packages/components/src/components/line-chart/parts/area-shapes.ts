@@ -1,4 +1,5 @@
 /** In-between shapes of two fill paths, for the fill transitions of `war-line-chart`. No DOM. */
+import { getExtent } from '../../../base/get-extent.js';
 
 type Point = [number, number];
 
@@ -50,6 +51,33 @@ function parseOutlines(d: string): Point[][] {
       out.push(out[0]!);
       return out;
     });
+}
+
+/** The lowest line a shape reaches. */
+function getFloor(d: string): number {
+  return getExtent(
+    parseOutlines(d).flatMap((outline) => outline.map(([, y]) => y)),
+  )[1];
+}
+
+/**
+ * The same shape pressed onto its lowest line, command for command: where a new
+ * fill grows from. `H` keeps its x, `V` is a y, the rest alternate x and y.
+ */
+export function createFlatShape(d: string): string {
+  const floor = format(getFloor(d));
+  return d.replace(
+    /([MLVC])([^MLHVCZ]*)/g,
+    (_, command: string, body: string) => {
+      let index = 0;
+      return (
+        command +
+        body.replace(/-?\d*\.?\d+/g, (value) =>
+          command === 'V' || index++ % 2 ? floor : value,
+        )
+      );
+    },
+  );
 }
 
 /** `SAMPLES` points evenly spread along an outline. */

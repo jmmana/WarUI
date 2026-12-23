@@ -1,6 +1,6 @@
 /** Fills that grow on the first render and morph on updates. */
 import type { LineChartHost } from '../line-chart-host.js';
-import { createBlend } from './area-shapes.js';
+import { createBlend, createFlatShape } from './area-shapes.js';
 
 const EASINGS: Record<string, (t: number) => number> = {
   linear: (t) => t,
@@ -35,19 +35,6 @@ function getFillPaths(chart: LineChartHost): [string, Element][] {
   );
 }
 
-/** The same outline pressed onto its lowest line: where a new fill grows from. */
-function getFlatShape(d: string): string {
-  const floor = Math.max(
-    ...[...d.matchAll(/[ML]\s*-?[\d.]+\s+(-?[\d.]+)/g)].map((m) =>
-      Number(m[1]),
-    ),
-  );
-  let index = 0;
-  return d.replace(/-?\d*\.?\d+/g, (value) =>
-    index++ % 2 ? String(floor) : value,
-  );
-}
-
 /** Whether the reader and the options let the fills move. */
 function isMoving(chart: LineChartHost): boolean {
   return (
@@ -67,17 +54,17 @@ function renderFrame(chart: LineChartHost, motion: Motion): void {
   for (const [key, el] of getFillPaths(chart)) {
     const fill = motion.fills.get(key);
     if (!fill?.blend) continue;
-    const share = Math.min(
-      1,
-      (performance.now() - fill.start) / chart.duration,
-    );
+    // Taken out of the page, it goes to its final shape: none may stay half way.
+    const share = chart.isConnected
+      ? Math.min(1, (performance.now() - fill.start) / chart.duration)
+      : 1;
     fill.shown = share < 1 ? fill.blend(ease(share)) : fill.target;
     el.setAttribute('d', fill.shown);
     if (share < 1) isBusy = true;
     else fill.blend = undefined;
   }
   cancelAnimationFrame(motion.frame);
-  if (isBusy && chart.isConnected)
+  if (isBusy)
     motion.frame = requestAnimationFrame(() => renderFrame(chart, motion));
 }
 
@@ -102,7 +89,7 @@ function applyTarget(
     el.setAttribute('d', fill.shown);
     return;
   }
-  const from = fill?.shown || (mode === 'grow' ? getFlatShape(d) : d);
+  const from = fill?.shown || (mode === 'grow' ? createFlatShape(d) : d);
   motion.fills.set(key, {
     target: d,
     shown: from,
