@@ -51,6 +51,11 @@ type NativeElement = HTMLElement & {
   cancelLabel?: string | undefined;
   numberingSystem?: string | undefined;
   timeZone?: string | undefined;
+  dstGapPolicy?: 'forward' | 'backward' | 'disable' | undefined;
+  dstOverlapPolicy?: 'earlier' | 'later' | 'ask' | undefined;
+  columnLabels?:
+    | Partial<Record<'hour' | 'minute' | 'second' | 'period', string>>
+    | undefined;
   wheelLoop?: boolean | undefined;
   columnHeight?: number | undefined;
   scrollBehavior?: 'smooth' | 'instant' | undefined;
@@ -109,6 +114,9 @@ export interface WarDatePickerProps extends Omit<
   | 'cancelLabel'
   | 'numberingSystem'
   | 'timeZone'
+  | 'dstGapPolicy'
+  | 'dstOverlapPolicy'
+  | 'columnLabels'
   | 'wheelLoop'
   | 'columnHeight'
   | 'scrollBehavior'
@@ -173,6 +181,11 @@ export interface WarDatePickerProps extends Omit<
   cancelLabel?: string | undefined;
   numberingSystem?: string | undefined;
   timeZone?: string | undefined;
+  dstGapPolicy?: 'forward' | 'backward' | 'disable' | undefined;
+  dstOverlapPolicy?: 'earlier' | 'later' | 'ask' | undefined;
+  columnLabels?:
+    | Partial<Record<'hour' | 'minute' | 'second' | 'period', string>>
+    | undefined;
   wheelLoop?: boolean | undefined;
   columnHeight?: number | undefined;
   scrollBehavior?: 'smooth' | 'instant' | undefined;
@@ -240,6 +253,9 @@ export const WarDatePicker = forwardRef<HTMLElement, WarDatePickerProps>(
       cancelLabel,
       numberingSystem,
       timeZone,
+      dstGapPolicy,
+      dstOverlapPolicy,
+      columnLabels,
       wheelLoop,
       columnHeight,
       scrollBehavior,
@@ -313,6 +329,9 @@ export const WarDatePicker = forwardRef<HTMLElement, WarDatePickerProps>(
       syncProp(node, 'cancelLabel', cancelLabel);
       syncProp(node, 'numberingSystem', numberingSystem);
       syncProp(node, 'timeZone', timeZone);
+      syncProp(node, 'dstGapPolicy', dstGapPolicy);
+      syncProp(node, 'dstOverlapPolicy', dstOverlapPolicy);
+      syncProp(node, 'columnLabels', columnLabels);
       syncProp(node, 'wheelLoop', wheelLoop);
       syncProp(node, 'columnHeight', columnHeight);
       syncProp(node, 'scrollBehavior', scrollBehavior);

@@ -62,6 +62,11 @@ type NativeElement = HTMLElement & {
   cancelLabel?: string | undefined;
   numberingSystem?: string | undefined;
   timeZone?: string | undefined;
+  dstGapPolicy?: 'forward' | 'backward' | 'disable' | undefined;
+  dstOverlapPolicy?: 'earlier' | 'later' | 'ask' | undefined;
+  columnLabels?:
+    | Partial<Record<'hour' | 'minute' | 'second' | 'period', string>>
+    | undefined;
   wheelLoop?: boolean | undefined;
   columnHeight?: number | undefined;
   scrollBehavior?: 'smooth' | 'instant' | undefined;
@@ -153,6 +158,13 @@ export class WarDatePicker implements ControlValueAccessor {
   readonly cancelLabel = input<string | undefined>();
   readonly numberingSystem = input<string | undefined>();
   readonly timeZone = input<string | undefined>();
+  readonly dstGapPolicy = input<
+    'forward' | 'backward' | 'disable' | undefined
+  >();
+  readonly dstOverlapPolicy = input<'earlier' | 'later' | 'ask' | undefined>();
+  readonly columnLabels = input<
+    Partial<Record<'hour' | 'minute' | 'second' | 'period', string>> | undefined
+  >();
   readonly wheelLoop = input<boolean | undefined>();
   readonly columnHeight = input<number | undefined>();
   readonly scrollBehavior = input<'smooth' | 'instant' | undefined>();
@@ -224,6 +236,9 @@ export class WarDatePicker implements ControlValueAccessor {
       syncProp(control, 'cancelLabel', this.cancelLabel());
       syncProp(control, 'numberingSystem', this.numberingSystem());
       syncProp(control, 'timeZone', this.timeZone());
+      syncProp(control, 'dstGapPolicy', this.dstGapPolicy());
+      syncProp(control, 'dstOverlapPolicy', this.dstOverlapPolicy());
+      syncProp(control, 'columnLabels', this.columnLabels());
       syncProp(control, 'wheelLoop', this.wheelLoop());
       syncProp(control, 'columnHeight', this.columnHeight());
       syncProp(control, 'scrollBehavior', this.scrollBehavior());

@@ -47,6 +47,11 @@ type NativeElement = HTMLElement & {
   cancelLabel?: string | undefined;
   numberingSystem?: string | undefined;
   timeZone?: string | undefined;
+  dstGapPolicy?: 'forward' | 'backward' | 'disable' | undefined;
+  dstOverlapPolicy?: 'earlier' | 'later' | 'ask' | undefined;
+  columnLabels?:
+    | Partial<Record<'hour' | 'minute' | 'second' | 'period', string>>
+    | undefined;
   wheelLoop?: boolean | undefined;
   columnHeight?: number | undefined;
   scrollBehavior?: 'smooth' | 'instant' | undefined;
@@ -139,6 +144,22 @@ export const WarDatePicker = defineComponent({
     cancelLabel: { type: null as unknown as PropType<string | undefined> },
     numberingSystem: { type: null as unknown as PropType<string | undefined> },
     timeZone: { type: null as unknown as PropType<string | undefined> },
+    dstGapPolicy: {
+      type: null as unknown as PropType<
+        'forward' | 'backward' | 'disable' | undefined
+      >,
+    },
+    dstOverlapPolicy: {
+      type: null as unknown as PropType<
+        'earlier' | 'later' | 'ask' | undefined
+      >,
+    },
+    columnLabels: {
+      type: null as unknown as PropType<
+        | Partial<Record<'hour' | 'minute' | 'second' | 'period', string>>
+        | undefined
+      >,
+    },
     wheelLoop: { type: null as unknown as PropType<boolean | undefined> },
     columnHeight: { type: null as unknown as PropType<number | undefined> },
     scrollBehavior: {
@@ -222,6 +243,9 @@ export const WarDatePicker = defineComponent({
         syncProp(node, 'cancelLabel', props.cancelLabel);
         syncProp(node, 'numberingSystem', props.numberingSystem);
         syncProp(node, 'timeZone', props.timeZone);
+        syncProp(node, 'dstGapPolicy', props.dstGapPolicy);
+        syncProp(node, 'dstOverlapPolicy', props.dstOverlapPolicy);
+        syncProp(node, 'columnLabels', props.columnLabels);
         syncProp(node, 'wheelLoop', props.wheelLoop);
         syncProp(node, 'columnHeight', props.columnHeight);
         syncProp(node, 'scrollBehavior', props.scrollBehavior);
