@@ -42,7 +42,9 @@ test('without the hook code nothing is copied', async () => {
 test('without the clearing code the copy succeeds and reports the clipboard was not cleared', async () => {
   const { el } = add((el) => (el.clearAfter = 30));
   const cleared = vi.fn();
-  el.addEventListener('war-copy-clear', (event) => cleared((event as CustomEvent<unknown>).detail));
+  el.addEventListener('war-copy-clear', (event) => {
+    cleared((event as CustomEvent<unknown>).detail);
+  });
   expect(await el.copy()).toMatchObject({ ok: true });
   await vi.waitFor(() =>
     expect(cleared).toHaveBeenCalledWith({ cleared: false, reason: 'denied' }),
