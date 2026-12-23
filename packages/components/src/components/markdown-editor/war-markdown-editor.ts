@@ -98,7 +98,7 @@ export {
  * @fires {CustomEvent} war-performancemark - A local timing mark.
  * @fires {CustomEvent} war-beforecommand - Cancelable; a command is about to run (detail: id, args, source).
  * @fires {CustomEvent} war-aftercommand - A command ran or was refused (detail: id, args, source, result, durationMs).
- * @fires {CustomEvent} war-commanderror - A queued command change could not be applied (detail: error).
+ * @fires {CustomEvent} war-commanderror - A command threw; the text was put back (detail: id, error).
  * @fires {CustomEvent} war-activestatechange - The pressed state of a toggle command changed (detail: states).
  * @fires {CustomEvent} war-compositionstart - IME composition started.
  * @fires {CustomEvent} war-compositionend - IME composition ended.

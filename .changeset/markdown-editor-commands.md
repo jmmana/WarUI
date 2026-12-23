@@ -5,4 +5,10 @@
 '@warlockcode/warui-vue': minor
 ---
 
-war-markdown-editor: command API (`execute`, `canExecute`, `registerCommand`, `wrapCommand`, pressed states, undo groups) with the built-in formatting commands, downloaded on first use. Undo and redo now restore the selection.
+war-markdown-editor: command API, downloaded when a command first runs, with the built-in formatting commands.
+
+New methods: `execute`, `canExecute`, `getCommand`, `listCommands`, `registerCommand`, `unregisterCommand`, `wrapCommand`, `resetCommand`, `queryState`, `getActiveStates`, `transaction`, `beginUndoGroup`, `endUndoGroup`.
+
+New events: `war-beforecommand`, `war-aftercommand`, `war-commanderror`, `war-activestatechange`.
+
+Undo and redo now restore the selection.

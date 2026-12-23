@@ -1,7 +1,7 @@
-/** The built-in commands, written over the markdown source. */
+/** What the built-in commands do, written over the markdown source. */
 import {
-  getLink,
   getBlockState,
+  getLink,
   isInsideFence,
   type MdBlockKind,
   toggleBlock,
@@ -19,35 +19,23 @@ import type {
   WarMarkdownEditorCommandContext,
 } from './markdown-editor-command-types.js';
 
+/** The behaviour of one built-in; its name and rules live in the table. */
+export type BuiltInCommand = Pick<
+  WarMarkdownEditorCommand,
+  'run' | 'isActive' | 'argsSchema'
+>;
+
 const getState = (context: WarMarkdownEditorCommandContext): MdState => ({
   text: context.text,
   start: context.selection.start,
   end: context.selection.end,
 });
 
-const canWrite = (context: WarMarkdownEditorCommandContext): boolean => {
-  const { editor } = context;
-  const mode = editor.currentMode;
-  return (
-    !editor.readOnly &&
-    !editor.disabled &&
-    (mode === 'source' || mode === 'split')
-  );
-};
-
 const isInFence = (context: WarMarkdownEditorCommandContext): boolean =>
   isInsideFence(context.text, context.selection.start);
 
-function createInline(
-  id: string,
-  label: string,
-  marker: MdInlineMarker,
-): WarMarkdownEditorCommand {
+function createInline(marker: MdInlineMarker): BuiltInCommand {
   return {
-    id,
-    label,
-    toggle: true,
-    isEnabled: canWrite,
     isActive: (context) =>
       isInFence(context) ? false : getLinesState(getState(context), marker),
     run: (context) =>
@@ -55,50 +43,33 @@ function createInline(
   };
 }
 
-function createBlock(
-  id: MdBlockKind,
-  label: string,
-): WarMarkdownEditorCommand {
+function createBlock(kind: MdBlockKind): BuiltInCommand {
   return {
-    id,
-    label,
-    toggle: true,
-    isEnabled: canWrite,
     isActive: (context) =>
-      isInFence(context) ? false : getBlockState(getState(context), id),
+      isInFence(context) ? false : getBlockState(getState(context), kind),
     run: (context) => {
       const level = (context.args as { level?: number } | undefined)?.level;
       context.replace(
-        toggleBlock(getState(context), id, Math.min(6, Math.max(1, level ?? 2))),
+        toggleBlock(getState(context), kind, Math.min(6, Math.max(1, level ?? 2))),
       );
     },
   };
 }
 
-function createCode(): WarMarkdownEditorCommand {
-  const inline = createInline('code', 'Code', '`');
-  return {
-    ...inline,
-    isActive: (context) =>
-      isInFence(context) || inline.isActive!(context),
-    run: (context) => {
-      const state = getState(context);
-      const several = state.text.slice(state.start, state.end).includes('\n');
-      context.replace(
-        several || isInFence(context)
-          ? toggleFence(state)
-          : toggleInline(state, '`'),
-      );
-    },
-  };
-}
+const code: BuiltInCommand = {
+  isActive: (context) =>
+    isInFence(context) || getLinesState(getState(context), '`'),
+  run: (context) => {
+    const state = getState(context);
+    const isBlock =
+      state.text.slice(state.start, state.end).includes('\n') ||
+      isInFence(context);
+    context.replace(isBlock ? toggleFence(state) : toggleInline(state, '`'));
+  },
+};
 
-const link: WarMarkdownEditorCommand = {
-  id: 'link',
-  label: 'Link',
-  toggle: true,
+const link: BuiltInCommand = {
   argsSchema: { url: 'string?' },
-  isEnabled: canWrite,
   isActive: (context) => !isInFence(context) && !!getLink(getState(context)),
   run: (context) => {
     const url = (context.args as { url?: string } | undefined)?.url;
@@ -106,32 +77,17 @@ const link: WarMarkdownEditorCommand = {
   },
 };
 
-const isEditable = (context: WarMarkdownEditorCommandContext): boolean =>
-  !context.editor.readOnly && !context.editor.disabled;
-
-/** The default commands, in their toolbar order. */
-export const BUILT_IN_COMMANDS: readonly WarMarkdownEditorCommand[] = [
-  createInline('bold', 'Bold', '**'),
-  createInline('italic', 'Italic', '*'),
-  createInline('strikethrough', 'Strikethrough', '~~'),
-  { ...createBlock('heading', 'Heading'), argsSchema: { level: 'number?' } },
-  createBlock('quote', 'Quote'),
-  createCode(),
+/** The built-in commands by id. */
+export const BUILT_IN_RUNS: Readonly<Record<string, BuiltInCommand>> = {
+  bold: createInline('**'),
+  italic: createInline('*'),
+  strikethrough: createInline('~~'),
+  heading: { ...createBlock('heading'), argsSchema: { level: 'number?' } },
+  quote: createBlock('quote'),
+  code,
   link,
-  createBlock('bulletList', 'Bulleted list'),
-  createBlock('orderedList', 'Numbered list'),
-  {
-    id: 'undo',
-    label: 'Undo',
-    shortcut: 'Mod+Z',
-    isEnabled: (context) => isEditable(context) && context.editor.canUndo(),
-    run: (context) => void context.editor.undo(),
-  },
-  {
-    id: 'redo',
-    label: 'Redo',
-    shortcut: 'Mod+Shift+Z',
-    isEnabled: (context) => isEditable(context) && context.editor.canRedo(),
-    run: (context) => void context.editor.redo(),
-  },
-];
+  bulletList: createBlock('bulletList'),
+  orderedList: createBlock('orderedList'),
+  undo: { run: (context) => void context.editor.undo() },
+  redo: { run: (context) => void context.editor.redo() },
+};

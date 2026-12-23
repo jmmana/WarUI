@@ -18,6 +18,7 @@ export interface WarMarkdownEditorCommandResult {
     | 'unknown'
     | 'invalid-args'
     | 'cancelled'
+    | 'reentrant'
     | 'not-ready'
     | 'error';
   error?: unknown;
@@ -58,7 +59,11 @@ export interface WarMarkdownEditorCommand {
 }
 
 /** A command as `getCommand` and `listCommands` describe it. */
-export interface WarMarkdownEditorCommandInfo extends WarMarkdownEditorCommand {
+export interface WarMarkdownEditorCommandInfo {
+  id: string;
+  label: string;
+  shortcut?: string;
+  toggle?: boolean;
   source: 'built-in' | 'custom';
 }
 

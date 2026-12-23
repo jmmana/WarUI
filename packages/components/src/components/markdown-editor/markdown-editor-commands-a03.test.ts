@@ -93,7 +93,7 @@ describe('execute', () => {
     const el = await make('a word b', 2, 6);
     expect(await el.execute('bold')).toEqual({ ok: true, changed: true });
     expect(mdTextarea(el).value).toBe('a **word** b');
-    expect(el.queryState('bold')).toBe(true);
+    expect(await el.queryState('bold')).toBe(true);
     await el.execute('bold');
     expect(mdTextarea(el).value).toBe('a word b');
     expect(select(el)).toBe('a |word| b');
@@ -145,7 +145,10 @@ describe('execute', () => {
   it('reports the pressed states and says when they change', async () => {
     const el = await make('**a** b', 2);
     const log = mdRecord(el, 'war-activestatechange');
-    expect(el.getActiveStates()).toMatchObject({ bold: true, italic: false });
+    expect(await el.getActiveStates()).toMatchObject({
+      bold: true,
+      italic: false,
+    });
     await new Promise((done) => setTimeout(done, 40));
     el.setSelection(6);
     await new Promise((done) => setTimeout(done, 40));
@@ -195,18 +198,38 @@ describe('the command registry', () => {
     expect(el.getCommand('acme.stamp')).toBeUndefined();
   });
 
-  it('keeps the document when a command throws', async () => {
-    const el = await make('a');
+  it('puts the document back and says so when a command throws', async () => {
+    const el = await make('a', 0, 1);
+    const errors = mdRecord(el, 'war-commanderror');
     el.registerCommand({
       id: 'bad',
       label: 'Bad',
-      run: () => {
+      run: (c) => {
+        c.insert('gone');
         throw new Error('boom');
       },
     });
     const result = await el.execute('bad');
     expect(result).toMatchObject({ ok: false, changed: false, reason: 'error' });
+    await el.updateComplete;
     expect(mdTextarea(el).value).toBe('a');
+    expect(el.canUndo()).toBe(false);
+    expect(errors[0]!.detail['id']).toBe('bad');
+  });
+
+  it('refuses a command asked again from its own events', async () => {
+    const el = await make('a', 0, 1);
+    const inner: Promise<unknown>[] = [];
+    for (const name of ['war-beforecommand', 'war-change', 'war-aftercommand'])
+      el.addEventListener(name, () => inner.push(el.execute('bold')), {
+        once: true,
+      });
+    expect((await el.execute('bold')).ok).toBe(true);
+    expect(await Promise.all(inner)).toEqual(
+      inner.map(() => ({ ok: false, changed: false, reason: 'reentrant' })),
+    );
+    expect(mdTextarea(el).value).toBe('**a**');
+    expect((await el.execute('bold')).ok).toBe(true);
   });
 });
 

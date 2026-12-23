@@ -1,53 +1,33 @@
 /**
- * Commands: the built-in formatting commands, custom ones and undo groups.
- * Loaded on the first call to a command method.
+ * Commands: running the built-in formatting commands and custom ones, their
+ * pressed states and undo groups. Loaded on the first command that needs it.
  */
 import { devWarn } from '../../../base/dev-warn.js';
 import type { WarFeatureController } from '../../../base/features.js';
+import { createRunContext } from '../markdown-editor-command-run.js';
+import { getCommandList } from '../markdown-editor-command-table.js';
 import { getMarkdownEditorInternals } from '../markdown-editor-internals.js';
-import { isCommandEnabled, createContext, handleCommand } from '../markdown-editor-command-run.js';
-import { MdCommandRegistry } from '../md-command-registry.js';
+import { BUILT_IN_RUNS } from '../md-command-builtins.js';
 import type { WarMarkdownEditor } from '../war-markdown-editor.js';
 
-export { handleCommand, isCommandEnabled };
+export { handleCommand } from '../markdown-editor-command-run.js';
 export { openGroup, closeGroup, handleTransaction } from '../markdown-editor-command-groups.js';
-
-const registries = new WeakMap<WarMarkdownEditor, MdCommandRegistry>();
-
-/** The command table of an editor, with what was asked before it loaded applied. */
-export function getRegistry(editor: WarMarkdownEditor): MdCommandRegistry {
-  let registry = registries.get(editor);
-  if (!registry) registries.set(editor, (registry = new MdCommandRegistry()));
-  const internals = getMarkdownEditorInternals(editor);
-  for (const change of internals.commandQueue.splice(0))
-    try {
-      change(registry);
-    } catch (error) {
-      devWarn('war-markdown-editor', String(error));
-      editor.dispatchEvent(
-        new CustomEvent('war-commanderror', {
-          detail: { error },
-          bubbles: true,
-          composed: true,
-        }),
-      );
-    }
-  return registry;
-}
 
 /** The pressed state of every toggle command. */
 export function getStates(
   editor: WarMarkdownEditor,
 ): Record<string, boolean | 'mixed'> {
+  const { commands } = getMarkdownEditorInternals(editor);
   const states: Record<string, boolean | 'mixed'> = {};
-  for (const command of getRegistry(editor).list()) {
-    if (!command.toggle) continue;
+  for (const { id, toggle } of getCommandList(editor)) {
+    if (!toggle) continue;
     try {
-      states[command.id] =
-        command.isActive?.(createContext(editor, command.id, undefined)) ?? false;
+      const command = commands.get(id) ?? BUILT_IN_RUNS[id];
+      states[id] =
+        command?.isActive?.(createRunContext(editor, id, undefined)) ?? false;
     } catch (error) {
-      devWarn('war-markdown-editor', `isActive of "${command.id}" threw: ${String(error)}`);
-      states[command.id] = false;
+      devWarn('war-markdown-editor', `isActive of "${id}" threw: ${String(error)}`);
+      states[id] = false;
     }
   }
   return states;
