@@ -10,13 +10,6 @@ import type {
   DateFieldProblem,
 } from '../../date-fields/field-types.js';
 import type { TimeFieldController } from './time-field-controller.js';
-import type {
-  WarDatePickerMode,
-  WarDisabledTime,
-  WarHourCycle,
-  WarNowRounding,
-  WarTimeRetention,
-} from './time-types.js';
 
 /**
  * A date, a time of day or both, typed or chosen from a popup. The value is
@@ -89,9 +82,9 @@ export class WarDatePicker extends WarCalendarField {
   };
 
   /** What is picked. */
-  declare mode: WarDatePickerMode;
+  declare mode: 'date' | 'time' | 'datetime';
   /** How hours are written; by default the locale's 12 or 24 hour clock. */
-  declare hourCycle: WarHourCycle | undefined;
+  declare hourCycle: 'h11' | 'h12' | 'h23' | 'h24' | undefined;
   declare hourStep: number;
   declare minuteStep: number;
   declare secondStep: number;
@@ -103,18 +96,18 @@ export class WarDatePicker extends WarCalendarField {
   declare minTime: string;
   declare maxTime: string;
   /** Ranges that cannot be chosen; `to` is not included and may be `24:00`. */
-  declare disabledTimes: readonly WarDisabledTime[];
+  declare disabledTimes: readonly { from: string; to: string }[];
   /** Disables a time; receives `YYYY-MM-DDTHH:mm[:ss]` (no date in time mode). */
   declare isTimeDisabled:
     ((value: string, unit: 'minute' | 'second') => boolean) | null;
   declare disabledReason: string;
   declare hideDisabled: boolean;
   declare showNowButton: boolean;
-  declare nowRounding: WarNowRounding;
+  declare nowRounding: 'none' | 'nearest' | 'floor' | 'ceil';
   declare nowLabel: string;
   declare getNow: (() => Date) | null;
   /** What happens to the time when another day is picked. */
-  declare timeRetention: WarTimeRetention;
+  declare timeRetention: 'keep' | 'reset' | 'clamp' | 'clear';
   declare defaultTime: string;
   declare timePanelPosition: 'end' | 'bottom';
   /** Replaces the reading of typed times; returns `HH:mm[:ss]` or undefined. */
@@ -151,7 +144,7 @@ export class WarDatePicker extends WarCalendarField {
     this.typeAheadTimeout = 500;
   }
 
-  /** The time code, once it has loaded. */
+  /** @internal The time code, once it has loaded. */
   get time(): TimeFieldController | undefined {
     return getFeatureController<TimeFieldController>(this, 'time');
   }
@@ -195,7 +188,7 @@ export class WarDatePicker extends WarCalendarField {
     return this.getPopupTitle();
   }
 
-  /** The accessible name of the popup button and the popup. */
+  /** @internal The accessible name of the popup button and the popup. */
   getPopupTitle(): string {
     if (this.mode === 'date') return this.text('ChooseDate');
     return this.text(this.mode === 'time' ? 'ChooseTime' : 'ChooseDateTime');
@@ -224,27 +217,27 @@ export class WarDatePicker extends WarCalendarField {
     });
   }
 
-  /** Whether the time code could not be loaded. */
+  /** @internal Whether the time code could not be loaded. */
   get hasTimeFailed(): boolean {
     return this.mode !== 'date' && !this.time && this.hasLoadFailed;
   }
 
-  /** Loads the popup again after a failure. */
+  /** @internal Loads the popup again after a failure. */
   handleRetry(): void {
     void this.handlePopupLoad();
   }
 
-  /** Sends one of the time events, for the time code. */
+  /** @internal Sends one of the time events, for the time code. */
   handleTimeEvent(name: string, detail?: unknown): void {
     this.emit(name, detail);
   }
 
-  /** A date of the calendar, for the time code. */
+  /** @internal A date of the calendar, for the time code. */
   findDayProblem(date: string): DateFieldProblem | undefined {
     return this.findDateProblem(date);
   }
 
-  /** A day as the input shows it, and typed text read as a day, for the time code. */
+  /** @internal A day as the input shows it, and typed text read as a day, for the time code. */
   formatDay(date: string): string {
     return this.formatDate(date);
   }

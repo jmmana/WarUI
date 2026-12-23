@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/date-picker/war-date-picker';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import type { WarDatePickerMode } from '@warlockcode/warui';
 import {
   createElement,
   forwardRef,
@@ -12,6 +13,32 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  mode?: WarDatePickerMode;
+  hourCycle?: WarHourCycle | undefined;
+  hourStep?: number;
+  minuteStep?: number;
+  secondStep?: number;
+  showSeconds?: boolean;
+  showMeridiem?: boolean;
+  meridiemLabels?: { am: string; pm: string } | undefined;
+  minTime?: string;
+  maxTime?: string;
+  disabledTimes?: readonly WarDisabledTime[];
+  isTimeDisabled?:
+    ((value: string, unit: 'minute' | 'second') => boolean) | null;
+  disabledReason?: string;
+  hideDisabled?: boolean;
+  showNowButton?: boolean;
+  nowRounding?: WarNowRounding;
+  nowLabel?: string;
+  getNow?: (() => Date) | null;
+  timeRetention?: WarTimeRetention;
+  defaultTime?: string;
+  timePanelPosition?: 'end' | 'bottom';
+  parseTime?: ((text: string) => string | undefined) | null;
+  segmentEditing?: boolean;
+  editable?: boolean;
+  typeAheadTimeout?: number;
   min?: string;
   max?: string;
   disabledDates?: readonly string[];
@@ -30,6 +57,31 @@ type NativeElement = HTMLElement & {
 
 export interface WarDatePickerProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'mode'
+  | 'hourCycle'
+  | 'hourStep'
+  | 'minuteStep'
+  | 'secondStep'
+  | 'showSeconds'
+  | 'showMeridiem'
+  | 'meridiemLabels'
+  | 'minTime'
+  | 'maxTime'
+  | 'disabledTimes'
+  | 'isTimeDisabled'
+  | 'disabledReason'
+  | 'hideDisabled'
+  | 'showNowButton'
+  | 'nowRounding'
+  | 'nowLabel'
+  | 'getNow'
+  | 'timeRetention'
+  | 'defaultTime'
+  | 'timePanelPosition'
+  | 'parseTime'
+  | 'segmentEditing'
+  | 'editable'
+  | 'typeAheadTimeout'
   | 'min'
   | 'max'
   | 'disabledDates'
@@ -46,8 +98,39 @@ export interface WarDatePickerProps extends Omit<
   | 'readonly'
   | 'onBeforeChange'
   | 'onChange'
+  | 'onDateChange'
+  | 'onTimeChange'
+  | 'onTimeAdjusted'
+  | 'onInvalid'
+  | 'onNowClick'
   | 'onOpenChange'
 > {
+  mode?: WarDatePickerMode;
+  hourCycle?: WarHourCycle | undefined;
+  hourStep?: number;
+  minuteStep?: number;
+  secondStep?: number;
+  showSeconds?: boolean;
+  showMeridiem?: boolean;
+  meridiemLabels?: { am: string; pm: string } | undefined;
+  minTime?: string;
+  maxTime?: string;
+  disabledTimes?: readonly WarDisabledTime[];
+  isTimeDisabled?:
+    ((value: string, unit: 'minute' | 'second') => boolean) | null;
+  disabledReason?: string;
+  hideDisabled?: boolean;
+  showNowButton?: boolean;
+  nowRounding?: WarNowRounding;
+  nowLabel?: string;
+  getNow?: (() => Date) | null;
+  timeRetention?: WarTimeRetention;
+  defaultTime?: string;
+  timePanelPosition?: 'end' | 'bottom';
+  parseTime?: ((text: string) => string | undefined) | null;
+  segmentEditing?: boolean;
+  editable?: boolean;
+  typeAheadTimeout?: number;
   min?: string;
   max?: string;
   disabledDates?: readonly string[];
@@ -64,12 +147,42 @@ export interface WarDatePickerProps extends Omit<
   readonly?: boolean;
   onBeforeChange?: (event: CustomEvent<{ value: string }>) => void;
   onChange?: (event: CustomEvent<{ value: string }>) => void;
+  onDateChange?: (event: CustomEvent<{ value: string }>) => void;
+  onTimeChange?: (event: CustomEvent<{ value: string }>) => void;
+  onTimeAdjusted?: (event: CustomEvent<{ from: string; to: string }>) => void;
+  onInvalid?: (event: CustomEvent<{ reason: string }>) => void;
+  onNowClick?: (event: CustomEvent) => void;
   onOpenChange?: (event: CustomEvent<{ open: boolean }>) => void;
 }
 
 export const WarDatePicker = forwardRef<HTMLElement, WarDatePickerProps>(
   function WarDatePicker(
     {
+      mode,
+      hourCycle,
+      hourStep,
+      minuteStep,
+      secondStep,
+      showSeconds,
+      showMeridiem,
+      meridiemLabels,
+      minTime,
+      maxTime,
+      disabledTimes,
+      isTimeDisabled,
+      disabledReason,
+      hideDisabled,
+      showNowButton,
+      nowRounding,
+      nowLabel,
+      getNow,
+      timeRetention,
+      defaultTime,
+      timePanelPosition,
+      parseTime,
+      segmentEditing,
+      editable,
+      typeAheadTimeout,
       min,
       max,
       disabledDates,
@@ -86,6 +199,11 @@ export const WarDatePicker = forwardRef<HTMLElement, WarDatePickerProps>(
       readonly,
       onBeforeChange,
       onChange,
+      onDateChange,
+      onTimeChange,
+      onTimeAdjusted,
+      onInvalid,
+      onNowClick,
       onOpenChange,
       ...attributes
     },
@@ -97,6 +215,31 @@ export const WarDatePicker = forwardRef<HTMLElement, WarDatePickerProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      syncProp(node, 'mode', mode);
+      syncProp(node, 'hourCycle', hourCycle);
+      syncProp(node, 'hourStep', hourStep);
+      syncProp(node, 'minuteStep', minuteStep);
+      syncProp(node, 'secondStep', secondStep);
+      syncProp(node, 'showSeconds', showSeconds);
+      syncProp(node, 'showMeridiem', showMeridiem);
+      syncProp(node, 'meridiemLabels', meridiemLabels);
+      syncProp(node, 'minTime', minTime);
+      syncProp(node, 'maxTime', maxTime);
+      syncProp(node, 'disabledTimes', disabledTimes);
+      syncProp(node, 'isTimeDisabled', isTimeDisabled);
+      syncProp(node, 'disabledReason', disabledReason);
+      syncProp(node, 'hideDisabled', hideDisabled);
+      syncProp(node, 'showNowButton', showNowButton);
+      syncProp(node, 'nowRounding', nowRounding);
+      syncProp(node, 'nowLabel', nowLabel);
+      syncProp(node, 'getNow', getNow);
+      syncProp(node, 'timeRetention', timeRetention);
+      syncProp(node, 'defaultTime', defaultTime);
+      syncProp(node, 'timePanelPosition', timePanelPosition);
+      syncProp(node, 'parseTime', parseTime);
+      syncProp(node, 'segmentEditing', segmentEditing);
+      syncProp(node, 'editable', editable);
+      syncProp(node, 'typeAheadTimeout', typeAheadTimeout);
       syncProp(node, 'min', min);
       syncProp(node, 'max', max);
       syncProp(node, 'disabledDates', disabledDates);
@@ -120,6 +263,26 @@ export const WarDatePicker = forwardRef<HTMLElement, WarDatePickerProps>(
         if (value !== undefined) node.value = value;
       };
       node.addEventListener('war-change', handleonChange);
+      const handleonDateChange = (event: Event) => {
+        onDateChange?.(event as CustomEvent<{ value: string }>);
+      };
+      node.addEventListener('war-date-change', handleonDateChange);
+      const handleonTimeChange = (event: Event) => {
+        onTimeChange?.(event as CustomEvent<{ value: string }>);
+      };
+      node.addEventListener('war-time-change', handleonTimeChange);
+      const handleonTimeAdjusted = (event: Event) => {
+        onTimeAdjusted?.(event as CustomEvent<{ from: string; to: string }>);
+      };
+      node.addEventListener('war-time-adjusted', handleonTimeAdjusted);
+      const handleonInvalid = (event: Event) => {
+        onInvalid?.(event as CustomEvent<{ reason: string }>);
+      };
+      node.addEventListener('war-invalid', handleonInvalid);
+      const handleonNowClick = (event: Event) => {
+        onNowClick?.(event as CustomEvent);
+      };
+      node.addEventListener('war-now-click', handleonNowClick);
       const handleonOpenChange = (event: Event) => {
         if (event.target !== node) return;
         onOpenChange?.(event as CustomEvent<{ open: boolean }>);
@@ -128,6 +291,11 @@ export const WarDatePicker = forwardRef<HTMLElement, WarDatePickerProps>(
       return () => {
         node.removeEventListener('war-before-change', handleonBeforeChange);
         node.removeEventListener('war-change', handleonChange);
+        node.removeEventListener('war-date-change', handleonDateChange);
+        node.removeEventListener('war-time-change', handleonTimeChange);
+        node.removeEventListener('war-time-adjusted', handleonTimeAdjusted);
+        node.removeEventListener('war-invalid', handleonInvalid);
+        node.removeEventListener('war-now-click', handleonNowClick);
         node.removeEventListener('war-open-change', handleonOpenChange);
       };
     });

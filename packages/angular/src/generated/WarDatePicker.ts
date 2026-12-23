@@ -13,6 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import type { WarDatePickerMode } from '@warlockcode/warui';
 import {
   NG_VALIDATORS,
   NG_VALUE_ACCESSOR,
@@ -24,6 +25,32 @@ import {
 } from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
+  mode?: WarDatePickerMode;
+  hourCycle?: WarHourCycle | undefined;
+  hourStep?: number;
+  minuteStep?: number;
+  secondStep?: number;
+  showSeconds?: boolean;
+  showMeridiem?: boolean;
+  meridiemLabels?: { am: string; pm: string } | undefined;
+  minTime?: string;
+  maxTime?: string;
+  disabledTimes?: readonly WarDisabledTime[];
+  isTimeDisabled?:
+    ((value: string, unit: 'minute' | 'second') => boolean) | null;
+  disabledReason?: string;
+  hideDisabled?: boolean;
+  showNowButton?: boolean;
+  nowRounding?: WarNowRounding;
+  nowLabel?: string;
+  getNow?: (() => Date) | null;
+  timeRetention?: WarTimeRetention;
+  defaultTime?: string;
+  timePanelPosition?: 'end' | 'bottom';
+  parseTime?: ((text: string) => string | undefined) | null;
+  segmentEditing?: boolean;
+  editable?: boolean;
+  typeAheadTimeout?: number;
   min?: string;
   max?: string;
   disabledDates?: readonly string[];
@@ -61,6 +88,11 @@ type NativeElement = HTMLElement & {
       #control
       (war-before-change)="handleonBeforeChange($event)"
       (war-change)="handleonChange($event)"
+      (war-date-change)="handleonDateChange($event)"
+      (war-time-change)="handleonTimeChange($event)"
+      (war-time-adjusted)="handleonTimeAdjusted($event)"
+      (war-invalid)="handleonInvalid($event)"
+      (war-now-click)="handleonNowClick($event)"
       (war-open-change)="handleonOpenChange($event)"
       (focusout)="onTouched()"
     >
@@ -68,6 +100,33 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarDatePicker implements ControlValueAccessor {
+  readonly mode = input<WarDatePickerMode>();
+  readonly hourCycle = input<WarHourCycle | undefined>();
+  readonly hourStep = input<number>();
+  readonly minuteStep = input<number>();
+  readonly secondStep = input<number>();
+  readonly showSeconds = input<boolean>();
+  readonly showMeridiem = input<boolean>();
+  readonly meridiemLabels = input<{ am: string; pm: string } | undefined>();
+  readonly minTime = input<string>();
+  readonly maxTime = input<string>();
+  readonly disabledTimes = input<readonly WarDisabledTime[]>();
+  readonly isTimeDisabled = input<
+    ((value: string, unit: 'minute' | 'second') => boolean) | null
+  >();
+  readonly disabledReason = input<string>();
+  readonly hideDisabled = input<boolean>();
+  readonly showNowButton = input<boolean>();
+  readonly nowRounding = input<WarNowRounding>();
+  readonly nowLabel = input<string>();
+  readonly getNow = input<(() => Date) | null>();
+  readonly timeRetention = input<WarTimeRetention>();
+  readonly defaultTime = input<string>();
+  readonly timePanelPosition = input<'end' | 'bottom'>();
+  readonly parseTime = input<((text: string) => string | undefined) | null>();
+  readonly segmentEditing = input<boolean>();
+  readonly editable = input<boolean>();
+  readonly typeAheadTimeout = input<number>();
   readonly min = input<string>();
   readonly max = input<string>();
   readonly disabledDates = input<readonly string[]>();
@@ -86,6 +145,11 @@ export class WarDatePicker implements ControlValueAccessor {
   readonly readonly = input<boolean>();
   readonly beforeChange = output<CustomEvent<{ value: string }>>();
   readonly change = output<CustomEvent<{ value: string }>>();
+  readonly dateChange = output<CustomEvent<{ value: string }>>();
+  readonly timeChange = output<CustomEvent<{ value: string }>>();
+  readonly timeAdjusted = output<CustomEvent<{ from: string; to: string }>>();
+  readonly invalid = output<CustomEvent<{ reason: string }>>();
+  readonly nowClick = output<CustomEvent>();
   readonly openChange = output<CustomEvent<{ open: boolean }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
@@ -94,6 +158,31 @@ export class WarDatePicker implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      syncProp(control, 'mode', this.mode());
+      syncProp(control, 'hourCycle', this.hourCycle());
+      syncProp(control, 'hourStep', this.hourStep());
+      syncProp(control, 'minuteStep', this.minuteStep());
+      syncProp(control, 'secondStep', this.secondStep());
+      syncProp(control, 'showSeconds', this.showSeconds());
+      syncProp(control, 'showMeridiem', this.showMeridiem());
+      syncProp(control, 'meridiemLabels', this.meridiemLabels());
+      syncProp(control, 'minTime', this.minTime());
+      syncProp(control, 'maxTime', this.maxTime());
+      syncProp(control, 'disabledTimes', this.disabledTimes());
+      syncProp(control, 'isTimeDisabled', this.isTimeDisabled());
+      syncProp(control, 'disabledReason', this.disabledReason());
+      syncProp(control, 'hideDisabled', this.hideDisabled());
+      syncProp(control, 'showNowButton', this.showNowButton());
+      syncProp(control, 'nowRounding', this.nowRounding());
+      syncProp(control, 'nowLabel', this.nowLabel());
+      syncProp(control, 'getNow', this.getNow());
+      syncProp(control, 'timeRetention', this.timeRetention());
+      syncProp(control, 'defaultTime', this.defaultTime());
+      syncProp(control, 'timePanelPosition', this.timePanelPosition());
+      syncProp(control, 'parseTime', this.parseTime());
+      syncProp(control, 'segmentEditing', this.segmentEditing());
+      syncProp(control, 'editable', this.editable());
+      syncProp(control, 'typeAheadTimeout', this.typeAheadTimeout());
       syncProp(control, 'min', this.min());
       syncProp(control, 'max', this.max());
       syncProp(control, 'disabledDates', this.disabledDates());
@@ -153,6 +242,36 @@ export class WarDatePicker implements ControlValueAccessor {
     }
     this.formValidity.refresh();
     this.change.emit(customEvent);
+  }
+
+  protected handleonDateChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ value: string }>;
+
+    this.dateChange.emit(customEvent);
+  }
+
+  protected handleonTimeChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ value: string }>;
+
+    this.timeChange.emit(customEvent);
+  }
+
+  protected handleonTimeAdjusted(event: Event): void {
+    const customEvent = event as CustomEvent<{ from: string; to: string }>;
+
+    this.timeAdjusted.emit(customEvent);
+  }
+
+  protected handleonInvalid(event: Event): void {
+    const customEvent = event as CustomEvent<{ reason: string }>;
+
+    this.invalid.emit(customEvent);
+  }
+
+  protected handleonNowClick(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.nowClick.emit(customEvent);
   }
 
   protected handleonOpenChange(event: Event): void {
