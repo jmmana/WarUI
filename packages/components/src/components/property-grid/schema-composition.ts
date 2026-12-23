@@ -188,7 +188,8 @@ function getBranch(
   const index = getIndex(walk, branches, value, path, { key, values });
   const labels = branches.map((one, i) => {
     const title = walk.strategy === 'index' ? undefined : one['title'];
-    return String(values?.[i] ?? title ?? i + 1);
+    const named = (values?.[i] ?? title ?? i + 1) as string | number;
+    return String(named);
   });
   const fields = branches.map((one) =>
     Object.keys((one['properties'] as Schema | undefined) ?? {}),
