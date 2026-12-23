@@ -1,7 +1,7 @@
 import { type CascadingNode } from './cascading-model.js';
 import { expand, select, recent, clearRecent, selectBranch, selectAll, expandTo, scrollToOption } from './cascading-select-popup.js';
 import { getCascadingSelectHost } from './cascading-select-host.js';
-import { setOptions, loadMore, retry, reload, invalidate, clearCache, cancelPending, whenIdle, dispose, memoryStats, nodeStats, pathValues, pathCacheSize, clearPathCache, getMetrics, renderStats, loadModule, buildIndex, indexStats } from './cascading-select-loading.js';
+import { setOptions, loadMore, retry, reload, invalidate, clearCache, handleCancel, whenIdle, handleDispose, memoryStats, nodeStats, pathValues, pathCacheSize, clearPathCache, getMetrics, renderStats, loadModule, buildIndex, indexStats } from './cascading-select-loading.js';
 import { searchAsync, cancel, search } from './cascading-select-search.js';
 import { CascadingSelectLifecycleBase } from './cascading-select-base-lifecycle.js';
 
@@ -35,11 +35,11 @@ export class CascadingSelectActionsBase extends CascadingSelectLifecycleBase {
 
   clearCache(): void { clearCache(getCascadingSelectHost(this)); }
 
-  cancelPending(): void { cancelPending(getCascadingSelectHost(this)); }
+  cancelPending(): void { handleCancel(getCascadingSelectHost(this)); }
 
   whenIdle(): Promise<void> { return whenIdle(getCascadingSelectHost(this)); }
 
-  dispose(): void { dispose(getCascadingSelectHost(this)); }
+  dispose(): void { handleDispose(getCascadingSelectHost(this)); }
 
   memoryStats(): { nodes: number; cached: number; controllers: number } { return memoryStats(getCascadingSelectHost(this)); }
 

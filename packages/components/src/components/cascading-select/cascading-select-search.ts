@@ -1,7 +1,8 @@
-import { cascadingSelectBuildTree, cascadingSelectFormatMessage, cascadingSelectMatches, cascadingSelectNormalize, cascadingSelectPath, cascadingSelectSearch, cascadingSelectToggle, cascadingSelectWalk, type CascadingNode, type CascadingSearchOptions } from './cascading-model.js';
+import { cascadingSelectFormatMessage, cascadingSelectMatches, cascadingSelectNormalize, cascadingSelectPath, cascadingSelectSearch, cascadingSelectToggle, cascadingSelectWalk, type CascadingNode, type CascadingSearchOptions } from './cascading-model.js';
+import { handleSearch } from './cascading-select-loader.js';
 import type { CascadingSelectHost } from './cascading-select-host.js';
 import { getCascadingSelectInternals } from './cascading-select-internals.js';
-import { strict, getConfig, commit } from './cascading-select-state.js';
+import { strict, commit } from './cascading-select-state.js';
 import { lang, say } from './cascading-select-theme.js';
 import { rememberRecent } from './cascading-select-popup.js';
 
@@ -97,7 +98,7 @@ export function setQuery(host: CascadingSelectHost, text: string): void {
   if (host.remoteSearch && text.trim()) {
     clearTimeout(internals.searchTimer);
     internals.searchTimer = setTimeout(
-      () => void runRemote(host, text),
+      () => handleSearch(host, text),
       host.searchDelay,
     );
   }
@@ -110,37 +111,6 @@ export function setQuery(host: CascadingSelectHost, text: string): void {
       ),
     );
   host.requestUpdate();
-}
-
-/** Executes runRemote for WarCascadingSelect. */
-export async function runRemote(host: CascadingSelectHost, text: string): Promise<void> {
-  const internals = getCascadingSelectInternals(host);
-  host.emit('searchrequest', { text });
-  for (const c of internals.controllers) c.abort();
-  const controller = new AbortController();
-  internals.controllers.add(controller);
-  internals.remoteLoading = true;
-  host.requestUpdate();
-  try {
-    const raw = await Promise.resolve(
-      host.remoteSearch!(text, controller.signal),
-    );
-    if (controller.signal.aborted || text !== internals.query) return;
-    const found = cascadingSelectBuildTree(raw, getConfig(host));
-    const leaves: CascadingNode[] = [];
-    cascadingSelectWalk(found.roots, (n) => {
-      if (n.children.length === 0) leaves.push(n);
-    });
-    internals.remote = leaves;
-    internals.active = leaves[0];
-  } catch (error) {
-    if (!controller.signal.aborted)
-      host.emit('loaderror', { node: undefined, error });
-  } finally {
-    internals.controllers.delete(controller);
-    internals.remoteLoading = false;
-    host.requestUpdate();
-  }
 }
 
 /** Executes chooseResult for WarCascadingSelect. */

@@ -42,6 +42,10 @@ export class WarCascadingSelect extends CascadingSelectRuntimePropertiesBase {
       props: { variant: 'outlined' },
       load: () => import('./features/variant.js'),
     },
+    loadData: {
+      props: { loadData: undefined, remoteSearch: undefined, resolveValue: undefined },
+      load: () => import('./features/load-data.js'),
+    },
     popup: {
       props: { open: false, inline: undefined, showSearch: undefined },
       load: () => import('./features/popup.js'),
