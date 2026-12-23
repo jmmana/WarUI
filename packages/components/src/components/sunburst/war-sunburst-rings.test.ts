@@ -42,9 +42,7 @@ describe('war-sunburst ring options', () => {
 
   it('mirrors the icicle in right to left', async () => {
     const left = await mount({ variant: 'icicle' });
-    const first = Number(
-      all(left, 'rect.shape')[0]!.getAttribute('x') as string,
-    );
+    const first = Number(all(left, 'rect.shape')[0]!.getAttribute('x'));
     document.body.replaceChildren();
     const element = await mount({ variant: 'icicle' });
     element.style.direction = 'rtl';
