@@ -8,7 +8,8 @@ import {
 export function resolveLineMarkerColor(host: Element, css: string): string {
   const probe = document.createElement('span');
   probe.style.color = css;
-  host.append(probe);
+  // Inside the shadow root: the series colors are declared on the host.
+  (host.shadowRoot ?? host).append(probe);
   const out = getComputedStyle(probe).color;
   probe.remove();
   return out || css;

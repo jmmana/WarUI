@@ -131,6 +131,10 @@ export interface LineSeriesOptions {
   noLine?: boolean;
   /** Keep at most 2 x this many points per line (min/max preserving). */
   decimate?: number;
+  /** Draw fewer points, none further than `simplifyTolerance` from the line. */
+  simplify?: boolean;
+  /** Pixels; 0.5 by default. */
+  simplifyTolerance?: number;
   unit?: string;
   precision?: number;
   format?: (value: number) => string;
@@ -167,6 +171,7 @@ export interface ResolvedSeries {
   bands: LineBand[];
   noLine: boolean;
   decimate: number | undefined;
+  simplify: number | undefined;
   unit: string | undefined;
   precision: number | undefined;
   format: ((value: number) => string) | undefined;

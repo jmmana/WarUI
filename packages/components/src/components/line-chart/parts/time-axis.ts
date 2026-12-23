@@ -165,8 +165,9 @@ function getTimeAxisName(
         );
   return chart.localize.message('lineChartAxisRange', {
     axis: chart.localize.message('lineChartTimeAxis'),
-    min: write(Math.min(...instants)),
-    max: write(Math.max(...instants)),
+    // The instants are in order.
+    min: write(instants[0]!),
+    max: write(instants.at(-1)!),
   });
 }
 

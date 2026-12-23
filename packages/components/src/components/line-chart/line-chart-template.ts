@@ -98,8 +98,8 @@ export function render(chart: LineChartHost): TemplateResult {
         ? html`<canvas
             class="marker-canvas"
             part="marker-canvas"
-            width=${width}
-            height=${height}
+            data-width=${width}
+            data-height=${height}
             aria-hidden="true"
           ></canvas>`
         : nothing

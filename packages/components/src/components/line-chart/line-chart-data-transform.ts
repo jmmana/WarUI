@@ -1,3 +1,4 @@
+import { getExtent } from '../../base/get-extent.js';
 import { readField, toNumber } from './line-chart-fields.js';
 import {
   type LineDataOptions,
@@ -83,8 +84,8 @@ export function applyTransform(
         });
       } else {
         const nums = vals.filter((v): v is number => v !== null);
-        const lo = Math.min(...nums);
-        const span = Math.max(...nums) - lo;
+        const [lo, hi] = getExtent(nums);
+        const span = hi - lo;
         next = vals.map((v) =>
           v === null ? null : span === 0 ? 0 : (v - lo) / span,
         );

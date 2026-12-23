@@ -1,3 +1,4 @@
+import { getExtent } from '../../base/get-extent.js';
 import type {
   Domain,
   DomainOptions,
@@ -21,8 +22,7 @@ export function getNiceDomain(
   options: DomainOptions = {},
 ): Domain {
   const finite = values.filter((v) => Number.isFinite(v));
-  let lo = finite.length ? Math.min(...finite) : 0;
-  let hi = finite.length ? Math.max(...finite) : 1;
+  let [lo, hi] = finite.length ? getExtent(finite) : [0, 1];
   if (options.includeZero) {
     lo = Math.min(lo, 0);
     hi = Math.max(hi, 0);

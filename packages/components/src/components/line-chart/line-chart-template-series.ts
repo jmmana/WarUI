@@ -1,3 +1,4 @@
+import { getExtent } from '../../base/get-extent.js';
 import { nothing, svg } from 'lit';
 import { lineChartDecimate } from './line-chart-decimate.js';
 import {
@@ -59,6 +60,38 @@ function hasRichStroke(st: ResolvedSeries['stroke']): boolean {
   );
 }
 
+/** The path of a series line, or undefined while the code it needs is downloading. */
+function getDrawnLine(scene: LineScene, s: ResolvedSeries, pts: Point[]) {
+  const { chart } = scene;
+  const st = s.stroke;
+  const rich = hasRichStroke(st) ? getLinePart(chart, 'stroke') : undefined;
+  const curves =
+    s.curve === 'linear' ? undefined : getLinePart(chart, 'curves');
+  const thinner =
+    s.simplify === undefined ? undefined : getLinePart(chart, 'canvas');
+  // Nothing until the code of this series arrives: no plain line that jumps
+  // later. After a failed download the plain line stands in.
+  const failed = chart.failedParts;
+  if (
+    (hasRichStroke(st) && !rich && !failed.has('stroke')) ||
+    (s.curve !== 'linear' && !curves && !failed.has('curves')) ||
+    (s.simplify !== undefined && !thinner && !failed.has('canvas'))
+  )
+    return undefined;
+  let shown = getShownPoints(s, pts);
+  let { curve } = s;
+  if (thinner) {
+    const cut = st.threshold?.value;
+    const at = s.axis === 'y2' ? scene.yAt2 : scene.yAt;
+    const y = cut === undefined ? undefined : at(cut);
+    ({ shown, curve } = thinner.getSimplifiedLine(s, shown, y));
+  }
+  const styled = getStylePart(chart)?.getStyledRuns(shown, s);
+  const drawn = { ...s, curve };
+  const d = getLinePath(scene, drawn, shown, curves, styled?.runs);
+  return { rich, styled, d };
+}
+
 /** What `renderSeries` already worked out about the line of one series. */
 interface LineLook {
   d: string;
@@ -86,7 +119,8 @@ function renderLineBody(
   const cutY = st.threshold ? at(st.threshold.value) : 0;
   const cut = { id: `${gid}-side`, y: cutY, width };
   const sides = look?.renderThresholdSides(scene, s, d, cut);
-  const draw = chart.animated && !flow && !dash ? 'draw' : '';
+  const isCanvas = scene.isLineCanvas && !flow;
+  const draw = chart.animated && !isCanvas && !flow && !dash ? 'draw' : '';
   const rangeLines = rich
     ? rich.renderRangeLines(scene, s, d, `${gid}-clip`, width)
     : nothing;
@@ -112,21 +146,10 @@ export function renderSeries(scene: LineScene, s: ResolvedSeries) {
       ? { x: xAt(p.index), y: at(v) }
       : null;
   });
+  const line = getDrawnLine(scene, s, pts);
+  if (!line) return nothing;
+  const { rich, styled, d } = line;
   const st = s.stroke;
-  const rich = hasRichStroke(st) ? getLinePart(chart, 'stroke') : undefined;
-  const curves =
-    s.curve === 'linear' ? undefined : getLinePart(chart, 'curves');
-  // Nothing until the code of this series arrives: no plain line that jumps
-  // later. After a failed download the plain line stands in.
-  const failed = chart.failedParts;
-  if (
-    (hasRichStroke(st) && !rich && !failed.has('stroke')) ||
-    (s.curve !== 'linear' && !curves && !failed.has('curves'))
-  )
-    return nothing;
-  const shown = getShownPoints(s, pts);
-  const styled = getStylePart(chart)?.getStyledRuns(shown, s);
-  const d = getLinePath(scene, s, shown, curves, styled?.runs);
   const dash = dashArray(st.dash);
   const dim = isDimmed(chart, s.id);
   const marks = renderSeriesMarkers(scene, s, at, top1);
@@ -143,9 +166,11 @@ export function renderSeries(scene: LineScene, s: ResolvedSeries) {
         : undefined;
   const width = stateStyle?.width ?? st.width;
   const opacity = stateStyle?.opacity ?? st.opacity;
+  // Painted on the canvas; flowing dashes stay in the drawing, where they move.
+  const hidden = scene.isLineCanvas && !flow ? 'hidden' : nothing;
   if (st.segment && rich)
-    return svg`<g class="series" data-series=${s.id} aria-hidden="true">${rich.renderSegments(scene, s, at, width)}${marks}</g>`;
-  return svg`<g class="series ${dim && !stateStyle ? 'dimmed' : ''} ${chart.emphasized === s.id ? 'emphasized' : ''}" data-series=${s.id} aria-hidden="true">
+    return svg`<g class="series" data-series=${s.id} visibility=${hidden} aria-hidden="true">${rich.renderSegments(scene, s, at, width)}${marks}</g>`;
+  return svg`<g class="series ${dim && !stateStyle ? 'dimmed' : ''} ${chart.emphasized === s.id ? 'emphasized' : ''}" data-series=${s.id} visibility=${hidden} aria-hidden="true">
   ${renderLineBody(scene, s, at, { d, gid, paint, width, opacity, dash, flow, rich, styled })}${defs}${marks}</g>`;
 }
 
@@ -167,8 +192,7 @@ function renderSeriesMarkers(
   const valid = s.points.filter((p): p is LinePoint => !!p && p.raw !== null);
   const rawVals = valid.map((p) => p.raw!);
   const sizeOf = marks?.createSizeResolver(mk, valid);
-  const lo = Math.min(...rawVals);
-  const hi = Math.max(...rawVals);
+  const [lo, hi] = getExtent(rawVals);
   const dom = (s.axis === 'y2' && scene.domain2) || scene.domain;
   const spacing =
     s.points.length > 1 ? scene.pw / (s.points.length - 1) : scene.pw;

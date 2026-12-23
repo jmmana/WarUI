@@ -1,4 +1,5 @@
 /** Domain and ticks of a log value axis. */
+import { getExtent } from '../../../base/get-extent.js';
 import { devWarn } from '../../../base/dev-warn.js';
 import type { Domain } from '../line-chart-core-types.js';
 import type { WarLineChartYAxis } from '../line-chart-types.js';
@@ -66,8 +67,9 @@ function getLogEnds(
   const log = (v: number) => Math.log(v) / Math.log(base);
   const hardMin = axis.min && axis.min > 0 ? axis.min : undefined;
   const hardMax = axis.max && axis.max > 0 ? axis.max : undefined;
-  const low = hardMin ?? Math.min(...positive);
-  const high = hardMax ?? Math.max(...positive);
+  const [first, last] = getExtent(positive);
+  const low = hardMin ?? first;
+  const high = hardMax ?? last;
   const isNice = axis.nice !== false;
   const from = Number.isFinite(low) ? low : 1;
   const to = Number.isFinite(high) ? Math.max(high, from) : base;

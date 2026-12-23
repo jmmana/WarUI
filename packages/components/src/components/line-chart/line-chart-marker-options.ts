@@ -1,4 +1,5 @@
 /** The marker options of `war-line-chart`: shapes, symbols, sizes and per-point looks. */
+import { getExtent } from '../../base/get-extent.js';
 import { nothing, svg, type TemplateResult } from 'lit';
 import { markerPath } from './line-chart-paths.js';
 import { readField, toNumber } from './line-chart-fields.js';
@@ -73,8 +74,7 @@ export function createSizeResolver(
     : [];
   const nums = sizes.filter((v): v is number => v !== null);
   const [low, high] = mk.sizeRange ?? [4, 16];
-  const smin = Math.min(...nums);
-  const smax = Math.max(...nums);
+  const [smin, smax] = getExtent(nums);
   return (index) => {
     const value = sizes[index];
     if (!mk.sizeField || value === null || value === undefined)

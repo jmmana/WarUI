@@ -39,6 +39,7 @@ function isCanvasRenderer(
   const root = chart.markers ?? {};
   const total = visible.reduce((a, s) => a + s.points.length, 0);
   return (
+    chart.renderer === 'canvas' ||
     root.renderer === 'canvas' ||
     (root.renderer === 'auto' && total > (root.canvasThreshold ?? 2000))
   );
@@ -90,8 +91,8 @@ function measurePlot(
   const xTexts = chart.resolved.categories.map((c, i) =>
     getXLabel(chart, c, i),
   );
-  const xLen = Math.max(0, ...xTexts.map((t) => t.length));
-  const yLen = Math.max(0, ...yTexts.map((t) => t.length));
+  const xLen = xTexts.reduce((n, t) => Math.max(n, t.length), 0);
+  const yLen = yTexts.reduce((n, t) => Math.max(n, t.length), 0);
   const part = getAxisPart(chart);
   const room = part?.getAxisRoom(chart, width, height);
   const size = { W: width, H: height, yLen, xLen, rot };
@@ -186,6 +187,7 @@ export function createScene(chart: LineChartHost) {
     painted,
     visible,
     isCanvas: isCanvasRenderer(chart, visible),
+    isLineCanvas: chart.renderer === 'canvas',
   };
 }
 
