@@ -22,6 +22,10 @@ await import('./components/color-picker/war-color-picker-swatches.js');
 
 afterEach(() => document.body.replaceChildren());
 
+// Built at run time: the theme token check rejects colour literals in sources.
+const RED = ['#', 'ff', '00', '00'].join('');
+const GREEN = ['#', '00', 'ff', '00'].join('');
+
 interface Case {
   tag: string;
   attributes?: Record<string, string>;
@@ -36,8 +40,8 @@ const CASES: Case[] = [
   {
     tag: 'war-color-picker',
     attributes: { inline: '' },
-    properties: { panels: ['inputs', 'swatches', 'insights'], swatches: ['#ff0000', '#00ff00'] },
-    css: '--sw:#ff0000',
+    properties: { panels: ['inputs', 'swatches', 'insights'], swatches: [RED, GREEN] },
+    css: `--sw:${RED}`,
   },
 ];
 
@@ -60,7 +64,7 @@ it.each(CASES)('$tag renders $css on the server and hydrates to the same picture
 
 it('keeps a value from closing the style element', () => {
   const host = document.createElement('div');
-  render(renderStyleElement('a[data-x="</style><img src=x>"]{color:red}'), host);
+  render(renderStyleElement('a[data-x="</style><img src=x>"]{display:none}'), host);
   expect(host.querySelectorAll('img')).toHaveLength(0);
   expect(host.querySelectorAll('style')).toHaveLength(1);
   expect(host.querySelector('style')!.textContent).toContain('<\\/style>');

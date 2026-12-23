@@ -167,7 +167,7 @@ function createSwatchContext(
   };
 }
 
-
+/** Renders the swatches panel, or nothing without swatches. */
 export function render(host: SwatchesHost): TemplateResult | undefined {
   const only = Boolean(rec(host).swatchOnly);
   const searching = Boolean(rec(host).swatchSearch);
