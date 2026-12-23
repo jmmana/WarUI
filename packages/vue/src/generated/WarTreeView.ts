@@ -7,6 +7,7 @@ import type {
   WarTreeItem,
   WarTreeLoader,
   WarTreeMove,
+  WarTreeMoveTargetPicker,
   WarTreeRenderer,
   WarTreeSelectionDetail,
   WarTreeSelectionMode,
@@ -44,6 +45,8 @@ type NativeElement = HTMLElement & {
   virtual?: boolean;
   reorderable?: boolean;
   canDrop?: ((move: WarTreeMove) => boolean) | undefined;
+  moveMode?: boolean;
+  moveTargetPicker?: WarTreeMoveTargetPicker;
   folderIcons?: boolean;
   disabled?: boolean;
   name?: string;
@@ -97,6 +100,10 @@ export const WarTreeView = defineComponent({
       type: null as unknown as PropType<
         ((move: WarTreeMove) => boolean) | undefined
       >,
+    },
+    moveMode: { type: Boolean, default: undefined },
+    moveTargetPicker: {
+      type: null as unknown as PropType<WarTreeMoveTargetPicker>,
     },
     folderIcons: { type: Boolean, default: undefined },
     disabled: { type: Boolean, default: undefined },
@@ -162,6 +169,8 @@ export const WarTreeView = defineComponent({
         syncProp(node, 'virtual', props.virtual);
         syncProp(node, 'reorderable', props.reorderable);
         syncProp(node, 'canDrop', props.canDrop);
+        syncProp(node, 'moveMode', props.moveMode);
+        syncProp(node, 'moveTargetPicker', props.moveTargetPicker);
         syncProp(node, 'folderIcons', props.folderIcons);
         syncProp(node, 'disabled', props.disabled);
         syncProp(node, 'name', props.name);

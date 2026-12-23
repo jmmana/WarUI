@@ -42,6 +42,8 @@ public partial class WarTreeView : IAsyncDisposable
     [Parameter] public bool? Virtual { get; set; }
     [Parameter] public bool? Reorderable { get; set; }
     [Parameter] public JsonElement? CanDrop { get; set; }
+    [Parameter] public bool? MoveMode { get; set; }
+    [Parameter] public JsonElement? MoveTargetPicker { get; set; }
     [Parameter] public bool? FolderIcons { get; set; }
     [Parameter] public bool? Disabled { get; set; }
     [Parameter] public string? Name { get; set; }
@@ -78,6 +80,7 @@ public partial class WarTreeView : IAsyncDisposable
         ["filter"] = Filter,
         ["virtual"] = Virtual,
         ["reorderable"] = Reorderable,
+        ["move-mode"] = MoveMode,
         ["folder-icons"] = FolderIcons,
         ["disabled"] = Disabled,
         ["name"] = Name,
@@ -130,6 +133,8 @@ public partial class WarTreeView : IAsyncDisposable
             ["virtual"] = Virtual,
             ["reorderable"] = Reorderable,
             ["canDrop"] = CanDrop,
+            ["moveMode"] = MoveMode,
+            ["moveTargetPicker"] = MoveTargetPicker,
             ["folderIcons"] = FolderIcons,
             ["disabled"] = Disabled,
             ["name"] = Name,

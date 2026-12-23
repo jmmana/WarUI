@@ -11,6 +11,7 @@ import type {
   WarTreeItem,
   WarTreeLoader,
   WarTreeMove,
+  WarTreeMoveTargetPicker,
   WarTreeRenderer,
   WarTreeSelectionDetail,
   WarTreeSelectionMode,
@@ -48,6 +49,8 @@ type NativeElement = HTMLElement & {
   virtual?: boolean;
   reorderable?: boolean;
   canDrop?: ((move: WarTreeMove) => boolean) | undefined;
+  moveMode?: boolean;
+  moveTargetPicker?: WarTreeMoveTargetPicker;
   folderIcons?: boolean;
   disabled?: boolean;
   name?: string;
@@ -80,6 +83,8 @@ export interface WarTreeViewProps extends Omit<
   | 'virtual'
   | 'reorderable'
   | 'canDrop'
+  | 'moveMode'
+  | 'moveTargetPicker'
   | 'folderIcons'
   | 'disabled'
   | 'name'
@@ -117,6 +122,8 @@ export interface WarTreeViewProps extends Omit<
   virtual?: boolean;
   reorderable?: boolean;
   canDrop?: ((move: WarTreeMove) => boolean) | undefined;
+  moveMode?: boolean;
+  moveTargetPicker?: WarTreeMoveTargetPicker;
   folderIcons?: boolean;
   disabled?: boolean;
   name?: string;
@@ -158,6 +165,8 @@ export const WarTreeView = forwardRef<HTMLElement, WarTreeViewProps>(
       virtual,
       reorderable,
       canDrop,
+      moveMode,
+      moveTargetPicker,
       folderIcons,
       disabled,
       name,
@@ -223,6 +232,8 @@ export const WarTreeView = forwardRef<HTMLElement, WarTreeViewProps>(
       syncProp(node, 'virtual', virtual);
       syncProp(node, 'reorderable', reorderable);
       syncProp(node, 'canDrop', canDrop);
+      syncProp(node, 'moveMode', moveMode);
+      syncProp(node, 'moveTargetPicker', moveTargetPicker);
       syncProp(node, 'folderIcons', folderIcons);
       syncProp(node, 'disabled', disabled);
       syncProp(node, 'name', name);

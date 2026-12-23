@@ -11,7 +11,10 @@ afterEach(() => {
 });
 
 describe('tree view examples', () => {
-  for (const [path, { default: example }] of Object.entries(modules))
+  // Examples of the element; guides of the docs have their own tests.
+  for (const [path, { default: example }] of Object.entries(modules).filter(
+    ([, { default: example }]) => example.element === 'war-tree-view',
+  ))
     it(`${example.featureId} draws a tree`, async () => {
       expect(path).toContain(example.featureId);
       const target = document.body.appendChild(document.createElement('div'));

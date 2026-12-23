@@ -21,6 +21,7 @@ import type {
   WarTreeItem,
   WarTreeLoader,
   WarTreeMove,
+  WarTreeMoveTargetPicker,
   WarTreeRenderer,
   WarTreeSelectionDetail,
   WarTreeSelectionMode,
@@ -59,6 +60,8 @@ type NativeElement = HTMLElement & {
   virtual?: boolean;
   reorderable?: boolean;
   canDrop?: ((move: WarTreeMove) => boolean) | undefined;
+  moveMode?: boolean;
+  moveTargetPicker?: WarTreeMoveTargetPicker;
   folderIcons?: boolean;
   disabled?: boolean;
   name?: string;
@@ -122,6 +125,8 @@ export class WarTreeView implements ControlValueAccessor {
   readonly virtual = input<boolean>();
   readonly reorderable = input<boolean>();
   readonly canDrop = input<((move: WarTreeMove) => boolean) | undefined>();
+  readonly moveMode = input<boolean>();
+  readonly moveTargetPicker = input<WarTreeMoveTargetPicker>();
   readonly folderIcons = input<boolean>();
   readonly disabled = input<boolean>();
   readonly name = input<string>();
@@ -182,6 +187,8 @@ export class WarTreeView implements ControlValueAccessor {
       syncProp(control, 'virtual', this.virtual());
       syncProp(control, 'reorderable', this.reorderable());
       syncProp(control, 'canDrop', this.canDrop());
+      syncProp(control, 'moveMode', this.moveMode());
+      syncProp(control, 'moveTargetPicker', this.moveTargetPicker());
       syncProp(control, 'folderIcons', this.folderIcons());
       syncProp(control, 'disabled', this.disabled() || this.formDisabled());
       syncProp(control, 'name', this.name());
