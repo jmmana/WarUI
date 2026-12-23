@@ -543,3 +543,103 @@ describe('form binding examples', () => {
     expect(input.value).toBe('kept');
   });
 });
+
+describe('form binding examples, F18 to F25', () => {
+  it('F18 focuses the first invalid field and a chosen one', async () => {
+    const target = await render('FORM-A02-F18');
+    await click(target, 'Submit');
+    expect(document.activeElement?.id).toBe('a02f18-name');
+    await click(target, 'Set focus');
+    expect(document.activeElement?.id).toBe('a02f18-email');
+  });
+
+  it('F18 follows registration order and can leave focus alone', async () => {
+    const target = await render('FORM-A02-F18', { onError: false });
+    await click(target, 'Submit');
+    expect(document.activeElement?.id ?? '').not.toContain('a02f18-name');
+  });
+
+  it('F19 keeps a disabled value out of the payload until asked', async () => {
+    const target = await render('FORM-A02-F19');
+    expect(getField(target, '#a02f19-created').disabled).toBe(true);
+    expect(getField(target, '#a02f19-id').readOnly).toBe(true);
+    await click(target, 'Submit');
+    expect(panel(target)['sent']).toEqual({ id: '42', name: 'Ada' });
+    const all = await render('FORM-A02-F19', { submitDisabled: true });
+    await click(all, 'Submit');
+    expect(panel(all)['sent']).toHaveProperty('createdAt', '');
+  });
+
+  it('F20 adds, renames and rejects a taken path', async () => {
+    const target = await render('FORM-A02-F20');
+    await emit(target, '[data-id="role"] input', 'input', 'Dev');
+    await click(target, 'Add question');
+    expect(panel(target)['paths']).toContain('answers.q4');
+    await click(target, 'Rename role to job');
+    expect(panel(target)['values']['answers']['job']).toBe('Dev');
+    expect(panel(target)['paths']).not.toContain('answers.role');
+    await click(target, 'Rename name to role');
+    await click(target, 'Rename name to role');
+    expect(target.textContent).toContain('role');
+  });
+
+  it('F21 moves the row state with its key', async () => {
+    const target = await render('FORM-A02-F21');
+    await click(target, 'Mark row 2');
+    const getBadges = () =>
+      [...target.querySelectorAll('li')].map(
+        (row) => row.querySelector('span')!.textContent,
+      );
+    expect(getBadges()[1]).toContain('Required');
+    await click(target, 'Move task 3 up');
+    expect(getBadges()[2]).toContain('Required');
+    expect(panel(target)['values']['tasks'][1]).toEqual({ title: 'Test' });
+  });
+
+  it('F22 loads a default, and a written value wins', async () => {
+    const target = await render('FORM-A02-F22', { latency: '40' });
+    expect(panel(target)['isLoadingDefault']).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    expect(panel(target)).toEqual({
+      value: 'COP',
+      isLoadingDefault: false,
+      isDirty: false,
+    });
+    const early = await render('FORM-A02-F22', { latency: '40' });
+    await click(early, 'Choose EUR');
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    expect(panel(early)['value']).toBe('EUR');
+  });
+
+  it('F23 binds a custom element and an input in a shadow root', async () => {
+    const target = await render('FORM-A02-F23');
+    const level = target.querySelector('[name="level"]')!;
+    level.shadowRoot!.querySelector('button')!.click();
+    const input = target
+      .querySelector('[data-shadow]')!
+      .shadowRoot!.querySelector('input')!;
+    input.value = 'Ace';
+    input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    await wait();
+    expect(panel(target)).toMatchObject({ level: 1, nickname: 'Ace' });
+  });
+
+  it.each([
+    ['valid path', /No type errors/],
+    ['typo', /adress\.city/],
+    ['wrong value type', /number/],
+    ['array index path', /No type errors/],
+  ])('F24 type-checks the %s snippet', async (preset, message) => {
+    const target = await render('FORM-A02-F24', { preset });
+    expect(target.querySelector('[data-errors]')!.textContent).toMatch(message);
+  });
+
+  it('F25 lists the fields and writes nothing', async () => {
+    const target = await render('FORM-A02-F25');
+    await wait();
+    const text = target.querySelector('[data-panel]')!.textContent!;
+    expect(text).toContain('price');
+    expect(text).toContain('volume');
+    expect(panel(target)['price'] ?? '').toBe('');
+  });
+});
