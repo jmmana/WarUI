@@ -10,7 +10,7 @@ afterEach(() => document.body.replaceChildren());
 describe('features that fail to load', () => {
   it('shows an error with Retry, and updateComplete still resolves', async () => {
     const field = new WarAutocomplete();
-    field.dataSource = async () => [];
+    field.dataSource = () => Promise.resolve([]);
     document.body.append(field);
     await field.updateComplete;
     const root = field.shadowRoot!;

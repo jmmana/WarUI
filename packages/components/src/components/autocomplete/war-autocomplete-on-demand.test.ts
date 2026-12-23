@@ -21,7 +21,7 @@ describe('component entry: features load when a property needs them', () => {
   });
 
   it('calls dataSource', async () => {
-    const dataSource = vi.fn(async () => ['Alpha']);
+    const dataSource = vi.fn(() => Promise.resolve(['Alpha']));
     const field = new WarAutocomplete();
     field.dataSource = dataSource;
     field.debounce = 0;

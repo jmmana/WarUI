@@ -16,7 +16,7 @@ afterEach(() => document.body.replaceChildren());
 
 describe('features that arrive late', () => {
   it('holds the first draw, then serves the dataSource', async () => {
-    const dataSource = vi.fn(async () => ['Alpha']);
+    const dataSource = vi.fn(() => Promise.resolve(['Alpha']));
     const field = new WarAutocomplete();
     field.dataSource = dataSource;
     field.debounce = 0;
