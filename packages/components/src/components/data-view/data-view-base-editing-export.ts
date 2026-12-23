@@ -14,7 +14,7 @@ import type {
   WarDataViewExportResult,
   WarDataViewAsyncExportOptions,
 } from './exportdata.js';
-import { loadStateAnswer, runStateCall } from './data-view-feature-calls.js';
+import { loadStateAnswer, handleStateCall } from './data-view-feature-calls.js';
 import type { WarDataViewClipboardOptions } from './clipboard.js';
 import type { WarDataViewRevealOptions } from './stateitems.js';
 import type { WarDataViewShareLinkOptions } from './statelink.js';
@@ -78,11 +78,11 @@ export class DataViewEditingExportBase extends DataViewExpansionVirtualBase {
   }
 
   getState(select?: WarDataViewStateSelect): WarDataViewState {
-    return runStateCall(getDataViewHost(this), 'getState', { v: 1 }, select);
+    return handleStateCall(getDataViewHost(this), 'getState', { v: 1 }, select);
   }
 
   setState(state: WarDataViewState, select?: WarDataViewStateSelect): WarDataViewStateSlice[] {
-    return runStateCall(getDataViewHost(this), 'setState', [] as WarDataViewStateSlice[], state, select);
+    return handleStateCall(getDataViewHost(this), 'setState', [] as WarDataViewStateSlice[], state, select);
   }
 
   clearPersistedState(): Promise<void> {
@@ -90,7 +90,7 @@ export class DataViewEditingExportBase extends DataViewExpansionVirtualBase {
   }
 
   exportData(options?: WarDataViewExportOptions): WarDataViewExportResult | undefined {
-    return runStateCall(getDataViewHost(this), 'exportData', undefined as WarDataViewExportResult | undefined, options);
+    return handleStateCall(getDataViewHost(this), 'exportData', undefined as WarDataViewExportResult | undefined, options);
   }
 
   exportDataAsync(options?: WarDataViewAsyncExportOptions): Promise<WarDataViewExportResult | undefined> {
@@ -98,7 +98,7 @@ export class DataViewEditingExportBase extends DataViewExpansionVirtualBase {
   }
 
   getExportRowCount(options?: WarDataViewExportOptions): number {
-    return runStateCall(getDataViewHost(this), 'getExportRowCount', 0, options);
+    return handleStateCall(getDataViewHost(this), 'getExportRowCount', 0, options);
   }
 
   copySelection(options?: WarDataViewClipboardOptions): Promise<unknown> {
@@ -106,7 +106,7 @@ export class DataViewEditingExportBase extends DataViewExpansionVirtualBase {
   }
 
   getItemLink(key: WarDataViewKey): string {
-    return runStateCall(getDataViewHost(this), 'getItemLink', '', key);
+    return handleStateCall(getDataViewHost(this), 'getItemLink', '', key);
   }
 
   revealItem(key: WarDataViewKey, options?: WarDataViewRevealOptions): Promise<boolean> {
@@ -114,19 +114,19 @@ export class DataViewEditingExportBase extends DataViewExpansionVirtualBase {
   }
 
   saveView(name: string): string | undefined {
-    return runStateCall(getDataViewHost(this), 'saveView', undefined as string | undefined, name);
+    return handleStateCall(getDataViewHost(this), 'saveView', undefined as string | undefined, name);
   }
 
   applyView(id: string): boolean {
-    return runStateCall(getDataViewHost(this), 'applyView', false, id);
+    return handleStateCall(getDataViewHost(this), 'applyView', false, id);
   }
 
   deleteView(id: string): boolean {
-    return runStateCall(getDataViewHost(this), 'deleteView', false, id);
+    return handleStateCall(getDataViewHost(this), 'deleteView', false, id);
   }
 
   listViews(): { id: string; name: string }[] {
-    return runStateCall(getDataViewHost(this), 'listViews', [] as { id: string; name: string }[]);
+    return handleStateCall(getDataViewHost(this), 'listViews', [] as { id: string; name: string }[]);
   }
 
   getShareLink(options?: WarDataViewShareLinkOptions): Promise<string> {
@@ -138,6 +138,6 @@ export class DataViewEditingExportBase extends DataViewExpansionVirtualBase {
   }
 
   print(options?: WarDataViewPrintOptions): void {
-    runStateCall(getDataViewHost(this), 'printView', undefined as void, options);
+    handleStateCall(getDataViewHost(this), 'printView', undefined as void, options);
   }
 }

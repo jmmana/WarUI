@@ -47,7 +47,7 @@ type StatePart = keyof typeof F;
  * Calls into the state and export code: now when it is registered, or once it
  * arrives, so the call is not lost. Until then the answer is `fallback`.
  */
-export function runStateCall<T>(host: DataViewHost, method: StatePart, fallback: T, ...args: unknown[]): T {
+export function handleStateCall<T>(host: DataViewHost, method: StatePart, fallback: T, ...args: unknown[]): T {
   const run = () => (F[method] as ((...all: unknown[]) => T | undefined) | undefined)?.(host, ...args);
   if (F[method]) return run() ?? fallback;
   void loadFeature(host, 'state').then(run);
