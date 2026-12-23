@@ -2,8 +2,7 @@
  * The grid itself (loaded when there is something to edit): the rows, their
  * basic editors, the keyboard, the history and the public methods.
  */
-import { en } from '@warlockcode/warui-core/i18n/messages/property-grid-data';
-import { registerMessages } from '../../../base/messages.js';
+import { setGridMessages } from '../grid-messages.js';
 import { featureModule, loadFeature } from '../../../base/features.js';
 import type { MessageValues } from '@warlockcode/warui-core';
 import {
@@ -14,8 +13,11 @@ import {
 } from '../object-path.js';
 import { getRowId, getState } from '../grid-state.js';
 import { createRows, type PropertyRow } from '../property-rows.js';
-import { applyValue, applyDefault, type Outcome } from '../property-commit.js';
+import { applyValue, type Outcome } from '../property-commit.js';
 import { applyHistory, hasHistory } from '../history.js';
+import { isReadOnlyPath } from '../read-only.js';
+export { applyReset } from '../reset.js';
+export { getResolvedDescriptors } from '../resolved.js';
 import type {
   WarPropertyChangeDetail,
   WarPropertyError,
@@ -50,16 +52,18 @@ export interface GridContext {
 
 export type { WarPropertyChangeDetail };
 
-registerMessages('propertyGridData', 'en', en);
+setGridMessages();
 
-const getAllRows = (context: GridContext): PropertyRow[] =>
+/** Every property row, also the closed ones. */
+export const getAllRows = (context: GridContext): PropertyRow[] =>
   createRows({
     ...context,
     state: getState(context.host),
     all: true,
   }).filter((row): row is PropertyRow => row.kind === 'property');
 
-const resolvePath = (
+/** The keys of a path, or nothing when it is not a safe one. */
+export const resolvePath = (
   { host }: GridContext,
   path: string | WarPropertyPath,
 ): string[] | undefined => parsePath(path, host.pathSyntax);
@@ -71,7 +75,8 @@ export function setValue(
   value: unknown,
 ): Outcome {
   const keys = resolvePath(context, path);
-  return keys ? applyValue(context, keys, value, 'api') : false;
+  if (!keys || isReadOnlyPath(context, keys)) return false;
+  return applyValue(context, keys, value, 'api');
 }
 
 /** Throws when an object on the way to the last key is not there. */
@@ -99,6 +104,7 @@ export function setProperty(
       `war-property-grid: "${String(path)}" is not a valid path.`,
     );
   if (!createMissing) resolveParents(context, keys);
+  if (isReadOnlyPath(context, keys)) return false;
   return applyValue(context, keys, value, 'api');
 }
 
@@ -109,36 +115,6 @@ export function getProperty(
 ): unknown {
   const keys = parsePath(path, host.pathSyntax);
   return keys ? getPath(getState(host).targets[0], keys) : undefined;
-}
-
-/** Resets one property, or every changed one as a single history step. */
-export function applyReset(
-  context: GridContext,
-  path?: string | WarPropertyPath,
-): Outcome {
-  if (path !== undefined) {
-    const keys = resolvePath(context, path);
-    return keys ? applyDefault(context, keys) : false;
-  }
-  const state = getState(context.host);
-  state.drafts.clear();
-  state.nodes.clear();
-  const picked: string[] = [];
-  const last = state.past.at(-1);
-  let isDone = true;
-  for (const row of getAllRows(context)) {
-    const covered = picked.some((id) => row.id.startsWith(id));
-    if (!row.changed || covered || row.type === 'object') continue;
-    picked.push(`${row.id.slice(0, -1)},`);
-    isDone = applyDefault(context, row.path) !== false && isDone;
-  }
-  // Joins the writes into one history step.
-  const joined: (typeof state.past)[number] = [];
-  while (state.past.length && state.past.at(-1) !== last)
-    joined.unshift(...state.past.pop()!);
-  if (joined.length) state.past.push(joined);
-  context.host.requestUpdate();
-  return isDone;
 }
 
 /** Undoes or redoes one step. */
@@ -182,6 +158,21 @@ export function setAllExpanded(context: GridContext, open: boolean): void {
       if (!open) state.closed.add(row.id);
     } else if (open && row.expandable) state.open.add(row.id);
   }
+  context.host.requestUpdate();
+}
+
+/** Opens or closes one category and says so. */
+export function setCategory(
+  context: GridContext,
+  category: string,
+  open: boolean,
+): void {
+  const { closed } = getState(context.host);
+  const id = `category:${category}`;
+  if (open === !closed.has(id)) return;
+  if (open) closed.delete(id);
+  else closed.add(id);
+  context.emit(`category-${open ? 'expanded' : 'collapsed'}`, { category });
   context.host.requestUpdate();
 }
 

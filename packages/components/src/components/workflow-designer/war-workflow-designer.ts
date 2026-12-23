@@ -14,6 +14,7 @@ import { WarElement } from '../../base/war-element.js';
 import { WorkflowDesignerCommands } from './designer-commands.js';
 import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
 import { renderOutline } from './outline-view.js';
+import { syncSelection } from './selection-state.js';
 import { renderPendingTools } from './pending-tools.js';
 import type { Translate } from './texts.js';
 import { workflowStyles } from './workflow-styles.js';
@@ -49,6 +50,7 @@ const watchWidth = createWidthWatcher();
  * @fires {CustomEvent<{value: WorkflowValue, previous: WorkflowValue, reason: WorkflowChangeReason}>} war-change - Cancelable; the user or a method is about to change the flow.
  * @fires {CustomEvent<{value: WorkflowValue}>} war-value-change - The flow changed.
  * @fires {CustomEvent<{stepIds: string[], connectionId: string | null}>} war-select - The selection changed.
+ * @fires {CustomEvent<{added: string[], removed: string[], current: string[], source: 'user' | 'api'}>} war-selection-change - The selection changed, or a controlled one is asked to.
  * @fires {CustomEvent<{problems: WorkflowProblem[]}>} war-problems - The list of problems changed.
  * @fires {CustomEvent<{ids: string[], policy?: string, blocked?: string}>} war-before-node-delete - Cancelable; steps are about to be deleted, or `block` refused them.
  * @fires {CustomEvent<{nodeIds: string[], edgeIds: string[]}>} war-elements-deleted - Steps and connections were deleted.
@@ -58,6 +60,8 @@ const watchWidth = createWidthWatcher();
  * @fires {CustomEvent<{id: string, label: string, previous: string}>} war-label-edit-commit - A label changed.
  * @fires {CustomEvent<{id: string}>} war-label-edit-cancel - The editor closed without a change.
  * @fires {CustomEvent<{undo: number, redo: number}>} war-history-change - An edit was recorded, undone or redone.
+ * @fires {CustomEvent<{ids: string[]}>} war-copy - Steps were copied to the clipboard.
+ * @fires {CustomEvent<{ids: Record<string, string>}>} war-paste - Steps were pasted: each original id and its new one.
  * @fires {CustomEvent<{label: string}>} war-transaction-commit - A transaction was recorded.
  * @fires {CustomEvent<{label: string}>} war-transaction-rollback - A transaction was undone.
  */
@@ -73,6 +77,7 @@ export class WarWorkflowDesigner extends WorkflowDesignerCommands {
       props: { selectedIds: [] },
       load: () => import('./features/properties.js'),
     },
+    selection: { props: [], load: () => import('./features/selection.js') },
     canvas: { props: [], load: () => import('./features/canvas.js') },
     labels: { props: [], load: () => import('./features/labels.js') },
   });
@@ -90,7 +95,7 @@ export class WarWorkflowDesigner extends WorkflowDesignerCommands {
 
   /** Loads what the current state shows; a failure offers a retry. */
   async #load(): Promise<void> {
-    const wanted = ['validation'];
+    const wanted = ['validation', 'selection'];
     if (!this.isLocked) wanted.push('editing');
     if (this.activeView === 'canvas') wanted.push('canvas');
     if (this.options.labelEditing?.enabled && !this.isLocked)
@@ -105,6 +110,7 @@ export class WarWorkflowDesigner extends WorkflowDesignerCommands {
 
   override willUpdate(changed: Map<string, unknown>): void {
     super.willUpdate(changed);
+    syncSelection(this, changed);
     setInternalsFormValue(
       this.internals,
       this.disabled || this.formDisabled ? null : JSON.stringify(this.flow),
@@ -170,6 +176,7 @@ export class WarWorkflowDesigner extends WorkflowDesignerCommands {
       }
       <div class="main" part="main">${this.#renderMain(t)}</div>
       ${this.feature('properties') && this.selectedIds.length ? renderFeature(this, 'properties', [t]) : nothing}
+      ${this.feature('selection') ? renderFeature(this, 'selection', []) : nothing}
       ${this.feature('validation') ? renderFeature(this, 'validation', [t]) : nothing}
     </div>`;
   }

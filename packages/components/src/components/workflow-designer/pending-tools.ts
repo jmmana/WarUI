@@ -16,6 +16,12 @@ const COMMANDS = [
   'workflowDelete',
 ] as const;
 
+const SELECTION = [
+  'workflowSelectAll',
+  'workflowInvertSelection',
+  'workflowClearSelection',
+] as const;
+
 /** Renders the disabled toolbar and the empty space of the palette. */
 export function renderPendingTools(host: WarWorkflowDesigner, t: Translate) {
   const isEditable = !host.isLocked;
@@ -28,6 +34,13 @@ export function renderPendingTools(host: WarWorkflowDesigner, t: Translate) {
       ${
         isEditable
           ? COMMANDS.map(
+              (key) => html`<button type="button" disabled>${t(key)}</button>`,
+            )
+          : nothing
+      }
+      ${
+        isEditable && host.options.multiSelect !== false
+          ? SELECTION.map(
               (key) => html`<button type="button" disabled>${t(key)}</button>`,
             )
           : nothing

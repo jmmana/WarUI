@@ -30,6 +30,8 @@ export interface GridState {
   readonly closed: Set<string>;
   /** Ids of open objects and arrays. */
   readonly open: Set<string>;
+  /** Rows whose `expanded` was applied. */
+  readonly initial: Set<string>;
   /** Id of the row that takes the tab stop. */
   active: string;
   /** Id of a row to focus after the next render. */
@@ -47,6 +49,7 @@ export interface GridState {
   /** The last `bindingMode` and `discovery` seen, to act when they change. */
   mode: string;
   discovery: unknown;
+  sortMode?: string;
   /** The editor holding text that was not committed yet. */
   typing: HTMLElement | undefined;
   /** The value of the row whose editor got the focus. */
@@ -67,6 +70,16 @@ export interface GridState {
   conflict: { id: string; theirs: unknown } | undefined;
   /** Values of `load` properties, by row id. */
   readonly loads: Map<string, import('./lazy-values.js').Load>;
+  /** Whether each row was shown the last time, and the ids in view. */
+  readonly visibility: Map<string, boolean>;
+  order: readonly string[];
+  /** The editor each row was last given. */
+  readonly resolved: Map<string, string>;
+  /** The message last reported for each row, and the descriptors seen. */
+  readonly validity: Map<string, string>;
+  descriptors?: unknown;
+  /** The resolved descriptors last reported, as text. */
+  reported?: string;
   /** What the host was last told. */
   told: { pending: boolean; dirty: boolean; history: string };
 }
@@ -113,6 +126,11 @@ function createState(): GridState {
     recomputed: new Set(),
     conflict: undefined,
     loads: new Map(),
+    visibility: new Map(),
+    order: [],
+    resolved: new Map(),
+    initial: new Set(),
+    validity: new Map(),
     told: { pending: false, dirty: false, history: '0,0' },
   };
 }
@@ -163,6 +181,10 @@ function applyTargets(
   state.sent.clear();
   state.pending.clear();
   state.busy.clear();
+  state.visibility.clear();
+  state.resolved.clear();
+  state.initial.clear();
+  state.validity.clear();
 }
 
 /** The state of an element; new objects from outside start a new history. */

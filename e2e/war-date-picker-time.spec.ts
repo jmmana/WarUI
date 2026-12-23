@@ -128,3 +128,40 @@ test('the time columns sit beside the calendar, below it on request and on a nar
   });
   await expect.poll(below).toBe(true);
 });
+
+test('right to left mirrors the arrows between the columns, and segments type', async ({
+  page,
+}) => {
+  await mount(page, 'mode="time" hour-cycle="h23" value="10:30" dir="rtl"');
+  await toggle(page).click();
+  await option(page, 'Hours', '10').focus();
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowDown');
+  expect(await value(page)).toBe('10:31');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => {
+    const picker = document.querySelector('war-date-picker') as unknown as {
+      segmentEditing: boolean;
+    };
+    picker.segmentEditing = true;
+  });
+  const hours = page.locator('war-date-picker [data-kind=hour]');
+  await hours.focus();
+  await page.keyboard.type('0745');
+  // The last part is committed on Enter or when the field is left.
+  await page.keyboard.press('Enter');
+  expect(await value(page)).toBe('07:45');
+});
+
+test('each list opens with the chosen entry at its top', async ({ page }) => {
+  await mount(page, 'mode="time" hour-cycle="h23" value="08:40"');
+  await toggle(page).click();
+  const list = page.locator('war-date-picker [aria-label^="Minutes"]');
+  await expect
+    .poll(async () => {
+      const top = (await list.boundingBox())!.y;
+      const chosen = list.locator('[aria-selected="true"]');
+      return Math.abs((await chosen.boundingBox())!.y - top);
+    })
+    .toBeLessThan(4);
+});

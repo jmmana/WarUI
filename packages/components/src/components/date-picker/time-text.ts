@@ -2,7 +2,10 @@ import {
   localeHourCycle,
   parseTypedTime,
 } from '@warlockcode/warui-core/datetime/plain-time';
-import { dayPeriods } from '@warlockcode/warui-core/datetime/format';
+import {
+  dayPeriods,
+  formatTokens,
+} from '@warlockcode/warui-core/datetime/format';
 import {
   formatJoinedValue,
   formatTwoDigits,
@@ -25,6 +28,11 @@ export const getPeriodLabels = (
 
 /** A time as the input shows it. */
 export function formatClock(host: WarDatePicker, seconds: number): string {
+  if (host.timeFormat)
+    return formatTokens(seconds * 1000, host.timeFormat, {
+      locale: host.locale,
+      meridiemLabels: getPeriodLabels(host),
+    });
   const cycle = getHourCycle(host);
   const hour = Math.floor(seconds / 3600);
   const shown = getShownHour(hour, cycle);

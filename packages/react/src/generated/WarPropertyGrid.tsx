@@ -5,18 +5,24 @@ import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarPropertyArrayOptions,
   WarPropertyBindingMode,
+  WarPropertyCategoryOrder,
   WarPropertyChangeDecision,
   WarPropertyChangeDetail,
   WarPropertyCollectionOptions,
   WarPropertyComputed,
+  WarPropertyDescriptor,
+  WarPropertyDescriptorEntry,
   WarPropertyDescriptors,
   WarPropertyDiagnosticsOptions,
   WarPropertyDiscovery,
   WarPropertyEditor,
   WarPropertyGridView,
   WarPropertyHistoryOptions,
+  WarPropertyInferenceRules,
   WarPropertyPath,
   WarPropertyProposedChange,
+  WarPropertyResolvedDescriptor,
+  WarPropertySortMode,
   WarPropertyStore,
 } from '@warlockcode/warui';
 import {
@@ -31,7 +37,8 @@ import {
 
 type NativeElement = HTMLElement & {
   objects?: readonly object[] | undefined;
-  descriptors?: WarPropertyDescriptors | undefined;
+  descriptors?:
+    WarPropertyDescriptors | readonly WarPropertyDescriptorEntry[] | undefined;
   editors?: Readonly<Record<string, WarPropertyEditor>> | undefined;
   view?: WarPropertyGridView;
   search?: string;
@@ -82,6 +89,25 @@ type NativeElement = HTMLElement & {
   cycles?: 'link' | 'error' | 'expandLimit';
   maxDepth?: number;
   diagnostics?: WarPropertyDiagnosticsOptions | undefined;
+  groupByCategory?: boolean | undefined;
+  defaultCategory?: string | undefined;
+  categoryOrder?: WarPropertyCategoryOrder | undefined;
+  sortMode?: WarPropertySortMode | undefined;
+  showHiddenProperties?: boolean | undefined;
+  inferDescriptors?: boolean | undefined;
+  inferenceDepth?: number | undefined;
+  inferenceRules?: WarPropertyInferenceRules | undefined;
+  showModifiedIndicator?: boolean | undefined;
+  invalidCommitPolicy?: 'block' | 'allowAndFlag' | undefined;
+  showHelpPanel?: boolean | undefined;
+  helpPanelPosition?: 'bottom' | 'right' | undefined;
+  descriptionRenderer?:
+    | ((description: string, descriptor: WarPropertyDescriptor) => unknown)
+    | undefined;
+  showDescriptionTooltips?: boolean | undefined;
+  descriptorOverrides?: WarPropertyDescriptors | undefined;
+  descriptorSource?: 'decorators' | undefined;
+  selectedObject?: object | undefined;
 };
 
 export interface WarPropertyGridProps extends Omit<
@@ -134,13 +160,44 @@ export interface WarPropertyGridProps extends Omit<
   | 'cycles'
   | 'maxDepth'
   | 'diagnostics'
+  | 'groupByCategory'
+  | 'defaultCategory'
+  | 'categoryOrder'
+  | 'sortMode'
+  | 'showHiddenProperties'
+  | 'inferDescriptors'
+  | 'inferenceDepth'
+  | 'inferenceRules'
+  | 'showModifiedIndicator'
+  | 'invalidCommitPolicy'
+  | 'showHelpPanel'
+  | 'helpPanelPosition'
+  | 'descriptionRenderer'
+  | 'showDescriptionTooltips'
+  | 'descriptorOverrides'
+  | 'descriptorSource'
+  | 'selectedObject'
   | 'onChange'
   | 'onValueChange'
+  | 'onEditorResolved'
+  | 'onCategoryExpanded'
+  | 'onCategoryCollapsed'
+  | 'onSortModeChange'
+  | 'onVisibilityChange'
+  | 'onRowExpanded'
+  | 'onRowCollapsed'
+  | 'onItemAdded'
+  | 'onItemRemoved'
+  | 'onItemMoved'
+  | 'onPropertyReset'
+  | 'onValidationChange'
+  | 'onDescriptorsResolved'
   | 'onNameWidthChange'
   | 'emptyContent'
 > {
   objects?: readonly object[] | undefined;
-  descriptors?: WarPropertyDescriptors | undefined;
+  descriptors?:
+    WarPropertyDescriptors | readonly WarPropertyDescriptorEntry[] | undefined;
   editors?: Readonly<Record<string, WarPropertyEditor>> | undefined;
   view?: WarPropertyGridView;
   search?: string;
@@ -191,9 +248,67 @@ export interface WarPropertyGridProps extends Omit<
   cycles?: 'link' | 'error' | 'expandLimit';
   maxDepth?: number;
   diagnostics?: WarPropertyDiagnosticsOptions | undefined;
+  groupByCategory?: boolean | undefined;
+  defaultCategory?: string | undefined;
+  categoryOrder?: WarPropertyCategoryOrder | undefined;
+  sortMode?: WarPropertySortMode | undefined;
+  showHiddenProperties?: boolean | undefined;
+  inferDescriptors?: boolean | undefined;
+  inferenceDepth?: number | undefined;
+  inferenceRules?: WarPropertyInferenceRules | undefined;
+  showModifiedIndicator?: boolean | undefined;
+  invalidCommitPolicy?: 'block' | 'allowAndFlag' | undefined;
+  showHelpPanel?: boolean | undefined;
+  helpPanelPosition?: 'bottom' | 'right' | undefined;
+  descriptionRenderer?:
+    | ((description: string, descriptor: WarPropertyDescriptor) => unknown)
+    | undefined;
+  showDescriptionTooltips?: boolean | undefined;
+  descriptorOverrides?: WarPropertyDescriptors | undefined;
+  descriptorSource?: 'decorators' | undefined;
+  selectedObject?: object | undefined;
   onChange?: (event: CustomEvent<WarPropertyChangeDetail>) => void;
   onValueChange?: (
-    event: CustomEvent<{ value: unknown; path: WarPropertyPath }>,
+    event: CustomEvent<{
+      value: unknown;
+      path: WarPropertyPath;
+      key: string;
+      oldValue: unknown;
+      newValue: unknown;
+    }>,
+  ) => void;
+  onEditorResolved?: (
+    event: CustomEvent<{
+      key: string;
+      editorName: string;
+      source: 'explicit' | 'type';
+    }>,
+  ) => void;
+  onCategoryExpanded?: (event: CustomEvent<{ category: string }>) => void;
+  onCategoryCollapsed?: (event: CustomEvent<{ category: string }>) => void;
+  onSortModeChange?: (
+    event: CustomEvent<{ sortMode: WarPropertySortMode }>,
+  ) => void;
+  onVisibilityChange?: (
+    event: CustomEvent<{ shown: string[]; hidden: string[] }>,
+  ) => void;
+  onRowExpanded?: (event: CustomEvent<{ key: string }>) => void;
+  onRowCollapsed?: (event: CustomEvent<{ key: string }>) => void;
+  onItemAdded?: (
+    event: CustomEvent<{ key: string; index: number; value: unknown }>,
+  ) => void;
+  onItemRemoved?: (
+    event: CustomEvent<{ key: string; index: number; value: unknown }>,
+  ) => void;
+  onItemMoved?: (
+    event: CustomEvent<{ key: string; fromIndex: number; toIndex: number }>,
+  ) => void;
+  onPropertyReset?: (event: CustomEvent<{ keys: string[] }>) => void;
+  onValidationChange?: (
+    event: CustomEvent<{ key: string; valid: boolean; messages: string[] }>,
+  ) => void;
+  onDescriptorsResolved?: (
+    event: CustomEvent<{ descriptors: WarPropertyResolvedDescriptor[] }>,
   ) => void;
   onNameWidthChange?: (event: CustomEvent<{ nameWidth: number }>) => void;
   emptyContent?: ReactNode;
@@ -250,8 +365,38 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       cycles,
       maxDepth,
       diagnostics,
+      groupByCategory,
+      defaultCategory,
+      categoryOrder,
+      sortMode,
+      showHiddenProperties,
+      inferDescriptors,
+      inferenceDepth,
+      inferenceRules,
+      showModifiedIndicator,
+      invalidCommitPolicy,
+      showHelpPanel,
+      helpPanelPosition,
+      descriptionRenderer,
+      showDescriptionTooltips,
+      descriptorOverrides,
+      descriptorSource,
+      selectedObject,
       onChange,
       onValueChange,
+      onEditorResolved,
+      onCategoryExpanded,
+      onCategoryCollapsed,
+      onSortModeChange,
+      onVisibilityChange,
+      onRowExpanded,
+      onRowCollapsed,
+      onItemAdded,
+      onItemRemoved,
+      onItemMoved,
+      onPropertyReset,
+      onValidationChange,
+      onDescriptorsResolved,
       onNameWidthChange,
       emptyContent,
       children,
@@ -313,16 +458,127 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'cycles', cycles);
       syncProp(node, 'maxDepth', maxDepth);
       syncProp(node, 'diagnostics', diagnostics);
+      syncProp(node, 'groupByCategory', groupByCategory);
+      syncProp(node, 'defaultCategory', defaultCategory);
+      syncProp(node, 'categoryOrder', categoryOrder);
+      syncProp(node, 'sortMode', sortMode);
+      syncProp(node, 'showHiddenProperties', showHiddenProperties);
+      syncProp(node, 'inferDescriptors', inferDescriptors);
+      syncProp(node, 'inferenceDepth', inferenceDepth);
+      syncProp(node, 'inferenceRules', inferenceRules);
+      syncProp(node, 'showModifiedIndicator', showModifiedIndicator);
+      syncProp(node, 'invalidCommitPolicy', invalidCommitPolicy);
+      syncProp(node, 'showHelpPanel', showHelpPanel);
+      syncProp(node, 'helpPanelPosition', helpPanelPosition);
+      syncProp(node, 'descriptionRenderer', descriptionRenderer);
+      syncProp(node, 'showDescriptionTooltips', showDescriptionTooltips);
+      syncProp(node, 'descriptorOverrides', descriptorOverrides);
+      syncProp(node, 'descriptorSource', descriptorSource);
+      syncProp(node, 'selectedObject', selectedObject);
       const handleonChange = (event: Event) => {
         onChange?.(event as CustomEvent<WarPropertyChangeDetail>);
       };
       node.addEventListener('war-change', handleonChange);
       const handleonValueChange = (event: Event) => {
         onValueChange?.(
-          event as CustomEvent<{ value: unknown; path: WarPropertyPath }>,
+          event as CustomEvent<{
+            value: unknown;
+            path: WarPropertyPath;
+            key: string;
+            oldValue: unknown;
+            newValue: unknown;
+          }>,
         );
       };
       node.addEventListener('war-value-change', handleonValueChange);
+      const handleonEditorResolved = (event: Event) => {
+        onEditorResolved?.(
+          event as CustomEvent<{
+            key: string;
+            editorName: string;
+            source: 'explicit' | 'type';
+          }>,
+        );
+      };
+      node.addEventListener('war-editor-resolved', handleonEditorResolved);
+      const handleonCategoryExpanded = (event: Event) => {
+        onCategoryExpanded?.(event as CustomEvent<{ category: string }>);
+      };
+      node.addEventListener('war-category-expanded', handleonCategoryExpanded);
+      const handleonCategoryCollapsed = (event: Event) => {
+        onCategoryCollapsed?.(event as CustomEvent<{ category: string }>);
+      };
+      node.addEventListener(
+        'war-category-collapsed',
+        handleonCategoryCollapsed,
+      );
+      const handleonSortModeChange = (event: Event) => {
+        onSortModeChange?.(
+          event as CustomEvent<{ sortMode: WarPropertySortMode }>,
+        );
+      };
+      node.addEventListener('war-sort-mode-change', handleonSortModeChange);
+      const handleonVisibilityChange = (event: Event) => {
+        onVisibilityChange?.(
+          event as CustomEvent<{ shown: string[]; hidden: string[] }>,
+        );
+      };
+      node.addEventListener('war-visibility-change', handleonVisibilityChange);
+      const handleonRowExpanded = (event: Event) => {
+        onRowExpanded?.(event as CustomEvent<{ key: string }>);
+      };
+      node.addEventListener('war-row-expanded', handleonRowExpanded);
+      const handleonRowCollapsed = (event: Event) => {
+        onRowCollapsed?.(event as CustomEvent<{ key: string }>);
+      };
+      node.addEventListener('war-row-collapsed', handleonRowCollapsed);
+      const handleonItemAdded = (event: Event) => {
+        onItemAdded?.(
+          event as CustomEvent<{ key: string; index: number; value: unknown }>,
+        );
+      };
+      node.addEventListener('war-item-added', handleonItemAdded);
+      const handleonItemRemoved = (event: Event) => {
+        onItemRemoved?.(
+          event as CustomEvent<{ key: string; index: number; value: unknown }>,
+        );
+      };
+      node.addEventListener('war-item-removed', handleonItemRemoved);
+      const handleonItemMoved = (event: Event) => {
+        onItemMoved?.(
+          event as CustomEvent<{
+            key: string;
+            fromIndex: number;
+            toIndex: number;
+          }>,
+        );
+      };
+      node.addEventListener('war-item-moved', handleonItemMoved);
+      const handleonPropertyReset = (event: Event) => {
+        onPropertyReset?.(event as CustomEvent<{ keys: string[] }>);
+      };
+      node.addEventListener('war-property-reset', handleonPropertyReset);
+      const handleonValidationChange = (event: Event) => {
+        onValidationChange?.(
+          event as CustomEvent<{
+            key: string;
+            valid: boolean;
+            messages: string[];
+          }>,
+        );
+      };
+      node.addEventListener('war-validation-change', handleonValidationChange);
+      const handleonDescriptorsResolved = (event: Event) => {
+        onDescriptorsResolved?.(
+          event as CustomEvent<{
+            descriptors: WarPropertyResolvedDescriptor[];
+          }>,
+        );
+      };
+      node.addEventListener(
+        'war-descriptors-resolved',
+        handleonDescriptorsResolved,
+      );
       const handleonNameWidthChange = (event: Event) => {
         onNameWidthChange?.(event as CustomEvent<{ nameWidth: number }>);
       };
@@ -330,6 +586,37 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       return () => {
         node.removeEventListener('war-change', handleonChange);
         node.removeEventListener('war-value-change', handleonValueChange);
+        node.removeEventListener('war-editor-resolved', handleonEditorResolved);
+        node.removeEventListener(
+          'war-category-expanded',
+          handleonCategoryExpanded,
+        );
+        node.removeEventListener(
+          'war-category-collapsed',
+          handleonCategoryCollapsed,
+        );
+        node.removeEventListener(
+          'war-sort-mode-change',
+          handleonSortModeChange,
+        );
+        node.removeEventListener(
+          'war-visibility-change',
+          handleonVisibilityChange,
+        );
+        node.removeEventListener('war-row-expanded', handleonRowExpanded);
+        node.removeEventListener('war-row-collapsed', handleonRowCollapsed);
+        node.removeEventListener('war-item-added', handleonItemAdded);
+        node.removeEventListener('war-item-removed', handleonItemRemoved);
+        node.removeEventListener('war-item-moved', handleonItemMoved);
+        node.removeEventListener('war-property-reset', handleonPropertyReset);
+        node.removeEventListener(
+          'war-validation-change',
+          handleonValidationChange,
+        );
+        node.removeEventListener(
+          'war-descriptors-resolved',
+          handleonDescriptorsResolved,
+        );
         node.removeEventListener(
           'war-name-width-change',
           handleonNameWidthChange,

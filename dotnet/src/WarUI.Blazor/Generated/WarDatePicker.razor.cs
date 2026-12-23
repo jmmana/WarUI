@@ -49,6 +49,16 @@ public partial class WarDatePicker : IAsyncDisposable
     [Parameter] public bool? SegmentEditing { get; set; }
     [Parameter] public bool? Editable { get; set; }
     [Parameter] public double? TypeAheadTimeout { get; set; }
+    [Parameter] public string? StepStrict { get; set; }
+    [Parameter] public string? StepRounding { get; set; }
+    [Parameter] public bool? ShowMinutes { get; set; }
+    [Parameter] public string? MinDateTime { get; set; }
+    [Parameter] public string? MaxDateTime { get; set; }
+    [Parameter] public string? TimeFormat { get; set; }
+    [Parameter] public string? CommitMode { get; set; }
+    [Parameter] public string? OutsideClick { get; set; }
+    [Parameter] public string? ApplyLabel { get; set; }
+    [Parameter] public string? CancelLabel { get; set; }
     [Parameter] public string? Min { get; set; }
     [Parameter] public string? Max { get; set; }
     [Parameter] public JsonElement? DisabledDates { get; set; }
@@ -101,6 +111,15 @@ public partial class WarDatePicker : IAsyncDisposable
         ["time-panel-position"] = TimePanelPosition,
         ["segment-editing"] = SegmentEditing,
         ["type-ahead-timeout"] = TypeAheadTimeout,
+        ["step-strict"] = StepStrict,
+        ["step-rounding"] = StepRounding,
+        ["min-date-time"] = MinDateTime,
+        ["max-date-time"] = MaxDateTime,
+        ["time-format"] = TimeFormat,
+        ["commit-mode"] = CommitMode,
+        ["outside-click"] = OutsideClick,
+        ["apply-label"] = ApplyLabel,
+        ["cancel-label"] = CancelLabel,
         ["min"] = Min,
         ["max"] = Max,
         ["label"] = Label,
@@ -161,6 +180,16 @@ public partial class WarDatePicker : IAsyncDisposable
             ["segmentEditing"] = SegmentEditing,
             ["editable"] = Editable,
             ["typeAheadTimeout"] = TypeAheadTimeout,
+            ["stepStrict"] = StepStrict,
+            ["stepRounding"] = StepRounding,
+            ["showMinutes"] = ShowMinutes,
+            ["minDateTime"] = MinDateTime,
+            ["maxDateTime"] = MaxDateTime,
+            ["timeFormat"] = TimeFormat,
+            ["commitMode"] = CommitMode,
+            ["outsideClick"] = OutsideClick,
+            ["applyLabel"] = ApplyLabel,
+            ["cancelLabel"] = CancelLabel,
             ["min"] = Min,
             ["max"] = Max,
             ["disabledDates"] = DisabledDates,

@@ -1,10 +1,11 @@
+import type { TemplateResult } from 'lit';
 import {
   defineFeatures,
   getFeatureController,
   loadFeature,
 } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
-import { WarCalendarField } from '../../date-fields/calendar-field.js';
+import { WarTimeModeField } from './time-mode-field.js';
 import type {
   DateFieldInput,
   DateFieldProblem,
@@ -40,7 +41,7 @@ import type { TimeFieldController } from './time-field-controller.js';
  * @fires {CustomEvent} war-now-click - The user pressed Now, before the value changes.
  * @fires {CustomEvent<{open: boolean}>} war-open-change - The user opened or closed the calendar.
  */
-export class WarDatePicker extends WarCalendarField {
+export class WarDatePicker extends WarTimeModeField {
   static override features = defineFeatures({
     popup: {
       props: { open: false },
@@ -53,95 +54,36 @@ export class WarDatePicker extends WarCalendarField {
   });
 
   static override properties = {
-    ...WarCalendarField.properties,
-    mode: { type: String, reflect: true },
-    hourCycle: { type: String, attribute: 'hour-cycle' },
-    hourStep: { type: Number, attribute: 'hour-step' },
-    minuteStep: { type: Number, attribute: 'minute-step' },
-    secondStep: { type: Number, attribute: 'second-step' },
-    showSeconds: { type: Boolean, attribute: 'show-seconds' },
-    showMeridiem: { attribute: false },
-    meridiemLabels: { attribute: false },
-    minTime: { type: String, attribute: 'min-time' },
-    maxTime: { type: String, attribute: 'max-time' },
-    disabledTimes: { attribute: false },
-    isTimeDisabled: { attribute: false },
-    disabledReason: { attribute: 'disabled-reason' },
-    hideDisabled: { type: Boolean, attribute: 'hide-disabled' },
-    showNowButton: { type: Boolean, attribute: 'show-now-button' },
-    nowRounding: { attribute: 'now-rounding' },
-    nowLabel: { attribute: 'now-label' },
-    getNow: { attribute: false },
-    timeRetention: { attribute: 'time-retention' },
-    defaultTime: { attribute: 'default-time' },
-    timePanelPosition: { attribute: 'time-panel-position' },
-    parseTime: { attribute: false },
-    segmentEditing: { type: Boolean, attribute: 'segment-editing' },
-    editable: { attribute: false },
-    typeAheadTimeout: { type: Number, attribute: 'type-ahead-timeout' },
+    ...WarTimeModeField.properties,
   };
 
-  /** What is picked. */
-  declare mode: 'date' | 'time' | 'datetime';
-  /** How hours are written; by default the locale's 12 or 24 hour clock. */
-  declare hourCycle: 'h11' | 'h12' | 'h23' | 'h24' | undefined;
-  declare hourStep: number;
-  declare minuteStep: number;
-  declare secondStep: number;
-  declare showSeconds: boolean;
-  /** `false` hides the AM/PM column of a 12-hour clock. */
-  declare showMeridiem: boolean;
-  declare meridiemLabels: { am: string; pm: string } | undefined;
-  /** Earliest time of every day; after `maxTime` the window crosses midnight. */
-  declare minTime: string;
-  declare maxTime: string;
-  /** Ranges that cannot be chosen; `to` is not included and may be `24:00`. */
-  declare disabledTimes: readonly { from: string; to: string }[];
-  /** Disables a time; receives `YYYY-MM-DDTHH:mm[:ss]` (no date in time mode). */
-  declare isTimeDisabled:
-    ((value: string, unit: 'minute' | 'second') => boolean) | null;
-  declare disabledReason: string;
-  declare hideDisabled: boolean;
-  declare showNowButton: boolean;
-  declare nowRounding: 'none' | 'nearest' | 'floor' | 'ceil';
-  declare nowLabel: string;
-  declare getNow: (() => Date) | null;
-  /** What happens to the time when another day is picked. */
-  declare timeRetention: 'keep' | 'reset' | 'clamp' | 'clear';
-  declare defaultTime: string;
-  declare timePanelPosition: 'end' | 'bottom';
-  /** Replaces the reading of typed times; returns `HH:mm[:ss]` or undefined. */
-  declare parseTime: ((text: string) => string | undefined) | null;
-  /** ArrowUp and ArrowDown in the input change the part under the caret. */
-  declare segmentEditing: boolean;
-  /** `false` stops typing; the popup still works. */
-  declare editable: boolean;
-  declare typeAheadTimeout: number;
+  /** Changes the time only; `silent` sends no events. */
+  async setTime(time: string, options?: { silent?: boolean }): Promise<void> {
+    if (this.mode === 'date' || !(await loadFeature(this, 'time'))) return;
+    this.time?.handleSetTime(time, options?.silent);
+  }
 
-  constructor() {
-    super();
-    this.mode = 'date';
-    this.hourCycle = undefined;
-    this.hourStep = this.minuteStep = this.secondStep = 1;
-    this.showSeconds =
-      this.hideDisabled =
-      this.showNowButton =
-      this.segmentEditing =
-        false;
-    this.showMeridiem = this.editable = true;
-    this.meridiemLabels = undefined;
-    this.minTime =
-      this.maxTime =
-      this.defaultTime =
-      this.disabledReason =
-      this.nowLabel =
-        '';
-    this.disabledTimes = [];
-    this.isTimeDisabled = this.getNow = this.parseTime = null;
-    this.nowRounding = 'nearest';
-    this.timeRetention = 'keep';
-    this.timePanelPosition = 'end';
-    this.typeAheadTimeout = 500;
+  /** The time of the value in numbers, or null. */
+  getTime(): {
+    hours: number;
+    minutes: number;
+    seconds: number;
+    milliseconds: number;
+  } | null {
+    const found = /(?:^|T)(\d\d):(\d\d)(?::(\d\d))?$/.exec(this.value);
+    if (!found) return null;
+    const [hours, minutes, seconds] = found.slice(1).map((n) => Number(n ?? 0));
+    return {
+      hours: hours!,
+      minutes: minutes!,
+      seconds: seconds!,
+      milliseconds: 0,
+    };
+  }
+
+  /** Focuses a column of the open popup. */
+  focusColumn(column: 'hours' | 'minutes' | 'seconds' | 'period'): void {
+    if (this.open) this.time?.input.handleFocusColumn(column);
   }
 
   /** @internal The time code, once it has loaded. */
@@ -155,11 +97,8 @@ export class WarDatePicker extends WarCalendarField {
     else this.time?.handleDayPick(date);
   }
 
-  override commit(value: string): boolean {
-    const previous = this.value;
-    const done = super.commit(value);
-    if (done && this.mode !== 'date') this.time?.handleCommit(previous);
-    return done;
+  protected override handleValueSet(previous: string): void {
+    if (this.mode !== 'date') this.time?.handleCommit(previous);
   }
 
   protected override async handlePopupLoad(): Promise<void> {
@@ -182,6 +121,15 @@ export class WarDatePicker extends WarCalendarField {
           (date ? this.dateHint : (this.time?.formatHint() ?? '')),
       },
     ];
+  }
+
+  protected override renderInput(
+    field: DateFieldInput,
+    invalid: boolean,
+  ): TemplateResult {
+    const segments =
+      this.mode === 'date' ? undefined : this.time?.renderSegments(invalid);
+    return segments ?? super.renderInput(field, invalid);
   }
 
   protected override get popupLabel(): string {

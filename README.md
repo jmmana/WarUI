@@ -303,7 +303,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | 🟢 WarColorPicker | Form Inputs | [#1115](https://github.com/jmmana/warui/issues/1115) | 289 | 289 | **100.0 %** |
 | 🟢 WarSignaturePad | Form Inputs | [#2326](https://github.com/jmmana/warui/issues/2326) | 132 | 132 | **100.0 %** |
 | 🟢 WarInputGroup | Form Inputs | [#2056](https://github.com/jmmana/warui/issues/2056) | 132 | 132 | **100.0 %** |
-| 🟡 WarForm | Form Inputs | [#81](https://github.com/jmmana/warui/issues/81) | 735 | 26 | **3.5 %** |
+| 🟡 WarForm | Form Inputs | [#81](https://github.com/jmmana/warui/issues/81) | 735 | 38 | **5.2 %** |
 | 🟢 WarCheckbox | Selection & Pickers | [#13](https://github.com/jmmana/warui/issues/13) | 132 | 132 | **100.0 %** |
 | 🟢 WarTriStateCheckbox | Selection & Pickers | [#2035](https://github.com/jmmana/warui/issues/2035) | 108 | 108 | **100.0 %** |
 | 🟢 WarCheckboxGroup | Selection & Pickers | [#2509](https://github.com/jmmana/warui/issues/2509) | 108 | 108 | **100.0 %** |
@@ -391,7 +391,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | 🟡 WarKanbanBoard | Enterprise Productivity | [#83](https://github.com/jmmana/warui/issues/83) | 783 | 9 | **1.1 %** |
 | 🟢 WarTimeline | Enterprise Productivity | [#78](https://github.com/jmmana/warui/issues/78) | 132 | 132 | **100.0 %** |
 | 🟢 WarDiagram | Enterprise Productivity | [#84](https://github.com/jmmana/warui/issues/84) | 795 | 795 | **100.0 %** |
-| 🟡 WarWorkflowDesigner | Enterprise Productivity | [#80](https://github.com/jmmana/warui/issues/80) | 735 | 6 | **0.8 %** |
+| 🟡 WarWorkflowDesigner | Enterprise Productivity | [#80](https://github.com/jmmana/warui/issues/80) | 735 | 11 | **1.5 %** |
 | 🟡 WarMindMap | Enterprise Productivity | [#763](https://github.com/jmmana/warui/issues/763) | 761 | 10 | **1.3 %** |
 | 🟡 WarRichTextEditor | Enterprise Productivity | [#801](https://github.com/jmmana/warui/issues/801) | 437 | 39 | **8.9 %** |
 | 🟡 WarMarkdownEditor | Enterprise Productivity | [#1200](https://github.com/jmmana/warui/issues/1200) | 520 | 62 | **11.9 %** |

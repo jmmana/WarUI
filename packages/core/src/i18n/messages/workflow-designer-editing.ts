@@ -72,10 +72,17 @@ export const en = {
   workflowEdit_connect: 'Connect',
   workflowEdit_disconnect: 'Disconnect',
   workflowEdit_paste: 'Paste',
+  workflowEdit_move: 'Move node {name}',
+  workflowEdit_moveMany: 'Move {count} nodes',
+  workflowCopied: 'Copied {count} nodes',
+  workflowPasted: 'Pasted {count} nodes',
   workflowEdit_cut: 'Cut',
   workflowEdit_rename: 'Rename node',
   workflowUndid: 'Undid: {name}',
   workflowRedid: 'Redid: {name}',
+  workflowSelected: '{name} selected',
+  workflowSelectedCount: '{count} selected',
+  workflowSelectionCleared: 'Selection cleared',
 };
 
 export const es: typeof en = {
@@ -151,8 +158,15 @@ export const es: typeof en = {
   workflowEdit_connect: 'Conectar',
   workflowEdit_disconnect: 'Desconectar',
   workflowEdit_paste: 'Pegar',
+  workflowEdit_move: 'Mover nodo {name}',
+  workflowEdit_moveMany: 'Mover {count} nodos',
+  workflowCopied: '{count} nodos copiados',
+  workflowPasted: '{count} nodos pegados',
   workflowEdit_cut: 'Cortar',
   workflowEdit_rename: 'Cambiar nombre',
   workflowUndid: 'Deshecho: {name}',
   workflowRedid: 'Rehecho: {name}',
+  workflowSelected: '{name} seleccionado',
+  workflowSelectedCount: '{count} seleccionados',
+  workflowSelectionCleared: 'Selección borrada',
 };

@@ -26,30 +26,6 @@ const timed = (extra: Record<string, unknown> = {}) => ({
 });
 
 export const extraDemosA: Record<string, Feature> = {
-  'DATE-A07-F07': {
-    title: 'Off-step value handling',
-    behaviour:
-      'A typed minute that is not on the step is snapped according to snapTypedToStep.',
-    props: timed({ inputMode: 'freeText', snapTypedToStep: 'nearest' }),
-    setup: (h) => {
-      options(h, 'snapTypedToStep', ['nearest', 'floor', 'none']);
-      watch(h, ['value-change']);
-    },
-  },
-  'DATE-A07-F08': {
-    title: 'Time display format and locale defaults',
-    behaviour: 'The time part follows the locale and the chosen hour cycle.',
-    props: timed({ hourCycle: 'h12', format: 'Pp' }),
-    setup: (h) => {
-      options(h, 'locale', ['en-US', 'de-DE', 'ja-JP']);
-      options(h, 'hourCycle', ['h12', 'h23']);
-    },
-  },
-  'DATE-A07-F10': {
-    title: 'List presentation (scrolling columns)',
-    behaviour: 'Hours and minutes are scrolling lists beside the day grid.',
-    props: timed({ display: 'inline', pickerStyle: 'calendar' }),
-  },
   'DATE-A07-F11': {
     title: 'Wheel presentation (touch-friendly)',
     behaviour: 'Hours and minutes are wheels that can loop around.',
@@ -58,15 +34,6 @@ export const extraDemosA: Record<string, Feature> = {
       h.button('toggle loop', () => {
         h.el.wheelLoop = !h.el.wheelLoop;
       });
-    },
-  },
-  'DATE-A07-F21': {
-    title: 'Apply/Cancel vs instant commit',
-    behaviour: 'In confirm mode the value only changes after OK.',
-    props: timed({ commitMode: 'confirm' }),
-    setup: (h) => {
-      options(h, 'commitMode', ['immediate', 'confirm']);
-      watch(h, ['value-change']);
     },
   },
   'DATE-A07-F23': {

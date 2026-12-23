@@ -51,9 +51,12 @@ function renderValueFeed(sources: readonly ValueSource[]): string {
  */
 function renderStateUpdate(property: string, fromValue: string): string {
   const read = `(event as unknown as CustomEvent<{ ${property}: never }>).detail.${property}`;
+  // The tri-state raises the event before it commits (it can be refused), so the
+  // element still holds the old value: the new submit value is in the event.
+  const fromEvent = renderValueFeed([{ event: 'war-change', key: 'value', property: 'value' }]);
   const bound =
     property === 'state'
-      ? fromValue
+      ? fromEvent
       : `
         if (typeof props.modelValue !== 'boolean') {${fromValue}
         } else if (event.target === event.currentTarget && !event.defaultPrevented && ${read} !== props.modelValue) {

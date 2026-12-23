@@ -113,6 +113,9 @@ export abstract class WarDateField extends WarDateFieldValidity {
     this.emit('open-change', { open });
   }
 
+  /** Runs after a commit changed the value and before `war-change`. */
+  protected handleValueSet(previous: string): void {void previous;} // prettier-ignore
+
   /** Applies a value the user chose; false when `war-before-change` was canceled. */
   commit(value: string): boolean {
     this.isTouched = true;
@@ -126,8 +129,10 @@ export abstract class WarDateField extends WarDateFieldValidity {
       return false;
     }
     this.draft = null;
+    const previous = this.value;
     this.value = value;
     this.validate();
+    this.handleValueSet(previous);
     this.emit('change', { value });
     return true;
   }
@@ -192,7 +197,11 @@ export abstract class WarDateField extends WarDateFieldValidity {
     }
   }
 
-  #renderInput(field: DateFieldInput, invalid: boolean): TemplateResult {
+  /** One input of the closed field. */
+  protected renderInput(
+    field: DateFieldInput,
+    invalid: boolean,
+  ): TemplateResult {
     const draft = this.badDraft;
     const name =
       this.fields.length > 1 || !this.label ? field.label : this.label;
@@ -259,7 +268,7 @@ export abstract class WarDateField extends WarDateFieldValidity {
         >
           ${fields.map((field, index) => [
             index ? html`<span aria-hidden="true">–</span>` : nothing,
-            this.#renderInput(field, Boolean(problem)),
+            this.renderInput(field, Boolean(problem)),
           ])}
           <button
             part="toggle"

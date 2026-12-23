@@ -1,3 +1,4 @@
+import { devWarn } from '../../base/dev-warn.js';
 import { getStepValues, getTimeRefusal } from './time-limits.js';
 import type { WarDatePicker } from './war-date-picker.js';
 
@@ -15,8 +16,17 @@ export class TimeSlots {
     return getStepValues(this.host.hourStep, 24);
   }
 
+  /** Whether minutes are offered; seconds cannot be shown without them. */
+  hasMinutes(): boolean {
+    const { showMinutes, showSeconds } = this.host;
+    if (showMinutes !== false) return true;
+    if (showSeconds)
+      devWarn('war-date-picker', 'showSeconds keeps the minutes shown');
+    return !!showSeconds;
+  }
+
   getMinutes(): number[] {
-    return getStepValues(this.host.minuteStep, 60);
+    return this.hasMinutes() ? getStepValues(this.host.minuteStep, 60) : [0];
   }
 
   getSeconds(): number[] {

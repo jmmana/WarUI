@@ -24,7 +24,13 @@ export {
   type WarPropertySetOptions,
   type WarPropertyChangeDetail,
   type WarPropertyChangeSource,
+  type WarPropertyCategoryOrder,
+  type WarPropertyConstraints,
+  type WarPropertyInferenceRules,
+  type WarPropertyResolvedDescriptor,
   type WarPropertyDescriptor,
+  type WarPropertyDescriptorEntry,
+  type WarPropertySortMode,
   type WarPropertyDescriptors,
   type WarPropertyEditor,
   type WarPropertyEditorContext,
@@ -34,3 +40,11 @@ export {
   type WarPropertyPath,
   type WarPropertyType,
 } from './war-property-grid.js';
+export {
+  getDecoratedDescriptors,
+  WarCategory,
+  WarConstraints,
+  WarHidden,
+  WarProperty,
+  type WarPropertyDecorator,
+} from './decorators.js';

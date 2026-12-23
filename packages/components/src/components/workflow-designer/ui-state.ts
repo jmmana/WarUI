@@ -4,7 +4,10 @@ import type { WorkflowProblem } from '@warlockcode/warui-core/workflow-designer/
 export class DesignerUi {
   #isNarrow = false;
   #connectingFrom: string | null = null;
-  #connection: string | null = null;
+  #connections: readonly string[] = [];
+  #drag: { ids: readonly string[]; x: number; y: number } | null = null;
+  /** The keys held when the pointer last went down on the canvas. */
+  keys = { shiftKey: false, ctrlKey: false, metaKey: false };
   #problems: readonly WorkflowProblem[] = [];
 
   #notice = '';
@@ -57,13 +60,29 @@ export class DesignerUi {
     this.redraw();
   }
 
-  get selectedConnection(): string | null {
-    return this.#connection;
+  get selectedConnections(): readonly string[] {
+    return this.#connections;
   }
 
-  set selectedConnection(value: string | null) {
-    if (value === this.#connection) return;
-    this.#connection = value;
+  set selectedConnections(value: readonly string[]) {
+    if (value.join('\n') === this.#connections.join('\n')) return;
+    this.#connections = value;
+    this.redraw();
+  }
+
+  /** The selected connection, when there is one: a new step is inserted in it. */
+  get selectedConnection(): string | null {
+    return this.#connections[0] ?? null;
+  }
+
+  /** The steps being dragged and how far, in canvas units. */
+  get drag(): { ids: readonly string[]; x: number; y: number } | null {
+    return this.#drag;
+  }
+
+  set drag(value: { ids: readonly string[]; x: number; y: number } | null) {
+    if (value === this.#drag) return;
+    this.#drag = value;
     this.redraw();
   }
 

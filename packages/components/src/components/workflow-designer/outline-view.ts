@@ -109,7 +109,7 @@ function renderStepButton(
     data-status=${host.runStatus?.[step.id] ?? nothing}
     tabindex=${step.id === tabStop ? 0 : -1}
     aria-current=${selected ? 'true' : nothing}
-    @click=${() => host.pick(step.id)}
+    @click=${(event: MouseEvent) => host.activate(step.id, event)}
     @dblclick=${() => hasLabelTrigger(host, 'dblclick') && void host.startLabelEdit(step.id)}
   >
     <span class="icon" aria-hidden="true">${renderStepIcon(type)}</span>

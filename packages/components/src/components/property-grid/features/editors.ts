@@ -11,6 +11,8 @@ import {
 import { getState } from '../grid-state.js';
 import type { WarPropertyEditor } from '../property-grid-types.js';
 
+import { renderCombo, renderRadio, renderSegmented } from '../choice-inputs.js';
+
 export { editorStyles as styles } from '../editor-styles.js';
 
 const getValue = (event: Event) => (event.target as HTMLInputElement).value;
@@ -23,8 +25,10 @@ function renderMultiline(props: EditorProps): TemplateResult {
     dir="auto"
     tabindex=${tab}
     aria-label=${row.label}
+    aria-labelledby=${props.labelId}
     aria-invalid=${errorId ? 'true' : 'false'}
-    aria-describedby=${ifDefined(errorId)}
+    aria-errormessage=${ifDefined(errorId)}
+    aria-describedby=${ifDefined(props.describedBy)}
     ?readonly=${locked}
     placeholder=${ifDefined(getPlaceholder(props))}
     .value=${live(draft ?? getText(row))}
@@ -63,8 +67,10 @@ function renderColor(props: EditorProps): TemplateResult {
       spellcheck="false"
       tabindex=${tab}
       aria-label=${row.label}
+      aria-labelledby=${props.labelId}
       aria-invalid=${errorId ? 'true' : 'false'}
-      aria-describedby=${ifDefined(errorId)}
+      aria-errormessage=${ifDefined(errorId)}
+      aria-describedby=${ifDefined(props.describedBy)}
       ?readonly=${locked}
       placeholder=${ifDefined(getPlaceholder(props))}
       .value=${live(draft ?? getText(row))}
@@ -105,8 +111,10 @@ function renderDate(props: EditorProps): TemplateResult {
     type="date"
     tabindex=${tab}
     aria-label=${row.label}
+    aria-labelledby=${props.labelId}
     aria-invalid=${errorId ? 'true' : 'false'}
-    aria-describedby=${ifDefined(errorId)}
+    aria-errormessage=${ifDefined(errorId)}
+    aria-describedby=${ifDefined(props.describedBy)}
     ?readonly=${locked}
     data-value=${row.mixed ? '' : formatDay(row.value)}
     .value=${live(draft ?? (row.mixed ? '' : formatDay(row.value)))}
@@ -114,11 +122,47 @@ function renderDate(props: EditorProps): TemplateResult {
   />`;
 }
 
+/** A range between the descriptor's `min` and `max` (0 and 100 if unset). */
+function renderSlider(props: EditorProps): TemplateResult {
+  const { row, tab, locked, disabled } = props;
+  const { min = 0, max = 100, step } = row.descriptor;
+  const value = row.mixed ? '' : getText(row);
+  return html`<input
+      part="editor"
+      type="range"
+      tabindex=${tab}
+      aria-label=${row.label}
+      aria-labelledby=${props.labelId}
+      aria-describedby=${ifDefined(props.describedBy)}
+      aria-readonly=${locked ? 'true' : 'false'}
+      aria-valuemin=${min}
+      aria-valuemax=${max}
+      aria-valuenow=${ifDefined(value === '' ? undefined : value)}
+      min=${min}
+      max=${max}
+      step=${step ?? 'any'}
+      ?disabled=${disabled}
+      .value=${live(value)}
+      @change=${(e: Event) => {
+        if (locked) return props.context.host.requestUpdate();
+        applyInput(props, Number(getValue(e)));
+      }}
+    /><span class="summary" aria-hidden="true">${value}</span>`;
+}
+
 /** Calls a custom editor once per value; an error it throws is contained. */
 function renderCustom(props: EditorProps, editor: WarPropertyEditor): unknown {
   const { context, row, locked } = props;
   const state = getState(context.host);
-  const key = [row.value, locked, row.mixed, context.locale];
+  const { editorOptions } = row.descriptor;
+  const key = [
+    row.value,
+    locked,
+    row.mixed,
+    context.locale,
+    editor,
+    editorOptions,
+  ];
   const known = state.nodes.get(row.id);
   const same = known && (known.key as unknown[]).every((v, i) => v === key[i]);
   if (same) return known.node;
@@ -129,6 +173,7 @@ function renderCustom(props: EditorProps, editor: WarPropertyEditor): unknown {
       path: row.path,
       label: row.label,
       readOnly: locked,
+      editorOptions,
       mixed: row.mixed,
       commit: (value) => !locked && applyInput(props, value),
     });
@@ -141,13 +186,21 @@ function renderCustom(props: EditorProps, editor: WarPropertyEditor): unknown {
   return node;
 }
 
-/** Renders a multiline, colour, date or custom editor. */
+const extra: Record<string, (props: EditorProps) => TemplateResult> = {
+  multiline: renderMultiline,
+  color: renderColor,
+  date: renderDate,
+  slider: renderSlider,
+  combo: renderCombo,
+  radio: renderRadio,
+  segmented: renderSegmented,
+};
+
+/** Renders the editors the first ones do not cover, or a custom one. */
 export function renderExtra(
   props: EditorProps,
+  name: string,
   custom: WarPropertyEditor | undefined,
 ): unknown {
-  if (custom) return renderCustom(props, custom);
-  if (props.row.type === 'color') return renderColor(props);
-  if (props.row.type === 'date') return renderDate(props);
-  return renderMultiline(props);
+  return custom ? renderCustom(props, custom) : extra[name]!(props);
 }

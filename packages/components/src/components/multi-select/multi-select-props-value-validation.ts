@@ -1,6 +1,6 @@
 import { VirtualAxis } from '@warlockcode/warui-core/virtualizer/axis';
 import type { MultiSelectOptionsInput } from './ms-options.js';
-import { MultiSelectAsyncRunner, type MultiSelectAsyncValidator, type MultiSelectIssue, type MultiSelectValidateOn, type MultiSelectValidator } from './ms-validation.js';
+import { MultiSelectAsyncRunner, type MultiSelectAsyncValidator, type MultiSelectErrorDetail, type MultiSelectIssue, type MultiSelectValidateOn, type MultiSelectValidator } from './ms-validation.js';
 import type { PropertyDeclarations } from 'lit';
 import { defaultTrueConverter } from '../../base/converters.js';
 import { MultiSelectBaseVirtualScroll } from './multi-select-base-virtual-scroll.js';
@@ -89,7 +89,9 @@ export class MultiSelectPropsValueValidation extends MultiSelectBaseVirtualScrol
   declare errorPlacement: 'below' | 'tooltip' | 'none';
 
   /** Replaces the built-in error block, for example to add an icon. */
-  declare errorTemplate: ((issues: readonly MultiSelectIssue[]) => unknown) | undefined;
+  declare errorTemplate:
+    | ((issues: readonly MultiSelectIssue[], detail?: MultiSelectErrorDetail) => unknown)
+    | undefined;
 
   /** At maxSelected: `block` disables the other options, `flag` accepts and reports. */
   declare maxBehavior: 'block' | 'flag' | undefined;

@@ -1,5 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
+import { msg } from './paging-state.js';
 import type { WarDataViewItem } from './types.js';
 
 type Key = string | number;
@@ -75,6 +76,12 @@ export function setDetailOpen(
   host.requestUpdate();
 }
 
+/** Returns focus from a panel to the button that opened it. */
+function focusToggle(event: Event, key: Key): void {
+  const root = (event.currentTarget as Element).getRootNode() as ParentNode;
+  root.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(`detail-${String(key)}`)}"]`)?.focus();
+}
+
 /** Panel row after an item; content renders only after the first opening. */
 export function renderDetail(
   host: DetailHost,
@@ -92,6 +99,11 @@ export function renderDetail(
     part="detail"
     data-detail-for=${String(key)}
     ?hidden=${!isOpen}
+    @keydown=${(event: KeyboardEvent) => {
+      // Keys typed in the panel are not the list's to act on.
+      event.stopPropagation();
+      if (event.key === 'Escape') focusToggle(event, key);
+    }}
   >
     <div role="gridcell" id=${`detail-${String(key)}`}>
       ${config.template({
@@ -119,7 +131,9 @@ export function renderRowPrefix(
       part="detail-toggle"
       aria-expanded=${String(isOpen)}
       aria-controls=${`detail-${String(key)}`}
-      aria-label=${isOpen ? 'Hide details' : 'Show details'}
+      aria-label=${isOpen
+        ? msg(host, 'group.hideDetails', 'Hide details')
+        : msg(host, 'group.showDetails', 'Show details')}
       @click=${(event: Event) => {
         event.stopPropagation();
         setDetailOpen(host, key, !isOpen, 'user');

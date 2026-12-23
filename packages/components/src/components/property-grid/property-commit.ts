@@ -6,39 +6,24 @@ import {
   isCopyable,
   isEqual,
 } from './object-path.js';
-import { formatScalar } from './property-infer.js';
-import type {
-  WarPropertyChangeSource,
-  WarPropertyDescriptor,
-  WarPropertyDescriptors,
-} from './property-grid-types.js';
+import { formatName, formatScalar } from './property-infer.js';
+import { getDefault } from './constraints.js';
+import { applyValidity } from './validity.js';
+import { getRegion } from './binding.js';
+import type { WarPropertyChangeSource } from './property-grid-types.js';
 import { getRowId, getState, type Edit } from './grid-state.js';
 import { getValueMessage } from './property-validation.js';
 import { applyChanges, createWritten } from './property-write.js';
 import { updateHistory } from './history.js';
 import { applyHook } from './change-hook.js';
 import { applyLoaded } from './lazy-values.js';
+import { getPathDescriptor } from './host-descriptors.js';
 import type { GridContext } from './features/grid.js';
 
 export { applyHistory } from './history.js';
 
 /** True when written, false when refused, a promise while the hook decides. */
 export type Outcome = boolean | Promise<boolean>;
-
-/** The descriptor at a path, following nested and item descriptors. */
-export function resolveDescriptor(
-  descriptors: WarPropertyDescriptors | undefined,
-  path: readonly string[],
-): WarPropertyDescriptor {
-  let found: WarPropertyDescriptor = { properties: descriptors };
-  for (const key of path) {
-    const { properties, items } = found;
-    found =
-      items ??
-      (properties && Object.hasOwn(properties, key) ? properties[key]! : {});
-  }
-  return found;
-}
 
 const isSame = (a: readonly unknown[], b: readonly unknown[]) =>
   a.every((value, i) => Object.is(value, b[i]));
@@ -90,13 +75,19 @@ function getMessage(
   path: readonly string[],
   value: unknown,
 ): string {
-  const descriptor = resolveDescriptor(context.host.descriptors, path);
+  const descriptor = getPathDescriptor(context.host, path);
   const [first] = getState(context.host).targets;
   const parent = getPath(first, path.slice(0, -1));
   if (parent instanceof Set && parent.has(value))
     return context.text('propertyGridDuplicate');
   for (const target of getState(context.host).targets) {
-    const message = getValueMessage(value, descriptor, target, context.text);
+    const message = getValueMessage(
+      value,
+      descriptor,
+      target,
+      context.text,
+      descriptor.label ?? formatName(path.at(-1)!),
+    );
     if (message) return message;
   }
   return '';
@@ -144,7 +135,10 @@ export function applyValue(
   // The same value (also NaN again) is no change, so nothing to check.
   if (isSame(edit.before, edit.after)) return applyEdit(context, edit, source);
   const message = getMessage(context, path, value);
-  if (!message) return applyHook(context, edit, source);
+  applyValidity(context, path, message);
+  if (!message || context.host.invalidCommitPolicy === 'allowAndFlag')
+    return applyHook(context, edit, source);
+  getRegion(context.host).announce(message);
   state.drafts.set(getRowId(path), {
     text: typed ?? formatScalar(value),
     message,
@@ -160,10 +154,10 @@ function getOriginals(
   path: readonly string[],
 ): readonly unknown[] {
   const state = getState(context.host);
-  const { defaultValue } = resolveDescriptor(context.host.descriptors, path);
+  const descriptor = getPathDescriptor(context.host, path);
   return state.baselines.map((baseline) =>
     createSnapshot(
-      defaultValue ?? getPath(baseline, path),
+      getDefault(descriptor) ?? getPath(baseline, path),
       isCopyable,
       createNodeCopy,
     ),

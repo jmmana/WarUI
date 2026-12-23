@@ -33,6 +33,8 @@ type NativeElement = HTMLElement & {
   orientation?: 'vertical' | 'horizontal';
   runStatus?: Readonly<Record<string, WorkflowRunStatus>> | undefined;
   selectedIds?: string[];
+  selection?: readonly string[] | undefined;
+  defaultSelection?: readonly string[] | undefined;
   options?: WorkflowOptions;
 };
 
@@ -49,10 +51,13 @@ export interface WarWorkflowDesignerProps extends Omit<
   | 'orientation'
   | 'runStatus'
   | 'selectedIds'
+  | 'selection'
+  | 'defaultSelection'
   | 'options'
   | 'onChange'
   | 'onValueChange'
   | 'onSelect'
+  | 'onSelectionChange'
   | 'onProblems'
   | 'onBeforeNodeDelete'
   | 'onElementsDeleted'
@@ -62,6 +67,8 @@ export interface WarWorkflowDesignerProps extends Omit<
   | 'onLabelEditCommit'
   | 'onLabelEditCancel'
   | 'onHistoryChange'
+  | 'onCopy'
+  | 'onPaste'
   | 'onTransactionCommit'
   | 'onTransactionRollback'
   | 'toolbarContent'
@@ -77,6 +84,8 @@ export interface WarWorkflowDesignerProps extends Omit<
   orientation?: 'vertical' | 'horizontal';
   runStatus?: Readonly<Record<string, WorkflowRunStatus>> | undefined;
   selectedIds?: string[];
+  selection?: readonly string[] | undefined;
+  defaultSelection?: readonly string[] | undefined;
   options?: WorkflowOptions;
   onChange?: (
     event: CustomEvent<{
@@ -88,6 +97,14 @@ export interface WarWorkflowDesignerProps extends Omit<
   onValueChange?: (event: CustomEvent<{ value: WorkflowValue }>) => void;
   onSelect?: (
     event: CustomEvent<{ stepIds: string[]; connectionId: string | null }>,
+  ) => void;
+  onSelectionChange?: (
+    event: CustomEvent<{
+      added: string[];
+      removed: string[];
+      current: string[];
+      source: 'user' | 'api';
+    }>,
   ) => void;
   onProblems?: (event: CustomEvent<{ problems: WorkflowProblem[] }>) => void;
   onBeforeNodeDelete?: (
@@ -108,6 +125,8 @@ export interface WarWorkflowDesignerProps extends Omit<
   onHistoryChange?: (
     event: CustomEvent<{ undo: number; redo: number }>,
   ) => void;
+  onCopy?: (event: CustomEvent<{ ids: string[] }>) => void;
+  onPaste?: (event: CustomEvent<{ ids: Record<string, string> }>) => void;
   onTransactionCommit?: (event: CustomEvent<{ label: string }>) => void;
   onTransactionRollback?: (event: CustomEvent<{ label: string }>) => void;
   toolbarContent?: ReactNode;
@@ -129,10 +148,13 @@ export const WarWorkflowDesigner = forwardRef<
     orientation,
     runStatus,
     selectedIds,
+    selection,
+    defaultSelection,
     options,
     onChange,
     onValueChange,
     onSelect,
+    onSelectionChange,
     onProblems,
     onBeforeNodeDelete,
     onElementsDeleted,
@@ -142,6 +164,8 @@ export const WarWorkflowDesigner = forwardRef<
     onLabelEditCommit,
     onLabelEditCancel,
     onHistoryChange,
+    onCopy,
+    onPaste,
     onTransactionCommit,
     onTransactionRollback,
     toolbarContent,
@@ -167,6 +191,8 @@ export const WarWorkflowDesigner = forwardRef<
     syncProp(node, 'orientation', orientation);
     syncProp(node, 'runStatus', runStatus);
     syncProp(node, 'selectedIds', selectedIds);
+    syncProp(node, 'selection', selection);
+    syncProp(node, 'defaultSelection', defaultSelection);
     syncProp(node, 'options', options);
     const handleonChange = (event: Event) => {
       onChange?.(
@@ -192,6 +218,17 @@ export const WarWorkflowDesigner = forwardRef<
       );
     };
     node.addEventListener('war-select', handleonSelect);
+    const handleonSelectionChange = (event: Event) => {
+      onSelectionChange?.(
+        event as CustomEvent<{
+          added: string[];
+          removed: string[];
+          current: string[];
+          source: 'user' | 'api';
+        }>,
+      );
+    };
+    node.addEventListener('war-selection-change', handleonSelectionChange);
     const handleonProblems = (event: Event) => {
       onProblems?.(event as CustomEvent<{ problems: WorkflowProblem[] }>);
     };
@@ -238,6 +275,14 @@ export const WarWorkflowDesigner = forwardRef<
       onHistoryChange?.(event as CustomEvent<{ undo: number; redo: number }>);
     };
     node.addEventListener('war-history-change', handleonHistoryChange);
+    const handleonCopy = (event: Event) => {
+      onCopy?.(event as CustomEvent<{ ids: string[] }>);
+    };
+    node.addEventListener('war-copy', handleonCopy);
+    const handleonPaste = (event: Event) => {
+      onPaste?.(event as CustomEvent<{ ids: Record<string, string> }>);
+    };
+    node.addEventListener('war-paste', handleonPaste);
     const handleonTransactionCommit = (event: Event) => {
       onTransactionCommit?.(event as CustomEvent<{ label: string }>);
     };
@@ -253,6 +298,7 @@ export const WarWorkflowDesigner = forwardRef<
       node.removeEventListener('war-change', handleonChange);
       node.removeEventListener('war-value-change', handleonValueChange);
       node.removeEventListener('war-select', handleonSelect);
+      node.removeEventListener('war-selection-change', handleonSelectionChange);
       node.removeEventListener('war-problems', handleonProblems);
       node.removeEventListener(
         'war-before-node-delete',
@@ -271,6 +317,8 @@ export const WarWorkflowDesigner = forwardRef<
         handleonLabelEditCancel,
       );
       node.removeEventListener('war-history-change', handleonHistoryChange);
+      node.removeEventListener('war-copy', handleonCopy);
+      node.removeEventListener('war-paste', handleonPaste);
       node.removeEventListener(
         'war-transaction-commit',
         handleonTransactionCommit,

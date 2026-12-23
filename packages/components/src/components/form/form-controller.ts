@@ -2,28 +2,35 @@
 import type { ReactiveController } from 'lit';
 import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 import { closestAttribute } from '../../base/locale-watch.js';
+import { devWarn } from '../../base/dev-warn.js';
 import { loadFeature } from '../../base/features.js';
 import { lookupMessage } from '../../base/messages.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
+import { renderAccess } from './form-access.js';
 import { FormChecks } from './form-checks.js';
 import { createFormCopy, isSameFormData } from './form-data.js';
 import { createArrayApi } from './form-arrays.js';
-import { createFormListeners } from './form-events.js';
+import { createFormListeners, handleFieldEvents } from './form-events.js';
+import { isFieldReady } from './form-ready.js';
 import { FormExtras } from './form-extras.js';
+import { FieldWatchers } from './form-field-watch.js';
 import { getTypedValue, renderFormatted, UNREAD } from './form-format.js';
 import { createStateCopy } from './form-state.js';
 import { updateGoneFields } from './form-unmount.js';
 import type { FormText } from './form-field-rules.js';
 import {
   getFormFields,
-  isUndefinedElement,
+  getSharedProblem,
+  getSourceGroup,
+  type FormField,
   type FormFieldGroup,
 } from './form-fields.js';
 import { setNoValidate } from './form-native-validation.js';
 import { isRemovedItem } from './form-list-keys.js';
 import { getFormPathValue, parseCanonicalPath } from './form-path.js';
 import { FormSubmission } from './form-submit.js';
+import { createFormCalls } from './form-calls.js';
 import { FormSubscriptions } from './form-subscriptions.js';
 import type { WarFormState, WarFormValues } from './form-types.js';
 import { FormValues } from './form-values.js';
@@ -37,9 +44,19 @@ export class FormController implements ReactiveController {
   readonly subscriptions = new FormSubscriptions(this);
   readonly writes = new FormWrites(this);
   readonly arrays = createArrayApi(this);
+  readonly watchers = new FieldWatchers(this);
   readonly extras: FormExtras;
+  readonly calls: ReturnType<typeof createFormCalls>;
   readonly live: LiveRegionController;
   groups: FormFieldGroup[] = [];
+  /** Elements in shadow roots, bound by `register().ref`. */
+  readonly outer = new Set<FormField>();
+  /** The paths a widget adapter is bound to. */
+  readonly adapted = new Set<string>();
+  /** Widgets that are read only when the values are. */
+  readonly readers = new Set<() => void>();
+  /** The elements custom bindings gave for their paths, for focus. */
+  readonly refs = new Map<string, Element>();
   /** The path each element was last given its value for. */
   #seen = new WeakMap<Element, string>();
   /** What each element was last waited for, so one that never settles cannot loop. */
@@ -54,6 +71,7 @@ export class FormController implements ReactiveController {
   constructor(readonly host: WarForm) {
     this.values = new FormValues(host);
     this.extras = new FormExtras(this);
+    this.calls = createFormCalls(this);
     this.live = new LiveRegionController(host, { politeness: 'assertive' });
   }
 
@@ -115,14 +133,20 @@ export class FormController implements ReactiveController {
     }
     const form = this.form;
     if (form) setNoValidate(this.host, form);
-    const found = getFormFields(this.host);
+    const found = getFormFields(
+      this.host,
+      this.outer,
+      (path) => this.values.getRule(path)?.valueProperty,
+    );
     for (const group of updateGoneFields(this, this.groups, found))
       for (const element of group.elements) this.#seen.delete(element);
     const fresh = found.filter((group) =>
       group.elements.some((element) => this.#seen.get(element) !== group.path),
     );
+    const rescan = () => void (this.host.isConnected && this.scan());
     const isHeld = (group: FormFieldGroup) =>
-      this.#isReady(group) && !isRemovedItem(this.values.lists, group.path);
+      isFieldReady(group, this.#seen, this.#awaited, rescan) &&
+      !isRemovedItem(this.values.lists, group.path);
     this.groups = found.filter(isHeld);
     for (const group of fresh) if (isHeld(group)) this.#applyField(group);
     this.checks.paint();
@@ -130,28 +154,13 @@ export class FormController implements ReactiveController {
     this.syncState();
   }
 
-  /** False while an element of the group is not defined or not rendered yet. */
-  #isReady(group: FormFieldGroup): boolean {
-    let isReady = true;
-    for (const element of group.elements) {
-      if (this.#seen.has(element)) continue;
-      const isPending = isUndefinedElement(element);
-      const isUnrendered =
-        'hasUpdated' in element && element.hasUpdated === false;
-      if (!isPending && !isUnrendered) continue;
-      isReady = false;
-      if (this.#awaited.get(element) === isPending) continue;
-      this.#awaited.set(element, isPending);
-      const wait = isPending
-        ? customElements.whenDefined(element.localName)
-        : element.updateComplete!;
-      void wait.then(() => this.host.isConnected && this.scan());
-    }
-    return isReady;
-  }
-
   #applyField(group: FormFieldGroup): void {
+    const isShared = this.values.getRule(group.path)?.shared !== false;
+    const problem = getSharedProblem(group, isShared);
+    if (problem) devWarn('war-form', problem);
     this.values.register(group);
+    renderAccess(this, group);
+    handleFieldEvents(this, group);
     for (const element of group.elements) this.#seen.set(element, group.path);
   }
 
@@ -167,12 +176,22 @@ export class FormController implements ReactiveController {
     );
   }
 
-  /** Takes in what the user typed in a field. */
-  syncValue(group: FormFieldGroup): void {
-    const value = getTypedValue(this, group);
-    if (value === UNREAD || !this.values.set(group.path, value)) return;
-    if (this.values.getRule(group.path)?.formatOn === 'input')
+  /** Takes in what the user typed in a field; `source` is the one of several. */
+  syncValue(group: FormFieldGroup, source?: Element): void {
+    // Boxes and lists take no `readonly` of their own: show the held value.
+    if (this.values.getRule(group.path)?.readOnly)
+      return this.values.write(
+        group,
+        getFormPathValue(this.values.current, group.path),
+      );
+    const value = getTypedValue(this, getSourceGroup(group, source));
+    if (value === UNREAD) return;
+    const isChanged = this.values.set(group.path, value);
+    const rule = this.values.getRule(group.path);
+    if (rule?.formatOn === 'change' && this.watchers.typing.has(group.path))
       renderFormatted(this, group);
+    if (!isChanged) return;
+    if (source && group.elements.length > 1) this.values.mirror(group, source);
     this.#handleValueChange(group.path);
   }
 
@@ -180,6 +199,7 @@ export class FormController implements ReactiveController {
   readAll(): void {
     this.scan();
     for (const group of this.groups) this.syncValue(group);
+    for (const read of this.readers) read();
   }
 
   #handleValueChange(path: string): void {
@@ -187,6 +207,11 @@ export class FormController implements ReactiveController {
     this.syncState();
     this.emitChange(path);
     void this.checks.handleChange(path);
+  }
+
+  applyAccess(): void {
+    for (const group of this.groups) renderAccess(this, group);
+    this.syncState();
   }
 
   /** Says once that values changed; an empty path means several. */
@@ -236,6 +261,7 @@ export class FormController implements ReactiveController {
     for (const [name, isOn] of Object.entries(flags))
       this.host.toggleAttribute(name, isOn);
     this.subscriptions.commit();
+    this.watchers.commit();
     const key = Object.values(flags).join();
     if (key === this.#stateKey) return;
     const isFirst = !this.#stateKey;

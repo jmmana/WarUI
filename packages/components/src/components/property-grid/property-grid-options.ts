@@ -6,6 +6,8 @@ import type {
   WarPropertyProposedChange,
   ChangeRecord,
   WarPropertyCollectionOptions,
+  WarPropertyDescriptor,
+  WarPropertyDescriptors,
   WarPropertyComputed,
   WarPropertyConflict,
   WarPropertyDiagnostic,
@@ -15,19 +17,22 @@ import type {
   WarPropertyArrayChange,
   WarPropertyArrayOptions,
   WarPropertyBindingMode,
+  WarPropertyCategoryOrder,
   WarPropertyDiscovery,
+  WarPropertySortMode,
   WarPropertyHistoryOptions,
   WarPropertyHistoryState,
+  WarPropertyInferenceRules,
   WarPropertyParseError,
 } from './property-grid-types.js';
 
 /** Reactive options that only the lazy code reads. */
 export abstract class PropertyGridOptions extends PropertyGridApi {
   static override properties: PropertyDeclarations = {
-    // Read by the lazy code only; no attribute. Callbacks and hooks need no
-    // redraw, so they are plain fields.
+    // Read by the lazy code only; no attribute. These three load it; the rest
+    // become reactive when it arrives (`lazy-options.ts`).
     ...Object.fromEntries(
-      'defaultValue onValueChange discovery arrays history targets computed announceComputed autoRefresh refreshIntervalMs conflictPolicy store selector proxyMode notifyVia collections loadTimeoutMs cycles maxDepth diagnostics'
+      'defaultValue targets store'
         .split(' ')
         .map((name) => [name, { attribute: false }]),
     ),
@@ -163,6 +168,41 @@ export abstract class PropertyGridOptions extends PropertyGridApi {
   /** @ignore */
   declare onDiagnostic:
     ((diagnostic: WarPropertyDiagnostic) => void) | undefined;
+
+  /** Off shows one flat list. Default true. */
+  declare groupByCategory: boolean | undefined;
+  /** Heading for the properties without a category. */
+  declare defaultCategory: string | undefined;
+  declare categoryOrder: WarPropertyCategoryOrder | undefined;
+  /** How rows are ordered inside their category. Default `order`. */
+  declare sortMode: WarPropertySortMode | undefined;
+  /** Shows the hidden rows, dimmed, for debugging. */
+  declare showHiddenProperties: boolean | undefined;
+  /** With a list of descriptors: also rows for the keys it does not name. */
+  declare inferDescriptors: boolean | undefined;
+  /** How many levels of nested objects and arrays open. */
+  declare inferenceDepth: number | undefined;
+  declare inferenceRules: WarPropertyInferenceRules | undefined;
+  /**
+   * `false` hides the marks of changed rows; `true` marks only what differs
+   * from a `defaultValue`.
+   */
+  declare showModifiedIndicator: boolean | undefined;
+  /** `block` (the default) keeps an invalid value out of the object. */
+  declare invalidCommitPolicy: 'block' | 'allowAndFlag' | undefined;
+  /** `false` takes the description panel away; so does `hideDescription`. */
+  declare showHelpPanel: boolean | undefined;
+  declare helpPanelPosition: 'bottom' | 'right' | undefined;
+  /** Draws a description instead of the built-in formats. */
+  declare descriptionRenderer:
+    | ((description: string, descriptor: WarPropertyDescriptor) => unknown)
+    | undefined;
+  /** Shows the description of a row in a tooltip. */
+  declare showDescriptionTooltips: boolean | undefined;
+  /** Merged, field by field, over the descriptor of each key. */
+  declare descriptorOverrides: WarPropertyDescriptors | undefined;
+  /** `decorators`: only the decorated fields of the class, unless inferring. */
+  declare descriptorSource: 'decorators' | undefined;
 
   constructor() {
     super();

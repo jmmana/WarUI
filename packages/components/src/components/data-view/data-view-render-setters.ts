@@ -150,7 +150,7 @@ function applyRender(showRows: boolean, host: DataViewHost, shown: [WarDataViewK
               >
                 ${renderGroupsOrRows(host, shown)}
               </div>`
-      : nothing;
+      : (F.renderLazyGroups?.(host as never) ?? nothing);
 }
 
 /** Renders the groups, or plain rows without the grouping code (failed download, server render). */

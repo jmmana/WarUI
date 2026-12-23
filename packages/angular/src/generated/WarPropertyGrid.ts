@@ -12,24 +12,31 @@ import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarPropertyArrayOptions,
   WarPropertyBindingMode,
+  WarPropertyCategoryOrder,
   WarPropertyChangeDecision,
   WarPropertyChangeDetail,
   WarPropertyCollectionOptions,
   WarPropertyComputed,
+  WarPropertyDescriptor,
+  WarPropertyDescriptorEntry,
   WarPropertyDescriptors,
   WarPropertyDiagnosticsOptions,
   WarPropertyDiscovery,
   WarPropertyEditor,
   WarPropertyGridView,
   WarPropertyHistoryOptions,
+  WarPropertyInferenceRules,
   WarPropertyPath,
   WarPropertyProposedChange,
+  WarPropertyResolvedDescriptor,
+  WarPropertySortMode,
   WarPropertyStore,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   objects?: readonly object[] | undefined;
-  descriptors?: WarPropertyDescriptors | undefined;
+  descriptors?:
+    WarPropertyDescriptors | readonly WarPropertyDescriptorEntry[] | undefined;
   editors?: Readonly<Record<string, WarPropertyEditor>> | undefined;
   view?: WarPropertyGridView;
   search?: string;
@@ -80,6 +87,25 @@ type NativeElement = HTMLElement & {
   cycles?: 'link' | 'error' | 'expandLimit';
   maxDepth?: number;
   diagnostics?: WarPropertyDiagnosticsOptions | undefined;
+  groupByCategory?: boolean | undefined;
+  defaultCategory?: string | undefined;
+  categoryOrder?: WarPropertyCategoryOrder | undefined;
+  sortMode?: WarPropertySortMode | undefined;
+  showHiddenProperties?: boolean | undefined;
+  inferDescriptors?: boolean | undefined;
+  inferenceDepth?: number | undefined;
+  inferenceRules?: WarPropertyInferenceRules | undefined;
+  showModifiedIndicator?: boolean | undefined;
+  invalidCommitPolicy?: 'block' | 'allowAndFlag' | undefined;
+  showHelpPanel?: boolean | undefined;
+  helpPanelPosition?: 'bottom' | 'right' | undefined;
+  descriptionRenderer?:
+    | ((description: string, descriptor: WarPropertyDescriptor) => unknown)
+    | undefined;
+  showDescriptionTooltips?: boolean | undefined;
+  descriptorOverrides?: WarPropertyDescriptors | undefined;
+  descriptorSource?: 'decorators' | undefined;
+  selectedObject?: object | undefined;
 };
 
 @Component({
@@ -92,6 +118,19 @@ type NativeElement = HTMLElement & {
       #control
       (war-change)="handleonChange($event)"
       (war-value-change)="handleonValueChange($event)"
+      (war-editor-resolved)="handleonEditorResolved($event)"
+      (war-category-expanded)="handleonCategoryExpanded($event)"
+      (war-category-collapsed)="handleonCategoryCollapsed($event)"
+      (war-sort-mode-change)="handleonSortModeChange($event)"
+      (war-visibility-change)="handleonVisibilityChange($event)"
+      (war-row-expanded)="handleonRowExpanded($event)"
+      (war-row-collapsed)="handleonRowCollapsed($event)"
+      (war-item-added)="handleonItemAdded($event)"
+      (war-item-removed)="handleonItemRemoved($event)"
+      (war-item-moved)="handleonItemMoved($event)"
+      (war-property-reset)="handleonPropertyReset($event)"
+      (war-validation-change)="handleonValidationChange($event)"
+      (war-descriptors-resolved)="handleonDescriptorsResolved($event)"
       (war-name-width-change)="handleonNameWidthChange($event)"
     >
       <ng-content select="[slot='empty']"></ng-content>
@@ -100,7 +139,9 @@ type NativeElement = HTMLElement & {
 })
 export class WarPropertyGrid {
   readonly objects = input<readonly object[] | undefined>();
-  readonly descriptors = input<WarPropertyDescriptors | undefined>();
+  readonly descriptors = input<
+    WarPropertyDescriptors | readonly WarPropertyDescriptorEntry[] | undefined
+  >();
   readonly editors = input<
     Readonly<Record<string, WarPropertyEditor>> | undefined
   >();
@@ -156,9 +197,62 @@ export class WarPropertyGrid {
   readonly cycles = input<'link' | 'error' | 'expandLimit'>();
   readonly maxDepth = input<number>();
   readonly diagnostics = input<WarPropertyDiagnosticsOptions | undefined>();
+  readonly groupByCategory = input<boolean | undefined>();
+  readonly defaultCategory = input<string | undefined>();
+  readonly categoryOrder = input<WarPropertyCategoryOrder | undefined>();
+  readonly sortMode = input<WarPropertySortMode | undefined>();
+  readonly showHiddenProperties = input<boolean | undefined>();
+  readonly inferDescriptors = input<boolean | undefined>();
+  readonly inferenceDepth = input<number | undefined>();
+  readonly inferenceRules = input<WarPropertyInferenceRules | undefined>();
+  readonly showModifiedIndicator = input<boolean | undefined>();
+  readonly invalidCommitPolicy = input<'block' | 'allowAndFlag' | undefined>();
+  readonly showHelpPanel = input<boolean | undefined>();
+  readonly helpPanelPosition = input<'bottom' | 'right' | undefined>();
+  readonly descriptionRenderer = input<
+    | ((description: string, descriptor: WarPropertyDescriptor) => unknown)
+    | undefined
+  >();
+  readonly showDescriptionTooltips = input<boolean | undefined>();
+  readonly descriptorOverrides = input<WarPropertyDescriptors | undefined>();
+  readonly descriptorSource = input<'decorators' | undefined>();
+  readonly selectedObject = input<object | undefined>();
   readonly change = output<CustomEvent<WarPropertyChangeDetail>>();
-  readonly valueChange =
-    output<CustomEvent<{ value: unknown; path: WarPropertyPath }>>();
+  readonly valueChange = output<
+    CustomEvent<{
+      value: unknown;
+      path: WarPropertyPath;
+      key: string;
+      oldValue: unknown;
+      newValue: unknown;
+    }>
+  >();
+  readonly editorResolved = output<
+    CustomEvent<{
+      key: string;
+      editorName: string;
+      source: 'explicit' | 'type';
+    }>
+  >();
+  readonly categoryExpanded = output<CustomEvent<{ category: string }>>();
+  readonly categoryCollapsed = output<CustomEvent<{ category: string }>>();
+  readonly sortModeChange =
+    output<CustomEvent<{ sortMode: WarPropertySortMode }>>();
+  readonly visibilityChange =
+    output<CustomEvent<{ shown: string[]; hidden: string[] }>>();
+  readonly rowExpanded = output<CustomEvent<{ key: string }>>();
+  readonly rowCollapsed = output<CustomEvent<{ key: string }>>();
+  readonly itemAdded =
+    output<CustomEvent<{ key: string; index: number; value: unknown }>>();
+  readonly itemRemoved =
+    output<CustomEvent<{ key: string; index: number; value: unknown }>>();
+  readonly itemMoved =
+    output<CustomEvent<{ key: string; fromIndex: number; toIndex: number }>>();
+  readonly propertyReset = output<CustomEvent<{ keys: string[] }>>();
+  readonly validationChange =
+    output<CustomEvent<{ key: string; valid: boolean; messages: string[] }>>();
+  readonly descriptorsResolved =
+    output<CustomEvent<{ descriptors: WarPropertyResolvedDescriptor[] }>>();
   readonly nameWidthChange = output<CustomEvent<{ nameWidth: number }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
@@ -215,6 +309,27 @@ export class WarPropertyGrid {
       syncProp(control, 'cycles', this.cycles());
       syncProp(control, 'maxDepth', this.maxDepth());
       syncProp(control, 'diagnostics', this.diagnostics());
+      syncProp(control, 'groupByCategory', this.groupByCategory());
+      syncProp(control, 'defaultCategory', this.defaultCategory());
+      syncProp(control, 'categoryOrder', this.categoryOrder());
+      syncProp(control, 'sortMode', this.sortMode());
+      syncProp(control, 'showHiddenProperties', this.showHiddenProperties());
+      syncProp(control, 'inferDescriptors', this.inferDescriptors());
+      syncProp(control, 'inferenceDepth', this.inferenceDepth());
+      syncProp(control, 'inferenceRules', this.inferenceRules());
+      syncProp(control, 'showModifiedIndicator', this.showModifiedIndicator());
+      syncProp(control, 'invalidCommitPolicy', this.invalidCommitPolicy());
+      syncProp(control, 'showHelpPanel', this.showHelpPanel());
+      syncProp(control, 'helpPanelPosition', this.helpPanelPosition());
+      syncProp(control, 'descriptionRenderer', this.descriptionRenderer());
+      syncProp(
+        control,
+        'showDescriptionTooltips',
+        this.showDescriptionTooltips(),
+      );
+      syncProp(control, 'descriptorOverrides', this.descriptorOverrides());
+      syncProp(control, 'descriptorSource', this.descriptorSource());
+      syncProp(control, 'selectedObject', this.selectedObject());
     });
   }
 
@@ -228,9 +343,115 @@ export class WarPropertyGrid {
     const customEvent = event as CustomEvent<{
       value: unknown;
       path: WarPropertyPath;
+      key: string;
+      oldValue: unknown;
+      newValue: unknown;
     }>;
 
     this.valueChange.emit(customEvent);
+  }
+
+  protected handleonEditorResolved(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      key: string;
+      editorName: string;
+      source: 'explicit' | 'type';
+    }>;
+
+    this.editorResolved.emit(customEvent);
+  }
+
+  protected handleonCategoryExpanded(event: Event): void {
+    const customEvent = event as CustomEvent<{ category: string }>;
+
+    this.categoryExpanded.emit(customEvent);
+  }
+
+  protected handleonCategoryCollapsed(event: Event): void {
+    const customEvent = event as CustomEvent<{ category: string }>;
+
+    this.categoryCollapsed.emit(customEvent);
+  }
+
+  protected handleonSortModeChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ sortMode: WarPropertySortMode }>;
+
+    this.sortModeChange.emit(customEvent);
+  }
+
+  protected handleonVisibilityChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      shown: string[];
+      hidden: string[];
+    }>;
+
+    this.visibilityChange.emit(customEvent);
+  }
+
+  protected handleonRowExpanded(event: Event): void {
+    const customEvent = event as CustomEvent<{ key: string }>;
+
+    this.rowExpanded.emit(customEvent);
+  }
+
+  protected handleonRowCollapsed(event: Event): void {
+    const customEvent = event as CustomEvent<{ key: string }>;
+
+    this.rowCollapsed.emit(customEvent);
+  }
+
+  protected handleonItemAdded(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      key: string;
+      index: number;
+      value: unknown;
+    }>;
+
+    this.itemAdded.emit(customEvent);
+  }
+
+  protected handleonItemRemoved(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      key: string;
+      index: number;
+      value: unknown;
+    }>;
+
+    this.itemRemoved.emit(customEvent);
+  }
+
+  protected handleonItemMoved(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      key: string;
+      fromIndex: number;
+      toIndex: number;
+    }>;
+
+    this.itemMoved.emit(customEvent);
+  }
+
+  protected handleonPropertyReset(event: Event): void {
+    const customEvent = event as CustomEvent<{ keys: string[] }>;
+
+    this.propertyReset.emit(customEvent);
+  }
+
+  protected handleonValidationChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      key: string;
+      valid: boolean;
+      messages: string[];
+    }>;
+
+    this.validationChange.emit(customEvent);
+  }
+
+  protected handleonDescriptorsResolved(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      descriptors: WarPropertyResolvedDescriptor[];
+    }>;
+
+    this.descriptorsResolved.emit(customEvent);
   }
 
   protected handleonNameWidthChange(event: Event): void {

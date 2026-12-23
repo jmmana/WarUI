@@ -96,7 +96,7 @@ export function renderFormMembers(element: ElementModel, formType: string, write
   private onChange: (value: ${formType}) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
   readonly formValidity = createWarFormValidity(
-    () => this.control()?.nativeElement,
+    () => this.control()?.nativeElement,${state?.missing ? `\n    (value) => this.required() === true && ${state.missing},` : ''}
   );
 
   writeValue(value: ${writeType}): void {

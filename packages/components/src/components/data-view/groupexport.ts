@@ -1,5 +1,7 @@
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import { expandedSet } from './groupexpand.js';
+import { storeOf, type LazyHost } from './grouplazysource-headers.js';
+import { serverRows } from './groupserver-export.js';
 import type {
   WarDataViewGroupInfo,
   WarDataViewGroupOptions,
@@ -31,7 +33,7 @@ export interface WarDataViewViewState {
   facets: Record<string, unknown>;
 }
 
-interface ExportHost extends HTMLElement {
+export interface ExportHost extends HTMLElement {
   groupBy?: unknown;
   sortDescriptors: { field: string; direction: 'asc' | 'desc' }[];
   collapsedGroups: string[];
@@ -89,11 +91,24 @@ function describe(host: ExportHost, options: WarDataViewGroupExportOptions) {
   return rows;
 }
 
-export function exportGroupedView(
+/** Writes the groups of the list in the asked format. */
+function formatGroupedExport(
   host: ExportHost,
   options: WarDataViewGroupExportOptions,
 ): string {
-  const rows = describe(host, options);
+  const lazy = host as unknown as LazyHost;
+  // Server groups export what has been loaded.
+  const rows = lazy.groupDataSource
+    ? serverRows(storeOf(lazy).roots, storeOf(lazy).open, options)
+    : describe(host, options);
+  return formatGroupExport(rows, options);
+}
+
+/** One group of an export, with the items written under it. */
+export type ExportRow = ReturnType<typeof describe>[number];
+
+/** Writes export rows in the asked format. */
+function formatGroupExport(rows: ExportRow[], options: WarDataViewGroupExportOptions): string {
   const withAggregates = options.includeAggregates !== false;
   if (options.format === 'json') {
     const nodes = new Map<string, Record<string, unknown>>();
@@ -201,11 +216,15 @@ export function getViewState(host: ExportHost): WarDataViewViewState {
   };
 }
 
+/** Applies a saved grouping, sorting, expansion, search and facets. */
 export function setViewState(
   host: ExportHost,
   state: WarDataViewViewState,
 ): void {
-  host.groupBy = state.groupBy.length ? state.groupBy : undefined;
+  // A state cannot hold a key function: an empty one leaves a custom grouping alone.
+  const custom = [host.groupBy].flat().some((spec) => typeof spec === 'function');
+  if (state.groupBy.length || !custom)
+    host.groupBy = state.groupBy.length ? state.groupBy : undefined;
   host.sortDescriptors = state.sort.map((s) => ({ ...s }));
   host.collapsedGroups = [...state.collapsedGroups];
   const open = expandedSet(host);
@@ -218,8 +237,11 @@ export function setViewState(
 }
 
 registerDataViewFeatures({
-  exportGroupedView,
+  exportGroupedView: formatGroupedExport,
   getViewState,
   setViewState,
   csvCell,
 });
+
+export { formatGroupExport };
+export { formatGroupedExport as exportGroupedView };

@@ -101,7 +101,10 @@ function applyDeletion(
   }
   if (!editing.change(plan.value, reason)) return { ...EMPTY, unknownIds };
   const gone = new Set([...nodeIds, ...edgeIds]);
-  host.select(host.selectedIds.filter((id) => !gone.has(id)));
+  host.choose(
+    host.selectedIds.filter((id) => !gone.has(id)),
+    'api',
+  );
   setNotice(host, plan, names);
   const count = { nodes: nodeIds.length, edges: edgeIds.length };
   const said =

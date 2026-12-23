@@ -19,6 +19,8 @@ public partial class WarDataView : IAsyncDisposable
 
     [Parameter] public JsonElement? EmptyTemplate { get; set; }
     [Parameter] public JsonElement? AnchorKey { get; set; }
+    [Parameter] public JsonElement? DataAdapter { get; set; }
+    [Parameter] public bool? OptimisticUpdates { get; set; }
     [Parameter] public JsonElement? Data { get; set; }
     [Parameter] public bool? PointerAdaptive { get; set; }
     [Parameter] public bool? CoarsePointerSafeguard { get; set; }
@@ -405,6 +407,8 @@ public partial class WarDataView : IAsyncDisposable
         {
             ["emptyTemplate"] = EmptyTemplate,
             ["anchorKey"] = AnchorKey,
+            ["dataAdapter"] = DataAdapter,
+            ["optimisticUpdates"] = OptimisticUpdates,
             ["data"] = Data,
             ["pointerAdaptive"] = PointerAdaptive,
             ["coarsePointerSafeguard"] = CoarsePointerSafeguard,

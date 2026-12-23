@@ -1,4 +1,5 @@
 /** The submit flow: gate, checks, handler, server errors and busy state. */
+import { getSubmitValues } from './form-access.js';
 import type { FormController } from './form-controller.js';
 import { parseFormErrors } from './form-server-errors.js';
 import type { WarFormSubmitDetail } from './form-types.js';
@@ -103,7 +104,7 @@ export class FormSubmission {
     submitter: HTMLElement | null,
   ): void {
     const detail: WarFormSubmitDetail = {
-      values: this.form.getValues(),
+      values: getSubmitValues(this.form),
       formData: form ? new FormData(form) : undefined,
       submitter,
     };

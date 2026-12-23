@@ -1,39 +1,50 @@
 import type { Example } from '../../lib/examples.js';
 import {
+  addButton,
   propertyGridSources,
   renderPropertyGrid,
 } from '../../lib/property-grid-example.js';
 
+const keys = (category: string, names: string) =>
+  names.split(' ').map((key) => ({ key, ...(category && { category }) }));
+
 const example: Example = {
   featureId: 'PROP-A02-F03',
-  title: 'Descriptors and categories',
+  title: 'Categories',
   description:
-    'Descriptors add labels, categories, descriptions, lists of options and read-only or conditional rows.',
+    'Descriptors with a category go under collapsible headings; the rest under defaultCategory.',
   expectedBehavior:
-    'Categories collapse. Port appears only while Secure is off, and the panel below explains the active row.',
+    'Each heading shows how many rows it has. Categories are case-sensitive. Without grouping the list keeps the order of the descriptors.',
   element: 'war-property-grid',
   status: 'stable',
-  controls: [],
+  controls: [
+    { name: 'group', label: 'Group', type: 'checkbox', default: true },
+    { name: 'fallback', label: 'Default category', type: 'text', default: '' },
+  ],
   sources: propertyGridSources(
-    "grid.descriptors = {\n  mode: { category: 'Server', options: ['development', 'production'] },\n  port: { category: 'Server', visibleWhen: (o) => !o.secure },\n};\ngrid.value = { id: 'srv-1', mode: 'development', secure: false, port: 8080 };",
+    "grid.descriptors = [\n  { key: 'font', category: 'Appearance' },\n  { key: 'required', category: 'Behaviour' },\n  { key: 'id' },\n];\ngrid.defaultCategory = 'Misc';\nawait grid.collapseCategory('Behaviour');",
   ),
-  async render(target) {
-    await renderPropertyGrid(target, {
-      descriptors: {
-        id: { label: 'Identifier', readOnly: true },
-        mode: {
-          category: 'Server',
-          options: ['development', 'production'],
-          description: 'Production turns verbose logs off.',
-        },
-        secure: { category: 'Server', description: 'Serve over TLS.' },
-        port: {
-          category: 'Server',
-          visibleWhen: (o) => !(o as { secure: boolean }).secure,
-        },
-      },
-      value: { id: 'srv-1', mode: 'development', secure: false, port: 8080 },
+  async render(target, values) {
+    const descriptors = [
+      ...keys('Appearance', 'font size color border'),
+      ...keys('Behaviour', 'required autofocus readonly'),
+      ...keys('Data', 'name value pattern'),
+      ...keys('Accessibility', 'title hint'),
+      ...keys('', 'id version'),
+    ];
+    const grid = await renderPropertyGrid(target, {
+      descriptors,
+      groupByCategory: Boolean(values['group']),
+      defaultCategory: String(values['fallback']) || undefined,
+      value: Object.fromEntries(descriptors.map(({ key }) => [key, key])),
     });
+    const names = ['Appearance', 'Behaviour', 'Data', 'Accessibility', 'Misc'];
+    addButton(target, 'Collapse all', () =>
+      names.forEach((name) => void grid.collapseCategory(name)),
+    );
+    addButton(target, 'Expand all', () =>
+      names.forEach((name) => void grid.expandCategory(name)),
+    );
   },
 };
 

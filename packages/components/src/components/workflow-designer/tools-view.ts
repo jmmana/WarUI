@@ -11,7 +11,12 @@ import type { WarWorkflowDesigner } from './war-workflow-designer.js';
 const searches = new WeakMap<WarWorkflowDesigner, string>();
 
 function renderButton(label: string, disabled: boolean, run: () => void) {
-  return html`<button type="button" ?disabled=${disabled} @click=${run}>
+  return html`<button
+    type="button"
+    ?disabled=${disabled}
+    aria-disabled=${disabled ? 'true' : 'false'}
+    @click=${run}
+  >
     ${label}
   </button>`;
 }
@@ -33,10 +38,10 @@ function renderToolbar(
       host.isLocked
         ? nothing
         : [
-            renderButton(t('workflowUndo'), !editing.history.canUndo, () =>
+            renderButton(t('workflowUndo'), !editing.canUndo, () =>
               editing.undo(),
             ),
-            renderButton(t('workflowRedo'), !editing.history.canRedo, () =>
+            renderButton(t('workflowRedo'), !editing.canRedo, () =>
               editing.redo(),
             ),
             renderButton(t('workflowCopy'), !host.selectedIds.length, () =>
@@ -55,12 +60,33 @@ function renderToolbar(
               nothingSelected,
               () => void editing.removeSelection(),
             ),
+            renderSelectionButtons(host, t),
           ]
     }
     <span class="spacer"></span>
     ${renderViews(host, t)}
     <slot name="toolbar"></slot>
   </div>`;
+}
+
+/** Select all, invert and clear, with their keys for screen readers. */
+function renderSelectionButtons(host: WarWorkflowDesigner, t: Translate) {
+  if (host.options.multiSelect === false) return nothing;
+  const commands = [
+    ['workflowSelectAll', 'Control+A Meta+A', () => host.selectAll()],
+    ['workflowInvertSelection', nothing, () => host.invertSelection()],
+    ['workflowClearSelection', 'Escape', () => host.clearSelection()],
+  ] as const;
+  return commands.map(
+    ([key, shortcut, run]) =>
+      html`<button
+        type="button"
+        aria-keyshortcuts=${shortcut}
+        @click=${() => void run()}
+      >
+        ${t(key)}
+      </button>`,
+  );
 }
 
 /** The types that match the search, grouped by category. */

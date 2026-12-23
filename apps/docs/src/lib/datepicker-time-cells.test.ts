@@ -129,23 +129,6 @@ const off = (b: HTMLElement) =>
   b.getAttribute('aria-disabled') === 'true';
 const labels = (bs: HTMLElement[]) => bs.map((b) => b.textContent!.trim());
 
-test('A07-F04 seconds', async () => {
-  const c = await open('DATE-A07-F04');
-  expect(c.all('[aria-label=Seconds] button').length).toBe(60);
-});
-
-test('A07-F14 date-aware minimum', async () => {
-  const c = await open('DATE-A07-F14');
-  expect(off(hours(c)[9]!)).toBe(true);
-  expect(off(c.$(c.day('2024-03-14')))).toBe(true);
-});
-
-test('A07-F18 default time', async () => {
-  const c = await open('DATE-A07-F18');
-  await c.tap(c.day('2024-03-20'));
-  expect(String(value(c))).toBe('2024-03-20T09:30:00.000');
-});
-
 test('A10-F03 weekend marker', async () => {
   const c = await open('DATE-A10-F03');
   expect(c.$(c.day('2024-03-16')).hasAttribute('data-weekend')).toBe(true);

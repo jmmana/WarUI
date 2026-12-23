@@ -78,6 +78,8 @@ interface Store {
   rootsStatus: 'idle' | 'loading' | 'error' | 'done';
   generation: number;
   pending: Set<string>;
+  /** Ids of the groups shown open; kept over a refetch. */
+  open: Set<string>;
 }
 
 
@@ -86,7 +88,8 @@ const stores = new WeakMap<object, Store>();
 export const idOf = (keyPath: readonly string[]): string => JSON.stringify(keyPath);
 
 
-export function storeOf(host: object): Store {
+/** The server groups kept for one list. */
+function getStore(host: object): Store {
   let store = stores.get(host);
   if (!store)
     stores.set(
@@ -100,6 +103,7 @@ export function storeOf(host: object): Store {
         rootsStatus: 'idle',
         generation: 0,
         pending: new Set(),
+        open: new Set(),
       }),
     );
   return store;
@@ -120,7 +124,8 @@ export function abortAll(store: Store): void {
 }
 
 
-function makeNode(
+/** The state of a server group that nothing was asked about yet. */
+function createNode(
   parent: string[],
   group: WarDataViewServerGroup,
 ): WarDataViewLazyGroupState {
@@ -145,7 +150,7 @@ export async function loadGroupHeaders(
 ): Promise<void> {
   const source = host.groupDataSource;
   if (!source) return;
-  const store = storeOf(host);
+  const store = getStore(host);
   const id = `groups:${idOf(parentPath)}`;
   if (store.controllers.has(id)) return;
   const controller = new AbortController();
@@ -164,10 +169,12 @@ export async function loadGroupHeaders(
       signal: controller.signal,
     });
     if (controller.signal.aborted || generation !== store.generation) return;
-    const nodes = groups.map((group) => makeNode(parentPath, group));
+    const nodes = groups.map((group) => createNode(parentPath, group));
     for (const node of nodes) store.nodes.set(idOf(node.keyPath), node);
-    if (parent) parent.children = nodes;
-    else {
+    if (parent) {
+      parent.children = nodes;
+      parent.status = 'done';
+    } else {
       store.roots = nodes;
       store.rootsStatus = 'done';
     }
@@ -179,9 +186,14 @@ export async function loadGroupHeaders(
   } catch (error) {
     if (controller.signal.aborted || generation !== store.generation) return;
     if (!parentPath.length) store.rootsStatus = 'error';
+    if (parent) parent.status = 'error';
     host.emit('group-load-error', { keyPath: parentPath, error });
   } finally {
     if (store.controllers.get(id) === controller) store.controllers.delete(id);
     host.requestUpdate();
   }
 }
+
+export { getStore as storeOf };
+
+export { createNode };

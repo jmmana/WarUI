@@ -9,11 +9,16 @@ import { hasHistory } from './history.js';
 import { applyDiscard, applyPending } from './batch.js';
 import { renderCategory, renderRow } from './row-render.js';
 import { handleKeydown } from './grid-keyboard.js';
+import { renderHelpPanel } from './help-panel.js';
+import { handleTip } from './description-tip.js';
 import { renderSplitter } from './name-splitter.js';
 import { loadOptional, getErrors, type GridContext } from './features/grid.js';
 import type * as Toolbar from './features/toolbar.js';
 import type * as Diagnostics from './features/diagnostics.js';
 import { featureModule } from '../../base/features.js';
+import { emitValidityChanges } from './validity.js';
+import { emitResolvedDescriptors } from './resolved.js';
+import { applyVisibility, type Seen } from './visibility.js';
 import { devWarn } from '../../base/dev-warn.js';
 
 /** The name column width, between 20 and 75 percent. */
@@ -24,23 +29,6 @@ export const getClampedWidth = (width: number): number =>
 function reportValidity(context: GridContext): void {
   const [first] = getErrors(context);
   context.setInvalid(first ? `${first.path.join('.')}: ${first.message}` : '');
-}
-
-/** Explains the row that has the tab stop. */
-function renderDescription(context: GridContext, row: GridRow | undefined) {
-  if (context.host.hideDescription) return nothing;
-  const property = row?.kind === 'property' ? row : undefined;
-  const description = property?.descriptor.description;
-  return html`<div part="description">
-    ${
-      property
-        ? html`<strong dir="auto">${property.label}</strong>
-            <p dir="auto">
-              ${description || context.text('propertyGridNoDescription')}
-            </p>`
-        : html`<p>${context.text('propertyGridDescriptionHint')}</p>`
-    }
-  </div>`;
 }
 
 /** The row that takes the tab stop: the active one, or the first. */
@@ -106,7 +94,13 @@ function renderGrid(
         }
         @input=${(event: Event) => (getState(host).typing = event.composedPath()[0] as HTMLElement)}
         @change=${() => (getState(host).typing = undefined)}
-        @focusin=${(event: Event) => setActive(context, rows, event)}
+        @focusin=${(event: Event) => {
+          setActive(context, rows, event);
+          handleTip(event);
+        }}
+        @focusout=${handleTip}
+        @pointerover=${handleTip}
+        @pointerout=${handleTip}
         @keydown=${(event: KeyboardEvent) => handleKeydown(context, rows, event)}
       >
         ${repeat(
@@ -134,6 +128,17 @@ function emitDiscovery(context: GridContext, count: number): void {
       context.text('propertyGridFields', { count }),
     );
   state.discovery = next;
+}
+
+/** `war-sort-mode-change`, when `sortMode` is another one than before. */
+function emitSortMode(context: GridContext): void {
+  const state = getState(context.host);
+  const sortMode = context.host.sortMode ?? 'order';
+  if (state.sortMode === sortMode) return;
+  const first = state.sortMode === undefined;
+  state.sortMode = sortMode;
+  if (first) return;
+  queueMicrotask(() => context.emit('sort-mode-change', { sortMode }));
 }
 
 /** Apply and Discard, while the commit mode is `manual`. */
@@ -175,7 +180,11 @@ export function render(host: unknown, context: GridContext): TemplateResult {
 
 function renderContent(context: GridContext): TemplateResult {
   const state = getState(context.host);
-  const rows = createRows({ ...context, state });
+  const seen: Seen = new Map();
+  const rows = createRows({ ...context, state, seen });
+  applyVisibility(context, rows, seen);
+  emitValidityChanges(context, rows);
+  if (context.host.inferDescriptors) emitResolvedDescriptors(context);
   const active = getActiveRow(rows, state.active);
   const found = rows.filter(
     (row): row is PropertyRow => row.kind === 'property',
@@ -185,6 +194,7 @@ function renderContent(context: GridContext): TemplateResult {
     : undefined;
   reportValidity(context);
   emitDiscovery(context, found);
+  emitSortMode(context);
   if (context.host.diagnostics?.enabled)
     loadOptional<typeof Diagnostics>(
       context.host,
@@ -195,18 +205,19 @@ function renderContent(context: GridContext): TemplateResult {
     diagnostics?.enabled && diagnostics.overlay
       ? featureModule<typeof Diagnostics>(context.host, 'diagnostics')
       : undefined;
+  const grid = rows.length
+    ? renderGrid(context, rows, active)
+    : html`<p part="status" role="status">
+        ${context.text(
+          context.host.search.trim()
+            ? 'propertyGridNoMatches'
+            : 'propertyGridEmpty',
+        )}
+      </p>`;
+  const panel = renderHelpPanel(context, active);
+  const beside = context.host.helpPanelPosition === 'right';
   return html`${toolbar?.renderToolbar(context, found) ?? nothing}
-  ${
-    rows.length
-      ? renderGrid(context, rows, active)
-      : html`<p part="status" role="status">
-          ${context.text(
-            context.host.search.trim()
-              ? 'propertyGridNoMatches'
-              : 'propertyGridEmpty',
-          )}
-        </p>`
-  }
-  ${renderPending(context)}${renderDescription(context, active)}
+  ${beside ? html`<div class="split">${grid}${panel}</div>` : grid}
+  ${renderPending(context)}${beside ? nothing : panel}
   ${overlay?.renderOverlay(context) ?? nothing}`;
 }

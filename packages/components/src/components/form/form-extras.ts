@@ -10,6 +10,7 @@ import type {
   WarFormArrayChanges,
   WarFormExport,
   WarFormExportOptions,
+  WarFormUnregisterOptions,
 } from './form-option-types.js';
 import { applyUnregister } from './form-unmount.js';
 
@@ -46,8 +47,8 @@ export class FormExtras {
     return getDisplayValue(this.form, path);
   }
 
-  unregister(path: string): void {
-    applyUnregister(this.form, path);
+  unregister(path: string, options?: WarFormUnregisterOptions): void {
+    applyUnregister(this.form, path, options);
   }
 
   exportState(options?: WarFormExportOptions): WarFormExport {

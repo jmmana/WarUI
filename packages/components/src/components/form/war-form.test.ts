@@ -14,7 +14,7 @@ describe('war-form values', () => {
       name: '',
       email: '',
       address: { city: '' },
-      items: [{ price: null }],
+      items: [{ price: '' }],
       news: false,
       plan: null,
       tags: [],

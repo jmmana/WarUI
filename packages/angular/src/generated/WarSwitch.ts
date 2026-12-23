@@ -520,6 +520,7 @@ export class WarSwitch implements ControlValueAccessor {
   protected onTouched: () => void = () => undefined;
   readonly formValidity = createWarFormValidity(
     () => this.control()?.nativeElement,
+    (value) => this.required() === true && value !== true,
   );
 
   writeValue(value: boolean | null): void {

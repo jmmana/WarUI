@@ -4,7 +4,7 @@
  */
 import type { GridApi } from './create-grid.js';
 import type { CsvExport, GridExportOptions, GridExportScope } from './csv-export.js';
-import type { createGridEvents } from './events.js';
+import type { GridEventHub } from './events.js';
 import {
   getExportAdapter,
   getExportAdapters,
@@ -21,7 +21,7 @@ type Report = (code: string, columnId?: string) => void;
 /** What the grid lends to an export run. */
 export interface ExportRunGrid<TRow extends object> {
   readonly api: GridApi<TRow>;
-  readonly events: ReturnType<typeof createGridEvents>;
+  readonly events: GridEventHub;
   readonly gridLocale: string | undefined;
   readonly getRowId: ((row: TRow, position: number) => unknown) | undefined;
   getRows(scope?: GridExportScope): readonly TRow[];

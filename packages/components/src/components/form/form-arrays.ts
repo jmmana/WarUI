@@ -1,5 +1,6 @@
 /** `fieldArray()`: adds, removes and reorders list items, keeping each item's state. */
 import type { FormController } from './form-controller.js';
+import { setFocus } from './form-focus.js';
 import {
   createItemKey,
   getListKeys,
@@ -24,7 +25,11 @@ export type FormArrayEdit = (list: FormArrayEntry[]) => boolean;
 const isInside = (list: readonly unknown[], index: number): boolean =>
   Number.isInteger(index) && index >= 0 && index < list.length;
 
-const setInsertedItem = (list: FormArrayEntry[], index: number, value: unknown): boolean => {
+const setInsertedItem = (
+  list: FormArrayEntry[],
+  index: number,
+  value: unknown,
+): boolean => {
   if (!Number.isInteger(index) || index < 0 || index > list.length)
     return false;
   list.splice(index, 0, { key: createItemKey(), value });
@@ -34,7 +39,8 @@ const setInsertedItem = (list: FormArrayEntry[], index: number, value: unknown):
 export const ARRAY_EDITS = {
   append: (value: unknown) => (list: FormArrayEntry[]) =>
     setInsertedItem(list, list.length, value),
-  prepend: (value: unknown) => (list: FormArrayEntry[]) => setInsertedItem(list, 0, value),
+  prepend: (value: unknown) => (list: FormArrayEntry[]) =>
+    setInsertedItem(list, 0, value),
   insert: (index: number, value: unknown) => (list: FormArrayEntry[]) =>
     setInsertedItem(list, index, value),
   remove: (index: number) => (list: FormArrayEntry[]) =>
@@ -125,7 +131,9 @@ export function updateArray(
   if (!edit(list)) return;
   const before = keys.now;
   const after = list.map((entry) => entry.key);
-  updateMovedState(form, getMovedPath(path, before, after));
+  const getPath = getMovedPath(path, before, after);
+  const restoreFocus = syncRowFocus(form, path, getPath);
+  updateMovedState(form, getPath);
   form.values.lists.set(path, { start: keys.start, now: after });
   setFormPathValue(
     form.values.current,
@@ -134,6 +142,24 @@ export function updateArray(
   );
   form.forgetFields();
   form.writes.commit([path]);
+  restoreFocus();
+}
+
+/** A focused input of a row that moved: focus goes with the row. */
+function syncRowFocus(
+  form: FormController,
+  list: string,
+  getPath: (path: string) => string | undefined,
+): () => void {
+  const activeElement = form.host.ownerDocument?.activeElement;
+  const group = form.groups.find(
+    (other) =>
+      other.path.startsWith(`${list}[`) &&
+      other.elements.includes(activeElement as never),
+  );
+  const next = group && getPath(group.path);
+  if (!next || next === group.path) return () => {};
+  return () => void setFocus(form, next);
 }
 
 /** What `fieldArray()` uses of one form. */
@@ -141,6 +167,7 @@ export function createArrayApi(form: FormController) {
   return {
     edits: ARRAY_EDITS,
     getItems: (path: string) => getArrayItems(form, path),
-    update: (path: string, edit: FormArrayEdit) => updateArray(form, path, edit),
+    update: (path: string, edit: FormArrayEdit) =>
+      updateArray(form, path, edit),
   };
 }

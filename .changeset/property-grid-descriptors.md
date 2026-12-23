@@ -1,0 +1,15 @@
+---
+'@warlockcode/warui': minor
+'@warlockcode/warui-core': patch
+'@warlockcode/warui-react': minor
+'@warlockcode/warui-angular': minor
+'@warlockcode/warui-vue': minor
+---
+
+`war-property-grid` descriptors: a list form with `key`, `selectedObject`, named editors (`slider`, `combo`, `registerEditor`), category options and methods, `categoryOrder` and `sortMode`, `visible` with `showHiddenProperties`, `readOnlyWhen` with `readOnlyReason`, and `key`, `oldValue` and `newValue` in `war-value-change`.
+
+Behaviour changes: a type without an editor is read-only, read-only editors keep the focus and use `aria-readonly`, and `setValue` and `setProperty` refuse a read-only property.
+
+Descriptor details: a focus-following help panel (`showHelpPanel`, `helpPanelPosition`, `descriptionFormat`, `descriptionRenderer`, `showDescriptionTooltips`), `children`, `summary` and `expanded` for objects, `itemDescriptor`, `itemLabel`, `minItems`, `maxItems` and `uniqueItems` for arrays, with their row and item events, `include`, `exclude`, `labelStrategy` and `categoryStrategy` inference rules, `descriptorOverrides`, and the `WarProperty`, `WarCategory`, `WarHidden` and `WarConstraints` decorators with `descriptorSource`.
+
+Behaviour change: reading texts as colours or dates is now asked for with `inferenceRules.semanticStrings`.

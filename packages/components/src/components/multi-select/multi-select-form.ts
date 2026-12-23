@@ -2,7 +2,7 @@ import type { MultiSelectConformanceCheck } from './ms-quality.js';
 import type { MultiSelectHost } from './multi-select-host.js';
 import { multiSelectConformance } from './ms-quality.js';
 import { multiSelectIsDirty, multiSelectRestoreValues } from './ms-validation.js';
-import { afterStateChange } from './multi-select-open-state.js';
+import { handleStateChange, setOpen } from './multi-select-open-state.js';
 import { getErrorText, getItemOfValue } from './multi-select-validation.js';
 import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
 import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
@@ -33,8 +33,8 @@ export function formStateRestoreCallback(host: MultiSelectHost, state: unknown):
 }
 
 /** Computes dirty for WarMultiSelect. */
-export function dirty(host: MultiSelectHost): boolean {
-  return multiSelectIsDirty(host.model.values, host.initial);
+export function getDirty(host: MultiSelectHost): boolean {
+  return multiSelectIsDirty(host.model.values, host.initial, host.dirtyCompare === 'order');
 }
 
 /** Computes pristine for WarMultiSelect. */
@@ -46,7 +46,7 @@ export function pristine(host: MultiSelectHost): boolean {
 export function setAsTouched(host: MultiSelectHost): void {
   if (host.touched) return;
   host.touched = true;
-  afterStateChange(host);
+  handleStateChange(host);
 }
 
 /** Executes markAsPristine for WarMultiSelect. */
@@ -54,7 +54,7 @@ export function setAsPristine(host: MultiSelectHost): void {
   host.initial = [...host.model.values];
   host.touched = false;
   host.submitted = false;
-  afterStateChange(host);
+  handleStateChange(host);
 }
 
 /** Computes form for WarMultiSelect. */
@@ -88,7 +88,14 @@ export function formResetCallback(host: MultiSelectHost): void {
   host.serverIssues = [];
   host.asyncIssues = [];
   host.entryError = '';
+  clearTimeout(host.asyncTimer);
+  host.asyncRunner.cancel();
+  host.query = '';
+  setOpen(host, false);
+  host.initial = [...(host.resetValue ?? host.initial)];
   host.model.setValue(host.initial, { force: true, reason: 'reset' });
+  syncForm(host);
+  handleStateChange(host);
 }
 
 /** Executes formDisabledCallback for WarMultiSelect. */
@@ -96,7 +103,7 @@ export function formDisabledCallback(host: MultiSelectHost, disabled: boolean): 
   // Not the disabled property: setting it would keep the field disabled afterwards.
   host.isFormDisabled = disabled;
   if (disabled) host.open = false;
-  afterStateChange(host);
+  handleStateChange(host);
 }
 
 /** Computes input for WarMultiSelect. */
@@ -136,6 +143,9 @@ function getFormState(host: MultiSelectHost): string | undefined {
 
 /** The name and text pairs the field submits, mapped by submitValue when set. */
 function getFormEntries(host: MultiSelectHost): [string, string][] {
+  // Only `submitFormat` asks for an empty text; `serialize-mode` submits nothing.
+  if (host.format === 'delimited' && host.serializeMode === 'delimited' && host.model.values.length === 0)
+    return [[host.name, '']];
   const map = host.submitValue;
   if (!map) return host.model.formEntries(host.name);
   const texts = host.model.values.map((value) =>
@@ -183,3 +193,6 @@ function syncValidity(host: MultiSelectHost): void {
       host.input ?? undefined,
     );
 }
+
+/** The published name. */
+export { getDirty as dirty };

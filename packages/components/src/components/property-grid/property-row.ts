@@ -1,6 +1,7 @@
 /** One property row: its value, type, state and message. */
 import { isEqual } from './object-path.js';
-import { formatName } from './property-infer.js';
+import { getChildDescriptor } from './host-descriptors.js';
+import { formatLabel } from './inference-rules.js';
 import { getRowType, getShape } from './row-shape.js';
 import type {
   WarPropertyBindingMode,
@@ -8,19 +9,20 @@ import type {
   WarPropertyDescriptors,
 } from './property-grid-types.js';
 import type { GridState } from './grid-state.js';
+import type { Seen } from './visibility.js';
 import { type Translate } from './property-validation.js';
 import { getLoader } from './lazy-values.js';
+import { formatSummary } from './summary.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 import {
   isLocked,
   isChanged,
-  getDescriptor,
   getBrokenMessage,
   hasGetter,
   getTypeMessage,
   getRowValues,
 } from './row-facts.js';
-export { getDescriptor, getFlag, getOriginal } from './row-facts.js';
+export { getFlag, getOriginal } from './row-facts.js';
 /** One property row: its value, type, state and message. */
 
 export interface PropertyRow {
@@ -51,6 +53,8 @@ export interface PropertyRow {
   readonly busy: boolean;
   readonly changed: boolean;
   readonly message: string;
+  /** Hidden by a rule, shown by `showHiddenProperties`. */
+  readonly hidden?: boolean;
   /** A computed row that was just worked out again. */
   readonly recomputed?: boolean;
   /** The row above this one that holds the same object. */
@@ -77,6 +81,8 @@ export interface RowOptions {
   readonly text: Translate;
   /** Lists also what is closed or filtered out: for validation. */
   readonly all?: boolean;
+  /** Filled with whether each row a descriptor may hide is shown. */
+  readonly seen?: Seen;
   /** With `all`, how deep cycles are followed. */
   readonly cycleDepth?: number;
 }
@@ -87,6 +93,8 @@ export interface Parent {
   readonly values: readonly object[];
   readonly descriptors: WarPropertyDescriptors | undefined;
   readonly items?: WarPropertyDescriptor;
+  /** `itemLabel` of the array these are the items of. */
+  readonly itemLabel?: WarPropertyDescriptor['itemLabel'];
   readonly level: number;
   readonly readOnly: boolean;
   /** Inherited `bindingMode`, when a property above set its own. */
@@ -95,13 +103,31 @@ export interface Parent {
   readonly ancestors: ReadonlyMap<unknown, readonly string[]>;
 }
 
+/** `itemLabel` of an item, else its position. */
+function getItemName(parent: Parent, key: string, value: unknown): string {
+  const { itemLabel } = parent;
+  const named = itemLabel ? formatSummary(itemLabel, value, Number(key)) : '';
+  return named.trim() || `[${key}]`;
+}
+
+/** The label of a key whose descriptor gives none. */
+function getKeyLabel(
+  options: RowOptions,
+  parent: Parent,
+  key: string,
+  value: unknown,
+): string {
+  if (parent.items) return getItemName(parent, key, value);
+  return formatLabel(options.host, key, [...parent.path, key]);
+}
+
 /** The row of one property of the parent objects. */
 export function createPropertyRow(
   options: RowOptions,
   parent: Parent,
   key: string,
 ): PropertyRow {
-  const descriptor = getDescriptor(parent, key);
+  const descriptor = getChildDescriptor(options.host, parent, key);
   const read = getRowValues(options, parent, key, descriptor);
   const { path, id, own, mode, values, value, isFailed, isWaiting } = read;
   const type = isFailed
@@ -114,16 +140,17 @@ export function createPropertyRow(
   const expandable = lazy || shape.expandable;
   const locked =
     isLocked(descriptor, parent, key) || type === 'opaque' || circular;
+  const label = descriptor.label ?? getKeyLabel(options, parent, key, value);
   const draft = options.state.drafts.get(id);
   const broken = isFailed
     ? options.text('propertyGridReadError')
-    : getBrokenMessage(options, parent, descriptor, values) ||
+    : getBrokenMessage(options, parent, descriptor, values, label) ||
       getTypeMessage(options, value, circular);
   return {
     kind: 'property',
     id,
     path,
-    label: descriptor.label ?? (parent.items ? `[${key}]` : formatName(key)),
+    label,
     level: parent.level,
     descriptor,
     type,

@@ -7,7 +7,9 @@ import type {
 } from './property-grid-types.js';
 import { getRowId, type GridState } from './grid-state.js';
 import { getValueMessage } from './property-validation.js';
+import { getListMessage } from './list-rules.js';
 import { isHeld } from './refresh.js';
+import { getDefault } from './constraints.js';
 import type { Parent, RowOptions } from './property-row.js';
 
 /** A descriptor flag, fixed or worked out from the object. */
@@ -30,7 +32,7 @@ export function isLocked(
   parent: Parent,
   key: string,
 ): boolean {
-  const { readOnly } = descriptor;
+  const { readOnly, readOnlyWhen } = descriptor;
   return (
     parent.readOnly ||
     parent.values.some((object) => {
@@ -39,6 +41,7 @@ export function isLocked(
       const accessor = resolveAccessor(object, key);
       return (
         (accessor !== undefined && !accessor.set) ||
+        (readOnlyWhen !== undefined && getFlag(readOnlyWhen, object, true)) ||
         (typeof readOnly === 'function'
           ? getFlag(readOnly, object, true)
           : Boolean(readOnly))
@@ -78,31 +81,25 @@ export function getOriginal(
   }
 }
 
-/** True when the value differs from its default, or from the one given. */
+/**
+ * True when the value differs from its default, or from the one given. With
+ * `showModifiedIndicator`, only a property with a default can differ.
+ */
 export function isChanged(
   options: RowOptions,
   path: readonly string[],
   descriptor: WarPropertyDescriptor,
   values: readonly unknown[],
 ): boolean {
+  const given = getDefault(descriptor);
+  if (given === undefined && options.host.showModifiedIndicator) return false;
   return values.some((value, index) => {
-    const base =
-      descriptor.defaultValue !== undefined
-        ? descriptor.defaultValue
-        : getOriginal(options.state, index, path, value);
+    const base = given ?? getOriginal(options.state, index, path, value);
+    if (given !== undefined && descriptor.isDefault)
+      return !descriptor.isDefault(value, base);
     return !isEqual(value, base);
   });
 }
-
-/** The descriptor that applies to a path. */
-export const getDescriptor = (
-  parent: Parent,
-  key: string,
-): WarPropertyDescriptor =>
-  parent.items ??
-  (parent.descriptors && Object.hasOwn(parent.descriptors, key)
-    ? parent.descriptors[key]!
-    : {});
 
 /** The message of the first object whose value breaks a constraint. */
 export function getBrokenMessage(
@@ -110,11 +107,14 @@ export function getBrokenMessage(
   parent: Parent,
   descriptor: WarPropertyDescriptor,
   values: readonly unknown[],
+  label: string,
 ): string {
   let broken = '';
   values.some((other, i) => {
     const object = parent.values[i]!;
-    broken = getValueMessage(other, descriptor, object, options.text);
+    broken =
+      getValueMessage(other, descriptor, object, options.text, label) ||
+      getListMessage(other, descriptor, options.text);
     return broken;
   });
   return broken;

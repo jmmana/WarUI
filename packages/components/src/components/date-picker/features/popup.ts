@@ -64,14 +64,16 @@ export function createController(host: WarDatePicker): CalendarPopup {
         return host.firstDayOfWeek;
       },
       months: () => 1,
-      isDisabled: (date) => host.isDateUnavailable(date),
-      isSelected: (date) => date === host.value.slice(0, 10),
+      isDisabled: (date) =>
+        host.isDateUnavailable(date) || !!host.time?.isDayOutside(date),
+      isSelected: (date) =>
+        date === (host.time?.current ?? host.value).slice(0, 10),
       mark: () => undefined,
       pick,
       preview: () => undefined,
     },
     {
-      initialDate: () => host.value.slice(0, 10),
+      initialDate: () => (host.time?.current ?? host.value).slice(0, 10),
       today: () => pick(todayIso()),
       calendar: () => host.mode !== 'time',
       end: () => renderTimeSlot(host),

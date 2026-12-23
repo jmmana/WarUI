@@ -34,10 +34,13 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
     [Parameter] public string? Orientation { get; set; }
     [Parameter] public JsonElement? RunStatus { get; set; }
     [Parameter] public JsonElement? SelectedIds { get; set; }
+    [Parameter] public JsonElement? Selection { get; set; }
+    [Parameter] public JsonElement? DefaultSelection { get; set; }
     [Parameter] public JsonElement? Options { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValueChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelect { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSelectionChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnProblems { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeNodeDelete { get; set; }
     [Parameter] public EventCallback<JsonElement> OnElementsDeleted { get; set; }
@@ -47,6 +50,8 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
     [Parameter] public EventCallback<WarWorkflowDesignerLabelEditCommitDetail> OnLabelEditCommit { get; set; }
     [Parameter] public EventCallback<WarWorkflowDesignerLabelEditCancelDetail> OnLabelEditCancel { get; set; }
     [Parameter] public EventCallback<WarWorkflowDesignerHistoryChangeDetail> OnHistoryChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCopy { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPaste { get; set; }
     [Parameter] public EventCallback<WarWorkflowDesignerTransactionCommitDetail> OnTransactionCommit { get; set; }
     [Parameter] public EventCallback<WarWorkflowDesignerTransactionRollbackDetail> OnTransactionRollback { get; set; }
     [Parameter] public RenderFragment? ToolbarContent { get; set; }
@@ -82,6 +87,7 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
                 ["war-change"] = nameof(ReceiveOnChange),
                 ["war-value-change"] = nameof(ReceiveOnValueChange),
                 ["war-select"] = nameof(ReceiveOnSelect),
+                ["war-selection-change"] = nameof(ReceiveOnSelectionChange),
                 ["war-problems"] = nameof(ReceiveOnProblems),
                 ["war-before-node-delete"] = nameof(ReceiveOnBeforeNodeDelete),
                 ["war-elements-deleted"] = nameof(ReceiveOnElementsDeleted),
@@ -91,6 +97,8 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
                 ["war-label-edit-commit"] = nameof(ReceiveOnLabelEditCommit),
                 ["war-label-edit-cancel"] = nameof(ReceiveOnLabelEditCancel),
                 ["war-history-change"] = nameof(ReceiveOnHistoryChange),
+                ["war-copy"] = nameof(ReceiveOnCopy),
+                ["war-paste"] = nameof(ReceiveOnPaste),
                 ["war-transaction-commit"] = nameof(ReceiveOnTransactionCommit),
                 ["war-transaction-rollback"] = nameof(ReceiveOnTransactionRollback),
             });
@@ -110,6 +118,8 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
             ["orientation"] = Orientation,
             ["runStatus"] = RunStatus,
             ["selectedIds"] = SelectedIds,
+            ["selection"] = Selection,
+            ["defaultSelection"] = DefaultSelection,
             ["options"] = Options,
         });
         await FieldValidity.WatchAsync(module, element);
@@ -138,6 +148,12 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
     public async Task ReceiveOnSelect(JsonElement detail)
     {
         await OnSelect.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSelectionChange(JsonElement detail)
+    {
+        await OnSelectionChange.InvokeAsync(detail);
     }
 
     [JSInvokable]
@@ -192,6 +208,18 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
     public async Task ReceiveOnHistoryChange(WarWorkflowDesignerHistoryChangeDetail detail)
     {
         await OnHistoryChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCopy(JsonElement detail)
+    {
+        await OnCopy.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPaste(JsonElement detail)
+    {
+        await OnPaste.InvokeAsync(detail);
     }
 
     [JSInvokable]

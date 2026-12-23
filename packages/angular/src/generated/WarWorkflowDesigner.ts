@@ -44,6 +44,8 @@ type NativeElement = HTMLElement & {
   orientation?: 'vertical' | 'horizontal';
   runStatus?: Readonly<Record<string, WorkflowRunStatus>> | undefined;
   selectedIds?: string[];
+  selection?: readonly string[] | undefined;
+  defaultSelection?: readonly string[] | undefined;
   options?: WorkflowOptions;
 };
 
@@ -69,6 +71,7 @@ type NativeElement = HTMLElement & {
       (war-change)="handleonChange($event)"
       (war-value-change)="handleonValueChange($event)"
       (war-select)="handleonSelect($event)"
+      (war-selection-change)="handleonSelectionChange($event)"
       (war-problems)="handleonProblems($event)"
       (war-before-node-delete)="handleonBeforeNodeDelete($event)"
       (war-elements-deleted)="handleonElementsDeleted($event)"
@@ -78,6 +81,8 @@ type NativeElement = HTMLElement & {
       (war-label-edit-commit)="handleonLabelEditCommit($event)"
       (war-label-edit-cancel)="handleonLabelEditCancel($event)"
       (war-history-change)="handleonHistoryChange($event)"
+      (war-copy)="handleonCopy($event)"
+      (war-paste)="handleonPaste($event)"
       (war-transaction-commit)="handleonTransactionCommit($event)"
       (war-transaction-rollback)="handleonTransactionRollback($event)"
       (focusout)="onTouched()"
@@ -102,6 +107,8 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
     Readonly<Record<string, WorkflowRunStatus>> | undefined
   >();
   readonly selectedIds = input<string[]>();
+  readonly selection = input<readonly string[] | undefined>();
+  readonly defaultSelection = input<readonly string[] | undefined>();
   readonly options = input<WorkflowOptions>();
   readonly change = output<
     CustomEvent<{
@@ -113,6 +120,14 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
   readonly valueChange = output<CustomEvent<{ value: WorkflowValue }>>();
   readonly select =
     output<CustomEvent<{ stepIds: string[]; connectionId: string | null }>>();
+  readonly selectionChange = output<
+    CustomEvent<{
+      added: string[];
+      removed: string[];
+      current: string[];
+      source: 'user' | 'api';
+    }>
+  >();
   readonly problems = output<CustomEvent<{ problems: WorkflowProblem[] }>>();
   readonly beforeNodeDelete =
     output<CustomEvent<{ ids: string[]; policy?: string; blocked?: string }>>();
@@ -127,6 +142,8 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
   readonly labelEditCancel = output<CustomEvent<{ id: string }>>();
   readonly historyChange =
     output<CustomEvent<{ undo: number; redo: number }>>();
+  readonly copy = output<CustomEvent<{ ids: string[] }>>();
+  readonly paste = output<CustomEvent<{ ids: Record<string, string> }>>();
   readonly transactionCommit = output<CustomEvent<{ label: string }>>();
   readonly transactionRollback = output<CustomEvent<{ label: string }>>();
 
@@ -147,6 +164,8 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
       syncProp(control, 'orientation', this.orientation());
       syncProp(control, 'runStatus', this.runStatus());
       syncProp(control, 'selectedIds', this.selectedIds());
+      syncProp(control, 'selection', this.selection());
+      syncProp(control, 'defaultSelection', this.defaultSelection());
       syncProp(control, 'options', this.options());
       this.formValidity.refresh();
     });
@@ -206,6 +225,17 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
     }>;
 
     this.select.emit(customEvent);
+  }
+
+  protected handleonSelectionChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      added: string[];
+      removed: string[];
+      current: string[];
+      source: 'user' | 'api';
+    }>;
+
+    this.selectionChange.emit(customEvent);
   }
 
   protected handleonProblems(event: Event): void {
@@ -271,6 +301,18 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
     const customEvent = event as CustomEvent<{ undo: number; redo: number }>;
 
     this.historyChange.emit(customEvent);
+  }
+
+  protected handleonCopy(event: Event): void {
+    const customEvent = event as CustomEvent<{ ids: string[] }>;
+
+    this.copy.emit(customEvent);
+  }
+
+  protected handleonPaste(event: Event): void {
+    const customEvent = event as CustomEvent<{ ids: Record<string, string> }>;
+
+    this.paste.emit(customEvent);
   }
 
   protected handleonTransactionCommit(event: Event): void {

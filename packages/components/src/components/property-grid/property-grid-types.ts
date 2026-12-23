@@ -1,99 +1,43 @@
 /** Public types of `war-property-grid`. */
+import type { WarPropertyPath } from './property-descriptor-types.js';
 
-/** The kind of a property, which picks its editor. */
-export type WarPropertyType =
-  | 'text'
-  | 'multiline'
-  | 'number'
-  | 'boolean'
-  | 'select'
-  | 'color'
-  | 'date'
-  | 'object'
-  | 'array'
-  | 'custom';
+export type * from './property-descriptor-types.js';
 
-/** Keys from the root object to a property; array items use their index. */
-export type WarPropertyPath = readonly (string | number)[];
-
-/** One choice of a `select` property. */
-export type WarPropertyOption =
-  | string
-  | number
-  | boolean
-  | { readonly value: unknown; readonly label: string };
-
-/** What a custom editor receives. */
-export interface WarPropertyEditorContext {
-  readonly value: unknown;
-  readonly path: WarPropertyPath;
-  /** Accessible name the editor's control should use. */
+/** A descriptor as `getResolvedDescriptors` reports it: plain data. */
+export interface WarPropertyResolvedDescriptor {
+  /** The path, joined with dots. */
+  readonly key: string;
   readonly label: string;
-  readonly readOnly: boolean;
-  /** True when the selected objects hold different values. */
-  readonly mixed: boolean;
-  /** Writes a new value; false when it was invalid or the change was canceled. */
-  commit(value: unknown): boolean;
-}
-
-/**
- * A custom editor: returns the node (or Lit template) to show in the value
- * cell. It is called again only when the value or the read-only state changes.
- */
-export type WarPropertyEditor = (context: WarPropertyEditorContext) => unknown;
-
-/** Optional metadata of one property. Without it the type comes from the value. */
-export interface WarPropertyDescriptor {
-  readonly label?: string;
-  /** A built-in type, or a name registered in `editors`. */
-  readonly type?: WarPropertyType | (string & {});
+  /** `unknown` for `null` and `undefined`. */
+  readonly type: string;
   readonly category?: string;
-  readonly description?: string;
-  /** Lower numbers come first; properties without it keep their order. */
-  readonly order?: number;
-  readonly readOnly?: boolean | ((object: object) => boolean);
-  readonly hidden?: boolean;
-  readonly visibleWhen?: (object: object) => boolean;
-  readonly options?: readonly WarPropertyOption[];
-  readonly min?: number;
-  readonly max?: number;
-  readonly step?: number;
-  readonly required?: boolean;
-  readonly minLength?: number;
-  readonly maxLength?: number;
-  /** Regular expression the whole text must match. */
-  readonly pattern?: string;
-  /**
-   * Loads the value the first time its row is opened; the signal aborts when
-   * the row closes or the grid leaves the page.
-   */
-  readonly load?: (signal: AbortSignal) => PromiseLike<unknown>;
-  /** Another name for `load`, for a property whose value is a group. */
-  readonly lazyChildren?: (signal: AbortSignal) => PromiseLike<unknown>;
-  /** Returns a message when the value is not valid. */
-  readonly validate?: (
-    value: unknown,
-    object: object,
-  ) => string | null | undefined;
-  /** What "reset" restores; without it, the value the grid was given. */
-  readonly defaultValue?: unknown;
-  /** Descriptors of a nested object. */
-  readonly properties?: WarPropertyDescriptors;
-  /** Descriptor of each element of an array. */
-  readonly items?: WarPropertyDescriptor;
-  /** Creates the element that "add" appends to an array. */
-  readonly newItem?: () => unknown;
-  readonly editor?: WarPropertyEditor;
-  /** Translates between the stored value and the text of the editor. */
-  readonly converter?: WarPropertyConverter;
-  /** Overrides the grid's `bindingMode` for this property and its children. */
-  readonly bindingMode?: WarPropertyBindingMode;
+  readonly readOnly?: boolean;
 }
 
-/** Descriptors by property key. */
-export type WarPropertyDescriptors = Readonly<
-  Record<string, WarPropertyDescriptor>
->;
+/** How descriptors are worked out from the values. */
+export interface WarPropertyInferenceRules {
+  /**
+   * Reads `#abc` and `#aabbcc` texts (`^#(?:[\da-f]{3}|[\da-f]{6})$`, any
+   * case) as colours and `^\d{4}-\d{2}-\d{2}$` texts as dates.
+   */
+  readonly semanticStrings?: boolean;
+  /** Globs (`*`, `?`) over whole keys; `exclude` wins over `include`. */
+  readonly include?: string | readonly string[];
+  readonly exclude?: string | readonly string[];
+  /**
+   * Label of a key without one. `sentence` (the default) makes `htmlURL`
+   * into `Html URL`: words split at case changes, `_` and `-`; a run of
+   * capitals or digits stays as it is.
+   */
+  readonly labelStrategy?:
+    | 'sentence'
+    | 'title'
+    | 'raw'
+    | ((key: string, path: readonly string[]) => string);
+  /** `prefix` groups the top keys that start with the same word. */
+  readonly categoryStrategy?:
+    'prefix' | ((key: string, path: readonly string[]) => string | undefined);
+}
 
 /** Why a value changes. */
 export type WarPropertyChangeSource =

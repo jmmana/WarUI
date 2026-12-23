@@ -3,7 +3,7 @@ import type { WarMultiSelect } from './war-multi-select.js';
 import type { PropertyValues } from 'lit';
 import { handleRunAsync } from './multi-select-data-source.js';
 import { syncForm } from './multi-select-form.js';
-import { afterStateChange } from './multi-select-open-state.js';
+import { handleStateChange } from './multi-select-open-state.js';
 import { applySlots } from './multi-select-theming.js';
 import { measureRendered } from './multi-select-virtual-scroll.js';
 
@@ -102,6 +102,12 @@ export function syncFormValidity(host: MultiSelectHost, changed: PropertyValues<
     changed.has('errorMessages') ||
     changed.has('allowOrphans') ||
     changed.has('submitValue') ||
+    changed.has('submitFormat') ||
+    changed.has('serializeMode') ||
+    changed.has('delimiter') ||
+    changed.has('schemaAdapter') ||
+    changed.has('dirtyCompare') ||
+    changed.has('invalid') ||
     changed.has('locale') ||
     changed.has('messages')
   ) {
@@ -109,6 +115,6 @@ export function syncFormValidity(host: MultiSelectHost, changed: PropertyValues<
       host.serverIssues = [];
     syncForm(host);
     if (changed.has('value')) handleRunAsync(host);
-    afterStateChange(host);
+    handleStateChange(host);
   }
 }
