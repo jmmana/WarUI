@@ -23,6 +23,7 @@ import type {
   WarMarkdownEditorMode,
   WarMarkdownEditorPreviewUpdate,
   WarMarkdownEditorSplitOrientation,
+  WarMarkdownEditorToolbar,
   WarMarkdownEditorViewState,
 } from '@warlockcode/warui';
 import {
@@ -33,6 +34,7 @@ import {
 import { createWarFormValidity } from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
+  toolbar?: WarMarkdownEditorToolbar | undefined;
   value?: string | undefined;
   defaultValue?: string;
   mode?: WarMarkdownEditorMode | undefined;
@@ -143,6 +145,8 @@ type NativeElement = HTMLElement & {
       (war-aftercommand)="handleonAftercommand($event)"
       (war-commanderror)="handleonCommanderror($event)"
       (war-activestatechange)="handleonActivestatechange($event)"
+      (war-toolbarwarning)="handleonToolbarwarning($event)"
+      (war-overflowchange)="handleonOverflowchange($event)"
       (war-compositionstart)="handleonCompositionstart($event)"
       (war-compositionend)="handleonCompositionend($event)"
       (focusout)="onTouched()"
@@ -151,6 +155,7 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarMarkdownEditor implements ControlValueAccessor {
+  readonly toolbar = input<WarMarkdownEditorToolbar | undefined>();
   readonly value = input<string | undefined>();
   readonly defaultValue = input<string>();
   readonly mode = input<WarMarkdownEditorMode | undefined>();
@@ -247,6 +252,8 @@ export class WarMarkdownEditor implements ControlValueAccessor {
   readonly aftercommand = output<CustomEvent>();
   readonly commanderror = output<CustomEvent>();
   readonly activestatechange = output<CustomEvent>();
+  readonly toolbarwarning = output<CustomEvent>();
+  readonly overflowchange = output<CustomEvent>();
   readonly compositionstart = output<CustomEvent>();
   readonly compositionend = output<CustomEvent>();
 
@@ -256,6 +263,7 @@ export class WarMarkdownEditor implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      syncProp(control, 'toolbar', this.toolbar());
       syncProp(control, 'value', this.value() ?? this.formValue());
       syncProp(control, 'defaultValue', this.defaultValue());
       syncProp(control, 'mode', this.mode());
@@ -530,6 +538,18 @@ export class WarMarkdownEditor implements ControlValueAccessor {
     const customEvent = event as CustomEvent;
 
     this.activestatechange.emit(customEvent);
+  }
+
+  protected handleonToolbarwarning(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.toolbarwarning.emit(customEvent);
+  }
+
+  protected handleonOverflowchange(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.overflowchange.emit(customEvent);
   }
 
   protected handleonCompositionstart(event: Event): void {

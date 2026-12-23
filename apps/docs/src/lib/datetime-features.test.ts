@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import type { WarDateTimePicker } from '@warlockcode/warui';
 import type { Example } from './examples.js';
 import { warmUpExample } from './warm-up-example.js';
@@ -498,6 +498,17 @@ const checks: Record<string, (c: Ctx) => Promise<void> | void> = {
     expect(c.focused()).toBe('2024-03-20');
     await c.key('PageUp');
     expect(c.focused()).toBe('2024-03-10');
+  },
+  'DATE-A15-F11': async (c) => {
+    c.el.show();
+    await c.settle();
+    const clear = c.$('[part=clear-button]');
+    clear.focus();
+    clear.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }),
+    );
+    // The popup closes after the browser has had its turn to move focus.
+    await vi.waitFor(() => expect(c.el.isOpen()).toBe(false));
   },
   'DATE-A15-F12': async (c) => {
     c.el.style.direction = 'rtl';

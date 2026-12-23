@@ -10,6 +10,7 @@ import type {
   WarMarkdownEditorMode,
   WarMarkdownEditorPreviewUpdate,
   WarMarkdownEditorSplitOrientation,
+  WarMarkdownEditorToolbar,
   WarMarkdownEditorViewState,
 } from '@warlockcode/warui';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
@@ -22,6 +23,7 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  toolbar?: WarMarkdownEditorToolbar | undefined;
   value?: string | undefined;
   defaultValue?: string;
   mode?: WarMarkdownEditorMode | undefined;
@@ -87,6 +89,9 @@ export const WarMarkdownEditor = defineComponent({
   name: 'WarMarkdownEditor',
   inheritAttrs: false,
   props: {
+    toolbar: {
+      type: null as unknown as PropType<WarMarkdownEditorToolbar | undefined>,
+    },
     modelValue: { type: null as unknown as PropType<string | undefined> },
     defaultValue: String,
     mode: {
@@ -230,6 +235,8 @@ export const WarMarkdownEditor = defineComponent({
     aftercommand: (event: CustomEvent) => event instanceof CustomEvent,
     commanderror: (event: CustomEvent) => event instanceof CustomEvent,
     activestatechange: (event: CustomEvent) => event instanceof CustomEvent,
+    toolbarwarning: (event: CustomEvent) => event instanceof CustomEvent,
+    overflowchange: (event: CustomEvent) => event instanceof CustomEvent,
     compositionstart: (event: CustomEvent) => event instanceof CustomEvent,
     compositionend: (event: CustomEvent) => event instanceof CustomEvent,
     'update:modelValue': (value: unknown) => value !== undefined,
@@ -240,6 +247,7 @@ export const WarMarkdownEditor = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        syncProp(node, 'toolbar', props.toolbar);
         syncProp(node, 'value', props.modelValue);
         syncProp(node, 'defaultValue', props.defaultValue);
         syncProp(node, 'mode', props.mode);
@@ -403,6 +411,12 @@ export const WarMarkdownEditor = defineComponent({
           },
           'on:war-activestatechange': (event: CustomEvent) => {
             emit('activestatechange', event);
+          },
+          'on:war-toolbarwarning': (event: CustomEvent) => {
+            emit('toolbarwarning', event);
+          },
+          'on:war-overflowchange': (event: CustomEvent) => {
+            emit('overflowchange', event);
           },
           'on:war-compositionstart': (event: CustomEvent) => {
             emit('compositionstart', event);

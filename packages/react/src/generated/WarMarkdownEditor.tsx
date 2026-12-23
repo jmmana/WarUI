@@ -13,6 +13,7 @@ import type {
   WarMarkdownEditorMode,
   WarMarkdownEditorPreviewUpdate,
   WarMarkdownEditorSplitOrientation,
+  WarMarkdownEditorToolbar,
   WarMarkdownEditorViewState,
 } from '@warlockcode/warui';
 import {
@@ -25,6 +26,7 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  toolbar?: WarMarkdownEditorToolbar | undefined;
   value?: string | undefined;
   defaultValue?: string;
   mode?: WarMarkdownEditorMode | undefined;
@@ -88,6 +90,7 @@ type NativeElement = HTMLElement & {
 
 export interface WarMarkdownEditorProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'toolbar'
   | 'value'
   | 'defaultValue'
   | 'mode'
@@ -176,9 +179,12 @@ export interface WarMarkdownEditorProps extends Omit<
   | 'onAftercommand'
   | 'onCommanderror'
   | 'onActivestatechange'
+  | 'onToolbarwarning'
+  | 'onOverflowchange'
   | 'onCompositionstart'
   | 'onCompositionend'
 > {
+  toolbar?: WarMarkdownEditorToolbar | undefined;
   value?: string | undefined;
   defaultValue?: string;
   mode?: WarMarkdownEditorMode | undefined;
@@ -268,6 +274,8 @@ export interface WarMarkdownEditorProps extends Omit<
   onAftercommand?: (event: CustomEvent) => void;
   onCommanderror?: (event: CustomEvent) => void;
   onActivestatechange?: (event: CustomEvent) => void;
+  onToolbarwarning?: (event: CustomEvent) => void;
+  onOverflowchange?: (event: CustomEvent) => void;
   onCompositionstart?: (event: CustomEvent) => void;
   onCompositionend?: (event: CustomEvent) => void;
 }
@@ -277,6 +285,7 @@ export const WarMarkdownEditor = forwardRef<
   WarMarkdownEditorProps
 >(function WarMarkdownEditor(
   {
+    toolbar,
     value,
     defaultValue,
     mode,
@@ -365,6 +374,8 @@ export const WarMarkdownEditor = forwardRef<
     onAftercommand,
     onCommanderror,
     onActivestatechange,
+    onToolbarwarning,
+    onOverflowchange,
     onCompositionstart,
     onCompositionend,
     ...attributes
@@ -377,6 +388,7 @@ export const WarMarkdownEditor = forwardRef<
   useLayoutEffect(() => {
     const node = element.current;
     if (!node) return;
+    syncProp(node, 'toolbar', toolbar);
     syncProp(node, 'value', value);
     syncProp(node, 'defaultValue', defaultValue);
     syncProp(node, 'mode', mode);
@@ -556,6 +568,14 @@ export const WarMarkdownEditor = forwardRef<
       onActivestatechange?.(event as CustomEvent);
     };
     node.addEventListener('war-activestatechange', handleonActivestatechange);
+    const handleonToolbarwarning = (event: Event) => {
+      onToolbarwarning?.(event as CustomEvent);
+    };
+    node.addEventListener('war-toolbarwarning', handleonToolbarwarning);
+    const handleonOverflowchange = (event: Event) => {
+      onOverflowchange?.(event as CustomEvent);
+    };
+    node.addEventListener('war-overflowchange', handleonOverflowchange);
     const handleonCompositionstart = (event: Event) => {
       onCompositionstart?.(event as CustomEvent);
     };
@@ -607,6 +627,8 @@ export const WarMarkdownEditor = forwardRef<
         'war-activestatechange',
         handleonActivestatechange,
       );
+      node.removeEventListener('war-toolbarwarning', handleonToolbarwarning);
+      node.removeEventListener('war-overflowchange', handleonOverflowchange);
       node.removeEventListener(
         'war-compositionstart',
         handleonCompositionstart,

@@ -33,6 +33,97 @@ const stamp = {
 const EVENTS = ['war-aftercommand', 'war-commanderror'];
 
 export const markdownSpecsA03: Record<string, MarkdownSpec> = {
+  'MARK-A03-F01': [
+    'Default Toolbar',
+    'Set `toolbar` to get the eleven formatting commands. A click works on the selection and the focus stays in the editor.',
+    {
+      value: 'Today is the day.\n',
+      attributes: [['toolbar', '']],
+      actions: { 'Select a word': selectWord },
+    },
+  ],
+  'MARK-A03-F02': [
+    'Items and Order',
+    'Give a list of command ids to choose the buttons and their order.',
+    {
+      value: 'Today is the day.\n',
+      props: { toolbar: ['link', 'bold', 'undo'] },
+      actions: {
+        'Change the items': (e) => {
+          e['toolbar'] = ['heading', 'quote', 'redo'];
+        },
+      },
+      events: ['war-toolbarwarning'],
+    },
+  ],
+  'MARK-A03-F03': [
+    'Groups and Separators',
+    'Named groups are drawn with a separator between them.',
+    {
+      value: 'Today is the day.\n',
+      props: {
+        toolbar: {
+          groups: [
+            { id: 'inline', label: 'Inline', items: ['bold', 'italic'] },
+            { id: 'history', label: 'History', items: ['undo', 'redo'] },
+          ],
+        },
+      },
+    },
+  ],
+  'MARK-A03-F05': [
+    'Disabled State',
+    'A button that cannot run stays focusable and says so. Undo and redo follow the history.',
+    {
+      value: 'Today is the day.\n',
+      attributes: [['toolbar', '']],
+      actions: {
+        'Read only on or off': (e) => {
+          e['readOnly'] = !e['readOnly'];
+        },
+      },
+    },
+  ],
+  'MARK-A03-F10': [
+    'Overflow Menu',
+    'Buttons that do not fit move into a More menu.',
+    {
+      value: 'Today is the day.\n',
+      attributes: [['toolbar', '']],
+      actions: {
+        Narrow: (e) => {
+          e.style.maxInlineSize = e.style.maxInlineSize ? '' : '14rem';
+        },
+      },
+      events: ['war-overflowchange'],
+    },
+  ],
+  'MARK-A03-F12': [
+    'Toolbar Keyboard',
+    'The toolbar is one tab stop: arrows, Home and End move in it, Alt+F10 goes to it and Escape returns to the text.',
+    {
+      value: 'Today is the day.\n',
+      attributes: [['toolbar', '']],
+      actions: {
+        'Focus the toolbar': (e) => {
+          void (
+            e as unknown as { focusToolbar(): Promise<void> }
+          ).focusToolbar();
+        },
+      },
+    },
+  ],
+  'MARK-A03-F24': [
+    'Translated Toolbar',
+    'Button names follow the language of the editor.',
+    {
+      value: 'Today is the day.\n',
+      attributes: [
+        ['toolbar', ''],
+        ['lang', 'es'],
+      ],
+    },
+  ],
   'MARK-A03-F13': [
     'Command Registry',
     'Register a command and run it: it works on the selection and is listed with the built-in ones. A command that throws leaves the text as it was.',

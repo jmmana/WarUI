@@ -77,6 +77,7 @@ export class MarkdownEditorInternals {
   dialectAnnouncement = '';
   warnedModes = false;
   richStatus = '';
+  toolbarLoad: 'pending' | 'failed' | undefined;
   /** The undo group that open commands write into. */
   commandGroup = '';
   /** Registered commands, by id. */
