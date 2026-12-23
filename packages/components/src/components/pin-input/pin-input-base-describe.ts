@@ -66,11 +66,4 @@ export abstract class PinInputBaseDescribe extends PinInputBaseHandlers {
         'announce',
       )?.announce(this.describe());
   }
-
-
-  private pasteFromClipboard = async (): Promise<void> => {
-    const host = getPinInputHost(this);
-    const text = await navigator.clipboard?.readText().catch(() => '');
-    if (text && !host.locked) host.setCode(text);
-  };
 }

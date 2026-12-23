@@ -51,6 +51,12 @@ export function renderToggle(host: Host) {
     : nothing;
 }
 
+/** Puts the clipboard text into the boxes; a refused read leaves them as they are. */
+async function pasteFromClipboard(host: Host): Promise<void> {
+  const text = await navigator.clipboard?.readText().catch(() => '');
+  if (text && !host.locked) host.setCode(text);
+}
+
 /** Renders the tooltip and the paste and clear buttons. */
 export function renderExtras(host: Host) {
   return html`${host.tooltip && host.tooltipOpen
@@ -62,7 +68,7 @@ export function renderExtras(host: Host) {
           part="paste"
           type="button"
           ?disabled=${host.locked}
-          @click=${host.pasteFromClipboard}
+          @click=${() => pasteFromClipboard(host)}
         >
           Paste code</button
         ><button
