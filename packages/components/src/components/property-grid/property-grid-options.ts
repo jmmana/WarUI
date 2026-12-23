@@ -6,6 +6,8 @@ import type {
   WarPropertyProposedChange,
   ChangeRecord,
   WarPropertyCollectionOptions,
+  WarPropertyDescriptor,
+  WarPropertyDescriptors,
   WarPropertyComputed,
   WarPropertyConflict,
   WarPropertyDiagnostic,
@@ -188,6 +190,19 @@ export abstract class PropertyGridOptions extends PropertyGridApi {
   declare showModifiedIndicator: boolean | undefined;
   /** `block` (the default) keeps an invalid value out of the object. */
   declare invalidCommitPolicy: 'block' | 'allowAndFlag' | undefined;
+  /** `false` takes the description panel away; so does `hideDescription`. */
+  declare showHelpPanel: boolean | undefined;
+  declare helpPanelPosition: 'bottom' | 'right' | undefined;
+  /** Draws a description instead of the built-in formats. */
+  declare descriptionRenderer:
+    | ((description: string, descriptor: WarPropertyDescriptor) => unknown)
+    | undefined;
+  /** Shows the description of a row in a tooltip. */
+  declare showDescriptionTooltips: boolean | undefined;
+  /** Merged, field by field, over the descriptor of each key. */
+  declare descriptorOverrides: WarPropertyDescriptors | undefined;
+  /** `decorators`: only the decorated fields of the class, unless inferring. */
+  declare descriptorSource: 'decorators' | undefined;
 
   constructor() {
     super();

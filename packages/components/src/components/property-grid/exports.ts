@@ -40,3 +40,11 @@ export {
   type WarPropertyPath,
   type WarPropertyType,
 } from './war-property-grid.js';
+export {
+  getDecoratedDescriptors,
+  WarCategory,
+  WarConstraints,
+  WarHidden,
+  WarProperty,
+  type WarPropertyDecorator,
+} from './decorators.js';
