@@ -2,10 +2,10 @@ import { type PropertyValues } from 'lit';
 import { type OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { applyClassNames } from './combo-class-names.js';
 import { ALL, CREATE, MORE, createAction } from './combo-box-actions.js';
-import { ComboBoxInputMethods } from './combo-box-base-input-methods.js';
+import { ComboBoxSourceWaitMethods } from './combo-box-base-source-wait-methods.js';
 
 /** Reactive update cycle, connection and touch handling. */
-export abstract class ComboBoxLifecycleMethods extends ComboBoxInputMethods {
+export abstract class ComboBoxLifecycleMethods extends ComboBoxSourceWaitMethods {
   protected reportedQuery: string | undefined;
 
   protected matchCount = 0;
