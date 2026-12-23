@@ -1,11 +1,12 @@
 /** The editing state: field, unit, buttons, counter and preview. Loaded once `editing` is set. */
 import { html, nothing, type TemplateResult } from 'lit';
-import {
-  inPlaceEditorMarkdown,
-  inPlaceEditorText,
-} from '../in-place-editor-model.js';
+import { inPlaceEditorText } from '../in-place-editor-model.js';
+import { formatMarkdown } from '../in-place-editor-text-tools.js';
+import { handleBlurOut, handleFieldKey } from '../in-place-editor-keys.js';
 import type { InPlaceEditorHost } from '../in-place-editor-host.js';
 import { renderCounter, renderField } from '../in-place-editor-field-view.js';
+
+export { handleCommit, handleFlush, handleSave } from '../in-place-editor-save.js';
 
 /** The unit select of a number field. */
 function renderUnitSelect(host: InPlaceEditorHost) {
@@ -64,8 +65,8 @@ export function render(host: InPlaceEditorHost): TemplateResult {
       aria-describedby=${invalid ? 'err' : nothing}
       autocomplete=${extra.autocomplete ?? nothing}
       @input=${(e: Event) => host.setDraft((e.target as HTMLInputElement).value)}
-      @keydown=${(e: KeyboardEvent) => host.onFieldKey(e)}
-      @blur=${(e: FocusEvent) => host.onBlurOut(e)}
+      @keydown=${(e: KeyboardEvent) => handleFieldKey(host, e)}
+      @blur=${(e: FocusEvent) => handleBlurOut(host, e)}
     />`;
   const slotted = host.querySelector('[slot="editor"]');
   let field: TemplateResult;
@@ -76,5 +77,5 @@ export function render(host: InPlaceEditorHost): TemplateResult {
       ${field} ${renderUnitSelect(host)} ${renderButtons(host)}
     </div>
     ${host.counter ? renderCounter(host) : nothing}
-    ${host.preview ? html`<div class="hint-text" part="preview">${host.previewTemplate ? host.previewTemplate(host.draft) : host.type === 'richtext' ? '' : inPlaceEditorMarkdown(inPlaceEditorText(host.draft))}</div>` : nothing}`;
+    ${host.preview ? html`<div class="hint-text" part="preview">${host.previewTemplate ? host.previewTemplate(host.draft) : host.type === 'richtext' ? '' : formatMarkdown(inPlaceEditorText(host.draft))}</div>` : nothing}`;
 }

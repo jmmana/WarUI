@@ -70,29 +70,6 @@ export abstract class InPlaceEditorBaseValidation extends InPlaceEditorBaseHisto
   }
 
 
-  private async runValidation(value: unknown): Promise<void> {
-    const host = getInPlaceEditorHost(this);
-    this.validate(value);
-    if (!host.errors.length && host.asyncValidator) {
-      host.validating = true;
-      this.requestUpdate();
-      const controller = new AbortController();
-      host.abort = controller;
-      try {
-        const problem = await host.asyncValidator(value, controller.signal);
-        if (problem) host.errors = [problem];
-      } catch (error) {
-        if (!controller.signal.aborted)
-          host.errors = [
-            error instanceof Error ? error.message : inPlaceEditorText(error),
-          ];
-      }
-      host.validating = false;
-    }
-    this.send('validate', { errors: host.errors, valid: !host.errors.length });
-  }
-
-
   // Input -------------------------------------------------------------------------
 
   /**
