@@ -24,13 +24,6 @@ export function getFeatureState<T>(host: DataViewHost, name: string, read: () =>
   return featureModule(host, name) ? (read() ?? fallback) : fallback;
 }
 
-/** Runs a theme call now when its code is registered, else once it has arrived. */
-export function applyThemeCall(host: DataViewHost, name: 'setTheme' | 'setDensity' | 'refreshStyles' | 'printView', ...args: unknown[]): void {
-  const run = (): void => (F[name] as ((...all: unknown[]) => void) | undefined)?.(host, ...args);
-  if (F[name]) run();
-  else void loadFeature(host, 'look').then(run);
-}
-
 /** Applies the query kept in the URL, now or when the code that reads it arrives. */
 export function handleUrlRestore(host: DataViewHost): void {
   const restore = (): void => {
@@ -41,21 +34,22 @@ export function handleUrlRestore(host: DataViewHost): void {
   else void loadFeature(host, 'query').then(restore);
 }
 
-type StatePart = keyof typeof F;
+type Method = keyof typeof F;
 
 /**
- * Calls into the state and export code: now when it is registered, or once it
- * arrives, so the call is not lost. Until then the answer is `fallback`.
+ * Calls a method of the theme (`look`) or `state` code: now when it is
+ * registered, or once it arrives, so the call is not lost. Until then the
+ * answer is `fallback`.
  */
-export function handleStateCall<T>(host: DataViewHost, method: StatePart, fallback: T, ...args: unknown[]): T {
+export function handlePartCall<T>(host: DataViewHost, part: 'look' | 'state', method: Method, fallback: T, ...args: unknown[]): T {
   const run = () => (F[method] as ((...all: unknown[]) => T | undefined) | undefined)?.(host, ...args);
   if (F[method]) return run() ?? fallback;
-  void loadFeature(host, 'state').then(run);
+  void loadFeature(host, part).then(run);
   return fallback;
 }
 
 /** The same for a method that answers with a promise: it answers after the code has arrived. */
-export async function loadStateAnswer<T>(host: DataViewHost, method: StatePart, fallback: T, ...args: unknown[]): Promise<T> {
+export async function loadStateAnswer<T>(host: DataViewHost, method: Method, fallback: T, ...args: unknown[]): Promise<T> {
   if (!F[method]) await loadFeature(host, 'state');
   return (await (F[method] as ((...all: unknown[]) => Promise<T> | undefined) | undefined)?.(host, ...args)) ?? fallback;
 }

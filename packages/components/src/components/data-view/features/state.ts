@@ -1,5 +1,5 @@
 /**
- * The state, export, clipboard, link and print code: loaded with
+ * The state, export, clipboard and link code: loaded with
  * `stateOptions`, or by the first call of one of their methods.
  *
  * Each module registers itself as it evaluates; taking one value from each by
@@ -19,7 +19,6 @@ import { getItemLink } from '../stateitems.js';
 import { getShareLink } from '../statelink.js';
 import { webStorageAdapter } from '../statepersist.js';
 import { writeUrl } from '../stateurl.js';
-import { printView } from '../themeprint.js';
 
 /** One value of every module of the feature. */
 export const stateParts = [
@@ -36,5 +35,4 @@ export const stateParts = [
   getShareLink,
   webStorageAdapter,
   writeUrl,
-  printView,
 ] as const;

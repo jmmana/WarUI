@@ -1,5 +1,5 @@
 import { dataViewFeatures as F } from './features.js';
-import { applyThemeCall, loadFeatureAnswer } from './data-view-feature-calls.js';
+import { handlePartCall, loadFeatureAnswer } from './data-view-feature-calls.js';
 import { display } from './data-view-constants.js';
 import { parseValue, getMessageKeys, openShortcutHelp, getActiveItem, applyAnnouncement, getColumnCount } from './data-view-lazy-groups-view-state.js';
 import { getDataViewHost } from './data-view-host.js';
@@ -24,11 +24,11 @@ export class DataViewThemeLocaleBase extends DataViewEditingExportBase {
     mode: 'light' | 'dark' | 'auto' | 'high-contrast',
     options?: { persist?: boolean },
   ): void {
-    applyThemeCall(getDataViewHost(this), 'setTheme', mode, options);
+    handlePartCall(getDataViewHost(this), 'look', 'setTheme', undefined as void, mode, options);
   }
 
   setDensity(density: 'compact' | 'standard' | 'comfortable'): void {
-    applyThemeCall(getDataViewHost(this), 'setDensity', density);
+    handlePartCall(getDataViewHost(this), 'look', 'setDensity', undefined as void, density);
   }
 
   getRowProps(key: WarDataViewKey, user?: Record<string, unknown>) {
@@ -48,7 +48,7 @@ export class DataViewThemeLocaleBase extends DataViewEditingExportBase {
   }
 
   refreshStyles(): void {
-    applyThemeCall(getDataViewHost(this), 'refreshStyles');
+    handlePartCall(getDataViewHost(this), 'look', 'refreshStyles', undefined as void);
   }
 
   getResolvedTheme(): string {
