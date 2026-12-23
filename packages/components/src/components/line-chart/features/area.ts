@@ -272,6 +272,6 @@ export function renderFillEffects(chart: LineChartHost): void {
   renderFillMotion(chart);
 }
 
-export { applyDomainValues as domainValues };
+export { applyDomainValues as domainValues, renderFillMotion };
 export { applyLinkedBands } from '../parts/area-linked.js';
 export { getBandText } from '../parts/area-hover.js';
