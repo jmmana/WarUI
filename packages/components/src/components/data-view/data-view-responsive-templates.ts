@@ -140,7 +140,7 @@ function getSafeHtml(
   const clean = host.sanitizer ?? F.sanitizeDataViewHtml;
   if (clean) return html`${unsafeHTML(clean(text))}`;
   // Escaped until the sanitizer arrives, which draws it again.
-  void loadFeature(host, 'html').then((ok) => ok && host.requestUpdate('sanitizer' as never));
+  void loadFeature(host, 'html').then((ok) => ok && host.requestUpdate('sanitizer'));
   return html`${text}`;
 }
 /** Executes formatHelpers for WarDataView. */
