@@ -61,6 +61,7 @@ registerMessages('line-chart', 'en', lineChartEnglish);
  * @tag war-line-chart
  *
  * @fires war-render-complete - New data is on screen; detail has `duration` (ms) and `renderer`.
+ * @fires war-crossover - A fill between two series; detail has `seriesId`, `targetId` and `positions`.
  * @fires war-resize - The size changed; detail has `oldSize` and `size`.
  * @fires war-animation-start - Detail has `duration` (0 when animation is off).
  * @fires war-animation-end - Detail has `duration`.
@@ -155,7 +156,7 @@ export class WarLineChart extends LineChartPropertiesBase {
   override updated(changed: PropertyValues): void {
     const host = getLineChartHost(this);
     renderCanvas(getLineChartHost(this));
-    lineParts.area?.renderFillMotion(host);
+    lineParts.area?.renderFillEffects(host);
     this.style.setProperty(
       '--war-linechart-duration',
       `${host.animated ? host.duration : 0}ms`,

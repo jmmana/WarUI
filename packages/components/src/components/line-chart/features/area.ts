@@ -15,6 +15,13 @@ import {
   getSignedPolygons,
   type LineBand,
 } from './line-chart-area.js';
+import {
+  emitCrossovers,
+  getCrossings,
+  setCrossings,
+} from '../parts/area-crossover.js';
+import { renderFillMotion } from '../parts/area-motion.js';
+import type { LineChartHost } from '../line-chart-host.js';
 
 /** What the area module reads from the chart. */
 export interface AreaHost {
@@ -147,6 +154,10 @@ function renderAreaPath(host: AreaHost, s: ResolvedSeries, c: FillContext) {
     ? host.resolved.series.find((t) => t.id === a.between)
     : undefined;
   const otherPts = other ? getEdge(other, c, mode) : undefined;
+  if (other && otherPts) {
+    const positions = getCrossings(topPts, otherPts);
+    setCrossings(host, s.id, { targetId: other.id, positions });
+  }
   const base = at(areaBaseline(a.baseline, dom));
   const bottom =
     otherPts ?? topPts.map((p) => (p ? { x: p.x, y: base } : null));
@@ -157,7 +168,18 @@ function renderAreaPath(host: AreaHost, s: ResolvedSeries, c: FillContext) {
     const { above, below } = dom.reverse
       ? { above: a.signed.below, below: a.signed.above }
       : a.signed;
-    return svg`<path class="area signed" data-side="above" d=${polys.above} fill=${above} fill-opacity=${opacity}></path><path class="area signed" data-side="below" d=${polys.below} fill=${below} fill-opacity=${opacity}></path>`;
+    const paths = (d: string, side: 'above' | 'below', fill: string) =>
+      d
+        .split(/(?=M)/)
+        .filter(Boolean)
+        .map(
+          (region) =>
+            svg`<path class="area signed" data-side=${side} data-region=${side} d=${region} fill=${fill} fill-opacity=${opacity}></path>`,
+        );
+    return [
+      ...paths(polys.above, 'above', above),
+      ...paths(polys.below, 'below', below),
+    ];
   }
   const d = areaPath(cut(topPts), cut(bottom), s.curve, mode === 'connect', {
     tension: s.tension,
@@ -196,6 +218,10 @@ export function renderFills(
 }
 
 export { renderFills as fills };
-export { renderFillMotion } from '../parts/area-motion.js';
+/** After each render: tells the crossings, then moves the fills that changed. */
+export function renderFillEffects(chart: LineChartHost): void {
+  emitCrossovers(chart);
+  renderFillMotion(chart);
+}
 
 export { applyDomainValues as domainValues };
