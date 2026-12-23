@@ -96,3 +96,47 @@ test('F22 gives each column one Tab stop', async () => {
   expect(column('Hours').filter((b) => b.tabIndex === 0)).toHaveLength(1);
   expect(column('Minutes').filter((b) => b.tabIndex === 0)).toHaveLength(1);
 });
+
+test('F04 lists 60 seconds', async () => {
+  const { column, input } = await open('F04');
+  expect(column('Seconds')).toHaveLength(60);
+  expect(input().value).toBe('03:12:47');
+});
+
+test('F07 rounds an off-step value', async () => {
+  const { el } = await open('F07');
+  await el.updateComplete;
+  expect(el.value).toBe('09:00');
+});
+
+test('F08 follows the locale', async () => {
+  const { input } = await open('F08');
+  expect(input().value).toBe('18:05');
+});
+
+test('F14 limits the boundary day', async () => {
+  const { column } = await open('F14');
+  expect(column('Hours')[9]!.disabled).toBe(true);
+  expect(column('Hours')[11]!.disabled).toBe(false);
+});
+
+test('F18 gives a picked day the default time', async () => {
+  const { el, all } = await open('F18');
+  all('[data-date]')[10]!.click();
+  expect(el.value).toMatch(/T09:00$/);
+});
+
+test('F21 waits for Apply', async () => {
+  const { el, all, choose } = await open('F21');
+  await choose('Hours', '10');
+  expect(el.value).toBe('2024-03-15T08:00');
+  all('[part=apply]')[0]!.click();
+  expect(el.value).toBe('2024-03-15T10:00');
+});
+
+test('F25 sets the time from a button', async () => {
+  const { el } = await open('F25');
+  el.parentElement!.querySelector('button')!.click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(el.value).toBe('2024-03-15T18:00');
+});
