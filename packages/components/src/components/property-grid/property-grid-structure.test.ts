@@ -54,7 +54,7 @@ describe('war-property-grid nested values and safety', () => {
     const grid = await createGrid({ value: node });
     await grid.expandAll();
     await grid.updateComplete;
-    expect(getRow(grid, 'self').textContent).toContain('Circular reference');
+    expect(getRow(grid, 'self').textContent).toContain('↻ root');
   });
 
   it('PROP-A29-F07 ignores prototype paths and never evaluates text', async () => {
