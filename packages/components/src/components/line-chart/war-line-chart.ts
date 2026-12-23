@@ -31,6 +31,8 @@ export type {
   WarLineChartSeries,
   WarLineChartSeriesState,
   WarLineChartStroke,
+  WarLineChartStrokeSide,
+  WarLineChartDash,
   WarLineChartMissing,
   WarLineChartMarkers,
   WarLineChartDataOptions,

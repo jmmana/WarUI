@@ -9,6 +9,8 @@ import type {
   LinePoint,
   LineSeriesOptions,
   LineStroke,
+  LineDash,
+  LineSide,
   ResolvedSeries,
 } from './line-chart-core-types.js';
 import type { LineDataOptions } from './line-chart-data.js';
@@ -81,6 +83,10 @@ export type WarLineChartSize = number | 'auto' | '100%';
 export type WarLineChartSeries = LineSeriesOptions;
 
 export type WarLineChartStroke = LineStroke;
+
+export type WarLineChartDash = LineDash;
+
+export type WarLineChartStrokeSide = LineSide;
 
 export type WarLineChartSeriesState = 'emphasis' | 'dimmed' | 'normal';
 
