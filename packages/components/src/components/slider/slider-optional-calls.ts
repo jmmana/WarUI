@@ -2,12 +2,16 @@ import { loadFeature } from '../../base/features.js';
 import type { SliderHost } from './slider-host.js';
 
 type Floating = typeof import('./features/floating.js');
+type Buttons = typeof import('./features/buttons.js');
 
 /* Calls into optional slider features: each does nothing until the feature has loaded. */
 
 /** Starts a hold-to-fill gesture. */
 export function handleStartHold(host: SliderHost, source: 'pointer' | 'keyboard', pointerId?: number, captureEl?: HTMLElement): void {
-  host.feature<typeof import('./features/hold.js')>('hold')?.handleStartHold(host, source, pointerId, captureEl);
+  const hold = host.feature<typeof import('./features/hold.js')>('hold');
+  if (hold) hold.handleStartHold(host, source, pointerId, captureEl);
+  // A press cannot be replayed; asking again makes the next one work after a failed load.
+  else void loadFeature(host, 'hold');
 }
 
 /** Cancels a running hold-to-fill gesture. */
@@ -105,4 +109,29 @@ export function syncMutedToMedia(host: SliderHost): void {
 /** Seeks the media element to a committed value. */
 export function handleCommitMediaSeek(host: SliderHost, timeSeconds: number): void {
   host.feature<typeof import('./features/media.js')>('media')?.handleCommitMediaSeek(host, timeSeconds);
+}
+
+/** Handles a click on the popover trigger, waiting for the popover code if needed. */
+export function handleTriggerClick(host: SliderHost): void {
+  handlePopoverCall(host, (floating) => {
+    if (host.isConnected && !host.disabled) floating.togglePopoverPanel(host);
+  });
+}
+
+/** Handles Escape inside the popover, waiting for the popover code if needed. */
+export function handlePopoverKey(host: SliderHost, event: KeyboardEvent): void {
+  if (event.key !== 'Escape') return;
+  handlePopoverCall(host, (floating) => floating.handlePopoverKeyDown(host, event));
+}
+
+/** Handles a click on a step button, waiting for the stepper code if needed. */
+export function handleStepClick(host: SliderHost, dir: -1 | 1): void {
+  const loaded = host.feature<Buttons>('buttons');
+  if (loaded) {
+    loaded.handleStepButtonClick(host, dir);
+    return;
+  }
+  void loadFeature<Buttons>(host, 'buttons').then((buttons) => {
+    if (buttons && host.isConnected) buttons.handleStepButtonClick(host, dir);
+  });
 }

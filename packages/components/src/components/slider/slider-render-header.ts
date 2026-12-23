@@ -10,6 +10,7 @@ import { renderEndIcon } from './slider-render-icons.js';
 import { getMediaIconName } from './slider-media-controls.js';
 import { getTestId } from './slider-reliability-ops.js';
 import { handleSlotChange } from './slider-shadow-dom.js';
+import { handleStepClick } from './slider-optional-calls.js';
 
 type Buttons = typeof import('./features/buttons.js');
 
@@ -178,7 +179,7 @@ function renderDecrementButton(host: SliderHost, core: CoreRenderContext) {
                 @pointerup=${() => host.feature<Buttons>('buttons')?.handleStepButtonPointerUp(host)}
                 @pointercancel=${() => host.feature<Buttons>('buttons')?.handleFinishButtonRepeat(host)}
                 @lostpointercapture=${() => host.feature<Buttons>('buttons')?.handleFinishButtonRepeat(host)}
-                @click=${() => host.feature<Buttons>('buttons')?.handleStepButtonClick(host, -1)}
+                @click=${() => handleStepClick(host, -1)}
               >
                 &minus;
               </button>`
@@ -202,7 +203,7 @@ function renderIncrementButton(host: SliderHost, core: CoreRenderContext) {
                 @pointerup=${() => host.feature<Buttons>('buttons')?.handleStepButtonPointerUp(host)}
                 @pointercancel=${() => host.feature<Buttons>('buttons')?.handleFinishButtonRepeat(host)}
                 @lostpointercapture=${() => host.feature<Buttons>('buttons')?.handleFinishButtonRepeat(host)}
-                @click=${() => host.feature<Buttons>('buttons')?.handleStepButtonClick(host, 1)}
+                @click=${() => handleStepClick(host, 1)}
               >
                 +
               </button>`
