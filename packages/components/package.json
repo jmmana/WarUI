@@ -57,6 +57,8 @@
     "./dist/components/**/full.js",
     "./dist/components/icon/icons/*.js",
     "./dist/components/avatar/avatar-group-leaf.js",
+    "./dist/components/color-picker/formats.js",
+    "./dist/components/color-picker/swatch-import.js",
     "./dist/components/chat/extras/*.js",
     "./dist/components/gauge/gauge-*.js",
     "./dist/ssr.js",
