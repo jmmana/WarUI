@@ -48,6 +48,11 @@ export interface WarPropertyConstraints {
   readonly maxLength?: number;
   /** Regular expression the whole text must match. */
   readonly pattern?: string;
+  /** Fewest and most items of an array. */
+  readonly minItems?: number;
+  readonly maxItems?: number;
+  /** No two items of an array may be equal. */
+  readonly uniqueItems?: boolean;
   /** Replaces the message; `{label}`, `{min}`, `{max}` and `{value}`. */
   readonly message?: string;
 }
@@ -80,6 +85,19 @@ export interface WarPropertyDescriptor {
   readonly type?: WarPropertyType | (string & {});
   readonly category?: string;
   readonly description?: string;
+  /** `markdown` reads bold, italic, code and links; the default is plain. */
+  readonly descriptionFormat?: 'plain' | 'markdown';
+  /** Like `properties`; also a list with `key`. */
+  readonly children?:
+    WarPropertyDescriptors | readonly WarPropertyDescriptorEntryLike[];
+  /** Text of the row of a nested object: `'{top} {left}'` or a function. */
+  readonly summary?: string | ((value: never) => string);
+  /** The row starts open. */
+  readonly expanded?: boolean;
+  /** Like `items`: the descriptor of each element of an array. */
+  readonly itemDescriptor?: WarPropertyDescriptor;
+  /** Name of each element: `'{name}'` or a function; else `[index]`. */
+  readonly itemLabel?: string | ((item: never, index: number) => string);
   /** Lower numbers come first; properties without it keep their order. */
   readonly order?: number;
   readonly readOnly?: boolean | ((object: object) => boolean);
@@ -139,6 +157,11 @@ export interface WarPropertyDescriptor {
   /** Overrides the grid's `bindingMode` for this property and its children. */
   readonly bindingMode?: WarPropertyBindingMode;
 }
+
+/** An entry of a `children` list. */
+export type WarPropertyDescriptorEntryLike = WarPropertyDescriptor & {
+  readonly key: string;
+};
 
 /** Descriptors by property key. */
 export type WarPropertyDescriptors = Readonly<

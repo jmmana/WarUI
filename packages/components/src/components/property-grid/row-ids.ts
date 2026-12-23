@@ -12,3 +12,7 @@ export const getLabelId = (row: PropertyRow): string => getId('label', row);
 
 /** Id of the reason why a row is read-only. */
 export const getReasonId = (row: PropertyRow): string => getId('reason', row);
+
+/** Id of the description of a row. */
+export const getDescriptionId = (row: PropertyRow): string =>
+  getId('about', row);

@@ -52,6 +52,11 @@ export type * from './property-grid-types.js';
  * @fires {CustomEvent<{category: string}>} war-category-collapsed - A category was closed.
  * @fires {CustomEvent<{sortMode: WarPropertySortMode}>} war-sort-mode-change - `sortMode` changed.
  * @fires {CustomEvent<{shown: string[], hidden: string[]}>} war-visibility-change - Properties appeared or went away.
+ * @fires {CustomEvent<{key: string}>} war-row-expanded - The user opened a nested row.
+ * @fires {CustomEvent<{key: string}>} war-row-collapsed - The user closed it.
+ * @fires {CustomEvent<{key: string, index: number, value: unknown}>} war-item-added - An item joined an array.
+ * @fires {CustomEvent<{key: string, index: number, value: unknown}>} war-item-removed - An item left an array.
+ * @fires {CustomEvent<{key: string, fromIndex: number, toIndex: number}>} war-item-moved - An item changed places.
  * @fires {CustomEvent<{keys: string[]}>} war-property-reset - `reset`, `resetProperty`, `resetAll` or a reset button put values back.
  * @fires {CustomEvent<{key: string, valid: boolean, messages: string[]}>} war-validation-change - A value was checked.
  * @fires {CustomEvent<{descriptors: WarPropertyResolvedDescriptor[]}>} war-descriptors-resolved - With `inferDescriptors`, the rows changed.

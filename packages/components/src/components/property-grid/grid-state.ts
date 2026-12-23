@@ -30,6 +30,8 @@ export interface GridState {
   readonly closed: Set<string>;
   /** Ids of open objects and arrays. */
   readonly open: Set<string>;
+  /** Rows whose `expanded` was applied. */
+  readonly initial: Set<string>;
   /** Id of the row that takes the tab stop. */
   active: string;
   /** Id of a row to focus after the next render. */
@@ -127,6 +129,7 @@ function createState(): GridState {
     visibility: new Map(),
     order: [],
     resolved: new Map(),
+    initial: new Set(),
     validity: new Map(),
     told: { pending: false, dirty: false, history: '0,0' },
   };
@@ -180,6 +183,7 @@ function applyTargets(
   state.busy.clear();
   state.visibility.clear();
   state.resolved.clear();
+  state.initial.clear();
   state.validity.clear();
 }
 

@@ -71,6 +71,38 @@ export const rowStyles = css`
   [part~='hidden'] {
     opacity: 0.6;
   }
+  .tip {
+    display: none;
+    position: fixed;
+    inset: auto;
+    max-inline-size: min(20rem, 90vw);
+    margin: 0;
+    padding: var(--war-space-2, 0.5rem);
+    border: 1px solid var(--war-color-outline, currentColor);
+    border-radius: var(--war-radius-sm, 0.25rem);
+    background: var(--war-color-surface);
+    color: var(--war-color-on-surface);
+    white-space: normal;
+  }
+  .tip[data-open] {
+    display: block;
+  }
+  .split {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .split > .scroller {
+    flex: 3 1 16rem;
+    min-inline-size: 0;
+  }
+  .split > [part='description'] {
+    flex: 1 1 10rem;
+  }
+  [part='description'] {
+    max-block-size: 10rem;
+    overflow: auto;
+  }
   .lock,
   .badge {
     flex: none;

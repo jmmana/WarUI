@@ -14,9 +14,8 @@ export const getRowType = (
 ): string => {
   if (value instanceof Map && host.collections?.map !== false) return 'map';
   if (value instanceof Set && host.collections?.set !== false) return 'set';
-  // Asking for inference makes reading texts as colours or dates opt-in.
-  const semantic =
-    host.inferDescriptors !== true || host.inferenceRules?.semanticStrings;
+  // Reading texts as colours or dates is asked for.
+  const semantic = host.inferenceRules?.semanticStrings;
   return isOpaque(value)
     ? 'opaque'
     : resolveType(descriptor, value, Boolean(semantic));

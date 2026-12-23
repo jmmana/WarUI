@@ -14,7 +14,7 @@ const example: Example = {
   description:
     'Without descriptors the grid reads each value: text, number, boolean, date, array or object. Reading texts as colours (#abc, #aabbcc) or dates (YYYY-MM-DD) is asked for.',
   expectedBehavior:
-    'Each value gets an editor and functions are left out. Below the depth limit, values show as summaries. The panel lists the resolved descriptors.',
+    'Each value gets an editor. Below the depth limit, values show as summaries. The panel lists the resolved descriptors.',
   element: 'war-property-grid',
   status: 'stable',
   controls: [
