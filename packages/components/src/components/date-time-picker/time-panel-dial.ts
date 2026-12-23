@@ -30,7 +30,7 @@ export class TimePanelDial extends TimePanelColumnKeys {
   }
 
 
-  protected readonly down = (event: PointerEvent): void => {
+  protected readonly down = (): void => {
     const o = this.host.options();
     if (!o.clockDrag || this.host.locked()) return;
     this.dragging = true;
