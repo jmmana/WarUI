@@ -70,6 +70,15 @@ type NativeElement = HTMLElement & {
   submitBlockingSeverities?: readonly WarFormSeverity[] | undefined;
   confirmWarnings?: boolean | undefined;
   validationStrategy?: 'firstError' | 'all' | undefined;
+  debounceMs?: number | undefined;
+  flushOnBlur?: boolean | undefined;
+  validationMode?:
+    | 'eager'
+    | 'lazy'
+    | 'onTouched'
+    | 'afterSubmit'
+    | 'lazyThenEager'
+    | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -143,6 +152,11 @@ export class WarForm {
   >();
   readonly confirmWarnings = input<boolean | undefined>();
   readonly validationStrategy = input<'firstError' | 'all' | undefined>();
+  readonly debounceMs = input<number | undefined>();
+  readonly flushOnBlur = input<boolean | undefined>();
+  readonly validationMode = input<
+    'eager' | 'lazy' | 'onTouched' | 'afterSubmit' | 'lazyThenEager' | undefined
+  >();
   readonly submitDisabled = input<boolean | undefined>();
   readonly validateDisabled = input<boolean | undefined>();
   readonly defaultTimeoutMs = input<number | undefined>();
@@ -219,6 +233,9 @@ export class WarForm {
       );
       syncProp(control, 'confirmWarnings', this.confirmWarnings());
       syncProp(control, 'validationStrategy', this.validationStrategy());
+      syncProp(control, 'debounceMs', this.debounceMs());
+      syncProp(control, 'flushOnBlur', this.flushOnBlur());
+      syncProp(control, 'validationMode', this.validationMode());
       syncProp(control, 'submitDisabled', this.submitDisabled());
       syncProp(control, 'validateDisabled', this.validateDisabled());
       syncProp(control, 'defaultTimeoutMs', this.defaultTimeoutMs());

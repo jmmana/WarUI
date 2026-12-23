@@ -9,6 +9,7 @@ import { WarUIConfig } from '../../base/war-ui-config.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { renderAccess } from './form-access.js';
 import { FormChecks } from './form-checks.js';
+import { applyMode, watchMode } from './form-modes.js';
 import { setFieldTouched } from './form-rule-run.js';
 import { renderRuleHint, renderRuleMarks } from './form-rule-marks.js';
 import { createFormCopy, isSameFormData } from './form-data.js';
@@ -78,13 +79,14 @@ export class FormController implements ReactiveController {
     this.calls = createFormCalls(this);
     this.live = new LiveRegionController(host, { politeness: 'assertive' });
     this.polite = new LiveRegionController(host);
+    watchMode(this);
   }
-
   hostConnected(): void {
     if (this.#stop || typeof MutationObserver === 'undefined') return;
     this.#stop = createFormListeners(this);
     if (!this.#isRebased) this.rebase();
     else this.scan();
+    applyMode(this);
   }
 
   hostDisconnected(): void {

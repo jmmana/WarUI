@@ -1,4 +1,5 @@
 /** `subscribeField()`: tells about one field, and only about the parts asked for. */
+import { isShown } from './form-modes.js';
 import type { FormController } from './form-controller.js';
 import { isLoadingDefault } from './form-async-default.js';
 import { createFormCopy, isSameFormData } from './form-data.js';
@@ -56,6 +57,7 @@ export function getFieldSubscription(
       checks.errors[path] ?? [],
     )[0],
     invalid: Object.hasOwn(checks.errors, path),
+    showErrors: isShown(form) && Object.hasOwn(checks.errors, path),
     warnings: checks.notes.get(path, 'warning'),
     infos: checks.notes.get(path, 'info'),
   };

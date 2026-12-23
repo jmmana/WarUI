@@ -62,7 +62,7 @@ export function applyFormMethods(prototype: object): void {
         stop?.();
       };
     };
-  for (const name of 'isDirty isPristine isTouched isUntouched dirtyFields touchedFields'.split(
+  for (const name of 'isDirty isPristine isTouched isUntouched dirtyFields touchedFields submitCount'.split(
     ' ',
   ))
     Object.defineProperty(target, name, {

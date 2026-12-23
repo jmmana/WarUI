@@ -145,4 +145,27 @@ describe('FORM-A03 rule examples', () => {
       .click();
     expect(first.querySelectorAll('li')[2]!.textContent).toContain('digit');
   });
+
+  it('F10 checks once after the typing pauses', async () => {
+    const target = await render('FORM-A03-F10', { debounceMs: 50 });
+    const runs = () => target.querySelector('[data-runs]')!.textContent;
+    for (const text of ['a', 'ab']) await type(target, 'username', text);
+    expect(runs()).toBe('0');
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(runs()).toBe('1');
+    expect(getError(target, 'username')).toBe('Use 3 letters or more.');
+  });
+
+  it('F11 keeps messages back until the first submit', async () => {
+    const target = await render('FORM-A03-F11');
+    const form = target.querySelector('war-form')!;
+    await type(target, 'name', '');
+    expect(target.querySelector('[data-war-error]')).toBeNull();
+    expect(form.valid).toBe(false);
+    target.querySelector('form')!.requestSubmit();
+    await wait();
+    await wait();
+    expect(form.submitCount).toBe(1);
+    expect(target.querySelectorAll('[data-war-error]').length).toBe(4);
+  });
 });

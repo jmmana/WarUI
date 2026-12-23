@@ -68,6 +68,15 @@ type NativeElement = HTMLElement & {
   submitBlockingSeverities?: readonly WarFormSeverity[] | undefined;
   confirmWarnings?: boolean | undefined;
   validationStrategy?: 'firstError' | 'all' | undefined;
+  debounceMs?: number | undefined;
+  flushOnBlur?: boolean | undefined;
+  validationMode?:
+    | 'eager'
+    | 'lazy'
+    | 'onTouched'
+    | 'afterSubmit'
+    | 'lazyThenEager'
+    | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -154,6 +163,18 @@ export const WarForm = defineComponent({
     confirmWarnings: { type: null as unknown as PropType<boolean | undefined> },
     validationStrategy: {
       type: null as unknown as PropType<'firstError' | 'all' | undefined>,
+    },
+    debounceMs: { type: null as unknown as PropType<number | undefined> },
+    flushOnBlur: { type: null as unknown as PropType<boolean | undefined> },
+    validationMode: {
+      type: null as unknown as PropType<
+        | 'eager'
+        | 'lazy'
+        | 'onTouched'
+        | 'afterSubmit'
+        | 'lazyThenEager'
+        | undefined
+      >,
     },
     submitDisabled: { type: null as unknown as PropType<boolean | undefined> },
     validateDisabled: {
@@ -257,6 +278,9 @@ export const WarForm = defineComponent({
         );
         syncProp(node, 'confirmWarnings', props.confirmWarnings);
         syncProp(node, 'validationStrategy', props.validationStrategy);
+        syncProp(node, 'debounceMs', props.debounceMs);
+        syncProp(node, 'flushOnBlur', props.flushOnBlur);
+        syncProp(node, 'validationMode', props.validationMode);
         syncProp(node, 'submitDisabled', props.submitDisabled);
         syncProp(node, 'validateDisabled', props.validateDisabled);
         syncProp(node, 'defaultTimeoutMs', props.defaultTimeoutMs);

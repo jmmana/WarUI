@@ -1,4 +1,5 @@
 /** Writing from code: values, batches, resets, new starting points and snapshots. */
+import { applyMode } from './form-modes.js';
 import { renderRuleHint } from './form-rule-marks.js';
 import { devWarn } from '../../base/dev-warn.js';
 import type { FormController } from './form-controller.js';
@@ -163,6 +164,7 @@ export class FormWrites {
     restoreKept?.();
     form.checks.clear();
     form.submission.submitCount = 0;
+    applyMode(form);
     this.renderAll();
     const isSame =
       isSameFormData(before.values, form.values.current) &&

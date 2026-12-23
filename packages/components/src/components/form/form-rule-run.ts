@@ -1,5 +1,8 @@
 /** What a run of checks needs for the rules, and what it tells when it ends. */
 import { loadFeature } from '../../base/features.js';
+import { getDisabledPaths } from './form-access.js';
+import type { Run } from './form-runs.js';
+import { getModeTrigger } from './form-modes.js';
 import type { FormController } from './form-controller.js';
 import { parseCanonicalPath } from './form-path.js';
 import { getFieldResults } from './form-results.js';
@@ -14,7 +17,7 @@ import type { WarForm } from './war-form.js';
 import type { FormCheck } from './form-validation.js';
 
 /** What the checks need to run the rules of a form. */
-export function getRuleInput(
+function getRuleInput(
   form: FormController,
   results: Map<string, WarFormResult>,
   isAutomatic: boolean,
@@ -37,6 +40,37 @@ export function getRuleInput(
   };
 }
 
+/** Everything one run of checks reads. */
+export function createFormCheck(
+  form: FormController,
+  run: Run,
+  schema: WarStandardSchema | undefined,
+  results: Map<string, WarFormResult>,
+): FormCheck {
+  const { host } = form;
+  const check = {
+    groups: form.groups,
+    paths: run.paths,
+    skipped: host.validateDisabled
+      ? form.values.detached
+      : new Set([...form.values.detached, ...getDisabledPaths(form)]),
+    isDisabledChecked: host.validateDisabled === true,
+    values: form.getValues(),
+    validators: host.validators,
+    validate: host.validate,
+    schema,
+    text: form.text,
+    messages: host.messages,
+    signal: run.abort.signal,
+    ...getRuleInput(
+      form,
+      results,
+      run.cause!.reason === 'change' || run.cause!.reason === 'blur',
+    ),
+  };
+  return check;
+}
+
 /** True when a path has a validator or built-in rules. */
 export const hasRules = (form: FormController, path: string): boolean =>
   Object.hasOwn(form.host.validators, path) ||
@@ -47,7 +81,9 @@ export const getTrigger = (
   form: FormController,
   path: string,
 ): WarFormValidateOn | undefined =>
-  form.values.getRule(path)?.validateOn ?? form.host.validateOn;
+  form.values.getRule(path)?.validateOn ??
+  getModeTrigger(form, path) ??
+  form.host.validateOn;
 
 /** Marks a field touched or not; a touched one is checked when checks run on blur. */
 export function setFieldTouched(
@@ -57,11 +93,14 @@ export function setFieldTouched(
 ): void {
   const path = parseCanonicalPath(name);
   if (!path) return;
+  // Read before the field counts as left: `onTouched` changes with it.
+  const trigger = getTrigger(form, path);
   if (isTouched) form.values.touched.add(path);
   else form.values.touched.delete(path);
   form.syncState();
-  if (isTouched && getTrigger(form, path) === 'blur')
-    form.checks.handleBlur(path);
+  if (!isTouched) return;
+  if (form.host.flushOnBlur !== false) form.checks.debounce.flush(path);
+  if (trigger === 'blur') form.checks.handleBlur(path);
 }
 
 /** What a change of `path` checks again: the field itself only when its trigger says so. */

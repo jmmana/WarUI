@@ -1,5 +1,4 @@
 /** When to check what, which answers are stale, and the messages in force. */
-import { getDisabledPaths } from './form-access.js';
 import { isThenable } from '../../functions/misc/is-thenable.js';
 import type { FormController } from './form-controller.js';
 import {
@@ -10,16 +9,17 @@ import {
 import {
   emitFieldsValidated,
   getChangePaths,
-  getRuleInput,
+  createFormCheck,
   hasRules,
   loadSchema,
   type RunCause,
 } from './form-rule-run.js';
-import { getFormPathValue } from './form-path.js';
 import type { WarFormResult } from './form-rule-types.js';
 import { computeFormErrors, type FormCheck } from './form-validation.js';
 import { FormNotes } from './form-notes.js';
 import { createRun, type Run } from './form-runs.js';
+import { isShown } from './form-modes.js';
+import { FormDebounce, readFieldText } from './form-timing.js';
 import type { WarFormErrors, WarStandardSchema } from './form-types.js';
 
 const getErrorKey = (path: string, list: readonly string[]): string =>
@@ -40,6 +40,9 @@ export class FormChecks {
   readonly results = new Map<string, WarFormResult>();
   pending = 0;
   readonly notes = new FormNotes();
+  readonly debounce = new FormDebounce();
+  /** Fields that have shown an error, for `lazyThenEager`. */
+  readonly wrong = new Set<string>();
 
   constructor(readonly form: FormController) {}
 
@@ -67,6 +70,7 @@ export class FormChecks {
   /** Moves every message to the new path of its field; undefined drops it. */
   move(getPath: (path: string) => string | undefined): void {
     this.abort();
+    this.debounce.cancel();
     this.#found = getMovedErrors(this.#found, getPath);
     this.#server = getMovedErrors(this.#server, getPath);
     this.notes.move(getPath);
@@ -83,6 +87,9 @@ export class FormChecks {
 
   clear(): void {
     this.abort();
+    this.debounce.cancel();
+    this.wrong.clear();
+    this.debounce.seen.clear();
     this.#found = {};
     this.#server = {};
     this.#unread = {};
@@ -110,6 +117,9 @@ export class FormChecks {
       ...this.#found,
       ...this.notes.found,
     });
+    this.debounce.holdTyped(this.form, path, paths, (only) =>
+      this.run(only, { reason: 'change', source: path }),
+    );
     if (paths.size)
       return Promise.resolve(
         this.run(paths, { reason: 'change', source: path }),
@@ -123,8 +133,7 @@ export class FormChecks {
 
   /** A field was left: checks it, unless it is as when it was last left. */
   handleBlur(path: string): void {
-    const value = getFormPathValue(this.form.values.current, path);
-    const seen = JSON.stringify(value);
+    const seen = readFieldText(this.form, path);
     if (this.#checked.has(path) && this.#left.get(path) === seen) return;
     this.#left.set(path, seen);
     void this.run(new Set([path]), { reason: 'blur' });
@@ -143,6 +152,7 @@ export class FormChecks {
     paths?: ReadonlySet<string>,
     cause?: RunCause,
   ): boolean | Promise<boolean> {
+    this.debounce.cancel(paths);
     const run = createRun(this.#runs, paths);
     run.cause = cause ?? {
       reason: this.form.submission.isChecking ? 'submit' : 'manual',
@@ -174,30 +184,7 @@ export class FormChecks {
     run: Run,
     schema: WarStandardSchema | undefined,
   ): boolean | Promise<boolean> {
-    const { host } = this.form;
-    const check = {
-      groups: this.form.groups,
-      paths: run.paths,
-      skipped: host.validateDisabled
-        ? this.form.values.detached
-        : new Set([
-            ...this.form.values.detached,
-            ...getDisabledPaths(this.form),
-          ]),
-      isDisabledChecked: host.validateDisabled === true,
-      values: this.form.getValues(),
-      validators: host.validators,
-      validate: host.validate,
-      schema,
-      text: this.form.text,
-      messages: host.messages,
-      signal: run.abort.signal,
-      ...getRuleInput(
-        this.form,
-        this.results,
-        run.cause!.reason === 'change' || run.cause!.reason === 'blur',
-      ),
-    };
+    const check = createFormCheck(this.form, run, schema, this.results);
     const result = computeFormErrors(check);
     if (!isThenable(result)) return this.#apply(run, result, check);
     this.#setPending(1);
@@ -228,6 +215,10 @@ export class FormChecks {
         delete this.#found[path];
         if (Object.hasOwn(errors, path)) this.#found[path] = errors[path]!;
       }
+    for (const path of paths ?? this.form.groups.map((group) => group.path)) {
+      this.debounce.seen.set(path, readFieldText(this.form, path));
+      if (Object.hasOwn(errors, path)) this.wrong.add(path);
+    }
     emitFieldsValidated(this.form, this.results, paths, errors, run.cause!);
     this.#emitAnnouncement(errors);
     void this.#renderView();
@@ -237,7 +228,7 @@ export class FormChecks {
 
   /** Outside a submit, a new message is read once. */
   #emitAnnouncement(errors: WarFormErrors): void {
-    if (this.form.submission.isChecking) return;
+    if (this.form.submission.isChecking || !isShown(this.form)) return;
     const first = Object.entries(errors).find(
       ([path]) => !this.#shown.has(getErrorKey(path, errors[path]!)),
     );
@@ -252,6 +243,11 @@ export class FormChecks {
   #announceLater: WarFormErrors | undefined;
   #shown = new Set<string>();
   #view: typeof import('./features/errors.js') | undefined;
+
+  /** Draws again, after what may show has changed. */
+  refresh(): void {
+    void this.#renderView();
+  }
 
   /** Shows the messages, loading the display the first time there is one. */
   async #renderView(): Promise<void> {
@@ -269,9 +265,10 @@ export class FormChecks {
   paint(): void {
     if (!this.#view || this.#isPainting) return;
     this.#isPainting = true;
-    const errors = this.errors;
+    const isVisible = isShown(this.form);
+    const errors = isVisible ? this.errors : {};
     this.#view.renderFieldErrors(this.form, errors);
-    this.#view.renderNotes(this.form, this.notes.found);
+    this.#view.renderNotes(this.form, isVisible ? this.notes.found : {});
     this.#shown = new Set(
       Object.entries(errors).map(([path, list]) => getErrorKey(path, list)),
     );

@@ -71,6 +71,15 @@ type NativeElement = HTMLElement & {
   submitBlockingSeverities?: readonly WarFormSeverity[] | undefined;
   confirmWarnings?: boolean | undefined;
   validationStrategy?: 'firstError' | 'all' | undefined;
+  debounceMs?: number | undefined;
+  flushOnBlur?: boolean | undefined;
+  validationMode?:
+    | 'eager'
+    | 'lazy'
+    | 'onTouched'
+    | 'afterSubmit'
+    | 'lazyThenEager'
+    | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -116,6 +125,9 @@ export interface WarFormProps extends Omit<
   | 'submitBlockingSeverities'
   | 'confirmWarnings'
   | 'validationStrategy'
+  | 'debounceMs'
+  | 'flushOnBlur'
+  | 'validationMode'
   | 'submitDisabled'
   | 'validateDisabled'
   | 'defaultTimeoutMs'
@@ -168,6 +180,15 @@ export interface WarFormProps extends Omit<
   submitBlockingSeverities?: readonly WarFormSeverity[] | undefined;
   confirmWarnings?: boolean | undefined;
   validationStrategy?: 'firstError' | 'all' | undefined;
+  debounceMs?: number | undefined;
+  flushOnBlur?: boolean | undefined;
+  validationMode?:
+    | 'eager'
+    | 'lazy'
+    | 'onTouched'
+    | 'afterSubmit'
+    | 'lazyThenEager'
+    | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -228,6 +249,9 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     submitBlockingSeverities,
     confirmWarnings,
     validationStrategy,
+    debounceMs,
+    flushOnBlur,
+    validationMode,
     submitDisabled,
     validateDisabled,
     defaultTimeoutMs,
@@ -286,6 +310,9 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     syncProp(node, 'submitBlockingSeverities', submitBlockingSeverities);
     syncProp(node, 'confirmWarnings', confirmWarnings);
     syncProp(node, 'validationStrategy', validationStrategy);
+    syncProp(node, 'debounceMs', debounceMs);
+    syncProp(node, 'flushOnBlur', flushOnBlur);
+    syncProp(node, 'validationMode', validationMode);
     syncProp(node, 'submitDisabled', submitDisabled);
     syncProp(node, 'validateDisabled', validateDisabled);
     syncProp(node, 'defaultTimeoutMs', defaultTimeoutMs);

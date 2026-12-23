@@ -65,6 +65,15 @@ export abstract class WarFormOptions<
   declare confirmWarnings?: boolean;
   /** `firstError` (default) or `all`; `fields[path].validationStrategy` wins. */
   declare validationStrategy?: 'firstError' | 'all';
+  /** Checks a field after its typing pauses this long, in ms; 0 by default. */
+  declare debounceMs?: number;
+  /** False lets a pause run on when the field is left. */
+  declare flushOnBlur?: boolean;
+  /** When fields are checked and their messages shown; see `form-modes.ts`. */
+  declare validationMode?:
+    'eager' | 'lazy' | 'onTouched' | 'afterSubmit' | 'lazyThenEager';
+  /** Times a submit was asked for since the last reset. */
+  declare readonly submitCount: number;
   /** Sends disabled fields too. */
   declare submitDisabled?: boolean;
   /** Checks disabled fields too. */
