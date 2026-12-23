@@ -33,6 +33,7 @@ const DRAWN: Readonly<Record<string, (host: DataViewHost) => boolean>> = {
     !!(host.theme || host.locale || host.messages || host.formatting || host.indexBar || host.a11y) ||
     host.rowColumns.some((column) => !!column.format),
   editing: (host) => !!host.editing || !!host.reorderable,
+  paging: (host) => !!host.paging,
   localGroups: (host) => !!host.groupBy && !host.grouped,
   state: (host) => !!host.stateOptions,
   selection: (host) =>

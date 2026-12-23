@@ -74,6 +74,10 @@ export class WarDataView extends DataViewRenderBase {
       props: { editing: undefined, reorderable: undefined },
       load: () => import('./features/editing.js'),
     },
+    paging: {
+      props: { paging: undefined, scrollRestoration: undefined },
+      load: () => import('./features/paging.js'),
+    },
     localGroups: {
       props: { groupBy: undefined },
       load: () => import('./features/local-groups.js'),

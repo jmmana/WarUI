@@ -10,6 +10,7 @@ import * as layoutSwitcher from './features/layout-switcher.js';
 import * as presets from './features/presets.js';
 import * as a11y from './features/a11y.js';
 import * as query from './features/query.js';
+import * as paging from './features/paging.js';
 import * as look from './features/look.js';
 import * as selection from './features/selection.js';
 import * as editing from './features/editing.js';
@@ -33,6 +34,7 @@ provideFeatures(WarDataView, {
   presets,
   a11y,
   query,
+  paging,
   look,
   selection,
   editing,

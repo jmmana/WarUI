@@ -2,7 +2,7 @@ import type { DataViewHost } from './data-view-host.js';
 import type { WarDataViewPageInfo } from './paging.js';
 import { dataViewFeatures as F } from './features.js';
 import { applySelectionCall } from './data-view-selection-calls.js';
-import { applyFeatureCall } from './data-view-feature-calls.js';
+import { applyFeatureCall, loadFeatureAnswer } from './data-view-feature-calls.js';
 import { handleMethod } from './data-view-forward.js';
 import type { WarDataViewKey } from './types.js';
 import type { WarDataViewScrollToItemOptions } from './scrolltokey.js';
@@ -22,7 +22,7 @@ export function scrollToItemKey(
   key: WarDataViewKey,
   options?: WarDataViewScrollToItemOptions,
 ): Promise<void> {
-  return F.scrollToItemKey?.(host as never, key, options) ?? Promise.resolve();
+  return loadFeatureAnswer(host, 'paging', () => F.scrollToItemKey?.(host as never, key, options), undefined);
 }
 /** Executes getScrollState for WarDataView. */
 export function getScrollState(
@@ -35,7 +35,7 @@ export function restoreScrollState(
   host: DataViewHost,
   state: WarDataViewScrollState,
 ): boolean {
-  return F.restoreScrollState?.(host, state) ?? false;
+  return applyFeatureCall(host, 'paging', () => F.restoreScrollState?.(host, state), false);
 }
 /** Executes remeasure for WarDataView. */
 export function remeasure(host: DataViewHost): void {
