@@ -205,13 +205,15 @@ function renderBand(
   c: FillContext,
 ) {
   const e = bandOf(host, s, b);
-  const gap = s.missing;
+  // `missing: 'zero'` leaves a band broken, as in 2.0.0; `gapMode` fills it.
+  const gap = s.def?.gapMode ?? (s.missing === 'zero' ? 'break' : s.missing);
   const fill = (values: (number | null)[]) =>
     c.mk(gap === 'zero' ? values.map((v) => v ?? 0) : values);
   const [high, low] = getDrawnEdges(s, fill(e.high), fill(e.low));
   const top = getExtendedEdge(s, high);
   const bottom = getExtendedEdge(s, low);
-  const curve = { tension: s.tension, clamp: s.clamp };
+  // Edges of `band` ignore the tension of the line, as in 2.0.0.
+  const curve = s.def?.['band'] ? {} : { tension: s.tension, clamp: s.clamp };
   const d = areaPath(top, bottom, s.curve, gap === 'connect', curve);
   const color =
     b.color ?? s.explicitColor ?? `var(--war-line-band-color, ${s.color})`;

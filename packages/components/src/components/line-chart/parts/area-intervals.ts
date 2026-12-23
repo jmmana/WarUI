@@ -41,6 +41,7 @@ export function getIntervalBands(s: ResolvedSeries): LineBand[] {
   const [widest, narrowest] = s.def!.intervalOpacityScale ?? [0.12, 0.45];
   const last = Math.max(1, levels.length - 1);
   const bands = levels.map(({ level }, i): LineBand => ({
+    isSwapping: true,
     low: level.lowKey,
     high: level.highKey,
     label: level.label ?? `${level.lowKey} – ${level.highKey}`,

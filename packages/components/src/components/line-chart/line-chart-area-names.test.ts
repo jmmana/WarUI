@@ -64,7 +64,10 @@ describe('A04 acceptance', () => {
   it('LINE-A04-F06 and F07 draw solid what they cannot draw', async () => {
     const c = await mount({
       series: [
-        { yField: 'w', area: { gradient: { stops: [{ offset: 0 }] } } },
+        {
+          yField: 'w',
+          area: { gradient: { units: 'series', stops: [{ offset: 0 }] } },
+        },
         { yField: 'v', area: { pattern: { custom: '<script>' } } },
       ],
     });
@@ -169,9 +172,11 @@ describe('A04 acceptance', () => {
     ]);
   });
 
-  it('LINE-A04-F15 a gap in a filled series reads "No data"', async () => {
-    const c = await mount({ series: [{ yField: 'v', area: true }] });
-    expect(cells(c)[2]).toBe('No data');
+  it('LINE-A04-F15 a gap keeps the 2.0.0 dash, or the placeholder', async () => {
+    const series = [{ yField: 'v', area: true }];
+    expect(cells(await mount({ series }))[2]).toBe('—');
+    const named = await mount({ series, tooltip: { placeholder: 'No data' } });
+    expect(cells(named)[2]).toBe('No data');
   });
 
   it('LINE-A04-F19 plot.fillLayer puts the grid over the fills', async () => {
@@ -212,7 +217,7 @@ describe('A04 acceptance', () => {
       p.getAttribute('fill'),
     );
     expect(token).toContain('--war-line-area-color-1');
-    expect(own).toBe('var(--war-color-info)');
+    expect(own).toBe('var(--war-linechart-area-2, var(--war-color-info))');
   });
 
   it('LINE-A04-F25 minmax keeps the extremes of a column', async () => {

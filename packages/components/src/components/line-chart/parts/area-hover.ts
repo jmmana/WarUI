@@ -42,9 +42,9 @@ function getBandPayload(
 
 /** `mean ± 2σ`, for a band computed or spread around a centre. */
 function getFormula(s: ResolvedSeries): string {
-  const band = s.bands.find((b) => b.compute || b.spread);
+  const band = s.bands.find((b) => b.compute);
   if (!band || band.compute?.lowerSpreadKey) return '';
-  const k = band.compute?.multiplier ?? band.k ?? 1;
+  const k = band.compute!.multiplier ?? 1;
   return ` [${band.compute?.centerKey ?? s.name} ± ${k === 1 ? '' : k}σ]`;
 }
 
@@ -57,10 +57,10 @@ function getOwnText(
 ): string {
   const text = s.format
     ? s.format(value)
-    : s.precision !== undefined || s.unit
+    : !s.bands.length && (s.precision !== undefined || s.unit)
       ? `${value.toFixed(s.precision ?? 0)}${s.unit ? ` ${s.unit}` : ''}`
       : write(value);
-  const threshold = s.area?.threshold;
+  const threshold = s.area?.isSided && s.area.threshold;
   if (typeof threshold !== 'object' || value === threshold.value) return text;
   const key = value > threshold.value ? 'lineChartAbove' : 'lineChartBelow';
   return chart.localize.message(key, { value: text });
@@ -74,10 +74,10 @@ export function getBandText(
   write: (value: number) => string,
   placeholder: string,
 ): string {
-  const gap =
-    chart.tooltip?.placeholder ?? chart.localize.message('lineChartNoData');
   if (!s.bands.length)
-    return point.raw === null ? gap : getOwnText(chart, s, point.raw, write);
+    return point.raw === null
+      ? placeholder
+      : getOwnText(chart, s, point.raw, write);
   const payload = getBandPayload(s, point.index, point.category);
   const format = chart.tooltip?.bandFormat;
   if (format) {

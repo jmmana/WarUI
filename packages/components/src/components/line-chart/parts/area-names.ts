@@ -63,14 +63,16 @@ function getArea(
       above: a.aboveColor ?? 'var(--war-color-success)',
       below: a.belowColor ?? 'var(--war-color-danger)',
     };
-  if (typeof a.threshold === 'number')
+  if (typeof a.threshold === 'number') {
     a.threshold = {
       value: a.threshold,
       above: a.positiveColor ?? 'var(--war-color-success)',
       below: a.negativeColor ?? 'var(--war-color-danger)',
     };
-  // Each side of a threshold closes at the threshold.
-  if (typeof a.threshold === 'object') a.baseline ??= a.threshold.value;
+    // Each side of a number threshold closes at the threshold.
+    a.baseline ??= a.threshold.value;
+    a.isSided = true;
+  }
   return a;
 }
 
@@ -101,6 +103,7 @@ function applyRange(s: ResolvedSeries): void {
   const own = (s.def?.['band'] ?? {}) as LineBand;
   s.bands = [
     {
+      isSwapping: true,
       low: s.def?.lowKey ?? 'low',
       high: s.def?.highKey ?? 'high',
       strokeLow: own.strokeLow,

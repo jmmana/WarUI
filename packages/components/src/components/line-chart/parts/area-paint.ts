@@ -22,7 +22,7 @@ export interface PaintContext {
 
 const SHAPES: Record<string, (s: number, w: number, c: string) => unknown> = {
   dots: (s, _, c) =>
-    svg`<circle cx=${s / 2} cy=${s / 2} r=${s / 5} fill=${c}></circle>`,
+    svg`<circle cx=${s / 2} cy=${s / 2} r=${(s * 3) / 16} fill=${c}></circle>`,
   lines: (s, w, c) =>
     svg`<path d=${`M0 ${s / 2}H${s}`} stroke=${c} stroke-width=${w}></path>`,
   vertical: (s, w, c) =>
@@ -53,42 +53,33 @@ function renderPattern(id: string, given: LinePattern, fill: string) {
 
 type Stop = NonNullable<LineGradient['stops']>[number];
 
-/** The stops of a gradient: given ones sorted, or two from `from` and `to`. */
+/**
+ * The stops of a gradient: given ones, or two from `from` and `to`. With
+ * `units` they are sorted by offset or value; without, drawn as in 2.0.0.
+ */
 function getStops(g: LineGradient, fill: string, c: PaintContext): Stop[] {
-  const count = g.stops?.length ?? 0;
-  if (count >= 2 && count <= 16) {
-    const isValue = g.units === 'value';
-    return g
-      .stops!.map((stop) => ({
-        ...stop,
-        offset: isValue
-          ? (c.at(stop.value ?? 0) - c.top) / c.ph
-          : (stop.offset ?? 0),
-      }))
-      .sort((a, b) => a.offset - b.offset);
-  }
-  return [
-    { offset: 0, color: g.from ?? fill, opacity: g.fromOpacity ?? 0.7 },
-    {
-      offset: 1,
-      color: g.to ?? fill,
-      opacity: g.toOpacity ?? 0,
-    },
-  ];
+  if (!g.stops)
+    return [
+      { offset: 0, color: g.from ?? fill, opacity: g.fromOpacity ?? 0.7 },
+      { offset: 1, color: g.to ?? fill, opacity: g.toOpacity ?? 0 },
+    ];
+  if (!g.units) return g.stops;
+  const isValue = g.units === 'value';
+  return g.stops
+    .map((stop) => ({
+      ...stop,
+      offset: isValue
+        ? (c.at(stop.value ?? 0) - c.top) / c.ph
+        : (stop.offset ?? 0),
+    }))
+    .sort((a, b) => a.offset - b.offset);
 }
 
 /**
  * The line a gradient runs along: across the fill itself (`series`), the plot
- * (`plot`) or at the heights of its values (`value`). The angle is clockwise
- * from bottom to top.
+ * (`plot`) or at the heights of its values (`value`).
  */
 function getVector(g: LineGradient, c: PaintContext) {
-  const turn = ((g.angle ?? 180) * Math.PI) / 180;
-  const dx = Math.sin(turn) / 2;
-  // On a reversed axis the baseline is at the other end.
-  const dy = (-Math.cos(turn) / 2) * (c.dom.reverse ? -1 : 1);
-  const round = (v: number) => Math.round(v * 1000) / 1000;
-  const [x1, y1, x2, y2] = [0.5 - dx, 0.5 - dy, 0.5 + dx, 0.5 + dy].map(round);
   if (g.units === 'value')
     return {
       units: 'userSpaceOnUse',
@@ -97,14 +88,22 @@ function getVector(g: LineGradient, c: PaintContext) {
       x2: 0,
       y2: c.top + c.ph,
     };
+  // 90 by default without `units`, as published; 0 is bottom to top with them.
+  const degrees = g.units ? 180 - (g.angle ?? 180) : (g.angle ?? 90) - 90;
+  const turn = (degrees * Math.PI) / 180;
+  const x2 = 0.5 + Math.sin(turn) / 2;
+  let y2 = 0.5 + Math.cos(turn) / 2;
+  // On a reversed axis the baseline is at the other end.
+  if (c.dom.reverse) y2 = 1 - y2;
+  const [x1, y1] = [1 - x2, 1 - y2];
   if (g.units !== 'plot') return { units: 'objectBoundingBox', x1, y1, x2, y2 };
   const [left, width] = [c.left ?? 0, c.pw ?? 0];
   return {
     units: 'userSpaceOnUse',
-    x1: left + x1! * width,
-    y1: c.top + y1! * c.ph,
-    x2: left + x2! * width,
-    y2: c.top + y2! * c.ph,
+    x1: left + x1 * width,
+    y1: c.top + y1 * c.ph,
+    x2: left + x2 * width,
+    y2: c.top + y2 * c.ph,
   };
 }
 
@@ -121,9 +120,12 @@ function renderGradient(
 
 /** The colour of a fill with no option: the theme tokens, then the series. */
 export function getThemeColor(s: ResolvedSeries, color?: string): string {
-  if (color ?? s.explicitColor) return color ?? s.explicitColor!;
   const n = s.slot + 1;
-  return `var(--war-line-area-color-${n}, var(--war-linechart-area-${n}, ${s.color}))`;
+  // The 2.0.0 token stays over any colour; the newer one only over the default.
+  const published = `var(--war-linechart-area-${n}, ${color ?? s.color})`;
+  return (color ?? s.explicitColor)
+    ? published
+    : `var(--war-line-area-color-${n}, ${published})`;
 }
 
 /** Fill paint of an area (colour, pattern, threshold or gradient) and the defs it needs. */
@@ -139,7 +141,8 @@ export function resolveAreaPaint(
     typeof a.pattern === 'object' &&
     a.pattern.custom !== undefined &&
     !PATH_DATA.test(a.pattern.custom);
-  const stops = typeof a.gradient === 'object' && a.gradient.stops;
+  const stops =
+    typeof a.gradient === 'object' && a.gradient.units && a.gradient.stops;
   const isBadStops =
     stops && stops.length && (stops.length < 2 || stops.length > 16);
   // What cannot be drawn leaves a solid fill.

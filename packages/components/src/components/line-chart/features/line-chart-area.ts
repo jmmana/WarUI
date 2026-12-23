@@ -5,6 +5,8 @@ import { seriesPath, type LineCurve, type XY } from '../line-chart-core.js';
 const f = (n: number): string => String(Math.round(n * 100) / 100);
 
 export interface LineArea {
+  /** Set for a number `threshold`, whose points say which side they are on. */
+  isSided?: boolean;
   opacity?: number;
   color?: string;
   /** `false` draws no fill. */
@@ -37,6 +39,8 @@ export interface LineArea {
   gapMode?: 'break' | 'connect' | 'zero';
 }
 export interface LineBand {
+  /** Set on range and interval bands: a low above its high changes places. */
+  isSwapping?: boolean;
   /** Set on a band taken over from a linked series. */
   isLinked?: boolean;
   low?: string;
@@ -86,7 +90,7 @@ export interface LineGradient {
   to?: string;
   fromOpacity?: number;
   toOpacity?: number;
-  /** Degrees clockwise; 0 is bottom to top, 180 (default) top to bottom. */
+  /** Degrees. Without `units`: 90 (default) is top to bottom, as in 2.0.0; with `units`: clockwise, 0 is bottom to top, default 180. */
   angle?: number;
   units?: 'series' | 'plot' | 'value';
 }
@@ -212,9 +216,9 @@ function getSpreads(band: LineBand, datum: unknown, read: Read) {
   const k = c?.multiplier ?? band.k ?? 1;
   return {
     center: c?.centerKey ? at(c.centerKey) : undefined,
-    // A negative spread counts by its size.
-    lower: lower === null ? null : k * Math.abs(lower),
-    upper: upper === null ? null : k * Math.abs(upper),
+    // A negative spread of `compute` counts by its size; `spread` is as in 2.0.0.
+    lower: lower === null ? null : k * (c ? Math.abs(lower) : lower),
+    upper: upper === null ? null : k * (c ? Math.abs(upper) : upper),
   };
 }
 
@@ -243,7 +247,8 @@ export function getBandEdges(
       lo = band.low ? read(datum, band.low) : null;
       hi = band.high ? read(datum, band.high) : null;
     }
-    const isSwapped = lo !== null && hi !== null && lo > hi;
+    const isSwapped =
+      Boolean(band.isSwapping) && lo !== null && hi !== null && lo > hi;
     low.push(isSwapped ? hi : lo);
     high.push(isSwapped ? lo : hi);
   });
