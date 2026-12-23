@@ -1,3 +1,4 @@
+import type { LineEmphasis } from './parts/area-emphasis.js';
 import type { PropertyDeclarations } from 'lit';
 import { jsonConverter, sizeConverter } from './line-chart-constants.js';
 import type {
@@ -42,6 +43,7 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
     y2Axis: { attribute: false },
     hiddenIds: { state: true },
     emphasized: { state: true },
+    emphasis: { converter: jsonConverter },
     dimmedIds: { state: true },
     selectedKeys: { state: true },
     keySeries: { state: true },
@@ -117,6 +119,9 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
   declare private hiddenIds: ReadonlySet<string>;
 
   declare private emphasized: string | undefined;
+
+  /** Focus on hover and tap: the opacities of the fills, and `war-series-focus`. */
+  declare emphasis: LineEmphasis | undefined;
 
   declare private dimmedIds: ReadonlySet<string> | undefined;
 

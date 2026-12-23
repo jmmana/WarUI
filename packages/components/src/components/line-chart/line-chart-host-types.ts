@@ -1,3 +1,4 @@
+import type { LineEmphasis } from './parts/area-emphasis.js';
 import type { LineMarkerPos } from './line-chart-marker-core.js';
 import type { LineShaped } from './line-chart-data.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
@@ -9,6 +10,7 @@ export interface LineChartInternals {
   announcement: string;
   dimmedIds: ReadonlySet<string> | undefined;
   emphasized: string | undefined;
+  emphasis: LineEmphasis | undefined;
   isDataPending: boolean;
   isPainted: boolean;
   failedParts: Set<string>;
