@@ -81,7 +81,7 @@ export class FormSubmission {
     if (event) setStopped(event);
     if (result === false) return void this.#handleFailure();
     this.#setBusy(true, form);
-    void this.#waitForChecks(result).then((isValid) => {
+    void this.#getCheckedResult(result).then((isValid) => {
       this.#setBusy(false, form);
       if (!isValid) return this.#handleFailure();
       // A new task: during the first submit's own dispatch the browser ignores another.
@@ -97,7 +97,7 @@ export class FormSubmission {
    * The answer of the checks. An async one past `submitTimeoutMs` fails; a
    * value changed meanwhile is checked again, so what is sent was checked.
    */
-  async #waitForChecks(first: Promise<boolean>): Promise<boolean> {
+  async #getCheckedResult(first: Promise<boolean>): Promise<boolean> {
     const { checks, host } = this.form;
     const limit = host.submitTimeoutMs;
     const timer = limit

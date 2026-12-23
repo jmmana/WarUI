@@ -52,6 +52,11 @@ export const en = {
     argument: 'count',
     variants: { one: 'There is # problem', other: 'There are # problems' },
   },
+  formWarningsTitle: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: { one: 'There is # warning', other: 'There are # warnings' },
+  },
   formErrorItem: '{label}: {message}',
 };
 
@@ -109,6 +114,11 @@ export const es: typeof en = {
     type: 'plural' as const,
     argument: 'count',
     variants: { one: 'Hay # problema', other: 'Hay # problemas' },
+  },
+  formWarningsTitle: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: { one: 'Hay # advertencia', other: 'Hay # advertencias' },
   },
   formErrorItem: '{label}: {message}',
 };

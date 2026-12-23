@@ -46,6 +46,16 @@ const getCallResult = (
     ...args,
   );
 
+/** Answers of the form code; before it, only `valid` is true. */
+const FLAGS = [
+  'canUndo',
+  'canRedo',
+  'valid',
+  'hasWarnings',
+  'pending',
+  'submitting',
+] as const;
+
 /** Adds the forwarding methods to a prototype. */
 export function applyFormMethods(prototype: object): void {
   const target = prototype as Record<string, unknown>;
@@ -70,14 +80,7 @@ export function applyFormMethods(prototype: object): void {
         return this.formState[name as keyof WarFormModelState];
       },
     });
-  for (const name of [
-    'canUndo',
-    'canRedo',
-    'valid',
-    'hasWarnings',
-    'pending',
-    'submitting',
-  ] as const)
+  for (const name of FLAGS)
     Object.defineProperty(target, name, {
       get(this: Host) {
         return this.loadedEngine?.flags[name] ?? name === 'valid';

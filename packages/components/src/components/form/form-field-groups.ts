@@ -112,6 +112,7 @@ export function getGroupAsyncValidators(
   );
 }
 
+/** What the checks say of one group now. */
 export function getGroupState(
   form: FormController,
   name: string,

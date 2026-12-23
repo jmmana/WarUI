@@ -37,7 +37,7 @@ describe('war-form conditional rules', () => {
     const vat = form.querySelector('#vat')!;
     expect(vat.hasAttribute('aria-required')).toBe(false);
     expect(form.getFieldState('vat').activeRules).toEqual([]);
-    emitSubmit();
+    await emitSubmit();
     await settle();
     expect(form.getFieldState('vat').error).toBeUndefined();
 
@@ -72,7 +72,7 @@ describe('war-form conditional rules', () => {
       },
     });
     await setTyped('#vat', 'CO1');
-    emitSubmit();
+    await emitSubmit();
     await settle();
     expect(form.getFieldState('vat').error).toBeTruthy();
     await setTyped('#vat', 'X1');
@@ -93,7 +93,7 @@ describe('war-form conditional rules', () => {
       },
     };
     await setTyped('#vat', '');
-    emitSubmit();
+    await emitSubmit();
     await settle();
     expect(form.getFieldState('vat').error).toBeTruthy();
     expect(spy).toHaveBeenCalled();
@@ -102,11 +102,11 @@ describe('war-form conditional rules', () => {
   it('asks a validator only while its when is true', async () => {
     const check = Object.assign(() => 'Unknown number.', { when: isBusiness });
     const form = await mount({}, { validators: { vat: check } });
-    emitSubmit();
+    await emitSubmit();
     await settle();
     expect(form.getFieldState('vat').error).toBeUndefined();
     await setTyped('#account', 'business');
-    emitSubmit();
+    await emitSubmit();
     await settle();
     expect(form.getFieldState('vat').error).toBe('Unknown number.');
     await setTyped('#account', 'personal');
@@ -151,7 +151,7 @@ describe('war-form conditional rules', () => {
     await updateSettled();
     const vat = form.querySelector('war-text-box')!;
     expect(vat.required).toBe(true);
-    emitSubmit();
+    await emitSubmit();
     await settle();
     expect(form.getFieldState('vat').error).toBeTruthy();
     await setTyped('#account', 'personal');

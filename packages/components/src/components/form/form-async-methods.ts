@@ -6,6 +6,7 @@ import { getGroupState } from './form-field-groups.js';
 import type { FormController } from './form-controller.js';
 import { parseCanonicalPath } from './form-path.js';
 
+/** Adds the async methods and the form-level errors to the element. */
 export function setAsyncMethods(form: FormController): void {
   const { remote } = form.checks;
   const getPath = (field: string) => parseCanonicalPath(field) ?? field;

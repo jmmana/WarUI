@@ -73,11 +73,20 @@ export const styles = css`
     color: var(--war-color-on-surface);
     overflow-wrap: anywhere;
   }
+  :host([data-war-summary-below]) {
+    display: flex;
+    flex-direction: column;
+  }
+  .summary.bottom {
+    order: 1;
+    margin-block: var(--war-space-lg, 1rem) 0;
+  }
   .summary:focus {
     outline: var(--war-focus-width, 2px) solid var(--war-color-focus-ring);
     outline-offset: 2px;
   }
   .summary-title {
+    font-size: 1em;
     margin: 0 0 var(--war-space-xs, 0.25rem);
     font-weight: 600;
   }

@@ -24,7 +24,7 @@ import { FormPainter } from './form-painter.js';
 import { FormAsync } from './form-async.js';
 import { getFormLocale } from './form-locale.js';
 import { updateMessages } from './form-results.js';
-import { FormDebounce, readFieldText } from './form-timing.js';
+import { FormDebounce, getFieldText } from './form-timing.js';
 import type { WarFormErrors, WarStandardSchema } from './form-types.js';
 
 export class FormChecks {
@@ -171,7 +171,7 @@ export class FormChecks {
       (group) => this.form.host.groups![group.slice(1)]!.validateOn === 'blur',
     );
     if (groups.length) void this.run(new Set(groups), { reason: 'blur' });
-    const seen = readFieldText(this.form, path);
+    const seen = getFieldText(this.form, path);
     if (this.checked.has(path) && this.#left.get(path) === seen) return;
     this.#left.set(path, seen);
     void this.run(new Set([path]), { reason: 'blur' });
@@ -274,7 +274,7 @@ export class FormChecks {
         if (Object.hasOwn(errors, path)) this.#found[path] = errors[path]!;
       }
     for (const path of paths ?? this.form.groups.map((group) => group.path)) {
-      this.debounce.seen.set(path, readFieldText(this.form, path));
+      this.debounce.seen.set(path, getFieldText(this.form, path));
       if (Object.hasOwn(errors, path)) this.wrong.add(path);
     }
     emitFieldsValidated(this.form, this.results, paths, errors, run.cause!);

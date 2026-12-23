@@ -16,6 +16,7 @@ import type {
   WarFormChangeDetail,
   WarFormComparator,
   WarFormErrorFocus,
+  WarFormErrorSummaryOptions,
   WarFormErrors,
   WarFormFieldMode,
   WarFormFieldOptions,
@@ -60,7 +61,7 @@ type NativeElement = HTMLElement & {
   validateOn?: WarFormValidateOn | undefined;
   layout?: WarFormLayout;
   columns?: number;
-  errorSummary?: boolean;
+  errorSummary?: boolean | WarFormErrorSummaryOptions;
   errorFocus?: WarFormErrorFocus;
   initialValues?: WarFormInitialValues;
   defaultValues?: WarFormInitialValues;
@@ -159,7 +160,7 @@ export class WarForm {
   readonly validateOn = input<WarFormValidateOn | undefined>();
   readonly layout = input<WarFormLayout>();
   readonly columns = input<number>();
-  readonly errorSummary = input<boolean>();
+  readonly errorSummary = input<boolean | WarFormErrorSummaryOptions>();
   readonly errorFocus = input<WarFormErrorFocus>();
   readonly initialValues = input<WarFormInitialValues>();
   readonly defaultValues = input<WarFormInitialValues>();

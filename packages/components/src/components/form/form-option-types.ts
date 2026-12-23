@@ -234,3 +234,21 @@ export interface WarFormArrayOptions {
   /** The property that identifies an item. */
   idKey?: string;
 }
+
+export interface WarFormErrorSummaryOptions {
+  /** True unless said otherwise. */
+  enabled?: boolean;
+  /** `top` (default) or `bottom` of the form. */
+  position?: 'top' | 'bottom';
+  /** Warnings in a list of their own. */
+  includeWarnings?: boolean;
+}
+
+/** One line of the error summary, in the order of the page. */
+export interface WarFormSummaryItem {
+  /** `''` for the whole form, `@name` for a group. */
+  path: string;
+  message: string;
+  label?: string | undefined;
+  severity: 'error' | 'warning';
+}

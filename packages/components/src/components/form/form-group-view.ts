@@ -24,6 +24,7 @@ function closeGroupError(fieldset: Element): void {
   marked.delete(fieldset);
 }
 
+/** Draws the message of each group and takes off the fixed ones. */
 export function renderGroupErrors(
   form: FormController,
   errors: WarFormErrors,

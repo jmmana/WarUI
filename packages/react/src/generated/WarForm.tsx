@@ -9,6 +9,7 @@ import type {
   WarFormChangeDetail,
   WarFormComparator,
   WarFormErrorFocus,
+  WarFormErrorSummaryOptions,
   WarFormErrors,
   WarFormFieldMode,
   WarFormFieldOptions,
@@ -61,7 +62,7 @@ type NativeElement = HTMLElement & {
   validateOn?: WarFormValidateOn | undefined;
   layout?: WarFormLayout;
   columns?: number;
-  errorSummary?: boolean;
+  errorSummary?: boolean | WarFormErrorSummaryOptions;
   errorFocus?: WarFormErrorFocus;
   initialValues?: WarFormInitialValues;
   defaultValues?: WarFormInitialValues;
@@ -208,7 +209,7 @@ export interface WarFormProps extends Omit<
   validateOn?: WarFormValidateOn | undefined;
   layout?: WarFormLayout;
   columns?: number;
-  errorSummary?: boolean;
+  errorSummary?: boolean | WarFormErrorSummaryOptions;
   errorFocus?: WarFormErrorFocus;
   initialValues?: WarFormInitialValues;
   defaultValues?: WarFormInitialValues;

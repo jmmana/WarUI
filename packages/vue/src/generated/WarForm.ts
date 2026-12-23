@@ -6,6 +6,7 @@ import type {
   WarFormChangeDetail,
   WarFormComparator,
   WarFormErrorFocus,
+  WarFormErrorSummaryOptions,
   WarFormErrors,
   WarFormFieldMode,
   WarFormFieldOptions,
@@ -58,7 +59,7 @@ type NativeElement = HTMLElement & {
   validateOn?: WarFormValidateOn | undefined;
   layout?: WarFormLayout;
   columns?: number;
-  errorSummary?: boolean;
+  errorSummary?: boolean | WarFormErrorSummaryOptions;
   errorFocus?: WarFormErrorFocus;
   initialValues?: WarFormInitialValues;
   defaultValues?: WarFormInitialValues;
@@ -157,7 +158,9 @@ export const WarForm = defineComponent({
     },
     layout: { type: null as unknown as PropType<WarFormLayout> },
     columns: Number,
-    errorSummary: { type: Boolean, default: undefined },
+    errorSummary: {
+      type: null as unknown as PropType<boolean | WarFormErrorSummaryOptions>,
+    },
     errorFocus: { type: null as unknown as PropType<WarFormErrorFocus> },
     initialValues: { type: null as unknown as PropType<WarFormInitialValues> },
     defaultValues: { type: null as unknown as PropType<WarFormInitialValues> },

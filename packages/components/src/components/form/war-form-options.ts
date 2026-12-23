@@ -17,6 +17,7 @@ import type { PropertyDeclarations } from 'lit';
 import type { WarFormSeverity } from './form-rule-types.js';
 import { WarFormApi } from './war-form-api.js';
 import type {
+  WarFormSummaryItem,
   WarFormArrayChanges,
   WarFormArrayDirtyMode,
   WarFormComparator,
@@ -132,6 +133,8 @@ export abstract class WarFormOptions<
   declare scrollBehavior?: 'smooth' | 'instant' | 'none';
   /** True from a submit until it has been checked and sent. */
   declare readonly submitting: boolean;
+  /** The lines of the error summary. There once there has been a message. */
+  declare readonly summary?: readonly WarFormSummaryItem[];
   /** Sends disabled fields too. */
   declare submitDisabled?: boolean;
   /** Checks disabled fields too. */

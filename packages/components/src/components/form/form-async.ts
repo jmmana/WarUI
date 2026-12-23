@@ -151,11 +151,11 @@ export class FormAsync {
     this.failed.delete(path);
     this.form.emit('form-async-validation-start', { path, runId: id });
     this.#update();
-    job.outcome = this.#ask(path, value, job, createContext, isLast);
+    job.outcome = this.#computeOutcome(path, value, job, createContext, isLast);
     return job.outcome;
   }
 
-  async #ask(
+  async #computeOutcome(
     path: string,
     value: unknown,
     job: Job,

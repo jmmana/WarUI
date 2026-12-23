@@ -41,7 +41,7 @@ export function applyMode(form: FormController): void {
 }
 
 /** Makes a later change of `validationMode` take effect at once. */
-export function watchMode(form: FormController): void {
+export function setModeWatch(form: FormController): void {
   const { host } = form;
   let mode = host.validationMode;
   Object.defineProperty(host, 'validationMode', {

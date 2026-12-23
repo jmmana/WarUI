@@ -31,7 +31,7 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public JsonElement? ValidateOn { get; set; }
     [Parameter] public JsonElement? Layout { get; set; }
     [Parameter] public double? Columns { get; set; }
-    [Parameter] public bool? ErrorSummary { get; set; }
+    [Parameter] public JsonElement? ErrorSummary { get; set; }
     [Parameter] public JsonElement? ErrorFocus { get; set; }
     [Parameter] public JsonElement? InitialValues { get; set; }
     [Parameter] public JsonElement? DefaultValues { get; set; }
@@ -90,7 +90,6 @@ public partial class WarForm : IAsyncDisposable
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["columns"] = Columns,
-        ["error-summary"] = ErrorSummary,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

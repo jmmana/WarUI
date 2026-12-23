@@ -13,6 +13,7 @@ function setFrozen<T>(value: T): T {
   return value;
 }
 
+/** The context of the validators of one path. */
 export function createContext(
   check: FormCheck,
   path: string,

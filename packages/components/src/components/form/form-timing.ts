@@ -7,7 +7,7 @@ export const getDebounceMs = (form: FormController, path: string): number =>
   form.values.getRule(path)?.debounceMs ?? form.host.debounceMs ?? 0;
 
 /** What a field holds, as text that can be compared. */
-export const readFieldText = (
+export const getFieldText = (
   form: FormController,
   path: string,
 ): string | undefined =>
@@ -35,7 +35,7 @@ export class FormDebounce {
       this.hold(path, wait, () => {
         // Back to what was checked: what is said of it still holds. A
         // dependent is asked again: its source is what changed.
-        const isSame = this.seen.get(path) === readFieldText(form, path);
+        const isSame = this.seen.get(path) === getFieldText(form, path);
         if (path !== source || !isSame) void run(new Set([path]));
       });
     }

@@ -66,7 +66,7 @@ export function getActiveValidators<T>(
 function getItems(form: FormController, path: string): unknown[] {
   const { host, values } = form;
   return [
-    ...Object.values(values.getRule(path)?.rules ?? {}),
+    ...(Object.values(values.getRule(path)?.rules ?? {}) as unknown[]),
     ...[host.validators[path] ?? []].flat(),
     ...[host.asyncValidators?.[path] ?? []].flat(),
     ...(values.getRule(path)?.asyncValidators ?? []),
@@ -79,7 +79,7 @@ const last = new WeakMap<FormController, Map<string, string>>();
 function getSwitchedPaths(form: FormController): string[] {
   const { host } = form;
   let seen = last.get(form);
-  if (!seen) last.set(form, (seen = new Map()));
+  if (!seen) last.set(form, (seen = new Map<string, string>()));
   const paths = Object.keys({
     ...host.validators,
     ...host.asyncValidators,
@@ -101,7 +101,7 @@ function getSwitchedPaths(form: FormController): string[] {
  * Draws the marks of what went on or off, cancels its async checks and, where
  * the path was checked, checks it again.
  */
-export async function drawSwitched(form: FormController): Promise<void> {
+export async function renderSwitched(form: FormController): Promise<void> {
   const paths = getSwitchedPaths(form);
   if (!paths.length) return;
   form.checks.remote.cancel(paths);
@@ -111,6 +111,6 @@ export async function drawSwitched(form: FormController): Promise<void> {
   if (!again.size) return;
   // A WarUI field answers for its validity after it has drawn the mark.
   const elements = groups.flatMap((group) => group.elements);
-  await Promise.all(elements.map((one) => one.updateComplete));
+  await Promise.all(elements.map((one) => Promise.resolve(one.updateComplete)));
   await form.checks.run(again, { reason: 'change' });
 }

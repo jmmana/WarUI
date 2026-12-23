@@ -1,5 +1,6 @@
 /** Error display (loaded with the first message): inline, summary, focus and speech. */
-import { GROUP, getMembers } from '../form-field-groups.js';
+import { GROUP } from '../form-field-groups.js';
+import { isShown } from '../form-modes.js';
 import { getGroupLabel, renderGroupErrors } from '../form-group-view.js';
 import { en } from '@warlockcode/warui-core/i18n/messages/form';
 import { registerMessages } from '../../../base/messages.js';
@@ -7,13 +8,22 @@ import type { FormController } from '../form-controller.js';
 import { lightErrorStyles } from '../form-error-styles.js';
 import {
   createShownError,
-  focusField,
   getFieldLabel,
   type ShownError,
 } from '../form-error-view.js';
 import { getFirstInvalid, setFocus } from '../form-focus.js';
 import { setRootStyles } from '../form-root-styles.js';
-import { renderSummary, type SummaryEntry } from '../form-summary.js';
+import {
+  getSummaryOptions,
+  renderSummary,
+  type SummaryEntry,
+} from '../form-summary.js';
+import { getEntries } from '../form-summary-entries.js';
+import {
+  SUMMARY_CHANGE,
+  WarFormErrorSummary,
+} from '../form-summary-element.js';
+import type { WarFormSummaryItem } from '../form-option-types.js';
 import type { FormFieldGroup } from '../form-fields.js';
 import type { WarFormErrors } from '../form-types.js';
 import type { WarForm } from '../war-form.js';
@@ -26,7 +36,7 @@ registerMessages('form', 'en', en);
 const shown = new WeakMap<FormController, Map<string, ShownError>>();
 const entries = new WeakMap<
   WarForm,
-  { list: SummaryEntry[]; form: FormController }
+  { list: SummaryEntry[]; warnings: SummaryEntry[]; form: FormController }
 >();
 
 const getShown = (form: FormController): Map<string, ShownError> => {
@@ -34,46 +44,6 @@ const getShown = (form: FormController): Map<string, ShownError> => {
   if (!map) shown.set(form, (map = new Map<string, ShownError>()));
   return map;
 };
-
-function getEntry(
-  form: FormController,
-  path: string,
-  message: string,
-): SummaryEntry {
-  if (path.startsWith(GROUP)) {
-    const name = path.slice(GROUP.length);
-    const first = getMembers(form, name)[0];
-    const member = form.groups.find((g) => g.path === first);
-    return {
-      message,
-      label: getGroupLabel(form, name),
-      id: member?.elements[0]?.id ?? '',
-      focus: () => member && focusField(member),
-    };
-  }
-  const group = form.groups.find((g) => g.path === path);
-  if (!group) return { message: path ? `${path}: ${message}` : message };
-  return {
-    message,
-    label: getFieldLabel(group),
-    id: group.elements[0]!.id,
-    focus: () => focusField(group),
-  };
-}
-
-/** Messages in the order of the fields, with the form's own first. */
-function getEntries(
-  form: FormController,
-  errors: WarFormErrors,
-): SummaryEntry[] {
-  const order = ['', ...form.groups.map((group) => group.path)];
-  const rank = (path: string) => order.indexOf(path) + 1 || order.length + 1;
-  return Object.keys(errors)
-    .sort((a, b) => rank(a) - rank(b))
-    .flatMap((path) =>
-      errors[path]!.map((message) => getEntry(form, path, message)),
-    );
-}
 
 function renderFieldError(
   form: FormController,
@@ -104,8 +74,24 @@ export function renderFieldErrors(
     if (Object.hasOwn(errors, group.path))
       renderFieldError(form, group, errors[group.path]!.join(' '));
   renderGroupErrors(form, errors);
-  entries.set(form.host, { list: getEntries(form, errors), form });
+  setEntries(form, errors);
+}
+
+function setEntries(form: FormController, errors: WarFormErrors): void {
+  const { notes } = form.checks;
+  const warnings = Object.fromEntries(
+    Object.keys(isShown(form) ? notes.found : {}).map((path) => [
+      path,
+      notes.get(path, 'warning').map((note) => note.message),
+    ]),
+  );
+  entries.set(form.host, {
+    list: getEntries(form, errors),
+    warnings: getEntries(form, warnings),
+    form,
+  });
   form.host.requestUpdate();
+  form.host.dispatchEvent(new Event(SUMMARY_CHANGE));
 }
 
 /** Takes messages off before a check; resolves as each field settles. */
@@ -160,7 +146,13 @@ export async function handleInvalidSubmit(
   if (host.errorFocus === 'none' || host.focusOnError === false) return;
   if (host.focusFirstInvalid === false) return;
   const summary = host.renderRoot.querySelector<HTMLElement>('.summary');
-  if (host.errorFocus === 'summary' && summary) return summary.focus();
+  const own = getOwnSummary(host);
+  if (own && (await own.focusList())) return;
+  const isAsked =
+    typeof host.errorSummary === 'object' &&
+    getSummaryOptions(host.errorSummary).enabled;
+  if ((isAsked || host.errorFocus === 'summary') && summary)
+    return summary.focus();
   const invalid = getFirstInvalid(form, Object.keys(errors));
   if (invalid === undefined) return summary?.focus();
   // A field bound by a controller has no line of its own: mark it here.
@@ -168,8 +160,65 @@ export async function handleInvalidSubmit(
   setFocus(form, invalid);
 }
 
-/** The summary above the fields, or the messages of the whole form. */
+/** The `<war-form-error-summary>` of a form, when the page has one. */
+function getOwnSummary(host: WarForm): WarFormErrorSummary | undefined {
+  const root = host.getRootNode() as Document;
+  return [
+    ...host.querySelectorAll('war-form-error-summary'),
+    ...root.querySelectorAll('war-form-error-summary'),
+  ].find((one) => (one as WarFormErrorSummary).form === host) as
+    WarFormErrorSummary | undefined;
+}
+
+/** What the summary lists now, errors first. */
+function getItems(host: WarForm): WarFormSummaryItem[] {
+  const state = entries.get(host);
+  const list = (
+    found: readonly SummaryEntry[],
+    severity: WarFormSummaryItem['severity'],
+  ) =>
+    found.map(({ path, message, label }) => ({
+      path,
+      message,
+      label,
+      severity,
+    }));
+  return [
+    ...list(state?.list ?? [], 'error'),
+    ...list(state?.warnings ?? [], 'warning'),
+  ];
+}
+
+WarFormErrorSummary.draw = (host, hasWarnings) => {
+  const state = entries.get(host);
+  return (
+    state &&
+    renderSummary(
+      state.list,
+      state.warnings,
+      { includeWarnings: hasWarnings },
+      state.form.text,
+    )
+  );
+};
+
+/** The summary above or below the fields, or the messages of the whole form. */
 export function render(host: WarForm): unknown {
   const state = entries.get(host);
-  return state && renderSummary(state.list, host.errorSummary, state.form.text);
+  const { enabled, position } = getSummaryOptions(host.errorSummary);
+  host.toggleAttribute(
+    'data-war-summary-below',
+    enabled && position === 'bottom',
+  );
+  if (!('summary' in host))
+    Object.defineProperty(host, 'summary', { get: () => getItems(host) });
+  return (
+    state &&
+    renderSummary(
+      state.list,
+      state.warnings,
+      host.errorSummary,
+      state.form.text,
+    )
+  );
 }

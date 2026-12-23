@@ -1,3 +1,4 @@
+import type { WarFormErrorSummaryOptions } from './form-option-types.js';
 import { css, html, nothing } from 'lit';
 import type { Untyped } from './form-path-types.js';
 import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
@@ -150,7 +151,7 @@ export class WarForm<TValues = Untyped> extends WarFormOptions<TValues> {
   declare layout: WarFormLayout;
   /** Columns of the grid, 1 to 4; narrow forms use fewer. */
   declare columns: number;
-  declare errorSummary: boolean;
+  declare errorSummary: boolean | WarFormErrorSummaryOptions;
   declare errorFocus: WarFormErrorFocus;
   declare protected hasFailed: boolean;
 

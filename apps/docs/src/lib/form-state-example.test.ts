@@ -71,4 +71,17 @@ describe('FORM-A03 state examples', () => {
     expect(steps).toContain('decision: invalid');
     expect(form.submitting).toBe(false);
   });
+
+  it('F23 lists the problems and drops the fixed one', async () => {
+    const target = await render('FORM-A03-F23', { warnings: true });
+    const form = target.querySelector('war-form')!;
+    form.querySelector<HTMLButtonElement>('[type="submit"]')!.click();
+    await wait();
+    await wait();
+    const paths = () => form.summary!.map((item) => item.path);
+    expect(paths()).toEqual(['first-name', 'email', 'city', 'nickname']);
+    await type(target, 'city', 'Cali');
+    await wait();
+    expect(paths()).not.toContain('city');
+  });
 });
