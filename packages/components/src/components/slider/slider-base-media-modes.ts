@@ -2,7 +2,6 @@ import { type WarSliderScheduleRule, type WarSliderSpeedPreset, type WarSliderRa
 import { handleReducedMotionChange, handleForcedColorsChange, getRatingValue, handleClearRating, handleSelectRatingStop, toggleTooltipByKey, togglePause, applyResetSpeed } from './slider-modes.js';
 import { getSliderHost } from './slider-host.js';
 import { getEffectiveSpeedConfig, isNeutralUntouchedState, getNormalizedRatingStops } from './slider-option-getters.js';
-import { handleMediaVolumeChange, handleMediaTimeUpdate, handleMediaProgress, handleMediaDurationChange } from './slider-media.js';
 import { applySeekTo, toggleMute, setMuted, applyFitZoom, applyResetZoom } from './slider-media-controls.js';
 import { handlePushStreamValue, handleFlushStreamUpdates, handleCancelStreamThrottle, handleConfirmPending, handleRejectPending } from './slider-streaming.js';
 import { handleStartSchedule, handleCancelSchedule, handleRestartSchedule, getScheduleState } from './slider-schedule.js';
@@ -57,13 +56,13 @@ export class SliderMediaModesBase extends SliderPointerPopoverBase {
 
   private get normalizedRatingStops(): WarSliderRatingStop[] { return getNormalizedRatingStops(getSliderHost(this)); }
 
-  private readonly handleMediaVolumeChange = (): void => handleMediaVolumeChange(getSliderHost(this));
+  private readonly handleMediaVolumeChange = (): void => this.feature<typeof import('./features/media.js')>('media')?.handleMediaVolumeChange(getSliderHost(this));
 
-  private readonly handleMediaTimeUpdate = (): void => handleMediaTimeUpdate(getSliderHost(this));
+  private readonly handleMediaTimeUpdate = (): void => this.feature<typeof import('./features/media.js')>('media')?.handleMediaTimeUpdate(getSliderHost(this));
 
-  private readonly handleMediaProgress = (): void => handleMediaProgress(getSliderHost(this));
+  private readonly handleMediaProgress = (): void => this.feature<typeof import('./features/media.js')>('media')?.handleMediaProgress(getSliderHost(this));
 
-  private readonly handleMediaDurationChange = (): void => handleMediaDurationChange(getSliderHost(this));
+  private readonly handleMediaDurationChange = (): void => this.feature<typeof import('./features/media.js')>('media')?.handleMediaDurationChange(getSliderHost(this));
 
   /** Programmatically seeks to `timeSeconds` when in seek mode. */
   seekTo(timeSeconds: number): boolean { return applySeekTo(getSliderHost(this), timeSeconds); }

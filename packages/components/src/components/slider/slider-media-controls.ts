@@ -4,7 +4,7 @@ import { getEffectiveVolumeCurve, getEffectivePreviewEffect, getBounds } from '.
 import { resolvePreviewEffectCss, resolveZoomConfig, sliderRatioToVolume } from './slider-model.js';
 import type { WarSliderMuteDetail, WarSliderZoomDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
-import { syncMutedToMedia } from './slider-media.js';
+import { syncMutedToMedia } from './slider-optional-calls.js';
 
 /** Executes seekTo for the slider. */
 export function applySeekTo(host: SliderHost, timeSeconds: number): boolean {

@@ -4,13 +4,13 @@ import type { SliderHost } from './slider-host.js';
 
 import type { CoreRenderContext } from './slider-render-context.js';
 import type { DataAndAriaContext } from './slider-render-data.js';
-import { handleThumbFocus, handleThumbBlur } from './slider-popover.js';
+import { handleThumbFocus, handleThumbBlur } from './slider-thumb-focus.js';
 import { handleThumbKeyUp } from './slider-keyboard-release.js';
 import { handleThumbKeyDown } from './slider-keyboard.js';
 import { handleTrackPointerMove, handleTrackPointerUp, handleTrackLostPointerCapture, handleCancelDrag } from './slider-drag.js';
 import { handleTrackPointerDown } from './slider-pointer.js';
 import { getTestId } from './slider-reliability-ops.js';
-import { handleCancelHold } from './slider-hold.js';
+import { handleCancelHold } from './slider-optional-calls.js';
 
 /** Renders the circular/arc SVG slider mode when shape is arc or circle. */
 export function renderArcSection(host: SliderHost, core: CoreRenderContext, data: DataAndAriaContext) {
