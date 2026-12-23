@@ -17,8 +17,8 @@ export function syncPortalPlacement(host: SpinnerHost): void {
   if (placement) return placement.syncPortal(host);
   void loadFeature(host, 'placement').then((module) => {
     // Without the code the spinner is drawn in place instead of nowhere.
-    if (!module && !host.portalFailed) {
-      host.portalFailed = true;
+    if (!module && !host.hasPortalFailed) {
+      host.hasPortalFailed = true;
       host.requestUpdate();
     }
   });

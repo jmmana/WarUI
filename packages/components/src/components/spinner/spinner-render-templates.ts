@@ -290,7 +290,7 @@ export function renderSpinnerButtonMode(host: SpinnerHost, context: SpinnerRende
         >`
       : nothing}</span
   >${speaker}`;
-  if (host.portal && !host.portalFailed) {
+  if (host.portal && !host.hasPortalFailed) {
     host.portalTemplate = buttonTemplate;
     return host.wrapped ? html`<slot></slot>` : nothing;
   }

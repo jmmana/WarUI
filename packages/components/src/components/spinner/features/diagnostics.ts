@@ -52,11 +52,11 @@ export function emitDiagnostics(host: SpinnerHost): void {
     host.stageInfo !== undefined;
   if (!host.decorative && host.roleMode !== 'none' && !host.wrapped && !hasExplicitLabel)
     record('missing-label', 'standalone spinner has no explicit label; set `label`, `aria-label`, `aria-labelledby`, or `decorative`.');
-  warnLowContrast(host, record);
+  handleLowContrast(host, record);
 }
 
 /** Reports label and indicator colours below the WCAG AA minimum. */
-function warnLowContrast(host: SpinnerHost, once: (key: string, message: string) => void): void {
+function handleLowContrast(host: SpinnerHost, once: (key: string, message: string) => void): void {
   const view = host.ownerDocument.defaultView;
   if (!view) return;
   const hostStyle = view.getComputedStyle(host);

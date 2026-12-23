@@ -86,7 +86,7 @@ export interface SpinnerHostState {
   anchorGeneratedId: string | undefined;
   portalHost: HTMLElement | undefined;
   portalRoot: ShadowRoot | undefined;
-  portalFailed: boolean;
+  hasPortalFailed: boolean;
   portalTemplate: TemplateResult | typeof nothing;
   defaultsInitialized: boolean;
   applyingConfigDefaults: boolean;
