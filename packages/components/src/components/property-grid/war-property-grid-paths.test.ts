@@ -40,7 +40,7 @@ describe('PROP-A01-F05 change record', () => {
   });
 
   it('counts NaN again as no change, and -0 from 0 as one', async () => {
-    const onPropertyChange = vi.fn();
+    const onPropertyChange = vi.fn<(record: ChangeRecord) => void>();
     const grid = await createGrid({
       value: { a: Number.NaN, b: 0 },
       onPropertyChange,
@@ -53,7 +53,7 @@ describe('PROP-A01-F05 change record', () => {
 
   it('keeps symbol keys in the path', async () => {
     const id = Symbol('id');
-    const onPropertyChange = vi.fn();
+    const onPropertyChange = vi.fn<(record: ChangeRecord) => void>();
     const grid = await createGrid({
       value: { [id]: 'a' },
       discovery: { includeSymbols: true },

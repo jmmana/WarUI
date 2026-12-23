@@ -90,7 +90,9 @@ export function isGetterOnly(target: object, key: string): boolean {
 export function formatName(key: string): string {
   if (isMapToken(key)) {
     const real = resolveMapKey(key);
-    return typeof real === 'object' ? '(object key)' : String(real);
+    return real !== null && typeof real === 'object'
+      ? '(object key)'
+      : String(real as string | number | boolean | symbol);
   }
   const real = resolveKey(key);
   return typeof real === 'symbol' ? real.toString() : formatKey(key);

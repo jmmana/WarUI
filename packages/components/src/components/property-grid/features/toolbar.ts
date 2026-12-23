@@ -83,7 +83,7 @@ function renderButtons(context: GridContext): TemplateResult {
     context,
     'propertyGridResetAll',
     '↺',
-    () => applyReset(context),
+    () => void applyReset(context),
     locked,
   )}`;
 }

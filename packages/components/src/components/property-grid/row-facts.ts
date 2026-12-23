@@ -71,7 +71,7 @@ export function getOriginal(
     return getPath(baseline, path);
   } catch {
     let seen = firsts.get(baseline);
-    if (!seen) firsts.set(baseline, (seen = new Map()));
+    if (!seen) firsts.set(baseline, (seen = new Map<string, unknown>()));
     const id = getRowId(path);
     if (!seen.has(id)) seen.set(id, current);
     return seen.get(id);

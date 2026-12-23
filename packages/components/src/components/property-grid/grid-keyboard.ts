@@ -79,7 +79,7 @@ function handleDelete({ context, row }: Press): void {
   if (row.kind !== 'property' || context.host.readOnly) return;
   if (context.isDisabled || row.readOnly) return;
   if (row.item) void loadCollections(context)?.applyRemoval(context, row);
-  else if (row.changed) applyDefault(context, row.path);
+  else if (row.changed) void applyDefault(context, row.path);
 }
 
 function handleAdd({ context, row }: Press): void {
@@ -177,7 +177,7 @@ function handleEditorKey(press: Press): boolean {
     state.typing = undefined;
     const start = state.editing;
     if (context.host.commitMode === 'input' && start?.id === row.id)
-      applyValue(context, (row as PropertyRow).path, start.value, 'user');
+      void applyValue(context, (row as PropertyRow).path, start.value, 'user');
     // Setting the value by code keeps `change` from firing on blur.
     if (input.matches('textarea, input:not([type=checkbox], [type=color])'))
       input.value = input.dataset.value ?? getText(row as PropertyRow);

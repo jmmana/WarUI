@@ -10,7 +10,10 @@ import {
   setEditorValue,
 } from './property-grid-test-utils.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
-import type { WarPropertyArrayChange } from './property-grid-types.js';
+import type {
+  ChangeRecord,
+  WarPropertyArrayChange,
+} from './property-grid-types.js';
 
 setDevMode(false);
 
@@ -71,7 +74,6 @@ describe('PROP-A01-F07 arrays', () => {
       arrays: { allowAdd: false, allowRemove: false, allowReorder: false },
     });
     expect(getRoot(grid).querySelectorAll('button.action')).toHaveLength(0);
-    // eslint-disable-next-line no-sparse-arrays
     grid.value = { list: [1, , 3], bytes: new Uint8Array(2) };
     await grid.expandAll();
     await grid.updateComplete;
@@ -102,7 +104,8 @@ describe('PROP-A01-F10 commit timing', () => {
   it('manual mode waits, marks, applies one batch or discards', async () => {
     const onValueChange = vi.fn();
     const onPendingChange = vi.fn();
-    const events = vi.fn();
+    const events =
+      vi.fn<(event: CustomEvent<{ records: ChangeRecord[] }>) => void>();
     const grid = await createGrid({
       value: { a: 1, b: 2 },
       commitMode: 'manual',
@@ -141,7 +144,7 @@ describe('PROP-A01-F11 converters', () => {
 
   it('shows and parses text, keeps the model on failure', async () => {
     const onParseError = vi.fn();
-    const onPropertyChange = vi.fn();
+    const onPropertyChange = vi.fn<(record: ChangeRecord) => void>();
     const grid = await createGrid({
       value: { priceCents: 1999 },
       descriptors: { priceCents: { converter: cents } },

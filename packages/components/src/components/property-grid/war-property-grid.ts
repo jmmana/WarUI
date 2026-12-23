@@ -16,7 +16,6 @@ import type {
   WarPropertyDescriptors,
   WarPropertyEditor,
   WarPropertyGridView,
-  WarPropertyPath,
 } from './property-grid-types.js';
 
 registerMessages('propertyGrid', 'en', en);

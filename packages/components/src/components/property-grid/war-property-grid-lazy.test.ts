@@ -8,7 +8,7 @@ import {
   getRow,
   setEditorValue,
 } from './property-grid-test-utils.js';
-import type { WarPropertyStore } from './property-grid-types.js';
+import type { ChangeRecord, WarPropertyStore } from './property-grid-types.js';
 
 setDevMode(false);
 
@@ -53,7 +53,7 @@ describe('PROP-A01-F20 Maps and Sets', () => {
       ['dark', false],
     ]);
     const tags = new Set(['a', 'b']);
-    const onPropertyChange = vi.fn();
+    const onPropertyChange = vi.fn<(record: ChangeRecord) => void>();
     const grid = await createGrid({
       value: { flags, tags, weak: new WeakMap() },
       collections: { mapKeyEditable: true },
@@ -196,7 +196,7 @@ describe('PROP-A01-F25 cycles', () => {
 describe('PROP-A01-F26 diagnostics', () => {
   it('reports each mistake once, and nothing when off', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const onDiagnostic = vi.fn();
+    const onDiagnostic = vi.fn<(entry: { code: string }) => void>();
     const grid = await createGrid({
       value: { a: 1 },
       controlled: true,

@@ -8,7 +8,7 @@ import {
   getRow,
   setEditorValue,
 } from './property-grid-test-utils.js';
-import type { WarPropertyStore } from './property-grid-types.js';
+import type { ChangeRecord, WarPropertyStore } from './property-grid-types.js';
 
 setDevMode(false);
 
@@ -150,7 +150,7 @@ describe('PROP-A01-F17 and F18 stores', () => {
 
   it('keeps two grids in step without echo', async () => {
     const { store, updates } = createStore({ layout: { x: 1 } });
-    const first = vi.fn();
+    const first = vi.fn<(value: unknown, record: ChangeRecord) => void>();
     const second = vi.fn();
     const grid = await createGrid(
       { store, selector: 'layout', changeOrigin: 'left', onValueChange: first },

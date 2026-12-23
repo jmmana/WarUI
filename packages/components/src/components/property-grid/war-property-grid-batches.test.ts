@@ -7,7 +7,10 @@ import {
   getRoot,
   setEditorValue,
 } from './property-grid-test-utils.js';
-import type { WarPropertyPatchOperation } from './property-grid-types.js';
+import type {
+  ChangeRecord,
+  WarPropertyPatchOperation,
+} from './property-grid-types.js';
 
 setDevMode(false);
 
@@ -51,7 +54,8 @@ describe('PROP-A01-F16 dirty and diff', () => {
 
 describe('PROP-A01-F21 multi object', () => {
   it('writes every target and sends one event with a record each', async () => {
-    const events = vi.fn();
+    const events =
+      vi.fn<(event: CustomEvent<{ records: ChangeRecord[] }>) => void>();
     const grid = await createGrid({
       targets: [
         { opacity: 1, a: true },
@@ -81,7 +85,8 @@ describe('PROP-A01-F21 multi object', () => {
 
 describe('PROP-A01-F22 transactions', () => {
   const create = async () => {
-    const events = vi.fn();
+    const events =
+      vi.fn<(event: CustomEvent<{ records: ChangeRecord[] }>) => void>();
     const grid = await createGrid({ value: { a: 1, b: 2 } });
     grid.addEventListener('war-value-change', events);
     return { grid, events };

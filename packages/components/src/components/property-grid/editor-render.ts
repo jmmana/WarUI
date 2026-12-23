@@ -124,7 +124,7 @@ function renderBoolean(props: EditorProps): TemplateResult {
 }
 
 function renderSelect(props: EditorProps): TemplateResult {
-  const { row, tab, locked, errorId, context } = props;
+  const { row, tab, locked, errorId } = props;
   const options = (row.descriptor.options ?? []).map((option) =>
     typeof option === 'object' && option !== null
       ? option
@@ -199,7 +199,9 @@ function renderSummary({ context, row }: EditorProps): TemplateResult {
   else if (typeof value === 'function')
     summary = context.text('propertyGridFunction');
   else if (ArrayBuffer.isView(value))
-    summary = `${value.constructor.name} [${String(value)}]`;
+    summary = `${value.constructor.name} [${Array.from(
+      value as Uint8Array,
+    ).join(',')}]`;
   // Weak maps and the like show their kind.
   else
     summary =

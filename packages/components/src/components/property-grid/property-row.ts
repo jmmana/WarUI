@@ -7,7 +7,7 @@ import type {
   WarPropertyDescriptor,
   WarPropertyDescriptors,
 } from './property-grid-types.js';
-import { getRowId, type GridState } from './grid-state.js';
+import type { GridState } from './grid-state.js';
 import { type Translate } from './property-validation.js';
 import { getLoader } from './lazy-values.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
