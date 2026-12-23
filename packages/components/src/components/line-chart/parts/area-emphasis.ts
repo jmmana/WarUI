@@ -13,7 +13,7 @@ const wired = new WeakSet<LineChartHost>();
 const told = new WeakMap<LineChartHost, string | null>();
 
 /** The series under a pointer event of the plot, if it is over one. */
-function findSeries(event: Event): string | null {
+function getFocusedSeries(event: Event): string | null {
   const target = event.target as Element;
   if (!target.closest('svg[part="svg"]')) return null;
   const group = target.closest('[data-fill], g.series');
@@ -25,7 +25,7 @@ function findSeries(event: Event): string | null {
 }
 
 /** Puts a series in focus while the mouse is over it; a tap switches it on and off. */
-function wirePlot(chart: LineChartHost): void {
+function setPlotListeners(chart: LineChartHost): void {
   const root = chart.shadowRoot;
   if (!root || wired.has(chart)) return;
   wired.add(chart);
@@ -35,7 +35,7 @@ function wirePlot(chart: LineChartHost): void {
   root.addEventListener('pointerover', (e) => {
     if (isOff() || !isPlot(e)) return;
     if ((e as PointerEvent).pointerType === 'touch') return;
-    chart.emphasized = findSeries(e) ?? undefined;
+    chart.emphasized = getFocusedSeries(e) ?? undefined;
   });
   root.addEventListener('pointerout', (e) => {
     const next = (e as PointerEvent).relatedTarget as Element | null;
@@ -46,13 +46,13 @@ function wirePlot(chart: LineChartHost): void {
   root.addEventListener('pointerdown', (e) => {
     if (isOff() || !isPlot(e)) return;
     if ((e as PointerEvent).pointerType !== 'touch') return;
-    const id = findSeries(e) ?? undefined;
+    const id = getFocusedSeries(e) ?? undefined;
     chart.emphasized = id === chart.emphasized ? undefined : id;
   });
 }
 
 /** Writes the chosen opacities on the fills; an empty style gives the originals back. */
-function paintFills(chart: LineChartHost): void {
+function renderFillOpacity(chart: LineChartHost): void {
   const options =
     chart.emphasis?.enabled === false ? undefined : chart.emphasis;
   const focus = chart.emphasized;
@@ -71,8 +71,8 @@ function paintFills(chart: LineChartHost): void {
 
 /** After each render: listens to the plot, paints the focus and reports a new one. */
 export function applyFillEmphasis(chart: LineChartHost): void {
-  wirePlot(chart);
-  paintFills(chart);
+  setPlotListeners(chart);
+  renderFillOpacity(chart);
   if (!chart.emphasis || chart.emphasis.enabled === false) return;
   const id = chart.emphasized ?? null;
   if (id === (told.get(chart) ?? null)) return;
