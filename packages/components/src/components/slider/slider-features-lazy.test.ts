@@ -1,0 +1,92 @@
+import { describe, it, expect, afterEach } from 'vitest';
+import { WarSlider } from './war-slider.js';
+import './war-slider.js';
+
+type Loader = { load: () => Promise<object> };
+const features = WarSlider.features as unknown as Record<string, Loader>;
+const originals: Record<string, Loader> = { ...features };
+
+/** Replaces a feature loader with one that resolves or rejects when told to. */
+function deferLoad(name: string) {
+  let release: () => void = () => {};
+  let fail: () => void = () => {};
+  const gate = new Promise<void>((resolve, reject) => {
+    release = resolve;
+    fail = () => reject(new Error('offline'));
+  });
+  const original = originals[name]!;
+  features[name] = { ...original, load: () => gate.then(() => original.load()) };
+  return { release, fail };
+}
+
+function mount(attributes: Record<string, string>): WarSlider {
+  const el = document.createElement('war-slider') as WarSlider;
+  el.setAttribute('label', 'Level');
+  el.setAttribute('default-value', '50');
+  for (const [name, value] of Object.entries(attributes)) el.setAttribute(name, value);
+  document.body.append(el);
+  return el;
+}
+
+const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+const part = (el: WarSlider, selector: string) =>
+  el.shadowRoot!.querySelector<HTMLElement>(selector)!;
+
+/**
+ * Late, failed and cancelled loading of one feature: `act` uses it, `ran` says
+ * whether it did something.
+ */
+function describeLazyFeature(
+  name: string,
+  attributes: Record<string, string>,
+  act: (el: WarSlider) => void,
+  ran: (el: WarSlider) => boolean,
+) {
+  describe(`war-slider lazy ${name}`, () => {
+    it('works once the code arrives late', async () => {
+      const gate = deferLoad(name);
+      const el = mount(attributes);
+      await tick();
+      act(el);
+      gate.release();
+      await el.updateComplete;
+      act(el);
+      await el.updateComplete;
+      expect(ran(el)).toBe(true);
+    });
+
+    it('stays usable when the code fails to load', async () => {
+      const gate = deferLoad(name);
+      const el = mount(attributes);
+      await tick();
+      gate.fail();
+      await el.updateComplete;
+      expect(() => act(el)).not.toThrow();
+      expect(el.getValue()).toBeDefined();
+    });
+
+    it('does nothing when removed before the code arrives', async () => {
+      const gate = deferLoad(name);
+      const el = mount(attributes);
+      await tick();
+      el.remove();
+      gate.release();
+      await expect(el.updateComplete).resolves.toBeDefined();
+    });
+  });
+}
+
+afterEach(() => {
+  document.body.replaceChildren();
+  Object.assign(features, originals);
+});
+
+describeLazyFeature(
+  'wheel',
+  { wheel: '' },
+  (el) =>
+    part(el, '.base').dispatchEvent(
+      new WheelEvent('wheel', { deltaY: -100, bubbles: true, composed: true, cancelable: true }),
+    ),
+  (el) => Number(el.getValue()) !== 50,
+);
