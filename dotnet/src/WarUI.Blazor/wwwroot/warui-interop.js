@@ -22,7 +22,7 @@ const assigned = new WeakMap();
 const watchers = new WeakMap();
 
 export function attach(element, receiver, events, models = {}) {
-  detach(element);
+  unsubscribe(element);
   const bindings = [
     ...Object.entries(events).map((entry) => [...entry, false]),
     ...Object.entries(models).map((entry) => [...entry, true]),
@@ -41,12 +41,16 @@ export function attach(element, receiver, events, models = {}) {
   subscriptions.set(element, listeners);
 }
 
-export function detach(element) {
+function unsubscribe(element) {
   for (const [name, listener] of subscriptions.get(element) ?? []) {
     element.removeEventListener(name, listener);
   }
   subscriptions.delete(element);
   assigned.delete(element);
+}
+
+export function detach(element) {
+  unsubscribe(element);
   watchers.get(element)?.stop();
   watchers.delete(element);
 }
@@ -124,6 +128,25 @@ export function watchValidity(element, receiver) {
   };
   if (customElements.get(element.localName)) start();
   else void customElements.whenDefined(element.localName).then(start);
+}
+
+/**
+ * Shows a form field's state on the element: its classes (those of other code
+ * stay) and, on the inner input, `aria-invalid` and the message that describes it.
+ */
+export async function setFieldState(element, previous, classes, isInvalid, messageId) {
+  element.classList.remove(...previous);
+  element.classList.add(...classes);
+  await customElements.whenDefined(element.localName);
+  await element.updateComplete;
+  const input = element.shadowRoot?.querySelector('[part~="input"]');
+  if (!input) return;
+  const message = isInvalid ? element.ownerDocument.getElementById(messageId) : null;
+  if (message) input.setAttribute('aria-invalid', 'true');
+  else input.removeAttribute('aria-invalid');
+  // A reference, not an id: the message is outside the element's shadow tree.
+  if ('ariaDescribedByElements' in input)
+    input.ariaDescribedByElements = message ? [message] : null;
 }
 
 /** Calls a public method of the element, once it is defined. */

@@ -1,0 +1,19 @@
+@namespace WarUI.Blazor
+@typeparam TItem
+@using Microsoft.AspNetCore.Components.Forms
+@using WarUI.Blazor.Generated
+
+<WarMultiSelect @ref="inner" @attributes="ElementParameters" Value="ElementValue" ValueChanged="OnElementValue" />
+@if (!RendererInfo.IsInteractive && Name is { } name)
+{
+    @foreach (var item in Values ?? [])
+    {
+        <input type="hidden" name="@name" value="@Format(item)" />
+    }
+}
+@if (ValuesExpression is not null && EditContext is not null)
+{
+    <div id="@messageId">
+        <ValidationMessage For="ValuesExpression" />
+    </div>
+}

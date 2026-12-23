@@ -1,0 +1,44 @@
+@using System.ComponentModel.DataAnnotations
+@using System.Text.Json
+@using Microsoft.AspNetCore.Components.Forms
+@using WarUI.Blazor
+@namespace WarUI.Samples
+
+<main>
+    <h1>WarMultiSelect in an EditForm</h1>
+    <EditForm EditContext="editContext" OnValidSubmit="() => result = Chosen" OnInvalidSubmit="() => result = Invalid" FormName="regions">
+        <DataAnnotationsValidator />
+        <WarElementValidator />
+        <WarMultiSelectField TItem="string" @bind-Values="model.Items" Label="Regions" Options="Options" />
+        <button type="submit">Submit</button>
+        <button type="button" @onclick="Reset">Reset</button>
+    </EditForm>
+    <output aria-label="Result">@result</output>
+</main>
+
+@code {
+    private static readonly JsonElement Options =
+        JsonSerializer.SerializeToElement(new[] { "Europe", "Asia", "Africa" });
+    private const string Invalid = "invalid";
+    private RegionsModel model = new();
+    private EditContext editContext = default!;
+    private string result = "";
+
+    private string Chosen => string.Join(", ", model.Items ?? []);
+
+    protected override void OnInitialized() => editContext = new(model);
+
+    private void Reset()
+    {
+        model = new();
+        editContext = new(model);
+        result = "";
+    }
+
+    public sealed class RegionsModel
+    {
+        [Required(ErrorMessage = "Choose your regions.")]
+        [MinLength(2, ErrorMessage = "Choose at least two regions.")]
+        public List<string>? Items { get; set; }
+    }
+}

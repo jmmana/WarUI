@@ -3,6 +3,7 @@
 @using static Microsoft.AspNetCore.Components.Web.RenderMode
 @page "/"
 @page "/integrations"
+@page "/regions"
 @inject NavigationManager Navigation
 
 <!DOCTYPE html>
@@ -16,6 +17,10 @@
     @if (Navigation.ToBaseRelativePath(Navigation.Uri).StartsWith("integrations", StringComparison.Ordinal))
     {
         <Integrations @rendermode="InteractiveServer" />
+    }
+    else if (Navigation.ToBaseRelativePath(Navigation.Uri) == "regions")
+    {
+        <RegionsForm @rendermode="InteractiveServer" />
     }
     else
     {
