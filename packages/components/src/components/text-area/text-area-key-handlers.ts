@@ -1,12 +1,16 @@
-import { matchSnippetShortcut, normalizeTabBehavior, indentSelectedLines } from './text-area-editing-helpers.js';
+import {
+  matchSnippetShortcut,
+  normalizeTabBehavior,
+  indentSelectedLines,
+} from './text-area-editing-helpers.js';
 import { matchesSendKey } from './text-area-presentation-helpers.js';
 import { hasTooltipContent } from './text-area-accessibility.js';
 import { resolveEffectiveBoxConfig } from './text-area-layout-sizing.js';
 import { getMessage } from './text-area-i18n-messages.js';
 import { applyEditedValue } from './text-area-value-commit.js';
-import { handleSelectMentionItem } from './text-area-mentions.js';
 import { handleInsertExpandedSnippet, handleNavigatePlaceholder } from './text-area-emoji-snippets.js';
 import type { WarTextAreaHost } from './text-area-host.js';
+import type * as Mentions from './features/mentions.js';
 
 /** Handle tooltip keys for handleTextareaKeyDown. */
 export function handleTooltipKeys(host: WarTextAreaHost, event: KeyboardEvent, emitKey: (action: string | null, prevented: boolean) => void): boolean {
@@ -59,35 +63,6 @@ event.preventDefault();
 if (!event.repeat) host.openFind(true);
 emitKey('find', true);
 return true;
-}
-return false;
-}
-
-/** Handle mention keys for handleTextareaKeyDown. */
-export function handleMentionKeys(host: WarTextAreaHost, event: KeyboardEvent): boolean {
-
-// 3. Mentions listbox keyboard navigation
-if (host.isMentionOpen && host.mentionResults.length > 0) {
-if (event.key === 'ArrowDown') {
-event.preventDefault(); host.mentionActiveIndex =
-(host.mentionActiveIndex + 1) % host.mentionResults.length;
-return true;
-}
-if (event.key === 'ArrowUp') {
-event.preventDefault(); host.mentionActiveIndex =
-(host.mentionActiveIndex - 1 + host.mentionResults.length) % host.mentionResults.length;
-return true;
-}
-if (event.key === 'Enter' || event.key === 'Tab') {
-event.preventDefault();
-const selected = host.mentionResults[host.mentionActiveIndex];
-if (selected) handleSelectMentionItem(host, selected);
-return true;
-}
-if (event.key === 'Escape') {
-event.preventDefault(); host.isMentionOpen = false; host.mentionResults = []; host.activeMention = undefined;
-return true;
-}
 }
 return false;
 }
@@ -240,3 +215,8 @@ return false;
 }
 
 export { handleFormattingShortcutKeys, handleListAndTabKeys } from './text-area-key-shortcuts.js';
+
+/** Keys of the open suggestion menu; only the loaded mentions code can open it. */
+export function handleMentionKeys(host: WarTextAreaHost, event: KeyboardEvent): boolean {
+  return host.feature<typeof Mentions>('mentions')?.handleMentionKeys(host, event) ?? false;
+}
