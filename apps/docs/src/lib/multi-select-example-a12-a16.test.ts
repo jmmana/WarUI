@@ -3,8 +3,13 @@ import type { Example } from './examples.js';
 
 // The WarMultiSelect examples are split into several files (A12 to A16 here)
 // so no single worker keeps all of them alive at once.
+// F22 and F23 import the built Angular package, which the unit job does not have:
+// e2e/multi-select-forms.spec.ts runs them against the built site.
 const modules = import.meta.glob<{ default: Example }>(
-  '../examples/multi-select/MULT-A{12,13,14,15,16}-*.ts',
+  [
+    '../examples/multi-select/MULT-A{12,13,14,15,16}-*.ts',
+    '!../examples/multi-select/MULT-A15-F2[23].ts',
+  ],
   { eager: true },
 );
 

@@ -5,11 +5,18 @@ export interface MultiSelectIssue {
   message: string;
 }
 
+/** The first error as `errorTemplate` receives it, with the numbers of its rule. */
+export interface MultiSelectErrorDetail extends MultiSelectIssue {
+  params: { count: number; min: number | undefined; max: number | undefined };
+}
+
 export interface MultiSelectValidationContext {
   options: readonly unknown[];
   /** The option objects of the selected values. */
   items?: readonly unknown[];
   siblings: Readonly<Record<string, unknown>>;
+  /** The same values as `siblings`, frozen: the other fields of the form. */
+  form?: Readonly<Record<string, unknown>>;
 }
 
 export type MultiSelectValidator = (

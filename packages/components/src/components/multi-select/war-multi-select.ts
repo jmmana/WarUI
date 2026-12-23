@@ -1,3 +1,4 @@
+import { MultiSelectPropsForms } from './multi-select-props-forms.js';
 import { getMultiSelectHost } from './multi-select-host.js';
 import { type CSSResultGroup } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
@@ -107,7 +108,7 @@ import { ensureLoaded } from './multi-select-data-source.js';
  * @csspart status - Visually hidden live region.
  * @cssprop --war-multi-select-max-height - Height of the popup before it scrolls.
  */
-export class WarMultiSelect extends MultiSelectPropsRuntimeState {
+export class WarMultiSelect extends MultiSelectPropsForms {
   static readonly formAssociated = true;
 
   static override properties = {
@@ -144,8 +145,19 @@ export class WarMultiSelect extends MultiSelectPropsRuntimeState {
       load: () => import('./features/chips.js'),
     },
     errors: {
-      props: { errorTemplate: undefined, errorPlacement: 'below', maxBehavior: undefined },
+      props: {
+        errorTemplate: undefined,
+        errorPlacement: 'below',
+        maxBehavior: undefined,
+        showAllErrors: undefined,
+        showCounter: undefined,
+        allowOrphans: true,
+      },
       load: () => import('./features/errors.js'),
+    },
+    forms: {
+      props: { schemaAdapter: undefined, valueField: undefined, validateDeps: undefined },
+      load: () => import('./features/forms.js'),
     },
     source: { props: {}, load: () => import('./features/source.js') },
     groupBy: {

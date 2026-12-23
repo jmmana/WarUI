@@ -2,13 +2,16 @@ import type { MultiSelectIssue, MultiSelectServerErrors } from './ms-validation.
 import type { MultiSelectHost } from './multi-select-host.js';
 import { multiSelectSafeCall } from './ms-safety.js';
 import { getLocalText, msInterpolate } from './ms-i18n.js';
-import { loadFeature } from '../../base/features.js';
+import { featureModule, loadFeature } from '../../base/features.js';
+import type * as FormsModule_ from './features/forms.js';
 import { multiSelectErrorsVisible, multiSelectRunValidators, multiSelectServerIssues, getSafeValidator } from './ms-validation.js';
 import { syncForm } from './multi-select-form.js';
-import { afterStateChange, setOpen } from './multi-select-open-state.js';
+import { handleStateChange, setOpen } from './multi-select-open-state.js';
 import { siblingValues } from './multi-select-selection.js';
 import { handleInternalsReport } from '../../functions/form/handle-internals-report.js';
 import { isInternalsValid } from '../../functions/form/is-internals-valid.js';
+
+type FormsModule = typeof FormsModule_;
 
 /** Computes errors for WarMultiSelect. */
 export function getErrors(host: MultiSelectHost): MultiSelectIssue[] {
@@ -33,6 +36,8 @@ export function getErrors(host: MultiSelectHost): MultiSelectIssue[] {
   out.push(
     ...multiSelectRunValidators(host.validators.map(getSafeValidator), values, getValidationContext(host, values)),
   );
+  // Issues of `schemaAdapter`, run by the lazy forms feature.
+  out.push(...(featureModule<FormsModule>(host, 'forms')?.getSchemaIssues(host, values) ?? []));
   // The async answers only count once the other rules pass.
   if (out.length === 0) out.push(...host.asyncIssues);
   out.push(...host.serverIssues);
@@ -72,19 +77,22 @@ export function getItemOfValue(host: MultiSelectHost, value: unknown): unknown {
 
 /** What validators receive besides the values. */
 export function getValidationContext(host: MultiSelectHost, values: readonly unknown[]) {
+  const siblings = siblingValues(host);
   return {
     options: values,
     get items() {
       return values.map((v) => getItemOfValue(host, v));
     },
-    siblings: siblingValues(host),
+    siblings,
+    /** A read-only snapshot of the other form values. */
+    form: Object.freeze({ ...siblings }),
   };
 }
 
 /** Executes revalidate for WarMultiSelect. */
 export function applyRevalidate(host: MultiSelectHost): void {
   syncForm(host);
-  afterStateChange(host);
+  handleStateChange(host);
 }
 
 /** Executes setErrors for WarMultiSelect. */
@@ -109,7 +117,7 @@ function handleServerErrors(host: MultiSelectHost): void {
 export function setCustomMessage(host: MultiSelectHost, message: string): void {
   host.customMessage = message;
   syncForm(host);
-  afterStateChange(host);
+  handleStateChange(host);
 }
 
 /** Executes clearErrors for WarMultiSelect. */
@@ -138,12 +146,13 @@ export function checkValidity(host: MultiSelectHost): boolean {
 export function emitValidity(host: MultiSelectHost): boolean {
   host.submitted = true;
   const ok = handleInternalsReport(host.internals) ?? host.errors.length === 0;
-  afterStateChange(host);
+  handleStateChange(host);
   return ok;
 }
 
 /** Computes errorsVisible for WarMultiSelect. */
-export function errorsVisible(host: MultiSelectHost): boolean {
+export function getErrorsVisible(host: MultiSelectHost): boolean {
+  if (host.invalid) return true;
   const visible = multiSelectErrorsVisible(
     host.validateOn,
     host.revalidateOn,
@@ -172,7 +181,7 @@ export function guarded<A extends unknown[], R>(host: MultiSelectHost, name: str
 /** Handles onInvalid callback for WarMultiSelect. */
 export function handleInvalid(host: MultiSelectHost): void {
   host.submitted = true;
-  afterStateChange(host);
+  handleStateChange(host);
   setOpen(host, false);
   if (isFirstInvalid(host)) focusInvalid(host);
 }
@@ -201,3 +210,6 @@ export function getSelectedItems(host: MultiSelectHost): unknown[] {
     .map((value) => getItemOfValue(host, value))
     .filter((item) => item !== undefined);
 }
+
+/** The published name. */
+export { getErrorsVisible as errorsVisible };
