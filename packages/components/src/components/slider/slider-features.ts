@@ -34,6 +34,10 @@ export const sliderFeatures = defineFeatures({
     props: { floating: false, popoverOpen: false },
     load: () => import('./features/floating.js'),
   },
+  linkedElement: {
+    props: { syncWith: null },
+    load: () => import('./features/linked-element.js'),
+  },
   keyboardAlternatives: {
     props: { keyboardAlternatives: false, showKeymap: false },
     load: () => import('./features/keyboard-alternatives.js'),

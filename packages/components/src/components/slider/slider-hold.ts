@@ -1,4 +1,4 @@
-import { syncToLinked } from './slider-feedback.js';
+import { syncToLinked } from './slider-optional-calls.js';
 import { syncHostAttrs } from './slider-theming.js';
 import { syncFormValue } from './slider-form-state.js';
 import { getBounds } from './slider-option-getters.js';

@@ -8,6 +8,7 @@ import * as wheel from './features/wheel.js';
 import * as buttons from './features/buttons.js';
 import * as hold from './features/hold.js';
 import * as floating from './features/floating.js';
+import * as linkedElement from './features/linked-element.js';
 import * as keyboardAlternatives from './features/keyboard-alternatives.js';
 import * as presets from './features/presets.js';
 import * as rating from './features/rating.js';
@@ -19,6 +20,7 @@ provideFeatures(WarSlider, {
   buttons,
   hold,
   floating,
+  linkedElement,
   keyboardAlternatives,
   presets,
   rating,

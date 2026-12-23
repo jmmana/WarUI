@@ -1,4 +1,4 @@
-import { syncToLinked } from './slider-feedback.js';
+import { syncToLinked, handleCancelHold } from './slider-optional-calls.js';
 import { syncHostAttrs } from './slider-theming.js';
 import { syncFormValue } from './slider-form-state.js';
 import { emitSliderEvent } from './slider-events.js';
@@ -11,7 +11,6 @@ import type { WarSliderInteractionCause } from './slider-event-types.js';
 import { applyPointerMagnet, computeRawFromPointer, handleBeginPointerDrag, handleClearJumpAnimation } from './slider-pointer.js';
 import { emitValueChangeAnnouncement } from './slider-announce.js';
 import { applyStreamRaw } from './slider-streaming.js';
-import { handleCancelHold } from './slider-optional-calls.js';
 import { emitOrScheduleChange } from './slider-commit.js';
 
 /** Executes onTrackPointerMove for the slider. */

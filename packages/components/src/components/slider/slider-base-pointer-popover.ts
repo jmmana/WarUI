@@ -4,7 +4,6 @@ import { type TemplateResult, nothing } from 'lit';
 import { getPortalContainer, getPortalRoot } from './slider-observers.js';
 import { getSliderHost } from './slider-host.js';
 import { getLinkedPeers, computeLinkedRebalance, applyLinkedPeerUpdates } from './slider-links.js';
-import { handleLinkedInput, handleLinkedChange } from './slider-feedback.js';
 import { handlePopoverCall } from './slider-optional-calls.js';
 import { handleRetry } from './slider-interaction-reset.js';
 import { WarSlider } from './war-slider.js';
@@ -126,9 +125,9 @@ export class SliderPointerPopoverBase extends SliderLocaleThemeBase {
 
   private applyLinkedPeerUpdates(updates: Array<{ peer: WarSlider; value: number }>,): void { applyLinkedPeerUpdates(getSliderHost(this), updates as never) as never; }
 
-  private readonly handleLinkedInput = (event: Event): void => handleLinkedInput(getSliderHost(this), event);
+  private readonly handleLinkedInput = (event: Event): void => this.feature<typeof import('./features/linked-element.js')>('linkedElement')?.handleLinkedInput(getSliderHost(this), event);
 
-  private readonly handleLinkedChange = (event: Event): void => handleLinkedChange(getSliderHost(this), event);
+  private readonly handleLinkedChange = (event: Event): void => this.feature<typeof import('./features/linked-element.js')>('linkedElement')?.handleLinkedChange(getSliderHost(this), event);
 
   private readonly handleHostWheel = (event: WheelEvent): void => this.feature<typeof import('./features/wheel.js')>('wheel')?.handleHostWheel(getSliderHost(this), event);
 

@@ -24,7 +24,9 @@ function mount(attributes: Record<string, string>): WarSlider {
   el.setAttribute('label', 'Level');
   el.setAttribute('default-value', '50');
   for (const [name, value] of Object.entries(attributes)) el.setAttribute(name, value);
-  document.body.append(el);
+  const linked = document.createElement('input');
+  linked.id = 'linked';
+  document.body.append(linked, el);
   return el;
 }
 
@@ -136,3 +138,10 @@ describe('war-slider lazy floating calls', () => {
     expect(el.popoverOpen).toBe(false);
   });
 });
+
+describeLazyFeature(
+  'linkedElement',
+  { 'sync-with': '#linked' },
+  () => {},
+  () => document.querySelector<HTMLInputElement>('#linked')!.value === '50',
+);

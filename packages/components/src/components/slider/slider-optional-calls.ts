@@ -51,3 +51,18 @@ export function handlePopoverCall(host: SliderHost, call: (floating: Floating) =
     });
   }
 }
+
+/** Attaches the element named by `sync-with`. */
+export function syncAttachLinkedElement(host: SliderHost): void {
+  host.feature<typeof import('./features/linked-element.js')>('linkedElement')?.syncAttachLinkedElement(host);
+}
+
+/** Detaches the linked element, if one was attached. */
+export function closeLinkedElement(host: SliderHost): void {
+  host.feature<typeof import('./features/linked-element.js')>('linkedElement')?.closeLinkedElement(host);
+}
+
+/** Writes the current value into the linked element. */
+export function syncToLinked(host: SliderHost): void {
+  host.feature<typeof import('./features/linked-element.js')>('linkedElement')?.syncToLinked(host);
+}

@@ -1,5 +1,5 @@
 import { handleClearRepeatTimers } from './slider-interaction-reset.js';
-import { syncToLinked } from './slider-feedback.js';
+import { syncToLinked } from './slider-optional-calls.js';
 import { syncHostAttrs } from './slider-theming.js';
 import { syncFormValue } from './slider-form-state.js';
 import { emitSliderEvent } from './slider-events.js';
