@@ -177,3 +177,5 @@ export function renderFills(
 }
 
 export { renderFills as fills };
+
+export { applyDomainValues as domainValues };
