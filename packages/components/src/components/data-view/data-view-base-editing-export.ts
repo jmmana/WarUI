@@ -21,6 +21,9 @@ import type { WarDataViewShareLinkOptions } from './statelink.js';
 import type { WarDataViewPrintOptions } from './themeprint.js';
 import { DataViewExpansionVirtualBase } from './data-view-base-expansion-virtual.js';
 
+/** What a copy answers: the copied text, or nothing when it did not happen. */
+type CopyAnswer = { text: string; html: string; rowCount: number } | undefined;
+
 /** Holds the transactions, editing, state, export, saved view, share link and print handling of the data view. */
 export class DataViewEditingExportBase extends DataViewExpansionVirtualBase {
   get unseenCount(): number {
@@ -101,8 +104,8 @@ export class DataViewEditingExportBase extends DataViewExpansionVirtualBase {
     return handleStateCall(getDataViewHost(this), 'getExportRowCount', 0, options);
   }
 
-  copySelection(options?: WarDataViewClipboardOptions): Promise<unknown> {
-    return loadStateAnswer(getDataViewHost(this), 'copySelection', undefined as unknown, options);
+  copySelection(options?: WarDataViewClipboardOptions): Promise<CopyAnswer> {
+    return loadStateAnswer(getDataViewHost(this), 'copySelection', undefined as CopyAnswer, options);
   }
 
   getItemLink(key: WarDataViewKey): string {
