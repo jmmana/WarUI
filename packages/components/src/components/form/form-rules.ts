@@ -4,6 +4,7 @@ import type { FormFieldGroup } from './form-fields.js';
 import { isSameFormData } from './form-data.js';
 import { getFormPathValue, parseCanonicalPath } from './form-path.js';
 import type {
+  WarFormMessage,
   WarFormResult,
   WarFormRuleOptions,
   WarFormRules,
@@ -17,6 +18,7 @@ import {
   getRuleSettings,
   type RuleProblem,
 } from './form-rules-text.js';
+import { createMessageResult, createWriter } from './form-messages.js';
 import { isBlocking, setFormResult } from './form-results.js';
 import type { FormCheck } from './form-validation.js';
 
@@ -24,7 +26,7 @@ interface Match {
   field: string;
   comparator: (value: unknown, other: unknown) => boolean;
   reportOnBoth: boolean;
-  message: string;
+  message: WarFormMessage;
 }
 
 /** The settings of `match`, however it was written. */
@@ -144,7 +146,7 @@ function* getProblems(
   }
 }
 
-/** The message of a problem: the rule's, the field's in `messages`, or the built-in. */
+/** The message of a problem and how much it matters. */
 function createResult(
   check: FormCheck,
   path: string,
@@ -152,21 +154,13 @@ function createResult(
   rules: WarFormRules,
 ): WarFormResult {
   const { key, params = {} } = problem;
-  const override = Object.hasOwn(check.messages, path)
-    ? check.messages[path]
-    : undefined;
-  const custom =
-    problem.message ??
-    (typeof override === 'string' ? override : override?.[key]);
-  const message =
-    custom === undefined
-      ? check.text(problem.text, params)
-      : custom.replace(/\{(\w+)\}/g, (slot, name: string) =>
-          Object.hasOwn(params, name) ? String(params[name]) : slot,
-        );
   const rule = rules[key as keyof WarFormRules];
   const { severity = 'error' } = getRuleSettings<WarFormRuleOptions>(rule);
-  return { key, message, params, severity };
+  return createMessageResult(
+    check,
+    { key, params, severity },
+    createWriter(path, key, params, problem.message, problem.text),
+  );
 }
 
 /** The paths that have rules: those of the fields, and those declared by name. */

@@ -1,6 +1,17 @@
 /** The built-in rules of a field (`fields[path].rules`) and what a check answers. */
 export type WarFormSeverity = 'error' | 'warning' | 'info';
 
+/** A message, or a function that writes it from the parameters. */
+export type WarFormMessage =
+  string | ((params: Readonly<Record<string, unknown>>) => string);
+
+/** Your own texts: undefined leaves the built-in one. */
+export type WarFormMessageResolver = (
+  key: string,
+  params: Readonly<Record<string, unknown>>,
+  field: string,
+) => string | undefined;
+
 /** One thing a check says about a field. */
 export interface WarFormResult {
   /** The rule that answered, like `required`, or the key a validator gave. */
@@ -16,7 +27,7 @@ export type WarFormResultInput = string | Partial<WarFormResult>;
 
 export interface WarFormRuleOptions {
   /** Replaces the built-in message; `{min}` and other parameters are filled in. */
-  message?: string;
+  message?: WarFormMessage;
   /** `error` (default) blocks the submit; see `submitBlockingSeverities`. */
   severity?: WarFormSeverity;
   /** Where the rule runs among the others; its declared place when absent. */

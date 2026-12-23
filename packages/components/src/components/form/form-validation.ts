@@ -4,11 +4,13 @@ import { devWarn } from '../../base/dev-warn.js';
 import { isPlainObject } from '../../functions/layout/is-plain-object.js';
 import { setFormResult, setValidatorResults } from './form-results.js';
 import type {
+  WarFormMessageResolver,
   WarFormResult,
   WarFormRules,
   WarFormSeverity,
 } from './form-rule-types.js';
 import { applyDeclaredRules, getCoveredRule } from './form-rules.js';
+import { createMessageResult, type MessageContext } from './form-messages.js';
 import {
   getFieldRuleMessage,
   type WarFormMessages,
@@ -54,6 +56,7 @@ export interface FormCheck {
   rulePaths?: readonly string[];
   /** The language numbers are written in. */
   locale?: string;
+  resolve?: WarFormMessageResolver | undefined;
   /** True for a check the user did not ask for: a change or a blur. */
   isAutomatic?: boolean;
   isFieldDirty?: (path: string) => boolean;
@@ -181,19 +184,25 @@ function applyFieldRules(check: FormCheck): void {
     if (!isWanted(check, group.path)) continue;
     // A declared rule already answered for this field.
     if (Object.hasOwn(check.errors!, group.path)) continue;
-    const message = getFieldRuleMessage(
-      group,
-      check.text,
-      check.messages,
-      check.isDisabledChecked,
-      getCoveredRule(check.getRules?.(group.path)),
-    );
-    if (message)
-      setFormResult(check, group.path, {
-        key: 'invalid',
-        message,
-        severity: 'error',
-      });
+    const covered = getCoveredRule(check.getRules?.(group.path));
+    const write = ({ text, messages }: MessageContext) =>
+      getFieldRuleMessage(
+        group,
+        text,
+        messages,
+        check.isDisabledChecked,
+        covered,
+      ) ?? '';
+    if (write(check))
+      setFormResult(
+        check,
+        group.path,
+        createMessageResult(
+          check,
+          { key: 'invalid', severity: 'error' },
+          write,
+        ),
+      );
   }
 }
 

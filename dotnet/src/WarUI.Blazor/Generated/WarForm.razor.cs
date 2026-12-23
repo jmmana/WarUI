@@ -49,6 +49,8 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public JsonElement? DebounceMs { get; set; }
     [Parameter] public JsonElement? FlushOnBlur { get; set; }
     [Parameter] public string? ValidationMode { get; set; }
+    [Parameter] public JsonElement? MessageResolver { get; set; }
+    [Parameter] public string? Locale { get; set; }
     [Parameter] public JsonElement? SubmitDisabled { get; set; }
     [Parameter] public JsonElement? ValidateDisabled { get; set; }
     [Parameter] public JsonElement? DefaultTimeoutMs { get; set; }
@@ -129,6 +131,8 @@ public partial class WarForm : IAsyncDisposable
             ["debounceMs"] = DebounceMs,
             ["flushOnBlur"] = FlushOnBlur,
             ["validationMode"] = ValidationMode,
+            ["messageResolver"] = MessageResolver,
+            ["locale"] = Locale,
             ["submitDisabled"] = SubmitDisabled,
             ["validateDisabled"] = ValidateDisabled,
             ["defaultTimeoutMs"] = DefaultTimeoutMs,

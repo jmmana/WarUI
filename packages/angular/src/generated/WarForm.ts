@@ -21,6 +21,7 @@ import type {
   WarFormInitialValues,
   WarFormInvalidDetail,
   WarFormLayout,
+  WarFormMessageResolver,
   WarFormMessages,
   WarFormMissingPaths,
   WarFormPersistOptions,
@@ -79,6 +80,8 @@ type NativeElement = HTMLElement & {
     | 'afterSubmit'
     | 'lazyThenEager'
     | undefined;
+  messageResolver?: WarFormMessageResolver | undefined;
+  locale?: string | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -157,6 +160,8 @@ export class WarForm {
   readonly validationMode = input<
     'eager' | 'lazy' | 'onTouched' | 'afterSubmit' | 'lazyThenEager' | undefined
   >();
+  readonly messageResolver = input<WarFormMessageResolver | undefined>();
+  readonly locale = input<string | undefined>();
   readonly submitDisabled = input<boolean | undefined>();
   readonly validateDisabled = input<boolean | undefined>();
   readonly defaultTimeoutMs = input<number | undefined>();
@@ -236,6 +241,8 @@ export class WarForm {
       syncProp(control, 'debounceMs', this.debounceMs());
       syncProp(control, 'flushOnBlur', this.flushOnBlur());
       syncProp(control, 'validationMode', this.validationMode());
+      syncProp(control, 'messageResolver', this.messageResolver());
+      syncProp(control, 'locale', this.locale());
       syncProp(control, 'submitDisabled', this.submitDisabled());
       syncProp(control, 'validateDisabled', this.validateDisabled());
       syncProp(control, 'defaultTimeoutMs', this.defaultTimeoutMs());

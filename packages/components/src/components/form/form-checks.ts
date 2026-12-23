@@ -10,6 +10,7 @@ import {
   emitFieldsValidated,
   getChangePaths,
   createFormCheck,
+  createMessageContext,
   hasRules,
   loadSchema,
   type RunCause,
@@ -18,13 +19,14 @@ import type { WarFormResult } from './form-rule-types.js';
 import { computeFormErrors, type FormCheck } from './form-validation.js';
 import { FormNotes } from './form-notes.js';
 import { createRun, type Run } from './form-runs.js';
+import { getFormLocale } from './form-locale.js';
 import { isShown } from './form-modes.js';
+import { updateMessages } from './form-results.js';
 import { FormDebounce, readFieldText } from './form-timing.js';
 import type { WarFormErrors, WarStandardSchema } from './form-types.js';
 
 const getErrorKey = (path: string, list: readonly string[]): string =>
   `${path}:${list.join(' ')}`;
-
 export class FormChecks {
   #found: WarFormErrors = {};
   #server: WarFormErrors = {};
@@ -107,6 +109,21 @@ export class FormChecks {
   clearServerErrors(): void {
     this.#server = {};
   }
+  #locale: string | undefined;
+
+  /** A new language writes the messages again; nothing is checked. */
+  handleLocale(): void {
+    const locale = getFormLocale(this.form.host);
+    const was = this.#locale;
+    this.#locale = locale;
+    if (was === undefined || was === locale) return;
+    const context = createMessageContext(this.form);
+    this.#found = updateMessages(this.#found, this.results, context);
+    this.notes.update(context);
+    this.paint();
+    this.form.syncState();
+  }
+
   /** Rechecks what a change can affect. */
   handleChange(path: string): Promise<unknown> | undefined {
     const hadServerError =
@@ -202,6 +219,7 @@ export class FormChecks {
   #apply(run: Run, errors: WarFormErrors, check?: Partial<FormCheck>): boolean {
     const paths = run.paths;
     this.#runs.delete(run);
+    this.#locale = getFormLocale(this.form.host);
     const isValid = !Object.keys({ ...errors, ...this.#unread }).length;
     // A newer check took over: drawing the old messages would mislead it.
     if (run.abort.signal.aborted) return isValid;

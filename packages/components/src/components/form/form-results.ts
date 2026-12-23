@@ -1,6 +1,13 @@
 /** Keeps what each message stands for, and reads what a validator returned. */
+import {
+  createMessageResult,
+  createWriter,
+  updateMessage,
+  type MessageContext,
+} from './form-messages.js';
 import type { WarFormResult, WarFormResultInput } from './form-rule-types.js';
 import { setFormError } from './form-server-errors.js';
+import type { WarFormErrors } from './form-types.js';
 import type { FormCheck } from './form-validation.js';
 
 const getResultKey = (path: string, message: string): string =>
@@ -59,14 +66,13 @@ function createInputResult(
     params,
     severity = 'error',
   } = input as Exclude<WarFormResultInput, string>;
-  const override = Object.hasOwn(check.messages, path)
-    ? check.messages[path]
-    : undefined;
-  const text =
-    message ??
-    (typeof override === 'string' ? override : override?.[key]) ??
-    check.text('formInvalid');
-  return { key, message: text, severity, ...(params && { params }) };
+  // A validator that names no key has one general text.
+  const builtIn = key === 'custom' ? 'formInvalid' : undefined;
+  return createMessageResult(
+    check,
+    { key, severity, ...(params && { params }) },
+    createWriter(path, key, params ?? {}, message, builtIn),
+  );
 }
 
 /** Writes what a validator returned; true when something of it blocks. */
@@ -83,4 +89,22 @@ export function setValidatorResults(
     isBlocked ||= isBlocking(check, result);
   }
   return isBlocked;
+}
+
+/** The messages of every path, written again in another language. */
+export function updateMessages(
+  errors: WarFormErrors,
+  results: Map<string, WarFormResult>,
+  context: MessageContext,
+): WarFormErrors {
+  return Object.fromEntries(
+    Object.entries(errors).map(([path, list]) => [
+      path,
+      getFieldResults(results, path, list).map((result) => {
+        const next = updateMessage(result, context);
+        results.set(getResultKey(path, next.message), next);
+        return next.message;
+      }),
+    ]),
+  );
 }

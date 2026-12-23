@@ -1,4 +1,6 @@
 /** What a run of checks needs for the rules, and what it tells when it ends. */
+import { getFormLocale } from './form-locale.js';
+import type { MessageContext } from './form-messages.js';
 import { loadFeature } from '../../base/features.js';
 import { getDisabledPaths } from './form-access.js';
 import type { Run } from './form-runs.js';
@@ -29,7 +31,8 @@ function getRuleInput(
     isAll: (path) =>
       (values.getRule(path)?.validationStrategy ?? host.validationStrategy) ===
       'all',
-    locale: host.closest('[lang]')?.getAttribute('lang') ?? '',
+    locale: getFormLocale(form.host),
+    resolve: host.messageResolver,
     isAutomatic,
     isFieldDirty: (path) => values.isFieldDirty(path),
     results,
@@ -70,6 +73,14 @@ export function createFormCheck(
   };
   return check;
 }
+
+/** What writing a message again reads. */
+export const createMessageContext = (form: FormController): MessageContext => ({
+  locale: getFormLocale(form.host),
+  text: form.text,
+  messages: form.host.messages,
+  resolve: form.host.messageResolver,
+});
 
 /** True when a path has a validator or built-in rules. */
 export const hasRules = (form: FormController, path: string): boolean =>

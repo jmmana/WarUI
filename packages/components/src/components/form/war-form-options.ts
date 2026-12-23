@@ -1,4 +1,5 @@
 /** The optional settings of war-form and the methods that go with them. */
+import type { WarFormMessageResolver } from './form-rule-types.js';
 import type { Untyped } from './form-path-types.js';
 import type { PropertyDeclarations } from 'lit';
 import type { WarFormSeverity } from './form-rule-types.js';
@@ -74,6 +75,10 @@ export abstract class WarFormOptions<
     'eager' | 'lazy' | 'onTouched' | 'afterSubmit' | 'lazyThenEager';
   /** Times a submit was asked for since the last reset. */
   declare readonly submitCount: number;
+  /** Your own texts for rule keys; `messages` and a rule's own message win. */
+  declare messageResolver?: WarFormMessageResolver;
+  /** The language of the messages; `lang` of the page when absent. */
+  declare locale?: string;
   /** Sends disabled fields too. */
   declare submitDisabled?: boolean;
   /** Checks disabled fields too. */

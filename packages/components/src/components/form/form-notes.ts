@@ -1,4 +1,5 @@
 /** The warnings and infos of a form: said beside the fields, blocking nothing. */
+import { updateMessage, type MessageContext } from './form-messages.js';
 import type { WarFormResult, WarFormSeverity } from './form-rule-types.js';
 
 export class FormNotes {
@@ -24,6 +25,12 @@ export class FormNotes {
         return next === undefined ? [] : [[next, list] as const];
       }),
     );
+  }
+
+  /** Writes the notes again in another language. */
+  update(context: MessageContext): void {
+    for (const [path, list] of Object.entries(this.found))
+      this.found[path] = list.map((note) => updateMessage(note, context));
   }
 
   get(path: string, severity: WarFormSeverity): WarFormResult[] {

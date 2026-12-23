@@ -168,4 +168,19 @@ describe('FORM-A03 rule examples', () => {
     expect(form.submitCount).toBe(1);
     expect(target.querySelectorAll('[data-war-error]').length).toBe(4);
   });
+
+  it('F13 rewrites the messages in another language', async () => {
+    const target = await render('FORM-A03-F13');
+    await type(target, 'total', '2');
+    expect(getError(target, 'total')).toContain('1,500.5');
+    [...target.querySelectorAll('button')]
+      .find((button) => button.textContent === 'Switch language')!
+      .click();
+    await wait();
+    await wait();
+    expect(getError(target, 'total')).toContain('o más');
+    const german = await render('FORM-A03-F13', { locale: 'de' });
+    await type(german, 'name', 'ab');
+    expect(getError(german, 'name')).toBe('Mindestens 3 Zeichen.');
+  });
 });

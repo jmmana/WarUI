@@ -11,6 +11,7 @@ import type {
   WarFormInitialValues,
   WarFormInvalidDetail,
   WarFormLayout,
+  WarFormMessageResolver,
   WarFormMessages,
   WarFormMissingPaths,
   WarFormPersistOptions,
@@ -77,6 +78,8 @@ type NativeElement = HTMLElement & {
     | 'afterSubmit'
     | 'lazyThenEager'
     | undefined;
+  messageResolver?: WarFormMessageResolver | undefined;
+  locale?: string | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -176,6 +179,10 @@ export const WarForm = defineComponent({
         | undefined
       >,
     },
+    messageResolver: {
+      type: null as unknown as PropType<WarFormMessageResolver | undefined>,
+    },
+    locale: { type: null as unknown as PropType<string | undefined> },
     submitDisabled: { type: null as unknown as PropType<boolean | undefined> },
     validateDisabled: {
       type: null as unknown as PropType<boolean | undefined>,
@@ -281,6 +288,8 @@ export const WarForm = defineComponent({
         syncProp(node, 'debounceMs', props.debounceMs);
         syncProp(node, 'flushOnBlur', props.flushOnBlur);
         syncProp(node, 'validationMode', props.validationMode);
+        syncProp(node, 'messageResolver', props.messageResolver);
+        syncProp(node, 'locale', props.locale);
         syncProp(node, 'submitDisabled', props.submitDisabled);
         syncProp(node, 'validateDisabled', props.validateDisabled);
         syncProp(node, 'defaultTimeoutMs', props.defaultTimeoutMs);

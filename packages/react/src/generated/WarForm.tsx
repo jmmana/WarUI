@@ -14,6 +14,7 @@ import type {
   WarFormInitialValues,
   WarFormInvalidDetail,
   WarFormLayout,
+  WarFormMessageResolver,
   WarFormMessages,
   WarFormMissingPaths,
   WarFormPersistOptions,
@@ -80,6 +81,8 @@ type NativeElement = HTMLElement & {
     | 'afterSubmit'
     | 'lazyThenEager'
     | undefined;
+  messageResolver?: WarFormMessageResolver | undefined;
+  locale?: string | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -128,6 +131,8 @@ export interface WarFormProps extends Omit<
   | 'debounceMs'
   | 'flushOnBlur'
   | 'validationMode'
+  | 'messageResolver'
+  | 'locale'
   | 'submitDisabled'
   | 'validateDisabled'
   | 'defaultTimeoutMs'
@@ -189,6 +194,8 @@ export interface WarFormProps extends Omit<
     | 'afterSubmit'
     | 'lazyThenEager'
     | undefined;
+  messageResolver?: WarFormMessageResolver | undefined;
+  locale?: string | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -252,6 +259,8 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     debounceMs,
     flushOnBlur,
     validationMode,
+    messageResolver,
+    locale,
     submitDisabled,
     validateDisabled,
     defaultTimeoutMs,
@@ -313,6 +322,8 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     syncProp(node, 'debounceMs', debounceMs);
     syncProp(node, 'flushOnBlur', flushOnBlur);
     syncProp(node, 'validationMode', validationMode);
+    syncProp(node, 'messageResolver', messageResolver);
+    syncProp(node, 'locale', locale);
     syncProp(node, 'submitDisabled', submitDisabled);
     syncProp(node, 'validateDisabled', validateDisabled);
     syncProp(node, 'defaultTimeoutMs', defaultTimeoutMs);

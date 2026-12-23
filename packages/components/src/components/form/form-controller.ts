@@ -1,11 +1,8 @@
 /** Binds the fields of a war-form to its values, events and state. */
+import { createFormText, getFormLocale } from './form-locale.js';
 import type { ReactiveController } from 'lit';
-import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
-import { closestAttribute } from '../../base/locale-watch.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { loadFeature } from '../../base/features.js';
-import { lookupMessage } from '../../base/messages.js';
-import { WarUIConfig } from '../../base/war-ui-config.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { renderAccess } from './form-access.js';
 import { FormChecks } from './form-checks.js';
@@ -89,6 +86,10 @@ export class FormController implements ReactiveController {
     applyMode(this);
   }
 
+  hostUpdated(): void {
+    this.checks.handleLocale();
+  }
+
   hostDisconnected(): void {
     this.#stop?.();
     this.#stop = undefined;
@@ -97,11 +98,7 @@ export class FormController implements ReactiveController {
   }
 
   get text(): FormText {
-    const locale = resolveLocale(
-      WarUIConfig.get().locale,
-      closestAttribute(this.host, 'lang'),
-    );
-    return (key, values) => lookupMessage(key, locale, values as never);
+    return createFormText(getFormLocale(this.host));
   }
 
   /** The `<form>` the fields belong to: one inside the war-form, or one around it. */
