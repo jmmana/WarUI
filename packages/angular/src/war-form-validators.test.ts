@@ -10,7 +10,7 @@ import { afterEach, beforeAll, expect, test, vi } from 'vitest';
 import '@warlockcode/warui/components/multi-select/war-multi-select';
 import { provideWarFormValidators } from '@warui/angular-test-entry';
 // The compiled copy, so the token is the one the wrappers use.
-import { createWarFormValidity } from '../dist/fixture-tests/war-form-validators.js';
+import { createWarFormValidity } from '@warui/angular-test-validators';
 
 import { WarMultiSelect } from '@warui/angular-test-generated/WarMultiSelect.js';
 
