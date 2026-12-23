@@ -32,6 +32,7 @@ type NativeElement = HTMLElement & {
   selection?: readonly string[] | undefined;
   defaultSelection?: readonly string[] | undefined;
   options?: WorkflowOptions;
+  focusedId?: string | null;
 };
 
 export const WarWorkflowDesigner = defineComponent({
@@ -64,6 +65,7 @@ export const WarWorkflowDesigner = defineComponent({
       type: null as unknown as PropType<readonly string[] | undefined>,
     },
     options: { type: null as unknown as PropType<WorkflowOptions> },
+    focusedId: { type: null as unknown as PropType<string | null> },
   },
   emits: {
     change: (
@@ -111,6 +113,28 @@ export const WarWorkflowDesigner = defineComponent({
       event instanceof CustomEvent,
     paste: (event: CustomEvent<{ ids: Record<string, string> }>) =>
       event instanceof CustomEvent,
+    'move-start': (event: CustomEvent<{ ids: string[] }>) =>
+      event instanceof CustomEvent,
+    move: (
+      event: CustomEvent<{ ids: string[]; delta: { x: number; y: number } }>,
+    ) => event instanceof CustomEvent,
+    'move-end': (
+      event: CustomEvent<{
+        delta: { x: number; y: number };
+        positions: Record<string, { x: number; y: number }>;
+      }>,
+    ) => event instanceof CustomEvent,
+    'marquee-start': (event: CustomEvent<{ x: number; y: number }>) =>
+      event instanceof CustomEvent,
+    'marquee-end': (
+      event: CustomEvent<{
+        ids: string[];
+        rect: { x: number; y: number; width: number; height: number };
+      }>,
+    ) => event instanceof CustomEvent,
+    'focus-change': (
+      event: CustomEvent<{ focusedId: string | null; previous: string | null }>,
+    ) => event instanceof CustomEvent,
     'transaction-commit': (event: CustomEvent<{ label: string }>) =>
       event instanceof CustomEvent,
     'transaction-rollback': (event: CustomEvent<{ label: string }>) =>
@@ -137,6 +161,7 @@ export const WarWorkflowDesigner = defineComponent({
         syncProp(node, 'selection', props.selection);
         syncProp(node, 'defaultSelection', props.defaultSelection);
         syncProp(node, 'options', props.options);
+        syncProp(node, 'focusedId', props.focusedId);
       },
       { flush: 'post' },
     );
@@ -231,6 +256,46 @@ export const WarWorkflowDesigner = defineComponent({
             event: CustomEvent<{ ids: Record<string, string> }>,
           ) => {
             emit('paste', event);
+          },
+          'on:war-move-start': (event: CustomEvent<{ ids: string[] }>) => {
+            emit('move-start', event);
+          },
+          'on:war-move': (
+            event: CustomEvent<{
+              ids: string[];
+              delta: { x: number; y: number };
+            }>,
+          ) => {
+            emit('move', event);
+          },
+          'on:war-move-end': (
+            event: CustomEvent<{
+              delta: { x: number; y: number };
+              positions: Record<string, { x: number; y: number }>;
+            }>,
+          ) => {
+            emit('move-end', event);
+          },
+          'on:war-marquee-start': (
+            event: CustomEvent<{ x: number; y: number }>,
+          ) => {
+            emit('marquee-start', event);
+          },
+          'on:war-marquee-end': (
+            event: CustomEvent<{
+              ids: string[];
+              rect: { x: number; y: number; width: number; height: number };
+            }>,
+          ) => {
+            emit('marquee-end', event);
+          },
+          'on:war-focus-change': (
+            event: CustomEvent<{
+              focusedId: string | null;
+              previous: string | null;
+            }>,
+          ) => {
+            emit('focus-change', event);
           },
           'on:war-transaction-commit': (
             event: CustomEvent<{ label: string }>,

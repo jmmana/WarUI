@@ -51,7 +51,7 @@ describe('war-workflow-designer undo of a move', () => {
       'ArrowRight',
       { altKey: true },
     );
-    expect(getPosition(element, 'a')).toEqual({ x: 110, y: 100 });
+    expect(getPosition(element, 'a')).toEqual({ x: 101, y: 100 });
   });
 
   it('does nothing on an empty stack or with history off', async () => {

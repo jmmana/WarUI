@@ -47,6 +47,7 @@ type NativeElement = HTMLElement & {
   selection?: readonly string[] | undefined;
   defaultSelection?: readonly string[] | undefined;
   options?: WorkflowOptions;
+  focusedId?: string | null;
 };
 
 @Component({
@@ -83,6 +84,12 @@ type NativeElement = HTMLElement & {
       (war-history-change)="handleonHistoryChange($event)"
       (war-copy)="handleonCopy($event)"
       (war-paste)="handleonPaste($event)"
+      (war-move-start)="handleonMoveStart($event)"
+      (war-move)="handleonMove($event)"
+      (war-move-end)="handleonMoveEnd($event)"
+      (war-marquee-start)="handleonMarqueeStart($event)"
+      (war-marquee-end)="handleonMarqueeEnd($event)"
+      (war-focus-change)="handleonFocusChange($event)"
       (war-transaction-commit)="handleonTransactionCommit($event)"
       (war-transaction-rollback)="handleonTransactionRollback($event)"
       (focusout)="onTouched()"
@@ -110,6 +117,7 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
   readonly selection = input<readonly string[] | undefined>();
   readonly defaultSelection = input<readonly string[] | undefined>();
   readonly options = input<WorkflowOptions>();
+  readonly focusedId = input<string | null>();
   readonly change = output<
     CustomEvent<{
       value: WorkflowValue;
@@ -144,6 +152,26 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
     output<CustomEvent<{ undo: number; redo: number }>>();
   readonly copy = output<CustomEvent<{ ids: string[] }>>();
   readonly paste = output<CustomEvent<{ ids: Record<string, string> }>>();
+  readonly moveStart = output<CustomEvent<{ ids: string[] }>>();
+  readonly move =
+    output<CustomEvent<{ ids: string[]; delta: { x: number; y: number } }>>();
+  readonly moveEnd = output<
+    CustomEvent<{
+      delta: { x: number; y: number };
+      positions: Record<string, { x: number; y: number }>;
+    }>
+  >();
+  readonly marqueeStart = output<CustomEvent<{ x: number; y: number }>>();
+  readonly marqueeEnd = output<
+    CustomEvent<{
+      ids: string[];
+      rect: { x: number; y: number; width: number; height: number };
+    }>
+  >();
+  readonly focusChange =
+    output<
+      CustomEvent<{ focusedId: string | null; previous: string | null }>
+    >();
   readonly transactionCommit = output<CustomEvent<{ label: string }>>();
   readonly transactionRollback = output<CustomEvent<{ label: string }>>();
 
@@ -167,6 +195,7 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
       syncProp(control, 'selection', this.selection());
       syncProp(control, 'defaultSelection', this.defaultSelection());
       syncProp(control, 'options', this.options());
+      syncProp(control, 'focusedId', this.focusedId());
       this.formValidity.refresh();
     });
   }
@@ -313,6 +342,54 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
     const customEvent = event as CustomEvent<{ ids: Record<string, string> }>;
 
     this.paste.emit(customEvent);
+  }
+
+  protected handleonMoveStart(event: Event): void {
+    const customEvent = event as CustomEvent<{ ids: string[] }>;
+
+    this.moveStart.emit(customEvent);
+  }
+
+  protected handleonMove(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      ids: string[];
+      delta: { x: number; y: number };
+    }>;
+
+    this.move.emit(customEvent);
+  }
+
+  protected handleonMoveEnd(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      delta: { x: number; y: number };
+      positions: Record<string, { x: number; y: number }>;
+    }>;
+
+    this.moveEnd.emit(customEvent);
+  }
+
+  protected handleonMarqueeStart(event: Event): void {
+    const customEvent = event as CustomEvent<{ x: number; y: number }>;
+
+    this.marqueeStart.emit(customEvent);
+  }
+
+  protected handleonMarqueeEnd(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      ids: string[];
+      rect: { x: number; y: number; width: number; height: number };
+    }>;
+
+    this.marqueeEnd.emit(customEvent);
+  }
+
+  protected handleonFocusChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      focusedId: string | null;
+      previous: string | null;
+    }>;
+
+    this.focusChange.emit(customEvent);
   }
 
   protected handleonTransactionCommit(event: Event): void {

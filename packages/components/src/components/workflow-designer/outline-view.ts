@@ -1,4 +1,5 @@
 /** The flow as an ordered list: the first paint, the screen reader view and the narrow view. */
+import { getHiddenSteps } from '@warlockcode/warui-core/workflow-designer/read';
 import { html, nothing } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import {
@@ -144,7 +145,10 @@ function renderItem(
 
 /** Renders the steps as an ordered list. */
 export function renderOutline(host: WarWorkflowDesigner, t: Translate) {
-  const outline = getWorkflowOutline(host.flow, host.types);
+  const hidden = getHiddenSteps(host.flow);
+  const outline = getWorkflowOutline(host.flow, host.types).filter(
+    ({ step }) => !hidden.has(step.id),
+  );
   if (!outline.length) return html`<p class="hint">${t('workflowEmpty')}</p>`;
   const selected = host.selectedIds[0];
   const tabStop = outline.some((item) => item.step.id === selected)

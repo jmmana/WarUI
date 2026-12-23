@@ -5,6 +5,7 @@ import type {
   WorkflowChangeReason,
   WorkflowDanglingEdgePolicy,
   WorkflowDeletionResult,
+  WorkflowDirection,
   WorkflowPoint,
   WorkflowStep,
   WorkflowValue,
@@ -13,7 +14,7 @@ import type { ReactiveController } from 'lit';
 import { loadFeature } from '../../base/features.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { handleCopy, handlePaste } from './clipboard-commands.js';
-import { applyPlaces } from './move-commands.js';
+import { applyNudge, applyOffset, applyPlaces } from './move-commands.js';
 import { handleDeletion } from './deletion-commands.js';
 import { createDesignerListeners } from './designer-events.js';
 import { WorkflowHistory, type HistoryRecord } from './history.js';
@@ -76,13 +77,14 @@ export class EditingController implements ReactiveController {
     next: WorkflowValue,
     reason: WorkflowChangeReason,
     label = this.host.getText(`workflowEdit_${reason}`),
+    mergeKey?: string,
   ): boolean {
     const previous = this.host.flow;
     if (!this.host.apply(next, reason)) return false;
     this.#applied = next;
     // A transaction records once, when it ends.
     if (this.#isRecording && !this.transactions.isOpen)
-      this.record({ label, type: reason, previous, next });
+      this.record({ label, type: reason, previous, next, mergeKey });
     // Edits that are not recorded make the earlier entries meaningless.
     if (!this.#isRecording) this.history = this.#createHistory();
     return true;
@@ -254,6 +256,14 @@ export class EditingController implements ReactiveController {
 
   move(id: string, position: WorkflowPoint): void {
     applyPlaces(this, this.host, new Map([[id, position]]));
+  }
+
+  moveSelection(by: WorkflowPoint): void {
+    applyOffset(this, this.host, this.host.selectedIds, by);
+  }
+
+  nudge(direction: WorkflowDirection, large?: boolean): void {
+    applyNudge(this, this.host, direction, large);
   }
 
   copy(): void {

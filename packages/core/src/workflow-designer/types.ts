@@ -71,6 +71,8 @@ export interface WorkflowPoint {
   readonly y: number;
 }
 
+export type WorkflowDirection = 'left' | 'right' | 'up' | 'down';
+
 export interface WorkflowStep {
   readonly id: string;
   /** The `id` of a step type. */
@@ -79,8 +81,14 @@ export interface WorkflowStep {
   readonly properties?: Readonly<Record<string, unknown>>;
   /** Branch names of this step; they replace the outputs of its type. */
   readonly branches?: readonly WorkflowPort[];
+  /** The step that contains this one, such as a sub-process. */
+  readonly parent?: string;
+  /** True hides the steps it contains; connections to them end on it. */
+  readonly collapsed?: boolean;
   /** Where the user put the step; without it the layout places it. */
   readonly position?: WorkflowPoint;
+  /** True keeps it where it is: no drag, nudge or move. */
+  readonly locked?: boolean;
   /** False keeps the user and `deleteElements()` from removing the step. */
   readonly deletable?: boolean;
   /** False keeps it out of the selection. */
@@ -174,6 +182,15 @@ export type WorkflowSelectionSource = 'user' | 'api';
 export type WorkflowModifierAction = 'add' | 'toggle';
 
 export interface WorkflowOptions {
+  /** False takes the arrows, `l` and Enter away from the focused step. */
+  readonly keyboardNavigation?: boolean;
+  /**
+   * What moves the focus: the nearest step in the direction of the arrow (the
+   * default), the connections, or Tab in document order.
+   */
+  readonly navigationMode?: 'spatial' | 'graph-order' | 'tab-order';
+  /** False hides the ring around the focused step. */
+  readonly showFocusRing?: boolean;
   /** False makes clicks and keys select nothing. */
   readonly selectable?: boolean;
   /** False keeps the selection on a click on the empty canvas. */
@@ -186,8 +203,12 @@ export interface WorkflowOptions {
   >;
   /** Whose modifier keys are used; `auto` reads the browser. */
   readonly platform?: 'auto' | 'mac' | 'pc';
-  /** `nodes-only` leaves the connections out of `selectAll`. */
-  readonly selectAllScope?: 'diagram' | 'nodes-only';
+  /**
+   * What `selectAll` and `invertSelection` work on: everything that is shown,
+   * the steps beside the selected one (or inside it, when it contains steps),
+   * or everything shown without the connections.
+   */
+  readonly selectAllScope?: 'diagram' | 'container' | 'nodes-only';
   readonly keyBindings?: Partial<
     Record<
       'selectAll' | 'invertSelection' | 'clearSelection',
@@ -202,6 +223,33 @@ export interface WorkflowOptions {
   readonly danglingEdgePolicy?: WorkflowDanglingEdgePolicy;
   readonly bridgeStrategy?: WorkflowBridgeStrategy;
   readonly labelEditing?: WorkflowLabelEditing;
+  /** False keeps steps from being dragged. */
+  readonly draggable?: boolean;
+  /** How far the pointer goes before a press is a drag; 4 by default. */
+  readonly dragThreshold?: number;
+  /** False reroutes the connections only when a drag ends. */
+  readonly liveRerouting?: boolean;
+  /** How far Alt and an arrow move; 1 by default. */
+  readonly nudgeStep?: number;
+  /** With Shift too; 10 by default. */
+  readonly nudgeStepLarge?: number;
+  /** True takes a nudge to the next line of the grid. */
+  readonly nudgeUsesGrid?: boolean;
+  /** Distance between the lines of the grid; 20 by default. */
+  readonly gridSize?: number;
+  /** True lets a drag on the empty canvas draw a rectangle that selects. */
+  readonly marquee?: boolean;
+  /** `contain` takes only what is fully inside; `intersect`, the default, any overlap. */
+  readonly marqueeMode?: 'contain' | 'intersect';
+  /** The key that adds the rectangle to the selection; Shift by default. */
+  readonly marqueeModifier?: 'shift' | 'ctrl' | 'meta' | 'alt';
+  /** False leaves the connections out of the rectangle. */
+  readonly marqueeEdges?: boolean;
+  /**
+   * True keeps a drag for moving the canvas; the rectangle then needs the
+   * modifier key. With `marquee`, false by default.
+   */
+  readonly panOnDrag?: boolean;
   readonly clipboard?: {
     /** How far a paste lands from what was copied; 24 and 24 by default. */
     readonly pasteOffset?: WorkflowPoint;

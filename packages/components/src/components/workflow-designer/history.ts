@@ -10,6 +10,8 @@ export interface HistoryRecord {
   readonly type: WorkflowChangeReason | 'transaction';
   readonly previous: WorkflowValue;
   readonly next: WorkflowValue;
+  /** Edits with one key in quick succession become one entry. */
+  readonly mergeKey?: string | undefined;
 }
 
 interface Stored extends HistoryRecord {
@@ -17,6 +19,9 @@ interface Stored extends HistoryRecord {
   readonly timestamp: number;
   readonly affectedIds: readonly string[];
 }
+
+/** How long after an edit the next one with its key still joins it. */
+const MERGE_TIME = 500;
 
 type Describe = (entry: WorkflowHistoryEntry) => string;
 
@@ -70,12 +75,21 @@ export class WorkflowHistory {
   /** Adds an edit that has been applied; it empties the redo stack. */
   push(record: HistoryRecord): void {
     this.#entries.splice(this.#cursor);
-    this.#count += 1;
+    const last = this.#entries.at(-1);
+    const timestamp = Date.now();
+    const isJoined =
+      record.mergeKey !== undefined &&
+      last?.mergeKey === record.mergeKey &&
+      timestamp - last.timestamp < MERGE_TIME;
+    const previous = isJoined ? last.previous : record.previous;
+    if (isJoined) this.#entries.pop();
+    else this.#count += 1;
     this.#entries.push({
       ...record,
+      previous,
       id: `edit-${this.#count}`,
-      timestamp: Date.now(),
-      affectedIds: getAffectedIds(record.previous, record.next),
+      timestamp,
+      affectedIds: getAffectedIds(previous, record.next),
     });
     if (this.#entries.length > this.limit) this.#entries.shift();
     this.#cursor = this.#entries.length;

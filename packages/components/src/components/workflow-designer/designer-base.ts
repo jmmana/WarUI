@@ -23,15 +23,11 @@ import type { EditingController } from './features/editing.js';
 import type { SelectionController } from './features/selection.js';
 import { handleSelectionRequest } from './selection-state.js';
 import type { ValidationController } from './features/validation.js';
+import { focusDrawnStep, type Canvas } from './canvas-focus.js';
 
 const flowAttribute = {
   fromAttribute: (text: string | null) => readWorkflow(text),
   toAttribute: JSON.stringify,
-};
-
-type Canvas = HTMLElement & {
-  ensureVisible(id: string): void;
-  updateComplete: Promise<unknown>;
 };
 
 export class WorkflowDesignerBase extends WarElement {
@@ -211,6 +207,27 @@ export class WorkflowDesignerBase extends WarElement {
     canvas?.ensureVisible(id);
   }
 
+  /** The step that has the keyboard focus; set it to move the focus. */
+  get focusedId(): string | null {
+    const selector = getFeatureController<SelectionController>(
+      this,
+      'selection',
+    );
+    return selector?.keyboard.focusedId ?? null;
+  }
+
+  set focusedId(id: string | null) {
+    if (id !== null) void this.focusElement(id);
+  }
+
+  /** Focuses a step by its id, or the diagram. */
+  override focus(target?: string | FocusOptions): void {
+    if (typeof target === 'string') return void this.focusElement(target);
+    const canvas = this.renderRoot.querySelector<Canvas>('war-diagram');
+    if (canvas) canvas.focus(target);
+    else super.focus(target);
+  }
+
   /** Selects a step and moves the focus to it. */
   async focusStep(id: string): Promise<void> {
     this.choose([id]);
@@ -219,15 +236,9 @@ export class WorkflowDesignerBase extends WarElement {
 
   /** @internal Brings a step into view and focuses it. */
   async focusElement(id: string): Promise<void> {
+    if (this.activeView === 'canvas') await loadFeature(this, 'canvas');
     await this.updateComplete;
-    const canvas = this.renderRoot.querySelector<Canvas>('war-diagram');
-    canvas?.ensureVisible(id);
-    const root = canvas?.shadowRoot ?? this.renderRoot;
-    const selector = canvas ? '.diagram-node' : '.outline-step';
-    const found = [...root.querySelectorAll<HTMLElement>(selector)].find(
-      (node) => (node.dataset.nodeId ?? node.dataset.step) === id,
-    );
-    found?.focus();
+    await focusDrawnStep(this.renderRoot, id);
   }
 
   /** @internal The selection is asked to be these steps and connections. */

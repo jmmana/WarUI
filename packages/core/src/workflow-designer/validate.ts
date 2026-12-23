@@ -88,8 +88,9 @@ function checkEnds(
     value,
     starts.map((step) => step.id),
   );
+  // What a step contains is its own flow, not reached from the start.
   for (const step of value.steps)
-    if (!reached.has(step.id))
+    if (!reached.has(step.id) && step.parent === undefined)
       problems.push({
         code: 'unreachable',
         severity: 'error',
@@ -184,7 +185,7 @@ function checkStep(
   const out = value.connections.filter((c) => c.from === step.id);
   const used = new Set(out.map((c) => getConnectionOutput(value, types, c)));
   for (const port of getStepOutputs(step, type))
-    if (!used.has(port.id))
+    if (!used.has(port.id) && step.parent === undefined)
       problems.push({
         code: 'danglingBranch',
         severity: 'error',

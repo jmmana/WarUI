@@ -37,6 +37,7 @@ type NativeElement = HTMLElement & {
   selection?: readonly string[] | undefined;
   defaultSelection?: readonly string[] | undefined;
   options?: WorkflowOptions;
+  focusedId?: string | null;
 };
 
 export interface WarWorkflowDesignerProps extends Omit<
@@ -55,6 +56,7 @@ export interface WarWorkflowDesignerProps extends Omit<
   | 'selection'
   | 'defaultSelection'
   | 'options'
+  | 'focusedId'
   | 'onChange'
   | 'onValueChange'
   | 'onSelect'
@@ -70,6 +72,12 @@ export interface WarWorkflowDesignerProps extends Omit<
   | 'onHistoryChange'
   | 'onCopy'
   | 'onPaste'
+  | 'onMoveStart'
+  | 'onMove'
+  | 'onMoveEnd'
+  | 'onMarqueeStart'
+  | 'onMarqueeEnd'
+  | 'onFocusChange'
   | 'onTransactionCommit'
   | 'onTransactionRollback'
   | 'toolbarContent'
@@ -88,6 +96,7 @@ export interface WarWorkflowDesignerProps extends Omit<
   selection?: readonly string[] | undefined;
   defaultSelection?: readonly string[] | undefined;
   options?: WorkflowOptions;
+  focusedId?: string | null;
   onChange?: (
     event: CustomEvent<{
       value: WorkflowValue;
@@ -128,6 +137,26 @@ export interface WarWorkflowDesignerProps extends Omit<
   ) => void;
   onCopy?: (event: CustomEvent<{ ids: string[] }>) => void;
   onPaste?: (event: CustomEvent<{ ids: Record<string, string> }>) => void;
+  onMoveStart?: (event: CustomEvent<{ ids: string[] }>) => void;
+  onMove?: (
+    event: CustomEvent<{ ids: string[]; delta: { x: number; y: number } }>,
+  ) => void;
+  onMoveEnd?: (
+    event: CustomEvent<{
+      delta: { x: number; y: number };
+      positions: Record<string, { x: number; y: number }>;
+    }>,
+  ) => void;
+  onMarqueeStart?: (event: CustomEvent<{ x: number; y: number }>) => void;
+  onMarqueeEnd?: (
+    event: CustomEvent<{
+      ids: string[];
+      rect: { x: number; y: number; width: number; height: number };
+    }>,
+  ) => void;
+  onFocusChange?: (
+    event: CustomEvent<{ focusedId: string | null; previous: string | null }>,
+  ) => void;
   onTransactionCommit?: (event: CustomEvent<{ label: string }>) => void;
   onTransactionRollback?: (event: CustomEvent<{ label: string }>) => void;
   toolbarContent?: ReactNode;
@@ -152,6 +181,7 @@ export const WarWorkflowDesigner = forwardRef<
     selection,
     defaultSelection,
     options,
+    focusedId,
     onChange,
     onValueChange,
     onSelect,
@@ -167,6 +197,12 @@ export const WarWorkflowDesigner = forwardRef<
     onHistoryChange,
     onCopy,
     onPaste,
+    onMoveStart,
+    onMove,
+    onMoveEnd,
+    onMarqueeStart,
+    onMarqueeEnd,
+    onFocusChange,
     onTransactionCommit,
     onTransactionRollback,
     toolbarContent,
@@ -197,6 +233,7 @@ export const WarWorkflowDesigner = forwardRef<
     syncProp(node, 'selection', selection);
     syncProp(node, 'defaultSelection', defaultSelection);
     syncProp(node, 'options', options);
+    syncProp(node, 'focusedId', focusedId);
     const handleonChange = (event: Event) => {
       if (ownWrites.current.isEcho(event)) return;
       onChange?.(
@@ -290,6 +327,50 @@ export const WarWorkflowDesigner = forwardRef<
       onPaste?.(event as CustomEvent<{ ids: Record<string, string> }>);
     };
     node.addEventListener('war-paste', handleonPaste);
+    const handleonMoveStart = (event: Event) => {
+      onMoveStart?.(event as CustomEvent<{ ids: string[] }>);
+    };
+    node.addEventListener('war-move-start', handleonMoveStart);
+    const handleonMove = (event: Event) => {
+      onMove?.(
+        event as CustomEvent<{
+          ids: string[];
+          delta: { x: number; y: number };
+        }>,
+      );
+    };
+    node.addEventListener('war-move', handleonMove);
+    const handleonMoveEnd = (event: Event) => {
+      onMoveEnd?.(
+        event as CustomEvent<{
+          delta: { x: number; y: number };
+          positions: Record<string, { x: number; y: number }>;
+        }>,
+      );
+    };
+    node.addEventListener('war-move-end', handleonMoveEnd);
+    const handleonMarqueeStart = (event: Event) => {
+      onMarqueeStart?.(event as CustomEvent<{ x: number; y: number }>);
+    };
+    node.addEventListener('war-marquee-start', handleonMarqueeStart);
+    const handleonMarqueeEnd = (event: Event) => {
+      onMarqueeEnd?.(
+        event as CustomEvent<{
+          ids: string[];
+          rect: { x: number; y: number; width: number; height: number };
+        }>,
+      );
+    };
+    node.addEventListener('war-marquee-end', handleonMarqueeEnd);
+    const handleonFocusChange = (event: Event) => {
+      onFocusChange?.(
+        event as CustomEvent<{
+          focusedId: string | null;
+          previous: string | null;
+        }>,
+      );
+    };
+    node.addEventListener('war-focus-change', handleonFocusChange);
     const handleonTransactionCommit = (event: Event) => {
       onTransactionCommit?.(event as CustomEvent<{ label: string }>);
     };
@@ -326,6 +407,12 @@ export const WarWorkflowDesigner = forwardRef<
       node.removeEventListener('war-history-change', handleonHistoryChange);
       node.removeEventListener('war-copy', handleonCopy);
       node.removeEventListener('war-paste', handleonPaste);
+      node.removeEventListener('war-move-start', handleonMoveStart);
+      node.removeEventListener('war-move', handleonMove);
+      node.removeEventListener('war-move-end', handleonMoveEnd);
+      node.removeEventListener('war-marquee-start', handleonMarqueeStart);
+      node.removeEventListener('war-marquee-end', handleonMarqueeEnd);
+      node.removeEventListener('war-focus-change', handleonFocusChange);
       node.removeEventListener(
         'war-transaction-commit',
         handleonTransactionCommit,

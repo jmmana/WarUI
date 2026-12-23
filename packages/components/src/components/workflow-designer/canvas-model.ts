@@ -6,7 +6,10 @@ import {
   type DiagramModel,
   type DiagramNode,
 } from '@warlockcode/warui-core/diagram/model';
-import { getConnectionOutput } from '@warlockcode/warui-core/workflow-designer/read';
+import {
+  getConnectionOutput,
+  getHiddenSteps,
+} from '@warlockcode/warui-core/workflow-designer/read';
 import type {
   WorkflowConnection,
   WorkflowStep,
@@ -46,11 +49,13 @@ function isDrawn(
   );
 }
 
-/** The steps and connections that can be drawn: unique ids, both ends present. */
-function getGraph(host: WarWorkflowDesigner, t: Translate) {
-  const steps = new Map(host.flow.steps.map((step) => [step.id, step]));
-  const branches = new Map<string, string>();
-  const nodes: DiagramNode[] = [...steps.values()]
+/** A node for each step that is shown. */
+function createNodes(
+  host: WarWorkflowDesigner,
+  steps: readonly WorkflowStep[],
+  t: Translate,
+): DiagramNode[] {
+  return [...steps]
     .filter((step) => step.id.trim())
     .map((step) => {
       const name = getStepName(step, host.types, t);
@@ -66,12 +71,29 @@ function getGraph(host: WarWorkflowDesigner, t: Translate) {
         data: { label: parts.filter(Boolean).join(', ') },
       };
     });
+}
+
+/** The steps and connections that can be drawn: unique ids, both ends present. */
+function getGraph(host: WarWorkflowDesigner, t: Translate) {
+  const steps = new Map(host.flow.steps.map((step) => [step.id, step]));
+  const branches = new Map<string, string>();
+  const hidden = getHiddenSteps(host.flow);
+  const nodes = createNodes(
+    host,
+    [...steps.values()].filter((step) => !hidden.has(step.id)),
+    t,
+  );
   const connectors: DiagramConnector[] = [];
   for (const link of host.flow.connections) {
     const known = (id: string | null) =>
       id === null ? undefined : steps.get(id);
     const [source, target] = [known(link.from), known(link.to)];
     if (branches.has(link.id) || !isDrawn(link, source, target)) continue;
+    // An end inside a collapsed step is drawn on that step.
+    const show = (id: string | null) =>
+      id === null ? null : (hidden.get(id) ?? id);
+    const [from, to] = [show(link.from), show(link.to)];
+    if (from === to && (from !== link.from || to !== link.to)) continue;
     const gone = getMissingId(link.id);
     if (!source || !target)
       nodes.push({
@@ -85,8 +107,8 @@ function getGraph(host: WarWorkflowDesigner, t: Translate) {
       source ? getBranchName(source, host.types, output, t) : '',
     );
     connectors.push({
-      source: { nodeId: link.from ?? gone },
-      target: { nodeId: link.to ?? gone },
+      source: { nodeId: from ?? gone },
+      target: { nodeId: to ?? gone },
       id: link.id,
       type: 'orthogonal',
       targetDecorator: 'arrow',

@@ -4,14 +4,12 @@ import type { EditingController } from './editing-controller.js';
 import { applyOffset } from './move-commands.js';
 import type { WarWorkflowDesigner } from './war-workflow-designer.js';
 
-/** How far the pointer goes before a press is a drag. */
-const THRESHOLD = 4;
-
 type Canvas = HTMLElement & { viewport: { zoom: number } };
 
 /** The step a press may drag: its card, but not its buttons or fields. */
 function getDragged(host: WarWorkflowDesigner, event: PointerEvent) {
   if (event.button !== 0 || host.isLocked) return undefined;
+  if (host.options.draggable === false) return undefined;
   if (event.shiftKey || event.ctrlKey || event.metaKey) return undefined;
   for (const node of event.composedPath()) {
     const element = node as HTMLElement;
@@ -28,56 +26,109 @@ function resolveClick(view: Window): void {
   view.setTimeout(() => view.removeEventListener('click', swallow, true));
 }
 
-/** Follows one pointer until it lifts or the drag drops; others are ignored. */
-function openDrag(
+/** The steps a drag of `id` takes along: the selection when it is part of it. */
+function openMove(
   host: WarWorkflowDesigner,
   editing: EditingController,
   id: string,
-  start: PointerEvent,
-  onClose: () => void,
-): () => void {
-  const view = host.ownerDocument.defaultView!;
-  const zoom =
-    host.renderRoot.querySelector<Canvas>('war-diagram')?.viewport.zoom || 1;
-  const selected = getSelected(host);
-  const ids = selected.includes(id) ? host.selectedIds : [id];
-  let isDragging = false;
-  const isOwn = (event: PointerEvent) => event.pointerId === start.pointerId;
-  const move = (event: PointerEvent) => {
-    if (!isOwn(event)) return;
-    const x = event.clientX - start.clientX;
-    const y = event.clientY - start.clientY;
-    isDragging ||= Math.hypot(x, y) > THRESHOLD;
-    if (isDragging) host.ui.drag = { ids, x: x / zoom, y: y / zoom };
+): string[] {
+  if (!getSelected(host).includes(id)) host.choose([id]);
+  const chosen = host.selectedIds.includes(id) ? host.selectedIds : [id];
+  const isLocked = (step: string) =>
+    host.flow.steps.some((item) => item.id === step && item.locked);
+  const ids = chosen.filter((step) => !isLocked(step));
+  host.notify('move-start', { ids });
+  editing.say('workflowMoving', { count: ids.length });
+  return ids;
+}
+
+/** Shows the steps where they would land, rerouting unless that is off. */
+function applyPreview(
+  host: WarWorkflowDesigner,
+  drag: { ids: readonly string[]; x: number; y: number } | null,
+): void {
+  if (host.options.liveRerouting !== false) {
+    host.ui.drag = drag;
+    return;
+  }
+  for (const card of host.renderRoot.querySelectorAll<HTMLElement>('.card'))
+    card.style.translate =
+      drag && drag.ids.includes(card.dataset.place!)
+        ? `${drag.x}px ${drag.y}px`
+        : '';
+}
+
+/** Follows one pointer until it lifts or the drag drops; others are ignored. */
+class Drag {
+  isMoving = false;
+  #ids: readonly string[] = [];
+  #by = { x: 0, y: 0 };
+  readonly #view: Window;
+  readonly #zoom: number;
+
+  constructor(
+    private readonly host: WarWorkflowDesigner,
+    private readonly editing: EditingController,
+    private readonly id: string,
+    private readonly start: PointerEvent,
+    private readonly closed: () => void,
+  ) {
+    this.#view = host.ownerDocument.defaultView!;
+    const canvas = host.renderRoot.querySelector<Canvas>('war-diagram');
+    this.#zoom = canvas?.viewport.zoom || 1;
+    this.#view.addEventListener('pointermove', this.#handleMove);
+    this.#view.addEventListener('pointerup', this.#handleRelease);
+    this.#view.addEventListener('pointercancel', this.#handleAbandon);
+    this.#view.addEventListener('blur', this.close);
+    host.addController(this);
+  }
+
+  /** A locked designer drops the drag, with no edit. */
+  hostUpdate(): void {
+    if (this.host.isLocked) this.close();
+  }
+
+  hostDisconnected(): void {
+    this.close();
+  }
+
+  close = (): void => {
+    this.#view.removeEventListener('pointermove', this.#handleMove);
+    this.#view.removeEventListener('pointerup', this.#handleRelease);
+    this.#view.removeEventListener('pointercancel', this.#handleAbandon);
+    this.#view.removeEventListener('blur', this.close);
+    this.host.removeController(this);
+    this.closed();
+    applyPreview(this.host, null);
+    if (this.isMoving) resolveClick(this.#view);
   };
-  const close = () => {
-    view.removeEventListener('pointermove', move);
-    view.removeEventListener('pointerup', release);
-    view.removeEventListener('pointercancel', abandon);
-    host.removeController(watch);
-    onClose();
-    host.ui.drag = null;
-    if (isDragging) resolveClick(view);
+
+  #handleMove = (event: PointerEvent): void => {
+    if (event.pointerId !== this.start.pointerId) return;
+    const x = event.clientX - this.start.clientX;
+    const y = event.clientY - this.start.clientY;
+    if (!this.isMoving) {
+      const threshold = this.host.options.dragThreshold ?? 4;
+      if (Math.hypot(x, y) <= threshold) return;
+      this.isMoving = true;
+      this.#ids = openMove(this.host, this.editing, this.id);
+    }
+    this.#by = { x: x / this.#zoom, y: y / this.#zoom };
+    applyPreview(this.host, { ids: this.#ids, ...this.#by });
+    this.host.notify('move', { ids: this.#ids, delta: this.#by });
   };
-  const release = (event: PointerEvent) => {
-    if (!isOwn(event)) return;
-    const { drag } = host.ui;
-    close();
-    if (drag && !host.isLocked) applyOffset(editing, host, drag.ids, drag);
+
+  #handleRelease = (event: PointerEvent): void => {
+    if (event.pointerId !== this.start.pointerId) return;
+    const { isMoving, host } = this;
+    this.close();
+    if (isMoving && !host.isLocked)
+      applyOffset(this.editing, host, this.#ids, this.#by);
   };
-  const abandon = (event: PointerEvent) => {
-    if (isOwn(event)) close();
+
+  #handleAbandon = (event: PointerEvent): void => {
+    if (event.pointerId === this.start.pointerId) this.close();
   };
-  // A designer that leaves the page or is locked drops the drag, with no edit.
-  const watch = {
-    hostUpdate: () => void (host.isLocked && close()),
-    hostDisconnected: () => close(),
-  };
-  host.addController(watch);
-  view.addEventListener('pointermove', move);
-  view.addEventListener('pointerup', release);
-  view.addEventListener('pointercancel', abandon);
-  return close;
 }
 
 /** Starts and cancels the drags of one designer. */
@@ -85,19 +136,19 @@ export function createDragHandlers(
   host: WarWorkflowDesigner,
   editing: EditingController,
 ) {
-  let close: (() => void) | undefined;
+  let drag: Drag | undefined;
   return {
     press(event: PointerEvent): void {
       // One drag at a time: a second press is ignored.
-      if (close) return;
+      if (drag) return;
       const id = getDragged(host, event);
       if (id === undefined) return;
-      close = openDrag(host, editing, id, event, () => (close = undefined));
+      drag = new Drag(host, editing, id, event, () => (drag = undefined));
     },
     /** Drops the drag in progress; false when there is none. */
     cancel(): boolean {
-      if (!host.ui.drag) return false;
-      close?.();
+      if (!drag?.isMoving) return false;
+      drag.close();
       return true;
     },
   };

@@ -15,6 +15,30 @@ export const canvasStyles = css`
   war-diagram::part(read-only) {
     display: none;
   }
+  .marquee {
+    position: absolute;
+    z-index: 2;
+    pointer-events: none;
+    border: 1px dashed var(--war-color-focus-ring, Highlight);
+    background: color-mix(
+      in srgb,
+      var(--war-color-focus-ring, Highlight) 14%,
+      transparent
+    );
+  }
+  .main {
+    position: relative;
+  }
+  .card[data-focused] {
+    outline: 3px dashed var(--war-color-focus-ring, Highlight);
+    outline-offset: 3px;
+  }
+  war-diagram[data-no-focus-ring] .card[data-focused] {
+    outline: none;
+  }
+  .card[data-covered] {
+    outline: 2px solid var(--war-color-focus-ring, Highlight);
+  }
   .card {
     display: flex;
     align-items: center;

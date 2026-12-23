@@ -1,6 +1,9 @@
 /** Modifier clicks, selection commands, their keys and their announcement. */
 import type { WorkflowModifierAction } from '@warlockcode/warui-core/workflow-designer/types';
 import type { ReactiveController } from 'lit';
+import { KeyboardFocus } from './keyboard-focus.js';
+import { createMarqueeListener } from './marquee.js';
+import { getScope } from './selection-scope.js';
 import { computeSelectable, getSelected } from './selection-state.js';
 import { isTypingTarget } from './typing-target.js';
 import { getStepName } from './texts.js';
@@ -26,8 +29,15 @@ function isMac(host: WarWorkflowDesigner): boolean {
 export class SelectionController implements ReactiveController {
   announcement = '';
   #dispose: (() => void) | undefined;
+  readonly keyboard: KeyboardFocus;
 
-  constructor(private readonly host: WarWorkflowDesigner) {}
+  constructor(private readonly host: WarWorkflowDesigner) {
+    this.keyboard = new KeyboardFocus(host);
+  }
+
+  hostUpdated(): void {
+    this.keyboard.apply();
+  }
 
   hostConnected(): void {
     const { host } = this;
@@ -39,7 +49,12 @@ export class SelectionController implements ReactiveController {
       );
     root.addEventListener('keydown', press, true);
     host.addEventListener('war-selection-change', say);
+    const closeMarquee = createMarqueeListener(host);
+    const closeKeyboard = this.keyboard.listen();
+    this.keyboard.apply();
     this.#dispose = () => {
+      closeMarquee();
+      closeKeyboard();
       root.removeEventListener('keydown', press, true);
       host.removeEventListener('war-selection-change', say);
     };
@@ -117,25 +132,14 @@ export class SelectionController implements ReactiveController {
     this.host.choose(next, 'api');
   }
 
-  /** The ids `selectAll` and `invertSelection` work on. */
-  getScope(): string[] {
-    const { steps, connections } = this.host.flow;
-    const nodesOnly = this.host.options.selectAllScope === 'nodes-only';
-    const items = nodesOnly ? steps : [...steps, ...connections];
-    return computeSelectable(
-      this.host,
-      items.map((item) => item.id),
-    );
-  }
-
   selectAll(source: 'user' | 'api' = 'api'): void {
-    if (this.#isMultiple) this.host.choose(this.getScope(), source);
+    if (this.#isMultiple) this.host.choose(getScope(this.host), source);
   }
 
   invert(source: 'user' | 'api' = 'api'): void {
     if (!this.#isMultiple) return;
     const before = new Set(getSelected(this.host));
-    const next = this.getScope().filter((id) => !before.has(id));
+    const next = getScope(this.host).filter((id) => !before.has(id));
     this.host.choose(next, source);
   }
 

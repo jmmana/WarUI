@@ -134,12 +134,24 @@ export function updateStep(
   return { steps, connections };
 }
 
+/** The ids, with every step contained in one of them. */
+export function getWithContents(
+  value: WorkflowValue,
+  ids: readonly string[],
+): string[] {
+  const all = new Set(ids);
+  // A set yields what is added while it is walked, so this goes all the way down.
+  for (const id of all)
+    for (const step of value.steps) if (step.parent === id) all.add(step.id);
+  return [...all];
+}
+
 /** The chosen steps and the connections among them, for the clipboard. */
 export function copySteps(
   value: WorkflowValue,
   ids: readonly string[],
 ): WorkflowValue {
-  const chosen = new Set(ids);
+  const chosen = new Set(getWithContents(value, ids));
   return {
     steps: value.steps.filter((step) => chosen.has(step.id)),
     connections: value.connections.filter(
@@ -165,14 +177,23 @@ export function pasteSteps(
     const taken = [...next.steps, ...next.connections].some(
       (item) => item.id === wanted,
     );
-    const id =
-      wanted && !taken ? wanted : getFreeId(next, wanted || step.type);
+    const id = wanted && !taken ? wanted : getFreeId(next, wanted || step.type);
     renamed.set(step.id, id);
     next = {
       steps: [...next.steps, { ...structuredClone(step), id }],
       connections: next.connections,
     };
   }
+  // A copied step stays inside the copy of its container.
+  next = {
+    steps: next.steps.map((step) => {
+      const parent = renamed.get(step.parent ?? '');
+      return parent && !value.steps.some((item) => item.id === step.id)
+        ? { ...step, parent }
+        : step;
+    }),
+    connections: next.connections,
+  };
   for (const link of copied.connections) {
     const from = renamed.get(link.from!);
     const to = renamed.get(link.to!);

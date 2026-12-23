@@ -1,4 +1,5 @@
 /** Delete and cut: the events, the announcements and the single history entry. */
+import { getWithContents } from '@warlockcode/warui-core/workflow-designer/model';
 import {
   planDeletion,
   type WorkflowDeletionPlan,
@@ -127,7 +128,7 @@ export async function handleDeletion(
   reason: 'remove' | 'cut' = 'remove',
 ): Promise<WorkflowDeletionResult> {
   const policy = override ?? host.options.danglingEdgePolicy;
-  let plan = createPlan(host, ids, policy);
+  let plan = createPlan(host, getWithContents(host.flow, ids), policy);
   if (plan.nodeIds.length) {
     const detail = {
       ids: plan.nodeIds,
