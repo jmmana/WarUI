@@ -1,17 +1,34 @@
 import type { MarkdownSpec } from './markdown-editor-specs.js';
 
-/** Shows the exported HTML under the editor, with a link to download it. */
+/** Puts the box of the last export under the editor. */
+function showExportBox(editor: HTMLElement, ...content: Node[]): void {
+  const box = editor.ownerDocument.createElement('div');
+  box.dataset['role'] = 'export';
+  box.append(...content);
+  editor.parentElement?.querySelector('[data-role="export"]')?.remove();
+  editor.after(box);
+}
+
+/** Shows the exported HTML under the editor, with a link to download it, or why there is none. */
 async function showExport(
   editor: HTMLElement,
   options: Record<string, boolean>,
 ): Promise<void> {
-  const run = (
-    editor as unknown as { getPreviewHtml(o: object): Promise<string> }
-  ).getPreviewHtml(options);
-  const html = await run;
   const doc = editor.ownerDocument;
-  const box = doc.createElement('div');
-  box.dataset['role'] = 'export';
+  let html: string;
+  try {
+    html = await (
+      editor as unknown as { getPreviewHtml(o: object): Promise<string> }
+    ).getPreviewHtml(options);
+  } catch (error) {
+    // The export code is loaded on first use, so it can fail when offline.
+    const message = doc.createElement('p');
+    message.setAttribute('role', 'alert');
+    message.textContent =
+      error instanceof Error ? error.message : String(error);
+    showExportBox(editor, message);
+    return;
+  }
   const code = doc.createElement('pre');
   code.style.cssText = 'max-block-size: 16rem; overflow: auto';
   code.tabIndex = 0;
@@ -20,9 +37,7 @@ async function showExport(
   link.download = 'preview.html';
   link.href = `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
   link.textContent = 'Download preview.html';
-  box.append(link, code);
-  editor.parentElement?.querySelector('[data-role="export"]')?.remove();
-  editor.after(box);
+  showExportBox(editor, link, code);
 }
 
 /** Long enough to scroll, with wrapped lines and tall blocks. */
