@@ -45,6 +45,20 @@ describe('DATE-A07-F24 DST gaps, overlaps and time zones', () => {
     await handleChoose(el, 'Hours', '02');
     expect(el.value).toBe('2027-03-28T01:30');
   });
+  it.each([
+    ['forward', '2027-03-28T03:30:00.250'],
+    ['backward', '2027-03-28T01:30:00.250'],
+  ] as const)('keeps the milliseconds moving %s', async (policy, expected) => {
+    const el = await createPicker({
+      ...berlin,
+      dstGapPolicy: policy,
+      showMilliseconds: true,
+      millisecondStep: 50,
+      value: '2027-03-28T00:00:00.000',
+    });
+    await handleType(el, '2027-03-28 02:30:00.250');
+    expect(el.value).toBe(expected);
+  });
   it('disables skipped times with the disable policy', async () => {
     const el = await createPicker({
       ...berlin,

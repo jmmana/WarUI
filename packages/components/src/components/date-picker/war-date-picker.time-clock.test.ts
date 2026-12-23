@@ -60,4 +60,18 @@ describe('DATE-A07-F12 clock face', () => {
     expect(seen).toEqual([['view-change', { view: 'minutes' }]]);
     expect(getAll(el, '[part=clock-am]')).toHaveLength(1);
   });
+  it('chooses the milliseconds in a column beside the dial', async () => {
+    const el = await createClock({
+      value: '03:00:00.250',
+      showMilliseconds: true,
+      millisecondStep: 50,
+    });
+    const options = getAll(el, '[aria-label="Milliseconds"] [role=option]');
+    expect(options).toHaveLength(20);
+    options[6]!.click();
+    await el.updateComplete;
+    expect(el.value).toBe('03:00:00.300');
+    await handleMark(el, '5');
+    expect(el.value).toBe('05:00:00.300');
+  });
 });

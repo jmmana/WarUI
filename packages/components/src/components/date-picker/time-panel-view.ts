@@ -243,6 +243,26 @@ function renderColumns(view: View): unknown[] {
   return isPeriodFirst(host.locale) ? [periods, ...clock] : [...clock, periods];
 }
 
+function renderLists(view: View): TemplateResult {
+  return html`<div
+    class="columns"
+    @keydown=${(event: KeyboardEvent) => view.time.input.handleColumnKey(event)}
+  >
+    ${renderColumns(view)}
+  </div>`;
+}
+
+/** The dial has no ring for milliseconds: they keep their list beside it. */
+function renderFace(view: View): unknown[] {
+  const { time } = view;
+  return [
+    time.renderDial(),
+    time.host.showMilliseconds
+      ? html`<div class="columns">${renderMillis(time, view.chosen)}</div>`
+      : nothing,
+  ];
+}
+
 /** The columns of hours, minutes, seconds and day periods, with the Now button. */
 export function renderTimePanel(time: TimeFieldController): TemplateResult {
   const { host } = time;
@@ -259,16 +279,7 @@ export function renderTimePanel(time: TimeFieldController): TemplateResult {
     hour: chosen === undefined ? first : Math.floor(chosen / 3600),
   };
   return html`<div part="time">
-    ${
-      host.timePresentation === 'clock'
-        ? time.renderDial()
-        : html`<div
-            class="columns"
-            @keydown=${(event: KeyboardEvent) => time.input.handleColumnKey(event)}
-          >
-            ${renderColumns(view)}
-          </div>`
-    }
+    ${host.timePresentation === 'clock' ? renderFace(view) : renderLists(view)}
     ${renderOffsets(time)} ${host.showNowButton ? renderNow(time) : nothing}
     ${host.commitMode === 'confirm' ? renderActions(time) : nothing}
     ${renderBounds(time, day)}

@@ -27,7 +27,7 @@ export function getZonedTime(
 ): ZonedTime | undefined {
   if (!host.timeZone || !day || seconds === undefined) return undefined;
   const zone = getZone(host);
-  const wall = Date.parse(`${day}T00:00:00Z`) + seconds * 1000;
+  const wall = Date.parse(`${day}T00:00:00Z`) + Math.round(seconds * 1000);
   const offsets = new Set(
     [wall - DAY, wall + DAY].map((at) => offsetAt(at, zone)),
   );
@@ -62,7 +62,8 @@ export function getShiftedValue(host: WarDatePicker, value: string): string {
   const seconds =
     moved.getUTCHours() * 3600 +
     moved.getUTCMinutes() * 60 +
-    moved.getUTCSeconds();
+    moved.getUTCSeconds() +
+    moved.getUTCMilliseconds() / 1000;
   const local = new Date(
     moved.getUTCFullYear(),
     moved.getUTCMonth(),
