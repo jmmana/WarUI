@@ -14,14 +14,6 @@ const LIMIT = 100;
 export const hasHistory = (host: WarPropertyGrid): boolean =>
   host.history?.enabled !== false;
 
-interface Group {
-  open: number;
-  /** The step the group writes into, once it has one. */
-  step?: Edit[];
-  label?: string;
-}
-
-const groups = new WeakMap<WarPropertyGrid, Group>();
 /** The name an editor gave to its next commit. */
 const next = new WeakMap<WarPropertyGrid, string>();
 const labels = new WeakMap<readonly Edit[], string>();
@@ -33,29 +25,48 @@ export const formatStep = (edits: readonly Edit[]): string =>
 
 /** Names the step of the next commit. */
 export function setStepLabel(host: WarPropertyGrid, label: string): void {
-  const group = groups.get(host);
+  const { group } = getState(host);
   if (!group) return void next.set(host, label);
   group.label = label;
   if (group.step) labels.set(group.step, label);
 }
 
 /** From here on, commits make one step. Groups inside a group join it. */
-export function openGroup(host: WarPropertyGrid, label?: string): void {
-  const group = groups.get(host) ?? { open: 0, label };
-  group.open += 1;
-  groups.set(host, group);
+export function openGroup(
+  host: WarPropertyGrid,
+  rowId: string,
+  label?: string,
+): void {
+  const state = getState(host);
+  const node = state.nodes.get(rowId)?.node;
+  state.group ??= { open: 0, rowId, node, label };
+  state.group.open += 1;
 }
 
 /** Ends the group that `openGroup` started. */
 export function closeGroup(host: WarPropertyGrid): void {
-  const group = groups.get(host);
-  if (group && --group.open <= 0) groups.delete(host);
+  const state = getState(host);
+  if (state.group && --state.group.open <= 0) state.group = undefined;
+}
+
+/** Ends a group whose editor was removed or replaced before ending it. */
+export function closeStaleGroup(host: WarPropertyGrid): void {
+  const state = getState(host);
+  if (!state.group) return;
+  const { node, rowId } = state.group;
+  const rows = host.shadowRoot?.querySelectorAll<HTMLElement>('[data-row]');
+  const kept =
+    node instanceof Node
+      ? node.isConnected
+      : host.isConnected &&
+        [...(rows ?? [])].some((row) => row.dataset.row === rowId);
+  if (!kept) state.group = undefined;
 }
 
 /** The step that is last after adding these edits. */
 function createStep(host: WarPropertyGrid, edits: Edit[]): Edit[] {
-  const { past } = getState(host);
-  const group = groups.get(host);
+  closeStaleGroup(host);
+  const { past, group } = getState(host);
   const joins = group?.step !== undefined && past.at(-1) === group.step;
   const step = joins ? [...past.pop()!, ...edits] : edits;
   const label = group ? group.label : next.get(host);

@@ -182,7 +182,7 @@ function renderCustom(props: EditorProps, editor: WarPropertyEditor): unknown {
       commit: (value) => !locked && applyInput(props, value),
       previous: known?.node,
       setTransactionLabel: (label) => setStepLabel(context.host, label),
-      beginGroup: (label) => openGroup(context.host, label),
+      beginGroup: (label) => openGroup(context.host, row.id, label),
       endGroup: () => closeGroup(context.host),
     });
   } catch {

@@ -23,7 +23,19 @@ export interface Draft {
   readonly failures?: readonly WarPropertyObjectError[];
 }
 
+/** Commits joined into one undo step, on behalf of one editor. */
+export interface Group {
+  open: number;
+  /** The row and the node of the editor that began it. */
+  readonly rowId: string;
+  readonly node: unknown;
+  /** The step the group writes into, once it has one. */
+  step?: Edit[];
+  label?: string;
+}
+
 export interface GridState {
+  group?: Group;
   targets: readonly object[];
   /** Copies of the objects as given: what "changed" and "reset" compare with. */
   baselines: readonly object[];
@@ -173,6 +185,8 @@ function applyTargets(
     (isControlled(host) ||
       Boolean(host.store) ||
       host.bindingMode === 'oneWayToSource');
+  // A group of commits belongs to the objects it was begun on.
+  if (!kept || targets.length !== state.targets.length) state.group = undefined;
   state.targets = targets;
   state.nodes.clear();
   state.computed.clear();

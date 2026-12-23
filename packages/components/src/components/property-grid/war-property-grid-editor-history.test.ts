@@ -50,6 +50,66 @@ describe('war-property-grid history of custom editors', () => {
     expect(grid.value).toEqual({ size: 4 });
   });
 
+  it('PROP-A08-F26 ends the group of an editor that goes away', async () => {
+    let context!: WarPropertyEditorContext;
+    let reuse = true;
+    const editor = (given: WarPropertyEditorContext) => {
+      context = given;
+      return (reuse && given.previous) || document.createElement('b');
+    };
+    const descriptors = { size: { editor }, other: {} };
+    const grid = await createGrid({
+      descriptors,
+      value: { size: 1, other: 1 },
+    });
+    await vi.waitFor(() => expect(context).toBeDefined());
+    const commit = async (value: number) => {
+      context.commit(value);
+      await grid.updateComplete;
+      await tick();
+    };
+    const countSteps = async () => {
+      let count = 0;
+      while (await grid.undo()) count++;
+      while (await grid.redo());
+      await grid.updateComplete;
+      return count;
+    };
+    const edit = async (value: number) => {
+      await grid.setValue('other', value);
+      await grid.updateComplete;
+    };
+
+    // Replaced by a new node in the middle of a drag.
+    context.beginGroup('Drag');
+    await commit(2);
+    reuse = false;
+    await commit(3);
+    await edit(2);
+    expect(await countSteps()).toBe(2);
+
+    // Removed from the page in the middle of a drag.
+    context.beginGroup('Drag');
+    await commit(4);
+    grid.descriptors = { size: { hidden: true }, other: {} };
+    await grid.updateComplete;
+    await edit(3);
+    await edit(4);
+    expect(await countSteps()).toBe(5);
+
+    // Other objects selected in the middle of a drag.
+    grid.history = { keepOnReplace: true };
+    grid.descriptors = descriptors;
+    await grid.updateComplete;
+    context.beginGroup('Drag');
+    await commit(5);
+    grid.value = { size: 5, other: 4 };
+    await grid.updateComplete;
+    await edit(6);
+    await edit(7);
+    expect(await countSteps()).toBe(8);
+  });
+
   it('PROP-A08-F26 clears the steps for another object unless told not to', async () => {
     const grid = await createGrid({ value: { size: 1 } });
     await grid.setValue('size', 2);
