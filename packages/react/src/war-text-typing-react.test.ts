@@ -16,21 +16,23 @@ afterEach(() => {
 });
 
 async function mount(field: TypedField, answer: Answer) {
-  await import(/* @vite-ignore */ `../../components/src/components/${field.module}.js`);
+  await import(/* @vite-ignore */ `@warlockcode/warui/components/${field.module}`);
   const wrapper = (await import(/* @vite-ignore */ `./generated/${field.name}.js`)) as Record<string, ComponentType<object>>;
   let model = 'ab';
   function App() {
     const [value, set] = useState('ab');
     model = value;
-    // Some wrappers hand over the text, others the event.
+    // Some wrappers hand over the text, others the event, whose detail may carry no text.
     const read = (given: unknown) => {
-      const next = typeof given === 'string' ? given : (given as CustomEvent<{ value: string }>).detail.value;
+      const event = given as CustomEvent<{ value?: string } | null> & { target: { value: string } };
+      const next = typeof given === 'string' ? given : (event.detail?.value ?? event.target.value);
       if (answer === 'accept') set(next);
       if (answer === 'upper') set(next.toUpperCase());
       if (answer === 'late') setTimeout(() => set(next), 30);
     };
     const callback = field.name === 'WarTextBox' || field.name === 'WarMaskedInput' ? 'onValueChange' : 'onChange';
-    return h(wrapper[field.name]!, { label: field.name, value, [field.name === 'WarTextArea' ? 'onValueChange' : callback]: read });
+    const Field = wrapper[field.name] as ComponentType<Record<string, unknown>>;
+    return h(Field, { label: field.name, value, [field.name === 'WarTextArea' ? 'onValueChange' : callback]: read });
   }
   root = createRoot(document.body.appendChild(document.createElement('div')));
   root.render(h(App));

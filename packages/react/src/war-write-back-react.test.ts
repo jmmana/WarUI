@@ -52,11 +52,11 @@ const click = async (element: Host) => {
 };
 
 beforeAll(async () => {
-  await import('../../components/src/components/checkbox/war-checkbox.js');
-  await import('../../components/src/components/date-picker/war-date-picker.js');
-  await import('../../components/src/components/multi-select/war-multi-select.js');
-  await import('../../components/src/components/switch/war-switch.js');
-  await import('../../components/src/components/toggle-button/war-toggle-button.js');
+  await import('@warlockcode/warui/components/checkbox/war-checkbox');
+  await import('@warlockcode/warui/components/date-picker/war-date-picker');
+  await import('@warlockcode/warui/components/multi-select/war-multi-select');
+  await import('@warlockcode/warui/components/switch/war-switch');
+  await import('@warlockcode/warui/components/toggle-button/war-toggle-button');
 });
 
 describe('React wrappers: putting the value back is not heard as a user choice', () => {

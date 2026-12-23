@@ -18,6 +18,9 @@ export const TYPED_FIELDS = [
 
 export type TypedField = (typeof TYPED_FIELDS)[number];
 
+/** Fields that tell the app the text when the user leaves them, not key by key. */
+const ON_COMMIT: ReadonlySet<string> = new Set(['WarTextArea', 'WarPasswordInput', 'WarCodeEditor', 'WarInputGroup']);
+
 /** Wrappers with a value that is not free text typed key by key, and why. */
 export const NOT_TYPED: Readonly<Record<string, string>> = {
   WarAnchor: 'navigation', WarAutocomplete: 'commits a suggestion or, on blur, its own rule',
@@ -53,8 +56,21 @@ const settle = () => pause(250);
 
 /** Puts `text` where the caret is, as one input event. */
 function insert(box: Box, text: string, inputType = 'insertText'): void {
-  box.setRangeText(text, box.selectionStart ?? 0, box.selectionEnd ?? 0, 'end');
+  const start = box.selectionStart ?? 0;
+  box.setRangeText(text, start, box.selectionEnd ?? 0);
+  // Set by hand: the test DOM does not move the caret as browsers do.
+  box.setSelectionRange(start + text.length, start + text.length);
   box.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true, inputType, data: text }));
+}
+
+/** Waits for the app's answer, leaving the field first when it only reports then. */
+async function settleWith(field: TypedField, box: Box): Promise<void> {
+  await settle();
+  if (!ON_COMMIT.has(field.name)) return;
+  // What a browser does for a user who tabs away.
+  box.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+  box.blur();
+  await settle();
 }
 
 /** Mounts a field holding "ab" and returns its native control with the caret at `caret`. */
@@ -74,7 +90,7 @@ export function runTypedCases(mount: Mount): void {
     insert(box, 'c');
     await pause(20);
     for (const char of 'def') insert(box, char);
-    await settle();
+    await settleWith(field, box);
     expect(box.value).toBe('abcdef');
     expect(model()).toBe('abcdef');
   });
@@ -85,9 +101,10 @@ export function runTypedCases(mount: Mount): void {
     await pause(20);
     insert(box, 'y');
     await settle();
-    expect(model()).toBe('axyb');
     expect(box.value).toBe('axyb');
     expect(box.selectionStart).toBe(3);
+    await settleWith(field, box);
+    expect(model()).toBe('axyb');
   });
 
   test.each(TYPED_FIELDS)('$name: a late echo does not take characters away', async (field) => {
@@ -96,14 +113,14 @@ export function runTypedCases(mount: Mount): void {
       insert(box, char);
       await pause(10);
     }
-    await settle();
+    await settleWith(field, box);
     expect(box.value).toBe('abcde');
   });
 
   test.each(TYPED_FIELDS)('$name: an app that changes the text wins', async (field) => {
     const { box, model } = await open(mount, field, 'upper');
     insert(box, 'c');
-    await settle();
+    await settleWith(field, box);
     expect(model()).toBe('ABC');
     expect(box.value).toBe('ABC');
   });
@@ -111,7 +128,7 @@ export function runTypedCases(mount: Mount): void {
   test.each(TYPED_FIELDS)('$name: an app that refuses gets its value back', async (field) => {
     const { box, model } = await open(mount, field, 'refuse');
     insert(box, 'c');
-    await settle();
+    await settleWith(field, box);
     expect(model()).toBe('ab');
     expect(box.value).toBe('ab');
   });
@@ -127,7 +144,7 @@ export function runTypedCases(mount: Mount): void {
     box.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, composed: true, data: 'é' }));
     // Browsers send one more input event once the composition ends.
     box.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true, inputType: 'insertText' }));
-    await settle();
+    await settleWith(field, box);
     expect(model()).toBe('abcdé');
     expect(box.value).toBe('abcdé');
   });

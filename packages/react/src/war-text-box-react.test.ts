@@ -55,11 +55,34 @@ it('TEXT-A13-F03 supports controlled and uncontrolled modes', async () => {
   const controlled = await render(
     createElement(StrictMode, null, createElement(Controlled)),
   );
-  await controlled.type('ab');
-  expect(controlled.input.value).toBe('AB');
-  await controlled.type('no');
-  expect(controlled.input.value).toBe('AB');
-  expect(changes).toHaveBeenCalledTimes(2);
+  vi.useFakeTimers();
+  try {
+    // An answer with a different value shows at once, with no wait.
+    await controlled.type('ab');
+    expect(controlled.input.value).toBe('AB');
+    // A refusal is silence. React answers after the event, so the wrapper waits
+    // 100 ms before it takes the refused text back: going back at once would
+    // also take away the characters typed while the app was still answering.
+    await act(async () => {
+      controlled.input.value = 'no';
+      controlled.input.setSelectionRange(1, 1);
+      controlled.input.dispatchEvent(
+        new Event('input', { bubbles: true, composed: true }),
+      );
+      await Promise.resolve();
+    });
+    await act(() => vi.advanceTimersByTimeAsync(90));
+    expect(controlled.input.value).toBe('no');
+    expect(controlled.input.selectionStart).toBe(1);
+    await act(() => vi.advanceTimersByTimeAsync(30));
+    expect(controlled.input.value).toBe('AB');
+    expect(controlled.box.value).toBe('AB');
+    // Both texts are two characters long: the caret stays where it was.
+    expect(controlled.input.selectionStart).toBe(1);
+    expect(changes).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.useRealTimers();
+  }
   act(() => controlled.root.unmount());
   document.body.replaceChildren();
 
