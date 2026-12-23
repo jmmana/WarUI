@@ -20,3 +20,41 @@ test('a field outside the form submits, resets and detaches with the form attrib
   await page.getByRole('button', { name: 'Submit', exact: true }).press('Enter');
   await expect(panel).not.toContainText('Japan');
 });
+
+// F22 and F23 are running Angular apps: they need the built Angular package, so they are proved here.
+test('the reactive-forms example binds a FormControl to the field', async ({ page }) => {
+  await page.goto('http://127.0.0.1:4321/components/multi-select/MULT-A15-F22/');
+  const panel = page.locator('[data-log]');
+  const field = page.locator('war-multi-select').first();
+  await expect(panel).toContainText('"status": "INVALID"');
+  await expect(panel).toContainText('"required"');
+  await page.getByRole('button', { name: 'patchValue' }).press('Enter');
+  await expect(panel).toContainText('"status": "VALID"');
+  await expect(field.locator('[part~=chip]')).toContainText(['Forms']);
+  await page.getByRole('button', { name: 'disable()' }).press('Enter');
+  await expect(panel).toContainText('"status": "DISABLED"');
+  await expect(panel).toContainText(/"value": \{\s*"owner": "Ana"\s*\}/);
+  await expect(panel).toContainText(/"rawValue": \{\s*"tags": \[\s*"Forms"\s*\]/);
+  await expect(field).toHaveAttribute('data-disabled', '');
+  await page.getByRole('button', { name: 'enable()' }).press('Enter');
+  await page.getByRole('button', { name: 'reset' }).press('Enter');
+  await expect(panel).toContainText('"status": "INVALID"');
+  await expect(field.locator('[part~=chip]')).toHaveCount(0);
+});
+
+test('the template-forms example keeps ngModel, errors and form validity together', async ({ page }) => {
+  await page.goto('http://127.0.0.1:4321/components/multi-select/MULT-A15-F23/');
+  const panel = page.locator('[data-log]');
+  const field = page.locator('war-multi-select').first();
+  await expect(panel).toContainText('"formValid": false');
+  await expect(panel).toContainText('"required"');
+  await field.locator('[part=input]').click();
+  await field.getByRole('option', { name: 'Forms' }).click();
+  await page.keyboard.press('Escape');
+  await expect(panel).toContainText(/"selected": \[\s*"Forms"\s*\]/);
+  await expect(panel).toContainText('"errors": null');
+  await expect(panel).toContainText('"formValid": true');
+  await page.getByRole('button', { name: 'model reset' }).press('Enter');
+  await expect(panel).toContainText('"formValid": false');
+  await expect(field.locator('[part~=chip]')).toHaveCount(0);
+});
