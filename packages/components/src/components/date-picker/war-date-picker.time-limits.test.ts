@@ -6,7 +6,7 @@ import {
   handlePress,
   getEvents,
   createPicker,
-} from './time-test-support.js';
+} from './__fixtures__/time-test-support.js';
 import { WarDatePicker } from './war-date-picker.js';
 
 afterEach(() => {

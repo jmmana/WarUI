@@ -1,4 +1,4 @@
-import { WarDatePicker } from './war-date-picker.js';
+import { WarDatePicker } from '../war-date-picker.js';
 
 /** An open time picker. */
 export async function createPicker(
