@@ -1,3 +1,4 @@
+import { renderSvgTitle } from '../../base/svg-title.js';
 import { svg, type SVGTemplateResult } from 'lit';
 import type { ChartBox } from '../chart-kit/chart-element.js';
 import type { WarChartMark } from '../chart-kit/chart-types.js';
@@ -30,7 +31,7 @@ function renderAxisBreaks(host: ScatterChartHost, f: Frame): SVGTemplateResult[]
         .replace('{from}', host.formatValue(b.from))
         .replace('{to}', host.formatValue(b.to));
       return svg`<g part="axis-break" role="img" aria-label=${note}>
-        <title>${note}</title>
+        ${renderSvgTitle(note)}
         ${
           vertical
             ? svg`<path d="M${at - 4} ${f.bottom - 5}l8 -4M${at - 4} ${f.bottom + 1}l8 -4" style="stroke:var(--war-color-on-surface);fill:none"></path>`

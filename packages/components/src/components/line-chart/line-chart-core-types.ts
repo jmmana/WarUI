@@ -6,6 +6,13 @@ import {
   type LineMarkerStyle,
 } from './line-chart-markers.js';
 
+import type { LineStroke } from './line-chart-stroke-types.js';
+export type {
+  LineDash,
+  LineSide,
+  LineStroke,
+} from './line-chart-stroke-types.js';
+
 /** Pure data, scale, path and palette helpers of `war-line-chart`. No DOM, no other chart. */
 
 export type LineMissing = 'gap' | 'connect' | 'zero';
@@ -18,46 +25,6 @@ export type LineCurve =
   | 'stepBefore'
   | 'stepAfter'
   | 'stepMiddle';
-
-export type LineDash = 'solid' | 'dashed' | 'dotted' | 'dashDot' | number[];
-
-export interface LineStroke {
-  width?: number;
-  opacity?: number;
-  dash?: LineDash;
-  dashOffset?: number;
-  cap?: 'butt' | 'round' | 'square';
-  join?: 'miter' | 'round' | 'bevel';
-  miterLimit?: number;
-  /** Continuous dash animation (honours reduced motion). */
-  flow?: boolean;
-  /** Colour stops along x, offsets 0 to 1. */
-  gradient?: { offset: number; color: string }[];
-  /** Colour stops anchored to y values. */
-  valueGradient?: { value: number; color: string }[];
-  /** Two colours split at one value. */
-  threshold?: { value: number; above: string; below: string };
-  /** Ordered bands; the first whose range holds the value wins. */
-  bands?: { from?: number; to?: number; color: string }[];
-  /** Line style inside x ranges (category index ranges). */
-  ranges?: {
-    from: number;
-    to: number;
-    stroke: Pick<LineStroke, 'dash' | 'width' | 'opacity'> & { color?: string };
-  }[];
-  /** Per-segment override; receives start and end values. */
-  segment?: (
-    a: { index: number; value: number },
-    b: { index: number; value: number },
-  ) => { color?: string; width?: number; dash?: LineDash } | undefined;
-  /** Align strokes to the device pixel grid. */
-  crisp?: boolean;
-  /** Styles of the emphasised and dimmed states. */
-  states?: {
-    emphasized?: { width?: number; opacity?: number };
-    dimmed?: { width?: number; opacity?: number };
-  };
-}
 
 export interface LineMarkers {
   visible?: boolean;
@@ -146,6 +113,10 @@ export interface LineSeriesOptions {
   tension?: number;
   /** Keep smoothed curves inside the data extent. */
   clamp?: boolean;
+  /** `stepBefore`: also hold the first value over the interval before it. */
+  extendFirstStep?: boolean;
+  /** `stepAfter`: also hold the last value over the interval after it. */
+  extendLastStep?: boolean;
   /** Paint order; the legend order is unchanged. */
   zIndex?: number;
   group?: string;
@@ -184,6 +155,8 @@ export interface ResolvedSeries {
   stroke: LineStroke;
   tension: number;
   clamp: boolean;
+  extendFirstStep?: boolean;
+  extendLastStep?: boolean;
   zIndex: number;
   group: string | undefined;
   axis: 'y' | 'y2';

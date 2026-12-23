@@ -1,3 +1,4 @@
+import { renderSvgTitle } from '../../base/svg-title.js';
 import type { WarGaugeGeometry } from './gauge-geometry.js';
 import { svg, nothing } from 'lit';
 import { getGaugeHost } from './gauge-host.js';
@@ -159,7 +160,7 @@ export abstract class GaugeBaseValueLayer extends GaugeBaseStaticLayer {
         );
         const [x2, y2] = g.point(r, g.outer + 3);
         out.push(
-          svg`<line part="sub-value" x1=${x1} y1=${y1} x2=${x2} y2=${y2} stroke="var(--war-color-secondary)" stroke-width="3" stroke-dasharray="3 2"><title>${host.subValueLabel}</title></line>`,
+          svg`<line part="sub-value" x1=${x1} y1=${y1} x2=${x2} y2=${y2} stroke="var(--war-color-secondary)" stroke-width="3" stroke-dasharray="3 2">${renderSvgTitle(host.subValueLabel)}</line>`,
         );
       }
     }
@@ -170,7 +171,9 @@ export abstract class GaugeBaseValueLayer extends GaugeBaseStaticLayer {
     for (const marker of host.markers ?? []) {
       const r = host.ratio(marker.value);
       const color_ = marker.color ?? 'var(--war-color-on-surface)';
-      const title = svg`<title>${marker.label ?? host.text.targetLabel}: ${host.format(marker.value)}</title>`;
+      const title = renderSvgTitle(
+        `${marker.label ?? host.text.targetLabel}: ${host.format(marker.value)}`,
+      );
       if (marker.shape === 'dot' || marker.shape === 'triangle') {
         const [x, y] = g.point(r, g.linear ? -3 : g.outer + 8);
         out.push(

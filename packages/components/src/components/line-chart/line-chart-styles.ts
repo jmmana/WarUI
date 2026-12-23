@@ -1,3 +1,4 @@
+import { lineStrokeStyles } from './line-chart-stroke-styles.js';
 import { css, unsafeCSS } from 'lit';
 import type { LinePaletteName } from './line-chart-core-types.js';
 import { LINE_PALETTES } from './line-chart-colors.js';
@@ -13,6 +14,7 @@ ${names.map((n) => `:host([palette='${n}']){${tokens(LINE_PALETTES[n])}}`).join(
 `;
 
 export const lineChartStyles = [
+  lineStrokeStyles,
   unsafeCSS(lineChartThemeCss),
   css`
     :host {
@@ -48,12 +50,6 @@ export const lineChartStyles = [
     }
     .grid-above {
       pointer-events: none;
-    }
-    .line {
-      fill: none;
-      stroke-width: 2;
-      stroke-linejoin: round;
-      stroke-linecap: round;
     }
     .line.draw {
       stroke-dasharray: 1;

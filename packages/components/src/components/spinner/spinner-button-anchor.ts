@@ -60,6 +60,7 @@ export function syncRect(host: SpinnerHost, container: Element | undefined): voi
 
 /** Executes resolveButton for WarSpinner. */
 export function resolveButton(host: SpinnerHost): HTMLElement | undefined {
+  if (typeof HTMLElement === 'undefined') return undefined;
   const target = host.target;
   if (target instanceof HTMLElement) return target;
   if (typeof target === 'string' && target.trim() !== '') {
@@ -120,7 +121,7 @@ export function syncButton(host: SpinnerHost): void {
 /** Executes resolveAnchor for WarSpinner. */
 export function resolveAnchor(host: SpinnerHost): Element | undefined {
   const anchor = host.anchor;
-  if (anchor instanceof Element) return anchor;
+  if (typeof Element !== 'undefined' && anchor instanceof Element) return anchor;
   if (typeof anchor === 'string' && anchor.trim() !== '') {
     try {
       return host.ownerDocument.querySelector(anchor.trim()) ?? undefined;

@@ -731,6 +731,7 @@ type NativeElement = HTMLElement & {
   adapter?: object | string | undefined;
   parseValue?: ((raw: unknown) => unknown) | undefined;
   valueFormat?: string | undefined;
+  emitPartialRange?: boolean | undefined;
   openOnFocus?: boolean | undefined;
   mask?: boolean | undefined;
   lenient?: boolean | undefined;
@@ -1306,6 +1307,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'adapter'
   | 'parseValue'
   | 'valueFormat'
+  | 'emitPartialRange'
   | 'openOnFocus'
   | 'mask'
   | 'lenient'
@@ -2023,6 +2025,7 @@ export interface WarDateTimePickerProps extends Omit<
   adapter?: object | string | undefined;
   parseValue?: ((raw: unknown) => unknown) | undefined;
   valueFormat?: string | undefined;
+  emitPartialRange?: boolean | undefined;
   openOnFocus?: boolean | undefined;
   mask?: boolean | undefined;
   lenient?: boolean | undefined;
@@ -2673,6 +2676,7 @@ export const WarDateTimePicker = forwardRef<
     adapter,
     parseValue,
     valueFormat,
+    emitPartialRange,
     openOnFocus,
     mask,
     lenient,
@@ -3273,6 +3277,7 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'adapter', adapter);
     syncProp(node, 'parseValue', parseValue);
     syncProp(node, 'valueFormat', valueFormat);
+    syncProp(node, 'emitPartialRange', emitPartialRange);
     syncProp(node, 'openOnFocus', openOnFocus);
     syncProp(node, 'mask', mask);
     syncProp(node, 'lenient', lenient);

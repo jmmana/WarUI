@@ -1,4 +1,5 @@
 /** Draws the category axis of `war-bar-chart`: labels, tick marks, band lines and level labels. */
+import { renderSvgTitle } from '../../base/svg-title.js';
 import { nothing, svg } from 'lit';
 
 import { LINE } from './bar-chart-axis-metrics.js';
@@ -101,7 +102,7 @@ function renderLabelNode(c: AxisContext, p: LabelParts) {
           aria-label=${p.clipped ? full : nothing}
           dominant-baseline=${c.horizontal ? 'middle' : 'auto'}>${
             p.clipped && axis.labels?.tooltip !== false
-              ? svg`<title>${full}</title>`
+              ? renderSvgTitle(full)
               : nothing
           }${p.content}</text>`;
 }

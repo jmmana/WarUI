@@ -5,9 +5,15 @@ export default lineChartExample({
   title: 'Forced colours',
   description: 'Lines adapt to Windows high contrast mode.',
   expectedBehavior:
-    'In forced-colors mode lines use the system text colour and alternate dashes.',
-  code: '  // no configuration needed',
+    'Each series has its own dash; forced-colors mode uses the system text colour.',
+  code: '  accessibility: { autoDashPatterns: true },',
   props: {
-    setup: (chart, target) => {},
+    setup: (chart) => {
+      chart.accessibility = { autoDashPatterns: true };
+      chart.series = [
+        { yField: 'net', name: 'Net' },
+        { yField: 'cost', name: 'Cost' },
+      ];
+    },
   },
 });

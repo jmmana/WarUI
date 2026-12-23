@@ -1,0 +1,181 @@
+/** Checks and completes the stroke options of the resolved series; downloaded when a line style is set. */
+import { devWarn } from '../../../base/dev-warn.js';
+import type {
+  LineDash,
+  LineSeriesOptions,
+  LineStroke,
+  ResolvedSeries,
+} from '../line-chart-core-types.js';
+import type { LineChartHost } from '../line-chart-host.js';
+import { dashArray } from '../line-chart-paths.js';
+
+/** Dash patterns given to series without one by `accessibility.autoDashPatterns`, in slot order. */
+export const AUTO_DASHES: LineDash[] = [
+  'solid',
+  'dashed',
+  'dotted',
+  'dashDot',
+  [12, 4],
+  [2, 2, 8, 2],
+  [16, 4, 4, 4],
+  [8, 8],
+];
+
+const PRESETS = ['solid', 'dashed', 'dotted', 'dashDot'];
+const SEGMENT_KEYS = ['color', 'width', 'dash'];
+
+/** Reports a rejected option in development. */
+function handleRejected(series: ResolvedSeries, message: string): void {
+  devWarn('war-line-chart', `series "${series.id}": ${message}`);
+}
+
+/** A finite number from 0 up, or undefined with a warning. */
+function getCheckedSize(
+  s: ResolvedSeries,
+  name: string,
+  value: unknown,
+): number | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value === 'number' && Number.isFinite(value) && value >= 0)
+    return value;
+  handleRejected(s, `${name} must be a number from 0 up; using the default.`);
+  return undefined;
+}
+
+/** A value kept inside 0 to 1. */
+function getClampedUnit(value: number): number {
+  return Math.min(1, Math.max(0, value));
+}
+
+/** A preset name or a list of lengths; anything else draws solid. */
+function getCheckedDash(
+  s: ResolvedSeries,
+  dash: LineDash | undefined,
+): LineDash | undefined {
+  if (dash === undefined) return undefined;
+  const isValid = Array.isArray(dash)
+    ? dash.every((n) => Number.isFinite(n) && n >= 0) && dash.some((n) => n > 0)
+    : PRESETS.includes(dash);
+  if (isValid) return dash;
+  handleRejected(s, 'invalid dash pattern; drawing a solid line.');
+  return 'solid';
+}
+
+/** The dash pattern, multiplied by half the width when `dashScaleWithWidth` is set. */
+function getScaledDash(stroke: LineStroke): LineDash | undefined {
+  if (!stroke.dashScaleWithWidth || !stroke.dash) return stroke.dash;
+  const factor = (stroke.width ?? 2) / 2;
+  const list = dashArray(stroke.dash);
+  return list ? list.split(/[\s,]+/).map((n) => Number(n) * factor) : 'solid';
+}
+
+/** Wraps `segment`: one call per segment, known keys only, and an error never breaks the line. */
+function getGuardedSegment(
+  s: ResolvedSeries,
+  segment: NonNullable<LineStroke['segment']>,
+): NonNullable<LineStroke['segment']> {
+  const seen = new Map<string, ReturnType<typeof segment>>();
+  const warned = new Set<string>();
+  return (from, to) => {
+    const key = `${from.index}:${from.value}:${to.index}:${to.value}`;
+    if (seen.has(key)) return seen.get(key);
+    let out: ReturnType<typeof segment>;
+    try {
+      out = segment(from, to);
+    } catch (error) {
+      if (!warned.has(''))
+        handleRejected(s, `segment() failed: ${String(error)}`);
+      warned.add('');
+    }
+    for (const name of Object.keys(out ?? {}))
+      if (!SEGMENT_KEYS.includes(name) && !warned.has(name)) {
+        warned.add(name);
+        handleRejected(s, `segment() key "${name}" is ignored.`);
+      }
+    seen.set(key, out);
+    return out;
+  };
+}
+
+/** Warns when two bands cover the same values; the first one listed keeps them. */
+function handleBandOverlap(
+  s: ResolvedSeries,
+  bands: LineStroke['bands'],
+): void {
+  const list = bands ?? [];
+  const overlaps = list.some((a, i) =>
+    list
+      .slice(i + 1)
+      .some(
+        (b) =>
+          (a.from ?? -Infinity) < (b.to ?? Infinity) &&
+          (b.from ?? -Infinity) < (a.to ?? Infinity),
+      ),
+  );
+  if (overlaps) handleRejected(s, 'bands overlap; the first one listed wins.');
+}
+
+/** Warns about tension outside 0 to 1, or set on a curve that ignores it. */
+function applyTension(s: ResolvedSeries, def: LineSeriesOptions | undefined) {
+  if (def?.tension === undefined) return;
+  if (s.curve !== 'cardinal')
+    handleRejected(s, 'tension is ignored unless curve is "cardinal".');
+  else if (!(s.tension >= 0 && s.tension <= 1)) {
+    handleRejected(s, 'tension must be from 0 to 1.');
+    s.tension = getClampedUnit(Number.isFinite(s.tension) ? s.tension : 0);
+  }
+}
+
+/** Falls back to the palette when the browser does not accept a series colour. */
+function applyColor(s: ResolvedSeries): void {
+  const color = s.explicitColor;
+  if (!color || typeof CSS === 'undefined' || CSS.supports('color', color))
+    return;
+  handleRejected(s, `"${color}" is not a colour; using the palette.`);
+  s.color = `var(--war-linechart-series-${Math.max(0, s.slot) + 1})`;
+  s.explicitColor = undefined;
+}
+
+/** The animation timing of a dash flow given as an object. */
+function getFlowStyle(flow: LineStroke['flow']): string {
+  if (typeof flow !== 'object') return '';
+  const speed = flow.speed && flow.speed > 0 ? flow.speed : 20;
+  const direction = flow.direction === 'backward' ? 'reverse' : 'normal';
+  return `;animation-duration:${20 / speed}s;animation-direction:${direction}`;
+}
+
+/** The stroke of one series: chart defaults first, then its own, each value checked. */
+function getStroke(
+  chart: LineChartHost,
+  s: ResolvedSeries,
+  own: LineStroke,
+): LineStroke {
+  const stroke: LineStroke = { ...chart.stroke, ...own };
+  stroke.width = getCheckedSize(s, 'width', stroke.width);
+  stroke.miterLimit = getCheckedSize(s, 'miterLimit', stroke.miterLimit);
+  if (stroke.opacity !== undefined)
+    stroke.opacity = Number.isFinite(stroke.opacity)
+      ? getClampedUnit(stroke.opacity)
+      : undefined;
+  stroke.dash = getCheckedDash(s, stroke.dash);
+  if (!stroke.dash && chart.accessibility?.autoDashPatterns)
+    stroke.dash = AUTO_DASHES[Math.max(0, s.slot) % AUTO_DASHES.length];
+  stroke.dash = getScaledDash(stroke);
+  if (stroke.gradient)
+    stroke.gradient = [...stroke.gradient].sort((a, b) => a.offset - b.offset);
+  if (stroke.segment) stroke.segment = getGuardedSegment(s, stroke.segment);
+  handleBandOverlap(s, stroke.bands);
+  stroke.flowStyle = getFlowStyle(stroke.flow);
+  return stroke;
+}
+
+/** Replaces the stroke options of every resolved series with checked ones. */
+export function applyLineStyle(chart: LineChartHost): void {
+  const defs = Array.isArray(chart.series) ? chart.series : [];
+  chart.resolved.series.forEach((s, i) => {
+    const def = defs[i];
+    s.stroke = getStroke(chart, s, def?.stroke ?? {});
+    applyTension(s, def);
+    applyColor(s);
+  });
+}

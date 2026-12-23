@@ -103,11 +103,11 @@ function syncSpinnerPersistAndTimers(host: SpinnerHost, changed: PropertyValues)
 /** Executes setHostVar for WarSpinner. */
 export function setHostVar(host: SpinnerHost, name: string, value: string | undefined): void {
   if (value !== undefined) {
-    host.style.setProperty(name, value);
+    host.style?.setProperty(name, value);
     host.portalHost?.style.setProperty(name, value);
     host.hostVars.add(name);
   } else if (host.hostVars.delete(name)) {
-    host.style.removeProperty(name);
+    host.style?.removeProperty(name);
     host.portalHost?.style.removeProperty(name);
   }
 }

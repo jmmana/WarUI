@@ -9,6 +9,7 @@ import type {
   WarLineChartPalette,
   WarLineChartSeries,
   WarLineChartSize,
+  WarLineChartStroke,
   WarLineChartTooltip,
   WarLineChartXAxis,
   WarLineChartYAxis,
@@ -31,6 +32,7 @@ type NativeElement = HTMLElement & {
   yField?: string | undefined;
   missing?: WarLineChartMissing;
   curve?: WarLineChartCurve;
+  stroke?: WarLineChartStroke | undefined;
   markers?: WarLineChartMarkers | undefined;
   palette?: WarLineChartPalette;
   colorAssignment?: WarLineChartColorAssignment;
@@ -64,6 +66,9 @@ export const WarLineChart = defineComponent({
     yField: { type: null as unknown as PropType<string | undefined> },
     missing: { type: null as unknown as PropType<WarLineChartMissing> },
     curve: { type: null as unknown as PropType<WarLineChartCurve> },
+    stroke: {
+      type: null as unknown as PropType<WarLineChartStroke | undefined>,
+    },
     markers: {
       type: null as unknown as PropType<WarLineChartMarkers | undefined>,
     },
@@ -113,6 +118,8 @@ export const WarLineChart = defineComponent({
     'a11y-warning': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     'data-issue': (event: CustomEvent<unknown>) => event instanceof CustomEvent,
+    'series-state-change': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -128,6 +135,7 @@ export const WarLineChart = defineComponent({
         syncProp(node, 'yField', props.yField);
         syncProp(node, 'missing', props.missing);
         syncProp(node, 'curve', props.curve);
+        syncProp(node, 'stroke', props.stroke);
         syncProp(node, 'markers', props.markers);
         syncProp(node, 'palette', props.palette);
         syncProp(node, 'colorAssignment', props.colorAssignment);
@@ -171,6 +179,9 @@ export const WarLineChart = defineComponent({
           },
           'on:war-data-issue': (event: CustomEvent<unknown>) => {
             emit('data-issue', event);
+          },
+          'on:war-series-state-change': (event: CustomEvent<unknown>) => {
+            emit('series-state-change', event);
           },
         },
         [...(slots.default?.() ?? [])],

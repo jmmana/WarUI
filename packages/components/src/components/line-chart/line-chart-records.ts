@@ -1,11 +1,12 @@
+import type { ResolvedSeries } from './line-chart-core-types.js';
 import type { LineChartHost } from './line-chart-host.js';
 import type { LineInput, LineShaped } from './line-chart-data-types.js';
 import type { LineDataOptions } from './line-chart-data-types.js';
 import { getDataIssues, isTyped } from './line-chart-data-issues.js';
-import { getLinePart } from './line-chart-parts.js';
+import { getLinePart, lineParts } from './line-chart-parts.js';
 
 /** True when the data is not a plain list of records, or an option reshapes it. */
-function isShapingNeeded(data: unknown, o: LineDataOptions): boolean {
+export function isShapingNeeded(data: unknown, o: LineDataOptions): boolean {
   const first: unknown = Array.isArray(data) ? data[0] : undefined;
   const isRecords =
     !data ||
@@ -27,6 +28,36 @@ function isShapingNeeded(data: unknown, o: LineDataOptions): boolean {
   );
 }
 
+/** True when a point has no neighbour to join, so only a marker would show it. */
+function hasIsolatedPoint(s: ResolvedSeries): boolean {
+  return s.points.some(
+    (p, i) =>
+      p?.value != null &&
+      s.points[i - 1]?.value == null &&
+      s.points[i + 1]?.value == null,
+  );
+}
+
+/** True when an option needs the `style` part to check or draw the lines. */
+export function isLineStyled(chart: LineChartHost): boolean {
+  return Boolean(
+    chart.stroke ||
+    chart.accessibility?.autoDashPatterns ||
+    (Array.isArray(chart.series) &&
+      chart.series.some((s) => s.stroke || s.tension !== undefined)) ||
+    chart.resolved.series.some(
+      (s) =>
+        (!s.markers.visible || s.markers.mode === 'never') &&
+        hasIsolatedPoint(s),
+    ),
+  );
+}
+
+/** The `style` part, for a chart that uses it: a plain chart draws the same with or without it. */
+export function getStylePart(chart: LineChartHost) {
+  return isLineStyled(chart) ? lineParts.style : undefined;
+}
+
 /**
  * True when a download is running, or the inputs may need one. A plain chart
  * answers false, so its `updateComplete` settles as fast as without parts.
@@ -37,6 +68,7 @@ export function hasPartsInUse(chart: LineChartHost): boolean {
     chart.active !== undefined ||
     (chart.source ?? chart.markers) ||
     chart.curve !== 'linear' ||
+    isLineStyled(chart) ||
     isShapingNeeded(chart.data, chart.dataOptions ?? {}) ||
     (Array.isArray(chart.series) &&
       chart.series.some((s) => s.area || s.band || s.curve || s.stroke)),
