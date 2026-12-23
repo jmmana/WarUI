@@ -5,6 +5,7 @@ import {
   ElementRef,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
@@ -22,7 +23,12 @@ import type {
   WarFileUploaderResult,
   WarFileUploaderTransport,
 } from '@warlockcode/warui';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import { createWarFormValidity } from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   requireConsent?: boolean;
@@ -172,6 +178,11 @@ type NativeElement = HTMLElement & {
     {
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => WarFileUploader),
+      multi: true,
+    },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarFileUploader).formValidity,
       multi: true,
     },
   ],
@@ -475,6 +486,7 @@ export class WarFileUploader implements ControlValueAccessor {
       syncProp(control, 'action', this.action());
       syncProp(control, 'method', this.method());
       syncProp(control, 'value', this.value() ?? this.formValue());
+      this.formValidity.refresh();
     });
   }
 
@@ -482,9 +494,13 @@ export class WarFileUploader implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   private onChange: (value: string[]) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: string[] | null): void {
     this.formValue.set(value ?? []);
+    this.formValidity.refresh();
   }
 
   registerOnChange(callback: (value: string[]) => void): void {
@@ -535,6 +551,7 @@ export class WarFileUploader implements ControlValueAccessor {
     const customEvent = event as CustomEvent<{ value: string[] }>;
     const value = this.control()?.nativeElement.value;
     if (value !== undefined) this.onChange(value);
+    this.formValidity.refresh();
     this.change.emit(customEvent);
   }
 }

@@ -5,6 +5,7 @@ import {
   ElementRef,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
@@ -17,7 +18,12 @@ import type {
   WarRadioGroupOption,
   WarRadioGroupValidator,
 } from '@warlockcode/warui';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import { createWarFormValidity } from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   exclusive?: string;
@@ -139,6 +145,11 @@ type NativeElement = HTMLElement & {
     {
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => WarRadioGroup),
+      multi: true,
+    },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarRadioGroup).formValidity,
       multi: true,
     },
   ],
@@ -388,6 +399,7 @@ export class WarRadioGroup implements ControlValueAccessor {
       syncProp(control, 'disabled', this.disabled() || this.formDisabled());
       syncProp(control, 'required', this.required());
       syncProp(control, 'value', this.value() ?? this.formValue());
+      this.formValidity.refresh();
     });
   }
 
@@ -395,9 +407,13 @@ export class WarRadioGroup implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   private onChange: (value: string) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: string | null): void {
     this.formValue.set(value ?? '');
+    this.formValidity.refresh();
   }
 
   registerOnChange(callback: (value: string) => void): void {
@@ -415,6 +431,7 @@ export class WarRadioGroup implements ControlValueAccessor {
     const customEvent = event as CustomEvent<WarRadioGroupChangeDetail>;
     const value = this.control()?.nativeElement.value;
     if (value !== undefined) this.onChange(value);
+    this.formValidity.refresh();
     this.change.emit(customEvent);
   }
 

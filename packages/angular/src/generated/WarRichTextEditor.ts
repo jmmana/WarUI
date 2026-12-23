@@ -5,6 +5,7 @@ import {
   ElementRef,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
@@ -34,7 +35,12 @@ import type {
   WarRichTextEditorState,
   WarRichTextEditorTransaction,
 } from '@warlockcode/warui';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import { createWarFormValidity } from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   migrations?: Record<number, WarRichTextEditorMigration> | undefined;
@@ -151,6 +157,11 @@ type NativeElement = HTMLElement & {
     {
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => WarRichTextEditor),
+      multi: true,
+    },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarRichTextEditor).formValidity,
       multi: true,
     },
   ],
@@ -402,6 +413,7 @@ export class WarRichTextEditor implements ControlValueAccessor {
       syncProp(control, 'name', this.name());
       syncProp(control, 'required', this.required());
       syncProp(control, 'schemaVersion', this.schemaVersion());
+      this.formValidity.refresh();
     });
   }
 
@@ -409,9 +421,13 @@ export class WarRichTextEditor implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   private onChange: (value: string) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: string | null): void {
     this.formValue.set(value ?? '');
+    this.formValidity.refresh();
   }
 
   registerOnChange(callback: (value: string) => void): void {
@@ -429,6 +445,7 @@ export class WarRichTextEditor implements ControlValueAccessor {
     const customEvent = event as CustomEvent;
     const value = this.control()?.nativeElement.value;
     if (value !== undefined) this.onChange(value as string);
+    this.formValidity.refresh();
     this.change.emit(customEvent);
   }
 

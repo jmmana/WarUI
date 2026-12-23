@@ -5,13 +5,19 @@ import {
   ElementRef,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
   viewChild,
 } from '@angular/core';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import { createWarFormValidity } from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   textAlternative?: string;
@@ -173,6 +179,11 @@ type NativeElement = HTMLElement & {
     {
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => WarNumericTextBox),
+      multi: true,
+    },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarNumericTextBox).formValidity,
       multi: true,
     },
   ],
@@ -501,6 +512,7 @@ export class WarNumericTextBox implements ControlValueAccessor {
       syncProp(control, 'roundingMode', this.roundingMode());
       syncProp(control, 'model', this.model());
       syncProp(control, 'valueAsNumber', this.valueAsNumber());
+      this.formValidity.refresh();
     });
   }
 
@@ -508,9 +520,13 @@ export class WarNumericTextBox implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   private onChange: (value: number | null) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: number | null): void {
     this.formValue.set(value);
+    this.formValidity.refresh();
   }
 
   registerOnChange(callback: (value: number | null) => void): void {
@@ -528,6 +544,7 @@ export class WarNumericTextBox implements ControlValueAccessor {
     const customEvent = event as CustomEvent<unknown>;
     const value = this.control()?.nativeElement.value;
     if (value !== undefined) this.onChange(value);
+    this.formValidity.refresh();
     this.change.emit(customEvent);
   }
 }

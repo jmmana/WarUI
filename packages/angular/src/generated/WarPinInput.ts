@@ -5,13 +5,19 @@ import {
   ElementRef,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
   viewChild,
 } from '@angular/core';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import { createWarFormValidity } from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   length?: number;
@@ -125,6 +131,11 @@ type NativeElement = HTMLElement & {
     {
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => WarPinInput),
+      multi: true,
+    },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarPinInput).formValidity,
       multi: true,
     },
   ],
@@ -370,6 +381,7 @@ export class WarPinInput implements ControlValueAccessor {
       syncProp(control, 'required', this.required());
       syncProp(control, 'disabled', this.disabled() || this.formDisabled());
       syncProp(control, 'readonly', this.readonly());
+      this.formValidity.refresh();
     });
   }
 
@@ -377,9 +389,13 @@ export class WarPinInput implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   private onChange: (value: string) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: string | null): void {
     this.formValue.set(value ?? '');
+    this.formValidity.refresh();
   }
 
   registerOnChange(callback: (value: string) => void): void {
@@ -436,6 +452,7 @@ export class WarPinInput implements ControlValueAccessor {
     const customEvent = event as CustomEvent<{ value: string }>;
     const value = this.control()?.nativeElement.value;
     if (value !== undefined) this.onChange(value);
+    this.formValidity.refresh();
     this.change.emit(customEvent);
   }
 

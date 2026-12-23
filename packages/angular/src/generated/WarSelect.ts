@@ -5,6 +5,7 @@ import {
   ElementRef,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
@@ -53,7 +54,12 @@ import type {
   WarSelectTieBreaker,
   WarSelectValidator,
 } from '@warlockcode/warui';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import { createWarFormValidity } from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   initialState?: WarSelectState | undefined;
@@ -392,6 +398,11 @@ type NativeElement = HTMLElement & {
     {
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => WarSelect),
+      multi: true,
+    },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarSelect).formValidity,
       multi: true,
     },
   ],
@@ -1308,6 +1319,7 @@ export class WarSelect implements ControlValueAccessor {
       syncProp(control, 'scrollBehavior', this.scrollBehavior());
       syncProp(control, 'hideWhenClipped', this.hideWhenClipped());
       syncProp(control, 'pendingTimeout', this.pendingTimeout());
+      this.formValidity.refresh();
     });
   }
 
@@ -1315,9 +1327,13 @@ export class WarSelect implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   private onChange: (value: string) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: string | null): void {
     this.formValue.set(value ?? '');
+    this.formValidity.refresh();
   }
 
   registerOnChange(callback: (value: string) => void): void {
@@ -1785,6 +1801,7 @@ export class WarSelect implements ControlValueAccessor {
     const customEvent = event as CustomEvent<WarSelectChangeDetail>;
     const value = this.control()?.nativeElement.value;
     if (value !== undefined) this.onChange(value as string);
+    this.formValidity.refresh();
     this.change.emit(customEvent);
   }
 

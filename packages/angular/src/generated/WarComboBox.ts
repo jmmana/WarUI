@@ -5,6 +5,7 @@ import {
   ElementRef,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
@@ -54,7 +55,12 @@ import type {
   Page,
   SectionProvider,
 } from '@warlockcode/warui-core';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import { createWarFormValidity } from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   lastFilter?:
@@ -690,6 +696,11 @@ type NativeElement = HTMLElement & {
     {
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => WarComboBox),
+      multi: true,
+    },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarComboBox).formValidity,
       multi: true,
     },
   ],
@@ -2119,6 +2130,7 @@ export class WarComboBox implements ControlValueAccessor {
       syncProp(control, 'collapsedGroups', this.collapsedGroups());
       syncProp(control, 'persistGroupState', this.persistGroupState());
       syncProp(control, 'inputValue', this.inputValue());
+      this.formValidity.refresh();
     });
   }
 
@@ -2126,9 +2138,13 @@ export class WarComboBox implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   private onChange: (value: string) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: string | null): void {
     this.formValue.set(value ?? '');
+    this.formValidity.refresh();
   }
 
   registerOnChange(callback: (value: string) => void): void {
@@ -2149,6 +2165,7 @@ export class WarComboBox implements ControlValueAccessor {
     }>;
     const value = this.control()?.nativeElement.value;
     if (value !== undefined) this.onChange(value);
+    this.formValidity.refresh();
     this.change.emit(customEvent);
   }
 

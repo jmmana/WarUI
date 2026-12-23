@@ -5,6 +5,7 @@ import {
   ElementRef,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
@@ -24,7 +25,12 @@ import type {
   WarMarkdownEditorSplitOrientation,
   WarMarkdownEditorViewState,
 } from '@warlockcode/warui';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import { createWarFormValidity } from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   value?: string | undefined;
@@ -96,6 +102,11 @@ type NativeElement = HTMLElement & {
     {
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => WarMarkdownEditor),
+      multi: true,
+    },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarMarkdownEditor).formValidity,
       multi: true,
     },
   ],
@@ -299,6 +310,7 @@ export class WarMarkdownEditor implements ControlValueAccessor {
       syncProp(control, 'previewClassName', this.previewClassName());
       syncProp(control, 'showStatus', this.showStatus());
       syncProp(control, 'helpOpen', this.helpOpen());
+      this.formValidity.refresh();
     });
   }
 
@@ -306,9 +318,13 @@ export class WarMarkdownEditor implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   private onChange: (value: string) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: string | null): void {
     this.formValue.set(value ?? '');
+    this.formValidity.refresh();
   }
 
   registerOnChange(callback: (value: string) => void): void {
@@ -326,6 +342,7 @@ export class WarMarkdownEditor implements ControlValueAccessor {
     const customEvent = event as CustomEvent;
     const value = this.control()?.nativeElement.value;
     if (value !== undefined) this.onChange(value);
+    this.formValidity.refresh();
     this.change.emit(customEvent);
   }
 

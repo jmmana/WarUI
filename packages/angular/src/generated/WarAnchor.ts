@@ -5,6 +5,7 @@ import {
   ElementRef,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
@@ -31,7 +32,12 @@ import type {
   WarAnchorTheme,
   WarAnchorVariant,
 } from '@warlockcode/warui';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import { createWarFormValidity } from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   items?: readonly WarAnchorItem[] | undefined;
@@ -118,6 +124,11 @@ type NativeElement = HTMLElement & {
     {
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => WarAnchor),
+      multi: true,
+    },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarAnchor).formValidity,
       multi: true,
     },
   ],
@@ -304,6 +315,7 @@ export class WarAnchor implements ControlValueAccessor {
       syncProp(control, 'testId', this.testId());
       syncProp(control, 'clock', this.clock());
       control.inert = this.formDisabled();
+      this.formValidity.refresh();
     });
   }
 
@@ -311,9 +323,13 @@ export class WarAnchor implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   private onChange: (value: string) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: string | null): void {
     this.formValue.set(value ?? '');
+    this.formValidity.refresh();
   }
 
   registerOnChange(callback: (value: string) => void): void {
@@ -342,6 +358,7 @@ export class WarAnchor implements ControlValueAccessor {
     const next = (event as CustomEvent<string>).detail;
     this.formValue.set(next);
     this.onChange(next);
+    this.formValidity.refresh();
     this.valueChange.emit(next);
   }
 

@@ -5,6 +5,7 @@ import {
   ElementRef,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
@@ -27,7 +28,12 @@ import type {
   WarInputGroupValidator,
   WarInputGroupValues,
 } from '@warlockcode/warui';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import { createWarFormValidity } from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   values?: WarInputGroupValues;
@@ -173,6 +179,11 @@ type NativeElement = HTMLElement & {
     {
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => WarInputGroup),
+      multi: true,
+    },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarInputGroup).formValidity,
       multi: true,
     },
   ],
@@ -493,6 +504,7 @@ export class WarInputGroup implements ControlValueAccessor {
       syncProp(control, 'showStatesAsText', this.showStatesAsText());
       syncProp(control, 'tags', this.tags());
       syncProp(control, 'activeFilters', this.activeFilters());
+      this.formValidity.refresh();
     });
   }
 
@@ -500,9 +512,13 @@ export class WarInputGroup implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   private onChange: (value: string) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: string | null): void {
     this.formValue.set(value ?? '');
+    this.formValidity.refresh();
   }
 
   registerOnChange(callback: (value: string) => void): void {
@@ -526,6 +542,7 @@ export class WarInputGroup implements ControlValueAccessor {
     const customEvent = event as CustomEvent<WarInputGroupChangeDetail>;
     const value = this.control()?.nativeElement.value;
     if (value !== undefined) this.onChange(value);
+    this.formValidity.refresh();
     this.change.emit(customEvent);
   }
 

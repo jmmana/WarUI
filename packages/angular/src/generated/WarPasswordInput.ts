@@ -5,6 +5,7 @@ import {
   ElementRef,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
@@ -17,7 +18,12 @@ import type {
   WarPasswordInputRandom,
   WarPasswordInputValidator,
 } from '@warlockcode/warui';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import { createWarFormValidity } from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   name?: string;
@@ -98,6 +104,11 @@ type NativeElement = HTMLElement & {
     {
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => WarPasswordInput),
+      multi: true,
+    },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarPasswordInput).formValidity,
       multi: true,
     },
   ],
@@ -273,6 +284,7 @@ export class WarPasswordInput implements ControlValueAccessor {
       syncProp(control, 'numberingSystem', this.numberingSystem());
       syncProp(control, 'ruleOrder', this.ruleOrder());
       syncProp(control, 'clock', this.clock());
+      this.formValidity.refresh();
     });
   }
 
@@ -280,9 +292,13 @@ export class WarPasswordInput implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   private onChange: (value: string) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: string | null): void {
     this.formValue.set(value ?? '');
+    this.formValidity.refresh();
   }
 
   registerOnChange(callback: (value: string) => void): void {
@@ -312,6 +328,7 @@ export class WarPasswordInput implements ControlValueAccessor {
     const customEvent = event as CustomEvent<unknown>;
     const value = this.control()?.nativeElement.value;
     if (value !== undefined) this.onChange(value);
+    this.formValidity.refresh();
     this.change.emit(customEvent);
   }
 
