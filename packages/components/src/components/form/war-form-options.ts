@@ -99,6 +99,8 @@ export abstract class WarFormOptions<
   declare readonly cancelPendingValidation?: (field?: string) => void;
   /** Forgets the kept answers of a field, or of all. */
   declare readonly clearAsyncCache?: (field?: string) => void;
+  /** `validated` (default) rechecks dependents checked before; `always` all. */
+  declare revalidateDependents?: 'validated' | 'always';
   /** Sends disabled fields too. */
   declare submitDisabled?: boolean;
   /** Checks disabled fields too. */

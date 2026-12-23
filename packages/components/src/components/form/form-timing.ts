@@ -21,20 +21,24 @@ export class FormDebounce {
     { timer: ReturnType<typeof setTimeout>; run: () => void }
   >();
 
-  /** Takes the typed path out of a run until its typing pauses. */
+  /** Takes the paths that wait for a pause out of a run of `source`. */
   holdTyped(
     form: FormController,
-    path: string,
+    source: string,
     paths: Set<string>,
     run: (only: ReadonlySet<string>) => unknown,
   ): void {
-    const wait = getDebounceMs(form, path);
-    if (!wait || !paths.delete(path)) return;
-    this.hold(path, wait, () => {
-      // Back to what was checked: what is said of it still holds.
-      if (this.seen.get(path) !== readFieldText(form, path))
-        void run(new Set([path]));
-    });
+    for (const path of paths) {
+      const wait = getDebounceMs(form, path);
+      if (!wait) continue;
+      paths.delete(path);
+      this.hold(path, wait, () => {
+        // Back to what was checked: what is said of it still holds. A
+        // dependent is asked again: its source is what changed.
+        const isSame = this.seen.get(path) === readFieldText(form, path);
+        if (path !== source || !isSame) void run(new Set([path]));
+      });
+    }
   }
 
   /** Runs `run` after `wait` ms without another call for the path. */

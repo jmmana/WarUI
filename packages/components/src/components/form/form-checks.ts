@@ -141,6 +141,8 @@ export class FormChecks {
       ...this.#found,
       ...this.notes.found,
     });
+    // Their own value is as asked, so an answer on its way would be reused.
+    for (const name of paths) if (name !== path) this.remote.cancel([name]);
     this.debounce.holdTyped(this.form, path, paths, (only) =>
       this.run(only, { reason: 'change', source: path }),
     );

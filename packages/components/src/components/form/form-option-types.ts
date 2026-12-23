@@ -127,6 +127,8 @@ export interface WarFormFieldOptions extends WarFormAsyncOptions {
   validateOn?: WarFormValidateOn;
   /** `firstError` stops at the first broken rule; `all` lists every one. */
   validationStrategy?: 'firstError' | 'all';
+  /** The fields that make this one be checked again; `[]` for none. */
+  dependsOn?: readonly string[];
   /** Overrides `debounceMs` of the form. */
   debounceMs?: number;
   /** When field subscribers hear of typing; `defaultFieldMode` when absent. */

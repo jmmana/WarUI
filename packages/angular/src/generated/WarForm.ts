@@ -93,6 +93,7 @@ type NativeElement = HTMLElement & {
   onAsyncFailure?: WarFormAsyncOptions['onAsyncFailure'] | undefined;
   asyncWhen?: WarFormAsyncOptions['asyncWhen'] | undefined;
   asyncCache?: WarFormAsyncOptions['asyncCache'] | undefined;
+  revalidateDependents?: 'validated' | 'always' | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -185,6 +186,7 @@ export class WarForm {
   >();
   readonly asyncWhen = input<WarFormAsyncOptions['asyncWhen'] | undefined>();
   readonly asyncCache = input<WarFormAsyncOptions['asyncCache'] | undefined>();
+  readonly revalidateDependents = input<'validated' | 'always' | undefined>();
   readonly submitDisabled = input<boolean | undefined>();
   readonly validateDisabled = input<boolean | undefined>();
   readonly defaultTimeoutMs = input<number | undefined>();
@@ -271,6 +273,7 @@ export class WarForm {
       syncProp(control, 'onAsyncFailure', this.onAsyncFailure());
       syncProp(control, 'asyncWhen', this.asyncWhen());
       syncProp(control, 'asyncCache', this.asyncCache());
+      syncProp(control, 'revalidateDependents', this.revalidateDependents());
       syncProp(control, 'submitDisabled', this.submitDisabled());
       syncProp(control, 'validateDisabled', this.validateDisabled());
       syncProp(control, 'defaultTimeoutMs', this.defaultTimeoutMs());

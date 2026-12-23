@@ -4,6 +4,7 @@ import type { MessageContext } from './form-messages.js';
 import { loadFeature } from '../../base/features.js';
 import { getDisabledPaths } from './form-access.js';
 import type { Run } from './form-runs.js';
+import { getDependents, getSources } from './form-dependencies.js';
 import { getModeTrigger } from './form-modes.js';
 import type { FormController } from './form-controller.js';
 import { parseCanonicalPath } from './form-path.js';
@@ -124,9 +125,16 @@ export function getChangePaths(
   checked: ReadonlySet<string>,
   found: Readonly<Record<string, unknown>>,
 ): Set<string> {
-  const paths = new Set(Object.keys(found));
+  // A field with declared sources is checked for those alone.
+  const isImplicit = (name: string) => !getSources(form, name);
+  const paths = new Set(Object.keys(found).filter(isImplicit));
   // Fields that may read this one: the ones already checked.
-  for (const name of checked) if (hasRules(form, name)) paths.add(name);
+  for (const name of checked)
+    if (isImplicit(name) && hasRules(form, name)) paths.add(name);
+  const isAlways = form.host.revalidateDependents === 'always';
+  for (const name of getDependents(form, path))
+    if (isAlways || checked.has(name) || Object.hasOwn(found, name))
+      paths.add(name);
   const trigger = getTrigger(form, path);
   const isWanted =
     trigger === 'change' || (trigger === undefined && checked.has(path));

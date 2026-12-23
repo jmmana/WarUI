@@ -241,4 +241,17 @@ describe('FORM-A03 rule examples', () => {
     expect(target.querySelector('[data-runs]')!.textContent).toBe('2');
     expect(getError(target, 'username')).toBe('"admin" is taken.');
   });
+
+  it('F18 checks the end again when the start changes', async () => {
+    for (const depends of [true, false]) {
+      const target = await render('FORM-A03-F18', { depends });
+      await type(target, 'start', '2026-03-01');
+      await type(target, 'end', '2026-03-05');
+      await type(target, 'start', '2026-03-09');
+      expect(getError(target, 'end')).toBe(
+        depends ? 'End must be after start.' : undefined,
+      );
+      document.body.innerHTML = '';
+    }
+  });
 });

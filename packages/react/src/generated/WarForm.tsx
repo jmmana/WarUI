@@ -94,6 +94,7 @@ type NativeElement = HTMLElement & {
   onAsyncFailure?: WarFormAsyncOptions['onAsyncFailure'] | undefined;
   asyncWhen?: WarFormAsyncOptions['asyncWhen'] | undefined;
   asyncCache?: WarFormAsyncOptions['asyncCache'] | undefined;
+  revalidateDependents?: 'validated' | 'always' | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -149,6 +150,7 @@ export interface WarFormProps extends Omit<
   | 'onAsyncFailure'
   | 'asyncWhen'
   | 'asyncCache'
+  | 'revalidateDependents'
   | 'submitDisabled'
   | 'validateDisabled'
   | 'defaultTimeoutMs'
@@ -221,6 +223,7 @@ export interface WarFormProps extends Omit<
   onAsyncFailure?: WarFormAsyncOptions['onAsyncFailure'] | undefined;
   asyncWhen?: WarFormAsyncOptions['asyncWhen'] | undefined;
   asyncCache?: WarFormAsyncOptions['asyncCache'] | undefined;
+  revalidateDependents?: 'validated' | 'always' | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -291,6 +294,7 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     onAsyncFailure,
     asyncWhen,
     asyncCache,
+    revalidateDependents,
     submitDisabled,
     validateDisabled,
     defaultTimeoutMs,
@@ -359,6 +363,7 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     syncProp(node, 'onAsyncFailure', onAsyncFailure);
     syncProp(node, 'asyncWhen', asyncWhen);
     syncProp(node, 'asyncCache', asyncCache);
+    syncProp(node, 'revalidateDependents', revalidateDependents);
     syncProp(node, 'submitDisabled', submitDisabled);
     syncProp(node, 'validateDisabled', validateDisabled);
     syncProp(node, 'defaultTimeoutMs', defaultTimeoutMs);
