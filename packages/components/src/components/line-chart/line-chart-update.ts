@@ -95,6 +95,8 @@ export function applyUpdateChanges(
     chart.lastInput = chart.data;
     chart.lastVersion = chart.dataVersion ?? chart.dataOptions?.version;
     if (isStale) return;
+    // New data draws itself as usual, even on a server-rendered chart.
+    if (chart.hasUpdated) chart.removeAttribute('data-server-drawn');
     chart.isResolveForced = false;
     resolveChartData(chart);
     chart.version++;

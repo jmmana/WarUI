@@ -3,10 +3,10 @@ import type { LineChartHost } from './line-chart-host.js';
 import type { LineInput, LineShaped } from './line-chart-data-types.js';
 import type { LineDataOptions } from './line-chart-data-types.js';
 import { getDataIssues, isTyped } from './line-chart-data-issues.js';
-import { getLinePart } from './line-chart-parts.js';
+import { getLinePart, lineParts } from './line-chart-parts.js';
 
 /** True when the data is not a plain list of records, or an option reshapes it. */
-function isShapingNeeded(data: unknown, o: LineDataOptions): boolean {
+export function isShapingNeeded(data: unknown, o: LineDataOptions): boolean {
   const first: unknown = Array.isArray(data) ? data[0] : undefined;
   const isRecords =
     !data ||
@@ -51,6 +51,11 @@ export function isLineStyled(chart: LineChartHost): boolean {
         hasIsolatedPoint(s),
     ),
   );
+}
+
+/** The `style` part, for a chart that uses it: a plain chart draws the same with or without it. */
+export function getStylePart(chart: LineChartHost) {
+  return isLineStyled(chart) ? lineParts.style : undefined;
 }
 
 /**

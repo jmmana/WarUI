@@ -18,31 +18,27 @@ import {
   getStepEnds,
   isDimmed,
 } from './line-chart-scene.js';
-import {
-  type LineChartParts,
-  getLinePart,
-  lineParts,
-} from './line-chart-parts.js';
+import { type LineChartParts, getLinePart } from './line-chart-parts.js';
+import { getStylePart } from './line-chart-records.js';
 
 type Point = { x: number; y: number } | null;
 
-/** Path data of a series line, thinned by `decimate` when set. */
+/** The points the line goes through: thinned when `decimate` is set, gaps kept. */
+function getShownPoints(s: ResolvedSeries, pts: Point[]): Point[] {
+  if (!s.decimate) return pts;
+  const values = pts.map((p) => (p ? p.y : null));
+  const kept = new Set(lineChartDecimate(values, s.decimate));
+  return pts.filter((_, i) => kept.has(i));
+}
+
+/** Path data of a series line through the shown points. */
 function getLinePath(
   scene: LineScene,
   s: ResolvedSeries,
-  pts: Point[],
+  shown: Point[],
   curves: LineChartParts['curves'] | undefined,
   styled: XY[][] | undefined,
 ): string {
-  const kept = s.decimate
-    ? new Set(
-        lineChartDecimate(
-          pts.map((p) => (p ? p.y : null)),
-          s.decimate,
-        ),
-      )
-    : undefined;
-  const shown = kept ? pts.filter((_, i) => kept.has(i)) : pts;
   const list = styled ?? runs(shown, s.missing === 'connect');
   return curves
     ? curves.getSeriesPath(list, s.curve, {
@@ -88,7 +84,7 @@ function renderLineBody(
   const { d, gid, paint, width, opacity, dash, flow, rich, styled } = line;
   const { chart } = scene;
   const st = s.stroke;
-  const look = lineParts.style;
+  const look = getStylePart(chart);
   const cutY = st.threshold ? at(st.threshold.value) : 0;
   const cut = { id: `${gid}-side`, y: cutY, width };
   const sides = look?.renderThresholdSides(scene, s, d, cut);
@@ -121,12 +117,17 @@ export function renderSeries(scene: LineScene, s: ResolvedSeries) {
   const rich = hasRichStroke(st) ? getLinePart(chart, 'stroke') : undefined;
   const curves =
     s.curve === 'linear' ? undefined : getLinePart(chart, 'curves');
-  // Nothing until the code of this series arrives: no plain line that jumps later.
-  if ((hasRichStroke(st) && !rich) || (s.curve !== 'linear' && !curves))
+  // Nothing until the code of this series arrives: no plain line that jumps
+  // later. After a failed download the plain line stands in.
+  const failed = chart.failedParts;
+  if (
+    (hasRichStroke(st) && !rich && !failed.has('stroke')) ||
+    (s.curve !== 'linear' && !curves && !failed.has('curves'))
+  )
     return nothing;
-  const look = lineParts.style;
-  const styled = look?.getStyledRuns(pts, s);
-  const d = getLinePath(scene, s, pts, curves, styled?.runs);
+  const shown = getShownPoints(s, pts);
+  const styled = getStylePart(chart)?.getStyledRuns(shown, s);
+  const d = getLinePath(scene, s, shown, curves, styled?.runs);
   const dash = dashArray(st.dash);
   const dim = isDimmed(chart, s.id);
   const marks = renderSeriesMarkers(scene, s, at, top1);
@@ -143,8 +144,8 @@ export function renderSeries(scene: LineScene, s: ResolvedSeries) {
         : undefined;
   const width = stateStyle?.width ?? st.width;
   const opacity = stateStyle?.opacity ?? st.opacity;
-  if (st.segment)
-    return svg`<g class="series" data-series=${s.id} aria-hidden="true">${rich!.renderSegments(scene, s, at, width)}${marks}</g>`;
+  if (st.segment && rich)
+    return svg`<g class="series" data-series=${s.id} aria-hidden="true">${rich.renderSegments(scene, s, at, width)}${marks}</g>`;
   return svg`<g class="series ${dim && !stateStyle ? 'dimmed' : ''} ${chart.emphasized === s.id ? 'emphasized' : ''}" data-series=${s.id} aria-hidden="true">
   ${renderLineBody(scene, s, at, { d, gid, paint, width, opacity, dash, flow, rich, styled })}${defs}${marks}</g>`;
 }

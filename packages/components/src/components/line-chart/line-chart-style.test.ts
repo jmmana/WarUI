@@ -180,3 +180,28 @@ describe('step ends', () => {
     ).toContain('M0 1');
   });
 });
+
+describe('decimate', () => {
+  const many = Array.from({ length: 200 }, (_, i) => ({
+    category: `c${i}`,
+    value: (i * 37) % 101,
+  }));
+  const commands = (chart: WarLineChart, id: string) =>
+    chart
+      .shadowRoot!.querySelector(`g[data-series="${id}"] path.line`)!
+      .getAttribute('d')!
+      .match(/[ML]/g)!.length;
+
+  it('thins a styled line, and a plain one drawn after it', async () => {
+    const styled = await mount({
+      data: many,
+      series: series({ width: 3 }, { decimate: 10 }),
+    });
+    expect(commands(styled, 'v')).toBeLessThanOrEqual(22);
+    const plain = await mount({
+      data: many,
+      series: [{ id: 'v', yField: 'value', decimate: 10 }],
+    });
+    expect(commands(plain, 'v')).toBeLessThanOrEqual(22);
+  });
+});

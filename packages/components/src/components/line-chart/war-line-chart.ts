@@ -8,6 +8,7 @@ import {
   renderCanvas,
 } from './line-chart-layout.js';
 import { applyUpdateChanges } from './line-chart-update.js';
+import { handleFirstPaint } from './line-chart-first-paint.js';
 import { defineWarElement } from '../../base/registration.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { getAccessibleName } from './line-chart-label-text.js';
@@ -65,6 +66,10 @@ export class WarLineChart extends LineChartPropertiesBase {
   static override styles = [WarElement.styles, ...lineChartStyles];
   private warnedName = '';
   private unsubscribe: (() => void) | undefined;
+
+  protected override shouldUpdate(): boolean {
+    return handleFirstPaint(getLineChartHost(this));
+  }
 
   override willUpdate(changed: PropertyValues): void {
     return applyUpdateChanges(getLineChartHost(this), changed);

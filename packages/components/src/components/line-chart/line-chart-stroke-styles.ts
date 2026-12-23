@@ -22,6 +22,11 @@ export const lineStrokeStyles = css`
     height: 12px;
     border-radius: 0;
   }
+  :host([data-server-drawn]) .line.draw {
+    animation: none;
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+  }
   .threshold-line {
     stroke-dasharray: 4 4;
   }

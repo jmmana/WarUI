@@ -11,6 +11,7 @@ export interface LineChartInternals {
   dimmedIds: ReadonlySet<string> | undefined;
   emphasized: string | undefined;
   isDataPending: boolean;
+  isPainted: boolean;
   failedParts: Set<string>;
   isResolveForced: boolean;
   hiddenIds: ReadonlySet<string>;

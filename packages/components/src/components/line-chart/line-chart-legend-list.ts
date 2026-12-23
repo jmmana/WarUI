@@ -1,4 +1,4 @@
-import { lineParts } from './line-chart-parts.js';
+import { getStylePart } from './line-chart-records.js';
 import type { Domain, ResolvedSeries } from './line-chart-core-types.js';
 import { dashArray } from './line-chart-paths.js';
 import {
@@ -153,7 +153,7 @@ export function renderLegend(chart: LineChartHost): TemplateResult {
               ${renderLegendIcon(chart, e.id, e.color)}${e.name}
             </button>
           </li>`,
-    )}${lineParts.style?.renderBandKeys(chart)}
+    )}${getStylePart(chart)?.renderBandKeys(chart)}
   </ul>`;
 }
 
@@ -166,7 +166,7 @@ export function renderTable(
   return html`<table class="sr-only">
     <caption>
       ${chart.localize.message('lineChartTable')}
-      ${lineParts.style?.getStyleSummary(chart)}
+      ${getStylePart(chart)?.getStyleSummary(chart)}
     </caption>
     <thead>
       <tr>
