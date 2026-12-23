@@ -14,7 +14,7 @@ it('renders target and zone titles on a server', async () => {
         { name: 'Range', target: 50 },
       ],
       data: [{ name: 'S', values: [40, 80, 60] }],
-      zones: [{ from: 0, to: 30, color: 'red', label: 'Weak' }],
+      zones: [{ from: 0, to: 30, color: 'var(--war-color-danger)', label: 'Weak' }],
     },
   });
   expect(markup).toContain('<title>Weak</title>');
