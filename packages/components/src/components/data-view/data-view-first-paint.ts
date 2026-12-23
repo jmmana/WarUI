@@ -19,6 +19,12 @@ export async function handleFirstPaint(host: DataViewHost): Promise<void> {
 const DRAWN: Readonly<Record<string, (host: DataViewHost) => boolean>> = {
   a11y: (host) =>
     !!host.a11y || !!host.a11yRole || !!host.keyboardNavigation?.enabled,
+  facets: (host) => host.facets.length > 0,
+  query: (host) =>
+    !!host.filterExpression ||
+    !!host.fuzzy?.enabled ||
+    !!host.searchSensitivity ||
+    (!!host.urlSync && host.urlSync.enabled !== false),
   localGroups: (host) => !!host.groupBy && !host.grouped,
   selection: (host) =>
     host.selectionOptions !== undefined ||
