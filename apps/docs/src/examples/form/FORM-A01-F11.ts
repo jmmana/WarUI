@@ -1,4 +1,3 @@
-import { setDevMode } from '@warlockcode/warui/base/dev-warn';
 import type { Example } from '../../lib/examples.js';
 import { demoSources, field, renderFormDemo } from '../../lib/form-model-example.js';
 
@@ -20,6 +19,7 @@ const example: Example = {
     "form.subscribe((state, previous) => {\n  state.values.address === previous.values.address; // true unless address changed\n});",
   ),
   async render(target) {
+    const { setDevMode } = await import('@warlockcode/warui');
     setDevMode(true);
     let report: Record<string, string> = {};
     await renderFormDemo(target, {
