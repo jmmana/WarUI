@@ -34,16 +34,38 @@ test('rows show ungrouped when the grouping code cannot load', async () => {
   expect(element.getGroups()).toEqual([]);
 });
 
-test('rows show ungrouped while the grouping code is on its way, then grouped', async () => {
+/** Every distinct non-empty set of rows and headers the list draws, in order. */
+function watch(element: WarDataView): string[] {
+  const draws: string[] = [];
+  const read = (): void => {
+    const draw = [...element.shadowRoot!.querySelectorAll('[part="group-header"],[data-war-row]')]
+      .map((node) => node.getAttribute('data-key'))
+      .join(' ');
+    if (draw && draw !== draws.at(-1)) draws.push(draw);
+  };
+  new MutationObserver(read).observe(element.shadowRoot!, { childList: true, subtree: true });
+  read();
+  return draws;
+}
+
+function delay(): () => void {
   const real = feature.load;
   let release!: () => void;
   const gate = new Promise<void>((resolve) => (release = resolve));
   vi.spyOn(feature, 'load').mockImplementation(() => gate.then(real));
+  return release;
+}
+const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
+
+test('a first draw with groupBy waits for the grouping code and draws once', async () => {
+  const release = delay();
   const element = make(false);
-  await vi.waitFor(() => expect(count(element, '[data-war-row]')).toBe(3));
-  expect(count(element, '[part="group"]')).toBe(0);
+  const draws = watch(element);
+  await settle();
+  expect(draws).toEqual([]);
   release();
-  await vi.waitFor(() => expect(count(element, '[part="group"]')).toBe(2));
+  await element.updateComplete;
+  expect(draws).toEqual(['a 1 3 b 2']);
 });
 
 test.each([false, true])(

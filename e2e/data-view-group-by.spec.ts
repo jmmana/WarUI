@@ -58,3 +58,36 @@ test('rows still show, ungrouped, when the grouping code cannot download', async
   await expect(headers(page)).toHaveCount(0);
   expect(blocked).toBeGreaterThan(0);
 });
+
+for (const when of ['before', 'after'] as const)
+  test(`a late grouping chunk moves no row between draws, groupBy ${when} the data`, async ({ page }) => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    await page.route('**/data-view/features/local-groups.js*', async (route) => {
+      await gate;
+      await route.continue();
+    });
+    // Records each distinct set of row positions the browser gets to paint.
+    await page.addInitScript(() => {
+      const draws: string[] = [];
+      Object.assign(window, { draws });
+      const sample = (): void => {
+        const rows = document.querySelector('war-data-view')?.shadowRoot?.querySelectorAll<HTMLElement>('[data-war-row]');
+        const draw = [...(rows ?? [])]
+          .map((row) => `${row.dataset['key']}@${Math.round(row.getBoundingClientRect().top)}`)
+          .join(' ');
+        if (draw && draw !== draws.at(-1)) draws.push(draw);
+        requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    });
+    const draws = () => page.evaluate(() => (window as unknown as { draws: string[] }).draws);
+    const mounted = mount(page, when, false);
+    if (when === 'after') await expect(rows(page)).toHaveCount(6);
+    else await page.waitForTimeout(500);
+    expect(await draws()).toHaveLength(when === 'after' ? 1 : 0);
+    release();
+    await mounted;
+    await expect(headers(page)).toHaveCount(2);
+    await expect.poll(draws).toHaveLength(when === 'after' ? 2 : 1);
+  });
