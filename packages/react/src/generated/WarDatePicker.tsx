@@ -2,7 +2,6 @@
 'use client';
 import '@warlockcode/warui/components/date-picker/war-date-picker';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
-import type { WarDatePickerMode } from '@warlockcode/warui';
 import {
   createElement,
   forwardRef,
@@ -13,8 +12,8 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  mode?: WarDatePickerMode;
-  hourCycle?: WarHourCycle | undefined;
+  mode?: 'date' | 'time' | 'datetime';
+  hourCycle?: 'h11' | 'h12' | 'h23' | 'h24' | undefined;
   hourStep?: number;
   minuteStep?: number;
   secondStep?: number;
@@ -23,16 +22,16 @@ type NativeElement = HTMLElement & {
   meridiemLabels?: { am: string; pm: string } | undefined;
   minTime?: string;
   maxTime?: string;
-  disabledTimes?: readonly WarDisabledTime[];
+  disabledTimes?: readonly { from: string; to: string }[];
   isTimeDisabled?:
     ((value: string, unit: 'minute' | 'second') => boolean) | null;
   disabledReason?: string;
   hideDisabled?: boolean;
   showNowButton?: boolean;
-  nowRounding?: WarNowRounding;
+  nowRounding?: 'none' | 'nearest' | 'floor' | 'ceil';
   nowLabel?: string;
   getNow?: (() => Date) | null;
-  timeRetention?: WarTimeRetention;
+  timeRetention?: 'keep' | 'reset' | 'clamp' | 'clear';
   defaultTime?: string;
   timePanelPosition?: 'end' | 'bottom';
   parseTime?: ((text: string) => string | undefined) | null;
@@ -105,8 +104,8 @@ export interface WarDatePickerProps extends Omit<
   | 'onNowClick'
   | 'onOpenChange'
 > {
-  mode?: WarDatePickerMode;
-  hourCycle?: WarHourCycle | undefined;
+  mode?: 'date' | 'time' | 'datetime';
+  hourCycle?: 'h11' | 'h12' | 'h23' | 'h24' | undefined;
   hourStep?: number;
   minuteStep?: number;
   secondStep?: number;
@@ -115,16 +114,16 @@ export interface WarDatePickerProps extends Omit<
   meridiemLabels?: { am: string; pm: string } | undefined;
   minTime?: string;
   maxTime?: string;
-  disabledTimes?: readonly WarDisabledTime[];
+  disabledTimes?: readonly { from: string; to: string }[];
   isTimeDisabled?:
     ((value: string, unit: 'minute' | 'second') => boolean) | null;
   disabledReason?: string;
   hideDisabled?: boolean;
   showNowButton?: boolean;
-  nowRounding?: WarNowRounding;
+  nowRounding?: 'none' | 'nearest' | 'floor' | 'ceil';
   nowLabel?: string;
   getNow?: (() => Date) | null;
-  timeRetention?: WarTimeRetention;
+  timeRetention?: 'keep' | 'reset' | 'clamp' | 'clear';
   defaultTime?: string;
   timePanelPosition?: 'end' | 'bottom';
   parseTime?: ((text: string) => string | undefined) | null;

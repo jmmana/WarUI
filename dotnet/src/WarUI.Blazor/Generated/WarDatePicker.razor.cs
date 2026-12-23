@@ -24,8 +24,8 @@ public partial class WarDatePicker : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public JsonElement? Mode { get; set; }
-    [Parameter] public JsonElement? HourCycle { get; set; }
+    [Parameter] public string? Mode { get; set; }
+    [Parameter] public string? HourCycle { get; set; }
     [Parameter] public double? HourStep { get; set; }
     [Parameter] public double? MinuteStep { get; set; }
     [Parameter] public double? SecondStep { get; set; }
@@ -39,10 +39,10 @@ public partial class WarDatePicker : IAsyncDisposable
     [Parameter] public string? DisabledReason { get; set; }
     [Parameter] public bool? HideDisabled { get; set; }
     [Parameter] public bool? ShowNowButton { get; set; }
-    [Parameter] public JsonElement? NowRounding { get; set; }
+    [Parameter] public string? NowRounding { get; set; }
     [Parameter] public string? NowLabel { get; set; }
     [Parameter] public JsonElement? GetNow { get; set; }
-    [Parameter] public JsonElement? TimeRetention { get; set; }
+    [Parameter] public string? TimeRetention { get; set; }
     [Parameter] public string? DefaultTime { get; set; }
     [Parameter] public string? TimePanelPosition { get; set; }
     [Parameter] public JsonElement? ParseTime { get; set; }
@@ -83,6 +83,8 @@ public partial class WarDatePicker : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["mode"] = Mode,
+        ["hour-cycle"] = HourCycle,
         ["hour-step"] = HourStep,
         ["minute-step"] = MinuteStep,
         ["second-step"] = SecondStep,
@@ -92,7 +94,9 @@ public partial class WarDatePicker : IAsyncDisposable
         ["disabled-reason"] = DisabledReason,
         ["hide-disabled"] = HideDisabled,
         ["show-now-button"] = ShowNowButton,
+        ["now-rounding"] = NowRounding,
         ["now-label"] = NowLabel,
+        ["time-retention"] = TimeRetention,
         ["default-time"] = DefaultTime,
         ["time-panel-position"] = TimePanelPosition,
         ["segment-editing"] = SegmentEditing,

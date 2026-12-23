@@ -13,7 +13,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
-import type { WarDatePickerMode } from '@warlockcode/warui';
 import {
   NG_VALIDATORS,
   NG_VALUE_ACCESSOR,
@@ -25,8 +24,8 @@ import {
 } from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
-  mode?: WarDatePickerMode;
-  hourCycle?: WarHourCycle | undefined;
+  mode?: 'date' | 'time' | 'datetime';
+  hourCycle?: 'h11' | 'h12' | 'h23' | 'h24' | undefined;
   hourStep?: number;
   minuteStep?: number;
   secondStep?: number;
@@ -35,16 +34,16 @@ type NativeElement = HTMLElement & {
   meridiemLabels?: { am: string; pm: string } | undefined;
   minTime?: string;
   maxTime?: string;
-  disabledTimes?: readonly WarDisabledTime[];
+  disabledTimes?: readonly { from: string; to: string }[];
   isTimeDisabled?:
     ((value: string, unit: 'minute' | 'second') => boolean) | null;
   disabledReason?: string;
   hideDisabled?: boolean;
   showNowButton?: boolean;
-  nowRounding?: WarNowRounding;
+  nowRounding?: 'none' | 'nearest' | 'floor' | 'ceil';
   nowLabel?: string;
   getNow?: (() => Date) | null;
-  timeRetention?: WarTimeRetention;
+  timeRetention?: 'keep' | 'reset' | 'clamp' | 'clear';
   defaultTime?: string;
   timePanelPosition?: 'end' | 'bottom';
   parseTime?: ((text: string) => string | undefined) | null;
@@ -100,8 +99,8 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarDatePicker implements ControlValueAccessor {
-  readonly mode = input<WarDatePickerMode>();
-  readonly hourCycle = input<WarHourCycle | undefined>();
+  readonly mode = input<'date' | 'time' | 'datetime'>();
+  readonly hourCycle = input<'h11' | 'h12' | 'h23' | 'h24' | undefined>();
   readonly hourStep = input<number>();
   readonly minuteStep = input<number>();
   readonly secondStep = input<number>();
@@ -110,17 +109,17 @@ export class WarDatePicker implements ControlValueAccessor {
   readonly meridiemLabels = input<{ am: string; pm: string } | undefined>();
   readonly minTime = input<string>();
   readonly maxTime = input<string>();
-  readonly disabledTimes = input<readonly WarDisabledTime[]>();
+  readonly disabledTimes = input<readonly { from: string; to: string }[]>();
   readonly isTimeDisabled = input<
     ((value: string, unit: 'minute' | 'second') => boolean) | null
   >();
   readonly disabledReason = input<string>();
   readonly hideDisabled = input<boolean>();
   readonly showNowButton = input<boolean>();
-  readonly nowRounding = input<WarNowRounding>();
+  readonly nowRounding = input<'none' | 'nearest' | 'floor' | 'ceil'>();
   readonly nowLabel = input<string>();
   readonly getNow = input<(() => Date) | null>();
-  readonly timeRetention = input<WarTimeRetention>();
+  readonly timeRetention = input<'keep' | 'reset' | 'clamp' | 'clear'>();
   readonly defaultTime = input<string>();
   readonly timePanelPosition = input<'end' | 'bottom'>();
   readonly parseTime = input<((text: string) => string | undefined) | null>();
