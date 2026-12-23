@@ -152,7 +152,7 @@ function applyRender(showRows: boolean, host: DataViewHost, shown: [WarDataViewK
       : nothing;
 }
 
-/** Renders the groups, or plain rows until (or unless) the grouping code has loaded. */
+/** Renders the groups, or plain rows without the grouping code (failed download, server render). */
 function renderGroupsOrRows(host: DataViewHost, shown: [WarDataViewKey, WarDataViewItem][]) {
   const groups = host.groupBy && !host.grouped ? localGroupsTemplate(host) : nothing;
   if ((groups as unknown) !== nothing) return groups;
