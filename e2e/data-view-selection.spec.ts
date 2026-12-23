@@ -1,13 +1,18 @@
 import { expect, test, type Page } from '@playwright/test';
 import { build } from 'esbuild';
+import { build as viteBuild } from 'vite';
 
 /** The list bundled as an app builds it: tree shaken, lazy code in its own chunks. */
 const files = new Map<string, string>();
 let selectionChunk = '';
 
+const ENTRY = 'packages/components/dist/components/data-view/war-data-view.js';
+const isSelection = (file: string | null | undefined) =>
+  !!file?.endsWith('data-view/features/selection.js');
+
 test.beforeAll(async () => {
   const out = await build({
-    entryPoints: ['packages/components/dist/components/data-view/war-data-view.js'],
+    entryPoints: [ENTRY],
     bundle: true,
     splitting: true,
     minify: true,
@@ -18,17 +23,36 @@ test.beforeAll(async () => {
     logLevel: 'silent',
   });
   for (const file of out.outputFiles) files.set(file.path.split('/').at(-1)!, file.text);
-  const [name] = Object.entries(out.metafile.outputs).find(([, output]) =>
-    output.entryPoint?.endsWith('data-view/features/selection.js'),
-  )!;
+  const [name] = Object.entries(out.metafile.outputs).find(([, output]) => isSelection(output.entryPoint))!;
   selectionChunk = name.split('/').at(-1)!;
 });
+
+/** The production build of Vite (Rollup compatible), which shakes trees its own way. */
+async function buildWithVite(): Promise<void> {
+  const result = await viteBuild({
+    configFile: false,
+    base: './',
+    logLevel: 'silent',
+    build: {
+      write: false,
+      modulePreload: false,
+      rollupOptions: { input: ENTRY, preserveEntrySignatures: false },
+    },
+  });
+  const [{ output }] = [result].flat() as unknown as [
+    { output: { fileName: string; code?: string; isEntry?: boolean; facadeModuleId?: string | null }[] },
+  ];
+  files.clear();
+  for (const chunk of output) if (chunk.code !== undefined) files.set(chunk.fileName, chunk.code);
+  files.set('war-data-view.js', `import './${output.find((chunk) => chunk.isEntry)!.fileName}';`);
+  selectionChunk = output.find((chunk) => isSelection(chunk.facadeModuleId))!.fileName;
+}
 
 type Code = 'fast' | 'fails' | Promise<void>;
 
 async function mount(page: Page, props: Record<string, unknown>, code: Code = 'fast'): Promise<void> {
   await page.route('**/selection-app/*', async (route) => {
-    const name = new URL(route.request().url()).pathname.split('/').at(-1)!;
+    const name = new URL(route.request().url()).pathname.split('selection-app/')[1]!;
     if (name === 'index.html')
       return route.fulfill({
         contentType: 'text/html',
@@ -95,4 +119,12 @@ test('rows still show when the selection code cannot download', async ({ page })
   await mount(page, { selectionMode: 'checkbox', selectionOptions: {} }, 'fails');
   await expect(rows(page)).toHaveCount(6);
   await expect(page.locator('war-data-view input[type="checkbox"]')).toHaveCount(0);
+});
+
+// Last in the file: it replaces the built files.
+test('a row click selects in a Vite production build', async ({ page }) => {
+  await buildWithVite();
+  await mount(page, { selectionOptions: {} });
+  await rows(page).nth(1).click();
+  expect(await selected(page)).toEqual([1]);
 });

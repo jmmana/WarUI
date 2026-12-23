@@ -17,3 +17,8 @@ export async function loadFeatureAnswer<T>(host: DataViewHost, name: string, run
   if (!featureModule(host, name)) await loadFeature(host, name);
   return (await run()) ?? fallback;
 }
+
+/** Reads from a lazy feature; before its code is there, `fallback`. Reading downloads nothing. */
+export function getFeatureState<T>(host: DataViewHost, name: string, read: () => T | undefined, fallback: T): T {
+  return featureModule(host, name) ? (read() ?? fallback) : fallback;
+}

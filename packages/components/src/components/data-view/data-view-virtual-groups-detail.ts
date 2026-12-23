@@ -6,6 +6,7 @@ import type {
 } from './types.js';
 import { dataViewFeatures as F } from './features.js';
 import { applySelectionCall } from './data-view-selection-calls.js';
+import { getFeatureState } from './data-view-feature-calls.js';
 import type { WarDataViewGroupSelection } from './groupselect.js';
 import type { WarDataViewGroupInfo } from './grouping.js';
 
@@ -49,7 +50,7 @@ export function applyGroupDeselection(host: DataViewHost, keyPath: string[]): vo
 export function getSelection(
   host: DataViewHost,
 ): WarDataViewGroupSelection | undefined {
-  return applySelectionCall(host, () => F.getSelection?.(host), undefined);
+  return getFeatureState(host, 'selection', () => F.getSelection?.(host), undefined);
 }
 /** Executes sizeOf for WarDataView. */
 export function sizeOf(host: DataViewHost, key: WarDataViewKey): number {
