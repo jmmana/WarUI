@@ -3,7 +3,7 @@
  * `slot="edge:<id>"` or `slot="panel-<corner>"`, plus a text list of the
  * connections for screen readers. Loaded when `htmlOverlay` is set.
  */
-import { getDiagramPointAlongRoute } from '@warlockcode/warui-core/diagram/edges';
+import { getDiagramPointAlongRoute, type DiagramRoute } from '@warlockcode/warui-core/diagram/edges';
 import type { DiagramConnector, DiagramNode } from '@warlockcode/warui-core/diagram/model';
 import { css, html, nothing } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
@@ -98,11 +98,25 @@ function renderNodeSlot(node: DiagramNode) {
   </div>`;
 }
 
-/** Places the slot of one connector at the middle of its route. */
+/** Room kept between the HTML of a connection and a box. */
+const CLEARANCE = 12;
+const FRACTIONS = [0.5, 0.35, 0.65, 0.2, 0.8];
+
+/** The middle of a route or, when a box covers it, the nearest point that is free. */
+function computeEdgePlace(host: DiagramHost, route: DiagramRoute) {
+  const isFree = ({ x, y }: { x: number; y: number }) =>
+    host.model.nodes.every(
+      (node) => x < node.x - CLEARANCE || x > node.x + node.width + CLEARANCE || y < node.y - CLEARANCE || y > node.y + node.height + CLEARANCE,
+    );
+  const places = FRACTIONS.map((fraction) => getDiagramPointAlongRoute(route, fraction));
+  return places.find(isFree) ?? places[0]!;
+}
+
+/** Places the slot of one connector on a free point of its route. */
 function renderEdgeSlot(host: DiagramHost, connector: DiagramConnector) {
   const route = host.getConnectorRoute(connector.id);
   if (!route) return nothing;
-  const at = getDiagramPointAlongRoute(route, 0.5);
+  const at = computeEdgePlace(host, route);
   return html`<div class="html-edge" style=${`left:${at.x}px;top:${at.y}px`}><slot name=${`edge:${connector.id}`}></slot></div>`;
 }
 

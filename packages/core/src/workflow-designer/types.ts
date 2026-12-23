@@ -76,6 +76,8 @@ export interface WorkflowStep {
   readonly branches?: readonly WorkflowPort[];
   /** False keeps the user and `deleteElements()` from removing the step. */
   readonly deletable?: boolean;
+  /** False keeps it out of the selection. */
+  readonly selectable?: boolean;
 }
 
 export interface WorkflowConnection {
@@ -87,6 +89,8 @@ export interface WorkflowConnection {
   readonly output?: string;
   /** False keeps the user and `deleteElements()` from removing the connection. */
   readonly deletable?: boolean;
+  /** False keeps it out of the selection. */
+  readonly selectable?: boolean;
 }
 
 /** The whole flow, as plain JSON. */
@@ -157,7 +161,31 @@ export interface WorkflowLabelEditing {
 export type WorkflowShortcut =
   'undo' | 'redo' | 'copy' | 'paste' | 'cut' | 'delete';
 
+/** `user` for clicks and keys, `api` for methods of the application. */
+export type WorkflowSelectionSource = 'user' | 'api';
+export type WorkflowModifierAction = 'add' | 'toggle';
+
 export interface WorkflowOptions {
+  /** False makes clicks and keys select nothing. */
+  readonly selectable?: boolean;
+  /** False keeps the selection on a click on the empty canvas. */
+  readonly clearOnCanvasClick?: boolean;
+  /** False keeps one element at most. */
+  readonly multiSelect?: boolean;
+  /** What Shift, Control and Command do to a click. */
+  readonly modifierMap?: Partial<
+    Record<'shift' | 'ctrl' | 'meta', WorkflowModifierAction>
+  >;
+  /** Whose modifier keys are used; `auto` reads the browser. */
+  readonly platform?: 'auto' | 'mac' | 'pc';
+  /** `nodes-only` leaves the connections out of `selectAll`. */
+  readonly selectAllScope?: 'diagram' | 'nodes-only';
+  readonly keyBindings?: Partial<
+    Record<
+      'selectAll' | 'invertSelection' | 'clearSelection',
+      string | readonly string[]
+    >
+  >;
   /** Keys such as `mod+x`, where `mod` is Control or Command. */
   readonly keyboardShortcuts?: Partial<
     Record<WorkflowShortcut, string | readonly string[]>

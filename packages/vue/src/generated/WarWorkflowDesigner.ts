@@ -29,6 +29,8 @@ type NativeElement = HTMLElement & {
   orientation?: 'vertical' | 'horizontal';
   runStatus?: Readonly<Record<string, WorkflowRunStatus>> | undefined;
   selectedIds?: string[];
+  selection?: readonly string[] | undefined;
+  defaultSelection?: readonly string[] | undefined;
   options?: WorkflowOptions;
 };
 
@@ -55,6 +57,12 @@ export const WarWorkflowDesigner = defineComponent({
       >,
     },
     selectedIds: { type: null as unknown as PropType<string[]> },
+    selection: {
+      type: null as unknown as PropType<readonly string[] | undefined>,
+    },
+    defaultSelection: {
+      type: null as unknown as PropType<readonly string[] | undefined>,
+    },
     options: { type: null as unknown as PropType<WorkflowOptions> },
   },
   emits: {
@@ -69,6 +77,14 @@ export const WarWorkflowDesigner = defineComponent({
       event instanceof CustomEvent,
     select: (
       event: CustomEvent<{ stepIds: string[]; connectionId: string | null }>,
+    ) => event instanceof CustomEvent,
+    'selection-change': (
+      event: CustomEvent<{
+        added: string[];
+        removed: string[];
+        current: string[];
+        source: 'user' | 'api';
+      }>,
     ) => event instanceof CustomEvent,
     problems: (event: CustomEvent<{ problems: WorkflowProblem[] }>) =>
       event instanceof CustomEvent,
@@ -114,6 +130,8 @@ export const WarWorkflowDesigner = defineComponent({
         syncProp(node, 'orientation', props.orientation);
         syncProp(node, 'runStatus', props.runStatus);
         syncProp(node, 'selectedIds', props.selectedIds);
+        syncProp(node, 'selection', props.selection);
+        syncProp(node, 'defaultSelection', props.defaultSelection);
         syncProp(node, 'options', props.options);
       },
       { flush: 'post' },
@@ -148,6 +166,16 @@ export const WarWorkflowDesigner = defineComponent({
             }>,
           ) => {
             emit('select', event);
+          },
+          'on:war-selection-change': (
+            event: CustomEvent<{
+              added: string[];
+              removed: string[];
+              current: string[];
+              source: 'user' | 'api';
+            }>,
+          ) => {
+            emit('selection-change', event);
           },
           'on:war-problems': (
             event: CustomEvent<{ problems: WorkflowProblem[] }>,

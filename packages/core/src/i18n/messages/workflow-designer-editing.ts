@@ -76,6 +76,9 @@ export const en = {
   workflowEdit_rename: 'Rename node',
   workflowUndid: 'Undid: {name}',
   workflowRedid: 'Redid: {name}',
+  workflowSelected: '{name} selected',
+  workflowSelectedCount: '{count} selected',
+  workflowSelectionCleared: 'Selection cleared',
 };
 
 export const es: typeof en = {
@@ -155,4 +158,7 @@ export const es: typeof en = {
   workflowEdit_rename: 'Cambiar nombre',
   workflowUndid: 'Deshecho: {name}',
   workflowRedid: 'Rehecho: {name}',
+  workflowSelected: '{name} seleccionado',
+  workflowSelectedCount: '{count} seleccionados',
+  workflowSelectionCleared: 'Selección borrada',
 };

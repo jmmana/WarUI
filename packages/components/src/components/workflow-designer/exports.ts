@@ -11,6 +11,8 @@ export type {
   WorkflowLabelEditing,
   WorkflowLabelTrigger,
   WorkflowOptions,
+  WorkflowModifierAction,
+  WorkflowSelectionSource,
   WorkflowPort,
   WorkflowProblem,
   WorkflowProblemCode,
@@ -22,3 +24,4 @@ export type {
   WorkflowValue,
 } from '@warlockcode/warui-core/workflow-designer/types';
 export type { WorkflowPlace } from '@warlockcode/warui-core/workflow-designer/model';
+export type { SelectOptions } from './selection-controller.js';

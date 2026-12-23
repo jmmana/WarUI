@@ -7,6 +7,8 @@ import type {
 import { getFeatureController } from '../../base/features.js';
 import type { EditingController } from './features/editing.js';
 import { WorkflowDesignerBase } from './designer-base.js';
+import { getSelected } from './selection-state.js';
+import type { SelectOptions } from './selection-controller.js';
 
 export class WorkflowDesignerCommands extends WorkflowDesignerBase {
   /** Deletes steps and connections; `policy` replaces the configured one. */
@@ -67,6 +69,54 @@ export class WorkflowDesignerCommands extends WorkflowDesignerBase {
   getHistoryEntry(id: string): WorkflowHistoryEntry | undefined {
     const editing = getFeatureController<EditingController>(this, 'editing');
     return editing?.history.getEntry(id, this.options.history?.describe);
+  }
+
+  /** The selected steps, then the selected connections. */
+  getSelection(): string[] {
+    return getSelected(this);
+  }
+
+  isSelected(id: string): boolean {
+    return getSelected(this).includes(id);
+  }
+
+  /** Selects steps and connections by id, in place of the selection or added to it. */
+  async select(
+    ids: string | readonly string[],
+    options?: SelectOptions,
+  ): Promise<void> {
+    await (await this.getSelector())?.select([ids].flat(), options);
+  }
+
+  async deselect(ids: string | readonly string[]): Promise<void> {
+    (await this.getSelector())?.deselect([ids].flat());
+  }
+
+  async addToSelection(ids: string | readonly string[]): Promise<void> {
+    (await this.getSelector())?.add([ids].flat());
+  }
+
+  async toggleSelection(ids: string | readonly string[]): Promise<void> {
+    (await this.getSelector())?.toggle([ids].flat());
+  }
+
+  async clearSelection(): Promise<void> {
+    await this.updateComplete;
+    this.choose([], 'api');
+  }
+
+  /** Selects everything in `options.selectAllScope` that may be selected. */
+  async selectAll(): Promise<void> {
+    (await this.getSelector())?.selectAll();
+  }
+
+  async invertSelection(): Promise<void> {
+    (await this.getSelector())?.invert();
+  }
+
+  async scrollToSelection(): Promise<void> {
+    const [first] = this.selectedIds;
+    if (first !== undefined) await this.reveal(first);
   }
 
   isInTransaction(): boolean {

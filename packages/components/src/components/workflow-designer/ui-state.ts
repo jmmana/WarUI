@@ -4,7 +4,9 @@ import type { WorkflowProblem } from '@warlockcode/warui-core/workflow-designer/
 export class DesignerUi {
   #isNarrow = false;
   #connectingFrom: string | null = null;
-  #connection: string | null = null;
+  #connections: readonly string[] = [];
+  /** The keys held when the pointer last went down on the canvas. */
+  keys = { shiftKey: false, ctrlKey: false, metaKey: false };
   #problems: readonly WorkflowProblem[] = [];
 
   #notice = '';
@@ -57,14 +59,19 @@ export class DesignerUi {
     this.redraw();
   }
 
-  get selectedConnection(): string | null {
-    return this.#connection;
+  get selectedConnections(): readonly string[] {
+    return this.#connections;
   }
 
-  set selectedConnection(value: string | null) {
-    if (value === this.#connection) return;
-    this.#connection = value;
+  set selectedConnections(value: readonly string[]) {
+    if (value.join('\n') === this.#connections.join('\n')) return;
+    this.#connections = value;
     this.redraw();
+  }
+
+  /** The selected connection, when there is one: a new step is inserted in it. */
+  get selectedConnection(): string | null {
+    return this.#connections[0] ?? null;
   }
 
   get problems(): readonly WorkflowProblem[] {

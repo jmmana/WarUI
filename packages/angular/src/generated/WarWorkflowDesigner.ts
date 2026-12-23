@@ -44,6 +44,8 @@ type NativeElement = HTMLElement & {
   orientation?: 'vertical' | 'horizontal';
   runStatus?: Readonly<Record<string, WorkflowRunStatus>> | undefined;
   selectedIds?: string[];
+  selection?: readonly string[] | undefined;
+  defaultSelection?: readonly string[] | undefined;
   options?: WorkflowOptions;
 };
 
@@ -69,6 +71,7 @@ type NativeElement = HTMLElement & {
       (war-change)="handleonChange($event)"
       (war-value-change)="handleonValueChange($event)"
       (war-select)="handleonSelect($event)"
+      (war-selection-change)="handleonSelectionChange($event)"
       (war-problems)="handleonProblems($event)"
       (war-before-node-delete)="handleonBeforeNodeDelete($event)"
       (war-elements-deleted)="handleonElementsDeleted($event)"
@@ -102,6 +105,8 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
     Readonly<Record<string, WorkflowRunStatus>> | undefined
   >();
   readonly selectedIds = input<string[]>();
+  readonly selection = input<readonly string[] | undefined>();
+  readonly defaultSelection = input<readonly string[] | undefined>();
   readonly options = input<WorkflowOptions>();
   readonly change = output<
     CustomEvent<{
@@ -113,6 +118,14 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
   readonly valueChange = output<CustomEvent<{ value: WorkflowValue }>>();
   readonly select =
     output<CustomEvent<{ stepIds: string[]; connectionId: string | null }>>();
+  readonly selectionChange = output<
+    CustomEvent<{
+      added: string[];
+      removed: string[];
+      current: string[];
+      source: 'user' | 'api';
+    }>
+  >();
   readonly problems = output<CustomEvent<{ problems: WorkflowProblem[] }>>();
   readonly beforeNodeDelete =
     output<CustomEvent<{ ids: string[]; policy?: string; blocked?: string }>>();
@@ -147,6 +160,8 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
       syncProp(control, 'orientation', this.orientation());
       syncProp(control, 'runStatus', this.runStatus());
       syncProp(control, 'selectedIds', this.selectedIds());
+      syncProp(control, 'selection', this.selection());
+      syncProp(control, 'defaultSelection', this.defaultSelection());
       syncProp(control, 'options', this.options());
       this.formValidity.refresh();
     });
@@ -206,6 +221,17 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
     }>;
 
     this.select.emit(customEvent);
+  }
+
+  protected handleonSelectionChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      added: string[];
+      removed: string[];
+      current: string[];
+      source: 'user' | 'api';
+    }>;
+
+    this.selectionChange.emit(customEvent);
   }
 
   protected handleonProblems(event: Event): void {

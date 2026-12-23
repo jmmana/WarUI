@@ -34,10 +34,13 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
     [Parameter] public string? Orientation { get; set; }
     [Parameter] public JsonElement? RunStatus { get; set; }
     [Parameter] public JsonElement? SelectedIds { get; set; }
+    [Parameter] public JsonElement? Selection { get; set; }
+    [Parameter] public JsonElement? DefaultSelection { get; set; }
     [Parameter] public JsonElement? Options { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValueChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelect { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSelectionChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnProblems { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeNodeDelete { get; set; }
     [Parameter] public EventCallback<JsonElement> OnElementsDeleted { get; set; }
@@ -82,6 +85,7 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
                 ["war-change"] = nameof(ReceiveOnChange),
                 ["war-value-change"] = nameof(ReceiveOnValueChange),
                 ["war-select"] = nameof(ReceiveOnSelect),
+                ["war-selection-change"] = nameof(ReceiveOnSelectionChange),
                 ["war-problems"] = nameof(ReceiveOnProblems),
                 ["war-before-node-delete"] = nameof(ReceiveOnBeforeNodeDelete),
                 ["war-elements-deleted"] = nameof(ReceiveOnElementsDeleted),
@@ -110,6 +114,8 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
             ["orientation"] = Orientation,
             ["runStatus"] = RunStatus,
             ["selectedIds"] = SelectedIds,
+            ["selection"] = Selection,
+            ["defaultSelection"] = DefaultSelection,
             ["options"] = Options,
         });
         await FieldValidity.WatchAsync(module, element);
@@ -138,6 +144,12 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
     public async Task ReceiveOnSelect(JsonElement detail)
     {
         await OnSelect.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSelectionChange(JsonElement detail)
+    {
+        await OnSelectionChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

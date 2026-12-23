@@ -1,4 +1,5 @@
 /** The commands of the designer: each one asks the application and is kept for undo. */
+import { getSelected } from './selection-state.js';
 import * as model from '@warlockcode/warui-core/workflow-designer/model';
 import type {
   WorkflowChangeReason,
@@ -127,7 +128,7 @@ export class EditingController implements ReactiveController {
       : { after: selectedIds.at(-1) };
     const id = this.add(typeId, place);
     if (!id) return;
-    this.host.select([id]);
+    this.host.choose([id]);
     void this.host.reveal(id);
   }
 
@@ -158,8 +159,7 @@ export class EditingController implements ReactiveController {
   }
 
   removeSelection(): Promise<WorkflowDeletionResult> {
-    const connection = this.host.ui.selectedConnection;
-    return this.remove(connection ? [connection] : this.host.selectedIds);
+    return this.remove(getSelected(this.host));
   }
 
   /** Copies the selection, then deletes it as one entry. */
@@ -241,6 +241,6 @@ export class EditingController implements ReactiveController {
   paste(): void {
     if (!this.clipboard) return;
     const { value, ids } = model.pasteSteps(this.host.flow, this.clipboard);
-    if (this.change(value, 'paste')) this.host.select(ids);
+    if (this.change(value, 'paste')) this.host.choose(ids);
   }
 }

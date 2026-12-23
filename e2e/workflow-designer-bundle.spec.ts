@@ -245,6 +245,28 @@ for (const [bundler, load] of [
       expect(errors).toEqual([]);
     });
 
+    test('selects with clicks, keys and methods', async ({ page }) => {
+      const errors = await open(page, app, {});
+      await expect(cards(page)).toHaveCount(3);
+      const selection = () =>
+        designer(page).evaluate((node: Designer) => node.getSelection());
+      const first = await cards(page).nth(0).getAttribute('data-place');
+      const last = await cards(page).nth(2).getAttribute('data-place');
+      await cards(page).nth(0).click();
+      await cards(page).nth(2).click({ modifiers: ['Shift'] });
+      await expect.poll(selection).toEqual([first, last]);
+      await expect(designer(page).locator('.selection-status')).toHaveText(
+        '2 selected',
+      );
+      await designer(page).evaluate((node: Designer) => node.invertSelection());
+      await expect.poll(selection).not.toContain(first);
+      await page.keyboard.press('Escape');
+      await expect.poll(selection).toEqual([]);
+      await button(page, 'Select all').click();
+      await expect.poll(async () => (await selection()).length).toBe(5);
+      expect(errors).toEqual([]);
+    });
+
     for (const feature of ['canvas', 'editing']) {
       test(`nothing moves while the ${feature} code is on its way`, async ({
         page,
