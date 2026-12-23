@@ -115,7 +115,7 @@ function createSet(
 /** The descriptors of the grid; worked out again when a source changes. */
 export function getHostDescriptors(host: WarPropertyGrid): Resolution {
   const target = getTarget(host);
-  const decorated = target ? getDecoratedDescriptors(target) : [];
+  const decorated = target ? getDecoratedDescriptors(target, host) : [];
   const from = [
     host.descriptors,
     host.schema,
@@ -125,6 +125,8 @@ export function getHostDescriptors(host: WarPropertyGrid): Resolution {
     host.sourcePrecedence,
     host.mergeStrategy,
     host.mergeFieldStrategies,
+    host.metaMergeStrategy,
+    host.inheritMetadata,
     host.schemaOptions,
     host.schemaKeywordMapping,
     host.editors,

@@ -1,4 +1,5 @@
 /** Writing edits into the objects, and telling the host about them. */
+import { getPathDescriptor } from './host-descriptors.js';
 import { getRegion, isControlled, emitWarningOnce } from './binding.js';
 import { updateInvalidated } from './computed.js';
 import { updateSharedLinks } from './shared.js';
@@ -227,7 +228,9 @@ function emitChange(context: GridContext, written: Written): void {
   const many = Boolean(host.targets?.length || host.objects?.length);
   const value = many ? next : next[0];
   const [first] = records;
+  const meta = edits[0] && getPathDescriptor(host, edits[0].path).meta;
   context.emit('value-change', {
+    ...(meta && { meta }),
     value,
     path: first?.path,
     key: edits[0]?.path.join('.'),

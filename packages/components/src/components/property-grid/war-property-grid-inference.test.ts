@@ -134,3 +134,84 @@ describe('war-property-grid decorators', () => {
     ]);
   });
 });
+
+describe('war-property-grid class hierarchies', () => {
+  it('PROP-A02-F16 merges subclass decorators without touching the parent', async () => {
+    class Shape {
+      width = 1;
+      fill = 'a';
+    }
+    WarProperty({ label: 'Width', constraints: { min: 1, max: 9 } })(
+      Shape.prototype,
+      'width',
+    );
+    WarProperty({ label: 'Fill' })(Shape.prototype, 'fill');
+    class Rectangle extends Shape {
+      height = 2;
+    }
+    WarProperty({ label: 'Height' })(Rectangle.prototype, 'height');
+    WarProperty({ constraints: { max: 5 } })(Rectangle.prototype, 'width');
+    class Circle extends Shape {}
+    WarHidden()(Circle.prototype, 'fill');
+    const rounded = <T extends new () => object>(Base: T) => {
+      class Rounded extends Base {
+        radius = 3;
+      }
+      WarProperty({ label: 'Radius' })(Rounded.prototype, 'radius');
+      return Rounded;
+    };
+    const Both = rounded(Rectangle);
+    expect(getDecoratedDescriptors(new Both()).map((d) => d.key)).toEqual([
+      'width',
+      'fill',
+      'height',
+      'radius',
+    ]);
+    expect(getDecoratedDescriptors(Rectangle)[0]).toEqual({
+      key: 'width',
+      label: 'Width',
+      constraints: { min: 1, max: 5 },
+    });
+    expect(getDecoratedDescriptors(Shape)[0]!.constraints).toEqual({
+      min: 1,
+      max: 9,
+    });
+    expect(getDecoratedDescriptors(Circle)[1]!.hidden).toBe(true);
+    expect(getDecoratedDescriptors(Rectangle)[1]!.hidden).toBeUndefined();
+    const grid = await createGrid({ value: new Rectangle() });
+    expect(getLabels(grid)).toEqual(['Width', 'Fill', 'Height']);
+    grid.inheritMetadata = false;
+    await grid.updateComplete;
+    expect(getLabels(grid)).toEqual(['Height', 'width']);
+  });
+
+  it('PROP-A02-F24 carries meta through sources, editors and events', async () => {
+    const seen: unknown[] = [];
+    const grid = await createGrid({
+      schema: { properties: { size: { type: 'number' } } },
+      schemaKeywordMapping: {
+        type: () => ({ meta: { unit: 'mm', tags: { a: 1 } } }),
+      },
+      descriptors: {
+        size: {
+          meta: { tags: { b: 2 } },
+          editor: (context) => {
+            seen.push(context.meta);
+            return document.createElement('button');
+          },
+        },
+      },
+      value: { size: 1 },
+    });
+    expect(seen.at(-1)).toEqual({ unit: 'mm', tags: { a: 1, b: 2 } });
+    const events: unknown[] = [];
+    grid.addEventListener('war-value-change', (e) =>
+      events.push((e as CustomEvent<{ meta: unknown }>).detail.meta),
+    );
+    await grid.setValue('size', 2);
+    expect(events).toEqual([seen.at(-1)]);
+    grid.metaMergeStrategy = 'override';
+    await grid.updateComplete;
+    expect(seen.at(-1)).toEqual({ tags: { b: 2 } });
+  });
+});

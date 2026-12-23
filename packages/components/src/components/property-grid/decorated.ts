@@ -36,6 +36,20 @@ function getChain(type: unknown): object[] {
 }
 
 const lists = new WeakMap<object, readonly WarPropertyDescriptorEntry[]>();
+const ownLists = new WeakMap<object, readonly WarPropertyDescriptorEntry[]>();
+
+/** A subclass over its base: field by field, also inside the limits. */
+function getChanged(
+  base: WarPropertyDescriptorEntry | undefined,
+  own: WarPropertyDescriptorEntry,
+): WarPropertyDescriptorEntry {
+  const merged = { ...base, ...own };
+  if (!base?.constraints || !own.constraints) return merged;
+  return {
+    ...merged,
+    constraints: { ...base.constraints, ...own.constraints },
+  };
+}
 
 /**
  * The descriptors of the decorated fields of a class or of an instance, the
@@ -43,6 +57,7 @@ const lists = new WeakMap<object, readonly WarPropertyDescriptorEntry[]>();
  */
 export function getDecoratedDescriptors(
   target: object,
+  { inheritMetadata }: { readonly inheritMetadata?: boolean } = {},
 ): readonly WarPropertyDescriptorEntry[] {
   // From the prototype: asking the instance itself would read a bound proxy.
   const type =
@@ -50,13 +65,15 @@ export function getDecoratedDescriptors(
       ? target
       : (Object.getPrototypeOf(target) as object | null)?.constructor;
   if (typeof type !== 'function' || type === Object) return [];
-  let list = lists.get(type);
+  const cache = inheritMetadata === false ? ownLists : lists;
+  let list = cache.get(type);
   if (list) return list;
   const merged = new Map<string, WarPropertyDescriptorEntry>();
-  for (const fields of getChain(type).flatMap(getOwnFields))
-    for (const [key, meta] of fields)
-      merged.set(key, { ...merged.get(key), ...meta, key });
+  const chain = inheritMetadata === false ? [type] : getChain(type);
+  for (const fields of chain.flatMap(getOwnFields))
+    for (const [key, field] of fields)
+      merged.set(key, getChanged(merged.get(key), { ...field, key }));
   list = [...merged.values()];
-  if (list.length) lists.set(type, list);
+  if (list.length) cache.set(type, list);
   return list;
 }

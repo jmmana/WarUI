@@ -211,6 +211,10 @@ export abstract class PropertyGridOptions extends PropertyGridApi {
   /** Highest first: `explicit`, `decorators`, `schema`, `inferred`. */
   declare sourcePrecedence: readonly WarPropertyDescriptorSource[] | undefined;
   declare mergeStrategy: WarPropertyMergeStrategy | undefined;
+  /** `false` reads only the decorators of the class itself. */
+  declare inheritMetadata: boolean | undefined;
+  /** `meta` of several sources: `deep` (the default) or `override`. */
+  declare metaMergeStrategy: 'deep' | 'override' | undefined;
   /** `intersect` keeps the strictest limits of all sources. */
   declare mergeFieldStrategies:
     { readonly constraints?: 'override' | 'intersect' } | undefined;

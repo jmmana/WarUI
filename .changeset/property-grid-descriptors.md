@@ -15,3 +15,5 @@ Descriptor details: a focus-following help panel (`showHelpPanel`, `helpPanelPos
 Behaviour change: reading texts as colours or dates is now asked for with `inferenceRules.semanticStrings`.
 
 Descriptor sources: a JSON Schema (`schema`, `getSchemaDescriptors`), merged with explicit, decorated and inferred descriptors by `sourcePrecedence`; diagnostics with stable codes (`validateDescriptors`, `war-descriptor-diagnostics`, an overlay and `strictDescriptors`); `setDescriptors`, `patchDescriptor`, `addDescriptor`, `removeDescriptor`, `beginUpdate` and `endUpdate`; and translation keys through `translateText`, with `locale` setting the language and direction.
+
+`inheritMetadata` for decorated class hierarchies, and `descriptor.meta`, typed with `WarPropertyDescriptor<Meta>`, merged by `metaMergeStrategy` and passed to editors and `war-value-change`.

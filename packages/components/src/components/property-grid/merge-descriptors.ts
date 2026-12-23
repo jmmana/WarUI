@@ -67,13 +67,29 @@ function getMergedFields(
   return merged;
 }
 
+const isPlain = (value: unknown): value is Fields =>
+  typeof value === 'object' &&
+  value !== null &&
+  Object.getPrototypeOf(value) === Object.prototype;
+
+/** Plain objects merge key by key; anything else is replaced. */
+export function getDeepMerged(below: unknown, above: unknown): unknown {
+  if (!isPlain(below) || !isPlain(above)) return above;
+  const merged = { ...below };
+  for (const [key, value] of Object.entries(above))
+    merged[key] = getDeepMerged(merged[key], value);
+  return merged;
+}
+
 /** `above` over `below`; both as `formatFields` gives them. */
 export function getMerged(
   below: Fields,
   above: Fields,
   strategy: MergeStrategy = 'override',
+  meta: 'deep' | 'override' = 'deep',
 ): Fields {
   return getMergedFields(below, above, (name, low, high) => {
+    if (name === 'meta' && meta === 'deep') return getDeepMerged(low, high);
     if (name === 'constraints')
       return getMergedFields(
         low as Fields,
@@ -85,6 +101,7 @@ export function getMerged(
         formatFields(low as WarPropertyDescriptor),
         formatFields(high as WarPropertyDescriptor),
         strategy,
+        meta,
       );
     if (name !== 'properties') return high;
     const members = { ...(low as Fields) };
@@ -93,6 +110,7 @@ export function getMerged(
         formatFields(members[key] ?? {}),
         formatFields(child as WarPropertyDescriptor),
         strategy,
+        meta,
       );
     return members;
   });

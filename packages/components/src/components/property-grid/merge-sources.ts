@@ -96,7 +96,12 @@ function getMergedKey(
     const given = map.get(key);
     if (!given) continue;
     if (given.type && name !== 'inferred') types.add(given.type);
-    merged = getMerged(merged, formatFields({ ...given }), strategy);
+    merged = getMerged(
+      merged,
+      formatFields({ ...given }),
+      strategy,
+      host.metaMergeStrategy,
+    );
   }
   const report = (code: string, detail: string) =>
     found.push(

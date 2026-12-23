@@ -162,6 +162,7 @@ function renderCustom(props: EditorProps, editor: WarPropertyEditor): unknown {
     context.locale,
     editor,
     editorOptions,
+    row.descriptor.meta,
   ];
   const known = state.nodes.get(row.id);
   const same = known && (known.key as unknown[]).every((v, i) => v === key[i]);
@@ -174,6 +175,7 @@ function renderCustom(props: EditorProps, editor: WarPropertyEditor): unknown {
       label: row.label,
       readOnly: locked,
       editorOptions,
+      meta: row.descriptor.meta,
       mixed: row.mixed,
       commit: (value) => !locked && applyInput(props, value),
     });

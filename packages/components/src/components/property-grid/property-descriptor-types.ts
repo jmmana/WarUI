@@ -75,6 +75,8 @@ export interface WarPropertyEditorContext {
   readonly readOnly: boolean;
   /** The descriptor's `editorOptions`, as given. */
   readonly editorOptions?: unknown;
+  /** The descriptor's `meta`. */
+  readonly meta?: Readonly<Record<string, unknown>>;
   /** True when the selected objects hold different values. */
   readonly mixed: boolean;
   /** Writes a new value; false when it was invalid or the change was canceled. */
@@ -88,7 +90,12 @@ export interface WarPropertyEditorContext {
 export type WarPropertyEditor = (context: WarPropertyEditorContext) => unknown;
 
 /** Optional metadata of one property. Without it the type comes from the value. */
-export interface WarPropertyDescriptor {
+export interface WarPropertyDescriptor<Meta = Record<string, unknown>> {
+  /**
+   * Data of your own: units, icons, permission tags. It reaches editors,
+   * predicates and `war-value-change`; the grid never reads it.
+   */
+  readonly meta?: Meta;
   readonly label?: string;
   /** A built-in type, or a name registered in `editors`. */
   readonly type?: WarPropertyType | (string & {});
@@ -172,9 +179,10 @@ export interface WarPropertyDescriptor {
 }
 
 /** An entry of a `children` list. */
-export type WarPropertyDescriptorEntryLike = WarPropertyDescriptor & {
-  readonly key: string;
-};
+export type WarPropertyDescriptorEntryLike<Meta = Record<string, unknown>> =
+  WarPropertyDescriptor<Meta> & {
+    readonly key: string;
+  };
 
 /** Descriptors by property key. */
 export type WarPropertyDescriptors = Readonly<
@@ -182,7 +190,9 @@ export type WarPropertyDescriptors = Readonly<
 >;
 
 /** A descriptor that names its property, for the list form. */
-export interface WarPropertyDescriptorEntry extends WarPropertyDescriptor {
+export interface WarPropertyDescriptorEntry<
+  Meta = Record<string, unknown>,
+> extends WarPropertyDescriptor<Meta> {
   /** A property name, or a dotted path such as `style.width`. */
   readonly key: string;
 }
