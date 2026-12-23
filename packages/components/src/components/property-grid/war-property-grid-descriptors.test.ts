@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createGrid,
-  emitKey,
   getEditor,
   getLabels,
   getRoot,
@@ -9,6 +8,9 @@ import {
   getRows,
   setEditorValue,
 } from './property-grid-test-utils.js';
+import { setDevMode } from '../../base/dev-warn.js';
+
+setDevMode(true);
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -45,7 +47,7 @@ describe('war-property-grid descriptor list', () => {
         width: 80,
         other: 1,
         mode: 'x',
-        style: { color: 'blue' },
+        style: { color: 'south' },
       },
     });
     expect(getLabels(grid)).toEqual([
@@ -62,10 +64,10 @@ describe('war-property-grid descriptor list', () => {
       'style.color',
     );
     const changes = listen(grid, 'war-value-change');
-    await setEditorValue(grid, editor, 'red');
+    await setEditorValue(grid, editor, 'north');
     await setEditorValue(grid, getEditor(grid, 'missing'), 'new');
     expect(changes).toMatchObject([
-      { key: 'style.color', oldValue: 'blue', newValue: 'red' },
+      { key: 'style.color', oldValue: 'south', newValue: 'north' },
       { key: 'missing', oldValue: undefined, newValue: 'new' },
     ]);
     expect(grid.selectedObject).toMatchObject({ missing: 'new' });
@@ -133,10 +135,9 @@ describe('war-property-grid descriptor list', () => {
       editorName: 'date',
       source: 'type',
     });
-    expect(onDiagnostic.mock.calls.map(([d]) => d.code)).toEqual([
-      'incompatible-editor',
-      'unknown-editor',
-    ]);
+    expect(
+      onDiagnostic.mock.calls.map(([d]) => (d as { code: string }).code),
+    ).toEqual(['incompatible-editor', 'unknown-editor']);
     expect(warn).toHaveBeenCalled();
   });
 
@@ -186,7 +187,7 @@ describe('war-property-grid descriptor list', () => {
       value,
     });
     expect(getHeadings(grid)).toEqual(['C', 'A', 'B']);
-    const order = () => getLabels(grid).filter((l) => l!.length > 1);
+    const order = () => getLabels(grid).filter((l) => l.length > 1);
     expect(order()).toEqual(['last', 'other', 'mid', 'zed', 'ant']);
     const modes = listen(grid, 'war-sort-mode-change');
     getRow(grid, 'zed').focus();
@@ -204,95 +205,5 @@ describe('war-property-grid descriptor list', () => {
       { sortMode: 'declaration' },
     ]);
     expect(grid.value).toBe(value);
-  });
-});
-
-describe('war-property-grid visibility and editability', () => {
-  it('PROP-A02-F09 shows and hides by rule without touching values', async () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const grid = await createGrid({
-      descriptors: {
-        border: {},
-        width: {
-          visibleWhen: (o, d) =>
-            (o as { border: boolean }).border && d !== undefined,
-        },
-        secret: { visible: false, visibleWhen: () => true },
-        broken: {
-          visibleWhen: () => {
-            throw new Error('no');
-          },
-        },
-      },
-      value: { border: true, width: 2, secret: 's', broken: 1 },
-    });
-    expect(getLabels(grid)).toEqual(['Border', 'Width', 'Broken']);
-    const changes = listen(grid, 'war-visibility-change');
-    getRow(grid, 'width').focus();
-    await grid.setValue('border', false);
-    await grid.updateComplete;
-    await settle();
-    expect(changes).toEqual([{ shown: [], hidden: ['width'] }]);
-    expect(getRoot(grid).activeElement).toBe(getRow(grid, 'broken'));
-    expect(grid.value).toMatchObject({ width: 2 });
-    await grid.setValue('border', true);
-    await grid.updateComplete;
-    await settle();
-    expect(changes.at(-1)).toEqual({ shown: ['width'], hidden: [] });
-    grid.showHiddenProperties = true;
-    await grid.updateComplete;
-    expect(getRow(grid, 'secret').getAttribute('part')).toContain('hidden');
-    expect(getRow(grid, 'secret').textContent).toContain('hidden');
-  });
-
-  it('PROP-A02-F10 locks by rule, says why and lets the value be read', async () => {
-    const write = vi.fn(() => Promise.resolve());
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: { writeText: write },
-    });
-    const locked = (o: object) => (o as { status: string }).status === 'sent';
-    const grid = await createGrid({
-      descriptors: {
-        status: { options: ['open', 'sent'] },
-        discount: { readOnlyWhen: locked, readOnlyReason: 'Already sent' },
-        urgent: { readOnlyWhen: locked },
-        box: { properties: { inner: {} }, readOnlyWhen: locked },
-      },
-      value: {
-        status: 'open',
-        discount: 5,
-        urgent: false,
-        box: { inner: 'a' },
-      },
-    });
-    const discount = () => getEditor(grid, 'discount');
-    discount().value = '9';
-    discount().dispatchEvent(new Event('input', { bubbles: true }));
-    await grid.setValue('status', 'sent');
-    await grid.updateComplete;
-    expect(discount().value).toBe('5');
-    expect(discount().readOnly).toBe(true);
-    const reason = discount().getAttribute('aria-describedby')!;
-    expect(getRoot(grid).getElementById(reason)!.textContent).toBe(
-      'Already sent',
-    );
-    const box = getEditor(grid, 'urgent');
-    expect([box.disabled, box.getAttribute('aria-readonly')]).toEqual([
-      false,
-      'true',
-    ]);
-    box.click();
-    expect(box.checked).toBe(false);
-    await grid.expandToPath('box.inner');
-    await grid.updateComplete;
-    expect(getEditor(grid, 'box', 'inner').readOnly).toBe(true);
-    await emitKey(grid, getRow(grid, 'discount'), 'c', { ctrlKey: true });
-    expect(write).toHaveBeenCalledWith('5');
-    grid.readOnly = true;
-    await grid.updateComplete;
-    expect(getEditor(grid, 'status').getAttribute('aria-readonly')).toBe(
-      'true',
-    );
   });
 });

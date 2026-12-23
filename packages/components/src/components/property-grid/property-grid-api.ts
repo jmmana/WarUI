@@ -5,6 +5,7 @@ import type * as Grid from './features/grid.js';
 import type {
   WarPropertyError,
   WarPropertyPath,
+  WarPropertyResolvedDescriptor,
   WarPropertySetOptions,
 } from './property-grid-types.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
@@ -104,6 +105,14 @@ export abstract class PropertyGridApi extends WarElement {
 
   get canRedo(): boolean {
     return this.#getFromGrid((grid, host) => grid.hasStep(host, 'redo'), false);
+  }
+
+  /** A descriptor per row, as plain data; empty until the grid has drawn. */
+  getResolvedDescriptors(): WarPropertyResolvedDescriptor[] {
+    return this.#getFromGrid(
+      (grid, host) => grid.getResolvedDescriptors(host),
+      [],
+    );
   }
 
   /** The paths that differ from the clean copy. */

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { es } from '@warlockcode/warui-core/i18n/messages/property-grid';
+import { es as data } from '@warlockcode/warui-core/i18n/messages/property-grid-data';
 import { registerMessages } from '../../base/messages.js';
 import {
   getEditor,
@@ -92,6 +93,7 @@ describe('war-property-grid several objects', () => {
 describe('war-property-grid element', () => {
   it('follows the language of the page', async () => {
     registerMessages('propertyGrid', 'es', es);
+    registerMessages('propertyGridData', 'es', data);
     const grid = await createGrid(
       { value: { a: true }, toolbar: true },
       '<div lang="es"><war-property-grid></war-property-grid></div>',

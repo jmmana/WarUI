@@ -5,7 +5,8 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import type { PropertyRow } from './property-rows.js';
 import { getState } from './grid-state.js';
 import { applyValue } from './property-commit.js';
-import { isEqual, resolveKey } from './object-path.js';
+import { resolveKey } from './object-path.js';
+import { renderSelect } from './choice-editors.js';
 import { formatLink } from './name-render.js';
 import { formatScalar } from './property-infer.js';
 import {
@@ -78,6 +79,7 @@ function renderText(props: EditorProps): TemplateResult {
     aria-label=${row.label}
     aria-labelledby=${props.labelId}
     aria-invalid=${errorId ? 'true' : 'false'}
+    aria-errormessage=${ifDefined(errorId)}
     aria-describedby=${ifDefined(props.describedBy)}
     aria-required=${row.descriptor.required ? 'true' : 'false'}
     ?readonly=${locked}
@@ -108,6 +110,7 @@ function renderNumber(props: EditorProps): TemplateResult {
     aria-label=${row.label}
     aria-labelledby=${props.labelId}
     aria-invalid=${errorId ? 'true' : 'false'}
+    aria-errormessage=${ifDefined(errorId)}
     aria-describedby=${ifDefined(props.describedBy)}
     ?readonly=${locked}
     min=${ifDefined(min)}
@@ -120,7 +123,7 @@ function renderNumber(props: EditorProps): TemplateResult {
 }
 
 function renderBoolean(props: EditorProps): TemplateResult {
-  const { row, tab, locked, errorId, context } = props;
+  const { row, tab, locked, context } = props;
   return html`<input
       part="editor"
       type="checkbox"
@@ -142,48 +145,6 @@ function renderBoolean(props: EditorProps): TemplateResult {
           >`
         : nothing
     }`;
-}
-
-function renderSelect(props: EditorProps): TemplateResult {
-  const { row, tab, locked, errorId } = props;
-  const options = (row.descriptor.options ?? []).map((option) =>
-    typeof option === 'object' && option !== null
-      ? option
-      : { value: option, label: String(option) },
-  );
-  const found = row.mixed
-    ? -1
-    : options.findIndex((option) => isEqual(option.value, row.value));
-  return html`<select
-    part="editor"
-    tabindex=${tab}
-    aria-label=${row.label}
-    aria-labelledby=${props.labelId}
-    aria-invalid=${errorId ? 'true' : 'false'}
-    aria-describedby=${ifDefined(props.describedBy)}
-    aria-readonly=${locked ? 'true' : 'false'}
-    ?disabled=${props.disabled}
-    @change=${(e: Event) => {
-      // A read-only list can be read, not changed: draw the value again.
-      if (locked) return props.context.host.requestUpdate();
-      const chosen = options[Number(getInput(e).value)];
-      if (chosen) applyInput(props, chosen.value);
-    }}
-  >
-    ${
-      found < 0
-        ? html`<option value="" disabled .selected=${live(true)}>
-            ${getPlaceholder(props) ?? (getText(row) || '—')}
-          </option>`
-        : nothing
-    }
-    ${options.map(
-      (option, index) =>
-        html`<option value=${index} .selected=${live(index === found)}>
-          ${option.label}
-        </option>`,
-    )}
-  </select>`;
 }
 
 /** A circular value as a link to the row it repeats. */

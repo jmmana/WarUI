@@ -30,6 +30,7 @@ function createSet(list: readonly WarPropertyDescriptorEntry[]): DescriptorSet {
   return { map, keys: [...keys] };
 }
 
+/** The descriptors by key; a list also keeps the order of its keys. */
 export function getDescriptorSet(
   given:
     WarPropertyDescriptors | readonly WarPropertyDescriptorEntry[] | undefined,

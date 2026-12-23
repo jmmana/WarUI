@@ -60,15 +60,38 @@ function getItemKeys(values: unknown): string[] | undefined {
   return undefined;
 }
 
+/**
+ * With `inferDescriptors`, functions and symbols are left out; without it
+ * (`false`), only the keys a descriptor names.
+ */
+function isWanted(
+  infer: boolean | undefined,
+  parent: Parent,
+  key: string,
+): boolean {
+  if (infer === undefined) return true;
+  if (parent.descriptors && Object.hasOwn(parent.descriptors, key)) return true;
+  if (!infer) return false;
+  return parent.values.every((object) => {
+    const value = getPath(object, [key]);
+    return typeof value !== 'function' && typeof value !== 'symbol';
+  });
+}
+
 /** The keys a parent has, and where each one lives. */
 function getChildren(options: RowOptions, parent: Parent): Child[] {
   const listed = getItemKeys(parent.values[0]);
   if (listed) return listed.map((key) => ({ parent, key }));
   const { keys } = getDescriptorSet(options.host.descriptors);
+  const { inferDescriptors } = options.host;
   if (parent.path.length || !keys)
-    return getSharedKeys(options, parent).map((key) => ({ parent, key }));
-  const others = options.host.inferDescriptors
-    ? getSharedKeys(options, parent)
+    return getSharedKeys(options, parent)
+      .filter((key) => isWanted(inferDescriptors, parent, key))
+      .map((key) => ({ parent, key }));
+  const others = inferDescriptors
+    ? getSharedKeys(options, parent).filter((key) =>
+        isWanted(inferDescriptors, parent, key),
+      )
     : [];
   return getListedChildren(parent, keys, others);
 }

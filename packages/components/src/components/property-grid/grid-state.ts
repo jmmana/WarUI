@@ -73,6 +73,11 @@ export interface GridState {
   order: readonly string[];
   /** The editor each row was last given. */
   readonly resolved: Map<string, string>;
+  /** The message last reported for each row, and the descriptors seen. */
+  readonly validity: Map<string, string>;
+  descriptors?: unknown;
+  /** The resolved descriptors last reported, as text. */
+  reported?: string;
   /** What the host was last told. */
   told: { pending: boolean; dirty: boolean; history: string };
 }
@@ -122,6 +127,7 @@ function createState(): GridState {
     visibility: new Map(),
     order: [],
     resolved: new Map(),
+    validity: new Map(),
     told: { pending: false, dirty: false, history: '0,0' },
   };
 }
@@ -174,6 +180,7 @@ function applyTargets(
   state.busy.clear();
   state.visibility.clear();
   state.resolved.clear();
+  state.validity.clear();
 }
 
 /** The state of an element; new objects from outside start a new history. */

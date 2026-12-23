@@ -14,4 +14,29 @@ export const editorStyles = css`
     border-radius: var(--war-radius-sm, 0.25rem);
     background: transparent;
   }
+  .radios,
+  .segmented {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--war-space-2, 0.5rem);
+    min-inline-size: 0;
+  }
+  .choice {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--war-space-1, 0.25rem);
+  }
+  .segmented .choice {
+    padding-inline: var(--war-space-2, 0.5rem);
+    border: 1px solid var(--war-color-outline, currentColor);
+    border-radius: var(--war-radius-sm, 0.25rem);
+  }
+  .segmented .choice:has(:checked) {
+    border-color: var(--war-color-primary);
+    background: var(--war-color-primary);
+    color: var(--war-color-on-primary);
+  }
+  .segmented .choice:has(:disabled) {
+    opacity: 0.6;
+  }
 `;

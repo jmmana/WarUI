@@ -6,7 +6,10 @@ import {
   isCopyable,
   isEqual,
 } from './object-path.js';
-import { formatScalar } from './property-infer.js';
+import { formatName, formatScalar } from './property-infer.js';
+import { getDefault, getEffective } from './constraints.js';
+import { applyValidity } from './validity.js';
+import { getRegion } from './binding.js';
 import type {
   WarPropertyChangeSource,
   WarPropertyDescriptor,
@@ -34,7 +37,7 @@ export function resolveDescriptor(
   const { map } = getDescriptorSet(descriptors);
   // A dotted key of a list names its path as a whole.
   const whole = path.join('.');
-  if (map && Object.hasOwn(map, whole)) return map[whole]!;
+  if (map && Object.hasOwn(map, whole)) return getEffective(map[whole]!);
   let found: WarPropertyDescriptor = { properties: map };
   for (const key of path) {
     const { properties, items } = found;
@@ -42,7 +45,7 @@ export function resolveDescriptor(
       items ??
       (properties && Object.hasOwn(properties, key) ? properties[key]! : {});
   }
-  return found;
+  return getEffective(found);
 }
 
 const isSame = (a: readonly unknown[], b: readonly unknown[]) =>
@@ -101,7 +104,13 @@ function getMessage(
   if (parent instanceof Set && parent.has(value))
     return context.text('propertyGridDuplicate');
   for (const target of getState(context.host).targets) {
-    const message = getValueMessage(value, descriptor, target, context.text);
+    const message = getValueMessage(
+      value,
+      descriptor,
+      target,
+      context.text,
+      descriptor.label ?? formatName(path.at(-1)!),
+    );
     if (message) return message;
   }
   return '';
@@ -149,7 +158,10 @@ export function applyValue(
   // The same value (also NaN again) is no change, so nothing to check.
   if (isSame(edit.before, edit.after)) return applyEdit(context, edit, source);
   const message = getMessage(context, path, value);
-  if (!message) return applyHook(context, edit, source);
+  applyValidity(context, path, message);
+  if (!message || context.host.invalidCommitPolicy === 'allowAndFlag')
+    return applyHook(context, edit, source);
+  getRegion(context.host).announce(message);
   state.drafts.set(getRowId(path), {
     text: typed ?? formatScalar(value),
     message,
@@ -165,10 +177,10 @@ function getOriginals(
   path: readonly string[],
 ): readonly unknown[] {
   const state = getState(context.host);
-  const { defaultValue } = resolveDescriptor(context.host.descriptors, path);
+  const descriptor = resolveDescriptor(context.host.descriptors, path);
   return state.baselines.map((baseline) =>
     createSnapshot(
-      defaultValue ?? getPath(baseline, path),
+      getDefault(descriptor) ?? getPath(baseline, path),
       isCopyable,
       createNodeCopy,
     ),

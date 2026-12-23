@@ -8,6 +8,11 @@ import type {
 import { getRowId, type GridState } from './grid-state.js';
 import { getValueMessage } from './property-validation.js';
 import { isHeld } from './refresh.js';
+import {
+  getDefault,
+  getEffective,
+  type EffectiveDescriptor,
+} from './constraints.js';
 import type { Parent, RowOptions } from './property-row.js';
 
 /** A descriptor flag, fixed or worked out from the object. */
@@ -79,18 +84,22 @@ export function getOriginal(
   }
 }
 
-/** True when the value differs from its default, or from the one given. */
+/**
+ * True when the value differs from its default, or from the one given. With
+ * `showModifiedIndicator`, only a property with a default can differ.
+ */
 export function isChanged(
   options: RowOptions,
   path: readonly string[],
   descriptor: WarPropertyDescriptor,
   values: readonly unknown[],
 ): boolean {
+  const given = getDefault(descriptor);
+  if (given === undefined && options.host.showModifiedIndicator) return false;
   return values.some((value, index) => {
-    const base =
-      descriptor.defaultValue !== undefined
-        ? descriptor.defaultValue
-        : getOriginal(options.state, index, path, value);
+    const base = given ?? getOriginal(options.state, index, path, value);
+    if (given !== undefined && descriptor.isDefault)
+      return !descriptor.isDefault(value, base);
     return !isEqual(value, base);
   });
 }
@@ -99,11 +108,13 @@ export function isChanged(
 export const getDescriptor = (
   parent: Parent,
   key: string,
-): WarPropertyDescriptor =>
-  parent.items ??
-  (parent.descriptors && Object.hasOwn(parent.descriptors, key)
-    ? parent.descriptors[key]!
-    : {});
+): EffectiveDescriptor =>
+  getEffective(
+    parent.items ??
+      (parent.descriptors && Object.hasOwn(parent.descriptors, key)
+        ? parent.descriptors[key]!
+        : {}),
+  );
 
 /** The message of the first object whose value breaks a constraint. */
 export function getBrokenMessage(
@@ -111,11 +122,12 @@ export function getBrokenMessage(
   parent: Parent,
   descriptor: WarPropertyDescriptor,
   values: readonly unknown[],
+  label: string,
 ): string {
   let broken = '';
   values.some((other, i) => {
     const object = parent.values[i]!;
-    broken = getValueMessage(other, descriptor, object, options.text);
+    broken = getValueMessage(other, descriptor, object, options.text, label);
     return broken;
   });
   return broken;

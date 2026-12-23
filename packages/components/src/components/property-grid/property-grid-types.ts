@@ -3,6 +3,26 @@ import type { WarPropertyPath } from './property-descriptor-types.js';
 
 export type * from './property-descriptor-types.js';
 
+/** A descriptor as `getResolvedDescriptors` reports it: plain data. */
+export interface WarPropertyResolvedDescriptor {
+  /** The path, joined with dots. */
+  readonly key: string;
+  readonly label: string;
+  /** `unknown` for `null` and `undefined`. */
+  readonly type: string;
+  readonly category?: string;
+  readonly readOnly?: boolean;
+}
+
+/** How descriptors are worked out from the values. */
+export interface WarPropertyInferenceRules {
+  /**
+   * With `inferDescriptors`: reads `#abc` and `#aabbcc` texts as colours and
+   * `YYYY-MM-DD` texts as dates.
+   */
+  readonly semanticStrings?: boolean;
+}
+
 /** Why a value changes. */
 export type WarPropertyChangeSource =
   'user' | 'api' | 'reset' | 'undo' | 'redo';

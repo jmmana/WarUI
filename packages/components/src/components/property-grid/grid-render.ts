@@ -14,6 +14,8 @@ import { loadOptional, getErrors, type GridContext } from './features/grid.js';
 import type * as Toolbar from './features/toolbar.js';
 import type * as Diagnostics from './features/diagnostics.js';
 import { featureModule } from '../../base/features.js';
+import { emitValidityChanges } from './validity.js';
+import { emitResolvedDescriptors } from './resolved.js';
 import { applyVisibility, type Seen } from './visibility.js';
 import { devWarn } from '../../base/dev-warn.js';
 
@@ -190,6 +192,8 @@ function renderContent(context: GridContext): TemplateResult {
   const seen: Seen = new Map();
   const rows = createRows({ ...context, state, seen });
   applyVisibility(context, rows, seen);
+  emitValidityChanges(context, rows);
+  if (context.host.inferDescriptors) emitResolvedDescriptors(context);
   const active = getActiveRow(rows, state.active);
   const found = rows.filter(
     (row): row is PropertyRow => row.kind === 'property',

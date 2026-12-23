@@ -19,6 +19,7 @@ function isAccepted(
   }
 }
 
+/** True when no rule hides the property. */
 export const isShown = (
   descriptor: WarPropertyDescriptor,
   objects: readonly object[],

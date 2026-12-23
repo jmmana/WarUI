@@ -26,7 +26,7 @@ function createPathChild(parent: Parent, key: string): Child {
     parent: {
       ...parent,
       path: [...parent.path, ...parts],
-      values: values as object[],
+      values: values,
       descriptors: { [last]: descriptor },
     },
   };

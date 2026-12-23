@@ -22,6 +22,8 @@ const BUILT_IN: Readonly<Record<string, string>> = {
   checkbox: 'boolean',
   select: 'select enum text string number boolean',
   combo: 'text string number select enum',
+  radio: 'select enum text string number boolean',
+  segmented: 'select enum text string number boolean',
   color: 'color text string',
   date: 'date text string',
 };
@@ -65,7 +67,11 @@ function getTypeChoice(context: GridContext, row: PropertyRow): EditorChoice {
   const source = 'type';
   const custom = getRegistered(context, type);
   if (custom) return { name: type, source, custom };
-  const name = BY_TYPE[type] ?? type;
+  let name = BY_TYPE[type] ?? type;
+  // A long list, or one that also takes other values, can be typed in.
+  const { allowCustomValue, options } = row.descriptor;
+  if (name === 'select' && (allowCustomValue || (options?.length ?? 0) > 500))
+    name = 'combo';
   if (Object.hasOwn(BUILT_IN, name) || SHOWN.split(' ').includes(type))
     return { name, source };
   applyWarning(
@@ -116,6 +122,7 @@ function emitResolved(
   queueMicrotask(() => context.emit('editor-resolved', detail));
 }
 
+/** The editor of a row: the one named, else the one of its type. */
 export function getEditorChoice(
   context: GridContext,
   row: PropertyRow,

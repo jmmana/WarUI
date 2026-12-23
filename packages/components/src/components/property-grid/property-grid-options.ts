@@ -20,6 +20,7 @@ import type {
   WarPropertySortMode,
   WarPropertyHistoryOptions,
   WarPropertyHistoryState,
+  WarPropertyInferenceRules,
   WarPropertyParseError,
 } from './property-grid-types.js';
 
@@ -177,6 +178,16 @@ export abstract class PropertyGridOptions extends PropertyGridApi {
   declare showHiddenProperties: boolean | undefined;
   /** With a list of descriptors: also rows for the keys it does not name. */
   declare inferDescriptors: boolean | undefined;
+  /** How many levels of nested objects and arrays open. */
+  declare inferenceDepth: number | undefined;
+  declare inferenceRules: WarPropertyInferenceRules | undefined;
+  /**
+   * `false` hides the marks of changed rows; `true` marks only what differs
+   * from a `defaultValue`.
+   */
+  declare showModifiedIndicator: boolean | undefined;
+  /** `block` (the default) keeps an invalid value out of the object. */
+  declare invalidCommitPolicy: 'block' | 'allowAndFlag' | undefined;
 
   constructor() {
     super();

@@ -4,6 +4,11 @@ import type { PropertyRow } from './property-row.js';
 const getId = (prefix: string, row: PropertyRow): string =>
   `${prefix}-${row.path.join('-').replace(/[\s\u0000]/g, '_')}`;
 
+/** Id of the message of a row. */
 export const getErrorId = (row: PropertyRow): string => getId('error', row);
+
+/** Id of the name of a row. */
 export const getLabelId = (row: PropertyRow): string => getId('label', row);
+
+/** Id of the reason why a row is read-only. */
 export const getReasonId = (row: PropertyRow): string => getId('reason', row);

@@ -1,6 +1,9 @@
 // Texts of property-grid that only its lazy code reads, so that they stay out
 // of the first download.
 export const en = {
+  propertyGridStep: 'Use steps of {step}',
+  propertyGridNotOption: 'Choose one of the options',
+  propertyGridUnknown: '(unknown: {value})',
   propertyGridLabel: 'Properties',
   propertyGridOther: 'Other',
   propertyGridNoMatches: 'No property matches the search',
@@ -16,8 +19,8 @@ export const en = {
   propertyGridUndo: 'Undo',
   propertyGridRedo: 'Redo',
   propertyGridResetAll: 'Reset all',
-  propertyGridReset: 'Reset {name}',
-  propertyGridChanged: 'changed',
+  propertyGridReset: 'Reset {name} to default',
+  propertyGridChanged: 'modified',
   propertyGridIsRequired: 'required',
   propertyGridMixed: 'Mixed values',
   propertyGridNone: 'None',
@@ -92,6 +95,9 @@ export const en = {
 };
 
 export const es = {
+  propertyGridStep: 'Use pasos de {step}',
+  propertyGridNotOption: 'Elija una de las opciones',
+  propertyGridUnknown: '(desconocido: {value})',
   propertyGridLabel: 'Propiedades',
   propertyGridOther: 'Otras',
   propertyGridNoMatches: 'Ninguna propiedad coincide con la búsqueda',
@@ -110,7 +116,7 @@ export const es = {
   propertyGridUndo: 'Deshacer',
   propertyGridRedo: 'Rehacer',
   propertyGridResetAll: 'Restablecer todo',
-  propertyGridReset: 'Restablecer {name}',
+  propertyGridReset: 'Restablecer {name} al valor predeterminado',
   propertyGridChanged: 'modificada',
   propertyGridIsRequired: 'obligatoria',
   propertyGridMixed: 'Valores distintos',

@@ -2,7 +2,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import type { CategoryRow, PropertyRow } from './property-rows.js';
 import { getState } from './grid-state.js';
-import { applyDefault } from './property-commit.js';
+import { applyPathReset } from './reset.js';
 import { getErrorId, renderEditor } from './editor-render.js';
 import { getLabelId, getReasonId } from './row-ids.js';
 import {
@@ -109,7 +109,7 @@ function renderName(context: GridContext, row: PropertyRow): TemplateResult {
         : nothing
     }
     ${
-      row.changed
+      row.changed && context.host.showModifiedIndicator !== false
         ? html`<span class="dot" aria-hidden="true"></span
             ><span class="hidden">${context.text('propertyGridChanged')}</span>`
         : nothing
@@ -151,7 +151,7 @@ function renderActions(
           tabindex=${tab}
           aria-label=${context.text('propertyGridReset', { name: row.label })}
           title=${context.text('propertyGridReset', { name: row.label })}
-          @click=${() => applyDefault(context, row.path)}
+          @click=${() => applyPathReset(context, row.path)}
         >
           ↺
         </button>`
@@ -172,7 +172,8 @@ export function renderRow(
     context.text('propertyGridUpdatedOutside', { name: row.label, value }),
   );
   const parts = ['row'];
-  if (row.changed) parts.push('changed');
+  const marked = row.changed && context.host.showModifiedIndicator !== false;
+  if (marked) parts.push('changed');
   if (row.pending) parts.push('pending');
   if (row.recomputed) parts.push('recomputed');
   if (row.message) parts.push('invalid');

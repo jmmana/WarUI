@@ -119,16 +119,18 @@ export function createPropertyRow(
   const expandable = lazy || shape.expandable;
   const locked =
     isLocked(descriptor, parent, key) || type === 'opaque' || circular;
+  const label =
+    descriptor.label ?? (parent.items ? `[${key}]` : formatName(key));
   const draft = options.state.drafts.get(id);
   const broken = isFailed
     ? options.text('propertyGridReadError')
-    : getBrokenMessage(options, parent, descriptor, values) ||
+    : getBrokenMessage(options, parent, descriptor, values, label) ||
       getTypeMessage(options, value, circular);
   return {
     kind: 'property',
     id,
     path,
-    label: descriptor.label ?? (parent.items ? `[${key}]` : formatName(key)),
+    label,
     level: parent.level,
     descriptor,
     type,

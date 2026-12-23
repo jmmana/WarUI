@@ -2,7 +2,8 @@
 import { nextRovingIndex } from '../../controllers/roving-tabindex.js';
 import type { GridRow, PropertyRow } from './property-rows.js';
 import { getState } from './grid-state.js';
-import { applyDefault, applyValue } from './property-commit.js';
+import { applyValue } from './property-commit.js';
+import { applyPathReset } from './reset.js';
 import { applyHistory, hasHistory } from './history.js';
 import { isLockedRow, toggleRow } from './row-render.js';
 import { getRegion } from './binding.js';
@@ -80,7 +81,7 @@ function handleDelete({ context, row }: Press): void {
   if (row.kind !== 'property' || context.host.readOnly) return;
   if (context.isDisabled || row.readOnly) return;
   if (row.item) void loadCollections(context)?.applyRemoval(context, row);
-  else if (row.changed) void applyDefault(context, row.path);
+  else if (row.changed) void applyPathReset(context, row.path);
 }
 
 function handleAdd({ context, row }: Press): void {
@@ -193,7 +194,11 @@ function handleEditorKey(press: Press): boolean {
     if (context.host.commitMode === 'input' && start?.id === row.id)
       void applyValue(context, (row as PropertyRow).path, start.value, 'user');
     // Setting the value by code keeps `change` from firing on blur.
-    if (input.matches('textarea, input:not([type=checkbox], [type=color])'))
+    if (
+      input.matches(
+        'textarea, input:not([type=checkbox], [type=color], [type=radio])',
+      )
+    )
       input.value = input.dataset.value ?? getText(row as PropertyRow);
     context.host.requestUpdate();
   } else if (key === 'Enter') {

@@ -6,11 +6,12 @@ import {
   getPlaceholder,
   getText,
   applyInput,
-  applyText,
   type EditorProps,
 } from '../editor-render.js';
 import { getState } from '../grid-state.js';
 import type { WarPropertyEditor } from '../property-grid-types.js';
+
+import { renderCombo, renderRadio, renderSegmented } from '../choice-inputs.js';
 
 export { editorStyles as styles } from '../editor-styles.js';
 
@@ -26,6 +27,7 @@ function renderMultiline(props: EditorProps): TemplateResult {
     aria-label=${row.label}
     aria-labelledby=${props.labelId}
     aria-invalid=${errorId ? 'true' : 'false'}
+    aria-errormessage=${ifDefined(errorId)}
     aria-describedby=${ifDefined(props.describedBy)}
     ?readonly=${locked}
     placeholder=${ifDefined(getPlaceholder(props))}
@@ -67,6 +69,7 @@ function renderColor(props: EditorProps): TemplateResult {
       aria-label=${row.label}
       aria-labelledby=${props.labelId}
       aria-invalid=${errorId ? 'true' : 'false'}
+      aria-errormessage=${ifDefined(errorId)}
       aria-describedby=${ifDefined(props.describedBy)}
       ?readonly=${locked}
       placeholder=${ifDefined(getPlaceholder(props))}
@@ -110,6 +113,7 @@ function renderDate(props: EditorProps): TemplateResult {
     aria-label=${row.label}
     aria-labelledby=${props.labelId}
     aria-invalid=${errorId ? 'true' : 'false'}
+    aria-errormessage=${ifDefined(errorId)}
     aria-describedby=${ifDefined(props.describedBy)}
     ?readonly=${locked}
     data-value=${row.mixed ? '' : formatDay(row.value)}
@@ -144,36 +148,6 @@ function renderSlider(props: EditorProps): TemplateResult {
         applyInput(props, Number(getValue(e)));
       }}
     /><span class="summary" aria-hidden="true">${value}</span>`;
-}
-
-/** Free text with suggestions: `editorOptions.suggestions`, else `options`. */
-function renderCombo(props: EditorProps): TemplateResult {
-  const { row, tab, locked, draft } = props;
-  const chosen = row.descriptor.editorOptions as
-    { readonly suggestions?: readonly unknown[] } | undefined;
-  const list = chosen?.suggestions ?? row.descriptor.options ?? [];
-  const id = `${props.labelId}-list`;
-  return html`<input
-      part="editor"
-      type="text"
-      list=${id}
-      dir="auto"
-      tabindex=${tab}
-      aria-label=${row.label}
-      aria-labelledby=${props.labelId}
-      aria-describedby=${ifDefined(props.describedBy)}
-      ?readonly=${locked}
-      .value=${live(draft ?? getText(row))}
-      @change=${(e: Event) => applyText(props, getValue(e))}
-    /><datalist id=${id}>
-      ${list.map((item) => {
-        const value =
-          typeof item === 'object' && item !== null && 'value' in item
-            ? item.value
-            : item;
-        return html`<option value=${String(value)}></option>`;
-      })}
-    </datalist>`;
 }
 
 /** Calls a custom editor once per value; an error it throws is contained. */
@@ -218,6 +192,8 @@ const extra: Record<string, (props: EditorProps) => TemplateResult> = {
   date: renderDate,
   slider: renderSlider,
   combo: renderCombo,
+  radio: renderRadio,
+  segmented: renderSegmented,
 };
 
 /** Renders the editors the first ones do not cover, or a custom one. */

@@ -28,7 +28,29 @@ export type WarPropertyOption =
   | string
   | number
   | boolean
-  | { readonly value: unknown; readonly label: string };
+  | {
+      readonly value: unknown;
+      readonly label: string;
+      /** Shown, but it cannot be chosen. */
+      readonly disabled?: boolean;
+      /** A short text, such as an emoji, before the label. */
+      readonly icon?: string;
+    };
+
+/** What a value must satisfy. They also set up the editor. */
+export interface WarPropertyConstraints {
+  readonly required?: boolean;
+  readonly min?: number;
+  readonly max?: number;
+  /** Values are `min` (or 0) plus a whole number of steps. */
+  readonly step?: number;
+  readonly minLength?: number;
+  readonly maxLength?: number;
+  /** Regular expression the whole text must match. */
+  readonly pattern?: string;
+  /** Replaces the message; `{label}`, `{min}`, `{max}` and `{value}`. */
+  readonly message?: string;
+}
 
 /** What a custom editor receives. */
 export interface WarPropertyEditorContext {
@@ -72,6 +94,11 @@ export interface WarPropertyDescriptor {
     descriptor: WarPropertyDescriptor,
   ) => boolean;
   readonly options?: readonly WarPropertyOption[];
+  /** Accepts a value that is not one of the `options`. */
+  readonly allowCustomValue?: boolean;
+  readonly constraints?: WarPropertyConstraints;
+  /** Replaces the comparison of the value with `defaultValue`. */
+  readonly isDefault?: (value: unknown, defaultValue: unknown) => boolean;
   readonly min?: number;
   readonly max?: number;
   readonly step?: number;
@@ -92,7 +119,10 @@ export interface WarPropertyDescriptor {
     value: unknown,
     object: object,
   ) => string | null | undefined;
-  /** What "reset" restores; without it, the value the grid was given. */
+  /**
+   * What "reset" restores; without it, the value the grid was given. A
+   * function is called for a fresh value each time.
+   */
   readonly defaultValue?: unknown;
   /** Descriptors of a nested object. */
   readonly properties?: WarPropertyDescriptors;

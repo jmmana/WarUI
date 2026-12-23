@@ -2,7 +2,7 @@
  * The grid itself (loaded when there is something to edit): the rows, their
  * basic editors, the keyboard, the history and the public methods.
  */
-import { registerGridMessages } from '../grid-messages.js';
+import { setGridMessages } from '../grid-messages.js';
 import { featureModule, loadFeature } from '../../../base/features.js';
 import type { MessageValues } from '@warlockcode/warui-core';
 import {
@@ -13,14 +13,11 @@ import {
 } from '../object-path.js';
 import { getRowId, getState } from '../grid-state.js';
 import { createRows, type PropertyRow } from '../property-rows.js';
-import {
-  applyValue,
-  applyDefault,
-  resolveDescriptor,
-  type Outcome,
-} from '../property-commit.js';
-import { getFlag } from '../row-facts.js';
+import { applyValue, type Outcome } from '../property-commit.js';
 import { applyHistory, hasHistory } from '../history.js';
+import { isReadOnlyPath } from '../read-only.js';
+export { applyReset } from '../reset.js';
+export { getResolvedDescriptors } from '../resolved.js';
 import type {
   WarPropertyChangeDetail,
   WarPropertyError,
@@ -55,41 +52,21 @@ export interface GridContext {
 
 export type { WarPropertyChangeDetail };
 
-registerGridMessages();
+setGridMessages();
 
-const getAllRows = (context: GridContext): PropertyRow[] =>
+/** Every property row, also the closed ones. */
+export const getAllRows = (context: GridContext): PropertyRow[] =>
   createRows({
     ...context,
     state: getState(context.host),
     all: true,
   }).filter((row): row is PropertyRow => row.kind === 'property');
 
-const resolvePath = (
+/** The keys of a path, or nothing when it is not a safe one. */
+export const resolvePath = (
   { host }: GridContext,
   path: string | WarPropertyPath,
 ): string[] | undefined => parsePath(path, host.pathSyntax);
-
-/** True when the grid, or a descriptor on the way, forbids the write. */
-function isReadOnlyPath(
-  { host }: GridContext,
-  keys: readonly string[],
-): boolean {
-  if (host.readOnly) return true;
-  const { targets } = getState(host);
-  return keys.some((_, end) => {
-    const { readOnly, readOnlyWhen } = resolveDescriptor(
-      host.descriptors,
-      keys.slice(0, end + 1),
-    );
-    return targets.some(
-      (object) =>
-        getFlag(readOnlyWhen, object, false) ||
-        (typeof readOnly === 'function'
-          ? getFlag(readOnly, object, true)
-          : Boolean(readOnly)),
-    );
-  });
-}
 
 /** Writes one value from code. */
 export function setValue(
@@ -138,36 +115,6 @@ export function getProperty(
 ): unknown {
   const keys = parsePath(path, host.pathSyntax);
   return keys ? getPath(getState(host).targets[0], keys) : undefined;
-}
-
-/** Resets one property, or every changed one as a single history step. */
-export function applyReset(
-  context: GridContext,
-  path?: string | WarPropertyPath,
-): Outcome {
-  if (path !== undefined) {
-    const keys = resolvePath(context, path);
-    return keys ? applyDefault(context, keys) : false;
-  }
-  const state = getState(context.host);
-  state.drafts.clear();
-  state.nodes.clear();
-  const picked: string[] = [];
-  const last = state.past.at(-1);
-  let isDone = true;
-  for (const row of getAllRows(context)) {
-    const covered = picked.some((id) => row.id.startsWith(id));
-    if (!row.changed || covered || row.type === 'object') continue;
-    picked.push(`${row.id.slice(0, -1)},`);
-    isDone = applyDefault(context, row.path) !== false && isDone;
-  }
-  // Joins the writes into one history step.
-  const joined: (typeof state.past)[number] = [];
-  while (state.past.length && state.past.at(-1) !== last)
-    joined.unshift(...state.past.pop()!);
-  if (joined.length) state.past.push(joined);
-  context.host.requestUpdate();
-  return isDone;
 }
 
 /** Undoes or redoes one step. */
