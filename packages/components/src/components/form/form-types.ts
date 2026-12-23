@@ -93,6 +93,10 @@ export type WarFormSchema = WarStandardSchema | object;
 /** When a field is first checked; a field with an error is always rechecked on change. */
 export type WarFormValidateOn = 'submit' | 'blur' | 'change';
 
+/** Why a field was checked. */
+export type WarFormValidateReason =
+  'change' | 'blur' | 'submit' | 'dependency' | 'manual';
+
 export type WarFormLayout = 'vertical' | 'horizontal' | 'inline';
 
 /** What gets focus after a failed submit. */
@@ -189,6 +193,8 @@ export interface WarFormSetOptions {
   shouldDirty?: boolean;
   /** Checks the field, and the fields below it, after writing. */
   shouldValidate?: boolean;
+  /** False writes without the check a change would start. */
+  validate?: boolean;
 }
 
 export interface WarFormResetOptions {

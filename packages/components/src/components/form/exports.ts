@@ -57,6 +57,7 @@ export {
   type WarFormSubmitHandler,
   type WarFormValidate,
   type WarFormValidateOn,
+  type WarFormValidateReason,
   type WarFormValidator,
   type WarFormValidatorContext,
   type WarFormValues,

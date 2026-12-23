@@ -1,14 +1,21 @@
 /** When to check what, which answers are stale, and the messages in force. */
-import { loadFeature } from '../../base/features.js';
 import { getDisabledPaths } from './form-access.js';
 import { isThenable } from '../../functions/misc/is-thenable.js';
 import type { FormController } from './form-controller.js';
-import { getMergedErrors, parseFormErrors } from './form-server-errors.js';
+import {
+  getMergedErrors,
+  getMovedErrors,
+  parseFormErrors,
+} from './form-server-errors.js';
 import {
   emitFieldsValidated,
+  getChangePaths,
   getRuleInput,
   hasRules,
+  loadSchema,
+  type RunCause,
 } from './form-rule-run.js';
+import { getFormPathValue } from './form-path.js';
 import type { WarFormResult } from './form-rule-types.js';
 import { computeFormErrors } from './form-validation.js';
 import type { WarFormErrors, WarStandardSchema } from './form-types.js';
@@ -17,8 +24,7 @@ interface Run {
   abort: AbortController;
   /** The paths this run still answers for; undefined means the whole form. */
   paths: Set<string> | undefined;
-  /** True for a check the user did not ask for. */
-  isAutomatic?: boolean;
+  cause?: RunCause;
 }
 
 const getErrorKey = (path: string, list: readonly string[]): string =>
@@ -33,6 +39,8 @@ export class FormChecks {
   readonly #checked = new Set<string>();
   readonly #runs = new Set<Run>();
   #isPainting = false;
+  /** What each field held when it was last left. */
+  readonly #left = new Map<string, string | undefined>();
   /** What each message stands for. */
   readonly results = new Map<string, WarFormResult>();
   pending = 0;
@@ -62,17 +70,10 @@ export class FormChecks {
 
   /** Moves every message to the new path of its field; undefined drops it. */
   move(getPath: (path: string) => string | undefined): void {
-    const moveAll = (source: WarFormErrors): WarFormErrors =>
-      Object.fromEntries(
-        Object.entries(source).flatMap(([path, list]) => {
-          const next = getPath(path);
-          return next === undefined ? [] : [[next, list] as const];
-        }),
-      );
     this.abort();
-    this.#found = moveAll(this.#found);
-    this.#server = moveAll(this.#server);
-    this.#unread = moveAll(this.#unread);
+    this.#found = getMovedErrors(this.#found, getPath);
+    this.#server = getMovedErrors(this.#server, getPath);
+    this.#unread = getMovedErrors(this.#unread, getPath);
     const checked = [...this.#checked].map(getPath);
     this.#checked.clear();
     for (const path of checked) if (path !== undefined) this.#checked.add(path);
@@ -90,6 +91,7 @@ export class FormChecks {
     this.#server = {};
     this.#unread = {};
     this.#checked.clear();
+    this.#left.clear();
     this.paint();
   }
 
@@ -101,20 +103,17 @@ export class FormChecks {
   clearServerErrors(): void {
     this.#server = {};
   }
-
   /** Rechecks what a change can affect. */
   handleChange(path: string): Promise<unknown> | undefined {
     const hadServerError =
       Object.hasOwn(this.#server, path) || Object.hasOwn(this.#server, '');
     delete this.#server[path];
     delete this.#server[''];
-    const paths = new Set(Object.keys(this.#found));
-    // Rules that compare fields: recheck the ones already seen.
-    for (const name of this.#checked)
-      if (hasRules(this.form, name)) paths.add(name);
-    if (this.form.host.validateOn === 'change' || this.#checked.has(path))
-      paths.add(path);
-    if (paths.size) return Promise.resolve(this.run(paths, true));
+    const paths = getChangePaths(this.form, path, this.#checked, this.#found);
+    if (paths.size)
+      return Promise.resolve(
+        this.run(paths, { reason: 'change', source: path }),
+      );
     if (hadServerError) {
       this.paint();
       this.form.syncState();
@@ -122,12 +121,21 @@ export class FormChecks {
     return undefined;
   }
 
+  /** A field was left: checks it, unless it is as when it was last left. */
+  handleBlur(path: string): void {
+    const value = getFormPathValue(this.form.values.current, path);
+    const seen = JSON.stringify(value);
+    if (this.#checked.has(path) && this.#left.get(path) === seen) return;
+    this.#left.set(path, seen);
+    void this.run(new Set([path]), { reason: 'blur' });
+  }
+
   /** Checks again what was checked before, after the rules changed. */
   handleRulesChange(): void {
     const paths = [...this.#checked].filter(
       (path) => hasRules(this.form, path) || Object.hasOwn(this.#found, path),
     );
-    if (paths.length) void this.run(new Set(paths), true);
+    if (paths.length) void this.run(new Set(paths), { reason: 'change' });
   }
 
   /** Drops from older runs the paths a new one checks. */
@@ -153,10 +161,12 @@ export class FormChecks {
    */
   run(
     paths?: ReadonlySet<string>,
-    isAutomatic = false,
+    cause?: RunCause,
   ): boolean | Promise<boolean> {
     const run = this.#createRun(paths);
-    run.isAutomatic = isAutomatic;
+    run.cause = cause ?? {
+      reason: this.form.submission.isChecking ? 'submit' : 'manual',
+    };
     const { host } = this.form;
     // Messages shown on a field may count in its validity: take them off first.
     const cleared = this.#view?.closeFieldErrors(this.form, paths) ?? [];
@@ -171,25 +181,13 @@ export class FormChecks {
     this.#setPending(1);
     try {
       await Promise.all(cleared);
-      const schema = await this.#getSchema();
+      const schema = await loadSchema(this.form.host);
       return await this.#compute(run, schema);
     } catch {
       return this.#apply(run, { '': [this.form.text('formCheckFailed')] });
     } finally {
       this.#setPending(-1);
     }
-  }
-
-  async #getSchema(): Promise<WarStandardSchema | undefined> {
-    const { host } = this.form;
-    if (!host.schema) return undefined;
-    const adapter = await loadFeature<typeof import('./features/schema.js')>(
-      host,
-      'schema',
-    );
-    if (!adapter) throw new Error('schema adapter');
-    const locale = () => host.closest('[lang]')?.getAttribute('lang') ?? '';
-    return adapter.resolveSchema(host.schema, locale);
   }
 
   #compute(
@@ -214,7 +212,11 @@ export class FormChecks {
       text: this.form.text,
       messages: host.messages,
       signal: run.abort.signal,
-      ...getRuleInput(this.form, this.results, run.isAutomatic),
+      ...getRuleInput(
+        this.form,
+        this.results,
+        run.cause!.reason === 'change' || run.cause!.reason === 'blur',
+      ),
     });
     if (!isThenable(result)) return this.#apply(run, result);
     this.#setPending(1);
@@ -241,7 +243,7 @@ export class FormChecks {
         delete this.#found[path];
         if (Object.hasOwn(errors, path)) this.#found[path] = errors[path]!;
       }
-    emitFieldsValidated(this.form, this.results, paths, errors);
+    emitFieldsValidated(this.form, this.results, paths, errors, run.cause!);
     this.#emitAnnouncement(errors);
     void this.#renderView();
     this.form.syncState();
@@ -255,7 +257,10 @@ export class FormChecks {
       ([path]) => !this.#shown.has(getErrorKey(path, errors[path]!)),
     );
     if (first) this.#view?.emitErrorAnnouncement(this.form, first[0], first[1]);
-    else if (this.form.host.validateOn !== 'submit' && !this.#view)
+    else if (
+      (this.form.host.validateOn ?? 'submit') !== 'submit' &&
+      !this.#view
+    )
       this.#announceLater = errors;
   }
 
@@ -276,7 +281,6 @@ export class FormChecks {
     this.paint();
   }
 
-  /** Draws the messages in force, if the display has loaded. */
   paint(): void {
     if (!this.#view || this.#isPainting) return;
     this.#isPainting = true;
@@ -288,7 +292,6 @@ export class FormChecks {
     this.#isPainting = false;
   }
 
-  /** The loaded display, loading it when needed. */
   async getView(): Promise<typeof import('./features/errors.js') | undefined> {
     await this.#renderView();
     return this.#view;

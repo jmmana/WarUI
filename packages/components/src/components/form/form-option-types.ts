@@ -1,3 +1,4 @@
+import type { WarFormValidateOn } from './form-types.js';
 import type { WarFormResult, WarFormRules } from './form-rule-types.js';
 /** Types of the per-field rules, history, drafts, export and list changes. */
 
@@ -105,6 +106,8 @@ export type WarFormFieldMode = 'controlled' | 'uncontrolled';
 export interface WarFormFieldOptions {
   /** Built-in checks: required, length, pattern, range, email, URL and match. */
   rules?: WarFormRules;
+  /** When this field is checked; `validateOn` of the form when absent. */
+  validateOn?: WarFormValidateOn;
   /** When field subscribers hear of typing; `defaultFieldMode` when absent. */
   mode?: WarFormFieldMode;
   /** The value the field starts with when the form gives none. */

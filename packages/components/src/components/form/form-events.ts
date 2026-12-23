@@ -10,6 +10,8 @@ const CHANGE_EVENTS = [
   'war-input',
   'war-change',
   'war-value-change',
+  // What an input method composed is read when it is done.
+  'compositionend',
 ];
 
 function handleFocusOut(form: FormController, event: FocusEvent): void {
@@ -85,7 +87,7 @@ export function createFormListeners(form: FormController): () => void {
       // Text being composed by an input method is read when it is done.
       if (!group || (event as InputEvent).isComposing) return;
       queueMicrotask(() => {
-        const isTyping = type === 'input' || type === 'war-input';
+        const isTyping = !type.endsWith('change');
         form.watchers.typing[isTyping ? 'add' : 'delete'](group.path);
         form.syncValue(group, source);
         if (!isTyping) form.watchers.commit();

@@ -142,7 +142,11 @@ export class WarForm<TValues = Untyped> extends WarFormOptions<TValues> {
   declare submitHandler: WarFormSubmitHandler | null;
   /** Texts that replace the built-in messages, by field path. */
   declare messages: WarFormMessages;
-  declare validateOn: WarFormValidateOn;
+  /**
+   * When a field is checked; `fields[path].validateOn` wins. Not set: at submit,
+   * and after that again on each change.
+   */
+  declare validateOn: WarFormValidateOn | undefined;
   declare layout: WarFormLayout;
   /** Columns of the grid, 1 to 4; narrow forms use fewer. */
   declare columns: number;
@@ -164,7 +168,6 @@ export class WarForm<TValues = Untyped> extends WarFormOptions<TValues> {
     this.validate = null;
     this.submitHandler = null;
     this.messages = {};
-    this.validateOn = 'submit';
     this.layout = 'vertical';
     this.columns = 1;
     this.errorSummary = false;

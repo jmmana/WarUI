@@ -9,6 +9,7 @@ import { WarUIConfig } from '../../base/war-ui-config.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { renderAccess } from './form-access.js';
 import { FormChecks } from './form-checks.js';
+import { getTrigger } from './form-rule-run.js';
 import { renderRuleHint, renderRuleMarks } from './form-rule-marks.js';
 import { createFormCopy, isSameFormData } from './form-data.js';
 import { createArrayApi } from './form-arrays.js';
@@ -49,6 +50,8 @@ export class FormController implements ReactiveController {
   readonly extras: FormExtras;
   readonly calls: ReturnType<typeof createFormCalls>;
   readonly live: LiveRegionController;
+  /** For messages that come while the user works. */
+  readonly polite: LiveRegionController;
   groups: FormFieldGroup[] = [];
   /** Elements in shadow roots, bound by `register().ref`. */
   readonly outer = new Set<FormField>();
@@ -74,6 +77,7 @@ export class FormController implements ReactiveController {
     this.extras = new FormExtras(this);
     this.calls = createFormCalls(this);
     this.live = new LiveRegionController(host, { politeness: 'assertive' });
+    this.polite = new LiveRegionController(host);
   }
 
   hostConnected(): void {
@@ -242,8 +246,8 @@ export class FormController implements ReactiveController {
     if (isTouched) this.values.touched.add(path);
     else this.values.touched.delete(path);
     this.syncState();
-    if (isTouched && this.host.validateOn === 'blur')
-      void this.checks.run(new Set([path]), true);
+    if (isTouched && getTrigger(this, path) === 'blur')
+      this.checks.handleBlur(path);
   }
 
   getValues(): WarFormValues {
