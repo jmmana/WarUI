@@ -1,0 +1,189 @@
+/** The data options of `war-property-grid`: binding, commits and history. */
+import type { PropertyDeclarations } from 'lit';
+import { PropertyGridApi } from './property-grid-api.js';
+import type {
+  WarPropertyChangeDecision,
+  WarPropertyProposedChange,
+  ChangeRecord,
+  WarPropertyCollectionOptions,
+  WarPropertyComputed,
+  WarPropertyConflict,
+  WarPropertyDiagnostic,
+  WarPropertyDiagnosticsOptions,
+  WarPropertyStore,
+  ProposedChange,
+  WarPropertyArrayChange,
+  WarPropertyArrayOptions,
+  WarPropertyBindingMode,
+  WarPropertyDiscovery,
+  WarPropertyHistoryOptions,
+  WarPropertyHistoryState,
+  WarPropertyParseError,
+} from './property-grid-types.js';
+
+/** Reactive options that only the lazy code reads. */
+export abstract class PropertyGridOptions extends PropertyGridApi {
+  static override properties: PropertyDeclarations = {
+    // Read by the lazy code only; no attribute. Callbacks and hooks need no
+    // redraw, so they are plain fields.
+    ...Object.fromEntries(
+      'defaultValue onValueChange discovery arrays history targets computed announceComputed autoRefresh refreshIntervalMs conflictPolicy store selector proxyMode notifyVia collections loadTimeoutMs cycles maxDepth diagnostics'
+        .split(' ')
+        .map((name) => [name, { attribute: false }]),
+    ),
+    controlled: { type: Boolean },
+    bindingMode: { type: String, attribute: 'binding-mode' },
+    pathSyntax: { type: String, attribute: 'path-syntax' },
+    writeVia: { type: String, attribute: 'write-via' },
+    emitMode: { type: String, attribute: 'emit-mode' },
+    commitMode: { type: String, attribute: 'commit-mode' },
+    commitDebounceMs: { type: Number, attribute: 'commit-debounce-ms' },
+    rejectMode: { type: String, attribute: 'reject-mode' },
+    multiMode: { type: String, attribute: 'multi-mode' },
+    mixedValueDisplay: { type: String, attribute: 'mixed-value-display' },
+    createMissing: { type: Boolean, attribute: 'create-missing' },
+  };
+
+  /**
+   * The object to edit when the grid keeps its own copy (uncontrolled). Read
+   * once: later changes do not reset the grid.
+   */
+  declare defaultValue: object | undefined;
+  /**
+   * Receives the next root value (or an updater, see `emitMode`) and the
+   * change record. With `value`, it makes the grid controlled.
+   * @ignore
+   */
+  declare onValueChange:
+    | ((
+        value: never,
+        record: ChangeRecord,
+        records: readonly ChangeRecord[],
+      ) => void)
+    | undefined;
+  /**
+   * Receives each change record, before `onValueChange`.
+   * @ignore
+   */
+  declare onPropertyChange: ((record: ChangeRecord) => void) | undefined;
+  /**
+   * The host owns `value`: the grid only proposes changes, in
+   * `war-value-change`, and shows what `value` holds.
+   */
+  declare controlled: boolean;
+  declare bindingMode: WarPropertyBindingMode;
+  /** How text paths are read: `a.b[0]` or the JSON Pointer `/a/b/0`. */
+  declare pathSyntax: 'dot' | 'jsonPointer';
+  /** Which keys become rows. */
+  declare discovery: WarPropertyDiscovery | undefined;
+  /** `defineProperty` writes data properties without calling inherited setters. */
+  declare writeVia: 'setter' | 'defineProperty';
+  /** What `onValueChange` receives: the next value or `(previous) => next`. */
+  declare emitMode: 'value' | 'updater';
+  declare arrays: WarPropertyArrayOptions | undefined;
+  /** @ignore */
+  declare onArrayChange: ((change: WarPropertyArrayChange) => void) | undefined;
+  /** When an edit is written: while typing, on commit, or on `apply()`. */
+  declare commitMode: 'input' | 'commit' | 'manual';
+  /** Pause after typing before an `input` commit. */
+  declare commitDebounceMs: number;
+  /** @ignore */
+  declare onPendingChange: ((pending: boolean) => void) | undefined;
+  /** @ignore */
+  declare onParseError: ((error: WarPropertyParseError) => void) | undefined;
+  /**
+   * Accepts, rejects or replaces a change before it is written; may answer
+   * later, with a promise.
+   */
+  declare beforeChange:
+    | ((
+        change: WarPropertyProposedChange,
+      ) => WarPropertyChangeDecision | PromiseLike<WarPropertyChangeDecision>)
+    | undefined;
+  /** @ignore */
+  declare onChangeRejected:
+    ((change: ProposedChange, reason: string) => void) | undefined;
+  /** What the editor shows after a rejection. */
+  declare rejectMode: 'revert' | 'keepEditing';
+  /** @ignore */
+  declare onDirtyChange: ((dirty: boolean) => void) | undefined;
+  declare history: WarPropertyHistoryOptions | undefined;
+  /** @ignore */
+  declare onHistoryChange:
+    ((state: WarPropertyHistoryState) => void) | undefined;
+  /** The objects edited at once; like `objects`, and wins over it. */
+  declare targets: readonly object[] | undefined;
+  /** With several objects: the properties they all have, or all of them. */
+  declare multiMode: 'intersection' | 'union';
+  /** What an editor shows for differing values. */
+  declare mixedValueDisplay: string | undefined;
+  /** With `union`, lets a write create the property where it is missing. */
+  declare createMissing: boolean;
+
+  declare computed: readonly WarPropertyComputed[] | undefined;
+  /** Says the new values of the computed rows after a change. */
+  declare announceComputed: boolean;
+  /** `none` and `interval` keep what was read until `refresh()` or the tick. */
+  declare autoRefresh: 'none' | 'reference' | 'interval';
+  declare refreshIntervalMs: number;
+  /** What happens when the value being typed changes outside. */
+  declare conflictPolicy: 'keepEdit' | 'takeExternal' | 'prompt';
+  /** @ignore */
+  declare onConflict: ((conflict: WarPropertyConflict) => void) | undefined;
+  declare store: WarPropertyStore | undefined;
+  /** Path from the store root to the part the grid shows. */
+  declare selector: string | readonly (string | number)[] | undefined;
+  /** Names this grid in the records and in `store.update`. */
+  declare changeOrigin: string | undefined;
+  /**
+   * `passthrough` reads and writes the proxy: at most 6 `get` calls per
+   * property each time the grid draws. `snapshot` reads each value once, then
+   * 1 per draw (the form value), and writes through `set`.
+   */
+  declare proxyMode: 'passthrough' | 'snapshot' | undefined;
+  /** The plain object behind a reactive one, for the clean copy. */
+  declare toRaw: ((object: object) => object) | undefined;
+  /** `proxy`: the owner of the proxy asks for the next draw. */
+  declare notifyVia: 'grid' | 'proxy';
+  declare collections: WarPropertyCollectionOptions | undefined;
+  /** Limit for a `load`; 0 is none. */
+  declare loadTimeoutMs: number;
+  /** @ignore */
+  declare onLoadError:
+    | ((failure: { path: readonly string[]; error: unknown }) => void)
+    | undefined;
+  /** A link to the repeated row, an error, or followed down to `maxDepth`. */
+  declare cycles: 'link' | 'error' | 'expandLimit';
+  declare maxDepth: number;
+  /** @ignore */
+  declare onCycleDetected:
+    | ((cycle: { path: readonly string[]; ref: readonly string[] }) => void)
+    | undefined;
+  declare diagnostics: WarPropertyDiagnosticsOptions | undefined;
+  /** @ignore */
+  declare onDiagnostic:
+    ((diagnostic: WarPropertyDiagnostic) => void) | undefined;
+
+  constructor() {
+    super();
+    Object.assign(this, {
+      controlled: false,
+      bindingMode: 'twoWay',
+      pathSyntax: 'dot',
+      writeVia: 'setter',
+      emitMode: 'value',
+      commitMode: 'commit',
+      commitDebounceMs: 250,
+      rejectMode: 'revert',
+      multiMode: 'intersection',
+      createMissing: false,
+      autoRefresh: 'reference',
+      refreshIntervalMs: 1000,
+      conflictPolicy: 'keepEdit',
+      notifyVia: 'grid',
+      loadTimeoutMs: 0,
+      cycles: 'link',
+      maxDepth: 100,
+    });
+  }
+}

@@ -5,9 +5,15 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import type { PropertyRow } from './property-rows.js';
 import { getState } from './grid-state.js';
 import { applyValue } from './property-commit.js';
-import { isEqual } from './object-path.js';
+import { isEqual, resolveKey } from './object-path.js';
+import { formatLink } from './name-render.js';
 import { formatScalar } from './property-infer.js';
-import { loadOptional, type GridContext } from './features/grid.js';
+import {
+  focusProperty,
+  loadOptional,
+  type GridContext,
+} from './features/grid.js';
+import { renderConverted } from './converted-editor.js';
 import type * as Editors from './features/editors.js';
 
 /** What every editor shares. */
@@ -31,13 +37,20 @@ export const applyInput = (
   { context, row }: EditorProps,
   value: unknown,
   typed?: string,
-): boolean => applyValue(context, row.path, value, 'user', typed);
+): boolean => applyValue(context, row.path, value, 'user', typed) !== false;
 
-const getInput = (event: Event) => event.target as HTMLInputElement;
+/** The native input that an event came from. */
+export const getInput = (event: Event) => event.target as HTMLInputElement;
 
 /** The 'mixed values' hint of an editor, if any. */
 export const getPlaceholder = ({ context, row }: EditorProps) =>
-  row.mixed ? context.text('propertyGridMixed') : undefined;
+  row.mixed
+    ? (context.host.mixedValueDisplay ?? context.text('propertyGridMixed'))
+    : undefined;
+
+/** The id of the message of a row. */
+export const getErrorId = (row: PropertyRow): string =>
+  `error-${row.path.join('-').replace(/[\s\u0000]/g, '_')}`;
 
 function renderText(props: EditorProps): TemplateResult {
   const { row, tab, locked, errorId, draft } = props;
@@ -96,6 +109,7 @@ function renderBoolean(props: EditorProps): TemplateResult {
       tabindex=${tab}
       aria-label=${row.label}
       aria-describedby=${ifDefined(errorId)}
+      aria-checked=${row.mixed ? 'mixed' : String(row.value === true)}
       ?disabled=${locked}
       .checked=${live(!row.mixed && row.value === true)}
       .indeterminate=${live(row.mixed)}
@@ -110,7 +124,7 @@ function renderBoolean(props: EditorProps): TemplateResult {
 }
 
 function renderSelect(props: EditorProps): TemplateResult {
-  const { row, tab, locked, errorId, context } = props;
+  const { row, tab, locked, errorId } = props;
   const options = (row.descriptor.options ?? []).map((option) =>
     typeof option === 'object' && option !== null
       ? option
@@ -134,11 +148,7 @@ function renderSelect(props: EditorProps): TemplateResult {
     ${
       found < 0
         ? html`<option value="" disabled .selected=${live(true)}>
-            ${
-              row.mixed
-                ? context.text('propertyGridMixed')
-                : getText(row) || '—'
-            }
+            ${getPlaceholder(props) ?? (getText(row) || '—')}
           </option>`
         : nothing
     }
@@ -151,11 +161,31 @@ function renderSelect(props: EditorProps): TemplateResult {
   </select>`;
 }
 
+/** A circular value as a link to the row it repeats. */
+function renderLink(
+  context: GridContext,
+  link: readonly string[],
+): TemplateResult {
+  const name = formatLink(link);
+  return html`<button
+    class="link"
+    type="button"
+    role="link"
+    aria-label=${context.text('propertyGridReference', { name })}
+    @click=${() => void focusProperty(context, link.map(resolveKey) as string[])}
+  >
+    ↻ ${name}
+  </button>`;
+}
+
 /** What an object, an array or a value that cannot be edited shows. */
 function renderSummary({ context, row }: EditorProps): TemplateResult {
-  const { value, mixed, circular, type } = row;
+  const { value, mixed, circular, type, link } = row;
+  if (link && context.host.cycles !== 'error') return renderLink(context, link);
   let summary: string;
   if (circular) summary = context.text('propertyGridCircular');
+  else if (value instanceof Map || value instanceof Set)
+    summary = context.text('propertyGridItems', { count: value.size });
   else if (value === null || value === undefined)
     summary = context.text('propertyGridNone');
   else if (Array.isArray(value))
@@ -166,7 +196,13 @@ function renderSummary({ context, row }: EditorProps): TemplateResult {
     summary = context.text('propertyGridFields', {
       count: Object.keys(value).length,
     });
-  // Maps, sets and the like show their kind.
+  else if (typeof value === 'function')
+    summary = context.text('propertyGridFunction');
+  else if (ArrayBuffer.isView(value))
+    summary = `${value.constructor.name} [${Array.from(
+      value as Uint8Array,
+    ).join(',')}]`;
+  // Weak maps and the like show their kind.
   else
     summary =
       formatScalar(value) || Object.prototype.toString.call(value).slice(8, -1);
@@ -180,8 +216,17 @@ const basic: Record<string, (props: EditorProps) => TemplateResult> = {
   select: renderSelect,
   object: renderSummary,
   array: renderSummary,
+  map: renderSummary,
+  set: renderSummary,
   opaque: renderSummary,
 };
+
+/** Text being typed in a row: a re-render must not take it away. */
+function getTyped(host: GridContext['host'], id: string): string | undefined {
+  const input = getState(host).typing as HTMLInputElement | undefined;
+  const row = input?.closest<HTMLElement>('[data-row]');
+  return row?.dataset.row === id ? input!.value : undefined;
+}
 
 /** The editor of a row; the less common ones arrive on their own. */
 export function renderEditor(
@@ -195,14 +240,16 @@ export function renderEditor(
     row,
     tab,
     locked: row.readOnly || host.readOnly || context.isDisabled,
-    errorId: row.message ? `error-${row.path.join('-')}` : undefined,
-    draft: getState(host).drafts.get(row.id)?.text,
+    errorId: row.message ? getErrorId(row) : undefined,
+    draft: getState(host).drafts.get(row.id)?.text ?? getTyped(host, row.id),
   };
   const custom =
     row.descriptor.editor ??
     (host.editors && Object.hasOwn(host.editors, row.type)
       ? host.editors[row.type]
       : undefined);
+  if (!custom && (row.descriptor.converter || row.value instanceof RegExp))
+    return renderConverted(props);
   if (!custom && Object.hasOwn(basic, row.type)) return basic[row.type]!(props);
   if (!custom && !['multiline', 'color', 'date'].includes(row.type))
     return renderText(props);

@@ -10,15 +10,24 @@ import {
 } from '@angular/core';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
+  WarPropertyArrayOptions,
+  WarPropertyBindingMode,
+  WarPropertyChangeDecision,
   WarPropertyChangeDetail,
+  WarPropertyCollectionOptions,
+  WarPropertyComputed,
   WarPropertyDescriptors,
+  WarPropertyDiagnosticsOptions,
+  WarPropertyDiscovery,
   WarPropertyEditor,
   WarPropertyGridView,
+  WarPropertyHistoryOptions,
   WarPropertyPath,
+  WarPropertyProposedChange,
+  WarPropertyStore,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
-  value?: object | undefined;
   objects?: readonly object[] | undefined;
   descriptors?: WarPropertyDescriptors | undefined;
   editors?: Readonly<Record<string, WarPropertyEditor>> | undefined;
@@ -28,11 +37,49 @@ type NativeElement = HTMLElement & {
   density?: 'comfortable' | 'compact';
   nameWidth?: number;
   hideDescription?: boolean;
-  updateStrategy?: 'copy' | 'mutate';
+  updateStrategy?: 'copy' | 'copyOnWrite' | 'mutate';
   label?: string;
   name?: string;
   disabled?: boolean;
   readOnly?: boolean;
+  value?: object | undefined;
+  defaultValue?: object | undefined;
+  controlled?: boolean;
+  bindingMode?: WarPropertyBindingMode;
+  pathSyntax?: 'dot' | 'jsonPointer';
+  discovery?: WarPropertyDiscovery | undefined;
+  writeVia?: 'setter' | 'defineProperty';
+  emitMode?: 'value' | 'updater';
+  arrays?: WarPropertyArrayOptions | undefined;
+  commitMode?: 'input' | 'commit' | 'manual';
+  commitDebounceMs?: number;
+  beforeChange?:
+    | ((
+        change: WarPropertyProposedChange,
+      ) => WarPropertyChangeDecision | PromiseLike<WarPropertyChangeDecision>)
+    | undefined;
+  rejectMode?: 'revert' | 'keepEditing';
+  history?: WarPropertyHistoryOptions | undefined;
+  targets?: readonly object[] | undefined;
+  multiMode?: 'intersection' | 'union';
+  mixedValueDisplay?: string | undefined;
+  createMissing?: boolean;
+  computed?: readonly WarPropertyComputed[] | undefined;
+  announceComputed?: boolean;
+  autoRefresh?: 'none' | 'reference' | 'interval';
+  refreshIntervalMs?: number;
+  conflictPolicy?: 'keepEdit' | 'takeExternal' | 'prompt';
+  store?: WarPropertyStore | undefined;
+  selector?: string | readonly (string | number)[] | undefined;
+  changeOrigin?: string | undefined;
+  proxyMode?: 'passthrough' | 'snapshot' | undefined;
+  toRaw?: ((object: object) => object) | undefined;
+  notifyVia?: 'grid' | 'proxy';
+  collections?: WarPropertyCollectionOptions | undefined;
+  loadTimeoutMs?: number;
+  cycles?: 'link' | 'error' | 'expandLimit';
+  maxDepth?: number;
+  diagnostics?: WarPropertyDiagnosticsOptions | undefined;
 };
 
 @Component({
@@ -52,7 +99,6 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarPropertyGrid {
-  readonly value = input<object | undefined>();
   readonly objects = input<readonly object[] | undefined>();
   readonly descriptors = input<WarPropertyDescriptors | undefined>();
   readonly editors = input<
@@ -64,11 +110,52 @@ export class WarPropertyGrid {
   readonly density = input<'comfortable' | 'compact'>();
   readonly nameWidth = input<number>();
   readonly hideDescription = input<boolean>();
-  readonly updateStrategy = input<'copy' | 'mutate'>();
+  readonly updateStrategy = input<'copy' | 'copyOnWrite' | 'mutate'>();
   readonly label = input<string>();
   readonly name = input<string>();
   readonly disabled = input<boolean>();
   readonly readOnly = input<boolean>();
+  readonly value = input<object | undefined>();
+  readonly defaultValue = input<object | undefined>();
+  readonly controlled = input<boolean>();
+  readonly bindingMode = input<WarPropertyBindingMode>();
+  readonly pathSyntax = input<'dot' | 'jsonPointer'>();
+  readonly discovery = input<WarPropertyDiscovery | undefined>();
+  readonly writeVia = input<'setter' | 'defineProperty'>();
+  readonly emitMode = input<'value' | 'updater'>();
+  readonly arrays = input<WarPropertyArrayOptions | undefined>();
+  readonly commitMode = input<'input' | 'commit' | 'manual'>();
+  readonly commitDebounceMs = input<number>();
+  readonly beforeChange = input<
+    | ((
+        change: WarPropertyProposedChange,
+      ) => WarPropertyChangeDecision | PromiseLike<WarPropertyChangeDecision>)
+    | undefined
+  >();
+  readonly rejectMode = input<'revert' | 'keepEditing'>();
+  readonly history = input<WarPropertyHistoryOptions | undefined>();
+  readonly targets = input<readonly object[] | undefined>();
+  readonly multiMode = input<'intersection' | 'union'>();
+  readonly mixedValueDisplay = input<string | undefined>();
+  readonly createMissing = input<boolean>();
+  readonly computed = input<readonly WarPropertyComputed[] | undefined>();
+  readonly announceComputed = input<boolean>();
+  readonly autoRefresh = input<'none' | 'reference' | 'interval'>();
+  readonly refreshIntervalMs = input<number>();
+  readonly conflictPolicy = input<'keepEdit' | 'takeExternal' | 'prompt'>();
+  readonly store = input<WarPropertyStore | undefined>();
+  readonly selector = input<
+    string | readonly (string | number)[] | undefined
+  >();
+  readonly changeOrigin = input<string | undefined>();
+  readonly proxyMode = input<'passthrough' | 'snapshot' | undefined>();
+  readonly toRaw = input<((object: object) => object) | undefined>();
+  readonly notifyVia = input<'grid' | 'proxy'>();
+  readonly collections = input<WarPropertyCollectionOptions | undefined>();
+  readonly loadTimeoutMs = input<number>();
+  readonly cycles = input<'link' | 'error' | 'expandLimit'>();
+  readonly maxDepth = input<number>();
+  readonly diagnostics = input<WarPropertyDiagnosticsOptions | undefined>();
   readonly change = output<CustomEvent<WarPropertyChangeDetail>>();
   readonly valueChange =
     output<CustomEvent<{ value: unknown; path: WarPropertyPath }>>();
@@ -80,7 +167,6 @@ export class WarPropertyGrid {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      syncProp(control, 'value', this.value());
       syncProp(control, 'objects', this.objects());
       syncProp(control, 'descriptors', this.descriptors());
       syncProp(control, 'editors', this.editors());
@@ -95,6 +181,40 @@ export class WarPropertyGrid {
       syncProp(control, 'name', this.name());
       syncProp(control, 'disabled', this.disabled());
       syncProp(control, 'readOnly', this.readOnly());
+      syncProp(control, 'value', this.value());
+      syncProp(control, 'defaultValue', this.defaultValue());
+      syncProp(control, 'controlled', this.controlled());
+      syncProp(control, 'bindingMode', this.bindingMode());
+      syncProp(control, 'pathSyntax', this.pathSyntax());
+      syncProp(control, 'discovery', this.discovery());
+      syncProp(control, 'writeVia', this.writeVia());
+      syncProp(control, 'emitMode', this.emitMode());
+      syncProp(control, 'arrays', this.arrays());
+      syncProp(control, 'commitMode', this.commitMode());
+      syncProp(control, 'commitDebounceMs', this.commitDebounceMs());
+      syncProp(control, 'beforeChange', this.beforeChange());
+      syncProp(control, 'rejectMode', this.rejectMode());
+      syncProp(control, 'history', this.history());
+      syncProp(control, 'targets', this.targets());
+      syncProp(control, 'multiMode', this.multiMode());
+      syncProp(control, 'mixedValueDisplay', this.mixedValueDisplay());
+      syncProp(control, 'createMissing', this.createMissing());
+      syncProp(control, 'computed', this.computed());
+      syncProp(control, 'announceComputed', this.announceComputed());
+      syncProp(control, 'autoRefresh', this.autoRefresh());
+      syncProp(control, 'refreshIntervalMs', this.refreshIntervalMs());
+      syncProp(control, 'conflictPolicy', this.conflictPolicy());
+      syncProp(control, 'store', this.store());
+      syncProp(control, 'selector', this.selector());
+      syncProp(control, 'changeOrigin', this.changeOrigin());
+      syncProp(control, 'proxyMode', this.proxyMode());
+      syncProp(control, 'toRaw', this.toRaw());
+      syncProp(control, 'notifyVia', this.notifyVia());
+      syncProp(control, 'collections', this.collections());
+      syncProp(control, 'loadTimeoutMs', this.loadTimeoutMs());
+      syncProp(control, 'cycles', this.cycles());
+      syncProp(control, 'maxDepth', this.maxDepth());
+      syncProp(control, 'diagnostics', this.diagnostics());
     });
   }
 

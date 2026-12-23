@@ -1,10 +1,16 @@
 /** Adding, removing and moving the items of an array. */
 import { html, type TemplateResult } from 'lit';
 import { applyValue, resolveDescriptor } from '../property-commit.js';
+import { getRegion } from '../binding.js';
+import { createPublicPath } from '../object-path.js';
+import { formatName } from '../property-infer.js';
 import { getPath, createSnapshot, isEditableObject } from '../object-path.js';
 import { getRowId, getState } from '../grid-state.js';
 import type { PropertyRow } from '../property-rows.js';
-import type { WarPropertyDescriptor } from '../property-grid-types.js';
+import type {
+  WarPropertyArrayChange,
+  WarPropertyDescriptor,
+} from '../property-grid-types.js';
 import type { GridContext } from './grid.js';
 
 export { collectionStyles as styles } from '../collection-styles.js';
@@ -32,18 +38,38 @@ function createItem(
   return createBlank(list.at(-1));
 }
 
-/** Writes a new array and moves the focus to `focus` (an index, or the array). */
+type Operation = Pick<
+  WarPropertyArrayChange,
+  'type' | 'index' | 'to' | 'value'
+>;
+
+/**
+ * Writes a new array, moves the focus to `focus` (an index, or the array) and
+ * reports the operation.
+ */
 function applyList(
   context: GridContext,
   path: readonly string[],
   list: unknown[],
   focus: number,
+  operation: Operation,
 ): boolean {
-  const state = getState(context.host);
+  const { host } = context;
+  const state = getState(host);
   // Rows of items are known by position: their drafts and editors move.
   state.drafts.clear();
   state.nodes.clear();
-  if (!applyValue(context, path, list, 'user')) return false;
+  const report = () => {
+    const [target] = getState(host).targets;
+    host.onArrayChange?.({
+      ...operation,
+      path: createPublicPath(target, path),
+    });
+  };
+  const done = applyValue(context, path, list, 'user');
+  if (done === false) return false;
+  if (done === true) report();
+  else void done.then((written) => written && report());
   state.open.add(getRowId(path));
   state.active = state.pendingFocus = getRowId(
     focus < 0 ? path : [...path, String(focus)],
@@ -61,25 +87,35 @@ export function createListItem(
   context: GridContext,
   row: PropertyRow,
 ): boolean {
+  const options = context.host.arrays;
   if (row.type !== 'array' || !row.expandable || row.readOnly) return false;
+  if (options?.allowAdd === false) return false;
   const list = getList(context, row.path);
   const descriptor = resolveDescriptor(context.host.descriptors, row.path);
-  list.push(createItem(descriptor, list));
-  return applyList(context, row.path, list, list.length - 1);
+  const value = options?.itemFactory
+    ? options.itemFactory(row.path, list)
+    : createItem(descriptor, list);
+  const index = list.push(value) - 1;
+  return applyList(context, row.path, list, index, {
+    type: 'insert',
+    index,
+    value,
+  });
 }
 
 /** Removes an item from its array. */
 export function applyRemoval(context: GridContext, row: PropertyRow): boolean {
   if (!row.item || row.readOnly) return false;
+  if (context.host.arrays?.allowRemove === false) return false;
   const path = row.path.slice(0, -1);
   const list = getList(context, path);
-  list.splice(row.item.index, 1);
-  return applyList(
-    context,
-    path,
-    list,
-    Math.min(row.item.index, list.length - 1),
-  );
+  const { index } = row.item;
+  const [value] = list.splice(index, 1);
+  return applyList(context, path, list, Math.min(index, list.length - 1), {
+    type: 'remove',
+    index,
+    value,
+  });
 }
 
 /** Moves an item one place up or down. */
@@ -89,12 +125,19 @@ export function applyMove(
   by: -1 | 1,
 ): boolean {
   if (!row.item || row.readOnly) return false;
-  const to = row.item.index + by;
-  if (to < 0 || to >= row.item.length) return false;
+  if (context.host.arrays?.allowReorder === false) return false;
+  const { index, length } = row.item;
+  const to = index + by;
+  if (to < 0 || to >= length) return false;
   const path = row.path.slice(0, -1);
   const list = getList(context, path);
-  list.splice(to, 0, ...list.splice(row.item.index, 1));
-  return applyList(context, path, list, to);
+  list.splice(to, 0, ...list.splice(index, 1));
+  const operation = { type: 'move' as const, index, to, value: list[to] };
+  if (!applyList(context, path, list, to, operation)) return false;
+  getRegion(context.host).announce(
+    context.text('propertyGridMoved', { position: to + 1, count: length }),
+  );
+  return true;
 }
 
 interface Action {
@@ -104,14 +147,11 @@ interface Action {
   readonly run: () => void;
 }
 
-/** The add, move and remove buttons of a row. */
-export function renderActions(
-  context: GridContext,
-  row: PropertyRow,
-  tab: number,
-): TemplateResult[] {
+/** The buttons a row has: add to a list, or move and remove an item. */
+function getActions(context: GridContext, row: PropertyRow): Action[] {
   const actions: Action[] = [];
-  if (row.type === 'array' && row.expandable)
+  const allowed = context.host.arrays ?? {};
+  if (row.type === 'array' && row.expandable && allowed.allowAdd !== false)
     actions.push({
       message: 'propertyGridAdd',
       icon: '+',
@@ -119,28 +159,46 @@ export function renderActions(
     });
   if (row.item) {
     const { index, length } = row.item;
-    actions.push(
-      {
-        message: 'propertyGridMoveUp',
-        icon: '↑',
-        off: index === 0,
-        run: () => applyMove(context, row, -1),
-      },
-      {
-        message: 'propertyGridMoveDown',
-        icon: '↓',
-        off: index === length - 1,
-        run: () => applyMove(context, row, 1),
-      },
-      {
+    if (allowed.allowReorder !== false)
+      actions.push(
+        {
+          message: 'propertyGridMoveUp',
+          icon: '↑',
+          off: index === 0,
+          run: () => applyMove(context, row, -1),
+        },
+        {
+          message: 'propertyGridMoveDown',
+          icon: '↓',
+          off: index === length - 1,
+          run: () => applyMove(context, row, 1),
+        },
+      );
+    if (allowed.allowRemove !== false)
+      actions.push({
         message: 'propertyGridRemove',
         icon: '×',
         run: () => applyRemoval(context, row),
-      },
-    );
+      });
   }
+  return actions;
+}
+
+/** The add, move and remove buttons of a row. */
+export function renderActions(
+  context: GridContext,
+  row: PropertyRow,
+  tab: number,
+): TemplateResult[] {
+  const actions = getActions(context, row);
+  const label = row.item
+    ? context.text('propertyGridItemName', {
+        name: formatName(row.path.at(-2)!),
+        position: row.item.index + 1,
+      })
+    : row.label;
   return actions.map(({ message, icon, off, run }) => {
-    const name = context.text(message, { name: row.label });
+    const name = context.text(message, { name: label });
     return html`<button
       class="action"
       type="button"

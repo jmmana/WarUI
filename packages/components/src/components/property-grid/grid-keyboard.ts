@@ -2,8 +2,10 @@
 import { nextRovingIndex } from '../../controllers/roving-tabindex.js';
 import type { GridRow, PropertyRow } from './property-rows.js';
 import { getState } from './grid-state.js';
-import { applyDefault, applyHistory } from './property-commit.js';
-import { toggleRow } from './row-render.js';
+import { applyDefault, applyValue } from './property-commit.js';
+import { applyHistory, hasHistory } from './history.js';
+import { isLockedRow, toggleRow } from './row-render.js';
+import { getRegion } from './binding.js';
 import { getText } from './editor-render.js';
 import { loadOptional, type GridContext } from './features/grid.js';
 import type * as Collections from './features/collections.js';
@@ -54,12 +56,22 @@ function focusEditor(element: HTMLElement): boolean {
   return Boolean(editor);
 }
 
-function handleActivate({ context, row, element, event }: Press): void {
+/** Enters the editor, or says that the property is read-only. */
+function handleEdit({ context, row, element }: Press): void {
+  if (row.kind === 'property' && isLockedRow(context, row))
+    getRegion(context.host).announce(context.text('propertyGridReadOnly'));
+  else focusEditor(element);
+}
+
+function handleActivate(press: Press): void {
+  const { context, row, element, event } = press;
   if (row.kind === 'category') return toggleRow(context, row);
+  const action = element.querySelector<HTMLElement>('.link, [part="retry"]');
+  if (action) return action.click();
   if (row.expandable) return toggleRow(context, row);
   const box = element.querySelector<HTMLInputElement>('[type="checkbox"]');
   if (box && event.key === ' ') return box.click();
-  focusEditor(element);
+  handleEdit(press);
 }
 
 /** Delete removes an array item, or puts a changed property back. */
@@ -67,7 +79,7 @@ function handleDelete({ context, row }: Press): void {
   if (row.kind !== 'property' || context.host.readOnly) return;
   if (context.isDisabled || row.readOnly) return;
   if (row.item) void loadCollections(context)?.applyRemoval(context, row);
-  else if (row.changed) applyDefault(context, row.path);
+  else if (row.changed) void applyDefault(context, row.path);
 }
 
 function handleAdd({ context, row }: Press): void {
@@ -98,6 +110,7 @@ function handleTypeAhead(press: Press): boolean {
 /** Ctrl or Cmd with Z or Y. */
 function handleHistory({ context, event }: Press): boolean {
   if (!(event.ctrlKey || event.metaKey) || context.host.readOnly) return false;
+  if (!hasHistory(context.host)) return false;
   const key = event.key.toLowerCase();
   const redo = (key === 'z' && event.shiftKey) || key === 'y';
   if (key !== 'z' && !redo) return false;
@@ -122,7 +135,7 @@ function getTargetIndex({ rows, row, event }: Press): number {
 
 const actions: Record<string, (press: Press) => void> = {
   Enter: handleActivate,
-  F2: ({ element }) => void focusEditor(element),
+  F2: handleEdit,
   ' ': handleActivate,
   Delete: handleDelete,
   Backspace: handleDelete,
@@ -161,6 +174,10 @@ function handleEditorKey(press: Press): boolean {
   if (key === 'Escape') {
     const state = getState(context.host);
     state.drafts.delete(row.id);
+    state.typing = undefined;
+    const start = state.editing;
+    if (context.host.commitMode === 'input' && start?.id === row.id)
+      void applyValue(context, (row as PropertyRow).path, start.value, 'user');
     // Setting the value by code keeps `change` from firing on blur.
     if (input.matches('textarea, input:not([type=checkbox], [type=color])'))
       input.value = input.dataset.value ?? getText(row as PropertyRow);

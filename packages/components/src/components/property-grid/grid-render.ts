@@ -4,11 +4,17 @@ import { repeat } from 'lit/directives/repeat.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { createRows, type GridRow, type PropertyRow } from './property-rows.js';
 import { getState } from './grid-state.js';
+import { getRegion } from './binding.js';
+import { hasHistory } from './history.js';
+import { applyDiscard, applyPending } from './batch.js';
 import { renderCategory, renderRow } from './row-render.js';
 import { handleKeydown } from './grid-keyboard.js';
 import { renderSplitter } from './name-splitter.js';
 import { loadOptional, getErrors, type GridContext } from './features/grid.js';
 import type * as Toolbar from './features/toolbar.js';
+import type * as Diagnostics from './features/diagnostics.js';
+import { featureModule } from '../../base/features.js';
+import { devWarn } from '../../base/dev-warn.js';
 
 /** The name column width, between 20 and 75 percent. */
 export const getClampedWidth = (width: number): number =>
@@ -45,12 +51,35 @@ function getActiveRow(
   return rows.find((row) => row.id === id) ?? rows[0];
 }
 
-function setActive(context: GridContext, event: Event): void {
-  const row = (event.target as Element).closest<HTMLElement>('[data-row]');
+function setActive(
+  context: GridContext,
+  rows: readonly GridRow[],
+  event: Event,
+): void {
+  const from = event.target as Element;
+  const row = from.closest<HTMLElement>('[data-row]');
   const state = getState(context.host);
+  const found = rows.find((r) => r.id === row?.dataset.row);
+  // What `Escape` goes back to, and what outside changes are compared with.
+  if (found?.kind !== 'property') state.editing = undefined;
+  else if (state.editing?.id !== found.id) {
+    state.editing = { id: found.id, value: found.value };
+    state.seen = undefined;
+  }
   if (!row || state.active === row.dataset.row) return;
   state.active = row.dataset.row!;
   context.host.requestUpdate();
+}
+
+/** `label`, else what `aria-label` or `aria-labelledby` of the element name. */
+function getName(host: GridContext['host']): string {
+  const ids = host.getAttribute('aria-labelledby')?.split(/\s+/u) ?? [];
+  const root = host.getRootNode() as Document | ShadowRoot;
+  const named = ids
+    .map((id) => root.getElementById?.(id)?.textContent?.trim())
+    .filter(Boolean)
+    .join(' ');
+  return host.label || named || (host.getAttribute('aria-label') ?? '');
 }
 
 function renderGrid(
@@ -69,8 +98,15 @@ function renderGrid(
       <div
         part="grid"
         role="treegrid"
-        aria-label=${host.label || text('propertyGridLabel')}
-        @focusin=${(event: Event) => setActive(context, event)}
+        aria-label=${getName(host) || text('propertyGridLabel')}
+        aria-keyshortcuts=${
+          hasHistory(host)
+            ? 'Control+Z Control+Y Control+Shift+Z Meta+Z Meta+Shift+Z'
+            : nothing
+        }
+        @input=${(event: Event) => (getState(host).typing = event.composedPath()[0] as HTMLElement)}
+        @change=${() => (getState(host).typing = undefined)}
+        @focusin=${(event: Event) => setActive(context, rows, event)}
         @keydown=${(event: KeyboardEvent) => handleKeydown(context, rows, event)}
       >
         ${repeat(
@@ -87,8 +123,57 @@ function renderGrid(
   </div>`;
 }
 
+/** Says how many rows there are after `discovery` changed. */
+function emitDiscovery(context: GridContext, count: number): void {
+  const state = getState(context.host);
+  const next = context.host.discovery ?? null;
+  if (state.discovery === next) return;
+  // The first one is not news.
+  if (state.discovery !== undefined)
+    getRegion(context.host).announce(
+      context.text('propertyGridFields', { count }),
+    );
+  state.discovery = next;
+}
+
+/** Apply and Discard, while the commit mode is `manual`. */
+function renderPending(context: GridContext) {
+  if (context.host.commitMode !== 'manual') return nothing;
+  const off = !getState(context.host).pending.size;
+  return html`<div class="pending">
+    <button
+      type="button"
+      part="apply"
+      ?disabled=${off}
+      @click=${() => applyPending(context)}
+    >
+      ${context.text('propertyGridApply')}
+    </button>
+    <button
+      type="button"
+      part="discard"
+      ?disabled=${off}
+      @click=${() => applyDiscard(context)}
+    >
+      ${context.text('propertyGridDiscard')}
+    </button>
+  </div>`;
+}
+
 /** Renders the toolbar, the rows and the description panel. */
 export function render(host: unknown, context: GridContext): TemplateResult {
+  try {
+    return renderContent(context);
+  } catch (error) {
+    // A revoked or throwing proxy: nothing can be read.
+    devWarn(context.host.localName, String(error));
+    return html`<p part="error" role="alert">
+      ${context.text('propertyGridReadError')}
+    </p>`;
+  }
+}
+
+function renderContent(context: GridContext): TemplateResult {
   const state = getState(context.host);
   const rows = createRows({ ...context, state });
   const active = getActiveRow(rows, state.active);
@@ -99,6 +184,17 @@ export function render(host: unknown, context: GridContext): TemplateResult {
     ? loadOptional<typeof Toolbar>(context.host, 'toolbar')
     : undefined;
   reportValidity(context);
+  emitDiscovery(context, found);
+  if (context.host.diagnostics?.enabled)
+    loadOptional<typeof Diagnostics>(
+      context.host,
+      'diagnostics',
+    )?.handleInspection(context);
+  const { diagnostics } = context.host;
+  const overlay =
+    diagnostics?.enabled && diagnostics.overlay
+      ? featureModule<typeof Diagnostics>(context.host, 'diagnostics')
+      : undefined;
   return html`${toolbar?.renderToolbar(context, found) ?? nothing}
   ${
     rows.length
@@ -111,5 +207,6 @@ export function render(host: unknown, context: GridContext): TemplateResult {
           )}
         </p>`
   }
-  ${renderDescription(context, active)}`;
+  ${renderPending(context)}${renderDescription(context, active)}
+  ${overlay?.renderOverlay(context) ?? nothing}`;
 }

@@ -1,11 +1,12 @@
 import { html, type PropertyValues } from 'lit';
 import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 import { en } from '@warlockcode/warui-core/i18n/messages/property-grid';
-import { defineFeatures, loadFeature } from '../../base/features.js';
+import { defineFeatures, featureModule } from '../../base/features.js';
 import { closestAttribute, watchLocale } from '../../base/locale-watch.js';
 import { lookupMessage, registerMessages } from '../../base/messages.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
+import { PropertyGridOptions } from './property-grid-options.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
 import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
@@ -14,9 +15,7 @@ import { propertyGridStyles } from './property-grid-styles.js';
 import type {
   WarPropertyDescriptors,
   WarPropertyEditor,
-  WarPropertyError,
   WarPropertyGridView,
-  WarPropertyPath,
 } from './property-grid-types.js';
 
 registerMessages('propertyGrid', 'en', en);
@@ -49,18 +48,25 @@ export type * from './property-grid-types.js';
  * @fires {CustomEvent<{value: unknown, path: WarPropertyPath}>} war-value-change - A value changed; `value` is the new root (or the new `objects`).
  * @fires {CustomEvent<{nameWidth: number}>} war-name-width-change - The user resized the name column.
  */
-export class WarPropertyGrid extends WarElement {
+export class WarPropertyGrid extends PropertyGridOptions {
   static readonly formAssociated = true;
 
   static override styles = [WarElement.styles, propertyGridStyles];
 
   static override features = defineFeatures({
     grid: {
-      props: { value: undefined, objects: undefined },
+      props: {
+        value: undefined,
+        defaultValue: undefined,
+        objects: undefined,
+        targets: undefined,
+        store: undefined,
+      },
       load: () => import('./features/grid.js'),
     },
     editors: { props: {}, load: () => import('./features/editors.js') },
     collections: { props: {}, load: () => import('./features/collections.js') },
+    diagnostics: { props: {}, load: () => import('./features/diagnostics.js') },
     toolbar: {
       props: { toolbar: false },
       load: () => import('./features/toolbar.js'),
@@ -68,7 +74,7 @@ export class WarPropertyGrid extends WarElement {
   });
 
   static override properties = {
-    value: { attribute: false },
+    value: { attribute: false, hasChanged: () => true },
     objects: { attribute: false },
     descriptors: { attribute: false },
     editors: { attribute: false },
@@ -87,8 +93,6 @@ export class WarPropertyGrid extends WarElement {
     isFormDisabled: { state: true },
   };
 
-  /** The object to edit. */
-  declare value: object | undefined;
   /** Several objects edited at once; when set, `value` is not used. */
   declare objects: readonly object[] | undefined;
   declare descriptors: WarPropertyDescriptors | undefined;
@@ -103,14 +107,16 @@ export class WarPropertyGrid extends WarElement {
   /** Width of the name column, in percent. */
   declare nameWidth: number;
   declare hideDescription: boolean;
-  /** `copy` leaves the given object untouched; `mutate` writes into it. */
-  declare updateStrategy: 'copy' | 'mutate';
+  /**
+   * `copyOnWrite` (or `copy`, the default) leaves the given object untouched;
+   * `mutate` writes into it. A controlled grid always copies.
+   */
+  declare updateStrategy: 'copy' | 'copyOnWrite' | 'mutate';
   /** Accessible name of the grid. */
   declare label: string;
   declare name: string;
   declare disabled: boolean;
   declare readOnly: boolean;
-  declare protected hasFailed: boolean;
   declare protected isFormDisabled: boolean;
 
   // Optional call: DOM test environments without ElementInternals can still construct the class.
@@ -137,66 +143,16 @@ export class WarPropertyGrid extends WarElement {
     this.isFormDisabled = false;
   }
 
+  /** True once a frozen or sealed object was bound: it is copied, never written. */
+  get isFrozenAware(): boolean {
+    return (
+      featureModule<typeof Grid>(this, 'grid')?.isFrozenBound(this) ?? false
+    );
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
     this.disposables.add(watchLocale(this, () => this.requestUpdate()));
-  }
-
-  /** Writes one value, as `war-change` with source `api`. */
-  async setValue(
-    path: string | WarPropertyPath,
-    value: unknown,
-  ): Promise<boolean> {
-    return (
-      (await this.#loadGrid())?.setValue(this.#createContext(), path, value) ??
-      false
-    );
-  }
-
-  /** Restores the default (or given) value of one property, or of all. */
-  async reset(path?: string | WarPropertyPath): Promise<boolean> {
-    return (
-      (await this.#loadGrid())?.applyReset(this.#createContext(), path) ?? false
-    );
-  }
-
-  /** Takes back the last change. */
-  async undo(): Promise<boolean> {
-    return (
-      (await this.#loadGrid())?.applyStep(this.#createContext(), 'undo') ??
-      false
-    );
-  }
-
-  /** Applies again the last change that was taken back. */
-  async redo(): Promise<boolean> {
-    return (
-      (await this.#loadGrid())?.applyStep(this.#createContext(), 'redo') ??
-      false
-    );
-  }
-
-  /** Every invalid property, also the collapsed ones. */
-  async validate(): Promise<WarPropertyError[]> {
-    return (await this.#loadGrid())?.getErrors(this.#createContext()) ?? [];
-  }
-
-  /** Opens the way to a property and focuses its row. */
-  async focusProperty(path: string | WarPropertyPath): Promise<boolean> {
-    return (
-      (await this.#loadGrid())?.focusProperty(this.#createContext(), path) ??
-      false
-    );
-  }
-
-  /** Opens every category, object and array. */
-  async expandAll(): Promise<void> {
-    (await this.#loadGrid())?.setAllExpanded(this.#createContext(), true);
-  }
-
-  /** Closes every category, object and array. */
-  async collapseAll(): Promise<void> {
-    (await this.#loadGrid())?.setAllExpanded(this.#createContext(), false);
   }
 
   /** Form reset: every property goes back to the value the grid was given. */
@@ -208,16 +164,8 @@ export class WarPropertyGrid extends WarElement {
     this.isFormDisabled = disabled;
   }
 
-  /** Loads the grid code; a failure shows the retry message. */
-  async #loadGrid(): Promise<typeof Grid | undefined> {
-    this.hasFailed = false;
-    const grid = await loadFeature<typeof Grid>(this, 'grid');
-    this.hasFailed = !grid;
-    return grid;
-  }
-
   /** What the lazy code needs from the element. */
-  #createContext(): Grid.GridContext {
+  protected createContext(): Grid.GridContext {
     const locale = resolveLocale(
       WarUIConfig.get().locale,
       closestAttribute(this, 'lang'),
@@ -238,9 +186,14 @@ export class WarPropertyGrid extends WarElement {
     };
   }
 
+  /** The objects edited at once. */
+  #getList(): readonly object[] {
+    return (this.targets?.length ? this.targets : this.objects) ?? [];
+  }
+
   /** Submits the edited object (or objects) as JSON. */
   #updateFormValue(): void {
-    const value = this.objects ?? this.value;
+    const value = this.targets ?? this.objects ?? this.getValue();
     let text: string | null = null;
     try {
       if (value && !this.disabled && !this.isFormDisabled)
@@ -253,10 +206,14 @@ export class WarPropertyGrid extends WarElement {
 
   override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
+    this.heldValue ??= this.defaultValue;
     // Asked here too, so that a failed download shows Retry.
-    const given = changed.has('value') || changed.has('objects');
-    const needed = given && (this.value || this.objects?.length);
-    if (needed && !this.feature('grid')) void this.#loadGrid();
+    const given = 'value defaultValue objects targets store'
+      .split(' ')
+      .some((name) => changed.has(name));
+    const needed =
+      given && (this.store || this.getValue() || this.#getList().length);
+    if (needed && !this.feature('grid')) void this.loadGrid();
   }
 
   override updated(changed: PropertyValues): void {
@@ -266,19 +223,19 @@ export class WarPropertyGrid extends WarElement {
   }
 
   override render() {
-    if (!this.value && !this.objects?.length)
+    if (!this.store && !this.getValue() && !this.#getList().length)
       return html`<slot name="empty"
         ><p part="status">
-          ${this.#createContext().text('propertyGridEmpty')}
+          ${this.createContext().text('propertyGridEmpty')}
         </p></slot
       >`;
     if (this.feature('grid'))
-      return this.renderFeature('grid', this.#createContext());
-    const { text } = this.#createContext();
+      return this.renderFeature('grid', this.createContext());
+    const { text } = this.createContext();
     return this.hasFailed
       ? html`<div part="error" role="alert">
           ${text('propertyGridLoadError')}
-          <button part="retry" type="button" @click=${() => this.#loadGrid()}>
+          <button part="retry" type="button" @click=${() => this.loadGrid()}>
             ${text('propertyGridRetry')}
           </button>
         </div>`

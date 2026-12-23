@@ -36,7 +36,11 @@ describe('war-property-grid binding', () => {
       'Accent',
       'Created',
       'Notes',
+      'Skipped',
     ]);
+    const skipped = getRow(grid, 'skipped');
+    expect(skipped.textContent).toContain('Function');
+    expect(skipped.querySelector('input')).toBeNull();
     expect(getEditor(grid, 'title').type).toBe('text');
     expect(getEditor(grid, 'width').type).toBe('number');
     expect(getEditor(grid, 'visible').type).toBe('checkbox');
