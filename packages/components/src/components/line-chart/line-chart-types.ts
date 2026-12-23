@@ -287,5 +287,11 @@ export type Size = WarLineChartSize;
 
 export type {
   WarLineChartSeriesEmphasis,
+  WarLineChartCrosshair,
+  WarLineChartA11y,
+  WarLineChartDefaults,
+  WarLineChartPlot,
+  WarLineChartTheme,
+  WarLineChartLegend,
   WarLineChartBandPayload,
 } from './line-chart-fill-types.js';

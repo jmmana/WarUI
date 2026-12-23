@@ -61,11 +61,14 @@ describe('fills over missing values', () => {
   });
 
   it.each([
-    ['gap', 2],
-    ['connect', 1],
-    ['zero', 1],
-  ])('LINE-A04-F15 gives a range band the %s mode', async (missing, pieces) => {
-    const chart = await mount({ missing, band: { low: 'low', high: 'high' } });
+    ['gapMode break', { gapMode: 'break' }, 2],
+    ['gapMode connect', { gapMode: 'connect' }, 1],
+    ['gapMode zero', { gapMode: 'zero' }, 1],
+    ['missing connect', { missing: 'connect' }, 1],
+    // As 2.0.0 drew it: the bounds of a zeroed line are still missing.
+    ['missing zero', { missing: 'zero' }, 2],
+  ])('LINE-A04-F15 gives a band %s', async (_, mode, pieces) => {
+    const chart = await mount({ ...mode, band: { low: 'low', high: 'high' } });
     expect(measure(chart, 'path.band').pieces).toBe(pieces);
   });
 

@@ -53,6 +53,11 @@ function parseOutlines(d: string): Point[][] {
     });
 }
 
+/** The points one unbroken path draws, curves taken as short straight pieces. */
+export function getPathPoints(d: string): { x: number; y: number }[] {
+  return (parseOutlines(d)[0] ?? []).slice(0, -1).map(([x, y]) => ({ x, y }));
+}
+
 /** The lowest line a shape reaches. */
 function getFloor(d: string): number {
   return getExtent(

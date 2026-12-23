@@ -1,4 +1,10 @@
-import type { WarLineChartSeriesEmphasis } from './line-chart-fill-types.js';
+import type {
+  WarLineChartA11y,
+  WarLineChartCrosshair,
+  WarLineChartDefaults,
+  WarLineChartPlot,
+  WarLineChartSeriesEmphasis,
+} from './line-chart-fill-types.js';
 import type { LineMarkerPos } from './line-chart-marker-core.js';
 import type { LineShaped } from './line-chart-data.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
@@ -11,6 +17,9 @@ export interface LineChartInternals {
   dimmedIds: ReadonlySet<string> | undefined;
   emphasized: string | undefined;
   emphasis: WarLineChartSeriesEmphasis | undefined;
+  crosshair: WarLineChartCrosshair | undefined;
+  a11y: WarLineChartA11y | undefined;
+  defaults: WarLineChartDefaults | undefined;
   isDataPending: boolean;
   isPainted: boolean;
   failedParts: Set<string>;
@@ -31,7 +40,8 @@ export interface LineChartInternals {
   partLoads: Set<Promise<void>>;
   pending: unknown[] | undefined;
   pendingTimer: ReturnType<typeof setTimeout> | undefined;
-  plot: { left: number; top: number; width: number; height: number };
+  plot: WarLineChartPlot | undefined;
+  plotBox: { left: number; top: number; width: number; height: number };
   selectedKeys: ReadonlySet<string>;
   shaped: LineShaped | undefined;
   sourceState: {

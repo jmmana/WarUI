@@ -194,7 +194,7 @@ function createSeries(
       def.label ??
       (input.series.length ? input.seriesName(i + 1) : input.valueKey),
     visible: def.visible !== false && !input.hidden?.has(id),
-    isOff: def.visible === false,
+    def: def as ResolvedSeries['def'],
     curve: def.curve ?? input.curve,
     missing,
     markers: resolveMarkers(def, input, i),
@@ -208,10 +208,11 @@ function createSeries(
     axis: getSeriesAxis(def.axis),
     stack: resolveStack(def),
     area: def.area === true ? {} : def.area || undefined,
-    bands: def.band ? (Array.isArray(def.band) ? def.band : [def.band]) : [],
+    // `type` and `intervals` ask for the fill code, which reads their bands.
+    bands: [
+      def.band ?? def.intervals ?? (def.type === 'range' ? {} : []),
+    ].flat(),
     noLine: def.noLine === true,
-    linkedTo: def.linkedTo,
-    decimation: def.decimation,
     decimate: def.decimate,
     simplify: def.simplify ? (def.simplifyTolerance ?? 0.5) : undefined,
     unit: def.unit,
@@ -237,13 +238,22 @@ function getSeriesRows(
   return defs.map((def) => {
     const yField = def.yField ?? def.key ?? input.valueKey;
     const rows = def.data ?? input.data;
-    if (rows.length && !hasField(rows, yField))
+    const isRange = def.type === 'range';
+    if (rows.length && !isRange && !hasField(rows, yField))
       issues.push({
         code: 'missing-field',
         series: def.id ?? yField,
         message: `No record has the field "${yField}"`,
       });
-    return { def, yField, list: rowsOf(rows, def.xField ?? input.categoryKey) };
+    return {
+      def,
+      yField,
+      list: rowsOf(
+        rows,
+        // Own records of a range series are `{x, low, high}`.
+        def.xField ?? (isRange && def.data ? 'x' : input.categoryKey),
+      ),
+    };
   });
 }
 

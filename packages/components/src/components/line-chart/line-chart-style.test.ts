@@ -128,6 +128,12 @@ describe('line chart stroke options', () => {
       series: series({ dash: 'dashed', flow: { speed: 40 } }),
     });
     expect(attr(chart, 'style')).toContain('animation-duration:0.5s');
+    // The flow rules arrive with the `style` part.
+    expect(
+      all(chart, 'style')
+        .map((rules) => rules.textContent)
+        .join(''),
+    ).toContain('war-linechart-flow');
     (all(chart, '.flow-toggle')[0] as HTMLButtonElement).click();
     await chart.updateComplete;
     expect(chart.hasAttribute('data-flow-paused')).toBe(true);

@@ -85,7 +85,7 @@ export function resolvePlotBox(
   if (rot > 0) right = Math.max(right, getTurnedRoom(chart, reach, W - left));
   const pw = Math.max(10, W - left - right);
   const ph = Math.max(10, H - top - bottom);
-  chart.plot = { left, top, width: pw, height: ph };
+  chart.plotBox = { left, top, width: pw, height: ph };
   return { left, top, pw, ph };
 }
 

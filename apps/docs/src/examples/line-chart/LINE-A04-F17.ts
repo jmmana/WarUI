@@ -38,6 +38,9 @@ export default lineChartExample({
         ).detail;
         say(`${x}: ${Math.round(low)} to ${Math.round(high)}`);
       });
+      button(target, 'Toggle crosshair', () => {
+        chart.crosshair = { enabled: chart.crosshair?.enabled === false };
+      });
       button(target, 'Toggle interval rows', () => {
         const showIntervals = !chart.tooltip?.showIntervals;
         chart.tooltip = { ...chart.tooltip, showIntervals };

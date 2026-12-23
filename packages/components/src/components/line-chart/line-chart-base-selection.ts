@@ -63,7 +63,7 @@ export class LineChartSelectionBase extends LineChartSeriesApiBase {
 
   // ---- interaction ---------------------------------------------------------
 
-  private plot = { left: 0, top: 0, width: 0, height: 0 };
+  private plotBox = { left: 0, top: 0, width: 0, height: 0 };
 
   private handleMove = (event: PointerEvent): void =>
     handleMove(getLineChartHost(this), event);

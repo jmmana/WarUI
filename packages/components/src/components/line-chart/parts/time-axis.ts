@@ -228,7 +228,7 @@ export function createTimeScale(
 /** The category index nearest to a position within the plot. */
 export function getNearestIndex(chart: LineChartHost, x: number): number {
   const places = scales.get(chart)?.places ?? [];
-  const target = chart.plot.left + x;
+  const target = chart.plotBox.left + x;
   // The positions run one way, the other on a reversed axis.
   const way = places[0]! > places.at(-1)! ? -1 : 1;
   let low = 0;

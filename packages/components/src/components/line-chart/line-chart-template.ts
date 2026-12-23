@@ -90,7 +90,9 @@ export function render(chart: LineChartHost): TemplateResult {
       : nothing;
   const axis = getAxisPart(chart);
   const [under, over] = getGridLayers(chart, gridY, gridX);
-  const content = svg`${axis?.renderAxisUnder(scene)}${under}${axis?.renderAxisRules(scene)}${axes}${axis?.renderAxisOver(scene)}${fillsBelow}${lines}${fillsAbove}${over}${axis?.renderClampedMarks(scene)}${activeMarks}`;
+  // Under the grid, the grid lines cross the fills.
+  const low = chart.plot?.fillLayer === 'belowGrid';
+  const content = svg`${axis?.renderAxisUnder(scene)}${low ? fillsBelow : under}${axis?.renderAxisRules(scene)}${axes}${axis?.renderAxisOver(scene)}${low ? under : fillsBelow}${lines}${fillsAbove}${over}${axis?.renderClampedMarks(scene)}${activeMarks}`;
   return html`<div class="frame">
     ${keyed(chart.version, renderSvg(scene, content))}
     ${

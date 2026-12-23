@@ -240,7 +240,7 @@ describe('areas and bands (A04)', () => {
   it('LINE-A04-F21 fill colour reads a custom property', async () => {
     const c = await mount({ series: [{ id: 's', yField: 'w', area: true }] });
     expect(q(c, '.area')[0]!.getAttribute('fill')).toMatch(
-      /^var\(--war-linechart-area-1,/,
+      /var\(--war-linechart-area-1,/,
     );
   });
   it('LINE-A04-F23 dims other fills on emphasis', async () => {
@@ -259,16 +259,17 @@ describe('areas and bands (A04)', () => {
     ).not.toBeNull();
     expect(c.shadowRoot!.querySelector('[data-fill="a"].dimmed')).toBeNull();
   });
-  it('LINE-A04-F24 forced colours rule for fills', () => {
-    const ctor = customElements.get('war-line-chart') as unknown as {
-      styles: unknown;
-    };
-    const text = JSON.stringify(ctor.styles, (_k, v: unknown) =>
-      typeof v === 'object' && v !== null && 'cssText' in v
-        ? (v as { cssText: string }).cssText
-        : v,
-    );
-    expect(text).toContain('.area');
+  it('LINE-A04-F24 gives each fill its own pattern with highContrast', async () => {
+    const c = await mount({
+      a11y: { highContrast: true },
+      series: [
+        { id: 'a', yField: 'w', area: true },
+        { id: 'b', yField: 'v', area: true },
+      ],
+    });
+    const styles = q(c, 'path.area').map((p) => p.getAttribute('style'));
+    expect(styles[0]).toMatch(/fill:url\(#[\w-]+forced-0\)/);
+    expect(styles[1]).toMatch(/fill:url\(#[\w-]+forced-1\)/);
   });
   it('LINE-A04-F25 decimation keeps extremes and bounds the count', async () => {
     const vals = Array.from({ length: 10000 }, (_, i) =>

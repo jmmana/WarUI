@@ -214,7 +214,7 @@ export function getDomain(
   if (isAxisStyled(chart)) {
     const part = getLinePart(chart, 'axis');
     // The height of the last draw; none before the first.
-    const height = chart.plot.height || undefined;
+    const height = chart.plotBox.height || undefined;
     if (part) return part.getAxisDomain(values, y, count, chart, height);
     // No labels on the wrong scale while the code is on its way.
     if (isScalePending(chart)) return { min: 0, max: 1, step: 1, ticks: [] };

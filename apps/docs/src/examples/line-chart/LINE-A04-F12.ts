@@ -3,9 +3,10 @@ import { lineChartExample, monthly } from '../../lib/line-chart-example.js';
 export default lineChartExample({
   featureId: 'LINE-A04-F12',
   title: 'Fill between two series',
-  description: 'Fill from one line to another.',
+  description:
+    'Fill from one line to another. A hidden target series makes the fill fall back to the baseline.',
   expectedBehavior: 'The area between net and cost is filled.',
-  code: "  area: { between: 'cost' },",
+  code: "  area: { fillTo: 'cost' },",
   props: {
     data: monthly.map((r, i) => ({
       ...r,
@@ -19,7 +20,7 @@ export default lineChartExample({
         id: 'net',
         yField: 'net',
         name: 'Net',
-        area: { between: 'cost', opacity: 0.25 },
+        area: { fillTo: 'cost', opacity: 0.25 },
       },
       { id: 'cost', yField: 'cost', name: 'Cost' },
     ],

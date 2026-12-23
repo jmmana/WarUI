@@ -5,7 +5,7 @@ export default lineChartExample({
   title: 'Range band',
   description: 'Fill between a low and a high value.',
   expectedBehavior: 'A band surrounds the net line.',
-  code: "  band: { low: 'lo', high: 'hi' },",
+  code: "  type: 'range', lowKey: 'lo', highKey: 'hi',",
   props: {
     data: monthly.map((r, i) => ({
       ...r,
@@ -16,10 +16,11 @@ export default lineChartExample({
     })),
     series: [
       {
-        yField: 'net',
-        name: 'Net',
-        noLine: true,
-        band: { low: 'lo', high: 'hi' },
+        type: 'range',
+        name: 'Expected',
+        lowKey: 'lo',
+        highKey: 'hi',
+        band: { strokeLow: true, strokeHigh: true },
       },
     ],
     setup: (chart, target) => {},

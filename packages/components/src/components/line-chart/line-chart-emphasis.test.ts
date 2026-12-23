@@ -44,6 +44,7 @@ describe('fill emphasis', () => {
       dimOpacity: 0.1,
       activeOpacity: 0.8,
     });
+    const own = fill(chart, 'a').querySelector('path')!.style.fillOpacity;
     point(fill(chart, 'a').querySelector('path')!, 'pointermove');
     await chart.updateComplete;
     expect(fill(chart, 'b').style.opacity).toBe('0.1');
@@ -53,7 +54,7 @@ describe('fill emphasis', () => {
     point(fill(chart, 'a').querySelector('path')!, 'pointerout');
     await chart.updateComplete;
     expect(fill(chart, 'b').style.opacity).toBe('');
-    expect(fill(chart, 'a').querySelector('path')!.style.fillOpacity).toBe('');
+    expect(fill(chart, 'a').querySelector('path')!.style.fillOpacity).toBe(own);
     expect(focus).toEqual(['a', null]);
   });
 

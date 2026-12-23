@@ -5,10 +5,14 @@ export default lineChartExample({
   title: 'Fill range',
   description: 'Restrict the fill to part of the x axis.',
   expectedBehavior: 'Only the last four months are filled.',
-  code: '  area: { range: [8, 11] },',
+  code: "  area: { xRange: ['Sep', null] },",
   props: {
     series: [
-      { yField: 'net', name: 'Net', area: { range: [8, 11], opacity: 0.4 } },
+      {
+        yField: 'net',
+        name: 'Net',
+        area: { xRange: ['Sep', null], opacity: 0.4 },
+      },
     ],
     setup: (chart, target) => {},
   },
