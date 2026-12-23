@@ -192,7 +192,11 @@ export abstract class WarDateField extends WarDateFieldValidity {
     }
   }
 
-  #renderInput(field: DateFieldInput, invalid: boolean): TemplateResult {
+  /** One input of the closed field. */
+  protected renderInput(
+    field: DateFieldInput,
+    invalid: boolean,
+  ): TemplateResult {
     const draft = this.badDraft;
     const name =
       this.fields.length > 1 || !this.label ? field.label : this.label;
@@ -259,7 +263,7 @@ export abstract class WarDateField extends WarDateFieldValidity {
         >
           ${fields.map((field, index) => [
             index ? html`<span aria-hidden="true">–</span>` : nothing,
-            this.#renderInput(field, Boolean(problem)),
+            this.renderInput(field, Boolean(problem)),
           ])}
           <button
             part="toggle"

@@ -8,6 +8,7 @@ import {
 import { getTimeRefusal } from './time-limits.js';
 import { handleNow } from './time-now.js';
 import { TimeInput } from './time-input.js';
+import { TimeSegments } from './time-segments.js';
 import { renderTimePanel } from './time-panel-view.js';
 import { TimeSlots } from './time-slots.js';
 import { formatClock, formatShownValue, parseTypedValue } from './time-text.js';
@@ -21,13 +22,36 @@ export class TimeFieldController implements ReactiveController {
   /** What the live region says after the picker moved a time itself. */
   notice = '';
 
+  private readonly segments: TimeSegments;
+
   constructor(readonly host: WarDatePicker) {
     this.slots = new TimeSlots(host);
-    this.input = new TimeInput(host);
+    this.input = new TimeInput(host, () => {
+      this.notice = host.text('Unavailable');
+      host.requestUpdate();
+    });
+    this.segments = new TimeSegments(host);
   }
 
   hostUpdate(): void {
     this.slots.reset();
+    this.handleDateObject();
+  }
+
+  /** A `Date` given as value keeps its day; time mode shows and changes the time only. */
+  private handleDateObject(): void {
+    const given = this.host.value as unknown;
+    if (!(given instanceof Date)) return;
+    const seconds =
+      given.getHours() * 3600 + given.getMinutes() * 60 + given.getSeconds();
+    this.host.value = Number.isNaN(seconds)
+      ? ''
+      : formatJoinedValue(formatIsoDay(given), seconds, this.host.showSeconds);
+  }
+
+  /** The spin buttons that replace the input while `segmentEditing` is on. */
+  renderSegments(invalid: boolean): TemplateResult | undefined {
+    return this.host.segmentEditing ? this.segments.render(invalid) : undefined;
   }
 
   hostUpdated(): void {
@@ -116,6 +140,9 @@ export class TimeFieldController implements ReactiveController {
           at === undefined ? '' : formatJoinedValue('', at, host.showSeconds),
       });
     }
+    this.notice = value
+      ? host.text('TimeChosen', { value: this.formatValue(value) })
+      : '';
     const seconds = getValueSeconds(value);
     const refusal =
       seconds === undefined
@@ -127,11 +154,10 @@ export class TimeFieldController implements ReactiveController {
   /** A time chosen in a column; a date-time without a day takes today. */
   handleTimePick(seconds: number): void {
     const { host } = this;
-    const day =
-      host.mode === 'datetime'
-        ? getValueDay(host.value) || formatIsoDay(host.getNow?.() ?? new Date())
-        : '';
-    this.notice = '';
+    // Time mode keeps a day it was given; a date-time without one takes today.
+    let day = getValueDay(host.value);
+    if (!day && host.mode === 'datetime')
+      day = formatIsoDay(host.getNow?.() ?? new Date());
     host.commit(formatJoinedValue(day, seconds, host.showSeconds));
   }
 
@@ -148,13 +174,12 @@ export class TimeFieldController implements ReactiveController {
     else if (before !== undefined && policy === 'clear') next = undefined;
     else if (policy === 'clamp' && !this.slots.isFree(day, wanted))
       next = this.slots.getNearest(day, wanted);
-    this.notice = '';
     const adjusted = policy === 'clamp' && next !== wanted;
-    if (adjusted) this.notice = this.getAdjustedNotice(next);
     const from = formatJoinedValue(day, wanted, host.showSeconds);
     const value = formatJoinedValue(day, next, host.showSeconds);
-    if (host.commit(value) && adjusted)
-      host.handleTimeEvent('time-adjusted', { from, to: value });
+    if (!host.commit(value) || !adjusted) return;
+    this.notice = this.getAdjustedNotice(next);
+    host.handleTimeEvent('time-adjusted', { from, to: value });
   }
 
   private getAdjustedNotice(seconds: number | undefined): string {

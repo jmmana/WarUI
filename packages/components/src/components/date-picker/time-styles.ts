@@ -24,6 +24,16 @@ export const timeFieldStyles = css`
     display: block;
     font-size: var(--war-font-size-xs, 0.75rem);
   }
+  [part~='segments'] {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    padding-inline: var(--war-space-sm, 0.5rem);
+  }
+  [part='segment'] {
+    padding-inline: 0.0625rem;
+    font-variant-numeric: tabular-nums;
+  }
   [part='now'] {
     inline-size: 100%;
   }

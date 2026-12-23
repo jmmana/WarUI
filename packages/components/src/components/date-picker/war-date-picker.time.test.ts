@@ -132,7 +132,7 @@ describe('DATE-A07-F06 steps', () => {
       '18',
       '21',
     ]);
-    expect(getAll(el, '[aria-label="Minutes, 15"]')).toHaveLength(1);
+    expect(getAll(el, '[aria-label="Minutes, 15 minute steps"]')).toHaveLength(1);
     const last = getColumn(el, 'Minutes')[3]!;
     last.focus();
     await handlePress(el, last, 'ArrowDown');
@@ -158,21 +158,10 @@ describe('DATE-A07-F09 typed time', () => {
     expect(getInput(el).getAttribute('aria-invalid')).toBe('true');
     expect(seen).toEqual([['invalid', { reason: 'parse' }]]);
   });
-  it('keeps the period in use, uses parseTime and steps segments', async () => {
-    const el = await createPicker({
-      hourCycle: 'h12',
-      value: '19:45',
-      segmentEditing: true,
-      minuteStep: 5,
-    });
+  it('keeps the period in use and uses parseTime', async () => {
+    const el = await createPicker({ hourCycle: 'h12', value: '19:45' });
     await handleType(el, '8:00');
     expect(el.value).toBe('20:00');
-    getInput(el).setSelectionRange(3, 3);
-    await handlePress(el, getInput(el), 'ArrowUp');
-    expect(el.value).toBe('20:05');
-    getInput(el).setSelectionRange(0, 0);
-    await handlePress(el, getInput(el), 'ArrowDown');
-    expect(el.value).toBe('19:05');
     el.parseTime = (text) => (text === 'noon' ? '12:00' : undefined);
     await handleType(el, 'noon');
     expect(el.value).toBe('12:00');

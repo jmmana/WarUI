@@ -56,8 +56,8 @@ function renderColumn(
 }
 
 function getUnitLabel(view: View, key: string, step: number): string {
-  const name = view.time.host.text(key);
-  return step > 1 ? `${name}, ${step}` : name;
+  const { host } = view.time;
+  return step > 1 ? host.text(`Step${key}`, { step }) : host.text(key);
 }
 
 function renderHours(view: View): TemplateResult {
@@ -151,6 +151,7 @@ function renderNow(time: TimeFieldController): TemplateResult {
     type="button"
     part="now"
     title=${free ? nothing : host.disabledReason || host.text('Unavailable')}
+    aria-label=${host.nowLabel ? nothing : host.text('SetNow')}
     ?disabled=${!free || !host.isEditable}
     @click=${() => time.handleNowClick()}
   >
@@ -183,6 +184,13 @@ export function renderTimePanel(time: TimeFieldController): TemplateResult {
       ${periods ? renderPeriods(view) : nothing}
     </div>
     ${host.showNowButton ? renderNow(time) : nothing}
+    ${
+      host.minTime || host.maxTime
+        ? html`<p class="sr" id="time-bounds">
+            ${host.text('TimeBounds', { min: host.minTime || '00:00', max: host.maxTime || '23:59' })}
+          </p>`
+        : nothing
+    }
     <p class="sr" role="status">${time.notice}</p>
   </div>`;
 }

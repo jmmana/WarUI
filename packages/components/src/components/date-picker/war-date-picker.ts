@@ -1,3 +1,4 @@
+import type { TemplateResult } from 'lit';
 import {
   defineFeatures,
   getFeatureController,
@@ -182,6 +183,15 @@ export class WarDatePicker extends WarCalendarField {
           (date ? this.dateHint : (this.time?.formatHint() ?? '')),
       },
     ];
+  }
+
+  protected override renderInput(
+    field: DateFieldInput,
+    invalid: boolean,
+  ): TemplateResult {
+    const segments =
+      this.mode === 'date' ? undefined : this.time?.renderSegments(invalid);
+    return segments ?? super.renderInput(field, invalid);
   }
 
   protected override get popupLabel(): string {

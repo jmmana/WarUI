@@ -17,6 +17,8 @@ export interface TimePanelHost {
   t(key: string, fallback: string, values?: Record<string, string>): string;
   emit(name: string, detail: unknown): void;
   update(): void;
+  /** Typed digits named a choice that is disabled. */
+  handleBlockedMatch?(): void;
   options(): {
     typeaheadTimeout: number;
     pageSize: number;
