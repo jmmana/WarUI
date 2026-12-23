@@ -8,6 +8,7 @@ import {
   treeRow,
 } from './tree-grid-test-kit.js';
 import { treeContrastRatio, treeFormat } from './tree-a11y.js';
+import { loadRunner } from './tree-model-runner.js';
 import type { WarTreeGrid } from './war-tree-grid.js';
 
 type G = WarTreeGrid;
@@ -634,6 +635,8 @@ test('TREE-A11-F13 live announcements', async () => {
 });
 
 test('TREE-A11-F14 lazy loading feedback', async () => {
+  // A real import: fake timers cannot wait for it once the children resolve.
+  await loadRunner();
   vi.useFakeTimers();
   let resolve!: (v: unknown) => void;
   const el = await make(
