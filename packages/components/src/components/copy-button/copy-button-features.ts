@@ -2,6 +2,18 @@ import { defineFeatures } from '../../base/features.js';
 
 /** Optional copy button features, loaded when one of their properties is set; `copy-button/full` loads all. */
 export const COPY_BUTTON_FEATURES = defineFeatures({
+  confirm: {
+    props: { confirm: false },
+    load: () => import('./features/confirm.js'),
+  },
+  beforeCopy: {
+    props: { beforeCopy: undefined },
+    load: () => import('./features/before-copy.js'),
+  },
+  clear: {
+    props: { clearAfter: 0 },
+    load: () => import('./features/clear.js'),
+  },
   toast: {
     props: { toast: undefined },
     load: () => import('./features/toast.js'),

@@ -17,7 +17,7 @@ import { getActiveClock } from './copy-diagnostics-control.js';
 import { emitRecordedEvent } from './copy-feature-diagnostics.js';
 import { isEmpty } from './copy-accessibility-announce.js';
 import { emitInteraction, applyClearTimerCancel } from './copy-shortcut-clear.js';
-import { handleConfirmDismiss } from './copy-confirm-dialog.js';
+import type * as Confirm from './features/confirm.js';
 import { getCustomStates } from '../../functions/form/get-custom-states.js';
 
 /** Resets the button to its idle state. */
@@ -25,7 +25,7 @@ export function applyReset(
   host: CopyButtonHost,
   options: WarCopyResetOptions = {},
 ): void {
-  handleConfirmDismiss(host, false);
+  host.feature<typeof Confirm>('confirm')?.handleConfirmDismiss(host, false);
   applyFeedbackClear(host);
   if (options.cancelClear !== false) applyClearTimerCancel(host);
   if (options.count) host.count = 0;

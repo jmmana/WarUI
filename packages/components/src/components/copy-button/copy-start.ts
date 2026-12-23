@@ -2,20 +2,19 @@ import type { CopyButtonHost } from './copy-button-host.js';
 import type {
   WarCopyResult,
   WarCopyFormat,
-  WarCopySource,
-  WarCopyConfirmContext,
 } from './copy-button-types.js';
 import {
   CopyFailure,
   FORMATS,
-  isThenable,
   isPasswordField,
+  isThenable,
 } from './copy-button-constants.js';
 import type { WarCopyItem, WarCopyMask } from './copy-security.js';
 import { enumOr } from '../../base/variants.js';
-import { applyFeedbackClear, setFeedbackState, resolveItemOverride } from './copy-feedback-state.js';
 import { emitInteraction } from './copy-shortcut-clear.js';
-import { openConfirmDialog } from './copy-confirm-dialog.js';
+import { applyFeedbackClear, setFeedbackState, resolveItemOverride } from './copy-feedback-state.js';
+import { loadFeature } from '../../base/features.js';
+import type * as Confirm from './features/confirm.js';
 import { applyPlanWrite } from './copy-hooks.js';
 import { getFail } from './copy-outcome.js';
 
@@ -81,79 +80,30 @@ export function getActiveFormat(
 ): WarCopyFormat {
   return item?.format ? enumOr(item.format, FORMATS, host.format) : host.format;
 }
-type ConfirmItem = { item: WarCopyItem; key: string; index: number } | undefined;
-
-/** Emits the confirm interaction event shared by the confirm open, accept and cancel steps. */
-function emitConfirmStep(host: CopyButtonHost, ctx: WarCopyConfirmContext, fmt: WarCopyFormat, step: 'confirm-open' | 'confirm-accept' | 'confirm-cancel', itemOverride: ConfirmItem): void {
-  emitInteraction(host, {
-    action: step,
-    ...(step === 'confirm-cancel' ? { result: 'canceled', reason: 'canceled' } : {}),
-    format: fmt,
-    sensitive: ctx.sensitive,
-    itemId: itemOverride?.item.id,
-    trigger: host.activeTrigger,
-  });
+/** Returns what the confirmation code needs from the first load. */
+function getConfirmCore(): Confirm.ConfirmCore {
+  return { CopyFailure, isThenable, emitInteraction, applyPlanWrite, getFail, getActiveFormat, isSensitiveFor };
 }
 
-/** Records a canceled confirmation and returns the canceled failure result. */
-function getFailCanceledConfirm(host: CopyButtonHost, ctx: WarCopyConfirmContext, fmt: WarCopyFormat, itemOverride: ConfirmItem): WarCopyResult {
-  emitConfirmStep(host, ctx, fmt, 'confirm-cancel', itemOverride);
-  return getFail(host, new CopyFailure('canceled'), undefined, itemOverride);
-}
-
-/** Runs the copy after the confirm callback accepts, or fails as canceled when it declines. */
-function handleConfirmCallback(host: CopyButtonHost, confirmOpt: (ctx: WarCopyConfirmContext) => boolean | Promise<boolean>, itemOverride: ConfirmItem): Promise<WarCopyResult> {
-  const fmt = getActiveFormat(host, itemOverride?.item);
-  const src: WarCopySource = itemOverride ? 'item' : 'value';
-  const ctx: WarCopyConfirmContext = {
-    format: fmt,
-    source: src,
-    sensitive: isSensitiveFor(host, itemOverride?.item),
-    ...(itemOverride?.item.id ? { itemId: itemOverride.item.id } : {}),
-  };
-  emitConfirmStep(host, ctx, fmt, 'confirm-open', itemOverride);
-  let decision: boolean | Promise<boolean>;
-  try {
-    decision = confirmOpt(ctx);
-  } catch {
-    return Promise.resolve(getFailCanceledConfirm(host, ctx, fmt, itemOverride));
-  }
-  if (!isThenable(decision)) {
-    if (!decision) return Promise.resolve(getFailCanceledConfirm(host, ctx, fmt, itemOverride));
-    emitConfirmStep(host, ctx, fmt, 'confirm-accept', itemOverride);
-    return applyPlanWrite(host, itemOverride);
-  }
-  return Promise.resolve(decision)
-    .then((accepted) => {
-      if (host.disconnectedDuringWork || !accepted) return getFailCanceledConfirm(host, ctx, fmt, itemOverride);
-      emitConfirmStep(host, ctx, fmt, 'confirm-accept', itemOverride);
-      return applyPlanWrite(host, itemOverride);
-    })
-    .catch(() => getFailCanceledConfirm(host, ctx, fmt, itemOverride));
-}
-
-/** Executes run for WarCopyButton. */
+/** Runs the copy, behind the confirmation when `confirm` asks for one. */
 export function handleValue(
   host: CopyButtonHost,
   itemOverride?: { item: WarCopyItem; key: string; index: number },
 ): Promise<WarCopyResult> {
-  const confirmOpt = host.confirm;
-  if (typeof confirmOpt === 'function') return handleConfirmCallback(host, confirmOpt, itemOverride);
-
-  if (
-    confirmOpt === true ||
-    (typeof confirmOpt === 'string' && confirmOpt.trim().length > 0)
-  ) {
-    const prompt =
-      typeof confirmOpt === 'string' && confirmOpt.trim()
-        ? confirmOpt.trim()
-        : host.i18n.message('copyConfirmPrompt');
-    return openConfirmDialog(host, prompt, () =>
-      applyPlanWrite(host, itemOverride),
-    );
-  }
-
-  return applyPlanWrite(host, itemOverride);
+  const option = host.confirm;
+  const asks =
+    typeof option === 'function' ||
+    option === true ||
+    (typeof option === 'string' && option.trim().length > 0);
+  if (!asks) return applyPlanWrite(host, itemOverride);
+  const loaded = host.feature<typeof Confirm>('confirm');
+  if (loaded) return loaded.handleConfirm(getConfirmCore(), host, itemOverride);
+  // Never copy unconfirmed: if the code cannot load, the copy counts as canceled.
+  return loadFeature<typeof Confirm>(host, 'confirm').then((mod) =>
+    mod && !host.disconnectedDuringWork
+      ? mod.handleConfirm(getConfirmCore(), host, itemOverride)
+      : getFail(host, new CopyFailure('canceled'), undefined, itemOverride),
+  );
 }
 /** Executes isSensitive for WarCopyButton. */
 export function isSensitive(host: CopyButtonHost): boolean {

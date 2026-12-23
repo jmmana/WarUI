@@ -19,7 +19,7 @@ import { applyFeedbackClear, syncThemeAndDensity, syncCustomSheet, syncStates } 
 import { syncReveal, syncAdornment } from './copy-tooltip-adornment.js';
 import { applyPersistedHydration } from './copy-support-persistence.js';
 import { syncShortcut, applyClearTimerCancel } from './copy-shortcut-clear.js';
-import { handleConfirmDismiss } from './copy-confirm-dialog.js';
+import type * as Confirm from './features/confirm.js';
 
 /** Holds the click, focus, host events, connect, disconnect, diagnostics and update patching of the copy button. */
 export class CopyLifecycleBase extends CopyInternalStateBase {
@@ -149,7 +149,7 @@ export class CopyLifecycleBase extends CopyInternalStateBase {
     applyClearTimerCancel(getCopyButtonHost(this));
     for (const timer of this.itemTimers.values()) clearTimeout(timer);
     this.itemTimers.clear();
-    handleConfirmDismiss(getCopyButtonHost(this), false);
+    getCopyButtonHost(this).feature<typeof Confirm>('confirm')?.handleConfirmDismiss(getCopyButtonHost(this), false);
     applyFeedbackClear(getCopyButtonHost(this));
     this.controller?.abort();
     super.disconnectedCallback();
