@@ -96,6 +96,7 @@ type NativeElement = HTMLElement & {
   onMarkRejected?: ((detail: Record<string, unknown>) => void) | undefined;
   onMarkAdjusted?: ((detail: Record<string, unknown>) => void) | undefined;
   onMarkStateChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  answerWait?: number;
   value?: WarRichTextEditorNode | string | undefined;
   defaultValue?: WarRichTextEditorNode | string | undefined;
   placeholder?: string;
@@ -281,6 +282,7 @@ export const WarRichTextEditor = defineComponent({
         ((detail: Record<string, unknown>) => void) | undefined
       >,
     },
+    answerWait: Number,
     modelValue: {
       type: null as unknown as PropType<
         WarRichTextEditorNode | string | undefined
@@ -397,6 +399,7 @@ export const WarRichTextEditor = defineComponent({
         syncProp(node, 'onMarkRejected', props.onMarkRejected);
         syncProp(node, 'onMarkAdjusted', props.onMarkAdjusted);
         syncProp(node, 'onMarkStateChange', props.onMarkStateChange);
+        syncProp(node, 'answerWait', props.answerWait ?? 100);
         syncProp(node, 'value', props.modelValue);
         syncProp(node, 'defaultValue', props.defaultValue);
         syncProp(node, 'placeholder', props.placeholder);

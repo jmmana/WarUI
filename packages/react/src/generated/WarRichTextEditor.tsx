@@ -100,6 +100,7 @@ type NativeElement = HTMLElement & {
   onMarkRejected?: ((detail: Record<string, unknown>) => void) | undefined;
   onMarkAdjusted?: ((detail: Record<string, unknown>) => void) | undefined;
   onMarkStateChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  answerWait?: number;
   value?: WarRichTextEditorNode | string | undefined;
   defaultValue?: WarRichTextEditorNode | string | undefined;
   placeholder?: string;
@@ -174,6 +175,7 @@ export interface WarRichTextEditorProps extends Omit<
   | 'onMarkRejected'
   | 'onMarkAdjusted'
   | 'onMarkStateChange'
+  | 'answerWait'
   | 'value'
   | 'defaultValue'
   | 'placeholder'
@@ -280,6 +282,7 @@ export interface WarRichTextEditorProps extends Omit<
   onMarkRejected?: ((detail: Record<string, unknown>) => void) | undefined;
   onMarkAdjusted?: ((detail: Record<string, unknown>) => void) | undefined;
   onMarkStateChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  answerWait?: number;
   value?: WarRichTextEditorNode | string | undefined;
   defaultValue?: WarRichTextEditorNode | string | undefined;
   placeholder?: string;
@@ -368,6 +371,7 @@ export const WarRichTextEditor = forwardRef<
     onMarkRejected,
     onMarkAdjusted,
     onMarkStateChange,
+    answerWait,
     value,
     defaultValue,
     placeholder,
@@ -450,6 +454,7 @@ export const WarRichTextEditor = forwardRef<
     syncProp(node, 'onMarkRejected', onMarkRejected);
     syncProp(node, 'onMarkAdjusted', onMarkAdjusted);
     syncProp(node, 'onMarkStateChange', onMarkStateChange);
+    syncProp(node, 'answerWait', answerWait ?? 100);
     ownWrites.current.apply(node, 'value', value);
     syncProp(node, 'value', value);
     syncProp(node, 'defaultValue', defaultValue);

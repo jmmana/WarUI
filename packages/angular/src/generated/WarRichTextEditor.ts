@@ -111,6 +111,7 @@ type NativeElement = HTMLElement & {
   onMarkRejected?: ((detail: Record<string, unknown>) => void) | undefined;
   onMarkAdjusted?: ((detail: Record<string, unknown>) => void) | undefined;
   onMarkStateChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  answerWait?: number;
   value?: WarRichTextEditorNode | string | undefined;
   defaultValue?: WarRichTextEditorNode | string | undefined;
   placeholder?: string;
@@ -276,6 +277,7 @@ export class WarRichTextEditor implements ControlValueAccessor {
   readonly onMarkStateChange = input<
     ((detail: Record<string, unknown>) => void) | undefined
   >();
+  readonly answerWait = input<number>();
   readonly value = input<WarRichTextEditorNode | string | undefined>();
   readonly defaultValue = input<WarRichTextEditorNode | string | undefined>();
   readonly placeholder = input<string>();
@@ -377,6 +379,7 @@ export class WarRichTextEditor implements ControlValueAccessor {
       syncProp(control, 'onMarkRejected', this.onMarkRejected());
       syncProp(control, 'onMarkAdjusted', this.onMarkAdjusted());
       syncProp(control, 'onMarkStateChange', this.onMarkStateChange());
+      syncProp(control, 'answerWait', this.answerWait() ?? 100);
       syncProp(control, 'value', this.value() ?? this.formValue());
       syncProp(control, 'defaultValue', this.defaultValue());
       syncProp(control, 'placeholder', this.placeholder());
