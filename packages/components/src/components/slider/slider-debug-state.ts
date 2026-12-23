@@ -3,7 +3,7 @@ import { getEffectivePrecision, getEffectiveOrientation, getEffectiveStep } from
 import { isPendingStatus, getBounds } from './slider-option-getters.js';
 import { getEffectiveScale, getEffectiveType } from './slider-locale-props.js';
 import { getEffectiveAnimate } from './slider-reliability-ops.js';
-import { scaledValueToPercent } from './slider-model.js';
+import { scaledValueToPercent, type WarSliderDebugState } from './slider-model.js';
 import type { SliderHost } from './slider-host.js';
 import { getCurrentTime } from './slider-clock.js';
 
