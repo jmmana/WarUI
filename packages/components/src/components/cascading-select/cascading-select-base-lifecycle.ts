@@ -1,5 +1,5 @@
 import { getCascadingSelectInternals } from './cascading-select-internals.js';
-import { abortAll } from './cascading-select-loading.js';
+import { handleAbort } from './cascading-select-loading.js';
 import { getCascadingSelectHost } from './cascading-select-host.js';
 import { type PropertyValues } from 'lit';
 import { willUpdate, updated } from './cascading-select-lifecycle.js';
@@ -15,7 +15,7 @@ export class CascadingSelectLifecycleBase extends CascadingSelectStateBase {
     const internals = getCascadingSelectInternals(this);
     super.connectedCallback();
     internals.disposed = false;
-    this.disposables.add(() => abortAll(getCascadingSelectHost(this)));
+    this.disposables.add(() => handleAbort(getCascadingSelectHost(this)));
     if (getCascadingSelectHost(this).value === undefined && getCascadingSelectHost(this).defaultValue !== undefined)
       getCascadingSelectHost(this).value = getCascadingSelectHost(this).defaultValue;
   }

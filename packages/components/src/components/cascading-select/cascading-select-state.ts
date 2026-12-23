@@ -1,6 +1,7 @@
 import { cascadingSelectFormat, cascadingSelectFormatMessage, cascadingSelectParseOne, cascadingSelectPath, cascadingSelectPathText, cascadingSelectResult, type CascadingNode, type CascadingProblem, type CascadingTree } from './cascading-model.js';
 import { cascadingSelectResolveMessages, type CascadingMessages } from './cascading-messages.js';
 import type { CascadingChangeDetail } from './cascading-select-types.js';
+import { handleWithLoader } from './cascading-select-loader.js';
 import type { CascadingSelectHost } from './cascading-select-host.js';
 import { getCascadingSelectInternals } from './cascading-select-internals.js';
 import { lang, say } from './cascading-select-theme.js';
@@ -152,27 +153,13 @@ export function syncFromValue(host: CascadingSelectHost): void {
   internals.checked = keys;
   internals.pendingValue = pending.length > 0 ? pending : undefined;
   if (pending.length > 0 && host.resolveValue)
-    void resolvePending(host, pending);
+    handleWithLoader(host, (loader) => {
+      // A later value replaced this one while the code was arriving.
+      if (internals.pendingValue === pending && !internals.disposed)
+        void loader.resolvePending(host, pending);
+    });
   else if (pending.length > 0 && internals.tree.size > 0)
     host.emit('invalidvalue', { values: pending });
-}
-
-/** Executes resolvePending for WarCascadingSelect. */
-export async function resolvePending(host: CascadingSelectHost, pending: unknown[]): Promise<void> {
-  const internals = getCascadingSelectInternals(host);
-  for (const item of pending) {
-    try {
-      const path = await host.resolveValue!(item);
-      const node = await host.expandTo(path, false);
-      if (node) {
-        internals.checked.add(node.key);
-        host.emit('valueresolved', { value: item, path });
-      }
-    } catch (error) {
-      host.emit('loaderror', { node: undefined, error });
-    }
-  }
-  host.requestUpdate();
 }
 
 /** Executes currentValue for WarCascadingSelect. */

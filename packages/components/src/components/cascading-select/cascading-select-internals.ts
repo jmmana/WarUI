@@ -36,6 +36,8 @@ export interface CascadingSelectInternals {
   prefetchTimer: number | undefined;
   running: number;
   idle: (() => void)[];
+  /** Counts `handleAbort` calls, to drop work that waited for code. */
+  aborts: number;
   vertical: string;
   align: string;
   scroll: Map<number, number>;
@@ -101,6 +103,7 @@ function createCascadingSelectStatePart() {
 function createCascadingSelectRuntimeState(element: object) {
   return {
     idle: [],
+    aborts: 0,
     vertical: 'bottom',
     align: 'start',
     scroll: new Map<number, number>(),
