@@ -302,6 +302,45 @@ for (const [bundler, load] of [
       expect(errors).toEqual([]);
     });
 
+    test('nudges, draws a rectangle and walks with the keyboard', async ({
+      page,
+    }) => {
+      const errors = await open(page, app, {});
+      await expect(
+        designer(page).locator('.palette-item').first(),
+      ).toBeVisible();
+      const selection = () =>
+        designer(page).evaluate((node: Designer) => node.getSelection());
+      const focused = () =>
+        designer(page).evaluate((node: Designer) => node.focusedId);
+      await designer(page).evaluate((node: Designer) => {
+        node.options = { marquee: true, navigationMode: 'graph-order' };
+      });
+      const main = (await designer(page).locator('.main').boundingBox())!;
+      await page.mouse.move(main.x + 8, main.y + 60);
+      await page.mouse.down();
+      await page.mouse.move(main.x + main.width - 8, main.y + main.height - 8, {
+        steps: 5,
+      });
+      await page.mouse.up();
+      await expect
+        .poll(async () => (await selection()).length)
+        .toBeGreaterThan(1);
+      await designer(page).evaluate((node: Designer) => node.focus('a'));
+      await expect.poll(focused).toBe('a');
+      await page.keyboard.press('ArrowDown');
+      await expect.poll(focused).toBe('e');
+      await page.keyboard.press('Alt+ArrowRight');
+      await expect
+        .poll(() =>
+          designer(page).evaluate((node: Designer) =>
+            node.value.steps.every((step) => step.position !== undefined),
+          ),
+        )
+        .toBe(true);
+      expect(errors).toEqual([]);
+    });
+
     for (const feature of ['canvas', 'editing']) {
       test(`nothing moves while the ${feature} code is on its way`, async ({
         page,
