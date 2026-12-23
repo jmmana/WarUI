@@ -1,0 +1,30 @@
+import { css } from 'lit';
+
+/** The time columns and the Now button. */
+export const timeFieldStyles = css`
+  [part='time'] .columns {
+    display: flex;
+    gap: var(--war-space-xs, 0.25rem);
+    justify-content: center;
+  }
+  [part='time'] .column {
+    display: flex;
+    flex-direction: column;
+    max-block-size: 14rem;
+    overflow: auto;
+  }
+  [part='time'] .column button {
+    flex: none;
+  }
+  [part='time'] [aria-selected='true'] {
+    background: var(--war-color-primary);
+    color: var(--war-color-on-primary);
+  }
+  [part='option-reason'] {
+    display: block;
+    font-size: var(--war-font-size-xs, 0.75rem);
+  }
+  [part='now'] {
+    inline-size: 100%;
+  }
+`;

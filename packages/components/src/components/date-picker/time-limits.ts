@@ -1,0 +1,76 @@
+import {
+  isTimeInRange,
+  parseIsoTime,
+  toIsoTime,
+} from '@warlockcode/warui-core/datetime/plain-time';
+import { devWarn } from '../../base/dev-warn.js';
+import type { WarDatePicker } from './war-date-picker.js';
+
+export type TimeRefusal = 'minTime' | 'maxTime' | 'disabled';
+
+/** A step that divides its unit evenly; any other is refused with a warning. */
+export function getCheckedStep(step: number, size: number): number {
+  if (Number.isInteger(step) && step > 0 && size % step === 0) return step;
+  devWarn(
+    'war-date-picker',
+    `a step of ${step} does not divide ${size}; 1 is used`,
+  );
+  return 1;
+}
+
+/** The values of one unit on its step. */
+export function getStepValues(step: number, size: number): number[] {
+  const by = getCheckedStep(step, size);
+  return Array.from({ length: size / by }, (_, i) => i * by);
+}
+
+/** `HH:mm`, where `24:00` is the end of the day. */
+const parseBound = (text: string): number | undefined =>
+  text === '24:00' ? 86_400 : parseIsoTime(text);
+
+/** Why a time of a day cannot be chosen, if it cannot. */
+export function getTimeRefusal(
+  host: WarDatePicker,
+  day: string,
+  seconds: number,
+): TimeRefusal | undefined {
+  const min = parseIsoTime(host.minTime);
+  const max = parseIsoTime(host.maxTime);
+  if (!isTimeInRange(seconds, min, max))
+    return min !== undefined &&
+      seconds < min &&
+      (max === undefined || min <= max)
+      ? 'minTime'
+      : 'maxTime';
+  const inRange = host.disabledTimes.some(({ from, to }) => {
+    const start = parseBound(from);
+    const end = parseBound(to);
+    return (
+      start !== undefined &&
+      end !== undefined &&
+      seconds >= start &&
+      seconds < end
+    );
+  });
+  return inRange || isRefusedByCallback(host, day, seconds)
+    ? 'disabled'
+    : undefined;
+}
+
+function isRefusedByCallback(
+  host: WarDatePicker,
+  day: string,
+  seconds: number,
+): boolean {
+  if (!host.isTimeDisabled) return false;
+  const time = toIsoTime(seconds, host.showSeconds);
+  try {
+    return host.isTimeDisabled(
+      day ? `${day}T${time}` : time,
+      host.showSeconds ? 'second' : 'minute',
+    );
+  } catch (error) {
+    devWarn('war-date-picker', `isTimeDisabled threw: ${String(error)}`);
+    return false;
+  }
+}

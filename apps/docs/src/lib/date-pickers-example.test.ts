@@ -15,9 +15,18 @@ afterEach(() => {
 });
 
 describe('date and time picker examples', () => {
-  it('has six for each element', () => {
-    for (const tag of tags)
-      expect(own.filter((example) => example.element === tag)).toHaveLength(6);
+  const timeModeIds = [1, 2, 3, 6, 9, 13, 15, 16, 17, 22].map(
+    (n) => `DATE-A07-F${String(n).padStart(2, '0')}`,
+  );
+
+  it('has six basic ones for each element and one for each time mode function', () => {
+    for (const tag of tags) {
+      const ids = own.filter((e) => e.element === tag).map((e) => e.featureId);
+      expect(ids.filter((id) => !id.startsWith('DATE-A07-'))).toHaveLength(6);
+      expect(ids.filter((id) => id.startsWith('DATE-A07-')).sort()).toEqual(
+        tag === 'war-date-picker' ? timeModeIds : [],
+      );
+    }
   });
 
   for (const example of own)

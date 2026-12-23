@@ -13,6 +13,10 @@ export interface CalendarPopupParts {
   /** Spoken guidance under the calendar. */
   status?(): string;
   today(): void;
+  /** False hides the day grid and Today, for a popup that only picks a time. */
+  calendar?(): boolean;
+  /** Content after the calendar. */
+  end?(): TemplateResult | typeof nothing;
 }
 
 /** A dialog with a calendar and its footer. */
@@ -28,22 +32,28 @@ export class CalendarPopup extends DatePopupController {
         parts.prepare?.();
         this.view.reset(parts.initialDate());
       },
-      focus: (root) => this.view.focus(root),
+      focus: (root) => {
+        if (parts.calendar?.() !== false) this.view.focus(root);
+      },
     });
     this.view = new CalendarView(source);
+  }
+
+  private renderToday(): TemplateResult {
+    return html`<button
+      part="today"
+      type="button"
+      ?disabled=${this.source.isDisabled(todayIso())}
+      @click=${() => this.parts.today()}
+    >
+      ${this.source.host.text('Today')}
+    </button>`;
   }
 
   private renderFooter(): TemplateResult {
     const host = this.source.host;
     return html`<div part="footer">
-      <button
-        part="today"
-        type="button"
-        ?disabled=${this.source.isDisabled(todayIso())}
-        @click=${() => this.parts.today()}
-      >
-        ${host.text('Today')}
-      </button>
+      ${this.parts.calendar?.() === false ? nothing : this.renderToday()}
       <button
         part="clear"
         type="button"
@@ -54,7 +64,11 @@ export class CalendarPopup extends DatePopupController {
       >
         ${host.text('Clear')}
       </button>
-      <button part="close" type="button" @click=${() => host.setUserOpen(false)}>
+      <button
+        part="close"
+        type="button"
+        @click=${() => host.setUserOpen(false)}
+      >
         ${host.text('Close')}
       </button>
     </div>`;
@@ -62,16 +76,25 @@ export class CalendarPopup extends DatePopupController {
 
   render(): TemplateResult {
     const host = this.source.host;
-    return html`<dialog part="dialog" aria-label=${this.source.label} aria-describedby="help">
-      ${host.open
-        ? html`<div class="layout">
-              ${this.parts.aside?.() ?? nothing}
-              <div>${this.view.render()}</div>
-            </div>
-            <p class="status" part="status" role="status">${this.parts.status?.() ?? nothing}</p>
-            ${this.renderFooter()}
-            <p class="sr" id="help">${host.text('Help')}</p>`
-        : nothing}
+    return html`<dialog
+      part="dialog"
+      aria-label=${this.source.label}
+      aria-describedby="help"
+    >
+      ${
+        host.open
+          ? html`<div class="layout">
+                ${this.parts.aside?.() ?? nothing}
+                ${this.parts.calendar?.() === false ? nothing : html`<div>${this.view.render()}</div>`}
+                ${this.parts.end?.() ?? nothing}
+              </div>
+              <p class="status" part="status" role="status">
+                ${this.parts.status?.() ?? nothing}
+              </p>
+              ${this.renderFooter()}
+              <p class="sr" id="help">${host.text('Help')}</p>`
+          : nothing
+      }
     </dialog>`;
   }
 }

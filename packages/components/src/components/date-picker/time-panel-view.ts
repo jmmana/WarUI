@@ -1,0 +1,188 @@
+import { html, nothing, type TemplateResult } from 'lit';
+import {
+  renderTimeColumn,
+  type TimeColumnOption,
+} from '../../date-fields/time-column.js';
+import {
+  formatTwoDigits,
+  getShownHour,
+  getValueDay,
+  getValueSeconds,
+  isTwelveHour,
+} from './time-clock.js';
+import { getNowTarget } from './time-now.js';
+import { getHourCycle, getPeriodLabels } from './time-text.js';
+import type { TimeFieldController } from './time-field-controller.js';
+
+/** What the columns are drawn from. */
+interface View {
+  time: TimeFieldController;
+  day: string;
+  chosen: number | undefined;
+  /** The hour minutes and seconds belong to. */
+  hour: number;
+}
+
+function getOption(
+  view: View,
+  label: string,
+  selected: boolean,
+  at: number | undefined,
+): TimeColumnOption {
+  const { host } = view.time;
+  return {
+    label,
+    selected,
+    disabled: at === undefined || !host.isEditable,
+    reason:
+      at === undefined && host.disabledReason
+        ? html` <small part="option-reason">${host.disabledReason}</small>`
+        : nothing,
+    pick: () => {
+      if (at !== undefined) view.time.handleTimePick(at);
+    },
+  };
+}
+
+function renderColumn(
+  view: View,
+  label: string,
+  options: TimeColumnOption[],
+): TemplateResult {
+  const shown = view.time.host.hideDisabled
+    ? options.filter((o) => !o.disabled)
+    : options;
+  return renderTimeColumn(label, shown);
+}
+
+function getUnitLabel(view: View, key: string, step: number): string {
+  const name = view.time.host.text(key);
+  return step > 1 ? `${name}, ${step}` : name;
+}
+
+function renderHours(view: View): TemplateResult {
+  const { time, day, chosen, hour } = view;
+  const cycle = getHourCycle(time.host);
+  const minute =
+    chosen === undefined ? undefined : Math.floor(chosen / 60) % 60;
+  const second = chosen === undefined ? undefined : chosen % 60;
+  let hours = time.slots.getHours();
+  if (isTwelveHour(cycle)) hours = hours.filter((h) => h >= 12 === hour >= 12);
+  if (cycle === 'h24') hours = [...hours.slice(1), hours[0]!];
+  const options = hours.map((h) =>
+    getOption(
+      view,
+      formatTwoDigits(getShownHour(h, cycle)),
+      chosen !== undefined && h === hour,
+      time.slots.getFreeInHour(day, h, minute, second),
+    ),
+  );
+  return renderColumn(
+    view,
+    getUnitLabel(view, 'Hours', time.host.hourStep),
+    options,
+  );
+}
+
+function renderMinutes(view: View): TemplateResult {
+  const { time, day, chosen, hour } = view;
+  const minute =
+    chosen === undefined ? undefined : Math.floor(chosen / 60) % 60;
+  const options = time.slots.getMinutes().map((m) => {
+    const at = time.slots
+      .getSeconds()
+      .map((s) => hour * 3600 + m * 60 + s)
+      .find((value) => time.slots.isFree(day, value));
+    return getOption(view, formatTwoDigits(m), m === minute, at);
+  });
+  return renderColumn(
+    view,
+    getUnitLabel(view, 'Minutes', time.host.minuteStep),
+    options,
+  );
+}
+
+function renderSeconds(view: View): TemplateResult {
+  const { time, day, chosen, hour } = view;
+  const base = hour * 3600 + (Math.floor((chosen ?? 0) / 60) % 60) * 60;
+  const options = time.slots.getSeconds().map((s) => {
+    const at = time.slots.isFree(day, base + s) ? base + s : undefined;
+    return getOption(
+      view,
+      formatTwoDigits(s),
+      chosen !== undefined && s === chosen % 60,
+      at,
+    );
+  });
+  return renderColumn(
+    view,
+    getUnitLabel(view, 'Seconds', time.host.secondStep),
+    options,
+  );
+}
+
+/** AM and PM; a period whose same time is taken cannot be chosen. */
+function renderPeriods(view: View): TemplateResult {
+  const { time, day, chosen, hour } = view;
+  const labels = getPeriodLabels(time.host);
+  const options = [false, true].map((pm) => {
+    const to = (hour % 12) + (pm ? 12 : 0);
+    const same = chosen === undefined ? undefined : to * 3600 + (chosen % 3600);
+    const at =
+      same === undefined
+        ? time.slots.getFreeInHour(day, to)
+        : time.slots.isFree(day, same)
+          ? same
+          : undefined;
+    return getOption(
+      view,
+      pm ? labels.pm : labels.am,
+      chosen !== undefined && pm === hour >= 12,
+      at,
+    );
+  });
+  return renderTimeColumn(time.host.text('DayPeriod'), options);
+}
+
+function renderNow(time: TimeFieldController): TemplateResult {
+  const { host } = time;
+  const free = getNowTarget(time) !== undefined;
+  return html`<button
+    type="button"
+    part="now"
+    title=${free ? nothing : host.disabledReason || host.text('Unavailable')}
+    ?disabled=${!free || !host.isEditable}
+    @click=${() => time.handleNowClick()}
+  >
+    ${host.nowLabel || host.text('Now')}
+  </button>`;
+}
+
+/** The columns of hours, minutes, seconds and day periods, with the Now button. */
+export function renderTimePanel(time: TimeFieldController): TemplateResult {
+  const { host } = time;
+  const chosen = getValueSeconds(host.value);
+  const day = host.mode === 'datetime' ? getValueDay(host.value) : '';
+  const first =
+    time.slots
+      .getHours()
+      .find((h) => time.slots.getFreeInHour(day, h) !== undefined) ?? 0;
+  const view: View = {
+    time,
+    day,
+    chosen,
+    hour: chosen === undefined ? first : Math.floor(chosen / 3600),
+  };
+  const periods = isTwelveHour(getHourCycle(host)) && host.showMeridiem;
+  return html`<div part="time">
+    <div
+      class="columns"
+      @keydown=${(event: KeyboardEvent) => time.input.handleColumnKey(event)}
+    >
+      ${renderHours(view)}${renderMinutes(view)}${host.showSeconds ? renderSeconds(view) : nothing}
+      ${periods ? renderPeriods(view) : nothing}
+    </div>
+    ${host.showNowButton ? renderNow(time) : nothing}
+    <p class="sr" role="status">${time.notice}</p>
+  </div>`;
+}

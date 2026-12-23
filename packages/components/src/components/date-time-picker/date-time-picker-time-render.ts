@@ -1,14 +1,23 @@
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { html, nothing } from 'lit';
+import { renderTimeColumn } from '../../date-fields/time-column.js';
 import type { WarDateTimePickerTimeUnit } from './constraints.js';
 import type { WarDateTimePickerTimeView } from './time-panel.js';
-import { handleBlockedReason, handleTimeBlocked } from './date-time-picker-time-limits.js';
+import {
+  handleBlockedReason,
+  handleTimeBlocked,
+} from './date-time-picker-time-limits.js';
 import { getFormatLocale } from './date-time-picker-locale.js';
 import { renderTimeView } from './date-time-picker-time-slots.js';
 import { handleEffectiveTimeViews } from './date-time-picker-time-panel.js';
 
 /** Executes columnText for WarDateTimePicker. */
-export function handleColumnText(host: DateTimePickerHost, unit: 'hour' | 'minute', value: number, fallback: string,): string {
+export function handleColumnText(
+  host: DateTimePickerHost,
+  unit: 'hour' | 'minute',
+  value: number,
+  fallback: string,
+): string {
   const h12 = host.hourCycle === 'h12' && unit === 'hour';
   const at =
     unit === 'hour'
@@ -59,7 +68,13 @@ export function renderTime(host: DateTimePickerHost) {
 }
 
 /** Executes column for WarDateTimePicker. */
-export function handleColumn(host: DateTimePickerHost, label: string, items: { label: string; value: number; selected: boolean }[], pick: (value: number) => void, unit?: WarDateTimePickerTimeUnit,) {
+export function handleColumn(
+  host: DateTimePickerHost,
+  label: string,
+  items: { label: string; value: number; selected: boolean }[],
+  pick: (value: number) => void,
+  unit?: WarDateTimePickerTimeUnit,
+) {
   const mode = host.disabledOptionMode ?? 'disable';
   const blocked = (value: number): boolean =>
     host.locked || handleTimeBlocked(host, unit, value);
@@ -78,28 +93,22 @@ export function handleColumn(host: DateTimePickerHost, label: string, items: { l
         >${host.emptyListMessage ?? host.getUi('noOptions', 'No times available')}</span
       >
     </div>`;
-  return html`<div role="listbox" class="column" aria-label=${label}>
-    ${shown.map(
-      (item) =>
-        html`<button
-          type="button"
-          role="option"
-          aria-selected=${item.selected ? 'true' : 'false'}
-          ?data-selected=${item.selected}
-          ?disabled=${blocked(item.value)}
-          @click=${() => {
-            pick(item.value);
-          }}
-        >
-          ${item.label}${
-            mode === 'disable-with-reason' &&
-            handleTimeBlocked(host, unit, item.value)
-              ? html` <small part="option-reason"
-                  >${handleBlockedReason(host, unit, item.value)}</small
-                >`
-              : nothing
-          }
-        </button>`,
-    )}
-  </div>`;
+  return renderTimeColumn(
+    label,
+    shown.map((item) => ({
+      label: item.label,
+      selected: item.selected,
+      disabled: blocked(item.value),
+      reason:
+        mode === 'disable-with-reason' &&
+        handleTimeBlocked(host, unit, item.value)
+          ? html` <small part="option-reason"
+              >${handleBlockedReason(host, unit, item.value)}</small
+            >`
+          : nothing,
+      pick: () => {
+        pick(item.value);
+      },
+    })),
+  );
 }
