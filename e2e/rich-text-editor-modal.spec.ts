@@ -85,6 +85,17 @@ test('the selection made with Ctrl or Cmd+A stays after the screen catches up', 
   await expect.poll(() => html(page)).toBe('<p>New</p>');
 });
 
+test('a part selected by the user after Ctrl or Cmd+A is what typing replaces', async ({ page }) => {
+  await page.goto(URL);
+  const { surface } = await openEditor(page);
+  await surface.click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Shift+ArrowRight');
+  await page.keyboard.type('X');
+  await expect.poll(() => html(page)).toBe('<p>Xcope</p>');
+});
+
 test('the editor still follows the caret after it is moved in the page', async ({ page }) => {
   await page.goto(URL);
   await page.evaluate(() => document.body.append(document.querySelector('war-rich-text-editor')!));

@@ -24,7 +24,8 @@ import { runEditorCommand } from './rte-editor-values.js';
  * caret one task later, and a key pressed first would act at the old place.
  */
 function syncCaretBeforeInput(host: RichTextEditorHost): void {
-  if (host.core.state.selection.type === 'text') syncModelFromDom(host);
+  const { type } = host.core.state.selection;
+  if (type === 'text' || type === 'all') syncModelFromDom(host);
 }
 
 /** Handles handleBeforeInput for WarRichTextEditor. */

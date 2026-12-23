@@ -15,6 +15,7 @@ import '../../base/features.js';
 import { type RichTextEditorHost } from './rte-editor-host.js';
 import { getRichTextEditorInternals } from './rte-editor-internals.js';
 import './rte-editor-document.js';
+import { getSurfaceSelection, type SurfaceSelection } from './rte-read-selection.js';
 import './rte-editor-selection.js';
 
 /** Executes renderEditorView for WarRichTextEditor. */
@@ -95,7 +96,7 @@ export function applyDomSelection(host: RichTextEditorHost): void {
 }
 
 /** True while the screen selection still covers everything the surface holds. */
-function isWholeSurface(selection: Selection, surface: HTMLElement): boolean {
+function isWholeSurface(selection: SurfaceSelection, surface: HTMLElement): boolean {
   return (
     selection.anchorNode === surface &&
     selection.focusNode === surface &&
@@ -110,12 +111,8 @@ export function syncModelFromDom(host: RichTextEditorHost): void {
   const surface = internals.surface;
   const core = internals.core;
   if (!surface || !core || internals.syncing || core.isComposing) return;
-  const rootNode = host.renderRoot as ShadowRoot;
-  const sel =
-    (
-      rootNode as unknown as { getSelection?: () => Selection | null }
-    ).getSelection?.() ?? host.ownerDocument.getSelection?.();
-  if (!sel || !sel.anchorNode || !sel.focusNode) return;
+  const sel = getSurfaceSelection(host.renderRoot as ShadowRoot);
+  if (!sel) return;
   if (!surface.contains(sel.anchorNode) || !surface.contains(sel.focusNode))
     return;
   if (core.state.selection.type === 'all' && isWholeSurface(sel, surface)) return;
