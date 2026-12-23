@@ -27,6 +27,10 @@ export class DateTimePickerValuePropertiesBase extends DateTimePickerInputFocusB
     adapter: { attribute: false },
     parseValue: { attribute: false },
     valueFormat: { attribute: 'value-format' },
+    emitPartialRange: {
+      attribute: 'emit-partial-range',
+      converter: (value: string | null) => value !== 'false',
+    },
     openOnFocus: { type: Boolean, attribute: 'open-on-focus' },
     mask: { type: Boolean },
     lenient: { type: Boolean },
@@ -132,6 +136,8 @@ export class DateTimePickerValuePropertiesBase extends DateTimePickerInputFocusB
 
   /** Token pattern for string values, for example `dd.MM.yyyy`. Day mode only. */
   declare valueFormat: string | undefined;
+  /** `false` keeps a range with only a start out of events and output; default `true`. */
+  declare emitPartialRange: boolean | undefined;
 
   /** Opens the popup when the input takes the focus. */
   declare openOnFocus: boolean | undefined;
