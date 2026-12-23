@@ -3,6 +3,7 @@
 import '@warlockcode/warui/components/pin-input/war-pin-input';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import { createOwnWrites } from '../own-writes.js';
+import { createTypedWrites, type TypedWrites } from '../typed-writes.js';
 import {
   createElement,
   forwardRef,
@@ -451,6 +452,13 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
   ) {
     const element = useRef<NativeElement>(null);
     const ownWrites = useRef(createOwnWrites());
+    const typed = useRef<TypedWrites>(undefined);
+    typed.current ??= createTypedWrites((held) => {
+      const node = element.current;
+      if (!node) return;
+      ownWrites.current.restore(node, 'value', held);
+      node.value = held;
+    });
     useImperativeHandle(ref, () => element.current as NativeElement, []);
 
     useLayoutEffect(() => {
@@ -536,8 +544,10 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
       syncProp(node, 'revealed', revealed);
       syncProp(node, 'label', label);
       syncProp(node, 'name', name);
-      ownWrites.current.apply(node, 'value', value);
-      syncProp(node, 'value', value);
+      if (typed.current!.accept(value)) {
+        ownWrites.current.apply(node, 'value', value);
+        syncProp(node, 'value', value);
+      }
       syncProp(node, 'required', required);
       syncProp(node, 'disabled', disabled);
       syncProp(node, 'readonly', readonly);
@@ -567,11 +577,11 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
       node.addEventListener('war-alternative', handleonAlternative);
       const handleonChange = (event: Event) => {
         if (ownWrites.current.isEcho(event)) return;
+        typed.current!.send(
+          (event as CustomEvent<{ value: string }>).detail.value,
+        );
         onChange?.(event as CustomEvent<{ value: string }>);
-        if (value !== undefined) {
-          ownWrites.current.restore(node, 'value', value);
-          node.value = value;
-        }
+        typed.current!.listen();
       };
       node.addEventListener('war-change', handleonChange);
       const handleonComplete = (event: Event) => {
