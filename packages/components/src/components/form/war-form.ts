@@ -1,6 +1,5 @@
 import { css, html, nothing } from 'lit';
 import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
-import { en } from '@warlockcode/warui-core/i18n/messages/form';
 import { defineFeatures, loadFeature } from '../../base/features.js';
 import { closestAttribute } from '../../base/locale-watch.js';
 import { lookupMessage, registerMessages } from '../../base/messages.js';
@@ -27,7 +26,11 @@ import type {
   WarFormSchema,
 } from './form-types.js';
 
-registerMessages('form', 'en', en);
+// Only what shows when the form code cannot load; the rest comes with that code.
+registerMessages('form', 'en', {
+  formLoadError: 'Form checks could not be loaded.',
+  formRetry: 'Retry',
+});
 
 export type * from './form-types.js';
 export type { WarFormMessages };
