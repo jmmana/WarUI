@@ -56,8 +56,11 @@ export function syncChipGroupChips(host: WarChipGroupHost): void {
 
 /** Adopts chips that were marked `selected` in markup as the value. */
 export function applyChipGroupPreset(host: WarChipGroupHost): void {
+  // Chips drawn from data take their selection from `value`: one that is about
+  // to be removed must not put its value back.
+  const drawn = new Set<WarChip>([...host.itemChips, ...host.recentChips]);
   const preset = host.chips
-    .filter((chip) => chip.selected)
+    .filter((chip) => chip.selected && !drawn.has(chip))
     .map((chip) => chip.resolvedValue);
   if (preset.length > 0) host.value = resolveChipGroupValue(host, preset);
 }
