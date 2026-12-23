@@ -5,11 +5,19 @@ import { defineFormMethods } from './form-methods.js';
 import { EMPTY_STATE, readFormValue } from './form-lookup.js';
 import type { FormController } from './form-controller.js';
 import type {
+  FieldPath,
+  FieldPathValue,
+  Untyped,
+} from './form-path-types.js';
+import type {
   WarFormArrayOptions,
   WarFormFieldOptions,
   WarFormFieldSubscription,
   WarFormPath,
+  WarFormFocusOptions,
   WarFormRegistration,
+  WarFormRegistryEntry,
+  WarFormRenameOptions,
   WarFormSubscribeFieldOptions,
   WarFormWatchOptions,
 } from './form-option-types.js';
@@ -29,7 +37,7 @@ import type {
   WarFormValues,
 } from './form-types.js';
 
-export abstract class WarFormApi extends WarElement {
+export abstract class WarFormApi<TValues = Untyped> extends WarElement {
   /**
    * Starting values; dirty state and `reset()` compare with them. A field with
    * none keeps its own empty default: `''` for text, `false` for a checkbox,
@@ -116,9 +124,9 @@ export abstract class WarFormApi extends WarElement {
   declare isFieldTouched: (path: string) => boolean;
   declare setTouched: (path: string, isTouched?: boolean) => Promise<void>;
   /** Writes one value by path; `true` or `markTouched` also marks the field touched. */
-  declare setValue: (
-    path: WarFormPath,
-    value: unknown,
+  declare setValue: <P extends FieldPath<TValues>>(
+    path: P | readonly string[],
+    value: FieldPathValue<TValues, P>,
     options?: boolean | WarFormSetOptions,
   ) => Promise<void>;
   /** Empties a field, or all below a path, by type: `''`, false, null, `[]`. */
@@ -185,11 +193,7 @@ export abstract class WarFormApi extends WarElement {
     return engine.getValues();
   }
 
-  /**
-   * `subscribe(listener, options)` hears each change of the state, and
-   * `subscribe(select, listener, isSame)` only of what `select` takes from it.
-   * Both return how to stop.
-   */
+  /** Hears each change, or only of what `select` takes; returns how to stop. */
   declare subscribe: {
     (listener: WarFormListener, options?: WarFormSubscribeOptions): () => void;
     <T>(
@@ -207,15 +211,31 @@ export abstract class WarFormApi extends WarElement {
     ) => void,
     options?: WarFormSubscribeFieldOptions,
   ) => () => void;
-  /**
-   * Hears of a path, several, a subtree or a pattern such as `items.*.qty`,
-   * once per change or batch; returns how to stop.
-   */
+  /** Hears of paths, subtrees or `items.*.qty`, once per change or batch. */
   declare watch: (
     paths: string | readonly string[],
     listener: (result: unknown, previous: unknown) => void,
     options?: WarFormWatchOptions,
   ) => () => void;
+  /** Focuses the field of a path; `select` also selects its text. */
+  declare setFocus: (
+    path: string,
+    options?: WarFormFocusOptions,
+  ) => Promise<void>;
+  /** Moves a field and its state to a new path; rejects when it is taken. */
+  declare renameField: (
+    from: string,
+    to: string,
+    options?: WarFormRenameOptions,
+  ) => Promise<void>;
+  /** The paths the form has, in canonical form. */
+  declare getRegisteredPaths: () => string[];
+  /** Every field and how it is bound, as read-only copies. */
+  declare getFieldRegistry: () => readonly WarFormRegistryEntry[];
+  /** @internal Says that a widget adapter has the path. */
+  declare setAdapted: (path: string, isAdapted: boolean) => Promise<void>;
+  /** @internal Binds an element that is inside a shadow root. */
+  declare bindElement: (element: Element) => Promise<void>;
   /** The elements bound to a path. */
   declare getFieldElements: (path: string) => HTMLElement[];
   /** @internal Runs `read` before the values are read; returns how to stop. */
@@ -228,13 +248,9 @@ export abstract class WarFormApi extends WarElement {
   declare setFieldElement: (path: string, element?: Element) => Promise<void>;
   /** The value the field started with, after all defaults. */
   declare getDefaultValue: (path: string) => unknown;
-
   #bound = new Map<string, WarFormRegistration>();
 
-  /**
-   * Binds a native control to a path: spread `name`, `onChange` and `onBlur`
-   * on it and give it `ref`. The same path gives the same object.
-   */
+  /** Binds a native control to a path: `name`, `ref`, `onChange`, `onBlur`. */
   register(
     target: WarFormPath,
     options?: WarFormFieldOptions,
@@ -250,8 +266,9 @@ export abstract class WarFormApi extends WarElement {
     bound = {
       name: path,
       ref: (element) => {
-        if (element && !element.getAttribute('name'))
-          element.setAttribute('name', path);
+        if (!element) return;
+        if (!element.getAttribute('name')) element.setAttribute('name', path);
+        if (!this.contains(element)) void this.bindElement(element);
       },
       onChange: () =>
         void this.handleCall((engine) => engine.calls.syncPath(path)),

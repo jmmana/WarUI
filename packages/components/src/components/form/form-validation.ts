@@ -19,6 +19,8 @@ export interface FormCheck {
   paths: ReadonlySet<string> | undefined;
   /** Paths whose rules are off while their field is away. */
   skipped?: ReadonlySet<string>;
+  /** Disabled fields are checked too. */
+  isDisabledChecked?: boolean;
   values: WarFormValues;
   validators: Readonly<Record<string, WarFormValidator | readonly WarFormValidator[]>>;
   validate: WarFormValidate | null;
@@ -84,7 +86,12 @@ function applyValidators(
 function applyFieldRules(check: FormCheck): void {
   for (const group of check.groups) {
     if (!isWanted(check, group.path)) continue;
-    const message = getFieldRuleMessage(group, check.text, check.messages);
+    const message = getFieldRuleMessage(
+      group,
+      check.text,
+      check.messages,
+      check.isDisabledChecked,
+    );
     if (message) setFormError(errorsOf.get(check)!, group.path, message);
   }
 }

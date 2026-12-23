@@ -1,4 +1,5 @@
 /** The optional settings of war-form and the methods that go with them. */
+import type { Untyped } from './form-path-types.js';
 import type { PropertyDeclarations } from 'lit';
 import { WarFormApi } from './war-form-api.js';
 import type {
@@ -16,7 +17,7 @@ import type {
 } from './form-option-types.js';
 import type { WarFormValues } from './form-types.js';
 
-export abstract class WarFormOptions extends WarFormApi {
+export abstract class WarFormOptions<TValues = Untyped> extends WarFormApi<TValues> {
   static override properties: PropertyDeclarations = {
     fields: { attribute: false },
     isEqual: { attribute: false },
@@ -51,6 +52,16 @@ export abstract class WarFormOptions extends WarFormApi {
   declare unmountPolicy?: WarFormUnmountPolicy;
   /** A character that escapes `.` and brackets in field names, besides `\`. */
   declare pathEscapeChar?: string;
+  /** False leaves focus where it is after a failed submit. */
+  declare focusOnError?: boolean;
+  /** `dom` (default) or `registration`: which invalid field comes first. */
+  declare focusOrder?: 'dom' | 'registration';
+  /** Sends disabled fields too. */
+  declare submitDisabled?: boolean;
+  /** Checks disabled fields too. */
+  declare validateDisabled?: boolean;
+  /** How long an async `defaultValue` may take; no limit by default. */
+  declare defaultTimeoutMs?: number;
   /** @internal Options given to `register()`, by path. */
   declare registered?: Readonly<Record<string, WarFormFieldOptions>>;
 

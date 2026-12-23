@@ -1,5 +1,6 @@
 /** What a form listens to: typing, leaving a field, new fields and shortcuts. */
 import type { FormController } from './form-controller.js';
+import type { FormFieldGroup } from './form-fields.js';
 import { renderFormattedOnBlur } from './form-format.js';
 
 /** The events that can mean a field changed. */
@@ -25,6 +26,46 @@ function handleFocusOut(form: FormController, event: FocusEvent): void {
   renderFormattedOnBlur(form, group);
   form.setTouched(group.path, true);
   form.host.onBlur?.(group.path);
+}
+
+const bound = new WeakMap<Element, Set<string>>();
+
+/**
+ * Listens on the elements themselves for what does not reach the host: the
+ * `changeEvent` and `blurEvent` of a rule, and events that stay in a shadow root.
+ */
+export function listenFieldEvents(
+  form: FormController,
+  group: FormFieldGroup,
+): void {
+  const rule = form.values.getRule(group.path);
+  for (const element of group.elements) {
+    const isOuter = form.outer.has(element);
+    let own = bound.get(element);
+    if (!own) bound.set(element, (own = new Set()));
+    const listen = (type: string | undefined, run: () => void) => {
+      if (!type || own.has(type)) return;
+      own.add(type);
+      element.addEventListener(type, () => queueMicrotask(run));
+    };
+    const read = () => {
+      const now = form.groups.find((other) =>
+        other.elements.includes(element),
+      );
+      if (now) form.syncValue(now, element);
+    };
+    const leave = () => {
+      read();
+      const now = form.getGroup({ composedPath: () => [element] } as never);
+      if (now) form.setTouched(now.path, true);
+    };
+    listen(rule?.changeEvent, read);
+    listen(rule?.blurEvent, leave);
+    if (isOuter) {
+      listen('change', read);
+      listen('focusout', leave);
+    }
+  }
 }
 
 /** Starts listening; returns how to stop. */

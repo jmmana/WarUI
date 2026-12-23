@@ -7,10 +7,12 @@ import { loadFeature } from '../../base/features.js';
 import { lookupMessage } from '../../base/messages.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
+import { renderAccess } from './form-access.js';
 import { FormChecks } from './form-checks.js';
 import { createFormCopy, isSameFormData } from './form-data.js';
 import { createArrayApi } from './form-arrays.js';
-import { createFormListeners } from './form-events.js';
+import { createFormListeners, listenFieldEvents } from './form-events.js';
+import { isFieldReady } from './form-ready.js';
 import { FormExtras } from './form-extras.js';
 import { FieldWatchers } from './form-field-watch.js';
 import { getTypedValue, renderFormatted, UNREAD } from './form-format.js';
@@ -20,8 +22,7 @@ import type { FormText } from './form-field-rules.js';
 import {
   getFormFields,
   getSharedProblem,
-  isToggleOrRadio,
-  isUndefinedElement,
+  getSourceGroup,
   type FormField,
   type FormFieldGroup,
 } from './form-fields.js';
@@ -36,17 +37,6 @@ import { FormValues } from './form-values.js';
 import { FormWrites } from './form-writes.js';
 import type { WarForm } from './war-form.js';
 
-/** Mirrored inputs hold one value: it is read from the one that changed. */
-function getSourceGroup(
-  group: FormFieldGroup,
-  source: Element | undefined,
-): FormFieldGroup {
-  const first = group.elements[0] as FormField;
-  if (group.elements.length < 2 || isToggleOrRadio(first)) return group;
-  const changed = group.elements.find((element) => element === source);
-  return changed ? { path: group.path, elements: [changed] } : group;
-}
-
 export class FormController implements ReactiveController {
   readonly values: FormValues;
   readonly checks = new FormChecks(this);
@@ -59,6 +49,10 @@ export class FormController implements ReactiveController {
   readonly calls: ReturnType<typeof createFormCalls>;
   readonly live: LiveRegionController;
   groups: FormFieldGroup[] = [];
+  /** Elements in shadow roots, bound by `register().ref`. */
+  readonly outer = new Set<FormField>();
+  /** The paths a widget adapter is bound to. */
+  readonly adapted = new Set<string>();
   /** Widgets that are read only when the values are. */
   readonly readers = new Set<() => void>();
   /** The elements custom bindings gave for their paths, for focus. */
@@ -139,14 +133,19 @@ export class FormController implements ReactiveController {
     }
     const form = this.form;
     if (form) setNoValidate(this.host, form);
-    const found = getFormFields(this.host);
+    const found = getFormFields(
+      this.host,
+      this.outer,
+      (path) => this.values.getRule(path)?.valueProperty,
+    );
     for (const group of updateGoneFields(this, this.groups, found))
       for (const element of group.elements) this.#seen.delete(element);
     const fresh = found.filter((group) =>
       group.elements.some((element) => this.#seen.get(element) !== group.path),
     );
+    const rescan = () => void (this.host.isConnected && this.scan());
     const isHeld = (group: FormFieldGroup) =>
-      this.#isReady(group) && !isRemovedItem(this.values.lists, group.path);
+      isFieldReady(group, this.#seen, this.#awaited, rescan) && !isRemovedItem(this.values.lists, group.path);
     this.groups = found.filter(isHeld);
     for (const group of fresh) if (isHeld(group)) this.#applyField(group);
     this.checks.paint();
@@ -154,31 +153,13 @@ export class FormController implements ReactiveController {
     this.syncState();
   }
 
-  /** False while an element of the group is not defined or not rendered yet. */
-  #isReady(group: FormFieldGroup): boolean {
-    let isReady = true;
-    for (const element of group.elements) {
-      if (this.#seen.has(element)) continue;
-      const isPending = isUndefinedElement(element);
-      const isUnrendered =
-        'hasUpdated' in element && element.hasUpdated === false;
-      if (!isPending && !isUnrendered) continue;
-      isReady = false;
-      if (this.#awaited.get(element) === isPending) continue;
-      this.#awaited.set(element, isPending);
-      const wait = isPending
-        ? customElements.whenDefined(element.localName)
-        : element.updateComplete!;
-      void wait.then(() => this.host.isConnected && this.scan());
-    }
-    return isReady;
-  }
-
   #applyField(group: FormFieldGroup): void {
     const isShared = this.values.getRule(group.path)?.shared !== false;
     const problem = getSharedProblem(group, isShared);
     if (problem) devWarn('war-form', problem);
     this.values.register(group);
+    renderAccess(this, group);
+    listenFieldEvents(this, group);
     for (const element of group.elements) this.#seen.set(element, group.path);
   }
 
@@ -196,6 +177,12 @@ export class FormController implements ReactiveController {
 
   /** Takes in what the user typed in a field; `source` is the one of several. */
   syncValue(group: FormFieldGroup, source?: Element): void {
+    // Boxes and lists take no `readonly` of their own: show the held value.
+    if (this.values.getRule(group.path)?.readOnly)
+      return this.values.write(
+        group,
+        getFormPathValue(this.values.current, group.path),
+      );
     const value = getTypedValue(this, getSourceGroup(group, source));
     if (value === UNREAD) return;
     const isChanged = this.values.set(group.path, value);
@@ -219,6 +206,11 @@ export class FormController implements ReactiveController {
     this.syncState();
     this.emitChange(path);
     void this.checks.handleChange(path);
+  }
+
+  applyAccess(): void {
+    for (const group of this.groups) renderAccess(this, group);
+    this.syncState();
   }
 
   /** Says once that values changed; an empty path means several. */

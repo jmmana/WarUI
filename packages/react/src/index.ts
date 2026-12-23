@@ -47,6 +47,7 @@ export {
 export { useAppBar, type WarAppBarRef } from './use-app-bar.js';
 export { useFormSelector, type WarFormRef } from './use-form-selector.js';
 export { useFieldState, useFieldValue, useWarField } from './use-war-field.js';
+export { useFieldArray, type UseFieldArrayResult } from './use-field-array.js';
 export {
   animate,
   type AnimateOptions,

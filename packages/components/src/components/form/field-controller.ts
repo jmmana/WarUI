@@ -11,6 +11,9 @@ export interface WarFieldBinding {
   onBlur: () => void;
   /** Give it the element that takes focus. */
   ref: (element: Element | null | undefined) => void;
+  /** The component must block editing while true, and say so (`aria-disabled`). */
+  disabled: boolean;
+  readOnly: boolean;
 }
 
 export type WarFieldState = Omit<WarFormFieldSubscription, 'value'>;
@@ -23,6 +26,8 @@ export interface WarFieldRender {
 export interface WarFieldOptions {
   /** The value the field starts with when the form gives none. */
   defaultValue?: unknown;
+  disabled?: boolean;
+  readOnly?: boolean;
 }
 
 /** The value inside an event of a component, or the argument itself. */
@@ -48,11 +53,12 @@ export function createFieldBinding(
   form: WarForm,
   path: string,
   handleUpdate: () => void,
-  { defaultValue }: WarFieldOptions = {},
+  { defaultValue, ...access }: WarFieldOptions = {},
 ): WarFieldSource {
   form.register(path, {
     mode: 'controlled',
     ...(defaultValue !== undefined && { defaultValue }),
+    ...access,
   });
   const stop = form.subscribeField(path, handleUpdate);
   // The state from before the form code arrived is drawn once it is here.
@@ -64,11 +70,21 @@ export function createFieldBinding(
     void form.setFieldElement(path, element ?? undefined);
   return {
     get: () => {
-      const { dirty, touched, error } = form.getFieldState(path);
+      const { dirty, touched, error, isLoadingDefault } = form.getFieldState(path);
+      const fieldState = { dirty, touched, error, isLoadingDefault };
+      const rule = { ...form.fields?.[path], ...access };
       const value = form.getValue(path) ?? defaultValue;
       return {
-        field: { name: path, value, onChange, onBlur, ref },
-        fieldState: { dirty, touched, error },
+        field: {
+          name: path,
+          value,
+          onChange,
+          onBlur,
+          ref,
+          disabled: rule.disabled === true,
+          readOnly: rule.readOnly === true,
+        },
+        fieldState,
       };
     },
     destroy: stop,

@@ -30,6 +30,8 @@ export interface WarFormFieldSubscription {
   touched: boolean;
   /** The first message shown for the field. */
   error: string | undefined;
+  /** True while an async default is on its way. */
+  isLoadingDefault: boolean;
 }
 
 export type WarFormFieldSlice = keyof WarFormFieldSubscription;
@@ -54,6 +56,30 @@ export interface WarFormWatchOptions {
     | ((first: unknown, second: unknown) => boolean);
   /** Also calls the listener once at the start. */
   immediate?: boolean;
+}
+
+export interface WarFormFocusOptions {
+  /** Also selects the text of a text input. */
+  select?: boolean;
+}
+
+export interface WarFormRenameOptions {
+  /** False starts the new path empty; true by default. */
+  preserveValue?: boolean;
+}
+
+/** One field as `getFieldRegistry()` tells it. */
+export interface WarFormRegistryEntry {
+  readonly path: string;
+  readonly binding:
+    'native' | 'custom' | 'controller' | 'adapter' | 'detached';
+  readonly mode: WarFormFieldMode;
+  readonly transforms: readonly string[];
+  readonly unmountPolicy: WarFormUnmountPolicy;
+  readonly isDirty: boolean;
+  readonly isTouched: boolean;
+  readonly error: string | undefined;
+  readonly elements: readonly HTMLElement[];
 }
 
 /** `keep-all` (default), `keep-value` (no messages or rules) or `remove`. */
@@ -103,6 +129,16 @@ export interface WarFormFieldOptions {
   parseMessage?: string;
   /** What stays of the field when it leaves the page. */
   unmountPolicy?: WarFormUnmountPolicy;
+  /** Disables the elements; a disabled field is not sent or checked. */
+  disabled?: boolean;
+  /** Read-only elements: sent, and never changed by the user. */
+  readOnly?: boolean;
+  /** The property of the element that holds the value; `value` by default. */
+  valueProperty?: string;
+  /** The event of the element that says the value changed. */
+  changeEvent?: string;
+  /** The event of the element that says it was left. */
+  blurEvent?: string;
   /** False warns when a second element takes this path; true by default. */
   shared?: boolean;
   /** Overrides `keepValuesOnUnmount` for this field. */

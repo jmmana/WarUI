@@ -1,5 +1,6 @@
 /** `subscribeField()`: tells about one field, and only about the parts asked for. */
 import type { FormController } from './form-controller.js';
+import { isLoadingDefault } from './form-async-default.js';
 import { createFormCopy, isSameFormData } from './form-data.js';
 import type {
   WarFormFieldSlice,
@@ -14,6 +15,7 @@ const SLICES: readonly WarFormFieldSlice[] = [
   'dirty',
   'touched',
   'error',
+  'isLoadingDefault',
 ];
 
 export type FieldListener = (
@@ -41,7 +43,9 @@ export function getFieldSubscription(
   const { values, checks } = form;
   return {
     value: createFormCopy(getFormPathValue(values.current, path)),
-    dirty: values.isFieldDirty(path),
+    // A field still waiting for its default has nothing to compare with.
+    dirty: !isLoadingDefault(form, path) && values.isFieldDirty(path),
+    isLoadingDefault: isLoadingDefault(form, path),
     touched: [...values.touched].some((other) => isSameBranch(other, path)),
     error: checks.errors[path]?.[0],
   };

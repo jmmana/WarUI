@@ -11,7 +11,7 @@ interface Host {
 const LATER =
   'setTouched setValue setValues batch getState reset resetField setInitialValues ' +
   'checkValidity setErrors clearErrors submit unregister reloadInitialValues ' +
-  'undo redo exportState importState clearDraft setFieldElement clearField';
+  'undo redo exportState importState clearDraft setFieldElement clearField setFocus renameField setAdapted bindElement';
 
 /** Methods that listen: they return how to stop. */
 const LISTEN = 'subscribe subscribeField watch addReader';
@@ -26,9 +26,11 @@ const NOW: Record<string, unknown> = {
   getErrors: {},
   getDisplayValue: undefined,
   getFieldElements: [],
+  getRegisteredPaths: [],
+  getFieldRegistry: [],
   getRawValue: undefined,
   getDefaultValue: undefined,
-  getFieldState: { dirty: false, touched: false },
+  getFieldState: { dirty: false, touched: false, isLoadingDefault: false },
   getArrayChanges: { added: [], removed: [], moved: [], modified: [] },
 };
 

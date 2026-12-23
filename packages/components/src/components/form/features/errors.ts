@@ -4,6 +4,7 @@ import { registerMessages } from '../../../base/messages.js';
 import type { FormController } from '../form-controller.js';
 import { lightErrorStyles } from '../form-error-styles.js';
 import { createShownError, focusField, getFieldLabel, type ShownError } from '../form-error-view.js';
+import { getFirstInvalid, setFocus } from '../form-focus.js';
 import { setRootStyles } from '../form-root-styles.js';
 import { renderSummary, type SummaryEntry } from '../form-summary.js';
 import type { FormFieldGroup } from '../form-fields.js';
@@ -105,12 +106,14 @@ export async function handleInvalidSubmit(
   const title = form.text('formSummaryTitle', { count: list.length });
   const lead = first.label ? form.text('formErrorItem', { ...first }) : first.message;
   form.live.announce(`${title}. ${lead}`);
-  if (host.errorFocus === 'none') return;
+  if (host.errorFocus === 'none' || host.focusOnError === false) return;
   const summary = host.renderRoot.querySelector<HTMLElement>('.summary');
   if (host.errorFocus === 'summary' && summary) return summary.focus();
-  const invalid = form.groups.find((group) => Object.hasOwn(errors, group.path));
-  if (invalid) focusField(invalid);
-  else summary?.focus();
+  const invalid = getFirstInvalid(form, Object.keys(errors));
+  if (invalid === undefined) return summary?.focus();
+  // A field bound by a controller has no line of its own: mark it here.
+  form.refs.get(invalid)?.setAttribute('aria-invalid', 'true');
+  setFocus(form, invalid);
 }
 
 /** The summary above the fields, or the messages of the whole form. */

@@ -16,6 +16,9 @@ export {
   type WarFormUnmountPolicy,
   type WarFormUnregisterOptions,
   type WarFormWatchOptions,
+  type WarFormFocusOptions,
+  type WarFormRegistryEntry,
+  type WarFormRenameOptions,
   type WarFormRegistration,
   type WarFormSubscribeFieldOptions,
   type WarFormHistoryOptions,
@@ -71,3 +74,10 @@ export {
   setFormSerializer,
   type WarFormSerializer,
 } from './form-serializers.js';
+export { WarFormDevPanel } from './form-dev-panel.js';
+export {
+  createFieldAdapter,
+  type FieldAdapter,
+  type FieldAdapterOptions,
+} from './field-adapter.js';
+export type { FieldPath, FieldPathValue } from './form-path-types.js';

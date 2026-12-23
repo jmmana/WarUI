@@ -1,4 +1,5 @@
 /** Finds the fields inside a war-form and reads and writes their values. */
+import { devWarn } from '../../base/dev-warn.js';
 import { formatLocalDate } from './form-coerce.js';
 import type { WarFormFieldOptions } from './form-option-types.js';
 import { parseCanonicalPath } from './form-path.js';
@@ -60,31 +61,55 @@ function isFieldElement(element: FormField): boolean {
   );
 }
 
+const warned = new WeakSet<Element>();
+
+/** A named custom element that shows no value cannot be bound: say why. */
+function warnUnreadable(element: FormField, name: string): void {
+  if (!name || warned.has(element) || !element.localName.includes('-')) return;
+  if (NOT_FIELD_TAGS.test(element.localName) || isUndefinedElement(element))
+    return;
+  warned.add(element);
+  devWarn(
+    'war-form',
+    `"${name}" shows no value. A closed shadow root without form association cannot be read; set valueProperty.`,
+  );
+}
+
 /**
  * The named fields under `host`, grouped by path, in document order. Fields of
  * a nested war-form, and controls inside another field, are not included.
  */
-export function getFormFields(host: HTMLElement): FormFieldGroup[] {
+export function getFormFields(
+  host: HTMLElement,
+  outer: Iterable<FormField> = [],
+  getValueProperty: (path: string) => string | undefined = () => undefined,
+): FormFieldGroup[] {
   const groups = new Map<string, FormField[]>();
   const taken = new Set<Element>();
   const { pathEscapeChar } = host as { pathEscapeChar?: string };
-  for (const element of host.querySelectorAll<FormField>('*')) {
-    if (!isFieldElement(element) || element.closest(host.localName) !== host)
-      continue;
-    let parent = element.parentElement;
-    while (parent && parent !== host && !taken.has(parent))
-      parent = parent.parentElement;
-    if (parent && parent !== host) continue;
+  const add = (element: FormField): void => {
     const name = getFieldName(element);
     const path = parseCanonicalPath(
       pathEscapeChar ? name.replaceAll(pathEscapeChar, '\\') : name,
     );
-    if (!path) continue;
+    if (!path) return;
+    if (!isFieldElement(element) && !getValueProperty(path))
+      return warnUnreadable(element, name);
     taken.add(element);
     const group = groups.get(path);
     if (group) group.push(element);
     else groups.set(path, [element]);
+  };
+  for (const element of host.querySelectorAll<FormField>('*')) {
+    if (element.closest(host.localName) !== host) continue;
+    let parent = element.parentElement;
+    while (parent && parent !== host && !taken.has(parent))
+      parent = parent.parentElement;
+    if (parent && parent !== host) continue;
+    add(element);
   }
+  // Bound by `register().ref` from inside a shadow root.
+  for (const element of outer) if (element.isConnected) add(element);
   return [...groups].map(([path, elements]) => ({ path, elements }));
 }
 
@@ -116,6 +141,17 @@ function getNativeValue(element: FormField): unknown {
 export const isToggleOrRadio = (element: FormField): boolean =>
   isToggle(element) || isRadio(element);
 
+/** Mirrored inputs hold one value: it is read from the one that changed. */
+export function getSourceGroup(
+  group: FormFieldGroup,
+  source: Element | undefined,
+): FormFieldGroup {
+  const first = group.elements[0] as FormField;
+  if (group.elements.length < 2 || isToggleOrRadio(first)) return group;
+  const changed = group.elements.find((element) => element === source);
+  return changed ? { path: group.path, elements: [changed] } : group;
+}
+
 /** Why the elements of a path do not belong together; undefined when they do. */
 export function getSharedProblem(
   group: FormFieldGroup,
@@ -144,6 +180,8 @@ export function getFieldValue(
   rule?: WarFormFieldOptions,
 ): unknown {
   const first = group.elements[0]!;
+  if (rule?.valueProperty)
+    return (first as unknown as Record<string, unknown>)[rule.valueProperty];
   if (isRadio(first))
     return group.elements.find((e) => e.checked === true)?.value ?? null;
   if (isToggle(first)) {
@@ -192,7 +230,11 @@ export function setFieldValue(
   rule?: WarFormFieldOptions,
 ): void {
   const first = group.elements[0]!;
-  if (isRadio(first)) {
+  if (rule?.valueProperty) {
+    for (const element of group.elements)
+      (element as unknown as Record<string, unknown>)[rule.valueProperty] =
+        value;
+  } else if (isRadio(first)) {
     for (const e of group.elements)
       e.checked = formatText(e.value) === formatText(value);
   } else if (isToggle(first)) {

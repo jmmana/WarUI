@@ -1,4 +1,5 @@
 import { css, html, nothing } from 'lit';
+import type { Untyped } from './form-path-types.js';
 import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 import { defineFeatures, loadFeature } from '../../base/features.js';
 import { closestAttribute } from '../../base/locale-watch.js';
@@ -64,7 +65,7 @@ export type { WarFormMessages };
  * @fires {CustomEvent<{values: WarFormValues, error: unknown, errors: WarFormErrors}>} war-form-error - `submitHandler` failed.
  * @fires {CustomEvent<{values: WarFormValues}>} war-form-reset - The values went back to the start.
  */
-export class WarForm extends WarFormOptions {
+export class WarForm<TValues = Untyped> extends WarFormOptions<TValues> {
   static override styles = [
     WarElement.styles,
     css`
@@ -259,6 +260,7 @@ export class WarForm extends WarFormOptions {
     if (!engine) return;
     if (changed.has('initialValues')) engine.scan();
     if (changed.has('errorSummary')) engine.checks.paint();
+    if (changed.has('fields')) engine.applyAccess();
   }
 
   /** The text of a key in the nearest language. */

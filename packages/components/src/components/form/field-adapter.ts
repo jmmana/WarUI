@@ -40,6 +40,7 @@ export function createFieldAdapter({
     mode,
     ...(defaultValue !== undefined && { defaultValue }),
   });
+  void form.setAdapted(path, true);
   const stops: (() => void)[] = [];
   let shown: unknown;
   let isWriting = false;
@@ -96,6 +97,7 @@ export function createFieldAdapter({
     for (const stop of stops) stop();
     observer.disconnect();
     void form.setFieldElement(path);
+    void form.setAdapted(path, false);
     adapter.destroy();
   };
   // Taking the container off the page ends the widget.

@@ -8,6 +8,11 @@ import {
   type FieldListener,
 } from './form-field-watch.js';
 import { getFieldValue } from './form-fields.js';
+import { applyLaterDefault, isLater } from './form-async-default.js';
+import { setFocus } from './form-focus.js';
+import { getFieldRegistry } from './form-registry.js';
+import { getRegisteredPaths, renameField } from './form-rename.js';
+import type { FormField } from './form-fields.js';
 import { clearField } from './form-cleared.js';
 import { watchFormPaths, type WatchListener } from './form-watch.js';
 import { getFormPathValue, parseCanonicalPath } from './form-path.js';
@@ -24,7 +29,9 @@ import type {
   WarFormExport,
   WarFormExportOptions,
   WarFormFieldOptions,
+  WarFormFocusOptions,
   WarFormPath,
+  WarFormRenameOptions,
   WarFormSubscribeFieldOptions,
   WarFormUnregisterOptions,
   WarFormWatchOptions,
@@ -45,12 +52,16 @@ function register(
   if (old && 'defaultValue' in old && 'defaultValue' in options)
     if (!isSameFormData(old.defaultValue, options.defaultValue))
       devWarn('war-form', `"${path}" has two different default values.`);
-  host.registered = { ...host.registered, [path]: { ...old, ...options } };
+  const next = { ...old, ...options };
+  const later = options.defaultValue;
+  if (isLater(later)) delete next.defaultValue;
+  host.registered = { ...host.registered, [path]: next };
   values.forget(path);
   form.forgetFields();
   form.scan();
   values.addDefault(path);
   form.syncState();
+  if (isLater(later)) applyLaterDefault(form, path, later);
 }
 
 export function createFormCalls(form: FormController) {
@@ -131,6 +142,22 @@ export function createFormCalls(form: FormController) {
       const path = parseCanonicalPath(name);
       const group = form.groups.find((other) => other.path === path);
       return group ? [...group.elements] : [];
+    },
+    setFocus: (path: string, options?: WarFormFocusOptions) =>
+      setFocus(form, path, options),
+    renameField: (
+      from: string,
+      to: string,
+      options?: WarFormRenameOptions,
+    ) => renameField(form, from, to, options),
+    getRegisteredPaths: () => getRegisteredPaths(form),
+    getFieldRegistry: () => getFieldRegistry(form),
+    setAdapted: (path: string, isAdapted: boolean) => {
+      form.adapted[isAdapted ? 'add' : 'delete'](path);
+    },
+    bindElement: (element: FormField) => {
+      form.outer.add(element);
+      form.scan();
     },
     addReader: (read: () => void) => {
       form.readers.add(read);

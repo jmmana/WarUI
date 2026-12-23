@@ -1,5 +1,6 @@
 /** `fieldArray()`: adds, removes and reorders list items, keeping each item's state. */
 import type { FormController } from './form-controller.js';
+import { setFocus } from './form-focus.js';
 import {
   createItemKey,
   getListKeys,
@@ -125,7 +126,9 @@ export function updateArray(
   if (!edit(list)) return;
   const before = keys.now;
   const after = list.map((entry) => entry.key);
-  updateMovedState(form, getMovedPath(path, before, after));
+  const getPath = getMovedPath(path, before, after);
+  const restoreFocus = keepFocus(form, path, getPath);
+  updateMovedState(form, getPath);
   form.values.lists.set(path, { start: keys.start, now: after });
   setFormPathValue(
     form.values.current,
@@ -134,6 +137,24 @@ export function updateArray(
   );
   form.forgetFields();
   form.writes.commit([path]);
+  restoreFocus();
+}
+
+/** A focused input of a row that moved: focus goes with the row. */
+function keepFocus(
+  form: FormController,
+  list: string,
+  getPath: (path: string) => string | undefined,
+): () => void {
+  const activeElement = form.host.ownerDocument?.activeElement;
+  const group = form.groups.find(
+    (other) =>
+      other.path.startsWith(`${list}[`) &&
+      other.elements.includes(activeElement as never),
+  );
+  const next = group && getPath(group.path);
+  if (!next || next === group.path) return () => {};
+  return () => void setFocus(form, next);
 }
 
 /** What `fieldArray()` uses of one form. */
