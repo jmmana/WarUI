@@ -102,9 +102,32 @@ test('an app that gives no answer gets its value back', async () => {
   expect(editor.text).toBe('Scope');
 });
 
-test('an app that answers with the old value wins at once', async () => {
+test('an app that answers with the old value wins after the wait, since that repeats it', async () => {
   const editor = await mountAnswering(() => 'Scope');
   await type(editor, 'x');
+  expect(editor.text).toBe('Scopex');
+  await afterWait();
+  expect(editor.text).toBe('Scope');
+});
+
+test('a repeat of the old value does not make the editor forget a later answer', async () => {
+  const editor = await mountAnswering(() => 'Scope');
+  const app = editor.onValueChange!;
+  editor.onValueChange = (value, meta) => {
+    app(value, meta);
+    setTimeout(() => (editor.value = value), 300);
+  };
+  editor.core.insertText('a', 'user');
+  await new Promise((done) => setTimeout(done, 200));
+  editor.value = structuredClone(json);
+  await afterWait();
+  expect(editor.text).toBe('Scopea');
+});
+
+test('leaving the page during the wait leaves the value of the app', async () => {
+  const editor = await mountAnswering(() => null);
+  editor.core.insertText('x', 'user');
+  editor.remove();
   expect(editor.text).toBe('Scope');
 });
 
@@ -157,8 +180,12 @@ test('an answer later than the wait does not lose what was typed meanwhile', asy
   await new Promise((done) => setTimeout(done, 200));
   expect(editor.text, 'the silence puts the value back').toBe('Scope');
   editor.core.insertText('b', 'user');
+  const seen: string[] = [];
+  editor.core.on('change', () => seen.push(editor.text));
   await new Promise((done) => setTimeout(done, 1500));
   expect(editor.text).toBe('Scopeab');
+  expect(seen, 'the late echo of `b` alone is not shown').not.toContain('Scopeb');
+  expect(editor.core.state.selection).toMatchObject({ anchor: 8, head: 8 });
 });
 
 test('a change sent late by changeDebounce is not undone by the wait', async () => {
