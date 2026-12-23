@@ -49,7 +49,7 @@ type NativeElement = HTMLElement & {
   columns?: number;
   errorSummary?: boolean;
   errorFocus?: WarFormErrorFocus;
-  initialValues?: Values | undefined;
+  initialValues?: WarFormValues | undefined;
 };
 
 export interface WarFormProps extends Omit<
@@ -98,7 +98,7 @@ export interface WarFormProps extends Omit<
   columns?: number;
   errorSummary?: boolean;
   errorFocus?: WarFormErrorFocus;
-  initialValues?: Values | undefined;
+  initialValues?: WarFormValues | undefined;
   onFormChange?: (event: CustomEvent<WarFormChangeDetail>) => void;
   onFormStateChange?: (event: CustomEvent<WarFormState>) => void;
   onFormSubmit?: (event: CustomEvent<WarFormSubmitDetail>) => void;

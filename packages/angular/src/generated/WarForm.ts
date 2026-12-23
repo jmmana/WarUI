@@ -48,7 +48,7 @@ type NativeElement = HTMLElement & {
   columns?: number;
   errorSummary?: boolean;
   errorFocus?: WarFormErrorFocus;
-  initialValues?: Values | undefined;
+  initialValues?: WarFormValues | undefined;
 };
 
 @Component({
@@ -93,7 +93,7 @@ export class WarForm {
   readonly columns = input<number>();
   readonly errorSummary = input<boolean>();
   readonly errorFocus = input<WarFormErrorFocus>();
-  readonly initialValues = input<Values | undefined>();
+  readonly initialValues = input<WarFormValues | undefined>();
   readonly formChange = output<CustomEvent<WarFormChangeDetail>>();
   readonly formStateChange = output<CustomEvent<WarFormState>>();
   readonly formSubmit = output<CustomEvent<WarFormSubmitDetail>>();

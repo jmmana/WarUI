@@ -46,7 +46,7 @@ type NativeElement = HTMLElement & {
   columns?: number;
   errorSummary?: boolean;
   errorFocus?: WarFormErrorFocus;
-  initialValues?: Values | undefined;
+  initialValues?: WarFormValues | undefined;
 };
 
 export const WarForm = defineComponent({
@@ -89,7 +89,9 @@ export const WarForm = defineComponent({
     columns: Number,
     errorSummary: { type: Boolean, default: undefined },
     errorFocus: { type: null as unknown as PropType<WarFormErrorFocus> },
-    initialValues: { type: null as unknown as PropType<Values | undefined> },
+    initialValues: {
+      type: null as unknown as PropType<WarFormValues | undefined>,
+    },
   },
   emits: {
     'form-change': (event: CustomEvent<WarFormChangeDetail>) =>
