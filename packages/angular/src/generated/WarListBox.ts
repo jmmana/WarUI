@@ -5,6 +5,7 @@ import {
   ElementRef,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
@@ -29,7 +30,12 @@ import type {
   WarListBoxRank,
   WarListBoxRule,
 } from '@warlockcode/warui';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import { createWarFormValidity } from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   unitSystem?: 'metric' | 'imperial';
@@ -176,6 +182,11 @@ type NativeElement = HTMLElement & {
     {
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => WarListBox),
+      multi: true,
+    },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarListBox).formValidity,
       multi: true,
     },
   ],
@@ -505,6 +516,7 @@ export class WarListBox implements ControlValueAccessor {
       syncProp(control, 'indicator', this.indicator());
       syncProp(control, 'activeIndex', this.activeIndex());
       syncProp(control, 'model', this.model());
+      this.formValidity.refresh();
     });
   }
 
@@ -512,9 +524,13 @@ export class WarListBox implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   private onChange: (value: string[]) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: string[] | null): void {
     this.formValue.set(value ?? []);
+    this.formValidity.refresh();
   }
 
   registerOnChange(callback: (value: string[]) => void): void {
@@ -531,7 +547,12 @@ export class WarListBox implements ControlValueAccessor {
   protected handleonChange(event: Event): void {
     const customEvent = event as CustomEvent<unknown>;
     const value = this.control()?.nativeElement.value;
-    if (value !== undefined) this.onChange(value);
+    // Kept too, so a later input change does not write an older value back.
+    if (value !== undefined) {
+      this.formValue.set(value);
+      this.onChange(value);
+    }
+    this.formValidity.refresh();
     this.change.emit(customEvent);
   }
 

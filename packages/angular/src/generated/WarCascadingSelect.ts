@@ -5,6 +5,7 @@ import {
   ElementRef,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
@@ -23,7 +24,12 @@ import type {
   CascadingValueMode,
   WarCascadingSelectTemplateResult,
 } from '@warlockcode/warui';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import { createWarFormValidity } from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   loadData?: CascadingLoader | undefined;
@@ -189,6 +195,11 @@ type NativeElement = HTMLElement & {
     {
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => WarCascadingSelect),
+      multi: true,
+    },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarCascadingSelect).formValidity,
       multi: true,
     },
   ],
@@ -530,6 +541,7 @@ export class WarCascadingSelect implements ControlValueAccessor {
       syncProp(control, 'showSelectAll', this.showSelectAll());
       syncProp(control, 'resolveValue', this.resolveValue());
       syncProp(control, 'serialize', this.serialize());
+      this.formValidity.refresh();
     });
   }
 
@@ -537,9 +549,13 @@ export class WarCascadingSelect implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   private onChange: (value: string) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: string | null): void {
     this.formValue.set(value ?? '');
+    this.formValidity.refresh();
   }
 
   registerOnChange(callback: (value: string) => void): void {
@@ -555,8 +571,13 @@ export class WarCascadingSelect implements ControlValueAccessor {
   }
   protected handleonChange(event: Event): void {
     const customEvent = event as CustomEvent;
-    const value = this.control()?.nativeElement.value;
-    if (value !== undefined) this.onChange(value as string);
+    const value = this.control()?.nativeElement.value as string | undefined;
+    // Kept too, so a later input change does not write an older value back.
+    if (value !== undefined) {
+      this.formValue.set(value);
+      this.onChange(value);
+    }
+    this.formValidity.refresh();
     this.change.emit(customEvent);
   }
 

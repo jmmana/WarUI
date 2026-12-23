@@ -5,6 +5,7 @@ import {
   ElementRef,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
@@ -32,7 +33,12 @@ import type {
   WarRangeSliderValue,
   WarRangeSliderZone,
 } from '@warlockcode/warui';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import { createWarFormValidity } from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   model?: unknown;
@@ -187,6 +193,11 @@ type NativeElement = HTMLElement & {
     {
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => WarRangeSlider),
+      multi: true,
+    },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarRangeSlider).formValidity,
       multi: true,
     },
   ],
@@ -524,6 +535,7 @@ export class WarRangeSlider implements ControlValueAccessor {
       syncProp(control, 'emptyContent', this.emptyContent());
       syncProp(control, 'testid', this.testid());
       syncProp(control, 'clock', this.clock());
+      this.formValidity.refresh();
     });
   }
 
@@ -535,9 +547,13 @@ export class WarRangeSlider implements ControlValueAccessor {
     value: readonly (number | string | Date | null)[] | null,
   ) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: readonly (number | string | Date | null)[] | null): void {
     this.formValue.set(value);
+    this.formValidity.refresh();
   }
 
   registerOnChange(
@@ -576,7 +592,12 @@ export class WarRangeSlider implements ControlValueAccessor {
   protected handleonChange(event: Event): void {
     const customEvent = event as CustomEvent<unknown>;
     const value = this.control()?.nativeElement.value;
-    if (value !== undefined) this.onChange(value);
+    // Kept too, so a later input change does not write an older value back.
+    if (value !== undefined) {
+      this.formValue.set(value);
+      this.onChange(value);
+    }
+    this.formValidity.refresh();
     this.change.emit(customEvent);
   }
 

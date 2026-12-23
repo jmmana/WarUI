@@ -5,6 +5,7 @@ import {
   ElementRef,
   effect,
   forwardRef,
+  inject,
   input,
   signal,
   viewChild,
@@ -52,7 +53,12 @@ import type {
   WarColorPickerValueCallback,
   WarColorPickerVariant,
 } from '@warlockcode/warui';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import { createWarFormValidity } from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   value?: WarColorPickerValue | undefined;
@@ -661,6 +667,11 @@ type NativeElement = HTMLElement & {
     {
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => WarColorPicker),
+      multi: true,
+    },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarColorPicker).formValidity,
       multi: true,
     },
   ],
@@ -1913,6 +1924,7 @@ export class WarColorPicker implements ControlValueAccessor {
         'eyedropperUnsupportedText',
         this.eyedropperUnsupportedText(),
       );
+      this.formValidity.refresh();
     });
   }
 
@@ -1920,9 +1932,13 @@ export class WarColorPicker implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   private onChange: (value: string) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: string | null): void {
     this.formValue.set(value ?? '');
+    this.formValidity.refresh();
   }
 
   registerOnChange(callback: (value: string) => void): void {

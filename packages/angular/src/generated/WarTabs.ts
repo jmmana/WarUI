@@ -5,6 +5,7 @@ import {
   ElementRef,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
@@ -18,7 +19,12 @@ import type {
   WarTabsGroup,
   WarTabsItem,
 } from '@warlockcode/warui';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import { createWarFormValidity } from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   announceLevel?: 'minimal' | 'verbose';
@@ -159,6 +165,11 @@ type NativeElement = HTMLElement & {
     {
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => WarTabs),
+      multi: true,
+    },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarTabs).formValidity,
       multi: true,
     },
   ],
@@ -454,6 +465,7 @@ export class WarTabs implements ControlValueAccessor {
       syncProp(control, 'hashTarget', this.hashTarget());
       syncProp(control, 'controls', this.controls());
       control.inert = this.formDisabled();
+      this.formValidity.refresh();
     });
   }
 
@@ -461,9 +473,13 @@ export class WarTabs implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   private onChange: (value: string) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: string | null): void {
     this.formValue.set(value ?? '');
+    this.formValidity.refresh();
   }
 
   registerOnChange(callback: (value: string) => void): void {
@@ -492,6 +508,7 @@ export class WarTabs implements ControlValueAccessor {
     const next = (event as CustomEvent<string>).detail;
     this.formValue.set(next);
     this.onChange(next);
+    this.formValidity.refresh();
     this.valueChange.emit(next);
   }
 

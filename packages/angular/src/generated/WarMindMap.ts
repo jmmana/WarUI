@@ -5,6 +5,7 @@ import {
   ElementRef,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
@@ -16,7 +17,12 @@ import type {
   WarMindMapLayout,
   WarMindMapTopic,
 } from '@warlockcode/warui';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import { createWarFormValidity } from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   value?: WarMindMapTopic;
@@ -36,6 +42,11 @@ type NativeElement = HTMLElement & {
     {
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => WarMindMap),
+      multi: true,
+    },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarMindMap).formValidity,
       multi: true,
     },
   ],
@@ -83,6 +94,7 @@ export class WarMindMap implements ControlValueAccessor {
       syncProp(control, 'name', this.name());
       syncProp(control, 'label', this.label());
       syncProp(control, 'selectedIds', this.selectedIds());
+      this.formValidity.refresh();
     });
   }
 
@@ -90,9 +102,13 @@ export class WarMindMap implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   private onChange: (value: WarMindMapTopic) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: WarMindMapTopic | null): void {
     this.formValue.set(value ?? undefined);
+    this.formValidity.refresh();
   }
 
   registerOnChange(callback: (value: WarMindMapTopic) => void): void {
@@ -113,7 +129,12 @@ export class WarMindMap implements ControlValueAccessor {
       reason: WarMindMapChangeReason;
     }>;
     const value = this.control()?.nativeElement.value;
-    if (value !== undefined) this.onChange(value);
+    // Kept too, so a later input change does not write an older value back.
+    if (value !== undefined) {
+      this.formValue.set(value);
+      this.onChange(value);
+    }
+    this.formValidity.refresh();
     this.change.emit(customEvent);
   }
 
@@ -126,6 +147,7 @@ export class WarMindMap implements ControlValueAccessor {
     const next = (event as CustomEvent<WarMindMapTopic>).detail;
     this.formValue.set(next);
     this.onChange(next);
+    this.formValidity.refresh();
     this.valueChange.emit(next);
   }
 

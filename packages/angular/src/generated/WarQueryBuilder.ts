@@ -5,6 +5,7 @@ import {
   ElementRef,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
@@ -18,7 +19,12 @@ import type {
   WarQueryBeforeChangeDetail,
   WarQueryChangeDetail,
 } from '@warlockcode/warui';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import { createWarFormValidity } from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   fields?: readonly QueryField[];
@@ -45,6 +51,11 @@ type NativeElement = HTMLElement & {
     {
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => WarQueryBuilder),
+      multi: true,
+    },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarQueryBuilder).formValidity,
       multi: true,
     },
   ],
@@ -96,6 +107,7 @@ export class WarQueryBuilder implements ControlValueAccessor {
       syncProp(control, 'disabled', this.disabled() || this.formDisabled());
       syncProp(control, 'required', this.required());
       syncProp(control, 'value', this.value() ?? this.formValue());
+      this.formValidity.refresh();
     });
   }
 
@@ -103,9 +115,13 @@ export class WarQueryBuilder implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   private onChange: (value: QueryGroup) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: QueryGroup | null): void {
     this.formValue.set(value ?? undefined);
+    this.formValidity.refresh();
   }
 
   registerOnChange(callback: (value: QueryGroup) => void): void {
@@ -128,7 +144,12 @@ export class WarQueryBuilder implements ControlValueAccessor {
   protected handleonChange(event: Event): void {
     const customEvent = event as CustomEvent<WarQueryChangeDetail>;
     const value = this.control()?.nativeElement.value;
-    if (value !== undefined) this.onChange(value);
+    // Kept too, so a later input change does not write an older value back.
+    if (value !== undefined) {
+      this.formValue.set(value);
+      this.onChange(value);
+    }
+    this.formValidity.refresh();
     this.change.emit(customEvent);
   }
 }
