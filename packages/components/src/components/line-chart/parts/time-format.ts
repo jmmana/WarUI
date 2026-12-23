@@ -73,7 +73,10 @@ export function formatTemplate(
     FY: () => String(fiscal.year),
     fy: () => two(fiscal.year % 100),
   };
-  return template.replace(/\{(\w+)\}/g, (all, name) => tokens[name]?.() ?? all);
+  return template.replace(
+    /\{(\w+)\}/g,
+    (all: string, name: string) => tokens[name]?.() ?? all,
+  );
 }
 
 /** A tick label: the unit of the ticks, or the larger one where a tick starts it. */
