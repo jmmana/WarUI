@@ -65,6 +65,9 @@ describe('form model examples', () => {
 
   it('F04 marks every field touched', async () => {
     const target = await render('FORM-A01-F04');
+    const name = target.querySelector<HTMLInputElement>('[name="name"]')!;
+    name.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    await vi.waitFor(() => expect(name.getAttribute('aria-invalid')).toBe('true'));
     await click(target, 'Mark all');
     expect(panel(target)['touchedFields']).toEqual({ name: true, email: true, password: true });
   });
@@ -113,9 +116,11 @@ describe('form model examples', () => {
     const log = target.querySelector('[data-log]')!;
     const lines = log.children.length;
     expect(lines).toBeGreaterThan(0);
-    await click(target, 'Unsubscribe');
+    await click(target, 'Subscribe / unsubscribe');
     await type(target, 'name', 'xy');
     expect(log.children.length).toBe(lines);
+    await click(target, 'Clear log');
+    expect(log.children.length).toBe(0);
   });
 
   it('F09 reverts only the chosen part', async () => {

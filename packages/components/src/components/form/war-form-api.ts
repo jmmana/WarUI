@@ -21,7 +21,11 @@ const EMPTY_STATE = {
 };
 
 export abstract class WarFormApi extends WarElement {
-  /** Starting values; dirty state and `reset()` compare with them. */
+  /**
+   * Starting values; dirty state and `reset()` compare with them. A field with
+   * none keeps its own empty default: `''` for text, `false` for a checkbox,
+   * `null` for a number or radios and `[]` for a list.
+   */
   declare initialValues: Values | undefined;
 
   /** The controller, when its code has arrived. */

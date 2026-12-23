@@ -262,6 +262,8 @@ export class FormController implements ReactiveController {
 
   /** Reflects the state on the host and says when one of its flags changes. */
   syncState(): void {
+    // Inside a batch nothing half done is told.
+    if (this.subscriptions.depth) return;
     const flags = {
       dirty: this.values.isDirty,
       invalid: Object.keys(this.checks.errors).length > 0,
