@@ -7,7 +7,7 @@ afterEach(() => {
 
 async function createField(setup: (field: WarMultiSelect) => void) {
   const field = new WarMultiSelect();
-  field.options = ['Japan', 'Peru'];
+  field.options = ['Japan', 'Chile'];
   setup(field);
   document.body.append(field);
   await field.updateComplete;
@@ -19,7 +19,7 @@ describe('invalid state hooks (MULT-A15-F13)', () => {
     const field = await createField((f) => (f.required = true));
     expect(field.hasAttribute('data-invalid')).toBe(true);
     expect(field.hasAttribute('data-user-invalid')).toBe(false);
-    field.value = ['Peru'];
+    field.value = ['Chile'];
     await field.updateComplete;
     expect(field.hasAttribute('data-invalid')).toBe(false);
   });
@@ -31,7 +31,7 @@ describe('invalid state hooks (MULT-A15-F13)', () => {
     });
     expect(field.hasAttribute('data-pending')).toBe(true);
     field.asyncValidators = [];
-    field.value = ['Peru'];
+    field.value = ['Chile'];
     await field.updateComplete;
     expect(field.hasAttribute('data-pending')).toBe(false);
     expect(field.hasAttribute('aria-busy')).toBe(false);
