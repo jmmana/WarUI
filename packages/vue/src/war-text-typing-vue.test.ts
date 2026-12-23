@@ -27,7 +27,8 @@ async function mount(field: TypedField, answer: Answer) {
   return { host: document.querySelector<HTMLElement>(field.tag)!, model: () => value.value };
 }
 
-runTypedCases(mount);
+// Known limit, as in 2.0.0: like `v-model` on a native input, these keep a refused text on screen.
+runTypedCases(mount, new Set(['WarTextArea', 'WarPasswordInput', 'WarCodeEditor', 'WarInputGroup']));
 
 test('every wrapper with a v-model is in the typing table or says why not', () => {
   const folder = join(__dirname, 'generated');

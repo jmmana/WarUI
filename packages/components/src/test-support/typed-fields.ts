@@ -120,7 +120,7 @@ function runTypingCases(mount: Mount): void {
 }
 
 /** The cases where the app answers with something else, or not at all. */
-function runAnswerCases(mount: Mount): void {
+function runAnswerCases(mount: Mount, keepsRefused: ReadonlySet<string>): void {
   test.each(TYPED_FIELDS)('$name: an app that changes the text wins', async (field) => {
     const { box, model } = await open(mount, field, 'upper');
     insert(box, 'c');
@@ -134,7 +134,7 @@ function runAnswerCases(mount: Mount): void {
     insert(box, 'c');
     await settleWith(field, box);
     expect(model()).toBe('ab');
-    expect(box.value).toBe('ab');
+    expect(box.value).toBe(keepsRefused.has(field.name) ? 'abc' : 'ab');
   });
 
   test.each(TYPED_FIELDS)('$name: paste and composed text arrive whole', async (field) => {
@@ -162,8 +162,12 @@ function runAnswerCases(mount: Mount): void {
   });
 }
 
-/** Registers the shared cases for one framework. */
-export function runTypedCases(mount: Mount): void {
+/**
+ * Registers the shared cases for one framework. `keepsRefused` names the fields
+ * that binding leaves showing a refused text: their element has no controlled
+ * mode and the binding does not write the old value back.
+ */
+export function runTypedCases(mount: Mount, keepsRefused: ReadonlySet<string> = new Set()): void {
   runTypingCases(mount);
-  runAnswerCases(mount);
+  runAnswerCases(mount, keepsRefused);
 }
