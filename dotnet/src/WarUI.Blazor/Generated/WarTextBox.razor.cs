@@ -154,6 +154,11 @@ public partial class WarTextBox : IAsyncDisposable
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 
+    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
+
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["multiline"] = Multiline,
@@ -238,6 +243,7 @@ public partial class WarTextBox : IAsyncDisposable
         ["density"] = Density,
         ["info-hint"] = InfoHint,
         ["unstyled"] = Unstyled,
+        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -384,6 +390,7 @@ public partial class WarTextBox : IAsyncDisposable
             ["partClasses"] = PartClasses,
             ["value"] = Value,
         });
+        await FieldValidity.WatchAsync(module, element);
     }
 
     [JSInvokable]
@@ -506,6 +513,7 @@ public partial class WarTextBox : IAsyncDisposable
         finally
         {
             receiver?.Dispose();
+            fieldValidity?.Dispose();
         }
     }
 }

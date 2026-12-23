@@ -227,6 +227,11 @@ public partial class WarButton : IAsyncDisposable
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 
+    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
+
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["intent"] = Intent,
@@ -373,6 +378,7 @@ public partial class WarButton : IAsyncDisposable
         ["name"] = Name,
         ["value"] = Value,
         ["description"] = Description,
+        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -588,6 +594,7 @@ public partial class WarButton : IAsyncDisposable
             ["onContrastWarning"] = OnContrastWarning,
             ["onDevWarning"] = OnDevWarning,
         });
+        await FieldValidity.WatchAsync(module, element);
     }
 
     [JSInvokable]
@@ -637,6 +644,7 @@ public partial class WarButton : IAsyncDisposable
         finally
         {
             receiver?.Dispose();
+            fieldValidity?.Dispose();
         }
     }
 }

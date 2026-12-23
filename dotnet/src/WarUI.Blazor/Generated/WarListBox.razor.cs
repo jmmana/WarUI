@@ -173,6 +173,11 @@ public partial class WarListBox : IAsyncDisposable
     [Parameter] public Expression<Func<JsonElement?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 
+    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
+
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["unit-system"] = UnitSystem,
@@ -272,6 +277,7 @@ public partial class WarListBox : IAsyncDisposable
         ["density"] = Density,
         ["size"] = Size,
         ["indicator"] = Indicator,
+        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -439,6 +445,7 @@ public partial class WarListBox : IAsyncDisposable
             ["activeIndex"] = ActiveIndex,
             ["model"] = Model,
         });
+        await FieldValidity.WatchAsync(module, element);
     }
 
     [JSInvokable]
@@ -561,6 +568,7 @@ public partial class WarListBox : IAsyncDisposable
         finally
         {
             receiver?.Dispose();
+            fieldValidity?.Dispose();
         }
     }
 }

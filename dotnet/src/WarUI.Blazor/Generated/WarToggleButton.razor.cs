@@ -72,6 +72,11 @@ public partial class WarToggleButton : IAsyncDisposable
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 
+    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
+
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["default-pressed"] = DefaultPressed,
@@ -114,6 +119,7 @@ public partial class WarToggleButton : IAsyncDisposable
         ["align"] = Align,
         ["full-width"] = FullWidth,
         ["locale"] = Locale,
+        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -175,6 +181,7 @@ public partial class WarToggleButton : IAsyncDisposable
             ["locale"] = Locale,
             ["i18n"] = I18n,
         });
+        await FieldValidity.WatchAsync(module, element);
     }
 
     [JSInvokable]
@@ -213,6 +220,7 @@ public partial class WarToggleButton : IAsyncDisposable
         finally
         {
             receiver?.Dispose();
+            fieldValidity?.Dispose();
         }
     }
 }

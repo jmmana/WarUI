@@ -159,6 +159,11 @@ public partial class WarTimeline : IAsyncDisposable
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 
+    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
+
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["numbering-system"] = NumberingSystem,
@@ -241,6 +246,7 @@ public partial class WarTimeline : IAsyncDisposable
         ["overview"] = Overview,
         ["toolbar"] = Toolbar,
         ["range-select"] = RangeSelect,
+        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -382,6 +388,7 @@ public partial class WarTimeline : IAsyncDisposable
             ["keymap"] = Keymap,
             ["loadWindow"] = LoadWindow,
         });
+        await FieldValidity.WatchAsync(module, element);
     }
 
     [JSInvokable]
@@ -500,6 +507,7 @@ public partial class WarTimeline : IAsyncDisposable
         finally
         {
             receiver?.Dispose();
+            fieldValidity?.Dispose();
         }
     }
 }

@@ -89,6 +89,11 @@ public partial class WarCheckbox : IAsyncDisposable
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 
+    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
+
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["checked"] = Checked,
@@ -150,6 +155,7 @@ public partial class WarCheckbox : IAsyncDisposable
         ["storage-key"] = StorageKey,
         ["tri-state"] = TriState,
         ["cycle-order"] = CycleOrder,
+        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -234,6 +240,7 @@ public partial class WarCheckbox : IAsyncDisposable
             ["triState"] = TriState,
             ["cycleOrder"] = CycleOrder,
         });
+        await FieldValidity.WatchAsync(module, element);
     }
 
     [JSInvokable]
@@ -278,6 +285,7 @@ public partial class WarCheckbox : IAsyncDisposable
         finally
         {
             receiver?.Dispose();
+            fieldValidity?.Dispose();
         }
     }
 }

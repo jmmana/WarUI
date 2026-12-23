@@ -36,6 +36,11 @@ public partial class WarSpreadsheet : IAsyncDisposable
     [Parameter] public Expression<Func<JsonElement?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 
+    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
+
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["name"] = Name,
@@ -48,6 +53,7 @@ public partial class WarSpreadsheet : IAsyncDisposable
         ["file-name"] = FileName,
         ["max-file-bytes"] = MaxFileBytes,
         ["max-file-cells"] = MaxFileCells,
+        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -79,6 +85,7 @@ public partial class WarSpreadsheet : IAsyncDisposable
             ["maxFileCells"] = MaxFileCells,
             ["value"] = Value,
         });
+        await FieldValidity.WatchAsync(module, element);
     }
 
     [JSInvokable]
@@ -123,6 +130,7 @@ public partial class WarSpreadsheet : IAsyncDisposable
         finally
         {
             receiver?.Dispose();
+            fieldValidity?.Dispose();
         }
     }
 }

@@ -144,6 +144,11 @@ public partial class WarFileUploader : IAsyncDisposable
     [Parameter] public Expression<Func<JsonElement?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 
+    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
+
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["requireConsent"] = RequireConsent,
@@ -220,6 +225,7 @@ public partial class WarFileUploader : IAsyncDisposable
         ["warnSize"] = WarnSize,
         ["action"] = Action,
         ["method"] = Method,
+        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -357,6 +363,7 @@ public partial class WarFileUploader : IAsyncDisposable
             ["method"] = Method,
             ["value"] = Value,
         });
+        await FieldValidity.WatchAsync(module, element);
     }
 
     [JSInvokable]
@@ -419,6 +426,7 @@ public partial class WarFileUploader : IAsyncDisposable
         finally
         {
             receiver?.Dispose();
+            fieldValidity?.Dispose();
         }
     }
 }

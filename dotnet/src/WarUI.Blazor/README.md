@@ -16,3 +16,20 @@ stores.
 Form wrappers support `@bind-Value` and notify the `EditContext` when the
 underlying component changes. They render validation messages when given
 the binding expression inside an `EditForm`.
+
+Add `<WarElementValidator />` inside an `EditForm` to also get the element's own
+validity (required, custom and async checks) as messages of the `EditContext`,
+and the field CSS classes (`valid`, `invalid`, `modified`) on the element:
+
+```razor
+<EditForm Model="model" OnValidSubmit="Save">
+    <WarElementValidator />
+    <WarMultiSelect @bind-Value="model.Regions" ValueExpression="() => model.Regions" Required="true" />
+    <button type="submit">Save</button>
+</EditForm>
+```
+
+Messages show after a submit or a change of the field. A submit made while a
+control is still checking is blocked with `PendingMessage`. A disabled control
+adds no message. Server prerendering and static rendering add none either: the
+element only exists in the browser. Without the component nothing changes.
