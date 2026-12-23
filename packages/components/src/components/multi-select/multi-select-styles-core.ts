@@ -96,9 +96,16 @@ export const MULTI_SELECT_CORE_STYLES = css`
           var(--war-ms-error-color, var(--war-multiselect-control-border-invalid, var(--war-color-danger)))
         );
       }
+      /* A sign beside the colour, for those who do not see the red border. */
+      :host([data-state='invalid']) [part='base']::after {
+        content: '!' / '';
+        align-self: center;
+        font-weight: bold;
+        color: var(--war-ms-error-color, var(--war-color-danger));
+      }
       @media (forced-colors: active) {
         :host([data-state='invalid']) [part='base'] {
-          border: 2px solid Mark;
+          border: 2px solid CanvasText;
         }
       }
       :host([disabled]) {

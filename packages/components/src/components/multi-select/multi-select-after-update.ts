@@ -69,6 +69,8 @@ export function syncSelectAttributes(host: MultiSelectHost) {
   host.toggleAttribute('data-readonly', host.readonly);
   host.toggleAttribute('data-loading', host.source?.state === 'loading');
   host.toggleAttribute('data-invalid', host.errorsVisible);
+  host.toggleAttribute('data-user-invalid', host.errorsVisible);
+  host.toggleAttribute('data-pending', host.asyncRunner.pending);
   applySlots(host);
   host.toggleAttribute('data-filled', host.model.values.length > 0);
   host.setAttribute('data-state', host.uiState);

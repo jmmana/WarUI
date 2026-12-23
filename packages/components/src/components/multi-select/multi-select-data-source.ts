@@ -66,12 +66,16 @@ export function retryLoadChildren(host: MultiSelectHost, id: unknown): Promise<b
 
 /** Runs the async validators once the other rules pass, after asyncDebounce. */
 export function handleRunAsync(host: MultiSelectHost): void {
-  if (host.asyncValidators.length === 0) return;
+  // Validators taken away while a check runs must not leave it pending.
+  const isIdle = !host.asyncRunner.pending && !host.asyncIssues.length;
+  if (host.asyncValidators.length === 0 && isIdle) return;
   clearTimeout(host.asyncTimer);
   host.asyncRunner.cancel();
   host.asyncIssues = [];
-  if (host.errors.some((issue) => !host.serverIssues.includes(issue)))
-  {
+  const isDecided =
+    !host.asyncValidators.length ||
+    host.errors.some((issue) => !host.serverIssues.includes(issue));
+  if (isDecided) {
     renderPending(host, false);
     return syncForm(host);
   }
