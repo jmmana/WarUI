@@ -1,7 +1,6 @@
 import type { Example } from '../../lib/examples.js';
 import {
   addButton,
-  addPanel,
   propertyGridSources,
   renderPropertyGrid,
 } from '../../lib/property-grid-example.js';
@@ -84,7 +83,10 @@ const example: Example = {
       };
       return button;
     };
-    let show: (text: string) => void = () => undefined;
+    // A list the keyboard can reach and read item by item.
+    const list = document.createElement('ol');
+    list.tabIndex = 0;
+    list.setAttribute('aria-label', 'History');
     const depth = String(values['depth']);
     const grid = await renderPropertyGrid(
       target,
@@ -104,13 +106,17 @@ const example: Example = {
         'war-history-change': (event) => {
           const { labels } = (event as CustomEvent<{ labels: string[] }>)
             .detail;
-          show(labels.map((one, i) => `${i + 1}. ${one}`).join('\n'));
+          list.replaceChildren(
+            ...labels.map((one) =>
+              Object.assign(document.createElement('li'), { textContent: one }),
+            ),
+          );
         },
       },
     );
     addButton(target, 'Undo', () => grid.undo());
     addButton(target, 'Redo', () => grid.redo());
-    show = addPanel(target, 'History');
+    target.append(list);
   },
 };
 
