@@ -6,6 +6,11 @@ import { getChoices, type EffectiveDescriptor } from './constraints.js';
 
 export type Translate = (key: string, values?: MessageValues) => string;
 
+const FORMATS = {
+  email: /^[^@\s]+@[^@\s]+$/,
+  uri: /^[a-z][a-z\d+.-]*:\S*$/i,
+};
+
 const isEmpty = (value: unknown): boolean =>
   value === undefined ||
   value === null ||
@@ -14,7 +19,14 @@ const isEmpty = (value: unknown): boolean =>
 
 function getNumberMessage(
   value: number,
-  { min, max, step, exactStep }: EffectiveDescriptor,
+  {
+    min,
+    max,
+    step,
+    exactStep,
+    exclusiveMin,
+    exclusiveMax,
+  }: EffectiveDescriptor,
   text: Translate,
 ): string {
   if (Number.isNaN(value)) return text('propertyGridNotNumber');
@@ -24,6 +36,10 @@ function getNumberMessage(
     if (Math.abs(steps - Math.round(steps)) > 1e-8)
       return text('propertyGridStep', { step: step! });
   }
+  if (exclusiveMin !== undefined && value <= exclusiveMin)
+    return text('propertyGridMoreThan', { min: exclusiveMin });
+  if (exclusiveMax !== undefined && value >= exclusiveMax)
+    return text('propertyGridLessThan', { max: exclusiveMax });
   if (min !== undefined && value < min) return text('propertyGridMin', { min });
   if (max !== undefined && value > max) return text('propertyGridMax', { max });
   return '';
@@ -77,6 +93,9 @@ function getRuleMessage(
   if (typeof value === 'string') {
     if (descriptor.pattern && !isPatternMatch(value, descriptor.pattern))
       return text('propertyGridPattern');
+    const { format } = descriptor;
+    if (format && !FORMATS[format].test(value))
+      return text(format === 'email' ? 'propertyGridEmail' : 'propertyGridUri');
     return getLengthMessage(value, descriptor, text);
   }
   return Array.isArray(value) ? getLengthMessage(value, descriptor, text) : '';

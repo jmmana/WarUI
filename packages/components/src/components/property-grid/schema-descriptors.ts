@@ -8,11 +8,11 @@
  * | default                   | `defaultValue`                              |
  * | enum, const               | `options`; `const` is also read-only        |
  * | minimum, maximum          | `constraints.min`, `max`                    |
- * | exclusiveMinimum, Maximum | `validate`                                  |
+ * | exclusiveMinimum, Maximum | `constraints.exclusiveMin`, `exclusiveMax`  |
  * | multipleOf                | `constraints.step`                          |
  * | minLength, maxLength      | the same constraints                        |
  * | pattern                   | `constraints.pattern`                       |
- * | format                    | `date`, `color` types; `email`, `uri` check |
+ * | format                    | `date`, `color` types; `email`, `uri` rules |
  * | readOnly, writeOnly       | `readOnly`; the `password` editor           |
  * | required                  | `constraints.required` of each property     |
  * | properties, items         | `children`, `itemDescriptor`                |
@@ -47,23 +47,18 @@ interface Walk {
 }
 
 const RULES =
-  'minimum:min maximum:max multipleOf:step minLength:minLength maxLength:maxLength pattern:pattern minItems:minItems maxItems:maxItems uniqueItems:uniqueItems';
+  'minimum:min maximum:max exclusiveMinimum:exclusiveMin exclusiveMaximum:exclusiveMax multipleOf:step minLength:minLength maxLength:maxLength pattern:pattern minItems:minItems maxItems:maxItems uniqueItems:uniqueItems';
 const PLAIN = 'title:label description:description default:defaultValue';
 const EXTENSIONS =
   'x-war-editor:editor x-war-category:category x-war-order:order';
 const READ =
-  `type enum const exclusiveMinimum exclusiveMaximum format readOnly writeOnly required properties items $schema $id $comment examples ${[
+  `type enum const format readOnly writeOnly required properties items $schema $id $comment examples ${[
     RULES,
     PLAIN,
     EXTENSIONS,
   ]
     .join(' ')
     .replace(/:\w+/g, '')}`.split(' ');
-
-const FORMATS: Readonly<Record<string, RegExp>> = {
-  email: /^[^@\s]+@[^@\s]+$/,
-  uri: /^[a-z][a-z\d+.-]*:\S*$/i,
-};
 
 const isSchema = (node: unknown): node is Schema =>
   typeof node === 'object' && node !== null && !Array.isArray(node);
@@ -92,24 +87,6 @@ function applyType(schema: Schema, draft: Draft): void {
   else if (typeof type === 'string') draft['type'] = type;
 }
 
-/** What has no constraint of its own is checked by `validate`. */
-function getCheck(schema: Schema): WarPropertyDescriptor['validate'] {
-  const low = schema['exclusiveMinimum'] as number | undefined;
-  const high = schema['exclusiveMaximum'] as number | undefined;
-  const format = schema['format'] as string;
-  const shape = Object.hasOwn(FORMATS, format) ? FORMATS[format] : undefined;
-  if (low === undefined && high === undefined && !shape) return undefined;
-  return (value) => {
-    if (typeof value === 'number') {
-      if (low !== undefined && value <= low) return `> ${low}`;
-      if (high !== undefined && value >= high) return `< ${high}`;
-    }
-    if (typeof value === 'string' && value && shape && !shape.test(value))
-      return format;
-    return undefined;
-  };
-}
-
 function applyValues(schema: Schema, draft: Draft): void {
   if (Array.isArray(schema['enum'])) draft['options'] = schema['enum'];
   if (Object.hasOwn(schema, 'const')) {
@@ -118,8 +95,9 @@ function applyValues(schema: Schema, draft: Draft): void {
   }
   if (schema['readOnly'] === true) draft['readOnly'] = true;
   if (schema['writeOnly'] === true) draft['editor'] = 'password';
-  const check = getCheck(schema);
-  if (check) draft['validate'] = check;
+  const format = schema['format'];
+  if (format === 'email' || format === 'uri')
+    draft.constraints['format'] = format;
 }
 
 /** Keywords left out are told, never fatal. */
@@ -136,6 +114,7 @@ function handleUnknownKeywords(
           path: `${pointer}/${keyword}`,
           source: 'schema',
           detail: keyword,
+          locale: walk.options.locale,
         }),
       );
 }
@@ -212,6 +191,7 @@ function createMembers(
             path: at,
             source: 'schema',
             detail: JSON.stringify(defaultValue),
+            locale: walk.options.locale,
           }),
         );
       return [
@@ -241,7 +221,13 @@ export function getSchemaDescriptors(
   const failed = () => ({
     descriptors: {},
     valid: false,
-    diagnostics: [createDiagnostic('WPG-D009', { path: '', source: 'schema' })],
+    diagnostics: [
+      createDiagnostic('WPG-D009', {
+        path: '',
+        source: 'schema',
+        locale: options.locale,
+      }),
+    ],
   });
   if (!isReadable(schema)) return failed();
   try {

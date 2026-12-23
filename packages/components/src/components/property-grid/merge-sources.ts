@@ -87,6 +87,7 @@ function getMergedKey(
   key: string,
   active: ReturnType<typeof getActive>,
   found: WarPropertyDescriptorDiagnostic[],
+  locale: string,
 ): WarPropertyDescriptor {
   const strategy = host.mergeFieldStrategies?.constraints;
   let merged: Record<string, unknown> = {};
@@ -98,7 +99,9 @@ function getMergedKey(
     merged = getMerged(merged, formatFields({ ...given }), strategy);
   }
   const report = (code: string, detail: string) =>
-    found.push(createDiagnostic(code, { path: key, source: 'merge', detail }));
+    found.push(
+      createDiagnostic(code, { path: key, source: 'merge', detail, locale }),
+    );
   if (types.size > 1) report('WPG-D010', [...types].join(', '));
   if (strategy === 'intersect' && hasEmptyRange(merged))
     report('WPG-D007', key);
@@ -111,12 +114,13 @@ export function getMergedSources(
   host: WarPropertyGrid,
   sources: Sources,
   found: WarPropertyDescriptorDiagnostic[],
+  locale: string,
 ): DescriptorSet {
   const active = getActive(host, sources);
   const keys = getMembers(host.mergeStrategy ?? 'union', active);
   const map = Object.fromEntries(
     keys.map((key) => {
-      const merged = getMergedKey(host, key, active, found);
+      const merged = getMergedKey(host, key, active, found, locale);
       return [key, { ...merged, label: merged.label ?? key }];
     }),
   );

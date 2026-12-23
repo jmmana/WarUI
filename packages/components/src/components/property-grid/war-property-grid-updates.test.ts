@@ -122,6 +122,24 @@ describe('war-property-grid runtime updates', () => {
   });
 });
 
+describe('war-property-grid rapid updates', () => {
+  it('PROP-A02-F22 joins the changes of one tick into one event', async () => {
+    const grid = await createGrid({
+      descriptors: { width: { type: 'number' } },
+      value: { width: 1, height: 2 },
+    });
+    const resolved = listen(grid, 'war-descriptors-resolved');
+    await Promise.all([
+      grid.patchDescriptor('width', { label: 'W' }),
+      grid.patchDescriptor('height', { label: 'H' }),
+      grid.patchDescriptor('width', { constraints: { max: 5 } }),
+    ]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(getLabels(grid)).toEqual(['W', 'H']);
+    expect(resolved).toHaveLength(1);
+  });
+});
+
 describe('war-property-grid translated text', () => {
   const words: Record<string, Record<string, string>> = {
     en: { name: 'Zeta', age: 'Alpha', group: 'Person', one: 'One' },

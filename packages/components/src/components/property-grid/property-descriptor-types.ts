@@ -57,6 +57,11 @@ export interface WarPropertyConstraints {
   readonly uniqueItems?: boolean;
   /** Replaces the message; `{label}`, `{min}`, `{max}` and `{value}`. */
   readonly message?: string;
+  /** The number must be greater, or lower, than this. */
+  readonly exclusiveMin?: number;
+  readonly exclusiveMax?: number;
+  /** A text that must look like an email or a web address. */
+  readonly format?: 'email' | 'uri';
   /** Like `message`, translated by `translateText`. */
   readonly messageKey?: string;
 }
@@ -198,6 +203,8 @@ export type WarPropertyMergeStrategy = 'union' | 'explicit' | 'intersection';
 export interface WarPropertySchemaOptions {
   /** `false` ignores `required`. */
   readonly requiredAsConstraint?: boolean;
+  /** The language of the diagnostics. */
+  readonly locale?: string;
   /** `false` ignores the `x-war-*` keywords. */
   readonly extensions?: boolean;
   /** Keywords of your own, each with what it adds to the descriptor. */

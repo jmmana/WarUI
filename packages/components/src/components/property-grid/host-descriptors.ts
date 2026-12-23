@@ -45,13 +45,22 @@ const getSourceMap = (
 const getTarget = (host: WarPropertyGrid): object | undefined =>
   host.value ?? host.heldValue ?? host.objects?.[0];
 
+/** The language of the grid: its `locale`, else the one of the page. */
+const getLocale = (host: WarPropertyGrid): string =>
+  (host as unknown as { createContext(): { locale: string } }).createContext()
+    .locale;
+
 function getMistakesOf(
   host: WarPropertyGrid,
   given: Parameters<typeof validateDescriptors>[0],
   source: string,
 ): WarPropertyDescriptorDiagnostic[] {
   const editors = Object.keys(host.editors ?? {});
-  return validateDescriptors(given, { editors, source, locale: host.locale });
+  return validateDescriptors(given, {
+    editors,
+    source,
+    locale: getLocale(host),
+  });
 }
 
 /** One pass: reads every source, merges them and checks them. */
@@ -76,6 +85,7 @@ function createResolution(
     const read = getSchemaDescriptors(host.schema, {
       ...host.schemaOptions,
       keywordMapping: host.schemaKeywordMapping,
+      locale: getLocale(host),
     });
     isFailed = !read.valid;
     sources.schema = getSourceMap(read.descriptors);
@@ -99,7 +109,7 @@ function createSet(
   // Inference joins the merge only when it is asked to change something.
   if (host.sourcePrecedence || host.mergeStrategy === 'intersection')
     sources.inferred = getInferredSource(getTarget(host));
-  return getMergedSources(host, sources, found);
+  return getMergedSources(host, sources, found, getLocale(host));
 }
 
 /** The descriptors of the grid; worked out again when a source changes. */
@@ -118,7 +128,7 @@ export function getHostDescriptors(host: WarPropertyGrid): Resolution {
     host.schemaOptions,
     host.schemaKeywordMapping,
     host.editors,
-    host.locale,
+    getLocale(host),
     host.sourcePrecedence || host.mergeStrategy === 'intersection'
       ? target
       : undefined,

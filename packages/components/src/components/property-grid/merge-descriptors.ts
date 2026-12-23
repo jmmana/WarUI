@@ -10,8 +10,8 @@ type Fields = Record<string, unknown>;
 
 /** Constraints that may also be written on the descriptor itself. */
 const FLAT = 'min max minLength maxLength pattern required'.split(' ');
-const LOWER = 'min minLength minItems';
-const UPPER = 'max maxLength maxItems';
+const LOWER = 'min minLength minItems exclusiveMin';
+const UPPER = 'max maxLength maxItems exclusiveMax';
 
 const getMap = (given: unknown): Fields | undefined =>
   Array.isArray(given)

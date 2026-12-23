@@ -8,6 +8,7 @@ import {
   setEditorValue,
 } from './property-grid-test-utils.js';
 import { getSchemaDescriptors } from './schema-descriptors.js';
+import './locales/es.js';
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -169,5 +170,84 @@ describe('war-property-grid merge', () => {
     expect(seen).toMatchObject([
       { diagnostics: [{ code: 'WPG-D007', path: 'size' }] },
     ]);
+  });
+});
+
+describe('war-property-grid schema messages', () => {
+  const schema = {
+    properties: {
+      url: { type: 'string', format: 'uri' },
+      mail: { type: 'string', format: 'email' },
+      over: { type: 'number', exclusiveMinimum: 5 },
+      under: { type: 'number', exclusiveMaximum: 5 },
+      own: { type: 'number', exclusiveMinimum: 5 },
+    },
+  };
+  const value = { url: 'x', mail: 'x', over: 5, under: 5, own: 1 };
+  const errors = (grid: Parameters<typeof getRoot>[0]) =>
+    Object.keys(value).map((key) =>
+      getRow(grid, key).querySelector('[part="error"]')?.textContent?.trim(),
+    );
+
+  it('PROP-A02-F17 explains what a schema refuses, in words', async () => {
+    const grid = await createGrid({
+      schema,
+      descriptors: { own: { constraints: { message: 'At least {value}+' } } },
+      value,
+    });
+    expect(errors(grid)).toEqual([
+      'Enter a valid web address',
+      'Enter a valid email address',
+      'Must be more than 5',
+      'Must be less than 5',
+      'At least 1+',
+    ]);
+    grid.translateText = (key) => (key === 'own.low' ? 'Too low' : undefined);
+    grid.descriptors = { own: { constraints: { messageKey: 'own.low' } } };
+    grid.locale = 'es';
+    await grid.updateComplete;
+    expect(errors(grid)).toEqual([
+      'Escribe una dirección web válida',
+      'Escribe un correo válido',
+      'Debe ser mayor que 5',
+      'Debe ser menor que 5',
+      'Too low',
+    ]);
+  });
+
+  it('PROP-A02-F17 writes schema and merge diagnostics in the page language', async () => {
+    document.body.innerHTML = '';
+    const seen: { code: string; message: string }[] = [];
+    const listen = (event: Event) =>
+      seen.push(
+        ...(event as CustomEvent<{ diagnostics: typeof seen }>).detail
+          .diagnostics,
+      );
+    document.addEventListener('war-descriptor-diagnostics', listen);
+    document.documentElement.lang = 'es';
+    await createGrid({
+      diagnosticsLevel: 'info',
+      schema: {
+        properties: {
+          a: { type: 'string', enum: ['x'], default: 'y', foo: 1 },
+          b: { type: 'number', maximum: 1 },
+        },
+      },
+      descriptors: { b: { type: 'string', constraints: { min: 2 } } },
+      mergeFieldStrategies: { constraints: 'intersect' },
+      value: { a: 'x', b: 1 },
+    });
+    await Promise.resolve();
+    await createGrid({ schema: 3, value: { a: 1 } });
+    await Promise.resolve();
+    document.removeEventListener('war-descriptor-diagnostics', listen);
+    document.documentElement.removeAttribute('lang');
+    const message = (code: string) =>
+      seen.find((d) => d.code === code)?.message;
+    expect(message('WPG-D003')).toMatch(/^El valor por defecto/);
+    expect(message('WPG-D007')).toMatch(/^Los límites combinados/);
+    expect(message('WPG-D008')).toMatch(/^La palabra clave/);
+    expect(message('WPG-D009')).toMatch(/^El esquema/);
+    expect(message('WPG-D010')).toMatch(/^Las fuentes/);
   });
 });
