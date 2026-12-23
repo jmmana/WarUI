@@ -311,12 +311,12 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | 🟢 WarSwitch | Selection & Pickers | [#65](https://github.com/jmmana/warui/issues/65) | 132 | 132 | **100.0 %** |
 | 🟢 WarSelect | Selection & Pickers | [#313](https://github.com/jmmana/warui/issues/313) | 770 | 770 | **100.0 %** |
 | 🟢 WarComboBox | Selection & Pickers | [#12](https://github.com/jmmana/warui/issues/12) | 290 | 290 | **100.0 %** |
-| 🟡 WarMultiSelect | Selection & Pickers | [#59](https://github.com/jmmana/warui/issues/59) | 672 | 671 | **99.9 %** |
+| 🟢 WarMultiSelect | Selection & Pickers | [#59](https://github.com/jmmana/warui/issues/59) | 672 | 672 | **100.0 %** |
 | 🟢 WarAutoComplete | Selection & Pickers | [#60](https://github.com/jmmana/warui/issues/60) | 671 | 671 | **100.0 %** |
 | 🟢 WarCascadingSelect | Selection & Pickers | [#1910](https://github.com/jmmana/warui/issues/1910) | 132 | 132 | **100.0 %** |
 | 🟢 WarTransferList | Selection & Pickers | [#1136](https://github.com/jmmana/warui/issues/1136) | 267 | 267 | **100.0 %** |
 | 🟢 WarListBox | Selection & Pickers | [#2080](https://github.com/jmmana/warui/issues/2080) | 132 | 132 | **100.0 %** |
-| 🟡 WarDatePicker | Date & Time | [#61](https://github.com/jmmana/warui/issues/61) | 756 | 515 | **68.1 %** |
+| 🟡 WarDatePicker | Date & Time | [#61](https://github.com/jmmana/warui/issues/61) | 756 | 517 | **68.4 %** |
 | 🟢 WarDateRangePicker | Date & Time | [#272](https://github.com/jmmana/warui/issues/272) | 700 | 700 | **100.0 %** |
 | 🟢 WarTimePicker | Date & Time | [#1131](https://github.com/jmmana/warui/issues/1131) | 292 | 292 | **100.0 %** |
 | 🟡 WarDateTimePicker | Date & Time | [#276](https://github.com/jmmana/warui/issues/276) | 777 | 353 | **45.4 %** |
@@ -370,7 +370,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | 🟢 WarEmptyState | Feedback & Indicators | [#2589](https://github.com/jmmana/warui/issues/2589) | 108 | 108 | **100.0 %** |
 | 🟢 WarResultPage | Feedback & Indicators | [#2116](https://github.com/jmmana/warui/issues/2116) | 108 | 108 | **100.0 %** |
 | 🟢 WarTour | Feedback & Indicators | [#2439](https://github.com/jmmana/warui/issues/2439) | 132 | 132 | **100.0 %** |
-| 🟡 WarLineChart | Charts & Data Viz | [#598](https://github.com/jmmana/warui/issues/598) | 738 | 163 | **22.1 %** |
+| 🟡 WarLineChart | Charts & Data Viz | [#598](https://github.com/jmmana/warui/issues/598) | 738 | 169 | **22.9 %** |
 | 🟢 WarBarChart | Charts & Data Viz | [#587](https://github.com/jmmana/warui/issues/587) | 761 | 761 | **100.0 %** |
 | 🟢 WarPieChart | Charts & Data Viz | [#2185](https://github.com/jmmana/warui/issues/2185) | 132 | 132 | **100.0 %** |
 | 🟢 WarScatterChart | Charts & Data Viz | [#2287](https://github.com/jmmana/warui/issues/2287) | 132 | 132 | **100.0 %** |
@@ -394,7 +394,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | 🟡 WarWorkflowDesigner | Enterprise Productivity | [#80](https://github.com/jmmana/warui/issues/80) | 735 | 12 | **1.6 %** |
 | 🟡 WarMindMap | Enterprise Productivity | [#763](https://github.com/jmmana/warui/issues/763) | 761 | 10 | **1.3 %** |
 | 🟡 WarRichTextEditor | Enterprise Productivity | [#801](https://github.com/jmmana/warui/issues/801) | 437 | 39 | **8.9 %** |
-| 🟡 WarMarkdownEditor | Enterprise Productivity | [#1200](https://github.com/jmmana/warui/issues/1200) | 520 | 54 | **10.4 %** |
+| 🟡 WarMarkdownEditor | Enterprise Productivity | [#1200](https://github.com/jmmana/warui/issues/1200) | 520 | 62 | **11.9 %** |
 | 🟡 WarCodeEditor | Enterprise Productivity | [#1190](https://github.com/jmmana/warui/issues/1190) | 728 | 8 | **1.1 %** |
 | 🟢 WarFileUploader | Media & Documents | [#73](https://github.com/jmmana/warui/issues/73) | 132 | 132 | **100.0 %** |
 | 🟡 WarFileManager | Media & Documents | [#87](https://github.com/jmmana/warui/issues/87) | 748 | 11 | **1.5 %** |

@@ -1,65 +1,10 @@
-import type { LineMarkerPos } from './line-chart-markers.js';
-import type { LineShaped } from './line-chart-data.js';
-import { LocalizeController } from '../../controllers/localize-controller.js';
 import type { WarElement } from '../../base/war-element.js';
-import type { WarLineChart } from './war-line-chart.js';
+import type { LineChartHost } from './line-chart-host-types.js';
 
-/** Private members of WarLineChart that the split files use. */
-export interface LineChartInternals {
-  active: number | undefined;
-  announcement: string;
-  dimmedIds: ReadonlySet<string> | undefined;
-  emphasized: string | undefined;
-  isDataPending: boolean;
-  isPainted: boolean;
-  failedParts: Set<string>;
-  isResolveForced: boolean;
-  hiddenIds: ReadonlySet<string>;
-  keySeries: string | undefined;
-  lastInput: unknown;
-  lastVersion: unknown;
-  localize: LocalizeController;
-  markPos: LineMarkerPos[];
-  measured: { width: number; height: number };
-  observer: ResizeObserver | undefined;
-  handleEnter: () => void;
-  handleClick: (event: MouseEvent) => void;
-  handleKey: (event: KeyboardEvent) => void;
-  handleLeave: () => void;
-  handleMove: (event: PointerEvent) => void;
-  partLoads: Set<Promise<void>>;
-  pending: unknown[] | undefined;
-  pendingTimer: ReturnType<typeof setTimeout> | undefined;
-  plot: { left: number; top: number; width: number; height: number };
-  selectedKeys: ReadonlySet<string>;
-  shaped: LineShaped | undefined;
-  sourceState: {
-    status: 'idle' | 'loading' | 'error' | 'ready';
-    error?: unknown;
-  };
-  sourceToken: number;
-  uid: string;
-  unsubscribe: (() => void) | undefined;
-  version: number;
-  visibilityBefore: Set<string> | undefined;
-  readonly animated: boolean;
-  readonly chartHeight: number;
-  readonly chartWidth: number;
-  direction: 'ltr' | 'rtl';
-  readonly duration: number;
-  emit: <T>(
-    name: string,
-    detail: T,
-    options?: { cancelable?: boolean | undefined },
-  ) => boolean;
-  readonly keyboard: boolean;
-  readonly legendVisible: boolean;
-  readonly tooltipMode: 'shared' | 'none';
-}
-
-/** WarLineChart as the split files see it: its public members plus LineChartInternals. */
-export type LineChartHost = Pick<WarLineChart, keyof WarLineChart> &
-  LineChartInternals;
+export type {
+  LineChartHost,
+  LineChartInternals,
+} from './line-chart-host-types.js';
 
 /** Gives the split files typed access to the private members of the line chart. */
 export function getLineChartHost(element: WarElement): LineChartHost {

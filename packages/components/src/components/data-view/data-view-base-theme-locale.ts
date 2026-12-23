@@ -1,5 +1,5 @@
 import { adoptStyles, mountOverlay, setTheme, setDensity, getRowProps, getCellProps, getHeaderProps, auditLayers, refreshStyles, getResolvedTheme, getTokenValue, getMessage, setLocale, resolvedLocale, formatMessage, cellValue, resolvedDir } from './data-view-styles-theme-locale.js';
-import { parseValue, getMessageKeys, openShortcutHelp, getActiveItem, announce, getColumnCount } from './data-view-lazy-groups-view-state.js';
+import { parseValue, getMessageKeys, openShortcutHelp, getActiveItem, applyAnnouncement, getColumnCount } from './data-view-lazy-groups-view-state.js';
 import { getDataViewHost } from './data-view-host.js';
 import type {
   WarDataViewKey,
@@ -108,7 +108,7 @@ export class DataViewThemeLocaleBase extends DataViewEditingExportBase {
     message: string,
     politeness: 'polite' | 'assertive' = 'polite',
   ): void {
-    announce(getDataViewHost(this), message, politeness);
+    applyAnnouncement(getDataViewHost(this), message, politeness);
   }
 
   getColumnCount(): number {

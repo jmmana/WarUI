@@ -130,7 +130,7 @@ export class DateTimePickerInputFocusBase extends DateTimePickerOpenEventsBase {
   protected readonly onMonthsScroll = (event: Event): void => handleMonthsScroll(getDateTimePickerHost(this), event);
 
   /** Scrolls the continuous list to a month, by index or an ISO day. */
-  scrollToMonth(target: number | string): boolean { return handleScrollToMonth(getDateTimePickerHost(this), target); }
+  scrollToMonth(target: number | string, options?: { focus?: boolean }): boolean { return handleScrollToMonth(getDateTimePickerHost(this), target, options); }
 
   /** Metadata for a day: static map, loaded data, resolver (memoised by dayRenderKey), then holidays. */
   getDayMeta(day: string): WarDayMeta | undefined { return getDayMeta(getDateTimePickerHost(this), day); }

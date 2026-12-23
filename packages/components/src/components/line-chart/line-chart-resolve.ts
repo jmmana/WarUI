@@ -210,6 +210,7 @@ function createSeries(
     bands: def.band ? (Array.isArray(def.band) ? def.band : [def.band]) : [],
     noLine: def.noLine === true,
     decimate: def.decimate,
+    simplify: def.simplify ? (def.simplifyTolerance ?? 0.5) : undefined,
     unit: def.unit,
     precision: def.precision,
     format: def.format,

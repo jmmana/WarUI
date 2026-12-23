@@ -9,9 +9,11 @@ export interface LineChartParts {
   curves: typeof import('./line-chart-curves.js');
   data: typeof import('./line-chart-data.js');
   interaction: typeof import('./parts/hover.js');
+  marks: typeof import('./line-chart-marker-options.js');
   source: typeof import('./parts/source-load.js');
   stroke: typeof import('./parts/rich-stroke.js');
   style: typeof import('./parts/line-style.js');
+  time: typeof import('./parts/time-axis.js');
 }
 
 /** How each part downloads; tests replace a loader to delay or fail it. */
@@ -24,9 +26,11 @@ export const linePartLoaders: {
   curves: () => import('./line-chart-curves.js'),
   data: () => import('./line-chart-data.js'),
   interaction: () => import('./parts/hover.js'),
+  marks: () => import('./line-chart-marker-options.js'),
   source: () => import('./parts/source-load.js'),
   stroke: () => import('./parts/rich-stroke.js'),
   style: () => import('./parts/line-style.js'),
+  time: () => import('./parts/time-axis.js'),
 };
 
 /** The loaded parts; `full.ts` fills it up front. */
@@ -92,11 +96,15 @@ export function getLinePart<K extends keyof LineChartParts>(
   const loaded = lineParts[name];
   if (!loaded)
     applyDrawPart(chart, name, () => {
-      // These two change the resolved series, so they are resolved again.
-      const isResolving = name === 'data' || name === 'style';
+      // These change the resolved series, so they are resolved again.
+      const isResolving = ['data', 'style', 'time'].includes(name);
       if (isResolving) chart.isResolveForced = true;
       // A named change: an empty change set would repeat the animation events.
       chart.requestUpdate(isResolving ? 'data' : 'linePart', 0);
     });
   return loaded;
 }
+
+/** The `time` part of a chart with a time axis; starts its download when missing. */
+export const getTimePart = (chart: LineChartHost) =>
+  chart.xAxis?.type === 'time' ? getLinePart(chart, 'time') : undefined;

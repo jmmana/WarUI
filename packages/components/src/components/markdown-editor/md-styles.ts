@@ -36,6 +36,22 @@ export const mdStructuralStyles = css`
   .panes[data-layout='stacked'] > .pane {
     flex-basis: auto;
   }
+  /* The ratio and the order are in the first picture: the view comes later,
+     and until then its text stands in as the plain pane. */
+  [data-pane='source'] {
+    flex-grow: var(--_source-grow, 1);
+  }
+  [data-pane='preview'],
+  [data-pane='plain'] {
+    flex-grow: var(--_preview-grow, 1);
+  }
+  .panes[data-preview-position='start']
+    > :is([data-pane='preview'], [data-pane='plain']) {
+    order: -2;
+  }
+  .panes[data-preview-position='start'] > .divider {
+    order: -1;
+  }
   .sr-only {
     position: absolute;
     inline-size: 1px;

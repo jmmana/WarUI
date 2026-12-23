@@ -1,3 +1,5 @@
+import { featureModule } from '../../base/features.js';
+import type * as ViewsFeature from './features/views.js';
 import type { PropertyDeclarations } from 'lit';
 import {
   getOutline,
@@ -7,10 +9,6 @@ import {
   getHTML,
 } from './markdown-editor-content.js';
 import { getMarkdownEditorHost } from './markdown-editor-host.js';
-import {
-  resolveSourceToPreview,
-  resolvePreviewToSource,
-} from './markdown-editor-scroll.js';
 import type {
   WarMarkdownEditorHeadingNode,
   WarMarkdownEditorSplitOrientation,
@@ -35,6 +33,7 @@ export class MarkdownEditorLayoutPropertiesBase extends MarkdownEditorStateBase 
   static override properties: PropertyDeclarations = {
     sourcePositions: { type: Boolean, attribute: 'source-positions' },
     jumpToSource: { type: Boolean, attribute: 'jump-to-source' },
+    jumpTrigger: { attribute: 'jump-trigger' },
     headingIds: { type: Boolean, attribute: 'heading-ids' },
     headingIdPrefix: { attribute: 'heading-id-prefix' },
     slugify: { attribute: false },
@@ -48,11 +47,13 @@ export class MarkdownEditorLayoutPropertiesBase extends MarkdownEditorStateBase 
     syncScroll: { type: Boolean, attribute: 'sync-scroll' },
     syncScrollDirection: { attribute: 'sync-scroll-direction' },
     syncScrollMode: { attribute: 'sync-scroll-mode' },
+    syncScrollLocked: { type: Boolean, attribute: 'sync-scroll-locked' },
     splitOrientation: { attribute: 'split-orientation' },
     narrowFallback: { attribute: 'narrow-fallback' },
     narrowBreakpoint: { type: Number, attribute: 'narrow-breakpoint' },
     previewUpdate: { attribute: 'preview-update' },
     previewDebounceMs: { type: Number, attribute: 'preview-debounce-ms' },
+    previewMaxWaitMs: { type: Number, attribute: 'preview-max-wait-ms' },
     incrementalPreview: { type: Boolean, attribute: 'incremental-preview' },
     virtualization: { type: Boolean },
     keyBindings: { attribute: false },
@@ -76,6 +77,8 @@ export class MarkdownEditorLayoutPropertiesBase extends MarkdownEditorStateBase 
 
   /** A double click in the preview moves the source caret to the start of that block. */
   declare jumpToSource: boolean;
+  /** Which click on the preview moves the caret; modifier means Ctrl or Command. */
+  declare jumpTrigger: 'click' | 'dblclick' | 'modifier-click';
 
   /** Whether headings get ids. */
   declare headingIds: boolean;
@@ -105,9 +108,11 @@ export class MarkdownEditorLayoutPropertiesBase extends MarkdownEditorStateBase 
   declare syncScroll: boolean;
 
   declare syncScrollDirection:
-    'both' | 'source-to-preview' | 'preview-to-source';
+    'both' | 'source-to-preview' | 'preview-to-source' | 'none';
 
   declare syncScrollMode: 'block' | 'proportional';
+  /** While true the panes scroll on their own. */
+  declare syncScrollLocked: boolean;
 
   declare splitOrientation: WarMarkdownEditorSplitOrientation;
 
@@ -118,6 +123,8 @@ export class MarkdownEditorLayoutPropertiesBase extends MarkdownEditorStateBase 
   declare previewUpdate: WarMarkdownEditorPreviewUpdate;
 
   declare previewDebounceMs: number;
+  /** With a debounced preview, the longest an edit waits to be shown; 0 means no limit. */
+  declare previewMaxWaitMs: number;
 
   declare incrementalPreview: boolean;
 
@@ -198,14 +205,28 @@ export class MarkdownEditorLayoutPropertiesBase extends MarkdownEditorStateBase 
    * or the closest block before it. Returns null when nothing is rendered.
    */
   sourceToPreview(offset: number): HTMLElement | null {
-    return resolveSourceToPreview(getMarkdownEditorHost(this), offset);
+    const views = featureModule<typeof ViewsFeature>(this, 'views');
+    return (
+      views?.resolveSourceToPreview(getMarkdownEditorHost(this), offset) ?? null
+    );
+  }
+
+  /** Moves the caret to the source of an element of the preview; false when it has none or a listener cancels. */
+  locateElement(element: Element): boolean {
+    const host = getMarkdownEditorHost(this);
+    const views = featureModule<typeof ViewsFeature>(this, 'views');
+    return !!views?.applyLocate(host, element);
   }
 
   /** The source range of the innermost mapped block that contains an element of the preview. */
   previewToSource(
     element: Element | null,
   ): WarMarkdownEditorSourceRange | null {
-    return resolvePreviewToSource(getMarkdownEditorHost(this), element);
+    const views = featureModule<typeof ViewsFeature>(this, 'views');
+    return (
+      views?.resolvePreviewToSource(getMarkdownEditorHost(this), element) ??
+      null
+    );
   }
 
   /** Alias of getHTML(). */
@@ -231,6 +252,7 @@ export class MarkdownEditorLayoutPropertiesBase extends MarkdownEditorStateBase 
     super();
     this.sourcePositions = false;
     this.jumpToSource = false;
+    this.jumpTrigger = 'dblclick';
     this.headingIds = true;
     this.headingIdPrefix = '';
     this.slugify = undefined;
@@ -244,11 +266,13 @@ export class MarkdownEditorLayoutPropertiesBase extends MarkdownEditorStateBase 
     this.syncScroll = true;
     this.syncScrollDirection = 'both';
     this.syncScrollMode = 'block';
+    this.syncScrollLocked = false;
     this.splitOrientation = 'auto';
     this.narrowFallback = 'stack';
     this.narrowBreakpoint = 560;
     this.previewUpdate = 'immediate';
     this.previewDebounceMs = 150;
+    this.previewMaxWaitMs = 0;
     this.incrementalPreview = true;
     this.virtualization = false;
     this.keyBindings = {};

@@ -1,4 +1,5 @@
 /** Domain and ticks of a value axis with scale, tick or bound options. */
+import { getExtent } from '../../../base/get-extent.js';
 import { getSymlogScale } from '../../../base/get-symlog-scale.js';
 import { devWarn } from '../../../base/dev-warn.js';
 import type { Domain } from '../line-chart-core-types.js';
@@ -33,8 +34,9 @@ function getLinearDomain(
   if (axis.nice === false && values.length) {
     const ends =
       axis.includeZero && axis.baseline === undefined ? [0, ...values] : values;
-    domain.min = min ?? Math.min(...ends);
-    domain.max = max ?? Math.max(...ends);
+    const [low, high] = getExtent(ends);
+    domain.min = min ?? low;
+    domain.max = max ?? high;
     if (domain.max <= domain.min) domain.max = domain.min + 1;
     domain.ticks = getSteps(domain.min, domain.max, domain.step);
   }

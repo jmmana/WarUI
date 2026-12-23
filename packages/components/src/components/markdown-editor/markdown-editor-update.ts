@@ -118,6 +118,7 @@ function applyModeChanges(
         mode: internals.modeInternal,
         previous,
         source: 'config',
+        reason: 'api',
       });
     }
   }

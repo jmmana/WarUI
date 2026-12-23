@@ -154,6 +154,8 @@ export const timePanelStyles = css`
     position: absolute;
     inset: 0;
     opacity: 0;
+    /* The keyboard proxy covers the dial: the pointer must reach the marks under it. */
+    pointer-events: none;
   }
   .dial-wrap {
     position: relative;

@@ -151,3 +151,53 @@ test('a two century range: ends, jumps and a small page', async ({ page }) => {
   await atTop(page, 'June 1985');
   expect((await read(page)).months).toBeLessThanOrEqual(5);
 });
+
+test('reports the months on screen once scrolling stops', async ({ page }) => {
+  await mount(page);
+  await atTop(page, 'March 2024');
+  // Let the report of the opening position go by.
+  await page.waitForTimeout(400);
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    Object.assign(window, { ranges: seen });
+    document.addEventListener('war-visible-range-change', (event) => {
+      const { first, last } = (event as CustomEvent<{ first: string; last: string }>).detail;
+      seen.push(`${first} ${last}`);
+    });
+  });
+  const ranges = () =>
+    page.evaluate(() => (window as unknown as { ranges: string[] }).ranges);
+  // Several scroll events in a row end in one report.
+  // Moved from inside the page, a frame apart: faster than the report waits.
+  await page.evaluate(async () => {
+    const list = document
+      .querySelector('war-date-time-picker')!
+      .shadowRoot!.querySelector('.months')!;
+    for (const top of [3000, 3500, 14 * 288]) {
+      list.scrollTop = top;
+      await new Promise((done) => requestAnimationFrame(done));
+    }
+  });
+  await expect.poll(ranges).toContain('2024-08-01 2024-09-01');
+  // A slow machine may report on the way; the last report is where it stopped.
+  expect((await ranges()).at(-1)).toBe('2024-08-01 2024-09-01');
+});
+
+test('keeps the scrolled month when paging comes back, and returns to it', async ({
+  page,
+}) => {
+  await mount(page);
+  await atTop(page, 'March 2024');
+  await scroll(page, 14 * 288);
+  await atTop(page, 'August 2024');
+  const mode = (scrollMode: boolean) =>
+    page.evaluate((on) => {
+      Object.assign(document.querySelector('war-date-time-picker')!, {
+        scrollMode: on,
+      });
+    }, scrollMode);
+  await mode(false);
+  await expect(page.locator('[part=title]')).toHaveText(/August 2024/);
+  await mode(true);
+  await atTop(page, 'August 2024');
+});

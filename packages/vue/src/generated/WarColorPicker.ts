@@ -653,7 +653,7 @@ export const WarColorPicker = defineComponent({
   name: 'WarColorPicker',
   inheritAttrs: false,
   props: {
-    value: {
+    modelValue: {
       type: null as unknown as PropType<WarColorPickerValue | undefined>,
     },
     defaultValue: { type: null as unknown as PropType<WarColorPickerValue> },
@@ -1948,14 +1948,16 @@ export const WarColorPicker = defineComponent({
       type: null as unknown as PropType<string | undefined>,
     },
   },
-  emits: {},
-  setup(props, { attrs, slots }) {
+  emits: {
+    'update:modelValue': (value: unknown) => value !== undefined,
+  },
+  setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
     watchEffect(
       () => {
         const node = control.value;
         if (!node) return;
-        syncProp(node, 'value', props.value);
+        syncProp(node, 'value', props.modelValue);
         syncProp(node, 'defaultValue', props.defaultValue);
         syncProp(node, 'format', props.format);
         syncProp(node, 'hexLength', props.hexLength);
@@ -2456,6 +2458,14 @@ export const WarColorPicker = defineComponent({
         {
           ...attrs,
           ref: control,
+          'on:valueChange': (event: Event) => {
+            if (event.target === event.currentTarget && !event.defaultPrevented)
+              emit(
+                'update:modelValue',
+                (event as unknown as CustomEvent<{ value: never }>).detail
+                  .value,
+              );
+          },
         },
         [
           ...(slots.default?.() ?? []),

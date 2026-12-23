@@ -1,3 +1,4 @@
+import type { LineScene } from './line-chart-scene.js';
 import type { LineChartHost } from './line-chart-host.js';
 type LineArea = import('./features/line-chart-area.js').LineArea;
 type LineBand = import('./features/line-chart-area.js').LineBand;
@@ -5,7 +6,7 @@ import {
   type LineMarkerContext,
   type LineMarkerRender,
   type LineMarkerStyle,
-} from './line-chart-markers.js';
+} from './line-chart-marker-core.js';
 
 import type { LineStroke } from './line-chart-stroke-types.js';
 export type {
@@ -130,6 +131,10 @@ export interface LineSeriesOptions {
   noLine?: boolean;
   /** Keep at most 2 x this many points per line (min/max preserving). */
   decimate?: number;
+  /** Draw fewer points, none further than `simplifyTolerance` from the line. */
+  simplify?: boolean;
+  /** Pixels; 0.5 by default. */
+  simplifyTolerance?: number;
   unit?: string;
   precision?: number;
   format?: (value: number) => string;
@@ -166,6 +171,7 @@ export interface ResolvedSeries {
   bands: LineBand[];
   noLine: boolean;
   decimate: number | undefined;
+  simplify: number | undefined;
   unit: string | undefined;
   precision: number | undefined;
   format: ((value: number) => string) | undefined;
@@ -276,4 +282,13 @@ export interface LabelOptions {
 export interface GradientStop {
   offset: number;
   color: string;
+}
+
+/** What the scene asks of a time axis. */
+export interface TimeScale {
+  /** The position of a category index. */
+  xAt: (index: number) => number;
+  /** The positions of the ticks. */
+  grid: number[];
+  render: (scene: LineScene) => unknown;
 }

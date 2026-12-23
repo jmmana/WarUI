@@ -2,10 +2,6 @@ import type { WarMarkdownEditor } from './war-markdown-editor.js';
 import { getMarkdownEditorHost } from './markdown-editor-host.js';
 import { handleKeyDown, handleSourceKey } from './markdown-editor-keyboard.js';
 import {
-  handleDividerDown,
-  handleDividerKey,
-  handleDividerMove,
-  handleDividerUp,
   handleFocusIn,
   handleFocusOut,
 } from './markdown-editor-layout.js';
@@ -58,7 +54,6 @@ export class MarkdownEditorInternals {
   previewKey = '';
   richText: string | undefined;
   richSnapshots = new WeakMap<Element, string>();
-  syncing = false;
   observer: ResizeObserver | undefined;
   width = 0;
   focused = false;
@@ -112,14 +107,6 @@ export class MarkdownEditorInternals {
   adVersion = 0;
   frontKey: string | undefined;
   spanCache: { doc: MdDocument; map: Map<MdBlock, MdPosition> } | undefined;
-  onDividerKey = (event: KeyboardEvent): void =>
-    handleDividerKey(getMarkdownEditorHost(this.element), event);
-  onDividerDown = (event: PointerEvent): void =>
-    handleDividerDown(getMarkdownEditorHost(this.element), event);
-  onDividerMove = (event: PointerEvent): void =>
-    handleDividerMove(getMarkdownEditorHost(this.element), event);
-  onDividerUp = (): void =>
-    handleDividerUp(getMarkdownEditorHost(this.element));
   onFocusIn = (event: FocusEvent): void =>
     handleFocusIn(getMarkdownEditorHost(this.element), event);
   onFocusOut = (event: FocusEvent): void =>

@@ -1,4 +1,5 @@
 /** Lays out category labels that would not fit: turned, wrapped, cut or skipped. */
+import { getExtent } from '../../../base/get-extent.js';
 
 const LINE_HEIGHT = 14;
 const GAP = 4;
@@ -99,7 +100,7 @@ function getUprightLayout(
     const isCut = lines.some((line) => line.endsWith('…'));
     return { index, lines, ...(isCut && { full: text }) };
   });
-  const most = Math.max(1, ...items.map((item) => item.lines.length));
+  const most = items.reduce((n, item) => Math.max(n, item.lines.length), 1);
   return { rotation: 0, height: most * LINE_HEIGHT + 4, items };
 }
 
@@ -160,7 +161,7 @@ function getAutoLayout(
   if (wrapped.items.every((item) => !item.full)) return wrapped;
   const widest = Math.min(
     options.maxWidth ?? Infinity,
-    Math.max(...texts.map(getTextWidth)),
+    getExtent(texts.map(getTextWidth))[1],
   );
   const step = getSkipStep(widest, slot, options);
   return getUprightLayout(texts, place, options, { step, lines: 1 });
@@ -177,7 +178,7 @@ export function getCategoryLayout(
   if (overflow === 'auto') return getAutoLayout(texts, place, options);
   if (overflow === 'rotate') return getRotatedLayout(texts, place, options);
   if (overflow === 'hide') {
-    const widest = Math.max(0, ...texts.map(getTextWidth));
+    const widest = Math.max(0, getExtent(texts.map(getTextWidth))[1]);
     const step = getSkipStep(
       Math.min(widest, maxWidth ?? widest),
       slot,

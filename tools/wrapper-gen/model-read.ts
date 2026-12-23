@@ -11,6 +11,7 @@ import {
   registrationOverrides,
   twoWayModels,
 } from './model-two-way.ts';
+import { isMappedValue } from './value-bindings.ts';
 
 /** Turns a kebab-case tag into UpperCamelCase. */
 export function upperCamel(name: string): string {
@@ -77,7 +78,8 @@ function listCallbackEvents(
       .map((event) => ({
         name: event.name,
         callback: `on${upperCamel(event.name.slice(4))}`,
-        type: expandAliases(event.type?.text ?? 'CustomEvent<unknown>'),
+        // An empty detail is `object`: lint rejects the `{}` type in the wrappers.
+        type: expandAliases(event.type?.text ?? 'CustomEvent<unknown>').replace(/<\{\s*\}>/g, '<object>'),
       }))
   );
 }
@@ -95,7 +97,7 @@ function readElement(
   if (formAssociated && !properties.some((field) => field.name === 'value')) {
     properties.push({
       name: 'value',
-      type: 'string',
+      type: isMappedValue(tag) ? 'string[]' : 'string',
       attribute: undefined,
     });
   }

@@ -46,7 +46,7 @@ public partial class WarTreeView : IAsyncDisposable
     [Parameter] public bool? Disabled { get; set; }
     [Parameter] public string? Name { get; set; }
     [Parameter] public bool? Required { get; set; }
-    [Parameter] public string? Value { get; set; }
+    [Parameter] public JsonElement? Value { get; set; }
     [Parameter] public EventCallback<JsonElement> OnExpandedChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelectionChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCheckChange { get; set; }
@@ -56,8 +56,8 @@ public partial class WarTreeView : IAsyncDisposable
     [Parameter] public EventCallback<WarTreeViewFilterDetail> OnFilter { get; set; }
     [Parameter] public EventCallback<JsonElement> OnNodeMove { get; set; }
 
-    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
-    [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
+    [Parameter] public EventCallback<JsonElement?> ValueChanged { get; set; }
+    [Parameter] public Expression<Func<JsonElement?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 
     private WarFieldValidity? fieldValidity;
@@ -101,7 +101,7 @@ public partial class WarTreeView : IAsyncDisposable
                 ["war-load-error"] = nameof(ReceiveOnLoadError),
                 ["war-filter"] = nameof(ReceiveOnFilter),
                 ["war-node-move"] = nameof(ReceiveOnNodeMove),
-            });
+            }, new Dictionary<string, string> { ["war-selection-change"] = nameof(ReceiveValue1), ["war-check-change"] = nameof(ReceiveValue2) });
         }
 
         if (module is null) return;
@@ -116,7 +116,7 @@ public partial class WarTreeView : IAsyncDisposable
             ["renderNode"] = RenderNode,
             ["label"] = Label,
             ["selectionMode"] = SelectionMode,
-            ["selectedKeys"] = SelectedKeys,
+            ["selectedKeys"] = SelectedKeys ?? (Checkboxes != true ? Value : null),
             ["defaultSelectedKeys"] = DefaultSelectedKeys,
             ["expandedKeys"] = ExpandedKeys,
             ["defaultExpandedKeys"] = DefaultExpandedKeys,
@@ -124,7 +124,7 @@ public partial class WarTreeView : IAsyncDisposable
             ["expandOnClick"] = ExpandOnClick,
             ["checkboxes"] = Checkboxes,
             ["checkMode"] = CheckMode,
-            ["checkedKeys"] = CheckedKeys,
+            ["checkedKeys"] = CheckedKeys ?? (Checkboxes == true ? Value : null),
             ["defaultCheckedKeys"] = DefaultCheckedKeys,
             ["filter"] = Filter,
             ["virtual"] = Virtual,
@@ -134,7 +134,6 @@ public partial class WarTreeView : IAsyncDisposable
             ["disabled"] = Disabled,
             ["name"] = Name,
             ["required"] = Required,
-            ["value"] = Value,
         });
         await FieldValidity.WatchAsync(module, element);
     }
@@ -187,6 +186,27 @@ public partial class WarTreeView : IAsyncDisposable
         await OnNodeMove.InvokeAsync(detail);
     }
 
+    [JSInvokable]
+    public async Task ReceiveValue1(JsonElement detail)
+    {
+        if ((Checkboxes == true) != false) return;
+        if (detail.ValueKind != JsonValueKind.Object || !detail.TryGetProperty("selectedKeys", out var next)) return;
+        Value = next.Clone();
+        await ValueChanged.InvokeAsync(Value);
+        if (EditContext is not null && ValueExpression is not null)
+            EditContext.NotifyFieldChanged(FieldIdentifier.Create(ValueExpression));
+    }
+
+    [JSInvokable]
+    public async Task ReceiveValue2(JsonElement detail)
+    {
+        if ((Checkboxes == true) != true) return;
+        if (detail.ValueKind != JsonValueKind.Object || !detail.TryGetProperty("checkedKeys", out var next)) return;
+        Value = next.Clone();
+        await ValueChanged.InvokeAsync(Value);
+        if (EditContext is not null && ValueExpression is not null)
+            EditContext.NotifyFieldChanged(FieldIdentifier.Create(ValueExpression));
+    }
     public async ValueTask DisposeAsync()
     {
         try

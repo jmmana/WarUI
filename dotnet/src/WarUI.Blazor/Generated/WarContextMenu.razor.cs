@@ -410,7 +410,7 @@ public partial class WarContextMenu : IAsyncDisposable
                 ["war-step"] = nameof(ReceiveOnStep),
                 ["war-error"] = nameof(ReceiveOnError),
                 ["war-announce"] = nameof(ReceiveOnAnnounce),
-            }, new Dictionary<string, string> { ["war-open-change"] = nameof(ReceiveModelOpen) });
+            }, new Dictionary<string, string> { ["war-open-change"] = nameof(ReceiveModelOpen), ["war-change"] = nameof(ReceiveValue1) });
         }
 
         if (module is null) return;
@@ -740,6 +740,15 @@ public partial class WarContextMenu : IAsyncDisposable
 
     partial void OnOpenReported(JsonElement detail);
 
+    [JSInvokable]
+    public async Task ReceiveValue1(JsonElement detail)
+    {
+        if (detail.ValueKind != JsonValueKind.Object || !detail.TryGetProperty("value", out var next)) return;
+        Value = next.GetString();
+        await ValueChanged.InvokeAsync(Value);
+        if (EditContext is not null && ValueExpression is not null)
+            EditContext.NotifyFieldChanged(FieldIdentifier.Create(ValueExpression));
+    }
     public async ValueTask DisposeAsync()
     {
         try

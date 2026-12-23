@@ -65,10 +65,12 @@ const focusRow = (host: KeysHost, key: Key): void => {
 };
 
 /** Row focus hook: reports the change and applies selectionFollowsFocus. */
-export function onRowFocus(host: KeysHost, key: Key): void {
+export function handleRowFocus(host: KeysHost, key: Key): void {
   const previous = focusedKeys.get(host);
   focusedKeys.set(host, key);
   if (previous === key) return;
+  // The row with tabindex 0 moves with the focus.
+  host.requestUpdate();
   host.selectionOptions?.onFocusChange?.(key, previous);
   host.emit('focus-change', { key, previous });
   if (
@@ -177,6 +179,6 @@ export function selectionKeydown(
 
 registerDataViewFeatures({
   rowTabindex: rowTabindex,
-  onRowFocus: onRowFocus,
+  onRowFocus: handleRowFocus,
   selectionKeydown: selectionKeydown,
 });

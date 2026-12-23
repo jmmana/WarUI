@@ -6,6 +6,10 @@
 {
     <Integrations />
 }
+else if (Navigation.ToBaseRelativePath(Navigation.Uri) == "regions")
+{
+    <RegionsForm />
+}
 else
 {
     <SampleForm />

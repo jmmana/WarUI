@@ -14,7 +14,8 @@ import {
   resolvePlotBox,
   resolveSecondAxis,
 } from './line-chart-plot.js';
-import { getLinePart } from './line-chart-parts.js';
+import { getLinePart, getTimePart } from './line-chart-parts.js';
+import type { TimeScale } from './line-chart-core-types.js';
 import { isAxisStyled, isScalePending } from './line-chart-records.js';
 
 /** Geometry and series lists shared by the parts of one line chart render. */
@@ -38,6 +39,7 @@ function isCanvasRenderer(
   const root = chart.markers ?? {};
   const total = visible.reduce((a, s) => a + s.points.length, 0);
   return (
+    chart.renderer === 'canvas' ||
     root.renderer === 'canvas' ||
     (root.renderer === 'auto' && total > (root.canvasThreshold ?? 2000))
   );
@@ -89,8 +91,8 @@ function measurePlot(
   const xTexts = chart.resolved.categories.map((c, i) =>
     getXLabel(chart, c, i),
   );
-  const xLen = Math.max(0, ...xTexts.map((t) => t.length));
-  const yLen = Math.max(0, ...yTexts.map((t) => t.length));
+  const xLen = xTexts.reduce((n, t) => Math.max(n, t.length), 0);
+  const yLen = yTexts.reduce((n, t) => Math.max(n, t.length), 0);
   const part = getAxisPart(chart);
   const room = part?.getAxisRoom(chart, width, height);
   const size = { W: width, H: height, yLen, xLen, rot };
@@ -145,12 +147,13 @@ export function createScene(chart: LineChartHost) {
   const cats = chart.resolved.categories;
   const { domain, plot } = measureSizedPlot(chart, width, height);
   const { left, top, pw, ph } = plot;
-  const xAt = createXScale(
-    cats.length,
-    chart.xAxis?.placement === 'edge',
+  const time: TimeScale | undefined = getTimePart(chart)?.createTimeScale(
+    chart,
     left,
     pw,
   );
+  const isEdge = chart.xAxis?.placement === 'edge';
+  const xAt = time?.xAt ?? createXScale(cats.length, isEdge, left, pw);
   const yAt = createValueScale(domain, top, ph);
   const { domain2, yAt2 } = resolveSecondAxis(chart, { top, ph, yAt });
   // For the table and tooltip.
@@ -176,6 +179,7 @@ export function createScene(chart: LineChartHost) {
     domain2,
     isFirstUnused,
     cats,
+    time,
     xAt,
     yAt,
     yAt2,
@@ -183,6 +187,7 @@ export function createScene(chart: LineChartHost) {
     painted,
     visible,
     isCanvas: isCanvasRenderer(chart, visible),
+    isLineCanvas: chart.renderer === 'canvas',
   };
 }
 
@@ -210,7 +215,7 @@ export function renderGrids(scene: LineScene): {
     ? renderGridLines(
         chart,
         'x',
-        cats.map((_, i) => xAt(i)),
+        scene.time?.grid ?? cats.map((_, i) => xAt(i)),
         xGrid,
         chart.plot,
       )

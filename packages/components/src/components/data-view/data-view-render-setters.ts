@@ -14,6 +14,7 @@ import { layoutSwitcherTemplate, handleStripScrolled } from './data-view-masonry
 import { remoteModule, remoteLoaded } from './data-view-remote-mutations.js';
 import { handleRemoteLoad } from './data-view-remote-load.js';
 import { localGroupsTemplate } from './data-view-row-rendering.js';
+import { applySelectionCall } from './data-view-selection-calls.js';
 import { searchTemplate, loadingResult, emptyTemplateResult, showEmpty, facetPanel } from './data-view-facets-search-layout.js';
 import { sortTemplate } from './data-view-sort-data-state.js';
 import { toolbarTemplate, getSlotWrapper, errorContext } from './data-view-slots-filter-expression.js';
@@ -196,5 +197,5 @@ export function setAnchorKey(
   host: DataViewHost,
   key: WarDataViewKey | undefined,
 ): void {
-  F.setAnchorKey?.(host, key);
+  applySelectionCall(host, () => F.setAnchorKey?.(host, key), undefined);
 }

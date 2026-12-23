@@ -16,8 +16,10 @@ async function create(props: Record<string, unknown> = {}) {
   });
   document.body.append(picker);
   const root = picker.shadowRoot!;
-  await vi.waitFor(() =>
-    expect(root.querySelector('[data-cell]')).not.toBeNull(),
+  // The panel is its own chunk: a busy machine needs longer than the default.
+  await vi.waitFor(
+    () => expect(root.querySelector('[data-cell]')).not.toBeNull(),
+    { timeout: 10_000 },
   );
   const months = () =>
     [...root.querySelectorAll('.month')].map((month) =>
@@ -114,5 +116,90 @@ describe('scroll mode month list in mode "date"', () => {
     });
     expect(months()).toHaveLength(6);
     expect(months()[0]).toBe('March 2024');
+  });
+});
+
+describe('continuous mode', () => {
+  it('has no paging arrows and names the scrollable list', async () => {
+    const { root } = await create();
+    expect(root.querySelector('[part=previous]')).toBeNull();
+    expect(root.querySelector('[part=next]')).toBeNull();
+    expect(root.querySelector('.months')!.getAttribute('aria-label')).toBe(
+      'Calendar',
+    );
+  });
+
+  it('keeps the arrows in other modes', async () => {
+    const { root } = await create({ mode: 'datetime' });
+    expect(root.querySelector('[part=previous]')).not.toBeNull();
+  });
+
+  it('refuses a day outside min and max', async () => {
+    const { picker } = await create({ min: '2024-03-10', max: '2024-05-20' });
+    expect(picker.scrollToMonth('2024-03-09')).toBe(false);
+    expect(picker.scrollToMonth('2024-05-21')).toBe(false);
+    expect(picker.scrollToMonth('2024-05-20')).toBe(true);
+  });
+
+  it('focuses the day when asked', async () => {
+    const { picker, root } = await create({ scrollMonths: 24 });
+    picker.scrollToMonth('2024-07-04', { focus: true });
+    await vi.waitFor(() =>
+      expect(root.activeElement?.getAttribute('data-day')).toBe('2024-07-04'),
+    );
+  });
+
+  it('starts over when min or max change', async () => {
+    const { picker, root } = await create({ min: '2024-01-01', max: '2024-05-31' });
+    Object.assign(picker, { min: '2023-11-01', max: '2024-04-30' });
+    await vi.waitFor(() => expect(length(root)).toBe(6));
+    picker.min = undefined;
+    picker.max = undefined;
+    // Back to twelve months from the selected one.
+    await vi.waitFor(() => expect(length(root)).toBe(12));
+  });
+
+  it('reports once for scrolls in quick succession', async () => {
+    const { picker, root } = await create({ scrollMonths: 24 });
+    const seen: unknown[] = [];
+    picker.addEventListener('war-visible-range-change', (event) =>
+      seen.push((event as CustomEvent).detail),
+    );
+    const list = root.querySelector('.months')!;
+    vi.useFakeTimers();
+    for (const month of [1, 3, 5]) {
+      list.scrollTop = month * 288;
+      list.dispatchEvent(new Event('scroll'));
+      vi.advanceTimersByTime(100);
+    }
+    vi.advanceTimersByTime(100);
+    vi.useRealTimers();
+    expect(seen).toEqual([{ first: '2024-08-01', last: '2024-08-01' }]);
+  });
+
+  it('keeps the scrolled month when paging comes back', async () => {
+    const { picker, root } = await create({ scrollMonths: 24 });
+    const list = root.querySelector('.months')!;
+    list.scrollTop = 5 * 288;
+    list.dispatchEvent(new Event('scroll'));
+    await picker.updateComplete;
+    picker.scrollMode = false;
+    await vi.waitFor(() =>
+      expect(root.querySelector('[part=title]')!.textContent).toContain(
+        'August 2024',
+      ),
+    );
+  });
+});
+
+describe('a removed picker in scroll mode', () => {
+  it('reports no visible range after removal', async () => {
+    const { picker, root } = await create();
+    const seen = vi.fn();
+    picker.addEventListener('war-visible-range-change', seen);
+    root.querySelector('.months')!.dispatchEvent(new Event('scroll'));
+    picker.remove();
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    expect(seen).not.toHaveBeenCalled();
   });
 });

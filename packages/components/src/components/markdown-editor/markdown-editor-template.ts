@@ -4,6 +4,7 @@ import { getLabelTexts, getMessage } from './markdown-editor-messages.js';
 import { getMarkdownEditorInternals } from './markdown-editor-internals.js';
 import { renderHelp } from './markdown-editor-keyboard.js';
 import { html, nothing } from 'lit';
+import { featureModule } from '../../base/features.js';
 import { renderToolbarSlot } from './markdown-editor-toolbar-slot.js';
 import { loadViews } from './markdown-editor-view-loading.js';
 import { renderModeSwitcher, renderPaneTabs, renderSourcePane, renderViewPane } from './markdown-editor-template-panes.js';
@@ -26,6 +27,24 @@ aria-live="polite"
 >${internals.dialectAnnouncement}</span
 >
 `;
+}
+
+/** How the two panes share the room: `splitRatio` is the pane at the start. */
+function getPaneShares(editor: MarkdownEditorHost): string {
+  const ratio = editor.currentSplitRatio;
+  const [source, preview] =
+    editor.previewPosition === 'start'
+      ? [1 - ratio, ratio]
+      : [ratio, 1 - ratio];
+  return `--_source-grow:${source * 2};--_preview-grow:${preview * 2}`;
+}
+
+/** The divider, or its room until the views that draw it have loaded. */
+function renderDividerSpace(editor: MarkdownEditorHost, empty: boolean) {
+  // Once the views are here the divider is theirs, whatever they draw.
+  if (featureModule(editor, 'views'))
+    return editor.renderFeature('views', 'divider', empty);
+  return html`<div class="divider" style="visibility:hidden"></div>`;
 }
 
 /** Render for the markdown editor. */
@@ -64,11 +83,12 @@ ${mode === 'split' && editor.layout === 'tabs' ? renderPaneTabs(editor, labels) 
 class="panes"
 data-layout=${editor.layout}
 data-preview-position=${editor.previewPosition}
+style=${split ? getPaneShares(editor) : nothing}
 @keydown=${internals.onKeyDown}
 >
 ${showSource ? renderSourcePane(editor, highlight) : nothing}
 ${showRich ? renderViewPane(editor, 'rich', empty) : nothing}
-${split && editor.resizable !== undefined ? editor.renderFeature('views', 'divider', empty) : nothing}
+${split && editor.resizable !== undefined ? renderDividerSpace(editor, empty) : nothing}
 ${showPreview ? renderViewPane(editor, 'preview', empty) : nothing}
 </div>
 ${renderFooter(editor, internals)}

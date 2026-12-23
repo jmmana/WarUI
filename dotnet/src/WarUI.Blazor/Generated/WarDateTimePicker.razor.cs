@@ -896,7 +896,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
                 ["war-external-update-conflict"] = nameof(ReceiveOnExternalUpdateConflict),
                 ["war-reset-request"] = nameof(ReceiveOnResetRequest),
                 ["war-calendar-update"] = nameof(ReceiveOnCalendarUpdate),
-            });
+            }, new Dictionary<string, string> { ["war-value-change"] = nameof(ReceiveValue1) });
         }
 
         if (module is null) return;
@@ -1568,6 +1568,15 @@ public partial class WarDateTimePicker : IAsyncDisposable
         await OnCalendarUpdate.InvokeAsync(detail);
     }
 
+    [JSInvokable]
+    public async Task ReceiveValue1(JsonElement detail)
+    {
+        if (detail.ValueKind != JsonValueKind.Object || !detail.TryGetProperty("value", out var next)) return;
+        Value = next.Clone();
+        await ValueChanged.InvokeAsync(Value);
+        if (EditContext is not null && ValueExpression is not null)
+            EditContext.NotifyFieldChanged(FieldIdentifier.Create(ValueExpression));
+    }
     public async ValueTask DisposeAsync()
     {
         try

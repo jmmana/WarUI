@@ -1,4 +1,4 @@
-import { getLinePart } from './line-chart-parts.js';
+import { getLinePart, getTimePart } from './line-chart-parts.js';
 import { isAxisStyled, isScalePending } from './line-chart-records.js';
 import type { Domain, ResolvedSeries } from './line-chart-core-types.js';
 import type { LineBand } from './line-chart-core.js';
@@ -162,6 +162,8 @@ export function getPointByKey(chart: LineChartHost, key: unknown): unknown {
 
 /** The axis `x` (categories) or `y` (the rendered domain). */
 export function getAxis(chart: LineChartHost, id: 'x' | 'y'): WarLineChartAxis {
+  const time = id === 'x' && getTimePart(chart);
+  if (time) return time.getTimeAxis(chart);
   return id === 'x'
     ? { id, type: 'category', getDomain: () => [...chart.resolved.categories] }
     : {

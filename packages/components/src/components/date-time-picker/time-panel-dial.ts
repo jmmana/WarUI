@@ -30,12 +30,11 @@ export class TimePanelDial extends TimePanelColumnKeys {
   }
 
 
-  protected readonly down = (event: PointerEvent): void => {
+  protected readonly down = (): void => {
     const o = this.host.options();
     if (!o.clockDrag || this.host.locked()) return;
     this.dragging = true;
     this.moved = false;
-    (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
     this.host.emit('drag-start', { unit: this.unit });
   };
 
@@ -44,6 +43,8 @@ export class TimePanelDial extends TimePanelColumnKeys {
     if (!this.dragging) return;
     const value = this.fromPointer(event);
     if (value === undefined) return;
+    // Captured only once it moves: a captured tap would send its click to the dial, not to the mark.
+    if (!this.moved) (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
     this.moved = true;
     if (this.host.blocked(this.unit, value)) return;
     this.preview = value;

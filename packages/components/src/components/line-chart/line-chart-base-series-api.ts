@@ -41,8 +41,19 @@ export class LineChartSeriesApiBase extends LineChartStateBase {
     return applyAppendedPoints(getLineChartHost(this), rows, where);
   }
 
+  /** Replaces the data; fills move from their old shape to the new one. */
+  updateData(rows: unknown[]): void {
+    getLineChartHost(this).data = rows;
+  }
+
   prependPoints(rows: unknown[]): void {
     return applyPrependedPoints(getLineChartHost(this), rows);
+  }
+
+  /** The zone a time axis writes its ticks and labels in. */
+  setTimeZone(timeZone: string): void {
+    const host = getLineChartHost(this);
+    host.xAxis = { ...host.xAxis, timeZone };
   }
 
   /** Queues records and applies them together once per `interval` ms (default: next frame, 16 ms). `dataOptions.maxPoints` drops the oldest. */
