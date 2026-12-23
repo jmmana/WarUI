@@ -50,6 +50,8 @@ export {
   type WarFormRuleOptions,
   type WarFormRules,
   type WarFormSeverity,
+  type WarFormMessage,
+  type WarFormMessageResolver,
   type WarFormSchema,
   type WarFormState,
   type WarFormSubmitContext,
