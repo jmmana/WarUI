@@ -25,6 +25,13 @@ async function showExport(
   editor.after(box);
 }
 
+/** Long enough to scroll, with wrapped lines and tall blocks. */
+const longDocument = Array.from(
+  { length: 12 },
+  (_, i) =>
+    `## Section ${i + 1}\n\n${'A sentence long enough to wrap. '.repeat(6)}\n\n\`\`\`\nfirst\nsecond\nthird\n\`\`\`\n`,
+).join('\n');
+
 export const markdownSpecsA10: Record<string, MarkdownSpec> = {
   'MARK-A10-F03': [
     'Incremental Block-Level Rendering',
@@ -144,6 +151,80 @@ export const markdownSpecsA10: Record<string, MarkdownSpec> = {
         'Without styles': (e) =>
           void showExport(e, { standalone: true, inlineStyles: false }),
       },
+    },
+  ],
+  'MARK-A10-F06': [
+    'Source-to-Preview Scroll Sync',
+    'Scrolling the source keeps the preview on the same content, block by block, also when long lines wrap or blocks are much taller than their text. `war-previewscrollsync` reports the line and the preview offset.',
+    {
+      value: longDocument,
+      attributes: [
+        ['mode', 'split'],
+        ['sync-scroll-direction', 'source-to-preview'],
+      ],
+      actions: {
+        'Scroll sync on or off': (e) => {
+          e['syncScroll'] = !e['syncScroll'];
+        },
+        'By blocks or by percentage': (e) => {
+          e['syncScrollMode'] =
+            e['syncScrollMode'] === 'block' ? 'proportional' : 'block';
+        },
+      },
+      events: ['war-previewscrollsync'],
+    },
+  ],
+  'MARK-A10-F07': [
+    'Scroll Sync in Both Directions',
+    'The pane you scroll leads and the other follows, without answering back. `syncScrollLocked` lets each pane scroll on its own, and `war-scrollsyncchange` reports the lock and the direction.',
+    {
+      value: longDocument,
+      attributes: [['mode', 'split']],
+      actions: {
+        'Lock or unlock': (e) => {
+          e['syncScrollLocked'] = !e['syncScrollLocked'];
+        },
+        'Both ways': (e) => {
+          e['syncScrollDirection'] = 'both';
+        },
+        'Source leads': (e) => {
+          e['syncScrollDirection'] = 'source-to-preview';
+        },
+        'Preview leads': (e) => {
+          e['syncScrollDirection'] = 'preview-to-source';
+        },
+        'No sync': (e) => {
+          e['syncScrollDirection'] = 'none';
+        },
+      },
+      events: ['war-scrollsyncchange', 'war-previewscrollsync'],
+    },
+  ],
+  'MARK-A10-F10': [
+    'Click to Locate',
+    'Double-click the preview (or the trigger you choose) and the caret goes to that place in the source; `war-previewactivate` gives the line and column and can be cancelled. Links keep their click, and Alt+Enter does the same from the keyboard.',
+    {
+      value:
+        '# Title\n\nSome words with a [link](https://example.com) in a paragraph.\n\n> - a quoted item\n> - another one\n\n- [ ] A task\n',
+      attributes: [
+        ['mode', 'split'],
+        ['jump-to-source', ''],
+      ],
+      actions: {
+        'Double click': (e) => {
+          e['jumpTrigger'] = 'dblclick';
+        },
+        'Single click': (e) => {
+          e['jumpTrigger'] = 'click';
+        },
+        'Ctrl or Command click': (e) => {
+          e['jumpTrigger'] = 'modifier-click';
+        },
+        'Jump on or off': (e) => {
+          e['jumpToSource'] = !e['jumpToSource'];
+        },
+      },
+      events: ['war-previewactivate'],
     },
   ],
 };

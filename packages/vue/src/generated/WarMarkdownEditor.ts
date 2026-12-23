@@ -52,6 +52,7 @@ type NativeElement = HTMLElement & {
   linkBase?: string;
   sourcePositions?: boolean;
   jumpToSource?: boolean;
+  jumpTrigger?: 'click' | 'dblclick' | 'modifier-click';
   headingIds?: boolean;
   headingIdPrefix?: string;
   slugify?:
@@ -64,8 +65,10 @@ type NativeElement = HTMLElement & {
   minPaneSize?: number;
   resizable?: boolean;
   syncScroll?: boolean;
-  syncScrollDirection?: 'both' | 'source-to-preview' | 'preview-to-source';
+  syncScrollDirection?:
+    'both' | 'source-to-preview' | 'preview-to-source' | 'none';
   syncScrollMode?: 'block' | 'proportional';
+  syncScrollLocked?: boolean;
   splitOrientation?: WarMarkdownEditorSplitOrientation;
   narrowFallback?: 'stack' | 'tabs';
   narrowBreakpoint?: number;
@@ -149,6 +152,11 @@ export const WarMarkdownEditor = defineComponent({
     linkBase: String,
     sourcePositions: { type: Boolean, default: undefined },
     jumpToSource: { type: Boolean, default: undefined },
+    jumpTrigger: {
+      type: null as unknown as PropType<
+        'click' | 'dblclick' | 'modifier-click'
+      >,
+    },
     headingIds: { type: Boolean, default: undefined },
     headingIdPrefix: String,
     slugify: {
@@ -167,12 +175,13 @@ export const WarMarkdownEditor = defineComponent({
     syncScroll: { type: Boolean, default: undefined },
     syncScrollDirection: {
       type: null as unknown as PropType<
-        'both' | 'source-to-preview' | 'preview-to-source'
+        'both' | 'source-to-preview' | 'preview-to-source' | 'none'
       >,
     },
     syncScrollMode: {
       type: null as unknown as PropType<'block' | 'proportional'>,
     },
+    syncScrollLocked: { type: Boolean, default: undefined },
     splitOrientation: {
       type: null as unknown as PropType<WarMarkdownEditorSplitOrientation>,
     },
@@ -232,6 +241,8 @@ export const WarMarkdownEditor = defineComponent({
     editattempt: (event: CustomEvent) => event instanceof CustomEvent,
     splitratiochange: (event: CustomEvent) => event instanceof CustomEvent,
     splitratioinput: (event: CustomEvent) => event instanceof CustomEvent,
+    previewscrollsync: (event: CustomEvent) => event instanceof CustomEvent,
+    scrollsyncchange: (event: CustomEvent) => event instanceof CustomEvent,
     layoutchange: (event: CustomEvent) => event instanceof CustomEvent,
     historychange: (event: CustomEvent) => event instanceof CustomEvent,
     shortcut: (event: CustomEvent) => event instanceof CustomEvent,
@@ -286,6 +297,7 @@ export const WarMarkdownEditor = defineComponent({
         syncProp(node, 'linkBase', props.linkBase);
         syncProp(node, 'sourcePositions', props.sourcePositions);
         syncProp(node, 'jumpToSource', props.jumpToSource);
+        syncProp(node, 'jumpTrigger', props.jumpTrigger);
         syncProp(node, 'headingIds', props.headingIds);
         syncProp(node, 'headingIdPrefix', props.headingIdPrefix);
         syncProp(node, 'slugify', props.slugify);
@@ -299,6 +311,7 @@ export const WarMarkdownEditor = defineComponent({
         syncProp(node, 'syncScroll', props.syncScroll);
         syncProp(node, 'syncScrollDirection', props.syncScrollDirection);
         syncProp(node, 'syncScrollMode', props.syncScrollMode);
+        syncProp(node, 'syncScrollLocked', props.syncScrollLocked);
         syncProp(node, 'splitOrientation', props.splitOrientation);
         syncProp(node, 'narrowFallback', props.narrowFallback);
         syncProp(node, 'narrowBreakpoint', props.narrowBreakpoint);
@@ -403,6 +416,12 @@ export const WarMarkdownEditor = defineComponent({
           },
           'on:war-splitratioinput': (event: CustomEvent) => {
             emit('splitratioinput', event);
+          },
+          'on:war-previewscrollsync': (event: CustomEvent) => {
+            emit('previewscrollsync', event);
+          },
+          'on:war-scrollsyncchange': (event: CustomEvent) => {
+            emit('scrollsyncchange', event);
           },
           'on:war-layoutchange': (event: CustomEvent) => {
             emit('layoutchange', event);

@@ -87,14 +87,18 @@ export function setSelection(
   let s = snap(start);
   let e = snap(end);
   if (s > e) [s, e] = [e, s];
-  getMarkdownEditorInternals(editor).selectionDirty = true;
-  setSourceSelection(editor, {
+  const internals = getMarkdownEditorInternals(editor);
+  const next: WarMarkdownEditorSelection = {
     start: s,
     end: e,
     direction: s === e ? 'none' : direction,
-  });
+  };
+  internals.selectionDirty = true;
+  // The textarea first: a listener that asks for the selection reads it.
+  internals.sel = next;
   const ta = editor.sourceElement;
   if (ta) applySavedSelection(editor, ta);
+  setSourceSelection(editor, next);
 }
 
 /** Replace selection for the markdown editor. */

@@ -33,6 +33,7 @@ export class MarkdownEditorLayoutPropertiesBase extends MarkdownEditorStateBase 
   static override properties: PropertyDeclarations = {
     sourcePositions: { type: Boolean, attribute: 'source-positions' },
     jumpToSource: { type: Boolean, attribute: 'jump-to-source' },
+    jumpTrigger: { attribute: 'jump-trigger' },
     headingIds: { type: Boolean, attribute: 'heading-ids' },
     headingIdPrefix: { attribute: 'heading-id-prefix' },
     slugify: { attribute: false },
@@ -46,6 +47,7 @@ export class MarkdownEditorLayoutPropertiesBase extends MarkdownEditorStateBase 
     syncScroll: { type: Boolean, attribute: 'sync-scroll' },
     syncScrollDirection: { attribute: 'sync-scroll-direction' },
     syncScrollMode: { attribute: 'sync-scroll-mode' },
+    syncScrollLocked: { type: Boolean, attribute: 'sync-scroll-locked' },
     splitOrientation: { attribute: 'split-orientation' },
     narrowFallback: { attribute: 'narrow-fallback' },
     narrowBreakpoint: { type: Number, attribute: 'narrow-breakpoint' },
@@ -75,6 +77,8 @@ export class MarkdownEditorLayoutPropertiesBase extends MarkdownEditorStateBase 
 
   /** A double click in the preview moves the source caret to the start of that block. */
   declare jumpToSource: boolean;
+  /** Which click on the preview moves the caret; modifier means Ctrl or Command. */
+  declare jumpTrigger: 'click' | 'dblclick' | 'modifier-click';
 
   /** Whether headings get ids. */
   declare headingIds: boolean;
@@ -104,9 +108,11 @@ export class MarkdownEditorLayoutPropertiesBase extends MarkdownEditorStateBase 
   declare syncScroll: boolean;
 
   declare syncScrollDirection:
-    'both' | 'source-to-preview' | 'preview-to-source';
+    'both' | 'source-to-preview' | 'preview-to-source' | 'none';
 
   declare syncScrollMode: 'block' | 'proportional';
+  /** While true the panes scroll on their own. */
+  declare syncScrollLocked: boolean;
 
   declare splitOrientation: WarMarkdownEditorSplitOrientation;
 
@@ -205,6 +211,13 @@ export class MarkdownEditorLayoutPropertiesBase extends MarkdownEditorStateBase 
     );
   }
 
+  /** Moves the caret to the source of an element of the preview; false when it has none or a listener cancels. */
+  locateElement(element: Element): boolean {
+    const host = getMarkdownEditorHost(this);
+    const views = featureModule<typeof ViewsFeature>(this, 'views');
+    return !!views?.applyLocate(host, element);
+  }
+
   /** The source range of the innermost mapped block that contains an element of the preview. */
   previewToSource(
     element: Element | null,
@@ -239,6 +252,7 @@ export class MarkdownEditorLayoutPropertiesBase extends MarkdownEditorStateBase 
     super();
     this.sourcePositions = false;
     this.jumpToSource = false;
+    this.jumpTrigger = 'dblclick';
     this.headingIds = true;
     this.headingIdPrefix = '';
     this.slugify = undefined;
@@ -252,6 +266,7 @@ export class MarkdownEditorLayoutPropertiesBase extends MarkdownEditorStateBase 
     this.syncScroll = true;
     this.syncScrollDirection = 'both';
     this.syncScrollMode = 'block';
+    this.syncScrollLocked = false;
     this.splitOrientation = 'auto';
     this.narrowFallback = 'stack';
     this.narrowBreakpoint = 560;

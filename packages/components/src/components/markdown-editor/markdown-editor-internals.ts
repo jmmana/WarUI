@@ -54,7 +54,6 @@ export class MarkdownEditorInternals {
   previewKey = '';
   richText: string | undefined;
   richSnapshots = new WeakMap<Element, string>();
-  syncing = false;
   observer: ResizeObserver | undefined;
   width = 0;
   focused = false;

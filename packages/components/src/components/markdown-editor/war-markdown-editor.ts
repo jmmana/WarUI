@@ -91,7 +91,7 @@ export {
  * @fires {CustomEvent} war-htmlsanitized - The preview removed unsafe HTML (detail: removed, each with kind, name, line and column).
  * @fires {CustomEvent} war-outlinechange - The heading outline changed after a parse (detail: outline).
  * @fires {CustomEvent} war-frontmatterchange - The front matter changed after a parse (detail: frontMatter).
- * @fires {CustomEvent} war-previewactivate - Cancelable; a preview block was double-clicked (detail: element, range).
+ * @fires {CustomEvent} war-previewactivate - Cancelable; a place in the preview was chosen (detail: element, range, line, column).
  * @fires {CustomEvent} war-previewschedule - A debounced or idle render was planned (detail: delayMs).
  * @fires {CustomEvent} war-previewstart - A preview render began (detail: reason, version).
  * @fires {CustomEvent} war-previewerror - A preview render failed; the last preview stays (detail: error, value, reason, version).
@@ -101,6 +101,8 @@ export {
  * @fires {CustomEvent} war-editattempt - An edit was refused because the editor is read-only.
  * @fires {CustomEvent} war-splitratiochange - The split divider was moved and released.
  * @fires {CustomEvent} war-splitratioinput - The split divider is moving.
+ * @fires {CustomEvent} war-previewscrollsync - A pane followed the other (detail: origin, line, top).
+ * @fires {CustomEvent} war-scrollsyncchange - The scroll lock or direction changed (detail: locked, direction).
  * @fires {CustomEvent} war-layoutchange - The split layout changed (detail: layout, previous, reason: api or responsive).
  * @fires {CustomEvent} war-historychange - The undo history changed.
  * @fires {CustomEvent} war-shortcut - Cancelable; a keyboard shortcut is about to run.

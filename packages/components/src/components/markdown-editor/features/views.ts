@@ -1,5 +1,6 @@
 /** Every view but the plain source one: preview, split divider and rich mode. */
 import type { MarkdownEditorHost } from '../markdown-editor-host.js';
+import { applyScrollSync } from '../markdown-editor-scroll-sync.js';
 import { applyPaneTabs } from '../markdown-editor-pane-tabs.js';
 import { renderDivider, renderPreviewPane } from '../markdown-editor-view-preview-pane.js';
 import { renderRichPane } from '../markdown-editor-view-rich-pane.js';
@@ -10,6 +11,7 @@ export {
   isRendering,
 } from '../markdown-editor-view-preview-update.js';
 export { syncFrom } from '../markdown-editor-scroll-sync.js';
+export { applyLocate } from '../markdown-editor-locate.js';
 export { renderRich } from '../markdown-editor-view-rich.js';
 export {
   resolveSourceToPreview,
@@ -22,6 +24,7 @@ export function renderPreview(
   changed: Map<PropertyKey, unknown>,
 ): void {
   applyPaneTabs(editor);
+  applyScrollSync(editor, changed);
   updatePreview(editor, changed);
 }
 
