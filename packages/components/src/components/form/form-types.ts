@@ -32,7 +32,8 @@ export interface WarFormValidatorContext {
 export type WarFormValidator = (
   value: unknown,
   context: WarFormValidatorContext,
-) => string | null | undefined | void | Promise<string | null | undefined | void>;
+) =>
+  string | null | undefined | void | Promise<string | null | undefined | void>;
 
 /** The form-level rule: messages by path, or one message for the whole form. */
 export type WarFormValidate = (
@@ -48,7 +49,8 @@ export type WarFormValidate = (
 
 export interface WarStandardSchemaIssue {
   readonly message: string;
-  readonly path?: readonly (PropertyKey | { readonly key: PropertyKey })[] | undefined;
+  readonly path?:
+    readonly (PropertyKey | { readonly key: PropertyKey })[] | undefined;
 }
 
 export type WarStandardSchemaResult =
@@ -128,4 +130,91 @@ export interface WarFormSubmitDetail {
 
 export interface WarFormInvalidDetail {
   errors: WarFormErrors;
+}
+
+/** The read-only state given by `formState` and to subscribers. */
+export interface WarFormModelState {
+  readonly values: WarFormValues;
+  readonly initialValues: WarFormValues;
+  readonly errors: WarFormErrors;
+  /** `true` at each changed field, in the shape of the values. */
+  readonly dirtyFields: Readonly<Record<string, unknown>>;
+  /** `true` at each touched field, in the shape of the values. */
+  readonly touchedFields: Readonly<Record<string, unknown>>;
+  readonly isDirty: boolean;
+  readonly isPristine: boolean;
+  readonly isTouched: boolean;
+  readonly isUntouched: boolean;
+  readonly isValid: boolean;
+  readonly isValidating: boolean;
+  readonly isSubmitting: boolean;
+  readonly submitCount: number;
+}
+
+/** When a field becomes touched: when it loses focus, or as soon as it changes. */
+export type WarFormTouchOn = 'blur' | 'change';
+
+/** What writing below a missing object does: create it, or warn and write nothing. */
+export type WarFormMissingPaths = 'create' | 'warn';
+
+export interface WarFormSetOptions {
+  markTouched?: boolean;
+  /** `false` moves the starting value too, so the field stays pristine. */
+  markDirty?: boolean;
+  /** No `war-form-change`, `onValuesChange` or subscriber call. */
+  silent?: boolean;
+}
+
+export interface WarFormResetOptions {
+  /** Fields the user edited keep their value and stay dirty. */
+  keepDirtyValues?: boolean;
+  /** Only the starting values change. */
+  keepValues?: boolean;
+}
+
+export interface WarFormResetFieldOptions {
+  keepTouched?: boolean;
+  keepError?: boolean;
+  /** The value stays as typed. */
+  keepDirty?: boolean;
+}
+
+export interface WarFormDirtyOptions {
+  /** A changed list comes whole (the default) or with its changed items only. */
+  arrayPolicy?: 'whole' | 'items';
+}
+
+/** An opaque token of the whole state, for `restore()`. */
+export interface WarFormSnapshot {
+  readonly createdAt: number;
+}
+
+export type WarFormTopic = 'values' | 'dirty' | 'touched' | 'status';
+
+export interface WarFormSubscribeOptions {
+  topics?: readonly WarFormTopic[];
+}
+
+export type WarFormListener = (
+  state: WarFormModelState,
+  previous: WarFormModelState,
+) => void;
+
+/** One item of a list; `key` stays with the item when it moves. */
+export interface WarFormArrayItem {
+  readonly key: string;
+  readonly index: number;
+  readonly path: string;
+  readonly value: unknown;
+}
+
+/** The operations of `fieldArray(path)`; an index outside the list does nothing. */
+export interface WarFormArray {
+  readonly items: readonly WarFormArrayItem[];
+  append(value: unknown): Promise<void>;
+  prepend(value: unknown): Promise<void>;
+  insert(index: number, value: unknown): Promise<void>;
+  remove(index: number): Promise<void>;
+  move(from: number, to: number): Promise<void>;
+  swap(first: number, second: number): Promise<void>;
 }

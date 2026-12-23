@@ -1,0 +1,75 @@
+/** The read-only state of a form: frozen in development, sharing what did not change. */
+import { isDevMode } from '../../base/dev-warn.js';
+import type { FormController } from './form-controller.js';
+import { createFormCopy } from './form-data.js';
+import { getFormDiff } from './form-diff.js';
+import { setFormPathValue } from './form-path.js';
+import type { WarFormModelState } from './form-types.js';
+
+const isOpenable = (value: unknown): value is Record<string, unknown> =>
+  Array.isArray(value) ||
+  Object.prototype.toString.call(value) === '[object Object]';
+
+/**
+ * `next` built from the parts of `previous` that are the same, so an unchanged
+ * branch keeps its reference.
+ */
+export function shareFormData<T>(previous: unknown, next: T): T {
+  if (Object.is(previous, next)) return next;
+  if (next instanceof Date && previous instanceof Date)
+    return previous.getTime() === next.getTime() ? (previous as T) : next;
+  if (!isOpenable(next)) return next;
+  const old =
+    isOpenable(previous) && Array.isArray(previous) === Array.isArray(next);
+  const source = old ? previous : undefined;
+  const result = (Array.isArray(next) ? [] : {}) as Record<string, unknown>;
+  const keys = Object.keys(next);
+  let isSame =
+    source !== undefined && Object.keys(source).length === keys.length;
+  for (const key of keys) {
+    result[key] = shareFormData(source?.[key], next[key]);
+    isSame &&=
+      Object.hasOwn(source!, key) && Object.is(source![key], result[key]);
+  }
+  if (Array.isArray(next)) result['length'] = next.length;
+  if (isSame) return source as T;
+  return (isDevMode() ? Object.freeze(result) : result) as T;
+}
+
+/** The touched paths in the shape of the values. */
+function getTouchedTree(paths: Iterable<string>): Record<string, unknown> {
+  const tree: Record<string, unknown> = {};
+  for (const path of paths) setFormPathValue(tree, path, true);
+  return tree;
+}
+
+/** The state as it is now, sharing what it can with `previous`. */
+export function createFormState(
+  form: FormController,
+  previous: WarFormModelState | undefined,
+): WarFormModelState {
+  const { values, checks, submission } = form;
+  const errors = checks.errors;
+  const isDirty = values.isDirty;
+  const isTouched = values.touched.size > 0;
+  const dirty = getFormDiff(values.current, values.initial, '', {
+    lists: values.lists,
+    leaf: () => true,
+    isWholeList: false,
+  });
+  return shareFormData<WarFormModelState>(previous, {
+    values: createFormCopy(values.current),
+    initialValues: createFormCopy(values.initial),
+    errors,
+    dirtyFields: (dirty ?? {}) as Record<string, unknown>,
+    touchedFields: getTouchedTree(values.touched),
+    isDirty,
+    isPristine: !isDirty,
+    isTouched,
+    isUntouched: !isTouched,
+    isValid: Object.keys(errors).length === 0,
+    isValidating: checks.pending > 0,
+    isSubmitting: submission.isSubmitting,
+    submitCount: submission.submitCount,
+  });
+}
