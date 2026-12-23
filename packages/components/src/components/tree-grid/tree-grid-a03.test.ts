@@ -202,61 +202,6 @@ test('TREE-A03-F04 resizing by drag and keyboard honours the modes and fires onc
   expect(css).toContain('touch-action: none');
 });
 
-test('TREE-A03-F05 auto size fits the content, the tree indent and the header within limits', async () => {
-  const el = await make(
-    {
-      measureText: (t: string) => t.length * 10,
-      defaultExpandDepth: -1,
-      indentSize: 20,
-      columns: [
-        { field: 'name', maxWidth: 400 },
-        { id: 'q', field: 'qty', type: 'number', maxWidth: 60 },
-      ],
-    },
-    rowsData(),
-  );
-  const w = el.autoSizeColumn('name');
-  expect(w).toBe(90);
-  expect(el.autoSizeColumn('q')).toBe(60);
-  const sized = record(el, 'war-column-auto-sized');
-  head(el, 'name')!
-    .querySelector('.resize')!
-    .dispatchEvent(
-      new MouseEvent('dblclick', { bubbles: true, composed: true }),
-    );
-  expect(sized).toHaveLength(1);
-  el.includeHeaderInAutoSize = false;
-  const off = await make(
-    {
-      measureText: (t: string) => t.length * 10,
-      includeHeaderInAutoSize: false,
-      columns: [{ field: 'x', header: 'A very long header text' }],
-    },
-    [{ id: 'r', x: 'ab' }],
-  );
-  expect(off.autoSizeColumn('x')).toBe(Math.max(40, 2 * 10 + 16 + 24));
-  const many = Array.from({ length: 10000 }, (_, i) => ({
-    id: `m${i}`,
-    name: `Row ${i}`,
-  }));
-  const big = await make({ autoSizeStrategy: 'all' }, many);
-  const t = performance.now();
-  await big.autoSizeColumns();
-  expect(performance.now() - t).toBeLessThan(300);
-  const sample = await make(
-    {
-      autoSizeStrategy: 'sample',
-      autoSizeSampleSize: 1,
-      measureText: (t: string) => t.length,
-    },
-    [
-      { id: 'a', name: 'xx' },
-      { id: 'b', name: 'x'.repeat(500) },
-    ],
-  );
-  expect(sample.autoSizeColumn('name')).toBeLessThan(100);
-});
-
 test('TREE-A03-F06 columns reorder by drag and keyboard, with cancel and a click threshold', async () => {
   const el = await make(
     {

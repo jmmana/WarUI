@@ -103,16 +103,9 @@ export abstract class GridSystemBaseRender extends GridSystemBaseInteraction {
   /** The print-only rule that sets `printColumns`. @exception default-path */
   private renderPrintStyle(host: GridSystemHost) {
     return host.printColumns > 0
-      ? html`<style nonce=${this.nonce || nothing}>
-          @media print {
-            .grid {
-              grid-template-columns: repeat(
-                ${host.printColumns},
-                1fr
-              ) !important;
-            }
-          }
-        </style>`
+      ? staticHtml`<style nonce=${this.nonce || nothing}>${unsafeStatic(
+          `@media print { .grid { grid-template-columns: repeat(${Number(host.printColumns)}, 1fr) !important; } }`,
+        )}</style>`
       : nothing;
   }
 
