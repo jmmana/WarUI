@@ -2,6 +2,7 @@ import { css, html } from 'lit';
 import type { WarTextBox } from '../war-text-box.js';
 import { count, counterState } from '../text-box-logic.js';
 import type { TextBoxInternals } from './internals.js';
+import type { TextBoxHost } from '../text-box-host.js';
 
 export const styles = css`
   .counter {
@@ -19,8 +20,6 @@ export const styles = css`
     font-weight: 600;
   }
 `;
-
-export { counterState as state };
 
 /** Length as the counter and the limit see it. */
 export function length(host: WarTextBox): number {
@@ -61,4 +60,37 @@ export function render(host: WarTextBox, id: string, locale: string) {
   >
     <bdi>${text}</bdi>
   </div>`;
+}
+
+/** Announces the characters left, once typing pauses, when near a limit. */
+export function announce(
+  host: TextBoxHost,
+  length: number,
+  remaining: number,
+  max: number,
+): void {
+  const state = counterState(length, max);
+  if (state === 'ok') {
+    host.announcement = '';
+    return;
+  }
+  host.announceTimer = setTimeout(
+    () => {
+      const locale = host.localize.locale;
+      const amount = Math.abs(remaining);
+      const one = new Intl.PluralRules(locale).select(amount) === 'one';
+      const key =
+        remaining < 0
+          ? one
+            ? 'textBoxOverOne'
+            : 'textBoxOverOther'
+          : one
+            ? 'textBoxRemainingOne'
+            : 'textBoxRemainingOther';
+      host.announcement = host.localize.message(key, {
+        count: new Intl.NumberFormat(locale).format(amount),
+      });
+    },
+    host.testMode ? 0 : host.announceDelay,
+  );
 }

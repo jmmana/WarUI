@@ -119,30 +119,7 @@ export function announceLength(host: TextBoxHost): void {
   });
   clearTimeout(host.announceTimer);
   if (!host.counter || remaining === undefined || max === undefined) return;
-  const state = host.feature<typeof Counter>('counter')?.state(length, max);
-  if (!state || state === 'ok') {
-    host.announcement = '';
-    return;
-  }
-  host.announceTimer = setTimeout(
-    () => {
-      const locale = host.localize.locale;
-      const amount = Math.abs(remaining);
-      const one = new Intl.PluralRules(locale).select(amount) === 'one';
-      const key =
-        remaining < 0
-          ? one
-            ? 'textBoxOverOne'
-            : 'textBoxOverOther'
-          : one
-            ? 'textBoxRemainingOne'
-            : 'textBoxRemainingOther';
-      host.announcement = host.localize.message(key, {
-        count: new Intl.NumberFormat(locale).format(amount),
-      });
-    },
-    host.testMode ? 0 : host.announceDelay,
-  );
+  host.feature<typeof Counter>('counter')?.announce(host, length, remaining, max);
 }
 
 /** Replays input adopted before upgrade and applies autofocus. */
