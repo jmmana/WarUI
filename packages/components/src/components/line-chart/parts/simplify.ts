@@ -8,8 +8,8 @@ export interface SimplifyOptions {
   tolerance: number;
   /** Where a threshold is drawn: both points around each crossing stay. */
   thresholdY?: number | undefined;
-  /** Step lines: only points inside a level stretch may go. */
-  isStep?: boolean;
+  /** The curve of a step line: only points inside a level stretch may go. */
+  step?: string | undefined;
 }
 
 /** Marks the ends, the local extrema and the points around a threshold crossing. */
@@ -69,23 +69,42 @@ function applyTolerance(run: XY[], kept: Uint8Array, tolerance: number): void {
   }
 }
 
-/** The points of a step line where its level changes, and the ends. */
-function getStepPoints(run: XY[], tolerance: number): XY[] {
+/**
+ * The points of a step line that are needed. Between two kept points `a` and
+ * `b` the drawing holds the level of `a` (`stepAfter`), of `b` (`stepBefore`)
+ * or one and then the other (`stepMiddle`, which changes half way), so every
+ * point left out between them must lie within the tolerance of those levels.
+ */
+function getStepPoints(run: XY[], step: string, tolerance: number): XY[] {
   const out = [run[0]!];
-  for (let i = 1; i < run.length; i++) {
-    const level = out[out.length - 1]!.y;
-    const next = run[i + 1];
-    const isChange = Math.abs(run[i]!.y - level) > tolerance;
-    if (isChange || !next || Math.abs(next.y - level) > tolerance)
-      out.push(run[i]!);
+  let from = 0;
+  // The lowest and highest level left out since the last kept point.
+  let low = Infinity;
+  let high = -Infinity;
+  const isNear = (level: number) =>
+    high <= level + tolerance && low >= level - tolerance;
+  for (let to = 2; to < run.length; to++) {
+    const { y } = run[to - 1]!;
+    low = Math.min(low, y);
+    high = Math.max(high, y);
+    if (
+      (step === 'stepBefore' || isNear(run[from]!.y)) &&
+      (step === 'stepAfter' || isNear(run[to]!.y))
+    )
+      continue;
+    from = to - 1;
+    out.push(run[from]!);
+    low = Infinity;
+    high = -Infinity;
   }
+  out.push(run[run.length - 1]!);
   return out;
 }
 
 /** One unbroken stretch of the line, thinned. */
 function getSimplifiedRun(run: XY[], options: SimplifyOptions): XY[] {
   if (run.length < 3) return run;
-  if (options.isStep) return getStepPoints(run, options.tolerance);
+  if (options.step) return getStepPoints(run, options.step, options.tolerance);
   const kept = getAnchors(run, options.thresholdY);
   applyTolerance(run, kept, options.tolerance);
   return run.filter((_, i) => kept[i]);
@@ -118,9 +137,9 @@ export function getSimplifiedLine(
   shown: Point[],
   thresholdY: number | undefined,
 ): { shown: Point[]; curve: ResolvedSeries['curve'] } {
-  const isStep = s.curve.startsWith('step');
+  const step = s.curve.startsWith('step') ? s.curve : undefined;
   const tolerance = s.simplify!;
-  const kept = getSimplifiedPoints(shown, { tolerance, thresholdY, isStep });
-  const isStraight = !isStep && kept.length < shown.length;
+  const kept = getSimplifiedPoints(shown, { tolerance, thresholdY, step });
+  const isStraight = !step && kept.length < shown.length;
   return { shown: kept, curve: isStraight ? 'linear' : s.curve };
 }
