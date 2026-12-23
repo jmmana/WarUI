@@ -59,6 +59,7 @@
     "./dist/components/avatar/avatar-group-leaf.js",
     "./dist/components/color-picker/formats.js",
     "./dist/components/color-picker/swatch-import.js",
+    "./dist/components/rating/rating-config.js",
     "./dist/components/chat/extras/*.js",
     "./dist/components/gauge/gauge-*.js",
     "./dist/ssr.js",
