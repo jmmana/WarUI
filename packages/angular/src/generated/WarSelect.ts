@@ -1799,8 +1799,12 @@ export class WarSelect implements ControlValueAccessor {
 
   protected handleonChange(event: Event): void {
     const customEvent = event as CustomEvent<WarSelectChangeDetail>;
-    const value = this.control()?.nativeElement.value;
-    if (value !== undefined) this.onChange(value as string);
+    const value = this.control()?.nativeElement.value as string | undefined;
+    // Kept too, so a later input change does not write an older value back.
+    if (value !== undefined) {
+      this.formValue.set(value);
+      this.onChange(value);
+    }
     this.formValidity.refresh();
     this.change.emit(customEvent);
   }

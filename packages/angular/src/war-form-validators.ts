@@ -62,8 +62,13 @@ class Validity implements WarFormValidity {
   validate(control: AbstractControl): ValidationErrors | null {
     this.control = control;
     this.reported = getState(this.element());
-    // A running check is not an error: the control is marked pending instead.
-    return this.reported && this.reported !== 'pending' ? { war: this.reported } : null;
+    // A running check is not an error: the control is marked pending instead,
+    // again after any validation the app asks for while it runs.
+    if (this.reported === 'pending') {
+      this.refresh();
+      return null;
+    }
+    return this.reported ? { war: this.reported } : null;
   }
 
   registerOnValidatorChange(callback: () => void): void {
@@ -82,6 +87,7 @@ class Validity implements WarFormValidity {
   private async update(): Promise<void> {
     // One turn first, so inputs written just now have reached the element.
     await Promise.resolve();
+    if (this.destroyed) return;
     const element = this.element();
     if (!element) return;
     this.observe(element);
@@ -90,7 +96,8 @@ class Validity implements WarFormValidity {
     const state = getState(element);
     if (state === 'pending') {
       this.reported = state;
-      this.control?.markAsPending();
+      // markAsPending would replace DISABLED.
+      if (!this.control?.disabled) this.control?.markAsPending();
     } else if (state !== this.reported) {
       // validate() records what it saw, so this cannot call itself for ever.
       this.reported = state;

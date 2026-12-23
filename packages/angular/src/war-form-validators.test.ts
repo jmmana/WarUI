@@ -111,3 +111,106 @@ test('asks nothing of an element that is not there (server rendering)', () => {
     expect(validity.validate(new FormControl())).toBeNull();
   }
 });
+
+/** Starts a check that the test answers itself. */
+async function startCheck() {
+  const host = await setup(true);
+  let answer: (issue: unknown) => void = () => undefined;
+  host.element.asyncValidators = [() => new Promise((resolve) => (answer = resolve))];
+  host.element.select('a');
+  await vi.waitFor(() => expect(host.control.status).toBe('PENDING'));
+  return { ...host, answer: (issue: unknown) => answer(issue) };
+}
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+test('is marked pending again when the app validates during a check', async () => {
+  const { control, answer } = await startCheck();
+  control.updateValueAndValidity();
+  await vi.waitFor(() => expect(control.status).toBe('PENDING'));
+  answer({ key: 'quota', message: 'Full' });
+  await vi.waitFor(() => expect(control.errors).toEqual({ war: 'Full' }));
+});
+
+test('keeps a control disabled during a check, and is right once enabled', async () => {
+  const { control, fixture, answer } = await startCheck();
+  control.disable();
+  fixture.detectChanges();
+  await settle();
+  expect(control.status).toBe('DISABLED');
+  control.enable();
+  fixture.detectChanges();
+  await vi.waitFor(() => expect(control.status).toBe('PENDING'));
+  control.disable();
+  fixture.detectChanges();
+  answer({ key: 'quota', message: 'Full' });
+  await settle();
+  expect(control.status).toBe('DISABLED');
+  control.enable();
+  fixture.detectChanges();
+  await vi.waitFor(() => expect(control.errors).toEqual({ war: 'Full' }));
+});
+
+test('does nothing more once destroyed during a check', async () => {
+  const errors = vi.spyOn(console, 'error');
+  const { control, fixture, answer } = await startCheck();
+  const changed = vi.fn();
+  control.statusChanges.subscribe(changed);
+  fixture.destroy();
+  answer({ key: 'quota', message: 'Full' });
+  await settle();
+  expect(changed).not.toHaveBeenCalled();
+  expect(errors).not.toHaveBeenCalled();
+  errors.mockRestore();
+});
+
+class Mixed {
+  readonly on = new FormControl<readonly unknown[]>([], { nonNullable: true });
+  readonly off = new FormControl<readonly unknown[]>([], { nonNullable: true });
+}
+
+class Turned {
+  readonly on = new FormControl<readonly unknown[]>([], { nonNullable: true });
+}
+
+Component({
+  selector: 'turned-on',
+  standalone: true,
+  imports: [ReactiveFormsModule, WarMultiSelect],
+  providers: [provideWarFormValidators()],
+  template: `<war-multi-select-angular [formControl]="on"></war-multi-select-angular>`,
+})(Turned);
+
+Component({
+  standalone: true,
+  imports: [ReactiveFormsModule, WarMultiSelect, Turned],
+  template: `<turned-on></turned-on><war-multi-select-angular [formControl]="off"></war-multi-select-angular>`,
+})(Mixed);
+
+test('can be on for one component while another form stays off', async () => {
+  const fixture = TestBed.createComponent(Mixed);
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const inner = fixture.debugElement.children[0]!.componentInstance as Turned;
+  const outer = fixture.componentInstance;
+  const root = fixture.nativeElement as HTMLElement;
+  for (const element of root.querySelectorAll('war-multi-select'))
+    (element as HTMLElement & { required: boolean }).required = true;
+  inner.on.setValue([]);
+  outer.off.setValue([]);
+  fixture.detectChanges();
+  await vi.waitFor(() => expect(inner.on.errors?.['war']).toBeTruthy());
+  expect(outer.off.errors).toBeNull();
+});
+
+test('keeps the chosen value when the control is disabled and enabled', async () => {
+  const { control, element, fixture } = await setup(false);
+  element.select('b');
+  control.disable();
+  fixture.detectChanges();
+  await settle();
+  control.enable();
+  fixture.detectChanges();
+  await settle();
+  expect((element as unknown as { value: unknown[] }).value).toEqual(['b']);
+});

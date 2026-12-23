@@ -149,7 +149,7 @@ export function renderAngular(element: ElementModel): string {
         type,
       }) => `  protected handle${callback}(event: Event): void {${isOwnStateEvent(name) ? '\n    if (event.target !== event.currentTarget) return;' : ''}
     const customEvent = event as ${type};
-    ${element.formAssociated && callback === 'onChange' ? 'const value = this.control()?.nativeElement.value;\n    if (value !== undefined) this.onChange(value' + (untyped ? ' as string' : narrowValue ? ' as ' + formType : '') + ');\n    this.formValidity.refresh();' : ''}
+    ${element.formAssociated && callback === 'onChange' ? 'const value = this.control()?.nativeElement.value' + (untyped ? ' as string | undefined' : narrowValue ? ' as ' + formType + ' | undefined' : '') + ';\n    // Kept too, so a later input change does not write an older value back.\n    if (value !== undefined) {\n      this.formValue.set(value);\n      this.onChange(value);\n    }\n    this.formValidity.refresh();' : ''}
     this.${output}.emit(customEvent);${
       name === model?.event
         ? `
