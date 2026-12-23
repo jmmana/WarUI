@@ -155,7 +155,10 @@ export class WarLineChart extends LineChartPropertiesBase {
     ) {
       this.warnedName = 'x';
       this.emit('a11y-warning', { code: 'missing-name' });
-      devWarn('war-line-chart', 'set `label`');
+      devWarn(
+        'war-line-chart',
+        'set `label`, `title` or `accessibility.label` to name the chart.',
+      );
     } else if (name) this.warnedName = '';
   }
 

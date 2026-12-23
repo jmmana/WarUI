@@ -87,19 +87,6 @@ export const lineChartStyles = [
     .series.dimmed {
       opacity: 0.25;
     }
-    .line.flow {
-      animation: war-linechart-flow 1s linear infinite;
-    }
-    @keyframes war-linechart-flow {
-      to {
-        stroke-dashoffset: -20;
-      }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .line.flow {
-        animation: none;
-      }
-    }
     @media (forced-colors: active) {
       .line {
         stroke: CanvasText;

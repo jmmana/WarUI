@@ -29,7 +29,7 @@ function createSeriesIds(
       issues.push({
         code: 'duplicate-id',
         series: id,
-        message: `Repeated id "${id}"`,
+        message: `Duplicate series id "${id}"`,
       });
       id = `${id}#${i + 1}`;
     }
@@ -56,7 +56,7 @@ function createRowParser(issues: LineIssue[]) {
       if (category === undefined) {
         issues.push({
           code: 'missing-category',
-          message: 'No category',
+          message: 'A record has no category and was skipped',
         });
         return;
       }
@@ -72,7 +72,7 @@ function createRowParser(issues: LineIssue[]) {
 function getSeriesAxis(axis: string | undefined): 'y' | 'y2' {
   if (axis === 'y2') return 'y2';
   if (axis !== undefined && axis !== 'y')
-    devWarn('war-line-chart', `bad axis "${axis}"`);
+    devWarn('war-line-chart', `unknown series axis "${axis}"; "y" is used.`);
   return 'y';
 }
 
@@ -118,7 +118,7 @@ function createPoints(
       issues.push({
         code: 'duplicate-category',
         series: seriesId,
-        message: `Merged repeated "${category}"`,
+        message: `Category "${category}" appears more than once and was merged`,
       });
     }
     const raw = toNumber(readField(datum, yField));
@@ -243,7 +243,7 @@ function getSeriesRows(
       issues.push({
         code: 'missing-field',
         series: def.id ?? yField,
-        message: `No field "${yField}"`,
+        message: `No record has the field "${yField}"`,
       });
     return {
       def,

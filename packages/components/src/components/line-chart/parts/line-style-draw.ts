@@ -4,6 +4,7 @@ import type { LineSide, ResolvedSeries, XY } from '../line-chart-core-types.js';
 import type { LineChartHost } from '../line-chart-host.js';
 import { dashArray, formatNumber } from '../line-chart-paths.js';
 import type { LineScene } from '../line-chart-scene.js';
+import { lineStyleRules } from './line-style-css.js';
 
 type Point = XY | null;
 
@@ -146,25 +147,24 @@ export function renderBandKeys(chart: LineChartHost): TemplateResult[] {
 }
 
 /** The button that stops and restarts flowing dashes (WCAG 2.2.2). */
-export function renderFlowControl(
-  chart: LineChartHost,
-): TemplateResult | typeof nothing {
+export function renderFlowControl(chart: LineChartHost): TemplateResult {
   const isFlowing = chart.resolved.series.some(
     (s) => s.visible && s.stroke.flow && s.stroke.dash,
   );
-  if (!isFlowing || !chart.animated) return nothing;
+  // The rules of the styled lines travel with the control, drawn or not.
+  if (!isFlowing || !chart.animated) return lineStyleRules;
   const isPaused = chart.hasAttribute('data-flow-paused');
-  return html`<button
-    type="button"
-    class="flow-toggle"
-    part="flow-toggle"
-    @click=${() => {
-      chart.toggleAttribute('data-flow-paused');
-      chart.requestUpdate('linePart', 0);
-    }}
-  >
-    ${chart.localize.message(
-      isPaused ? 'lineChartResumeFlow' : 'lineChartPauseFlow',
-    )}
-  </button>`;
+  return html`${lineStyleRules}<button
+      type="button"
+      class="flow-toggle"
+      part="flow-toggle"
+      @click=${() => {
+        chart.toggleAttribute('data-flow-paused');
+        chart.requestUpdate('linePart', 0);
+      }}
+    >
+      ${chart.localize.message(
+        isPaused ? 'lineChartResumeFlow' : 'lineChartPauseFlow',
+      )}
+    </button>`;
 }
