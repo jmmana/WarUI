@@ -9,6 +9,8 @@ import type {
   WarFormRules,
   WarFormSeverity,
 } from './form-rule-types.js';
+import { applyAsyncChecks } from './form-async-check.js';
+import type { FormAsync } from './form-async.js';
 import { applyDeclaredRules, getCoveredRule } from './form-rules.js';
 import { createMessageResult, type MessageContext } from './form-messages.js';
 import {
@@ -71,6 +73,12 @@ export interface FormCheck {
   blocking?: readonly WarFormSeverity[] | undefined;
   /** What was said that does not block, by path. */
   notes?: Record<string, WarFormResult[]>;
+  /** The async validators of the form, and what they are doing. */
+  remote?: FormAsync;
+  /** Skips every other check: a retry asks the async ones alone. */
+  isAsyncOnly?: boolean;
+  /** Paths whose async answer never came: what is shown of them stays. */
+  dropped?: Set<string>;
   /** Told when a validator throws. */
   handleValidatorError?: (path: string, error: unknown) => void;
 }
@@ -269,11 +277,20 @@ const getPromises = (results: readonly Maybe<void>[]): Promise<void>[] =>
 /** The messages of the checked paths; a promise only when a rule is asynchronous. */
 export function computeFormErrors(check: FormCheck): Maybe<WarFormErrors> {
   const errors: WarFormErrors = (check.errors = {});
+  const askLater = (): Maybe<WarFormErrors> => {
+    const rest = applyAsyncChecks(
+      check,
+      (path) => isWanted(check, path),
+      (path) => createContext(check, path),
+    );
+    return rest.length ? Promise.all(rest).then(() => errors) : errors;
+  };
+  if (check.isAsyncOnly) return askLater();
   applyDeclaredRules(check, (path) => isWanted(check, path));
   applyFieldRules(check);
   const finish = (): Maybe<WarFormErrors> => {
     const rest = getPromises([applySchema(check), applyFormRule(check)]);
-    return rest.length ? Promise.all(rest).then(() => errors) : errors;
+    return rest.length ? Promise.all(rest).then(askLater) : askLater();
   };
   const pending = getPromises(applyAllValidators(check));
   return pending.length ? Promise.all(pending).then(finish) : finish();

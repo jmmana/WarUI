@@ -103,5 +103,6 @@ export function getFormFlags({ extras, checks }: FormController) {
     canRedo: extras.history.canRedo,
     valid: !Object.keys(checks.errors).length,
     hasWarnings: checks.notes.hasWarnings,
+    pending: checks.remote.size > 0,
   };
 }

@@ -70,7 +70,13 @@ export function applyFormMethods(prototype: object): void {
         return this.formState[name as keyof WarFormModelState];
       },
     });
-  for (const name of ['canUndo', 'canRedo', 'valid', 'hasWarnings'] as const)
+  for (const name of [
+    'canUndo',
+    'canRedo',
+    'valid',
+    'hasWarnings',
+    'pending',
+  ] as const)
     Object.defineProperty(target, name, {
       get(this: Host) {
         return this.loadedEngine?.flags[name] ?? name === 'valid';

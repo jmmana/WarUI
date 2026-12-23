@@ -51,6 +51,11 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public string? ValidationMode { get; set; }
     [Parameter] public JsonElement? MessageResolver { get; set; }
     [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? AsyncValidators { get; set; }
+    [Parameter] public JsonElement? AsyncTimeoutMs { get; set; }
+    [Parameter] public JsonElement? OnAsyncFailure { get; set; }
+    [Parameter] public JsonElement? AsyncWhen { get; set; }
+    [Parameter] public JsonElement? AsyncCache { get; set; }
     [Parameter] public JsonElement? SubmitDisabled { get; set; }
     [Parameter] public JsonElement? ValidateDisabled { get; set; }
     [Parameter] public JsonElement? DefaultTimeoutMs { get; set; }
@@ -133,6 +138,11 @@ public partial class WarForm : IAsyncDisposable
             ["validationMode"] = ValidationMode,
             ["messageResolver"] = MessageResolver,
             ["locale"] = Locale,
+            ["asyncValidators"] = AsyncValidators,
+            ["asyncTimeoutMs"] = AsyncTimeoutMs,
+            ["onAsyncFailure"] = OnAsyncFailure,
+            ["asyncWhen"] = AsyncWhen,
+            ["asyncCache"] = AsyncCache,
             ["submitDisabled"] = SubmitDisabled,
             ["validateDisabled"] = ValidateDisabled,
             ["defaultTimeoutMs"] = DefaultTimeoutMs,

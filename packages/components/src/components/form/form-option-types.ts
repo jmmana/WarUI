@@ -1,3 +1,7 @@
+import type {
+  WarFormAsyncOptions,
+  WarFormAsyncValidator,
+} from './form-async-types.js';
 import type { WarFormValidateOn } from './form-types.js';
 import type { WarFormResult, WarFormRules } from './form-rule-types.js';
 /** Types of the per-field rules, history, drafts, export and list changes. */
@@ -32,6 +36,10 @@ export interface WarFormFieldSubscription {
   touched: boolean;
   /** The first message shown for the field. */
   error: string | undefined;
+  /** True while an async check of the field is on its way. */
+  pending?: boolean;
+  /** The number of the newest async run of the field. */
+  validationRunId?: number;
   /** True when the errors of the field are on screen. */
   showErrors?: boolean;
   /** The first of `errors`. */
@@ -110,7 +118,9 @@ export type WarFormPath = string | readonly string[];
 /** `controlled` tells field subscribers of each keystroke, `uncontrolled` on change. */
 export type WarFormFieldMode = 'controlled' | 'uncontrolled';
 
-export interface WarFormFieldOptions {
+export interface WarFormFieldOptions extends WarFormAsyncOptions {
+  /** Checks that answer later, after those of `asyncValidators` of the form. */
+  asyncValidators?: readonly WarFormAsyncValidator[];
   /** Built-in checks: required, length, pattern, range, email, URL and match. */
   rules?: WarFormRules;
   /** When this field is checked; `validateOn` of the form when absent. */

@@ -57,6 +57,8 @@ export function getFieldSubscription(
       checks.errors[path] ?? [],
     )[0],
     invalid: Object.hasOwn(checks.errors, path),
+    pending: checks.remote.isPending(path),
+    validationRunId: checks.remote.getRunId(path),
     showErrors: isShown(form) && Object.hasOwn(checks.errors, path),
     warnings: checks.notes.get(path, 'warning'),
     infos: checks.notes.get(path, 'info'),

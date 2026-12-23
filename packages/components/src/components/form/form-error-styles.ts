@@ -17,6 +17,33 @@ export const lightErrorStyles = css`
     line-height: 1.4;
     overflow-wrap: anywhere;
   }
+  /* A turning mark while a check is on its way; the words say the same. */
+  [data-war-form] [data-war-pending]:not(:empty) {
+    display: block;
+    font-size: var(--war-form-error-size, 0.8125rem);
+  }
+  [data-war-form] [data-war-pending]:not(:empty)::before {
+    content: '';
+    display: inline-block;
+    box-sizing: border-box;
+    inline-size: 0.8em;
+    block-size: 0.8em;
+    margin-inline-end: 0.4em;
+    border: 2px solid currentColor;
+    border-block-start-color: transparent;
+    border-radius: 50%;
+    animation: war-form-spin 0.8s linear infinite;
+  }
+  @keyframes war-form-spin {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-war-form] [data-war-pending]::before {
+      animation: none;
+    }
+  }
   /* An icon per severity; the words are in the text or its alternative. */
   [data-war-form] [data-war-error]:not(:empty)::before {
     content: '✖ ';

@@ -6,6 +6,7 @@ import { loadFeature } from '../../base/features.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { renderAccess } from './form-access.js';
 import { FormChecks } from './form-checks.js';
+import { setAsyncMethods } from './form-async-methods.js';
 import { applyMode, watchMode } from './form-modes.js';
 import { setFieldTouched } from './form-rule-run.js';
 import { renderRuleHint, renderRuleMarks } from './form-rule-marks.js';
@@ -77,6 +78,7 @@ export class FormController implements ReactiveController {
     this.live = new LiveRegionController(host, { politeness: 'assertive' });
     this.polite = new LiveRegionController(host);
     watchMode(this);
+    setAsyncMethods(this);
   }
   hostConnected(): void {
     if (this.#stop || typeof MutationObserver === 'undefined') return;

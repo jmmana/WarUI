@@ -19,14 +19,13 @@ import type { WarFormResult } from './form-rule-types.js';
 import { computeFormErrors, type FormCheck } from './form-validation.js';
 import { FormNotes } from './form-notes.js';
 import { createRun, type Run } from './form-runs.js';
+import { FormPainter } from './form-painter.js';
+import { FormAsync } from './form-async.js';
 import { getFormLocale } from './form-locale.js';
-import { isShown } from './form-modes.js';
 import { updateMessages } from './form-results.js';
 import { FormDebounce, readFieldText } from './form-timing.js';
 import type { WarFormErrors, WarStandardSchema } from './form-types.js';
 
-const getErrorKey = (path: string, list: readonly string[]): string =>
-  `${path}:${list.join(' ')}`;
 export class FormChecks {
   #found: WarFormErrors = {};
   #server: WarFormErrors = {};
@@ -35,7 +34,6 @@ export class FormChecks {
   /** Paths that have been checked once, so a change checks them again. */
   readonly #checked = new Set<string>();
   readonly #runs = new Set<Run>();
-  #isPainting = false;
   /** What each field held when it was last left. */
   readonly #left = new Map<string, string | undefined>();
   /** What each message stands for. */
@@ -43,10 +41,16 @@ export class FormChecks {
   pending = 0;
   readonly notes = new FormNotes();
   readonly debounce = new FormDebounce();
+  readonly remote: FormAsync;
+  /** Shows what the checks found. */
+  readonly painter: FormPainter;
   /** Fields that have shown an error, for `lazyThenEager`. */
   readonly wrong = new Set<string>();
 
-  constructor(readonly form: FormController) {}
+  constructor(readonly form: FormController) {
+    this.remote = new FormAsync(form);
+    this.painter = new FormPainter(form, this);
+  }
 
   /** The messages shown, from the rules and from the server. */
   get errors(): WarFormErrors {
@@ -56,7 +60,7 @@ export class FormChecks {
   /** Server messages stay until their field changes. */
   async setServerErrors(input: unknown): Promise<void> {
     this.#server = parseFormErrors(input);
-    await this.#renderView();
+    await this.painter.render();
   }
 
   /** Flags a field whose text cannot be parsed; no message takes it off. */
@@ -64,7 +68,7 @@ export class FormChecks {
     if (message === this.#unread[path]?.[0]) return;
     if (message) this.#unread[path] = [message];
     else delete this.#unread[path];
-    void this.#renderView();
+    void this.painter.render();
     this.paint();
     this.form.syncState();
   }
@@ -73,6 +77,7 @@ export class FormChecks {
   move(getPath: (path: string) => string | undefined): void {
     this.abort();
     this.debounce.cancel();
+    this.remote.cancel();
     this.#found = getMovedErrors(this.#found, getPath);
     this.#server = getMovedErrors(this.#server, getPath);
     this.notes.move(getPath);
@@ -83,6 +88,7 @@ export class FormChecks {
   }
 
   drop(isDropped: (path: string) => boolean): void {
+    this.remote.cancel(this.remote.getPaths().filter(isDropped));
     this.move((path) => (isDropped(path) ? undefined : path));
     this.paint();
   }
@@ -104,6 +110,7 @@ export class FormChecks {
   abort(): void {
     for (const run of this.#runs) run.abort.abort();
     this.#runs.clear();
+    this.remote.cancel();
   }
 
   clearServerErrors(): void {
@@ -164,19 +171,31 @@ export class FormChecks {
     if (paths.length) void this.run(new Set(paths), { reason: 'change' });
   }
 
+  /** Runs the checks of a field again, after its async one failed or ran late. */
+  retry(path: string): boolean | Promise<boolean> {
+    return this.run(
+      new Set([path]),
+      { reason: 'manual' },
+      this.remote.failed.has(path) &&
+        this.remote.getSettings(path).asyncWhen !== 'always',
+    );
+  }
+
   /** Checks paths, or all; answers at once unless something is asynchronous. */
   run(
     paths?: ReadonlySet<string>,
     cause?: RunCause,
+    isAsyncOnly = false,
   ): boolean | Promise<boolean> {
     this.debounce.cancel(paths);
     const run = createRun(this.#runs, paths);
+    run.isAsyncOnly = isAsyncOnly;
     run.cause = cause ?? {
       reason: this.form.submission.isChecking ? 'submit' : 'manual',
     };
     const { host } = this.form;
     // Messages shown on a field may count in its validity: take them off first.
-    const cleared = this.#view?.closeFieldErrors(this.form, paths) ?? [];
+    const cleared = this.painter.view?.closeFieldErrors(this.form, paths) ?? [];
     if (!host.schema && !cleared.length) return this.#compute(run, undefined);
     return this.#loadThenCompute(run, cleared);
   }
@@ -220,9 +239,16 @@ export class FormChecks {
     const paths = run.paths;
     this.#runs.delete(run);
     this.#locale = getFormLocale(this.form.host);
-    const isValid = !Object.keys({ ...errors, ...this.#unread }).length;
+    // A value whose answer never came was not checked: the form does not pass.
+    const isValid =
+      !check?.dropped && !Object.keys({ ...errors, ...this.#unread }).length;
     // A newer check took over: drawing the old messages would mislead it.
     if (run.abort.signal.aborted) return isValid;
+    for (const path of check?.dropped ?? []) {
+      paths?.delete(path);
+      if (!paths && Object.hasOwn(this.#found, path))
+        errors[path] = this.#found[path]!;
+    }
     this.notes.apply(paths, check?.notes ?? {});
     if (paths === undefined) {
       this.#found = errors;
@@ -238,63 +264,22 @@ export class FormChecks {
       if (Object.hasOwn(errors, path)) this.wrong.add(path);
     }
     emitFieldsValidated(this.form, this.results, paths, errors, run.cause!);
-    this.#emitAnnouncement(errors);
-    void this.#renderView();
+    this.painter.emitAnnouncement(errors);
+    void this.painter.render();
     this.form.syncState();
     return isValid;
   }
 
-  /** Outside a submit, a new message is read once. */
-  #emitAnnouncement(errors: WarFormErrors): void {
-    if (this.form.submission.isChecking || !isShown(this.form)) return;
-    const first = Object.entries(errors).find(
-      ([path]) => !this.#shown.has(getErrorKey(path, errors[path]!)),
-    );
-    if (first) this.#view?.emitErrorAnnouncement(this.form, first[0], first[1]);
-    else if (
-      (this.form.host.validateOn ?? 'submit') !== 'submit' &&
-      !this.#view
-    )
-      this.#announceLater = errors;
-  }
-
-  #announceLater: WarFormErrors | undefined;
-  #shown = new Set<string>();
-  #view: typeof import('./features/errors.js') | undefined;
-
   /** Draws again, after what may show has changed. */
   refresh(): void {
-    void this.#renderView();
-  }
-
-  /** Shows the messages, loading the display the first time there is one. */
-  async #renderView(): Promise<void> {
-    if (!this.#view) {
-      if (!Object.keys({ ...this.errors, ...this.notes.found }).length) return;
-      this.#view = await this.form.loadErrorView();
-      const later = Object.entries(this.#announceLater ?? {})[0];
-      this.#announceLater = undefined;
-      if (later)
-        this.#view?.emitErrorAnnouncement(this.form, later[0], later[1]);
-    }
-    this.paint();
+    void this.painter.render();
   }
 
   paint(): void {
-    if (!this.#view || this.#isPainting) return;
-    this.#isPainting = true;
-    const isVisible = isShown(this.form);
-    const errors = isVisible ? this.errors : {};
-    this.#view.renderFieldErrors(this.form, errors);
-    this.#view.renderNotes(this.form, isVisible ? this.notes.found : {});
-    this.#shown = new Set(
-      Object.entries(errors).map(([path, list]) => getErrorKey(path, list)),
-    );
-    this.#isPainting = false;
+    this.painter.paint();
   }
 
-  async getView(): Promise<typeof import('./features/errors.js') | undefined> {
-    await this.#renderView();
-    return this.#view;
+  getView(): ReturnType<FormPainter['getView']> {
+    return this.painter.getView();
   }
 }

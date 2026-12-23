@@ -1,4 +1,8 @@
 /** The optional settings of war-form and the methods that go with them. */
+import type {
+  WarFormAsyncOptions,
+  WarFormAsyncValidator,
+} from './form-async-types.js';
 import type { WarFormMessageResolver } from './form-rule-types.js';
 import type { Untyped } from './form-path-types.js';
 import type { PropertyDeclarations } from 'lit';
@@ -79,6 +83,22 @@ export abstract class WarFormOptions<
   declare messageResolver?: WarFormMessageResolver;
   /** The language of the messages; `lang` of the page when absent. */
   declare locale?: string;
+  /** Checks that answer later, by field path; see `asyncTimeoutMs` and friends. */
+  declare asyncValidators?: Readonly<
+    Record<string, WarFormAsyncValidator | readonly WarFormAsyncValidator[]>
+  >;
+  declare asyncTimeoutMs?: number;
+  declare onAsyncFailure?: WarFormAsyncOptions['onAsyncFailure'];
+  declare asyncWhen?: WarFormAsyncOptions['asyncWhen'];
+  declare asyncCache?: WarFormAsyncOptions['asyncCache'];
+  /** True while an async check is on its way. */
+  declare readonly pending: boolean;
+  /** Asks the async validators of a field again. There once a check has run. */
+  declare readonly retry?: (field: string) => Promise<boolean>;
+  /** Stops the async checks of a field, or of all. */
+  declare readonly cancelPendingValidation?: (field?: string) => void;
+  /** Forgets the kept answers of a field, or of all. */
+  declare readonly clearAsyncCache?: (field?: string) => void;
   /** Sends disabled fields too. */
   declare submitDisabled?: boolean;
   /** Checks disabled fields too. */

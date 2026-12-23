@@ -183,4 +183,62 @@ describe('FORM-A03 rule examples', () => {
     await type(german, 'name', 'ab');
     expect(getError(german, 'name')).toBe('Mindestens 3 Zeichen.');
   });
+
+  const pause = (ms: number) =>
+    new Promise((resolve) => setTimeout(resolve, ms));
+
+  it('F14 waits for the server and names a taken user', async () => {
+    const target = await render('FORM-A03-F14', { latency: 30 });
+    const form = target.querySelector('war-form')!;
+    await type(target, 'username', 'admin');
+    expect(form.pending).toBe(true);
+    await pause(80);
+    expect(getError(target, 'username')).toBe('"admin" is taken.');
+  });
+
+  it('F15 cancels the older request', async () => {
+    const target = await render('FORM-A03-F15', { jitter: 200 });
+    await type(target, 'username', 'a');
+    await type(target, 'username', 'ab');
+    await pause(250);
+    expect(target.querySelector('ol')!.textContent).toContain('cancelled');
+    expect(getError(target, 'username')).toBe('Checked "ab".');
+    const naive = await render('FORM-A03-F15', { jitter: 200, cancel: false });
+    await type(naive, 'username', 'a');
+    await type(naive, 'username', 'ab');
+    await pause(250);
+    expect(naive.querySelector('[data-result]')!.textContent).toContain(
+      'Stale',
+    );
+  });
+
+  it('F16 applies the policy and retries', async () => {
+    const target = await render('FORM-A03-F16', {
+      rate: 100,
+      policy: 'warning',
+    });
+    const form = target.querySelector('war-form')!;
+    await type(target, 'username', 'ann');
+    await pause(350);
+    expect(form.getFieldState('username').warnings).toHaveLength(1);
+    const starts: unknown[] = [];
+    form.addEventListener('war-form-async-validation-start', (e) =>
+      starts.push(e),
+    );
+    [...target.querySelectorAll('button')]
+      .find((button) => button.textContent === 'Retry the username check')!
+      .click();
+    await pause(20);
+    expect(starts).toHaveLength(1);
+  });
+
+  it('F17 asks once for a value seen before', async () => {
+    const target = await render('FORM-A03-F17');
+    for (const text of ['admin', 'ann', 'ADMIN']) {
+      await type(target, 'username', text);
+      await pause(230);
+    }
+    expect(target.querySelector('[data-runs]')!.textContent).toBe('2');
+    expect(getError(target, 'username')).toBe('"admin" is taken.');
+  });
 });

@@ -4,6 +4,8 @@ import '@warlockcode/warui/components/form/war-form';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarFormArrayDirtyMode,
+  WarFormAsyncOptions,
+  WarFormAsyncValidator,
   WarFormChangeDetail,
   WarFormComparator,
   WarFormErrorFocus,
@@ -83,6 +85,15 @@ type NativeElement = HTMLElement & {
     | undefined;
   messageResolver?: WarFormMessageResolver | undefined;
   locale?: string | undefined;
+  asyncValidators?:
+    | Readonly<
+        Record<string, WarFormAsyncValidator | readonly WarFormAsyncValidator[]>
+      >
+    | undefined;
+  asyncTimeoutMs?: number | undefined;
+  onAsyncFailure?: WarFormAsyncOptions['onAsyncFailure'] | undefined;
+  asyncWhen?: WarFormAsyncOptions['asyncWhen'] | undefined;
+  asyncCache?: WarFormAsyncOptions['asyncCache'] | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -133,6 +144,11 @@ export interface WarFormProps extends Omit<
   | 'validationMode'
   | 'messageResolver'
   | 'locale'
+  | 'asyncValidators'
+  | 'asyncTimeoutMs'
+  | 'onAsyncFailure'
+  | 'asyncWhen'
+  | 'asyncCache'
   | 'submitDisabled'
   | 'validateDisabled'
   | 'defaultTimeoutMs'
@@ -196,6 +212,15 @@ export interface WarFormProps extends Omit<
     | undefined;
   messageResolver?: WarFormMessageResolver | undefined;
   locale?: string | undefined;
+  asyncValidators?:
+    | Readonly<
+        Record<string, WarFormAsyncValidator | readonly WarFormAsyncValidator[]>
+      >
+    | undefined;
+  asyncTimeoutMs?: number | undefined;
+  onAsyncFailure?: WarFormAsyncOptions['onAsyncFailure'] | undefined;
+  asyncWhen?: WarFormAsyncOptions['asyncWhen'] | undefined;
+  asyncCache?: WarFormAsyncOptions['asyncCache'] | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -261,6 +286,11 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     validationMode,
     messageResolver,
     locale,
+    asyncValidators,
+    asyncTimeoutMs,
+    onAsyncFailure,
+    asyncWhen,
+    asyncCache,
     submitDisabled,
     validateDisabled,
     defaultTimeoutMs,
@@ -324,6 +354,11 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     syncProp(node, 'validationMode', validationMode);
     syncProp(node, 'messageResolver', messageResolver);
     syncProp(node, 'locale', locale);
+    syncProp(node, 'asyncValidators', asyncValidators);
+    syncProp(node, 'asyncTimeoutMs', asyncTimeoutMs);
+    syncProp(node, 'onAsyncFailure', onAsyncFailure);
+    syncProp(node, 'asyncWhen', asyncWhen);
+    syncProp(node, 'asyncCache', asyncCache);
     syncProp(node, 'submitDisabled', submitDisabled);
     syncProp(node, 'validateDisabled', validateDisabled);
     syncProp(node, 'defaultTimeoutMs', defaultTimeoutMs);

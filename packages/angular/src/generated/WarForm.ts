@@ -11,6 +11,8 @@ import {
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarFormArrayDirtyMode,
+  WarFormAsyncOptions,
+  WarFormAsyncValidator,
   WarFormChangeDetail,
   WarFormComparator,
   WarFormErrorFocus,
@@ -82,6 +84,15 @@ type NativeElement = HTMLElement & {
     | undefined;
   messageResolver?: WarFormMessageResolver | undefined;
   locale?: string | undefined;
+  asyncValidators?:
+    | Readonly<
+        Record<string, WarFormAsyncValidator | readonly WarFormAsyncValidator[]>
+      >
+    | undefined;
+  asyncTimeoutMs?: number | undefined;
+  onAsyncFailure?: WarFormAsyncOptions['onAsyncFailure'] | undefined;
+  asyncWhen?: WarFormAsyncOptions['asyncWhen'] | undefined;
+  asyncCache?: WarFormAsyncOptions['asyncCache'] | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -162,6 +173,18 @@ export class WarForm {
   >();
   readonly messageResolver = input<WarFormMessageResolver | undefined>();
   readonly locale = input<string | undefined>();
+  readonly asyncValidators = input<
+    | Readonly<
+        Record<string, WarFormAsyncValidator | readonly WarFormAsyncValidator[]>
+      >
+    | undefined
+  >();
+  readonly asyncTimeoutMs = input<number | undefined>();
+  readonly onAsyncFailure = input<
+    WarFormAsyncOptions['onAsyncFailure'] | undefined
+  >();
+  readonly asyncWhen = input<WarFormAsyncOptions['asyncWhen'] | undefined>();
+  readonly asyncCache = input<WarFormAsyncOptions['asyncCache'] | undefined>();
   readonly submitDisabled = input<boolean | undefined>();
   readonly validateDisabled = input<boolean | undefined>();
   readonly defaultTimeoutMs = input<number | undefined>();
@@ -243,6 +266,11 @@ export class WarForm {
       syncProp(control, 'validationMode', this.validationMode());
       syncProp(control, 'messageResolver', this.messageResolver());
       syncProp(control, 'locale', this.locale());
+      syncProp(control, 'asyncValidators', this.asyncValidators());
+      syncProp(control, 'asyncTimeoutMs', this.asyncTimeoutMs());
+      syncProp(control, 'onAsyncFailure', this.onAsyncFailure());
+      syncProp(control, 'asyncWhen', this.asyncWhen());
+      syncProp(control, 'asyncCache', this.asyncCache());
       syncProp(control, 'submitDisabled', this.submitDisabled());
       syncProp(control, 'validateDisabled', this.validateDisabled());
       syncProp(control, 'defaultTimeoutMs', this.defaultTimeoutMs());
