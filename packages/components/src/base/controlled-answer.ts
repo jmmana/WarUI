@@ -35,7 +35,7 @@ export interface ControlledAnswer<T> {
 
 /** Creates the bookkeeping of one controlled field. */
 export function createControlledAnswer<T>(options: ControlledAnswerOptions<T>): ControlledAnswer<T> {
-  const isSame = options.isSame ?? Object.is;
+  const isSame = options.isSame ?? ((first: T, second: T) => Object.is(first, second));
   let sent: T[] = [];
   let isAnswered = true;
   let timer: ReturnType<typeof setTimeout> | undefined;
