@@ -45,6 +45,7 @@ export {
   type WarToasterProviderProps,
 } from './use-toast.js';
 export { useAppBar, type WarAppBarRef } from './use-app-bar.js';
+export { useFormSelector, type WarFormRef } from './use-form-selector.js';
 export {
   animate,
   type AnimateOptions,
