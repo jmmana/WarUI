@@ -58,6 +58,7 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
           v === 'false' ? false : v === null ? undefined : true,
       },
     },
+    renderer: {},
     width: { converter: sizeConverter },
     height: { converter: sizeConverter },
     autoResize: { attribute: 'auto-resize', type: Boolean },
@@ -100,7 +101,13 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
 
   /** `false` or `{ enabled: false }` turns every animation off. */
   declare animation:
-    boolean | { enabled?: boolean; duration?: number } | undefined;
+    | boolean
+    | {
+        enabled?: boolean;
+        duration?: number;
+        easing?: 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out';
+      }
+    | undefined;
 
   declare dataOptions: WarLineChartDataOptions | undefined;
 
@@ -136,6 +143,9 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
   declare tooltip: WarLineChartTooltip | undefined;
 
   declare legend: boolean | { visible?: boolean } | undefined;
+
+  /** `canvas` paints the lines and markers on a canvas; the rest stays SVG. */
+  declare renderer: 'svg' | 'canvas' | undefined;
 
   /** Pixels, or `auto` / `100%` to follow the parent. */
   declare width: WarLineChartSize | undefined;

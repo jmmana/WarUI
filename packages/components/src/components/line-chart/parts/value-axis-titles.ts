@@ -44,7 +44,7 @@ function getThickness(
 function getSecondLabelRoom(chart: LineChartHost): number {
   const domain = getDomain(chart, 'y2');
   const texts = domain.ticks.map((t, i) => getYLabel(chart, t, i, domain));
-  const length = Math.max(0, ...texts.map((t) => t.length));
+  const length = texts.reduce((n, t) => Math.max(n, t.length), 0);
   return Math.max(0, Math.ceil(length * 6.6) + 14 - SECOND_AXIS_ROOM);
 }
 

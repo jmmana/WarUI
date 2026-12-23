@@ -2,9 +2,10 @@ import { getStylePart } from './line-chart-records.js';
 import type { Domain, ResolvedSeries } from './line-chart-core-types.js';
 import { dashArray } from './line-chart-paths.js';
 import {
-  LINE_CHART_HC_SHAPES,
-  lineChartRenderMarker,
-} from './line-chart-markers.js';
+  isMarkerStyled,
+  renderCircleMarker,
+} from './line-chart-marker-core.js';
+import { getLinePart } from './line-chart-parts.js';
 import type { LineChartHost } from './line-chart-host.js';
 import { type TemplateResult, html, nothing } from 'lit';
 import { applySeriesMove } from './line-chart-point-data.js';
@@ -41,19 +42,18 @@ export function getLegendKey(
   applySeriesMove(chart, id, at + (ev.key === 'ArrowUp' ? -1 : 1));
 }
 
-/** Builds the marker drawn on the legend swatch of a series. */
+/** The marker drawn on the legend swatch of a series: nothing until its code is here. */
 function getLegendMarker(
+  chart: LineChartHost,
   rs: ResolvedSeries,
-  mk: ResolvedSeries['markers'],
-  id: string,
   color: string,
-): ReturnType<typeof lineChartRenderMarker> {
-  const hc = mk.highContrast && mk.shape === 'circle' && !mk.cycle;
-  const shape = hc
-    ? LINE_CHART_HC_SHAPES[rs.slot % LINE_CHART_HC_SHAPES.length]!
-    : mk.shape;
-  return lineChartRenderMarker({
-    shape,
+): TemplateResult | typeof nothing {
+  const mk = rs.markers;
+  const isStyled = isMarkerStyled(mk);
+  const marks = isStyled ? getLinePart(chart, 'marks') : undefined;
+  if (isStyled && !marks && !chart.failedParts.has('marks')) return nothing;
+  const input = {
+    shape: 'circle',
     symbols: mk.symbols,
     custom: undefined,
     cx: 12,
@@ -66,11 +66,14 @@ function getLegendMarker(
     kind: 'legend',
     cls: 'legend-marker',
     mode: 'always',
-    seriesId: id,
+    seriesId: rs.id,
     index: -1,
     selected: false,
     anim: undefined,
-  });
+  };
+  return marks
+    ? marks.renderLegendMarker(rs, input)
+    : renderCircleMarker(input);
 }
 
 /** Legend icon: the series line with its marker shape, fill and stroke. */
@@ -98,7 +101,7 @@ export function renderLegendIcon(
       style="background:${color}"
       aria-hidden="true"
     ></span>`;
-  const marker = plain ? nothing : getLegendMarker(rs, mk, id, color);
+  const marker = plain ? nothing : getLegendMarker(chart, rs, color);
   return html`<svg
     class="swatch swatch-marker"
     part="legend-icon"

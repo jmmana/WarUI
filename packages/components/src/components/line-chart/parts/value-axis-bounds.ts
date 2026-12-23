@@ -1,4 +1,5 @@
 /** The values a value axis must hold: data, soft bounds, baseline and padding. */
+import { getExtent } from '../../../base/get-extent.js';
 import { devWarn } from '../../../base/dev-warn.js';
 import type { WarLineChartYAxis } from '../line-chart-types.js';
 
@@ -78,8 +79,9 @@ export function getAxisValues(
   const held = all.filter(usable);
   if (axis.padding === undefined || !held.length) return all;
   const map = isLog ? Math.log10 : (v: number) => v;
-  const low = map(Math.min(...held));
-  const high = map(Math.max(...held));
+  const [first, last] = getExtent(held);
+  const low = map(first);
+  const high = map(last);
   const ends = getPaddedEnds(low, high, axis, plotHeight);
   return [...all, ...ends.map((v) => (isLog ? 10 ** v : v))];
 }

@@ -41,6 +41,11 @@ export class LineChartSeriesApiBase extends LineChartStateBase {
     return applyAppendedPoints(getLineChartHost(this), rows, where);
   }
 
+  /** Replaces the data; fills move from their old shape to the new one. */
+  updateData(rows: unknown[]): void {
+    getLineChartHost(this).data = rows;
+  }
+
   prependPoints(rows: unknown[]): void {
     return applyPrependedPoints(getLineChartHost(this), rows);
   }

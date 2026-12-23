@@ -177,5 +177,6 @@ export function renderFills(
 }
 
 export { renderFills as fills };
+export { renderFillMotion } from '../parts/area-motion.js';
 
 export { applyDomainValues as domainValues };

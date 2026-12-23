@@ -1,17 +1,16 @@
+import { getExtent } from '../../base/get-extent.js';
 import { nothing, svg } from 'lit';
 import { lineChartDecimate } from './line-chart-decimate.js';
 import {
-  type LineMarkerContext,
+  hasRecordMarker,
+  isMarkerStyled,
   type LineMarkerPos,
-  LINE_CHART_HC_SHAPES,
-  lineChartMergeMarker,
-  lineChartPointKey,
-  lineChartPointMarker,
-  lineChartRenderMarker,
-} from './line-chart-markers.js';
+  type LineMarkerStyle,
+  getPointKey,
+  renderCircleMarker,
+} from './line-chart-marker-core.js';
 import type { LinePoint, ResolvedSeries, XY } from './line-chart-core-types.js';
 import { dashArray, linearPath, runs } from './line-chart-paths.js';
-import { readField, toNumber } from './line-chart-fields.js';
 import {
   type LineScene,
   getSeriesGradientId,
@@ -61,6 +60,38 @@ function hasRichStroke(st: ResolvedSeries['stroke']): boolean {
   );
 }
 
+/** The path of a series line, or undefined while the code it needs is downloading. */
+function getDrawnLine(scene: LineScene, s: ResolvedSeries, pts: Point[]) {
+  const { chart } = scene;
+  const st = s.stroke;
+  const rich = hasRichStroke(st) ? getLinePart(chart, 'stroke') : undefined;
+  const curves =
+    s.curve === 'linear' ? undefined : getLinePart(chart, 'curves');
+  const thinner =
+    s.simplify === undefined ? undefined : getLinePart(chart, 'canvas');
+  // Nothing until the code of this series arrives: no plain line that jumps
+  // later. After a failed download the plain line stands in.
+  const failed = chart.failedParts;
+  if (
+    (hasRichStroke(st) && !rich && !failed.has('stroke')) ||
+    (s.curve !== 'linear' && !curves && !failed.has('curves')) ||
+    (s.simplify !== undefined && !thinner && !failed.has('canvas'))
+  )
+    return undefined;
+  let shown = getShownPoints(s, pts);
+  let { curve } = s;
+  if (thinner) {
+    const cut = st.threshold?.value;
+    const at = s.axis === 'y2' ? scene.yAt2 : scene.yAt;
+    const y = cut === undefined ? undefined : at(cut);
+    ({ shown, curve } = thinner.getSimplifiedLine(s, shown, y));
+  }
+  const styled = getStylePart(chart)?.getStyledRuns(shown, s);
+  const drawn = { ...s, curve };
+  const d = getLinePath(scene, drawn, shown, curves, styled?.runs);
+  return { rich, styled, d };
+}
+
 /** What `renderSeries` already worked out about the line of one series. */
 interface LineLook {
   d: string;
@@ -88,7 +119,8 @@ function renderLineBody(
   const cutY = st.threshold ? at(st.threshold.value) : 0;
   const cut = { id: `${gid}-side`, y: cutY, width };
   const sides = look?.renderThresholdSides(scene, s, d, cut);
-  const draw = chart.animated && !flow && !dash ? 'draw' : '';
+  const isCanvas = scene.isLineCanvas && !flow;
+  const draw = chart.animated && !isCanvas && !flow && !dash ? 'draw' : '';
   const rangeLines = rich
     ? rich.renderRangeLines(scene, s, d, `${gid}-clip`, width)
     : nothing;
@@ -114,21 +146,10 @@ export function renderSeries(scene: LineScene, s: ResolvedSeries) {
       ? { x: xAt(p.index), y: at(v) }
       : null;
   });
+  const line = getDrawnLine(scene, s, pts);
+  if (!line) return nothing;
+  const { rich, styled, d } = line;
   const st = s.stroke;
-  const rich = hasRichStroke(st) ? getLinePart(chart, 'stroke') : undefined;
-  const curves =
-    s.curve === 'linear' ? undefined : getLinePart(chart, 'curves');
-  // Nothing until the code of this series arrives: no plain line that jumps
-  // later. After a failed download the plain line stands in.
-  const failed = chart.failedParts;
-  if (
-    (hasRichStroke(st) && !rich && !failed.has('stroke')) ||
-    (s.curve !== 'linear' && !curves && !failed.has('curves'))
-  )
-    return nothing;
-  const shown = getShownPoints(s, pts);
-  const styled = getStylePart(chart)?.getStyledRuns(shown, s);
-  const d = getLinePath(scene, s, shown, curves, styled?.runs);
   const dash = dashArray(st.dash);
   const dim = isDimmed(chart, s.id);
   const marks = renderSeriesMarkers(scene, s, at, top1);
@@ -145,34 +166,12 @@ export function renderSeries(scene: LineScene, s: ResolvedSeries) {
         : undefined;
   const width = stateStyle?.width ?? st.width;
   const opacity = stateStyle?.opacity ?? st.opacity;
+  // Painted on the canvas; flowing dashes stay in the drawing, where they move.
+  const hidden = scene.isLineCanvas && !flow ? 'hidden' : nothing;
   if (st.segment && rich)
-    return svg`<g class="series" data-series=${s.id} aria-hidden="true">${rich.renderSegments(scene, s, at, width)}${marks}</g>`;
-  return svg`<g class="series ${dim && !stateStyle ? 'dimmed' : ''} ${chart.emphasized === s.id ? 'emphasized' : ''}" data-series=${s.id} aria-hidden="true">
+    return svg`<g class="series" data-series=${s.id} visibility=${hidden} aria-hidden="true">${rich.renderSegments(scene, s, at, width)}${marks}</g>`;
+  return svg`<g class="series ${dim && !stateStyle ? 'dimmed' : ''} ${chart.emphasized === s.id ? 'emphasized' : ''}" data-series=${s.id} visibility=${hidden} aria-hidden="true">
   ${renderLineBody(scene, s, at, { d, gid, paint, width, opacity, dash, flow, rich, styled })}${defs}${marks}</g>`;
-}
-
-type SeriesMarkers = ResolvedSeries['markers'];
-
-/** Size of each marker from `sizeField`, scaled into `sizeRange`; undefined without it. */
-function createSizeResolver(
-  mk: SeriesMarkers,
-  valid: LinePoint[],
-): (index: number) => number | undefined {
-  const sizes = mk.sizeField
-    ? valid.map((p) => toNumber(readField(p.datum, mk.sizeField!)))
-    : [];
-  const nums = sizes.filter((v): v is number => v !== null);
-  const [low, high] = mk.sizeRange ?? [4, 16];
-  const smin = Math.min(...nums);
-  const smax = Math.max(...nums);
-  return (index) => {
-    const value = sizes[index];
-    if (!mk.sizeField || value === null || value === undefined)
-      return undefined;
-    return smax === smin
-      ? low
-      : low + ((value - smin) / (smax - smin)) * (high - low);
-  };
 }
 
 /** Draws the markers of one series and records their positions for hit testing. */
@@ -184,11 +183,16 @@ function renderSeriesMarkers(
 ) {
   const mk = s.markers;
   if (!mk.visible) return nothing;
+  const isStyled =
+    isMarkerStyled(mk) || s.points.some((p) => hasRecordMarker(p?.datum));
+  const marks = isStyled ? getLinePart(scene.chart, 'marks') : undefined;
+  // Like the line: no plain marker that changes later. A failed download draws circles.
+  if (isStyled && !marks && !scene.chart.failedParts.has('marks'))
+    return nothing;
   const valid = s.points.filter((p): p is LinePoint => !!p && p.raw !== null);
   const rawVals = valid.map((p) => p.raw!);
-  const sizeOf = createSizeResolver(mk, valid);
-  const lo = Math.min(...rawVals);
-  const hi = Math.max(...rawVals);
+  const sizeOf = marks?.createSizeResolver(mk, valid);
+  const [lo, hi] = getExtent(rawVals);
   const dom = (s.axis === 'y2' && scene.domain2) || scene.domain;
   const spacing =
     s.points.length > 1 ? scene.pw / (s.points.length - 1) : scene.pw;
@@ -211,45 +215,39 @@ function renderSeriesMarkers(
     const value = top1 ? (top1[p.index] ?? p.raw!) : p.raw!;
     if (dom.isGap?.(value)) return nothing;
     const y = at(value);
-    return renderPointMarker(scene, s, p, sizeOf(vi), !!special, kind, y);
+    return renderPointMarker(
+      scene,
+      s,
+      p,
+      { sized: sizeOf?.(vi), isSpecial: !!special, kind, y },
+      marks,
+    );
   });
 }
 
-/** Position and look of a marker after per-point and `style` overrides. */
-function resolveMarkerLook(
+/** A round marker of the size and colors of its series. */
+function getPlainLook(
   s: ResolvedSeries,
   p: LinePoint,
-  sized: number | undefined,
   isSpecial: boolean,
-  mctx: LineMarkerContext,
-  at: [number, number],
+  [x, y]: [number, number],
 ) {
   const mk = s.markers;
-  const hc = !!mk.highContrast;
-  let size = sized ?? mk.size;
-  if (isSpecial) size *= mk.highlight?.scale ?? 1.6;
-  if (hc) size = Math.max(size, 9);
-  const ov = lineChartMergeMarker(
-    mk.style?.(mctx),
-    lineChartPointMarker(p.datum),
-  );
-  const baseShape =
-    hc && mk.shape === 'circle' && !mk.cycle
-      ? LINE_CHART_HC_SHAPES[s.slot % LINE_CHART_HC_SHAPES.length]!
-      : mk.shape;
+  const size = isSpecial ? mk.size * (mk.highlight?.scale ?? 1.6) : mk.size;
   const pos: LineMarkerPos = {
     seriesId: s.id,
     index: p.index,
-    x: at[0],
-    y: at[1],
-    r: (ov.size ?? size) / 2,
+    x,
+    y,
+    r: size / 2,
     color: s.color,
-    shape: ov.shape ?? baseShape,
-    fill: ov.fill ?? mk.fill ?? s.color,
-    stroke: ov.stroke ?? mk.stroke ?? undefined,
-    strokeWidth: ov.strokeWidth ?? (hc ? 2 : mk.strokeWidth),
-    visible: ov.visible !== false,
+    shape: 'circle',
+    fill: mk.fill ?? s.color,
+    stroke: mk.stroke,
+    strokeWidth: mk.strokeWidth,
+    visible: true,
   };
+  const ov: LineMarkerStyle = {};
   return { ov, pos };
 }
 
@@ -258,13 +256,17 @@ function renderPointMarker(
   scene: LineScene,
   s: ResolvedSeries,
   p: LinePoint,
-  sized: number | undefined,
-  isSpecial: boolean,
-  kind: 'highlight' | 'isolated' | 'normal',
-  cy: number,
+  look: {
+    sized: number | undefined;
+    isSpecial: boolean;
+    kind: 'highlight' | 'isolated' | 'normal';
+    y: number;
+  },
+  marks: LineChartParts['marks'] | undefined,
 ) {
   const mk = s.markers;
-  const cx = scene.xAt(p.index);
+  const { sized, isSpecial, kind } = look;
+  const at: [number, number] = [scene.xAt(p.index), look.y];
   const mctx = {
     seriesId: s.id,
     index: p.index,
@@ -272,15 +274,17 @@ function renderPointMarker(
     value: p.raw!,
     datum: p.datum,
   };
-  const { ov, pos } = resolveMarkerLook(s, p, sized, isSpecial, mctx, [cx, cy]);
+  const { ov, pos } = marks
+    ? marks.resolveMarkerLook(s, p, sized, isSpecial, mctx, at)
+    : getPlainLook(s, p, isSpecial, at);
   scene.chart.markPos.push(pos);
   if (!pos.visible || scene.isCanvas) return nothing;
-  return lineChartRenderMarker({
+  return (marks?.renderMarker ?? renderCircleMarker)({
     shape: pos.shape,
     symbols: mk.symbols,
-    custom: mk.render?.(mctx),
-    cx,
-    cy,
+    custom: marks && mk.render?.(mctx),
+    cx: at[0],
+    cy: at[1],
     size: pos.r * 2,
     fill: pos.fill,
     stroke: pos.stroke,
@@ -290,7 +294,7 @@ function renderPointMarker(
     mode: mk.mode,
     seriesId: s.id,
     index: p.index,
-    selected: scene.chart.selectedKeys.has(lineChartPointKey(s.id, p.index)),
+    selected: scene.chart.selectedKeys.has(getPointKey(s.id, p.index)),
     anim: mk.animation,
   });
 }

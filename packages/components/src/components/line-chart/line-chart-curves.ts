@@ -1,4 +1,5 @@
 /** Every curve other than `linear`; downloaded when a series asks for one. */
+import { getExtent } from '../../base/get-extent.js';
 import type { LineCurve, XY } from './line-chart-core-types.js';
 import { formatNumber, getLinearPath } from './line-chart-paths.js';
 
@@ -51,8 +52,7 @@ export function getCardinalPath(
   clamp = false,
 ): string {
   if (run.length < 3) return getLinearPath(run);
-  const lo = Math.min(...run.map((p) => p.y));
-  const hi = Math.max(...run.map((p) => p.y));
+  const [lo, hi] = getExtent(run.map((p) => p.y));
   const cy = (y: number) => (clamp ? Math.min(hi, Math.max(lo, y)) : y);
   const k = (1 - tension) / 6;
   let d = `M${formatNumber(run[0]!.x)} ${formatNumber(run[0]!.y)}`;
@@ -101,8 +101,7 @@ export function getNaturalPath(run: readonly XY[], clamp = false): string {
   };
   const [x1, x2] = bez((p) => p.x);
   const [y1, y2] = bez((p) => p.y);
-  const lo = Math.min(...run.map((p) => p.y));
-  const hi = Math.max(...run.map((p) => p.y));
+  const [lo, hi] = getExtent(run.map((p) => p.y));
   const cy = (y: number) => (clamp ? Math.min(hi, Math.max(lo, y)) : y);
   let d = `M${formatNumber(run[0]!.x)} ${formatNumber(run[0]!.y)}`;
   for (let i = 0; i < n - 1; i++)
