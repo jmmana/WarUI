@@ -30,7 +30,10 @@ import {
   NG_VALUE_ACCESSOR,
   type ControlValueAccessor,
 } from '@angular/forms';
-import { createWarFormValidity } from '../war-form-validators.js';
+import {
+  createWarFormValidity,
+  isSameFormValue,
+} from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   items?: readonly WarTreeItem[];
@@ -60,7 +63,7 @@ type NativeElement = HTMLElement & {
   disabled?: boolean;
   name?: string;
   required?: boolean;
-  value?: string;
+  value?: string[];
 };
 
 @Component({
@@ -125,7 +128,7 @@ export class WarTreeView implements ControlValueAccessor {
   readonly required = input<boolean | undefined, unknown>(undefined, {
     transform: booleanAttribute,
   });
-  readonly value = input<string>();
+  readonly value = input<string[]>();
   readonly expandedChange = output<CustomEvent<WarTreeExpandedDetail>>();
   readonly selectionChange = output<CustomEvent<WarTreeSelectionDetail>>();
   readonly checkChange = output<CustomEvent<WarTreeCheckDetail>>();
@@ -151,7 +154,14 @@ export class WarTreeView implements ControlValueAccessor {
       syncProp(control, 'renderNode', this.renderNode());
       syncProp(control, 'label', this.label());
       syncProp(control, 'selectionMode', this.selectionMode());
-      syncProp(control, 'selectedKeys', this.selectedKeys());
+      syncProp(
+        control,
+        'selectedKeys',
+        this.selectedKeys() ??
+          (this.checkboxes() !== true
+            ? (this.value() ?? this.formValue())
+            : undefined),
+      );
       syncProp(control, 'defaultSelectedKeys', this.defaultSelectedKeys());
       syncProp(control, 'expandedKeys', this.expandedKeys());
       syncProp(control, 'defaultExpandedKeys', this.defaultExpandedKeys());
@@ -159,7 +169,14 @@ export class WarTreeView implements ControlValueAccessor {
       syncProp(control, 'expandOnClick', this.expandOnClick());
       syncProp(control, 'checkboxes', this.checkboxes());
       syncProp(control, 'checkMode', this.checkMode());
-      syncProp(control, 'checkedKeys', this.checkedKeys());
+      syncProp(
+        control,
+        'checkedKeys',
+        this.checkedKeys() ??
+          (this.checkboxes() === true
+            ? (this.value() ?? this.formValue())
+            : undefined),
+      );
       syncProp(control, 'defaultCheckedKeys', this.defaultCheckedKeys());
       syncProp(control, 'filter', this.filter());
       syncProp(control, 'virtual', this.virtual());
@@ -169,25 +186,24 @@ export class WarTreeView implements ControlValueAccessor {
       syncProp(control, 'disabled', this.disabled() || this.formDisabled());
       syncProp(control, 'name', this.name());
       syncProp(control, 'required', this.required());
-      syncProp(control, 'value', this.value() ?? this.formValue());
       this.formValidity.refresh();
     });
   }
 
-  private readonly formValue = signal<string | undefined>(undefined);
+  private readonly formValue = signal<string[] | undefined>(undefined);
   private readonly formDisabled = signal(false);
-  private onChange: (value: string) => void = () => undefined;
+  private onChange: (value: string[]) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
   readonly formValidity = createWarFormValidity(
     () => this.control()?.nativeElement,
   );
 
-  writeValue(value: string | null): void {
-    this.formValue.set(value ?? '');
+  writeValue(value: string[] | null): void {
+    this.formValue.set(value ?? []);
     this.formValidity.refresh();
   }
 
-  registerOnChange(callback: (value: string) => void): void {
+  registerOnChange(callback: (value: string[]) => void): void {
     this.onChange = callback;
   }
 
@@ -207,12 +223,44 @@ export class WarTreeView implements ControlValueAccessor {
   protected handleonSelectionChange(event: Event): void {
     const customEvent = event as CustomEvent<WarTreeSelectionDetail>;
 
+    if (
+      event.target === event.currentTarget &&
+      !event.defaultPrevented &&
+      (this.checkboxes() === true) === false
+    ) {
+      const next = (event as CustomEvent<{ selectedKeys: string[] }>).detail
+        .selectedKeys;
+      if (
+        this.formValue() !== undefined &&
+        !isSameFormValue(next, this.formValue())
+      ) {
+        this.formValue.set(next);
+        this.onChange(next);
+      }
+      this.formValidity.refresh();
+    }
     this.selectionChange.emit(customEvent);
   }
 
   protected handleonCheckChange(event: Event): void {
     const customEvent = event as CustomEvent<WarTreeCheckDetail>;
 
+    if (
+      event.target === event.currentTarget &&
+      !event.defaultPrevented &&
+      (this.checkboxes() === true) === true
+    ) {
+      const next = (event as CustomEvent<{ checkedKeys: string[] }>).detail
+        .checkedKeys;
+      if (
+        this.formValue() !== undefined &&
+        !isSameFormValue(next, this.formValue())
+      ) {
+        this.formValue.set(next);
+        this.onChange(next);
+      }
+      this.formValidity.refresh();
+    }
     this.checkChange.emit(customEvent);
   }
 

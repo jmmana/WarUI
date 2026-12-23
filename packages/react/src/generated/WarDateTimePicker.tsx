@@ -3333,6 +3333,7 @@ export const WarDateTimePicker = forwardRef<
           source: string;
         }>,
       );
+      if (value !== undefined) node.value = value;
     };
     node.addEventListener('war-value-change', handleonValueChange);
     const handleonInvalid = (event: Event) => {

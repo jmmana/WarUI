@@ -4,6 +4,7 @@ import {
   type ElementModel,
 } from './model.ts';
 import { isOwnStateEvent, SYNC_PROP_IMPORT } from './own-state.ts';
+import { formatMappedValue, isMappedValue, listOwnValueSources } from './value-bindings.ts';
 
 /** Elements whose React wrapper reports the text through onValueChange. */
 const VALUE_CHANGE_EVENTS: Readonly<Record<string, string>> = {
@@ -19,14 +20,25 @@ function controlledSync({ tag }: ElementModel): string {
     : value;
 }
 
+/** Restores the controlled value after an event other than `war-change`. */
+function renderSourceSync(tag: string, event: string): string {
+  return listOwnValueSources(tag)
+    .filter((entry) => entry.event === event)
+    .map(({ property, flag }) => {
+      const test = flag ? ` && (${flag.name} === true) === ${flag.is}` : '';
+      return `\n        if (value !== undefined${test}) node.${property} = value;`;
+    })
+    .join('');
+}
+
 /** The listeners that call the event callbacks of the wrapper. */
 function renderListeners(element: ElementModel): string {
   return element.events
     .map(({ name, callback, type }) => {
       const valueSync =
-        element.formAssociated && name === 'war-change'
+        element.formAssociated && name === 'war-change' && !listOwnValueSources(element.tag).length
           ? controlledSync(element)
-          : '';
+          : renderSourceSync(element.tag, name);
       // The DOM event keeps the secret out of its detail; only the React
       // callback sees it, the same way WarTextBox reports its value.
       const argument =
@@ -97,7 +109,11 @@ export function renderReact(source: ElementModel): string {
       : 'HTMLElement';
   const localName = (name: string) => (name === 'for' ? 'forTarget' : name);
   const assign = element.properties
-    .map(({ name }) => `      syncProp(node, '${name}', ${localName(name)});`)
+    .filter(({ name }) => !(isMappedValue(element.tag) && name === 'value'))
+    .map(({ name }) => {
+      const mapped = formatMappedValue(element.tag, name, localName(name), 'value', localName);
+      return `      syncProp(node, '${name}', ${mapped ?? localName(name)});`;
+    })
     .join('\n');
   const listeners = renderListeners(element);
   const valueListener = valueEvent

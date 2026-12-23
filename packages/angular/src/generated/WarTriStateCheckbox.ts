@@ -18,7 +18,10 @@ import {
   NG_VALUE_ACCESSOR,
   type ControlValueAccessor,
 } from '@angular/forms';
-import { createWarFormValidity } from '../war-form-validators.js';
+import {
+  createWarFormValidity,
+  isSameFormValue,
+} from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   defaultState?: 'unchecked' | 'indeterminate' | 'checked';
@@ -206,7 +209,7 @@ export class WarTriStateCheckbox implements ControlValueAccessor {
       syncProp(control, 'name', this.name());
       syncProp(control, 'label', this.label());
       syncProp(control, 'disabled', this.disabled() || this.formDisabled());
-      syncProp(control, 'state', this.state());
+      syncProp(control, 'state', this.state() ?? this.formValue());
       syncProp(control, 'indeterminate', this.indeterminate());
       syncProp(control, 'readOnly', this.readOnly());
       syncProp(control, 'invalid', this.invalid());
@@ -246,25 +249,30 @@ export class WarTriStateCheckbox implements ControlValueAccessor {
       syncProp(control, 'variant', this.variant());
       syncProp(control, 'announcement', this.announcement());
       syncProp(control, 'errorShown', this.errorShown());
-      syncProp(control, 'value', this.value() ?? this.formValue());
+      syncProp(control, 'value', this.value());
       this.formValidity.refresh();
     });
   }
 
-  private readonly formValue = signal<string | undefined>(undefined);
+  private readonly formValue = signal<
+    'unchecked' | 'indeterminate' | 'checked' | undefined
+  >(undefined);
   private readonly formDisabled = signal(false);
-  private onChange: (value: string) => void = () => undefined;
+  private onChange: (value: 'unchecked' | 'indeterminate' | 'checked') => void =
+    () => undefined;
   protected onTouched: () => void = () => undefined;
   readonly formValidity = createWarFormValidity(
     () => this.control()?.nativeElement,
   );
 
-  writeValue(value: string | null): void {
-    this.formValue.set(value ?? '');
+  writeValue(value: 'unchecked' | 'indeterminate' | 'checked' | null): void {
+    this.formValue.set(value ?? 'unchecked');
     this.formValidity.refresh();
   }
 
-  registerOnChange(callback: (value: string) => void): void {
+  registerOnChange(
+    callback: (value: 'unchecked' | 'indeterminate' | 'checked') => void,
+  ): void {
     this.onChange = callback;
   }
 
@@ -284,14 +292,23 @@ export class WarTriStateCheckbox implements ControlValueAccessor {
       value: string;
       source: string;
     }>;
-    const value = this.control()?.nativeElement.value;
-    // Kept too, so a later input change does not write an older value back.
-    if (value !== undefined) {
-      this.formValue.set(value);
-      this.onChange(value);
+
+    this.change.emit(customEvent);
+    const next = (
+      event as CustomEvent<{ state: 'unchecked' | 'indeterminate' | 'checked' }>
+    ).detail.state;
+    // Without a form nothing is kept, so the wrapper never takes the state over.
+    const isBound =
+      this.formValue() !== undefined && event.target === event.currentTarget;
+    if (
+      isBound &&
+      !event.defaultPrevented &&
+      !isSameFormValue(next, this.formValue())
+    ) {
+      this.formValue.set(next);
+      this.onChange(next);
     }
     this.formValidity.refresh();
-    this.change.emit(customEvent);
   }
 
   protected handleonInput(event: Event): void {

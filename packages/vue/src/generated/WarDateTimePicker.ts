@@ -2160,7 +2160,7 @@ export const WarDateTimePicker = defineComponent({
       type: null as unknown as PropType<WarDateTimePickerStepRounding>,
     },
     showNowButton: { type: null as unknown as PropType<boolean | undefined> },
-    value: { type: null as unknown as PropType<unknown> },
+    modelValue: { type: null as unknown as PropType<unknown> },
     defaultValue: { type: null as unknown as PropType<unknown> },
     valueType: {
       type: null as unknown as PropType<
@@ -2384,6 +2384,7 @@ export const WarDateTimePicker = defineComponent({
     'calendar-update': (
       event: CustomEvent<{ viewDate: string; view: string }>,
     ) => event instanceof CustomEvent,
+    'update:modelValue': (value: unknown) => value !== undefined,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -2923,7 +2924,7 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'millisecondStep', props.millisecondStep);
         syncProp(node, 'stepRounding', props.stepRounding);
         syncProp(node, 'showNowButton', props.showNowButton);
-        syncProp(node, 'value', props.value);
+        syncProp(node, 'value', props.modelValue);
         syncProp(node, 'defaultValue', props.defaultValue);
         syncProp(node, 'valueType', props.valueType);
         syncProp(node, 'emitAs', props.emitAs);
@@ -3014,6 +3015,12 @@ export const WarDateTimePicker = defineComponent({
             }>,
           ) => {
             emit('value-change', event);
+            if (event.target === event.currentTarget && !event.defaultPrevented)
+              emit(
+                'update:modelValue',
+                (event as unknown as CustomEvent<{ value: never }>).detail
+                  .value,
+              );
           },
           'on:war-invalid': (
             event: CustomEvent<{ text: string; reason: string }>,
