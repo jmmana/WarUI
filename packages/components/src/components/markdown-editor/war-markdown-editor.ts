@@ -2,7 +2,7 @@
 import { type MdExtensionName, mdNormalizeEol } from './md-parse.js';
 import { mdAstSchemaVersion } from './md-ast.js';
 import type { PropertyValues } from 'lit';
-import { MarkdownEditorContentPropertiesBase } from './markdown-editor-base-content-properties.js';
+import { MarkdownEditorCommandsBase } from './markdown-editor-base-commands.js';
 import { WarElement } from '../../base/war-element.js';
 import type { WarMarkdownEditorDialectPreset } from './markdown-editor-types.js';
 import { updateForm } from './markdown-editor-form.js';
@@ -51,6 +51,15 @@ export type {
   WarMarkdownEditorKeyBindings,
   WarMarkdownEditorShortcutDetail,
 } from './markdown-editor-types.js';
+export type {
+  WarMarkdownEditorCommand,
+  WarMarkdownEditorCommandContext,
+  WarMarkdownEditorCommandInfo,
+  WarMarkdownEditorCommandOptions,
+  WarMarkdownEditorCommandResult,
+  WarMarkdownEditorCommandSource,
+  WarMarkdownEditorCommandWrapper,
+} from './markdown-editor-command-types.js';
 export {
   warMarkdownEditorModes,
   warMarkdownEditorDefaultBindings,
@@ -87,6 +96,10 @@ export {
  * @fires {CustomEvent} war-shortcut - Cancelable; a keyboard shortcut is about to run.
  * @fires {CustomEvent} war-viewstatechange - The view state changed.
  * @fires {CustomEvent} war-performancemark - A local timing mark.
+ * @fires {CustomEvent} war-beforecommand - Cancelable; a command is about to run (detail: id, args, source).
+ * @fires {CustomEvent} war-aftercommand - A command ran or was refused (detail: id, args, source, result, durationMs).
+ * @fires {CustomEvent} war-commanderror - A command threw; the text was put back (detail: id, error).
+ * @fires {CustomEvent} war-activestatechange - The pressed state of a toggle command changed (detail: states).
  * @fires {CustomEvent} war-compositionstart - IME composition started.
  * @fires {CustomEvent} war-compositionend - IME composition ended.
  * @csspart base - The outer container.
@@ -97,11 +110,15 @@ export {
  * @csspart preview - The rendered preview.
  * @csspart divider - The split divider.
  */
-export class WarMarkdownEditor extends MarkdownEditorContentPropertiesBase {
+export class WarMarkdownEditor extends MarkdownEditorCommandsBase {
   static formAssociated = true;
   static override styles = [WarElement.styles, ...mdStyles];
   /** Loaded when first needed; `markdown-editor/full` loads them up front. */
   static override features = defineFeatures({
+    commands: {
+      props: {},
+      load: () => import('./features/commands.js'),
+    },
     help: {
       props: { helpOpen: false },
       load: () => import('./features/help.js'),
