@@ -37,7 +37,7 @@ test('the reactive-forms example binds a FormControl to the field', async ({ pag
   await expect(panel).toContainText(/"rawValue": \{\s*"tags": \[\s*"Forms"\s*\]/);
   await expect(field).toHaveAttribute('data-disabled', '');
   await page.getByRole('button', { name: 'enable()' }).press('Enter');
-  await page.getByRole('button', { name: 'reset' }).press('Enter');
+  await page.getByRole('button', { name: 'reset', exact: true }).press('Enter');
   await expect(panel).toContainText('"status": "INVALID"');
   await expect(field.locator('[part~=chip]')).toHaveCount(0);
 });
