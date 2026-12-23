@@ -1,0 +1,265 @@
+/** One property row: its value, type, state and message. */
+import { isEditableObject, isEqual, getPath, resolveKey } from './object-path.js';
+import {
+  findAccessor,
+  formatName,
+  isOpaque,
+  formatScalar,
+  resolveType,
+} from './property-infer.js';
+import type {
+  WarPropertyBindingMode,
+  WarPropertyDescriptor,
+  WarPropertyDescriptors,
+} from './property-grid-types.js';
+import { getRowId, type GridState } from './grid-state.js';
+import { getValueMessage, type Translate } from './property-validation.js';
+import type { WarPropertyGrid } from './war-property-grid.js';
+
+export interface PropertyRow {
+  readonly kind: 'property';
+  readonly id: string;
+  readonly path: readonly string[];
+  readonly label: string;
+  readonly level: number;
+  readonly descriptor: WarPropertyDescriptor;
+  readonly type: string;
+  /** The value of the first object. */
+  readonly value: unknown;
+  readonly mixed: boolean;
+  readonly readOnly: boolean;
+  /** Read only by itself, not because of the binding mode. */
+  readonly locked: boolean;
+  /** A `bindingMode` set on this property or above it. */
+  readonly inherited?: WarPropertyBindingMode;
+  /** Read through a getter: shown as computed when it has no setter. */
+  readonly computed: boolean;
+  readonly mode: WarPropertyBindingMode;
+  readonly expandable: boolean;
+  readonly expanded: boolean;
+  readonly circular: boolean;
+  readonly changed: boolean;
+  readonly message: string;
+  /** Position in the parent array, when it is an item of one. */
+  readonly item?: { readonly index: number; readonly length: number };
+}
+
+export interface CategoryRow {
+  readonly kind: 'category';
+  readonly id: string;
+  readonly label: string;
+  readonly level: 1;
+  readonly expanded: boolean;
+  readonly count: number;
+}
+
+export type GridRow = PropertyRow | CategoryRow;
+
+export interface RowOptions {
+  readonly host: WarPropertyGrid;
+  readonly state: GridState;
+  readonly locale: string;
+  readonly text: Translate;
+  /** Lists also what is closed or filtered out: for validation. */
+  readonly all?: boolean;
+}
+
+/** Where the children of a row, or the top properties, come from. */
+export interface Parent {
+  readonly path: readonly string[];
+  readonly values: readonly object[];
+  readonly descriptors: WarPropertyDescriptors | undefined;
+  readonly items?: WarPropertyDescriptor;
+  readonly level: number;
+  readonly readOnly: boolean;
+  /** Inherited `bindingMode`, when a property above set its own. */
+  readonly mode?: WarPropertyBindingMode;
+  readonly ancestors: ReadonlySet<unknown>;
+}
+
+/** Deeper objects show as a summary. */
+const MAX_DEPTH = 100;
+
+export const getFlag = (
+  test: ((object: object) => boolean) | undefined,
+  object: object,
+  fallback: boolean,
+): boolean => {
+  if (!test) return fallback;
+  try {
+    return Boolean(test(object));
+  } catch {
+    return fallback;
+  }
+};
+
+function isLocked(
+  descriptor: WarPropertyDescriptor,
+  parent: Parent,
+  key: string,
+): boolean {
+  const { readOnly } = descriptor;
+  return (
+    parent.readOnly ||
+    parent.values.some((object) => {
+      const accessor = findAccessor(object, key);
+      return (
+        (accessor !== undefined && !accessor.set) ||
+        (typeof readOnly === 'function'
+          ? getFlag(readOnly, object, true)
+          : Boolean(readOnly))
+      );
+    })
+  );
+}
+
+const firsts = new WeakMap<GridState['baselines'][number], Map<string, unknown>>();
+
+/**
+ * The value as given: from the copy of the object, or, when a copy cannot be
+ * read (private fields), the first value seen.
+ */
+export function getOriginal(
+  state: GridState,
+  index: number,
+  path: readonly string[],
+  current: unknown,
+): unknown {
+  const baseline = state.baselines[index]!;
+  try {
+    path.reduce<unknown>(
+      (node, key) => (node as Record<PropertyKey, unknown>)[resolveKey(key)],
+      baseline,
+    );
+    return getPath(baseline, path);
+  } catch {
+    let seen = firsts.get(baseline);
+    if (!seen) firsts.set(baseline, (seen = new Map()));
+    const id = getRowId(path);
+    if (!seen.has(id)) seen.set(id, current);
+    return seen.get(id);
+  }
+}
+
+/** True when the value differs from its default, or from the one given. */
+function isChanged(
+  options: RowOptions,
+  path: readonly string[],
+  descriptor: WarPropertyDescriptor,
+  values: readonly unknown[],
+): boolean {
+  return values.some((value, index) => {
+    const base =
+      descriptor.defaultValue !== undefined
+        ? descriptor.defaultValue
+        : getOriginal(options.state, index, path, value);
+    return !isEqual(value, base);
+  });
+}
+
+export const getDescriptor = (parent: Parent, key: string): WarPropertyDescriptor =>
+  parent.items ??
+  (parent.descriptors && Object.hasOwn(parent.descriptors, key)
+    ? parent.descriptors[key]!
+    : {});
+
+/** The message of the first object whose value breaks a constraint. */
+function getBrokenMessage(
+  options: RowOptions,
+  parent: Parent,
+  descriptor: WarPropertyDescriptor,
+  values: readonly unknown[],
+): string {
+  let broken = '';
+  values.some((other, i) => {
+    const object = parent.values[i]!;
+    broken = getValueMessage(other, descriptor, object, options.text);
+    return broken;
+  });
+  return broken;
+}
+
+/** True when reading the property throws, as a broken getter does. */
+function isUnreadable(object: object, key: string): boolean {
+  try {
+    void (object as Record<PropertyKey, unknown>)[resolveKey(key)];
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+/** The values a row shows; `oneWayToSource` keeps what it first read. */
+function getShownValues(
+  options: RowOptions,
+  parent: Parent,
+  key: string,
+  id: string,
+  mode: WarPropertyBindingMode,
+): readonly unknown[] {
+  const values = parent.values.map((object) => getPath(object, [key]));
+  if (mode !== 'oneWayToSource') return values;
+  const { sent } = options.state;
+  const [first] = values;
+  if (typeof first === 'object' && first !== null) return values;
+  if (!sent.has(id)) sent.set(id, first);
+  return values.map(() => sent.get(id));
+}
+
+/** The row of one property of the parent objects. */
+export function createPropertyRow(
+  options: RowOptions,
+  parent: Parent,
+  key: string,
+): PropertyRow {
+  const descriptor = getDescriptor(parent, key);
+  const path = [...parent.path, key];
+  const id = getRowId(path);
+  const own = descriptor.bindingMode ?? parent.mode;
+  const mode = own ?? options.host.bindingMode;
+  const failed = parent.values.some((object) => isUnreadable(object, key));
+  const values = getShownValues(options, parent, key, id, mode);
+  const value = values[0];
+  const type =
+    failed || isOpaque(value) ? 'opaque' : resolveType(descriptor, value);
+  const mixed = values.some((other) => !isEqual(other, value));
+  const circular = parent.ancestors.has(value) && typeof value === 'object';
+  const multiple = parent.values.length > 1;
+  const expandable =
+    !circular &&
+    path.length < MAX_DEPTH &&
+    ((type === 'object' && values.every(isEditableObject)) ||
+      (type === 'array' && !multiple && Array.isArray(value)));
+  const locked =
+    isLocked(descriptor, parent, key) || type === 'opaque' || circular;
+  const draft = options.state.drafts.get(id);
+  const broken = failed
+    ? options.text('propertyGridReadError')
+    : getBrokenMessage(options, parent, descriptor, values);
+  return {
+    kind: 'property',
+    id,
+    path,
+    label: parent.items
+      ? (descriptor.label ?? `[${key}]`)
+      : (descriptor.label ?? formatName(key)),
+    level: parent.level,
+    descriptor,
+    type,
+    value,
+    mixed,
+    readOnly: locked || mode === 'oneWay',
+    locked,
+    computed: parent.values.some(
+      (object) => findAccessor(object, key)?.get !== undefined,
+    ),
+    mode,
+    inherited: own,
+    expandable,
+    expanded: expandable && options.state.open.has(id),
+    circular,
+    changed: isChanged(options, path, descriptor, values),
+    message: draft?.message ?? broken,
+  };
+}
+

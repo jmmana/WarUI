@@ -1,5 +1,9 @@
 export {
   WarPropertyGrid,
+  type ChangeRecord,
+  type WarPropertyBindingMode,
+  type WarPropertyDiscovery,
+  type WarPropertySetOptions,
   type WarPropertyChangeDetail,
   type WarPropertyChangeSource,
   type WarPropertyDescriptor,

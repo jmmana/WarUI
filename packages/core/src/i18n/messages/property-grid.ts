@@ -51,6 +51,12 @@ export const en = {
   propertyGridPattern: 'The format is not valid',
   propertyGridInvalid: 'The value is not valid',
   propertyGridEditorError: 'The editor could not be shown',
+  propertyGridReverted: '{name} reverted to {value}',
+  propertyGridReadOnly: 'Read-only',
+  propertyGridComputed: 'computed',
+  propertyGridReadError: 'This property could not be read',
+  propertyGridStepSkipped:
+    'The data changed outside the grid, so that step was skipped',
 };
 
 export const es = {
@@ -110,4 +116,10 @@ export const es = {
   propertyGridPattern: 'El formato no es válido',
   propertyGridInvalid: 'El valor no es válido',
   propertyGridEditorError: 'No se pudo mostrar el editor',
+  propertyGridReverted: '{name} volvió a {value}',
+  propertyGridReadOnly: 'Solo lectura',
+  propertyGridComputed: 'calculada',
+  propertyGridReadError: 'No se pudo leer esta propiedad',
+  propertyGridStepSkipped:
+    'Los datos cambiaron fuera de la cuadrícula; se omitió ese paso',
 };

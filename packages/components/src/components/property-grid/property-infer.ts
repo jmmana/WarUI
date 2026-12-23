@@ -1,8 +1,7 @@
 /** What a property is, from its value and its descriptor. */
-import { isEditableObject, isSafeKey } from './object-path.js';
+import { isEditableObject, resolveKey } from './object-path.js';
 import type {
   WarPropertyDescriptor,
-  WarPropertyDescriptors,
   WarPropertyType,
 } from './property-grid-types.js';
 
@@ -59,36 +58,27 @@ export function formatKey(key: string): string {
   return text ? text[0]!.toUpperCase() + text.slice(1) : key;
 }
 
-/** True when the key names a getter without a setter on the object's class. */
-export function isGetterOnly(target: object, key: string): boolean {
+/** The accessor a key names on the object or its class, when it is one. */
+export function findAccessor(
+  target: object,
+  key: string,
+): PropertyDescriptor | undefined {
+  const real = resolveKey(key);
   for (
     let node: object | null = target;
     node && node !== Object.prototype;
     node = Object.getPrototypeOf(node) as object | null
   ) {
-    const field = Object.getOwnPropertyDescriptor(node, key);
-    if (field) return 'get' in field && field.get !== undefined && !field.set;
+    const field = Object.getOwnPropertyDescriptor(node, real);
+    if (field) return field.get || field.set ? field : undefined;
   }
-  return false;
+  return undefined;
 }
 
-/**
- * The keys to show for one object: its own, then those that only the
- * descriptors name. Functions and unsafe keys are left out.
- */
-export function getKeys(
-  target: object,
-  descriptors: WarPropertyDescriptors | undefined,
-): string[] {
-  const own = Object.keys(target);
-  const declared = Object.keys(descriptors ?? {}).filter(
-    (key) => !own.includes(key),
-  );
-  return [...own, ...declared].filter(
-    (key) =>
-      isSafeKey(key) &&
-      typeof Object.getOwnPropertyDescriptor(target, key)?.value !== 'function',
-  );
+/** A readable name of a key; a symbol shows as `Symbol(description)`. */
+export function formatName(key: string): string {
+  const real = resolveKey(key);
+  return typeof real === 'symbol' ? real.toString() : formatKey(key);
 }
 
 /** A primitive or a date as text; objects and empty values give nothing. */

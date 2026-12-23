@@ -77,6 +77,8 @@ export interface WarPropertyDescriptor {
   /** Creates the element that "add" appends to an array. */
   readonly newItem?: () => unknown;
   readonly editor?: WarPropertyEditor;
+  /** Overrides the grid's `bindingMode` for this property and its children. */
+  readonly bindingMode?: WarPropertyBindingMode;
 }
 
 /** Descriptors by property key. */
@@ -104,3 +106,49 @@ export interface WarPropertyError {
 }
 
 export type WarPropertyGridView = 'categorized' | 'alphabetical';
+
+/**
+ * `twoWay` writes edits back; `oneWay` shows the source and blocks edits;
+ * `oneWayToSource` writes edits without reading the source again.
+ */
+export type WarPropertyBindingMode = 'twoWay' | 'oneWay' | 'oneWayToSource';
+
+/** Which keys become rows. By default only own enumerable string keys. */
+export interface WarPropertyDiscovery {
+  readonly includeInherited?: boolean;
+  readonly includeNonEnumerable?: boolean;
+  readonly includeSymbols?: boolean;
+  /** Also the getters and setters declared by the class of the object. */
+  readonly includeAccessors?: boolean;
+  /** Returns false to leave a property out. */
+  readonly filter?: (
+    key: string | symbol,
+    descriptor: PropertyDescriptor,
+    owner: object,
+  ) => boolean;
+  /** `custom` follows the descriptors' `order`; a list or a comparator sorts keys. */
+  readonly order?:
+    | 'insertion'
+    | 'alphabetical'
+    | 'custom'
+    | readonly (string | symbol)[]
+    | ((a: string | symbol, b: string | symbol) => number);
+}
+
+/** One committed change. */
+export interface ChangeRecord {
+  /** Keys from the root: array positions are numbers, symbol keys are symbols. */
+  readonly path: readonly (string | number | symbol)[];
+  /** Undefined when the selected objects held different values. */
+  readonly prev: unknown;
+  readonly next: unknown;
+  readonly source: WarPropertyChangeSource;
+  /** The next root value; with `objects`, the next list. */
+  readonly root: unknown;
+}
+
+/** What `setProperty` may do besides writing. */
+export interface WarPropertySetOptions {
+  /** Creates the missing objects of the path instead of throwing. */
+  readonly createMissing?: boolean;
+}

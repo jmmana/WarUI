@@ -3,7 +3,8 @@ import { nextRovingIndex } from '../../controllers/roving-tabindex.js';
 import type { GridRow, PropertyRow } from './property-rows.js';
 import { getState } from './grid-state.js';
 import { applyDefault, applyHistory } from './property-commit.js';
-import { toggleRow } from './row-render.js';
+import { isLockedRow, toggleRow } from './row-render.js';
+import { getRegion } from './binding.js';
 import { getText } from './editor-render.js';
 import { loadOptional, type GridContext } from './features/grid.js';
 import type * as Collections from './features/collections.js';
@@ -54,12 +55,20 @@ function focusEditor(element: HTMLElement): boolean {
   return Boolean(editor);
 }
 
-function handleActivate({ context, row, element, event }: Press): void {
+/** Enters the editor, or says that the property is read-only. */
+function handleEdit({ context, row, element }: Press): void {
+  if (row.kind === 'property' && isLockedRow(context, row))
+    getRegion(context.host).announce(context.text('propertyGridReadOnly'));
+  else focusEditor(element);
+}
+
+function handleActivate(press: Press): void {
+  const { context, row, element, event } = press;
   if (row.kind === 'category') return toggleRow(context, row);
   if (row.expandable) return toggleRow(context, row);
   const box = element.querySelector<HTMLInputElement>('[type="checkbox"]');
   if (box && event.key === ' ') return box.click();
-  focusEditor(element);
+  handleEdit(press);
 }
 
 /** Delete removes an array item, or puts a changed property back. */
@@ -122,7 +131,7 @@ function getTargetIndex({ rows, row, event }: Press): number {
 
 const actions: Record<string, (press: Press) => void> = {
   Enter: handleActivate,
-  F2: ({ element }) => void focusEditor(element),
+  F2: handleEdit,
   ' ': handleActivate,
   Delete: handleDelete,
   Backspace: handleDelete,

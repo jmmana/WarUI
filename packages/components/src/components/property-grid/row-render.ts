@@ -48,6 +48,10 @@ export function renderCategory(
   </div>`;
 }
 
+/** True when the user cannot edit the row. */
+export const isLockedRow = (context: GridContext, row: PropertyRow): boolean =>
+  row.readOnly || context.isDisabled || context.host.readOnly;
+
 function renderName(context: GridContext, row: PropertyRow): TemplateResult {
   const required = row.descriptor.required;
   return html`<div part="name" role="rowheader">
@@ -76,8 +80,7 @@ function renderActions(
   row: PropertyRow,
   tab: number,
 ): unknown {
-  const locked = row.readOnly || context.isDisabled || context.host.readOnly;
-  if (locked) return nothing;
+  if (isLockedRow(context, row)) return nothing;
   const collections =
     row.item || (row.type === 'array' && row.expandable)
       ? loadOptional<typeof Collections>(context.host, 'collections')
@@ -119,7 +122,12 @@ export function renderRow(
     style="--_level:${row.level - 1}"
   >
     ${renderName(context, row)}
-    <div part="value" role="gridcell">
+    <div
+      part="value"
+      role="gridcell"
+      aria-readonly=${isLockedRow(context, row) ? 'true' : nothing}
+      aria-description=${row.computed ? context.text('propertyGridComputed') : nothing}
+    >
       <div class="line">
         ${renderEditor(context, row, tab)}${renderActions(context, row, tab)}
       </div>

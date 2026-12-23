@@ -1,5 +1,6 @@
-/** Writing values: veto, validation, the objects, history and events. */
-import { getPath, createSnapshot, setPath, isEqual } from './object-path.js';
+/** Committing edits: validation, history, reset, undo and redo. */
+import { applyChange } from './property-write.js';
+import { getPath, createSnapshot, isEqual } from './object-path.js';
 import { formatScalar } from './property-infer.js';
 import type {
   WarPropertyChangeSource,
@@ -8,6 +9,7 @@ import type {
 } from './property-grid-types.js';
 import { getRowId, getState, type Edit, type GridState } from './grid-state.js';
 import { getValueMessage } from './property-validation.js';
+import { getRegion } from './binding.js';
 import type { GridContext } from './features/grid.js';
 
 const HISTORY_LIMIT = 100;
@@ -27,60 +29,8 @@ export function resolveDescriptor(
   return found;
 }
 
-/** Writes one value per object; false when a setter refused. */
-function setTargets(
-  { host }: GridContext,
-  state: GridState,
-  path: readonly string[],
-  values: readonly unknown[],
-): boolean {
-  const mutate = host.updateStrategy === 'mutate';
-  let next: object[];
-  try {
-    next = state.targets.map((target, index) =>
-      setPath(target, path, values[index], mutate),
-    );
-  } catch {
-    return false;
-  }
-  // Known before the host gets them, so they do not start a new history.
-  state.targets = next;
-  if (host.objects?.length) host.objects = next;
-  else host.value = next[0];
-  host.requestUpdate();
-  return true;
-}
-
-/** Sends `war-change`, writes, and sends `war-value-change`. */
-function applyChange(
-  context: GridContext,
-  edit: Edit,
-  source: WarPropertyChangeSource,
-): boolean {
-  const state = getState(context.host);
-  const { path, after } = edit;
-  const mixed = edit.before.some((v) => !isEqual(v, edit.before[0]));
-  const accepted = context.emit(
-    'change',
-    {
-      path,
-      oldValue: mixed ? undefined : edit.before[0],
-      value: after[0],
-      source,
-    },
-    { cancelable: true },
-  );
-  if (!accepted || !setTargets(context, state, path, after)) {
-    context.host.requestUpdate();
-    return false;
-  }
-  const { host } = context;
-  context.emit('value-change', {
-    value: host.objects?.length ? host.objects : host.value,
-    path,
-  });
-  return true;
-}
+const isSame = (a: readonly unknown[], b: readonly unknown[]) =>
+  a.every((value, i) => Object.is(value, b[i]));
 
 /** Applies a new edit and puts it in the history. */
 function applyEdit(
@@ -90,7 +40,7 @@ function applyEdit(
 ): boolean {
   const state = getState(context.host);
   state.drafts.delete(getRowId(edit.path));
-  if (edit.before.every((v, i) => Object.is(v, edit.after[i]))) {
+  if (isSame(edit.before, edit.after)) {
     context.host.requestUpdate();
     return true;
   }
@@ -113,6 +63,11 @@ export function applyValue(
 ): boolean {
   const state = getState(context.host);
   const descriptor = resolveDescriptor(context.host.descriptors, path);
+  const before = state.targets.map((target) => getPath(target, path));
+  const after = state.targets.map(() => value);
+  // The same value (also NaN again) is no change, so nothing to check.
+  if (isSame(before, after))
+    return applyEdit(context, { path, before, after }, source);
   for (const target of state.targets) {
     const message = getValueMessage(value, descriptor, target, context.text);
     if (!message) continue;
@@ -123,8 +78,6 @@ export function applyValue(
     context.host.requestUpdate();
     return false;
   }
-  const before = state.targets.map((target) => getPath(target, path));
-  const after = state.targets.map(() => value);
   return applyEdit(context, { path, before, after }, source);
 }
 
@@ -156,6 +109,26 @@ export function applyDefault(
   return applyEdit(context, { path, before, after }, 'reset');
 }
 
+/** True when the data no longer holds what the step left there. */
+function isOutdated(
+  context: GridContext,
+  edits: readonly Edit[],
+  undo: boolean,
+): boolean {
+  const [target] = getState(context.host).targets;
+  // Only the last write of a path is still visible.
+  const seen = new Map(
+    (undo ? edits : [...edits].reverse()).map((edit) => [
+      getRowId(edit.path),
+      edit,
+    ]),
+  );
+  return [...seen.values()].some(
+    (edit) =>
+      !isEqual(getPath(target, edit.path), (undo ? edit.after : edit.before)[0]),
+  );
+}
+
 /** Takes back or repeats one step; a canceled one stays where it was. */
 export function applyHistory(
   context: GridContext,
@@ -166,6 +139,12 @@ export function applyHistory(
   const edits = (undo ? state.past : state.future).at(-1);
   if (!edits) return false;
   state.drafts.clear();
+  if (isOutdated(context, edits, undo)) {
+    (undo ? state.past : state.future).pop();
+    getRegion(context.host).announce(context.text('propertyGridStepSkipped'));
+    context.host.requestUpdate();
+    return false;
+  }
   for (const edit of undo ? [...edits].reverse() : edits) {
     const next = undo
       ? { path: edit.path, before: edit.after, after: edit.before }

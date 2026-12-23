@@ -4,7 +4,7 @@
  */
 import { featureModule, loadFeature } from '../../../base/features.js';
 import type { MessageValues } from '@warlockcode/warui-core';
-import { parsePath } from '../object-path.js';
+import { getPath, isObjectLike, parsePath, resolveKey } from '../object-path.js';
 import { getRowId, getState } from '../grid-state.js';
 import { createRows, type PropertyRow } from '../property-rows.js';
 import { applyValue, applyDefault, applyHistory } from '../property-commit.js';
@@ -16,6 +16,7 @@ import type {
 import type { WarPropertyGrid } from '../war-property-grid.js';
 
 export { gridStyles as styles } from '../grid-styles.js';
+export { createController } from '../grid-controller.js';
 export { render } from '../grid-render.js';
 
 /** What the lazy code needs from the element. */
@@ -44,14 +45,54 @@ const getAllRows = (context: GridContext): PropertyRow[] =>
     all: true,
   }).filter((row): row is PropertyRow => row.kind === 'property');
 
+const readPath = (
+  { host }: GridContext,
+  path: string | WarPropertyPath,
+): string[] | undefined => parsePath(path, host.pathSyntax);
+
 /** Writes one value from code. */
 export function setValue(
   context: GridContext,
   path: string | WarPropertyPath,
   value: unknown,
 ): boolean {
-  const keys = parsePath(path);
+  const keys = readPath(context, path);
   return keys ? applyValue(context, keys, value, 'api') : false;
+}
+
+/** Throws when an object on the way to the last key is not there. */
+function checkParents(context: GridContext, keys: readonly string[]): void {
+  const [target] = getState(context.host).targets;
+  for (let end = 1; end < keys.length; end++) {
+    if (isObjectLike(getPath(target, keys.slice(0, end)))) continue;
+    const missing = keys.slice(0, end).map((key) => String(resolveKey(key)));
+    throw new Error(
+      `war-property-grid: "${missing.join('.')}" does not exist; pass { createMissing: true } to create it.`,
+    );
+  }
+}
+
+/** `setValue` that refuses a missing or unsafe path by throwing. */
+export function setProperty(
+  context: GridContext,
+  path: string | WarPropertyPath,
+  value: unknown,
+  createMissing = false,
+): boolean {
+  const keys = readPath(context, path);
+  if (!keys)
+    throw new Error(`war-property-grid: "${String(path)}" is not a valid path.`);
+  if (!createMissing) checkParents(context, keys);
+  return applyValue(context, keys, value, 'api');
+}
+
+/** The value at a path of the (first) edited object. */
+export function getProperty(
+  host: WarPropertyGrid,
+  path: string | WarPropertyPath,
+): unknown {
+  const keys = parsePath(path, host.pathSyntax);
+  return keys ? getPath(getState(host).targets[0], keys) : undefined;
 }
 
 /** Resets one property, or every changed one as a single history step. */
@@ -60,7 +101,7 @@ export function applyReset(
   path?: string | WarPropertyPath,
 ): boolean {
   if (path !== undefined) {
-    const keys = parsePath(path);
+    const keys = readPath(context, path);
     return keys ? applyDefault(context, keys) : false;
   }
   const state = getState(context.host);
@@ -92,6 +133,10 @@ export function applyStep(
   return applyHistory(context, direction);
 }
 
+/** True when a frozen or sealed object was bound. */
+export const isFrozenBound = (host: WarPropertyGrid): boolean =>
+  getState(host).frozen;
+
 /** Every invalid property. */
 export function getErrors(context: GridContext): WarPropertyError[] {
   return getAllRows(context)
@@ -113,21 +158,34 @@ export function setAllExpanded(context: GridContext, open: boolean): void {
   context.host.requestUpdate();
 }
 
-/** Reveals a property and focuses its row. */
-export async function focusProperty(
+/** Opens every object and category on the way to a property. */
+export async function expandToPath(
   context: GridContext,
   path: string | WarPropertyPath,
-): Promise<boolean> {
-  const keys = parsePath(path);
+): Promise<string | undefined> {
+  const keys = readPath(context, path);
   const row = keys && getAllRows(context).find((r) => r.id === getRowId(keys));
-  if (!row) return false;
+  if (!row) return undefined;
   const state = getState(context.host);
   keys.slice(0, -1).forEach((_, i) => {
     state.open.add(getRowId(keys.slice(0, i + 1)));
   });
   state.closed.clear();
-  state.active = state.pendingFocus = row.id;
   context.host.search = '';
+  context.host.requestUpdate();
+  await context.host.updateComplete;
+  return row.id;
+}
+
+/** Reveals a property and focuses its row. */
+export async function focusProperty(
+  context: GridContext,
+  path: string | WarPropertyPath,
+): Promise<boolean> {
+  const id = await expandToPath(context, path);
+  if (!id) return false;
+  const state = getState(context.host);
+  state.active = state.pendingFocus = id;
   context.host.requestUpdate();
   await context.host.updateComplete;
   return true;

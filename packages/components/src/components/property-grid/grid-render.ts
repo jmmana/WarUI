@@ -4,6 +4,7 @@ import { repeat } from 'lit/directives/repeat.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { createRows, type GridRow, type PropertyRow } from './property-rows.js';
 import { getState } from './grid-state.js';
+import { getRegion } from './binding.js';
 import { renderCategory, renderRow } from './row-render.js';
 import { handleKeydown } from './grid-keyboard.js';
 import { renderSplitter } from './name-splitter.js';
@@ -53,6 +54,17 @@ function setActive(context: GridContext, event: Event): void {
   context.host.requestUpdate();
 }
 
+/** `label`, else what `aria-label` or `aria-labelledby` of the element name. */
+function getName(host: GridContext['host']): string {
+  const ids = host.getAttribute('aria-labelledby')?.split(/\s+/u) ?? [];
+  const root = host.getRootNode() as Document | ShadowRoot;
+  const named = ids
+    .map((id) => root.getElementById?.(id)?.textContent?.trim())
+    .filter(Boolean)
+    .join(' ');
+  return host.label || named || (host.getAttribute('aria-label') ?? '');
+}
+
 function renderGrid(
   context: GridContext,
   rows: readonly GridRow[],
@@ -69,7 +81,9 @@ function renderGrid(
       <div
         part="grid"
         role="treegrid"
-        aria-label=${host.label || text('propertyGridLabel')}
+        aria-label=${getName(host) || text('propertyGridLabel')}
+        @input=${(event: Event) => (getState(host).typing = event.composedPath()[0] as HTMLElement)}
+        @change=${() => (getState(host).typing = undefined)}
         @focusin=${(event: Event) => setActive(context, event)}
         @keydown=${(event: KeyboardEvent) => handleKeydown(context, rows, event)}
       >
@@ -87,6 +101,19 @@ function renderGrid(
   </div>`;
 }
 
+/** Says how many rows there are after `discovery` changed. */
+function announceDiscovery(context: GridContext, count: number): void {
+  const state = getState(context.host);
+  const next = context.host.discovery ?? null;
+  if (state.discovery === next) return;
+  // The first one is not news.
+  if (state.discovery !== undefined)
+    getRegion(context.host).announce(
+      context.text('propertyGridFields', { count }),
+    );
+  state.discovery = next;
+}
+
 /** Renders the toolbar, the rows and the description panel. */
 export function render(host: unknown, context: GridContext): TemplateResult {
   const state = getState(context.host);
@@ -99,6 +126,7 @@ export function render(host: unknown, context: GridContext): TemplateResult {
     ? loadOptional<typeof Toolbar>(context.host, 'toolbar')
     : undefined;
   reportValidity(context);
+  announceDiscovery(context, found);
   return html`${toolbar?.renderToolbar(context, found) ?? nothing}
   ${
     rows.length
