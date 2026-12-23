@@ -8,7 +8,14 @@ import * as reorder from './features/reorder.js';
 import * as sticky from './features/sticky.js';
 import * as persist from './features/persist.js';
 import * as theme from './features/theme.js';
+import * as search from './features/search.js';
 
-provideFeatures(WarAccordion, { persist, reorder, sticky, theme });
+provideFeatures(WarAccordion, {
+  persist,
+  reorder,
+  search,
+  sticky,
+  theme,
+});
 
 export * from './war-accordion.js';
