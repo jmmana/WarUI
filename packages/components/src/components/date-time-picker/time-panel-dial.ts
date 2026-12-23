@@ -54,6 +54,12 @@ export class TimePanelDial extends TimePanelColumnKeys {
   };
 
 
+  /** A press that leaves the dial before moving on it is still this drag: keep hearing it. */
+  protected readonly leave = (event: PointerEvent): void => {
+    if (this.dragging && !this.moved) (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
+  };
+
+
   /** True when a pointer event ended outside the dial or was cancelled by the system. */
   protected outside(event: PointerEvent): boolean {
     if (event.type === 'pointercancel') return true;

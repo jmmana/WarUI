@@ -25,7 +25,7 @@ export function getRangeDays(host: DateTimePickerHost): WarDateTimePickerRange {
 
 /** True when an end time would break the duration rules, so it cannot be picked. */
 export function isEndTimeBlocked(host: DateTimePickerHost, start: string, end: string, rules: RangeTimeRules): boolean {
-  const limited = rules.minDuration !== undefined || rules.maxDuration !== undefined || !!host.rangeStartPolicy;
+  const limited = rules.minDuration !== undefined || rules.maxDuration !== undefined || !!host.rangeStartPolicy || !!host.endpointTabs;
   if (!limited) return false;
   return timeViolation(getRangeDays(host), { start, end }, rules, 'end') !== undefined;
 }

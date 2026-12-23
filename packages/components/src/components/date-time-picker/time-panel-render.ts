@@ -50,6 +50,7 @@ export class TimePanelController extends TimePanelDial {
       onPointerDown: this.down,
       onPointerMove: this.move,
       onPointerUp: this.up,
+      onPointerLeave: this.leave,
       label: (text) => h.digits(text),
       t: (key, fallback, values) => h.t(key, fallback, values),
       proxy: this.proxy(

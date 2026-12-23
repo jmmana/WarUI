@@ -25,6 +25,7 @@ export interface ClockContext {
   onPointerDown: (event: PointerEvent) => void;
   onPointerMove: (event: PointerEvent) => void;
   onPointerUp: (event: PointerEvent) => void;
+  onPointerLeave: (event: PointerEvent) => void;
   label(text: string): string;
   t(key: string, fallback: string, values?: Record<string, string>): string;
   /** The single keyboard proxy for the dial. */
@@ -237,6 +238,7 @@ function renderClockDial(c: ClockContext, current: number | undefined): Template
               @pointermove=${c.onPointerMove}
               @pointerup=${c.onPointerUp}
               @pointercancel=${c.onPointerUp}
+              @pointerleave=${c.onPointerLeave}
             >
               ${svg`<circle class="face" cx="50" cy="50" r="48"></circle>`}
               ${
