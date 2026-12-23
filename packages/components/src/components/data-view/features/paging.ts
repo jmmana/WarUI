@@ -7,6 +7,7 @@
  * name is what keeps it in a bundle.
  */
 import { renderPager } from '../paging.js';
+import { applyPagedSource } from '../paged-source.js';
 import { syncPaging } from '../pagingremote.js';
 import { loadMore } from '../pagingmore.js';
 import { syncCursor } from '../pagingcursor.js';
@@ -31,4 +32,5 @@ export const pagingParts: readonly unknown[] = [
   scrollToItemKey,
   syncScrollRestore,
   scrollToIndexAligned,
+  applyPagedSource,
 ];

@@ -83,6 +83,7 @@ async function handleScrollToItem(
 ): Promise<void> {
   const fail: Fail = (reason, cause) => {
     const error = new WarDataViewScrollToItemError(reason, key, cause);
+    host.paging?.onScrollToItemFailed?.({ key, reason });
     host.emit('scroll-to-item-failed', { key, reason });
     throw error;
   };

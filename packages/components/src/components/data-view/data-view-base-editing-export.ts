@@ -81,6 +81,24 @@ export class DataViewEditingExportBase extends DataViewExpansionVirtualBase {
     this.dataProvider = value;
   }
 
+  /** The same as `loadingTemplate`. */
+  get loadingIndicator(): this['loadingTemplate'] {
+    return this.loadingTemplate;
+  }
+
+  set loadingIndicator(value: this['loadingTemplate']) {
+    this.loadingTemplate = value;
+  }
+
+  /** The same as `keyField`. */
+  get itemKey(): string {
+    return this.keyField;
+  }
+
+  set itemKey(value: string) {
+    this.keyField = value;
+  }
+
   /** The same as `optimistic`. */
   get optimisticUpdates(): boolean {
     return this.optimistic;

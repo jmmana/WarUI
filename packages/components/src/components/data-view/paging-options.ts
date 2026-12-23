@@ -69,6 +69,10 @@ export interface WarDataViewPagingOptions {
   thresholdUnit?: 'px' | 'items' | 'viewport';
   limit?: number;
   onReachEnd?: () => void;
+  /** Called after each appended batch, with the same detail as `war-load-more`. */
+  onLoadMore?: (detail: { loaded: number; shown: number; total?: number }) => void;
+  /** Called when a scroll to a key fails, with the same detail as `war-scroll-to-item-failed`. */
+  onScrollToItemFailed?: (detail: { key: string | number; reason: 'not-found' | 'error' }) => void;
   /** loadMore and infinite: items fetched per request. */
   batchSize?: number;
   loadMoreLabel?: string;

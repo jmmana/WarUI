@@ -1,4 +1,5 @@
 import type { groupsSignature } from './grouping.js';
+import type { applyPagedSource } from './paged-source.js';
 import type { getPageInfo, goToPagerPage, activeVariant, commitJump, pageWindow, refreshPaging, setPageSize, setPagerContainerWidth, renderPager } from './paging.js';
 import type { clearSelection, getSelectionModel, isSelectable, isSelected, renderSelectAllBanner, selectAll, selectAllState, selectEntireDataset, toggleSelectAll, commitSelection, batchSelection, reconcileSelectionMode, renderSelectionCheckbox, setAnchorKey } from './selection.js';
 import type { hiddenSelectedKeys, pruneSelection, renderSelectionBar, getSelectionSummary } from './selectionkeep.js';
@@ -210,6 +211,7 @@ export interface WarDataViewViewSelectionFeatures {
   renderLoadMore?: typeof renderLoadMore;
   hasMore?: typeof hasMore;
   refreshPaging?: typeof refreshPaging;
+  applyPagedSource?: typeof applyPagedSource;
   activeVariant?: typeof activeVariant;
   commitJump?: typeof commitJump;
   setPagerContainerWidth?: typeof setPagerContainerWidth;
