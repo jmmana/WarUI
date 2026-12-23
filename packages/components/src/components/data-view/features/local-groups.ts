@@ -3,7 +3,31 @@ import { html, nothing } from 'lit';
 import type { WarDataViewGroupHeaderTemplate, WarDataViewTemplateResult } from '../types.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import type { WarDataViewItem, WarDataViewKey, WarDataViewGroupContext } from '../types.js';
-import { dataViewFeatures as F } from '../features.js';
+import { dataViewFeatures as F, registerDataViewFeatures } from '../features.js';
+import { attachAggregates, grandTotalText } from '../groupaggs.js';
+import { groupKeyOf, isGroupCollapsed, isGroupToggleEvent, setGroupsExpanded } from '../groupexpand.js';
+import { sectionGapFor, sectionStyle } from '../groupgrid.js';
+import { flattenGroups, groupTreeFor, groupsSignature, listGroups } from '../grouping-cache.js';
+import { stickyFor, watchPinnedGroup } from '../groupsticky.js';
+
+// Registered by name, so the grouping code travels with this chunk in every
+// build: a bundler drops a bare import of a module listed as free of side effects.
+registerDataViewFeatures({
+  attachAggregates,
+  flattenGroups,
+  grandTotalText,
+  groupKeyOf,
+  groupTreeFor,
+  groupsSignature,
+  isGroupCollapsed,
+  isGroupToggleEvent,
+  listGroups,
+  sectionGapFor,
+  sectionStyle,
+  setGroupsExpanded,
+  stickyFor,
+  watchPinnedGroup,
+});
 
 type LocalGroup = WarDataView['localGroups'][number];
 type GroupParts = ReturnType<typeof computeEntries>;

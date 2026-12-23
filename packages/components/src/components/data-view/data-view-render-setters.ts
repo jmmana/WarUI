@@ -147,20 +147,26 @@ function applyRender(showRows: boolean, host: DataViewHost, shown: [WarDataViewK
       )}
                 @scroll=${host.layout === 'strip' ? () => handleStripScrolled(host) : nothing}
               >
-                ${host.groupBy && !host.grouped
-          ? localGroupsTemplate(host)
-          : repeat(
-            shown,
-            ([key]) => key,
-            ([key, item], at) => host.rowTemplate(
-              key,
-              item,
-              at + (host.virtual ? host.virtualWindow.start : 0),
-              shown[at - 1]?.[1]
-            )
-          )}
+                ${renderGroupsOrRows(host, shown)}
               </div>`
       : nothing;
+}
+
+/** Renders the groups, or plain rows until (or unless) the grouping code has loaded. */
+function renderGroupsOrRows(host: DataViewHost, shown: [WarDataViewKey, WarDataViewItem][]) {
+  const groups = host.groupBy && !host.grouped ? localGroupsTemplate(host) : nothing;
+  if ((groups as unknown) !== nothing) return groups;
+  return repeat(
+    shown,
+    ([key]) => key,
+    ([key, item], at) =>
+      host.rowTemplate(
+        key,
+        item,
+        at + (host.virtual ? host.virtualWindow.start : 0),
+        shown[at - 1]?.[1],
+      ),
+  );
 }
 
 /** Updates data on WarDataView. */
