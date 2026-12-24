@@ -123,6 +123,16 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public JsonElement? SummaryItemTemplate { get; set; }
     [Parameter] public JsonElement? SummaryTemplate { get; set; }
     [Parameter] public JsonElement? ScrollOffset { get; set; }
+    [Parameter] public JsonElement? SubmitBlockedWhen { get; set; }
+    [Parameter] public string? DisableMode { get; set; }
+    [Parameter] public string? EnterKeySubmit { get; set; }
+    [Parameter] public JsonElement? EnterAdvancesFocus { get; set; }
+    [Parameter] public JsonElement? IsEnterSubmitExempt { get; set; }
+    [Parameter] public string? LockWhilePending { get; set; }
+    [Parameter] public JsonElement? TransformValues { get; set; }
+    [Parameter] public JsonElement? TransformPipeline { get; set; }
+    [Parameter] public JsonElement? SubmitTimeout { get; set; }
+    [Parameter] public string? RetryPayload { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormStateChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormSubmit { get; set; }
@@ -269,6 +279,16 @@ public partial class WarForm : IAsyncDisposable
             ["summaryItemTemplate"] = SummaryItemTemplate,
             ["summaryTemplate"] = SummaryTemplate,
             ["scrollOffset"] = ScrollOffset,
+            ["submitBlockedWhen"] = SubmitBlockedWhen,
+            ["disableMode"] = DisableMode,
+            ["enterKeySubmit"] = EnterKeySubmit,
+            ["enterAdvancesFocus"] = EnterAdvancesFocus,
+            ["isEnterSubmitExempt"] = IsEnterSubmitExempt,
+            ["lockWhilePending"] = LockWhilePending,
+            ["transformValues"] = TransformValues,
+            ["transformPipeline"] = TransformPipeline,
+            ["submitTimeout"] = SubmitTimeout,
+            ["retryPayload"] = RetryPayload,
         });
     }
 

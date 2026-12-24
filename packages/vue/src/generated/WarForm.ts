@@ -4,6 +4,7 @@ import type {
   WarFormArrayDirtyMode,
   WarFormAsyncOptions,
   WarFormAsyncValidator,
+  WarFormBlockedReason,
   WarFormChangeDetail,
   WarFormComparator,
   WarFormErrorContainer,
@@ -39,6 +40,7 @@ import type {
   WarFormSummaryContext,
   WarFormTitleOptions,
   WarFormTouchOn,
+  WarFormTransform,
   WarFormUnmountPolicy,
   WarFormValidate,
   WarFormValidateOn,
@@ -191,6 +193,16 @@ type NativeElement = HTMLElement & {
   summaryItemTemplate?: WarFormErrorTemplate | undefined;
   summaryTemplate?: WarFormErrorTemplate<WarFormSummaryContext> | undefined;
   scrollOffset?: number | undefined;
+  submitBlockedWhen?: readonly WarFormBlockedReason[] | undefined;
+  disableMode?: 'aria' | 'native' | undefined;
+  enterKeySubmit?: 'native' | 'never' | 'lastField' | 'modifier' | undefined;
+  enterAdvancesFocus?: boolean | undefined;
+  isEnterSubmitExempt?: (field: HTMLElement) => boolean | undefined;
+  lockWhilePending?: 'readonly' | 'none' | 'trackChanges' | undefined;
+  transformValues?: WarFormTransform | undefined;
+  transformPipeline?: readonly WarFormTransform[] | undefined;
+  submitTimeout?: number | undefined;
+  retryPayload?: 'current' | 'previous' | undefined;
 };
 
 export const WarForm = defineComponent({
@@ -549,6 +561,44 @@ export const WarForm = defineComponent({
       >,
     },
     scrollOffset: { type: null as unknown as PropType<number | undefined> },
+    submitBlockedWhen: {
+      type: null as unknown as PropType<
+        readonly WarFormBlockedReason[] | undefined
+      >,
+    },
+    disableMode: {
+      type: null as unknown as PropType<'aria' | 'native' | undefined>,
+    },
+    enterKeySubmit: {
+      type: null as unknown as PropType<
+        'native' | 'never' | 'lastField' | 'modifier' | undefined
+      >,
+    },
+    enterAdvancesFocus: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    isEnterSubmitExempt: {
+      type: null as unknown as PropType<
+        (field: HTMLElement) => boolean | undefined
+      >,
+    },
+    lockWhilePending: {
+      type: null as unknown as PropType<
+        'readonly' | 'none' | 'trackChanges' | undefined
+      >,
+    },
+    transformValues: {
+      type: null as unknown as PropType<WarFormTransform | undefined>,
+    },
+    transformPipeline: {
+      type: null as unknown as PropType<
+        readonly WarFormTransform[] | undefined
+      >,
+    },
+    submitTimeout: { type: null as unknown as PropType<number | undefined> },
+    retryPayload: {
+      type: null as unknown as PropType<'current' | 'previous' | undefined>,
+    },
   },
   emits: {
     'form-change': (event: CustomEvent<WarFormChangeDetail>) =>
@@ -713,6 +763,16 @@ export const WarForm = defineComponent({
         syncProp(node, 'summaryItemTemplate', props.summaryItemTemplate);
         syncProp(node, 'summaryTemplate', props.summaryTemplate);
         syncProp(node, 'scrollOffset', props.scrollOffset);
+        syncProp(node, 'submitBlockedWhen', props.submitBlockedWhen);
+        syncProp(node, 'disableMode', props.disableMode);
+        syncProp(node, 'enterKeySubmit', props.enterKeySubmit);
+        syncProp(node, 'enterAdvancesFocus', props.enterAdvancesFocus);
+        syncProp(node, 'isEnterSubmitExempt', props.isEnterSubmitExempt);
+        syncProp(node, 'lockWhilePending', props.lockWhilePending);
+        syncProp(node, 'transformValues', props.transformValues);
+        syncProp(node, 'transformPipeline', props.transformPipeline);
+        syncProp(node, 'submitTimeout', props.submitTimeout);
+        syncProp(node, 'retryPayload', props.retryPayload);
       },
       { flush: 'post' },
     );

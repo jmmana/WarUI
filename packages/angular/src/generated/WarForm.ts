@@ -14,6 +14,7 @@ import type {
   WarFormArrayDirtyMode,
   WarFormAsyncOptions,
   WarFormAsyncValidator,
+  WarFormBlockedReason,
   WarFormChangeDetail,
   WarFormComparator,
   WarFormErrorContainer,
@@ -49,6 +50,7 @@ import type {
   WarFormSummaryContext,
   WarFormTitleOptions,
   WarFormTouchOn,
+  WarFormTransform,
   WarFormUnmountPolicy,
   WarFormValidate,
   WarFormValidateOn,
@@ -193,6 +195,16 @@ type NativeElement = HTMLElement & {
   summaryItemTemplate?: WarFormErrorTemplate | undefined;
   summaryTemplate?: WarFormErrorTemplate<WarFormSummaryContext> | undefined;
   scrollOffset?: number | undefined;
+  submitBlockedWhen?: readonly WarFormBlockedReason[] | undefined;
+  disableMode?: 'aria' | 'native' | undefined;
+  enterKeySubmit?: 'native' | 'never' | 'lastField' | 'modifier' | undefined;
+  enterAdvancesFocus?: boolean | undefined;
+  isEnterSubmitExempt?: (field: HTMLElement) => boolean | undefined;
+  lockWhilePending?: 'readonly' | 'none' | 'trackChanges' | undefined;
+  transformValues?: WarFormTransform | undefined;
+  transformPipeline?: readonly WarFormTransform[] | undefined;
+  submitTimeout?: number | undefined;
+  retryPayload?: 'current' | 'previous' | undefined;
 };
 
 @Component({
@@ -387,6 +399,23 @@ export class WarForm {
     WarFormErrorTemplate<WarFormSummaryContext> | undefined
   >();
   readonly scrollOffset = input<number | undefined>();
+  readonly submitBlockedWhen = input<
+    readonly WarFormBlockedReason[] | undefined
+  >();
+  readonly disableMode = input<'aria' | 'native' | undefined>();
+  readonly enterKeySubmit = input<
+    'native' | 'never' | 'lastField' | 'modifier' | undefined
+  >();
+  readonly enterAdvancesFocus = input<boolean | undefined>();
+  readonly isEnterSubmitExempt =
+    input<(field: HTMLElement) => boolean | undefined>();
+  readonly lockWhilePending = input<
+    'readonly' | 'none' | 'trackChanges' | undefined
+  >();
+  readonly transformValues = input<WarFormTransform | undefined>();
+  readonly transformPipeline = input<readonly WarFormTransform[] | undefined>();
+  readonly submitTimeout = input<number | undefined>();
+  readonly retryPayload = input<'current' | 'previous' | undefined>();
   readonly formChange = output<CustomEvent<WarFormChangeDetail>>();
   readonly formStateChange = output<CustomEvent<WarFormState>>();
   readonly formSubmit = output<CustomEvent<WarFormSubmitDetail>>();
@@ -550,6 +579,16 @@ export class WarForm {
       syncProp(control, 'summaryItemTemplate', this.summaryItemTemplate());
       syncProp(control, 'summaryTemplate', this.summaryTemplate());
       syncProp(control, 'scrollOffset', this.scrollOffset());
+      syncProp(control, 'submitBlockedWhen', this.submitBlockedWhen());
+      syncProp(control, 'disableMode', this.disableMode());
+      syncProp(control, 'enterKeySubmit', this.enterKeySubmit());
+      syncProp(control, 'enterAdvancesFocus', this.enterAdvancesFocus());
+      syncProp(control, 'isEnterSubmitExempt', this.isEnterSubmitExempt());
+      syncProp(control, 'lockWhilePending', this.lockWhilePending());
+      syncProp(control, 'transformValues', this.transformValues());
+      syncProp(control, 'transformPipeline', this.transformPipeline());
+      syncProp(control, 'submitTimeout', this.submitTimeout());
+      syncProp(control, 'retryPayload', this.retryPayload());
     });
   }
 
