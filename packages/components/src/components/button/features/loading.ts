@@ -41,11 +41,13 @@ export const styles = css`
       box-sizing: border-box;
     }
 
-    [part='base'][data-locked] [part='label'] {
-      min-inline-size: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
+    [part='base'][data-locked] {
       white-space: nowrap;
+    }
+
+    /* A line of text gives the spinner the same baseline as the label. */
+    [part='spinner']::before {
+      content: '\\200b';
     }
 
     @keyframes spin {
@@ -64,7 +66,12 @@ export const styles = css`
     }
 
     [part='base'][data-spinner-placement='center'][data-spinner-visible]
-      > :not([part='spinner']) {
+      > :not([part='spinner']),
+    [part='base'][data-spinner-placement='center'][data-spinner-visible]
+      :is([part='start'], [part='end'])
+      *,
+    [part='base'][data-spinner-placement='center'][data-spinner-visible]
+      slot::slotted(*) {
       opacity: 0;
     }
 
@@ -139,6 +146,20 @@ export function updateLockedWidth(host: WarButton): void {
   }
 }
 
+/**
+ * True when the spinner and the label need more than the kept width. Without
+ * the lock the button takes the width of its content; the padding may be used.
+ */
+function isLabelCrowded(base: HTMLElement, locked: number): boolean {
+  base.style.inlineSize = '';
+  const style = getComputedStyle(base);
+  const padding =
+    parseFloat(style.paddingInlineStart) + parseFloat(style.paddingInlineEnd);
+  const content = base.offsetWidth - (padding || 0);
+  base.style.inlineSize = `${locked}px`;
+  return content > locked + 0.5;
+}
+
 /** Runs the loading state machine on property changes and writes its attributes. */
 export function createController(host: WarButton): WarFeatureController {
   void loadFeature(host, 'state');
@@ -178,6 +199,10 @@ export function createController(host: WarButton): WarFeatureController {
       setBaseStyles(host, 'loading', {
         'inline-size': locked === undefined ? undefined : `${locked}px`,
       });
+      // A label with no room beside the spinner stays for assistive technology only.
+      if (base && locked !== undefined && runtime.spinnerShown)
+        if (isLabelCrowded(base, locked))
+          base.setAttribute('data-spinner-placement', 'center');
       setAttributeValue(
         base?.querySelector('[part=label]'),
         'data-hidden',
