@@ -18,7 +18,6 @@ import type { WarPropertyGrid } from './war-property-grid.js';
 import {
   isLocked,
   getRowMarks,
-  isChanged,
   getBrokenMessage,
   hasGetter,
   getTypeMessage,
@@ -179,7 +178,7 @@ export function createPropertyRow(
     expanded: expandable && options.state.open.has(id),
     circular,
     link: shape.link,
-    changed: !lazy && isChanged(options, path, descriptor, values),
+    changed: false,
     ...(!lazy && getRowMarks(options, path, id, descriptor, values)),
     message: draft?.message ?? broken,
   };

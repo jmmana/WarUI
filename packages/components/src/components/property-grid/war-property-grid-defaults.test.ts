@@ -113,6 +113,17 @@ describe('war-property-grid declared defaults', () => {
       [{ path: 'lineWidth', nonDefault: false }],
     ]);
   });
+
+  it('PROP-A15-F02 tells the change of a row that the search leaves out', async () => {
+    const { grid } = await open();
+    const told = listen(grid, 'war-non-default-change');
+    grid.search = 'title';
+    await grid.updateComplete;
+    await set(grid, 'lineWidth', 3);
+    expect(told.mock.calls).toEqual([
+      [{ path: 'lineWidth', nonDefault: true }],
+    ]);
+  });
 });
 
 describe('war-property-grid dirty state', () => {

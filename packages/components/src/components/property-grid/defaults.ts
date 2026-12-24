@@ -90,13 +90,24 @@ export const isNonDefault = (
   path: string | WarPropertyPath,
 ): boolean => getPathRow(host, path)?.nonDefault ?? false;
 
+/** The rows of the last draw, when nothing was closed or searched out. */
+function getDrawnRows(host: WarPropertyGrid) {
+  const { drawn } = getState(host);
+  const isAll =
+    !host.search.trim() &&
+    drawn?.every((row) =>
+      row.kind === 'category' ? row.expanded : !row.expandable || row.expanded,
+    );
+  return isAll ? drawn : undefined;
+}
+
 /** The paths of the rows that are not at their default, sorted. */
 export function getNonDefaultKeys(host: WarPropertyGrid): string[][] {
   const { context } = getState(host);
   if (!context) return [];
-  return getAllRows(context)
-    .filter((row) => row.nonDefault)
-    .map((row) => [...row.path])
+  return (getDrawnRows(host) ?? getAllRows(context))
+    .filter((row) => row.kind === 'property' && row.nonDefault && !row.hidden)
+    .map((row) => [...(row as PropertyRow).path])
     .sort(getKeyOrder);
 }
 

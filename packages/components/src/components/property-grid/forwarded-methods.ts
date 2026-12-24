@@ -45,6 +45,7 @@ import { getResolvedDescriptors } from './resolved.js';
 import { applySortMode, getSortModeName } from './sort-mode.js';
 import { applySortState } from './sort-state.js';
 import type { WarPropertyPath } from './property-grid-types.js';
+import type { WarPropertySortModeName } from './sort-types.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 import {
   applySchema,
@@ -63,11 +64,9 @@ import {
 export {
   applyPending as apply,
   applyDiscard as discard,
-  applyJump as goTo,
   applyPropertyRemoval as removeProperty,
   applyReset as reset,
   applyRollback as rollbackTransaction,
-  applySortMode as setSortMode,
   applySortState as setState,
   applyTransaction as transaction,
   applyAddition as addDescriptor,
@@ -92,8 +91,6 @@ export {
   getHistory,
   getHistoryLength,
   getProperty,
-  getResolvedDescriptors,
-  getSortModeName as getSortMode,
   isInTransaction,
   openTransaction as beginTransaction,
   openUpdate as beginUpdate,
@@ -102,6 +99,19 @@ export {
 
 /** Takes back the last change. */
 const handleUndo = (context: GridContext) => applyStep(context, 'undo');
+/** Jumps in the history. */
+const handleGoTo = (context: GridContext, index: number) =>
+  applyJump(context, index);
+/** Changes layout and order. */
+const handleSetSortMode = (
+  context: GridContext,
+  mode: WarPropertySortModeName,
+) => applySortMode(context, mode);
+/** The layout and order in one name. */
+const handleGetSortMode = (host: WarPropertyGrid) => getSortModeName(host);
+/** A descriptor per row. */
+const handleGetResolvedDescriptors = (host: WarPropertyGrid) =>
+  getResolvedDescriptors(host);
 /** Applies the step again. */
 const handleRedo = (context: GridContext) => applyStep(context, 'redo');
 /** Drops the steps. */
@@ -163,6 +173,10 @@ const handleRetryDescriptorLoad = ({ host }: GridContext) =>
 
 export {
   handleUndo as undo,
+  handleGoTo as goTo,
+  handleSetSortMode as setSortMode,
+  handleGetSortMode as getSortMode,
+  handleGetResolvedDescriptors as getResolvedDescriptors,
   handleRedo as redo,
   handleClearHistory as clearHistory,
   handleImportHistory as importHistory,

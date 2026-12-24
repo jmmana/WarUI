@@ -113,7 +113,7 @@ export function isChanged(
   });
 }
 
-/** Whether the row is away from its default, and from what it was given. */
+/** Whether the row changed, is away from its default and differs from the original. */
 export function getRowMarks(
   options: RowOptions,
   path: readonly string[],
@@ -121,14 +121,26 @@ export function getRowMarks(
   descriptor: WarPropertyDescriptor,
   values: readonly unknown[],
 ) {
+  const changed = isChanged(options, path, descriptor, values);
+  const isDeclared = hasDeclaredDefault(descriptor);
+  // `isChanged` has worked one of the two answers out, except for these rows.
+  const isKnown = !isBlockedKey(path.at(-1)!);
+  // Without a default it compared with the original, unless the indicator is on.
+  const isOriginalCompared =
+    isKnown && !isDeclared && !options.host.showModifiedIndicator;
   return {
-    nonDefault: values.some((value) => isNonDefaultValue(descriptor, value)),
+    changed,
+    nonDefault: isKnown
+      ? isDeclared && changed
+      : values.some((value) => isNonDefaultValue(descriptor, value)),
     dirty:
       isMarked(options.host, id) ||
-      values.some(
-        (value, index) =>
-          !isEqual(value, getOriginal(options.state, index, path, value)),
-      ),
+      (isOriginalCompared
+        ? changed
+        : values.some(
+            (value, index) =>
+              !isEqual(value, getOriginal(options.state, index, path, value)),
+          )),
   };
 }
 

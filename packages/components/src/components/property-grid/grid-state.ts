@@ -1,5 +1,6 @@
 /** What the grid remembers about one element between renders. */
 import type { GridContext } from './features/grid.js';
+import type { GridRow } from './property-rows.js';
 import { isControlled } from './binding.js';
 import { applySelection } from './history-owners.js';
 import { createNodeCopy, createSnapshot, isCopyable } from './object-path.js';
@@ -69,6 +70,8 @@ export interface GridState {
   baselines: readonly object[];
   /** Row ids that `markDirty` marked. */
   readonly marked: Set<string>;
+  /** The rows of the last draw. */
+  drawn?: readonly GridRow[];
   /** What the lazy code got at the last draw; absent until then. */
   context?: GridContext;
   /** History steps, oldest first; one step may write several paths. */

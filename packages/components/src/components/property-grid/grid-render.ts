@@ -219,6 +219,12 @@ function handleSortNews(context: GridContext, rows: readonly GridRow[]): void {
   handleStateSave(context);
 }
 
+/** Hides what the rules hide, and keeps the rows of this draw. */
+function handleDrawnRows(context: GridContext, rows: GridRow[], seen: Seen) {
+  applyVisibility(context, rows, seen);
+  getState(context.host).drawn = rows;
+}
+
 function renderContent(context: GridContext): TemplateResult {
   const state = getState(context.host);
   if (handleResolution(context.host).isFailed)
@@ -226,7 +232,7 @@ function renderContent(context: GridContext): TemplateResult {
   handleStoredState(context);
   const seen: Seen = new Map();
   const rows = createRows({ ...context, state, seen });
-  applyVisibility(context, rows, seen);
+  handleDrawnRows(context, rows, seen);
   handleSelection(context, rows);
   emitValidityChanges(context, rows);
   if (context.host.inferDescriptors) emitResolvedDescriptors(context);
