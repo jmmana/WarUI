@@ -1,3 +1,4 @@
+import { html } from 'lit';
 import { afterEach, expect, it } from 'vitest';
 import { WarKanban } from './full.js';
 
@@ -73,7 +74,7 @@ it('shows the empty board only for the reason the mode asks, with the header', a
   const { board } = await mount({
     cards: [],
     showHeader: true,
-    headerTemplate: () => 'Title',
+    headerTemplate: () => html`Title`,
   });
   expect(board.shadowRoot!.querySelector('.war-kanban-state')).toBeNull();
   board.emptyBoardMode = 'noCards';
