@@ -105,6 +105,11 @@ export function getPagedIndex(host: PagingHost, key: unknown): number | undefine
   return index < 0 ? undefined : index;
 }
 
+/** Every filtered and sorted entry, over all pages; undefined when pages are not cut here. */
+export function getPagedEntries(host: PagingHost): unknown[] | undefined {
+  return pagedEntries.get(host);
+}
+
 /** Slices the filtered and sorted entries to the active page. */
 function getPageSlice<T>(host: PagingHost, entries: T[]): T[] {
   if (!host.paging) return entries;
