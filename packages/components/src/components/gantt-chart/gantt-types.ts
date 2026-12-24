@@ -17,6 +17,17 @@ export type * from './gantt-view-types.js';
 export type WarGanttView = 'split' | 'table' | 'timeline' | 'text';
 
 /** A column of the task table. */
+/** A dependency under the names `source` and `target`, as `links` takes it. */
+export interface WarGanttLink extends Pick<
+  GanttDependency,
+  'id' | 'type' | 'lag' | 'lagUnit'
+> {
+  /** Id of the predecessor. */
+  source: string;
+  /** Id of the successor. */
+  target: string;
+}
+
 export interface WarGanttColumn {
   /** `name`, `wbs`, `start`, `end`, `duration`, `progress`, `assignees`, `predecessors`, `slack` or any task field. */
   field: string;

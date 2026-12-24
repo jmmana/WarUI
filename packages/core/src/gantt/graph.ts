@@ -64,11 +64,21 @@ function topological(edges: Edges): number[] {
   return order;
 }
 
+/** The lag of a dependency in whole working days, as the chart schedules it. */
+function getLagDays(
+  { lag, lagUnit }: GanttDependency,
+  weekDays: number,
+): number {
+  const days = lagUnit === 'week' ? weekDays : lagUnit === 'hour' ? 1 / 8 : 1;
+  return Math.round((Number(lag) || 0) * days);
+}
+
 /** Turns usable dependencies into links, listing the others. */
 function readLinks(
   model: GanttModel,
   dependencies: readonly GanttDependency[],
   rejected: GanttDependency[],
+  weekDays: number,
 ): GanttLink[] {
   const links: GanttLink[] = [];
   const seen = new Set<string>();
@@ -82,7 +92,7 @@ function readLinks(
     }
     seen.add(key);
     const type = readLinkType(dependency.type) ?? 'FS';
-    const lag = Math.round(Number(dependency.lag) || 0);
+    const lag = getLagDays(dependency, weekDays);
     links.push({ dependency, from, to, type, lag });
   }
   return links;
@@ -116,11 +126,13 @@ export function buildGanttGraph(
   dependencies: readonly GanttDependency[],
   /** Counts the work spent on circles, for tests. */
   step?: () => void,
+  /** Working days in a week, for a lag in weeks. */
+  weekDays = 5,
 ): GanttGraph {
   const index = new Map(model.nodes.map((node, i) => [node, i]));
   const vertex = (node: GanttNode) => 2 * index.get(node)!;
   const rejected: GanttDependency[] = [];
-  let links = readLinks(model, dependencies, rejected);
+  let links = readLinks(model, dependencies, rejected, weekDays);
   let edges = treeEdges(model, index);
   for (const link of links) edges[vertex(link.from) + 1]!.push(vertex(link.to));
   let order = topological(edges);

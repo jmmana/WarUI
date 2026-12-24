@@ -185,6 +185,7 @@ export const ganttBarStyles = css`
   .dot {
     opacity: 0;
   }
+  .dot.always,
   .bar:hover > i,
   .lane:focus .bar > i,
   .dragging > i {

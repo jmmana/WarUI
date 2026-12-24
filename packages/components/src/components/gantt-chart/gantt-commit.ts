@@ -6,6 +6,7 @@ import { getData } from './gantt-state.js';
 import { getDates } from './gantt-cells.js';
 import { GanttFormat } from './gantt-format.js';
 import { getHistory } from './gantt-history.js';
+import { formatLink } from './gantt-link-id.js';
 import { isScheduling } from './gantt-lifecycle.js';
 import type {
   WarGanttChangeReason,
@@ -138,6 +139,7 @@ export function applyLink(
   const history = getHistory(host);
   if (!history.applyEvent('dependency-add', detail, { dependencies }))
     return false;
+  host.onLinkCreate?.(formatLink(dependency));
   emitLinkNotice(host, dependency, 'LinkAdded');
   return true;
 }
@@ -173,8 +175,11 @@ export function applyUnlink(
   const dependencies = host.dependencies.filter((item) => item !== dependency);
   const detail = { dependency, dependencies };
   const history = getHistory(host);
+  const link = formatLink(dependency);
+  if (host.onBeforeLinkRemove?.(link) === false) return false;
   if (!history.applyEvent('dependency-remove', detail, { dependencies }))
     return false;
+  host.onLinkRemove?.(link);
   emitLinkNotice(host, dependency, 'LinkRemoved');
   return true;
 }

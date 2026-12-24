@@ -64,6 +64,7 @@ export const en = {
       other: '# tasks moved by scheduling',
     },
   },
+  ganttChartDeleteLink: 'Delete link',
 };
 
 export const es: typeof en = {
@@ -131,4 +132,5 @@ export const es: typeof en = {
       other: '# tareas movidas por la programación',
     },
   },
+  ganttChartDeleteLink: 'Eliminar enlace',
 };

@@ -43,8 +43,10 @@ export interface GanttDependency {
   to: string;
   /** Default `FS`; an unknown value counts as `FS`. */
   type?: GanttLinkTypeInput;
-  /** Working days of delay; negative values are lead time. */
+  /** Delay in `lagUnit`; negative values are lead time. */
   lag?: number;
+  /** Default `day`, a working day; an `hour` is an eighth of one. */
+  lagUnit?: 'hour' | 'day' | 'week';
 }
 
 /** Start day and exclusive end day, in days since 1970-01-01. */

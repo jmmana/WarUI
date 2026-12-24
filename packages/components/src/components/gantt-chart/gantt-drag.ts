@@ -1,6 +1,7 @@
 import type { GanttNode } from '@warlockcode/warui-core/gantt/tree';
 import { createAutoScroll } from './gantt-autoscroll.js';
 import { applyChange, formatSpan } from './gantt-commit.js';
+import { createLinkBand } from './gantt-link-band.js';
 import type { EditController } from './gantt-edit-controller.js';
 import { getTimeline } from './gantt-scroll.js';
 import { computeLayout, getData, getRows } from './gantt-state.js';
@@ -67,11 +68,17 @@ function applyListeners(
   };
 }
 
+/** Escape gives the drag up. */
+function handleEscape(event: KeyboardEvent, cancel: () => void): void {
+  if (event.key === 'Escape') cancel();
+}
+
 /** Follows the pointer until it is released, cancelled or Escape is pressed. */
 function handlePointerDrag(
   drag: Drag,
   handleMove: (event: PointerEvent) => void,
   handleDrop: (event: PointerEvent) => void,
+  handleEnd: () => void,
 ): void {
   const { editor } = drag;
   const window = editor.host.ownerDocument.defaultView!;
@@ -100,18 +107,17 @@ function handlePointerDrag(
     if (drag.isMoved) emitDrag(drag, 'task-drag-end', true);
     editor.host.draft = undefined;
   };
-  // prettier-ignore
-  const key = (event: KeyboardEvent) => void (event.key === 'Escape' && cancel());
   const unlisten = applyListeners(window, {
     pointermove: move,
     pointerup: up,
     pointercancel: cancel,
-    keydown: key,
+    keydown: (event: KeyboardEvent) => handleEscape(event, cancel),
     blur: cancel,
   });
   const stop = () => {
     scroll.stop();
     unlisten();
+    handleEnd();
     editor.stopDrag = undefined;
     // A zoom asked for during the drag is applied by the next update.
     editor.host.requestUpdate();
@@ -155,12 +161,15 @@ function handleLinkDrop(drag: Drag, event: PointerEvent): void {
   const at = Math.floor((event.clientY - body.top) / host.rowHeight);
   const other = getRows(host).rows[at];
   if (!other || other === node) return;
-  const bar = [...host.renderRoot.querySelectorAll<HTMLElement>('.bar')].find(
-    (item) => item.dataset['id'] === other.id,
-  );
-  const box = bar?.getBoundingClientRect();
-  const isAfter = box && event.clientX > box.left + box.width / 2;
-  const isEnd = box ? isAfter !== host.viewport.isRtl : false;
+  const box = [...host.renderRoot.querySelectorAll<HTMLElement>('.bar')]
+    .find((item) => item.dataset['id'] === other.id)
+    ?.getBoundingClientRect();
+  // Empty space beside the bar links nothing; its connectors reach outside it.
+  const isOver =
+    box && event.clientX >= box.left - 24 && event.clientX <= box.right + 24;
+  if (!isOver) return;
+  const isEnd =
+    event.clientX > box.left + box.width / 2 !== host.viewport.isRtl;
   const from = kind === 'link-end' ? 'F' : 'S';
   editor.createLink(node, other, `${from}${isEnd ? 'F' : 'S'}`);
 }
@@ -192,10 +201,12 @@ export function createDrag(
     isMoved: false,
   };
   const isLink = drag.kind.startsWith('link');
+  const band = isLink ? createLinkBand(host, drag.x, drag.y) : undefined;
   handlePointerDrag(
     drag,
     (e) => {
-      if (!isLink) handleBarMove(drag, e);
+      if (band) band.move(e);
+      else handleBarMove(drag, e);
     },
     (e) => {
       if (isLink) return handleLinkDrop(drag, e);
@@ -203,5 +214,6 @@ export function createDrag(
       const draft = host.draft;
       if (draft) void applyChange(host, node, draft, reason);
     },
+    () => band?.remove(),
   );
 }

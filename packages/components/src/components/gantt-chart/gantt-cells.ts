@@ -111,10 +111,10 @@ export function formatPredecessors(
   return host
     .predecessorsOf(node)
     .map((link) =>
-      fmt.text(link.lag ? 'Link' : 'LinkNoLag', {
+      fmt.text(link.lag < 0 ? 'LinkLead' : link.lag ? 'Link' : 'LinkNoLag', {
         name: link.from.task.name,
         type: fmt.text(link.type),
-        lag: link.lag,
+        lag: fmt.text('Days', { count: Math.abs(link.lag) }),
       }),
     )
     .join(', ');
