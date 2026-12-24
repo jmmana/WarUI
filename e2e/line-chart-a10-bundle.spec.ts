@@ -108,13 +108,38 @@ for (const [bundler, load] of BUNDLERS) {
       test.skip(browserName === 'webkit', 'no mouse events headless here');
       await openLineChart(page, files);
       await mount(page, { data, zoom: {} });
-      await expect.poll(() => turn(page, 100)).toBe(false);
+      // The zoom listens once its code has arrived, which also brings the button.
+      await expect(
+        page.locator('war-line-chart button.zoom-reset'),
+      ).toBeAttached();
+      // The drawing has to be on screen before the pointer can hit it.
+      await page.evaluate(
+        () =>
+          new Promise((done) =>
+            requestAnimationFrame(() => requestAnimationFrame(done)),
+          ),
+      );
+      await page.evaluate(() => {
+        const seen: unknown[] = [];
+        Object.assign(window, { seen });
+        window.addEventListener('wheel', (event) =>
+          seen.push([
+            event.deltaY,
+            event.defaultPrevented,
+            (event.composedPath()[0] as Element).tagName,
+          ]),
+        );
+      });
       const { plot } = await state(page);
       await page.mouse.move(
         plot.x + plot.left + plot.width / 2,
         plot.y + plot.top + plot.height / 2,
       );
       await page.mouse.wheel(0, -100);
+      const seen = () => page.evaluate('JSON.stringify(window.seen)');
+      await expect.poll(seen).not.toBe('[]');
+      // Taken by the chart, so the page stays where it was.
+      expect(await seen()).toContain('[-100,true,');
       await expect
         .poll(async () => (await state(page)).labels)
         .not.toContain('c0');

@@ -17,9 +17,9 @@ const data = Array.from({ length: 101 }, (_, i) => ({
 async function mount(props: object) {
   const chart: WarLineChart = document.createElement('war-line-chart');
   const crossings = vi.fn();
-  chart.addEventListener('war-crossover', (event) =>
-    crossings((event as CustomEvent<{ positions: unknown }>).detail.positions),
-  );
+  chart.addEventListener('war-crossover', (event) => {
+    crossings((event as CustomEvent<{ positions: unknown }>).detail.positions);
+  });
   Object.assign(chart, {
     label: 'Sales',
     width: 600,

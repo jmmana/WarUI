@@ -140,16 +140,6 @@ export function getStepEnds(scene: LineScene, s: ResolvedSeries) {
   };
 }
 
-/** The series in drawing order; none on a scale that is still to come. */
-function getPaintedSeries(chart: LineChartHost): ResolvedSeries[] {
-  // The emphasised series paints last, so it is on top.
-  return (isScalePending(chart) ? [] : [...chart.resolved.series]).sort(
-    (a, b) =>
-      Number(a.id === chart.emphasized) - Number(b.id === chart.emphasized) ||
-      a.zIndex - b.zIndex,
-  );
-}
-
 /** Lets the zoom change the scene to its window. */
 function applyZoomView(chart: LineChartHost, scene: LineScene): void {
   const part = getLinePart(chart, 'zoom');
@@ -158,7 +148,11 @@ function applyZoomView(chart: LineChartHost, scene: LineScene): void {
   else if (chart.viewport && !chart.failedParts.has('zoom')) scene.painted = [];
 }
 
-/** Computes the plot box, scales and series lists of one render. */
+/**
+ * Computes the plot box, scales and series lists of one render. The emphasised
+ * series paints last, so it is on top, and none is drawn on a scale that is
+ * still to come; the second domain is kept for the table and the tooltip.
+ */
 export function createScene(chart: LineChartHost) {
   const width = chart.chartWidth;
   const showLegend = chart.legendVisible && chart.resolved.series.length > 0;
@@ -175,11 +169,16 @@ export function createScene(chart: LineChartHost) {
   const xAt = time?.xAt ?? createXScale(cats.length, isEdge, left, pw);
   const yAt = createValueScale(domain, top, ph);
   const { domain2, yAt2 } = resolveSecondAxis(chart, { top, ph, yAt });
-  // For the table and tooltip.
   if (domain2) secondDomains.set(chart, domain2);
   const isFirstUnused = isFirstAxisUnused(chart);
   const visible = chart.resolved.series.filter((s) => s.visible);
-  const painted = getPaintedSeries(chart);
+  const painted = (
+    isScalePending(chart) ? [] : [...chart.resolved.series]
+  ).sort(
+    (a, b) =>
+      Number(a.id === chart.emphasized) - Number(b.id === chart.emphasized) ||
+      a.zIndex - b.zIndex,
+  );
   const scene = {
     ...plot,
     chart,
