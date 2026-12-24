@@ -30,7 +30,7 @@ type NativeElement = HTMLElement & {
   minuteStep?: number;
   secondStep?: number;
   showSeconds?: boolean;
-  timePresentation?: 'list' | 'clock' | undefined;
+  timePresentation?: 'list' | 'clock' | 'wheel' | undefined;
   clockAutoAdvance?: boolean | undefined;
   clockInnerRing?: boolean | undefined;
   showMilliseconds?: boolean | undefined;
@@ -51,6 +51,17 @@ type NativeElement = HTMLElement & {
   timeRetention?: 'keep' | 'reset' | 'clamp' | 'clear';
   defaultTime?: string;
   timePanelPosition?: 'end' | 'bottom';
+  selectionMode?: 'single' | 'range' | undefined;
+  rangeStart?: string | undefined;
+  rangeEnd?: string | undefined;
+  defaultStartTime?: string | undefined;
+  defaultEndTime?: string | undefined;
+  minDuration?: number | undefined;
+  maxDuration?: number | undefined;
+  allowOvernight?: boolean | undefined;
+  contiguousOnly?: boolean | undefined;
+  rangeConflict?: 'shift' | 'clear' | 'swap' | undefined;
+  activeEndpoint?: 'start' | 'end' | undefined;
   parseTime?: ((text: string) => string | undefined) | null;
   segmentEditing?: boolean;
   editable?: boolean;
@@ -75,6 +86,8 @@ type NativeElement = HTMLElement & {
       >
     | undefined;
   wheelLoop?: boolean | undefined;
+  wheelVisibleItems?: number | undefined;
+  wheelCommit?: 'settle' | 'release' | undefined;
   columnHeight?: number | undefined;
   scrollBehavior?: 'smooth' | 'instant' | undefined;
   min?: string;
@@ -118,6 +131,8 @@ type NativeElement = HTMLElement & {
       (war-time-change)="handleonTimeChange($event)"
       (war-time-adjusted)="handleonTimeAdjusted($event)"
       (war-invalid)="handleonInvalid($event)"
+      (war-range-change)="handleonRangeChange($event)"
+      (war-endpoint-change)="handleonEndpointChange($event)"
       (war-now-click)="handleonNowClick($event)"
       (war-open-change)="handleonOpenChange($event)"
       (focusout)="onTouched()"
@@ -132,7 +147,7 @@ export class WarDatePicker implements ControlValueAccessor {
   readonly minuteStep = input<number>();
   readonly secondStep = input<number>();
   readonly showSeconds = input<boolean>();
-  readonly timePresentation = input<'list' | 'clock' | undefined>();
+  readonly timePresentation = input<'list' | 'clock' | 'wheel' | undefined>();
   readonly clockAutoAdvance = input<boolean | undefined>();
   readonly clockInnerRing = input<boolean | undefined>();
   readonly showMilliseconds = input<boolean | undefined>();
@@ -154,6 +169,17 @@ export class WarDatePicker implements ControlValueAccessor {
   readonly timeRetention = input<'keep' | 'reset' | 'clamp' | 'clear'>();
   readonly defaultTime = input<string>();
   readonly timePanelPosition = input<'end' | 'bottom'>();
+  readonly selectionMode = input<'single' | 'range' | undefined>();
+  readonly rangeStart = input<string | undefined>();
+  readonly rangeEnd = input<string | undefined>();
+  readonly defaultStartTime = input<string | undefined>();
+  readonly defaultEndTime = input<string | undefined>();
+  readonly minDuration = input<number | undefined>();
+  readonly maxDuration = input<number | undefined>();
+  readonly allowOvernight = input<boolean | undefined>();
+  readonly contiguousOnly = input<boolean | undefined>();
+  readonly rangeConflict = input<'shift' | 'clear' | 'swap' | undefined>();
+  readonly activeEndpoint = input<'start' | 'end' | undefined>();
   readonly parseTime = input<((text: string) => string | undefined) | null>();
   readonly segmentEditing = input<boolean>();
   readonly editable = input<boolean>();
@@ -181,6 +207,8 @@ export class WarDatePicker implements ControlValueAccessor {
     | undefined
   >();
   readonly wheelLoop = input<boolean | undefined>();
+  readonly wheelVisibleItems = input<number | undefined>();
+  readonly wheelCommit = input<'settle' | 'release' | undefined>();
   readonly columnHeight = input<number | undefined>();
   readonly scrollBehavior = input<'smooth' | 'instant' | undefined>();
   readonly min = input<string>();
@@ -205,6 +233,10 @@ export class WarDatePicker implements ControlValueAccessor {
   readonly timeChange = output<CustomEvent<{ value: string }>>();
   readonly timeAdjusted = output<CustomEvent<{ from: string; to: string }>>();
   readonly invalid = output<CustomEvent<{ reason: string }>>();
+  readonly rangeChange =
+    output<CustomEvent<{ start: string; end: string; duration?: number }>>();
+  readonly endpointChange =
+    output<CustomEvent<{ endpoint: 'start' | 'end' }>>();
   readonly nowClick = output<CustomEvent>();
   readonly openChange = output<CustomEvent<{ open: boolean }>>();
 
@@ -240,6 +272,17 @@ export class WarDatePicker implements ControlValueAccessor {
       syncProp(control, 'timeRetention', this.timeRetention());
       syncProp(control, 'defaultTime', this.defaultTime());
       syncProp(control, 'timePanelPosition', this.timePanelPosition());
+      syncProp(control, 'selectionMode', this.selectionMode());
+      syncProp(control, 'rangeStart', this.rangeStart());
+      syncProp(control, 'rangeEnd', this.rangeEnd());
+      syncProp(control, 'defaultStartTime', this.defaultStartTime());
+      syncProp(control, 'defaultEndTime', this.defaultEndTime());
+      syncProp(control, 'minDuration', this.minDuration());
+      syncProp(control, 'maxDuration', this.maxDuration());
+      syncProp(control, 'allowOvernight', this.allowOvernight());
+      syncProp(control, 'contiguousOnly', this.contiguousOnly());
+      syncProp(control, 'rangeConflict', this.rangeConflict());
+      syncProp(control, 'activeEndpoint', this.activeEndpoint());
       syncProp(control, 'parseTime', this.parseTime());
       syncProp(control, 'segmentEditing', this.segmentEditing());
       syncProp(control, 'editable', this.editable());
@@ -260,6 +303,8 @@ export class WarDatePicker implements ControlValueAccessor {
       syncProp(control, 'dstOverlapPolicy', this.dstOverlapPolicy());
       syncProp(control, 'columnLabels', this.columnLabels());
       syncProp(control, 'wheelLoop', this.wheelLoop());
+      syncProp(control, 'wheelVisibleItems', this.wheelVisibleItems());
+      syncProp(control, 'wheelCommit', this.wheelCommit());
       syncProp(control, 'columnHeight', this.columnHeight());
       syncProp(control, 'scrollBehavior', this.scrollBehavior());
       syncProp(control, 'min', this.min());
@@ -345,6 +390,22 @@ export class WarDatePicker implements ControlValueAccessor {
     const customEvent = event as CustomEvent<{ reason: string }>;
 
     this.invalid.emit(customEvent);
+  }
+
+  protected handleonRangeChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      start: string;
+      end: string;
+      duration?: number;
+    }>;
+
+    this.rangeChange.emit(customEvent);
+  }
+
+  protected handleonEndpointChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ endpoint: 'start' | 'end' }>;
+
+    this.endpointChange.emit(customEvent);
   }
 
   protected handleonNowClick(event: Event): void {

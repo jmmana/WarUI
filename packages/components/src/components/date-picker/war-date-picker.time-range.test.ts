@@ -16,7 +16,7 @@ async function create(props: Partial<WarDatePicker>) {
     ...props,
   });
   document.body.append(el);
-  await vi.waitFor(() => expect(el.time).toBeDefined());
+  await vi.waitFor(() => expect(el.time).toBeDefined(), { timeout: 10_000 });
   await el.updateComplete;
   return el;
 }

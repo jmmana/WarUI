@@ -19,7 +19,7 @@ type NativeElement = HTMLElement & {
   minuteStep?: number;
   secondStep?: number;
   showSeconds?: boolean;
-  timePresentation?: 'list' | 'clock' | undefined;
+  timePresentation?: 'list' | 'clock' | 'wheel' | undefined;
   clockAutoAdvance?: boolean | undefined;
   clockInnerRing?: boolean | undefined;
   showMilliseconds?: boolean | undefined;
@@ -40,6 +40,17 @@ type NativeElement = HTMLElement & {
   timeRetention?: 'keep' | 'reset' | 'clamp' | 'clear';
   defaultTime?: string;
   timePanelPosition?: 'end' | 'bottom';
+  selectionMode?: 'single' | 'range' | undefined;
+  rangeStart?: string | undefined;
+  rangeEnd?: string | undefined;
+  defaultStartTime?: string | undefined;
+  defaultEndTime?: string | undefined;
+  minDuration?: number | undefined;
+  maxDuration?: number | undefined;
+  allowOvernight?: boolean | undefined;
+  contiguousOnly?: boolean | undefined;
+  rangeConflict?: 'shift' | 'clear' | 'swap' | undefined;
+  activeEndpoint?: 'start' | 'end' | undefined;
   parseTime?: ((text: string) => string | undefined) | null;
   segmentEditing?: boolean;
   editable?: boolean;
@@ -64,6 +75,8 @@ type NativeElement = HTMLElement & {
       >
     | undefined;
   wheelLoop?: boolean | undefined;
+  wheelVisibleItems?: number | undefined;
+  wheelCommit?: 'settle' | 'release' | undefined;
   columnHeight?: number | undefined;
   scrollBehavior?: 'smooth' | 'instant' | undefined;
   min?: string;
@@ -110,6 +123,17 @@ export interface WarDatePickerProps extends Omit<
   | 'timeRetention'
   | 'defaultTime'
   | 'timePanelPosition'
+  | 'selectionMode'
+  | 'rangeStart'
+  | 'rangeEnd'
+  | 'defaultStartTime'
+  | 'defaultEndTime'
+  | 'minDuration'
+  | 'maxDuration'
+  | 'allowOvernight'
+  | 'contiguousOnly'
+  | 'rangeConflict'
+  | 'activeEndpoint'
   | 'parseTime'
   | 'segmentEditing'
   | 'editable'
@@ -130,6 +154,8 @@ export interface WarDatePickerProps extends Omit<
   | 'dstOverlapPolicy'
   | 'columnLabels'
   | 'wheelLoop'
+  | 'wheelVisibleItems'
+  | 'wheelCommit'
   | 'columnHeight'
   | 'scrollBehavior'
   | 'min'
@@ -152,6 +178,8 @@ export interface WarDatePickerProps extends Omit<
   | 'onTimeChange'
   | 'onTimeAdjusted'
   | 'onInvalid'
+  | 'onRangeChange'
+  | 'onEndpointChange'
   | 'onNowClick'
   | 'onOpenChange'
 > {
@@ -161,7 +189,7 @@ export interface WarDatePickerProps extends Omit<
   minuteStep?: number;
   secondStep?: number;
   showSeconds?: boolean;
-  timePresentation?: 'list' | 'clock' | undefined;
+  timePresentation?: 'list' | 'clock' | 'wheel' | undefined;
   clockAutoAdvance?: boolean | undefined;
   clockInnerRing?: boolean | undefined;
   showMilliseconds?: boolean | undefined;
@@ -182,6 +210,17 @@ export interface WarDatePickerProps extends Omit<
   timeRetention?: 'keep' | 'reset' | 'clamp' | 'clear';
   defaultTime?: string;
   timePanelPosition?: 'end' | 'bottom';
+  selectionMode?: 'single' | 'range' | undefined;
+  rangeStart?: string | undefined;
+  rangeEnd?: string | undefined;
+  defaultStartTime?: string | undefined;
+  defaultEndTime?: string | undefined;
+  minDuration?: number | undefined;
+  maxDuration?: number | undefined;
+  allowOvernight?: boolean | undefined;
+  contiguousOnly?: boolean | undefined;
+  rangeConflict?: 'shift' | 'clear' | 'swap' | undefined;
+  activeEndpoint?: 'start' | 'end' | undefined;
   parseTime?: ((text: string) => string | undefined) | null;
   segmentEditing?: boolean;
   editable?: boolean;
@@ -206,6 +245,8 @@ export interface WarDatePickerProps extends Omit<
       >
     | undefined;
   wheelLoop?: boolean | undefined;
+  wheelVisibleItems?: number | undefined;
+  wheelCommit?: 'settle' | 'release' | undefined;
   columnHeight?: number | undefined;
   scrollBehavior?: 'smooth' | 'instant' | undefined;
   min?: string;
@@ -228,6 +269,12 @@ export interface WarDatePickerProps extends Omit<
   onTimeChange?: (event: CustomEvent<{ value: string }>) => void;
   onTimeAdjusted?: (event: CustomEvent<{ from: string; to: string }>) => void;
   onInvalid?: (event: CustomEvent<{ reason: string }>) => void;
+  onRangeChange?: (
+    event: CustomEvent<{ start: string; end: string; duration?: number }>,
+  ) => void;
+  onEndpointChange?: (
+    event: CustomEvent<{ endpoint: 'start' | 'end' }>,
+  ) => void;
   onNowClick?: (event: CustomEvent) => void;
   onOpenChange?: (event: CustomEvent<{ open: boolean }>) => void;
 }
@@ -261,6 +308,17 @@ export const WarDatePicker = forwardRef<HTMLElement, WarDatePickerProps>(
       timeRetention,
       defaultTime,
       timePanelPosition,
+      selectionMode,
+      rangeStart,
+      rangeEnd,
+      defaultStartTime,
+      defaultEndTime,
+      minDuration,
+      maxDuration,
+      allowOvernight,
+      contiguousOnly,
+      rangeConflict,
+      activeEndpoint,
       parseTime,
       segmentEditing,
       editable,
@@ -281,6 +339,8 @@ export const WarDatePicker = forwardRef<HTMLElement, WarDatePickerProps>(
       dstOverlapPolicy,
       columnLabels,
       wheelLoop,
+      wheelVisibleItems,
+      wheelCommit,
       columnHeight,
       scrollBehavior,
       min,
@@ -303,6 +363,8 @@ export const WarDatePicker = forwardRef<HTMLElement, WarDatePickerProps>(
       onTimeChange,
       onTimeAdjusted,
       onInvalid,
+      onRangeChange,
+      onEndpointChange,
       onNowClick,
       onOpenChange,
       ...attributes
@@ -342,6 +404,17 @@ export const WarDatePicker = forwardRef<HTMLElement, WarDatePickerProps>(
       syncProp(node, 'timeRetention', timeRetention);
       syncProp(node, 'defaultTime', defaultTime);
       syncProp(node, 'timePanelPosition', timePanelPosition);
+      syncProp(node, 'selectionMode', selectionMode);
+      syncProp(node, 'rangeStart', rangeStart);
+      syncProp(node, 'rangeEnd', rangeEnd);
+      syncProp(node, 'defaultStartTime', defaultStartTime);
+      syncProp(node, 'defaultEndTime', defaultEndTime);
+      syncProp(node, 'minDuration', minDuration);
+      syncProp(node, 'maxDuration', maxDuration);
+      syncProp(node, 'allowOvernight', allowOvernight);
+      syncProp(node, 'contiguousOnly', contiguousOnly);
+      syncProp(node, 'rangeConflict', rangeConflict);
+      syncProp(node, 'activeEndpoint', activeEndpoint);
       syncProp(node, 'parseTime', parseTime);
       syncProp(node, 'segmentEditing', segmentEditing);
       syncProp(node, 'editable', editable);
@@ -362,6 +435,8 @@ export const WarDatePicker = forwardRef<HTMLElement, WarDatePickerProps>(
       syncProp(node, 'dstOverlapPolicy', dstOverlapPolicy);
       syncProp(node, 'columnLabels', columnLabels);
       syncProp(node, 'wheelLoop', wheelLoop);
+      syncProp(node, 'wheelVisibleItems', wheelVisibleItems);
+      syncProp(node, 'wheelCommit', wheelCommit);
       syncProp(node, 'columnHeight', columnHeight);
       syncProp(node, 'scrollBehavior', scrollBehavior);
       syncProp(node, 'min', min);
@@ -408,6 +483,20 @@ export const WarDatePicker = forwardRef<HTMLElement, WarDatePickerProps>(
         onInvalid?.(event as CustomEvent<{ reason: string }>);
       };
       node.addEventListener('war-invalid', handleonInvalid);
+      const handleonRangeChange = (event: Event) => {
+        onRangeChange?.(
+          event as CustomEvent<{
+            start: string;
+            end: string;
+            duration?: number;
+          }>,
+        );
+      };
+      node.addEventListener('war-range-change', handleonRangeChange);
+      const handleonEndpointChange = (event: Event) => {
+        onEndpointChange?.(event as CustomEvent<{ endpoint: 'start' | 'end' }>);
+      };
+      node.addEventListener('war-endpoint-change', handleonEndpointChange);
       const handleonNowClick = (event: Event) => {
         onNowClick?.(event as CustomEvent);
       };
@@ -424,6 +513,8 @@ export const WarDatePicker = forwardRef<HTMLElement, WarDatePickerProps>(
         node.removeEventListener('war-time-change', handleonTimeChange);
         node.removeEventListener('war-time-adjusted', handleonTimeAdjusted);
         node.removeEventListener('war-invalid', handleonInvalid);
+        node.removeEventListener('war-range-change', handleonRangeChange);
+        node.removeEventListener('war-endpoint-change', handleonEndpointChange);
         node.removeEventListener('war-now-click', handleonNowClick);
         node.removeEventListener('war-open-change', handleonOpenChange);
       };

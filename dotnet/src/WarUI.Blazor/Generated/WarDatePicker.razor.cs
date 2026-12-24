@@ -50,6 +50,17 @@ public partial class WarDatePicker : IAsyncDisposable
     [Parameter] public string? TimeRetention { get; set; }
     [Parameter] public string? DefaultTime { get; set; }
     [Parameter] public string? TimePanelPosition { get; set; }
+    [Parameter] public string? SelectionMode { get; set; }
+    [Parameter] public string? RangeStart { get; set; }
+    [Parameter] public string? RangeEnd { get; set; }
+    [Parameter] public string? DefaultStartTime { get; set; }
+    [Parameter] public string? DefaultEndTime { get; set; }
+    [Parameter] public JsonElement? MinDuration { get; set; }
+    [Parameter] public JsonElement? MaxDuration { get; set; }
+    [Parameter] public JsonElement? AllowOvernight { get; set; }
+    [Parameter] public JsonElement? ContiguousOnly { get; set; }
+    [Parameter] public string? RangeConflict { get; set; }
+    [Parameter] public string? ActiveEndpoint { get; set; }
     [Parameter] public JsonElement? ParseTime { get; set; }
     [Parameter] public bool? SegmentEditing { get; set; }
     [Parameter] public bool? Editable { get; set; }
@@ -70,6 +81,8 @@ public partial class WarDatePicker : IAsyncDisposable
     [Parameter] public string? DstOverlapPolicy { get; set; }
     [Parameter] public JsonElement? ColumnLabels { get; set; }
     [Parameter] public JsonElement? WheelLoop { get; set; }
+    [Parameter] public JsonElement? WheelVisibleItems { get; set; }
+    [Parameter] public string? WheelCommit { get; set; }
     [Parameter] public JsonElement? ColumnHeight { get; set; }
     [Parameter] public string? ScrollBehavior { get; set; }
     [Parameter] public string? Min { get; set; }
@@ -92,6 +105,8 @@ public partial class WarDatePicker : IAsyncDisposable
     [Parameter] public EventCallback<WarDatePickerTimeChangeDetail> OnTimeChange { get; set; }
     [Parameter] public EventCallback<WarDatePickerTimeAdjustedDetail> OnTimeAdjusted { get; set; }
     [Parameter] public EventCallback<WarDatePickerInvalidDetail> OnInvalid { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRangeChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnEndpointChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnNowClick { get; set; }
     [Parameter] public EventCallback<WarDatePickerOpenChangeDetail> OnOpenChange { get; set; }
 
@@ -123,6 +138,13 @@ public partial class WarDatePicker : IAsyncDisposable
         ["time-retention"] = TimeRetention,
         ["default-time"] = DefaultTime,
         ["time-panel-position"] = TimePanelPosition,
+        ["selection-mode"] = SelectionMode,
+        ["range-start"] = RangeStart,
+        ["range-end"] = RangeEnd,
+        ["default-start-time"] = DefaultStartTime,
+        ["default-end-time"] = DefaultEndTime,
+        ["range-conflict"] = RangeConflict,
+        ["active-endpoint"] = ActiveEndpoint,
         ["segment-editing"] = SegmentEditing,
         ["type-ahead-timeout"] = TypeAheadTimeout,
         ["step-strict"] = StepStrict,
@@ -138,6 +160,7 @@ public partial class WarDatePicker : IAsyncDisposable
         ["time-zone"] = TimeZone,
         ["dst-gap-policy"] = DstGapPolicy,
         ["dst-overlap-policy"] = DstOverlapPolicy,
+        ["wheel-commit"] = WheelCommit,
         ["scroll-behavior"] = ScrollBehavior,
         ["min"] = Min,
         ["max"] = Max,
@@ -166,6 +189,8 @@ public partial class WarDatePicker : IAsyncDisposable
                 ["war-time-change"] = nameof(ReceiveOnTimeChange),
                 ["war-time-adjusted"] = nameof(ReceiveOnTimeAdjusted),
                 ["war-invalid"] = nameof(ReceiveOnInvalid),
+                ["war-range-change"] = nameof(ReceiveOnRangeChange),
+                ["war-endpoint-change"] = nameof(ReceiveOnEndpointChange),
                 ["war-now-click"] = nameof(ReceiveOnNowClick),
                 ["war-open-change"] = nameof(ReceiveOnOpenChange),
             });
@@ -200,6 +225,17 @@ public partial class WarDatePicker : IAsyncDisposable
             ["timeRetention"] = TimeRetention,
             ["defaultTime"] = DefaultTime,
             ["timePanelPosition"] = TimePanelPosition,
+            ["selectionMode"] = SelectionMode,
+            ["rangeStart"] = RangeStart,
+            ["rangeEnd"] = RangeEnd,
+            ["defaultStartTime"] = DefaultStartTime,
+            ["defaultEndTime"] = DefaultEndTime,
+            ["minDuration"] = MinDuration,
+            ["maxDuration"] = MaxDuration,
+            ["allowOvernight"] = AllowOvernight,
+            ["contiguousOnly"] = ContiguousOnly,
+            ["rangeConflict"] = RangeConflict,
+            ["activeEndpoint"] = ActiveEndpoint,
             ["parseTime"] = ParseTime,
             ["segmentEditing"] = SegmentEditing,
             ["editable"] = Editable,
@@ -220,6 +256,8 @@ public partial class WarDatePicker : IAsyncDisposable
             ["dstOverlapPolicy"] = DstOverlapPolicy,
             ["columnLabels"] = ColumnLabels,
             ["wheelLoop"] = WheelLoop,
+            ["wheelVisibleItems"] = WheelVisibleItems,
+            ["wheelCommit"] = WheelCommit,
             ["columnHeight"] = ColumnHeight,
             ["scrollBehavior"] = ScrollBehavior,
             ["min"] = Min,
@@ -278,6 +316,18 @@ public partial class WarDatePicker : IAsyncDisposable
     public async Task ReceiveOnInvalid(WarDatePickerInvalidDetail detail)
     {
         await OnInvalid.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRangeChange(JsonElement detail)
+    {
+        await OnRangeChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnEndpointChange(JsonElement detail)
+    {
+        await OnEndpointChange.InvokeAsync(detail);
     }
 
     [JSInvokable]
