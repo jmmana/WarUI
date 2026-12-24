@@ -103,7 +103,8 @@ function renderInputStatus(host: DateTimePickerHost) {
 
 /** Renders the screen reader live region. */
 function renderLiveRegion(host: DateTimePickerHost) {
-  return host.announce || host.rangeAnnouncements || host.typeToJump
+  // An app-wide announcer speaks instead of this region.
+  return !host.announcer && (host.speaks || host.announce || host.rangeAnnouncements || host.typeToJump)
     ? html`<div
         part="live"
         role="status"

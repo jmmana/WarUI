@@ -1,3 +1,4 @@
+import { setLive } from './announcement.js';
 import { getSelectionMode } from './date-time-picker-multi-select.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { addUnits } from '@warlockcode/warui-core/datetime/period';
@@ -69,10 +70,10 @@ export function getTruncatedDay(
   if (!first) return day;
   const end = isoDay(addUnits(dayWall(first) ?? 0, -1, 'day'));
   host.emit('range-adjusted', { requested: day, end, disabled: first });
-  host.live = host.getUi(
+  setLive(host, 'error', host.getUi(
     'rangeAdjusted',
     `The end was moved to ${end}: ${first} is not available`,
-  );
+  ));
   return end;
 }
 

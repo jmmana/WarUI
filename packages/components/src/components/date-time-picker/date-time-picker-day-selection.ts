@@ -1,3 +1,4 @@
+import { setLive } from './announcement.js';
 import { getSelectionMode } from './date-time-picker-multi-select.js';
 import { periodBounds } from '@warlockcode/warui-core/datetime/period';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
@@ -45,10 +46,13 @@ export function handleWriteDates(host: DateTimePickerHost, days: string[], sourc
     source,
   });
   if (host.announce)
-    host.live =
+    setLive(
+      host,
+      'selection',
       max === undefined
         ? `${next.length} dates selected`
-        : `${next.length} of ${max} dates selected`;
+        : `${next.length} of ${max} dates selected`,
+      );
   syncForm(host);
 }
 
@@ -88,7 +92,7 @@ export function handlePickDates(host: DateTimePickerHost, days: string[], source
       day: days.at(-1),
     });
     if (host.announce)
-      host.live = `Maximum of ${host.maxSelections} dates reached`;
+      setLive(host, 'error', `Maximum of ${host.maxSelections} dates reached`);
   }
   if (next.join() === current.join()) return;
   const checked = host.handleVetted(next, source, 'multiple');

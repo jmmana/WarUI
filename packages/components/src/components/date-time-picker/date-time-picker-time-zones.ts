@@ -1,3 +1,4 @@
+import { setLive } from './announcement.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import type { WarDateTimePicker } from './war-date-time-picker.js';
 import type { OffsetLabelFormat, ZoneMessageKey } from './zones.js';
@@ -53,7 +54,7 @@ export function setZoneInstant(host: DateTimePickerHost, instant: number, overla
 
 /** Executes announceZone for WarDateTimePicker. */
 export function handleAnnounceZone(host: DateTimePickerHost, text: string): void {
-  host.live = text;
+  setLive(host, 'zone', text);
   host.emit('announce', { message: text });
 }
 
