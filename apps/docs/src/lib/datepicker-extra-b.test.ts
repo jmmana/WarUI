@@ -2,6 +2,9 @@ import { afterEach, expect, test } from 'vitest';
 import type { WarDateTimePicker } from '@warlockcode/warui';
 import type { Example } from './examples.js';
 import { extraDemosB } from './datepicker-demos-extra-b.js';
+import { warmUpExample } from './warm-up-example.js';
+
+warmUpExample(() => import('@warlockcode/warui'));
 
 HTMLElement.prototype.attachInternals = function () {
   return {

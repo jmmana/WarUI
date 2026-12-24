@@ -2,6 +2,9 @@ import { afterEach, expect, test } from 'vitest';
 import type { WarDateTimePicker } from '@warlockcode/warui';
 import type { Example } from './examples.js';
 import { timeDemos1 } from './time-demos-1.js';
+import { warmUpExample } from './warm-up-example.js';
+
+warmUpExample(() => import('@warlockcode/warui'));
 
 // Loaded with the file: loading them inside a test ran out of its time on a busy machine.
 const modules = import.meta.glob<{ default: Example }>(
