@@ -43,6 +43,11 @@ export default dataviewExample({
     button('Sort by salary', () => element.setSort({ field: 'salary', direction: 'desc' }));
     button('Back', () => history.back());
     button('Forward', () => history.forward());
-    button('Copy URL', () => void navigator.clipboard?.writeText(location.href).then(() => log('Copied')));
+    button('Copy URL', () =>
+      void navigator.clipboard?.writeText(location.href).then(
+        () => log('Copied'),
+        () => log(location.href),
+      ),
+    );
   },
 });

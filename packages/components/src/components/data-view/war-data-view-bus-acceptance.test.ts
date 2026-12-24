@@ -206,3 +206,19 @@ describe('DATA-A12-F20 detail panel', () => {
     history.replaceState(null, '', location.pathname);
   });
 });
+
+describe('DATA-A12-F20 inside another component', () => {
+  it('moves the focus with cmd:navigate when the view has it, also inside a shadow root', async () => {
+    const bus = createDataBus();
+    const element = await mount(bus, { keepFocus: true });
+    const shell = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
+    shell.append(element);
+    await settle(element);
+    element.focusItem(1);
+    await settle(element);
+    expect(shell.activeElement).toBe(element);
+    bus.publish('cmd:navigate', 'next');
+    await settle(element);
+    expect((element.renderRoot as ShadowRoot).activeElement?.getAttribute('data-key')).toBe('2');
+  });
+});

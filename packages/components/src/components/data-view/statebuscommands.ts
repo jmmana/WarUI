@@ -136,7 +136,9 @@ function handleNavigate(
         : keys.find((key) => String(key) === String(payload));
   if (target === undefined) return;
   state.activeKey = target;
-  const isInside = document.activeElement === host;
+  // The focused element as the view's own tree sees it, which may be a shadow root.
+  const focused = (host.getRootNode() as Document | ShadowRoot).activeElement;
+  const isInside = focused === host || host.contains(focused);
   if (config.keepFocus && !isInside) void host.scrollToItemKey?.(target);
   else if (host.visibleKeys().includes(target)) host.focusItem(target);
   else void Promise.resolve(host.scrollToItemKey?.(target)).then(() => { host.focusItem(target); });
