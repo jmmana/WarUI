@@ -8,6 +8,7 @@ import type {
   WarFormTitleOptions,
 } from './form-display-types.js';
 import type { Untyped } from './form-path-types.js';
+import type { WarFormServerErrorMapper } from './form-server-paths.js';
 import { WarFormApi } from './war-form-api.js';
 
 export abstract class WarFormDisplayOptions<
@@ -39,6 +40,12 @@ export abstract class WarFormDisplayOptions<
   declare formErrorDismissible?: boolean;
   /** What becomes of a server message for no field; `form-level` by default. */
   declare unmappedErrorPolicy?: 'form-level' | 'drop' | 'console';
+  /** Server names of fields and the paths they mean. */
+  declare fieldPathAliases?: Readonly<Record<string, string>>;
+  /** Asked where each server message goes, after the aliases. */
+  declare serverErrorMapper?: WarFormServerErrorMapper;
+  /** Said beside a field while it is checked. */
+  declare pendingMessage?: string;
   /** Puts the number of errors before the page title after a failed submit. */
   declare documentTitlePrefix?: WarFormTitleOptions;
   /** False writes typed values into messages without direction isolation. */

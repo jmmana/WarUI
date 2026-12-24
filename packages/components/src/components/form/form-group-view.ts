@@ -6,6 +6,8 @@ import type { WarFormErrors } from './form-types.js';
 
 const lines = new WeakMap<Element, HTMLElement>();
 const marked = new WeakMap<Element, Element[]>();
+/** The paths whose list or row element shows a message. */
+const written = new WeakMap<FormController, Set<string>>();
 let count = 0;
 
 /** The element of the page that holds the rows of a list. */
@@ -44,7 +46,13 @@ export function renderGroupErrors(
         options.markMembers ? getMembers(form, name) : undefined,
       ] as const,
   );
-  const lists = Object.keys(form.host.fields ?? {}).map(
+  const paths = new Set([
+    ...Object.keys(form.host.fields ?? {}),
+    ...Object.keys(errors).filter((path) => path && !path.startsWith(GROUP)),
+    ...(written.get(form) ?? []),
+  ]);
+  written.set(form, new Set(Object.keys(errors)));
+  const lists = [...paths].map(
     (path) => [path, getListElement(form, path), undefined] as const,
   );
   for (const [key, fieldset, names] of [...groups, ...lists]) {

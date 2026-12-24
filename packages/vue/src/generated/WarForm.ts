@@ -27,6 +27,7 @@ import type {
   WarFormPersistOptions,
   WarFormReport,
   WarFormSchema,
+  WarFormServerErrorMapper,
   WarFormSeverity,
   WarFormState,
   WarFormSubmitDetail,
@@ -137,6 +138,9 @@ type NativeElement = HTMLElement & {
   formErrorPlacement?: 'banner' | 'summary-only' | 'both' | undefined;
   formErrorDismissible?: boolean | undefined;
   unmappedErrorPolicy?: 'form-level' | 'drop' | 'console' | undefined;
+  fieldPathAliases?: Readonly<Record<string, string>> | undefined;
+  serverErrorMapper?: WarFormServerErrorMapper | undefined;
+  pendingMessage?: string | undefined;
   documentTitlePrefix?: WarFormTitleOptions | undefined;
   bidiIsolateInterpolations?: boolean | undefined;
   errorAnimation?: 'none' | 'fade' | 'shake' | undefined;
@@ -377,6 +381,15 @@ export const WarForm = defineComponent({
         'form-level' | 'drop' | 'console' | undefined
       >,
     },
+    fieldPathAliases: {
+      type: null as unknown as PropType<
+        Readonly<Record<string, string>> | undefined
+      >,
+    },
+    serverErrorMapper: {
+      type: null as unknown as PropType<WarFormServerErrorMapper | undefined>,
+    },
+    pendingMessage: { type: null as unknown as PropType<string | undefined> },
     documentTitlePrefix: {
       type: null as unknown as PropType<WarFormTitleOptions | undefined>,
     },
@@ -505,6 +518,9 @@ export const WarForm = defineComponent({
         syncProp(node, 'formErrorPlacement', props.formErrorPlacement);
         syncProp(node, 'formErrorDismissible', props.formErrorDismissible);
         syncProp(node, 'unmappedErrorPolicy', props.unmappedErrorPolicy);
+        syncProp(node, 'fieldPathAliases', props.fieldPathAliases);
+        syncProp(node, 'serverErrorMapper', props.serverErrorMapper);
+        syncProp(node, 'pendingMessage', props.pendingMessage);
         syncProp(node, 'documentTitlePrefix', props.documentTitlePrefix);
         syncProp(
           node,

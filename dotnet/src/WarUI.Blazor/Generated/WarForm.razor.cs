@@ -92,6 +92,9 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public string? FormErrorPlacement { get; set; }
     [Parameter] public JsonElement? FormErrorDismissible { get; set; }
     [Parameter] public string? UnmappedErrorPolicy { get; set; }
+    [Parameter] public JsonElement? FieldPathAliases { get; set; }
+    [Parameter] public JsonElement? ServerErrorMapper { get; set; }
+    [Parameter] public string? PendingMessage { get; set; }
     [Parameter] public JsonElement? DocumentTitlePrefix { get; set; }
     [Parameter] public JsonElement? BidiIsolateInterpolations { get; set; }
     [Parameter] public string? ErrorAnimation { get; set; }
@@ -209,6 +212,9 @@ public partial class WarForm : IAsyncDisposable
             ["formErrorPlacement"] = FormErrorPlacement,
             ["formErrorDismissible"] = FormErrorDismissible,
             ["unmappedErrorPolicy"] = UnmappedErrorPolicy,
+            ["fieldPathAliases"] = FieldPathAliases,
+            ["serverErrorMapper"] = ServerErrorMapper,
+            ["pendingMessage"] = PendingMessage,
             ["documentTitlePrefix"] = DocumentTitlePrefix,
             ["bidiIsolateInterpolations"] = BidiIsolateInterpolations,
             ["errorAnimation"] = ErrorAnimation,

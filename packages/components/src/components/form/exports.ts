@@ -123,3 +123,7 @@ export type {
   WarFormAnnouncementStrategy,
   WarFormTitleOptions,
 } from './form-display-types.js';
+export {
+  resolveFieldPath,
+  type WarFormServerErrorMapper,
+} from './form-server-paths.js';

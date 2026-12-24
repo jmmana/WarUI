@@ -30,6 +30,7 @@ import type {
   WarFormPersistOptions,
   WarFormReport,
   WarFormSchema,
+  WarFormServerErrorMapper,
   WarFormSeverity,
   WarFormState,
   WarFormSubmitDetail,
@@ -140,6 +141,9 @@ type NativeElement = HTMLElement & {
   formErrorPlacement?: 'banner' | 'summary-only' | 'both' | undefined;
   formErrorDismissible?: boolean | undefined;
   unmappedErrorPolicy?: 'form-level' | 'drop' | 'console' | undefined;
+  fieldPathAliases?: Readonly<Record<string, string>> | undefined;
+  serverErrorMapper?: WarFormServerErrorMapper | undefined;
+  pendingMessage?: string | undefined;
   documentTitlePrefix?: WarFormTitleOptions | undefined;
   bidiIsolateInterpolations?: boolean | undefined;
   errorAnimation?: 'none' | 'fade' | 'shake' | undefined;
@@ -223,6 +227,9 @@ export interface WarFormProps extends Omit<
   | 'formErrorPlacement'
   | 'formErrorDismissible'
   | 'unmappedErrorPolicy'
+  | 'fieldPathAliases'
+  | 'serverErrorMapper'
+  | 'pendingMessage'
   | 'documentTitlePrefix'
   | 'bidiIsolateInterpolations'
   | 'errorAnimation'
@@ -324,6 +331,9 @@ export interface WarFormProps extends Omit<
   formErrorPlacement?: 'banner' | 'summary-only' | 'both' | undefined;
   formErrorDismissible?: boolean | undefined;
   unmappedErrorPolicy?: 'form-level' | 'drop' | 'console' | undefined;
+  fieldPathAliases?: Readonly<Record<string, string>> | undefined;
+  serverErrorMapper?: WarFormServerErrorMapper | undefined;
+  pendingMessage?: string | undefined;
   documentTitlePrefix?: WarFormTitleOptions | undefined;
   bidiIsolateInterpolations?: boolean | undefined;
   errorAnimation?: 'none' | 'fade' | 'shake' | undefined;
@@ -423,6 +433,9 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     formErrorPlacement,
     formErrorDismissible,
     unmappedErrorPolicy,
+    fieldPathAliases,
+    serverErrorMapper,
+    pendingMessage,
     documentTitlePrefix,
     bidiIsolateInterpolations,
     errorAnimation,
@@ -520,6 +533,9 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     syncProp(node, 'formErrorPlacement', formErrorPlacement);
     syncProp(node, 'formErrorDismissible', formErrorDismissible);
     syncProp(node, 'unmappedErrorPolicy', unmappedErrorPolicy);
+    syncProp(node, 'fieldPathAliases', fieldPathAliases);
+    syncProp(node, 'serverErrorMapper', serverErrorMapper);
+    syncProp(node, 'pendingMessage', pendingMessage);
     syncProp(node, 'documentTitlePrefix', documentTitlePrefix);
     syncProp(node, 'bidiIsolateInterpolations', bidiIsolateInterpolations);
     syncProp(node, 'errorAnimation', errorAnimation);

@@ -37,6 +37,7 @@ import type {
   WarFormPersistOptions,
   WarFormReport,
   WarFormSchema,
+  WarFormServerErrorMapper,
   WarFormSeverity,
   WarFormState,
   WarFormSubmitDetail,
@@ -139,6 +140,9 @@ type NativeElement = HTMLElement & {
   formErrorPlacement?: 'banner' | 'summary-only' | 'both' | undefined;
   formErrorDismissible?: boolean | undefined;
   unmappedErrorPolicy?: 'form-level' | 'drop' | 'console' | undefined;
+  fieldPathAliases?: Readonly<Record<string, string>> | undefined;
+  serverErrorMapper?: WarFormServerErrorMapper | undefined;
+  pendingMessage?: string | undefined;
   documentTitlePrefix?: WarFormTitleOptions | undefined;
   bidiIsolateInterpolations?: boolean | undefined;
   errorAnimation?: 'none' | 'fade' | 'shake' | undefined;
@@ -279,6 +283,11 @@ export class WarForm {
   readonly unmappedErrorPolicy = input<
     'form-level' | 'drop' | 'console' | undefined
   >();
+  readonly fieldPathAliases = input<
+    Readonly<Record<string, string>> | undefined
+  >();
+  readonly serverErrorMapper = input<WarFormServerErrorMapper | undefined>();
+  readonly pendingMessage = input<string | undefined>();
   readonly documentTitlePrefix = input<WarFormTitleOptions | undefined>();
   readonly bidiIsolateInterpolations = input<boolean | undefined>();
   readonly errorAnimation = input<'none' | 'fade' | 'shake' | undefined>();
@@ -392,6 +401,9 @@ export class WarForm {
       syncProp(control, 'formErrorPlacement', this.formErrorPlacement());
       syncProp(control, 'formErrorDismissible', this.formErrorDismissible());
       syncProp(control, 'unmappedErrorPolicy', this.unmappedErrorPolicy());
+      syncProp(control, 'fieldPathAliases', this.fieldPathAliases());
+      syncProp(control, 'serverErrorMapper', this.serverErrorMapper());
+      syncProp(control, 'pendingMessage', this.pendingMessage());
       syncProp(control, 'documentTitlePrefix', this.documentTitlePrefix());
       syncProp(
         control,

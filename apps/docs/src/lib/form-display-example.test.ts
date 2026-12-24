@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Example } from './examples.js';
 
 const modules = import.meta.glob<{ default: Example }>(
-  '../examples/form/FORM-A05-F{0[2-9],1[0-35-8],2[345]}.ts',
+  '../examples/form/FORM-A05-F{0[2-9],1[0-35-8],2[0345]}.ts',
   { eager: true },
 );
 const examples = new Map(
@@ -187,5 +187,27 @@ describe('FORM-A05 display examples', () => {
     const { form } = await render('FORM-A05-F25');
     await submit(form);
     expect(form.getAttribute('data-war-animation')).toBe('shake');
+  });
+
+  it('F15 lands every syntax on the same fields', async () => {
+    for (const syntax of ['dot', 'bracket', 'json-pointer']) {
+      const { target, form } = await render('FORM-A05-F15', { syntax });
+      await press(target, 'Server says');
+      expect(Object.keys(form.getErrors()).sort()).toEqual([
+        'address.zipCode',
+        'items',
+        'items[1].itemName',
+        'items[1].quantity',
+      ]);
+      target.remove();
+    }
+  });
+
+  it('F20 says it is checking, then what it found', async () => {
+    const values = { latency: '30', debounce: '0' };
+    const { target } = await render('FORM-A05-F20', values);
+    await type(target, 'username', 'admin');
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(getLines(target)).toContain('Username is taken');
   });
 });

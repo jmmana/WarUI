@@ -18,7 +18,7 @@ async function setFieldError(
   const found = parseExternalErrors(
     form,
     { [name]: typeof error === 'string' ? { message: error } : error },
-    { isMapped: true },
+    { isMapped: true, isOwn: true },
   );
   for (const [path, list] of Object.entries(found))
     store.external[path] = list.map((one) => {

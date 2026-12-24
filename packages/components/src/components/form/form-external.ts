@@ -10,7 +10,13 @@ import type {
   WarFormExternalClearOn,
   WarFormExternalOptions,
 } from './form-option-types.js';
-import { getFormPathValue } from './form-path.js';
+import {
+  formatFormPath,
+  getFormPathValue,
+  parseFormPath,
+} from './form-path.js';
+import { getListElement } from './form-group-view.js';
+import { resolveFieldPath } from './form-server-paths.js';
 import type { WarFormResult } from './form-rule-types.js';
 import { getResultKey } from './form-results.js';
 import { resolveIssuePath } from './form-server-errors.js';
@@ -75,11 +81,61 @@ function getUnmappedPath(
   return '';
 }
 
+/** A server name through `fieldPathAliases`, then `serverErrorMapper`. */
+function getServerPath(
+  form: FormController,
+  name: string,
+  message: string,
+): string | null {
+  if (!name || name.startsWith('@')) return name;
+  const { fieldPathAliases = {}, serverErrorMapper } = form.host;
+  const alias = Object.entries(fieldPathAliases).find(
+    ([from]) => resolveFieldPath(from) === name,
+  );
+  const path = alias ? resolveFieldPath(alias[1]) : name;
+  const mapped = serverErrorMapper?.(path, message);
+  if (mapped === null) return null;
+  return mapped === undefined ? path : resolveFieldPath(mapped);
+}
+
+/** The row or list element around a path that has no field of its own. */
+function getContainerPath(
+  form: FormController,
+  path: string,
+): string | undefined {
+  if (form.groups.some((group) => group.path === path)) return;
+  if (getListElement(form, path)) return;
+  const segments = parseFormPath(path) ?? [];
+  while (segments.length > 1) {
+    segments.pop();
+    const up = formatFormPath(segments);
+    if (getListElement(form, up)) return up;
+  }
+  return;
+}
+
+/** Where a server message lands; undefined when it is dropped. */
+function getMappedPath(
+  form: FormController,
+  name: string,
+  message: string,
+): string | undefined {
+  const path = getServerPath(form, name, message);
+  if (path === null) return undefined;
+  const container = getContainerPath(form, path);
+  if (container !== undefined) return container;
+  return isKnown(form, path) ? path : getUnmappedPath(form, path || name);
+}
+
 /** The messages by path; with `isMapped`, an unknown path goes to the form. */
 export function parseExternalErrors(
   form: FormController,
   input: unknown,
-  { sentValues, isMapped }: WarFormExternalOptions & { isMapped: boolean },
+  {
+    sentValues,
+    isMapped,
+    isOwn,
+  }: WarFormExternalOptions & { isMapped: boolean; isOwn?: boolean },
 ): Messages {
   const found: Messages = {};
   const entries = getEntries(input);
@@ -88,8 +144,10 @@ export function parseExternalErrors(
   for (const [name, one] of entries) {
     const result = getResult(one);
     if (!result) continue;
-    const path =
-      isMapped && !isKnown(form, name) ? getUnmappedPath(form, name) : name;
+    let path: string | undefined = name;
+    if (isMapped && !isOwn) path = getMappedPath(form, name, result.message);
+    else if (isMapped && !isKnown(form, name))
+      path = getUnmappedPath(form, name);
     if (path === undefined) continue;
     // Edited since it was sent: the answer is about a value no longer there.
     const isOld =
