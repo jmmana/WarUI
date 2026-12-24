@@ -3,7 +3,7 @@ import { instantToWall, resolveZone } from '@warlockcode/warui-core/datetime/zon
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { cleanDays } from './multi-selection.js';
 import { EMPTY_RANGE } from './range-selection.js';
-import { getMultiple } from './date-time-picker-multi-select.js';
+import { getMultiple, getSelectionMode } from './date-time-picker-multi-select.js';
 import { getMultiplePeriods, handlePeriodText } from './date-time-picker-periods.js';
 import { handleProblem, handleReportValidation } from './date-time-picker-validation.js';
 import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
@@ -28,7 +28,7 @@ export function syncRefresh(host: DateTimePickerHost): void {
 /** Executes formStateRestoreCallback for WarDateTimePicker. */
 export function handleFormStateRestoreCallback(host: DateTimePickerHost, state: unknown): void {
   if (typeof state !== 'string') return;
-  if (host.selection === 'range') {
+  if (getSelectionMode(host) === 'range') {
     const [start, end] = state.split('/');
     host.rangeValue = { start: start || null, end: end || null };
   } else host.value = state;
@@ -46,11 +46,11 @@ export function handleMarkDirty(host: DateTimePickerHost): void {
 export function handleFormResetCallback(host: DateTimePickerHost): void {
   host.model?.reset();
   host.editing = undefined;
-  if (host.selection === 'range')
+  if (getSelectionMode(host) === 'range')
     host.rangeValue = host.defaultRangeValue
       ? { ...host.defaultRangeValue }
       : { ...EMPTY_RANGE };
-  if (host.selection === 'multiple')
+  if (getSelectionMode(host) === 'multiple')
     host.selectedDates = cleanDays(host.defaultSelectedDates);
   host.anchorDay = undefined;
   host.rangeProblem = undefined;
@@ -196,7 +196,7 @@ function syncFormValidity(
 
 /** Returns the range value when the picker selects a range. */
 function getFormRange(host: DateTimePickerHost) {
-  return host.selection === 'range' ? (host.rangeValue ?? EMPTY_RANGE) : undefined;
+  return getSelectionMode(host) === 'range' ? (host.rangeValue ?? EMPTY_RANGE) : undefined;
 }
 
 /** Executes syncForm for WarDateTimePicker. */

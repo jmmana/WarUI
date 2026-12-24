@@ -9,11 +9,12 @@ import { annotationText, heatLevel } from './range-annotations.js';
 import { getPeriodOptions } from './date-time-picker-periods.js';
 import { handleSameUnit, handleUnitMode } from './date-time-picker-period-picking.js';
 import { formatTodayWall, getFormatOptions, handleNowWall } from './date-time-picker-formatting.js';
+import { isEndRefused } from './range-limits.js';
 import { handleRules } from './date-time-picker-constraints.js';
 import { handleRangePosition } from './date-time-picker-range-position.js';
 import { getAnnotated, handleHeatRange } from './date-time-picker-day-marks.js';
 import { handleCompareMarks } from './date-time-picker-compare-render.js';
-import { getMultiple } from './date-time-picker-multi-select.js';
+import { getMultiple, getSelectionMode } from './date-time-picker-multi-select.js';
 import { handleWeekendDays } from './date-time-picker-week-labels.js';
 import { handlePreviewLengthText } from './date-time-picker-range-preview.js';
 
@@ -58,17 +59,18 @@ export function computeCellStatus(host: DateTimePickerHost, view: ViewName, wall
       (view === 'day' && outside && !host.selectAdjacentDays),
     full:
       view === 'day' &&
-      getMultiple(host) &&
-      !selected &&
-      host.maxSelectionsBehavior !== 'replace-oldest' &&
-      host.maxSelections !== undefined &&
-      (host.selectedDates?.length ?? 0) >= host.maxSelections,
+      (isEndRefused(host, isoDay(wall)) ||
+        (getMultiple(host) &&
+          !selected &&
+          host.maxSelectionsBehavior !== 'replace-oldest' &&
+          host.maxSelections !== undefined &&
+          (host.selectedDates?.length ?? 0) >= host.maxSelections)),
     reason: found && {
       code: found.code,
       message: host.errorMessages?.[found.code] ?? found.message,
     },
     ranged:
-      view === 'day' && host.selection === 'range'
+      view === 'day' && getSelectionMode(host) === 'range'
         ? handleRangePosition(host, wall)
         : undefined,
   };
@@ -92,7 +94,7 @@ export function computeCellAnnotations(host: DateTimePickerHost, view: ViewName,
         : undefined,
     markers:
       view === 'day' &&
-      host.selection === 'range' &&
+      getSelectionMode(host) === 'range' &&
       (host.compareEnabled || host.ranges?.length)
         ? handleCompareMarks(host, isoDay(wall))
         : undefined,

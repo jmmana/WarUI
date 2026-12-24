@@ -3,7 +3,7 @@ import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { html } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { getShowsProblem } from './date-time-picker-validation.js';
-import { getMultiple } from './date-time-picker-multi-select.js';
+import { getMultiple, getSelectionMode } from './date-time-picker-multi-select.js';
 import { getMultiplePeriods, handlePeriodText } from './date-time-picker-periods.js';
 import { formatDay, formatMs } from './date-time-picker-formatting.js';
 import { handleRangeText } from './date-time-picker-range-values.js';
@@ -16,7 +16,7 @@ type PickerProblem = ReturnType<typeof import('./date-time-picker-validation.js'
 /** Tells whether the field shows the invalid state. */
 export function isFieldInvalid(host: DateTimePickerHost, problem: PickerProblem): boolean {
   const validity = host.model?.validity;
-  const ranged = host.selection === 'range';
+  const ranged = getSelectionMode(host) === 'range';
   return (
     host.invalid ||
     !!host.formError ||
@@ -41,7 +41,7 @@ export function getInputText(host: DateTimePickerHost): string {
             getMultiplePeriods(host) ? handlePeriodText(host, d) : formatDay(host, d),
           )
           .join(', ')
-      : host.selection === 'range'
+      : getSelectionMode(host) === 'range'
         ? handleRangeText(host)
         : (model?.invalid?.text ?? formatMs(host, model?.displayMs ?? null)))
   );
@@ -93,7 +93,7 @@ function renderTextInput(host: DateTimePickerHost, invalid: boolean, inputId: st
 
 /** Renders the range inputs, segments, native input or text input. */
 export function renderField(host: DateTimePickerHost, invalid: boolean, inputId: string, describedBy: string | undefined) {
-  if (host.selection === 'range' && host.rangeInputs) return renderRangeInputs(host);
+  if (getSelectionMode(host) === 'range' && host.rangeInputs) return renderRangeInputs(host);
   if (getSegmented(host)) return renderSegments(host, invalid, describedBy);
   if (getNative(host)) return renderNativeInput(host, invalid, inputId);
   return renderTextInput(host, invalid, inputId, describedBy);
@@ -109,7 +109,7 @@ export function canShowClear(host: DateTimePickerHost): boolean {
     (host.clearButtonVisibility === 'always' ||
       (getMultiple(host)
         ? !!host.selectedDates?.length
-        : host.selection === 'range'
+        : getSelectionMode(host) === 'range'
           ? !!host.rangeValue?.start
           : !model.isEmpty))
   );

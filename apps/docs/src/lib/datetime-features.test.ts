@@ -566,8 +566,9 @@ const checks: Record<string, (c: Ctx) => Promise<void> | void> = {
     expect(c.focused()).toBe('2024-03-23');
   },
   'DATE-A15-F20': async (c) => {
-    await c.button('Check conflicts');
-    expect(c.log()).toContain('"chord":"t"');
+    await c.button('Check bindings');
+    for (const type of ['duplicate', 'reserved', 'essential-removed'])
+      expect(c.log()).toContain(`"type":"${type}"`);
   },
   'DATE-A15-F21': (c) => {
     expect(c.$('[part=shortcuts]').textContent).toContain('Shift+PageUp');

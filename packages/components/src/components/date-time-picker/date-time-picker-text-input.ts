@@ -9,7 +9,7 @@ import { handleEnsureEditor, syncEditor } from './date-time-picker-segment-edito
 import { applyText, handleTriggers } from './date-time-picker-wall-time.js';
 import { parseText } from './date-time-picker-text-parsing.js';
 import { handleMarkDirty, syncRefresh } from './date-time-picker-form-state.js';
-import { getMultiple } from './date-time-picker-multi-select.js';
+import { getMultiple, getSelectionMode } from './date-time-picker-multi-select.js';
 import { handleCommitRangeText } from './date-time-picker-range-values.js';
 import { formatMs } from './date-time-picker-formatting.js';
 import { handleWriteDates } from './date-time-picker-day-selection.js';
@@ -87,7 +87,7 @@ export function handleInput(host: DateTimePickerHost, event: Event): void {
   // Half-composed IME text is not a date yet.
   if ((event as InputEvent).isComposing) return;
   const deleting = (event as InputEvent).inputType?.startsWith('delete');
-  if (host.mask && !deleting && host.selection !== 'range')
+  if (host.mask && !deleting && getSelectionMode(host) !== 'range')
     field.value = maskDate(field.value, host.effectiveFormat);
   const text = field.value;
   host.editing = text;
@@ -118,7 +118,7 @@ function handleEditorModeKey(host: DateTimePickerHost, event: KeyboardEvent): bo
 
 /** Undoes or redoes the range with Ctrl or Cmd plus Z or Y. */
 function handleRangeUndoKey(host: DateTimePickerHost, event: KeyboardEvent): boolean {
-  if (host.selection !== 'range' || host.locked || !(event.ctrlKey || event.metaKey))
+  if (getSelectionMode(host) !== 'range' || host.locked || !(event.ctrlKey || event.metaKey))
     return false;
   const k = event.key.toLowerCase();
   const done =
@@ -178,7 +178,7 @@ export function handleKeydown(host: DateTimePickerHost, event: KeyboardEvent): v
   const editable = !host.locked && host.inputEditable && host.allowTyping;
   if (handleOpenPopupKey(host, event, editable)) return;
   if (host.locked || !editable || getMultiple(host)) return;
-  if (host.selection === 'range') return handleRangeTextKey(host, event);
+  if (getSelectionMode(host) === 'range') return handleRangeTextKey(host, event);
   if (event.key === 'Enter') handleCommitTextKey(host, model);
   else if (event.key === 'Escape' && host.escapeReverts) handleRevertEdits(host);
 }
@@ -186,7 +186,7 @@ export function handleKeydown(host: DateTimePickerHost, event: KeyboardEvent): v
 /** Handles onBlur callback for WarDateTimePicker. */
 export function handleBlurValue(host: DateTimePickerHost): void {
   if (getMultiple(host)) return;
-  if (host.selection === 'range') {
+  if (getSelectionMode(host) === 'range') {
     if (host.editing !== undefined) handleCommitRangeText(host, host.editing);
     return;
   }
@@ -220,7 +220,7 @@ export function handleInputClick(host: DateTimePickerHost): void {
 /** Handles onClear callback for WarDateTimePicker. */
 export function handleClearValue(host: DateTimePickerHost): void {
   handleMarkDirty(host);
-  if (host.selection === 'range') {
+  if (getSelectionMode(host) === 'range') {
     host.editing = undefined;
     host.applyRange(EMPTY_RANGE);
   }

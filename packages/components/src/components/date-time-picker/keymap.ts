@@ -24,13 +24,20 @@ export const DATE_KEYMAP = {
 
 export type WarDateTimePickerCommand = keyof typeof DATE_KEYMAP;
 export type WarDateTimePickerKeyBindings = Partial<
-  Record<WarDateTimePickerCommand, readonly string[]>
+  Record<WarDateTimePickerCommand, readonly string[] | null>
 >;
 
+/** The default commands with the overrides on top. */
 export function resolveKeymap(
   overrides: WarDateTimePickerKeyBindings = {},
 ): Record<WarDateTimePickerCommand, readonly string[]> {
-  return { ...DATE_KEYMAP, ...overrides };
+  const merged: Record<string, readonly string[] | null> = {
+    ...DATE_KEYMAP,
+    ...overrides,
+  };
+  // `null` removes a command, as an empty list does.
+  for (const name of Object.keys(merged)) merged[name] ??= [];
+  return merged as Record<WarDateTimePickerCommand, readonly string[]>;
 }
 
 /** Chords bound to more than one command. */

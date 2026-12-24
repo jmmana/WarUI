@@ -74,11 +74,13 @@ export const keyboardDemos: Record<string, Feature> = {
     props: { inputMode: 'segments' },
   },
   'DATE-A15-F15': {
-    title: 'Segment wrap or clamp',
-    behaviour: 'December plus one stays December because wrapping is off.',
+    title: 'Segment wrap, carry or clamp',
+    behaviour:
+      'At its limit a segment wraps (December gives January), carries into the next unit or stays (clamp, set here). Shift with an arrow adds 10 years.',
     props: {
       inputMode: 'segments',
-      segmentWrap: 'clamp',
+      segmentOverflow: 'clamp',
+      segmentLargeStep: { year: 10, month: 3, day: 7 },
       defaultValue: '2024-12-15',
     },
   },
@@ -111,14 +113,15 @@ export const keyboardDemos: Record<string, Feature> = {
   },
   'DATE-A15-F20': {
     title: 'Keymap conflict detection',
-    behaviour: 'Binding t to two commands is reported by getKeyConflicts().',
-    props: { keyBindings: { nextDay: ['t'] } },
+    behaviour:
+      'validateKeyBindings() lists duplicate, reserved, essential-removed and malformed bindings; the first command in catalogue order keeps a duplicated key.',
+    props: { keyBindings: { today: ['Enter'], clear: ['Tab'], nextDay: [] } },
     setup: (h) => {
-      h.button('Check conflicts', () =>
-        h.log(JSON.stringify(h.el.getKeyConflicts())),
+      h.button('Check bindings', () =>
+        h.log(JSON.stringify(h.el.validateKeyBindings())),
       );
     },
-    script: 'picker.getKeyConflicts();',
+    script: 'picker.validateKeyBindings();',
   },
   'DATE-A15-F21': {
     title: 'Shortcut reference',
@@ -142,15 +145,19 @@ export const keyboardDemos: Record<string, Feature> = {
   },
   'DATE-A15-F24': {
     title: 'Cancelable keyboard command events',
-    behaviour: `${grid}The listener vetoes month paging, so PageDown does nothing.`,
+    behaviour: `${grid}onKeyCommand cancels month paging forward, so PageDown does nothing, and sends a Saturday to Monday.`,
     setup: (h) => {
-      h.el.addEventListener('war-keyboard-command', (event) => {
-        const { command } = (event as CustomEvent<{ command: string }>).detail;
-        if (command === 'nextMonth') event.preventDefault();
-      });
+      h.el.onKeyCommand = (event) => {
+        h.log(`${event.command}: ${event.fromDate} to ${event.toDate}`);
+        if (event.command === 'nextMonth') event.preventDefault();
+        const day = new Date(`${event.toDate}T12:00:00Z`);
+        if (day.getUTCDay() !== 6) return;
+        day.setUTCDate(day.getUTCDate() + 2);
+        event.setTarget(day.toISOString().slice(0, 10));
+      };
     },
     script:
-      "picker.addEventListener('war-keyboard-command', (e) => e.detail.command === 'nextMonth' && e.preventDefault());",
+      "picker.onKeyCommand = (e) => e.command === 'nextMonth' && e.preventDefault();",
   },
   'DATE-A15-F25': {
     title: 'Inline calendar keyboard model',

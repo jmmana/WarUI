@@ -183,7 +183,7 @@ test('A05-F10 disabled dates in range', async () => {
   await c.tap(c.day('2024-03-12'));
   await c.tap(c.day('2024-03-16'));
   expect(c.log()).toContain('range-invalid');
-  await c.button('Allow disabled in range');
+  await c.button('Policy allow');
   await c.tap(c.day('2024-03-12'));
   await c.tap(c.day('2024-03-16'));
   expect(c.range()).toBe('2024-03-12..2024-03-16');

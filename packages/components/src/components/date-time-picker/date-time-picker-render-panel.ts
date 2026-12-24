@@ -1,3 +1,4 @@
+import { getSelectionMode } from './date-time-picker-multi-select.js';
 import { formatTokens, monthNames } from '@warlockcode/warui-core/datetime/format';
 import { partsToWall, wallParts } from '@warlockcode/warui-core/datetime/zone';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
@@ -84,7 +85,7 @@ function renderPanelTabs(host: DateTimePickerHost, both: boolean) {
 function renderPanelBody(host: DateTimePickerHost, hasDate: boolean, hasTime: boolean, both: boolean) {
   const layout = host.datetimeLayout;
   // A time range has its own two fields: no panel for one time beside them.
-  if (hasTime && host.selection === 'range' && host.showRangeTime && (host.mode === 'time' || host.endpointTabs))
+  if (hasTime && getSelectionMode(host) === 'range' && host.showRangeTime && (host.mode === 'time' || host.endpointTabs))
     hasTime = false;
   return html`<div class="body" data-time-position=${host.timePanelPosition}>
     ${
@@ -111,7 +112,7 @@ function renderPanelBody(host: DateTimePickerHost, hasDate: boolean, hasTime: bo
 
 /** Renders the range error, footer template, reason and confirm footer. */
 function renderPanelFooter(host: DateTimePickerHost) {
-  const error = host.selection === 'range' ? host.getRangeError() : undefined;
+  const error = getSelectionMode(host) === 'range' ? host.getRangeError() : undefined;
   return html`${error ? html`<div part="range-error" role="alert">${error}</div>` : nothing}
     ${host.footerTemplate ? html`<div part="footer-template">${host.footerTemplate()}</div>` : nothing}
     ${

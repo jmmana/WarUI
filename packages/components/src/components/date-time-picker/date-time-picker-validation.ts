@@ -1,3 +1,4 @@
+import { getLengthMessage } from './range-limits.js';
 import { summarizeValidity } from './api.js';
 import type { ValidationResult } from './api.js';
 import { timeProblem } from './constraints.js';
@@ -11,7 +12,7 @@ import { syncForm } from './date-time-picker-form-state.js';
 import { handlePatternText } from './date-time-picker-text-parsing.js';
 import { handleSelectedWall } from './date-time-picker-formatting.js';
 import { handleSelectedDay } from './date-time-picker-day-selection.js';
-import { getMultiple } from './date-time-picker-multi-select.js';
+import { getMultiple, getSelectionMode } from './date-time-picker-multi-select.js';
 import { handleRangeRules } from './date-time-picker-range-validation.js';
 import { handleRules } from './date-time-picker-constraints.js';
 import { handleLinkedStart } from './date-time-picker-linked-ranges.js';
@@ -81,10 +82,8 @@ function resolveMultipleProblem(host: DateTimePickerHost, days: readonly string[
 
 /** Builds the message for a range length or availability violation. */
 function getRangeViolationMessage(host: DateTimePickerHost, violation: string): string {
-  if (violation === 'min-length')
-    return `Choose at least ${host.minRangeLength} ${host.rangeUnit ?? 'days'}.`;
-  if (violation === 'max-length')
-    return `Choose at most ${host.maxRangeLength} ${host.rangeUnit ?? 'days'}.`;
+  const length = getLengthMessage(host, violation);
+  if (length) return length;
   if (violation === 'disabled-inside')
     return 'The range includes unavailable dates.';
   return 'Choose both dates of the range.';
@@ -138,7 +137,7 @@ function resolveSelectionProblem(host: DateTimePickerHost): { day: string | null
     const problem = resolveMultipleProblem(host, days);
     if (problem) return { day, problem };
   }
-  if (host.selection === 'range') {
+  if (getSelectionMode(host) === 'range') {
     const range = host.rangeValue ?? EMPTY_RANGE;
     day = range.start;
     const problem = resolveRangeProblem(host, range);
@@ -159,7 +158,7 @@ export function handleFindProblem(host: DateTimePickerHost): Problem {
       wall === undefined ? undefined : dayProblem(wall, handleRules(host));
     if (found) return { reason: found.code, message: found.message };
   }
-  if (host.selection === 'range') {
+  if (getSelectionMode(host) === 'range') {
     const { start, end } = host.rangeValue ?? EMPTY_RANGE;
     const message =
       start && end ? host.rangeValidator?.({ start, end }) : undefined;

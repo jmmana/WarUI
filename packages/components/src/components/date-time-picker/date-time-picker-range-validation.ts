@@ -1,3 +1,5 @@
+import { getSelectionMode } from './date-time-picker-multi-select.js';
+import { getRangeLimits, isDisabledInsideAllowed } from './range-limits.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { DAY_MS, dayProblem, dayWall, isoDay } from './day-rules.js';
 import { DEFAULT_VIOLATION_MESSAGES, resolveRelativeBound, spanDays } from './range-bounds.js';
@@ -48,11 +50,12 @@ export function getRangeError(host: DateTimePickerHost): string | undefined {
 
 /** Executes rangeRules for WarDateTimePicker. */
 export function handleRangeRules(host: DateTimePickerHost): RangeRules {
+  const limits = getRangeLimits(host);
   return {
-    minLength: host.spanExcludesDisabled ? undefined : host.minRangeLength,
-    maxLength: host.spanExcludesDisabled ? undefined : host.maxRangeLength,
-    unit: host.rangeUnit ?? 'days',
-    allowDisabledInside: !host.contiguousOnly && (host.allowDisabledInRange ?? false),
+    minLength: host.spanExcludesDisabled ? undefined : limits.minLength,
+    maxLength: host.spanExcludesDisabled ? undefined : limits.maxLength,
+    unit: limits.unit,
+    allowDisabledInside: isDisabledInsideAllowed(host),
     blocked: (wall) =>
       host.blocked(wall, wall + DAY_MS - 1) ||
       dayProblem(wall, handleRules(host)) !== undefined,
@@ -62,7 +65,7 @@ export function handleRangeRules(host: DateTimePickerHost): RangeRules {
 /** Executes settleIncompleteRange for WarDateTimePicker. */
 export function handleSettleIncompleteRange(host: DateTimePickerHost): void {
   const r = host.rangeValue;
-  if (host.selection !== 'range' || !host.incompleteOnClose || !r) return;
+  if (getSelectionMode(host) !== 'range' || !host.incompleteOnClose || !r) return;
   if (r.start && r.end) host.lastFullRange = { ...r };
   if (!r.start || r.end) return;
   if (host.incompleteOnClose === 'single-day')

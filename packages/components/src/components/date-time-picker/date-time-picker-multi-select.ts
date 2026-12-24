@@ -4,10 +4,17 @@ import { cleanDays } from './multi-selection.js';
 import { getMultiplePeriods, handlePeriodText } from './date-time-picker-periods.js';
 import { handleWriteDates } from './date-time-picker-day-selection.js';
 
+/** `selection` as the picker acts on it: `periodMultiple` wins on the grids of periods. */
+export function getSelectionMode(host: DateTimePickerHost): DateTimePickerHost['selection'] {
+  return host.periodMultiple && ['week', 'month', 'quarter', 'year'].includes(host.mode)
+    ? 'multiple'
+    : host.selection;
+}
+
 /** Computes multiple for WarDateTimePicker. */
 export function getMultiple(host: DateTimePickerHost): boolean {
   return (
-    host.selection === 'multiple' &&
+    getSelectionMode(host) === 'multiple' &&
     ['date', 'week', 'month', 'quarter', 'year'].includes(host.mode)
   );
 }

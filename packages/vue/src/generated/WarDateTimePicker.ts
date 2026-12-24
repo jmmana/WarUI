@@ -18,7 +18,9 @@ import type {
   WarDateTimePickerIncompleteOnClose,
   WarDateTimePickerIndicator,
   WarDateTimePickerIndicatorCategory,
+  WarDateTimePickerKeyBindingIssue,
   WarDateTimePickerKeyBindings,
+  WarDateTimePickerKeyCommandEvent,
   WarDateTimePickerMessages,
   WarDateTimePickerNamedRange,
   WarDateTimePickerOffsetLabelFormat,
@@ -66,6 +68,18 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  minRangeDays?: number | undefined;
+  maxRangeDays?: number | undefined;
+  rangeInclusive?: boolean | undefined;
+  rangeDisabledPolicy?: 'allow' | 'block' | 'truncate' | undefined;
+  periodMultiple?: boolean | undefined;
+  segmentOverflow?: 'wrap' | 'carry' | 'clamp' | undefined;
+  segmentLargeStep?: number | Partial<Record<string, number>> | undefined;
+  platform?: 'mac' | 'windows' | 'linux' | undefined;
+  onKeyCommand?:
+    ((event: WarDateTimePickerKeyCommandEvent) => void) | undefined;
+  onKeyBindingWarning?:
+    ((issue: WarDateTimePickerKeyBindingIssue) => void) | undefined;
   defaultSelectedDates?: string[] | undefined;
   selectionOrder?: 'chronological' | 'pick-order' | undefined;
   maxSelections?: number | undefined;
@@ -775,6 +789,38 @@ export const WarDateTimePicker = defineComponent({
   name: 'WarDateTimePicker',
   inheritAttrs: false,
   props: {
+    minRangeDays: { type: null as unknown as PropType<number | undefined> },
+    maxRangeDays: { type: null as unknown as PropType<number | undefined> },
+    rangeInclusive: { type: null as unknown as PropType<boolean | undefined> },
+    rangeDisabledPolicy: {
+      type: null as unknown as PropType<
+        'allow' | 'block' | 'truncate' | undefined
+      >,
+    },
+    periodMultiple: { type: null as unknown as PropType<boolean | undefined> },
+    segmentOverflow: {
+      type: null as unknown as PropType<'wrap' | 'carry' | 'clamp' | undefined>,
+    },
+    segmentLargeStep: {
+      type: null as unknown as PropType<
+        number | Partial<Record<string, number>> | undefined
+      >,
+    },
+    platform: {
+      type: null as unknown as PropType<
+        'mac' | 'windows' | 'linux' | undefined
+      >,
+    },
+    onKeyCommand: {
+      type: null as unknown as PropType<
+        ((event: WarDateTimePickerKeyCommandEvent) => void) | undefined
+      >,
+    },
+    onKeyBindingWarning: {
+      type: null as unknown as PropType<
+        ((issue: WarDateTimePickerKeyBindingIssue) => void) | undefined
+      >,
+    },
     defaultSelectedDates: {
       type: null as unknown as PropType<string[] | undefined>,
     },
@@ -2404,6 +2450,16 @@ export const WarDateTimePicker = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        syncProp(node, 'minRangeDays', props.minRangeDays);
+        syncProp(node, 'maxRangeDays', props.maxRangeDays);
+        syncProp(node, 'rangeInclusive', props.rangeInclusive);
+        syncProp(node, 'rangeDisabledPolicy', props.rangeDisabledPolicy);
+        syncProp(node, 'periodMultiple', props.periodMultiple);
+        syncProp(node, 'segmentOverflow', props.segmentOverflow);
+        syncProp(node, 'segmentLargeStep', props.segmentLargeStep);
+        syncProp(node, 'platform', props.platform);
+        syncProp(node, 'onKeyCommand', props.onKeyCommand);
+        syncProp(node, 'onKeyBindingWarning', props.onKeyBindingWarning);
         syncProp(node, 'defaultSelectedDates', props.defaultSelectedDates);
         syncProp(node, 'selectionOrder', props.selectionOrder);
         syncProp(node, 'maxSelections', props.maxSelections);
