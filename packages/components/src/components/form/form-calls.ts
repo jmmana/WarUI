@@ -216,7 +216,9 @@ function createExternalCalls(form: FormController) {
     },
     clearExternalErrors: (paths?: string | readonly string[]) => {
       const { external } = checks.store;
-      for (const name of [paths ?? Object.keys(external)].flat() as string[])
+      for (const name of [paths ?? Object.keys(external)].flat<
+        unknown[]
+      >() as string[])
         delete external[parseCanonicalPath(name) ?? name];
       checks.paint();
       form.syncState();

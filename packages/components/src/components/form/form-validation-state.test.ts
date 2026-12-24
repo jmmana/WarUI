@@ -87,8 +87,8 @@ describe('war-form validation state', () => {
     const count = seen.length;
     await emitSubmit();
     expect(seen).toHaveLength(count);
-    form.setValue('a', 'x');
-    form.setValue('b', 'y');
+    await form.setValue('a', 'x');
+    await form.setValue('b', 'y');
     await updateSettled();
     expect(seen).toHaveLength(count + 1);
   });

@@ -75,7 +75,7 @@ export function getRepeatedPaths(
         : '';
   const seen = new Set<string>();
   return rows.flatMap((row, index) => {
-    const value = field ? getFormPathValue(row, field) : row;
+    const value: unknown = field ? getFormPathValue(row, field) : row;
     if (value === undefined || value === null || value === '') return [];
     const text = JSON.stringify(value);
     const path = `${list}[${index}]${field ? `.${field}` : ''}`;

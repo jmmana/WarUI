@@ -56,7 +56,7 @@ describe('war-form conditional rules', () => {
 
   it('follows a value written by code', async () => {
     const form = await mount(required);
-    form.setValue('account', 'business');
+    await form.setValue('account', 'business');
     const vat = form.querySelector('#vat')!;
     expect(vat.getAttribute('aria-required')).toBe('true');
   });

@@ -85,7 +85,7 @@ describe('war-form external errors', () => {
   });
 
   it('drops an answer about a value edited since it was sent', async () => {
-    let answer = (_: unknown) => {};
+    let answer: (value: unknown) => void = () => {};
     const form = await createMounted(
       {
         onSubmit: () => new Promise((done) => (answer = done)),

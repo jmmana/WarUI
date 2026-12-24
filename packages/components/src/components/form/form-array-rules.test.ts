@@ -86,8 +86,11 @@ describe('war-form rows', () => {
     const wrong = getErrors(form)['guests[1].email']!;
     expect(
       seen.mock.calls
-        .map(([event]) => (event as CustomEvent).detail)
-        .find((detail) => detail.path === 'guests[1].email').itemKey,
+        .map(
+          ([event]) =>
+            (event as CustomEvent<{ path: string; itemKey?: string }>).detail,
+        )
+        .find((detail) => detail.path === 'guests[1].email')!.itemKey,
     ).toBe('b');
     await form.fieldArray('guests').move(1, 0);
     const moved = wrong.map((text) => text.replace('Guest 2', 'Guest 1'));
@@ -103,7 +106,7 @@ describe('war-form rows', () => {
     const form = await mount();
     await emitSubmit();
     const wrong = getErrors(form)['guests[1].email']!;
-    form.setValue('guests', [guests[1], guests[0], guests[2]], {
+    await form.setValue('guests', [guests[1], guests[0], guests[2]], {
       validate: false,
     });
     expect(getErrors(form)['guests[0].email']).toEqual(wrong);
@@ -141,8 +144,8 @@ describe('war-form rows', () => {
     renderRows(form);
     await updateSettled();
     expect(getErrors(form)['guests']).toEqual(['Add at least 1 items.']);
-    form.setValue('guests', [{ id: 'x' }, { id: 'x' }]);
-    form.setValue('guests', [{ id: 'x' }, { id: 'x' }, { id: 'y' }]);
+    await form.setValue('guests', [{ id: 'x' }, { id: 'x' }]);
+    await form.setValue('guests', [{ id: 'x' }, { id: 'x' }, { id: 'y' }]);
     expect(warn.mock.calls.flat().join(' ')).toContain('unique "id"');
   });
 });

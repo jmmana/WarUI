@@ -94,11 +94,9 @@ export function createCheckCalls(form: FormController) {
         names === undefined
           ? undefined
           : new Set(
-              [names]
-                .flat()
-                .map((name) => parseCanonicalPath(name as string) ?? name),
+              [names].flat().map((name) => parseCanonicalPath(name) ?? name),
             );
-      handleValidationReset(form, paths as Set<string> | undefined);
+      handleValidationReset(form, paths);
       return getSummary(form);
     },
     markAllTouched: () => {
