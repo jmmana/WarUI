@@ -222,3 +222,41 @@ describe('DATE-A15-F22 a range from the keyboard', () => {
     expect(gap).toBe(2 * 86_400_000);
   });
 });
+
+describe('DATE-A15 an inner layer of the popup takes Escape first', () => {
+  const open = async (props: Record<string, unknown>) => {
+    const el = await create({ display: 'popup', ...props });
+    el.show();
+    await vi.waitFor(() => expect(getTabStop(el)).not.toBeNull());
+    getTabStop(el).focus();
+    return el;
+  };
+
+  it('keeps the popup while typed letters are forgotten', async () => {
+    const el = await open({ typeToJump: true });
+    await type(el, 'j');
+    await press(el, getTabStop(el), 'Escape');
+    expect(el.open).toBe(true);
+    await press(el, getTabStop(el), 'Escape');
+    expect(el.open).toBe(false);
+  });
+
+  it('keeps the popup while the shortcut help closes', async () => {
+    const el = await open({ shortcutHelp: true });
+    await press(el, getTabStop(el), '?');
+    const help =
+      el.shadowRoot!.querySelector<HTMLDetailsElement>('[part=shortcuts]')!;
+    const summary = help.querySelector('summary')!;
+    summary.focus();
+    await press(el, summary, 'Escape');
+    expect([help.open, el.open]).toEqual([false, true]);
+  });
+
+  it('keeps the popup while a layered range drops its start', async () => {
+    const el = await open({ selection: 'range', escapeBehavior: 'layered' });
+    await press(el, getTabStop(el), 'Enter');
+    getTabStop(el).focus();
+    await press(el, getTabStop(el), 'Escape');
+    expect(el.open).toBe(true);
+  });
+});

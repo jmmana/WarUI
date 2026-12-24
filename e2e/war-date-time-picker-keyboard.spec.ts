@@ -91,3 +91,27 @@ test('? opens the shortcut help and Escape closes only the help', async ({
   await expect(help).not.toHaveAttribute('open', '');
   await expect(tabStop(page)).toBeFocused();
 });
+
+test('in a dialog, apg keeps the first Escape to the picker', async ({
+  page,
+}) => {
+  await mount(page, { display: 'popup', keyboardPattern: 'apg' });
+  await page.evaluate(() => {
+    const dialog = document.createElement('dialog');
+    dialog.append(document.querySelector('war-date-time-picker')!);
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+  const dialog = page.locator('dialog');
+  await picker(page).locator('input[part=input]').focus();
+  await page.keyboard.press('Alt+ArrowDown');
+  await expect(tabStop(page)).toBeFocused();
+  await page.keyboard.press('Control+ArrowUp');
+  await page.keyboard.press('Escape');
+  await expect(tabStop(page)).toHaveAttribute('data-day', /2024-/);
+  await page.keyboard.press('Escape');
+  await expect(tabStop(page)).toBeHidden();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+});
