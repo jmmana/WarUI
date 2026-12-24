@@ -210,4 +210,18 @@ describe('submit lifecycle examples', () => {
     await wait(100);
     expect(getPanel(target)).toMatchObject({ values: { name }, isDirty });
   });
+
+  it.each([
+    ['ignore', ['Coffee 1'], 4],
+    ['queueLatest', ['Coffee 1', 'Coffee 5'], 3],
+    ['allow', [1, 2, 3, 4, 5].map((shot) => `Coffee ${shot}`), 0],
+  ])('F06 %s: five submits in 200 ms', async (strategy, requests, dropped) => {
+    const { target } = await render('FORM-A12-F06', { strategy, latency: 0.5 });
+    await press(target, 'Rapid fire');
+    await wait(1300);
+    const panel = getPanel(target);
+    expect(panel.requests).toEqual(requests);
+    expect(panel.ignored).toHaveLength(dropped);
+    expect(panel.acceptedSubmitCount).toBe(requests.length);
+  });
 });

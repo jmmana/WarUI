@@ -85,6 +85,7 @@ export function createFormState(
       isLoadingInitial: form.extras.initial.isLoading,
       hasInitialError: form.extras.initial.isFailed,
       submitCount: submission.submitCount,
+      acceptedSubmitCount: submission.acceptedSubmitCount,
       ...submission.record.getFields(),
       errorCount: Object.keys(errors).length,
     },

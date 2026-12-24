@@ -1,5 +1,6 @@
 /** `onBeforeSubmit`: asked before the checks, it can call a submit off. */
 import type { FormController } from './form-controller.js';
+import { getValueIdentity } from './form-identity.js';
 import { getPayload, handleSubmitRequest } from './form-submit-payload.js';
 import type { FormSubmission } from './form-submit.js';
 import { handleIsolated } from './form-subscriptions.js';
@@ -14,6 +15,34 @@ export function setStopped(event: Event): void {
 export function isConfirmed({ host, checks, text }: FormController): boolean {
   if (!host.confirmWarnings || !checks.notes.hasWarnings) return true;
   return !!host.ownerDocument.defaultView?.confirm(text('formConfirmWarnings'));
+}
+
+/**
+ * The answer of the checks. A value changed meanwhile is checked again, so
+ * what is sent was checked. `submitTimeoutMs` covers the whole wait: from
+ * then on every async check of this submit counts as late.
+ */
+export async function getCheckedResult(
+  form: FormController,
+  first: Promise<boolean>,
+): Promise<boolean> {
+  const { checks, host } = form;
+  const limit = host.submitTimeoutMs;
+  const timer = limit
+    ? setTimeout(() => checks.remote.expire(), limit)
+    : undefined;
+  const read = () => getValueIdentity(form.values.current);
+  let seen = read();
+  let isValid = await first;
+  const isChanged = () => seen === undefined || read() !== seen;
+  for (let turn = 0; !isValid && turn < 3 && isChanged(); turn++) {
+    if (Object.keys(checks.errors).length) break;
+    seen = read();
+    isValid = await checks.run();
+  }
+  clearTimeout(timer);
+  checks.remote.isLate = false;
+  return isValid;
 }
 
 const isThenable = (value: unknown): value is PromiseLike<unknown> =>

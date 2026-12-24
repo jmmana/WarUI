@@ -144,6 +144,8 @@ type NativeElement = HTMLElement & {
   emptyDirtySubmit?: 'send' | 'skip' | undefined;
   validateForIntent?: (intent: string | undefined) => boolean | undefined;
   pendingOnSubmitterOnly?: boolean | undefined;
+  duplicateSubmitStrategy?: 'ignore' | 'queueLatest' | 'allow' | undefined;
+  onSubmitIgnored?: (values: WarFormValues) => void | undefined;
   afterSuccess?: 'keep' | 'reset' | 'clear' | 'reinitialize' | undefined;
   reinitializeFrom?: (
     result: unknown,
@@ -255,6 +257,8 @@ export interface WarFormProps extends Omit<
   | 'emptyDirtySubmit'
   | 'validateForIntent'
   | 'pendingOnSubmitterOnly'
+  | 'duplicateSubmitStrategy'
+  | 'onSubmitIgnored'
   | 'afterSuccess'
   | 'reinitializeFrom'
   | 'submitTimeoutMs'
@@ -396,6 +400,8 @@ export interface WarFormProps extends Omit<
   emptyDirtySubmit?: 'send' | 'skip' | undefined;
   validateForIntent?: (intent: string | undefined) => boolean | undefined;
   pendingOnSubmitterOnly?: boolean | undefined;
+  duplicateSubmitStrategy?: 'ignore' | 'queueLatest' | 'allow' | undefined;
+  onSubmitIgnored?: (values: WarFormValues) => void | undefined;
   afterSuccess?: 'keep' | 'reset' | 'clear' | 'reinitialize' | undefined;
   reinitializeFrom?: (
     result: unknown,
@@ -531,6 +537,8 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     emptyDirtySubmit,
     validateForIntent,
     pendingOnSubmitterOnly,
+    duplicateSubmitStrategy,
+    onSubmitIgnored,
     afterSuccess,
     reinitializeFrom,
     submitTimeoutMs,
@@ -654,6 +662,8 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     syncProp(node, 'emptyDirtySubmit', emptyDirtySubmit);
     syncProp(node, 'validateForIntent', validateForIntent);
     syncProp(node, 'pendingOnSubmitterOnly', pendingOnSubmitterOnly);
+    syncProp(node, 'duplicateSubmitStrategy', duplicateSubmitStrategy);
+    syncProp(node, 'onSubmitIgnored', onSubmitIgnored);
     syncProp(node, 'afterSuccess', afterSuccess);
     syncProp(node, 'reinitializeFrom', reinitializeFrom);
     syncProp(node, 'submitTimeoutMs', submitTimeoutMs);

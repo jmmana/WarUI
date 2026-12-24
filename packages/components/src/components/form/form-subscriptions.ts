@@ -27,6 +27,7 @@ const TOPICS: Readonly<
     'submitCount',
     'submitStatus',
     'submitSucceeded',
+    'acceptedSubmitCount',
   ],
 };
 

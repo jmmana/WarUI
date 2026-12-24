@@ -200,6 +200,8 @@ export interface WarFormModelState {
   /** The function in `initialValues` failed. */
   readonly hasInitialError: boolean;
   readonly submitCount: number;
+  /** The attempts that passed and were sent. */
+  readonly acceptedSubmitCount?: number;
   /** `idle` until a handler runs. Until the form code is here these are absent. */
   readonly submitStatus?: WarFormSubmitStatus;
   readonly submitErrorKind?: WarFormSubmitErrorKind;

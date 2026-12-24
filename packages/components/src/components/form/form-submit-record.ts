@@ -19,6 +19,8 @@ export class SubmitRecord {
   #result: unknown;
   #error: unknown;
   #attempt = 0;
+  /** The attempt of the last handler that started. */
+  #latest = 0;
 
   /** The submit keys of `formState`. */
   getFields() {
@@ -47,11 +49,12 @@ export class SubmitRecord {
   start(): (outcome: SubmitOutcome) => boolean {
     this.clear();
     this.status = 'pending';
-    const attempt = this.#attempt;
+    const attempt = (this.#latest = this.#attempt);
     return (outcome) => {
       // Cleared meanwhile, by `reset()`: the answer is not reported.
       if (attempt !== this.#attempt) {
-        this.status = 'idle';
+        // A later handler owns the record; else `reset()` came.
+        if (attempt === this.#latest) this.status = 'idle';
         return false;
       }
       this.status = outcome.status;
