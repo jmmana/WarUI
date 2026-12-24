@@ -60,7 +60,7 @@ export function renderGroupRows(host: DataViewHost): WarDataViewTemplateResult {
           </button>
           ${
             group.aggregates
-              ? html`<span data-part="aggregates"
+              ? html`<span part="aggregates" data-part="aggregates"
                   >${Object.entries(group.aggregates)
                     .map(([name, value]) => `${name}: ${value}`)
                     .join(', ')}</span

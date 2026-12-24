@@ -1,6 +1,6 @@
 // The structural parts are in the DOM in their states (DATA-A14-F09).
 import { html } from 'lit';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import './full.js';
 import type { WarDataView } from './war-data-view.js';
 
@@ -62,5 +62,36 @@ describe('data-view parts', () => {
     });
     expect(count(loading, 'skeletons')).toBe(1);
     expect(count(loading, 'skeleton')).toBeGreaterThan(0);
+  });
+
+  it('keeps the static names when a theme works on the parts', async () => {
+    const view = await mount({
+      data: rows,
+      layout: 'table',
+      rowColumns: columns,
+      theme: {
+        partClassNames: { row: 'my-row', cell: 'my-cell', 'header-cell': 'my-head' },
+        partStyles: { row: 'color:red' },
+      },
+    });
+    const root = view.shadowRoot!;
+    await vi.waitFor(() => expect(root.querySelector('.my-head')).not.toBeNull());
+    const read = (): string[] =>
+      [...root.querySelectorAll('[role="columnheader"], [role="gridcell"], [data-war-row]')].map(
+        (node) =>
+          `${node.getAttribute('part')}/${node.getAttribute('data-part')}/${node.className}`,
+      );
+    const first = read();
+    expect(new Set(first)).toEqual(
+      new Set(['header-cell/header-cell/my-head', 'row/row/my-row', 'cell/cell/my-cell']),
+    );
+    view.theme = { ...view.theme };
+    view.data = [...rows];
+    await view.updateComplete;
+    await new Promise((done) => setTimeout(done, 40));
+    expect(read()).toEqual(first);
+    expect(root.querySelector('style[data-war-part-styles]')!.textContent).toContain(
+      "[part~='row']{color:red}",
+    );
   });
 });

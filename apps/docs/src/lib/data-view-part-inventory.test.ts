@@ -45,10 +45,16 @@ const RELEASED = [
   'toolbar', 'tree-indent', 'tree-loading', 'tree-empty', 'tree-retry',
   'tree-toggle', 'upload-error', 'upload-progress', 'upload-remove',
   'upload-retry', 'virtual-groups', 'zone-menu',
+  'facet-date-from', 'facet-date-to', 'facet-range-max', 'group-error',
+  'group-more-row', 'group-skeleton',
 ];
 
 /** Written by code that builds the name, so no template carries it as text. */
-const BUILT = ['announcer-assertive', 'facet-range-min', 'state-empty', 'state-end'];
+const BUILT = [
+  'announcer-assertive', 'facet-date-from', 'facet-date-to', 'facet-range-max',
+  'facet-range-min', 'group-error', 'group-more-row', 'group-skeleton',
+  'state-empty', 'state-end',
+];
 
 const HERE = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -62,8 +68,8 @@ function getWrittenNames(): Set<string> {
     (file) => file.endsWith('.ts') && !file.endsWith('.test.ts'),
   );
   const patterns = [
-    /part="([a-z0-9 -]+)"/g,
-    /part=([a-z][a-z-]+)/g,
+    /(?<![\w-])part="([a-z0-9 -]+)"/g,
+    /(?<![\w-])part=([a-z][a-z-]+)/g,
     /setAttribute\('part', '([a-z -]+)'/g,
   ];
   for (const file of files) {
