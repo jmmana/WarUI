@@ -66,6 +66,8 @@ export {
   type WarFormState,
   type WarFormSubmitContext,
   type WarFormSubmitDetail,
+  type WarFormSubmitErrorKind,
+  type WarFormSubmitStatus,
   type WarFormSubmitHandler,
   type WarFormValidate,
   type WarFormValidateOn,

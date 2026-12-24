@@ -129,7 +129,19 @@ export interface WarFormSubmitContext {
   submitter: HTMLElement | null;
   /** Aborted if the form leaves the page while the handler runs. */
   signal: AbortSignal;
+  /** The `submit` event that started this; null without a `<form>`. */
+  event: SubmitEvent | null;
 }
+
+/** Where the last send with a handler stands. */
+export type WarFormSubmitStatus =
+  'idle' | 'pending' | 'success' | 'error' | 'aborted';
+
+/**
+ * Why it ended in `error`: the handler threw, it gave messages for the fields,
+ * or it took too long.
+ */
+export type WarFormSubmitErrorKind = 'exception' | 'server-errors' | 'timeout';
 
 /**
  * Sends the values. Resolve for success, throw for failure. Return or throw
@@ -179,6 +191,15 @@ export interface WarFormModelState {
   /** The function in `initialValues` failed. */
   readonly hasInitialError: boolean;
   readonly submitCount: number;
+  /** `idle` until a handler runs. Until the form code is here these are absent. */
+  readonly submitStatus?: WarFormSubmitStatus;
+  readonly submitErrorKind?: WarFormSubmitErrorKind;
+  /** What the handler of the last successful send answered. */
+  readonly submitResult?: unknown;
+  /** What the handler of the last failed send threw or answered. */
+  readonly submitError?: unknown;
+  readonly submitSucceeded?: boolean;
+  readonly submitFailed?: boolean;
   /** How many paths have a message. */
   readonly errorCount: number;
 }

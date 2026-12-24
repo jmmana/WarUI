@@ -128,7 +128,18 @@ export abstract class WarFormOptions<
   /** Sends the values of a valid form, as `submitHandler` does. */
   declare onSubmit?: WarFormSubmitHandler;
   /** Called when a submit is stopped by the checks. */
-  declare onInvalidSubmit?: (report: WarFormReport) => void;
+  declare onInvalidSubmit?: (
+    report: WarFormReport,
+    values: WarFormValues,
+  ) => void;
+  /** Called after the handler succeeded, with what it answered. */
+  declare onSubmitSuccess?: (result: unknown, values: WarFormValues) => void;
+  /** Called after the handler failed, once its messages are in place. */
+  declare onSubmitError?: (error: unknown, values: WarFormValues) => void;
+  /** False lets the browser send the form too, while the handler runs. */
+  declare preventDefaultOnSubmit?: boolean;
+  /** True forgets `submitSucceeded` at the first change of a value. */
+  declare clearSuccessOnChange?: boolean;
   /** An async check still unanswered this long after a submit fails. */
   declare submitTimeoutMs?: number;
   /** False leaves focus where it is after an invalid submit. */

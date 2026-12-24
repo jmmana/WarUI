@@ -14,7 +14,11 @@ const isOpenable = (value: unknown): value is Record<string, unknown> =>
  * `next` built from the parts of `previous` that are the same, so an unchanged
  * branch keeps its reference.
  */
-export function createSharedData<T>(previous: unknown, next: T): T {
+export function createSharedData<T>(
+  previous: unknown,
+  next: T,
+  kept?: readonly string[],
+): T {
   if (Object.is(previous, next)) return next;
   if (next instanceof Date && previous instanceof Date)
     return previous.getTime() === next.getTime() ? (previous as T) : next;
@@ -27,7 +31,9 @@ export function createSharedData<T>(previous: unknown, next: T): T {
   let isSame =
     source !== undefined && Object.keys(source).length === keys.length;
   for (const key of keys) {
-    result[key] = createSharedData(source?.[key], next[key]);
+    result[key] = kept?.includes(key)
+      ? next[key]
+      : createSharedData(source?.[key], next[key]);
     isSame &&=
       Object.hasOwn(source!, key) && Object.is(source![key], result[key]);
   }
@@ -42,6 +48,9 @@ function getTouchedTree(paths: Iterable<string>): Record<string, unknown> {
   for (const path of paths) setFormPathValue(tree, path, true);
   return tree;
 }
+
+/** What the handler answered or threw is the page's own object: never copied. */
+const HELD_AS_GIVEN = ['submitResult', 'submitError'];
 
 /** The state as it is now, sharing what it can with `previous`. */
 export function createFormState(
@@ -58,24 +67,29 @@ export function createFormState(
     leaf: () => true,
     isWholeList: false,
   });
-  return createSharedData<WarFormModelState>(previous, {
-    values: createFormCopy(values.current),
-    initialValues: createFormCopy(values.initial),
-    errors,
-    dirtyFields: (dirty ?? {}) as Record<string, unknown>,
-    touchedFields: getTouchedTree(values.touched),
-    isDirty,
-    isPristine: !isDirty,
-    isTouched,
-    isUntouched: !isTouched,
-    isValid: Object.keys(errors).length === 0,
-    isValidating: checks.pending > 0,
-    isSubmitting: submission.isSubmitting,
-    isLoadingInitial: form.extras.initial.isLoading,
-    hasInitialError: form.extras.initial.isFailed,
-    submitCount: submission.submitCount,
-    errorCount: Object.keys(errors).length,
-  });
+  return createSharedData<WarFormModelState>(
+    previous,
+    {
+      values: createFormCopy(values.current),
+      initialValues: createFormCopy(values.initial),
+      errors,
+      dirtyFields: (dirty ?? {}) as Record<string, unknown>,
+      touchedFields: getTouchedTree(values.touched),
+      isDirty,
+      isPristine: !isDirty,
+      isTouched,
+      isUntouched: !isTouched,
+      isValid: Object.keys(errors).length === 0,
+      isValidating: checks.pending > 0,
+      isSubmitting: submission.isSubmitting,
+      isLoadingInitial: form.extras.initial.isLoading,
+      hasInitialError: form.extras.initial.isFailed,
+      submitCount: submission.submitCount,
+      ...submission.record.getFields(),
+      errorCount: Object.keys(errors).length,
+    },
+    HELD_AS_GIVEN,
+  );
 }
 
 /** What `getState()` answers: a copy of everything. */

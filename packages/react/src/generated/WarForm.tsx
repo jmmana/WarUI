@@ -113,7 +113,17 @@ type NativeElement = HTMLElement & {
   formAsyncValidators?: readonly WarFormAsyncValidator[] | undefined;
   formValidateOn?: 'change' | 'submit' | undefined;
   onSubmit?: WarFormSubmitHandler | undefined;
-  onInvalidSubmit?: (report: WarFormReport) => void | undefined;
+  onInvalidSubmit?: (
+    report: WarFormReport,
+    values: WarFormValues,
+  ) => void | undefined;
+  onSubmitSuccess?: (
+    result: unknown,
+    values: WarFormValues,
+  ) => void | undefined;
+  onSubmitError?: (error: unknown, values: WarFormValues) => void | undefined;
+  preventDefaultOnSubmit?: boolean | undefined;
+  clearSuccessOnChange?: boolean | undefined;
   submitTimeoutMs?: number | undefined;
   focusFirstInvalid?: boolean | undefined;
   scrollBehavior?: 'smooth' | 'instant' | 'none' | undefined;
@@ -206,6 +216,10 @@ export interface WarFormProps extends Omit<
   | 'formValidateOn'
   | 'onSubmit'
   | 'onInvalidSubmit'
+  | 'onSubmitSuccess'
+  | 'onSubmitError'
+  | 'preventDefaultOnSubmit'
+  | 'clearSuccessOnChange'
   | 'submitTimeoutMs'
   | 'focusFirstInvalid'
   | 'scrollBehavior'
@@ -316,7 +330,17 @@ export interface WarFormProps extends Omit<
   formAsyncValidators?: readonly WarFormAsyncValidator[] | undefined;
   formValidateOn?: 'change' | 'submit' | undefined;
   onSubmit?: WarFormSubmitHandler | undefined;
-  onInvalidSubmit?: (report: WarFormReport) => void | undefined;
+  onInvalidSubmit?: (
+    report: WarFormReport,
+    values: WarFormValues,
+  ) => void | undefined;
+  onSubmitSuccess?: (
+    result: unknown,
+    values: WarFormValues,
+  ) => void | undefined;
+  onSubmitError?: (error: unknown, values: WarFormValues) => void | undefined;
+  preventDefaultOnSubmit?: boolean | undefined;
+  clearSuccessOnChange?: boolean | undefined;
   submitTimeoutMs?: number | undefined;
   focusFirstInvalid?: boolean | undefined;
   scrollBehavior?: 'smooth' | 'instant' | 'none' | undefined;
@@ -433,6 +457,10 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     formValidateOn,
     onSubmit,
     onInvalidSubmit,
+    onSubmitSuccess,
+    onSubmitError,
+    preventDefaultOnSubmit,
+    clearSuccessOnChange,
     submitTimeoutMs,
     focusFirstInvalid,
     scrollBehavior,
@@ -540,6 +568,10 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     syncProp(node, 'formValidateOn', formValidateOn);
     syncProp(node, 'onSubmit', onSubmit);
     syncProp(node, 'onInvalidSubmit', onInvalidSubmit);
+    syncProp(node, 'onSubmitSuccess', onSubmitSuccess);
+    syncProp(node, 'onSubmitError', onSubmitError);
+    syncProp(node, 'preventDefaultOnSubmit', preventDefaultOnSubmit);
+    syncProp(node, 'clearSuccessOnChange', clearSuccessOnChange);
     syncProp(node, 'submitTimeoutMs', submitTimeoutMs);
     syncProp(node, 'focusFirstInvalid', focusFirstInvalid);
     syncProp(node, 'scrollBehavior', scrollBehavior);

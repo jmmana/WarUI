@@ -112,7 +112,17 @@ type NativeElement = HTMLElement & {
   formAsyncValidators?: readonly WarFormAsyncValidator[] | undefined;
   formValidateOn?: 'change' | 'submit' | undefined;
   onSubmit?: WarFormSubmitHandler | undefined;
-  onInvalidSubmit?: (report: WarFormReport) => void | undefined;
+  onInvalidSubmit?: (
+    report: WarFormReport,
+    values: WarFormValues,
+  ) => void | undefined;
+  onSubmitSuccess?: (
+    result: unknown,
+    values: WarFormValues,
+  ) => void | undefined;
+  onSubmitError?: (error: unknown, values: WarFormValues) => void | undefined;
+  preventDefaultOnSubmit?: boolean | undefined;
+  clearSuccessOnChange?: boolean | undefined;
   submitTimeoutMs?: number | undefined;
   focusFirstInvalid?: boolean | undefined;
   scrollBehavior?: 'smooth' | 'instant' | 'none' | undefined;
@@ -252,7 +262,13 @@ export class WarForm {
   readonly formValidateOn = input<'change' | 'submit' | undefined>();
   readonly onSubmit = input<WarFormSubmitHandler | undefined>();
   readonly onInvalidSubmit =
-    input<(report: WarFormReport) => void | undefined>();
+    input<(report: WarFormReport, values: WarFormValues) => void | undefined>();
+  readonly onSubmitSuccess =
+    input<(result: unknown, values: WarFormValues) => void | undefined>();
+  readonly onSubmitError =
+    input<(error: unknown, values: WarFormValues) => void | undefined>();
+  readonly preventDefaultOnSubmit = input<boolean | undefined>();
+  readonly clearSuccessOnChange = input<boolean | undefined>();
   readonly submitTimeoutMs = input<number | undefined>();
   readonly focusFirstInvalid = input<boolean | undefined>();
   readonly scrollBehavior = input<'smooth' | 'instant' | 'none' | undefined>();
@@ -396,6 +412,14 @@ export class WarForm {
       syncProp(control, 'formValidateOn', this.formValidateOn());
       syncProp(control, 'onSubmit', this.onSubmit());
       syncProp(control, 'onInvalidSubmit', this.onInvalidSubmit());
+      syncProp(control, 'onSubmitSuccess', this.onSubmitSuccess());
+      syncProp(control, 'onSubmitError', this.onSubmitError());
+      syncProp(
+        control,
+        'preventDefaultOnSubmit',
+        this.preventDefaultOnSubmit(),
+      );
+      syncProp(control, 'clearSuccessOnChange', this.clearSuccessOnChange());
       syncProp(control, 'submitTimeoutMs', this.submitTimeoutMs());
       syncProp(control, 'focusFirstInvalid', this.focusFirstInvalid());
       syncProp(control, 'scrollBehavior', this.scrollBehavior());

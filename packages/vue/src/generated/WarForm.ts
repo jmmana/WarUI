@@ -110,7 +110,17 @@ type NativeElement = HTMLElement & {
   formAsyncValidators?: readonly WarFormAsyncValidator[] | undefined;
   formValidateOn?: 'change' | 'submit' | undefined;
   onSubmit?: WarFormSubmitHandler | undefined;
-  onInvalidSubmit?: (report: WarFormReport) => void | undefined;
+  onInvalidSubmit?: (
+    report: WarFormReport,
+    values: WarFormValues,
+  ) => void | undefined;
+  onSubmitSuccess?: (
+    result: unknown,
+    values: WarFormValues,
+  ) => void | undefined;
+  onSubmitError?: (error: unknown, values: WarFormValues) => void | undefined;
+  preventDefaultOnSubmit?: boolean | undefined;
+  clearSuccessOnChange?: boolean | undefined;
   submitTimeoutMs?: number | undefined;
   focusFirstInvalid?: boolean | undefined;
   scrollBehavior?: 'smooth' | 'instant' | 'none' | undefined;
@@ -297,8 +307,24 @@ export const WarForm = defineComponent({
     },
     onInvalidSubmit: {
       type: null as unknown as PropType<
-        (report: WarFormReport) => void | undefined
+        (report: WarFormReport, values: WarFormValues) => void | undefined
       >,
+    },
+    onSubmitSuccess: {
+      type: null as unknown as PropType<
+        (result: unknown, values: WarFormValues) => void | undefined
+      >,
+    },
+    onSubmitError: {
+      type: null as unknown as PropType<
+        (error: unknown, values: WarFormValues) => void | undefined
+      >,
+    },
+    preventDefaultOnSubmit: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    clearSuccessOnChange: {
+      type: null as unknown as PropType<boolean | undefined>,
     },
     submitTimeoutMs: { type: null as unknown as PropType<number | undefined> },
     focusFirstInvalid: {
@@ -522,6 +548,10 @@ export const WarForm = defineComponent({
         syncProp(node, 'formValidateOn', props.formValidateOn);
         syncProp(node, 'onSubmit', props.onSubmit);
         syncProp(node, 'onInvalidSubmit', props.onInvalidSubmit);
+        syncProp(node, 'onSubmitSuccess', props.onSubmitSuccess);
+        syncProp(node, 'onSubmitError', props.onSubmitError);
+        syncProp(node, 'preventDefaultOnSubmit', props.preventDefaultOnSubmit);
+        syncProp(node, 'clearSuccessOnChange', props.clearSuccessOnChange);
         syncProp(node, 'submitTimeoutMs', props.submitTimeoutMs);
         syncProp(node, 'focusFirstInvalid', props.focusFirstInvalid);
         syncProp(node, 'scrollBehavior', props.scrollBehavior);
