@@ -12,3 +12,5 @@ war-form: server names in dot, bracket or JSON pointer syntax, `fieldPathAliases
 `fieldErrorTemplate`, `summaryItemTemplate` and `summaryTemplate`: your own look for errors, with ids, links and announcements still handled by war-form.
 
 `war-form-server-errors-applied`, and a documented, fixed order for the events of an error flow.
+
+A File written by code to a path bound to a text input is no longer lost.

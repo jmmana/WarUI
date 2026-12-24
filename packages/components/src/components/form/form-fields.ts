@@ -128,13 +128,17 @@ const toggleValue = (element: FormField): unknown =>
 const isList = (group: FormFieldGroup): boolean =>
   group.elements.length > 1 || getFieldName(group.elements[0]!).endsWith('[]');
 
+/** A file written by code to a control that cannot show it. */
+const files = new WeakMap<FormField, Blob>();
+
 function getNativeValue(element: FormField): unknown {
   if (element.type === 'file') return element.files;
   if (element.tagName === 'SELECT' && element.multiple)
     return [...element.options!]
       .filter((o) => o.selected && !o.matches(':disabled'))
       .map((o) => o.value);
-  return element.value;
+  if (element.value !== '') files.delete(element);
+  return files.get(element) ?? element.value;
 }
 
 /** True for boxes and radios, which share a path by design. */
@@ -217,6 +221,8 @@ function setNativeValue(element: FormField, value: unknown): void {
       option.selected = chosen.has(option.value);
     return;
   }
+  if (value instanceof Blob) files.set(element, value);
+  else files.delete(element);
   if (Number.isNaN(value)) return;
   const text =
     value instanceof Date ? formatLocalDate(value) : formatText(value);
