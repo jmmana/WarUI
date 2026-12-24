@@ -1,6 +1,7 @@
 /** The number and the key of each send, and answers that come too late (F21). */
 import { createFormCopy } from './form-data.js';
 import { isSameValue } from './form-identity.js';
+import { handleIsolated } from './form-subscriptions.js';
 import type { FormSubmission } from './form-submit.js';
 import type { Attempt } from './form-submit-handler.js';
 import type { SubmitOutcome } from './form-submit-record.js';
@@ -55,6 +56,6 @@ export function handleStale(
   if (host.resultPolicy !== 'latestWins') return false;
   if (submissionId >= submission.latestId) return false;
   const stale = { submissionId, status, result, error };
-  host.onStaleResult?.(stale, values);
+  handleIsolated(() => host.onStaleResult?.(stale, values));
   return true;
 }

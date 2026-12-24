@@ -7,7 +7,12 @@ import { createFormCopy } from './form-data.js';
 import { getTransformed, SubmitTimeoutError } from './form-submit-send.js';
 import { getAnswered } from './form-submit-auto.js';
 import { handleStale, setAttempt } from './form-submit-identity.js';
-import { handleSettledGuess, setOptimistic } from './form-submit-optimistic.js';
+import {
+  handleSettledGuess,
+  setOptimistic,
+  takeRolledBack,
+} from './form-submit-optimistic.js';
+import { setSpeechNote, takeSpeechNote } from './form-error-speech.js';
 import { getAnnouncement, handleAnnounced } from './form-submit-announce.js';
 import { setSendFailure } from './form-submit-block.js';
 import type { SubmitOutcome } from './form-submit-record.js';
@@ -133,6 +138,7 @@ export async function applySubmitHandler(
   const isCurrent = end(outcome);
   submission.setBusy(submission.runs.size > 0, run.form, submitter);
   if (handleStale(submission, run.id, outcome, values)) {
+    setRolledBackSpeech(submission.form);
     done(outcome.status === 'success');
     return submission.queue.run();
   }
@@ -210,11 +216,19 @@ async function applyReport(
   form.emit('form-server-errors-applied', { errors });
   form.emit('form-error', { values, error, errors });
   const view = await form.checks.getView();
+  setSpeechNote(form, takeRolledBack(submission));
   await view?.handleInvalidSubmit(form, errors);
+  setRolledBackSpeech(form);
   done(false);
   const reason = failure ? error : result;
   handleIsolated(() => form.host.onSubmitError?.(reason, values));
   handleSettled(form, { status: 'error', error: reason }, values);
+}
+
+/** What no error text took along is said alone. */
+function setRolledBackSpeech(form: FormController): void {
+  const text = takeSpeechNote(form) || takeRolledBack(form.submission);
+  if (text) form.polite.announce(text);
 }
 
 const warned = new WeakSet<FormController>();

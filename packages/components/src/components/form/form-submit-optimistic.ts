@@ -1,5 +1,6 @@
 /** The app's own guess of the result, taken back when a send fails (F18). */
 import { createFormCopy } from './form-data.js';
+import { isSpoken } from './form-submit-announce.js';
 import { handleIsolated } from './form-subscriptions.js';
 import type { FormSubmission } from './form-submit.js';
 import type { SubmitOutcome } from './form-submit-record.js';
@@ -14,6 +15,14 @@ interface Guess {
 }
 
 const stacks = new WeakMap<FormSubmission, Guess[]>();
+/** The sends of a form whose taken back guess nobody has said yet. */
+const unsaid = new WeakSet<FormSubmission>();
+
+/** The words for a guess taken back, once; empty when the form is quiet. */
+export function takeRolledBack({ form }: FormSubmission): string {
+  if (!unsaid.delete(form.submission) || !isSpoken(form)) return '';
+  return form.text('formRolledBack');
+}
 
 /** Puts the guess on the page; answers how to take it back. */
 function handleGuess(
@@ -82,8 +91,7 @@ export function handleSettledGuess(
   else {
     const { values } = handleFailed(submission, stack, at);
     const { form } = submission;
-    if (form.host.isConnected)
-      form.polite.announce(form.text('formRolledBack'));
+    unsaid.add(submission);
     handleIsolated(() => form.host.onRollback?.(values, error));
   }
   // What no older send can still undo is settled for good.

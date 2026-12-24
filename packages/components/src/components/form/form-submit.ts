@@ -12,6 +12,7 @@ import {
 import { handleNativeSend, renderBusy } from './form-submit-busy.js';
 import { SubmitQueue } from './form-submit-queue.js';
 import { getBlockedReason, isSubmitBlocked } from './form-submit-block.js';
+import { handleResetSends } from './form-submit-auto.js';
 import { handleAbortSubmit } from './form-submit-lifecycle.js';
 import {
   getCheckedResult,
@@ -83,11 +84,10 @@ export class FormSubmission {
 
   /** Forgets every attempt, for `reset()`. */
   reset(): void {
-    this.submitCount = 0;
-    this.acceptedSubmitCount = 0;
+    this.submitCount = this.acceptedSubmitCount = 0;
     this.last = undefined;
-    this.queue.drop();
     this.record.clear();
+    handleResetSends(this);
   }
 
   /** Submits from code; resolves true when the values were accepted. */

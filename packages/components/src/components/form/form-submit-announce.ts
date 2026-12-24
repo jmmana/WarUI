@@ -42,7 +42,11 @@ export function handleAnnounced(
     if (isSpoken(form) && isNewest())
       form.polite.announce(getAnnouncement(form, kind));
   };
-  const timer = setTimeout(() => say('submitting'), HOLD);
+  // A send that tries again has said so: that stays.
+  const timer = setTimeout(
+    () => form.submission.record.retryAttempt ?? say('submitting'),
+    HOLD,
+  );
   return ({ status }) => {
     clearTimeout(timer);
     // A failure is said with the errors, a cancel by the one that cancels.

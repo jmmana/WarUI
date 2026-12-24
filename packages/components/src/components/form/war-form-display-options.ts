@@ -131,7 +131,10 @@ export abstract class WarFormDisplayOptions<
   declare readonly optimisticValues?: WarFormValues;
   /** False keeps the sends quiet: on its way, saved, cancelled, retrying. */
   declare announceSubmit?: boolean;
-  /** Your own words for them; `{attempt}` and `{total}` in `retrying`. */
+  /**
+   * Your own words for them; `{attempt}` and `{total}` in `retrying`. `failed`
+   * is also the message the form shows.
+   */
   declare announcementMessages?: Partial<Record<WarFormAnnouncement, string>>;
   /** What Enter does in a field; `native` when unset. */
   declare enterKeySubmit?: 'native' | 'never' | 'lastField' | 'modifier';
