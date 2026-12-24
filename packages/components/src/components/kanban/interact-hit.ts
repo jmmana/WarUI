@@ -1,3 +1,4 @@
+import { isVertical } from './board-axis.js';
 import type { KanbanHost } from './kanban-host.js';
 import { createBoardModel } from './board-model.js';
 import type { DropTarget } from './board-state.js';
@@ -24,6 +25,7 @@ function isNearBoard(host: KanbanHost, x: number, y: number): boolean {
 function getBeforeId(
   host: KanbanHost,
   cell: HTMLElement,
+  x: number,
   y: number,
 ): string | null {
   const cards = Array.from(
@@ -32,7 +34,10 @@ function getBeforeId(
   for (const card of cards) {
     if (card.hasAttribute('data-dragged')) continue;
     const rect = card.getBoundingClientRect();
-    if (y < rect.top + rect.height / 2) return card.dataset['cardId']!;
+    const isBefore = isVertical(host)
+      ? (host.direction === 'rtl') !== x < rect.left + rect.width / 2
+      : y < rect.top + rect.height / 2;
+    if (isBefore) return card.dataset['cardId']!;
   }
   if (!cell.hasAttribute('data-virtual')) return null;
   const all = createBoardModel(host).cells.get(cell.dataset['cell']!) ?? [];
@@ -63,7 +68,7 @@ export function getDropTarget(
   return {
     columnId: column.dataset['columnId']!,
     laneId: cell?.dataset['lane'],
-    beforeId: cell ? getBeforeId(host, cell, y) : null,
+    beforeId: cell ? getBeforeId(host, cell, x, y) : null,
   };
 }
 
@@ -84,6 +89,7 @@ export function getColumnIndex(
   const rtl = host.direction === 'rtl';
   return others.filter((column) => {
     const rect = column.getBoundingClientRect();
+    if (isVertical(host)) return y > rect.top + rect.height / 2;
     const middle = rect.left + rect.width / 2;
     return rtl ? x < middle : x > middle;
   }).length;

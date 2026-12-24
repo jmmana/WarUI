@@ -3,6 +3,7 @@ import { repeat } from 'lit/directives/repeat.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import type { KanbanCard, KanbanColumn } from './kanban-types.js';
 import type { KanbanHost } from './kanban-host.js';
+import { isVertical } from './board-axis.js';
 import { renderCard } from './board-card.js';
 import type { ColumnContext } from './board-column.js';
 import { hasEmptyColumn, renderEmptyColumn } from './board-empty.js';
@@ -68,7 +69,7 @@ function getCellRows(
     ui,
     key,
     cards,
-    host.scrollMode === 'board'
+    host.scrollMode === 'board' || isVertical(host)
       ? { enabled: false }
       : host.virtualization?.cards,
     focused?.dataset['cardId'],

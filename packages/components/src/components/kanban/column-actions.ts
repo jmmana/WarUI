@@ -1,3 +1,4 @@
+import { isVertical } from './board-axis.js';
 import {
   getColumnNodes,
   getLeafColumns,
@@ -31,7 +32,7 @@ export function getColumnPin(
   host: KanbanHost,
   column: KanbanColumn,
 ): 'start' | 'end' | undefined {
-  if (hasGroups(host)) return undefined;
+  if (hasGroups(host) || isVertical(host)) return undefined;
   const side = host.pinnedColumns?.[column.id] ?? column.pinned;
   return side === 'start' || side === 'end' ? side : undefined;
 }
@@ -187,6 +188,10 @@ export async function handleScrollTo(
   const behavior = isReduced
     ? 'instant'
     : (options.behavior ?? host.scrollBehavior ?? 'smooth');
+  if (isVertical(host)) {
+    const top = column.getBoundingClientRect().top;
+    board.scrollBy?.({ top: top - board.getBoundingClientRect().top, behavior });
+  }
   const distance = getScrollDistance(
     host,
     board.getBoundingClientRect(),
@@ -194,7 +199,7 @@ export async function handleScrollTo(
     options.align ?? 'start',
     parseFloat(getComputedStyle(board).paddingLeft) || 0,
   );
-  board.scrollBy?.({ left: distance, behavior });
+  if (!isVertical(host)) board.scrollBy?.({ left: distance, behavior });
   if (options.focus) column.focus({ preventScroll: true });
   await getScrollEnd(board);
 }

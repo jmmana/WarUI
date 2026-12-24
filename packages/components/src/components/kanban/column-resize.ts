@@ -1,4 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit';
+import { isVertical } from './board-axis.js';
 import { getWidthLimits, setColumnWidth } from './column-actions.js';
 import { handleLayoutCancel, handleColumnsDrawn } from './column-restore.js';
 import type { KanbanHost } from './kanban-host.js';
@@ -14,7 +15,8 @@ export function renderResizer(
   text: KanbanText,
   column: KanbanColumn,
 ): TemplateResult | typeof nothing {
-  if (!host.resizableColumns || column.resizable === false) return nothing;
+  if (!host.resizableColumns || column.resizable === false || isVertical(host))
+    return nothing;
   const { min, max } = getWidthLimits(host, column);
   const now = host.columnWidths?.[column.id] ?? column.width;
   return html`<div

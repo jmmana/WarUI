@@ -9,6 +9,7 @@ import { getPositiveNumber } from './kanban-layout.js';
 import { renderTitleInput, type CardContext } from './board-card.js';
 import { getDrawnEmptyId, renderCell } from './board-cell.js';
 import { renderColumnError } from './board-errors.js';
+import { isVertical } from './board-axis.js';
 import { getSectionId } from './board-group.js';
 import { hasGroups } from './board-groups.js';
 import { getColumnPin } from './column-actions.js';
@@ -59,11 +60,27 @@ function renderColumnTemplates(
   ];
 }
 
+/** Maps the width options of a column to the height of its lane. */
+function getLaneSizing(
+  host: ColumnContext['host'],
+  column: KanbanColumn,
+): Record<string, string | undefined> {
+  const toPixels = (value: number | undefined): string | undefined =>
+    getPositiveNumber(value, 0) ? `${value}px` : undefined;
+  return {
+    flex: 'none',
+    blockSize: toPixels(column.width ?? host.laneHeight),
+    minBlockSize: toPixels(column.minWidth),
+    maxBlockSize: toPixels(column.maxWidth),
+  };
+}
+
 /** Computes the flex and inline-size limits of one column. */
 function resolveColumnSizing(
   { host, defaultWidth }: ColumnContext,
   column: KanbanColumn,
 ): Record<string, string | undefined> {
+  if (isVertical(host)) return getLaneSizing(host, column);
   const isFluid = host.columnWidthMode === 'fluid';
   const chosen = host.columnWidths?.[column.id];
   if (chosen) return { flex: `0 0 ${chosen}px` };
