@@ -69,6 +69,9 @@ export class FormChecks {
       ...options,
     });
     await this.painter.render();
+    // Only for what a server said, not for what the form keeps itself.
+    if (options.isMapped)
+      this.form.emit('form-server-errors-applied', { errors: this.errors });
   }
 
   /** Flags a field whose text cannot be parsed; no message takes it off. */
