@@ -38,8 +38,9 @@ export function createPalette(host: WarGanttChart, canvas: HTMLElement) {
     style.getPropertyValue(name).trim() || fallback;
   const text = read('--war-color-on-surface', 'CanvasText');
   const link = read('--war-gantt-link-color', text);
+  // A system colour goes to the canvas as it is: browsers force `color` itself.
   const pick = (value: string, forced = 'CanvasText') =>
-    resolveColor(canvas, isForced ? forced : value);
+    isForced ? forced : resolveColor(canvas, value);
   const getTypeColor = (type: string) =>
     pick(read(`--war-gantt-link-${type}-color`, link));
   const types = {
