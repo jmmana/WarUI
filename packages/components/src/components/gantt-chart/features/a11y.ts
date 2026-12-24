@@ -28,6 +28,7 @@ function applyClasses(host: WarGanttChart): void {
     animate: !isReduced && duration > 0,
     'high-contrast': theme?.highContrast === true,
     'outline-only': theme?.forcedColorsStrategy === 'outline-only',
+    'critical-stripes': theme?.criticalPathStyle === 'stripes',
     'ignore-forced': host.a11y?.respectForcedColors === false,
   };
   for (const [name, isOn] of Object.entries(classes))

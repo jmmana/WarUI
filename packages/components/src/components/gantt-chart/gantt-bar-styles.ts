@@ -85,6 +85,13 @@ export const ganttBarStyles = css`
   .milestone.critical {
     outline: none;
   }
+  /* A second sign besides colour. */
+  .bar.critical:not(.milestone) {
+    border: 3px double var(--war-color-on-surface);
+  }
+  .critical-stripes .bar.critical:not(.milestone) {
+    border: 0;
+  }
   .critical.outline .diamond,
   .critical.both .diamond {
     outline: 2px solid var(--war-color-on-surface);
@@ -226,7 +233,7 @@ export const ganttBarStyles = css`
       border: 0;
     }
     .bar.critical:not(.milestone) {
-      border-width: 3px;
+      border: 4px double CanvasText;
     }
     .bar:focus-visible,
     .bar.dragging {

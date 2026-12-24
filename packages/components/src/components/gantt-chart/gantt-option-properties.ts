@@ -2,6 +2,7 @@ import { DAY_WIDTH } from '@warlockcode/warui-core/gantt/scale';
 import type {
   WarGanttA11yOptions,
   WarGanttAnimationOptions,
+  WarGanttLegendOptions,
   WarGanttMotionDetail,
   WarGanttThemeOptions,
 } from './gantt-a11y-types.js';
@@ -43,6 +44,7 @@ export class GanttOptionProperties extends GanttProperties {
     a11y: { attribute: false },
     theme: { attribute: false },
     animation: { attribute: false },
+    legend: { attribute: false },
     onMotionPreferenceChange: { attribute: false },
     onReady: { attribute: false },
     onZoomChange: { attribute: false },
@@ -78,6 +80,8 @@ export class GanttOptionProperties extends GanttProperties {
   declare theme: WarGanttThemeOptions | undefined;
   /** Motion is off until `duration` is given. */
   declare animation: WarGanttAnimationOptions | undefined;
+  /** `{ visible: true }` lists what each colour and pattern means. */
+  declare legend: WarGanttLegendOptions | undefined;
   /** Also `war-motion-preference-change`. */
   declare onMotionPreferenceChange:
     ((detail: WarGanttMotionDetail) => void) | undefined;
@@ -110,6 +114,7 @@ export class GanttOptionProperties extends GanttProperties {
     this.a11y = undefined;
     this.theme = undefined;
     this.animation = undefined;
+    this.legend = undefined;
     this.onMotionPreferenceChange = undefined;
     this.onReady = undefined;
     this.onZoomChange = undefined;

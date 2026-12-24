@@ -143,6 +143,11 @@ export const ganttStyles = css`
   .row[aria-selected='true'] {
     background: color-mix(in srgb, var(--war-color-primary) 10%, transparent);
   }
+  .row[aria-selected='true'] .name::after {
+    content: '\\2713';
+    margin-inline-start: auto;
+    font-weight: 700;
+  }
   .twisty {
     flex: none;
     inline-size: 18px;

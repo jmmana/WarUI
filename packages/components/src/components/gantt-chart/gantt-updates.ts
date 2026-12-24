@@ -6,12 +6,19 @@ import { computeLayout, getData } from './gantt-state.js';
 import { measureLane } from './gantt-viewport.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
+/** True when something on the chart is told by colour and needs a second sign. */
+const hasColourCues = (host: WarGanttChart): boolean =>
+  !!host.legend?.visible ||
+  !!host.dependencies?.length ||
+  !!host.tasks?.some((task) => task['status']);
+
 /** Asks for the code the current properties need, to notice a failed download. */
 export function loadNeeded(host: WarGanttChart): Promise<unknown>[] {
   const needed: [boolean, string][] = [
     [!!host.dependencies?.length, 'links'],
     [isScheduling(host) || getCriticalOptions(host).enabled, 'schedule'],
     [host.showBaseline, 'baseline'],
+    [hasColourCues(host), 'legend'],
     [host.view === 'text', 'text'],
     [!host.hideToolbar, 'toolbar'],
     [host.shownView === 'split', 'pane'],

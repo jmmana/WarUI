@@ -83,5 +83,6 @@ export function renderChart(host: WarGanttChart, fmt: GanttFormat) {
     >
       ${renderFrame(view)}
     </div>
+    ${host.cues?.render(host, fmt) ?? nothing}
   </div>`;
 }
