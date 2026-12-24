@@ -1,4 +1,6 @@
 /** What a run of checks needs for the rules, and what it tells when it ends. */
+import { getIsolated } from './form-template.js';
+import { applyClearPolicy } from './form-external.js';
 import { getFieldLabel } from './form-label.js';
 import { hasListOptions } from './form-error-place.js';
 import { getDisplayTrigger, handleDisplayTouch } from './form-display.js';
@@ -29,20 +31,22 @@ import type {
 import type { WarForm } from './war-form.js';
 import type { FormCheck } from './form-validation.js';
 
-/** What the checks need to run the rules of a form. */
 /** `{label}`, `{value}` and `{actualLength}` of a field. */
 function getSlots(form: FormController, path: string) {
   const group = form.groups.find((other) => other.path === path);
   const value = getFormPathValue(form.values.current, path);
   const isList = typeof value === 'string' || Array.isArray(value);
-  return {
+  const slots = {
     label: group ? getFieldLabel(group) : path,
     value: typeof value === 'number' || typeof value === 'string' ? value : '',
     ...(isList && { actualLength: value.length }),
   };
+  const { host } = form;
+  if (host.bidiIsolateInterpolations === false) return slots;
+  return getIsolated(slots, !!host.closest('[dir="rtl"]'));
 }
 
-/** What the rules of a check read from the form. */
+/** What the checks need to run the rules of a form. */
 export function getRuleInput(
   form: FormController,
   results: Map<string, WarFormResult>,
@@ -156,6 +160,7 @@ export function setFieldTouched(
   if (!isTouched) return;
   if (form.host.flushOnBlur !== false) form.checks.debounce.flush(path);
   if (trigger === 'blur') return form.checks.handleBlur(path);
+  if (applyClearPolicy(form, 'blur', [path])) form.checks.refresh();
   handleDisplayTouch(form, path);
 }
 

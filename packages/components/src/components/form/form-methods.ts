@@ -15,7 +15,7 @@ const LATER =
   'checkValidity setErrors clearErrors setFieldError clearFieldError submit unregister reloadInitialValues ' +
   'undo redo exportState importState clearDraft clearField setFocus renameField bindElement ' +
   'validate validateField validateGroup resetValidation markAllTouched ' +
-  'setExternalErrors clearExternalErrors announce';
+  'announce setExternalErrors clearExternalErrors';
 
 /** Methods that listen: they return how to stop. */
 const LISTEN = 'subscribe subscribeField watch';

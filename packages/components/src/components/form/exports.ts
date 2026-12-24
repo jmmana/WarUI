@@ -120,4 +120,6 @@ export type {
   WarFormErrorDisplayMode,
   WarFormErrorPlacement,
   WarFormMissingMessage,
+  WarFormAnnouncementStrategy,
+  WarFormTitleOptions,
 } from './form-display-types.js';

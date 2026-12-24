@@ -31,6 +31,7 @@ import type {
   WarFormState,
   WarFormSubmitDetail,
   WarFormSubmitHandler,
+  WarFormTitleOptions,
   WarFormTouchOn,
   WarFormUnmountPolicy,
   WarFormValidate,
@@ -133,6 +134,12 @@ type NativeElement = HTMLElement & {
   validatorPriority?: readonly string[] | undefined;
   onMissingMessage?: WarFormMissingMessage | undefined;
   liveAnnouncements?: WarFormAnnouncementOptions | undefined;
+  formErrorPlacement?: 'banner' | 'summary-only' | 'both' | undefined;
+  formErrorDismissible?: boolean | undefined;
+  unmappedErrorPolicy?: 'form-level' | 'drop' | 'console' | undefined;
+  documentTitlePrefix?: WarFormTitleOptions | undefined;
+  bidiIsolateInterpolations?: boolean | undefined;
+  errorAnimation?: 'none' | 'fade' | 'shake' | undefined;
   scrollOffset?: number | undefined;
 };
 
@@ -357,6 +364,28 @@ export const WarForm = defineComponent({
     liveAnnouncements: {
       type: null as unknown as PropType<WarFormAnnouncementOptions | undefined>,
     },
+    formErrorPlacement: {
+      type: null as unknown as PropType<
+        'banner' | 'summary-only' | 'both' | undefined
+      >,
+    },
+    formErrorDismissible: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    unmappedErrorPolicy: {
+      type: null as unknown as PropType<
+        'form-level' | 'drop' | 'console' | undefined
+      >,
+    },
+    documentTitlePrefix: {
+      type: null as unknown as PropType<WarFormTitleOptions | undefined>,
+    },
+    bidiIsolateInterpolations: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    errorAnimation: {
+      type: null as unknown as PropType<'none' | 'fade' | 'shake' | undefined>,
+    },
     scrollOffset: { type: null as unknown as PropType<number | undefined> },
   },
   emits: {
@@ -473,6 +502,16 @@ export const WarForm = defineComponent({
         syncProp(node, 'validatorPriority', props.validatorPriority);
         syncProp(node, 'onMissingMessage', props.onMissingMessage);
         syncProp(node, 'liveAnnouncements', props.liveAnnouncements);
+        syncProp(node, 'formErrorPlacement', props.formErrorPlacement);
+        syncProp(node, 'formErrorDismissible', props.formErrorDismissible);
+        syncProp(node, 'unmappedErrorPolicy', props.unmappedErrorPolicy);
+        syncProp(node, 'documentTitlePrefix', props.documentTitlePrefix);
+        syncProp(
+          node,
+          'bidiIsolateInterpolations',
+          props.bidiIsolateInterpolations,
+        );
+        syncProp(node, 'errorAnimation', props.errorAnimation);
         syncProp(node, 'scrollOffset', props.scrollOffset);
       },
       { flush: 'post' },

@@ -37,6 +37,25 @@ export interface WarFormAnnouncementOptions {
   politeness?: 'polite' | 'assertive';
   /** Messages closer than this are one; 150 by default. */
   debounceMs?: number;
+  /** What a change says; each new message when unset. */
+  strategy?: WarFormAnnouncementStrategy;
+  /** What a stopped submit says; `same` as `strategy` by default. */
+  onSubmitStrategy?: 'same' | 'full' | 'count';
+  /** Your own words; `{count}`, `{label}` and `{message}`, or a plural. */
+  templates?: Readonly<
+    Partial<Record<'add' | 'resolve' | 'submit', WarFormMessage>>
+  >;
+}
+
+export type WarFormAnnouncementStrategy =
+  'count' | 'count-and-field' | 'full' | 'none';
+
+export interface WarFormTitleOptions {
+  enabled?: boolean;
+  /** What goes before the title; `{count}` is how many fields are wrong. */
+  template?: string;
+  /** False keeps the prefix once the form is valid. */
+  restoreTitleOnValid?: boolean;
 }
 
 /** Answers the text of a key nobody has one for, or nothing. */

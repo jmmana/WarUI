@@ -259,7 +259,8 @@ export interface WarFormSummaryItem {
 }
 
 /** When a message from outside goes: at a change, a recheck, or by hand. */
-export type WarFormExternalClearOn = 'change' | 'revalidate' | 'manual';
+export type WarFormExternalClearOn =
+  'change' | 'blur' | 'submit' | 'revalidate' | 'manual';
 
 export interface WarFormExternalOptions {
   /** What was sent: a field edited since then gets no message. */

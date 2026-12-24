@@ -16,7 +16,7 @@ export const lightErrorStyles = css`
     padding-inline-start: 1.25rem;
   }
 
-  /* The list says each message; one mark for all of them is enough. */
+  /* A reserved line keeps its height while empty. */
   [data-war-form] [data-war-reserve] {
     display: block;
     min-block-size: 1.4em;
@@ -87,8 +87,42 @@ export const lightErrorStyles = css`
     content: 'ℹ ';
     content: 'ℹ ' / '';
   }
+  /* Colour, a second ring and the icon of the message say it. */
   [data-war-form] :where(input, select, textarea)[aria-invalid='true'] {
     border-color: var(--war-form-error-color, var(--war-color-danger));
+  }
+  /* Not while focused: the page may draw its focus ring with a shadow. */
+  [data-war-form]
+    :where(input, select, textarea)[aria-invalid='true']:not(:focus) {
+    box-shadow: 0 0 0 var(--war-form-error-ring, 1px)
+      var(--war-form-error-color, var(--war-color-danger));
+  }
+  @media (forced-colors: active) {
+    [data-war-form] :where(input, select, textarea)[aria-invalid='true'] {
+      border: 3px solid Mark;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-war-animation='fade'] [data-war-error]:not(:empty) {
+      animation: war-form-fade 0.2s ease-in;
+    }
+    [data-war-animation='shake']
+      :where(input, select, textarea)[aria-invalid='true'] {
+      animation: war-form-shake 0.3s ease-in-out;
+    }
+  }
+  @keyframes war-form-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes war-form-shake {
+    25% {
+      transform: translateX(-4px);
+    }
+    75% {
+      transform: translateX(4px);
+    }
   }
 `;
 

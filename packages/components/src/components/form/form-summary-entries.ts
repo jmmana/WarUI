@@ -23,20 +23,12 @@ function getEntry(
       message,
       label: getGroupLabel(form, name),
       id: fieldset?.id || (member?.elements[0]?.id ?? ''),
-      focus: createLink(form, path, fieldset),
+      focus: createLink(form, path, member ?? fieldset),
     };
   }
   const group = form.groups.find((g) => g.path === path);
-  // The form's own messages lead to the form.
-  if (!path) {
-    const target = form.form ?? form.host;
-    return {
-      path,
-      message,
-      id: target.id,
-      focus: createLink(form, path, target),
-    };
-  }
+  // A message of the whole form leads nowhere: it is text.
+  if (!path) return { path, message };
   const list = !group && getListElement(form, path);
   if (list)
     return {
@@ -83,7 +75,7 @@ function createLink(
       panel = panel.parentElement?.closest('details:not([open])') ?? null
     )
       panel.setAttribute('open', '');
-    if (!(target instanceof HTMLElement)) return setFocus(form, path);
+    if (!(target instanceof HTMLElement)) return setFocus(form, target.path);
     if (!element.hasAttribute('tabindex'))
       element.setAttribute('tabindex', '-1');
     element.focus();
@@ -109,4 +101,20 @@ export function getEntries(
     .flatMap((path) =>
       errors[path]!.map((message) => getEntry(form, path, message)),
     );
+}
+
+/** The errors the summary lists: none before a submit with `showOn`. */
+export function getListed(
+  form: FormController,
+  errors: WarFormErrors,
+): { list: SummaryEntry[] } {
+  const { showOn, perField } = getSummaryOptions(form.host.errorSummary);
+  if (showOn === 'submit' && !form.submission.submitCount) return { list: [] };
+  const list = getEntries(form, errors);
+  if (perField !== 'first') return { list };
+  return {
+    list: list.filter(
+      (entry, at) => list.findIndex((one) => one.path === entry.path) === at,
+    ),
+  };
 }

@@ -65,6 +65,14 @@ export const en = {
     variants: { one: 'There is # warning', other: 'There are # warnings' },
   },
   formErrorItem: '{label}: {message}',
+  formDismiss: 'Dismiss',
+  formAnnounceCount: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: { '=0': 'No errors.', one: '# error.', other: '# errors.' },
+  },
+  formAnnounceFixed: '{label} is fixed.',
+  formTitlePrefix: 'Error ({count}): ',
   formMoreErrors: '+{count} more',
 };
 
@@ -136,5 +144,13 @@ export const es: typeof en = {
     variants: { one: 'Hay # advertencia', other: 'Hay # advertencias' },
   },
   formErrorItem: '{label}: {message}',
+  formDismiss: 'Cerrar',
+  formAnnounceCount: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: { '=0': 'Sin errores.', one: '# error.', other: '# errores.' },
+  },
+  formAnnounceFixed: '{label} está corregido.',
+  formTitlePrefix: 'Error ({count}): ',
   formMoreErrors: '+{count} más',
 };

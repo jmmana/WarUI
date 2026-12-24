@@ -1,27 +1,30 @@
 /** Error display (loaded with the first message): inline, summary, focus and speech. */
 import { emitSpeech } from '../form-error-speech.js';
+import { getSubmitSpeech } from '../form-announce.js';
+import { renderMessages } from '../form-banner.js';
 import { getFieldLabel } from '../form-label.js';
+import { setTitlePrefix } from '../form-title.js';
 import { getShownMessages, renderReservedLines } from '../form-error-place.js';
 import { GROUP } from '../form-field-groups.js';
 import { isShown } from '../form-modes.js';
-import { getGroupLabel, renderGroupErrors } from '../form-group-view.js';
+import {
+  getGroupLabel,
+  getTargeted,
+  renderGroupErrors,
+} from '../form-group-view.js';
 import { en } from '@warlockcode/warui-core/i18n/messages/form';
 import { registerMessages } from '../../../base/messages.js';
 import type { FormController } from '../form-controller.js';
 import { lightErrorStyles } from '../form-error-styles.js';
 import { createShownError, type ShownError } from '../form-error-view.js';
-import {
-  getActiveElement,
-  getFirstInvalid,
-  setFocus,
-} from '../form-focus.js';
+import { getActiveElement, getFirstInvalid, setFocus } from '../form-focus.js';
 import { setRootStyles } from '../form-root-styles.js';
 import {
   getSummaryOptions,
   renderSummary,
   type SummaryEntry,
 } from '../form-summary.js';
-import { getEntries } from '../form-summary-entries.js';
+import { getEntries, getListed } from '../form-summary-entries.js';
 import {
   SUMMARY_CHANGE,
   WarFormErrorSummary,
@@ -31,6 +34,7 @@ import type { FormFieldGroup } from '../form-fields.js';
 import type { WarFormErrors } from '../form-types.js';
 import type { WarForm } from '../war-form.js';
 
+export { handleErrorsSpeech } from '../form-announce.js';
 export { styles } from '../form-error-styles.js';
 export { renderNotes } from '../form-note-view.js';
 
@@ -68,22 +72,36 @@ export function renderFieldErrors(
   form: FormController,
   errors: WarFormErrors,
 ): void {
+  const shownErrors = getTargeted(form, errors);
   setRootStyles(form.host, lightErrorStyles);
+  setErrorAnimation(form.host);
   const map = getShown(form);
   for (const [path, error] of map)
-    if (!Object.hasOwn(errors, path) || !error.element.isConnected) {
+    if (!Object.hasOwn(shownErrors, path) || !error.element.isConnected) {
       error.restore();
       map.delete(path);
     }
-  renderReservedLines(form);
+  renderReservedLines(form, (path) => {
+    map.get(path)?.restore();
+    map.delete(path);
+  });
   for (const group of form.groups) {
-    const found = errors[group.path];
-    if (!Object.hasOwn(errors, group.path) || !found) continue;
+    const found = shownErrors[group.path];
+    if (!Object.hasOwn(shownErrors, group.path) || !found) continue;
     const messages = getShownMessages(form, group.path, found);
     renderFieldError(form, group, messages);
   }
-  renderGroupErrors(form, errors);
-  setEntries(form, errors);
+  renderGroupErrors(form, shownErrors);
+  setEntries(form, shownErrors);
+  setTitlePrefix(form, errors);
+}
+
+/** `errorAnimation` as an attribute the styles read. */
+function setErrorAnimation(host: WarForm): void {
+  const { errorAnimation } = host;
+  if (errorAnimation && errorAnimation !== 'none')
+    host.setAttribute('data-war-animation', errorAnimation);
+  else host.removeAttribute('data-war-animation');
 }
 
 function setEntries(form: FormController, errors: WarFormErrors): void {
@@ -103,22 +121,6 @@ function setEntries(form: FormController, errors: WarFormErrors): void {
   if (hadFocus && !Object.keys(errors).length) void setKeptFocus(form);
   form.host.requestUpdate();
   form.host.dispatchEvent(new Event(SUMMARY_CHANGE));
-}
-
-/** The errors the summary lists: none before a submit with `showOn`. */
-function getListed(
-  form: FormController,
-  errors: WarFormErrors,
-): { list: SummaryEntry[] } {
-  const { showOn, perField } = getSummaryOptions(form.host.errorSummary);
-  if (showOn === 'submit' && !form.submission.submitCount) return { list: [] };
-  const list = getEntries(form, errors);
-  if (perField !== 'first') return { list };
-  return {
-    list: list.filter(
-      (entry, at) => list.findIndex((one) => one.path === entry.path) === at,
-    ),
-  };
 }
 
 /** Whether the focus is in the summary of the form or in the page's own. */
@@ -162,6 +164,8 @@ export function emitErrorAnnouncement(
   path: string,
   list: readonly string[],
 ): void {
+  // A message of the whole form has its own alert.
+  if (!path || form.host.liveAnnouncements?.strategy) return;
   const group = form.groups.find((g) => g.path === path);
   const message = list.join(' ');
   const label = path.startsWith(GROUP)
@@ -182,18 +186,27 @@ export async function handleInvalidSubmit(
 ): Promise<void> {
   const { host } = form;
   renderFieldErrors(form, errors);
+  setTitlePrefix(form, errors, true);
   await host.updateComplete;
-  const list = getEntries(form, errors);
+  const list = getEntries(form, getTargeted(form, errors));
   const first = list[0];
   if (!first) return;
   const title = form.text('formSummaryTitle', { count: list.length });
   const lead = first.label
     ? form.text('formErrorItem', { ...first })
     : first.message;
-  emitSpeech(form, `${title}. ${lead}`, 'assertive');
+  // The submit says it all: what was about to be read is dropped.
+  form.polite.clear();
+  emitSpeech(
+    form,
+    getSubmitSpeech(form, list) ?? `${title}. ${lead}`,
+    'assertive',
+  );
   if (!isFocusWanted) return;
   if (host.errorFocus === 'none' || host.focusOnError === false) return;
   if (host.focusFirstInvalid === false) return;
+  const banner = host.renderRoot.querySelector<HTMLElement>('.form-error');
+  if (banner && list.every((entry) => !entry.path)) return banner.focus();
   const summary = host.renderRoot.querySelector<HTMLElement>('.summary');
   const own = getOwnSummary(host);
   if (own && (await own.focusList())) return;
@@ -202,7 +215,7 @@ export async function handleInvalidSubmit(
     getSummaryOptions(host.errorSummary).enabled;
   if ((isAsked || host.errorFocus === 'summary') && summary)
     return summary.focus();
-  const invalid = getFirstInvalid(form, Object.keys(errors));
+  const invalid = getFirstInvalid(form, Object.keys(getTargeted(form, errors)));
   if (invalid === undefined) return summary?.focus();
   // A field bound by a controller has no line of its own: mark it here.
   form.refs.get(invalid)?.setAttribute('aria-invalid', 'true');
@@ -266,13 +279,5 @@ export function render(host: WarForm): unknown {
   );
   if (!('summary' in host))
     Object.defineProperty(host, 'summary', { get: () => getItems(host) });
-  return (
-    state &&
-    renderSummary(
-      state.list,
-      state.warnings,
-      host.errorSummary,
-      state.form.text,
-    )
-  );
+  return state && renderMessages(state.form, state.list, state.warnings);
 }

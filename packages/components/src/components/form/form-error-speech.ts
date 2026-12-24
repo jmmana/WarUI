@@ -11,9 +11,12 @@ export function emitSpeech(
   isAsked = false,
 ): void {
   const options = form.host.liveAnnouncements ?? {};
-  if (!isAsked && options.enabled === false) return;
+  if (!isAsked && (options.enabled === false || options.strategy === 'none'))
+    return;
+  if (!message) return;
   const chosen = isAsked ? politeness : (options.politeness ?? politeness);
   const region = chosen === 'assertive' ? form.live : form.polite;
   region.delay = Math.max(0, options.debounceMs ?? 150);
-  region.announce(message);
+  // Isolation marks are for the eye; a reader could say them.
+  region.announce(message.replace(/[\u2066-\u2069]/g, ''));
 }

@@ -84,13 +84,7 @@ export function renderSummary(
 ): unknown {
   const options = getSummaryOptions(option);
   const { enabled, position, includeWarnings } = options;
-  if (!enabled) {
-    const own = entries.filter((entry) => !entry.path || !entry.focus);
-    if (!own.length) return nothing;
-    return html`<div class="form-error" part="form-error">
-      ${own.map((entry) => html`<div>${entry.message}</div>`)}
-    </div>`;
-  }
+  if (!enabled) return nothing;
   const extra = includeWarnings ? warnings : [];
   if (!entries.length && !extra.length) return nothing;
   return html`<div

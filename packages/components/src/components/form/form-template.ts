@@ -26,7 +26,7 @@ export const formatParams = (
       .map(([name, value]) => [name, formatParam(value, locale)]),
   );
 
-/** The message of a path in the `messages` of the form. */
+/** Templates already warned about. */
 const warned = new Set<string>();
 
 const OPEN = '\uE000';
@@ -81,6 +81,25 @@ export function renderTemplate(
   }
   devWarn('war-form', `the message of "${path}" is not text.`);
   return undefined;
+}
+
+const RTL = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
+
+/**
+ * Typed text and labels wrapped so that they keep their own direction, where
+ * directions can mix: right-to-left words, or a right-to-left language.
+ */
+export function getIsolated(
+  slots: Record<string, unknown>,
+  isRtl: boolean,
+): Record<string, unknown> {
+  const made = { ...slots };
+  for (const name of ['value', 'label']) {
+    const text = made[name];
+    if (typeof text !== 'string' || !text) continue;
+    if (isRtl || RTL.test(text)) made[name] = `\u2068${text}\u2069`;
+  }
+  return made;
 }
 
 /** A text, a function or a plural; not the texts of a path by rule. */

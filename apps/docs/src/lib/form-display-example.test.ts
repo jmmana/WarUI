@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Example } from './examples.js';
 
 const modules = import.meta.glob<{ default: Example }>(
-  '../examples/form/FORM-A05-F{0[2-9],1[013]}.ts',
+  '../examples/form/FORM-A05-F{0[2-9],1[0-35-8],2[345]}.ts',
   { eager: true },
 );
 const examples = new Map(
@@ -137,5 +137,55 @@ describe('FORM-A05 display examples', () => {
     expect(form.getErrors()['name']).toEqual(['Taken']);
     await press(target, 'Clear');
     expect(form.hasErrors()).toBe(false);
+  });
+
+  it('F12 reads as the strategy says', async () => {
+    const { target } = await render('FORM-A05-F12', { strategy: 'count' });
+    await press(target, 'Set');
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const region = document.querySelector('[data-war-live-region="polite"]');
+    expect(region!.textContent).toBe('1 error.');
+  });
+
+  it('F16 shows the banner for an unknown path', async () => {
+    const { target, form } = await render('FORM-A05-F16');
+    await press(target, 'Unknown');
+    expect(form.shadowRoot!.querySelector('.form-error')).not.toBeNull();
+  });
+
+  it('F17 clears what the server said only', async () => {
+    const { target, form } = await render('FORM-A05-F17');
+    await press(target, 'Server says');
+    await press(target, 'Clear server');
+    expect(form.getErrors()).toEqual({});
+  });
+
+  it('F18 speaks at the target', async () => {
+    const { target, form } = await render('FORM-A05-F18', { target: 'mail' });
+    await submit(form);
+    const mail = target.querySelector('[name="mail"]')!;
+    expect(mail.getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('F23 writes the title and gives it back', async () => {
+    document.title = 'Demo';
+    const { target, form } = await render('FORM-A05-F23');
+    await submit(form);
+    expect(document.title).toBe('(1) Demo');
+    await type(target, 'name', 'a');
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(document.title).toBe('Demo');
+  });
+
+  it('F24 isolates a value written right to left', async () => {
+    const { target, form } = await render('FORM-A05-F24');
+    await type(target, 'code', 'שלום');
+    expect(form.getErrors()['code']![0]).toContain('\u2068');
+  });
+
+  it('F25 marks the animation asked', async () => {
+    const { form } = await render('FORM-A05-F25');
+    await submit(form);
+    expect(form.getAttribute('data-war-animation')).toBe('shake');
   });
 });

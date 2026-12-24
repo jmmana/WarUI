@@ -157,7 +157,10 @@ export abstract class WarFormApi<TValues = Untyped> extends WarElement {
   /** The messages shown now, by path. */
   declare readonly getErrors: () => WarFormErrors;
   /** Removes every message. */
-  declare readonly clearErrors: () => Promise<void>;
+  declare readonly clearErrors: (options?: {
+    /** Only the messages of this source. */
+    source?: 'server' | 'manual' | 'client';
+  }) => Promise<void>;
   /** Submits as a submit button would; true when the values were accepted. */
   declare readonly submit: () => Promise<boolean>;
 

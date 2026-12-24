@@ -1,5 +1,10 @@
 /** What the methods of war-form do once the form code is here: the element only holds their names. */
-import { createErrorCalls, getErrorSnapshot } from './form-error-api.js';
+import {
+  createErrorCalls,
+  getErrorSnapshot,
+  handleSourceClear,
+  type ErrorSource,
+} from './form-error-api.js';
 import type { WarFormExternalOptions } from './form-option-types.js';
 import { createCheckCalls } from './form-manual.js';
 import { setFrozen } from './form-context.js';
@@ -94,7 +99,8 @@ function createWriteCalls(form: FormController) {
       await checks.setServerErrors(errors);
       form.syncState();
     },
-    clearErrors: () => {
+    clearErrors: (options?: { source?: ErrorSource }) => {
+      if (options?.source) return handleSourceClear(form, options.source);
       checks.clear();
       form.syncState();
     },

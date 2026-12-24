@@ -46,18 +46,20 @@ export function handleDisplayTouch(form: FormController, path: string): void {
   else void form.checks.run(new Set([path]), { reason: 'blur' });
 }
 
-/** The mode may change while the form is on the page. */
+/** These two may change while the form is on the page. */
 export function setDisplayWatch(form: FormController): void {
   const { host } = form;
-  let mode = host.errorDisplayMode;
-  Object.defineProperty(host, 'errorDisplayMode', {
-    configurable: true,
-    enumerable: true,
-    get: () => mode,
-    set: (next: typeof mode) => {
-      mode = next;
-      handleDisplayStart(form);
-      form.checks.paint();
-    },
-  });
+  for (const name of ['errorDisplayMode', 'reserveErrorSpace'] as const) {
+    let value: unknown = host[name];
+    Object.defineProperty(host, name, {
+      configurable: true,
+      enumerable: true,
+      get: () => value,
+      set: (next: unknown) => {
+        value = next;
+        handleDisplayStart(form);
+        form.checks.paint();
+      },
+    });
+  }
 }
