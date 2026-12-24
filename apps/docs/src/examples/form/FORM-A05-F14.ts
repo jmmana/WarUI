@@ -15,7 +15,11 @@ const example: Example = {
   element: 'war-form',
   status: 'stable',
   controls: [],
-  sources: formSources('', fields, "form.submitHandler = async (values, { signal }) => {\n  const answer = await fetch('/save', { method: 'POST', body: JSON.stringify(values), signal });\n  if (!answer.ok) throw await answer.json(); // { errors: { email: '…' } }\n};"),
+  sources: formSources(
+    '',
+    fields,
+    "form.submitHandler = async (values, { signal }) => {\n  const answer = await fetch('/save', { method: 'POST', body: JSON.stringify(values), signal });\n  if (!answer.ok) throw await answer.json(); // { errors: { email: '…' } }\n};",
+  ),
   async render(target, values) {
     void values;
     await renderForm(target, {
@@ -24,7 +28,12 @@ const example: Example = {
         initialValues: { email: 'ada@example.com', items: [{ sku: 'X-1' }] },
         submitHandler: async () => {
           await new Promise((resolve) => setTimeout(resolve, 800));
-          return { errors: { email: 'This email is already registered.', 'items[0].sku': 'Unknown product.' } };
+          return {
+            errors: {
+              email: 'This email is already registered.',
+              'items[0].sku': 'Unknown product.',
+            },
+          };
         },
       },
     });

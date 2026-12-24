@@ -43,8 +43,10 @@ const press = async (target: HTMLElement, name: string) => {
 };
 
 const submit = async (form: HTMLElement) => {
-  await (form as HTMLElement & { submit(): Promise<unknown> }).submit();
-  await wait();
+  form.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+  await (form as HTMLElement & { updateComplete: Promise<unknown> })
+    .updateComplete;
+  await new Promise((resolve) => setTimeout(resolve, 100));
 };
 
 describe('FORM-A05 display examples', () => {

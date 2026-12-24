@@ -1,4 +1,5 @@
 import type { Example } from '../../lib/examples.js';
+import { ACTIONS } from '../../lib/form-example.js';
 import {
   demoSources,
   field,
@@ -38,7 +39,7 @@ const example: Example = {
   async render(target, values) {
     const rules = { rules: { required: true } };
     await renderFormDemo(target, {
-      fields,
+      fields: `${fields}\n${ACTIONS}`,
       properties: {
         errorDisplayMode: values['mode'] as 'touched',
         fields: { name: rules, mail: rules },
