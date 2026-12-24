@@ -54,6 +54,8 @@ export interface PropertyRow {
   readonly busy: boolean;
   readonly changed: boolean;
   readonly message: string;
+  /** Held on top by `sorting.pinned`. */
+  readonly pinned?: boolean;
   /** Hidden by a rule, shown by `showHiddenProperties`. */
   readonly hidden?: boolean;
   /** A computed row that was just worked out again. */

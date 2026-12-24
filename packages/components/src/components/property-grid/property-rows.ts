@@ -16,6 +16,8 @@ import {
 } from './property-row.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 import { getGroupedRows, isGrouped } from './row-grouping.js';
+import { getPinnedFirst, getPinnedKeys } from './pinning.js';
+import { getHeldRows } from './sort-hold.js';
 import { getChildMode, getNextChildMode, getSortedRows } from './row-order.js';
 import { getChildDescriptor, getHostDescriptors } from './host-descriptors.js';
 import { isIncluded } from './inference-rules.js';
@@ -113,10 +115,13 @@ function createChild(options: RowOptions, { parent, key }: Child) {
 function createChildRows(options: RowOptions, parent: Parent): PropertyRow[] {
   const items = getItemKeys(parent.values[0]);
   if (!items)
-    return getSortedRows(
+    return getHeldRows(
       options,
-      getChildren(options, parent).flatMap((c) => createChild(options, c)),
-      getChildMode(options, parent),
+      getSortedRows(
+        options,
+        getChildren(options, parent).flatMap((c) => createChild(options, c)),
+        getChildMode(options, parent),
+      ),
     );
   const array = Array.isArray(parent.values[0]);
   return items.map((key, index) => {
@@ -230,9 +235,10 @@ export function createRows(options: RowOptions): GridRow[] {
   const groups = top
     .map((row) => createBranch(options, root, row, term))
     .filter((group) => group.length);
+  const pins = getPinnedKeys(options, top);
   const listed = isGrouped(options, groups)
-    ? getGroupedRows(options, groups, term, top)
-    : groups.flat();
+    ? getGroupedRows(options, groups, term, top, pins)
+    : getPinnedFirst(pins, groups).flat();
   const computed = createComputedRows(options).filter(
     (row) => !term || isMatch(row, term),
   );

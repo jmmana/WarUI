@@ -15,6 +15,7 @@ import {
   type GridContext,
 } from './features/grid.js';
 import { closeLoad } from './lazy-values.js';
+import { openPinMenu, renderPinMenu } from './pinning.js';
 import { renderStatusRow } from './lazy-rows.js';
 import { resolveOutsideEdit } from './refresh.js';
 import { isRenamable, renderConflict, renderKey } from './name-render.js';
@@ -221,6 +222,17 @@ function getRowParts(
   return parts.join(' ');
 }
 
+/** A right click on the row, outside its editor, opens its menu. */
+function handleRowMenu(
+  context: GridContext,
+  row: PropertyRow,
+  event: Event,
+): void {
+  const from = event.composedPath()[0] as Element;
+  if (from.matches('input, textarea, select')) return;
+  if (openPinMenu(context, row)) event.preventDefault();
+}
+
 /** Renders one property row. */
 export function renderRow(
   context: GridContext,
@@ -244,6 +256,10 @@ export function renderRow(
     aria-posinset=${position?.inSet ?? nothing}
     aria-setsize=${position?.setSize ?? nothing}
     aria-busy=${row.busy ? 'true' : nothing}
+    aria-description=${
+      row.pinned ? context.text('propertyGridPinnedRow') : nothing
+    }
+    @contextmenu=${(event: Event) => handleRowMenu(context, row, event)}
     aria-expanded=${row.expandable ? String(row.expanded) : nothing}
     style="--_level:${row.level - 1}"
   >
@@ -262,5 +278,6 @@ export function renderRow(
       ${row.message ? renderError(context, row) : nothing}
       ${conflict ? renderConflict(context, row) : nothing}
     </div>
+    ${renderPinMenu(context, row)}
   </div>`;
 }

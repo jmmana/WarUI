@@ -15,6 +15,11 @@ export const en = {
   propertyGridCategorized: 'Categorized',
   propertyGridCategorizedAlphabetical: 'Categorized, alphabetical',
   propertyGridCategorizedCustom: 'Categorized, custom rule',
+  propertyGridPinned: 'Pinned',
+  propertyGridPinnedRow: 'pinned',
+  propertyGridPin: 'Pin to top',
+  propertyGridUnpin: 'Unpin',
+  propertyGridResorted: '{name} moved to position {position} of {total}',
 };
 
 export const es: Partial<Record<keyof typeof en, string>> = {
@@ -34,4 +39,9 @@ export const es: Partial<Record<keyof typeof en, string>> = {
   propertyGridCategorized: 'Por categorías',
   propertyGridCategorizedAlphabetical: 'Por categorías, alfabético',
   propertyGridCategorizedCustom: 'Por categorías, regla propia',
+  propertyGridPinned: 'Fijadas',
+  propertyGridPinnedRow: 'fijada',
+  propertyGridPin: 'Fijar arriba',
+  propertyGridUnpin: 'Soltar',
+  propertyGridResorted: '{name} pasó a la posición {position} de {total}',
 };

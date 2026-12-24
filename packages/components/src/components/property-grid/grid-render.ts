@@ -23,6 +23,7 @@ import { getGridLabel, renderColumns, updateRowAria } from './aria-rows.js';
 import { handleSelection, setSelection } from './selection.js';
 import { handleSortAnnouncement } from './sort-announce.js';
 import { handleSortModeChange } from './sort-mode.js';
+import { handleMovedRow } from './sort-hold.js';
 import { emitValidityChanges } from './validity.js';
 import { emitResolvedDescriptors } from './resolved.js';
 import { applyVisibility, type Seen } from './visibility.js';
@@ -232,6 +233,7 @@ function renderContent(context: GridContext): TemplateResult {
             : 'propertyGridEmpty',
         )}
       </p>`;
+  handleMovedRow(context, rows);
   const panel = renderHelpPanel(context, active);
   const beside = context.host.helpPanelPosition === 'right';
   return html`${toolbar?.renderToolbar(context, found) ?? nothing}

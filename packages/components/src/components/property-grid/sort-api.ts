@@ -43,6 +43,9 @@ export abstract class PropertyGridSortApi extends PropertyGridApi {
 
   /** Sorts again, for a comparator that reads something that changed. */
   refreshSort(): void {
+    featureModule<typeof Grid>(this, 'grid')?.applySortRefresh(
+      this as unknown as WarPropertyGrid,
+    );
     this.requestUpdate();
   }
 }

@@ -41,6 +41,17 @@ export interface WarPropertyCategorySorting {
 }
 
 export interface WarPropertySorting {
+  /** Properties that stay on top, whatever the order. */
+  readonly pinned?: readonly string[];
+  /** On top of the grid, in a `Pinned` section (default), or of each category. */
+  readonly pinScope?: 'grid' | 'category';
+  /** A row menu (right click, Shift+F10, Menu key) pins and unpins. */
+  readonly allowUserPinning?: boolean;
+  /**
+   * When a row moves after its value changed: `onCommit` (default) once the
+   * editor closes, `never` until `refreshSort()`, `immediate` while typing.
+   */
+  readonly autoResort?: 'never' | 'onCommit' | 'immediate';
   /** Scrolls the selected row into view when the order changes. */
   readonly scrollSelected?: boolean;
   /** One toolbar button for each, in this order, in place of the view one. */

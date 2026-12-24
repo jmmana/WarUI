@@ -5,6 +5,7 @@ import { emitReports } from './grid-reports.js';
 import { createRefreshTimer } from './refresh.js';
 import { createSubscription } from './store.js';
 import { closeLoads } from './lazy-values.js';
+import { applySortRelease, isSortHeld } from './sort-hold.js';
 import { applyLazyOptions } from './lazy-options.js';
 import { applyDirection } from './localize.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
@@ -23,7 +24,10 @@ function createTyping(host: WarPropertyGrid) {
   const stop = () => clearTimeout(timer);
   const onInput = (event: Event) => {
     stop();
-    if (host.commitMode !== 'input') return;
+    // `autoResort: 'immediate'` needs the value while it is typed.
+    const live =
+      host.commitMode !== 'manual' && host.sorting?.autoResort === 'immediate';
+    if (host.commitMode !== 'input' && !live) return;
     const input = event.composedPath()[0] as HTMLInputElement;
     if (!input.matches('[part="editor"], .swatch')) return;
     timer = setTimeout(
@@ -40,6 +44,13 @@ function createTyping(host: WarPropertyGrid) {
   // Leaving the editor commits at once through its own `change`.
   return { onInput, stop };
 }
+
+/** A row that waited for its editor to close moves now. */
+const createRelease = (host: WarPropertyGrid) => (): void => {
+  if (!isSortHeld(host)) return;
+  applySortRelease(host);
+  host.requestUpdate();
+};
 
 /** What a new mode, ownership or set of descriptors asks for before a draw. */
 function applyChangedOptions(host: WarPropertyGrid): void {
@@ -61,10 +72,12 @@ export function createController(host: WarPropertyGrid) {
   const typing = createTyping(host);
   const timer = createRefreshTimer(host);
   const subscription = createSubscription(host);
+  const release = createRelease(host);
   const listen = (on: boolean) => {
     const method = on ? 'addEventListener' : 'removeEventListener';
     host.renderRoot[method]('input', typing.onInput);
     host.renderRoot[method]('focusout', typing.stop);
+    host.renderRoot[method]('focusout', release);
   };
   // Rows that change places take the focus with them.
   let focused: HTMLElement | null = null;

@@ -13,3 +13,5 @@ Screen readers: `aria-sort` on a column header that is read and not drawn, `aria
 Also `sorting.toolbarModes`, one toolbar button per mode, with the buttons as one tab stop; `sorting.uncategorized` takes `flatTop` and `flatBottom`, and the group without a category is now called Misc (Varios in Spanish; 2.1.0-rc.1 shows Other) and goes last by default. The message key `propertyGridOther` is the same.
 
 `selectedProperty`, `war-selection-change` and `sorting.scrollSelected`; the focus follows its row when the order changes. `addProperty()`, `removeProperty()` and `war-properties-change`.
+
+Pinned properties (`sorting.pinned`, `sorting.pinScope`, `sorting.allowUserPinning`, a row menu and `war-pin-change`) and `sorting.autoResort`: by default a row waits for its editor to close before it moves.
