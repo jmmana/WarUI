@@ -3,7 +3,7 @@ import { devWarn } from '../../base/dev-warn.js';
 import { getSortedSafely } from './sort-errors.js';
 import type { WarPropertySortMode } from './property-descriptor-types.js';
 import type { Parent, PropertyRow, RowOptions } from './property-row.js';
-import type { WarPropertySortItem } from './sort-types.js';
+import type { WarPropertySortItem, WarPropertySorting } from './sort-types.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 
 type Compare = (a: PropertyRow, b: PropertyRow) => number;
@@ -108,13 +108,12 @@ const getSortItem = (row: PropertyRow): WarPropertySortItem => ({
   descriptor: row.descriptor,
 });
 
-/** By `sorting.comparator`; as declared without one or when it throws. */
+/** By a comparator; as declared when it throws. */
 function getComparedRows(
   options: RowOptions,
   rows: PropertyRow[],
+  comparator: NonNullable<WarPropertySorting['comparator']>,
 ): PropertyRow[] {
-  const { comparator } = options.host.sorting ?? {};
-  if (!comparator) return rows;
   const context = { collator: getCollator(options) };
   const sign = getSign(options.host);
   return getSortedSafely(
@@ -164,6 +163,22 @@ export function getChildMode(
   return childMode ?? (fallback === 'inherit' ? undefined : fallback);
 }
 
+/** `rows`, which come as declared, in the order of one `sortMode`. */
+export function getRowsByMode(
+  options: RowOptions,
+  rows: PropertyRow[],
+  mode: WarPropertySortMode,
+  comparator: WarPropertySorting['comparator'],
+): PropertyRow[] {
+  if (mode === 'declaration') return rows;
+  if (mode === 'alphabetical') return [...rows].sort(computeByName(options));
+  if (mode === 'custom')
+    return comparator ? getComparedRows(options, rows, comparator) : rows;
+  return options.host.sorting?.unorderedPlacement === 'byDeclaration'
+    ? getRankedInPlace(options, rows)
+    : [...rows].sort(computeByRank(options));
+}
+
 /** What the rows under `row` pass on: its `childSortMode`, else its own. */
 export function getNextChildMode(
   { descriptor }: PropertyRow,
@@ -190,14 +205,9 @@ export function getSortedRows(
     host.sorting?.childMode === 'custom' ? 'custom' : mode,
   );
   if (chosen && chosen !== 'custom' && chosen !== 'alphabetical') return rows;
-  if (
-    chosen === 'alphabetical' ||
-    (!chosen && (view === 'alphabetical' || mode === 'alphabetical'))
-  )
-    return rows.sort(computeByName(options));
-  if (mode === 'custom' && !chosen) return getComparedRows(options, rows);
-  if (mode === 'declaration' && !chosen) return rows;
-  return host.sorting?.unorderedPlacement === 'byDeclaration'
-    ? getRankedInPlace(options, rows)
-    : rows.sort(computeByRank(options));
+  const byName =
+    chosen === 'alphabetical' || (!chosen && view === 'alphabetical');
+  // A `discovery.order` of `custom` leaves the order to the discovery.
+  const by = byName ? 'alphabetical' : chosen ? 'order' : mode;
+  return getRowsByMode(options, rows, by, host.sorting?.comparator);
 }

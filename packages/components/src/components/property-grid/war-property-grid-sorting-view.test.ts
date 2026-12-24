@@ -120,4 +120,64 @@ describe('war-property-grid sorted view', () => {
     await grid.updateComplete;
     expect(getLabels(grid)).toEqual(['A', 'B']);
   });
+
+  it('PROP-A05-F23 takes the key order of the chosen object', async () => {
+    const value = [
+      { a: 1, b: 2, c: 3, only: 0 },
+      { c: 3, a: 1, b: 2 },
+    ];
+    const grid = await createGrid({ targets: value });
+    expect(getLabels(grid)).toEqual(['A', 'B', 'C']);
+    grid.sorting = { declarationOrder: 1 };
+    await grid.updateComplete;
+    expect(getLabels(grid)).toEqual(['C', 'A', 'B']);
+    grid.sorting = { declarationOrder: 'union' };
+    await grid.updateComplete;
+    expect(getLabels(grid)).toEqual(['A', 'B', 'C']);
+    grid.sorting = { declarationOrder: 1 };
+    grid.sortMode = 'alphabetical';
+    await grid.updateComplete;
+    expect(getLabels(grid)).toEqual(['A', 'B', 'C']);
+    grid.sortMode = 'declaration';
+    grid.multiMode = 'union';
+    await grid.updateComplete;
+    expect(getLabels(grid)).toEqual(['C', 'A', 'B', 'Only']);
+  });
+
+  it('PROP-A05-F25 sorts one category its own way', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    setDevMode(true);
+    const grid = await createGrid({
+      sortMode: 'alphabetical',
+      descriptors: {
+        zoom: { category: 'Move', order: 2 },
+        angle: { category: 'Move', order: 1, expanded: true },
+        gloss: { category: 'Look' },
+        color: { category: 'Look' },
+      },
+      value: { zoom: 1, angle: { y: 1 }, gloss: 2, color: 3 },
+      sorting: { categories: { Move: { sortMode: 'declaration' } } },
+    });
+    const names = ['Zoom', 'Angle', 'Gloss', 'Color'];
+    const rows = () => getLabels(grid).filter((l) => names.includes(l));
+    expect(rows()).toEqual(['Zoom', 'Angle', 'Color', 'Gloss']);
+    grid.sorting = {
+      categories: {
+        Move: { sortMode: 'order' },
+        Look: { comparator: (a, b) => b.key.localeCompare(a.key) },
+      },
+    };
+    await grid.updateComplete;
+    expect(rows()).toEqual(['Angle', 'Zoom', 'Gloss', 'Color']);
+    grid.view = 'alphabetical';
+    await grid.updateComplete;
+    expect(rows()).toEqual(['Angle', 'Color', 'Gloss', 'Zoom']);
+    grid.view = 'categorized';
+    grid.sorting = { categories: { Move: { sortMode: 'custom' } } };
+    await grid.updateComplete;
+    expect(rows()).toEqual(['Zoom', 'Angle', 'Color', 'Gloss']);
+    expect(warn.mock.calls.join()).toContain('needs a comparator');
+    warn.mockRestore();
+    setDevMode(false);
+  });
 });

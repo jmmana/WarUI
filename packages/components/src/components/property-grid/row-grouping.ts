@@ -1,5 +1,6 @@
 /** The category headings over the top properties. */
 import { devWarn } from '../../base/dev-warn.js';
+import { getCategoryMembers } from './category-override.js';
 import { getHostDescriptors } from './host-descriptors.js';
 import { getTranslation } from './localize.js';
 import { formatName } from './property-infer.js';
@@ -153,10 +154,11 @@ export function getGroupedRows(
   const names = applyPlacement(options, sorted, fallback).filter((name) =>
     byName.has(name),
   );
+  const heads = new Map(top.map((row) => [row.id, row]));
   return names.flatMap((name): GridRow[] => {
     const id = `category:${name}`;
     const expanded = Boolean(term) || options.all || !state.closed.has(id);
-    const members = byName.get(name)!;
+    const members = getCategoryMembers(options, name, byName.get(name)!, heads);
     const heading: CategoryRow = {
       kind: 'category',
       id,

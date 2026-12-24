@@ -77,6 +77,7 @@ export {
 } from './provenance.js';
 export { invalidateOptions } from './async-options.js';
 export type {
+  WarPropertyCategorySorting,
   WarPropertySortCategory,
   WarPropertySortItem,
   WarPropertySorting,
