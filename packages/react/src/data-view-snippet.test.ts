@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { act, createElement, type FunctionComponent } from 'react';
 import { createRoot } from 'react-dom/client';
 import ts from 'typescript';
-import { afterAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { WarDataView as ListElement } from '@warlockcode/warui';
 import '@warlockcode/warui/components/data-view/war-data-view';
 
@@ -90,14 +90,22 @@ describe('data-view React source', () => {
     expect(getTypeErrors('./__data-view-snippet__.tsx', code)).toEqual([]);
   }, 120_000);
 
+  let example: FunctionComponent;
+
+  // The cold import of the wrappers is slow on a busy machine; it is not the
+  // drawing under test, so it has its own time.
+  beforeAll(async () => {
+    const { Example } = await loadCompiled(code);
+    example = Example as FunctionComponent;
+  }, 120_000);
+
   afterAll(() => rmSync(COMPILED, { force: true }));
 
   it('draws the list it stands for', async () => {
-    const { Example } = await loadCompiled(code);
     const place = document.createElement('div');
     document.body.append(place);
     const root = createRoot(place);
-    act(() => root.render(createElement(Example as FunctionComponent)));
+    act(() => root.render(createElement(example)));
     await expectOptions();
     act(() => root.unmount());
     place.remove();

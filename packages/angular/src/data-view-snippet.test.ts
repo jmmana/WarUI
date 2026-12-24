@@ -90,6 +90,15 @@ describe('data-view Angular source', () => {
     TestBed.initTestEnvironment(BrowserTestingModule, platformBrowserTesting());
   });
 
+  let example: core.Type<unknown>;
+
+  // The cold import of the wrappers is slow on a busy machine; it is not the
+  // drawing under test, so it has its own time.
+  beforeAll(async () => {
+    const { ExampleComponent } = await loadCompiled(code);
+    example = ExampleComponent as core.Type<unknown>;
+  }, 120_000);
+
   afterAll(() => rmSync(COMPILED, { force: true }));
 
   it('type checks', () => {
@@ -97,8 +106,7 @@ describe('data-view Angular source', () => {
   }, 120_000);
 
   it('draws the list it stands for', async () => {
-    const { ExampleComponent } = await loadCompiled(code);
-    const fixture = TestBed.createComponent(ExampleComponent as core.Type<unknown>);
+    const fixture = TestBed.createComponent(example);
     document.body.append(fixture.nativeElement as Node);
     fixture.detectChanges();
     await expectOptions();
