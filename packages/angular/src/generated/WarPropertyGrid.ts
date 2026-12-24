@@ -34,6 +34,7 @@ import type {
   WarPropertyResolvedDescriptor,
   WarPropertySchemaOptions,
   WarPropertySortMode,
+  WarPropertySorting,
   WarPropertyStore,
 } from '@warlockcode/warui';
 
@@ -95,6 +96,7 @@ type NativeElement = HTMLElement & {
   defaultCategory?: string | undefined;
   categoryOrder?: WarPropertyCategoryOrder | undefined;
   sortMode?: WarPropertySortMode | undefined;
+  sorting?: WarPropertySorting | undefined;
   showHiddenProperties?: boolean | undefined;
   inferDescriptors?: boolean | undefined;
   inferenceDepth?: number | undefined;
@@ -169,6 +171,7 @@ type NativeElement = HTMLElement & {
       (war-history-change)="handleonHistoryChange($event)"
       (war-variant-change)="handleonVariantChange($event)"
       (war-descriptor-load-error)="handleonDescriptorLoadError($event)"
+      (war-sort-error)="handleonSortError($event)"
       (war-metadata-recomputed)="handleonMetadataRecomputed($event)"
       (war-locale-change)="handleonLocaleChange($event)"
       (war-name-width-change)="handleonNameWidthChange($event)"
@@ -241,6 +244,7 @@ export class WarPropertyGrid {
   readonly defaultCategory = input<string | undefined>();
   readonly categoryOrder = input<WarPropertyCategoryOrder | undefined>();
   readonly sortMode = input<WarPropertySortMode | undefined>();
+  readonly sorting = input<WarPropertySorting | undefined>();
   readonly showHiddenProperties = input<boolean | undefined>();
   readonly inferDescriptors = input<boolean | undefined>();
   readonly inferenceDepth = input<number | undefined>();
@@ -324,7 +328,9 @@ export class WarPropertyGrid {
   readonly categoryExpanded = output<CustomEvent<{ category: string }>>();
   readonly categoryCollapsed = output<CustomEvent<{ category: string }>>();
   readonly sortModeChange =
-    output<CustomEvent<{ sortMode: WarPropertySortMode }>>();
+    output<
+      CustomEvent<{ sortMode: WarPropertySortMode; direction?: 'asc' | 'desc' }>
+    >();
   readonly visibilityChange =
     output<CustomEvent<{ shown: string[]; hidden: string[] }>>();
   readonly rowExpanded = output<CustomEvent<{ key: string }>>();
@@ -354,6 +360,7 @@ export class WarPropertyGrid {
   >();
   readonly variantChange = output<CustomEvent<{ from: string; to: string }>>();
   readonly descriptorLoadError = output<CustomEvent<{ error: unknown }>>();
+  readonly sortError = output<CustomEvent<{ error: unknown }>>();
   readonly metadataRecomputed = output<CustomEvent<{ keys: string[] }>>();
   readonly localeChange = output<CustomEvent<{ locale: string }>>();
   readonly nameWidthChange = output<CustomEvent<{ nameWidth: number }>>();
@@ -416,6 +423,7 @@ export class WarPropertyGrid {
       syncProp(control, 'defaultCategory', this.defaultCategory());
       syncProp(control, 'categoryOrder', this.categoryOrder());
       syncProp(control, 'sortMode', this.sortMode());
+      syncProp(control, 'sorting', this.sorting());
       syncProp(control, 'showHiddenProperties', this.showHiddenProperties());
       syncProp(control, 'inferDescriptors', this.inferDescriptors());
       syncProp(control, 'inferenceDepth', this.inferenceDepth());
@@ -518,7 +526,10 @@ export class WarPropertyGrid {
   }
 
   protected handleonSortModeChange(event: Event): void {
-    const customEvent = event as CustomEvent<{ sortMode: WarPropertySortMode }>;
+    const customEvent = event as CustomEvent<{
+      sortMode: WarPropertySortMode;
+      direction?: 'asc' | 'desc';
+    }>;
 
     this.sortModeChange.emit(customEvent);
   }
@@ -634,6 +645,12 @@ export class WarPropertyGrid {
     const customEvent = event as CustomEvent<{ error: unknown }>;
 
     this.descriptorLoadError.emit(customEvent);
+  }
+
+  protected handleonSortError(event: Event): void {
+    const customEvent = event as CustomEvent<{ error: unknown }>;
+
+    this.sortError.emit(customEvent);
   }
 
   protected handleonMetadataRecomputed(event: Event): void {

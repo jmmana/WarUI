@@ -160,6 +160,11 @@ export abstract class PropertyGridApi extends WarElement {
     this.#getFromGrid((grid, host) => grid.updateBaseline(host), undefined);
   }
 
+  /** Sorts again, for a comparator that reads something that changed. */
+  refreshSort(): void {
+    this.requestUpdate();
+  }
+
   /** Reads again what changed outside: everything, or one subtree. */
   refresh(path?: string | WarPropertyPath): void {
     void this.#handle(

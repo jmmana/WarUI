@@ -52,7 +52,7 @@ export type * from './property-grid-types.js';
  * @fires {CustomEvent<{key: string, editorName: string, source: 'explicit' | 'type'}>} war-editor-resolved - A row got its editor, or another one.
  * @fires {CustomEvent<{category: string}>} war-category-expanded - The user or `expandCategory` opened a category.
  * @fires {CustomEvent<{category: string}>} war-category-collapsed - A category was closed.
- * @fires {CustomEvent<{sortMode: WarPropertySortMode}>} war-sort-mode-change - `sortMode` changed.
+ * @fires {CustomEvent<{sortMode: WarPropertySortMode, direction?: 'asc' | 'desc'}>} war-sort-mode-change - The order changed.
  * @fires {CustomEvent<{shown: string[], hidden: string[]}>} war-visibility-change - Properties appeared or went away.
  * @fires {CustomEvent<{key: string}>} war-row-expanded - The user opened a nested row.
  * @fires {CustomEvent<{key: string}>} war-row-collapsed - The user closed it.
@@ -67,6 +67,7 @@ export type * from './property-grid-types.js';
  * @fires {CustomEvent<{canUndo: boolean, canRedo: boolean, past: number, future: number, labels: string[]}>} war-history-change - The undo steps changed.
  * @fires {CustomEvent<{from: string, to: string}>} war-variant-change - A branch is picked.
  * @fires {CustomEvent<{error: unknown}>} war-descriptor-load-error - A provider failed.
+ * @fires {CustomEvent<{error: unknown}>} war-sort-error - A comparator threw; its rows stay as declared.
  * @fires {CustomEvent<{keys: string[]}>} war-metadata-recomputed - Descriptor functions ran again.
  * @fires {CustomEvent<{locale: string}>} war-locale-change - `locale` changed.
  * @fires {CustomEvent<{nameWidth: number}>} war-name-width-change - The user resized the name column.

@@ -27,6 +27,7 @@ import type {
   WarPropertyResolvedDescriptor,
   WarPropertySchemaOptions,
   WarPropertySortMode,
+  WarPropertySorting,
   WarPropertyStore,
 } from '@warlockcode/warui';
 import {
@@ -97,6 +98,7 @@ type NativeElement = HTMLElement & {
   defaultCategory?: string | undefined;
   categoryOrder?: WarPropertyCategoryOrder | undefined;
   sortMode?: WarPropertySortMode | undefined;
+  sorting?: WarPropertySorting | undefined;
   showHiddenProperties?: boolean | undefined;
   inferDescriptors?: boolean | undefined;
   inferenceDepth?: number | undefined;
@@ -197,6 +199,7 @@ export interface WarPropertyGridProps extends Omit<
   | 'defaultCategory'
   | 'categoryOrder'
   | 'sortMode'
+  | 'sorting'
   | 'showHiddenProperties'
   | 'inferDescriptors'
   | 'inferenceDepth'
@@ -251,6 +254,7 @@ export interface WarPropertyGridProps extends Omit<
   | 'onHistoryChange'
   | 'onVariantChange'
   | 'onDescriptorLoadError'
+  | 'onSortError'
   | 'onMetadataRecomputed'
   | 'onLocaleChange'
   | 'onNameWidthChange'
@@ -313,6 +317,7 @@ export interface WarPropertyGridProps extends Omit<
   defaultCategory?: string | undefined;
   categoryOrder?: WarPropertyCategoryOrder | undefined;
   sortMode?: WarPropertySortMode | undefined;
+  sorting?: WarPropertySorting | undefined;
   showHiddenProperties?: boolean | undefined;
   inferDescriptors?: boolean | undefined;
   inferenceDepth?: number | undefined;
@@ -377,7 +382,10 @@ export interface WarPropertyGridProps extends Omit<
   onCategoryExpanded?: (event: CustomEvent<{ category: string }>) => void;
   onCategoryCollapsed?: (event: CustomEvent<{ category: string }>) => void;
   onSortModeChange?: (
-    event: CustomEvent<{ sortMode: WarPropertySortMode }>,
+    event: CustomEvent<{
+      sortMode: WarPropertySortMode;
+      direction?: 'asc' | 'desc';
+    }>,
   ) => void;
   onVisibilityChange?: (
     event: CustomEvent<{ shown: string[]; hidden: string[] }>,
@@ -415,6 +423,7 @@ export interface WarPropertyGridProps extends Omit<
   ) => void;
   onVariantChange?: (event: CustomEvent<{ from: string; to: string }>) => void;
   onDescriptorLoadError?: (event: CustomEvent<{ error: unknown }>) => void;
+  onSortError?: (event: CustomEvent<{ error: unknown }>) => void;
   onMetadataRecomputed?: (event: CustomEvent<{ keys: string[] }>) => void;
   onLocaleChange?: (event: CustomEvent<{ locale: string }>) => void;
   onNameWidthChange?: (event: CustomEvent<{ nameWidth: number }>) => void;
@@ -476,6 +485,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       defaultCategory,
       categoryOrder,
       sortMode,
+      sorting,
       showHiddenProperties,
       inferDescriptors,
       inferenceDepth,
@@ -530,6 +540,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       onHistoryChange,
       onVariantChange,
       onDescriptorLoadError,
+      onSortError,
       onMetadataRecomputed,
       onLocaleChange,
       onNameWidthChange,
@@ -597,6 +608,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'defaultCategory', defaultCategory);
       syncProp(node, 'categoryOrder', categoryOrder);
       syncProp(node, 'sortMode', sortMode);
+      syncProp(node, 'sorting', sorting);
       syncProp(node, 'showHiddenProperties', showHiddenProperties);
       syncProp(node, 'inferDescriptors', inferDescriptors);
       syncProp(node, 'inferenceDepth', inferenceDepth);
@@ -670,7 +682,10 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       );
       const handleonSortModeChange = (event: Event) => {
         onSortModeChange?.(
-          event as CustomEvent<{ sortMode: WarPropertySortMode }>,
+          event as CustomEvent<{
+            sortMode: WarPropertySortMode;
+            direction?: 'asc' | 'desc';
+          }>,
         );
       };
       node.addEventListener('war-sort-mode-change', handleonSortModeChange);
@@ -773,6 +788,10 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         'war-descriptor-load-error',
         handleonDescriptorLoadError,
       );
+      const handleonSortError = (event: Event) => {
+        onSortError?.(event as CustomEvent<{ error: unknown }>);
+      };
+      node.addEventListener('war-sort-error', handleonSortError);
       const handleonMetadataRecomputed = (event: Event) => {
         onMetadataRecomputed?.(event as CustomEvent<{ keys: string[] }>);
       };
@@ -833,6 +852,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
           'war-descriptor-load-error',
           handleonDescriptorLoadError,
         );
+        node.removeEventListener('war-sort-error', handleonSortError);
         node.removeEventListener(
           'war-metadata-recomputed',
           handleonMetadataRecomputed,

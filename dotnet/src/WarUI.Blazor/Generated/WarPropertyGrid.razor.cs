@@ -77,6 +77,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public string? DefaultCategory { get; set; }
     [Parameter] public JsonElement? CategoryOrder { get; set; }
     [Parameter] public JsonElement? SortMode { get; set; }
+    [Parameter] public JsonElement? Sorting { get; set; }
     [Parameter] public JsonElement? ShowHiddenProperties { get; set; }
     [Parameter] public JsonElement? InferDescriptors { get; set; }
     [Parameter] public JsonElement? InferenceDepth { get; set; }
@@ -131,6 +132,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnHistoryChange { get; set; }
     [Parameter] public EventCallback<WarPropertyGridVariantChangeDetail> OnVariantChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDescriptorLoadError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSortError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnMetadataRecomputed { get; set; }
     [Parameter] public EventCallback<WarPropertyGridLocaleChangeDetail> OnLocaleChange { get; set; }
     [Parameter] public EventCallback<WarPropertyGridNameWidthChangeDetail> OnNameWidthChange { get; set; }
@@ -188,6 +190,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
                 ["war-history-change"] = nameof(ReceiveOnHistoryChange),
                 ["war-variant-change"] = nameof(ReceiveOnVariantChange),
                 ["war-descriptor-load-error"] = nameof(ReceiveOnDescriptorLoadError),
+                ["war-sort-error"] = nameof(ReceiveOnSortError),
                 ["war-metadata-recomputed"] = nameof(ReceiveOnMetadataRecomputed),
                 ["war-locale-change"] = nameof(ReceiveOnLocaleChange),
                 ["war-name-width-change"] = nameof(ReceiveOnNameWidthChange),
@@ -249,6 +252,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
             ["defaultCategory"] = DefaultCategory,
             ["categoryOrder"] = CategoryOrder,
             ["sortMode"] = SortMode,
+            ["sorting"] = Sorting,
             ["showHiddenProperties"] = ShowHiddenProperties,
             ["inferDescriptors"] = InferDescriptors,
             ["inferenceDepth"] = InferenceDepth,
@@ -404,6 +408,12 @@ public partial class WarPropertyGrid : IAsyncDisposable
     public async Task ReceiveOnDescriptorLoadError(JsonElement detail)
     {
         await OnDescriptorLoadError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSortError(JsonElement detail)
+    {
+        await OnSortError.InvokeAsync(detail);
     }
 
     [JSInvokable]

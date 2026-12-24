@@ -1,14 +1,156 @@
 /** The order of the rows that share a parent. */
 import { devWarn } from '../../base/dev-warn.js';
+import { getSortedSafely } from './sort-errors.js';
 import type { PropertyRow, RowOptions } from './property-row.js';
+import type { WarPropertySortItem } from './sort-types.js';
+import type { WarPropertyGrid } from './war-property-grid.js';
 
-/** Missing and unreadable numbers go last. */
-function getRank({ descriptor, label }: PropertyRow): number {
+type Compare = (a: PropertyRow, b: PropertyRow) => number;
+
+const declared = new WeakMap<PropertyRow, number>();
+const warned = new WeakSet<WarPropertyGrid>();
+
+/** Where a row was before it was sorted. */
+export const getDeclaredIndex = (row: PropertyRow): number =>
+  declared.get(row) ?? Number.MAX_VALUE;
+
+/** -1 when `sorting.direction` turns the order round. */
+export const getSign = (host: WarPropertyGrid): number =>
+  host.sorting?.direction === 'desc' ? -1 : 1;
+
+/** `sorting.locale` when the platform knows it, else the one of the grid. */
+function getSortLocale({ host, locale }: RowOptions): string | undefined {
+  const asked = host.sorting?.locale;
+  if (!asked) return locale;
+  try {
+    if (Intl.Collator.supportedLocalesOf(asked).length) return asked;
+  } catch {
+    // Not a language tag at all.
+  }
+  devWarn(host.localName, `sorting.locale "${asked}" is not supported.`);
+  return locale;
+}
+
+/** The collation of `sorting`, else of the locale of the grid. */
+export function getCollator(options: RowOptions): Intl.Collator {
+  return new Intl.Collator(getSortLocale(options), {
+    numeric: true,
+    ...options.host.sorting?.collator,
+  });
+}
+
+/** Numbers before texts, each among its own kind. */
+export function computeKeyOrder(
+  a: string | number,
+  b: string | number,
+  collator: Intl.Collator,
+): number {
+  if (typeof a === 'string')
+    return typeof b === 'string' ? collator.compare(a, b) : 1;
+  return typeof b === 'number' ? a - b : -1;
+}
+
+/** Missing and unreadable numbers have no rank. */
+function getRank({ descriptor, label }: PropertyRow): number | undefined {
   const { order } = descriptor;
-  if (order === undefined) return Number.MAX_VALUE;
+  if (order === undefined) return undefined;
   if (typeof order === 'number' && !Number.isNaN(order)) return order;
   devWarn('war-property-grid', `The order of "${label}" is not a number.`);
-  return Number.MAX_VALUE;
+  return undefined;
+}
+
+/** By `order`; the rows without one stay where `unorderedPlacement` says. */
+function computeByRank({ host }: RowOptions): Compare {
+  const loose = host.sorting?.unorderedPlacement === 'start' ? -1 : 1;
+  const sign = getSign(host);
+  return (a, b) => {
+    const x = getRank(a);
+    const y = getRank(b);
+    if (x === undefined) return y === undefined ? 0 : loose;
+    return y === undefined ? -loose : (x - y) * sign || 0;
+  };
+}
+
+/** What alphabetical order compares of a row; empty when there is nothing. */
+function getSortKey(
+  { host }: RowOptions,
+  { descriptor, path, label }: PropertyRow,
+): string | number {
+  const key = host.sorting?.key;
+  if (typeof key !== 'function') return label;
+  try {
+    return key(descriptor, path.at(-1)!) ?? '';
+  } catch {
+    devWarn(host.localName, `sorting.key failed for "${label}".`);
+    return '';
+  }
+}
+
+/** Empty keys go last in both directions. */
+function computeByName(options: RowOptions): Compare {
+  const collator = getCollator(options);
+  const sign = getSign(options.host);
+  return (a, b) => {
+    const x = getSortKey(options, a);
+    const y = getSortKey(options, b);
+    if (x === '' || y === '') return Number(x === '') - Number(y === '');
+    return computeKeyOrder(x, y, collator) * sign || 0;
+  };
+}
+
+const getSortItem = (row: PropertyRow): WarPropertySortItem => ({
+  key: row.path.at(-1)!,
+  path: row.path,
+  label: row.label,
+  category: row.descriptor.category,
+  declarationIndex: getDeclaredIndex(row),
+  descriptor: row.descriptor,
+});
+
+/** By `sorting.comparator`; as declared without one or when it throws. */
+function getComparedRows(
+  options: RowOptions,
+  rows: PropertyRow[],
+): PropertyRow[] {
+  const { comparator } = options.host.sorting ?? {};
+  if (!comparator) return rows;
+  const context = { collator: getCollator(options) };
+  const sign = getSign(options.host);
+  return getSortedSafely(
+    options.host,
+    comparator,
+    rows,
+    (a, b) => comparator(getSortItem(a), getSortItem(b), context) * sign || 0,
+  );
+}
+
+/**
+ * The rows with an `order` trade places among themselves; the others keep the
+ * place where they were declared, inside their category.
+ */
+function getRankedInPlace(
+  options: RowOptions,
+  rows: PropertyRow[],
+): PropertyRow[] {
+  const grouped = options.host.groupByCategory !== false;
+  const getBucket = ({ descriptor }: PropertyRow) =>
+    grouped ? (descriptor.category ?? '') : '';
+  const ranked = rows
+    .filter((row) => getRank(row) !== undefined)
+    .sort(computeByRank(options));
+  return rows.map((row) => {
+    if (getRank(row) === undefined) return row;
+    const at = ranked.findIndex((one) => getBucket(one) === getBucket(row));
+    return ranked.splice(at, 1)[0]!;
+  });
+}
+
+/** Says once that a comparator waits for `sortMode: 'custom'`. */
+function handleIdleComparator(host: WarPropertyGrid, mode: string): void {
+  if (mode === 'custom' || !host.sorting?.comparator || warned.has(host))
+    return;
+  warned.add(host);
+  devWarn(host.localName, 'sorting.comparator needs sortMode "custom".');
 }
 
 /** `discovery.order` wins over the view, and the view over `sortMode`. */
@@ -16,17 +158,20 @@ export function getSortedRows(
   options: RowOptions,
   rows: PropertyRow[],
 ): PropertyRow[] {
-  const { host, locale } = options;
+  const { host } = options;
+  rows.forEach((row, index) => declared.set(row, index));
   const chosen = host.discovery?.order;
-  if (chosen && chosen !== 'custom' && chosen !== 'alphabetical') return rows;
   const mode = host.sortMode ?? 'order';
-  const byName =
+  handleIdleComparator(host, mode);
+  if (chosen && chosen !== 'custom' && chosen !== 'alphabetical') return rows;
+  if (
     chosen === 'alphabetical' ||
-    (!chosen && (host.view === 'alphabetical' || mode === 'alphabetical'));
-  if (byName) {
-    const collator = new Intl.Collator(locale, { numeric: true });
-    return rows.sort((a, b) => collator.compare(a.label, b.label));
-  }
+    (!chosen && (host.view === 'alphabetical' || mode === 'alphabetical'))
+  )
+    return rows.sort(computeByName(options));
+  if (mode === 'custom' && !chosen) return getComparedRows(options, rows);
   if (mode === 'declaration' && !chosen) return rows;
-  return rows.sort((a, b) => getRank(a) - getRank(b) || 0);
+  return host.sorting?.unorderedPlacement === 'byDeclaration'
+    ? getRankedInPlace(options, rows)
+    : rows.sort(computeByRank(options));
 }
