@@ -1,9 +1,9 @@
 ---
-'@warlockcode/warui': patch
-'@warlockcode/warui-core': patch
-'@warlockcode/warui-react': patch
-'@warlockcode/warui-angular': patch
-'@warlockcode/warui-vue': patch
+'@warlockcode/warui': minor
+'@warlockcode/warui-core': minor
+'@warlockcode/warui-react': minor
+'@warlockcode/warui-angular': minor
+'@warlockcode/warui-vue': minor
 ---
 
 war-form adds `errorDisplayMode`, `revalidateMode`, `errorPlacement`, `errorContainer`,

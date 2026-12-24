@@ -16,7 +16,7 @@ export const lightErrorStyles = css`
     padding-inline-start: 1.25rem;
   }
 
-  /* The list says each message; one mark for all of them is enough. */
+  /* A reserved line keeps its height while empty. */
   [data-war-form] [data-war-reserve] {
     display: block;
     min-block-size: 1.4em;

@@ -75,7 +75,10 @@ export function renderFieldErrors(
       error.restore();
       map.delete(path);
     }
-  renderReservedLines(form);
+  renderReservedLines(form, (path) => {
+    map.get(path)?.restore();
+    map.delete(path);
+  });
   for (const group of form.groups) {
     const found = errors[group.path];
     if (!Object.hasOwn(errors, group.path) || !found) continue;

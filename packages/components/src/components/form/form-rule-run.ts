@@ -29,7 +29,6 @@ import type {
 import type { WarForm } from './war-form.js';
 import type { FormCheck } from './form-validation.js';
 
-/** What the checks need to run the rules of a form. */
 /** `{label}`, `{value}` and `{actualLength}` of a field. */
 function getSlots(form: FormController, path: string) {
   const group = form.groups.find((other) => other.path === path);
@@ -42,7 +41,7 @@ function getSlots(form: FormController, path: string) {
   };
 }
 
-/** What the rules of a check read from the form. */
+/** What the checks need to run the rules of a form. */
 export function getRuleInput(
   form: FormController,
   results: Map<string, WarFormResult>,

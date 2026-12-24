@@ -26,7 +26,7 @@ export const formatParams = (
       .map(([name, value]) => [name, formatParam(value, locale)]),
   );
 
-/** The message of a path in the `messages` of the form. */
+/** Templates already warned about. */
 const warned = new Set<string>();
 
 const OPEN = '\uE000';

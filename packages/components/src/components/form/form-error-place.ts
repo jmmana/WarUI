@@ -105,8 +105,19 @@ export function renderLineMessages(
 }
 
 /** `reserveErrorSpace`: every field has its line before it has a message. */
-export function renderReservedLines(form: FormController): void {
+export function renderReservedLines(
+  form: FormController,
+  drop: (path: string) => void,
+): void {
   const { host } = form;
+  const paths = new Set(form.groups.map((group) => group.path));
+  for (const line of host.querySelectorAll<HTMLElement>('[data-war-reserve]')) {
+    const path = line.dataset['warErrorFor']!;
+    if (host.reserveErrorSpace && paths.has(path)) continue;
+    // A message on this line is written again on one of its own.
+    drop(path);
+    line.remove();
+  }
   if (!host.reserveErrorSpace) return;
   const owned = new Set(
     [...host.querySelectorAll<HTMLElement>('[data-war-error-for]')].map(
@@ -120,6 +131,8 @@ export function renderReservedLines(form: FormController): void {
     line.setAttribute('data-war-error', '');
     line.setAttribute('data-war-error-for', group.path);
     line.setAttribute('data-war-reserve', '');
-    renderLinePlacement(host, group, line);
+    const container = getErrorContainer(host, group.path);
+    if (container) container.append(line);
+    else renderLinePlacement(host, group, line);
   }
 }
