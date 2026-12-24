@@ -34,6 +34,7 @@ import type { FormFieldGroup } from '../form-fields.js';
 import type { WarFormErrors } from '../form-types.js';
 import type { WarForm } from '../war-form.js';
 
+export { handleErrorsSpeech } from '../form-announce.js';
 export { styles } from '../form-error-styles.js';
 export { renderNotes } from '../form-note-view.js';
 
@@ -163,7 +164,8 @@ export function emitErrorAnnouncement(
   path: string,
   list: readonly string[],
 ): void {
-  if (form.host.liveAnnouncements?.strategy) return;
+  // A message of the whole form has its own alert.
+  if (!path || form.host.liveAnnouncements?.strategy) return;
   const group = form.groups.find((g) => g.path === path);
   const message = list.join(' ');
   const label = path.startsWith(GROUP)
@@ -193,6 +195,8 @@ export async function handleInvalidSubmit(
   const lead = first.label
     ? form.text('formErrorItem', { ...first })
     : first.message;
+  // The submit says it all: what was about to be read is dropped.
+  form.polite.clear();
   emitSpeech(
     form,
     getSubmitSpeech(form, list) ?? `${title}. ${lead}`,

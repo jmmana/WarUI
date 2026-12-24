@@ -54,7 +54,7 @@ describe('FORM-A05-F16 messages of the whole form', () => {
     const form = await mount({ formErrorDismissible: true });
     await form.setExternalErrors({ '': '<b>Declined</b>' });
     await updateSettled();
-    expect(banner(form)!.getAttribute('role')).toBe('alert');
+    expect(banner(form)!.getAttribute('role')).toBe('group');
     expect(banner(form)!.querySelector('b')).toBeNull();
     banner(form)!.querySelector('button')!.click();
     await updateSettled();

@@ -90,6 +90,10 @@ export const lightErrorStyles = css`
   /* Colour, a second ring and the icon of the message say it. */
   [data-war-form] :where(input, select, textarea)[aria-invalid='true'] {
     border-color: var(--war-form-error-color, var(--war-color-danger));
+  }
+  /* Not while focused: the page may draw its focus ring with a shadow. */
+  [data-war-form]
+    :where(input, select, textarea)[aria-invalid='true']:not(:focus) {
     box-shadow: 0 0 0 var(--war-form-error-ring, 1px)
       var(--war-form-error-color, var(--war-color-danger));
   }

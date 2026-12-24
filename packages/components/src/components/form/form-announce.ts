@@ -1,7 +1,6 @@
 /** What `liveAnnouncements.strategy` says of the errors (FORM-A05-F12). */
 import type { FormController } from './form-controller.js';
 import { emitSpeech } from './form-error-speech.js';
-import { getDisplayed } from './form-display.js';
 import { getFieldLabel } from './form-label.js';
 import type { SummaryEntry } from './form-summary.js';
 import { renderTemplate } from './form-template.js';
@@ -67,26 +66,47 @@ const getItems = (form: FormController, errors: WarFormErrors) =>
     return list.map((message) => ({ path, label, message }));
   });
 
-/** Says what a change of the errors added or resolved. */
+type Said = ReturnType<typeof getItems>;
+
+/** What the page showed last, and in which language. */
+const shown = new WeakMap<FormController, { items: Said; locale: string }>();
+
+/**
+ * Says what was added to, or resolved in, the errors the page shows. A held
+ * one is neither; a new language adds nothing.
+ */
 export function handleErrorsSpeech(
+  form: FormController,
+  errors: WarFormErrors,
+): void {
+  const items = getItems(form, errors);
+  const locale = form.host.locale ?? '';
+  const last = shown.get(form);
+  shown.set(form, { items, locale });
+  const strategy = form.host.liveAnnouncements?.strategy;
+  if (!strategy || strategy === 'none' || form.submission.isChecking) return;
+  if (last && last.locale !== locale) return;
+  const old = last?.items ?? [];
+  const same = (a: Said[number]) => (b: Said[number]) =>
+    a.path === b.path && a.message === b.message;
+  const added = items.find((item) => !old.some(same(item)));
+  const fixed = old.find((item) => !items.some(same(item)));
+  const named = added ?? fixed;
+  if (!named) return;
+  const event = added ? 'add' : 'resolve';
+  emitSpeech(form, getSpeech(form, strategy, event, items, named), 'polite');
+}
+
+/**
+ * Reads a new message of the whole form, as an alert: the banner has no role of
+ * its own, so this is its one announcement.
+ */
+export function handleFormErrorSpeech(
   form: FormController,
   before: WarFormErrors,
   now: WarFormErrors,
 ): void {
-  const strategy = form.host.liveAnnouncements?.strategy;
-  if (!strategy || strategy === 'none' || form.submission.isChecking) return;
-  const items = getItems(form, getDisplayed(form, now));
-  const old = getItems(form, before);
-  const same = (a: { path: string; message: string }) => (b: typeof a) =>
-    a.path === b.path && a.message === b.message;
-  const added = items.find((item) => !old.some(same(item)));
-  const fixed = old.find((item) => !items.some(same(item)));
-  if (added)
-    emitSpeech(form, getSpeech(form, strategy, 'add', items, added), 'polite');
-  else if (fixed)
-    emitSpeech(
-      form,
-      getSpeech(form, strategy, 'resolve', items, fixed),
-      'polite',
-    );
+  if (form.host.liveAnnouncements?.strategy) return;
+  const added = (now[''] ?? []).filter((one) => !before['']?.includes(one));
+  if (added.length) emitSpeech(form, added.join(' '), 'assertive');
 }

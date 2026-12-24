@@ -19,7 +19,7 @@ function renderBanner(
   return html`<div
     class="form-error"
     part="form-error"
-    role="alert"
+    role="group"
     tabindex="-1"
   >
     ${own.map((entry) => html`<div>${entry.message}</div>`)}

@@ -1,5 +1,5 @@
 /** Messages set and read by code, and the event that says they changed. */
-import { handleErrorsSpeech } from './form-announce.js';
+import { handleFormErrorSpeech } from './form-announce.js';
 import { devWarn } from '../../base/dev-warn.js';
 import type { FormController } from './form-controller.js';
 import { emitSpeech, type Politeness } from './form-error-speech.js';
@@ -70,7 +70,7 @@ export function emitErrorsChange(form: FormController): void {
     const before = seen.get(form) ?? {};
     if (JSON.stringify(errors) === JSON.stringify(before)) return;
     seen.set(form, errors);
-    handleErrorsSpeech(form, before, errors);
+    handleFormErrorSpeech(form, before, errors);
     form.emit('form-errors-change', { errors });
   });
 }

@@ -61,7 +61,6 @@ const OWN = { attribute: false };
  * @cssprop --war-form-error-color - Color of messages and invalid borders.
  * @cssprop --war-form-error-size - Text size of messages, 0.8125rem.
  * @cssprop --war-form-error-ring - Ring around an invalid control, 1px.
- * @cssprop --war-form-error-size - Text size of the messages.
  * @fires {CustomEvent<WarFormChangeDetail>} war-form-change - A value changed. Detail: `{ path, value, values, isDirty }`.
  * @fires {CustomEvent<WarFormState>} war-form-state-change - Dirty, invalid, validating or submitting changed.
  * @fires {CustomEvent<WarFormSubmitDetail>} war-form-submit - Valid submit without `submitHandler`; cancel it to stop the browser from sending.
