@@ -1,22 +1,19 @@
-/* eslint-disable @typescript-eslint/no-base-to-string */
 import { registerExporter, type ExportTable } from './exportdata.js';
+import { formatSheet, formatStyles, getSheetName, getXmlText } from './exportxlsx-sheet.js';
+import { getOutlineRows } from './exportxlsx-outline.js';
+
+/** Data rows below the header in one sheet. */
+const MAX_ROWS = 1_048_575;
 
 export interface WarDataViewXlsxOptions {
   sheetName?: string;
   freezeHeader?: boolean;
   autoWidth?: boolean;
+  escapeFormulas?: boolean;
+  outlineGroups?: boolean;
 }
 
 const encoder = new TextEncoder();
-const xml = (text: string): string =>
-  text
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
-
 const CRC = (() => {
   const table: number[] = [];
   for (let n = 0; n < 256; n++) {
@@ -65,13 +62,6 @@ export function zipStored(files: Record<string, string>): Uint8Array {
   }
   return out;
 }
-
-const columnName = (index: number): string => {
-  let name = '';
-  for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26))
-    name = String.fromCharCode(65 + ((n - 1) % 26)) + name;
-  return name;
-};
 
 /** Computes size for zipStored. */
 function computeSize(files: Record<string, string>, u32: (v: number) => number[], u16: (v: number) => number[], parts: Uint8Array<ArrayBufferLike>[], central: Uint8Array<ArrayBufferLike>[], offset: number) {
@@ -123,15 +113,11 @@ function computeSize(files: Record<string, string>, u32: (v: number) => number[]
 }
 
 /** Builds the worksheet and package for a table. */
-export function buildXlsx(table: ExportTable): Uint8Array {
+export function createXlsx(table: ExportTable, warnings: string[] = []): Uint8Array {
   const options = table.options.xlsxOptions ?? {};
-  const { formats, sheet } = computeFormats(table, options);
-  const styles =
-    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">` +
-    `<numFmts count="${formats.length}">${formats.map((code, i) => `<numFmt numFmtId="${164 + i}" formatCode="${xml(code)}"/>`).join('')}</numFmts>` +
-    `<fonts count="2"><font><sz val="11"/></font><font><b/><sz val="11"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders>` +
-    `<cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="${2 + formats.length}"><xf/><xf fontId="1" applyFont="1"/>${formats.map((_, i) => `<xf numFmtId="${164 + i}" applyNumberFormat="1"/>`).join('')}</cellXfs></styleSheet>`;
-  const name = xml((options.sheetName ?? 'Sheet1').slice(0, 31));
+  const { formats, sheet } = computeFormats(table, warnings);
+  const styles = formatStyles(formats);
+  const name = getXmlText(getSheetName(options.sheetName));
   return zipStored({
     '[Content_Types].xml': `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
     '_rels/.rels': `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
@@ -142,8 +128,11 @@ export function buildXlsx(table: ExportTable): Uint8Array {
   });
 }
 
+export const buildXlsx = createXlsx;
+
 registerExporter('xlsx', (table) => {
-  const bytes = buildXlsx(table);
+  const warnings: string[] = [];
+  const bytes = createXlsx(table, warnings);
   let binary = '';
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return {
@@ -152,49 +141,21 @@ registerExporter('xlsx', (table) => {
     mimeType:
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     extension: 'xlsx',
+    warnings,
   };
 });
 
-/** Computes formats for buildXlsx. */
-function computeFormats(table: ExportTable, options: { sheetName?: string; freezeHeader?: boolean; autoWidth?: boolean; }) {
+/** Computes formats for createXlsx. */
+function computeFormats(table: ExportTable, warnings: string[]) {
+  const options = table.options.xlsxOptions ?? {};
   const formats = [
     ...new Set(table.columns.map((c) => c.excelFormat).filter(Boolean)),
   ] as string[];
-  const styleOf = (index: number): number => {
-    const code = table.columns[index]?.excelFormat;
-    return code ? formats.indexOf(code) + 2 : 0;
-  };
-  const cell = (value: unknown, ref: string, style: number): string => {
-    const s = style ? ` s="${style}"` : '';
-    if (typeof value === 'number' && Number.isFinite(value))
-      return `<c r="${ref}"${s}><v>${value}</v></c>`;
-    if (typeof value === 'boolean')
-      return `<c r="${ref}" t="b"${s}><v>${value ? 1 : 0}</v></c>`;
-    if (value instanceof Date)
-      return `<c r="${ref}" t="d"${s}><v>${value.toISOString()}</v></c>`;
-    if (value === null || value === undefined) return '';
-    const text = typeof value === 'object' ? JSON.stringify(value) : String(value);
-    return `<c r="${ref}" t="inlineStr"${s}><is><t xml:space="preserve">${xml(text)}</t></is></c>`;
-  };
-  const rowXml = (cells: unknown[], r: number, header: boolean): string => `<row r="${r}">${cells
-    .map((value, i) => cell(value, `${columnName(i)}${r}`, header ? 1 : styleOf(i))
-    )
-    .join('')}</row>`;
-  const widths = table.headers.map((header, i) => Math.min(
-    60,
-    Math.max(
-      String(header).length,
-      ...table.rows.map((row) => String(row[i] ?? '').length)
-    ) + 2
-  )
-  );
-  const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">` +
-    (options.freezeHeader
-      ? `<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`
-      : '') +
-    (options.autoWidth
-      ? `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>`
-      : '') +
-    `<sheetData>${rowXml(table.headers, 1, true)}${table.rows.map((row, i) => rowXml(row, i + 2, false)).join('')}</sheetData></worksheet>`;
+  const rows = getOutlineRows(table, options.outlineGroups ? table.groupBy : undefined);
+  if (rows.length > MAX_ROWS) {
+    warnings.push(`a sheet holds ${MAX_ROWS} rows; ${rows.length - MAX_ROWS} rows were left out`);
+    rows.length = MAX_ROWS;
+  }
+  const sheet = formatSheet(table, rows, formats, warnings);
   return { formats, sheet };
 }

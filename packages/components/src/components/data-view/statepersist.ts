@@ -93,6 +93,42 @@ function fail(host: Host, phase: string, error: unknown): void {
   });
 }
 
+/** The state `migrate` makes of an old one; nothing when there is none or it fails. */
+function createMigratedState(
+  host: Host,
+  config: WarDataViewPersistence,
+  raw: Envelope,
+  current: number,
+): WarDataViewState | undefined {
+  if (!config.migrate) return undefined;
+  const from = raw.version ?? 1;
+  try {
+    const state = config.migrate(raw.state, from);
+    if (!state) throw new Error('migrate returned nothing');
+    host.emit('state-migrated', { from, to: current });
+    return state;
+  } catch (error) {
+    fail(host, 'migrate', error);
+    return undefined;
+  }
+}
+
+/** Keeps the slices of an old state that still have the shape a view applies. */
+function createCompatibleState(old: WarDataViewState): WarDataViewState {
+  type Value = { keys?: unknown; page?: unknown; pageSize?: unknown } | undefined;
+  const isObject = (value: unknown): boolean => !!value && typeof value === 'object' && !Array.isArray(value);
+  const fits: Partial<Record<string, (value: Value) => boolean>> = {
+    v: () => true,
+    schemaVersion: () => true,
+    sort: (value) => Array.isArray(value),
+    selection: (value) => Array.isArray(value?.keys),
+    page: (value) => Number.isFinite(value?.page) && Number.isFinite(value?.pageSize),
+  };
+  return Object.fromEntries(
+    Object.entries(old ?? {}).filter(([slice, value]) => (fits[slice] ?? isObject)(value as Value)),
+  ) as unknown as WarDataViewState;
+}
+
 /** Brings an envelope to the current version and applies it. */
 function applyEnvelope(host: Host, raw: Envelope | null): boolean | Promise<boolean> {
   const config: WarDataViewPersistence = host.stateOptions.persistence;
@@ -100,11 +136,11 @@ function applyEnvelope(host: Host, raw: Envelope | null): boolean | Promise<bool
   const current = config.version ?? 1;
   let state = raw.state;
   if ((raw.version ?? 1) !== current) {
-    if (config.migrate) {
-      state = config.migrate(raw.state, raw.version ?? 1);
-      host.emit('state-migrated', { from: raw.version ?? 1, to: current });
-    } else if ((config.onIncompatible ?? 'reset') === 'reset')
+    const migrated = createMigratedState(host, config, raw, current);
+    if (migrated) state = migrated;
+    else if ((config.onIncompatible ?? 'reset') === 'reset')
       return Promise.resolve(adapterOf(host)!.remove(keyOf(host))).then(() => false);
+    else state = createCompatibleState(raw.state);
   }
   const { columns, columnOrder, ...layout } = (state?.layout ?? {}) as NonNullable<
     WarDataViewState['layout']

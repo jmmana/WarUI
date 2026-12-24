@@ -1,7 +1,9 @@
-import { registerDataViewFeatures } from './features.js';
+import { dataViewFeatures, registerDataViewFeatures } from './features.js';
+import { handleExportFailures, type WarDataViewExportFailures } from './exportcell.js';
+import { formatJsonText } from './exportjsontext.js';
 import { emitMessage } from './statesay.js';
 import { handleWorkbookExport, handleWorkbookExportAnswer } from './handle-workbook-export.js';
-import { type WarDataViewJsonOptions, type ExportTable, type Host, type WarDataViewExportOptions, type WarDataViewExportResult, buildTable, type WarDataViewExporter, exporters, toCsv, getScopeItems, getExportRowCount, registerExporter } from './exportdata-csv.js';
+import { type ExportTable, type Host, type WarDataViewExportOptions, type WarDataViewExportResult, buildTable, type WarDataViewExporter, exporters, toCsv, getScopeItems, getExportRowCount, registerExporter } from './exportdata-csv.js';
 
 function grouped(
   records: Record<string, unknown>[],
@@ -13,48 +15,51 @@ function grouped(
 }
 
 
-function jsonValue(value: unknown, json: WarDataViewJsonOptions): unknown {
-  if (value instanceof Date)
-    return json.dateFormat === 'epoch' ? value.getTime() : value.toISOString();
-  return value;
-}
-
-
-function toJson(table: ExportTable): {
-  content: string;
-  mimeType: string;
-  extension: string;
-} {
-  const json = table.options.jsonOptions ?? {};
-  const records = table.rows.map((row) =>
-    Object.fromEntries(
-      row.map((cell, index) => [
-        table.columns[index]!.field,
-        jsonValue(cell, json),
-      ]),
-    ),
-  );
-  let body: unknown = records;
-  if (json.shape === 'grouped') {
-    const by = table.options.groupBy as string | undefined;
-    body = by ? grouped(records, by) : { all: records };
-  }
-  if (json.includeMeta)
-    body = {
-      meta: {
-        count: records.length,
-        exportedAt: new Date().toISOString(),
-        columns: table.columns.map((c) => c.field),
-      },
-      data: body,
-    };
+/** The metadata envelope of a JSON export. */
+function getJsonMeta(table: ExportTable, records: Record<string, unknown>[], by?: string) {
+  const groupCounts = by
+    ? Object.fromEntries(Object.entries(grouped(records, by)).map(([key, rows]) => [key, rows.length]))
+    : undefined;
   return {
-    content: JSON.stringify(body, null, json.space),
-    mimeType: 'application/json',
-    extension: 'json',
+    count: records.length,
+    exportedAt: new Date().toISOString(),
+    columns: table.columns.map((c) => c.field),
+    state: table.state,
+    groupCounts,
   };
 }
 
+/** The table as JSON text, flat or keyed by group. */
+function formatJson(table: ExportTable): ReturnType<WarDataViewExporter> {
+  const json = table.options.jsonOptions ?? {};
+  const records = table.rows.map((row) =>
+    Object.fromEntries(row.map((cell, index) => [table.columns[index]!.field, cell])),
+  );
+  const by = json.shape === 'grouped' ? (table.options.groupBy as string | undefined) : undefined;
+  let body: unknown = records;
+  if (json.shape === 'grouped') body = by ? grouped(records, by) : { all: records };
+  if (json.includeMeta) body = { meta: getJsonMeta(table, records, by), data: body };
+  const { content, isCircular } = formatJsonText(body, json.space, json.dateFormat);
+  return {
+    content,
+    mimeType: 'application/json',
+    extension: 'json',
+    ...(isCircular ? { warnings: ['a circular reference was written as "[Circular]"'] } : {}),
+  };
+}
+
+/** What an exporter needs from the view beside the rows. */
+function applyExportContext(host: Host, table: ExportTable): void {
+  const { jsonOptions, xlsxOptions, groupBy } = table.options;
+  // A date-only column stays on its day; others follow the zone the view shows them in.
+  const zone = (host as { formatting?: { timeZone?: string } }).formatting?.timeZone;
+  table.timeZones = table.columns.map((column) =>
+    column.valueType === 'date' ? 'UTC' : (column.dateTimeFormatOptions?.timeZone ?? zone),
+  );
+  if (jsonOptions?.includeMeta) table.state = dataViewFeatures.getState?.(host);
+  if (xlsxOptions?.outlineGroups)
+    table.groupBy = typeof groupBy === 'string' ? [groupBy] : dataViewFeatures.getViewState?.(host)?.groupBy;
+}
 
 /** Exports now; a `war-before-export` listener may change the rows or cancel. */
 function handleExport(
@@ -76,10 +81,12 @@ function handleExport(
   table.rows = detail.rows;
   const run: WarDataViewExporter | undefined =
     exporters.get(format) ??
-    (format === 'json' ? toJson : format === 'csv' ? toCsv : undefined);
+    (format === 'json' ? formatJson : format === 'csv' ? toCsv : undefined);
   if (!run)
     throw new Error(`WarDataView: no exporter registered for "${format}"`);
+  applyExportContext(host, table);
   const out = run(table);
+  handleExportNotes(host, out.warnings);
   const name = options.fileName ?? options.csvOptions?.fileName ?? 'export';
   const result: WarDataViewExportResult = {
     content: out.content,
@@ -96,6 +103,11 @@ function handleExport(
   return result;
 }
 
+
+/** `war-export-warning` for what an exporter had to change. */
+function handleExportNotes(host: Host, warnings: string[] = []): void {
+  for (const message of warnings) host.emit('export-warning', { message });
+}
 
 /** Reports a finished export, as an event and to assistive technology. */
 function applyExported(host: Host, { format, fileName, rowCount }: WarDataViewExportResult): void {
@@ -160,6 +172,7 @@ async function computeSource(options: WarDataViewAsyncExportOptions, host: Host,
   const rows: unknown[][] = [];
   const items: Record<string, unknown>[] = [];
   let table: ExportTable | undefined;
+  const failures: WarDataViewExportFailures = new Map<string, { message: string; rowCount: number }>();
   for (let start = 0; start < Math.max(total, 1); start += chunk) {
     if (controller.signal.aborted || outer?.aborted) cancelled(start, total);
     const end = Math.min(total, start + chunk);
@@ -167,7 +180,7 @@ async function computeSource(options: WarDataViewAsyncExportOptions, host: Host,
       ? await source.fetchForExport({ start, end, signal: controller.signal })
       : local.slice(start, end);
     if (controller.signal.aborted || outer?.aborted) cancelled(start, total);
-    const part = buildTable(host, { ...options, items: slice });
+    const part = buildTable(host, { ...options, items: slice }, failures);
     table ??= part;
     rows.push(...part.rows);
     items.push(...part.items);
@@ -182,10 +195,13 @@ async function computeSource(options: WarDataViewAsyncExportOptions, host: Host,
   };
   const format = options.format ?? 'csv';
   const run: WarDataViewExporter | undefined = exporters.get(format) ??
-    (format === 'json' ? toJson : format === 'csv' ? toCsv : undefined);
+    (format === 'json' ? formatJson : format === 'csv' ? toCsv : undefined);
   if (!run)
     throw new Error(`WarDataView: no exporter registered for "${format}"`);
+  applyExportContext(host, full);
   const out = run(full);
+  handleExportFailures(host, failures);
+  handleExportNotes(host, out.warnings);
   const result: WarDataViewExportResult = {
     content: out.content,
     ...((out as { bytes?: Uint8Array; }).bytes
