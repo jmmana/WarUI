@@ -9,6 +9,7 @@ import { createGhost, type Ghost } from './interact-ghost.js';
 import { getColumnIndex, getDropTarget } from './interact-hit.js';
 import { applyCardMove, applyColumnMove } from './interact-move.js';
 import { createAutoScroll } from './interact-scroll.js';
+import { emitDragEnd, emitDragStart, setDropTarget } from './interact-target.js';
 import { getActionIds } from './interact-selection.js';
 
 /** A pointer that went down on a card or a column header, dragging once it moved enough. */
@@ -56,8 +57,9 @@ function updateTarget(
   }
   const ui = getBoardUi(host);
   const target = getDropTarget(host, x, y);
-  if (JSON.stringify(target) === JSON.stringify(ui.target)) return;
-  ui.target = target;
+  const place = (value: typeof target): string => JSON.stringify([value?.columnId, value?.laneId, value?.beforeId]);
+  if (place(target) === place(ui.target)) return;
+  setDropTarget(host, target);
   host.requestUpdate();
 }
 
@@ -75,6 +77,7 @@ function handleDragEnd(
   ui.target = undefined;
   host.requestUpdate();
   if (press.kind === 'card') {
+    emitDragEnd(host, ids, target, drop && Boolean(target));
     if (drop && target && applyCardMove(host, ids, target))
       void focusCard(host, press.id);
     return;
@@ -114,6 +117,7 @@ export function createDrag(host: KanbanHost, press: Press): Drag | undefined {
   const update = (): void => updateTarget(host, press, point.x, point.y);
   const stop = createAutoScroll(host, host.renderRoot, () => point, update);
   host.requestUpdate();
+  if (press.kind === 'card') emitDragStart(host, getBoardUi(host).dragIds);
   return {
     move(x, y) {
       Object.assign(point, { x, y });

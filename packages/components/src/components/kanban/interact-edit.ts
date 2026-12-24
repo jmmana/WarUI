@@ -46,7 +46,7 @@ function createCard(
     [host.columnKeyField]: columnId,
   };
   if (host.swimlaneField && laneId) card[host.swimlaneField] = laneId;
-  const detail = { card: card as unknown as KanbanCard, columnId };
+  const detail = { card: card as unknown as KanbanCard, columnId, source: 'quickAdd' as const };
   const added = applyOfferedChange(host, 'card-add', detail, () => ({
     cards: createChangeEntries(
       host.cards,
@@ -111,6 +111,8 @@ export function closeEditor(
   const editing = ui.editing;
   if (!editing) return;
   const title = input.value.trim();
+  // A blank quick-add creates nothing and stays open for the title.
+  if (keepOpen && save && !title && editing.kind === 'new-card') return;
   const again = keepOpen && save && title !== '' && editing.kind === 'new-card';
   if (again) input.value = '';
   else ui.editing = undefined;

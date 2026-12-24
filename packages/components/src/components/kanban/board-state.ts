@@ -5,6 +5,8 @@ export interface DropTarget {
   columnId: string;
   laneId: string | undefined;
   beforeId: string | null;
+  /** True when the column limit does not allow the drop. */
+  isBlocked?: boolean;
 }
 
 export interface EditingState {

@@ -73,6 +73,19 @@ function updateBoardLabel(host: KanbanHost): void {
     ?.setAttribute('aria-label', getBoardText(host)('kanbanBoard'));
 }
 
+/** Says once per rebuild which lanes the board drew; returns what it drew. */
+function emitLanesBuilt(host: KanbanHost, previous: string): string {
+  if (!host.swimlaneField) return '';
+  const laneKeys = Array.from(
+    host.renderRoot.querySelectorAll<HTMLElement>('[data-action="toggle-lane"]'),
+    (button) => button.dataset['laneId']!,
+  );
+  if (!laneKeys.length) return previous;
+  const next = JSON.stringify([host.swimlaneField, laneKeys]);
+  if (next !== previous) host.emit('swimlanes-built', { laneKeys });
+  return next;
+}
+
 /** Creates the size watcher of a board. */
 function createSizeWatcher(host: KanbanHost): {
   observe(): void;
@@ -107,6 +120,7 @@ export function createBoardController(host: KanbanHost): WarFeatureController {
   const watcher = createSizeWatcher(host);
   let unwatch: (() => void) | undefined;
   let hasWarned = false;
+  let laneSignature = '';
   return {
     hostConnected() {
       host.renderRoot.addEventListener('keydown', onKeydown);
@@ -122,6 +136,7 @@ export function createBoardController(host: KanbanHost): WarFeatureController {
       unwatch?.();
     },
     updated() {
+      laneSignature = emitLanesBuilt(host, laneSignature);
       measureCardHeights(host);
       updateBoardLabel(host);
       updateScrollability(host);

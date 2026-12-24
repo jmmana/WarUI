@@ -65,7 +65,7 @@ function createMatcher(
     const names = getCardAssignees(card).map((person) => person.name);
     return (
       !needle ||
-      fold([card.title, ...tags, ...names].join(' ')).includes(needle)
+      fold([card.title, getStringField(card, 'description') ?? '', ...tags, ...names].join(' ')).includes(needle)
     );
   };
 }

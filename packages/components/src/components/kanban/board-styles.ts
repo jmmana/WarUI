@@ -87,7 +87,9 @@ const layoutStyles = css`
     white-space: nowrap;
   }
   .war-kanban-column[data-collapsed] {
-    flex: 0 0 auto;
+    flex: 0 0 var(--war-kanban-collapsed-width, 3.5rem);
+    inline-size: var(--war-kanban-collapsed-width, 3.5rem);
+    min-inline-size: 0;
   }
   .war-kanban-column[data-collapsed] > header {
     flex-direction: column;

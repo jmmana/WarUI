@@ -190,6 +190,7 @@ export function renderCell(
     data-lane=${laneId ?? nothing}
     ?data-virtual=${Boolean(range)}
     ?data-over=${Boolean(target)}
+    ?data-blocked=${Boolean(target?.isBlocked)}
   >
     ${range ? html`<li class="war-kanban-space" role="presentation" style=${styleMap({ blockSize: `${range.before}px` })}></li>` : nothing}
     ${repeat(

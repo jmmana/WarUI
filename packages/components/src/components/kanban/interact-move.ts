@@ -66,27 +66,36 @@ function isSamePlacement(
   });
 }
 
+/** True when a column with a blocking limit cannot take `added` more cards. */
+export function isOverBlockingLimit(host: KanbanHost, column: KanbanColumn, added: number): boolean {
+  if (host.wipMode !== 'block' || column.limit === undefined || !added) return false;
+  const count = host.cards.filter((card) => getColumnId(host, card) === column.id).length;
+  return count + added > column.limit;
+}
+
 /** True, and reported, when a blocking limit does not allow `added` more cards in a column. */
 export function isColumnFull(
   host: KanbanHost,
   columnId: string,
   added: number,
+  moving: readonly KanbanCard[] = [],
 ): boolean {
   const column = host.columns.find((item) => item.id === columnId);
-  if (host.wipMode !== 'block' || column?.limit === undefined || !added)
-    return false;
-  const count = host.cards.filter(
-    (card) => getColumnId(host, card) === columnId,
-  ).length;
-  if (count + added <= column.limit) return false;
+  if (!column || !isOverBlockingLimit(host, column, added)) return false;
   emitRejection(
     host,
     'limit',
     getBoardText(host)('kanbanBlocked', {
       column: column.title,
-      limit: column.limit,
+      limit: column.limit!,
     }),
-    { columnId },
+    {
+      code: 'WIP_MAX',
+      columnId,
+      cardIds: moving.map((card) => card.id),
+      fromColumnId: moving[0] && getColumnId(host, moving[0]),
+      toColumnId: columnId,
+    },
   );
   return true;
 }
@@ -144,7 +153,7 @@ export function applyCardMove(
   const next = [...rest.slice(0, at), ...placed, ...rest.slice(at)];
   if (
     isSamePlacement(host, host.cards, next) ||
-    isColumnFull(host, target.columnId, entering)
+    isColumnFull(host, target.columnId, entering, moving)
   )
     return false;
   const index = rest

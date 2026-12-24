@@ -69,6 +69,11 @@ type HistoryFeature = typeof import('./features/interact.js');
  * @fires {CustomEvent} war-search-change - The search text changed.
  * @fires {CustomEvent} war-change-rejected - A change hit a limit or was rejected.
  * @fires {CustomEvent} war-retry - Retry was pressed on the error state.
+ * @fires {CustomEvent} war-card-drag-start - Cards were picked up, by pointer or keyboard.
+ * @fires {CustomEvent} war-card-drag-over - The place where the cards would land changed.
+ * @fires {CustomEvent} war-card-drag-end - A drag or keyboard move ended; `isDropped` is false when cancelled.
+ * @fires {CustomEvent} war-swimlanes-built - The lanes were built; detail `{ laneKeys }`.
+ * @cssprop --war-kanban-collapsed-width - Width of a collapsed column.
  * @csspart board - Named board region.
  * @csspart column - Named column group.
  * @csspart column-header - Column heading.
@@ -247,6 +252,12 @@ export class WarKanban extends WarElement {
         this.emit('layout-change', { reason, value: this[reason] });
       }
     }
+  }
+
+  /** Searches the cards, as typing in the search box does. */
+  setSearchText(searchText: string): void {
+    this.searchText = searchText;
+    this.emit('search-change', { searchText });
   }
 
   /** Undoes the last board change made here; false when there is nothing to undo. */

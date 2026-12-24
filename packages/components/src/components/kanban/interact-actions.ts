@@ -10,7 +10,8 @@ import {
 } from './interact-edit.js';
 import { focusCard } from './interact-focus.js';
 import { applyCardMove } from './interact-move.js';
-import { setAnnouncement } from './interact-session.js';
+import { getSession, setAnnouncement } from './interact-session.js';
+import { handleLiftEnd } from './interact-lift.js';
 import { setSelection, toggleSelection } from './interact-selection.js';
 
 interface Origin {
@@ -144,6 +145,11 @@ export function handleInput(host: KanbanHost, event: Event): void {
 /** Saves the open editor when focus leaves it. */
 export function handleFocusOut(host: KanbanHost, event: FocusEvent): void {
   const target = event.target as HTMLInputElement;
+  if (target.isConnected && getSession(host).lifted)
+    // Leaving the board cancels a keyboard move.
+    queueMicrotask(() => {
+      if (!(host.renderRoot as ShadowRoot).activeElement) handleLiftEnd(host, false, false);
+    });
   if (target.matches('[data-editor]') && target.isConnected)
     closeEditor(host, target, true);
 }

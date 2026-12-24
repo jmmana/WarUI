@@ -24,6 +24,10 @@ export const cardStyles = css`
   .war-kanban-cards[data-over] {
     background: color-mix(in srgb, var(--war-color-primary) 8%, transparent);
   }
+  .war-kanban-cards[data-blocked] {
+    background: color-mix(in srgb, var(--war-color-danger) 12%, transparent);
+    cursor: not-allowed;
+  }
   .war-kanban-space {
     flex: none;
   }

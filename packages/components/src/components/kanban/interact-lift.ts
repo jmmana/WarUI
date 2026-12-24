@@ -13,6 +13,7 @@ import { getCardElement, focusCard } from './interact-focus.js';
 import { getColumnId, applyCardMove } from './interact-move.js';
 import { getActionIds } from './interact-selection.js';
 import { setAnnouncement, getSession } from './interact-session.js';
+import { emitDragEnd, emitDragStart, setDropTarget } from './interact-target.js';
 
 /** A keyboard drop position: column, lane and place among the cards that stay. */
 interface Position {
@@ -50,11 +51,9 @@ async function renderPosition(
   const column = model.columns[position.column]!;
   const cards = getRemaining(host, model, position.column, position.lane);
   const laneId = model.lanes?.[position.lane]?.id;
-  ui.target = {
-    columnId: column.id,
-    laneId,
-    beforeId: cards[position.at]?.id ?? null,
-  };
+  const target = { columnId: column.id, laneId, beforeId: cards[position.at]?.id ?? null };
+  if (isFirst) ui.target = target;
+  else setDropTarget(host, target);
   const card = host.cards.find((item) => item.id === ui.dragIds[0]);
   const values = {
     title: card?.title ?? '',
@@ -116,11 +115,12 @@ export function handleLift(host: KanbanHost, cardId: string): void {
       .filter((item) => !ui.dragIds.includes(item.id)).length,
   };
   getSession(host).lifted = true;
+  emitDragStart(host, ui.dragIds);
   void renderPosition(host, model, true);
 }
 
 /** Ends a keyboard move, dropping the cards or leaving them where they were. */
-export function handleLiftEnd(host: KanbanHost, drop: boolean): void {
+export function handleLiftEnd(host: KanbanHost, drop: boolean, isRefocused = true): void {
   const ui = getBoardUi(host);
   const session = getSession(host);
   if (!session.lifted) return;
@@ -129,9 +129,11 @@ export function handleLiftEnd(host: KanbanHost, drop: boolean): void {
   session.lifted = false;
   ui.dragIds = [];
   ui.target = undefined;
+  emitDragEnd(host, ids, target, drop);
   if (!drop) setAnnouncement(host, getBoardText(host)('kanbanCancelled'));
   else if (target) applyCardMove(host, ids, target);
-  if (ids[0]) void focusCard(host, ids[0]);
+  if (!isRefocused) host.requestUpdate();
+  else if (ids[0]) void focusCard(host, ids[0]);
 }
 
 /** Moves the drop position one step; up and down cross lanes at the ends of a cell. */

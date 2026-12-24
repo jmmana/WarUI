@@ -100,6 +100,8 @@ export interface KanbanCardMoveDetail extends KanbanAsyncDetail {
 export interface KanbanCardAddDetail extends KanbanAsyncDetail {
   card: KanbanCard;
   readonly columnId: string;
+  /** Where the card was created from. */
+  readonly source: 'quickAdd';
 }
 
 /** Detail of `war-card-edit`. */
