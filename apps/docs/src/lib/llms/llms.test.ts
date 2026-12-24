@@ -16,6 +16,15 @@ import {
 } from './render.js';
 import { getComponent, getComponentSlugs, getProject } from './sources.js';
 
+// One component is enough, and loading every example needs the built packages.
+vi.mock('../examples.js', () => ({
+  examples: Object.values(
+    import.meta.glob<{ default: object }>('../../examples/button/*.ts', {
+      eager: true,
+    }),
+  ).map(({ default: example }) => ({ ...example, component: 'button' })),
+}));
+
 const tools = (over: Partial<LookupTools> = {}): LookupTools => ({
   env: {},
   getLatestVersion: async () => '1.0.0',
