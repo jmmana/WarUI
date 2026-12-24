@@ -21,6 +21,36 @@ const subscriptions = new WeakMap();
 const assigned = new WeakMap();
 const watchers = new WeakMap();
 
+// Fields that report every keystroke, with the event that carries what was typed.
+const TYPED_EVENTS = {
+  'war-code-editor': 'war-input',
+  'war-pin-input': 'war-change',
+  'war-text-area': 'war-change',
+};
+// The texts a field has reported that no render has brought back yet.
+const reported = new WeakMap();
+
+/** Notes what a field is about to report; two bindings of one event note it once. */
+function noteTyped(element, name, event) {
+  const value = event.detail?.value;
+  if (TYPED_EVENTS[element.localName] !== name || event.target !== element) return;
+  if (typeof value !== 'string') return;
+  const texts = reported.get(element) ?? [];
+  if (texts.at(-1) !== value) reported.set(element, [...texts, value].slice(-100));
+}
+
+/**
+ * True when a render brings back a text the field itself reported: writing it
+ * would take away what was typed since. Any other value is the app's own.
+ */
+function isLateEcho(element, value) {
+  const texts = reported.get(element) ?? [];
+  const index = texts.indexOf(value);
+  if (index < 0) reported.delete(element);
+  else reported.set(element, texts.slice(index + 1));
+  return index >= 0;
+}
+
 export function attach(element, receiver, events, models = {}) {
   unsubscribe(element);
   const bindings = [
@@ -31,6 +61,7 @@ export function attach(element, receiver, events, models = {}) {
     const listener = (event) => {
       // A two-way binding ignores nested elements and cancelled changes.
       if (model && (event.target !== element || event.defaultPrevented)) return;
+      noteTyped(element, name, event);
       void receiver.invokeMethodAsync(method, event.detail).catch((error) => {
         if (subscriptions.get(element) === listeners) console.error(error);
       });
@@ -47,6 +78,7 @@ function unsubscribe(element) {
   }
   subscriptions.delete(element);
   assigned.delete(element);
+  reported.delete(element);
 }
 
 export function detach(element) {
@@ -69,6 +101,7 @@ export function setProperties(element, properties) {
         if (last[name] === json) continue;
         last[name] = json;
       }
+      if (name === 'value' && isLateEcho(element, value)) continue;
       if (name === 'locale') wantLocale(value);
       element[name] = value;
     }
