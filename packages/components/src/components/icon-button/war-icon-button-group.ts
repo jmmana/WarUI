@@ -2,7 +2,7 @@ import type { PropertyValues } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
-import type { WarIconButton } from './war-icon-button.js';
+import { WarIconButton } from './war-icon-button.js';
 import { en as iconButtonEnglish } from '@warlockcode/warui-core/i18n/messages/icon-button';
 import { registerMessages } from '../../base/messages.js';
 
@@ -134,6 +134,9 @@ export class WarIconButtonGroup extends WarElement {
   protected override render() { return render(getIconButtonGroupHost(this)); }
 }
 
+// The group draws buttons from `items`, so it registers them itself: by name,
+// which a bundler keeps when it drops side-effect imports.
+defineWarElement('icon-button', WarIconButton);
 defineWarElement('icon-button-group', WarIconButtonGroup);
 
 declare global {

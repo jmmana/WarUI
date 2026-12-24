@@ -2,7 +2,7 @@ import { css, html } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import type { WarCountdown } from './war-countdown.js';
+import { WarCountdown } from './war-countdown.js';
 
 /**
  * Renders many countdowns from data on one shared clock, optionally one after another.
@@ -123,6 +123,9 @@ export class WarCountdownList extends WarElement {
   }
 }
 
+// The list draws countdowns from `items`, so it registers them itself: by name,
+// which a bundler keeps when it drops side-effect imports.
+defineWarElement('countdown', WarCountdown);
 defineWarElement('countdown-list', WarCountdownList);
 
 declare global {
