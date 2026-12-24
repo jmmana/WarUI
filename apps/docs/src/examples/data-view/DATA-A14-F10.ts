@@ -1,3 +1,4 @@
+import type { WarDataViewWarning } from '@warlockcode/warui/components/data-view/dev-warnings';
 import { dataviewExample } from '../../lib/data-view-example.js';
 import { check, choice } from '../../lib/element-example.js';
 
@@ -42,10 +43,13 @@ export default dataviewExample({
     if (values.mistake === 'negative pageSize') element.pageSize = -5;
     if (values.mistake === 'unknown option')
       Object.assign(element, { pageSzie: 10 });
+    // Kept from the first draw: the panel may load after it.
+    const sent: WarDataViewWarning[] = [];
+    element.onWarning = (warning) => sent.push(warning);
     const target = element.parentElement!;
     // The panel and the checks load on this page only.
     void import('../../lib/data-view-warnings-panel.js').then(
-      ({ renderWarnings }) => renderWarnings(target, element),
+      ({ renderWarnings }) => renderWarnings(target, element, sent),
     );
   },
 });

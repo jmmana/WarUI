@@ -3,9 +3,14 @@ import type { WarDataView } from '@warlockcode/warui';
 import {
   loadDataViewWarnings,
   warningCodes,
+  type WarDataViewWarning,
 } from '@warlockcode/warui/components/data-view/dev-warnings';
 
-export function renderWarnings(target: Element, element: WarDataView): void {
+export function renderWarnings(
+  target: Element,
+  element: WarDataView,
+  sent: readonly WarDataViewWarning[],
+): void {
   const doc = target.ownerDocument;
   const add = <Tag extends keyof HTMLElementTagNameMap>(
     parent: Element,
@@ -21,13 +26,15 @@ export function renderWarnings(target: Element, element: WarDataView): void {
   const log = add(target, 'ul');
   log.setAttribute('role', 'log');
   log.setAttribute('aria-label', 'Warnings');
-  element.onWarning = ({ code, message, link }) => {
+  const show = ({ code, message, link }: WarDataViewWarning) => {
     const item = add(log, 'li', `${message.replace(link, '')} `);
     const anchor = add(item, 'a', `${code} documentation`);
     anchor.href = link;
     const total = log.childElementCount;
     count.textContent = `${total} ${total === 1 ? 'warning' : 'warnings'}`;
   };
+  sent.forEach(show);
+  element.onWarning = show;
   add(target, 'h3', 'Warning codes');
   const list = add(target, 'dl');
   for (const [code, { cause, fix }] of Object.entries(warningCodes)) {
