@@ -79,7 +79,12 @@ export function renderPermalinkDemo(
     const select = doc.createElement('select');
     select.name = name;
     select.setAttribute('aria-label', label);
-    select.append(...options.map((option) => new Option(option, option)));
+    for (const value of options) {
+      const option = doc.createElement('option');
+      option.value = value;
+      option.textContent = value;
+      select.append(option);
+    }
     element.before(select);
     select.addEventListener('change', () =>
       applyState(element, knobs, getState(element, knobs)),

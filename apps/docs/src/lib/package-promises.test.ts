@@ -50,7 +50,7 @@ const NETWORK =
   /(?<![.\w]|async |private |function )fetch\((?!host\b|rowId\b|start\b|block\b)|new XMLHttpRequest|sendBeacon\(|new WebSocket|new EventSource|new RTCPeerConnection/;
 
 /** The licences a dependency of a package may have next to Apache-2.0. */
-const COMPATIBLE = /^\(?(Apache-2\.0|MIT|BSD-2-Clause|BSD-3-Clause|ISC|0BSD)/;
+const COMPATIBLE = /^\(?(Apache-2\.0|MIT|BSD-2-Clause|BSD-3-Clause|ISC|0BSD|BlueOak-1\.0\.0)/;
 
 /** The folder of an installed dependency, looked up as Node does. */
 function getDependencyFolder(from: string, name: string): string | undefined {
