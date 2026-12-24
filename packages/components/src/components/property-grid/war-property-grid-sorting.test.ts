@@ -1,24 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setDevMode } from '../../base/dev-warn.js';
-import { createGrid, getLabels, getRoot } from './property-grid-test-utils.js';
+import {
+  createGrid,
+  getHeadings,
+  getLabels,
+  getRoot,
+  groupedDescriptors as grouped,
+} from './property-grid-test-utils.js';
 
 afterEach(() => {
   document.body.innerHTML = '';
 });
 
-const getHeadings = (grid: Parameters<typeof getRoot>[0]) =>
-  [...getRoot(grid).querySelectorAll('[part="category"] .heading')].map((one) =>
-    one.textContent.trim(),
-  );
-
 const value = { beta: 1, Alpha: 2, item10: 3, item2: 4 };
-
-const grouped = [
-  { key: 'a', category: 'Zoo', order: 2 },
-  { key: 'b', category: 'Art' },
-  { key: 'c', category: 'Zoo', order: -1.5 },
-  { key: 'd', category: '  ' },
-];
 
 describe('war-property-grid sorting', () => {
   it('PROP-A05-F05 puts rows by order, the others where asked', async () => {

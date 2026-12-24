@@ -15,7 +15,7 @@ import {
 } from './property-row.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 import { getGroupedRows, isGrouped } from './row-grouping.js';
-import { getSortedRows } from './row-order.js';
+import { getChildMode, getNextChildMode, getSortedRows } from './row-order.js';
 import { getChildDescriptor, getHostDescriptors } from './host-descriptors.js';
 import { isIncluded } from './inference-rules.js';
 import { getListedChildren, type Child } from './root-rows.js';
@@ -109,6 +109,7 @@ function createChildRows(options: RowOptions, parent: Parent): PropertyRow[] {
     return getSortedRows(
       options,
       getChildren(options, parent).flatMap((c) => createChild(options, c)),
+      getChildMode(options, parent),
     );
   const array = Array.isArray(parent.values[0]);
   return items.map((key, index) => {
@@ -137,6 +138,29 @@ function applyInitialOpen({ state }: RowOptions, row: PropertyRow): void {
   if (row.expandable) state.open.add(row.id);
 }
 
+/** What the children of an open `row` take from it. */
+function createNextParent(
+  parent: Parent,
+  row: PropertyRow,
+  values: readonly object[],
+): Parent {
+  return {
+    path: row.path,
+    values,
+    descriptors: row.descriptor.properties,
+    items: row.type === 'array' ? (row.descriptor.items ?? {}) : undefined,
+    itemLabel: row.descriptor.itemLabel,
+    level: row.level + 1,
+    childMode: getNextChildMode(row, parent),
+    readOnly: row.locked,
+    mode: row.inherited,
+    ancestors: new Map([
+      ...parent.ancestors,
+      ...values.map((value) => [value, row.path] as const),
+    ]),
+  };
+}
+
 /** A row followed by its visible descendants; empty when a search drops it. */
 function createBranch(
   options: RowOptions,
@@ -163,20 +187,7 @@ function createBranch(
     : parent.values.map(
         (object) => getPath(object, [row.path.at(-1)!]) as object,
       );
-  const next: Parent = {
-    path: row.path,
-    values,
-    descriptors: row.descriptor.properties,
-    items: row.type === 'array' ? (row.descriptor.items ?? {}) : undefined,
-    itemLabel: row.descriptor.itemLabel,
-    level: row.level + 1,
-    readOnly: row.locked,
-    mode: row.inherited,
-    ancestors: new Map([
-      ...parent.ancestors,
-      ...values.map((value) => [value, row.path] as const),
-    ]),
-  };
+  const next = createNextParent(parent, row, values);
   // A matching parent keeps all its children.
   const inner = found && term ? '' : term;
   const children = createChildRows(options, next).flatMap((child) =>
@@ -202,11 +213,12 @@ export function createRows(options: RowOptions): GridRow[] {
     ancestors: new Map(state.targets.map((target) => [target, []])),
   };
   const term = options.all ? '' : formatFolded(host.search.trim());
-  const groups = createChildRows(options, root)
+  const top = createChildRows(options, root);
+  const groups = top
     .map((row) => createBranch(options, root, row, term))
     .filter((group) => group.length);
   const listed = isGrouped(options, groups)
-    ? getGroupedRows(options, groups, term)
+    ? getGroupedRows(options, groups, term, top)
     : groups.flat();
   const computed = createComputedRows(options).filter(
     (row) => !term || isMatch(row, term),

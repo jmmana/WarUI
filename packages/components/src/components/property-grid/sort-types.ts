@@ -1,5 +1,8 @@
 /** The options of `sorting`: how rows and category headings are ordered. */
-import type { WarPropertyDescriptor } from './property-descriptor-types.js';
+import type {
+  WarPropertyDescriptor,
+  WarPropertySortMode,
+} from './property-descriptor-types.js';
 
 /** A property as `sorting.comparator` sees it. */
 export interface WarPropertySortItem {
@@ -21,6 +24,12 @@ export interface WarPropertySortCategory {
 }
 
 export interface WarPropertySorting {
+  /** `sortMode` of nested rows. Default `inherit`. */
+  readonly childMode?: WarPropertySortMode | 'inherit';
+  /** Says each new order in the live region. */
+  readonly announce?: boolean;
+  /** Message with `{mode}`, `{direction}` and `{groupCount}`. */
+  readonly announcement?: string;
   /** `desc` turns the comparison round; rows that tie keep their order. */
   readonly direction?: 'asc' | 'desc';
   /** Headings by alphabet, or as they first appear. */
