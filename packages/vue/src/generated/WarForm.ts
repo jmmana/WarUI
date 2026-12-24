@@ -32,8 +32,10 @@ import type {
   WarFormServerErrorMapper,
   WarFormSeverity,
   WarFormState,
+  WarFormSubmitContext,
   WarFormSubmitDetail,
   WarFormSubmitHandler,
+  WarFormSubmitSettled,
   WarFormSummaryContext,
   WarFormTitleOptions,
   WarFormTouchOn,
@@ -110,7 +112,40 @@ type NativeElement = HTMLElement & {
   formAsyncValidators?: readonly WarFormAsyncValidator[] | undefined;
   formValidateOn?: 'change' | 'submit' | undefined;
   onSubmit?: WarFormSubmitHandler | undefined;
-  onInvalidSubmit?: (report: WarFormReport) => void | undefined;
+  onInvalidSubmit?: (
+    report: WarFormReport,
+    values: WarFormValues,
+  ) => void | undefined;
+  onSubmitSuccess?: (
+    result: unknown,
+    values: WarFormValues,
+  ) => void | undefined;
+  onSubmitError?: (error: unknown, values: WarFormValues) => void | undefined;
+  preventDefaultOnSubmit?: boolean | undefined;
+  clearSuccessOnChange?: boolean | undefined;
+  onBeforeSubmit?: (
+    values: WarFormValues,
+  ) => boolean | void | Promise<boolean | void> | undefined;
+  onSubmitStart?: (
+    values: WarFormValues,
+    context: WarFormSubmitContext,
+  ) => void | undefined;
+  onSubmitSettled?: (
+    outcome: WarFormSubmitSettled,
+    values: WarFormValues,
+  ) => void | undefined;
+  onSubmitAbort?: (values: WarFormValues) => void | undefined;
+  abortOnUnmount?: boolean | undefined;
+  submitMode?: 'all' | 'dirty' | undefined;
+  alwaysInclude?: readonly string[] | undefined;
+  emptyDirtySubmit?: 'send' | 'skip' | undefined;
+  validateForIntent?: (intent: string | undefined) => boolean | undefined;
+  pendingOnSubmitterOnly?: boolean | undefined;
+  afterSuccess?: 'keep' | 'reset' | 'clear' | 'reinitialize' | undefined;
+  reinitializeFrom?: (
+    result: unknown,
+    sent: WarFormValues,
+  ) => WarFormValues | void | undefined;
   submitTimeoutMs?: number | undefined;
   focusFirstInvalid?: boolean | undefined;
   scrollBehavior?: 'smooth' | 'instant' | 'none' | undefined;
@@ -297,7 +332,82 @@ export const WarForm = defineComponent({
     },
     onInvalidSubmit: {
       type: null as unknown as PropType<
-        (report: WarFormReport) => void | undefined
+        (report: WarFormReport, values: WarFormValues) => void | undefined
+      >,
+    },
+    onSubmitSuccess: {
+      type: null as unknown as PropType<
+        (result: unknown, values: WarFormValues) => void | undefined
+      >,
+    },
+    onSubmitError: {
+      type: null as unknown as PropType<
+        (error: unknown, values: WarFormValues) => void | undefined
+      >,
+    },
+    preventDefaultOnSubmit: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    clearSuccessOnChange: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    onBeforeSubmit: {
+      type: null as unknown as PropType<
+        (
+          values: WarFormValues,
+        ) => boolean | void | Promise<boolean | void> | undefined
+      >,
+    },
+    onSubmitStart: {
+      type: null as unknown as PropType<
+        (
+          values: WarFormValues,
+          context: WarFormSubmitContext,
+        ) => void | undefined
+      >,
+    },
+    onSubmitSettled: {
+      type: null as unknown as PropType<
+        (
+          outcome: WarFormSubmitSettled,
+          values: WarFormValues,
+        ) => void | undefined
+      >,
+    },
+    onSubmitAbort: {
+      type: null as unknown as PropType<
+        (values: WarFormValues) => void | undefined
+      >,
+    },
+    abortOnUnmount: { type: null as unknown as PropType<boolean | undefined> },
+    submitMode: {
+      type: null as unknown as PropType<'all' | 'dirty' | undefined>,
+    },
+    alwaysInclude: {
+      type: null as unknown as PropType<readonly string[] | undefined>,
+    },
+    emptyDirtySubmit: {
+      type: null as unknown as PropType<'send' | 'skip' | undefined>,
+    },
+    validateForIntent: {
+      type: null as unknown as PropType<
+        (intent: string | undefined) => boolean | undefined
+      >,
+    },
+    pendingOnSubmitterOnly: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    afterSuccess: {
+      type: null as unknown as PropType<
+        'keep' | 'reset' | 'clear' | 'reinitialize' | undefined
+      >,
+    },
+    reinitializeFrom: {
+      type: null as unknown as PropType<
+        (
+          result: unknown,
+          sent: WarFormValues,
+        ) => WarFormValues | void | undefined
       >,
     },
     submitTimeoutMs: { type: null as unknown as PropType<number | undefined> },
@@ -522,6 +632,22 @@ export const WarForm = defineComponent({
         syncProp(node, 'formValidateOn', props.formValidateOn);
         syncProp(node, 'onSubmit', props.onSubmit);
         syncProp(node, 'onInvalidSubmit', props.onInvalidSubmit);
+        syncProp(node, 'onSubmitSuccess', props.onSubmitSuccess);
+        syncProp(node, 'onSubmitError', props.onSubmitError);
+        syncProp(node, 'preventDefaultOnSubmit', props.preventDefaultOnSubmit);
+        syncProp(node, 'clearSuccessOnChange', props.clearSuccessOnChange);
+        syncProp(node, 'onBeforeSubmit', props.onBeforeSubmit);
+        syncProp(node, 'onSubmitStart', props.onSubmitStart);
+        syncProp(node, 'onSubmitSettled', props.onSubmitSettled);
+        syncProp(node, 'onSubmitAbort', props.onSubmitAbort);
+        syncProp(node, 'abortOnUnmount', props.abortOnUnmount);
+        syncProp(node, 'submitMode', props.submitMode);
+        syncProp(node, 'alwaysInclude', props.alwaysInclude);
+        syncProp(node, 'emptyDirtySubmit', props.emptyDirtySubmit);
+        syncProp(node, 'validateForIntent', props.validateForIntent);
+        syncProp(node, 'pendingOnSubmitterOnly', props.pendingOnSubmitterOnly);
+        syncProp(node, 'afterSuccess', props.afterSuccess);
+        syncProp(node, 'reinitializeFrom', props.reinitializeFrom);
         syncProp(node, 'submitTimeoutMs', props.submitTimeoutMs);
         syncProp(node, 'focusFirstInvalid', props.focusFirstInvalid);
         syncProp(node, 'scrollBehavior', props.scrollBehavior);

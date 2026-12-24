@@ -1,0 +1,65 @@
+/** How the last attempt to send ended, as `formState` reports it. */
+import type {
+  WarFormSubmitErrorKind,
+  WarFormSubmitStatus,
+} from './form-types.js';
+
+/** What a finished handler leaves behind. */
+export interface SubmitOutcome {
+  status: 'success' | 'error' | 'aborted';
+  errorKind?: WarFormSubmitErrorKind;
+  result?: unknown;
+  error?: unknown;
+}
+
+export class SubmitRecord {
+  status: WarFormSubmitStatus = 'idle';
+  isSucceeded = false;
+  #errorKind: WarFormSubmitErrorKind | undefined;
+  #result: unknown;
+  #error: unknown;
+  #attempt = 0;
+
+  /** The submit keys of `formState`. */
+  getFields() {
+    return {
+      submitStatus: this.status,
+      submitErrorKind: this.#errorKind,
+      submitResult: this.#result,
+      submitError: this.#error,
+      submitSucceeded: this.isSucceeded,
+      submitFailed: this.status === 'error',
+    };
+  }
+
+  /** Forgets how the last attempt ended; a running handler stays pending. */
+  clear(): void {
+    this.#attempt++;
+    if (this.status !== 'pending') this.status = 'idle';
+    this.isSucceeded = false;
+    this.#errorKind = this.#result = this.#error = undefined;
+  }
+
+  /**
+   * A handler starts; answers what records how it ends, and says false when
+   * `reset()` came meanwhile.
+   */
+  start(): (outcome: SubmitOutcome) => boolean {
+    this.clear();
+    this.status = 'pending';
+    const attempt = this.#attempt;
+    return (outcome) => {
+      // Cleared meanwhile, by `reset()`: the answer is not reported.
+      if (attempt !== this.#attempt) {
+        this.status = 'idle';
+        return false;
+      }
+      this.status = outcome.status;
+      this.isSucceeded = outcome.status === 'success';
+      this.#errorKind = outcome.errorKind;
+      this.#result = outcome.result;
+      this.#error = outcome.error;
+      return true;
+    };
+  }
+}

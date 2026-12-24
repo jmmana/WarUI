@@ -162,7 +162,7 @@ export abstract class WarFormApi<TValues = Untyped> extends WarElement {
     source?: 'server' | 'manual' | 'client';
   }) => Promise<void>;
   /** Submits as a submit button would; true when the values were accepted. */
-  declare readonly submit: () => Promise<boolean>;
+  declare readonly submit: (intent?: string) => Promise<boolean>;
 
   static {
     applyFormMethods(this.prototype);

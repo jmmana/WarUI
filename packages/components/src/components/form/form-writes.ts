@@ -163,7 +163,7 @@ export class FormWrites {
     if (current) form.values.current = current;
     restoreKept?.();
     form.checks.clear();
-    form.submission.submitCount = 0;
+    form.submission.reset();
     applyMode(form);
     this.renderAll();
     const isSame =

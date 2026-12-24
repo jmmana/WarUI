@@ -37,7 +37,7 @@ describe('war-form submit pipeline', () => {
 
   it('gives onInvalidSubmit the summary and focuses the first in the page', async () => {
     const onSubmit = vi.fn();
-    const onInvalidSubmit = vi.fn<(report: unknown) => void>();
+    const onInvalidSubmit = vi.fn<(report: unknown, values: unknown) => void>();
     const form = await createMounted(
       {
         onSubmit,
@@ -49,16 +49,20 @@ describe('war-form submit pipeline', () => {
     );
     await emitSubmit();
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(onInvalidSubmit).toHaveBeenCalledWith({
-      valid: false,
-      errors: {
-        first: [expect.any(String)],
-        second: [expect.any(String)],
-        '': ['Fix the whole form.'],
+    expect(onInvalidSubmit).toHaveBeenCalledWith(
+      {
+        valid: false,
+        errors: {
+          first: [expect.any(String)],
+          second: [expect.any(String)],
+          '': ['Fix the whole form.'],
+        },
+        warnings: {},
+        infos: {},
       },
-      warnings: {},
-      infos: {},
-    });
+      // The values come second.
+      expect.any(Object),
+    );
     expect(document.activeElement?.id).toBe('second');
     form.querySelector<HTMLInputElement>('#second')!.value = 'a';
     await emitSubmit();

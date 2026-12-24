@@ -3,6 +3,7 @@
  * `formaction`, `formmethod`, `formenctype`, `formtarget`, `formnovalidate`).
  */
 import { loadFeature, type WarFeatureController } from '../../../base/features.js';
+import { handleButtonSubmit } from '../../../base/handle-button-submit.js';
 import { getButtonRuntime } from '../button-host.js';
 import type { WarButton } from '../war-button.js';
 
@@ -19,27 +20,12 @@ export function handleFormAction(host: WarButton): void {
   if (!form) return;
   if (host.type === 'reset') form.reset();
   if (host.type !== 'submit') return;
-  const submitter = host.ownerDocument.createElement('button');
-  submitter.hidden = true;
-  submitter.type = 'submit';
-  submitter.name = host.name;
-  submitter.value = host.value;
-  for (const [name, value] of [
-    ['formaction', host.formAction],
-    ['formmethod', host.formMethod],
-    ['formenctype', host.formEnctype],
-    ['formtarget', host.formTarget],
-  ] as const)
-    if (value) submitter.setAttribute(name, value);
-  submitter.formNoValidate = host.formNoValidate;
-  form.append(submitter);
   const runtime = getButtonRuntime(host);
   runtime.submitting = true;
   try {
-    form.requestSubmit(submitter);
+    handleButtonSubmit(form, host);
   } finally {
     runtime.submitting = false;
-    submitter.remove();
   }
 }
 

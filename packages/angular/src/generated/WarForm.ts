@@ -42,8 +42,10 @@ import type {
   WarFormServerErrorMapper,
   WarFormSeverity,
   WarFormState,
+  WarFormSubmitContext,
   WarFormSubmitDetail,
   WarFormSubmitHandler,
+  WarFormSubmitSettled,
   WarFormSummaryContext,
   WarFormTitleOptions,
   WarFormTouchOn,
@@ -112,7 +114,40 @@ type NativeElement = HTMLElement & {
   formAsyncValidators?: readonly WarFormAsyncValidator[] | undefined;
   formValidateOn?: 'change' | 'submit' | undefined;
   onSubmit?: WarFormSubmitHandler | undefined;
-  onInvalidSubmit?: (report: WarFormReport) => void | undefined;
+  onInvalidSubmit?: (
+    report: WarFormReport,
+    values: WarFormValues,
+  ) => void | undefined;
+  onSubmitSuccess?: (
+    result: unknown,
+    values: WarFormValues,
+  ) => void | undefined;
+  onSubmitError?: (error: unknown, values: WarFormValues) => void | undefined;
+  preventDefaultOnSubmit?: boolean | undefined;
+  clearSuccessOnChange?: boolean | undefined;
+  onBeforeSubmit?: (
+    values: WarFormValues,
+  ) => boolean | void | Promise<boolean | void> | undefined;
+  onSubmitStart?: (
+    values: WarFormValues,
+    context: WarFormSubmitContext,
+  ) => void | undefined;
+  onSubmitSettled?: (
+    outcome: WarFormSubmitSettled,
+    values: WarFormValues,
+  ) => void | undefined;
+  onSubmitAbort?: (values: WarFormValues) => void | undefined;
+  abortOnUnmount?: boolean | undefined;
+  submitMode?: 'all' | 'dirty' | undefined;
+  alwaysInclude?: readonly string[] | undefined;
+  emptyDirtySubmit?: 'send' | 'skip' | undefined;
+  validateForIntent?: (intent: string | undefined) => boolean | undefined;
+  pendingOnSubmitterOnly?: boolean | undefined;
+  afterSuccess?: 'keep' | 'reset' | 'clear' | 'reinitialize' | undefined;
+  reinitializeFrom?: (
+    result: unknown,
+    sent: WarFormValues,
+  ) => WarFormValues | void | undefined;
   submitTimeoutMs?: number | undefined;
   focusFirstInvalid?: boolean | undefined;
   scrollBehavior?: 'smooth' | 'instant' | 'none' | undefined;
@@ -252,7 +287,42 @@ export class WarForm {
   readonly formValidateOn = input<'change' | 'submit' | undefined>();
   readonly onSubmit = input<WarFormSubmitHandler | undefined>();
   readonly onInvalidSubmit =
-    input<(report: WarFormReport) => void | undefined>();
+    input<(report: WarFormReport, values: WarFormValues) => void | undefined>();
+  readonly onSubmitSuccess =
+    input<(result: unknown, values: WarFormValues) => void | undefined>();
+  readonly onSubmitError =
+    input<(error: unknown, values: WarFormValues) => void | undefined>();
+  readonly preventDefaultOnSubmit = input<boolean | undefined>();
+  readonly clearSuccessOnChange = input<boolean | undefined>();
+  readonly onBeforeSubmit =
+    input<
+      (
+        values: WarFormValues,
+      ) => boolean | void | Promise<boolean | void> | undefined
+    >();
+  readonly onSubmitStart =
+    input<
+      (values: WarFormValues, context: WarFormSubmitContext) => void | undefined
+    >();
+  readonly onSubmitSettled =
+    input<
+      (outcome: WarFormSubmitSettled, values: WarFormValues) => void | undefined
+    >();
+  readonly onSubmitAbort = input<(values: WarFormValues) => void | undefined>();
+  readonly abortOnUnmount = input<boolean | undefined>();
+  readonly submitMode = input<'all' | 'dirty' | undefined>();
+  readonly alwaysInclude = input<readonly string[] | undefined>();
+  readonly emptyDirtySubmit = input<'send' | 'skip' | undefined>();
+  readonly validateForIntent =
+    input<(intent: string | undefined) => boolean | undefined>();
+  readonly pendingOnSubmitterOnly = input<boolean | undefined>();
+  readonly afterSuccess = input<
+    'keep' | 'reset' | 'clear' | 'reinitialize' | undefined
+  >();
+  readonly reinitializeFrom =
+    input<
+      (result: unknown, sent: WarFormValues) => WarFormValues | void | undefined
+    >();
   readonly submitTimeoutMs = input<number | undefined>();
   readonly focusFirstInvalid = input<boolean | undefined>();
   readonly scrollBehavior = input<'smooth' | 'instant' | 'none' | undefined>();
@@ -396,6 +466,30 @@ export class WarForm {
       syncProp(control, 'formValidateOn', this.formValidateOn());
       syncProp(control, 'onSubmit', this.onSubmit());
       syncProp(control, 'onInvalidSubmit', this.onInvalidSubmit());
+      syncProp(control, 'onSubmitSuccess', this.onSubmitSuccess());
+      syncProp(control, 'onSubmitError', this.onSubmitError());
+      syncProp(
+        control,
+        'preventDefaultOnSubmit',
+        this.preventDefaultOnSubmit(),
+      );
+      syncProp(control, 'clearSuccessOnChange', this.clearSuccessOnChange());
+      syncProp(control, 'onBeforeSubmit', this.onBeforeSubmit());
+      syncProp(control, 'onSubmitStart', this.onSubmitStart());
+      syncProp(control, 'onSubmitSettled', this.onSubmitSettled());
+      syncProp(control, 'onSubmitAbort', this.onSubmitAbort());
+      syncProp(control, 'abortOnUnmount', this.abortOnUnmount());
+      syncProp(control, 'submitMode', this.submitMode());
+      syncProp(control, 'alwaysInclude', this.alwaysInclude());
+      syncProp(control, 'emptyDirtySubmit', this.emptyDirtySubmit());
+      syncProp(control, 'validateForIntent', this.validateForIntent());
+      syncProp(
+        control,
+        'pendingOnSubmitterOnly',
+        this.pendingOnSubmitterOnly(),
+      );
+      syncProp(control, 'afterSuccess', this.afterSuccess());
+      syncProp(control, 'reinitializeFrom', this.reinitializeFrom());
       syncProp(control, 'submitTimeoutMs', this.submitTimeoutMs());
       syncProp(control, 'focusFirstInvalid', this.focusFirstInvalid());
       syncProp(control, 'scrollBehavior', this.scrollBehavior());

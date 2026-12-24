@@ -35,8 +35,10 @@ import type {
   WarFormServerErrorMapper,
   WarFormSeverity,
   WarFormState,
+  WarFormSubmitContext,
   WarFormSubmitDetail,
   WarFormSubmitHandler,
+  WarFormSubmitSettled,
   WarFormSummaryContext,
   WarFormTitleOptions,
   WarFormTouchOn,
@@ -113,7 +115,40 @@ type NativeElement = HTMLElement & {
   formAsyncValidators?: readonly WarFormAsyncValidator[] | undefined;
   formValidateOn?: 'change' | 'submit' | undefined;
   onSubmit?: WarFormSubmitHandler | undefined;
-  onInvalidSubmit?: (report: WarFormReport) => void | undefined;
+  onInvalidSubmit?: (
+    report: WarFormReport,
+    values: WarFormValues,
+  ) => void | undefined;
+  onSubmitSuccess?: (
+    result: unknown,
+    values: WarFormValues,
+  ) => void | undefined;
+  onSubmitError?: (error: unknown, values: WarFormValues) => void | undefined;
+  preventDefaultOnSubmit?: boolean | undefined;
+  clearSuccessOnChange?: boolean | undefined;
+  onBeforeSubmit?: (
+    values: WarFormValues,
+  ) => boolean | void | Promise<boolean | void> | undefined;
+  onSubmitStart?: (
+    values: WarFormValues,
+    context: WarFormSubmitContext,
+  ) => void | undefined;
+  onSubmitSettled?: (
+    outcome: WarFormSubmitSettled,
+    values: WarFormValues,
+  ) => void | undefined;
+  onSubmitAbort?: (values: WarFormValues) => void | undefined;
+  abortOnUnmount?: boolean | undefined;
+  submitMode?: 'all' | 'dirty' | undefined;
+  alwaysInclude?: readonly string[] | undefined;
+  emptyDirtySubmit?: 'send' | 'skip' | undefined;
+  validateForIntent?: (intent: string | undefined) => boolean | undefined;
+  pendingOnSubmitterOnly?: boolean | undefined;
+  afterSuccess?: 'keep' | 'reset' | 'clear' | 'reinitialize' | undefined;
+  reinitializeFrom?: (
+    result: unknown,
+    sent: WarFormValues,
+  ) => WarFormValues | void | undefined;
   submitTimeoutMs?: number | undefined;
   focusFirstInvalid?: boolean | undefined;
   scrollBehavior?: 'smooth' | 'instant' | 'none' | undefined;
@@ -206,6 +241,22 @@ export interface WarFormProps extends Omit<
   | 'formValidateOn'
   | 'onSubmit'
   | 'onInvalidSubmit'
+  | 'onSubmitSuccess'
+  | 'onSubmitError'
+  | 'preventDefaultOnSubmit'
+  | 'clearSuccessOnChange'
+  | 'onBeforeSubmit'
+  | 'onSubmitStart'
+  | 'onSubmitSettled'
+  | 'onSubmitAbort'
+  | 'abortOnUnmount'
+  | 'submitMode'
+  | 'alwaysInclude'
+  | 'emptyDirtySubmit'
+  | 'validateForIntent'
+  | 'pendingOnSubmitterOnly'
+  | 'afterSuccess'
+  | 'reinitializeFrom'
   | 'submitTimeoutMs'
   | 'focusFirstInvalid'
   | 'scrollBehavior'
@@ -316,7 +367,40 @@ export interface WarFormProps extends Omit<
   formAsyncValidators?: readonly WarFormAsyncValidator[] | undefined;
   formValidateOn?: 'change' | 'submit' | undefined;
   onSubmit?: WarFormSubmitHandler | undefined;
-  onInvalidSubmit?: (report: WarFormReport) => void | undefined;
+  onInvalidSubmit?: (
+    report: WarFormReport,
+    values: WarFormValues,
+  ) => void | undefined;
+  onSubmitSuccess?: (
+    result: unknown,
+    values: WarFormValues,
+  ) => void | undefined;
+  onSubmitError?: (error: unknown, values: WarFormValues) => void | undefined;
+  preventDefaultOnSubmit?: boolean | undefined;
+  clearSuccessOnChange?: boolean | undefined;
+  onBeforeSubmit?: (
+    values: WarFormValues,
+  ) => boolean | void | Promise<boolean | void> | undefined;
+  onSubmitStart?: (
+    values: WarFormValues,
+    context: WarFormSubmitContext,
+  ) => void | undefined;
+  onSubmitSettled?: (
+    outcome: WarFormSubmitSettled,
+    values: WarFormValues,
+  ) => void | undefined;
+  onSubmitAbort?: (values: WarFormValues) => void | undefined;
+  abortOnUnmount?: boolean | undefined;
+  submitMode?: 'all' | 'dirty' | undefined;
+  alwaysInclude?: readonly string[] | undefined;
+  emptyDirtySubmit?: 'send' | 'skip' | undefined;
+  validateForIntent?: (intent: string | undefined) => boolean | undefined;
+  pendingOnSubmitterOnly?: boolean | undefined;
+  afterSuccess?: 'keep' | 'reset' | 'clear' | 'reinitialize' | undefined;
+  reinitializeFrom?: (
+    result: unknown,
+    sent: WarFormValues,
+  ) => WarFormValues | void | undefined;
   submitTimeoutMs?: number | undefined;
   focusFirstInvalid?: boolean | undefined;
   scrollBehavior?: 'smooth' | 'instant' | 'none' | undefined;
@@ -433,6 +517,22 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     formValidateOn,
     onSubmit,
     onInvalidSubmit,
+    onSubmitSuccess,
+    onSubmitError,
+    preventDefaultOnSubmit,
+    clearSuccessOnChange,
+    onBeforeSubmit,
+    onSubmitStart,
+    onSubmitSettled,
+    onSubmitAbort,
+    abortOnUnmount,
+    submitMode,
+    alwaysInclude,
+    emptyDirtySubmit,
+    validateForIntent,
+    pendingOnSubmitterOnly,
+    afterSuccess,
+    reinitializeFrom,
     submitTimeoutMs,
     focusFirstInvalid,
     scrollBehavior,
@@ -540,6 +640,22 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     syncProp(node, 'formValidateOn', formValidateOn);
     syncProp(node, 'onSubmit', onSubmit);
     syncProp(node, 'onInvalidSubmit', onInvalidSubmit);
+    syncProp(node, 'onSubmitSuccess', onSubmitSuccess);
+    syncProp(node, 'onSubmitError', onSubmitError);
+    syncProp(node, 'preventDefaultOnSubmit', preventDefaultOnSubmit);
+    syncProp(node, 'clearSuccessOnChange', clearSuccessOnChange);
+    syncProp(node, 'onBeforeSubmit', onBeforeSubmit);
+    syncProp(node, 'onSubmitStart', onSubmitStart);
+    syncProp(node, 'onSubmitSettled', onSubmitSettled);
+    syncProp(node, 'onSubmitAbort', onSubmitAbort);
+    syncProp(node, 'abortOnUnmount', abortOnUnmount);
+    syncProp(node, 'submitMode', submitMode);
+    syncProp(node, 'alwaysInclude', alwaysInclude);
+    syncProp(node, 'emptyDirtySubmit', emptyDirtySubmit);
+    syncProp(node, 'validateForIntent', validateForIntent);
+    syncProp(node, 'pendingOnSubmitterOnly', pendingOnSubmitterOnly);
+    syncProp(node, 'afterSuccess', afterSuccess);
+    syncProp(node, 'reinitializeFrom', reinitializeFrom);
     syncProp(node, 'submitTimeoutMs', submitTimeoutMs);
     syncProp(node, 'focusFirstInvalid', focusFirstInvalid);
     syncProp(node, 'scrollBehavior', scrollBehavior);

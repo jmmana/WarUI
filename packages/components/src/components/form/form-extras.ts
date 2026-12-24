@@ -37,6 +37,10 @@ export class FormExtras {
   handleChange(path: string): void {
     this.history.record(path);
     this.draft.schedule();
+    const { host, submission } = this.form;
+    if (!host.clearSuccessOnChange || !submission.record.isSucceeded) return;
+    submission.record.isSucceeded = false;
+    this.form.syncState();
   }
 
   getArrayChanges(path: string): WarFormArrayChanges {

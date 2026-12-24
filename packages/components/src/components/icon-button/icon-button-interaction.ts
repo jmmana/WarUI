@@ -1,3 +1,4 @@
+import { handleButtonSubmit } from '../../base/handle-button-submit.js';
 import { toMs } from './icon-button-actions.js';
 import type { IconButtonHost } from './icon-button-host.js';
 
@@ -72,8 +73,8 @@ export function timer(host: IconButtonHost, name: string, run?: () => void, ms =
   host.timers[name] = run ? setTimeout(run, ms) : undefined;
 }
 
-/** Executes perform for WarIconButton. */
-export function perform(host: IconButtonHost, event?: MouseEvent): void {
+/** Runs what a press of the icon button does. */
+export function handlePerform(host: IconButtonHost, event?: MouseEvent): void {
   host.lastClick = Date.now();
   if (
     !host.emit('icon-button-click', { type: host.type }, { cancelable: true })
@@ -100,18 +101,11 @@ export function perform(host: IconButtonHost, event?: MouseEvent): void {
   if (!form) return;
   if (host.type === 'reset') form.reset();
   if (host.type !== 'submit') return;
-  const submitter = host.ownerDocument.createElement('button');
-  submitter.hidden = true;
-  submitter.type = 'submit';
-  submitter.name = host.name;
-  submitter.value = host.value;
-  form.append(submitter);
-  try {
-    form.requestSubmit(submitter);
-  } finally {
-    submitter.remove();
-  }
+  handleButtonSubmit(form, host);
 }
+
+// The name this module has published.
+export { handlePerform as perform };
 
 /** Executes runAction for WarIconButton. */
 export function runAction(host: IconButtonHost): void {

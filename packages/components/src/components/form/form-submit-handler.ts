@@ -1,0 +1,167 @@
+/** Runs the send handler, records how it ended and tells the page. */
+import { devWarn } from '../../base/dev-warn.js';
+import { applyAfterSuccess } from './form-after-success.js';
+import type { FormController } from './form-controller.js';
+import { parseFormErrors } from './form-server-errors.js';
+import type { SubmitOutcome } from './form-submit-record.js';
+import {
+  getFocused,
+  handleAborted,
+  handleSettled,
+} from './form-submit-lifecycle.js';
+import { handleIsolated } from './form-subscriptions.js';
+import type { FormSubmission } from './form-submit.js';
+import type {
+  WarFormErrors,
+  WarFormSubmitDetail,
+  WarFormValues,
+} from './form-types.js';
+
+/** A send in progress: what ends it, and what it took. */
+export interface RunningSend {
+  abort: AbortController;
+  end: (outcome: SubmitOutcome) => boolean;
+  form: HTMLFormElement | null;
+  values: WarFormValues;
+}
+
+interface Attempt {
+  form: HTMLFormElement | null;
+  event: SubmitEvent | null;
+  intent: string | undefined;
+  /** Every value as it was sent, also when only the changed ones went. */
+  sent: WarFormValues;
+  /** Every value of the form then, also those a submit leaves out. */
+  full: WarFormValues;
+}
+
+interface Answer {
+  result?: unknown;
+  failure?: { error: unknown };
+}
+
+/** The property that sends the values; read at each submit. */
+export const getHandler = (form: FormController) =>
+  form.host.onSubmit ?? form.host.submitHandler;
+
+/** Sends the values with the handler of the page. */
+export async function applySubmitHandler(
+  submission: FormSubmission,
+  detail: WarFormSubmitDetail,
+  { form, event, intent, sent, full }: Attempt,
+): Promise<void> {
+  const { host } = submission.form;
+  handleNamelessFields(submission.form);
+  const abort = new AbortController();
+  const end = submission.record.start();
+  const { values, formData, submitter } = detail;
+  const run = (submission.running = { abort, end, form, values });
+  submission.setBusy(true, form, submitter);
+  const { signal } = abort;
+  const context = { formData, form, submitter, signal, event, intent };
+  handleIsolated(() => host.onSubmitStart?.(values, context));
+  const answer: Answer = {};
+  try {
+    answer.result = await getHandler(submission.form)!(values, context);
+  } catch (error) {
+    answer.failure = { error };
+  }
+  // Called off meanwhile: what it answered is dropped.
+  if (submission.running !== run) return;
+  submission.running = undefined;
+  const outcome = getOutcome(answer);
+  const focused = getFocused(host.ownerDocument);
+  const isCurrent = end(outcome);
+  submission.setBusy(false, form);
+  if (outcome.status !== 'aborted') {
+    // After a `reset()` the values are the page's: nothing moves them.
+    const report = { values, sent, full: isCurrent ? full : undefined };
+    return applyReport(submission, report, answer);
+  }
+  submission.resolveWaiting(false);
+  handleAborted(submission.form, values, focused);
+}
+
+/** The server messages an answer carries, returned or thrown. */
+function getServerErrors({ result, failure }: Answer): unknown {
+  const source = (failure ? failure.error : result) as
+    { errors?: unknown; fieldErrors?: unknown } | null | undefined;
+  return source?.errors ?? source?.fieldErrors;
+}
+
+function getOutcome(answer: Answer): SubmitOutcome {
+  const { result, failure } = answer;
+  const error = failure ? failure.error : result;
+  if ((failure?.error as Error | undefined)?.name === 'AbortError')
+    return { status: 'aborted' };
+  if (Object.keys(parseFormErrors(getServerErrors(answer))).length)
+    return { status: 'error', errorKind: 'server-errors', error };
+  if (failure) return { status: 'error', errorKind: 'exception', error };
+  return { status: 'success', result };
+}
+
+/** Shows the server's messages and says how the submit ended. */
+async function applyReport(
+  submission: FormSubmission,
+  {
+    values,
+    sent,
+    full,
+  }: { values: WarFormValues; sent: WarFormValues; full?: WarFormValues },
+  answer: Answer,
+): Promise<void> {
+  const { form } = submission;
+  const { result, failure } = answer;
+  const messages = getServerErrors(answer);
+  const isRefused = Object.keys(parseFormErrors(messages)).length > 0;
+  if (!failure && !isRefused) {
+    form.emit('form-success', { values, result });
+    submission.resolveWaiting(true);
+    if (full) applyAfterSuccess(form, { full, sent }, result);
+    handleIsolated(() => form.host.onSubmitSuccess?.(result, values));
+    return handleSettled(form, { status: 'success', result }, values);
+  }
+  const fallback: WarFormErrors = { '': [form.text('formSubmitFailed')] };
+  await form.checks.setServerErrors(messages ?? fallback, {
+    sentValues: sent,
+    isMapped: true,
+  });
+  form.syncState();
+  // As shown: an answer about an edited value is not in it.
+  const errors = form.checks.errors;
+  const error = failure?.error;
+  form.emit('form-server-errors-applied', { errors });
+  form.emit('form-error', { values, error, errors });
+  const view = await form.checks.getView();
+  await view?.handleInvalidSubmit(form, errors);
+  submission.resolveWaiting(false);
+  const reason = failure ? error : result;
+  handleIsolated(() => form.host.onSubmitError?.(reason, values));
+  handleSettled(form, { status: 'error', error: reason }, values);
+}
+
+const warned = new WeakSet<FormController>();
+
+/** A field without a name is not part of the values: told to the author once. */
+function handleNamelessFields(form: FormController): void {
+  if (warned.has(form)) return;
+  const { host } = form;
+  const fields = host.querySelectorAll(
+    ':is(input, select, textarea):not([name], :disabled, [type="submit"], [type="button"], [type="reset"], [type="image"])',
+  );
+  const isOwn = (field: Element) =>
+    !field.closest('fieldset[disabled]') && !isPartOfComponent(field, host);
+  if (![...fields].some(isOwn)) return;
+  warned.add(form);
+  devWarn('war-form', 'a field without a name is not submitted.');
+}
+
+/** An input another WarUI component draws is that component's own. */
+function isPartOfComponent(field: Element, host: Element): boolean {
+  let parent = field.parentElement;
+  while (parent && parent !== host) {
+    if (parent.localName.startsWith('war-')) return true;
+    parent = parent.parentElement;
+  }
+  return false;
+}
