@@ -30,6 +30,7 @@ import { createExitSync } from './gantt-link-offscreen.js';
 import { createPredecessorText } from './gantt-link-text.js';
 import { formatLink } from './gantt-link-format.js';
 import { getLinkId } from './gantt-link-id.js';
+import { getPointedLink } from './gantt-link-surface.js';
 import { setPartMessages } from './gantt-part-messages.js';
 import { getData } from './gantt-state.js';
 import type {
@@ -178,7 +179,7 @@ function handlePress(host: WarGanttChart, event: PointerEvent): void {
   const target = getOrigin(event);
   if (target.closest?.('.link-menu')) return;
   closeLinkMenu(host);
-  const id = target.dataset?.['link'];
+  const id = getPointedLink(host, event);
   if (id === undefined) return void setSelectedLink(host, '');
   // Keeps the press from moving the focus into the drawing.
   event.preventDefault();
@@ -191,7 +192,7 @@ function handlePress(host: WarGanttChart, event: PointerEvent): void {
 
 /** The menu of a link, when `linkContextMenu`. */
 function handleMenu(host: WarGanttChart, event: MouseEvent): void {
-  const id = getOrigin(event).dataset?.['link'];
+  const id = getPointedLink(host, event);
   if (id === undefined || !host.linkContextMenu || host.readonly) return;
   event.preventDefault();
   setSelectedLink(host, id);
@@ -208,7 +209,7 @@ function applyListeners(host: WarGanttChart): void {
     [
       'dblclick',
       (event: MouseEvent) => {
-        const id = getOrigin(event).dataset?.['link'];
+        const id = getPointedLink(host, event);
         if (id !== undefined) applyLinkEditor(host, id);
       },
     ],

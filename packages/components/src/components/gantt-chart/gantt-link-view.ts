@@ -1,7 +1,7 @@
 /** One connector as it is drawn: its line, its lag, or how many it stands for. */
 import { nothing, svg } from 'lit';
 import { getDiagramPolylinePath } from '@warlockcode/warui-core/diagram/edges';
-import { computeAvoidRoute, type Channels } from './gantt-link-avoid.js';
+import type { Router } from './gantt-link-avoid.js';
 import type { GanttLink } from '@warlockcode/warui-core/gantt/graph';
 import type { GanttNode } from '@warlockcode/warui-core/gantt/tree';
 import { formatLagText, renderLagLabel } from './gantt-link-label.js';
@@ -65,7 +65,10 @@ export function isAcross(view: GanttView, shown: ShownLink): boolean {
 }
 
 /** `Design → Build (FS +2d)`, one line for each link of a merged connector. */
-function formatList(view: GanttView, links: readonly GanttLink[]): string {
+export function formatList(
+  view: GanttView,
+  links: readonly GanttLink[],
+): string {
   return links
     .map(({ from, to, type, dependency }) => {
       const lag = Number(dependency.lag)
@@ -136,12 +139,16 @@ function renderWarning(
 }
 
 /** The line of a connector, round the bars when asked and possible. */
-function computeShape(view: GanttView, shown: ShownLink, channels: Channels) {
+export function computeShape(
+  view: GanttView,
+  shown: ShownLink,
+  router: Router | undefined,
+) {
   const { host } = view;
   const { link, from, to } = shown;
   const [a, b] = computeAnchors(view, shown);
   const route = computeLinkRoute(host, link.type, a, b);
-  if (!host.linkAvoidBars || host.linkRouting !== 'orthogonal') return route;
+  if (!router || host.linkRouting !== 'orthogonal') return route;
   const ends = {
     a,
     b,
@@ -149,7 +156,7 @@ function computeShape(view: GanttView, shown: ShownLink, channels: Channels) {
     into: link.type[1] === 'S' ? (-1 as const) : (1 as const),
     rows: [from.at, to.at] as const,
   };
-  const points = computeAvoidRoute(view, ends, channels);
+  const points = router(view, ends);
   if (!points) return route;
   const path = getDiagramPolylinePath(points, host.linkCornerRadius);
   return { ...route, path, points };
@@ -159,11 +166,11 @@ function computeShape(view: GanttView, shown: ShownLink, channels: Channels) {
 export function renderLink(
   view: GanttView,
   shown: ShownLink,
-  channels: Channels,
+  router: Router | undefined,
 ) {
   const { host } = view;
   const { link, merged } = shown;
-  const { path, head, points } = computeShape(view, shown, channels);
+  const { path, head, points } = computeShape(view, shown, router);
   const id = merged ? undefined : getLinkId(host, link.dependency);
   const broken = (merged ?? [link])
     .map((item) => formatViolation(host, item))

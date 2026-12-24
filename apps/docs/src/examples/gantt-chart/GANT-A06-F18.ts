@@ -10,7 +10,7 @@ const example: Example = {
   featureId: 'GANT-A06-F18',
   title: 'Links to rows off screen',
   description:
-    'A connector is drawn while any part of it is in view. With `offscreenLinkIndicators` a button at the edge stands for the end that is scrolled away; it, or `scrollToLinkEndpoint(id, end)`, goes there.',
+    'A connector is drawn while any part of it is in view. With `offscreenLinkIndicators` a button at the edge stands for the end that is scrolled away; it, or `scrollToLinkEndpoint(id, end)`, goes there. A press on the button always jumps: the chart has no setting that turns that off.',
   expectedBehavior:
     'Scroll down: arrows at the top lead back to the predecessors. Pressing one scrolls to the task and focuses it.',
   element: 'war-gantt-chart',

@@ -62,6 +62,9 @@ public partial class WarGanttChart : IAsyncDisposable
     [Parameter] public JsonElement? LinkAvoidBars { get; set; }
     [Parameter] public JsonElement? LinkSegmentSpacing { get; set; }
     [Parameter] public JsonElement? LinkRoutingBudget { get; set; }
+    [Parameter] public string? LinkRenderer { get; set; }
+    [Parameter] public JsonElement? LinkRenderBatchSize { get; set; }
+    [Parameter] public JsonElement? PerformanceMetrics { get; set; }
     [Parameter] public JsonElement? LinkTypes { get; set; }
     [Parameter] public bool? ShowLinks { get; set; }
     [Parameter] public string? LinkIdField { get; set; }
@@ -165,6 +168,7 @@ public partial class WarGanttChart : IAsyncDisposable
         ["violation-link-class"] = ViolationLinkClass,
         ["highlight-chain"] = HighlightChain,
         ["link-editor"] = LinkEditor,
+        ["link-renderer"] = LinkRenderer,
         ["link-id-field"] = LinkIdField,
         ["show-lag-labels"] = ShowLagLabels,
         ["show-connector-handles"] = ShowConnectorHandles,
@@ -271,6 +275,9 @@ public partial class WarGanttChart : IAsyncDisposable
             ["linkAvoidBars"] = LinkAvoidBars,
             ["linkSegmentSpacing"] = LinkSegmentSpacing,
             ["linkRoutingBudget"] = LinkRoutingBudget,
+            ["linkRenderer"] = LinkRenderer,
+            ["linkRenderBatchSize"] = LinkRenderBatchSize,
+            ["performanceMetrics"] = PerformanceMetrics,
             ["linkTypes"] = LinkTypes,
             ["showLinks"] = ShowLinks,
             ["linkIdField"] = LinkIdField,

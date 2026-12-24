@@ -50,8 +50,10 @@ const example: Example = {
       showConnectorHandles: values['always'] ? 'always' : 'hover',
     });
     const status = addStatus(chart, 'onLinkCreate: nothing yet');
+    const log: string[] = [];
     chart.onLinkCreate = (link) => {
-      status.textContent = `onLinkCreate: ${link.source} to ${link.target}, ${String(link.type)}`;
+      log.unshift(`${link.source} to ${link.target}, ${String(link.type)}`);
+      status.textContent = `onLinkCreate: ${log.slice(0, 5).join('; ')}`;
     };
   },
 };

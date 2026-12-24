@@ -1,5 +1,6 @@
 import type { Example } from '../../lib/examples.js';
 import {
+  addButton,
   addStatus,
   GANTT_LINKS,
   ganttChartSources,
@@ -27,15 +28,27 @@ const example: Example = {
   ],
   sources: ganttChartSources(''),
   async render(target, values) {
+    const locked = new Set(['design']);
     const chart = await renderGanttChart(target, {
       dependencies: LINKS,
       readOnlyLinks: values['readOnly'] === true,
       showConnectorHandles: 'always',
-      canLinkFrom: (task) => task.id !== 'design',
+      canLinkFrom: (task) => !locked.has(task.id),
       isLinkDeletable: (link) => link.id !== 'l1',
       isLinkEditable: (link) => link.id !== 'l1',
     });
-    addStatus(chart, 'Locked: links from Design, and the first link.');
+    const status = addStatus(
+      chart,
+      'Locked: links from Design, and the first link.',
+    );
+    addButton(chart, 'Lock selected task', () => {
+      if (!chart.selectedId)
+        return void (status.textContent = 'Select a task first.');
+      locked.add(chart.selectedId);
+      // A new function, so that the chart draws the handles again.
+      chart.canLinkFrom = (task) => !locked.has(task.id);
+      status.textContent = `Locked: links from ${[...locked].join(', ')}, and the first link.`;
+    });
   },
 };
 

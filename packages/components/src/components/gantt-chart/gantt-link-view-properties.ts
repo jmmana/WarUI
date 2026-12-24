@@ -3,28 +3,29 @@ import type { PropertyDeclarations } from 'lit';
 import { GanttLinkProperties } from './gantt-link-properties.js';
 import type {
   WarGanttLink,
+  WarGanttLinkMetrics,
   WarGanttLinkUpdate,
   WarGanttViolation,
 } from './gantt-types.js';
 
 // No defaults in the constructor: unset reads as off, and the first load stays small.
+// The other callbacks are plain fields, read when called: setting one draws nothing.
 export class GanttLinkViewProperties extends GanttLinkProperties {
   static override properties: PropertyDeclarations = {
     showViolations: { type: Boolean, attribute: 'show-violations' },
     violationLinkClass: { attribute: 'violation-link-class' },
+    // Reactive, so that a late listener hears what is broken now.
     onViolationsChange: { attribute: false },
     linkHoverHighlight: { type: Boolean, attribute: 'link-hover-highlight' },
     dimUnrelatedLinks: { type: Boolean, attribute: 'dim-unrelated-links' },
-    onLinkHover: { attribute: false },
-    linkTooltip: { attribute: false },
     highlightChain: { attribute: 'highlight-chain' },
     chainDepth: { type: Number, attribute: 'chain-depth' },
     linkEditor: { attribute: 'link-editor' },
     linkAvoidBars: { type: Boolean, attribute: 'link-avoid-bars' },
     linkSegmentSpacing: { type: Number, attribute: 'link-segment-spacing' },
     linkRoutingBudget: { type: Number, attribute: 'link-routing-budget' },
-    onBeforeLinkUpdate: { attribute: false },
-    onLinkUpdate: { attribute: false },
+    linkRenderer: { attribute: 'link-renderer' },
+    linkRenderBatchSize: { type: Number, attribute: 'link-render-batch-size' },
   };
 
   /** Draws the links that do not hold with a warning sign that says why. */
@@ -69,4 +70,14 @@ export class GanttLinkViewProperties extends GanttLinkProperties {
    * drawn as without `linkAvoidBars`. 5000 without it.
    */
   declare linkRoutingBudget: number | undefined;
+  /**
+   * `canvas` paints the links on one canvas, for thousands of them; `linkClass`
+   * and `link.style` do not reach painted lines. `svg` without it.
+   */
+  declare linkRenderer: 'svg' | 'canvas' | undefined;
+  /** Painted links drawn in one frame; 2000 without it. */
+  declare linkRenderBatchSize: number | undefined;
+  /** How long each drawing of the links took, and how many it holds. */
+  declare performanceMetrics:
+    ((metrics: WarGanttLinkMetrics) => void) | undefined;
 }

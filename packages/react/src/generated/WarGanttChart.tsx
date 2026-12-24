@@ -21,6 +21,7 @@ import type {
   WarGanttLegendOptions,
   WarGanttLink,
   WarGanttLinkKeys,
+  WarGanttLinkMetrics,
   WarGanttLinkRule,
   WarGanttLinkType,
   WarGanttLinkUpdate,
@@ -100,6 +101,9 @@ type NativeElement = HTMLElement & {
   linkAvoidBars?: boolean | undefined;
   linkSegmentSpacing?: number | undefined;
   linkRoutingBudget?: number | undefined;
+  linkRenderer?: 'svg' | 'canvas' | undefined;
+  linkRenderBatchSize?: number | undefined;
+  performanceMetrics?: ((metrics: WarGanttLinkMetrics) => void) | undefined;
   linkTypes?: readonly WarGanttLinkType[];
   showLinks?: boolean;
   linkIdField?: string;
@@ -228,6 +232,9 @@ export interface WarGanttChartProps extends Omit<
   | 'linkAvoidBars'
   | 'linkSegmentSpacing'
   | 'linkRoutingBudget'
+  | 'linkRenderer'
+  | 'linkRenderBatchSize'
+  | 'performanceMetrics'
   | 'linkTypes'
   | 'showLinks'
   | 'linkIdField'
@@ -366,6 +373,9 @@ export interface WarGanttChartProps extends Omit<
   linkAvoidBars?: boolean | undefined;
   linkSegmentSpacing?: number | undefined;
   linkRoutingBudget?: number | undefined;
+  linkRenderer?: 'svg' | 'canvas' | undefined;
+  linkRenderBatchSize?: number | undefined;
+  performanceMetrics?: ((metrics: WarGanttLinkMetrics) => void) | undefined;
   linkTypes?: readonly WarGanttLinkType[];
   showLinks?: boolean;
   linkIdField?: string;
@@ -518,6 +528,9 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       linkAvoidBars,
       linkSegmentSpacing,
       linkRoutingBudget,
+      linkRenderer,
+      linkRenderBatchSize,
+      performanceMetrics,
       linkTypes,
       showLinks,
       linkIdField,
@@ -664,6 +677,9 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       syncProp(node, 'linkAvoidBars', linkAvoidBars);
       syncProp(node, 'linkSegmentSpacing', linkSegmentSpacing);
       syncProp(node, 'linkRoutingBudget', linkRoutingBudget);
+      syncProp(node, 'linkRenderer', linkRenderer);
+      syncProp(node, 'linkRenderBatchSize', linkRenderBatchSize);
+      syncProp(node, 'performanceMetrics', performanceMetrics);
       syncProp(node, 'linkTypes', linkTypes);
       syncProp(node, 'showLinks', showLinks);
       syncProp(node, 'linkIdField', linkIdField);

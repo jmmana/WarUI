@@ -10,7 +10,7 @@ const example: Example = {
   featureId: 'GANT-A06-F06',
   title: 'Drop target validation',
   description:
-    'While a link is drawn, by dragging or with keys, the target is marked and a refusal says why. Repeated links, a task to itself and loops are built in; `validateLink` adds your rule and `linkValidationMessage` words it.',
+    'While a link is drawn, by dragging or with keys, the target is marked and a refusal says why. Repeated links, a task to itself and loops are always refused (the chart has no setting that allows duplicates); `validateLink` adds your rule and `linkValidationMessage` words it.',
   expectedBehavior:
     'Dragging from a bar, a valid target gets a solid outline and a refused one a dashed outline with the reason. Nothing may wait for Testing.',
   element: 'war-gantt-chart',

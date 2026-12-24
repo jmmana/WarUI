@@ -25,19 +25,48 @@ const example: Example = {
       type: 'checkbox',
       default: true,
     },
+    {
+      name: 'pick',
+      label: 'Select link by id',
+      type: 'select',
+      default: 'none',
+      options: ['none', ...LINKS.map((link) => link.id)].map((value) => ({
+        value,
+        label: value,
+      })),
+    },
   ],
   sources: ganttChartSources(''),
   async render(target, values) {
-    const chart = await renderGanttChart(target, {
-      dependencies: LINKS,
-      linkSelection: values['selection'] !== false,
-    });
-    const status = addStatus(chart, 'Selected: none');
-    chart.onLinkSelect = (link) => {
-      status.textContent = `Selected: ${link.source} to ${link.target}`;
+    let text = 'Selected: none';
+    let status: HTMLElement | undefined;
+    const say = (next: string) => {
+      text = next;
+      if (status) status.textContent = text;
     };
-    chart.onLinkDeselect = () => (status.textContent = 'Selected: none');
-    addButton(chart, 'Select the last link', () => chart.selectLink('l8'));
+    const chart = await renderGanttChart(
+      target,
+      {
+        dependencies: LINKS,
+        linkSelection: values['selection'] !== false,
+        onLinkSelect: ({ source, target, type, lag }) =>
+          say(
+            `Selected: ${source} to ${target}, type ${String(type ?? 'FS')}, lag ${lag ?? 0}`,
+          ),
+        onLinkDeselect: () => say('Selected: none'),
+      },
+      (element) =>
+        element.addEventListener(
+          'war-ready',
+          () => {
+            const pick = String(values['pick'] ?? 'none');
+            if (pick !== 'none') element.selectLink(pick);
+          },
+          { once: true },
+        ),
+    );
+    status = addStatus(chart, text);
+    addButton(chart, 'Clear selection', () => chart.selectLink(''));
   },
 };
 

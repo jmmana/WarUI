@@ -22,6 +22,7 @@ const example: Example = {
       type: 'checkbox',
       default: false,
     },
+    { name: 'batch', label: 'Batch mode', type: 'checkbox', default: true },
   ],
   sources: ganttChartSources(''),
   async render(target, values) {
@@ -40,12 +41,15 @@ const example: Example = {
       const { incoming, outgoing } = chart.getLinksForTask('design');
       say(`In: ${incoming.length}, out: ${outgoing.length}`);
     });
-    addButton(chart, 'Add two as a batch', () =>
-      chart.batchLinks(() => {
+    addButton(chart, 'Add two links', () => {
+      const add = () => {
         chart.addLink({ source: 'docs', target: 'test' });
         chart.addLink({ source: 'docs', target: 'release' });
-      }),
-    );
+      };
+      // One drawing and one step of history, or two of each.
+      if (values['batch'] === false) add();
+      else chart.batchLinks(add);
+    });
     addButton(chart, 'Add a link', () =>
       chart.addLink({ source: 'ui', target: 'release' }),
     );

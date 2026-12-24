@@ -133,6 +133,13 @@ export interface WarGanttChain {
   links: string[];
 }
 
+export interface WarGanttLinkMetrics {
+  renderMs: number;
+  /** Connectors drawn and dependencies in all. */
+  drawn: number;
+  total: number;
+}
+
 export interface WarGanttLinkUpdate {
   old: WarGanttLink;
   new: WarGanttLink;
