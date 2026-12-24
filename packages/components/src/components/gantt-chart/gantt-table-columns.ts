@@ -7,8 +7,8 @@ import type { WarGanttChart } from './war-gantt-chart.js';
 
 /** Task keys that already have a column, or say nothing to a reader. */
 const BUILT_IN = new Set(
-  `id parentId children name start end duration progress type color category
-  assignees expanded readonly status`.split(/\s+/),
+  `id parentId children name start end duration progress type assignees
+  expanded readonly status`.split(/\s+/),
 );
 
 const KINDS = {
@@ -65,6 +65,19 @@ function formatSuccessors(
     .join(', ');
 }
 
+/** The kind of a task, and whether it is critical. */
+function formatKind(
+  host: WarGanttChart,
+  task: WarGanttTask,
+  fmt: GanttFormat,
+): string {
+  const node = getNode(host, task);
+  const kind = fmt.text(KINDS[node?.type ?? 'task']);
+  return host.critical?.critical.has(String(task.id))
+    ? `${kind}, ${fmt.text('Critical')}`
+    : kind;
+}
+
 /** The kind of a task and whatever its status or assignees say. */
 function createDefaults(
   host: WarGanttChart,
@@ -90,8 +103,7 @@ function createDefaults(
     column('assignees', 140),
     {
       ...column('type', 100, 'TypeHeader'),
-      format: (_value, task) =>
-        fmt.text(KINDS[getNode(host, task)?.type ?? 'task']),
+      format: (_value, task) => formatKind(host, task, fmt),
     },
   ];
   if (host.critical) columns.push(column('slack', 80));

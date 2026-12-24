@@ -131,8 +131,10 @@ export function applyValue(
   if (text === formatValue(host, node, field)) return '';
   const kind = getCellKind(host, node, column);
   const { id, start, end, progress } = node;
-  if (field === 'name') applyRename(host, id, text);
-  else if (field === 'progress') {
+  if (field === 'name') {
+    if (!text) return 'NameRequired';
+    applyRename(host, id, text);
+  } else if (field === 'progress') {
     const value = Number(text);
     if (!text || !(value >= 0 && value <= 100)) return 'InvalidNumber';
     const draft = { id, start, end, progress: value };

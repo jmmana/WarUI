@@ -66,13 +66,16 @@ function createChoice(
     'aria-label',
     fmt.text('LinkType', { name: other.task.name }),
   );
-  for (const value of host.linkTypes) {
+  // The kind a link already has stays offered, whatever `linkTypes` says.
+  const current = old ? (readLinkType(old.type) ?? 'FS') : undefined;
+  const kinds = new Set([...host.linkTypes, ...(current ? [current] : [])]);
+  for (const value of kinds) {
     const option = make('option');
     option.value = value;
     option.textContent = fmt.text(value);
     type.append(option);
   }
-  type.value = readLinkType(old?.type) ?? 'FS';
+  type.value = current ?? host.linkTypes[0] ?? 'FS';
   row.append(label, type);
   return { row, choice: { other, old, box, type } };
 }

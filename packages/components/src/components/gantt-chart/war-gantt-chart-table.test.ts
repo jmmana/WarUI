@@ -150,6 +150,20 @@ describe('table view (A22-F26)', () => {
     expect(getCell(element, 'a', 'owner').textContent).toContain('Luis');
   });
 
+  it('has colour and category columns, and asks for a name', async () => {
+    const tasks = [
+      { ...TASKS[0]!, category: 'code', color: 'var(--war-color-primary)' },
+      ...TASKS.slice(1),
+    ];
+    const element = await createTable({ tasks, criticalPath: true });
+    expect(getHeaders(element)).toEqual(
+      expect.arrayContaining(['category', 'color', 'Slack']),
+    );
+    expect(getCell(element, 'm', 'Type').textContent).toContain('Critical');
+    const input = await edit(element, 'a', 'Task', '  ');
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+  });
+
   it('refuses what the Gantt refuses and says why', async () => {
     const element = await createTable();
     const input = await edit(element, 'a', 'End', '2027-02-01');
