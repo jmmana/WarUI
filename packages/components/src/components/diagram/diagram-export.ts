@@ -54,6 +54,7 @@ function formatViewportClone(host: DiagramHost, group: Element, inlineStyles: bo
           for (const name of ['tabindex', 'aria-selected', 'aria-description'])
             e.removeAttribute(name);
         });
+  host.feature<typeof import('./features/export-content.js')>('exportContent')?.applyExportContent(host, clone);
   applyOfflineRules(clone);
   return new XMLSerializer().serializeToString(clone);
 }
@@ -131,6 +132,7 @@ export async function createPngExport(host: DiagramHost, options: number | Diagr
   const bounds = host.getContentBounds();
   if (!bounds) throw new DiagramExportError('Nothing to export.');
   const padding = Number.isFinite(opts.padding) ? Math.max(0, opts.padding!) : 24;
+  if (host.exportNode) await loadFeature(host, 'exportContent');
   const svgText = host.exportSvg({
     padding,
     background: opts.background ?? 'surface',

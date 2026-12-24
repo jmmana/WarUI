@@ -104,6 +104,10 @@ export class WarDiagram extends DiagramPropsAccessibilityRuntimeState {
       props: { htmlOverlay: false },
       load: () => import('./features/html-overlay.js'),
     },
+    exportContent: {
+      props: { exportNode: undefined },
+      load: () => import('./features/export-content.js'),
+    },
     exportFiles: {
       props: [],
       load: () => import('./features/export-files.js'),
@@ -157,7 +161,7 @@ export class WarDiagram extends DiagramPropsAccessibilityRuntimeState {
   }
 }
 
-export type { DiagramPngOptions,DiagramSvgOptions,DiagramTableOptions } from './diagram-types.js';
+export type { DiagramExportNode,DiagramPngOptions,DiagramSvgOptions,DiagramTableOptions } from './diagram-types.js';
 
 if (!globalThis.customElements?.get('war-diagram'))
   defineWarElement('diagram', WarDiagram);
