@@ -35,13 +35,19 @@ function getSharedKeys(options: RowOptions, parent: Parent): string[] {
   if (!first) return [];
   const list = (object: object) =>
     getKeys(object, parent.descriptors, options.host.discovery);
-  if (options.host.multiMode === 'union')
-    return [...new Set(parent.values.flatMap(list))];
+  const union = options.host.multiMode === 'union';
   if (!others.length) return list(first);
-  return list(first).filter((key) => {
+  // The object named by `declarationOrder` puts its keys first.
+  const at = options.host.sorting?.declarationOrder;
+  const lead = typeof at === 'number' ? parent.values[at] : undefined;
+  const all = new Set(
+    (lead ? [lead, ...parent.values] : parent.values).flatMap(list),
+  );
+  if (union) return [...all];
+  return [...all].filter((key) => {
     const descriptor = getChildDescriptor(options.host, parent, key);
     const type = resolveType(descriptor, getPath(first, [key]));
-    return others.every(
+    return parent.values.every(
       (object) =>
         list(object).includes(key) &&
         resolveType(descriptor, getPath(object, [key])) === type,
