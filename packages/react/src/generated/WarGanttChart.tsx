@@ -34,6 +34,7 @@ import type {
   WarGanttTaskChangeDetail,
   WarGanttThemeOptions,
   WarGanttTimelineRange,
+  WarGanttValidation,
   WarGanttView,
   WarGanttViewModeDetail,
   WarGanttViewOptions,
@@ -125,6 +126,15 @@ type NativeElement = HTMLElement & {
   linkCornerRadius?: number;
   linkArrowSize?: number;
   linkStubLength?: number;
+  calendar?: WorkCalendarOptions | undefined;
+  defaultLagMode?: 'working' | 'elapsed';
+  linkClass?:
+    ((link: WarGanttLink) => string | string[] | undefined) | undefined;
+  cycleLinkClass?: string;
+  onDependencyIssues?: ((result: WarGanttValidation) => void) | undefined;
+  offscreenLinkIndicators?: boolean;
+  predecessorsColumn?: boolean;
+  predecessorIdMode?: 'rowNumber' | 'id';
   links?: readonly WarGanttLink[];
   tasks?: readonly WarGanttTask[];
   dependencies?: readonly WarGanttDependency[];
@@ -224,6 +234,14 @@ export interface WarGanttChartProps extends Omit<
   | 'linkCornerRadius'
   | 'linkArrowSize'
   | 'linkStubLength'
+  | 'calendar'
+  | 'defaultLagMode'
+  | 'linkClass'
+  | 'cycleLinkClass'
+  | 'onDependencyIssues'
+  | 'offscreenLinkIndicators'
+  | 'predecessorsColumn'
+  | 'predecessorIdMode'
   | 'links'
   | 'tasks'
   | 'dependencies'
@@ -343,6 +361,15 @@ export interface WarGanttChartProps extends Omit<
   linkCornerRadius?: number;
   linkArrowSize?: number;
   linkStubLength?: number;
+  calendar?: WorkCalendarOptions | undefined;
+  defaultLagMode?: 'working' | 'elapsed';
+  linkClass?:
+    ((link: WarGanttLink) => string | string[] | undefined) | undefined;
+  cycleLinkClass?: string;
+  onDependencyIssues?: ((result: WarGanttValidation) => void) | undefined;
+  offscreenLinkIndicators?: boolean;
+  predecessorsColumn?: boolean;
+  predecessorIdMode?: 'rowNumber' | 'id';
   links?: readonly WarGanttLink[];
   tasks?: readonly WarGanttTask[];
   dependencies?: readonly WarGanttDependency[];
@@ -466,6 +493,14 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       linkCornerRadius,
       linkArrowSize,
       linkStubLength,
+      calendar,
+      defaultLagMode,
+      linkClass,
+      cycleLinkClass,
+      onDependencyIssues,
+      offscreenLinkIndicators,
+      predecessorsColumn,
+      predecessorIdMode,
       links,
       tasks,
       dependencies,
@@ -589,6 +624,14 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       syncProp(node, 'linkCornerRadius', linkCornerRadius);
       syncProp(node, 'linkArrowSize', linkArrowSize);
       syncProp(node, 'linkStubLength', linkStubLength);
+      syncProp(node, 'calendar', calendar);
+      syncProp(node, 'defaultLagMode', defaultLagMode);
+      syncProp(node, 'linkClass', linkClass);
+      syncProp(node, 'cycleLinkClass', cycleLinkClass);
+      syncProp(node, 'onDependencyIssues', onDependencyIssues);
+      syncProp(node, 'offscreenLinkIndicators', offscreenLinkIndicators);
+      syncProp(node, 'predecessorsColumn', predecessorsColumn);
+      syncProp(node, 'predecessorIdMode', predecessorIdMode);
       syncProp(node, 'links', links);
       syncProp(node, 'tasks', tasks);
       syncProp(node, 'dependencies', dependencies);

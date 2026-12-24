@@ -41,6 +41,7 @@ import type {
   WarGanttTaskChangeDetail,
   WarGanttThemeOptions,
   WarGanttTimelineRange,
+  WarGanttValidation,
   WarGanttView,
   WarGanttViewModeDetail,
   WarGanttViewOptions,
@@ -123,6 +124,15 @@ type NativeElement = HTMLElement & {
   linkCornerRadius?: number;
   linkArrowSize?: number;
   linkStubLength?: number;
+  calendar?: WorkCalendarOptions | undefined;
+  defaultLagMode?: 'working' | 'elapsed';
+  linkClass?:
+    ((link: WarGanttLink) => string | string[] | undefined) | undefined;
+  cycleLinkClass?: string;
+  onDependencyIssues?: ((result: WarGanttValidation) => void) | undefined;
+  offscreenLinkIndicators?: boolean;
+  predecessorsColumn?: boolean;
+  predecessorIdMode?: 'rowNumber' | 'id';
   links?: readonly WarGanttLink[];
   tasks?: readonly WarGanttTask[];
   dependencies?: readonly WarGanttDependency[];
@@ -282,6 +292,18 @@ export class WarGanttChart {
   readonly linkCornerRadius = input<number>();
   readonly linkArrowSize = input<number>();
   readonly linkStubLength = input<number>();
+  readonly calendar = input<WorkCalendarOptions | undefined>();
+  readonly defaultLagMode = input<'working' | 'elapsed'>();
+  readonly linkClass = input<
+    ((link: WarGanttLink) => string | string[] | undefined) | undefined
+  >();
+  readonly cycleLinkClass = input<string>();
+  readonly onDependencyIssues = input<
+    ((result: WarGanttValidation) => void) | undefined
+  >();
+  readonly offscreenLinkIndicators = input<boolean>();
+  readonly predecessorsColumn = input<boolean>();
+  readonly predecessorIdMode = input<'rowNumber' | 'id'>();
   readonly links = input<readonly WarGanttLink[]>();
   readonly tasks = input<readonly WarGanttTask[]>();
   readonly dependencies = input<readonly WarGanttDependency[]>();
@@ -407,6 +429,18 @@ export class WarGanttChart {
       syncProp(control, 'linkCornerRadius', this.linkCornerRadius());
       syncProp(control, 'linkArrowSize', this.linkArrowSize());
       syncProp(control, 'linkStubLength', this.linkStubLength());
+      syncProp(control, 'calendar', this.calendar());
+      syncProp(control, 'defaultLagMode', this.defaultLagMode());
+      syncProp(control, 'linkClass', this.linkClass());
+      syncProp(control, 'cycleLinkClass', this.cycleLinkClass());
+      syncProp(control, 'onDependencyIssues', this.onDependencyIssues());
+      syncProp(
+        control,
+        'offscreenLinkIndicators',
+        this.offscreenLinkIndicators(),
+      );
+      syncProp(control, 'predecessorsColumn', this.predecessorsColumn());
+      syncProp(control, 'predecessorIdMode', this.predecessorIdMode());
       syncProp(control, 'links', this.links());
       syncProp(control, 'tasks', this.tasks());
       syncProp(control, 'dependencies', this.dependencies());
