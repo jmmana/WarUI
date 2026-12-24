@@ -4,7 +4,7 @@ import '../tooltip/war-tooltip.js';
 import { modalCoreStyles } from '../modal/modal-core-styles.js';
 import { drawerCoreStyles } from '../drawer/drawer-core-styles.js';
 import { popoverPanelStyles } from './popover-panel-styles.js';
-import { readMotionDuration } from '../../controllers/overlay/motion-token.js';
+import { getMotionDuration } from '../../functions/popup/get-motion-duration.js';
 
 const text = (styles: unknown) => String(styles).replace(/\s+/g, ' ');
 
@@ -16,9 +16,9 @@ afterEach(() => {
 
 describe('overlay motion', () => {
   it('reads the shared duration token and keeps the default without it', () => {
-    expect(readMotionDuration(document.body, 150)).toBe(150);
+    expect(getMotionDuration(document.body, 150)).toBe(150);
     document.body.style.setProperty('--war-duration-normal', '0.4s');
-    expect(readMotionDuration(document.body, 150)).toBe(400);
+    expect(getMotionDuration(document.body, 150)).toBe(400);
     document.body.style.removeProperty('--war-duration-normal');
   });
 
@@ -59,8 +59,12 @@ describe('overlay motion', () => {
     document.body.append(popover);
     await popover.updateComplete;
     const host = popover as unknown as { effectiveDuration(): number };
+    popover.open = true;
+    await popover.updateComplete;
     expect(host.effectiveDuration()).toBe(300);
     popover.duration = 90;
+    popover.open = false;
+    await popover.updateComplete;
     expect(host.effectiveDuration()).toBe(90);
   });
 

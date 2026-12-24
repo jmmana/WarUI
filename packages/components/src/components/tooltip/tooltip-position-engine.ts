@@ -2,7 +2,8 @@ import type { Placement } from '@floating-ui/dom';
 import { createLayerHandle, resolvePlacement, getBoundary, parseFiniteNumber, computeAvoidance, createMiddleware, opposite } from './tooltip-placement.js';
 import type { VirtualElement, Boundary } from '@floating-ui/dom';
 import { syncWithAnchor, getFloatingLibrary, handleWithFloating } from '../../controllers/overlay/floating-loader.js';
-import { readMotionDuration } from '../../controllers/overlay/motion-token.js';
+import { getTooltipDuration } from '../../functions/popup/get-tooltip-duration.js';
+import { getTooltipEasing } from '../../functions/popup/get-tooltip-easing.js';
 import { composedParent } from './tooltip-geometry.js';
 import { type Bindings, applyPhysicalPlatform } from './tooltip-position-base-state.js';
 import { TooltipPositionSurfaceBase } from './tooltip-position-base-surface.js';
@@ -10,21 +11,6 @@ import type { WarTooltip } from './war-tooltip.js';
 
 /** The start of the enter animation for each animation name. */
 const enterFrom = { fade: 'none', scale: 'scale(.95)', slide: 'translateY(0.5rem)' };
-
-/** The app's duration, or the shared token while the default of 140 is in place. */
-function readDuration(host: WarTooltip): number {
-  const own = parseFiniteNumber(host.duration, 140, 0, 5000);
-  if (own !== 140 || host.hasAttribute('duration')) return own;
-  return readMotionDuration(host, own);
-}
-
-/** The app's easing, or the shared enter or exit token while the default is in place. */
-function readEasing(host: WarTooltip, enter: boolean): string {
-  if (host.easing !== 'ease-out' || host.hasAttribute('easing')) return host.easing;
-  const style = host.ownerDocument.defaultView?.getComputedStyle(host);
-  const token = style?.getPropertyValue(`--war-easing-${enter ? 'enter' : 'exit'}`).trim();
-  return token || host.easing;
-}
 
 export class TooltipPosition extends TooltipPositionSurfaceBase {
   start(bindings: Bindings, enter = false): void {
@@ -218,7 +204,7 @@ export class TooltipPosition extends TooltipPositionSurfaceBase {
   protected motion(panel: HTMLElement, enter: boolean, done?: () => void): void {
     const host = this.host,
       view = host.ownerDocument.defaultView,
-      duration = readDuration(host);
+      duration = getTooltipDuration(host);
     if (
       !duration ||
       !panel.animate ||
@@ -237,7 +223,7 @@ export class TooltipPosition extends TooltipPositionSurfaceBase {
         transform: enterFrom[host.animation as keyof typeof enterFrom],
       },
       to = { opacity: 1, transform: 'none' };
-    const wanted = readEasing(host, enter);
+    const wanted = getTooltipEasing(host, enter);
     const easing = view?.CSS?.supports('animation-timing-function', wanted)
       ? wanted
       : 'ease-out';

@@ -1,4 +1,5 @@
 import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
+import { applyPopoverDuration } from '../../functions/popup/apply-popover-duration.js';
 import { defineFeatures } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -148,6 +149,7 @@ export class WarPopover extends WarPopoverBaseRenderPanel {
 
   /** Applies theme and data changes before an update. */
   protected override willUpdate(changed: PropertyValues): void {
+    if (changed.has('open')) applyPopoverDuration(this);
     const host = getPopoverHost(this);
     host.renders++;
     this.feature<typeof Theme>('theme')?.applyTheme(this);
