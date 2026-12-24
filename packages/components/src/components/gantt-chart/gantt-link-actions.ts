@@ -11,7 +11,8 @@ import { isLinkOpen } from './gantt-link-rules.js';
 import { GanttFormat } from './gantt-format.js';
 import { handleAnnounce } from './gantt-announce.js';
 import { closeLinkMenu, openLinkMenu } from './gantt-link-menu.js';
-import { formatLink, getLinkId } from './gantt-link-id.js';
+import { formatLink } from './gantt-link-format.js';
+import { getLinkId } from './gantt-link-id.js';
 import { setPartMessages } from './gantt-part-messages.js';
 import { getData } from './gantt-state.js';
 import type { WarGanttDependency, WarGanttLink } from './gantt-types.js';
@@ -44,6 +45,14 @@ export function setSelectedLink(host: WarGanttChart, id: string): boolean {
       to: byId.get(String(link.to))?.task.name ?? '',
     }),
   );
+  return true;
+}
+
+/** `selectLink()`: chooses a link and scrolls to where it ends. */
+export function applySelection(host: WarGanttChart, id: string): boolean {
+  if (!setSelectedLink(host, id)) return false;
+  const link = getLinkById(host, id);
+  if (link) host.scrollToTask(String(link.to));
   return true;
 }
 

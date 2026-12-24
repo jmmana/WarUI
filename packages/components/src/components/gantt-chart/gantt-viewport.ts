@@ -116,13 +116,6 @@ export function applyScrollDay(
   if (measureViewport(host)) host.requestUpdate();
 }
 
-/** The day at the middle of the visible timeline. */
-export function computeMiddleDay(host: WarGanttChart): number {
-  const space = measureLane(host);
-  const { range, dayWidth } = computeLayout(host, space);
-  return range.start + (host.viewport.left + space / 2) / dayWidth;
-}
-
 /** Scrolls to a date, or to today. */
 export function applyScrollDate(
   host: WarGanttChart,

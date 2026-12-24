@@ -2,7 +2,7 @@
 import type * as Schedule from './features/schedule.js';
 import type * as Zoom from './features/zoom.js';
 import type * as Links from './features/links.js';
-import { formatLink } from './gantt-link-id.js';
+import { formatLink } from './gantt-link-format.js';
 import type { WarGanttLink, WarGanttLinkOptions } from './gantt-types.js';
 import type * as TableView from './features/table-view.js';
 import type { WarGanttViewMode } from './gantt-view-types.js';
@@ -34,13 +34,7 @@ export class GanttMethods extends GanttBase {
 
   /** Selects a link and scrolls to it; `''` clears. False for an unknown id. */
   selectLink(id: string): boolean {
-    const links = this.#links;
-    if (!links?.setSelectedLink(this.self, id)) return false;
-    const link = this.dependencies.find(
-      (item) => links.getLinkId(this.self, item) === id,
-    );
-    if (link) this.scrollToTask(String(link.to));
-    return true;
+    return this.#links?.applySelection(this.self, id) ?? false;
   }
 
   get #links(): typeof Links | undefined {

@@ -4,7 +4,7 @@ import { handleAnnounce } from './gantt-announce.js';
 import { GanttFormat } from './gantt-format.js';
 import { getHistory } from './gantt-history.js';
 import { isScheduling } from './gantt-lifecycle.js';
-import { formatLink } from './gantt-link-id.js';
+import { formatLink } from './gantt-link-format.js';
 import {
   getLinkRefusal,
   isLinkAllowed,

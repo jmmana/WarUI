@@ -122,6 +122,7 @@ export {
   applyLinkAddition,
   applyLinkRemoval,
   applyLinkUpdate,
+  applySelection,
   applyStep,
   createController,
   setSelectedLink,
