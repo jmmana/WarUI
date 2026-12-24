@@ -1,6 +1,5 @@
 import {
   html,
-  isServer,
   nothing,
   type CSSResultGroup,
   type PropertyDeclaration,
@@ -165,7 +164,8 @@ export class WarPopover extends WarPopoverBaseRenderPanel {
   /** Applies theme and data changes before an update. */
   protected override willUpdate(changed: PropertyValues): void {
     // Read once per opening, so closing keeps the same duration.
-    if (!isServer && this.open && changed.has('open') && !this.isAppDuration) {
+    // `window`, not Lit's isServer: that is also true in the node build the DOM tests use.
+    if (typeof window !== 'undefined' && this.open && changed.has('open') && !this.isAppDuration) {
       this.duration = getMotionDuration(this, 150);
       this.isAppDuration = false;
     }
