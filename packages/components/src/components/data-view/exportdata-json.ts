@@ -1,11 +1,12 @@
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import { handleExportFailures, type WarDataViewExportFailures } from './exportcell.js';
 import { formatJson } from './exportjson-steps.js';
+import { createScopeSteps } from './exportsort.js';
 import { handleSlicedSteps, slicedExporters } from './exportsteps.js';
 import { createCsvSink, createPause, createProgress, getSourcePart, type WarDataViewExportRetry } from './exportstream.js';
 import { emitMessage } from './statesay.js';
 import { handleWorkbookExport, handleWorkbookExportAnswer } from './handle-workbook-export.js';
-import { type ExportTable, type Host, type WarDataViewExportOptions, type WarDataViewExportResult, buildTable, type WarDataViewExporter, exporters, toCsv, getScopeItems, getExportRowCount, registerExporter } from './exportdata-csv.js';
+import { type ExportTable, type Host, type WarDataViewExportOptions, type WarDataViewExportResult, buildTable, type WarDataViewExporter, exporters, toCsv, getExportRowCount, registerExporter } from './exportdata-csv.js';
 
 /** What an exporter needs from the view beside the rows. */
 function applyExportContext(host: Host, table: ExportTable): void {
@@ -186,6 +187,18 @@ async function createExportFile(
   };
 }
 
+/** The rows of the scope asked for, gathered and sorted with chances to cancel. */
+function getLocalRows(
+  host: Host,
+  options: WarDataViewAsyncExportOptions,
+  signal: AbortSignal,
+  cancelled: (done: number, total: number) => never,
+) {
+  return handleSlicedSteps(createScopeSteps(host, options.scope ?? 'view', options.ignoreSort), () => {
+    if (signal.aborted || options.signal?.aborted) cancelled(0, 0);
+  });
+}
+
 /** Reads the source or the view in parts; a failed part ends it, with what there is if that is wanted. */
 async function computeSource(
   options: WarDataViewAsyncExportOptions,
@@ -195,7 +208,7 @@ async function computeSource(
   cancelled: (done: number, total: number) => never,
 ): Promise<WarDataViewExportResult | undefined> {
   const source = options.source ?? (host.stateOptions?.exportSource as WarDataViewExportSource | undefined);
-  const local = source ? [] : getScopeItems(host, options.scope ?? 'view', options.ignoreSort);
+  const local = source ? [] : await getLocalRows(host, options, controller.signal, cancelled);
   const total = source ? source.total : local.length;
   const gather = createGather(options);
   const failures: WarDataViewExportFailures = new Map<string, { message: string; rowCount: number }>();
