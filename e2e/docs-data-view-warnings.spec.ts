@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 test('each mistake gives one warning, which can be suppressed', async ({
@@ -12,6 +13,7 @@ test('each mistake gives one warning, which can be suppressed', async ({
   await expect(example).toContainText('First');
   const panel = page.getByRole('log', { name: 'Warnings' });
   await expect(page.getByText('0 warnings')).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   const mistake = page.getByLabel('Mistake');
   const mistakes = [
     ['duplicate column id', 'WDV-W001'],
@@ -28,6 +30,8 @@ test('each mistake gives one warning, which can be suppressed', async ({
     ).toBeVisible();
     await expect.poll(() => consoled.length).toBe(1);
   }
+  // With an entry in the log.
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.getByLabel('Suppress').selectOption('WDV-W004');
   await expect(page.getByText('0 warnings')).toBeVisible();
   await expect(panel.getByRole('listitem')).toHaveCount(0);

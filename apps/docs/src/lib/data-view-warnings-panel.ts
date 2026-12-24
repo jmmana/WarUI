@@ -23,9 +23,11 @@ export function renderWarnings(
   };
   const count = add(target, 'p', '0 warnings');
   count.setAttribute('role', 'status');
-  const log = add(target, 'ul');
-  log.setAttribute('role', 'log');
-  log.setAttribute('aria-label', 'Warnings');
+  // The role goes around the list: on the list it would orphan the items.
+  const region = add(target, 'div');
+  region.setAttribute('role', 'log');
+  region.setAttribute('aria-label', 'Warnings');
+  const log = add(region, 'ul');
   const show = ({ code, message, link }: WarDataViewWarning) => {
     const item = add(log, 'li', `${message.replace(link, '')} `);
     const anchor = add(item, 'a', `${code} documentation`);

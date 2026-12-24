@@ -17,6 +17,9 @@ public partial class WarDataView : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? DevMode { get; set; }
+    [Parameter] public JsonElement? OnWarning { get; set; }
+    [Parameter] public JsonElement? SuppressWarnings { get; set; }
     [Parameter] public JsonElement? EmptyTemplate { get; set; }
     [Parameter] public JsonElement? AnchorKey { get; set; }
     [Parameter] public JsonElement? DataAdapter { get; set; }
@@ -413,6 +416,9 @@ public partial class WarDataView : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["devMode"] = DevMode,
+            ["onWarning"] = OnWarning,
+            ["suppressWarnings"] = SuppressWarnings,
             ["emptyTemplate"] = EmptyTemplate,
             ["anchorKey"] = AnchorKey,
             ["dataAdapter"] = DataAdapter,

@@ -27,10 +27,13 @@ import { DataViewRenderBase } from './data-view-base-render.js';
 export class WarDataView extends DataViewRenderBase {
   static override properties = DATA_VIEW_PROPERTIES;
 
+  /** False turns the configuration warnings off for this list. */
   declare devMode?: boolean;
 
+  /** Called with each configuration warning. */
   declare onWarning?: (warning: WarDataViewWarning) => void;
 
+  /** Warning codes that are not reported. */
   declare suppressWarnings?: WarDataViewWarningCode[];
 
   constructor() {
