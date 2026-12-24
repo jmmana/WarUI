@@ -31,6 +31,21 @@ public partial class WarGanttChart : IAsyncDisposable
     [Parameter] public JsonElement? BaselinePosition { get; set; }
     [Parameter] public JsonElement? BaselineStyle { get; set; }
     [Parameter] public JsonElement? LinkTypes { get; set; }
+    [Parameter] public bool? ShowLinks { get; set; }
+    [Parameter] public string? LinkIdField { get; set; }
+    [Parameter] public bool? ShowLagLabels { get; set; }
+    [Parameter] public JsonElement? FormatLag { get; set; }
+    [Parameter] public bool? LinkDrawing { get; set; }
+    [Parameter] public string? ShowConnectorHandles { get; set; }
+    [Parameter] public bool? LinkSelection { get; set; }
+    [Parameter] public string? SelectedLinkId { get; set; }
+    [Parameter] public bool? LinkContextMenu { get; set; }
+    [Parameter] public JsonElement? ConfirmLinkDelete { get; set; }
+    [Parameter] public JsonElement? OnLinkCreate { get; set; }
+    [Parameter] public JsonElement? OnLinkSelect { get; set; }
+    [Parameter] public JsonElement? OnLinkDeselect { get; set; }
+    [Parameter] public JsonElement? OnBeforeLinkRemove { get; set; }
+    [Parameter] public JsonElement? OnLinkRemove { get; set; }
     [Parameter] public JsonElement? Scheduling { get; set; }
     [Parameter] public JsonElement? Editing { get; set; }
     [Parameter] public JsonElement? Virtualization { get; set; }
@@ -47,6 +62,7 @@ public partial class WarGanttChart : IAsyncDisposable
     [Parameter] public JsonElement? OnZoomChange { get; set; }
     [Parameter] public JsonElement? OnScheduleComplete { get; set; }
     [Parameter] public JsonElement? OnVisibleRangeChange { get; set; }
+    [Parameter] public JsonElement? Links { get; set; }
     [Parameter] public JsonElement? ZoomLevel { get; set; }
     [Parameter] public JsonElement? Tasks { get; set; }
     [Parameter] public JsonElement? Dependencies { get; set; }
@@ -99,6 +115,11 @@ public partial class WarGanttChart : IAsyncDisposable
         ["splitter-position"] = SplitterPosition,
         ["baseline-start-field"] = BaselineStartField,
         ["baseline-end-field"] = BaselineEndField,
+        ["link-id-field"] = LinkIdField,
+        ["show-lag-labels"] = ShowLagLabels,
+        ["show-connector-handles"] = ShowConnectorHandles,
+        ["selected-link-id"] = SelectedLinkId,
+        ["link-context-menu"] = LinkContextMenu,
         ["zoom"] = Zoom,
         ["readonly"] = Readonly,
         ["auto-schedule"] = AutoSchedule,
@@ -157,6 +178,21 @@ public partial class WarGanttChart : IAsyncDisposable
             ["baselinePosition"] = BaselinePosition,
             ["baselineStyle"] = BaselineStyle,
             ["linkTypes"] = LinkTypes,
+            ["showLinks"] = ShowLinks,
+            ["linkIdField"] = LinkIdField,
+            ["showLagLabels"] = ShowLagLabels,
+            ["formatLag"] = FormatLag,
+            ["linkDrawing"] = LinkDrawing,
+            ["showConnectorHandles"] = ShowConnectorHandles,
+            ["linkSelection"] = LinkSelection,
+            ["selectedLinkId"] = SelectedLinkId,
+            ["linkContextMenu"] = LinkContextMenu,
+            ["confirmLinkDelete"] = ConfirmLinkDelete,
+            ["onLinkCreate"] = OnLinkCreate,
+            ["onLinkSelect"] = OnLinkSelect,
+            ["onLinkDeselect"] = OnLinkDeselect,
+            ["onBeforeLinkRemove"] = OnBeforeLinkRemove,
+            ["onLinkRemove"] = OnLinkRemove,
             ["scheduling"] = Scheduling,
             ["editing"] = Editing,
             ["virtualization"] = Virtualization,
@@ -173,6 +209,7 @@ public partial class WarGanttChart : IAsyncDisposable
             ["onZoomChange"] = OnZoomChange,
             ["onScheduleComplete"] = OnScheduleComplete,
             ["onVisibleRangeChange"] = OnVisibleRangeChange,
+            ["links"] = Links,
             ["zoomLevel"] = ZoomLevel,
             ["tasks"] = Tasks,
             ["dependencies"] = Dependencies,
