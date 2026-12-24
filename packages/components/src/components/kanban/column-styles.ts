@@ -30,6 +30,8 @@ export const columnOptionStyles = css`
   }
   :host([snap-to-columns]) .war-kanban-shell > .war-kanban {
     scroll-snap-type: inline mandatory;
+    /* The padding of the board, so a snapped column sits where the first one does. */
+    scroll-padding-inline: 4px;
   }
   :host([snap-to-columns]) .war-kanban-column {
     scroll-snap-align: start;
