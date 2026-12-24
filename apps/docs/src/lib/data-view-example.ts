@@ -1,5 +1,5 @@
 import type { WarDataView } from '@warlockcode/warui';
-import type { Control, Example } from './examples.js';
+import type { Control, Example, OpenCriterion } from './examples.js';
 import { defineElementExample, type Attribute } from './element-example.js';
 
 const { source, example } = defineElementExample({
@@ -21,6 +21,7 @@ export interface DataViewDemo {
   id: string;
   title: string;
   expected: string;
+  openCriteria?: readonly OpenCriterion[];
   controls: readonly Control[];
   attributes?: (values: DataViewValues) => readonly Attribute[];
   markup?: (values: DataViewValues) => string;
@@ -40,7 +41,7 @@ export function dataviewExample(demo: DataViewDemo): Example {
   const attributes = (values: DataViewValues) =>
     demo.attributes?.(values) ?? [];
   const markup = (values: DataViewValues) => demo.markup?.(values) ?? '';
-  return example(
+  const built = example(
     {
       featureId: demo.id,
       title: demo.title,
@@ -78,4 +79,5 @@ export function dataviewExample(demo: DataViewDemo): Example {
     },
     (frame) => source(frame, markup(defaults), attributes(defaults)),
   );
+  return { ...built, openCriteria: demo.openCriteria };
 }
