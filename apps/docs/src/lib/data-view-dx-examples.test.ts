@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Example } from './examples.js';
+import playground from '../examples/data-view/DATA-A14-F01.js';
 import testIds from '../examples/data-view/DATA-A14-F08.js';
 import testMode from '../examples/data-view/DATA-A14-F11.js';
 import harness from '../examples/data-view/DATA-A14-F12.js';
@@ -96,5 +97,22 @@ describe('data-view developer experience examples', () => {
     await vi.waitFor(() => expect(element.selectedKeys).toEqual([2, 3]));
     find(target, '[data-testid="wdv-row-1"]')!.click();
     expect(target.querySelector('output')!.textContent).toBe('grid.row(1)');
+  });
+
+  it('F01 keeps the list, announces the change and restores the defaults', async () => {
+    const first = await make(playground);
+    const element = first.querySelector('war-data-view')!;
+    expect(element.data).toHaveLength(50);
+    expect(element.density).toBe('standard');
+    const second = await make(playground, { density: 'compact', count: '10' });
+    expect(second.querySelector('war-data-view')).toBe(element);
+    expect(element.data).toHaveLength(10);
+    expect(second.querySelector('output')!.textContent).toBe(
+      'density set to compact, row count set to 10',
+    );
+    await make(playground);
+    expect(element.data).toHaveLength(50);
+    expect(element.density).toBe('standard');
+    expect(element.selectionMode).toBe('none');
   });
 });
