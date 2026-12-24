@@ -15,7 +15,7 @@ import {
   setMemory,
 } from './drag.js';
 import { handleGhostEnd, renderGhost } from './ghost.js';
-import { snapDelta } from './snap.js';
+import { getSnappedDelta } from './snap.js';
 
 /** How a drag ends: keep its sizes, put the old ones back, or leave the layout. */
 export type DragEnd = 'keep' | 'restore' | 'drop';
@@ -46,7 +46,7 @@ function computeSnapped(drag: Drag): number {
   const delta = computeDelta(drag);
   const snapped = drag.isFree
     ? delta
-    : snapDelta(drag.host, drag.resize, delta);
+    : getSnappedDelta(drag.host, drag.resize, delta);
   drag.sash.toggleAttribute(
     'data-snapped',
     !drag.isFree && !!drag.resize.snapped,

@@ -72,7 +72,7 @@ function emitSnap(
  * The movement after snapping: to a point within `snapThreshold`, else to the
  * grid. Snap points win over the grid.
  */
-export function snapDelta(
+export function getSnappedDelta(
   host: WarDockManager,
   resize: Snappable,
   delta: number,
@@ -89,7 +89,7 @@ export function snapDelta(
 }
 
 /** One keyboard step, rounded to the grid of the split. */
-export function snapStep(resize: Snappable, delta: number): number {
+export function getSnappedStep(resize: Snappable, delta: number): number {
   const increment = Number(resize.node['snapIncrement']);
   if (!(increment > 1)) return delta;
   const count = Math.max(1, Math.round(Math.abs(delta) / increment));

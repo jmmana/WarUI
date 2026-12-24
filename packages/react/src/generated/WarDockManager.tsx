@@ -174,6 +174,7 @@ export interface WarDockManagerProps extends Omit<
   | 'onExpand'
   | 'onSplitterDblclick'
   | 'onContainerResize'
+  | 'onSnap'
 > {
   layout?: DockLayout | null;
   tabPosition?: WarDockTabPosition;
@@ -260,6 +261,7 @@ export interface WarDockManagerProps extends Omit<
   onExpand?: (event: CustomEvent<unknown>) => void;
   onSplitterDblclick?: (event: CustomEvent<unknown>) => void;
   onContainerResize?: (event: CustomEvent<unknown>) => void;
+  onSnap?: (event: CustomEvent<unknown>) => void;
 }
 
 export const WarDockManager = forwardRef<HTMLElement, WarDockManagerProps>(
@@ -349,6 +351,7 @@ export const WarDockManager = forwardRef<HTMLElement, WarDockManagerProps>(
       onExpand,
       onSplitterDblclick,
       onContainerResize,
+      onSnap,
       ...attributes
     },
     ref,
@@ -497,6 +500,10 @@ export const WarDockManager = forwardRef<HTMLElement, WarDockManagerProps>(
         onContainerResize?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-container-resize', handleonContainerResize);
+      const handleonSnap = (event: Event) => {
+        onSnap?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-snap', handleonSnap);
       return () => {
         node.removeEventListener('war-pane-activate', handleonPaneActivate);
         node.removeEventListener('war-pane-close', handleonPaneClose);
@@ -522,6 +529,7 @@ export const WarDockManager = forwardRef<HTMLElement, WarDockManagerProps>(
           'war-container-resize',
           handleonContainerResize,
         );
+        node.removeEventListener('war-snap', handleonSnap);
       };
     });
 

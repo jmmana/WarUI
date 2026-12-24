@@ -113,6 +113,7 @@ type NativeElement = HTMLElement & {
       (war-expand)="handleonExpand($event)"
       (war-splitter-dblclick)="handleonSplitterDblclick($event)"
       (war-container-resize)="handleonContainerResize($event)"
+      (war-snap)="handleonSnap($event)"
     >
       <ng-content></ng-content>
     </war-dock-manager>
@@ -209,6 +210,7 @@ export class WarDockManager {
   readonly expand = output<CustomEvent<unknown>>();
   readonly splitterDblclick = output<CustomEvent<unknown>>();
   readonly containerResize = output<CustomEvent<unknown>>();
+  readonly snap = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -391,5 +393,11 @@ export class WarDockManager {
     const customEvent = event as CustomEvent<unknown>;
 
     this.containerResize.emit(customEvent);
+  }
+
+  protected handleonSnap(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.snap.emit(customEvent);
   }
 }

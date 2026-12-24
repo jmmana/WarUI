@@ -14,7 +14,7 @@ import {
 import { getChild, getWeights, isFixed, parsePixels } from './units.js';
 import { handleAction, syncInitial } from './actions.js';
 import { syncAppearance, type SplitterLooks } from './appearance.js';
-import { getSnapJump, snapStep } from './snap.js';
+import { getSnapJump, getSnappedStep } from './snap.js';
 import { getTarget } from './collapse.js';
 import { resolveProposal } from './veto.js';
 
@@ -123,7 +123,7 @@ export function handleKey(host: WarDockManager, event: KeyboardEvent): void {
   const { pixels: before } = measureSplit(host, place.order);
   const from = { node, before, index: place.index, space, splitId: '' };
   const isStep = event.key.startsWith('Arrow');
-  const sizes = computeSizes(from, isStep ? snapStep(from, delta) : delta);
+  const sizes = computeSizes(from, isStep ? getSnappedStep(from, delta) : delta);
   // At a limit there is nothing to change or announce.
   if (sizes.every((size, i) => Math.abs(size - (before[i] ?? 0)) < space / 1e3))
     return;
