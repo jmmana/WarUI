@@ -39,11 +39,11 @@ export interface WarPropertyHistoryOptions {
   readonly highlightDuration?: number;
   /** False leaves the live region alone for undo, redo and `goTo`. */
   readonly announce?: boolean;
-  /** What is said after undo, redo and `goTo`. */
+  /** What is said after undo, redo and `goTo`; `entry` has every value. */
   readonly announceFormatter?: (told: WarPropertyAnnouncement) => string;
   /** Categories whose properties make no step; `historyIgnore: false` wins. */
   readonly ignoreCategories?: readonly string[];
-  /** False from here keeps the step out of the history. */
+  /** False keeps the step out of the history; `entry` has every value. */
   readonly filter?: (entry: WarPropertyHistoryEntry) => boolean;
   /** Sends `war-validation-change` for what undo and redo wrote. */
   readonly revalidateOnUndo?: boolean;
@@ -76,7 +76,7 @@ export interface WarPropertyHistoryState {
 export type WarPropertyHistoryReason =
   'record' | 'undo' | 'redo' | 'clear' | 'evict' | 'jump';
 
-/** One step, as plain data. */
+/** One step, as plain data. Values are as stored, those of passwords too. */
 export interface WarPropertyHistoryEntry {
   readonly label: string;
   /** As in `war-change`: a Map key or a symbol keeps its own form. */
@@ -106,7 +106,7 @@ export interface WarPropertyAnnouncement {
   readonly errors: readonly string[];
 }
 
-/** One step as given to an adapter. */
+/** One step as given to an adapter. Holds the values, of passwords too. */
 export interface WarPropertyHistoryCommand {
   readonly label: string;
   readonly paths: WarPropertyHistoryEntry['paths'];

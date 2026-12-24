@@ -16,6 +16,8 @@ export interface Edit {
   readonly removed?: boolean;
   /** Set when the edit of a list was one operation on an item. */
   readonly list?: ListChange;
+  /** A password or `writeOnly` when it was made: never said. */
+  readonly secret?: boolean;
   /** The objects left out because their rules refuse the value. */
   readonly skipped?: readonly WarPropertyObjectError[];
 }

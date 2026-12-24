@@ -1,4 +1,5 @@
 /** Added, removed and moved items: what a step keeps of them. */
+import { isSecret } from './history-value.js';
 import { getState, type Edit, type ListChange } from './grid-state.js';
 import { getHistoryOptions } from './history-options.js';
 import { createPublicPath, getPath, isEqual } from './object-path.js';
@@ -22,7 +23,9 @@ export function handleListChange(value: unknown): ListChange | undefined {
 }
 
 /** The edit as a step keeps it: by default the operation, not two arrays. */
-export function createStored(host: WarPropertyGrid, edit: Edit): Edit {
+export function createStored(host: WarPropertyGrid, given: Edit): Edit {
+  // Kept with the step: the rules may have changed when it is taken back.
+  const edit = isSecret(host, given.path) ? { ...given, secret: true } : given;
   const { list } = edit;
   if (!list) return edit;
   const { collectionStrategy = 'operation' } = getHistoryOptions(host);
@@ -30,7 +33,13 @@ export function createStored(host: WarPropertyGrid, edit: Edit): Edit {
     collectionStrategy === 'snapshot' || getState(host).targets.length > 1;
   return isWhole
     ? { ...edit, list }
-    : { path: edit.path, before: [], after: [], list };
+    : {
+        path: edit.path,
+        before: [],
+        after: [],
+        list,
+        ...(edit.secret && { secret: true }),
+      };
 }
 
 /** The same operation the other way round. */

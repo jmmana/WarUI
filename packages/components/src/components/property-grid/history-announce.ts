@@ -5,13 +5,11 @@ import { getState, type Edit } from './grid-state.js';
 import { createEntry } from './history-entries.js';
 import { formatStep, getLabel } from './history-labels.js';
 import { getHistoryOptions } from './history-options.js';
-import { formatScalar } from './property-infer.js';
 import { createRows, type PropertyRow } from './property-rows.js';
+import { formatValue, isSecret } from './history-value.js';
 import { applyValidity, setMuted } from './validity.js';
 import type { GridContext } from './features/grid.js';
 import type { WarPropertyAnnouncement } from './property-grid-types.js';
-
-const MAX_LENGTH = 40;
 
 type Messages = ReadonlyMap<string, PropertyRow>;
 type Steps = readonly (readonly Edit[])[];
@@ -29,7 +27,8 @@ export function getMessages(context: GridContext): Messages {
 
 /**
  * Sends `war-validation-change` for what was written, and returns the
- * messages that were not there before the write.
+ * messages that were not there before the write. A message may quote a value:
+ * beside a secret one only the name is told.
  */
 export function applyRevalidation(
   context: GridContext,
@@ -42,16 +41,14 @@ export function applyRevalidation(
       const found = after.get(JSON.stringify(path));
       applyValidity(context, path, found?.message ?? '');
     }
+  const isQuiet = steps.flat().some((edit) => edit.secret);
   return [...after.values()]
     .filter((row) => before.get(row.id)?.message !== row.message)
-    .map((row) => `${row.label}: ${row.message}`);
-}
-
-/** A short form of a new value; nothing for objects. */
-function formatValue(value: unknown): string {
-  if (typeof value === 'object') return '';
-  const text = formatScalar(value);
-  return text.length > MAX_LENGTH ? `${text.slice(0, MAX_LENGTH)}…` : text;
+    .map((row) =>
+      isQuiet || isSecret(context.host, row.path)
+        ? `${row.label}: ${context.text('propertyGridInvalid')}`
+        : `${row.label}: ${row.message}`,
+    );
 }
 
 /** The name of a step; an item of a list is told with its position. */
@@ -81,7 +78,7 @@ function formatDefault(
   const [step] = steps;
   const isValue =
     entry?.changes.length === 1 && !step![0]!.list && !getLabel(step!);
-  const value = isValue ? formatValue(entry.changes[0]!.newValue) : '';
+  const value = isValue ? formatValue(context, step!.at(-1)!) : '';
   const key = undo ? 'propertyGridUndone' : 'propertyGridRedone';
   const said = text(value ? `${key}Value` : key, { name, value });
   return [said, ...errors].join('. ');

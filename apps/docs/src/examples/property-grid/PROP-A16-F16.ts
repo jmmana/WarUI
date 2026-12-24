@@ -11,7 +11,7 @@ const example: Example = {
   featureId: 'PROP-A16-F16',
   title: 'Announcements of undo and redo',
   description:
-    'Each undo, redo and goTo is said once through a polite live region. history.announceFormatter changes the words and history.announce false leaves the region alone.',
+    'Each undo, redo and goTo is said once through a polite live region, with the value as its row shows it and never that of a password. history.announceFormatter changes the words and history.announce false leaves the region alone.',
   expectedBehavior:
     'Edit, then Undo: the mirror shows what was said. Undo again: Nothing to undo.',
   element: 'war-property-grid',
@@ -54,8 +54,26 @@ const example: Example = {
             `${kind}: ${entry?.label ?? '-'}`,
         }),
       },
-      descriptors: { width: { label: 'Width' }, title: { label: 'Title' } },
-      value: { width: 120, title: 'Draft' },
+      descriptors: {
+        width: { label: 'Width' },
+        title: { label: 'Title' },
+        size: {
+          label: 'Size',
+          options: [
+            { value: 's', label: 'Small' },
+            { value: 'l', label: 'Large' },
+          ],
+        },
+        due: { label: 'Due', type: 'date' },
+        pin: { label: 'PIN', editor: 'password' },
+      },
+      value: {
+        width: 120,
+        title: 'Draft',
+        size: 's',
+        due: new Date(2026, 0, 1),
+        pin: '0000',
+      },
     });
     // What a screen reader is given, copied to the page.
     const mirror = () =>
@@ -74,6 +92,11 @@ const example: Example = {
       'Widen',
       run(() => grid.setValue('width', 200)),
     );
+    const set = (key: string, value: unknown) =>
+      run(() => grid.setValue(key, value));
+    addButton(target, 'Large', set('size', 'l'));
+    addButton(target, 'Postpone', set('due', new Date(2026, 2, 5)));
+    addButton(target, 'New PIN', set('pin', '4321'));
     addButton(
       target,
       'Undo',
