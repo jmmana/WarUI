@@ -198,21 +198,23 @@ export class WarForm<TValues = Untyped> extends WarFormOptions<TValues> {
     super.connectedCallback();
     if (typeof MutationObserver === 'undefined') return;
     this.#outer = this.querySelector('form') ? null : this.closest('form');
-    for (const target of [this, this.#outer]) {
-      target?.addEventListener('submit', this.#handleSubmit, true);
-      target?.addEventListener('reset', this.#handleReset, true);
-    }
+    this.#setListening('addEventListener');
     if (!this.loadedEngine) renderStartValues(this);
     void this.#loadCode();
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    for (const target of [this, this.#outer]) {
-      target?.removeEventListener('submit', this.#handleSubmit, true);
-      target?.removeEventListener('reset', this.#handleReset, true);
-    }
+    this.#setListening('removeEventListener');
     applyPageValidation(this);
+  }
+
+  /** Listens on the element and on a form around it, or stops. */
+  #setListening(change: 'addEventListener' | 'removeEventListener'): void {
+    for (const target of [this, this.#outer]) {
+      target?.[change]('submit', this.#handleSubmit, true);
+      target?.[change]('reset', this.#handleReset, true);
+    }
   }
 
   /** Takes over validation from the browser, then loads the form code. */
