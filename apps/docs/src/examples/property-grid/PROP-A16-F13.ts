@@ -1,3 +1,4 @@
+import '@warlockcode/warui/locales/es';
 import type { Example } from '../../lib/examples.js';
 import {
   addButton,
@@ -39,7 +40,8 @@ const example: Example = {
     },
   ],
   sources: propertyGridSources(
-    'grid.history = {\n  showPanel: true,\n  labelFormatter: ({ changes: [c] }) => `${c.path}: ${c.oldValue} > ${c.newValue}`,\n};',
+    "import '@warlockcode/warui/locales/es';\n" +
+      'grid.history = {\n  showPanel: true,\n  labelFormatter: ({ changes: [c] }) => `${c.path}: ${c.oldValue} > ${c.newValue}`,\n};',
   ),
   async render(target, values) {
     const grid = await renderPropertyGrid(target, {
