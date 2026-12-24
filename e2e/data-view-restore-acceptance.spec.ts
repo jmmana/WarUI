@@ -168,6 +168,21 @@ for (const bundler of BUNDLERS)
       expect(errors).toEqual([]);
     });
 
+    test('DATA-A12-F13 the focused row has its new aria-rowindex after a restore', async ({ page }) => {
+      const errors = await mount(page, app, "view.virtual = true; view.a11y = {}; view.style.cssText = 'display:block;height:300px;overflow:auto'; view.stateOptions = {}; view.data = Array.from({ length: 500 }, (_, id) => ({ id, name: 'Row ' + id }))");
+      await inView(page, 'return view.scrollToItemKey(301).then(() => view.focusItem(301))');
+      await expect.poll(() => inView(page, "return view.shadowRoot.activeElement?.getAttribute('data-key')")).toBe('301');
+      await inView(page, 'window.saved = view.getState()');
+      await inView(page, 'view.data = [...Array.from({ length: 100 }, (_, at) => ({ id: 1000 + at, name: "New " + at })), ...view.data]; view.scrollTop = 0; view.shadowRoot.activeElement?.blur()');
+      await expect.poll(() => inView(page, 'return view.shadowRoot.activeElement')).toBe(null);
+      await inView(page, 'view.setState(window.saved, { restoreOptions: { restoreFocus: true } })');
+      const focused = () =>
+        inView(page, "const at = view.shadowRoot.activeElement; return [at?.getAttribute('data-key'), at?.getAttribute('aria-rowindex'), view.shadowRoot.querySelector('[role=grid]').getAttribute('aria-rowcount')]");
+      // The header is row 1, so row 302 of the data, after 100 new ones, is row 403 of 601.
+      await expect.poll(focused).toEqual(['301', '403', '601']);
+      expect(errors).toEqual([]);
+    });
+
     test('DATA-A12-F21 useWorker writes the same CSV in a real worker', async ({ page }) => {
       const errors = await mount(page, app, 'view.stateOptions = {}');
       const out = await page.evaluate(async () => {

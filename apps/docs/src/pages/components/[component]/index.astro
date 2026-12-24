@@ -1,5 +1,6 @@
 ---
 import DataViewFirstCall from '../../../components/DataViewFirstCall.astro';
+import DataViewStateGuide from '../../../components/DataViewStateGuide.astro';
 import Docs from '../../../layouts/Docs.astro';
 import { componentNameFor, featureHref } from '../../../lib/feature-urls.js';
 import { FULL_WIDTH_DEMOS } from '../../../lib/layout.js';
@@ -73,6 +74,7 @@ const pct = ((gridDone / gridPlanned) * 100).toFixed(1);
     <div class="stage"><p class="placeholder">Live examples land here when the first feature of {name} ships.</p></div>
   )}
   {slug === 'data-view' && <DataViewFirstCall />}
+  {slug === 'data-view' && <DataViewStateGuide />}
   {entry?.epic && <p style="margin-block-start:20px;color:var(--p-muted)">Tracked in <a href={`https://github.com/jmmana/warui/issues/${entry.epic}`}>epic #{entry.epic}</a>.</p>}
 </Docs>
 

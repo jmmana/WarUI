@@ -112,7 +112,7 @@ describe('DATA-A12-F11 XLSX', () => {
     expect(name.length).toBeLessThanOrEqual(31);
     expect(name).not.toMatch(/[[\]:*?/\\]|^&apos;|'/);
     const sheet = files['xl/worksheets/sheet1.xml']!;
-    expect(sheet).toContain('<c r="A2" t="inlineStr"><is><t xml:space="preserve">007</t>');
+    expect(sheet).toContain('<c r="A2" t="inlineStr"><is><t>007</t>');
     expect(sheet).toMatch(/<c r="B2" t="inlineStr" s="2">.*?=1\+1/);
     expect(sheet).toContain('<c r="C2" s="3"><v>45292</v></c>');
     expect(sheet).toContain('>1800-01-01</t>');

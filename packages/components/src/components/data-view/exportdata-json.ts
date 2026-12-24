@@ -1,52 +1,11 @@
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import { handleExportFailures, type WarDataViewExportFailures } from './exportcell.js';
-import { formatJsonText } from './exportjsontext.js';
+import { formatJson } from './exportjson-steps.js';
+import { handleSlicedSteps, slicedExporters } from './exportsteps.js';
 import { createCsvSink, createPause, createProgress, getSourcePart, type WarDataViewExportRetry } from './exportstream.js';
 import { emitMessage } from './statesay.js';
 import { handleWorkbookExport, handleWorkbookExportAnswer } from './handle-workbook-export.js';
 import { type ExportTable, type Host, type WarDataViewExportOptions, type WarDataViewExportResult, buildTable, type WarDataViewExporter, exporters, toCsv, getScopeItems, getExportRowCount, registerExporter } from './exportdata-csv.js';
-
-function grouped(
-  records: Record<string, unknown>[],
-  by: string,
-): Record<string, Record<string, unknown>[]> {
-  const out: Record<string, Record<string, unknown>[]> = {};
-  for (const record of records) (out[String(record[by])] ??= []).push(record);
-  return out;
-}
-
-/** The metadata envelope of a JSON export. */
-function getJsonMeta(table: ExportTable, records: Record<string, unknown>[], by?: string) {
-  const groupCounts = by
-    ? Object.fromEntries(Object.entries(grouped(records, by)).map(([key, rows]) => [key, rows.length]))
-    : undefined;
-  return {
-    count: records.length,
-    exportedAt: new Date().toISOString(),
-    columns: table.columns.map((c) => c.field),
-    state: table.state,
-    groupCounts,
-  };
-}
-
-/** The table as JSON text, flat or keyed by group. */
-function formatJson(table: ExportTable): ReturnType<WarDataViewExporter> {
-  const json = table.options.jsonOptions ?? {};
-  const records = table.rows.map((row) =>
-    Object.fromEntries(row.map((cell, index) => [table.columns[index]!.field, cell])),
-  );
-  const by = json.shape === 'grouped' ? (table.options.groupBy as string | undefined) : undefined;
-  let body: unknown = records;
-  if (json.shape === 'grouped') body = by ? grouped(records, by) : { all: records };
-  if (json.includeMeta) body = { meta: getJsonMeta(table, records, by), data: body };
-  const { content, isCircular } = formatJsonText(body, json.space, json.dateFormat);
-  return {
-    content,
-    mimeType: 'application/json',
-    extension: 'json',
-    ...(isCircular ? { warnings: ['a circular reference was written as "[Circular]"'] } : {}),
-  };
-}
 
 /** What an exporter needs from the view beside the rows. */
 function applyExportContext(host: Host, table: ExportTable): void {
@@ -194,6 +153,7 @@ async function createExportFile(
   host: Host,
   options: WarDataViewAsyncExportOptions,
   gather: ReturnType<typeof createGather>,
+  check: () => void,
 ): Promise<WarDataViewExportResult> {
   const { format, sink, rows, items } = gather;
   const full: ExportTable = {
@@ -208,9 +168,12 @@ async function createExportFile(
     : (exporters.get(format) ?? (format === 'json' ? formatJson : format === 'csv' ? toCsv : undefined));
   if (!sink && !run) throw new Error(`WarDataView: no exporter registered for "${format}"`);
   applyExportContext(host, full);
+  const steps = run && slicedExporters.get(run);
   const out = sink
     ? { content: await sink.close(), mimeType: 'text/csv;charset=utf-8', extension: 'csv' }
-    : run!(full);
+    : steps
+      ? await handleSlicedSteps(steps(full), check)
+      : run!(full);
   handleExportNotes(host, (out as { warnings?: string[] }).warnings);
   const { bytes } = out as { bytes?: Uint8Array };
   return {
@@ -267,7 +230,7 @@ async function computeSource(
     await createPause();
   }
   handleExportFailures(host, failures);
-  const result = await createExportFile(host, options, gather);
+  const result = await createExportFile(host, options, gather, () => check(total));
   if (isPartial) result.partial = true;
   if (options.download && !options.writable) downloadResult(result);
   return result;
