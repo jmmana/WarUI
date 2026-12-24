@@ -206,6 +206,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? DayRenderKey { get; set; }
     [Parameter] public string? StartName { get; set; }
     [Parameter] public string? EndName { get; set; }
+    [Parameter] public string? FormFieldNaming { get; set; }
     [Parameter] public JsonElement? KeywordTokens { get; set; }
     [Parameter] public JsonElement? HistoryLimit { get; set; }
     [Parameter] public JsonElement? ShiftExtend { get; set; }
@@ -688,6 +689,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["mount-strategy"] = MountStrategy,
         ["start-name"] = StartName,
         ["end-name"] = EndName,
+        ["form-field-naming"] = FormFieldNaming,
         ["ambiguity-mode"] = AmbiguityMode,
         ["today-time-zone"] = TodayTimeZone,
         ["restore-focus"] = RestoreFocus,
@@ -1104,6 +1106,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["dayRenderKey"] = DayRenderKey,
             ["startName"] = StartName,
             ["endName"] = EndName,
+            ["formFieldNaming"] = FormFieldNaming,
             ["keywordTokens"] = KeywordTokens,
             ["historyLimit"] = HistoryLimit,
             ["shiftExtend"] = ShiftExtend,

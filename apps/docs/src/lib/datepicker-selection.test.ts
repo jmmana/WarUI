@@ -231,8 +231,15 @@ test('A05-F21 programmatic selection', async () => {
 
 test('A05-F24 form participation', async () => {
   const c = await open('DATE-A05-F24');
-  expect(c.el.name).toBe('date');
+  expect(c.el.name).toBe('stay');
+  expect(c.el.formFieldNaming).toBe('brackets');
   await c.button('Report validity');
   expect(c.log()).toContain('valid');
+  await c.tap(c.day('2024-03-12'));
+  await c.tap(c.day('2024-03-14'));
+  expect(c.range()).toBe('2024-03-12..2024-03-14');
+  c.el.formResetCallback();
+  await c.el.updateComplete;
+  expect(c.el.rangeValue?.start ?? null).toBeNull();
 });
 void header;

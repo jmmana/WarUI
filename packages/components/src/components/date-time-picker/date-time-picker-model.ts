@@ -8,7 +8,7 @@ import { timeValueFormatHooks } from './entry.js';
 import { getDateFormatConfig } from './date-time-picker-value-format.js';
 import { getPeriodMode, getPeriodOptions } from './date-time-picker-periods.js';
 import { getStepMinutes } from './date-time-picker-time-limits.js';
-import { getWeekFormatConfig } from './range-format.js';
+import { getPeriodFormatConfig } from './period-format.js';
 import { handleMarkDirty } from './date-time-picker-form-state.js';
 import { formatMs } from './date-time-picker-formatting.js';
 
@@ -77,9 +77,10 @@ function getOptionalConfig(host: DateTimePickerHost): Partial<DateTimeConfig> {
       host.outOfRange === ('invalid' as never) ? 'reject' : host.outOfRange,
     commitOn: host.commitTriggers ? 'explicit' : host.commitOn,
     adapter: host.adapter as WarDateAdapter | string | undefined,
-    parseValue: host.parseValue,
+    parseValue: host.parseValue && ((raw) => host.parseValue!(raw, host.mode)),
     dateOnly: host.mode === 'date',
-    serializeValue: host.serializeValue,
+    serializeValue:
+      host.serializeValue && ((value) => host.serializeValue!(value, host.mode)),
     referenceDate: host.referenceDate,
     defaultTime: host.defaultTime,
     isEqual: host.isEqual,
@@ -103,8 +104,16 @@ export function handleConfig(host: DateTimePickerHost): DateTimeConfig {
     });
   } else if (host.valueFormat && host.mode === 'date') {
     Object.assign(base, getDateFormatConfig(host.valueFormat));
-  } else if (/^week(:|$)/.test(host.valueFormat ?? '') && host.mode === 'week') {
-    Object.assign(base, getWeekFormatConfig(host.valueFormat!, () => getPeriodOptions(host).weekStartsOn ?? 1));
+  } else {
+    Object.assign(base, getPeriodFormatConfig(
+      host.mode,
+      host.valueFormat,
+      () => getPeriodOptions(host).weekStartsOn ?? 1,
+      () => ({
+        fiscalStart: host.fiscalYearStartMonth,
+        yearLabel: host.fiscalYearLabel === 'end-year' ? 'end' : 'start',
+      }),
+    ));
   }
   return base;
 }
@@ -119,6 +128,11 @@ export function createModel(host: DateTimePickerHost): DateTimeModel {
       if (!host.silent) handleMarkDirty(host);
       if (host.serverErrors.length) host.setServerErrors([]);
       if (!host.silent) host.changeCallback?.(host.getValue());
+      // A pick on the grid; typed text says its own.
+      if (d.source === 'selection')
+        host.say(d.value == null ? 'cleared' : 'commit', {
+          text: host.model ? formatMs(host, host.model.displayMs) : '',
+        });
       host.emit('value-change', {
         ...d,
         formatted: host.model

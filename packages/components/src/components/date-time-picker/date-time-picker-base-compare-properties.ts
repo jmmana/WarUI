@@ -54,6 +54,7 @@ export class DateTimePickerComparePropertiesBase extends DateTimePickerPositionP
     mountStrategy: { attribute: 'mount-strategy' },
     startName: { attribute: 'start-name' },
     endName: { attribute: 'end-name' },
+    formFieldNaming: { attribute: 'form-field-naming' },
     keywordTokens: { attribute: false },
     historyLimit: { type: Number, attribute: 'history-limit' },
     shiftExtend: { type: Boolean, attribute: 'shift-extend' },
@@ -188,6 +189,9 @@ export class DateTimePickerComparePropertiesBase extends DateTimePickerPositionP
   declare startName: string | undefined;
 
   declare endName: string | undefined;
+
+  /** Submits a range as `name[start]` and `name[end]`, or `name-start` and `name-end`. */
+  declare formFieldNaming: 'brackets' | 'suffix' | undefined;
 
   /** Typed keywords (e.g. `today`) mapped to a range or a function that builds one. */
   declare keywordTokens:

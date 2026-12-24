@@ -1,4 +1,5 @@
 import type { DateTimeConfig } from '@warlockcode/warui-core/datetime/model';
+import { getDateFormatConfig } from './date-time-picker-value-format.js';
 import { valueFormatHooks } from './entry.js';
 import type { RangeShapeOptions } from './range-shape.js';
 
@@ -27,7 +28,7 @@ export function getFormatAdapter(
 /** Formats a day of the week value: ISO, or in the `value-format` pattern. */
 function formatWeekDay(ms: number, pattern: string): unknown {
   const day = formatIsoDay(ms);
-  return pattern ? valueFormatHooks(pattern).serializeValue!(day) : day;
+  return pattern ? getDateFormatConfig(pattern).serializeValue!(day) : day;
 }
 
 /** Gets the Monday of ISO week 1, which is the week of January 4. */
@@ -44,16 +45,19 @@ function getFirstIsoMonday(year: number): number {
  */
 export function parseWeekValue(raw: unknown, pattern = ''): unknown {
   const parts =
-    typeof raw === 'object' && raw
+    typeof raw === 'object' && raw && !(raw instanceof Date)
       ? (raw as { week?: unknown; start?: unknown; end?: unknown })
       : undefined;
   const text = parts ? (parts.week ?? parts.start ?? parts.end) : raw;
   const match =
     typeof text === 'string' ? /^(\d{4})-W(\d{2})$/.exec(text) : null;
-  if (!match)
-    return pattern
-      ? (parseFormattedDay(pattern, text) ?? text ?? raw)
-      : (text ?? raw);
+  if (!match) {
+    // A `Date` or a timestamp too, after `week:date` or `week:timestamp`.
+    const day = pattern
+      ? getDateFormatConfig(pattern).parseValue!(text ?? raw)
+      : undefined;
+    return day ?? text ?? raw;
+  }
   const year = Number(match[1]);
   const week = Number(match[2]);
   const monday = getFirstIsoMonday(year);

@@ -1,5 +1,5 @@
 import type { Feature } from './datetime-feature.js';
-import { check, type Harness } from './datetime-example.js';
+import { check, select, type Harness } from './datetime-example.js';
 
 const now = () => Date.UTC(2024, 2, 15, 10, 0);
 const watch = (h: Harness, names: readonly string[]) => {
@@ -132,8 +132,18 @@ export const extraDemosA: Record<string, Feature> = {
   },
   'DATE-A05-F25': {
     title: 'Selection announcements for assistive tech',
-    behaviour: 'Each selection raises an announce event for a live region.',
-    props: { announce: true, display: 'inline', now },
+    behaviour:
+      'Each selection is said in a live region and raises an announce event, in every mode.',
+    props: { mode: 'date', announce: true, display: 'inline', now },
+    controls: [
+      select('mode', 'mode', 'date', [
+        'date',
+        'week',
+        'month',
+        'quarter',
+        'year',
+      ]),
+    ],
     setup: (h) => watch(h, ['announce']),
   },
   'DATE-A10-F23': {
