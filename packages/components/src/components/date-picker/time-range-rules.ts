@@ -1,11 +1,11 @@
 import { getValueDay, getValueSeconds } from './time-clock.js';
 import { getInstant } from './time-dst.js';
-import { getTimeRefusal } from './time-limits.js';
+import { hasBlockedBetween } from './time-range-blocked.js';
 import type { WarDatePicker } from './war-date-picker.js';
 
 /** The start and the end of `start/end`; either may be `''`. */
 export function getRangeEnds(value: string): [string, string] {
-  const [start = '', end = ''] = value.split('/');
+  const [start = '', end = ''] = (value || '').split('/');
   return [start, end];
 }
 
@@ -38,27 +38,6 @@ export function getDuration(
   return minutes;
 }
 
-/** Whether a disabled day or time lies between two ends. */
-function hasDisabledBetween(
-  host: WarDatePicker,
-  start: string,
-  end: string,
-): boolean {
-  const first = getValueDay(start);
-  const last = getValueDay(end);
-  const from = getValueSeconds(start)!;
-  const length = getDuration(host, start, end)! * 60;
-  for (let day = first; day && day < last; day = getShiftedDay(day, 1))
-    if (host['findDateProblem'](getShiftedDay(day, 1))) return true;
-  // Each step of a quarter of an hour is enough to meet a disabled range.
-  for (let at = 900; at < length; at += 900) {
-    const moment = from + at;
-    const day = first ? getShiftedDay(first, Math.floor(moment / 86_400)) : '';
-    if (getTimeRefusal(host, day, moment % 86_400) === 'disabled') return true;
-  }
-  return false;
-}
-
 /** Whether an end suits a start: order, duration and, if asked, no gaps. */
 export function isRangeValid(
   host: WarDatePicker,
@@ -71,5 +50,10 @@ export function isRangeValid(
     return false;
   if (host.maxDuration !== undefined && minutes > host.maxDuration)
     return false;
-  return !host.contiguousOnly || !hasDisabledBetween(host, start, end);
+  if (!host.contiguousOnly) return true;
+  // By the clock, not by time elapsed: that is how times are disabled.
+  const day = Date.parse(getValueDay(end)) - Date.parse(getValueDay(start));
+  let length = getValueSeconds(end)! - getValueSeconds(start)!;
+  length += day ? day / 1000 : length < 0 ? 86_400 : 0;
+  return !hasBlockedBetween(host, start, length);
 }

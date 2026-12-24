@@ -21,6 +21,8 @@ export class TimeWheelPointer {
   private carried = 0;
   /** The next frame of a flick that is still going on. */
   private frame = 0;
+  /** Takes the window listeners of the drag in progress away. */
+  private drop: (() => void) | undefined;
 
   constructor(private readonly actions: WheelActions) {}
 
@@ -38,14 +40,21 @@ export class TimeWheelPointer {
     column.removeAttribute('data-dragged');
   }
 
-  handleAdd(column: HTMLElement): void {
+  /** Stops a drag or a flick, and lets its column go. */
+  handleAbort(): void {
+    this.drop?.();
+  }
+
+  handleAdd(column: HTMLElement, signal: AbortSignal): void {
     column.addEventListener(
       'wheel',
       (event) => this.handleNotch(column, event),
-      { passive: false },
+      { passive: false, signal },
     );
-    column.addEventListener('pointerdown', (event) =>
-      this.handleDown(column, event),
+    column.addEventListener(
+      'pointerdown',
+      (event) => this.handleDown(column, event),
+      { signal },
     );
     column.addEventListener(
       'touchstart',
@@ -53,11 +62,12 @@ export class TimeWheelPointer {
         this.held.add(column);
         this.moved.add(column);
       },
-      { passive: true },
+      { passive: true, signal },
     );
     for (const type of ['touchend', 'touchcancel'])
       column.addEventListener(type, () => this.handleUp(column), {
         passive: true,
+        signal,
       });
   }
 
@@ -82,13 +92,13 @@ export class TimeWheelPointer {
   private handleDown(column: HTMLElement, down: PointerEvent): void {
     if (down.pointerType !== 'mouse' || down.button !== 0) return;
     const view = column.ownerDocument.defaultView!;
-    // Pressing stops a flick.
-    view.cancelAnimationFrame(this.frame);
-    this.held.delete(column);
+    // Pressing stops a flick, and what an unfinished drag left.
+    this.handleAbort();
     const from = column.scrollTop;
     let last = { y: down.clientY, at: down.timeStamp, speed: 0 };
     let isDragged = false;
     const move = (event: PointerEvent): void => {
+      if (!column.isConnected) return this.handleAbort();
       if (!isDragged && Math.abs(event.clientY - down.clientY) < 4) return;
       isDragged = true;
       this.held.add(column);
@@ -103,22 +113,40 @@ export class TimeWheelPointer {
       };
     };
     const up = (event: PointerEvent): void => {
+      unlisten();
+      if (!isDragged) return;
+      const isStill = event.timeStamp - last.at > 80;
+      this.handleLetGo(column, isStill ? 0 : last.speed);
+    };
+    // The browser took the pointer over: settle where the drag got to.
+    const cancel = (): void => {
+      unlisten();
+      if (isDragged) this.handleLetGo(column, 0);
+    };
+    const unlisten = (): void => {
       view.removeEventListener('pointermove', move);
       view.removeEventListener('pointerup', up);
-      if (!isDragged) return;
-      // The click that ends a drag must not choose the entry under the pointer.
-      const swallow = (click: Event) => click.stopPropagation();
-      column.addEventListener('click', swallow, true);
-      setTimeout(() => column.removeEventListener('click', swallow, true));
-      const isStill =
-        this.actions.isReleaseCommit() || event.timeStamp - last.at > 80;
-      if (!this.actions.isReleaseCommit())
-        return this.handleGlide(column, isStill ? 0 : last.speed);
+      view.removeEventListener('pointercancel', cancel);
+    };
+    this.drop = () => {
+      unlisten();
+      view.cancelAnimationFrame(this.frame);
       this.held.delete(column);
-      this.actions.release(column);
+      column.removeAttribute('data-dragged');
     };
     view.addEventListener('pointermove', move);
     view.addEventListener('pointerup', up);
+    view.addEventListener('pointercancel', cancel);
+  }
+
+  private handleLetGo(column: HTMLElement, speed: number): void {
+    // The click that ends a drag must not choose the entry under the pointer.
+    const swallow = (click: Event) => click.stopPropagation();
+    column.addEventListener('click', swallow, true);
+    setTimeout(() => column.removeEventListener('click', swallow, true));
+    if (!this.actions.isReleaseCommit()) return this.handleGlide(column, speed);
+    this.held.delete(column);
+    this.actions.release(column);
   }
 
   /** Goes on at the speed of the flick, then lets the column snap again. */

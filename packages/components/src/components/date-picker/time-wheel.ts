@@ -53,7 +53,8 @@ const REST_MS = 150;
 
 /** The columns as wheels: the entry in the middle is the chosen one. */
 export class TimeWheel {
-  private readonly heard = new WeakSet<HTMLElement>();
+  /** What stops listening to a column. */
+  private readonly heard = new WeakMap<HTMLElement, AbortController>();
   private readonly timers = new WeakMap<HTMLElement, number>();
   private readonly pointer = new TimeWheelPointer({
     step: (column, by) => this.handleStep(column, by),
@@ -77,10 +78,34 @@ export class TimeWheel {
     column.style.setProperty('--war-time-wheel-items', String(items));
     column.toggleAttribute('data-wheel', true);
     if (this.heard.has(column)) return;
-    this.heard.add(column);
-    column.addEventListener('scroll', () => this.handleScrolled(column));
-    column.addEventListener('scrollend', () => this.handleRest(column));
-    this.pointer.handleAdd(column);
+    const stop = new AbortController();
+    const { signal } = stop;
+    this.heard.set(column, stop);
+    column.addEventListener('scroll', () => this.handleScrolled(column), {
+      signal,
+    });
+    column.addEventListener('scrollend', () => this.handleRest(column), {
+      signal,
+    });
+    this.pointer.handleAdd(column, signal);
+  }
+
+  /** Makes a wheel a list again. */
+  handleRemove(column: HTMLElement): void {
+    const stop = this.heard.get(column);
+    if (!stop) return;
+    stop.abort();
+    this.heard.delete(column);
+    clearTimeout(this.timers.get(column));
+    this.pointer.handleAbort();
+    this.pointer.handleSettled(column);
+    column.removeAttribute('data-wheel');
+    column.style.removeProperty('--war-time-wheel-items');
+  }
+
+  /** Ends a drag or a flick that is going on. */
+  handleAbort(): void {
+    this.pointer.handleAbort();
   }
 
   /** Puts the chosen entry, or else `fallback`, in the middle. */

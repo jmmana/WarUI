@@ -10,6 +10,7 @@ import {
   getJoinedRange,
 } from './time-range-rules.js';
 import { renderRange } from './time-range-view.js';
+import { handleBlockedReset } from './time-range-blocked.js';
 import type { DateFieldProblem } from '../../date-fields/field-types.js';
 import type { WarDatePicker } from './war-date-picker.js';
 
@@ -81,7 +82,13 @@ export class RangeTimeController extends TimeFieldController {
     if (this.isRange && this.endpoint === 'start') this.handleEndpoint('end');
   }
 
+  /** A drag in progress goes with the element. */
+  hostDisconnected(): void {
+    this.input.handleDisconnect();
+  }
+
   override hostUpdate(): void {
+    handleBlockedReset(this.host);
     super.hostUpdate();
     if (this.isRange) this.handleEnds();
   }
@@ -90,12 +97,11 @@ export class RangeTimeController extends TimeFieldController {
   private handleEnds(): void {
     const { host, seen } = this;
     const given = host.value as unknown;
-    if (given && typeof given === 'object') {
-      const { start = '', end = '' } = given as {
-        start?: string;
-        end?: string;
-      };
-      host.value = getJoinedRange(start, end);
+    // Frameworks say empty with null.
+    if (given === null || given === undefined) host.value = '';
+    else if (typeof given === 'object') {
+      const { start, end } = given as { start?: string; end?: string };
+      host.value = getJoinedRange(start ?? '', end ?? '');
     } else if (host.rangeStart !== seen[0] || host.rangeEnd !== seen[1])
       host.value = getJoinedRange(host.rangeStart ?? '', host.rangeEnd ?? '');
     const [start, end] = getRangeEnds(host.value);
@@ -108,7 +114,7 @@ export class RangeTimeController extends TimeFieldController {
   }
 
   override formatValue(value: string): string {
-    if (!value.includes('/')) return super.formatValue(value);
+    if (!value?.includes('/')) return super.formatValue(value ?? '');
     return getRangeEnds(value)
       .map((end) => (end ? super.formatValue(end) : '…'))
       .join(' – ');

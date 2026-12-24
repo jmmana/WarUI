@@ -28,6 +28,10 @@ export class TimeInput {
     } as never);
   }
 
+  handleDisconnect(): void {
+    this.scroll.handleDisconnect();
+  }
+
   /** Before each render. */
   handleUpdate(): void {
     this.scroll.handleUpdate();
