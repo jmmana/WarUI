@@ -11,13 +11,7 @@ import {
   getSashes,
   measureSplit,
 } from './session.js';
-import {
-  getChild,
-  getLimits,
-  getWeights,
-  isFixed,
-  parsePixels,
-} from './units.js';
+import { getChild, getWeights, isFixed, parsePixels } from './units.js';
 
 const ARROWS = {
   horizontal: ['ArrowLeft', 'ArrowRight'],
@@ -187,12 +181,6 @@ export function syncSplitters(host: WarDockManager): void {
   const percent = new Intl.NumberFormat(host.language || undefined, {
     style: 'percent',
   });
-  const pixels = new Intl.NumberFormat(host.language || undefined, {
-    style: 'unit',
-    unit: 'pixel',
-    unitDisplay: 'long',
-    maximumFractionDigits: 0,
-  });
   const splitters = getSplitters(current);
   splitters.forEach(({ order, index }, at) => {
     const node = splits[order];
@@ -212,7 +200,9 @@ export function syncSplitters(host: WarDockManager): void {
     const text =
       parsePixels(getChild(node, index).size) === null
         ? percent.format(range.now / 100)
-        : pixels.format(measure.pixels[index] ?? 0);
+        : host.text('dockManagerPixels', {
+            size: Math.round(measure.pixels[index] ?? 0),
+          });
     syncSplitter(sash, node, index, range, text);
   });
 }

@@ -23,6 +23,7 @@ export const en = {
   dockManagerMoveHint: 'Alt plus arrow keys move the tab',
   dockManagerFloating: 'Floating panel {name}',
   dockManagerFloatClose: 'Close floating panel {name}',
+  dockManagerPixels: '{size} pixels',
 };
 
 export const es: typeof en = {
@@ -50,4 +51,5 @@ export const es: typeof en = {
   dockManagerMoveHint: 'Alt más las flechas mueve la pestaña',
   dockManagerFloating: 'Panel flotante {name}',
   dockManagerFloatClose: 'Cerrar panel flotante {name}',
+  dockManagerPixels: '{size} píxeles',
 };
