@@ -3,10 +3,12 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { live } from 'lit/directives/live.js';
 import { getState } from '../grid-state.js';
 import {
+  applySortMode,
   emitSortModeChanging,
   getSortModeName,
   setSortSource,
 } from '../sort-mode.js';
+import { handleToolbarKey, updateTabStop } from '../toolbar-roving.js';
 import {
   applyReset,
   setAllExpanded,
@@ -67,13 +69,40 @@ function renderDirection(context: GridContext): TemplateResult {
   );
 }
 
-/** The view and expansion buttons, then the history ones. */
-function renderButtons(context: GridContext): TemplateResult {
+/** What each button of `sorting.toolbarModes` says and shows. */
+const MODE_BUTTONS = {
+  declaration: ['propertyGridByDeclaration', '≡'],
+  ordered: ['propertyGridByOrder', '1↓'],
+  alphabetical: ['propertyGridAlphabetical', 'A↓'],
+  custom: ['propertyGridByRule', '✱'],
+  categorized: ['propertyGridCategorized', '▤'],
+  categorizedAlphabetical: ['propertyGridCategorizedAlphabetical', '▤A'],
+  categorizedCustom: ['propertyGridCategorizedCustom', '▤✱'],
+} as const;
+
+/** One button per mode; the pressed one is what `getSortMode` answers. */
+function renderModes(
+  context: GridContext,
+  modes: readonly (keyof typeof MODE_BUTTONS)[],
+): TemplateResult[] {
+  const current = getSortModeName(context.host);
+  return modes.map((name) =>
+    renderButton(
+      context,
+      MODE_BUTTONS[name][0],
+      MODE_BUTTONS[name][1],
+      () => void applySortMode(context, name, 'toolbar'),
+      modes.length === 1 && name === current,
+      name === current,
+    ),
+  );
+}
+
+/** The one button that turns the alphabetical view on and off. */
+function renderView(context: GridContext): TemplateResult {
   const { host } = context;
-  const state = getState(host);
   const sorted = host.view === 'alphabetical';
-  const locked = host.readOnly || context.isDisabled;
-  return html`${renderButton(
+  return renderButton(
     context,
     'propertyGridAlphabetical',
     'A↓',
@@ -84,7 +113,16 @@ function renderButtons(context: GridContext): TemplateResult {
     },
     false,
     sorted,
-  )}
+  );
+}
+
+/** The view and expansion buttons, then the history ones. */
+function renderButtons(context: GridContext): TemplateResult {
+  const { host } = context;
+  const state = getState(host);
+  const locked = host.readOnly || context.isDisabled;
+  const modes = host.sorting?.toolbarModes;
+  return html`${modes ? renderModes(context, modes) : renderView(context)}
   ${host.sorting ? renderDirection(context) : nothing}
   ${renderButton(context, 'propertyGridExpandAll', '⊞', () =>
     setAllExpanded(context, true),
@@ -115,6 +153,25 @@ function renderButtons(context: GridContext): TemplateResult {
   )}`;
 }
 
+/** The buttons, as one tab stop. */
+function renderBar(context: GridContext): TemplateResult {
+  const { host, text } = context;
+  void host.updateComplete.then(() => {
+    const bar = host.shadowRoot?.querySelector('.buttons');
+    if (bar) updateTabStop(bar);
+  });
+  return html`<div
+    class="buttons"
+    role="toolbar"
+    aria-label=${text('propertyGridToolbar')}
+    @keydown=${(e: KeyboardEvent) => handleToolbarKey(e, context.isRtl())}
+    @focusin=${(e: FocusEvent) =>
+      updateTabStop(e.currentTarget as Element, e.target as HTMLButtonElement)}
+  >
+    ${renderButtons(context)}
+  </div>`;
+}
+
 /** The search box, the buttons and the result count. */
 export function renderToolbar(
   context: GridContext,
@@ -131,7 +188,7 @@ export function renderToolbar(
       @input=${(e: Event) => setSearch(context, e)}
       @keydown=${(e: KeyboardEvent) => handleSearchKey(context, e)}
     />
-    ${renderButtons(context)}
+    ${renderBar(context)}
     <span class="hidden" role="status"
       >${
         host.search.trim() ? text('propertyGridFound', { count: found }) : ''

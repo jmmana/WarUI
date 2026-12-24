@@ -4,6 +4,12 @@ import { getCategoryMembers } from './category-override.js';
 import { getHostDescriptors } from './host-descriptors.js';
 import { getTranslation } from './localize.js';
 import { formatName } from './property-infer.js';
+import {
+  applyPlacement,
+  getCategoryLabel,
+  getUncategorizedName,
+  isFlatName,
+} from './uncategorized.js';
 import { getCollator, getDeclaredIndex, getSign } from './row-order.js';
 import { getSortedSafely } from './sort-errors.js';
 import type { WarPropertySortCategory } from './sort-types.js';
@@ -78,18 +84,6 @@ function getSortedNames(
   return names.sort((a, b) => byPlace(a, b) || collator.compare(a, b) * sign);
 }
 
-/** `sorting.uncategorized` holds that heading at one end. */
-function applyPlacement(
-  { host }: RowOptions,
-  names: string[],
-  fallback: string,
-): string[] {
-  const end = host.sorting?.uncategorized;
-  if (!end || !names.includes(fallback)) return names;
-  const others = names.filter((name) => name !== fallback);
-  return end === 'first' ? [fallback, ...others] : [...others, fallback];
-}
-
 /** The heading of a category: translated when it has a key. */
 function getHeading(
   { host }: RowOptions,
@@ -97,7 +91,7 @@ function getHeading(
   { path, descriptor }: PropertyRow,
 ): string {
   const { categoryKey, category } = descriptor;
-  if (!categoryKey) return name;
+  if (!categoryKey) return getCategoryLabel(name);
   const found = getTranslation(host, categoryKey, path, descriptor);
   return found ?? category ?? formatName(categoryKey);
 }
@@ -141,10 +135,8 @@ export function getGroupedRows(
   term: string,
   top: readonly PropertyRow[],
 ): GridRow[] {
-  const { host, state, text } = options;
-  const fallback =
-    host.defaultCategory ||
-    (getHostDescriptors(host).keys ? 'Misc' : text('propertyGridOther'));
+  const { host, state } = options;
+  const fallback = getUncategorizedName(options, top);
   const all = getCategoryGroups(
     top.map((row) => [row]),
     fallback,
@@ -158,6 +150,7 @@ export function getGroupedRows(
   );
   const heads = new Map(top.map((row) => [row.id, row]));
   return names.flatMap((name): GridRow[] => {
+    if (isFlatName(options, name, fallback)) return byName.get(name)!.flat();
     const id = `category:${name}`;
     const expanded = Boolean(term) || options.all || !state.closed.has(id);
     const members = getCategoryMembers(options, name, byName.get(name)!, heads);

@@ -137,7 +137,7 @@ describe('war-property-grid descriptors', () => {
       'Identity',
       'Full name',
       'Role',
-      'Other',
+      'Misc',
       'Id',
       'Age',
     ]);

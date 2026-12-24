@@ -109,6 +109,7 @@ function updateCategoryMode(host: WarPropertyGrid): void {
 export async function applySortMode(
   { host }: GridContext,
   name: WarPropertySortModeName,
+  source: Source = 'api',
 ): Promise<boolean> {
   if (!Object.hasOwn(MODES, name)) {
     if (isDevMode())
@@ -120,7 +121,7 @@ export async function applySortMode(
     if (name === 'categorized') updateCategoryMode(host);
     return true;
   }
-  if (!emitSortModeChanging(host, name, 'api')) return false;
+  if (!emitSortModeChanging(host, name, source)) return false;
   updateLayout(host, name);
   await host.updateComplete;
   return true;

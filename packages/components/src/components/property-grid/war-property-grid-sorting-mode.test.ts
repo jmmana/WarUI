@@ -54,7 +54,7 @@ describe('war-property-grid sort mode', () => {
     const grid = await createGrid({ value, descriptors: grouped });
     await grid.setSortMode('categorized');
     expect(grid.getSortMode()).toBe('categorized');
-    expect(getHeadings(grid)).toEqual(['Content', 'Layout', 'Other']);
+    expect(getHeadings(grid)).toEqual(['Content', 'Layout', 'Misc']);
     expect(getLabels(grid).filter((l) => l !== 'Width')).toEqual(
       expect.arrayContaining(['Text', 'Color']),
     );

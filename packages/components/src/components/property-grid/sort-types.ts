@@ -41,6 +41,8 @@ export interface WarPropertyCategorySorting {
 }
 
 export interface WarPropertySorting {
+  /** One toolbar button for each, in this order, in place of the view one. */
+  readonly toolbarModes?: readonly WarPropertySortModeName[];
   /** Categories sorted their own way, by name. */
   readonly categories?: Readonly<
     Record<string, WarPropertyCategorySorting | undefined>
@@ -59,8 +61,11 @@ export interface WarPropertySorting {
   readonly categoryMode?: 'alphabetical' | 'firstAppearance';
   /** Where rows without `order` go, or stay as declared. Default `end`. */
   readonly unorderedPlacement?: 'end' | 'start' | 'byDeclaration';
-  /** Holds the uncategorised heading first or last under any category sort. */
-  readonly uncategorized?: 'first' | 'last';
+  /**
+   * Where the properties without a category go under any category sort;
+   * `flat` shows them without a heading. Default `last`.
+   */
+  readonly uncategorized?: 'first' | 'last' | 'flatTop' | 'flatBottom';
   /** Locale of the comparison; by default the one of the grid. */
   readonly locale?: string;
   /** Options of `Intl.Collator`; `numeric` is on unless set to false. */

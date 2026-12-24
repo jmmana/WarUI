@@ -8,6 +8,11 @@ export const toolbarStyles = css`
     padding: var(--war-space-2, 0.5rem);
     border-block-end: 1px solid var(--war-color-border);
   }
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--war-space-1, 0.25rem);
+  }
   [part='search'] {
     flex: 1 1 8rem;
     min-inline-size: 0;
