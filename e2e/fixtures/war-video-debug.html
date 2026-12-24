@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Video debug overlay</title>
+  </head>
+  <body style="margin: 0">
+    <war-video-player
+      id="seen"
+      preload="none"
+      persist-controls
+      style="inline-size: 320px"
+    ></war-video-player>
+    <div style="block-size: 2000px"></div>
+    <war-video-player id="below" preload="none"></war-video-player>
+    <script type="module">
+      import '/packages/components/src/components/video-player/war-video-player.ts';
+      import * as overlay from '/packages/components/src/components/video-player/debug-overlay.ts';
+      for (const player of document.querySelectorAll('war-video-player')) {
+        await player.updateComplete;
+        overlay.toggleDebugOverlay(player, true, { position: 'bottom-left' });
+      }
+      window.overlay = overlay;
+    </script>
+  </body>
+</html>
