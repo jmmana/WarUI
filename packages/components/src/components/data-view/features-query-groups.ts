@@ -2,7 +2,7 @@ import type { fuzzyMatch } from './fuzzy.js';
 import type { builtInOperators, evaluateExpression, validateFilterExpression } from './expression.js';
 import type { isFacetActive, matchesFacet, renderFacetPanel } from './facets.js';
 import type { localPresetStorage, scopedState } from './presets.js';
-import type { parseQueryState, serializeQueryState } from './querystate.js';
+import type { parseQueryState, serializeQueryState, setQueryUrl } from './querystate.js';
 import type { flattenGroups, groupTreeFor, listGroups } from './grouping.js';
 import type { computeGroupTree, emitGroups, getGroups, getLocalGroups, setGroups, toggleLocalGroup } from './groupquery.js';
 import type { applyPreset, applyPresetRename, closePreset, isPresetModified, loadPresets, loadPresetsAdapter, setPreset } from './presetops.js';
@@ -95,6 +95,7 @@ export interface WarDataViewQueryGroupFeatures {
   scopedState?: typeof scopedState;
   parseQueryState?: typeof parseQueryState;
   serializeQueryState?: typeof serializeQueryState;
+  setQueryUrl?: typeof setQueryUrl;
   sanitizeDataViewHtml?: typeof sanitizeDataViewHtml;
   groupTreeFor?: typeof groupTreeFor;
   computeGroupTree?: typeof computeGroupTree;

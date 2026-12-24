@@ -62,5 +62,30 @@ export function parseQueryState(
   }
 }
 
+/** Writes the query state into the address bar, keeping the parameters of others. */
+export function setQueryUrl(
+  sync: { mode?: string; paramPrefix?: string },
+  state: WarDataViewQueryState,
+): void {
+  const prefix = sync.paramPrefix ?? 'dv.';
+  const params = new URLSearchParams(location.search);
+  for (const key of [...params.keys()])
+    if (key.startsWith(prefix)) params.delete(key);
+  const hasState =
+    state.sort.length ||
+    state.search ||
+    state.scope ||
+    Object.keys(state.facets).length ||
+    state.expression;
+  const query = hasState
+    ? [params.toString(), serializeQueryState(state, prefix)]
+        .filter(Boolean)
+        .join('&')
+    : params.toString();
+  const url = `${location.pathname}${query ? `?${query}` : ''}${location.hash}`;
+  if (sync.mode === 'replace') history.replaceState(null, '', url);
+  else history.pushState(null, '', url);
+}
+
 import { registerDataViewFeatures } from './features.js';
-registerDataViewFeatures({ parseQueryState, serializeQueryState });
+registerDataViewFeatures({ parseQueryState, serializeQueryState, setQueryUrl });

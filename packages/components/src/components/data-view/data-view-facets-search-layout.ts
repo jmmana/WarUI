@@ -13,33 +13,19 @@ import type {
   WarDataViewLayout,
 } from './types.js';
 import { nothing, html } from 'lit';
+import { loadFeature } from '../../base/features.js';
 
 /** Executes queryStateChanged for WarDataView. */
-export function queryStateChanged(host: DataViewHost): void {
+function handleQueryStateChange(host: DataViewHost): void {
   const state = host.getQueryState();
   host.onQueryStateChange?.(state);
   host.emit('query-state-change', state);
   const sync = host.urlSync;
-  if (sync?.enabled === false || !sync || typeof history === 'undefined')
-    return;
-  const prefix = sync.paramPrefix ?? 'dv.';
-  const params = new URLSearchParams(location.search);
-  for (const key of [...params.keys()])
-    if (key.startsWith(prefix)) params.delete(key);
-  const hasState =
-    state.sort.length ||
-    state.search ||
-    state.scope ||
-    Object.keys(state.facets).length ||
-    state.expression;
-  const query = hasState
-    ? [params.toString(), F.serializeQueryState?.(state, prefix) ?? '']
-        .filter(Boolean)
-        .join('&')
-    : params.toString();
-  const url = `${location.pathname}${query ? `?${query}` : ''}${location.hash}`;
-  if (sync.mode === 'replace') history.replaceState(null, '', url);
-  else history.pushState(null, '', url);
+  if (!sync || sync.enabled === false || typeof history === 'undefined') return;
+  // The URL is written by the query code: now, or when it arrives.
+  const write = (): void => F.setQueryUrl?.(sync, state);
+  if (F.setQueryUrl) write();
+  else void loadFeature(host, 'query').then(write);
 }
 /** Executes getFilters for WarDataView. */
 export function getFilters(
@@ -281,3 +267,5 @@ export function setLayout(
   host.emit('layout-change', detail);
   return true;
 }
+
+export { handleQueryStateChange as queryStateChanged };

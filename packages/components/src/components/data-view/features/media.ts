@@ -1,9 +1,50 @@
 import type { WarDataView } from "../war-data-view.js";
-import { html, nothing } from 'lit';
+import { css, html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import type { WarDataViewTemplateResult } from '../types.js';
 import type { WarDataViewItem } from '../types.js';
 import type { DataViewHost } from '../data-view-host.js';
+
+/** The media box of an item; only this feature draws it. */
+export const styles = css`
+  .media {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    background: var(
+      --war-data-view-media-placeholder,
+      var(--war-color-surface-muted)
+    );
+    aspect-ratio: var(--war-data-view-media-ratio, auto);
+  }
+  .media img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: var(--war-data-view-media-fit, cover);
+    object-position: var(--war-data-view-media-position, 50% 50%);
+  }
+  .media[data-state='loaded'] [part='placeholder'],
+  .media:not([data-state='error']) [part='fallback'] {
+    display: none;
+  }
+  .media [part='placeholder'],
+  .media [part='fallback'] {
+    position: absolute;
+    inset: 0;
+  }
+  .media img {
+    transition: opacity 200ms ease;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .media img {
+      transition: none;
+    }
+  }
+  .media[data-state='error'] img {
+    visibility: hidden;
+  }
+`;
 
 export function render(host: WarDataView,  item: WarDataViewItem, ): WarDataViewTemplateResult | typeof nothing {
   if (
