@@ -3,27 +3,23 @@ import type { Example } from '../../lib/examples.js';
 import { mountGridDemo } from './_demo/index.js';
 
 const source = `grid.exportData({ format: 'xlsx', xlsx: { sheetName: 'Shipments' } });`;
-const shipments = [
-  {
-    name: 'Medellín',
-    kg: 12.5,
-    arrived: true,
-    date: new Date('2026-11-26T11:30:00Z'),
-  },
-  {
-    name: 'Bogotá',
-    kg: 9.75,
-    arrived: false,
-    date: new Date('2026-11-27T13:00:00Z'),
-  },
-];
+const CITIES = ['Medellín', 'Bogotá', 'Cali', 'Cartagena'];
+const START = Date.UTC(2026, 10, 1, 8);
+/** 10,000 rows: only the visible ones are drawn, the file holds them all. */
+const shipments = Array.from({ length: 10_000 }, (_, index) => ({
+  id: index + 1,
+  name: CITIES[index % CITIES.length]!,
+  kg: ((index % 400) + 1) / 4,
+  arrived: index % 3 !== 0,
+  date: new Date(START + index * 3_600_000),
+}));
 export default {
   featureId: 'GRID-A20-F08',
   title: 'Export a typed Excel workbook',
   description:
-    'Download shipments with real numeric, date, boolean and string cells.',
+    'Download 10,000 shipments as CSV, or as a workbook with typed cells.',
   expectedBehavior:
-    'The workbook contains the selected sheet name and typed cells.',
+    'Both files hold all 10,000 rows; the workbook has the sheet name and typed cells.',
   controls: [],
   api: [
     { kind: 'Property', name: 'xlsx.sheetName', type: 'string' },
@@ -44,7 +40,7 @@ export default {
         rows: shipments,
         batching: 'sync',
         defaultColDef: { sortable: true },
-        getRowId: ({ name }) => name,
+        getRowId: ({ id }) => String(id),
         columns: [
           { id: 'name', field: 'name', header: 'Destination' },
           { id: 'kg', field: 'kg', header: 'Weight (kg)', exportType: weight },
@@ -53,7 +49,9 @@ export default {
             id: 'date',
             field: 'date',
             header: 'Date',
-            valueFormatter: (value) => (value as Date).toISOString(),
+            // A spreadsheet reads this text in the CSV file as a date (UTC).
+            valueFormatter: (value) =>
+              (value as Date).toISOString().slice(0, 19).replace('T', ' '),
           },
         ],
       });
@@ -96,5 +94,14 @@ export default {
       },
       { primary: true },
     );
+    demo.button('Export CSV', () => {
+      const file = demo.grid.exportData({
+        format: 'csv',
+        fileName: 'shipments',
+        // Dates as the column shows them, so spreadsheets read them.
+        valueMode: 'formatted',
+      });
+      state.value = `Downloaded ${file.fileName}`;
+    });
   },
 } satisfies Example;
