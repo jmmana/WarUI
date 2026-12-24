@@ -16,7 +16,6 @@ export type * from './gantt-view-types.js';
 /** `split` shows the table and the timeline; `text` is a plain table of every task. */
 export type WarGanttView = 'split' | 'table' | 'timeline' | 'text';
 
-/** A column of the task table. */
 /** A dependency under the names `source` and `target`, as `links` takes it. */
 export interface WarGanttLink extends Pick<
   GanttDependency,
@@ -28,6 +27,7 @@ export interface WarGanttLink extends Pick<
   target: string;
 }
 
+/** A column of the task table. */
 export interface WarGanttColumn {
   /** `name`, `wbs`, `start`, `end`, `duration`, `progress`, `assignees`, `predecessors`, `slack` or any task field. */
   field: string;

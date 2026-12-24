@@ -131,6 +131,44 @@ describe('war-gantt-chart link selection and removal', () => {
     expect(find(element, '[role="menu"]')).toBeNull();
   });
 
+  it('gives the focus back and closes the menu from outside', async () => {
+    const element = await createChart({ linkContextMenu: true });
+    const root = () => element.shadowRoot!.activeElement?.className;
+    const open = () => press(find(element, '[data-link="ab"]')!, 'contextmenu');
+    open();
+    find(element, '[role="menu"]')!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+    expect(find(element, '[role="menu"]')).toBeNull();
+    expect(root()).toBe('root');
+    open();
+    press(document.body);
+    expect(find(element, '[role="menu"]')).toBeNull();
+    open();
+    const other = document.body.appendChild(document.createElement('button'));
+    other.focus();
+    expect(find(element, '[role="menu"]')).toBeNull();
+    expect(document.activeElement).toBe(other);
+    open();
+    find(element, '[role="menuitem"]')!.click();
+    expect(root()).toBe('root');
+  });
+
+  it('forgets a selected link the application removes', async () => {
+    const gone: string[] = [];
+    const element = await createChart({
+      selectedLinkId: 'later',
+      onLinkDeselect: (link: WarGanttLink) => gone.push(link.id!),
+    });
+    expect(element.selectedLinkId).toBe('later');
+    element.selectLink('ab');
+    await element.updateComplete;
+    element.dependencies = [LINKS[1]!];
+    await element.updateComplete;
+    expect(element.selectedLinkId).toBe('');
+    expect(gone).toEqual(['ab']);
+  });
+
   it('draws connectors only with `linkDrawing`, in sight with `always`', async () => {
     const element = await createChart({ showConnectorHandles: 'always' });
     expect(find(element, '.dot.always')).toBeTruthy();

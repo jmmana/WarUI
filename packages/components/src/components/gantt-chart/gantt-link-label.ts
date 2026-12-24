@@ -1,16 +1,20 @@
 /** The `+3d` written on a connector with a lag or a lead. */
 import { nothing, svg } from 'lit';
+import { setPartMessages } from './gantt-part-messages.js';
 import type { WarGanttDependency } from './gantt-types.js';
 import type { GanttView } from './gantt-view.js';
 
-const UNITS = { hour: 'h', day: 'd', week: 'w' };
+const UNITS = { hour: 'LagHour', day: 'LagDay', week: 'LagWeek' };
+
+setPartMessages();
 
 /** The lag as written: the callback's text, or signed with its unit. */
 function formatLagText(view: GanttView, link: WarGanttDependency): string {
   const lag = Number(link.lag);
   if (view.host.formatLag) return view.host.formatLag(lag, link);
   const sign = lag > 0 ? '+' : '';
-  return `${sign}${view.fmt.number(lag)}${UNITS[link.lagUnit ?? 'day']}`;
+  const unit = view.fmt.text(UNITS[link.lagUnit ?? 'day']);
+  return `${sign}${view.fmt.number(lag)}${unit}`;
 }
 
 /** Beside the longest upright or level stretch in the middle of the line. */

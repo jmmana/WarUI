@@ -65,6 +65,9 @@ export const en = {
     },
   },
   ganttChartDeleteLink: 'Delete link',
+  ganttChartLagHour: 'h',
+  ganttChartLagDay: 'd',
+  ganttChartLagWeek: 'w',
 };
 
 export const es: typeof en = {
@@ -133,4 +136,7 @@ export const es: typeof en = {
     },
   },
   ganttChartDeleteLink: 'Eliminar enlace',
+  ganttChartLagHour: 'h',
+  ganttChartLagDay: 'd',
+  ganttChartLagWeek: 'sem',
 };

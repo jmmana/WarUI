@@ -1,4 +1,6 @@
+import { es } from '@warlockcode/warui-core/i18n/messages/gantt-chart-parts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { registerMessages } from '../../base/messages.js';
 import { setDevMode } from '../../base/dev-warn.js';
 import './war-gantt-chart.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
@@ -155,5 +157,70 @@ describe('war-gantt-chart links', () => {
     const { tasks } = await element.recalculate();
     // Five working days after the Friday of the first week.
     expect(tasks.find((task) => task.id === 'b')!.start).toBe('2027-03-15');
+  });
+
+  it('names each pair of tasks apart, whatever their ids hold', async () => {
+    const tasks = ['1', '1-1'].map((id) => ({ ...TASKS[0]!, id, name: id }));
+    const element = await createChart({
+      tasks,
+      dependencies: [{ from: '1', to: '1-1' }],
+    });
+    const ids = () =>
+      getAll(element, 'path.link').map((path) => path.getAttribute('data-id'));
+    await vi.waitFor(() => expect(ids()).toEqual(['1-1%2D1']));
+    await change(element, { dependencies: [{ from: '1-1', to: '1' }] });
+    expect(ids()).toEqual(['1%2D1-1']);
+    expect(element.removeLink('1-1-1')).toBe(false);
+    expect(element.dependencies).toHaveLength(1);
+  });
+
+  it('warns once and removes nothing by an id two links share', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    setDevMode(true);
+    const element = await createChart({
+      dependencies: [
+        { id: 'k', from: 'a', to: 'b' },
+        { id: 'k', from: 'b', to: 'c' },
+      ],
+    });
+    const ids = () =>
+      getAll(element, 'path.link').map((path) => path.getAttribute('data-id'));
+    await vi.waitFor(() => expect(ids()).toEqual(['a-b', 'b-c']));
+    expect(element.removeLink('k')).toBe(false);
+    expect(element.dependencies).toHaveLength(2);
+    expect(element.removeLink('b-c')).toBe(true);
+    expect(element.dependencies[0]!.from).toBe('a');
+    const shared = warn.mock.calls.filter(([text]) =>
+      String(text).includes('"k"'),
+    );
+    expect(shared).toHaveLength(1);
+    setDevMode(false);
+    warn.mockRestore();
+  });
+
+  it('counts a week of lag again when the working days change', async () => {
+    const element = await createChart({
+      links: [{ source: 'a', target: 'b', lag: 1, lagUnit: 'week' }],
+    });
+    const said = () =>
+      getAll(element, '.lane')
+        .map((lane) => lane.getAttribute('aria-label'))
+        .join();
+    await vi.waitFor(() => expect(said()).toContain('7 days lag'));
+    await change(element, { nonWorkingDays: [0, 6] });
+    expect(said()).toContain('5 days lag');
+    await change(element, { nonWorkingDays: [0, 1, 2, 3, 4, 5, 6] });
+    expect(said()).toContain('1 day lag');
+  });
+
+  it('writes the unit of a lag in the language of the chart', async () => {
+    registerMessages('gantt-chart-parts', 'es', es);
+    const element = await createChart({
+      showLagLabels: true,
+      links: [{ source: 'a', target: 'b', lag: 2, lagUnit: 'week' }],
+    });
+    element.lang = 'es';
+    element.requestUpdate();
+    await vi.waitFor(() => expect(getLabels(element)).toEqual(['+2sem']));
   });
 });

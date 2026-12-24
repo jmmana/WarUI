@@ -99,6 +99,25 @@ function handleMenu(host: WarGanttChart, event: MouseEvent): void {
   openLinkMenu(host, event, () => void handleRemoval(host, id));
 }
 
+/** Lets go of a selected link that the application took out of the data. */
+function syncSelection(
+  host: WarGanttChart,
+  seen: { link?: WarGanttDependency | undefined },
+): void {
+  const id = host.selectedLinkId;
+  const link = id ? getLinkById(host, id) : undefined;
+  if (!id || link) {
+    seen.link = link;
+    return;
+  }
+  // An id set before its link arrives is kept for it.
+  const old = seen.link;
+  if (!old || getLinkId(host, old) !== id) return;
+  seen.link = undefined;
+  host.selectedLinkId = '';
+  host.onLinkDeselect?.(formatLink(old));
+}
+
 /** Listens on the chart while there are links. */
 export function createController(host: WarGanttChart): ReactiveController {
   const root = host.renderRoot as ShadowRoot;
@@ -118,5 +137,9 @@ export function createController(host: WarGanttChart): ReactiveController {
   ];
   for (const [name, handle] of listeners)
     root.addEventListener(name, handle as EventListener);
-  return { hostDisconnected: () => closeLinkMenu(host) };
+  const seen: { link?: WarGanttDependency | undefined } = {};
+  return {
+    hostUpdate: () => syncSelection(host, seen),
+    hostDisconnected: () => closeLinkMenu(host),
+  };
 }

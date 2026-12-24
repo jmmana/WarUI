@@ -100,7 +100,10 @@ export class GanttOptionProperties extends GanttProperties {
   declare linkTypes: readonly WarGanttLinkType[];
   /** `false` hides the connectors; the dependencies stay. */
   declare showLinks: boolean;
-  /** Field of a dependency that holds its id. */
+  /**
+   * Field of a dependency that holds its id. Without one the id is `from-to`,
+   * with a `-` inside a task id written `%2D`.
+   */
   declare linkIdField: string;
   /** Writes `+3d` or `-2d` on the connectors with a lag or a lead. */
   declare showLagLabels: boolean;
