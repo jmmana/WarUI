@@ -1,7 +1,21 @@
-/** The box of the shared tooltip, adopted with the code that draws it. */
+/** The tooltip, the crosshair and the focus ring, adopted with the code that draws them. */
 import { css } from 'lit';
 
 const styles = css`
+  .crosshair {
+    stroke: var(--war-linechart-axis-line, var(--war-color-border));
+    stroke-dasharray: 3 3;
+    pointer-events: none;
+  }
+  .focus-marker {
+    stroke-width: 2;
+  }
+  /* This sheet comes last: forced colours keep the stroke of every marker. */
+  @media not (forced-colors: active) {
+    .focus-marker {
+      stroke: var(--war-linechart-focus, var(--war-color-text));
+    }
+  }
   .tooltip {
     position: absolute;
     pointer-events: none;
@@ -40,7 +54,7 @@ const styles = css`
   }
 `;
 
-/** Adds the rules of the tooltip to a chart, once. */
+/** Adds the rules of what the pointer and the keys draw to a chart, once. */
 export function applyTooltipStyles(root: ShadowRoot | null): void {
   const sheet = styles.styleSheet;
   if (sheet && root && !root.adoptedStyleSheets.includes(sheet))

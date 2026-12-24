@@ -74,8 +74,18 @@ describe('LINE-A10 drawing of a window', () => {
       series: [
         {
           yField: 'up',
-          area: { threshold: { value: 50, above: 'var(--war-color-primary)', below: 'var(--war-color-error)' } },
-          threshold: { value: 50, above: 'var(--war-color-primary)', below: 'var(--war-color-error)' },
+          area: {
+            threshold: {
+              value: 50,
+              above: 'var(--war-color-primary)',
+              below: 'var(--war-color-error)',
+            },
+          },
+          threshold: {
+            value: 50,
+            above: 'var(--war-color-primary)',
+            below: 'var(--war-color-error)',
+          },
         },
       ],
       viewport,

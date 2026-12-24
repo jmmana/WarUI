@@ -1,4 +1,5 @@
 /** `war-line-chart` with `orientation: 'horizontal'`: categories run down the side. */
+import { applyTooltipStyles } from './tooltip-styles.js';
 import { html, nothing, svg, type TemplateResult } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import type { ResolvedSeries, XY } from '../line-chart-core-types.js';
@@ -94,6 +95,7 @@ function renderActive(
       ? nothing
       : ui.renderHover(chart, s, xOf(value), y, index);
   });
+  applyTooltipStyles(chart.shadowRoot);
   return svg`<g class="active" aria-hidden="true"><line class="crosshair" visibility=${chart.crosshair?.enabled === false ? 'hidden' : nothing} x1=${left} x2=${left + pw} y1=${y} y2=${y}></line>${dots}</g>`;
 }
 
