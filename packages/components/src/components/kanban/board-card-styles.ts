@@ -4,16 +4,17 @@ import { css } from 'lit';
 export const cardStyles = css`
   .war-kanban-cards {
     display: flex;
-    flex: 1 1 auto;
+    flex: 1 0 auto;
     flex-direction: column;
     gap: var(--war-kanban-card-gap, var(--_kanban-card-gap));
     min-block-size: var(--_kanban-min-body, 2.75rem);
     margin: 0;
     padding: var(--war-kanban-column-padding, var(--_kanban-padding));
-    overflow-y: auto;
     list-style: none;
   }
   .war-kanban-cards[data-long] {
+    flex-shrink: 1;
+    overflow-y: auto;
     max-block-size: var(--war-kanban-column-max-block-size, 32rem);
     overflow-anchor: none;
   }

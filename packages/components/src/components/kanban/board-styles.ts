@@ -34,8 +34,7 @@ const layoutStyles = css`
     flex-direction: column;
     position: relative;
     min-inline-size: 0;
-    min-block-size: 0;
-    border: 1px solid var(--war-color-border-subtle);
+    min-block-size: max-content;
     border-radius: 0.75rem;
     background: var(
       --war-kanban-column-background,
@@ -47,8 +46,21 @@ const layoutStyles = css`
     );
     overflow-wrap: anywhere;
   }
-  .war-kanban-column[data-over-limit] {
+  /* The boundary takes no layout space, so the column weights stay exact. */
+  .war-kanban-column::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--war-color-border-subtle);
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .war-kanban-column[data-over-limit]::after {
     border-color: var(--war-color-danger);
+  }
+  /* A list that scrolls on its own lets its column shrink to the board. */
+  .war-kanban-column:has(> .war-kanban-cards[data-long]) {
+    min-block-size: 0;
   }
   .war-kanban-column[data-over-limit] .war-kanban-count {
     background: var(--war-color-danger);

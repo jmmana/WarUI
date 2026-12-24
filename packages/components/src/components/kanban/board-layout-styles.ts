@@ -41,7 +41,12 @@ export const layoutOptionStyles = css`
       scrollbar-color: auto;
     }
   }
+  :host([scroll-mode='column']) .war-kanban-column {
+    min-block-size: 0;
+  }
   :host([scroll-mode='column']) .war-kanban-cards {
+    flex-shrink: 1;
+    overflow-y: auto;
     max-block-size: var(--war-kanban-column-max-block-size, 32rem);
   }
   :host([scroll-mode='board']) .war-kanban-shell > .war-kanban {

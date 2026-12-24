@@ -141,6 +141,19 @@ function renderColumnActions(
   >`;
 }
 
+/** Renders the default heading; a shown count is read with the title as one text. */
+function renderHeading(
+  context: ColumnContext,
+  column: KanbanColumn,
+): TemplateResult {
+  if (!isCountInHeading(context, column)) return html`<h2>${column.title}</h2>`;
+  const name = `${column.title}${getColumnName(context, column)}`;
+  return html`<h2>
+    <span class="war-kanban-sr">${name}</span
+    ><span aria-hidden="true">${column.title}</span>
+  </h2>`;
+}
+
 /** Renders the header of a column: collapse button, title, count and actions. */
 function renderColumnHeader(
   context: ColumnContext,
@@ -153,15 +166,11 @@ function renderColumnHeader(
   const title =
     editing?.kind === 'column' && editing.id === column.id
       ? renderTitleInput(column.title, text('kanbanColumnTitle'))
-      : (template ??
-        html`<h2>
-          ${column.title}<span class="war-kanban-sr"
-            >${isCountInHeading(context, column) ? getColumnName(context, column) : ''}</span
-          >
-        </h2>`);
+      : (template ?? renderHeading(context, column));
   return html`<header class="war-kanban-column-header" part="column-header">
     ${host.collapsible ? html`<button type="button" class="war-kanban-icon" data-action="toggle-column" aria-expanded=${String(!collapsed)} aria-label=${text(collapsed ? 'kanbanExpand' : 'kanbanCollapse', { column: column.title })}><span class="war-kanban-chevron" aria-hidden="true">▾</span></button>` : nothing}
-    ${title}${renderCount(context, column, !template && isCountInHeading(context, column))}${collapsed ? nothing : renderColumnActions(context, column)}
+    ${title}
+    ${renderCount(context, column, !template && isCountInHeading(context, column))}${collapsed ? nothing : renderColumnActions(context, column)}
   </header>`;
 }
 
