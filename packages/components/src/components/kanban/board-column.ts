@@ -9,6 +9,8 @@ import { getPositiveNumber } from './kanban-layout.js';
 import { renderTitleInput, type CardContext } from './board-card.js';
 import { getDrawnEmptyId, renderCell } from './board-cell.js';
 import { renderColumnError } from './board-errors.js';
+import { getColumnPin } from './column-actions.js';
+import { renderResizer } from './column-resize.js';
 import type { BoardModel } from './board-model.js';
 import { getBoardUi } from './board-state.js';
 
@@ -35,12 +37,34 @@ function renderColumnTemplate(
   }
 }
 
+/** Renders the app header and footer of one column. */
+function renderColumnTemplates(
+  host: ColumnContext['host'],
+  details: KanbanColumnContext,
+): [TemplateResult | HTMLElement | null, TemplateResult | HTMLElement | null] {
+  const { column } = details;
+  return [
+    renderColumnTemplate(
+      column.headerTemplate ?? host.columnHeaderTemplate,
+      details,
+      'header',
+    ),
+    renderColumnTemplate(
+      column.footerTemplate ?? host.columnFooterTemplate,
+      details,
+      'footer',
+    ),
+  ];
+}
+
 /** Computes the flex and inline-size limits of one column. */
 function resolveColumnSizing(
   { host, defaultWidth }: ColumnContext,
   column: KanbanColumn,
 ): Record<string, string | undefined> {
   const isFluid = host.columnWidthMode === 'fluid';
+  const chosen = host.columnWidths?.[column.id];
+  if (chosen) return { flex: `0 0 ${chosen}px` };
   const override = isFluid ? getPositiveNumber(column.width, 0) : 0;
   const min = getPositiveNumber(
     column.minWidth,
@@ -93,7 +117,14 @@ function renderCount(
 ): TemplateResult | typeof nothing {
   const total = model.totals.get(column.id) ?? 0;
   const shown = model.shown.get(column.id) ?? 0;
-  if (!host.showColumnCount && column.limit === undefined && !model.isFiltered)
+  // A collapsed rail always tells how much it holds.
+  const isRail = host.collapsedColumnIds?.includes(column.id);
+  if (
+    !isRail &&
+    !host.showColumnCount &&
+    column.limit === undefined &&
+    !model.isFiltered
+  )
     return nothing;
   const value = model.isFiltered
     ? text('kanbanMatches', { shown, total })
@@ -117,9 +148,11 @@ function renderColumnActions(
 ): unknown {
   if (host.readOnly) return nothing;
   const values = { column: column.title };
-  if (!host.reorderable && !host.editable) return nothing;
+  const isMovable =
+    host.reorderable && !host.columns.some((item) => getColumnPin(host, item));
+  if (!isMovable && !host.editable) return nothing;
   return html`<span class="war-kanban-column-actions"
-    >${host.reorderable ? html`<button type="button" class="war-kanban-icon war-kanban-handle" data-handle aria-label=${text('kanbanMoveColumn', values)}>⋮⋮</button>` : nothing}${
+    >${isMovable ? html`<button type="button" class="war-kanban-icon war-kanban-handle" data-handle aria-label=${text('kanbanMoveColumn', values)}>⋮⋮</button>` : nothing}${
       host.editable
         ? html`<button
               type="button"
@@ -160,6 +193,7 @@ function renderColumnHeader(
   column: KanbanColumn,
   template: TemplateResult | HTMLElement | null,
   collapsed: boolean,
+  sectionId: string,
 ): TemplateResult {
   const { host, text } = context;
   const editing = getBoardUi(host).editing;
@@ -168,7 +202,7 @@ function renderColumnHeader(
       ? renderTitleInput(column.title, text('kanbanColumnTitle'))
       : (template ?? renderHeading(context, column));
   return html`<header class="war-kanban-column-header" part="column-header">
-    ${host.collapsible ? html`<button type="button" class="war-kanban-icon" data-action="toggle-column" aria-expanded=${String(!collapsed)} aria-label=${text(collapsed ? 'kanbanExpand' : 'kanbanCollapse', { column: column.title })}><span class="war-kanban-chevron" aria-hidden="true">▾</span></button>` : nothing}
+    ${host.collapsible ? html`<button type="button" class="war-kanban-icon" data-action="toggle-column" aria-controls=${sectionId} aria-expanded=${String(!collapsed)} aria-label=${text(collapsed ? 'kanbanExpand' : 'kanbanCollapse', { column: column.title })}><span class="war-kanban-chevron" aria-hidden="true">▾</span></button>` : nothing}
     ${title}
     ${renderCount(context, column, !template && isCountInHeading(context, column))}${collapsed ? nothing : renderColumnActions(context, column)}
   </header>`;
@@ -214,18 +248,11 @@ export function renderColumn(
     cardCount: count,
     isCollapsed: collapsed,
   };
-  const header = renderColumnTemplate(
-    column.headerTemplate ?? host.columnHeaderTemplate,
-    details,
-    'header',
-  );
-  const footer = renderColumnTemplate(
-    column.footerTemplate ?? host.columnFooterTemplate,
-    details,
-    'footer',
-  );
+  const [header, footer] = renderColumnTemplates(host, details);
+  const sectionId = `war-kanban-column-${index}`;
   return html`
     <section
+      id=${lane?.index ? nothing : sectionId}
       class="war-kanban-column"
       part="column"
       role="group"
@@ -234,14 +261,17 @@ export function renderColumn(
       aria-describedby=${(!collapsed && getDrawnEmptyId(context, column, lane?.id)) || nothing}
       tabindex=${index === 0 && !lane?.index ? '0' : '-1'}
       ?data-collapsed=${collapsed}
+      ?data-collapsible=${host.collapsible}
+      data-pinned=${getColumnPin(host, column) ?? nothing}
       ?data-over-limit=${column.limit !== undefined && count > column.limit}
       style=${styleMap(collapsed ? {} : resolveColumnSizing(context, column))}
     >
       <span id=${headingId} hidden
         >${column.title}${getColumnName(context, column)}</span
       >
-      ${lane?.index ? nothing : renderColumnHeader(context, column, header, collapsed)}
+      ${lane?.index ? nothing : renderColumnHeader(context, column, header, collapsed, sectionId)}
       ${collapsed ? nothing : html`${renderCell(context, column, lane?.id)}${lane?.index ? nothing : renderColumnError(context, column)}${renderAddCard(context, column, lane?.id)}`}
+      ${collapsed ? nothing : renderResizer(host, context.text, column)}
       ${footer === null || collapsed ? nothing : html`<footer class="war-kanban-column-footer" part="column-footer">${footer}</footer>`}
     </section>
   `;

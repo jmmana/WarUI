@@ -8,6 +8,7 @@ import type {
 import { getCardAssignees, getStringField } from './board-fields.js';
 import { getBoardUi } from './board-state.js';
 import { resolveTags } from './board-tags.js';
+import { getPinnedOrder } from './column-actions.js';
 
 /** The board as drawn: columns, lanes and the cards of every cell. */
 export interface BoardModel {
@@ -100,7 +101,7 @@ export function createBoardModel(
   host: KanbanHost,
   unassigned = '',
 ): BoardModel {
-  const columns = getUniqueColumns(host.columns);
+  const columns = getPinnedOrder(host, getUniqueColumns(host.columns));
   const matches = createMatcher(host);
   const cells = new Map<string, KanbanCard[]>();
   const totals = new Map<string, number>(

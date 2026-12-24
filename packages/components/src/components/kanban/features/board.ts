@@ -18,6 +18,14 @@ import { renderToolbar } from '../board-toolbar.js';
 
 export { boardStyles as styles } from '../board-styles.js';
 export { getScrollRestore, setScrollSource } from '../board-layout.js';
+export {
+  handleLayoutChange,
+  handleScrollTo,
+  setColumnCollapsed,
+  setColumnPin,
+  setColumnWidth,
+  setLayoutState,
+} from '../column-actions.js';
 
 /** Counts the cards per column for the header and footer templates. */
 function computeBoardContext(model: BoardModel): KanbanBoardContext {

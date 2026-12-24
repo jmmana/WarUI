@@ -15,6 +15,12 @@ export interface KanbanColumn {
   readonly emptyTemplate?: KanbanColumnTemplate;
   /** Scroll position of the column list. */
   readonly scrollTop?: number;
+  /** Starts collapsed. */
+  readonly collapsed?: boolean;
+  /** False takes the resize handle away from this column. */
+  readonly resizable?: boolean;
+  /** Keeps the column at an edge while the others scroll. */
+  readonly pinned?: KanbanPinSide;
 }
 
 export interface KanbanColumnContext {
@@ -113,6 +119,26 @@ export type KanbanEmptyBoardMode = 'noColumns' | 'noCards' | 'any' | 'none';
 export type KanbanEmptyTemplate = (context: {
   readonly reason: 'noColumns' | 'noCards';
 }) => TemplateResult;
+
+export type KanbanPinSide = 'start' | 'end' | 'none';
+
+export interface KanbanScrollToOptions {
+  readonly align?: 'start' | 'center' | 'end';
+  /** Expands the column when it is collapsed. */
+  readonly expand?: boolean;
+  readonly focus?: boolean;
+  readonly behavior?: 'smooth' | 'instant';
+}
+
+/** What `getLayoutState` returns and `setLayoutState` takes. */
+export interface KanbanLayoutState {
+  readonly version: number;
+  readonly widths?: Readonly<Record<string, number>>;
+  readonly collapsed?: readonly string[];
+  readonly pinned?: Readonly<Record<string, KanbanPinSide>>;
+  readonly density?: KanbanDensity | undefined;
+  readonly scrollLeft?: number;
+}
 
 export interface KanbanAssignee {
   readonly name: string;
