@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './war-popover.js';
+import type { WarPopover } from './war-popover.js';
 import '../tooltip/war-tooltip.js';
 import { modalCoreStyles } from '../modal/modal-core-styles.js';
 import { drawerCoreStyles } from '../drawer/drawer-core-styles.js';
@@ -7,6 +8,12 @@ import { popoverPanelStyles } from './popover-panel-styles.js';
 import { getMotionDuration } from '../../functions/popup/get-motion-duration.js';
 
 const text = (styles: unknown) => String(styles).replace(/\s+/g, ' ');
+
+const createPopover = () => document.createElement('war-popover') as WarPopover;
+
+/** The private duration the popover really uses. */
+const getUsedDuration = (popover: WarPopover) =>
+  (popover as unknown as { effectiveDuration(): number }).effectiveDuration();
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -23,8 +30,12 @@ describe('overlay motion', () => {
   });
 
   it('modal and drawer keep their own duration as the fallback of the token', () => {
-    expect(text(modalCoreStyles)).toContain('var(--war-duration-normal, 160ms)');
-    expect(text(drawerCoreStyles)).toContain('var(--war-duration-normal, 220ms)');
+    expect(text(modalCoreStyles)).toContain(
+      'var(--war-duration-normal, 160ms)',
+    );
+    expect(text(drawerCoreStyles)).toContain(
+      'var(--war-duration-normal, 220ms)',
+    );
     expect(text(modalCoreStyles)).toContain('scale(0.95)');
     expect(text(drawerCoreStyles)).toContain('scale(0.95)');
     expect(text(popoverPanelStyles)).toContain('scale(0.95)');
@@ -47,50 +58,56 @@ describe('overlay motion', () => {
     vi.spyOn(view, 'matchMedia').mockImplementation(
       (query) => ({ matches: query.includes('reduce') }) as MediaQueryList,
     );
-    const popover = document.createElement('war-popover');
+    const popover = createPopover();
     document.body.append(popover);
     await popover.updateComplete;
-    expect((popover as unknown as { effectiveDuration(): number }).effectiveDuration()).toBe(0);
+    expect(getUsedDuration(popover)).toBe(0);
   });
 
-  async function openWith(setup: (popover: HTMLElement & { duration: number }) => void) {
-    const popover = document.createElement('war-popover');
+  async function openWith(setup: (popover: WarPopover) => void) {
+    const popover = createPopover();
     popover.style.setProperty('--war-duration-normal', '300ms');
     setup(popover);
     document.body.append(popover);
     popover.open = true;
     await popover.updateComplete;
-    return popover as unknown as typeof popover & { getDuration?: never; effectiveDuration(): number };
+    return popover;
   }
 
   it('popover takes the token when it opens and keeps it while closing', async () => {
     const popover = await openWith(() => {});
-    expect(popover.effectiveDuration()).toBe(300);
+    expect(getUsedDuration(popover)).toBe(300);
     popover.style.setProperty('--war-duration-normal', '900ms');
     popover.open = false;
     await popover.updateComplete;
-    expect(popover.effectiveDuration()).toBe(300);
+    expect(getUsedDuration(popover)).toBe(300);
     popover.open = true;
     await popover.updateComplete;
-    expect(popover.effectiveDuration()).toBe(900);
+    expect(getUsedDuration(popover)).toBe(900);
   });
 
   it('popover keeps an app duration set by property or attribute, even the default 150', async () => {
     for (const value of [90, 150]) {
-      const byProperty = await openWith((popover) => (popover.duration = value));
-      expect(byProperty.effectiveDuration()).toBe(value);
-      const byAttribute = await openWith((popover) => popover.setAttribute('duration', String(value)));
-      expect(byAttribute.effectiveDuration()).toBe(value);
+      const byProperty = await openWith(
+        (popover) => (popover.duration = value),
+      );
+      expect(getUsedDuration(byProperty)).toBe(value);
+      const byAttribute = await openWith((popover) =>
+        popover.setAttribute('duration', String(value)),
+      );
+      expect(getUsedDuration(byAttribute)).toBe(value);
     }
   });
 
   it('popover does not read styles while it mounts closed', async () => {
     const read = vi.spyOn(window, 'getComputedStyle');
-    const popover = document.createElement('war-popover');
+    const popover = createPopover();
     document.body.append(popover);
     await popover.updateComplete;
     expect(popover.duration).toBe(150);
-    expect(read.mock.calls.filter(([element]) => element === popover)).toHaveLength(0);
+    expect(
+      read.mock.calls.filter(([element]) => element === popover),
+    ).toHaveLength(0);
   });
 
   it('tooltip stays without animation by default and animates none under reduced motion', async () => {
@@ -105,7 +122,9 @@ describe('overlay motion', () => {
     document.body.append(tooltip);
     expect(tooltip.animation).toBe('none');
     tooltip.animation = 'slide';
-    await tooltip.show();
+    tooltip.show();
+    await tooltip.updateComplete;
+    await new Promise((done) => setTimeout(done, 20));
     expect(animate).not.toHaveBeenCalled();
     delete (HTMLElement.prototype as { animate?: unknown }).animate;
   });
