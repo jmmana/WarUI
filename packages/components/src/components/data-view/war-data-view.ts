@@ -62,6 +62,10 @@ export class WarDataView extends DataViewRenderBase {
       },
       load: () => import('./features/query.js'),
     },
+    virtualEngine: {
+      props: { virtualization: undefined },
+      load: () => import('./features/virtual-engine.js'),
+    },
     look: { props: [], load: () => import('./features/look.js') },
     state: {
       props: { stateOptions: undefined },

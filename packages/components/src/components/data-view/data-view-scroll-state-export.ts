@@ -88,12 +88,16 @@ export function applyTransaction(
   host: DataViewHost,
   transaction: WarDataViewTransaction,
 ): { added: number; updated: number; removed: number } {
-  return (
-    F.applyTransaction?.(host as never, transaction) ?? {
+  // Before the code is there the change is applied on arrival, and counted as nothing.
+  return applyFeatureCall(
+    host,
+    'virtualEngine',
+    () => F.applyTransaction?.(host as never, transaction),
+    {
       added: 0,
       updated: 0,
       removed: 0,
-    }
+    },
   );
 }
 /** Executes applySelection for WarDataView. */
@@ -103,7 +107,11 @@ export function applySelection(
   event: { ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean } = {},
   source: 'pointer' | 'keyboard' | 'checkbox' | 'api' = 'pointer',
 ): boolean {
-  return applySelectionCall(host, () => F.applySelection?.(host, key, event, source), false);
+  return applySelectionCall(
+    host,
+    () => F.applySelection?.(host, key, event, source),
+    false,
+  );
 }
 /** Executes focusItem for WarDataView. */
 export function focusItem(host: DataViewHost, key: WarDataViewKey): boolean {
@@ -111,10 +119,13 @@ export function focusItem(host: DataViewHost, key: WarDataViewKey): boolean {
 }
 export const getState = /* @__PURE__ */ handleMethod('getState');
 export const setState = /* @__PURE__ */ handleMethod('setState');
-export const clearPersistedState = /* @__PURE__ */ handleMethod('clearPersistedState');
+export const clearPersistedState = /* @__PURE__ */ handleMethod(
+  'clearPersistedState',
+);
 export const exportData = /* @__PURE__ */ handleMethod('exportData');
 export const exportDataAsync = /* @__PURE__ */ handleMethod('exportDataAsync');
-export const getExportRowCount = /* @__PURE__ */ handleMethod('getExportRowCount');
+export const getExportRowCount =
+  /* @__PURE__ */ handleMethod('getExportRowCount');
 export const copySelection = /* @__PURE__ */ handleMethod('copySelection');
 export const getItemLink = /* @__PURE__ */ handleMethod('getItemLink');
 export const revealItem = /* @__PURE__ */ handleMethod('revealItem');

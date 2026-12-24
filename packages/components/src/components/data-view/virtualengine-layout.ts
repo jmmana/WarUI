@@ -1,5 +1,17 @@
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
-import { type WarDataViewGridLayout, type WarDataViewRange, type WarDataViewVirtualization, type WarDataViewEngineWindow, fixedRange, directionalOverscan, gridColumns, stableColumns, gridWindow, navigateGrid, ariaRowAttributes } from './virtualengine-navigation.js';
+import {
+  type WarDataViewGridLayout,
+  type WarDataViewRange,
+  type WarDataViewVirtualization,
+  type WarDataViewEngineWindow,
+  fixedRange,
+  directionalOverscan,
+  gridColumns,
+  stableColumns,
+  gridWindow,
+  navigateGrid,
+  ariaRowAttributes,
+} from './virtualengine-navigation.js';
 
 /** Reports {columns,rowHeight} only when it changed. */
 export function notifyLayout(
@@ -15,7 +27,6 @@ export function notifyLayout(
 
 const lastLayout = new WeakMap<object, string>();
 
-
 export interface WarDataViewColumnWindow {
   /** Absolute indices to render: pinned first, then the visible range. */
   indices: number[];
@@ -25,7 +36,6 @@ export interface WarDataViewColumnWindow {
   start: number;
   end: number;
 }
-
 
 /** Visible column range from cumulative widths; pinned columns always render. */
 export function columnWindow(
@@ -68,7 +78,6 @@ export function columnWindow(
   };
 }
 
-
 /** ARIA column attributes using absolute positions. */
 export const ariaColumnAttributes = (
   index: number,
@@ -77,7 +86,6 @@ export const ariaColumnAttributes = (
   'aria-colindex': String(index + 1),
   'aria-colcount': String(count),
 });
-
 
 /** Reports the visible column range only when it changes. */
 export function notifyColumnRange(
@@ -93,12 +101,11 @@ export function notifyColumnRange(
 
 const lastColumns = new WeakMap<object, string>();
 
-
 interface EngineHost extends HTMLElement {
+  keyboardNavigation?: { enabled?: boolean };
   virtualization?: WarDataViewVirtualization;
   emit(name: string, detail: unknown): void;
 }
-
 
 const pending = new WeakMap<
   object,
@@ -106,7 +113,6 @@ const pending = new WeakMap<
 >();
 
 const lastReported = new WeakMap<object, string>();
-
 
 /** Reports the rendered range at most once per animation frame. */
 export function notifyRange(host: EngineHost, range: WarDataViewRange): void {
@@ -130,27 +136,28 @@ export function notifyRange(host: EngineHost, range: WarDataViewRange): void {
   });
 }
 
-
 const lastRange = new WeakMap<object, WarDataViewRange>();
 
 export const getVisibleRange = (host: object): WarDataViewRange | undefined =>
   lastRange.get(host);
 
-
-function retain<T extends WarDataViewRange>(
+/** The window, widened to hold the focused row when that was asked for. */
+function getRetainedWindow<T extends WarDataViewRange>(
   host: EngineHost,
   window: T,
 ): WarDataViewRange {
-  const keep = host.virtualization?.keepFocusedRendered !== false;
+  // The window is one run of rows, so keeping a far row draws all between: only on request.
+  const keep =
+    host.virtualization?.keepFocusedRendered ??
+    host.keyboardNavigation?.enabled;
   const index = dataViewFeatures.focusedIndexOf?.(host);
   const active = (host.shadowRoot?.activeElement ?? null) !== null;
   if (!keep || index === undefined || !active) return window;
   return dataViewFeatures.retainFocused!(window, index, true);
 }
 
-
 /** Window for the host's rows; called while rendering a virtual list. */
-export function engineWindow(
+export function getEngineWindow(
   host: EngineHost,
   count: number,
   scrollTop: number,
@@ -169,32 +176,37 @@ export function engineWindow(
       options.overscan ?? 5,
     );
     if (sized) {
-      const kept = retain(host, sized);
+      const kept = getRetainedWindow(host, sized);
       Object.assign(sized, kept);
       lastRange.set(host, { start: sized.start, end: sized.end });
       notifyRange(host, { start: sized.start, end: sized.end });
       return { ...sized, total: count };
     }
   }
+  const height =
+    options.itemHeight ??
+    (typeof options.itemSize === 'number' ? options.itemSize : 40);
   const window = fixedRange(
     count,
-    options.itemHeight ?? 40,
+    height,
     scrollTop,
     viewport,
     options.overscan ?? 5,
   );
-  const kept = retain(host, window);
+  const kept = getRetainedWindow(host, window);
   if (kept.start !== window.start || kept.end !== window.end) {
     window.start = kept.start;
     window.end = kept.end;
-    window.before = kept.start * (options.itemHeight ?? 40);
-    window.after = Math.max(0, (count - kept.end) * (options.itemHeight ?? 40));
+    window.before = kept.start * height;
+    window.after = Math.max(0, (count - kept.end) * height);
   }
   lastRange.set(host, { start: window.start, end: window.end });
   notifyRange(host, { start: window.start, end: window.end });
   return window;
 }
 
+/** The published name. */
+export const engineWindow = getEngineWindow;
 
 registerDataViewFeatures({
   directionalOverscan,
