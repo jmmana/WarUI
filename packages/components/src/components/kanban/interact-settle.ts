@@ -1,0 +1,106 @@
+import type { KanbanHost } from './kanban-host.js';
+import type { KanbanCard } from './kanban-types.js';
+import { getBoardUi } from './board-state.js';
+import { getBoardText } from './kanban-text.js';
+import { focusCard } from './interact-focus.js';
+import { getSession, setAnnouncement } from './interact-session.js';
+import type { Change } from './interact-commit.js';
+import type { Entry } from './interact-changes.js';
+
+/** Returns the column title of a card as it is drawn now. */
+function getColumnTitle(host: KanbanHost, card: KanbanCard): string {
+  const id = card[host.columnKeyField];
+  return host.columns.find((column) => column.id === id)?.title ?? String(id);
+}
+
+/** Returns the moved card of a change, the one that went to another column. */
+function getMovedEntry(
+  host: KanbanHost,
+  change: Change,
+): Entry<KanbanCard> | undefined {
+  const field = host.columnKeyField;
+  return change.cards?.find(
+    (entry) =>
+      entry.before &&
+      entry.after &&
+      entry.before.item[field] !== entry.after.item[field],
+  );
+}
+
+/** Puts the records the app answered with in place of the optimistic ones. */
+function applyServerCards(
+  host: KanbanHost,
+  change: Change,
+  results: readonly unknown[],
+): void {
+  for (const value of results.flat()) {
+    const card = value as KanbanCard | null | undefined;
+    const entry = change.cards?.find((item) => item.id === card?.id);
+    if (!card || !entry?.after) continue;
+    const field = host.columnKeyField;
+    const isElsewhere = card[field] !== entry.after.item[field];
+    // Redo must restore what the server kept.
+    Object.assign(entry.after, { item: card });
+    host.cards = host.cards.map((item) => (item.id === card.id ? card : item));
+    if (!isElsewhere) continue;
+    const column = getColumnTitle(host, card);
+    setAnnouncement(
+      host,
+      getBoardText(host)('kanbanServerMoved', { title: card.title, column }),
+    );
+  }
+}
+
+/** Undoes a refused change, says so assertively and keeps focus on the card. */
+function handleRefusal(
+  host: KanbanHost,
+  change: Change,
+  error: unknown,
+  revert: () => void,
+): void {
+  const root = host.renderRoot as ShadowRoot;
+  const focused = (root.activeElement as HTMLElement | null)?.dataset['cardId'];
+  revert();
+  const moved = getMovedEntry(host, change);
+  const card = moved?.before?.item;
+  const message = card
+    ? getBoardText(host)('kanbanMoveFailed', {
+        title: card.title,
+        column: getColumnTitle(host, card),
+      })
+    : getBoardText(host)('kanbanRejected');
+  getSession(host).alert.announce(message);
+  host.emit('change-rejected', { reason: 'rejected' });
+  const restoredState = { cards: host.cards, columns: host.columns };
+  host.emit('change-rollback', { change, error, restoredState });
+  if (focused && change.cards?.some((entry) => entry.id === focused))
+    void focusCard(host, focused);
+}
+
+/** Keeps the changed cards marked until the app answers, then confirms or rolls back. */
+export function handleAppAnswer(
+  host: KanbanHost,
+  change: Change,
+  waits: readonly PromiseLike<unknown>[],
+  revert: () => void,
+): void {
+  if (!waits.length) return;
+  const { pending } = getBoardUi(host);
+  const ids = change.cards?.map((entry) => entry.id) ?? [];
+  ids.forEach((id) => pending.add(id));
+  const settle = (answer: () => void): void => {
+    ids.forEach((id) => pending.delete(id));
+    answer();
+    host.requestUpdate();
+  };
+  void Promise.all(waits).then(
+    (results) =>
+      settle(() =>
+        results.includes(false)
+          ? handleRefusal(host, change, undefined, revert)
+          : applyServerCards(host, change, results),
+      ),
+    (error: unknown) =>
+      settle(() => handleRefusal(host, change, error, revert)),
+  );
+}

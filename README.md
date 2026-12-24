@@ -388,7 +388,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | 🟢 WarWordCloud | Charts & Data Viz | [#2045](https://github.com/jmmana/warui/issues/2045) | 108 | 108 | **100.0 %** |
 | 🟡 WarScheduler | Enterprise Productivity | [#86](https://github.com/jmmana/warui/issues/86) | 787 | 9 | **1.1 %** |
 | ⚪ WarGanttChart | Enterprise Productivity | [#79](https://github.com/jmmana/warui/issues/79) | 791 | 0 | **0.0 %** |
-| 🟡 WarKanbanBoard | Enterprise Productivity | [#83](https://github.com/jmmana/warui/issues/83) | 783 | 9 | **1.1 %** |
+| 🟡 WarKanbanBoard | Enterprise Productivity | [#83](https://github.com/jmmana/warui/issues/83) | 783 | 28 | **3.6 %** |
 | 🟢 WarTimeline | Enterprise Productivity | [#78](https://github.com/jmmana/warui/issues/78) | 132 | 132 | **100.0 %** |
 | 🟢 WarDiagram | Enterprise Productivity | [#84](https://github.com/jmmana/warui/issues/84) | 795 | 795 | **100.0 %** |
 | 🟡 WarWorkflowDesigner | Enterprise Productivity | [#80](https://github.com/jmmana/warui/issues/80) | 735 | 16 | **2.2 %** |

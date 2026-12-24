@@ -26,8 +26,6 @@ public partial class WarKanban : IAsyncDisposable
     [Parameter] public JsonElement? MaxHeight { get; set; }
     [Parameter] public double? ColumnWidth { get; set; }
     [Parameter] public JsonElement? ColumnWidthMode { get; set; }
-    [Parameter] public JsonElement? ColumnMinWidth { get; set; }
-    [Parameter] public JsonElement? ColumnMaxWidth { get; set; }
     [Parameter] public string? BoardAlign { get; set; }
     [Parameter] public JsonElement? ColumnHeaderTemplate { get; set; }
     [Parameter] public JsonElement? ColumnFooterTemplate { get; set; }
@@ -36,12 +34,77 @@ public partial class WarKanban : IAsyncDisposable
     [Parameter] public JsonElement? FooterTemplate { get; set; }
     [Parameter] public bool? ShowHeader { get; set; }
     [Parameter] public bool? ShowFooter { get; set; }
+    [Parameter] public JsonElement? CardTemplate { get; set; }
+    [Parameter] public JsonElement? Reorderable { get; set; }
+    [Parameter] public JsonElement? Editable { get; set; }
+    [Parameter] public JsonElement? SelectionMode { get; set; }
+    [Parameter] public JsonElement? SelectedIds { get; set; }
+    [Parameter] public JsonElement? Collapsible { get; set; }
+    [Parameter] public JsonElement? CollapsedColumnIds { get; set; }
+    [Parameter] public JsonElement? WipMode { get; set; }
+    [Parameter] public string? SwimlaneField { get; set; }
+    [Parameter] public JsonElement? Swimlanes { get; set; }
+    [Parameter] public JsonElement? Searchable { get; set; }
+    [Parameter] public string? SearchText { get; set; }
+    [Parameter] public JsonElement? Filter { get; set; }
+    [Parameter] public JsonElement? ReadOnly { get; set; }
+    [Parameter] public JsonElement? Loading { get; set; }
+    [Parameter] public string? ErrorText { get; set; }
+    [Parameter] public string? EmptyText { get; set; }
+    [Parameter] public string? TagsField { get; set; }
+    [Parameter] public JsonElement? TagVariant { get; set; }
+    [Parameter] public JsonElement? LabelDefinitions { get; set; }
+    [Parameter] public JsonElement? TagTemplate { get; set; }
+    [Parameter] public JsonElement? ToggleModifier { get; set; }
+    [Parameter] public JsonElement? Virtualization { get; set; }
+    [Parameter] public JsonElement? ColumnErrors { get; set; }
+    [Parameter] public JsonElement? ShowErrorDetails { get; set; }
     [Parameter] public bool? HeaderSticky { get; set; }
     [Parameter] public bool? FooterSticky { get; set; }
     [Parameter] public bool? AnnounceFooter { get; set; }
-    [Parameter] public JsonElement? CardTemplate { get; set; }
+    [Parameter] public JsonElement? ColumnMinWidth { get; set; }
+    [Parameter] public JsonElement? ColumnMaxWidth { get; set; }
+    [Parameter] public string? HorizontalScroll { get; set; }
+    [Parameter] public JsonElement? ScrollbarStyle { get; set; }
+    [Parameter] public JsonElement? WheelScrollHorizontal { get; set; }
+    [Parameter] public JsonElement? ScrollMode { get; set; }
+    [Parameter] public JsonElement? StickyColumnHeaders { get; set; }
+    [Parameter] public JsonElement? StickyOffset { get; set; }
+    [Parameter] public JsonElement? Density { get; set; }
+    [Parameter] public JsonElement? EmptyBoardMode { get; set; }
+    [Parameter] public string? EmptyBoardText { get; set; }
+    [Parameter] public JsonElement? EmptyBoardTemplate { get; set; }
+    [Parameter] public string? EmptyColumnText { get; set; }
+    [Parameter] public JsonElement? EmptyColumnTemplate { get; set; }
+    [Parameter] public JsonElement? ColumnMinBodyHeight { get; set; }
+    [Parameter] public double? ScrollLeft { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBoardReady { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLayoutChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCardMove { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCardAdd { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCardEdit { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCardDelete { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCardOpen { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnColumnAdd { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnColumnEdit { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnColumnDelete { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnColumnMove { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnColumnToggle { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnHistoryChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSelectionChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSearchChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnChangeRejected { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRetry { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnChangeRollback { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnScroll { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnColumnScroll { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnDensityChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnVirtualRangeChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCardDragStart { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCardDragOver { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCardDragEnd { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSwimlanesBuilt { get; set; }
 
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -53,9 +116,17 @@ public partial class WarKanban : IAsyncDisposable
         ["show-column-count"] = ShowColumnCount,
         ["show-header"] = ShowHeader,
         ["show-footer"] = ShowFooter,
+        ["swimlane-field"] = SwimlaneField,
+        ["search-text"] = SearchText,
+        ["error-text"] = ErrorText,
+        ["empty-text"] = EmptyText,
+        ["tags-field"] = TagsField,
         ["header-sticky"] = HeaderSticky,
         ["footer-sticky"] = FooterSticky,
         ["announce-footer"] = AnnounceFooter,
+        ["horizontal-scroll"] = HorizontalScroll,
+        ["empty-board-text"] = EmptyBoardText,
+        ["empty-column-text"] = EmptyColumnText,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -68,6 +139,31 @@ public partial class WarKanban : IAsyncDisposable
             {
                 ["war-board-ready"] = nameof(ReceiveOnBoardReady),
                 ["war-layout-change"] = nameof(ReceiveOnLayoutChange),
+                ["war-card-move"] = nameof(ReceiveOnCardMove),
+                ["war-card-add"] = nameof(ReceiveOnCardAdd),
+                ["war-card-edit"] = nameof(ReceiveOnCardEdit),
+                ["war-card-delete"] = nameof(ReceiveOnCardDelete),
+                ["war-card-open"] = nameof(ReceiveOnCardOpen),
+                ["war-column-add"] = nameof(ReceiveOnColumnAdd),
+                ["war-column-edit"] = nameof(ReceiveOnColumnEdit),
+                ["war-column-delete"] = nameof(ReceiveOnColumnDelete),
+                ["war-column-move"] = nameof(ReceiveOnColumnMove),
+                ["war-column-toggle"] = nameof(ReceiveOnColumnToggle),
+                ["war-history-change"] = nameof(ReceiveOnHistoryChange),
+                ["war-selection-change"] = nameof(ReceiveOnSelectionChange),
+                ["war-search-change"] = nameof(ReceiveOnSearchChange),
+                ["war-change-rejected"] = nameof(ReceiveOnChangeRejected),
+                ["war-retry"] = nameof(ReceiveOnRetry),
+                ["war-error"] = nameof(ReceiveOnError),
+                ["war-change-rollback"] = nameof(ReceiveOnChangeRollback),
+                ["war-scroll"] = nameof(ReceiveOnScroll),
+                ["war-column-scroll"] = nameof(ReceiveOnColumnScroll),
+                ["war-density-change"] = nameof(ReceiveOnDensityChange),
+                ["war-virtual-range-change"] = nameof(ReceiveOnVirtualRangeChange),
+                ["war-card-drag-start"] = nameof(ReceiveOnCardDragStart),
+                ["war-card-drag-over"] = nameof(ReceiveOnCardDragOver),
+                ["war-card-drag-end"] = nameof(ReceiveOnCardDragEnd),
+                ["war-swimlanes-built"] = nameof(ReceiveOnSwimlanesBuilt),
             });
         }
 
@@ -83,8 +179,6 @@ public partial class WarKanban : IAsyncDisposable
             ["maxHeight"] = MaxHeight,
             ["columnWidth"] = ColumnWidth,
             ["columnWidthMode"] = ColumnWidthMode,
-            ["columnMinWidth"] = ColumnMinWidth,
-            ["columnMaxWidth"] = ColumnMaxWidth,
             ["boardAlign"] = BoardAlign,
             ["columnHeaderTemplate"] = ColumnHeaderTemplate,
             ["columnFooterTemplate"] = ColumnFooterTemplate,
@@ -93,10 +187,50 @@ public partial class WarKanban : IAsyncDisposable
             ["footerTemplate"] = FooterTemplate,
             ["showHeader"] = ShowHeader,
             ["showFooter"] = ShowFooter,
+            ["cardTemplate"] = CardTemplate,
+            ["reorderable"] = Reorderable,
+            ["editable"] = Editable,
+            ["selectionMode"] = SelectionMode,
+            ["selectedIds"] = SelectedIds,
+            ["collapsible"] = Collapsible,
+            ["collapsedColumnIds"] = CollapsedColumnIds,
+            ["wipMode"] = WipMode,
+            ["swimlaneField"] = SwimlaneField,
+            ["swimlanes"] = Swimlanes,
+            ["searchable"] = Searchable,
+            ["searchText"] = SearchText,
+            ["filter"] = Filter,
+            ["readOnly"] = ReadOnly,
+            ["loading"] = Loading,
+            ["errorText"] = ErrorText,
+            ["emptyText"] = EmptyText,
+            ["tagsField"] = TagsField,
+            ["tagVariant"] = TagVariant,
+            ["labelDefinitions"] = LabelDefinitions,
+            ["tagTemplate"] = TagTemplate,
+            ["toggleModifier"] = ToggleModifier,
+            ["virtualization"] = Virtualization,
+            ["columnErrors"] = ColumnErrors,
+            ["showErrorDetails"] = ShowErrorDetails,
             ["headerSticky"] = HeaderSticky,
             ["footerSticky"] = FooterSticky,
             ["announceFooter"] = AnnounceFooter,
-            ["cardTemplate"] = CardTemplate,
+            ["columnMinWidth"] = ColumnMinWidth,
+            ["columnMaxWidth"] = ColumnMaxWidth,
+            ["horizontalScroll"] = HorizontalScroll,
+            ["scrollbarStyle"] = ScrollbarStyle,
+            ["wheelScrollHorizontal"] = WheelScrollHorizontal,
+            ["scrollMode"] = ScrollMode,
+            ["stickyColumnHeaders"] = StickyColumnHeaders,
+            ["stickyOffset"] = StickyOffset,
+            ["density"] = Density,
+            ["emptyBoardMode"] = EmptyBoardMode,
+            ["emptyBoardText"] = EmptyBoardText,
+            ["emptyBoardTemplate"] = EmptyBoardTemplate,
+            ["emptyColumnText"] = EmptyColumnText,
+            ["emptyColumnTemplate"] = EmptyColumnTemplate,
+            ["columnMinBodyHeight"] = ColumnMinBodyHeight,
+            ["scrollLeft"] = ScrollLeft,
         });
     }
 
@@ -110,6 +244,156 @@ public partial class WarKanban : IAsyncDisposable
     public async Task ReceiveOnLayoutChange(JsonElement detail)
     {
         await OnLayoutChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCardMove(JsonElement detail)
+    {
+        await OnCardMove.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCardAdd(JsonElement detail)
+    {
+        await OnCardAdd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCardEdit(JsonElement detail)
+    {
+        await OnCardEdit.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCardDelete(JsonElement detail)
+    {
+        await OnCardDelete.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCardOpen(JsonElement detail)
+    {
+        await OnCardOpen.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnColumnAdd(JsonElement detail)
+    {
+        await OnColumnAdd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnColumnEdit(JsonElement detail)
+    {
+        await OnColumnEdit.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnColumnDelete(JsonElement detail)
+    {
+        await OnColumnDelete.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnColumnMove(JsonElement detail)
+    {
+        await OnColumnMove.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnColumnToggle(JsonElement detail)
+    {
+        await OnColumnToggle.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnHistoryChange(JsonElement detail)
+    {
+        await OnHistoryChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSelectionChange(JsonElement detail)
+    {
+        await OnSelectionChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSearchChange(JsonElement detail)
+    {
+        await OnSearchChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChangeRejected(JsonElement detail)
+    {
+        await OnChangeRejected.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRetry(JsonElement detail)
+    {
+        await OnRetry.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnError(JsonElement detail)
+    {
+        await OnError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChangeRollback(JsonElement detail)
+    {
+        await OnChangeRollback.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnScroll(JsonElement detail)
+    {
+        await OnScroll.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnColumnScroll(JsonElement detail)
+    {
+        await OnColumnScroll.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDensityChange(JsonElement detail)
+    {
+        await OnDensityChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnVirtualRangeChange(JsonElement detail)
+    {
+        await OnVirtualRangeChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCardDragStart(JsonElement detail)
+    {
+        await OnCardDragStart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCardDragOver(JsonElement detail)
+    {
+        await OnCardDragOver.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCardDragEnd(JsonElement detail)
+    {
+        await OnCardDragEnd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSwimlanesBuilt(JsonElement detail)
+    {
+        await OnSwimlanesBuilt.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

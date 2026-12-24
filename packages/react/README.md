@@ -43,7 +43,7 @@ In React, call these methods on the element ref and await them: `await ref.curre
 
 The full list of members that changed is in the "Upgrading to 2.0" section of the [root README](../../README.md#upgrading-to-20); the rules for contributors are in [CONTRIBUTING.md](../../CONTRIBUTING.md#component-weight-rules).
 
-No React wrapper yet (use the `war-*` tag directly): `war-accordion`, `war-avatar-group`, `war-chip-group`, `war-chip-input`, `war-grid-group-panel`, `war-kanban`.
+No React wrapper yet (use the `war-*` tag directly): `war-accordion`, `war-avatar-group`, `war-chip-group`, `war-chip-input`, `war-grid-group-panel`.
 
 ## Token bridge for Tailwind 4 and shadcn
 

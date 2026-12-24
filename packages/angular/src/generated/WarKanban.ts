@@ -11,10 +11,32 @@ import {
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   KanbanCard,
+  KanbanCardAddDetail,
+  KanbanCardDeleteDetail,
+  KanbanCardEditDetail,
+  KanbanCardFilter,
+  KanbanCardMoveDetail,
+  KanbanCardTemplate,
   KanbanColumn,
+  KanbanColumnChangeDetail,
+  KanbanColumnError,
   KanbanColumnTemplate,
+  KanbanDensity,
+  KanbanEmptyBoardMode,
+  KanbanEmptyTemplate,
   KanbanHeightMode,
+  KanbanHistoryDetail,
+  KanbanLabelDefinition,
+  KanbanScrollMode,
+  KanbanScrollbarStyle,
+  KanbanSelectionMode,
+  KanbanSwimlane,
+  KanbanTagTemplate,
+  KanbanTagVariant,
+  KanbanToggleModifier,
+  KanbanVirtualization,
   KanbanWidthMode,
+  KanbanWipMode,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -27,8 +49,6 @@ type NativeElement = HTMLElement & {
   maxHeight?: number | string | undefined;
   columnWidth?: number;
   columnWidthMode?: KanbanWidthMode;
-  columnMinWidth?: number | undefined;
-  columnMaxWidth?: number | undefined;
   boardAlign?: 'start' | 'center' | 'end';
   columnHeaderTemplate?: KanbanColumnTemplate | undefined;
   columnFooterTemplate?: KanbanColumnTemplate | undefined;
@@ -41,16 +61,50 @@ type NativeElement = HTMLElement & {
     | undefined;
   showHeader?: boolean;
   showFooter?: boolean;
+  cardTemplate?: KanbanCardTemplate | undefined;
+  reorderable?: boolean | undefined;
+  editable?: boolean | undefined;
+  selectionMode?: KanbanSelectionMode | undefined;
+  selectedIds?: readonly string[] | undefined;
+  collapsible?: boolean | undefined;
+  collapsedColumnIds?: readonly string[] | undefined;
+  wipMode?: KanbanWipMode | undefined;
+  swimlaneField?: string | undefined;
+  swimlanes?: readonly KanbanSwimlane[] | undefined;
+  searchable?: boolean | undefined;
+  searchText?: string | undefined;
+  filter?: KanbanCardFilter | undefined;
+  readOnly?: boolean | undefined;
+  loading?: boolean | undefined;
+  errorText?: string | undefined;
+  emptyText?: string | undefined;
+  tagsField?: string | undefined;
+  tagVariant?: KanbanTagVariant | undefined;
+  labelDefinitions?: readonly KanbanLabelDefinition[] | undefined;
+  tagTemplate?: KanbanTagTemplate | undefined;
+  toggleModifier?: KanbanToggleModifier | undefined;
+  virtualization?: KanbanVirtualization | undefined;
+  columnErrors?: Readonly<Record<string, KanbanColumnError>> | undefined;
+  showErrorDetails?: boolean | undefined;
   headerSticky?: boolean;
   footerSticky?: boolean;
   announceFooter?: boolean;
-  cardTemplate?:
-    | ((
-        card: KanbanCard,
-      ) => ReturnType<
-        NonNullable<import('@warlockcode/warui').WarKanban['cardTemplate']>
-      >)
-    | undefined;
+  columnMinWidth?: number | undefined;
+  columnMaxWidth?: number | undefined;
+  horizontalScroll?: 'auto' | 'hidden' | undefined;
+  scrollbarStyle?: KanbanScrollbarStyle | undefined;
+  wheelScrollHorizontal?: boolean | undefined;
+  scrollMode?: KanbanScrollMode | undefined;
+  stickyColumnHeaders?: boolean | undefined;
+  stickyOffset?: number | undefined;
+  density?: KanbanDensity | undefined;
+  emptyBoardMode?: KanbanEmptyBoardMode | undefined;
+  emptyBoardText?: string | undefined;
+  emptyBoardTemplate?: KanbanEmptyTemplate | undefined;
+  emptyColumnText?: string | undefined;
+  emptyColumnTemplate?: KanbanColumnTemplate | undefined;
+  columnMinBodyHeight?: number | undefined;
+  scrollLeft?: number;
 };
 
 @Component({
@@ -63,6 +117,31 @@ type NativeElement = HTMLElement & {
       #control
       (war-board-ready)="handleonBoardReady($event)"
       (war-layout-change)="handleonLayoutChange($event)"
+      (war-card-move)="handleonCardMove($event)"
+      (war-card-add)="handleonCardAdd($event)"
+      (war-card-edit)="handleonCardEdit($event)"
+      (war-card-delete)="handleonCardDelete($event)"
+      (war-card-open)="handleonCardOpen($event)"
+      (war-column-add)="handleonColumnAdd($event)"
+      (war-column-edit)="handleonColumnEdit($event)"
+      (war-column-delete)="handleonColumnDelete($event)"
+      (war-column-move)="handleonColumnMove($event)"
+      (war-column-toggle)="handleonColumnToggle($event)"
+      (war-history-change)="handleonHistoryChange($event)"
+      (war-selection-change)="handleonSelectionChange($event)"
+      (war-search-change)="handleonSearchChange($event)"
+      (war-change-rejected)="handleonChangeRejected($event)"
+      (war-retry)="handleonRetry($event)"
+      (war-error)="handleonError($event)"
+      (war-change-rollback)="handleonChangeRollback($event)"
+      (war-scroll)="handleonScroll($event)"
+      (war-column-scroll)="handleonColumnScroll($event)"
+      (war-density-change)="handleonDensityChange($event)"
+      (war-virtual-range-change)="handleonVirtualRangeChange($event)"
+      (war-card-drag-start)="handleonCardDragStart($event)"
+      (war-card-drag-over)="handleonCardDragOver($event)"
+      (war-card-drag-end)="handleonCardDragEnd($event)"
+      (war-swimlanes-built)="handleonSwimlanesBuilt($event)"
     >
     </war-kanban>
   `,
@@ -77,8 +156,6 @@ export class WarKanban {
   readonly maxHeight = input<number | string | undefined>();
   readonly columnWidth = input<number>();
   readonly columnWidthMode = input<KanbanWidthMode>();
-  readonly columnMinWidth = input<number | undefined>();
-  readonly columnMaxWidth = input<number | undefined>();
   readonly boardAlign = input<'start' | 'center' | 'end'>();
   readonly columnHeaderTemplate = input<KanbanColumnTemplate | undefined>();
   readonly columnFooterTemplate = input<KanbanColumnTemplate | undefined>();
@@ -93,19 +170,81 @@ export class WarKanban {
   >();
   readonly showHeader = input<boolean>();
   readonly showFooter = input<boolean>();
+  readonly cardTemplate = input<KanbanCardTemplate | undefined>();
+  readonly reorderable = input<boolean | undefined>();
+  readonly editable = input<boolean | undefined>();
+  readonly selectionMode = input<KanbanSelectionMode | undefined>();
+  readonly selectedIds = input<readonly string[] | undefined>();
+  readonly collapsible = input<boolean | undefined>();
+  readonly collapsedColumnIds = input<readonly string[] | undefined>();
+  readonly wipMode = input<KanbanWipMode | undefined>();
+  readonly swimlaneField = input<string | undefined>();
+  readonly swimlanes = input<readonly KanbanSwimlane[] | undefined>();
+  readonly searchable = input<boolean | undefined>();
+  readonly searchText = input<string | undefined>();
+  readonly filter = input<KanbanCardFilter | undefined>();
+  readonly readOnly = input<boolean | undefined>();
+  readonly loading = input<boolean | undefined>();
+  readonly errorText = input<string | undefined>();
+  readonly emptyText = input<string | undefined>();
+  readonly tagsField = input<string | undefined>();
+  readonly tagVariant = input<KanbanTagVariant | undefined>();
+  readonly labelDefinitions = input<
+    readonly KanbanLabelDefinition[] | undefined
+  >();
+  readonly tagTemplate = input<KanbanTagTemplate | undefined>();
+  readonly toggleModifier = input<KanbanToggleModifier | undefined>();
+  readonly virtualization = input<KanbanVirtualization | undefined>();
+  readonly columnErrors = input<
+    Readonly<Record<string, KanbanColumnError>> | undefined
+  >();
+  readonly showErrorDetails = input<boolean | undefined>();
   readonly headerSticky = input<boolean>();
   readonly footerSticky = input<boolean>();
   readonly announceFooter = input<boolean>();
-  readonly cardTemplate = input<
-    | ((
-        card: KanbanCard,
-      ) => ReturnType<
-        NonNullable<import('@warlockcode/warui').WarKanban['cardTemplate']>
-      >)
-    | undefined
-  >();
+  readonly columnMinWidth = input<number | undefined>();
+  readonly columnMaxWidth = input<number | undefined>();
+  readonly horizontalScroll = input<'auto' | 'hidden' | undefined>();
+  readonly scrollbarStyle = input<KanbanScrollbarStyle | undefined>();
+  readonly wheelScrollHorizontal = input<boolean | undefined>();
+  readonly scrollMode = input<KanbanScrollMode | undefined>();
+  readonly stickyColumnHeaders = input<boolean | undefined>();
+  readonly stickyOffset = input<number | undefined>();
+  readonly density = input<KanbanDensity | undefined>();
+  readonly emptyBoardMode = input<KanbanEmptyBoardMode | undefined>();
+  readonly emptyBoardText = input<string | undefined>();
+  readonly emptyBoardTemplate = input<KanbanEmptyTemplate | undefined>();
+  readonly emptyColumnText = input<string | undefined>();
+  readonly emptyColumnTemplate = input<KanbanColumnTemplate | undefined>();
+  readonly columnMinBodyHeight = input<number | undefined>();
+  readonly scrollLeft = input<number>();
   readonly boardReady = output<CustomEvent>();
   readonly layoutChange = output<CustomEvent>();
+  readonly cardMove = output<CustomEvent<KanbanCardMoveDetail>>();
+  readonly cardAdd = output<CustomEvent<KanbanCardAddDetail>>();
+  readonly cardEdit = output<CustomEvent<KanbanCardEditDetail>>();
+  readonly cardDelete = output<CustomEvent<KanbanCardDeleteDetail>>();
+  readonly cardOpen = output<CustomEvent>();
+  readonly columnAdd = output<CustomEvent<KanbanColumnChangeDetail>>();
+  readonly columnEdit = output<CustomEvent<KanbanColumnChangeDetail>>();
+  readonly columnDelete = output<CustomEvent<KanbanColumnChangeDetail>>();
+  readonly columnMove = output<CustomEvent<KanbanColumnChangeDetail>>();
+  readonly columnToggle = output<CustomEvent>();
+  readonly historyChange = output<CustomEvent<KanbanHistoryDetail>>();
+  readonly selectionChange = output<CustomEvent>();
+  readonly searchChange = output<CustomEvent>();
+  readonly changeRejected = output<CustomEvent>();
+  readonly retry = output<CustomEvent>();
+  readonly error = output<CustomEvent>();
+  readonly changeRollback = output<CustomEvent>();
+  readonly scroll = output<CustomEvent>();
+  readonly columnScroll = output<CustomEvent>();
+  readonly densityChange = output<CustomEvent>();
+  readonly virtualRangeChange = output<CustomEvent>();
+  readonly cardDragStart = output<CustomEvent>();
+  readonly cardDragOver = output<CustomEvent>();
+  readonly cardDragEnd = output<CustomEvent>();
+  readonly swimlanesBuilt = output<CustomEvent>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -122,8 +261,6 @@ export class WarKanban {
       syncProp(control, 'maxHeight', this.maxHeight());
       syncProp(control, 'columnWidth', this.columnWidth());
       syncProp(control, 'columnWidthMode', this.columnWidthMode());
-      syncProp(control, 'columnMinWidth', this.columnMinWidth());
-      syncProp(control, 'columnMaxWidth', this.columnMaxWidth());
       syncProp(control, 'boardAlign', this.boardAlign());
       syncProp(control, 'columnHeaderTemplate', this.columnHeaderTemplate());
       syncProp(control, 'columnFooterTemplate', this.columnFooterTemplate());
@@ -132,10 +269,50 @@ export class WarKanban {
       syncProp(control, 'footerTemplate', this.footerTemplate());
       syncProp(control, 'showHeader', this.showHeader());
       syncProp(control, 'showFooter', this.showFooter());
+      syncProp(control, 'cardTemplate', this.cardTemplate());
+      syncProp(control, 'reorderable', this.reorderable());
+      syncProp(control, 'editable', this.editable());
+      syncProp(control, 'selectionMode', this.selectionMode());
+      syncProp(control, 'selectedIds', this.selectedIds());
+      syncProp(control, 'collapsible', this.collapsible());
+      syncProp(control, 'collapsedColumnIds', this.collapsedColumnIds());
+      syncProp(control, 'wipMode', this.wipMode());
+      syncProp(control, 'swimlaneField', this.swimlaneField());
+      syncProp(control, 'swimlanes', this.swimlanes());
+      syncProp(control, 'searchable', this.searchable());
+      syncProp(control, 'searchText', this.searchText());
+      syncProp(control, 'filter', this.filter());
+      syncProp(control, 'readOnly', this.readOnly());
+      syncProp(control, 'loading', this.loading());
+      syncProp(control, 'errorText', this.errorText());
+      syncProp(control, 'emptyText', this.emptyText());
+      syncProp(control, 'tagsField', this.tagsField());
+      syncProp(control, 'tagVariant', this.tagVariant());
+      syncProp(control, 'labelDefinitions', this.labelDefinitions());
+      syncProp(control, 'tagTemplate', this.tagTemplate());
+      syncProp(control, 'toggleModifier', this.toggleModifier());
+      syncProp(control, 'virtualization', this.virtualization());
+      syncProp(control, 'columnErrors', this.columnErrors());
+      syncProp(control, 'showErrorDetails', this.showErrorDetails());
       syncProp(control, 'headerSticky', this.headerSticky());
       syncProp(control, 'footerSticky', this.footerSticky());
       syncProp(control, 'announceFooter', this.announceFooter());
-      syncProp(control, 'cardTemplate', this.cardTemplate());
+      syncProp(control, 'columnMinWidth', this.columnMinWidth());
+      syncProp(control, 'columnMaxWidth', this.columnMaxWidth());
+      syncProp(control, 'horizontalScroll', this.horizontalScroll());
+      syncProp(control, 'scrollbarStyle', this.scrollbarStyle());
+      syncProp(control, 'wheelScrollHorizontal', this.wheelScrollHorizontal());
+      syncProp(control, 'scrollMode', this.scrollMode());
+      syncProp(control, 'stickyColumnHeaders', this.stickyColumnHeaders());
+      syncProp(control, 'stickyOffset', this.stickyOffset());
+      syncProp(control, 'density', this.density());
+      syncProp(control, 'emptyBoardMode', this.emptyBoardMode());
+      syncProp(control, 'emptyBoardText', this.emptyBoardText());
+      syncProp(control, 'emptyBoardTemplate', this.emptyBoardTemplate());
+      syncProp(control, 'emptyColumnText', this.emptyColumnText());
+      syncProp(control, 'emptyColumnTemplate', this.emptyColumnTemplate());
+      syncProp(control, 'columnMinBodyHeight', this.columnMinBodyHeight());
+      syncProp(control, 'scrollLeft', this.scrollLeft());
     });
   }
 
@@ -149,5 +326,155 @@ export class WarKanban {
     const customEvent = event as CustomEvent;
 
     this.layoutChange.emit(customEvent);
+  }
+
+  protected handleonCardMove(event: Event): void {
+    const customEvent = event as CustomEvent<KanbanCardMoveDetail>;
+
+    this.cardMove.emit(customEvent);
+  }
+
+  protected handleonCardAdd(event: Event): void {
+    const customEvent = event as CustomEvent<KanbanCardAddDetail>;
+
+    this.cardAdd.emit(customEvent);
+  }
+
+  protected handleonCardEdit(event: Event): void {
+    const customEvent = event as CustomEvent<KanbanCardEditDetail>;
+
+    this.cardEdit.emit(customEvent);
+  }
+
+  protected handleonCardDelete(event: Event): void {
+    const customEvent = event as CustomEvent<KanbanCardDeleteDetail>;
+
+    this.cardDelete.emit(customEvent);
+  }
+
+  protected handleonCardOpen(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.cardOpen.emit(customEvent);
+  }
+
+  protected handleonColumnAdd(event: Event): void {
+    const customEvent = event as CustomEvent<KanbanColumnChangeDetail>;
+
+    this.columnAdd.emit(customEvent);
+  }
+
+  protected handleonColumnEdit(event: Event): void {
+    const customEvent = event as CustomEvent<KanbanColumnChangeDetail>;
+
+    this.columnEdit.emit(customEvent);
+  }
+
+  protected handleonColumnDelete(event: Event): void {
+    const customEvent = event as CustomEvent<KanbanColumnChangeDetail>;
+
+    this.columnDelete.emit(customEvent);
+  }
+
+  protected handleonColumnMove(event: Event): void {
+    const customEvent = event as CustomEvent<KanbanColumnChangeDetail>;
+
+    this.columnMove.emit(customEvent);
+  }
+
+  protected handleonColumnToggle(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.columnToggle.emit(customEvent);
+  }
+
+  protected handleonHistoryChange(event: Event): void {
+    const customEvent = event as CustomEvent<KanbanHistoryDetail>;
+
+    this.historyChange.emit(customEvent);
+  }
+
+  protected handleonSelectionChange(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.selectionChange.emit(customEvent);
+  }
+
+  protected handleonSearchChange(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.searchChange.emit(customEvent);
+  }
+
+  protected handleonChangeRejected(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.changeRejected.emit(customEvent);
+  }
+
+  protected handleonRetry(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.retry.emit(customEvent);
+  }
+
+  protected handleonError(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.error.emit(customEvent);
+  }
+
+  protected handleonChangeRollback(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.changeRollback.emit(customEvent);
+  }
+
+  protected handleonScroll(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.scroll.emit(customEvent);
+  }
+
+  protected handleonColumnScroll(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.columnScroll.emit(customEvent);
+  }
+
+  protected handleonDensityChange(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.densityChange.emit(customEvent);
+  }
+
+  protected handleonVirtualRangeChange(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.virtualRangeChange.emit(customEvent);
+  }
+
+  protected handleonCardDragStart(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.cardDragStart.emit(customEvent);
+  }
+
+  protected handleonCardDragOver(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.cardDragOver.emit(customEvent);
+  }
+
+  protected handleonCardDragEnd(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.cardDragEnd.emit(customEvent);
+  }
+
+  protected handleonSwimlanesBuilt(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.swimlanesBuilt.emit(customEvent);
   }
 }

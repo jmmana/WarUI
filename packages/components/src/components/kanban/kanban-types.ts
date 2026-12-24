@@ -9,6 +9,12 @@ export interface KanbanColumn {
   readonly maxWidth?: number;
   readonly headerTemplate?: KanbanColumnTemplate;
   readonly footerTemplate?: KanbanColumnTemplate;
+  /** Work-in-progress limit; `wipMode` says whether it warns or blocks. */
+  readonly limit?: number;
+  /** Placeholder of this column when it has no cards. */
+  readonly emptyTemplate?: KanbanColumnTemplate;
+  /** Scroll position of the column list. */
+  readonly scrollTop?: number;
 }
 
 export interface KanbanColumnContext {
@@ -41,3 +47,135 @@ export type BoardTemplate = (
 export type KanbanHeightMode = 'auto' | 'fixed' | 'fill-parent';
 
 export type KanbanWidthMode = 'fixed' | 'fluid';
+
+/** Optional card fields the default card draws; extra fields are kept as they are. */
+export interface KanbanCardDetails {
+  readonly labels?: readonly (string | KanbanLabel)[];
+  readonly assignees?: readonly (string | KanbanAssignee)[];
+  /** ISO date such as `2026-03-31`. */
+  readonly dueDate?: string;
+  /** Percentage from 0 to 100. */
+  readonly progress?: number;
+  /** A finished card is never drawn as overdue. */
+  readonly completed?: boolean;
+}
+
+export interface KanbanLabel {
+  readonly text: string;
+  /** Any CSS colour, drawn as a stripe beside the text. */
+  readonly color?: string;
+}
+
+/** One entry of the shared tag dictionary. */
+export interface KanbanLabelDefinition {
+  readonly id: string;
+  readonly text?: string;
+  readonly color?: string;
+}
+
+export type KanbanTagVariant = 'filled' | 'outline' | 'dot';
+
+/** Draws the content of one tag chip. */
+export type KanbanTagTemplate = (tag: KanbanLabel) => TemplateResult;
+
+/** Key held to toggle one card; `none` makes a plain click toggle. */
+export type KanbanToggleModifier = 'auto' | 'meta' | 'ctrl' | 'none';
+
+export interface KanbanVirtualization {
+  readonly cards?: {
+    readonly enabled?: boolean;
+    /** Height in pixels assumed for a card not yet measured (80). */
+    readonly estimatedCardHeight?: number;
+  };
+}
+
+/** Why a column could not be loaded. */
+export interface KanbanColumnError {
+  readonly message?: string;
+  /** Such as `load` or `page` (`load`). */
+  readonly phase?: string;
+  readonly status?: number;
+  readonly retryable?: boolean;
+  readonly cause?: unknown;
+  /** Returned unchanged by `war-retry`, to repeat the same request. */
+  readonly query?: unknown;
+}
+
+export type KanbanScrollMode = 'column' | 'board';
+
+export type KanbanScrollbarStyle = 'native' | 'thin' | 'hover';
+
+export type KanbanDensity = 'compact' | 'comfortable' | 'spacious';
+
+/** When the whole board shows its empty state (`noColumns`). */
+export type KanbanEmptyBoardMode = 'noColumns' | 'noCards' | 'any' | 'none';
+
+export type KanbanEmptyTemplate = (context: {
+  readonly reason: 'noColumns' | 'noCards';
+}) => TemplateResult;
+
+export interface KanbanAssignee {
+  readonly name: string;
+  readonly src?: string;
+}
+
+export interface KanbanSwimlane {
+  readonly id: string;
+  readonly title: string;
+}
+
+export type KanbanSelectionMode = 'none' | 'multiple';
+
+export type KanbanWipMode = 'warn' | 'block';
+
+/** Draws the content of a card in place of the default anatomy. */
+export type KanbanCardTemplate = (card: KanbanCard) => TemplateResult;
+
+export type KanbanCardFilter = (card: KanbanCard) => boolean;
+
+/** Lets a listener accept a change later: a rejected or `false` result rolls it back. */
+export interface KanbanAsyncDetail {
+  waitUntil(result: PromiseLike<unknown>): void;
+}
+
+/** Detail of `war-card-move`. */
+export interface KanbanCardMoveDetail extends KanbanAsyncDetail {
+  readonly cardIds: readonly string[];
+  readonly fromColumnId: string;
+  readonly toColumnId: string;
+  readonly toLaneId?: string;
+  /** Position of the first moved card among all cards of the destination column, over every lane. */
+  readonly index: number;
+}
+
+/** Detail of `war-card-add`; the listener may replace `card` to set its own id. */
+export interface KanbanCardAddDetail extends KanbanAsyncDetail {
+  card: KanbanCard;
+  readonly columnId: string;
+  /** Where the card was created from. */
+  readonly source: 'quickAdd';
+}
+
+/** Detail of `war-card-edit`. */
+export interface KanbanCardEditDetail extends KanbanAsyncDetail {
+  readonly card: KanbanCard;
+  readonly previous: KanbanCard;
+}
+
+/** Detail of `war-card-delete`. */
+export interface KanbanCardDeleteDetail extends KanbanAsyncDetail {
+  readonly cards: readonly KanbanCard[];
+}
+
+/** Detail of `war-column-add`, `-edit`, `-move` and `-delete`; `war-column-add` may replace `column`. */
+export interface KanbanColumnChangeDetail extends KanbanAsyncDetail {
+  column: KanbanColumn;
+  readonly index: number;
+}
+
+/** Detail of `war-history-change` (undo and redo). */
+export interface KanbanHistoryDetail extends KanbanAsyncDetail {
+  readonly action: 'undo' | 'redo';
+  readonly cards: readonly KanbanCard[];
+  readonly columns: readonly KanbanColumn[];
+}

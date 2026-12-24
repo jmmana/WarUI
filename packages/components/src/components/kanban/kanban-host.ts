@@ -4,6 +4,11 @@ import type { WarKanban } from './war-kanban.js';
 export interface KanbanInternals {
   scrollable: boolean;
   renderFeature: (name: string, ...args: unknown[]) => unknown;
+  emit: (
+    name: string,
+    detail: unknown,
+    options?: { cancelable?: boolean },
+  ) => boolean;
   readonly direction: 'ltr' | 'rtl';
 }
 

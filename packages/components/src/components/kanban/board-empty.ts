@@ -1,0 +1,60 @@
+import { html, nothing, type TemplateResult } from 'lit';
+import type { ColumnContext } from './board-column.js';
+import type { KanbanHost } from './kanban-host.js';
+import type { KanbanText } from './kanban-text.js';
+import type { KanbanColumn } from './kanban-types.js';
+
+/** Returns why the whole board shows its empty state, or undefined when it does not. */
+export function getEmptyReason(
+  host: KanbanHost,
+  columnCount: number,
+): 'noColumns' | 'noCards' | undefined {
+  const mode = host.emptyBoardMode ?? 'noColumns';
+  if (!columnCount)
+    return mode === 'noCards' || mode === 'none' ? undefined : 'noColumns';
+  if (host.cards.length || (mode !== 'noCards' && mode !== 'any'))
+    return undefined;
+  return 'noCards';
+}
+
+/** Renders the empty state of the board, with the app template or the default text. */
+export function renderEmptyBoard(
+  host: KanbanHost,
+  text: KanbanText,
+  reason: 'noColumns' | 'noCards',
+  action: unknown,
+): TemplateResult {
+  const fallback = text(
+    reason === 'noColumns' ? 'kanbanNoColumns' : 'kanbanNoCards',
+  );
+  return html`<div class="war-kanban-state" role="status">
+    ${host.emptyBoardTemplate?.({ reason }) ?? html`<p>${host.emptyBoardText || host.emptyText || fallback}</p>`}
+    ${action}
+  </div>`;
+}
+
+/** Renders the placeholder of a column without cards, when the board asks for one. */
+export function renderEmptyColumn(
+  { host, text, model }: ColumnContext,
+  column: KanbanColumn,
+  id: string,
+): TemplateResult | typeof nothing {
+  const template = column.emptyTemplate ?? host.emptyColumnTemplate;
+  const isWanted = Boolean(
+    template ||
+    host.emptyColumnText ||
+    host.reorderable ||
+    host.editable ||
+    model.isFiltered,
+  );
+  if (!isWanted) return nothing;
+  const custom = model.isFiltered
+    ? undefined
+    : template?.({ column, cardCount: 0, isCollapsed: false });
+  const fallback = model.isFiltered
+    ? text('kanbanNoMatches')
+    : host.emptyColumnText || text('kanbanNoCards');
+  return html`<li class="war-kanban-none" role="presentation" id=${id}>
+    ${custom ?? fallback}
+  </li>`;
+}
