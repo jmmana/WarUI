@@ -284,6 +284,10 @@ type NativeElement = HTMLElement & {
   searchDebounceMs?: number;
   searchMinLength?: number;
   searchOnEnter?: boolean;
+  testIds?: 'on' | 'off' | undefined;
+  testIdPrefix?: string | undefined;
+  testMode?: boolean | undefined;
+  onSettled?: (detail: { error: boolean }) => void | undefined;
   maxSortLevels?: number;
   showSortDirection?: boolean;
   sortMenuOpen?: boolean;
@@ -649,6 +653,11 @@ export class WarDataView {
   readonly searchDebounceMs = input<number>();
   readonly searchMinLength = input<number>();
   readonly searchOnEnter = input<boolean>();
+  readonly testIds = input<'on' | 'off' | undefined>();
+  readonly testIdPrefix = input<string | undefined>();
+  readonly testMode = input<boolean | undefined>();
+  readonly onSettled =
+    input<(detail: { error: boolean }) => void | undefined>();
   readonly maxSortLevels = input<number>();
   readonly showSortDirection = input<boolean>();
   readonly sortMenuOpen = input<boolean>();
@@ -991,6 +1000,10 @@ export class WarDataView {
       syncProp(control, 'searchDebounceMs', this.searchDebounceMs());
       syncProp(control, 'searchMinLength', this.searchMinLength());
       syncProp(control, 'searchOnEnter', this.searchOnEnter());
+      syncProp(control, 'testIds', this.testIds());
+      syncProp(control, 'testIdPrefix', this.testIdPrefix());
+      syncProp(control, 'testMode', this.testMode());
+      syncProp(control, 'onSettled', this.onSettled());
       syncProp(control, 'maxSortLevels', this.maxSortLevels());
       syncProp(control, 'showSortDirection', this.showSortDirection());
       syncProp(control, 'sortMenuOpen', this.sortMenuOpen());

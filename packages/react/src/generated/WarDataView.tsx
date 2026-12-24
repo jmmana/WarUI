@@ -286,6 +286,10 @@ type NativeElement = HTMLElement & {
   searchDebounceMs?: number;
   searchMinLength?: number;
   searchOnEnter?: boolean;
+  testIds?: 'on' | 'off' | undefined;
+  testIdPrefix?: string | undefined;
+  testMode?: boolean | undefined;
+  onSettled?: (detail: { error: boolean }) => void | undefined;
   maxSortLevels?: number;
   showSortDirection?: boolean;
   sortMenuOpen?: boolean;
@@ -588,6 +592,10 @@ export interface WarDataViewProps extends Omit<
   | 'searchDebounceMs'
   | 'searchMinLength'
   | 'searchOnEnter'
+  | 'testIds'
+  | 'testIdPrefix'
+  | 'testMode'
+  | 'onSettled'
   | 'maxSortLevels'
   | 'showSortDirection'
   | 'sortMenuOpen'
@@ -884,6 +892,10 @@ export interface WarDataViewProps extends Omit<
   searchDebounceMs?: number;
   searchMinLength?: number;
   searchOnEnter?: boolean;
+  testIds?: 'on' | 'off' | undefined;
+  testIdPrefix?: string | undefined;
+  testMode?: boolean | undefined;
+  onSettled?: (detail: { error: boolean }) => void | undefined;
   maxSortLevels?: number;
   showSortDirection?: boolean;
   sortMenuOpen?: boolean;
@@ -1187,6 +1199,10 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       searchDebounceMs,
       searchMinLength,
       searchOnEnter,
+      testIds,
+      testIdPrefix,
+      testMode,
+      onSettled,
       maxSortLevels,
       showSortDirection,
       sortMenuOpen,
@@ -1467,6 +1483,10 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       syncProp(node, 'searchDebounceMs', searchDebounceMs);
       syncProp(node, 'searchMinLength', searchMinLength);
       syncProp(node, 'searchOnEnter', searchOnEnter);
+      syncProp(node, 'testIds', testIds);
+      syncProp(node, 'testIdPrefix', testIdPrefix);
+      syncProp(node, 'testMode', testMode);
+      syncProp(node, 'onSettled', onSettled);
       syncProp(node, 'maxSortLevels', maxSortLevels);
       syncProp(node, 'showSortDirection', showSortDirection);
       syncProp(node, 'sortMenuOpen', sortMenuOpen);

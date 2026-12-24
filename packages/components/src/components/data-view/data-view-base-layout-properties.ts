@@ -15,6 +15,10 @@ export class DataViewLayoutPropertiesBase extends DataViewLayoutCorePropertiesBa
     transitionDuration: { type: Number, attribute: 'transition-duration' },
     transitionEasing: { type: String, attribute: 'transition-easing' },
     transitionMaxItems: { type: Number, attribute: 'transition-max-items' },
+    testMode: { type: Boolean, attribute: 'test-mode' },
+    onSettled: { attribute: false },
+    testIds: { type: String, attribute: 'test-ids' },
+    testIdPrefix: { type: String, attribute: 'test-id-prefix' },
     onTransitionStart: { attribute: false },
     onTransitionEnd: { attribute: false },
     preserveFocus: { type: Boolean, attribute: 'preserve-focus' },
@@ -159,6 +163,21 @@ export class DataViewLayoutPropertiesBase extends DataViewLayoutCorePropertiesBa
 
   /** Applies the query only when Enter is pressed. */
   declare searchOnEnter: boolean;
+
+  /** `on` writes the `data-testid` attributes of the scheme in testids.ts. */
+  declare testIds?: 'on' | 'off';
+
+  /** First segment of every test ID, `wdv` when not set; give each list of a page its own. */
+  declare testIdPrefix?: string;
+
+  /**
+   * Turns off the transitions and animations of the list and formats dates and
+   * numbers in `en-US` (unless `locale` is set) and UTC.
+   */
+  declare testMode?: boolean;
+
+  /** Called each time the list settles; see `whenSettled()`. */
+  declare onSettled?: (detail: { error: boolean }) => void;
 
   constructor() {
     super();

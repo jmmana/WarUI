@@ -163,6 +163,10 @@ public partial class WarDataView : IAsyncDisposable
     [Parameter] public double? SearchDebounceMs { get; set; }
     [Parameter] public double? SearchMinLength { get; set; }
     [Parameter] public bool? SearchOnEnter { get; set; }
+    [Parameter] public string? TestIds { get; set; }
+    [Parameter] public string? TestIdPrefix { get; set; }
+    [Parameter] public JsonElement? TestMode { get; set; }
+    [Parameter] public JsonElement? OnSettled { get; set; }
     [Parameter] public double? MaxSortLevels { get; set; }
     [Parameter] public bool? ShowSortDirection { get; set; }
     [Parameter] public bool? SortMenuOpen { get; set; }
@@ -354,6 +358,8 @@ public partial class WarDataView : IAsyncDisposable
         ["search-debounce-ms"] = SearchDebounceMs,
         ["search-min-length"] = SearchMinLength,
         ["search-on-enter"] = SearchOnEnter,
+        ["test-ids"] = TestIds,
+        ["test-id-prefix"] = TestIdPrefix,
         ["max-sort-levels"] = MaxSortLevels,
         ["show-sort-direction"] = ShowSortDirection,
         ["sortMenuOpen"] = SortMenuOpen,
@@ -553,6 +559,10 @@ public partial class WarDataView : IAsyncDisposable
             ["searchDebounceMs"] = SearchDebounceMs,
             ["searchMinLength"] = SearchMinLength,
             ["searchOnEnter"] = SearchOnEnter,
+            ["testIds"] = TestIds,
+            ["testIdPrefix"] = TestIdPrefix,
+            ["testMode"] = TestMode,
+            ["onSettled"] = OnSettled,
             ["maxSortLevels"] = MaxSortLevels,
             ["showSortDirection"] = ShowSortDirection,
             ["sortMenuOpen"] = SortMenuOpen,

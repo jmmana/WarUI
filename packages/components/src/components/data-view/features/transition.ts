@@ -19,6 +19,7 @@ export function setFlip(host: DataViewHost): void {
 /** Returns whether rows move with an animation. */
 function isFlipEnabled(host: DataViewHost): boolean {
   return (
+    !host.testMode &&
     host.transition !== 'none' &&
     host.transitionDuration > 0 &&
     !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches

@@ -27,3 +27,13 @@ export {
   type WarToastVirtualClock,
 } from './components/toast/toast-testing.js';
 export { findInnerControl } from './find-inner-control.js';
+export {
+  createDataViewHarness,
+  type DataViewHarness,
+  type DataViewHarnessState,
+} from './components/data-view/data-view-harness.js';
+export {
+  createDataViewLocator,
+  type DataViewLocator,
+  type DataViewLocatorOptions,
+} from './components/data-view/data-view-locator.js';

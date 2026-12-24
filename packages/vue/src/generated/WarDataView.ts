@@ -283,6 +283,10 @@ type NativeElement = HTMLElement & {
   searchDebounceMs?: number;
   searchMinLength?: number;
   searchOnEnter?: boolean;
+  testIds?: 'on' | 'off' | undefined;
+  testIdPrefix?: string | undefined;
+  testMode?: boolean | undefined;
+  onSettled?: (detail: { error: boolean }) => void | undefined;
   maxSortLevels?: number;
   showSortDirection?: boolean;
   sortMenuOpen?: boolean;
@@ -835,6 +839,14 @@ export const WarDataView = defineComponent({
     searchDebounceMs: Number,
     searchMinLength: Number,
     searchOnEnter: { type: Boolean, default: undefined },
+    testIds: { type: null as unknown as PropType<'on' | 'off' | undefined> },
+    testIdPrefix: { type: null as unknown as PropType<string | undefined> },
+    testMode: { type: null as unknown as PropType<boolean | undefined> },
+    onSettled: {
+      type: null as unknown as PropType<
+        (detail: { error: boolean }) => void | undefined
+      >,
+    },
     maxSortLevels: Number,
     showSortDirection: { type: Boolean, default: undefined },
     sortMenuOpen: { type: Boolean, default: undefined },
@@ -1309,6 +1321,10 @@ export const WarDataView = defineComponent({
         syncProp(node, 'searchDebounceMs', props.searchDebounceMs);
         syncProp(node, 'searchMinLength', props.searchMinLength);
         syncProp(node, 'searchOnEnter', props.searchOnEnter);
+        syncProp(node, 'testIds', props.testIds);
+        syncProp(node, 'testIdPrefix', props.testIdPrefix);
+        syncProp(node, 'testMode', props.testMode);
+        syncProp(node, 'onSettled', props.onSettled);
         syncProp(node, 'maxSortLevels', props.maxSortLevels);
         syncProp(node, 'showSortDirection', props.showSortDirection);
         syncProp(node, 'sortMenuOpen', props.sortMenuOpen);
