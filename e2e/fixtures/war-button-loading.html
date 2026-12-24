@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>WarButton loading fixture</title>
+    <link rel="stylesheet" href="/packages/themes/dist/tokens.css" />
+    <script type="module">
+      import '/packages/components/dist/index.js';
+    </script>
+  </head>
+  <body>
+    <main>
+      <h1>WarButton loading fixture</h1>
+      <p><war-button id="short">Save</war-button> <war-button>Neighbour</war-button></p>
+      <p><war-button id="long">Save every change of the whole quarterly report</war-button></p>
+      <p><war-button id="small" size="sm">Save</war-button> <war-button id="large" size="lg">Save</war-button></p>
+      <p><war-button id="icon" icon-only label="Settings">⚙</war-button></p>
+      <p><war-button id="with-icon"><span slot="start" aria-hidden="true">→</span>Next</war-button></p>
+      <p><war-button id="wide" full-width>Save</war-button></p>
+      <p><war-button id="free" preserve-width="false">Save</war-button></p>
+    </main>
+  </body>
+</html>

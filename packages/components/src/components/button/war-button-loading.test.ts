@@ -112,7 +112,22 @@ test('an icon-only button keeps its explicit name while the label is hidden', as
   expect(button.shadowRoot?.querySelector('[part=spinner]')).not.toBeNull();
 });
 
-test('a long label is clipped instead of growing a locked button', () => {
-  const css = cssText(WarButton.styles);
-  expect(css).toMatch(/\[data-locked\] \[part='label'\]\s*{[^}]*text-overflow: ellipsis/);
+test('a label with no room beside the spinner leaves only the spinner', async () => {
+  const size = (kept: number, content: number) => {
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(content);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width: kept } as DOMRect);
+  };
+  for (const [content, placement] of [
+    [100, 'start'],
+    [126, 'center'],
+  ] as const) {
+    size(100, content);
+    const button = await add();
+    button.loading = true;
+    await button.updateComplete;
+    await vi.waitFor(() => expect(base(button).getAttribute('data-spinner-placement')).toBe(placement));
+    expect(button.textContent).not.toBe('');
+    button.remove();
+    vi.restoreAllMocks();
+  }
 });

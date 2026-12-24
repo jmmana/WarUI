@@ -103,7 +103,7 @@ export interface WarButtonDevWarning {
  * @attr {boolean} loading - Pending state blocks activation.
  * @attr {string} label-while-loading - What happens to the label while `loading`: `keep` (default), `hide` (visually hidden, still the accessible name) or `replace` (shows `loading-text`).
  * @attr {string} loading-text - Replacement label used by `label-while-loading="replace"`.
- * @attr {boolean} preserve-width - Keeps the button's width while `loading` (default true); `preserve-width="false"` lets it resize. A long label is clipped with an ellipsis instead of growing the button.
+ * @attr {boolean} preserve-width - Keeps the button's width while `loading` (default true); `preserve-width="false"` lets it resize. When the spinner and the label do not fit in that width, only the spinner shows, centred, and the label stays the accessible name.
  * @attr {boolean} disabled - Remove from the tab order and block activation.
  * @attr {boolean} soft-disabled - Remain focusable but block activation.
  * @attr {string} href - Render a link instead of a button.
