@@ -20,7 +20,7 @@ import { getBoardText, type KanbanText } from '../kanban-text.js';
 import { renderToolbar } from '../board-toolbar.js';
 
 export { boardStyles as styles } from '../board-styles.js';
-export { setScrollSource } from '../board-layout.js';
+export { setBoardScroll } from '../board-layout.js';
 export { setLayoutState } from '../column-restore.js';
 export { handleColumnRequest } from '../column-request.js';
 export {

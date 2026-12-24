@@ -154,13 +154,13 @@ export class WarKanban extends KanbanViewElement {
       load: () => import('./features/board.js'),
     },
     interact: {
-      props: {
-        reorderable: undefined,
-        editable: undefined,
-        selectionMode: undefined,
-        collapsible: undefined,
-        searchable: undefined,
-      },
+      props: [
+        'reorderable',
+        'editable',
+        'selectionMode',
+        'collapsible',
+        'searchable',
+      ],
       load: () => import('./features/interact.js'),
     },
   });

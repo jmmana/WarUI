@@ -54,20 +54,6 @@ export class KanbanColumnElement extends KanbanLayoutElement {
     return 1;
   }
 
-  /**
-   * Calls a function of the board code with the board, loading it first when it
-   * has not arrived; calls keep their order.
-   */
-  protected handleCall(name: string, ...args: unknown[]): void {
-    const run = (module: object | undefined): void => {
-      const calls = module as Record<string, (...all: unknown[]) => void>;
-      calls?.[name]!(this, ...args);
-    };
-    const loaded = this.feature<object>('board');
-    if (loaded) run(loaded);
-    else void loadFeature<object>(this, 'board').then(run);
-  }
-
   collapseColumn(columnId: string): void {
     this.handleCall('setColumnCollapsed', columnId, true);
   }
