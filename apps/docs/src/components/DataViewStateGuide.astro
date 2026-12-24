@@ -1,0 +1,22 @@
+---
+// Short reference notes for saved state, export and integration of war-data-view.
+import { STATE_GUIDE } from '../lib/data-view-state-guide.js';
+import { STATE_GUIDE_MORE } from '../lib/data-view-state-guide-more.js';
+
+const sections = [...STATE_GUIDE, ...STATE_GUIDE_MORE];
+// Odd parts stood between backticks.
+const parts = (text: string) => text.split('`').map((value, at) => ({ value, isCode: at % 2 === 1 }));
+---
+
+<section>
+  <h2>State, export and integration</h2>
+  {sections.map((section) => (
+    <details>
+      <summary>{section.title}</summary>
+      <ul>
+        {section.notes.map((note) => (<li>{parts(note).map((part) => (part.isCode ? <code>{part.value}</code> : part.value))}</li>))}
+      </ul>
+      {section.code && <pre><code>{section.code}</code></pre>}
+    </details>
+  ))}
+</section>
