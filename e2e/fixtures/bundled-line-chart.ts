@@ -71,7 +71,8 @@ export async function openLineChart(page: Page, files: Map<string, string>) {
     if (name === 'index.html')
       return route.fulfill({
         contentType: 'text/html',
-        body: '<!doctype html><html lang="en"><body></body></html>',
+        // No theme is loaded: without this one token the first series has no colour.
+        body: '<!doctype html><html lang="en" style="--war-color-primary:#1d4ed8"><body></body></html>',
       });
     return route.fulfill({
       contentType: 'text/javascript',
