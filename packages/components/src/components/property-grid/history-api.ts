@@ -1,12 +1,9 @@
 /** The history and transaction methods of `war-property-grid`. */
-import { featureModule } from '../../base/features.js';
-import type * as Grid from './features/grid.js';
 import { PropertyGridApi } from './property-grid-api.js';
 import type {
   WarPropertyHistoryEntry,
   WarPropertyHistoryExport,
 } from './property-grid-types.js';
-import type { WarPropertyGrid } from './war-property-grid.js';
 
 export abstract class PropertyGridHistoryApi extends PropertyGridApi {
   /** Takes back the last change. */
@@ -21,14 +18,12 @@ export abstract class PropertyGridHistoryApi extends PropertyGridApi {
 
   /** The steps held, to undo and to redo. */
   getHistoryLength(): number {
-    const grid = featureModule<typeof Grid>(this, 'grid');
-    return grid?.getHistoryLength(this as unknown as WarPropertyGrid) ?? 0;
+    return this.getFromGrid((grid, host) => grid.getHistoryLength(host), 0);
   }
 
   /** Every step, the newest first, as frozen data; empty until drawn. */
   getHistory(): readonly WarPropertyHistoryEntry[] {
-    const grid = featureModule<typeof Grid>(this, 'grid');
-    return grid?.getHistory(this as unknown as WarPropertyGrid) ?? [];
+    return this.getFromGrid((grid, host) => grid.getHistory(host), []);
   }
 
   /** Undoes or redoes, as one change, until `index` steps are applied. */
@@ -47,20 +42,16 @@ export abstract class PropertyGridHistoryApi extends PropertyGridApi {
    */
   markSavePoint(): void {
     this.markClean();
-    const grid = featureModule<typeof Grid>(this, 'grid');
-    grid?.setSavePoint(this as unknown as WarPropertyGrid);
+    this.getFromGrid((grid, host) => grid.setSavePoint(host), undefined);
   }
 
   /** The steps as data to keep; empty until drawn. */
   exportHistory(): WarPropertyHistoryExport {
-    const grid = featureModule<typeof Grid>(this, 'grid');
-    return (
-      grid?.getHistoryExport(this as unknown as WarPropertyGrid) ?? {
-        version: 1,
-        index: 0,
-        entries: [],
-      }
-    );
+    return this.getFromGrid((grid, host) => grid.getHistoryExport(host), {
+      version: 1,
+      index: 0,
+      entries: [],
+    });
   }
 
   /**
@@ -102,7 +93,6 @@ export abstract class PropertyGridHistoryApi extends PropertyGridApi {
 
   /** True between `beginTransaction` and its end. */
   isInTransaction(): boolean {
-    const grid = featureModule<typeof Grid>(this, 'grid');
-    return grid?.isInTransaction(this as unknown as WarPropertyGrid) ?? false;
+    return this.getFromGrid((grid, host) => grid.isInTransaction(host), false);
   }
 }

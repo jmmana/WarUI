@@ -46,7 +46,7 @@ export abstract class PropertyGridApi extends WarElement {
   }
 
   /** Reads from the grid code; before it is there, `fallback`. */
-  #getFromGrid<T>(
+  protected getFromGrid<T>(
     read: (grid: typeof Grid, host: WarPropertyGrid) => T,
     fallback: T,
   ) {
@@ -115,28 +115,28 @@ export abstract class PropertyGridApi extends WarElement {
 
   /** True when a value differs from the clean copy. */
   get isDirty(): boolean {
-    return this.#getFromGrid((grid, host) => grid.isDirty(host), false);
+    return this.getFromGrid((grid, host) => grid.isDirty(host), false);
   }
 
   /** True when edits wait for `apply()`. */
   get hasPendingChanges(): boolean {
-    return this.#getFromGrid(
+    return this.getFromGrid(
       (grid, host) => grid.getPendingCount(host) > 0,
       false,
     );
   }
 
   get canUndo(): boolean {
-    return this.#getFromGrid((grid, host) => grid.hasStep(host, 'undo'), false);
+    return this.getFromGrid((grid, host) => grid.hasStep(host, 'undo'), false);
   }
 
   get canRedo(): boolean {
-    return this.#getFromGrid((grid, host) => grid.hasStep(host, 'redo'), false);
+    return this.getFromGrid((grid, host) => grid.hasStep(host, 'redo'), false);
   }
 
   /** A descriptor per row, as plain data; empty until the grid has drawn. */
   getResolvedDescriptors(): WarPropertyResolvedDescriptor[] {
-    return this.#getFromGrid(
+    return this.getFromGrid(
       (grid, host) => grid.getResolvedDescriptors(host),
       [],
     );
@@ -144,12 +144,12 @@ export abstract class PropertyGridApi extends WarElement {
 
   /** The paths that differ from the clean copy. */
   getDirtyPaths(): (string | symbol)[][] {
-    return this.#getFromGrid((grid, host) => grid.getDirtyPaths(host), []);
+    return this.getFromGrid((grid, host) => grid.getDirtyPaths(host), []);
   }
 
   /** The differences as paths, an RFC 6902 patch or a merge patch. */
   getDiff(format?: 'paths' | 'jsonPatch' | 'mergePatch'): unknown {
-    return this.#getFromGrid(
+    return this.getFromGrid(
       (grid, host) => grid.getDiff(host, format),
       undefined,
     );
@@ -157,7 +157,7 @@ export abstract class PropertyGridApi extends WarElement {
 
   /** Takes the values as they are now as the clean ones. */
   markClean(): void {
-    this.#getFromGrid((grid, host) => grid.updateBaseline(host), undefined);
+    this.getFromGrid((grid, host) => grid.updateBaseline(host), undefined);
   }
 
   /** Reads again what changed outside: everything, or one subtree. */
@@ -188,7 +188,7 @@ export abstract class PropertyGridApi extends WarElement {
     index: number;
     errors: Record<string, string>;
   }[] {
-    return this.#getFromGrid(
+    return this.getFromGrid(
       (grid) => grid.getObjectErrorList(this.createContext()),
       [],
     );
