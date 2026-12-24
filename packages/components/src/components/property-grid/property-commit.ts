@@ -198,9 +198,10 @@ export function applyValue(
   if (isSame(edit.before, edit.after)) return applyEdit(context, edit, source);
   const message = getMessage(context, path, value);
   applyValidity(context, path, message);
+  // Said also when the value is written and only flagged.
+  if (message) getRegion(context.host).announce(message);
   if (!message || context.host.invalidCommitPolicy === 'allowAndFlag')
     return applyHook(context, edit, source);
-  getRegion(context.host).announce(message);
   const { targets } = state;
   state.drafts.set(getRowId(path), {
     text: typed ?? formatScalar(value),

@@ -405,7 +405,13 @@ export interface WarPropertyGridProps extends Omit<
   ) => void;
   onPartialApply?: (event: CustomEvent<{ applied: number[] }>) => void;
   onHistoryChange?: (
-    event: CustomEvent<{ past: number; labels: string[] }>,
+    event: CustomEvent<{
+      canUndo: boolean;
+      canRedo: boolean;
+      past: number;
+      future: number;
+      labels: string[];
+    }>,
   ) => void;
   onVariantChange?: (event: CustomEvent<{ from: string; to: string }>) => void;
   onDescriptorLoadError?: (event: CustomEvent<{ error: unknown }>) => void;
@@ -746,7 +752,13 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       node.addEventListener('war-partial-apply', handleonPartialApply);
       const handleonHistoryChange = (event: Event) => {
         onHistoryChange?.(
-          event as CustomEvent<{ past: number; labels: string[] }>,
+          event as CustomEvent<{
+            canUndo: boolean;
+            canRedo: boolean;
+            past: number;
+            future: number;
+            labels: string[];
+          }>,
         );
       };
       node.addEventListener('war-history-change', handleonHistoryChange);

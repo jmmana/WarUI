@@ -115,10 +115,15 @@ describe('war-property-grid provenance', () => {
       new FocusEvent('focusin', { bubbles: true, composed: true }),
     );
     const panel = () => document.querySelector('section')!;
-    expect(panel().querySelector('del')!.textContent).toContain('(schema)');
+    expect(panel().querySelector('del')!.textContent).toMatch(
+      /^overridden by explicit: .*\(schema\)$/,
+    );
+    expect(
+      panel().querySelectorAll('tbody th[scope="row"]').length,
+    ).toBeGreaterThan(0);
     grid.sourcePrecedence = ['schema', 'explicit'];
     await grid.updateComplete;
-    expect(panel().textContent).toContain('label: "Schema size" (schema)');
+    expect(panel().textContent).toContain('label"Schema size" (schema)');
     stop();
     expect(panel()).toBeNull();
   });

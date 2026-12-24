@@ -343,8 +343,15 @@ export class WarPropertyGrid {
   readonly descriptorDiagnostics =
     output<CustomEvent<{ diagnostics: WarPropertyDescriptorDiagnostic[] }>>();
   readonly partialApply = output<CustomEvent<{ applied: number[] }>>();
-  readonly historyChange =
-    output<CustomEvent<{ past: number; labels: string[] }>>();
+  readonly historyChange = output<
+    CustomEvent<{
+      canUndo: boolean;
+      canRedo: boolean;
+      past: number;
+      future: number;
+      labels: string[];
+    }>
+  >();
   readonly variantChange = output<CustomEvent<{ from: string; to: string }>>();
   readonly descriptorLoadError = output<CustomEvent<{ error: unknown }>>();
   readonly metadataRecomputed = output<CustomEvent<{ keys: string[] }>>();
@@ -607,7 +614,10 @@ export class WarPropertyGrid {
 
   protected handleonHistoryChange(event: Event): void {
     const customEvent = event as CustomEvent<{
+      canUndo: boolean;
+      canRedo: boolean;
       past: number;
+      future: number;
       labels: string[];
     }>;
 

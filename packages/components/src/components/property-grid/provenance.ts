@@ -95,20 +95,51 @@ export interface WarPropertyInspectorOptions {
   readonly showOverridden?: boolean;
 }
 
-function renderLine(
+/** Read out before a value that lost, which is only struck through. */
+const UNSEEN =
+  'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)';
+
+function renderValue(
   document: Document,
   one: WarPropertyProvenance,
   overridden: boolean,
 ): HTMLElement {
-  const line = document.createElement('li');
-  line.append(`${one.field}: ${JSON.stringify(one.value)} (${one.source})`);
+  const cell = document.createElement('td');
+  cell.append(`${JSON.stringify(one.value)} (${one.source})`);
   if (overridden)
     for (const lost of one.overridden) {
       const struck = document.createElement('del');
-      struck.textContent = `${JSON.stringify(lost.value)} (${lost.source})`;
-      line.append(' ', struck);
+      const note = document.createElement('span');
+      note.style.cssText = UNSEEN;
+      note.textContent = `overridden by ${one.source}: `;
+      struck.append(note, `${JSON.stringify(lost.value)} (${lost.source})`);
+      cell.append(' ', struck);
     }
-  return line;
+  return cell;
+}
+
+/** One row per field: its name, then what won and what it overrode. */
+function renderTable(
+  document: Document,
+  fields: readonly WarPropertyProvenance[],
+  overridden: boolean,
+): HTMLTableElement {
+  const table = document.createElement('table');
+  const head = table.createTHead().insertRow();
+  for (const title of ['Field', 'Value and source']) {
+    const cell = document.createElement('th');
+    cell.scope = 'col';
+    cell.textContent = title;
+    head.append(cell);
+  }
+  const body = table.createTBody();
+  for (const one of fields) {
+    const name = document.createElement('th');
+    name.scope = 'row';
+    name.textContent = one.field;
+    body.insertRow().append(name, renderValue(document, one, overridden));
+  }
+  return table;
 }
 
 /**
@@ -127,14 +158,8 @@ export function renderProvenanceInspector(
   const draw = () => {
     const title = document.createElement('strong');
     title.textContent = key;
-    const list = document.createElement('ul');
-    if (key)
-      list.append(
-        ...getDescriptorProvenance(host, key).map((one) =>
-          renderLine(document, one, showOverridden),
-        ),
-      );
-    panel.replaceChildren(title, list);
+    const fields = key ? getDescriptorProvenance(host, key) : [];
+    panel.replaceChildren(title, renderTable(document, fields, showOverridden));
   };
   const handleFocus = (event: Event) => {
     const row = event

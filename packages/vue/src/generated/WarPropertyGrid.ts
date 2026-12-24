@@ -434,7 +434,13 @@ export const WarPropertyGrid = defineComponent({
     'partial-apply': (event: CustomEvent<{ applied: number[] }>) =>
       event instanceof CustomEvent,
     'history-change': (
-      event: CustomEvent<{ past: number; labels: string[] }>,
+      event: CustomEvent<{
+        canUndo: boolean;
+        canRedo: boolean;
+        past: number;
+        future: number;
+        labels: string[];
+      }>,
     ) => event instanceof CustomEvent,
     'variant-change': (event: CustomEvent<{ from: string; to: string }>) =>
       event instanceof CustomEvent,
@@ -657,7 +663,13 @@ export const WarPropertyGrid = defineComponent({
             emit('partial-apply', event);
           },
           'on:war-history-change': (
-            event: CustomEvent<{ past: number; labels: string[] }>,
+            event: CustomEvent<{
+              canUndo: boolean;
+              canRedo: boolean;
+              past: number;
+              future: number;
+              labels: string[];
+            }>,
           ) => {
             emit('history-change', event);
           },
