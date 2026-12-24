@@ -1,6 +1,8 @@
 import type { DataViewHost } from './data-view-host.js';
 import type { WarDataViewExportContext, WarDataViewItem, WarDataViewRowColumn } from './types.js';
 import { dataViewFeatures } from './features.js';
+import { getExportCell, handleExportFailures, type WarDataViewExportFailures } from './exportcell.js';
+import { formatJsonText } from './exportjsontext.js';
 
 export interface WarDataViewCsvOptions {
   delimiter?: string;
@@ -39,6 +41,10 @@ export interface WarDataViewExportOptions {
     sheetName?: string;
     freezeHeader?: boolean;
     autoWidth?: boolean;
+    /** Marks formula-like text so it stays text when edited; false leaves the 2.0.0 style. */
+    escapeFormulas?: boolean;
+    /** One collapsible outline level for each group (`groupBy`, or the view's grouping). */
+    outlineGroups?: boolean;
   };
   fileName?: string;
   /** Rows to export instead of a scope (used by chunked exports). */
@@ -58,7 +64,14 @@ export interface WarDataViewExportResult {
   format: string;
 }
 
+/** The row object behind each exported row. */
+export const rowItems = new WeakMap<unknown[], Record<string, unknown>>();
+
 export interface ExportTable {
+  /** The view state, for JSON metadata. */
+  state?: unknown;
+  /** The fields the view is grouped by, for XLSX outlines. */
+  groupBy?: string[];
   headers: string[];
   columns: WarDataViewRowColumn[];
   rows: unknown[][];
@@ -71,6 +84,8 @@ export type WarDataViewExporter = (table: ExportTable) => {
   bytes?: Uint8Array;
   mimeType: string;
   extension: string;
+  /** Each is reported as `war-export-warning`. */
+  warnings?: string[];
 };
 
 export type Host = DataViewHost;
@@ -85,7 +100,7 @@ export function registerExporter(
 }
 
 /** Spreadsheet-safe CSV cell: formulas are neutralised unless escapeFormulas is false. */
-export function csvField(
+export function getCsvField(
   value: unknown,
   options: WarDataViewCsvOptions = {},
 ): string {
@@ -96,7 +111,7 @@ export function csvField(
       : value instanceof Date
         ? value.toISOString()
         : typeof value === 'object'
-          ? JSON.stringify(value)
+          ? formatJsonText(value).content
           : typeof value === 'string'
             ? value
             : (value as { toString(): string }).toString();
@@ -109,6 +124,8 @@ export function csvField(
     /[\r\n]/.test(text);
   return quote ? `"${text.replaceAll('"', '""')}"` : text;
 }
+
+export const csvField = getCsvField;
 
 /** The current sort, for rows that do not come out of the sorted view. */
 function getSortedItems(host: Host, items: WarDataViewItem[], isAsGiven?: boolean): WarDataViewItem[] {
@@ -161,13 +178,12 @@ function getPickedColumns(
 export function createTable(
   host: Host,
   options: WarDataViewExportOptions,
+  failures?: WarDataViewExportFailures,
 ): ExportTable {
   const items =
     (options.items as Record<string, unknown>[] | undefined) ??
     getScopeItems(host, options.scope ?? 'view', options.ignoreSort);
   const columns = getPickedColumns(host, options);
-  const values = options.values ?? 'formatted';
-  const format = options.format ?? 'csv';
   const headers = columns.map(
     (column) =>
       options.columnMap?.[column.field]?.header ??
@@ -175,19 +191,14 @@ export function createTable(
       column.header ??
       column.field,
   );
-  const rows = items.map((item) =>
-    columns.map((column) => {
-      const context: WarDataViewExportContext = { column, format, values };
-      const mapped = options.columnMap?.[column.field]?.value;
-      if (mapped) return mapped(item, context);
-      if (column.exportValue) return column.exportValue(item, context);
-      if (values === 'formatted' && column.format) {
-        const text = dataViewFeatures.formatValue?.(host as never, item, column);
-        if (typeof text === 'string') return text;
-      }
-      return item[column.field];
-    }),
-  );
+  const failed: WarDataViewExportFailures = failures ?? new Map<string, { message: string; rowCount: number }>();
+  const rows = items.map((item) => {
+    const row = columns.map((column) => getExportCell(host, options, item, column, failed));
+    rowItems.set(row, item);
+    return row;
+  });
+  // A caller that gathers several parts reports once itself.
+  if (!failures) handleExportFailures(host, failed);
   return { headers, columns, rows, items, options };
 }
 
@@ -201,7 +212,8 @@ export function getExportRowCount(
   return getScopeItems(host, options.scope ?? 'view').length;
 }
 
-export function toCsv(table: ExportTable): {
+/** The table as delimited text. */
+export function getCsvExport(table: ExportTable): {
   content: string;
   mimeType: string;
   extension: string;
@@ -210,7 +222,7 @@ export function toCsv(table: ExportTable): {
   const eol = csv.lineEnding ?? '\r\n';
   const delimiter = csv.delimiter ?? ',';
   const lines = [table.headers, ...table.rows].map((row) =>
-    row.map((cell) => csvField(cell, csv)).join(delimiter),
+    row.map((cell) => getCsvField(cell, csv)).join(delimiter),
   );
   return {
     content: `${csv.bom ? '﻿' : ''}${lines.join(eol)}`,
@@ -218,3 +230,5 @@ export function toCsv(table: ExportTable): {
     extension: 'csv',
   };
 }
+
+export const toCsv = getCsvExport;
