@@ -8,6 +8,7 @@ import { getColumnId, isColumnFull } from './interact-move.js';
 import { setAnnouncement } from './interact-session.js';
 import { setSelection } from './interact-selection.js';
 import { createChangeEntries } from './interact-changes.js';
+import { canChange } from './data-access.js';
 
 let created = 0;
 
@@ -23,6 +24,7 @@ export async function openEditor(
   editing: EditingState,
 ): Promise<void> {
   if (host.readOnly || !host.editable) return;
+  if (editing.kind === 'card' && !canChange(host, 'update')) return;
   if (editing.kind === 'card' && getBoardUi(host).pending.has(editing.id))
     return;
   getBoardUi(host).editing = editing;

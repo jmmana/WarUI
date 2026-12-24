@@ -15,6 +15,7 @@ import {
   toggleSelection,
 } from './interact-selection.js';
 import { getSession } from './interact-session.js';
+import { canChange } from './data-access.js';
 
 /** Returns -1, 1 or 0 for the horizontal arrow keys, following the text direction. */
 function getInlineStep(host: KanbanHost, key: string): number {
@@ -86,7 +87,12 @@ function handleCardKey(
   const arrow = getAxisKey(host, key);
   const modified = event.ctrlKey || event.metaKey;
   if (key === ' ') {
-    if (host.reorderable && !modified && !event.shiftKey)
+    if (
+      host.reorderable &&
+      canChange(host, 'move') &&
+      !modified &&
+      !event.shiftKey
+    )
       handleLift(host, cardId);
     else toggleSelection(host, cardId, event.shiftKey);
   } else if (key === 'Enter') openCard(host, cardId);

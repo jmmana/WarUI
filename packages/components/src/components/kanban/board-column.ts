@@ -23,6 +23,7 @@ import {
   renderHeading,
 } from './board-count.js';
 import { getBoardUi } from './board-state.js';
+import { canChange } from './data-access.js';
 
 export interface ColumnContext extends CardContext {
   readonly model: BoardModel;
@@ -197,7 +198,8 @@ function renderAddCard(
   column: KanbanColumn,
   laneId: string | undefined,
 ): unknown {
-  if (!host.editable || host.readOnly) return nothing;
+  if (!host.editable || host.readOnly || !canChange(host, 'create'))
+    return nothing;
   const editing = getBoardUi(host).editing;
   return editing?.kind === 'new-card' &&
     editing.id === column.id &&

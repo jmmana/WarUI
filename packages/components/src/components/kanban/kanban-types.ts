@@ -219,3 +219,5 @@ export interface KanbanHistoryDetail extends KanbanAsyncDetail {
   readonly cards: readonly KanbanCard[];
   readonly columns: readonly KanbanColumn[];
 }
+
+export type * from './data-types.js';

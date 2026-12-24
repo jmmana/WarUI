@@ -7,7 +7,7 @@ import type {
 import { defineFeatures } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import { KanbanViewElement } from './kanban-view-element.js';
+import { KanbanDataElement } from './kanban-data-element.js';
 import { getKanbanHost } from './kanban-host.js';
 import { kanbanStyles } from './kanban-styles.js';
 import { renderKanbanBoard } from './kanban-template.js';
@@ -39,6 +39,7 @@ type HistoryFeature = typeof import('./features/interact.js');
 /**
  * A Kanban board with declarative column definitions.
  * @tag war-kanban
+ * @fires {CustomEvent<KanbanAdapterCallDetail>} war-adapter-call - Before each call of `dataAdapter`.
  * @fires {CustomEvent} war-board-ready - Fired after the initial render.
  * @fires {CustomEvent} war-breakpoint-change - Another breakpoint applies; detail `{ previous, breakpoint }`.
  * @fires {CustomEvent} war-rendered-columns-change - Virtual columns changed; detail `{ columnIds, total }`.
@@ -95,7 +96,7 @@ type HistoryFeature = typeof import('./features/interact.js');
  * @cssprop --war-kanban-column-max-block-size - Height after which a long column scrolls (32rem).
  * @cssprop --war-kanban-sticky-background - Fill of a sticky board header or footer.
  */
-export class WarKanban extends KanbanViewElement {
+export class WarKanban extends KanbanDataElement {
   static development = false;
 
   static override properties: PropertyDeclarations = {
@@ -155,8 +156,13 @@ export class WarKanban extends KanbanViewElement {
         errorText: undefined,
         emptyText: undefined,
         swimlaneField: undefined,
+        dataAdapter: undefined,
       },
       load: () => import('./features/board.js'),
+    },
+    data: {
+      props: { dataAdapter: undefined },
+      load: () => import('./features/data.js'),
     },
     interact: {
       props: {
@@ -233,10 +239,6 @@ export class WarKanban extends KanbanViewElement {
     this.headerSticky = false;
     this.footerSticky = false;
     this.announceFooter = false;
-  }
-
-  refresh(): void {
-    this.requestUpdate();
   }
 
   /** Emits the board-ready event after the first render. @exception default-path */
