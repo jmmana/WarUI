@@ -1,5 +1,5 @@
 import { dataviewExample } from '../../lib/data-view-example.js';
-import { createSelect, getEmployees, setTable } from '../../lib/data-view-state-demo.js';
+import { createSelect, createToggle, getEmployees, setTable } from '../../lib/data-view-state-demo.js';
 
 const TOTAL = 500_000;
 
@@ -15,6 +15,7 @@ export default dataviewExample({
     setTable(element, getEmployees(20));
     const size = createSelect(element, 'Chunk size', ['5000', '20000', '50000']);
     const format = createSelect(element, 'Format', ['csv', 'json']);
+    const worker = createToggle(element, 'Use worker (CSV)', true);
     const bar = doc.createElement('progress');
     bar.max = 100;
     bar.value = 0;
@@ -43,6 +44,7 @@ export default dataviewExample({
           chunkSize: Number(size.value),
           source,
           signal: running.signal,
+          useWorker: worker.checked,
           download: true,
           fileName: 'audit',
         })

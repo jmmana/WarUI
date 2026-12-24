@@ -135,6 +135,8 @@ export interface WarDataViewAsyncExportOptions extends WarDataViewExportOptions 
   retry?: WarDataViewExportRetry;
   /** When a part still fails, the answer holds the rows got so far, marked `partial`. */
   partialOnError?: boolean;
+  /** CSV only: the text is written in a worker; without one, on the main thread. */
+  useWorker?: boolean;
   /** CSV only: the text goes here part by part and is not kept in memory. */
   writable?: WritableStream<string>;
 }
@@ -166,7 +168,7 @@ async function handleExportAsync(
 /** The parts of the export as they arrive: a CSV sink, or the rows of another format. */
 function createGather(options: WarDataViewAsyncExportOptions) {
   const format = options.format ?? 'csv';
-  const sink = format === 'csv' && !exporters.has('csv') ? createCsvSink(options.csvOptions, options.writable) : undefined;
+  const sink = format === 'csv' && !exporters.has('csv') ? createCsvSink(options.csvOptions, options.writable, options.useWorker) : undefined;
   const rows: unknown[][] = [];
   const items: Record<string, unknown>[] = [];
   const gather = {

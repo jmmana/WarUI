@@ -1,4 +1,5 @@
 /** The long export: retries, a yield that hidden tabs do not slow down, and CSV written part by part. */
+import { createCsvWorker } from './exportcsv-worker.js';
 import { getCsvField, type ExportTable, type WarDataViewCsvOptions } from './exportdata-csv.js';
 import { emitMessage } from './statesay.js';
 import type { WarDataViewExportSource } from './exportdata-json.js';
@@ -51,7 +52,11 @@ export async function getSourcePart(
  * Builds the CSV text as the parts arrive. With `writable` each part goes there
  * and nothing is kept, so memory does not grow with the export.
  */
-export function createCsvSink(csv: WarDataViewCsvOptions = {}, writable?: WritableStream<string>) {
+export function createCsvSink(
+  csv: WarDataViewCsvOptions = {},
+  writable?: WritableStream<string>,
+  useWorker?: boolean,
+) {
   const eol = csv.lineEnding ?? '\r\n';
   const writer = writable?.getWriter();
   const kept: string[] = [];
@@ -61,19 +66,23 @@ export function createCsvSink(csv: WarDataViewCsvOptions = {}, writable?: Writab
     else kept.push(text);
   };
   const getLine = (row: unknown[]): string => row.map((cell) => getCsvField(cell, csv)).join(csv.delimiter ?? ',');
+  const getLines = (rows: unknown[][]): string[] => rows.map(getLine);
+  const worker = useWorker ? createCsvWorker(csv, getLines) : undefined;
   return {
     async write(part: ExportTable): Promise<void> {
-      const lines = part.rows.map(getLine);
+      const lines = worker ? await worker.getLines(part.rows) : getLines(part.rows);
       if (isFirst) lines.unshift(getLine(part.headers));
       if (!lines.length) return;
       await write(`${isFirst ? (csv.bom ? '\uFEFF' : '') : eol}${lines.join(eol)}`);
       isFirst = false;
     },
     async close(): Promise<string> {
+      worker?.stop();
       await writer?.close();
       return kept.join('');
     },
     async abort(): Promise<void> {
+      worker?.stop();
       await writer?.abort();
     },
   };

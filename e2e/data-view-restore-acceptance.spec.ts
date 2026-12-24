@@ -167,4 +167,29 @@ for (const bundler of BUNDLERS)
       expect(out).toEqual({ rows: 20000, lines: 20001, ticked: true, cancelled: 'AbortError' });
       expect(errors).toEqual([]);
     });
+
+    test('DATA-A12-F21 useWorker writes the same CSV in a real worker', async ({ page }) => {
+      const errors = await mount(page, app, 'view.stateOptions = {}');
+      const out = await page.evaluate(async () => {
+        const view = document.querySelector('war-data-view') as any;
+        view.data = [{ id: 1, name: '=a,"b"' }, { id: 2, name: { deep: [1] } }, { id: 3, name: new Date(0) }];
+        await view.updateComplete;
+        const Real = Worker;
+        const seen = { made: 0, answered: 0 };
+        window.Worker = class extends Real {
+          constructor(url: string | URL) {
+            super(url);
+            seen.made++;
+            this.addEventListener('message', () => seen.answered++);
+          }
+        };
+        const options = { values: 'raw', chunkSize: 2, csvOptions: { delimiter: ';', bom: true } };
+        const plain = await view.exportDataAsync(options);
+        const worked = await view.exportDataAsync({ ...options, useWorker: true });
+        window.Worker = Real;
+        return { ...seen, same: plain.content === worked.content, lines: worked.content.split('\r\n').length };
+      });
+      expect(out).toEqual({ made: 1, answered: 2, same: true, lines: 4 });
+      expect(errors).toEqual([]);
+    });
   });

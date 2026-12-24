@@ -51,6 +51,32 @@ describe('DATA-A12-F21 long export', () => {
     await vi.waitFor(() => expect(element.renderRoot.textContent).toContain('Exported 5 rows'));
   });
 
+  it('writes the same text in a worker, and on this thread when a worker cannot be had', async () => {
+    const element = await mount();
+    const data = [{ id: 1, name: '=a,"b"' }, { id: 2, name: { deep: [1] } }, { id: 3, name: new Date(0) }];
+    element.data = data;
+    await element.updateComplete;
+    const plain = await element.exportDataAsync({ values: 'raw' } as never);
+    class Fake {
+      static made = 0;
+      onmessage?: (event: { data: string[] }) => void;
+      onerror?: (event: { preventDefault(): void }) => void;
+      constructor() {
+        Fake.made++;
+      }
+      postMessage(): void {
+        queueMicrotask(() => this.onerror!({ preventDefault: () => {} }));
+      }
+      terminate(): void {}
+    }
+    vi.stubGlobal('Worker', Fake);
+    const failed = await element.exportDataAsync({ values: 'raw', useWorker: true, chunkSize: 2 } as never);
+    vi.stubGlobal('Worker', undefined);
+    const none = await element.exportDataAsync({ values: 'raw', useWorker: true } as never);
+    vi.unstubAllGlobals();
+    expect([Fake.made, failed!.content, none!.content]).toEqual([1, plain!.content, plain!.content]);
+  });
+
   it('retries a failed part, then reports it and answers the partial rows only when asked', async () => {
     const element = await mount();
     const errors = listen(element, 'export-error');
