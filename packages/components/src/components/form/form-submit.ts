@@ -23,6 +23,7 @@ import { applySubmitClear } from './form-external.js';
 import { createReport } from './form-report.js';
 import { applySubmitHandler, getHandler } from './form-submit-handler.js';
 import { SubmitRecord } from './form-submit-record.js';
+import type { SentSubmission } from './form-submit-retry.js';
 import type { RunningSend } from './form-submit-handler.js';
 import type { WarFormSubmitDetail, WarFormValues } from './form-types.js';
 
@@ -34,6 +35,8 @@ export class FormSubmission {
   /** The attempts that passed and were sent. */
   acceptedSubmitCount = 0;
   readonly record = new SubmitRecord();
+  /** The last send with a handler, for `retrySubmit()`. */
+  last: SentSubmission | undefined;
   /** The handlers that run now; more than one only with `allow`. */
   readonly runs = new Set<RunningSend>();
   readonly queue = new SubmitQueue(this);
@@ -79,6 +82,7 @@ export class FormSubmission {
   reset(): void {
     this.submitCount = 0;
     this.acceptedSubmitCount = 0;
+    this.last = undefined;
     this.queue.drop();
     this.record.clear();
   }

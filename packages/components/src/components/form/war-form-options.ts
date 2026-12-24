@@ -1,7 +1,9 @@
 /** The optional settings of war-form and the methods that go with them. */
 import type {
   WarFormSubmitContext,
+  WarFormLastSubmission,
   WarFormSubmitHandler,
+  WarFormTransform,
   WarFormSubmitSettled,
   WarFormValidate,
 } from './form-types.js';
@@ -163,6 +165,20 @@ export abstract class WarFormOptions<
   declare onSubmitAbort?: (values: WarFormValues) => void;
   /** Calls off the running handler. There once the form code is here. */
   declare readonly abortSubmit?: () => void;
+  /** Turns the values into what the handler gets; the form keeps its own. */
+  declare transformValues?: WarFormTransform;
+  /** More steps, run in order after `transformValues`; each may be async. */
+  declare transformPipeline?: readonly WarFormTransform[];
+  /** Fails a handler that takes longer than this, in ms; 0 or unset: never. */
+  declare submitTimeout?: number;
+  /** `current` (default) retries with the values of now, `previous` the same. */
+  declare retryPayload?: 'current' | 'previous';
+  /** Sends again after a failure. There once the form code is here. */
+  declare readonly retrySubmit?: () => Promise<boolean>;
+  /** True after a send failed, timed out or was called off. */
+  declare readonly canRetry?: boolean;
+  /** What the last send with a handler carried. */
+  declare readonly lastSubmission?: WarFormLastSubmission;
   /** False lets the handler finish when the form leaves the page. */
   declare abortOnUnmount?: boolean;
   /**

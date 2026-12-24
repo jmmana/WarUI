@@ -133,6 +133,21 @@ export interface WarFormSubmitContext {
   event: SubmitEvent | null;
   /** `data-intent` or `name="intent"` of the button, or `submit(intent)`. */
   intent: string | undefined;
+  /** The values as they were before `transformValues` and its pipeline. */
+  rawValues?: WarFormValues;
+}
+
+/** A step of `transformValues` or `transformPipeline`. */
+export type WarFormTransform = (
+  values: WarFormValues,
+  context: WarFormSubmitContext,
+) => WarFormValues | void | Promise<WarFormValues | void>;
+
+/** What the last send with a handler carried. */
+export interface WarFormLastSubmission {
+  values: WarFormValues;
+  rawValues: WarFormValues;
+  intent: string | undefined;
 }
 
 /** How a send that started ended. */

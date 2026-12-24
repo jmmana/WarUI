@@ -6,6 +6,11 @@ import { getGroupState } from './form-field-groups.js';
 import type { FormController } from './form-controller.js';
 import { parseCanonicalPath } from './form-path.js';
 import { handleAbortSubmit } from './form-submit-lifecycle.js';
+import {
+  getLastSubmission,
+  handleRetry,
+  isRetryable,
+} from './form-submit-retry.js';
 import { getValidationState } from './form-validation-state.js';
 
 /** Adds the async methods and the form-level errors to the element. */
@@ -20,7 +25,16 @@ export function setAsyncMethods(form: FormController): void {
     configurable: true,
     get: () => getValidationState(form),
   });
+  Object.defineProperty(form.host, 'canRetry', {
+    configurable: true,
+    get: () => isRetryable(form.submission),
+  });
+  Object.defineProperty(form.host, 'lastSubmission', {
+    configurable: true,
+    get: () => getLastSubmission(form.submission),
+  });
   Object.assign(form.host, {
+    retrySubmit: () => handleRetry(form.submission),
     getGroupState: (name: string) => getGroupState(form, name),
     // Here too: before the form code there is no send to call off.
     abortSubmit: () => handleAbortSubmit(form),

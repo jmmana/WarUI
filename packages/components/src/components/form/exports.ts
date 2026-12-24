@@ -117,6 +117,7 @@ export {
   type WarFormGroupState,
 } from './form-field-groups.js';
 export { WarFormErrorSummary } from './war-form-error-summary.js';
+export { SubmitTimeoutError } from './form-submit-send.js';
 export type {
   WarFormAnnouncementOptions,
   WarFormErrorContainer,
