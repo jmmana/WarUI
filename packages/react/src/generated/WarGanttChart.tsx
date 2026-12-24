@@ -23,6 +23,7 @@ import type {
   WarGanttMotionDetail,
   WarGanttOutlineDetail,
   WarGanttScale,
+  WarGanttScheduleChange,
   WarGanttScheduleDetail,
   WarGanttSchedulingOptions,
   WarGanttTableViewOptions,
@@ -75,6 +76,22 @@ type NativeElement = HTMLElement & {
   onLinkDeselect?: ((link: WarGanttLink) => void) | undefined;
   onBeforeLinkRemove?: ((link: WarGanttLink) => boolean | void) | undefined;
   onLinkRemove?: ((link: WarGanttLink) => void) | undefined;
+  onBeforeLinkAdd?:
+    ((link: WarGanttLink) => WarGanttLink | boolean | void) | undefined;
+  onLinkAdd?: ((link: WarGanttLink) => void) | undefined;
+  cycleDetection?: boolean;
+  allowCycles?: boolean;
+  onCycleDetected?: ((path: string[]) => void) | undefined;
+  onTasksRescheduled?:
+    ((changes: WarGanttScheduleChange[]) => void) | undefined;
+  canLinkFrom?: ((task: WarGanttTask) => boolean) | undefined;
+  canLinkTo?: ((task: WarGanttTask) => boolean) | undefined;
+  isLinkEditable?: ((link: WarGanttLink) => boolean) | undefined;
+  isLinkDeletable?: ((link: WarGanttLink) => boolean) | undefined;
+  readOnlyLinks?: boolean;
+  undoRedo?: boolean;
+  onHistoryChange?:
+    ((state: { canUndo: boolean; canRedo: boolean }) => void) | undefined;
   scheduling?: WarGanttSchedulingOptions | undefined;
   editing?: WarGanttEditingOptions | undefined;
   virtualization?: WarGanttVirtualizationOptions | undefined;
@@ -151,6 +168,19 @@ export interface WarGanttChartProps extends Omit<
   | 'onLinkDeselect'
   | 'onBeforeLinkRemove'
   | 'onLinkRemove'
+  | 'onBeforeLinkAdd'
+  | 'onLinkAdd'
+  | 'cycleDetection'
+  | 'allowCycles'
+  | 'onCycleDetected'
+  | 'onTasksRescheduled'
+  | 'canLinkFrom'
+  | 'canLinkTo'
+  | 'isLinkEditable'
+  | 'isLinkDeletable'
+  | 'readOnlyLinks'
+  | 'undoRedo'
+  | 'onHistoryChange'
   | 'scheduling'
   | 'editing'
   | 'virtualization'
@@ -241,6 +271,22 @@ export interface WarGanttChartProps extends Omit<
   onLinkDeselect?: ((link: WarGanttLink) => void) | undefined;
   onBeforeLinkRemove?: ((link: WarGanttLink) => boolean | void) | undefined;
   onLinkRemove?: ((link: WarGanttLink) => void) | undefined;
+  onBeforeLinkAdd?:
+    ((link: WarGanttLink) => WarGanttLink | boolean | void) | undefined;
+  onLinkAdd?: ((link: WarGanttLink) => void) | undefined;
+  cycleDetection?: boolean;
+  allowCycles?: boolean;
+  onCycleDetected?: ((path: string[]) => void) | undefined;
+  onTasksRescheduled?:
+    ((changes: WarGanttScheduleChange[]) => void) | undefined;
+  canLinkFrom?: ((task: WarGanttTask) => boolean) | undefined;
+  canLinkTo?: ((task: WarGanttTask) => boolean) | undefined;
+  isLinkEditable?: ((link: WarGanttLink) => boolean) | undefined;
+  isLinkDeletable?: ((link: WarGanttLink) => boolean) | undefined;
+  readOnlyLinks?: boolean;
+  undoRedo?: boolean;
+  onHistoryChange?:
+    ((state: { canUndo: boolean; canRedo: boolean }) => void) | undefined;
   scheduling?: WarGanttSchedulingOptions | undefined;
   editing?: WarGanttEditingOptions | undefined;
   virtualization?: WarGanttVirtualizationOptions | undefined;
@@ -341,6 +387,19 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       onLinkDeselect,
       onBeforeLinkRemove,
       onLinkRemove,
+      onBeforeLinkAdd,
+      onLinkAdd,
+      cycleDetection,
+      allowCycles,
+      onCycleDetected,
+      onTasksRescheduled,
+      canLinkFrom,
+      canLinkTo,
+      isLinkEditable,
+      isLinkDeletable,
+      readOnlyLinks,
+      undoRedo,
+      onHistoryChange,
       scheduling,
       editing,
       virtualization,
@@ -440,6 +499,19 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       syncProp(node, 'onLinkDeselect', onLinkDeselect);
       syncProp(node, 'onBeforeLinkRemove', onBeforeLinkRemove);
       syncProp(node, 'onLinkRemove', onLinkRemove);
+      syncProp(node, 'onBeforeLinkAdd', onBeforeLinkAdd);
+      syncProp(node, 'onLinkAdd', onLinkAdd);
+      syncProp(node, 'cycleDetection', cycleDetection);
+      syncProp(node, 'allowCycles', allowCycles);
+      syncProp(node, 'onCycleDetected', onCycleDetected);
+      syncProp(node, 'onTasksRescheduled', onTasksRescheduled);
+      syncProp(node, 'canLinkFrom', canLinkFrom);
+      syncProp(node, 'canLinkTo', canLinkTo);
+      syncProp(node, 'isLinkEditable', isLinkEditable);
+      syncProp(node, 'isLinkDeletable', isLinkDeletable);
+      syncProp(node, 'readOnlyLinks', readOnlyLinks);
+      syncProp(node, 'undoRedo', undoRedo);
+      syncProp(node, 'onHistoryChange', onHistoryChange);
       syncProp(node, 'scheduling', scheduling);
       syncProp(node, 'editing', editing);
       syncProp(node, 'virtualization', virtualization);

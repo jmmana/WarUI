@@ -26,8 +26,12 @@ export class GanttHistory {
   /** The lists this history last left on the chart. */
   #applied: Snapshot | undefined;
   #target: Snapshot | undefined;
+  /** The lists before a batch, while one runs. */
+  #batch: Snapshot | undefined;
 
   constructor(readonly host: WarGanttChart) {
+    // Changes made while off are not recorded, so nothing older may stay.
+    host.addController({ hostUpdate: () => this.#setOff() });
     this.#engine.register<Step>('edit', {
       undo: (step) => void (this.#target = step.before),
       redo: (step) => void (this.#target = step.after),
@@ -45,7 +49,21 @@ export class GanttHistory {
     this.#engine.clear();
   }
 
+  get isBatching(): boolean {
+    return !!this.#batch;
+  }
+
+  /** Forgets every step while `undoRedo` is off. */
+  #setOff(): boolean {
+    if (this.host.undoRedo) return false;
+    const had = this.#engine.canUndo() || this.#engine.canRedo();
+    this.#engine.clear();
+    if (had) this.#emitChange();
+    return true;
+  }
+
   canApply(action: 'undo' | 'redo'): boolean {
+    if (this.#setOff()) return false;
     this.#syncData();
     return action === 'undo' ? this.#engine.canUndo() : this.#engine.canRedo();
   }
@@ -83,8 +101,48 @@ export class GanttHistory {
   }
 
   #applyRecord(before: Snapshot, after: Snapshot): void {
-    this.#engine.record<Step>('edit', { before, after });
+    if (!this.#batch) this.#setRecord(before, after);
     this.#setData(after);
+  }
+
+  #setRecord(before: Snapshot, after: Snapshot): void {
+    if (this.#setOff()) return;
+    this.#engine.record<Step>('edit', { before, after });
+    this.#emitChange();
+  }
+
+  #emitChange(): void {
+    const canUndo = this.#engine.canUndo();
+    const canRedo = this.#engine.canRedo();
+    this.host.onHistoryChange?.({ canUndo, canRedo });
+  }
+
+  /**
+   * Runs several changes as one step of undo. `finish` gives the tasks as the
+   * whole batch leaves them.
+   */
+  applyBatch(
+    run: () => void,
+    finish: () => readonly WarGanttTask[] | undefined,
+  ): void {
+    if (this.#batch) return run();
+    this.#syncData();
+    const { tasks, dependencies } = this.host;
+    const before = { tasks, dependencies };
+    this.#batch = before;
+    try {
+      run();
+    } finally {
+      this.#batch = undefined;
+      const tasks = finish();
+      if (tasks) this.#setData({ tasks, dependencies: this.host.dependencies });
+      const now = this.host;
+      const after = { tasks: now.tasks, dependencies: now.dependencies };
+      const isSame =
+        before.tasks === after.tasks &&
+        before.dependencies === after.dependencies;
+      if (!isSame) this.#setRecord(before, after);
+    }
   }
 
   #setData(data: Snapshot): void {
@@ -104,6 +162,7 @@ export class GanttHistory {
       return false;
     }
     this.#setData(target);
+    this.#emitChange();
     const fmt = new GanttFormat(this.host.languageTag);
     handleAnnounce(
       this.host,

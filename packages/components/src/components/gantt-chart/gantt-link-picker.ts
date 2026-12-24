@@ -1,12 +1,9 @@
 /** Choosing what a task waits for, or what waits for it. */
-import {
-  buildGanttGraph,
-  readLinkType,
-} from '@warlockcode/warui-core/gantt/graph';
+import { readLinkType } from '@warlockcode/warui-core/gantt/graph';
 import type { GanttNode } from '@warlockcode/warui-core/gantt/tree';
 import type { CellTarget } from './gantt-cell-editor.js';
 import { getHeaderText } from './gantt-cells.js';
-import { applyLink, applyRelink, applyUnlink } from './gantt-commit.js';
+import { applyLink, applyRelink, applyUnlink } from './gantt-link-commit.js';
 import { GanttFormat } from './gantt-format.js';
 import { getData } from './gantt-state.js';
 import type { WarGanttDependency, WarGanttLinkType } from './gantt-types.js';
@@ -17,18 +14,6 @@ interface Choice {
   old: WarGanttDependency | undefined;
   box: HTMLInputElement;
   type: HTMLSelectElement;
-}
-
-/** True when the link neither repeats one nor closes a circle. */
-function canAdd(
-  host: WarGanttChart,
-  added: WarGanttDependency,
-  old?: WarGanttDependency,
-): boolean {
-  const { model } = getData(host);
-  const others = host.dependencies.filter((link) => link !== old);
-  const graph = buildGanttGraph(model, [...others, added]);
-  return !graph.rejected.includes(added);
 }
 
 /** Removes first, so that what is added is judged without them. */
@@ -47,8 +32,8 @@ function applyChoices(
     const from = isBefore ? other.id : node.id;
     const to = isBefore ? node.id : other.id;
     const link = { ...old, from, to, type: kind };
-    if (old) applyRelink(host, old, link, canAdd(host, link, old));
-    else applyLink(host, link, canAdd(host, link));
+    if (old) applyRelink(host, old, link);
+    else applyLink(host, link, { isUser: true });
   }
 }
 

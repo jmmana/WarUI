@@ -46,6 +46,19 @@ public partial class WarGanttChart : IAsyncDisposable
     [Parameter] public JsonElement? OnLinkDeselect { get; set; }
     [Parameter] public JsonElement? OnBeforeLinkRemove { get; set; }
     [Parameter] public JsonElement? OnLinkRemove { get; set; }
+    [Parameter] public JsonElement? OnBeforeLinkAdd { get; set; }
+    [Parameter] public JsonElement? OnLinkAdd { get; set; }
+    [Parameter] public bool? CycleDetection { get; set; }
+    [Parameter] public bool? AllowCycles { get; set; }
+    [Parameter] public JsonElement? OnCycleDetected { get; set; }
+    [Parameter] public JsonElement? OnTasksRescheduled { get; set; }
+    [Parameter] public JsonElement? CanLinkFrom { get; set; }
+    [Parameter] public JsonElement? CanLinkTo { get; set; }
+    [Parameter] public JsonElement? IsLinkEditable { get; set; }
+    [Parameter] public JsonElement? IsLinkDeletable { get; set; }
+    [Parameter] public bool? ReadOnlyLinks { get; set; }
+    [Parameter] public bool? UndoRedo { get; set; }
+    [Parameter] public JsonElement? OnHistoryChange { get; set; }
     [Parameter] public JsonElement? Scheduling { get; set; }
     [Parameter] public JsonElement? Editing { get; set; }
     [Parameter] public JsonElement? Virtualization { get; set; }
@@ -120,6 +133,8 @@ public partial class WarGanttChart : IAsyncDisposable
         ["show-connector-handles"] = ShowConnectorHandles,
         ["selected-link-id"] = SelectedLinkId,
         ["link-context-menu"] = LinkContextMenu,
+        ["allow-cycles"] = AllowCycles,
+        ["read-only-links"] = ReadOnlyLinks,
         ["zoom"] = Zoom,
         ["readonly"] = Readonly,
         ["auto-schedule"] = AutoSchedule,
@@ -193,6 +208,19 @@ public partial class WarGanttChart : IAsyncDisposable
             ["onLinkDeselect"] = OnLinkDeselect,
             ["onBeforeLinkRemove"] = OnBeforeLinkRemove,
             ["onLinkRemove"] = OnLinkRemove,
+            ["onBeforeLinkAdd"] = OnBeforeLinkAdd,
+            ["onLinkAdd"] = OnLinkAdd,
+            ["cycleDetection"] = CycleDetection,
+            ["allowCycles"] = AllowCycles,
+            ["onCycleDetected"] = OnCycleDetected,
+            ["onTasksRescheduled"] = OnTasksRescheduled,
+            ["canLinkFrom"] = CanLinkFrom,
+            ["canLinkTo"] = CanLinkTo,
+            ["isLinkEditable"] = IsLinkEditable,
+            ["isLinkDeletable"] = IsLinkDeletable,
+            ["readOnlyLinks"] = ReadOnlyLinks,
+            ["undoRedo"] = UndoRedo,
+            ["onHistoryChange"] = OnHistoryChange,
             ["scheduling"] = Scheduling,
             ["editing"] = Editing,
             ["virtualization"] = Virtualization,

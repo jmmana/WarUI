@@ -1,12 +1,12 @@
 import type { ReactiveController } from 'lit';
-import { buildGanttGraph } from '@warlockcode/warui-core/gantt/graph';
 import {
   clampProgress,
   type GanttNode,
 } from '@warlockcode/warui-core/gantt/tree';
 import { moveSpan, resizeSpan } from '@warlockcode/warui-core/gantt/span';
 import type { GanttLinkType } from '@warlockcode/warui-core/gantt/types';
-import { applyChange, applyLink, applyUnlink } from './gantt-commit.js';
+import { applyChange } from './gantt-commit.js';
+import { applyLink, applyUnlink, handleRefusal } from './gantt-link-commit.js';
 import { getDates } from './gantt-cells.js';
 import { GanttFormat } from './gantt-format.js';
 import { createDrag } from './gantt-drag.js';
@@ -127,19 +127,12 @@ export class EditController implements ReactiveController {
     return `${dates} · ${fmt.percent(draft.progress)}`;
   }
 
-  /** True when a link between two tasks neither repeats one nor closes a circle. */
-  canLink(from: GanttNode, to: GanttNode): boolean {
-    const { model } = getData(this.host);
-    const added = { from: from.id, to: to.id };
-    const graph = buildGanttGraph(model, [...this.host.dependencies, added]);
-    return !graph.rejected.includes(added);
-  }
-
-  /** Links two tasks, or says why it cannot. */
+  /** Links two tasks as the user asked, unless the type is not offered. */
   createLink(from: GanttNode, to: GanttNode, type: GanttLinkType): void {
+    if (!this.host.linkTypes.includes(type))
+      return void handleRefusal(this.host);
     const dependency = { from: from.id, to: to.id, type };
-    const isAllowed = this.host.linkTypes.includes(type);
-    applyLink(this.host, dependency, isAllowed && this.canLink(from, to));
+    applyLink(this.host, dependency, { isUser: true });
   }
 
   /** A press on a bar or one of its handles. */

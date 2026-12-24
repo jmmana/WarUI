@@ -27,6 +27,11 @@ export interface WarGanttLink extends Pick<
   target: string;
 }
 
+export interface WarGanttLinkOptions {
+  /** Changes the link even where a permission or `readonly` forbids it. */
+  force?: boolean;
+}
+
 /** A column of the task table. */
 export interface WarGanttColumn {
   /** `name`, `wbs`, `start`, `end`, `duration`, `progress`, `assignees`, `predecessors`, `slack` or any task field. */
