@@ -82,17 +82,13 @@ export function applyLinkUpdate(
   return applyRelink(host, old, { ...old, ...changes }, options);
 }
 
-/** `batchLinks()`: one step of undo for all that `run` changes. */
-export function applyBatch(host: WarGanttChart, run: () => void): void {
-  getHistory(host).applyBatch(run);
-}
-
 /** `undo()` and `redo()`. */
 export function applyStep(
   host: WarGanttChart,
   action: 'undo' | 'redo',
+  { force = false }: LinkOptions = {},
 ): boolean {
-  return !host.readonly && getHistory(host).applyStep(action);
+  return (force || !host.readonly) && getHistory(host).applyStep(action);
 }
 
 /** A removal the user asked for, confirmed first when `confirmLinkDelete`. */

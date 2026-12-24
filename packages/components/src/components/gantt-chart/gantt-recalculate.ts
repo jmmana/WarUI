@@ -29,7 +29,7 @@ const runs = new WeakMap<WarGanttChart, number>();
 export function computeLinked(
   host: WarGanttChart,
   dependencies: readonly WarGanttDependency[],
-): readonly WarGanttTask[] | undefined {
+) {
   const { model } = getData(host);
   const graph = buildGanttGraph(
     model,
@@ -39,8 +39,7 @@ export function computeLinked(
   );
   const { changes, patches } = getChanges(host, computeBuiltIn(host, graph));
   if (!changes.length) return undefined;
-  host.onTasksRescheduled?.(changes);
-  return patchTasks(host.tasks, patches);
+  return { changes, tasks: patchTasks(host.tasks, patches) };
 }
 
 /** Every task the finish, start and lag rules push later. */

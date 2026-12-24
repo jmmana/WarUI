@@ -28,7 +28,7 @@ export interface WarGanttLink extends Pick<
 }
 
 export interface WarGanttLinkOptions {
-  /** Changes the link even where a permission forbids it. */
+  /** Changes the link even where a permission or `readonly` forbids it. */
   force?: boolean;
 }
 

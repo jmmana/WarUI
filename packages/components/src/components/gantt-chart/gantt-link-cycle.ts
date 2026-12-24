@@ -27,15 +27,16 @@ function getPath(
 ): string[] {
   const path: string[] = [];
   for (let node: GanttNode | undefined = end; node; node = before.get(node))
-    path.unshift(node.id);
+    path.push(node.id);
+  path.reverse();
   if (path.at(-1) !== from) path.push(from);
   return [from, ...path];
 }
 
 /**
  * The ids from `from` round to `from` again if a link `from` to `to` closes a
- * loop. A link of a summary holds for everything under it. Visits each task
- * and link once.
+ * loop. A link of a summary holds for everything under it. Each task, and the
+ * links of each task and summary, are looked at once.
  */
 export function getCyclePath(
   model: GanttModel,
@@ -50,22 +51,27 @@ export function getCyclePath(
   const successors = getSuccessors(links);
   const before = new Map<GanttNode, GanttNode | undefined>();
   const queue: GanttNode[] = [];
+  // A task that was seen brought everything under it along.
   const visit = (node: GanttNode, parent: GanttNode | undefined) => {
-    for (const item of getBranch(node))
-      if (!before.has(item)) {
-        before.set(item, parent);
-        queue.push(item);
-      }
+    if (before.has(node)) return;
+    before.set(node, parent);
+    queue.push(node);
+    for (const child of node.children) visit(child, parent);
   };
+  // The tasks whose own successors were looked at, and so their parents'.
+  const asked = new Set<GanttNode>();
   visit(last, undefined);
   for (let at = 0; at < queue.length; at++) {
     const node = queue[at]!;
     if (goal.has(node)) return getPath(before, node, from);
-    for (let own: GanttNode | undefined = node; own; own = own.parent)
+    let own: GanttNode | undefined = node;
+    for (; own && !asked.has(own); own = own.parent) {
+      asked.add(own);
       for (const id of successors.get(own.id) ?? []) {
         const next = model.byId.get(id);
         if (next) visit(next, node);
       }
+    }
   }
   return undefined;
 }

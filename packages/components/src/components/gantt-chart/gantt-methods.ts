@@ -92,13 +92,13 @@ export class GanttMethods extends GanttBase {
   }
 
   /** Undoes the last change of the user or of the link methods. */
-  undo(): boolean {
-    return this.#links?.applyStep(this.self, 'undo') ?? false;
+  undo(options?: WarGanttLinkOptions): boolean {
+    return this.#links?.applyStep(this.self, 'undo', options) ?? false;
   }
 
   /** Does again what `undo()` took back. */
-  redo(): boolean {
-    return this.#links?.applyStep(this.self, 'redo') ?? false;
+  redo(options?: WarGanttLinkOptions): boolean {
+    return this.#links?.applyStep(this.self, 'redo', options) ?? false;
   }
 
   /** Computes every date again, as `recalculate()` does. */

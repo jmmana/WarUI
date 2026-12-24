@@ -30,6 +30,8 @@ export class GanttHistory {
   #batch: Snapshot | undefined;
 
   constructor(readonly host: WarGanttChart) {
+    // Changes made while off are not recorded, so nothing older may stay.
+    host.addController({ hostUpdate: () => this.#setOff() });
     this.#engine.register<Step>('edit', {
       undo: (step) => void (this.#target = step.before),
       redo: (step) => void (this.#target = step.after),
@@ -47,8 +49,21 @@ export class GanttHistory {
     this.#engine.clear();
   }
 
+  get isBatching(): boolean {
+    return !!this.#batch;
+  }
+
+  /** Forgets every step while `undoRedo` is off. */
+  #setOff(): boolean {
+    if (this.host.undoRedo) return false;
+    const had = this.#engine.canUndo() || this.#engine.canRedo();
+    this.#engine.clear();
+    if (had) this.#emitChange();
+    return true;
+  }
+
   canApply(action: 'undo' | 'redo'): boolean {
-    if (!this.host.undoRedo) return false;
+    if (this.#setOff()) return false;
     this.#syncData();
     return action === 'undo' ? this.#engine.canUndo() : this.#engine.canRedo();
   }
@@ -91,7 +106,7 @@ export class GanttHistory {
   }
 
   #setRecord(before: Snapshot, after: Snapshot): void {
-    if (!this.host.undoRedo) return;
+    if (this.#setOff()) return;
     this.#engine.record<Step>('edit', { before, after });
     this.#emitChange();
   }
@@ -102,8 +117,14 @@ export class GanttHistory {
     this.host.onHistoryChange?.({ canUndo, canRedo });
   }
 
-  /** Runs several changes as one step of undo. */
-  applyBatch(run: () => void): void {
+  /**
+   * Runs several changes as one step of undo. `finish` gives the tasks as the
+   * whole batch leaves them.
+   */
+  applyBatch(
+    run: () => void,
+    finish: () => readonly WarGanttTask[] | undefined,
+  ): void {
     if (this.#batch) return run();
     this.#syncData();
     const { tasks, dependencies } = this.host;
@@ -113,6 +134,8 @@ export class GanttHistory {
       run();
     } finally {
       this.#batch = undefined;
+      const tasks = finish();
+      if (tasks) this.#setData({ tasks, dependencies: this.host.dependencies });
       const now = this.host;
       const after = { tasks: now.tasks, dependencies: now.dependencies };
       const isSame =

@@ -1,4 +1,5 @@
 /** Adding, changing and removing links: asked, checked, applied as one step. */
+import { devWarn } from '../../base/dev-warn.js';
 import { handleAnnounce } from './gantt-announce.js';
 import { GanttFormat } from './gantt-format.js';
 import { getHistory } from './gantt-history.js';
@@ -11,6 +12,7 @@ import {
 } from './gantt-link-rules.js';
 import { setPartMessages } from './gantt-part-messages.js';
 import { getData } from './gantt-state.js';
+import type { WarGanttScheduleChange } from './gantt-option-types.js';
 import type { WarGanttDependency, WarGanttTask } from './gantt-types.js';
 import type * as Schedule from './features/schedule.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
@@ -31,29 +33,70 @@ function getAsked(
 ): WarGanttDependency | undefined {
   const answer = host.onBeforeLinkAdd?.(formatLink(dependency));
   if (answer === false) return undefined;
-  if (typeof answer !== 'object') return dependency;
+  // `true`, nothing and `null` leave the link as it was.
+  if (typeof answer !== 'object' || !answer) return dependency;
   const { source, target, ...link } = answer;
-  return { ...link, from: source, to: target };
+  if (source && target) return { ...link, from: source, to: target };
+  devWarn(
+    'war-gantt-chart',
+    'onBeforeLinkAdd answered a link without `source` or `target`.',
+  );
+  return undefined;
 }
+
+/** True while a batch runs: it schedules once, when it ends. */
+const isDeferred = (host: WarGanttChart): boolean =>
+  getHistory(host).isBatching;
 
 /** The new links, with the dates automatic scheduling gives the successors. */
-function computeNext(
-  host: WarGanttChart,
-  dependencies: WarGanttDependency[],
-): { dependencies: WarGanttDependency[]; tasks?: readonly WarGanttTask[] } {
-  if (!isScheduling(host) || host.scheduling?.engine) return { dependencies };
-  let tasks: readonly WarGanttTask[] | undefined;
+function computeNext(host: WarGanttChart, dependencies: WarGanttDependency[]) {
+  const next: {
+    dependencies: WarGanttDependency[];
+    tasks?: readonly WarGanttTask[];
+  } = { dependencies };
+  const isBuiltIn = isScheduling(host) && !host.scheduling?.engine;
+  let linked: ReturnType<typeof Schedule.computeLinked>;
   // Scheduling loads its code when switched on, so it is here by now.
-  if (host.hasPart('schedule'))
+  if (isBuiltIn && !isDeferred(host) && host.hasPart('schedule'))
     host.useFeature<typeof Schedule>('schedule', (schedule) => {
-      tasks = schedule.computeLinked(host, dependencies);
+      linked = schedule.computeLinked(host, dependencies);
     });
-  return tasks ? { dependencies, tasks } : { dependencies };
+  return linked
+    ? { next: { ...next, tasks: linked.tasks }, moved: linked.changes }
+    : { next };
 }
 
-/** An engine of the application answers later, as its own step. */
-function handleEngine(host: WarGanttChart): void {
+/**
+ * What follows an applied change: the moved tasks are told, and an engine of
+ * the application is asked, which answers later as its own step.
+ */
+function handleScheduled(
+  host: WarGanttChart,
+  moved?: WarGanttScheduleChange[],
+): void {
+  if (moved) host.onTasksRescheduled?.(moved);
+  if (isDeferred(host)) return;
   if (isScheduling(host) && host.scheduling?.engine) void host.recalculate();
+}
+
+/** Runs several link changes as one step, scheduled once at its end. */
+export function applyBatch(host: WarGanttChart, run: () => void): void {
+  const history = getHistory(host);
+  if (history.isBatching) return run();
+  const old = host.dependencies;
+  let moved: WarGanttScheduleChange[] | undefined;
+  const finish = () => {
+    if (host.dependencies === old) return undefined;
+    const scheduled = computeNext(host, [...host.dependencies]);
+    moved = scheduled.moved;
+    return scheduled.next.tasks;
+  };
+  try {
+    history.applyBatch(run, finish);
+  } finally {
+    // Also after `run` threw: what it did change is scheduled and told.
+    if (host.dependencies !== old) handleScheduled(host, moved);
+  }
 }
 
 /** Says why a link is refused; a loop by the names of its tasks. */
@@ -105,14 +148,14 @@ export function applyLink(
   if (!force && !isLinkAllowed(host, dependency)) return handleRefusal(host);
   if (!isPossible(host, dependency, host.dependencies)) return false;
   const dependencies = [...host.dependencies, dependency];
-  const next = computeNext(host, dependencies);
+  const { next, moved } = computeNext(host, dependencies);
   const detail = { dependency, dependencies };
   if (!getHistory(host).applyEvent('dependency-add', detail, next))
     return false;
   if (isUser) host.onLinkCreate?.(formatLink(dependency));
   host.onLinkAdd?.(formatLink(dependency));
   emitLinkNotice(host, dependency, 'LinkAdded');
-  handleEngine(host);
+  handleScheduled(host, moved);
   return true;
 }
 
@@ -136,10 +179,10 @@ export function applyRelink(
     ['dependency-add', { dependency, dependencies }],
     ['dependency-remove', { dependency: old, dependencies }],
   ];
-  const next = computeNext(host, dependencies);
+  const { next, moved } = computeNext(host, dependencies);
   if (!getHistory(host).applyEvents(events, next)) return false;
   emitLinkNotice(host, dependency, 'LinkAdded');
-  handleEngine(host);
+  handleScheduled(host, moved);
   return true;
 }
 
@@ -154,12 +197,12 @@ export function applyUnlink(
   const detail = { dependency, dependencies };
   const link = formatLink(dependency);
   if (host.onBeforeLinkRemove?.(link) === false) return false;
-  const next = computeNext(host, dependencies);
+  const { next, moved } = computeNext(host, dependencies);
   if (!getHistory(host).applyEvent('dependency-remove', detail, next))
     return false;
   host.onLinkRemove?.(link);
   emitLinkNotice(host, dependency, 'LinkRemoved');
-  handleEngine(host);
+  handleScheduled(host, moved);
   return true;
 }
 

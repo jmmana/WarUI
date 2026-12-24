@@ -150,7 +150,10 @@ export class GanttOptionProperties extends GanttProperties {
   declare onBeforeLinkAdd:
     ((link: WarGanttLink) => WarGanttLink | boolean | void) | undefined;
   declare onLinkAdd: ((link: WarGanttLink) => void) | undefined;
-  /** `false` stops looking for loops when a link is added. */
+  /**
+   * `false` stops looking for loops when a link is added: a loop is then stored
+   * but neither drawn nor scheduled, unless `allowCycles` is on.
+   */
   declare cycleDetection: boolean;
   /** Adds a link that closes a loop, drawn as a warning. */
   declare allowCycles: boolean;

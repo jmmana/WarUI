@@ -119,7 +119,6 @@ export const styles = css`
 `;
 
 export {
-  applyBatch,
   applyLinkAddition,
   applyLinkRemoval,
   applyLinkUpdate,
@@ -128,6 +127,7 @@ export {
   setSelectedLink,
 } from '../gantt-link-actions.js';
 export { getLinkId };
+export { applyBatch } from '../gantt-link-commit.js';
 
 /** Accepted links that end at a task. */
 export function getIncoming(
