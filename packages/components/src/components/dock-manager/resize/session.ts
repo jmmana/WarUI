@@ -32,6 +32,12 @@ export interface Resize {
   unitsBefore: (number | string)[];
   unitsAfter: (number | string)[];
   node: DockNode;
+  /** True once `war-resize-start` was sent. */
+  started: boolean;
+  /** The collapsed pane this drag expanded. */
+  expanded?: number;
+  /** Where `restoreOnReverse` continues from. */
+  origin?: { pixels: number[]; delta: number };
 }
 
 /** The host seen with its private members. */
@@ -95,6 +101,7 @@ export function computeSizes(
     index,
     delta,
     getLimits(node, before, index, space),
+    node['overflowMode'] === 'push' ? { overflow: 'push' } : {},
   );
 }
 
@@ -119,13 +126,17 @@ export function emitResize(
         sizesAfter: [...resize.unitsAfter],
         pixelsBefore: [...resize.before],
         pixelsAfter: [...resize.after],
+        // Panes that gave up space beyond the two beside the splitter.
+        pushed: resize.before.flatMap((size, i) =>
+          i !== index && i !== index + 1 && resize.after[i] !== size ? [i] : [],
+        ),
         ...(type === 'war-resize-end' ? { cancelled } : {}),
       },
     }),
   );
 }
 
-/** Starts a resize of one splitter and announces it. */
+/** A resize of one splitter; nothing is announced yet. */
 export function createResize(
   host: WarDockManager,
   order: number,
@@ -147,9 +158,16 @@ export function createResize(
     unitsBefore: units,
     unitsAfter: units,
     node,
+    started: false,
   };
-  emitResize(host, 'war-resize-start', resize);
   return resize;
+}
+
+/** Announces the start of a resize, once, before its first change. */
+export function emitStart(host: WarDockManager, resize: Resize): void {
+  if (resize.started) return;
+  resize.started = true;
+  emitResize(host, 'war-resize-start', resize);
 }
 
 /** Writes new pixel sizes into the layout. */
@@ -178,6 +196,7 @@ export function applyStart(host: WarDockManager, resize: Resize): void {
     if (!node) return layout;
     node['sizes'] = structuredClone(resize.node['sizes']);
     node.children?.forEach((child, i) => {
+      if (i === resize.expanded) child['collapsed'] = true;
       const size = resize.node.children?.[i]?.['size'];
       if (size !== undefined) child['size'] = size;
     });

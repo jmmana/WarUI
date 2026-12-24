@@ -1,14 +1,19 @@
 import type { WarDockManager } from '../war-dock-manager.js';
 import {
-  applySizes,
   applyStart,
-  computeSizes,
   createResize,
   emitResize,
   getResizeHost,
   getSplitElement,
   type Resize,
 } from './session.js';
+import { toggleCollapsed } from './collapse.js';
+import {
+  applyDrag,
+  createOrigin,
+  isBelowThreshold,
+  setMemory,
+} from './drag.js';
 
 /** How a drag ends: keep its sizes, put the old ones back, or leave the layout. */
 export type DragEnd = 'keep' | 'restore' | 'drop';
@@ -25,28 +30,39 @@ interface Drag {
   frame: number;
 }
 
-/** Writes the sizes under the pointer and announces them. */
-function applyPointer(drag: Drag): void {
-  const { host, resize } = drag;
-  const total = resize.space;
-  drag.frame = 0;
-  const flip =
-    getResizeHost(host).direction === 'rtl' && !drag.vertical ? -1 : 1;
-  const delta = total > 1 ? (drag.at - drag.start) * flip : 0;
-  const sizes = computeSizes(resize, delta);
-  if (sizes.every((value, i) => value === resize.after[i])) return;
-  applySizes(host, resize, sizes);
-  emitResize(host, 'war-resize', resize);
+/** How far the pointer moved along the split, in logical direction. */
+function computeDelta(drag: Drag): number {
+  const rtl =
+    getResizeHost(drag.host).direction === 'rtl' && !drag.vertical ? -1 : 1;
+  return drag.resize.space > 1 ? (drag.at - drag.start) * rtl : 0;
 }
 
-/** Ends the drag and announces it. */
+/** Writes the sizes under the pointer and shows a collapse that would follow. */
+function applyPointer(drag: Drag): void {
+  drag.frame = 0;
+  const delta = computeDelta(drag);
+  applyDrag(drag.host, drag.resize, delta);
+  drag.sash.toggleAttribute(
+    'data-collapse-preview',
+    isBelowThreshold(drag.resize, delta) !== null,
+  );
+}
+
+/** Ends the drag and announces it; a release below a threshold collapses. */
 function closeDrag(drag: Drag, end: DragEnd): void {
   const { host, resize, view, frame } = drag;
   view.cancelAnimationFrame(frame);
   if (end === 'keep' && frame) applyPointer(drag);
-  if (end === 'restore') applyStart(host, resize);
+  if (end === 'restore' && resize.started) applyStart(host, resize);
   host.removeAttribute('data-resizing');
-  emitResize(host, 'war-resize-end', resize, end !== 'keep');
+  drag.sash.removeAttribute('data-collapse-preview');
+  if (end === 'keep' && resize.started)
+    setMemory(host, resize, computeDelta(drag));
+  if (resize.started)
+    emitResize(host, 'war-resize-end', resize, end !== 'keep');
+  const target = isBelowThreshold(resize, computeDelta(drag));
+  if (end === 'keep' && resize.started && target !== null)
+    void toggleCollapsed(host, resize.order, target, true, 'pointer');
 }
 
 /** Reads the pointer and waits for the next frame to write. */
@@ -107,6 +123,7 @@ export function openDrag(
   const view = host.ownerDocument.defaultView;
   const resize = createResize(host, order, index, 'pointer');
   if (!view || !resize) return null;
+  createOrigin(host, resize);
   const split = getSplitElement(host, order);
   const vertical = split?.dataset['orientation'] === 'vertical';
   const start = vertical ? event.clientY : event.clientX;

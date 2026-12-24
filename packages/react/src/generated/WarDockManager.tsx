@@ -41,6 +41,9 @@ type NativeElement = HTMLElement & {
   floats?: boolean;
   splits?: boolean;
   keyboardStep?: number;
+  collapseOnDoubleClick?: boolean;
+  doubleClickAction?: 'collapse' | 'reset' | 'equalize' | 'none';
+  vetoMessage?: string;
   keyboardLargeStep?: number;
   compact?: boolean;
   label?: string;
@@ -108,6 +111,9 @@ export interface WarDockManagerProps extends Omit<
   | 'floats'
   | 'splits'
   | 'keyboardStep'
+  | 'collapseOnDoubleClick'
+  | 'doubleClickAction'
+  | 'vetoMessage'
   | 'keyboardLargeStep'
   | 'compact'
   | 'label'
@@ -160,6 +166,13 @@ export interface WarDockManagerProps extends Omit<
   | 'onResizeStart'
   | 'onResize'
   | 'onResizeEnd'
+  | 'onBeforeResize'
+  | 'onResizeRejected'
+  | 'onBeforeCollapse'
+  | 'onBeforeExpand'
+  | 'onCollapse'
+  | 'onExpand'
+  | 'onSplitterDblclick'
   | 'onContainerResize'
 > {
   layout?: DockLayout | null;
@@ -184,6 +197,9 @@ export interface WarDockManagerProps extends Omit<
   floats?: boolean;
   splits?: boolean;
   keyboardStep?: number;
+  collapseOnDoubleClick?: boolean;
+  doubleClickAction?: 'collapse' | 'reset' | 'equalize' | 'none';
+  vetoMessage?: string;
   keyboardLargeStep?: number;
   compact?: boolean;
   label?: string;
@@ -236,6 +252,13 @@ export interface WarDockManagerProps extends Omit<
   onResizeStart?: (event: CustomEvent<unknown>) => void;
   onResize?: (event: CustomEvent<unknown>) => void;
   onResizeEnd?: (event: CustomEvent<unknown>) => void;
+  onBeforeResize?: (event: CustomEvent<unknown>) => void;
+  onResizeRejected?: (event: CustomEvent<unknown>) => void;
+  onBeforeCollapse?: (event: CustomEvent<unknown>) => void;
+  onBeforeExpand?: (event: CustomEvent<unknown>) => void;
+  onCollapse?: (event: CustomEvent<unknown>) => void;
+  onExpand?: (event: CustomEvent<unknown>) => void;
+  onSplitterDblclick?: (event: CustomEvent<unknown>) => void;
   onContainerResize?: (event: CustomEvent<unknown>) => void;
 }
 
@@ -263,6 +286,9 @@ export const WarDockManager = forwardRef<HTMLElement, WarDockManagerProps>(
       floats,
       splits,
       keyboardStep,
+      collapseOnDoubleClick,
+      doubleClickAction,
+      vetoMessage,
       keyboardLargeStep,
       compact,
       label,
@@ -315,6 +341,13 @@ export const WarDockManager = forwardRef<HTMLElement, WarDockManagerProps>(
       onResizeStart,
       onResize,
       onResizeEnd,
+      onBeforeResize,
+      onResizeRejected,
+      onBeforeCollapse,
+      onBeforeExpand,
+      onCollapse,
+      onExpand,
+      onSplitterDblclick,
       onContainerResize,
       ...attributes
     },
@@ -347,6 +380,9 @@ export const WarDockManager = forwardRef<HTMLElement, WarDockManagerProps>(
       syncProp(node, 'floats', floats);
       syncProp(node, 'splits', splits);
       syncProp(node, 'keyboardStep', keyboardStep);
+      syncProp(node, 'collapseOnDoubleClick', collapseOnDoubleClick);
+      syncProp(node, 'doubleClickAction', doubleClickAction);
+      syncProp(node, 'vetoMessage', vetoMessage);
       syncProp(node, 'keyboardLargeStep', keyboardLargeStep);
       syncProp(node, 'compact', compact);
       syncProp(node, 'label', label);
@@ -429,6 +465,34 @@ export const WarDockManager = forwardRef<HTMLElement, WarDockManagerProps>(
         onResizeEnd?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-resize-end', handleonResizeEnd);
+      const handleonBeforeResize = (event: Event) => {
+        onBeforeResize?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-before-resize', handleonBeforeResize);
+      const handleonResizeRejected = (event: Event) => {
+        onResizeRejected?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-resize-rejected', handleonResizeRejected);
+      const handleonBeforeCollapse = (event: Event) => {
+        onBeforeCollapse?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-before-collapse', handleonBeforeCollapse);
+      const handleonBeforeExpand = (event: Event) => {
+        onBeforeExpand?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-before-expand', handleonBeforeExpand);
+      const handleonCollapse = (event: Event) => {
+        onCollapse?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-collapse', handleonCollapse);
+      const handleonExpand = (event: Event) => {
+        onExpand?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-expand', handleonExpand);
+      const handleonSplitterDblclick = (event: Event) => {
+        onSplitterDblclick?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-splitter-dblclick', handleonSplitterDblclick);
       const handleonContainerResize = (event: Event) => {
         onContainerResize?.(event as CustomEvent<unknown>);
       };
@@ -444,6 +508,16 @@ export const WarDockManager = forwardRef<HTMLElement, WarDockManagerProps>(
         node.removeEventListener('war-resize-start', handleonResizeStart);
         node.removeEventListener('war-resize', handleonResize);
         node.removeEventListener('war-resize-end', handleonResizeEnd);
+        node.removeEventListener('war-before-resize', handleonBeforeResize);
+        node.removeEventListener('war-resize-rejected', handleonResizeRejected);
+        node.removeEventListener('war-before-collapse', handleonBeforeCollapse);
+        node.removeEventListener('war-before-expand', handleonBeforeExpand);
+        node.removeEventListener('war-collapse', handleonCollapse);
+        node.removeEventListener('war-expand', handleonExpand);
+        node.removeEventListener(
+          'war-splitter-dblclick',
+          handleonSplitterDblclick,
+        );
         node.removeEventListener(
           'war-container-resize',
           handleonContainerResize,

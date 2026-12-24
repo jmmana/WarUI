@@ -55,11 +55,17 @@ const record = (dock: WarDockManager): [string, Record<string, unknown>][] => {
   return log;
 };
 
+/** jsdom lays nothing out: give the two panes the pixels of their shares. */
+const fakeLayout = (dock: WarDockManager): void =>
+  dock.shadowRoot!.querySelectorAll<HTMLElement>('.cell').forEach((cell, i) => {
+    cell.getBoundingClientRect = () =>
+      ({ width: [30, 70][i], height: [30, 70][i] }) as DOMRect;
+  });
+
 describe('war-dock-manager resize', () => {
   it('drags once per frame and Escape puts the sizes back', async () => {
     const dock = await mount();
-    for (const cell of dock.shadowRoot!.querySelectorAll<HTMLElement>('.cell'))
-      cell.getBoundingClientRect = () => ({ width: 50, height: 50 }) as DOMRect;
+    fakeLayout(dock);
     const log = record(dock);
     const send = (type: string, clientX: number, pointerId = 1) =>
       sash(dock).dispatchEvent(
@@ -209,11 +215,7 @@ describe('war-dock-manager resize', () => {
     'keeps dragging when the app sends the layout back %s',
     async (when) => {
       const dock = await mount();
-      for (const cell of dock.shadowRoot!.querySelectorAll<HTMLElement>(
-        '.cell',
-      ))
-        cell.getBoundingClientRect = () =>
-          ({ width: 50, height: 50 }) as DOMRect;
+      fakeLayout(dock);
       const frame = () =>
         new Promise((done) => requestAnimationFrame(() => done(undefined)));
       dock.addEventListener('war-layout-change', (event) => {
@@ -258,10 +260,15 @@ describe('war-dock-manager resize', () => {
 
   it('drops a drag when its split changes', async () => {
     const dock = await mount();
+    fakeLayout(dock);
     const log = record(dock);
-    sash(dock).dispatchEvent(
-      new PointerEvent('pointerdown', { pointerId: 1, bubbles: true }),
-    );
+    const send = (type: string, clientX: number) =>
+      sash(dock).dispatchEvent(
+        new PointerEvent(type, { clientX, pointerId: 1, bubbles: true }),
+      );
+    send('pointerdown', 30);
+    send('pointermove', 40);
+    await new Promise((done) => requestAnimationFrame(() => done(undefined)));
     dock.layout = layout('vertical');
     await dock.updateComplete;
     expect(log.at(-1)![0]).toBe('war-resize-end');

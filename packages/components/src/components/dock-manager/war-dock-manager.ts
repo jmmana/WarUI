@@ -38,6 +38,14 @@ registerMessages('dock-manager', 'en', dockManagerMessages);
  * pixelsBefore and pixelsAfter. Sizes are shares, in logical order.
  * @fires war-resize - The sizes changed; once per frame while dragging.
  * @fires war-resize-end - The resize ended. `cancelled` is true after Escape.
+ * @fires war-before-resize - Cancelable; detail has proposedSizes (shares) and
+ * setSizes to change them.
+ * @fires war-resize-rejected - A listener refused the sizes.
+ * @fires war-before-collapse - Cancelable; a pane is about to collapse.
+ * @fires war-before-expand - Cancelable; a pane is about to expand.
+ * @fires war-collapse - A pane collapsed; detail has nodeId and the pixels.
+ * @fires war-expand - A pane expanded again.
+ * @fires war-splitter-dblclick - Cancelable; a splitter was double-clicked.
  * @fires war-container-resize - The dock changed size. Detail: width, height
  * and the shares of every split.
  * @csspart base
@@ -96,6 +104,19 @@ export class WarDockManager extends WarDockManagerBaseGroupRender {
     splitId: string,
   ): Promise<{ size: number | string; pixels: number }[]> {
     return (await this.loadResize()).getSizes(this, splitId);
+  }
+
+  /**
+   * Collapses the child of a split with this node id; false when it cannot
+   * collapse, already is, or a listener refused.
+   */
+  async collapsePane(nodeId: string): Promise<boolean> {
+    return (await this.loadResize()).setCollapsed(this, nodeId, true);
+  }
+
+  /** Expands a collapsed child of a split to the size it had. */
+  async expandPane(nodeId: string): Promise<boolean> {
+    return (await this.loadResize()).setCollapsed(this, nodeId, false);
   }
 
   /** The resize code, for the methods that need it. */

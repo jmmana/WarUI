@@ -17,7 +17,10 @@ import {
   isDisabled,
   syncSplitters,
 } from '../resize/splitters.js';
-import { syncContainer } from '../resize/container.js';
+import { syncContainer, type ContainerWatch } from '../resize/container.js';
+import { handleAction } from '../resize/actions.js';
+import { getPane, toggleCollapsed } from '../resize/collapse.js';
+import { resolveProposal } from '../resize/veto.js';
 
 export const styles = css`
   :host([data-resizing]) {
@@ -84,24 +87,31 @@ export function createController(host: WarDockManager): ReactiveController {
   const drags = createDrags(host);
   const key = (event: Event): void => handleKey(host, event as KeyboardEvent);
   const down = (event: Event): void => drags.start(event);
-  let stop: (() => void) | null = null;
+  const double = (event: Event): void => {
+    const place = getPlace(host, event);
+    if (place) handleAction(host, place.order, place.index, 'pointer');
+  };
+  let watch: ContainerWatch | null = null;
   return {
     hostConnected() {
       host.renderRoot.addEventListener('keydown', key, true);
       host.renderRoot.addEventListener('pointerdown', down, true);
-      stop = syncContainer(host);
+      host.renderRoot.addEventListener('dblclick', double, true);
+      watch = syncContainer(host);
     },
     hostDisconnected() {
       drags.close('restore');
-      stop?.();
+      watch?.stop();
       host.renderRoot.removeEventListener('keydown', key, true);
       host.renderRoot.removeEventListener('pointerdown', down, true);
+      host.renderRoot.removeEventListener('dblclick', double, true);
     },
     hostUpdate() {
       drags.sync();
     },
     hostUpdated() {
       syncSplitters(host);
+      watch?.record();
     },
   };
 }
@@ -128,11 +138,26 @@ export function setSizes(
   const resize = next && createResize(host, order, 0, 'api');
   if (!next || !resize)
     throw new RangeError(`setSizes: no sizes for split "${splitId}"`);
-  applySizes(host, resize, next);
-  emitResize(host, 'war-resize', resize);
-  emitResize(host, 'war-resize-end', resize);
-  const total = next.reduce((a, b) => a + b, 0);
-  return next.map((value) => value / total);
+  const approved = resolveProposal(host, resize, next);
+  if (approved) {
+    applySizes(host, resize, approved);
+    emitResize(host, 'war-resize', resize);
+  }
+  emitResize(host, 'war-resize-end', resize, !approved);
+  if (!approved) throw new Error('setSizes: refused by war-before-resize');
+  const total = approved.reduce((a, b) => a + b, 0);
+  return approved.map((value) => value / total);
+}
+
+/** Collapses or expands the pane with this node id. */
+export async function setCollapsed(
+  host: WarDockManager,
+  nodeId: string,
+  collapsed: boolean,
+): Promise<boolean> {
+  const pane = getPane(host, nodeId);
+  if (!pane) throw new RangeError(`collapsePane: no pane "${nodeId}"`);
+  return toggleCollapsed(host, pane.order, pane.index, collapsed, 'api');
 }
 
 /** The configured and resolved size of each pane of one split. */

@@ -35,6 +35,9 @@ export abstract class WarDockManagerBaseProperties extends WarKitElement {
     floats: { state: true },
     splits: { state: true },
     keyboardStep: { type: Number, attribute: 'keyboard-step' },
+    collapseOnDoubleClick: { attribute: false },
+    doubleClickAction: { attribute: 'double-click-action' },
+    vetoMessage: { attribute: 'veto-message' },
     keyboardLargeStep: { type: Number, attribute: 'keyboard-large-step' },
     compact: { state: true },
   };
@@ -61,6 +64,12 @@ export abstract class WarDockManagerBaseProperties extends WarKitElement {
   declare splits: boolean;
   /** Percent of its split an arrow key moves a splitter. */
   declare keyboardStep: number;
+  /** False stops a double click on a splitter from collapsing a pane. */
+  declare collapseOnDoubleClick: boolean;
+  /** What a double click or Enter on a splitter does. */
+  declare doubleClickAction: 'collapse' | 'reset' | 'equalize' | 'none';
+  /** Read out when a keyboard resize is refused. */
+  declare vetoMessage: string;
   /** Percent moved with Shift held. */
   declare keyboardLargeStep: number;
   declare compact: boolean;
@@ -87,6 +96,9 @@ export abstract class WarDockManagerBaseProperties extends WarKitElement {
     this.floats = false;
     this.splits = false;
     this.keyboardStep = 1;
+    this.collapseOnDoubleClick = true;
+    this.doubleClickAction = 'collapse';
+    this.vetoMessage = '';
     this.keyboardLargeStep = 10;
     this.compact = false;
   }

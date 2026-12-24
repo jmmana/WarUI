@@ -1,58 +1,43 @@
-import type { Example } from '../../lib/examples.js';
 import {
-  collapsePane,
-  expandPane,
-  type DockLayout,
-} from '@warlockcode/warui-core';
-import { lab } from '../../lib/dock-demo.js';
+  dockResizeExample,
+  pane,
+  split,
+  type DockNode,
+} from '../../lib/dock-resize-example.js';
 
-const source =
-  "import { collapsePane, expandPane, type DockLayout } from '@warlockcode/warui-core';\n\n// input: the JSON shown in the editor\nfunction run(input: unknown) {\n  const { sizes } = input as { sizes: number[] };\n  const collapsed = collapsePane(sizes, 0, { collapsedSize: 0.04 });\n  return { collapsed, restored: expandPane(collapsed.sizes, 0, collapsed.previous) };\n}\n";
+const layout = (): DockNode => ({
+  ...split(
+    'root',
+    'horizontal',
+    [0.25, 0.75],
+    [
+      { ...pane('sidebar', 'Sidebar'), collapsible: true, collapsedSize: 0 },
+      pane('main', 'Main'),
+    ],
+  ),
+  splitters: [{ collapseTarget: 'before' }],
+});
 
-const initial: unknown = {
-  sizes: [0.3, 0.7],
-};
-
-function run(input: unknown): unknown {
-  const { sizes } = input as { sizes: number[] };
-  const collapsed = collapsePane(sizes, 0, { collapsedSize: 0.04 });
-  return {
-    collapsed,
-    restored: expandPane(collapsed.sizes, 0, collapsed.previous),
-  };
-}
-
-export default {
-  featureId: 'DOCK-A02-F11',
-  title: 'Collapse and restore on double-click',
-  description:
-    'A collapsible pane collapses to a small size and restores to its previous size, for example on splitter double-click.',
-  expectedBehavior:
-    'Run collapses the first pane and expands it again; the freed space goes to the neighbour.',
-  status: 'experimental',
-  controls: [],
-  api: [
-    {
-      kind: 'Function',
-      name: 'collapsePane',
-      type: '(sizes, index, options?) => { sizes, previous }',
-      description: 'Collapses to collapsedSize and gives space to a neighbour.',
+export default dockResizeExample(
+  'DOCK-A02-F11',
+  'Collapse and restore on double-click',
+  'Double-click the splitter, or press Enter on it, to hide the sidebar; again to bring it back at its size.',
+  layout,
+  {
+    setup: ({ s, button, log }) => {
+      for (const type of ['war-collapse', 'war-expand'])
+        s.addEventListener(type, (event) =>
+          log(
+            `${type} ${(event as CustomEvent<{ nodeId: string }>).detail.nodeId}`,
+          ),
+        );
+      button('Collapse sidebar', () => s.collapsePane('sidebar'));
+      button('Expand sidebar', () => s.expandPane('sidebar'));
+      button('Toggle collapse on double-click', () => {
+        s.collapseOnDoubleClick = !s.collapseOnDoubleClick;
+        log(`collapseOnDoubleClick ${s.collapseOnDoubleClick}`);
+      });
     },
-    {
-      kind: 'Function',
-      name: 'expandPane',
-      type: '(sizes, index, previous) => number[]',
-      description: 'Restores the previous size.',
-    },
-  ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript module for Blazor interop\n' + source,
+    code: "// child of a split: { collapsible: true, collapsedSize: 0 }\n// split: { splitters: [{ collapseTarget: 'before' }] }\nawait s.collapsePane('sidebar');\nawait s.expandPane('sidebar');",
   },
-  render(target) {
-    lab(target, { input: initial, run });
-  },
-} satisfies Example;
+);

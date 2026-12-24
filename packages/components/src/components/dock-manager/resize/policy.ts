@@ -1,7 +1,7 @@
 import type { DockNode } from '@warlockcode/warui-core/dock/document-area';
 import type { WarDockManager } from '../war-dock-manager.js';
 import { getSplits } from './model.js';
-import { getResizeHost, measureSplit } from './session.js';
+import { getResizeHost, measureSplit, type Measure } from './session.js';
 import { applyPixels, getChild, getLimits } from './units.js';
 
 /** The panes of a split in the order that they take a change of size. */
@@ -42,26 +42,38 @@ function computePolicy(
  * Applies `resizePolicy` when the dock changes size. Splits without one keep
  * their proportions, as the layout already does.
  */
-export function syncPolicies(host: WarDockManager): () => void {
+export function syncPolicies(host: WarDockManager) {
   const last = new Map<number, number[]>();
-  return () => {
+  /** Runs `visit` for every laid out split that has a policy. */
+  const each = (
+    visit: (node: DockNode, order: number, measure: Measure) => void,
+  ): void =>
     getSplits(getResizeHost(host).current).forEach((node, order) => {
       const policy = node['resizePolicy'];
       if (!policy || policy === 'proportional') return;
-      const { pixels, space } = measureSplit(host, order);
-      if (space <= 1) return;
-      const before = last.get(order);
-      if (before?.length !== pixels.length) {
-        last.set(order, pixels);
-        return;
-      }
-      const next = computePolicy(node, before, space);
-      last.set(order, next);
-      getResizeHost(host).edit((layout) => {
-        const target = getSplits(layout)[order];
-        if (target) applyPixels(target, next);
-        return layout;
-      });
+      const measure = measureSplit(host, order);
+      if (measure.space > 1) visit(node, order, measure);
     });
+  return {
+    /** Keeps the sizes a later change of the dock is compared with. */
+    record(): void {
+      each((_, order, { pixels }) => last.set(order, pixels));
+    },
+    apply(): void {
+      each((node, order, { pixels, space }) => {
+        const before = last.get(order);
+        const next =
+          before?.length === pixels.length
+            ? computePolicy(node, before, space)
+            : pixels;
+        last.set(order, next);
+        if (next === pixels) return;
+        getResizeHost(host).edit((layout) => {
+          const target = getSplits(layout)[order];
+          if (target) applyPixels(target, next);
+          return layout;
+        });
+      });
+    },
   };
 }

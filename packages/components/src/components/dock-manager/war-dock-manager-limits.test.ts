@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DockLayout } from '@warlockcode/warui-core/dock/layout';
 import './war-dock-manager.js';
 import type { WarDockManager } from './war-dock-manager.js';
@@ -53,7 +53,9 @@ describe('war-dock-manager limits and units', () => {
   it('lays pixel panes out in pixels and keeps their unit', async () => {
     const dock = await mount([{ size: '240px' }, {}, {}], [0.2, 0.5, 0.3]);
     expect(cells(dock)[0]!.style.flex).toBe('0 1 240px');
-    expect(cells(dock)[1]!.style.flex).toBe('0.5 1 0%');
+    // The panes that share the free space add up to one, so they fill it.
+    expect(cells(dock)[1]!.style.flex).toBe('0.625 1 0%');
+    expect(cells(dock)[2]!.style.flex).toBe('0.375 1 0%');
     await expect(dock.getSizes('root')).resolves.toMatchObject([
       { size: '240px' },
       { size: 0.5 },
@@ -71,6 +73,13 @@ describe('war-dock-manager limits and units', () => {
     press(bars(dock)[0]!, 'End');
     expect(sizes(dock)[0]).toBeCloseTo(0.7);
     expect(cells(dock)[1]!.style.minWidth).toBe('30%');
+  });
+
+  it('lets the other panes fill the split when one stops at a limit', async () => {
+    const dock = await mount([{}, { maxSize: 500 }, {}], [0.2, 0.6, 0.2]);
+    const grow = cells(dock).map((cell) => parseFloat(cell.style.flexGrow));
+    expect(Math.min(...grow)).toBeGreaterThanOrEqual(1);
+    expect(grow[1]! / grow[0]!).toBeCloseTo(3);
   });
 
   it('disables the splitters of fixed panes only', async () => {
@@ -93,6 +102,59 @@ describe('war-dock-manager limits and units', () => {
     expect(bars(dock)[0]!.tabIndex).toBe(0);
     press(bars(dock)[0]!, 'ArrowRight');
     expect(sizes(dock)).toEqual([0.5, 0.5]);
+  });
+
+  it('applies the policy to the very first change of the dock', async () => {
+    // Other parts of the kit observe sizes too: tell every observer.
+    const observers: (() => void)[] = [];
+    const notify = (): void => observers.forEach((run) => run());
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(run: (entries: unknown[]) => void) {
+          observers.push(() => run([]));
+        }
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      },
+    );
+    let width = 400;
+    const rect = (size: () => number) => () =>
+      ({ width: size(), height: 100 }) as DOMRect;
+    const dock = document.createElement('war-dock-manager');
+    dock.getBoundingClientRect = rect(() => width);
+    dock.layout = {
+      root: {
+        type: 'split',
+        id: 'root',
+        orientation: 'horizontal',
+        sizes: [0.5, 0.5],
+        resizePolicy: 'last',
+        children: [group('a'), group('b')],
+      },
+    } as unknown as DockLayout;
+    // Each pane measures its share of the dock, as a browser would.
+    const measure = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        const all = [...(this.parentElement?.children ?? [])];
+        const at = all
+          .filter((e) => e.classList.contains('cell'))
+          .indexOf(this);
+        const share =
+          at < 0 ? 0 : (dock.getLayout()!.root['sizes'] as number[]);
+        return rect(() => (share ? share[at]! * width : 0))();
+      });
+    document.body.append(dock);
+    await dock.updateComplete;
+    await dock.updateComplete;
+    width = 500;
+    notify();
+    await new Promise((done) => requestAnimationFrame(() => done(undefined)));
+    expect(sizes(dock)[0]).toBeCloseTo(0.4);
+    measure.mockRestore();
+    vi.unstubAllGlobals();
   });
 
   it('accepts percentages in setSizes and clamps them', async () => {

@@ -13,6 +13,10 @@ export interface SplitChild {
   fixed?: boolean;
   resizable?: boolean;
   resizePriority?: number;
+  collapsible?: boolean;
+  collapsedSize?: number;
+  collapseThreshold?: number;
+  collapsed?: boolean;
 }
 
 /** The options of a child of a split. */
@@ -72,6 +76,10 @@ export function getLimits(
   return pixels.map((_, i) => {
     const child = getChild(node, i);
     const max = parseLimit(child.maxSize, space);
+    if (child.collapsed) {
+      const size = child.collapsedSize ?? 0;
+      return { min: size, max: size, fixed: true };
+    }
     return {
       min: parseLimit(child.minSize, space) ?? floor,
       ...(max === null ? {} : { max }),
@@ -83,9 +91,11 @@ export function getLimits(
 /** Writes pixel sizes back: pixel panes keep pixels, the others their ratio. */
 export function applyPixels(node: DockNode, pixels: number[]): void {
   const weights = getWeights(node);
-  const flexible = pixels.map(
-    (_, i) => parsePixels(getChild(node, i).size) === null,
-  );
+  // A collapsed pane keeps its share, so expanding it restores its size.
+  const flexible = pixels.map((_, i) => {
+    const child = getChild(node, i);
+    return parsePixels(child.size) === null && !child.collapsed;
+  });
   const sum = (list: number[]): number =>
     list.reduce((total, value, i) => total + (flexible[i] ? value : 0), 0);
   const scale = sum(weights) / (sum(pixels) || 1);
@@ -94,6 +104,7 @@ export function applyPixels(node: DockNode, pixels: number[]): void {
   );
   node.children?.forEach((child, i) => {
     const options = child as unknown as SplitChild;
+    if (options.collapsed) return;
     if (!flexible[i]) options.size = `${Math.round(pixels[i] ?? 0)}px`;
     else if (parsePercent(options.size) !== null) delete options.size;
   });

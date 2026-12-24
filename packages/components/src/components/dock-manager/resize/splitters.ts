@@ -12,6 +12,9 @@ import {
   measureSplit,
 } from './session.js';
 import { getChild, getWeights, isFixed, parsePixels } from './units.js';
+import { handleAction, syncInitial } from './actions.js';
+import { getTarget } from './collapse.js';
+import { resolveProposal } from './veto.js';
 
 const ARROWS = {
   horizontal: ['ArrowLeft', 'ArrowRight'],
@@ -74,11 +77,26 @@ function getSplitter(node: DockNode, index: number): SplitterOptions {
   return list?.[index] ?? {};
 }
 
+/** Runs the splitter's action for Enter. */
+function handleEnter(
+  host: WarDockManager,
+  event: KeyboardEvent,
+  place: Place,
+): void {
+  event.preventDefault();
+  event.stopPropagation();
+  handleAction(host, place.order, place.index, 'keyboard');
+}
+
 /** Resizes by keyboard; arrows of the other axis do nothing. */
 export function handleKey(host: WarDockManager, event: KeyboardEvent): void {
   const place = getPlace(host, event);
   const node = place && getSplits(getResizeHost(host).current)[place.order];
   if (!place || !node) return;
+  if (event.key === 'Enter') {
+    handleEnter(host, event, place);
+    return;
+  }
   const { space } = measureSplit(host, place.order);
   const delta = computeStep(host, event, place, space);
   if (delta === null) {
@@ -98,9 +116,12 @@ export function handleKey(host: WarDockManager, event: KeyboardEvent): void {
     return;
   const resize = createResize(host, place.order, place.index, 'keyboard');
   if (!resize) return;
-  applySizes(host, resize, sizes);
-  emitResize(host, 'war-resize', resize);
-  emitResize(host, 'war-resize-end', resize);
+  const next = resolveProposal(host, resize, sizes);
+  if (next) {
+    applySizes(host, resize, next);
+    emitResize(host, 'war-resize', resize);
+  }
+  emitResize(host, 'war-resize-end', resize, !next);
 }
 
 /** A limit as CSS: numbers are pixels, `'px'` and `'%'` are kept. */
@@ -108,17 +129,52 @@ function formatLimit(value: number | string | undefined): string {
   return typeof value === 'number' ? `${value}px` : (value ?? '');
 }
 
+/** True when a pane of the split sets a minimum or a maximum. */
+function hasLimits(node: DockNode, count: number): boolean {
+  return Array.from({ length: count }, (_, i) => getChild(node, i)).some(
+    ({ minSize, maxSize }) => minSize !== undefined || maxSize !== undefined,
+  );
+}
+
+/**
+ * The `flex-grow` of each pane. Pixel and collapsed panes take no part in the
+ * free space, so the others must add up to one to fill it.
+ */
+function computeGrow(node: DockNode, count: number): number[] {
+  const weights = getWeights(node).slice(0, count);
+  const shares = weights.map((weight, i) => {
+    const { size, collapsed } = getChild(node, i);
+    return collapsed || parsePixels(size) !== null ? 0 : weight;
+  });
+  const total = shares.reduce((a, b) => a + b, 0);
+  const isWhole = shares.every((share, i) => share === weights[i]);
+  const filled = isWhole
+    ? weights
+    : shares.map((share) => share / (total || 1));
+  if (!hasLimits(node, count)) return filled;
+  // A pane stopped at a limit leaves the others to fill the split. Browsers
+  // only give out all the free space when their factors add up to one or more.
+  const smallest = Math.min(...filled.filter((share) => share > 0));
+  return filled.map((share) => share / (smallest || 1));
+}
+
 /** Lays out the panes of one split: pixel sizes, limits and fixed panes. */
 function syncCells(node: DockNode, cells: HTMLElement[]): void {
   const vertical = node['orientation'] === 'vertical';
   const split = cells[0]?.parentElement;
-  const weights = getWeights(node);
+  const grow = computeGrow(node, cells.length);
   cells.forEach((cell, i) => {
     const child = getChild(node, i);
+    if (child.collapsed) {
+      cell.style.flex = `0 0 ${child.collapsedSize ?? 0}px`;
+      cell.style.minWidth = cell.style.minHeight = '';
+      cell.style.maxWidth = cell.style.maxHeight = '';
+      return;
+    }
     const pixels = parsePixels(child.size);
     cell.style.flex =
       pixels === null
-        ? `${weights[i] ?? 1} 1 0%`
+        ? `${grow[i] ?? 1} 1 0%`
         : `0 ${isFixed(node, i) ? 0 : 1} ${pixels}px`;
     cell.style[vertical ? 'minHeight' : 'minWidth'] = formatLimit(
       child.minSize,
@@ -169,6 +225,13 @@ function syncSplitter(
   if (disabled) sash.setAttribute('aria-disabled', 'true');
   else sash.removeAttribute('aria-disabled');
   sash.style.cursor = disabled ? 'default' : '';
+  const target = getTarget(node, index);
+  if (target === null) sash.removeAttribute('aria-expanded');
+  else
+    sash.setAttribute(
+      'aria-expanded',
+      String(!getChild(node, target).collapsed),
+    );
   sash.tabIndex =
     disabled && !options.focusableWhenDisabled ? -1 : (options.tabIndex ?? 0);
 }
@@ -187,6 +250,7 @@ export function syncSplitters(host: WarDockManager): void {
     const split = sashes[at]?.parentElement;
     if (node && split && index === 0) syncCells(node, getCells(split));
   });
+  syncInitial(host);
   splitters.forEach(({ order, index }, at) => {
     const node = splits[order];
     const sash = sashes[at];
