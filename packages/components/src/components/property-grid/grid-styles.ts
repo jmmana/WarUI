@@ -3,6 +3,13 @@ import { css } from 'lit';
 import { rowStyles } from './row-styles.js';
 
 const layoutStyles = css`
+  .columns {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
   ${diagnosticsStyles}
   .scroller {
     flex: 1;

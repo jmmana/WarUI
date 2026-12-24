@@ -1,6 +1,7 @@
 /** One category heading or property row. */
 import { html, nothing, type TemplateResult } from 'lit';
 import type { CategoryRow, PropertyRow } from './property-rows.js';
+import { getRowPosition } from './aria-rows.js';
 import { getState } from './grid-state.js';
 import { applyPathReset } from './reset.js';
 import { getFailures } from './multi-validation.js';
@@ -55,6 +56,9 @@ export function renderCategory(
     data-row=${row.id}
     tabindex=${active ? 0 : -1}
     aria-level="1"
+    aria-rowindex=${getRowPosition(row)?.index ?? nothing}
+    aria-posinset=${getRowPosition(row)?.inSet ?? nothing}
+    aria-setsize=${getRowPosition(row)?.setSize ?? nothing}
     aria-expanded=${row.expanded}
     @dblclick=${() => toggleRow(context, row)}
   >
@@ -210,6 +214,7 @@ export function renderRow(
   const conflict = resolveOutsideEdit(context.host, row, (value) =>
     context.text('propertyGridUpdatedOutside', { name: row.label, value }),
   );
+  const position = getRowPosition(row);
   const parts = ['row'];
   const marked = row.changed && context.host.showModifiedIndicator !== false;
   if (marked) parts.push('changed');
@@ -224,6 +229,9 @@ export function renderRow(
     data-row=${row.id}
     tabindex=${tab}
     aria-level=${row.level}
+    aria-rowindex=${position?.index ?? nothing}
+    aria-posinset=${position?.inSet ?? nothing}
+    aria-setsize=${position?.setSize ?? nothing}
     aria-busy=${row.busy ? 'true' : nothing}
     aria-expanded=${row.expandable ? String(row.expanded) : nothing}
     style="--_level:${row.level - 1}"

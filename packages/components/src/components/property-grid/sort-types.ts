@@ -69,7 +69,10 @@ export interface WarPropertySorting {
   readonly key?:
     | 'label'
     | ((descriptor: WarPropertyDescriptor, key: string) => string | number);
-  /** The order of `sortMode: 'custom'`; 0 keeps the declaration order. */
+  /**
+   * The order of `sortMode: 'custom'`; 0 keeps the declaration order. A
+   * comparator that contradicts itself gives an order that is not defined.
+   */
   readonly comparator?: (
     a: WarPropertySortItem,
     b: WarPropertySortItem,

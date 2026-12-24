@@ -1,4 +1,5 @@
 /** The rows to show: which properties, in what order and with what state. */
+import { devWarn } from '../../base/dev-warn.js';
 import { getPath, resolveKey } from './object-path.js';
 import { createMapToken } from './builtins.js';
 import { createComputedRows } from './computed-rows.js';
@@ -137,6 +138,11 @@ function isMatch(row: PropertyRow, term: string): boolean {
   ].some((part) => formatFolded(part).includes(term));
 }
 
+/** A value that is one of its own parents: it opens a level at a time. */
+function handleLink({ host }: RowOptions, { path }: PropertyRow): void {
+  devWarn(host.localName, `Circular reference at "${path.join('.')}".`);
+}
+
 /** Opens a row with `expanded` the first time it is seen. */
 function applyInitialOpen({ state }: RowOptions, row: PropertyRow): void {
   if (!row.descriptor.expanded || state.initial.has(row.id)) return;
@@ -182,6 +188,7 @@ function createBranch(
     row.expandable &&
     (options.state.open.has(row.id) ||
       (follows && (options.all || Boolean(term))));
+  if (row.link) handleLink(options, row);
   if (!open) return found ? [row] : [];
   const load = getLoader(row.descriptor)
     ? options.state.loads.get(row.id)

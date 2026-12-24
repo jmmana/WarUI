@@ -19,6 +19,7 @@ import { loadOptional, getErrors, type GridContext } from './features/grid.js';
 import type * as Toolbar from './features/toolbar.js';
 import type * as Diagnostics from './features/diagnostics.js';
 import { featureModule } from '../../base/features.js';
+import { getGridLabel, renderColumns, updateRowAria } from './aria-rows.js';
 import { handleSortAnnouncement } from './sort-announce.js';
 import { handleSortModeChange } from './sort-mode.js';
 import { emitValidityChanges } from './validity.js';
@@ -80,7 +81,8 @@ function renderGrid(
   rows: readonly GridRow[],
   active: GridRow | undefined,
 ): TemplateResult {
-  const { host, text } = context;
+  const { host } = context;
+  const { sort, count } = updateRowAria(context, rows);
   return html`<div class="scroller">
     <div
       class="content"
@@ -92,7 +94,8 @@ function renderGrid(
         part="grid"
         role="treegrid"
         lang=${context.locale}
-        aria-label=${getName(host) || text('propertyGridLabel')}
+        aria-label=${getGridLabel(context, getName(host), getState(host).targets.length)}
+        aria-rowcount=${count}
         aria-keyshortcuts=${
           hasHistory(host)
             ? 'Control+Z Control+Y Control+Shift+Z Meta+Z Meta+Shift+Z'
@@ -109,6 +112,7 @@ function renderGrid(
         @pointerout=${handleTip}
         @keydown=${(event: KeyboardEvent) => handleKeydown(context, rows, event)}
       >
+        ${renderColumns(context, sort)}
         ${repeat(
           rows,
           (row) => row.id,

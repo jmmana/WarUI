@@ -33,9 +33,13 @@ function getSortLocale({ host, locale }: RowOptions): string | undefined {
 }
 
 /** The collation of `sorting`, else of the locale of the grid. */
-export function getCollator(options: RowOptions): Intl.Collator {
+export function getCollator(
+  options: RowOptions,
+  defaults?: Intl.CollatorOptions,
+): Intl.Collator {
   return new Intl.Collator(getSortLocale(options), {
     numeric: true,
+    ...defaults,
     ...options.host.sorting?.collator,
   });
 }
@@ -89,7 +93,8 @@ function getSortKey(
 
 /** Empty keys go last in both directions. */
 function computeByName(options: RowOptions): Compare {
-  const collator = getCollator(options);
+  // Labels that differ only in case keep their declared order.
+  const collator = getCollator(options, { sensitivity: 'accent' });
   const sign = getSign(options.host);
   return (a, b) => {
     const x = getSortKey(options, a);
