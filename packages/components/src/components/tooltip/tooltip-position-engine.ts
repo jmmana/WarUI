@@ -2,10 +2,15 @@ import type { Placement } from '@floating-ui/dom';
 import { createLayerHandle, resolvePlacement, getBoundary, parseFiniteNumber, computeAvoidance, createMiddleware, opposite } from './tooltip-placement.js';
 import type { VirtualElement, Boundary } from '@floating-ui/dom';
 import { syncWithAnchor, getFloatingLibrary, handleWithFloating } from '../../controllers/overlay/floating-loader.js';
+import { getTooltipDuration } from '../../functions/popup/get-tooltip-duration.js';
+import { getTooltipEasing } from '../../functions/popup/get-tooltip-easing.js';
 import { composedParent } from './tooltip-geometry.js';
 import { type Bindings, applyPhysicalPlatform } from './tooltip-position-base-state.js';
 import { TooltipPositionSurfaceBase } from './tooltip-position-base-surface.js';
 import type { WarTooltip } from './war-tooltip.js';
+
+/** The start of the enter animation for each animation name. */
+const enterFrom = { fade: 'none', scale: 'scale(.95)', slide: 'translateY(0.5rem)' };
 
 export class TooltipPosition extends TooltipPositionSurfaceBase {
   start(bindings: Bindings, enter = false): void {
@@ -199,11 +204,11 @@ export class TooltipPosition extends TooltipPositionSurfaceBase {
   protected motion(panel: HTMLElement, enter: boolean, done?: () => void): void {
     const host = this.host,
       view = host.ownerDocument.defaultView,
-      duration = parseFiniteNumber(host.duration, 140, 0, 5000);
+      duration = getTooltipDuration(host);
     if (
       !duration ||
       !panel.animate ||
-      (host.animation !== 'fade' && host.animation !== 'scale') ||
+      !(host.animation in enterFrom) ||
       host.motion === 'reduce' ||
       (host.motion !== 'full' &&
         view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
@@ -215,11 +220,12 @@ export class TooltipPosition extends TooltipPositionSurfaceBase {
       opposite[panel.dataset.side as keyof typeof opposite] ?? 'center';
     const from = {
         opacity: 0,
-        transform: host.animation === 'scale' ? 'scale(.94)' : 'none',
+        transform: enterFrom[host.animation as keyof typeof enterFrom],
       },
       to = { opacity: 1, transform: 'none' };
-    const easing = view?.CSS?.supports('animation-timing-function', host.easing)
-      ? host.easing
+    const wanted = getTooltipEasing(host, enter);
+    const easing = view?.CSS?.supports('animation-timing-function', wanted)
+      ? wanted
       : 'ease-out';
     try {
       const animation = (this.animation = panel.animate(

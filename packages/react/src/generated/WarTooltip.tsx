@@ -48,7 +48,7 @@ type NativeElement = HTMLElement & {
   matchWidth?: 'none' | 'exact' | 'minimum';
   avoid?: string | readonly HTMLElement[];
   stacking?: 'allow' | 'avoid' | 'close-oldest';
-  animation?: 'none' | 'fade' | 'scale';
+  animation?: 'none' | 'fade' | 'scale' | 'slide';
   duration?: number;
   easing?: string;
   autoUpdate?: boolean;
@@ -367,7 +367,7 @@ export interface WarTooltipProps extends Omit<
   matchWidth?: 'none' | 'exact' | 'minimum';
   avoid?: string | readonly HTMLElement[];
   stacking?: 'allow' | 'avoid' | 'close-oldest';
-  animation?: 'none' | 'fade' | 'scale';
+  animation?: 'none' | 'fade' | 'scale' | 'slide';
   duration?: number;
   easing?: string;
   autoUpdate?: boolean;

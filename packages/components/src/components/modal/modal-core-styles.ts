@@ -8,7 +8,10 @@ export const modalCoreStyles = css`
     --_size: 32rem;
     --_pad: var(--war-modal-padding, var(--war-space-md));
     --_gap: var(--war-modal-offset, var(--war-space-md));
-    --_duration: var(--war-modal-duration, 160ms);
+    --_duration: var(
+      --war-modal-duration,
+      var(--war-duration-normal, 160ms)
+    );
     width: var(--war-modal-width, var(--_size));
     max-width: calc(100vw - 2 * var(--war-space-md));
     max-height: var(
@@ -200,7 +203,7 @@ export const modalCoreStyles = css`
   dialog:not([data-transition='none'], [data-ssr])::backdrop {
     opacity: 0;
     transition: opacity var(--_duration)
-      var(--war-modal-easing, var(--war-easing-enter, ease-out));
+      var(--war-modal-easing, var(--war-easing-exit, ease-out));
     transition-property: opacity, transform;
   }
   dialog[data-transition='zoom']:not([data-ssr]) {
@@ -213,6 +216,10 @@ export const modalCoreStyles = css`
   dialog[open]:not([data-ssr])::backdrop {
     opacity: 1;
     transform: none;
+    transition-timing-function: var(
+      --war-modal-easing,
+      var(--war-easing-enter, ease-out)
+    );
   }
   @starting-style {
     dialog[open]:not([data-transition='none'], [data-ssr]),

@@ -46,7 +46,7 @@ type NativeElement = HTMLElement & {
   matchWidth?: 'none' | 'exact' | 'minimum';
   avoid?: string | readonly HTMLElement[];
   stacking?: 'allow' | 'avoid' | 'close-oldest';
-  animation?: 'none' | 'fade' | 'scale';
+  animation?: 'none' | 'fade' | 'scale' | 'slide';
   duration?: number;
   easing?: string;
   autoUpdate?: boolean;
@@ -244,7 +244,7 @@ export class WarTooltip {
   readonly matchWidth = input<'none' | 'exact' | 'minimum'>();
   readonly avoid = input<string | readonly HTMLElement[]>();
   readonly stacking = input<'allow' | 'avoid' | 'close-oldest'>();
-  readonly animation = input<'none' | 'fade' | 'scale'>();
+  readonly animation = input<'none' | 'fade' | 'scale' | 'slide'>();
   readonly duration = input<number>();
   readonly easing = input<string>();
   readonly autoUpdate = input<boolean>();
