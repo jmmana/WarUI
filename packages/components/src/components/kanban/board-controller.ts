@@ -4,6 +4,11 @@ import type { KanbanHost } from './kanban-host.js';
 import type { KanbanColumnError } from './kanban-types.js';
 import { handleRetry, handleColumnErrors } from './board-errors.js';
 import { emitRangeChanges, setMeasures } from './board-ranges.js';
+import {
+  createColumnWatcher,
+  handleResizeKey,
+  handleResizeReset,
+} from './column-resize.js';
 import { handleLayoutScroll, handleWheel, setLayout } from './board-layout.js';
 import { getBoardUi } from './board-state.js';
 import { getBoardText } from './kanban-text.js';
@@ -128,7 +133,13 @@ function createBoardListeners(
   host: KanbanHost,
 ): readonly (readonly [string, (event: Event) => void])[] {
   return [
-    ['keydown', (event) => handleColumnFocus(host, event as KeyboardEvent)],
+    [
+      'keydown',
+      (event) => {
+        handleColumnFocus(host, event as KeyboardEvent);
+        handleResizeKey(host, event as KeyboardEvent);
+      },
+    ],
     ['click', (event) => handleBoardClick(host, event)],
     [
       'scroll',
@@ -138,6 +149,7 @@ function createBoardListeners(
       },
     ],
     ['wheel', (event) => handleWheel(host, event as WheelEvent)],
+    ['dblclick', (event) => handleResizeReset(host, event)],
   ];
 }
 
@@ -145,6 +157,7 @@ function createBoardListeners(
 export function createBoardController(host: KanbanHost): WarFeatureController {
   const listeners = createBoardListeners(host);
   const applied = new Map<string, number>();
+  const columnState = createColumnWatcher(host);
   const watcher = createSizeWatcher(host);
   let unwatch: (() => void) | undefined;
   let hasWarned = false;
@@ -159,6 +172,7 @@ export function createBoardController(host: KanbanHost): WarFeatureController {
           listener,
           getListenerOptions(type),
         );
+      columnState.connect();
       unwatch = watchLocale(host, () => host.requestUpdate());
     },
     hostDisconnected() {
@@ -168,6 +182,7 @@ export function createBoardController(host: KanbanHost): WarFeatureController {
           listener,
           getListenerOptions(type),
         );
+      columnState.disconnect();
       watcher.stop();
       unwatch?.();
     },
@@ -177,6 +192,7 @@ export function createBoardController(host: KanbanHost): WarFeatureController {
       if (setMeasures(host)) queueMicrotask(() => host.requestUpdate());
       emitRangeChanges(host, ranges);
       setLayout(host, applied);
+      columnState.update();
       handleColumnErrors(host, reported);
       updateBoardLabel(host);
       updateScrollability(host);

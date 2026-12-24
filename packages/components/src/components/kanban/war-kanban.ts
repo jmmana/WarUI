@@ -1,8 +1,13 @@
-import type { CSSResultGroup, PropertyDeclarations, PropertyValues, TemplateResult } from 'lit';
+import type {
+  CSSResultGroup,
+  PropertyDeclarations,
+  PropertyValues,
+  TemplateResult,
+} from 'lit';
 import { defineFeatures } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import { KanbanLayoutElement } from './kanban-layout-element.js';
+import { KanbanColumnElement } from './kanban-column-element.js';
 import { getKanbanHost } from './kanban-host.js';
 import { kanbanStyles } from './kanban-styles.js';
 import { renderKanbanBoard } from './kanban-template.js';
@@ -12,7 +17,6 @@ import type {
   KanbanCardFilter,
   KanbanCardTemplate,
   KanbanColumn,
-  KanbanColumnError,
   KanbanColumnTemplate,
   KanbanHeightMode,
   KanbanLabelDefinition,
@@ -60,6 +64,10 @@ type HistoryFeature = typeof import('./features/interact.js');
  * @cssprop --war-kanban-column-padding - Padding of a column list.
  * @cssprop --war-kanban-header-height - Height of a column header.
  * @cssprop --war-kanban-card-gap - Space between cards.
+ * @fires {CustomEvent} war-column-resize - A column is being resized; detail `{ columnId, width }`.
+ * @fires {CustomEvent} war-column-resize-end - A resize ended; detail `{ columnId, width }`.
+ * @fires {CustomEvent} war-column-pin-change - A column was pinned or unpinned; detail `{ columnId, pinned }`.
+ * @fires {CustomEvent} war-layout-state-change - The saved layout changed; detail `{ state }`.
  * @fires {CustomEvent} war-virtual-range-change - The mounted cards of a long column changed; detail `{ columnId, startIndex, endIndex }`.
  * @fires {CustomEvent} war-card-drag-start - Cards were picked up, by pointer or keyboard.
  * @fires {CustomEvent} war-card-drag-over - The place where the cards would land changed.
@@ -83,7 +91,7 @@ type HistoryFeature = typeof import('./features/interact.js');
  * @cssprop --war-kanban-column-max-block-size - Height after which a long column scrolls (32rem).
  * @cssprop --war-kanban-sticky-background - Fill of a sticky board header or footer.
  */
-export class WarKanban extends KanbanLayoutElement {
+export class WarKanban extends KanbanColumnElement {
   static development = false;
 
   static override properties: PropertyDeclarations = {
@@ -110,8 +118,6 @@ export class WarKanban extends KanbanLayoutElement {
     editable: { type: Boolean },
     selectionMode: { attribute: 'selection-mode' },
     selectedIds: { attribute: false },
-    collapsible: { type: Boolean },
-    collapsedColumnIds: { attribute: false },
     wipMode: { attribute: 'wip-mode' },
     swimlaneField: { attribute: 'swimlane-field' },
     swimlanes: { attribute: false },
@@ -128,8 +134,6 @@ export class WarKanban extends KanbanLayoutElement {
     tagTemplate: { attribute: false },
     toggleModifier: { attribute: 'toggle-modifier' },
     virtualization: { attribute: false },
-    columnErrors: { attribute: false },
-    showErrorDetails: { type: Boolean, attribute: 'show-error-details' },
   };
 
   static override styles: CSSResultGroup = [WarElement.styles, kanbanStyles];
@@ -187,8 +191,6 @@ export class WarKanban extends KanbanLayoutElement {
   declare editable: boolean | undefined;
   declare selectionMode: KanbanSelectionMode | undefined;
   declare selectedIds: readonly string[] | undefined;
-  declare collapsible: boolean | undefined;
-  declare collapsedColumnIds: readonly string[] | undefined;
   declare wipMode: KanbanWipMode | undefined;
   /** Card field that groups the board into rows. */
   declare swimlaneField: string | undefined;
@@ -209,9 +211,6 @@ export class WarKanban extends KanbanLayoutElement {
   /** Key that toggles one card in `multiple` selection (`auto`). */
   declare toggleModifier: KanbanToggleModifier | undefined;
   declare virtualization: KanbanVirtualization | undefined;
-  /** Load errors by column id; a failed column keeps its cards. */
-  declare columnErrors: Readonly<Record<string, KanbanColumnError>> | undefined;
-  declare showErrorDetails: boolean | undefined;
 
   constructor() {
     super();

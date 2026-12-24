@@ -71,16 +71,16 @@ export class KanbanLayoutElement extends WarElement {
     );
   }
 
-  /** Horizontal scroll position of the board. */
+  /** Pixels scrolled from the start edge; positive in both text directions. */
   override get scrollLeft(): number {
-    return this.getBoard()?.scrollLeft ?? 0;
+    return Math.abs(this.getBoard()?.scrollLeft ?? 0);
   }
 
   override set scrollLeft(value: number) {
     const board = this.getBoard();
     if (!board) return;
     this.feature<BoardFeature>('board')?.setScrollSource(board);
-    board.scrollLeft = value;
+    board.scrollLeft = this.direction === 'rtl' ? -value : value;
   }
 
   /** Remembers what is in view before the scroll mode changes. @exception default-path */

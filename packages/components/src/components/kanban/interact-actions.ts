@@ -1,5 +1,6 @@
 import { isApplePlatform } from '../../controllers/platform.js';
 import type { KanbanHost } from './kanban-host.js';
+import { setColumnCollapsed } from './column-actions.js';
 import { createBoardModel } from './board-model.js';
 import { getBoardUi } from './board-state.js';
 import { getBoardText } from './kanban-text.js';
@@ -20,19 +21,6 @@ interface Origin {
   readonly cardId: string;
   readonly columnId: string;
   readonly laneId: string | undefined;
-}
-
-/** Collapses or expands a column, unless the app cancels. */
-function toggleColumn(host: KanbanHost, columnId: string): void {
-  const current = host.collapsedColumnIds ?? [];
-  const collapsed = !current.includes(columnId);
-  if (
-    !host.emit('column-toggle', { columnId, collapsed }, { cancelable: true })
-  )
-    return;
-  host.collapsedColumnIds = collapsed
-    ? [...current, columnId]
-    : current.filter((id) => id !== columnId);
 }
 
 /** Announces how many cards the search and filters now show. */
@@ -81,7 +69,12 @@ const actions: Record<string, (host: KanbanHost, origin: Origin) => void> = {
   'delete-column': (host, { columnId }) => applyColumnDelete(host, columnId),
   'delete-selected': (host) => applyCardDelete(host, host.selectedIds ?? []),
   'clear-selection': (host) => setSelection(host, []),
-  'toggle-column': (host, { columnId }) => toggleColumn(host, columnId),
+  'toggle-column': (host, { columnId }) =>
+    setColumnCollapsed(
+      host,
+      columnId,
+      !host.collapsedColumnIds?.includes(columnId),
+    ),
   'toggle-label': (host, { button }) =>
     toggleLabel(host, button.dataset['label']),
   'clear-filters': (host) => toggleLabel(host, undefined),

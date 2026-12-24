@@ -1,5 +1,6 @@
 import type { KanbanHost } from './kanban-host.js';
 import { getBoardUi } from './board-state.js';
+import { getColumnPin } from './column-actions.js';
 import {
   getCardElement,
   getColumnElement,
@@ -96,6 +97,12 @@ function createDragGhost(host: KanbanHost, press: Press): Ghost | undefined {
       ? getCardElement(host, press.id)
       : getColumnElement(host, press.id)?.querySelector<HTMLElement>('header');
   if (!source) return undefined;
+  // Pinning changes the order on screen, so columns do not move while one is pinned.
+  if (
+    press.kind === 'column' &&
+    host.columns.some((column) => getColumnPin(host, column))
+  )
+    return undefined;
   if (press.kind === 'card')
     getBoardUi(host).dragIds = getActionIds(host, press.id);
   else getColumnElement(host, press.id)!.setAttribute('data-dragged', '');

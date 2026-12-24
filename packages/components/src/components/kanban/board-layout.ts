@@ -1,5 +1,7 @@
+import { getColumnPin } from './column-actions.js';
 import type { KanbanHost } from './kanban-host.js';
 import { getBoardText } from './kanban-text.js';
+import { handleLayoutChange } from './column-restore.js';
 
 const reasons = new WeakMap<HTMLElement, 'api' | 'wheel'>();
 
@@ -14,9 +16,12 @@ export function setScrollSource(
 /** Reports a scroll of the board or of a column, and marks the headers that have content under them. */
 export function handleLayoutScroll(host: KanbanHost, event: Event): void {
   const target = event.target as HTMLElement;
-  const { scrollLeft, scrollTop } = target;
+  const scrollLeft = Math.abs(target.scrollLeft);
+  const { scrollTop } = target;
   if (target.matches?.('[part="board"]')) {
     target.toggleAttribute('data-scrolled', scrollTop > 0);
+    target.toggleAttribute('data-scrolled-inline', scrollLeft > 0);
+    handleLayoutChange(host);
     const source = reasons.get(target) ?? 'user';
     reasons.delete(target);
     host.emit('scroll', { scrollLeft, scrollTop, source });
@@ -48,7 +53,7 @@ export function handleWheel(host: KanbanHost, event: WheelEvent): void {
   if ((cell && canScroll(cell)) || canScroll(board)) return;
   event.preventDefault();
   setScrollSource(board, 'wheel');
-  board.scrollLeft += event.deltaY;
+  board.scrollLeft += host.direction === 'rtl' ? -event.deltaY : event.deltaY;
 }
 
 /** Returns the first card in view of a scroller. */
@@ -94,6 +99,23 @@ function setScrollRegions(host: KanbanHost, board: HTMLElement): void {
   }
 }
 
+/** Stacks pinned columns from their edge, each after the ones before it. */
+function setPinOffsets(board: HTMLElement): void {
+  const gap = parseFloat(getComputedStyle(board).columnGap) || 0;
+  for (const row of [board, ...board.querySelectorAll('.war-kanban-row')])
+    for (const side of ['start', 'end']) {
+      const columns = Array.from(
+        row.querySelectorAll<HTMLElement>(`:scope > [data-pinned="${side}"]`),
+      );
+      if (side === 'end') columns.reverse();
+      let offset = 0;
+      for (const column of columns) {
+        column.style.setProperty('--_kanban-pin-offset', `${offset}px`);
+        offset += column.offsetWidth + gap;
+      }
+    }
+}
+
 /** Applies the layout numbers as custom properties and the scroll positions the columns ask for. */
 export function setLayout(
   host: KanbanHost,
@@ -104,6 +126,7 @@ export function setLayout(
   const sizes = [
     ['--_kanban-sticky-offset', host.stickyOffset],
     ['--_kanban-min-body', host.columnMinBodyHeight],
+    ['--war-kanban-collapsed-width', host.collapsedWidth],
   ] as const;
   for (const [name, size] of sizes)
     if (size === undefined) board.style.removeProperty(name);
@@ -119,4 +142,6 @@ export function setLayout(
     cell.scrollTop = top;
   }
   setScrollRegions(host, board);
+  if (host.columns.some((column) => getColumnPin(host, column)))
+    setPinOffsets(board);
 }
