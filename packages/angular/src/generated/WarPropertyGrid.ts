@@ -337,6 +337,7 @@ export class WarPropertyGrid {
       newValue: unknown;
       source: WarPropertyChangeSource;
       targets: object[];
+      oldValues: unknown[];
     }>
   >();
   readonly editorResolved = output<
@@ -558,6 +559,7 @@ export class WarPropertyGrid {
       newValue: unknown;
       source: WarPropertyChangeSource;
       targets: object[];
+      oldValues: unknown[];
     }>;
 
     this.valueChange.emit(customEvent);

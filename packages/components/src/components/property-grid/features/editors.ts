@@ -10,6 +10,7 @@ import {
 } from '../editor-render.js';
 import { getState } from '../grid-state.js';
 import { closeGroup, openGroup, setStepLabel } from '../history.js';
+import { closeMerge } from '../history-merge.js';
 import type { WarPropertyEditor } from '../property-grid-types.js';
 
 import { renderCombo, renderRadio, renderSegmented } from '../choice-inputs.js';
@@ -128,7 +129,9 @@ function renderDate(props: EditorProps): TemplateResult {
 function renderSlider(props: EditorProps): TemplateResult {
   const { row, tab, locked, disabled } = props;
   const { min = 0, max = 100, step } = row.descriptor;
-  const value = row.mixed ? '' : getText(row);
+  // The draft holds a drag: the draw that focus asks for must not undo it.
+  const value = props.draft ?? (row.mixed ? '' : getText(row));
+  const { drafts } = getState(props.context.host);
   return html`<input
       part="editor"
       type="range"
@@ -145,10 +148,15 @@ function renderSlider(props: EditorProps): TemplateResult {
       step=${step ?? 'any'}
       ?disabled=${disabled}
       .value=${live(value)}
+      @input=${(e: Event) => {
+        if (!locked) drafts.set(row.id, { text: getValue(e) });
+      }}
       @change=${(e: Event) => {
         if (locked) return props.context.host.requestUpdate();
+        drafts.delete(row.id);
         applyInput(props, Number(getValue(e)));
       }}
+      @pointerup=${() => setTimeout(() => closeMerge(props.context.host))}
     /><span class="summary" aria-hidden="true">${value}</span>`;
 }
 

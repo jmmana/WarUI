@@ -21,13 +21,16 @@ export interface Edit {
 /** Text typed into an editor that was not accepted. */
 export interface Draft {
   readonly text: string;
-  readonly message: string;
+  /** Absent while a slider is dragged: nothing was refused. */
+  readonly message?: string;
   /** Which of the selected objects refused it. */
   readonly failures?: readonly WarPropertyObjectError[];
 }
 
 /** Commits joined into one undo step, on behalf of one editor. */
 export interface Group {
+  /** Shared by the writes of the group. */
+  readonly batchId: string;
   open: number;
   /** The row and the node of the editor that began it. */
   readonly rowId: string;
@@ -111,6 +114,7 @@ export interface OpenTransaction {
   readonly label?: string;
   /** True once a write was refused. */
   isFailed: boolean;
+  readonly batchId: string;
 }
 
 const states = new WeakMap<WarPropertyGrid, GridState>();

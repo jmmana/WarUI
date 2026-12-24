@@ -33,8 +33,9 @@ export abstract class PropertyGridSortApi extends PropertyGridHistoryApi {
   ): Promise<boolean> {
     const grid =
       featureModule<typeof Grid>(this, 'grid') ?? (await this.loadGrid());
-    const context = this.createContext();
-    return grid ? grid.createProperty(context, key, value, descriptor) : false;
+    return grid
+      ? grid.createProperty(this.createContext(), key, value, descriptor)
+      : false;
   }
 
   /** Takes a property away from the edited objects. */

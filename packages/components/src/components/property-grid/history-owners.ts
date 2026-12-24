@@ -2,6 +2,7 @@
  * `history.perObject` and `history.resetOn`: which steps go with which
  * object. An object is known by the last copy the grid wrote of it.
  */
+import { closeMerge } from './history-merge.js';
 import { getHistoryOptions } from './history-options.js';
 import type { Edit, GridState } from './grid-state.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
@@ -92,11 +93,13 @@ export function applySelection(
       host.bindingMode === 'oneWayToSource' ||
       targets.every((target, i) => target === state.proposed[i]);
     if (isCopy && isSame) return;
+    closeMerge(host);
     applyPerObject(host, state, targets);
     state.transaction = undefined;
     return;
   }
   if (isCopy) return;
+  closeMerge(host);
   state.transaction = undefined;
   if (resetOn === 'never') applyOwners(host, state, targets);
   else if (!keepOnReplace) {

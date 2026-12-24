@@ -20,7 +20,7 @@ function applyBatch(
 ): boolean {
   if (!edits.length) return true;
   if (!applyChanges(context, edits, source, createBatchId())) return false;
-  updateHistory(context.host, [...edits], label);
+  updateHistory(context.host, [...edits], label, false);
   for (const edit of edits) emitPartial(context, edit);
   return true;
 }
@@ -51,9 +51,11 @@ function applyAsync(
  */
 export function applyTransaction(
   context: GridContext,
-  run: () => unknown,
-  label?: string,
+  first: string | (() => unknown),
+  second?: () => unknown,
 ): boolean | Promise<boolean> {
+  const label = typeof first === 'string' ? first : undefined;
+  const run = typeof first === 'string' ? second! : first;
   const { host, text } = context;
   const state = getState(host);
   if (state.batch) {

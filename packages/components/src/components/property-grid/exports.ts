@@ -15,6 +15,7 @@ export {
   type WarPropertyArrayChange,
   type WarPropertyArrayOptions,
   type WarPropertyConverter,
+  type WarPropertyHistoryChange,
   type WarPropertyHistoryEntry,
   type WarPropertyHistoryOptions,
   type WarPropertyHistoryReason,

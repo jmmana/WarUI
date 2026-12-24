@@ -27,6 +27,37 @@ const layoutStyles = css`
     box-sizing: border-box;
     min-block-size: var(--war-property-grid-row-height, 2.25rem);
   }
+  .with-history {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--war-space-2, 0.5rem);
+  }
+  .with-history > :first-child {
+    flex: 3 1 16rem;
+    min-inline-size: 0;
+  }
+  [part='history'] {
+    flex: 1 1 10rem;
+    max-block-size: 20rem;
+    overflow: auto;
+    border: 1px solid var(--war-color-border);
+  }
+  [part='history-entry'] {
+    padding: var(--war-space-1, 0.25rem) var(--war-space-2, 0.5rem);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+  [part='history-entry'][aria-current] {
+    font-weight: 600;
+    background: var(--war-color-surface-variant);
+  }
+  [part='history-entry'][aria-describedby] {
+    opacity: 0.7;
+    font-style: italic;
+  }
   [part='splitter'] {
     position: absolute;
     inset-block: 0;

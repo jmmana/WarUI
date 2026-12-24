@@ -16,9 +16,11 @@ export function applyAway(
   edits: readonly Edit[],
   owner: Owner,
   source: 'undo' | 'redo',
+  batchId?: string,
 ): boolean {
   const before = owner.targets;
-  if (!isAccepted(context, edits, source, before)) return false;
+  // With a `batchId` the change was already asked about.
+  if (!batchId && !isAccepted(context, edits, source, before)) return false;
   const next = before.map((target, i) =>
     createWritten(target, edits, i, false, false),
   );
@@ -41,7 +43,9 @@ export function applyAway(
     newValue: first?.next,
     source,
     targets: next,
+    oldValues: edits[0]?.before,
     records,
+    batchId,
   });
   return true;
 }

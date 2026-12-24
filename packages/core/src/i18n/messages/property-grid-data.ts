@@ -74,6 +74,8 @@ export const en = {
   propertyGridReadOnly: 'Read-only',
   propertyGridComputed: 'computed',
   propertyGridReadError: 'This property could not be read',
+  propertyGridHistory: 'Change history',
+  propertyGridUndoneStep: 'undone',
   propertyGridStepSkipped:
     'The data changed outside the grid, so that step was skipped',
   propertyGridItemName: '{name} item {position}',
@@ -214,6 +216,8 @@ export const es = {
   propertyGridReadOnly: 'Solo lectura',
   propertyGridComputed: 'calculada',
   propertyGridReadError: 'No se pudo leer esta propiedad',
+  propertyGridHistory: 'Historial de cambios',
+  propertyGridUndoneStep: 'deshecho',
   propertyGridStepSkipped:
     'Los datos cambiaron fuera de la cuadrícula; se omitió ese paso',
   propertyGridItemName: 'elemento {position} de {name}',

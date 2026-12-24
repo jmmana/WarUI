@@ -2,6 +2,7 @@
 import { featureModule } from '../../base/features.js';
 import type * as Grid from './features/grid.js';
 import { PropertyGridApi } from './property-grid-api.js';
+import type { WarPropertyHistoryEntry } from './property-grid-types.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 
 export abstract class PropertyGridHistoryApi extends PropertyGridApi {
@@ -21,6 +22,17 @@ export abstract class PropertyGridHistoryApi extends PropertyGridApi {
     return grid?.getHistoryLength(this as unknown as WarPropertyGrid) ?? 0;
   }
 
+  /** Every step, the newest first, as frozen data; empty until drawn. */
+  getHistory(): readonly WarPropertyHistoryEntry[] {
+    const grid = featureModule<typeof Grid>(this, 'grid');
+    return grid?.getHistory(this as unknown as WarPropertyGrid) ?? [];
+  }
+
+  /** Undoes or redoes, as one change, until `index` steps are applied. */
+  goTo(index: number): Promise<boolean> {
+    return this.handle((grid, c) => grid.applyJump(c, index), false);
+  }
+
   /** Drops the steps to undo and to redo. */
   clearHistory(): Promise<void> {
     return this.handle((grid, c) => grid.applyClear(c.host), undefined);
@@ -34,10 +46,8 @@ export abstract class PropertyGridHistoryApi extends PropertyGridApi {
     first: string | (() => unknown),
     second?: () => unknown,
   ): Promise<boolean> {
-    const label = typeof first === 'string' ? first : undefined;
-    const run = typeof first === 'string' ? second! : first;
     return this.handle(
-      (grid, c) => grid.applyTransaction(c, run, label),
+      (grid, c) => grid.applyTransaction(c, first, second),
       false,
     );
   }
