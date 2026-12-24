@@ -1,4 +1,4 @@
-import { registerDataViewFeatures } from './features.js';
+import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import type { WarDataViewA11y } from './a11ynames.js';
 
 type Key = string | number;
@@ -132,12 +132,15 @@ export function syncFocus(host: FocusHost): void {
   paint(host);
 }
 
+/** Makes an item current, brings it into view and focuses its row. */
 export function focusItem(host: FocusHost, key: Key): boolean {
   if (!host.visibleKeys().includes(key)) {
     console.warn(`WarDataView focusItem: unknown item "${String(key)}".`);
     return false;
   }
   move(host, key);
+  // A virtual list draws the row first; scrolling it into view then moves the list there.
+  if (!rowOf(host, key)) dataViewFeatures.drawRow?.(host, key);
   host.requestUpdate();
   const go = (): void => {
     const row = rowOf(host, key);

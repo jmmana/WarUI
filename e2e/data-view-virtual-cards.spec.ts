@@ -160,5 +160,76 @@ for (const bundler of BUNDLERS) {
       await expect.poll(async () => (await read(page)).first).toBe(0);
       expect(await focused()).toBe(31);
     });
+
+    test('Home, End and the page keys move over the whole grid', async ({
+      page,
+    }) => {
+      await mount(page, app);
+      await page.locator('war-data-view [data-war-row][data-key="7"]').focus();
+      for (const [key, at] of [
+        ['End', 9],
+        ['Home', 5],
+        ['PageDown', 30],
+        ['PageUp', 5],
+        ['Control+End', COUNT - 1],
+        ['Home', COUNT - 5],
+        ['PageUp', COUNT - 30],
+        ['Control+Home', 0],
+      ] as const) {
+        await page.keyboard.press(key);
+        await expect
+          .poll(() =>
+            page.evaluate(() =>
+              Number(
+                (window as any).view.shadowRoot.activeElement?.closest(
+                  '[data-war-row]',
+                )?.dataset.key,
+              ),
+            ),
+          )
+          .toBe(at);
+      }
+    });
+
+    test('the grid counts lines and columns, as its cards do', async ({
+      page,
+    }) => {
+      await mount(page, app);
+      const counts = () =>
+        page.evaluate(() => {
+          const root = (window as any).view.shadowRoot;
+          const grid = root.querySelector('[data-war-container]');
+          const card = root.querySelector('[data-war-row][data-key="11"]');
+          return [
+            grid.getAttribute('aria-rowcount'),
+            grid.getAttribute('aria-colcount'),
+            card?.getAttribute('aria-rowindex'),
+            card?.getAttribute('aria-colindex'),
+          ];
+        });
+      await expect.poll(counts).toEqual([`${COUNT / 5}`, '5', '3', '2']);
+      await resize(page, 400);
+      await expect.poll(counts).toEqual([`${COUNT / 2}`, '2', '6', '2']);
+    });
+
+    test('with a classic scrollbar the columns settle at every width', async ({
+      page,
+    }) => {
+      await mount(page, app);
+      await page.addStyleTag({
+        content: 'war-data-view::-webkit-scrollbar{width:16px}',
+      });
+      await scroll(page, 112 * 1000);
+      for (const width of [949, 948, 947, 946, 948, 940, 964, 200, 196]) {
+        await resize(page, width);
+        const before = (await read(page)).layouts.length;
+        await page.waitForTimeout(400);
+        const state = await read(page);
+        expect(state.layouts.length, `width ${width}`).toBe(before);
+        expect(state.columns, `width ${width}`).toBe(
+          Math.max(1, Math.floor((width + 12) / 192)),
+        );
+      }
+    });
   });
 }

@@ -5,7 +5,7 @@ export default dataviewExample({
   id: 'DATA-A06-F08',
   title: 'Virtualized grid (card) layout',
   expected:
-    'The column count follows the container width and only the visible rows of cards are rendered. The first visible card stays in view after a reflow.',
+    'The column count follows the container width and only the visible lines of cards are rendered. The first visible card stays in view after a reflow. Arrows, Home, End and the page keys move across the cards.',
   controls: [
     choice('min', 'Min item width', '180', ['120', '180', '260']),
     choice('columns', 'Columns', 'auto', ['auto', '2', '4']),
@@ -15,11 +15,11 @@ export default dataviewExample({
     element.fieldMap = { title: 'name' };
     element.keyField = 'id';
     element.virtualization = { enabled: true, itemHeight: 160, overscan: 2 };
-    queueMicrotask(() => {
-      element.dataset.gridColumns = String(
-        values.columns === 'auto' ? 'auto' : Number(values.columns),
-      );
-    });
+    element.minItemWidth = Number(values.min);
+    element.responsiveMode = values.columns === 'auto' ? 'container' : 'none';
+    if (values.columns !== 'auto') element.gridColumns = Number(values.columns);
+    // Arrows in two directions, Home, End and the page keys.
+    element.a11y = {};
     element.data = Array.from({ length: 120000 }, (_, id) => ({
       id,
       name: `Photo ${id + 1}`,

@@ -9,6 +9,12 @@ import type { WarDataViewEngineWindow } from './virtualengine-navigation.js';
 const moving = new WeakSet<HTMLElement>();
 dataViewFeatures.isMovingRow = (host: HTMLElement): boolean => moving.has(host);
 
+/** Rows asked for by key, to be drawn although the list has not been scrolled to them. */
+const wanted = new WeakMap<HTMLElement, string>();
+dataViewFeatures.drawRow = (host: HTMLElement, key: string | number): void => {
+  wanted.set(host, String(key));
+};
+
 interface FarHost extends HTMLElement {
   readonly shadowRoot: ShadowRoot | null;
   readonly updateComplete?: Promise<unknown>;
@@ -113,7 +119,8 @@ export function createFarWindow(
   offsetOf: (index: number) => number,
   columns = 1,
 ): WarDataViewEngineWindow {
-  const key = getFocusedKey(host);
+  const key = wanted.get(host) ?? getFocusedKey(host);
+  wanted.delete(host);
   const held = getHeld(host);
   const focused = key === undefined || !held ? undefined : { key, held };
   const { start, end } = window;

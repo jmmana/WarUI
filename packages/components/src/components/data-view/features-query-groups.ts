@@ -241,6 +241,7 @@ export interface WarDataViewQueryGroupFeatures {
   isDisabledRow?: typeof isDisabledRow;
   /** Set by the virtual list while it moves the focused row. */
   isMovingRow?: (host: HTMLElement) => boolean;
+  drawRow?: (host: HTMLElement, key: string | number) => void;
   defaultSkeleton?: typeof defaultSkeleton;
   syncMotion2?: typeof syncMotion2;
   resolveMotion?: typeof resolveMotion;
