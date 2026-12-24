@@ -95,4 +95,19 @@ for (const bundler of BUNDLERS)
       await expect(page.locator('war-data-view')).toContainText('Item 45, row 46 of 60');
       expect(errors).toEqual([]);
     });
+
+    test('DATA-A12-F22 a compressed link decodes and a tampered one is stripped', async ({ page }) => {
+      const errors = await mount(page, app, "view.stateOptions = { validation: { allowedColumns: ['id', 'name'] } }");
+      await inView(page, "view.setSearch('Row 1', 'user')");
+      const link = await inView<string>(page, 'return view.getShareLink({ compress: true })');
+      expect(link).toContain('view=z.');
+      await inView(page, "view.setSearch('', 'user')");
+      expect(await inView(page, `return view.applyShareLink(${JSON.stringify(link)})`)).toBe(true);
+      expect(await inView(page, 'return view.searchText')).toBe('Row 1');
+      const bad = btoa(JSON.stringify({ v: 1, filters: { search: '', facets: {}, expression: { field: 'salary', operator: 'equals', value: 1 } } }));
+      await inView(page, `return view.applyShareLink('http://localhost/?view=j.${bad.replaceAll('=', '')}')`);
+      await expect(page.locator('war-data-view')).toContainText('could not be applied');
+      expect(await inView(page, 'return view.filterExpression ?? null')).toBeNull();
+      expect(errors).toEqual([]);
+    });
   });
