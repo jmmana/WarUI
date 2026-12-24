@@ -15,6 +15,8 @@ import type {
   WarGanttDragDetail,
   WarGanttEditingOptions,
   WarGanttHistoryDetail,
+  WarGanttLayoutModeDetail,
+  WarGanttLayoutOptions,
   WarGanttLegendOptions,
   WarGanttLinkType,
   WarGanttMotionDetail,
@@ -22,11 +24,14 @@ import type {
   WarGanttScale,
   WarGanttScheduleDetail,
   WarGanttSchedulingOptions,
+  WarGanttTableViewOptions,
   WarGanttTask,
   WarGanttTaskChangeDetail,
   WarGanttThemeOptions,
   WarGanttTimelineRange,
   WarGanttView,
+  WarGanttViewModeDetail,
+  WarGanttViewOptions,
   WarGanttVirtualizationOptions,
   WarGanttVisibleRange,
   WarGanttZoomDetail,
@@ -60,6 +65,10 @@ type NativeElement = HTMLElement & {
   theme?: WarGanttThemeOptions | undefined;
   animation?: WarGanttAnimationOptions | undefined;
   legend?: WarGanttLegendOptions | undefined;
+  layout?: WarGanttLayoutOptions | undefined;
+  onLayoutModeChange?: ((detail: WarGanttLayoutModeDetail) => void) | undefined;
+  tableView?: WarGanttTableViewOptions | undefined;
+  onViewModeChange?: ((detail: WarGanttViewModeDetail) => void) | undefined;
   onMotionPreferenceChange?:
     ((detail: WarGanttMotionDetail) => void) | undefined;
   onReady?: (() => void) | undefined;
@@ -72,7 +81,7 @@ type NativeElement = HTMLElement & {
   columns?: readonly WarGanttColumn[];
   scale?: WarGanttScale;
   zoom?: number;
-  view?: WarGanttView;
+  view?: WarGanttView | WarGanttViewOptions;
   readonly?: boolean;
   autoSchedule?: boolean;
   criticalPath?: boolean | WarGanttCriticalPathOptions;
@@ -81,10 +90,11 @@ type NativeElement = HTMLElement & {
   holidays?: readonly string[];
   firstDayOfWeek?: number;
   tableWidth?: number;
-  rowHeight?: number;
   label?: string;
   today?: string;
   hideToolbar?: boolean;
+  viewName?: unknown;
+  rowHeight?: number;
   collapsed?: unknown;
   selectedId?: string;
   activeId?: string;
@@ -116,6 +126,10 @@ export interface WarGanttChartProps extends Omit<
   | 'theme'
   | 'animation'
   | 'legend'
+  | 'layout'
+  | 'onLayoutModeChange'
+  | 'tableView'
+  | 'onViewModeChange'
   | 'onMotionPreferenceChange'
   | 'onReady'
   | 'onZoomChange'
@@ -136,10 +150,11 @@ export interface WarGanttChartProps extends Omit<
   | 'holidays'
   | 'firstDayOfWeek'
   | 'tableWidth'
-  | 'rowHeight'
   | 'label'
   | 'today'
   | 'hideToolbar'
+  | 'viewName'
+  | 'rowHeight'
   | 'collapsed'
   | 'selectedId'
   | 'activeId'
@@ -185,6 +200,10 @@ export interface WarGanttChartProps extends Omit<
   theme?: WarGanttThemeOptions | undefined;
   animation?: WarGanttAnimationOptions | undefined;
   legend?: WarGanttLegendOptions | undefined;
+  layout?: WarGanttLayoutOptions | undefined;
+  onLayoutModeChange?: ((detail: WarGanttLayoutModeDetail) => void) | undefined;
+  tableView?: WarGanttTableViewOptions | undefined;
+  onViewModeChange?: ((detail: WarGanttViewModeDetail) => void) | undefined;
   onMotionPreferenceChange?:
     ((detail: WarGanttMotionDetail) => void) | undefined;
   onReady?: (() => void) | undefined;
@@ -197,7 +216,7 @@ export interface WarGanttChartProps extends Omit<
   columns?: readonly WarGanttColumn[];
   scale?: WarGanttScale;
   zoom?: number;
-  view?: WarGanttView;
+  view?: WarGanttView | WarGanttViewOptions;
   readonly?: boolean;
   autoSchedule?: boolean;
   criticalPath?: boolean | WarGanttCriticalPathOptions;
@@ -206,10 +225,11 @@ export interface WarGanttChartProps extends Omit<
   holidays?: readonly string[];
   firstDayOfWeek?: number;
   tableWidth?: number;
-  rowHeight?: number;
   label?: string;
   today?: string;
   hideToolbar?: boolean;
+  viewName?: unknown;
+  rowHeight?: number;
   collapsed?: unknown;
   selectedId?: string;
   activeId?: string;
@@ -265,6 +285,10 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       theme,
       animation,
       legend,
+      layout,
+      onLayoutModeChange,
+      tableView,
+      onViewModeChange,
       onMotionPreferenceChange,
       onReady,
       onZoomChange,
@@ -285,10 +309,11 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       holidays,
       firstDayOfWeek,
       tableWidth,
-      rowHeight,
       label,
       today,
       hideToolbar,
+      viewName,
+      rowHeight,
       collapsed,
       selectedId,
       activeId,
@@ -344,6 +369,10 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       syncProp(node, 'theme', theme);
       syncProp(node, 'animation', animation);
       syncProp(node, 'legend', legend);
+      syncProp(node, 'layout', layout);
+      syncProp(node, 'onLayoutModeChange', onLayoutModeChange);
+      syncProp(node, 'tableView', tableView);
+      syncProp(node, 'onViewModeChange', onViewModeChange);
       syncProp(node, 'onMotionPreferenceChange', onMotionPreferenceChange);
       syncProp(node, 'onReady', onReady);
       syncProp(node, 'onZoomChange', onZoomChange);
@@ -364,10 +393,11 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       syncProp(node, 'holidays', holidays);
       syncProp(node, 'firstDayOfWeek', firstDayOfWeek);
       syncProp(node, 'tableWidth', tableWidth);
-      syncProp(node, 'rowHeight', rowHeight);
       syncProp(node, 'label', label);
       syncProp(node, 'today', today);
       syncProp(node, 'hideToolbar', hideToolbar);
+      syncProp(node, 'viewName', viewName);
+      syncProp(node, 'rowHeight', rowHeight);
       syncProp(node, 'collapsed', collapsed);
       syncProp(node, 'selectedId', selectedId);
       syncProp(node, 'activeId', activeId);
