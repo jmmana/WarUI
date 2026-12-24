@@ -1,6 +1,7 @@
 import type { WarDataViewA11y } from './a11ynames.js';
 import { dataViewFeatures } from './features.js';
 import { directionOf } from './i18ndir.js';
+import type { WarDataViewEventDetails } from './types-events.js';
 
 /** One catalog entry: key naming convention is namespace.element.state. */
 export type WarDataViewMessages = Record<string, string>;
@@ -199,7 +200,10 @@ export function rawMessage(host: I18nHost, key: string): string | undefined {
 
 
 /** Fires war-locale-pack-load with the given detail. */
-function fireLocalePack(host: I18nHost, detail: object): void {
+function fireLocalePack(
+  host: I18nHost,
+  detail: WarDataViewEventDetails['locale-pack-load'],
+): void {
   host.dispatchEvent(
     new CustomEvent('war-locale-pack-load', {
       detail,
