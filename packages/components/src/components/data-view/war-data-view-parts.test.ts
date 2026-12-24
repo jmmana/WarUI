@@ -71,7 +71,7 @@ describe('data-view parts', () => {
       rowColumns: columns,
       theme: {
         partClassNames: { row: 'my-row', cell: 'my-cell', 'header-cell': 'my-head' },
-        partStyles: { row: 'color:red' },
+        partStyles: { row: 'font-weight:700' },
       },
     });
     const root = view.shadowRoot!;
@@ -91,7 +91,7 @@ describe('data-view parts', () => {
     await new Promise((done) => setTimeout(done, 40));
     expect(read()).toEqual(first);
     expect(root.querySelector('style[data-war-part-styles]')!.textContent).toContain(
-      "[part~='row']{color:red}",
+      "[part~='row']{font-weight:700}",
     );
   });
 });
