@@ -5,6 +5,7 @@ import {
 import type { KanbanHost } from './kanban-host.js';
 import type { KanbanCard, KanbanColumn } from './kanban-types.js';
 import { getBoardText } from './kanban-text.js';
+import { getBoardUi } from './board-state.js';
 import { setAnnouncement, getSession } from './interact-session.js';
 import { applyEntries, type Entry } from './interact-changes.js';
 import { handleAppAnswer } from './interact-settle.js';
@@ -117,6 +118,9 @@ export function applyHistoryStep(
     const index = action === 'undo' ? before - 1 : before;
     const command = (history as unknown as { entries: { command: Command }[] })
       .entries[index]?.command;
+    const { pending } = getBoardUi(host);
+    if (command?.change.cards?.some((entry) => pending.has(entry.id)))
+      return false;
     if (!history[action]()) return false;
     if (!command?.dead) break;
   }

@@ -41,7 +41,7 @@ function handlePointer(
   event: PointerEvent,
   press: Press,
   onEnd: () => void,
-): () => boolean {
+): { isDragging(): boolean; cancel(): void } {
   const view = host.ownerDocument.defaultView!;
   const isTouch = event.pointerType !== 'mouse';
   const needsHold =
@@ -63,7 +63,7 @@ function handlePointer(
   const up = (next: PointerEvent): void => {
     if (next.pointerId === event.pointerId) stop(next.type === 'pointerup');
   };
-  const cancel = (key: KeyboardEvent): void => {
+  const escape = (key: KeyboardEvent): void => {
     if (key.key !== 'Escape' || !drag) return;
     key.preventDefault();
     key.stopPropagation();
@@ -74,7 +74,7 @@ function handlePointer(
     view.removeEventListener('pointermove', move);
     view.removeEventListener('pointerup', up);
     view.removeEventListener('pointercancel', up);
-    view.removeEventListener('keydown', cancel, true);
+    view.removeEventListener('keydown', escape, true);
     if (drag) handleClickAfterDrag(view);
     drag?.end(drop);
     drag = undefined;
@@ -83,29 +83,29 @@ function handlePointer(
   view.addEventListener('pointermove', move);
   view.addEventListener('pointerup', up);
   view.addEventListener('pointercancel', up);
-  view.addEventListener('keydown', cancel, true);
-  return () => Boolean(drag);
+  view.addEventListener('keydown', escape, true);
+  return { isDragging: () => Boolean(drag), cancel: () => stop(false) };
 }
 
 /** Wires dragging by mouse, pen and touch; returns the function that unwires it. */
 export function createDragListeners(host: KanbanHost): () => void {
-  let isDragging: (() => boolean) | undefined;
+  let active: ReturnType<typeof handlePointer> | undefined;
   const down = (event: Event): void => {
-    if (isDragging) return;
+    if (active) return;
     const press = getPress(host, event as PointerEvent);
     if (press)
-      isDragging = handlePointer(
+      active = handlePointer(
         host,
         event as PointerEvent,
         press,
-        () => (isDragging = undefined),
+        () => (active = undefined),
       );
   };
   const block = (event: Event): void => {
-    if (isDragging?.() && event.cancelable) event.preventDefault();
+    if (active?.isDragging() && event.cancelable) event.preventDefault();
   };
   const menu = (event: Event): void => {
-    if (isDragging) event.preventDefault();
+    if (active) event.preventDefault();
   };
   const native = (event: Event): void => {
     if (host.reorderable) event.preventDefault();
@@ -116,6 +116,8 @@ export function createDragListeners(host: KanbanHost): () => void {
   root.addEventListener('dragstart', native);
   host.addEventListener('touchmove', block, { passive: false });
   return () => {
+    // A drag still in progress is cancelled: nothing may drop on a removed board.
+    active?.cancel();
     root.removeEventListener('pointerdown', down);
     root.removeEventListener('contextmenu', menu);
     root.removeEventListener('dragstart', native);

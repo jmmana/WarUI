@@ -68,6 +68,14 @@ function resolveColumnSizing(
   };
 }
 
+/** Tells whether the default heading reads the count, so the badge must not repeat it. */
+function isCountInHeading(
+  { host }: ColumnContext,
+  column: KanbanColumn,
+): boolean {
+  return Boolean(host.showColumnCount) && column.limit === undefined;
+}
+
 /** Returns the accessible name of a column: its title, then the count when shown. */
 function getColumnName(
   { host, text, model }: ColumnContext,
@@ -81,6 +89,7 @@ function getColumnName(
 function renderCount(
   { host, text, model }: ColumnContext,
   column: KanbanColumn,
+  isRead: boolean,
 ): TemplateResult | typeof nothing {
   const total = model.totals.get(column.id) ?? 0;
   const shown = model.shown.get(column.id) ?? 0;
@@ -97,7 +106,7 @@ function renderCount(
       : text('kanbanLimit', { count: total, limit: column.limit });
   return html`<span class="war-kanban-count" part="column-count" title=${label}
     ><span aria-hidden="true">${value}</span
-    ><span class="war-kanban-sr">${label}</span></span
+    >${isRead ? nothing : html`<span class="war-kanban-sr">${label}</span>`}</span
   >`;
 }
 
@@ -147,12 +156,12 @@ function renderColumnHeader(
       : (template ??
         html`<h2>
           ${column.title}<span class="war-kanban-sr"
-            >${getColumnName(context, column)}</span
+            >${isCountInHeading(context, column) ? getColumnName(context, column) : ''}</span
           >
         </h2>`);
   return html`<header class="war-kanban-column-header" part="column-header">
     ${host.collapsible ? html`<button type="button" class="war-kanban-icon" data-action="toggle-column" aria-expanded=${String(!collapsed)} aria-label=${text(collapsed ? 'kanbanExpand' : 'kanbanCollapse', { column: column.title })}><span class="war-kanban-chevron" aria-hidden="true">▾</span></button>` : nothing}
-    ${title}${renderCount(context, column)}${collapsed ? nothing : renderColumnActions(context, column)}
+    ${title}${renderCount(context, column, !template && isCountInHeading(context, column))}${collapsed ? nothing : renderColumnActions(context, column)}
   </header>`;
 }
 

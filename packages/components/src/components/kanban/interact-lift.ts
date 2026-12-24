@@ -15,15 +15,6 @@ import { getActionIds } from './interact-selection.js';
 import { setAnnouncement, getSession } from './interact-session.js';
 import { emitDragEnd, emitDragStart, setDropTarget } from './interact-target.js';
 
-/** A keyboard drop position: column, lane and place among the cards that stay. */
-interface Position {
-  column: number;
-  lane: number;
-  at: number;
-}
-
-let position: Position = { column: 0, lane: 0, at: 0 };
-
 /** Returns the cards that stay in a cell while others are being moved. */
 function getRemaining(
   host: KanbanHost,
@@ -48,6 +39,7 @@ async function renderPosition(
   isFirst: boolean,
 ): Promise<void> {
   const ui = getBoardUi(host);
+  const { position } = getSession(host);
   const column = model.columns[position.column]!;
   const cards = getRemaining(host, model, position.column, position.lane);
   const laneId = model.lanes?.[position.lane]?.id;
@@ -107,7 +99,7 @@ export function handleLift(host: KanbanHost, cardId: string): void {
       getCellKey(model.columns[column]!.id, model.lanes?.[lane]?.id ?? ''),
     ) ?? [];
   ui.dragIds = getActionIds(host, cardId);
-  position = {
+  getSession(host).position = {
     column,
     lane,
     at: cell
@@ -143,6 +135,8 @@ export function handleLiftStep(
   rows: number,
 ): void {
   const model = createBoardModel(host);
+  const session = getSession(host);
+  const { position } = session;
   const column = Math.max(
     0,
     Math.min(model.columns.length - 1, position.column + columns),
@@ -161,6 +155,6 @@ export function handleLiftStep(
     0,
     Math.min(getRemaining(host, model, column, lane).length, at),
   );
-  position = { column, lane, at };
+  session.position = { column, lane, at };
   void renderPosition(host, model, false);
 }

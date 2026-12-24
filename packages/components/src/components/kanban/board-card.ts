@@ -101,6 +101,7 @@ function renderCardActions(
       class="war-kanban-icon"
       tabindex="-1"
       data-action="edit-card"
+      ?disabled=${getBoardUi(host).pending.has(card.id)}
       aria-label=${text('kanbanEditCard', { title: card.title })}
     >
       ✎
@@ -110,6 +111,7 @@ function renderCardActions(
       class="war-kanban-icon"
       tabindex="-1"
       data-action="delete-card"
+      ?disabled=${getBoardUi(host).pending.has(card.id)}
       aria-label=${text('kanbanDeleteCard', { title: card.title })}
     >
       ✕

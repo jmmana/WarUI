@@ -2,6 +2,13 @@ import { DiagramHistory } from '@warlockcode/warui-core/diagram/history';
 import type { LiveRegionController } from '../../controllers/live-region.js';
 import type { KanbanHost } from './kanban-host.js';
 
+/** A keyboard drop position: column, lane and place among the cards that stay. */
+export interface Position {
+  column: number;
+  lane: number;
+  at: number;
+}
+
 /** What the interaction feature keeps for one board. */
 export interface Session {
   readonly live: LiveRegionController;
@@ -12,6 +19,8 @@ export interface Session {
   anchorId: string | undefined;
   /** True while cards are being moved with the keyboard. */
   lifted: boolean;
+  /** Where the lifted cards would drop. */
+  position: Position;
 }
 
 const sessions = new WeakMap<KanbanHost, Session>();
@@ -28,6 +37,7 @@ export function createSession(
     history: undefined,
     anchorId: undefined,
     lifted: false,
+    position: { column: 0, lane: 0, at: 0 },
   });
 }
 

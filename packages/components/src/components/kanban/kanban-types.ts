@@ -144,7 +144,7 @@ export interface KanbanCardMoveDetail extends KanbanAsyncDetail {
   readonly fromColumnId: string;
   readonly toColumnId: string;
   readonly toLaneId?: string;
-  /** Position of the first moved card inside the destination column (or lane cell). */
+  /** Position of the first moved card among all cards of the destination column, over every lane. */
   readonly index: number;
 }
 

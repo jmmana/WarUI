@@ -23,6 +23,8 @@ export async function openEditor(
   editing: EditingState,
 ): Promise<void> {
   if (host.readOnly || !host.editable) return;
+  if (editing.kind === 'card' && getBoardUi(host).pending.has(editing.id))
+    return;
   getBoardUi(host).editing = editing;
   host.requestUpdate();
   await host.updateComplete;
@@ -87,6 +89,8 @@ function updateTitle(
   const index = list.findIndex((item) => item.id === id);
   const previous = list[index];
   if (!previous || previous.title === title) return;
+  // The answer to an earlier change would put the old card back over this one.
+  if (getBoardUi(host).pending.has(id)) return;
   const item = { ...previous, title };
   const next = list.map((other) => (other === previous ? item : other));
   if (kind === 'card') {
@@ -132,7 +136,10 @@ export function applyCardDelete(
   host: KanbanHost,
   ids: readonly string[],
 ): void {
-  const cards = host.cards.filter((card) => ids.includes(card.id));
+  const { pending } = getBoardUi(host);
+  const cards = host.cards.filter(
+    (card) => ids.includes(card.id) && !pending.has(card.id),
+  );
   if (!cards.length) return;
   const at = host.cards.indexOf(cards[0]!);
   const columnId = getColumnId(host, cards[0]!);
@@ -149,10 +156,11 @@ export function applyCardDelete(
     host,
     getBoardText(host)('kanbanDeleted', { count: cards.length }),
   );
-  if (host.selectedIds?.some((id) => ids.includes(id)))
+  const gone = new Set(cards.map((card) => card.id));
+  if (host.selectedIds?.some((id) => gone.has(id)))
     setSelection(
       host,
-      host.selectedIds.filter((id) => !ids.includes(id)),
+      host.selectedIds.filter((id) => !gone.has(id)),
     );
   const next =
     rest.slice(at).find((card) => getColumnId(host, card) === columnId) ??
@@ -175,6 +183,7 @@ export function applyColumnDelete(host: KanbanHost, columnId: string): void {
   const gone = host.cards.filter(
     (card) => getColumnId(host, card) === columnId,
   );
+  if (gone.some((card) => getBoardUi(host).pending.has(card.id))) return;
   const change = {
     columns: createChangeEntries(
       host.columns,
