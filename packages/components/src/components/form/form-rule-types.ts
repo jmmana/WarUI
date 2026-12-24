@@ -3,7 +3,17 @@ export type WarFormSeverity = 'error' | 'warning' | 'info';
 
 /** A message, or a function that writes it from the parameters. */
 export type WarFormMessage =
-  string | ((params: Readonly<Record<string, unknown>>) => string);
+  | string
+  | ((
+      params: Readonly<Record<string, unknown>>,
+      at?: { path: string; locale: string },
+    ) => string)
+  /** A plural or select, as the built-in catalog writes them. */
+  | {
+      type: 'plural' | 'select';
+      argument: string;
+      variants: Readonly<Record<string, string>> & { other: string };
+    };
 
 /** Your own texts: undefined leaves the built-in one. */
 export type WarFormMessageResolver = (

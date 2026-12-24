@@ -1,4 +1,7 @@
 /** What a run of checks needs for the rules, and what it tells when it ends. */
+import { getFieldLabel } from './form-label.js';
+import { hasListOptions } from './form-error-place.js';
+import { getDisplayTrigger, handleDisplayTouch } from './form-display.js';
 import { getListPaths, getRowName, parseRowPath } from './form-array-rules.js';
 import { getFormLocale } from './form-locale.js';
 import type { MessageContext } from './form-messages.js';
@@ -27,6 +30,18 @@ import type { WarForm } from './war-form.js';
 import type { FormCheck } from './form-validation.js';
 
 /** What the checks need to run the rules of a form. */
+/** `{label}`, `{value}` and `{actualLength}` of a field. */
+function getSlots(form: FormController, path: string) {
+  const group = form.groups.find((other) => other.path === path);
+  const value = getFormPathValue(form.values.current, path);
+  const isList = typeof value === 'string' || Array.isArray(value);
+  return {
+    label: group ? getFieldLabel(group) : path,
+    value: typeof value === 'object' ? '' : String(value ?? ''),
+    ...(isList && { actualLength: value.length }),
+  };
+}
+
 export function getRuleInput(
   form: FormController,
   results: Map<string, WarFormResult>,
@@ -37,11 +52,15 @@ export function getRuleInput(
     getRules: (path) => getActiveRules(form, path),
     getRow: (path) => getRowName(form, path),
     rulePaths: Object.keys({ ...host.fields, ...host.registered }),
+    // A list, or a priority, needs every failing rule.
     isAll: (path) =>
+      hasListOptions(host) ||
       (values.getRule(path)?.validationStrategy ?? host.validationStrategy) ===
-      'all',
+        'all',
     locale: getFormLocale(form.host),
     resolve: host.messageResolver,
+    missing: host.onMissingMessage,
+    getSlots: (path) => getSlots(form, path),
     isAutomatic,
     isFieldDirty: (path) => values.isFieldDirty(path),
     results,
@@ -101,6 +120,7 @@ const createMessageContext = (form: FormController): MessageContext => ({
   text: form.text,
   messages: form.host.messages,
   resolve: form.host.messageResolver,
+  missing: form.host.onMissingMessage,
 });
 
 /** True when a path has a validator or built-in rules. */
@@ -116,7 +136,8 @@ export const getTrigger = (
 ): WarFormValidateOn | undefined =>
   form.values.getRule(path)?.validateOn ??
   getModeTrigger(form, path) ??
-  form.host.validateOn;
+  form.host.validateOn ??
+  getDisplayTrigger(form);
 
 /** Marks a field touched or not; a touched one is checked when checks run on blur. */
 export function setFieldTouched(
@@ -133,7 +154,8 @@ export function setFieldTouched(
   form.syncState();
   if (!isTouched) return;
   if (form.host.flushOnBlur !== false) form.checks.debounce.flush(path);
-  if (trigger === 'blur') form.checks.handleBlur(path);
+  if (trigger === 'blur') return form.checks.handleBlur(path);
+  handleDisplayTouch(form, path);
 }
 
 /** What a change of `path` checks again: the field itself only when its trigger says so. */

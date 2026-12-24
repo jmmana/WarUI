@@ -1,4 +1,5 @@
 /** Puts what the checks found on the page, and reads out what is new. */
+import { getDisplayed, handleDisplayStart } from './form-display.js';
 import type { FormChecks } from './form-checks.js';
 import type { FormController } from './form-controller.js';
 import { isShown } from './form-modes.js';
@@ -16,16 +17,14 @@ export class FormPainter {
   ) {}
 
   /** Outside a submit, a new message is read once. */
-  emitAnnouncement(errors: WarFormErrors): void {
+  emitAnnouncement(found: WarFormErrors): void {
     if (this.form.submission.isChecking || !isShown(this.form)) return;
+    const errors = getDisplayed(this.form, found);
     const first = Object.entries(errors).find(
       ([path]) => !this.#shown.has(getErrorKey(path, errors[path]!)),
     );
     if (first) this.view?.emitErrorAnnouncement(this.form, first[0], first[1]);
-    else if (
-      (this.form.host.validateOn ?? 'submit') !== 'submit' &&
-      !this.view
-    )
+    else if ((this.form.host.validateOn ?? 'submit') !== 'submit' && !this.view)
       this.#announceLater = errors;
   }
 
@@ -37,6 +36,7 @@ export class FormPainter {
   async render(): Promise<void> {
     if (!this.view) {
       if (
+        !this.form.host.reserveErrorSpace &&
         !Object.keys({ ...this.checks.errors, ...this.checks.notes.found })
           .length
       )
@@ -51,10 +51,12 @@ export class FormPainter {
   }
 
   paint(): void {
+    queueMicrotask(() => handleDisplayStart(this.form));
+    if (!this.view && this.form.host.reserveErrorSpace) void this.render();
     if (!this.view || this.#isPainting) return;
     this.#isPainting = true;
     const isVisible = isShown(this.form);
-    const errors = isVisible ? this.checks.errors : {};
+    const errors = isVisible ? getDisplayed(this.form, this.checks.errors) : {};
     this.view.renderFieldErrors(this.form, errors);
     this.view.renderNotes(this.form, isVisible ? this.checks.notes.found : {});
     this.#shown = new Set(

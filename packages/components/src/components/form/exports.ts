@@ -114,3 +114,8 @@ export {
   type WarFormGroupState,
 } from './form-field-groups.js';
 export { WarFormErrorSummary } from './war-form-error-summary.js';
+export type {
+  WarFormErrorContainer,
+  WarFormErrorDisplayMode,
+  WarFormErrorPlacement,
+} from './form-display-types.js';

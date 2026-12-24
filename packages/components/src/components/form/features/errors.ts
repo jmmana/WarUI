@@ -1,4 +1,6 @@
 /** Error display (loaded with the first message): inline, summary, focus and speech. */
+import { getFieldLabel } from '../form-label.js';
+import { getShownMessages, renderReservedLines } from '../form-error-place.js';
 import { GROUP } from '../form-field-groups.js';
 import { isShown } from '../form-modes.js';
 import { getGroupLabel, renderGroupErrors } from '../form-group-view.js';
@@ -6,11 +8,7 @@ import { en } from '@warlockcode/warui-core/i18n/messages/form';
 import { registerMessages } from '../../../base/messages.js';
 import type { FormController } from '../form-controller.js';
 import { lightErrorStyles } from '../form-error-styles.js';
-import {
-  createShownError,
-  getFieldLabel,
-  type ShownError,
-} from '../form-error-view.js';
+import { createShownError, type ShownError } from '../form-error-view.js';
 import { getFirstInvalid, setFocus } from '../form-focus.js';
 import { setRootStyles } from '../form-root-styles.js';
 import {
@@ -48,14 +46,16 @@ const getShown = (form: FormController): Map<string, ShownError> => {
 function renderFieldError(
   form: FormController,
   group: FormFieldGroup,
-  message: string,
+  messages: readonly string[],
 ): void {
   const map = getShown(form);
   const current = map.get(group.path);
-  if (current?.message === message && current.element === group.elements[0])
-    return;
+  if (current && current.element === group.elements[0]) {
+    if (current.message === messages.join(' ')) return;
+    if (current.update) return current.update(messages);
+  }
   current?.restore();
-  map.set(group.path, createShownError(form.host, group, message));
+  map.set(group.path, createShownError(form.host, group, messages));
 }
 
 /** Draws the messages in force and removes the others. */
@@ -70,9 +70,13 @@ export function renderFieldErrors(
       error.restore();
       map.delete(path);
     }
-  for (const group of form.groups)
-    if (Object.hasOwn(errors, group.path))
-      renderFieldError(form, group, errors[group.path]!.join(' '));
+  renderReservedLines(form);
+  for (const group of form.groups) {
+    const found = errors[group.path];
+    if (!Object.hasOwn(errors, group.path) || !found) continue;
+    const messages = getShownMessages(form, group.path, found);
+    renderFieldError(form, group, messages);
+  }
   renderGroupErrors(form, errors);
   setEntries(form, errors);
 }
@@ -101,7 +105,8 @@ export function closeFieldErrors(
 ): Promise<unknown>[] {
   const waits: Promise<unknown>[] = [];
   for (const [path, error] of getShown(form)) {
-    if (paths && !paths.has(path)) continue;
+    // A line of the form's own counts in no validity: it is updated in place.
+    if ((paths && !paths.has(path)) || error.update) continue;
     error.restore();
     getShown(form).delete(path);
     const update = (error.element as { updateComplete?: Promise<unknown> })

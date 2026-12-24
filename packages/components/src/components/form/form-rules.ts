@@ -1,6 +1,6 @@
 /** Runs the built-in rules of the fields and writes their messages. */
 import { getCountProblem, getRepeatedPaths } from './form-array-rules.js';
-import { getFieldLabel } from './form-error-view.js';
+import { getFieldLabel } from './form-label.js';
 import type { FormFieldGroup } from './form-fields.js';
 import { isSameFormData } from './form-data.js';
 import { getFormPathValue, parseCanonicalPath } from './form-path.js';

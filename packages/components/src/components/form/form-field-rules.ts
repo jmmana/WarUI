@@ -1,4 +1,6 @@
 /** The message of a field's own validity: native constraints in the page's language. */
+import { isMessage, renderTemplate } from './form-template.js';
+import type { WarFormMessage } from './form-rule-types.js';
 import type { FormField, FormFieldGroup } from './form-fields.js';
 import { getFieldValue } from './form-fields.js';
 
@@ -10,7 +12,7 @@ export type FormText = (
 
 /** Overrides of the built-in messages: one text, or one per rule, by field path. */
 export type WarFormMessages = Readonly<
-  Record<string, string | Readonly<Record<string, string>>>
+  Record<string, WarFormMessage | Readonly<Record<string, WarFormMessage>>>
 >;
 
 const RULES = [
@@ -102,7 +104,9 @@ export function getFieldRuleMessage(
     const override = Object.hasOwn(messages, group.path)
       ? messages[group.path]
       : undefined;
-    const custom = typeof override === 'string' ? override : override?.[rule];
+    const custom = isMessage(override)
+      ? override
+      : (override as Record<string, WarFormMessage> | undefined)?.[rule];
     const own =
       typeof element.validationMessage === 'string'
         ? element.validationMessage
@@ -117,12 +121,10 @@ export function getFieldRuleMessage(
       maxlength: element.getAttribute('maxlength'),
       hint: element.getAttribute('title') ?? '',
     };
-    if (custom !== undefined)
-      return custom.replace(/\{(\w+)\}/g, (match, key: string) =>
-        Object.hasOwn(values, key)
-          ? String(values[key as keyof typeof values])
-          : match,
-      );
+    if (custom !== undefined) {
+      const written = renderTemplate(custom, values, { path: group.path });
+      if (written !== undefined) return written;
+    }
     const message = text(getRuleKey(element, rule), values);
     return rule === 'patternMismatch' && values.hint ? values.hint : message;
   }

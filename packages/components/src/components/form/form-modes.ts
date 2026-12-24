@@ -9,6 +9,7 @@
  * | afterSubmit   | on change                      | from the 1st submit |
  * | lazyThenEager | on blur; on change once wrong  | at once            |
  */
+import { setDisplayWatch } from './form-display.js';
 import type { FormController } from './form-controller.js';
 import type { WarFormValidateOn } from './form-types.js';
 
@@ -55,4 +56,5 @@ export function setModeWatch(form: FormController): void {
       form.checks.refresh();
     },
   });
+  setDisplayWatch(form);
 }

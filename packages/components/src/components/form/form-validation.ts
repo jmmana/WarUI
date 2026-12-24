@@ -62,6 +62,8 @@ export interface FormCheck {
   /** The language numbers are written in. */
   locale?: string;
   resolve?: WarFormMessageResolver | undefined;
+  missing?: MessageContext['missing'];
+  getSlots?: MessageContext['getSlots'];
   /** True for a check the user did not ask for: a change or a blur. */
   isAutomatic?: boolean;
   isFieldDirty?: (path: string) => boolean;

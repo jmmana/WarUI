@@ -2,7 +2,8 @@
 import { GROUP, getFieldset, getMembers } from './form-field-groups.js';
 import { getGroupLabel, getListElement } from './form-group-view.js';
 import type { FormController } from './form-controller.js';
-import { focusField, getFieldLabel } from './form-error-view.js';
+import { focusField } from './form-error-view.js';
+import { getFieldLabel } from './form-label.js';
 import type { FormFieldGroup } from './form-fields.js';
 import type { SummaryEntry } from './form-summary.js';
 import type { WarFormErrors } from './form-types.js';

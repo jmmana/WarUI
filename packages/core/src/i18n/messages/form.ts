@@ -65,6 +65,7 @@ export const en = {
     variants: { one: 'There is # warning', other: 'There are # warnings' },
   },
   formErrorItem: '{label}: {message}',
+  formMoreErrors: '+{count} more',
 };
 
 export const es: typeof en = {
@@ -135,4 +136,5 @@ export const es: typeof en = {
     variants: { one: 'Hay # advertencia', other: 'Hay # advertencias' },
   },
   formErrorItem: '{label}: {message}',
+  formMoreErrors: '+{count} más',
 };

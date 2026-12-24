@@ -34,6 +34,11 @@ import type {
   WarFormUnmountPolicy,
   WarFormUnregisterOptions,
 } from './form-option-types.js';
+import type {
+  WarFormErrorContainer,
+  WarFormErrorDisplayMode,
+  WarFormErrorPlacement,
+} from './form-display-types.js';
 import type { WarFormInitialValues, WarFormValues } from './form-types.js';
 
 export abstract class WarFormOptions<
@@ -135,6 +140,28 @@ export abstract class WarFormOptions<
   declare focusFirstInvalid?: boolean;
   /** How the page scrolls to a focused field; `instant` by default. */
   declare scrollBehavior?: 'smooth' | 'instant' | 'none';
+  /** When messages show; unset shows each as it is found. */
+  declare errorDisplayMode?: WarFormErrorDisplayMode;
+  /** What rechecks a field after a submit, with `errorDisplayMode`. */
+  declare revalidateMode?: 'change' | 'blur';
+  /** Where a message goes: `below` (default), `above` or `inline-end`. */
+  declare errorPlacement?: WarFormErrorPlacement;
+  /** An own element for the messages of a field. */
+  declare errorContainer?: WarFormErrorContainer;
+  /** Keeps the line of a message there, so nothing moves. */
+  declare reserveErrorSpace?: boolean;
+  /** True lists every failing rule of a field; false shows the first. */
+  declare showAllErrors?: boolean;
+  /** The most messages of a list; 0 or unset for all. */
+  declare maxErrorsPerField?: number;
+  /** Rule keys in the order their messages matter. */
+  declare validatorPriority?: readonly string[];
+  /** Asked for a text nobody has; its answer is shown. */
+  declare onMissingMessage?: (
+    key: string,
+    locale: string,
+    path: string,
+  ) => string | undefined;
   /** True from a submit until it has been checked and sent. */
   declare readonly submitting: boolean;
   /** The lines of the error summary. There once there has been a message. */
