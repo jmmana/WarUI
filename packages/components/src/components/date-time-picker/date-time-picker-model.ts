@@ -8,7 +8,7 @@ import { timeValueFormatHooks } from './entry.js';
 import { getDateFormatConfig } from './date-time-picker-value-format.js';
 import { getPeriodMode, getPeriodOptions } from './date-time-picker-periods.js';
 import { getStepMinutes } from './date-time-picker-time-limits.js';
-import { getWeekFormatConfig } from './range-format.js';
+import { getPeriodFormatConfig } from './period-format.js';
 import { handleMarkDirty } from './date-time-picker-form-state.js';
 import { formatMs } from './date-time-picker-formatting.js';
 
@@ -103,8 +103,16 @@ export function handleConfig(host: DateTimePickerHost): DateTimeConfig {
     });
   } else if (host.valueFormat && host.mode === 'date') {
     Object.assign(base, getDateFormatConfig(host.valueFormat));
-  } else if (/^week(:|$)/.test(host.valueFormat ?? '') && host.mode === 'week') {
-    Object.assign(base, getWeekFormatConfig(host.valueFormat!, () => getPeriodOptions(host).weekStartsOn ?? 1));
+  } else {
+    Object.assign(base, getPeriodFormatConfig(
+      host.mode,
+      host.valueFormat,
+      () => getPeriodOptions(host).weekStartsOn ?? 1,
+      () => ({
+        fiscalStart: host.fiscalYearStartMonth,
+        yearLabel: host.fiscalYearLabel === 'end-year' ? 'end' : 'start',
+      }),
+    ));
   }
   return base;
 }
