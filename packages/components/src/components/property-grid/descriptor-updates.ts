@@ -141,7 +141,8 @@ export function createNextSet(
   return map;
 }
 
-const getDescriptorOf = (
+/** The descriptor a set holds for `key`, as it was given. */
+export const getDescriptorOf = (
   set: Set,
   key: string,
 ): WarPropertyDescriptor | undefined => {

@@ -154,6 +154,39 @@ describe('war-property-grid pinned properties', () => {
     expect(item()).toBeNull();
   });
 
+  it('PROP-A05-F14 pins with the mouse where a press does not focus a button', async () => {
+    const grid = await createGrid({
+      value,
+      sorting: { allowUserPinning: true },
+    });
+    const row = getRow(grid, 'color');
+    row.focus();
+    press(row, 'F10', true);
+    await draw(grid);
+    const item =
+      getRoot(grid).querySelector<HTMLButtonElement>('[role="menuitem"]')!;
+    const down = new MouseEvent('mousedown', {
+      bubbles: true,
+      composed: true,
+      cancelable: true,
+    });
+    // Safari on macOS gives the focus to the row unless the press is stopped.
+    if (item.dispatchEvent(down)) row.focus();
+    await draw(grid);
+    expect(item.isConnected).toBe(true);
+    item.click();
+    await draw(grid);
+    expect(grid.sorting?.pinned).toEqual(['color']);
+    // A press anywhere else still closes the menu.
+    const again = getRow(grid, 'color');
+    again.focus();
+    press(again, 'F10', true);
+    await draw(grid);
+    getRow(grid, 'width').focus();
+    await draw(grid);
+    expect(getRoot(grid).querySelector('[role="menuitem"]')).toBeNull();
+  });
+
   it('PROP-A05-F14 has its texts in Spanish', async () => {
     await import('./locales/es.js');
     const grid = await createGrid({

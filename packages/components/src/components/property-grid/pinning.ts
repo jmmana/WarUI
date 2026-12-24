@@ -88,6 +88,12 @@ function handleMenuTab(event: KeyboardEvent): void {
   menu.closest<HTMLElement>('[data-row]')?.focus();
 }
 
+/**
+ * Safari on macOS gives a pressed button no focus: the row would take it and
+ * close the menu before the click.
+ */
+const handleMenuPress = (event: Event): void => event.preventDefault();
+
 /** The menu under a row, while it is open. */
 export function renderPinMenu(
   context: GridContext,
@@ -99,6 +105,7 @@ export function renderPinMenu(
     class="menu"
     role="menu"
     aria-label=${row.label}
+    @mousedown=${handleMenuPress}
     @focusout=${() => closeMenu(context, row)}
     @keydown=${handleMenuTab}
   >

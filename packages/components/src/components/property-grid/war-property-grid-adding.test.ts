@@ -51,6 +51,26 @@ describe('war-property-grid adding and removing', () => {
     expect(await grid.addProperty('b', 5, { max: 10 })).toBe(true);
   });
 
+  it('PROP-A05-F24 takes back only the descriptor of the refused key', async () => {
+    const grid = await createGrid({
+      value: { a: 1 },
+      descriptors: { a: { label: 'Ay' } },
+      beforeChange: ({ path }) =>
+        new Promise((done) =>
+          setTimeout(done, 5, path[0] === 'b' ? 'reject' : 'accept'),
+        ),
+    });
+    const refused = grid.addProperty('b', 2, { label: 'Bee' });
+    const added = grid.addProperty('c', 3, { label: 'Sea' });
+    expect(await Promise.all([refused, added])).toEqual([false, true]);
+    await draw(grid);
+    expect(grid.descriptors).toEqual({
+      a: { label: 'Ay' },
+      c: { label: 'Sea' },
+    });
+    expect(getLabels(grid)).toEqual(['Ay', 'Sea']);
+  });
+
   it('PROP-A05-F24 does not add or remove inside a transaction', async () => {
     const grid = await createGrid({ value: { a: 1, b: 2 } });
     const events = listen(grid);

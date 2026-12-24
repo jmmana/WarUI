@@ -1,7 +1,7 @@
 /** `addProperty` and `removeProperty`: properties that come and go. */
 import { devWarn } from '../../base/dev-warn.js';
 import { getRegion, isControlled } from './binding.js';
-import { createNextSet } from './descriptor-updates.js';
+import { createNextSet, getDescriptorOf } from './descriptor-updates.js';
 import { setProperty, type GridContext } from './features/grid.js';
 import { getRowId, getState, type Edit } from './grid-state.js';
 import { getHostDescriptors } from './host-descriptors.js';
@@ -86,6 +86,25 @@ function applyKeyDescriptor(
   getState(host).descriptors = host.descriptors;
 }
 
+/**
+ * Undoes the descriptor given to a refused `key`. Changes made since to other
+ * keys, or to this one, are kept.
+ */
+function applyRevert(
+  host: WarPropertyGrid,
+  key: string,
+  before: WarPropertyGrid['descriptors'],
+  given: WarPropertyGrid['descriptors'],
+): void {
+  if (host.descriptors === given) {
+    host.descriptors = before;
+    getState(host).descriptors = before;
+  } else if (
+    getDescriptorOf(host.descriptors, key) === getDescriptorOf(given, key)
+  )
+    applyKeyDescriptor(host, key, getDescriptorOf(before, key));
+}
+
 /** Writes the new key; the descriptor goes back when the value is refused. */
 async function applyNewKey(
   context: GridContext,
@@ -97,6 +116,7 @@ async function applyNewKey(
   const before = host.descriptors;
   // The rules of the new property check its value.
   if (described) applyKeyDescriptor(host, key, described);
+  const given = host.descriptors;
   let isAdded = false;
   try {
     isAdded =
@@ -104,7 +124,7 @@ async function applyNewKey(
       (await hasKey(host, key));
   } finally {
     if (!isAdded) {
-      host.descriptors = before;
+      if (described) applyRevert(host, key, before, given);
       getState(host).drafts.delete(getRowId([key]));
       applyValidity(context, [key], '');
     }
