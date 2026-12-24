@@ -34,6 +34,22 @@ export interface ColumnContext extends CardContext {
   readonly defaultWidth: number;
 }
 
+/** True when a card holds the tab stop of the board. */
+function hasCardStop({ host, model }: ColumnContext): boolean {
+  const isInteractive =
+    host.selectionMode === 'multiple' || host.reorderable || host.editable;
+  return (
+    Boolean(isInteractive) &&
+    [...model.cells.values()].some(
+      (cards) =>
+        cards[0] !== undefined &&
+        !host.collapsedColumnIds?.includes(
+          String(cards[0][host.columnKeyField]),
+        ),
+    )
+  );
+}
+
 /** Renders the app header and footer of one column. */
 function renderColumnTemplates(
   host: ColumnContext['host'],
@@ -216,7 +232,7 @@ export function renderColumn(
     headingId,
     name: `${column.title}${getColumnName(context, column)}`,
     describedBy: !collapsed && getDrawnEmptyId(context, column, lane?.id),
-    tabIndex: index === 0 && !lane?.index ? '0' : '-1',
+    tabIndex: index === 0 && !lane?.index && !hasCardStop(context) ? '0' : '-1',
     isCollapsed: collapsed,
     isCollapsible: host.collapsible,
     pinned: getColumnPin(host, column),

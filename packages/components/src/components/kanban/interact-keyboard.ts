@@ -1,15 +1,17 @@
 import { getAxisKey } from './board-axis.js';
 import type { KanbanHost } from './kanban-host.js';
-import { createBoardModel, getCardLane, getCellKey } from './board-model.js';
 import { getBoardUi } from './board-state.js';
 import { openCard, setSearch } from './interact-actions.js';
 import { applyHistoryStep } from './interact-commit.js';
 import { applyCardDelete, closeEditor, openEditor } from './interact-edit.js';
-import { getColumnElement, focusCard } from './interact-focus.js';
+import { focusCard } from './interact-focus.js';
+import { handleColumnKey, handleHandleKey } from './interact-header.js';
+import { handleEnterCard, handleInteriorKey } from './interact-interior.js';
 import { handleLiftEnd, handleLift, handleLiftStep } from './interact-lift.js';
-import { getColumnId, applyColumnMove } from './interact-move.js';
+import { handleNavigationKey } from './interact-navigation.js';
 import {
   getActionIds,
+  handleRangeKey,
   getColumnCardIds,
   setSelection,
   toggleSelection,
@@ -35,48 +37,6 @@ function handleLiftedKey(host: KanbanHost, event: KeyboardEvent): void {
   else handleLiftStep(host, getInlineStep(host, key), 0);
 }
 
-/** Moves focus from a card to a neighbour in its column or in the next column. */
-function handleArrowFocus(
-  host: KanbanHost,
-  cardId: string,
-  key: string,
-): boolean {
-  const card = host.viewCards.find((item) => item.id === cardId)!;
-  const model = createBoardModel(host);
-  const laneId = getCardLane(host, card);
-  const cell =
-    model.cells.get(getCellKey(getColumnId(host, card), laneId)) ?? [];
-  const at = cell.findIndex((item) => item.id === cardId);
-  const step = getInlineStep(host, key);
-  let next =
-    key === 'ArrowUp'
-      ? cell[at - 1]
-      : key === 'ArrowDown'
-        ? cell[at + 1]
-        : key === 'Home'
-          ? cell[0]
-          : key === 'End'
-            ? cell.at(-1)
-            : undefined;
-  if (step) {
-    const from = model.columns.findIndex(
-      (column) => column.id === getColumnId(host, card),
-    );
-    for (
-      let column = from + step;
-      model.columns[column] && !next;
-      column += step
-    ) {
-      const other =
-        model.cells.get(getCellKey(model.columns[column]!.id, laneId)) ?? [];
-      if (!host.collapsedColumnIds?.includes(model.columns[column]!.id))
-        next = other[Math.min(at, other.length - 1)];
-    }
-  }
-  if (next) void focusCard(host, next.id);
-  return step !== 0 || ['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(key);
-}
-
 /** Handles the keys of a focused card. */
 function handleCardKey(
   host: KanbanHost,
@@ -84,6 +44,10 @@ function handleCardKey(
   cardId: string,
 ): void {
   const { key } = event;
+  if (key === host.keyboard?.interiorFocusKey) {
+    event.preventDefault();
+    return handleEnterCard(host, event.target as HTMLElement);
+  }
   const arrow = getAxisKey(host, key);
   const modified = event.ctrlKey || event.metaKey;
   if (key === ' ') {
@@ -106,7 +70,18 @@ function handleCardKey(
     host.selectionMode === 'multiple'
   )
     setSelection(host, getColumnCardIds(host, cardId));
-  else if (modified || !handleArrowFocus(host, cardId, arrow)) return;
+  else if (event.shiftKey && (arrow === 'ArrowUp' || arrow === 'ArrowDown'))
+    handleRangeKey(host, cardId, arrow === 'ArrowUp' ? -1 : 1);
+  else if (
+    !handleNavigationKey(
+      host,
+      cardId,
+      arrow,
+      getInlineStep(host, arrow),
+      modified,
+    )
+  )
+    return;
   event.preventDefault();
 }
 
@@ -146,35 +121,21 @@ function handleHistoryKey(host: KanbanHost, event: KeyboardEvent): boolean {
 /** Routes a key to the editor, the lifted cards, the column handle, a card or a column. */
 export function handleKeydown(host: KanbanHost, event: KeyboardEvent): void {
   const target = event.target as HTMLElement;
+  if (handleInteriorKey(event)) return;
   if (target.matches('input:not([type="checkbox"]), textarea, select'))
     return handleFieldKey(host, event, target as HTMLInputElement);
   if (getSession(host).lifted) return handleLiftedKey(host, event);
   if (handleHistoryKey(host, event)) return;
   const column =
     target.closest<HTMLElement>('.war-kanban-column')?.dataset['columnId'];
-  if (target.matches('[data-handle]') && column !== undefined) {
-    const step = getInlineStep(host, getAxisKey(host, event.key));
-    if (!step) return;
-    event.preventDefault();
-    const at = host.columns.findIndex((item) => item.id === column);
-    if (applyColumnMove(host, column, at + step))
-      void host.updateComplete.then(() =>
-        getColumnElement(host, column)
-          ?.querySelector<HTMLElement>('[data-handle]')
-          ?.focus(),
-      );
-    return;
-  }
+  const step = getInlineStep(host, getAxisKey(host, event.key));
+  if (target.matches('[data-handle]') && column !== undefined)
+    return handleHandleKey(host, event, column, step);
   const cardId = target.dataset['cardId'];
   if (cardId !== undefined) return handleCardKey(host, event, cardId);
   if (
-    target.matches('.war-kanban-column') &&
-    getAxisKey(host, event.key) === 'ArrowDown'
-  ) {
-    const first =
-      target.querySelector<HTMLElement>('[data-card-id]')?.dataset['cardId'];
-    if (first === undefined) return;
-    event.preventDefault();
-    void focusCard(host, first);
-  }
+    column !== undefined &&
+    target.matches('.war-kanban-column, .war-kanban-none')
+  )
+    handleColumnKey(host, event, column, step);
 }

@@ -13,7 +13,12 @@ import { getCardElement, focusCard } from './interact-focus.js';
 import { getColumnId, applyCardMove } from './interact-move.js';
 import { getActionIds } from './interact-selection.js';
 import { setAnnouncement, getSession } from './interact-session.js';
-import { emitDragEnd, emitDragStart, setDropTarget } from './interact-target.js';
+import { handleAllBlocked, isMoveBlocked } from './interact-block.js';
+import {
+  emitDragEnd,
+  emitDragStart,
+  setDropTarget,
+} from './interact-target.js';
 
 /** Returns the cards that stay in a cell while others are being moved. */
 function getRemaining(
@@ -43,7 +48,11 @@ async function renderPosition(
   const column = model.columns[position.column]!;
   const cards = getRemaining(host, model, position.column, position.lane);
   const laneId = model.lanes?.[position.lane]?.id;
-  const target = { columnId: column.id, laneId, beforeId: cards[position.at]?.id ?? null };
+  const target = {
+    columnId: column.id,
+    laneId,
+    beforeId: cards[position.at]?.id ?? null,
+  };
   if (isFirst) ui.target = target;
   else setDropTarget(host, target);
   const card = host.viewCards.find((item) => item.id === ui.dragIds[0]);
@@ -108,14 +117,20 @@ export function handleLift(host: KanbanHost, cardId: string): void {
   };
   getSession(host).lifted = true;
   emitDragStart(host, ui.dragIds);
-  void renderPosition(host, model, true);
+  void renderPosition(host, model, true).then(() => handleAllBlocked(host));
 }
 
 /** Ends a keyboard move, dropping the cards or leaving them where they were. */
-export function handleLiftEnd(host: KanbanHost, drop: boolean, isRefocused = true): void {
+export function handleLiftEnd(
+  host: KanbanHost,
+  drop: boolean,
+  isRefocused = true,
+): void {
   const ui = getBoardUi(host);
   const session = getSession(host);
   if (!session.lifted) return;
+  // A refused target keeps the cards lifted, to be moved elsewhere.
+  if (drop && ui.target && isMoveBlocked(host, ui.dragIds, ui.target)) return;
   const ids = ui.dragIds;
   const target: DropTarget | undefined = ui.target;
   session.lifted = false;

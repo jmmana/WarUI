@@ -164,6 +164,25 @@ export const cardStyles = css`
   .war-kanban-card:focus-within > .war-kanban-actions {
     opacity: 1;
   }
+  .war-kanban-gridcell {
+    display: contents;
+  }
+  /* Inside the box, so that no column or board overflow can cut it. */
+  .war-kanban-card:focus-visible,
+  .war-kanban-column:focus-visible {
+    outline: var(--war-kanban-focus-ring-width, 2px) solid
+      var(
+        --war-kanban-focus-ring-color,
+        var(--war-color-focus-ring, currentColor)
+      );
+    outline-offset: calc(-1 * var(--war-kanban-focus-ring-width, 2px));
+  }
+  @media (forced-colors: active) {
+    .war-kanban-card:focus-visible,
+    .war-kanban-column:focus-visible {
+      outline-color: Highlight;
+    }
+  }
   @media (hover: none) {
     .war-kanban-column-actions {
       position: static;

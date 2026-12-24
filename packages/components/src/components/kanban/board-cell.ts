@@ -87,7 +87,7 @@ function getCellRows(
   return { rows: range.rows, isVirtual: true };
 }
 
-/** Renders the cards of one cell, mounting only those near the view when it is long. */
+/** Renders the cards of one cell, windowed when long; a grid needs rows, so an empty one stays a list. */
 export function renderCell(
   context: ColumnContext,
   column: KanbanColumn,
@@ -103,6 +103,7 @@ export function renderCell(
     part="drop-indicator"
     role="presentation"
   ></li>`;
+  const isGrid = host.keyboard?.semantics === 'grid' && cards.length > 0;
   const isLong =
     cards.length > VIRTUAL_THRESHOLD && host.scrollMode !== 'board';
   return renderCellShell(
@@ -110,6 +111,9 @@ export function renderCell(
       key,
       columnId: column.id,
       laneId,
+      role: isGrid ? 'grid' : null,
+      label: isGrid ? column.title : null,
+      isMultiple: isGrid && host.selectionMode === 'multiple' ? 'true' : null,
       isLong,
       isVirtual,
       isOver: Boolean(target),

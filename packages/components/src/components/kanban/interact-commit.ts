@@ -62,7 +62,9 @@ export function emitRejection(
 
 /** Builds the history of a board; undo and redo announce themselves to the app first. */
 function createHistory(host: KanbanHost): DiagramHistory {
+  const limit = host.keyboard?.historyLimit;
   return new DiagramHistory({
+    ...(limit ? { limit } : {}),
     onEvent: ({ kind, action, command }) => {
       const { change, dead } = command as Command;
       if (kind !== 'before' || action === 'execute' || dead) return true;
@@ -74,8 +76,7 @@ function createHistory(host: KanbanHost): DiagramHistory {
         columns: applyEntries(host.columns, change.columns ?? [], side),
       };
       const waits = emitChange(host, 'history-change', detail);
-      if (waits)
-        waits.push(...handleSaveChange(host, change, side));
+      if (waits) waits.push(...handleSaveChange(host, change, side));
       if (waits)
         handleAppAnswer(host, change, waits, () =>
           applyChange(host, change, action === 'undo' ? 'after' : 'before'),
@@ -92,11 +93,11 @@ export function applyOfferedChange(
   detail: object,
   createChange: () => Change,
 ): boolean {
-  if (host.readOnly) return false;
+  // A change the adapter cannot store is refused before the app hears of it.
+  if (host.readOnly || !canSave(host, createChange(), 'after')) return false;
   const waits = emitChange(host, name, detail);
   if (!waits) return false;
   const change = createChange();
-  if (!canSave(host, change, 'after')) return false;
   const command: Command = {
     change,
     dead: false,
@@ -113,6 +114,19 @@ export function applyOfferedChange(
   return true;
 }
 
+/** True when the cards a step would move are still on the board. */
+function hasCards(
+  host: KanbanHost,
+  change: Change,
+  action: 'undo' | 'redo',
+): boolean {
+  const from = action === 'undo' ? 'after' : 'before';
+  const ids = new Set(host.viewCards.map((card) => card.id));
+  return (change.cards ?? []).every(
+    (entry) => !entry[from] || ids.has(entry.id),
+  );
+}
+
 /** Undoes or redoes one change, stepping over the rejected ones. */
 export function applyHistoryStep(
   host: KanbanHost,
@@ -121,13 +135,17 @@ export function applyHistoryStep(
   const history = getSession(host)?.history;
   if (!history || host.readOnly) return false;
   for (;;) {
-    const before = history.list.filter((entry) => entry.applied).length;
+    const before: number = history.list.filter((entry) => entry.applied).length;
     const index = action === 'undo' ? before - 1 : before;
     const command = (history as unknown as { entries: { command: Command }[] })
       .entries[index]?.command;
     const { pending } = getBoardUi(host);
     if (command?.change.cards?.some((entry) => pending.has(entry.id)))
       return false;
+    if (command && !command.dead && !hasCards(host, command.change, action)) {
+      setAnnouncement(host, getBoardText(host)('kanbanUndoGone'));
+      return false;
+    }
     if (!history[action]()) return false;
     if (!command?.dead) break;
   }

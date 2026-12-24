@@ -137,6 +137,11 @@ function renderCardBody(context: CardContext, card: KanbanCard): unknown {
     >${details}`;
 }
 
+/** Returns the tab index of a card: one stop for the board, unless navigation is off. */
+function getCardStop(host: KanbanHost, isActive: boolean): string {
+  return isActive || host.keyboard?.navigation === false ? '0' : '-1';
+}
+
 /** Renders one card; it takes a tab stop and selection marks only when the board is interactive. */
 export function renderCard(
   context: CardContext,
@@ -151,22 +156,39 @@ export function renderCard(
   const interactive = selectable || host.reorderable || host.editable;
   const isMovable =
     host.reorderable && !host.readOnly && canChange(host, 'move');
+  const isRow = host.keyboard?.semantics === 'grid';
+  const check = selectable
+    ? html`<input
+        type="checkbox"
+        class="war-kanban-check"
+        tabindex="-1"
+        data-action="select-card"
+        .checked=${selected}
+        aria-label=${text('kanbanSelectCard', { title: card.title })}
+      />`
+    : nothing;
+  const body = renderCardBody(context, card);
+  const rest = html`${ui.pending.has(card.id) && host.pendingTemplate ? host.pendingTemplate(card) : nothing}${renderCardActions(context, card)}`;
   return renderCardShell(
     {
       id: card.id,
+      role: isRow ? 'row' : null,
+      ariaSelected: isRow && selectable ? String(selected) : null,
       position,
       total,
-      tabIndex: interactive ? (ui.activeId === card.id ? '0' : '-1') : null,
+      tabIndex: interactive ? getCardStop(host, ui.activeId === card.id) : null,
       describedBy: isMovable ? 'war-kanban-help' : null,
       isMovable,
       isSelected: selected,
       isDragged: ui.dragIds.includes(card.id),
       isPending: ui.pending.has(card.id),
     },
-    selectable
-      ? html`<input type="checkbox" class="war-kanban-check" tabindex="-1" data-action="select-card" .checked=${selected} aria-label=${text('kanbanSelectCard', { title: card.title })} />`
-      : nothing,
-    renderCardBody(context, card),
-    html`${ui.pending.has(card.id) && host.pendingTemplate ? host.pendingTemplate(card) : nothing}${renderCardActions(context, card)}`,
+    isRow ? nothing : check,
+    isRow
+      ? html`<div class="war-kanban-gridcell" role="gridcell">
+          ${check}${body}${rest}
+        </div>`
+      : body,
+    isRow ? nothing : rest,
   );
 }

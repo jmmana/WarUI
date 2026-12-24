@@ -64,6 +64,14 @@ function applyServerCards(
   }
 }
 
+/** Returns the words to read out for a refusal: a text the app rejected with, or the timeout. */
+function getReason(error: unknown): string {
+  if (typeof error === 'string') return error;
+  return (error as Error | undefined)?.name === 'TimeoutError'
+    ? (error as Error).message
+    : '';
+}
+
 /** Undoes a refused change, says so assertively and keeps focus on the card. */
 function handleRefusal(
   host: KanbanHost,
@@ -82,12 +90,32 @@ function handleRefusal(
         column: getColumnTitle(host, card),
       })
     : getBoardText(host)('kanbanRejected');
-  getSession(host).alert.announce(message);
+  const reason = getReason(error);
+  getSession(host).alert.announce(reason ? `${message}. ${reason}` : message);
   host.emit('change-rejected', { reason: 'rejected' });
   const restoredState = { cards: host.viewCards, columns: host.columns };
   host.emit('change-rollback', { change, error, restoredState });
   if (focused && change.cards?.some((entry) => entry.id === focused))
     void focusCard(host, focused);
+}
+
+/** Returns the answers, or fails after `moveTimeout` milliseconds. */
+function getAnswers(
+  host: KanbanHost,
+  change: Change,
+  waits: readonly PromiseLike<unknown>[],
+): Promise<unknown[]> {
+  const all = Promise.all(waits);
+  const limit = host.moveTimeout;
+  if (!limit) return all;
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      host.emit('move-timeout', { change });
+      const text = getBoardText(host)('kanbanTimeout');
+      reject(new DOMException(text, 'TimeoutError'));
+    }, limit);
+    void all.then(resolve, reject).finally(() => clearTimeout(timer));
+  });
 }
 
 /** Keeps the changed cards marked until the app answers, then confirms or rolls back. */
@@ -106,7 +134,7 @@ export function handleAppAnswer(
     answer();
     host.requestUpdate();
   };
-  void Promise.all(waits).then(
+  void getAnswers(host, change, waits).then(
     (results) =>
       settle(() =>
         results.includes(false)
