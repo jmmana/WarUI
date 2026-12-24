@@ -1,3 +1,4 @@
+import { announce, message } from './a11yannounce-messages.js';
 import { registerDataViewFeatures } from './features.js';
 
 type Key = string | number;
@@ -60,7 +61,8 @@ function fire(host: RestoreHost, key: Key | undefined, reason: string): void {
   );
 }
 
-function install(host: RestoreHost): void {
+/** Watches, once for each view, where the focus is and whether it left the list. */
+function syncListeners(host: RestoreHost): void {
   if (installed.has(host)) return;
   installed.add(host);
   const state = stateOf(host);
@@ -75,14 +77,16 @@ function install(host: RestoreHost): void {
         host.visibleKeys().find((k) => String(k) === raw) ?? state.active;
   });
   host.addEventListener('focusout', (event) => {
-    const target = event.target as HTMLElement | null;
+    // The event's own target is the view here; the row that lost the focus is first on its path.
+    const target = event.composedPath()[0] as HTMLElement | undefined;
     const to = event.relatedTarget as Node | null;
     if (to && !host.shadowRoot?.contains(to) && !host.contains(to))
       state.hadFocus = false;
     else if (!to)
       queueMicrotask(() => {
         // Removal keeps the node disconnected; a plain blur leaves it attached.
-        if (target?.isConnected) state.hadFocus = false;
+        if (target?.isConnected && !host.shadowRoot?.activeElement)
+          state.hadFocus = false;
       });
   });
 }
@@ -101,7 +105,7 @@ function handleEmptyResult(host: RestoreHost, root: ShadowRoot, retry: () => voi
 
 /** After a change of rows, puts the focus back where the user was. */
 export function syncRestore(host: RestoreHost): void {
-  install(host);
+  syncListeners(host);
   const state = stateOf(host);
   const now = host.visibleKeys();
   if (
@@ -142,6 +146,7 @@ export function syncRestore(host: RestoreHost): void {
   if (target === undefined) return;
   host.focusItem?.(target);
   fire(host, target, 'removed');
+  announce(host as never, message(host as never, 'itemRemoved', 'Item removed'));
 }
 
 registerDataViewFeatures({ syncRestore: syncRestore });

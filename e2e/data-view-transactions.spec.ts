@@ -87,9 +87,9 @@ for (const bundler of BUNDLERS)
         await apply(page, `{ remove: ['p-45'] }`);
         const removed = await read(page);
         expect(removed.focused).toBe('p-46');
+        expect(removed.said).toContain('Item removed');
         expect(added.selected).toEqual(before.selected);
-        // A virtual list still loses the focused row on a full replacement: not asserted.
-        if (virtual) return;
+        // A full replacement with rows above: the focused row keeps its place on screen.
         await page.evaluate(() => {
           const view = (window as any).view;
           view.data = [...Array.from({ length: 100 }, (_, i) => ({ id: `top-${i}`, name: 'above' })), ...view.data];
@@ -97,5 +97,14 @@ for (const bundler of BUNDLERS)
         const replaced = await read(page);
         expect(replaced.focused).toBe('p-46');
         expect(replaced.top).toBe(removed.top);
+      });
+
+      test('focusItem brings a row far away into view', async ({ page }) => {
+        await mount(page, app, virtual);
+        const far = virtual ? 'p-2500' : 'p-90';
+        await page.evaluate((id) => (window as any).view.focusItem(id), far);
+        await expect.poll(async () => (await read(page)).focused).toBe(far);
+        await expect.poll(async () => (await read(page)).top).toBeLessThan(400);
+        expect((await read(page)).top).toBeGreaterThanOrEqual(0);
       });
     });
