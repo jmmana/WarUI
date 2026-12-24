@@ -31,6 +31,8 @@ const rows = (count: number) =>
     value: 50 + 40 * Math.sin(i / 7),
   }));
 
+// The time limits below are guards against a large slowdown on a shared machine.
+// The documented budgets (1 s, 2 s and 3 s) are measured on an idle one.
 for (const [bundler, load] of BUNDLERS)
   test.describe(`${bundler} production bundle`, () => {
     let files: Map<string, string>;
@@ -48,7 +50,7 @@ for (const [bundler, load] of BUNDLERS)
       );
       expect(spline.count).toBe(1);
       console.log(`10k natural spline: ${Math.round(spline.time)} ms`);
-      expect(spline.time).toBeLessThan(5000);
+      expect(spline.time).toBeLessThan(3000);
       const styled = await page.evaluate(async (data) => {
         const chart = document.createElement('war-line-chart');
         const start = performance.now();
@@ -71,7 +73,7 @@ for (const [bundler, load] of BUNDLERS)
       }, rows(10_001));
       expect(styled.count).toBe(10_000);
       console.log(`10k segments: ${Math.round(styled.time)} ms`);
-      expect(styled.time).toBeLessThan(8000);
+      expect(styled.time).toBeLessThan(4000);
       expect(errors.join('\n')).toBe('');
     });
 
@@ -331,7 +333,7 @@ for (const [bundler, load] of BUNDLERS)
         '.marker-canvas',
       );
       console.log(`200k canvas first draw: ${Math.round(painted.time)} ms`);
-      expect(painted.time).toBeLessThan(15_000);
+      expect(painted.time).toBeLessThan(8000);
       expect(errors.join('\n')).toBe('');
     });
 

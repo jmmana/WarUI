@@ -90,6 +90,26 @@ export function getStackTopValues(
   return out;
 }
 
+const formats = new Map<string, Intl.NumberFormat>();
+
+/** One format per locale and digits: making one for every value takes seconds. */
+function getNumberFormat(
+  locale: string | undefined,
+  minimumFractionDigits: number,
+  maximumFractionDigits: number,
+): Intl.NumberFormat {
+  const key = `${locale} ${minimumFractionDigits} ${maximumFractionDigits}`;
+  let format = formats.get(key);
+  if (!format) {
+    format = new Intl.NumberFormat(locale, {
+      minimumFractionDigits,
+      maximumFractionDigits,
+    });
+    formats.set(key, format);
+  }
+  return format;
+}
+
 /** Formats one tick; a throwing formatter falls back to the default label. */
 export function formatTick(
   value: number,
@@ -113,10 +133,9 @@ export function formatTick(
       Math.min(6, Math.max(0, Math.ceil(-Math.log10(step || 1))));
     let body: string;
     try {
-      body = new Intl.NumberFormat(locale, {
-        minimumFractionDigits: labels.decimals ?? 0,
-        maximumFractionDigits: digits,
-      }).format(value);
+      body = getNumberFormat(locale, labels.decimals ?? 0, digits).format(
+        value,
+      );
     } catch {
       body = String(value);
     }
