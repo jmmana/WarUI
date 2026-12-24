@@ -54,3 +54,23 @@ test('two days make a range with their own times', async ({ page }) => {
   await page.locator('war-date-picker [data-date="2026-05-07"]').click();
   expect(await value(page)).toBe('2026-05-03T10:00/2026-05-07T18:00');
 });
+
+test('the form sends the value as start/end, open or closed', async ({
+  page,
+}) => {
+  await open(page, 'mode="time" name="hours" value="09:00/"');
+  const sent = () =>
+    page.evaluate(() => {
+      let form = document.querySelector('form');
+      if (!form) {
+        form = document.body.appendChild(document.createElement('form'));
+        form.append(document.querySelector('war-date-picker')!);
+      }
+      return new FormData(form).get('hours');
+    });
+  await expect.poll(sent).toBe('09:00/');
+  await page.evaluate(() => {
+    document.querySelector('war-date-picker')!.value = '09:00/11:00';
+  });
+  await expect.poll(sent).toBe('09:00/11:00');
+});

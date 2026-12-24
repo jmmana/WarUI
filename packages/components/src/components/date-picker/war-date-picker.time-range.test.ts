@@ -154,6 +154,19 @@ describe('war-date-picker time range of one day', () => {
     expect(el.checkValidity()).toBe(false);
   });
 
+  it('round-trips an open range, with one format in the event', async () => {
+    const el = await open({ value: '09:00/' });
+    const input = find(el, 'input') as HTMLInputElement;
+    expect(input.value).toBe('09:00 – …');
+    input.dispatchEvent(new Event('change'));
+    expect(el.value).toBe('09:00/');
+    expect([el.rangeStart, el.rangeEnd]).toEqual(['09:00', '']);
+    const seen = handleEvents(el, 'war-change');
+    await handleClick(el, find(el, '#endpoint-end'));
+    await handleClick(el, getEntry(el, 0, '11'));
+    expect(seen).toEqual([{ value: '09:00/11:00' }]);
+  });
+
   it('reads a typed range', async () => {
     const el = await create({});
     const input = find(el, 'input') as HTMLInputElement;
