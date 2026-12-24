@@ -5,7 +5,7 @@ import type { WarColorPickerColor } from './color.js';
 import { type Host, rec, wired, drags, gate, priv, lastType } from './war-color-picker-pointer-internals.js';
 import { queued, frames, geo, move, up, cancel, tally, lastReads } from './war-color-picker-pointer-drag.js';
 import { down, afterDown } from './war-color-picker-pointer-press.js';
-import { wheel } from './war-color-picker-pointer-wheel.js';
+import { handleWheel } from './war-color-picker-pointer-wheel.js';
 import './war-color-picker-pointer-input.js';
 
 const BASE =
@@ -105,7 +105,8 @@ function listenOnDocument(h: Host): void {
 }
 
 
-function wire(h: Host): void {
+/** Adds the pointer styles and, once per connection, the gesture listeners. */
+function applyListeners(h: Host): void {
   const root = h.shadowRoot;
   if (!root || !h.isConnected) return;
   const r = rec(h);
@@ -130,7 +131,8 @@ function wire(h: Host): void {
   track(h, () => releaseGestureState(h));
   root.addEventListener('pointerdown', (e) => down(h, e as PointerEvent), true);
   root.addEventListener('pointerdown', (e) => afterDown(h, e as PointerEvent));
-  root.addEventListener('wheel', (e) => wheel(h, e as WheelEvent), {
+  // On the host: Chromium ignores a wheel listener on a shadow root.
+  h.addEventListener('wheel', (e) => handleWheel(h, e), {
     passive: false,
   });
   root.addEventListener('contextmenu', (e) => {
@@ -154,7 +156,7 @@ function wire(h: Host): void {
   listenOnDocument(h);
 }
 
-features.after.push((h) => wire(h));
+features.after.push((h) => applyListeners(h));
 
 
 for (const name of [

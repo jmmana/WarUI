@@ -105,25 +105,33 @@ function handleDoubleClick(
   applyZoom(host, 2, x, y);
 }
 
-/** Runs `run` for events on the drawing. */
+/** Runs `run` for events on the drawing, heard on the host or inside it. */
 function createListener<E extends Event>(
   host: GeoMapHost,
   run: (host: GeoMapHost, event: E, svg: Element) => void,
 ) {
   return (event: Event) => {
-    const svg = (event.target as Element).closest('svg[part="svg"]');
+    // On the host `event.target` is the host itself: take the node the shadow
+    // root would have seen.
+    const target = event
+      .composedPath()
+      .find((node) => (node as Node).getRootNode?.() === host.renderRoot);
+    const svg = (target as Element | undefined)?.closest('svg[part="svg"]');
     if (svg) run(host, event as E, svg);
   };
 }
 
-/** Listens on the shadow root, which outlives every render of the drawing. */
+/**
+ * Listens on the shadow root, which outlives every render of the drawing. The
+ * wheel is heard on the host: Chromium ignores a wheel listener on a shadow root.
+ */
 export function createController(host: GeoMapHost): object {
   const root = host.renderRoot;
   root.addEventListener('pointerdown', createListener(host, handlePointerDown));
   root.addEventListener('pointermove', createListener(host, handlePointerMove));
   root.addEventListener('pointerup', createListener(host, handlePointerUp));
   root.addEventListener('pointercancel', createListener(host, handlePointerUp));
-  root.addEventListener('wheel', createListener(host, handleWheel), {
+  host.addEventListener('wheel', createListener(host, handleWheel), {
     passive: false,
   });
   root.addEventListener('dblclick', createListener(host, handleDoubleClick));

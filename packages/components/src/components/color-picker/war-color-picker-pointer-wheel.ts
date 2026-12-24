@@ -2,12 +2,17 @@ import { type Host, rec, priv, wheelAcc, num, clamp } from './war-color-picker-p
 
 const AXES: Record<string, number> = { vertical: 0, horizontal: 1, both: 2 };
 
-export function wheel(h: Host, e: WheelEvent): void {
+/** Steps the channel of the slider under the wheel; unused turns scroll the page. */
+export function handleWheel(h: Host, e: WheelEvent): void {
   const r = rec(h);
   if (r.wheelAdjust !== true) return;
   const p = priv(h);
   if (p.disabled || p.readonly) return;
-  const slider = (e.target as Element).closest?.<HTMLElement>(
+  // Heard on the host, where `e.target` is the host: look from inside it.
+  const target = e
+    .composedPath()
+    .find((node) => (node as Node).getRootNode?.() === h.shadowRoot);
+  const slider = (target as Element | undefined)?.closest<HTMLElement>(
     '[role="slider"]',
   );
   if (!slider) return;
