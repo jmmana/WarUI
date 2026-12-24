@@ -1,6 +1,6 @@
 /** `history.adapter`: the app keeps the steps; the grid writes them. */
 import { devWarn } from '../../base/dev-warn.js';
-import { createTurn, isDirect } from './async-queue.js';
+import { applyHeld, createSend } from './async-queue.js';
 import { hasSetter } from './async-write.js';
 import { emitWarningOnce } from './binding.js';
 import { isAllowed } from './history-conflict.js';
@@ -118,10 +118,7 @@ function createCommand(
     return apply(direction);
   };
   const run = (direction: 'undo' | 'redo'): boolean | Promise<boolean> => {
-    if (hasSetter(host, step)) {
-      if (isDirect(host)) return send(direction);
-      return createTurn(host, () => send(direction));
-    }
+    if (hasSetter(host, step)) return createSend(host, () => send(direction));
     return isApplied === (direction === 'redo') || apply(direction);
   };
   return Object.freeze({
@@ -205,7 +202,7 @@ export async function applyAdapter(
 ): Promise<boolean> {
   const adapter = getAdapter(host)!;
   try {
-    await adapter[direction](getSource(host, direction));
+    await applyHeld(host, () => adapter[direction](getSource(host, direction)));
     return true;
   } catch (error) {
     handleFailure(host, direction, error);

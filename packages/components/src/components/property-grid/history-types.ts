@@ -64,7 +64,8 @@ export interface WarPropertyHistoryOptions {
   /**
    * What happens after `refresh()` finds a property with steps changed outside:
    * `keep` (default) leaves the steps, `invalidate` drops them, `warn` sends
-   * the cancelable `war-history-conflict` before undo or redo.
+   * the cancelable `war-history-conflict` before undo or redo. It acts on the
+   * steps of the objects shown, and not with `adapter`, which keeps its own.
    */
   readonly onExternalConflict?: 'keep' | 'invalidate' | 'warn';
   /** Another object keeps the steps; those that no longer fit are skipped. */

@@ -11,6 +11,9 @@ interface Queue {
   steps: number;
   /** True while an entry, or an answered check, is being applied. */
   isDirect: boolean;
+  /** True while a turn waits for an adapter, and what it has sent so far. */
+  isHeld: boolean;
+  inner: Promise<unknown>;
   /** Commits waiting for `beforeChange`, by row, outside the queue. */
   readonly checks: Map<
     string,
@@ -30,6 +33,8 @@ function getQueue(host: WarPropertyGrid): Queue {
         count: 0,
         steps: 0,
         isDirect: false,
+        isHeld: false,
+        inner: Promise.resolve(),
         checks: new Map(),
       }),
     );
@@ -64,6 +69,46 @@ export function applyDirect<T>(host: WarPropertyGrid, run: () => T): T {
   } finally {
     queue.isDirect = before;
   }
+}
+
+/**
+ * Runs an adapter's undo or redo. When that has a turn, the turn lasts until
+ * the adapter and what it sends are done.
+ */
+export async function applyHeld(
+  host: WarPropertyGrid,
+  run: () => unknown,
+): Promise<void> {
+  const queue = getQueue(host);
+  if (!queue.isDirect) {
+    await run();
+    return;
+  }
+  queue.isHeld = true;
+  try {
+    await run();
+    await queue.inner;
+  } finally {
+    queue.isHeld = false;
+  }
+}
+
+/**
+ * Sends for a command of the adapter: within the turn that waits for it, which
+ * a turn of its own would wait behind forever, or in a turn of its own.
+ */
+export function createSend(
+  host: WarPropertyGrid,
+  send: () => Promise<boolean>,
+): Promise<boolean> {
+  const queue = getQueue(host);
+  if (!queue.isHeld) return queue.isDirect ? send() : createTurn(host, send);
+  const result = queue.inner.then(send);
+  queue.inner = result.then(
+    () => {},
+    () => {},
+  );
+  return result;
 }
 
 /**

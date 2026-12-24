@@ -51,7 +51,7 @@ describe('war-property-grid history of async setters', () => {
     expect([read(grid).speed, grid.getHistoryLength()]).toEqual([1, 0]);
     expect(getRow(grid, 'speed').getAttribute('aria-busy')).toBe('true');
     expect(getRow(grid, 'speed').getAttribute('part')).toContain('pending');
-    expect((getEditor(grid, 'speed')).value).toBe('2');
+    expect(getEditor(grid, 'speed').value).toBe('2');
     calls[0]!.accept();
     expect(await saved).toBe(true);
     await grid.updateComplete;
@@ -69,7 +69,7 @@ describe('war-property-grid history of async setters', () => {
     expect(await saved).toBe(false);
     await grid.updateComplete;
     expect([read(grid).speed, grid.getHistoryLength()]).toEqual([1, 0]);
-    expect((getEditor(grid, 'speed')).value).toBe('1');
+    expect(getEditor(grid, 'speed').value).toBe('1');
     expect((failed.mock.calls[0]![0] as CustomEvent).detail).toMatchObject({
       path: ['speed'],
       operation: 'record',
@@ -218,5 +218,62 @@ describe('war-property-grid history of async setters', () => {
     calls[1]!.accept();
     expect(await reverted).toBe(true);
     expect(read(grid).speed).toBe(1);
+  });
+
+  it('PROP-A16-F22 lets an adapter wait before it takes a queued step back', async () => {
+    const commands: WarPropertyHistoryCommand[] = [];
+    const adapter: WarPropertyHistoryAdapter = {
+      record: (command) => void commands.push(command),
+      undo: async () => {
+        await tick();
+        await commands.at(-1)!.revert();
+      },
+      redo: () => {},
+      canUndo: () => true,
+      canRedo: () => true,
+      subscribe: () => () => {},
+    };
+    const { grid, calls } = await open({ adapter });
+    await grid.setValue('name', 'b', RECORD);
+    void grid.setValue('speed', 2, RECORD);
+    await tick();
+    const undone = grid.undo();
+    const later = grid.setValue('speed', 5, RECORD);
+    calls[0]!.accept();
+    await tick();
+    await tick();
+    expect(calls.map((c) => c.value)).toEqual([2, 1]);
+    calls[1]!.accept();
+    expect(await undone).toBe(true);
+    await tick();
+    calls[2]!.accept();
+    expect([await later, read(grid).speed]).toEqual([true, 5]);
+  });
+
+  it('PROP-A16-F22 gives a command the app calls a turn of its own', async () => {
+    const commands: WarPropertyHistoryCommand[] = [];
+    const adapter: WarPropertyHistoryAdapter = {
+      record: (command) => void commands.push(command),
+      undo: () => {},
+      redo: () => {},
+      canUndo: () => true,
+      canRedo: () => true,
+      subscribe: () => () => {},
+    };
+    const { grid, calls } = await open({ adapter });
+    void grid.setValue('speed', 2, RECORD);
+    await tick();
+    calls[0]!.accept();
+    await tick();
+    void grid.setValue('speed', 3, RECORD);
+    await tick();
+    const reverted = commands[0]!.revert();
+    let isDone = false;
+    void Promise.resolve(reverted).then(() => (isDone = true));
+    await tick();
+    expect(isDone).toBe(false);
+    calls[1]!.accept();
+    // Its turn came after the write, which left nothing for it to take back.
+    expect(await reverted).toBe(false);
   });
 });

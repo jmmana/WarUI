@@ -135,4 +135,59 @@ describe('war-property-grid record and external changes', () => {
     expect(await grid.undo()).toBe(false);
     expect(value.width).toBe(200);
   });
+
+  it.each(['keep', 'invalidate', 'warn'] as const)(
+    'PROP-A16-F26 leaves the steps of an object not shown alone with %s',
+    async (onExternalConflict) => {
+      const history = { resetOn: 'never', onExternalConflict } as const;
+      const { grid, events } = await open(history);
+      await grid.setValue('width', 200, { record: true });
+      const second = { width: 300, name: 'z' };
+      grid.value = second;
+      await grid.updateComplete;
+      second.width = 640;
+      grid.refresh();
+      const asked = vi.fn();
+      grid.addEventListener('war-history-conflict', asked);
+      expect(grid.getHistoryLength()).toBe(1);
+      expect(await grid.undo()).toBe(true);
+      expect(events.at(-1)).toMatchObject({ source: 'undo', newValue: 100 });
+      expect(second.width).toBe(640);
+      expect(asked).not.toHaveBeenCalled();
+    },
+  );
+
+  it('PROP-A16-F26 finds no outside change in a write a host refused', async () => {
+    const value = { width: 100 };
+    const grid = await createGrid({ value, controlled: true });
+    const events = vi.fn();
+    await grid.setValue('width', 200);
+    grid.addEventListener('war-value-change', events);
+    grid.refresh();
+    await new Promise((done) => setTimeout(done, 5));
+    grid.refresh();
+    expect(events).not.toHaveBeenCalled();
+  });
+
+  it('PROP-A16-F26 tells only what a controlled host did not take from it', async () => {
+    const value = { width: 100, name: 'a' };
+    const grid = await createGrid({ value, controlled: true });
+    const sources: unknown[] = [];
+    await grid.setValue('width', 200);
+    grid.addEventListener('war-value-change', (e) =>
+      sources.push((e as CustomEvent<Record<string, unknown>>).detail),
+    );
+    // The host takes the write later than the next refresh.
+    grid.refresh();
+    grid.value = { ...value, width: 200 };
+    await grid.updateComplete;
+    grid.refresh();
+    expect(sources).toEqual([]);
+    grid.value = { ...value, width: 100 };
+    await grid.updateComplete;
+    grid.refresh();
+    expect(sources).toEqual([
+      expect.objectContaining({ oldValue: 200, newValue: 100 }),
+    ]);
+  });
 });
