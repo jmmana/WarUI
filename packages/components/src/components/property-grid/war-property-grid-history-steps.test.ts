@@ -217,23 +217,27 @@ describe('war-property-grid history steps', () => {
 });
 
 describe('war-property-grid slider drag', () => {
-  it('PROP-A16-F11 keeps the dragged value through a draw', async () => {
-    const grid = await createGrid({
-      descriptors: { a: { editor: 'slider', min: 0, max: 100 } },
-      value: { a: 1 },
-    });
-    await draw(grid);
-    const slider = getEditor(grid, 'a');
-    slider.value = '40';
-    slider.dispatchEvent(new Event('input'));
-    grid.requestUpdate();
-    await draw(grid);
-    expect(slider.value).toBe('40');
-    slider.dispatchEvent(new Event('change'));
-    await draw(grid);
-    expect(grid.value).toEqual({ a: 40 });
-    await grid.undo();
-    await draw(grid);
-    expect(slider.value).toBe('1');
-  });
+  it.each([true, false])(
+    'PROP-A16-F11 keeps the dragged value through a draw, history %s',
+    async (history) => {
+      const grid = await createGrid({
+        descriptors: { a: { editor: 'slider', min: 0, max: 100 } },
+        value: { a: 1 },
+        history,
+      });
+      await draw(grid);
+      const slider = getEditor(grid, 'a');
+      slider.value = '40';
+      slider.dispatchEvent(new Event('input'));
+      grid.requestUpdate();
+      await draw(grid);
+      expect(slider.value).toBe('40');
+      slider.dispatchEvent(new Event('change'));
+      await draw(grid);
+      expect(grid.value).toEqual({ a: 40 });
+      expect(await grid.undo()).toBe(history);
+      await draw(grid);
+      expect(slider.value).toBe(history ? '1' : '40');
+    },
+  );
 });

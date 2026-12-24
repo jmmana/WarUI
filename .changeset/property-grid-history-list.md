@@ -9,4 +9,4 @@
 
 The entries in `war-history-branch-discarded` are now frozen and also have `kind`, `index` and `changes`.
 
-A first click on a slider whose row was not active yet is no longer lost.
+Fixed: the first click on a slider of `war-property-grid` was lost when its row was not the active one, with or without history.
