@@ -13,6 +13,7 @@ import {
   getSpanLimits,
   getZoomState,
   hasZoomState,
+  isSameViewport,
   isOtherSpan,
 } from './zoom-state.js';
 import {
@@ -50,9 +51,10 @@ function applyFollow(chart: LineChartHost, axis: ZoomAxis): void {
 }
 
 /**
- * A line without fills keeps only the points in the window and their
- * neighbours; others thin with as many more buckets as they are zoomed, so
- * that the window holds the detail `decimation` asks for.
+ * A line without fills drops the points outside the window but for their
+ * neighbours, leaving holes so that every point keeps its position. Others thin
+ * with as many more buckets as they are zoomed, so that the window holds the
+ * detail `decimation` asks for.
  */
 function getWindowSeries(
   s: ResolvedSeries,
@@ -62,16 +64,16 @@ function getWindowSeries(
   const n = s.points.length;
   let from = Math.max(0, first - 1);
   let to = Math.min(n - 1, last + 1);
-  if (isPlain) {
-    // A gap drawn across needs the values on its far sides.
-    if (s.missing === 'connect') {
-      while (from > 0 && s.points[from]?.value == null) from--;
-      while (to < n - 1 && s.points[to]?.value == null) to++;
-    }
-    return { ...s, points: s.points.slice(from, to + 1) };
-  }
   const zoomed = n / Math.max(1, to - from + 1);
-  return s.decimate ? { ...s, decimate: Math.ceil(s.decimate * zoomed) } : s;
+  const decimate = s.decimate && Math.ceil(s.decimate * zoomed);
+  if (!isPlain) return { ...s, decimate };
+  // A gap drawn across needs the values on its far sides.
+  if (s.missing === 'connect') {
+    while (from > 0 && s.points[from]?.value == null) from--;
+    while (to < n - 1 && s.points[to]?.value == null) to++;
+  }
+  const points = s.points.map((p, i) => (i < from || i > to ? undefined : p));
+  return { ...s, decimate, points };
 }
 
 /** Cuts the series and fills at the sides of the plot, on the canvas too. */
@@ -117,8 +119,10 @@ export function applyView(
   if (!isUsed || !chart.renderRoot?.querySelector) return;
   setZoomMessages(chart, register);
   const state = getZoomState(chart);
-  if (chart.viewport !== state.seen)
-    state.initial = state.seen = chart.viewport;
+  // By value: an app may hand back a copy or a proxy of what it was given.
+  if (!isSameViewport(chart.viewport, state.seen))
+    state.initial = chart.viewport;
+  state.seen = chart.viewport;
   const n = scene.cats.length;
   // Categories down the side are not zoomed.
   if (n < 2 || chart.orientation === 'horizontal') {

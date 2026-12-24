@@ -40,6 +40,16 @@ export function getZoomState(chart: LineChartHost): ZoomState {
   return state;
 }
 
+/** True when two `viewport` objects ask for the same window. */
+export function isSameViewport(
+  a: WarLineChartViewport | undefined,
+  b: WarLineChartViewport | undefined,
+): boolean {
+  return (['x', 'bounds'] as const).every((name) =>
+    [0, 1].every((side) => a?.[name]?.[side] === b?.[name]?.[side]),
+  );
+}
+
 /** The range limits of the axis, as fractions of it. */
 export function getSpanLimits(
   chart: LineChartHost,

@@ -252,3 +252,49 @@ describe('LINE-A10-F03 reset zoom', () => {
     expect(said()).toBe('Showing full range');
   });
 });
+
+describe('LINE-A10 fixes', () => {
+  it('keeps the reset target when the app hands back a copy', async () => {
+    const { chart } = await mount({ viewport: { x: [10, 90] } });
+    turn(chart, { deltaY: -100 });
+    await settle(chart);
+    chart.viewport = structuredClone(chart.viewport);
+    await settle(chart);
+    expect(button(chart).hidden).toBe(false);
+    await chart.resetZoom();
+    expect(chart.viewport).toEqual({ x: [10, 90] });
+  });
+
+  it('ignores the keys while the zoom is disabled', async () => {
+    const { chart } = await mount({ viewport: { x: [10, 90] } });
+    turn(chart, { deltaY: -100 });
+    await settle(chart);
+    const zoomed = chart.viewport;
+    chart.zoom = { enabled: false };
+    await settle(chart);
+    press(chart, '0');
+    press(chart, 'Escape');
+    expect(chart.viewport).toBe(zoomed);
+  });
+
+  it('says the window a reset restores, not "full range"', async () => {
+    const { chart } = await mount({ viewport: { x: ['c10', 'c20'] } });
+    vi.useFakeTimers();
+    turn(chart, { deltaY: -100 });
+    await chart.resetZoom();
+    vi.advanceTimersByTime(500);
+    expect(root(chart).querySelector('.zoom-live')!.textContent).toBe(
+      'Showing c10 to c20',
+    );
+  });
+
+  it('says nothing once the chart is removed', async () => {
+    const { chart } = await mount();
+    vi.useFakeTimers();
+    turn(chart, { deltaY: -100 });
+    const live = root(chart).querySelector('.zoom-live')!;
+    chart.remove();
+    vi.advanceTimersByTime(500);
+    expect(live.textContent).toBe('');
+  });
+});

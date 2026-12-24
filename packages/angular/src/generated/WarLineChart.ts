@@ -28,8 +28,10 @@ import type {
   WarLineChartStroke,
   WarLineChartTheme,
   WarLineChartTooltip,
+  WarLineChartViewport,
   WarLineChartXAxis,
   WarLineChartYAxis,
+  WarLineChartZoom,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -64,6 +66,8 @@ type NativeElement = HTMLElement & {
   source?: unknown;
   dataVersion?: unknown;
   xAxis?: WarLineChartXAxis | undefined;
+  zoom?: WarLineChartZoom | undefined;
+  viewport?: WarLineChartViewport | undefined;
   yAxis?: WarLineChartYAxis | undefined;
   tooltip?: WarLineChartTooltip | undefined;
   legend?: boolean | WarLineChartLegend | undefined;
@@ -98,6 +102,8 @@ type NativeElement = HTMLElement & {
       (war-data-issue)="handleonDataIssue($event)"
       (war-series-state-change)="handleonSeriesStateChange($event)"
       (war-curve-change)="handleonCurveChange($event)"
+      (war-viewport-change)="handleonViewportChange($event)"
+      (war-zoom-reset)="handleonZoomReset($event)"
     >
     </war-line-chart>
   `,
@@ -135,6 +141,8 @@ export class WarLineChart {
   readonly source = input<unknown>();
   readonly dataVersion = input<unknown>();
   readonly xAxis = input<WarLineChartXAxis | undefined>();
+  readonly zoom = input<WarLineChartZoom | undefined>();
+  readonly viewport = input<WarLineChartViewport | undefined>();
   readonly yAxis = input<WarLineChartYAxis | undefined>();
   readonly tooltip = input<WarLineChartTooltip | undefined>();
   readonly legend = input<boolean | WarLineChartLegend | undefined>();
@@ -159,6 +167,8 @@ export class WarLineChart {
   readonly dataIssue = output<CustomEvent<unknown>>();
   readonly seriesStateChange = output<CustomEvent<unknown>>();
   readonly curveChange = output<CustomEvent<unknown>>();
+  readonly viewportChange = output<CustomEvent<unknown>>();
+  readonly zoomReset = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -190,6 +200,8 @@ export class WarLineChart {
       syncProp(control, 'source', this.source());
       syncProp(control, 'dataVersion', this.dataVersion());
       syncProp(control, 'xAxis', this.xAxis());
+      syncProp(control, 'zoom', this.zoom());
+      syncProp(control, 'viewport', this.viewport());
       syncProp(control, 'yAxis', this.yAxis());
       syncProp(control, 'tooltip', this.tooltip());
       syncProp(control, 'legend', this.legend());
@@ -280,5 +292,17 @@ export class WarLineChart {
     const customEvent = event as CustomEvent<unknown>;
 
     this.curveChange.emit(customEvent);
+  }
+
+  protected handleonViewportChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.viewportChange.emit(customEvent);
+  }
+
+  protected handleonZoomReset(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.zoomReset.emit(customEvent);
   }
 }

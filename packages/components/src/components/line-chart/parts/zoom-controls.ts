@@ -1,5 +1,5 @@
 /** The wheel, the keys, the reset button and what a zoom says aloud. */
-import { css } from 'lit';
+import { css, type ReactiveControllerHost } from 'lit';
 import type { LineChartHost } from '../line-chart-host.js';
 import { getClampedSpan, getShownRange, type Span } from './zoom-window.js';
 import {
@@ -116,7 +116,9 @@ function handleWheel(chart: LineChartHost, event: WheelEvent): void {
 function handleZoomKey(chart: LineChartHost, event: KeyboardEvent): void {
   if (event.key !== '0' && event.key !== 'Escape') return;
   if (event.ctrlKey || event.metaKey || event.altKey) return;
-  if (!chart.keyboard || !chart.zoom || !isZoomed(chart)) return;
+  const { zoom } = chart;
+  if (!chart.keyboard || !zoom || zoom.enabled === false) return;
+  if (!isZoomed(chart)) return;
   event.preventDefault();
   event.stopPropagation();
   applyReset(chart);
@@ -159,6 +161,10 @@ export function applyControls(chart: LineChartHost): void {
   if (!state.isBound) {
     state.isBound = true;
     applyListeners(chart);
+    // Nothing is said once the chart is gone.
+    (chart as unknown as ReactiveControllerHost).addController({
+      hostDisconnected: () => clearTimeout(state.timer),
+    });
   }
   if (!state.live) {
     const live = document.createElement('div');

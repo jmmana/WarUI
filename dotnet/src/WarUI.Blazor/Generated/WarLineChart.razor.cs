@@ -41,6 +41,8 @@ public partial class WarLineChart : IAsyncDisposable
     [Parameter] public JsonElement? Source { get; set; }
     [Parameter] public JsonElement? DataVersion { get; set; }
     [Parameter] public JsonElement? XAxis { get; set; }
+    [Parameter] public JsonElement? Zoom { get; set; }
+    [Parameter] public JsonElement? Viewport { get; set; }
     [Parameter] public JsonElement? YAxis { get; set; }
     [Parameter] public JsonElement? Tooltip { get; set; }
     [Parameter] public JsonElement? Legend { get; set; }
@@ -65,6 +67,8 @@ public partial class WarLineChart : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnDataIssue { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSeriesStateChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCurveChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnViewportChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnZoomReset { get; set; }
 
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -101,6 +105,8 @@ public partial class WarLineChart : IAsyncDisposable
                 ["war-data-issue"] = nameof(ReceiveOnDataIssue),
                 ["war-series-state-change"] = nameof(ReceiveOnSeriesStateChange),
                 ["war-curve-change"] = nameof(ReceiveOnCurveChange),
+                ["war-viewport-change"] = nameof(ReceiveOnViewportChange),
+                ["war-zoom-reset"] = nameof(ReceiveOnZoomReset),
             });
         }
 
@@ -131,6 +137,8 @@ public partial class WarLineChart : IAsyncDisposable
             ["source"] = Source,
             ["dataVersion"] = DataVersion,
             ["xAxis"] = XAxis,
+            ["zoom"] = Zoom,
+            ["viewport"] = Viewport,
             ["yAxis"] = YAxis,
             ["tooltip"] = Tooltip,
             ["legend"] = Legend,
@@ -221,6 +229,18 @@ public partial class WarLineChart : IAsyncDisposable
     public async Task ReceiveOnCurveChange(JsonElement detail)
     {
         await OnCurveChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnViewportChange(JsonElement detail)
+    {
+        await OnViewportChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnZoomReset(JsonElement detail)
+    {
+        await OnZoomReset.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()
