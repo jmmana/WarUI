@@ -1,5 +1,6 @@
 /** Where the two series of a fill between them cross, told with `war-crossover`. */
-import type { XY } from '../line-chart-core.js';
+import type { ResolvedSeries, XY } from '../line-chart-core.js';
+import { getCurveEdges } from './area-edges.js';
 import type { LineChartHost } from '../line-chart-host.js';
 
 export interface LineCrossover {
@@ -39,6 +40,40 @@ export function getCrossings(
     previous = gap;
   }
   return out;
+}
+
+/** The place among the categories of one pixel position, by the two around it. */
+function getCategoryIndex(
+  x: number,
+  xAt: (index: number) => number,
+  count: number,
+): number {
+  for (let i = 0; i < count - 1; i++) {
+    const from = xAt(i);
+    const to = xAt(i + 1);
+    if ((x - from) * (x - to) <= 0 && from !== to)
+      return i + (x - from) / (to - from);
+  }
+  return 0;
+}
+
+/**
+ * The crossings of the fill of a series as its curve draws it. Straight samples
+ * are the categories; curve samples are placed among them by pixel.
+ */
+export function getSeriesCrossings(
+  s: ResolvedSeries,
+  top: readonly (XY | null)[],
+  other: readonly (XY | null)[],
+  xAt: (index: number) => number,
+  count: number,
+): LineCrossover[] {
+  if (s.curve === 'linear') return getCrossings(top, other);
+  const edges = getCurveEdges(s.curve, top, other, s);
+  return getCrossings(...edges).map(({ x }) => ({
+    index: getCategoryIndex(x, xAt, count),
+    x,
+  }));
 }
 
 interface Found {
