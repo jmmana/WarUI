@@ -155,6 +155,7 @@ export class WarGanttChart extends GanttMethods {
       props: { tableView: undefined, onViewModeChange: undefined },
       load: () => import('./features/table-view.js'),
     },
+    speech: { props: {}, load: () => import('./features/speech.js') },
     edit: { props: {}, load: () => import('./features/edit.js') },
     keyboard: { props: {}, load: () => import('./features/keyboard.js') },
     selection: { props: {}, load: () => import('./features/selection.js') },
