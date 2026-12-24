@@ -98,3 +98,51 @@ describe('war-form values that are not text', () => {
     expect(Object.isFrozen(made)).toBe(false);
   });
 });
+
+class Money {
+  constructor(public amount: number) {}
+}
+
+describe('war-form dirty state of values that are not plain data', () => {
+  afterEach(() => (document.body.innerHTML = ''));
+
+  it.each([
+    ['File', file('a'), file('b')],
+    ['Map', new Map([[1, 2]]), new Map([[1, 3]])],
+    ['Set', new Set([1]), new Set([2])],
+    ['class instance', new Money(1), new Money(2)],
+  ])('sees one %s replaced by another', async (_name, first, second) => {
+    const form = await createMounted(
+      { initialValues: { doc: first, list: [first] } },
+      markup,
+    );
+    expect(form.isDirty).toBe(false);
+    await form.setValue('doc', second);
+    expect(form.isDirty).toBe(true);
+    expect(form.getDirtyValues()['doc']).toBe(second);
+    await form.setValue('doc', first);
+    expect(form.isDirty).toBe(false);
+    await form.setValue('list', [second]);
+    const items = form.getDirtyValues({ arrayPolicy: 'items' })['list'];
+    expect((items as unknown[])[0]).toBe(second);
+  });
+
+  it.each([
+    ['given', (values: object) => values],
+    ['loaded', (values: object) => () => Promise.resolve(values)],
+  ])(
+    'keeps its own copy of an instance %s as the start',
+    async (_how, wrap) => {
+      const mine = new Money(1);
+      const form = await createMounted(
+        { initialValues: wrap(mine) as never },
+        markup,
+      );
+      await sleep(20);
+      expect(form.getValue('amount')).toBe(1);
+      await form.setValue('amount', 2);
+      expect([form.isDirty, mine.amount]).toEqual([true, 1]);
+      expect(form.getDirtyValues()).toEqual({ amount: 2 });
+    },
+  );
+});

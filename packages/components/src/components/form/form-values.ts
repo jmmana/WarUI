@@ -231,7 +231,8 @@ export class FormValues {
 
   /** Makes `declared` the new starting point: values, dirty and touched start over. */
   rebase(declared: unknown): void {
-    this.initial = isPlainObject(declared) ? createFormCopy(declared) : {};
+    // Spread: an instance would be kept as it is, and written into.
+    this.initial = createFormCopy({ ...(isPlainObject(declared) && declared) });
     this.#declared = createFormCopy(this.initial);
     updateListKeys(this.lists, this.initial);
     for (const [path, value] of this.defaults) {
@@ -269,7 +270,6 @@ export class FormValues {
 
   /** Paths taken out with `keepDirty` while they had changed. */
   readonly keptDirty = new Set<string>();
-
   get dirtyFields(): string[] {
     return [...this.defaults.keys()].filter((path) => this.isFieldDirty(path));
   }

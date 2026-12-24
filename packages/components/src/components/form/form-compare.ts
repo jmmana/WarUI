@@ -1,7 +1,6 @@
 /** When two values are the same for dirty state: built-in and custom comparisons. */
 import { devWarn } from '../../base/dev-warn.js';
-import { isPlainObject } from '../../functions/layout/is-plain-object.js';
-import { isSameFormData } from './form-data.js';
+import { isPlainData, isSameFormData } from './form-data.js';
 import type { WarFormComparator } from './form-option-types.js';
 
 type Compare = (first: unknown, second: unknown) => boolean;
@@ -68,9 +67,9 @@ export function isSameByRules(
   if (comparator) return isMatch(comparator, now, start);
   const isItem = Array.isArray(now) && Array.isArray(start);
   if (isItem && now.length !== (start as unknown[]).length) return false;
-  if (!isItem && !(isPlainObject(now) && isPlainObject(start)))
+  // A date, a file or another object of the app is not read by its keys.
+  if (!isItem && !(isPlainData(now) && isPlainData(start)))
     return isSameFormData(now, start);
-  if (now instanceof Date) return isSameFormData(now, start);
   const [first, second] = [now, start] as Record<string, unknown>[];
   return Object.keys({ ...first, ...second }).every((key) =>
     isSameByRules(

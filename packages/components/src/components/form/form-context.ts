@@ -1,5 +1,5 @@
 /** What a validator is given to read: the values, frozen. */
-import { isPlainData } from './form-identity.js';
+import { isPlainData } from './form-data.js';
 import { getFormPathValue, parseCanonicalPath } from './form-path.js';
 import type { WarFormValidatorContext } from './form-types.js';
 import type { FormCheck } from './form-validation.js';
@@ -9,10 +9,7 @@ import type { FormCheck } from './form-validation.js';
  * A file or other object of the app is the app's own: never frozen.
  */
 export function setFrozen<T>(value: T, done = new WeakSet()): T {
-  if (
-    Array.isArray(value) ||
-    (typeof value === 'object' && value !== null && isPlainData(value))
-  ) {
+  if (Array.isArray(value) || isPlainData(value)) {
     if (done.has(value)) return value;
     done.add(value);
     for (const item of Object.values(value)) setFrozen(item, done);

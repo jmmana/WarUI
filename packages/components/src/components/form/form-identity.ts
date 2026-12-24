@@ -2,14 +2,10 @@
  * What makes two values the same one, as text, to skip or reuse a check. Plain
  * data is compared by content; a file or any other object, by being that object.
  */
+import { isPlainData } from './form-data.js';
+
 const numbers = new WeakMap<object, number>();
 let count = 0;
-
-/** An object literal or one without a prototype: read whole by its keys. */
-export function isPlainData(value: object): boolean {
-  const prototype: unknown = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
-}
 
 function getObjectNumber(value: object): number {
   let number = numbers.get(value);

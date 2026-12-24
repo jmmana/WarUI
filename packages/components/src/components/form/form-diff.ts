@@ -1,6 +1,5 @@
 /** What differs between the values and where they started, in the same shape. */
-import { isPlainObject } from '../../functions/layout/is-plain-object.js';
-import { isSameFormData } from './form-data.js';
+import { isPlainData as isObject, isSameFormData } from './form-data.js';
 import type { FormLists } from './form-list-keys.js';
 
 export interface FormDiffOptions {
@@ -14,9 +13,6 @@ export interface FormDiffOptions {
   /** Equality with the comparisons of the fields. */
   isSame?: (now: unknown, start: unknown, path: string) => boolean;
 }
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  isPlainObject(value) && !(value instanceof Date);
 
 const isItemList = (value: unknown): value is unknown[] =>
   Array.isArray(value) &&
