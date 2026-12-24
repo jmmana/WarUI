@@ -122,7 +122,7 @@ export function setDescriptors(context: GridContext, next: Set): Promise<void> {
 }
 
 /** A set with one key changed, added or, without a descriptor, taken out. */
-function createNext(
+export function createNextSet(
   set: Set,
   key: string,
   descriptor: WarPropertyDescriptor | undefined,
@@ -168,7 +168,7 @@ export function applyPatch(
     formatFields({ ...found }),
     formatFields({ ...partial }),
   );
-  return applyNext(context, createNext(set, key, merged));
+  return applyNext(context, createNextSet(set, key, merged));
 }
 
 /** `addDescriptor`: a key that is already there is told and replaced. */
@@ -188,7 +188,7 @@ export function applyAddition(
         locale: context.locale,
       }),
     );
-  return applyNext(context, createNext(set, key, descriptor));
+  return applyNext(context, createNextSet(set, key, descriptor));
 }
 
 /** `removeDescriptor`. */
@@ -198,7 +198,7 @@ export function applyDescriptorRemoval(
 ): Promise<void> {
   const set = getCurrent(context.host);
   if (!getDescriptorOf(set, key)) return handleUnknown(context, key);
-  return applyNext(context, createNext(set, key, undefined));
+  return applyNext(context, createNextSet(set, key, undefined));
 }
 
 /** Holds the changes until the matching `endUpdate`. */

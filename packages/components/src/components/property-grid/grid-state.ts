@@ -11,6 +11,8 @@ export interface Edit {
   readonly after: readonly unknown[];
   /** True for the objects that keep what they have. */
   readonly skip?: readonly boolean[];
+  /** The key at the end of `path` is taken away, not written. */
+  readonly removed?: boolean;
   /** The objects left out because their rules refuse the value. */
   readonly skipped?: readonly WarPropertyObjectError[];
 }

@@ -81,6 +81,13 @@ function applyPin(context: GridContext, row: PropertyRow): void {
   context.emit('pin-change', { key, pinned });
 }
 
+/** Tab goes on from the row, so the focus is not lost with the menu. */
+function handleMenuTab(event: KeyboardEvent): void {
+  if (event.key !== 'Tab') return;
+  const menu = event.currentTarget as Element;
+  menu.closest<HTMLElement>('[data-row]')?.focus();
+}
+
 /** The menu under a row, while it is open. */
 export function renderPinMenu(
   context: GridContext,
@@ -93,6 +100,7 @@ export function renderPinMenu(
     role="menu"
     aria-label=${row.label}
     @focusout=${() => closeMenu(context, row)}
+    @keydown=${handleMenuTab}
   >
     <button
       type="button"

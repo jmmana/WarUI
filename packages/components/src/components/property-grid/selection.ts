@@ -1,5 +1,7 @@
 /** `selectedProperty`: the row that stays selected while the order changes. */
-import { getAllRows, type GridContext } from './features/grid.js';
+import type { GridContext } from './features/grid.js';
+import { formatPath, parsePath } from './object-path.js';
+import { createRows } from './property-rows.js';
 import { getRowId, getState } from './grid-state.js';
 import type { GridRow } from './property-row.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
@@ -19,15 +21,17 @@ interface Focus {
 
 const seen = new WeakMap<WarPropertyGrid, Seen>();
 
-const getSelectedId = (host: WarPropertyGrid): string | undefined =>
-  host.selectedProperty
-    ? getRowId(host.selectedProperty.split('.'))
-    : undefined;
+/** The row of `selectedProperty`, read in `pathSyntax`. */
+function getSelectedId(host: WarPropertyGrid): string | undefined {
+  const keys =
+    host.selectedProperty && parsePath(host.selectedProperty, host.pathSyntax);
+  return keys ? getRowId(keys) : undefined;
+}
 
 /** A row the user focused becomes the selection, and says so. */
 export function setSelection(context: GridContext, row: GridRow): void {
   if (row.kind !== 'property' || row.type === 'status') return;
-  const selectedProperty = row.path.join('.');
+  const selectedProperty = formatPath(row.path, context.host.pathSyntax);
   if (context.host.selectedProperty === selectedProperty) return;
   // Focus is where it should be: nothing to reveal.
   const before = seen.get(context.host);
@@ -50,22 +54,21 @@ const getElement = (
     (element) => element.dataset.row === id,
   );
 
-/** Opens the category and the objects above a row that a new layout closed. */
+/** Opens the heading and the objects above a row that a new layout closed. */
 function openRow(context: GridContext, id: string): void {
-  const all = getAllRows(context);
+  const state = getState(context.host);
+  // With everything open, the rows that hold this one are above it.
+  const all = createRows({ ...context, state, all: true });
   const at = all.findIndex((row) => row.id === id);
   if (at < 0) return;
-  const state = getState(context.host);
-  // The rows above it hold it; the first of them names its category.
-  let top = all[at]!;
-  for (let i = at - 1; i >= 0 && top.level > 1; i--) {
-    if (all[i]!.level >= top.level) continue;
-    top = all[i]!;
-    state.open.add(top.id);
+  let level = all[at]!.level;
+  for (let i = at - 1; i >= 0 && level > 1; i--) {
+    const row = all[i]!;
+    if (row.level >= level) continue;
+    level = row.level;
+    if (row.kind === 'category') state.closed.delete(row.id);
+    else state.open.add(row.id);
   }
-  const { category, categoryKey } = top.descriptor;
-  const name = category?.trim() || categoryKey || context.host.defaultCategory;
-  state.closed.delete(`category:${name || context.text('propertyGridOther')}`);
   context.host.requestUpdate();
 }
 

@@ -124,4 +124,21 @@ describe('war-property-grid autoResort', () => {
     expect(getLabels(grid)).toEqual(['One', 'Two']);
     expect(grid.value).toMatchObject({ one: 'b' });
   });
+
+  it('PROP-A05-F18 holds the order of thousands of rows', async () => {
+    const value = Object.fromEntries(
+      Array.from({ length: 5000 }, (_, i) => [`field${i}`, i]),
+    );
+    const grid = await createGrid({
+      value,
+      virtualization: true,
+      sortMode: 'alphabetical',
+    });
+    getEditor(grid, 'field0').focus();
+    const start = performance.now();
+    grid.sorting = {};
+    await draw(grid);
+    expect(performance.now() - start).toBeLessThan(2000);
+    expect(getLabels(grid)[0]).toBe('Field0');
+  });
 });

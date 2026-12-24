@@ -88,10 +88,8 @@ export function getHeldRows(
     (mode === 'never' ? before.sorting === host.sorting : isTyping(host));
   let next = rows;
   if (keep) {
-    const rank = (row: PropertyRow) => {
-      const at = before.ids.indexOf(row.id);
-      return at < 0 ? before.ids.length : at;
-    };
+    const ranks = new Map(before.ids.map((id, at) => [id, at]));
+    const rank = (row: PropertyRow) => ranks.get(row.id) ?? ranks.size;
     next = [...rows].sort((a, b) => rank(a) - rank(b));
     hold.held ||= next.some((row, at) => row !== rows[at]);
   }

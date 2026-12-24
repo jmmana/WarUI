@@ -9,7 +9,20 @@ import type { WarPropertySorting, WarPropertySortState } from './sort-types.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 
 /** The key each host was restored from, and what was written last. */
-const stored = new WeakMap<WarPropertyGrid, { key: string; text: string }>();
+const stored = new WeakMap<
+  WarPropertyGrid,
+  { key: string; seen: string; text: string }
+>();
+
+/** What a saved state is made of, read without building any row. */
+function getStamp({ host }: GridContext): string {
+  const { view, groupByCategory, sortMode, categoryOrder, sorting } = host;
+  return JSON.stringify([
+    [view, groupByCategory, sortMode, categoryOrder],
+    [sorting?.direction, sorting?.categoryMode, sorting?.pinned],
+    [...getState(host).closed],
+  ]);
+}
 
 /** Each heading by name; true while it is open. */
 function getExpanded(context: GridContext): Record<string, boolean> {
@@ -56,7 +69,7 @@ function getKnownKeys(context: GridContext, keys: unknown): string[] {
   if (!state.targets.length) return list;
   const here = new Set(
     createRows({ ...context, state, all: true }).flatMap((row) =>
-      row.kind === 'property' ? [row.path.join('.')] : [],
+      row.kind === 'property' && row.path.length === 1 ? [row.path[0]!] : [],
     ),
   );
   return list.filter((key) => here.has(key));
@@ -109,8 +122,9 @@ function applyExpanded(context: GridContext, expanded: unknown): void {
 /** Takes a saved state; false when it is not one. */
 export function applySortState(context: GridContext, saved: unknown): boolean {
   const { host } = context;
-  if (typeof saved !== 'object' || !saved) return false;
+  if (typeof saved !== 'object' || !saved || Array.isArray(saved)) return false;
   const state = saved as Partial<WarPropertySortState>;
+  if (state.version !== 1) return false;
   if (state.sortMode) applySortLayout(host, state.sortMode);
   host.sorting = getSavedSorting(context, state);
   applyExpanded(context, state.categoryExpanded);
@@ -152,7 +166,7 @@ export function handleStoredState(context: GridContext): void {
   const key = getStorageKey(host);
   if (!key || stored.get(host)?.key === key) return;
   if (!getState(host).targets.length) return;
-  stored.set(host, { key, text: '' });
+  stored.set(host, { key, seen: '', text: '' });
   const saved = loadSaved(host, key);
   if (saved !== undefined) applySortState(context, saved);
 }
@@ -162,6 +176,9 @@ export function handleStateSave(context: GridContext): void {
   const { host } = context;
   const last = stored.get(host);
   if (!last || getStorageKey(host) !== last.key) return;
+  const stamp = getStamp(context);
+  if (stamp === last.seen) return;
+  last.seen = stamp;
   const text = JSON.stringify(getSortState(context));
   if (text === last.text) return;
   last.text = text;

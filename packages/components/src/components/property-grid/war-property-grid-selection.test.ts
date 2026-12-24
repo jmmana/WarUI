@@ -128,4 +128,34 @@ describe('war-property-grid selection', () => {
     expect(getRoot(grid).querySelector('[part="category"]')).toBeNull();
     expect(await grid.removeProperty('b')).toBe(false);
   });
+
+  it('PROP-A05-F21 opens the closed section a row went to', async () => {
+    const grid = await createGrid({
+      value,
+      descriptors: { width: { category: 'Misc' } },
+      sorting: { pinned: ['height'] },
+    });
+    await grid.collapseCategory('Pinned');
+    await grid.collapseCategory('Misc\u0000');
+    for (const key of ['height', 'color']) {
+      grid.selectedProperty = key;
+      await draw(grid);
+      await draw(grid);
+      expect(getRowElement(grid, key)).not.toBeNull();
+    }
+  });
+
+  it('PROP-A05-F21 reads and writes a key with a dot', async () => {
+    const grid = await createGrid({ value: { 'a.b': 1, c: 2 } });
+    getRoot(grid).querySelector<HTMLElement>(`[data-row='["a.b"]']`)!.focus();
+    await draw(grid);
+    expect(grid.selectedProperty).toBe("['a.b']");
+    grid.selectedProperty = 'c';
+    await draw(grid);
+    grid.selectedProperty = "['a.b']";
+    await draw(grid);
+    const row =
+      getRoot(grid).querySelector<HTMLElement>(`[data-row='["a.b"]']`)!;
+    expect(row.tabIndex).toBe(0);
+  });
 });

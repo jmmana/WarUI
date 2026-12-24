@@ -38,9 +38,12 @@ export function handleRowsScroll(context: GridContext, event: Event): void {
 function updateMeasure(host: WarPropertyGrid): void {
   const view = getView(host);
   const scroller = host.shadowRoot?.querySelector<HTMLElement>('.scroller');
-  const row = scroller?.querySelector<HTMLElement>('[data-row]');
+  // The shortest row: a taller one (an error, a text area) only adds cover.
+  const sizes = [...(scroller?.querySelectorAll('[data-row]') ?? [])]
+    .map((row) => (row as HTMLElement).offsetHeight)
+    .filter(Boolean);
   const height = scroller?.clientHeight || view.height;
-  const size = row?.offsetHeight || view.row;
+  const size = sizes.length ? Math.min(...sizes) : view.row;
   if (height === view.height && size === view.row) return;
   view.height = height;
   view.row = size;

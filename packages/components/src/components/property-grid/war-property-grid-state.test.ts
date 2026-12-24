@@ -103,4 +103,27 @@ describe('war-property-grid sort state', () => {
     warn.mockRestore();
     setDevMode(false);
   });
+
+  it('PROP-A05-F20 takes only a state of version 1', async () => {
+    const grid = await createGrid({ value });
+    for (const bad of [{}, [], { version: 2 }, 'x', null])
+      expect(await grid.setState(bad as never)).toBe(false);
+  });
+
+  it('PROP-A05-F20 builds the state again only when it changed', async () => {
+    let calls = 0;
+    const count = async (extra: object) => {
+      const grid = await createGrid({
+        value,
+        sortMode: 'custom',
+        sorting: { ...extra, comparator: () => (calls++, 0) },
+      });
+      await draw(grid);
+      calls = 0;
+      grid.requestUpdate();
+      await draw(grid);
+      return calls;
+    };
+    expect(await count(persisted)).toBe(await count({}));
+  });
 });

@@ -19,3 +19,5 @@ Pinned properties (`sorting.pinned`, `sorting.pinScope`, `sorting.allowUserPinni
 `getState()`, `setState()`, `sorting.persistState` with `sorting.persistKey` (localStorage, off by default) and `war-state-restored`.
 
 `virtualization` draws only the rows in view; labels are collated once per parent and locale, and a comparator that takes over 200 ms warns in dev mode.
+
+`selectedProperty` is written in `pathSyntax`, so a key with a dot reads back. `addProperty()` and `removeProperty()` report only what happened: neither works inside a transaction, `removeProperty()` goes through `war-change` and copies like any edit and does not work with a `store`, and neither is an undo step.

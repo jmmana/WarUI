@@ -98,7 +98,10 @@ describe('war-property-grid pinned properties', () => {
       getRoot(grid).querySelector<HTMLButtonElement>('[role="menuitem"]');
     getRow(grid, 'color').focus();
     press(getRow(grid, 'color'), 'F10', true);
-    await vi.waitFor(() => expect(getRoot(grid).activeElement).toBe(menu()));
+    await vi.waitFor(() => {
+      expect(menu()).not.toBeNull();
+      expect(getRoot(grid).activeElement).toBe(menu());
+    });
     expect(menu()!.textContent.trim()).toBe('Pin to top');
     press(menu()!, 'Escape');
     await draw(grid);
@@ -122,5 +125,44 @@ describe('war-property-grid pinned properties', () => {
     press(getRow(grid, 'name'), 'ContextMenu');
     await draw(grid);
     expect(getRoot(grid).querySelector('[role="menu"]')).toBeNull();
+  });
+
+  it('PROP-A05-F14 keeps the menu in a cell, and the focus on Tab', async () => {
+    const grid = await createGrid({
+      value,
+      sorting: { allowUserPinning: true },
+    });
+    press(getRow(grid, 'color'), 'F10', true);
+    const item = () =>
+      getRoot(grid).querySelector<HTMLButtonElement>('[role="menuitem"]');
+    await vi.waitFor(() => {
+      expect(item()).not.toBeNull();
+      expect(getRoot(grid).activeElement).toBe(item());
+    });
+    expect(item()!.closest('[role="gridcell"]')).not.toBeNull();
+    press(item()!, 'Escape');
+    await draw(grid);
+    expect(getRoot(grid).activeElement).toBe(getRow(grid, 'color'));
+    press(getRow(grid, 'color'), 'F10', true);
+    await vi.waitFor(() => {
+      expect(item()).not.toBeNull();
+      expect(getRoot(grid).activeElement).toBe(item());
+    });
+    press(item()!, 'Tab');
+    await draw(grid);
+    expect(getRoot(grid).activeElement).toBe(getRow(grid, 'color'));
+    expect(item()).toBeNull();
+  });
+
+  it('PROP-A05-F14 has its texts in Spanish', async () => {
+    await import('./locales/es.js');
+    const grid = await createGrid({
+      value,
+      locale: 'es',
+      sorting: { pinned: ['name'] },
+    });
+    expect(getRow(grid, 'name').getAttribute('aria-description')).toBe(
+      'fijada',
+    );
   });
 });

@@ -277,7 +277,7 @@ export function renderRow(
       </div>
       ${row.message ? renderError(context, row) : nothing}
       ${conflict ? renderConflict(context, row) : nothing}
+      ${renderPinMenu(context, row)}
     </div>
-    ${renderPinMenu(context, row)}
   </div>`;
 }
