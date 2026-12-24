@@ -1,8 +1,60 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import './war-data-view.js';
 import type { WarDataView } from './war-data-view.js';
-import { createStandInCypress } from './data-view-cypress-stand-in.js';
-import { createDataViewCommands } from './data-view-cypress.js';
+import { createDataViewCommands, type DataViewCypress, type DataViewCypressChain } from './data-view-cypress.js';
+
+/** A stand-in for `cy` that runs the commands in the page. It is not Cypress: it does not retry. */
+interface StandInCypress extends DataViewCypress {
+  /** Runs one command and resolves with the text of what it yields. */
+  run(name: string, ...parameters: unknown[]): Promise<string>;
+}
+
+type Step = (subject: Element | ShadowRoot | undefined) => unknown;
+
+/** Returns a stand-in that looks elements up in `page`. */
+function createStandInCypress(page: ParentNode): StandInCypress {
+  const commands = new Map<string, (...parameters: unknown[]) => unknown>();
+  let queue: Step[] = [];
+  const getFound = (found: Element | null | undefined, selector: string): Element => {
+    if (!found) throw new Error(`no element ${selector}`);
+    return found;
+  };
+  const add = (step: Step): DataViewCypressChain => {
+    queue.push(step);
+    return chain;
+  };
+  const chain: DataViewCypressChain = {
+    get: (selector) => add(() => getFound(page.querySelector(selector), selector)),
+    shadow: () => add((subject) => (subject as Element).shadowRoot),
+    find: (selector) => add((subject) => getFound(subject?.querySelector(selector), selector)),
+    contains: (selector, text) =>
+      add((subject) => getFound([...(subject?.querySelectorAll(selector) ?? [])].find((node) => node.textContent?.includes(text)), `${selector} ${text}`)),
+    then: (run) =>
+      add(async (subject) => {
+        await run([subject as Element]);
+        return subject;
+      }),
+    click: () => add((subject) => ((subject as HTMLElement).click(), subject)),
+    clear: () => add((subject) => (((subject as HTMLInputElement).value = ''), subject)),
+    type: (text) =>
+      add((subject) => {
+        (subject as HTMLInputElement).value = text;
+        subject?.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+        return subject;
+      }),
+  };
+  return {
+    Cypress: { Commands: { add: (name, run) => void commands.set(name, run) } },
+    cy: chain,
+    async run(name, ...parameters) {
+      queue = [];
+      commands.get(name)!(...parameters);
+      let subject: unknown;
+      for (const step of queue) subject = await step(subject as Element);
+      return (subject as Element | undefined)?.textContent ?? '';
+    },
+  };
+}
 
 function make(): WarDataView {
   const element = document.createElement('war-data-view') as WarDataView;

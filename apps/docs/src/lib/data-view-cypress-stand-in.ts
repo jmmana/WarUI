@@ -1,11 +1,16 @@
 /**
  * A stand-in for `cy` that runs the data view commands in the page, for the
- * tests and the docs example. It is not exported by the package and it is not
+ * tests and the docs example. It is not part of the package and it is not
  * Cypress: it does not retry.
  */
-import type { DataViewCypress, DataViewCypressChain } from './data-view-cypress.js';
+type Runner = Parameters<
+  typeof import('@warlockcode/warui/testing').createDataViewCommands
+>[0];
+type DataViewCypressChain = Runner['cy'] extends { get(selector: string): infer C }
+  ? C
+  : never;
 
-export interface StandInCypress extends DataViewCypress {
+export interface StandInCypress extends Runner {
   /** Runs one command and resolves with the text of what it yields. */
   run(name: string, ...parameters: unknown[]): Promise<string>;
 }

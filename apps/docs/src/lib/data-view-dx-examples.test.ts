@@ -3,6 +3,7 @@ import type { Example } from './examples.js';
 import playground from '../examples/data-view/DATA-A14-F01.js';
 import source from '../examples/data-view/DATA-A14-F02.js';
 import promises from '../examples/data-view/DATA-A14-F21.js';
+import cypress from '../examples/data-view/DATA-A14-F14.js';
 import testIds from '../examples/data-view/DATA-A14-F08.js';
 import testMode from '../examples/data-view/DATA-A14-F11.js';
 import harness from '../examples/data-view/DATA-A14-F12.js';
@@ -171,4 +172,19 @@ describe('data-view developer experience examples', () => {
     );
     expect(target.querySelectorAll('tbody tr')).toHaveLength(4);
   });
+
+  it.each([false, true])(
+    'F14 runs the steps against the list (second prefix: %s)',
+    async (prefix) => {
+      const target = await make(cypress, { prefix });
+      const next = target.querySelector('button')!;
+      const element = target.querySelector('war-data-view')!;
+      next.click();
+      await vi.waitFor(() =>
+        expect(target.querySelector('li')!.textContent).toContain('(done)'),
+      );
+      next.click();
+      await vi.waitFor(() => expect(element.selectedKeys).toEqual([2]));
+    },
+  );
 });
