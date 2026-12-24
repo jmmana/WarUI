@@ -1,9 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type ControllerHost } from './focus-utils.js';
-import {
-  LiveRegionController,
-  type LiveRegionOptions,
-} from './live-region.js';
+import { LiveRegionController, type LiveRegionOptions } from './live-region.js';
 
 const controllers: LiveRegionController[] = [];
 
@@ -30,8 +27,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  for (const controller of controllers.splice(0))
-    controller.hostDisconnected();
+  for (const controller of controllers.splice(0)) controller.hostDisconnected();
   vi.useRealTimers();
   document.body.replaceChildren();
 });
@@ -107,5 +103,20 @@ describe('LiveRegionController', () => {
     live.announce('ignored');
     vi.advanceTimersByTime(50);
     expect(region('polite')).toBeNull();
+  });
+
+  it.each([
+    ['emptied', () => document.body.replaceChildren()],
+    [
+      'replaced',
+      () => document.body.replaceWith(document.createElement('body')),
+    ],
+  ])('announces in the page after its body is %s', (_name, change) => {
+    const live = make({ debounce: 10 });
+    change();
+    live.announce('Saved');
+    vi.advanceTimersByTime(10);
+    expect(region('polite')?.textContent).toBe('Saved');
+    expect(region('polite')?.parentElement).toBe(document.body);
   });
 });
