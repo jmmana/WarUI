@@ -1,7 +1,8 @@
 import type { WarDockManager } from '../war-dock-manager.js';
-import { computeSizes } from './model.js';
 import {
   applySizes,
+  applyStart,
+  computeSizes,
   createResize,
   emitResize,
   getResizeHost,
@@ -31,8 +32,8 @@ function applyPointer(drag: Drag): void {
   drag.frame = 0;
   const flip =
     getResizeHost(host).direction === 'rtl' && !drag.vertical ? -1 : 1;
-  const delta = total > 0 ? ((drag.at - drag.start) / total) * flip : 0;
-  const sizes = computeSizes(resize.before, resize.index, delta);
+  const delta = total > 1 ? (drag.at - drag.start) * flip : 0;
+  const sizes = computeSizes(resize, delta);
   if (sizes.every((value, i) => value === resize.after[i])) return;
   applySizes(host, resize, sizes);
   emitResize(host, 'war-resize', resize);
@@ -43,7 +44,7 @@ function closeDrag(drag: Drag, end: DragEnd): void {
   const { host, resize, view, frame } = drag;
   view.cancelAnimationFrame(frame);
   if (end === 'keep' && frame) applyPointer(drag);
-  if (end === 'restore') applySizes(host, resize, resize.before);
+  if (end === 'restore') applyStart(host, resize);
   host.removeAttribute('data-resizing');
   emitResize(host, 'war-resize-end', resize, end !== 'keep');
 }

@@ -1,15 +1,22 @@
 import { css, type ReactiveController } from 'lit';
 import type { WarDockManager } from '../war-dock-manager.js';
-import { getSplitId, getSplits, parseSizes } from '../resize/model.js';
+import { getSplitId, getSplits } from '../resize/model.js';
 import {
   applySizes,
   createResize,
   emitResize,
   getResizeHost,
   getSplit,
+  measureSplit,
 } from '../resize/session.js';
+import { getUnits, parseRequest } from '../resize/units.js';
 import { openDrag, type DragEnd } from '../resize/pointer.js';
-import { getPlace, handleKey, syncSplitters } from '../resize/splitters.js';
+import {
+  getPlace,
+  handleKey,
+  isDisabled,
+  syncSplitters,
+} from '../resize/splitters.js';
 import { syncContainer } from '../resize/container.js';
 
 export const styles = css`
@@ -44,7 +51,9 @@ function createDrags(host: WarDockManager) {
       event.stopPropagation();
       // Also stops text selection; a second pointer starts no other drag.
       event.preventDefault();
-      if (close || pointer.button > 0) return;
+      const node = getSplit(host, place.order);
+      if (close || pointer.button > 0 || !node) return;
+      if (isDisabled(node, place.index)) return;
       place.sash.focus({ preventScroll: true });
       order = place.order;
       shape = getShape(host, order);
@@ -97,22 +106,45 @@ export function createController(host: WarDockManager): ReactiveController {
   };
 }
 
-/** Sets the shares of one split, as `setSizes` of the element does. */
-export function setSizes(
-  host: WarDockManager,
-  splitId: string,
-  sizes: number[],
-): number[] {
+/** The position of the split with this id; throws when there is none. */
+function getOrder(host: WarDockManager, splitId: string, what: string): number {
   const order = getSplits(getResizeHost(host).current).findIndex(
     (node, i) => getSplitId(node, i) === splitId,
   );
+  if (order < 0) throw new RangeError(`${what}: no split "${splitId}"`);
+  return order;
+}
+
+/** Sets the sizes of one split, as `setSizes` of the element does. */
+export function setSizes(
+  host: WarDockManager,
+  splitId: string,
+  sizes: (number | string)[],
+): number[] {
+  const order = getOrder(host, splitId, 'setSizes');
   const node = getSplit(host, order);
-  const next = node && parseSizes(sizes, node.children?.length ?? 0);
+  const { space } = measureSplit(host, order);
+  const next = node && parseRequest(node, sizes, space);
   const resize = next && createResize(host, order, 0, 'api');
   if (!next || !resize)
     throw new RangeError(`setSizes: no sizes for split "${splitId}"`);
   applySizes(host, resize, next);
   emitResize(host, 'war-resize', resize);
   emitResize(host, 'war-resize-end', resize);
-  return [...next];
+  const total = next.reduce((a, b) => a + b, 0);
+  return next.map((value) => value / total);
+}
+
+/** The configured and resolved size of each pane of one split. */
+export function getSizes(
+  host: WarDockManager,
+  splitId: string,
+): { size: number | string; pixels: number }[] {
+  const order = getOrder(host, splitId, 'getSizes');
+  const node = getSplit(host, order);
+  const { pixels, space } = measureSplit(host, order);
+  return (node ? getUnits(node) : []).map((size, i) => ({
+    size,
+    pixels: space > 1 ? (pixels[i] ?? 0) : 0,
+  }));
 }

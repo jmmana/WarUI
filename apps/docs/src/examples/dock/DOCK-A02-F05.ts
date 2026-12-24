@@ -1,60 +1,49 @@
-import type { Example } from '../../lib/examples.js';
 import {
-  type SizeSpec,
-  resolveSizes,
-  type DockLayout,
-} from '@warlockcode/warui-core';
-import { lab } from '../../lib/dock-demo.js';
+  dockResizeExample,
+  pane,
+  split,
+  type DockNode,
+} from '../../lib/dock-resize-example.js';
 
-const source =
-  "import { type SizeSpec, resolveSizes, type DockLayout } from '@warlockcode/warui-core';\n\n// input: the JSON shown in the editor\nfunction run(input: unknown) {\n  const specs = input as SizeSpec[];\n  return { at1000: resolveSizes(specs, 1000), at600: resolveSizes(specs, 600) };\n}\n";
+const layout = (): DockNode =>
+  split(
+    'root',
+    'horizontal',
+    [0.34, 0.4, 0.26],
+    [
+      { ...pane('tools', 'Tools'), size: '240px' },
+      pane('content', 'Content'),
+      pane('preview', 'Preview'),
+    ],
+  );
 
-const initial: unknown = [
+export default dockResizeExample(
+  'DOCK-A02-F05',
+  'Pixel and mixed pixel and proportional sizing',
+  'Tools keeps 240px when the container changes; Content and Preview share the rest.',
+  layout,
   {
-    value: 240,
-    unit: 'px',
-  },
-  {
-    value: 1,
-    unit: 'fr',
-  },
-  {
-    value: 2,
-    unit: 'fr',
-  },
-];
-
-function run(input: unknown): unknown {
-  const specs = input as SizeSpec[];
-  return { at1000: resolveSizes(specs, 1000), at600: resolveSizes(specs, 600) };
-}
-
-export default {
-  featureId: 'DOCK-A02-F05',
-  title: 'Pixel and mixed pixel/proportional sizing',
-  description:
-    'A pane can have a fixed pixel size while others share the remaining space proportionally.',
-  expectedBehavior:
-    'Run resolves a pixel sidebar, two proportional panes and shows how the result changes with container width.',
-  status: 'experimental',
-  controls: [],
-  api: [
-    {
-      kind: 'Function',
-      name: 'resolveSizes',
-      type: '(specs, available) => number[]',
-      description:
-        'Pixel results; px children are fixed, fr children share the rest.',
+    setup: ({ s, stage, button, el }) => {
+      const sizes = el('pre', '');
+      sizes.setAttribute('aria-label', 'getSizes result');
+      const read = async () => {
+        sizes.textContent = (await s.getSizes('root'))
+          .map((item) => `${item.size} = ${Math.round(item.pixels)}px`)
+          .join('\n');
+      };
+      s.addEventListener('war-resize-end', () => void read());
+      for (const width of [500, 700, 900])
+        button(`Width ${width}px`, async () => {
+          s.style.inlineSize = `${width}px`;
+          await read();
+        });
+      button('Tools to 160px', async () => {
+        await s.setSizes('root', ['160px', '60%', '40%']);
+        await read();
+      });
+      button('Read sizes', read);
+      stage.append(sizes);
     },
-  ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript module for Blazor interop\n' + source,
+    code: "// a child of a split with size: '240px' keeps its pixels\nconsole.log(await s.getSizes('root'));\nawait s.setSizes('root', ['160px', '60%', '40%']);",
   },
-  render(target) {
-    lab(target, { input: initial, run });
-  },
-} satisfies Example;
+);

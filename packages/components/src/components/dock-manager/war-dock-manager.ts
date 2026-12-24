@@ -80,17 +80,33 @@ export class WarDockManager extends WarDockManagerBaseGroupRender {
   }
 
   /**
-   * Sets the shares of one split (they are scaled to add up to 1) and resolves
-   * with the applied ones; rejects for an unknown split or unusable sizes.
+   * Sets the sizes of one split: `'240px'` values are exact, numbers and `'%'`
+   * share the rest. Resolves with the applied shares; rejects for an unknown
+   * split or unusable sizes.
    */
-  async setSizes(splitId: string, sizes: number[]): Promise<number[]> {
+  async setSizes(
+    splitId: string,
+    sizes: (number | string)[],
+  ): Promise<number[]> {
+    return (await this.loadResize()).setSizes(this, splitId, sizes);
+  }
+
+  /** The configured size and the pixels of each pane of one split. */
+  async getSizes(
+    splitId: string,
+  ): Promise<{ size: number | string; pixels: number }[]> {
+    return (await this.loadResize()).getSizes(this, splitId);
+  }
+
+  /** The resize code, for the methods that need it. */
+  private async loadResize(): Promise<typeof import('./features/resize.js')> {
     if (!this.hasUpdated) await this.updateComplete;
     const resize = await loadFeature<typeof import('./features/resize.js')>(
       this,
       'resize',
     );
-    if (!resize) throw new Error('setSizes: the resize code did not load');
-    return resize.setSizes(this, splitId, sizes);
+    if (!resize) throw new Error('war-dock-manager: resize code did not load');
+    return resize;
   }
 
   /** Parses a new `layout` value into the dock tree before an update. */

@@ -1,63 +1,47 @@
-import type { Example } from '../../lib/examples.js';
 import {
-  type PaneConstraint,
-  dragSplitter,
-  type DockLayout,
-} from '@warlockcode/warui-core';
-import { lab } from '../../lib/dock-demo.js';
+  dockResizeExample,
+  pane,
+  showLayout,
+  split,
+  type DockNode,
+} from '../../lib/dock-resize-example.js';
 
-const source =
-  "import { type PaneConstraint, dragSplitter, type DockLayout } from '@warlockcode/warui-core';\n\n// input: the JSON shown in the editor\nfunction run(input: unknown) {\n  const { sizes, constraints } = input as { sizes: number[]; constraints: PaneConstraint[] };\n  return { right: dragSplitter(sizes, 0, 0.9, constraints), left: dragSplitter(sizes, 0, -0.9, constraints) };\n}\n";
+const layout = (minSize = '180px', maxSize = '50%'): DockNode =>
+  split(
+    'root',
+    'horizontal',
+    [0.3, 0.4, 0.3],
+    [
+      pane('left', 'Left'),
+      { ...pane('middle', 'Properties'), minSize, maxSize },
+      pane('right', 'Right'),
+    ],
+  );
 
-const initial: unknown = {
-  sizes: [0.5, 0.5],
-  constraints: [
-    {
-      min: 0.2,
-      max: 0.7,
+export default dockResizeExample(
+  'DOCK-A02-F06',
+  'Minimum and maximum pane sizes',
+  'Properties never goes under its minimum nor over its maximum; the splitters stop there.',
+  layout,
+  {
+    setup: ({ s, stage, button, el }) => {
+      const field = (label: string, value: string) => {
+        const wrapper = el('label', `${label} `);
+        const input = el('input', '', { type: 'text' }) as HTMLInputElement;
+        input.value = value;
+        wrapper.append(input);
+        stage.append(wrapper);
+        return input;
+      };
+      const min = field('minSize', '180px');
+      const max = field('maxSize', '50%');
+      button('Apply limits', () => showLayout(s, layout(min.value, max.value)));
+      button('Narrow container', () => (s.style.inlineSize = '200px'));
+      button('Clip instead of scroll', () => {
+        const root = layout(min.value, max.value);
+        showLayout(s, { ...root, minOverflow: 'clip' });
+      });
     },
-    {
-      min: 0.25,
-    },
-  ],
-};
-
-function run(input: unknown): unknown {
-  const { sizes, constraints } = input as {
-    sizes: number[];
-    constraints: PaneConstraint[];
-  };
-  return {
-    right: dragSplitter(sizes, 0, 0.9, constraints),
-    left: dragSplitter(sizes, 0, -0.9, constraints),
-  };
-}
-
-export default {
-  featureId: 'DOCK-A02-F06',
-  title: 'Minimum and maximum pane sizes',
-  description:
-    'Panes can declare min and max fractions; a drag stops when a limit is reached.',
-  expectedBehavior:
-    'Run tries to drag far past the limits: the result stops at the constraint instead of overshooting.',
-  status: 'experimental',
-  controls: [],
-  api: [
-    {
-      kind: 'Type',
-      name: 'PaneConstraint',
-      type: '{ min?, max?, fixed?, resizable?, ... }',
-      description: 'Per-pane limits in fractions.',
-    },
-  ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript module for Blazor interop\n' + source,
+    code: "// on a child of a split\n{ type: 'tabs', minSize: '180px', maxSize: '50%' }\n// on the split, when the minimums do not fit\n{ type: 'split', minOverflow: 'clip' } // default: 'scroll'",
   },
-  render(target) {
-    lab(target, { input: initial, run });
-  },
-} satisfies Example;
+);

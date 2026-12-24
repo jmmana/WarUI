@@ -1,50 +1,41 @@
-import type { Example } from '../../lib/examples.js';
-import { weightsToSizes, type DockLayout } from '@warlockcode/warui-core';
-import { lab } from '../../lib/dock-demo.js';
+import {
+  dockResizeExample,
+  formatShares,
+  pane,
+  split,
+} from '../../lib/dock-resize-example.js';
 
-const source =
-  "import { weightsToSizes, type DockLayout } from '@warlockcode/warui-core';\n\n// input: the JSON shown in the editor\nfunction run(input: unknown) {\n  const { weights } = input as { weights: number[] };\n  const sizes = weightsToSizes(weights);\n  return { sizes, at800: sizes.map((s) => s * 800), at1200: sizes.map((s) => s * 1200) };\n}\n";
+const layout = () =>
+  split(
+    'root',
+    'horizontal',
+    [1, 2, 1],
+    [pane('left', 'Left'), pane('middle', 'Middle'), pane('right', 'Right')],
+  );
 
-const initial: unknown = {
-  weights: [1, 3, 2],
-};
-
-function run(input: unknown): unknown {
-  const { weights } = input as { weights: number[] };
-  const sizes = weightsToSizes(weights);
-  return {
-    sizes,
-    at800: sizes.map((s) => s * 800),
-    at1200: sizes.map((s) => s * 1200),
-  };
-}
-
-export default {
-  featureId: 'DOCK-A02-F04',
-  title: 'Proportional sizing with weights',
-  description:
-    'Weights such as 1:3 are normalized into fractions that sum to 1 and follow the container size.',
-  expectedBehavior:
-    'Run turns weights into fractions and shows the pixel sizes for two container widths.',
-  status: 'experimental',
-  controls: [],
-  api: [
-    {
-      kind: 'Function',
-      name: 'weightsToSizes',
-      type: '(weights) => number[]',
-      description:
-        'Normalizes weights to fractions; all zero gives equal shares.',
+export default dockResizeExample(
+  'DOCK-A02-F04',
+  'Proportional sizing with weights',
+  'The panes keep the ratio 1:2:1 at any width; a drag stores the new ratio.',
+  layout,
+  {
+    setup: ({ s, stage, button, el }) => {
+      const readout = el('output', 'Left 25.0% | Middle 50.0% | Right 25.0%');
+      readout.setAttribute('aria-label', 'Pane sizes');
+      const read = () => (readout.textContent = formatShares(s));
+      s.addEventListener('war-resize-end', read);
+      for (const width of [300, 700, 1200])
+        button(`Width ${width}px`, () => (s.style.inlineSize = `${width}px`));
+      button('Weights 1:1:1', async () => {
+        await s.setSizes('root', [1, 1, 1]);
+        read();
+      });
+      button('Percent 30, 30, 30', async () => {
+        await s.setSizes('root', ['30%', '30%', '30%']);
+        read();
+      });
+      stage.append(readout);
     },
-  ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript module for Blazor interop\n' + source,
+    code: "// weights or percents; they are scaled to fill the split\nawait s.setSizes('root', [1, 2, 1]);",
   },
-  render(target) {
-    lab(target, { input: initial, run });
-  },
-} satisfies Example;
+);
