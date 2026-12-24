@@ -8,6 +8,7 @@ import {
   EVENTS,
   getFields,
   METHODS,
+  NEEDS_ELEMENT,
   QUEUED,
   type Method,
 } from './data-view-console/run.js';
@@ -119,23 +120,29 @@ describe('data-view method console', () => {
     expect([...SENDS.keys()].filter((name) => !names.has(name))).toEqual([]);
   });
 
-  it('takes every method before the element is connected', async () => {
+  it('takes every method before the element is connected, or fails as said', async () => {
     const faults: string[] = [];
     for (const method of METHODS) {
       const outcome = callMethod(create(), method);
-      if (!('value' in outcome))
-        faults.push(`${method.name} ${JSON.stringify(outcome)}`);
-      else if (outcome.value instanceof Promise) {
-        const state = await Promise.race([
-          outcome.value.then(
+      let state = 'threw';
+      if ('value' in outcome)
+        state = await Promise.race([
+          Promise.resolve(outcome.value).then(
             () => 'done',
-            () => 'done',
+            () => 'rejected',
           ),
           wait().then(() => 'waits'),
         ]);
-        if (state === 'waits' && !QUEUED.includes(method.name))
-          faults.push(`${method.name} waits`);
-      }
+      let said = 'done';
+      if (QUEUED.includes(method.name)) said = 'waits';
+      const failed = state === 'threw' || state === 'rejected';
+      if (NEEDS_ELEMENT.includes(method.name)) {
+        if (!failed) faults.push(`${method.name} ${state}`);
+      } else if (
+        state !== said &&
+        !(state === 'rejected' && method.name === 'applyShareLink')
+      )
+        faults.push(`${method.name} ${state}`);
     }
     expect(faults).toEqual([]);
   }, 60_000);

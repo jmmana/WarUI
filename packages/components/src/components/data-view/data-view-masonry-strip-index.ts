@@ -12,8 +12,6 @@ import { nothing } from 'lit';
 
 /** Executes packMasonry for WarDataView. */
 export async function packMasonry(host: DataViewHost): Promise<void> {
-  // Before the element draws there is nothing to pack.
-  if (!host.renderRoot) return;
   const m = await loadFeature<typeof import('./features/masonry.js')>(
     host,
     'masonry',
@@ -22,7 +20,7 @@ export async function packMasonry(host: DataViewHost): Promise<void> {
 }
 /** Executes stripEl for WarDataView. */
 export function stripEl(host: DataViewHost): HTMLElement | null {
-  return host.renderRoot?.querySelector<HTMLElement>('.items') ?? null;
+  return host.renderRoot.querySelector<HTMLElement>('.items');
 }
 /** Executes syncStrip for WarDataView. */
 export function syncStrip(host: DataViewHost): void {

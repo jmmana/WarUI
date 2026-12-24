@@ -6,6 +6,7 @@ import {
   getFields,
   METHODS,
   printValue,
+  NEEDS_ELEMENT,
   QUEUED,
   type Method,
 } from './run.js';
@@ -54,9 +55,11 @@ function addField(form: Element, field: Field): () => string {
 /** What a method is, in one paragraph. */
 function describe(method: Method): string {
   const sends = SENDS.get(method.name);
-  const before = QUEUED.includes(method.name)
-    ? 'Before the element is connected it waits.'
-    : 'It can be called before the element is connected.';
+  let before = 'It can be called before the element is connected.';
+  if (QUEUED.includes(method.name))
+    before = 'Before the element is connected it waits.';
+  if (NEEDS_ELEMENT.includes(method.name))
+    before = 'Call it once the element is connected: before that it fails.';
   return `${method.description} Returns ${method.returns}. ${
     sends
       ? `Sends ${sends.replace(/(\S+)/g, 'war-$1').replace(/ /g, ', ')}.`

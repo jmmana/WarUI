@@ -146,7 +146,7 @@ export function measureItem(
   host: DataViewHost,
   key: WarDataViewKey,
 ): number | undefined {
-  const row = host.renderRoot?.querySelector<HTMLElement>(
+  const row = host.renderRoot.querySelector<HTMLElement>(
     `[data-war-row][data-key="${String(key)}"]`,
   );
   if (!row) return undefined;

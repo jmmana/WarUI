@@ -19,6 +19,13 @@ export const EVENTS = reference
 
 /** Calls made before the element is connected that wait for it. */
 export const QUEUED = ['revealItem', 'whenSettled'];
+/** Calls that need the drawn list: before that they throw or reject. */
+export const NEEDS_ELEMENT = [
+  'measureItem',
+  'packMasonry',
+  'scrollToIndex',
+  'stripPage',
+];
 
 export const getFields = (method: Method): Field[] =>
   method.params.map(getField);
