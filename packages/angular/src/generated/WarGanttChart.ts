@@ -30,6 +30,7 @@ import type {
   WarGanttLinkKeys,
   WarGanttLinkRule,
   WarGanttLinkType,
+  WarGanttLinkUpdate,
   WarGanttLinkValidation,
   WarGanttMotionDetail,
   WarGanttOutlineDetail,
@@ -46,6 +47,7 @@ import type {
   WarGanttView,
   WarGanttViewModeDetail,
   WarGanttViewOptions,
+  WarGanttViolation,
   WarGanttVirtualizationOptions,
   WarGanttVisibleRange,
   WarGanttZoomDetail,
@@ -80,6 +82,22 @@ type NativeElement = HTMLElement & {
   onScheduleComplete?: ((detail: WarGanttScheduleDetail) => void) | undefined;
   onVisibleRangeChange?: ((range: WarGanttVisibleRange) => void) | undefined;
   zoomLevel?: WarGanttZoomLevel;
+  showViolations?: boolean | undefined;
+  violationLinkClass?: string | undefined;
+  onViolationsChange?: ((violations: WarGanttViolation[]) => void) | undefined;
+  linkHoverHighlight?: boolean | undefined;
+  dimUnrelatedLinks?: boolean | undefined;
+  onLinkHover?: ((link: WarGanttLink | undefined) => void) | undefined;
+  linkTooltip?: false | ((link: WarGanttLink) => string) | undefined;
+  highlightChain?: 'none' | 'upstream' | 'downstream' | 'both' | undefined;
+  chainDepth?: number | undefined;
+  linkEditor?: 'popover' | 'dialog' | 'none' | undefined;
+  onBeforeLinkUpdate?:
+    ((change: WarGanttLinkUpdate) => boolean | void) | undefined;
+  onLinkUpdate?: ((change: WarGanttLinkUpdate) => void) | undefined;
+  linkAvoidBars?: boolean | undefined;
+  linkSegmentSpacing?: number | undefined;
+  linkRoutingBudget?: number | undefined;
   linkTypes?: readonly WarGanttLinkType[];
   showLinks?: boolean;
   linkIdField?: string;
@@ -233,6 +251,33 @@ export class WarGanttChart {
     ((range: WarGanttVisibleRange) => void) | undefined
   >();
   readonly zoomLevel = input<WarGanttZoomLevel>();
+  readonly showViolations = input<boolean | undefined>();
+  readonly violationLinkClass = input<string | undefined>();
+  readonly onViolationsChange = input<
+    ((violations: WarGanttViolation[]) => void) | undefined
+  >();
+  readonly linkHoverHighlight = input<boolean | undefined>();
+  readonly dimUnrelatedLinks = input<boolean | undefined>();
+  readonly onLinkHover = input<
+    ((link: WarGanttLink | undefined) => void) | undefined
+  >();
+  readonly linkTooltip = input<
+    false | ((link: WarGanttLink) => string) | undefined
+  >();
+  readonly highlightChain = input<
+    'none' | 'upstream' | 'downstream' | 'both' | undefined
+  >();
+  readonly chainDepth = input<number | undefined>();
+  readonly linkEditor = input<'popover' | 'dialog' | 'none' | undefined>();
+  readonly onBeforeLinkUpdate = input<
+    ((change: WarGanttLinkUpdate) => boolean | void) | undefined
+  >();
+  readonly onLinkUpdate = input<
+    ((change: WarGanttLinkUpdate) => void) | undefined
+  >();
+  readonly linkAvoidBars = input<boolean | undefined>();
+  readonly linkSegmentSpacing = input<number | undefined>();
+  readonly linkRoutingBudget = input<number | undefined>();
   readonly linkTypes = input<readonly WarGanttLinkType[]>();
   readonly showLinks = input<boolean>();
   readonly linkIdField = input<string>();
@@ -390,6 +435,21 @@ export class WarGanttChart {
       syncProp(control, 'onScheduleComplete', this.onScheduleComplete());
       syncProp(control, 'onVisibleRangeChange', this.onVisibleRangeChange());
       syncProp(control, 'zoomLevel', this.zoomLevel());
+      syncProp(control, 'showViolations', this.showViolations());
+      syncProp(control, 'violationLinkClass', this.violationLinkClass());
+      syncProp(control, 'onViolationsChange', this.onViolationsChange());
+      syncProp(control, 'linkHoverHighlight', this.linkHoverHighlight());
+      syncProp(control, 'dimUnrelatedLinks', this.dimUnrelatedLinks());
+      syncProp(control, 'onLinkHover', this.onLinkHover());
+      syncProp(control, 'linkTooltip', this.linkTooltip());
+      syncProp(control, 'highlightChain', this.highlightChain());
+      syncProp(control, 'chainDepth', this.chainDepth());
+      syncProp(control, 'linkEditor', this.linkEditor());
+      syncProp(control, 'onBeforeLinkUpdate', this.onBeforeLinkUpdate());
+      syncProp(control, 'onLinkUpdate', this.onLinkUpdate());
+      syncProp(control, 'linkAvoidBars', this.linkAvoidBars());
+      syncProp(control, 'linkSegmentSpacing', this.linkSegmentSpacing());
+      syncProp(control, 'linkRoutingBudget', this.linkRoutingBudget());
       syncProp(control, 'linkTypes', this.linkTypes());
       syncProp(control, 'showLinks', this.showLinks());
       syncProp(control, 'linkIdField', this.linkIdField());

@@ -47,6 +47,21 @@ public partial class WarGanttChart : IAsyncDisposable
     [Parameter] public JsonElement? OnScheduleComplete { get; set; }
     [Parameter] public JsonElement? OnVisibleRangeChange { get; set; }
     [Parameter] public JsonElement? ZoomLevel { get; set; }
+    [Parameter] public JsonElement? ShowViolations { get; set; }
+    [Parameter] public string? ViolationLinkClass { get; set; }
+    [Parameter] public JsonElement? OnViolationsChange { get; set; }
+    [Parameter] public JsonElement? LinkHoverHighlight { get; set; }
+    [Parameter] public JsonElement? DimUnrelatedLinks { get; set; }
+    [Parameter] public JsonElement? OnLinkHover { get; set; }
+    [Parameter] public JsonElement? LinkTooltip { get; set; }
+    [Parameter] public string? HighlightChain { get; set; }
+    [Parameter] public JsonElement? ChainDepth { get; set; }
+    [Parameter] public string? LinkEditor { get; set; }
+    [Parameter] public JsonElement? OnBeforeLinkUpdate { get; set; }
+    [Parameter] public JsonElement? OnLinkUpdate { get; set; }
+    [Parameter] public JsonElement? LinkAvoidBars { get; set; }
+    [Parameter] public JsonElement? LinkSegmentSpacing { get; set; }
+    [Parameter] public JsonElement? LinkRoutingBudget { get; set; }
     [Parameter] public JsonElement? LinkTypes { get; set; }
     [Parameter] public bool? ShowLinks { get; set; }
     [Parameter] public string? LinkIdField { get; set; }
@@ -147,6 +162,9 @@ public partial class WarGanttChart : IAsyncDisposable
         ["splitter-position"] = SplitterPosition,
         ["baseline-start-field"] = BaselineStartField,
         ["baseline-end-field"] = BaselineEndField,
+        ["violation-link-class"] = ViolationLinkClass,
+        ["highlight-chain"] = HighlightChain,
+        ["link-editor"] = LinkEditor,
         ["link-id-field"] = LinkIdField,
         ["show-lag-labels"] = ShowLagLabels,
         ["show-connector-handles"] = ShowConnectorHandles,
@@ -238,6 +256,21 @@ public partial class WarGanttChart : IAsyncDisposable
             ["onScheduleComplete"] = OnScheduleComplete,
             ["onVisibleRangeChange"] = OnVisibleRangeChange,
             ["zoomLevel"] = ZoomLevel,
+            ["showViolations"] = ShowViolations,
+            ["violationLinkClass"] = ViolationLinkClass,
+            ["onViolationsChange"] = OnViolationsChange,
+            ["linkHoverHighlight"] = LinkHoverHighlight,
+            ["dimUnrelatedLinks"] = DimUnrelatedLinks,
+            ["onLinkHover"] = OnLinkHover,
+            ["linkTooltip"] = LinkTooltip,
+            ["highlightChain"] = HighlightChain,
+            ["chainDepth"] = ChainDepth,
+            ["linkEditor"] = LinkEditor,
+            ["onBeforeLinkUpdate"] = OnBeforeLinkUpdate,
+            ["onLinkUpdate"] = OnLinkUpdate,
+            ["linkAvoidBars"] = LinkAvoidBars,
+            ["linkSegmentSpacing"] = LinkSegmentSpacing,
+            ["linkRoutingBudget"] = LinkRoutingBudget,
             ["linkTypes"] = LinkTypes,
             ["showLinks"] = ShowLinks,
             ["linkIdField"] = LinkIdField,
