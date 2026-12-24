@@ -187,7 +187,7 @@ export interface WarDataViewEventDetails {
     previousDir: 'ltr' | 'rtl' | undefined;
     dir: 'ltr' | 'rtl' | undefined;
   };
-  'locale-pack-load': { requested: string; resolved: string; status: 'loaded' | 'error'; error?: unknown };
+  'locale-pack-load': { requested: string; resolved: string; status: 'loaded' | 'error' | (string & {}); error?: unknown };
   'missing-message': { key: string; requested: string; locale: string; served: string };
   'mutation-commit': WarDataViewMutation;
   'mutation-pending': WarDataViewMutation;

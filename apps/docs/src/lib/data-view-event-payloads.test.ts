@@ -57,6 +57,8 @@ function getShape(type: ts.Type, depth = 0): string {
   // An element of the page is named, not spelled out.
   if (type.getSymbol()?.declarations?.some((node) => node.getSourceFile().fileName.includes('/lib.dom')))
     return checker.typeToString(type);
+  // A pair has one member per array method: its name says enough.
+  if (checker.isTupleType(type)) return checker.typeToString(type);
   if (checker.isArrayType(type))
     return `(${getShape(checker.getTypeArguments(type as ts.TypeReference)[0]!, depth)})[]`;
   const isPlain =
@@ -184,6 +186,16 @@ const getPlace = (node: ts.Node): string => {
  */
 function resolveSite(site: Site, problems: string[], depth = 0): Sent[] {
   const names = getNames(site.name);
+  // A helper that only passes the detail on says too little: follow its callers.
+  const passed = getParameter(site.detail);
+  if (names && passed && checker.typeToString(checker.getTypeAtLocation(passed)) === 'object') {
+    const calls = getCalls(passed.parent);
+    const at = passed.parent.parameters.indexOf(passed);
+    if (calls.length && depth < 4)
+      return calls.flatMap((call) =>
+        resolveSite({ ...site, detail: call.arguments[at], at: call }, problems, depth + 1),
+      );
+  }
   if (names) {
     let flag = site.cancelable;
     const byDefault = getParameter(flag)?.initializer;

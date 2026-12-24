@@ -65,7 +65,7 @@ const HERE = join(
 function getWrittenNames(): Set<string> {
   const found = new Set<string>();
   const files = readdirSync(HERE, { recursive: true, encoding: 'utf8' }).filter(
-    (file) => file.endsWith('.ts') && !file.endsWith('.test.ts'),
+    (file) => file.endsWith('.ts') && !/\.test\.ts$|__fixtures__/.test(file),
   );
   const patterns = [
     /(?<![\w-])part="([a-z0-9 -]+)"/g,
