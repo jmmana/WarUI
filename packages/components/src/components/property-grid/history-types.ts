@@ -51,7 +51,10 @@ export interface WarPropertyHistoryOptions {
   readonly adapter?: WarPropertyHistoryAdapter;
   /** With an adapter: undo what anyone did, or only this grid's commands. */
   readonly scope?: 'local' | 'global';
-  /** What a step keeps of an added, removed or moved item. */
+  /**
+   * What a step keeps of an added, removed or moved item: the `operation`
+   * (default), or a `snapshot` of both lists, simpler but heavier.
+   */
   readonly collectionStrategy?: 'operation' | 'snapshot';
   /** Another object keeps the steps; those that no longer fit are skipped. */
   readonly keepOnReplace?: boolean;

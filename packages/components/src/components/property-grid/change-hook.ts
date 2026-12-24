@@ -1,7 +1,7 @@
 /** `beforeChange`: accept, reject or transform an edit, now or later. */
 import { getRegion } from './binding.js';
 import { devWarn } from '../../base/dev-warn.js';
-import { createPublicPath } from './object-path.js';
+import { createPublicPath, getPath } from './object-path.js';
 import { formatName } from './property-infer.js';
 import { getRowId, getState, type Edit } from './grid-state.js';
 import { applyEdit, type Outcome } from './property-commit.js';
@@ -65,6 +65,19 @@ function applyFailure(proposal: Proposal, error: unknown): false {
   return applyRejection(proposal, '');
 }
 
+/**
+ * The edit against what is there now: an undo, or other writes, may have
+ * come while the hook decided. A list then keeps no operation.
+ */
+function createCurrent(proposal: Proposal): Proposal {
+  const { context, edit } = proposal;
+  const { targets } = getState(context.host);
+  const before = targets.map((target) => getPath(target, edit.path));
+  if (before.every((value, i) => Object.is(value, edit.before[i])))
+    return proposal;
+  return { ...proposal, edit: { ...edit, before, list: undefined } };
+}
+
 /** Waits for the hook; a newer edit of the same cell, or unmounting, wins. */
 async function resolveDecision(
   proposal: Proposal,
@@ -82,7 +95,7 @@ async function resolveDecision(
     if (isStale()) return false;
     state.busy.delete(id);
     host.requestUpdate();
-    return await applyDecision(proposal, decision);
+    return await applyDecision(createCurrent(proposal), decision);
   } catch (error) {
     if (isStale()) return false;
     state.busy.delete(id);
