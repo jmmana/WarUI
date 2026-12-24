@@ -63,14 +63,19 @@ export class DataViewExpansionVirtualBase extends DataViewHooksVirtualBase {
     applyGroupDeselection(getDataViewHost(this), keyPath);
   }
 
-  getSelection(): WarDataViewGroupSelection | undefined {
-    return getSelection(getDataViewHost(this));
+  /** The group selection; with `{ flat: true }`, the selected keys alone. */
+  getSelection(): WarDataViewGroupSelection | undefined;
+  getSelection(options: { flat: true }): WarDataViewKey[];
+  getSelection(options?: { flat?: boolean }): WarDataViewGroupSelection | WarDataViewKey[] | undefined {
+    const host = getDataViewHost(this);
+    return options?.flat ? [...host.selectedKeys] : getSelection(host);
   }
 
   getPageInfo(): WarDataViewPageInfo | undefined {
     return getPageInfo(getDataViewHost(this));
   }
 
+  /** Scrolls to an item by key: `scrollToItem(key)` in the specification (`scrollToItem` here takes an index). */
   scrollToItemKey(
     key: WarDataViewKey,
     options?: WarDataViewScrollToItemOptions,

@@ -52,7 +52,7 @@ async function loadWindowForKey(
     if ('cursor' in target) {
       if (!paging.loadCursor) return fail('error');
       const result = await paging.loadCursor(
-        { cursor: target.cursor, direction: 'forward', limit },
+        { cursor: target.cursor, direction: 'forward', towards: 'after', limit },
         controller.signal,
       );
       items = result.items;

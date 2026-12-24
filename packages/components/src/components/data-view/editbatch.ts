@@ -97,20 +97,63 @@ export function getChangeSet(host: BatchHost): WarDataViewBatchChanges {
 const total = (set: WarDataViewBatchChanges): number =>
   set.created.length + set.updated.length + set.deleted.length;
 
+const getBatchItems = (set: WarDataViewBatchChanges): Item[] => [...set.created, ...set.updated.map((u) => u.item)];
+
+/** True when a change set holds the same items and values as one taken before. */
+function isSameSet(before: WarDataViewBatchChanges, after: WarDataViewBatchChanges): boolean {
+  const getParts = (set: WarDataViewBatchChanges): unknown[] => [
+    set.created.length, ...set.created,
+    set.updated.length, ...set.updated.flatMap((u) => [u.key, u.item, ...Object.entries(u.fields).flat()]),
+    ...set.deleted,
+  ];
+  const [first, second] = [getParts(before), getParts(after)];
+  return first.length === second.length && first.every((part, at) => Object.is(part, second[at]));
+}
+
+/** Says that a save is checking its items, so Save all is off meanwhile. */
+function setChecking(host: BatchHost, state: State, isChecking: boolean): void {
+  state.saving = isChecking;
+  if (isChecking) host.setAttribute('aria-busy', 'true');
+  else host.removeAttribute('aria-busy');
+  host.requestUpdate();
+}
+
+/**
+ * The errors of every new and changed item. Synchronous rules answer in the same
+ * turn; with promise rules or `asyncValidator` a promise answers, null when
+ * nothing should be sent: a newer check started or the changes are not the same.
+ */
+function getBatchErrors(
+  host: BatchHost,
+  set: WarDataViewBatchChanges,
+  fields: string[],
+): State['errors'] | Promise<State['errors'] | null> {
+  const items = getBatchItems(set);
+  const check = dataViewFeatures.createBatchCheck?.(host, items, fields);
+  const getErrors = (found: { field: string; message: string }[][]): State['errors'] =>
+    found.flatMap((own, at) => own.map((error) => ({ key: items[at]![host.keyField] as Key, ...error })));
+  if (!check?.finish) return getErrors(check?.errors ?? []);
+  const state = stateOf(host);
+  setChecking(host, state, true);
+  return check
+    .finish()
+    .then((found) => (found && isSameSet(set, getChangeSet(host)) ? getErrors(found) : null))
+    .finally(() => setChecking(host, state, false));
+}
+
 /** Validates, then sends the change set once. Resolves true on success. */
-export async function saveChanges(host: BatchHost): Promise<boolean> {
+async function handleSaveChanges(host: BatchHost): Promise<boolean> {
   const state = stateOf(host);
   if (state.saving) return false;
   host.cancelEdit();
   const set = getChangeSet(host);
   if (!total(set)) return true;
   const fields = host.editing?.editableFields ?? [];
-  state.errors = [];
-  for (const item of [...set.created, ...set.updated.map((u) => u.item)]) {
-    const errors = dataViewFeatures.validateValues?.(host, item, fields) ?? [];
-    for (const error of errors)
-      state.errors.push({ key: item[host.keyField] as Key, ...error });
-  }
+  const now = getBatchErrors(host, set, fields);
+  // Only rules that answer later are waited for: the others save in the same turn, as before.
+  const found = Array.isArray(now) ? now : await now;
+  if (!found) return false;
+  state.errors = found;
   if (state.errors.length) {
     const first = state.errors[0]!;
     host.announcement = `${state.errors.length} validation errors`;
@@ -221,7 +264,7 @@ export function renderBatchBar(
       part="batch-save"
       ?disabled=${off}
       aria-disabled=${String(off)}
-      @click=${() => void saveChanges(host)}
+      @click=${() => void handleSaveChanges(host)}
     >
       Save all
     </button>
@@ -247,9 +290,11 @@ export function renderBatchBar(
 }
 
 registerDataViewFeatures({
-  saveChanges: saveChanges,
+  saveChanges: handleSaveChanges,
   cancelChanges: cancelChanges,
   getChangeSet: getChangeSet,
   isBatchSaving: isBatchSaving,
   renderBatchBar: renderBatchBar,
 });
+
+export { handleSaveChanges as saveChanges };
