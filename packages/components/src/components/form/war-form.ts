@@ -4,7 +4,8 @@ import type { Untyped } from './form-path-types.js';
 import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 import { defineFeatures, loadFeature } from '../../base/features.js';
 import { closestAttribute } from '../../base/locale-watch.js';
-import { lookupMessage, registerMessages } from '../../base/messages.js';
+import { registeredMessage } from '@warlockcode/warui-core/i18n/registry';
+import { registerMessages } from '../../base/messages.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
@@ -268,7 +269,9 @@ export class WarForm<TValues = Untyped> extends WarFormOptions<TValues> {
       WarUIConfig.get().locale,
       closestAttribute(this, 'lang'),
     );
-    return lookupMessage(key, locale);
+    // Plain strings: the plural engine stays out of the first load.
+    return (registeredMessage(key, locale) ??
+      registeredMessage(key, 'en')) as string;
   }
 
   override render() {
