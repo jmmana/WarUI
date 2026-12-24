@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Example } from './examples.js';
 import playground from '../examples/data-view/DATA-A14-F01.js';
+import source from '../examples/data-view/DATA-A14-F02.js';
 import testIds from '../examples/data-view/DATA-A14-F08.js';
 import testMode from '../examples/data-view/DATA-A14-F11.js';
 import harness from '../examples/data-view/DATA-A14-F12.js';
@@ -114,5 +115,48 @@ describe('data-view developer experience examples', () => {
     expect(element.data).toHaveLength(50);
     expect(element.density).toBe('standard');
     expect(element.selectionMode).toBe('none');
+  });
+
+  it('F02 writes HTML that draws the same list as the live one', async () => {
+    const values = {
+      density: 'compact',
+      selection: 'multiple',
+      count: '10',
+      headers: false,
+      onlyChanged: true,
+    };
+    const live = (await make(source, values)).querySelector('war-data-view')!;
+    const code = source.sourcesFor!(values).html;
+    document.body.replaceChildren();
+    document.body.innerHTML = '<war-data-view></war-data-view>';
+    const script = code
+      .slice(code.indexOf('<script type="module">') + 22)
+      .replace('</script>', '')
+      .replace("import '@warlockcode/warui';", '');
+    new Function(script)();
+    const copy = document.querySelector('war-data-view')!;
+    for (const name of [
+      'layout',
+      'density',
+      'selectionMode',
+      'showRowHeader',
+      'rowColumns',
+      'data',
+    ] as const)
+      await vi.waitFor(() => expect(copy[name]).toEqual(live[name]));
+  });
+
+  it('F02 leaves the defaults out', () => {
+    const values = {
+      density: 'standard',
+      selection: 'none',
+      count: '50',
+      headers: true,
+      onlyChanged: true,
+    };
+    expect(source.sourcesFor!(values).html).not.toContain('setDensity');
+    expect(
+      source.sourcesFor!({ ...values, onlyChanged: false }).html,
+    ).toContain("setDensity('standard')");
   });
 });
