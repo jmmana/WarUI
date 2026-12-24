@@ -5,6 +5,7 @@ import { getChain } from './gantt-link-chain.js';
 import { createLinkTip } from './gantt-link-tip.js';
 import { formatLink } from './gantt-link-format.js';
 import { getLinkId } from './gantt-link-id.js';
+import { getPointedLink, getSurface } from './gantt-link-surface.js';
 import { setPartMessages } from './gantt-part-messages.js';
 import { getData } from './gantt-state.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
@@ -36,9 +37,10 @@ function getRowId(host: WarGanttChart, id: string): string {
 const formatEnds = (host: WarGanttChart, from: unknown, to: unknown) =>
   `${getRowId(host, String(from))}>${getRowId(host, String(to))}`;
 
-/** The task or link under an element. */
-function getPointed(target: Element): Pointed {
-  const link = (target as HTMLElement).dataset?.['link'];
+/** The task or link under the pointer. */
+function getPointed(host: WarGanttChart, event: Event): Pointed {
+  const target = event.composedPath()[0] as Element;
+  const link = getPointedLink(host, event);
   if (link !== undefined) return { link };
   const bar = target.closest?.('.bar[data-id], .row[data-id]');
   return { task: (bar as HTMLElement | null)?.dataset['id'] };
@@ -104,6 +106,9 @@ function applyMarks(host: WarGanttChart, pointed: Pointed): number {
     const mark = marks.lines.get(`${from}>${to}`);
     for (const name of MARKS) line.classList.toggle(name, name === mark);
   }
+  const surface = getSurface(host);
+  surface.marks = { lines: marks.lines, isDimmed };
+  surface.paint?.();
   for (const bar of root.querySelectorAll<HTMLElement>('.bar[data-id]')) {
     const mark = marks.bars.get(bar.dataset['id']!);
     bar.classList.toggle('link-end', mark === 'link-end');
@@ -135,9 +140,12 @@ function createPointing(
     last = next;
     apply(next, event, isSame);
   };
-  const handle = (event: PointerEvent) =>
-    point(getPointed(event.composedPath()[0] as Element), event);
+  const handle = (event: PointerEvent) => point(getPointed(host, event), event);
   root.addEventListener('pointerover', handle as EventListener);
+  // A painted line has no element to enter: each move looks again.
+  root.addEventListener('pointermove', ((event: PointerEvent) => {
+    if (getSurface(host).hit) handle(event);
+  }) as EventListener);
   // A finger has no hover: a tap points, and stays until the next one.
   root.addEventListener('pointerdown', handle as EventListener);
   root.addEventListener('pointerout', ((event: PointerEvent) => {

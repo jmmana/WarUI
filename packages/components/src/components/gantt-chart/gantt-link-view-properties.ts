@@ -3,6 +3,7 @@ import type { PropertyDeclarations } from 'lit';
 import { GanttLinkProperties } from './gantt-link-properties.js';
 import type {
   WarGanttLink,
+  WarGanttLinkMetrics,
   WarGanttLinkUpdate,
   WarGanttViolation,
 } from './gantt-types.js';
@@ -23,6 +24,9 @@ export class GanttLinkViewProperties extends GanttLinkProperties {
     linkAvoidBars: { type: Boolean, attribute: 'link-avoid-bars' },
     linkSegmentSpacing: { type: Number, attribute: 'link-segment-spacing' },
     linkRoutingBudget: { type: Number, attribute: 'link-routing-budget' },
+    linkRenderer: { attribute: 'link-renderer' },
+    linkRenderBatchSize: { type: Number, attribute: 'link-render-batch-size' },
+    performanceMetrics: { attribute: false },
     onBeforeLinkUpdate: { attribute: false },
     onLinkUpdate: { attribute: false },
   };
@@ -69,4 +73,14 @@ export class GanttLinkViewProperties extends GanttLinkProperties {
    * drawn as without `linkAvoidBars`. 5000 without it.
    */
   declare linkRoutingBudget: number | undefined;
+  /**
+   * `canvas` paints the links on one canvas, for thousands of them; `linkClass`
+   * and `link.style` do not reach painted lines. `svg` without it.
+   */
+  declare linkRenderer: 'svg' | 'canvas' | undefined;
+  /** Painted links drawn in one frame; 2000 without it. */
+  declare linkRenderBatchSize: number | undefined;
+  /** How long each drawing of the links took, and how many it holds. */
+  declare performanceMetrics:
+    ((metrics: WarGanttLinkMetrics) => void) | undefined;
 }

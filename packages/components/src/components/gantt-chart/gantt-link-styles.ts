@@ -175,6 +175,14 @@ export const linkStyles = css`
   .link-editor p:empty {
     display: none;
   }
+  .links-canvas {
+    position: absolute;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .links-canvas.rtl {
+    scale: -1 1;
+  }
   .link-menu {
     position: absolute;
     z-index: 6;

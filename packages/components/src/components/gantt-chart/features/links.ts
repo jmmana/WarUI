@@ -11,6 +11,8 @@ import { getMarkedLinks } from '../gantt-link-issues.js';
 import { getCyclePath } from '../gantt-link-cycle.js';
 import { applyCollapsedMode, getShownRow } from '../gantt-link-collapse.js';
 import { createChannels } from '../gantt-link-avoid.js';
+import type { createCanvasLayer } from '../gantt-link-canvas.js';
+import { handleMetrics } from '../gantt-link-metrics.js';
 import { linkStyles } from '../gantt-link-styles.js';
 import { isAcross, renderLink, type ShownLink } from '../gantt-link-view.js';
 import { getLinkId } from '../gantt-link-id.js';
@@ -105,6 +107,24 @@ function getShownLinks(
   return applyCollapsedMode(view.host, shown);
 }
 
+type Layer = ReturnType<typeof createCanvasLayer>;
+
+const layers = new WeakMap<WarGanttChart, Layer>();
+
+/** The canvas renderer; its code is asked for the first time it is wanted. */
+function renderCanvas(
+  host: WarGanttChart,
+  ...args: Parameters<Layer>
+): unknown {
+  const layer = layers.get(host);
+  if (layer) return layer(...args);
+  void import('../gantt-link-canvas.js').then(({ createCanvasLayer }) => {
+    if (!layers.has(host)) layers.set(host, createCanvasLayer(host));
+    host.requestUpdate();
+  });
+  return nothing;
+}
+
 /** The lines of the links that cross the rows in view. */
 export function render(
   host: WarGanttChart,
@@ -118,6 +138,18 @@ export function render(
   const top = first * host.rowHeight;
   const height = (last - first) * host.rowHeight;
   const channels = createChannels();
+  const started = performance.now();
+  const shown = getShownLinks(view, first, last);
+  if (host.linkRenderer === 'canvas')
+    return renderCanvas(host, view, shown, channels, [first, last], started);
+  if (host.performanceMetrics)
+    void host.updateComplete.then(() =>
+      handleMetrics(host, {
+        renderMs: performance.now() - started,
+        drawn: shown.length,
+        total: host.dependencies.length,
+      }),
+    );
   return html`<svg
     class="links ${view.rtl ? 'rtl' : ''}"
     aria-hidden="true"
@@ -127,7 +159,7 @@ export function render(
     style="inset-inline-start:0;inset-block-start:${top}px"
   >
     ${repeat(
-      getShownLinks(view, first, last),
+      shown,
       (item) => getLinkId(view.host, item.link.dependency),
       (item) => renderLink(view, item, channels),
     )}

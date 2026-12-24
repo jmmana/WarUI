@@ -136,7 +136,11 @@ function renderWarning(
 }
 
 /** The line of a connector, round the bars when asked and possible. */
-function computeShape(view: GanttView, shown: ShownLink, channels: Channels) {
+export function computeShape(
+  view: GanttView,
+  shown: ShownLink,
+  channels: Channels,
+) {
   const { host } = view;
   const { link, from, to } = shown;
   const [a, b] = computeAnchors(view, shown);

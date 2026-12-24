@@ -7,7 +7,11 @@ import type { WarGanttChart } from './war-gantt-chart.js';
 
 const UNITS = { hour: 'h', day: 'd', week: 'w' };
 
-function formatText(host: WarGanttChart, link: WarGanttDependency): string {
+/** `Design → Build, FS +2d`, or your own words. */
+export function formatLinkText(
+  host: WarGanttChart,
+  link: WarGanttDependency,
+): string {
   const own = host.linkTooltip;
   if (typeof own === 'function') return own(formatLink(link));
   const { byId } = getData(host).model;
@@ -32,7 +36,7 @@ export function createLinkTip(host: WarGanttChart) {
         : host.dependencies.find((item) => getLinkId(host, item) === id);
     const frame = host.renderRoot.querySelector<HTMLElement>('.frame');
     if (!link || !frame || !event) return;
-    const text = formatText(host, link);
+    const text = formatLinkText(host, link);
     if (!text) return;
     box = host.ownerDocument.createElement('div');
     box.className = 'link-hover-tip';
