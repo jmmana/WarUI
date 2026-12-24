@@ -1,6 +1,6 @@
 import { type TemplateResult, nothing, html } from 'lit';
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
-import { type SelectionHost, normalizeMode, commitSelection, initialised, lastIndex, type Key, anchors, applySelection, isSelectable, exclusives, anchorKeyOf, batchSelection } from './selection-apply.js';
+import { type SelectionHost, normalizeMode, commitSelection, initialised, lastIndex, type Key, anchors, applySelection, isSelectable, exclusives, anchorKeyOf, batchSelection, type WarDataViewCheckboxContext } from './selection-apply.js';
 
 /** Runs when selectionMode changes: truncates or clears, one event at most. */
 export function reconcileSelectionMode(host: SelectionHost): boolean {
@@ -57,12 +57,34 @@ export function setAnchorKey(host: object, key: Key | undefined): void {
 }
 
 
-/** 'Select {title}', or 'Select item' for an item without a title. */
+/** 'Select {title}', or 'Select item', from the message system when it has them. */
 function getCheckboxLabel(host: SelectionHost, key: Key): string {
   const item = host.getItemByKey?.(key) as Record<string, unknown> | undefined;
   const field = (host as { fieldMap?: { title?: unknown } }).fieldMap?.title;
   const title = item?.[typeof field === 'string' ? field : 'title'];
-  return typeof title === 'string' || typeof title === 'number' ? `Select ${title}` : 'Select item';
+  const named = typeof title === 'string' || typeof title === 'number';
+  const code = named ? 'selection.itemNamed' : 'selection.item';
+  const text = dataViewFeatures.getMessage?.(host as never, code, named ? { title } : undefined);
+  // Without the isolation marks, so the name reads as the label does.
+  if (text && text !== code) return text.replace(/[\u2066-\u2069]/g, '');
+  return named ? `Select ${title}` : 'Select item';
+}
+
+
+/** What a checkbox of an item shows and does. */
+function getCheckboxContext(host: SelectionHost, key: Key, label: string): WarDataViewCheckboxContext {
+  const checked = host.selectedKeys.includes(key);
+  const selectable = isSelectable(host, key);
+  const item = host.getItemByKey?.(key);
+  return {
+    key,
+    item,
+    label,
+    checked,
+    disabled: !checked && (!selectable || !!dataViewFeatures.atLimit?.(host)),
+    reason: selectable ? undefined : host.selectionOptions?.nonSelectableReason?.(item, key),
+    toggle: (event = {}) => void applySelection(host, key, event, 'checkbox'),
+  };
 }
 
 
@@ -73,23 +95,28 @@ export function renderSelectionCheckbox(
   label = getCheckboxLabel(host, key),
 ): TemplateResult | typeof nothing {
   if (normalizeMode(host.selectionMode) !== 'checkbox') return nothing;
-  const blocked =
-    !host.selectedKeys.includes(key) && dataViewFeatures.atLimit?.(host);
+  const context = getCheckboxContext(host, key, label);
+  const custom = host.selectionOptions?.renderCheckbox;
+  const atLimit = context.disabled && !!dataViewFeatures.atLimit?.(host);
   const end = host.selectionOptions?.checkboxPosition === 'end';
   return html`<span role="gridcell" style=${end ? 'order:1;margin-inline-start:auto' : nothing}
-    ><input
-      type="checkbox"
-      ?disabled=${blocked}
-      aria-disabled=${blocked ? 'true' : 'false'}
-      aria-describedby=${blocked ? 'war-limit-message' : ''}
-      part="selection-checkbox"
-      aria-label=${label}
-      .checked=${host.selectedKeys.includes(key)}
-      @click=${(event: MouseEvent) => {
-        event.stopPropagation();
-        applySelection(host, key, event, 'checkbox');
-      }}
-  /></span>`;
+    >${custom
+      ? custom(context)
+      : html`<input
+          type="checkbox"
+          ?disabled=${context.disabled}
+          aria-disabled=${context.disabled ? 'true' : 'false'}
+          aria-describedby=${atLimit ? 'war-limit-message' : ''}
+          title=${context.reason ?? nothing}
+          part="selection-checkbox"
+          aria-label=${label}
+          .checked=${context.checked}
+          @click=${(event: MouseEvent) => {
+            event.stopPropagation();
+            context.toggle(event);
+          }}
+        />`}</span
+  >`;
 }
 
 
@@ -124,6 +151,11 @@ export function toggleSelectAll(host: SelectionHost): boolean {
     state === 'all' ||
     (state === 'mixed' &&
       host.selectionOptions?.indeterminateClickBehavior === 'clear');
+  if (host.selectionOptions?.selectAllScope === 'dataset') {
+    if (clear) return clearSelection(host);
+    selectEntireDataset(host);
+    return true;
+  }
   exclusives.delete(host);
   if (clear)
     return commitSelection(
@@ -208,10 +240,16 @@ export function renderSelectAllBanner(
   host: SelectionHost,
 ): TemplateResult | typeof nothing {
   const total = host.selectionOptions?.totalCount;
+  if (host.selectionOptions?.selectAllScope === 'page') return nothing;
   if (!total || exclusives.has(host) || selectAllState(host) !== 'all')
     return nothing;
   const shown = host.visibleKeys().length;
   if (total <= shown) return nothing;
+  const custom = host.selectionOptions?.renderSelectAllBanner;
+  if (custom)
+    return html`<div role="status" part="select-all-banner">
+      ${custom({ shown, total, selectAll: () => selectEntireDataset(host) })}
+    </div>`;
   return html`<div role="status" part="select-all-banner">
     All ${shown.toLocaleString('en-US')} items on this page are selected.
     <button type="button" @click=${() => selectEntireDataset(host)}>

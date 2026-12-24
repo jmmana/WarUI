@@ -15,13 +15,14 @@ export default dataviewExample({
     choice('layout', 'Layout', 'list', ['list', 'grid']),
   ],
   attributes: (values) => [['layout', String(values.layout)]],
-  setup(element, values) {
+  setup(element, values, log) {
     element.fieldMap = { title: 'name' };
     element.keyField = 'id';
     element.selectionMode = 'multiple';
     element.selectionOptions = {
       selectionFollowsFocus: values.selectionFollowsFocus === 'on',
       wrapNavigation: values.wrapNavigation === 'on',
+      onFocusChange: (key) => log(`Focused: ${String(key)}`),
     };
     element.data = Array.from({ length: 50 }, (_, id) => ({
       id,

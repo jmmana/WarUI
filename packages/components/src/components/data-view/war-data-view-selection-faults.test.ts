@@ -81,3 +81,35 @@ describe('DATA-A07 development hints on a controlled selection', () => {
     element.remove();
   });
 });
+
+describe('DATA-A07 selection work after each render', () => {
+  const list = (options: Record<string, unknown>) =>
+    mount({ selectionMode: 'checkbox', selectionOptions: options });
+
+  it('DATA-A07-F07 keeps the whole-dataset selection when an equal filter arrives again', async () => {
+    const element = await list({ totalCount: 500 });
+    element.filter = () => true;
+    await element.updateComplete;
+    element.selectEntireDataset();
+    await element.updateComplete;
+    element.filter = () => true;
+    await element.updateComplete;
+    await element.updateComplete;
+    expect(element.getSelectionModel()).toMatchObject({ mode: 'exclude', count: 500 });
+    element.filter = (item) => (item as { id: number }).id < 3;
+    await element.updateComplete;
+    await element.updateComplete;
+    expect(element.getSelectionModel()).toMatchObject({ mode: 'include', count: 0 });
+  });
+
+  it('DATA-A07-F08 walks no selected key when development mode is off', async () => {
+    const seen = vi.fn((_: unknown, key: unknown) => key !== 9);
+    const element = await list({ controlled: true, isItemSelectable: seen });
+    element.filter = (item) => (item as { id: number }).id !== 2;
+    await element.updateComplete;
+    element.selectedKeys = [2];
+    await element.updateComplete;
+    await element.updateComplete;
+    expect(seen.mock.calls.filter(([, key]) => key === 2)).toHaveLength(0);
+  });
+});

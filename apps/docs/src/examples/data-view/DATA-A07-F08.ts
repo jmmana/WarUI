@@ -6,9 +6,15 @@ export default dataviewExample({
   title: 'Controlled vs uncontrolled selection',
   expected:
     'In controlled mode the selection only changes when selectedKeys changes. Uncontrolled mode applies defaultSelectedKeys and manages itself.',
-  controls: [choice('controlled', 'Controlled', 'off', ['on', 'off'])],
+  controls: [
+    choice('controlled', 'Controlled', 'off', ['on', 'off']),
+    choice('controlledRejectOddKeys', 'Parent rejects odd keys', 'off', [
+      'on',
+      'off',
+    ]),
+  ],
   attributes: () => [['layout', 'list']],
-  setup(element, values) {
+  setup(element, values, log, button) {
     element.fieldMap = { title: 'name' };
     element.keyField = 'id';
     element.selectionMode = 'multiple';
@@ -19,8 +25,20 @@ export default dataviewExample({
       nonSelectableReason: () => 'Archived items cannot be selected',
     };
     element.onSelectionChange = (change) => {
-      if (values.controlled === 'on') element.selectedKeys = change.keys;
+      if (values.controlled !== 'on') return;
+      const rejected =
+        values.controlledRejectOddKeys === 'on' &&
+        change.added.some((key) => Number(key) % 2 === 1);
+      if (!rejected) element.selectedKeys = change.keys;
     };
+    const edit = (keys: (string | number)[]): void => {
+      element.selectedKeys = keys;
+      log(JSON.stringify(keys));
+    };
+    button('Add key 5', () => edit([...new Set([...element.selectedKeys, 5])]));
+    button('Remove key 5', () =>
+      edit(element.selectedKeys.filter((key) => key !== 5)),
+    );
     element.data = Array.from({ length: 10 }, (_, id) => ({
       id,
       name: `Item ${id + 1}`,

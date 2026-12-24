@@ -1,4 +1,5 @@
 import { dataViewFeatures } from './features.js';
+import { getRangeOrder } from './get-range-order.js';
 
 export type Key = string | number;
 
@@ -15,8 +16,23 @@ export interface WarDataViewSelectionOptions {
   clickSelectsInCheckboxMode?: boolean;
   /** Keys selected on first render of an uncontrolled view. */
   defaultSelectedKeys?: Key[];
-  /** The application owns selectedKeys: gestures only request changes. */
+  /**
+   * The application owns selectedKeys: gestures only request changes. Without
+   * it, selectedKeys is written by the view too, as in 2.0.0.
+   */
   controlled?: boolean;
+  /** Order a Shift range follows: as drawn (default) or as in `data`. */
+  rangeOrder?: 'visual' | 'data';
+  /** What the header checkbox selects. 'prompt' (default) offers the rest in a banner. */
+  selectAllScope?: 'page' | 'dataset' | 'prompt';
+  /** Your own banner offering the whole dataset. */
+  renderSelectAllBanner?: (context: { shown: number; total: number; selectAll(): void }) => unknown;
+  /** Your own item checkbox. */
+  renderCheckbox?: (context: WarDataViewCheckboxContext) => unknown;
+  /** Whether arrow keys stop on disabled items (default) or pass over them. */
+  disabledBehavior?: 'focusable' | 'skip-focus';
+  /** false emits a change for every step of a lasso drag, not one on release. */
+  batchSelectionEvents?: boolean;
   isItemDisabled?: (item: unknown, key: Key) => boolean;
   nonSelectableReason?: (item: unknown, key: Key) => string | undefined;
   isItemSelectable?: (item: unknown, key: Key) => boolean;
@@ -34,6 +50,16 @@ export interface WarDataViewSelectionOptions {
   };
 }
 
+export interface WarDataViewCheckboxContext {
+  key: Key;
+  item: unknown;
+  label: string;
+  checked: boolean;
+  disabled: boolean;
+  /** Why the item cannot be selected, when `nonSelectableReason` says. */
+  reason: string | undefined;
+  toggle(event?: ModifierState): void;
+}
 
 export interface ModifierState {
   ctrlKey?: boolean;
@@ -202,7 +228,7 @@ function applySingle(host: SelectionHost, key: Key, source: WarDataViewSelection
 
 /** Shift-range selection from the anchor to the key. */
 function applyRange(host: SelectionHost, key: Key, source: WarDataViewSelectionSource, keepBase: boolean): boolean {
-  const range = rangeKeys(host.visibleKeys(), anchors.get(host)!, key).filter(
+  const range = rangeKeys(getRangeOrder(host, anchors.get(host)!, key), anchors.get(host)!, key).filter(
     (entry) => isSelectable(host, entry),
   );
   const base = keepBase ? host.selectedKeys : [];

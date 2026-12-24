@@ -7,22 +7,24 @@ export default dataviewExample({
   expected:
     'The header checkbox shows none, mixed or all for the current page and never touches other pages.',
   controls: [
+    choice('showSelectAll', 'Select all', 'on', ['on', 'off']),
     choice('click', 'Indeterminate click', 'select', ['select', 'clear']),
   ],
   attributes: () => [['layout', 'list']],
   setup(element, values) {
     element.fieldMap = { title: 'name' };
     element.keyField = 'id';
-    element.paging = { pageSize: 10 };
-    element.selectionMode = 'multiple';
+    element.paging = { pageSize: 20 };
+    element.selectionMode = 'checkbox';
     element.selectionOptions = {
       indeterminateClickBehavior: values.click as 'select' | 'clear',
-      totalCount: 12480,
+      showSelectAll: values.showSelectAll === 'on',
+      selectAllScope: 'page',
     };
-    element.data = Array.from({ length: 100 }, (_, id) => ({
+    element.data = Array.from({ length: 200 }, (_, id) => ({
       id,
       name: `Order ${id + 1}`,
     }));
-    queueMicrotask(() => element.toggleSelectAll());
+    queueMicrotask(() => element.selectKeys([0, 1, 2]));
   },
 });

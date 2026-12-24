@@ -84,6 +84,32 @@ function bulkSummary(summary: string, failed: unknown): TemplateResult {
   >`;
 }
 
+/** The app's own bar, with the confirm, progress and result of an action after it. */
+function renderCustomBulkBar(host: BulkHost, count: number): TemplateResult {
+  const options = host.selectionOptions!;
+  const state = stateOf(host);
+  const context = {
+    count,
+    keys: [...host.selectedKeys],
+    actions: options.bulkActions ?? [],
+    run: (id: string) => void runBulkAction(host, id),
+    clear: () => void clearSelection(host as never),
+  };
+  return html`<div
+    role="toolbar"
+    part="bulk-bar"
+    data-position=${options.bulkBarPosition ?? 'top'}
+    aria-label=${`Bulk actions for ${count} selected items`}
+    @keydown=${barKeys}
+  >
+    ${options.renderBulkBar!(context)}
+    ${state.pending ? bulkConfirm(host, state.pending, count) : nothing}
+    ${state.running ? bulkProgress(state.progress) : nothing}
+    ${state.summary ? bulkSummary(state.summary, state.failed) : nothing}
+    ${state.undo ? applyRenderBulkBarOfRenderBulkBarExtraPart(host) : nothing}
+  </div>`;
+}
+
 /** The contextual bulk bar; hidden when nothing is selected. */
 export function renderBulkBar(host: BulkHost): TemplateResult | typeof nothing {
   const options = host.selectionOptions;
@@ -94,6 +120,7 @@ export function renderBulkBar(host: BulkHost): TemplateResult | typeof nothing {
   const { limit, button } = computeLimitOfRenderBulkBarEarly(options, host);
   const direct = options.bulkActions.slice(0, limit);
   const more = options.bulkActions.slice(limit);
+  if (options.renderBulkBar && count) return renderCustomBulkBar(host, count);
   return html`<div
     role="toolbar"
     part="bulk-bar"

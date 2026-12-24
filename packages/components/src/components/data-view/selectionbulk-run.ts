@@ -28,6 +28,14 @@ export interface WarDataViewBulkContext {
 declare module './selection.js' {
   interface WarDataViewSelectionOptions {
     bulkActions?: WarDataViewBulkAction[];
+    /** Your own bar in place of the built-in one. */
+    renderBulkBar?: (context: {
+      count: number;
+      keys: Key[];
+      actions: WarDataViewBulkAction[];
+      run(id: string): void;
+      clear(): void;
+    }) => unknown;
     bulkBarPosition?: 'top' | 'bottom-floating' | 'replace-header';
     overflowAfter?: number;
     confirmDestructive?: boolean;

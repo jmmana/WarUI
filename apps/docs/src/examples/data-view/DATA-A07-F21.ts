@@ -1,3 +1,4 @@
+import type { WarDataView } from '@warlockcode/warui';
 import { dataviewExample } from '../../lib/data-view-example.js';
 import { choice } from '../../lib/element-example.js';
 
@@ -15,20 +16,33 @@ export default dataviewExample({
     choice('compressKeys', 'Compress keys', 'on', ['on', 'off']),
   ],
   attributes: () => [['layout', 'list']],
-  setup(element, values, log) {
-    element.fieldMap = { title: 'name' };
-    element.keyField = 'id';
-    element.selectionMode = 'multiple';
-    element.selectionOptions = {
-      selectionPersistence: values.selectionPersistence as 'off',
-      persistenceKey: 'demo-selection',
-      compressKeys: values.compressKeys === 'on',
-      onSelectionRestored: (result) =>
-        log(`${result.restored} restored, ${result.missing} missing`),
+  setup(element, values, log, button) {
+    const configure = (element: WarDataView): void => {
+      element.fieldMap = { title: 'name' };
+      element.keyField = 'id';
+      element.selectionMode = 'multiple';
+      element.selectionOptions = {
+        selectionPersistence: values.selectionPersistence as 'off',
+        persistenceKey: 'demo-selection',
+        compressKeys: values.compressKeys === 'on',
+        onSelectionRestored: (result) =>
+          log(`${result.restored} restored, ${result.missing} missing`),
+      };
+      element.data = Array.from({ length: 500 }, (_, id) => ({
+        id,
+        name: `Item ${id + 1}`,
+      }));
     };
-    element.data = Array.from({ length: 500 }, (_, id) => ({
-      id,
-      name: `Item ${id + 1}`,
-    }));
+    configure(element);
+    let current = element;
+    button('Simulate reload', () => {
+      const next = current.ownerDocument.createElement(
+        'war-data-view',
+      ) as unknown as WarDataView;
+      next.setAttribute('layout', 'list');
+      configure(next);
+      current.replaceWith(next);
+      current = next;
+    });
   },
 });

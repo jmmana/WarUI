@@ -82,6 +82,26 @@ export function handleRowFocus(host: KeysHost, key: Key): void {
     applySelection(host, key, {}, 'keyboard');
 }
 
+/** Arrows, Home and End over enabled items only; true when consumed. */
+function handleSkipKeydown(host: KeysHost, event: KeyboardEvent, at: number): boolean {
+  if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return false;
+  const order = host.visibleKeys();
+  const edge = event.key === 'Home' ? 1 : event.key === 'End' ? -1 : 0;
+  const step = edge || getStep(host, event.key).step;
+  if (!step) return false;
+  const options = host.selectionOptions!;
+  const item = (key: Key) => (host as { getItemByKey?(key: Key): unknown }).getItemByKey?.(key);
+  let next = edge ? (edge > 0 ? 0 : order.length - 1) : at + step;
+  while (order[next] !== undefined && options.isItemDisabled?.(item(order[next]!), order[next]!))
+    next += step;
+  event.preventDefault();
+  if (order[next] !== undefined) {
+    keyboardMoves.add(host);
+    focusRow(host, order[next]!);
+  }
+  return true;
+}
+
 /** How far an arrow key moves; a grid moves to the item below or above. */
 function getStep(host: KeysHost, key: string): { step: number; columns: number } {
   const layout = host.layout ?? '';
@@ -104,6 +124,8 @@ function handleNavigationKeydown(
   const options = getSelectionOptions(host)!;
   const order = host.visibleKeys();
   const at = order.indexOf(key);
+  if (options.disabledBehavior === 'skip-focus' && handleSkipKeydown(host, event, at))
+    return true;
   const { step, columns } = getStep(host, event.key);
   if (!step) return pageJump(host, event, order, at);
   const wrapped =

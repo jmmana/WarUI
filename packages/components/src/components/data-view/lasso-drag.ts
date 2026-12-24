@@ -65,6 +65,11 @@ export class LassoDrag {
     window[method]('selectstart', handleSelectStart, true);
   }
 
+  /** True when the app asked for a change per step, not one on release. */
+  private get isLive(): boolean {
+    return this.host.selectionOptions?.batchSelectionEvents === false;
+  }
+
   private update(): void {
     this.isDirty = false;
     if (!this.box) return;
@@ -83,7 +88,9 @@ export class LassoDrag {
       keys.length === this.keys.length &&
       keys.every((key, index) => key === this.keys[index]);
     this.keys = keys;
-    if (!isSame && !this.isControlled) this.host.selectedKeys = keys;
+    if (isSame) return;
+    if (this.isLive) commitSelection(this.host, keys, 'pointer', 'lasso');
+    else if (!this.isControlled) this.host.selectedKeys = keys;
   }
 
   /** One frame: scroll at the edges, then at most one update however often the pointer moved. */
@@ -134,15 +141,14 @@ export class LassoDrag {
     this.toggleListeners('removeEventListener');
     cancelAnimationFrame(this.frame);
     if (!isCancelled && this.isDirty) this.update();
-    if (!this.isControlled) this.host.selectedKeys = this.base;
+    // Without batching every step is already committed, so it stays in place.
+    if (!this.isControlled && !this.isLive) this.host.selectedKeys = this.base;
     if (!this.box) return;
     this.box.remove();
     this.box = undefined;
     const keys = isCancelled ? this.base : this.keys;
-    if (!isCancelled) {
-      commitSelection(this.host, keys, 'pointer', 'lasso');
-      emitLassoCount(this.host, keys.length);
-    }
+    if (!isCancelled || this.isLive) commitSelection(this.host, keys, 'pointer', 'lasso');
+    if (!isCancelled) emitLassoCount(this.host, keys.length);
     const detail = { keys, cancelled: isCancelled };
     this.host.onLassoEnd?.(detail);
     this.host.emit('lasso-end', detail);

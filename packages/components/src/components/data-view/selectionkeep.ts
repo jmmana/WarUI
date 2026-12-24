@@ -1,6 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { registerDataViewFeatures, dataViewFeatures } from './features.js';
-import { devWarn } from '../../base/dev-warn.js';
+import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import {
   clearSelection,
   commitSelection,
@@ -63,18 +63,36 @@ export function pruneSelection(host: KeepHost, reason = 'filter'): Key[] {
 
 const base = dataViewFeatures.syncSelection;
 
-const filters = new WeakMap<object, unknown[]>();
+const filters = new WeakMap<object, { filter?: Predicate; query: string }>();
+
+type Predicate = (item: unknown) => boolean;
+
+/** True when both filters let the same items of `data` through. */
+function isSameFilter(data: unknown, before?: Predicate, after?: Predicate): boolean {
+  if (before === after) return true;
+  return (Array.isArray(data) ? data : []).every(
+    (item) => (before?.(item) ?? true) === (after?.(item) ?? true),
+  );
+}
 
 /**
  * 'All matching' stands for the query it was made on: a new filter or search
- * resets an exclude-mode selection to an empty one.
+ * resets an exclude-mode selection to an empty one. Filters are compared by
+ * what they keep, so an equal function passed again changes nothing.
  */
 function handleDatasetFilter(host: KeepHost): void {
-  const { filter, searchText } = host as { filter?: unknown; searchText?: string };
+  const { data, filter, searchText, filterExpression, facetState } = host as {
+    data?: unknown;
+    filter?: Predicate;
+    searchText?: string;
+    filterExpression?: unknown;
+    facetState?: unknown;
+  };
+  const query = JSON.stringify([searchText, filterExpression, facetState]);
   const before = filters.get(host);
-  filters.set(host, [filter, searchText]);
-  if (!before || (before[0] === filter && before[1] === searchText)) return;
-  if (getSelectionModel(host as never).mode === 'exclude')
+  filters.set(host, { filter, query });
+  if (!before || getSelectionModel(host as never).mode !== 'exclude') return;
+  if (before.query !== query || !isSameFilter(data, before.filter, filter))
     clearSelection(host as never);
 }
 
@@ -83,6 +101,8 @@ const warned = new WeakMap<object, string>();
 
 /** Development hints about a selection that the application owns. */
 function handleControlledHints(host: KeepHost): void {
+  // Production does no work here: the walk is only for the console.
+  if (!isDevMode()) return;
   const controlled = !!host.selectionOptions?.controlled;
   if (controlled && controlledBefore.get(host) === false)
     devWarn('war-data-view', 'selection changed from uncontrolled to controlled.');
@@ -134,7 +154,7 @@ function renderSelectAllBox(
   host: KeepHost,
   options: WarDataViewSelectionOptions,
 ): TemplateResult | typeof nothing {
-  if (host.selectionMode !== 'checkbox') return nothing;
+  if (!(options.showSelectAll ?? host.selectionMode === 'checkbox')) return nothing;
   return html`<input
     type="checkbox"
     part="select-all-checkbox"
@@ -173,6 +193,7 @@ export function renderSelectionBar(
   const content = html`${renderOverlayStyle(host, options)}${all}${notice}${limit}${chip}${bulk}${banner}`;
   const hasLine =
     host.selectionMode === 'checkbox' ||
+    !!options.showSelectAll ||
     options.showHiddenSelectionNotice !== false ||
     !!options.bulkActions?.length;
   // The line is there before the first selection, so selecting moves no row.
