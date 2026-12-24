@@ -4,6 +4,7 @@ import type { ExportTable } from './exportdata-csv.js';
 import { formatJsonText } from './exportjsontext.js';
 import { getSheetDate, getWallTime } from './exportxlsx-dates.js';
 import { getCellLength } from './exportxlsx-widths.js';
+import { createMappedSteps, STEP_ROWS, type WarDataViewSteps } from './exportsteps.js';
 import type { WarDataViewOutlineRow } from './exportxlsx-outline.js';
 
 /** Escapes text for XML and drops the characters XML cannot hold. */
@@ -91,17 +92,14 @@ function formatCellXml(sheet: Sheet, value: unknown, ref: string, style: number,
 }
 
 /** `<cols>`, each as wide as the longest text its cells show, up to 60. */
-function formatWidths(table: ExportTable, rows: WarDataViewOutlineRow[]): string {
-  const widths = table.headers.map((header, i) => {
-    const code = table.columns[i]?.excelFormat;
-    const zone = table.timeZones?.[i];
-    const most = rows.reduce(
-      (length, row) => Math.max(length, getCellLength(row.cells[i], code, zone)),
-      String(header).length,
-    );
-    return Math.min(60, most + 2);
-  });
-  return `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>`;
+function* formatWidths(table: ExportTable, rows: WarDataViewOutlineRow[]): WarDataViewSteps<string> {
+  const widths = table.headers.map((header) => String(header).length);
+  for (let r = 0; r < rows.length; r++) {
+    for (let i = 0; i < widths.length; i++)
+      widths[i] = Math.max(widths[i]!, getCellLength(rows[r]!.cells[i], table.columns[i]?.excelFormat, table.timeZones?.[i]));
+    if (r % STEP_ROWS === STEP_ROWS - 1) yield;
+  }
+  return `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${Math.min(60, w + 2)}" customWidth="1"/>`).join('')}</cols>`;
 }
 
 /** The deepest outline level, which spreadsheets need to show the fold buttons. */
@@ -110,13 +108,13 @@ function formatOutlineDepth(rows: WarDataViewOutlineRow[]): string {
   return depth ? `<sheetFormatPr defaultRowHeight="15" outlineLevelRow="${depth}"/>` : '';
 }
 
-/** The worksheet: the header row, then the rows with their outline levels. */
-export function formatSheet(
+/** The worksheet in pieces: the header row, then the rows with their outline levels. */
+export function* formatSheet(
   table: ExportTable,
   rows: WarDataViewOutlineRow[],
   formats: string[],
   warnings: string[],
-): string {
+): WarDataViewSteps<string[]> {
   const options = table.options.xlsxOptions ?? {};
   const sheet: Sheet = { isEscaping: options.escapeFormulas !== false, warnings };
   const styles = table.columns.map(({ excelFormat }) => (excelFormat ? formats.indexOf(excelFormat) + OWN : 0));
@@ -127,14 +125,19 @@ export function formatSheet(
       )
       .join('')}</row>`;
   const isOutlined = rows.some((row) => row.isGroup);
-  return (
+  const widths = options.autoWidth ? yield* formatWidths(table, rows) : '';
+  const head =
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">` +
     (isOutlined ? `<sheetPr><outlinePr summaryBelow="0"/></sheetPr>` : '') +
     (options.freezeHeader
       ? `<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`
       : '') +
     formatOutlineDepth(rows) +
-    (options.autoWidth ? formatWidths(table, rows) : '') +
-    `<sheetData>${rowXml({ cells: table.headers, level: 0 }, 1, true)}${rows.map((row, i) => rowXml(row, i + 2)).join('')}</sheetData></worksheet>`
-  );
+    widths +
+    `<sheetData>${rowXml({ cells: table.headers, level: 0 }, 1, true)}`;
+  const body = yield* createMappedSteps(rows, (row, i) => rowXml(row, i + 2));
+  const pieces = [head];
+  for (let start = 0; start < body.length; start += STEP_ROWS) pieces.push(body.slice(start, start + STEP_ROWS).join(''));
+  pieces.push('</sheetData></worksheet>');
+  return pieces;
 }
