@@ -6,6 +6,7 @@ import { Window } from 'happy-dom';
 const window = new Window();
 const NAMES = [
   'document',
+  'Document',
   'customElements',
   'navigator',
   'location',
