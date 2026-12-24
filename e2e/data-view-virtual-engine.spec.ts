@@ -262,3 +262,173 @@ for (const bundler of BUNDLERS)
       expect((await drawn(page)).focused).toBe(String(below));
       expect(errors).toEqual([]);
     });
+
+const scrollAway = async (page: Page, top: number) => {
+  await page.evaluate((top) => ((window as any).view.scrollTop = top), top);
+  await expect
+    .poll(async () => Math.abs((await read(page)).range!.start - top / 40))
+    .toBeLessThan(60);
+  await read(page);
+};
+/** What has the focus inside the view, with its text selection. */
+const holder = (page: Page) =>
+  page.evaluate(() => {
+    const view = (window as any).view;
+    const active = view.shadowRoot.activeElement as HTMLInputElement | null;
+    return {
+      name: active?.id || active?.getAttribute('part'),
+      row: active?.closest('[data-war-row]')?.getAttribute('data-key'),
+      selection: [active?.selectionStart, active?.selectionEnd],
+    };
+  });
+
+for (const bundler of BUNDLERS) {
+  test(`a control inside the far row keeps the focus and its selection (${bundler})`, async ({
+    page,
+  }) => {
+    await mount(
+      page,
+      await loadApp(bundler, 'virtual-engine'),
+      'fast',
+      '{ enabled: true, itemHeight: 40 }',
+    );
+    await page.waitForLoadState('networkidle');
+    await read(page);
+    await page.evaluate(() => {
+      const row = (window as any).view.shadowRoot.querySelector(
+        "[data-war-row][data-key='1']",
+      );
+      const button = document.createElement('button');
+      button.id = 'act';
+      const input = document.createElement('input');
+      input.id = 'field';
+      input.value = 'abcdef';
+      row.append(button, input);
+    });
+    for (const id of ['act', 'field']) {
+      await scrollAway(page, 0);
+      await page.evaluate((id) => {
+        const element = (window as any).view.shadowRoot.getElementById(
+          id,
+        ) as HTMLInputElement;
+        element.focus();
+        if (id === 'field') element.setSelectionRange(2, 4);
+      }, id);
+      const before = await holder(page);
+      expect(before).toMatchObject({ name: id, row: '1' });
+      for (const top of [50_000, 0, 50_000, 0]) {
+        await scrollAway(page, top);
+        expect(await holder(page)).toEqual(before);
+      }
+    }
+  });
+
+  test(`an inline editor in the far row stays open with its text (${bundler})`, async ({
+    page,
+  }) => {
+    await mount(
+      page,
+      await loadApp(bundler, 'virtual-engine'),
+      'fast',
+      '{ enabled: true, itemHeight: 40 }',
+    );
+    await page.waitForLoadState('networkidle');
+    await page.evaluate(() => {
+      const view = (window as any).view;
+      for (const name of ['edit-commit', 'edit-cancel', 'item-edited'])
+        view.addEventListener(`war-${name}`, () =>
+          (window as any).log.push(name),
+        );
+      Object.assign(view, {
+        layout: 'table',
+        rowColumns: [{ field: 'name' }],
+        editing: { editableFields: ['name'] },
+      });
+    });
+    await read(page);
+    await expect
+      .poll(() =>
+        page.evaluate(() => (window as any).view.beginEdit(1, 'name')),
+      )
+      .toBe(true);
+    const input = page.locator('war-data-view [part="editor-input"]');
+    await expect(input).toBeFocused();
+    await input.fill('typed text');
+    await input.evaluate((element: HTMLInputElement) =>
+      element.setSelectionRange(3, 5),
+    );
+    const before = await holder(page);
+    for (const top of [50_000, 0]) {
+      await scrollAway(page, top);
+      await expect(input).toHaveValue('typed text');
+      expect(await holder(page)).toEqual(before);
+    }
+    expect(
+      await page.evaluate(() =>
+        ((window as any).log as string[]).filter((name) => name !== 'range'),
+      ),
+    ).toEqual([]);
+    expect(await page.evaluate(() => (window as any).view.data[1].name)).toBe(
+      'R 1',
+    );
+  });
+}
+
+for (const bundler of BUNDLERS) {
+  test(`an editor below the run stays open when the list moves its row (${bundler})`, async ({
+    page,
+  }) => {
+    await mount(
+      page,
+      await loadApp(bundler, 'virtual-engine'),
+      'fast',
+      '{ enabled: true, itemHeight: 40 }',
+    );
+    await page.waitForLoadState('networkidle');
+    await page.evaluate(() => {
+      const view = (window as any).view;
+      for (const name of ['edit-commit', 'edit-cancel'])
+        view.addEventListener(`war-${name}`, () =>
+          (window as any).log.push(name),
+        );
+      Object.assign(view, {
+        layout: 'table',
+        rowColumns: [{ field: 'name' }],
+        editing: { editableFields: ['name'] },
+      });
+    });
+    await read(page);
+    await scrollAway(page, 50_000);
+    const key = await page.evaluate(() => {
+      const rows = (window as any).view.shadowRoot.querySelectorAll(
+        '[data-war-row]',
+      );
+      return Number(rows[rows.length - 3].getAttribute('data-key'));
+    });
+    await expect
+      .poll(() =>
+        page.evaluate(
+          (key) => (window as any).view.beginEdit(key, 'name'),
+          key,
+        ),
+      )
+      .toBe(true);
+    const input = page.locator('war-data-view [part="editor-input"]');
+    await expect(input).toBeFocused();
+    await input.fill('typed text');
+    await input.evaluate((element: HTMLInputElement) =>
+      element.setSelectionRange(3, 5),
+    );
+    const before = await holder(page);
+    for (const top of [0, 50_000, 0]) {
+      await scrollAway(page, top);
+      await expect(input).toHaveValue('typed text');
+      expect(await holder(page)).toEqual(before);
+    }
+    expect(
+      await page.evaluate(() =>
+        ((window as any).log as string[]).filter((name) => name !== 'range'),
+      ),
+    ).toEqual([]);
+  });
+}

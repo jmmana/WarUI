@@ -2,7 +2,12 @@
  * A focused row that was scrolled far away is drawn on its own, outside the visible run: the
  * list then has one row more, not every row in between, and keeps the focus and the reading order.
  */
+import { dataViewFeatures } from './features.js';
 import type { WarDataViewEngineWindow } from './virtualengine-navigation.js';
+
+/** Views whose focused row is being redrawn: a blur now is the list's, not the user's. */
+const moving = new WeakSet<HTMLElement>();
+dataViewFeatures.isMovingRow = (host: HTMLElement): boolean => moving.has(host);
 
 interface FarHost extends HTMLElement {
   readonly shadowRoot: ShadowRoot | null;
@@ -20,24 +25,49 @@ const getRow = (host: FarHost, key: string): HTMLElement | null | undefined =>
     `[data-war-row][data-key="${CSS.escape(key)}"]`,
   );
 
-/** Gives the focus back to its row when the list moved that row to redraw around it. */
-function syncFocus(host: FarHost, key: string): void {
+/** What holds the focus before a drawing, with the text selection of a field. */
+interface Held {
+  element: HTMLElement;
+  selection?: [number, number];
+}
+
+function getHeld(host: FarHost): Held | undefined {
+  const element = host.shadowRoot?.activeElement as
+    HTMLInputElement | null | undefined;
+  if (!element) return undefined;
+  const { selectionStart: start, selectionEnd: end } = element;
+  return typeof start === 'number' && typeof end === 'number'
+    ? { element, selection: [start, end] }
+    : { element };
+}
+
+/**
+ * Gives the focus back when the list moved the row that had it: to the same control,
+ * or to the row when that control is gone.
+ */
+function syncFocus(host: FarHost, key: string, held: Held): void {
   if (
-    getFocusedKey(host) !== undefined ||
+    host.shadowRoot?.activeElement ||
     document.activeElement !== document.body
   )
     return;
-  getRow(host, key)?.focus({ preventScroll: true });
+  const { element, selection } = held;
+  const target = element.isConnected ? element : getRow(host, key);
+  target?.focus({ preventScroll: true });
+  if (target === element && selection)
+    (element as HTMLInputElement).setSelectionRange(...selection);
 }
 
 /** After the drawing: the space between the far row and the run, and the focus where it was. */
 function syncFarRows(
   host: FarHost,
-  focused: string | undefined,
+  focused: { key: string; held: Held } | undefined,
   after: string | undefined,
   gap: number,
 ): void {
+  if (focused) moving.add(host);
   void host.updateComplete?.then(() => {
+    moving.delete(host);
     for (const row of host.shadowRoot?.querySelectorAll<HTMLElement>(
       '[data-war-gap]',
     ) ?? []) {
@@ -47,7 +77,7 @@ function syncFarRows(
     const row = after === undefined ? undefined : getRow(host, after);
     row?.setAttribute('data-war-gap', '');
     if (row) row.style.marginBlockStart = `${gap}px`;
-    if (focused !== undefined) syncFocus(host, focused);
+    if (focused) syncFocus(host, focused.key, focused.held);
   });
 }
 
@@ -59,6 +89,8 @@ export function createFarWindow(
   offsetOf: (index: number) => number,
 ): WarDataViewEngineWindow {
   const key = getFocusedKey(host);
+  const held = getHeld(host);
+  const focused = key === undefined || !held ? undefined : { key, held };
   const { start, end } = window;
   // The browser would anchor on the focused row and scroll back as the rows around it change.
   host.style.overflowAnchor = 'none';
@@ -73,7 +105,7 @@ export function createFarWindow(
     const run = flat.slice(start, end);
     if (far < 0 || (far >= start && far < end)) {
       far = -1;
-      syncFarRows(host, key, undefined, 0);
+      syncFarRows(host, focused, undefined, 0);
       return run;
     }
     const row = flat[far]!;
@@ -81,14 +113,14 @@ export function createFarWindow(
       window.before = offsetOf(far);
       syncFarRows(
         host,
-        key,
+        focused,
         String(run[0]?.[0]),
         offsetOf(start) - offsetOf(far + 1),
       );
       return [row, ...run];
     }
     window.after = Math.max(0, offsetOf(count) - offsetOf(far + 1));
-    syncFarRows(host, key, String(row[0]), offsetOf(far) - offsetOf(end));
+    syncFarRows(host, focused, String(row[0]), offsetOf(far) - offsetOf(end));
     return [...run, row];
   };
   window.indexAt = (at) => {
