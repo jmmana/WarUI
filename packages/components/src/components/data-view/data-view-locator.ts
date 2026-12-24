@@ -13,7 +13,9 @@ import type { WarDataView } from './war-data-view.js';
 /** The part of a Playwright `Locator` the page object uses. */
 export interface DataViewRootLocator<TLocator> {
   locator(selector: string): TLocator;
-  evaluate<TArgument>(run: (element: unknown, argument: TArgument) => unknown, argument: TArgument): Promise<unknown>;
+  // Loose on purpose: Playwright's own generic signature has to be assignable to it.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  evaluate(run: (element: any, argument: any) => unknown, argument: unknown): Promise<unknown>;
 }
 
 /** The part of a Playwright `Locator` an action needs. */
