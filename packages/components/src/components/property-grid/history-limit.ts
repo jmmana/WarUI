@@ -32,12 +32,15 @@ export function applyHistoryLimit(host: WarPropertyGrid): boolean {
   if (!hasHistory(host)) {
     state.past = [];
     state.future = [];
+    state.saved = undefined;
     applyStackRemoval(host);
     return false;
   }
   const count = state.past.length + state.future.length - getHistoryLimit(host);
   if (!(count > 0)) return false;
   const older = Math.min(count, state.past.length);
+  // Saved before the first step: that place is gone with it.
+  if (older && state.saved && !state.saved.step) state.saved = { isLost: true };
   state.past = state.past.slice(older);
   state.future = state.future.slice(count - older);
   host.dispatchEvent(

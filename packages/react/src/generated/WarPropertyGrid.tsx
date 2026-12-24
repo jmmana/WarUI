@@ -280,6 +280,7 @@ export interface WarPropertyGridProps extends Omit<
   | 'onMetadataRecomputed'
   | 'onLocaleChange'
   | 'onNameWidthChange'
+  | 'onDirtyChange'
   | 'emptyContent'
 > {
   objects?: readonly object[] | undefined;
@@ -490,6 +491,7 @@ export interface WarPropertyGridProps extends Omit<
   onMetadataRecomputed?: (event: CustomEvent<{ keys: string[] }>) => void;
   onLocaleChange?: (event: CustomEvent<{ locale: string }>) => void;
   onNameWidthChange?: (event: CustomEvent<{ nameWidth: number }>) => void;
+  onDirtyChange?: (event: CustomEvent<{ dirty: boolean }>) => void;
   emptyContent?: ReactNode;
 }
 
@@ -619,6 +621,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       onMetadataRecomputed,
       onLocaleChange,
       onNameWidthChange,
+      onDirtyChange,
       emptyContent,
       children,
       ...attributes
@@ -955,6 +958,10 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         onNameWidthChange?.(event as CustomEvent<{ nameWidth: number }>);
       };
       node.addEventListener('war-name-width-change', handleonNameWidthChange);
+      const handleonDirtyChange = (event: Event) => {
+        onDirtyChange?.(event as CustomEvent<{ dirty: boolean }>);
+      };
+      node.addEventListener('war-dirty-change', handleonDirtyChange);
       return () => {
         node.removeEventListener('war-pin-change', handleonPinChange);
         node.removeEventListener('war-state-restored', handleonStateRestored);
@@ -1041,6 +1048,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
           'war-name-width-change',
           handleonNameWidthChange,
         );
+        node.removeEventListener('war-dirty-change', handleonDirtyChange);
       };
     });
 

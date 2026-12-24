@@ -80,6 +80,7 @@ export type * from './property-grid-types.js';
  * @fires {CustomEvent<{keys: string[]}>} war-metadata-recomputed - Descriptor functions ran again.
  * @fires {CustomEvent<{locale: string}>} war-locale-change - `locale` changed.
  * @fires {CustomEvent<{nameWidth: number}>} war-name-width-change - The user resized the name column.
+ * @fires {CustomEvent<{dirty: boolean}>} war-dirty-change - `isDirty` became true or false.
  */
 export class WarPropertyGrid extends PropertyGridOptions {
   static readonly formAssociated = true;

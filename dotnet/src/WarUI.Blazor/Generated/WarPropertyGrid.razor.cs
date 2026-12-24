@@ -19,6 +19,7 @@ public sealed record WarPropertyGridVariantChangeDetail([property: JsonPropertyN
 public sealed record WarPropertyGridSelectionChangeDetail([property: JsonPropertyName("selectedProperty")] string SelectedProperty);
 public sealed record WarPropertyGridLocaleChangeDetail([property: JsonPropertyName("locale")] string Locale);
 public sealed record WarPropertyGridNameWidthChangeDetail([property: JsonPropertyName("nameWidth")] double NameWidth);
+public sealed record WarPropertyGridDirtyChangeDetail([property: JsonPropertyName("dirty")] bool Dirty);
 
 public partial class WarPropertyGrid : IAsyncDisposable
 {
@@ -151,6 +152,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnMetadataRecomputed { get; set; }
     [Parameter] public EventCallback<WarPropertyGridLocaleChangeDetail> OnLocaleChange { get; set; }
     [Parameter] public EventCallback<WarPropertyGridNameWidthChangeDetail> OnNameWidthChange { get; set; }
+    [Parameter] public EventCallback<WarPropertyGridDirtyChangeDetail> OnDirtyChange { get; set; }
     [Parameter] public RenderFragment? EmptyContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -219,6 +221,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
                 ["war-metadata-recomputed"] = nameof(ReceiveOnMetadataRecomputed),
                 ["war-locale-change"] = nameof(ReceiveOnLocaleChange),
                 ["war-name-width-change"] = nameof(ReceiveOnNameWidthChange),
+                ["war-dirty-change"] = nameof(ReceiveOnDirtyChange),
             });
         }
 
@@ -519,6 +522,12 @@ public partial class WarPropertyGrid : IAsyncDisposable
     public async Task ReceiveOnNameWidthChange(WarPropertyGridNameWidthChangeDetail detail)
     {
         await OnNameWidthChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDirtyChange(WarPropertyGridDirtyChangeDetail detail)
+    {
+        await OnDirtyChange.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

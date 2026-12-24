@@ -68,6 +68,26 @@ export interface WarPropertyHistoryOptions {
    * steps of the objects shown, and not with `adapter`, which keeps its own.
    */
   readonly onExternalConflict?: 'keep' | 'invalidate' | 'warn';
+  /**
+   * Turns each value of `exportHistory` into one your storage can hold. With
+   * it, steps of passwords are exported too: you decide what they become.
+   */
+  readonly serializeValue?: (
+    value: unknown,
+    path: readonly unknown[],
+  ) => unknown;
+  /** The way back, for each value `importHistory` reads. */
+  readonly deserializeValue?: (
+    value: unknown,
+    path: readonly unknown[],
+  ) => unknown;
+  /**
+   * The undo key in a text editor. `native-first` (default) undoes the typing
+   * and leaves the editor once nothing typed is left; `grid-only` drops the
+   * typing and undoes a step; `native-only` leaves the key to the editor. An
+   * editor of your own may give its focused element `hasLocalUndo()`.
+   */
+  readonly inEditorUndo?: 'native-first' | 'grid-only' | 'native-only';
   /** Another object keeps the steps; those that no longer fit are skipped. */
   readonly keepOnReplace?: boolean;
 }
@@ -89,7 +109,44 @@ export interface WarPropertyHistoryState {
 
 /** What changed the steps. */
 export type WarPropertyHistoryReason =
-  'record' | 'undo' | 'redo' | 'clear' | 'evict' | 'jump';
+  'record' | 'undo' | 'redo' | 'clear' | 'evict' | 'jump' | 'import';
+
+/** One write of an exported step. */
+export interface WarPropertyHistoryExportChange {
+  readonly path: readonly unknown[];
+  readonly oldValue?: unknown;
+  readonly newValue?: unknown;
+  /** With several objects bound, one value per object instead. */
+  readonly oldValues?: readonly unknown[];
+  readonly newValues?: readonly unknown[];
+  /** The objects that were left as they were. */
+  readonly skip?: readonly boolean[];
+  /** An item added, removed or moved in the list at `path`. */
+  readonly list?: {
+    readonly kind: 'add' | 'remove' | 'move';
+    readonly index: number;
+    readonly from?: number;
+    readonly item?: unknown;
+    readonly length: number;
+  };
+}
+
+/** One exported step. */
+export interface WarPropertyHistoryExportEntry {
+  readonly label: string;
+  readonly timestamp: number;
+  readonly changes: readonly WarPropertyHistoryExportChange[];
+}
+
+/**
+ * What `exportHistory` gives: the steps, the oldest first, and how many of
+ * them are applied.
+ */
+export interface WarPropertyHistoryExport {
+  readonly version: 1;
+  readonly index: number;
+  readonly entries: readonly WarPropertyHistoryExportEntry[];
+}
 
 /** One step, as plain data. Values are as stored, those of passwords too. */
 export interface WarPropertyHistoryEntry {

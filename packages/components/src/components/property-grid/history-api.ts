@@ -2,7 +2,10 @@
 import { featureModule } from '../../base/features.js';
 import type * as Grid from './features/grid.js';
 import { PropertyGridApi } from './property-grid-api.js';
-import type { WarPropertyHistoryEntry } from './property-grid-types.js';
+import type {
+  WarPropertyHistoryEntry,
+  WarPropertyHistoryExport,
+} from './property-grid-types.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 
 export abstract class PropertyGridHistoryApi extends PropertyGridApi {
@@ -36,6 +39,34 @@ export abstract class PropertyGridHistoryApi extends PropertyGridApi {
   /** Drops the steps to undo and to redo. */
   clearHistory(): Promise<void> {
     return this.handle((grid, c) => grid.applyClear(c.host), undefined);
+  }
+
+  /**
+   * Says the values are saved: `isDirty` is false until the history leaves
+   * this place. The same as `markClean`.
+   */
+  markSavePoint(): void {
+    this.markClean();
+  }
+
+  /** The steps as data to keep; empty until drawn. */
+  exportHistory(): WarPropertyHistoryExport {
+    const grid = featureModule<typeof Grid>(this, 'grid');
+    return (
+      grid?.getHistoryExport(this as unknown as WarPropertyGrid) ?? {
+        version: 1,
+        index: 0,
+        entries: [],
+      }
+    );
+  }
+
+  /**
+   * Puts exported steps back; the values are not touched. Rejects, changing
+   * nothing, when the data does not fit these objects.
+   */
+  importHistory(data: unknown): Promise<boolean> {
+    return this.handle((grid, c) => grid.handleImport(c.host, data), false);
   }
 
   /** Runs `run`; its writes are one change, one undo step, or nothing. */

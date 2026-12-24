@@ -7,6 +7,7 @@ import { renderVariants } from './schema-variants.js';
 import { html, nothing, type TemplateResult } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import { createRows, type GridRow, type PropertyRow } from './property-rows.js';
+import { closeMerge } from './history-merge.js';
 import { getState } from './grid-state.js';
 import { getRegion } from './binding.js';
 import { applyDiscard, applyPending } from './batch.js';
@@ -62,7 +63,15 @@ function setActive(
   // What `Escape` goes back to, and what outside changes are compared with.
   if (found?.kind !== 'property') state.editing = undefined;
   else if (state.editing?.id !== found.id) {
-    state.editing = { id: found.id, value: found.value };
+    // Typing from here on is a step of its own, which `Escape` can drop.
+    closeMerge(context.host);
+    const { past, future } = state;
+    state.editing = {
+      id: found.id,
+      value: found.value,
+      past: [...past],
+      future: [...future],
+    };
     state.seen = undefined;
   }
   if (found) setSelection(context, found);
