@@ -53,19 +53,44 @@ describe('overlay motion', () => {
     expect((popover as unknown as { effectiveDuration(): number }).effectiveDuration()).toBe(0);
   });
 
-  it('popover takes the token only while its duration is the default', async () => {
+  async function openWith(setup: (popover: HTMLElement & { duration: number }) => void) {
     const popover = document.createElement('war-popover');
     popover.style.setProperty('--war-duration-normal', '300ms');
+    setup(popover);
     document.body.append(popover);
-    await popover.updateComplete;
-    const host = popover as unknown as { effectiveDuration(): number };
     popover.open = true;
     await popover.updateComplete;
-    expect(host.effectiveDuration()).toBe(300);
-    popover.duration = 90;
+    return popover as unknown as typeof popover & { getDuration?: never; effectiveDuration(): number };
+  }
+
+  it('popover takes the token when it opens and keeps it while closing', async () => {
+    const popover = await openWith(() => {});
+    expect(popover.effectiveDuration()).toBe(300);
+    popover.style.setProperty('--war-duration-normal', '900ms');
     popover.open = false;
     await popover.updateComplete;
-    expect(host.effectiveDuration()).toBe(90);
+    expect(popover.effectiveDuration()).toBe(300);
+    popover.open = true;
+    await popover.updateComplete;
+    expect(popover.effectiveDuration()).toBe(900);
+  });
+
+  it('popover keeps an app duration set by property or attribute, even the default 150', async () => {
+    for (const value of [90, 150]) {
+      const byProperty = await openWith((popover) => (popover.duration = value));
+      expect(byProperty.effectiveDuration()).toBe(value);
+      const byAttribute = await openWith((popover) => popover.setAttribute('duration', String(value)));
+      expect(byAttribute.effectiveDuration()).toBe(value);
+    }
+  });
+
+  it('popover does not read styles while it mounts closed', async () => {
+    const read = vi.spyOn(window, 'getComputedStyle');
+    const popover = document.createElement('war-popover');
+    document.body.append(popover);
+    await popover.updateComplete;
+    expect(popover.duration).toBe(150);
+    expect(read.mock.calls.filter(([element]) => element === popover)).toHaveLength(0);
   });
 
   it('tooltip stays without animation by default and animates none under reduced motion', async () => {
