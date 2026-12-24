@@ -88,6 +88,7 @@ for (const [bundler, load] of BUNDLERS)
               yField: 'value',
               stroke: {
                 width: 8,
+                valueLegend: true,
                 valueGradient: [
                   { value: 25, color: 'rgb(0, 0, 255)' },
                   { value: 75, color: 'rgb(255, 0, 0)' },

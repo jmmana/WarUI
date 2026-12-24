@@ -130,13 +130,16 @@ export function getStyleSummary(chart: LineChartHost): string {
     .join(' ');
 }
 
-/** The colour scale of each `valueGradient`, from the same stops as its line. */
+/** The colour scale of each `valueGradient` with `valueLegend`, from the same stops as its line. */
 function renderValueKeys(chart: LineChartHost): TemplateResult[] {
   const format = new Intl.NumberFormat(
     chart.closest('[lang]')?.getAttribute('lang') || undefined,
   );
   return chart.resolved.series
-    .filter((s) => s.visible && s.stroke.valueGradient?.length)
+    .filter(
+      (s) =>
+        s.visible && s.stroke.valueLegend && s.stroke.valueGradient?.length,
+    )
     .map((s) => {
       const stops = [...s.stroke.valueGradient!].sort(
         (a, b) => a.value - b.value,

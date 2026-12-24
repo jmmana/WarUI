@@ -1,3 +1,4 @@
+import type { DrawnLine } from './line-chart-host-types.js';
 import { DATA_KEYS } from './line-chart-constants.js';
 import type { PropertyValues, TemplateResult } from 'lit';
 import { LineChartPropertiesBase } from './line-chart-base-properties.js';
@@ -50,15 +51,15 @@ registerMessages('line-chart', 'en', lineChartEnglish);
  * @csspart interval-keys - The levels of `intervals`.
  * @csspart range-handle - The start of an `xRange`.
  * @csspart flow-toggle - The button that pauses flowing dashes.
- * @csspart legend-scale - A `valueGradient` scale.
+ * @csspart legend-scale - A `valueLegend` scale.
  */
 export class WarLineChart extends LineChartPropertiesBase {
   static override styles = [WarElement.styles, ...lineChartStyles];
   private warnedName = '';
   private updateStart = 0;
   private unsubscribe: (() => void) | undefined;
-  /** Series copied before a curve change. */
-  private drawnSeries: Element[] = [];
+  /** The lines as drawn before a curve change. */
+  private drawnSeries: DrawnLine[] = [];
 
   protected override shouldUpdate(): boolean {
     return handleFirstPaint(getLineChartHost(this));
@@ -66,13 +67,19 @@ export class WarLineChart extends LineChartPropertiesBase {
 
   override willUpdate(changed: PropertyValues): void {
     this.updateStart = performance.now();
+    // Not on the server, where nothing is drawn yet.
     if (
+      this.hasUpdated &&
       !this.drawnSeries.length &&
       (changed.has('curve') || changed.has('series'))
     )
       this.drawnSeries = [
         ...this.renderRoot.querySelectorAll('g[data-curve]'),
-      ].map((el) => el.cloneNode(true) as Element);
+      ].map((g) => ({
+        id: g.getAttribute('data-series')!,
+        curve: g.getAttribute('data-curve')!,
+        d: g.querySelector('path.line')?.getAttribute('d'),
+      }));
     return applyUpdateChanges(getLineChartHost(this), changed);
   }
 
@@ -104,10 +111,9 @@ export class WarLineChart extends LineChartPropertiesBase {
     const old = this.drawnSeries;
     if (!old.length) return;
     const host = getLineChartHost(this);
-    const isChanged = old.some((el) => {
-      const id = el.getAttribute('data-series');
+    const isChanged = old.some(({ id, curve }) => {
       const now = host.resolved.series.find((x) => x.id === id)?.curve;
-      return now && now !== el.getAttribute('data-curve');
+      return now && now !== curve;
     });
     const morph = isChanged ? getLinePart(host, 'morph') : undefined;
     if (isChanged && !morph) return;

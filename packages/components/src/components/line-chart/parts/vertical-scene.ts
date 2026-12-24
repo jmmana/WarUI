@@ -1,7 +1,5 @@
 /** Scales, paths and unsupported options of a line chart with `orientation: 'horizontal'`. */
 import { devWarn } from '../../../base/dev-warn.js';
-/** The room the legend takes under the drawing, as in the upright chart. */
-const LEGEND_HEIGHT = 28;
 import type {
   Domain,
   LineCurve,
@@ -13,6 +11,9 @@ import { getXLabel, getYLabel } from '../line-chart-label-text.js';
 import { getLinePart } from '../line-chart-parts.js';
 import { getLinearPath, getRuns } from '../line-chart-path-text.js';
 import { getDomain } from '../line-chart-point-data.js';
+
+/** The room the legend takes under the drawing, as in the upright chart. */
+const LEGEND_HEIGHT = 28;
 
 export interface VerticalScene {
   width: number;

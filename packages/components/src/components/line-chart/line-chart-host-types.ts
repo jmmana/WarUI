@@ -71,3 +71,10 @@ export interface LineChartInternals {
 /** WarLineChart as the split files see it: its public members plus LineChartInternals. */
 export type LineChartHost = Pick<WarLineChart, keyof WarLineChart> &
   LineChartInternals;
+
+/** What is kept of a series line while its curve changes. */
+export interface DrawnLine {
+  id: string;
+  curve: string;
+  d: string | null | undefined;
+}

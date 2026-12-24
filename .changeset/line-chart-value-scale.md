@@ -2,4 +2,4 @@
 '@warlockcode/warui': minor
 ---
 
-line-chart: a `valueGradient` now shows its colour scale in the legend (`legend-scale` part).
+line-chart: `stroke.valueLegend` (off by default) shows the colour scale of a `valueGradient` in the legend (`legend-scale` part).

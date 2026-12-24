@@ -30,6 +30,7 @@ describe('line chart documented behaviour (A03)', () => {
           name: 'Net',
           yField: 'value',
           stroke: {
+            valueLegend: true,
             valueGradient: [
               { value: 90, color: 'red' },
               { value: 10, color: 'blue' },
