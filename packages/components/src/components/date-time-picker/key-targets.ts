@@ -1,0 +1,132 @@
+import { getSelectionMode } from './date-time-picker-multi-select.js';
+import { addUnits, periodBounds, startOfDay } from '@warlockcode/warui-core/datetime/period';
+import type { ViewName } from '@warlockcode/warui-core/datetime/period';
+import type { DateTimePickerHost } from './date-time-picker-host.js';
+import { DAY_MS, dayProblem, dayWall, isoDay } from './day-rules.js';
+import type { WarDateTimePickerCommand } from './keymap.js';
+import { addIsoDays } from './range-granularity.js';
+import { handleClampWall } from './date-time-picker-time-limits.js';
+import { getPeriodOptions, handlePeriodOfDay } from './date-time-picker-periods.js';
+import { handleRtlSign } from './date-time-picker-popup-position.js';
+import { handleRules } from './date-time-picker-constraints.js';
+import { getModifierTarget } from './date-time-picker-pick-gestures.js';
+import { formatTodayWall } from './date-time-picker-formatting.js';
+
+// Where each key takes the focus. The moves and `toDate` of the key commands
+// both read it from here, so the two cannot drift apart.
+
+export type StepUnit = 'day' | 'month' | 'year';
+type GridStep = [number, StepUnit, number, StepUnit, number, 'month' | 'year'];
+
+const GRID_STEPS: Record<ViewName, GridStep> = {
+  day: [1, 'day', 7, 'day', 1, 'month'],
+  month: [1, 'month', 3, 'month', 1, 'year'],
+  quarter: [3, 'month', 6, 'month', 1, 'year'],
+  year: [1, 'year', 4, 'year', 10, 'year'],
+  decade: [10, 'year', 40, 'year', 100, 'year'],
+};
+
+/** A horizontal arrow across whole periods in range mode. */
+export function getPeriodArrowTarget(host: DateTimePickerHost, event: KeyboardEvent): number | undefined {
+  if (
+    getSelectionMode(host) !== 'range' ||
+    host.view !== 'day' ||
+    event.shiftKey ||
+    event.ctrlKey ||
+    event.metaKey ||
+    (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')
+  )
+    return undefined;
+  const here = handlePeriodOfDay(host, isoDay(host.cursor));
+  if (!here) return undefined;
+  const forward = (event.key === 'ArrowRight') === handleRtlSign(host) > 0;
+  const next = handlePeriodOfDay(host, forward ? addIsoDays(here.end, 1) : addIsoDays(here.start, -1));
+  if (!next) return undefined;
+  return handleClampWall(host, dayWall(next.start) ?? host.cursor);
+}
+
+/** A horizontal arrow that goes past the disabled days. */
+export function getSkipTarget(host: DateTimePickerHost, event: KeyboardEvent): number | undefined {
+  if (
+    !host.skipDisabledOnArrow ||
+    host.view !== 'day' ||
+    event.shiftKey ||
+    (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')
+  )
+    return undefined;
+  const dir = (event.key === 'ArrowRight' ? 1 : -1) * handleRtlSign(host);
+  let wall = host.cursor;
+  for (let i = 0; i < 366; i++) {
+    wall = addUnits(wall, dir, 'day');
+    if (!dayProblem(wall, handleRules(host))) return handleClampWall(host, wall);
+  }
+  return undefined;
+}
+
+/** An arrow with Shift that extends the range. */
+export function getShiftTarget(host: DateTimePickerHost, event: KeyboardEvent): number | undefined {
+  if (!host.shiftExtend || getSelectionMode(host) !== 'range' || host.view !== 'day' || host.locked)
+    return undefined;
+  const delta = (
+    { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 } as Record<string, number>
+  )[event.key];
+  if (!event.shiftKey || delta === undefined) return undefined;
+  const sign = ['ArrowLeft', 'ArrowRight'].includes(event.key) ? handleRtlSign(host) : 1;
+  return handleClampWall(host, addUnits(host.cursor, delta * sign, 'day'));
+}
+
+/** An arrow or paging command, in the steps of the view. */
+export function getMoveTarget(host: DateTimePickerHost, command: WarDateTimePickerCommand): number | undefined {
+  const view = host.view;
+  const [h, hu, v, vu, page, pu] = GRID_STEPS[view];
+  const sign = handleRtlSign(host);
+  const moves: Partial<Record<WarDateTimePickerCommand, [number, StepUnit]>> = {
+    previousDay: [sign * -h, hu],
+    nextDay: [sign * h, hu],
+    previousWeek: [-v, vu],
+    nextWeek: [v, vu],
+    previousMonth: [-page, pu],
+    nextMonth: [page, pu],
+    previousYear: [view === 'day' ? -1 : -page, view === 'day' ? 'year' : pu],
+    nextYear: [view === 'day' ? 1 : page, view === 'day' ? 'year' : pu],
+  };
+  const found = moves[command];
+  return found && handleClampWall(host, addUnits(host.cursor, ...found));
+}
+
+/** The start or end of the week or month of the focused day. */
+export function getBoundaryTarget(host: DateTimePickerHost, command: WarDateTimePickerCommand): number | undefined {
+  if (host.view !== 'day' || !/^(week|month)(Start|End)$/.test(command)) return undefined;
+  const bounds = periodBounds(
+    command.startsWith('week') ? 'week' : 'month',
+    host.cursor,
+    getPeriodOptions(host),
+  );
+  if (command.endsWith('Start')) return handleClampWall(host, bounds.start);
+  return handleClampWall(
+    host,
+    command === 'weekEnd' ? bounds.start + 6 * DAY_MS : startOfDay(bounds.end),
+  );
+}
+
+/** Enter or Space clicks the focused cell, which focuses the first day it stands for. */
+export function getSelectTarget(host: DateTimePickerHost, command: WarDateTimePickerCommand, event: KeyboardEvent): number | undefined {
+  if (command !== 'select' || host.view === 'day') return undefined;
+  const cell = (event.composedPath()[0] as HTMLElement).closest('[data-cell]');
+  if (!cell || cell.matches(':disabled, [aria-disabled="true"]')) return undefined;
+  return periodBounds(host.view, host.cursor, getPeriodOptions(host)).start;
+}
+
+/** The day a key focuses, asked in the order `handleGridKey` acts. */
+export function getKeyTarget(host: DateTimePickerHost, event: KeyboardEvent, command: WarDateTimePickerCommand): number {
+  return (
+    getPeriodArrowTarget(host, event) ??
+    getSkipTarget(host, event) ??
+    getShiftTarget(host, event) ??
+    getModifierTarget(host, command, event) ??
+    getMoveTarget(host, command) ??
+    getBoundaryTarget(host, command) ??
+    getSelectTarget(host, command, event) ??
+    (command === 'today' ? formatTodayWall(host) : host.cursor)
+  );
+}
