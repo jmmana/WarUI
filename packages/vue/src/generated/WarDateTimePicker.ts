@@ -22,6 +22,7 @@ import type {
   WarDateTimePickerKeyBindings,
   WarDateTimePickerKeyCommandEvent,
   WarDateTimePickerMessages,
+  WarDateTimePickerModeSwitchPolicy,
   WarDateTimePickerNamedRange,
   WarDateTimePickerOffsetLabelFormat,
   WarDateTimePickerOverlapPolicy,
@@ -213,6 +214,7 @@ type NativeElement = HTMLElement & {
   showTodayButton?: boolean | undefined;
   showClearButton?: boolean | undefined;
   selection?: WarDateTimePickerSelection | undefined;
+  modeSwitchPolicy?: WarDateTimePickerModeSwitchPolicy | undefined;
   selectedDates?: string[] | undefined;
   showCompareToggle?: boolean | undefined;
   multipleRanges?: boolean | undefined;
@@ -1129,6 +1131,11 @@ export const WarDateTimePicker = defineComponent({
     showClearButton: { type: null as unknown as PropType<boolean | undefined> },
     selection: {
       type: null as unknown as PropType<WarDateTimePickerSelection | undefined>,
+    },
+    modeSwitchPolicy: {
+      type: null as unknown as PropType<
+        WarDateTimePickerModeSwitchPolicy | undefined
+      >,
     },
     selectedDates: { type: null as unknown as PropType<string[] | undefined> },
     showCompareToggle: {
@@ -2586,6 +2593,7 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'showTodayButton', props.showTodayButton);
         syncProp(node, 'showClearButton', props.showClearButton);
         syncProp(node, 'selection', props.selection);
+        syncProp(node, 'modeSwitchPolicy', props.modeSwitchPolicy);
         syncProp(node, 'selectedDates', props.selectedDates);
         syncProp(node, 'showCompareToggle', props.showCompareToggle);
         syncProp(node, 'multipleRanges', props.multipleRanges);

@@ -26,6 +26,7 @@ import type {
   WarDateTimePickerKeyBindings,
   WarDateTimePickerKeyCommandEvent,
   WarDateTimePickerMessages,
+  WarDateTimePickerModeSwitchPolicy,
   WarDateTimePickerNamedRange,
   WarDateTimePickerOffsetLabelFormat,
   WarDateTimePickerOverlapPolicy,
@@ -218,6 +219,7 @@ type NativeElement = HTMLElement & {
   showTodayButton?: boolean | undefined;
   showClearButton?: boolean | undefined;
   selection?: WarDateTimePickerSelection | undefined;
+  modeSwitchPolicy?: WarDateTimePickerModeSwitchPolicy | undefined;
   selectedDates?: string[] | undefined;
   showCompareToggle?: boolean | undefined;
   multipleRanges?: boolean | undefined;
@@ -928,6 +930,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'showTodayButton'
   | 'showClearButton'
   | 'selection'
+  | 'modeSwitchPolicy'
   | 'selectedDates'
   | 'showCompareToggle'
   | 'multipleRanges'
@@ -1542,6 +1545,7 @@ export interface WarDateTimePickerProps extends Omit<
   showTodayButton?: boolean | undefined;
   showClearButton?: boolean | undefined;
   selection?: WarDateTimePickerSelection | undefined;
+  modeSwitchPolicy?: WarDateTimePickerModeSwitchPolicy | undefined;
   selectedDates?: string[] | undefined;
   showCompareToggle?: boolean | undefined;
   multipleRanges?: boolean | undefined;
@@ -2327,6 +2331,7 @@ export const WarDateTimePicker = forwardRef<
     showTodayButton,
     showClearButton,
     selection,
+    modeSwitchPolicy,
     selectedDates,
     showCompareToggle,
     multipleRanges,
@@ -2943,6 +2948,7 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'showTodayButton', showTodayButton);
     syncProp(node, 'showClearButton', showClearButton);
     syncProp(node, 'selection', selection);
+    syncProp(node, 'modeSwitchPolicy', modeSwitchPolicy);
     syncProp(node, 'selectedDates', selectedDates);
     syncProp(node, 'showCompareToggle', showCompareToggle);
     syncProp(node, 'multipleRanges', multipleRanges);

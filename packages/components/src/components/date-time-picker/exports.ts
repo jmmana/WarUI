@@ -55,6 +55,14 @@ export type {
   WarDateTimePickerSelection,
   WarDateTimePickerSelectionSource,
 } from './multi-selection.js';
+export type {
+  WarDateTimePickerSelectable,
+  WarDateTimePickerSelectOptions,
+} from './date-time-picker-selection-api.js';
+export type {
+  WarDateTimePickerModeSwitchPolicy,
+  WarDateTimePickerSelectionKind,
+} from './date-time-picker-mode-switch.js';
 export type { WarDateTimePickerYearRange } from './header-dropdowns.js';
 export type {
   WarDateTimePickerBadge,

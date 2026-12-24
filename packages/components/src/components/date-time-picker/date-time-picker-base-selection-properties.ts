@@ -1,3 +1,4 @@
+import type { WarDateTimePickerModeSwitchPolicy } from './date-time-picker-mode-switch.js';
 import { parseList } from './date-time-picker-text-parsing.js';
 import { type WarDateTimePickerRange } from './range-selection.js';
 import { type WarDateTimePickerReselectMode, type WarDateTimePickerEdgeAdvance, type WarDateTimePickerIncompleteOnClose, type WarDateTimePickerRangeValidator } from './range-extras.js';
@@ -34,6 +35,7 @@ export class DateTimePickerSelectionPropertiesBase extends DateTimePickerCompare
     showTodayButton: { type: Boolean, attribute: 'show-today-button' },
     showClearButton: { type: Boolean, attribute: 'show-clear-button' },
     selection: { reflect: true },
+    modeSwitchPolicy: { attribute: 'mode-switch-policy' },
     selectedDates: { attribute: false },
     tick: { state: true },
     editing: { state: true },
@@ -235,6 +237,13 @@ export class DateTimePickerSelectionPropertiesBase extends DateTimePickerCompare
   declare showClearButton: boolean | undefined;
 
   declare selection: WarDateTimePickerSelection | undefined;
+
+  /**
+   * What a change of `selection` or of the mode does with the value: `clear` it,
+   * `convert` it or keep its first day, and say so with
+   * `war-selection-mode-change`. Without it nothing changes.
+   */
+  declare modeSwitchPolicy: WarDateTimePickerModeSwitchPolicy | undefined;
 
   /** Chosen days (`yyyy-MM-dd`, pick order) when `selection` is `multiple`. */
   declare selectedDates: string[] | undefined;

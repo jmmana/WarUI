@@ -135,7 +135,7 @@ export type { WarDateTimePickerOffsetLabelFormat, WarDateTimePickerZoneMessageKe
  * @fires {CustomEvent<{value: unknown, source: string, mode: string, setValue: (value: unknown) => void}>} war-before-selection-change - Cancelable; fired before a selection is applied.
  * @fires {CustomEvent<{max: number, day: string}>} war-max-selections-reached - A date was refused or replaced because of maxSelections.
  * @fires {CustomEvent<{placement: string}>} war-placement-change - The popup took a side after collision handling.
- * @fires {CustomEvent<{selection: string, reason: string}>} war-selection-mode-change - Ctrl/Cmd-click upgraded single selection to multiple.
+ * @fires {CustomEvent<{selection: string, reason: string}>} war-selection-mode-change - Ctrl/Cmd-click upgraded single selection to multiple, or `modeSwitchPolicy` applied a change of kind (then also `previousSelection`, `value` and `previousValue`).
  * @fires {CustomEvent<{type: string}>} war-value-type-resolved - Auto type detection resolved.
  * @fires {CustomEvent<{pendingText: string, pendingValue: unknown, incoming: unknown, policy: string}>} war-external-update-conflict - The host set a value while the user was editing.
  * @fires {CustomEvent<void>} war-reset-request - A form reset asked a controlled picker to reset.
