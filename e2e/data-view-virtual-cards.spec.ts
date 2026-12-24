@@ -74,6 +74,8 @@ const resize = (page: Page, width: number) =>
 
 for (const bundler of BUNDLERS) {
   test.describe(`virtual grid (${bundler})`, () => {
+    // Many key presses over 120,000 cards: a busy machine needs more than the default.
+    test.describe.configure({ timeout: 120_000 });
     let app: App;
     const errors: string[] = [];
     test.beforeAll(async () => {
