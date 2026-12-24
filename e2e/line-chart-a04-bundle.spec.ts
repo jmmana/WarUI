@@ -216,10 +216,7 @@ for (const [bundler, load] of BUNDLERS)
         });
         document.body.replaceChildren(chart);
       });
-      // WebKit takes seconds longer than the others with this much data.
-      await expect(page.locator('war-line-chart path.band')).toBeAttached({
-        timeout: 45_000,
-      });
+      await expect(page.locator('war-line-chart path.band')).toBeAttached();
       await expect(page.locator('war-line-chart tbody tr')).toHaveCount(500);
       expect(errors.join('\n')).toBe('');
     });

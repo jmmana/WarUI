@@ -94,4 +94,13 @@ describe('LINE-A04-F25 a large thinned series', () => {
     await vi.waitFor(() => expect(count(chart, 'path.line')).toBe(1));
     expect(count(chart, 'tbody tr')).toBe(6000);
   });
+
+  it('writes nothing on the axis for the labels it leaves out', async () => {
+    const { chart } = make(rows(1200));
+    await chart.updateComplete;
+    const axis = chart.shadowRoot!.querySelector('.axis-x')!;
+    const labels = axis.querySelectorAll('text').length;
+    expect(labels).toBeLessThan(30);
+    expect(axis.childNodes.length).toBeLessThan(labels * 4 + 30);
+  });
 });

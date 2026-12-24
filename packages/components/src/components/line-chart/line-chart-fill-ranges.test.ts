@@ -68,7 +68,7 @@ describe('LINE-A04-F08 to F10 bands', () => {
     const data = readRows([10, 12, 11]).map((row) =>
       Object.fromEntries<unknown>([
         ...Object.entries(row),
-        ...[1, 2, 3, 4, 5].flatMap((n) => [
+        ...[1, 2, 3, 4, 5].flatMap<[string, unknown]>((n) => [
           [`l${n}`, row.a! - n],
           [`h${n}`, row.a! + n],
         ]),
