@@ -76,6 +76,9 @@ type FormModel = NonNullable<DateTimePickerHost['model']>;
 function formatSubmitText(host: DateTimePickerHost, model: FormModel): string {
   const ms = model.ms ?? 0;
   const value = model.value;
+  // A week or quarter value is an object: the form gets the text that names it.
+  const named = value as { week?: string; quarter?: string } | null;
+  const period = named?.week ?? named?.quarter;
   const text =
     host.submitFormat === 'epoch'
       ? String(ms)
@@ -90,8 +93,17 @@ function formatSubmitText(host: DateTimePickerHost, model: FormModel): string {
           ? new Date(ms).toISOString()
           : value instanceof Date
             ? value.toISOString()
-            : String(value);
+            : (period ?? String(value));
   return text;
+}
+
+/** The two field names of a range, or undefined when it is sent as one. */
+function getSplitFields(host: DateTimePickerHost): [string, string] | undefined {
+  const { name, startName, endName, formFieldNaming: naming } = host;
+  if (!startName && !endName && !naming) return undefined;
+  const get = (end: 'start' | 'end'): string =>
+    naming === 'brackets' ? `${name}[${end}]` : `${name}-${end}`;
+  return [startName ?? get('start'), endName ?? get('end')];
 }
 
 /** Sets the form value for the current selection. */
@@ -105,10 +117,11 @@ function syncFormValue(
   const empty = days ? !days.length : range ? !range.start : model.isEmpty;
   if (host.off || host.name === '' || (empty && host.emptySubmit === 'omit'))
     setInternalsFormValue(internals, null);
-  else if (range && (host.startName || host.endName)) {
+  else if (range && getSplitFields(host)) {
     const data = new FormData();
-    data.append(host.startName ?? `${host.name}-start`, range.start ?? '');
-    data.append(host.endName ?? `${host.name}-end`, range.end ?? '');
+    const [start, end] = getSplitFields(host)!;
+    data.append(start, range.start ?? '');
+    data.append(end, range.end ?? '');
     setInternalsFormValue(internals, data);
   } else if (host.relativeValue) setInternalsFormValue(internals, host.relativeValue);
   else if (host.serializeForm)
