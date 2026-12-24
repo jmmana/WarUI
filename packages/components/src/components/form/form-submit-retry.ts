@@ -11,6 +11,8 @@ export interface SentSubmission extends WarFormLastSubmission {
   form: HTMLFormElement | null;
   sent: WarFormLastSubmission['values'];
   full: WarFormLastSubmission['values'];
+  /** False while the transforms have not finished: `values` are the raw ones. */
+  isDone: boolean;
 }
 
 /** True after a send that failed, timed out or was called off. */
@@ -58,7 +60,8 @@ export function handleRetry(submission: FormSubmission): Promise<boolean> {
       sent,
       full,
       done,
-      rawValues: last!.rawValues,
+      // Transforms that never finished run again.
+      rawValues: last!.isDone ? last!.rawValues : undefined,
     });
   });
 }

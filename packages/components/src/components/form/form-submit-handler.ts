@@ -9,6 +9,7 @@ import {
   getTransformed,
   SubmitTimeoutError,
 } from './form-submit-send.js';
+import { setSendFailure } from './form-submit-block.js';
 import type { SubmitOutcome } from './form-submit-record.js';
 import {
   getFocused,
@@ -74,6 +75,7 @@ export async function applySubmitHandler(
   const rawValues = attempt.rawValues ?? values;
   const base = { formData, form, submitter, signal, event, intent };
   const context = { ...base, rawValues };
+  const record = setAttempt(submission, detail, attempt, rawValues);
   handleIsolated(() => host.onSubmitStart?.(values, context));
   const answer: Answer = {};
   try {
@@ -83,8 +85,7 @@ export async function applySubmitHandler(
     // Awaited only when a step is async: else the handler starts at once.
     if (out instanceof Promise) out = await out;
     if (!submission.runs.has(run)) return;
-    const kept = { values: createFormCopy(out), rawValues, intent };
-    submission.last = { ...kept, formData, submitter, form, sent, full };
+    submission.last = { ...record, values: createFormCopy(out), isDone: true };
     const call = getHandler(submission.form)!(out, context);
     answer.result = await getTimed(call, host.submitTimeout, abort);
   } catch (error) {
@@ -105,6 +106,22 @@ export async function applySubmitHandler(
   const report = { values, sent, done, full: isCurrent ? full : undefined };
   await applyReport(submission, report, answer);
   await submission.queue.run();
+}
+
+/**
+ * Records the attempt before its transforms, so one that fails there can go
+ * again; answers what the record keeps once they are done.
+ */
+function setAttempt(
+  submission: FormSubmission,
+  { values, formData, submitter }: WarFormSubmitDetail,
+  { form, intent, sent, full, rawValues: done }: Attempt,
+  rawValues: WarFormValues,
+) {
+  const record = { rawValues, intent, formData, submitter, form, sent, full };
+  const kept = { values: createFormCopy(values), isDone: !!done };
+  submission.last = { ...record, ...kept };
+  return record;
 }
 
 /** The server messages an answer carries, returned or thrown. */
@@ -158,6 +175,7 @@ async function applyReport(
       ? 'formSubmitTimeout'
       : 'formSubmitFailed';
   const fallback: WarFormErrors = { '': [form.text(key)] };
+  setSendFailure(form, messages == null ? form.text(key) : undefined);
   await form.checks.setServerErrors(messages ?? fallback, {
     sentValues: sent,
     isMapped: true,

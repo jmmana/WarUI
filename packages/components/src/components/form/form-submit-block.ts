@@ -20,7 +20,23 @@ const TEXTS = {
 } as const;
 
 const notes = new WeakMap<FormController, HTMLElement>();
+const failures = new WeakMap<FormController, string>();
 let count = 0;
+
+/** Keeps the form's own words for the last send that failed, if it used any. */
+export function setSendFailure(form: FormController, text?: string): void {
+  if (text) failures.set(form, text);
+  else failures.delete(form);
+}
+
+/** An error of the values: a send that failed is none, so it can go again. */
+function hasInvalidValues(form: FormController): boolean {
+  const failure = failures.get(form);
+  return Object.entries(form.host.formState.errors).some(
+    ([path, messages]) =>
+      path !== '' || [messages].flat().some((message) => message !== failure),
+  );
+}
 
 /** `submitBlockedReason`: the highest of the reasons of `submitBlockedWhen`. */
 export function getBlockedReason(
@@ -29,10 +45,10 @@ export function getBlockedReason(
   const wanted = form.host.submitBlockedWhen;
   if (!wanted?.length) return undefined;
   const { isSubmitting, isChecking } = form.submission;
-  const { isValid, isDirty } = form.host.formState;
+  const { isDirty } = form.host.formState;
   const holds = {
     pending: isSubmitting || isChecking,
-    invalid: !isValid,
+    invalid: hasInvalidValues(form),
     pristine: !isDirty,
   };
   return PRIORITY.find((reason) => wanted.includes(reason) && holds[reason]);

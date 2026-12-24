@@ -6,14 +6,16 @@ import { getFormPathValue } from './form-path.js';
 const guards = new WeakMap<FormController, (event: Event) => void>();
 const locked = new WeakSet<FormController>();
 
+/** Controls that keys, the pointer or a drop change in spite of `readonly`. */
+const OPEN = 'select, [type="range"], [type="color"], [type="file"]';
+
 /** True for an event that would change a control that knows no `readonly`. */
 function isChange(event: Event): boolean {
-  const target = event.composedPath()[0] as Partial<HTMLInputElement>;
-  if (target.localName === 'select')
-    return (event as KeyboardEvent).key !== 'Tab';
+  const [target] = event.composedPath() as Element[];
+  if (target?.matches(OPEN)) return (event as KeyboardEvent).key !== 'Tab';
   return (
     event.type === 'click' &&
-    (target.type === 'checkbox' || target.type === 'radio')
+    !!target?.matches('[type="checkbox"], [type="radio"]')
   );
 }
 
@@ -27,7 +29,7 @@ function setGuard(form: FormController, isOn: boolean): void {
     guards.set(form, guard);
   }
   const change = isOn ? 'addEventListener' : 'removeEventListener';
-  for (const type of ['click', 'mousedown', 'keydown'])
+  for (const type of ['click', 'mousedown', 'touchstart', 'keydown', 'drop'])
     form.host[change](type, guard, true);
 }
 

@@ -46,11 +46,15 @@ export function handleEnterKey(
   if (event.key !== 'Enter') return;
   const { enterKeySubmit: policy = 'native', enterAdvancesFocus } = form.host;
   // Part of the typing of an input method: it never sends.
-  if (event.isComposing) return event.preventDefault();
+  // Safari sends it after `compositionend`, with only the key code to tell.
+  if (event.isComposing || event.keyCode === 229) return event.preventDefault();
   if (event.defaultPrevented) return;
-  const path = event
+  const nodes = event
     .composedPath()
     .filter((node): node is Element => node instanceof Element);
+  // Only what is inside: an open panel around the form says nothing of it.
+  const host = nodes.indexOf(form.host);
+  const path = host < 0 ? nodes : nodes.slice(0, host);
   if (isExempt(form, path)) return;
   if (policy === 'modifier' && (event.ctrlKey || event.metaKey)) {
     event.preventDefault();
