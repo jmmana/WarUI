@@ -43,7 +43,8 @@ export abstract class AnchorBaseScrolling extends AnchorBaseDiscovery {
     host.sectionRatio =
       span > 0 ? Math.min(1, Math.max(0, (line - current.top) / span)) : 0;
     if (host.trackRead)
-      for (const passed of sections.slice(0, index)) host.applyMarkRead(passed.id);
+      for (const passed of sections.slice(0, index))
+        host.applyMarkRead(passed.id);
     if (host.lockedUntil) return;
     const visible = host.multiple
       ? sections
@@ -71,20 +72,18 @@ export abstract class AnchorBaseScrolling extends AnchorBaseDiscovery {
       host.note = host.getText('current', { label: label ?? id });
     }
     if (host.followActive)
-      void this.updateComplete.then(() => {
-        const list =
-          this.renderRoot.querySelector<HTMLElement>('[part="list"]');
-        const link = host.getLink(id);
-        if (!list || !link) return;
-        const delta =
-          link.getBoundingClientRect().top - list.getBoundingClientRect().top;
-        list.scrollTop += delta - list.clientHeight / 2;
-      });
+      void loadFeature<ScrollFeature>(this, 'scroll').then((scroll) =>
+        scroll?.handleFollowActive(host, id),
+      );
   }
 
   /** Glides the scroller to a position, loading the scroll feature on first use. */
   private async applyGlide(box: HTMLElement | null, to: number): Promise<void> {
-    await (await loadFeature<ScrollFeature>(this, 'scroll'))!.applyGlide(this as never, box, to);
+    await (await loadFeature<ScrollFeature>(this, 'scroll'))!.applyGlide(
+      this as never,
+      box,
+      to,
+    );
   }
 
   /** Scrolls to a section; resolves `false` when there is none. @exception sync-public-contract */
@@ -95,9 +94,13 @@ export abstract class AnchorBaseScrolling extends AnchorBaseDiscovery {
       host.emitValue('error', { id, error: 'missing target' });
       return false;
     }
+    host.wanted = id;
     host.lockedUntil = host.lockOnClick ? id : '';
     this.applyActivate(id);
-    await (await loadFeature<ScrollFeature>(this, 'scroll'))!.applyTargetScroll(host, target);
+    await (await loadFeature<ScrollFeature>(this, 'scroll'))!.applyTargetScroll(
+      host,
+      target,
+    );
     return true;
   }
 
@@ -106,22 +109,9 @@ export abstract class AnchorBaseScrolling extends AnchorBaseDiscovery {
     const host = getAnchorHost(this);
     const id = decodeURIComponent(host.view?.location.hash.slice(1) ?? '');
     if (!id || !this.entries().some((entry) => entry.item.id === id)) return;
-    if (this.targetOf(id)) {
-      await this.goTo(id);
-      return;
-    }
-    if (!host.waitForTarget || typeof MutationObserver === 'undefined') return;
-    host.waiting?.disconnect();
-    host.waiting = new MutationObserver(() => {
-      if (!this.targetOf(id)) return;
-      host.waiting?.disconnect();
-      void this.goTo(id);
-    });
-    host.waiting.observe(host.scroller ?? this.ownerDocument.body, {
-      childList: true,
-      subtree: true,
-    });
-    setTimeout(() => host.waiting?.disconnect(), host.waitForTarget);
+    if (this.targetOf(id)) return void this.goTo(id);
+    host.wanted = id;
+    (await loadFeature<ScrollFeature>(this, 'scroll'))!.handleHash(host, id);
   }
 
   /** Address of a section on this page. @exception sync-public-contract */
