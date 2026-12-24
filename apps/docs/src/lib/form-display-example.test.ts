@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Example } from './examples.js';
 
 const modules = import.meta.glob<{ default: Example }>(
-  '../examples/form/FORM-A05-F{0[2-9],1[0-35-8],2[0-6]}.ts',
+  '../examples/form/FORM-A05-F{0[1-9],1[0-35-9],2[0-6]}.ts',
   { eager: true },
 );
 const examples = new Map(
@@ -248,5 +248,44 @@ describe('FORM-A05 display examples', () => {
       'success',
     ]);
     expect(form.getErrors()).toEqual({});
+  });
+
+  it('F01 links the message beside the hint, and takes it off', async () => {
+    const { target } = await render('FORM-A05-F01');
+    const input = target.querySelector<HTMLInputElement>('[name=mail]')!;
+    input.focus();
+    input.blur();
+    await wait();
+    const ids = input.getAttribute('aria-describedby')!.split(' ');
+    expect(ids[0]).toBe('a05f01-hint');
+    expect(document.getElementById(ids[1]!)!.textContent).toContain('required');
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    await type(target, 'mail', 'ana@example.com');
+    input.focus();
+    input.blur();
+    await wait();
+    expect(input.getAttribute('aria-describedby')).toBe('a05f01-hint');
+    expect(input.hasAttribute('aria-invalid')).toBe(false);
+  });
+
+  it('F19 warns without invalid, lists errors first and sends', async () => {
+    const { target, form } = await render('FORM-A05-F19');
+    await type(target, 'password', 'short');
+    await submit(form);
+    const password = target.querySelector('[name=password]')!;
+    expect(password.hasAttribute('aria-invalid')).toBe(false);
+    const note = target.querySelector('[data-war-note]')!;
+    expect(note.textContent).toMatch(/^Warning: /);
+    expect(password.getAttribute('aria-describedby')).toContain(note.id);
+    const titles = [...form.shadowRoot!.querySelectorAll('.summary h2')];
+    expect(titles.map((title) => title.textContent.trim())).toEqual([
+      expect.stringContaining('problem'),
+      expect.stringContaining('warning'),
+    ]);
+    let sent = 0;
+    form.addEventListener('war-form-submit', () => sent++);
+    await type(target, 'mail', 'ana@example.com');
+    await submit(form);
+    expect(sent).toBe(1);
   });
 });
