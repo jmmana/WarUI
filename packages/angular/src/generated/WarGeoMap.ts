@@ -10,7 +10,9 @@ import {
 } from '@angular/core';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
+  WarGeoA11y,
   WarGeoClassMethod,
+  WarGeoInteractions,
   WarGeoMapFlow,
   WarGeoMapPoint,
   WarGeoMapProvider,
@@ -22,6 +24,8 @@ import type {
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
+  a11y?: WarGeoA11y | undefined;
+  interactions?: WarGeoInteractions;
   regions?: WarGeoMapSource | WarGeoMapProvider | undefined;
   objectName?: string;
   featureKey?: string;
@@ -62,6 +66,7 @@ type NativeElement = HTMLElement & {
   error?: string;
   emptyText?: string;
   locale?: string;
+  interactionOptions?: unknown;
 };
 
 @Component({
@@ -79,11 +84,17 @@ type NativeElement = HTMLElement & {
       (war-view-change)="handleonViewChange($event)"
       (war-load)="handleonLoad($event)"
       (war-data-error)="handleonDataError($event)"
+      (war-keybinding-conflict)="handleonKeybindingConflict($event)"
+      (war-sequence-step)="handleonSequenceStep($event)"
+      (war-sequence-loop)="handleonSequenceLoop($event)"
+      (war-sequence-end)="handleonSequenceEnd($event)"
     >
     </war-geo-map>
   `,
 })
 export class WarGeoMap {
+  readonly a11y = input<WarGeoA11y | undefined>();
+  readonly interactions = input<WarGeoInteractions>();
   readonly regions = input<WarGeoMapSource | WarGeoMapProvider | undefined>();
   readonly objectName = input<string>();
   readonly featureKey = input<string>();
@@ -126,6 +137,7 @@ export class WarGeoMap {
   readonly error = input<string>();
   readonly emptyText = input<string>();
   readonly locale = input<string>();
+  readonly interactionOptions = input<unknown>();
   readonly regionClick = output<CustomEvent>();
   readonly pointClick = output<CustomEvent>();
   readonly selectionChange = output<CustomEvent>();
@@ -133,6 +145,10 @@ export class WarGeoMap {
   readonly viewChange = output<CustomEvent>();
   readonly load = output<CustomEvent>();
   readonly dataError = output<CustomEvent>();
+  readonly keybindingConflict = output<CustomEvent>();
+  readonly sequenceStep = output<CustomEvent>();
+  readonly sequenceLoop = output<CustomEvent>();
+  readonly sequenceEnd = output<CustomEvent>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -140,6 +156,8 @@ export class WarGeoMap {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      syncProp(control, 'a11y', this.a11y());
+      syncProp(control, 'interactions', this.interactions());
       syncProp(control, 'regions', this.regions());
       syncProp(control, 'objectName', this.objectName());
       syncProp(control, 'featureKey', this.featureKey());
@@ -180,6 +198,7 @@ export class WarGeoMap {
       syncProp(control, 'error', this.error());
       syncProp(control, 'emptyText', this.emptyText());
       syncProp(control, 'locale', this.locale());
+      syncProp(control, 'interactionOptions', this.interactionOptions());
     });
   }
 
@@ -223,5 +242,29 @@ export class WarGeoMap {
     const customEvent = event as CustomEvent;
 
     this.dataError.emit(customEvent);
+  }
+
+  protected handleonKeybindingConflict(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.keybindingConflict.emit(customEvent);
+  }
+
+  protected handleonSequenceStep(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sequenceStep.emit(customEvent);
+  }
+
+  protected handleonSequenceLoop(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sequenceLoop.emit(customEvent);
+  }
+
+  protected handleonSequenceEnd(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.sequenceEnd.emit(customEvent);
   }
 }

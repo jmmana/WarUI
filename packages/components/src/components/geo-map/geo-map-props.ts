@@ -1,8 +1,16 @@
 /* Reactive properties of `war-geo-map`. */
 import type { PropertyDeclarations } from 'lit';
 import { WarElement } from '../../base/war-element.js';
+import { getGeoMapHost } from './geo-map-host.js';
+import { createInteractions } from './geo-map-keyboard-facade.js';
 import type {
+  WarGeoA11y,
+  WarGeoCameraSequence,
+  WarGeoCameraStep,
   WarGeoClassMethod,
+  WarGeoInteractionOptions,
+  WarGeoInteractions,
+  WarGeoSequenceOptions,
   WarGeoMapFlow,
   WarGeoMapPoint,
   WarGeoMapProvider,
@@ -56,7 +64,36 @@ export abstract class GeoMapProps extends WarElement {
     error: { type: String },
     emptyText: { type: String, attribute: 'empty-text' },
     locale: { type: String },
+    interactionOptions: { state: true },
+    a11y: { attribute: false },
   };
+
+  /** @internal What `interactions` was set to. */
+  declare interactionOptions: WarGeoInteractionOptions | undefined;
+  /** Accessibility options, such as announcing where the view is. */
+  declare a11y: WarGeoA11y | undefined;
+
+  /** The keys of the map: a preset, bindings of your own and their legend. */
+  get interactions(): WarGeoInteractions {
+    return createInteractions(
+      getGeoMapHost(this),
+      this.interactionOptions ?? {},
+      (next) => (this.interactionOptions = next),
+    );
+  }
+
+  set interactions(options: WarGeoInteractionOptions) {
+    this.interactionOptions = options;
+  }
+
+  /** A tour of camera moves that can be paused, skipped and interrupted. */
+  async createCameraSequence(
+    steps: readonly WarGeoCameraStep[],
+    options: WarGeoSequenceOptions = {},
+  ): Promise<WarGeoCameraSequence> {
+    const code = await import('./geo-map-sequence.js');
+    return code.createSequence(getGeoMapHost(this), steps, options);
+  }
 
   /** GeoJSON, TopoJSON or a function that loads the regions of a drill path. */
   declare regions: WarGeoMapSource | WarGeoMapProvider | undefined;

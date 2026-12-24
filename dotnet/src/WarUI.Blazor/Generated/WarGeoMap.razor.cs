@@ -17,6 +17,8 @@ public partial class WarGeoMap : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? A11y { get; set; }
+    [Parameter] public JsonElement? Interactions { get; set; }
     [Parameter] public JsonElement? Regions { get; set; }
     [Parameter] public string? ObjectName { get; set; }
     [Parameter] public string? FeatureKey { get; set; }
@@ -57,6 +59,7 @@ public partial class WarGeoMap : IAsyncDisposable
     [Parameter] public string? Error { get; set; }
     [Parameter] public string? EmptyText { get; set; }
     [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? InteractionOptions { get; set; }
     [Parameter] public EventCallback<JsonElement> OnRegionClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPointClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelectionChange { get; set; }
@@ -64,6 +67,10 @@ public partial class WarGeoMap : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnViewChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLoad { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDataError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnKeybindingConflict { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSequenceStep { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSequenceLoop { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSequenceEnd { get; set; }
 
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -110,12 +117,18 @@ public partial class WarGeoMap : IAsyncDisposable
                 ["war-view-change"] = nameof(ReceiveOnViewChange),
                 ["war-load"] = nameof(ReceiveOnLoad),
                 ["war-data-error"] = nameof(ReceiveOnDataError),
+                ["war-keybinding-conflict"] = nameof(ReceiveOnKeybindingConflict),
+                ["war-sequence-step"] = nameof(ReceiveOnSequenceStep),
+                ["war-sequence-loop"] = nameof(ReceiveOnSequenceLoop),
+                ["war-sequence-end"] = nameof(ReceiveOnSequenceEnd),
             });
         }
 
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["a11y"] = A11y,
+            ["interactions"] = Interactions,
             ["regions"] = Regions,
             ["objectName"] = ObjectName,
             ["featureKey"] = FeatureKey,
@@ -156,6 +169,7 @@ public partial class WarGeoMap : IAsyncDisposable
             ["error"] = Error,
             ["emptyText"] = EmptyText,
             ["locale"] = Locale,
+            ["interactionOptions"] = InteractionOptions,
         });
     }
 
@@ -199,6 +213,30 @@ public partial class WarGeoMap : IAsyncDisposable
     public async Task ReceiveOnDataError(JsonElement detail)
     {
         await OnDataError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnKeybindingConflict(JsonElement detail)
+    {
+        await OnKeybindingConflict.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSequenceStep(JsonElement detail)
+    {
+        await OnSequenceStep.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSequenceLoop(JsonElement detail)
+    {
+        await OnSequenceLoop.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSequenceEnd(JsonElement detail)
+    {
+        await OnSequenceEnd.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

@@ -185,9 +185,22 @@ export function renderGeoMap(host: GeoMapHost): TemplateResult {
                 ?.renderStack(host)}
             </div>
             ${renderLegend(host)} ${renderFeatureError(host)}
+            ${host.renderPart('bindings')} ${host.tour?.render() ?? nothing}
             ${renderTableArea(host)}`
     }
-    <p class="help" id="help">${host.formatText('geoMapHelp')}</p>
-    <p class="sr-only" role="status" aria-live="polite">${host.announcement}</p>
+    <p class="help" id="help">
+      ${
+        host
+          .feature<typeof import('./features/bindings.js')>('bindings')
+          ?.getHelp(host) ?? host.formatText('geoMapHelp')
+      }
+    </p>
+    ${
+      host.a11y?.announcements?.enabled === false
+        ? nothing
+        : html`<p class="sr-only" role="status" aria-live="polite">
+            ${host.announcement}
+          </p>`
+    }
   </div>`;
 }
