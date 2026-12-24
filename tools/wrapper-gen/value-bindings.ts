@@ -82,6 +82,12 @@ export const submitValueTags: ReadonlySet<string> = new Set([
 /** Elements whose `war-change` comes with every keystroke, and whose React value the wrapper puts back. */
 export const keystrokeChangeTags: ReadonlySet<string> = new Set(['war-pin-input', 'war-text-area']);
 
+/**
+ * Text fields that report every keystroke and take any `value` written to them:
+ * their Vue wrapper leaves out an app's answer that is older than what was typed.
+ */
+export const lateEchoTags: ReadonlySet<string> = new Set(['war-code-editor', 'war-pin-input', 'war-text-area']);
+
 /** What a wrapper writes to `answerWait`: a framework answers a controlled field after its event. */
 export const FRAMEWORK_ANSWER_WAIT_MS = 100;
 
