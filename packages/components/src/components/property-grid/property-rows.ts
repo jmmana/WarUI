@@ -1,5 +1,6 @@
 /** The rows to show: which properties, in what order and with what state. */
-import { devWarn } from '../../base/dev-warn.js';
+import { devWarn, isDevMode } from '../../base/dev-warn.js';
+import { emitWarningOnce } from './binding.js';
 import { getPath, resolveKey } from './object-path.js';
 import { createMapToken } from './builtins.js';
 import { createComputedRows } from './computed-rows.js';
@@ -111,6 +112,21 @@ function createChild(options: RowOptions, { parent, key }: Child) {
   return [shown ? row : { ...row, hidden: true }];
 }
 
+/** In dev mode, says once that two rows of a parent read the same. */
+function handleSameLabels(
+  { host, state, all }: RowOptions,
+  rows: PropertyRow[],
+): PropertyRow[] {
+  if (all || !isDevMode()) return rows;
+  const seen = new Set<string>();
+  for (const { label } of rows) {
+    if (seen.has(label))
+      emitWarningOnce(state, host, `Two properties are called "${label}".`);
+    seen.add(label);
+  }
+  return rows;
+}
+
 /** The rows of the direct children, ordered; arrays keep their order. */
 function createChildRows(options: RowOptions, parent: Parent): PropertyRow[] {
   const items = getItemKeys(parent.values[0]);
@@ -119,7 +135,10 @@ function createChildRows(options: RowOptions, parent: Parent): PropertyRow[] {
       options,
       getSortedRows(
         options,
-        getChildren(options, parent).flatMap((c) => createChild(options, c)),
+        handleSameLabels(
+          options,
+          getChildren(options, parent).flatMap((c) => createChild(options, c)),
+        ),
         getChildMode(options, parent),
       ),
     );

@@ -97,6 +97,8 @@ describe('war-property-grid sort mode', () => {
   });
 
   it('PROP-A05-F01 keeps two rows with the same label, as declared', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    setDevMode(true);
     const grid = await createGrid({
       value: { b: 1, a: 2 },
       descriptors: { b: { label: 'Size' }, a: { label: 'Size' } },
@@ -109,6 +111,12 @@ describe('war-property-grid sort mode', () => {
     expect(ids()).toEqual(['["b"]', '["a"]']);
     await grid.setSortMode('alphabetical');
     expect(ids()).toEqual(['["b"]', '["a"]']);
+    const said = warn.mock.calls.filter((call) =>
+      call.join().includes('Two properties are called "Size"'),
+    );
+    expect(said).toHaveLength(1);
+    warn.mockRestore();
+    setDevMode(false);
   });
 
   it('PROP-A05-F19 lets the toolbar button undo alphabetical', async () => {
