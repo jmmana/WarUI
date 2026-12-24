@@ -1,14 +1,20 @@
 import type { KanbanHost } from './kanban-host.js';
 import type {
   KanbanColumn,
-  KanbanLayoutState,
   KanbanPinSide,
   KanbanScrollToOptions,
 } from './kanban-types.js';
 
 const MIN_WIDTH = 120;
 const MAX_WIDTH = 2000;
-const timers = new WeakMap<KanbanHost, number>();
+const startedColumns = new WeakMap<KanbanHost, Set<string>>();
+
+/** Returns the columns whose `collapsed` flag no longer applies. */
+export function getStartedColumns(host: KanbanHost): Set<string> {
+  let ids = startedColumns.get(host);
+  if (!ids) startedColumns.set(host, (ids = new Set()));
+  return ids;
+}
 
 /** Returns the column host typed with what the board feature uses. */
 function getColumnHost(element: unknown): KanbanHost {
@@ -54,6 +60,8 @@ export function setColumnCollapsed(
 ): void {
   const host = getColumnHost(element);
   const current = host.collapsedColumnIds ?? [];
+  // What was asked here wins over `columns[].collapsed`.
+  getStartedColumns(host).add(columnId);
   if (current.includes(columnId) === collapsed) return;
   if (
     !host.emit('column-toggle', { columnId, collapsed }, { cancelable: true })
@@ -172,59 +180,4 @@ export async function handleScrollTo(
   board.scrollBy?.({ left: distance, behavior });
   if (options.focus) column.focus({ preventScroll: true });
   await getScrollEnd(board);
-}
-
-/** Waits for a quiet moment, then tells the app the layout changed. */
-export function handleLayoutChange(element: unknown): void {
-  const host = getColumnHost(element);
-  clearTimeout(timers.get(host));
-  timers.set(
-    host,
-    window.setTimeout(
-      () => host.emit('layout-state-change', { state: host.getLayoutState() }),
-      host.layoutStateDebounce ?? 250,
-    ),
-  );
-}
-
-/** Reads a saved layout; returns undefined, with a warning, when it cannot be used. */
-function parseLayoutState(
-  host: KanbanHost,
-  value: KanbanLayoutState | string,
-): KanbanLayoutState | undefined {
-  try {
-    const state = (
-      typeof value === 'string' ? JSON.parse(value) : value
-    ) as KanbanLayoutState | null;
-    if (state?.version === host.layoutStateVersion) return state;
-    console.warn('WarKanban: unknown layout state version', state?.version);
-  } catch (error) {
-    console.warn('WarKanban: layout state is not valid JSON', error);
-  }
-  return undefined;
-}
-
-/** Applies a saved layout, skipping columns that no longer exist. Cards are not touched. */
-export function setLayoutState(
-  element: unknown,
-  value: KanbanLayoutState | string,
-): boolean {
-  const host = getColumnHost(element);
-  const state = parseLayoutState(host, value);
-  if (!state) return false;
-  const known = new Set(host.columns.map((column) => column.id));
-  const unknown = new Set<string>();
-  const isKnown = (id: string): boolean => known.has(id) || !unknown.add(id);
-  const pick = <T>(map: Readonly<Record<string, T>> | undefined) =>
-    Object.fromEntries(Object.entries(map ?? {}).filter(([id]) => isKnown(id)));
-  host.columnWidths = pick(state.widths);
-  host.pinnedColumns = pick(state.pinned);
-  host.collapsedColumnIds = (state.collapsed ?? []).filter(isKnown);
-  if (unknown.size)
-    console.warn('WarKanban: layout state names unknown columns', [...unknown]);
-  if (state.density) host.density = state.density;
-  const { scrollLeft } = state;
-  if (scrollLeft !== undefined)
-    void host.updateComplete.then(() => (host.scrollLeft = scrollLeft));
-  return true;
 }

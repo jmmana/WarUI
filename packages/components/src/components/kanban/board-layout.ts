@@ -1,6 +1,7 @@
+import { getColumnPin } from './column-actions.js';
 import type { KanbanHost } from './kanban-host.js';
 import { getBoardText } from './kanban-text.js';
-import { handleLayoutChange } from './column-actions.js';
+import { handleLayoutChange } from './column-restore.js';
 
 const reasons = new WeakMap<HTMLElement, 'api' | 'wheel'>();
 
@@ -141,5 +142,6 @@ export function setLayout(
     cell.scrollTop = top;
   }
   setScrollRegions(host, board);
-  setPinOffsets(board);
+  if (host.columns.some((column) => getColumnPin(host, column)))
+    setPinOffsets(board);
 }

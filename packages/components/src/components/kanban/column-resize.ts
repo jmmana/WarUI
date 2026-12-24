@@ -1,5 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { getWidthLimits, setColumnWidth } from './column-actions.js';
+import { handleLayoutCancel, handleColumnsDrawn } from './column-restore.js';
 import type { KanbanHost } from './kanban-host.js';
 import type { KanbanText } from './kanban-text.js';
 import type { KanbanColumn } from './kanban-types.js';
@@ -108,7 +109,6 @@ export function createColumnWatcher(host: KanbanHost): {
   disconnect(): void;
   update(): void;
 } {
-  const started = new Set<string>();
   let cancel: (() => void) | undefined;
   const down = (event: Event): void => {
     cancel = handleResizeStart(host, event as PointerEvent);
@@ -118,22 +118,8 @@ export function createColumnWatcher(host: KanbanHost): {
     disconnect() {
       host.renderRoot.removeEventListener('pointerdown', down);
       cancel?.();
+      handleLayoutCancel(host);
     },
-    update: () => setStartCollapsed(host, started),
+    update: () => handleColumnsDrawn(host),
   };
-}
-
-/** Collapses, once, each column that asks to start collapsed. */
-function setStartCollapsed(host: KanbanHost, started: Set<string>): void {
-  const ids = host.columns
-    .filter((column) => column.collapsed && !started.has(column.id))
-    .map((column) => column.id);
-  if (!ids.length) return;
-  ids.forEach((id) => started.add(id));
-  // After this update, so the change draws in one of its own.
-  queueMicrotask(() => {
-    host.collapsedColumnIds = [
-      ...new Set([...(host.collapsedColumnIds ?? []), ...ids]),
-    ];
-  });
 }
