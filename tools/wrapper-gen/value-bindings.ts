@@ -26,6 +26,8 @@ export const valueBindings: Readonly<Record<string, readonly ValueSource[]>> = {
   // The detail carries the colour in the element's format; its `value` property does not follow the user.
   'war-color-picker': [source('valueChange')],
   'war-date-time-picker': [source('war-value-change')],
+  // Form associated, but it raises no `war-change`: a pick, a clear and a mode switch raise this.
+  'war-month-year-picker': [source('war-value-change')],
   'war-tree-view': [
     {
       ...source('war-selection-change', 'selectedKeys', 'selectedKeys'),
@@ -41,6 +43,17 @@ export const valueBindings: Readonly<Record<string, readonly ValueSource[]>> = {
   'war-dropdown-button': menu,
   'war-split-button': menu,
 };
+
+/** Form values that are neither text nor a list: the type a form writes and receives. */
+export const boundValueTypes: Readonly<Record<string, string>> = {
+  'war-month-year-picker': 'WarMonthYearPickerValueInput',
+};
+
+/**
+ * Elements bound after their wrappers had published `value`: Vue keeps that prop
+ * beside `v-model`, and React, whose callback already had the pick, is left as it was.
+ */
+export const addedBindingTags: ReadonlySet<string> = new Set(['war-month-year-picker']);
 
 /** An element whose form value is a state; its `value` is only what gets submitted. */
 export interface StateBinding {

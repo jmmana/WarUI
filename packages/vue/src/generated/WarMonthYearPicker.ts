@@ -910,6 +910,11 @@ export const WarMonthYearPicker = defineComponent({
     renderBudget: Number,
     testid: { type: null as unknown as PropType<string | null> },
     clock: { type: null as unknown as PropType<(() => number) | null> },
+    modelValue: {
+      type: null as unknown as PropType<
+        WarMonthYearPickerValueInput | undefined
+      >,
+    },
   },
   emits: {
     'value-change': (event: CustomEvent<unknown>) =>
@@ -985,6 +990,7 @@ export const WarMonthYearPicker = defineComponent({
       event instanceof CustomEvent,
     'view-navigate': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
+    'update:modelValue': (value: unknown) => value !== undefined,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -1177,7 +1183,11 @@ export const WarMonthYearPicker = defineComponent({
         syncProp(node, 'readOnly', props.readOnly);
         syncProp(node, 'mode', props.mode);
         syncProp(node, 'defaultMode', props.defaultMode);
-        syncProp(node, 'value', props.value);
+        syncProp(
+          node,
+          'value',
+          props.modelValue !== undefined ? props.modelValue : props.value,
+        );
         syncProp(node, 'defaultValue', props.defaultValue);
         syncProp(node, 'view', props.view);
         syncProp(node, 'allowDrillUp', props.allowDrillUp);
@@ -1263,6 +1273,12 @@ export const WarMonthYearPicker = defineComponent({
           ref: control,
           'on:war-value-change': (event: CustomEvent<unknown>) => {
             emit('value-change', event);
+            if (event.target === event.currentTarget && !event.defaultPrevented)
+              emit(
+                'update:modelValue',
+                (event as unknown as CustomEvent<{ value: never }>).detail
+                  .value,
+              );
           },
           'on:war-mode-change': (event: CustomEvent<unknown>) => {
             emit('mode-change', event);
