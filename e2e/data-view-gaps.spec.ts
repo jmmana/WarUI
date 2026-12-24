@@ -92,6 +92,8 @@ for (const bundler of BUNDLERS) {
   test(`bundled with ${bundler}, a drag keeps scrolling with the pointer outside the window`, async ({ page }) => {
     // Playwright's Firefox reports a mouse moved below the viewport with a negative clientY.
     test.skip(test.info().project.name === 'firefox', 'Firefox cannot be driven outside the viewport');
+    // The app is bundled inside the test, so the whole test needs the longer limit, from the start.
+    test.slow();
     const editing = await loadApp(bundler, 'editing');
     await page.setViewportSize({ width: 800, height: 320 });
     await mount(page, editing, { reorderable: true }, 'display:block;height:300px;overflow:auto');
@@ -99,7 +101,6 @@ for (const bundler of BUNDLERS) {
     const box = (await view(page).boundingBox())!;
     // Captured by the drag, the pointer keeps reporting below the window.
     await page.mouse.move(box.x + 60, 460, { steps: 10 });
-    test.slow();
     await expect.poll(() => scrolled(page, 'scrollTop'), { timeout: 45_000 }).toBeGreaterThan(1500);
     await page.mouse.move(box.x + 60, box.y + box.height / 2, { steps: 3 });
     await page.mouse.up();
