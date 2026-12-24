@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
+  KanbanAdapterCallDetail,
   KanbanBreakpoint,
   KanbanCard,
   KanbanCardAddDetail,
@@ -22,9 +23,12 @@ import type {
   KanbanColumnChangeDetail,
   KanbanColumnError,
   KanbanColumnTemplate,
+  KanbanDataAdapter,
   KanbanDensity,
   KanbanEmptyBoardMode,
   KanbanEmptyTemplate,
+  KanbanErrorTemplate,
+  KanbanFieldMap,
   KanbanHeightMode,
   KanbanHistoryDetail,
   KanbanLabelDefinition,
@@ -87,6 +91,11 @@ type NativeElement = HTMLElement & {
   headerSticky?: boolean;
   footerSticky?: boolean;
   announceFooter?: boolean;
+  dataAdapter?: KanbanDataAdapter | undefined;
+  adapterMode?: 'hybrid' | undefined;
+  errorTemplate?: KanbanErrorTemplate | undefined;
+  fieldMap?: KanbanFieldMap | undefined;
+  pendingTemplate?: KanbanCardTemplate | undefined;
   groupHeaderTemplate?: KanbanColumnTemplate | undefined;
   maxNestingDepth?: number | undefined;
   orientation?: 'horizontal' | 'vertical' | undefined;
@@ -132,6 +141,7 @@ type NativeElement = HTMLElement & {
   template: `
     <war-kanban
       #control
+      (war-adapter-call)="handleonAdapterCall($event)"
       (war-board-ready)="handleonBoardReady($event)"
       (war-breakpoint-change)="handleonBreakpointChange($event)"
       (war-rendered-columns-change)="handleonRenderedColumnsChange($event)"
@@ -220,6 +230,11 @@ export class WarKanban {
   readonly headerSticky = input<boolean>();
   readonly footerSticky = input<boolean>();
   readonly announceFooter = input<boolean>();
+  readonly dataAdapter = input<KanbanDataAdapter | undefined>();
+  readonly adapterMode = input<'hybrid' | undefined>();
+  readonly errorTemplate = input<KanbanErrorTemplate | undefined>();
+  readonly fieldMap = input<KanbanFieldMap | undefined>();
+  readonly pendingTemplate = input<KanbanCardTemplate | undefined>();
   readonly groupHeaderTemplate = input<KanbanColumnTemplate | undefined>();
   readonly maxNestingDepth = input<number | undefined>();
   readonly orientation = input<'horizontal' | 'vertical' | undefined>();
@@ -259,6 +274,7 @@ export class WarKanban {
   readonly emptyColumnTemplate = input<KanbanColumnTemplate | undefined>();
   readonly columnMinBodyHeight = input<number | undefined>();
   readonly scrollLeft = input<number>();
+  readonly adapterCall = output<CustomEvent<KanbanAdapterCallDetail>>();
   readonly boardReady = output<CustomEvent>();
   readonly breakpointChange = output<CustomEvent>();
   readonly renderedColumnsChange = output<CustomEvent>();
@@ -341,6 +357,11 @@ export class WarKanban {
       syncProp(control, 'headerSticky', this.headerSticky());
       syncProp(control, 'footerSticky', this.footerSticky());
       syncProp(control, 'announceFooter', this.announceFooter());
+      syncProp(control, 'dataAdapter', this.dataAdapter());
+      syncProp(control, 'adapterMode', this.adapterMode());
+      syncProp(control, 'errorTemplate', this.errorTemplate());
+      syncProp(control, 'fieldMap', this.fieldMap());
+      syncProp(control, 'pendingTemplate', this.pendingTemplate());
       syncProp(control, 'groupHeaderTemplate', this.groupHeaderTemplate());
       syncProp(control, 'maxNestingDepth', this.maxNestingDepth());
       syncProp(control, 'orientation', this.orientation());
@@ -377,6 +398,12 @@ export class WarKanban {
       syncProp(control, 'columnMinBodyHeight', this.columnMinBodyHeight());
       syncProp(control, 'scrollLeft', this.scrollLeft());
     });
+  }
+
+  protected handleonAdapterCall(event: Event): void {
+    const customEvent = event as CustomEvent<KanbanAdapterCallDetail>;
+
+    this.adapterCall.emit(customEvent);
   }
 
   protected handleonBoardReady(event: Event): void {

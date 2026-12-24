@@ -38,4 +38,8 @@ export {
   type KanbanEmptyTemplate,
   type KanbanScrollbarStyle,
   type KanbanScrollMode,
+  type KanbanAdapterCallDetail,
+  type KanbanDataAdapter,
+  type KanbanErrorTemplate,
+  type KanbanFieldMap,
 } from './war-kanban.js';
