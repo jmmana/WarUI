@@ -74,43 +74,6 @@ export const DATA_VIEW_LAYOUT_STYLES = css`
   [data-align='end'] {
     text-align: end;
   }
-  .media {
-    position: relative;
-    overflow: hidden;
-    width: 100%;
-    background: var(
-      --war-data-view-media-placeholder,
-      var(--war-color-surface-muted)
-    );
-    aspect-ratio: var(--war-data-view-media-ratio, auto);
-  }
-  .media img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: var(--war-data-view-media-fit, cover);
-    object-position: var(--war-data-view-media-position, 50% 50%);
-  }
-  .media[data-state='loaded'] [part='placeholder'],
-  .media:not([data-state='error']) [part='fallback'] {
-    display: none;
-  }
-  .media [part='placeholder'],
-  .media [part='fallback'] {
-    position: absolute;
-    inset: 0;
-  }
-  .media img {
-    transition: opacity 200ms ease;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .media img {
-      transition: none;
-    }
-  }
-  .media[data-state='error'] img {
-    visibility: hidden;
-  }
   :host([sticky-header]) [part='header'],
   :host([sticky-header]) [role='row']:has(> [role='columnheader']) {
     position: sticky;

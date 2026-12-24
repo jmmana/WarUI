@@ -10,5 +10,7 @@
     <Content Include="../Shared/Integrations.razor" Link="Integrations.razor" />
     <Content Include="../Shared/RegionsForm.razor" Link="RegionsForm.razor" />
     <Content Include="../Shared/WasmRoot.razor" Link="WasmRoot.razor" />
+    <!-- The Blazor source of the data view docs (DATA-A14-F02), compiled here. -->
+    <Content Include="../Shared/DataViewExample.razor" Link="DataViewExample.razor" />
   </ItemGroup>
 </Project>

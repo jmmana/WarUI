@@ -1,5 +1,5 @@
 import type { WarDataView } from "../war-data-view.js";
-import { html, nothing } from 'lit';
+import { css, html, nothing } from 'lit';
 import type { WarDataViewGroupHeaderTemplate, WarDataViewTemplateResult } from '../types.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import type { WarDataViewItem, WarDataViewKey, WarDataViewGroupContext } from '../types.js';
@@ -22,6 +22,16 @@ import { loadChildren } from '../grouplazy.js';
 import { renderLazyGroups } from '../groupserver-render.js';
 import { virtualGroupWindow } from '../groupvirtual-window.js';
 import { renderVirtualGroups } from '../groupvirtual-render.js';
+
+/** A group header that stays at the top; only this feature marks one. */
+export const styles = css`
+  [part='group-header'][data-sticky='true'] {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: var(--war-data-view-sticky-z, 1);
+    background: var(--war-data-view-group-header-bg, Canvas);
+  }
+`;
 
 /**
  * One value of every module of the tree, detail, server-group, panel, index,

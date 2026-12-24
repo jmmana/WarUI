@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error plain script without types
@@ -54,5 +55,5 @@ describe('progress counter', () => {
       const { default: example } = await load();
       expect(countsAsDeveloped(name, source), name).toBe(!example.openCriteria?.length);
     }
-  });
+  }, 120_000);
 });

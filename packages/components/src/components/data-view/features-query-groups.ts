@@ -2,7 +2,7 @@ import type { fuzzyMatch } from './fuzzy.js';
 import type { builtInOperators, evaluateExpression, validateFilterExpression } from './expression.js';
 import type { isFacetActive, matchesFacet, renderFacetPanel } from './facets.js';
 import type { localPresetStorage, scopedState } from './presets.js';
-import type { parseQueryState, serializeQueryState } from './querystate.js';
+import type { parseQueryState, serializeQueryState, setQueryUrl } from './querystate.js';
 import type { flattenGroups, groupTreeFor, listGroups } from './grouping.js';
 import type { computeGroupTree, emitGroups, getGroups, getLocalGroups, setGroups, toggleLocalGroup } from './groupquery.js';
 import type { applyPreset, applyPresetRename, closePreset, isPresetModified, loadPresets, loadPresetsAdapter, setPreset } from './presetops.js';
@@ -25,6 +25,7 @@ import type { getScrollState, restoreScrollState, saveScrollState, syncScrollRes
 import type { scrollToItemKey } from './scrolltokey.js';
 import type { getPagedIndex } from './paging-state.js';
 import type { getItemOffset, measureItemHeight, measuredCount, scrollToIndexAligned, remeasure, resetItemSizes, sizedWindow } from './virtualoffsets.js';
+import type { getGridLines } from './data-view-virtual-groups-detail.js';
 import type { ariaColumnAttributes, ariaRowAttributes, directionalOverscan, columnWindow, engineWindow, getVisibleRange, gridColumns, gridWindow, navigateGrid, notifyColumnRange, notifyLayout, stableColumns } from './virtualengine.js';
 import type { applySelection, syncSelection } from './selection.js';
 import type { acceptChanges, forgetChange, resetItem } from './editdirty.js';
@@ -94,6 +95,7 @@ export interface WarDataViewQueryGroupFeatures {
   scopedState?: typeof scopedState;
   parseQueryState?: typeof parseQueryState;
   serializeQueryState?: typeof serializeQueryState;
+  setQueryUrl?: typeof setQueryUrl;
   sanitizeDataViewHtml?: typeof sanitizeDataViewHtml;
   groupTreeFor?: typeof groupTreeFor;
   computeGroupTree?: typeof computeGroupTree;
@@ -168,6 +170,7 @@ export interface WarDataViewQueryGroupFeatures {
   syncScrollRestore?: typeof syncScrollRestore;
   announceScroll?: (host: object, text: string) => void;
   scrollToIndexAligned?: typeof scrollToIndexAligned;
+  getGridLines?: typeof getGridLines;
   measureItemHeight?: typeof measureItemHeight;
   measuredCount?: typeof measuredCount;
   remeasure?: typeof remeasure;

@@ -96,5 +96,6 @@ export function accordionExample(demo: AccordionDemo): Example {
       },
     },
     (frame) => source(frame, markup(defaults), attributes(defaults)),
+    (frame, values) => source(frame, markup(values), attributes(values)),
   );
 }

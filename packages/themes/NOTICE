@@ -1,0 +1,10 @@
+WarUI
+Copyright 2026 WarlockCode
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+It includes software developed by third parties under permissive licenses;
+the list is in
+https://github.com/jmmana/warui/blob/main/packages/components/src/components/tree-grid/third-party-licenses.json
+The library contains no telemetry and no license-key or feature-gating code.
+It makes no network requests of its own, only to addresses or through adapters
+that the application provides.

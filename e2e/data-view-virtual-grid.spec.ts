@@ -51,3 +51,31 @@ test('a tile of a virtual grid keeps its column and its place while scrolling', 
   });
   expect(moved).toEqual([]);
 });
+
+test('an aligned scroll of a virtual grid reaches an item far down', async ({ page }) => {
+  await page.route('**/grid-page.html', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<!doctype html><body></body>' }),
+  );
+  await page.goto('/grid-page.html');
+  await page.evaluate(async () => {
+    const path = '/packages/components/dist/components/data-view/full.js';
+    await import(/* @vite-ignore */ path);
+    const view = document.createElement('war-data-view') as HTMLElement &
+      Record<string, unknown> & {
+        updateComplete: Promise<unknown>;
+        scrollToItemKey(key: number): Promise<void>;
+      };
+    view.style.cssText = 'display:block;width:600px;height:300px;overflow:auto';
+    view.setAttribute('layout', 'grid');
+    Object.assign(view, {
+      keyField: 'id',
+      fieldMap: { title: 'name' },
+      virtual: true,
+      data: Array.from({ length: 900 }, (_, id) => ({ id, name: `Item ${id}` })),
+    });
+    document.body.replaceChildren(view);
+    await view.updateComplete;
+    await view.scrollToItemKey(700);
+  });
+  await expect(page.locator('war-data-view [data-war-row][data-key="700"]')).toBeInViewport();
+});

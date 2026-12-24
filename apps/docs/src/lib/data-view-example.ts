@@ -78,6 +78,7 @@ export function dataviewExample(demo: DataViewDemo): Example {
       },
     },
     (frame) => source(frame, markup(defaults), attributes(defaults)),
+    (frame, values) => source(frame, markup(values), attributes(values)),
   );
   return { ...built, openCriteria: demo.openCriteria };
 }

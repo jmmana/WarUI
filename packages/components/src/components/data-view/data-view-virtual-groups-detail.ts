@@ -56,13 +56,13 @@ export function getSelection(
 export function sizeOf(host: DataViewHost, key: WarDataViewKey): number {
   return host.itemSizes.get(key) ?? Math.max(1, host.estimatedItemSize || 48);
 }
-interface GridLines {
+export interface GridLines {
   columns: number;
   gap: number;
 }
 
 /** Returns the tiles per line and the gap between lines of the rendered layout; a list has one. */
-function getGridLines(host: DataViewHost): GridLines {
+export function getGridLines(host: DataViewHost): GridLines {
   const items =
     host.layout === 'grid' && !host.groupBy
       ? host.renderRoot.querySelector('.items')
@@ -71,6 +71,9 @@ function getGridLines(host: DataViewHost): GridLines {
   const columns = style?.gridTemplateColumns.match(/[\d.]+px/g)?.length ?? 1;
   return { columns, gap: columns > 1 ? parseFloat(style!.rowGap) || 0 : 0 };
 }
+
+// The lazy offsets read the grid through the registry, so this module is not split for them.
+F.getGridLines = getGridLines;
 
 /** Returns what a line takes up: its tallest item and the gap. */
 function getLineSize(
