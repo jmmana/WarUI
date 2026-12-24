@@ -165,7 +165,8 @@ function computeTree(host: DataViewHost, key: WarDataViewKey, index: number, ite
     data-key=${String(key)}
     aria-keyshortcuts=${ifDefined(host.editing ? F.editShortcut?.(host as never) : undefined)}
     aria-label=${ifDefined(rowLabel(host, item))}
-    aria-selected=${String(F.isSelected ? F.isSelected(host, key) : host.selectedKeys.includes(key))}
+    aria-selected=${host.selectionMode === 'none' ? nothing : String(F.isSelected ? F.isSelected(host, key) : host.selectedKeys.includes(key))}
+    aria-disabled=${getSelectionOptions(host)?.isItemDisabled?.(item, key) ? 'true' : nothing}
     @click=${(event: MouseEvent) => {
       if (host.editing) F.editClick?.(host, key, event);
       if (getSelectionOptions(host))

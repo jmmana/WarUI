@@ -1,7 +1,10 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { registerDataViewFeatures, dataViewFeatures } from './features.js';
+import { devWarn } from '../../base/dev-warn.js';
 import {
+  clearSelection,
   commitSelection,
+  isSelectable,
   getSelectionModel,
   renderSelectAllBanner,
   selectAllState,
@@ -60,12 +63,70 @@ export function pruneSelection(host: KeepHost, reason = 'filter'): Key[] {
 
 const base = dataViewFeatures.syncSelection;
 
+const filters = new WeakMap<object, unknown[]>();
+
+/**
+ * 'All matching' stands for the query it was made on: a new filter or search
+ * resets an exclude-mode selection to an empty one.
+ */
+function handleDatasetFilter(host: KeepHost): void {
+  const { filter, searchText } = host as { filter?: unknown; searchText?: string };
+  const before = filters.get(host);
+  filters.set(host, [filter, searchText]);
+  if (!before || (before[0] === filter && before[1] === searchText)) return;
+  if (getSelectionModel(host as never).mode === 'exclude')
+    clearSelection(host as never);
+}
+
+const controlledBefore = new WeakMap<object, boolean>();
+const warned = new WeakMap<object, string>();
+
+/** Development hints about a selection that the application owns. */
+function handleControlledHints(host: KeepHost): void {
+  const controlled = !!host.selectionOptions?.controlled;
+  if (controlled && controlledBefore.get(host) === false)
+    devWarn('war-data-view', 'selection changed from uncontrolled to controlled.');
+  controlledBefore.set(host, controlled);
+  if (!controlled) return;
+  const unknown = host.selectedKeys.filter((key) => host.getItemByKey?.(key) === undefined);
+  const locked = host.selectedKeys.filter(
+    (key) => !unknown.includes(key) && !isSelectable(host as never, key),
+  );
+  const text = [
+    unknown.length ? `selectedKeys not in the data are kept: ${unknown.join(', ')}.` : '',
+    locked.length ? `selectedKeys that cannot be selected: ${locked.join(', ')}.` : '',
+  ].join(' ').trim();
+  if (text && text !== warned.get(host)) devWarn('war-data-view', text);
+  warned.set(host, text);
+}
+
 /** After each render: prunes hidden keys when preservation is switched off. */
 function syncKeep(host: KeepHost): void {
   base?.(host as never);
   dataViewFeatures.positionMenu?.(host);
   if (host.selectionOptions?.preserveSelectionOnFilter === false)
     pruneSelection(host);
+  handleDatasetFilter(host);
+  handleControlledHints(host);
+}
+
+const formatAriaChecked = (state: string): string =>
+  state === 'mixed' ? 'mixed' : String(state === 'all');
+
+/** Hides the unchecked boxes until hover or focus, while nothing is selected. */
+function renderOverlayStyle(
+  host: KeepHost,
+  options: WarDataViewSelectionOptions,
+): TemplateResult | typeof nothing {
+  if (options.checkboxPosition !== 'overlay-on-hover' || host.selectedKeys.length)
+    return nothing;
+  return html`<style>
+    @media (hover: hover) {
+      [data-war-row]:not(:hover):not(:focus-within) [part='selection-checkbox'] {
+        opacity: 0;
+      }
+    }
+  </style>`;
 }
 
 /** The header checkbox of checkbox mode. */
@@ -78,6 +139,7 @@ function renderSelectAllBox(
     type="checkbox"
     part="select-all-checkbox"
     aria-label=${options.maxSelection === undefined ? 'Select all on page' : `Select first ${options.maxSelection}`}
+    aria-checked=${formatAriaChecked(selectAllState(host as never))}
     .checked=${selectAllState(host as never) === 'all'}
     .indeterminate=${selectAllState(host as never) === 'mixed'}
     @click=${() => toggleSelectAll(host as never)}
@@ -108,7 +170,7 @@ export function renderSelectionBar(
       </div>`
     : nothing;
   const banner = renderSelectAllBanner(host as never);
-  const content = html`${all}${notice}${limit}${chip}${bulk}${banner}`;
+  const content = html`${renderOverlayStyle(host, options)}${all}${notice}${limit}${chip}${bulk}${banner}`;
   const hasLine =
     host.selectionMode === 'checkbox' ||
     options.showHiddenSelectionNotice !== false ||

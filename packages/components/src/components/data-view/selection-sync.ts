@@ -57,16 +57,26 @@ export function setAnchorKey(host: object, key: Key | undefined): void {
 }
 
 
+/** 'Select {title}', or 'Select item' for an item without a title. */
+function getCheckboxLabel(host: SelectionHost, key: Key): string {
+  const item = host.getItemByKey?.(key) as Record<string, unknown> | undefined;
+  const field = (host as { fieldMap?: { title?: unknown } }).fieldMap?.title;
+  const title = item?.[typeof field === 'string' ? field : 'title'];
+  return typeof title === 'string' || typeof title === 'number' ? `Select ${title}` : 'Select item';
+}
+
+
 /** Checkbox control of an item; clicking it toggles, shift extends a range. */
 export function renderSelectionCheckbox(
   host: SelectionHost,
   key: Key,
-  label = 'Select item',
+  label = getCheckboxLabel(host, key),
 ): TemplateResult | typeof nothing {
   if (normalizeMode(host.selectionMode) !== 'checkbox') return nothing;
   const blocked =
     !host.selectedKeys.includes(key) && dataViewFeatures.atLimit?.(host);
-  return html`<span role="gridcell"
+  const end = host.selectionOptions?.checkboxPosition === 'end';
+  return html`<span role="gridcell" style=${end ? 'order:1;margin-inline-start:auto' : nothing}
     ><input
       type="checkbox"
       ?disabled=${blocked}

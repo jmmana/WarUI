@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { setDevMode } from '../../base/dev-warn.js';
 import './war-data-view.js';
 import type { WarDataView } from './war-data-view.js';
 
@@ -52,5 +53,31 @@ describe('selection faults a user notices', () => {
     await vi.waitFor(() =>
       expect(element.shadowRoot!.activeElement?.getAttribute('part')).toBe('empty'),
     );
+  });
+});
+
+describe('DATA-A07 development hints on a controlled selection', () => {
+  it('DATA-A07-F08 F10 warns on the switch, on unknown keys and on locked keys', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    setDevMode(true);
+    const element = document.createElement('war-data-view');
+    Object.assign(element, {
+      keyField: 'id',
+      data: [{ id: 1 }, { id: 2 }],
+      selectionMode: 'multiple',
+      selectionOptions: {},
+    });
+    document.body.append(element);
+    await element.updateComplete;
+    const options = { controlled: true, isItemSelectable: (_: unknown, key: unknown) => key !== 2 };
+    Object.assign(element, { selectionOptions: options, selectedKeys: [2, 9] });
+    await element.updateComplete;
+    const printed = warn.mock.calls.join('\n');
+    expect(printed).toContain('uncontrolled to controlled');
+    expect(printed).toContain('not in the data are kept: 9');
+    expect(printed).toContain('cannot be selected: 2');
+    expect(element.selectedKeys).toEqual([2, 9]);
+    setDevMode(false);
+    element.remove();
   });
 });

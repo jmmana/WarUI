@@ -82,6 +82,17 @@ export function handleRowFocus(host: KeysHost, key: Key): void {
     applySelection(host, key, {}, 'keyboard');
 }
 
+/** How far an arrow key moves; a grid moves to the item below or above. */
+function getStep(host: KeysHost, key: string): { step: number; columns: number } {
+  const layout = host.layout ?? '';
+  const horizontal = ['strip', 'grid', 'masonry'].includes(layout);
+  const vertical = key === 'ArrowDown' || key === 'ArrowUp';
+  const columns = vertical && ['grid', 'masonry'].includes(layout) ? getGridColumns(host) : 1;
+  const forward = key === 'ArrowDown' || (horizontal && key === 'ArrowRight');
+  const back = key === 'ArrowUp' || (horizontal && key === 'ArrowLeft');
+  return { step: forward ? columns : back ? -columns : 0, columns };
+}
+
 /** Focus moves (arrows, PageUp/Down), shift-extend and wrap; true when consumed. */
 function handleNavigationKeydown(
   host: KeysHost,
@@ -93,13 +104,7 @@ function handleNavigationKeydown(
   const options = getSelectionOptions(host)!;
   const order = host.visibleKeys();
   const at = order.indexOf(key);
-  const horizontal = ['strip', 'grid', 'masonry'].includes(host.layout ?? '');
-  const step =
-    event.key === 'ArrowDown' || (horizontal && event.key === 'ArrowRight')
-      ? 1
-      : event.key === 'ArrowUp' || (horizontal && event.key === 'ArrowLeft')
-        ? -1
-        : 0;
+  const { step, columns } = getStep(host, event.key);
   if (!step) return pageJump(host, event, order, at);
   const wrapped =
     options.wrapNavigation && (at + step < 0 || at + step >= order.length)
@@ -126,7 +131,17 @@ function handleNavigationKeydown(
     return true;
   }
   keyboardMoves.add(host);
-  return false;
+  if (columns === 1) return false;
+  event.preventDefault();
+  if (goal !== undefined) focusRow(host, goal);
+  return true;
+}
+
+/** Rows that share the first row's top edge. */
+function getGridColumns(host: KeysHost): number {
+  const rows = [...(host.shadowRoot?.querySelectorAll<HTMLElement>('[data-war-row]') ?? [])];
+  const top = rows[0]?.getBoundingClientRect().top;
+  return Math.max(1, rows.filter((row) => row.getBoundingClientRect().top === top).length);
 }
 
 /** PageUp/PageDown jump ten rows; true when consumed. */

@@ -27,7 +27,7 @@ export interface WarDataViewSelectionOptions {
   preserveSelectionOnFilter?: boolean;
   /** Show the 'N selected (M hidden by filter)' summary (default true). */
   showHiddenSelectionNotice?: boolean;
-  checkboxPosition?: 'start' | 'end';
+  checkboxPosition?: 'start' | 'end' | 'overlay-on-hover';
   modifierKeyResolver?: (event: ModifierState) => {
     toggle: boolean;
     range: boolean;
@@ -246,8 +246,11 @@ export function applySelection(
     });
     return false;
   }
+  // On Apple systems Ctrl+click opens the context menu; only Cmd toggles.
+  const apple = /Mac|iPhone|iPad/.test(navigator.platform);
+  const ctrl = event.ctrlKey && !(apple && source === 'pointer');
   const resolved = options.modifierKeyResolver?.(event) ?? {
-    toggle: Boolean(event.ctrlKey || event.metaKey),
+    toggle: Boolean(ctrl || event.metaKey),
     range: Boolean(event.shiftKey),
   };
   if (mode === 'single') return applySingle(host, key, source, options);
