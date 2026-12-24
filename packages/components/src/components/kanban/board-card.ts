@@ -1,5 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
+import { renderCardShell } from './board-shell.js';
 import type { KanbanHost } from './kanban-host.js';
 import type { KanbanCard } from './kanban-types.js';
 import {
@@ -145,20 +146,23 @@ export function renderCard(
   const selectable = host.selectionMode === 'multiple';
   const selected = selectable && Boolean(host.selectedIds?.includes(card.id));
   const interactive = selectable || host.reorderable || host.editable;
-  return html`<li
-    class="war-kanban-card"
-    part="card"
-    data-card-id=${card.id}
-    tabindex=${interactive ? (ui.activeId === card.id ? '0' : '-1') : nothing}
-    aria-posinset=${position + 1}
-    aria-setsize=${total}
-    aria-describedby=${host.reorderable && !host.readOnly ? 'war-kanban-help' : nothing}
-    ?data-movable=${host.reorderable && !host.readOnly}
-    ?data-selected=${selected}
-    ?data-dragged=${ui.dragIds.includes(card.id)}
-    ?data-pending=${ui.pending.has(card.id)}
-    aria-busy=${ui.pending.has(card.id) ? 'true' : nothing}
-  >
-    ${selectable ? html`<input type="checkbox" class="war-kanban-check" tabindex="-1" data-action="select-card" .checked=${selected} aria-label=${text('kanbanSelectCard', { title: card.title })} />` : nothing}${renderCardBody(context, card)}${renderCardActions(context, card)}
-  </li>`;
+  return renderCardShell(
+    {
+      id: card.id,
+      position,
+      total,
+      tabIndex: interactive ? (ui.activeId === card.id ? '0' : '-1') : null,
+      describedBy:
+        host.reorderable && !host.readOnly ? 'war-kanban-help' : null,
+      isMovable: host.reorderable && !host.readOnly,
+      isSelected: selected,
+      isDragged: ui.dragIds.includes(card.id),
+      isPending: ui.pending.has(card.id),
+    },
+    selectable
+      ? html`<input type="checkbox" class="war-kanban-check" tabindex="-1" data-action="select-card" .checked=${selected} aria-label=${text('kanbanSelectCard', { title: card.title })} />`
+      : nothing,
+    renderCardBody(context, card),
+    renderCardActions(context, card),
+  );
 }

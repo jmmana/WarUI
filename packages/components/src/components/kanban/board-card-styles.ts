@@ -2,16 +2,6 @@ import { css } from 'lit';
 
 /** Cards, their labels, details and actions. */
 export const cardStyles = css`
-  .war-kanban-cards {
-    display: flex;
-    flex: 1 0 auto;
-    flex-direction: column;
-    gap: var(--war-kanban-card-gap, var(--_kanban-card-gap));
-    min-block-size: var(--_kanban-min-body, 2.75rem);
-    margin: 0;
-    padding: var(--war-kanban-column-padding, var(--_kanban-padding));
-    list-style: none;
-  }
   .war-kanban-cards[data-long] {
     flex-shrink: 1;
     overflow-y: auto;
@@ -36,20 +26,6 @@ export const cardStyles = css`
   }
   .war-kanban-space {
     flex: none;
-  }
-  .war-kanban-card {
-    position: relative;
-    display: flex;
-    flex: none;
-    flex-direction: column;
-    gap: 0.375rem;
-    padding: 0.625rem 0.75rem;
-    border: 1px solid var(--war-color-border-subtle);
-    border-radius: 0.5rem;
-    background: var(--war-kanban-card-background, var(--war-color-surface));
-    box-shadow: 0 1px 2px
-      color-mix(in srgb, var(--war-color-on-surface) 10%, transparent);
-    font-size: 0.875rem;
   }
   .war-kanban-card[data-movable] {
     cursor: grab;

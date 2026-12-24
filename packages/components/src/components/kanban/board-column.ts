@@ -1,10 +1,13 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
-import type {
-  KanbanColumn,
-  KanbanColumnContext,
-  KanbanColumnTemplate,
-} from './kanban-types.js';
+import type { KanbanColumn, KanbanColumnContext } from './kanban-types.js';
+import {
+  renderBodyShell,
+  renderColumnShell,
+  renderColumnTemplate,
+  renderFooterShell,
+  renderHeaderShell,
+} from './board-shell.js';
 import { getPositiveNumber } from './kanban-layout.js';
 import { renderTitleInput, type CardContext } from './board-card.js';
 import { getDrawnEmptyId, renderCell } from './board-cell.js';
@@ -27,24 +30,6 @@ import { getBoardUi } from './board-state.js';
 export interface ColumnContext extends CardContext {
   readonly model: BoardModel;
   readonly defaultWidth: number;
-}
-
-/** Renders a column header or footer template, logging and skipping a failure. */
-function renderColumnTemplate(
-  template: KanbanColumnTemplate | undefined,
-  context: KanbanColumnContext,
-  part: 'header' | 'footer',
-): TemplateResult | HTMLElement | null {
-  try {
-    return template?.(context) ?? null;
-  } catch (error) {
-    console.error(
-      `WarKanban: column ${part} template failed`,
-      context.column.id,
-      error,
-    );
-    return null;
-  }
 }
 
 /** Renders the app header and footer of one column. */
@@ -184,11 +169,18 @@ function renderColumnHeader(
     editing?.kind === 'column' && editing.id === column.id
       ? renderTitleInput(column.title, text('kanbanColumnTitle'))
       : (template ?? renderHeading(context, column));
-  return html`<header class="war-kanban-column-header" part="column-header">
-    ${host.collapsible ? html`<button type="button" class="war-kanban-icon" data-action="toggle-column" aria-controls=${sectionId} aria-expanded=${String(!collapsed)} aria-label=${text(collapsed ? 'kanbanExpand' : 'kanbanCollapse', { column: column.title })}><span class="war-kanban-chevron" aria-hidden="true">▾</span></button>` : nothing}
-    ${title}
-    ${renderCount(context, column, !template && isCountInHeading(context, column))}${collapsed ? nothing : renderColumnActions(context, column)}
-  </header>`;
+  return renderHeaderShell(
+    host.collapsible
+      ? html`<button type="button" class="war-kanban-icon" data-action="toggle-column" aria-controls=${sectionId} aria-expanded=${String(!collapsed)} aria-label=${text(collapsed ? 'kanbanExpand' : 'kanbanCollapse', { column: column.title })}><span class="war-kanban-chevron" aria-hidden="true">▾</span></button>`
+      : nothing,
+    title,
+    renderCount(
+      context,
+      column,
+      !template && isCountInHeading(context, column),
+    ),
+    collapsed ? nothing : renderColumnActions(context, column),
+  );
 }
 
 /** Renders the quick-add control at the end of a column. */
@@ -233,29 +225,29 @@ export function renderColumn(
   };
   const [header, footer] = renderColumnTemplates(host, details);
   const sectionId = getSectionId(column.id);
-  return html`
-    <section
-      id=${lane?.index ? nothing : sectionId}
-      class="war-kanban-column"
-      part="column"
-      role="group"
-      data-column-id=${column.id}
-      aria-labelledby=${headingId}
-      aria-describedby=${(!collapsed && getDrawnEmptyId(context, column, lane?.id)) || nothing}
-      tabindex=${index === 0 && !lane?.index ? '0' : '-1'}
-      ?data-collapsed=${collapsed}
-      ?data-collapsible=${host.collapsible}
-      data-pinned=${getColumnPin(host, column) ?? nothing}
-      ?data-over-limit=${column.limit !== undefined && count > column.limit}
-      style=${styleMap(collapsed ? {} : resolveColumnSizing(context, column))}
-    >
-      <span id=${headingId} hidden
-        >${column.title}${getColumnName(context, column)}</span
-      >
-      ${lane?.index ? nothing : renderColumnHeader(context, column, header, collapsed, sectionId)}
-      ${collapsed ? nothing : html`${renderCell(context, column, lane?.id)}${lane?.index ? nothing : renderColumnError(context, column)}${renderAddCard(context, column, lane?.id)}`}
-      ${collapsed ? nothing : renderResizer(host, context.text, column)}
-      ${footer === null || collapsed ? nothing : html`<footer class="war-kanban-column-footer" part="column-footer">${footer}</footer>`}
-    </section>
-  `;
+  return renderColumnShell({
+    id: lane?.index ? nothing : sectionId,
+    columnId: column.id,
+    headingId,
+    name: `${column.title}${getColumnName(context, column)}`,
+    describedBy: !collapsed && getDrawnEmptyId(context, column, lane?.id),
+    tabIndex: index === 0 && !lane?.index ? '0' : '-1',
+    isCollapsed: collapsed,
+    isCollapsible: host.collapsible,
+    pinned: getColumnPin(host, column),
+    isOverLimit: column.limit !== undefined && count > column.limit,
+    style: styleMap(collapsed ? {} : resolveColumnSizing(context, column)),
+    header: lane?.index
+      ? nothing
+      : renderColumnHeader(context, column, header, collapsed, sectionId),
+    body: collapsed
+      ? nothing
+      : renderBodyShell(
+          renderCell(context, column, lane?.id),
+          lane?.index ? nothing : renderColumnError(context, column),
+          renderAddCard(context, column, lane?.id),
+        ),
+    resizer: collapsed ? nothing : renderResizer(host, context.text, column),
+    footer: collapsed ? nothing : renderFooterShell(footer),
+  });
 }

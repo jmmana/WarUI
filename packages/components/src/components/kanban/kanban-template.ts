@@ -1,4 +1,5 @@
-import { html, type TemplateResult } from 'lit';
+import { html, nothing, type TemplateResult } from 'lit';
+import { renderPlainColumns } from './board-shell.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import type { KanbanHost } from './kanban-host.js';
 import { getBlockSize } from './kanban-block-size.js';
@@ -19,6 +20,7 @@ export function renderKanbanBoard(
         ? getBlockSize(host.height)
         : undefined;
   const maxBlockSize = getBlockSize(host.maxHeight);
+  const columns = host.renderFeature('board', 'columns', defaultWidth);
   return html`
     <div
       class="war-kanban-shell"
@@ -33,7 +35,7 @@ export function renderKanbanBoard(
         aria-label=${host.boardLabel}
         tabindex=${host.scrollable ? '0' : '-1'}
       >
-        ${host.renderFeature('board', 'columns', defaultWidth)}
+        ${columns === nothing ? renderPlainColumns(host) : columns}
       </div>
       ${host.renderFeature('board', 'footer', defaultWidth)}
     </div>
