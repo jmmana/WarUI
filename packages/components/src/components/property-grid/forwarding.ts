@@ -74,12 +74,17 @@ export function applyForwarding(prototype: object): void {
   );
   add('validate', (name) => createLater(name, () => []));
   add('refresh retryLoad retryDescriptorLoad discard', createUnawaited);
-  add('getDiff markClean getProperty', (name) =>
-    createNow(name, () => undefined),
+  add(
+    'getDiff markClean getProperty getDefaultValue getOriginalValue ' +
+      'acceptChanges markDirty',
+    (name) => createNow(name, () => undefined),
   );
-  add('isInTransaction', (name) => createNow(name, () => false));
-  add('getHistory getResolvedDescriptors getDirtyPaths', (name) =>
-    createNow(name, () => []),
+  add('isInTransaction hasDefault isNonDefault isPathDirty', (name) =>
+    createNow(name, () => false),
+  );
+  add(
+    'getHistory getResolvedDescriptors getDirtyPaths getNonDefaultPaths',
+    (name) => createNow(name, () => []),
   );
   add('getHistoryLength', (name) => createNow(name, () => 0));
   add('getSortMode', (name) => createNow(name, () => 'declaration'));

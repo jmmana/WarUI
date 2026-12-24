@@ -17,6 +17,7 @@ public sealed record WarPropertyGridItemMovedDetail([property: JsonPropertyName(
 public sealed record WarPropertyGridHistoryEvictedDetail([property: JsonPropertyName("count")] double Count, [property: JsonPropertyName("past")] double Past, [property: JsonPropertyName("future")] double Future);
 public sealed record WarPropertyGridVariantChangeDetail([property: JsonPropertyName("from")] string From, [property: JsonPropertyName("to")] string To);
 public sealed record WarPropertyGridSelectionChangeDetail([property: JsonPropertyName("selectedProperty")] string SelectedProperty);
+public sealed record WarPropertyGridNonDefaultChangeDetail([property: JsonPropertyName("path")] string Path, [property: JsonPropertyName("nonDefault")] bool NonDefault);
 public sealed record WarPropertyGridLocaleChangeDetail([property: JsonPropertyName("locale")] string Locale);
 public sealed record WarPropertyGridNameWidthChangeDetail([property: JsonPropertyName("nameWidth")] double NameWidth);
 public sealed record WarPropertyGridDirtyChangeDetail([property: JsonPropertyName("dirty")] bool Dirty);
@@ -89,6 +90,8 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public JsonElement? InferenceDepth { get; set; }
     [Parameter] public JsonElement? InferenceRules { get; set; }
     [Parameter] public JsonElement? ShowModifiedIndicator { get; set; }
+    [Parameter] public JsonElement? HighlightNonDefault { get; set; }
+    [Parameter] public JsonElement? TrackDirty { get; set; }
     [Parameter] public string? InvalidCommitPolicy { get; set; }
     [Parameter] public JsonElement? ShowHelpPanel { get; set; }
     [Parameter] public string? HelpPanelPosition { get; set; }
@@ -147,6 +150,9 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public EventCallback<WarPropertyGridVariantChangeDetail> OnVariantChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDescriptorLoadError { get; set; }
     [Parameter] public EventCallback<WarPropertyGridSelectionChangeDetail> OnSelectionChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnDirtyPathsChange { get; set; }
+    [Parameter] public EventCallback<WarPropertyGridNonDefaultChangeDetail> OnNonDefaultChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnChangesAccepted { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPropertiesChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSortError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnMetadataRecomputed { get; set; }
@@ -216,6 +222,9 @@ public partial class WarPropertyGrid : IAsyncDisposable
                 ["war-variant-change"] = nameof(ReceiveOnVariantChange),
                 ["war-descriptor-load-error"] = nameof(ReceiveOnDescriptorLoadError),
                 ["war-selection-change"] = nameof(ReceiveOnSelectionChange),
+                ["war-dirty-paths-change"] = nameof(ReceiveOnDirtyPathsChange),
+                ["war-non-default-change"] = nameof(ReceiveOnNonDefaultChange),
+                ["war-changes-accepted"] = nameof(ReceiveOnChangesAccepted),
                 ["war-properties-change"] = nameof(ReceiveOnPropertiesChange),
                 ["war-sort-error"] = nameof(ReceiveOnSortError),
                 ["war-metadata-recomputed"] = nameof(ReceiveOnMetadataRecomputed),
@@ -288,6 +297,8 @@ public partial class WarPropertyGrid : IAsyncDisposable
             ["inferenceDepth"] = InferenceDepth,
             ["inferenceRules"] = InferenceRules,
             ["showModifiedIndicator"] = ShowModifiedIndicator,
+            ["highlightNonDefault"] = HighlightNonDefault,
+            ["trackDirty"] = TrackDirty,
             ["invalidCommitPolicy"] = InvalidCommitPolicy,
             ["showHelpPanel"] = ShowHelpPanel,
             ["helpPanelPosition"] = HelpPanelPosition,
@@ -492,6 +503,24 @@ public partial class WarPropertyGrid : IAsyncDisposable
     public async Task ReceiveOnSelectionChange(WarPropertyGridSelectionChangeDetail detail)
     {
         await OnSelectionChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDirtyPathsChange(JsonElement detail)
+    {
+        await OnDirtyPathsChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnNonDefaultChange(WarPropertyGridNonDefaultChangeDetail detail)
+    {
+        await OnNonDefaultChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChangesAccepted(JsonElement detail)
+    {
+        await OnChangesAccepted.InvokeAsync(detail);
     }
 
     [JSInvokable]

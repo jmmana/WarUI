@@ -17,6 +17,7 @@ import { formatSummary } from './summary.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 import {
   isLocked,
+  getRowMarks,
   isChanged,
   getBrokenMessage,
   hasGetter,
@@ -53,6 +54,10 @@ export interface PropertyRow {
   /** Waiting for `beforeChange`. */
   readonly busy: boolean;
   readonly changed: boolean;
+  /** Away from the declared default. */
+  readonly nonDefault?: boolean;
+  /** Away from the value given, or marked. */
+  readonly dirty?: boolean;
   readonly message: string;
   /** Held on top by `sorting.pinned`. */
   readonly pinned?: boolean;
@@ -175,6 +180,7 @@ export function createPropertyRow(
     circular,
     link: shape.link,
     changed: !lazy && isChanged(options, path, descriptor, values),
+    ...(!lazy && getRowMarks(options, path, id, descriptor, values)),
     message: draft?.message ?? broken,
   };
 }

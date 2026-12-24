@@ -195,6 +195,7 @@ function renderSchemaError(context: GridContext): TemplateResult {
 
 /** Renders the toolbar, the rows and the description panel. */
 export function render(host: unknown, context: GridContext): TemplateResult {
+  getState(context.host).context = context;
   try {
     return renderContent(context);
   } catch (error) {

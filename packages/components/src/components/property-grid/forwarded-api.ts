@@ -33,6 +33,16 @@ export interface PropertyGridForwardedApi {
   endUpdate(): Promise<void>;
   getResolvedDescriptors(): WarPropertyResolvedDescriptor[];
   getDirtyPaths(): (string | symbol)[][];
+  getDirtyPaths(options: { readonly format: 'dot' }): string[];
+  getNonDefaultPaths(): (string | symbol)[][];
+  getNonDefaultPaths(options: { readonly format: 'dot' }): string[];
+  getDefaultValue(path: string | WarPropertyPath): unknown;
+  hasDefault(path: string | WarPropertyPath): boolean;
+  isNonDefault(path: string | WarPropertyPath): boolean;
+  getOriginalValue(path: string | WarPropertyPath): unknown;
+  isPathDirty(path: string | WarPropertyPath): boolean;
+  acceptChanges(paths?: readonly (string | WarPropertyPath)[]): void;
+  markDirty(path: string | WarPropertyPath): void;
   getDiff(format?: 'paths' | 'jsonPatch' | 'mergePatch'): unknown;
   markClean(): void;
   refresh(path?: string | WarPropertyPath): void;

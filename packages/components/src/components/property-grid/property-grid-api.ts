@@ -121,8 +121,36 @@ export abstract class PropertyGridApi extends WarElement {
   /** A descriptor per row, as plain data; empty until the grid has drawn. */
   abstract getResolvedDescriptors(): WarPropertyResolvedDescriptor[];
 
-  /** The paths that differ from the clean copy. */
+  /** The paths that differ from the clean copy, sorted. */
   abstract getDirtyPaths(): (string | symbol)[][];
+  /** The same as dot text, `lines[0].name`. */
+  abstract getDirtyPaths(options: { readonly format: 'dot' }): string[];
+
+  /** The paths of the rows away from their declared default, sorted. */
+  abstract getNonDefaultPaths(): (string | symbol)[][];
+  /** The same as dot text. */
+  abstract getNonDefaultPaths(options: { readonly format: 'dot' }): string[];
+
+  /** A copy of the declared default; undefined without one. */
+  abstract getDefaultValue(path: string | WarPropertyPath): unknown;
+
+  /** True when the property declares a default, also an `undefined` one. */
+  abstract hasDefault(path: string | WarPropertyPath): boolean;
+
+  /** True when the value is not the declared default. */
+  abstract isNonDefault(path: string | WarPropertyPath): boolean;
+
+  /** A copy of the value the property had when the data was bound. */
+  abstract getOriginalValue(path: string | WarPropertyPath): unknown;
+
+  /** True when the value differs from the original, or was marked. */
+  abstract isPathDirty(path: string | WarPropertyPath): boolean;
+
+  /** The values as they are now are the saved ones: all, or those paths. */
+  abstract acceptChanges(paths?: readonly (string | WarPropertyPath)[]): void;
+
+  /** Makes the property count as dirty, even when it equals the original. */
+  abstract markDirty(path: string | WarPropertyPath): void;
 
   /** The differences as paths, an RFC 6902 patch or a merge patch. */
   abstract getDiff(format?: 'paths' | 'jsonPatch' | 'mergePatch'): unknown;

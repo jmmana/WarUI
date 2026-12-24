@@ -1,14 +1,21 @@
 /** Dirty state, diffs, and telling the host when states flip. */
+import {
+  getKeyOrder,
+  formatDotPaths,
+  getNonDefaultKeys,
+  hasAnyDefault,
+} from './defaults.js';
 import { closeStaleGroup } from './history.js';
 import { emitHistory } from './history-events.js';
 import { applyHistoryLimit } from './history-limit.js';
 import { closeMerge } from './history-merge.js';
-import { getState } from './grid-state.js';
+import { getRowId, getState } from './grid-state.js';
 import {
   createSnapshot,
   createNodeCopy,
   isCopyable,
   isEqual,
+  resolveKey,
 } from './object-path.js';
 import {
   createDirtyPaths,
@@ -23,7 +30,8 @@ import type { WarPropertyGrid } from './war-property-grid.js';
  * not where it was at the last save.
  */
 export function isDirty(host: WarPropertyGrid): boolean {
-  const { targets, baselines, saved, past } = getState(host);
+  const { targets, baselines, saved, past, marked } = getState(host);
+  if (marked.size) return true;
   if (saved && (saved.isLost || saved.step !== past.at(-1))) return true;
   return targets.some((target, i) => !isEqual(target, baselines[i]));
 }
@@ -38,16 +46,43 @@ const computeDirty = (host: WarPropertyGrid) => {
   return computeDifferences(baselines[0], targets[0]);
 };
 
-/** The paths that differ from the clean copy. */
-export const getDirtyPaths = (host: WarPropertyGrid) =>
-  createDirtyPaths(computeDirty(host));
+/** The keys that differ from the clean copy, and the marked ones, sorted. */
+export function getChangedKeys(host: WarPropertyGrid): (string | symbol)[][] {
+  const found = createDirtyPaths(computeDirty(host));
+  const known = new Set(found.map((path) => path.map(String).join('\n')));
+  for (const id of getState(host).marked) {
+    const keys = (JSON.parse(id) as string[]).map(resolveKey);
+    if (!known.has(keys.map(String).join('\n'))) found.push(keys);
+  }
+  return found.sort(getKeyOrder);
+}
+
+/** The paths that differ, as lists of keys or, asked, as dot text. */
+export function getDirtyPaths(
+  host: WarPropertyGrid,
+  options?: { readonly format?: 'dot' },
+) {
+  const found = getChangedKeys(host);
+  return options?.format === 'dot' ? formatDotPaths(found) : found;
+}
+
+/** The paths of the rows that are not at their default. */
+export function getNonDefaultPaths(
+  host: WarPropertyGrid,
+  options?: { readonly format?: 'dot' },
+) {
+  const found = getNonDefaultKeys(host);
+  return options?.format === 'dot'
+    ? formatDotPaths(found)
+    : found.map((path) => path.map(resolveKey));
+}
 
 /** The differences in the asked format. */
 export function getDiff(
   host: WarPropertyGrid,
   format: 'paths' | 'jsonPatch' | 'mergePatch' = 'paths',
 ): unknown {
-  if (format === 'paths') return getDirtyPaths(host);
+  if (format === 'paths') return getChangedKeys(host);
   if (format === 'jsonPatch') return createJsonPatch(computeDirty(host));
   const { targets, baselines } = getState(host);
   return createMergePatch(baselines[0], targets[0]);
@@ -59,8 +94,9 @@ export function updateBaseline(host: WarPropertyGrid): void {
   state.baselines = state.targets.map((target) =>
     createSnapshot(target, isCopyable, createNodeCopy),
   );
-  // Comparing values from here on: a save point ends.
+  // Comparing values from here on: a save point and the marks end.
   state.saved = undefined;
+  state.marked.clear();
   host.requestUpdate();
 }
 
@@ -70,6 +106,36 @@ export function setSavePoint(host: WarPropertyGrid): void {
   closeMerge(host);
   const state = getState(host);
   state.saved = { step: state.past.at(-1) };
+}
+
+const emitEvent = (host: WarPropertyGrid, name: string, detail: object) =>
+  host.dispatchEvent(
+    new CustomEvent(name, { detail, bubbles: true, composed: true }),
+  );
+
+/** Says which dirty paths and which non-default states are new. */
+function emitPathReports(host: WarPropertyGrid, dirty: boolean): void {
+  const { told } = getState(host);
+  if (host.trackDirty !== false && (dirty || told.paths !== '[]')) {
+    const paths = formatDotPaths(getChangedKeys(host));
+    const text = JSON.stringify(paths);
+    if (told.paths !== text) {
+      told.paths = text;
+      emitEvent(host, 'war-dirty-paths-change', { paths });
+    }
+  }
+  if (!hasAnyDefault(host)) return;
+  const now = new Set(getNonDefaultKeys(host).map((path) => getRowId(path)));
+  const before = told.nonDefault;
+  told.nonDefault = now;
+  // The first look is where things start, not a change.
+  if (!before) return;
+  for (const id of new Set([...before, ...now]))
+    if (before.has(id) !== now.has(id))
+      emitEvent(host, 'war-non-default-change', {
+        path: formatDotPaths([JSON.parse(id) as string[]])[0],
+        nonDefault: now.has(id),
+      });
 }
 
 /** Calls the `on…Change` of what flipped since the last render. */
@@ -90,14 +156,9 @@ export function emitReports(host: WarPropertyGrid): void {
   if (told.dirty !== dirty) {
     told.dirty = dirty;
     host.onDirtyChange?.(dirty);
-    host.dispatchEvent(
-      new CustomEvent('war-dirty-change', {
-        detail: { dirty },
-        bubbles: true,
-        composed: true,
-      }),
-    );
+    emitEvent(host, 'war-dirty-change', { dirty });
   }
+  emitPathReports(host, dirty);
   const counts = `${state.past.length},${state.future.length}`;
   if (trimmed) emitHistory(host, 'evict');
   else if (told.history !== counts) emitHistory(host, 'clear');

@@ -26,7 +26,19 @@ import {
   openTransaction,
 } from './history-transaction.js';
 import { loadAgain } from './lazy-values.js';
-import { getDiff, getDirtyPaths, updateBaseline } from './grid-reports.js';
+import {
+  getOriginalValue,
+  handleAccept,
+  isPathDirty,
+  setDirtyMark,
+} from './baseline.js';
+import { getDefaultValue, hasDefault, isNonDefault } from './defaults.js';
+import {
+  getDiff,
+  getDirtyPaths,
+  getNonDefaultPaths,
+  updateBaseline,
+} from './grid-reports.js';
 import { updateFromSource } from './refresh.js';
 import { applyReset } from './reset.js';
 import { getResolvedDescriptors } from './resolved.js';
@@ -68,6 +80,14 @@ export {
   focusProperty,
   getDiff,
   getDirtyPaths,
+  getNonDefaultPaths,
+  getDefaultValue,
+  hasDefault,
+  isNonDefault,
+  getOriginalValue,
+  isPathDirty,
+  handleAccept as acceptChanges,
+  setDirtyMark as markDirty,
   getErrors as validate,
   getHistory,
   getHistoryLength,

@@ -1,4 +1,5 @@
 /** What the grid remembers about one element between renders. */
+import type { GridContext } from './features/grid.js';
 import { isControlled } from './binding.js';
 import { applySelection } from './history-owners.js';
 import { createNodeCopy, createSnapshot, isCopyable } from './object-path.js';
@@ -66,6 +67,10 @@ export interface GridState {
   targets: readonly object[];
   /** Copies of the objects as given: what "changed" and "reset" compare with. */
   baselines: readonly object[];
+  /** Row ids that `markDirty` marked. */
+  readonly marked: Set<string>;
+  /** What the lazy code got at the last draw; absent until then. */
+  context?: GridContext;
   /** History steps, oldest first; one step may write several paths. */
   past: Edit[][];
   future: Edit[][];
@@ -136,7 +141,15 @@ export interface GridState {
   /** The resolved descriptors last reported, as text. */
   reported?: string;
   /** What the host was last told. */
-  told: { pending: boolean; dirty: boolean; history: string };
+  told: {
+    pending: boolean;
+    dirty: boolean;
+    history: string;
+    /** The dirty paths, as JSON. */
+    paths: string;
+    /** Rows that are not at their default; absent until first looked. */
+    nonDefault?: ReadonlySet<string>;
+  };
   /** The step on top at the last save; `isLost` once it can never be back. */
   saved?: { readonly step?: readonly Edit[]; readonly isLost?: boolean };
 }
@@ -193,12 +206,13 @@ function createState(): GridState {
     recomputed: new Set(),
     conflict: undefined,
     loads: new Map(),
+    marked: new Set(),
     visibility: new Map(),
     order: [],
     resolved: new Map(),
     initial: new Set(),
     validity: new Map(),
-    told: { pending: false, dirty: false, history: '0,0' },
+    told: { pending: false, dirty: false, history: '0,0', paths: '[]' },
   };
 }
 
@@ -246,6 +260,8 @@ function applyTargets(
   state.frozen ||= targets.some((target) => Object.isFrozen(target));
   if (kept) return;
   state.saved = undefined;
+  state.marked.clear();
+  state.told.nonDefault = undefined;
   state.baselines = targets.map((target) => createBaseline(host, target));
   state.loads.clear();
   state.drafts.clear();

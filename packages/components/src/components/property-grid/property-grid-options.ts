@@ -198,6 +198,10 @@ export abstract class PropertyGridOptions extends PropertyGridForwardedApi {
    * from a `defaultValue`.
    */
   declare showModifiedIndicator: boolean | undefined;
+  /** Bold labels for values away from their default, instead of changed rows. */
+  declare highlightNonDefault: boolean | undefined;
+  /** `false` hides the dirty marks of rows. */
+  declare trackDirty: boolean | undefined;
   /** `block` (the default) keeps an invalid value out of the object. */
   declare invalidCommitPolicy: 'block' | 'allowAndFlag' | undefined;
   /** `false` takes the description panel away; so does `hideDescription`. */

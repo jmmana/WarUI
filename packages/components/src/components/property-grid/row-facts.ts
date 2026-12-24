@@ -12,6 +12,7 @@ import { getValueMessage } from './property-validation.js';
 import { getListMessage } from './list-rules.js';
 import { isHeld } from './refresh.js';
 import { getDefault } from './constraints.js';
+import { hasDeclaredDefault, isMarked, isNonDefaultValue } from './defaults.js';
 import type { Parent, RowOptions } from './property-row.js';
 
 /** A descriptor flag, fixed or worked out from the object. */
@@ -99,14 +100,36 @@ export function isChanged(
   values: readonly unknown[],
 ): boolean {
   if (isBlockedKey(path.at(-1)!)) return false;
+  const isDeclared = hasDeclaredDefault(descriptor);
   const given = getDefault(descriptor);
-  if (given === undefined && options.host.showModifiedIndicator) return false;
+  if (!isDeclared && options.host.showModifiedIndicator) return false;
   return values.some((value, index) => {
-    const base = given ?? getOriginal(options.state, index, path, value);
-    if (given !== undefined && descriptor.isDefault)
+    const base = isDeclared
+      ? given
+      : getOriginal(options.state, index, path, value);
+    if (isDeclared && descriptor.isDefault)
       return !descriptor.isDefault(value, base);
     return !isEqual(value, base);
   });
+}
+
+/** Whether the row is away from its default, and from what it was given. */
+export function getRowMarks(
+  options: RowOptions,
+  path: readonly string[],
+  id: string,
+  descriptor: WarPropertyDescriptor,
+  values: readonly unknown[],
+) {
+  return {
+    nonDefault: values.some((value) => isNonDefaultValue(descriptor, value)),
+    dirty:
+      isMarked(options.host, id) ||
+      values.some(
+        (value, index) =>
+          !isEqual(value, getOriginal(options.state, index, path, value)),
+      ),
+  };
 }
 
 /** The message of the first object whose value breaks a constraint. */
