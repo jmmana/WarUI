@@ -1,4 +1,4 @@
-/** The single-selection calendar: mode switcher, header and period grid. Loaded when open or inline. */
+/** The single-selection calendar: mode switcher, header and period grid. In the first load, so an inline picker draws at once. */
 import { html, nothing } from 'lit';
 import type { MonthYearPickerHost } from '../month-year-picker-host.js';
 import { _renderSwitcher } from '../month-year-picker-render-chrome.js';
