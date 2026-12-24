@@ -2,7 +2,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { BUNDLERS, openLineChart } from './fixtures/bundled-line-chart.js';
 
-/** Mounts a 600 px chart and reports how long it takes to draw `selector`. */
+/**
+ * Mounts a 600 px chart and reports how long it takes to draw `selector`.
+ * A canvas counts once it holds paint: the code that paints it arrives later.
+ */
 function mount(page: Page, props: object, selector: string, limit = 40_000) {
   return page.evaluate(
     async ([options, wanted, most]) => {
@@ -15,11 +18,20 @@ function mount(page: Page, props: object, selector: string, limit = 40_000) {
       });
       document.body.replaceChildren(chart);
       const find = () => chart.shadowRoot?.querySelectorAll(wanted as string);
-      while (!find()?.length) {
+      const isPainted = (el: Element) => {
+        if (!(el instanceof HTMLCanvasElement)) return true;
+        if (!el.width || !el.height) return false;
+        const context = el.getContext('2d')!;
+        const { data } = context.getImageData(0, 0, el.width, el.height);
+        return data.some((value, i) => i % 4 === 3 && value > 0);
+      };
+      const isDrawn = () => [...(find() ?? [])].some(isPainted);
+      while (!isDrawn()) {
         await new Promise((resolve) => requestAnimationFrame(resolve));
         if (performance.now() - start > (most as number)) break;
       }
-      return { time: performance.now() - start, count: find()?.length ?? 0 };
+      const count = isDrawn() ? find()!.length : 0;
+      return { time: performance.now() - start, count };
     },
     [props, selector, limit] as const,
   );
@@ -31,8 +43,9 @@ const rows = (count: number) =>
     value: 50 + 40 * Math.sin(i / 7),
   }));
 
-// The time limits below are guards against a large slowdown on a shared machine.
-// The documented budgets (1 s, 2 s and 3 s) are measured on an idle one.
+// The F06 and F21 time limits are guards against a large slowdown on a shared
+// machine; their documented budgets (1 s and 2 s) are measured on an idle one.
+// F26 asserts no time: its 3 s budget is measured by hand.
 for (const [bundler, load] of BUNDLERS)
   test.describe(`${bundler} production bundle`, () => {
     let files: Map<string, string>;
@@ -183,7 +196,7 @@ for (const [bundler, load] of BUNDLERS)
           ),
         )
         .not.toContain('H');
-      // With the code at hand the morph takes the duration, within 50 ms.
+      // With the code at hand the morph still takes its duration.
       const second = await page.evaluate(async () => {
         const chart = document.querySelector('war-line-chart')!;
         const d = () =>
@@ -195,7 +208,9 @@ for (const [bundler, load] of BUNDLERS)
           await new Promise((resolve) => requestAnimationFrame(resolve));
         return performance.now() - start;
       });
-      expect(Math.abs(second - 400)).toBeLessThanOrEqual(50);
+      // The exact duration is a unit test, with a controlled clock.
+      expect(second).toBeGreaterThan(350);
+      expect(second).toBeLessThan(2000);
       expect(errors.join('\n')).toBe('');
     });
 
@@ -317,11 +332,13 @@ for (const [bundler, load] of BUNDLERS)
       expect(errors.join('\n')).toBe('');
     });
 
-    test('LINE-A03-F26 paints 200,000 points within 3 seconds', async ({
+    test('LINE-A03-F26 paints a large data set on canvas', async ({
       page,
+      browserName,
     }) => {
-      // A shared machine took up to 48 s: only the drawing is asserted here.
-      test.setTimeout(300_000);
+      // The full size once: it takes up to 20 s on a shared machine.
+      const isFull = browserName === 'chromium' && bundler === 'esbuild';
+      test.setTimeout(120_000);
       const errors = await openLineChart(page, files);
       const painted = await mount(
         page,
@@ -329,14 +346,14 @@ for (const [bundler, load] of BUNDLERS)
           renderer: 'canvas',
           animation: false,
           markers: { visible: false },
-          data: rows(200_000),
+          data: rows(isFull ? 200_000 : 20_000),
           series: [{ yField: 'value', simplify: true }],
         },
         '.marker-canvas',
-        200_000,
+        90_000,
       );
-      console.log(`200k canvas first draw: ${Math.round(painted.time)} ms`);
-      expect(painted.count).toBeGreaterThan(0);
+      console.log(`canvas first paint: ${Math.round(painted.time)} ms`);
+      expect(painted.count).toBe(1);
       expect(errors.join('\n')).toBe('');
     });
 

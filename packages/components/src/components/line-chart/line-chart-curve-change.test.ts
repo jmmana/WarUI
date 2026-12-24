@@ -5,6 +5,7 @@ import type { WarLineChart } from './war-line-chart.js';
 afterEach(() => {
   document.body.replaceChildren();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const data = [10, 80, 20, 70].map((value, i) => ({ category: `${i}`, value }));
@@ -89,6 +90,29 @@ describe('curve change', () => {
     expect(before).not.toContain('H');
     expect(spent).toBeGreaterThanOrEqual(110);
     expect(spent).toBeLessThan(400);
+  });
+
+  it('LINE-A03-F10 takes the configured duration, within 50 ms', async () => {
+    const { chart, seen } = await mount({ animation: { duration: 400 } });
+    let now = 0;
+    let frames: FrameRequestCallback[] = [];
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    vi.stubGlobal('requestAnimationFrame', (step: FrameRequestCallback) =>
+      frames.push(step),
+    );
+    const showAt = (time: number) => {
+      now = time;
+      const due = frames;
+      frames = [];
+      for (const step of due) step(time);
+      return getPath(chart);
+    };
+    chart.curve = 'stepAfter';
+    await chart.updateComplete;
+    await vi.waitFor(() => expect(seen).toHaveBeenCalled());
+    expect(showAt(16)).not.toContain('H');
+    expect(showAt(350)).not.toContain('H');
+    expect(showAt(450)).toContain('H');
   });
 
   it('LINE-A03-F10 jumps to the new path with reduced motion', async () => {

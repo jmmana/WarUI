@@ -42,10 +42,6 @@ export function formatDashArray(dash: LineDash | undefined): string {
   return list.join(' ');
 }
 
-/**
- * Cumulative tops per series. Stacks are keyed by `stack.id`; with `percent` every column sums to 100.
- * A missing point counts as 0 in the stack; negatives either stack on their own baseline or together.
- */
 export { getRuns as runs };
 
 export { getLinearPath as linearPath };
