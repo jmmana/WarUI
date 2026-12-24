@@ -52,6 +52,7 @@ export const viewStyles = css`
   }
   :host([orientation='vertical']) .war-kanban-column {
     display: grid;
+    min-block-size: max-content;
     grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr);
     grid-auto-rows: min-content;
     inline-size: auto;
