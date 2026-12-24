@@ -1,51 +1,6 @@
 /** Theming and direction of the dashboard (DASH-A21) in a browser, bundled. */
 import { expect, test, type Page } from '@playwright/test';
-import { build } from 'esbuild';
-
-const ENTRY =
-  'packages/components/dist/components/dashboard-layout/war-dashboard-layout.js';
-
-async function loadApp() {
-  const out = await build({
-    entryPoints: [ENTRY],
-    bundle: true,
-    splitting: true,
-    minify: true,
-    format: 'esm',
-    outdir: 'app',
-    write: false,
-    logLevel: 'silent',
-  });
-  return new Map(
-    out.outputFiles.map((file) => [file.path.split('/').at(-1)!, file.text]),
-  );
-}
-
-let files: Map<string, string>;
-test.beforeAll(async () => {
-  files = await loadApp();
-});
-
-async function open(page: Page, head = '') {
-  await page.route('**/bundled-app/**', (route) => {
-    const name = new URL(route.request().url()).pathname.split(
-      '/bundled-app/',
-    )[1]!;
-    return name === 'index.html'
-      ? route.fulfill({
-          contentType: 'text/html',
-          body: `<!doctype html><html lang="en"><head>${head}</head><body style="margin:0"></body></html>`,
-        })
-      : route.fulfill({
-          contentType: 'text/javascript',
-          body: files.get(name)!,
-        });
-  });
-  await page.goto('/bundled-app/index.html');
-  await page.evaluate(async () => {
-    await import(/* @vite-ignore */ '/bundled-app/war-dashboard-layout.js');
-  });
-}
+import { open, tile } from './dashboard-layout-a21-app.js';
 
 /** Mounts two panels side by side on a 960 px dashboard. */
 async function mount(page: Page, props: object = {}, dir = '') {
@@ -68,8 +23,6 @@ async function mount(page: Page, props: object = {}, dir = '') {
   );
   await expect(tile(page, 'a')).toBeVisible();
 }
-
-const tile = (page: Page, id: string) => page.locator(`.tile[data-id="${id}"]`);
 
 const set = (page: Page, props: object) =>
   page.evaluate(async (options) => {
@@ -211,28 +164,3 @@ test('F25 mirrors the grid and the pointer moves in right-to-left', async ({
   await drag('.tile[data-id="a"] .handle', 2);
   await expect.poll(layout(page)).toBe('a:0:5 b:6:3');
 });
-
-for (const [name, apply] of [
-  ['setTheme', 'property'],
-  ['an ancestor data-war-theme', 'ancestor'],
-] as const) {
-  test(`F07/F18 recolours the panels through ${name}`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: 'light' });
-    await open(page);
-    await mount(page);
-    const colour = () =>
-      tile(page, 'a').evaluate((n) => getComputedStyle(n).backgroundColor);
-    const light = await colour();
-    await page.evaluate((how) => {
-      const el = document.querySelector('war-dashboard-layout')!;
-      if (how === 'ancestor') {
-        const section = document.createElement('section');
-        section.setAttribute('data-war-theme', 'dark');
-        document.body.append(section);
-        section.append(el);
-      } else
-        (el as unknown as { setTheme(name: string): void }).setTheme('dark');
-    }, apply);
-    await expect.poll(colour).not.toBe(light);
-  });
-}

@@ -80,9 +80,12 @@ function themeCssBlock(
     .join(' ');
 }
 
-/** The fallback colours of one theme, as declarations for a host rule. */
+/**
+ * The fallback colours of one theme, as declarations for a host rule. They are
+ * important so they also win over the dark system rule, which is more specific.
+ */
 export function getThemeDeclarations(theme: ResolvedTheme): string {
-  return themeCssBlock(themes[theme], false);
+  return themeCssBlock(themes[theme], false).replaceAll(';', ' !important;');
 }
 
 /**
