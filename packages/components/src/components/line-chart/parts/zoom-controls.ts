@@ -78,7 +78,7 @@ function handleWheel(chart: LineChartHost, event: WheelEvent): void {
   // Lines and pages, as pixels.
   const unit = [1, 100 / 3, 100][event.deltaMode] ?? 1;
   const [dx, dy] = [event.deltaX * unit, event.deltaY * unit];
-  const box = (event.target as Element).closest('svg')!.getBoundingClientRect();
+  const box = getOrigin(event).closest('svg')!.getBoundingClientRect();
   const { left, width: pw } = chart.plotBox;
   const k = box.width ? chart.chartWidth / box.width : 1;
   const at = Math.max(
@@ -124,6 +124,9 @@ function handleZoomKey(chart: LineChartHost, event: KeyboardEvent): void {
   applyReset(chart);
 }
 
+/** The element an event started on, seen from inside or outside the chart. */
+const getOrigin = (event: Event) => event.composedPath()[0] as Element;
+
 /** Listens once; only events of the drawing count. */
 function applyListeners(chart: LineChartHost): void {
   const root = chart.renderRoot as ShadowRoot;
@@ -131,11 +134,16 @@ function applyListeners(chart: LineChartHost): void {
     type: string,
     handle: (chart: LineChartHost, event: E) => void,
   ) =>
-    root.addEventListener(
+    // Chromium takes no wheel listener on a shadow root into account: the
+    // page would scroll as the chart zooms. The host element counts.
+    (type === 'wheel'
+      ? (chart as unknown as HTMLElement)
+      : root
+    ).addEventListener(
       type,
       (event) => {
-        const target = event.target as Element;
-        if (target.closest?.('svg[part="svg"]')) handle(chart, event as E);
+        if (getOrigin(event).closest?.('svg[part="svg"]'))
+          handle(chart, event as E);
       },
       { capture: true, passive: false },
     );
@@ -146,7 +154,7 @@ function applyListeners(chart: LineChartHost): void {
     if (!zoom || zoom.enabled === false || zoom.resetOnDoubleClick === false)
       return;
     // A double click on a point that can be selected belongs to the point.
-    const isPoint = (event.target as Element).closest('.marker');
+    const isPoint = getOrigin(event).closest('.marker');
     if (!(isPoint && host.markers?.selection)) applyReset(host);
   });
 }

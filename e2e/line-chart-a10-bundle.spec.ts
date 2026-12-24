@@ -50,6 +50,8 @@ const turn = (page: Page, deltaY: number) =>
     const event = new WheelEvent('wheel', {
       bubbles: true,
       cancelable: true,
+      // As a real wheel event, so that it leaves the shadow root.
+      composed: true,
       deltaY: delta,
       clientX: box.left + box.width / 2,
       clientY: box.top + box.height / 2,
@@ -103,11 +105,10 @@ for (const [bundler, load] of BUNDLERS) {
 
     test('LINE-A10-F01 the real wheel does not scroll the page while zooming', async ({
       page,
-      browserName,
     }) => {
-      test.skip(browserName === 'webkit', 'no mouse events headless here');
       await openLineChart(page, files);
-      await mount(page, { data, zoom: {} });
+      // Zooming out of this window: the page could scroll down instead.
+      await mount(page, { data, zoom: {}, viewport: { x: [40, 60] } });
       // The zoom listens once its code has arrived, which also brings the button.
       await expect(
         page.locator('war-line-chart button.zoom-reset'),
@@ -135,15 +136,23 @@ for (const [bundler, load] of BUNDLERS) {
         plot.x + plot.left + plot.width / 2,
         plot.y + plot.top + plot.height / 2,
       );
-      await page.mouse.wheel(0, -100);
+      await page.mouse.wheel(0, 100);
       const seen = () => page.evaluate('JSON.stringify(window.seen)');
       await expect.poll(seen).not.toBe('[]');
       // Taken by the chart, so the page stays where it was.
-      expect(await seen()).toContain('[-100,true,');
-      await expect
-        .poll(async () => (await state(page)).labels)
-        .not.toContain('c0');
+      expect(await seen()).toContain('[100,true,');
+      const from = () =>
+        page.evaluate(
+          () => document.querySelector('war-line-chart')!.viewport!.x![0],
+        );
+      await expect.poll(from).toBeLessThan(40);
       expect(await page.evaluate(() => scrollY)).toBe(0);
+      // With the zoom off, the same wheel scrolls the page.
+      await page.evaluate(() => {
+        document.querySelector('war-line-chart')!.zoom = { enabled: false };
+      });
+      await page.mouse.wheel(0, 100);
+      await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
     });
 
     test('LINE-A10-F01 cuts canvas lines at the sides of the plot', async ({
