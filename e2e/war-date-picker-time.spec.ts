@@ -86,6 +86,8 @@ test('date and time: the calendar opens first and the popup does not jump', asyn
   await toggle(page).click();
   const dialog = page.locator('war-date-picker dialog');
   await expect(dialog.locator('[part=grid]')).toBeVisible();
+  // Until the positioning code arrives the dialog is clipped out, so not yet in its place.
+  await expect(dialog).toHaveAttribute('data-placement', /./);
   const before = await dialog.boundingBox();
   release();
   await expect(dialog.locator('[part=time]')).toBeVisible();
