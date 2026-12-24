@@ -14,7 +14,8 @@ import {
   getPredecessors,
   parseNotation,
 } from './gantt-link-notation.js';
-import { getLinkProblem } from './gantt-link-validate.js';
+import { isLinkOpen } from './gantt-link-rules.js';
+import { getLinkProblem, getRuleRefusal } from './gantt-link-validate.js';
 import { getData } from './gantt-state.js';
 import type { WarGanttDependency, WarGanttLink } from './gantt-types.js';
 import { computePanes } from './gantt-viewport.js';
@@ -27,17 +28,35 @@ const isSame = (old: WarGanttDependency, link: WarGanttLink): boolean =>
   (old.lagUnit ?? 'day') === (link.lagUnit ?? 'day') &&
   old.lagMode === link.lagMode;
 
+/** The refusal of one predecessor that is new, changed or taken out. */
+function getChangeError(
+  host: WarGanttChart,
+  old: WarGanttDependency | undefined,
+  link: WarGanttLink | undefined,
+): string | undefined {
+  if (old && link && isSame(old, link)) return undefined;
+  if (old && !isLinkOpen(host, old, !link))
+    return new GanttFormat(host.languageTag).text('LinkRejected');
+  if (!link) return undefined;
+  const { source, target, ...changes } = link;
+  const next = { ...changes, from: source, to: target };
+  return old ? getRuleRefusal(host, next) : getLinkProblem(host, next);
+}
+
 /** Why the typed text cannot be applied; nothing is changed when it cannot. */
 function getTextError(
   host: WarGanttChart,
   links: readonly WarGanttLink[],
   id: string,
 ): string | undefined {
-  const old = getPredecessors(host, id).map((link) => String(link.from));
-  for (const { source, target, ...link } of links) {
-    if (old.includes(source)) continue;
-    const reason = getLinkProblem(host, { ...link, from: source, to: target });
-    if (reason) return `${source}: ${reason}`;
+  const old = new Map(
+    getPredecessors(host, id).map((link) => [String(link.from), link]),
+  );
+  const typed = new Map(links.map((link) => [link.source, link]));
+  const { byId } = getData(host).model;
+  for (const source of new Set([...old.keys(), ...typed.keys()])) {
+    const reason = getChangeError(host, old.get(source), typed.get(source));
+    if (reason) return `${byId.get(source)!.task.name}: ${reason}`;
   }
   return undefined;
 }

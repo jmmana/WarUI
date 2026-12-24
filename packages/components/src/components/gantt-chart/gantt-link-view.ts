@@ -46,6 +46,21 @@ function computeAnchors(view: GanttView, { link, from, to }: ShownLink) {
   return [anchor(from, link.type[0]!), anchor(to, link.type[1]!)] as const;
 }
 
+/**
+ * True when the connector reaches the dates on screen, with the margin that
+ * the next scroll of 200 px needs.
+ */
+export function isAcross(view: GanttView, shown: ShownLink): boolean {
+  const [a, b] = computeAnchors(view, shown);
+  const { left, width } = view.host.viewport;
+  // A curve or an elbow that goes back runs past its ends.
+  const reach = Math.max(40, Math.abs(a.x - b.x) / 2);
+  return (
+    Math.max(a.x, b.x) + reach >= left - 200 &&
+    Math.min(a.x, b.x) - reach <= left + width + 200
+  );
+}
+
 /** `Design → Build (FS +2d)`, one line for each link of a merged connector. */
 function formatList(view: GanttView, links: readonly GanttLink[]): string {
   return links

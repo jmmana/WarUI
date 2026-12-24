@@ -11,7 +11,7 @@ import { getMarkedLinks } from '../gantt-link-issues.js';
 import { getCyclePath } from '../gantt-link-cycle.js';
 import { applyCollapsedMode, getShownRow } from '../gantt-link-collapse.js';
 import { linkStyles } from '../gantt-link-styles.js';
-import { renderLink, type ShownLink } from '../gantt-link-view.js';
+import { isAcross, renderLink, type ShownLink } from '../gantt-link-view.js';
 import { getLinkId } from '../gantt-link-id.js';
 import { getData } from '../gantt-state.js';
 import type { WarGanttDependency } from '../gantt-types.js';
@@ -95,7 +95,7 @@ function getShownLinks(
     if (!from || !to || from.node === to.node) continue;
     if (Math.max(from.at, to.at) < first || Math.min(from.at, to.at) >= last)
       continue;
-    shown.push({ link, from, to });
+    if (isAcross(view, { link, from, to })) shown.push({ link, from, to });
   }
   return applyCollapsedMode(view.host, shown);
 }
