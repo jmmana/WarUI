@@ -21,6 +21,10 @@ describe('WarDockManager A02 resize examples', () => {
       await dock.updateComplete;
       expect(dock.shadowRoot?.querySelector('[role=separator]')).not.toBeNull();
       for (const button of target.querySelectorAll('button')) button.click();
+      for (const control of target.querySelectorAll('input, select')) {
+        control.dispatchEvent(new Event('input'));
+        control.dispatchEvent(new Event('change'));
+      }
       await dock.updateComplete;
       target.remove();
     }

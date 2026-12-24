@@ -1,3 +1,4 @@
+import { addSelect, addToggle } from '../../lib/dock-resize-controls.js';
 import {
   dockResizeExample,
   pane,
@@ -39,10 +40,40 @@ export default dockResizeExample(
   'The upper panes follow the drag. The lower ones show a line and resize once, on release. Keys always resize at once.',
   () => layout(),
   {
-    setup: ({ s, button, log }) => {
-      button('Both live', () => showLayout(s, layout('live', 'live')));
-      button('Both ghost', () => showLayout(s, layout('ghost', 'ghost')));
-      button('Live above, ghost below', () => showLayout(s, layout()));
+    setup: ({ s, stage, el, log }) => {
+      const modes = ['live', 'ghost'];
+      const panel = { stage, el };
+      ['Upper split', 'Lower split'].forEach((name, i) => {
+        const select = addSelect(panel, name, ['live', 'ghost'], (mode) => {
+          modes[i] = mode;
+          showLayout(s, layout(modes[0], modes[1]));
+        });
+        select.value = modes[i]!;
+      });
+      addToggle(panel, 'Heavy content', false, (isOn) => {
+        for (const body of s.querySelectorAll(':scope > p'))
+          body.textContent = 'Heavy content. '.repeat(isOn ? 2000 : 1);
+      });
+      const meter = el('output', '', { 'aria-label': 'Frames per second' });
+      let frame = 0;
+      addToggle(panel, 'Show FPS meter', false, (isOn) => {
+        const view = stage.ownerDocument.defaultView!;
+        view.cancelAnimationFrame(frame);
+        meter.textContent = '';
+        let count = 0;
+        let since = view.performance.now();
+        const tick = (now: number) => {
+          count += 1;
+          if (now - since >= 500) {
+            meter.textContent = `${Math.round((count * 1000) / (now - since))} fps`;
+            count = 0;
+            since = now;
+          }
+          if (meter.isConnected) frame = view.requestAnimationFrame(tick);
+        };
+        if (isOn) frame = view.requestAnimationFrame(tick);
+      });
+      stage.append(meter);
       s.addEventListener('war-resize-end', (event) => {
         const { detail } = event as CustomEvent<{ splitId: string }>;
         log(`war-resize-end ${detail.splitId}`);

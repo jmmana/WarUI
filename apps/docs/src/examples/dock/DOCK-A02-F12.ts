@@ -1,3 +1,4 @@
+import { addSlider, addToggle } from '../../lib/dock-resize-controls.js';
 import {
   dockResizeExample,
   pane,
@@ -29,15 +30,22 @@ export default dockResizeExample(
   'The panel stops at 120px; drag further, past the threshold, and release to collapse it. Drag back to open it.',
   () => layout(),
   {
-    setup: ({ s, stage, button }) => {
+    setup: ({ s, stage, button, el }) => {
       const preview = s.ownerDocument.createElement('style');
-      preview.textContent =
+      const outline =
         'war-dock-manager::part(divider)[data-collapse-preview] { outline: 3px dashed currentColor; }';
+      preview.textContent = outline;
       stage.append(preview);
-      for (const threshold of [30, 60, 100])
-        button(`Threshold ${threshold}px`, () =>
-          showLayout(s, layout(threshold)),
-        );
+      const panel = { stage, el };
+      addSlider(
+        panel,
+        'Collapse threshold',
+        { min: 0, max: 120, value: 60 },
+        (value) => showLayout(s, layout(value)),
+      );
+      addToggle(panel, 'Preview indicator', true, (isOn) => {
+        preview.textContent = isOn ? outline : '';
+      });
       button('Open panel', () => s.expandPane('panel'));
     },
     code: '// child of a split\n{ collapsible: true, minSize: 120, collapseThreshold: 60 }\n// while the pointer is past the threshold the splitter has data-collapse-preview',

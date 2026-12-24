@@ -1,3 +1,4 @@
+import { addSlider, addToggle } from '../../lib/dock-resize-controls.js';
 import {
   dockResizeExample,
   pane,
@@ -25,33 +26,33 @@ export default dockResizeExample(
   'A 1px line that is easy to grab: the hit area is 8px and takes no room. Its colours and hover delay are tokens.',
   () => layout(),
   {
-    setup: ({ s, stage, button }) => {
+    setup: ({ s, stage, el }) => {
       const style = s.ownerDocument.createElement('style');
       stage.append(style);
       let size = 1;
       let hit = 8;
       const show = () => showLayout(s, layout(size, hit));
-      for (const value of [0, 1, 6, 12])
-        button(`Thickness ${value}px`, () => {
-          size = value;
-          show();
-        });
-      for (const value of [4, 8, 24])
-        button(`Hit area ${value}px`, () => {
-          hit = value;
-          show();
-        });
-      let isShown = false;
-      button('Show hit area', () => {
-        isShown = !isShown;
-        style.textContent = isShown
+      const panel = { stage, el };
+      addSlider(panel, 'Thickness', { min: 0, max: 12, value: 1 }, (value) => {
+        size = value;
+        show();
+      });
+      addSlider(panel, 'Hit area', { min: 4, max: 24, value: 8 }, (value) => {
+        hit = value;
+        show();
+      });
+      addToggle(panel, 'Show hit area', false, (isOn) => {
+        style.textContent = isOn
           ? 'war-dock-manager::part(divider)::after { outline: 1px dashed currentColor; }'
           : '';
       });
-      for (const delay of ['0ms', '500ms'])
-        button(`Hover delay ${delay}`, () =>
-          s.style.setProperty('--war-splitter-hover-delay', delay),
-        );
+      addSlider(
+        panel,
+        'Hover delay (ms)',
+        { min: 0, max: 1000, value: 0 },
+        (value) =>
+          s.style.setProperty('--war-splitter-hover-delay', `${value}ms`),
+      );
       s.style.setProperty('--war-splitter-hover-color', 'rebeccapurple');
     },
     code: '// split: { splitters: [{ size: 1, hitAreaSize: 8 }] }\nwar-dock-manager {\n  --war-splitter-color: gray;\n  --war-splitter-hover-color: rebeccapurple;\n  --war-splitter-hover-delay: 150ms;\n}',

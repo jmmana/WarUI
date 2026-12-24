@@ -1,4 +1,10 @@
 import {
+  addField,
+  addSlider,
+  addToggle,
+  createOverlay,
+} from '../../lib/dock-resize-controls.js';
+import {
   dockResizeExample,
   pane,
   showLayout,
@@ -26,11 +32,44 @@ export default dockResizeExample(
   'Near 25%, 50% or 75% the splitter locks and is outlined. Hold Alt to pass; PageUp and PageDown jump between points.',
   () => layout(),
   {
-    setup: ({ s, button, log }) => {
-      for (const value of [4, 12, 32])
-        button(`Threshold ${value}px`, () => showLayout(s, layout(value)));
-      button('Points at thirds', () =>
-        showLayout(s, layout(12, ['33.33%', '66.67%'])),
+    setup: ({ s, stage, el, log }) => {
+      let threshold = 12;
+      let points = ['25%', '50%', '75%'];
+      let isTicked = true;
+      const panel = { stage, el };
+      const draw = createOverlay(panel, s);
+      const tick = (at = -1) =>
+        draw(
+          (isTicked ? points : []).map((point) => {
+            const share = parseFloat(point) / 100;
+            return {
+              from: share,
+              to: share,
+              background:
+                Math.abs(share - at) < 0.001 ? 'rebeccapurple' : 'gray',
+            };
+          }),
+        );
+      const show = () => {
+        showLayout(s, layout(threshold, points));
+        void s.updateComplete.then(() => tick());
+      };
+      addField(panel, 'Snap points', points.join(', '), (value) => {
+        points = value.split(',').map((point) => point.trim());
+        show();
+      });
+      addSlider(panel, 'Threshold', { min: 0, max: 40, value: 12 }, (value) => {
+        threshold = value;
+        show();
+      });
+      addToggle(panel, 'Show ticks', true, (isOn) => {
+        isTicked = isOn;
+        tick();
+      });
+      stage.append(el('p', 'Hold Alt while dragging to bypass snapping.'));
+      void s.updateComplete.then(() => tick());
+      s.addEventListener('war-snap', (event) =>
+        tick((event as CustomEvent<{ share: number }>).detail.share),
       );
       s.addEventListener('war-snap', (event) => {
         const { detail } = event as CustomEvent<{ share: number }>;

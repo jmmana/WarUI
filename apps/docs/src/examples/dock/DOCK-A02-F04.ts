@@ -1,4 +1,9 @@
 import {
+  addField,
+  addSelect,
+  addWidthSlider,
+} from '../../lib/dock-resize-controls.js';
+import {
   dockResizeExample,
   formatShares,
   pane,
@@ -22,7 +27,32 @@ export default dockResizeExample(
     setup: ({ s, stage, button, el }) => {
       const readout = el('output', 'Left 25.0% | Middle 50.0% | Right 25.0%');
       readout.setAttribute('aria-label', 'Pane sizes');
-      const read = () => (readout.textContent = formatShares(s));
+      let unit = '%';
+      const names = ['Left', 'Middle', 'Right'];
+      const weights = [1, 2, 1];
+      const read = () => {
+        const sizes = s.getLayout()?.root['sizes'] as number[] | undefined;
+        readout.textContent =
+          unit === '%' || !sizes
+            ? formatShares(s)
+            : names
+                .map((name, i) => `${name} ${((sizes[i] ?? 0) * 4).toFixed(2)}`)
+                .join(' | ');
+      };
+      const panel = { stage, el };
+      addWidthSlider(panel, s);
+      names.forEach((name, i) =>
+        addField(panel, `${name} weight`, String(weights[i]), async (value) => {
+          weights[i] = Math.max(0, Number(value) || 0);
+          if (weights.some((weight) => weight > 0))
+            await s.setSizes('root', weights);
+          read();
+        }),
+      );
+      addSelect(panel, 'Display unit', ['%', 'weight'], (value) => {
+        unit = value;
+        read();
+      });
       s.addEventListener('war-resize-end', read);
       for (const width of [300, 700, 1200])
         button(`Width ${width}px`, () => (s.style.inlineSize = `${width}px`));
