@@ -31,3 +31,7 @@ export interface WarButtonLinkProps extends WarButtonSharedProps {
 
 export type WarButtonPolymorphicProps =
   WarButtonNativeProps | WarButtonLinkProps;
+
+// Names published in 2.0.0.
+export { resolveButtonRel as buttonRel } from '../../functions/misc/resolve-button-rel.js';
+export { isButtonRouteClick as shouldRouteButtonClick } from '../../functions/misc/is-button-route-click.js';

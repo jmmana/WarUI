@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import { findBadDefaults } from './defaults.mjs';
 import { compareBaseline, findDuplicates, shrink } from './duplicates.mjs';
 import { findDirectCalls, findInternalsViolations } from './internals.mjs';
+import { isCompatibilityPath } from './lib.mjs';
 import { findUndeclared } from './lazy-declared.mjs';
 import { findOrphans } from './orphans.mjs';
 import { findUnbalancedStyles } from './style-braces.mjs';
@@ -115,4 +116,9 @@ test('internals: direct calls are found, helpers and host methods are not', () =
 
 test('internals: current source has no direct call outside the helpers and the allow list', () => {
   assert.deepEqual(findInternalsViolations(), []);
+});
+
+test('a file of re-exports only is a kept import path, not a feature', () => {
+  assert.ok(isCompatibilityPath("// old\nexport { a as b } from './c.js';\nexport type {\n  D,\n} from './e.js';\n"));
+  assert.ok(!isCompatibilityPath("export { a } from './c.js';\nexport const b = 1;\n"));
 });

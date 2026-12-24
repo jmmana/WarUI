@@ -3,7 +3,7 @@
 // dead optional code outside the feature pattern.
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { defaultSrc, isSource, read, rel, walk } from './lib.mjs';
+import { defaultSrc, isCompatibilityPath, isSource, read, rel, walk } from './lib.mjs';
 
 const SPEC = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)(['"])(\.[^'"\n]*)\1/g;
 const TYPE_ONLY = /\b(?:import|export)\s+type\b[^;]*?\bfrom\s*['"][^'"]+['"]/g;
@@ -24,6 +24,6 @@ export function findOrphans(srcDir = defaultSrc) {
   // A file with only types (interfaces, aliases) has no runtime code: nothing to load.
   const runtime = (f) => /^export\s+(?:const|let|var|function|async|class|enum|default|\*|\{)/m.test(read(f));
   return features
-    .filter((f) => runtime(f) && !referenced.has(f) && !pkg.includes(`dist/${rel(f, srcDir).replace(/\.ts$/, '.js')}`))
+    .filter((f) => runtime(f) && !isCompatibilityPath(read(f)) && !referenced.has(f) && !pkg.includes(`dist/${rel(f, srcDir).replace(/\.ts$/, '.js')}`))
     .map((f) => rel(f, srcDir));
 }

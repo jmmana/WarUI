@@ -118,3 +118,6 @@ export {
   type WarPseudoLocale,
 } from './button-strings.js';
 export { type WarButtonClasses } from './button-parts.js';
+
+// Names published in 2.0.0.
+export { clearRegisteredIntents } from './button-colors-base.js';

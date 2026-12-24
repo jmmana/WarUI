@@ -53,3 +53,7 @@ interface ConfigWatcher {
 }
 
 export const docWatchers = new WeakMap<Document, ConfigWatcher>();
+
+// Names published in 2.0.0.
+export { WarConfigProvider } from './features/config-provider.js';
+export { syncButtonConfigWatcher as watchButtonConfig } from '../../functions/data/sync-button-config-watcher.js';

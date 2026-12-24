@@ -156,3 +156,7 @@ export const buttonContentStyles = css`
     border-color: CanvasText;
   }
 `;
+
+// Names published in 2.0.0.
+export { getButtonInitials as buttonInitials } from '../../functions/misc/get-button-initials.js';
+export { getButtonLiveRegion as buttonLiveRegion } from '../../functions/misc/get-button-live-region.js';
