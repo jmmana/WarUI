@@ -5,9 +5,9 @@ import type { KanbanCard, KanbanColumn } from './kanban-types.js';
 import type { KanbanHost } from './kanban-host.js';
 import { renderCard } from './board-card.js';
 import type { ColumnContext } from './board-column.js';
-import { renderEmptyColumn } from './board-empty.js';
+import { hasEmptyColumn, renderEmptyColumn } from './board-empty.js';
 import { getCellKey } from './board-model.js';
-import { getBoardUi } from './board-state.js';
+import { getBoardUi, type DropTarget } from './board-state.js';
 import {
   getCardWindow,
   VIRTUAL_THRESHOLD,
@@ -24,8 +24,34 @@ function renderSpace(height: number): TemplateResult {
 }
 
 /** Returns the id of the placeholder of a cell, so the column can point at it. */
-export function getEmptyId(columnId: string, laneId = ''): string {
+function getEmptyId(columnId: string, laneId = ''): string {
   return `war-kanban-empty-${encodeURIComponent(columnId)}-${encodeURIComponent(laneId)}`;
+}
+
+/** Returns the drop position when it is in this cell. */
+function getCellTarget(
+  host: KanbanHost,
+  columnId: string,
+  laneId: string | undefined,
+): DropTarget | undefined {
+  const drop = getBoardUi(host).target;
+  return drop?.columnId === columnId && (drop.laneId ?? '') === (laneId ?? '')
+    ? drop
+    : undefined;
+}
+
+/** Returns the id of the placeholder a cell draws, or undefined when it draws none. */
+export function getDrawnEmptyId(
+  context: ColumnContext,
+  column: KanbanColumn,
+  laneId: string | undefined,
+): string | undefined {
+  const { host, model } = context;
+  const isDrawn =
+    !model.cells.get(getCellKey(column.id, laneId ?? ''))?.length &&
+    !getCellTarget(host, column.id, laneId) &&
+    hasEmptyColumn(context, column);
+  return isDrawn ? getEmptyId(column.id, laneId) : undefined;
 }
 
 /** Returns the rows to draw for a cell and remembers the range it mounts. */
@@ -69,11 +95,7 @@ export function renderCell(
   const key = getCellKey(column.id, laneId ?? '');
   const cards = model.cells.get(key) ?? [];
   const { rows, isVirtual } = getCellRows(host, column.id, key, cards);
-  const drop = getBoardUi(host).target;
-  const target =
-    drop?.columnId === column.id && (drop.laneId ?? '') === (laneId ?? '')
-      ? drop
-      : undefined;
+  const target = getCellTarget(host, column.id, laneId);
   const marker = html`<li
     class="war-kanban-drop"
     part="drop-indicator"

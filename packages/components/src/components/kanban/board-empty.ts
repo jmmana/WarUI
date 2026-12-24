@@ -33,21 +33,30 @@ export function renderEmptyBoard(
   </div>`;
 }
 
-/** Renders the placeholder of a column without cards, when the board asks for one. */
-export function renderEmptyColumn(
-  { host, text, model }: ColumnContext,
+/** Tells whether a column without cards draws a placeholder. */
+export function hasEmptyColumn(
+  { host, model }: ColumnContext,
   column: KanbanColumn,
-  id: string,
-): TemplateResult | typeof nothing {
-  const template = column.emptyTemplate ?? host.emptyColumnTemplate;
-  const isWanted = Boolean(
-    template ||
+): boolean {
+  return Boolean(
+    column.emptyTemplate ||
+    host.emptyColumnTemplate ||
     host.emptyColumnText ||
     host.reorderable ||
     host.editable ||
     model.isFiltered,
   );
-  if (!isWanted) return nothing;
+}
+
+/** Renders the placeholder of a column without cards, when the board asks for one. */
+export function renderEmptyColumn(
+  context: ColumnContext,
+  column: KanbanColumn,
+  id: string,
+): TemplateResult | typeof nothing {
+  const { host, text, model } = context;
+  if (!hasEmptyColumn(context, column)) return nothing;
+  const template = column.emptyTemplate ?? host.emptyColumnTemplate;
   const custom = model.isFiltered
     ? undefined
     : template?.({ column, cardCount: 0, isCollapsed: false });

@@ -7,9 +7,9 @@ import type {
 } from './kanban-types.js';
 import { getPositiveNumber } from './kanban-layout.js';
 import { renderTitleInput, type CardContext } from './board-card.js';
-import { getEmptyId, renderCell } from './board-cell.js';
+import { getDrawnEmptyId, renderCell } from './board-cell.js';
 import { renderColumnError } from './board-errors.js';
-import { getCellKey, type BoardModel } from './board-model.js';
+import type { BoardModel } from './board-model.js';
 import { getBoardUi } from './board-state.js';
 
 export interface ColumnContext extends CardContext {
@@ -231,7 +231,7 @@ export function renderColumn(
       role="group"
       data-column-id=${column.id}
       aria-labelledby=${headingId}
-      aria-describedby=${!collapsed && !model.cells.get(getCellKey(column.id, lane?.id ?? ''))?.length ? getEmptyId(column.id, lane?.id) : nothing}
+      aria-describedby=${(!collapsed && getDrawnEmptyId(context, column, lane?.id)) || nothing}
       tabindex=${index === 0 && !lane?.index ? '0' : '-1'}
       ?data-collapsed=${collapsed}
       ?data-over-limit=${column.limit !== undefined && count > column.limit}

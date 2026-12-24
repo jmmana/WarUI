@@ -103,3 +103,13 @@ it('neither renames nor deletes a card that waits for the app', async () => {
   await press(board, 'a', 'Delete');
   expect(seen.map(([name]) => name)).toEqual(['card-delete']);
 });
+
+it('points a column at its placeholder only while it is drawn', async () => {
+  const { board } = await mount({ cards: [cards[0]!] });
+  const column = find(board, '[data-column-id="doing"]');
+  expect(column.hasAttribute('aria-describedby')).toBe(false);
+  board.reorderable = true;
+  await vi.waitFor(() => expect(find(board, `[id="${column.getAttribute('aria-describedby')}"]`)).not.toBeNull());
+  await press(board, 'a', ' ', 'ArrowRight');
+  expect(column.hasAttribute('aria-describedby')).toBe(false);
+});
