@@ -37,3 +37,8 @@ export {
   type DataViewLocator,
   type DataViewLocatorOptions,
 } from './components/data-view/data-view-locator.js';
+export {
+  createDataViewCommands,
+  type DataViewCypressCommands,
+  type DataViewCommandOptions,
+} from './components/data-view/data-view-cypress.js';
