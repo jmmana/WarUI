@@ -105,6 +105,9 @@ export function alignedScrollTop(
 interface ScrollHost extends MeasureHost {
   clientHeight: number;
   paging?: { mode?: string; load?: unknown };
+  virtual?: boolean;
+  estimatedItemSize?: number;
+  itemSizes?: ReadonlyMap<Key, number>;
   emit(name: string, detail: unknown): void;
 }
 
@@ -191,8 +194,20 @@ async function computeRun(host: ScrollHost, index: number, options: WarDataViewS
     );
     target = Math.max(0, Math.min(count - 1, target));
   }
+  setPlainOffsets(host);
   const reduced = typeof matchMedia === 'function' &&
     matchMedia('(prefers-reduced-motion: reduce)').matches;
   const smooth = options.behavior === 'smooth' && !reduced;
   return { run, target, smooth };
+}
+
+/** Sets the offsets of a `virtual` list without `virtualization` to the sizes its window is drawn by. */
+function setPlainOffsets(host: ScrollHost): void {
+  if (!host.virtual || host.virtualization?.enabled) return;
+  const keys = host.visibleKeys();
+  const measured = measuredOf(host);
+  const estimate = Math.max(1, host.estimatedItemSize || 48);
+  const getSize = (index: number): number =>
+    measured.get(keys[index]!) ?? host.itemSizes?.get(keys[index]!) ?? estimate;
+  indexes.set(host, new OffsetIndex(keys.length, getSize));
 }
