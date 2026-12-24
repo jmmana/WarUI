@@ -19,7 +19,10 @@ import type {
   WarGanttLayoutOptions,
   WarGanttLegendOptions,
   WarGanttLink,
+  WarGanttLinkKeys,
+  WarGanttLinkRule,
   WarGanttLinkType,
+  WarGanttLinkValidation,
   WarGanttMotionDetail,
   WarGanttOutlineDetail,
   WarGanttScale,
@@ -59,6 +62,24 @@ type NativeElement = HTMLElement & {
   baselineEndField?: string;
   baselinePosition?: WarGanttBaselinePosition;
   baselineStyle?: WarGanttBaselineStyle;
+  scheduling?: WarGanttSchedulingOptions | undefined;
+  editing?: WarGanttEditingOptions | undefined;
+  virtualization?: WarGanttVirtualizationOptions | undefined;
+  a11y?: WarGanttA11yOptions | undefined;
+  theme?: WarGanttThemeOptions | undefined;
+  animation?: WarGanttAnimationOptions | undefined;
+  legend?: WarGanttLegendOptions | undefined;
+  layout?: WarGanttLayoutOptions | undefined;
+  onLayoutModeChange?: ((detail: WarGanttLayoutModeDetail) => void) | undefined;
+  tableView?: WarGanttTableViewOptions | undefined;
+  onViewModeChange?: ((detail: WarGanttViewModeDetail) => void) | undefined;
+  onMotionPreferenceChange?:
+    ((detail: WarGanttMotionDetail) => void) | undefined;
+  onReady?: (() => void) | undefined;
+  onZoomChange?: ((detail: WarGanttZoomDetail) => void) | undefined;
+  onScheduleComplete?: ((detail: WarGanttScheduleDetail) => void) | undefined;
+  onVisibleRangeChange?: ((range: WarGanttVisibleRange) => void) | undefined;
+  zoomLevel?: WarGanttZoomLevel;
   linkTypes?: readonly WarGanttLinkType[];
   showLinks?: boolean;
   linkIdField?: string;
@@ -92,25 +113,19 @@ type NativeElement = HTMLElement & {
   undoRedo?: boolean;
   onHistoryChange?:
     ((state: { canUndo: boolean; canRedo: boolean }) => void) | undefined;
-  scheduling?: WarGanttSchedulingOptions | undefined;
-  editing?: WarGanttEditingOptions | undefined;
-  virtualization?: WarGanttVirtualizationOptions | undefined;
-  a11y?: WarGanttA11yOptions | undefined;
-  theme?: WarGanttThemeOptions | undefined;
-  animation?: WarGanttAnimationOptions | undefined;
-  legend?: WarGanttLegendOptions | undefined;
-  layout?: WarGanttLayoutOptions | undefined;
-  onLayoutModeChange?: ((detail: WarGanttLayoutModeDetail) => void) | undefined;
-  tableView?: WarGanttTableViewOptions | undefined;
-  onViewModeChange?: ((detail: WarGanttViewModeDetail) => void) | undefined;
-  onMotionPreferenceChange?:
-    ((detail: WarGanttMotionDetail) => void) | undefined;
-  onReady?: (() => void) | undefined;
-  onZoomChange?: ((detail: WarGanttZoomDetail) => void) | undefined;
-  onScheduleComplete?: ((detail: WarGanttScheduleDetail) => void) | undefined;
-  onVisibleRangeChange?: ((range: WarGanttVisibleRange) => void) | undefined;
+  collapsedLinkMode?: 'reroute' | 'merge' | 'hide';
+  showMergedLinkCount?: boolean;
+  validateLink?: WarGanttLinkRule | undefined;
+  linkValidationMessage?:
+    string | ((reason: string, link: WarGanttLink) => string) | undefined;
+  onLinkValidate?: ((detail: WarGanttLinkValidation) => void) | undefined;
+  keyboardLinking?: boolean;
+  linkKeyBindings?: Partial<WarGanttLinkKeys> | undefined;
+  linkRouting?: 'orthogonal' | 'straight' | 'curved';
+  linkCornerRadius?: number;
+  linkArrowSize?: number;
+  linkStubLength?: number;
   links?: readonly WarGanttLink[];
-  zoomLevel?: WarGanttZoomLevel;
   tasks?: readonly WarGanttTask[];
   dependencies?: readonly WarGanttDependency[];
   columns?: readonly WarGanttColumn[];
@@ -152,6 +167,23 @@ export interface WarGanttChartProps extends Omit<
   | 'baselineEndField'
   | 'baselinePosition'
   | 'baselineStyle'
+  | 'scheduling'
+  | 'editing'
+  | 'virtualization'
+  | 'a11y'
+  | 'theme'
+  | 'animation'
+  | 'legend'
+  | 'layout'
+  | 'onLayoutModeChange'
+  | 'tableView'
+  | 'onViewModeChange'
+  | 'onMotionPreferenceChange'
+  | 'onReady'
+  | 'onZoomChange'
+  | 'onScheduleComplete'
+  | 'onVisibleRangeChange'
+  | 'zoomLevel'
   | 'linkTypes'
   | 'showLinks'
   | 'linkIdField'
@@ -181,24 +213,18 @@ export interface WarGanttChartProps extends Omit<
   | 'readOnlyLinks'
   | 'undoRedo'
   | 'onHistoryChange'
-  | 'scheduling'
-  | 'editing'
-  | 'virtualization'
-  | 'a11y'
-  | 'theme'
-  | 'animation'
-  | 'legend'
-  | 'layout'
-  | 'onLayoutModeChange'
-  | 'tableView'
-  | 'onViewModeChange'
-  | 'onMotionPreferenceChange'
-  | 'onReady'
-  | 'onZoomChange'
-  | 'onScheduleComplete'
-  | 'onVisibleRangeChange'
+  | 'collapsedLinkMode'
+  | 'showMergedLinkCount'
+  | 'validateLink'
+  | 'linkValidationMessage'
+  | 'onLinkValidate'
+  | 'keyboardLinking'
+  | 'linkKeyBindings'
+  | 'linkRouting'
+  | 'linkCornerRadius'
+  | 'linkArrowSize'
+  | 'linkStubLength'
   | 'links'
-  | 'zoomLevel'
   | 'tasks'
   | 'dependencies'
   | 'columns'
@@ -254,6 +280,24 @@ export interface WarGanttChartProps extends Omit<
   baselineEndField?: string;
   baselinePosition?: WarGanttBaselinePosition;
   baselineStyle?: WarGanttBaselineStyle;
+  scheduling?: WarGanttSchedulingOptions | undefined;
+  editing?: WarGanttEditingOptions | undefined;
+  virtualization?: WarGanttVirtualizationOptions | undefined;
+  a11y?: WarGanttA11yOptions | undefined;
+  theme?: WarGanttThemeOptions | undefined;
+  animation?: WarGanttAnimationOptions | undefined;
+  legend?: WarGanttLegendOptions | undefined;
+  layout?: WarGanttLayoutOptions | undefined;
+  onLayoutModeChange?: ((detail: WarGanttLayoutModeDetail) => void) | undefined;
+  tableView?: WarGanttTableViewOptions | undefined;
+  onViewModeChange?: ((detail: WarGanttViewModeDetail) => void) | undefined;
+  onMotionPreferenceChange?:
+    ((detail: WarGanttMotionDetail) => void) | undefined;
+  onReady?: (() => void) | undefined;
+  onZoomChange?: ((detail: WarGanttZoomDetail) => void) | undefined;
+  onScheduleComplete?: ((detail: WarGanttScheduleDetail) => void) | undefined;
+  onVisibleRangeChange?: ((range: WarGanttVisibleRange) => void) | undefined;
+  zoomLevel?: WarGanttZoomLevel;
   linkTypes?: readonly WarGanttLinkType[];
   showLinks?: boolean;
   linkIdField?: string;
@@ -287,25 +331,19 @@ export interface WarGanttChartProps extends Omit<
   undoRedo?: boolean;
   onHistoryChange?:
     ((state: { canUndo: boolean; canRedo: boolean }) => void) | undefined;
-  scheduling?: WarGanttSchedulingOptions | undefined;
-  editing?: WarGanttEditingOptions | undefined;
-  virtualization?: WarGanttVirtualizationOptions | undefined;
-  a11y?: WarGanttA11yOptions | undefined;
-  theme?: WarGanttThemeOptions | undefined;
-  animation?: WarGanttAnimationOptions | undefined;
-  legend?: WarGanttLegendOptions | undefined;
-  layout?: WarGanttLayoutOptions | undefined;
-  onLayoutModeChange?: ((detail: WarGanttLayoutModeDetail) => void) | undefined;
-  tableView?: WarGanttTableViewOptions | undefined;
-  onViewModeChange?: ((detail: WarGanttViewModeDetail) => void) | undefined;
-  onMotionPreferenceChange?:
-    ((detail: WarGanttMotionDetail) => void) | undefined;
-  onReady?: (() => void) | undefined;
-  onZoomChange?: ((detail: WarGanttZoomDetail) => void) | undefined;
-  onScheduleComplete?: ((detail: WarGanttScheduleDetail) => void) | undefined;
-  onVisibleRangeChange?: ((range: WarGanttVisibleRange) => void) | undefined;
+  collapsedLinkMode?: 'reroute' | 'merge' | 'hide';
+  showMergedLinkCount?: boolean;
+  validateLink?: WarGanttLinkRule | undefined;
+  linkValidationMessage?:
+    string | ((reason: string, link: WarGanttLink) => string) | undefined;
+  onLinkValidate?: ((detail: WarGanttLinkValidation) => void) | undefined;
+  keyboardLinking?: boolean;
+  linkKeyBindings?: Partial<WarGanttLinkKeys> | undefined;
+  linkRouting?: 'orthogonal' | 'straight' | 'curved';
+  linkCornerRadius?: number;
+  linkArrowSize?: number;
+  linkStubLength?: number;
   links?: readonly WarGanttLink[];
-  zoomLevel?: WarGanttZoomLevel;
   tasks?: readonly WarGanttTask[];
   dependencies?: readonly WarGanttDependency[];
   columns?: readonly WarGanttColumn[];
@@ -371,6 +409,23 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       baselineEndField,
       baselinePosition,
       baselineStyle,
+      scheduling,
+      editing,
+      virtualization,
+      a11y,
+      theme,
+      animation,
+      legend,
+      layout,
+      onLayoutModeChange,
+      tableView,
+      onViewModeChange,
+      onMotionPreferenceChange,
+      onReady,
+      onZoomChange,
+      onScheduleComplete,
+      onVisibleRangeChange,
+      zoomLevel,
       linkTypes,
       showLinks,
       linkIdField,
@@ -400,24 +455,18 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       readOnlyLinks,
       undoRedo,
       onHistoryChange,
-      scheduling,
-      editing,
-      virtualization,
-      a11y,
-      theme,
-      animation,
-      legend,
-      layout,
-      onLayoutModeChange,
-      tableView,
-      onViewModeChange,
-      onMotionPreferenceChange,
-      onReady,
-      onZoomChange,
-      onScheduleComplete,
-      onVisibleRangeChange,
+      collapsedLinkMode,
+      showMergedLinkCount,
+      validateLink,
+      linkValidationMessage,
+      onLinkValidate,
+      keyboardLinking,
+      linkKeyBindings,
+      linkRouting,
+      linkCornerRadius,
+      linkArrowSize,
+      linkStubLength,
       links,
-      zoomLevel,
       tasks,
       dependencies,
       columns,
@@ -483,6 +532,23 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       syncProp(node, 'baselineEndField', baselineEndField);
       syncProp(node, 'baselinePosition', baselinePosition);
       syncProp(node, 'baselineStyle', baselineStyle);
+      syncProp(node, 'scheduling', scheduling);
+      syncProp(node, 'editing', editing);
+      syncProp(node, 'virtualization', virtualization);
+      syncProp(node, 'a11y', a11y);
+      syncProp(node, 'theme', theme);
+      syncProp(node, 'animation', animation);
+      syncProp(node, 'legend', legend);
+      syncProp(node, 'layout', layout);
+      syncProp(node, 'onLayoutModeChange', onLayoutModeChange);
+      syncProp(node, 'tableView', tableView);
+      syncProp(node, 'onViewModeChange', onViewModeChange);
+      syncProp(node, 'onMotionPreferenceChange', onMotionPreferenceChange);
+      syncProp(node, 'onReady', onReady);
+      syncProp(node, 'onZoomChange', onZoomChange);
+      syncProp(node, 'onScheduleComplete', onScheduleComplete);
+      syncProp(node, 'onVisibleRangeChange', onVisibleRangeChange);
+      syncProp(node, 'zoomLevel', zoomLevel);
       syncProp(node, 'linkTypes', linkTypes);
       syncProp(node, 'showLinks', showLinks);
       syncProp(node, 'linkIdField', linkIdField);
@@ -512,24 +578,18 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       syncProp(node, 'readOnlyLinks', readOnlyLinks);
       syncProp(node, 'undoRedo', undoRedo);
       syncProp(node, 'onHistoryChange', onHistoryChange);
-      syncProp(node, 'scheduling', scheduling);
-      syncProp(node, 'editing', editing);
-      syncProp(node, 'virtualization', virtualization);
-      syncProp(node, 'a11y', a11y);
-      syncProp(node, 'theme', theme);
-      syncProp(node, 'animation', animation);
-      syncProp(node, 'legend', legend);
-      syncProp(node, 'layout', layout);
-      syncProp(node, 'onLayoutModeChange', onLayoutModeChange);
-      syncProp(node, 'tableView', tableView);
-      syncProp(node, 'onViewModeChange', onViewModeChange);
-      syncProp(node, 'onMotionPreferenceChange', onMotionPreferenceChange);
-      syncProp(node, 'onReady', onReady);
-      syncProp(node, 'onZoomChange', onZoomChange);
-      syncProp(node, 'onScheduleComplete', onScheduleComplete);
-      syncProp(node, 'onVisibleRangeChange', onVisibleRangeChange);
+      syncProp(node, 'collapsedLinkMode', collapsedLinkMode);
+      syncProp(node, 'showMergedLinkCount', showMergedLinkCount);
+      syncProp(node, 'validateLink', validateLink);
+      syncProp(node, 'linkValidationMessage', linkValidationMessage);
+      syncProp(node, 'onLinkValidate', onLinkValidate);
+      syncProp(node, 'keyboardLinking', keyboardLinking);
+      syncProp(node, 'linkKeyBindings', linkKeyBindings);
+      syncProp(node, 'linkRouting', linkRouting);
+      syncProp(node, 'linkCornerRadius', linkCornerRadius);
+      syncProp(node, 'linkArrowSize', linkArrowSize);
+      syncProp(node, 'linkStubLength', linkStubLength);
       syncProp(node, 'links', links);
-      syncProp(node, 'zoomLevel', zoomLevel);
       syncProp(node, 'tasks', tasks);
       syncProp(node, 'dependencies', dependencies);
       syncProp(node, 'columns', columns);
