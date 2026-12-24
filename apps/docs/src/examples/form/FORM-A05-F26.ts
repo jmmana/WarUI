@@ -143,6 +143,8 @@ const example: Example = {
     const send = async (next?: object) => {
       answer = next;
       await form.submit();
+      // The announcement comes a moment later: it is logged before what follows.
+      await new Promise((resolve) => setTimeout(resolve, 300));
     };
     const client = [() => form.reset(), () => send()];
     const server = [

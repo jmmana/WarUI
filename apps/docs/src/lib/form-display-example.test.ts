@@ -237,7 +237,7 @@ describe('FORM-A05 display examples', () => {
   it('F26 logs the client, server and success flow in order', async () => {
     const { target, form } = await render('FORM-A05-F26');
     await press(target, 'Mixed');
-    await new Promise((resolve) => setTimeout(resolve, 800));
+    await new Promise((resolve) => setTimeout(resolve, 1500));
     const lines = [...target.querySelectorAll('[role=log] p')]
       .map((line) => line.textContent)
       .filter((line) => /^(invalid|server-errors|error$|success)/.test(line));
@@ -251,7 +251,8 @@ describe('FORM-A05 display examples', () => {
       .map((line) => line.textContent)
       .filter((line) => line.startsWith('announced'));
     expect(said.length).toBe(new Set(said).size);
-    expect(said.length).toBeGreaterThan(0);
+    // One for the submit the rules stopped, one for the server's refusal.
+    expect(said).toHaveLength(2);
     expect(form.getErrors()).toEqual({});
   });
 
