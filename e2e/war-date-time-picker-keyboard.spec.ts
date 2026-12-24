@@ -102,7 +102,8 @@ test('in a dialog, apg keeps the first Escape to the picker', async ({
     document.body.append(dialog);
     dialog.showModal();
   });
-  const dialog = page.locator('dialog');
+  // The picker has a dialog of its own in its shadow root.
+  const dialog = page.locator('body > dialog');
   await picker(page).locator('input[part=input]').focus();
   await page.keyboard.press('Alt+ArrowDown');
   await expect(tabStop(page)).toBeFocused();
