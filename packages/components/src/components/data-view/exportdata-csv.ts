@@ -61,6 +61,8 @@ export interface WarDataViewExportResult {
   mimeType: string;
   fileName: string;
   rowCount: number;
+  /** The export stopped at a failed part and holds the rows got until then. */
+  partial?: boolean;
   format: string;
 }
 

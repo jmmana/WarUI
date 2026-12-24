@@ -24,6 +24,8 @@ for (const bundler of BUNDLERS) {
   test.describe(`bundled with ${bundler}, page object`, () => {
     let app: App;
     test.beforeAll(async () => {
+      // Bundling the app on a loaded machine outlasts the 30 s a hook gets by default.
+      test.setTimeout(120_000);
       app = await loadApp(bundler, 'editing');
     });
 

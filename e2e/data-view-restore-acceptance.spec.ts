@@ -95,4 +95,101 @@ for (const bundler of BUNDLERS)
       await expect(page.locator('war-data-view')).toContainText('Item 45, row 46 of 60');
       expect(errors).toEqual([]);
     });
+
+    test('DATA-A12-F22 a compressed link decodes and a tampered one is stripped', async ({ page }) => {
+      const errors = await mount(page, app, "view.stateOptions = { validation: { allowedColumns: ['id', 'name'] } }");
+      await inView(page, "view.setSearch('Row 1', 'user')");
+      const link = await inView<string>(page, 'return view.getShareLink({ compress: true })');
+      expect(link).toContain('view=z.');
+      await inView(page, "view.setSearch('', 'user')");
+      expect(await inView(page, `return view.applyShareLink(${JSON.stringify(link)})`)).toBe(true);
+      expect(await inView(page, 'return view.searchText')).toBe('Row 1');
+      const bad = btoa(JSON.stringify({ v: 1, filters: { search: '', facets: {}, expression: { field: 'salary', operator: 'equals', value: 1 } } }));
+      await inView(page, `return view.applyShareLink('http://localhost/?view=j.${bad.replaceAll('=', '')}')`);
+      await expect(page.locator('war-data-view')).toContainText('could not be applied');
+      expect(await inView(page, 'return view.filterExpression ?? null')).toBeNull();
+      expect(errors).toEqual([]);
+    });
+
+    test('DATA-A12-F10 prints every row from its own frame and gives the focus back', async ({ page }) => {
+      const errors = await mount(page, app, "view.virtual = true; view.style.cssText = 'display:block;height:200px;overflow:auto'");
+      await page.evaluate(() => {
+        const trigger = document.body.appendChild(document.createElement('button'));
+        trigger.textContent = 'Print';
+        const view = document.querySelector('war-data-view') as HTMLElement & { print(options: object): void };
+        (window as any).seen = {};
+        const append = document.body.appendChild.bind(document.body);
+        // The frame's print is read before it is called; no dialog opens.
+        document.body.appendChild = <T extends Node>(node: T): T => {
+          const added = append(node);
+          if (node instanceof HTMLIFrameElement) {
+            const frame = node.contentWindow!;
+            frame.print = () => {
+              (window as any).seen.rows = frame.document.querySelectorAll('tbody tr').length;
+              (window as any).seen.caption = frame.document.querySelector('caption')!.textContent;
+              frame.dispatchEvent(new Event('afterprint'));
+            };
+          }
+          return added;
+        };
+        trigger.focus();
+        view.addEventListener('war-after-print', () => ((window as any).seen.after = true));
+        trigger.addEventListener('click', () => view.print({ asTable: true, title: 'Pick list' }));
+      });
+      const trigger = page.getByRole('button', { name: 'Print', exact: true });
+      await trigger.click();
+      await expect.poll(() => page.evaluate(() => (window as any).seen)).toEqual({ rows: 60, caption: 'Pick list', after: true });
+      await expect(page.locator('iframe')).toHaveCount(0);
+      expect(errors).toEqual([]);
+    });
+
+    test('DATA-A12-F21 a long export reports progress, pauses between parts and cancels', async ({ page }) => {
+      const errors = await mount(page, app, 'view.stateOptions = {}');
+      const out = await page.evaluate(async () => {
+        const view = document.querySelector('war-data-view') as any;
+        const source = (signal?: AbortController) => ({
+          total: 20000,
+          fetchForExport: async ({ start, end }: { start: number; end: number }) => {
+            if (start === 10000) signal?.abort();
+            return Array.from({ length: end - start }, (_, at) => ({ id: start + at, name: 'n' }));
+          },
+        });
+        let ticks = 0;
+        const timer = setInterval(() => ticks++, 0);
+        const done = await view.exportDataAsync({ source: source(), chunkSize: 5000 });
+        clearInterval(timer);
+        const controller = new AbortController();
+        const cancelled = await view
+          .exportDataAsync({ source: source(controller), chunkSize: 5000, signal: controller.signal })
+          .catch((error: Error) => error.name);
+        return { rows: done.rowCount, lines: done.content.split('\r\n').length, ticked: ticks > 0, cancelled };
+      });
+      expect(out).toEqual({ rows: 20000, lines: 20001, ticked: true, cancelled: 'AbortError' });
+      expect(errors).toEqual([]);
+    });
+
+    test('DATA-A12-F21 useWorker writes the same CSV in a real worker', async ({ page }) => {
+      const errors = await mount(page, app, 'view.stateOptions = {}');
+      const out = await page.evaluate(async () => {
+        const view = document.querySelector('war-data-view') as any;
+        view.data = [{ id: 1, name: '=a,"b"' }, { id: 2, name: { deep: [1] } }, { id: 3, name: new Date(0) }];
+        await view.updateComplete;
+        const Real = Worker;
+        const seen = { made: 0, answered: 0 };
+        window.Worker = class extends Real {
+          constructor(url: string | URL) {
+            super(url);
+            seen.made++;
+            this.addEventListener('message', () => seen.answered++);
+          }
+        };
+        const options = { values: 'raw', chunkSize: 2, csvOptions: { delimiter: ';', bom: true } };
+        const plain = await view.exportDataAsync(options);
+        const worked = await view.exportDataAsync({ ...options, useWorker: true });
+        window.Worker = Real;
+        return { ...seen, same: plain.content === worked.content, lines: worked.content.split('\r\n').length };
+      });
+      expect(out).toEqual({ made: 1, answered: 2, same: true, lines: 4 });
+      expect(errors).toEqual([]);
+    });
   });

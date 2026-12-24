@@ -1,6 +1,7 @@
 import { themes } from '@warlockcode/warui-themes';
 import { installStyle } from './themelayers.js';
 import { registerDataViewFeatures } from './features.js';
+import { handlePrintTable } from './printtable.js';
 import type { WarDataViewTheme } from './themetokens.js';
 
 export interface WarDataViewPrintOptions {
@@ -10,6 +11,8 @@ export interface WarDataViewPrintOptions {
   orientation?: 'portrait' | 'landscape';
   /** Field names to print; others are hidden. */
   columns?: string[];
+  /** Prints a plain table of every row in scope from its own frame; the view is not touched. */
+  asTable?: boolean;
 }
 
 interface PrintHost extends HTMLElement {
@@ -108,10 +111,11 @@ export function preparePrint(
 }
 
 /** Prints the view, firing war-before-print and war-after-print around the dialog. */
-export function printView(
+export function handlePrint(
   host: PrintHost,
   options: WarDataViewPrintOptions = {},
 ): void {
+  if (options.asTable) return handlePrintTable(host as never, options);
   const restore = preparePrint(host, options);
   host.dispatchEvent(
     new CustomEvent('war-before-print', { bubbles: true, composed: true }),
@@ -131,4 +135,7 @@ export function printView(
   }
 }
 
-registerDataViewFeatures({ printView, preparePrint });
+/** The name 2.0.0 exported. */
+export const printView = handlePrint;
+
+registerDataViewFeatures({ printView: handlePrint, preparePrint });
