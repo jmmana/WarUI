@@ -56,6 +56,41 @@ describe('selection faults a user notices', () => {
   });
 });
 
+describe('DATA-A07-F10 skip-focus with wrapNavigation', () => {
+  const skipping = (off: (key: number) => boolean) => ({
+    selectionMode: 'multiple',
+    selectionOptions: {
+      disabledBehavior: 'skip-focus',
+      wrapNavigation: true,
+      isItemDisabled: (_: unknown, key: number) => off(key),
+    },
+  });
+  const focusedKey = (element: WarDataView) =>
+    element.shadowRoot!.activeElement?.getAttribute('data-key');
+
+  it('wraps over the disabled items at both ends', async () => {
+    const element = await mount(skipping((key) => key === 0 || key === 5));
+    rows(element)[4]!.focus();
+    press(rows(element)[4]!, 'ArrowDown');
+    expect(focusedKey(element)).toBe('1');
+    press(rows(element)[1]!, 'ArrowUp');
+    expect(focusedKey(element)).toBe('4');
+  });
+
+  it('stays where it is, after one round, when every item is disabled', async () => {
+    let calls = 0;
+    const element = await mount(skipping(() => true));
+    rows(element)[2]!.focus();
+    element.selectionOptions!.isItemDisabled = () => {
+      if (++calls > 100) throw new Error('the search does not end');
+      return true;
+    };
+    press(rows(element)[2]!, 'ArrowDown');
+    expect(focusedKey(element)).toBe('2');
+    expect(calls).toBeLessThanOrEqual(6);
+  });
+});
+
 describe('DATA-A07 development hints on a controlled selection', () => {
   it('DATA-A07-F08 F10 warns on the switch, on unknown keys and on locked keys', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
