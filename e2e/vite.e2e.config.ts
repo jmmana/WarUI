@@ -5,6 +5,15 @@ import { defineConfig } from 'vite';
 // inotify limit on shared CI hosts.
 export default defineConfig({
   root: '.',
+  // Only the pages the tests load. Without this list the dependency scan reads every
+  // HTML file, fails on one that cannot resolve, and Vite then reloads pages mid-test.
+  optimizeDeps: {
+    entries: [
+      'e2e/fixtures/**/*.html',
+      'apps/samples/{angular,html,react,vue}/*.html',
+      'apps/samples/angular/main-hydrate.js',
+    ],
+  },
   server: {
     watch: {
       ignored: [

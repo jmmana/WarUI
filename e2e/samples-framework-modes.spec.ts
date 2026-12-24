@@ -34,17 +34,19 @@ test('Next.js streams the shell before the slow part', async () => {
   const reader = response
     .body!.pipeThrough(new TextDecoderStream())
     .getReader();
-  const chunks: { text: string; at: number }[] = [];
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    chunks.push({ text: value, at: Date.now() });
-  }
-  const at = (part: string) =>
-    chunks.find((chunk) => chunk.text.includes(part))!.at;
-  expect(at('Loading report</war-button>')).toBeLessThan(
-    at('Streamed report</war-button>') - 500,
-  );
+  let html = '';
+  const readUntil = async (part: string) => {
+    while (!html.includes(part)) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      html += value;
+    }
+    expect(html).toContain(part);
+  };
+  await readUntil('Loading report</war-button>');
+  // Order, not a clock: the shell is here while the slow part is not yet sent.
+  expect(html).not.toContain('Streamed report</war-button>');
+  await readUntil('Streamed report</war-button>');
 });
 
 const ANGULAR = '/apps/samples/angular';
@@ -92,6 +94,9 @@ test('Blazor Interactive Auto runs on the server, then in WebAssembly', async ({
   const action = page.locator('war-empty-state').getByRole('button').first();
   let downloaded = false;
   page.on('response', (response) => {
+    // The console does not name the file that failed, so record it here.
+    if (response.status() >= 400)
+      errors.push(`${response.status()} ${response.url()}`);
     if (/dotnet\.native.*\.wasm$/.test(response.url())) downloaded = true;
   });
 
