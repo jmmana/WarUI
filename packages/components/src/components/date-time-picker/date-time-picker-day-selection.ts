@@ -1,3 +1,4 @@
+import { getSelectionMode } from './date-time-picker-multi-select.js';
 import { periodBounds } from '@warlockcode/warui-core/datetime/period';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { DAY_MS, dayProblem, dayWall, isoDay } from './day-rules.js';
@@ -12,7 +13,7 @@ import { handleSelectedWall } from './date-time-picker-formatting.js';
 import { handleApi } from './date-time-picker-api-events.js';
 
 /** Executes vetted for WarDateTimePicker. */
-export function handleVetted(host: DateTimePickerHost, value: unknown, source: WarDateTimePickerSelectionSource, mode: WarDateTimePickerSelection = host.selection ?? 'single',): { value: unknown } | undefined {
+export function handleVetted(host: DateTimePickerHost, value: unknown, source: WarDateTimePickerSelectionSource, mode: WarDateTimePickerSelection = getSelectionMode(host) ?? 'single',): { value: unknown } | undefined {
   const result = { value };
   const detail: WarDateTimePickerBeforeSelection = {
     value,

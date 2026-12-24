@@ -92,11 +92,6 @@ export function handleUpdated(host: DateTimePickerHost, changed: PropertyValues<
 /** Executes willUpdate for WarDateTimePicker. */
 export function handleWillUpdate(host: DateTimePickerHost, changed: PropertyValues<WarDateTimePicker>): void {
   syncPanelPending(host);
-  if (
-    host.periodMultiple &&
-    ['week', 'month', 'quarter', 'year'].includes(host.mode)
-  )
-    host.selection = 'multiple';
   if (changed.has('keyBindings')) handleKeyBindingWarnings(host);
   if (changed.has('presetStorage')) loadPresetState(host);
   if (changed.has('minRelative') || changed.has('maxRelative'))

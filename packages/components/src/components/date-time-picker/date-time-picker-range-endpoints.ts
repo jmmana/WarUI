@@ -2,6 +2,7 @@
  * Time ranges with two ends: the time-only range of mode "time", what happens to
  * the end when the start moves past it, and the Start and End tabs.
  */
+import { getSelectionMode } from './date-time-picker-multi-select.js';
 import { html, nothing } from 'lit';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import type { WarDateTimePickerRange } from './range-selection.js';
@@ -13,7 +14,7 @@ type RangeEdge = 'start' | 'end';
 
 /** True for a start and end time of day with no calendar. */
 export function isTimeOnlyRange(host: DateTimePickerHost): boolean {
-  return host.mode === 'time' && host.selection === 'range' && !!host.showRangeTime;
+  return host.mode === 'time' && getSelectionMode(host) === 'range' && !!host.showRangeTime;
 }
 
 /** The days the time rules compare: a time-only range lives within one day. */

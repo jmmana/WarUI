@@ -11,7 +11,7 @@ import { handleSameUnit } from './date-time-picker-period-picking.js';
 import { handleSelectedWall } from './date-time-picker-formatting.js';
 import { handleAnnotations, handleShowReason, handleShowTip } from './date-time-picker-day-marks.js';
 import { handleComparisonPart } from './date-time-picker-compare-render.js';
-import { getMultiple } from './date-time-picker-multi-select.js';
+import { getMultiple, getSelectionMode } from './date-time-picker-multi-select.js';
 import { getTextLocale } from './date-time-picker-locale.js';
 import { handlePreviewRange } from './date-time-picker-range-preview.js';
 import { computeCellAnnotations, computeCellDescription, computeCellName, computeCellStatus, isWeekendCell } from './date-time-picker-cell-facts.js';
@@ -121,7 +121,7 @@ export function handleCellBody(host: DateTimePickerHost, label: string, context:
 
 /** Executes cellSelected for WarDateTimePicker. */
 export function handleCellSelected(host: DateTimePickerHost, view: ViewName, wall: number): boolean {
-  if (view === 'day' && host.selection === 'range') {
+  if (view === 'day' && getSelectionMode(host) === 'range') {
     const { start, end } = host.rangeValue ?? EMPTY_RANGE;
     return isoDay(wall) === start || isoDay(wall) === end;
   }

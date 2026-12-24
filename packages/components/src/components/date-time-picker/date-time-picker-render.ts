@@ -1,3 +1,4 @@
+import { getSelectionMode } from './date-time-picker-multi-select.js';
 import { getRangeLimits } from './range-limits.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { html, nothing } from 'lit';
@@ -83,7 +84,7 @@ function renderInputStatus(host: DateTimePickerHost) {
     }
     ${
       host.localizedUi &&
-      host.selection === 'range' &&
+      getSelectionMode(host) === 'range' &&
       host.rangeValue?.start &&
       host.rangeValue.end
         ? html`<div part="range-count" role="status">

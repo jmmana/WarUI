@@ -1,3 +1,4 @@
+import { getSelectionMode } from './date-time-picker-multi-select.js';
 import type { ViewName } from '@warlockcode/warui-core/datetime/period';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { dayWall, isoDay } from './day-rules.js';
@@ -33,7 +34,7 @@ export function handleAutoNavigate(host: DateTimePickerHost, direction: 'previou
 
 /** Executes beginDrag for WarDateTimePicker. */
 export function handleBeginDrag(host: DateTimePickerHost, view: ViewName, wall: number): void {
-  if (view !== 'day' || host.selection !== 'range') return;
+  if (view !== 'day' || getSelectionMode(host) !== 'range') return;
   const r = host.rangeValue;
   if (host.edgeDrag && r?.start && r.end) {
     const day = isoDay(wall);

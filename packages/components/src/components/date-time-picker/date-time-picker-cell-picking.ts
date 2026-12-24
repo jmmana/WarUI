@@ -1,3 +1,4 @@
+import { getSelectionMode } from './date-time-picker-multi-select.js';
 import { representative, resolveViews, viewLadder } from '@warlockcode/warui-core/datetime/period';
 import type { ViewName } from '@warlockcode/warui-core/datetime/period';
 import { partsToWall, wallParts } from '@warlockcode/warui-core/datetime/zone';
@@ -131,7 +132,7 @@ export function handlePickCell(host: DateTimePickerHost, view: ViewName, wall: n
   if (view === 'day' && handlePickGesture(host, wall, event)) return;
   const source = event && event.detail > 0 ? 'pointer' : 'keyboard';
   if (getMultiplePeriods(host)) return resolvePeriodCell(host, wall, source, event);
-  if (view === 'day' && host.selection === 'range')
+  if (view === 'day' && getSelectionMode(host) === 'range')
     return host.handlePickRangeDay(wall, source);
   const current = host.draft ?? handleSelectedWall(host);
   if (

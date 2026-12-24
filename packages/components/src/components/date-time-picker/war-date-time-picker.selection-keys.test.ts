@@ -124,7 +124,7 @@ describe('DATE-A05-F22 several periods', () => {
       maxSelections: 3,
       viewDate: Date.UTC(2024, 0, 1),
     });
-    expect(el.selection).toBe('multiple');
+    expect(el.selection).toBeUndefined();
     const cells = () => [
       ...el.shadowRoot!.querySelectorAll<HTMLElement>('[data-cell]'),
     ];

@@ -1,3 +1,4 @@
+import { getSelectionMode } from './date-time-picker-multi-select.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { isoDay } from './day-rules.js';
 import { html, nothing } from 'lit';
@@ -67,7 +68,7 @@ function renderAllDayToggle(host: DateTimePickerHost) {
 
 /** Executes renderRangeTime for WarDateTimePicker. */
 export function renderRangeTime(host: DateTimePickerHost) {
-  if (host.selection !== 'range' || !host.showRangeTime) return nothing;
+  if (getSelectionMode(host) !== 'range' || !host.showRangeTime) return nothing;
   const times = getRangeTimeValues(host);
   const rules = handleRangeTimeRules(host);
   const edges = (['start', 'end'] as const).filter((e) =>
@@ -151,7 +152,7 @@ function renderRangeEndTimes(host: DateTimePickerHost) {
 
 /** Executes renderRangeExtras for WarDateTimePicker. */
 export function renderRangeExtras(host: DateTimePickerHost) {
-  if (host.selection !== 'range') return nothing;
+  if (getSelectionMode(host) !== 'range') return nothing;
   const { start, end } = host.rangeValue ?? EMPTY_RANGE;
   const pending =
     start && !end && host.hoverWall !== undefined

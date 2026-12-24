@@ -1,3 +1,4 @@
+import { getSelectionMode } from './date-time-picker-multi-select.js';
 import { timeProblem } from './constraints.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { DAY_MS, dayWall } from './day-rules.js';
@@ -63,12 +64,12 @@ export function resolveRelative(host: DateTimePickerHost): void {
   if (!range) return;
   const day = handleSelectedDay(host);
   const current =
-    host.selection === 'range'
+    getSelectionMode(host) === 'range'
       ? host.rangeValue
       : day
         ? { start: day, end: day }
         : undefined;
-  const single = host.selection !== 'range' && day === range.start;
+  const single = getSelectionMode(host) !== 'range' && day === range.start;
   if (!single && !sameRange(current, range)) {
     handleWriteRange(host, range);
     host.emit('relative-resolve', { id: host.relativeValue, ...range });

@@ -14,7 +14,7 @@ import { handleRules } from './date-time-picker-constraints.js';
 import { handleRangePosition } from './date-time-picker-range-position.js';
 import { getAnnotated, handleHeatRange } from './date-time-picker-day-marks.js';
 import { handleCompareMarks } from './date-time-picker-compare-render.js';
-import { getMultiple } from './date-time-picker-multi-select.js';
+import { getMultiple, getSelectionMode } from './date-time-picker-multi-select.js';
 import { handleWeekendDays } from './date-time-picker-week-labels.js';
 import { handlePreviewLengthText } from './date-time-picker-range-preview.js';
 
@@ -58,19 +58,19 @@ export function computeCellStatus(host: DateTimePickerHost, view: ViewName, wall
       host.blocked(bounds.start, bounds.end) ||
       (view === 'day' && outside && !host.selectAdjacentDays),
     full:
-      (view === 'day' && isEndRefused(host, isoDay(wall))) ||
-      (      view === 'day' &&
-      getMultiple(host) &&
-      !selected &&
-      host.maxSelectionsBehavior !== 'replace-oldest' &&
-      host.maxSelections !== undefined &&
-      (host.selectedDates?.length ?? 0) >= host.maxSelections),
+      view === 'day' &&
+      (isEndRefused(host, isoDay(wall)) ||
+        (getMultiple(host) &&
+          !selected &&
+          host.maxSelectionsBehavior !== 'replace-oldest' &&
+          host.maxSelections !== undefined &&
+          (host.selectedDates?.length ?? 0) >= host.maxSelections)),
     reason: found && {
       code: found.code,
       message: host.errorMessages?.[found.code] ?? found.message,
     },
     ranged:
-      view === 'day' && host.selection === 'range'
+      view === 'day' && getSelectionMode(host) === 'range'
         ? handleRangePosition(host, wall)
         : undefined,
   };
@@ -94,7 +94,7 @@ export function computeCellAnnotations(host: DateTimePickerHost, view: ViewName,
         : undefined,
     markers:
       view === 'day' &&
-      host.selection === 'range' &&
+      getSelectionMode(host) === 'range' &&
       (host.compareEnabled || host.ranges?.length)
         ? handleCompareMarks(host, isoDay(wall))
         : undefined,

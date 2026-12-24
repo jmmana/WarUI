@@ -16,7 +16,7 @@ import { handlePeriodOfDay } from './date-time-picker-periods.js';
 import { handleRangeRules } from './date-time-picker-range-validation.js';
 import { getFormatLocale } from './date-time-picker-locale.js';
 import { handleApi } from './date-time-picker-api-events.js';
-import { getMultiple } from './date-time-picker-multi-select.js';
+import { getMultiple, getSelectionMode } from './date-time-picker-multi-select.js';
 import { handleWriteDates } from './date-time-picker-day-selection.js';
 import { formatDay } from './date-time-picker-formatting.js';
 import { handleFmtTime } from './date-time-picker-range-time.js';
@@ -128,7 +128,7 @@ export function setRangeOutput(host: DateTimePickerHost, raw: unknown): boolean 
 export function handleWriteRange(host: DateTimePickerHost, range: { start: string; end: string }): void {
   const wall = dayWall(range.start) ?? 0;
   host.cursor = dayWall(range.end) ?? wall;
-  if (host.selection === 'range')
+  if (getSelectionMode(host) === 'range')
     host.applyRange(
       host.rangeGranularity && host.rangeGranularity !== 'day'
         ? snapRange(range, (d) => handlePeriodOfDay(host, d))
@@ -148,7 +148,7 @@ export function handleClearFromPanel(host: DateTimePickerHost): void {
   if (host.locked) return;
   handleMarkDirty(host);
   if (getMultiple(host)) handleWriteDates(host, [], 'api');
-  else if (host.selection === 'range') host.applyRange(EMPTY_RANGE);
+  else if (getSelectionMode(host) === 'range') host.applyRange(EMPTY_RANGE);
   else host.onClear();
 }
 

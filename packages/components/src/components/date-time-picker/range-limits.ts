@@ -1,3 +1,4 @@
+import { getSelectionMode } from './date-time-picker-multi-select.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { addUnits } from '@warlockcode/warui-core/datetime/period';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
@@ -77,7 +78,7 @@ export function isEndRefused(host: DateTimePickerHost, day: string): boolean {
     host.maxRangeDays !== undefined ||
     host.rangeDisabledPolicy !== undefined;
   const range = host.rangeValue;
-  if (!asked || host.selection !== 'range' || !range?.start || range.end)
+  if (!asked || getSelectionMode(host) !== 'range' || !range?.start || range.end)
     return false;
   if (day < range.start) return false;
   if (host.rangeDisabledPolicy === 'truncate') return false;

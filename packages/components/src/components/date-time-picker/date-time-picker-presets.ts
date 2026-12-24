@@ -1,3 +1,4 @@
+import { getSelectionMode } from './date-time-picker-multi-select.js';
 import { startOfDay } from '@warlockcode/warui-core/datetime/period';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { DAY_MS, dayProblem, dayWall, isoDay } from './day-rules.js';
@@ -30,7 +31,7 @@ export function handlePresetValues(host: DateTimePickerHost): WarDateTimePickerC
 /** Executes presetAllowed for WarDateTimePicker. */
 export function handlePresetAllowed(host: DateTimePickerHost, range: { start: string; end: string }): boolean {
   const first = dayWall(range.start) ?? 0;
-  if (host.selection === 'range')
+  if (getSelectionMode(host) === 'range')
     return rangeViolation(range, handleRangeRules(host)) === undefined &&
       !dayProblem(first, handleRules(host)) &&
       !dayProblem(dayWall(range.end) ?? 0, handleRules(host))
@@ -47,7 +48,7 @@ export function getActivePreset(host: DateTimePickerHost): string | undefined {
   if (host.relativeValue) return host.relativeValue;
   const day = handleSelectedDay(host);
   const current =
-    host.selection === 'range'
+    getSelectionMode(host) === 'range'
       ? host.rangeValue
       : day
         ? { start: day, end: day }
@@ -222,7 +223,7 @@ export function loadPresetState(host: DateTimePickerHost): void {
 export function handleValidatePreset(host: DateTimePickerHost, id: string): string | undefined {
   const range = host.getPresetRange(id);
   if (!range) return 'unresolved';
-  if (host.selection === 'range') {
+  if (getSelectionMode(host) === 'range') {
     const v = rangeViolation(range, handleRangeRules(host));
     if (v) return v;
   }

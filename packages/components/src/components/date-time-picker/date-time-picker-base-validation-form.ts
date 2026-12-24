@@ -14,7 +14,7 @@ import { type WarDateTimePickerRange, EMPTY_RANGE } from './range-selection.js';
 import { applyRange, setRange, getRangePeriods, getRangeOutput, setRangeOutput } from './date-time-picker-range-values.js';
 import { type WarDateTimePickerSelectionSource, type WarDateTimePickerSelection } from './multi-selection.js';
 import { getPanelModule } from './date-time-picker-panel-loader.js';
-import { getSelectedDates, getSelectedValues, setSelectedDates } from './date-time-picker-multi-select.js';
+import { getSelectedDates, getSelectedValues, setSelectedDates, getSelectionMode } from './date-time-picker-multi-select.js';
 import { handleVetted } from './date-time-picker-day-selection.js';
 import { type WarDateTimePickerPeriod } from './range-granularity.js';
 import { handleUndo, handleRedo } from './date-time-picker-range-history.js';
@@ -121,7 +121,7 @@ export class DateTimePickerValidationFormBase extends DateTimePickerStatePresets
   setSelectedDates(days: readonly string[]): boolean { return setSelectedDates(getDateTimePickerHost(this), days); }
 
   /** Runs `war-before-selection-change`; undefined means vetoed. */
-  protected handleVetted(value: unknown, source: WarDateTimePickerSelectionSource, mode: WarDateTimePickerSelection = getDateTimePickerHost(this).selection ?? 'single',): { value: unknown } | undefined { return handleVetted(getDateTimePickerHost(this), value, source, mode); }
+  protected handleVetted(value: unknown, source: WarDateTimePickerSelectionSource, mode: WarDateTimePickerSelection = getSelectionMode(getDateTimePickerHost(this)) ?? 'single',): { value: unknown } | undefined { return handleVetted(getDateTimePickerHost(this), value, source, mode); }
 
   /** Sets both ends as a user would; false when a range rule refuses it. */
   setRange(start: string, end: string | null = null): boolean { return setRange(getDateTimePickerHost(this), start, end); }

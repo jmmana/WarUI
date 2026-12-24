@@ -12,13 +12,14 @@ import { syncForm } from './date-time-picker-form-state.js';
 import { handlePatternText } from './date-time-picker-text-parsing.js';
 import { handleSelectedWall } from './date-time-picker-formatting.js';
 import { handleSelectedDay } from './date-time-picker-day-selection.js';
-import { getMultiple } from './date-time-picker-multi-select.js';
+import { getMultiple, getSelectionMode } from './date-time-picker-multi-select.js';
 import { handleRangeRules } from './date-time-picker-range-validation.js';
 import { handleRules } from './date-time-picker-constraints.js';
 import { handleLinkedStart } from './date-time-picker-linked-ranges.js';
 import { handleTimeErrors } from './date-time-picker-time-limits.js';
 import { handleInternalsReport } from '../../functions/form/handle-internals-report.js';
 import { isInternalsValid } from '../../functions/form/is-internals-valid.js';
+
 /** Executes checkValidity for WarDateTimePicker. */
 export function handleCheckValidity(host: DateTimePickerHost): boolean {
   syncForm(host);
@@ -138,7 +139,7 @@ function resolveSelectionProblem(host: DateTimePickerHost): { day: string | null
     const problem = resolveMultipleProblem(host, days);
     if (problem) return { day, problem };
   }
-  if (host.selection === 'range') {
+  if (getSelectionMode(host) === 'range') {
     const range = host.rangeValue ?? EMPTY_RANGE;
     day = range.start;
     const problem = resolveRangeProblem(host, range);
@@ -159,7 +160,7 @@ export function handleFindProblem(host: DateTimePickerHost): Problem {
       wall === undefined ? undefined : dayProblem(wall, handleRules(host));
     if (found) return { reason: found.code, message: found.message };
   }
-  if (host.selection === 'range') {
+  if (getSelectionMode(host) === 'range') {
     const { start, end } = host.rangeValue ?? EMPTY_RANGE;
     const message =
       start && end ? host.rangeValidator?.({ start, end }) : undefined;

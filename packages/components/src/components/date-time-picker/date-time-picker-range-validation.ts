@@ -1,3 +1,4 @@
+import { getSelectionMode } from './date-time-picker-multi-select.js';
 import { getRangeLimits, isDisabledInsideAllowed } from './range-limits.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { DAY_MS, dayProblem, dayWall, isoDay } from './day-rules.js';
@@ -64,7 +65,7 @@ export function handleRangeRules(host: DateTimePickerHost): RangeRules {
 /** Executes settleIncompleteRange for WarDateTimePicker. */
 export function handleSettleIncompleteRange(host: DateTimePickerHost): void {
   const r = host.rangeValue;
-  if (host.selection !== 'range' || !host.incompleteOnClose || !r) return;
+  if (getSelectionMode(host) !== 'range' || !host.incompleteOnClose || !r) return;
   if (r.start && r.end) host.lastFullRange = { ...r };
   if (!r.start || r.end) return;
   if (host.incompleteOnClose === 'single-day')
