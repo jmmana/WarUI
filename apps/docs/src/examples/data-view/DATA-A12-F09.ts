@@ -1,31 +1,48 @@
 import { dataviewExample } from '../../lib/data-view-example.js';
+import { createField, createPreview, createSelect, createToggle, getEmployees, setTable } from '../../lib/data-view-state-demo.js';
 
 export default dataviewExample({
   id: 'DATA-A12-F09',
   title: 'URL Query String Sync',
   expected:
-    'Sort, filters, grouping, page and layout sync to the query string with replace or push history. A shared URL restores the same view. Malformed input is rejected.',
+    'Sorting adds a parameter such as g_sort=salary.desc and leaves the others alone. With push history, Back undoes the last change and the view says it was updated. Opening the copied URL restores the view; a parameter that cannot be read is rejected.',
   controls: [],
   attributes: () => [['layout', 'table']],
   setup(element, _values, log, button) {
-    element.keyField = 'id';
-    element.rowColumns = [
-      { field: 'id', header: 'ID' },
-      { field: 'name', header: 'Name' },
-    ];
-    element.data = Array.from({ length: 10 }, (_, id) => ({
-      id,
-      name: `Row ${id}`,
-    }));
-    element.stateOptions = {
-      persistence: { storage: 'url' },
-      urlSync: { paramPrefix: 'dv.', historyMode: 'replace' },
+    const doc = element.ownerDocument;
+    setTable(element, getEmployees(60));
+    element.paging = { pageSize: 10 };
+    const mode = createSelect(element, 'History', ['replace', 'push']);
+    const prefix = doc.createElement('input');
+    prefix.value = 'g_';
+    createField(element, 'Parameter prefix', prefix);
+    const slices = (['sort', 'filters', 'page'] as const).map((name) => [name, createToggle(element, name, true)] as const);
+    const address = createPreview(element, 'Address bar');
+    const show = () => {
+      address.textContent = location.search || '(no parameters)';
     };
-    element.addEventListener('war-url-state-change', (event) =>
-      log((event as CustomEvent).detail.url),
+    const connect = () => {
+      element.stateOptions = {
+        persistence: { storage: 'url' },
+        urlSync: {
+          format: 'params',
+          paramPrefix: prefix.value,
+          historyMode: mode.value as 'replace' | 'push',
+          include: slices.filter(([, box]) => box.checked).map(([name]) => name),
+        },
+      };
+    };
+    connect();
+    for (const control of [mode, prefix, ...slices.map(([, box]) => box)]) control.addEventListener('change', connect);
+    element.addEventListener('war-url-state-change', show);
+    element.addEventListener('war-state-rejected', (event) =>
+      log(JSON.stringify((event as CustomEvent).detail)),
     );
-    button('Sort desc', () =>
-      element.setSort({ field: 'name', direction: 'desc' }),
-    );
+    doc.defaultView!.addEventListener('popstate', show);
+    show();
+    button('Sort by salary', () => element.setSort({ field: 'salary', direction: 'desc' }));
+    button('Back', () => history.back());
+    button('Forward', () => history.forward());
+    button('Copy URL', () => void navigator.clipboard?.writeText(location.href).then(() => log('Copied')));
   },
 });

@@ -85,6 +85,12 @@ function applySlice(
   else if (slice === 'scroll') applyScroll(host, value, select);
 }
 
+/** Selected keys the view does not have; unknown when the rows stay on a server. */
+function getMissingKeys(host: Host, keys: unknown[]): unknown[] {
+  if (host.mode === 'server' || host.paging?.load || !host.data?.length) return [];
+  return keys.filter((key) => host.getItemByKey(key) === undefined);
+}
+
 /** Applies a snapshot without announcing it, as a restore from storage does. */
 export function applyState(
   host: Host,
@@ -102,7 +108,8 @@ export function applyState(
     applySlice(host, slice, value, select);
     applied.push(slice);
   }
-  host.emit('state-restored', { state, slices: applied });
+  const missingKeys = applied.includes('selection') ? getMissingKeys(host, state.selection!.keys) : [];
+  host.emit('state-restored', { state, slices: applied, ...(missingKeys.length ? { missingKeys } : {}) });
   return applied;
 }
 

@@ -2,6 +2,8 @@
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import type { WarDataViewState, WarDataViewStateSlice } from './state.js';
 import { applyColumnRules } from './statelayout.js';
+import { emitMessage } from './statesay.js';
+import { getStateParams, setStateParams } from './stateurlparams.js';
 
 export interface WarDataViewUrlSyncOptions {
   paramPrefix?: string;
@@ -9,6 +11,10 @@ export interface WarDataViewUrlSyncOptions {
   historyMode?: 'replace' | 'push';
   encode?: (state: WarDataViewState) => string;
   decode?: (text: string) => unknown;
+  /** `params`: readable parameters such as `dv.sort=price.desc`, not one `dv.state`. */
+  format?: 'state' | 'params';
+  /** `push`: changes closer together than this share one history entry; 500 ms. */
+  debounceMs?: number;
 }
 
 export interface WarDataViewStateValidation {
@@ -101,71 +107,88 @@ export function applyUntrusted(
   return true;
 }
 
-function readParam(host: Host): unknown {
+function getUrlParam(host: Host): unknown {
   const options: WarDataViewUrlSyncOptions = host.stateOptions?.urlSync ?? {};
   const prefix = options.paramPrefix ?? 'dv.';
-  const raw = new URLSearchParams(location.search).get(`${prefix}state`);
-  if (!raw) return undefined;
+  const params = new URLSearchParams(location.search);
+  const raw = params.get(`${prefix}state`);
+  if (!raw && options.format !== 'params') return undefined;
   try {
-    return (options.decode ?? defaultDecode)(raw);
+    if (options.format === 'params') return getStateParams(params, prefix);
+    return (options.decode ?? defaultDecode)(raw!);
   } catch {
     host.emit('state-rejected', { reasons: ['malformed URL state'] });
     return undefined;
   }
 }
 
+const getIncluded = (options: WarDataViewUrlSyncOptions): WarDataViewStateSlice[] =>
+  options.include ?? ['sort', 'filters', 'grouping', 'page', 'layout'];
+
+/** When each view last added a history entry. */
+const pushed = new WeakMap<object, number>();
+
 /** Writes the state into the query string and returns the new URL. */
-export function writeUrl(host: Host): string {
+export function setUrlState(host: Host): string {
   const options: WarDataViewUrlSyncOptions = host.stateOptions?.urlSync ?? {};
   const prefix = options.paramPrefix ?? 'dv.';
-  const state = dataViewFeatures.getState!(host, {
-    include: options.include ?? [
-      'sort',
-      'filters',
-      'grouping',
-      'page',
-      'layout',
-    ],
-  });
+  const state = dataViewFeatures.getState!(host, { include: getIncluded(options) });
   const url = new URL(location.href);
-  url.searchParams.set(
-    `${prefix}state`,
-    (options.encode ?? defaultEncode)(state),
-  );
-  const method = options.historyMode === 'push' ? 'pushState' : 'replaceState';
-  history[method](history.state, '', url);
-  host.emit('url-state-change', { url: url.toString(), state });
-  return url.toString();
+  if (options.format === 'params') setStateParams(url.searchParams, prefix, state);
+  else url.searchParams.set(`${prefix}state`, (options.encode ?? defaultEncode)(state));
+  const now = Date.now();
+  // Quick changes in a row would flood the history: they rewrite the newest entry.
+  const isPush = options.historyMode === 'push' && now - (pushed.get(host) ?? -Infinity) >= (options.debounceMs ?? 500);
+  if (options.historyMode === 'push') pushed.set(host, now);
+  history[isPush ? 'pushState' : 'replaceState'](history.state, '', url);
+  const href = url.toString();
+  host.emit('url-state-change', { url: href, state, ...(href.length > 2000 ? { isLong: true } : {}) });
+  return href;
+}
+
+/** The name 2.0.0 exported. */
+export const writeUrl = setUrlState;
+
+/** Applies what the address says; the changes this causes are not written back. */
+function applyAddress(host: Host, input: unknown): void {
+  applying.add(host);
+  applyUntrusted(host, input, host.stateOptions?.urlSync?.include);
+  void Promise.resolve(host.updateComplete).then(() => applying.delete(host));
+}
+
+/** Back and forward: the address wins over the view, and nothing is added to the history. */
+function handleHistory(host: Host, first: WarDataViewState): void {
+  const found = getUrlParam(host) as WarDataViewState | undefined;
+  pushed.delete(host);
+  // An entry that names nothing is the view as it was at the start.
+  applyAddress(host, found && typeof found === 'object' ? { ...first, ...found } : first);
+  emitMessage(host, 'viewUpdated', 'View updated');
+}
+
+/** Reads the address now and follows `popstate` while the view is on the page. */
+function handleWatch(host: Host): void {
+  const options: WarDataViewUrlSyncOptions = host.stateOptions?.urlSync ?? {};
+  const first = dataViewFeatures.getState!(host, { include: getIncluded(options) });
+  const onPop = (): void => handleHistory(host, first);
+  window.addEventListener('popstate', onPop);
+  host.addController?.({
+    hostDisconnected: () => { window.removeEventListener('popstate', onPop); },
+    hostConnected: () => { window.addEventListener('popstate', onPop); },
+  });
+  const incoming = getUrlParam(host);
+  if (incoming !== undefined) applyAddress(host, incoming);
 }
 
 /** First call reads the URL; later changes write it. popstate re-applies. */
 export function syncUrl(host: Host, changed: string[]): void {
-  const options: WarDataViewUrlSyncOptions = host.stateOptions?.urlSync ?? {};
   if (!watching.has(host)) {
     watching.add(host);
-    const incoming = readParam(host);
-    if (incoming !== undefined) {
-      applying.add(host);
-      applyUntrusted(host, incoming, options.include);
-      queueMicrotask(() => applying.delete(host));
-    }
-    window.addEventListener('popstate', () => {
-      applying.add(host);
-      const next = readParam(host);
-      if (next !== undefined) applyUntrusted(host, next, options.include);
-      queueMicrotask(() => applying.delete(host));
-    });
+    handleWatch(host);
     return;
   }
   if (!changed.length || applying.has(host)) return;
-  const wanted = options.include ?? [
-    'sort',
-    'filters',
-    'grouping',
-    'page',
-    'layout',
-  ];
-  if (changed.some((slice) => wanted.includes(slice as never))) writeUrl(host);
+  const wanted = getIncluded(host.stateOptions?.urlSync ?? {});
+  if (changed.some((slice) => wanted.includes(slice as never))) setUrlState(host);
 }
 
-registerDataViewFeatures({ syncUrl, writeUrl, validateState, applyUntrusted });
+registerDataViewFeatures({ syncUrl, writeUrl: setUrlState, validateState, applyUntrusted });
