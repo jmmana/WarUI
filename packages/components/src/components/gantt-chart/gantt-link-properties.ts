@@ -200,8 +200,6 @@ export class GanttLinkProperties extends GanttProperties {
    * list (rows under a closed summary count too), or its `id`.
    */
   declare predecessorIdMode: 'rowNumber' | 'id';
-  /** @internal The text of a predecessors cell, when it is typed. */
-  predecessorText: ((id: string) => string) | undefined;
   /** @internal What the links add to the description of a row. */
   linkNote: ((node: GanttNode) => string) | undefined;
 

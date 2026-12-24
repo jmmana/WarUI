@@ -100,35 +100,12 @@ export function formatCell(
       : '';
   if (field === 'progress') return fmt.percent(node.progress);
   if (field === 'assignees') return (node.task.assignees ?? []).join(', ');
-  if (field === 'predecessors')
-    return host.predecessorsColumn && host.predecessorText
-      ? host.predecessorText(node.id)
-      : formatPredecessors(host, node, fmt);
+  if (field === 'predecessors') return host.describeLinks(node, fmt, true);
   if (field === 'slack') {
     const days = host.critical?.slack.get(node.id);
     return days === undefined ? '' : fmt.text('Days', { count: days });
   }
   return formatTyped(node.task[field], column, fmt);
-}
-
-/** `Design (finish to start), …` for the links that end at a node. */
-export function formatPredecessors(
-  host: WarGanttChart,
-  node: GanttNode,
-  fmt: GanttFormat,
-): string {
-  return host
-    .predecessorsOf(node)
-    .map((link) =>
-      fmt.text(link.lag < 0 ? 'LinkLead' : link.lag ? 'Link' : 'LinkNoLag', {
-        name: link.from.task.name,
-        type: fmt.text(link.type),
-        lag: fmt.text(link.elapsed ? 'ElapsedDays' : 'WorkingDays', {
-          count: Math.abs(link.lag),
-        }),
-      }),
-    )
-    .join(', ');
 }
 
 /** What a screen reader says for the bar of a task. */
@@ -150,7 +127,7 @@ export function formatBarLabel(
       fmt.text('BarProgress', { progress: fmt.percent(node.progress) }),
     );
   }
-  const links = formatPredecessors(host, node, fmt);
+  const links = host.describeLinks(node, fmt);
   if (links) parts.push(`${fmt.text('DependsOn')}: ${links}`);
   return parts.join(', ');
 }

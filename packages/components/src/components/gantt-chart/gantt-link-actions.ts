@@ -22,7 +22,6 @@ import {
   syncLinkEditor,
 } from './gantt-link-editor.js';
 import { syncIssues } from './gantt-link-issues.js';
-import { formatNotation } from './gantt-link-notation.js';
 import {
   formatViolationNote,
   syncViolations,
@@ -233,7 +232,6 @@ export function createController(host: WarGanttChart): ReactiveController {
   const syncExits = createExitSync(host);
   createPredecessorText(host);
   const highlight = createHighlight(host);
-  host.predecessorText = (id) => formatNotation(host, id);
   createLinkWalk(host, { select: setSelectedLink, remove: handleRemoval });
   host.linkNote = (node) =>
     [formatHiddenNote(host, node), formatViolationNote(host, node)]

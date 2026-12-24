@@ -1,5 +1,7 @@
 /** One connector as it is drawn: its line, its lag, or how many it stands for. */
 import { nothing, svg } from 'lit';
+import { getDiagramPolylinePath } from '@warlockcode/warui-core/diagram/edges';
+import { computeAvoidRoute, type Channels } from './gantt-link-avoid.js';
 import type { GanttLink } from '@warlockcode/warui-core/gantt/graph';
 import type { GanttNode } from '@warlockcode/warui-core/gantt/tree';
 import { formatLagText, renderLagLabel } from './gantt-link-label.js';
@@ -133,12 +135,35 @@ function renderWarning(
     ><path d="M0 -7L7 6H-7Z"></path><path class="mark" d="M0 -2V2M0 3.5V4.5"></path></g>`;
 }
 
+/** The line of a connector, round the bars when asked and possible. */
+function computeShape(view: GanttView, shown: ShownLink, channels: Channels) {
+  const { host } = view;
+  const { link, from, to } = shown;
+  const [a, b] = computeAnchors(view, shown);
+  const route = computeLinkRoute(host, link.type, a, b);
+  if (!host.linkAvoidBars || host.linkRouting !== 'orthogonal') return route;
+  const ends = {
+    a,
+    b,
+    out: link.type[0] === 'F' ? (1 as const) : (-1 as const),
+    into: link.type[1] === 'S' ? (-1 as const) : (1 as const),
+    rows: [from.at, to.at] as const,
+  };
+  const points = computeAvoidRoute(view, ends, channels);
+  if (!points) return route;
+  const path = getDiagramPolylinePath(points, host.linkCornerRadius);
+  return { ...route, path, points };
+}
+
 /** One dependency, drawn and clickable; a merged one lists its links. */
-export function renderLink(view: GanttView, shown: ShownLink) {
+export function renderLink(
+  view: GanttView,
+  shown: ShownLink,
+  channels: Channels,
+) {
   const { host } = view;
   const { link, merged } = shown;
-  const [a, b] = computeAnchors(view, shown);
-  const { path, head, points } = computeLinkRoute(host, link.type, a, b);
+  const { path, head, points } = computeShape(view, shown, channels);
   const id = merged ? undefined : getLinkId(host, link.dependency);
   const broken = (merged ?? [link])
     .map((item) => formatViolation(host, item))

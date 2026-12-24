@@ -20,6 +20,9 @@ export class GanttLinkViewProperties extends GanttLinkProperties {
     highlightChain: { attribute: 'highlight-chain' },
     chainDepth: { type: Number, attribute: 'chain-depth' },
     linkEditor: { attribute: 'link-editor' },
+    linkAvoidBars: { type: Boolean, attribute: 'link-avoid-bars' },
+    linkSegmentSpacing: { type: Number, attribute: 'link-segment-spacing' },
+    linkRoutingBudget: { type: Number, attribute: 'link-routing-budget' },
     onBeforeLinkUpdate: { attribute: false },
     onLinkUpdate: { attribute: false },
   };
@@ -57,4 +60,13 @@ export class GanttLinkViewProperties extends GanttLinkProperties {
     ((change: WarGanttLinkUpdate) => boolean | void) | undefined;
   /** A link got another type, lag or unit. */
   declare onLinkUpdate: ((change: WarGanttLinkUpdate) => void) | undefined;
+  /** `orthogonal` links go round the bars of the rows they pass. */
+  declare linkAvoidBars: boolean | undefined;
+  /** Pixels kept between lines that run side by side; 4 without it. */
+  declare linkSegmentSpacing: number | undefined;
+  /**
+   * The most rows a line may pass and still be taken round; a longer one is
+   * drawn as without `linkAvoidBars`. 5000 without it.
+   */
+  declare linkRoutingBudget: number | undefined;
 }

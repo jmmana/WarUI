@@ -60,6 +60,12 @@ export class GanttBase extends GanttOptionProperties {
     return links?.getIncoming(this.#self, node) ?? [];
   }
 
+  /** @internal What the links say of a row, once their code is here. */
+  describeLinks(node: GanttNode, fmt: GanttFormat, isCell = false): string {
+    const links = this.feature<typeof Links>('links');
+    return links?.formatIncoming(this.#self, node, fmt, isCell) ?? '';
+  }
+
   /** @internal */
   renderLinks(view: GanttView, start: number, end: number): unknown {
     if (!this.dependencies?.length) return nothing;
