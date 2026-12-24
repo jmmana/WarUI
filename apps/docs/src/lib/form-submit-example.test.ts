@@ -238,6 +238,29 @@ describe('submit lifecycle examples', () => {
     ]);
   });
 
+  it('F18 guesses at once and takes it back on a failure', async () => {
+    const { target } = await render('FORM-A12-F18', {
+      fails: true,
+      latency: 200,
+    });
+    await type(target, 'name', 'Nova');
+    await press(target, 'Rename');
+    const sidebar = target.querySelector('output')!;
+    expect(sidebar.value).toBe('Nova');
+    await wait(200);
+    expect(sidebar.value).toBe('Atlas');
+    expect(getPanel(target)).toMatchObject({ rollbacks: 1 });
+  });
+
+  it('F25 shows what is heard', async () => {
+    const { target } = await render('FORM-A12-F25', { latency: 300 });
+    await press(target, 'Save profile');
+    await wait(600);
+    expect(target.querySelector('[data-mirror]')!.textContent).toBe(
+      'polite: Changes saved.',
+    );
+  });
+
   it('F11 sends what changed and the id, and drops a revert', async () => {
     const { target } = await render('FORM-A12-F11');
     await type(target, 'name', 'Bo');
