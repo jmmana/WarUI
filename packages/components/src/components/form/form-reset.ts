@@ -7,7 +7,7 @@ import { isSameBranch } from './form-writes.js';
 function setForgotten(form: FormController, path: string): void {
   const { checks, values } = form;
   checks.store.remove(path);
-  delete checks.notes.found[path];
+  delete checks.notes.own[path];
   for (const set of [checks.checked, checks.wrong]) set.delete(path);
   for (const other of [...values.touched])
     if (isSameBranch(other, path)) values.touched.delete(other);

@@ -2,12 +2,17 @@
 import { isThenable } from '../../functions/misc/is-thenable.js';
 import type { FormController } from './form-controller.js';
 import { FormMessageStore } from './form-message-store.js';
-import { parseFormErrors } from './form-server-errors.js';
+import {
+  getBlocking,
+  parseExternalErrors,
+  applyClearPolicy,
+} from './form-external.js';
+import type { WarFormExternalOptions } from './form-option-types.js';
 import {
   emitFieldsValidated,
   getChangePaths,
   createFormCheck,
-  createMessageContext,
+  handleLocaleChange,
   hasRules,
   loadSchema,
   type RunCause,
@@ -20,7 +25,6 @@ import { createRun, type Run } from './form-runs.js';
 import { FormPainter } from './form-painter.js';
 import { FormAsync } from './form-async.js';
 import { getFormLocale } from './form-locale.js';
-import { updateMessages } from './form-results.js';
 import { FormDebounce, getFieldText } from './form-timing.js';
 import type { WarFormErrors, WarStandardSchema } from './form-types.js';
 
@@ -47,16 +51,23 @@ export class FormChecks {
   constructor(readonly form: FormController) {
     this.remote = new FormAsync(form);
     this.painter = new FormPainter(form, this);
+    this.notes.outside = () => this.store.getNotes(getBlocking(this.form));
   }
 
   /** The messages shown, from the rules and from the server. */
   get errors(): WarFormErrors {
-    return this.store.all;
+    return this.store.getAll(getBlocking(this.form));
   }
 
-  /** Server messages stay until their field changes. */
-  async setServerErrors(input: unknown): Promise<void> {
-    this.store.server = parseFormErrors(input);
+  /** Messages from outside stay until their policy takes them off. */
+  async setServerErrors(
+    input: unknown,
+    options: WarFormExternalOptions & { isMapped?: boolean } = {},
+  ): Promise<void> {
+    this.store.external = parseExternalErrors(this.form, input, {
+      isMapped: false,
+      ...options,
+    });
     await this.painter.render();
   }
 
@@ -96,7 +107,7 @@ export class FormChecks {
     this.store.clear();
     this.checked.clear();
     this.left.clear();
-    this.notes.found = {};
+    this.notes.own = {};
     this.paint();
   }
 
@@ -106,34 +117,20 @@ export class FormChecks {
     this.remote.cancel();
   }
 
-  clearServerErrors(): void {
-    this.store.server = {};
-  }
-  #locale: string | undefined;
+  /** The language the messages are written in. */
+  locale: string | undefined;
 
   /** A new language writes the messages again; nothing is checked. */
   handleLocale(): void {
-    const locale = getFormLocale(this.form.host);
-    const was = this.#locale;
-    this.#locale = locale;
-    if (was === undefined || was === locale) return;
-    const context = createMessageContext(this.form);
-    this.store.found = updateMessages(this.store.found, this.results, context);
-    this.notes.update(context);
-    this.paint();
-    this.form.syncState();
+    handleLocaleChange(this.form);
   }
 
   /** Rechecks what a change can affect. */
   handleChange(path: string): Promise<unknown> | undefined {
-    const hadServerError =
-      Object.hasOwn(this.store.server, path) ||
-      Object.hasOwn(this.store.server, '');
-    delete this.store.server[path];
-    delete this.store.server[''];
+    const hadServerError = applyClearPolicy(this.form, 'change', [path, '']);
     const paths = getChangePaths(this.form, path, this.checked, {
       ...this.store.found,
-      ...this.notes.found,
+      ...this.notes.own,
     });
     // Their own value is as asked, so an answer on its way would be reused.
     for (const name of paths) if (name !== path) this.remote.cancel([name]);
@@ -248,7 +245,7 @@ export class FormChecks {
   #apply(run: Run, errors: WarFormErrors, check?: Partial<FormCheck>): boolean {
     const paths = run.paths;
     this.runs.delete(run);
-    this.#locale = getFormLocale(this.form.host);
+    this.locale = getFormLocale(this.form.host);
     // A value whose answer never came was not checked: the form does not pass.
     const isValid =
       !check?.dropped &&
@@ -260,6 +257,11 @@ export class FormChecks {
       if (!paths && Object.hasOwn(this.store.found, path))
         errors[path] = this.store.found[path]!;
     }
+    applyClearPolicy(
+      this.form,
+      'revalidate',
+      paths ?? Object.keys(this.store.external),
+    );
     this.notes.apply(paths, check?.notes ?? {});
     if (paths === undefined) {
       this.store.found = errors;

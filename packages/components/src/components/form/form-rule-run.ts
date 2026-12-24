@@ -14,7 +14,7 @@ import { getActiveRules, getActiveValidators } from './form-conditions.js';
 import { getModeTrigger } from './form-modes.js';
 import type { FormController } from './form-controller.js';
 import { parseCanonicalPath } from './form-path.js';
-import { getFieldResults } from './form-results.js';
+import { getFieldResults, updateMessages } from './form-results.js';
 import type { WarFormResult } from './form-rule-types.js';
 import type {
   WarFormErrors,
@@ -94,7 +94,7 @@ export function createFormCheck(
 }
 
 /** What writing a message again reads. */
-export const createMessageContext = (form: FormController): MessageContext => ({
+const createMessageContext = (form: FormController): MessageContext => ({
   locale: getFormLocale(form.host),
   text: form.text,
   messages: form.host.messages,
@@ -218,4 +218,22 @@ export async function loadSchema(
   if (!adapter) throw new Error('schema adapter');
   const locale = () => host.closest('[lang]')?.getAttribute('lang') ?? '';
   return adapter.resolveSchema(host.schema, locale);
+}
+
+/** Writes the messages again when the language changed. */
+export function handleLocaleChange(form: FormController): void {
+  const { checks } = form;
+  const locale = getFormLocale(form.host);
+  const was = checks.locale;
+  checks.locale = locale;
+  if (was === undefined || was === locale) return;
+  const context = createMessageContext(form);
+  checks.store.found = updateMessages(
+    checks.store.found,
+    checks.results,
+    context,
+  );
+  checks.notes.update(context);
+  checks.paint();
+  form.syncState();
 }

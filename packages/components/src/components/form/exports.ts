@@ -54,6 +54,8 @@ export {
   type WarFormSummaryItem,
   type WarFormStateFlags,
   type WarFormCheckOptions,
+  type WarFormExternalClearOn,
+  type WarFormExternalOptions,
   type WarFormValidationState,
   type WarFormCondition,
   type WarFormConditionContext,

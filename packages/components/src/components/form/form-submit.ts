@@ -1,6 +1,7 @@
 /** The submit flow: gate, checks, handler, server errors and busy state. */
 import { getSubmitValues } from './form-access.js';
 import type { FormController } from './form-controller.js';
+import { applySubmitClear } from './form-external.js';
 import { createReport } from './form-report.js';
 import { parseFormErrors } from './form-server-errors.js';
 import type { WarFormSubmitDetail } from './form-types.js';
@@ -70,7 +71,7 @@ export class FormSubmission {
     this.form.readAll();
     this.submitCount++;
     for (const group of this.form.groups) values.touched.add(group.path);
-    checks.clearServerErrors();
+    applySubmitClear(this.form);
     this.isChecking = true;
     const result = checks.run();
     const form = (event?.target as HTMLFormElement | undefined) ?? null;
@@ -230,8 +231,13 @@ export class FormSubmission {
       return this.#resolveWaiting(true);
     }
     if (!isRefused) errors = { '': [this.form.text('formSubmitFailed')] };
-    await this.form.checks.setServerErrors(errors);
+    await this.form.checks.setServerErrors(
+      source?.errors ?? source?.fieldErrors ?? errors,
+      { sentValues: detail.values, isMapped: true },
+    );
     this.form.syncState();
+    // What the page shows: an answer about an edited value is not in it.
+    errors = this.form.checks.errors;
     this.form.emit('form-error', {
       values: detail.values,
       error: failure?.error,

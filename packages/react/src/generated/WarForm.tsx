@@ -11,6 +11,7 @@ import type {
   WarFormErrorFocus,
   WarFormErrorSummaryOptions,
   WarFormErrors,
+  WarFormExternalClearOn,
   WarFormFieldMode,
   WarFormFieldOptions,
   WarFormGroupOptions,
@@ -107,6 +108,7 @@ type NativeElement = HTMLElement & {
   focusFirstInvalid?: boolean | undefined;
   scrollBehavior?: 'smooth' | 'instant' | 'none' | undefined;
   validateValues?: WarFormValidate | null | undefined;
+  externalErrorClearOn?: WarFormExternalClearOn | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -172,6 +174,7 @@ export interface WarFormProps extends Omit<
   | 'focusFirstInvalid'
   | 'scrollBehavior'
   | 'validateValues'
+  | 'externalErrorClearOn'
   | 'submitDisabled'
   | 'validateDisabled'
   | 'defaultTimeoutMs'
@@ -254,6 +257,7 @@ export interface WarFormProps extends Omit<
   focusFirstInvalid?: boolean | undefined;
   scrollBehavior?: 'smooth' | 'instant' | 'none' | undefined;
   validateValues?: WarFormValidate | null | undefined;
+  externalErrorClearOn?: WarFormExternalClearOn | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -334,6 +338,7 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     focusFirstInvalid,
     scrollBehavior,
     validateValues,
+    externalErrorClearOn,
     submitDisabled,
     validateDisabled,
     defaultTimeoutMs,
@@ -412,6 +417,7 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     syncProp(node, 'focusFirstInvalid', focusFirstInvalid);
     syncProp(node, 'scrollBehavior', scrollBehavior);
     syncProp(node, 'validateValues', validateValues);
+    syncProp(node, 'externalErrorClearOn', externalErrorClearOn);
     syncProp(node, 'submitDisabled', submitDisabled);
     syncProp(node, 'validateDisabled', validateDisabled);
     syncProp(node, 'defaultTimeoutMs', defaultTimeoutMs);

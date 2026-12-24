@@ -18,6 +18,8 @@ import type { WarFormSeverity } from './form-rule-types.js';
 import { WarFormApi } from './war-form-api.js';
 import type {
   WarFormSummaryItem,
+  WarFormExternalClearOn,
+  WarFormExternalOptions,
   WarFormCheckOptions,
   WarFormValidationState,
   WarFormArrayChanges,
@@ -159,6 +161,17 @@ export abstract class WarFormOptions<
   ) => Promise<WarFormReport>;
   /** Every field counts as left. */
   declare readonly markAllTouched: () => Promise<WarFormReport>;
+  /** When messages from outside go; `change` by default. */
+  declare externalErrorClearOn?: WarFormExternalClearOn;
+  /** Shows messages of a server: by path, with `severity`. */
+  declare readonly setExternalErrors: (
+    map: unknown,
+    options?: WarFormExternalOptions & { focus?: boolean },
+  ) => Promise<void>;
+  /** Takes off the messages from outside of some paths, or all. */
+  declare readonly clearExternalErrors: (
+    paths?: string | readonly string[],
+  ) => Promise<void>;
   /** Sends disabled fields too. */
   declare submitDisabled?: boolean;
   /** Checks disabled fields too. */

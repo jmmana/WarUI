@@ -66,6 +66,7 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public JsonElement? FocusFirstInvalid { get; set; }
     [Parameter] public string? ScrollBehavior { get; set; }
     [Parameter] public JsonElement? ValidateValues { get; set; }
+    [Parameter] public JsonElement? ExternalErrorClearOn { get; set; }
     [Parameter] public JsonElement? SubmitDisabled { get; set; }
     [Parameter] public JsonElement? ValidateDisabled { get; set; }
     [Parameter] public JsonElement? DefaultTimeoutMs { get; set; }
@@ -162,6 +163,7 @@ public partial class WarForm : IAsyncDisposable
             ["focusFirstInvalid"] = FocusFirstInvalid,
             ["scrollBehavior"] = ScrollBehavior,
             ["validateValues"] = ValidateValues,
+            ["externalErrorClearOn"] = ExternalErrorClearOn,
             ["submitDisabled"] = SubmitDisabled,
             ["validateDisabled"] = ValidateDisabled,
             ["defaultTimeoutMs"] = DefaultTimeoutMs,

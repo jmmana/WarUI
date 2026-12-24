@@ -125,6 +125,8 @@ export type WarFormPath = string | readonly string[];
 export type WarFormFieldMode = 'controlled' | 'uncontrolled';
 
 export interface WarFormFieldOptions extends WarFormAsyncOptions {
+  /** Overrides `externalErrorClearOn` of the form. */
+  externalErrorClearOn?: WarFormExternalClearOn;
   /** Checks that answer later, after those of `asyncValidators` of the form. */
   asyncValidators?: readonly WarFormAsyncValidator[];
   /** Built-in checks: required, length, pattern, range, email, URL and match. */
@@ -255,6 +257,14 @@ export interface WarFormSummaryItem {
   message: string;
   label?: string | undefined;
   severity: 'error' | 'warning';
+}
+
+/** When a message from outside goes: at a change, a recheck, or by hand. */
+export type WarFormExternalClearOn = 'change' | 'revalidate' | 'manual';
+
+export interface WarFormExternalOptions {
+  /** What was sent: a field edited since then gets no message. */
+  sentValues?: Readonly<Record<string, unknown>>;
 }
 
 /** The options of `validate()`, `validateField()` and `validateGroup()`. */

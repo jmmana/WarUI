@@ -112,4 +112,16 @@ describe('FORM-A03 state examples', () => {
     expect(result()).toContain('"valid":true');
     expect(target.querySelectorAll('fieldset')[1]!.hidden).toBe(false);
   });
+
+  it('F26 puts the answer of the server on its fields', async () => {
+    const target = await render('FORM-A03-F26');
+    const form = target.querySelector('war-form')!;
+    form.querySelector<HTMLButtonElement>('[type="submit"]')!.click();
+    await new Promise((done) => setTimeout(done, 300));
+    expect(form.getErrors()['email']).toEqual([
+      'This email is already registered.',
+    ]);
+    await type(target, 'email', 'bo@example.com');
+    expect(form.getErrors()['email']).toBeUndefined();
+  });
 });

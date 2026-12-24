@@ -1,4 +1,5 @@
 /** What the methods of war-form do once the form code is here: the element only holds their names. */
+import type { WarFormExternalOptions } from './form-option-types.js';
 import { createCheckCalls } from './form-manual.js';
 import { setFrozen } from './form-context.js';
 import { createSharedData } from './form-state.js';
@@ -199,6 +200,30 @@ function createArrayCalls(form: FormController) {
   };
 }
 
+/** The messages that come from outside. */
+function createExternalCalls(form: FormController) {
+  const { checks } = form;
+  return {
+    setExternalErrors: async (
+      map: unknown,
+      options: WarFormExternalOptions & { focus?: boolean } = {},
+    ) => {
+      await checks.setServerErrors(map, { ...options, isMapped: true });
+      form.syncState();
+      if (!options.focus) return;
+      const view = await checks.getView();
+      await view?.handleInvalidSubmit(form, checks.errors);
+    },
+    clearExternalErrors: (paths?: string | readonly string[]) => {
+      const { external } = checks.store;
+      for (const name of [paths ?? Object.keys(external)].flat() as string[])
+        delete external[parseCanonicalPath(name) ?? name];
+      checks.paint();
+      form.syncState();
+    },
+  };
+}
+
 /** The reads of one field. */
 function createFieldCalls(form: FormController) {
   const { values } = form;
@@ -234,5 +259,6 @@ export function createFormCalls(form: FormController) {
     ...createArrayCalls(form),
     ...createFieldCalls(form),
     ...createCheckCalls(form),
+    ...createExternalCalls(form),
   };
 }
