@@ -31,11 +31,14 @@ export default defineConfig({
       timeout: 120_000,
     },
     {
+      // Published and run as a user deploys it: a development build also loads the
+      // hot reload script of the SDK, which asks for a file that is not served.
       command:
-        'dotnet run --project dotnet/samples/BlazorAuto --no-launch-profile --urls http://127.0.0.1:5184',
-      env: { ASPNETCORE_ENVIRONMENT: 'Development' },
+        'dotnet publish dotnet/samples/BlazorAuto --configuration Release --output dotnet/samples/BlazorAuto/bin/publish && cd dotnet/samples/BlazorAuto/bin/publish && dotnet BlazorAuto.dll --urls http://127.0.0.1:5184',
+      env: { ASPNETCORE_ENVIRONMENT: 'Production' },
       url: 'http://127.0.0.1:5184/',
-      timeout: 120_000,
+      // A publish also trims the WebAssembly app.
+      timeout: 300_000,
     },
     {
       // CI serves a production build: `next dev` watches the whole repo and runs out of file watchers.
