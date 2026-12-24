@@ -34,10 +34,10 @@ export default defineConfig({
       // Published and run as a user deploys it: a development build also loads the
       // hot reload script of the SDK, which asks for a file that is not served.
       command:
-        'dotnet publish dotnet/samples/BlazorAuto --configuration Release --output dotnet/samples/BlazorAuto/bin/publish && cd dotnet/samples/BlazorAuto/bin/publish && dotnet BlazorAuto.dll --urls http://127.0.0.1:5184',
+        'dotnet publish dotnet/samples/BlazorAuto --configuration Release -p:CompressionEnabled=false -p:PublishTrimmed=false --output dotnet/samples/BlazorAuto/bin/publish && cd dotnet/samples/BlazorAuto/bin/publish && dotnet BlazorAuto.dll --urls http://127.0.0.1:5184',
       env: { ASPNETCORE_ENVIRONMENT: 'Production' },
       url: 'http://127.0.0.1:5184/',
-      // A publish also trims the WebAssembly app.
+      // Trimming and compression are off: every browser shard pays for this publish.
       timeout: 300_000,
     },
     {
