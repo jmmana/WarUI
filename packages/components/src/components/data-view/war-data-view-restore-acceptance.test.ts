@@ -40,16 +40,21 @@ const listen = (element: WarDataView, name: string): unknown[] => {
   return seen;
 };
 
+interface Saved {
+  sort?: unknown;
+  filters: { search: string };
+}
+
 /** An adapter whose load answers when the test says so. */
 function createSlowStore(stored: unknown) {
   let answer!: () => void;
-  const saves: { state: any; done: () => void }[] = [];
+  const saves: { state: Saved; done: () => void }[] = [];
   return {
     saves,
     answer: () => answer(),
     load: () => new Promise((resolve) => (answer = () => resolve(stored))),
     save: (_key: string, state: unknown) =>
-      new Promise<void>((done) => saves.push({ state: (state as { state: unknown }).state, done })),
+      new Promise<void>((done) => saves.push({ state: (state as { state: Saved }).state, done })),
     remove: () => undefined,
   };
 }
@@ -135,10 +140,10 @@ describe('DATA-A12-F12 store adapter', () => {
 
   it('gives up on a load that never answers and refuses the state of another key', async () => {
     const errors: { phase: string; message: string }[] = [];
-    document.addEventListener('war-persist-error', (event) => errors.push((event as CustomEvent).detail), { once: false });
+    document.addEventListener('war-persist-error', (event) => errors.push((event as CustomEvent<{ phase: string; message: string }>).detail), { once: false });
     const silent = { load: () => new Promise(() => {}), save: () => {}, remove: () => {} };
     await mount({ stateOptions: { persistence: { storage: silent, loadTimeoutMs: 10 } } });
-    const foreign = { load: async () => ({ version: 1, key: 'war-data-view-state:other', state: { v: 1, sort: sortByName } }), save: () => {}, remove: () => {} };
+    const foreign = { load: () => Promise.resolve({ version: 1, key: 'war-data-view-state:other', state: { v: 1, sort: sortByName } }), save: () => {}, remove: () => {} };
     const element = await mount({ stateOptions: { persistence: { storage: foreign, key: 'mine' } } });
     await wait(element, 60);
     expect(errors.map((error) => error.message).join('|')).toMatch(/timed out.*belongs to|belongs to.*timed out/);
@@ -172,7 +177,7 @@ describe('DATA-A12-F15 deep links', () => {
   });
 
   it('asks the source for a key it has not loaded', async () => {
-    const resolveKey = vi.fn(async () => null);
+    const resolveKey = vi.fn(() => Promise.resolve(null));
     const element = await mount({ paging: { pageSize: 2, resolveKey } });
     expect(await element.revealItem(99)).toBe(false);
     expect(resolveKey).toHaveBeenCalled();
@@ -198,7 +203,7 @@ describe('DATA-A12 part 4 review', () => {
   });
 
   it('asks the source for an unloaded key while a search is on, also given as text', async () => {
-    const resolveKey = vi.fn(async () => null);
+    const resolveKey = vi.fn(() => Promise.resolve(null));
     const element = await mount({ paging: { pageSize: 2, resolveKey } });
     const missing = listen(element, 'item-not-found') as Missing[];
     element.setSearch('b', 'user');
