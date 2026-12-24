@@ -141,6 +141,8 @@ type NativeElement = HTMLElement & {
   emptyDirtySubmit?: 'send' | 'skip' | undefined;
   validateForIntent?: (intent: string | undefined) => boolean | undefined;
   pendingOnSubmitterOnly?: boolean | undefined;
+  duplicateSubmitStrategy?: 'ignore' | 'queueLatest' | 'allow' | undefined;
+  onSubmitIgnored?: (values: WarFormValues) => void | undefined;
   afterSuccess?: 'keep' | 'reset' | 'clear' | 'reinitialize' | undefined;
   reinitializeFrom?: (
     result: unknown,
@@ -397,6 +399,16 @@ export const WarForm = defineComponent({
     pendingOnSubmitterOnly: {
       type: null as unknown as PropType<boolean | undefined>,
     },
+    duplicateSubmitStrategy: {
+      type: null as unknown as PropType<
+        'ignore' | 'queueLatest' | 'allow' | undefined
+      >,
+    },
+    onSubmitIgnored: {
+      type: null as unknown as PropType<
+        (values: WarFormValues) => void | undefined
+      >,
+    },
     afterSuccess: {
       type: null as unknown as PropType<
         'keep' | 'reset' | 'clear' | 'reinitialize' | undefined
@@ -646,6 +658,12 @@ export const WarForm = defineComponent({
         syncProp(node, 'emptyDirtySubmit', props.emptyDirtySubmit);
         syncProp(node, 'validateForIntent', props.validateForIntent);
         syncProp(node, 'pendingOnSubmitterOnly', props.pendingOnSubmitterOnly);
+        syncProp(
+          node,
+          'duplicateSubmitStrategy',
+          props.duplicateSubmitStrategy,
+        );
+        syncProp(node, 'onSubmitIgnored', props.onSubmitIgnored);
         syncProp(node, 'afterSuccess', props.afterSuccess);
         syncProp(node, 'reinitializeFrom', props.reinitializeFrom);
         syncProp(node, 'submitTimeoutMs', props.submitTimeoutMs);

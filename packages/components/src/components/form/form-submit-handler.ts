@@ -21,6 +21,8 @@ import type {
 export interface RunningSend {
   abort: AbortController;
   end: (outcome: SubmitOutcome) => boolean;
+  /** Answers who waits for this send. */
+  done: (isSent: boolean) => void;
   form: HTMLFormElement | null;
   values: WarFormValues;
 }
@@ -33,6 +35,7 @@ interface Attempt {
   sent: WarFormValues;
   /** Every value of the form then, also those a submit leaves out. */
   full: WarFormValues;
+  done: (isSent: boolean) => void;
 }
 
 interface Answer {
@@ -48,14 +51,15 @@ export const getHandler = (form: FormController) =>
 export async function applySubmitHandler(
   submission: FormSubmission,
   detail: WarFormSubmitDetail,
-  { form, event, intent, sent, full }: Attempt,
+  { form, event, intent, sent, full, done }: Attempt,
 ): Promise<void> {
   const { host } = submission.form;
   handleNamelessFields(submission.form);
   const abort = new AbortController();
   const end = submission.record.start();
   const { values, formData, submitter } = detail;
-  const run = (submission.running = { abort, end, form, values });
+  const run = { abort, end, form, values, done };
+  submission.runs.add(run);
   submission.setBusy(true, form, submitter);
   const { signal } = abort;
   const context = { formData, form, submitter, signal, event, intent };
@@ -67,19 +71,20 @@ export async function applySubmitHandler(
     answer.failure = { error };
   }
   // Called off meanwhile: what it answered is dropped.
-  if (submission.running !== run) return;
-  submission.running = undefined;
+  if (!submission.runs.delete(run)) return;
   const outcome = getOutcome(answer);
   const focused = getFocused(host.ownerDocument);
   const isCurrent = end(outcome);
-  submission.setBusy(false, form);
-  if (outcome.status !== 'aborted') {
-    // After a `reset()` the values are the page's: nothing moves them.
-    const report = { values, sent, full: isCurrent ? full : undefined };
-    return applyReport(submission, report, answer);
+  submission.setBusy(submission.runs.size > 0, form, submitter);
+  if (outcome.status === 'aborted') {
+    done(false);
+    submission.queue.drop();
+    return handleAborted(submission.form, values, focused);
   }
-  submission.resolveWaiting(false);
-  handleAborted(submission.form, values, focused);
+  // After a `reset()` the values are the page's: nothing moves them.
+  const report = { values, sent, done, full: isCurrent ? full : undefined };
+  await applyReport(submission, report, answer);
+  if (!submission.runs.size) await submission.queue.run();
 }
 
 /** The server messages an answer carries, returned or thrown. */
@@ -100,14 +105,19 @@ function getOutcome(answer: Answer): SubmitOutcome {
   return { status: 'success', result };
 }
 
+/** What the end of a send is told from. */
+interface Report {
+  values: WarFormValues;
+  sent: WarFormValues;
+  /** Not there when `reset()` came meanwhile. */
+  full?: WarFormValues;
+  done: (isSent: boolean) => void;
+}
+
 /** Shows the server's messages and says how the submit ended. */
 async function applyReport(
   submission: FormSubmission,
-  {
-    values,
-    sent,
-    full,
-  }: { values: WarFormValues; sent: WarFormValues; full?: WarFormValues },
+  { values, sent, full, done }: Report,
   answer: Answer,
 ): Promise<void> {
   const { form } = submission;
@@ -116,7 +126,7 @@ async function applyReport(
   const isRefused = Object.keys(parseFormErrors(messages)).length > 0;
   if (!failure && !isRefused) {
     form.emit('form-success', { values, result });
-    submission.resolveWaiting(true);
+    done(true);
     if (full) applyAfterSuccess(form, { full, sent }, result);
     handleIsolated(() => form.host.onSubmitSuccess?.(result, values));
     return handleSettled(form, { status: 'success', result }, values);
@@ -134,7 +144,7 @@ async function applyReport(
   form.emit('form-error', { values, error, errors });
   const view = await form.checks.getView();
   await view?.handleInvalidSubmit(form, errors);
-  submission.resolveWaiting(false);
+  done(false);
   const reason = failure ? error : result;
   handleIsolated(() => form.host.onSubmitError?.(reason, values));
   handleSettled(form, { status: 'error', error: reason }, values);

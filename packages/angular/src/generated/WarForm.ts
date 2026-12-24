@@ -143,6 +143,8 @@ type NativeElement = HTMLElement & {
   emptyDirtySubmit?: 'send' | 'skip' | undefined;
   validateForIntent?: (intent: string | undefined) => boolean | undefined;
   pendingOnSubmitterOnly?: boolean | undefined;
+  duplicateSubmitStrategy?: 'ignore' | 'queueLatest' | 'allow' | undefined;
+  onSubmitIgnored?: (values: WarFormValues) => void | undefined;
   afterSuccess?: 'keep' | 'reset' | 'clear' | 'reinitialize' | undefined;
   reinitializeFrom?: (
     result: unknown,
@@ -316,6 +318,11 @@ export class WarForm {
   readonly validateForIntent =
     input<(intent: string | undefined) => boolean | undefined>();
   readonly pendingOnSubmitterOnly = input<boolean | undefined>();
+  readonly duplicateSubmitStrategy = input<
+    'ignore' | 'queueLatest' | 'allow' | undefined
+  >();
+  readonly onSubmitIgnored =
+    input<(values: WarFormValues) => void | undefined>();
   readonly afterSuccess = input<
     'keep' | 'reset' | 'clear' | 'reinitialize' | undefined
   >();
@@ -488,6 +495,12 @@ export class WarForm {
         'pendingOnSubmitterOnly',
         this.pendingOnSubmitterOnly(),
       );
+      syncProp(
+        control,
+        'duplicateSubmitStrategy',
+        this.duplicateSubmitStrategy(),
+      );
+      syncProp(control, 'onSubmitIgnored', this.onSubmitIgnored());
       syncProp(control, 'afterSuccess', this.afterSuccess());
       syncProp(control, 'reinitializeFrom', this.reinitializeFrom());
       syncProp(control, 'submitTimeoutMs', this.submitTimeoutMs());

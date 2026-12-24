@@ -1,4 +1,5 @@
 /** The busy marks of a form that is sending. */
+import type { FormSubmission } from './form-submit.js';
 import type { WarForm } from './war-form.js';
 
 const SUBMIT_BUTTONS =
@@ -14,9 +15,14 @@ export function renderBusy(
 ): () => void {
   const root: ParentNode = form ?? host;
   const only = host.pendingOnSubmitterOnly && submitter;
-  const buttons = only
+  const all = only
     ? [only as Button]
     : [...root.querySelectorAll<Button>(SUBMIT_BUTTONS)];
+  // A loading war button takes no clicks, and here more of them count.
+  const isClosed = (host.duplicateSubmitStrategy ?? 'ignore') === 'ignore';
+  const buttons = all.filter(
+    (button) => isClosed || button.localName !== 'war-button',
+  );
   const undo = buttons.map(setBusyMark);
   form?.setAttribute('aria-busy', 'true');
   return () => {
@@ -37,4 +43,25 @@ function setBusyMark(button: Button): () => void {
     if (previous === null) button.removeAttribute('aria-disabled');
     else button.setAttribute('aria-disabled', previous);
   };
+}
+
+/** Leaves the browser to send the form, and blocks a second click meanwhile. */
+export function handleNativeSend(
+  submission: FormSubmission,
+  event: SubmitEvent | null,
+  form: HTMLFormElement | null,
+): void {
+  submission.resolveWaiting(true);
+  if (!event || !form) return;
+  setTimeout(() => {
+    // A page listener may have taken over, or the answer may open elsewhere.
+    if (event.defaultPrevented || form.target || form.method === 'dialog')
+      return;
+    submission.setBusy(true, form, submission.attempt.submitter);
+    submission.form.host.ownerDocument.defaultView?.addEventListener(
+      'pageshow',
+      () => submission.setBusy(false, form),
+      { once: true },
+    );
+  });
 }

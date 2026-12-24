@@ -76,6 +76,8 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public string? EmptyDirtySubmit { get; set; }
     [Parameter] public JsonElement? ValidateForIntent { get; set; }
     [Parameter] public JsonElement? PendingOnSubmitterOnly { get; set; }
+    [Parameter] public string? DuplicateSubmitStrategy { get; set; }
+    [Parameter] public JsonElement? OnSubmitIgnored { get; set; }
     [Parameter] public string? AfterSuccess { get; set; }
     [Parameter] public JsonElement? ReinitializeFrom { get; set; }
     [Parameter] public JsonElement? SubmitTimeoutMs { get; set; }
@@ -220,6 +222,8 @@ public partial class WarForm : IAsyncDisposable
             ["emptyDirtySubmit"] = EmptyDirtySubmit,
             ["validateForIntent"] = ValidateForIntent,
             ["pendingOnSubmitterOnly"] = PendingOnSubmitterOnly,
+            ["duplicateSubmitStrategy"] = DuplicateSubmitStrategy,
+            ["onSubmitIgnored"] = OnSubmitIgnored,
             ["afterSuccess"] = AfterSuccess,
             ["reinitializeFrom"] = ReinitializeFrom,
             ["submitTimeoutMs"] = SubmitTimeoutMs,
