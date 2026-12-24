@@ -36,6 +36,7 @@ import type {
   WarDateTimePickerKeyBindings,
   WarDateTimePickerKeyCommandEvent,
   WarDateTimePickerMessages,
+  WarDateTimePickerModeSwitchPolicy,
   WarDateTimePickerNamedRange,
   WarDateTimePickerOffsetLabelFormat,
   WarDateTimePickerOverlapPolicy,
@@ -228,6 +229,7 @@ type NativeElement = HTMLElement & {
   showTodayButton?: boolean | undefined;
   showClearButton?: boolean | undefined;
   selection?: WarDateTimePickerSelection | undefined;
+  modeSwitchPolicy?: WarDateTimePickerModeSwitchPolicy | undefined;
   selectedDates?: string[] | undefined;
   showCompareToggle?: boolean | undefined;
   multipleRanges?: boolean | undefined;
@@ -1028,6 +1030,9 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly showTodayButton = input<boolean | undefined>();
   readonly showClearButton = input<boolean | undefined>();
   readonly selection = input<WarDateTimePickerSelection | undefined>();
+  readonly modeSwitchPolicy = input<
+    WarDateTimePickerModeSwitchPolicy | undefined
+  >();
   readonly selectedDates = input<string[] | undefined>();
   readonly showCompareToggle = input<boolean | undefined>();
   readonly multipleRanges = input<boolean | undefined>();
@@ -1925,6 +1930,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'showTodayButton', this.showTodayButton());
       syncProp(control, 'showClearButton', this.showClearButton());
       syncProp(control, 'selection', this.selection());
+      syncProp(control, 'modeSwitchPolicy', this.modeSwitchPolicy());
       syncProp(control, 'selectedDates', this.selectedDates());
       syncProp(control, 'showCompareToggle', this.showCompareToggle());
       syncProp(control, 'multipleRanges', this.multipleRanges());

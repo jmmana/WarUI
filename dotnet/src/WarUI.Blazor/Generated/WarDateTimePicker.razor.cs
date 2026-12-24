@@ -160,6 +160,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? ShowTodayButton { get; set; }
     [Parameter] public JsonElement? ShowClearButton { get; set; }
     [Parameter] public JsonElement? Selection { get; set; }
+    [Parameter] public JsonElement? ModeSwitchPolicy { get; set; }
     [Parameter] public JsonElement? SelectedDates { get; set; }
     [Parameter] public JsonElement? ShowCompareToggle { get; set; }
     [Parameter] public JsonElement? MultipleRanges { get; set; }
@@ -1057,6 +1058,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["showTodayButton"] = ShowTodayButton,
             ["showClearButton"] = ShowClearButton,
             ["selection"] = Selection,
+            ["modeSwitchPolicy"] = ModeSwitchPolicy,
             ["selectedDates"] = SelectedDates,
             ["showCompareToggle"] = ShowCompareToggle,
             ["multipleRanges"] = MultipleRanges,

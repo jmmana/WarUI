@@ -7,6 +7,7 @@ import { getPendingValue } from './date-time-picker-value.js';
 import { type WarDateTimePickerRange } from './range-selection.js';
 import { type ViewName, type PickerMode } from '@warlockcode/warui-core/datetime/period';
 import { getView, toggle, setMode, handleSelectPeriod } from './date-time-picker-periods.js';
+import { handleSelection, type WarDateTimePickerSelectable, type WarDateTimePickerSelectOptions } from './date-time-picker-selection-api.js';
 import { handleNavigateTo, handleGoToMonth, handleGoToToday, getFocusedDate } from './date-time-picker-month-navigation.js';
 import { type ValidationResult, type WarDateTimeFocusTarget, EventHub, type WarDateTimeHandler, type WarDateTimeSubscribeOptions } from './api.js';
 import { handleValidate } from './date-time-picker-validation.js';
@@ -109,7 +110,12 @@ export class DateTimePickerOpenEventsBase extends DateTimePickerRangePopupBase {
     return ok;
   }
 
-  toggle(): void { toggle(getDateTimePickerHost(this)); }
+  /** Opens or closes the popup; with a value, selects or deselects it. */
+  toggle(value?: WarDateTimePickerSelectable, options?: WarDateTimePickerSelectOptions): boolean | void {
+    // A click handler passes its event: that is no value.
+    if (value === undefined || (value as unknown) instanceof Event) return toggle(getDateTimePickerHost(this));
+    return handleSelection(getDateTimePickerHost(this), 'toggle', value, options);
+  }
 
   /** Switches the picker mode. Rejected (with a warning) when `allowedModes` excludes it. */
   setMode(mode: PickerMode): boolean { return setMode(getDateTimePickerHost(this), mode); }

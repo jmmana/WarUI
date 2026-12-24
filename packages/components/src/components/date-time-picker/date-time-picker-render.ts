@@ -219,7 +219,7 @@ export function render(host: DateTimePickerHost) {
       role="group"
       aria-label=${ifDefined(handleAccessibleName(host))}
     >
-      ${host.showInput ? input : nothing} ${renderPanelError(host)}
+      ${host.showInput ? input : renderLiveRegion(host)} ${renderPanelError(host)}
       ${host.renderChips()}
       ${renderPanelSlot(host)}
     </div>`;

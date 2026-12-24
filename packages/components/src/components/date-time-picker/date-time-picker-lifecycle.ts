@@ -19,6 +19,7 @@ import { loadPresetState } from './date-time-picker-presets.js';
 import { handleResetView } from './date-time-picker-periods.js';
 import { syncPanels } from './date-time-picker-month-panels.js';
 import { createModel } from './date-time-picker-model.js';
+import { getPendingSwitch, handleModeSwitch } from './date-time-picker-mode-switch.js';
 import { handleCheckConfiguration } from './date-time-picker-constraints.js';
 
 import { applyValueDefaults, resolveChangedMode, applyModel, applyViewOnConfigChange, applyRangeToGranularity, isJustOpened, emitRangeControlSwitch, syncPresetBreakpoint } from './date-time-picker-update-prepare.js';
@@ -92,6 +93,7 @@ export function handleUpdated(host: DateTimePickerHost, changed: PropertyValues<
 /** Executes willUpdate for WarDateTimePicker. */
 export function handleWillUpdate(host: DateTimePickerHost, changed: PropertyValues<WarDateTimePicker>): void {
   syncPanelPending(host);
+  const switching = getPendingSwitch(host, changed);
   if (changed.has('keyBindings')) handleKeyBindingWarnings(host);
   if (changed.has('presetStorage')) loadPresetState(host);
   if (changed.has('minRelative') || changed.has('maxRelative'))
@@ -116,6 +118,7 @@ export function handleWillUpdate(host: DateTimePickerHost, changed: PropertyValu
   syncPopupOptions(host);
   resolveChangedMode(host);
   applyViewOnConfigChange(host, changed);
+  if (switching) handleModeSwitch(host, switching);
 }
 
 /** Handles onLayoutChange callback for WarDateTimePicker. */

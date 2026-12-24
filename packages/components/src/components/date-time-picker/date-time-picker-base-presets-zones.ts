@@ -16,6 +16,7 @@ import { getInputText } from './date-time-picker-text-input.js';
 import { handleEnterParts } from './date-time-picker-segments.js';
 import { getTime, setTime, focusColumn } from './date-time-picker-time-panel.js';
 import { handleSelectDate } from './date-time-picker-day-selection.js';
+import { handleSelection, type WarDateTimePickerSelectable, type WarDateTimePickerSelectOptions } from './date-time-picker-selection-api.js';
 import { type ValueType } from '@warlockcode/warui-core/datetime/codec';
 import { getValidity } from './date-time-picker-validation.js';
 import { WarElement } from '../../base/war-element.js';
@@ -156,6 +157,15 @@ export class DateTimePickerPresetsZonesBase extends WarElement {
 
   /** Picks a calendar date as if the user chose it, applying `defaultTime` or the current time. */
   selectDate(date: { year: number; month: number; day: number }): boolean { return handleSelectDate(getDateTimePickerHost(this), date); }
+
+  /** Selects a day, or both ends of a range, under the rules a click follows. A `Date` is its day on this machine. */
+  select(value: WarDateTimePickerSelectable, options?: WarDateTimePickerSelectOptions): boolean { return handleSelection(getDateTimePickerHost(this), 'select', value, options); }
+
+  /** Takes a day out of the selection. */
+  deselect(value: WarDateTimePickerSelectable, options?: WarDateTimePickerSelectOptions): boolean { return handleSelection(getDateTimePickerHost(this), 'deselect', value, options); }
+
+  /** Empties the selection of any mode. */
+  clearSelection(options?: WarDateTimePickerSelectOptions): boolean { return handleSelection(getDateTimePickerHost(this), 'clear', undefined, options); }
 
   clear(options: { silent?: boolean } = {}): boolean { return handleClear(getDateTimePickerHost(this), options); }
 
