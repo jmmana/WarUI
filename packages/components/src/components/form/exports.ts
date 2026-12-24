@@ -64,6 +64,9 @@ export {
   type WarFormMessageResolver,
   type WarFormSchema,
   type WarFormState,
+  type WarFormBlockedReason,
+  type WarFormLastSubmission,
+  type WarFormTransform,
   type WarFormSubmitContext,
   type WarFormSubmitDetail,
   type WarFormSubmitErrorKind,
@@ -106,6 +109,7 @@ export {
 export type {
   WarFormFieldPath,
   WarFormFieldPathValue,
+  WarFormWatchPath,
 } from './form-path-types.js';
 export {
   type WarFormAsyncCache,
