@@ -179,6 +179,19 @@ for (const [bundler, load] of BUNDLERS)
       expect(errors.join('\n')).toBe('');
     });
 
+    test('LINE-A04-F17 styles the tooltip when its code brings it', async ({
+      page,
+    }) => {
+      const errors = await openLineChart(page, files);
+      await mount(page, { data: flat, series: series(solid) }, 'path.area');
+      await page.locator('war-line-chart svg[part="svg"]').focus();
+      await page.keyboard.press('ArrowRight');
+      const tooltip = page.locator('war-line-chart .tooltip');
+      await expect(tooltip).toHaveCSS('position', 'absolute');
+      await expect(tooltip).toHaveCSS('border-radius', '6px');
+      expect(errors.join('\n')).toBe('');
+    });
+
     test('LINE-A04-F24 replaces colours with patterns', async ({ page }) => {
       const errors = await openLineChart(page, files);
       await mount(
