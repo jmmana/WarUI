@@ -1,11 +1,12 @@
-import { listen, track } from './teardown.js';
 import { features } from './features.js';
 import { WarColorPicker } from './war-color-picker.js';
 import type { WarColorPickerColor } from './color.js';
-import { type Host, rec, wired, drags, gate, priv, lastType } from './war-color-picker-pointer-internals.js';
-import { queued, frames, geo, move, up, cancel, tally, lastReads } from './war-color-picker-pointer-drag.js';
-import { down, afterDown } from './war-color-picker-pointer-press.js';
-import { handleWheel } from './war-color-picker-pointer-wheel.js';
+import { type Host, rec, drags, priv, lastType } from './war-color-picker-pointer-internals.js';
+import { geo, tally, lastReads } from './war-color-picker-pointer-drag.js';
+import {
+  applyDocumentListeners,
+  applyGestureListeners,
+} from './war-color-picker-pointer-listeners.js';
 import './war-color-picker-pointer-input.js';
 
 const BASE =
@@ -21,91 +22,7 @@ function rtl(h: Host): boolean {
   return dir === 'rtl' && r.mirrorTracksInRtl !== false;
 }
 
-/** Drops the per-host gesture state when the host is torn down. */
-function releaseGestureState(h: Host): void {
-  wired.delete(h);
-  drags.delete(h);
-  queued.delete(h);
-  const handle = frames.get(h);
-  if (handle !== undefined)
-    h.ownerDocument.defaultView?.cancelAnimationFrame(handle);
-  frames.delete(h);
-  geo.get(h)?.drop();
-  geo.delete(h);
-}
-
-
-/** Re-dispatches an arrow key swapped for right-to-left mirroring. */
-function mirrorArrowKey(h: Host, k: KeyboardEvent): void {
-  if (
-    gate.busy ||
-    !h.hasAttribute('data-rtl-mirror') ||
-    !(k.key === 'ArrowLeft' || k.key === 'ArrowRight') ||
-    !(k.target as Element).closest?.('.slider')
-  )
-    return;
-  k.stopImmediatePropagation();
-  gate.busy = true;
-  try {
-    k.target!.dispatchEvent(
-      new KeyboardEvent('keydown', {
-        key: k.key === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft',
-        bubbles: true,
-        composed: true,
-        cancelable: true,
-      }),
-    );
-  } finally {
-    gate.busy = false;
-  }
-}
-
-
-/** Listens on the document for the pointer and key events of a drag. */
-function listenOnDocument(h: Host): void {
-  const doc = h.ownerDocument;
-  const guard =
-    <T extends Event>(fn: (e: T) => void) =>
-    (e: Event) => {
-      if (!h.isConnected) return;
-      fn(e as T);
-    };
-  listen(
-    h,
-    doc,
-    'pointermove',
-    guard<PointerEvent>((e) => move(h, e)),
-    true,
-  );
-  listen(
-    h,
-    doc,
-    'pointerup',
-    guard<PointerEvent>((e) => up(h, e)),
-    true,
-  );
-  listen(
-    h,
-    doc,
-    'pointercancel',
-    guard<PointerEvent>(() => cancel(h, 'pointercancel')),
-    true,
-  );
-  listen(
-    h,
-    doc,
-    'keydown',
-    guard<KeyboardEvent>((e) => {
-      if (e.key !== 'Escape' || !drags.has(h)) return;
-      e.stopImmediatePropagation();
-      cancel(h, 'escape');
-    }),
-    true,
-  );
-}
-
-
-/** Adds the pointer styles and, once per connection, the gesture listeners. */
+/** Adds the pointer styles and the gesture listeners the element lacks. */
 function applyListeners(h: Host): void {
   const root = h.shadowRoot;
   if (!root || !h.isConnected) return;
@@ -126,34 +43,8 @@ function applyListeners(h: Host): void {
   const mirror = rtl(h);
   if (mirror !== h.hasAttribute('data-rtl-mirror'))
     h.toggleAttribute('data-rtl-mirror', mirror);
-  if (wired.has(h)) return;
-  wired.add(h);
-  track(h, () => releaseGestureState(h));
-  root.addEventListener('pointerdown', (e) => down(h, e as PointerEvent), true);
-  root.addEventListener('pointerdown', (e) => afterDown(h, e as PointerEvent));
-  // On the host: Chromium ignores a wheel listener on a shadow root.
-  h.addEventListener('wheel', (e) => handleWheel(h, e), {
-    passive: false,
-  });
-  root.addEventListener('contextmenu', (e) => {
-    if ((e.target as Element).closest?.('.thumb')) e.preventDefault();
-  });
-  root.addEventListener('lostpointercapture', (e) => {
-    const g = priv(h).gesture;
-    if (
-      g &&
-      drags.has(h) &&
-      r.capturePointer !== false &&
-      (e as PointerEvent).pointerId === g.pointerId
-    )
-      cancel(h, 'lostpointercapture');
-  });
-  root.addEventListener(
-    'keydown',
-    (e) => mirrorArrowKey(h, e as KeyboardEvent),
-    true,
-  );
-  listenOnDocument(h);
+  applyGestureListeners(h);
+  applyDocumentListeners(h);
 }
 
 features.after.push((h) => applyListeners(h));

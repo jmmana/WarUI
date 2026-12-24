@@ -159,6 +159,25 @@ test.describe('war-color-picker wheel', () => {
     expect(await scrolled(page)).toBe(300);
   });
 
+  test('takes one step per notch after it was moved', async ({ page }) => {
+    await mount(page, {
+      defaultValue: '#336699',
+      wheelAdjust: true,
+      wheelStep: 5,
+    });
+    await page.evaluate(async () => {
+      const picker = document.querySelector('war-color-picker')!;
+      const next = picker.nextSibling;
+      picker.remove();
+      document.body.insertBefore(picker, next);
+      picker.requestUpdate();
+      await picker.updateComplete;
+      scrollTo(0, 300);
+    });
+    await turn(page, SLIDER, -100);
+    expect(await colour(page)).toBe('Saturation 67%, brightness 65%');
+  });
+
   test('leaves the page the wheel at the limit', async ({ page }) => {
     await mount(page, { defaultValue: '#ffffff', wheelAdjust: true });
     await turn(page, SLIDER, -100);
