@@ -14,19 +14,27 @@ export interface LineArea {
   baseline?: 'zero' | 'min' | 'max' | 'axisMin' | 'axisMax' | number;
   gradient?: boolean | LineGradient;
   pattern?: LinePattern['type'] | LinePattern;
-  /** Fill down to another series instead of the baseline. */
+  /**
+   * Fill down to another series instead of the baseline. While that series is
+   * hidden or unknown, the fill goes down to the `baseline`.
+   */
   between?: string;
   /** Colours of the parts above and below one value. */
   threshold?: number | { value: number; above: string; below: string };
   /** `threshold` as a number: the value and the two colours beside it. */
   positiveColor?: string;
   negativeColor?: string;
-  /** The same as `between`. */
+  /** The same as `between`, with the same fallback to the `baseline`. */
   fillTo?: string;
   /** The same as `signed`. */
   aboveColor?: string;
   belowColor?: string;
   zIndex?: number;
+  /**
+   * `multiply`, `screen`, `overlay`, `darken` or `lighten`; any other value
+   * draws normally. Fills blend with the other SVG shapes: with the canvas
+   * renderer they do not blend with the lines, which are on the canvas.
+   */
   blendMode?: string;
   /** The x values the fill covers. */
   xRange?: LineXRange;

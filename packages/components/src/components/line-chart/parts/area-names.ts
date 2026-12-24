@@ -144,6 +144,9 @@ function handleNegativeSpreads(s: ResolvedSeries): void {
     );
 }
 
+/** Enough buckets for the line of a plot 2,000 pixels wide. */
+const LINE_BUCKETS = 2000;
+
 /** The fill options of one series, read once. */
 function applySeriesFill(chart: LineChartHost, s: ResolvedSeries): void {
   s.isApplied = true;
@@ -153,6 +156,9 @@ function applySeriesFill(chart: LineChartHost, s: ResolvedSeries): void {
   handleNegativeSpreads(s);
   s.zIndex = s.area?.zIndex ?? s.zIndex;
   applyNegativeStroke(s);
+  // The line between the bounds is thinned too, keeping every extreme.
+  if (s.def?.decimation === 'minmax' && chart.xAxis?.type !== 'time')
+    s.decimate ??= LINE_BUCKETS;
   if (s.def?.type === 'range') applyRange(s);
   else if (s.def?.intervals) s.bands = getIntervalBands(s);
 }

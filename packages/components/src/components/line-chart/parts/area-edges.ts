@@ -95,13 +95,16 @@ export function getCurveEdges(
   curve: LineCurve,
   a: readonly Pt[],
   b: readonly Pt[],
+  options: { tension?: number; clamp?: boolean } = {},
 ): readonly [readonly Pt[], readonly Pt[]] {
   if (curve === 'linear') return [a, b];
   const out: [Pt[], Pt[]] = [[], []];
   let run: [XY[], XY[]] = [[], []];
   const close = () => {
     const [p, q] = run.map((points) =>
-      points.length > 1 ? getPathPoints(seriesPath([points], curve)) : points,
+      points.length > 1
+        ? getPathPoints(seriesPath([points], curve, options))
+        : points,
     );
     out[0].push(...p!, null);
     out[1].push(...q!, null);

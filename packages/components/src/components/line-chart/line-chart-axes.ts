@@ -71,10 +71,10 @@ function renderSecondYAxis(scene: LineScene) {
 function renderXAxis(scene: LineScene) {
   const { cats, rot, xLen, xTexts, left, top, pw, ph, xAt } = scene;
   if (scene.time) return scene.time.render(scene);
-  const slot = cats.length ? pw / cats.length : pw;
+  const slot = pw / (cats.length || 1);
   const skip = rot === 0 ? Math.max(1, Math.ceil((xLen * 6.4 + 8) / slot)) : 1;
   const base = top + ph;
-  const under = base + scene.gaps.x;
+  const under = base + scene.gaps.x + 10;
   const { layout } = scene;
   const labels =
     layout && getAxisPart(scene.chart)?.renderCategoryLabels(scene, layout);
@@ -82,14 +82,15 @@ function renderXAxis(scene: LineScene) {
   ${scene.chart.xAxis?.line === false ? nothing : svg`<line class="axis-line" x1=${left} x2=${left + pw} y1=${base} y2=${base}></line>`}
       ${
         labels ??
-        cats.map((_, i) => {
-          if (i % skip) return nothing;
+        // Only the labels shown: a placeholder per category takes WebKit seconds.
+        cats.flatMap((_, i) => {
           const x = xAt(i);
           const text = xTexts[i];
+          if (i % skip) return [];
           if (!rot)
-            return svg`<text x=${x} y=${under + 16} text-anchor="middle">${text}</text>`;
+            return svg`<text x=${x} y=${under + 6} text-anchor="middle">${text}</text>`;
           const anchor = rot < 0 ? 'end' : 'start';
-          return svg`<text x=${x} y=${under + 10} dy="0.35em" text-anchor=${anchor} transform=${`rotate(${rot} ${x} ${under + 10})`} data-rotation=${rot}>${text}</text>`;
+          return svg`<text x=${x} y=${under} dy="0.35em" text-anchor=${anchor} transform=${`rotate(${rot} ${x} ${under})`} data-rotation=${rot}>${text}</text>`;
         })
       }</g>`;
 }

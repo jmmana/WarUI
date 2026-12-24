@@ -17,7 +17,7 @@ import {
 } from './line-chart-area.js';
 import {
   emitCrossovers,
-  getCrossings,
+  getSeriesCrossings,
   setCrossings,
 } from '../parts/area-crossover.js';
 import {
@@ -98,7 +98,7 @@ function renderSigned(
   isReversed: boolean | undefined,
 ) {
   const opacity = a.opacity ?? 0.2;
-  const polys = getSignedPolygons(...getCurveEdges(s.curve, top, bottom));
+  const polys = getSignedPolygons(...getCurveEdges(s.curve, top, bottom, s));
   const colors = isReversed
     ? { above: a.signed!.below, below: a.signed!.above }
     : a.signed!;
@@ -131,7 +131,8 @@ function renderAreaPath(
   const topPts = getEdge(s, c, mode, Boolean(other));
   const otherPts = other ? getEdge(other, c, mode, true) : undefined;
   if (other && otherPts) {
-    const positions = getCrossings(topPts, otherPts);
+    const count = host.resolved.categories.length;
+    const positions = getSeriesCrossings(s, topPts, otherPts, c.xAt, count);
     setCrossings(host, s.id, { targetId: other.id, positions });
   }
   const base = c.at(areaBaseline(a.baseline, c.dom));
