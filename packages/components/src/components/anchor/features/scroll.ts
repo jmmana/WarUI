@@ -11,7 +11,10 @@ function isReduced(host: AnchorHost): boolean {
 }
 
 /** Lists the scrollable ancestors of a target. */
-function getScrollingAncestors(host: AnchorHost, target: HTMLElement): HTMLElement[] {
+function getScrollingAncestors(
+  host: AnchorHost,
+  target: HTMLElement,
+): HTMLElement[] {
   const out: HTMLElement[] = [];
   let node = target.parentElement;
   while (node && node !== host.ownerDocument.documentElement) {
@@ -26,7 +29,11 @@ function getScrollingAncestors(host: AnchorHost, target: HTMLElement): HTMLEleme
 }
 
 /** Computes the scroll position that puts a target at the configured block. */
-function getPosition(host: AnchorHost, target: HTMLElement, box: HTMLElement | null): number {
+function getPosition(
+  host: AnchorHost,
+  target: HTMLElement,
+  box: HTMLElement | null,
+): number {
   const height = box?.clientHeight ?? host.view?.innerHeight ?? 0;
   const rect = target.getBoundingClientRect();
   const current = box?.scrollTop ?? host.view?.scrollY ?? 0;
@@ -34,13 +41,16 @@ function getPosition(host: AnchorHost, target: HTMLElement, box: HTMLElement | n
   const offset = host.scrollOffset + host.fixedOffset;
   if (host.block === 'center')
     return current + relative - (height - rect.height) / 2;
-  if (host.block === 'end')
-    return current + relative - (height - rect.height);
+  if (host.block === 'end') return current + relative - (height - rect.height);
   return current + relative - offset;
 }
 
 /** Scrolls a box or the window to a position, gliding unless motion is reduced. */
-export function applyGlide(host: AnchorHost, box: HTMLElement | null, to: number): Promise<void> {
+export function applyGlide(
+  host: AnchorHost,
+  box: HTMLElement | null,
+  to: number,
+): Promise<void> {
   const view = host.view;
   const write = (top: number) => {
     if (box) box.scrollTop = top;
@@ -76,7 +86,10 @@ export function applyGlide(host: AnchorHost, box: HTMLElement | null, to: number
 }
 
 /** Scrolls the ancestors, then the scroller, to a target and releases the click lock after a pause. */
-export async function applyTargetScroll(host: AnchorHost, target: HTMLElement): Promise<void> {
+export async function applyTargetScroll(
+  host: AnchorHost,
+  target: HTMLElement,
+): Promise<void> {
   const box = host.scroller;
   if (host.scrollAncestors)
     for (const inner of getScrollingAncestors(host, target).reverse())
@@ -89,4 +102,38 @@ export async function applyTargetScroll(host: AnchorHost, target: HTMLElement): 
   host.lockTimer = setTimeout(() => {
     host.lockedUntil = '';
   }, host.throttle + 100);
+}
+
+/** Goes to the section of the URL hash, waiting for one that is not there yet. */
+export async function handleHash(host: AnchorHost, id: string): Promise<void> {
+  if (host.targetOf(id)) {
+    await host.goTo(id);
+    return;
+  }
+  if (!host.waitForTarget || typeof MutationObserver === 'undefined') return;
+  host.waiting?.disconnect();
+  host.waiting = new MutationObserver(() => {
+    if (!host.targetOf(id)) return;
+    host.waiting?.disconnect();
+    void host.goTo(id);
+  });
+  host.waiting.observe(host.scroller ?? host.ownerDocument.body, {
+    childList: true,
+    subtree: true,
+  });
+  setTimeout(() => host.waiting?.disconnect(), host.waitForTarget);
+}
+
+/** Keeps the active link in the middle of a list that scrolls. */
+export async function handleFollowActive(
+  host: AnchorHost,
+  id: string,
+): Promise<void> {
+  await host.updateComplete;
+  const list = host.renderRoot.querySelector<HTMLElement>('[part="list"]');
+  const link = host.getLink(id);
+  if (!list || !link) return;
+  const delta =
+    link.getBoundingClientRect().top - list.getBoundingClientRect().top;
+  list.scrollTop += delta - list.clientHeight / 2;
 }

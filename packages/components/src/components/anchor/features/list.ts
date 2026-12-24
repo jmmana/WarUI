@@ -2,21 +2,14 @@ import { html, nothing } from 'lit';
 import { VIRTUAL_ROW } from '../anchor-constants.js';
 import type { AnchorHost } from '../anchor-host.js';
 import type { WarAnchorEntry, WarAnchorItem } from '../anchor-model.js';
-
-/** Renders one row of the list. */
-function getRow(host: AnchorHost, entry: WarAnchorEntry, color: string) {
-  const { item } = entry;
-  const fold = host.collapsible && !!item.children?.length;
-  const closed = host.folded.includes(item.id);
-  return html`<li style=${`--_level:${entry.level}`}>
-    ${fold ? renderFoldToggle(host, item, closed) : nothing}
-    ${renderRowLink(host, entry, color)}
-    ${renderRowExtras(host, item)}
-  </li>`;
-}
+import { WINDOW, type AnchorListExtras } from '../anchor-row.js';
 
 /** Expand or collapse button of a row with children. */
-function renderFoldToggle(host: AnchorHost, item: WarAnchorItem, closed: boolean) {
+function renderFoldToggle(
+  host: AnchorHost,
+  item: WarAnchorItem,
+  closed: boolean,
+) {
   return html`<button
     type="button"
     part="toggle"
@@ -32,45 +25,17 @@ function renderFoldToggle(host: AnchorHost, item: WarAnchorItem, closed: boolean
   </button>`;
 }
 
-/** Link of a row with its icon, label, badge and meta. */
-function renderRowLink(host: AnchorHost, entry: WarAnchorEntry, color: string) {
-  const { item } = entry;
-  const href = item.href ?? `#${item.id}`;
-  const safe = /^\s*(javascript|data|vbscript):/i.test(href) ? '#' : href;
-  const active = host.values.includes(item.id) || host.value === item.id;
+/** Badge, meta, description and the external arrow, after the label. */
+function renderRowTail(host: AnchorHost, item: WarAnchorItem) {
   const meta = getMeta(host, item);
-  return html`
-    <a
-      part="link"
-      data-id=${item.id}
-      href=${item.disabled ? nothing : safe}
-      tabindex=${item.disabled ? '0' : nothing}
-      role=${item.disabled ? 'link' : nothing}
-      target=${item.external ? '_blank' : nothing}
-      rel=${item.external ? 'noopener noreferrer' : nothing}
-      aria-current=${active ? 'location' : nothing}
-      aria-disabled=${item.disabled ? 'true' : nothing}
-      aria-posinset=${entry.position}
-      aria-setsize=${entry.size}
-      ?data-read=${host.read.has(item.id)}
-      @click=${(event: MouseEvent) => handleFollow(host, event, item, href)}
-    >
-      ${
-        item.icon
-          ? html`<span aria-hidden="true" style=${color}>${item.icon}</span>`
-          : nothing
-      }
-      <bdi>${item.label}</bdi>
-      ${item.badge ? html`<span part="badge">${item.badge}</span>` : nothing}
-      ${meta ? html`<span part="meta">${meta}</span>` : nothing}
-      ${
-        item.description
-          ? html`<span part="description">${item.description}</span>`
-          : nothing
-      }
-      ${item.external ? html`<span aria-hidden="true">↗</span>` : nothing}
-    </a>
-  `;
+  return html`${item.badge ? html`<span part="badge">${item.badge}</span>` : nothing}
+  ${meta ? html`<span part="meta">${meta}</span>` : nothing}
+  ${
+    item.description
+      ? html`<span part="description">${item.description}</span>`
+      : nothing
+  }
+  ${item.external ? html`<span aria-hidden="true">↗</span>` : nothing}`;
 }
 
 /** Copy button, tooltip and section progress of a row. */
@@ -119,45 +84,6 @@ function getColorEntries(host: AnchorHost, entries: WarAnchorEntry[]) {
   return colorOf;
 }
 
-/** The list, windowed when `virtual` is set. */
-export function render(host: AnchorHost, entries: WarAnchorEntry[]) {
-  const colorOf = getColorEntries(host, entries);
-  const total = entries.length;
-  // Only the rows in view of a very long list are in the DOM.
-  const start = host.virtual
-    ? Math.max(0, Math.floor(host.listScroll / VIRTUAL_ROW) - 5)
-    : 0;
-  const shown = host.virtual ? entries.slice(start, start + 30) : entries;
-  return html`<ul
-            part="list"
-            style=${host.virtual ? 'max-block-size:var(--war-anchor-max-height,15rem)' : nothing}
-            @scroll=${(event: Event) => {
-              if (host.virtual)
-                host.listScroll = (event.target as HTMLElement).scrollTop;
-            }}
-          >
-            ${
-              start
-                ? html`<li
-                    role="presentation"
-                    style=${`min-block-size:${start * VIRTUAL_ROW}px`}
-                  ></li>`
-                : nothing
-            }
-            ${shown.map((entry) =>
-              getRow(host, entry, colorOf.get(entry.item.id) ?? ''),
-            )}
-            ${
-              host.virtual && start + shown.length < total
-                ? html`<li
-                    role="presentation"
-                    style=${`min-block-size:${(total - start - shown.length) * VIRTUAL_ROW}px`}
-                  ></li>`
-                : nothing
-            }
-          </ul>`;
-}
-
 /** Formats the count, amount and date of an item with the locale of the anchor. */
 function getMeta(host: AnchorHost, item: WarAnchorItem) {
   const locale = host.locale;
@@ -195,31 +121,47 @@ function getMeta(host: AnchorHost, item: WarAnchorItem) {
   return parts.join(' · ');
 }
 
-/** Follows a row link: records it, lets pages cancel it and scrolls to the section. */
-function handleFollow(host: AnchorHost, event: MouseEvent, item: WarAnchorItem, href: string): void {
-  if (item.disabled) {
-    event.preventDefault();
-    return;
-  }
-  host.applyInteraction('click', item.id);
-  if (!host.emitValue('navigate', { id: item.id, href }, true)) {
-    event.preventDefault();
-    return;
-  }
-  // New tabs, other pages and modified clicks stay with the browser.
-  if (
-    item.external ||
-    !href.startsWith('#') ||
-    event.ctrlKey ||
-    event.metaKey ||
-    event.shiftKey ||
-    host.routerMode === 'none'
-  )
-    return;
-  event.preventDefault();
-  if (host.updateHash)
-    host.view?.history[
-      host.historyMode === 'push' ? 'pushState' : 'replaceState'
-    ](host.view.history.state, '', href);
-  void host.goTo(item.id);
+/** Empty row that keeps the scroll height of the rows left out. */
+function renderSpacer(rows: number) {
+  return rows > 0
+    ? html`<li
+        role="presentation"
+        style=${`min-block-size:${rows * VIRTUAL_ROW}px`}
+      ></li>`
+    : nothing;
+}
+
+/** What the plain list lacks: row decorations and the scrolled window. */
+export function getListExtras(
+  host: AnchorHost,
+  entries: WarAnchorEntry[],
+): AnchorListExtras {
+  const colorOf = getColorEntries(host, entries);
+  // Only the rows in view of a very long list are in the DOM.
+  const start = host.virtual
+    ? Math.max(0, Math.floor(host.listScroll / VIRTUAL_ROW) - 5)
+    : 0;
+  return {
+    start,
+    top: renderSpacer(start),
+    end: host.virtual ? renderSpacer(entries.length - start - WINDOW) : nothing,
+    scroll: (event) => {
+      if (host.virtual)
+        host.listScroll = (event.target as HTMLElement).scrollTop;
+    },
+    row: ({ item }) => {
+      const color = colorOf.get(item.id) ?? '';
+      const fold = host.collapsible && !!item.children?.length;
+      return {
+        fold: fold
+          ? renderFoldToggle(host, item, host.folded.includes(item.id))
+          : nothing,
+        icon: item.icon
+          ? html`<span aria-hidden="true" style=${color}>${item.icon}</span>`
+          : nothing,
+        tail: renderRowTail(host, item),
+        after: renderRowExtras(host, item),
+      };
+    },
+  };
 }

@@ -1,7 +1,9 @@
 import type { WarAnchorEntry } from './anchor-model.js';
-import { loadFeature, renderFeature } from '../../base/features.js';
+import { loadFeature } from '../../base/features.js';
 import { html, nothing } from 'lit';
 import { getAnchorHost } from './anchor-host.js';
+import { renderList } from './anchor-row.js';
+import type * as List from './features/list.js';
 import { AnchorBaseHandlers } from './anchor-base-handlers.js';
 
 /** Row and list templates of the anchor. */
@@ -13,7 +15,9 @@ export abstract class AnchorBaseRender extends AnchorBaseHandlers {
     const entries = this.getVisibleEntries();
     const groups = entries.filter((entry) => entry.level === 1);
     const total = entries.length;
-    const title = host.getHeadingText(host.pluralMessages ? total : groups.length);
+    const title = host.getHeadingText(
+      host.pluralMessages ? total : groups.length,
+    );
     const nav = this.renderNav(title, this.renderBody(entries));
     return html`${
         host.isNarrow
@@ -64,21 +68,25 @@ export abstract class AnchorBaseRender extends AnchorBaseHandlers {
           </button>
         </div>`
       : host.loading
-        ? html`<div part="loading" role="status">${host.getText('loading')}</div>`
+        ? html`<div part="loading" role="status">
+            ${host.getText('loading')}
+          </div>`
         : !total
           ? html`<div part="empty">
               <slot name="empty"
                 >${host.emptyContent || host.getText('empty')}</slot
               >
             </div>`
-          : this.renderList(entries);
+          : this.renderRows(entries);
     return body;
   }
 
-  /** The list of rows, rendered by the lazy `list` feature. */
-  private renderList(entries: WarAnchorEntry[]) {
+  /** Plain links now; the lazy `list` feature adds the rest to the same rows. */
+  private renderRows(entries: WarAnchorEntry[]) {
+    const host = getAnchorHost(this);
     void loadFeature(this as never, 'list');
-    return renderFeature(this, 'list', [entries]);
+    const list = this.feature<typeof List>('list');
+    return renderList(host, entries, list?.getListExtras(host, entries));
   }
 
   /** Landmark with heading, progress, body and back-to-top button. @exception default-path */
