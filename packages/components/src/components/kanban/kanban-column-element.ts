@@ -80,10 +80,9 @@ export class KanbanColumnElement extends KanbanLayoutElement {
     columnId: string,
     options?: KanbanScrollToOptions,
   ): Promise<void> {
-    return loadFeature<BoardFeature>(this, 'board').then((board) => {
-      if (!board) throw new Error('WarKanban: the board code did not load');
-      return board.handleColumnRequest(this, columnId, options);
-    });
+    return loadFeature<BoardFeature>(this, 'board').then((board) =>
+      board!.handleColumnRequest(this, columnId, options),
+    );
   }
 
   /** Returns the layout the user chose, ready for `JSON.stringify`. */

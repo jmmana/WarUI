@@ -1,4 +1,9 @@
-import type { CSSResultGroup, PropertyDeclarations, TemplateResult } from 'lit';
+import type {
+  CSSResultGroup,
+  PropertyDeclarations,
+  PropertyValues,
+  TemplateResult,
+} from 'lit';
 import { defineFeatures } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -235,7 +240,17 @@ export class WarKanban extends KanbanViewElement {
   }
 
   /** Emits the board-ready event after the first render. @exception default-path */
+  /** Changes of the updates after the first, kept until the board code reads them. */
+  declare private early?: Map<PropertyKey, unknown>[];
+
+  /** Keeps the changes made while the board code is on its way. @exception default-path */
+  protected override updated(changes: PropertyValues<this>): void {
+    super.updated(changes);
+    this.early?.push(changes);
+  }
+
   protected override firstUpdated(): void {
+    this.early = [];
     this.emit('board-ready', {});
   }
 
@@ -244,7 +259,6 @@ export class WarKanban extends KanbanViewElement {
     this.requestUpdate();
   }
 
-  /** Emits layout-change when the column width or width mode changes. @exception default-path */
   /** Searches the cards, as typing in the search box does. */
   setSearchText(searchText: string): void {
     this.searchText = searchText;
@@ -256,10 +270,12 @@ export class WarKanban extends KanbanViewElement {
     return this.handleHistory('undo');
   }
 
+  /** Redoes the last undone change; false when there is nothing to redo. */
   redo(): boolean {
     return this.handleHistory('redo');
   }
 
+  /** Runs one history step of the interaction code, once it has loaded. */
   private handleHistory(action: 'undo' | 'redo'): boolean {
     const module = this.feature<HistoryFeature>('interact');
     return module?.handleHistoryStep(this, action) ?? false;

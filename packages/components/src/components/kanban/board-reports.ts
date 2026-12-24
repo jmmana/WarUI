@@ -33,6 +33,14 @@ export function createReporter(
 ): Required<Pick<WarFeatureController, 'willUpdate' | 'updated'>> {
   let isDrawn = false;
   let restore: (() => void) | undefined;
+  // What changed between the first render and the arrival of this code.
+  const board = host as unknown as { early?: Changes[] };
+  const [, ...missed] = board.early ?? [];
+  board.early = undefined;
+  if (missed.length)
+    queueMicrotask(() =>
+      missed.forEach((changes) => emitChanges(host, changes)),
+    );
   return {
     willUpdate(changes) {
       isDrawn = (host as unknown as { hasUpdated: boolean }).hasUpdated;
