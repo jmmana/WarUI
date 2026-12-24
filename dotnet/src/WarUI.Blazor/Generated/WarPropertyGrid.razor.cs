@@ -14,6 +14,7 @@ public sealed record WarPropertyGridCategoryCollapsedDetail([property: JsonPrope
 public sealed record WarPropertyGridRowExpandedDetail([property: JsonPropertyName("key")] string Key);
 public sealed record WarPropertyGridRowCollapsedDetail([property: JsonPropertyName("key")] string Key);
 public sealed record WarPropertyGridItemMovedDetail([property: JsonPropertyName("key")] string Key, [property: JsonPropertyName("fromIndex")] double FromIndex, [property: JsonPropertyName("toIndex")] double ToIndex);
+public sealed record WarPropertyGridHistoryEvictedDetail([property: JsonPropertyName("count")] double Count, [property: JsonPropertyName("past")] double Past, [property: JsonPropertyName("future")] double Future);
 public sealed record WarPropertyGridVariantChangeDetail([property: JsonPropertyName("from")] string From, [property: JsonPropertyName("to")] string To);
 public sealed record WarPropertyGridSelectionChangeDetail([property: JsonPropertyName("selectedProperty")] string SelectedProperty);
 public sealed record WarPropertyGridLocaleChangeDetail([property: JsonPropertyName("locale")] string Locale);
@@ -137,6 +138,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnDescriptorDiagnostics { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPartialApply { get; set; }
     [Parameter] public EventCallback<JsonElement> OnHistoryChange { get; set; }
+    [Parameter] public EventCallback<WarPropertyGridHistoryEvictedDetail> OnHistoryEvicted { get; set; }
     [Parameter] public EventCallback<WarPropertyGridVariantChangeDetail> OnVariantChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDescriptorLoadError { get; set; }
     [Parameter] public EventCallback<WarPropertyGridSelectionChangeDetail> OnSelectionChange { get; set; }
@@ -200,6 +202,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
                 ["war-descriptor-diagnostics"] = nameof(ReceiveOnDescriptorDiagnostics),
                 ["war-partial-apply"] = nameof(ReceiveOnPartialApply),
                 ["war-history-change"] = nameof(ReceiveOnHistoryChange),
+                ["war-history-evicted"] = nameof(ReceiveOnHistoryEvicted),
                 ["war-variant-change"] = nameof(ReceiveOnVariantChange),
                 ["war-descriptor-load-error"] = nameof(ReceiveOnDescriptorLoadError),
                 ["war-selection-change"] = nameof(ReceiveOnSelectionChange),
@@ -430,6 +433,12 @@ public partial class WarPropertyGrid : IAsyncDisposable
     public async Task ReceiveOnHistoryChange(JsonElement detail)
     {
         await OnHistoryChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnHistoryEvicted(WarPropertyGridHistoryEvictedDetail detail)
+    {
+        await OnHistoryEvicted.InvokeAsync(detail);
     }
 
     [JSInvokable]

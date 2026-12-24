@@ -17,6 +17,7 @@ export {
   type WarPropertyConverter,
   type WarPropertyHistoryOptions,
   type WarPropertyHistoryState,
+  type WarPropertyKeyMap,
   type WarPropertyParseError,
   type WarPropertyPatchOperation,
   type WarPropertyBindingMode,

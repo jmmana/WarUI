@@ -16,7 +16,8 @@ import { createRows, type PropertyRow } from '../property-rows.js';
 import { getSchemaDescriptors } from '../schema-descriptors.js';
 import { getObjectReport } from '../multi-validation.js';
 import { applyValue, type Outcome } from '../property-commit.js';
-import { applyHistory, hasHistory } from '../history.js';
+import { applyHistory } from '../history.js';
+import { hasHistory } from '../history-options.js';
 import { isReadOnlyPath } from '../read-only.js';
 export { applyReset } from '../reset.js';
 export { applyPropertyRemoval, createProperty } from '../dynamic-properties.js';
@@ -148,6 +149,8 @@ export function getProperty(
   const keys = parsePath(path, host.pathSyntax);
   return keys ? getPath(getState(host).targets[0], keys) : undefined;
 }
+
+export { getHistoryLength } from '../history-limit.js';
 
 /** Undoes or redoes one step. */
 export function applyStep(

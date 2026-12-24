@@ -52,6 +52,31 @@ function renderButton(
   </button>`;
 }
 
+/** Undo or redo; with no step it is marked, not taken out of the bar. */
+function renderStep(
+  context: GridContext,
+  direction: 'undo' | 'redo',
+): TemplateResult {
+  const { host } = context;
+  const state = getState(host);
+  const steps = direction === 'undo' ? state.past : state.future;
+  const off = host.readOnly || context.isDisabled || !steps.length;
+  const name = context.text(
+    direction === 'undo' ? 'propertyGridUndo' : 'propertyGridRedo',
+  );
+  return html`<button
+    type="button"
+    aria-label=${name}
+    title=${name}
+    aria-disabled=${off}
+    @click=${() => off || applyStep(context, direction)}
+  >
+    <span dir="ltr" aria-hidden="true"
+      >${direction === 'undo' ? '↶' : '↷'}</span
+    >
+  </button>`;
+}
+
 /** Turns the order round; declaration order has no direction. */
 function renderDirection(context: GridContext): TemplateResult {
   const { host } = context;
@@ -119,7 +144,6 @@ function renderView(context: GridContext): TemplateResult {
 /** The view and expansion buttons, then the history ones. */
 function renderButtons(context: GridContext): TemplateResult {
   const { host } = context;
-  const state = getState(host);
   const locked = host.readOnly || context.isDisabled;
   const modes = host.sorting?.toolbarModes;
   return html`${modes ? renderModes(context, modes) : renderView(context)}
@@ -130,20 +154,7 @@ function renderButtons(context: GridContext): TemplateResult {
   ${renderButton(context, 'propertyGridCollapseAll', '⊟', () =>
     setAllExpanded(context, false),
   )}
-  ${renderButton(
-    context,
-    'propertyGridUndo',
-    '↶',
-    () => applyStep(context, 'undo'),
-    locked || !state.past.length,
-  )}
-  ${renderButton(
-    context,
-    'propertyGridRedo',
-    '↷',
-    () => applyStep(context, 'redo'),
-    locked || !state.future.length,
-  )}
+  ${renderStep(context, 'undo')} ${renderStep(context, 'redo')}
   ${renderButton(
     context,
     'propertyGridResetAll',
@@ -168,7 +179,11 @@ function renderBar(context: GridContext): TemplateResult {
     @focusin=${(e: FocusEvent) =>
       updateTabStop(e.currentTarget as Element, e.target as HTMLButtonElement)}
   >
-    ${renderButtons(context)}
+    ${
+      context.host.toolbar
+        ? renderButtons(context)
+        : [renderStep(context, 'undo'), renderStep(context, 'redo')]
+    }
   </div>`;
 }
 
@@ -178,6 +193,9 @@ export function renderToolbar(
   found: number,
 ): TemplateResult {
   const { host, text } = context;
+  // `history.showToolbar` alone: only undo and redo.
+  if (!host.toolbar)
+    return html`<div part="toolbar">${renderBar(context)}</div>`;
   return html`<div part="toolbar">
     <input
       part="search"

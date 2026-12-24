@@ -1,5 +1,7 @@
 /** Undo and redo: the steps taken and how to take them back. */
 import { getRegion } from './binding.js';
+import { applyHistoryLimit } from './history-limit.js';
+import { hasHistory } from './history-options.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { getPath, isEqual } from './object-path.js';
 import { formatName } from './property-infer.js';
@@ -7,12 +9,6 @@ import { applyChanges } from './property-write.js';
 import { getRowId, getState, type Edit } from './grid-state.js';
 import type { GridContext } from './features/grid.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
-
-const LIMIT = 100;
-
-/** True unless `history.enabled` is false. */
-export const hasHistory = (host: WarPropertyGrid): boolean =>
-  host.history?.enabled !== false;
 
 /** The name an editor gave to its next commit. */
 const next = new WeakMap<WarPropertyGrid, string>();
@@ -80,10 +76,9 @@ function createStep(host: WarPropertyGrid, edits: Edit[]): Edit[] {
 export function updateHistory(host: WarPropertyGrid, edits: Edit[]): void {
   const state = getState(host);
   state.future = [];
-  const limit = Math.max(0, host.history?.limit ?? LIMIT);
   const step = createStep(host, edits);
-  state.past =
-    hasHistory(host) && limit ? [...state.past, step].slice(-limit) : [];
+  state.past = [...state.past, step];
+  applyHistoryLimit(host);
 }
 
 /** True when the data no longer holds what the step left there. */
@@ -124,7 +119,7 @@ export function applyHistory(
   const state = getState(host);
   const undo = direction === 'undo';
   const edits = (undo ? state.past : state.future).at(-1);
-  if (!edits || !hasHistory(host)) return false;
+  if (!edits || state.batch || !hasHistory(host)) return false;
   state.drafts.clear();
   if (isOutdated(host, edits, undo)) {
     (undo ? state.past : state.future).pop();

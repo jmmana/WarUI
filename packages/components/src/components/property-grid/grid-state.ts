@@ -1,5 +1,6 @@
 /** What the grid remembers about one element between renders. */
 import { isControlled } from './binding.js';
+import { getHistoryOptions } from './history-options.js';
 import { createNodeCopy, createSnapshot, isCopyable } from './object-path.js';
 import type { WarPropertyObjectError } from './multi-validation.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
@@ -195,7 +196,7 @@ function applyTargets(
   if (kept) return;
   state.baselines = targets.map((target) => createBaseline(host, target));
   state.loads.clear();
-  if (!host.history?.keepOnReplace) {
+  if (!getHistoryOptions(host).keepOnReplace) {
     state.past = [];
     state.future = [];
   }

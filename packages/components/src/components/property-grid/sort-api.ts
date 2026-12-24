@@ -1,7 +1,7 @@
 /** The sorting methods of `war-property-grid`, and those that add rows. */
 import { featureModule } from '../../base/features.js';
 import type * as Grid from './features/grid.js';
-import { PropertyGridApi } from './property-grid-api.js';
+import { PropertyGridHistoryApi } from './history-api.js';
 import type { WarPropertyDescriptor } from './property-descriptor-types.js';
 import type {
   WarPropertySortModeName,
@@ -9,7 +9,7 @@ import type {
 } from './sort-types.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 
-export abstract class PropertyGridSortApi extends PropertyGridApi {
+export abstract class PropertyGridSortApi extends PropertyGridHistoryApi {
   /** The layout and order in one name; `declaration` until drawn. */
   getSortMode(): WarPropertySortModeName {
     const grid = featureModule<typeof Grid>(this, 'grid');

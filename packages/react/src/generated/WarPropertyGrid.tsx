@@ -8,6 +8,7 @@ import type {
   WarPropertyCategoryOrder,
   WarPropertyChangeDecision,
   WarPropertyChangeDetail,
+  WarPropertyChangeSource,
   WarPropertyCollectionOptions,
   WarPropertyComputed,
   WarPropertyDescriptor,
@@ -75,7 +76,7 @@ type NativeElement = HTMLElement & {
       ) => WarPropertyChangeDecision | PromiseLike<WarPropertyChangeDecision>)
     | undefined;
   rejectMode?: 'revert' | 'keepEditing';
-  history?: WarPropertyHistoryOptions | undefined;
+  history?: boolean | WarPropertyHistoryOptions | undefined;
   targets?: readonly object[] | undefined;
   multiMode?: 'intersection' | 'union';
   mixedValueDisplay?: string | undefined;
@@ -261,6 +262,7 @@ export interface WarPropertyGridProps extends Omit<
   | 'onDescriptorDiagnostics'
   | 'onPartialApply'
   | 'onHistoryChange'
+  | 'onHistoryEvicted'
   | 'onVariantChange'
   | 'onDescriptorLoadError'
   | 'onSelectionChange'
@@ -303,7 +305,7 @@ export interface WarPropertyGridProps extends Omit<
       ) => WarPropertyChangeDecision | PromiseLike<WarPropertyChangeDecision>)
     | undefined;
   rejectMode?: 'revert' | 'keepEditing';
-  history?: WarPropertyHistoryOptions | undefined;
+  history?: boolean | WarPropertyHistoryOptions | undefined;
   targets?: readonly object[] | undefined;
   multiMode?: 'intersection' | 'union';
   mixedValueDisplay?: string | undefined;
@@ -387,6 +389,8 @@ export interface WarPropertyGridProps extends Omit<
       key: string;
       oldValue: unknown;
       newValue: unknown;
+      source: WarPropertyChangeSource;
+      targets: object[];
     }>,
   ) => void;
   onEditorResolved?: (
@@ -447,6 +451,9 @@ export interface WarPropertyGridProps extends Omit<
       future: number;
       labels: string[];
     }>,
+  ) => void;
+  onHistoryEvicted?: (
+    event: CustomEvent<{ count: number; past: number; future: number }>,
   ) => void;
   onVariantChange?: (event: CustomEvent<{ from: string; to: string }>) => void;
   onDescriptorLoadError?: (event: CustomEvent<{ error: unknown }>) => void;
@@ -576,6 +583,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       onDescriptorDiagnostics,
       onPartialApply,
       onHistoryChange,
+      onHistoryEvicted,
       onVariantChange,
       onDescriptorLoadError,
       onSelectionChange,
@@ -707,6 +715,8 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
             key: string;
             oldValue: unknown;
             newValue: unknown;
+            source: WarPropertyChangeSource;
+            targets: object[];
           }>,
         );
       };
@@ -842,6 +852,12 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         );
       };
       node.addEventListener('war-history-change', handleonHistoryChange);
+      const handleonHistoryEvicted = (event: Event) => {
+        onHistoryEvicted?.(
+          event as CustomEvent<{ count: number; past: number; future: number }>,
+        );
+      };
+      node.addEventListener('war-history-evicted', handleonHistoryEvicted);
       const handleonVariantChange = (event: Event) => {
         onVariantChange?.(event as CustomEvent<{ from: string; to: string }>);
       };
@@ -928,6 +944,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         );
         node.removeEventListener('war-partial-apply', handleonPartialApply);
         node.removeEventListener('war-history-change', handleonHistoryChange);
+        node.removeEventListener('war-history-evicted', handleonHistoryEvicted);
         node.removeEventListener('war-variant-change', handleonVariantChange);
         node.removeEventListener(
           'war-descriptor-load-error',

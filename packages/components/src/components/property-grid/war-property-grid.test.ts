@@ -99,7 +99,13 @@ describe('war-property-grid binding', () => {
     getEditor(grid, 'visible').click();
     await grid.updateComplete;
     expect(seen).toEqual([
-      { path: ['visible'], oldValue: true, value: false, source: 'user' },
+      {
+        path: ['visible'],
+        oldValue: true,
+        value: false,
+        source: 'user',
+        targets: [grid.value],
+      },
     ]);
     expect(getEditor(grid, 'visible').checked).toBe(true);
     expect((grid.value as ReturnType<typeof sample>).visible).toBe(true);

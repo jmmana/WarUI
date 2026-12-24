@@ -1,6 +1,7 @@
 /** Dirty state, diffs, and telling the host when states flip. */
 import { closeStaleGroup } from './history.js';
 import { formatStep } from './history.js';
+import { applyHistoryLimit } from './history-limit.js';
 import { getState } from './grid-state.js';
 import {
   createSnapshot,
@@ -71,6 +72,7 @@ export function emitReports(host: WarPropertyGrid): void {
     told.dirty = dirty;
     host.onDirtyChange?.(dirty);
   }
+  applyHistoryLimit(host);
   const past = state.past.length;
   const future = state.future.length;
   if (told.history === `${past},${future}`) return;

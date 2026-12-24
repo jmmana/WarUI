@@ -116,7 +116,7 @@ export abstract class PropertyGridOptions extends PropertyGridSortApi {
   declare rejectMode: 'revert' | 'keepEditing';
   /** @ignore */
   declare onDirtyChange: ((dirty: boolean) => void) | undefined;
-  declare history: WarPropertyHistoryOptions | undefined;
+  declare history: boolean | WarPropertyHistoryOptions | undefined;
   /** @ignore */
   declare onHistoryChange:
     ((state: WarPropertyHistoryState) => void) | undefined;
