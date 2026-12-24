@@ -18,6 +18,31 @@ const exampleGroup = (id) => {
     : `examples-${match[1]}`;
 };
 
+// A module that only one component's examples import, directly or through others like it, joins
+// their chunk too. Left alone, it is merged into the chunk of the one example that imports it, the
+// group imports it back from there, and the page fails: the group runs before the value is set.
+// The group imports such a module either way, so no page loads more for it.
+const withPrivateModules = () => {
+  const found = new Map();
+  const getGroup = (id, context, seen) => {
+    const own = exampleGroup(id);
+    if (own) return own;
+    if (found.has(id)) return found.get(id);
+    if (seen.has(id)) return undefined; // decided by the other importers
+    seen.add(id);
+    const info = context.getModuleInfo(id);
+    let group = null;
+    if (info && info.dynamicImporters.length === 0) {
+      const groups = info.importers.map((one) => getGroup(one, context, seen));
+      const distinct = new Set(groups.filter((one) => one !== undefined));
+      if (distinct.size === 1) [group] = distinct;
+    }
+    found.set(id, group);
+    return group;
+  };
+  return (id, context) => getGroup(id, context, new Set());
+};
+
 // Keeps shared libraries out of those chunks. Astro asks for exact entry exports, which rolldown
 // does not allow together with that, so the option is relaxed for the browser build.
 const groupExamples = {
@@ -31,7 +56,7 @@ const groupExamples = {
     ...options,
     codeSplitting: {
       includeDependenciesRecursively: false,
-      groups: [{ name: exampleGroup }],
+      groups: [{ name: withPrivateModules() }],
     },
   }),
 };
