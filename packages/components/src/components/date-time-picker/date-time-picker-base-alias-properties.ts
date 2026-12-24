@@ -1,7 +1,7 @@
 import type { PropertyDeclarations } from 'lit';
 import { DateTimePickerDefaultsPropertiesBase } from './date-time-picker-base-defaults-properties.js';
-import type { WarKeyCommandEvent } from './key-command.js';
-import type { WarKeyBindingIssue } from './keymap-validate.js';
+import type { WarDateTimePickerKeyCommandEvent } from './key-command.js';
+import type { WarDateTimePickerKeyBindingIssue } from './keymap-validate.js';
 
 /** Range length, period, segment step and key command options. */
 export class DateTimePickerAliasPropertiesBase extends DateTimePickerDefaultsPropertiesBase {
@@ -36,8 +36,8 @@ export class DateTimePickerAliasPropertiesBase extends DateTimePickerDefaultsPro
   /** What `Mod` means; by default the platform of the browser. */
   declare platform: 'mac' | 'windows' | 'linux' | undefined;
   /** Runs before each keyboard command of the calendar. */
-  declare onKeyCommand: ((event: WarKeyCommandEvent) => void) | undefined;
+  declare onKeyCommand: ((event: WarDateTimePickerKeyCommandEvent) => void) | undefined;
   /** Hears each problem of `keyBindings` once, in development mode. */
   declare onKeyBindingWarning:
-    ((issue: WarKeyBindingIssue) => void) | undefined;
+    ((issue: WarDateTimePickerKeyBindingIssue) => void) | undefined;
 }

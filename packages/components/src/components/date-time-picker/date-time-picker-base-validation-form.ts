@@ -1,4 +1,4 @@
-import { getKeyBindingIssues, type WarKeyBindingIssue } from './keymap-validate.js';
+import { getKeyBindingIssues, type WarDateTimePickerKeyBindingIssue } from './keymap-validate.js';
 import type { WarDateTimePickerKeyBindings } from './keymap.js';
 import { setDisabledState, getTouched, getDirty, handleFormStateRestoreCallback } from './date-time-picker-form-state.js';
 import { getDateTimePickerHost } from './date-time-picker-host.js';
@@ -81,7 +81,7 @@ export class DateTimePickerValidationFormBase extends DateTimePickerStatePresets
   getShortcuts(): { command: string; keys: readonly string[] }[] { return getShortcuts(getDateTimePickerHost(this)); }
 
   /** The problems of `keyBindings`, or of the bindings given. */
-  validateKeyBindings(bindings?: WarDateTimePickerKeyBindings): WarKeyBindingIssue[] {
+  validateKeyBindings(bindings?: WarDateTimePickerKeyBindings): WarDateTimePickerKeyBindingIssue[] {
     const host = getDateTimePickerHost(this);
     return getKeyBindingIssues(bindings ?? host.keyBindings, host.platform);
   }

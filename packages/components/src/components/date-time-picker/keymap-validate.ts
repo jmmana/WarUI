@@ -6,7 +6,7 @@ import {
 } from './keymap.js';
 
 /** A problem of `keyBindings`. */
-export interface WarKeyBindingIssue {
+export interface WarDateTimePickerKeyBindingIssue {
   type: 'duplicate' | 'reserved' | 'essential-removed' | 'malformed';
   command: string;
   combo?: string;
@@ -50,12 +50,12 @@ const COMBO = /^((Ctrl|Alt|Shift|Meta|Mod)\+)*([^+]|[A-Z][A-Za-z0-9]+)$/;
 export function getKeyBindingIssues(
   bindings: WarDateTimePickerKeyBindings = {},
   platform?: string,
-): WarKeyBindingIssue[] {
-  const issues: WarKeyBindingIssue[] = [];
+): WarDateTimePickerKeyBindingIssue[] {
+  const issues: WarDateTimePickerKeyBindingIssue[] = [];
   const owners = new Map<string, string>();
   const mac = isMacPlatform(platform);
   const add = (
-    type: WarKeyBindingIssue['type'],
+    type: WarDateTimePickerKeyBindingIssue['type'],
     command: string,
     message: string,
     combo?: string,

@@ -18,7 +18,9 @@ import type {
   WarDateTimePickerIncompleteOnClose,
   WarDateTimePickerIndicator,
   WarDateTimePickerIndicatorCategory,
+  WarDateTimePickerKeyBindingIssue,
   WarDateTimePickerKeyBindings,
+  WarDateTimePickerKeyCommandEvent,
   WarDateTimePickerMessages,
   WarDateTimePickerNamedRange,
   WarDateTimePickerOffsetLabelFormat,
@@ -74,8 +76,10 @@ type NativeElement = HTMLElement & {
   segmentOverflow?: 'wrap' | 'carry' | 'clamp' | undefined;
   segmentLargeStep?: number | Partial<Record<string, number>> | undefined;
   platform?: 'mac' | 'windows' | 'linux' | undefined;
-  onKeyCommand?: ((event: WarKeyCommandEvent) => void) | undefined;
-  onKeyBindingWarning?: ((issue: WarKeyBindingIssue) => void) | undefined;
+  onKeyCommand?:
+    ((event: WarDateTimePickerKeyCommandEvent) => void) | undefined;
+  onKeyBindingWarning?:
+    ((issue: WarDateTimePickerKeyBindingIssue) => void) | undefined;
   defaultSelectedDates?: string[] | undefined;
   selectionOrder?: 'chronological' | 'pick-order' | undefined;
   maxSelections?: number | undefined;
@@ -809,12 +813,12 @@ export const WarDateTimePicker = defineComponent({
     },
     onKeyCommand: {
       type: null as unknown as PropType<
-        ((event: WarKeyCommandEvent) => void) | undefined
+        ((event: WarDateTimePickerKeyCommandEvent) => void) | undefined
       >,
     },
     onKeyBindingWarning: {
       type: null as unknown as PropType<
-        ((issue: WarKeyBindingIssue) => void) | undefined
+        ((issue: WarDateTimePickerKeyBindingIssue) => void) | undefined
       >,
     },
     defaultSelectedDates: {

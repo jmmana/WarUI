@@ -8,7 +8,7 @@ import { getKeyTarget } from './key-targets.js';
 import type { WarDateTimePickerCommand } from './keymap.js';
 
 /** What `onKeyCommand` and `war-keyboard-command` receive. */
-export interface WarKeyCommandEvent {
+export interface WarDateTimePickerKeyCommandEvent {
   command: WarDateTimePickerCommand;
   nativeEvent: KeyboardEvent;
   /** The focused day before the command. */
@@ -41,7 +41,7 @@ function handleRedirect(
 /** A handler that throws is reported and the command goes on. */
 function handleCallback(
   host: DateTimePickerHost,
-  detail: WarKeyCommandEvent,
+  detail: WarDateTimePickerKeyCommandEvent,
 ): void {
   try {
     host.onKeyCommand?.(detail);
@@ -63,7 +63,7 @@ export function handleKeyCommand(
   const direction = wall < host.cursor ? -1 : 1;
   let isCanceled = false;
   let target: string | undefined;
-  const detail: WarKeyCommandEvent = {
+  const detail: WarDateTimePickerKeyCommandEvent = {
     command,
     nativeEvent: event,
     fromDate,

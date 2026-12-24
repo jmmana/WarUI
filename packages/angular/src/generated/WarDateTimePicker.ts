@@ -32,7 +32,9 @@ import type {
   WarDateTimePickerIncompleteOnClose,
   WarDateTimePickerIndicator,
   WarDateTimePickerIndicatorCategory,
+  WarDateTimePickerKeyBindingIssue,
   WarDateTimePickerKeyBindings,
+  WarDateTimePickerKeyCommandEvent,
   WarDateTimePickerMessages,
   WarDateTimePickerNamedRange,
   WarDateTimePickerOffsetLabelFormat,
@@ -89,8 +91,10 @@ type NativeElement = HTMLElement & {
   segmentOverflow?: 'wrap' | 'carry' | 'clamp' | undefined;
   segmentLargeStep?: number | Partial<Record<string, number>> | undefined;
   platform?: 'mac' | 'windows' | 'linux' | undefined;
-  onKeyCommand?: ((event: WarKeyCommandEvent) => void) | undefined;
-  onKeyBindingWarning?: ((issue: WarKeyBindingIssue) => void) | undefined;
+  onKeyCommand?:
+    ((event: WarDateTimePickerKeyCommandEvent) => void) | undefined;
+  onKeyBindingWarning?:
+    ((issue: WarDateTimePickerKeyBindingIssue) => void) | undefined;
   defaultSelectedDates?: string[] | undefined;
   selectionOrder?: 'chronological' | 'pick-order' | undefined;
   maxSelections?: number | undefined;
@@ -852,10 +856,10 @@ export class WarDateTimePicker implements ControlValueAccessor {
   >();
   readonly platform = input<'mac' | 'windows' | 'linux' | undefined>();
   readonly onKeyCommand = input<
-    ((event: WarKeyCommandEvent) => void) | undefined
+    ((event: WarDateTimePickerKeyCommandEvent) => void) | undefined
   >();
   readonly onKeyBindingWarning = input<
-    ((issue: WarKeyBindingIssue) => void) | undefined
+    ((issue: WarDateTimePickerKeyBindingIssue) => void) | undefined
   >();
   readonly defaultSelectedDates = input<string[] | undefined>();
   readonly selectionOrder = input<'chronological' | 'pick-order' | undefined>();

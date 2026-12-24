@@ -25,6 +25,8 @@ import { type WarDateTimePickerCompareMode, type WarDateTimePickerNamedRange, ty
 import type { WarDayCategory, WarDayMeta, WarHeatmapOptions } from './range-annotations.js';
 import type { WarDateTimePickerCommand, WarDateTimePickerKeyBindings } from './keymap.js';
 import { type WarDateTimePickerRange } from './range-selection.js';
+import type { WarDateTimePickerKeyCommandEvent } from './key-command.js';
+import type { WarDateTimePickerKeyBindingIssue } from './keymap-validate.js';
 import type { WarDateTimePickerPreset } from './presets.js';
 import type { WarDateTimePickerMessages } from './strings.js';
 import { type WarDateTimePickerAsyncValidator, type WarDateTimePickerShowValidation, type WarDateTimePickerValidator } from './validation.js';
@@ -69,6 +71,8 @@ export type {
   WarDateTimePickerCommand,
   WarDateTimePickerDisabledRange,
   WarDateTimePickerKeyBindings,
+  WarDateTimePickerKeyBindingIssue,
+  WarDateTimePickerKeyCommandEvent,
   WarDateTimePickerRange,
   WarDateTimePickerRuleCode,
   WarDateTimePickerShowValidation,
