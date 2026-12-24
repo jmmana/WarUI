@@ -11,39 +11,21 @@ import type {
   KanbanCardFilter,
   KanbanCardTemplate,
   KanbanColumn,
+  KanbanColumnError,
   KanbanColumnTemplate,
   KanbanHeightMode,
+  KanbanLabelDefinition,
   KanbanSelectionMode,
   KanbanSwimlane,
+  KanbanTagTemplate,
+  KanbanTagVariant,
+  KanbanToggleModifier,
+  KanbanVirtualization,
   KanbanWidthMode,
   KanbanWipMode,
 } from './kanban-types.js';
 
-export type {
-  BoardTemplate,
-  KanbanAssignee,
-  KanbanAsyncDetail,
-  KanbanBoardContext,
-  KanbanCard,
-  KanbanCardAddDetail,
-  KanbanCardDeleteDetail,
-  KanbanCardDetails,
-  KanbanCardEditDetail,
-  KanbanCardFilter,
-  KanbanCardMoveDetail,
-  KanbanCardTemplate,
-  KanbanColumn,
-  KanbanColumnChangeDetail,
-  KanbanColumnContext,
-  KanbanColumnTemplate,
-  KanbanHeightMode,
-  KanbanHistoryDetail,
-  KanbanLabel,
-  KanbanSelectionMode,
-  KanbanSwimlane,
-  KanbanWidthMode,
-  KanbanWipMode,
-} from './kanban-types.js';
+export type * from './kanban-types.js';
 
 const defaultWidth = 272;
 
@@ -68,7 +50,10 @@ type HistoryFeature = typeof import('./features/interact.js');
  * @fires {CustomEvent} war-selection-change - The selected cards changed.
  * @fires {CustomEvent} war-search-change - The search text changed.
  * @fires {CustomEvent} war-change-rejected - A change hit a limit or was rejected.
- * @fires {CustomEvent} war-retry - Retry was pressed on the error state.
+ * @fires {CustomEvent} war-retry - Retry was pressed; a column retry has detail `{ columnId, query, attempt }`.
+ * @fires {CustomEvent} war-error - A column error appeared; detail `{ columnId, phase, status, retryable, cause }`.
+ * @fires {CustomEvent} war-change-rollback - A refused change was undone; detail `{ change, error, restoredState }`.
+ * @fires {CustomEvent} war-virtual-range-change - The mounted cards of a long column changed; detail `{ columnId, startIndex, endIndex }`.
  * @fires {CustomEvent} war-card-drag-start - Cards were picked up, by pointer or keyboard.
  * @fires {CustomEvent} war-card-drag-over - The place where the cards would land changed.
  * @fires {CustomEvent} war-card-drag-end - A drag or keyboard move ended; `isDropped` is false when cancelled.
@@ -135,6 +120,14 @@ export class WarKanban extends WarElement {
     loading: { type: Boolean },
     errorText: { attribute: 'error-text' },
     emptyText: { attribute: 'empty-text' },
+    tagsField: { attribute: 'tags-field' },
+    tagVariant: { attribute: 'tag-variant' },
+    labelDefinitions: { attribute: false },
+    tagTemplate: { attribute: false },
+    toggleModifier: { attribute: 'toggle-modifier' },
+    virtualization: { attribute: false },
+    columnErrors: { attribute: false },
+    showErrorDetails: { type: Boolean, attribute: 'show-error-details' },
   };
 
   static override styles: CSSResultGroup = [WarElement.styles, kanbanStyles];
@@ -210,6 +203,18 @@ export class WarKanban extends WarElement {
   declare loading: boolean | undefined;
   declare errorText: string | undefined;
   declare emptyText: string | undefined;
+  /** Card field that holds the tags (`labels`). */
+  declare tagsField: string | undefined;
+  declare tagVariant: KanbanTagVariant | undefined;
+  /** Shared text and colour of tags, matched by id or text. */
+  declare labelDefinitions: readonly KanbanLabelDefinition[] | undefined;
+  declare tagTemplate: KanbanTagTemplate | undefined;
+  /** Key that toggles one card in `multiple` selection (`auto`). */
+  declare toggleModifier: KanbanToggleModifier | undefined;
+  declare virtualization: KanbanVirtualization | undefined;
+  /** Load errors by column id; a failed column keeps its cards. */
+  declare columnErrors: Readonly<Record<string, KanbanColumnError>> | undefined;
+  declare showErrorDetails: boolean | undefined;
 
   constructor() {
     super();

@@ -5,12 +5,9 @@ import type {
   KanbanColumn,
   KanbanSwimlane,
 } from './kanban-types.js';
-import {
-  getCardAssignees,
-  getCardLabels,
-  getStringField,
-} from './board-fields.js';
+import { getCardAssignees, getStringField } from './board-fields.js';
 import { getBoardUi } from './board-state.js';
+import { resolveTags } from './board-tags.js';
 
 /** The board as drawn: columns, lanes and the cards of every cell. */
 export interface BoardModel {
@@ -59,13 +56,20 @@ function createMatcher(
   const filter = host.filter;
   if (!needle && !labels.size && !filter) return undefined;
   return (card) => {
-    const tags = getCardLabels(card).map((label) => label.text);
+    const tags = resolveTags(host, card).map((label) => label.text);
     if (labels.size && !tags.some((tag) => labels.has(tag))) return false;
     if (filter && !filter(card)) return false;
     const names = getCardAssignees(card).map((person) => person.name);
     return (
       !needle ||
-      fold([card.title, getStringField(card, 'description') ?? '', ...tags, ...names].join(' ')).includes(needle)
+      fold(
+        [
+          card.title,
+          getStringField(card, 'description') ?? '',
+          ...tags,
+          ...names,
+        ].join(' '),
+      ).includes(needle)
     );
   };
 }

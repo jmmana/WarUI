@@ -24,7 +24,11 @@ export function handleHistoryStep(
 
 /** Creates the listeners of the board's controls, keyboard and drag. */
 export function createController(host: KanbanHost): WarFeatureController {
-  createSession(host, new LiveRegionController(host, { debounce: 60 }));
+  createSession(
+    host,
+    new LiveRegionController(host, { debounce: 60 }),
+    new LiveRegionController(host, { politeness: 'assertive', debounce: 60 }),
+  );
   const listeners: [string, (event: Event) => void][] = [
     ['click', (event) => handleClick(host, event as MouseEvent)],
     ['keydown', (event) => handleKeydown(host, event as KeyboardEvent)],

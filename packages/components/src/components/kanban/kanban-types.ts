@@ -62,6 +62,41 @@ export interface KanbanLabel {
   readonly color?: string;
 }
 
+/** One entry of the shared tag dictionary. */
+export interface KanbanLabelDefinition {
+  readonly id: string;
+  readonly text?: string;
+  readonly color?: string;
+}
+
+export type KanbanTagVariant = 'filled' | 'outline' | 'dot';
+
+/** Draws the content of one tag chip. */
+export type KanbanTagTemplate = (tag: KanbanLabel) => TemplateResult;
+
+/** Key held to toggle one card; `none` makes a plain click toggle. */
+export type KanbanToggleModifier = 'auto' | 'meta' | 'ctrl' | 'none';
+
+export interface KanbanVirtualization {
+  readonly cards?: {
+    readonly enabled?: boolean;
+    /** Height in pixels assumed for a card not yet measured (80). */
+    readonly estimatedCardHeight?: number;
+  };
+}
+
+/** Why a column could not be loaded. */
+export interface KanbanColumnError {
+  readonly message?: string;
+  /** Such as `load` or `page` (`load`). */
+  readonly phase?: string;
+  readonly status?: number;
+  readonly retryable?: boolean;
+  readonly cause?: unknown;
+  /** Returned unchanged by `war-retry`, to repeat the same request. */
+  readonly query?: unknown;
+}
+
 export interface KanbanAssignee {
   readonly name: string;
   readonly src?: string;

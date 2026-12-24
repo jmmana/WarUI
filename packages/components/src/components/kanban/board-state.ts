@@ -27,6 +27,15 @@ export interface BoardUi {
   readonly labels: Set<string>;
   readonly scroll: Map<string, number>;
   readonly heights: Map<string, number>;
+  /** Measured height of each virtualized cell. */
+  readonly viewports: Map<string, number>;
+  /** Mounted cards of each virtualized cell. */
+  readonly ranges: Map<
+    string,
+    { columnId: string; startIndex: number; endIndex: number }
+  >;
+  /** Retries asked for each failed column. */
+  readonly attempts: Map<string, number>;
 }
 
 const states = new WeakMap<KanbanHost, BoardUi>();
@@ -45,6 +54,9 @@ export function getBoardUi(host: KanbanHost): BoardUi {
       labels: new Set(),
       scroll: new Map(),
       heights: new Map(),
+      viewports: new Map(),
+      ranges: new Map(),
+      attempts: new Map(),
     };
     states.set(host, ui);
   }

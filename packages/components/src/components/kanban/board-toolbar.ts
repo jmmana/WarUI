@@ -1,6 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import type { KanbanHost } from './kanban-host.js';
-import { getCardLabels } from './board-fields.js';
+import { resolveTags } from './board-tags.js';
 import { getBoardUi } from './board-state.js';
 import type { KanbanText } from './kanban-text.js';
 
@@ -10,7 +10,7 @@ function renderSearch(host: KanbanHost, text: KanbanText): TemplateResult {
   const all = [
     ...new Set(
       host.cards.flatMap((card) =>
-        getCardLabels(card).map((label) => label.text),
+        resolveTags(host, card).map((label) => label.text),
       ),
     ),
   ];

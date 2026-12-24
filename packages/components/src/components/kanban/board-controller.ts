@@ -1,9 +1,11 @@
 import type { WarFeatureController } from '../../base/features.js';
 import { watchLocale } from '../../base/locale-watch.js';
 import type { KanbanHost } from './kanban-host.js';
+import type { KanbanColumnError } from './kanban-types.js';
+import { handleRetry, handleColumnErrors } from './board-errors.js';
+import { emitRangeChanges, setMeasures } from './board-ranges.js';
 import { getBoardUi } from './board-state.js';
 import { getBoardText } from './kanban-text.js';
-import { VIRTUAL_THRESHOLD } from './board-window.js';
 
 const DEFAULT_LABEL = 'Kanban board';
 
@@ -35,25 +37,13 @@ function handleBoardClick(host: KanbanHost, event: Event): void {
   const button = (event.target as HTMLElement).closest<HTMLElement>(
     '[data-action]',
   );
-  if (button?.dataset['action'] === 'retry') host.emit('retry', {});
+  if (button?.dataset['action'] === 'retry')
+    handleRetry(host, button.dataset['columnId']);
   if (button?.dataset['action'] !== 'toggle-lane') return;
   const { collapsedLanes } = getBoardUi(host);
   const id = button.dataset['laneId']!;
   if (!collapsedLanes.delete(id)) collapsedLanes.add(id);
   host.requestUpdate();
-}
-
-/** Stores the height of the mounted cards of long columns for the next window. */
-function measureCardHeights(host: KanbanHost): void {
-  if (host.cards.length <= VIRTUAL_THRESHOLD) return;
-  const ui = getBoardUi(host);
-  const cards = host.renderRoot.querySelectorAll<HTMLElement>(
-    '[data-virtual] > [data-card-id]',
-  );
-  for (const card of cards) {
-    const height = card.offsetHeight;
-    if (height) ui.heights.set(card.dataset['cardId']!, height + 8);
-  }
 }
 
 /** Stores whether the board scrolls, so it can take a tab stop. */
@@ -77,7 +67,9 @@ function updateBoardLabel(host: KanbanHost): void {
 function emitLanesBuilt(host: KanbanHost, previous: string): string {
   if (!host.swimlaneField) return '';
   const laneKeys = Array.from(
-    host.renderRoot.querySelectorAll<HTMLElement>('[data-action="toggle-lane"]'),
+    host.renderRoot.querySelectorAll<HTMLElement>(
+      '[data-action="toggle-lane"]',
+    ),
     (button) => button.dataset['laneId']!,
   );
   if (!laneKeys.length) return previous;
@@ -121,6 +113,8 @@ export function createBoardController(host: KanbanHost): WarFeatureController {
   let unwatch: (() => void) | undefined;
   let hasWarned = false;
   let laneSignature = '';
+  const reported = new WeakSet<KanbanColumnError>();
+  const ranges = new Map<string, string>();
   return {
     hostConnected() {
       host.renderRoot.addEventListener('keydown', onKeydown);
@@ -137,7 +131,10 @@ export function createBoardController(host: KanbanHost): WarFeatureController {
     },
     updated() {
       laneSignature = emitLanesBuilt(host, laneSignature);
-      measureCardHeights(host);
+      // A new size changes which cards the next window must mount.
+      if (setMeasures(host)) queueMicrotask(() => host.requestUpdate());
+      emitRangeChanges(host, ranges);
+      handleColumnErrors(host, reported);
       updateBoardLabel(host);
       updateScrollability(host);
       watcher.observe();

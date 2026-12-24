@@ -13,10 +13,15 @@ export const cardStyles = css`
     overflow-y: auto;
     list-style: none;
   }
-  .war-kanban-cards[data-virtual] {
-    gap: 0;
+  .war-kanban-cards[data-long] {
     max-block-size: var(--war-kanban-column-max-block-size, 32rem);
     overflow-anchor: none;
+  }
+  .war-kanban-cards[data-virtual] {
+    gap: 0;
+  }
+  .war-kanban-cards[data-virtual] > .war-kanban-card:last-child {
+    margin-block-end: 0;
   }
   .war-kanban-cards[data-virtual] > .war-kanban-card {
     margin-block-end: 0.5rem;
@@ -109,6 +114,16 @@ export const cardStyles = css`
     border-radius: 0.25rem;
     background: color-mix(in srgb, var(--war-color-on-surface) 9%, transparent);
     font-size: 0.75rem;
+  }
+  .war-kanban-label[data-variant='outline'] {
+    border: 1px solid var(--war-color-outline, currentColor);
+    background: transparent;
+  }
+  .war-kanban-tag-text {
+    max-inline-size: 12rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .war-kanban-label i {
     inline-size: 0.5rem;

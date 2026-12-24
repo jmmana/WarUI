@@ -48,9 +48,11 @@ export function applyEntries<T extends Identified>(
   const slots = entries
     .flatMap((entry) => entry[side] ?? [])
     .sort((a, b) => a.index - b.index);
-  for (const { item, prevId } of slots) {
+  for (const { item, prevId, index } of slots) {
     const previous = next.findIndex((other) => other.id === prevId);
-    const at = prevId === null ? 0 : previous < 0 ? next.length : previous + 1;
+    // When the neighbour is gone, the old position is the best anchor left.
+    const fallback = Math.min(index, next.length);
+    const at = prevId === null ? 0 : previous < 0 ? fallback : previous + 1;
     next.splice(at, 0, item);
   }
   return next;

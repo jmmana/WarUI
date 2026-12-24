@@ -23,4 +23,10 @@ export {
   type KanbanSwimlane,
   type KanbanWidthMode,
   type KanbanWipMode,
+  type KanbanColumnError,
+  type KanbanLabelDefinition,
+  type KanbanTagTemplate,
+  type KanbanTagVariant,
+  type KanbanToggleModifier,
+  type KanbanVirtualization,
 } from './war-kanban.js';

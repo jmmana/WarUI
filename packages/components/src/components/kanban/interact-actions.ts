@@ -1,3 +1,4 @@
+import { isApplePlatform } from '../../controllers/platform.js';
 import type { KanbanHost } from './kanban-host.js';
 import { createBoardModel } from './board-model.js';
 import { getBoardUi } from './board-state.js';
@@ -106,8 +107,30 @@ export function handleClick(host: KanbanHost, event: MouseEvent): void {
     return;
   }
   if (!card || target.closest('input, button, a, select, textarea')) return;
-  if (event.ctrlKey || event.metaKey || event.shiftKey)
+  handleCardClick(host, cardId, event);
+}
+
+/** Selects the clicked card, or opens it, following the toggle modifier. */
+function handleCardClick(
+  host: KanbanHost,
+  cardId: string,
+  event: MouseEvent,
+): void {
+  const modifier = host.toggleModifier ?? 'auto';
+  const isApple = isApplePlatform(navigator.platform || navigator.userAgent);
+  // Ctrl+click on macOS asks for the context menu.
+  if (isApple && event.ctrlKey && modifier === 'auto') return;
+  const isToggle =
+    modifier === 'auto'
+      ? event.metaKey || (!isApple && event.ctrlKey)
+      : modifier !== 'none' && event[`${modifier}Key`];
+  if (isToggle || event.shiftKey)
     return toggleSelection(host, cardId, event.shiftKey);
+  if (host.selectionMode === 'multiple') {
+    if (modifier === 'none') return toggleSelection(host, cardId);
+    getSession(host).anchorId = cardId;
+    setSelection(host, [cardId]);
+  }
   getBoardUi(host).activeId = cardId;
   openCard(host, cardId);
 }
@@ -148,7 +171,8 @@ export function handleFocusOut(host: KanbanHost, event: FocusEvent): void {
   if (target.isConnected && getSession(host).lifted)
     // Leaving the board cancels a keyboard move.
     queueMicrotask(() => {
-      if (!(host.renderRoot as ShadowRoot).activeElement) handleLiftEnd(host, false, false);
+      if (!(host.renderRoot as ShadowRoot).activeElement)
+        handleLiftEnd(host, false, false);
     });
   if (target.matches('[data-editor]') && target.isConnected)
     closeEditor(host, target, true);

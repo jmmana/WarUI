@@ -5,10 +5,10 @@ import type { KanbanCard } from './kanban-types.js';
 import {
   getCardAssignees,
   getCardDueDate,
-  getCardLabels,
   getCardProgress,
 } from './board-fields.js';
 import { getBoardUi } from './board-state.js';
+import { renderTags } from './board-tags.js';
 import { getBoardLocale, type KanbanText } from './kanban-text.js';
 
 export interface CardContext {
@@ -23,20 +23,6 @@ function loadAvatar(): void {
   if (isAvatarRequested) return;
   isAvatarRequested = true;
   void import('../avatar/war-avatar.js');
-}
-
-/** Renders the label chips of a card. */
-function renderLabels(card: KanbanCard): TemplateResult | typeof nothing {
-  const labels = getCardLabels(card);
-  if (!labels.length) return nothing;
-  return html`<span class="war-kanban-labels"
-    >${labels.map(
-      (label) =>
-        html`<span class="war-kanban-label"
-          >${label.color ? html`<i style=${styleMap({ background: label.color })}></i>` : nothing}${label.text}</span
-        >`,
-    )}</span
-  >`;
 }
 
 /** Renders the due date of a card, marked when it has passed. */
@@ -138,7 +124,7 @@ function renderCardBody(context: CardContext, card: KanbanCard): unknown {
   if (editing?.kind === 'card' && editing.id === card.id)
     return renderTitleInput(card.title, text('kanbanCardTitle'));
   if (host.cardTemplate) return host.cardTemplate(card);
-  const labels = renderLabels(card);
+  const labels = renderTags(host, text, card);
   const details = renderDetails(context, card);
   if (labels === nothing && details === nothing) return card.title;
   return html`${labels}<span class="war-kanban-title">${card.title}</span
@@ -169,6 +155,7 @@ export function renderCard(
     ?data-selected=${selected}
     ?data-dragged=${ui.dragIds.includes(card.id)}
     ?data-pending=${ui.pending.has(card.id)}
+    aria-busy=${ui.pending.has(card.id) ? 'true' : nothing}
   >
     ${selectable ? html`<input type="checkbox" class="war-kanban-check" tabindex="-1" data-action="select-card" .checked=${selected} aria-label=${text('kanbanSelectCard', { title: card.title })} />` : nothing}${renderCardBody(context, card)}${renderCardActions(context, card)}
   </li>`;

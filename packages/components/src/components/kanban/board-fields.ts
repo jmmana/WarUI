@@ -13,15 +13,23 @@ export function getStringField(
   return typeof value === 'string' ? value : undefined;
 }
 
-/** Returns the labels of a card, ignoring entries with no text. */
-export function getCardLabels(card: KanbanCard): KanbanLabel[] {
-  const labels = card['labels'];
-  if (!Array.isArray(labels)) return [];
-  return labels.flatMap((label: unknown) => {
-    if (typeof label === 'string') return label ? [{ text: label }] : [];
-    const entry = label as KanbanLabel | null;
-    return typeof entry?.text === 'string' ? [entry] : [];
-  });
+/** Returns the tags of a card, skipping empty and repeated ones. */
+export function getCardLabels(
+  card: KanbanCard,
+  field = 'labels',
+): KanbanLabel[] {
+  const raw = Object.hasOwn(card, field) ? card[field] : undefined;
+  if (!Array.isArray(raw)) return [];
+  const tags = new Map<string, KanbanLabel>();
+  for (const value of raw as unknown[]) {
+    const entry =
+      typeof value === 'string'
+        ? { text: value }
+        : (value as KanbanLabel | null);
+    if (typeof entry?.text !== 'string' || !entry.text) continue;
+    if (!tags.has(entry.text)) tags.set(entry.text, entry);
+  }
+  return [...tags.values()];
 }
 
 /** Returns the assignees of a card, ignoring entries with no name. */

@@ -151,6 +151,17 @@ const layoutStyles = css`
     padding: 1rem;
     text-align: center;
   }
+  .war-kanban-column-error {
+    display: grid;
+    justify-items: start;
+    gap: 0.25rem;
+    padding: 0.5rem;
+    color: var(--war-color-danger);
+    font-size: 0.875rem;
+  }
+  .war-kanban-column-error p {
+    margin: 0;
+  }
   .war-kanban-state p {
     margin: 0;
   }

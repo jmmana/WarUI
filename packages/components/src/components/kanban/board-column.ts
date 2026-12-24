@@ -1,5 +1,4 @@
 import { html, nothing, type TemplateResult } from 'lit';
-import { repeat } from 'lit/directives/repeat.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import type {
   KanbanColumn,
@@ -7,14 +6,11 @@ import type {
   KanbanColumnTemplate,
 } from './kanban-types.js';
 import { getPositiveNumber } from './kanban-layout.js';
-import {
-  renderCard,
-  renderTitleInput,
-  type CardContext,
-} from './board-card.js';
-import { getCellKey, type BoardModel } from './board-model.js';
+import { renderTitleInput, type CardContext } from './board-card.js';
+import { renderCell } from './board-cell.js';
+import { renderColumnError } from './board-errors.js';
+import type { BoardModel } from './board-model.js';
 import { getBoardUi } from './board-state.js';
-import { getCardWindow } from './board-window.js';
 
 export interface ColumnContext extends CardContext {
   readonly model: BoardModel;
@@ -160,51 +156,6 @@ function renderColumnHeader(
   </header>`;
 }
 
-/** Renders the cards of one cell, mounting only those near the view when it is long. */
-export function renderCell(
-  context: ColumnContext,
-  column: KanbanColumn,
-  laneId: string | undefined,
-): TemplateResult {
-  const { host, text, model } = context;
-  const ui = getBoardUi(host);
-  const key = getCellKey(column.id, laneId ?? '');
-  const cards = model.cells.get(key) ?? [];
-  const range = getCardWindow(ui, key, cards);
-  const start = range?.start ?? 0;
-  const visible = range ? cards.slice(range.start, range.end) : cards;
-  const target =
-    ui.target?.columnId === column.id &&
-    (ui.target.laneId ?? '') === (laneId ?? '')
-      ? ui.target
-      : undefined;
-  const marker = html`<li
-    class="war-kanban-drop"
-    part="drop-indicator"
-    role="presentation"
-  ></li>`;
-  return html`<ul
-    class="war-kanban-cards"
-    data-cell=${key}
-    data-column=${column.id}
-    data-lane=${laneId ?? nothing}
-    ?data-virtual=${Boolean(range)}
-    ?data-over=${Boolean(target)}
-    ?data-blocked=${Boolean(target?.isBlocked)}
-  >
-    ${range ? html`<li class="war-kanban-space" role="presentation" style=${styleMap({ blockSize: `${range.before}px` })}></li>` : nothing}
-    ${repeat(
-      visible,
-      (card) => card.id,
-      (card, index) =>
-        html`${target?.beforeId === card.id ? marker : nothing}${renderCard(context, card, start + index, cards.length)}`,
-    )}
-    ${target && target.beforeId === null ? marker : nothing}
-    ${range ? html`<li class="war-kanban-space" role="presentation" style=${styleMap({ blockSize: `${range.after}px` })}></li>` : nothing}
-    ${!cards.length && !target && (host.reorderable || host.editable || model.isFiltered) ? html`<li class="war-kanban-none" role="presentation">${text(model.isFiltered ? 'kanbanNoMatches' : 'kanbanNoCards')}</li>` : nothing}
-  </ul>`;
-}
-
 /** Renders the quick-add control at the end of a column. */
 function renderAddCard(
   { host, text }: ColumnContext,
@@ -271,7 +222,7 @@ export function renderColumn(
         >${column.title}${getColumnName(context, column)}</span
       >
       ${lane?.index ? nothing : renderColumnHeader(context, column, header, collapsed)}
-      ${collapsed ? nothing : html`${renderCell(context, column, lane?.id)}${renderAddCard(context, column, lane?.id)}`}
+      ${collapsed ? nothing : html`${renderCell(context, column, lane?.id)}${lane?.index ? nothing : renderColumnError(context, column)}${renderAddCard(context, column, lane?.id)}`}
       ${footer === null || collapsed ? nothing : html`<footer class="war-kanban-column-footer" part="column-footer">${footer}</footer>`}
     </section>
   `;

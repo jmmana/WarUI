@@ -4,10 +4,10 @@ import {
 } from '@warlockcode/warui-core/diagram/history';
 import type { KanbanHost } from './kanban-host.js';
 import type { KanbanCard, KanbanColumn } from './kanban-types.js';
-import { getBoardUi } from './board-state.js';
 import { getBoardText } from './kanban-text.js';
 import { setAnnouncement, getSession } from './interact-session.js';
 import { applyEntries, type Entry } from './interact-changes.js';
+import { handleAppAnswer } from './interact-settle.js';
 
 export interface Change {
   readonly cards?: readonly Entry<KanbanCard>[];
@@ -55,31 +55,6 @@ export function emitRejection(
   setAnnouncement(host, message);
   host.emit('change-rejected', { reason, ...detail });
   return false;
-}
-
-/** Keeps the changed cards marked until the app answers, and runs `revert` when it says no. */
-function handleAppAnswer(
-  host: KanbanHost,
-  change: Change,
-  waits: readonly PromiseLike<unknown>[],
-  revert: () => void,
-): void {
-  if (!waits.length) return;
-  const { pending } = getBoardUi(host);
-  const ids = change.cards?.map((entry) => entry.id) ?? [];
-  ids.forEach((id) => pending.add(id));
-  const settle = (rejected: boolean): void => {
-    ids.forEach((id) => pending.delete(id));
-    if (rejected) {
-      revert();
-      emitRejection(host, 'rejected', getBoardText(host)('kanbanRejected'));
-    }
-    host.requestUpdate();
-  };
-  void Promise.all(waits).then(
-    (results) => settle(results.includes(false)),
-    () => settle(true),
-  );
 }
 
 /** Builds the history of a board; undo and redo announce themselves to the app first. */

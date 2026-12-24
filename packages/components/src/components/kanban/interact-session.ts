@@ -5,6 +5,8 @@ import type { KanbanHost } from './kanban-host.js';
 /** What the interaction feature keeps for one board. */
 export interface Session {
   readonly live: LiveRegionController;
+  /** Interrupts, for a change that failed. */
+  readonly alert: LiveRegionController;
   history: DiagramHistory | undefined;
   /** Start of a shift range selection. */
   anchorId: string | undefined;
@@ -18,9 +20,11 @@ const sessions = new WeakMap<KanbanHost, Session>();
 export function createSession(
   host: KanbanHost,
   live: LiveRegionController,
+  alert: LiveRegionController,
 ): void {
   sessions.set(host, {
     live,
+    alert,
     history: undefined,
     anchorId: undefined,
     lifted: false,
