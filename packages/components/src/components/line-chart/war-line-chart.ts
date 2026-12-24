@@ -44,6 +44,7 @@ registerMessages('line-chart', 'en', lineChartEnglish);
  * @fires war-curve-change - Detail has `seriesId`, `from` and `to`.
  * @fires war-viewport-change - The window of the x axis moved; detail has `source`, `x`, `min`, `max`, `viewport` and `previous`.
  * @fires war-zoom-reset - A reset restored the window.
+ * @fires war-zoom-limit - A zoom arrived at a range limit; detail has `limit`, `min` or `max`.
  * @csspart svg - The drawing.
  * @csspart line - Each series line.
  * @csspart axis - The axis labels.

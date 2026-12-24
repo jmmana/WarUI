@@ -191,6 +191,7 @@ export const WarLineChart = defineComponent({
     'viewport-change': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     'zoom-reset': (event: CustomEvent<unknown>) => event instanceof CustomEvent,
+    'zoom-limit': (event: CustomEvent<unknown>) => event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -289,6 +290,9 @@ export const WarLineChart = defineComponent({
           },
           'on:war-zoom-reset': (event: CustomEvent<unknown>) => {
             emit('zoom-reset', event);
+          },
+          'on:war-zoom-limit': (event: CustomEvent<unknown>) => {
+            emit('zoom-limit', event);
           },
         },
         [...(slots.default?.() ?? [])],

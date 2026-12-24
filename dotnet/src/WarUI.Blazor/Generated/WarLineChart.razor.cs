@@ -69,6 +69,7 @@ public partial class WarLineChart : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnCurveChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnViewportChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnZoomReset { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnZoomLimit { get; set; }
 
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -107,6 +108,7 @@ public partial class WarLineChart : IAsyncDisposable
                 ["war-curve-change"] = nameof(ReceiveOnCurveChange),
                 ["war-viewport-change"] = nameof(ReceiveOnViewportChange),
                 ["war-zoom-reset"] = nameof(ReceiveOnZoomReset),
+                ["war-zoom-limit"] = nameof(ReceiveOnZoomLimit),
             });
         }
 
@@ -241,6 +243,12 @@ public partial class WarLineChart : IAsyncDisposable
     public async Task ReceiveOnZoomReset(JsonElement detail)
     {
         await OnZoomReset.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnZoomLimit(JsonElement detail)
+    {
+        await OnZoomLimit.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

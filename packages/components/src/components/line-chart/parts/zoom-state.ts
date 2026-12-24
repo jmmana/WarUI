@@ -25,6 +25,11 @@ export interface ZoomState {
   button?: HTMLButtonElement;
   live?: HTMLElement;
   timer?: ReturnType<typeof setTimeout>;
+  /** The limit the last change arrived at, still to be said. */
+  limit?: 'min' | 'max' | undefined;
+  /** When a held key last acted. */
+  keyedAt?: number;
+  help?: HTMLElement;
 }
 
 const states = new WeakMap<LineChartHost, ZoomState>();

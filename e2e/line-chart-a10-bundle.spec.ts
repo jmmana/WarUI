@@ -155,6 +155,40 @@ for (const [bundler, load] of BUNDLERS) {
       await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
     });
 
+    test('LINE-A10-F07/F08 zooms and pans with real keys up to a limit', async ({
+      page,
+    }) => {
+      const errors = await openLineChart(page, files);
+      await mount(page, {
+        data,
+        zoom: { minRange: 16 },
+        viewport: { x: [39.5, 59.5] },
+      });
+      const plot = page.locator('war-line-chart svg[part="svg"]');
+      // The keys work once the zoom code has arrived and described them.
+      await expect(plot).toHaveAttribute('role', 'application');
+      await plot.focus();
+      const span = () =>
+        page.evaluate(() => {
+          const [from, to] = document.querySelector('war-line-chart')!.viewport!
+            .x as [number, number];
+          const round = (value: number) => Math.round(value * 1e6) / 1e6;
+          return [round(from), round(to - from)];
+        });
+      await page.keyboard.press('Shift+ArrowRight');
+      expect(await span()).toEqual([41.5, 20]);
+      await page.keyboard.press('+');
+      await page.keyboard.press('+');
+      expect((await span())[1]).toBe(16);
+      await expect(page.locator('war-line-chart .zoom-live')).toContainText(
+        'Maximum zoom reached',
+      );
+      await page.keyboard.press('0');
+      await expect.poll(span).toEqual([39.5, 20]);
+      expect(await page.evaluate(() => scrollY)).toBe(0);
+      expect(errors).toEqual([]);
+    });
+
     test('LINE-A10-F01 cuts canvas lines at the sides of the plot', async ({
       page,
     }) => {

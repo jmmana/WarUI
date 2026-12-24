@@ -6,7 +6,8 @@ import { lineParts } from '../line-chart-parts.js';
 import type { LineScene } from '../line-chart-scene.js';
 import { setZoomMessages } from '../line-chart-zoom-messages.js';
 import { createCategoryScale } from './zoom-axis.js';
-import { applyControls, applyReset } from './zoom-controls.js';
+import { applyReset } from './zoom-apply.js';
+import { applyControls } from './zoom-controls.js';
 import {
   applySpan,
   getSpan,
