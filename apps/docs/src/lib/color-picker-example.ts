@@ -77,6 +77,7 @@ export function colorpickerExample(demo: ColorPickerDemo): Example {
       },
     },
     (frame) => source(frame, markup(defaults), attributes(defaults)),
+    (frame, values) => source(frame, markup(values), attributes(values)),
   );
 }
 

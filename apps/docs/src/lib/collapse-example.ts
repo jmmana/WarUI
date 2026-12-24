@@ -79,6 +79,16 @@ export function collapseStyleExample(
         : [[name, typeof value === 'boolean' ? true : String(value)] as const],
     ),
   ];
+  const getSource = (frame: Framework, values: typeof defaults) => {
+      const panelSource = source(
+        frame,
+        content?.(values) ?? markup,
+        props(values),
+      );
+      return styleText
+        ? `<style>${styleText(values)}</style>\n<div ${frame === 'react' ? 'className' : 'class'}="${demo.featureId.toLowerCase()}">\n  ${panelSource}\n</div>`
+        : panelSource;
+    };
   return example(
     {
       ...demo,
@@ -102,15 +112,7 @@ export function collapseStyleExample(
         target.append(wrapper);
       },
     },
-    (frame) => {
-      const panelSource = source(
-        frame,
-        content?.(defaults) ?? markup,
-        props(defaults),
-      );
-      return styleText
-        ? `<style>${styleText(defaults)}</style>\n<div ${frame === 'react' ? 'className' : 'class'}="${demo.featureId.toLowerCase()}">\n  ${panelSource}\n</div>`
-        : panelSource;
-    },
+    (frame) => getSource(frame, defaults),
+    getSource,
   );
 }

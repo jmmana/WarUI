@@ -252,7 +252,7 @@ const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : u
         </div>
         {sources.map(([key], position) => (
           <div role="tabpanel" id={`panel-${key}`} aria-labelledby={`tab-${key}`} tabindex="0" hidden={position !== 0}>
-            <pre class="code" tabindex="0"><code>{example.sources[key]}</code></pre>
+            <pre class="code" tabindex="0" data-live={example.sourcesFor ? key : undefined}><code>{example.sources[key]}</code></pre>
           </div>
         ))}
         <div class="copy-row">
@@ -347,6 +347,14 @@ const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : u
   if (demo && !demo.getClientRects().length) await new Promise<void>((resolve) => document.addEventListener('war:demo-visible', () => resolve(), { once: true }));
   const example = loader ? (await loader()).default : undefined;
   if (demo && form && example) {
+    // Source that follows the controls; unchanged blocks keep their highlighting.
+    const showSources = (sources?: Readonly<Record<string, string>>): void => {
+      for (const block of document.querySelectorAll<HTMLElement>('[data-live]')) {
+        const code = block.querySelector('code');
+        const text = sources?.[block.dataset.live ?? ''];
+        if (code && text !== undefined && code.textContent !== text) code.textContent = text;
+      }
+    };
     const update = async (reset = false) => {
       const data = new FormData(form);
       const values = Object.fromEntries(example.controls.map((control) => {
@@ -357,6 +365,7 @@ const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : u
         const number = Number(text);
         return [control.name, control.type === 'number' ? (Number.isFinite(number) ? number : control.default) : text];
       }));
+      showSources(example.sourcesFor?.(values));
       const next = document.createElement('div');
       demo.replaceChildren(next);
       try { await example.render(next, values); }

@@ -1,6 +1,7 @@
 import type { Control, Example, Framework } from './examples.js';
 
 export type Attribute = readonly [string, string | true];
+type Values = Readonly<Record<string, string | boolean | number>>;
 
 export interface ElementExampleConfig {
   /** Custom element tag, for example `war-button`. */
@@ -61,18 +62,24 @@ export function defineElementExample({ tag, names }: ElementExampleConfig) {
   function example(
     demo: Omit<Example, 'element' | 'status' | 'sources'>,
     sourceOf: (frame: Framework) => string,
+    live?: (frame: Framework, values: Values) => string,
   ): Example {
+    const toSources = (of: (frame: Framework) => string) => ({
+      html: of('html'),
+      react: of('react'),
+      angular: of('angular'),
+      vue: of('vue'),
+      blazor: of('blazor'),
+    });
     return {
       ...demo,
       element: tag,
       status: 'stable',
-      sources: {
-        html: sourceOf('html'),
-        react: sourceOf('react'),
-        angular: sourceOf('angular'),
-        vue: sourceOf('vue'),
-        blazor: sourceOf('blazor'),
-      },
+      sources: toSources(sourceOf),
+      ...(live && {
+        sourcesFor: (values: Values) =>
+          toSources((frame) => live(frame, values)),
+      }),
       async render(target, values) {
         await import('@warlockcode/warui');
         await demo.render(target, values);
