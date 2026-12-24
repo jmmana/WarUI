@@ -94,9 +94,7 @@ function setEntries(form: FormController, errors: WarFormErrors): void {
       notes.get(path, 'warning').map((note) => note.message),
     ]),
   );
-  const summary = form.host.renderRoot.querySelector('.summary');
-  const active = getActiveElement(form.host.ownerDocument);
-  const hadFocus = !!active && summary?.contains(active);
+  const hadFocus = isSummaryFocused(form.host);
   entries.set(form.host, {
     ...getListed(form, errors),
     warnings: getEntries(form, warnings),
@@ -121,6 +119,16 @@ function getListed(
       (entry, at) => list.findIndex((one) => one.path === entry.path) === at,
     ),
   };
+}
+
+/** Whether the focus is in the summary of the form or in the page's own. */
+function isSummaryFocused(host: WarForm): boolean {
+  const active = getActiveElement(host.ownerDocument);
+  if (!active) return false;
+  const own = getOwnSummary(host)?.renderRoot;
+  return [host.renderRoot, own].some(
+    (root) => root?.querySelector('.summary')?.contains(active) ?? false,
+  );
 }
 
 /** The summary is leaving with the focus in it: the first field takes it. */
@@ -237,7 +245,12 @@ WarFormErrorSummary.draw = (host, hasWarnings) => {
     renderSummary(
       state.list,
       state.warnings,
-      { includeWarnings: hasWarnings },
+      // The options of the form, in the place the page chose.
+      {
+        ...(typeof host.errorSummary === 'object' && host.errorSummary),
+        enabled: true,
+        includeWarnings: hasWarnings,
+      },
       state.form.text,
     )
   );

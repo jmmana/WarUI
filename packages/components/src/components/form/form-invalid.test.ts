@@ -99,6 +99,43 @@ describe('FORM-A05-F10 focus after a stopped submit', () => {
   });
 });
 
+describe('FORM-A05 gaps', () => {
+  it('passes over a field that is not drawn', async () => {
+    const form = await mount();
+    input('name').style.display = 'none';
+    await submit(form);
+    expect(document.activeElement).toBe(input('mail'));
+  });
+
+  it("titles the page's own summary too", async () => {
+    const form = await createMounted(
+      { fields, errorSummary: { title: '{count} to fix' } },
+      `${MARKUP}<war-form-error-summary></war-form-error-summary>`,
+    );
+    await submit(form);
+    const own = form.querySelector('war-form-error-summary')!;
+    const title = own.shadowRoot!.querySelector('h2')!.textContent.trim();
+    expect(title).toBe('2 to fix');
+  });
+
+  it('keeps the source of a server message', async () => {
+    const form = await mount();
+    await form.setExternalErrors({ name: 'Taken' });
+    expect(form.getFieldState('name').errors[0]!.key).toBe('external');
+  });
+
+  it('does not read the errors again for a new language', async () => {
+    const form = await mount({ liveAnnouncements: { debounceMs: 0 } });
+    await submit(form);
+    const polite = document.querySelector('[data-war-live-region="polite"]')!;
+    const loud = document.querySelector('[data-war-live-region="assertive"]')!;
+    const heard = [polite.textContent, loud.textContent];
+    form.locale = 'es';
+    await sleep();
+    expect([polite.textContent, loud.textContent]).toEqual(heard);
+  });
+});
+
 describe('FORM-A05-F11 what is read', () => {
   const region = (kind: string) =>
     document.querySelector(`[data-war-live-region="${kind}"]`)!;

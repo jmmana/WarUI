@@ -12,6 +12,7 @@ import type {
 } from './form-option-types.js';
 import { getFormPathValue } from './form-path.js';
 import type { WarFormResult } from './form-rule-types.js';
+import { getResultKey } from './form-results.js';
 import { resolveIssuePath } from './form-server-errors.js';
 
 type Messages = Record<string, WarFormResult[]>;
@@ -76,8 +77,11 @@ export function parseExternalErrors(
         getFormPathValue(form.values.current, path),
       );
     const list = found[path] ?? [];
-    if (!isOld && !list.some((other) => other.message === result.message))
-      found[path] = [...list, result];
+    if (isOld || list.some((other) => other.message === result.message))
+      continue;
+    found[path] = [...list, result];
+    // So `getFieldState()` gives the key back, not `custom`.
+    form.checks.results.set(getResultKey(path, result.message), result);
   }
   return found;
 }

@@ -4,6 +4,8 @@
  * Each one is remembered, so a new locale writes it again without a check.
  */
 import { formatParams, isMessage, renderTemplate } from './form-template.js';
+
+export { formatParams } from './form-template.js';
 import type { WarForm } from './war-form.js';
 import { devWarn } from '../../base/dev-warn.js';
 import type { FormText, WarFormMessages } from './form-field-rules.js';

@@ -76,7 +76,7 @@ function setScroll(form: FormController, element: HTMLElement): void {
   if (scrollBehavior === 'none') return;
   const view = element.ownerDocument.defaultView;
   const isCalm = view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const behavior = isCalm && scrollBehavior ? 'instant' : scrollBehavior;
+  const behavior = isCalm ? 'instant' : scrollBehavior;
   if (scrollOffset !== undefined)
     element.style.scrollMarginBlockStart = `${scrollOffset}px`;
   element.scrollIntoView?.({
@@ -93,6 +93,18 @@ function isWithin(host: Node, node: Node | null): boolean {
   return false;
 }
 
+/** False for what is disabled, inert or not drawn. */
+function isReachable(element: Element): boolean {
+  if (element.matches(':disabled, [inert] *')) return false;
+  const view = element.ownerDocument.defaultView;
+  for (let at: Element | null = element; at; at = at.parentElement) {
+    if (at.hasAttribute('hidden')) return false;
+    const style = view?.getComputedStyle(at);
+    if (style?.display === 'none') return false;
+  }
+  return true;
+}
+
 /** The first invalid path, by the page's order or by the order of registration. */
 export function getFirstInvalid(
   form: FormController,
@@ -101,7 +113,7 @@ export function getFirstInvalid(
   const found = paths.filter((path) => {
     const element = getFocusElement(form, path);
     // What cannot take the focus gives way to the next.
-    return element && !element.matches(':disabled, [hidden] *, [inert] *');
+    return element && isReachable(element);
   });
   if (form.host.focusOrder === 'registration') {
     const order = [...form.values.defaults.keys()];
