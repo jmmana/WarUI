@@ -34,7 +34,7 @@ export function createExportWorker(
 ): Worker {
   return (
     o.exportWorkerFactory?.() ??
-    new W!(new URL('../tree-io-worker.js', import.meta.url), {
+    new W!(new URL('../../tree-io-worker.js', import.meta.url), {
       type: 'module',
     })
   );
