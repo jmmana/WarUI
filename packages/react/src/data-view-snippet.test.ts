@@ -3,22 +3,25 @@
  * run, draws a list with the options it stands for.
  */
 import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { act, createElement, type FunctionComponent } from 'react';
-import * as jsxRuntime from 'react/jsx-runtime';
 import * as react from 'react';
 import { createRoot } from 'react-dom/client';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
+import type { WarDataView as ListElement } from '@warlockcode/warui';
 import '@warlockcode/warui/components/data-view/war-data-view';
 import { WarDataView } from './generated/WarDataView.js';
 
-const SNIPPETS = new URL('../../../apps/docs/src/lib/data-view-snippets/', import.meta.url);
+// Paths as strings: in happy-dom the global URL is not the one Node's file functions take.
+const HERE = dirname(fileURLToPath(import.meta.url));
+const SNIPPETS = join(HERE, '../../../apps/docs/src/lib/data-view-snippets');
 
 /** Type errors of a source, read as if it were a file of this package. */
 function getTypeErrors(name: string, code: string): string[] {
-  const path = fileURLToPath(new URL(name, import.meta.url));
-  const source = (part: string) => fileURLToPath(new URL(part, import.meta.url));
+  const path = join(HERE, name);
+  const source = (part: string) => join(HERE, part);
   const options: ts.CompilerOptions = {
     strict: true,
     noEmit: true,
@@ -45,6 +48,11 @@ function getTypeErrors(name: string, code: string): string[] {
     .map((found) => ts.flattenDiagnosticMessageText(found.messageText, ' '));
 }
 
+/** The automatic JSX runtime over `createElement`: the test aliases `react` to one file. */
+const toElement = (type: never, props: Record<string, unknown>, key?: string) =>
+  createElement(type, key === undefined ? props : { ...props, key });
+const jsxRuntime = { jsx: toElement, jsxs: toElement, Fragment: react.Fragment };
+
 /** Runs a source as CommonJS, its imports answered by `modules`. */
 function run(code: string, modules: Record<string, unknown>): Record<string, unknown> {
   const { outputText } = ts.transpileModule(code, {
@@ -68,7 +76,7 @@ function run(code: string, modules: Record<string, unknown>): Record<string, unk
 async function expectOptions(): Promise<void> {
   await vi.waitFor(
     () => {
-      const list = document.querySelector('war-data-view')!;
+      const list = document.querySelector('war-data-view') as unknown as ListElement;
       expect(list.data).toHaveLength(10);
       expect(list.layout).toBe('table');
       expect(list.density).toBe('compact');
@@ -81,7 +89,7 @@ async function expectOptions(): Promise<void> {
 }
 
 describe('data-view React source', () => {
-  const code = readFileSync(new URL('Example.tsx', SNIPPETS), 'utf8');
+  const code = readFileSync(join(SNIPPETS, 'Example.tsx'), 'utf8');
 
   it('type checks', () => {
     expect(getTypeErrors('./__data-view-snippet__.tsx', code)).toEqual([]);

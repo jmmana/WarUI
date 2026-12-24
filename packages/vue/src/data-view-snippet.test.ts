@@ -3,20 +3,24 @@
  * compiler, type checks and, when run, draws a list with the options it stands for.
  */
 import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
+import type { WarDataView as ListElement } from '@warlockcode/warui';
 import * as vue from 'vue';
 import { compileScript, parse } from 'vue/compiler-sfc';
 import '@warlockcode/warui/components/data-view/war-data-view';
 import { WarDataView } from './generated/WarDataView.js';
 
-const SNIPPETS = new URL('../../../apps/docs/src/lib/data-view-snippets/', import.meta.url);
+// Paths as strings: in happy-dom the global URL is not the one Node's file functions take.
+const HERE = dirname(fileURLToPath(import.meta.url));
+const SNIPPETS = join(HERE, '../../../apps/docs/src/lib/data-view-snippets');
 
 /** Type errors of a source, read as if it were a file of this package. */
 function getTypeErrors(name: string, code: string): string[] {
-  const path = fileURLToPath(new URL(name, import.meta.url));
-  const source = (part: string) => fileURLToPath(new URL(part, import.meta.url));
+  const path = join(HERE, name);
+  const source = (part: string) => join(HERE, part);
   const options: ts.CompilerOptions = {
     strict: true,
     noEmit: true,
@@ -66,7 +70,7 @@ function run(code: string, modules: Record<string, unknown>): Record<string, unk
 async function expectOptions(): Promise<void> {
   await vi.waitFor(
     () => {
-      const list = document.querySelector('war-data-view')!;
+      const list = document.querySelector('war-data-view') as unknown as ListElement;
       expect(list.data).toHaveLength(10);
       expect(list.layout).toBe('table');
       expect(list.density).toBe('compact');
@@ -79,7 +83,7 @@ async function expectOptions(): Promise<void> {
 }
 
 describe('data-view Vue source', () => {
-  const file = readFileSync(new URL('Example.vue', SNIPPETS), 'utf8');
+  const file = readFileSync(join(SNIPPETS, 'Example.vue'), 'utf8');
   const { descriptor, errors } = parse(file);
   const compiled = compileScript(descriptor, { id: 'data-view-example', inlineTemplate: true });
 

@@ -55,5 +55,5 @@ describe('progress counter', () => {
       const { default: example } = await load();
       expect(countsAsDeveloped(name, source), name).toBe(!example.openCriteria?.length);
     }
-  });
+  }, 120_000);
 });

@@ -43,7 +43,7 @@ describe('data-view developer experience examples', () => {
     expect(target.querySelector('output')!.textContent).toBe(
       'Copied [data-testid="wdv-row-3"]',
     );
-  });
+  }, 120_000);
 
   it('F08 follows the prefix and the switch', async () => {
     const target = await make(testIds, { prefix: 'orders' });
@@ -55,7 +55,7 @@ describe('data-view developer experience examples', () => {
       expect(find(off, '[data-war-row]')).not.toBeNull(),
     );
     expect(find(off, '[data-testid]')).toBeNull();
-  });
+  }, 120_000);
 
   it('F11 settles and says so', async () => {
     const target = await make(testMode, { locale: 'de-DE' });

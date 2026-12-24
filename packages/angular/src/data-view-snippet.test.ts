@@ -4,21 +4,25 @@
  */
 import '@angular/compiler';
 import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as core from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { BrowserTestingModule, platformBrowserTesting } from '@angular/platform-browser/testing';
 import ts from 'typescript';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import type { WarDataView as ListElement } from '@warlockcode/warui';
 import * as wrappers from '@warui/angular-test-entry';
 import '@warlockcode/warui/components/data-view/war-data-view';
 
-const SNIPPETS = new URL('../../../apps/docs/src/lib/data-view-snippets/', import.meta.url);
+// Paths as strings: in happy-dom the global URL is not the one Node's file functions take.
+const HERE = dirname(fileURLToPath(import.meta.url));
+const SNIPPETS = join(HERE, '../../../apps/docs/src/lib/data-view-snippets');
 
 /** Type errors of a source, read as if it were a file of this package. */
 function getTypeErrors(name: string, code: string): string[] {
-  const path = fileURLToPath(new URL(name, import.meta.url));
-  const source = (part: string) => fileURLToPath(new URL(part, import.meta.url));
+  const path = join(HERE, name);
+  const source = (part: string) => join(HERE, part);
   const options: ts.CompilerOptions = {
     strict: true,
     noEmit: true,
@@ -68,7 +72,7 @@ function run(code: string, modules: Record<string, unknown>): Record<string, unk
 async function expectOptions(): Promise<void> {
   await vi.waitFor(
     () => {
-      const list = document.querySelector('war-data-view')!;
+      const list = document.querySelector('war-data-view') as unknown as ListElement;
       expect(list.data).toHaveLength(10);
       expect(list.layout).toBe('table');
       expect(list.density).toBe('compact');
@@ -81,7 +85,7 @@ async function expectOptions(): Promise<void> {
 }
 
 describe('data-view Angular source', () => {
-  const code = readFileSync(new URL('example.component.ts', SNIPPETS), 'utf8');
+  const code = readFileSync(join(SNIPPETS, 'example.component.ts'), 'utf8');
 
   beforeAll(() => {
     TestBed.initTestEnvironment(BrowserTestingModule, platformBrowserTesting());
