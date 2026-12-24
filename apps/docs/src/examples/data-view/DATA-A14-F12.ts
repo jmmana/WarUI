@@ -6,14 +6,7 @@ export default dataviewExample({
   id: 'DATA-A14-F12',
   title: 'Unit test harness',
   expected:
-    'createDataViewHarness from @warlockcode/warui/testing runs the sample test against the live list; with a bug injected the test fails and names the harness query. Compatibility: Vitest with happy-dom, tested. Jest and jsdom, not tested.',
-  openCriteria: [
-    {
-      index: 1,
-      reason:
-        'Only Vitest with happy-dom is tested; Jest and jsdom are not tested.',
-    },
-  ],
+    'createDataViewHarness from @warlockcode/warui/testing runs the sample test against the live list; with a bug injected the test fails and names the harness query. Compatibility, each run by the tests of the repository: Vitest with happy-dom, Vitest with jsdom, and the node:test runner with happy-dom. Other runners are not supported yet.',
   controls: [
     choice('sample', 'Sample test', 'sorting', Object.keys(HARNESS_SAMPLES)),
     check('bug', 'Break the component (inject bug)'),

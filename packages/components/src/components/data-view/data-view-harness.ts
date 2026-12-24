@@ -4,7 +4,7 @@
  * until the list is settled. The application registers the component; the
  * harness takes an element that exists.
  *
- * Tested with Vitest and happy-dom.
+ * Compatibility: Vitest with happy-dom, Vitest with jsdom, node:test with happy-dom.
  */
 import { formatTestId } from './testids.js';
 import type { WarDataView } from './war-data-view.js';
