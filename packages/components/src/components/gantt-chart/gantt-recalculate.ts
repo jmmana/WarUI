@@ -36,6 +36,7 @@ export function computeLinked(
     dependencies,
     undefined,
     getWeekDays(host),
+    host.defaultLagMode,
   );
   const { changes, patches } = getChanges(host, computeBuiltIn(host, graph));
   if (!changes.length) return undefined;
@@ -103,7 +104,9 @@ export async function computeSchedule(
 ): Promise<WarGanttScheduleDetail> {
   const run = (runs.get(host) ?? 0) + 1;
   runs.set(host, run);
-  const { tasks, dependencies, nonWorkingDays, holidays } = host;
+  const { tasks, dependencies, calendar } = host;
+  const nonWorkingDays = calendar?.nonWorkingDays ?? host.nonWorkingDays;
+  const holidays = calendar?.holidays ?? host.holidays;
   const engine = host.scheduling?.engine;
   const moved = engine
     ? await engine({ tasks, dependencies, nonWorkingDays, holidays })

@@ -15,11 +15,19 @@ import { formatHiddenNote } from './gantt-link-collapse.js';
 import { handleLinkEndsReset } from './gantt-link-keys.js';
 import { createSelectionSync } from './gantt-link-selection.js';
 import { createLinkWalk } from './gantt-link-walk.js';
+import { syncIssues } from './gantt-link-issues.js';
+import { formatNotation } from './gantt-link-notation.js';
+import { createExitSync } from './gantt-link-offscreen.js';
+import { createPredecessorText } from './gantt-link-text.js';
 import { formatLink } from './gantt-link-format.js';
 import { getLinkId } from './gantt-link-id.js';
 import { setPartMessages } from './gantt-part-messages.js';
 import { getData } from './gantt-state.js';
-import type { WarGanttDependency, WarGanttLink } from './gantt-types.js';
+import type {
+  WarGanttDependency,
+  WarGanttLink,
+  WarGanttLinkChanges,
+} from './gantt-types.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
 setPartMessages();
@@ -101,7 +109,7 @@ export function applyLinkAddition(
 export function applyLinkUpdate(
   host: WarGanttChart,
   id: string,
-  changes: Pick<WarGanttLink, 'type' | 'lag' | 'lagUnit'>,
+  changes: WarGanttLinkChanges,
   options: LinkOptions = {},
 ): boolean {
   const old = getLinkById(host, id);
@@ -195,14 +203,19 @@ export function createController(host: WarGanttChart): ReactiveController {
   ];
   for (const [name, handle] of listeners)
     root.addEventListener(name, handle as EventListener);
+  const syncExits = createExitSync(host);
+  createPredecessorText(host);
+  host.predecessorText = (id) => formatNotation(host, id);
   createLinkWalk(host, { select: setSelectedLink, remove: handleRemoval });
   host.linkNote = (node) => formatHiddenNote(host, node);
   const sync = createSelectionSync(host, setSelectedLink, getLinkById);
   return {
     hostUpdate: () => {
       if (!host.linkFrom) handleLinkEndsReset(host);
+      syncIssues(host);
       sync();
     },
+    hostUpdated: syncExits,
     hostDisconnected: () => closeLinkMenu(host),
   };
 }

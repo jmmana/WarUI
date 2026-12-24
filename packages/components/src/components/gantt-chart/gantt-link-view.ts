@@ -3,6 +3,8 @@ import { nothing, svg } from 'lit';
 import type { GanttLink } from '@warlockcode/warui-core/gantt/graph';
 import type { GanttNode } from '@warlockcode/warui-core/gantt/tree';
 import { formatLagText, renderLagLabel } from './gantt-link-label.js';
+import { formatLink } from './gantt-link-format.js';
+import { getMarkedLinks } from './gantt-link-issues.js';
 import { getLinkId } from './gantt-link-id.js';
 import { computeLinkRoute } from './gantt-link-route.js';
 import { computePlace, type GanttView } from './gantt-view.js';
@@ -70,6 +72,17 @@ function renderBadge(
     ><text x=${x} y=${y}>${view.fmt.number(count)}</text></g>`;
 }
 
+/** What `linkClass` adds; one that throws adds nothing. */
+function getOwnClasses(host: WarGanttChart, link: GanttLink): string[] {
+  try {
+    const own = host.linkClass?.(formatLink(link.dependency));
+    return own ? [own].flat() : [];
+  } catch (error) {
+    reportError(error);
+    return [];
+  }
+}
+
 /** The classes of a connector. */
 function formatClasses(view: GanttView, { link }: ShownLink, id: string) {
   const { host } = view;
@@ -77,7 +90,18 @@ function formatClasses(view: GanttView, { link }: ShownLink, id: string) {
   const isCritical = critical?.has(link.from.id) && critical.has(link.to.id);
   const isSelected = host.linkSelection && host.selectedLinkId === id;
   const isLoop = 'isLoop' in link || isOnPath(host, link);
-  return `link ${isCritical ? 'critical' : ''} ${isSelected ? 'selected' : ''} ${isLoop ? 'cycle' : ''}`;
+  const isIssue = getMarkedLinks(host).has(link.dependency);
+  return [
+    'link',
+    `war-gantt-link--${link.type.toLowerCase()}`,
+    isCritical && 'critical',
+    isSelected && 'selected',
+    (isLoop || isIssue) && 'cycle',
+    isIssue && host.cycleLinkClass,
+    ...getOwnClasses(host, link),
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 /** One dependency, drawn and clickable; a merged one lists its links. */
@@ -94,8 +118,8 @@ export function renderLink(view: GanttView, shown: ShownLink) {
       ? svg`<path class="hit" d=${path} data-link=${id!}></path>`
       : nothing;
   return svg`<g>${hit}<path class=${name} part=${name} d=${path} pathLength="1"
-      data-id=${id ?? nothing}></path>
-    <polygon class="arrow" points=${head}></polygon
+      data-id=${id ?? nothing} style=${link.dependency.style ?? nothing}></path>
+    <polygon class="arrow war-gantt-link--${link.type.toLowerCase()}" points=${head}></polygon
     >${
       merged
         ? renderBadge(view, merged.length, points)

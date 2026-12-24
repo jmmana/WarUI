@@ -12,9 +12,13 @@ export function linkBound(
   duration: number,
 ): number {
   const startsFrom = link.type === 'SS' || link.type === 'SF';
-  const anchor = calendar.ordinal(startsFrom ? from.start : from.end);
+  const day = startsFrom ? from.start : from.end;
+  // Elapsed lag is counted on the calendar, before the working days.
+  const anchor = link.elapsed
+    ? calendar.ordinal(day + link.lag)
+    : calendar.ordinal(day) + link.lag;
   const ends = link.type === 'FF' || link.type === 'SF';
-  return anchor + link.lag - (ends ? duration : 0);
+  return anchor - (ends ? duration : 0);
 }
 
 /** The span of a parent from the current spans of its children. */

@@ -2,6 +2,7 @@
 import { html, nothing, type ReactiveController } from 'lit';
 import { getCellKind } from '../gantt-cell-edit.js';
 import { openInput } from '../gantt-cell-editor.js';
+import { openPredecessorText } from '../gantt-link-text.js';
 import { getHeaderText } from '../gantt-cells.js';
 import { focusCell } from '../gantt-focus.js';
 import { GanttFormat } from '../gantt-format.js';
@@ -98,7 +99,8 @@ function handleEdit(host: WarGanttChart, event: Event): void {
       host,
       fmt.text('NotEditable', { field, name: node.task.name }),
     );
-  } else if (kind === 'links') openPicker(host, { cell, node, column });
+  } else if (kind === 'links' && openPredecessorText(host, cell)) return;
+  else if (kind === 'links') openPicker(host, { cell, node, column });
   else openInput(host, { cell, node, column }, kind);
 }
 

@@ -9,7 +9,7 @@ import type { WarGanttChart } from './war-gantt-chart.js';
 
 const graphs = new WeakMap<
   GanttModel,
-  { dependencies: unknown; weekDays: number; graph: GanttGraph }
+  { key: readonly unknown[]; graph: GanttGraph }
 >();
 
 const warned = new WeakMap<WarGanttChart, Set<string>>();
@@ -33,28 +33,29 @@ function handleMissingTasks(
 }
 
 /** A week of lag is as long as the working days in it, one at least. */
-export const getWeekDays = (host: WarGanttChart): number =>
-  Math.max(1, 7 - new Set(host.nonWorkingDays).size);
+export const getWeekDays = (host: WarGanttChart): number => {
+  const off = host.calendar?.nonWorkingDays ?? host.nonWorkingDays;
+  return Math.max(1, 7 - new Set(off).size);
+};
 
 /** The dependency graph of the chart, built once per task list and links. */
 export function getGraph(host: WarGanttChart): GanttGraph {
   const { model } = getData(host);
   let known = graphs.get(model);
   const weekDays = getWeekDays(host);
-  if (
-    known?.dependencies !== host.dependencies ||
-    known.weekDays !== weekDays
-  ) {
+  const key = [host.dependencies, weekDays, host.defaultLagMode] as const;
+  if (!known || key.some((value, i) => value !== known!.key[i])) {
     const graph = buildGanttGraph(
       model,
       host.dependencies,
       undefined,
       weekDays,
+      host.defaultLagMode,
     );
     handleMissingTasks(host, model, graph.rejected);
     for (const { type } of graph.unknownTypes)
       devWarn('war-gantt-chart', `unknown link type "${type}": drawn as FS.`);
-    known = { dependencies: host.dependencies, weekDays, graph };
+    known = { key, graph };
     graphs.set(model, known);
   }
   return known.graph;

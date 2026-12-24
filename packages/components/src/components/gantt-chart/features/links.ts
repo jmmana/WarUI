@@ -7,6 +7,7 @@ import {
 } from '@warlockcode/warui-core/gantt/graph';
 import type { GanttNode } from '@warlockcode/warui-core/gantt/tree';
 import { getGraph } from '../gantt-graph.js';
+import { getMarkedLinks } from '../gantt-link-issues.js';
 import { getCyclePath } from '../gantt-link-cycle.js';
 import { applyCollapsedMode, getShownRow } from '../gantt-link-collapse.js';
 import { linkStyles } from '../gantt-link-styles.js';
@@ -30,6 +31,9 @@ export {
   setSelectedLink,
 } from '../gantt-link-actions.js';
 export { getLinkId };
+export { applyValidation } from '../gantt-link-issues.js';
+export { formatNotation, parseNotation } from '../gantt-link-notation.js';
+export { applyEndpointScroll } from '../gantt-link-offscreen.js';
 export { applyBatch } from '../gantt-link-commit.js';
 
 /** Accepted links that end at a task. */
@@ -77,9 +81,13 @@ function getShownLinks(
 ): ShownLink[] {
   const shown: ShownLink[] = [];
   const { links, rejected } = getGraph(view.host);
-  const loops = view.host.allowCycles
-    ? getLoops(view.host, links, rejected)
-    : [];
+  const marked = getMarkedLinks(view.host);
+  const loops =
+    view.host.allowCycles || marked.size
+      ? getLoops(view.host, links, rejected).filter(
+          (link) => view.host.allowCycles || marked.has(link.dependency),
+        )
+      : [];
   for (const link of [...links, ...loops]) {
     if (!link.from.dated || !link.to.dated) continue;
     const from = getShownRow(view, link.from);

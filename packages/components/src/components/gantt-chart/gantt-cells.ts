@@ -28,7 +28,13 @@ const HEADERS: Readonly<Record<string, string>> = {
 /** The columns of a chart. */
 export function getColumns(host: WarGanttChart): readonly WarGanttColumn[] {
   const columns = host.columns?.length ? host.columns : DEFAULT_COLUMNS;
-  return columns.map((column) => {
+  const isAdded =
+    host.predecessorsColumn &&
+    !columns.some((column) => column.field === 'predecessors');
+  const all = isAdded
+    ? [...columns, { field: 'predecessors', width: 160 }]
+    : columns;
+  return all.map((column) => {
     const width = host.columnWidths[column.field];
     return width ? { ...column, width } : column;
   });
@@ -94,7 +100,10 @@ export function formatCell(
       : '';
   if (field === 'progress') return fmt.percent(node.progress);
   if (field === 'assignees') return (node.task.assignees ?? []).join(', ');
-  if (field === 'predecessors') return formatPredecessors(host, node, fmt);
+  if (field === 'predecessors')
+    return host.predecessorsColumn && host.predecessorText
+      ? host.predecessorText(node.id)
+      : formatPredecessors(host, node, fmt);
   if (field === 'slack') {
     const days = host.critical?.slack.get(node.id);
     return days === undefined ? '' : fmt.text('Days', { count: days });
@@ -114,7 +123,9 @@ export function formatPredecessors(
       fmt.text(link.lag < 0 ? 'LinkLead' : link.lag ? 'Link' : 'LinkNoLag', {
         name: link.from.task.name,
         type: fmt.text(link.type),
-        lag: fmt.text('Days', { count: Math.abs(link.lag) }),
+        lag: fmt.text(link.elapsed ? 'ElapsedDays' : 'WorkingDays', {
+          count: Math.abs(link.lag),
+        }),
       }),
     )
     .join(', ');

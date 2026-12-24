@@ -143,8 +143,8 @@ describe('war-gantt-chart links', () => {
       const said = getAll(element, '.lane').map((lane) =>
         lane.getAttribute('aria-label'),
       );
-      expect(said.join()).toContain('(finish to start, 3 days lag)');
-      expect(said.join()).toContain('(finish to start, 2 days lead)');
+      expect(said.join()).toContain('(finish to start, 3 working days lag)');
+      expect(said.join()).toContain('(finish to start, 2 working days lead)');
     });
   });
 
@@ -206,11 +206,11 @@ describe('war-gantt-chart links', () => {
       getAll(element, '.lane')
         .map((lane) => lane.getAttribute('aria-label'))
         .join();
-    await vi.waitFor(() => expect(said()).toContain('7 days lag'));
+    await vi.waitFor(() => expect(said()).toContain('7 working days lag'));
     await change(element, { nonWorkingDays: [0, 6] });
-    expect(said()).toContain('5 days lag');
+    expect(said()).toContain('5 working days lag');
     await change(element, { nonWorkingDays: [0, 1, 2, 3, 4, 5, 6] });
-    expect(said()).toContain('1 day lag');
+    expect(said()).toContain('1 working day lag');
   });
 
   it('writes the unit of a lag in the language of the chart', async () => {
