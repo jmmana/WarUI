@@ -1,6 +1,5 @@
 /** The properties of dependency links. */
 import type { PropertyDeclarations } from 'lit';
-import type { WorkCalendarOptions } from '@warlockcode/warui-core/gantt/calendar';
 import type { GanttNode } from '@warlockcode/warui-core/gantt/tree';
 import type { WarGanttScheduleChange } from './gantt-option-types.js';
 import type {
@@ -11,6 +10,7 @@ import type {
   WarGanttLinkType,
   WarGanttLinkValidation,
   WarGanttValidation,
+  WarGanttCalendar,
   WarGanttTask,
 } from './gantt-types.js';
 import { GanttProperties } from './gantt-properties.js';
@@ -166,7 +166,7 @@ export class GanttLinkProperties extends GanttProperties {
   declare linkStubLength: number;
 
   /** Days without work; it wins over `nonWorkingDays` and `holidays`. */
-  declare calendar: WorkCalendarOptions | undefined;
+  declare calendar: WarGanttCalendar | undefined;
   /** How the lag of a link without `lagMode` is counted. */
   declare defaultLagMode: 'working' | 'elapsed';
   /**

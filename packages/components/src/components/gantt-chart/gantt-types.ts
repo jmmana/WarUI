@@ -9,6 +9,7 @@ export type {
   GanttLinkType as WarGanttLinkType,
   GanttTask as WarGanttTask,
 } from '@warlockcode/warui-core/gantt/types';
+export type { WorkCalendarOptions as WarGanttCalendar } from '@warlockcode/warui-core/gantt/calendar';
 export type { GanttScale as WarGanttScale } from '@warlockcode/warui-core/gantt/scale';
 export type * from './gantt-option-types.js';
 export type * from './gantt-a11y-types.js';
