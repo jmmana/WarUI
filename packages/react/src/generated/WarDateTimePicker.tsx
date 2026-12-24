@@ -297,6 +297,16 @@ type NativeElement = HTMLElement & {
   haptics?: boolean | undefined;
   restoreFocus?: 'trigger' | 'end-input' | 'none' | undefined;
   dayDescriptionFormatter?: ((iso: string) => string | undefined) | undefined;
+  dayLabelFormatter?:
+    | ((day: {
+        date: Date;
+        iso: string;
+        label: string;
+        isToday: boolean;
+        isSelected: boolean;
+        isDisabled: boolean;
+      }) => string | undefined)
+    | undefined;
   inRangeLabel?: string | undefined;
   contrast?: 'standard' | 'high' | 'auto' | undefined;
   touchTargetMode?: 'auto' | 'off' | undefined;
@@ -1002,6 +1012,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'haptics'
   | 'restoreFocus'
   | 'dayDescriptionFormatter'
+  | 'dayLabelFormatter'
   | 'inRangeLabel'
   | 'contrast'
   | 'touchTargetMode'
@@ -1643,6 +1654,16 @@ export interface WarDateTimePickerProps extends Omit<
   haptics?: boolean | undefined;
   restoreFocus?: 'trigger' | 'end-input' | 'none' | undefined;
   dayDescriptionFormatter?: ((iso: string) => string | undefined) | undefined;
+  dayLabelFormatter?:
+    | ((day: {
+        date: Date;
+        iso: string;
+        label: string;
+        isToday: boolean;
+        isSelected: boolean;
+        isDisabled: boolean;
+      }) => string | undefined)
+    | undefined;
   inRangeLabel?: string | undefined;
   contrast?: 'standard' | 'high' | 'auto' | undefined;
   touchTargetMode?: 'auto' | 'off' | undefined;
@@ -2423,6 +2444,7 @@ export const WarDateTimePicker = forwardRef<
     haptics,
     restoreFocus,
     dayDescriptionFormatter,
+    dayLabelFormatter,
     inRangeLabel,
     contrast,
     touchTargetMode,
@@ -3048,6 +3070,7 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'haptics', haptics);
     syncProp(node, 'restoreFocus', restoreFocus);
     syncProp(node, 'dayDescriptionFormatter', dayDescriptionFormatter);
+    syncProp(node, 'dayLabelFormatter', dayLabelFormatter);
     syncProp(node, 'inRangeLabel', inRangeLabel);
     syncProp(node, 'contrast', contrast);
     syncProp(node, 'touchTargetMode', touchTargetMode);

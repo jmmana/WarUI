@@ -292,6 +292,16 @@ type NativeElement = HTMLElement & {
   haptics?: boolean | undefined;
   restoreFocus?: 'trigger' | 'end-input' | 'none' | undefined;
   dayDescriptionFormatter?: ((iso: string) => string | undefined) | undefined;
+  dayLabelFormatter?:
+    | ((day: {
+        date: Date;
+        iso: string;
+        label: string;
+        isToday: boolean;
+        isSelected: boolean;
+        isDisabled: boolean;
+      }) => string | undefined)
+    | undefined;
   inRangeLabel?: string | undefined;
   contrast?: 'standard' | 'high' | 'auto' | undefined;
   touchTargetMode?: 'auto' | 'off' | undefined;
@@ -1323,6 +1333,19 @@ export const WarDateTimePicker = defineComponent({
     dayDescriptionFormatter: {
       type: null as unknown as PropType<
         ((iso: string) => string | undefined) | undefined
+      >,
+    },
+    dayLabelFormatter: {
+      type: null as unknown as PropType<
+        | ((day: {
+            date: Date;
+            iso: string;
+            label: string;
+            isToday: boolean;
+            isSelected: boolean;
+            isDisabled: boolean;
+          }) => string | undefined)
+        | undefined
       >,
     },
     inRangeLabel: { type: null as unknown as PropType<string | undefined> },
@@ -2694,6 +2717,7 @@ export const WarDateTimePicker = defineComponent({
           'dayDescriptionFormatter',
           props.dayDescriptionFormatter,
         );
+        syncProp(node, 'dayLabelFormatter', props.dayLabelFormatter);
         syncProp(node, 'inRangeLabel', props.inRangeLabel);
         syncProp(node, 'contrast', props.contrast);
         syncProp(node, 'touchTargetMode', props.touchTargetMode);

@@ -218,6 +218,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? Haptics { get; set; }
     [Parameter] public string? RestoreFocus { get; set; }
     [Parameter] public JsonElement? DayDescriptionFormatter { get; set; }
+    [Parameter] public JsonElement? DayLabelFormatter { get; set; }
     [Parameter] public string? InRangeLabel { get; set; }
     [Parameter] public string? Contrast { get; set; }
     [Parameter] public string? TouchTargetMode { get; set; }
@@ -1128,6 +1129,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["haptics"] = Haptics,
             ["restoreFocus"] = RestoreFocus,
             ["dayDescriptionFormatter"] = DayDescriptionFormatter,
+            ["dayLabelFormatter"] = DayLabelFormatter,
             ["inRangeLabel"] = InRangeLabel,
             ["contrast"] = Contrast,
             ["touchTargetMode"] = TouchTargetMode,

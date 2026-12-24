@@ -307,6 +307,16 @@ type NativeElement = HTMLElement & {
   haptics?: boolean | undefined;
   restoreFocus?: 'trigger' | 'end-input' | 'none' | undefined;
   dayDescriptionFormatter?: ((iso: string) => string | undefined) | undefined;
+  dayLabelFormatter?:
+    | ((day: {
+        date: Date;
+        iso: string;
+        label: string;
+        isToday: boolean;
+        isSelected: boolean;
+        isDisabled: boolean;
+      }) => string | undefined)
+    | undefined;
   inRangeLabel?: string | undefined;
   contrast?: 'standard' | 'high' | 'auto' | undefined;
   touchTargetMode?: 'auto' | 'off' | undefined;
@@ -1139,6 +1149,17 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly restoreFocus = input<'trigger' | 'end-input' | 'none' | undefined>();
   readonly dayDescriptionFormatter = input<
     ((iso: string) => string | undefined) | undefined
+  >();
+  readonly dayLabelFormatter = input<
+    | ((day: {
+        date: Date;
+        iso: string;
+        label: string;
+        isToday: boolean;
+        isSelected: boolean;
+        isDisabled: boolean;
+      }) => string | undefined)
+    | undefined
   >();
   readonly inRangeLabel = input<string | undefined>();
   readonly contrast = input<'standard' | 'high' | 'auto' | undefined>();
@@ -2027,6 +2048,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
         'dayDescriptionFormatter',
         this.dayDescriptionFormatter(),
       );
+      syncProp(control, 'dayLabelFormatter', this.dayLabelFormatter());
       syncProp(control, 'inRangeLabel', this.inRangeLabel());
       syncProp(control, 'contrast', this.contrast());
       syncProp(control, 'touchTargetMode', this.touchTargetMode());
