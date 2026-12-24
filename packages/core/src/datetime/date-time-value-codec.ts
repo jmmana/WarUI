@@ -51,6 +51,17 @@ export function parseModelValue(host: DateTimeModelHost, rawValue: unknown): Par
     return parseValue(input, type, getCodecOptions(host));
   }
 
+/** The app's `serializeValue`; a hook that throws leaves the value as it was and says so. */
+function applySerializeHook(host: DateTimeModelHost, value: unknown): unknown {
+  if (!host.cfg.serializeValue) return value;
+  try {
+    return host.cfg.serializeValue(value);
+  } catch (error) {
+    emitWarning(host, 'serialize-hook', `serializeValue threw: ${String(error)}`);
+    return value;
+  }
+}
+
 export function serializeModelValue(host: DateTimeModelHost, ms: number | null): unknown {
     if (ms === null) return getConfigValue(host, 'emptyValue');
     const range = host.cfg.periodRange?.(ms);
@@ -65,7 +76,7 @@ export function serializeModelValue(host: DateTimeModelHost, ms: number | null):
     }
     const converted = convertKind(ms, host.plain, isPlain(host.emitType));
     const value = serializeValue(converted, host.emitType, getCodecOptions(host));
-    return host.cfg.serializeValue ? host.cfg.serializeValue(value) : value;
+    return applySerializeHook(host, value);
   }
 
 export function getDayStart(host: DateTimeModelHost, ms: number | null): { date?: string | null } {
