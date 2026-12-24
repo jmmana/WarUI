@@ -5,9 +5,11 @@ import type { WarFormValidatorContext } from './form-types.js';
 import type { FormCheck } from './form-validation.js';
 
 /** A frozen copy, so that a validator cannot change what the next one reads. */
-export function setFrozen<T>(value: T): T {
+export function setFrozen<T>(value: T, done = new WeakSet()): T {
   if (Array.isArray(value) || isPlainObject(value)) {
-    for (const item of Object.values(value as object)) setFrozen(item);
+    if (done.has(value as object)) return value;
+    done.add(value as object);
+    for (const item of Object.values(value as object)) setFrozen(item, done);
     Object.freeze(value);
   }
   return value;

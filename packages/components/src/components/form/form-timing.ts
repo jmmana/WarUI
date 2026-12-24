@@ -1,4 +1,5 @@
 /** Holds back the check of a field until its typing pauses. */
+import { getValueIdentity } from './form-identity.js';
 import type { FormController } from './form-controller.js';
 import { getFormPathValue } from './form-path.js';
 
@@ -11,7 +12,7 @@ export const getFieldText = (
   form: FormController,
   path: string,
 ): string | undefined =>
-  JSON.stringify(getFormPathValue(form.values.current, path));
+  getValueIdentity(getFormPathValue(form.values.current, path));
 
 export class FormDebounce {
   /** What each path held at its last check. */
@@ -35,7 +36,8 @@ export class FormDebounce {
       this.hold(path, wait, () => {
         // Back to what was checked: what is said of it still holds. A
         // dependent is asked again: its source is what changed.
-        const isSame = this.seen.get(path) === getFieldText(form, path);
+        const now = getFieldText(form, path);
+        const isSame = now !== undefined && this.seen.get(path) === now;
         if (path !== source || !isSame) void run(new Set([path]));
       });
     }

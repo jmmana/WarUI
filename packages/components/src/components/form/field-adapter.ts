@@ -1,4 +1,5 @@
 /** Connects a widget with a get, set and on-change API to a path of a war-form. */
+import { isSameValue } from './form-identity.js';
 import { handleFormCall } from './form-internal.js';
 import type { WarForm } from './war-form.js';
 
@@ -26,7 +27,7 @@ export interface FieldAdapterOptions {
 
 /** True when two values would look the same to a widget. */
 const isSame = (first: unknown, second: unknown): boolean =>
-  Object.is(first, second) || JSON.stringify(first) === JSON.stringify(second);
+  Object.is(first, second) || isSameValue(first, second);
 
 /** The widget and its path, and what passed between them last. */
 interface Link extends FieldAdapterOptions {

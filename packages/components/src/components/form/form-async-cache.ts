@@ -13,9 +13,10 @@ export class FormAsyncCache {
   get(
     path: string,
     index: number,
-    key: string,
+    key: string | undefined,
     { ttlMs }: WarFormAsyncCache,
   ): Entry | undefined {
+    if (key === undefined) return undefined;
     const entries = this.#fields.get(path)?.[index];
     const entry = entries?.get(key);
     if (!entry) return undefined;
@@ -29,10 +30,11 @@ export class FormAsyncCache {
   set(
     path: string,
     index: number,
-    key: string,
+    key: string | undefined,
     answer: unknown,
     { maxEntries = 50 }: WarFormAsyncCache,
   ): void {
+    if (key === undefined) return;
     const list = this.#fields.get(path) ?? [];
     this.#fields.set(path, list);
     const entries = (list[index] ??= new Map<string, Entry>());

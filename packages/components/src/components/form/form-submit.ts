@@ -1,4 +1,5 @@
 /** The submit flow: gate, checks, handler, server errors and busy state. */
+import { getValueIdentity } from './form-identity.js';
 import { getSubmitValues } from './form-access.js';
 import type { FormController } from './form-controller.js';
 import { applySubmitClear } from './form-external.js';
@@ -95,8 +96,9 @@ export class FormSubmission {
   }
 
   /**
-   * The answer of the checks. An async one past `submitTimeoutMs` fails; a
-   * value changed meanwhile is checked again, so what is sent was checked.
+   * The answer of the checks. A value changed meanwhile is checked again, so
+   * what is sent was checked. `submitTimeoutMs` covers the whole wait: from
+   * then on every async check of this submit counts as late.
    */
   async #getCheckedResult(first: Promise<boolean>): Promise<boolean> {
     const { checks, host } = this.form;
@@ -104,15 +106,17 @@ export class FormSubmission {
     const timer = limit
       ? setTimeout(() => checks.remote.expire(), limit)
       : undefined;
-    const read = () => JSON.stringify(this.form.values.current);
+    const read = () => getValueIdentity(this.form.values.current);
     let seen = read();
     let isValid = await first;
-    for (let turn = 0; !isValid && turn < 3 && read() !== seen; turn++) {
+    const isChanged = () => seen === undefined || read() !== seen;
+    for (let turn = 0; !isValid && turn < 3 && isChanged(); turn++) {
       if (Object.keys(checks.errors).length) break;
       seen = read();
       isValid = await checks.run();
     }
     clearTimeout(timer);
+    checks.remote.isLate = false;
     return isValid;
   }
 

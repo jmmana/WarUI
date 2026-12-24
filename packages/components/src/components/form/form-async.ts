@@ -2,6 +2,7 @@
  * Runs the async validators of a field: one run at a time, the newer one
  * replacing the older, with a time limit and, when asked, a cache.
  */
+import { getValueIdentity } from './form-identity.js';
 import { GROUP, getGroupAsyncValidators } from './form-field-groups.js';
 import { getActiveValidators } from './form-conditions.js';
 import { FormAsyncCache } from './form-async-cache.js';
@@ -22,7 +23,7 @@ export interface AsyncOutcome {
 
 interface Job {
   id: number;
-  key: string;
+  key: string | undefined;
   abort: AbortController;
   outcome: Promise<AsyncOutcome | undefined>;
 }
@@ -37,6 +38,8 @@ function getAnswer(
   limit: number | undefined,
 ): Promise<unknown> {
   return new Promise((resolve, reject) => {
+    // Over before it began: the validator is not asked.
+    if (signal.aborted) return void reject(signal.reason as Error);
     const timer = limit ? setTimeout(() => reject(LATE), limit) : undefined;
     const stop = () => reject(signal.reason === LATE ? LATE : CANCELLED);
     signal.addEventListener('abort', stop, { once: true });
@@ -117,9 +120,14 @@ export class FormAsync {
     };
   }
 
-  #getKey(path: string, value: unknown): string {
+  /** Undefined when the value cannot be told: nothing is shared or kept. */
+  #getKey(path: string, value: unknown): string | undefined {
     const cache = this.getSettings(path).asyncCache;
-    return (cache && cache.key?.(value)) || (JSON.stringify(value) ?? '');
+    try {
+      return (cache && cache.key?.(value)) || getValueIdentity(value);
+    } catch {
+      return undefined;
+    }
   }
 
   /** What a path holds; all the values for the form. */
@@ -130,7 +138,8 @@ export class FormAsync {
   /** True when what a path holds is still what was asked about. */
   isCurrent(path: string, value: unknown): boolean {
     const now = this.read(this.form.values.current, path);
-    return this.#getKey(path, now) === this.#getKey(path, value);
+    const key = this.#getKey(path, now);
+    return key !== undefined && key === this.#getKey(path, value);
   }
 
   /**
@@ -145,11 +154,12 @@ export class FormAsync {
   ): Promise<AsyncOutcome | undefined> {
     const key = this.#getKey(path, value);
     const running = this.#jobs.get(path);
-    if (running?.key === key) return running.outcome;
+    if (key !== undefined && running?.key === key) return running.outcome;
     this.cancel([path]);
     const id = this.getRunId(path) + 1;
     this.#ids.set(path, id);
     const abort = new AbortController();
+    if (this.isLate) abort.abort(LATE);
     const job = { id, key, abort } as Job;
     this.#jobs.set(path, job);
     this.failed.delete(path);
@@ -209,8 +219,12 @@ export class FormAsync {
     return outcome;
   }
 
-  /** Ends every run on its way as one that ran late. */
+  /** True from the submit's time limit until that submit is answered. */
+  isLate = false;
+
+  /** Ends every run on its way, and any begun after, as one that ran late. */
   expire(): void {
+    this.isLate = true;
     for (const job of this.#jobs.values()) job.abort.abort(LATE);
   }
 

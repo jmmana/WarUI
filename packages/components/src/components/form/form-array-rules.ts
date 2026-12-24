@@ -2,6 +2,7 @@
  * Rules of repeating rows: `itemRules` for each row, `rules.minItems`,
  * `maxItems` and `unique` for the list, and messages that say the row.
  */
+import { getValueIdentity } from './form-identity.js';
 import { devWarn } from '../../base/dev-warn.js';
 import type { FormController } from './form-controller.js';
 import { getFormPathValue } from './form-path.js';
@@ -77,7 +78,8 @@ export function getRepeatedPaths(
   return rows.flatMap((row, index) => {
     const value: unknown = field ? getFormPathValue(row, field) : row;
     if (value === undefined || value === null || value === '') return [];
-    const text = JSON.stringify(value);
+    const text = getValueIdentity(value);
+    if (text === undefined) return [];
     const path = `${list}[${index}]${field ? `.${field}` : ''}`;
     return seen.has(text) ? [path] : (seen.add(text), []);
   });

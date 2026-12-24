@@ -2,6 +2,7 @@
  * Messages that came from outside, like a server: by path, with their severity,
  * staying until the field's `externalErrorClearOn` says otherwise.
  */
+import { isSameValue } from './form-identity.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { isPlainObject } from '../../functions/layout/is-plain-object.js';
 import type { FormController } from './form-controller.js';
@@ -70,8 +71,10 @@ export function parseExternalErrors(
       sentValues !== undefined &&
       path !== '' &&
       getClearOn(form, path) === 'change' &&
-      JSON.stringify(getFormPathValue(sentValues, path)) !==
-        JSON.stringify(getFormPathValue(form.values.current, path));
+      !isSameValue(
+        getFormPathValue(sentValues, path),
+        getFormPathValue(form.values.current, path),
+      );
     const list = found[path] ?? [];
     if (!isOld && !list.some((other) => other.message === result.message))
       found[path] = [...list, result];

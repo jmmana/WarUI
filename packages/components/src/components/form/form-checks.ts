@@ -162,7 +162,8 @@ export class FormChecks {
     );
     if (groups.length) void this.run(new Set(groups), { reason: 'blur' });
     const seen = getFieldText(this.form, path);
-    if (this.checked.has(path) && this.left.get(path) === seen) return;
+    const isSame = seen !== undefined && this.left.get(path) === seen;
+    if (this.checked.has(path) && isSame) return;
     this.left.set(path, seen);
     void this.run(new Set([path]), { reason: 'blur' });
   }
