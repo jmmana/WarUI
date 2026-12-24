@@ -86,7 +86,7 @@ function applySlice(
 }
 
 /** Selected keys the view does not have; unknown when the rows stay on a server. */
-function getMissingKeys(host: Host, keys: unknown[]): unknown[] {
+function getMissingKeys<T>(host: Host, keys: T[]): T[] {
   if (host.mode === 'server' || host.paging?.load || !host.data?.length) return [];
   return keys.filter((key) => host.getItemByKey(key) === undefined);
 }

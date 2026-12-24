@@ -109,7 +109,7 @@ query-state-change: { expression?: undefined | { field: string; negate?: false |
 reach-end: { loaded: number }
 reach-start: Record<string, never>
 request-cancelled: Record<string, never>
-restore: { anchored: false | true; state: { anchorKey?: number | string | undefined; anchorOffset: number; index: number; page?: number | undefined; pageSize?: number | undefined; scrollTop: number; version: 1 } }
+restore: { anchored: false | true; state: { anchorKey?: number | string | undefined; anchorOffset: number; drawnOffset?: number | undefined; followingKeys?: (number | string)[] | undefined; index: number; page?: number | undefined; pageSize?: number | undefined; scrollTop: number; version: 1 } }
 results-announced: { message: string }
 retry: { attempt: number; delay: number; error: { cause: unknown; code?: string | undefined; message: string; retryable: false | true; status?: number | undefined } }
 role-change: { previous: "grid" | "list" | "listbox"; role: "grid" | "list" | "listbox" }
