@@ -23,6 +23,7 @@ type NativeElement = HTMLElement & {
   columns?: number | Record<string, number> | null;
   baseColumns?: number;
   rowHeight?: number | Record<string, number>;
+  transitionDuration?: number;
   gap?: number | Record<string, number>;
   padding?: number;
   sizingMode?: 'container' | 'viewport';
@@ -42,7 +43,6 @@ type NativeElement = HTMLElement & {
   collisionMode?: 'push' | 'block';
   compact?: 'vertical' | 'none';
   handleVisibility?: 'always' | 'hover' | 'focus' | 'never';
-  transitionDuration?: number;
   hysteresis?: number;
   panelSizeClasses?: Record<string, number>;
   tileClass?:
@@ -119,6 +119,7 @@ export const WarDashboardLayout = defineComponent({
     rowHeight: {
       type: null as unknown as PropType<number | Record<string, number>>,
     },
+    transitionDuration: Number,
     gap: { type: null as unknown as PropType<number | Record<string, number>> },
     padding: Number,
     sizingMode: { type: null as unknown as PropType<'container' | 'viewport'> },
@@ -147,7 +148,6 @@ export const WarDashboardLayout = defineComponent({
     handleVisibility: {
       type: null as unknown as PropType<'always' | 'hover' | 'focus' | 'never'>,
     },
-    transitionDuration: Number,
     hysteresis: Number,
     panelSizeClasses: {
       type: null as unknown as PropType<Record<string, number>>,
@@ -287,6 +287,7 @@ export const WarDashboardLayout = defineComponent({
         syncProp(node, 'columns', props.columns);
         syncProp(node, 'baseColumns', props.baseColumns);
         syncProp(node, 'rowHeight', props.rowHeight);
+        syncProp(node, 'transitionDuration', props.transitionDuration);
         syncProp(node, 'gap', props.gap);
         syncProp(node, 'padding', props.padding);
         syncProp(node, 'sizingMode', props.sizingMode);
@@ -305,7 +306,6 @@ export const WarDashboardLayout = defineComponent({
         syncProp(node, 'collisionMode', props.collisionMode);
         syncProp(node, 'compact', props.compact);
         syncProp(node, 'handleVisibility', props.handleVisibility);
-        syncProp(node, 'transitionDuration', props.transitionDuration);
         syncProp(node, 'hysteresis', props.hysteresis);
         syncProp(node, 'panelSizeClasses', props.panelSizeClasses);
         syncProp(node, 'tileClass', props.tileClass);

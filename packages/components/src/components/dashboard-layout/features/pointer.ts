@@ -15,7 +15,12 @@ import type {
   DashboardItem,
   WarDashboardLayout,
 } from '../war-dashboard-layout.js';
-import { createDrag, closeDrag, updateDrag, type DragHost } from '../drag-session.js';
+import {
+  createDrag,
+  closeDrag,
+  updateDrag,
+  type DragHost,
+} from '../drag-session.js';
 import { applyGrabbedKey, handleFocusedGrab } from '../grabbed-keys.js';
 
 type Mode = 'move' | 'resize';
@@ -42,7 +47,10 @@ function getDragHost(self: object): DragHost {
 }
 
 /** Picks up a panel with the keyboard. */
-export function handlePanelGrab(host: WarDashboardLayout, item: DashboardItem): void {
+export function handlePanelGrab(
+  host: WarDashboardLayout,
+  item: DashboardItem,
+): void {
   handleFocusedGrab(getDragHost(host), item);
 }
 
@@ -66,13 +74,23 @@ function canStartPointer(
   self.modality = 'pointer';
   if (mode !== 'move') return true;
   const opts = self.dragOptions;
-  if (!dashboardPointerTypeAllowed(event.pointerType || 'mouse', opts.pointerTypes))
+  if (
+    !dashboardPointerTypeAllowed(
+      event.pointerType || 'mouse',
+      opts.pointerTypes,
+    )
+  )
     return false;
-  return dashboardCanStartDrag(
-    event.target as Element,
-    event.currentTarget,
-    { handle: opts.handle, cancel: opts.cancel },
-  );
+  return dashboardCanStartDrag(event.target as Element, event.currentTarget, {
+    handle: opts.handle,
+    cancel: opts.cancel,
+  });
+}
+
+/** True when the columns run from right to left. */
+function isMirrored(geometry: GridGeometry): boolean {
+  const offsets = geometry.columnOffsets;
+  return offsets[0]! > offsets.at(-1)!;
 }
 
 /** Preview the snapped target cell while a panel is moved. */
@@ -87,9 +105,11 @@ function updateMovePreview(
   const tile = self.tileFor(drag.id);
   tile?.style.setProperty('--_dx', `${dx}px`);
   tile?.style.setProperty('--_dy', `${dy}px`);
+  // The first column of a panel is its rightmost one in right-to-left.
+  const half = geometry.columnWidths[0]! / 2;
   const cell = snapToCell(
     geometry,
-    rect.left + dx + geometry.columnWidths[0]! / 2,
+    rect.left + dx + (isMirrored(geometry) ? rect.width - half : half),
     rect.top + dy + geometry.rowHeight / 2,
   );
   if (cell.x !== drag.target.x || cell.y !== drag.target.y)
@@ -107,7 +127,7 @@ function updateResizePreview(
   const rect = itemPixelRect(geometry, drag.origin);
   const cell = snapToCell(
     geometry,
-    rect.left + rect.width + dx - 1,
+    rect.left + dx + (isMirrored(geometry) ? 1 : rect.width - 1),
     rect.top + rect.height + dy - 1,
   );
   const w = cell.x - drag.origin.x + 1;
@@ -130,11 +150,16 @@ function updatePreview(self: Internals, e: PointerEvent, mode: Mode): void {
 }
 
 /** Check the optional canDrop policy against the dragged panel's target cell. */
-function isDropAllowed(self: Internals, item: DashboardItem, mode: Mode): boolean {
+function isDropAllowed(
+  self: Internals,
+  item: DashboardItem,
+  mode: Mode,
+): boolean {
   const canDrop = self.dragOptions.canDrop;
   const at = self.drag?.target;
   if (!canDrop || !at || mode !== 'move') return true;
-  return dashboardValidateDrop(canDrop, { id: item.id, x: at.x, y: at.y }).valid;
+  return dashboardValidateDrop(canDrop, { id: item.id, x: at.x, y: at.y })
+    .valid;
 }
 
 /** Attach the drag listeners to the panel and return a function that removes them. */
@@ -182,7 +207,9 @@ export function handlePointerDown(
   let detach: () => void = () => undefined;
   const move = (e: PointerEvent) => {
     if (!started) {
-      if (!dashboardDragThresholdPassed(e.clientX - sx, e.clientY - sy, threshold))
+      if (
+        !dashboardDragThresholdPassed(e.clientX - sx, e.clientY - sy, threshold)
+      )
         return;
       if (!createDrag(getDragHost(self), item, mode, false, sx, sy)) {
         detach();
@@ -195,7 +222,8 @@ export function handlePointerDown(
   const release = (e: PointerEvent, isCommit: boolean) => {
     detach();
     target.releasePointerCapture?.(e.pointerId);
-    if (started) closeDrag(getDragHost(self), isCommit && isDropAllowed(self, item, mode));
+    if (started)
+      closeDrag(getDragHost(self), isCommit && isDropAllowed(self, item, mode));
   };
   const up = (e: PointerEvent) => release(e, true);
   const cancel = (e: PointerEvent) => release(e, false);

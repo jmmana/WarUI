@@ -81,6 +81,14 @@ function themeCssBlock(
 }
 
 /**
+ * The fallback colours of one theme, as declarations for a host rule. They are
+ * important so they also win over the dark system rule, which is more specific.
+ */
+export function getThemeDeclarations(theme: ResolvedTheme): string {
+  return themeCssBlock(themes[theme], false).replaceAll(';', ' !important;');
+}
+
+/**
  * Generates fallback CSS theme rules from `@warlockcode/warui-themes` without
  * embedding colour literals directly in component source.
  */

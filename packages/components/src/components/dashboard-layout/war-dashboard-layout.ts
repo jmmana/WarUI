@@ -29,6 +29,7 @@ import { DashboardLayoutBaseGridProperties } from './dashboard-layout-base-grid-
  * A grid of panels that can be moved and resized with the pointer or the
  * keyboard. Panels come from `items` or from `war-dashboard-widget` children.
  * Layouts can differ per breakpoint, be derived from one another or stack.
+ * `theme` picks the colours used where the page defines no `--war-color-*` token; a page token wins over it.
  *
  * @fires war-layout-change - The layout previews, commits or cancels a change.
  * @fires war-drag-start - A panel was picked up.
@@ -102,6 +103,8 @@ export class WarDashboardLayout extends DashboardLayoutBaseGridProperties {
       subtree: false,
     });
     host.mutations = mutations;
+    // A panel moved under another theme or token scope is drawn again.
+    this.requestUpdate();
     const onWidget = () => this.requestUpdate();
     this.addEventListener('war-widget-update', onWidget);
     this.disposables.add(() => {

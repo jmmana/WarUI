@@ -25,6 +25,7 @@ type NativeElement = HTMLElement & {
   columns?: number | Record<string, number> | null;
   baseColumns?: number;
   rowHeight?: number | Record<string, number>;
+  transitionDuration?: number;
   gap?: number | Record<string, number>;
   padding?: number;
   sizingMode?: 'container' | 'viewport';
@@ -44,7 +45,6 @@ type NativeElement = HTMLElement & {
   collisionMode?: 'push' | 'block';
   compact?: 'vertical' | 'none';
   handleVisibility?: 'always' | 'hover' | 'focus' | 'never';
-  transitionDuration?: number;
   hysteresis?: number;
   panelSizeClasses?: Record<string, number>;
   tileClass?:
@@ -140,6 +140,7 @@ export class WarDashboardLayout {
   readonly columns = input<number | Record<string, number> | null>();
   readonly baseColumns = input<number>();
   readonly rowHeight = input<number | Record<string, number>>();
+  readonly transitionDuration = input<number>();
   readonly gap = input<number | Record<string, number>>();
   readonly padding = input<number>();
   readonly sizingMode = input<'container' | 'viewport'>();
@@ -160,7 +161,6 @@ export class WarDashboardLayout {
   readonly collisionMode = input<'push' | 'block'>();
   readonly compact = input<'vertical' | 'none'>();
   readonly handleVisibility = input<'always' | 'hover' | 'focus' | 'never'>();
-  readonly transitionDuration = input<number>();
   readonly hysteresis = input<number>();
   readonly panelSizeClasses = input<Record<string, number>>();
   readonly tileClass = input<
@@ -250,6 +250,7 @@ export class WarDashboardLayout {
       syncProp(control, 'columns', this.columns());
       syncProp(control, 'baseColumns', this.baseColumns());
       syncProp(control, 'rowHeight', this.rowHeight());
+      syncProp(control, 'transitionDuration', this.transitionDuration());
       syncProp(control, 'gap', this.gap());
       syncProp(control, 'padding', this.padding());
       syncProp(control, 'sizingMode', this.sizingMode());
@@ -268,7 +269,6 @@ export class WarDashboardLayout {
       syncProp(control, 'collisionMode', this.collisionMode());
       syncProp(control, 'compact', this.compact());
       syncProp(control, 'handleVisibility', this.handleVisibility());
-      syncProp(control, 'transitionDuration', this.transitionDuration());
       syncProp(control, 'hysteresis', this.hysteresis());
       syncProp(control, 'panelSizeClasses', this.panelSizeClasses());
       syncProp(control, 'tileClass', this.tileClass());

@@ -25,6 +25,7 @@ public partial class WarDashboardLayout : IAsyncDisposable
     [Parameter] public JsonElement? Columns { get; set; }
     [Parameter] public double? BaseColumns { get; set; }
     [Parameter] public JsonElement? RowHeight { get; set; }
+    [Parameter] public double? TransitionDuration { get; set; }
     [Parameter] public JsonElement? Gap { get; set; }
     [Parameter] public double? Padding { get; set; }
     [Parameter] public string? SizingMode { get; set; }
@@ -43,7 +44,6 @@ public partial class WarDashboardLayout : IAsyncDisposable
     [Parameter] public string? CollisionMode { get; set; }
     [Parameter] public string? Compact { get; set; }
     [Parameter] public string? HandleVisibility { get; set; }
-    [Parameter] public double? TransitionDuration { get; set; }
     [Parameter] public double? Hysteresis { get; set; }
     [Parameter] public JsonElement? PanelSizeClasses { get; set; }
     [Parameter] public JsonElement? TileClass { get; set; }
@@ -119,6 +119,7 @@ public partial class WarDashboardLayout : IAsyncDisposable
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["base-columns"] = BaseColumns,
+        ["transition-duration"] = TransitionDuration,
         ["padding"] = Padding,
         ["sizing-mode"] = SizingMode,
         ["container-width"] = ContainerWidth,
@@ -134,7 +135,6 @@ public partial class WarDashboardLayout : IAsyncDisposable
         ["collision-mode"] = CollisionMode,
         ["compact"] = Compact,
         ["handle-visibility"] = HandleVisibility,
-        ["transition-duration"] = TransitionDuration,
         ["hysteresis"] = Hysteresis,
         ["unstyled"] = Unstyled,
         ["edit-overlay"] = EditOverlay,
@@ -216,6 +216,7 @@ public partial class WarDashboardLayout : IAsyncDisposable
             ["columns"] = Columns,
             ["baseColumns"] = BaseColumns,
             ["rowHeight"] = RowHeight,
+            ["transitionDuration"] = TransitionDuration,
             ["gap"] = Gap,
             ["padding"] = Padding,
             ["sizingMode"] = SizingMode,
@@ -234,7 +235,6 @@ public partial class WarDashboardLayout : IAsyncDisposable
             ["collisionMode"] = CollisionMode,
             ["compact"] = Compact,
             ["handleVisibility"] = HandleVisibility,
-            ["transitionDuration"] = TransitionDuration,
             ["hysteresis"] = Hysteresis,
             ["panelSizeClasses"] = PanelSizeClasses,
             ["tileClass"] = TileClass,

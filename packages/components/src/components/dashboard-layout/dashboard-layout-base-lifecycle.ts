@@ -1,8 +1,13 @@
 import type { PropertyValues } from 'lit';
-import { itemPixelRect, containerHeight } from '@warlockcode/warui-core/dashboard/grid-geometry';
+import {
+  itemPixelRect,
+  containerHeight,
+  computeGeometry,
+} from '@warlockcode/warui-core/dashboard/grid-geometry';
 import type { LayoutItem } from '@warlockcode/warui-core/dashboard/collision-modes';
 import type { DashboardItem, View } from './dashboard-layout-types.js';
 import { getDashboardLayoutHost } from './dashboard-layout-host.js';
+import { getThemeDeclarations, resolveTheme } from '../../base/theme-scope.js';
 import { DashboardLayoutBaseKeyboard } from './dashboard-layout-base-keyboard.js';
 
 /** Update lifecycle and host tokens of the dashboard layout. */
@@ -14,13 +19,41 @@ export abstract class DashboardLayoutBaseLifecycle extends DashboardLayoutBaseKe
       this.renderRoot?.querySelector<HTMLElement>('.tile:focus-within')
         ?.dataset['id'];
     const before = host.view?.bp.name;
-    host.view = host.buildView();
+    host.view = this.getTokenView(host.buildView());
     const view = host.view;
     if (before && before !== view.bp.name && focused)
       host.restoreFocus = focused;
     this.syncBreakpoint(view);
     this.syncStacking(view);
     this.syncEditMode();
+  }
+
+  /** The gaps the page sets through tokens, resolved to pixels; none when `gap` is set. */
+  private getTokenGaps(): { x: number; y: number } | undefined {
+    const host = getDashboardLayoutHost(this);
+    if (host.gapSet !== undefined) return undefined;
+    const style = this.ownerDocument.defaultView?.getComputedStyle(this);
+    const x = Number.parseFloat(style?.columnGap ?? '');
+    const y = Number.parseFloat(style?.rowGap ?? '');
+    if (Number.isNaN(x) && Number.isNaN(y)) return undefined;
+    return { x: Number.isNaN(x) ? 8 : x, y: Number.isNaN(y) ? 8 : y };
+  }
+
+  /** The view with its panels laid out on the gaps the page sets through tokens. */
+  private getTokenView(view: View): View {
+    const tokens = this.getTokenGaps();
+    if (!tokens) return view;
+    const geometry = computeGeometry({
+      width: Math.max(1, this.measuredWidth),
+      columns: view.columns,
+      gap: view.gap,
+      gapX: tokens.x,
+      gapY: tokens.y,
+      rowHeight: view.rowHeight,
+      padding: getDashboardLayoutHost(this).padding,
+      rtl: this.direction === 'rtl',
+    });
+    return { ...view, geometry };
   }
 
   /** Announces a breakpoint change and the transition that follows it. */
@@ -108,6 +141,21 @@ export abstract class DashboardLayoutBaseLifecycle extends DashboardLayoutBaseKe
       `${containerHeight(view.geometry, list) || 0}px`,
     );
     this.focusRestoredTile();
+    this.applyTokenGaps(view);
+  }
+
+  private readonly tileTokens = new WeakMap<HTMLElement, string[]>();
+
+  /** Sets the tokens of a panel and removes the ones it no longer has. */
+  private applyTileTokens(
+    tile: HTMLElement,
+    tokens: Record<string, string> = {},
+  ): void {
+    for (const name of this.tileTokens.get(tile) ?? [])
+      if (!Object.hasOwn(tokens, name)) tile.style.removeProperty(name);
+    for (const [name, value] of Object.entries(tokens))
+      tile.style.setProperty(name, value);
+    this.tileTokens.set(tile, Object.keys(tokens));
   }
 
   /** Positions every tile, applies its tokens and reports a size class change. */
@@ -117,8 +165,7 @@ export abstract class DashboardLayoutBaseLifecycle extends DashboardLayoutBaseKe
       const item = list.find((p) => p.id === tile.dataset['id']);
       if (!item) continue;
       host.place(tile, item, view.geometry);
-      for (const [name, value] of Object.entries(item.tokens ?? {}))
-        tile.style.setProperty(name, value);
+      this.applyTileTokens(tile, item.tokens);
       const width = itemPixelRect(view.geometry, item).width;
       const names = Object.entries(host.panelSizeClasses).sort(
         (a, b) => a[1] - b[1],
@@ -171,16 +218,40 @@ export abstract class DashboardLayoutBaseLifecycle extends DashboardLayoutBaseKe
 
   private hostSheet: CSSStyleSheet | undefined;
 
+  /** The `tokens` of the element, then what `gap` and `transitionDuration` set, which wins. */
+  private getHostDeclarations(view: View): string {
+    const host = getDashboardLayoutHost(this);
+    const declarations = Object.entries(host.tokens ?? {})
+      .filter(([k]) => /^--war-dash-[\w-]+$/.test(k))
+      .map(([k, v]) => `${k}:${String(v).replace(/[;{}]/g, '')}`);
+    if (host.gapSet !== undefined)
+      declarations.push(
+        `--war-dash-gap-column:${view.gap}px!important`,
+        `--war-dash-gap-row:${view.gap}px!important`,
+      );
+    if (this.reducedMotionActive)
+      declarations.push('--war-dash-duration-reflow:0ms');
+    else if (host.durationSet !== undefined)
+      declarations.push(
+        `--war-dash-duration-reflow:${host.durationSet}ms!important`,
+      );
+    // Only the fallbacks: the colour tokens a page defines still win.
+    const light = resolveTheme(this, this.theme, false);
+    if (light === resolveTheme(this, this.theme, true))
+      declarations.push(getThemeDeclarations(light));
+    return declarations.join(';');
+  }
+
+  /** Lays the panels out again when a token applied by this update changed the gaps. */
+  private applyTokenGaps(view: View): void {
+    const gaps = this.getTokenGaps();
+    const { gapX, gapY } = view.geometry;
+    if (gaps && (gaps.x !== gapX || gaps.y !== gapY)) this.requestUpdate();
+  }
 
   /** Host level tokens go through a constructed stylesheet, never a style attribute. */
   private applyHostTokens(view: View): void {
-    const host = getDashboardLayoutHost(this);
-    const css = `:host{--war-dash-duration-reflow:${this.reducedMotionActive ? 0 : host.transitionDuration}ms;--war-dash-gap-column:${view.gap}px;--war-dash-gap-row:${view.gap}px;${Object.entries(
-      host.tokens ?? {},
-    )
-      .filter(([k]) => /^--war-dash-[\w-]+$/.test(k))
-      .map(([k, v]) => `${k}:${String(v).replace(/[;{}]/g, '')}`)
-      .join(';')}}`;
+    const css = `:host{${this.getHostDeclarations(view)}}`;
     const root = this.renderRoot as ShadowRoot;
     if (typeof CSSStyleSheet === 'undefined' || !('adoptedStyleSheets' in root))
       return;

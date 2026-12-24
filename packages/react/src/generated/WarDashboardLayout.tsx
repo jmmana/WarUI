@@ -26,6 +26,7 @@ type NativeElement = HTMLElement & {
   columns?: number | Record<string, number> | null;
   baseColumns?: number;
   rowHeight?: number | Record<string, number>;
+  transitionDuration?: number;
   gap?: number | Record<string, number>;
   padding?: number;
   sizingMode?: 'container' | 'viewport';
@@ -45,7 +46,6 @@ type NativeElement = HTMLElement & {
   collisionMode?: 'push' | 'block';
   compact?: 'vertical' | 'none';
   handleVisibility?: 'always' | 'hover' | 'focus' | 'never';
-  transitionDuration?: number;
   hysteresis?: number;
   panelSizeClasses?: Record<string, number>;
   tileClass?:
@@ -112,6 +112,7 @@ export interface WarDashboardLayoutProps extends Omit<
   | 'columns'
   | 'baseColumns'
   | 'rowHeight'
+  | 'transitionDuration'
   | 'gap'
   | 'padding'
   | 'sizingMode'
@@ -130,7 +131,6 @@ export interface WarDashboardLayoutProps extends Omit<
   | 'collisionMode'
   | 'compact'
   | 'handleVisibility'
-  | 'transitionDuration'
   | 'hysteresis'
   | 'panelSizeClasses'
   | 'tileClass'
@@ -210,6 +210,7 @@ export interface WarDashboardLayoutProps extends Omit<
   columns?: number | Record<string, number> | null;
   baseColumns?: number;
   rowHeight?: number | Record<string, number>;
+  transitionDuration?: number;
   gap?: number | Record<string, number>;
   padding?: number;
   sizingMode?: 'container' | 'viewport';
@@ -229,7 +230,6 @@ export interface WarDashboardLayoutProps extends Omit<
   collisionMode?: 'push' | 'block';
   compact?: 'vertical' | 'none';
   handleVisibility?: 'always' | 'hover' | 'focus' | 'never';
-  transitionDuration?: number;
   hysteresis?: number;
   panelSizeClasses?: Record<string, number>;
   tileClass?:
@@ -316,6 +316,7 @@ export const WarDashboardLayout = forwardRef<
     columns,
     baseColumns,
     rowHeight,
+    transitionDuration,
     gap,
     padding,
     sizingMode,
@@ -334,7 +335,6 @@ export const WarDashboardLayout = forwardRef<
     collisionMode,
     compact,
     handleVisibility,
-    transitionDuration,
     hysteresis,
     panelSizeClasses,
     tileClass,
@@ -423,6 +423,7 @@ export const WarDashboardLayout = forwardRef<
     syncProp(node, 'columns', columns);
     syncProp(node, 'baseColumns', baseColumns);
     syncProp(node, 'rowHeight', rowHeight);
+    syncProp(node, 'transitionDuration', transitionDuration);
     syncProp(node, 'gap', gap);
     syncProp(node, 'padding', padding);
     syncProp(node, 'sizingMode', sizingMode);
@@ -441,7 +442,6 @@ export const WarDashboardLayout = forwardRef<
     syncProp(node, 'collisionMode', collisionMode);
     syncProp(node, 'compact', compact);
     syncProp(node, 'handleVisibility', handleVisibility);
-    syncProp(node, 'transitionDuration', transitionDuration);
     syncProp(node, 'hysteresis', hysteresis);
     syncProp(node, 'panelSizeClasses', panelSizeClasses);
     syncProp(node, 'tileClass', tileClass);

@@ -21,6 +21,8 @@ export abstract class DashboardLayoutBaseGridProperties extends DashboardLayoutB
 
     gap: { type: Object },
 
+    transitionDuration: { type: Number, attribute: 'transition-duration' },
+
     padding: { type: Number },
 
     sizingMode: { attribute: 'sizing-mode' },
@@ -48,7 +50,27 @@ export abstract class DashboardLayoutBaseGridProperties extends DashboardLayoutB
 
   declare rowHeight: number | Record<string, number>;
 
-  declare gap: number | Record<string, number>;
+  private durationSet: number | undefined;
+
+  /** Milliseconds of a panel move; unset takes `--war-dash-duration-reflow`. @default 200 */
+  get transitionDuration(): number {
+    return this.durationSet ?? 200;
+  }
+
+  set transitionDuration(value: number) {
+    this.durationSet = value ?? undefined;
+  }
+
+  private gapSet: number | Record<string, number> | undefined;
+
+  /** Pixels between panels, per breakpoint; unset takes `--war-dash-gap-column` and `-row`. @default 8 */
+  get gap(): number | Record<string, number> {
+    return this.gapSet ?? 8;
+  }
+
+  set gap(value: number | Record<string, number>) {
+    this.gapSet = value ?? undefined;
+  }
 
   declare padding: number;
 
@@ -68,7 +90,6 @@ export abstract class DashboardLayoutBaseGridProperties extends DashboardLayoutB
     this.columns = null;
     this.baseColumns = 12;
     this.rowHeight = 60;
-    this.gap = 8;
     this.padding = 0;
     this.sizingMode = 'container';
     this.containerWidth = 0;

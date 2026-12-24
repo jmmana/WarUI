@@ -39,6 +39,9 @@ export const dashboardStyles = css`
     --war-dash-easing: cubic-bezier(0.2, 0, 0, 1);
     --war-dash-border-width-strong: 2px;
     --war-dash-density-scale: 1;
+    /* Not laid out by this: read back to resolve the gap tokens to pixels. */
+    column-gap: var(--war-dash-gap-column);
+    row-gap: var(--war-dash-gap-row);
   }
   :host([density='compact']) {
     --war-dash-density-scale: 0.75;
@@ -62,7 +65,8 @@ export const dashboardStyles = css`
   .tile {
     position: absolute;
     box-sizing: border-box;
-    inset-inline-start: var(--_x, 0);
+    /* Physical on purpose: the geometry is already mirrored in right-to-left. */
+    left: var(--_x, 0);
     inset-block-start: var(--_y, 0);
     inline-size: var(--_w, 0);
     block-size: var(--_h, 0);
@@ -75,7 +79,7 @@ export const dashboardStyles = css`
     box-shadow: var(--war-dash-tile-shadow);
     transform: translate(var(--_dx, 0), var(--_dy, 0));
     transition:
-      inset-inline-start var(--war-dash-duration-reflow) var(--war-dash-easing),
+      left var(--war-dash-duration-reflow) var(--war-dash-easing),
       inset-block-start var(--war-dash-duration-reflow) var(--war-dash-easing),
       inline-size var(--war-dash-duration-reflow) var(--war-dash-easing),
       block-size var(--war-dash-duration-reflow) var(--war-dash-easing);
@@ -168,6 +172,10 @@ export const dashboardStyles = css`
     .handle {
     opacity: 0;
   }
+  :host([handle-visibility='focus']) .tile:not(:focus-within) .grip,
+  :host([handle-visibility='focus']) .tile:not(:focus-within) .handle {
+    opacity: 0;
+  }
   :host([handle-visibility='never']) .handle {
     display: none;
   }
@@ -208,7 +216,7 @@ export const dashboardStyles = css`
   .placeholder {
     position: absolute;
     box-sizing: border-box;
-    inset-inline-start: var(--_x, 0);
+    left: var(--_x, 0);
     inset-block-start: var(--_y, 0);
     inline-size: var(--_w, 0);
     block-size: var(--_h, 0);
@@ -229,7 +237,7 @@ export const dashboardStyles = css`
   .guides i {
     position: absolute;
     inset-block: 0;
-    inset-inline-start: var(--_x, 0);
+    left: var(--_x, 0);
     inline-size: var(--_w, 0);
     background: var(
       --war-dash-guide-bg,
