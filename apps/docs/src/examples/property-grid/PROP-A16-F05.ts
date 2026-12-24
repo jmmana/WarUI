@@ -39,7 +39,7 @@ const example: Example = {
       {
         toolbar: true,
         history: { limit: Number(values['limit']) },
-        value: { count: 0 },
+        value: { name: 'Lamp', count: 0 },
       },
       {
         'war-history-evicted': (event) => {

@@ -24,7 +24,7 @@ const example: Example = {
     let edits = 0;
     const grid = await renderPropertyGrid(
       target,
-      { value: { count: 0 } },
+      { value: { name: 'Lamp', count: 0 } },
       {
         'war-history-change': (event) => {
           const { past, future, reason } = (
