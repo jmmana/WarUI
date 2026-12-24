@@ -89,7 +89,9 @@ export function handleClick(host: KanbanHost, event: MouseEvent): void {
   if (button?.dataset['action'] === 'select-card')
     return toggleSelection(host, cardId, event.shiftKey);
   if (button) {
-    const column = button.closest<HTMLElement>('.war-kanban-column');
+    const column = button.closest<HTMLElement>(
+      '.war-kanban-column, .war-kanban-group',
+    );
     const cell = column?.querySelector<HTMLElement>('[data-cell]');
     actions[button.dataset['action']!]?.(host, {
       button,

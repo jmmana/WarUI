@@ -9,9 +9,19 @@ import { getPositiveNumber } from './kanban-layout.js';
 import { renderTitleInput, type CardContext } from './board-card.js';
 import { getDrawnEmptyId, renderCell } from './board-cell.js';
 import { renderColumnError } from './board-errors.js';
+import { isVertical } from './board-axis.js';
+import { getModelWidth, isColumnVirtual } from './board-column-window.js';
+import { getSectionId } from './board-group.js';
+import { hasGroups } from './board-groups.js';
 import { getColumnPin } from './column-actions.js';
 import { renderResizer } from './column-resize.js';
 import type { BoardModel } from './board-model.js';
+import {
+  getColumnName,
+  isCountInHeading,
+  renderCount,
+  renderHeading,
+} from './board-count.js';
 import { getBoardUi } from './board-state.js';
 
 export interface ColumnContext extends CardContext {
@@ -57,14 +67,46 @@ function renderColumnTemplates(
   ];
 }
 
+/** Maps the width options of a column to the height of its lane. */
+function getLaneSizing(
+  host: ColumnContext['host'],
+  column: KanbanColumn,
+): Record<string, string | undefined> {
+  const toPixels = (value: number | undefined): string | undefined =>
+    getPositiveNumber(value, 0) ? `${value}px` : undefined;
+  return {
+    flex: 'none',
+    blockSize: toPixels(column.width ?? host.laneHeight),
+    minBlockSize: toPixels(column.minWidth),
+    maxBlockSize: toPixels(column.maxWidth),
+  };
+}
+
+/**
+ * Returns the sizing of a column of a set width. In a group it also states the
+ * width: Firefox and WebKit size a group by content, not by `flex-basis`.
+ */
+function getFixedSizing(
+  host: ColumnContext['host'],
+  width: number,
+): Record<string, string | undefined> {
+  return {
+    flex: `0 0 ${width}px`,
+    inlineSize: hasGroups(host) ? `${width}px` : undefined,
+  };
+}
+
 /** Computes the flex and inline-size limits of one column. */
 function resolveColumnSizing(
   { host, defaultWidth }: ColumnContext,
   column: KanbanColumn,
 ): Record<string, string | undefined> {
+  if (isVertical(host)) return getLaneSizing(host, column);
+  if (isColumnVirtual(host))
+    return { flex: `0 0 ${getModelWidth(host, column, defaultWidth)}px` };
   const isFluid = host.columnWidthMode === 'fluid';
   const chosen = host.columnWidths?.[column.id];
-  if (chosen) return { flex: `0 0 ${chosen}px` };
+  if (chosen) return getFixedSizing(host, chosen);
   const override = isFluid ? getPositiveNumber(column.width, 0) : 0;
   const min = getPositiveNumber(
     column.minWidth,
@@ -79,66 +121,18 @@ function resolveColumnSizing(
     .development;
   if (constrained && min > max && development)
     console.warn('WarKanban: minimum width exceeds maximum width', column.id);
-  const flex = constrained
-    ? `${getPositiveNumber(column.flex, 1)} 1 0px`
-    : `0 0 ${override || getPositiveNumber(host.columnWidth, defaultWidth)}px`;
+  if (!constrained)
+    return getFixedSizing(
+      host,
+      override || getPositiveNumber(host.columnWidth, defaultWidth),
+    );
   return {
-    flex,
-    minInlineSize: constrained && min ? `${min}px` : undefined,
-    maxInlineSize:
-      constrained && Number.isFinite(max)
-        ? `${Math.max(min, max)}px`
-        : undefined,
+    flex: `${getPositiveNumber(column.flex, 1)} 1 0px`,
+    minInlineSize: min ? `${min}px` : undefined,
+    maxInlineSize: Number.isFinite(max)
+      ? `${Math.max(min, max)}px`
+      : undefined,
   };
-}
-
-/** Tells whether the default heading reads the count, so the badge must not repeat it. */
-function isCountInHeading(
-  { host }: ColumnContext,
-  column: KanbanColumn,
-): boolean {
-  return Boolean(host.showColumnCount) && column.limit === undefined;
-}
-
-/** Returns the accessible name of a column: its title, then the count when shown. */
-function getColumnName(
-  { host, text, model }: ColumnContext,
-  column: KanbanColumn,
-): string {
-  const count = model.totals.get(column.id) ?? 0;
-  return host.showColumnCount ? `, ${text('kanbanCards', { count })}` : '';
-}
-
-/** Renders the count badge: cards, matches of the total, or cards of the limit. */
-function renderCount(
-  { host, text, model }: ColumnContext,
-  column: KanbanColumn,
-  isRead: boolean,
-): TemplateResult | typeof nothing {
-  const total = model.totals.get(column.id) ?? 0;
-  const shown = model.shown.get(column.id) ?? 0;
-  // A collapsed rail always tells how much it holds.
-  const isRail = host.collapsedColumnIds?.includes(column.id);
-  if (
-    !isRail &&
-    !host.showColumnCount &&
-    column.limit === undefined &&
-    !model.isFiltered
-  )
-    return nothing;
-  const value = model.isFiltered
-    ? text('kanbanMatches', { shown, total })
-    : column.limit === undefined
-      ? String(total)
-      : `${total} / ${column.limit}`;
-  const label =
-    column.limit === undefined
-      ? text('kanbanCards', { count: total })
-      : text('kanbanLimit', { count: total, limit: column.limit });
-  return html`<span class="war-kanban-count" part="column-count" title=${label}
-    ><span aria-hidden="true">${value}</span
-    >${isRead ? nothing : html`<span class="war-kanban-sr">${label}</span>`}</span
-  >`;
 }
 
 /** Renders the reorder, rename and delete controls of a column header. */
@@ -146,10 +140,12 @@ function renderColumnActions(
   { host, text }: ColumnContext,
   column: KanbanColumn,
 ): unknown {
-  if (host.readOnly) return nothing;
+  if (host.readOnly || hasGroups(host)) return nothing;
   const values = { column: column.title };
   const isMovable =
-    host.reorderable && !host.columns.some((item) => getColumnPin(host, item));
+    host.reorderable &&
+    !isColumnVirtual(host) &&
+    !host.columns.some((item) => getColumnPin(host, item));
   if (!isMovable && !host.editable) return nothing;
   return html`<span class="war-kanban-column-actions"
     >${isMovable ? html`<button type="button" class="war-kanban-icon war-kanban-handle" data-handle aria-label=${text('kanbanMoveColumn', values)}>⋮⋮</button>` : nothing}${
@@ -172,19 +168,6 @@ function renderColumnActions(
         : nothing
     }</span
   >`;
-}
-
-/** Renders the default heading; a shown count is read with the title as one text. */
-function renderHeading(
-  context: ColumnContext,
-  column: KanbanColumn,
-): TemplateResult {
-  if (!isCountInHeading(context, column)) return html`<h2>${column.title}</h2>`;
-  const name = `${column.title}${getColumnName(context, column)}`;
-  return html`<h2>
-    <span class="war-kanban-sr">${name}</span
-    ><span aria-hidden="true">${column.title}</span>
-  </h2>`;
 }
 
 /** Renders the header of a column: collapse button, title, count and actions. */
@@ -249,7 +232,7 @@ export function renderColumn(
     isCollapsed: collapsed,
   };
   const [header, footer] = renderColumnTemplates(host, details);
-  const sectionId = `war-kanban-column-${index}`;
+  const sectionId = getSectionId(column.id);
   return html`
     <section
       id=${lane?.index ? nothing : sectionId}

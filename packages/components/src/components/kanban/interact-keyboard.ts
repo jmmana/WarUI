@@ -1,3 +1,4 @@
+import { getAxisKey } from './board-axis.js';
 import type { KanbanHost } from './kanban-host.js';
 import { createBoardModel, getCardLane, getCellKey } from './board-model.js';
 import { getBoardUi } from './board-state.js';
@@ -23,7 +24,7 @@ function getInlineStep(host: KanbanHost, key: string): number {
 
 /** Handles the keys of a keyboard move; every key is kept while cards are lifted. */
 function handleLiftedKey(host: KanbanHost, event: KeyboardEvent): void {
-  const { key } = event;
+  const key = getAxisKey(host, event.key);
   if (key === 'Tab') return handleLiftEnd(host, false);
   event.preventDefault();
   if (key === 'Escape') handleLiftEnd(host, false);
@@ -82,6 +83,7 @@ function handleCardKey(
   cardId: string,
 ): void {
   const { key } = event;
+  const arrow = getAxisKey(host, key);
   const modified = event.ctrlKey || event.metaKey;
   if (key === ' ') {
     if (host.reorderable && !modified && !event.shiftKey)
@@ -98,7 +100,7 @@ function handleCardKey(
     host.selectionMode === 'multiple'
   )
     setSelection(host, getColumnCardIds(host, cardId));
-  else if (modified || !handleArrowFocus(host, cardId, key)) return;
+  else if (modified || !handleArrowFocus(host, cardId, arrow)) return;
   event.preventDefault();
 }
 
@@ -145,7 +147,7 @@ export function handleKeydown(host: KanbanHost, event: KeyboardEvent): void {
   const column =
     target.closest<HTMLElement>('.war-kanban-column')?.dataset['columnId'];
   if (target.matches('[data-handle]') && column !== undefined) {
-    const step = getInlineStep(host, event.key);
+    const step = getInlineStep(host, getAxisKey(host, event.key));
     if (!step) return;
     event.preventDefault();
     const at = host.columns.findIndex((item) => item.id === column);
@@ -159,7 +161,10 @@ export function handleKeydown(host: KanbanHost, event: KeyboardEvent): void {
   }
   const cardId = target.dataset['cardId'];
   if (cardId !== undefined) return handleCardKey(host, event, cardId);
-  if (target.matches('.war-kanban-column') && event.key === 'ArrowDown') {
+  if (
+    target.matches('.war-kanban-column') &&
+    getAxisKey(host, event.key) === 'ArrowDown'
+  ) {
     const first =
       target.querySelector<HTMLElement>('[data-card-id]')?.dataset['cardId'];
     if (first === undefined) return;

@@ -1,10 +1,13 @@
 import { html, nothing, type TemplateResult } from 'lit';
+import { isVertical } from '../board-axis.js';
 import { repeat } from 'lit/directives/repeat.js';
 import type { WarFeatureController } from '../../../base/features.js';
 import type { KanbanHost } from '../kanban-host.js';
 import type { KanbanBoardContext, KanbanSwimlane } from '../kanban-types.js';
 import { renderTitleInput } from '../board-card.js';
 import { renderColumn, type ColumnContext } from '../board-column.js';
+import { renderColumnList } from '../board-view.js';
+import { getLeafColumns, hasGroups } from '../board-groups.js';
 import { createBoardController } from '../board-controller.js';
 import { getEmptyReason, renderEmptyBoard } from '../board-empty.js';
 import {
@@ -19,6 +22,7 @@ import { renderToolbar } from '../board-toolbar.js';
 export { boardStyles as styles } from '../board-styles.js';
 export { getScrollRestore, setScrollSource } from '../board-layout.js';
 export { handleLayoutChange, setLayoutState } from '../column-restore.js';
+export { handleColumnForced } from '../board-view.js';
 export {
   handleScrollTo,
   setColumnCollapsed,
@@ -58,7 +62,7 @@ function renderStatus(
 
 /** Renders the control that adds a column. */
 function renderAddColumn(host: KanbanHost, text: KanbanText): unknown {
-  if (!host.editable || host.readOnly) return nothing;
+  if (!host.editable || host.readOnly || hasGroups(host)) return nothing;
   return getBoardUi(host).editing?.kind === 'new-column'
     ? html`<div class="war-kanban-add-column">
         ${renderTitleInput('', text('kanbanColumnTitle'))}
@@ -117,10 +121,18 @@ function renderColumns(context: ColumnContext): unknown {
   const { host, text, model } = context;
   const status = renderStatus(host, text);
   if (status) return status;
-  const help = host.reorderable
-    ? html`<span id="war-kanban-help" hidden>${text('kanbanHelpMove')}</span>`
-    : nothing;
-  const reason = getEmptyReason(host, model.columns.length);
+  const help = html`${
+    host.reorderable
+      ? html`<span id="war-kanban-help" hidden>${text('kanbanHelpMove')}</span>`
+      : nothing
+  }${
+    isVertical(host)
+      ? html`<span id="war-kanban-orientation" hidden
+          >${text('kanbanVerticalLayout')}</span
+        >`
+      : nothing
+  }`;
+  const reason = getEmptyReason(host, getLeafColumns(host).length);
   if (reason)
     return renderEmptyBoard(host, text, reason, renderAddColumn(host, text));
   if (model.lanes)
@@ -133,11 +145,7 @@ function renderColumns(context: ColumnContext): unknown {
         )}
       </div>
       ${renderAddColumn(host, text)}`;
-  return html`${help}${repeat(
-    model.columns,
-    (column) => column.id,
-    (column, index) => renderColumn(context, column, index),
-  )}${renderAddColumn(host, text)}`;
+  return html`${help}${renderColumnList(context)}${renderAddColumn(host, text)}`;
 }
 
 /** Renders the board header: the toolbar and the app header template. */

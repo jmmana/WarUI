@@ -1,3 +1,4 @@
+import { getLeafColumns } from './board-groups.js';
 import { getColumnPin } from './column-actions.js';
 import type { KanbanHost } from './kanban-host.js';
 import { getBoardText } from './kanban-text.js';
@@ -83,7 +84,7 @@ export function getScrollRestore(root: ParentNode): (() => void) | undefined {
 function setScrollRegions(host: KanbanHost, board: HTMLElement): void {
   if (host.scrollMode !== 'column') return;
   for (const cell of board.querySelectorAll<HTMLElement>('.war-kanban-cards')) {
-    const column = host.columns.find(
+    const column = getLeafColumns(host).find(
       (item) => item.id === cell.dataset['column'],
     );
     if (cell.scrollHeight <= cell.clientHeight || !column) {
@@ -123,6 +124,10 @@ export function setLayout(
 ): void {
   const board = host.renderRoot.querySelector<HTMLElement>('[part="board"]');
   if (!board) return;
+  // A region allows no `aria-orientation`, so a vertical board is described.
+  const note = host.renderRoot.querySelector('#war-kanban-orientation');
+  if (note) board.setAttribute('aria-describedby', note.id);
+  else board.removeAttribute('aria-describedby');
   const sizes = [
     ['--_kanban-sticky-offset', host.stickyOffset],
     ['--_kanban-min-body', host.columnMinBodyHeight],
@@ -131,7 +136,7 @@ export function setLayout(
   for (const [name, size] of sizes)
     if (size === undefined) board.style.removeProperty(name);
     else board.style.setProperty(name, `${size}px`);
-  for (const column of host.columns) {
+  for (const column of getLeafColumns(host)) {
     const top = column.scrollTop;
     if (top === undefined || applied.get(column.id) === top) continue;
     const cell = Array.from(

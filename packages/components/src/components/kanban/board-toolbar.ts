@@ -1,3 +1,4 @@
+import { getLeafColumns } from './board-groups.js';
 import { html, nothing, type TemplateResult } from 'lit';
 import type { KanbanHost } from './kanban-host.js';
 import { resolveTags } from './board-tags.js';
@@ -65,7 +66,7 @@ function renderSelection(
             aria-label=${text('kanbanMoveTo')}
           >
             <option value="" selected>${text('kanbanMoveTo')}</option>
-            ${host.columns.map((column) => html`<option value=${column.id}>${column.title}</option>`)}
+            ${getLeafColumns(host).map((column) => html`<option value=${column.id}>${column.title}</option>`)}
           </select>`
         : nothing
     }

@@ -21,12 +21,26 @@ export interface KanbanColumn {
   readonly resizable?: boolean;
   /** Keeps the column at an edge while the others scroll. */
   readonly pinned?: KanbanPinSide;
+  /** Sub-columns under one header; only columns without them hold cards. */
+  readonly children?: readonly KanbanColumn[];
+}
+
+/** Options to apply while the container is `minWidth` (included) to `maxWidth` (excluded) wide. */
+export interface KanbanBreakpoint {
+  readonly name: string;
+  readonly minWidth?: number;
+  readonly maxWidth?: number;
+  readonly orientation?: 'horizontal' | 'vertical';
+  readonly density?: KanbanDensity;
+  readonly columnWidthMode?: KanbanWidthMode;
 }
 
 export interface KanbanColumnContext {
   readonly column: KanbanColumn;
   readonly cardCount: number;
   readonly isCollapsed: boolean;
+  /** Titles from the top group down to this column. */
+  readonly columnPath?: readonly string[];
 }
 
 export type KanbanColumnTemplate = (

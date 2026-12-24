@@ -1,3 +1,5 @@
+import { createViewWatcher } from './board-view.js';
+import { getAxisKey } from './board-axis.js';
 import type { WarFeatureController } from '../../base/features.js';
 import { watchLocale } from '../../base/locale-watch.js';
 import type { KanbanHost } from './kanban-host.js';
@@ -17,14 +19,15 @@ const DEFAULT_LABEL = 'Kanban board';
 
 /** Moves focus between columns with the arrow keys, honoring the text direction. */
 function handleColumnFocus(host: KanbanHost, event: KeyboardEvent): void {
-  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  const key = getAxisKey(host, event.key);
+  if (key !== 'ArrowLeft' && key !== 'ArrowRight') return;
   const columns = Array.from(
     host.renderRoot.querySelectorAll<HTMLElement>('.war-kanban-column'),
   );
   const current = columns.findIndex((column) => column === event.target);
   if (current < 0) return;
   const forward = host.direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
-  const next = columns[current + (event.key === forward ? 1 : -1)];
+  const next = columns[current + (key === forward ? 1 : -1)];
   if (!next) return;
   event.preventDefault();
   next.focus();
@@ -157,7 +160,7 @@ function createBoardListeners(
 export function createBoardController(host: KanbanHost): WarFeatureController {
   const listeners = createBoardListeners(host);
   const applied = new Map<string, number>();
-  const columnState = createColumnWatcher(host);
+  const columnState = createViewWatcher(host, createColumnWatcher(host));
   const watcher = createSizeWatcher(host);
   let unwatch: (() => void) | undefined;
   let hasWarned = false;

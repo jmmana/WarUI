@@ -7,7 +7,7 @@ import type {
 import { defineFeatures } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import { KanbanColumnElement } from './kanban-column-element.js';
+import { KanbanViewElement } from './kanban-view-element.js';
 import { getKanbanHost } from './kanban-host.js';
 import { kanbanStyles } from './kanban-styles.js';
 import { renderKanbanBoard } from './kanban-template.js';
@@ -40,6 +40,9 @@ type HistoryFeature = typeof import('./features/interact.js');
  * A Kanban board with declarative column definitions.
  * @tag war-kanban
  * @fires {CustomEvent} war-board-ready - Fired after the initial render.
+ * @fires {CustomEvent} war-breakpoint-change - Another breakpoint applies; detail `{ previous, breakpoint }`.
+ * @fires {CustomEvent} war-rendered-columns-change - Virtual columns changed; detail `{ columnIds, total }`.
+ * @fires {CustomEvent} war-orientation-change - `orientation` changed; detail `{ previous, orientation }`.
  * @fires {CustomEvent} war-layout-change - Fired when the width or width mode changes.
  * @fires {CustomEvent<KanbanCardMoveDetail>} war-card-move - Before cards move. Cancelable; `waitUntil` rolls back.
  * @fires {CustomEvent<KanbanCardAddDetail>} war-card-add - Before a card is added. Cancelable.
@@ -75,6 +78,7 @@ type HistoryFeature = typeof import('./features/interact.js');
  * @fires {CustomEvent} war-swimlanes-built - The lanes were built; detail `{ laneKeys }`.
  * @cssprop --war-kanban-collapsed-width - Width of a collapsed column.
  * @csspart board - Named board region.
+ * @csspart group - Column with sub-columns; `group-header` is its heading.
  * @csspart column - Named column group.
  * @csspart column-header - Column heading.
  * @csspart card - Card list item.
@@ -91,7 +95,7 @@ type HistoryFeature = typeof import('./features/interact.js');
  * @cssprop --war-kanban-column-max-block-size - Height after which a long column scrolls (32rem).
  * @cssprop --war-kanban-sticky-background - Fill of a sticky board header or footer.
  */
-export class WarKanban extends KanbanColumnElement {
+export class WarKanban extends KanbanViewElement {
   static development = false;
 
   static override properties: PropertyDeclarations = {

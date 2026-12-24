@@ -1,3 +1,9 @@
+import { isVertical } from './board-axis.js';
+import {
+  getColumnNodes,
+  getLeafColumns,
+  hasGroups,
+} from './board-groups.js';
 import type { KanbanHost } from './kanban-host.js';
 import type {
   KanbanColumn,
@@ -7,6 +13,7 @@ import type {
 
 const MIN_WIDTH = 120;
 const MAX_WIDTH = 2000;
+const warnedPins = new WeakSet<KanbanColumn>();
 const startedColumns = new WeakMap<KanbanHost, Set<string>>();
 
 /** Returns the columns whose `collapsed` flag no longer applies. */
@@ -21,13 +28,31 @@ function getColumnHost(element: unknown): KanbanHost {
   return element as KanbanHost;
 }
 
+/** Warns once, in development, about a pin on a board part that cannot take it. */
+function handleNestedPin(host: KanbanHost, column: KanbanColumn): void {
+  const { development } = host.constructor as unknown as {
+    development: boolean;
+  };
+  if (!development || warnedPins.has(column)) return;
+  warnedPins.add(column);
+  console.warn('WarKanban: a column in a group cannot be pinned', column.id);
+}
+
 /** Returns the side a column is pinned to, or undefined when it scrolls with the rest. */
 export function getColumnPin(
   host: KanbanHost,
   column: KanbanColumn,
 ): 'start' | 'end' | undefined {
+  if (isVertical(host)) return undefined;
   const side = host.pinnedColumns?.[column.id] ?? column.pinned;
-  return side === 'start' || side === 'end' ? side : undefined;
+  if (side !== 'start' && side !== 'end') return undefined;
+  // A group and its sub-columns cannot be pinned.
+  const isNested =
+    hasGroups(host) &&
+    (Boolean(column.children?.length) || !host.columns.includes(column));
+  if (!isNested) return side;
+  handleNestedPin(host, column);
+  return undefined;
 }
 
 /** Puts start-pinned columns first and end-pinned last; the data keeps its order. */
@@ -52,6 +77,18 @@ export function getWidthLimits(
   return { min, max: Math.max(min, max) };
 }
 
+/** Returns the drawn element of a column or group. */
+function getDrawnColumn(
+  root: ParentNode,
+  columnId: string,
+): HTMLElement | undefined {
+  return Array.from(
+    root.querySelectorAll<HTMLElement>(
+      '.war-kanban-column, .war-kanban-group',
+    ),
+  ).find((item) => item.dataset['columnId'] === columnId);
+}
+
 /** Collapses or expands a column, unless the app cancels; focus inside it moves to its button. */
 export function setColumnCollapsed(
   element: unknown,
@@ -68,16 +105,15 @@ export function setColumnCollapsed(
   )
     return;
   const root = host.renderRoot as ShadowRoot;
-  const column = Array.from(
-    root.querySelectorAll<HTMLElement>('.war-kanban-column'),
-  ).find((item) => item.dataset['columnId'] === columnId);
+  const column = getDrawnColumn(root, columnId);
   const hadFocus = Boolean(column?.contains(root.activeElement));
   host.collapsedColumnIds = collapsed
     ? [...current, columnId]
     : current.filter((id) => id !== columnId);
   if (hadFocus)
     void host.updateComplete.then(() =>
-      column
+      // A group changes its element when it collapses or expands.
+      getDrawnColumn(root, columnId)
         ?.querySelector<HTMLElement>('[data-action="toggle-column"]')
         ?.focus(),
     );
@@ -90,7 +126,7 @@ export function setColumnWidth(
   width: number,
 ): void {
   const host = getColumnHost(element);
-  const column = host.columns.find((item) => item.id === columnId);
+  const column = getLeafColumns(host).find((item) => item.id === columnId);
   if (!column || !Number.isFinite(width)) return;
   const { min, max } = getWidthLimits(host, column);
   const next = Math.round(Math.min(max, Math.max(min, width)));
@@ -106,7 +142,7 @@ export function setColumnPin(
   pinned: KanbanPinSide,
 ): void {
   const host = getColumnHost(element);
-  const column = host.columns.find((item) => item.id === columnId);
+  const column = getLeafColumns(host).find((item) => item.id === columnId);
   if (!column || (getColumnPin(host, column) ?? 'none') === pinned) return;
   host.pinnedColumns = { ...host.pinnedColumns, [columnId]: pinned };
   host.emit('column-pin-change', { columnId, pinned });
@@ -154,15 +190,15 @@ export async function handleScrollTo(
   options: KanbanScrollToOptions,
 ): Promise<void> {
   const host = getColumnHost(element);
-  if (!host.columns.some((column) => column.id === columnId))
-    throw new Error(`WarKanban: no column ${columnId}`);
-  if (options.expand) setColumnCollapsed(host, columnId, false);
+  const node = getColumnNodes(host).find((item) => item.column.id === columnId);
+  if (!node) throw new Error(`WarKanban: no column ${columnId}`);
+  if (options.expand)
+    for (const id of [...node.parents, columnId])
+      setColumnCollapsed(host, id, false);
   await host.updateComplete;
   const root = host.renderRoot;
   const board = root.querySelector<HTMLElement>('[part="board"]');
-  const column = Array.from(
-    root.querySelectorAll<HTMLElement>('.war-kanban-column'),
-  ).find((item) => item.dataset['columnId'] === columnId);
+  const column = getDrawnColumn(root, columnId);
   if (!board || !column) return;
   const isReduced = globalThis.matchMedia?.(
     '(prefers-reduced-motion: reduce)',
@@ -170,6 +206,10 @@ export async function handleScrollTo(
   const behavior = isReduced
     ? 'instant'
     : (options.behavior ?? host.scrollBehavior ?? 'smooth');
+  if (isVertical(host)) {
+    const top = column.getBoundingClientRect().top;
+    board.scrollBy?.({ top: top - board.getBoundingClientRect().top, behavior });
+  }
   const distance = getScrollDistance(
     host,
     board.getBoundingClientRect(),
@@ -177,7 +217,7 @@ export async function handleScrollTo(
     options.align ?? 'start',
     parseFloat(getComputedStyle(board).paddingLeft) || 0,
   );
-  board.scrollBy?.({ left: distance, behavior });
+  if (!isVertical(host)) board.scrollBy?.({ left: distance, behavior });
   if (options.focus) column.focus({ preventScroll: true });
   await getScrollEnd(board);
 }

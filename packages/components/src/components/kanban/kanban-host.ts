@@ -3,6 +3,7 @@ import type { WarKanban } from './war-kanban.js';
 /** Private and protected members of the board that its template functions use. */
 export interface KanbanInternals {
   scrollable: boolean;
+  currentBreakpoint: string | undefined;
   renderFeature: (name: string, ...args: unknown[]) => unknown;
   emit: (
     name: string,

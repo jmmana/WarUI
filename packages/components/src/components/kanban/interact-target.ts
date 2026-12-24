@@ -1,3 +1,4 @@
+import { getLeafColumns } from './board-groups.js';
 import type { KanbanHost } from './kanban-host.js';
 import { getBoardUi, type DropTarget } from './board-state.js';
 import { getColumnId, isOverBlockingLimit } from './interact-move.js';
@@ -22,7 +23,7 @@ export function emitDragStart(host: KanbanHost, ids: readonly string[]): void {
 /** Stores where the dragged cards would land, marks a blocked column and tells the app. */
 export function setDropTarget(host: KanbanHost, target: DropTarget | undefined): void {
   const ui = getBoardUi(host);
-  const column = host.columns.find((item) => item.id === target?.columnId);
+  const column = getLeafColumns(host).find((item) => item.id === target?.columnId);
   const entering = host.cards.filter(
     (card) => ui.dragIds.includes(card.id) && getColumnId(host, card) !== target?.columnId,
   ).length;

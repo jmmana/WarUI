@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
+  KanbanBreakpoint,
   KanbanCard,
   KanbanCardAddDetail,
   KanbanCardDeleteDetail,
@@ -86,6 +87,14 @@ type NativeElement = HTMLElement & {
   headerSticky?: boolean;
   footerSticky?: boolean;
   announceFooter?: boolean;
+  groupHeaderTemplate?: KanbanColumnTemplate | undefined;
+  maxNestingDepth?: number | undefined;
+  orientation?: 'horizontal' | 'vertical' | undefined;
+  laneHeight?: number | undefined;
+  laneHeaderPosition?: 'start' | 'top' | undefined;
+  breakpoints?: readonly KanbanBreakpoint[] | undefined;
+  virtualizeColumns?: boolean | undefined;
+  columnOverscan?: number | undefined;
   columnErrors?: Readonly<Record<string, KanbanColumnError>> | undefined;
   showErrorDetails?: boolean | undefined;
   collapsible?: boolean | undefined;
@@ -124,6 +133,9 @@ type NativeElement = HTMLElement & {
     <war-kanban
       #control
       (war-board-ready)="handleonBoardReady($event)"
+      (war-breakpoint-change)="handleonBreakpointChange($event)"
+      (war-rendered-columns-change)="handleonRenderedColumnsChange($event)"
+      (war-orientation-change)="handleonOrientationChange($event)"
       (war-layout-change)="handleonLayoutChange($event)"
       (war-card-move)="handleonCardMove($event)"
       (war-card-add)="handleonCardAdd($event)"
@@ -208,6 +220,14 @@ export class WarKanban {
   readonly headerSticky = input<boolean>();
   readonly footerSticky = input<boolean>();
   readonly announceFooter = input<boolean>();
+  readonly groupHeaderTemplate = input<KanbanColumnTemplate | undefined>();
+  readonly maxNestingDepth = input<number | undefined>();
+  readonly orientation = input<'horizontal' | 'vertical' | undefined>();
+  readonly laneHeight = input<number | undefined>();
+  readonly laneHeaderPosition = input<'start' | 'top' | undefined>();
+  readonly breakpoints = input<readonly KanbanBreakpoint[] | undefined>();
+  readonly virtualizeColumns = input<boolean | undefined>();
+  readonly columnOverscan = input<number | undefined>();
   readonly columnErrors = input<
     Readonly<Record<string, KanbanColumnError>> | undefined
   >();
@@ -240,6 +260,9 @@ export class WarKanban {
   readonly columnMinBodyHeight = input<number | undefined>();
   readonly scrollLeft = input<number>();
   readonly boardReady = output<CustomEvent>();
+  readonly breakpointChange = output<CustomEvent>();
+  readonly renderedColumnsChange = output<CustomEvent>();
+  readonly orientationChange = output<CustomEvent>();
   readonly layoutChange = output<CustomEvent>();
   readonly cardMove = output<CustomEvent<KanbanCardMoveDetail>>();
   readonly cardAdd = output<CustomEvent<KanbanCardAddDetail>>();
@@ -318,6 +341,14 @@ export class WarKanban {
       syncProp(control, 'headerSticky', this.headerSticky());
       syncProp(control, 'footerSticky', this.footerSticky());
       syncProp(control, 'announceFooter', this.announceFooter());
+      syncProp(control, 'groupHeaderTemplate', this.groupHeaderTemplate());
+      syncProp(control, 'maxNestingDepth', this.maxNestingDepth());
+      syncProp(control, 'orientation', this.orientation());
+      syncProp(control, 'laneHeight', this.laneHeight());
+      syncProp(control, 'laneHeaderPosition', this.laneHeaderPosition());
+      syncProp(control, 'breakpoints', this.breakpoints());
+      syncProp(control, 'virtualizeColumns', this.virtualizeColumns());
+      syncProp(control, 'columnOverscan', this.columnOverscan());
       syncProp(control, 'columnErrors', this.columnErrors());
       syncProp(control, 'showErrorDetails', this.showErrorDetails());
       syncProp(control, 'collapsible', this.collapsible());
@@ -352,6 +383,24 @@ export class WarKanban {
     const customEvent = event as CustomEvent;
 
     this.boardReady.emit(customEvent);
+  }
+
+  protected handleonBreakpointChange(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.breakpointChange.emit(customEvent);
+  }
+
+  protected handleonRenderedColumnsChange(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.renderedColumnsChange.emit(customEvent);
+  }
+
+  protected handleonOrientationChange(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.orientationChange.emit(customEvent);
   }
 
   protected handleonLayoutChange(event: Event): void {

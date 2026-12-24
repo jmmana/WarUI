@@ -24,3 +24,22 @@ These functions stay in the core on purpose. Each one is tagged `@exception defa
 `scrollLeft`, and the value in `war-scroll`, are the pixels scrolled from the start edge: positive in both directions, whatever sign the browser uses.
 
 `getLayoutState()` returns plain JSON with a `version`. The board never stores it: where it is kept is up to the app.
+
+## Vertical orientation
+
+With `orientation="vertical"` the columns are lanes, top to bottom, and the cards flow across.
+
+| Option | horizontal | vertical |
+|---|---|---|
+| `columnWidth`, `columnWidths`, resize handles | width of a column | not used |
+| `columns[].width` | width (fluid mode) | height of the lane |
+| `columns[].minWidth`, `maxWidth` | width limits | height limits |
+| `laneHeight` | not used | height of every lane without its own |
+| `pinnedColumns`, `virtualizeColumns`, card `virtualization` | apply | not used |
+| Arrow keys | Left and Right between columns | Up and Down between lanes |
+
+## Sub-columns, breakpoints and virtual columns
+
+- A board with `columns[].children` has no column add, rename, delete, reorder, only its columns outside groups can be pinned, and it draws every column. In swimlanes only the leaf columns are drawn.
+- `breakpoints` changes `orientation`, `density` and `columnWidthMode`. A saved layout taken while one applies holds its density.
+- `virtualizeColumns` is not used with swimlanes, sub-columns or vertical orientation, and columns cannot be dragged to a new order with it.
