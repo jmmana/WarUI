@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Example } from './examples.js';
 import testIds from '../examples/data-view/DATA-A14-F08.js';
 import testMode from '../examples/data-view/DATA-A14-F11.js';
+import harness from '../examples/data-view/DATA-A14-F12.js';
 
 async function make(
   example: Example,
@@ -60,4 +61,25 @@ describe('data-view developer experience examples', () => {
     expect(target.querySelector('output')!.textContent).toBe('Settled');
     expect(element.shadowRoot!.textContent).toContain('2.3.2026');
   });
+
+  it.each(['sorting', 'selection', 'filtering', 'editing'])(
+    'F12 runs the %s sample and fails it with a bug',
+    async (sample) => {
+      for (const [bug, result] of [
+        [false, 'Passed'],
+        [true, 'Failed.'],
+      ] as const) {
+        const target = await make(harness, { sample, bug });
+        target.querySelector('button')!.click();
+        await vi.waitFor(
+          () =>
+            expect(target.querySelector('output')!.textContent).toContain(
+              result,
+            ),
+          { timeout: 5000 },
+        );
+        document.body.replaceChildren();
+      }
+    },
+  );
 });
