@@ -2,6 +2,7 @@ import type { DataViewHost } from './data-view-host.js';
 import type { WarDataViewExportContext, WarDataViewItem, WarDataViewRowColumn } from './types.js';
 import { dataViewFeatures } from './features.js';
 
+
 export interface WarDataViewCsvOptions {
   delimiter?: string;
   lineEnding?: '\r\n' | '\n';
@@ -112,14 +113,28 @@ export function csvField(
 }
 
 
-export function scopeItems(host: Host, scope: string): Record<string, unknown>[] {
+/** The current sort, for rows that do not come out of the sorted view. */
+function getSortedItems(host: Host, items: WarDataViewItem[]): WarDataViewItem[] {
+  const entries = items.map((item): [number, WarDataViewItem] => [0, item]);
+  return (dataViewFeatures.sortEntries?.(host as never, entries) ?? entries).map(([, item]) => item);
+}
+
+
+/** The rows a scope stands for, in the current sort. */
+function getScopeItems(host: Host, scope: string): Record<string, unknown>[] {
   if (scope === 'selection')
-    return host.selectedKeys
-      .map((key: string | number) => host.getItemByKey(key))
-      .filter((item): item is WarDataViewItem => item !== undefined);
-  if (scope === 'all' && Array.isArray(host.data)) return [...host.data];
+    return getSortedItems(
+      host,
+      host.selectedKeys
+        .map((key: string | number) => host.getItemByKey(key))
+        .filter((item): item is WarDataViewItem => item !== undefined),
+    );
+  if (scope === 'all' && Array.isArray(host.data)) return getSortedItems(host, host.data);
   return host.visible().map(([, item]: [unknown, WarDataViewItem]) => item);
 }
+
+
+export const scopeItems = getScopeItems;
 
 
 function pickColumns(

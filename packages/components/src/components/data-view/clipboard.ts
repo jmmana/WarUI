@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-base-to-string */
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument */
-import type { ExportTable } from './exportdata-csv.js';
+import { syncClipboardText } from './clipboardwrite.js';
+import { emitMessage } from './statesay.js';
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 
 export interface WarDataViewClipboardOptions {
@@ -21,11 +22,14 @@ const escapeHtml = (value: unknown): string =>
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
 
-const plain = (value: unknown): string =>
-  String(value ?? '').replace(/[\t\r\n]+/g, ' ');
+/** A value with tabs, line breaks or a leading quote is quoted, so it stays one cell. */
+const getCellText = (value: unknown): string => {
+  const text = String(value ?? '');
+  return /[\t\r\n]|^"/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+};
 
 /** Copies the selected items as tab-separated text and an HTML table. */
-export async function copySelection(
+async function handleCopySelection(
   host: Host,
   options: WarDataViewClipboardOptions = {},
 ): Promise<{ text: string; html: string; rowCount: number } | undefined> {
@@ -42,44 +46,35 @@ export async function copySelection(
     format: 'clipboard',
   });
   if (!table || !table.rows.length) return undefined;
-  const allowed = host.emit(
-    'before-copy',
-    { rowCount: table.rows.length },
-    { cancelable: true },
-  );
-  if (allowed === false) return undefined;
-  return await computeLines(config, table, host);
+  // A listener may change or replace the headers and rows, or cancel.
+  const detail = { rowCount: table.rows.length, headers: table.headers, rows: table.rows };
+  if (host.emit('before-copy', detail, { cancelable: true }) === false) return undefined;
+  return applyCopy(host, config, detail.headers, detail.rows);
 }
 
-/** Computes lines for copySelection. */
-async function computeLines(config: WarDataViewClipboardOptions, table: ExportTable, host: any) {
-  const lines = [
-    ...(config.includeHeaders ? [table.headers] : []),
-    ...table.rows,
-  ];
-  const text = lines.map((row) => row.map(plain).join('\t')).join('\n');
-  const head = config.includeHeaders
-    ? `<thead><tr>${table.headers.map((h: string) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>`
-    : '';
-  const html = `<table>${head}<tbody>${table.rows
-    .map(
-      (row: unknown[]) => `<tr>${row.map((cell) => `<td>${escapeHtml(cell)}</td>`).join('')}</tr>`
-    )
-    .join('')}</tbody></table>`;
-  const clipboard = globalThis.navigator?.clipboard;
-  const wantsHtml = config.formats?.includes('html');
-  if (clipboard) {
-    if (wantsHtml && typeof ClipboardItem !== 'undefined' && clipboard.write)
-      await clipboard.write([
-        new ClipboardItem({
-          'text/plain': new Blob([text], { type: 'text/plain' }),
-          'text/html': new Blob([html], { type: 'text/html' }),
-        }),
-      ]);
-    else await clipboard.writeText(text);
+/** Builds the two payloads, writes them and says how it went. */
+async function applyCopy(
+  host: Host,
+  config: WarDataViewClipboardOptions,
+  headers: string[],
+  rows: unknown[][],
+): Promise<{ text: string; html: string; rowCount: number } | undefined> {
+  const lines = [...(config.includeHeaders ? [headers] : []), ...rows];
+  const text = lines.map((row) => row.map(getCellText).join('\t')).join('\n');
+  const cells = (row: unknown[], tag: string): string =>
+    `<tr>${row.map((cell) => `<${tag}>${escapeHtml(cell)}</${tag}>`).join('')}</tr>`;
+  const head = config.includeHeaders ? `<thead>${cells(headers, 'th')}</thead>` : '';
+  const html = `<table>${head}<tbody>${rows.map((row) => cells(row, 'td')).join('')}</tbody></table>`;
+  try {
+    await syncClipboardText({ text, html: config.formats?.includes('html') ? html : undefined });
+  } catch (error) {
+    host.emit('copy-error', { message: (error as Error).message });
+    emitMessage(host, 'copyFailed', 'Copy failed');
+    return undefined;
   }
-  host.emit('copied', { rowCount: table.rows.length, text });
-  return { text, html, rowCount: table.rows.length };
+  host.emit('copied', { rowCount: rows.length, text });
+  emitMessage(host, 'copied', 'Copied {n} rows', { n: rows.length });
+  return { text, html, rowCount: rows.length };
 }
 
 /** Binds Ctrl/Cmd+C on the host once. */
@@ -96,8 +91,10 @@ export function syncClipboard(host: Host): void {
     if (host.getRootNode?.().getSelection?.()?.toString()) return;
     if (!host.selectedKeys.length) return;
     event.preventDefault();
-    void copySelection(host);
+    void handleCopySelection(host);
   });
 }
 
-registerDataViewFeatures({ copySelection, syncClipboard });
+export { handleCopySelection as copySelection };
+
+registerDataViewFeatures({ copySelection: handleCopySelection, syncClipboard });

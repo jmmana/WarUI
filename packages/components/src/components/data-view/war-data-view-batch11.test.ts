@@ -54,7 +54,7 @@ describe('WarDataView DATA-A12 state', () => {
   it('DATA-A12-F02 includes and excludes slices', async () => {
     const element = await make({ selectedKeys: [1] });
     const only = element.getState({ include: ['selection'] });
-    expect(Object.keys(only).sort()).toEqual(['selection', 'v']);
+    expect(Object.keys(only).sort()).toEqual(['schemaVersion', 'selection', 'v']);
     const without = element.getState({
       exclude: ['scroll', 'selection', 'page'],
     });

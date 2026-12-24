@@ -199,6 +199,8 @@ export interface WarDataViewRowColumn {
   excelFormat?: string;
   header?: string;
   width?: string;
+  /** Keeps the column off the screen and out of a `columns: 'visible'` export. */
+  hidden?: boolean;
   align?: 'start' | 'center' | 'end';
   priority?: number;
   hideBelow?: number;

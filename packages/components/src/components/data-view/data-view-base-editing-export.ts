@@ -142,10 +142,10 @@ export class DataViewEditingExportBase extends DataViewExpansionVirtualBase {
 
   /**
    * The current state. Its code arrives with `stateOptions`, before the first draw, or on the first call of a state or export method.
-   * Without `stateOptions`, the first call answers `{ v: 1 }`.
+   * Without `stateOptions`, the first call answers `{ v: 1, schemaVersion: 1 }`.
    */
   getState(select?: WarDataViewStateSelect): WarDataViewState {
-    return handlePartCall(getDataViewHost(this), 'state', 'getState', { v: 1 }, select);
+    return handlePartCall(getDataViewHost(this), 'state', 'getState', { v: 1, schemaVersion: 1 }, select);
   }
 
   /**

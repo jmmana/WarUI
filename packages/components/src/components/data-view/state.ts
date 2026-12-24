@@ -11,6 +11,7 @@ import type { WarDataViewDeepLink } from './stateitems.js';
 import type { WarDataViewClipboardOptions } from './clipboard.js';
 import type { WarDataViewPersistence } from './statepersist.js';
 import type { WarDataViewScrollState } from './scrollrestore.js';
+import { getStateLayout, type WarDataViewStateColumn } from './statelayout.js';
 
 export const STATE_SLICES = [
   'layout',
@@ -25,7 +26,9 @@ export type WarDataViewStateSlice = (typeof STATE_SLICES)[number];
 
 export interface WarDataViewState {
   v: 1;
-  layout?: { layout: string; density: string };
+  /** The version of this shape; the same number as `v`. */
+  schemaVersion?: number;
+  layout?: { layout: string; density: string; columns?: WarDataViewStateColumn[] };
   sort?: { field: string; direction: 'asc' | 'desc' }[];
   filters?: {
     search: string;
@@ -55,6 +58,8 @@ export interface WarDataViewStateSelect {
 export interface WarDataViewStateOptions {
   /** Slices included by default in getState and change detection. */
   slices?: WarDataViewStateSlice[];
+  /** `include` and `exclude` in one call throws, and so does an unknown slice name. */
+  strictSlices?: boolean;
   /** Emit war-state-change when a slice changes. */
   emitChange?: boolean;
   persistence?: WarDataViewPersistence;
@@ -81,15 +86,30 @@ export function selectSlices(
   );
 }
 
+/** With `strictSlices`, a call that names slices wrongly throws. */
+export function handleStrictSlices(host: Host, select: WarDataViewStateSelect = {}): void {
+  if (!host.stateOptions?.strictSlices) return;
+  const { include, exclude } = select;
+  if (include && exclude)
+    throw new Error('war-data-view: pass include or exclude, not both');
+  const unknown = [...(include ?? []), ...(exclude ?? [])].filter(
+    (slice) => !STATE_SLICES.includes(slice),
+  );
+  if (unknown.length)
+    throw new Error(
+      `war-data-view: unknown state slice "${unknown.join('", "')}"; use ${STATE_SLICES.join(', ')}`,
+    );
+}
+
 /** JSON-serializable snapshot; only the selected slices are present. */
 export function getState(
   host: Host,
   select?: WarDataViewStateSelect,
 ): WarDataViewState {
-  const state: WarDataViewState = { v: 1 };
+  handleStrictSlices(host, select);
+  const state: WarDataViewState = { v: 1, schemaVersion: 1 };
   for (const slice of selectSlices(host, select)) {
-    if (slice === 'layout')
-      state.layout = { layout: host.layout, density: host.density };
+    if (slice === 'layout') state.layout = getStateLayout(host);
     else if (slice === 'sort')
       state.sort = host.getSort().map((s: any) => ({
         field: s.field,
@@ -129,53 +149,6 @@ export function getState(
   return state;
 }
 
-/** Applies a snapshot slice by slice; unknown slices are ignored. Returns the applied slices. */
-export function setState(
-  host: Host,
-  state: WarDataViewState,
-  select?: WarDataViewStateSelect,
-): WarDataViewStateSlice[] {
-  if (!state || state.v !== 1) return [];
-  const applied: WarDataViewStateSlice[] = [];
-  for (const slice of selectSlices(host, select)) {
-    const value = (state as any)[slice];
-    if (value === undefined) continue;
-    if (slice === 'layout') {
-      if (value.layout) host.layout = value.layout;
-      if (value.density) host.density = value.density;
-    } else if (slice === 'sort') host.setSort(value, 'api');
-    else if (slice === 'filters') {
-      host.setSearch(String(value.search ?? ''), 'api');
-      host.facetState = structuredClone(value.facets ?? {});
-      host.setFilterExpression(value.expression);
-    } else if (slice === 'grouping') {
-      const current = dataViewFeatures.getViewState?.(host);
-      if (current)
-        dataViewFeatures.setViewState?.(host, {
-          ...current,
-          groupBy: value.groupBy ?? [],
-          collapsedGroups: value.collapsed ?? [],
-          expandedGroups: value.expanded ?? [],
-        });
-    } else if (slice === 'page') {
-      host.setPageSize?.(value.pageSize);
-      host.goToPagerPage?.(value.page);
-    } else if (slice === 'selection') host.selectedKeys = [...value.keys];
-    else if (slice === 'scroll')
-      void host.updateComplete.then(() => {
-        const options = select?.restoreOptions;
-        if (options?.scrollStrategy === 'pixel')
-          host.scrollTop = Math.max(0, Number(value.scrollTop) || 0);
-        else dataViewFeatures.restoreScrollState?.(host, value);
-        if (options?.restoreFocus && value.focusKey !== undefined)
-          host.focusItem?.(value.focusKey);
-      });
-    applied.push(slice);
-  }
-  host.emit('state-restored', { state, slices: applied });
-  return applied;
-}
-
 const last = new WeakMap<object, Map<string, string>>();
 
 /** Emits war-state-change with the changed slices; volatile scroll is excluded unless asked for. */
@@ -184,12 +157,13 @@ export function syncState(host: Host): void {
   const slices = selectSlices(host, { exclude: ['scroll'] }).concat(
     host.stateOptions.slices?.includes('scroll') ? ['scroll'] : [],
   );
+  dataViewFeatures.syncStatePage?.(host);
   const snapshot = getState(host, { include: [...new Set(slices)] });
   const book = last.get(host) ?? new Map<string, string>();
   const first = !last.has(host);
   last.set(host, book);
   const changed: string[] = [];
-  for (const slice of Object.keys(snapshot).filter((k) => k !== 'v')) {
+  for (const slice of Object.keys(snapshot).filter((k) => k !== 'v' && k !== 'schemaVersion')) {
     const text = JSON.stringify((snapshot as any)[slice]);
     if (book.get(slice) !== text) {
       book.set(slice, text);
@@ -205,4 +179,6 @@ export function syncState(host: Host): void {
   }
 }
 
-registerDataViewFeatures({ getState, setState, syncState });
+registerDataViewFeatures({ getState, syncState });
+
+export { setState } from './stateapply.js';

@@ -1,4 +1,5 @@
 import type { PropertyValues } from 'lit';
+import { dataViewFeatures as F } from './features.js';
 import { handleDataWillUpdate } from './data-view-will-update-data.js';
 import { syncWillUpdateLayout } from './data-view-will-update-layout.js';
 import type { DataViewHost } from './data-view-host.js';
@@ -8,6 +9,8 @@ import { syncResponsiveObserver } from './data-view-responsive-templates.js';
 
 /** Executes willUpdate for WarDataView. */
 export function willUpdate(host: DataViewHost, changes: PropertyValues<WarDataView>): void {
+  // A saved view goes back before anything is worked out from the default one.
+  if (host.stateOptions) F.applySavedState?.(host);
   handleDataWillUpdate(host, changes);
   applyWillUpdateLayout(host, changes);
   if (

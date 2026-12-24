@@ -13,11 +13,12 @@ import { formatCell } from '../i18nformat-values.js';
 import { getPageInfo } from '../paging.js';
 import { getScrollState } from '../scrollrestore.js';
 import { getState } from '../state.js';
+import { applyState } from '../stateapply.js';
+import { applySavedState } from '../statepersist.js';
 import { createDataBus } from '../statebus.js';
 import { listViews } from '../statesaved.js';
 import { getItemLink } from '../stateitems.js';
 import { getShareLink } from '../statelink.js';
-import { webStorageAdapter } from '../statepersist.js';
 import { writeUrl } from '../stateurl.js';
 
 /** One value of every module of the feature. */
@@ -29,10 +30,11 @@ export const stateParts = [
   getPageInfo,
   getScrollState,
   getState,
+  applyState,
   createDataBus,
   listViews,
   getItemLink,
   getShareLink,
-  webStorageAdapter,
+  applySavedState,
   writeUrl,
 ] as const;
