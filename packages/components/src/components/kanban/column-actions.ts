@@ -13,6 +13,7 @@ import type {
 
 const MIN_WIDTH = 120;
 const MAX_WIDTH = 2000;
+const warnedPins = new WeakSet<KanbanColumn>();
 const startedColumns = new WeakMap<KanbanHost, Set<string>>();
 
 /** Returns the columns whose `collapsed` flag no longer applies. */
@@ -27,14 +28,31 @@ function getColumnHost(element: unknown): KanbanHost {
   return element as KanbanHost;
 }
 
+/** Warns once, in development, about a pin on a board part that cannot take it. */
+function handleNestedPin(host: KanbanHost, column: KanbanColumn): void {
+  const { development } = host.constructor as unknown as {
+    development: boolean;
+  };
+  if (!development || warnedPins.has(column)) return;
+  warnedPins.add(column);
+  console.warn('WarKanban: a column in a group cannot be pinned', column.id);
+}
+
 /** Returns the side a column is pinned to, or undefined when it scrolls with the rest. */
 export function getColumnPin(
   host: KanbanHost,
   column: KanbanColumn,
 ): 'start' | 'end' | undefined {
-  if (hasGroups(host) || isVertical(host)) return undefined;
+  if (isVertical(host)) return undefined;
   const side = host.pinnedColumns?.[column.id] ?? column.pinned;
-  return side === 'start' || side === 'end' ? side : undefined;
+  if (side !== 'start' && side !== 'end') return undefined;
+  // A group and its sub-columns cannot be pinned.
+  const isNested =
+    hasGroups(host) &&
+    (Boolean(column.children?.length) || !host.columns.includes(column));
+  if (!isNested) return side;
+  handleNestedPin(host, column);
+  return undefined;
 }
 
 /** Puts start-pinned columns first and end-pinned last; the data keeps its order. */

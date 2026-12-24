@@ -122,3 +122,20 @@ it('expands the group of a sub-column it scrolls to', async () => {
     (board.shadowRoot!.activeElement as HTMLElement).dataset['columnId'],
   ).toBe('review');
 });
+
+it('pins a column beside the groups, but not one inside them', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  WarKanban.development = true;
+  const board = await mount({
+    pinnedColumns: { review: 'start', todo: 'end' },
+    collapsedColumnIds: [],
+  });
+  WarKanban.development = false;
+  expect(
+    all(board, '[data-pinned]').map((element) => element.dataset['columnId']),
+  ).toEqual(['todo']);
+  expect(warn).toHaveBeenCalledWith(
+    'WarKanban: a column in a group cannot be pinned',
+    'review',
+  );
+});

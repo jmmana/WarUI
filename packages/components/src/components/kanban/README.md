@@ -40,6 +40,6 @@ With `orientation="vertical"` the columns are lanes, top to bottom, and the card
 
 ## Sub-columns, breakpoints and virtual columns
 
-- A board with `columns[].children` has no column add, rename, delete, reorder or pin, and draws every column. In swimlanes only the leaf columns are drawn.
+- A board with `columns[].children` has no column add, rename, delete, reorder, only its columns outside groups can be pinned, and it draws every column. In swimlanes only the leaf columns are drawn.
 - `breakpoints` changes `orientation`, `density` and `columnWidthMode`. A saved layout taken while one applies holds its density.
 - `virtualizeColumns` is not used with swimlanes, sub-columns or vertical orientation, and columns cannot be dragged to a new order with it.
