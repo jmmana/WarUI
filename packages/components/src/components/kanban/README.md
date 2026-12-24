@@ -43,3 +43,15 @@ With `orientation="vertical"` the columns are lanes, top to bottom, and the card
 - A board with `columns[].children` has no column add, rename, delete, reorder, only its columns outside groups can be pinned, and it draws every column. In swimlanes only the leaf columns are drawn.
 - `breakpoints` changes `orientation`, `density` and `columnWidthMode`. A saved layout taken while one applies holds its density.
 - `virtualizeColumns` is not used with swimlanes, sub-columns or vertical orientation, and columns cannot be dragged to a new order with it.
+
+## Data adapter
+
+`dataAdapter` makes the board load and save through your functions: `loadColumns`, then `loadItems({ columnId })` for each column, and `moveItem`, `createItem`, `updateItem` and `deleteItem` for the changes, including undo and redo. Every call receives `{ signal }` last and is announced by `war-adapter-call`. Plain values are accepted as well as promises.
+
+- A missing mutation method removes the controls that need it.
+- `false` or a rejection rolls the change back. `createItem` may return the stored card with the server's id.
+- A failed `loadItems` shows in its column only, and Retry repeats the same query.
+- `refresh()` loads again. A new adapter aborts the calls of the old one. Removing the board aborts loads; saves finish.
+- With an adapter the board owns `cards` and `columns`. `adapter-mode="hybrid"` keeps your `cards` on screen, as a cache, until the loaded ones replace them.
+- Column changes are not sent to the adapter, and the board computes no ranks: `move.rank` is the `rank` field of the card, when it has one.
+- When several cards move together there is one `moveItem` per card; if one fails, the board rolls all of them back, so call `refresh()` if your server kept some.
