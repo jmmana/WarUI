@@ -18,6 +18,7 @@ import type { WarFormSeverity } from './form-rule-types.js';
 import { WarFormApi } from './war-form-api.js';
 import type {
   WarFormSummaryItem,
+  WarFormCheckOptions,
   WarFormValidationState,
   WarFormArrayChanges,
   WarFormArrayDirtyMode,
@@ -43,8 +44,6 @@ export abstract class WarFormOptions<
     arrayDirtyMode: { attribute: 'array-dirty-mode' },
     history: { attribute: false },
     persist: { attribute: false },
-    onInitialLoadError: { attribute: false },
-    onDraftRestored: { attribute: false },
     notice: { state: true },
     defaultValues: { attribute: false },
   };
@@ -138,6 +137,28 @@ export abstract class WarFormOptions<
   declare readonly summary?: readonly WarFormSummaryItem[];
   /** Valid, pending, touched, dirty and validated, of all. There once checked. */
   declare readonly state?: WarFormValidationState;
+  /** A rule of the whole form: messages by path, or one for the form. */
+  declare validateValues?: WarFormValidate | null;
+  /** Checks all now, and answers what was found. */
+  declare readonly validate: (
+    options?: WarFormCheckOptions,
+  ) => Promise<WarFormReport>;
+  /** Checks one field; rejects for a name the form has not. */
+  declare readonly validateField: (
+    name: string,
+    options?: WarFormCheckOptions,
+  ) => Promise<WarFormReport>;
+  /** Checks the fields of a group of `groups`, and its own rules. */
+  declare readonly validateGroup: (
+    name: string,
+    options?: WarFormCheckOptions,
+  ) => Promise<WarFormReport>;
+  /** Takes back messages, touched state and runs; values stay. */
+  declare readonly resetValidation: (
+    names?: string | readonly string[],
+  ) => Promise<WarFormReport>;
+  /** Every field counts as left. */
+  declare readonly markAllTouched: () => Promise<WarFormReport>;
   /** Sends disabled fields too. */
   declare submitDisabled?: boolean;
   /** Checks disabled fields too. */
@@ -160,9 +181,9 @@ export abstract class WarFormOptions<
   /** Keeps a draft in the browser; nothing is stored without it. */
   declare persist: WarFormPersistOptions | undefined;
   /** Called when the function in `initialValues` fails. */
-  declare onInitialLoadError: ((error: unknown) => void) | null;
+  declare onInitialLoadError?: ((error: unknown) => void) | null;
   /** Called after a stored draft was brought back. */
-  declare onDraftRestored: ((values: WarFormValues) => void) | null;
+  declare onDraftRestored?: ((values: WarFormValues) => void) | null;
   /** @internal What the form code shows above the fields. */
   declare notice: unknown;
 
@@ -170,8 +191,6 @@ export abstract class WarFormOptions<
     super();
     this.keepValuesOnUnmount = true;
     this.arrayDirtyMode = 'identity';
-    this.onInitialLoadError = null;
-    this.onDraftRestored = null;
   }
 
   /** Items added, removed, moved and modified since the start. */

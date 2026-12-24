@@ -1,30 +1,35 @@
-/** What the checks of a form say at one moment, as one summary. */
-import type { FormController } from './form-controller.js';
+/** What checks found at one moment, as one summary. */
 import type { WarFormErrors } from './form-types.js';
-import type { WarFormReport, WarFormSeverity } from './form-rule-types.js';
+import type {
+  WarFormReport,
+  WarFormResult,
+  WarFormSeverity,
+} from './form-rule-types.js';
 
 /** `only` keeps the messages of some paths; all of them when absent. */
 export function createReport(
-  form: FormController,
+  found: WarFormErrors,
+  notes: Readonly<Record<string, readonly WarFormResult[]>>,
   only?: ReadonlySet<string>,
 ): WarFormReport {
-  const { checks } = form;
-  const pick = (found: WarFormErrors) =>
+  const pick = (all: WarFormErrors) =>
     Object.fromEntries(
-      Object.entries(found).filter(
+      Object.entries(all).filter(
         ([path, list]) => list.length && (!only || only.has(path)),
       ),
     );
   const getNotes = (severity: WarFormSeverity) =>
     pick(
       Object.fromEntries(
-        Object.keys(checks.notes.found).map((path) => [
+        Object.entries(notes).map(([path, list]) => [
           path,
-          checks.notes.get(path, severity).map((note) => note.message),
+          list
+            .filter((note) => note.severity === severity)
+            .map((note) => note.message),
         ]),
       ),
     );
-  const errors = pick(checks.errors);
+  const errors = pick(found);
   return {
     valid: Object.keys(errors).length === 0,
     errors,

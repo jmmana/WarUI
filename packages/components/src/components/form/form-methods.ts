@@ -13,7 +13,8 @@ interface Host {
 const LATER =
   'setTouched setValue setValues batch getState reset resetField setInitialValues ' +
   'checkValidity setErrors clearErrors submit unregister reloadInitialValues ' +
-  'undo redo exportState importState clearDraft clearField setFocus renameField bindElement';
+  'undo redo exportState importState clearDraft clearField setFocus renameField bindElement ' +
+  'validate validateField validateGroup resetValidation markAllTouched';
 
 /** Methods that listen: they return how to stop. */
 const LISTEN = 'subscribe subscribeField watch';

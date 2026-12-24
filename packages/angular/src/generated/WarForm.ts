@@ -48,13 +48,12 @@ type NativeElement = HTMLElement & {
   missingPaths?: WarFormMissingPaths;
   onValuesChange?:
     ((values: WarFormValues, detail: WarFormChangeDetail) => void) | null;
-  onReset?: ((values: WarFormValues) => void) | null;
+  onReset?: ((values: WarFormValues) => void) | null | undefined;
   onBlur?: ((path: string) => void) | null;
-  onRestore?: ((values: WarFormValues) => void) | null;
+  onRestore?: ((values: WarFormValues) => void) | null | undefined;
   validators?: Readonly<
     Record<string, WarFormValidator | readonly WarFormValidator[]>
   >;
-  validate?: WarFormValidate | null;
   schema?: WarFormSchema | undefined;
   submitHandler?: WarFormSubmitHandler | null;
   messages?: WarFormMessages;
@@ -106,6 +105,7 @@ type NativeElement = HTMLElement & {
   submitTimeoutMs?: number | undefined;
   focusFirstInvalid?: boolean | undefined;
   scrollBehavior?: 'smooth' | 'instant' | 'none' | undefined;
+  validateValues?: WarFormValidate | null | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -115,8 +115,8 @@ type NativeElement = HTMLElement & {
   arrayDirtyMode?: WarFormArrayDirtyMode;
   history?: WarFormHistoryOptions | undefined;
   persist?: WarFormPersistOptions | undefined;
-  onInitialLoadError?: ((error: unknown) => void) | null;
-  onDraftRestored?: ((values: WarFormValues) => void) | null;
+  onInitialLoadError?: ((error: unknown) => void) | null | undefined;
+  onDraftRestored?: ((values: WarFormValues) => void) | null | undefined;
   notice?: unknown;
 };
 
@@ -146,14 +146,17 @@ export class WarForm {
   readonly onValuesChange = input<
     ((values: WarFormValues, detail: WarFormChangeDetail) => void) | null
   >();
-  readonly onReset = input<((values: WarFormValues) => void) | null>();
+  readonly onReset = input<
+    ((values: WarFormValues) => void) | null | undefined
+  >();
   readonly onBlur = input<((path: string) => void) | null>();
-  readonly onRestore = input<((values: WarFormValues) => void) | null>();
+  readonly onRestore = input<
+    ((values: WarFormValues) => void) | null | undefined
+  >();
   readonly validators =
     input<
       Readonly<Record<string, WarFormValidator | readonly WarFormValidator[]>>
     >();
-  readonly validate = input<WarFormValidate | null>();
   readonly schema = input<WarFormSchema | undefined>();
   readonly submitHandler = input<WarFormSubmitHandler | null>();
   readonly messages = input<WarFormMessages>();
@@ -213,6 +216,7 @@ export class WarForm {
   readonly submitTimeoutMs = input<number | undefined>();
   readonly focusFirstInvalid = input<boolean | undefined>();
   readonly scrollBehavior = input<'smooth' | 'instant' | 'none' | undefined>();
+  readonly validateValues = input<WarFormValidate | null | undefined>();
   readonly submitDisabled = input<boolean | undefined>();
   readonly validateDisabled = input<boolean | undefined>();
   readonly defaultTimeoutMs = input<number | undefined>();
@@ -224,8 +228,12 @@ export class WarForm {
   readonly arrayDirtyMode = input<WarFormArrayDirtyMode>();
   readonly history = input<WarFormHistoryOptions | undefined>();
   readonly persist = input<WarFormPersistOptions | undefined>();
-  readonly onInitialLoadError = input<((error: unknown) => void) | null>();
-  readonly onDraftRestored = input<((values: WarFormValues) => void) | null>();
+  readonly onInitialLoadError = input<
+    ((error: unknown) => void) | null | undefined
+  >();
+  readonly onDraftRestored = input<
+    ((values: WarFormValues) => void) | null | undefined
+  >();
   readonly notice = input<unknown>();
   readonly formChange = output<CustomEvent<WarFormChangeDetail>>();
   readonly formStateChange = output<CustomEvent<WarFormState>>();
@@ -255,7 +263,6 @@ export class WarForm {
       syncProp(control, 'onBlur', this.onBlur());
       syncProp(control, 'onRestore', this.onRestore());
       syncProp(control, 'validators', this.validators());
-      syncProp(control, 'validate', this.validate());
       syncProp(control, 'schema', this.schema());
       syncProp(control, 'submitHandler', this.submitHandler());
       syncProp(control, 'messages', this.messages());
@@ -309,6 +316,7 @@ export class WarForm {
       syncProp(control, 'submitTimeoutMs', this.submitTimeoutMs());
       syncProp(control, 'focusFirstInvalid', this.focusFirstInvalid());
       syncProp(control, 'scrollBehavior', this.scrollBehavior());
+      syncProp(control, 'validateValues', this.validateValues());
       syncProp(control, 'submitDisabled', this.submitDisabled());
       syncProp(control, 'validateDisabled', this.validateDisabled());
       syncProp(control, 'defaultTimeoutMs', this.defaultTimeoutMs());

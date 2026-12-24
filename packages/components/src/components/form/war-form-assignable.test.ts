@@ -16,7 +16,7 @@ const ASSIGN: Readonly<Record<string, (form: WarForm) => void>> = {
   onInitialLoadError: (form) => (form.onInitialLoadError = null),
   onDraftRestored: (form) => (form.onDraftRestored = null),
   validators: (form) => (form.validators = {}),
-  validate: (form) => (form.validate = null),
+  validateValues: (form) => (form.validateValues = null),
   schema: (form) => (form.schema = undefined),
   submitHandler: (form) => (form.submitHandler = null),
   messages: (form) => (form.messages = {}),

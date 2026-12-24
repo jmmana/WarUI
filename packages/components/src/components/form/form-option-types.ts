@@ -257,6 +257,16 @@ export interface WarFormSummaryItem {
   severity: 'error' | 'warning';
 }
 
+/** The options of `validate()`, `validateField()` and `validateGroup()`. */
+export interface WarFormCheckOptions {
+  /** False computes the answer without showing anything. */
+  showErrors?: boolean;
+  /** True leaves the async validators out. */
+  skipAsync?: boolean;
+  /** True takes the user to the first error. */
+  focus?: boolean;
+}
+
 /** What is true of the form, of one field or of one group. */
 export interface WarFormStateFlags {
   readonly valid: boolean;

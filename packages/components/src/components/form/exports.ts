@@ -53,6 +53,7 @@ export {
   type WarFormErrorSummaryOptions,
   type WarFormSummaryItem,
   type WarFormStateFlags,
+  type WarFormCheckOptions,
   type WarFormValidationState,
   type WarFormCondition,
   type WarFormConditionContext,

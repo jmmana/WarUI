@@ -7,6 +7,7 @@ export interface Run {
   paths: Set<string> | undefined;
   cause?: RunCause;
   isAsyncOnly?: boolean;
+  skipAsync?: boolean;
 }
 
 /** Starts a run, dropping from older ones the paths it checks. */

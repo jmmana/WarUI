@@ -67,7 +67,7 @@ export function createFormCheck(
     skipped,
     isDisabledChecked: host.validateDisabled === true,
     values: form.getValues(),
-    remote: form.checks.remote,
+    remote: run.skipAsync ? undefined : form.checks.remote,
     isAsyncOnly: run.isAsyncOnly === true,
     validators: {
       ...Object.fromEntries(
@@ -78,7 +78,7 @@ export function createFormCheck(
       ),
       ...createGroupValidators(form, skipped),
     },
-    validate: host.validate,
+    validate: host.validateValues ?? null,
     formValidators: host.formValidators,
     schema,
     text: form.text,

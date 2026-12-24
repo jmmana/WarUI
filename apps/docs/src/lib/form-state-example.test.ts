@@ -93,4 +93,23 @@ describe('FORM-A03 state examples', () => {
     expect(log).toContain('valid true -> false');
     expect(log).toContain('email: ');
   });
+
+  it('F25 moves to step 2 once step 1 is valid', async () => {
+    const target = await render('FORM-A03-F25', { skip: true });
+    const next = [...target.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Next',
+    )!;
+    const result = () => target.querySelector('[data-result]')!.textContent;
+    next.click();
+    await wait();
+    await wait();
+    expect(result()).toContain('"valid":false');
+    await type(target, 'user', 'ana');
+    await type(target, 'email', 'ana@example.com');
+    next.click();
+    await wait();
+    await wait();
+    expect(result()).toContain('"valid":true');
+    expect(target.querySelectorAll('fieldset')[1]!.hidden).toBe(false);
+  });
 });

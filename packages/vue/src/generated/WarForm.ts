@@ -46,13 +46,12 @@ type NativeElement = HTMLElement & {
   missingPaths?: WarFormMissingPaths;
   onValuesChange?:
     ((values: WarFormValues, detail: WarFormChangeDetail) => void) | null;
-  onReset?: ((values: WarFormValues) => void) | null;
+  onReset?: ((values: WarFormValues) => void) | null | undefined;
   onBlur?: ((path: string) => void) | null;
-  onRestore?: ((values: WarFormValues) => void) | null;
+  onRestore?: ((values: WarFormValues) => void) | null | undefined;
   validators?: Readonly<
     Record<string, WarFormValidator | readonly WarFormValidator[]>
   >;
-  validate?: WarFormValidate | null;
   schema?: WarFormSchema | undefined;
   submitHandler?: WarFormSubmitHandler | null;
   messages?: WarFormMessages;
@@ -104,6 +103,7 @@ type NativeElement = HTMLElement & {
   submitTimeoutMs?: number | undefined;
   focusFirstInvalid?: boolean | undefined;
   scrollBehavior?: 'smooth' | 'instant' | 'none' | undefined;
+  validateValues?: WarFormValidate | null | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -113,8 +113,8 @@ type NativeElement = HTMLElement & {
   arrayDirtyMode?: WarFormArrayDirtyMode;
   history?: WarFormHistoryOptions | undefined;
   persist?: WarFormPersistOptions | undefined;
-  onInitialLoadError?: ((error: unknown) => void) | null;
-  onDraftRestored?: ((values: WarFormValues) => void) | null;
+  onInitialLoadError?: ((error: unknown) => void) | null | undefined;
+  onDraftRestored?: ((values: WarFormValues) => void) | null | undefined;
   notice?: unknown;
 };
 
@@ -131,7 +131,7 @@ export const WarForm = defineComponent({
     },
     onReset: {
       type: null as unknown as PropType<
-        ((values: WarFormValues) => void) | null
+        ((values: WarFormValues) => void) | null | undefined
       >,
     },
     onBlur: {
@@ -139,7 +139,7 @@ export const WarForm = defineComponent({
     },
     onRestore: {
       type: null as unknown as PropType<
-        ((values: WarFormValues) => void) | null
+        ((values: WarFormValues) => void) | null | undefined
       >,
     },
     validators: {
@@ -147,7 +147,6 @@ export const WarForm = defineComponent({
         Readonly<Record<string, WarFormValidator | readonly WarFormValidator[]>>
       >,
     },
-    validate: { type: null as unknown as PropType<WarFormValidate | null> },
     schema: { type: null as unknown as PropType<WarFormSchema | undefined> },
     submitHandler: {
       type: null as unknown as PropType<WarFormSubmitHandler | null>,
@@ -272,6 +271,9 @@ export const WarForm = defineComponent({
         'smooth' | 'instant' | 'none' | undefined
       >,
     },
+    validateValues: {
+      type: null as unknown as PropType<WarFormValidate | null | undefined>,
+    },
     submitDisabled: { type: null as unknown as PropType<boolean | undefined> },
     validateDisabled: {
       type: null as unknown as PropType<boolean | undefined>,
@@ -296,11 +298,13 @@ export const WarForm = defineComponent({
       type: null as unknown as PropType<WarFormPersistOptions | undefined>,
     },
     onInitialLoadError: {
-      type: null as unknown as PropType<((error: unknown) => void) | null>,
+      type: null as unknown as PropType<
+        ((error: unknown) => void) | null | undefined
+      >,
     },
     onDraftRestored: {
       type: null as unknown as PropType<
-        ((values: WarFormValues) => void) | null
+        ((values: WarFormValues) => void) | null | undefined
       >,
     },
     notice: { type: null as unknown as PropType<unknown> },
@@ -340,7 +344,6 @@ export const WarForm = defineComponent({
         syncProp(node, 'onBlur', props.onBlur);
         syncProp(node, 'onRestore', props.onRestore);
         syncProp(node, 'validators', props.validators);
-        syncProp(node, 'validate', props.validate);
         syncProp(node, 'schema', props.schema);
         syncProp(node, 'submitHandler', props.submitHandler);
         syncProp(node, 'messages', props.messages);
@@ -394,6 +397,7 @@ export const WarForm = defineComponent({
         syncProp(node, 'submitTimeoutMs', props.submitTimeoutMs);
         syncProp(node, 'focusFirstInvalid', props.focusFirstInvalid);
         syncProp(node, 'scrollBehavior', props.scrollBehavior);
+        syncProp(node, 'validateValues', props.validateValues);
         syncProp(node, 'submitDisabled', props.submitDisabled);
         syncProp(node, 'validateDisabled', props.validateDisabled);
         syncProp(node, 'defaultTimeoutMs', props.defaultTimeoutMs);

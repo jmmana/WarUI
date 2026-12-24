@@ -22,7 +22,6 @@ import type {
   WarFormTouchOn,
   WarFormChangeDetail,
   WarFormSubmitHandler,
-  WarFormValidate,
   WarFormValidateOn,
   WarFormValidator,
   WarFormValues,
@@ -103,11 +102,8 @@ export class WarForm<TValues = Untyped> extends WarFormOptions<TValues> {
     touchOn: { attribute: 'touch-on' },
     missingPaths: { attribute: 'missing-paths' },
     onValuesChange: OWN,
-    onReset: OWN,
     onBlur: OWN,
-    onRestore: OWN,
     validators: OWN,
-    validate: OWN,
     schema: OWN,
     submitHandler: OWN,
     messages: OWN,
@@ -127,17 +123,16 @@ export class WarForm<TValues = Untyped> extends WarFormOptions<TValues> {
   declare onValuesChange:
     ((values: WarFormValues, detail: WarFormChangeDetail) => void) | null;
   /** Called after `reset()` changed something. */
-  declare onReset: ((values: WarFormValues) => void) | null;
+  declare onReset?: ((values: WarFormValues) => void) | null;
   /** Called when a field loses focus, with its path. */
   declare onBlur: ((path: string) => void) | null;
   /** Called after `restore()` changed something. */
-  declare onRestore: ((values: WarFormValues) => void) | null;
+  declare onRestore?: ((values: WarFormValues) => void) | null;
   /** Rules by field path. */
   declare validators: Readonly<
     Record<string, WarFormValidator | readonly WarFormValidator[]>
   >;
   /** Rule over all the values. */
-  declare validate: WarFormValidate | null;
   /** A JSON Schema object, or any Standard Schema (Zod, Valibot, ArkType). */
   declare schema: WarFormSchema | undefined;
   declare submitHandler: WarFormSubmitHandler | null;
@@ -162,11 +157,8 @@ export class WarForm<TValues = Untyped> extends WarFormOptions<TValues> {
     this.touchOn = 'blur';
     this.missingPaths = 'create';
     this.onValuesChange = null;
-    this.onReset = null;
     this.onBlur = null;
-    this.onRestore = null;
     this.validators = {};
-    this.validate = null;
     this.submitHandler = null;
     this.messages = {};
     this.layout = 'vertical';

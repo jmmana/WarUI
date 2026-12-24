@@ -32,6 +32,7 @@ export function getModeTrigger(
 export const isShown = (form: FormController): boolean =>
   form.host.validationMode !== 'afterSubmit' ||
   form.submission.submitCount > 0 ||
+  form.checks.isRevealed ||
   form.submission.isChecking;
 
 /** Validity is computed from the start, though nothing shows. */

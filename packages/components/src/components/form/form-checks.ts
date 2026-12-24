@@ -1,11 +1,8 @@
 /** When to check what, which answers are stale, and the messages in force. */
 import { isThenable } from '../../functions/misc/is-thenable.js';
 import type { FormController } from './form-controller.js';
-import {
-  getMergedErrors,
-  getMovedErrors,
-  parseFormErrors,
-} from './form-server-errors.js';
+import { FormMessageStore } from './form-message-store.js';
+import { parseFormErrors } from './form-server-errors.js';
 import {
   emitFieldsValidated,
   getChangePaths,
@@ -28,19 +25,18 @@ import { FormDebounce, getFieldText } from './form-timing.js';
 import type { WarFormErrors, WarStandardSchema } from './form-types.js';
 
 export class FormChecks {
-  #found: WarFormErrors = {};
-  #server: WarFormErrors = {};
-  /** Fields whose text could not be parsed. */
-  #unread: WarFormErrors = {};
+  readonly store = new FormMessageStore();
   /** Paths that have been checked once, so a change checks them again. */
   readonly checked = new Set<string>();
-  readonly #runs = new Set<Run>();
+  readonly runs = new Set<Run>();
   /** What each field held when it was last left. */
-  readonly #left = new Map<string, string | undefined>();
+  readonly left = new Map<string, string | undefined>();
   /** What each message stands for. */
   readonly results = new Map<string, WarFormResult>();
   pending = 0;
   readonly notes = new FormNotes();
+  /** True once code asked to show what is wrong. */
+  isRevealed = false;
   readonly debounce = new FormDebounce();
   readonly remote: FormAsync;
   /** Shows what the checks found. */
@@ -55,20 +51,20 @@ export class FormChecks {
 
   /** The messages shown, from the rules and from the server. */
   get errors(): WarFormErrors {
-    return getMergedErrors([this.#unread, this.#server, this.#found]);
+    return this.store.all;
   }
 
   /** Server messages stay until their field changes. */
   async setServerErrors(input: unknown): Promise<void> {
-    this.#server = parseFormErrors(input);
+    this.store.server = parseFormErrors(input);
     await this.painter.render();
   }
 
   /** Flags a field whose text cannot be parsed; no message takes it off. */
   setParseError(path: string, message?: string): void {
-    if (message === this.#unread[path]?.[0]) return;
-    if (message) this.#unread[path] = [message];
-    else delete this.#unread[path];
+    if (message === this.store.unread[path]?.[0]) return;
+    if (message) this.store.unread[path] = [message];
+    else delete this.store.unread[path];
     void this.painter.render();
     this.paint();
     this.form.syncState();
@@ -79,10 +75,8 @@ export class FormChecks {
     this.abort();
     this.debounce.cancel();
     this.remote.cancel();
-    this.#found = getMovedErrors(this.#found, getPath);
-    this.#server = getMovedErrors(this.#server, getPath);
+    this.store.move(getPath);
     this.notes.move(getPath);
-    this.#unread = getMovedErrors(this.#unread, getPath);
     const checked = [...this.checked].map(getPath);
     this.checked.clear();
     for (const path of checked) if (path !== undefined) this.checked.add(path);
@@ -99,23 +93,21 @@ export class FormChecks {
     this.debounce.cancel();
     this.wrong.clear();
     this.debounce.seen.clear();
-    this.#found = {};
-    this.#server = {};
-    this.#unread = {};
+    this.store.clear();
     this.checked.clear();
-    this.#left.clear();
+    this.left.clear();
     this.notes.found = {};
     this.paint();
   }
 
   abort(): void {
-    for (const run of this.#runs) run.abort.abort();
-    this.#runs.clear();
+    for (const run of this.runs) run.abort.abort();
+    this.runs.clear();
     this.remote.cancel();
   }
 
   clearServerErrors(): void {
-    this.#server = {};
+    this.store.server = {};
   }
   #locale: string | undefined;
 
@@ -126,7 +118,7 @@ export class FormChecks {
     this.#locale = locale;
     if (was === undefined || was === locale) return;
     const context = createMessageContext(this.form);
-    this.#found = updateMessages(this.#found, this.results, context);
+    this.store.found = updateMessages(this.store.found, this.results, context);
     this.notes.update(context);
     this.paint();
     this.form.syncState();
@@ -135,11 +127,12 @@ export class FormChecks {
   /** Rechecks what a change can affect. */
   handleChange(path: string): Promise<unknown> | undefined {
     const hadServerError =
-      Object.hasOwn(this.#server, path) || Object.hasOwn(this.#server, '');
-    delete this.#server[path];
-    delete this.#server[''];
+      Object.hasOwn(this.store.server, path) ||
+      Object.hasOwn(this.store.server, '');
+    delete this.store.server[path];
+    delete this.store.server[''];
     const paths = getChangePaths(this.form, path, this.checked, {
-      ...this.#found,
+      ...this.store.found,
       ...this.notes.found,
     });
     // Their own value is as asked, so an answer on its way would be reused.
@@ -172,15 +165,16 @@ export class FormChecks {
     );
     if (groups.length) void this.run(new Set(groups), { reason: 'blur' });
     const seen = getFieldText(this.form, path);
-    if (this.checked.has(path) && this.#left.get(path) === seen) return;
-    this.#left.set(path, seen);
+    if (this.checked.has(path) && this.left.get(path) === seen) return;
+    this.left.set(path, seen);
     void this.run(new Set([path]), { reason: 'blur' });
   }
 
   /** Checks again what was checked before, after the rules changed. */
   handleRulesChange(): void {
     const paths = [...this.checked].filter(
-      (path) => hasRules(this.form, path) || Object.hasOwn(this.#found, path),
+      (path) =>
+        hasRules(this.form, path) || Object.hasOwn(this.store.found, path),
     );
     if (paths.length) void this.run(new Set(paths), { reason: 'change' });
   }
@@ -200,10 +194,12 @@ export class FormChecks {
     paths?: ReadonlySet<string>,
     cause?: RunCause,
     isAsyncOnly = false,
+    skipAsync = false,
   ): boolean | Promise<boolean> {
     this.debounce.cancel(paths);
-    const run = createRun(this.#runs, paths);
+    const run = createRun(this.runs, paths);
     run.isAsyncOnly = isAsyncOnly;
+    run.skipAsync = skipAsync;
     run.cause = cause ?? {
       reason: this.form.submission.isChecking ? 'submit' : 'manual',
     };
@@ -251,27 +247,28 @@ export class FormChecks {
   /** Takes the answers that are still current. */
   #apply(run: Run, errors: WarFormErrors, check?: Partial<FormCheck>): boolean {
     const paths = run.paths;
-    this.#runs.delete(run);
+    this.runs.delete(run);
     this.#locale = getFormLocale(this.form.host);
     // A value whose answer never came was not checked: the form does not pass.
     const isValid =
-      !check?.dropped && !Object.keys({ ...errors, ...this.#unread }).length;
+      !check?.dropped &&
+      !Object.keys({ ...errors, ...this.store.unread }).length;
     // A newer check took over: drawing the old messages would mislead it.
     if (run.abort.signal.aborted) return isValid;
     for (const path of check?.dropped ?? []) {
       paths?.delete(path);
-      if (!paths && Object.hasOwn(this.#found, path))
-        errors[path] = this.#found[path]!;
+      if (!paths && Object.hasOwn(this.store.found, path))
+        errors[path] = this.store.found[path]!;
     }
     this.notes.apply(paths, check?.notes ?? {});
     if (paths === undefined) {
-      this.#found = errors;
+      this.store.found = errors;
       for (const group of this.form.groups) this.checked.add(group.path);
     } else
       for (const path of paths) {
         this.checked.add(path);
-        delete this.#found[path];
-        if (Object.hasOwn(errors, path)) this.#found[path] = errors[path]!;
+        delete this.store.found[path];
+        if (Object.hasOwn(errors, path)) this.store.found[path] = errors[path]!;
       }
     for (const path of paths ?? this.form.groups.map((group) => group.path)) {
       this.debounce.seen.set(path, getFieldText(this.form, path));

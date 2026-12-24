@@ -1,7 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { es } from '@warlockcode/warui-core/i18n/messages/form';
 import { registerMessages } from '../../base/messages.js';
-import { FIELDS, getField, getLines, createSubmitSpy, createMounted, emitSubmit, updateSettled, setTyped } from './war-form-test-kit.js';
+import {
+  FIELDS,
+  getField,
+  getLines,
+  createSubmitSpy,
+  createMounted,
+  emitSubmit,
+  updateSettled,
+  setTyped,
+} from './war-form-test-kit.js';
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -18,10 +27,16 @@ describe('war-form validation and errors', () => {
     await emitSubmit();
     expect(submitted).not.toHaveBeenCalled();
     expect(native).not.toHaveBeenCalled();
-    expect(getLines()).toEqual(['This field is required.', 'Enter a valid email address.']);
+    expect(getLines()).toEqual([
+      'This field is required.',
+      'Enter a valid email address.',
+    ]);
     const name = getField('#name');
     expect(name.getAttribute('aria-invalid')).toBe('true');
-    expect(document.getElementById(name.getAttribute('aria-describedby')!)!.textContent).toBe('This field is required.');
+    expect(
+      document.getElementById(name.getAttribute('aria-describedby')!)!
+        .textContent,
+    ).toBe('This field is required.');
     expect(document.activeElement).toBe(name);
     expect(element.hasAttribute('invalid')).toBe(true);
     await setTyped('#name', 'Ada');
@@ -36,8 +51,11 @@ describe('war-form validation and errors', () => {
   it('runs field and form rules', async () => {
     const element = await createMounted({
       initialValues: { name: 'Ada', email: 'a@b.co' },
-      validators: { 'address.city': (value) => (value ? undefined : 'Which city?') },
-      validate: (values) => (values['news'] ? undefined : { news: 'Please subscribe', '': 'Almost' }),
+      validators: {
+        'address.city': (value) => (value ? undefined : 'Which city?'),
+      },
+      validateValues: (values) =>
+        values['news'] ? undefined : { news: 'Please subscribe', '': 'Almost' },
     });
     expect(await element.checkValidity()).toBe(false);
     expect(element.getErrors()).toEqual({
@@ -49,7 +67,9 @@ describe('war-form validation and errors', () => {
 
   it('checks on blur or on change when asked', async () => {
     const element = await createMounted({}, FIELDS, 'validate-on="blur"');
-    getField('#name').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    getField('#name').dispatchEvent(
+      new FocusEvent('focusout', { bubbles: true }),
+    );
     await updateSettled();
     expect(getLines()).toEqual(['This field is required.']);
     element.validateOn = 'change';
@@ -65,7 +85,9 @@ describe('war-form validation and errors', () => {
         validators: {
           name: (_value, { signal }) => {
             signals.push(signal);
-            return new Promise<string | undefined>((resolve) => answers.push(resolve));
+            return new Promise<string | undefined>((resolve) =>
+              answers.push(resolve),
+            );
           },
         },
       },
@@ -105,17 +127,26 @@ describe('war-form validation and errors', () => {
       validators: { name: () => Promise.reject(new Error('offline')) },
     });
     expect(await element.checkValidity()).toBe(false);
-    expect((element.getErrors())['name']).toEqual(['This value could not be checked. Try again.']);
+    expect(element.getErrors()['name']).toEqual([
+      'This value could not be checked. Try again.',
+    ]);
   });
 
   it('lists the problems with links that focus the field', async () => {
-    const element = await createMounted({}, FIELDS, 'error-summary error-focus="summary"');
+    const element = await createMounted(
+      {},
+      FIELDS,
+      'error-summary error-focus="summary"',
+    );
     await emitSubmit();
     await updateSettled();
     await element.updateComplete;
-    const summary = element.shadowRoot!.querySelector<HTMLElement>('[part="summary"]')!;
+    const summary =
+      element.shadowRoot!.querySelector<HTMLElement>('[part="summary"]')!;
     expect(summary.textContent).toContain('There is 1 problem');
-    const link = summary.querySelector<HTMLAnchorElement>('[part="summary-link"]')!;
+    const link = summary.querySelector<HTMLAnchorElement>(
+      '[part="summary-link"]',
+    )!;
     expect(link.textContent.trim()).toBe('Name: This field is required.');
     expect(element.shadowRoot!.activeElement).toBe(summary);
     link.click();
@@ -138,17 +169,26 @@ describe('war-form validation and errors', () => {
 
   it('speaks Spanish and lets the page replace a message', async () => {
     registerMessages('form', 'es', es);
-    await createMounted({ messages: { email: { valueMissing: 'Tu correo' } } }, '<input name="a" required /><input name="email" required />', 'lang="es"');
+    await createMounted(
+      { messages: { email: { valueMissing: 'Tu correo' } } },
+      '<input name="a" required /><input name="email" required />',
+      'lang="es"',
+    );
     await document.querySelector('war-form')!.checkValidity();
     await updateSettled();
     expect(getLines()).toEqual(['Este campo es obligatorio.', 'Tu correo']);
   });
 
   it('writes into the page’s own error element', async () => {
-    const element = await createMounted({}, '<p data-war-error-for="a"></p><input name="a" required />');
+    const element = await createMounted(
+      {},
+      '<p data-war-error-for="a"></p><input name="a" required />',
+    );
     await element.checkValidity();
     await updateSettled();
-    expect(getField<HTMLElement>('[data-war-error-for]').textContent).toBe('This field is required.');
+    expect(getField<HTMLElement>('[data-war-error-for]').textContent).toBe(
+      'This field is required.',
+    );
     await element.clearErrors();
     expect(getField<HTMLElement>('[data-war-error-for]').textContent).toBe('');
   });
@@ -163,7 +203,13 @@ describe('war-form schemas', () => {
         properties: {
           name: { type: 'string', minLength: 3 },
           email: { type: 'string', format: 'email' },
-          items: { type: 'array', items: { type: 'object', properties: { price: { type: 'number', maximum: 5 } } } },
+          items: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: { price: { type: 'number', maximum: 5 } },
+            },
+          },
           tags: { type: 'array', minItems: 1 },
           plan: { enum: ['free', 'pro'] },
         },
@@ -179,7 +225,9 @@ describe('war-form schemas', () => {
   });
 
   it('stays invalid and says why when the schema cannot be applied', async () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
     const element = await createMounted({ schema: { contains: {} } });
     expect(await element.checkValidity()).toBe(false);
     expect(String(error.mock.calls[0]![0])).toContain('contains');
@@ -191,7 +239,12 @@ describe('war-form schemas', () => {
         '~standard': {
           version: 1,
           vendor: 'test',
-          validate: () => Promise.resolve({ issues: [{ message: 'No city', path: [{ key: 'address' }, 'city'] }] }),
+          validate: () =>
+            Promise.resolve({
+              issues: [
+                { message: 'No city', path: [{ key: 'address' }, 'city'] },
+              ],
+            }),
         },
       },
       initialValues: { name: 'Ada' },

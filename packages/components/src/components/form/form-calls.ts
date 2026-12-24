@@ -1,4 +1,5 @@
 /** What the methods of war-form do once the form code is here: the element only holds their names. */
+import { createCheckCalls } from './form-manual.js';
 import { setFrozen } from './form-context.js';
 import { createSharedData } from './form-state.js';
 import type { FormController } from './form-controller.js';
@@ -232,5 +233,6 @@ export function createFormCalls(form: FormController) {
     ...createBindCalls(form),
     ...createArrayCalls(form),
     ...createFieldCalls(form),
+    ...createCheckCalls(form),
   };
 }

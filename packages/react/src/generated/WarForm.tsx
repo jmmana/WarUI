@@ -49,13 +49,12 @@ type NativeElement = HTMLElement & {
   missingPaths?: WarFormMissingPaths;
   onValuesChange?:
     ((values: WarFormValues, detail: WarFormChangeDetail) => void) | null;
-  onReset?: ((values: WarFormValues) => void) | null;
+  onReset?: ((values: WarFormValues) => void) | null | undefined;
   onBlur?: ((path: string) => void) | null;
-  onRestore?: ((values: WarFormValues) => void) | null;
+  onRestore?: ((values: WarFormValues) => void) | null | undefined;
   validators?: Readonly<
     Record<string, WarFormValidator | readonly WarFormValidator[]>
   >;
-  validate?: WarFormValidate | null;
   schema?: WarFormSchema | undefined;
   submitHandler?: WarFormSubmitHandler | null;
   messages?: WarFormMessages;
@@ -107,6 +106,7 @@ type NativeElement = HTMLElement & {
   submitTimeoutMs?: number | undefined;
   focusFirstInvalid?: boolean | undefined;
   scrollBehavior?: 'smooth' | 'instant' | 'none' | undefined;
+  validateValues?: WarFormValidate | null | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -116,8 +116,8 @@ type NativeElement = HTMLElement & {
   arrayDirtyMode?: WarFormArrayDirtyMode;
   history?: WarFormHistoryOptions | undefined;
   persist?: WarFormPersistOptions | undefined;
-  onInitialLoadError?: ((error: unknown) => void) | null;
-  onDraftRestored?: ((values: WarFormValues) => void) | null;
+  onInitialLoadError?: ((error: unknown) => void) | null | undefined;
+  onDraftRestored?: ((values: WarFormValues) => void) | null | undefined;
   notice?: unknown;
 };
 
@@ -130,7 +130,6 @@ export interface WarFormProps extends Omit<
   | 'onBlur'
   | 'onRestore'
   | 'validators'
-  | 'validate'
   | 'schema'
   | 'submitHandler'
   | 'messages'
@@ -172,6 +171,7 @@ export interface WarFormProps extends Omit<
   | 'submitTimeoutMs'
   | 'focusFirstInvalid'
   | 'scrollBehavior'
+  | 'validateValues'
   | 'submitDisabled'
   | 'validateDisabled'
   | 'defaultTimeoutMs'
@@ -196,13 +196,12 @@ export interface WarFormProps extends Omit<
   missingPaths?: WarFormMissingPaths;
   onValuesChange?:
     ((values: WarFormValues, detail: WarFormChangeDetail) => void) | null;
-  onReset?: ((values: WarFormValues) => void) | null;
+  onReset?: ((values: WarFormValues) => void) | null | undefined;
   onBlur?: ((path: string) => void) | null;
-  onRestore?: ((values: WarFormValues) => void) | null;
+  onRestore?: ((values: WarFormValues) => void) | null | undefined;
   validators?: Readonly<
     Record<string, WarFormValidator | readonly WarFormValidator[]>
   >;
-  validate?: WarFormValidate | null;
   schema?: WarFormSchema | undefined;
   submitHandler?: WarFormSubmitHandler | null;
   messages?: WarFormMessages;
@@ -254,6 +253,7 @@ export interface WarFormProps extends Omit<
   submitTimeoutMs?: number | undefined;
   focusFirstInvalid?: boolean | undefined;
   scrollBehavior?: 'smooth' | 'instant' | 'none' | undefined;
+  validateValues?: WarFormValidate | null | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -263,8 +263,8 @@ export interface WarFormProps extends Omit<
   arrayDirtyMode?: WarFormArrayDirtyMode;
   history?: WarFormHistoryOptions | undefined;
   persist?: WarFormPersistOptions | undefined;
-  onInitialLoadError?: ((error: unknown) => void) | null;
-  onDraftRestored?: ((values: WarFormValues) => void) | null;
+  onInitialLoadError?: ((error: unknown) => void) | null | undefined;
+  onDraftRestored?: ((values: WarFormValues) => void) | null | undefined;
   notice?: unknown;
   onFormChange?: (event: CustomEvent<WarFormChangeDetail>) => void;
   onFormStateChange?: (event: CustomEvent<WarFormState>) => void;
@@ -292,7 +292,6 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     onBlur,
     onRestore,
     validators,
-    validate,
     schema,
     submitHandler,
     messages,
@@ -334,6 +333,7 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     submitTimeoutMs,
     focusFirstInvalid,
     scrollBehavior,
+    validateValues,
     submitDisabled,
     validateDisabled,
     defaultTimeoutMs,
@@ -370,7 +370,6 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     syncProp(node, 'onBlur', onBlur);
     syncProp(node, 'onRestore', onRestore);
     syncProp(node, 'validators', validators);
-    syncProp(node, 'validate', validate);
     syncProp(node, 'schema', schema);
     syncProp(node, 'submitHandler', submitHandler);
     syncProp(node, 'messages', messages);
@@ -412,6 +411,7 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     syncProp(node, 'submitTimeoutMs', submitTimeoutMs);
     syncProp(node, 'focusFirstInvalid', focusFirstInvalid);
     syncProp(node, 'scrollBehavior', scrollBehavior);
+    syncProp(node, 'validateValues', validateValues);
     syncProp(node, 'submitDisabled', submitDisabled);
     syncProp(node, 'validateDisabled', validateDisabled);
     syncProp(node, 'defaultTimeoutMs', defaultTimeoutMs);

@@ -24,7 +24,6 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public JsonElement? OnBlur { get; set; }
     [Parameter] public JsonElement? OnRestore { get; set; }
     [Parameter] public JsonElement? Validators { get; set; }
-    [Parameter] public JsonElement? Validate { get; set; }
     [Parameter] public JsonElement? Schema { get; set; }
     [Parameter] public JsonElement? SubmitHandler { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
@@ -66,6 +65,7 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public JsonElement? SubmitTimeoutMs { get; set; }
     [Parameter] public JsonElement? FocusFirstInvalid { get; set; }
     [Parameter] public string? ScrollBehavior { get; set; }
+    [Parameter] public JsonElement? ValidateValues { get; set; }
     [Parameter] public JsonElement? SubmitDisabled { get; set; }
     [Parameter] public JsonElement? ValidateDisabled { get; set; }
     [Parameter] public JsonElement? DefaultTimeoutMs { get; set; }
@@ -120,7 +120,6 @@ public partial class WarForm : IAsyncDisposable
             ["onBlur"] = OnBlur,
             ["onRestore"] = OnRestore,
             ["validators"] = Validators,
-            ["validate"] = Validate,
             ["schema"] = Schema,
             ["submitHandler"] = SubmitHandler,
             ["messages"] = Messages,
@@ -162,6 +161,7 @@ public partial class WarForm : IAsyncDisposable
             ["submitTimeoutMs"] = SubmitTimeoutMs,
             ["focusFirstInvalid"] = FocusFirstInvalid,
             ["scrollBehavior"] = ScrollBehavior,
+            ["validateValues"] = ValidateValues,
             ["submitDisabled"] = SubmitDisabled,
             ["validateDisabled"] = ValidateDisabled,
             ["defaultTimeoutMs"] = DefaultTimeoutMs,
