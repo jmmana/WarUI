@@ -15,12 +15,11 @@ function getSendable(value: unknown): unknown {
 const createSource = (): string =>
   `const field=(${getCsvField.toString()});onmessage=({data})=>postMessage(data.rows.map((row)=>row.map((cell)=>field(cell,data.csv)).join(data.csv.delimiter??',')))`;
 
-function createWorker(): Worker | undefined {
+/** The worker and the address of its code, which WebKit reads after the constructor has returned. */
+function createWorker(): { worker: Worker; url: string } | undefined {
   try {
     const url = URL.createObjectURL(new Blob([createSource()], { type: 'text/javascript' }));
-    const worker = new Worker(url);
-    URL.revokeObjectURL(url);
-    return worker;
+    return { worker: new Worker(url), url };
   } catch {
     return undefined;
   }
@@ -28,15 +27,16 @@ function createWorker(): Worker | undefined {
 
 /** Turns rows into CSV lines off the main thread while it can. */
 export function createCsvWorker(csv: WarDataViewCsvOptions, getLines: (rows: unknown[][]) => string[]) {
-  let worker = createWorker();
+  let made = createWorker();
   const stop = (): void => {
-    worker?.terminate();
-    worker = undefined;
+    made?.worker.terminate();
+    if (made) URL.revokeObjectURL(made.url);
+    made = undefined;
   };
   return {
     stop,
     async getLines(rows: unknown[][]): Promise<string[]> {
-      const current = worker;
+      const current = made?.worker;
       if (!current) return getLines(rows);
       return new Promise((resolve) => {
         const fallBack = (): void => {
