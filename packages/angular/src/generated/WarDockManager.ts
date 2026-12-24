@@ -38,6 +38,9 @@ type NativeElement = HTMLElement & {
   hotZone?: string;
   overflowing?: Record<string, boolean> | null;
   floats?: boolean;
+  splits?: boolean;
+  keyboardStep?: number;
+  keyboardLargeStep?: number;
   compact?: boolean;
   label?: string;
   locale?: string;
@@ -96,6 +99,10 @@ type NativeElement = HTMLElement & {
       (war-pane-float)="handleonPaneFloat($event)"
       (war-maximize)="handleonMaximize($event)"
       (war-layout-change)="handleonLayoutChange($event)"
+      (war-resize-start)="handleonResizeStart($event)"
+      (war-resize)="handleonResize($event)"
+      (war-resize-end)="handleonResizeEnd($event)"
+      (war-container-resize)="handleonContainerResize($event)"
     >
       <ng-content></ng-content>
     </war-dock-manager>
@@ -123,6 +130,9 @@ export class WarDockManager {
   readonly hotZone = input<string>();
   readonly overflowing = input<Record<string, boolean> | null>();
   readonly floats = input<boolean>();
+  readonly splits = input<boolean>();
+  readonly keyboardStep = input<number>();
+  readonly keyboardLargeStep = input<number>();
   readonly compact = input<boolean>();
   readonly label = input<string>();
   readonly locale = input<string>();
@@ -173,6 +183,10 @@ export class WarDockManager {
   readonly paneFloat = output<CustomEvent<unknown>>();
   readonly maximize = output<CustomEvent<unknown>>();
   readonly layoutChange = output<CustomEvent<unknown>>();
+  readonly resizeStart = output<CustomEvent<unknown>>();
+  readonly resize = output<CustomEvent<unknown>>();
+  readonly resizeEnd = output<CustomEvent<unknown>>();
+  readonly containerResize = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -199,6 +213,9 @@ export class WarDockManager {
       syncProp(control, 'hotZone', this.hotZone());
       syncProp(control, 'overflowing', this.overflowing());
       syncProp(control, 'floats', this.floats());
+      syncProp(control, 'splits', this.splits());
+      syncProp(control, 'keyboardStep', this.keyboardStep());
+      syncProp(control, 'keyboardLargeStep', this.keyboardLargeStep());
       syncProp(control, 'compact', this.compact());
       syncProp(control, 'label', this.label());
       syncProp(control, 'locale', this.locale());
@@ -283,5 +300,29 @@ export class WarDockManager {
     const customEvent = event as CustomEvent<unknown>;
 
     this.layoutChange.emit(customEvent);
+  }
+
+  protected handleonResizeStart(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.resizeStart.emit(customEvent);
+  }
+
+  protected handleonResize(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.resize.emit(customEvent);
+  }
+
+  protected handleonResizeEnd(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.resizeEnd.emit(customEvent);
+  }
+
+  protected handleonContainerResize(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.containerResize.emit(customEvent);
   }
 }

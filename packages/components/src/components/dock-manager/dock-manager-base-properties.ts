@@ -33,6 +33,9 @@ export abstract class WarDockManagerBaseProperties extends WarKitElement {
     hotZone: { state: true },
     overflowing: { state: true },
     floats: { state: true },
+    splits: { state: true },
+    keyboardStep: { type: Number, attribute: 'keyboard-step' },
+    keyboardLargeStep: { type: Number, attribute: 'keyboard-large-step' },
     compact: { state: true },
   };
   declare layout: DockLayout | null;
@@ -55,6 +58,11 @@ export abstract class WarDockManagerBaseProperties extends WarKitElement {
   declare hotZone: string;
   declare overflowing: Record<string, boolean> | null;
   declare floats: boolean;
+  declare splits: boolean;
+  /** Percent of its split an arrow key moves a splitter. */
+  declare keyboardStep: number;
+  /** Percent moved with Shift held. */
+  declare keyboardLargeStep: number;
   declare compact: boolean;
   constructor() {
     super();
@@ -77,6 +85,9 @@ export abstract class WarDockManagerBaseProperties extends WarKitElement {
     this.hotZone = '';
     this.overflowing = null;
     this.floats = false;
+    this.splits = false;
+    this.keyboardStep = 1;
+    this.keyboardLargeStep = 10;
     this.compact = false;
   }
 }

@@ -36,6 +36,9 @@ public partial class WarDockManager : IAsyncDisposable
     [Parameter] public string? HotZone { get; set; }
     [Parameter] public JsonElement? Overflowing { get; set; }
     [Parameter] public bool? Floats { get; set; }
+    [Parameter] public bool? Splits { get; set; }
+    [Parameter] public double? KeyboardStep { get; set; }
+    [Parameter] public double? KeyboardLargeStep { get; set; }
     [Parameter] public bool? Compact { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Locale { get; set; }
@@ -84,6 +87,10 @@ public partial class WarDockManager : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnPaneFloat { get; set; }
     [Parameter] public EventCallback<JsonElement> OnMaximize { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLayoutChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnResizeStart { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnResize { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnResizeEnd { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnContainerResize { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -101,6 +108,9 @@ public partial class WarDockManager : IAsyncDisposable
         ["maximizedId"] = MaximizedId,
         ["hotZone"] = HotZone,
         ["floats"] = Floats,
+        ["splits"] = Splits,
+        ["keyboard-step"] = KeyboardStep,
+        ["keyboard-large-step"] = KeyboardLargeStep,
         ["compact"] = Compact,
         ["label"] = Label,
         ["locale"] = Locale,
@@ -149,6 +159,10 @@ public partial class WarDockManager : IAsyncDisposable
                 ["war-pane-float"] = nameof(ReceiveOnPaneFloat),
                 ["war-maximize"] = nameof(ReceiveOnMaximize),
                 ["war-layout-change"] = nameof(ReceiveOnLayoutChange),
+                ["war-resize-start"] = nameof(ReceiveOnResizeStart),
+                ["war-resize"] = nameof(ReceiveOnResize),
+                ["war-resize-end"] = nameof(ReceiveOnResizeEnd),
+                ["war-container-resize"] = nameof(ReceiveOnContainerResize),
             });
         }
 
@@ -174,6 +188,9 @@ public partial class WarDockManager : IAsyncDisposable
             ["hotZone"] = HotZone,
             ["overflowing"] = Overflowing,
             ["floats"] = Floats,
+            ["splits"] = Splits,
+            ["keyboardStep"] = KeyboardStep,
+            ["keyboardLargeStep"] = KeyboardLargeStep,
             ["compact"] = Compact,
             ["label"] = Label,
             ["locale"] = Locale,
@@ -258,6 +275,30 @@ public partial class WarDockManager : IAsyncDisposable
     public async Task ReceiveOnLayoutChange(JsonElement detail)
     {
         await OnLayoutChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnResizeStart(JsonElement detail)
+    {
+        await OnResizeStart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnResize(JsonElement detail)
+    {
+        await OnResize.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnResizeEnd(JsonElement detail)
+    {
+        await OnResizeEnd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnContainerResize(JsonElement detail)
+    {
+        await OnContainerResize.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

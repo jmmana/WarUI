@@ -1,77 +1,84 @@
-import type { Example } from '../../lib/examples.js';
-import { layoutRects, type DockLayout } from '@warlockcode/warui-core';
-import { lab } from '../../lib/dock-demo.js';
+import {
+  dockResizeExample,
+  pane,
+  showLayout,
+  split,
+  type DockNode,
+} from '../../lib/dock-resize-example.js';
 
-const source =
-  "import { layoutRects, type DockLayout } from '@warlockcode/warui-core';\n\n// input: the JSON shown in the editor\nfunction run(input: unknown) {\n  const layout = input as DockLayout;\n  return layoutRects(layout.root, { x: 0, y: 0, width: 1000, height: 600 });\n}\n";
-
-const initial: unknown = {
-  root: {
-    type: 'split',
-    id: 'root',
-    orientation: 'horizontal',
-    sizes: [0.25, 0.75],
-    children: [
-      {
-        type: 'tabs',
-        id: 'explorer',
-        activePaneId: null,
-        panes: [],
-      },
-      {
-        type: 'split',
-        id: 'right',
-        orientation: 'vertical',
-        sizes: [0.7, 0.3],
-        children: [
-          {
-            type: 'documentArea',
-            id: 'editor',
-            activePaneId: null,
-            panes: [],
-          },
-          {
-            type: 'tabs',
-            id: 'console',
-            activePaneId: null,
-            panes: [],
-          },
-        ],
-      },
-    ],
-  },
-};
-
-function run(input: unknown): unknown {
-  const layout = input as DockLayout;
-  return layoutRects(layout.root, { x: 0, y: 0, width: 1000, height: 600 });
+/** H[Sidebar | V[Editor, H[Terminal | Problems]]], cut at the depth asked for. */
+function layout(depth = 3): DockNode {
+  const bottom =
+    depth > 2
+      ? split(
+          'bottom',
+          'horizontal',
+          [0.5, 0.5],
+          [pane('terminal', 'Terminal'), pane('problems', 'Problems')],
+        )
+      : pane('terminal', 'Terminal');
+  let right: DockNode =
+    depth > 1
+      ? split(
+          'right',
+          'vertical',
+          [0.65, 0.35],
+          [pane('editor', 'Editor'), bottom],
+        )
+      : pane('editor', 'Editor');
+  for (let level = 4; level <= depth; level += 1)
+    right = split(
+      `level-${level}`,
+      level % 2 ? 'vertical' : 'horizontal',
+      [0.75, 0.25],
+      [right, pane(`extra-${level}`, `Panel ${level}`)],
+    );
+  return split(
+    'root',
+    'horizontal',
+    [0.25, 0.75],
+    [pane('sidebar', 'Sidebar'), right],
+  );
 }
 
-export default {
-  featureId: 'DOCK-A02-F03',
-  title: 'Nested mixed-orientation splits',
-  description:
-    'Splits can nest: a horizontal split containing a vertical split gives IDE-style layouts. Rectangles are computed for every node.',
-  expectedBehavior:
-    'Run lays the nested tree out in an 1000x600 area and lists the rectangle of each node id.',
-  status: 'experimental',
-  controls: [],
-  api: [
-    {
-      kind: 'Function',
-      name: 'layoutRects',
-      type: '(root, rect, thickness?) => Record<string, Rect>',
-      description: 'Rectangle for every node id of a nested layout.',
+export default dockResizeExample(
+  'DOCK-A02-F03',
+  'Nested mixed-orientation splits',
+  'Each splitter resizes only the panes of its own split; the inner panes keep their ratios.',
+  () => layout(),
+  {
+    setup: ({ s, stage, button, el }) => {
+      const tree = el('pre', '');
+      tree.setAttribute('aria-label', 'Layout tree');
+      tree.style.cssText = 'max-block-size:12rem;overflow:auto';
+      const outline = el(
+        'style',
+        'war-dock-manager::part(group) { outline: 2px dashed currentColor; outline-offset: -4px; }',
+      );
+      const draw = () => {
+        const walk = (node: DockNode, level: number): string =>
+          `${'  '.repeat(level)}${node.id} ${node.type}${
+            node.type === 'split'
+              ? ` ${(node['sizes'] as number[]).map((v) => `${Math.round(v * 100)}%`).join(' ')}`
+              : ''
+          }\n${(node.children ?? []).map((child) => walk(child, level + 1)).join('')}`;
+        const root = s.getLayout()?.root;
+        tree.textContent = root ? walk(root, 0) : '';
+      };
+      for (const depth of [1, 2, 3, 4, 6])
+        button(`Depth ${depth}`, async () => {
+          showLayout(s, layout(depth));
+          await s.updateComplete;
+          draw();
+        });
+      button('Show split outlines', () => {
+        if (outline.isConnected) outline.remove();
+        else stage.append(outline);
+      });
+      s.addEventListener('war-resize-end', draw);
+      stage.append(tree);
+      void s.updateComplete.then(draw);
     },
-  ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript module for Blazor interop\n' + source,
+    code: "// split nodes nest: a child of a split can be another split\ns.addEventListener('war-resize-end', () => console.log(s.getLayout()));",
   },
-  render(target) {
-    lab(target, { input: initial, run });
-  },
-} satisfies Example;
+);

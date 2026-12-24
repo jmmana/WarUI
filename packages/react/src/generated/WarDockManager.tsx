@@ -39,6 +39,9 @@ type NativeElement = HTMLElement & {
   hotZone?: string;
   overflowing?: Record<string, boolean> | null;
   floats?: boolean;
+  splits?: boolean;
+  keyboardStep?: number;
+  keyboardLargeStep?: number;
   compact?: boolean;
   label?: string;
   locale?: string;
@@ -103,6 +106,9 @@ export interface WarDockManagerProps extends Omit<
   | 'hotZone'
   | 'overflowing'
   | 'floats'
+  | 'splits'
+  | 'keyboardStep'
+  | 'keyboardLargeStep'
   | 'compact'
   | 'label'
   | 'locale'
@@ -151,6 +157,10 @@ export interface WarDockManagerProps extends Omit<
   | 'onPaneFloat'
   | 'onMaximize'
   | 'onLayoutChange'
+  | 'onResizeStart'
+  | 'onResize'
+  | 'onResizeEnd'
+  | 'onContainerResize'
 > {
   layout?: DockLayout | null;
   tabPosition?: WarDockTabPosition;
@@ -172,6 +182,9 @@ export interface WarDockManagerProps extends Omit<
   hotZone?: string;
   overflowing?: Record<string, boolean> | null;
   floats?: boolean;
+  splits?: boolean;
+  keyboardStep?: number;
+  keyboardLargeStep?: number;
   compact?: boolean;
   label?: string;
   locale?: string;
@@ -220,6 +233,10 @@ export interface WarDockManagerProps extends Omit<
   onPaneFloat?: (event: CustomEvent<unknown>) => void;
   onMaximize?: (event: CustomEvent<unknown>) => void;
   onLayoutChange?: (event: CustomEvent<unknown>) => void;
+  onResizeStart?: (event: CustomEvent<unknown>) => void;
+  onResize?: (event: CustomEvent<unknown>) => void;
+  onResizeEnd?: (event: CustomEvent<unknown>) => void;
+  onContainerResize?: (event: CustomEvent<unknown>) => void;
 }
 
 export const WarDockManager = forwardRef<HTMLElement, WarDockManagerProps>(
@@ -244,6 +261,9 @@ export const WarDockManager = forwardRef<HTMLElement, WarDockManagerProps>(
       hotZone,
       overflowing,
       floats,
+      splits,
+      keyboardStep,
+      keyboardLargeStep,
       compact,
       label,
       locale,
@@ -292,6 +312,10 @@ export const WarDockManager = forwardRef<HTMLElement, WarDockManagerProps>(
       onPaneFloat,
       onMaximize,
       onLayoutChange,
+      onResizeStart,
+      onResize,
+      onResizeEnd,
+      onContainerResize,
       ...attributes
     },
     ref,
@@ -321,6 +345,9 @@ export const WarDockManager = forwardRef<HTMLElement, WarDockManagerProps>(
       syncProp(node, 'hotZone', hotZone);
       syncProp(node, 'overflowing', overflowing);
       syncProp(node, 'floats', floats);
+      syncProp(node, 'splits', splits);
+      syncProp(node, 'keyboardStep', keyboardStep);
+      syncProp(node, 'keyboardLargeStep', keyboardLargeStep);
       syncProp(node, 'compact', compact);
       syncProp(node, 'label', label);
       syncProp(node, 'locale', locale);
@@ -390,6 +417,22 @@ export const WarDockManager = forwardRef<HTMLElement, WarDockManagerProps>(
         onLayoutChange?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-layout-change', handleonLayoutChange);
+      const handleonResizeStart = (event: Event) => {
+        onResizeStart?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-resize-start', handleonResizeStart);
+      const handleonResize = (event: Event) => {
+        onResize?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-resize', handleonResize);
+      const handleonResizeEnd = (event: Event) => {
+        onResizeEnd?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-resize-end', handleonResizeEnd);
+      const handleonContainerResize = (event: Event) => {
+        onContainerResize?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-container-resize', handleonContainerResize);
       return () => {
         node.removeEventListener('war-pane-activate', handleonPaneActivate);
         node.removeEventListener('war-pane-close', handleonPaneClose);
@@ -398,6 +441,13 @@ export const WarDockManager = forwardRef<HTMLElement, WarDockManagerProps>(
         node.removeEventListener('war-pane-float', handleonPaneFloat);
         node.removeEventListener('war-maximize', handleonMaximize);
         node.removeEventListener('war-layout-change', handleonLayoutChange);
+        node.removeEventListener('war-resize-start', handleonResizeStart);
+        node.removeEventListener('war-resize', handleonResize);
+        node.removeEventListener('war-resize-end', handleonResizeEnd);
+        node.removeEventListener(
+          'war-container-resize',
+          handleonContainerResize,
+        );
       };
     });
 

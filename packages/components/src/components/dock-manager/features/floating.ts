@@ -5,7 +5,10 @@ import {
   getFloating,
 } from '@warlockcode/warui-core/dock/floating';
 import type { DockLayout } from '@warlockcode/warui-core/dock/layout';
-import type { DockNode, DockPane } from '@warlockcode/warui-core/dock/document-area';
+import type {
+  DockNode,
+  DockPane,
+} from '@warlockcode/warui-core/dock/document-area';
 import type { WarDockManager } from '../war-dock-manager.js';
 
 interface Internals {
@@ -53,7 +56,7 @@ function onFloatPointer(
 
 /** Floating windows, loaded when the layout has one. */
 export function render(host: WarDockManager): unknown {
-const self = host as unknown as Internals;
+  const self = host as unknown as Internals;
   if (!self.current) return nothing;
   const list = getFloating(self.current);
   if (list.length === 0) return nothing;
