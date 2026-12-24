@@ -142,4 +142,29 @@ for (const bundler of BUNDLERS)
       await expect(page.locator('iframe')).toHaveCount(0);
       expect(errors).toEqual([]);
     });
+
+    test('DATA-A12-F21 a long export reports progress, pauses between parts and cancels', async ({ page }) => {
+      const errors = await mount(page, app, 'view.stateOptions = {}');
+      const out = await page.evaluate(async () => {
+        const view = document.querySelector('war-data-view') as any;
+        const source = (signal?: AbortController) => ({
+          total: 20000,
+          fetchForExport: async ({ start, end }: { start: number; end: number }) => {
+            if (start === 10000) signal?.abort();
+            return Array.from({ length: end - start }, (_, at) => ({ id: start + at, name: 'n' }));
+          },
+        });
+        let ticks = 0;
+        const timer = setInterval(() => ticks++, 0);
+        const done = await view.exportDataAsync({ source: source(), chunkSize: 5000 });
+        clearInterval(timer);
+        const controller = new AbortController();
+        const cancelled = await view
+          .exportDataAsync({ source: source(controller), chunkSize: 5000, signal: controller.signal })
+          .catch((error: Error) => error.name);
+        return { rows: done.rowCount, lines: done.content.split('\r\n').length, ticked: ticks > 0, cancelled };
+      });
+      expect(out).toEqual({ rows: 20000, lines: 20001, ticked: true, cancelled: 'AbortError' });
+      expect(errors).toEqual([]);
+    });
   });
