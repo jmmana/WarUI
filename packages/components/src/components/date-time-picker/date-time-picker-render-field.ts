@@ -143,8 +143,10 @@ export function renderTriggerButton(host: DateTimePickerHost, panelId: string) {
     aria-expanded=${host.open ? 'true' : 'false'}
     aria-controls=${panelId}
     ?disabled=${host.off || host.readonly}
-    @click=${() => {
+    @click=${(event: MouseEvent) => {
       host.pendingFocus = !host.open;
+      // Enter and Space click with no pointer: `detail` is 0.
+      if (event.isTrusted && event.detail === 0) host.openCause = 'keyboard';
       host.toggle();
     }}
   >

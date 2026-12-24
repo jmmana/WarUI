@@ -459,6 +459,12 @@ const checks: Record<string, (c: Ctx) => Promise<void> | void> = {
   'DATE-A20-F27': async (c) =>
     expect(await c.sent()).toBe('sent: date=2024-03-15&weekday=5'),
 
+  'DATE-A15-F02': async (c) => {
+    await c.button('focus()');
+    expect(c.el.shadowRoot!.activeElement?.getAttribute('data-day')).toBe(
+      c.focused(),
+    );
+  },
   'DATE-A15-F05': async (c) => {
     c.$('input').dispatchEvent(
       new KeyboardEvent('keydown', {

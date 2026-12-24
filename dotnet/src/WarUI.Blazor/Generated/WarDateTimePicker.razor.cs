@@ -156,6 +156,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? SerializeForm { get; set; }
     [Parameter] public JsonElement? KeyBindings { get; set; }
     [Parameter] public JsonElement? TypeToJump { get; set; }
+    [Parameter] public JsonElement? TypeAheadTimeout { get; set; }
     [Parameter] public JsonElement? ShortcutHelp { get; set; }
     [Parameter] public JsonElement? ShowTodayButton { get; set; }
     [Parameter] public JsonElement? ShowClearButton { get; set; }
@@ -1056,6 +1057,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["serializeForm"] = SerializeForm,
             ["keyBindings"] = KeyBindings,
             ["typeToJump"] = TypeToJump,
+            ["typeAheadTimeout"] = TypeAheadTimeout,
             ["shortcutHelp"] = ShortcutHelp,
             ["showTodayButton"] = ShowTodayButton,
             ["showClearButton"] = ShowClearButton,

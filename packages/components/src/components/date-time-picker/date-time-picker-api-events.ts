@@ -2,21 +2,10 @@ import { DateTimeModel } from '@warlockcode/warui-core/datetime/model';
 import { weekSystem } from '@warlockcode/warui-core/datetime/period';
 import type { WarDateTimeHandler, WarDateTimeSubscribeOptions } from './api.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
-import { keymapConflicts, resolveKeymap } from './keymap.js';
+import { keymapConflicts } from './keymap.js';
 import { createCapabilities } from './range-more.js';
 import type { PickerCapabilities } from './range-more.js';
 import { getFirstDayOfWeekValid, handleResolvedFirstDay } from './date-time-picker-locale.js';
-
-/** Executes getShortcuts for WarDateTimePicker. */
-export function getShortcuts(host: DateTimePickerHost): { command: string; keys: readonly string[] }[] {
-  return Object.entries(resolveKeymap(host.keyBindings))
-    .filter(
-      ([command]) =>
-        host.modifierSelection ||
-        !(command.startsWith('extend') || command === 'toggleDate'),
-    )
-    .map(([command, keys]) => ({ command, keys }));
-}
 
 /** Executes getKeyConflicts for WarDateTimePicker. */
 export function getKeyConflicts(host: DateTimePickerHost): { chord: string; commands: string[] }[] {

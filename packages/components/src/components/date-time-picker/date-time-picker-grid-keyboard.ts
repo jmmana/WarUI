@@ -17,7 +17,8 @@ import { handlePreviewRange } from './date-time-picker-range-preview.js';
 import { handleRangeRules } from './date-time-picker-range-validation.js';
 import { handleModifierKey } from './date-time-picker-pick-gestures.js';
 import { handleChooseToday } from './date-time-picker-month-navigation.js';
-import { handleJumpTo } from './date-time-picker-month-jumps.js';
+import { handleHelpKey } from './date-time-picker-shortcut-help.js';
+import { handleJumpEscape, handleJumpTo } from './date-time-picker-month-jumps.js';
 import { handleClearFromPanel } from './date-time-picker-range-values.js';
 import { getFormatOptions } from './date-time-picker-formatting.js';
 
@@ -104,7 +105,7 @@ function handleShiftExtend(host: DateTimePickerHost, event: KeyboardEvent): bool
 function handleTypeToJump(host: DateTimePickerHost, event: KeyboardEvent): void {
   if (
     host.typeToJump &&
-    host.view === 'day' &&
+    ['day', 'month', 'year'].includes(host.view) &&
     /^[\p{L}\d]$/u.test(event.key) &&
     !event.ctrlKey &&
     !event.metaKey
@@ -167,7 +168,8 @@ function handleGridCommand(host: DateTimePickerHost, event: KeyboardEvent, comma
 
 /** Handles onGridKey callback for WarDateTimePicker. */
 export function handleGridKey(host: DateTimePickerHost, event: KeyboardEvent): void {
-  if (handleLayeredEscape(host, event)) return;
+  if (handleJumpEscape(host, event) || handleLayeredEscape(host, event)) return;
+  if (handleHelpKey(host, event)) return;
   const command = getCommandFor(event, host.keyBindings, host.platform);
   if (command && handleKeyCommand(host, event, command)) return;
   if (handleJumpArrow(host, event)) return;

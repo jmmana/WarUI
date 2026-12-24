@@ -210,6 +210,7 @@ type NativeElement = HTMLElement & {
   serializeForm?: ((value: unknown) => string | FormData | null) | undefined;
   keyBindings?: WarDateTimePickerKeyBindings | undefined;
   typeToJump?: boolean | undefined;
+  typeAheadTimeout?: number | undefined;
   shortcutHelp?: boolean | undefined;
   showTodayButton?: boolean | undefined;
   showClearButton?: boolean | undefined;
@@ -1127,6 +1128,7 @@ export const WarDateTimePicker = defineComponent({
       >,
     },
     typeToJump: { type: null as unknown as PropType<boolean | undefined> },
+    typeAheadTimeout: { type: null as unknown as PropType<number | undefined> },
     shortcutHelp: { type: null as unknown as PropType<boolean | undefined> },
     showTodayButton: { type: null as unknown as PropType<boolean | undefined> },
     showClearButton: { type: null as unknown as PropType<boolean | undefined> },
@@ -2593,6 +2595,7 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'serializeForm', props.serializeForm);
         syncProp(node, 'keyBindings', props.keyBindings);
         syncProp(node, 'typeToJump', props.typeToJump);
+        syncProp(node, 'typeAheadTimeout', props.typeAheadTimeout);
         syncProp(node, 'shortcutHelp', props.shortcutHelp);
         syncProp(node, 'showTodayButton', props.showTodayButton);
         syncProp(node, 'showClearButton', props.showClearButton);

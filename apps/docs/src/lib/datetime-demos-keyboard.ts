@@ -4,11 +4,27 @@ import type { Feature } from './datetime-feature.js';
 const grid = 'Focus a day (Tab into the grid). ';
 
 export const keyboardDemos: Record<string, Feature> = {
+  'DATE-A15-F02': {
+    title: 'Roving tabindex',
+    behaviour:
+      'Tab enters the grid once: exactly one day is in the tab order. The focus() button puts the focus on that day.',
+    props: { showInput: false },
+    setup: (h) => {
+      h.button('focus()', () => h.el.focus());
+    },
+    script: 'picker.focus();',
+  },
   'DATE-A15-F05': {
     title: 'Opening from the keyboard with initial focus',
     behaviour:
-      'Press Alt+ArrowDown in the input: the popup opens with focus on the selected day.',
+      'Press Alt+ArrowDown in the input: the popup opens with focus on the selected day. Alt+ArrowUp closes it. war-open-change says reason "keyboard".',
     props: { display: 'popup' },
+    setup: (h) => {
+      h.el.addEventListener('war-open-change', (event) => {
+        const { open, reason } = (event as CustomEvent).detail;
+        h.log(`open: ${open}, reason: ${reason ?? 'none'}`);
+      });
+    },
   },
   'DATE-A15-F06': {
     title: 'PageUp and PageDown move by month',
@@ -70,13 +86,13 @@ export const keyboardDemos: Record<string, Feature> = {
   'DATE-A15-F14': {
     title: 'Segment navigation, digit entry and clearing',
     behaviour:
-      'Type digits to fill a segment, move with Left and Right, erase with Backspace.',
+      'Type digits to fill a segment, move with Left and Right, jump to the first or last segment with Home and End, erase with Backspace.',
     props: { inputMode: 'segments' },
   },
   'DATE-A15-F15': {
     title: 'Segment wrap, carry or clamp',
     behaviour:
-      'At its limit a segment wraps (December gives January), carries into the next unit or stays (clamp, set here). Shift with an arrow adds 10 years.',
+      'At its limit a segment wraps (December gives January), carries into the next unit or stays (clamp, set here). Shift with an arrow adds 10 years. A month or year step keeps the day valid: 31 January gives the last day of February.',
     props: {
       inputMode: 'segments',
       segmentOverflow: 'clamp',
@@ -91,8 +107,8 @@ export const keyboardDemos: Record<string, Feature> = {
   },
   'DATE-A15-F17': {
     title: 'Type to jump to a month or year',
-    behaviour: `${grid}Type "jul" to jump to July, or 2030 for that year.`,
-    props: { typeToJump: true },
+    behaviour: `${grid}Type "jul" to jump to July, or 2030 for that year. A repeated letter goes through the months that start with it, accents do not matter and Escape forgets what was typed.`,
+    props: { typeToJump: true, typeAheadTimeout: 900 },
   },
   'DATE-A15-F18': {
     title: 'Today and Clear shortcuts',
@@ -126,14 +142,20 @@ export const keyboardDemos: Record<string, Feature> = {
   'DATE-A15-F21': {
     title: 'Shortcut reference',
     behaviour:
-      'Open "Keyboard shortcuts" under the calendar; getShortcuts() returns the same list.',
+      'Press ? on a day, or open "Keyboard shortcuts" under the calendar; getShortcuts() returns the same list.',
     props: { shortcutHelp: true },
   },
   'DATE-A15-F22': {
     title: 'Range selection by keyboard',
-    behaviour: `${grid}Enter, ArrowDown, Enter selects eight days.`,
+    behaviour: `${grid}Enter, ArrowDown, Enter selects eight days. war-range-start reports the first Enter, and until the second one the focus stops at 14 days.`,
+    setup: (h) => {
+      h.el.addEventListener('war-range-start', (event) => {
+        h.log(`range start: ${(event as CustomEvent).detail.start}`);
+      });
+    },
     props: {
       selection: 'range',
+      maxRangeDays: 14,
       defaultValue: undefined,
       viewDate: 1710460800000,
     },

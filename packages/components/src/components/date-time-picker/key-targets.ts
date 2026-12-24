@@ -8,6 +8,7 @@ import { addIsoDays } from './range-granularity.js';
 import { handleClampWall } from './date-time-picker-time-limits.js';
 import { getPeriodOptions, handlePeriodOfDay } from './date-time-picker-periods.js';
 import { handleRtlSign } from './date-time-picker-popup-position.js';
+import { getRangeLimits } from './range-limits.js';
 import { handleRules } from './date-time-picker-constraints.js';
 import { getModifierTarget } from './date-time-picker-pick-gestures.js';
 import { formatTodayWall } from './date-time-picker-formatting.js';
@@ -26,6 +27,18 @@ const GRID_STEPS: Record<ViewName, GridStep> = {
   decade: [10, 'year', 40, 'year', 100, 'year'],
 };
 
+/** While a range waits for its end, `maxRangeDays` bounds the keys too. */
+function handleKeyClamp(host: DateTimePickerHost, wall: number): number {
+  const range = host.rangeValue;
+  const max = host.maxRangeDays;
+  if (max === undefined || host.view !== 'day' || getSelectionMode(host) !== 'range' || !range?.start || range.end)
+    return handleClampWall(host, wall);
+  const start = dayWall(range.start) ?? wall;
+  // Nights count the gap between the ends; days count both of them.
+  const reach = addUnits(0, getRangeLimits(host).unit === 'nights' ? max : max - 1, 'day');
+  return handleClampWall(host, Math.min(Math.max(wall, start - reach), start + reach));
+}
+
 /** A horizontal arrow across whole periods in range mode. */
 export function getPeriodArrowTarget(host: DateTimePickerHost, event: KeyboardEvent): number | undefined {
   if (
@@ -42,7 +55,7 @@ export function getPeriodArrowTarget(host: DateTimePickerHost, event: KeyboardEv
   const forward = (event.key === 'ArrowRight') === handleRtlSign(host) > 0;
   const next = handlePeriodOfDay(host, forward ? addIsoDays(here.end, 1) : addIsoDays(here.start, -1));
   if (!next) return undefined;
-  return handleClampWall(host, dayWall(next.start) ?? host.cursor);
+  return handleKeyClamp(host, dayWall(next.start) ?? host.cursor);
 }
 
 /** A horizontal arrow that goes past the disabled days. */
@@ -58,7 +71,7 @@ export function getSkipTarget(host: DateTimePickerHost, event: KeyboardEvent): n
   let wall = host.cursor;
   for (let i = 0; i < 366; i++) {
     wall = addUnits(wall, dir, 'day');
-    if (!dayProblem(wall, handleRules(host))) return handleClampWall(host, wall);
+    if (!dayProblem(wall, handleRules(host))) return handleKeyClamp(host, wall);
   }
   return undefined;
 }
@@ -72,7 +85,7 @@ export function getShiftTarget(host: DateTimePickerHost, event: KeyboardEvent): 
   )[event.key];
   if (!event.shiftKey || delta === undefined) return undefined;
   const sign = ['ArrowLeft', 'ArrowRight'].includes(event.key) ? handleRtlSign(host) : 1;
-  return handleClampWall(host, addUnits(host.cursor, delta * sign, 'day'));
+  return handleKeyClamp(host, addUnits(host.cursor, delta * sign, 'day'));
 }
 
 /** An arrow or paging command, in the steps of the view. */
@@ -91,7 +104,7 @@ export function getMoveTarget(host: DateTimePickerHost, command: WarDateTimePick
     nextYear: [view === 'day' ? 1 : page, view === 'day' ? 'year' : pu],
   };
   const found = moves[command];
-  return found && handleClampWall(host, addUnits(host.cursor, ...found));
+  return found && handleKeyClamp(host, addUnits(host.cursor, ...found));
 }
 
 /** The start or end of the week or month of the focused day. */
@@ -102,8 +115,8 @@ export function getBoundaryTarget(host: DateTimePickerHost, command: WarDateTime
     host.cursor,
     getPeriodOptions(host),
   );
-  if (command.endsWith('Start')) return handleClampWall(host, bounds.start);
-  return handleClampWall(
+  if (command.endsWith('Start')) return handleKeyClamp(host, bounds.start);
+  return handleKeyClamp(
     host,
     command === 'weekEnd' ? bounds.start + 6 * DAY_MS : startOfDay(bounds.end),
   );

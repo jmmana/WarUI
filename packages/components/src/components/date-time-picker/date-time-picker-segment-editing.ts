@@ -1,5 +1,6 @@
 import { handlePanelCall } from './date-time-picker-panel-loader.js';
 import type { DateTimeChangeSource } from '@warlockcode/warui-core/datetime/model';
+import { handleCloseKey } from './date-time-picker-keyboard-open.js';
 import { syncRefresh } from './date-time-picker-form-state.js';
 import { formatMs } from './date-time-picker-formatting.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
@@ -102,6 +103,15 @@ function handleSegmentArrow(host: DateTimePickerHost, editor: SegmentEditor, eve
   host.segTick++;
 }
 
+/** Home and End go to the first and last segment. */
+function handleSegmentEdge(host: DateTimePickerHost, editor: SegmentEditor, event: KeyboardEvent): void {
+  event.preventDefault();
+  const editable = editor.editable();
+  const index = event.key === 'Home' ? editable[0] : editable.at(-1);
+  if (index !== undefined && editor.focus(index)) host.pendingSegmentFocus = true;
+  host.segTick++;
+}
+
 /** Makes the next page step the one of `segmentLargeStep`; false when the segment has none. */
 function handleLargeStep(host: DateTimePickerHost, kind: string): boolean {
   const asked = host.segmentLargeStep;
@@ -167,10 +177,13 @@ export function handleSegmentKey(host: DateTimePickerHost, event: KeyboardEvent)
   const index = Number((event.currentTarget as HTMLElement).dataset['index']);
   if (!Number.isNaN(index) && e.active !== index) e.focus(index);
   const key = event.key;
+  if (handleCloseKey(host, event)) return;
   if (event.altKey && key === 'ArrowDown' && host.openOnKey) {
     event.preventDefault();
+    host.openCause = 'keyboard';
     host.show();
-  } else if (key === 'Tab') handleSegmentTab(host, e, event);
+  } else if (key === 'Home' || key === 'End') handleSegmentEdge(host, e, event);
+  else if (key === 'Tab') handleSegmentTab(host, e, event);
   else if (key === 'ArrowLeft' || key === 'ArrowRight')
     handleSegmentArrow(host, e, event);
   else if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(key))

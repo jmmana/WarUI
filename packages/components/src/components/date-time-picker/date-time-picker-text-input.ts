@@ -1,3 +1,4 @@
+import { handleCloseKey } from './date-time-picker-keyboard-open.js';
 import { handlePanelCall } from './date-time-picker-panel-loader.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { maskDate } from './entry.js';
@@ -57,7 +58,12 @@ export function focus(host: DateTimePickerHost, options?: FocusOptions): void {
       ?.focus(options);
     return;
   }
-  host.input?.focus(options);
+  if (host.input) host.input.focus(options);
+  // Without a field the grid is the control: its one tab stop takes the focus.
+  else
+    host.renderRoot
+      .querySelector<HTMLElement>('[data-cell][tabindex="0"]')
+      ?.focus(options);
 }
 
 /** Executes invalidBlur for WarDateTimePicker. */
@@ -144,6 +150,7 @@ function handleOpenPopupKey(host: DateTimePickerHost, event: KeyboardEvent, edit
   if (!opens) return false;
   event.preventDefault();
   host.pendingFocus = true;
+  host.openCause = 'keyboard';
   host.show();
   return true;
 }
@@ -174,6 +181,7 @@ function handleCommitTextKey(host: DateTimePickerHost, model: NonNullable<DateTi
 export function handleKeydown(host: DateTimePickerHost, event: KeyboardEvent): void {
   const model = host.model;
   if (host.off || !model) return;
+  if (handleCloseKey(host, event)) return;
   if (handleEditorModeKey(host, event) || handleRangeUndoKey(host, event)) return;
   const editable = !host.locked && host.inputEditable && host.allowTyping;
   if (handleOpenPopupKey(host, event, editable)) return;

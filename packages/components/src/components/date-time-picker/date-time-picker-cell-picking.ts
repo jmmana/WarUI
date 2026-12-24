@@ -196,6 +196,11 @@ function handleRejectRangePick(host: DateTimePickerHost, reason: string, wall: n
   host.requestUpdate();
 }
 
+/** Says that a pick left a range waiting for its end. */
+function handleReportStart(host: DateTimePickerHost, range: WarDateTimePickerRange): void {
+  if (range.start && !range.end) host.emit('range-start', { start: range.start });
+}
+
 /** Applies a vetted range and closes or collects it when complete. */
 function applyRangePick(host: DateTimePickerHost, range: WarDateTimePickerRange, source: WarDateTimePickerSelectionSource): void {
   const checked = host.handleVetted(range, source, 'range');
@@ -203,6 +208,7 @@ function applyRangePick(host: DateTimePickerHost, range: WarDateTimePickerRange,
   host.hoverWall = undefined;
   host.activeEnd = getAdvancedEdge(host.activeEdgeAdvance, host.activeEnd);
   host.applyRange(checked.value as WarDateTimePickerRange);
+  handleReportStart(host, checked.value as WarDateTimePickerRange);
   if (host.multipleRanges && range.end) {
     const done = { start: range.start!, end: range.end };
     if (host.addRange(done))
@@ -226,6 +232,7 @@ export function handlePickRangeDay(host: DateTimePickerHost, wall: number, sourc
   const reversed = !!current.start && !current.end && day < current.start;
   if (reversed && host.reversePolicy === 'restart') {
     host.applyRange({ start: day, end: null });
+    handleReportStart(host, { start: day, end: null });
     return;
   }
   const refused =

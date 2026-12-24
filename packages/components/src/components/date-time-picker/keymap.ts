@@ -56,18 +56,6 @@ export function keymapConflicts(
     .map(([chord, commands]) => ({ chord, commands }));
 }
 
-/** Month (1–12) whose name starts with the typed letters, or a four-digit year. */
-export function typeToJumpTarget(
-  buffer: string,
-  months: readonly string[],
-): { month: number } | { year: number } | undefined {
-  if (/^\d{4}$/.test(buffer)) return { year: Number(buffer) };
-  if (/^\d+$/.test(buffer)) return undefined;
-  const index = months.findIndex((name) =>
-    name.toLocaleLowerCase().startsWith(buffer.toLocaleLowerCase()),
-  );
-  return index < 0 ? undefined : { month: index + 1 };
-}
-
 // Names published in 2.0.0.
+export { getTypeToJumpTarget as typeToJumpTarget } from './date-time-picker-type-to-jump.js';
 export { getChordOf as chordOf, getCommandFor as commandFor } from './keymap-chords.js';

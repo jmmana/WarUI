@@ -225,6 +225,7 @@ type NativeElement = HTMLElement & {
   serializeForm?: ((value: unknown) => string | FormData | null) | undefined;
   keyBindings?: WarDateTimePickerKeyBindings | undefined;
   typeToJump?: boolean | undefined;
+  typeAheadTimeout?: number | undefined;
   shortcutHelp?: boolean | undefined;
   showTodayButton?: boolean | undefined;
   showClearButton?: boolean | undefined;
@@ -1027,6 +1028,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   >();
   readonly keyBindings = input<WarDateTimePickerKeyBindings | undefined>();
   readonly typeToJump = input<boolean | undefined>();
+  readonly typeAheadTimeout = input<number | undefined>();
   readonly shortcutHelp = input<boolean | undefined>();
   readonly showTodayButton = input<boolean | undefined>();
   readonly showClearButton = input<boolean | undefined>();
@@ -1932,6 +1934,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'serializeForm', this.serializeForm());
       syncProp(control, 'keyBindings', this.keyBindings());
       syncProp(control, 'typeToJump', this.typeToJump());
+      syncProp(control, 'typeAheadTimeout', this.typeAheadTimeout());
       syncProp(control, 'shortcutHelp', this.shortcutHelp());
       syncProp(control, 'showTodayButton', this.showTodayButton());
       syncProp(control, 'showClearButton', this.showClearButton());
