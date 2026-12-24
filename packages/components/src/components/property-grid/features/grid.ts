@@ -35,6 +35,7 @@ import type { WarPropertyGrid } from '../war-property-grid.js';
 export { gridStyles as styles } from '../grid-styles.js';
 export { createController } from '../grid-controller.js';
 export { render } from '../grid-render.js';
+export { createContext } from '../grid-context.js';
 export { applyDiscard, applyPending, applyTransaction } from '../batch.js';
 export * from '../grid-reports.js';
 export { updateFromSource, resolveConflict } from '../refresh.js';

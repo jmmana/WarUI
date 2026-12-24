@@ -9,7 +9,6 @@ import { WarElement } from '../../base/war-element.js';
 import { PropertyGridOptions } from './property-grid-options.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
-import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 import type * as Grid from './features/grid.js';
 import { propertyGridStyles } from './property-grid-styles.js';
 import type {
@@ -212,27 +211,20 @@ export class WarPropertyGrid extends PropertyGridOptions {
   }
 
   /** What the lazy code needs from the element. */
-  protected createContext(): Grid.GridContext {
-    const locale =
+  /** The language of the grid: its `locale`, else the one of the page. */
+  protected getLocale(): string {
+    return (
       this.locale ||
-      resolveLocale(WarUIConfig.get().locale, closestAttribute(this, 'lang'));
-    return {
-      host: this,
-      locale,
-      text: (key, values) => lookupMessage(key, locale, values),
-      isRtl: () => this.direction === 'rtl',
-      isDisabled: this.disabled || this.isFormDisabled,
-      emit: (name, detail, options) => this.emit(name, detail, options),
-      setInvalid: (message) =>
-        setInternalsValidity(
-          this.#internals,
-          message ? { customError: true } : {},
-          message,
-        ),
-    };
+      resolveLocale(WarUIConfig.get().locale, closestAttribute(this, 'lang'))
+    );
   }
 
-  /** The objects edited at once. */
+  /** Only with the grid code here, which every caller has checked. */
+  protected createContext(): Grid.GridContext {
+    const grid = featureModule<typeof Grid>(this, 'grid')!;
+    return grid.createContext(this, this.#internals);
+  }
+
   #getList(): readonly object[] {
     return (this.targets?.length ? this.targets : this.objects) ?? [];
   }
@@ -269,15 +261,13 @@ export class WarPropertyGrid extends PropertyGridOptions {
   }
 
   override render() {
+    const text = (key: string) => lookupMessage(key, this.getLocale());
     if (!this.store && !this.getValue() && !this.#getList().length)
       return html`<slot name="empty"
-        ><p part="status">
-          ${this.createContext().text('propertyGridEmpty')}
-        </p></slot
+        ><p part="status">${text('propertyGridEmpty')}</p></slot
       >`;
     if (this.feature('grid'))
       return this.renderFeature('grid', this.createContext());
-    const { text } = this.createContext();
     return this.hasFailed
       ? html`<div part="error" role="alert">
           ${text('propertyGridLoadError')}

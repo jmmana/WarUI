@@ -50,10 +50,9 @@ const getSourceMap = (
 const getTarget = (host: WarPropertyGrid): object | undefined =>
   host.value ?? host.heldValue ?? host.objects?.[0];
 
-/** The language of the grid: its `locale`, else the one of the page. */
+/** The language of the grid; also before the grid code is here. */
 const getLocale = (host: WarPropertyGrid): string =>
-  (host as unknown as { createContext(): { locale: string } }).createContext()
-    .locale;
+  (host as unknown as { getLocale(): string }).getLocale();
 
 function getMistakesOf(
   host: WarPropertyGrid,
