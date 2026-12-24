@@ -6,7 +6,7 @@ import { loadSkeleton } from './features/waiting.js';
 afterEach(() => document.body.replaceChildren());
 
 function pending(): WarChatMessage {
-  const element = document.createElement('war-chat-message') as WarChatMessage;
+  const element = document.createElement('war-chat-message');
   element.waiting = 'skeleton';
   element.message = { id: 'm', role: 'assistant', status: 'pending', parts: [] };
   document.body.append(element);
