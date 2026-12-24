@@ -164,6 +164,6 @@ export function renderCard(
     ?data-pending=${ui.pending.has(card.id)}
     aria-busy=${ui.pending.has(card.id) ? 'true' : nothing}
   >
-    ${selectable ? html`<input type="checkbox" class="war-kanban-check" tabindex="-1" data-action="select-card" .checked=${selected} aria-label=${text('kanbanSelectCard', { title: card.title })} />` : nothing}${renderCardBody(context, card)}${renderCardActions(context, card)}
+    ${selectable ? html`<input type="checkbox" class="war-kanban-check" tabindex="-1" data-action="select-card" .checked=${selected} aria-label=${text('kanbanSelectCard', { title: card.title })} />` : nothing}${renderCardBody(context, card)}${ui.pending.has(card.id) && host.pendingTemplate ? host.pendingTemplate(card) : nothing}${renderCardActions(context, card)}
   </li>`;
 }

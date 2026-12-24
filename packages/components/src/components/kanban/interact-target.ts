@@ -5,7 +5,7 @@ import { getColumnId, isOverBlockingLimit } from './interact-move.js';
 
 /** Returns the dragged cards with where they would land, for the drag events. */
 function createDragDetail(host: KanbanHost, ids: readonly string[], target: DropTarget | undefined): object {
-  const first = host.cards.find((card) => card.id === ids[0]);
+  const first = host.viewCards.find((card) => card.id === ids[0]);
   return {
     cardIds: ids,
     fromColumnId: first && getColumnId(host, first),
@@ -24,7 +24,7 @@ export function emitDragStart(host: KanbanHost, ids: readonly string[]): void {
 export function setDropTarget(host: KanbanHost, target: DropTarget | undefined): void {
   const ui = getBoardUi(host);
   const column = getLeafColumns(host).find((item) => item.id === target?.columnId);
-  const entering = host.cards.filter(
+  const entering = host.viewCards.filter(
     (card) => ui.dragIds.includes(card.id) && getColumnId(host, card) !== target?.columnId,
   ).length;
   if (target && column) target.isBlocked = isOverBlockingLimit(host, column, entering);

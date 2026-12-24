@@ -161,7 +161,7 @@ export class WarKanban extends KanbanDataElement {
       load: () => import('./features/board.js'),
     },
     data: {
-      props: { dataAdapter: undefined },
+      props: { dataAdapter: undefined, fieldMap: undefined },
       load: () => import('./features/data.js'),
     },
     interact: {

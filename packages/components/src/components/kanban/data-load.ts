@@ -1,6 +1,7 @@
 import { getLeafColumns } from './board-groups.js';
 import { getBoardUi } from './board-state.js';
 import { setOwned } from './data-access.js';
+import { getViews } from './data-fields.js';
 import { getSignal, handleAbort, handleAdapterCall } from './data-save.js';
 import { getBoardText } from './kanban-text.js';
 import type { KanbanItemsQuery } from './data-types.js';
@@ -22,11 +23,12 @@ function setColumnCards(
   columnId: string,
   loaded: readonly KanbanCard[],
 ): void {
-  const ids = new Set(loaded.map((card) => card.id));
-  const rest = host.cards.filter(
+  const views = getViews(host, loaded);
+  const ids = new Set(views.map((card) => card.id));
+  const rest = host.viewCards.filter(
     (card) => card[host.columnKeyField] !== columnId && !ids.has(card.id),
   );
-  host.cards = setOwned([...rest, ...loaded]);
+  host.viewCards = setOwned([...rest, ...views]);
 }
 
 /** Loads the cards of one column; a failure shows in that column only. */

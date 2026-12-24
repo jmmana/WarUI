@@ -41,7 +41,7 @@ function handleArrowFocus(
   cardId: string,
   key: string,
 ): boolean {
-  const card = host.cards.find((item) => item.id === cardId)!;
+  const card = host.viewCards.find((item) => item.id === cardId)!;
   const model = createBoardModel(host);
   const laneId = getCardLane(host, card);
   const cell =
@@ -137,7 +137,7 @@ function handleHistoryKey(host: KanbanHost, event: KeyboardEvent): boolean {
   if (applyHistoryStep(host, action)) {
     event.preventDefault();
     const id = getBoardUi(host).activeId;
-    if (id && host.cards.some((card) => card.id === id))
+    if (id && host.viewCards.some((card) => card.id === id))
       void focusCard(host, id);
   }
   return true;

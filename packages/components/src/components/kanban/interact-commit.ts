@@ -32,7 +32,7 @@ function applyChange(
   if (change.columns?.length)
     host.columns = setOwned(applyEntries(host.columns, change.columns, side));
   if (change.cards?.length)
-    host.cards = setOwned(applyEntries(host.cards, change.cards, side));
+    host.viewCards = setOwned(applyEntries(host.viewCards, change.cards, side));
 }
 
 /** Emits a cancelable event; returns the promises its listeners registered, or null when cancelled. */
@@ -70,7 +70,7 @@ function createHistory(host: KanbanHost): DiagramHistory {
       if (!canSave(host, change, side)) return false;
       const detail = {
         action,
-        cards: applyEntries(host.cards, change.cards ?? [], side),
+        cards: applyEntries(host.viewCards, change.cards ?? [], side),
         columns: applyEntries(host.columns, change.columns ?? [], side),
       };
       const waits = emitChange(host, 'history-change', detail);

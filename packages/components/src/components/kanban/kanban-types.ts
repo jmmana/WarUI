@@ -121,6 +121,30 @@ export interface KanbanColumnError {
   readonly query?: unknown;
 }
 
+/** The property of each record that holds each field of a card. */
+export interface KanbanFieldMap {
+  readonly id?: string;
+  readonly title?: string;
+  readonly columnId?: string;
+  /** A number; a moved card gets one between its new neighbours. */
+  readonly order?: string;
+  readonly description?: string;
+  readonly tags?: string;
+}
+
+/** What `errorTemplate` draws; without `columnId` the whole board failed. */
+export interface KanbanErrorContext {
+  readonly error: KanbanColumnError;
+  readonly columnId?: string;
+  /** How often Retry was used on this column. */
+  readonly attempts: number;
+  readonly retry: () => void;
+}
+
+export type KanbanErrorTemplate = (
+  context: KanbanErrorContext,
+) => TemplateResult;
+
 export type KanbanScrollMode = 'column' | 'board';
 
 export type KanbanScrollbarStyle = 'native' | 'thin' | 'hover';

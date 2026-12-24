@@ -3,6 +3,7 @@ import type { KanbanHost } from './kanban-host.js';
 import type { KanbanCard } from './kanban-types.js';
 import { getBoardUi } from './board-state.js';
 import { setOwned } from './data-access.js';
+import { getViews } from './data-fields.js';
 import { getBoardText } from './kanban-text.js';
 import { focusCard } from './interact-focus.js';
 import { getSession, setAnnouncement } from './interact-session.js';
@@ -12,7 +13,9 @@ import type { Entry } from './interact-changes.js';
 /** Returns the column title of a card as it is drawn now. */
 function getColumnTitle(host: KanbanHost, card: KanbanCard): string {
   const id = card[host.columnKeyField];
-  return getLeafColumns(host).find((column) => column.id === id)?.title ?? String(id);
+  return (
+    getLeafColumns(host).find((column) => column.id === id)?.title ?? String(id)
+  );
 }
 
 /** Returns the moved card of a change, the one that went to another column. */
@@ -35,8 +38,7 @@ function applyServerCards(
   change: Change,
   results: readonly unknown[],
 ): void {
-  for (const value of results.flat()) {
-    const card = value as KanbanCard | null | undefined;
+  for (const card of getViews(host, results.flat())) {
     // A created card may come back with the id the server gave it.
     const [first] = change.cards ?? [];
     const isCreated = change.cards?.length === 1 && !first!.before;
@@ -50,8 +52,8 @@ function applyServerCards(
     // Redo must restore what the server kept.
     Object.assign(entry.after, { item: card });
     Object.assign(entry, { id: card.id });
-    host.cards = setOwned(
-      host.cards.map((item) => (item.id === id ? card : item)),
+    host.viewCards = setOwned(
+      host.viewCards.map((item) => (item.id === id ? card : item)),
     );
     if (!isElsewhere) continue;
     const column = getColumnTitle(host, card);
@@ -82,7 +84,7 @@ function handleRefusal(
     : getBoardText(host)('kanbanRejected');
   getSession(host).alert.announce(message);
   host.emit('change-rejected', { reason: 'rejected' });
-  const restoredState = { cards: host.cards, columns: host.columns };
+  const restoredState = { cards: host.viewCards, columns: host.columns };
   host.emit('change-rollback', { change, error, restoredState });
   if (focused && change.cards?.some((entry) => entry.id === focused))
     void focusCard(host, focused);

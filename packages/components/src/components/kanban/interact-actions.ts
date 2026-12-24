@@ -132,7 +132,7 @@ function handleCardClick(
 
 /** Tells the app that a card was opened. */
 export function openCard(host: KanbanHost, cardId: string): void {
-  const card = host.cards.find((item) => item.id === cardId);
+  const card = host.viewCards.find((item) => item.id === cardId);
   if (card) host.emit('card-open', { card });
 }
 

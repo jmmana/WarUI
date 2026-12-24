@@ -8,6 +8,8 @@ import { getSession } from '../interact-session.js';
 import { getKanbanHost, type KanbanHost } from '../kanban-host.js';
 import type { WarKanban } from '../war-kanban.js';
 
+export { getRecordDetail, getViewCards, setViewCards } from '../data-fields.js';
+
 /** Loads the board of an element again, for its `refresh` method. */
 export function handleRefresh(element: WarKanban): void {
   void loadBoard(getKanbanHost(element));
@@ -28,11 +30,15 @@ function handleAppCards(host: KanbanHost): void {
 
 /** Aborts the calls of the adapter replaced and starts over with the new one. */
 function handleSwap(host: KanbanHost, isFirst: boolean): void {
-  handleAbort(host, 'load');
-  handleAbort(host, 'save');
-  getBoardUi(host).pending.clear();
-  const session = getSession(host);
-  if (session) session.history = undefined;
+  // The first adapter found here may already be saving what the user did before
+  // this code arrived: only a replaced adapter drops calls and history.
+  if (!isFirst) {
+    handleAbort(host, 'load');
+    handleAbort(host, 'save');
+    getBoardUi(host).pending.clear();
+    const session = getSession(host);
+    if (session) session.history = undefined;
+  }
   if (!host.dataAdapter) return;
   if (isFirst) handleAppCards(host);
   if (host.adapterMode !== 'hybrid') {
@@ -68,6 +74,9 @@ export function createController(host: KanbanHost): WarFeatureController {
       isStopped = Boolean(adapter);
     },
     updated(changed) {
+      // Changes recorded under another map no longer fit the cards.
+      const session = changed.get('fieldMap') ? getSession(host) : undefined;
+      if (session) session.history = undefined;
       if (host.dataAdapter !== adapter) {
         const isFirst = !adapter;
         adapter = host.dataAdapter;
