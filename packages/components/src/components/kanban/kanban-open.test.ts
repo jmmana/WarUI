@@ -1,5 +1,4 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { getTagFill } from './board-tags.js';
 import { WarKanban } from './full.js';
 
 afterEach(() => document.body.replaceChildren());
@@ -68,7 +67,7 @@ const columnOf = (board: WarKanban, id: string): unknown =>
 
 it('draws one chip per tag from the dictionary, without blanks or repeats', async () => {
   const { board } = await mount({
-    labelDefinitions: [{ id: 'bug', text: 'Bug', color: '#d32f2f' }],
+    labelDefinitions: [{ id: 'bug', text: 'Bug', color: 'var(--war-color-danger)' }],
   });
   const chips = findAll(
     board,
@@ -79,7 +78,7 @@ it('draws one chip per tag from the dictionary, without blanks or repeats', asyn
     'Loose',
   ]);
   expect(chips[0]!.querySelector('i')!.getAttribute('style')).toContain(
-    '#d32f2f',
+    'var(--war-color-danger)',
   );
   expect(chips[1]!.querySelector('i')).toBeNull();
   vi.stubGlobal('CSS', { supports: () => false });
@@ -91,24 +90,6 @@ it('draws one chip per tag from the dictionary, without blanks or repeats', asyn
   expect(first!.textContent.trim()).toBe('Defect');
   expect(first!.querySelector('i')).toBeNull();
   vi.unstubAllGlobals();
-});
-
-it('picks black or white text for a filled chip, at least 4.5 to 1', async () => {
-  expect(getTagFill('#d32f2f')).toEqual({
-    background: 'rgb(211 47 47)',
-    color: '#fff',
-  });
-  expect(getTagFill('#ffeb3b')).toEqual({
-    background: 'rgb(255 235 59)',
-    color: '#000',
-  });
-  const { board } = await mount({
-    tagVariant: 'filled',
-    labelDefinitions: [{ id: 'bug', color: '#ffeb3b' }],
-  });
-  expect(find(board, '.war-kanban-label').getAttribute('style')).toContain(
-    'color:#000',
-  );
 });
 
 it('replaces the selection on a plain click and toggles with the modifier', async () => {

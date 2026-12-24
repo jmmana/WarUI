@@ -8,7 +8,7 @@ const columns = [
   { id: 'doing', title: 'Doing' },
 ];
 const cards = [
-  { id: 'a', title: 'Alpha', columnId: 'todo', labels: ['Bug', { text: 'Ops', color: '#0a0' }] },
+  { id: 'a', title: 'Alpha', columnId: 'todo', labels: ['Bug', { text: 'Ops', color: 'var(--war-color-success)' }] },
   { id: 'b', title: 'Beta', columnId: 'todo' },
   { id: 'c', title: 'Gamma', columnId: 'todo' },
 ];
@@ -45,7 +45,7 @@ it('draws the labels of a card as chips, with their color', async () => {
   const chips = [...board.shadowRoot!.querySelectorAll('[data-card-id="a"] .war-kanban-label')];
   expect(chips.map((chip) => chip.textContent?.trim())).toEqual(['Bug', 'Ops']);
   expect(chips[0]!.querySelector('i')).toBeNull();
-  expect(chips[1]!.querySelector('i')!.getAttribute('style')).toContain('#0a0');
+  expect(chips[1]!.querySelector('i')!.getAttribute('style')).toContain('var(--war-color-success)');
 });
 
 it('renames a card, and adds, renames and deletes a column', async () => {

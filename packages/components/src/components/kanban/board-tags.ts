@@ -1,6 +1,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
-import { contrastRatio, parseSolidRgb } from '../chip/chip-color.js';
+import { contrastRatio } from '../chip/chip-color.js';
+import { channels, parseColor, serializeColor } from '../color-picker/color.js';
 import { getCardLabels } from './board-fields.js';
 import type { KanbanHost } from './kanban-host.js';
 import type { KanbanText } from './kanban-text.js';
@@ -29,10 +30,10 @@ function isColor(value: unknown): value is string {
   if (typeof value !== 'string' || !value) return false;
   return typeof CSS !== 'undefined' && CSS.supports
     ? CSS.supports('color', value)
-    : Boolean(parseSolidRgb(value));
+    : Boolean(parseColor(value));
 }
 
-/** Draws one pixel of a colour to read its channels, for names such as `teal`. */
+/** Draws one pixel of a colour the parser does not read, such as `teal`; opaque ones only. */
 function getPaintedRgb(color: string): Rgb | undefined {
   if (painted.has(color)) return painted.get(color);
   const context = document.createElement('canvas').getContext?.('2d');
@@ -40,24 +41,33 @@ function getPaintedRgb(color: string): Rgb | undefined {
   if (context && !color.includes('var(')) {
     context.fillStyle = color;
     context.fillRect(0, 0, 1, 1);
-    const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
-    rgb = [r!, g!, b!];
+    const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
+    if (a === 255) rgb = [r!, g!, b!];
   }
   painted.set(color, rgb);
   return rgb;
 }
 
-/** Returns an opaque fill and the text colour, black or white, that reads best on it. */
+/**
+ * Returns an opaque fill and the ink token, black or white, that reads best on it.
+ * The fill is the colour of the card, without its alpha when it has one.
+ */
 export function getTagFill(
   color: string,
 ): { background: string; color: string } | undefined {
-  const rgb = parseSolidRgb(color) ?? getPaintedRgb(color);
+  const parsed = parseColor(color);
+  const rgb = parsed
+    ? (channels(parsed) as unknown as Rgb)
+    : getPaintedRgb(color);
   if (!rgb) return undefined;
   const isDark =
     contrastRatio(rgb, [255, 255, 255]) > contrastRatio(rgb, [0, 0, 0]);
   return {
-    background: `rgb(${rgb.join(' ')})`,
-    color: isDark ? '#fff' : '#000',
+    background:
+      parsed && (parsed.a ?? 1) < 1
+        ? serializeColor({ ...parsed, a: 1 })
+        : color,
+    color: isDark ? 'var(--war-ink-light)' : 'var(--war-ink-dark)',
   };
 }
 

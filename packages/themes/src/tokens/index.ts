@@ -46,6 +46,9 @@ export const scales = {
   'indicator-size-md': '1rem',
   'indicator-size-lg': '1.5rem',
   'indicator-size-xl': '2rem',
+  // Text on a fill of any colour: black and white, the same in every theme and mode.
+  'ink-light': '#ffffff',
+  'ink-dark': '#000000',
   'border-width': '1px',
   'focus-width': '2px',
   'elevation-none': 'none',

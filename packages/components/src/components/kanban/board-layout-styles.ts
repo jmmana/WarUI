@@ -66,7 +66,7 @@ export const layoutOptionStyles = css`
   :host([sticky-column-headers])
     .war-kanban-column[data-scrolled]
     > .war-kanban-column-header {
-    box-shadow: 0 4px 6px -4px rgb(0 0 0 / 40%);
+    box-shadow: 0 4px 6px -4px var(--war-color-border);
   }
   :host([sticky-column-headers]) .war-kanban-card {
     scroll-margin-block-start: calc(
