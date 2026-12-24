@@ -84,6 +84,7 @@ describe('FORM-A05 display examples', () => {
     await form.validate();
     await wait();
     const spanish = getLines(target);
+    expect(spanish[0]).toMatch(/obligatorio/);
     form.locale = 'en';
     await wait();
     expect(getLines(target)[0]).not.toBe(spanish[0]);

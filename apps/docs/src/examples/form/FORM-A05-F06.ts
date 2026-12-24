@@ -1,3 +1,4 @@
+import '@warlockcode/warui/locales/es';
 import type { Example } from '../../lib/examples.js';
 import {
   demoSources,
