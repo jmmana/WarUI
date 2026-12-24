@@ -20,6 +20,7 @@ import type {
   WarGanttLinkKeys,
   WarGanttLinkRule,
   WarGanttLinkType,
+  WarGanttLinkUpdate,
   WarGanttLinkValidation,
   WarGanttMotionDetail,
   WarGanttOutlineDetail,
@@ -36,6 +37,7 @@ import type {
   WarGanttView,
   WarGanttViewModeDetail,
   WarGanttViewOptions,
+  WarGanttViolation,
   WarGanttVirtualizationOptions,
   WarGanttVisibleRange,
   WarGanttZoomDetail,
@@ -78,6 +80,22 @@ type NativeElement = HTMLElement & {
   onScheduleComplete?: ((detail: WarGanttScheduleDetail) => void) | undefined;
   onVisibleRangeChange?: ((range: WarGanttVisibleRange) => void) | undefined;
   zoomLevel?: WarGanttZoomLevel;
+  showViolations?: boolean | undefined;
+  violationLinkClass?: string | undefined;
+  onViolationsChange?: ((violations: WarGanttViolation[]) => void) | undefined;
+  linkHoverHighlight?: boolean | undefined;
+  dimUnrelatedLinks?: boolean | undefined;
+  onLinkHover?: ((link: WarGanttLink | undefined) => void) | undefined;
+  linkTooltip?: false | ((link: WarGanttLink) => string) | undefined;
+  highlightChain?: 'none' | 'upstream' | 'downstream' | 'both' | undefined;
+  chainDepth?: number | undefined;
+  linkEditor?: 'popover' | 'dialog' | 'none' | undefined;
+  onBeforeLinkUpdate?:
+    ((change: WarGanttLinkUpdate) => boolean | void) | undefined;
+  onLinkUpdate?: ((change: WarGanttLinkUpdate) => void) | undefined;
+  linkAvoidBars?: boolean | undefined;
+  linkSegmentSpacing?: number | undefined;
+  linkRoutingBudget?: number | undefined;
   linkTypes?: readonly WarGanttLinkType[];
   showLinks?: boolean;
   linkIdField?: string;
@@ -241,6 +259,59 @@ export const WarGanttChart = defineComponent({
       >,
     },
     zoomLevel: { type: null as unknown as PropType<WarGanttZoomLevel> },
+    showViolations: { type: null as unknown as PropType<boolean | undefined> },
+    violationLinkClass: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    onViolationsChange: {
+      type: null as unknown as PropType<
+        ((violations: WarGanttViolation[]) => void) | undefined
+      >,
+    },
+    linkHoverHighlight: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    dimUnrelatedLinks: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    onLinkHover: {
+      type: null as unknown as PropType<
+        ((link: WarGanttLink | undefined) => void) | undefined
+      >,
+    },
+    linkTooltip: {
+      type: null as unknown as PropType<
+        false | ((link: WarGanttLink) => string) | undefined
+      >,
+    },
+    highlightChain: {
+      type: null as unknown as PropType<
+        'none' | 'upstream' | 'downstream' | 'both' | undefined
+      >,
+    },
+    chainDepth: { type: null as unknown as PropType<number | undefined> },
+    linkEditor: {
+      type: null as unknown as PropType<
+        'popover' | 'dialog' | 'none' | undefined
+      >,
+    },
+    onBeforeLinkUpdate: {
+      type: null as unknown as PropType<
+        ((change: WarGanttLinkUpdate) => boolean | void) | undefined
+      >,
+    },
+    onLinkUpdate: {
+      type: null as unknown as PropType<
+        ((change: WarGanttLinkUpdate) => void) | undefined
+      >,
+    },
+    linkAvoidBars: { type: null as unknown as PropType<boolean | undefined> },
+    linkSegmentSpacing: {
+      type: null as unknown as PropType<number | undefined>,
+    },
+    linkRoutingBudget: {
+      type: null as unknown as PropType<number | undefined>,
+    },
     linkTypes: {
       type: null as unknown as PropType<readonly WarGanttLinkType[]>,
     },
@@ -491,6 +562,21 @@ export const WarGanttChart = defineComponent({
         syncProp(node, 'onScheduleComplete', props.onScheduleComplete);
         syncProp(node, 'onVisibleRangeChange', props.onVisibleRangeChange);
         syncProp(node, 'zoomLevel', props.zoomLevel);
+        syncProp(node, 'showViolations', props.showViolations);
+        syncProp(node, 'violationLinkClass', props.violationLinkClass);
+        syncProp(node, 'onViolationsChange', props.onViolationsChange);
+        syncProp(node, 'linkHoverHighlight', props.linkHoverHighlight);
+        syncProp(node, 'dimUnrelatedLinks', props.dimUnrelatedLinks);
+        syncProp(node, 'onLinkHover', props.onLinkHover);
+        syncProp(node, 'linkTooltip', props.linkTooltip);
+        syncProp(node, 'highlightChain', props.highlightChain);
+        syncProp(node, 'chainDepth', props.chainDepth);
+        syncProp(node, 'linkEditor', props.linkEditor);
+        syncProp(node, 'onBeforeLinkUpdate', props.onBeforeLinkUpdate);
+        syncProp(node, 'onLinkUpdate', props.onLinkUpdate);
+        syncProp(node, 'linkAvoidBars', props.linkAvoidBars);
+        syncProp(node, 'linkSegmentSpacing', props.linkSegmentSpacing);
+        syncProp(node, 'linkRoutingBudget', props.linkRoutingBudget);
         syncProp(node, 'linkTypes', props.linkTypes);
         syncProp(node, 'showLinks', props.showLinks);
         syncProp(node, 'linkIdField', props.linkIdField);

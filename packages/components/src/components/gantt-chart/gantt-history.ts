@@ -26,16 +26,47 @@ export class GanttHistory {
   /** The lists this history last left on the chart. */
   #applied: Snapshot | undefined;
   #target: Snapshot | undefined;
+  /** The step the engine last handed back. */
+  #step: Step | undefined;
+  #isLinksLocked = false;
   /** The lists before a batch, while one runs. */
   #batch: Snapshot | undefined;
 
   constructor(readonly host: WarGanttChart) {
     // Changes made while off are not recorded, so nothing older may stay.
-    host.addController({ hostUpdate: () => this.#setOff() });
+    host.addController({ hostUpdate: () => this.#syncState() });
+    const read = (step: Step, target: Snapshot) => {
+      this.#step = step;
+      this.#target = target;
+    };
     this.#engine.register<Step>('edit', {
-      undo: (step) => void (this.#target = step.before),
-      redo: (step) => void (this.#target = step.after),
+      undo: (step) => read(step, step.before),
+      redo: (step) => read(step, step.after),
     });
+  }
+
+  /** Before a picture: forgets when off, and tells when links get locked. */
+  #syncState(): void {
+    if (this.#setOff()) return;
+    const isLocked = this.host.readOnlyLinks;
+    if (isLocked === this.#isLinksLocked) return;
+    this.#isLinksLocked = isLocked;
+    if (this.#engine.canUndo() || this.#engine.canRedo()) this.#emitChange();
+  }
+
+  /**
+   * True when there is a step to take. A step that changes links waits while
+   * `readOnlyLinks` is on, unless forced.
+   */
+  #hasStep(action: 'undo' | 'redo', isForced = false): boolean {
+    const engine = this.#engine;
+    if (action === 'undo' ? !engine.canUndo() : !engine.canRedo()) return false;
+    if (isForced || !this.host.readOnlyLinks) return true;
+    // The engine only shows a step by taking it: take it and put it back.
+    engine[action]();
+    engine[action === 'undo' ? 'redo' : 'undo']();
+    const { before, after } = this.#step!;
+    return before.dependencies === after.dependencies;
   }
 
   /** Forgets everything when the application has replaced the data. */
@@ -62,10 +93,10 @@ export class GanttHistory {
     return true;
   }
 
-  canApply(action: 'undo' | 'redo'): boolean {
+  canApply(action: 'undo' | 'redo', isForced = false): boolean {
     if (this.#setOff()) return false;
     this.#syncData();
-    return action === 'undo' ? this.#engine.canUndo() : this.#engine.canRedo();
+    return this.#hasStep(action, isForced);
   }
 
   /** Assigns new lists to the chart and remembers the old ones. */
@@ -112,8 +143,8 @@ export class GanttHistory {
   }
 
   #emitChange(): void {
-    const canUndo = this.#engine.canUndo();
-    const canRedo = this.#engine.canRedo();
+    const canUndo = this.#hasStep('undo');
+    const canRedo = this.#hasStep('redo');
     this.host.onHistoryChange?.({ canUndo, canRedo });
   }
 
@@ -153,8 +184,8 @@ export class GanttHistory {
   }
 
   /** Undoes or redoes one step, unless `war-history` is cancelled. */
-  applyStep(action: 'undo' | 'redo'): boolean {
-    if (!this.canApply(action)) return false;
+  applyStep(action: 'undo' | 'redo', isForced = false): boolean {
+    if (!this.canApply(action, isForced)) return false;
     this.#engine[action]();
     const target = this.#target!;
     if (!this.host.emitEvent('history', { action, ...target }, true)) {

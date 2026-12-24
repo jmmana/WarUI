@@ -1,11 +1,14 @@
 /** One connector as it is drawn: its line, its lag, or how many it stands for. */
 import { nothing, svg } from 'lit';
+import { getDiagramPolylinePath } from '@warlockcode/warui-core/diagram/edges';
+import { computeAvoidRoute, type Channels } from './gantt-link-avoid.js';
 import type { GanttLink } from '@warlockcode/warui-core/gantt/graph';
 import type { GanttNode } from '@warlockcode/warui-core/gantt/tree';
 import { formatLagText, renderLagLabel } from './gantt-link-label.js';
 import { formatLink } from './gantt-link-format.js';
 import { getMarkedLinks } from './gantt-link-issues.js';
 import { getLinkId } from './gantt-link-id.js';
+import { formatViolation } from './gantt-link-violations.js';
 import { computeLinkRoute } from './gantt-link-route.js';
 import { computePlace, type GanttView } from './gantt-view.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
@@ -119,25 +122,66 @@ function formatClasses(view: GanttView, { link }: ShownLink, id: string) {
     .join(' ');
 }
 
+/** A warning sign on a broken connector: its shape says it, not only colour. */
+function renderWarning(
+  text: string,
+  points: readonly { x: number; y: number }[],
+) {
+  if (!text) return nothing;
+  const at = Math.floor((points.length - 1) / 2);
+  const [a, b] = [points[at]!, points[at + 1]!];
+  const [x, y] = [(a.x + b.x) / 2, (a.y + b.y) / 2];
+  return svg`<g class="warning" transform="translate(${x} ${y})"><title>${text}</title
+    ><path d="M0 -7L7 6H-7Z"></path><path class="mark" d="M0 -2V2M0 3.5V4.5"></path></g>`;
+}
+
+/** The line of a connector, round the bars when asked and possible. */
+function computeShape(view: GanttView, shown: ShownLink, channels: Channels) {
+  const { host } = view;
+  const { link, from, to } = shown;
+  const [a, b] = computeAnchors(view, shown);
+  const route = computeLinkRoute(host, link.type, a, b);
+  if (!host.linkAvoidBars || host.linkRouting !== 'orthogonal') return route;
+  const ends = {
+    a,
+    b,
+    out: link.type[0] === 'F' ? (1 as const) : (-1 as const),
+    into: link.type[1] === 'S' ? (-1 as const) : (1 as const),
+    rows: [from.at, to.at] as const,
+  };
+  const points = computeAvoidRoute(view, ends, channels);
+  if (!points) return route;
+  const path = getDiagramPolylinePath(points, host.linkCornerRadius);
+  return { ...route, path, points };
+}
+
 /** One dependency, drawn and clickable; a merged one lists its links. */
-export function renderLink(view: GanttView, shown: ShownLink) {
+export function renderLink(
+  view: GanttView,
+  shown: ShownLink,
+  channels: Channels,
+) {
   const { host } = view;
   const { link, merged } = shown;
-  const [a, b] = computeAnchors(view, shown);
-  const { path, head, points } = computeLinkRoute(host, link.type, a, b);
+  const { path, head, points } = computeShape(view, shown, channels);
   const id = merged ? undefined : getLinkId(host, link.dependency);
-  const name = formatClasses(view, shown, id ?? '');
+  const broken = (merged ?? [link])
+    .map((item) => formatViolation(host, item))
+    .filter(Boolean)
+    .join('\n');
+  const extra = broken ? ` violation ${host.violationLinkClass ?? ''}` : '';
+  const name = formatClasses(view, shown, id ?? '') + extra.trimEnd();
   const hit = merged
     ? svg`<path class="hit" d=${path}><title>${formatList(view, merged)}</title></path>`
     : host.linkSelection
       ? svg`<path class="hit" d=${path} data-link=${id!}></path>`
       : nothing;
-  return svg`<g>${hit}<path class=${name} part=${name} d=${path} pathLength="1"
+  return svg`<g data-from=${shown.from.node.id} data-to=${shown.to.node.id}>${hit}<path class=${name} part=${name} d=${path} pathLength="1"
       data-id=${id ?? nothing} style=${link.dependency.style ?? nothing}></path>
     <polygon class="arrow war-gantt-link--${link.type.toLowerCase()}" points=${head}></polygon
     >${
       merged
         ? renderBadge(view, merged.length, points)
         : renderLagLabel(view, link.dependency, points)
-    }</g>`;
+    }${renderWarning(broken, points)}</g>`;
 }

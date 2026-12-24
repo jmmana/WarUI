@@ -126,7 +126,10 @@ export class GanttLinkProperties extends GanttProperties {
   declare canLinkTo: ((task: WarGanttTask) => boolean) | undefined;
   declare isLinkEditable: ((link: WarGanttLink) => boolean) | undefined;
   declare isLinkDeletable: ((link: WarGanttLink) => boolean) | undefined;
-  /** No link can be added, changed or removed; `undo()` still takes one back. */
+  /**
+   * No link can be added, changed or removed. `undo()` and `redo()` leave a
+   * step that changes links in the history; steps of tasks only still work.
+   */
   declare readOnlyLinks: boolean;
   /** `false` keeps no history. */
   declare undoRedo: boolean;
@@ -197,8 +200,6 @@ export class GanttLinkProperties extends GanttProperties {
    * list (rows under a closed summary count too), or its `id`.
    */
   declare predecessorIdMode: 'rowNumber' | 'id';
-  /** @internal The text of a predecessors cell, when it is typed. */
-  predecessorText: ((id: string) => string) | undefined;
   /** @internal What the links add to the description of a row. */
   linkNote: ((node: GanttNode) => string) | undefined;
 

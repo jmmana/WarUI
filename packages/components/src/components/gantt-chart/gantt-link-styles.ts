@@ -57,6 +57,10 @@ export const linkStyles = css`
     .arrow {
       fill: CanvasText !important;
     }
+    .warning {
+      stroke: CanvasText;
+      fill: Canvas;
+    }
     .link.critical {
       stroke-width: 3.5;
     }
@@ -83,6 +87,93 @@ export const linkStyles = css`
     stroke: var(--war-color-danger);
     stroke-dasharray: 6 3;
     opacity: 1;
+  }
+  .link.violation {
+    stroke: var(--war-color-danger);
+    opacity: 1;
+  }
+  .warning {
+    stroke: var(--war-color-danger);
+    fill: var(--war-color-surface);
+    pointer-events: auto;
+  }
+  .warning .mark {
+    stroke-width: 1.5;
+  }
+  g.hl .link,
+  g.chain .link {
+    stroke: var(--war-color-primary);
+    stroke-width: 3;
+    opacity: 1;
+  }
+  g.hl-in .link {
+    stroke: var(--war-color-primary);
+    stroke-width: 3;
+    opacity: 1;
+  }
+  g.hl-out .link {
+    stroke: var(--war-color-success);
+    stroke-width: 3;
+    stroke-dasharray: 8 3;
+    opacity: 1;
+  }
+  .links.dim g:not(.hl, .hl-in, .hl-out, .chain),
+  .frame.dim .bar:not(.chain-end, .link-end) {
+    opacity: 0.25;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .links g {
+      transition: opacity 0.15s;
+    }
+  }
+  .bar.link-end,
+  .bar.chain-end {
+    outline: 2px solid var(--war-color-primary);
+    outline-offset: 2px;
+  }
+  .link-hover-tip {
+    position: absolute;
+    z-index: 7;
+    max-inline-size: 16rem;
+    padding: 4px 8px;
+    border: 1px solid var(--war-color-border);
+    border-radius: var(--war-radius-sm, 4px);
+    background: var(--war-color-surface);
+    pointer-events: none;
+  }
+  .link-editor {
+    position: absolute;
+    inset-block-start: 3rem;
+    inset-inline-end: 8px;
+    z-index: 8;
+    display: grid;
+    gap: 8px;
+    padding: 12px;
+    border: 1px solid var(--war-color-border);
+    border-radius: var(--war-radius-sm, 4px);
+    background: var(--war-color-surface);
+    color: var(--war-color-on-surface);
+  }
+  .link-editor.dialog {
+    inset-inline: 0;
+    margin-inline: auto;
+    inline-size: max-content;
+  }
+  .link-editor label {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .link-editor :is(select, input, button) {
+    min-block-size: 32px;
+    font: inherit;
+  }
+  .link-editor p {
+    margin: 0;
+    color: var(--war-color-danger);
+  }
+  .link-editor p:empty {
+    display: none;
   }
   .link-menu {
     position: absolute;

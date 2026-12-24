@@ -100,35 +100,12 @@ export function formatCell(
       : '';
   if (field === 'progress') return fmt.percent(node.progress);
   if (field === 'assignees') return (node.task.assignees ?? []).join(', ');
-  if (field === 'predecessors')
-    return host.predecessorsColumn && host.predecessorText
-      ? host.predecessorText(node.id)
-      : formatPredecessors(host, node, fmt);
+  if (field === 'predecessors') return host.describeLinks(node, fmt, true);
   if (field === 'slack') {
     const days = host.critical?.slack.get(node.id);
     return days === undefined ? '' : fmt.text('Days', { count: days });
   }
   return formatTyped(node.task[field], column, fmt);
-}
-
-/** `Design (finish to start), …` for the links that end at a node. */
-export function formatPredecessors(
-  host: WarGanttChart,
-  node: GanttNode,
-  fmt: GanttFormat,
-): string {
-  return host
-    .predecessorsOf(node)
-    .map((link) =>
-      fmt.text(link.lag < 0 ? 'LinkLead' : link.lag ? 'Link' : 'LinkNoLag', {
-        name: link.from.task.name,
-        type: fmt.text(link.type),
-        lag: fmt.text(link.elapsed ? 'ElapsedDays' : 'WorkingDays', {
-          count: Math.abs(link.lag),
-        }),
-      }),
-    )
-    .join(', ');
 }
 
 /** What a screen reader says for the bar of a task. */
@@ -137,7 +114,12 @@ export function formatBarLabel(
   node: GanttNode,
   fmt: GanttFormat,
 ): string {
-  const parts = [node.task.name];
+  // The words beside the bar come first, in the order they are read there.
+  const parts = [
+    node.task.name,
+    ...(host.cues?.getNoteWords(host, node, fmt) ?? []),
+    node.task.assignees?.join(', '),
+  ];
   if (node.type === 'summary') parts.push(fmt.text('Summary'));
   if (node.type === 'milestone') parts.push(fmt.text('Milestone'));
   if (!node.dated) parts.push(fmt.text('Unscheduled'));
@@ -150,18 +132,9 @@ export function formatBarLabel(
       fmt.text('BarProgress', { progress: fmt.percent(node.progress) }),
     );
   }
-  const links = formatPredecessors(host, node, fmt);
+  const links = host.describeLinks(node, fmt);
   if (links) parts.push(`${fmt.text('DependsOn')}: ${links}`);
-  return parts.join(', ');
-}
-
-/** How many days the finish is from the planned one, in words. */
-function formatVariance(node: GanttNode, fmt: GanttFormat): string {
-  const { start, end } = node.baseline!;
-  const days = getDates(node)[1] - Math.max(start, end - 1);
-  if (!node.dated) return '';
-  if (!days) return fmt.text('OnBaseline');
-  return fmt.text(days > 0 ? 'Later' : 'Earlier', { count: Math.abs(days) });
+  return parts.filter(Boolean).join(', ');
 }
 
 /** The longer description of a task: its baseline and that it is critical. */
@@ -171,16 +144,8 @@ export function formatBarNote(
   fmt: GanttFormat,
 ): string {
   const parts: string[] = [];
-  if (host.showBaseline && node.baseline) {
-    const { start, end } = node.baseline;
-    parts.push(
-      fmt.text('Baseline', {
-        start: fmt.date(start),
-        end: fmt.date(Math.max(start, end - 1)),
-      }),
-      formatVariance(node, fmt),
-    );
-  }
+  if (host.showBaseline && node.baseline)
+    parts.push(host.describeBaseline(node, fmt));
   if (host.critical?.critical.has(node.id))
     parts.push(fmt.text('CriticalTask'));
   parts.push(host.linkNote?.(node) ?? '');

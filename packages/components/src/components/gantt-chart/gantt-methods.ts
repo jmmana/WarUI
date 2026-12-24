@@ -4,11 +4,13 @@ import type * as Zoom from './features/zoom.js';
 import type * as Links from './features/links.js';
 import { formatLink } from './gantt-link-format.js';
 import type {
+  WarGanttChain,
   WarGanttLink,
   WarGanttLinkChanges,
   WarGanttLinkOptions,
   WarGanttPredecessorText,
   WarGanttValidation,
+  WarGanttViolation,
 } from './gantt-types.js';
 import type * as TableView from './features/table-view.js';
 import type { WarGanttViewMode } from './gantt-view-types.js';
@@ -52,6 +54,11 @@ export class GanttMethods extends GanttBase {
     return this.#links?.applyLinkFocus(this.self, id) ?? false;
   }
 
+  /** Opens the form of a link's type and lag. False when it cannot be edited. */
+  openLinkEditor(id: string): boolean {
+    return this.#links?.applyLinkEditor(this.self, id) ?? false;
+  }
+
   /** @internal A validation asked for before the links code arrived. */
   isValidationDue?: boolean;
 
@@ -64,6 +71,20 @@ export class GanttMethods extends GanttBase {
     const found = this.#links?.applyValidation(this.self);
     this.isValidationDue = !found;
     return found ?? { cycles: [], isTruncated: false };
+  }
+
+  /** The links whose successor starts or finishes too early, and by how much. */
+  getViolations(): WarGanttViolation[] {
+    return this.#links?.getViolations(this.self) ?? [];
+  }
+
+  /** What a task depends on or what depends on it, nearest first. */
+  getDependencyChain(
+    id: string,
+    direction?: 'upstream' | 'downstream' | 'both',
+  ): WarGanttChain {
+    const found = this.#links?.getChain(this.self, id, direction);
+    return found ?? { tasks: [], links: [] };
   }
 
   /** Scrolls to the task at one end of a link and focuses it. */

@@ -26,10 +26,10 @@ import type {
   WarGanttTableViewOptions,
   WarGanttViewModeDetail,
 } from './gantt-view-types.js';
-import { GanttLinkProperties } from './gantt-link-properties.js';
+import { GanttLinkViewProperties } from './gantt-link-view-properties.js';
 
 /** Zoom, baselines, scheduling, editing, direction and callbacks. */
-export class GanttOptionProperties extends GanttLinkProperties {
+export class GanttOptionProperties extends GanttLinkViewProperties {
   static override properties = {
     zoomLevel: { attribute: 'zoom-level', noAccessor: true },
     minZoomLevel: { attribute: 'min-zoom-level' },

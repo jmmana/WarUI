@@ -1,3 +1,5 @@
+import { en as views, es as viewsEs } from './gantt-chart-link-views.js';
+
 /** Texts of editing, the toolbar and the legend, registered by their code. */
 export const en = {
   ganttChartPlainTask: 'Task',
@@ -106,6 +108,7 @@ export const en = {
   ganttChartGoToSuccessor: 'Go to successor {name}, row {row}',
   ganttChartBadPredecessor: 'This is not a task with a type and a lag',
   ganttChartCycle: 'That link would close a loop: {path}',
+  ...views,
 };
 
 export const es: typeof en = {
@@ -216,4 +219,5 @@ export const es: typeof en = {
   ganttChartGoToSuccessor: 'Ir a la sucesora {name}, fila {row}',
   ganttChartBadPredecessor: 'No es una tarea con un tipo y un retraso',
   ganttChartCycle: 'Ese enlace cerraría un ciclo: {path}',
+  ...viewsEs,
 };

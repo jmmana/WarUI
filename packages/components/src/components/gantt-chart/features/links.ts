@@ -10,6 +10,7 @@ import { getGraph } from '../gantt-graph.js';
 import { getMarkedLinks } from '../gantt-link-issues.js';
 import { getCyclePath } from '../gantt-link-cycle.js';
 import { applyCollapsedMode, getShownRow } from '../gantt-link-collapse.js';
+import { createChannels } from '../gantt-link-avoid.js';
 import { linkStyles } from '../gantt-link-styles.js';
 import { isAcross, renderLink, type ShownLink } from '../gantt-link-view.js';
 import { getLinkId } from '../gantt-link-id.js';
@@ -32,6 +33,10 @@ export {
 } from '../gantt-link-actions.js';
 export { getLinkId };
 export { applyValidation } from '../gantt-link-issues.js';
+export { getViolations } from '../gantt-link-violations.js';
+export { getChain } from '../gantt-link-chain.js';
+export { formatIncoming } from '../gantt-link-words.js';
+export { applyLinkEditor } from '../gantt-link-editor.js';
 export { formatNotation, parseNotation } from '../gantt-link-notation.js';
 export { applyEndpointScroll } from '../gantt-link-offscreen.js';
 export { applyBatch } from '../gantt-link-commit.js';
@@ -112,6 +117,7 @@ export function render(
   // otherwise make one enormous drawing.
   const top = first * host.rowHeight;
   const height = (last - first) * host.rowHeight;
+  const channels = createChannels();
   return html`<svg
     class="links ${view.rtl ? 'rtl' : ''}"
     aria-hidden="true"
@@ -123,7 +129,7 @@ export function render(
     ${repeat(
       getShownLinks(view, first, last),
       (item) => getLinkId(view.host, item.link.dependency),
-      (item) => renderLink(view, item),
+      (item) => renderLink(view, item, channels),
     )}
   </svg>`;
 }

@@ -60,6 +60,18 @@ export class GanttBase extends GanttOptionProperties {
     return links?.getIncoming(this.#self, node) ?? [];
   }
 
+  /** @internal The planned dates in words, once the baseline code is here. */
+  describeBaseline(node: GanttNode, fmt: GanttFormat): string {
+    const baseline = this.feature<typeof Baseline>('baseline');
+    return baseline?.formatNote(node, fmt) ?? '';
+  }
+
+  /** @internal What the links say of a row, once their code is here. */
+  describeLinks(node: GanttNode, fmt: GanttFormat, isCell = false): string {
+    const links = this.feature<typeof Links>('links');
+    return links?.formatIncoming(this.#self, node, fmt, isCell) ?? '';
+  }
+
   /** @internal */
   renderLinks(view: GanttView, start: number, end: number): unknown {
     if (!this.dependencies?.length) return nothing;

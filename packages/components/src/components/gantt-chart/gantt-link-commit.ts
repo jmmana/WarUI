@@ -189,6 +189,8 @@ export function applyRelink(
   const others = host.dependencies.filter((item) => item !== old);
   if (!isPossible(host, dependency, others)) return false;
   if (!isWanted(host, dependency, force)) return false;
+  const change = { old: formatLink(old), new: formatLink(dependency) };
+  if (host.onBeforeLinkUpdate?.(change) === false) return false;
   const dependencies = host.dependencies.map((item) =>
     item === old ? dependency : item,
   );
@@ -198,6 +200,7 @@ export function applyRelink(
   ];
   const { next, moved } = computeNext(host, dependencies);
   if (!getHistory(host).applyEvents(events, next)) return false;
+  host.onLinkUpdate?.(change);
   emitLinkNotice(host, dependency, 'LinkAdded');
   handleScheduled(host, moved);
   return true;
