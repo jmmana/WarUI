@@ -22,7 +22,11 @@ export function setMeasures(host: KanbanHost): boolean {
     '[data-virtual] > [data-card-id]',
   )) {
     const height = card.getBoundingClientRect().height || card.offsetHeight;
-    const size = height ? height + 8 : 0;
+    const margin = getComputedStyle(card).marginBlockEnd;
+    const gap = margin.endsWith('px') ? parseFloat(margin) : 0;
+    // The last card has no margin, so it keeps the gap read from another one.
+    if (gap > 0) ui.gap = gap;
+    const size = height ? height + ui.gap : 0;
     if (setSize(ui.heights, card.dataset['cardId']!, size)) isChanged = true;
   }
   for (const cell of host.renderRoot.querySelectorAll<HTMLElement>(

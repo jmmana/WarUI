@@ -29,4 +29,9 @@ export {
   type KanbanTagVariant,
   type KanbanToggleModifier,
   type KanbanVirtualization,
+  type KanbanDensity,
+  type KanbanEmptyBoardMode,
+  type KanbanEmptyTemplate,
+  type KanbanScrollbarStyle,
+  type KanbanScrollMode,
 } from './war-kanban.js';

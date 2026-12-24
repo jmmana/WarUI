@@ -11,6 +11,10 @@ export interface KanbanColumn {
   readonly footerTemplate?: KanbanColumnTemplate;
   /** Work-in-progress limit; `wipMode` says whether it warns or blocks. */
   readonly limit?: number;
+  /** Placeholder of this column when it has no cards. */
+  readonly emptyTemplate?: KanbanColumnTemplate;
+  /** Scroll position of the column list. */
+  readonly scrollTop?: number;
 }
 
 export interface KanbanColumnContext {
@@ -96,6 +100,19 @@ export interface KanbanColumnError {
   /** Returned unchanged by `war-retry`, to repeat the same request. */
   readonly query?: unknown;
 }
+
+export type KanbanScrollMode = 'column' | 'board';
+
+export type KanbanScrollbarStyle = 'native' | 'thin' | 'hover';
+
+export type KanbanDensity = 'compact' | 'comfortable' | 'spacious';
+
+/** When the whole board shows its empty state (`noColumns`). */
+export type KanbanEmptyBoardMode = 'noColumns' | 'noCards' | 'any' | 'none';
+
+export type KanbanEmptyTemplate = (context: {
+  readonly reason: 'noColumns' | 'noCards';
+}) => TemplateResult;
 
 export interface KanbanAssignee {
   readonly name: string;

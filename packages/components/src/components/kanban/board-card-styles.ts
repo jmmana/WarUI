@@ -6,10 +6,10 @@ export const cardStyles = css`
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
-    gap: 0.5rem;
-    min-block-size: 2.75rem;
+    gap: var(--war-kanban-card-gap, var(--_kanban-card-gap));
+    min-block-size: var(--_kanban-min-body, 2.75rem);
     margin: 0;
-    padding: 0.5rem;
+    padding: var(--war-kanban-column-padding, var(--_kanban-padding));
     overflow-y: auto;
     list-style: none;
   }
@@ -24,7 +24,7 @@ export const cardStyles = css`
     margin-block-end: 0;
   }
   .war-kanban-cards[data-virtual] > .war-kanban-card {
-    margin-block-end: 0.5rem;
+    margin-block-end: var(--war-kanban-card-gap, var(--_kanban-card-gap));
   }
   .war-kanban-cards[data-over] {
     background: color-mix(in srgb, var(--war-color-primary) 8%, transparent);

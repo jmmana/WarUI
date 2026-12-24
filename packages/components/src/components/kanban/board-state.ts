@@ -29,6 +29,8 @@ export interface BoardUi {
   readonly heights: Map<string, number>;
   /** Measured height of each virtualized cell. */
   readonly viewports: Map<string, number>;
+  /** Space between cards, as the styles set it. */
+  gap: number;
   /** Mounted cards of each virtualized cell. */
   readonly ranges: Map<
     string,
@@ -55,6 +57,7 @@ export function getBoardUi(host: KanbanHost): BoardUi {
       scroll: new Map(),
       heights: new Map(),
       viewports: new Map(),
+      gap: 8,
       ranges: new Map(),
       attempts: new Map(),
     };

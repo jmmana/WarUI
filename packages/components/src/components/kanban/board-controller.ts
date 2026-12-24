@@ -4,6 +4,7 @@ import type { KanbanHost } from './kanban-host.js';
 import type { KanbanColumnError } from './kanban-types.js';
 import { handleRetry, handleColumnErrors } from './board-errors.js';
 import { emitRangeChanges, setMeasures } from './board-ranges.js';
+import { handleLayoutScroll, handleWheel, setLayout } from './board-layout.js';
 import { getBoardUi } from './board-state.js';
 import { getBoardText } from './kanban-text.js';
 
@@ -103,12 +104,47 @@ function createSizeWatcher(host: KanbanHost): {
   };
 }
 
+/** Warns once, in development, that a filling board has a parent without height. */
+function handleZeroParent(host: KanbanHost, hasWarned: boolean): boolean {
+  const isZero =
+    host.heightMode === 'fill-parent' && host.parentElement?.clientHeight === 0;
+  const { development } = host.constructor as unknown as {
+    development: boolean;
+  };
+  if (development && isZero && !hasWarned)
+    console.warn(
+      'WarKanban: fill-parent requires a parent with a non-zero height',
+    );
+  return isZero;
+}
+
+/** Returns how a board listener is attached: scroll in capture, wheel able to cancel. */
+function getListenerOptions(type: string): AddEventListenerOptions {
+  return type === 'wheel' ? { passive: false } : { capture: type === 'scroll' };
+}
+
+/** Lists what drawing the board listens to. */
+function createBoardListeners(
+  host: KanbanHost,
+): readonly (readonly [string, (event: Event) => void])[] {
+  return [
+    ['keydown', (event) => handleColumnFocus(host, event as KeyboardEvent)],
+    ['click', (event) => handleBoardClick(host, event)],
+    [
+      'scroll',
+      (event) => {
+        handleCellScroll(host, event);
+        handleLayoutScroll(host, event);
+      },
+    ],
+    ['wheel', (event) => handleWheel(host, event as WheelEvent)],
+  ];
+}
+
 /** Listens on the board for what drawing it needs: column focus, scrolling, size and locale. */
 export function createBoardController(host: KanbanHost): WarFeatureController {
-  const onKeydown = (event: Event): void =>
-    handleColumnFocus(host, event as KeyboardEvent);
-  const onScroll = (event: Event): void => handleCellScroll(host, event);
-  const onClick = (event: Event): void => handleBoardClick(host, event);
+  const listeners = createBoardListeners(host);
+  const applied = new Map<string, number>();
   const watcher = createSizeWatcher(host);
   let unwatch: (() => void) | undefined;
   let hasWarned = false;
@@ -117,15 +153,21 @@ export function createBoardController(host: KanbanHost): WarFeatureController {
   const ranges = new Map<string, string>();
   return {
     hostConnected() {
-      host.renderRoot.addEventListener('keydown', onKeydown);
-      host.renderRoot.addEventListener('click', onClick);
-      host.renderRoot.addEventListener('scroll', onScroll, true);
+      for (const [type, listener] of listeners)
+        host.renderRoot.addEventListener(
+          type,
+          listener,
+          getListenerOptions(type),
+        );
       unwatch = watchLocale(host, () => host.requestUpdate());
     },
     hostDisconnected() {
-      host.renderRoot.removeEventListener('keydown', onKeydown);
-      host.renderRoot.removeEventListener('click', onClick);
-      host.renderRoot.removeEventListener('scroll', onScroll, true);
+      for (const [type, listener] of listeners)
+        host.renderRoot.removeEventListener(
+          type,
+          listener,
+          getListenerOptions(type),
+        );
       watcher.stop();
       unwatch?.();
     },
@@ -134,21 +176,12 @@ export function createBoardController(host: KanbanHost): WarFeatureController {
       // A new size changes which cards the next window must mount.
       if (setMeasures(host)) queueMicrotask(() => host.requestUpdate());
       emitRangeChanges(host, ranges);
+      setLayout(host, applied);
       handleColumnErrors(host, reported);
       updateBoardLabel(host);
       updateScrollability(host);
       watcher.observe();
-      const zeroParent =
-        host.heightMode === 'fill-parent' &&
-        host.parentElement?.clientHeight === 0;
-      const development = (
-        host.constructor as unknown as { development: boolean }
-      ).development;
-      if (development && zeroParent && !hasWarned)
-        console.warn(
-          'WarKanban: fill-parent requires a parent with a non-zero height',
-        );
-      hasWarned = zeroParent;
+      hasWarned = handleZeroParent(host, hasWarned);
     },
   };
 }

@@ -6,6 +6,7 @@ import type { KanbanBoardContext, KanbanSwimlane } from '../kanban-types.js';
 import { renderTitleInput } from '../board-card.js';
 import { renderColumn, type ColumnContext } from '../board-column.js';
 import { createBoardController } from '../board-controller.js';
+import { getEmptyReason, renderEmptyBoard } from '../board-empty.js';
 import {
   createBoardModel,
   getCellKey,
@@ -16,6 +17,7 @@ import { getBoardText, type KanbanText } from '../kanban-text.js';
 import { renderToolbar } from '../board-toolbar.js';
 
 export { boardStyles as styles } from '../board-styles.js';
+export { getScrollRestore, setScrollSource } from '../board-layout.js';
 
 /** Counts the cards per column for the header and footer templates. */
 function computeBoardContext(model: BoardModel): KanbanBoardContext {
@@ -111,11 +113,9 @@ function renderColumns(context: ColumnContext): unknown {
   const help = host.reorderable
     ? html`<span id="war-kanban-help" hidden>${text('kanbanHelpMove')}</span>`
     : nothing;
-  if (!model.columns.length)
-    return html`<div class="war-kanban-state">
-      <p>${host.emptyText || text('kanbanNoColumns')}</p>
-      ${renderAddColumn(host, text)}
-    </div>`;
+  const reason = getEmptyReason(host, model.columns.length);
+  if (reason)
+    return renderEmptyBoard(host, text, reason, renderAddColumn(host, text));
   if (model.lanes)
     return html`${help}
       <div class="war-kanban-lanes">

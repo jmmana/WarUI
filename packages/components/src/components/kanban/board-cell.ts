@@ -5,6 +5,7 @@ import type { KanbanCard, KanbanColumn } from './kanban-types.js';
 import type { KanbanHost } from './kanban-host.js';
 import { renderCard } from './board-card.js';
 import type { ColumnContext } from './board-column.js';
+import { renderEmptyColumn } from './board-empty.js';
 import { getCellKey } from './board-model.js';
 import { getBoardUi } from './board-state.js';
 import {
@@ -22,6 +23,11 @@ function renderSpace(height: number): TemplateResult {
   ></li>`;
 }
 
+/** Returns the id of the placeholder of a cell, so the column can point at it. */
+export function getEmptyId(columnId: string, laneId = ''): string {
+  return `war-kanban-empty-${encodeURIComponent(columnId)}-${encodeURIComponent(laneId)}`;
+}
+
 /** Returns the rows to draw for a cell and remembers the range it mounts. */
 function getCellRows(
   host: KanbanHost,
@@ -36,7 +42,9 @@ function getCellRows(
     ui,
     key,
     cards,
-    host.virtualization?.cards,
+    host.scrollMode === 'board'
+      ? { enabled: false }
+      : host.virtualization?.cards,
     focused?.dataset['cardId'],
   );
   if (!range) {
@@ -57,7 +65,7 @@ export function renderCell(
   column: KanbanColumn,
   laneId: string | undefined,
 ): TemplateResult {
-  const { host, text, model } = context;
+  const { host, model } = context;
   const key = getCellKey(column.id, laneId ?? '');
   const cards = model.cells.get(key) ?? [];
   const { rows, isVirtual } = getCellRows(host, column.id, key, cards);
@@ -76,7 +84,7 @@ export function renderCell(
     data-cell=${key}
     data-column=${column.id}
     data-lane=${laneId ?? nothing}
-    ?data-long=${cards.length > VIRTUAL_THRESHOLD}
+    ?data-long=${cards.length > VIRTUAL_THRESHOLD && host.scrollMode !== 'board'}
     ?data-virtual=${isVirtual}
     ?data-over=${Boolean(target)}
     ?data-blocked=${Boolean(target?.isBlocked)}
@@ -91,6 +99,6 @@ export function renderCell(
       },
     )}
     ${target && target.beforeId === null ? marker : nothing}
-    ${!cards.length && !target && (host.reorderable || host.editable || model.isFiltered) ? html`<li class="war-kanban-none" role="presentation">${text(model.isFiltered ? 'kanbanNoMatches' : 'kanbanNoCards')}</li>` : nothing}
+    ${!cards.length && !target ? renderEmptyColumn(context, column, getEmptyId(column.id, laneId)) : nothing}
   </ul>`;
 }

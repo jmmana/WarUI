@@ -5,7 +5,6 @@ import type { BoardUi } from './board-state.js';
 /** A column with more cards than this scrolls and mounts only what is near the view. */
 export const VIRTUAL_THRESHOLD = 60;
 const ESTIMATE = 80;
-const GAP = 8;
 const VIEWPORT = 640;
 const OVERSCAN = 400;
 
@@ -25,6 +24,7 @@ function createRows(
   end: number,
   pinned: number,
   count: number,
+  gap: number,
 ): CardRow[] {
   const mounted = Array.from({ length: end - start }, (_, at) => start + at);
   if (pinned >= 0 && (pinned < start || pinned >= end)) mounted.push(pinned);
@@ -39,7 +39,7 @@ function createRows(
   }
   // The list has no gap after its last row.
   if (next < count)
-    rows.push({ space: axis.totalSize - axis.offset(next) - GAP });
+    rows.push({ space: axis.totalSize - axis.offset(next) - gap });
   return rows;
 }
 
@@ -55,7 +55,7 @@ export function getCardWindow(
     return undefined;
   const axis = new VirtualAxis({
     count: cards.length,
-    estimate: (options?.estimatedCardHeight || ESTIMATE) + GAP,
+    estimate: (options?.estimatedCardHeight || ESTIMATE) + ui.gap,
     overscan: OVERSCAN,
   });
   cards.forEach((card, index) => {
@@ -71,7 +71,14 @@ export function getCardWindow(
   return {
     start: visible.start,
     end: visible.end,
-    rows: createRows(axis, visible.start, visible.end, pinned, cards.length),
+    rows: createRows(
+      axis,
+      visible.start,
+      visible.end,
+      pinned,
+      cards.length,
+      ui.gap,
+    ),
   };
 }
 
@@ -83,6 +90,6 @@ export function getCardOffset(
 ): number {
   let offset = 0;
   for (let at = 0; at < index; at += 1)
-    offset += ui.heights.get(cards[at]!.id) ?? ESTIMATE + GAP;
+    offset += ui.heights.get(cards[at]!.id) ?? ESTIMATE + ui.gap;
   return offset;
 }

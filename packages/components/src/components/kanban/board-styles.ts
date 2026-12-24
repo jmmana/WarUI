@@ -1,6 +1,7 @@
 import { css, unsafeCSS } from 'lit';
 import { cardStyles } from './board-card-styles.js';
 import { controlStyles } from './board-control-styles.js';
+import { layoutOptionStyles } from './board-layout-styles.js';
 
 const layoutStyles = css`
   .war-kanban-sr {
@@ -58,7 +59,7 @@ const layoutStyles = css`
     align-items: center;
     gap: 0.25rem;
     padding: 0.5rem 0.5rem 0;
-    min-block-size: 2.5rem;
+    min-block-size: var(--war-kanban-header-height, var(--_kanban-header));
     font-size: 1rem;
   }
   .war-kanban-column-header > h2,
@@ -195,5 +196,5 @@ const layoutStyles = css`
 `;
 
 export const boardStyles = unsafeCSS(
-  `${layoutStyles.cssText}${cardStyles.cssText}${controlStyles.cssText}`,
+  `${layoutStyles.cssText}${cardStyles.cssText}${controlStyles.cssText}${layoutOptionStyles.cssText}`,
 );

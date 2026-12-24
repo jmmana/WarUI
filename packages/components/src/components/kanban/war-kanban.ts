@@ -1,7 +1,8 @@
-import type { CSSResultGroup, PropertyValues, TemplateResult } from 'lit';
+import type { CSSResultGroup, PropertyDeclarations, PropertyValues, TemplateResult } from 'lit';
 import { defineFeatures } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
+import { KanbanLayoutElement } from './kanban-layout-element.js';
 import { getKanbanHost } from './kanban-host.js';
 import { kanbanStyles } from './kanban-styles.js';
 import { renderKanbanBoard } from './kanban-template.js';
@@ -53,6 +54,12 @@ type HistoryFeature = typeof import('./features/interact.js');
  * @fires {CustomEvent} war-retry - Retry was pressed; a column retry has detail `{ columnId, query, attempt }`.
  * @fires {CustomEvent} war-error - A column error appeared; detail `{ columnId, phase, status, retryable, cause }`.
  * @fires {CustomEvent} war-change-rollback - A refused change was undone; detail `{ change, error, restoredState }`.
+ * @fires {CustomEvent} war-scroll - The board scrolled; detail `{ scrollLeft, scrollTop, source }`.
+ * @fires {CustomEvent} war-column-scroll - A column list scrolled; detail `{ columnId, scrollTop }`.
+ * @fires {CustomEvent} war-density-change - The density changed; detail `{ previous, density }`.
+ * @cssprop --war-kanban-column-padding - Padding of a column list.
+ * @cssprop --war-kanban-header-height - Height of a column header.
+ * @cssprop --war-kanban-card-gap - Space between cards.
  * @fires {CustomEvent} war-virtual-range-change - The mounted cards of a long column changed; detail `{ columnId, startIndex, endIndex }`.
  * @fires {CustomEvent} war-card-drag-start - Cards were picked up, by pointer or keyboard.
  * @fires {CustomEvent} war-card-drag-over - The place where the cards would land changed.
@@ -76,10 +83,10 @@ type HistoryFeature = typeof import('./features/interact.js');
  * @cssprop --war-kanban-column-max-block-size - Height after which a long column scrolls (32rem).
  * @cssprop --war-kanban-sticky-background - Fill of a sticky board header or footer.
  */
-export class WarKanban extends WarElement {
+export class WarKanban extends KanbanLayoutElement {
   static development = false;
 
-  static override properties = {
+  static override properties: PropertyDeclarations = {
     columns: { attribute: false },
     cards: { attribute: false },
     columnKeyField: { attribute: 'column-key-field' },
@@ -94,16 +101,11 @@ export class WarKanban extends WarElement {
     columnHeaderTemplate: { attribute: false },
     columnFooterTemplate: { attribute: false },
     showColumnCount: { type: Boolean, attribute: 'show-column-count' },
-    columnMinWidth: { type: Number, attribute: 'column-min-width' },
-    columnMaxWidth: { type: Number, attribute: 'column-max-width' },
     boardAlign: { attribute: 'board-align' },
     headerTemplate: { attribute: false },
     footerTemplate: { attribute: false },
     showHeader: { type: Boolean, attribute: 'show-header' },
     showFooter: { type: Boolean, attribute: 'show-footer' },
-    headerSticky: { type: Boolean, attribute: 'header-sticky' },
-    footerSticky: { type: Boolean, attribute: 'footer-sticky' },
-    announceFooter: { type: Boolean, attribute: 'announce-footer' },
     reorderable: { type: Boolean },
     editable: { type: Boolean },
     selectionMode: { attribute: 'selection-mode' },
@@ -170,8 +172,6 @@ export class WarKanban extends WarElement {
   declare protected scrollable: boolean;
   declare columnWidth: number;
   declare columnWidthMode: KanbanWidthMode;
-  declare columnMinWidth: number | undefined;
-  declare columnMaxWidth: number | undefined;
   declare boardAlign: 'start' | 'center' | 'end';
   declare columnHeaderTemplate: KanbanColumnTemplate | undefined;
   declare columnFooterTemplate: KanbanColumnTemplate | undefined;
@@ -180,9 +180,6 @@ export class WarKanban extends WarElement {
   declare footerTemplate: BoardTemplate | undefined;
   declare showHeader: boolean;
   declare showFooter: boolean;
-  declare headerSticky: boolean;
-  declare footerSticky: boolean;
-  declare announceFooter: boolean;
   declare cardTemplate: KanbanCardTemplate | undefined;
   /** Cards and columns can be dragged by pointer, touch and keyboard. */
   declare reorderable: boolean | undefined;
