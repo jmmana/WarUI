@@ -22,6 +22,7 @@ import type {
   WarFormLayout,
   WarFormMessageResolver,
   WarFormMessages,
+  WarFormMissingMessage,
   WarFormMissingPaths,
   WarFormPersistOptions,
   WarFormReport,
@@ -130,11 +131,7 @@ type NativeElement = HTMLElement & {
   showAllErrors?: boolean | undefined;
   maxErrorsPerField?: number | undefined;
   validatorPriority?: readonly string[] | undefined;
-  onMissingMessage?: (
-    key: string,
-    locale: string,
-    path: string,
-  ) => string | undefined | undefined;
+  onMissingMessage?: WarFormMissingMessage | undefined;
   liveAnnouncements?: WarFormAnnouncementOptions | undefined;
   scrollOffset?: number | undefined;
 };
@@ -355,13 +352,7 @@ export const WarForm = defineComponent({
       type: null as unknown as PropType<readonly string[] | undefined>,
     },
     onMissingMessage: {
-      type: null as unknown as PropType<
-        (
-          key: string,
-          locale: string,
-          path: string,
-        ) => string | undefined | undefined
-      >,
+      type: null as unknown as PropType<WarFormMissingMessage | undefined>,
     },
     liveAnnouncements: {
       type: null as unknown as PropType<WarFormAnnouncementOptions | undefined>,

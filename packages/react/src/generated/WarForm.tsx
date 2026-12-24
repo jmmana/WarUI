@@ -25,6 +25,7 @@ import type {
   WarFormLayout,
   WarFormMessageResolver,
   WarFormMessages,
+  WarFormMissingMessage,
   WarFormMissingPaths,
   WarFormPersistOptions,
   WarFormReport,
@@ -133,11 +134,7 @@ type NativeElement = HTMLElement & {
   showAllErrors?: boolean | undefined;
   maxErrorsPerField?: number | undefined;
   validatorPriority?: readonly string[] | undefined;
-  onMissingMessage?: (
-    key: string,
-    locale: string,
-    path: string,
-  ) => string | undefined | undefined;
+  onMissingMessage?: WarFormMissingMessage | undefined;
   liveAnnouncements?: WarFormAnnouncementOptions | undefined;
   scrollOffset?: number | undefined;
 };
@@ -309,11 +306,7 @@ export interface WarFormProps extends Omit<
   showAllErrors?: boolean | undefined;
   maxErrorsPerField?: number | undefined;
   validatorPriority?: readonly string[] | undefined;
-  onMissingMessage?: (
-    key: string,
-    locale: string,
-    path: string,
-  ) => string | undefined | undefined;
+  onMissingMessage?: WarFormMissingMessage | undefined;
   liveAnnouncements?: WarFormAnnouncementOptions | undefined;
   scrollOffset?: number | undefined;
   onFormChange?: (event: CustomEvent<WarFormChangeDetail>) => void;

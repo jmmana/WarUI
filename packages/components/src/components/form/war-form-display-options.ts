@@ -4,6 +4,7 @@ import type {
   WarFormErrorContainer,
   WarFormErrorDisplayMode,
   WarFormErrorPlacement,
+  WarFormMissingMessage,
 } from './form-display-types.js';
 import type { Untyped } from './form-path-types.js';
 import { WarFormApi } from './war-form-api.js';
@@ -28,11 +29,7 @@ export abstract class WarFormDisplayOptions<
   /** Rule keys in the order their messages matter. */
   declare validatorPriority?: readonly string[];
   /** Asked for a text nobody has; its answer is shown. */
-  declare onMissingMessage?: (
-    key: string,
-    locale: string,
-    path: string,
-  ) => string | undefined;
+  declare onMissingMessage?: WarFormMissingMessage;
   /** How changes of the errors are read to a screen reader. */
   declare liveAnnouncements?: WarFormAnnouncementOptions;
   /** Room left above a field scrolled to, in pixels. */

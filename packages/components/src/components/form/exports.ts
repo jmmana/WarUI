@@ -119,4 +119,5 @@ export type {
   WarFormErrorContainer,
   WarFormErrorDisplayMode,
   WarFormErrorPlacement,
+  WarFormMissingMessage,
 } from './form-display-types.js';

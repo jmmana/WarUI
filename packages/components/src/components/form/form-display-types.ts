@@ -38,3 +38,10 @@ export interface WarFormAnnouncementOptions {
   /** Messages closer than this are one; 150 by default. */
   debounceMs?: number;
 }
+
+/** Answers the text of a key nobody has one for, or nothing. */
+export type WarFormMissingMessage = (
+  key: string,
+  locale: string,
+  path: string,
+) => string | undefined;

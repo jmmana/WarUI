@@ -32,6 +32,7 @@ import type {
   WarFormLayout,
   WarFormMessageResolver,
   WarFormMessages,
+  WarFormMissingMessage,
   WarFormMissingPaths,
   WarFormPersistOptions,
   WarFormReport,
@@ -132,11 +133,7 @@ type NativeElement = HTMLElement & {
   showAllErrors?: boolean | undefined;
   maxErrorsPerField?: number | undefined;
   validatorPriority?: readonly string[] | undefined;
-  onMissingMessage?: (
-    key: string,
-    locale: string,
-    path: string,
-  ) => string | undefined | undefined;
+  onMissingMessage?: WarFormMissingMessage | undefined;
   liveAnnouncements?: WarFormAnnouncementOptions | undefined;
   scrollOffset?: number | undefined;
 };
@@ -266,14 +263,7 @@ export class WarForm {
   readonly showAllErrors = input<boolean | undefined>();
   readonly maxErrorsPerField = input<number | undefined>();
   readonly validatorPriority = input<readonly string[] | undefined>();
-  readonly onMissingMessage =
-    input<
-      (
-        key: string,
-        locale: string,
-        path: string,
-      ) => string | undefined | undefined
-    >();
+  readonly onMissingMessage = input<WarFormMissingMessage | undefined>();
   readonly liveAnnouncements = input<WarFormAnnouncementOptions | undefined>();
   readonly scrollOffset = input<number | undefined>();
   readonly formChange = output<CustomEvent<WarFormChangeDetail>>();
