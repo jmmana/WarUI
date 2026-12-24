@@ -6,10 +6,10 @@ export default lineChartExample({
   description:
     'At least three months stay in view, and the window stays between February and November.',
   expectedBehavior:
-    'Zooming in stops at three months and says "Maximum zoom reached"; zooming out stops at the bounds.',
-  code: "  zoom: { minRange: 3 },\n  viewport: { x: ['Mar', 'Oct'], bounds: ['Feb', 'Nov'] },",
+    'Zooming in, also with a Shift drag, stops at three months and says "Maximum zoom reached". A drag shows a little past the bounds and springs back.',
+  code: "  zoom: { minRange: 3, box: {}, pan: { overscroll: 0.2 } },\n  viewport: { x: ['Mar', 'Oct'], bounds: ['Feb', 'Nov'] },",
   props: {
-    zoom: { minRange: 3 },
+    zoom: { minRange: 3, box: {}, pan: { overscroll: 0.2 } },
     viewport: { x: ['Mar', 'Oct'], bounds: ['Feb', 'Nov'] },
     setup: (chart, target) => {
       const write = note(target, 'No limit reached yet');

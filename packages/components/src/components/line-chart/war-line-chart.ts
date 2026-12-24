@@ -45,7 +45,12 @@ registerMessages('line-chart', 'en', lineChartEnglish);
  * @fires war-viewport-change - The window of the x axis moved; detail has `source`, `x`, `min`, `max`, `viewport` and `previous`.
  * @fires war-zoom-reset - A reset restored the window.
  * @fires war-zoom-limit - A zoom arrived at a range limit; detail has `limit`, `min` or `max`.
+ * @fires war-pan-start - A drag began to move the window; detail has `x`, `min`, `max` and `viewport`.
+ * @fires war-pan - A drag moved it; same detail.
+ * @fires war-pan-end - The drag was released; same detail.
+ * @fires war-box-zoom - A dragged band zoomed; detail has `pixels`, `x`, `min`, `max` and `viewport`.
  * @csspart svg - The drawing.
+ * @csspart zoom-box - The band dragged by `zoom.box`.
  * @csspart line - Each series line.
  * @csspart axis - The axis labels.
  * @csspart tooltip - The shared tooltip.

@@ -12,6 +12,7 @@ import {
   applySpan,
   getSpan,
   getSpanLimits,
+  getViewSpan,
   getZoomState,
   hasZoomState,
   isSameViewport,
@@ -131,7 +132,7 @@ export function applyView(
     return;
   }
   const axis = (state.axis = createZoomAxis(chart, scene));
-  const span = getSpan(chart, axis, chart.viewport);
+  const span = getViewSpan(chart, axis);
   const [from, to] = span;
   const isZoomedIn = isOtherSpan(span, [0, 1]);
   applyFollow(chart, axis);
@@ -166,7 +167,7 @@ export function getNearestIndex(
 ): number | undefined {
   const { axis } = getZoomState(chart);
   if (!axis) return undefined;
-  const span = getSpan(chart, axis, chart.viewport);
+  const span = getViewSpan(chart, axis);
   if (!isOtherSpan(span, [0, 1])) return undefined;
   const at = span[0] + (x / chart.plotBox.width) * (span[1] - span[0]);
   const [first, last] = getShownRange(axis, span);
