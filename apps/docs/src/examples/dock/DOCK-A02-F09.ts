@@ -1,58 +1,59 @@
-import type { Example } from '../../lib/examples.js';
 import {
-  hitTestSplitter,
-  splitRects,
-  type DockLayout,
-} from '@warlockcode/warui-core';
-import { lab } from '../../lib/dock-demo.js';
+  dockResizeExample,
+  pane,
+  showLayout,
+  split,
+  type DockNode,
+} from '../../lib/dock-resize-example.js';
 
-const source =
-  "import { hitTestSplitter, splitRects, type DockLayout } from '@warlockcode/warui-core';\n\n// input: the JSON shown in the editor\nfunction run(input: unknown) {\n  const { splitters } = splitRects('horizontal', { x: 0, y: 0, width: 804, height: 300 }, [0.5, 0.5], 4);\n  const probe = (x: number) => ({ x, hit: hitTestSplitter({ x, y: 10 }, splitters, 16) });\n  return { splitter: splitters[0], probes: [394, 400, 405, 410, 420].map(probe) };\n}\n";
-
-const initial: unknown = {};
-
-function run(input: unknown): unknown {
-  const { splitters } = splitRects(
+const layout = (size = 1, hitAreaSize = 8): DockNode => ({
+  ...split(
+    'root',
     'horizontal',
-    { x: 0, y: 0, width: 804, height: 300 },
-    [0.5, 0.5],
-    4,
-  );
-  const probe = (x: number) => ({
-    x,
-    hit: hitTestSplitter({ x, y: 10 }, splitters, 16),
-  });
-  return {
-    splitter: splitters[0],
-    probes: [394, 400, 405, 410, 420].map(probe),
-  };
-}
-
-export default {
-  featureId: 'DOCK-A02-F09',
-  title: 'Splitter thickness and extended hit area',
-  description:
-    'A thin visible splitter can have a larger invisible hit area so it is easy to grab.',
-  expectedBehavior:
-    'Run hit-tests points near the 4px splitter: points inside the extended 16px hit area still find it.',
-  status: 'experimental',
-  controls: [],
-  api: [
-    {
-      kind: 'Function',
-      name: 'hitTestSplitter',
-      type: '(point, splitters, hitArea, orientation?) => number',
-      description: 'Index of the splitter under the point, or -1.',
-    },
+    [1, 1, 1],
+    [pane('left', 'Left'), pane('middle', 'Middle'), pane('right', 'Right')],
+  ),
+  splitters: [
+    { size, hitAreaSize },
+    { size, hitAreaSize },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript module for Blazor interop\n' + source,
+});
+
+export default dockResizeExample(
+  'DOCK-A02-F09',
+  'Splitter thickness and extended hit area',
+  'A 1px line that is easy to grab: the hit area is 8px and takes no room. Its colours and hover delay are tokens.',
+  () => layout(),
+  {
+    setup: ({ s, stage, button }) => {
+      const style = s.ownerDocument.createElement('style');
+      stage.append(style);
+      let size = 1;
+      let hit = 8;
+      const show = () => showLayout(s, layout(size, hit));
+      for (const value of [0, 1, 6, 12])
+        button(`Thickness ${value}px`, () => {
+          size = value;
+          show();
+        });
+      for (const value of [4, 8, 24])
+        button(`Hit area ${value}px`, () => {
+          hit = value;
+          show();
+        });
+      let isShown = false;
+      button('Show hit area', () => {
+        isShown = !isShown;
+        style.textContent = isShown
+          ? 'war-dock-manager::part(divider)::after { outline: 1px dashed currentColor; }'
+          : '';
+      });
+      for (const delay of ['0ms', '500ms'])
+        button(`Hover delay ${delay}`, () =>
+          s.style.setProperty('--war-splitter-hover-delay', delay),
+        );
+      s.style.setProperty('--war-splitter-hover-color', 'rebeccapurple');
+    },
+    code: '// split: { splitters: [{ size: 1, hitAreaSize: 8 }] }\nwar-dock-manager {\n  --war-splitter-color: gray;\n  --war-splitter-hover-color: rebeccapurple;\n  --war-splitter-hover-delay: 150ms;\n}',
   },
-  render(target) {
-    lab(target, { input: initial, run });
-  },
-} satisfies Example;
+);

@@ -34,6 +34,10 @@ export interface Resize {
   node: DockNode;
   /** True once `war-resize-start` was sent. */
   started: boolean;
+  /** The snap point the splitter is in. */
+  snapped?: number | null;
+  /** What a ghost drag would apply. */
+  preview?: { pixels: number[]; units: (number | string)[] };
   /** The collapsed pane this drag expanded. */
   expanded?: number;
   /** Where `restoreOnReverse` continues from. */
@@ -123,9 +127,10 @@ export function emitResize(
         index,
         source,
         sizesBefore: [...resize.unitsBefore],
-        sizesAfter: [...resize.unitsAfter],
+        sizesAfter: [...(resize.preview?.units ?? resize.unitsAfter)],
         pixelsBefore: [...resize.before],
-        pixelsAfter: [...resize.after],
+        pixelsAfter: [...(resize.preview?.pixels ?? resize.after)],
+        isPreview: resize.preview !== undefined,
         // Panes that gave up space beyond the two beside the splitter.
         pushed: resize.before.flatMap((size, i) =>
           i !== index && i !== index + 1 && resize.after[i] !== size ? [i] : [],

@@ -1,56 +1,56 @@
-import type { Example } from '../../lib/examples.js';
 import {
-  createResizeSession,
-  snapToIncrement,
-  type DockLayout,
-} from '@warlockcode/warui-core';
-import { lab } from '../../lib/dock-demo.js';
+  dockResizeExample,
+  pane,
+  showLayout,
+  split,
+  type DockNode,
+} from '../../lib/dock-resize-example.js';
 
-const source =
-  "import { createResizeSession, snapToIncrement, type DockLayout } from '@warlockcode/warui-core';\n\n// input: the JSON shown in the editor\nfunction run(input: unknown) {\n  return [0.33, 0.47, 0.62, 0.88].map((position) => {\n    const session = createResizeSession({ sizes: [0.5, 0.5], snapIncrement: 0.1 });\n    session.start(0);\n    return { position, increment: snapToIncrement(position, 0.1), sizes: session.move(position - 0.5) };\n  });\n}\n";
+const layout = (
+  snapIncrement = 8,
+  snapIncrementOrigin = 'start',
+): DockNode => ({
+  ...split(
+    'root',
+    'horizontal',
+    [0.3, 0.4, 0.3],
+    [pane('left', 'Left'), pane('middle', 'Middle'), pane('right', 'Right')],
+  ),
+  snapIncrement,
+  snapIncrementOrigin,
+});
 
-const initial: unknown = {};
-
-function run(input: unknown): unknown {
-  return [0.33, 0.47, 0.62, 0.88].map((position) => {
-    const session = createResizeSession({
-      sizes: [0.5, 0.5],
-      snapIncrement: 0.1,
-    });
-    session.start(0);
-    return {
-      position,
-      increment: snapToIncrement(position, 0.1),
-      sizes: session.move(position - 0.5),
-    };
-  });
-}
-
-export default {
-  featureId: 'DOCK-A02-F15',
-  title: 'Grid-increment snapping',
-  description:
-    'The splitter position can snap to a regular increment, for example every 10 percent.',
-  expectedBehavior:
-    'Run drags to several positions and shows the rounded result for a 0.1 increment.',
-  status: 'experimental',
-  controls: [],
-  api: [
-    {
-      kind: 'Function',
-      name: 'snapToIncrement',
-      type: '(position, increment, origin?) => number',
-      description: 'Rounds to the nearest increment.',
+export default dockResizeExample(
+  'DOCK-A02-F15',
+  'Grid-increment snapping',
+  'Splitters move in steps of the increment, counted from the start or the end; the pane on the other end takes the remainder.',
+  () => layout(),
+  {
+    setup: ({ s, button, el, stage }) => {
+      let increment = 8;
+      let origin = 'start';
+      const show = () => showLayout(s, layout(increment, origin));
+      for (const value of [1, 8, 32, 64])
+        button(`Increment ${value}px`, () => {
+          increment = value;
+          show();
+        });
+      for (const value of ['start', 'end'])
+        button(`From the ${value}`, () => {
+          origin = value;
+          show();
+        });
+      const sizes = el('output', '');
+      sizes.setAttribute('aria-label', 'Pane sizes');
+      stage.append(sizes);
+      s.addEventListener('war-resize-end', () => {
+        void s.getSizes('root').then((list) => {
+          sizes.textContent = list
+            .map((item) => `${Math.round(item.pixels)}px`)
+            .join(' | ');
+        });
+      });
     },
-  ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript module for Blazor interop\n' + source,
+    code: "{ type: 'split', snapIncrement: 8, snapIncrementOrigin: 'end' } // default: 'start'",
   },
-  render(target) {
-    lab(target, { input: initial, run });
-  },
-} satisfies Example;
+);

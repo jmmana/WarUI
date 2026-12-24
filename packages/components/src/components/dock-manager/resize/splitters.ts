@@ -13,6 +13,8 @@ import {
 } from './session.js';
 import { getChild, getWeights, isFixed, parsePixels } from './units.js';
 import { handleAction, syncInitial } from './actions.js';
+import { syncAppearance, type SplitterLooks } from './appearance.js';
+import { getSnapJump, snapStep } from './snap.js';
 import { getTarget } from './collapse.js';
 import { resolveProposal } from './veto.js';
 
@@ -22,7 +24,7 @@ const ARROWS = {
 } as const;
 
 /** The options a splitter may set in its split's `splitters` list. */
-export interface SplitterOptions {
+export interface SplitterOptions extends SplitterLooks {
   disabled?: boolean;
   focusableWhenDisabled?: boolean;
   tabIndex?: number;
@@ -49,6 +51,16 @@ export function getPlace(host: WarDockManager, event: Event): Place | null {
   };
 }
 
+/** The way to the next snap point; null leaves the key to the page. */
+function computeJump(
+  host: WarDockManager,
+  place: Place,
+  direction: 1 | -1,
+): number | null {
+  const resize = createResize(host, place.order, place.index, 'keyboard');
+  return resize && getSnapJump(resize, direction);
+}
+
 /** The pixels one key press moves a splitter, as percent of its split. */
 function computeStep(
   host: WarDockManager,
@@ -56,6 +68,8 @@ function computeStep(
   place: Place,
   space: number,
 ): number | null {
+  if (event.key === 'PageUp' || event.key === 'PageDown')
+    return computeJump(host, place, event.key === 'PageDown' ? 1 : -1);
   if (event.key === 'Home') return -space;
   if (event.key === 'End') return space;
   const [back, forward] = ARROWS[place.vertical ? 'vertical' : 'horizontal'];
@@ -72,7 +86,7 @@ export function isDisabled(node: DockNode, index: number): boolean {
 }
 
 /** The options of one splitter. */
-function getSplitter(node: DockNode, index: number): SplitterOptions {
+export function getSplitter(node: DockNode, index: number): SplitterOptions {
   const list = node['splitters'] as SplitterOptions[] | undefined;
   return list?.[index] ?? {};
 }
@@ -107,10 +121,9 @@ export function handleKey(host: WarDockManager, event: KeyboardEvent): void {
   event.stopPropagation();
   if (isDisabled(node, place.index)) return;
   const { pixels: before } = measureSplit(host, place.order);
-  const sizes = computeSizes(
-    { node, before, index: place.index, space },
-    delta,
-  );
+  const from = { node, before, index: place.index, space, splitId: '' };
+  const isStep = event.key.startsWith('Arrow');
+  const sizes = computeSizes(from, isStep ? snapStep(from, delta) : delta);
   // At a limit there is nothing to change or announce.
   if (sizes.every((size, i) => Math.abs(size - (before[i] ?? 0)) < space / 1e3))
     return;
@@ -232,6 +245,7 @@ function syncSplitter(
       'aria-expanded',
       String(!getChild(node, target).collapsed),
     );
+  syncAppearance(sash, options);
   sash.tabIndex =
     disabled && !options.focusableWhenDisabled ? -1 : (options.tabIndex ?? 0);
 }

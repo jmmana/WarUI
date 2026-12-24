@@ -14,6 +14,8 @@ import {
   isBelowThreshold,
   setMemory,
 } from './drag.js';
+import { handleGhostEnd, renderGhost } from './ghost.js';
+import { snapDelta } from './snap.js';
 
 /** How a drag ends: keep its sizes, put the old ones back, or leave the layout. */
 export type DragEnd = 'keep' | 'restore' | 'drop';
@@ -28,6 +30,8 @@ interface Drag {
   start: number;
   at: number;
   frame: number;
+  /** Alt turns snapping off. */
+  isFree: boolean;
 }
 
 /** How far the pointer moved along the split, in logical direction. */
@@ -37,11 +41,29 @@ function computeDelta(drag: Drag): number {
   return drag.resize.space > 1 ? (drag.at - drag.start) * rtl : 0;
 }
 
-/** Writes the sizes under the pointer and shows a collapse that would follow. */
-function applyPointer(drag: Drag): void {
-  drag.frame = 0;
+/** The movement of the splitter, snapped unless Alt is held. */
+function computeSnapped(drag: Drag): number {
   const delta = computeDelta(drag);
-  applyDrag(drag.host, drag.resize, delta);
+  const snapped = drag.isFree
+    ? delta
+    : snapDelta(drag.host, drag.resize, delta);
+  drag.sash.toggleAttribute(
+    'data-snapped',
+    !drag.isFree && !!drag.resize.snapped,
+  );
+  return snapped;
+}
+
+/**
+ * Writes the sizes under the pointer, or only moves the ghost line, and shows a
+ * collapse that would follow.
+ */
+function applyPointer(drag: Drag, isFinal = false): void {
+  drag.frame = 0;
+  const delta = computeSnapped(drag);
+  if (drag.resize.node['resizeMode'] === 'ghost' && !isFinal)
+    renderGhost(drag.host, drag.resize, drag.sash, delta, drag.at - drag.start);
+  else applyDrag(drag.host, drag.resize, delta);
   drag.sash.toggleAttribute(
     'data-collapse-preview',
     isBelowThreshold(drag.resize, delta) !== null,
@@ -52,10 +74,15 @@ function applyPointer(drag: Drag): void {
 function closeDrag(drag: Drag, end: DragEnd): void {
   const { host, resize, view, frame } = drag;
   view.cancelAnimationFrame(frame);
-  if (end === 'keep' && frame) applyPointer(drag);
+  const isGhost = resize.node['resizeMode'] === 'ghost';
+  handleGhostEnd(resize, drag.sash);
+  // A ghost drag writes its sizes only now.
+  if (end === 'keep' && (frame || (isGhost && resize.started)))
+    applyPointer(drag, true);
   if (end === 'restore' && resize.started) applyStart(host, resize);
   host.removeAttribute('data-resizing');
   drag.sash.removeAttribute('data-collapse-preview');
+  drag.sash.removeAttribute('data-snapped');
   if (end === 'keep' && resize.started)
     setMemory(host, resize, computeDelta(drag));
   if (resize.started)
@@ -68,6 +95,7 @@ function closeDrag(drag: Drag, end: DragEnd): void {
 /** Reads the pointer and waits for the next frame to write. */
 function handleMove(drag: Drag, event: PointerEvent): void {
   drag.at = drag.vertical ? event.clientY : event.clientX;
+  drag.isFree = event.altKey;
   drag.frame ||= drag.view.requestAnimationFrame(() => applyPointer(drag));
 }
 
@@ -140,6 +168,7 @@ export function openDrag(
       start,
       at: start,
       frame: 0,
+      isFree: event.altKey,
     },
     onClose,
   );
