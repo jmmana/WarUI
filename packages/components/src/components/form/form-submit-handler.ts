@@ -3,6 +3,7 @@ import { devWarn } from '../../base/dev-warn.js';
 import type { FormController } from './form-controller.js';
 import { parseFormErrors } from './form-server-errors.js';
 import type { SubmitOutcome } from './form-submit-record.js';
+import { handleIsolated } from './form-subscriptions.js';
 import type { FormSubmission } from './form-submit.js';
 import type { WarFormErrors, WarFormSubmitDetail } from './form-types.js';
 
@@ -77,7 +78,7 @@ async function applyReport(
   if (!failure && !isRefused) {
     form.emit('form-success', { values, result });
     submission.resolveWaiting(true);
-    return form.host.onSubmitSuccess?.(result, values);
+    return handleIsolated(() => form.host.onSubmitSuccess?.(result, values));
   }
   const fallback: WarFormErrors = { '': [form.text('formSubmitFailed')] };
   await form.checks.setServerErrors(sent ?? fallback, {
@@ -93,13 +94,33 @@ async function applyReport(
   const view = await form.checks.getView();
   await view?.handleInvalidSubmit(form, errors);
   submission.resolveWaiting(false);
-  form.host.onSubmitError?.(failure ? error : result, values);
+  handleIsolated(() =>
+    form.host.onSubmitError?.(failure ? error : result, values),
+  );
 }
 
-/** A field without a name is not part of the values: say so to the author. */
-function handleNamelessFields({ host }: FormController): void {
-  const field = host.querySelector(
-    ':is(input, select, textarea):not([name], [type="submit"], [type="button"], [type="reset"], [type="image"])',
+const warned = new WeakSet<FormController>();
+
+/** A field without a name is not part of the values: told to the author once. */
+function handleNamelessFields(form: FormController): void {
+  if (warned.has(form)) return;
+  const { host } = form;
+  const fields = host.querySelectorAll(
+    ':is(input, select, textarea):not([name], :disabled, [type="submit"], [type="button"], [type="reset"], [type="image"])',
   );
-  if (field) devWarn('war-form', 'a field without a name is not submitted.');
+  const isOwn = (field: Element) =>
+    !field.closest('fieldset[disabled]') && !isPartOfComponent(field, host);
+  if (![...fields].some(isOwn)) return;
+  warned.add(form);
+  devWarn('war-form', 'a field without a name is not submitted.');
+}
+
+/** An input another WarUI component draws is that component's own. */
+function isPartOfComponent(field: Element, host: Element): boolean {
+  let parent = field.parentElement;
+  while (parent && parent !== host) {
+    if (parent.localName.startsWith('war-')) return true;
+    parent = parent.parentElement;
+  }
+  return false;
 }

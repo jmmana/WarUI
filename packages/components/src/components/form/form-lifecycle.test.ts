@@ -104,9 +104,53 @@ describe('the submit gate', () => {
     setDevMode(false);
     warn.mockRestore();
   });
+
+  it('warns once, and not for disabled fields or those of another component', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    setDevMode(true);
+    const count = () =>
+      warn.mock.calls.flat().join(' ').split('without a name').length - 1;
+    const quiet = `<form><input disabled /><fieldset disabled><input /></fieldset>
+      <war-other><input /></war-other><button>Send</button></form>`;
+    await createWithHandler({ onSubmit: vi.fn() }, quiet);
+    await emitSubmit();
+    expect(count()).toBe(0);
+    await createWithHandler(
+      { onSubmit: vi.fn() },
+      '<form><input /><button>Send</button></form>',
+    );
+    await emitSubmit();
+    await emitSubmit();
+    expect(count()).toBe(1);
+    setDevMode(false);
+    warn.mockRestore();
+  });
 });
 
 describe('the submit state', () => {
+  it('reports a callback of the page that throws, and stops nothing else', async () => {
+    const report = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const thrown = new Error('page code');
+    const fail = () => {
+      throw thrown;
+    };
+    const element = await createWithHandler({
+      onSubmit: () => 1,
+      onSubmitSuccess: fail,
+    });
+    await expect(element.submit()).resolves.toBe(true);
+    element.onSubmit = () => ({ errors: { '': 'No' } });
+    element.onSubmitError = fail;
+    await expect(element.submit()).resolves.toBe(false);
+    await updateSettled();
+    expect(
+      report.mock.calls.filter(([error]) => error === thrown),
+    ).toHaveLength(2);
+    report.mockRestore();
+  });
+
   it('goes idle, pending, success and keeps what the handler answered', async () => {
     const answer = createDeferred();
     const onSubmitSuccess = vi.fn();

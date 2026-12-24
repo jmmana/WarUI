@@ -31,7 +31,7 @@ const TOPICS: Readonly<
 };
 
 /** Runs code of the page: what it throws is reported and stops nothing else. */
-function handleIsolated(run: () => void): void {
+export function handleIsolated(run: () => void): void {
   try {
     run();
   } catch (error) {
