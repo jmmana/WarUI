@@ -37,10 +37,11 @@ export function isNonDefaultValue(
 
 /** True when `markDirty` marked the row or one below it. */
 export const isMarked = (host: WarPropertyGrid, id: string): boolean => {
+  const { marked } = getState(host);
+  // Asked once per row: with no marks, build nothing.
+  if (!marked.size) return false;
   const below = `${id.slice(0, -1)},`;
-  return [...getState(host).marked].some(
-    (mark) => mark === id || mark.startsWith(below),
-  );
+  return [...marked].some((mark) => mark === id || mark.startsWith(below));
 };
 
 /** The row at a path, as the grid would draw it; undefined before that. */
@@ -133,12 +134,16 @@ export const formatDotPaths = (
 ): string[] => paths.map((path) => formatPath(path.map(String), 'dot'));
 
 /** True when the descriptor, or one below it, declares a default. */
-const hasDefaultBelow = (descriptor: WarPropertyDescriptor): boolean =>
-  hasDeclaredDefault(descriptor) ||
-  Object.values(descriptor.properties ?? {}).some(hasDefaultBelow) ||
-  [descriptor.items, descriptor.itemDescriptor].some(
-    (item) => item !== undefined && hasDefaultBelow(item),
+function hasDefaultBelow(descriptor: WarPropertyDescriptor): boolean {
+  if (hasDeclaredDefault(descriptor)) return true;
+  // Read on every render, for every property: build nothing for a leaf.
+  const { properties, items, itemDescriptor } = descriptor;
+  return (
+    (!!properties && Object.values(properties).some(hasDefaultBelow)) ||
+    (!!items && hasDefaultBelow(items)) ||
+    (!!itemDescriptor && hasDefaultBelow(itemDescriptor))
   );
+}
 
 /** True when a descriptor of the element may declare a default. */
 export function hasAnyDefault(host: WarPropertyGrid): boolean {
