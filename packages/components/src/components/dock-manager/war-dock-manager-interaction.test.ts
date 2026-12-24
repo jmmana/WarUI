@@ -44,7 +44,11 @@ async function mount(
 const tab = (dock: WarDockManager, id: string): HTMLElement =>
   dock.shadowRoot?.querySelector(`[data-tab=${id}]`) as HTMLElement;
 
-const key = (dock: WarDockManager, id: string, init: KeyboardEventInit): void => {
+const key = (
+  dock: WarDockManager,
+  id: string,
+  init: KeyboardEventInit,
+): void => {
   tab(dock, id).dispatchEvent(
     new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }),
   );
@@ -109,7 +113,11 @@ describe('war-dock-manager keyboard', () => {
     expect(firstIds(dock)).toHaveLength(2);
     await dock.updateComplete;
     tab(dock, 'p2').parentElement?.dispatchEvent(
-      new MouseEvent('auxclick', { button: 1, bubbles: true, cancelable: true }),
+      new MouseEvent('auxclick', {
+        button: 1,
+        bubbles: true,
+        cancelable: true,
+      }),
     );
     expect(firstIds(dock)).toEqual(['p3']);
   });
@@ -128,7 +136,9 @@ describe('war-dock-manager keyboard', () => {
 describe('war-dock-manager splitters', () => {
   it('resizes a splitter with the keyboard', async () => {
     const dock = await mount();
-    const sash = dock.shadowRoot?.querySelector('[role=separator]') as HTMLElement;
+    const sash = dock.shadowRoot?.querySelector(
+      '[role=separator]',
+    ) as HTMLElement;
     sash.dispatchEvent(
       new KeyboardEvent('keydown', {
         key: 'ArrowRight',
@@ -143,8 +153,12 @@ describe('war-dock-manager splitters', () => {
 
   it('ignores keys that do not resize', async () => {
     const dock = await mount();
-    const sash = dock.shadowRoot?.querySelector('[role=separator]') as HTMLElement;
-    sash.dispatchEvent(new KeyboardEvent('keydown', { key: 'x', bubbles: true }));
+    const sash = dock.shadowRoot?.querySelector(
+      '[role=separator]',
+    ) as HTMLElement;
+    sash.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'x', bubbles: true }),
+    );
     expect(dock.getLayout()?.root['sizes']).toEqual([0.5, 0.5]);
   });
 
@@ -152,7 +166,9 @@ describe('war-dock-manager splitters', () => {
     const dock = await mount((d) => {
       d.dir = 'rtl';
     });
-    const sash = dock.shadowRoot?.querySelector('[role=separator]') as HTMLElement;
+    const sash = dock.shadowRoot?.querySelector(
+      '[role=separator]',
+    ) as HTMLElement;
     sash.dispatchEvent(
       new KeyboardEvent('keydown', {
         key: 'ArrowRight',
@@ -166,7 +182,9 @@ describe('war-dock-manager splitters', () => {
 
   it('does nothing on pointer down when the container has no size', async () => {
     const dock = await mount();
-    const sash = dock.shadowRoot?.querySelector('[role=separator]') as HTMLElement;
+    const sash = dock.shadowRoot?.querySelector(
+      '[role=separator]',
+    ) as HTMLElement;
     sash.dispatchEvent(
       new MouseEvent('pointerdown', { clientX: 10, bubbles: true }),
     );
@@ -180,7 +198,9 @@ describe('war-dock-manager drag and drop', () => {
     const from = tab(dock, 'p1').parentElement as HTMLElement;
     const to = tab(dock, 'p3').parentElement as HTMLElement;
     from.dispatchEvent(new Event('dragstart', { bubbles: true }));
-    to.dispatchEvent(new Event('dragover', { bubbles: true, cancelable: true }));
+    to.dispatchEvent(
+      new Event('dragover', { bubbles: true, cancelable: true }),
+    );
     to.dispatchEvent(new Event('drop', { bubbles: true, cancelable: true }));
     expect(firstIds(dock)).not.toEqual(['p1', 'p2', 'p3']);
     from.dispatchEvent(new Event('dragend', { bubbles: true }));
@@ -195,7 +215,9 @@ describe('war-dock-manager drag and drop', () => {
     const from = tab(dock, 'p1').parentElement as HTMLElement;
     const to = tab(dock, 'p4').parentElement as HTMLElement;
     from.dispatchEvent(new Event('dragstart', { bubbles: true }));
-    to.dispatchEvent(new Event('dragover', { bubbles: true, cancelable: true }));
+    to.dispatchEvent(
+      new Event('dragover', { bubbles: true, cancelable: true }),
+    );
     to.dispatchEvent(new Event('drop', { bubbles: true, cancelable: true }));
     expect(moved).toHaveLength(1);
     expect(firstIds(dock)).toEqual(['p2', 'p3']);
@@ -206,12 +228,18 @@ describe('war-dock-manager drag and drop', () => {
     const from = tab(dock, 'p1').parentElement as HTMLElement;
     from.dispatchEvent(new Event('dragstart', { bubbles: true }));
     await dock.updateComplete;
-    const group = dock.shadowRoot?.querySelector('[data-group=b]') as HTMLElement;
-    group.dispatchEvent(new Event('dragover', { bubbles: true, cancelable: true }));
+    const group = dock.shadowRoot?.querySelector(
+      '[data-group=b]',
+    ) as HTMLElement;
+    group.dispatchEvent(
+      new Event('dragover', { bubbles: true, cancelable: true }),
+    );
     await dock.updateComplete;
     const zone = group.querySelector('[data-zone=right]') as HTMLElement;
     zone.dispatchEvent(new Event('dragenter', { bubbles: true }));
-    zone.dispatchEvent(new Event('dragover', { bubbles: true, cancelable: true }));
+    zone.dispatchEvent(
+      new Event('dragover', { bubbles: true, cancelable: true }),
+    );
     zone.dispatchEvent(new Event('drop', { bubbles: true, cancelable: true }));
     expect(firstIds(dock)).toEqual(['p2', 'p3']);
   });
@@ -252,7 +280,9 @@ describe('war-dock-manager groups', () => {
     dock.addEventListener('war-pane-float', (e) =>
       events.push((e as CustomEvent).detail),
     );
-    expect(dock.float('p1', { x: 5, y: 5, width: 200, height: 100 })).toBe(true);
+    expect(dock.float('p1', { x: 5, y: 5, width: 200, height: 100 })).toBe(
+      true,
+    );
     await dock.updateComplete;
     expect(dock.dockFloating('p1', 'b')).toBe(true);
     expect(events).toEqual([

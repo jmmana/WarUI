@@ -11,7 +11,7 @@ import { WarKitElement } from '../../base/war-kit-element.js';
 import { dockStyles } from './dock-styles.js';
 import { en as dockManagerMessages } from '@warlockcode/warui-core/i18n/messages/dock-manager';
 import { registerMessages } from '../../base/messages.js';
-import { defineFeatures } from '../../base/features.js';
+import { defineFeatures, loadFeature } from '../../base/features.js';
 import './dock-manager-types.js';
 import './dock-manager-zones.js';
 import './dock-manager-base-properties.js';
@@ -33,6 +33,13 @@ registerMessages('dock-manager', 'en', dockManagerMessages);
  * @fires war-pane-float - A pane became a floating panel or was docked again.
  * @fires war-maximize - A group was maximised or restored.
  * @fires war-layout-change - The layout changed; detail has the new layout.
+ * @fires war-resize-start - A splitter starts to move. Detail: splitterId,
+ * splitId, index, source (pointer, keyboard or api), sizesBefore, sizesAfter,
+ * pixelsBefore and pixelsAfter. Sizes are shares, in logical order.
+ * @fires war-resize - The sizes changed; once per frame while dragging.
+ * @fires war-resize-end - The resize ended. `cancelled` is true after Escape.
+ * @fires war-container-resize - The dock changed size. Detail: width, height
+ * and the shares of every split.
  * @csspart base
  * @csspart group
  * @csspart strip
@@ -58,6 +65,10 @@ export class WarDockManager extends WarDockManagerBaseGroupRender {
       },
       load: () => import('./features/menu.js'),
     },
+    resize: {
+      props: { splits: false },
+      load: () => import('./features/resize.js'),
+    },
     floating: {
       props: { floats: false },
       load: () => import('./features/floating.js'),
@@ -66,6 +77,20 @@ export class WarDockManager extends WarDockManagerBaseGroupRender {
 
   constructor() {
     super();
+  }
+
+  /**
+   * Sets the shares of one split (they are scaled to add up to 1) and resolves
+   * with the applied ones; rejects for an unknown split or unusable sizes.
+   */
+  async setSizes(splitId: string, sizes: number[]): Promise<number[]> {
+    if (!this.hasUpdated) await this.updateComplete;
+    const resize = await loadFeature<typeof import('./features/resize.js')>(
+      this,
+      'resize',
+    );
+    if (!resize) throw new Error('setSizes: the resize code did not load');
+    return resize.setSizes(this, splitId, sizes);
   }
 
   /** Parses a new `layout` value into the dock tree before an update. */
@@ -85,6 +110,7 @@ export class WarDockManager extends WarDockManagerBaseGroupRender {
     }
     for (const root of host.roots()) host.markVisited(root);
     this.floats = host.current ? getFloating(host.current).length > 0 : false;
+    this.splits = host.current?.root.type === 'split';
   }
 
   /** Restores the saved signature when the element connects. */

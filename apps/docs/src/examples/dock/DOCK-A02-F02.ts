@@ -1,57 +1,35 @@
-import type { Example } from '../../lib/examples.js';
-import { splitRects, type DockLayout } from '@warlockcode/warui-core';
-import { lab } from '../../lib/dock-demo.js';
+import {
+  dockResizeExample,
+  pane,
+  showLayout,
+  split,
+  type DockNode,
+} from '../../lib/dock-resize-example.js';
 
-const source =
-  "import { splitRects, type DockLayout } from '@warlockcode/warui-core';\n\n// input: the JSON shown in the editor\nfunction run(input: unknown) {\n  const { sizes } = input as { sizes: number[] };\n  return {\n    vertical: splitRects('vertical', { x: 0, y: 0, width: 600, height: 408 }, sizes, 8),\n    horizontal: splitRects('horizontal', { x: 0, y: 0, width: 608, height: 400 }, sizes, 8),\n  };\n}\n";
+const layout = (): DockNode =>
+  split(
+    'root',
+    'vertical',
+    [0.65, 0.35],
+    [pane('editor', 'Editor'), pane('terminal', 'Terminal')],
+  );
 
-const initial: unknown = {
-  sizes: [0.25, 0.75],
-};
-
-function run(input: unknown): unknown {
-  const { sizes } = input as { sizes: number[] };
-  return {
-    vertical: splitRects(
-      'vertical',
-      { x: 0, y: 0, width: 600, height: 408 },
-      sizes,
-      8,
-    ),
-    horizontal: splitRects(
-      'horizontal',
-      { x: 0, y: 0, width: 608, height: 400 },
-      sizes,
-      8,
-    ),
-  };
-}
-
-export default {
-  featureId: 'DOCK-A02-F02',
-  title: 'Vertical split orientation',
-  description:
-    'A vertical split stacks panes top to bottom; the same model and splitter logic apply.',
-  expectedBehavior:
-    'Run shows pane and splitter rectangles for a vertical split of a 400px tall container with 8px splitters.',
-  status: 'experimental',
-  controls: [],
-  api: [
-    {
-      kind: 'Function',
-      name: 'splitRects',
-      type: '(orientation, rect, sizes, thickness?) => { panes, splitters }',
-      description: 'Rectangles of panes and splitters inside a container.',
+export default dockResizeExample(
+  'DOCK-A02-F02',
+  'Vertical split orientation',
+  'The splitter runs across and moves up and down. Changing the orientation keeps the shares.',
+  layout,
+  {
+    setup: ({ s, button }) => {
+      button('Toggle orientation', () => {
+        const next = s.getLayout();
+        if (!next) return;
+        next.root['orientation'] =
+          next.root['orientation'] === 'vertical' ? 'horizontal' : 'vertical';
+        s.layout = next;
+      });
+      button('Reset layout', () => showLayout(s, layout()));
     },
-  ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript module for Blazor interop\n' + source,
+    code: "const next = s.getLayout();\nnext.root.orientation = next.root.orientation === 'vertical' ? 'horizontal' : 'vertical';\ns.layout = next; // the sizes are kept",
   },
-  render(target) {
-    lab(target, { input: initial, run });
-  },
-} satisfies Example;
+);
