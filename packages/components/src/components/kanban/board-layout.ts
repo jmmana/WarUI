@@ -150,3 +150,12 @@ export function setLayout(
   if (host.columns.some((column) => getColumnPin(host, column)))
     setPinOffsets(board);
 }
+
+/** Moves the board to a distance from its start edge, marked as asked by code. */
+export function setBoardScroll(element: unknown, value: number): void {
+  const host = element as KanbanHost;
+  const board = host.renderRoot.querySelector<HTMLElement>('[part="board"]');
+  if (!board) return;
+  setScrollSource(board);
+  board.scrollLeft = host.direction === 'rtl' ? -value : value;
+}

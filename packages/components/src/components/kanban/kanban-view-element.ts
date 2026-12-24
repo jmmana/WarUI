@@ -1,4 +1,4 @@
-import type { PropertyDeclarations, PropertyValues } from 'lit';
+import type { PropertyDeclarations } from 'lit';
 import { KanbanColumnElement } from './kanban-column-element.js';
 import type {
   KanbanBreakpoint,
@@ -49,17 +49,4 @@ export class KanbanViewElement extends KanbanColumnElement {
   get activeBreakpoint(): string | undefined {
     return this.currentBreakpoint;
   }
-
-  /** Reports a change of orientation made after the first render. @exception default-path */
-  protected override updated(changes: PropertyValues): void {
-    const wasDrawn = this.hasOrientation;
-    this.hasOrientation = true;
-    super.updated(changes);
-    const previous: unknown = changes.get('orientation') ?? 'horizontal';
-    const orientation = this.orientation ?? 'horizontal';
-    if (wasDrawn && changes.has('orientation') && previous !== orientation)
-      this.emit('orientation-change', { previous, orientation });
-  }
-
-  private hasOrientation = false;
 }

@@ -1,4 +1,5 @@
-import type { PropertyDeclarations, PropertyValues } from 'lit';
+import type { PropertyDeclarations } from 'lit';
+import { loadFeature } from '../../base/features.js';
 import { WarElement } from '../../base/war-element.js';
 import type {
   KanbanColumnTemplate,
@@ -8,8 +9,6 @@ import type {
   KanbanScrollbarStyle,
   KanbanScrollMode,
 } from './kanban-types.js';
-
-type BoardFeature = typeof import('./features/board.js');
 
 /** The layout options of the board: scrolling, sticky headers, density and empty states. */
 export class KanbanLayoutElement extends WarElement {
@@ -63,45 +62,27 @@ export class KanbanLayoutElement extends WarElement {
   declare emptyColumnTemplate: KanbanColumnTemplate | undefined;
   declare columnMinBodyHeight: number | undefined;
 
-  private restoreScroll: (() => void) | undefined;
-
-  private getBoard(): HTMLElement | null {
-    return (
-      this.renderRoot?.querySelector<HTMLElement>('[part="board"]') ?? null
-    );
+  /**
+   * Calls a function of the board code with the board, loading it first when it
+   * has not arrived; calls keep their order.
+   */
+  protected handleCall(name: string, ...args: unknown[]): void {
+    const run = (module: object | undefined): void => {
+      const calls = module as Record<string, (...all: unknown[]) => void>;
+      calls?.[name]!(this, ...args);
+    };
+    const loaded = this.feature<object>('board');
+    if (loaded) run(loaded);
+    else void loadFeature<object>(this, 'board').then(run);
   }
 
   /** Pixels scrolled from the start edge; positive in both text directions. */
   override get scrollLeft(): number {
-    return Math.abs(this.getBoard()?.scrollLeft ?? 0);
+    const board = this.renderRoot?.querySelector('[part="board"]');
+    return Math.abs(board?.scrollLeft ?? 0);
   }
 
   override set scrollLeft(value: number) {
-    const board = this.getBoard();
-    if (!board) return;
-    this.feature<BoardFeature>('board')?.setScrollSource(board);
-    board.scrollLeft = this.direction === 'rtl' ? -value : value;
-  }
-
-  /** Remembers what is in view before the scroll mode changes. @exception default-path */
-  protected override willUpdate(changes: PropertyValues): void {
-    super.willUpdate(changes);
-    if (changes.has('scrollMode') && this.hasUpdated)
-      this.restoreScroll = this.feature<BoardFeature>(
-        'board',
-      )?.getScrollRestore(this.renderRoot);
-  }
-
-  /** Scrolls back after a mode change and reports a new density. @exception default-path */
-  protected override updated(changes: PropertyValues): void {
-    super.updated(changes);
-    this.restoreScroll?.();
-    this.restoreScroll = undefined;
-    const previous: unknown = changes.get('density');
-    if (previous !== undefined)
-      this.emit('density-change', {
-        previous,
-        density: this.density,
-      });
+    this.handleCall('setBoardScroll', value);
   }
 }

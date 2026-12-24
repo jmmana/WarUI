@@ -159,13 +159,13 @@ export class WarKanban extends KanbanViewElement {
       load: () => import('./features/board.js'),
     },
     interact: {
-      props: {
-        reorderable: undefined,
-        editable: undefined,
-        selectionMode: undefined,
-        collapsible: undefined,
-        searchable: undefined,
-      },
+      props: [
+        'reorderable',
+        'editable',
+        'selectionMode',
+        'collapsible',
+        'searchable',
+      ],
       load: () => import('./features/interact.js'),
     },
   });
@@ -240,23 +240,23 @@ export class WarKanban extends KanbanViewElement {
   }
 
   /** Emits the board-ready event after the first render. @exception default-path */
+  /** Changes of the updates after the first, kept until the board code reads them. */
+  declare private early?: Map<PropertyKey, unknown>[];
+
+  /** Keeps the changes made while the board code is on its way. @exception default-path */
+  protected override updated(changes: PropertyValues<this>): void {
+    super.updated(changes);
+    this.early?.push(changes);
+  }
+
   protected override firstUpdated(): void {
+    this.early = [];
     this.emit('board-ready', {});
   }
 
   override connectedCallback(): void {
     super.connectedCallback();
     this.requestUpdate();
-  }
-
-  /** Emits layout-change when the column width or width mode changes. @exception default-path */
-  protected override updated(changes: PropertyValues<this>): void {
-    super.updated(changes);
-    for (const reason of ['columnWidth', 'columnWidthMode'] as const) {
-      if (changes.has(reason) && changes.get(reason) !== undefined) {
-        this.emit('layout-change', { reason, value: this[reason] });
-      }
-    }
   }
 
   /** Searches the cards, as typing in the search box does. */
@@ -267,22 +267,18 @@ export class WarKanban extends KanbanViewElement {
 
   /** Undoes the last board change made here; false when there is nothing to undo. */
   undo(): boolean {
-    return (
-      this.feature<HistoryFeature>('interact')?.handleHistoryStep(
-        this,
-        'undo',
-      ) ?? false
-    );
+    return this.handleHistory('undo');
   }
 
   /** Redoes the last undone change; false when there is nothing to redo. */
   redo(): boolean {
-    return (
-      this.feature<HistoryFeature>('interact')?.handleHistoryStep(
-        this,
-        'redo',
-      ) ?? false
-    );
+    return this.handleHistory('redo');
+  }
+
+  /** Runs one history step of the interaction code, once it has loaded. */
+  private handleHistory(action: 'undo' | 'redo'): boolean {
+    const module = this.feature<HistoryFeature>('interact');
+    return module?.handleHistoryStep(this, action) ?? false;
   }
 
   protected override render(): TemplateResult {

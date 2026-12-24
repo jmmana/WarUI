@@ -1,7 +1,7 @@
+import { parseLayoutState } from './column-state-values.js';
 import { getColumnNodes } from './board-groups.js';
 import { getStartedColumns, getWidthLimits } from './column-actions.js';
 import type { KanbanHost } from './kanban-host.js';
-import type { KanbanLayoutState } from './kanban-types.js';
 
 const timers = new WeakMap<KanbanHost, number>();
 /** Restored layouts that wait for the columns, with the scroll position they ask for. */
@@ -38,14 +38,17 @@ function applyRestore(host: KanbanHost): void {
 /** Applies a validated layout; with no columns yet, it is checked when they arrive. */
 export function setLayoutState(
   element: unknown,
-  state: KanbanLayoutState,
+  value: unknown,
+  version: number,
 ): void {
+  const valid = parseLayoutState(value, version);
+  if (!valid) return;
   const host = element as KanbanHost;
-  host.columnWidths = state.widths;
-  host.pinnedColumns = state.pinned;
-  host.collapsedColumnIds = state.collapsed;
-  if (state.density) host.density = state.density;
-  waiting.set(host, state.scrollLeft);
+  host.columnWidths = valid.widths;
+  host.pinnedColumns = valid.pinned;
+  host.collapsedColumnIds = valid.collapsed;
+  if (valid.density) host.density = valid.density;
+  waiting.set(host, valid.scrollLeft);
   applyRestore(host);
 }
 
