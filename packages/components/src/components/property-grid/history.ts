@@ -166,6 +166,10 @@ export function canStep(
 export function applyClear(host: WarPropertyGrid): void {
   const state = getState(host);
   if (!state.past.length && !state.future.length) return;
+  // Cleared where it was saved, that place is the new start.
+  if (state.saved)
+    state.saved =
+      state.saved.step === state.past.at(-1) ? {} : { isLost: true };
   state.past = [];
   state.future = [];
   closeMerge(host);

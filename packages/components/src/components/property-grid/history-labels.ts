@@ -36,6 +36,6 @@ export const getStepTime = (edits: readonly Edit[]): number =>
   times.get(edits) ?? 0;
 
 /** Stamps a step with the time of now. */
-export function setStepTime(edits: readonly Edit[]): void {
-  times.set(edits, Date.now());
+export function setStepTime(edits: readonly Edit[], time = Date.now()): void {
+  times.set(edits, time);
 }

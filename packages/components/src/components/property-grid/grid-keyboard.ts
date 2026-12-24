@@ -3,15 +3,14 @@ import { nextRovingIndex } from '../../controllers/roving-tabindex.js';
 import type { GridRow, PropertyRow } from './property-rows.js';
 import { getState } from './grid-state.js';
 import { openPinMenu } from './pinning.js';
-import { applyValue } from './property-commit.js';
 import { applyPathReset } from './reset.js';
 import { canStep } from './history.js';
 import { applyHistory } from './history-step.js';
+import { applyCancel, getEditorStep, hasOwnUndo } from './editor-undo.js';
 import { getHistoryKey } from './history-keys.js';
 import { isLockedRow, toggleRow } from './row-render.js';
 import { getRegion } from './binding.js';
 import { handleTipClose } from './description-tip.js';
-import { getText } from './editor-render.js';
 import { formatScalar } from './property-infer.js';
 import { loadOptional, type GridContext } from './features/grid.js';
 import type * as Collections from './features/collections.js';
@@ -193,34 +192,34 @@ function handleRowKey(press: Press): boolean {
   return true;
 }
 
+/** The undo and redo keys in an editor; false when the key stays there. */
+function handleEditorHistory(press: Press): boolean {
+  const { context, row, element, event } = press;
+  const step = getHistoryKey(context.host, event);
+  if (!step) return false;
+  const input = event.composedPath()[0] as HTMLInputElement;
+  if (input.tagName === 'INPUT' && input.type === 'checkbox') {
+    element.focus();
+    return handleHistory(press, step);
+  }
+  const what = getEditorStep(context, row as PropertyRow, input, step);
+  if (!what) return false;
+  element.focus();
+  if (what === 'step') handleHistory(press, step);
+  return true;
+}
+
 /** Escape takes back what was typed; Enter goes back to the row. */
 function handleEditorKey(press: Press): boolean {
   const { context, row, element, event } = press;
   const input = event.target as HTMLInputElement;
   const { key } = event;
-  if (key === 'Escape') {
-    const state = getState(context.host);
-    state.drafts.delete(row.id);
-    state.typing = undefined;
-    const start = state.editing;
-    if (context.host.commitMode === 'input' && start?.id === row.id)
-      void applyValue(context, (row as PropertyRow).path, start.value, 'user');
-    // Setting the value by code keeps `change` from firing on blur.
-    if (
-      input.matches(
-        'textarea, input:not([type=checkbox], [type=color], [type=radio])',
-      )
-    )
-      input.value = input.dataset.value ?? getText(row as PropertyRow);
-    context.host.requestUpdate();
-  } else if (key === 'Enter') {
+  if (key === 'Escape') applyCancel(context, row as PropertyRow, input);
+  else if (key === 'Enter') {
     if (input.tagName === 'TEXTAREA' && !(event.ctrlKey || event.metaKey))
       return false;
     if (input.tagName === 'BUTTON' || input.tagName === 'SELECT') return false;
-  } else if (input.tagName === 'INPUT' && input.type === 'checkbox') {
-    const step = getHistoryKey(context.host, event);
-    return step !== undefined && handleHistory(press, step);
-  } else return false;
+  } else return handleEditorHistory(press);
   element.focus();
   return true;
 }
@@ -242,8 +241,14 @@ export function handleKeydown(
   const press = { context, rows, row, element, event };
   const onRow = from === element;
   // A custom editor keeps the keys it handles; only Escape leaves it.
-  if (!onRow && !from.matches(EDITOR) && event.key !== 'Escape') return;
-  if (!(onRow ? handleRowKey(press) : handleEditorKey(press))) return;
+  const isKept = !onRow && !from.matches(EDITOR) && event.key !== 'Escape';
+  if (isKept && !hasOwnUndo(event.composedPath()[0] as Element)) return;
+  const handle = onRow
+    ? handleRowKey
+    : isKept
+      ? handleEditorHistory
+      : handleEditorKey;
+  if (!handle(press)) return;
   event.preventDefault();
   event.stopPropagation();
 }

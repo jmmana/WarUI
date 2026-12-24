@@ -2,6 +2,7 @@
 import { closeStaleGroup } from './history.js';
 import { emitHistory } from './history-events.js';
 import { applyHistoryLimit } from './history-limit.js';
+import { closeMerge } from './history-merge.js';
 import { getState } from './grid-state.js';
 import {
   createSnapshot,
@@ -17,9 +18,13 @@ import {
 } from './diff.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 
-/** True when an edited object differs from its clean copy. */
+/**
+ * True when an edited object differs from its clean copy, or the history is
+ * not where it was at the last save.
+ */
 export function isDirty(host: WarPropertyGrid): boolean {
-  const { targets, baselines } = getState(host);
+  const { targets, baselines, saved, past } = getState(host);
+  if (saved && (saved.isLost || saved.step !== past.at(-1))) return true;
   return targets.some((target, i) => !isEqual(target, baselines[i]));
 }
 
@@ -54,6 +59,9 @@ export function updateBaseline(host: WarPropertyGrid): void {
   state.baselines = state.targets.map((target) =>
     createSnapshot(target, isCopyable, createNodeCopy),
   );
+  // Later edits make steps of their own, not part of the saved one.
+  closeMerge(host);
+  state.saved = { step: state.past.at(-1) };
   host.requestUpdate();
 }
 
@@ -67,13 +75,22 @@ export function emitReports(host: WarPropertyGrid): void {
     told.pending = pending;
     host.onPendingChange?.(pending);
   }
-  const dirty = host.onDirtyChange ? isDirty(host) : told.dirty;
+  // A runtime limit trims here; other objects or `history: false` empty them.
+  const trimmed = applyHistoryLimit(host);
+  // Comparing reads every property: a proxy is left alone unless one asks.
+  const isAsked = !host.proxyMode || host.onDirtyChange || state.saved;
+  const dirty = isAsked ? isDirty(host) : told.dirty;
   if (told.dirty !== dirty) {
     told.dirty = dirty;
     host.onDirtyChange?.(dirty);
+    host.dispatchEvent(
+      new CustomEvent('war-dirty-change', {
+        detail: { dirty },
+        bubbles: true,
+        composed: true,
+      }),
+    );
   }
-  // A runtime limit trims here; other objects or `history: false` empty them.
-  const trimmed = applyHistoryLimit(host);
   const counts = `${state.past.length},${state.future.length}`;
   if (trimmed) emitHistory(host, 'evict');
   else if (told.history !== counts) emitHistory(host, 'clear');

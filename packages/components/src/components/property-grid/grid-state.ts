@@ -96,7 +96,15 @@ export interface GridState {
   /** The editor holding text that was not committed yet. */
   typing: HTMLElement | undefined;
   /** The value of the row whose editor got the focus. */
-  editing: { id: string; value: unknown } | undefined;
+  editing:
+    | {
+        id: string;
+        value: unknown;
+        /** The steps when the editor was entered. */
+        readonly past?: readonly Edit[][];
+        readonly future?: readonly Edit[][];
+      }
+    | undefined;
   /** The focused value the user already knows about. */
   seen?: { readonly id: string; readonly value: unknown };
   /** Edits waiting for `apply()`, by row id. */
@@ -129,6 +137,8 @@ export interface GridState {
   reported?: string;
   /** What the host was last told. */
   told: { pending: boolean; dirty: boolean; history: string };
+  /** The step on top at the last save; `isLost` once it can never be back. */
+  saved?: { readonly step?: readonly Edit[]; readonly isLost?: boolean };
 }
 
 export interface OpenTransaction {
@@ -235,6 +245,7 @@ function applyTargets(
   state.computed.clear();
   state.frozen ||= targets.some((target) => Object.isFrozen(target));
   if (kept) return;
+  state.saved = undefined;
   state.baselines = targets.map((target) => createBaseline(host, target));
   state.loads.clear();
   state.drafts.clear();

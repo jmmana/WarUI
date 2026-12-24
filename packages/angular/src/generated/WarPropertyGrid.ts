@@ -195,6 +195,7 @@ type NativeElement = HTMLElement & {
       (war-metadata-recomputed)="handleonMetadataRecomputed($event)"
       (war-locale-change)="handleonLocaleChange($event)"
       (war-name-width-change)="handleonNameWidthChange($event)"
+      (war-dirty-change)="handleonDirtyChange($event)"
     >
       <ng-content select="[slot='empty']"></ng-content>
     </war-property-grid>
@@ -420,6 +421,7 @@ export class WarPropertyGrid {
   readonly metadataRecomputed = output<CustomEvent<{ keys: string[] }>>();
   readonly localeChange = output<CustomEvent<{ locale: string }>>();
   readonly nameWidthChange = output<CustomEvent<{ nameWidth: number }>>();
+  readonly dirtyChange = output<CustomEvent<{ dirty: boolean }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -809,5 +811,11 @@ export class WarPropertyGrid {
     const customEvent = event as CustomEvent<{ nameWidth: number }>;
 
     this.nameWidthChange.emit(customEvent);
+  }
+
+  protected handleonDirtyChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ dirty: boolean }>;
+
+    this.dirtyChange.emit(customEvent);
   }
 }

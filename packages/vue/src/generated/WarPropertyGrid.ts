@@ -514,6 +514,8 @@ export const WarPropertyGrid = defineComponent({
       event instanceof CustomEvent,
     'name-width-change': (event: CustomEvent<{ nameWidth: number }>) =>
       event instanceof CustomEvent,
+    'dirty-change': (event: CustomEvent<{ dirty: boolean }>) =>
+      event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -829,6 +831,9 @@ export const WarPropertyGrid = defineComponent({
             event: CustomEvent<{ nameWidth: number }>,
           ) => {
             emit('name-width-change', event);
+          },
+          'on:war-dirty-change': (event: CustomEvent<{ dirty: boolean }>) => {
+            emit('dirty-change', event);
           },
         },
         [
