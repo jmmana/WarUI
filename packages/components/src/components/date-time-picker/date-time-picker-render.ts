@@ -62,7 +62,7 @@ function renderInputBlock(host: DateTimePickerHost, ids: PickerIds) {
         >`
       : nothing}
     <div part="base" ?data-invalid=${invalid}>
-      ${renderField(host, invalid, ids.input, describedBy)}
+      ${renderField(host, invalid, ids.input, describedBy, ids.panel)}
       ${canShowClear(host) ? renderClearButton(host) : nothing}
       ${popup && !getNative(host) && host.showTriggerIcon !== false ? renderTriggerButton(host, ids.panel) : nothing}
       ${host.hintPosition === 'inline-suffix' ? hint : nothing}

@@ -1,4 +1,5 @@
 import { handleCausedOpen, handleCloseKey } from './date-time-picker-keyboard-open.js';
+import { isOpenBlocked } from './date-time-picker-form-state.js';
 import { handlePanelCall } from './date-time-picker-panel-loader.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { maskDate } from './entry.js';
@@ -141,7 +142,7 @@ function handleRangeUndoKey(host: DateTimePickerHost, event: KeyboardEvent): boo
 /** Opens the popup from the keyboard when the key asks for it. */
 function handleOpenPopupKey(host: DateTimePickerHost, event: KeyboardEvent, editable: boolean): boolean {
   const opens =
-    !host.readonly &&
+    !isOpenBlocked(host) &&
     host.display === 'popup' &&
     host.openOnKey &&
     (event.key === 'ArrowDown' && event.altKey
@@ -211,15 +212,14 @@ export function handleInputFocus(host: DateTimePickerHost, event: FocusEvent): v
   // Focus coming back from the panel or the buttons must not reopen it.
   const from = event.relatedTarget as Node | null;
   if (from && host.renderRoot.contains(from)) return;
-  if (host.openOnFocus && !host.readonly && !host.off) host.show();
+  if (host.openOnFocus && !isOpenBlocked(host)) host.show();
 }
 
 /** Handles onInputClick callback for WarDateTimePicker. */
 export function handleInputClick(host: DateTimePickerHost): void {
   if (
     (host.openOnInputClick || host.pickerOnly) &&
-    !host.readonly &&
-    !host.off
+    !isOpenBlocked(host)
   )
     host.show();
 }

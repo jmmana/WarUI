@@ -590,6 +590,7 @@ type NativeElement = HTMLElement & {
   errorMessage?: string | undefined;
   escapeReverts?: boolean;
   inputModeHint?: 'numeric' | 'text' | 'none' | undefined;
+  openWhenReadonly?: boolean;
   enterKeyHint?: string;
   autocomplete?: string;
   nowLabel?: string | undefined;
@@ -795,7 +796,7 @@ type NativeElement = HTMLElement & {
   format?: string | undefined;
   strictFormat?: boolean;
   locale?: string | undefined;
-  hourCycle?: 'h12' | 'h23' | undefined;
+  hourCycle?: 'h12' | 'h23' | 'auto' | undefined;
   showSeconds?: boolean;
   periodValue?: 'start' | 'end' | 'range';
   display?: 'popup' | 'inline';
@@ -1474,6 +1475,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly errorMessage = input<string | undefined>();
   readonly escapeReverts = input<boolean>();
   readonly inputModeHint = input<'numeric' | 'text' | 'none' | undefined>();
+  readonly openWhenReadonly = input<boolean>();
   readonly enterKeyHint = input<string>();
   readonly autocomplete = input<string>();
   readonly nowLabel = input<string | undefined>();
@@ -1726,7 +1728,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly format = input<string | undefined>();
   readonly strictFormat = input<boolean>();
   readonly locale = input<string | undefined>();
-  readonly hourCycle = input<'h12' | 'h23' | undefined>();
+  readonly hourCycle = input<'h12' | 'h23' | 'auto' | undefined>();
   readonly showSeconds = input<boolean>();
   readonly periodValue = input<'start' | 'end' | 'range'>();
   readonly display = input<'popup' | 'inline'>();
@@ -2244,6 +2246,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'errorMessage', this.errorMessage());
       syncProp(control, 'escapeReverts', this.escapeReverts());
       syncProp(control, 'inputModeHint', this.inputModeHint());
+      syncProp(control, 'openWhenReadonly', this.openWhenReadonly());
       syncProp(control, 'enterKeyHint', this.enterKeyHint());
       syncProp(control, 'autocomplete', this.autocomplete());
       syncProp(control, 'nowLabel', this.nowLabel());

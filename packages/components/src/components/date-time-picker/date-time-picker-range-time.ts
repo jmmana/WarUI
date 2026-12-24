@@ -1,4 +1,5 @@
 import type { DateTimePickerHost } from './date-time-picker-host.js';
+import { getShownHourCycle } from './date-time-picker-time-entry.js';
 import { parseDurationMinutes } from './date-time-picker-text-parsing.js';
 import { isoDay } from './day-rules.js';
 import { EMPTY_RANGE } from './range-selection.js';
@@ -159,7 +160,7 @@ export function handleFmtTime(host: DateTimePickerHost, time: string): string {
     timeZone: 'UTC',
     hour: 'numeric',
     minute: '2-digit',
-    hourCycle: host.hourCycle,
+    hourCycle: host.hourCycle && getShownHourCycle(host),
     numberingSystem: host.numberingSystem,
   }).format(t);
 }

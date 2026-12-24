@@ -60,7 +60,7 @@ export interface DateTimeConfig {
   timeZone?: string;
   overlap?: OverlapPolicy;
   precision?: Precision;
-  precisionMode?: 'truncate' | 'round';
+  precisionMode?: 'truncate' | 'round' | 'ceil';
   minuteStep?: number;
   min?: unknown;
   max?: unknown;

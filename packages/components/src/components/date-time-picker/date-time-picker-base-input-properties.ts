@@ -37,6 +37,7 @@ export class DateTimePickerInputPropertiesBase extends DateTimePickerLabelsPrope
       attribute: 'tab-navigates-segments',
     },
     separatorAdvances: { type: Boolean, attribute: 'separator-advances' },
+    openWhenReadonly: { type: Boolean, attribute: 'open-when-readonly' },
     segmentWrap: { attribute: 'segment-wrap' },
     pageStep: { attribute: false },
     snapTypedToStep: { attribute: 'snap-typed-to-step' },
@@ -201,6 +202,9 @@ export class DateTimePickerInputPropertiesBase extends DateTimePickerLabelsPrope
 
   declare inputModeHint: 'numeric' | 'text' | 'none' | undefined;
 
+  /** Lets a readonly picker open to show its panel; picks stay blocked. */
+  declare openWhenReadonly: boolean;
+
   /** Native `enterkeyhint` of the inner input; reactive, so setting it later re-renders. */
   declare enterKeyHint: string;
 
@@ -235,6 +239,7 @@ export class DateTimePickerInputPropertiesBase extends DateTimePickerLabelsPrope
     this.inputEditable = true;
     this.openOnInputClick = false;
     this.openOnKey = true;
+    this.openWhenReadonly = false;
     this.invalidOnBlur = 'keep';
     this.escapeReverts = true;
     this.autocomplete = 'off';

@@ -1,4 +1,5 @@
 import { handleCloseKey } from './date-time-picker-keyboard-open.js';
+import { isOpenBlocked } from './date-time-picker-form-state.js';
 import type { OverlayCloseReason } from '../../controllers/overlay/overlay-controller.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { focusOnOpenTarget } from './date-time-picker-popup-position.js';
@@ -172,7 +173,7 @@ export function syncOverlays(host: DateTimePickerHost): void {
 
 /** Executes show for WarDateTimePicker. */
 export function handleShow(host: DateTimePickerHost): void {
-  if (host.locked || host.display === 'inline') return;
+  if (isOpenBlocked(host) || host.display === 'inline') return;
   if (!host.open && !host.emit('before-open', {}, { cancelable: true }))
     return;
   host.open = true;

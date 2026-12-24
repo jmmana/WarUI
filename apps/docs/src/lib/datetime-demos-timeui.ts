@@ -26,7 +26,13 @@ export const timeUiDemos: Record<string, Feature> = {
     behaviour:
       'The panel has an hours column (00-23) and a minutes column (00-59). Choosing a cell writes HH:mm and fires value-change.',
     props: timeOnly({ defaultValue: undefined, placeholder: 'Select time' }),
-    setup: (h) => stamped(h, ['value-change']),
+    setup: (h) => {
+      stamped(h, ['value-change']);
+      h.button('Readonly', () => {
+        h.el.readonly = true;
+        h.el.openWhenReadonly = true;
+      });
+    },
   },
   'DATE-A06-F02': {
     title: 'Seconds and milliseconds columns',
@@ -67,6 +73,12 @@ export const timeUiDemos: Record<string, Feature> = {
         h.el.hourCycle = 'h12';
         h.el.format = 'hh:mm a';
       });
+      for (const locale of ['en-US', 'en-GB'])
+        h.button(`auto ${locale}`, () => {
+          h.el.hourCycle = 'auto';
+          h.el.locale = locale;
+          h.el.format = locale === 'en-US' ? 'hh:mm a' : 'HH:mm';
+        });
     },
   },
   'DATE-A06-F04': {

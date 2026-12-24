@@ -170,6 +170,10 @@ export class WarDateTimePicker extends DateTimePickerAliasPropertiesBase {
       props: { open: false, display: 'popup', mountStrategy: undefined },
       load: () => import('./features/panel.js'),
     },
+    timePanel: {
+      props: {},
+      load: () => import('./features/time-panel.js'),
+    },
     zones: {
       props: {
         displayTimeZone: undefined,
