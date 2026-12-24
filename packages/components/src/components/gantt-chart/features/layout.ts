@@ -7,10 +7,13 @@ import type {
 import { focusCell } from '../gantt-focus.js';
 import { GanttFormat } from '../gantt-format.js';
 import { createTooltip } from '../gantt-tooltip.js';
+import { setViewMessages } from '../gantt-view-messages.js';
 import { computePanes, NARROW_WIDTH } from '../gantt-viewport.js';
 import type { WarGanttChart } from '../war-gantt-chart.js';
 
 export { layoutStyles as styles } from '../gantt-layout-styles.js';
+
+setViewMessages();
 
 const MESSAGES = {
   split: 'LayoutSplit',

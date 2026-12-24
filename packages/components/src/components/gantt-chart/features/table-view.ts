@@ -9,10 +9,13 @@ import { openPicker } from '../gantt-link-picker.js';
 import { getData } from '../gantt-state.js';
 import { createTableColumns } from '../gantt-table-columns.js';
 import type { WarGanttViewMode } from '../gantt-view-types.js';
+import { setViewMessages } from '../gantt-view-messages.js';
 import { computePanes } from '../gantt-viewport.js';
 import type { WarGanttChart } from '../war-gantt-chart.js';
 
 export { tableStyles as styles } from '../gantt-table-styles.js';
+
+setViewMessages();
 export { createTableColumns as getTableColumns };
 
 /** The task and field of the focused cell, or of the tab stop. */
