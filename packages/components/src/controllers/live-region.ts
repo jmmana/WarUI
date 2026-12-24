@@ -105,6 +105,8 @@ export class LiveRegionController implements ReactiveController {
   /** Queues a message. Ignored while the host is disconnected. */
   announce(message: string): void {
     if (!this.region) return;
+    // A page may have emptied or swapped its body since the region went in.
+    if (!this.region.isConnected) this.document?.body.append(this.region);
     this.pending = message;
     if (this.timer !== undefined) clearTimeout(this.timer);
     this.timer = setTimeout(() => this.flush(), this.delay);
