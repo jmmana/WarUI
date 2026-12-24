@@ -229,7 +229,9 @@ export const WarTooltip = defineComponent({
     stacking: {
       type: null as unknown as PropType<'allow' | 'avoid' | 'close-oldest'>,
     },
-    animation: { type: null as unknown as PropType<'none' | 'fade' | 'scale' | 'slide'> },
+    animation: {
+      type: null as unknown as PropType<'none' | 'fade' | 'scale' | 'slide'>,
+    },
     duration: Number,
     easing: String,
     autoUpdate: { type: Boolean, default: undefined },
