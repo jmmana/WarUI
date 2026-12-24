@@ -7,6 +7,8 @@ import type { DateTimePickerHost } from './date-time-picker-host.js';
  */
 export function getEscapeTaken(host: DateTimePickerHost): boolean {
   if (host.keyboardPattern === 'apg') return true;
+  // A removed picker can still hold its listener, and has nothing focused.
+  if (!host.isConnected) return false;
   const active = (host.renderRoot as ShadowRoot).activeElement;
   if (active?.closest('[part=shortcuts][open]')) return true;
   if (!active?.closest('[data-cell]')) return false;
