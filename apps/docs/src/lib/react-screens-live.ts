@@ -42,7 +42,7 @@ const datePicker: Demo = (h, useState, { WarDatePicker }) =>
       h(WarDatePicker, {
         name: 'day',
         label: 'Date',
-        locale: 'es-CO',
+        lang: 'es-CO', // the language of the texts, the format and typed input
         min: '2026-12-10',
         max: '2026-12-20',
         value: day,

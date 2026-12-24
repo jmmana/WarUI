@@ -45,7 +45,7 @@ import { WarDatePicker } from '@warlockcode/warui-react/date-picker';
   <WarDatePicker
     name="day"
     label="Date"
-    locale="es-CO"
+    lang="es-CO"
     min="2026-12-10"
     max="2026-12-20"
     value={day}
