@@ -1,4 +1,5 @@
 /** Renders the input field, clear button and trigger of the date-time-picker. */
+import { handleCausedOpen } from './date-time-picker-keyboard-open.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { html } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
@@ -146,8 +147,9 @@ export function renderTriggerButton(host: DateTimePickerHost, panelId: string) {
     @click=${(event: MouseEvent) => {
       host.pendingFocus = !host.open;
       // Enter and Space click with no pointer: `detail` is 0.
-      if (event.isTrusted && event.detail === 0) host.openCause = 'keyboard';
-      host.toggle();
+      if (event.isTrusted && event.detail === 0)
+        handleCausedOpen(host, 'keyboard', () => host.toggle());
+      else host.toggle();
     }}
   >
     ${host.icons?.trigger ?? '▾'}

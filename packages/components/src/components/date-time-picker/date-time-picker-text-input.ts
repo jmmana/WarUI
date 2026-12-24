@@ -1,4 +1,4 @@
-import { handleCloseKey } from './date-time-picker-keyboard-open.js';
+import { handleCausedOpen, handleCloseKey } from './date-time-picker-keyboard-open.js';
 import { handlePanelCall } from './date-time-picker-panel-loader.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { maskDate } from './entry.js';
@@ -150,8 +150,7 @@ function handleOpenPopupKey(host: DateTimePickerHost, event: KeyboardEvent, edit
   if (!opens) return false;
   event.preventDefault();
   host.pendingFocus = true;
-  host.openCause = 'keyboard';
-  host.show();
+  handleCausedOpen(host, 'keyboard', () => host.show());
   return true;
 }
 

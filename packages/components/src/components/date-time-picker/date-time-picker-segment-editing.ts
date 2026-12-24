@@ -1,6 +1,6 @@
 import { handlePanelCall } from './date-time-picker-panel-loader.js';
 import type { DateTimeChangeSource } from '@warlockcode/warui-core/datetime/model';
-import { handleCloseKey } from './date-time-picker-keyboard-open.js';
+import { handleCausedOpen, handleCloseKey } from './date-time-picker-keyboard-open.js';
 import { syncRefresh } from './date-time-picker-form-state.js';
 import { formatMs } from './date-time-picker-formatting.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
@@ -180,8 +180,7 @@ export function handleSegmentKey(host: DateTimePickerHost, event: KeyboardEvent)
   if (handleCloseKey(host, event)) return;
   if (event.altKey && key === 'ArrowDown' && host.openOnKey) {
     event.preventDefault();
-    host.openCause = 'keyboard';
-    host.show();
+    handleCausedOpen(host, 'keyboard', () => host.show());
   } else if (key === 'Home' || key === 'End') handleSegmentEdge(host, e, event);
   else if (key === 'Tab') handleSegmentTab(host, e, event);
   else if (key === 'ArrowLeft' || key === 'ArrowRight')

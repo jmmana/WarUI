@@ -1,3 +1,4 @@
+import { handleCausedOpen } from './date-time-picker-keyboard-open.js';
 import { resolveViews, viewLadder } from '@warlockcode/warui-core/datetime/period';
 import { formatTokens } from '@warlockcode/warui-core/datetime/format';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
@@ -26,13 +27,9 @@ export function handlePatternClose(
   // The editor popup has its own Escape, which confirms or cancels.
   if (!host.open || host.display !== 'popup' || host.keepOnEscape || host.editorMode)
     return false;
-  host.openCause = 'escape';
-  host.hide({ reason: 'escape' });
+  handleCausedOpen(host, 'escape', () => host.hide({ reason: 'escape' }));
   // A canceled close leaves the key to the page.
-  if (host.open) {
-    host.openCause = undefined;
-    return false;
-  }
+  if (host.open) return false;
   return handleConsume(event);
 }
 

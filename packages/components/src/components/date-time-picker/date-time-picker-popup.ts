@@ -92,7 +92,11 @@ export function syncMedia(host: DateTimePickerHost): void {
 
 /** Executes reportOpen for WarDateTimePicker. */
 export function handleReportOpen(host: DateTimePickerHost): void {
-  if (host.open === host.wasOpen) return;
+  if (host.open === host.wasOpen) {
+    // Opened and closed again before a report: no cause to carry over.
+    host.openCause = undefined;
+    return;
+  }
   // Reported with the panel in place, as listeners expect.
   if (host.open && !getPanelModule(host)) return;
   host.wasOpen = host.open;
@@ -169,10 +173,8 @@ export function syncOverlays(host: DateTimePickerHost): void {
 /** Executes show for WarDateTimePicker. */
 export function handleShow(host: DateTimePickerHost): void {
   if (host.locked || host.display === 'inline') return;
-  if (!host.open && !host.emit('before-open', {}, { cancelable: true })) {
-    host.openCause = undefined;
+  if (!host.open && !host.emit('before-open', {}, { cancelable: true }))
     return;
-  }
   host.open = true;
 }
 

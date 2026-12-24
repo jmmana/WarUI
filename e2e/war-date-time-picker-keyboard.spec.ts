@@ -120,3 +120,22 @@ test('in a dialog, apg keeps the first Escape to the picker', async ({
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 });
+
+test('a canceled close from the trigger leaves no reason behind', async ({
+  page,
+}) => {
+  await mount(page, { display: 'popup' });
+  const trigger = picker(page).locator('[part=trigger]');
+  await trigger.press('Enter');
+  await expect(tabStop(page)).toBeFocused();
+  await picker(page).evaluate((el) =>
+    el.addEventListener('war-before-close', (e) => e.preventDefault(), {
+      once: true,
+    }),
+  );
+  await trigger.press('Enter');
+  await expect(tabStop(page)).toBeVisible();
+  await page.mouse.click(5, 700);
+  await expect(tabStop(page)).toBeHidden();
+  await expect.poll(() => changes(page)).toBe('true:keyboard false:');
+});

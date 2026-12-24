@@ -260,3 +260,33 @@ describe('DATE-A15 an inner layer of the popup takes Escape first', () => {
     expect(el.open).toBe(true);
   });
 });
+
+describe('DATE-A15-F05 the reason does not outlive a key that changed nothing', () => {
+  it('gives no reason to the close after Alt+ArrowDown on an open popup', async () => {
+    const el = await create({ display: 'popup' });
+    const seen = getEvents(el, 'open-change');
+    const input = el.shadowRoot!.querySelector('input')!;
+    el.show();
+    await vi.waitFor(() => expect(seen).toHaveLength(1));
+    await press(el, input, 'ArrowDown', { altKey: true });
+    document.body.dispatchEvent(
+      new MouseEvent('pointerdown', { bubbles: true, composed: true }),
+    );
+    await vi.waitFor(() => expect(seen).toHaveLength(2));
+    expect(seen[1]).toEqual({ open: false });
+  });
+
+  it('gives no reason to the close after a canceled Alt+ArrowUp', async () => {
+    const el = await create({ display: 'popup' });
+    const seen = getEvents(el, 'open-change');
+    el.show();
+    await vi.waitFor(() => expect(seen).toHaveLength(1));
+    const cancel = (event: Event) => event.preventDefault();
+    el.addEventListener('war-before-close', cancel);
+    await press(el, getTabStop(el), 'ArrowUp', { altKey: true });
+    el.removeEventListener('war-before-close', cancel);
+    el.hide();
+    await vi.waitFor(() => expect(seen).toHaveLength(2));
+    expect(seen[1]).toEqual({ open: false });
+  });
+});
