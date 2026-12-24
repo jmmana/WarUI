@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Example } from './examples.js';
 import testIds from '../examples/data-view/DATA-A14-F08.js';
+import testMode from '../examples/data-view/DATA-A14-F11.js';
 
 async function make(
   example: Example,
@@ -47,5 +48,16 @@ describe('data-view developer experience examples', () => {
       expect(find(off, '[data-war-row]')).not.toBeNull(),
     );
     expect(find(off, '[data-testid]')).toBeNull();
+  });
+
+  it('F11 settles and says so', async () => {
+    const target = await make(testMode, { locale: 'de-DE' });
+    const element = target.querySelector('war-data-view')!;
+    await vi.waitFor(
+      () => expect(element.getAttribute('data-wdv-settled')).toBe('true'),
+      { timeout: 5000 },
+    );
+    expect(target.querySelector('output')!.textContent).toBe('Settled');
+    expect(element.shadowRoot!.textContent).toContain('2.3.2026');
   });
 });
