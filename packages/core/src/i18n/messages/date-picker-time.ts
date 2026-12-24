@@ -11,6 +11,10 @@ export const en = {
   datePickersTimeRounded: 'Adjusted to {time}.',
   datePickersOffStep: 'This time is not on the step.',
   datePickersApply: 'Apply',
+  datePickersOffsets: 'Which of the two times',
+  datePickersMilliseconds: 'Milliseconds',
+  datePickersClockHour: "{hour} o'clock",
+  datePickersEmpty: 'Empty',
   datePickersCancel: 'Cancel',
 };
 
@@ -26,5 +30,9 @@ export const es: typeof en = {
   datePickersTimeRounded: 'Se ajustó a {time}.',
   datePickersOffStep: 'Esta hora no está en el intervalo.',
   datePickersApply: 'Aplicar',
+  datePickersOffsets: 'Cuál de las dos horas',
+  datePickersMilliseconds: 'Milisegundos',
+  datePickersClockHour: '{hour} en punto',
+  datePickersEmpty: 'Vacío',
   datePickersCancel: 'Cancelar',
 };

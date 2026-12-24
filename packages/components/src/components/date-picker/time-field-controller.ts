@@ -1,3 +1,4 @@
+import { getMillis, getPrecision } from './time-millis.js';
 import type { ReactiveController, TemplateResult } from 'lit';
 import { formatIsoDay } from './time-today.js';
 import { getClock, getWallText } from './time-zone.js';
@@ -15,6 +16,9 @@ import { handleNow } from './time-now.js';
 import { renderTimePanel } from './time-panel-view.js';
 import { handleDayPick } from './time-day.js';
 import { handleSetTime } from './time-set.js';
+import { TimeDialLoader } from './time-dial-loader.js';
+import { getTimeProblem } from './time-problem.js';
+import { getInstant, getShiftedValue } from './time-dst.js';
 import { TimeDraft } from './time-draft.js';
 import { TimeSlots } from './time-slots.js';
 import { formatClock, formatShownValue, parseTypedValue } from './time-text.js';
@@ -46,6 +50,52 @@ export class TimeFieldController implements ReactiveController {
     this.draft = new TimeDraft(this);
   }
 
+  private dial: TimeDialLoader | undefined;
+
+  /** The clock face, once its code has arrived. */
+  renderDial(): TemplateResult | undefined {
+    this.dial ??= new TimeDialLoader(this);
+    return this.dial.render();
+  }
+
+  /** The offset chosen for one repeated time. */
+  private overlap: { value: string; side: 'earlier' | 'later' } | undefined;
+
+  /** The offset meant for a repeated time. */
+  getOverlap(value: string): 'earlier' | 'later' | undefined {
+    return this.overlap?.value === value ? this.overlap.side : undefined;
+  }
+
+  /** The user picks one of the two offsets of the chosen time. */
+  handleOverlap(side: 'earlier' | 'later'): void {
+    const value = this.current;
+    this.overlap = { value, side };
+    this.host.handleTimeEvent('time-change', this.getTimeDetail(value));
+    this.host.requestUpdate();
+  }
+
+  /** A time the zone skips, moved; the move is announced and sent as an event. */
+  shiftGap(value: string): string {
+    const moved = getShiftedValue(this.host, value);
+    if (moved === value) return value;
+    this.adjusted = { from: value, to: moved };
+    this.notice = this.host.text('TimeAdjusted', {
+      time: formatClock(this.host, getValueSeconds(moved)!),
+    });
+    return moved;
+  }
+
+  /** The time of a value, and with a `timeZone` the moment it names. */
+  private getTimeDetail(value: string): { value: string; instant?: string } {
+    const seconds = getValueSeconds(value);
+    const time =
+      seconds === undefined
+        ? ''
+        : formatJoinedValue('', seconds, getPrecision(this.host));
+    const instant = getInstant(this.host, value, this.getOverlap(value));
+    return instant ? { value: time, instant } : { value: time };
+  }
+
   /** The draft while there is one, or else the value. */
   get current(): string {
     return this.draft.value ?? this.host.value;
@@ -61,7 +111,7 @@ export class TimeFieldController implements ReactiveController {
     const seconds = getValueSeconds(value);
     if (rounded !== undefined) {
       const day = getValueDay(value);
-      host.commit(formatJoinedValue(day, rounded, host.showSeconds));
+      host.commit(formatJoinedValue(day, rounded, getPrecision(host)));
       this.handleRounded(rounded);
     } else if (
       host.stepStrict === 'reject' &&
@@ -89,6 +139,7 @@ export class TimeFieldController implements ReactiveController {
   }
 
   hostUpdate(): void {
+    if (this.host.showMilliseconds) this.host.showSeconds = true;
     this.slots.reset();
     this.input.handleUpdate();
     this.handleDateObject();
@@ -102,15 +153,24 @@ export class TimeFieldController implements ReactiveController {
       given.getHours() * 3600 + given.getMinutes() * 60 + given.getSeconds();
     this.host.value = Number.isNaN(seconds)
       ? ''
-      : formatJoinedValue(formatIsoDay(given), seconds, this.host.showSeconds);
+      : formatJoinedValue(
+          formatIsoDay(given),
+          seconds,
+          getPrecision(this.host),
+        );
   }
 
   /** The spin buttons that replace the input while `segmentEditing` is on. */
   renderSegments(invalid: boolean): TemplateResult | undefined {
-    return this.host.segmentEditing ? this.segments.render(invalid) : undefined;
+    return this.host.segmentEditing && !this.host.showMilliseconds
+      ? this.segments.render(invalid)
+      : undefined;
   }
 
   hostUpdated(): void {
+    // The popup says its language even when the page writes another one.
+    const dialog = this.host.renderRoot.querySelector('dialog');
+    if (dialog) dialog.lang = this.host.locale;
     this.input.handleRendered();
     this.handleStep();
     this.draft.handleClosed();
@@ -120,7 +180,7 @@ export class TimeFieldController implements ReactiveController {
     return formatJoinedValue(
       this.host.mode === 'datetime' ? formatIsoDay(new Date()) : '',
       52_200,
-      this.host.showSeconds,
+      getPrecision(this.host),
     );
   }
 
@@ -146,51 +206,17 @@ export class TimeFieldController implements ReactiveController {
       return value;
     }
     const rounded = getRoundedValue(this.host, this.slots, value);
-    if (rounded === undefined) return value;
+    if (rounded === undefined) return this.shiftGap(value);
     queueMicrotask(() => this.handleRounded(rounded));
     return formatJoinedValue(
       getValueDay(value),
       rounded,
-      this.host.showSeconds,
+      getPrecision(this.host),
     );
   }
 
   findProblem(value: string): DateFieldProblem | undefined {
-    const host = this.host;
-    const day = getValueDay(value);
-    const seconds = getValueSeconds(value);
-    const dated = host.mode === 'datetime';
-    if (seconds === undefined || (dated && !day))
-      return {
-        flags: { badInput: true },
-        message: host.text('BadTime', {
-          example: this.formatValue(this.example),
-        }),
-      };
-    const dayProblem = dated ? host.findDayProblem(day) : undefined;
-    if (dayProblem) return dayProblem;
-    if (host.stepStrict === 'reject' && !isOnStep(host, seconds))
-      return {
-        flags: { stepMismatch: true },
-        message: host.text('OffStep'),
-      };
-    const refusal = getTimeRefusal(host, dated ? day : '', seconds);
-    if (!refusal) return undefined;
-    if (refusal === 'disabled')
-      return {
-        flags: { customError: true },
-        message: host.disabledReason || host.text('Unavailable'),
-      };
-    return {
-      flags:
-        refusal === 'minTime'
-          ? { rangeUnderflow: true }
-          : { rangeOverflow: true },
-      message: host.text('TimeOutside', {
-        min: host.minTime || '00:00',
-        max: host.maxTime || '23:59',
-      }),
-    };
+    return getTimeProblem(this, value);
   }
 
   handleRefusal(reason: string): void {
@@ -203,9 +229,10 @@ export class TimeFieldController implements ReactiveController {
     const value = host.value;
     const seconds = getValueSeconds(value);
     this.checked = value;
-    this.notice = value
-      ? host.text('TimeChosen', { value: this.formatValue(value) })
-      : '';
+    if (this.adjusted?.to !== value || !host.timeZone)
+      this.notice = value
+        ? host.text('TimeChosen', { value: this.formatValue(value) })
+        : '';
     if (this.adjusted) host.handleTimeEvent('time-adjusted', this.adjusted);
     this.adjusted = undefined;
     this.handleRefused(value, seconds);
@@ -215,12 +242,7 @@ export class TimeFieldController implements ReactiveController {
     )
       host.handleTimeEvent('date-change', { value: getValueDay(value) });
     if (seconds !== getValueSeconds(previous))
-      host.handleTimeEvent('time-change', {
-        value:
-          seconds === undefined
-            ? ''
-            : formatJoinedValue('', seconds, host.showSeconds),
-      });
+      host.handleTimeEvent('time-change', this.getTimeDetail(value));
   }
 
   private handleRefused(value: string, seconds: number | undefined): void {
@@ -233,12 +255,30 @@ export class TimeFieldController implements ReactiveController {
   }
 
   /** A time chosen in a column; a date-time without a day takes today. */
-  handleTimePick(seconds: number): void {
+  handleTimePick(picked: number): void {
+    // The other columns keep the milliseconds chosen.
+    const before = getValueSeconds(this.current) ?? 0;
+    this.handleChoice(
+      this.host.showMilliseconds && Number.isInteger(picked)
+        ? picked + getMillis(before) / 1000
+        : picked,
+    );
+  }
+
+  /** A choice of the milliseconds column. */
+  handleMillis(millis: number): void {
+    const seconds = Math.floor(getValueSeconds(this.current) ?? 0);
+    this.handleChoice(seconds + millis / 1000);
+  }
+
+  private handleChoice(seconds: number): void {
     const { host } = this;
     // Time mode keeps a day it was given; a date-time without one takes today.
     let day = getValueDay(this.current);
     if (!day && host.mode === 'datetime') day = formatIsoDay(getClock(host));
-    this.draft.handleChange(formatJoinedValue(day, seconds, host.showSeconds));
+    this.draft.handleChange(
+      formatJoinedValue(day, seconds, getPrecision(host)),
+    );
   }
 
   handleDayPick(day: string): void {

@@ -102,12 +102,6 @@ async function open(id: string) {
     show,
   };
 }
-test('A07-F05 milliseconds are shown with the step', async () => {
-  const c = await open('DATE-A07-F05');
-  expect(c.input()).toBe('10:04:05.250');
-  expect(c.el.millisecondStep).toBe(50);
-});
-
 test('A04-F15 legend is shown for the day grid', async () => {
   const c = await open('DATE-A04-F15');
   expect(c.all('[part=shortcuts]').length).toBe(1);

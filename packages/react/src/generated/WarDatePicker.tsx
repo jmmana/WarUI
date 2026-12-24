@@ -19,6 +19,11 @@ type NativeElement = HTMLElement & {
   minuteStep?: number;
   secondStep?: number;
   showSeconds?: boolean;
+  timePresentation?: 'list' | 'clock' | undefined;
+  clockAutoAdvance?: boolean | undefined;
+  clockInnerRing?: boolean | undefined;
+  showMilliseconds?: boolean | undefined;
+  millisecondStep?: number | undefined;
   showMeridiem?: boolean;
   meridiemLabels?: { am: string; pm: string } | undefined;
   minTime?: string;
@@ -51,6 +56,13 @@ type NativeElement = HTMLElement & {
   cancelLabel?: string | undefined;
   numberingSystem?: string | undefined;
   timeZone?: string | undefined;
+  dstGapPolicy?: 'forward' | 'backward' | 'disable' | undefined;
+  dstOverlapPolicy?: 'earlier' | 'later' | 'ask' | undefined;
+  columnLabels?:
+    | Partial<
+        Record<'hour' | 'minute' | 'second' | 'millisecond' | 'period', string>
+      >
+    | undefined;
   wheelLoop?: boolean | undefined;
   columnHeight?: number | undefined;
   scrollBehavior?: 'smooth' | 'instant' | undefined;
@@ -78,6 +90,11 @@ export interface WarDatePickerProps extends Omit<
   | 'minuteStep'
   | 'secondStep'
   | 'showSeconds'
+  | 'timePresentation'
+  | 'clockAutoAdvance'
+  | 'clockInnerRing'
+  | 'showMilliseconds'
+  | 'millisecondStep'
   | 'showMeridiem'
   | 'meridiemLabels'
   | 'minTime'
@@ -109,6 +126,9 @@ export interface WarDatePickerProps extends Omit<
   | 'cancelLabel'
   | 'numberingSystem'
   | 'timeZone'
+  | 'dstGapPolicy'
+  | 'dstOverlapPolicy'
+  | 'columnLabels'
   | 'wheelLoop'
   | 'columnHeight'
   | 'scrollBehavior'
@@ -141,6 +161,11 @@ export interface WarDatePickerProps extends Omit<
   minuteStep?: number;
   secondStep?: number;
   showSeconds?: boolean;
+  timePresentation?: 'list' | 'clock' | undefined;
+  clockAutoAdvance?: boolean | undefined;
+  clockInnerRing?: boolean | undefined;
+  showMilliseconds?: boolean | undefined;
+  millisecondStep?: number | undefined;
   showMeridiem?: boolean;
   meridiemLabels?: { am: string; pm: string } | undefined;
   minTime?: string;
@@ -173,6 +198,13 @@ export interface WarDatePickerProps extends Omit<
   cancelLabel?: string | undefined;
   numberingSystem?: string | undefined;
   timeZone?: string | undefined;
+  dstGapPolicy?: 'forward' | 'backward' | 'disable' | undefined;
+  dstOverlapPolicy?: 'earlier' | 'later' | 'ask' | undefined;
+  columnLabels?:
+    | Partial<
+        Record<'hour' | 'minute' | 'second' | 'millisecond' | 'period', string>
+      >
+    | undefined;
   wheelLoop?: boolean | undefined;
   columnHeight?: number | undefined;
   scrollBehavior?: 'smooth' | 'instant' | undefined;
@@ -209,6 +241,11 @@ export const WarDatePicker = forwardRef<HTMLElement, WarDatePickerProps>(
       minuteStep,
       secondStep,
       showSeconds,
+      timePresentation,
+      clockAutoAdvance,
+      clockInnerRing,
+      showMilliseconds,
+      millisecondStep,
       showMeridiem,
       meridiemLabels,
       minTime,
@@ -240,6 +277,9 @@ export const WarDatePicker = forwardRef<HTMLElement, WarDatePickerProps>(
       cancelLabel,
       numberingSystem,
       timeZone,
+      dstGapPolicy,
+      dstOverlapPolicy,
+      columnLabels,
       wheelLoop,
       columnHeight,
       scrollBehavior,
@@ -282,6 +322,11 @@ export const WarDatePicker = forwardRef<HTMLElement, WarDatePickerProps>(
       syncProp(node, 'minuteStep', minuteStep);
       syncProp(node, 'secondStep', secondStep);
       syncProp(node, 'showSeconds', showSeconds);
+      syncProp(node, 'timePresentation', timePresentation);
+      syncProp(node, 'clockAutoAdvance', clockAutoAdvance);
+      syncProp(node, 'clockInnerRing', clockInnerRing);
+      syncProp(node, 'showMilliseconds', showMilliseconds);
+      syncProp(node, 'millisecondStep', millisecondStep);
       syncProp(node, 'showMeridiem', showMeridiem);
       syncProp(node, 'meridiemLabels', meridiemLabels);
       syncProp(node, 'minTime', minTime);
@@ -313,6 +358,9 @@ export const WarDatePicker = forwardRef<HTMLElement, WarDatePickerProps>(
       syncProp(node, 'cancelLabel', cancelLabel);
       syncProp(node, 'numberingSystem', numberingSystem);
       syncProp(node, 'timeZone', timeZone);
+      syncProp(node, 'dstGapPolicy', dstGapPolicy);
+      syncProp(node, 'dstOverlapPolicy', dstOverlapPolicy);
+      syncProp(node, 'columnLabels', columnLabels);
       syncProp(node, 'wheelLoop', wheelLoop);
       syncProp(node, 'columnHeight', columnHeight);
       syncProp(node, 'scrollBehavior', scrollBehavior);

@@ -258,4 +258,77 @@ export const timeModeDemos: Record<string, TimeModeDemo> = {
       'column-height': '200',
     },
   },
+  'DATE-A07-F23': {
+    title: 'Localized labels, numerals and RTL',
+    description:
+      'Digits, AM and PM, and direction follow the language; column names can be replaced.',
+    expectedBehavior:
+      'Arabic digits, laid out right to left. The button renames the columns at once.',
+    attributes: {
+      label: 'وقت البدء',
+      lang: 'ar-EG',
+      dir: 'rtl',
+      mode: 'time',
+      'numbering-system': 'arab',
+      'hour-cycle': 'h23',
+      value: '18:05',
+    },
+    actions: {
+      'Rename columns': (picker) =>
+        void ((picker as WarDatePicker).columnLabels = {
+          hour: 'الساعة',
+          minute: 'الدقيقة',
+        }),
+    },
+  },
+  'DATE-A07-F24': {
+    title: 'DST gaps, overlaps and time zones',
+    description:
+      'In a time zone, a skipped time is moved and a repeated one asks for its offset.',
+    expectedBehavior:
+      'Choosing 02 gives 03:00, as 02:00 does not exist that day in Berlin.',
+    attributes: {
+      label: 'Backup at',
+      mode: 'datetime',
+      'hour-cycle': 'h23',
+      'minute-step': '30',
+      'time-zone': 'Europe/Berlin',
+      'dst-overlap-policy': 'ask',
+      value: '2027-03-28T01:00',
+    },
+    actions: {
+      'Go to the repeated hour': (picker) => {
+        picker.value = '2026-10-25T02:30';
+      },
+    },
+  },
+  'DATE-A07-F05': {
+    title: 'Milliseconds column',
+    description: 'Milliseconds on a step; typed values off the step are kept.',
+    expectedBehavior:
+      'The field shows 10:04:05.250 and the last list counts by 50.',
+    attributes: {
+      label: 'Filter from',
+      mode: 'time',
+      'hour-cycle': 'h23',
+      'show-milliseconds': true,
+      'millisecond-step': '50',
+      value: '10:04:05.250',
+    },
+  },
+  'DATE-A07-F12': {
+    title: 'Clock-face entry',
+    description:
+      'A dial for the hour and then the minutes, by tap, drag or arrows.',
+    expectedBehavior:
+      'Hours 0 to 11 outside and 12 to 23 inside; picking one moves to minutes.',
+    attributes: {
+      label: 'Alarm',
+      mode: 'time',
+      'hour-cycle': 'h23',
+      'time-presentation': 'clock',
+      'minute-step': '5',
+      value: '03:00',
+    },
+  },
 };

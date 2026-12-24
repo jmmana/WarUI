@@ -13,6 +13,8 @@ import {
 import { formatDigits } from './time-digits.js';
 import { getWallText } from './time-zone.js';
 import { getNowTarget } from './time-now.js';
+import { renderOffsets } from './time-offsets.js';
+import { renderMillis } from './time-millis.js';
 import { getHourCycle, getPeriodLabels } from './time-text.js';
 import type { TimeFieldController } from './time-field-controller.js';
 
@@ -59,6 +61,8 @@ function renderColumn(
 
 function getUnitLabel(view: View, key: string, step: number): string {
   const { host } = view.time;
+  const own = host.columnLabels?.[key.slice(0, -1).toLowerCase() as 'hour'];
+  if (own) return own;
   return step > 1 ? host.text(`Step${key}`, { step }) : host.text(key);
 }
 
@@ -107,12 +111,14 @@ function renderMinutes(view: View): TemplateResult {
 function renderSeconds(view: View): TemplateResult {
   const { time, day, chosen, hour } = view;
   const base = hour * 3600 + (Math.floor((chosen ?? 0) / 60) % 60) * 60;
+  const fraction = (chosen ?? 0) % 1;
   const options = time.slots.getSeconds().map((s) => {
-    const at = time.slots.isFree(day, base + s) ? base + s : undefined;
+    const value = base + s + fraction;
+    const at = time.slots.isFree(day, value) ? value : undefined;
     return getOption(
       view,
       formatTwoDigits(s),
-      chosen !== undefined && s === chosen % 60,
+      chosen !== undefined && s === Math.floor(chosen % 60),
       at,
     );
   });
@@ -143,7 +149,10 @@ function renderPeriods(view: View): TemplateResult {
       at,
     );
   });
-  return renderTimeColumn(time.host.text('DayPeriod'), options);
+  return renderTimeColumn(
+    time.host.columnLabels?.period ?? time.host.text('DayPeriod'),
+    options,
+  );
 }
 
 function renderNow(time: TimeFieldController): TemplateResult {
@@ -210,6 +219,51 @@ function renderBounds(
   </p>`;
 }
 
+/** Whether the language writes AM and PM before the hour, as Korean does. */
+function isPeriodFirst(locale: string): boolean {
+  const parts = new Intl.DateTimeFormat(locale, {
+    hour: 'numeric',
+    hour12: true,
+  }).formatToParts(0);
+  return parts[0]?.type === 'dayPeriod';
+}
+
+/** The columns in the order of the language. */
+function renderColumns(view: View): unknown[] {
+  const { time } = view;
+  const { host } = time;
+  const twelve = isTwelveHour(getHourCycle(host)) && host.showMeridiem;
+  const periods = twelve ? renderPeriods(view) : nothing;
+  const clock = [
+    renderHours(view),
+    time.slots.hasMinutes() ? renderMinutes(view) : nothing,
+    host.showSeconds ? renderSeconds(view) : nothing,
+    host.showMilliseconds ? renderMillis(time, view.chosen) : nothing,
+  ];
+  return isPeriodFirst(host.locale) ? [periods, ...clock] : [...clock, periods];
+}
+
+/** Lists side by side, with the keys that move among them. */
+function renderKeyed(view: View, lists: unknown): TemplateResult {
+  return html`<div
+    class="columns"
+    @keydown=${(event: KeyboardEvent) => view.time.input.handleColumnKey(event)}
+  >
+    ${lists}
+  </div>`;
+}
+
+/** The dial has no ring for milliseconds: they keep their list beside it. */
+function renderFace(view: View): unknown[] {
+  const { time } = view;
+  return [
+    time.renderDial(),
+    time.host.showMilliseconds
+      ? renderKeyed(view, renderMillis(time, view.chosen))
+      : nothing,
+  ];
+}
+
 /** The columns of hours, minutes, seconds and day periods, with the Now button. */
 export function renderTimePanel(time: TimeFieldController): TemplateResult {
   const { host } = time;
@@ -225,16 +279,9 @@ export function renderTimePanel(time: TimeFieldController): TemplateResult {
     chosen,
     hour: chosen === undefined ? first : Math.floor(chosen / 3600),
   };
-  const periods = isTwelveHour(getHourCycle(host)) && host.showMeridiem;
   return html`<div part="time">
-    <div
-      class="columns"
-      @keydown=${(event: KeyboardEvent) => time.input.handleColumnKey(event)}
-    >
-      ${renderHours(view)}${time.slots.hasMinutes() ? renderMinutes(view) : nothing}${host.showSeconds ? renderSeconds(view) : nothing}
-      ${periods ? renderPeriods(view) : nothing}
-    </div>
-    ${host.showNowButton ? renderNow(time) : nothing}
+    ${host.timePresentation === 'clock' ? renderFace(view) : renderKeyed(view, renderColumns(view))}
+    ${renderOffsets(time)} ${host.showNowButton ? renderNow(time) : nothing}
     ${host.commitMode === 'confirm' ? renderActions(time) : nothing}
     ${renderBounds(time, day)}
     <p class="sr" role="status">${time.notice}</p>

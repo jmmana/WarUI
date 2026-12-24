@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import type { WarDatePicker } from '@warlockcode/warui';
 import type { Example } from './examples.js';
 
@@ -147,4 +147,39 @@ test('F10 keeps one list for each unit with the value chosen', async () => {
     column(label).find((b) => b.getAttribute('aria-selected') === 'true')!;
   expect(chosen('Hours').textContent!.trim()).toBe('08');
   expect(chosen('Minutes').textContent!.trim()).toBe('40');
+});
+
+test('F23 renames the columns and keeps the native digits', async () => {
+  const { el, all, column, input } = await open('F23');
+  expect(input().value).toContain('١٨:٠٥');
+  el.parentElement!.querySelectorAll('button')[0]!.click();
+  await el.updateComplete;
+  expect(column('الساعة')).toHaveLength(24);
+  expect(all('dialog')[0]!.lang).toBe('ar-EG');
+});
+
+test('F24 moves the skipped hour and asks which repeated one', async () => {
+  const { el, all, choose } = await open('F24');
+  await choose('Hours', '02');
+  expect(el.value).toBe('2027-03-28T03:00');
+  el.value = '2026-10-25T02:30';
+  await el.updateComplete;
+  expect(all('[part=offset]')).toHaveLength(2);
+});
+
+test('F05 lists milliseconds on the step', async () => {
+  const { column, choose, input } = await open('F05');
+  expect(input().value).toBe('10:04:05.250');
+  expect(column('Milliseconds')).toHaveLength(20);
+  await choose('Milliseconds', '300');
+  expect(input().value).toBe('10:04:05.300');
+});
+
+test('F12 shows the dial with two rings', async () => {
+  const { all, el } = await open('F12');
+  await vi.waitFor(() => expect(all('[part=dial]')).toHaveLength(1));
+  expect(all('.dial .mark')).toHaveLength(24);
+  all('.dial .mark')[1]!.dispatchEvent(new MouseEvent('click'));
+  await el.updateComplete;
+  expect(el.value).toBe('12:00');
 });

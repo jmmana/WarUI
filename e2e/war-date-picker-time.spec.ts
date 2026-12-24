@@ -184,3 +184,27 @@ test('a looping list goes round at both ends', async ({ page }) => {
   await list.locator('[data-copy]', { hasText: '23' }).first().click();
   expect(await value(page)).toBe('23:00');
 });
+
+test('clock face: Tab reaches the milliseconds list and arrows move it', async ({
+  page,
+}) => {
+  await mount(
+    page,
+    'mode="time" hour-cycle="h23" time-presentation="clock" show-milliseconds millisecond-step="50" value="03:00:00.250"',
+  );
+  await toggle(page).click();
+  const dial = page.locator('war-date-picker [part=dial-proxy]');
+  await dial.focus();
+  const chosen = page.locator(
+    'war-date-picker [aria-label="Milliseconds"] [aria-selected=true]',
+  );
+  // WebKit reaches buttons with Alt+Tab unless the system says otherwise.
+  const webkit = test.info().project.name === 'webkit';
+  await page.keyboard.press(webkit ? 'Alt+Tab' : 'Tab');
+  await expect(chosen).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(() => value(page)).toBe('03:00:00.300');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => value(page)).toBe('03:00:00.300');
+});

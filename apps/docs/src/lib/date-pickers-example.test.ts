@@ -16,7 +16,7 @@ afterEach(() => {
 
 describe('date and time picker examples', () => {
   const timeModeIds = [
-    1, 2, 3, 4, 6, 7, 8, 9, 10, 13, 14, 15, 16, 17, 18, 21, 22, 25,
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18, 21, 22, 23, 24, 25,
   ].map((n) => `DATE-A07-F${String(n).padStart(2, '0')}`);
 
   it('has six basic ones for each element and one for each time mode function', () => {

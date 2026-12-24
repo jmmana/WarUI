@@ -36,24 +36,6 @@ export const extraDemosA: Record<string, Feature> = {
       });
     },
   },
-  'DATE-A07-F23': {
-    title: 'Localized labels, numerals and RTL',
-    behaviour: 'Arabic labels and digits with a right-to-left layout.',
-    props: timed({ locale: 'ar-EG', numberingSystem: 'arab', uiLocale: 'ar' }),
-    setup: (h) => h.el.setAttribute('dir', 'rtl'),
-  },
-  'DATE-A07-F24': {
-    title: 'DST gaps, overlaps and time zones',
-    behaviour: 'The value is read in the chosen time zone.',
-    props: timed({
-      timeZone: 'America/New_York',
-      valueType: 'iso',
-      isoFormat: 'instant',
-      defaultValue: '2024-03-10T06:30:00Z',
-    }),
-    setup: (h) =>
-      options(h, 'timeZone', ['America/New_York', 'Europe/Madrid', 'UTC']),
-  },
   'DATE-A04-F06': {
     title: 'Quarter grid view',
     behaviour: 'The calendar starts on a quarter grid.',

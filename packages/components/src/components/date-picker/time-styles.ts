@@ -40,6 +40,17 @@ export const timeFieldStyles = css`
     padding-inline: 0.0625rem;
     font-variant-numeric: tabular-nums;
   }
+  :host([dir='auto']) {
+    direction: inherit;
+  }
+  [part='offsets'] {
+    display: grid;
+    gap: var(--war-space-xs, 0.25rem);
+  }
+  [part='offset'][aria-pressed='true'] {
+    background: var(--war-color-primary);
+    color: var(--war-color-on-primary);
+  }
   [part='actions'] {
     display: flex;
     justify-content: flex-end;

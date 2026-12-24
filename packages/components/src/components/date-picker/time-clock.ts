@@ -9,17 +9,23 @@ export const getValueDay = (value: string): string =>
   /^\d{4}-\d\d-\d\d/.exec(value)?.[0] ?? '';
 
 /** The seconds since midnight of a value, undefined when it has no time. */
-export const getValueSeconds = (value: string): number | undefined =>
-  parseIsoTime(value.slice(value.indexOf('T') + 1));
+export function getValueSeconds(value: string): number | undefined {
+  const time = value.slice(value.indexOf('T') + 1);
+  const [, clock, millis] = /^(.*?)(?:\.(\d{1,3}))?$/.exec(time) ?? [];
+  const seconds = parseIsoTime(clock);
+  if (seconds === undefined || !millis) return seconds;
+  return seconds + Number(millis.padEnd(3, '0')) / 1000;
+}
 
 /** A value from its day (may be `''`) and time (may be missing). */
 export function formatJoinedValue(
   day: string,
   seconds: number | undefined,
-  withSeconds: boolean,
+  precision: boolean | 'ms',
 ): string {
   if (seconds === undefined) return day;
-  const time = toIsoTime(seconds, withSeconds);
+  const millis = String(Math.round(seconds * 1000) % 1000).padStart(3, '0');
+  const time = `${toIsoTime(seconds, !!precision)}${precision === 'ms' ? `.${millis}` : ''}`;
   return day ? `${day}T${time}` : time;
 }
 

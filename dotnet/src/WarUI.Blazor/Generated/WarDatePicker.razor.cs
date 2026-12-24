@@ -30,6 +30,11 @@ public partial class WarDatePicker : IAsyncDisposable
     [Parameter] public double? MinuteStep { get; set; }
     [Parameter] public double? SecondStep { get; set; }
     [Parameter] public bool? ShowSeconds { get; set; }
+    [Parameter] public string? TimePresentation { get; set; }
+    [Parameter] public JsonElement? ClockAutoAdvance { get; set; }
+    [Parameter] public JsonElement? ClockInnerRing { get; set; }
+    [Parameter] public JsonElement? ShowMilliseconds { get; set; }
+    [Parameter] public JsonElement? MillisecondStep { get; set; }
     [Parameter] public bool? ShowMeridiem { get; set; }
     [Parameter] public JsonElement? MeridiemLabels { get; set; }
     [Parameter] public string? MinTime { get; set; }
@@ -61,6 +66,9 @@ public partial class WarDatePicker : IAsyncDisposable
     [Parameter] public string? CancelLabel { get; set; }
     [Parameter] public string? NumberingSystem { get; set; }
     [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? DstGapPolicy { get; set; }
+    [Parameter] public string? DstOverlapPolicy { get; set; }
+    [Parameter] public JsonElement? ColumnLabels { get; set; }
     [Parameter] public JsonElement? WheelLoop { get; set; }
     [Parameter] public JsonElement? ColumnHeight { get; set; }
     [Parameter] public string? ScrollBehavior { get; set; }
@@ -104,6 +112,7 @@ public partial class WarDatePicker : IAsyncDisposable
         ["minute-step"] = MinuteStep,
         ["second-step"] = SecondStep,
         ["show-seconds"] = ShowSeconds,
+        ["time-presentation"] = TimePresentation,
         ["min-time"] = MinTime,
         ["max-time"] = MaxTime,
         ["disabled-reason"] = DisabledReason,
@@ -127,6 +136,8 @@ public partial class WarDatePicker : IAsyncDisposable
         ["cancel-label"] = CancelLabel,
         ["numbering-system"] = NumberingSystem,
         ["time-zone"] = TimeZone,
+        ["dst-gap-policy"] = DstGapPolicy,
+        ["dst-overlap-policy"] = DstOverlapPolicy,
         ["scroll-behavior"] = ScrollBehavior,
         ["min"] = Min,
         ["max"] = Max,
@@ -169,6 +180,11 @@ public partial class WarDatePicker : IAsyncDisposable
             ["minuteStep"] = MinuteStep,
             ["secondStep"] = SecondStep,
             ["showSeconds"] = ShowSeconds,
+            ["timePresentation"] = TimePresentation,
+            ["clockAutoAdvance"] = ClockAutoAdvance,
+            ["clockInnerRing"] = ClockInnerRing,
+            ["showMilliseconds"] = ShowMilliseconds,
+            ["millisecondStep"] = MillisecondStep,
             ["showMeridiem"] = ShowMeridiem,
             ["meridiemLabels"] = MeridiemLabels,
             ["minTime"] = MinTime,
@@ -200,6 +216,9 @@ public partial class WarDatePicker : IAsyncDisposable
             ["cancelLabel"] = CancelLabel,
             ["numberingSystem"] = NumberingSystem,
             ["timeZone"] = TimeZone,
+            ["dstGapPolicy"] = DstGapPolicy,
+            ["dstOverlapPolicy"] = DstOverlapPolicy,
+            ["columnLabels"] = ColumnLabels,
             ["wheelLoop"] = WheelLoop,
             ["columnHeight"] = ColumnHeight,
             ["scrollBehavior"] = ScrollBehavior,

@@ -1,3 +1,4 @@
+import { getMillis, getPrecision } from './time-millis.js';
 import {
   localeHourCycle,
   parseTypedTime,
@@ -43,7 +44,9 @@ function formatLatinClock(host: WarDatePicker, seconds: number): string {
   const shown = getShownHour(hour, cycle);
   const head = isTwelveHour(cycle) ? String(shown) : formatTwoDigits(shown);
   let text = `${head}:${formatTwoDigits(Math.floor(seconds / 60) % 60)}`;
-  if (host.showSeconds) text += `:${formatTwoDigits(seconds % 60)}`;
+  if (host.showSeconds) text += `:${formatTwoDigits(Math.floor(seconds % 60))}`;
+  if (host.showMilliseconds)
+    text += `.${String(getMillis(seconds)).padStart(3, '0')}`;
   if (!isTwelveHour(cycle)) return text;
   const labels = getPeriodLabels(host);
   return `${text} ${hour >= 12 ? labels.pm : labels.am}`;
@@ -78,9 +81,11 @@ export function parseClock(
 ): number | undefined {
   text = parseDigits(text);
   if (host.parseTime) return getValueSeconds(host.parseTime(text) ?? '');
+  const fraction = /(:\d\d)[.,](\d{1,3})(?!\d)/.exec(text);
+  if (fraction) text = text.replace(fraction[0], fraction[1]!);
   const period = getTypedPeriod(host, text);
   const digits = period ? text.replace(/[^\d:.h]+$/i, '') : text;
-  const seconds = parseTypedTime(digits, host.locale);
+  let seconds = parseTypedTime(digits, host.locale);
   if (seconds === undefined) return undefined;
   const hour = Math.floor(seconds / 3600);
   const before = getValueSeconds(host.value);
@@ -90,6 +95,7 @@ export function parseClock(
     (isTwelveHour(getHourCycle(host)) && hour >= 1 && hour <= 12
       ? kept
       : undefined);
+  if (fraction) seconds += Number(fraction[2]!.padEnd(3, '0')) / 1000;
   if (!used) return seconds;
   if (hour > 12) return undefined;
   return (seconds % 43_200) + (used === 'pm' ? 43_200 : 0);
@@ -101,7 +107,9 @@ export function parseTypedValue(
   text: string,
 ): string | undefined {
   text = parseDigits(text);
-  const iso = /^(\d{4}-\d\d-\d\d)[T ](\d\d:\d\d(?::\d\d)?)/.exec(text.trim());
+  const iso = /^(\d{4}-\d\d-\d\d)[T ](\d\d:\d\d(?::\d\d(?:\.\d{1,3})?)?)/.exec(
+    text.trim(),
+  );
   const split = /^(.*\S)[\s,T]+(\d[\d:.h]*\s*\D{0,5})$/i.exec(text.trim());
   const datetime = host.mode === 'datetime';
   const dayText = iso?.[1] ?? (datetime ? split?.[1] : '');
@@ -109,5 +117,5 @@ export function parseTypedValue(
   const day = datetime ? host.parseDay(dayText ?? '') : '';
   const seconds = parseClock(host, clockText ?? '');
   if (seconds === undefined || (datetime && !day)) return undefined;
-  return formatJoinedValue(day, seconds, host.showSeconds);
+  return formatJoinedValue(day, seconds, getPrecision(host));
 }
