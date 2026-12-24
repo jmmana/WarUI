@@ -192,4 +192,26 @@ for (const bundler of BUNDLERS)
       expect(out).toEqual({ made: 1, answered: 2, same: true, lines: 4 });
       expect(errors).toEqual([]);
     });
+
+    test('DATA-A12-F16 the view menu saves, marks changes and reverts by keyboard', async ({ page }) => {
+      const errors = await mount(
+        page,
+        app,
+        "localStorage.clear(); const menu = document.body.appendChild(document.createElement('div')); view.stateOptions = { savedViews: { menu } }",
+      );
+      await inView(page, "view.setSort({ field: 'name', direction: 'desc' }, 'user')");
+      await page.getByRole('textbox', { name: 'View name' }).fill('Last first');
+      await page.getByRole('button', { name: 'Save current as' }).click();
+      await inView(page, "view.setSort([], 'user')");
+      const trigger = page.getByRole('button', { name: 'Views: Last first (modified)' });
+      await trigger.press('Enter');
+      await expect(page.getByRole('menuitemradio', { name: 'Last first' })).toBeFocused();
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('ArrowDown');
+      await expect(page.getByRole('menuitem', { name: 'Revert' })).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect.poll(() => inView(page, 'return view.getSort()')).toEqual([{ field: 'name', direction: 'desc' }]);
+      await expect(page.getByRole('button', { name: 'Views: Last first', exact: true })).toBeFocused();
+      expect(errors).toEqual([]);
+    });
   });

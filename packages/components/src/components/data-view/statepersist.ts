@@ -9,6 +9,7 @@ import {
   createUnchangedState,
   handleFlushOnLeave,
   handleSaveInOrder,
+  restoreOutcomes,
 } from './statestore.js';
 import {
   createCompatibleState,
@@ -182,7 +183,7 @@ function applyStoredView(host: Host): void {
   if (storage === 'url' || restored.has(host)) return;
   restored.add(host);
   try {
-    void applyEnvelope(host, adapterOf(host)!.load(keyOf(host)) as WarDataViewStateEnvelope | null);
+    restoreOutcomes.set(host, applyEnvelope(host, adapterOf(host)!.load(keyOf(host)) as WarDataViewStateEnvelope | null));
   } catch (error) {
     handleLoadError(host, error);
   }
@@ -237,7 +238,7 @@ export function syncPersist(host: Host, changed: string[]): void {
   }
   if (!restored.has(host)) {
     restored.add(host);
-    void handlePersistedRestore(host);
+    restoreOutcomes.set(host, handlePersistedRestore(host));
     return;
   }
   // The first drawing changes nothing, so it writes nothing.

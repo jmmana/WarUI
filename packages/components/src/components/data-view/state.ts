@@ -6,7 +6,7 @@ import type {
 } from './stateurl.js';
 import type { WarDataViewShareLinkOptions } from './statelink.js';
 import type { WarDataViewBusOptions } from './statebus.js';
-import type { WarDataViewSavedViews } from './statesaved.js';
+import { syncViews, type WarDataViewSavedViews } from './statesaved.js';
 import type { WarDataViewDeepLink } from './stateitems.js';
 import type { WarDataViewClipboardOptions } from './clipboard.js';
 import type { WarDataViewPersistence } from './statepersist.js';
@@ -170,6 +170,7 @@ export function syncState(host: Host): void {
       changed.push(slice);
     }
   }
+  if (host.stateOptions.savedViews) syncViews(host);
   if (host.stateOptions.persistence && first)
     dataViewFeatures.syncPersist?.(host, []);
   if (!first && changed.length) {

@@ -81,6 +81,20 @@ export const DEFAULT_PACK: Readonly<WarDataViewMessages> = {
   'format.parseRange': 'The range is not valid',
   'format.invalidCurrency': '{amount} (no currency)',
   'move.position': 'Moved to position {position} of {total}',
+  'views.title': 'Views',
+  'views.list': 'Saved views',
+  'views.name': 'View name',
+  'views.saveAs': 'Save current as',
+  'views.saveChanges': 'Save changes',
+  'views.revert': 'Revert',
+  'views.modified': '(modified)',
+  'views.defaultName': '{name} (default)',
+  'views.rename': 'Rename to the typed name',
+  'views.setDefault': 'Set or unset as default',
+  'views.delete': 'Delete',
+  'views.confirmDelete': 'Delete the view "{name}"?',
+  'views.nameEmpty': 'Type a name first',
+  'views.nameTaken': 'Another view already has that name',
 };
 
 

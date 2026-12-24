@@ -5,6 +5,9 @@ import { STATE_SLICES, type WarDataViewState, type WarDataViewStateSlice } from 
 
 type Host = any;
 
+/** Whether the persisted state of a view was found and applied; a promise while its store answers. */
+export const restoreOutcomes = new WeakMap<object, boolean | Promise<boolean>>();
+
 const running = new WeakMap<object, Promise<boolean>>();
 const queued = new WeakMap<object, Promise<boolean>>();
 
