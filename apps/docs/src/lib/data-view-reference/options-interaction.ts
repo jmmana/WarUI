@@ -34,6 +34,9 @@ resolvedLocale|Locale in use after inheritance and fallback.
 messages|Texts that replace the built-in ones.
 formatting|Formats for numbers and dates.
 theme|Color theme of the list.
+devMode|False turns the configuration warnings off for this list; see loadDataViewWarnings.
+onWarning|Called with each configuration warning: code, message, details and link.
+suppressWarnings|Warning codes that are not reported.
 allowUnsafeHtml|Lets safeHtml insert markup without cleaning it.
 sanitizer|Function that cleans markup before it is inserted.
 fieldMap|Which fields of an item hold its title, text and image.

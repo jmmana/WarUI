@@ -2,6 +2,10 @@ import { getDataViewHost } from './data-view-host.js';
 import { DataViewSearchEmptyBase } from './data-view-base-search-empty.js';
 import { defineFeatures, loadFeature } from '../../base/features.js';
 import type { WarDataViewSettled } from './testmode.js';
+import type {
+  WarDataViewWarning,
+  WarDataViewWarningCode,
+} from './dev-warnings-types.js';
 import { DATA_VIEW_CORE_STYLES } from './data-view-styles-facets.js';
 import { WarElement } from '../../base/war-element.js';
 import { DATA_VIEW_LAYOUT_STYLES } from './data-view-styles-layouts.js';
@@ -22,6 +26,12 @@ import { DataViewRenderBase } from './data-view-base-render.js';
  */
 export class WarDataView extends DataViewRenderBase {
   static override properties = DATA_VIEW_PROPERTIES;
+
+  declare devMode?: boolean;
+
+  declare onWarning?: (warning: WarDataViewWarning) => void;
+
+  declare suppressWarnings?: WarDataViewWarningCode[];
 
   constructor() {
     super();
