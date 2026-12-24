@@ -1,4 +1,4 @@
-/** Texts of broken links and dependency chains, part of `gantt-chart-parts`. */
+/** Texts of broken links, dependency chains and the link form, part of `gantt-chart-parts`. */
 export const en = {
   ganttChartViolationStartFinish: {
     type: 'plural' as const,
@@ -56,6 +56,15 @@ export const en = {
       other: '# linked tasks highlighted',
     },
   },
+  ganttChartEditLink: 'Link from {from} to {to}',
+  ganttChartEditType: 'Type',
+  ganttChartEditLag: 'Lag',
+  ganttChartEditUnit: 'Unit',
+  ganttChartUnitHour: 'Hours',
+  ganttChartUnitDay: 'Days',
+  ganttChartUnitWeek: 'Weeks',
+  ganttChartBadLag: 'Write the lag as a whole number',
+  ganttChartLinkNotSaved: 'That change is not possible',
 };
 
 export const es: typeof en = {
@@ -115,4 +124,13 @@ export const es: typeof en = {
       other: '# tareas enlazadas resaltadas',
     },
   },
+  ganttChartEditLink: 'Enlace de {from} a {to}',
+  ganttChartEditType: 'Tipo',
+  ganttChartEditLag: 'Desfase',
+  ganttChartEditUnit: 'Unidad',
+  ganttChartUnitHour: 'Horas',
+  ganttChartUnitDay: 'Días',
+  ganttChartUnitWeek: 'Semanas',
+  ganttChartBadLag: 'Escribe el desfase como un número entero',
+  ganttChartLinkNotSaved: 'Ese cambio no es posible',
 };

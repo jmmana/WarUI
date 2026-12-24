@@ -141,6 +141,40 @@ export const linkStyles = css`
     background: var(--war-color-surface);
     pointer-events: none;
   }
+  .link-editor {
+    position: absolute;
+    inset-block-start: 3rem;
+    inset-inline-end: 8px;
+    z-index: 8;
+    display: grid;
+    gap: 8px;
+    padding: 12px;
+    border: 1px solid var(--war-color-border);
+    border-radius: var(--war-radius-sm, 4px);
+    background: var(--war-color-surface);
+    color: var(--war-color-on-surface);
+  }
+  .link-editor.dialog {
+    inset-inline: 0;
+    margin-inline: auto;
+    inline-size: max-content;
+  }
+  .link-editor label {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .link-editor :is(select, input, button) {
+    min-block-size: 32px;
+    font: inherit;
+  }
+  .link-editor p {
+    margin: 0;
+    color: var(--war-color-danger);
+  }
+  .link-editor p:empty {
+    display: none;
+  }
   .link-menu {
     position: absolute;
     z-index: 6;

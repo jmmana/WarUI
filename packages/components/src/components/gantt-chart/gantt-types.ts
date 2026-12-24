@@ -133,6 +133,11 @@ export interface WarGanttChain {
   links: string[];
 }
 
+export interface WarGanttLinkUpdate {
+  old: WarGanttLink;
+  new: WarGanttLink;
+}
+
 export interface WarGanttViolation {
   id: string;
   source: string;

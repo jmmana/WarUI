@@ -54,6 +54,11 @@ export class GanttMethods extends GanttBase {
     return this.#links?.applyLinkFocus(this.self, id) ?? false;
   }
 
+  /** Opens the form of a link's type and lag. False when it cannot be edited. */
+  openLinkEditor(id: string): boolean {
+    return this.#links?.applyLinkEditor(this.self, id) ?? false;
+  }
+
   /** @internal A validation asked for before the links code arrived. */
   isValidationDue?: boolean;
 

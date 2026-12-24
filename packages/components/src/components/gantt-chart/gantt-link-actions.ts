@@ -16,6 +16,11 @@ import { handleLinkEndsReset } from './gantt-link-keys.js';
 import { createSelectionSync } from './gantt-link-selection.js';
 import { createLinkWalk } from './gantt-link-walk.js';
 import { createHighlight } from './gantt-link-highlight.js';
+import {
+  applyLinkEditor,
+  closeLinkEditor,
+  syncLinkEditor,
+} from './gantt-link-editor.js';
 import { syncIssues } from './gantt-link-issues.js';
 import { formatNotation } from './gantt-link-notation.js';
 import {
@@ -160,6 +165,10 @@ function handleKey(host: WarGanttChart, event: KeyboardEvent): void {
   const id = host.selectedLinkId;
   if (!id) return;
   if (event.key === 'Escape') return void setSelectedLink(host, '');
+  if (event.key === 'Enter' && applyLinkEditor(host, id)) {
+    event.preventDefault();
+    return event.stopImmediatePropagation();
+  }
   if (event.key !== 'Delete' && event.key !== 'Backspace') return;
   event.preventDefault();
   void handleRemoval(host, id);
@@ -190,13 +199,20 @@ function handleMenu(host: WarGanttChart, event: MouseEvent): void {
   openLinkMenu(host, event, () => void handleRemoval(host, id));
 }
 
-/** Listens on the chart while there are links. */
-export function createController(host: WarGanttChart): ReactiveController {
+/** The keys, presses and menus the links answer to. */
+function applyListeners(host: WarGanttChart): void {
   const root = host.renderRoot as ShadowRoot;
   const listeners: [string, (event: never) => void][] = [
     ['keydown', (event: KeyboardEvent) => handleKey(host, event)],
     ['pointerdown', (event: PointerEvent) => handlePress(host, event)],
     ['contextmenu', (event: MouseEvent) => handleMenu(host, event)],
+    [
+      'dblclick',
+      (event: MouseEvent) => {
+        const id = getOrigin(event).dataset?.['link'];
+        if (id !== undefined) applyLinkEditor(host, id);
+      },
+    ],
     [
       'focusout',
       (event: FocusEvent) => {
@@ -209,6 +225,11 @@ export function createController(host: WarGanttChart): ReactiveController {
   ];
   for (const [name, handle] of listeners)
     root.addEventListener(name, handle as EventListener);
+}
+
+/** Listens on the chart while there are links. */
+export function createController(host: WarGanttChart): ReactiveController {
+  applyListeners(host);
   const syncExits = createExitSync(host);
   createPredecessorText(host);
   const highlight = createHighlight(host);
@@ -224,6 +245,7 @@ export function createController(host: WarGanttChart): ReactiveController {
       if (!host.linkFrom) handleLinkEndsReset(host);
       syncIssues(host);
       syncViolations(host);
+      syncLinkEditor(host);
       sync();
     },
     hostUpdated: () => {
@@ -232,6 +254,7 @@ export function createController(host: WarGanttChart): ReactiveController {
     },
     hostDisconnected: () => {
       highlight.close();
+      closeLinkEditor(host);
       closeLinkMenu(host);
     },
   };

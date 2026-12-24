@@ -1,7 +1,11 @@
 /** The properties of what links show: violations, hover and chains. */
 import type { PropertyDeclarations } from 'lit';
 import { GanttLinkProperties } from './gantt-link-properties.js';
-import type { WarGanttLink, WarGanttViolation } from './gantt-types.js';
+import type {
+  WarGanttLink,
+  WarGanttLinkUpdate,
+  WarGanttViolation,
+} from './gantt-types.js';
 
 // No defaults in the constructor: unset reads as off, and the first load stays small.
 export class GanttLinkViewProperties extends GanttLinkProperties {
@@ -15,6 +19,9 @@ export class GanttLinkViewProperties extends GanttLinkProperties {
     linkTooltip: { attribute: false },
     highlightChain: { attribute: 'highlight-chain' },
     chainDepth: { type: Number, attribute: 'chain-depth' },
+    linkEditor: { attribute: 'link-editor' },
+    onBeforeLinkUpdate: { attribute: false },
+    onLinkUpdate: { attribute: false },
   };
 
   /** Draws the links that do not hold with a warning sign that says why. */
@@ -40,4 +47,14 @@ export class GanttLinkViewProperties extends GanttLinkProperties {
     'none' | 'upstream' | 'downstream' | 'both' | undefined;
   /** How many links away the chain goes; without it, to the end. */
   declare chainDepth: number | undefined;
+  /**
+   * Where the form of a link's type and lag opens, on a double click or Enter;
+   * `popover` without it, `none` takes it away.
+   */
+  declare linkEditor: 'popover' | 'dialog' | 'none' | undefined;
+  /** Return `false` to keep the link as it was. */
+  declare onBeforeLinkUpdate:
+    ((change: WarGanttLinkUpdate) => boolean | void) | undefined;
+  /** A link got another type, lag or unit. */
+  declare onLinkUpdate: ((change: WarGanttLinkUpdate) => void) | undefined;
 }
