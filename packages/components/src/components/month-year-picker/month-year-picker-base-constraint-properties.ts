@@ -11,6 +11,12 @@ import type {
   WarMonthYearPickerReconcilePolicy,
   WarMonthYearPickerAvailabilityLoader,
   WarMonthYearPickerConstraintSource,
+  WarMonthYearPickerDisabledReason,
+  WarMonthYearPickerErrorText,
+  WarMonthYearPickerReadOnlyActivation,
+  WarMonthYearPickerConstraintsChange,
+  WarMonthYearPickerAvailabilityError,
+  WarMonthYearPickerValidationResult,
 } from './month-year-picker-constraints.js';
 import { MonthYearPickerDisplayPropertiesBase } from './month-year-picker-base-display-properties.js';
 
@@ -38,7 +44,39 @@ export abstract class MonthYearPickerConstraintPropertiesBase extends MonthYearP
     availabilityCache: { type: Boolean, attribute: 'availability-cache' },
     announceAvailability: { type: Boolean, attribute: 'announce-availability' },
     reasonPrecedence: { attribute: false },
+    disabledReason: { attribute: 'disabled-reason' },
+    errorText: { attribute: 'error-text' },
+    inputMode: { attribute: 'inputmode' },
+    loading: { type: Boolean },
+    onReadOnlyActivate: { attribute: false },
+    onValidationError: { attribute: false },
+    onConstraintsChange: { attribute: false },
+    onAvailabilityError: { attribute: false },
   };
+
+  /** Reason shown for a month that is blocked without a reason of its own. */
+  declare disabledReason: WarMonthYearPickerDisabledReason | null;
+
+  /** Replaces the message shown under the input when the typed or set value is not allowed. */
+  declare errorText: WarMonthYearPickerErrorText | null;
+
+  /** The `inputmode` of the text input. */
+  declare inputMode: string;
+
+  /** True while availability is loading; set it yourself while you load your own data. */
+  declare loading: boolean;
+
+  /** Called when a read-only period is activated. */
+  declare onReadOnlyActivate: ((detail: WarMonthYearPickerReadOnlyActivation) => void) | null;
+
+  /** Called with every validation error, as `war-validation-error` is. */
+  declare onValidationError: ((error: WarMonthYearPickerValidationResult) => void) | null;
+
+  /** Called with the months of the shown year that a constraint change blocked or freed. */
+  declare onConstraintsChange: ((change: WarMonthYearPickerConstraintsChange) => void) | null;
+
+  /** Called when `loadAvailability` fails. */
+  declare onAvailabilityError: ((error: WarMonthYearPickerAvailabilityError) => void) | null;
 
   declare deriveYearDisabled: boolean;
 
@@ -102,5 +140,12 @@ export abstract class MonthYearPickerConstraintPropertiesBase extends MonthYearP
     this.availabilityCache = true;
     this.announceAvailability = false;
     this.reasonPrecedence = null;
+    this.disabledReason = null;
+    this.errorText = null;
+    this.loading = false;
+    this.onReadOnlyActivate = null;
+    this.onValidationError = null;
+    this.onConstraintsChange = null;
+    this.onAvailabilityError = null;
   }
 }

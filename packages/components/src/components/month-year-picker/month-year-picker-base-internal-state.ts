@@ -1,3 +1,4 @@
+import type { WarMonthYearPickerTemplateResult } from './month-year-picker-model.js';
 import type {
   WarMonthYearPickerConstraintCode,
   CompiledBlackouts,
@@ -20,7 +21,6 @@ import { MonthYearPickerConstraintPropertiesBase } from './month-year-picker-bas
 export abstract class MonthYearPickerInternalStateBase extends MonthYearPickerConstraintPropertiesBase {
   static override properties = {
     ...MonthYearPickerConstraintPropertiesBase.properties,
-    _availabilityLoading: { state: true },
     _availabilityError: { state: true },
     _activeReasonText: { state: true },
     _activeReasonId: { state: true },
@@ -56,11 +56,9 @@ export abstract class MonthYearPickerInternalStateBase extends MonthYearPickerCo
     _lastSlideDir: { state: true },
   };
 
-  declare _availabilityLoading: boolean;
-
   declare _availabilityError: string | null;
 
-  declare _activeReasonText: string;
+  declare _activeReasonText: string | WarMonthYearPickerTemplateResult;
 
   declare _activeReasonId: string;
 
@@ -212,9 +210,10 @@ export abstract class MonthYearPickerInternalStateBase extends MonthYearPickerCo
 
   protected _prevDisabledSnapshot = new Set<string>();
 
+  protected _snapshotYear: number | null = null;
+
   constructor() {
     super();
-    this._availabilityLoading = false;
     this._availabilityError = null;
     this._activeReasonText = '';
     this._activeReasonId = '';

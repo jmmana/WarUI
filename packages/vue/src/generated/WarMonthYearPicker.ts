@@ -3,6 +3,7 @@ import type {
   WarMonthYearPickerActivePeriod,
   WarMonthYearPickerAnimation,
   WarMonthYearPickerAnnouncementFormatter,
+  WarMonthYearPickerAvailabilityError,
   WarMonthYearPickerAvailabilityLoader,
   WarMonthYearPickerBlackoutEntry,
   WarMonthYearPickerBlackoutRule,
@@ -13,11 +14,14 @@ import type {
   WarMonthYearPickerColumnsByView,
   WarMonthYearPickerCommitMode,
   WarMonthYearPickerConstraintSource,
+  WarMonthYearPickerConstraintsChange,
   WarMonthYearPickerDateDisabledFn,
   WarMonthYearPickerDependencyPolicy,
   WarMonthYearPickerDisabledFocusMode,
   WarMonthYearPickerDisabledInRange,
+  WarMonthYearPickerDisabledReason,
   WarMonthYearPickerDisplayMode,
+  WarMonthYearPickerErrorText,
   WarMonthYearPickerFiscalGranularity,
   WarMonthYearPickerFiscalYearLabelFormatter,
   WarMonthYearPickerFiscalYearNaming,
@@ -61,6 +65,7 @@ import type {
   WarMonthYearPickerRangePoint,
   WarMonthYearPickerRangePreset,
   WarMonthYearPickerRangeValue,
+  WarMonthYearPickerReadOnlyActivation,
   WarMonthYearPickerReconcilePolicy,
   WarMonthYearPickerRenderReasonFn,
   WarMonthYearPickerReopenBehavior,
@@ -71,6 +76,7 @@ import type {
   WarMonthYearPickerSpanLengthFormatter,
   WarMonthYearPickerStorageAdapter,
   WarMonthYearPickerTodayButtonMode,
+  WarMonthYearPickerValidationResult,
   WarMonthYearPickerValueFormat,
   WarMonthYearPickerValueInput,
   WarMonthYearPickerValueOrder,
@@ -93,6 +99,18 @@ import {
 
 type NativeElement = HTMLElement & {
   viewYear?: number;
+  disabledReason?: WarMonthYearPickerDisabledReason | null;
+  errorText?: WarMonthYearPickerErrorText | null;
+  inputMode?: string;
+  loading?: boolean;
+  onReadOnlyActivate?:
+    ((detail: WarMonthYearPickerReadOnlyActivation) => void) | null;
+  onValidationError?:
+    ((error: WarMonthYearPickerValidationResult) => void) | null;
+  onConstraintsChange?:
+    ((change: WarMonthYearPickerConstraintsChange) => void) | null;
+  onAvailabilityError?:
+    ((error: WarMonthYearPickerAvailabilityError) => void) | null;
   deriveYearDisabled?: boolean;
   blackoutPeriods?: WarMonthYearPickerBlackoutEntry[] | null;
   blackoutRules?: WarMonthYearPickerBlackoutRule[] | null;
@@ -333,7 +351,6 @@ type NativeElement = HTMLElement & {
   nonce?: string;
   adapter?: ((source: never) => unknown) | null;
   persistKey?: string;
-  loading?: boolean;
   error?: string;
   emptyContent?: string;
   loadFeature?: (() => Promise<(host: Element) => string>) | null;
@@ -347,6 +364,34 @@ export const WarMonthYearPicker = defineComponent({
   inheritAttrs: false,
   props: {
     viewYear: Number,
+    disabledReason: {
+      type: null as unknown as PropType<WarMonthYearPickerDisabledReason | null>,
+    },
+    errorText: {
+      type: null as unknown as PropType<WarMonthYearPickerErrorText | null>,
+    },
+    inputMode: String,
+    loading: { type: Boolean, default: undefined },
+    onReadOnlyActivate: {
+      type: null as unknown as PropType<
+        ((detail: WarMonthYearPickerReadOnlyActivation) => void) | null
+      >,
+    },
+    onValidationError: {
+      type: null as unknown as PropType<
+        ((error: WarMonthYearPickerValidationResult) => void) | null
+      >,
+    },
+    onConstraintsChange: {
+      type: null as unknown as PropType<
+        ((change: WarMonthYearPickerConstraintsChange) => void) | null
+      >,
+    },
+    onAvailabilityError: {
+      type: null as unknown as PropType<
+        ((error: WarMonthYearPickerAvailabilityError) => void) | null
+      >,
+    },
     deriveYearDisabled: { type: Boolean, default: undefined },
     blackoutPeriods: {
       type: null as unknown as PropType<
@@ -855,7 +900,6 @@ export const WarMonthYearPicker = defineComponent({
       type: null as unknown as PropType<((source: never) => unknown) | null>,
     },
     persistKey: String,
-    loading: { type: Boolean, default: undefined },
     error: String,
     emptyContent: String,
     loadFeature: {
@@ -949,6 +993,14 @@ export const WarMonthYearPicker = defineComponent({
         const node = control.value;
         if (!node) return;
         syncProp(node, 'viewYear', props.viewYear);
+        syncProp(node, 'disabledReason', props.disabledReason);
+        syncProp(node, 'errorText', props.errorText);
+        syncProp(node, 'inputMode', props.inputMode);
+        syncProp(node, 'loading', props.loading);
+        syncProp(node, 'onReadOnlyActivate', props.onReadOnlyActivate);
+        syncProp(node, 'onValidationError', props.onValidationError);
+        syncProp(node, 'onConstraintsChange', props.onConstraintsChange);
+        syncProp(node, 'onAvailabilityError', props.onAvailabilityError);
         syncProp(node, 'deriveYearDisabled', props.deriveYearDisabled);
         syncProp(node, 'blackoutPeriods', props.blackoutPeriods);
         syncProp(node, 'blackoutRules', props.blackoutRules);
@@ -1193,7 +1245,6 @@ export const WarMonthYearPicker = defineComponent({
         syncProp(node, 'nonce', props.nonce);
         syncProp(node, 'adapter', props.adapter);
         syncProp(node, 'persistKey', props.persistKey);
-        syncProp(node, 'loading', props.loading);
         syncProp(node, 'error', props.error);
         syncProp(node, 'emptyContent', props.emptyContent);
         syncProp(node, 'loadFeature', props.loadFeature);

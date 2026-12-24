@@ -81,6 +81,8 @@ export interface WarMonthYearPickerMultiValidity {
   valueMissing: boolean;
   rangeUnderflow: boolean;
   rangeOverflow: boolean;
+  /** In single mode: the value is blocked by something other than the limits. */
+  customError?: boolean;
 }
 
 

@@ -1,13 +1,14 @@
 import type { MonthYearPickerHost } from './month-year-picker-host.js';
 import {
   type WarMonthYearPickerValidationResult,
-  mypFormatAvailabilitySummary,
 } from './month-year-picker-constraints.js';
 import {
   type WarMonthYearPickerMultiValidity,
   computeMultiValidity,
 } from './month-year-picker-multi.js';
 import { _scheduleNavAnnouncement } from './month-year-picker-nav-announce.js';
+import { emitValidationError, formatErrorMessage } from './month-year-picker-notify.js';
+import { formatSummary } from './month-year-picker-reasons.js';
 
 /** Executes _isYearDerivedDisabled for WarMonthYearPicker. */
 export function _isYearDerivedDisabled(
@@ -63,8 +64,8 @@ export function emitValidity(host: MonthYearPickerHost): boolean {
     host._validationReason = res.reason;
     host._inputInvalid = true;
     host._invalidMessage = res.reason ?? 'Invalid value';
-    host._emit('war-validation-error', res);
-    _scheduleNavAnnouncement(host, host._invalidMessage);
+    emitValidationError(host, res);
+    _scheduleNavAnnouncement(host, formatErrorMessage(host));
     host.shadowRoot?.querySelector<HTMLInputElement>('.myp-input')?.focus();
     return false;
   }
@@ -85,21 +86,20 @@ export async function loadYearAvailability(
   year: number,
 ): Promise<void> {
   if (!host.loadAvailability) return;
+  // A request still running is for a year no longer shown.
+  host._availabilityAbort?.abort();
   if (host.availabilityCache && host._availabilityData.has(year)) {
-    host._availabilityLoading = false;
+    host.loading = false;
     host._availabilityError = null;
     return;
   }
 
-  if (host._availabilityAbort) {
-    host._availabilityAbort.abort();
-  }
   const ctrl = new AbortController();
   host._availabilityAbort = ctrl;
   const seq = ++host._availabilitySeq;
-  host._availabilityLoading = true;
+  host.loading = true;
   host._availabilityError = null;
-  _scheduleNavAnnouncement(host, 'Loading availability');
+  _scheduleNavAnnouncement(host, host.localeText?.loadingAvailability ?? 'Loading availability');
 
   try {
     const result = await host.loadAvailability(year, ctrl.signal);
@@ -119,11 +119,13 @@ export async function loadYearAvailability(
     ) {
       return;
     }
-    host._availabilityLoading = false;
+    host.loading = false;
     const msg =
       err instanceof Error ? err.message : 'Failed to load availability';
     host._availabilityError = msg;
     host._emit('war-availability-error', { year, error: err, message: msg });
+    host.onAvailabilityError?.({ year, error: err, message: msg });
+    _scheduleNavAnnouncement(host, msg);
   }
 }
 /** Computes map for _triggerAvailabilityLoad. */
@@ -132,22 +134,24 @@ function computeMap(result: number[] | Record<number, string | boolean>, host: M
   if (Array.isArray(result)) {
     for (const m of result) {
       if (Number.isInteger(m) && m >= 1 && m <= 12) {
-        map.set(m, 'Unavailable');
+        map.set(m, '');
       }
     }
   } else if (result && typeof result === 'object') {
     for (const [k, v] of Object.entries(result)) {
       const m = Number(k);
       if (Number.isInteger(m) && m >= 1 && m <= 12 && v) {
-        map.set(m, typeof v === 'string' ? v : 'Unavailable');
+        map.set(m, typeof v === 'string' ? v : '');
       }
     }
   }
   host._availabilityData.set(year, map);
-  host._availabilityLoading = false;
+  host.loading = false;
   host._availabilityError = null;
-  _scheduleNavAnnouncement(host, 'Availability loaded');
+  _scheduleNavAnnouncement(host, host.localeText?.availabilityLoaded ?? 'Availability loaded');
 }
+
+const SUMMARY_DELAY_MS = 300;
 
 /** Executes _scheduleAvailabilitySummary for WarMonthYearPicker. */
 export function syncAvailabilitySummary(
@@ -164,14 +168,10 @@ export function syncAvailabilitySummary(
       const st = host.getPeriodState({ year, month: m });
       if (!st.disabled && !st.readOnly) available++;
     }
-    const summary = mypFormatAvailabilitySummary(
-      year,
-      available,
-      12,
-      host.localeText,
-    );
+    const summary = formatSummary(host, year, available, 12);
     _scheduleNavAnnouncement(host, summary);
-  }, 0);
+    // Waits out quick paging, so only the year stopped on is read.
+  }, SUMMARY_DELAY_MS);
 }
 /** Computes validity for WarMonthYearPicker. */
 export function validity(
@@ -193,4 +193,25 @@ export function validity(
     host.minSelections,
     host.maxSelections,
   );
+}
+
+/** In single mode, adds the flags of a value that the limits or other constraints block. */
+export function getBlockedValidity(
+  host: MonthYearPickerHost,
+  counts: WarMonthYearPickerMultiValidity,
+): WarMonthYearPickerMultiValidity {
+  if (host.selectionMode !== 'single') return counts;
+  const value = host._activeValue();
+  if (value?.year === undefined || value.month === undefined) return counts;
+  const { code } = host.validate();
+  if (!code) return counts;
+  const isUnder = code === 'beforeMin' || code === 'past';
+  const isOver = code === 'afterMax' || code === 'future';
+  return {
+    ...counts,
+    valid: false,
+    rangeUnderflow: isUnder,
+    rangeOverflow: isOver,
+    customError: !isUnder && !isOver,
+  };
 }

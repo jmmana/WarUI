@@ -39,15 +39,17 @@ export function _handleCellClick(
   index: number,
 ): void {
   host._focusedIndex = index;
-  if (host._availabilityLoading || host._availabilityError) return;
+  if (host.loading || host._availabilityError) return;
   if (cell.disabled) return;
   if (cell.readOnly) {
-    host._emit('war-readonly-activate', {
+    const detail = {
       year: cell.value.year ?? host.viewYear,
       month: cell.value.month,
       key: cell.value.key,
-      reason: cell.reasonText ?? 'Read-only period',
-    });
+      reason: cell.reasonText ?? host.localeText?.readOnly ?? 'Read-only period',
+    };
+    host._emit('war-readonly-activate', detail);
+    host.onReadOnlyActivate?.(detail);
     return;
   }
 

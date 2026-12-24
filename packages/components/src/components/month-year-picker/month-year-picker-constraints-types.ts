@@ -141,6 +141,47 @@ export interface WarMonthYearPickerLocaleText {
   readOnly?: string;
   noMonthsAvailable?: string;
   availabilitySummary?: string;
+  /** Summary text per plural category of the available count, with the same placeholders. */
+  availabilitySummaryForms?: Partial<Record<Intl.LDMLPluralRule, string>>;
+  invalidConfig?: string;
+  /** Has a `{year}` placeholder. */
+  yearDisabled?: string;
+  unavailable?: string;
+  /** Has `{label}` and `{period}` placeholders. */
+  beforeLinked?: string;
+  /** Has `{label}` and `{period}` placeholders. */
+  afterLinked?: string;
+  loadingAvailability?: string;
+  availabilityLoaded?: string;
+  retry?: string;
+  /** Has a `{period}` placeholder. */
+  selectedUnavailable?: string;
+}
+
+export type WarMonthYearPickerDisabledReason =
+  | string
+  | ((period: { year: number; month: number }) => string | null | undefined);
+
+export type WarMonthYearPickerErrorText =
+  | string
+  | ((error: { code: WarMonthYearPickerValidationResult['code']; reason: string }) => string);
+
+export interface WarMonthYearPickerReadOnlyActivation {
+  year: number;
+  month?: number;
+  key: string;
+  reason: string;
+}
+
+export interface WarMonthYearPickerConstraintsChange {
+  added: string[];
+  removed: string[];
+}
+
+export interface WarMonthYearPickerAvailabilityError {
+  year: number;
+  error: unknown;
+  message: string;
 }
 
 

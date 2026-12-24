@@ -11,23 +11,25 @@ import { _scheduleNavAnnouncement } from './month-year-picker-nav-announce.js';
 import { _effectiveMinMaxYm, resolveYearCallback } from './month-year-picker-linked-bounds.js';
 import { _isYearDerivedDisabled } from './month-year-picker-validity.js';
 import { applyPeriodSelection } from './month-year-picker-view-stepping.js';
+import { emitValidationError } from './month-year-picker-notify.js';
+import { formatLocaleMonth } from './month-year-picker-views.js';
 
 /** Executes _reconcileConstraints for WarMonthYearPicker. */
 export function syncConstraints(
   host: MonthYearPickerHost,
   fromDependency: boolean,
   fromContext: boolean,
-): void {
+): boolean {
   // Compute affected periods diff in current year
   const val = computeCurrentDisabled(host, fromContext);
-  if (!val || val.year === undefined || val.month === undefined) return;
+  if (!val || val.year === undefined || val.month === undefined) return false;
   const check = host.validate();
   if (check.valid) {
     host._validationCode = null;
     host._validationReason = null;
     host._inputInvalid = false;
     host._invalidMessage = '';
-    return;
+    return false;
   }
 
   if (fromDependency) {
@@ -37,7 +39,7 @@ export function syncConstraints(
       _scheduleNavAnnouncement(host, 
         'Selected period cleared due to dependency change',
       );
-      return;
+      return true;
     }
     if (host.dependencyPolicy === 'shift') {
       const { minYm, maxYm } = _effectiveMinMaxYm(host);
@@ -47,7 +49,7 @@ export function syncConstraints(
         if (shifted) {
           applyPeriodSelection(host, shifted, false);
           _scheduleNavAnnouncement(host, `Adjusted to ${shifted.key}`);
-          return;
+          return true;
         }
       }
     }
@@ -56,10 +58,11 @@ export function syncConstraints(
     _scheduleNavAnnouncement(host, 
       'Availability changed; selected period was cleared',
     );
-    return;
+    return true;
   }
 
   applyValidationCode(host, check, val);
+  return true;
 }
 /** Computes shifted for _reconcileConstraints. */
 function computeShifted(target: { year: number; month: number; }, host: MonthYearPickerHost) {
@@ -86,34 +89,47 @@ function applyValidationCode(host: MonthYearPickerHost, check: WarMonthYearPicke
   host._validationReason = check.reason;
   host._inputInvalid = true;
   host._invalidMessage = check.reason ?? 'Selected period is unavailable';
-  host._emit('war-validation-error', check);
-  if (host.open) {
-    _scheduleNavAnnouncement(host, 
-      `Availability changed; selected period ${val.key} is now unavailable`
-    );
+  emitValidationError(host, check);
+  if (host.open || host.inline) {
+    const period =
+      val.mode === 'month-year' && val.year !== undefined && val.month !== undefined
+        ? `${formatLocaleMonth(val.year, val.month, host.locale, 'long')} ${val.year}`
+        : val.key;
+    const template =
+      host.localeText?.selectedUnavailable ??
+      'Availability changed; selected period {period} is now unavailable';
+    _scheduleNavAnnouncement(host, template.replace('{period}', period));
   }
+}
+
+/** Reads which months of the shown year are disabled or read-only. */
+function createBlockedSet(host: MonthYearPickerHost): Set<string> {
+  const blocked = new Set<string>();
+  for (let month = 1; month <= 12; month++) {
+    const state = host.getPeriodState({ year: host.viewYear, month });
+    if (state.disabled || state.readOnly) {
+      blocked.add(mypFormatYearMonth(host.viewYear, month));
+    }
+  }
+  return blocked;
+}
+
+/** Remembers the blocked months, so that the next constraint change reports only its own. */
+export function syncBlockedSnapshot(host: MonthYearPickerHost): void {
+  host._prevDisabledSnapshot = createBlockedSet(host);
+  host._snapshotYear = host.viewYear;
 }
 
 /** Computes current disabled for _reconcileConstraints. */
 function computeCurrentDisabled(host: MonthYearPickerHost, fromContext: boolean) {
-  const currentDisabled = new Set<string>();
-  for (let m = 1; m <= 12; m++) {
-    const st = host.getPeriodState({ year: host.viewYear, month: m });
-    if (st.disabled || st.readOnly) {
-      currentDisabled.add(mypFormatYearMonth(host.viewYear, m));
-    }
-  }
-  const added: string[] = [];
-  const removed: string[] = [];
-  for (const k of currentDisabled) {
-    if (!host._prevDisabledSnapshot.has(k)) added.push(k);
-  }
-  for (const k of host._prevDisabledSnapshot) {
-    if (!currentDisabled.has(k)) removed.push(k);
-  }
-  host._prevDisabledSnapshot = currentDisabled;
+  const before = host._snapshotYear === host.viewYear ? host._prevDisabledSnapshot : null;
+  syncBlockedSnapshot(host);
+  const now = host._prevDisabledSnapshot;
+  const added = [...now].filter((key) => !before?.has(key));
+  const removed = [...(before ?? [])].filter((key) => !now.has(key));
   if (added.length > 0 || removed.length > 0) {
     host._emit('war-constraints-change', { added, removed });
+    host.onConstraintsChange?.({ added, removed });
   }
 
   if (fromContext && host.open) {

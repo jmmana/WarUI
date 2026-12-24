@@ -56,7 +56,8 @@ export abstract class MonthYearPickerMultiPropertiesBase extends MonthYearPicker
     showCounter: { type: Boolean, attribute: 'show-counter' },
     counterTemplate: { attribute: 'counter-template' },
     commitMode: { attribute: 'commit-mode' },
-    name: {},
+    // Reflected for forms, which read the attribute; an empty name adds none.
+    name: { reflect: true, converter: { toAttribute: (value: string) => value || null } },
     beforeToggle: { attribute: false },
     multiPresets: { attribute: false },
   };

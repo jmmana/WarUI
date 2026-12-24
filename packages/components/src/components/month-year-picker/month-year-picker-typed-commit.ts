@@ -12,6 +12,14 @@ import { _isDisabledPeriod } from './month-year-picker-constraint-reconcile.js';
 import { _getAllowedModes } from './month-year-picker-mode-storage.js';
 import { _applyModeTransition, applyPeriodSelection } from './month-year-picker-view-stepping.js';
 import { _markInvalidInput } from './month-year-picker-typed-input.js';
+import { emitValidationError, formatErrorMessage } from './month-year-picker-notify.js';
+import { formatEnglishMonthText } from './month-year-picker-month-names.js';
+
+/** Marks the typed text invalid and, with the grid shown, reads the message once. */
+function handleInvalidText(host: MonthYearPickerHost, raw: string, reason: string): void {
+  _markInvalidInput(host, raw, reason);
+  if (host.open || host.inline) _scheduleNavAnnouncement(host, formatErrorMessage(host));
+}
 
 /** Clamps a bound violation to the nearest allowed period; returns true when handled. */
 function applyBoundViolation(host: MonthYearPickerHost, raw: string, code: string): boolean {
@@ -34,12 +42,12 @@ function applyBoundViolation(host: MonthYearPickerHost, raw: string, code: strin
   host._validationCode = boundState.winningCode ?? 'blackout';
   host._validationReason =
     boundState.winningReason ?? 'Clamped period is unavailable';
-  host._emit('war-validation-error', {
+  emitValidationError(host, {
     valid: false,
     code: host._validationCode,
     reason: host._validationReason,
   });
-  _markInvalidInput(host, raw, host._validationReason);
+  handleInvalidText(host, raw, host._validationReason);
   return true;
 }
 
@@ -64,7 +72,7 @@ function handleBlockedPeriod(host: MonthYearPickerHost, raw: string, year: numbe
 
   if (host.outOfRangeBehavior === 'reject') {
     _syncInputTextFromValue(host);
-    host._emit('war-validation-error', { valid: false, code, reason });
+    emitValidationError(host, { valid: false, code, reason });
     _scheduleNavAnnouncement(host, reason);
     return true;
   }
@@ -72,9 +80,8 @@ function handleBlockedPeriod(host: MonthYearPickerHost, raw: string, year: numbe
   // 'keepInvalid' (default)
   host._validationCode = code;
   host._validationReason = reason;
-  host._emit('war-validation-error', { valid: false, code, reason });
-  _markInvalidInput(host, raw, reason);
-  _scheduleNavAnnouncement(host, reason);
+  emitValidationError(host, { valid: false, code, reason });
+  handleInvalidText(host, raw, reason);
   return true;
 }
 
@@ -87,14 +94,14 @@ function applyTypedModeSwitch(
   parsedMode: WarMonthYearPickerMode,
 ): boolean {
   if (!host.autoSwitchModeOnInput || !detectedMode) {
-    _markInvalidInput(host, 
+    handleInvalidText(host, 
       raw,
       `Input matches mode "${parsedMode}", expected "${host._internalMode}"`,
     );
     return false;
   }
   if (!allowed.includes(detectedMode)) {
-    _markInvalidInput(host, 
+    handleInvalidText(host, 
       raw,
       `Detected mode "${detectedMode}" is not allowed`,
     );
@@ -102,7 +109,7 @@ function applyTypedModeSwitch(
   }
   const switched = _applyModeTransition(host, detectedMode, 'input');
   if (!switched) {
-    _markInvalidInput(host, raw, 'Mode change was vetoed');
+    handleInvalidText(host, raw, 'Mode change was vetoed');
     return false;
   }
   return true;
@@ -117,12 +124,17 @@ export function applyTypedInput(host: MonthYearPickerHost): void {
     }
     return;
   }
+  host._validationCode = null;
+  if (host.loading) {
+    handleInvalidText(host, raw, host.localeText?.loadingAvailability ?? 'Loading availability');
+    return;
+  }
 
   const { parsed: typedParsed, context, allowed }: { parsed: WarMonthYearPickerValue | null; context: { mode: WarMonthYearPickerMode; allowedModes: WarMonthYearPickerMode[]; viewYear: number; fiscalYearStartMonth: number; fiscalGranularity: import("./month-year-picker-model-fiscal.js").WarMonthYearPickerFiscalGranularity; fiscalYearNaming: import("./month-year-picker-model-fiscal.js").WarMonthYearPickerFiscalYearNaming; rangeEndInclusive: boolean; twoDigitYearPivot: number; }; allowed: WarMonthYearPickerMode[]; } = computeAllowedOfCommitTypedInputEarly(host);
   const { detectedMode, parsed } = computeDetectedMode(host, typedParsed, raw, context);
 
   if (!parsed) {
-    _markInvalidInput(host, raw, 'Unrecognized period format');
+    handleInvalidText(host, raw, 'Unrecognized period format');
     return;
   }
 
@@ -135,7 +147,7 @@ export function applyTypedInput(host: MonthYearPickerHost): void {
   }
 
   if (_isDisabledPeriod(host, parsed)) {
-    _markInvalidInput(host, raw, 'Selected period is disabled');
+    handleInvalidText(host, raw, 'Selected period is disabled');
     return;
   }
 
@@ -165,7 +177,7 @@ function computeDetectedMode(host: MonthYearPickerHost, parsed: WarMonthYearPick
     parsed = host.parseInput(raw, context);
     detectedMode = parsed?.mode;
   } else {
-    const result = parseTypedInput(raw, context, host.autoSwitchModeOnInput);
+    const result = parseTypedInput(formatEnglishMonthText(raw, host.locale), context, host.autoSwitchModeOnInput);
     parsed = result.value;
     detectedMode = result.detectedMode;
   }

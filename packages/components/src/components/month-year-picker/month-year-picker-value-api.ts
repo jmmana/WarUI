@@ -149,13 +149,13 @@ function handleReopenBehavior(host: MonthYearPickerHost, val: WarMonthYearPicker
   );
 }
 
-/** Executes hide for WarMonthYearPicker. */
-export function hide(host: MonthYearPickerHost, reason = 'api'): void {
+/** Closes the popup, keeping or discarding its draft as the close reason asks. */
+export function closePicker(host: MonthYearPickerHost, reason = 'api'): void {
   if (!host.open) return;
   if (host._availabilityAbort) {
     host._availabilityAbort.abort();
     host._availabilityAbort = null;
-    host._availabilityLoading = false;
+    host.loading = false;
   }
   host._lastClosedView = host._internalView;
   host._lastClosedYear = host.viewYear;

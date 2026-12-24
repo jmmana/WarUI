@@ -1,6 +1,5 @@
 import type { MonthYearPickerHost } from './month-year-picker-host.js';
 import type { WarMonthYearPickerTemplateResult } from './month-year-picker-model.js';
-import { mypFormatAvailabilitySummary } from './month-year-picker-constraints.js';
 import { html, nothing } from 'lit';
 import type { WarMonthYearPickerViewCellContext } from './month-year-picker-views.js';
 import type { GridCellItem } from './month-year-picker-types.js';
@@ -9,6 +8,7 @@ import { _handleCellClick } from './month-year-picker-cell-pick.js';
 import { handleGridKeyDown } from './month-year-picker-grid-keys.js';
 import { _renderTodayFooter } from './month-year-picker-render-chrome.js';
 import { _renderYearList, _renderMultiPanels } from './month-year-picker-render-panels.js';
+import { formatCellReason, formatSummary, syncReasonDismiss } from './month-year-picker-reasons.js';
 
 /** Executes _renderGrid for WarMonthYearPicker. */
 export function _renderGrid(
@@ -40,7 +40,7 @@ function computeValuesForRenderGrid(host: MonthYearPickerHost) {
       class="myp-grid"
       part="grid"
       role="grid"
-      aria-busy=${host._availabilityLoading ? 'true' : nothing}
+      aria-busy=${host.loading ? 'true' : nothing}
       aria-describedby=${summaryText ? 'myp-avail-summary' : nothing}
       data-cols=${String(cols)}
       data-mode=${host._internalMode}
@@ -67,7 +67,7 @@ function applyRenderGridOfRenderGridLate(host: MonthYearPickerHost) {
   return host.showDisabledReason && host._activeReasonText
     ? html`
             <div
-              id=${host._activeReasonId || 'myp-reason-tooltip'}
+              id=${host._activeReasonId}
               class="myp-reason-tooltip"
               role="tooltip"
             >
@@ -83,12 +83,7 @@ function computeCells(host: MonthYearPickerHost) {
   const cols = host._gridColumns();
   const availCount = cells.filter((c) => !c.disabled && !c.readOnly).length;
   const summaryText = host.announceAvailability
-    ? mypFormatAvailabilitySummary(
-      host.viewYear,
-      availCount,
-      cells.length,
-      host.localeText
-    )
+    ? formatSummary(host, host.viewYear, availCount, cells.length)
     : '';
   return { summaryText, cols, cells };
 }
@@ -97,7 +92,7 @@ function computeCells(host: MonthYearPickerHost) {
 function applyRenderGridOfRenderGridEarly(host: MonthYearPickerHost) {
   return host._availabilityError
     ? html`
-            <div class="myp-availability-error" role="alert">
+            <div class="myp-availability-error">
               <span>${host._availabilityError}</span>
               <button
                 type="button"
@@ -107,7 +102,7 @@ function applyRenderGridOfRenderGridEarly(host: MonthYearPickerHost) {
         void host.retryAvailability();
       } }
               >
-                Retry
+                ${host.localeText?.retry ?? 'Retry'}
               </button>
             </div>
           `
@@ -117,7 +112,7 @@ function applyRenderGridOfRenderGridEarly(host: MonthYearPickerHost) {
 /** Applies render grid for render grid for _renderGrid. */
 function applyRenderGridForRenderGrid(cells: GridCellItem[], host: MonthYearPickerHost) {
   return cells.map((cell, index) => {
-    const { className, reasonId, setReason, ctx }: { className: string; reasonId: string; setReason: () => void; ctx: WarMonthYearPickerViewCellContext; } = computeCtx(host, cell);
+    const { className, reasonId, reason, setReason, ctx } = computeCtx(host, cell);
     return html`
           <button
             type="button"
@@ -142,6 +137,9 @@ function applyRenderGridForRenderGrid(cells: GridCellItem[], host: MonthYearPick
           >
             ${applyRenderGrid(host, ctx, cell)}
           </button>
+          ${reasonId && reasonId !== host._activeReasonId
+      ? html`<span id=${reasonId} hidden>${reason}</span>`
+      : nothing}
         `;
   });
 }
@@ -191,17 +189,12 @@ function computeCtx(host: MonthYearPickerHost, cell: GridCellItem) {
   };
   const extraClass = host.cellClass ? host.cellClass(ctx) : '';
   const className = extraClass ? `myp-cell ${extraClass}` : 'myp-cell';
-  const reasonId = host.showDisabledReason && cell.reasonText
-    ? `myp-reason-${cell.value.key}`
-    : '';
+  const reason = host.showDisabledReason && cell.reasonText ? formatCellReason(host, cell) : '';
+  const reasonId = reason ? `myp-reason-${cell.value.key}` : '';
   const setReason = (): void => {
-    if (host.showDisabledReason && cell.reasonText) {
-      host._activeReasonText = cell.reasonText;
-      host._activeReasonId = reasonId;
-    } else {
-      host._activeReasonText = '';
-      host._activeReasonId = '';
-    }
+    host._activeReasonText = reason;
+    host._activeReasonId = reasonId;
+    syncReasonDismiss(host);
   };
-  return { className, reasonId, setReason, ctx };
+  return { className, reasonId, reason, setReason, ctx };
 }

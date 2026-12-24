@@ -45,4 +45,6 @@ export interface MonthYearPickerHostState {
   _availabilitySeq: number;
   _availabilityTimer: number | null;
   _prevDisabledSnapshot: Set<string>;
+  _snapshotYear: number | null;
+  _internals: ElementInternals | undefined;
 }

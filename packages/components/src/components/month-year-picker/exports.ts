@@ -189,4 +189,9 @@ export {
   type WarMonthYearPickerLocaleText,
   type WarMonthYearPickerAvailabilityLoader,
   type WarMonthYearPickerLinkedField,
+  type WarMonthYearPickerDisabledReason,
+  type WarMonthYearPickerErrorText,
+  type WarMonthYearPickerReadOnlyActivation,
+  type WarMonthYearPickerConstraintsChange,
+  type WarMonthYearPickerAvailabilityError,
 } from './month-year-picker-constraints.js';
