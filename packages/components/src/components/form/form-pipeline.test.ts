@@ -13,10 +13,17 @@ const markup = `<form>
 <button type="submit">Send</button></form>`;
 
 const required = { rules: { required: true } };
-const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+/** Submits on fake timers, using less time than any limit set here. */
+const emitTimedSubmit = async () => {
+  document.querySelector('form')!.requestSubmit();
+  await vi.advanceTimersByTimeAsync(5);
+};
 
 describe('war-form submit pipeline', () => {
-  afterEach(() => (document.body.innerHTML = ''));
+  afterEach(() => {
+    vi.useRealTimers();
+    document.body.innerHTML = '';
+  });
 
   it('calls onSubmit once for a valid form and ignores repeats', async () => {
     let finish = () => {};
@@ -96,32 +103,35 @@ describe('war-form submit pipeline', () => {
       },
       markup,
     );
-    await emitSubmit();
+    // The limit runs on fake time: a slow machine cannot use it up early.
+    vi.useFakeTimers();
+    await emitTimedSubmit();
     expect(form.submitting).toBe(true);
-    await sleep(30);
-    await updateSettled();
+    await vi.advanceTimersByTimeAsync(30);
     expect(signal?.aborted).toBe(true);
     expect(form.getFieldState('second').error).toBeTruthy();
     expect(form.submitting).toBe(false);
     expect(onSubmit).not.toHaveBeenCalled();
     form.onAsyncFailure = 'ignore';
-    await emitSubmit();
-    await sleep(30);
-    await updateSettled();
+    await emitTimedSubmit();
+    await vi.advanceTimersByTimeAsync(30);
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
   it('checks a value changed during the wait before it is sent', async () => {
     const onSubmit = vi.fn<(values: unknown) => void>();
     const asked: unknown[] = [];
+    const answers: (() => void)[] = [];
     await createMounted(
       {
         onSubmit,
         asyncValidators: {
-          second: async (value) => {
+          second: (value) => {
             asked.push(value);
-            await sleep(15);
-            return value === 'bad' ? 'Taken.' : null;
+            // The test answers, so the value surely changes during the wait.
+            return new Promise<string | null>((done) =>
+              answers.push(() => done(value === 'bad' ? 'Taken.' : null)),
+            );
           },
         },
       },
@@ -130,7 +140,10 @@ describe('war-form submit pipeline', () => {
     await setTyped('#second', 'good');
     await emitSubmit();
     await setTyped('#second', 'better');
-    await sleep(60);
+    await vi.waitFor(() => {
+      for (const answer of answers.splice(0)) answer();
+      expect(onSubmit).toHaveBeenCalled();
+    });
     await updateSettled();
     expect(asked.at(-1)).toBe('better');
     expect(onSubmit).toHaveBeenCalledTimes(1);

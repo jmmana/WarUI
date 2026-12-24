@@ -133,6 +133,8 @@ export interface WarFormSubmitContext {
   event: SubmitEvent | null;
   /** `data-intent` or `name="intent"` of the button, or `submit(intent)`. */
   intent: string | undefined;
+  /** The values as they were before `transformValues` and its pipeline. */
+  rawValues?: WarFormValues;
 }
 
 /** How a send that started ended. */
@@ -294,3 +296,5 @@ export interface WarFormArray {
 }
 
 export type * from './form-option-types.js';
+
+export type * from './form-submit-types.js';

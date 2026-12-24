@@ -64,6 +64,9 @@ export {
   type WarFormMessageResolver,
   type WarFormSchema,
   type WarFormState,
+  type WarFormBlockedReason,
+  type WarFormLastSubmission,
+  type WarFormTransform,
   type WarFormSubmitContext,
   type WarFormSubmitDetail,
   type WarFormSubmitErrorKind,
@@ -106,6 +109,7 @@ export {
 export type {
   WarFormFieldPath,
   WarFormFieldPathValue,
+  WarFormWatchPath,
 } from './form-path-types.js';
 export {
   type WarFormAsyncCache,
@@ -117,6 +121,7 @@ export {
   type WarFormGroupState,
 } from './form-field-groups.js';
 export { WarFormErrorSummary } from './war-form-error-summary.js';
+export { SubmitTimeoutError } from './form-submit-send.js';
 export type {
   WarFormAnnouncementOptions,
   WarFormErrorContainer,

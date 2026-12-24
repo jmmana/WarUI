@@ -2,7 +2,7 @@
 import type { FormSubmission } from './form-submit.js';
 import type { WarForm } from './war-form.js';
 
-const SUBMIT_BUTTONS =
+export const SUBMIT_BUTTONS =
   'button:not([type]), button[type="submit"], input[type="submit"], input[type="image"], war-button[type="submit"]';
 
 type Button = HTMLElement & { loading?: boolean };

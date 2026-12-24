@@ -58,6 +58,10 @@ const FLAGS = [
   'submitting',
 ] as const;
 
+/** Reads that are keys of `formState`. */
+const LIVE =
+  'isDirty isPristine isTouched isUntouched dirtyFields touchedFields submitCount';
+
 /** Adds the forwarding methods to a prototype. */
 export function applyFormMethods(prototype: object): void {
   const target = prototype as Record<string, unknown>;
@@ -74,9 +78,7 @@ export function applyFormMethods(prototype: object): void {
         stop?.();
       };
     };
-  for (const name of 'isDirty isPristine isTouched isUntouched dirtyFields touchedFields submitCount'.split(
-    ' ',
-  ))
+  for (const name of LIVE.split(' '))
     Object.defineProperty(target, name, {
       get(this: Host) {
         return this.formState[name as keyof WarFormModelState];

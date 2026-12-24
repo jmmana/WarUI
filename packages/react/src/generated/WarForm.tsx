@@ -7,6 +7,7 @@ import type {
   WarFormArrayDirtyMode,
   WarFormAsyncOptions,
   WarFormAsyncValidator,
+  WarFormBlockedReason,
   WarFormChangeDetail,
   WarFormComparator,
   WarFormErrorContainer,
@@ -42,6 +43,7 @@ import type {
   WarFormSummaryContext,
   WarFormTitleOptions,
   WarFormTouchOn,
+  WarFormTransform,
   WarFormUnmountPolicy,
   WarFormValidate,
   WarFormValidateOn,
@@ -194,6 +196,16 @@ type NativeElement = HTMLElement & {
   summaryItemTemplate?: WarFormErrorTemplate | undefined;
   summaryTemplate?: WarFormErrorTemplate<WarFormSummaryContext> | undefined;
   scrollOffset?: number | undefined;
+  submitBlockedWhen?: readonly WarFormBlockedReason[] | undefined;
+  disableMode?: 'aria' | 'native' | undefined;
+  enterKeySubmit?: 'native' | 'never' | 'lastField' | 'modifier' | undefined;
+  enterAdvancesFocus?: boolean | undefined;
+  isEnterSubmitExempt?: (field: HTMLElement) => boolean | undefined;
+  lockWhilePending?: 'readonly' | 'none' | 'trackChanges' | undefined;
+  transformValues?: WarFormTransform | undefined;
+  transformPipeline?: readonly WarFormTransform[] | undefined;
+  submitTimeout?: number | undefined;
+  retryPayload?: 'current' | 'previous' | undefined;
 };
 
 export interface WarFormProps extends Omit<
@@ -304,6 +316,16 @@ export interface WarFormProps extends Omit<
   | 'summaryItemTemplate'
   | 'summaryTemplate'
   | 'scrollOffset'
+  | 'submitBlockedWhen'
+  | 'disableMode'
+  | 'enterKeySubmit'
+  | 'enterAdvancesFocus'
+  | 'isEnterSubmitExempt'
+  | 'lockWhilePending'
+  | 'transformValues'
+  | 'transformPipeline'
+  | 'submitTimeout'
+  | 'retryPayload'
   | 'onFormChange'
   | 'onFormStateChange'
   | 'onFormSubmit'
@@ -450,6 +472,16 @@ export interface WarFormProps extends Omit<
   summaryItemTemplate?: WarFormErrorTemplate | undefined;
   summaryTemplate?: WarFormErrorTemplate<WarFormSummaryContext> | undefined;
   scrollOffset?: number | undefined;
+  submitBlockedWhen?: readonly WarFormBlockedReason[] | undefined;
+  disableMode?: 'aria' | 'native' | undefined;
+  enterKeySubmit?: 'native' | 'never' | 'lastField' | 'modifier' | undefined;
+  enterAdvancesFocus?: boolean | undefined;
+  isEnterSubmitExempt?: (field: HTMLElement) => boolean | undefined;
+  lockWhilePending?: 'readonly' | 'none' | 'trackChanges' | undefined;
+  transformValues?: WarFormTransform | undefined;
+  transformPipeline?: readonly WarFormTransform[] | undefined;
+  submitTimeout?: number | undefined;
+  retryPayload?: 'current' | 'previous' | undefined;
   onFormChange?: (event: CustomEvent<WarFormChangeDetail>) => void;
   onFormStateChange?: (event: CustomEvent<WarFormState>) => void;
   onFormSubmit?: (event: CustomEvent<WarFormSubmitDetail>) => void;
@@ -584,6 +616,16 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     summaryItemTemplate,
     summaryTemplate,
     scrollOffset,
+    submitBlockedWhen,
+    disableMode,
+    enterKeySubmit,
+    enterAdvancesFocus,
+    isEnterSubmitExempt,
+    lockWhilePending,
+    transformValues,
+    transformPipeline,
+    submitTimeout,
+    retryPayload,
     onFormChange,
     onFormStateChange,
     onFormSubmit,
@@ -709,6 +751,16 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     syncProp(node, 'summaryItemTemplate', summaryItemTemplate);
     syncProp(node, 'summaryTemplate', summaryTemplate);
     syncProp(node, 'scrollOffset', scrollOffset);
+    syncProp(node, 'submitBlockedWhen', submitBlockedWhen);
+    syncProp(node, 'disableMode', disableMode);
+    syncProp(node, 'enterKeySubmit', enterKeySubmit);
+    syncProp(node, 'enterAdvancesFocus', enterAdvancesFocus);
+    syncProp(node, 'isEnterSubmitExempt', isEnterSubmitExempt);
+    syncProp(node, 'lockWhilePending', lockWhilePending);
+    syncProp(node, 'transformValues', transformValues);
+    syncProp(node, 'transformPipeline', transformPipeline);
+    syncProp(node, 'submitTimeout', submitTimeout);
+    syncProp(node, 'retryPayload', retryPayload);
     const handleonFormChange = (event: Event) => {
       onFormChange?.(event as CustomEvent<WarFormChangeDetail>);
     };

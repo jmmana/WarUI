@@ -11,6 +11,7 @@ import {
 } from './form-submit-payload.js';
 import { handleNativeSend, renderBusy } from './form-submit-busy.js';
 import { SubmitQueue } from './form-submit-queue.js';
+import { getBlockedReason, isSubmitBlocked } from './form-submit-block.js';
 import { handleAbortSubmit } from './form-submit-lifecycle.js';
 import {
   getCheckedResult,
@@ -23,6 +24,7 @@ import { applySubmitClear } from './form-external.js';
 import { createReport } from './form-report.js';
 import { applySubmitHandler, getHandler } from './form-submit-handler.js';
 import { SubmitRecord } from './form-submit-record.js';
+import type { SentSubmission } from './form-submit-retry.js';
 import type { RunningSend } from './form-submit-handler.js';
 import type { WarFormSubmitDetail, WarFormValues } from './form-types.js';
 
@@ -34,6 +36,8 @@ export class FormSubmission {
   /** The attempts that passed and were sent. */
   acceptedSubmitCount = 0;
   readonly record = new SubmitRecord();
+  /** The last send with a handler, for `retrySubmit()`. */
+  last: SentSubmission | undefined;
   /** The handlers that run now; more than one only with `allow`. */
   readonly runs = new Set<RunningSend>();
   readonly queue = new SubmitQueue(this);
@@ -79,12 +83,14 @@ export class FormSubmission {
   reset(): void {
     this.submitCount = 0;
     this.acceptedSubmitCount = 0;
+    this.last = undefined;
     this.queue.drop();
     this.record.clear();
   }
 
   /** Submits from code; resolves true when the values were accepted. */
   submit(intent?: string): Promise<boolean> {
+    if (getBlockedReason(this.form)) return Promise.resolve(false);
     if (this.#isBusy()) {
       const attempt = getAttempt(null, intent);
       return this.queue.handle(attempt, this.form.form ?? null);
@@ -142,6 +148,7 @@ export class FormSubmission {
     const asked = this.#asked;
     this.#asked = undefined;
     if (this.form.extras.initial.isLoading) return setStopped(event);
+    if (isSubmitBlocked(this.form, event)) return;
     if (this.#isBusy()) {
       setStopped(event);
       return void this.queue.handle(getAttempt(submitter, asked), target);

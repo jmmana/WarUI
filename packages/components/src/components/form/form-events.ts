@@ -1,4 +1,5 @@
 /** What a form listens to: typing, leaving a field, new fields and shortcuts. */
+import { handleEnterKey } from './form-enter-key.js';
 import type { FormController } from './form-controller.js';
 import type { FormFieldGroup } from './form-fields.js';
 import { renderFormattedOnBlur } from './form-format.js';
@@ -94,9 +95,10 @@ export function createFormListeners(form: FormController): () => void {
       });
     });
   listen('focusout', (event) => handleFocusOut(form, event as FocusEvent));
-  listen('keydown', (event) =>
-    form.extras.history.handleKey(event as KeyboardEvent),
-  );
+  listen('keydown', (event) => {
+    handleEnterKey(form, event as KeyboardEvent);
+    form.extras.history.handleKey(event as KeyboardEvent);
+  });
   const observer = new MutationObserver(() => form.scan());
   observer.observe(host, {
     childList: true,

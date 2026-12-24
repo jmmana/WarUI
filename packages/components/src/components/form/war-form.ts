@@ -4,7 +4,8 @@ import type { Untyped } from './form-path-types.js';
 import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 import { defineFeatures, loadFeature } from '../../base/features.js';
 import { closestAttribute } from '../../base/locale-watch.js';
-import { lookupMessage, registerMessages } from '../../base/messages.js';
+import { registeredMessage } from '@warlockcode/warui-core/i18n/registry';
+import { registerMessages } from '../../base/messages.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
@@ -235,13 +236,11 @@ export class WarForm<TValues = Untyped> extends WarFormOptions<TValues> {
     if (form !== this.formElement) return;
     const engine = this.loadedEngine;
     if (engine) return engine.submission.handleSubmit(event as SubmitEvent);
-    if (this.hasFailed) {
-      // A handler means the page sends the values itself: do not navigate.
-      if (this.onSubmit ?? this.submitHandler) event.preventDefault();
-      return;
-    }
-    // Held until the code arrives, then raised again.
+    // A handler means the page sends the values itself: do not navigate.
+    if (this.hasFailed && !(this.onSubmit ?? this.submitHandler)) return;
     event.preventDefault();
+    if (this.hasFailed) return;
+    // Held until the code arrives, then raised again.
     event.stopImmediatePropagation();
     const { submitter } = event as SubmitEvent;
     void this.handleCall((code) =>
@@ -270,7 +269,9 @@ export class WarForm<TValues = Untyped> extends WarFormOptions<TValues> {
       WarUIConfig.get().locale,
       closestAttribute(this, 'lang'),
     );
-    return lookupMessage(key, locale);
+    // Plain strings: the plural engine stays out of the first load.
+    return (registeredMessage(key, locale) ??
+      registeredMessage(key, 'en')) as string;
   }
 
   override render() {
