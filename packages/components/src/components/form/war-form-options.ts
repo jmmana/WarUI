@@ -178,10 +178,7 @@ export abstract class WarFormOptions<
   declare validateForIntent?: (intent: string | undefined) => boolean;
   /** True marks as busy only the button that submitted. */
   declare pendingOnSubmitterOnly?: boolean;
-  /**
-   * A submit while one is on its way: `ignore` (default) drops it,
-   * `queueLatest` sends the last one afterwards, `allow` sends it too.
-   */
+  /** `ignore` (default), `queueLatest` or `allow`. Asked during async checks: later values. */
   declare duplicateSubmitStrategy?: 'ignore' | 'queueLatest' | 'allow';
   /** Called for every submit that is not sent because of another. */
   declare onSubmitIgnored?: (values: WarFormValues) => void;

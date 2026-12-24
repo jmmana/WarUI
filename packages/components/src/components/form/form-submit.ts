@@ -63,9 +63,9 @@ export class FormSubmission {
   /** Calls off what runs and waits; answers what was being sent. */
   handleAbortRunning(): WarFormValues | undefined {
     const runs = [...this.runs];
+    this.queue.drop();
     if (!runs.length) return undefined;
     this.runs.clear();
-    this.queue.drop();
     for (const run of runs) {
       run.abort.abort();
       run.end({ status: 'aborted' });
@@ -91,6 +91,7 @@ export class FormSubmission {
     }
     const done = new Promise<boolean>((resolve) => this.#waiting.push(resolve));
     this.#handleNewAttempt();
+    this.queue.supersede();
     this.#handleRequest(intent);
     return done;
   }
@@ -147,7 +148,10 @@ export class FormSubmission {
     }
     this.#handleNewAttempt();
     // Allowed by `onBeforeSubmit` and raised again: still the same attempt.
-    if (!this.gate.isApproved) this.attempt = getAttempt(submitter, asked);
+    if (!this.gate.isApproved) {
+      this.queue.supersede();
+      this.attempt = getAttempt(submitter, asked);
+    }
     if (!this.gate.handle(event, submitter)) return;
     const { host } = this.form;
     if (
@@ -190,7 +194,9 @@ export class FormSubmission {
       // A new task: during the first submit's own dispatch the browser ignores another.
       setTimeout(() => {
         this.isChecking = false;
-        if (form) this.#emitReplay(form, submitter);
+        // A form that left the page raises no event: this is the end of it.
+        if (form && !form.isConnected) this.resolveWaiting(false);
+        else if (form) this.#emitReplay(form, submitter);
         else this.#handleSend(null, null);
       });
     });
@@ -241,11 +247,11 @@ export class FormSubmission {
       if (this.form.host.preventDefaultOnSubmit !== false)
         event?.preventDefault();
       const full = createFormCopy(this.form.values.current);
-      // This send takes the place of one that waits.
-      this.queue.supersede();
       const done = this.takeWaiting();
       const attempt = { form, event, intent, sent, full, done };
       void applySubmitHandler(this, detail, attempt);
+      // With `allow`, one asked during the checks goes right behind.
+      void this.queue.run();
       return;
     }
     this.form.syncState();
@@ -255,8 +261,10 @@ export class FormSubmission {
     } else handleNativeSend(this, event, form);
   }
 
+  /** The end of an attempt that sent nothing through the handler. */
   resolveWaiting(isSent: boolean): void {
     this.takeWaiting()(isSent);
+    void this.queue.run();
   }
 
   /** Who waits for the attempt at hand; answers them when its send ends. */

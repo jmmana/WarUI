@@ -84,7 +84,7 @@ export async function applySubmitHandler(
   // After a `reset()` the values are the page's: nothing moves them.
   const report = { values, sent, done, full: isCurrent ? full : undefined };
   await applyReport(submission, report, answer);
-  if (!submission.runs.size) await submission.queue.run();
+  await submission.queue.run();
 }
 
 /** The server messages an answer carries, returned or thrown. */
