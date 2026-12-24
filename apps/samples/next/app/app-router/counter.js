@@ -2,14 +2,14 @@
 
 import '@warlockcode/warui';
 import { WarButton } from '@warlockcode/warui-react';
-import { useState } from 'react';
+import { createElement as h, useState } from 'react';
 
 export default function Counter() {
   const [count, setCount] = useState(0);
-  return (
-    <p>
-      <WarButton onClick={() => setCount(count + 1)}>Add</WarButton>{' '}
-      <output aria-label="Count">{count}</output>
-    </p>
+  return h(
+    'p',
+    null,
+    h(WarButton, { onClick: () => setCount(count + 1) }, 'Add'),
+    h('output', { 'aria-label': 'Count' }, count),
   );
 }
