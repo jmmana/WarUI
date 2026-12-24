@@ -23,8 +23,7 @@ import {
 } from './debug-overlay-view.js';
 import type { WarVideoPlayer } from './war-video-player.js';
 
-// The issue names this function `debugResources`.
-export { getDebugResources as debugResources } from './debug-overlay-ledger.js';
+export { getDebugResources } from './debug-overlay-ledger.js';
 export type { WarVideoDebugResources } from './debug-overlay-ledger.js';
 export { DEBUG_METRICS };
 export type { WarVideoDebugMetric, WarVideoDebugPosition };
@@ -36,7 +35,7 @@ export interface WarVideoDebugOptions {
   metrics: readonly WarVideoDebugMetric[];
   /** Exposes the overlay to screen readers as a labelled region. */
   accessible: boolean;
-  /** Milliseconds between two redraws. */
+  /** Milliseconds between two redraws; at least 100. */
   interval: number;
   /** Reports the data saver profile as simulated. */
   dataSaver: boolean;
@@ -62,6 +61,9 @@ function isProduction(): boolean {
   }
 }
 
+/** A shorter interval would make the overlay the source of the jank. */
+const MIN_INTERVAL = 100;
+
 const running = new WeakMap<WarVideoPlayer, () => void>();
 
 function openOverlay(
@@ -75,10 +77,11 @@ function openOverlay(
   const probe = createProbe(player, ledger);
   const view = createView(player, ledger, options.position, options.accessible);
   const draw = () =>
-    view.draw(
-      probe.readRows(options.metrics, options.interval, options.dataSaver),
-    );
-  const timer = setInterval(draw, options.interval);
+    view.draw(probe.readRows(options.metrics, options.dataSaver));
+  const interval = Number.isFinite(options.interval)
+    ? Math.max(MIN_INTERVAL, options.interval)
+    : 500;
+  const timer = setInterval(draw, interval);
   ledger.track('timers', () => clearInterval(timer));
   const gone = { hostDisconnected: () => ledger.release() };
   player.addController(gone);

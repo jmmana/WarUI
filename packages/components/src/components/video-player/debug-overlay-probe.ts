@@ -17,6 +17,8 @@ export const DEBUG_METRICS: readonly WarVideoDebugMetric[] = Object.freeze([
 interface Sample {
   renders: number;
   sampled: number;
+  /** When the rows were last read; null before the first time. */
+  drawnAt: number | null;
   lastEvent: string;
   isWaiting: boolean;
   /** Less than half of the player is on screen. */
@@ -30,6 +32,7 @@ interface Sample {
 const createSample = (): Sample => ({
   renders: 0,
   sampled: 0,
+  drawnAt: null,
   lastEvent: 'none',
   isWaiting: false,
   isOffscreen: false,
@@ -126,6 +129,16 @@ function getResources(player: WarVideoPlayer): string {
 const formatMs = (value: number | null) =>
   value === null ? 'n/a' : `${value} ms`;
 
+/** Renders per second over the real time since the last read; 0 at first. */
+function getRenderRate(sample: Sample): number {
+  const now = performance.now();
+  const count = sample.renders - sample.sampled;
+  const elapsed = sample.drawnAt === null ? 0 : now - sample.drawnAt;
+  sample.sampled = sample.renders;
+  sample.drawnAt = now;
+  return elapsed > 0 ? Math.round((count * 1000) / elapsed) : 0;
+}
+
 /** Starts watching; `readRows` returns one line per metric, state first. */
 export function createProbe(player: WarVideoPlayer, ledger: DebugLedger) {
   const sample = createSample();
@@ -134,12 +147,9 @@ export function createProbe(player: WarVideoPlayer, ledger: DebugLedger) {
   return {
     readRows(
       metrics: readonly WarVideoDebugMetric[],
-      elapsed: number,
       isSimulated: boolean,
     ): [string, string][] {
-      const count = sample.renders - sample.sampled;
-      sample.sampled = sample.renders;
-      const rate = Math.round((count * 1000) / elapsed);
+      const rate = getRenderRate(sample);
       const rows: Record<WarVideoDebugMetric, () => string> = {
         fps: () =>
           `${rate} renders/s, ${sample.renders} total, last event ${sample.lastEvent}`,

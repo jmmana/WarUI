@@ -35,17 +35,17 @@ test('the video debug overlay stays out of the way and cleans up', async ({
   await page.evaluate(() => document.exitFullscreen());
 
   const left = await page.evaluate(() => {
-    const { toggleDebugOverlay, debugResources } = (
+    const { toggleDebugOverlay, getDebugResources } = (
       window as unknown as {
         overlay: {
           toggleDebugOverlay(player: Element, show: boolean): boolean;
-          debugResources(): Record<string, number>;
+          getDebugResources(): Record<string, number>;
         };
       }
     ).overlay;
     for (const player of document.querySelectorAll('war-video-player'))
       toggleDebugOverlay(player, false);
-    return Object.values(debugResources()).reduce((sum, n) => sum + n, 0);
+    return Object.values(getDebugResources()).reduce((sum, n) => sum + n, 0);
   });
   expect(left).toBe(0);
   await expect(page.locator('war-video-player .war-video-debug')).toHaveCount(

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createPlayer, loadMediaStubs } from './video-player-testkit.js';
 import {
   debugOverlay,
-  debugResources,
+  getDebugResources,
   toggleDebugOverlay,
 } from './debug-overlay.js';
 import type { WarVideoPlayer } from './war-video-player.js';
@@ -34,9 +34,9 @@ describe('video debug overlay', () => {
   it('leaves no resources and no DOM once turned off', async () => {
     const player = await createPlayer();
     expect(toggleDebugOverlay(player)).toBe(true);
-    expect(debugResources()).toMatchObject({ overlays: 1, timers: 1 });
+    expect(getDebugResources()).toMatchObject({ overlays: 1, timers: 1 });
     expect(toggleDebugOverlay(player)).toBe(false);
-    expect(debugResources()).toEqual(NONE);
+    expect(getDebugResources()).toEqual(NONE);
     expect(getBox(player)).toBeNull();
     expect(
       player.renderRoot.querySelectorAll('style + .war-video-debug'),
@@ -47,7 +47,7 @@ describe('video debug overlay', () => {
     const player = await createPlayer();
     toggleDebugOverlay(player);
     player.remove();
-    expect(debugResources()).toEqual(NONE);
+    expect(getDebugResources()).toEqual(NONE);
   });
 
   it('counts the renders of the player, not its own redraws', async () => {
@@ -71,6 +71,37 @@ describe('video debug overlay', () => {
     expect(getRow(player, 'fps')).toContain('last event none');
     vi.advanceTimersByTime(debugOverlay.interval);
     expect(getRow(player, 'fps')).toContain('last event pause');
+    toggleDebugOverlay(player, false);
+  });
+
+  it('divides by the time that really passed, and starts at 0', async () => {
+    const player = await createPlayer();
+    vi.useFakeTimers();
+    toggleDebugOverlay(player, true);
+    expect(getRow(player, 'fps')).toContain('0 renders/s');
+    for (const label of ['one', 'two', 'three', 'four']) {
+      player.label = label;
+      await player.updateComplete;
+    }
+    // A busy page: the timer fires 4 seconds after the first draw.
+    const late = performance.now() + 4000;
+    vi.spyOn(performance, 'now').mockReturnValue(late);
+    vi.advanceTimersByTime(debugOverlay.interval);
+    expect(getRow(player, 'fps')).toContain('1 renders/s, 4 total');
+    toggleDebugOverlay(player, false);
+  });
+
+  it.each([
+    [0, 100],
+    [-5, 100],
+    [Number.NaN, 500],
+    [Number.POSITIVE_INFINITY, 500],
+    [250, 250],
+  ])('uses a sane timer for interval %s', async (interval, delay) => {
+    const player = await createPlayer();
+    const timer = vi.spyOn(globalThis, 'setInterval');
+    toggleDebugOverlay(player, true, { interval });
+    expect(timer).toHaveBeenLastCalledWith(expect.any(Function), delay);
     toggleDebugOverlay(player, false);
   });
 

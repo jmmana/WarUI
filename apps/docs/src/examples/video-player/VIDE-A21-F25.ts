@@ -57,7 +57,7 @@ const example: Example = {
     `player.sources = sources;\n  // Development only: import it on demand.\n  const { toggleDebugOverlay } = await import('@warlockcode/warui/components/video-player/debug-overlay');\n  await player.updateComplete;\n  toggleDebugOverlay(player, true, { position: 'top-right' });`,
   ),
   async render(target, values) {
-    const { toggleDebugOverlay, debugResources } =
+    const { toggleDebugOverlay, getDebugResources } =
       await import('@warlockcode/warui/components/video-player/debug-overlay');
     const document = target.ownerDocument;
     const box = document.createElement('div');
@@ -81,7 +81,7 @@ const example: Example = {
         metrics: METRICS.filter((name) => values[name] !== false),
         dataSaver: Boolean(values.dataSaver),
       });
-    total.textContent = `Overlay resources: ${JSON.stringify(debugResources())}`;
+    total.textContent = `Overlay resources: ${JSON.stringify(getDebugResources())}`;
   },
 };
 
