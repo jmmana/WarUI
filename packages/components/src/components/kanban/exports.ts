@@ -33,6 +33,7 @@ export {
   type KanbanPinSide,
   type KanbanScrollToOptions,
   type KanbanDensity,
+  type KanbanBreakpoint,
   type KanbanEmptyBoardMode,
   type KanbanEmptyTemplate,
   type KanbanScrollbarStyle,

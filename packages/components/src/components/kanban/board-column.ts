@@ -10,6 +10,7 @@ import { renderTitleInput, type CardContext } from './board-card.js';
 import { getDrawnEmptyId, renderCell } from './board-cell.js';
 import { renderColumnError } from './board-errors.js';
 import { isVertical } from './board-axis.js';
+import { getModelWidth, isColumnVirtual } from './board-column-window.js';
 import { getSectionId } from './board-group.js';
 import { hasGroups } from './board-groups.js';
 import { getColumnPin } from './column-actions.js';
@@ -81,6 +82,8 @@ function resolveColumnSizing(
   column: KanbanColumn,
 ): Record<string, string | undefined> {
   if (isVertical(host)) return getLaneSizing(host, column);
+  if (isColumnVirtual(host))
+    return { flex: `0 0 ${getModelWidth(host, column, defaultWidth)}px` };
   const isFluid = host.columnWidthMode === 'fluid';
   const chosen = host.columnWidths?.[column.id];
   if (chosen) return { flex: `0 0 ${chosen}px` };
@@ -168,7 +171,9 @@ function renderColumnActions(
   if (host.readOnly || hasGroups(host)) return nothing;
   const values = { column: column.title };
   const isMovable =
-    host.reorderable && !host.columns.some((item) => getColumnPin(host, item));
+    host.reorderable &&
+    !isColumnVirtual(host) &&
+    !host.columns.some((item) => getColumnPin(host, item));
   if (!isMovable && !host.editable) return nothing;
   return html`<span class="war-kanban-column-actions"
     >${isMovable ? html`<button type="button" class="war-kanban-icon war-kanban-handle" data-handle aria-label=${text('kanbanMoveColumn', values)}>⋮⋮</button>` : nothing}${

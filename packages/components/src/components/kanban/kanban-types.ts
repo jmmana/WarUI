@@ -25,6 +25,16 @@ export interface KanbanColumn {
   readonly children?: readonly KanbanColumn[];
 }
 
+/** Options to apply while the container is `minWidth` (included) to `maxWidth` (excluded) wide. */
+export interface KanbanBreakpoint {
+  readonly name: string;
+  readonly minWidth?: number;
+  readonly maxWidth?: number;
+  readonly orientation?: 'horizontal' | 'vertical';
+  readonly density?: KanbanDensity;
+  readonly columnWidthMode?: KanbanWidthMode;
+}
+
 export interface KanbanColumnContext {
   readonly column: KanbanColumn;
   readonly cardCount: number;

@@ -100,6 +100,7 @@ export class KanbanColumnElement extends KanbanLayoutElement {
       this.getBoardFeature() ??
       (await loadFeature<BoardFeature>(this, 'board'));
     if (!board) throw new Error('WarKanban: the board code did not load');
+    await board.handleColumnForced(this as never, columnId);
     return board.handleScrollTo(this, columnId, options);
   }
 

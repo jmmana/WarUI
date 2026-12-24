@@ -1,3 +1,4 @@
+import { createViewWatcher } from './board-view.js';
 import { getAxisKey } from './board-axis.js';
 import type { WarFeatureController } from '../../base/features.js';
 import { watchLocale } from '../../base/locale-watch.js';
@@ -159,7 +160,7 @@ function createBoardListeners(
 export function createBoardController(host: KanbanHost): WarFeatureController {
   const listeners = createBoardListeners(host);
   const applied = new Map<string, number>();
-  const columnState = createColumnWatcher(host);
+  const columnState = createViewWatcher(host, createColumnWatcher(host));
   const watcher = createSizeWatcher(host);
   let unwatch: (() => void) | undefined;
   let hasWarned = false;

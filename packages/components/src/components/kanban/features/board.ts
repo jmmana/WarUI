@@ -5,13 +5,11 @@ import type { KanbanHost } from '../kanban-host.js';
 import type { KanbanBoardContext, KanbanSwimlane } from '../kanban-types.js';
 import { renderTitleInput } from '../board-card.js';
 import { renderColumn, type ColumnContext } from '../board-column.js';
-import { renderColumnNode } from '../board-group.js';
+import { renderColumnList } from '../board-view.js';
 import {
   getLeafColumns,
-  getUniqueColumns,
   hasGroups,
 } from '../board-groups.js';
-import { getPinnedOrder } from '../column-actions.js';
 import { createBoardController } from '../board-controller.js';
 import { getEmptyReason, renderEmptyBoard } from '../board-empty.js';
 import {
@@ -26,6 +24,7 @@ import { renderToolbar } from '../board-toolbar.js';
 export { boardStyles as styles } from '../board-styles.js';
 export { getScrollRestore, setScrollSource } from '../board-layout.js';
 export { handleLayoutChange, setLayoutState } from '../column-restore.js';
+export { handleColumnForced } from '../board-view.js';
 export {
   handleScrollTo,
   setColumnCollapsed,
@@ -140,11 +139,7 @@ function renderColumns(context: ColumnContext): unknown {
         )}
       </div>
       ${renderAddColumn(host, text)}`;
-  return html`${help}${repeat(
-    getPinnedOrder(host, getUniqueColumns(host.columns)),
-    (column) => column.id,
-    (column) => renderColumnNode(context, column),
-  )}${renderAddColumn(host, text)}`;
+  return html`${help}${renderColumnList(context)}${renderAddColumn(host, text)}`;
 }
 
 /** Renders the board header: the toolbar and the app header template. */

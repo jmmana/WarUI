@@ -40,6 +40,8 @@ type HistoryFeature = typeof import('./features/interact.js');
  * A Kanban board with declarative column definitions.
  * @tag war-kanban
  * @fires {CustomEvent} war-board-ready - Fired after the initial render.
+ * @fires {CustomEvent} war-breakpoint-change - Another breakpoint applies; detail `{ previous, breakpoint }`.
+ * @fires {CustomEvent} war-rendered-columns-change - Virtual columns changed; detail `{ columnIds, total }`.
  * @fires {CustomEvent} war-orientation-change - `orientation` changed; detail `{ previous, orientation }`.
  * @fires {CustomEvent} war-layout-change - Fired when the width or width mode changes.
  * @fires {CustomEvent<KanbanCardMoveDetail>} war-card-move - Before cards move. Cancelable; `waitUntil` rolls back.

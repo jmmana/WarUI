@@ -1,8 +1,11 @@
 import type { PropertyDeclarations, PropertyValues } from 'lit';
 import { KanbanColumnElement } from './kanban-column-element.js';
-import type { KanbanColumnTemplate } from './kanban-types.js';
+import type {
+  KanbanBreakpoint,
+  KanbanColumnTemplate,
+} from './kanban-types.js';
 
-/** How the board arranges its columns: groups of sub-columns and orientation. */
+/** How the board arranges its columns: groups, orientation, breakpoints and column virtualization. */
 export class KanbanViewElement extends KanbanColumnElement {
   static override properties: PropertyDeclarations = {
     groupHeaderTemplate: { attribute: false },
@@ -10,6 +13,10 @@ export class KanbanViewElement extends KanbanColumnElement {
     orientation: { reflect: true },
     laneHeight: { type: Number, attribute: 'lane-height' },
     laneHeaderPosition: { attribute: 'lane-header-position', reflect: true },
+    breakpoints: { attribute: false },
+    currentBreakpoint: { state: true },
+    virtualizeColumns: { type: Boolean, attribute: 'virtualize-columns' },
+    columnOverscan: { type: Number, attribute: 'column-overscan' },
   };
 
   /** Draws the header of a column that has sub-columns. */
@@ -26,6 +33,22 @@ export class KanbanViewElement extends KanbanColumnElement {
   declare laneHeight: number | undefined;
   /** Where the header of a vertical lane sits (`start`). */
   declare laneHeaderPosition: 'start' | 'top' | undefined;
+  /** Options by container width; every match is merged, a later one wins. */
+  declare breakpoints: readonly KanbanBreakpoint[] | undefined;
+  /** @internal */
+  declare currentBreakpoint: string | undefined;
+  /**
+   * Draws only the columns near the view, with widths taken from the options.
+   * Boards with lanes, sub-columns or `vertical` orientation draw every column.
+   */
+  declare virtualizeColumns: boolean | undefined;
+  /** Columns drawn beyond each edge of the view (2). */
+  declare columnOverscan: number | undefined;
+
+  /** Name of the last breakpoint that matches the container width. */
+  get activeBreakpoint(): string | undefined {
+    return this.currentBreakpoint;
+  }
 
   /** Reports a change of orientation made after the first render. @exception default-path */
   protected override updated(changes: PropertyValues): void {
