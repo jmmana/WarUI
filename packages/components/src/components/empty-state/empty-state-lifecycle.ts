@@ -6,51 +6,11 @@ import {
   WAR_APPEARANCES,
   WAR_SHAPES,
 } from '../../base/variants.js';
+import type * as Animation_ from './features/animation.js';
 import { text } from './empty-state-constants.js';
 import type { EmptyStateHost } from './empty-state-host.js';
 
 /** Fades the title and description when they change and motion is allowed. */
-function applyFeedAnimation(
-  host: EmptyStateHost,
-  changed: Map<PropertyKey, unknown>,
-): void {
-  if (!host.animateContent || host.paused || host.motion === 'reduce') {
-    host.clearFeedAnimations();
-  } else if (
-    host.isConnected &&
-    host.ownerDocument.visibilityState !== 'hidden' &&
-    (host.motion === 'full' ||
-      !host.ownerDocument.defaultView?.matchMedia?.(
-        '(prefers-reduced-motion: reduce)',
-      ).matches)
-  ) {
-    for (const field of ['title', 'description']) {
-      if (
-        !host.hasUpdated ||
-        !changed.has(field) ||
-        changed.get(field) === undefined
-      )
-        continue;
-      const element = host.renderRoot.querySelector(`[part="${field}"]`);
-      if (!element?.animate) continue;
-      host.feedAnimations.get(element)?.cancel();
-      const animation = element.animate(
-        [{ opacity: 0.65 }, { opacity: 1 }],
-        120,
-      );
-      host.feedAnimations.set(element, animation);
-      void animation.finished.then(
-        () => {
-          if (host.feedAnimations.get(element) === animation)
-            host.feedAnimations.delete(element);
-        },
-        () => {},
-      );
-    }
-  }
-}
-
-/** Resets enumerated layout and appearance properties that hold unsupported values. */
 function applyLayoutEnums(host: EmptyStateHost): void {
   host.writingMode = enumOr(
     host.writingMode,
@@ -169,7 +129,7 @@ export function updated(
     const budget = clamp(host.renderBudget ?? 8, 1, 1000, 8);
     host.latestPerf = { duration, budget, overBudget: duration > budget };
   }
-  applyFeedAnimation(host, changed);
+  host.feature<typeof Animation_>('animation')?.applyFeedAnimation(host, changed);
   if (!host.hasAttribute('tabindex')) host.tabIndex = -1;
   host.syncAccessibility();
   host.restoreFocus(host.focusBeforeUpdate);

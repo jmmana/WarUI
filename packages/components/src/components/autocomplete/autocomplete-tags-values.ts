@@ -10,7 +10,7 @@ export function emitAnnounce(host: AutocompleteHost, text: string): void {
 /** Executes applyReject for WarAutocomplete. */
 export function applyReject(host: AutocompleteHost, text: string, reason: string, message?: string): false {
   host.emit('entry-rejected', { text, reason, message });
-  host.emitAnnounce(`${text}: ${message ?? reason}`);
+  emitAnnounce(host, `${text}: ${message ?? reason}`);
   return false;
 }
 
@@ -83,16 +83,6 @@ export function applyClearSelection(host: AutocompleteHost): void {
   host.multiModel.clear();
 }
 
-/** Executes applySelectAllListed for WarAutocomplete. */
-export function applySelectAllListed(host: AutocompleteHost): void {
-  host.multiModel.selectMany(
-    host.results
-      .filter((o) => !o.disabled)
-      .map((o) => host.optionModel.committedOf(o)),
-    'selectAll',
-  );
-}
-
 /** Executes getGroupOptionsOf for WarAutocomplete. */
 export function getGroupOptionsOf(host: AutocompleteHost, key: string): OptionItem<unknown>[] {
   const out: OptionItem<unknown>[] = [];
@@ -105,49 +95,11 @@ export function getGroupOptionsOf(host: AutocompleteHost, key: string): OptionIt
   return out;
 }
 
-/** Executes applySelectGroup for WarAutocomplete. */
-export function applySelectGroup(host: AutocompleteHost, key: string): void {
-  const opts = getGroupOptionsOf(host, key);
-  host.multiModel.selectMany(
-    opts.map((o) => host.optionModel.committedOf(o)),
-    'selectAll',
-  );
-  host.emit('group-selection-change', {
-    key,
-    selected: true,
-    count: opts.length,
-  });
-}
-
-/** Executes applyDeselectGroup for WarAutocomplete. */
-export function applyDeselectGroup(host: AutocompleteHost, key: string): void {
-  const opts = getGroupOptionsOf(host, key);
-  for (const o of opts)
-    host.multiModel.deselect(host.optionModel.committedOf(o));
-  host.emit('group-selection-change', {
-    key,
-    selected: false,
-    count: opts.length,
-  });
-}
-
 /** Executes getGroupSelectionState for WarAutocomplete. */
 export function getGroupSelectionState(host: AutocompleteHost, key: string): boolean | 'mixed' {
   const opts = getGroupOptionsOf(host, key);
   const on = opts.filter((o) => host.isSelected(o)).length;
   return on === 0 ? false : on === opts.length ? true : 'mixed';
-}
-
-/** Executes computeSelectAllMatching for WarAutocomplete. */
-export function computeSelectAllMatching(host: AutocompleteHost): number {
-  const all = host.filterOptions(
-    host.typed ? host.model.inputValue : '',
-  ).filter((o) => !o.disabled);
-  host.multiModel.selectMany(
-    all.map((o) => host.optionModel.committedOf(o)),
-    'selectAll',
-  );
-  return all.length;
 }
 
 /** Executes getSelectedKeys for WarAutocomplete. */

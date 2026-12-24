@@ -3,8 +3,9 @@ import type { WarAppBarPageMeta } from './app-bar-context.js';
 import type { WarAppBarState } from './app-bar-types.js';
 import { getAppBarHost } from './app-bar-host.js';
 import { isHydrate, applyDestroy } from './app-bar-lifecycle.js';
-import { getSnapshot, applyValue, updateRememberFocus, updateImperativeFocus, openSearch, closeSearch, openMobileDrawer, closeAllMenus, setPageMeta, getState, resolveValue, getDiagnostics, computeClean, updateSay, computeSelectionText, computeToolbarItems, updateRove, applyKey, updateNavigate, applySearch, computeOptions, updateSubmit } from './app-bar-state.js';
+import { getSnapshot, applyValue, updateRememberFocus, updateImperativeFocus, openSearch, closeSearch, openMobileDrawer, closeAllMenus, setPageMeta, getState, resolveValue, getDiagnostics, computeClean, updateSay, computeSelectionText, applyKey, updateNavigate, applySearch, computeOptions, updateSubmit } from './app-bar-state.js';
 import type { WarAppBar } from './war-app-bar.js';
+import type * as Aids from './features/aids.js';
 
 /** API pública de hidratación, estado, foco, búsqueda, navegación de teclado y diagnóstico de `WarAppBar`. */
 export class AppBarBaseApi extends AppBarBaseLifecycle {
@@ -49,9 +50,9 @@ export class AppBarBaseApi extends AppBarBaseLifecycle {
 
   private getSelectionText(): string { return computeSelectionText(getAppBarHost(this)); }
 
-  private getToolbarItems(): HTMLElement[] { return computeToolbarItems(getAppBarHost(this)); }
+  private getToolbarItems(): HTMLElement[] { return this.feature<typeof Aids>('aids')?.computeToolbarItems(getAppBarHost(this)) ?? []; }
 
-  private applyRove(from?: HTMLElement): void { updateRove(getAppBarHost(this), from); }
+  private applyRove(from?: HTMLElement): void { this.feature<typeof Aids>('aids')?.updateRove(getAppBarHost(this), from); }
 
   private readonly handleKey = (event: KeyboardEvent): void => applyKey(getAppBarHost(this), event);
 

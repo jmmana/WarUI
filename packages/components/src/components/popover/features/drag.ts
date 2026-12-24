@@ -34,12 +34,12 @@ export function handleDrag(host: PopoverHost, event: PointerEvent): void {
     if (host.swipeToClose && next.clientY - from.y > 40)
       void host.hide('swipe');
     else if (host.movable) {
-      host.listen(host.openCleanup, host.ownerDocument, 'keydown', host.onKey);
+      host.listen(host.openCleanup, host.ownerDocument, 'keydown', host.handleKeydown);
       host.listen(
         host.openCleanup,
         host.ownerDocument,
         'pointerdown',
-        host.onOutside,
+        host.handleOutsidePointer,
         true,
       );
       stackFor(host.ownerDocument).push(host.layer);

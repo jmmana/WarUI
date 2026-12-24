@@ -1,13 +1,22 @@
 import { html, nothing } from 'lit';
+import { featureModule, loadFeature } from '../../base/features.js';
+import { handleFeatureCall } from '../../base/handle-feature-call.js';
 import { safeHref } from '../icon-button/icon-sanitizer.js';
 import { formatNumber } from './breadcrumb-extras.js';
 import type { BreadcrumbHost } from './breadcrumb-host.js';
 import type { WarBreadcrumbItem } from './breadcrumb-types.js';
 import { getLinkTarget, handleLinkClick } from './breadcrumb-navigation.js';
-import { handlePrefetch } from './breadcrumb-sections.js';
-import { openItemMenu } from './breadcrumb-menu-actions.js';
-import { canAcceptDrop, handleDrop } from './breadcrumb-drag-drop.js';
 import { renderSeparator } from './breadcrumb-render.js';
+
+type DragFeature = typeof import('./features/drag-drop.js');
+type MenuFeature = typeof import('./features/menu.js');
+type SectionsFeature = typeof import('./features/sections.js');
+
+/** Asks for the prefetch of a step's page when prefetching is on. */
+function handlePrefetchIntent(host: BreadcrumbHost, item: WarBreadcrumbItem, index: number): void {
+  if (host.prefetch)
+    handleFeatureCall<SectionsFeature>(host, 'sections', (sections) => sections.handlePrefetch(host, item, index));
+}
 
 /** Executes renderItem for WarBreadcrumb. */
 export function renderItem(host: BreadcrumbHost, item: WarBreadcrumbItem, index: number, current: boolean) {
@@ -15,6 +24,7 @@ export function renderItem(host: BreadcrumbHost, item: WarBreadcrumbItem, index:
   const { limit, label, currentPage, content } = resolveItemContent(current, host, item, index);
   const step = renderItemStep(href, item, limit, label, target, rel, currentPage, host, index, content, external);
   const tooltip = item.tooltip || item.title || (item.truncate ? label : '');
+  if (tooltip && !item.disabled) void loadFeature(host, 'tooltip');
   const kind = current && host.childrenMenu ? 'children' : 'siblings';
   const hasMenu =
     (kind === 'siblings' ? host.siblingsMenu : host.childrenMenu) &&
@@ -23,14 +33,15 @@ export function renderItem(host: BreadcrumbHost, item: WarBreadcrumbItem, index:
   const split = hasMenu && (host.splitItems || current);
   const trigger = renderMenuTrigger(hasMenu, host, menuKey, kind, index);
   const total = host.trail.length;
+  const drag = featureModule<DragFeature>(host, 'dragDrop');
   return html`<li
     part="item"
     aria-setsize=${host.reportSetSize ? total : nothing}
     aria-posinset=${host.reportSetSize ? index + 1 : nothing}
     ?data-drop-over=${host.dropOver === index}
-    @dragover=${resolveDragOverHandler(host, index)}
-    @dragleave=${resolveDragLeaveHandler(host)}
-    @drop=${resolveDropHandler(host, item, index)}
+    @dragover=${drag?.resolveDragOverHandler(host, index) ?? nothing}
+    @dragleave=${drag?.resolveDragLeaveHandler(host) ?? nothing}
+    @drop=${drag?.resolveDropHandler(host, item, index) ?? nothing}
     @contextmenu=${resolveContextMenuHandler(host, index)}
   >
     ${index > 0 ? renderSeparator(host) : nothing}
@@ -47,7 +58,7 @@ export function renderItem(host: BreadcrumbHost, item: WarBreadcrumbItem, index:
     ${renderTrailingSeparator(host, index)}
     ${split || !hasMenu ? trigger : nothing}
     ${renderOpenMenu(hasMenu, host, menuKey, index)}
-    ${renderContextMenu(host, index, item)}
+    ${host.contextFor === index ? featureModule<MenuFeature>(host, 'menu')?.renderContextMenu(host, index, item) : nothing}
     ${renderItemBadge(item, host)}
     ${renderDisabledReason(item)}
   </li>`;
@@ -119,8 +130,8 @@ function renderItemStep(href: string | undefined, item: WarBreadcrumbItem, limit
         rel=${[...rel].join(' ') || nothing}
         aria-current=${currentPage}
         @click=${(event: MouseEvent) => handleLinkClick(host, event, item, index)}
-        @pointerenter=${() => handlePrefetch(host, item, index)}
-        @focus=${() => handlePrefetch(host, item, index)}
+        @pointerenter=${() => handlePrefetchIntent(host, item, index)}
+        @focus=${() => handlePrefetchIntent(host, item, index)}
         >${content}${host.externalIcon && external
         ? html`<span part="external" aria-hidden="true"> ↗</span
                 ><span class="visually-hidden"> ${host.getMessage('breadcrumbExternal')}</span>`
@@ -150,40 +161,10 @@ function renderMenuTrigger(hasMenu: boolean, host: BreadcrumbHost, menuKey: stri
         aria-label=${host.getMessage(
       kind === 'siblings' ? 'breadcrumbSiblings' : 'breadcrumbChildren'
     )}
-        @click=${() => void openItemMenu(host, index, kind)}
+        @click=${() => handleFeatureCall<MenuFeature>(host, 'menu', (menu) => void menu.openItemMenu(host, index, kind))}
       >
         ▾
       </button>`
-    : nothing;
-}
-
-/** Resolves the dragover handler of a breadcrumb item. */
-function resolveDragOverHandler(host: BreadcrumbHost, index: number): unknown {
-  return host.dropTarget
-    ? (event: DragEvent) => {
-      if (!canAcceptDrop(host, Array.from(event.dataTransfer?.types ?? [])))
-        return;
-      event.preventDefault();
-      host.dropOver = index;
-      host.requestUpdate();
-    }
-    : nothing;
-}
-
-/** Resolves the dragleave handler of a breadcrumb item. */
-function resolveDragLeaveHandler(host: BreadcrumbHost): unknown {
-  return host.dropTarget
-    ? () => {
-      host.dropOver = -1;
-      host.requestUpdate();
-    }
-    : nothing;
-}
-
-/** Resolves the drop handler of a breadcrumb item. */
-function resolveDropHandler(host: BreadcrumbHost, item: WarBreadcrumbItem, index: number): unknown {
-  return host.dropTarget
-    ? (event: DragEvent) => handleDrop(host, event, item, index)
     : nothing;
 }
 
@@ -209,36 +190,6 @@ function renderTrailingSeparator(host: BreadcrumbHost, index: number): unknown {
 function renderOpenMenu(hasMenu: boolean, host: BreadcrumbHost, menuKey: string, index: number): unknown {
   return hasMenu && host.menu?.key === menuKey
     ? host.renderFeature('menu', host.menu.entries, index)
-    : nothing;
-}
-
-/** Renders the context menu of a breadcrumb item. */
-function renderContextMenu(host: BreadcrumbHost, index: number, item: WarBreadcrumbItem): unknown {
-  return host.contextFor === index
-    ? html`<div
-            part="menu"
-            role="menu"
-            @keydown=${(event: KeyboardEvent) => host.handleMenuKeydown(event)}
-          >
-            ${host.menuItems.map(
-      (action) => html`<button
-                  type="button"
-                  part="menu-item"
-                  role="menuitem"
-                  @click=${() => {
-          host.contextFor = -1;
-          host.requestUpdate();
-          host.emit('breadcrumb-menu-action', {
-            action: action.id,
-            item,
-            index,
-          });
-        } }
-                >
-                  ${action.label}
-                </button>`
-    )}
-          </div>`
     : nothing;
 }
 

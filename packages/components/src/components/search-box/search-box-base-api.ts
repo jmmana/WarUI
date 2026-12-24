@@ -15,8 +15,7 @@ import { releaseImage, attachImage, clearImage } from './search-box-media.js';
 import { loadFeature } from '../../base/features.js';
 import type * as Media from './features/media.js';
 import { tool } from './search-box-render-tools.js';
-import { renderMetaValues, stateName, removeFilter } from './search-box-meta.js';
-import { kindLabel, renderLabel } from './search-box-popup.js';
+import { stateName, removeFilter } from './search-box-meta.js';
 
 /** API pública de búsqueda, paginación, historial, voz, imagen y estado de `WarSearchBox`. */
 export class SearchBoxBaseApi extends SearchBoxBaseLifecycle {
@@ -151,14 +150,8 @@ export class SearchBoxBaseApi extends SearchBoxBaseLifecycle {
 
   private tool(part: string, label: string, symbol: string, run: () => void, pressed?: boolean,) { return tool(getSearchBoxHost(this), part, label, symbol, run, pressed); }
 
-  private renderMetaValues(suggestion: Suggestion) { return renderMetaValues(getSearchBoxHost(this), suggestion); }
-
   /** `idle`, `loading`, `error`, `empty` or `open`, for styling and tests. */
   get stateName(): string { return stateName(getSearchBoxHost(this)); }
-
-  private kindLabel(kind: Entry['kind']): string { return kindLabel(getSearchBoxHost(this), kind); }
-
-  private renderLabel(entry: Entry) { return renderLabel(getSearchBoxHost(this), entry); }
 
   private removeFilter(filter: string): void { removeFilter(getSearchBoxHost(this), filter); }
 }

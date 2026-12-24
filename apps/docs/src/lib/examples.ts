@@ -33,6 +33,8 @@ export interface Example {
     description: string;
   }[];
   controls: readonly Control[];
+  /** Trusted markup written into the page for readers with scripts off. */
+  staticHtml?: string;
   sources: Readonly<Record<Framework, string>>;
   /** Contract v2 (optional): several files per framework. Falls back to `sources` as one file. */
   files?: Partial<Record<Framework, readonly { name: string; code: string }[]>>;

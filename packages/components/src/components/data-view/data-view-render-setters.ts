@@ -14,6 +14,7 @@ import { layoutSwitcherTemplate, handleStripScrolled } from './data-view-masonry
 import { remoteModule, remoteLoaded } from './data-view-remote-mutations.js';
 import { handleRemoteLoad } from './data-view-remote-load.js';
 import { localGroupsTemplate } from './data-view-row-rendering.js';
+import { applySelectionCall } from './data-view-selection-calls.js';
 import { searchTemplate, loadingResult, emptyTemplateResult, showEmpty, facetPanel } from './data-view-facets-search-layout.js';
 import { sortTemplate } from './data-view-sort-data-state.js';
 import { toolbarTemplate, getSlotWrapper, errorContext } from './data-view-slots-filter-expression.js';
@@ -147,20 +148,26 @@ function applyRender(showRows: boolean, host: DataViewHost, shown: [WarDataViewK
       )}
                 @scroll=${host.layout === 'strip' ? () => handleStripScrolled(host) : nothing}
               >
-                ${host.groupBy && !host.grouped
-          ? localGroupsTemplate(host)
-          : repeat(
-            shown,
-            ([key]) => key,
-            ([key, item], at) => host.rowTemplate(
-              key,
-              item,
-              at + (host.virtual ? host.virtualWindow.start : 0),
-              shown[at - 1]?.[1]
-            )
-          )}
+                ${renderGroupsOrRows(host, shown)}
               </div>`
-      : nothing;
+      : (F.renderLazyGroups?.(host as never) ?? nothing);
+}
+
+/** Renders the groups, or plain rows without the grouping code (failed download, server render). */
+function renderGroupsOrRows(host: DataViewHost, shown: [WarDataViewKey, WarDataViewItem][]) {
+  const groups = host.groupBy && !host.grouped ? localGroupsTemplate(host) : nothing;
+  if ((groups as unknown) !== nothing) return groups;
+  return repeat(
+    shown,
+    ([key]) => key,
+    ([key, item], at) =>
+      host.rowTemplate(
+        key,
+        item,
+        at + (host.virtual ? host.virtualWindow.start : 0),
+        shown[at - 1]?.[1],
+      ),
+  );
 }
 
 /** Updates data on WarDataView. */
@@ -190,5 +197,5 @@ export function setAnchorKey(
   host: DataViewHost,
   key: WarDataViewKey | undefined,
 ): void {
-  F.setAnchorKey?.(host, key);
+  applySelectionCall(host, () => F.setAnchorKey?.(host, key), undefined);
 }

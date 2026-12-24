@@ -87,14 +87,18 @@ export function setSelection(
   let s = snap(start);
   let e = snap(end);
   if (s > e) [s, e] = [e, s];
-  getMarkdownEditorInternals(editor).selectionDirty = true;
-  setSourceSelection(editor, {
+  const internals = getMarkdownEditorInternals(editor);
+  const next: WarMarkdownEditorSelection = {
     start: s,
     end: e,
     direction: s === e ? 'none' : direction,
-  });
+  };
+  internals.selectionDirty = true;
+  // The textarea first: a listener that asks for the selection reads it.
+  internals.sel = next;
   const ta = editor.sourceElement;
   if (ta) applySavedSelection(editor, ta);
+  setSourceSelection(editor, next);
 }
 
 /** Replace selection for the markdown editor. */
@@ -150,7 +154,7 @@ export function applyViewState(
     Number.isFinite(s.splitRatio) &&
     editor.splitRatio === undefined
   )
-    internals.splitInternal = mdClamp(s.splitRatio, 0.05, 0.95);
+    internals.splitInternal = mdClamp(s.splitRatio, 0.1, 0.9);
   if (s.selection && typeof s.selection.start === 'number') {
     const a = mdClamp(Math.trunc(s.selection.start), 0, text.length);
     const b = mdClamp(Math.trunc(Number(s.selection.end ?? a)), 0, text.length);

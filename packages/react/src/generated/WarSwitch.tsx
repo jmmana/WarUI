@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/switch/war-switch';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import type { WarSwitchChangeDetail } from '@warlockcode/warui';
 import {
   createElement,
@@ -604,6 +605,7 @@ export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
     ref,
   ) {
     const element = useRef<NativeElement>(null);
+    const ownWrites = useRef(createOwnWrites());
     useImperativeHandle(ref, () => element.current as NativeElement, []);
 
     useLayoutEffect(() => {
@@ -707,6 +709,7 @@ export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
       syncProp(node, 'triState', triState);
       syncProp(node, 'cycle', cycle);
       syncProp(node, 'resolveMode', resolveMode);
+      ownWrites.current.apply(node, 'value', value);
       syncProp(node, 'value', value);
       syncProp(node, 'onValue', onValue);
       syncProp(node, 'offValue', offValue);
@@ -760,6 +763,7 @@ export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
       };
       node.addEventListener('war-localechange', handleonLocalechange);
       const handleonChange = (event: Event) => {
+        if (ownWrites.current.isEcho(event)) return;
         onChange?.(
           event as CustomEvent<{
             checked: boolean;
@@ -771,7 +775,10 @@ export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
             cause: 'pointer' | 'keyboard' | 'programmatic' | 'reset';
           }>,
         );
-        if (value !== undefined) node.value = value;
+        if (value !== undefined) {
+          ownWrites.current.restore(node, 'value', value);
+          node.value = value;
+        }
       };
       node.addEventListener('war-change', handleonChange);
       const handleonConfirm = (event: Event) => {

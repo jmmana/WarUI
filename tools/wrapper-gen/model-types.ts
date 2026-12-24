@@ -14,6 +14,8 @@ export interface EventModel {
 export interface TwoWayModel {
   property: 'value' | 'open' | 'opened';
   event: string;
+  /** Set when the event detail is an object and the two-way value is this key. */
+  detailKey?: 'value';
 }
 
 export interface ElementModel {

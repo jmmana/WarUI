@@ -3,8 +3,10 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   Component,
   ElementRef,
+  booleanAttribute,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
@@ -50,7 +52,15 @@ import type {
   WarTransferListTemplateResult,
   WarTransferTokenOverrides,
 } from '@warlockcode/warui';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import {
+  createWarFormValidity,
+  isSameFormValue,
+} from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   onStaleItems?: ((detail: { keys: TransferKey[] }) => void) | undefined;
@@ -622,6 +632,11 @@ type NativeElement = HTMLElement & {
       useExisting: forwardRef(() => WarTransferList),
       multi: true,
     },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarTransferList).formValidity,
+      multi: true,
+    },
   ],
   template: `
     <war-transfer-list
@@ -686,7 +701,9 @@ export class WarTransferList implements ControlValueAccessor {
   readonly membership = input<'exclusive' | 'shared'>();
   readonly sourceRetainsItems = input<boolean | undefined>();
   readonly name = input<string>();
-  readonly required = input<boolean>();
+  readonly required = input<boolean | undefined, unknown>(undefined, {
+    transform: booleanAttribute,
+  });
   readonly disabled = input<boolean>();
   readonly selectionMode = input<'multiple' | 'single'>();
   readonly selectOnRowClick = input<boolean>();
@@ -1835,6 +1852,7 @@ export class WarTransferList implements ControlValueAccessor {
       syncProp(control, 'onTransferRejected', this.onTransferRejected());
       syncProp(control, 'onKeyboardTransfer', this.onKeyboardTransfer());
       syncProp(control, 'onDisabledItemClick', this.onDisabledItemClick());
+      this.formValidity.refresh();
     });
   }
 
@@ -1842,9 +1860,13 @@ export class WarTransferList implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   private onChange: (value: string) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: string | null): void {
     this.formValue.set(value ?? '');
+    this.formValidity.refresh();
   }
 
   registerOnChange(callback: (value: string) => void): void {
@@ -1860,8 +1882,14 @@ export class WarTransferList implements ControlValueAccessor {
   }
   protected handleonChange(event: Event): void {
     const customEvent = event as CustomEvent;
-    const value = this.control()?.nativeElement.value;
-    if (value !== undefined) this.onChange(value as string);
+    const value = this.control()?.nativeElement.value as string | undefined;
+    // Kept too, so a later input change does not write an older value back.
+    // The form's own write also raises this event: it is not a change to report.
+    if (value !== undefined && !isSameFormValue(value, this.formValue())) {
+      this.formValue.set(value);
+      this.onChange(value);
+    }
+    this.formValidity.refresh();
     this.change.emit(customEvent);
   }
 

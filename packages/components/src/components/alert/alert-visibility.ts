@@ -94,7 +94,7 @@ export function getTarget(host: AlertHost): Element | null {
     } catch {
       return null;
     }
-  } else if (target instanceof Element) {
+  } else if (typeof Element !== 'undefined' && target instanceof Element) {
     found = target;
   }
   return found && found !== host && !host.contains(found) ? found : null;

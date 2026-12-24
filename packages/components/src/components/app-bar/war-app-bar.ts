@@ -149,6 +149,16 @@ export class WarAppBar extends AppBarBaseActionsProperties {
       props: { breadcrumbs: undefined },
       load: () => import('./features/crumbs.js'),
     },
+    aids: {
+      props: {
+        scrollSpy: false,
+        syncScrollPadding: false,
+        toolbarNavigation: false,
+      },
+      load: () => import('./features/aids.js'),
+    },
+    // Loaded on connect by a bar inside `<war-ui-config>` (app-bar-config).
+    provider: { props: [], load: () => import('./features/provider.js') },
   });
 
   static override styles: CSSResultGroup = [WarElement.styles, appBarStyles];

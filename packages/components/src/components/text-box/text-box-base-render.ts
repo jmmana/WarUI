@@ -1,5 +1,5 @@
 import { type PropertyValues } from 'lit';
-import { willUpdate, adoptServerText, referencedText, updated, announceLength, firstUpdated } from './text-box-lifecycle.js';
+import { willUpdate, adoptServerText, getReferencedText, updated, handleLengthChange, firstUpdated } from './text-box-lifecycle.js';
 import { getTextBoxHost } from './text-box-host.js';
 import { showsInvalid } from './text-box-appearance.js';
 import { renderInput, render } from './text-box-render.js';
@@ -15,14 +15,14 @@ export class TextBoxRenderBase extends TextBoxApiBase {
    */
   protected adoptServerText(): void { adoptServerText(getTextBoxHost(this)); }
 
-  protected referencedText(ids: string | null): string { return referencedText(getTextBoxHost(this), ids); }
+  protected referencedText(ids: string | null): string { return getReferencedText(getTextBoxHost(this), ids); }
 
   protected get showsInvalid(): boolean { return showsInvalid(getTextBoxHost(this)); }
 
   protected override updated(changed: PropertyValues): void { updated(getTextBoxHost(this), changed); }
 
   /** Announces the room left near the limit, once typing pauses. */
-  protected announceLength(): void { announceLength(getTextBoxHost(this)); }
+  protected announceLength(): void { handleLengthChange(getTextBoxHost(this)); }
 
   protected override firstUpdated(): void { firstUpdated(getTextBoxHost(this)); }
 

@@ -1,6 +1,7 @@
 import { AutocompleteBaseState } from './autocomplete-base-state.js';
+import { autoCompleteFeature } from './autocomplete-features.js';
 import { getAutocompleteHost } from './autocomplete-host.js';
-import { applyAddValue, emitAnnounce, applyClearInvalid, applyClearSelection, createItem, applyDeselectAll, applyDeselectGroup, getEntryText, isFreeText, getSelectedItems, getSelectedKeys, getTokens, getGroupSelectionState, isInvalid, isCreated, applyReject, applyRemoveValue, applySelectAllListed, computeSelectAllMatching, applySelectGroup, setValues, getTagText, toggleValue, applyValidate } from './autocomplete-tags-values.js';
+import { applyAddValue, applyClearInvalid, applyClearSelection, createItem, applyDeselectAll, isFreeText, getSelectedItems, getSelectedKeys, getTokens, getGroupSelectionState, isInvalid, isCreated, applyRemoveValue, setValues, getTagText, toggleValue, applyValidate } from './autocomplete-tags-values.js';
 
 export class AutocompleteBaseTagsValues extends AutocompleteBaseState {
   protected tagText(value: unknown): string { return getTagText(getAutocompleteHost(this), value); }
@@ -19,19 +20,19 @@ export class AutocompleteBaseTagsValues extends AutocompleteBaseState {
   clearSelection(): void { applyClearSelection(getAutocompleteHost(this)); }
 
   /** Selects every option currently listed. */
-  selectAllListed(): void { applySelectAllListed(getAutocompleteHost(this)); }
+  selectAllListed(): void { autoCompleteFeature('multi').applySelectAllListed(getAutocompleteHost(this)); }
 
   /** Selects every listed option of a group and fires `group-selection-change`. */
-  selectGroup(key: string): void { applySelectGroup(getAutocompleteHost(this), key); }
+  selectGroup(key: string): void { autoCompleteFeature('multi').applySelectGroup(getAutocompleteHost(this), key); }
 
   /** Clears every listed option of a group and fires `group-selection-change`. */
-  deselectGroup(key: string): void { applyDeselectGroup(getAutocompleteHost(this), key); }
+  deselectGroup(key: string): void { autoCompleteFeature('multi').applyDeselectGroup(getAutocompleteHost(this), key); }
 
   /** `true`, `false` or `'mixed'` for how much of a group is selected. */
   groupSelectionState(key: string): boolean | 'mixed' { return getGroupSelectionState(getAutocompleteHost(this), key); }
 
   /** Selects every option that matches the typed text, not just the rendered ones; returns how many. */
-  selectAllMatching(): number { return computeSelectAllMatching(getAutocompleteHost(this)); }
+  selectAllMatching(): number { return autoCompleteFeature('multi').computeSelectAllMatching(getAutocompleteHost(this)); }
 
   /** The selected values, as keys. */
   getSelectedKeys(): readonly unknown[] { return getSelectedKeys(getAutocompleteHost(this)); }
@@ -45,12 +46,6 @@ export class AutocompleteBaseTagsValues extends AutocompleteBaseState {
 
   /** Free-text values are accepted (`free-solo` or `allow-custom`). */
   protected get freeText(): boolean { return isFreeText(getAutocompleteHost(this)); }
-
-  private getEntryText(raw: string): string { return getEntryText(getAutocompleteHost(this), raw); }
-
-  private emitAnnounce(text: string): void { emitAnnounce(getAutocompleteHost(this), text); }
-
-  private applyReject(text: string, reason: string, message?: string): false { return applyReject(getAutocompleteHost(this), text, reason, message); }
 
   /** Adds one entry through the same pipeline as typing. */
   createItem(text: string): boolean { return createItem(getAutocompleteHost(this), text); }

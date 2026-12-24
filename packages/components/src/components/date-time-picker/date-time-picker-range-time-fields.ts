@@ -1,7 +1,8 @@
 /** Renders the date-time-picker range time fields: columns, dial and native input. */
-import { html } from 'lit';
+import { html, nothing } from 'lit';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
-import { handleRangeTimeRules } from './date-time-picker-range-time.js';
+import { handleRangeTimeRules, handleTimeOf } from './date-time-picker-range-time.js';
+import { isEndTimeBlocked } from './date-time-picker-range-endpoints.js';
 
 type RangeEdge = 'start' | 'end';
 type RangeTimeRules = ReturnType<typeof handleRangeTimeRules>;
@@ -22,6 +23,9 @@ function renderTimeColumns(host: DateTimePickerHost, edge: RangeEdge, time: stri
   const [h = '09', m = '00'] = time.split(':');
   const pick = (hh: string, mm: string) =>
     host.setRangeTimeValue(edge, `${hh}:${mm}`);
+  const minutes = Array.from({ length: Math.floor(60 / rules.steps.minute) }, (_, i) => String(i * rules.steps.minute).padStart(2, '0'));
+  const blocked = (hh: string, mm: string) => edge === 'end' && isEndTimeBlocked(host, handleTimeOf(host, 'start'), `${hh}:${mm}`, rules);
+  const hour = h.padStart(2, '0');
   return html`<span
     part="time-columns"
     role="group"
@@ -31,9 +35,14 @@ function renderTimeColumns(host: DateTimePickerHost, edge: RangeEdge, time: stri
       aria-label="Hour"
       data-time=${edge}
       data-unit="hour"
-      @change=${(ev: Event) => pick((ev.target as HTMLSelectElement).value, m)}
+      @change=${(ev: Event) => {
+        const next = (ev.target as HTMLSelectElement).value;
+        // The minute in use may not fit the new hour: take the first that does.
+        pick(next, blocked(next, m) ? (minutes.find((value) => !blocked(next, value)) ?? m) : m);
+      }}
     >
-      ${Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0')).map((v) => html`<option value=${v} ?selected=${v === h.padStart(2, '0')}>${v}</option>`)}
+      ${time ? nothing : html`<option value="" selected>--</option>`}
+      ${Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0')).map((v) => html`<option value=${v} ?selected=${!!time && v === hour} ?disabled=${minutes.every((value) => blocked(v, value))}>${v}</option>`)}
     </select>
     <select
       aria-label="Minute"
@@ -41,7 +50,7 @@ function renderTimeColumns(host: DateTimePickerHost, edge: RangeEdge, time: stri
       data-unit="minute"
       @change=${(ev: Event) => pick(h, (ev.target as HTMLSelectElement).value)}
     >
-      ${Array.from({ length: Math.floor(60 / rules.steps.minute) }, (_, i) => String(i * rules.steps.minute).padStart(2, '0')).map((v) => html`<option value=${v} ?selected=${v === m}>${v}</option>`)}
+      ${minutes.map((v) => html`<option value=${v} ?selected=${v === m} ?disabled=${!!time && blocked(hour, v)}>${v}</option>`)}
     </select>
   </span>`;
 }

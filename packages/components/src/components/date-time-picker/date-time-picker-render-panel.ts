@@ -5,12 +5,12 @@ import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { getFormatLocale, getTranslated } from './date-time-picker-locale.js';
 import { handleDragEnd } from './date-time-picker-drag-selection.js';
-import { renderAvailability } from './date-time-picker-availability.js';
-import { handleWithPresets } from './date-time-picker-presets.js';
+import { renderAvailability } from './date-time-picker-availability-render.js';
+import { handleWithPresets } from './date-time-picker-preset-dropdown.js';
 import { renderTime } from './date-time-picker-time-render.js';
 import { renderCalendar } from './date-time-picker-calendar-months.js';
 import { renderRangeExtras, renderRangeTime } from './date-time-picker-range-panel.js';
-import { renderCompare } from './date-time-picker-comparison.js';
+import { renderCompare } from './date-time-picker-compare-render.js';
 import { renderLegend } from './date-time-picker-calendar-days.js';
 import { renderActions } from './date-time-picker-render-slots.js';
 import { getFormatOptions } from './date-time-picker-formatting.js';
@@ -83,6 +83,9 @@ function renderPanelTabs(host: DateTimePickerHost, both: boolean) {
 /** Renders the calendar and time panels in their configured order. */
 function renderPanelBody(host: DateTimePickerHost, hasDate: boolean, hasTime: boolean, both: boolean) {
   const layout = host.datetimeLayout;
+  // A time range has its own two fields: no panel for one time beside them.
+  if (hasTime && host.selection === 'range' && host.showRangeTime && (host.mode === 'time' || host.endpointTabs))
+    hasTime = false;
   return html`<div class="body" data-time-position=${host.timePanelPosition}>
     ${
       hasTime &&

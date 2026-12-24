@@ -874,13 +874,15 @@ const demos: Record<string, ChartDemo> = {
       void button('Select East', () => element.select('East')),
   },
   'A06-F06': {
-    expected: 'The shown values and shares export as CSV.',
+    expected:
+      'The shown values and shares download as CSV or XLSX, with numbers kept as numbers.',
     setup({ element, button, panel }) {
       const out = panel('CSV');
       button('Preview CSV', async () => {
         out.textContent = await element.toCSV();
       });
-      button('Download CSV', () => element.download('csv'));
+      button('Download CSV', () => element.exportCsv({ bom: true }));
+      button('Download XLSX', () => element.exportXlsx());
       button('Download JSON', () => element.download('json'));
     },
   },

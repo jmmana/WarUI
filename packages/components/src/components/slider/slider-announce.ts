@@ -104,7 +104,8 @@ export function emitAnnouncement(host: SliderHost, message?: string): string {
 
 /** Executes resolveExternalAriaText for the slider. */
 export function resolveExternalAriaText(host: SliderHost, ids: string | null | undefined): string {
-  if (!ids) return '';
+  // The plain Node server render has no tree to look ids up in.
+  if (!ids || typeof ShadowRoot === 'undefined') return '';
   const root = host.getRootNode();
   const scope: Document | ShadowRoot | null =
     root instanceof ShadowRoot || root instanceof Document

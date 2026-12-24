@@ -1,8 +1,9 @@
-import {
-  type Domain,
-  type DomainOptions,
-  type LabelOptions,
-  type ResolvedSeries,
+import { getExtent } from '../../base/get-extent.js';
+import type {
+  Domain,
+  DomainOptions,
+  LabelOptions,
+  ResolvedSeries,
 } from './line-chart-core-types.js';
 
 // ---- scales -----------------------------------------------------------------
@@ -21,8 +22,7 @@ export function getNiceDomain(
   options: DomainOptions = {},
 ): Domain {
   const finite = values.filter((v) => Number.isFinite(v));
-  let lo = finite.length ? Math.min(...finite) : 0;
-  let hi = finite.length ? Math.max(...finite) : 1;
+  let [lo, hi] = finite.length ? getExtent(finite) : [0, 1];
   if (options.includeZero) {
     lo = Math.min(lo, 0);
     hi = Math.max(hi, 0);
@@ -31,6 +31,9 @@ export function getNiceDomain(
   const fixedHi = options.max !== undefined && Number.isFinite(options.max);
   if (fixedLo) lo = options.min!;
   if (fixedHi) hi = options.max!;
+  // A hard bound wins over data that lies wholly beyond it.
+  if (fixedHi && !fixedLo) lo = Math.min(lo, hi);
+  if (fixedLo && !fixedHi) hi = Math.max(hi, lo);
   if (hi <= lo) {
     const pad = lo === 0 ? 1 : Math.abs(lo) * 0.1;
     if (!fixedLo) lo -= pad;

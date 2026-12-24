@@ -1,4 +1,6 @@
 import { hasFeatureFailed } from '../../base/feature-failure.js';
+import { featureModule } from '../../base/features.js';
+import type * as Renderer from './features/renderer.js';
 import { html, nothing, svg } from 'lit';
 import { shapePath, stats } from './sparkline-core.js';
 import { SYMBOLS } from './sparkline-constants.js';
@@ -7,7 +9,6 @@ import {
   renderControls,
   renderEmptyState,
   renderLegend,
-  renderTooltip,
 } from './sparkline-render-parts.js';
 import type { SparklineHost } from './sparkline-host.js';
 
@@ -20,50 +21,9 @@ export function usesCanvas(host: SparklineHost): boolean {
   );
 }
 
-/** Executes paint for WarSparkline. */
-export function paint(host: SparklineHost): void {
-  const canvas = host.renderRoot.querySelector('canvas');
-  const context = canvas?.getContext('2d');
-  if (!canvas || !context || typeof Path2D !== 'function') return;
-  const view = host.ownerDocument.defaultView!;
-  const ratio = view.devicePixelRatio || 1;
-  canvas.width = Math.round(host.boxWidth * ratio);
-  canvas.height = Math.round(host.boxHeight * ratio);
-  context.setTransform(ratio, 0, 0, ratio, 0, 0);
-  const probe = host.renderRoot.querySelector<HTMLElement>('.probe')!;
-  const cache = new Map<string, string>();
-  const resolve = (color: string) => {
-    let found = cache.get(color);
-    if (!found) {
-      probe.style.color = color;
-      cache.set(color, (found = view.getComputedStyle(probe).color));
-    }
-    return found;
-  };
-  const styles = view.getComputedStyle(host);
-  const width =
-    parseFloat(styles.getPropertyValue('--war-sparkline-stroke-width')) ||
-    1.5;
-  context.lineJoin = 'round';
-  context.lineCap = 'round';
-  for (const shape of host.scene.shapes) {
-    const path = new Path2D(shape.d);
-    if (shape.fill) {
-      context.globalAlpha =
-        shape.part === 'area' ? 0.2 : shape.part === 'band' ? 0.18 : 1;
-      context.fillStyle = resolve(shape.fill);
-      context.fill(path);
-    }
-    if (shape.stroke) {
-      context.globalAlpha = 1;
-      context.strokeStyle = resolve(shape.stroke);
-      context.lineWidth = shape.width ?? width;
-      context.setLineDash(
-        shape.dash ? shape.dash.split(/[\s,]+/).map(Number) : [],
-      );
-      context.stroke(path);
-    }
-  }
+/** Paints the canvas layer: nothing is drawn until the canvas code loads. */
+export function renderCanvas(host: SparklineHost): void {
+  featureModule<typeof Renderer>(host, 'renderer')?.paint(host);
 }
 
 /** Executes renderShapes for WarSparkline. */
@@ -178,7 +138,7 @@ export function render(host: SparklineHost) {
   const problem = host.visible ? host.problem() : '';
   const name = host.label || text.sparkline;
   const description = computeDescription(host, problem);
-  const canvas = host.usesCanvas;
+  const canvas = host.usesCanvas && !hasFeatureFailed(host, 'renderer');
   return html`
     <div class="row">
       <slot name="start"></slot>
@@ -215,6 +175,8 @@ export function render(host: SparklineHost) {
     <span class="sr" aria-live="polite" part="announcer"
       >${host.announcement}</span
     >
-    ${renderTooltip(host)}
+    ${host.renderFeature('tooltip')}
   `;
 }
+
+export { renderCanvas as paint };

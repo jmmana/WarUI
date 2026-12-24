@@ -1,43 +1,15 @@
-import { cascadingSelectBuildTree, cascadingSelectFindByPath, cascadingSelectFormatMessage, cascadingSelectNormalize, cascadingSelectPath, cascadingSelectWalk, type CascadingNode } from './cascading-model.js';
+import { cascadingSelectFindByPath, cascadingSelectNormalize, cascadingSelectPath, cascadingSelectWalk, type CascadingNode } from './cascading-model.js';
+import { featureModule, loadFeature } from '../../base/features.js';
+import type * as Loader from './features/load-data.js';
 import type { CascadingSelectHost } from './cascading-select-host.js';
 import { getCascadingSelectInternals } from './cascading-select-internals.js';
-import { getConfig, syncFromValue } from './cascading-select-state.js';
-import { lang, say } from './cascading-select-theme.js';
+import { say } from './cascading-select-theme.js';
 import './cascading-select-form.js';
 import { searchOptions } from './cascading-select-search.js';
 
 /** Executes setOptions for WarCascadingSelect. */
 export function setOptions(host: CascadingSelectHost, options: readonly unknown[]): void {
   host.options = options;
-}
-
-/** Merges freshly loaded raw items into the node's children. */
-function mergeLoaded(host: CascadingSelectHost, node: CascadingNode, raw: readonly unknown[], append: boolean): void {
-  const internals = getCascadingSelectInternals(host);
-  const previous = append ? node.children : [];
-  const config = getConfig(host);
-  cascadingSelectBuildTree(
-    raw,
-    {
-      ...config,
-      idField: undefined as unknown as string,
-      parentField: undefined as unknown as string,
-    },
-    { parent: node, nodes: internals.tree.nodes },
-  );
-  node.children = [...previous, ...node.children];
-  node.lazy = false;
-  node.leaf = node.children.length === 0;
-  internals.loaded.set(node.key, Date.now());
-  internals.index = undefined;
-  syncFromValue(host);
-  say(host, 
-    cascadingSelectFormatMessage(
-      host.msgs.loaded,
-      { count: node.children.length },
-      lang(host),
-    ),
-  );
 }
 
 /** Executes load for WarCascadingSelect. */
@@ -55,25 +27,15 @@ export async function load(host: CascadingSelectHost, node: CascadingNode, force
   host.requestUpdate();
   const controller = new AbortController();
   internals.controllers.add(controller);
+  const loadData = host.loadData;
   try {
-    const offset = append ? node.children.length : 0;
-    const result = await schedule(host, () =>
-      Promise.resolve(
-        host.loadData!(node, controller.signal, {
-          offset,
-          limit: host.pageSize,
-        }),
-      ),
-    );
-    if (controller.signal.aborted || internals.disposed) return;
-    const raw = Array.isArray(result)
-      ? (result as readonly unknown[])
-      : (result as { items: readonly unknown[] }).items;
-    const total = Array.isArray(result)
-      ? undefined
-      : (result as { total?: number }).total;
-    if (total !== undefined) internals.totals.set(node.key, total);
-    mergeLoaded(host, node, raw, append);
+    const run =
+      featureModule<typeof Loader>(host, 'loadData') ??
+      (await loadFeature<typeof Loader>(host, 'loadData'));
+    if (!controller.signal.aborted) {
+      if (!run) throw new Error('The loading code could not be loaded.');
+      await run.handleLoad(host, node, loadData, controller.signal, append);
+    }
   } catch (error) {
     if (!controller.signal.aborted) {
       internals.errors.set(node.key, error);
@@ -83,27 +45,19 @@ export async function load(host: CascadingSelectHost, node: CascadingNode, force
     internals.controllers.delete(controller);
     internals.loading.delete(node.key);
     host.requestUpdate();
+    handleIdle(host);
   }
 }
 
-/** Executes schedule for WarCascadingSelect. */
-export function schedule<T>(host: CascadingSelectHost, job: () => Promise<T>): Promise<T> {
+/** Releases the `whenIdle` waiters when nothing runs or loads. */
+export function handleIdle(host: CascadingSelectHost): void {
   const internals = getCascadingSelectInternals(host);
-  return new Promise<T>((resolve, reject) => {
-    const run = () => {
-      internals.running += 1;
-      job()
-        .then(resolve, reject)
-        .finally(() => {
-          internals.running -= 1;
-          internals.queue.shift()?.();
-          if (internals.running === 0 && internals.loading.size === 0)
-            for (const done of internals.idle.splice(0)) done();
-        });
-    };
-    if (internals.running < Math.max(1, host.maxConcurrent)) run();
-    else internals.queue.push(run);
-  });
+  if (
+    internals.running === 0 &&
+    internals.loading.size === 0 &&
+    !internals.remoteLoading
+  )
+    for (const done of internals.idle.splice(0)) done();
 }
 
 /** Executes loadMore for WarCascadingSelect. */
@@ -151,20 +105,24 @@ export function clearCache(host: CascadingSelectHost): void {
   internals.loaded.clear();
 }
 
-/** Executes cancelPending for WarCascadingSelect. */
-export function cancelPending(host: CascadingSelectHost): void {
+/** Executes handleCancel for WarCascadingSelect. */
+export function handleCancel(host: CascadingSelectHost): void {
   const internals = getCascadingSelectInternals(host);
-  abortAll(host);
+  handleAbort(host);
   internals.queue = [];
 }
 
-/** Executes abortAll for WarCascadingSelect. */
-export function abortAll(host: CascadingSelectHost): void {
+/** Executes handleAbort for WarCascadingSelect. */
+export function handleAbort(host: CascadingSelectHost): void {
   const internals = getCascadingSelectInternals(host);
   for (const c of internals.controllers) c.abort();
   internals.controllers.clear();
   internals.loading.clear();
   clearTimeout(internals.searchTimer);
+  internals.aborts += 1;
+  // A search in flight or waiting for its code is over now.
+  internals.remoteLoading = false;
+  handleIdle(host);
 }
 
 /** Executes whenIdle for WarCascadingSelect. */
@@ -181,10 +139,10 @@ export function whenIdle(host: CascadingSelectHost): Promise<void> {
   });
 }
 
-/** Executes dispose for WarCascadingSelect. */
-export function dispose(host: CascadingSelectHost): void {
+/** Executes handleDispose for WarCascadingSelect. */
+export function handleDispose(host: CascadingSelectHost): void {
   const internals = getCascadingSelectInternals(host);
-  abortAll(host);
+  handleAbort(host);
   internals.tree = { roots: [], nodes: new Map(), problems: [], size: 0 };
   internals.loaded.clear();
   internals.index = undefined;

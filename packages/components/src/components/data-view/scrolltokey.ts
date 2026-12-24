@@ -76,28 +76,45 @@ async function loadWindowForKey(
  * Scrolls to an item by key. A loaded key needs no request. An unloaded key
  * is resolved once, its window is loaded (gaps are allowed) and then shown.
  */
-export async function scrollToItemKey(
+async function handleScrollToItem(
   host: KeyHost,
   key: Key,
   options: WarDataViewScrollToItemOptions = {},
 ): Promise<void> {
   const fail: Fail = (reason, cause) => {
     const error = new WarDataViewScrollToItemError(reason, key, cause);
+    host.paging?.onScrollToItemFailed?.({ key, reason });
     host.emit('scroll-to-item-failed', { key, reason });
     throw error;
   };
   const loaded = (): number => host.visibleKeys().indexOf(key);
-  let index = loaded();
+  // A pager that cuts the data here counts over all of it, not over the page.
+  let index = dataViewFeatures.pagedIndexOf?.(host, key) ?? -1;
+  const isPaged = index >= 0;
+  if (!isPaged) index = loaded();
   if (index < 0) {
     await loadWindowForKey(host, key, options, fail);
     index = loaded();
     if (index < 0) return fail('not-found');
   }
   await host.scrollToIndex(index, { align: 'center', ...options });
-  const total = host.paging?.totalCount ?? host.visibleKeys().length;
-  const text = `Item ${(index + 1).toLocaleString('en-US')} of ${host.paging?.totalCount === undefined ? 'about ' : ''}${total.toLocaleString('en-US')}`;
+  const total = host.paging?.totalCount ?? (isPaged
+    ? (dataViewFeatures.getPageInfo?.(host)?.total ?? 0)
+    : host.visibleKeys().length);
+  const text = `Item ${(index + 1).toLocaleString('en-US')} of ${!isPaged && host.paging?.totalCount === undefined ? 'about ' : ''}${total.toLocaleString('en-US')}`;
   host.emit('scroll-to-item', { key, index, announcement: text });
   dataViewFeatures.announceScroll?.(host, text);
+}
+
+/** Scrolls to an item by key, turning to its page, and focuses it; false when it is not there. */
+async function handleScrollToKey(host: KeyHost, key: Key): Promise<boolean> {
+  try {
+    await handleScrollToItem(host, key);
+    (host as unknown as HTMLElement).shadowRoot?.querySelector<HTMLElement>(`[data-war-row][data-key="${String(key)}"]`)?.focus();
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function announceScroll(host: object, text: string): void {
@@ -106,4 +123,9 @@ function announceScroll(host: object, text: string): void {
   target.requestUpdate?.();
 }
 
-registerDataViewFeatures({ scrollToItemKey, announceScroll });
+export { handleScrollToItem as scrollToItemKey };
+registerDataViewFeatures({
+  scrollToItemKey: handleScrollToItem,
+  scrollToKey: handleScrollToKey,
+  announceScroll,
+});

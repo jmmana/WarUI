@@ -67,19 +67,5 @@ export function applyResultsGrouping(
       host.groupRows = undefined;
       return flat;
     }
-    host.groupModel ??= new (autoCompleteFeature('groups').GroupModel)<unknown>(
-      {
-        ...autoCompleteFeature('groups').getGroupConfig(host),
-        ...(host.persistGroupState ? { storage: autoCompleteFeature('groups').getGroupStorage(host) } : {}),
-        ...(host.collapsedGroups
-          ? {
-              initialCollapsed:
-                host.collapsedGroups === 'all' ? 'all' : host.collapsedGroups,
-            }
-          : {}),
-      },
-    );
-    host.groupModel.update(autoCompleteFeature('groups').getGroupConfig(host));
-    host.groupRows = host.groupModel.setItems(flat, query);
-    return host.groupModel.options;
+  return autoCompleteFeature('groups').applyGroupRows(host, flat, query);
 }

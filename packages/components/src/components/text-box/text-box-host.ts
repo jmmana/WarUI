@@ -1,3 +1,4 @@
+import type { ControlledAnswer } from '../../base/controlled-answer.js';
 import type { WarElement } from '../../base/war-element.js';
 import type { WarTextBox } from './war-text-box.js';
 import type { PropertyValues } from 'lit';
@@ -40,7 +41,7 @@ export interface TextBoxInternals {
   hostValue: string;
   controlled: boolean | undefined;
   assigned: boolean;
-  hostSet: boolean;
+  answer: ControlledAnswer<string>;
   committed: string;
   composing: boolean;
   warnedSwitch: boolean;
@@ -59,6 +60,7 @@ export interface TextBoxInternals {
   selectable(): boolean;
   write(next: string): void;
   sync(): void;
+  answerWait: number;
   revertUnlessAccepted(): void;
   edit(input: HTMLInputElement): void;
   autofillStart: (event: AnimationEvent) => void;

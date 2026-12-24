@@ -4,7 +4,7 @@ import { applyBinding } from './tooltip-binding.js';
 import { isComposedAncestor, resolveTooltipElement } from './tooltip-geometry.js';
 import type { TooltipHost } from './tooltip-host.js';
 import { getTooltipInternals } from './tooltip-internals.js';
-import { createVirtualReference } from './tooltip-placement.js';
+import { createVirtualReference } from './tooltip-placement-reference.js';
 import { applyCloseIfIdle } from './tooltip-pointer.js';
 
 /** Handles fieldBlur callback for WarTooltip. */

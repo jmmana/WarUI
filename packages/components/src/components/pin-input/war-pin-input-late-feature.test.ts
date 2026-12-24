@@ -18,7 +18,10 @@ it('keeps the running countdown when another part arrives', async () => {
   el.resendIn = 30;
   el.expiresIn = 60;
   document.body.append(el);
-  await new Promise((done) => setTimeout(done, 50));
+  // The countdown code is loaded on first use: wait until it has started its interval.
+  await vi.waitFor(() => expect(vi.getTimerCount()).toBeGreaterThan(0), {
+    timeout: 10_000,
+  });
   vi.advanceTimersByTime(10_000);
   const left = () =>
     el as unknown as { resendLeft: number; expiresLeft: number };

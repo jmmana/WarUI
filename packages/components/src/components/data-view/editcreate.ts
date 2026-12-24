@@ -18,6 +18,7 @@ declare module './edit.js' {
 }
 
 interface CreateHost extends HTMLElement {
+  readonly updateComplete: Promise<unknown>;
   editing?: WarDataViewEditing;
   keyField: string;
   data: unknown;
@@ -58,11 +59,19 @@ export const forgetCreated = (host: object, keys?: Key[]): void => {
   for (const key of keys ?? [...set]) set.delete(key);
 };
 
+/** The filtered entries plus any item still being created. */
+export function applyDrafts<T extends [Key, unknown]>(host: object, all: T[], shown: T[]): T[] {
+  const open = drafts.get(host);
+  if (!open?.size) return shown;
+  const present = new Set(shown.map(([key]) => key));
+  return [...all.filter(([key]) => open.has(key) && !present.has(key)), ...shown];
+}
+
 export const isDraft = (host: object, key: Key): boolean =>
   drafts.get(host)?.has(key) ?? false;
 
 /** Creates a draft item, inserts it and opens its editor. Null when vetoed. */
-export function addItem(host: CreateHost, values: Item = {}): Key | null {
+function handleItemAdd(host: CreateHost, values: Item = {}): Key | null {
   const options = host.editing;
   if (!options || options.editable === false || options.allowCreate === false)
     return null;
@@ -108,7 +117,25 @@ export function addItem(host: CreateHost, values: Item = {}): Key | null {
     discardDraft(host, key);
     return null;
   }
+  applyDraftReveal(host, key);
   return key;
+}
+
+/** Turns to the page, or scrolls to the place, where the new item and its editor are. */
+function applyDraftReveal(host: CreateHost, key: Key): void {
+  const list = host as unknown as { paging?: unknown; virtual?: boolean; scrollToIndex?(index: number): Promise<void> };
+  if (!list.paging && !list.virtual) return;
+  const said = host.announcement;
+  const show = async (): Promise<void> => {
+    await host.updateComplete;
+    if (list.paging) await dataViewFeatures.scrollToItemKey?.(host as never, key);
+    else await list.scrollToIndex?.(host.visibleKeys().indexOf(key));
+    await host.updateComplete;
+    host.announcement = said;
+    host.shadowRoot?.querySelector<HTMLElement>('[part="editor-input"]')?.focus();
+  };
+  // A list that cannot place it keeps the editor where it is.
+  void show().catch(() => undefined);
 }
 
 /** Removes a draft without leaving a trace in the change list. */
@@ -119,8 +146,21 @@ export function discardDraft(host: CreateHost, key: Key): boolean {
   return true;
 }
 
+/** Says when the filter or search hides the item just created. */
+function applyHiddenFlag(host: CreateHost, key: Key): void {
+  void host.updateComplete.then(() => {
+    const list = host as unknown as { visibleKeys?(): Key[] };
+    if (!list.visibleKeys || list.visibleKeys().includes(key)) return;
+    host.announcement = 'New item is hidden by the current filter';
+    host.dispatchEvent(
+      new CustomEvent('war-item-hidden', { detail: { key, reason: 'filter' }, bubbles: true, composed: true }),
+    );
+    host.requestUpdate();
+  });
+}
+
 /** Called when an editor closes; settles the draft it belonged to. */
-export function settleDraft(
+function applyDraftSettle(
   host: CreateHost,
   key: Key,
   outcome: 'commit' | 'cancel',
@@ -139,6 +179,7 @@ export function settleDraft(
   let set = created.get(host);
   if (!set) created.set(host, (set = new Set()));
   set.add(key);
+  applyHiddenFlag(host, key);
   host.dispatchEvent(
     new CustomEvent('war-item-create', {
       detail: { item: host.getItemByKey?.(key), key, temporary: true },
@@ -149,7 +190,10 @@ export function settleDraft(
 }
 
 registerDataViewFeatures({
-  addItem: addItem,
+  addItem: handleItemAdd,
   isDraft: isDraft,
-  settleDraft: settleDraft,
+  applyDrafts: applyDrafts,
+  settleDraft: applyDraftSettle,
 });
+
+export { applyDraftSettle as settleDraft, handleItemAdd as addItem };

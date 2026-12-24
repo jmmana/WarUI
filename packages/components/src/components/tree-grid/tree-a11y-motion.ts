@@ -36,29 +36,29 @@ export abstract class TreeA11yMotion extends TreeA11yMove {
 
   protected apply(): void {
     const m = this.effectiveMotion();
-    this.grid.dataset['motion'] = m;
+    if (this.grid.dataset) this.grid.dataset['motion'] = m;
     if (m !== this.lastMotion) {
       if (this.lastMotion) this.fire('motion-change', { motion: m });
       this.lastMotion = m;
     }
     const d = this.g.animationDuration;
     if (d !== undefined)
-      this.grid.style.setProperty(
+      this.grid.style?.setProperty(
         '--war-tree-animation-duration',
         m === 'reduce' ? '0ms' : `${d}ms`,
       );
-    else this.grid.style.removeProperty('--war-tree-animation-duration');
+    else this.grid.style?.removeProperty('--war-tree-animation-duration');
     const tokens =
       this.g.theme === 'high-contrast' ? this.g.highContrastTokens : undefined;
     for (const [k, v] of Object.entries(tokens ?? {}))
-      this.grid.style.setProperty(k, v);
+      this.grid.style?.setProperty(k, v);
     if (this.g.forcedColorsAdjust)
-      this.grid.style.setProperty(
+      this.grid.style?.setProperty(
         'forced-color-adjust',
         this.g.forcedColorsAdjust,
       );
     const min = this.g.minTargetSize;
-    if (min !== undefined) this.grid.style.setProperty('--_target', `${min}px`);
+    if (min !== undefined) this.grid.style?.setProperty('--_target', `${min}px`);
     this.grid.toggleAttribute('data-a11y-debug', !!this.g.a11yDebugOverlay);
   }
 

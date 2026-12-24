@@ -1,12 +1,11 @@
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { keyed } from 'lit/directives/keyed.js';
+import { featureModule, loadFeature } from '../../base/features.js';
 import { safeHref } from '../icon-button/icon-sanitizer.js';
 import { fileSeparator } from './breadcrumb-data.js';
 import type { BreadcrumbHost } from './breadcrumb-host.js';
-import { renderShortcutHelp } from './breadcrumb-menu.js';
 import type { WarBreadcrumbItem } from './breadcrumb-types.js';
-import { renderEditor } from './breadcrumb-editor.js';
 import { getEntries, getListStyle } from './breadcrumb-layout.js';
 import { renderTools } from './breadcrumb-tools.js';
 import { renderItem } from './breadcrumb-render-item.js';
@@ -39,8 +38,8 @@ export function render(host: BreadcrumbHost) {
         : nothing
     }
     ${
-      host.isEditing
-        ? renderEditor(host)
+      host.isEditing && featureModule(host, 'editor')
+        ? host.renderFeature('editor')
         : html`<ol
             part="list"
             role=${host.listSemantics === 'list' ? 'list' : nothing}
@@ -50,7 +49,7 @@ export function render(host: BreadcrumbHost) {
             ${renderEntries(host, items, currentIndex)}
           </ol>`
     }
-    ${renderTools(host)} ${renderShortcutHelp(host.shortcuts && host.isHelpOpen, (key) => host.getMessage(key))}
+    ${renderTools(host)} ${host.renderFeature('shortcutHelp')}
     <span
       class="visually-hidden"
       part="announcer"
@@ -103,6 +102,7 @@ export function renderGap(host: BreadcrumbHost, hidden: readonly { item: WarBrea
   const menu = host.overflowMode === 'menu';
   const button = renderGapButton(label, menu, host);
   const preview = hidden.map(({ item }) => item.label).join(' / ');
+  if (host.previewHidden && !menu) void loadFeature(host, 'tooltip');
   return html`<li part="item" data-gap>
     ${position > 0 ? renderSeparator(host) : nothing}
     ${

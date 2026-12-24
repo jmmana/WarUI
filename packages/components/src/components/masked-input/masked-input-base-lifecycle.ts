@@ -1,7 +1,7 @@
-import { palettes } from '@warlockcode/warui-themes';
 import { html, type PropertyValues } from 'lit';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { WarTextBox } from '../text-box/war-text-box.js';
+import type * as Palette from './features/palette.js';
 import type { MaskSlot, MaskState } from './mask-engine.js';
 import type { WarMaskedInputState, WarMaskedInputDetail } from './masked-input-types.js';
 import { getMaskedInputHost } from './masked-input-host.js';
@@ -141,16 +141,9 @@ export class MaskedInputBaseLifecycle extends WarTextBox {
         `${getMaskedInputHost(this).describeMask()}. Example ${getMaskedInputHost(this).exampleValue()}`,
       );
     if (getMaskedInputHost(this).ghost || getMaskedInputHost(this).layout) this.place(input);
-    if (getMaskedInputHost(this).palette)
-      palettes[
-        getMaskedInputHost(this).palette === 'categorical'
-          ? 'okabe-ito'
-          : getMaskedInputHost(this).palette === 'diverging'
-            ? 'orange-blue'
-            : 'blues'
-      ].colors.forEach((color, index) =>
-        this.style.setProperty(`--war-palette-${index + 1}`, color),
-      );
+    const { palette } = getMaskedInputHost(this);
+    if (palette)
+      this.feature<typeof Palette>('palette')?.applyPalette(this, palette);
   }
 
   private place(input: HTMLInputElement): void { place(getMaskedInputHost(this), input); }

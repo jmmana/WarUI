@@ -148,6 +148,7 @@ export function syncModelRules(host: MultiSelectHost, changed: PropertyValues<Wa
     changed.has('reorderable') ||
     changed.has('maxSelected') ||
     changed.has('minSelected') ||
+    changed.has('maxBehavior') ||
     changed.has('serializeMode') ||
     changed.has('delimiter')
   ) {
@@ -169,7 +170,7 @@ export function syncValueFromProperty(host: MultiSelectHost, changed: PropertyVa
       wanted.length === host.model.values.length &&
       wanted.every((v, i) => Object.is(v, host.model.values[i]));
     if (!host.initialised) {
-      host.initial = wanted;
+      host.initial = host.defaultValue ?? wanted;
       host.initialised = true;
     }
     if (!same) host.model.setValue(wanted, { force: true });

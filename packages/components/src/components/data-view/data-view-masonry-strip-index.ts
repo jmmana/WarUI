@@ -135,14 +135,16 @@ export function layoutSwitcherTemplate(
   return host.renderFeature('layoutSwitcher') as
     WarDataViewTemplateResult | typeof nothing;
 }
-/** Executes scheduleMasonry for WarDataView. */
-export function scheduleMasonry(host: DataViewHost): void {
+/** Packs the masonry layout in the next frame. */
+function applyMasonrySchedule(host: DataViewHost): void {
   if (host.layout !== 'masonry') {
     host.masonryObserver?.disconnect();
     return;
   }
+  if (typeof cancelAnimationFrame !== 'function') return;
   cancelAnimationFrame(host.masonryFrame);
   void host.updateComplete.then(() => {
     host.masonryFrame = requestAnimationFrame(() => void host.packMasonry());
   });
 }
+export { applyMasonrySchedule as scheduleMasonry };

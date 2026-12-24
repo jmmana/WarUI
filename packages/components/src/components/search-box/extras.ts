@@ -1,5 +1,6 @@
 /** Pure helpers of WarSearchBox: dates, formats, scanning and pseudo-locale. */
 
+import { getRelativeFormatter as formatter } from './relative-formatter.js';
 /** Time source of a search box; replace it to test with a fixed or fake clock. */
 export interface WarSearchBoxClock {
   now(): number;
@@ -36,14 +37,6 @@ const relative: Record<DatePreset, [number, Intl.RelativeTimeFormatUnit]> = {
   'last-week': [-1, 'week'],
   'last-month': [-1, 'month'],
 };
-
-function formatter(locale: string): Intl.RelativeTimeFormat {
-  try {
-    return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
-  } catch {
-    return new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
-  }
-}
 
 /** The localised words for a preset, such as "yesterday" or "la semana pasada". */
 export function presetLabel(preset: DatePreset, locale: string): string {
@@ -114,60 +107,10 @@ export interface MetaFormat {
   now: number;
 }
 
-const conversions: Record<string, [string, string, number]> = {
-  kilometer: ['imperial', 'mile', 0.621371],
-  mile: ['metric', 'kilometer', 1.609344],
-  kilogram: ['imperial', 'pound', 2.204623],
-  pound: ['metric', 'kilogram', 0.453592],
-};
-
-/** Formats the date of a suggestion; invalid input gives an empty string. */
-export function formatSuggestionDate(
-  value: string | number | Date,
-  options: MetaFormat,
-): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  try {
-    if (options.dateFormat === 'relative')
-      return formatter(options.locale).format(
-        Math.round((date.getTime() - options.now) / 86_400_000),
-        'day',
-      );
-    return new Intl.DateTimeFormat(options.locale, {
-      dateStyle: options.dateFormat,
-      ...(options.calendar && { calendar: options.calendar }),
-      ...(options.timeZone && { timeZone: options.timeZone }),
-    }).format(date);
-  } catch {
-    return date.toISOString().slice(0, 10);
-  }
-}
-
-/** Formats the amount of a suggestion as money, a unit or a plain number. */
-export function formatSuggestionAmount(
-  value: number,
-  options: MetaFormat,
-): string {
-  if (!Number.isFinite(value)) return '';
-  let amount = value;
-  let unit = options.unit;
-  const conversion = conversions[unit];
-  if (conversion && conversion[0] === options.unitSystem) {
-    unit = conversion[1];
-    amount *= conversion[2];
-  }
-  try {
-    const style: Intl.NumberFormatOptions = options.currency
-      ? { style: 'currency', currency: options.currency }
-      : unit
-        ? { style: 'unit', unit, maximumFractionDigits: 1 }
-        : {};
-    return new Intl.NumberFormat(options.locale, style).format(amount);
-  } catch {
-    return String(value);
-  }
-}
+export {
+  formatSuggestionAmount,
+  formatSuggestionDate,
+} from './suggestion-format.js';
 
 /** Shortens a label to `max` user-perceived characters without splitting any. */
 export function abbreviate(text: string, max: number, locale: string): string {

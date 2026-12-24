@@ -143,3 +143,5 @@ export function renderSpeed(
 
   return { node, speedDur };
 }
+
+export { speedPreviewStyles as styles } from '../slider-styles-speed.js';

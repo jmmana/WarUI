@@ -3,8 +3,10 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   Component,
   ElementRef,
+  booleanAttribute,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
@@ -22,7 +24,15 @@ import type {
   WarFileUploaderResult,
   WarFileUploaderTransport,
 } from '@warlockcode/warui';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import {
+  createWarFormValidity,
+  isSameFormValue,
+} from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   requireConsent?: boolean;
@@ -174,6 +184,11 @@ type NativeElement = HTMLElement & {
       useExisting: forwardRef(() => WarFileUploader),
       multi: true,
     },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarFileUploader).formValidity,
+      multi: true,
+    },
   ],
   template: `
     <war-file-uploader
@@ -253,7 +268,9 @@ export class WarFileUploader implements ControlValueAccessor {
   >();
   readonly undoWindow = input<number>();
   readonly name = input<string>();
-  readonly required = input<boolean>();
+  readonly required = input<boolean | undefined, unknown>(undefined, {
+    transform: booleanAttribute,
+  });
   readonly blockSubmit = input<boolean>();
   readonly security = input<'off' | 'strict'>();
   readonly scanHook = input<((file: File) => Promise<boolean>) | undefined>();
@@ -475,6 +492,7 @@ export class WarFileUploader implements ControlValueAccessor {
       syncProp(control, 'action', this.action());
       syncProp(control, 'method', this.method());
       syncProp(control, 'value', this.value() ?? this.formValue());
+      this.formValidity.refresh();
     });
   }
 
@@ -482,9 +500,13 @@ export class WarFileUploader implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   private onChange: (value: string[]) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: string[] | null): void {
     this.formValue.set(value ?? []);
+    this.formValidity.refresh();
   }
 
   registerOnChange(callback: (value: string[]) => void): void {
@@ -534,7 +556,13 @@ export class WarFileUploader implements ControlValueAccessor {
   protected handleonChange(event: Event): void {
     const customEvent = event as CustomEvent<{ value: string[] }>;
     const value = this.control()?.nativeElement.value;
-    if (value !== undefined) this.onChange(value);
+    // Kept too, so a later input change does not write an older value back.
+    // The form's own write also raises this event: it is not a change to report.
+    if (value !== undefined && !isSameFormValue(value, this.formValue())) {
+      this.formValue.set(value);
+      this.onChange(value);
+    }
+    this.formValidity.refresh();
     this.change.emit(customEvent);
   }
 }

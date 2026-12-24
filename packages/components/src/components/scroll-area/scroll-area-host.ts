@@ -66,7 +66,7 @@ export interface ScrollAreaInternals {
   setPinned(pinned: boolean): void;
   setActivity(): void;
   onScroll: () => void;
-  onScrollEnd(): void;
+  handleScrollEnd(): void;
   checkEdges(state: WarScrollAreaScrollState): void;
   showEdge(edge: WarScrollAreaEdge): void;
   shift(pixels: number): void;
@@ -74,7 +74,7 @@ export interface ScrollAreaInternals {
   onKeyDown: (event: KeyboardEvent) => void;
   run(command: WarScrollAreaCommand): void;
   onClick: (event: MouseEvent) => void;
-  followHash(hash: string): boolean;
+  handleHashFollow(hash: string): boolean;
   tipText(state: WarScrollAreaScrollState): string;
   onThumbDown: (event: PointerEvent) => void;
   repeat(step: () => boolean): void;

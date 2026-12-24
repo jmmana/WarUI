@@ -3,6 +3,10 @@ import * as floating from '../../controllers/overlay/floating-library.js';
 import { setFloatingLibrary } from '../../controllers/overlay/floating-loader.js';
 import { provideFeatures } from '../../base/features.js';
 import { WarDropdown } from './war-dropdown.js';
+import { setDropdownKeys } from './dropdown-keys-loader.js';
+import * as keys from './dropdown-keys.js';
+import { setPopoverSurface } from '../popover/popover-surface-loader.js';
+import * as surface from '../popover/popover-surface.js';
 import * as drag from '../popover/features/drag.js';
 import * as footer from '../popover/features/footer.js';
 import * as items from '../popover/features/items.js';
@@ -17,6 +21,8 @@ import * as theming from './features/theming.js';
 import * as virtual from './features/virtual.js';
 
 setFloatingLibrary(floating);
+setPopoverSurface(surface);
+setDropdownKeys(keys);
 
 provideFeatures(WarDropdown, {
   drag,

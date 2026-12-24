@@ -6,6 +6,7 @@ import { rangeSummaryText } from './range-extras.js';
 import { EMPTY_RANGE } from './range-selection.js';
 import { durationText } from './range-time.js';
 import { emitRangeTime, getRangeTimeValues, handleFmtTime, handleNowRangeTime, handleRangeDurationMinutes, handleRangeTimeRules, handleTimeOf, setRangeTime } from './date-time-picker-range-time.js';
+import { getActiveEndpoint, renderClearedEnd, renderEndpointTabs } from './date-time-picker-range-endpoints.js';
 import { renderRangeTimeField } from './date-time-picker-range-time-fields.js';
 
 /** Renders the time presets and the Now button of the range time bar. */
@@ -74,8 +75,11 @@ export function renderRangeTime(host: DateTimePickerHost) {
       ? host.startTimeEnabled !== false
       : host.endTimeEnabled !== false,
   );
-  const label = (e: 'start' | 'end') =>
-    `${e === 'start' ? (host.startLabel ?? 'Start') : (host.endLabel ?? 'End')} time`;
+  const label = (e: 'start' | 'end') => `${getRangeEndLabel(host, e)} time`;
+  const active = host.endpointTabs ? getActiveEndpoint(host) : undefined;
+  const fields = edges
+    .filter((e) => !active || e === active)
+    .map((e) => html`<label part="time-field">${label(e)}${renderRangeTimeField(host, e, times[e], rules, label(e))}</label>`);
   const minutes = handleRangeDurationMinutes(host);
   return html`<div
     part="range-time"
@@ -83,13 +87,18 @@ export function renderRangeTime(host: DateTimePickerHost) {
     data-all-day=${ifDefined(host.allDay ? '' : undefined)}
   >
     ${host.showAllDayToggle ? renderAllDayToggle(host) : nothing}
-    ${edges.map((e) => html`<label part="time-field">${label(e)}${renderRangeTimeField(host, e, times[e], rules, label(e))}</label>`)}
-    ${renderRangeTimeShortcuts(host)}
+    ${
+      active
+        ? html`${renderEndpointTabs(host, active)}
+            <div part="endpoint-panel" id="range-endpoint-panel" role="tabpanel" aria-labelledby="range-tab-${active}">${fields}</div>`
+        : fields
+    }
+    ${renderClearedEnd(host)} ${renderRangeTimeShortcuts(host)}
     <span part="time-summary"
       >${handleFmtTime(host, times.start)} –
       ${handleFmtTime(host, times.end)}${host.timeProblem === 'time-order' && !host.allowOvernight ? ' (end is before start)' : ''}</span
     >
-    ${host.showDuration && minutes !== undefined ? html`<span part="duration">${durationText(minutes)}</span>` : nothing}
+    ${host.showDuration && minutes !== undefined ? html`<span part="duration" aria-live="polite">${durationText(minutes)}</span>` : nothing}
     ${host.showTimeZoneLabel ? html`<span part="time-zone" dir="ltr">${host.timeZone ?? 'UTC'}</span>` : nothing}
     ${host.timeProblem && host.timeProblem !== 'time-order' ? html`<span part="time-error" role="alert">${host.timeProblem}</span>` : nothing}
   </div>`;

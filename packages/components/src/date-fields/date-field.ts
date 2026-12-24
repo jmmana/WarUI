@@ -1,4 +1,4 @@
-import { html, nothing, type TemplateResult } from 'lit';
+import { html, nothing, ReactiveElement, type TemplateResult } from 'lit';
 import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 import { en } from '@warlockcode/warui-core/i18n/messages/date-pickers';
 import { loadFeature } from '../base/features.js';
@@ -8,10 +8,7 @@ import { WarElement } from '../base/war-element.js';
 import { WarUIConfig } from '../base/war-ui-config.js';
 import { fieldStyles } from './field-styles.js';
 import { WarDateFieldValidity } from './field-validity.js';
-import type {
-  DateFieldInput,
-  DateFieldProblem,
-} from './field-types.js';
+import type { DateFieldInput, DateFieldProblem } from './field-types.js';
 
 registerMessages('datePickers', 'en', en);
 
@@ -84,7 +81,10 @@ export abstract class WarDateField extends WarDateFieldValidity {
   /** Accessible name of the popup button and the popup. */
   protected abstract get popupLabel(): string;
   /** Reads typed text into a new whole value, or undefined when it cannot be read. */
-  protected abstract readText(key: DateFieldInput['key'], text: string): string | undefined;
+  protected abstract readText(
+    key: DateFieldInput['key'],
+    text: string,
+  ): string | undefined;
   /** The icon of the popup button. */
   protected abstract renderIcon(): TemplateResult;
 
@@ -92,7 +92,7 @@ export abstract class WarDateField extends WarDateFieldValidity {
   async show(): Promise<void> {
     if (!this.isEditable) return;
     this.open = true;
-    await this.#loadPopup();
+    await this.handlePopupLoad();
   }
 
   /** Closes the popup. */
@@ -113,6 +113,9 @@ export abstract class WarDateField extends WarDateFieldValidity {
     this.emit('open-change', { open });
   }
 
+  /** Runs after a commit changed the value and before `war-change`. */
+  protected handleValueSet(previous: string): void {void previous;} // prettier-ignore
+
   /** Applies a value the user chose; false when `war-before-change` was canceled. */
   commit(value: string): boolean {
     this.isTouched = true;
@@ -126,10 +129,20 @@ export abstract class WarDateField extends WarDateFieldValidity {
       return false;
     }
     this.draft = null;
+    const previous = this.value;
     this.value = value;
     this.validate();
+    this.handleValueSet(previous);
     this.emit('change', { value });
     return true;
+  }
+
+  /** The next render, without waiting for code that is still loading. */
+  getRenderComplete(): Promise<boolean> {
+    const base = ReactiveElement.prototype as unknown as {
+      getUpdateComplete(): Promise<boolean>;
+    };
+    return base.getUpdateComplete.call(this);
   }
 
   override connectedCallback(): void {
@@ -149,7 +162,8 @@ export abstract class WarDateField extends WarDateFieldValidity {
     this.open = false;
   }
 
-  async #loadPopup(): Promise<void> {
+  /** Loads what the popup needs; a failure shows the retry message. */
+  protected async handlePopupLoad(): Promise<void> {
     this.hasLoadFailed = false;
     this.hasLoadFailed = !(await loadFeature(this, 'popup'));
   }
@@ -159,7 +173,8 @@ export abstract class WarDateField extends WarDateFieldValidity {
     const field = this.fields.find((item) => item.key === key)!;
     const typed = input.value.trim();
     if (typed === field.text && !this.badDraft) return;
-    const value = typed === '' ? this.readText(key, '') : this.readText(key, typed);
+    const value =
+      typed === '' ? this.readText(key, '') : this.readText(key, typed);
     if (value === undefined) {
       this.isTouched = true;
       // The text stays; the value of this input is dropped, as native date inputs do.
@@ -182,9 +197,14 @@ export abstract class WarDateField extends WarDateFieldValidity {
     }
   }
 
-  #renderInput(field: DateFieldInput, invalid: boolean): TemplateResult {
+  /** One input of the closed field. */
+  protected renderInput(
+    field: DateFieldInput,
+    invalid: boolean,
+  ): TemplateResult {
     const draft = this.badDraft;
-    const name = this.fields.length > 1 || !this.label ? field.label : this.label;
+    const name =
+      this.fields.length > 1 || !this.label ? field.label : this.label;
     return html`<input
       part="input"
       id=${`input-${field.key}`}
@@ -204,11 +224,17 @@ export abstract class WarDateField extends WarDateFieldValidity {
     />`;
   }
 
-  #renderMessage(problem: DateFieldProblem | undefined): TemplateResult | typeof nothing {
+  #renderMessage(
+    problem: DateFieldProblem | undefined,
+  ): TemplateResult | typeof nothing {
     if (this.hasLoadFailed && this.open)
       return html`<p part="message" role="alert">
         ${this.text('LoadError')}
-        <button part="retry" type="button" @click=${() => void this.#loadPopup()}>
+        <button
+          part="retry"
+          type="button"
+          @click=${() => void this.handlePopupLoad()}
+        >
           ${this.text('Retry')}
         </button>
       </p>`;
@@ -225,13 +251,24 @@ export abstract class WarDateField extends WarDateFieldValidity {
       this.effectivelyDisabled ? 'is-disabled' : '',
     ].join(' ');
     return html`<div class=${classes} @focusout=${this.#handleFocusOut}>
-        ${this.label
-          ? html`<label part="label" class="label" for=${`input-${fields[0]!.key}`}>${this.label}</label>`
-          : nothing}
-        <div part="control" role=${fields.length > 1 ? 'group' : nothing} aria-label=${fields.length > 1 ? this.label || this.popupLabel : nothing}>
+        ${
+          this.label
+            ? html`<label
+                part="label"
+                class="label"
+                for=${`input-${fields[0]!.key}`}
+                >${this.label}</label
+              >`
+            : nothing
+        }
+        <div
+          part="control"
+          role=${fields.length > 1 ? 'group' : nothing}
+          aria-label=${fields.length > 1 ? this.label || this.popupLabel : nothing}
+        >
           ${fields.map((field, index) => [
             index ? html`<span aria-hidden="true">–</span>` : nothing,
-            this.#renderInput(field, Boolean(problem)),
+            this.renderInput(field, Boolean(problem)),
           ])}
           <button
             part="toggle"
@@ -253,7 +290,11 @@ export abstract class WarDateField extends WarDateFieldValidity {
   /** Leaving the whole element marks it as visited, so problems show. */
   #handleFocusOut(event: FocusEvent): void {
     const next = event.relatedTarget as Node | null;
-    if (!this.open && !(next && this.renderRoot.contains(next)) && (this.value || this.draft))
+    if (
+      !this.open &&
+      !(next && this.renderRoot.contains(next)) &&
+      (this.value || this.draft)
+    )
       this.isTouched = true;
   }
 }

@@ -44,9 +44,11 @@ export function adoptServerText(host: TextBoxHost): void {
   host.dirty = true;
 }
 
-/** Executes referencedText for WarTextBox. */
-export function referencedText(host: TextBoxHost, ids: string | null): string {
+/** Returns the text of the elements named by ids. */
+export function getReferencedText(host: TextBoxHost, ids: string | null): string {
   const root = host.getRootNode() as Document | ShadowRoot;
+  // The plain Node server render has no tree to look ids up in.
+  if (typeof root.getElementById !== 'function') return '';
   return (ids ?? '')
     .split(/\s+/)
     .filter(Boolean)
@@ -103,8 +105,8 @@ export function updated(host: TextBoxHost, changed: PropertyValues): void {
   }
 }
 
-/** Executes announceLength for WarTextBox. */
-export function announceLength(host: TextBoxHost): void {
+/** Emits length-change and announces the characters left after input. */
+export function handleLengthChange(host: TextBoxHost): void {
   const length = host.length;
   if (length === host.lengthSeen) return;
   const first = host.lengthSeen === undefined;
@@ -119,30 +121,7 @@ export function announceLength(host: TextBoxHost): void {
   });
   clearTimeout(host.announceTimer);
   if (!host.counter || remaining === undefined || max === undefined) return;
-  const state = host.feature<typeof Counter>('counter')?.state(length, max);
-  if (!state || state === 'ok') {
-    host.announcement = '';
-    return;
-  }
-  host.announceTimer = setTimeout(
-    () => {
-      const locale = host.localize.locale;
-      const amount = Math.abs(remaining);
-      const one = new Intl.PluralRules(locale).select(amount) === 'one';
-      const key =
-        remaining < 0
-          ? one
-            ? 'textBoxOverOne'
-            : 'textBoxOverOther'
-          : one
-            ? 'textBoxRemainingOne'
-            : 'textBoxRemainingOther';
-      host.announcement = host.localize.message(key, {
-        count: new Intl.NumberFormat(locale).format(amount),
-      });
-    },
-    host.testMode ? 0 : host.announceDelay,
-  );
+  host.feature<typeof Counter>('counter')?.setAnnouncement(host, length, remaining, max);
 }
 
 /** Replays input adopted before upgrade and applies autofocus. */

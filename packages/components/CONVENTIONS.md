@@ -28,6 +28,11 @@ Native label association is available via the element's `labels` property.
 For labels within a shadow root, use `labelWithinShadowRoot` so IDs are
 resolved within the same root as the labeled control.
 
+`war-form` shows a message through a field's `errorText`, `errorMessage` or
+`error` property. A field that also draws messages of its own adds
+`setFormError(message)` (as `war-radio-group` does): it shows
+that message instead of its own, and its own again after `''`.
+
 Call `defineWarElement('name', Constructor)` from a registration entry
 point. It returns the tag name and accepts an optional prefix or registry.
 Registering the same constructor under the same tag is idempotent.

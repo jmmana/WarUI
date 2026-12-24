@@ -1,3 +1,5 @@
+import { getAutocompleteHost } from './autocomplete-host.js';
+import { getEffectiveLoadMode } from './autocomplete-load-render.js';
 import { html, nothing } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import type { GroupHeaderRow } from '@warlockcode/warui-core/listbox/group-model';
@@ -216,7 +218,7 @@ export function emitPagingStatus(
         </button>
       </div>`,
     );
-  else if (source.hasMore && h['effectiveLoadMode'] === 'button')
+  else if (source.hasMore && getEffectiveLoadMode(getAutocompleteHost(h)) === 'button')
     rows.push(
       html`<div part="footer" role="presentation">
         <button

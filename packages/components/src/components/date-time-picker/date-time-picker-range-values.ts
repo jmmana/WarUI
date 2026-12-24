@@ -9,6 +9,7 @@ import type { WarDateTimePickerRange } from './range-selection.js';
 import { rangeInput, rangeOutput, sameRange as sameRangeValue } from './range-shape.js';
 import type { RangeShapeOptions } from './range-shape.js';
 import { parseText } from './date-time-picker-text-parsing.js';
+import { getFormatAdapter } from './range-format.js';
 import { handleMarkDirty, syncForm, syncRefresh } from './date-time-picker-form-state.js';
 import { handlePeriodOfDay } from './date-time-picker-periods.js';
 import { handleRangeRules } from './date-time-picker-range-validation.js';
@@ -17,6 +18,7 @@ import { handleApi } from './date-time-picker-api-events.js';
 import { getMultiple } from './date-time-picker-multi-select.js';
 import { handleWriteDates } from './date-time-picker-day-selection.js';
 import { formatDay } from './date-time-picker-formatting.js';
+import { handleFmtTime } from './date-time-picker-range-time.js';
 import { handleBeginCombined } from './date-time-picker-combined-value.js';
 
 /** Executes commitRangeText for WarDateTimePicker. */
@@ -94,7 +96,11 @@ export function handleRangeShapeOptions(host: DateTimePickerHost): RangeShapeOpt
   return {
     shape: host.valueShape,
     boundary: host.endBoundary,
-    adapter: host.rangeAdapter,
+    adapter:
+      host.rangeAdapter ??
+      (host.valueFormat && host.mode === 'date'
+        ? getFormatAdapter(host.valueFormat)
+        : undefined),
     format: host.formatRangeValue,
     parse: host.parseRangeValue,
   };
@@ -102,10 +108,10 @@ export function handleRangeShapeOptions(host: DateTimePickerHost): RangeShapeOpt
 
 /** Executes getRangeOutput for WarDateTimePicker. */
 export function getRangeOutput(host: DateTimePickerHost): unknown {
-  return rangeOutput(
-    host.rangeValue ?? EMPTY_RANGE,
-    handleRangeShapeOptions(host),
-  );
+  const range = host.rangeValue ?? EMPTY_RANGE;
+  // A host that did not ask for partial ranges sees null until both ends exist.
+  if (host.emitPartialRange === false && !(range.start && range.end)) return null;
+  return rangeOutput(range, handleRangeShapeOptions(host));
 }
 
 /** Executes setRangeOutput for WarDateTimePicker. */
@@ -134,38 +140,6 @@ export function handleWriteRange(host: DateTimePickerHost, range: { start: strin
     handleMarkDirty(host);
     syncRefresh(host);
   }
-}
-
-/** Executes rangePosition for WarDateTimePicker. */
-export function handleRangePosition(host: DateTimePickerHost, wall: number): { part?: 'start' | 'middle' | 'end'; preview: boolean; } {
-  const { start, end } = host.rangeValue ?? EMPTY_RANGE;
-  const pre = host.presetPreviewRange;
-  if (pre && isoDay(wall) >= pre.start && isoDay(wall) <= pre.end)
-    return { preview: true };
-  if (!start) return { preview: false };
-  const day = isoDay(wall);
-  if (end || host.hoverWall === undefined) {
-    const part =
-      day === start
-        ? 'start'
-        : day === end
-          ? 'end'
-          : end && day > start && day < end
-            ? 'middle'
-            : undefined;
-    return part ? { part, preview: false } : { preview: false };
-  }
-  const other = isoDay(host.hoverWall);
-  const hp = handlePeriodOfDay(host, other);
-  const fp = handlePeriodOfDay(host, start);
-  if (hp && fp) {
-    const low = hp.start < fp.start ? hp.start : fp.start;
-    const high = hp.end > fp.end ? hp.end : fp.end;
-    return { preview: day >= low && day <= high };
-  }
-  const [low, high] = other < start ? [other, start] : [start, other];
-  if (day === start) return { part: 'start', preview: false };
-  return { preview: day >= low && day <= high };
 }
 
 /** Executes clearFromPanel for WarDateTimePicker. */
@@ -201,8 +175,19 @@ export function handleClearRange(host: DateTimePickerHost): void {
   host.applyRange(EMPTY_RANGE);
 }
 
+/** The text of a time-only range, such as 09:00 – 17:30; empty until a time is set. */
+function handleTimeRangeText(host: DateTimePickerHost): string {
+  const start = host.rangeClock.start ?? host.defaultStartTime;
+  const end = host.rangeClock.end ?? host.defaultEndTime;
+  if (!start && !end) return '';
+  const text = (time: string | undefined) => (time ? handleFmtTime(host, time) : '—');
+  return `${text(start)}${host.rangeSeparator ?? ' – '}${text(end)}`;
+}
+
 /** Executes formatRangeText for WarDateTimePicker. */
 export function handleRangeText(host: DateTimePickerHost): string {
+  // A time-only range shows its two times: it has no days.
+  if (host.mode === 'time' && host.showRangeTime) return handleTimeRangeText(host);
   const { start, end } = host.rangeValue ?? EMPTY_RANGE;
   if (!start) return '';
   const g = host.rangeGranularity;
@@ -245,9 +230,12 @@ export function applyRange(host: DateTimePickerHost, range: WarDateTimePickerRan
   }
   host.lastEmitted = { ...range };
   const complete = !!(range.start && range.end);
-  const output = host.getRangeOutput();
-  host.emit('range-change', { value: { ...range }, complete, output });
-  if (complete) host.emit('range-commit', { value: { ...range }, output });
+  // A host that did not ask for partial ranges hears no change, only the prompt.
+  if (!(host.emitPartialRange === false && range.start && !range.end)) {
+    const output = host.getRangeOutput();
+    host.emit('range-change', { value: { ...range }, complete, output });
+    if (complete) host.emit('range-commit', { value: { ...range }, output });
+  }
   if (host.announce || host.rangeAnnouncements) {
     const text = !range.start
       ? 'Range cleared'

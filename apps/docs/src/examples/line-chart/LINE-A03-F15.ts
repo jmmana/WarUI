@@ -13,6 +13,16 @@ export default lineChartExample({
         button(target, m, () => {
           chart.missing = m;
         });
+      button(target, 'dotted bridge', () => {
+        chart.missing = 'connect';
+        chart.series = [
+          {
+            yField: 'cost',
+            name: 'Cost',
+            stroke: { maxGap: 2, gapBridgeStyle: { dash: 'dotted' } },
+          },
+        ];
+      });
     },
   },
 });

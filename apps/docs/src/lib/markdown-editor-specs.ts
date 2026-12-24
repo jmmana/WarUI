@@ -5,6 +5,8 @@ import {
 import type { Example } from './examples.js';
 import { markdownSpecsA01 } from './markdown-editor-specs-a01.js';
 import { markdownSpecsA02 } from './markdown-editor-specs-a02.js';
+import { markdownSpecsA03 } from './markdown-editor-specs-a03.js';
+import { markdownSpecsA10 } from './markdown-editor-specs-a10.js';
 
 export type MarkdownSpec = readonly [
   title: string,
@@ -15,6 +17,8 @@ export type MarkdownSpec = readonly [
 const specs: Record<string, MarkdownSpec> = {
   ...markdownSpecsA01,
   ...markdownSpecsA02,
+  ...markdownSpecsA03,
+  ...markdownSpecsA10,
 };
 
 /** The live example of one MARK feature ID. */

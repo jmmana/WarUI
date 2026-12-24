@@ -3,17 +3,80 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   Component,
   ElementRef,
+  booleanAttribute,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
   viewChild,
 } from '@angular/core';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import {
+  createWarFormValidity,
+  isSameFormValue,
+} from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
+  mode?: 'date' | 'time' | 'datetime';
+  hourCycle?: 'h11' | 'h12' | 'h23' | 'h24' | undefined;
+  hourStep?: number;
+  minuteStep?: number;
+  secondStep?: number;
+  showSeconds?: boolean;
+  timePresentation?: 'list' | 'clock' | undefined;
+  clockAutoAdvance?: boolean | undefined;
+  clockInnerRing?: boolean | undefined;
+  showMilliseconds?: boolean | undefined;
+  millisecondStep?: number | undefined;
+  showMeridiem?: boolean;
+  meridiemLabels?: { am: string; pm: string } | undefined;
+  minTime?: string;
+  maxTime?: string;
+  disabledTimes?: readonly { from: string; to: string }[];
+  isTimeDisabled?:
+    ((value: string, unit: 'minute' | 'second') => boolean) | null;
+  disabledReason?: string;
+  hideDisabled?: boolean;
+  showNowButton?: boolean;
+  nowRounding?: 'none' | 'nearest' | 'floor' | 'ceil';
+  nowLabel?: string;
+  getNow?: (() => Date) | null;
+  timeRetention?: 'keep' | 'reset' | 'clamp' | 'clear';
+  defaultTime?: string;
+  timePanelPosition?: 'end' | 'bottom';
+  parseTime?: ((text: string) => string | undefined) | null;
+  segmentEditing?: boolean;
+  editable?: boolean;
+  typeAheadTimeout?: number;
+  stepStrict?: 'off' | 'round' | 'reject' | undefined;
+  stepRounding?: 'nearest' | 'floor' | 'ceil' | undefined;
+  showMinutes?: boolean;
+  minDateTime?: string | undefined;
+  maxDateTime?: string | undefined;
+  timeFormat?: string | undefined;
+  commitMode?: 'immediate' | 'confirm' | undefined;
+  outsideClick?: 'cancel' | 'apply' | undefined;
+  applyLabel?: string | undefined;
+  cancelLabel?: string | undefined;
+  numberingSystem?: string | undefined;
+  timeZone?: string | undefined;
+  dstGapPolicy?: 'forward' | 'backward' | 'disable' | undefined;
+  dstOverlapPolicy?: 'earlier' | 'later' | 'ask' | undefined;
+  columnLabels?:
+    | Partial<
+        Record<'hour' | 'minute' | 'second' | 'millisecond' | 'period', string>
+      >
+    | undefined;
+  wheelLoop?: boolean | undefined;
+  columnHeight?: number | undefined;
+  scrollBehavior?: 'smooth' | 'instant' | undefined;
   min?: string;
   max?: string;
   disabledDates?: readonly string[];
@@ -40,12 +103,22 @@ type NativeElement = HTMLElement & {
       useExisting: forwardRef(() => WarDatePicker),
       multi: true,
     },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarDatePicker).formValidity,
+      multi: true,
+    },
   ],
   template: `
     <war-date-picker
       #control
       (war-before-change)="handleonBeforeChange($event)"
       (war-change)="handleonChange($event)"
+      (war-date-change)="handleonDateChange($event)"
+      (war-time-change)="handleonTimeChange($event)"
+      (war-time-adjusted)="handleonTimeAdjusted($event)"
+      (war-invalid)="handleonInvalid($event)"
+      (war-now-click)="handleonNowClick($event)"
       (war-open-change)="handleonOpenChange($event)"
       (focusout)="onTouched()"
     >
@@ -53,6 +126,63 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarDatePicker implements ControlValueAccessor {
+  readonly mode = input<'date' | 'time' | 'datetime'>();
+  readonly hourCycle = input<'h11' | 'h12' | 'h23' | 'h24' | undefined>();
+  readonly hourStep = input<number>();
+  readonly minuteStep = input<number>();
+  readonly secondStep = input<number>();
+  readonly showSeconds = input<boolean>();
+  readonly timePresentation = input<'list' | 'clock' | undefined>();
+  readonly clockAutoAdvance = input<boolean | undefined>();
+  readonly clockInnerRing = input<boolean | undefined>();
+  readonly showMilliseconds = input<boolean | undefined>();
+  readonly millisecondStep = input<number | undefined>();
+  readonly showMeridiem = input<boolean>();
+  readonly meridiemLabels = input<{ am: string; pm: string } | undefined>();
+  readonly minTime = input<string>();
+  readonly maxTime = input<string>();
+  readonly disabledTimes = input<readonly { from: string; to: string }[]>();
+  readonly isTimeDisabled = input<
+    ((value: string, unit: 'minute' | 'second') => boolean) | null
+  >();
+  readonly disabledReason = input<string>();
+  readonly hideDisabled = input<boolean>();
+  readonly showNowButton = input<boolean>();
+  readonly nowRounding = input<'none' | 'nearest' | 'floor' | 'ceil'>();
+  readonly nowLabel = input<string>();
+  readonly getNow = input<(() => Date) | null>();
+  readonly timeRetention = input<'keep' | 'reset' | 'clamp' | 'clear'>();
+  readonly defaultTime = input<string>();
+  readonly timePanelPosition = input<'end' | 'bottom'>();
+  readonly parseTime = input<((text: string) => string | undefined) | null>();
+  readonly segmentEditing = input<boolean>();
+  readonly editable = input<boolean>();
+  readonly typeAheadTimeout = input<number>();
+  readonly stepStrict = input<'off' | 'round' | 'reject' | undefined>();
+  readonly stepRounding = input<'nearest' | 'floor' | 'ceil' | undefined>();
+  readonly showMinutes = input<boolean>();
+  readonly minDateTime = input<string | undefined>();
+  readonly maxDateTime = input<string | undefined>();
+  readonly timeFormat = input<string | undefined>();
+  readonly commitMode = input<'immediate' | 'confirm' | undefined>();
+  readonly outsideClick = input<'cancel' | 'apply' | undefined>();
+  readonly applyLabel = input<string | undefined>();
+  readonly cancelLabel = input<string | undefined>();
+  readonly numberingSystem = input<string | undefined>();
+  readonly timeZone = input<string | undefined>();
+  readonly dstGapPolicy = input<
+    'forward' | 'backward' | 'disable' | undefined
+  >();
+  readonly dstOverlapPolicy = input<'earlier' | 'later' | 'ask' | undefined>();
+  readonly columnLabels = input<
+    | Partial<
+        Record<'hour' | 'minute' | 'second' | 'millisecond' | 'period', string>
+      >
+    | undefined
+  >();
+  readonly wheelLoop = input<boolean | undefined>();
+  readonly columnHeight = input<number | undefined>();
+  readonly scrollBehavior = input<'smooth' | 'instant' | undefined>();
   readonly min = input<string>();
   readonly max = input<string>();
   readonly disabledDates = input<readonly string[]>();
@@ -64,11 +194,18 @@ export class WarDatePicker implements ControlValueAccessor {
   readonly defaultValue = input<string>();
   readonly name = input<string>();
   readonly disabled = input<boolean>();
-  readonly required = input<boolean>();
+  readonly required = input<boolean | undefined, unknown>(undefined, {
+    transform: booleanAttribute,
+  });
   readonly value = input<string>();
   readonly readonly = input<boolean>();
   readonly beforeChange = output<CustomEvent<{ value: string }>>();
   readonly change = output<CustomEvent<{ value: string }>>();
+  readonly dateChange = output<CustomEvent<{ value: string }>>();
+  readonly timeChange = output<CustomEvent<{ value: string }>>();
+  readonly timeAdjusted = output<CustomEvent<{ from: string; to: string }>>();
+  readonly invalid = output<CustomEvent<{ reason: string }>>();
+  readonly nowClick = output<CustomEvent>();
   readonly openChange = output<CustomEvent<{ open: boolean }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
@@ -77,6 +214,54 @@ export class WarDatePicker implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      syncProp(control, 'mode', this.mode());
+      syncProp(control, 'hourCycle', this.hourCycle());
+      syncProp(control, 'hourStep', this.hourStep());
+      syncProp(control, 'minuteStep', this.minuteStep());
+      syncProp(control, 'secondStep', this.secondStep());
+      syncProp(control, 'showSeconds', this.showSeconds());
+      syncProp(control, 'timePresentation', this.timePresentation());
+      syncProp(control, 'clockAutoAdvance', this.clockAutoAdvance());
+      syncProp(control, 'clockInnerRing', this.clockInnerRing());
+      syncProp(control, 'showMilliseconds', this.showMilliseconds());
+      syncProp(control, 'millisecondStep', this.millisecondStep());
+      syncProp(control, 'showMeridiem', this.showMeridiem());
+      syncProp(control, 'meridiemLabels', this.meridiemLabels());
+      syncProp(control, 'minTime', this.minTime());
+      syncProp(control, 'maxTime', this.maxTime());
+      syncProp(control, 'disabledTimes', this.disabledTimes());
+      syncProp(control, 'isTimeDisabled', this.isTimeDisabled());
+      syncProp(control, 'disabledReason', this.disabledReason());
+      syncProp(control, 'hideDisabled', this.hideDisabled());
+      syncProp(control, 'showNowButton', this.showNowButton());
+      syncProp(control, 'nowRounding', this.nowRounding());
+      syncProp(control, 'nowLabel', this.nowLabel());
+      syncProp(control, 'getNow', this.getNow());
+      syncProp(control, 'timeRetention', this.timeRetention());
+      syncProp(control, 'defaultTime', this.defaultTime());
+      syncProp(control, 'timePanelPosition', this.timePanelPosition());
+      syncProp(control, 'parseTime', this.parseTime());
+      syncProp(control, 'segmentEditing', this.segmentEditing());
+      syncProp(control, 'editable', this.editable());
+      syncProp(control, 'typeAheadTimeout', this.typeAheadTimeout());
+      syncProp(control, 'stepStrict', this.stepStrict());
+      syncProp(control, 'stepRounding', this.stepRounding());
+      syncProp(control, 'showMinutes', this.showMinutes());
+      syncProp(control, 'minDateTime', this.minDateTime());
+      syncProp(control, 'maxDateTime', this.maxDateTime());
+      syncProp(control, 'timeFormat', this.timeFormat());
+      syncProp(control, 'commitMode', this.commitMode());
+      syncProp(control, 'outsideClick', this.outsideClick());
+      syncProp(control, 'applyLabel', this.applyLabel());
+      syncProp(control, 'cancelLabel', this.cancelLabel());
+      syncProp(control, 'numberingSystem', this.numberingSystem());
+      syncProp(control, 'timeZone', this.timeZone());
+      syncProp(control, 'dstGapPolicy', this.dstGapPolicy());
+      syncProp(control, 'dstOverlapPolicy', this.dstOverlapPolicy());
+      syncProp(control, 'columnLabels', this.columnLabels());
+      syncProp(control, 'wheelLoop', this.wheelLoop());
+      syncProp(control, 'columnHeight', this.columnHeight());
+      syncProp(control, 'scrollBehavior', this.scrollBehavior());
       syncProp(control, 'min', this.min());
       syncProp(control, 'max', this.max());
       syncProp(control, 'disabledDates', this.disabledDates());
@@ -91,6 +276,7 @@ export class WarDatePicker implements ControlValueAccessor {
       syncProp(control, 'required', this.required());
       syncProp(control, 'value', this.value() ?? this.formValue());
       syncProp(control, 'readonly', this.readonly());
+      this.formValidity.refresh();
     });
   }
 
@@ -98,9 +284,13 @@ export class WarDatePicker implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   private onChange: (value: string) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: string | null): void {
     this.formValue.set(value ?? '');
+    this.formValidity.refresh();
   }
 
   registerOnChange(callback: (value: string) => void): void {
@@ -123,8 +313,44 @@ export class WarDatePicker implements ControlValueAccessor {
   protected handleonChange(event: Event): void {
     const customEvent = event as CustomEvent<{ value: string }>;
     const value = this.control()?.nativeElement.value;
-    if (value !== undefined) this.onChange(value);
+    // Kept too, so a later input change does not write an older value back.
+    // The form's own write also raises this event: it is not a change to report.
+    if (value !== undefined && !isSameFormValue(value, this.formValue())) {
+      this.formValue.set(value);
+      this.onChange(value);
+    }
+    this.formValidity.refresh();
     this.change.emit(customEvent);
+  }
+
+  protected handleonDateChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ value: string }>;
+
+    this.dateChange.emit(customEvent);
+  }
+
+  protected handleonTimeChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ value: string }>;
+
+    this.timeChange.emit(customEvent);
+  }
+
+  protected handleonTimeAdjusted(event: Event): void {
+    const customEvent = event as CustomEvent<{ from: string; to: string }>;
+
+    this.timeAdjusted.emit(customEvent);
+  }
+
+  protected handleonInvalid(event: Event): void {
+    const customEvent = event as CustomEvent<{ reason: string }>;
+
+    this.invalid.emit(customEvent);
+  }
+
+  protected handleonNowClick(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.nowClick.emit(customEvent);
   }
 
   protected handleonOpenChange(event: Event): void {

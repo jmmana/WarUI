@@ -3,7 +3,8 @@ import { lineChartExample } from '../../lib/line-chart-example.js';
 export default lineChartExample({
   featureId: 'LINE-A04-F06',
   title: 'Multi-stop gradient with angle',
-  description: 'Any direction and several stops.',
+  description:
+    'Any direction and several stops. Without units, angle keeps its 2.0.0 meaning (90, top to bottom); with units, 0 is bottom to top, clockwise, default 180. Colour by value needs another cue, such as the axis labels or the tooltip value, and a colour-blind safe palette.',
   expectedBehavior: 'A diagonal three-stop gradient.',
   code: '  area: { gradient: { angle: 45, stops: [...] } },',
   props: {

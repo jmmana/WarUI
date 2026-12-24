@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/select/war-select';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import type {
   WarSelectAccessor,
   WarSelectActionItem,
@@ -1612,6 +1613,7 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
     ref,
   ) {
     const element = useRef<NativeElement>(null);
+    const ownWrites = useRef(createOwnWrites());
     useImperativeHandle(ref, () => element.current as NativeElement, []);
 
     useLayoutEffect(() => {
@@ -1775,6 +1777,7 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       syncProp(node, 'availabilityTtl', availabilityTtl);
       syncProp(node, 'devInspector', devInspector);
       syncProp(node, 'options', options);
+      ownWrites.current.apply(node, 'value', value);
       syncProp(node, 'value', value);
       syncProp(node, 'defaultValue', defaultValue);
       syncProp(node, 'placeholder', placeholder);
@@ -2265,8 +2268,12 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       };
       node.addEventListener('war-reorder', handleonReorder);
       const handleonChange = (event: Event) => {
+        if (ownWrites.current.isEcho(event)) return;
         onChange?.(event as CustomEvent<WarSelectChangeDetail>);
-        if (value !== undefined) node.value = value;
+        if (value !== undefined) {
+          ownWrites.current.restore(node, 'value', value);
+          node.value = value;
+        }
       };
       node.addEventListener('war-change', handleonChange);
       const handleonBeforeChange = (event: Event) => {

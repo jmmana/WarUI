@@ -3,6 +3,10 @@ import { clickWarButtonAndAwaitIdle } from './button-testing.js';
 import { buttonIconCount, hasButtonIcon } from './button-icons.js';
 import { buildThemeCss, warTailwindPreset } from './button-tooling.js';
 import { WarButton } from './war-button.js';
+// Every feature loaded up front. A chunk that arrives after the click would make
+// `updateComplete` wait longer than the handler runs, and the busy state would be
+// over before the flow helper reads it.
+import './full.js';
 
 afterEach(() => document.body.replaceChildren());
 

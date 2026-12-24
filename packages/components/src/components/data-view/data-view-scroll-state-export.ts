@@ -1,25 +1,14 @@
 import type { DataViewHost } from './data-view-host.js';
 import type { WarDataViewPageInfo } from './paging.js';
 import { dataViewFeatures as F } from './features.js';
+import { applySelectionCall } from './data-view-selection-calls.js';
+import { applyFeatureCall } from './data-view-feature-calls.js';
+import { handleMethod } from './data-view-forward.js';
 import type { WarDataViewKey } from './types.js';
 import type { WarDataViewScrollToItemOptions } from './scrolltokey.js';
 import type { WarDataViewScrollState } from './scrollrestore.js';
 import type { WarDataViewRange } from './virtualengine.js';
 import type { WarDataViewTransaction } from './perfharness.js';
-import type {
-  WarDataViewStateSelect,
-  WarDataViewState,
-  WarDataViewStateSlice,
-} from './state.js';
-import type {
-  WarDataViewExportOptions,
-  WarDataViewExportResult,
-  WarDataViewAsyncExportOptions,
-} from './exportdata.js';
-import type { WarDataViewClipboardOptions } from './clipboard.js';
-import type { WarDataViewRevealOptions } from './stateitems.js';
-import type { WarDataViewShareLinkOptions } from './statelink.js';
-import type { WarDataViewPrintOptions } from './themeprint.js';
 
 /** Executes getPageInfo for WarDataView. */
 export function getPageInfo(
@@ -114,139 +103,30 @@ export function applySelection(
   event: { ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean } = {},
   source: 'pointer' | 'keyboard' | 'checkbox' | 'api' = 'pointer',
 ): boolean {
-  return F.applySelection?.(host, key, event, source) ?? false;
-}
-/** Executes beginEdit for WarDataView. */
-export function beginEdit(
-  host: DataViewHost,
-  key: WarDataViewKey,
-  field?: string,
-): boolean {
-  return F.beginEdit?.(host, key, field) ?? false;
-}
-/** Executes commitEdit for WarDataView. */
-export function commitEdit(host: DataViewHost): {
-  ok: boolean;
-  errors: { field: string; message: string }[];
-} {
-  const ok = F.commitEdit?.(host) ?? false;
-  return { ok, errors: ok ? [] : (F.editErrors?.(host) ?? []) };
-}
-/** Executes getChanges for WarDataView. */
-export function getChanges(host: DataViewHost): {
-  key: WarDataViewKey;
-  fields: Record<string, { original: unknown; current: unknown }>;
-}[] {
-  return F.getChanges?.(host) ?? [];
-}
-/** Executes isDirty for WarDataView. */
-export function isDirty(host: DataViewHost, key?: WarDataViewKey): boolean {
-  return F.isDirty?.(host, key) ?? false;
-}
-/** Executes validate for WarDataView. */
-export function validate(
-  host: DataViewHost,
-): Promise<{ field: string; message: string }[] | null> {
-  return F.validateEdit?.(host) ?? Promise.resolve([]);
+  return applySelectionCall(host, () => F.applySelection?.(host, key, event, source), false);
 }
 /** Executes focusItem for WarDataView. */
 export function focusItem(host: DataViewHost, key: WarDataViewKey): boolean {
-  return F.focusItem?.(host, key) ?? false;
+  return applyFeatureCall(host, 'a11y', () => F.focusItem?.(host, key), false);
 }
-/** Executes getState for WarDataView. */
-export function getState(
-  host: DataViewHost,
-  select?: WarDataViewStateSelect,
-): WarDataViewState {
-  return F.getState?.(host, select) ?? { v: 1 };
-}
-/** Executes setState for WarDataView. */
-export function setState(
-  host: DataViewHost,
-  state: WarDataViewState,
-  select?: WarDataViewStateSelect,
-): WarDataViewStateSlice[] {
-  return F.setState?.(host, state, select) ?? [];
-}
-/** Executes clearPersistedState for WarDataView. */
-export function clearPersistedState(host: DataViewHost): Promise<void> {
-  return F.clearPersistedState?.(host) ?? Promise.resolve();
-}
-/** Executes exportData for WarDataView. */
-export function exportData(
-  host: DataViewHost,
-  options?: WarDataViewExportOptions,
-): WarDataViewExportResult | undefined {
-  return F.exportData?.(host, options);
-}
-/** Executes exportDataAsync for WarDataView. */
-export function exportDataAsync(
-  host: DataViewHost,
-  options?: WarDataViewAsyncExportOptions,
-): Promise<WarDataViewExportResult | undefined> {
-  return F.exportDataAsync?.(host, options) ?? Promise.resolve(undefined);
-}
-/** Executes getExportRowCount for WarDataView. */
-export function getExportRowCount(
-  host: DataViewHost,
-  options?: WarDataViewExportOptions,
-): number {
-  return F.getExportRowCount?.(host, options) ?? 0;
-}
-/** Executes copySelection for WarDataView. */
-export function copySelection(
-  host: DataViewHost,
-  options?: WarDataViewClipboardOptions,
-) {
-  return F.copySelection?.(host, options) ?? Promise.resolve(undefined);
-}
-/** Executes getItemLink for WarDataView. */
-export function getItemLink(host: DataViewHost, key: WarDataViewKey): string {
-  return F.getItemLink?.(host, key) ?? '';
-}
-/** Executes revealItem for WarDataView. */
-export function revealItem(
-  host: DataViewHost,
-  key: WarDataViewKey,
-  options?: WarDataViewRevealOptions,
-): Promise<boolean> {
-  return F.revealItem?.(host, key, options) ?? Promise.resolve(false);
-}
-/** Executes saveView for WarDataView. */
-export function saveView(host: DataViewHost, name: string): string | undefined {
-  return F.saveView?.(host, name);
-}
-/** Executes applyView for WarDataView. */
-export function applyView(host: DataViewHost, id: string): boolean {
-  return F.applyView?.(host, id) ?? false;
-}
-/** Executes deleteView for WarDataView. */
-export function deleteView(host: DataViewHost, id: string): boolean {
-  return F.deleteView?.(host, id) ?? false;
-}
-/** Executes listViews for WarDataView. */
-export function listViews(host: DataViewHost): { id: string; name: string }[] {
-  return F.listViews?.(host) ?? [];
-}
-/** Executes getShareLink for WarDataView. */
-export function getShareLink(
-  host: DataViewHost,
-  options?: WarDataViewShareLinkOptions,
-): Promise<string> {
-  return F.getShareLink?.(host, options) ?? Promise.resolve('');
-}
-/** Executes applyShareLink for WarDataView. */
-export function applyShareLink(
-  host: DataViewHost,
-  link?: string,
-  options?: WarDataViewShareLinkOptions,
-): Promise<boolean> {
-  return F.applyShareLink?.(host, link, options) ?? Promise.resolve(false);
-}
-/** Executes print for WarDataView. */
-export function print(
-  host: DataViewHost,
-  options?: WarDataViewPrintOptions,
-): void {
-  F.printView?.(host, options);
-}
+export const getState = /* @__PURE__ */ handleMethod('getState');
+export const setState = /* @__PURE__ */ handleMethod('setState');
+export const clearPersistedState = /* @__PURE__ */ handleMethod('clearPersistedState');
+export const exportData = /* @__PURE__ */ handleMethod('exportData');
+export const exportDataAsync = /* @__PURE__ */ handleMethod('exportDataAsync');
+export const getExportRowCount = /* @__PURE__ */ handleMethod('getExportRowCount');
+export const copySelection = /* @__PURE__ */ handleMethod('copySelection');
+export const getItemLink = /* @__PURE__ */ handleMethod('getItemLink');
+export const revealItem = /* @__PURE__ */ handleMethod('revealItem');
+export const saveView = /* @__PURE__ */ handleMethod('saveView');
+export const applyView = /* @__PURE__ */ handleMethod('applyView');
+export const deleteView = /* @__PURE__ */ handleMethod('deleteView');
+export const listViews = /* @__PURE__ */ handleMethod('listViews');
+export const getShareLink = /* @__PURE__ */ handleMethod('getShareLink');
+export const applyShareLink = /* @__PURE__ */ handleMethod('applyShareLink');
+export const print = /* @__PURE__ */ handleMethod('print');
+export const beginEdit = /* @__PURE__ */ handleMethod('beginEdit');
+export const commitEdit = /* @__PURE__ */ handleMethod('commitEdit');
+export const getChanges = /* @__PURE__ */ handleMethod('getChanges');
+export const isDirty = /* @__PURE__ */ handleMethod('isDirty');
+export const validate = /* @__PURE__ */ handleMethod('validate');

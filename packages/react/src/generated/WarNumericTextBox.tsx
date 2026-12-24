@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/numeric-text-box/war-numeric-text-box';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import {
   createElement,
   forwardRef,
@@ -630,6 +631,7 @@ export const WarNumericTextBox = forwardRef<
   ref,
 ) {
   const element = useRef<NativeElement>(null);
+  const ownWrites = useRef(createOwnWrites());
   useImperativeHandle(ref, () => element.current as NativeElement, []);
 
   useLayoutEffect(() => {
@@ -742,6 +744,7 @@ export const WarNumericTextBox = forwardRef<
     syncProp(node, 'tabularNums', tabularNums);
     syncProp(node, 'focused', focused);
     syncProp(node, 'name', name);
+    ownWrites.current.apply(node, 'value', value);
     syncProp(node, 'value', value);
     syncProp(node, 'min', min);
     syncProp(node, 'max', max);
@@ -779,8 +782,12 @@ export const WarNumericTextBox = forwardRef<
     syncProp(node, 'model', model);
     syncProp(node, 'valueAsNumber', valueAsNumber);
     const handleonChange = (event: Event) => {
+      if (ownWrites.current.isEcho(event)) return;
       onChange?.(event as CustomEvent<unknown>);
-      if (value !== undefined) node.value = value;
+      if (value !== undefined) {
+        ownWrites.current.restore(node, 'value', value);
+        node.value = value;
+      }
     };
     node.addEventListener('war-change', handleonChange);
     return () => {

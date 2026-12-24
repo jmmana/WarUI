@@ -1,8 +1,10 @@
+import { dataViewFeatures as F } from './features.js';
+import { applyFeatureCall } from './data-view-feature-calls.js';
 import { setLoadState, key, getItemByKey } from './data-view-masonry-strip-index.js';
 import type { WarDataViewLoadState, WarDataViewItem, WarDataViewKey, WarDataViewQuery, WarDataViewProvider, WarDataViewError, WarDataViewCallback } from './types.js';
 import { getDataViewHost } from './data-view-host.js';
 import { visible, applyAcceptedRows, invalidateCache, remoteQuery } from './data-view-remote-requery.js';
-import { handleFirstPaint } from './data-view-first-paint.js';
+import { handleFirstPaint, handlePartsLoad, getPendingParts } from './data-view-first-paint.js';
 import { willUpdate } from './data-view-will-update.js';
 import type { PropertyValues } from 'lit';
 import { handleRequest, openSrc, fail, cancel, detachSource, notifyChanged, setItemField, batchUpdates } from './data-view-remote-mutations.js';
@@ -112,7 +114,10 @@ export class DataViewRemoteQueryBase extends DataViewLayoutScrollBase {
   }
 
   refresh(): Promise<void> {
-    return refresh(getDataViewHost(this));
+    // A paged loader keeps its own cache: drop it and load the page again.
+    const host = getDataViewHost(this);
+    if (host.paging?.load) applyFeatureCall(host, 'paging', () => F.refreshPaging?.(host as never), undefined);
+    return refresh(host);
   }
 
   /** Fetches facet options matching a query from the server and merges them in. */
@@ -177,6 +182,8 @@ export class DataViewRemoteQueryBase extends DataViewLayoutScrollBase {
     }
     if (!this.hasUpdated && (this.persistLayout || this.breakpoints))
       await handleFirstPaint(getDataViewHost(this));
+    const pending = getPendingParts(getDataViewHost(this));
+    if (pending.length) await handlePartsLoad(getDataViewHost(this), pending);
     await super.scheduleUpdate();
   }
 }

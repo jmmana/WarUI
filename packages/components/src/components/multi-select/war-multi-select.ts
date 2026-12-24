@@ -1,3 +1,4 @@
+import { MultiSelectPropsForms } from './multi-select-props-forms.js';
 import { getMultiSelectHost } from './multi-select-host.js';
 import { type CSSResultGroup } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
@@ -58,6 +59,8 @@ import { ensureLoaded } from './multi-select-data-source.js';
  * @fires {CustomEvent<{value: unknown[], added: unknown[], removed: unknown[], reason: string}>} war-change - The selection changed.
  * @fires {CustomEvent<{text: string}>} war-input - The search text changed.
  * @fires {CustomEvent<{kind: string, limit: number}>} war-limit - A limit blocked a change.
+ * @fires {CustomEvent<{value: unknown[]}>} war-validationstart - The async validators started.
+ * @fires {CustomEvent<{value: unknown[], errors: unknown[]}>} war-validationend - The async validators answered.
  * @fires {CustomEvent<{action: string, key: string}>} war-before-key-action - A keyboard action is about to run; cancelable.
  * @fires {CustomEvent<{id: unknown, loading: boolean}>} war-node-loading - A lazy tree node started or finished loading its children.
  * @fires {CustomEvent<{id: unknown, error: unknown}>} war-load-error - Loading the children of a node failed.
@@ -100,10 +103,12 @@ import { ensureLoaded } from './multi-select-data-source.js';
  * @csspart match - The highlighted part of an option label.
  * @csspart group - Wrapper of one group of options.
  * @csspart group-label - Heading of a group.
+ * @csspart pending - The "Checking…" text while async validators run.
+ * @csspart limit-hint - The "2 of 2 selected" text under `max-behavior="block"`.
  * @csspart status - Visually hidden live region.
  * @cssprop --war-multi-select-max-height - Height of the popup before it scrolls.
  */
-export class WarMultiSelect extends MultiSelectPropsRuntimeState {
+export class WarMultiSelect extends MultiSelectPropsForms {
   static readonly formAssociated = true;
 
   static override properties = {
@@ -138,6 +143,21 @@ export class WarMultiSelect extends MultiSelectPropsRuntimeState {
         displayMode: 'tags',
       },
       load: () => import('./features/chips.js'),
+    },
+    errors: {
+      props: {
+        errorTemplate: undefined,
+        errorPlacement: 'below',
+        maxBehavior: undefined,
+        showAllErrors: undefined,
+        showCounter: undefined,
+        allowOrphans: true,
+      },
+      load: () => import('./features/errors.js'),
+    },
+    forms: {
+      props: { schemaAdapter: undefined, valueField: undefined, validateDeps: undefined },
+      load: () => import('./features/forms.js'),
     },
     source: { props: {}, load: () => import('./features/source.js') },
     groupBy: {

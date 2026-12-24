@@ -114,28 +114,8 @@ const es: WarDateTimePickerMessages = {
   'last:year': { one: 'Último {count} año', other: 'Últimos {count} años' },
 };
 
-const builtin: Record<string, WarDateTimePickerMessages> = { en, es };
-const registry = new Map<string, WarDateTimePickerMessages>();
-
-/** Adds a message pack for a locale tag, for every picker. Later packs for a tag merge over earlier ones. */
-export function registerLocaleText(
-  locale: string,
-  pack: WarDateTimePickerMessages,
-): void {
-  registry.set(locale, { ...registry.get(locale), ...pack });
-}
-
-/** Removes a registered pack. */
-export function unregisterLocaleText(locale: string): boolean {
-  return registry.delete(locale);
-}
-
-/** The registered pack (or the built-in English catalog) for a tag. */
-export function getLocaleText(
-  locale: string,
-): WarDateTimePickerMessages | undefined {
-  return registry.get(locale) ?? builtin[locale];
-}
+export const builtin: Record<string, WarDateTimePickerMessages> = { en, es };
+export const registry = new Map<string, WarDateTimePickerMessages>();
 
 /** Every key of the English catalog: the documented set of translatable strings. */
 export function messageKeys(): string[] {
@@ -277,3 +257,5 @@ export function fromAnyDigits(text: string): string {
     digitsOf(system).forEach((d, i) => table.set(d, String(i)));
   return Array.from(text, (char) => table.get(char) ?? char).join('');
 }
+
+export { setLocaleText as registerLocaleText, applyLocaleTextRemoval as unregisterLocaleText, getLocaleText } from './strings-registry.js';

@@ -27,26 +27,6 @@ export type WarDateTimePickerKeyBindings = Partial<
   Record<WarDateTimePickerCommand, readonly string[]>
 >;
 
-/** `Ctrl+Shift+PageUp` style name of a key event; letters follow the typed character, not the key position. */
-export function chordOf(event: KeyboardEvent): string {
-  if (event.isComposing || event.key === 'Process') return '';
-  const key =
-    event.key === ' '
-      ? 'Space'
-      : event.key.length === 1
-        ? event.key.toLowerCase()
-        : event.key;
-  return [
-    event.ctrlKey ? 'Ctrl' : '',
-    event.metaKey ? 'Meta' : '',
-    event.altKey ? 'Alt' : '',
-    event.shiftKey && event.key.length > 1 ? 'Shift' : '',
-    key,
-  ]
-    .filter(Boolean)
-    .join('+');
-}
-
 export function resolveKeymap(
   overrides: WarDateTimePickerKeyBindings = {},
 ): Record<WarDateTimePickerCommand, readonly string[]> {
@@ -67,18 +47,6 @@ export function keymapConflicts(
   return [...owners]
     .filter(([, commands]) => commands.length > 1)
     .map(([chord, commands]) => ({ chord, commands }));
-}
-
-export function commandFor(
-  event: KeyboardEvent,
-  overrides?: WarDateTimePickerKeyBindings,
-): WarDateTimePickerCommand | undefined {
-  const chord = chordOf(event);
-  if (!chord) return undefined;
-  const found = Object.entries(resolveKeymap(overrides)).find(([, chords]) =>
-    chords.includes(chord),
-  );
-  return found?.[0] as WarDateTimePickerCommand | undefined;
 }
 
 /** Month (1–12) whose name starts with the typed letters, or a four-digit year. */

@@ -3,8 +3,10 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   Component,
   ElementRef,
+  booleanAttribute,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
@@ -34,7 +36,15 @@ import type {
   WarRichTextEditorState,
   WarRichTextEditorTransaction,
 } from '@warlockcode/warui';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import {
+  createWarFormValidity,
+  isSameFormValue,
+} from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   migrations?: Record<number, WarRichTextEditorMigration> | undefined;
@@ -101,6 +111,7 @@ type NativeElement = HTMLElement & {
   onMarkRejected?: ((detail: Record<string, unknown>) => void) | undefined;
   onMarkAdjusted?: ((detail: Record<string, unknown>) => void) | undefined;
   onMarkStateChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  answerWait?: number;
   value?: WarRichTextEditorNode | string | undefined;
   defaultValue?: WarRichTextEditorNode | string | undefined;
   placeholder?: string;
@@ -151,6 +162,11 @@ type NativeElement = HTMLElement & {
     {
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => WarRichTextEditor),
+      multi: true,
+    },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarRichTextEditor).formValidity,
       multi: true,
     },
   ],
@@ -261,6 +277,7 @@ export class WarRichTextEditor implements ControlValueAccessor {
   readonly onMarkStateChange = input<
     ((detail: Record<string, unknown>) => void) | undefined
   >();
+  readonly answerWait = input<number>();
   readonly value = input<WarRichTextEditorNode | string | undefined>();
   readonly defaultValue = input<WarRichTextEditorNode | string | undefined>();
   readonly placeholder = input<string>();
@@ -302,7 +319,9 @@ export class WarRichTextEditor implements ControlValueAccessor {
   readonly label = input<string>();
   readonly labelledBy = input<string>();
   readonly name = input<string>();
-  readonly required = input<boolean>();
+  readonly required = input<boolean | undefined, unknown>(undefined, {
+    transform: booleanAttribute,
+  });
   readonly schemaVersion = input<number | undefined>();
   readonly change = output<CustomEvent>();
   readonly selectionchange = output<CustomEvent>();
@@ -360,6 +379,7 @@ export class WarRichTextEditor implements ControlValueAccessor {
       syncProp(control, 'onMarkRejected', this.onMarkRejected());
       syncProp(control, 'onMarkAdjusted', this.onMarkAdjusted());
       syncProp(control, 'onMarkStateChange', this.onMarkStateChange());
+      syncProp(control, 'answerWait', this.answerWait() ?? 100);
       syncProp(control, 'value', this.value() ?? this.formValue());
       syncProp(control, 'defaultValue', this.defaultValue());
       syncProp(control, 'placeholder', this.placeholder());
@@ -402,6 +422,7 @@ export class WarRichTextEditor implements ControlValueAccessor {
       syncProp(control, 'name', this.name());
       syncProp(control, 'required', this.required());
       syncProp(control, 'schemaVersion', this.schemaVersion());
+      this.formValidity.refresh();
     });
   }
 
@@ -409,9 +430,13 @@ export class WarRichTextEditor implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   private onChange: (value: string) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: string | null): void {
     this.formValue.set(value ?? '');
+    this.formValidity.refresh();
   }
 
   registerOnChange(callback: (value: string) => void): void {
@@ -427,8 +452,18 @@ export class WarRichTextEditor implements ControlValueAccessor {
   }
   protected handleonChange(event: Event): void {
     const customEvent = event as CustomEvent;
-    const value = this.control()?.nativeElement.value;
-    if (value !== undefined) this.onChange(value as string);
+
+    if (event.target === event.currentTarget && !event.defaultPrevented) {
+      const next = (event as CustomEvent<{ value: string }>).detail.value;
+      if (
+        this.formValue() !== undefined &&
+        !isSameFormValue(next, this.formValue())
+      ) {
+        this.formValue.set(next);
+        this.onChange(next);
+      }
+      this.formValidity.refresh();
+    }
     this.change.emit(customEvent);
   }
 

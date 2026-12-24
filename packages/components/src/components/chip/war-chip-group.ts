@@ -5,7 +5,7 @@ import { chipGroupStyles } from './chip-group-styles.js';
 import { defineWarElement } from '../../base/registration.js';
 import { LocaleController } from '../../controllers/locale-controller.js';
 
-import type { WarChip } from './war-chip.js';
+import { WarChip } from './war-chip.js';
 
 import {
   type WarChipRecent,
@@ -275,4 +275,7 @@ export class WarChipGroup extends WarChipGroupData {
   }
 }
 
+// The group draws chips from `items`, so it registers them itself: by name,
+// which a bundler keeps when it drops side-effect imports.
+defineWarElement('chip', WarChip);
 defineWarElement('chip-group', WarChipGroup);

@@ -50,6 +50,26 @@ export class WarFileUploader extends FileUploaderProperties4 {
 
   /** Loaded when first needed; `file-uploader/full` loads it up front. */
   static override features = defineFeatures({
+    upload: {
+      props: { action: '', signer: undefined, transport: undefined },
+      load: () => import('./features/upload.js'),
+    },
+    pageInput: {
+      props: { pasteFiles: false, pageDrop: false },
+      load: () => import('./features/page-input.js'),
+    },
+    checks: {
+      props: {
+        warnSize: 0,
+        sniffType: false,
+        imageRules: {},
+        mediaRules: {},
+        documentRules: {},
+        scanHook: undefined,
+        validators: [],
+      },
+      load: () => import('./features/checks.js'),
+    },
     dialogs: {
       props: { dialog: undefined },
       load: () => import('./features/dialogs.js'),

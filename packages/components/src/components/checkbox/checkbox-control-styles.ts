@@ -3,12 +3,14 @@ import { css } from 'lit';
 /** Control box, indicator and focus ring of the checkbox. */
 export const checkboxControlStyles = css`
   [part='control'] {
-    display: inline-flex;
-    align-items: center;
+    display: inline-grid;
+    place-content: center;
     gap: var(--war-space-sm, 0.5rem);
-    min-inline-size: var(--war-checkbox-hit-target, 40px);
-    min-block-size: var(--war-checkbox-hit-target, 40px);
+    min-inline-size: var(--war-checkbox-hit-target);
+    min-block-size: var(--war-checkbox-hit-target);
     padding: 0;
+    margin: calc(.75em - var(--war-checkbox-hit-target) / 2)
+      calc(.5em - var(--war-checkbox-hit-target) / 2);
     border: 0;
     background: transparent;
     color: inherit;
@@ -18,7 +20,7 @@ export const checkboxControlStyles = css`
   }
   :host([focus-ring]) [part='control']:focus-visible {
     outline: 2px solid var(--war-color-focus, currentColor);
-    outline-offset: 2px;
+    outline-offset: -8px;
   }
   [part='indicator'] {
     display: inline-grid;
@@ -54,19 +56,12 @@ export const checkboxControlStyles = css`
     inline-size: 1em;
     block-size: 1em;
   }
-  :host([size='md']) [part='indicator'] {
-    inline-size: 1.15em;
-    block-size: 1.15em;
-  }
   :host([size='lg']) [part='indicator'] {
     inline-size: 1.35em;
     block-size: 1.35em;
   }
   :host([shape='square']) [part='indicator'] {
     border-radius: 0;
-  }
-  :host([shape='rounded']) [part='indicator'] {
-    border-radius: 0.2em;
   }
   :host([shape='circle']) [part='indicator'] {
     border-radius: 50%;

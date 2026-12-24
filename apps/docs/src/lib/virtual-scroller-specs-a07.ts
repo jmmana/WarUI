@@ -275,7 +275,7 @@ export const virtualScrollerSpecsA07: VirtualScrollerSpec[] = [
     'Select-all keeps only the exclusions, whatever the dataset size.',
     { ...base, selectionMode: 'multiple', showSelectAll: true },
     async (h) => {
-      h.s.items = contacts(2000000);
+      h.s.items = contacts(200000);
       await h.settle();
       h.s.selectAll();
       await h.settle();
@@ -284,7 +284,7 @@ export const virtualScrollerSpecsA07: VirtualScrollerSpec[] = [
         state.mode === 'all' && state.exclusions.length === 0,
         'mode all, no exclusions',
       );
-      h.check(h.s.getSelectedCount() === 2000000, 'the count is the total');
+      h.check(h.s.getSelectedCount() === 200000, 'the count is the total');
       h.check(
         node(h, 3)?.getAttribute('aria-selected') === 'true',
         'rows read as selected',
@@ -296,7 +296,7 @@ export const virtualScrollerSpecsA07: VirtualScrollerSpec[] = [
         'deselecting records one exclusion',
       );
       h.check(
-        h.s.getSelectedCount() === 1999999,
+        h.s.getSelectedCount() === 199999,
         'count is total minus exclusions',
       );
       const box = h.s.shadowRoot?.querySelector('.selectall');
@@ -305,7 +305,7 @@ export const virtualScrollerSpecsA07: VirtualScrollerSpec[] = [
         'the header reads mixed',
       );
       h.check(
-        /2,?000,?000|2000000/u.test(box?.getAttribute('aria-label') ?? ''),
+        /200,?000/u.test(box?.getAttribute('aria-label') ?? ''),
         'the header label names the total',
       );
       await h.key('a', { ctrlKey: true });

@@ -5,6 +5,7 @@ import type { WarDataViewFacet, WarDataViewFacetValue, WarDataViewFilterChange }
 import type { WarDataViewPreset, WarDataViewPresetStorage, WarDataViewPresetScope, WarDataViewPresetChange } from './presets.js';
 import type { WarDataViewUrlSync, WarDataViewQueryState } from './querystate.js';
 
+import type { WarDataViewPagedSource } from './paged-source.js';
 import { DataViewLayoutPropertiesBase } from './data-view-base-layout-properties.js';
 
 /** Declares the first group of properties of the data component: DataViewQueryCorePropertiesBase. */
@@ -85,7 +86,22 @@ export class DataViewQueryCorePropertiesBase extends DataViewLayoutPropertiesBas
   /** server: no local sorting, searching or filtering; the query goes to dataSource. */
   declare mode: 'client' | 'server';
 
-  declare dataSource?: WarDataViewServerSource;
+  /** @internal */ declare rawSource?: WarDataViewServerSource | WarDataViewPagedSource;
+
+  /**
+   * Answers server queries with `query`. An object with `load`, `loadCursor` or
+   * `resolveKey` and no `query` is taken as those `paging` loaders; reading the
+   * property then gives undefined.
+   */
+  get dataSource(): WarDataViewServerSource | undefined {
+    const source = this.rawSource as Partial<WarDataViewServerSource> | undefined;
+    return source?.query ? (source as WarDataViewServerSource) : undefined;
+  }
+
+  set dataSource(value: WarDataViewServerSource | WarDataViewPagedSource | undefined) {
+    this.rawSource = value;
+    this.requestUpdate();
+  }
 
   /** Server features by name; a false entry disables that control with an explanation. */
   declare serverCapabilities: Record<string, boolean>;

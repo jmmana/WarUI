@@ -126,7 +126,7 @@ export const buttonStyles: CSSResult = css`
   }
 
   [part='base'][data-size='md'] {
-    --_btn-size-height: 2.25rem;
+    --_btn-size-height: var(--war-control-block-size, 2.25rem);
     --_btn-size-padding-inline: 0.75rem;
     --_btn-size-font-size: 1rem;
     --_btn-size-icon-size: 1.125rem;

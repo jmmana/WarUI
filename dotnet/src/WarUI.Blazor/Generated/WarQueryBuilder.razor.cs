@@ -38,6 +38,11 @@ public partial class WarQueryBuilder : IAsyncDisposable
     [Parameter] public Expression<Func<JsonElement?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 
+    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
+
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["label"] = Label,
@@ -50,6 +55,7 @@ public partial class WarQueryBuilder : IAsyncDisposable
         ["name"] = Name,
         ["disabled"] = Disabled,
         ["required"] = Required,
+        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -83,6 +89,7 @@ public partial class WarQueryBuilder : IAsyncDisposable
             ["required"] = Required,
             ["value"] = Value,
         });
+        await FieldValidity.WatchAsync(module, element);
     }
 
     [JSInvokable]
@@ -121,6 +128,7 @@ public partial class WarQueryBuilder : IAsyncDisposable
         finally
         {
             receiver?.Dispose();
+            fieldValidity?.Dispose();
         }
     }
 }

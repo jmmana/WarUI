@@ -49,6 +49,10 @@ export class WarPasswordInput extends PasswordInputBaseFieldProperties {
 
   /** Loaded when one of their properties is set; `password-input/full` loads all. */
   static override features = defineFeatures({
+    lockout: {
+      props: { lockedUntil: 0, retryAfter: 0 },
+      load: () => import('./features/lockout.js'),
+    },
     meter: {
       props: { strengthMeter: false },
       load: () => import('./features/meter.js'),
@@ -74,7 +78,6 @@ export class WarPasswordInput extends PasswordInputBaseFieldProperties {
     host.form = this.closest('form') ?? undefined;
     host.form?.addEventListener('submit', host.formSubmitted);
     this.ownerDocument.addEventListener('visibilitychange', host.pageHidden);
-    if (this.hasUpdated) host.startTimers();
   }
 
 
@@ -121,12 +124,10 @@ export class WarPasswordInput extends PasswordInputBaseFieldProperties {
 
 
   /** Syncs the mask scroll and the form after each render. @exception default-path */
-  protected override updated(changed: PropertyValues<this>): void {
+  protected override updated(): void {
     const host = getPasswordInputHost(this);
     host.syncMaskScroll();
     host.syncForm();
-    const keys = changed as Map<PropertyKey, unknown>;
-    if (keys.has('retryAfter') || keys.has('lockedUntil')) host.startTimers();
     const previous = host.estimate.score;
     host.estimate = host.measure();
     if (previous !== host.estimate.score)

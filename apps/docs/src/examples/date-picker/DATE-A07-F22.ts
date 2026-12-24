@@ -1,4 +1,8 @@
-import { batch2Demos } from '../../lib/datepicker-demos-batch2.js';
-import { featureExample } from '../../lib/datetime-feature.js';
+import { datePickerExample } from '../../lib/date-pickers-example.js';
+import { timeModeDemos } from '../../lib/datepicker-demos-time-mode.js';
 
-export default featureExample('DATE-A07-F22', batch2Demos['DATE-A07-F22']!);
+export default datePickerExample({
+  featureId: 'DATE-A07-F22',
+  tag: 'war-date-picker',
+  ...timeModeDemos['DATE-A07-F22']!,
+});

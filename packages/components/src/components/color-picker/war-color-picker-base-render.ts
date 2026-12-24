@@ -1,3 +1,4 @@
+import { renderStyleElement } from '../../base/style-element.js';
 import { html, nothing, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { serializeColor, type WarColorPickerColor } from './color.js';
@@ -44,7 +45,7 @@ export abstract class WarColorPickerBaseRender extends WarColorPickerBasePanel {
       .filter((p) => p === 'hue' || p === 'alpha')
       .map(() => 'max(24px, var(--war-color-picker-slider, 24px))')
       .join(' ');
-    return html`<style>
+    const css = `
         .panel {
           width: var(--war-color-picker-width, ${width}px);
           padding: var(--war-color-picker-gap, ${gap}px);
@@ -79,7 +80,8 @@ export abstract class WarColorPickerBaseRender extends WarColorPickerBasePanel {
           .vertical {
           grid-template-columns: ${this.position === 'start' ? `${tracks} minmax(0, 1fr)` : `minmax(0, 1fr) ${tracks}`};
         }
-      </style>`;
+      `;
+    return html`${renderStyleElement(css)}`;
   }
 
   /** Renders the backdrop, dialog and panels when inline or open. @exception default-path */

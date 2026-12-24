@@ -1,9 +1,7 @@
 /** The field and counter of the editing state, by `type`. */
 import { html, nothing, type TemplateResult } from 'lit';
-import {
-  inPlaceEditorCount,
-  inPlaceEditorText,
-} from './in-place-editor-model.js';
+import { inPlaceEditorText } from './in-place-editor-model.js';
+import { getCount } from './in-place-editor-text-tools.js';
 import {
   renderAutocompleteField,
   renderCheckboxField,
@@ -15,6 +13,7 @@ import {
   renderTagsField,
   type FieldListeners,
 } from './in-place-editor-fields.js';
+import { handleBlurOut, handleFieldKey } from './in-place-editor-keys.js';
 import type { InPlaceEditorHost } from './in-place-editor-host.js';
 
 /** Renders the input that matches the editor type. */
@@ -25,8 +24,8 @@ export function renderField(
   invalid: boolean,
 ): TemplateResult {
   const listen: FieldListeners = {
-    key: (e: KeyboardEvent) => host.onFieldKey(e),
-    blur: (e: FocusEvent) => host.onBlurOut(e),
+    key: (e: KeyboardEvent) => handleFieldKey(host, e),
+    blur: (e: FocusEvent) => handleBlurOut(host, e),
   };
   switch (host.type) {
     case 'textarea':
@@ -114,7 +113,7 @@ function renderTextareaField(
 
 /** Renders the character counter. */
 export function renderCounter(host: InPlaceEditorHost): TemplateResult {
-  const n = inPlaceEditorCount(
+  const n = getCount(
     inPlaceEditorText(host.draft ?? ''),
     host.countBy,
   );

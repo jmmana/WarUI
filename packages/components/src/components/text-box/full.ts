@@ -5,6 +5,7 @@
 import { provideFeatures } from '../../base/features.js';
 import { WarTextBox } from './war-text-box.js';
 import * as actions from './features/actions.js';
+import * as purpose from './features/purpose.js';
 import * as appearance from './features/appearance.js';
 import * as autofill from './features/autofill.js';
 import * as counter from './features/counter.js';
@@ -19,6 +20,7 @@ import * as validation from './features/validation.js';
 provideFeatures(WarTextBox, {
   actions,
   appearance,
+  purpose,
   autofill,
   counter,
   mask,

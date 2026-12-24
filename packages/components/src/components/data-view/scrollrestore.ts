@@ -25,6 +25,8 @@ export interface WarDataViewScrollRestoration {
   storageKey?: string;
   storage?: 'memory' | 'session' | WarDataViewScrollStorage;
   strategy?: 'anchor' | 'offset';
+  /** Called after a position is restored, with the same detail as `war-restore`. */
+  onRestore?: (detail: { anchored: boolean; state: WarDataViewScrollState }) => void;
 }
 
 interface RestoreHost extends HTMLElement {
@@ -72,7 +74,7 @@ export function getScrollState(host: RestoreHost): WarDataViewScrollState {
 }
 
 /** Restores a snapshot; falls back to the nearest index when the anchor is gone. */
-export function restoreScrollState(
+function applyScrollState(
   host: RestoreHost,
   state: WarDataViewScrollState,
 ): boolean {
@@ -95,6 +97,7 @@ export function restoreScrollState(
     top = host.getItemOffset(nearest) - state.anchorOffset;
   }
   host.scrollTop = Math.max(0, top);
+  host.scrollRestoration?.onRestore?.({ anchored, state });
   host.emit('restore', { anchored, state });
   return true;
 }
@@ -130,15 +133,17 @@ export function syncScrollRestore(host: RestoreHost): void {
   if (!host.scrollRestoration?.enabled || watched.has(host)) return;
   watched.add(host);
   const saved = loadScrollState(host);
-  if (saved) restoreScrollState(host, saved);
+  if (saved) applyScrollState(host, saved);
   host.addEventListener('scroll', () => saveScrollState(host), {
     passive: true,
   });
 }
 
+export { applyScrollState as restoreScrollState };
+
 registerDataViewFeatures({
   getScrollState,
-  restoreScrollState,
+  restoreScrollState: applyScrollState,
   saveScrollState,
   syncScrollRestore,
 });

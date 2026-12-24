@@ -66,6 +66,17 @@ export class MdHistory {
     return true;
   }
 
+  /** A copy of the history, for a change that may be rolled back. */
+  save(): { stack: MdSnapshot[]; index: number } {
+    return { stack: [...this.#stack], index: this.#index };
+  }
+
+  load(saved: { stack: MdSnapshot[]; index: number }): void {
+    this.#stack = [...saved.stack];
+    this.#index = saved.index;
+    this.#group = '';
+  }
+
   breakGroup(): void {
     this.#group = '';
   }

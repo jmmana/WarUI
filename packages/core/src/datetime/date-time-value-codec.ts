@@ -10,7 +10,9 @@ export function parseModelValue(host: DateTimeModelHost, rawValue: unknown): Par
       rawValue !== null &&
       !(rawValue instanceof Date) &&
       'start' in rawValue &&
-      'end' in rawValue
+      'end' in rawValue &&
+      // A week object goes whole to `parseValue`: its week text is what counts.
+      !('week' in rawValue)
         ? (rawValue as { start: unknown }).start
         : rawValue;
     let input = raw;

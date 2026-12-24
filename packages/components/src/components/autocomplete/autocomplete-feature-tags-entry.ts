@@ -1,9 +1,13 @@
+import { getAutocompleteHost } from './autocomplete-host.js';
+import { getEntryText } from './autocomplete-tags-values.js';
+import { emitAnnounce } from './autocomplete-tags-values.js';
+import { applyReject } from './autocomplete-tags-values.js';
 import { autoCompleteEntryKey, autoCompleteTokenize } from './autocomplete-entry.js';
 import type { WarAutocomplete } from './war-autocomplete.js';
 
 /** Applies add tag for the autocomplete. */
 export function applyAddTag(h: WarAutocomplete, raw: string): boolean {
-  const text = h['getEntryText'](raw);
+  const text = getEntryText(getAutocompleteHost(h), raw);
   if (!text) return false;
   const key = (t: string) => autoCompleteEntryKey(t, h.duplicateCompare);
   const known = h['optionModel'].options.find(
@@ -13,16 +17,16 @@ export function applyAddTag(h: WarAutocomplete, raw: string): boolean {
     const value = h['optionModel'].committedOf(known);
     if (h['multiModel'].has(value) && h.duplicatePolicy !== 'allow') {
       h['emit']('duplicate', { text, policy: h.duplicatePolicy });
-      return h['applyReject'](text, 'duplicate');
+      return applyReject(getAutocompleteHost(h), text, 'duplicate');
     }
     return h['multiModel'].select(value);
   }
   if (!h['freeText']) return false;
   if (h.maxEntryLength && text.length > h.maxEntryLength)
-    return h['applyReject'](text, 'max-length');
+    return applyReject(getAutocompleteHost(h), text, 'max-length');
   if (h.maxCreated !== undefined && h['createdValues'].size >= h.maxCreated) {
     h['emit']('limit', { kind: 'created', limit: h.maxCreated });
-    return h['applyReject'](text, 'max-created');
+    return applyReject(getAutocompleteHost(h), text, 'max-created');
   }
   if (
     h.duplicatePolicy !== 'allow' &&
@@ -32,7 +36,7 @@ export function applyAddTag(h: WarAutocomplete, raw: string): boolean {
     h['activeTag'] = h.selection.findIndex(
       (v) => key(h['tagText'](v)) === key(text),
     );
-    return h['applyReject'](text, 'duplicate');
+    return applyReject(getAutocompleteHost(h), text, 'duplicate');
   }
   const verdict = h.validateEntry?.(text);
   if (verdict instanceof Promise) {
@@ -56,7 +60,7 @@ export function applyFinishEntry(
       h['multiModel'].select(text, 'create');
       return true;
     }
-    return h['applyReject'](text, 'invalid', message);
+    return applyReject(getAutocompleteHost(h), text, 'invalid', message);
   }
   h['tagLabels'].set(text, text);
   h['createdValues'].add(text);
@@ -82,7 +86,7 @@ export function applyFinishEntry(
   }
   if (added) {
     h['emit']('create', { text });
-    h['emitAnnounce'](`${text} created`);
+    emitAnnounce(getAutocompleteHost(h), `${text} created`);
   }
   return added;
 }
@@ -133,7 +137,7 @@ export function computeCommitTokens(
   let n = 0;
   for (const part of parts) if (applyAddTag(h, part)) n++;
   if (n > 0) h['tokenizeSnapshot'] = { values: before, text };
-  h['emitAnnounce'](`${n} of ${parts.length} entries added`);
+  emitAnnounce(getAutocompleteHost(h), `${n} of ${parts.length} entries added`);
   return n;
 }
 

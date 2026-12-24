@@ -1,4 +1,6 @@
-import { subscribeRatingConfig } from '../rating/rating-config.js';
+import { loadFeature } from '../../base/features.js';
+import { isInUiConfig } from '../../base/ui-config-providers.js';
+import type * as Provider from './features/provider.js';
 
 /** Defaults a `<war-ui-config>` provider can give every app bar below it. */
 export interface WarAppBarProviderValues {
@@ -10,7 +12,29 @@ export interface WarAppBarProviderValues {
 
 const DENSITIES = new Set(['compact', 'comfortable', 'spacious']);
 
-export const subscribeAppBarConfig = subscribeRatingConfig;
+/**
+ * Calls `listener` when a `<war-ui-config>` changes. The provider code loads
+ * only for a bar inside one; returns the stop function.
+ * @exception default-path
+ */
+export function syncAppBarConfig(
+  host: Parameters<typeof loadFeature>[0],
+  listener: () => void,
+): () => void {
+  let stop: (() => void) | undefined;
+  let isStopped = false;
+  if (isInUiConfig(host))
+    void loadFeature<typeof Provider>(host, 'provider').then((provider) => {
+      // Without the code the values read at connect stay.
+      if (!provider || isStopped) return;
+      stop = provider.subscribeRatingConfig(listener);
+      listener();
+    });
+  return () => {
+    isStopped = true;
+    stop?.();
+  };
+}
 
 /** Merges the `<war-ui-config>` ancestors of `host`, the nearest one winning key by key. */
 export function appBarProviderValues(host: Element): WarAppBarProviderValues {

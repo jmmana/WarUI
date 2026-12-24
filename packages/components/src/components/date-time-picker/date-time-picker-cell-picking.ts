@@ -4,17 +4,21 @@ import { partsToWall, wallParts } from '@warlockcode/warui-core/datetime/zone';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { dayProblem, dayWall, isoDay } from './day-rules.js';
 import type { WarDateTimePickerSelectionSource } from './multi-selection.js';
-import { advanceEdge, reselectRange } from './range-extras.js';
-import { EMPTY_RANGE, pickRange, rangeViolation } from './range-selection.js';
+import { getAdvancedEdge, getReselectedRange } from './range-pick-rules.js';
+import { EMPTY_RANGE, rangeViolation } from './range-selection.js';
+import { getPickedRange } from './range-picking.js';
 import type { WarDateTimePickerRange } from './range-selection.js';
 import { handleRules, handleViewConfig } from './date-time-picker-constraints.js';
-import { getMultiplePeriods, getPeriodOptions, handleChangeView, handlePeriodKey, handlePeriodSpan, handlePickPeriodDay, handleSameUnit } from './date-time-picker-periods.js';
-import { handlePickDates, handlePickGesture } from './date-time-picker-day-selection.js';
+import { getMultiplePeriods, getPeriodOptions, handleChangeView, handlePeriodKey } from './date-time-picker-periods.js';
+import { handlePeriodSpan, handlePickPeriodDay, handleSameUnit } from './date-time-picker-period-picking.js';
+import { handlePickDates } from './date-time-picker-day-selection.js';
+import { handlePickGesture } from './date-time-picker-pick-gestures.js';
 import { handleSelectedWall } from './date-time-picker-formatting.js';
 import { handleMarkDirty, syncForm, syncRefresh } from './date-time-picker-form-state.js';
 import { handleApi } from './date-time-picker-api-events.js';
-import { handleShiftPanesForPick } from './date-time-picker-month-panels.js';
-import { handleRangeRules, handleSpanProblem } from './date-time-picker-range-validation.js';
+import { handleShiftPanesForPick } from './date-time-picker-pane-shift.js';
+import { handleRangeRules } from './date-time-picker-range-validation.js';
+import { handleSpanProblem } from './date-time-picker-span-check.js';
 
 /** Keeps or moves the cursor when an outside-month day is picked. */
 function handleAdjacentMonthPick(host: DateTimePickerHost, before: number, wall: number): void {
@@ -159,7 +163,7 @@ function handleOpenStartPick(host: DateTimePickerHost, current: WarDateTimePicke
   const vet = host.handleVetted({ start: null, end: day }, source, 'range');
   if (!vet) return true;
   host.hoverWall = undefined;
-  host.activeEnd = advanceEdge(host.activeEdgeAdvance, 'end');
+  host.activeEnd = getAdvancedEdge(host.activeEdgeAdvance, 'end');
   host.applyRange(vet.value as WarDateTimePickerRange);
   return true;
 }
@@ -168,7 +172,7 @@ function handleOpenStartPick(host: DateTimePickerHost, current: WarDateTimePicke
 function handleReselectPick(host: DateTimePickerHost, current: WarDateTimePickerRange, day: string, source: WarDateTimePickerSelectionSource): boolean {
   if (!current.start || !current.end || host.activeEnd || !host.reselectMode)
     return false;
-  const moved = reselectRange(
+  const moved = getReselectedRange(
     { start: current.start, end: current.end },
     day,
     host.reselectMode,
@@ -194,7 +198,7 @@ function applyRangePick(host: DateTimePickerHost, range: WarDateTimePickerRange,
   const checked = host.handleVetted(range, source, 'range');
   if (!checked) return;
   host.hoverWall = undefined;
-  host.activeEnd = advanceEdge(host.activeEdgeAdvance, host.activeEnd);
+  host.activeEnd = getAdvancedEdge(host.activeEdgeAdvance, host.activeEnd);
   host.applyRange(checked.value as WarDateTimePickerRange);
   if (host.multipleRanges && range.end) {
     const done = { start: range.start!, end: range.end };
@@ -223,7 +227,7 @@ export function handlePickRangeDay(host: DateTimePickerHost, wall: number, sourc
     (host.noSameDay && !current.end && current.start === day);
   const result = refused
     ? { range: current, violation: 'order' as const }
-    : pickRange(current, day, handleRangeRules(host), host.activeEnd);
+    : getPickedRange(current, day, handleRangeRules(host), host.activeEnd);
   if (result.violation) {
     handleRejectRangePick(host, result.violation, wall);
     syncForm(host);

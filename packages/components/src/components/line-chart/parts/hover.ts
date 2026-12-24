@@ -75,10 +75,11 @@ export function renderActiveMarks(
 ) {
   if (activeIdx === undefined) return nothing;
   const { chart, visible, top, ph, xAt, yAt, yAt2, tops } = scene;
-  return svg`<g class="active" aria-hidden="true"><line class="crosshair" x1=${xAt(activeIdx)} x2=${xAt(activeIdx)} y1=${top} y2=${top + ph}></line>
+  return svg`<g class="active" aria-hidden="true"><line class="crosshair" visibility=${chart.crosshair?.enabled === false ? 'hidden' : nothing} x1=${xAt(activeIdx)} x2=${xAt(activeIdx)} y1=${top} y2=${top + ph}></line>
           ${visible.map((s) => {
             const p = s.points[activeIdx];
-            return p && p.value !== null
+            const dom = (s.axis === 'y2' && scene.domain2) || scene.domain;
+            return p && p.value !== null && !dom.isGap?.(p.value)
               ? renderHover(
                   chart,
                   s,

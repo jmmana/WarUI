@@ -178,6 +178,10 @@ export class WarTextBox extends TextBoxEditingPropertiesBase {
       },
       load: () => import('./features/timing.js'),
     },
+    purpose: {
+      props: { purpose: '', ariaDelegate: undefined },
+      load: () => import('./features/purpose.js'),
+    },
     testing: {
       props: { testMode: false, testId: '' },
       load: () => import('./features/testing.js'),

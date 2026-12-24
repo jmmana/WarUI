@@ -32,6 +32,7 @@ import { syncExplicitAttributeFlag, syncConnectedAttributeEffects } from './text
 import { prepareConnect, handleConnected, prepareDisconnect, restoreFocusAfterDisconnect, handleFirstUpdated } from './text-area-lifecycle-connect.js';
 import { registerScopedTextArea } from './text-area-register-scoped.js';
 import { TextAreaBaseContentProperties } from './text-area-base-content-properties.js';
+import { requiredLabelStyles } from '../../base/required-mark-styles.js';
 registerMessages('text-area', 'en', textAreaEnglish);
 
 export type { WarTextAreaInputDetail, WarTextAreaChangeDetail, WarTextAreaFocusDetail, WarTextAreaSelectDetail, WarTextAreaResetDetail, WarTextAreaResizeDetail, WarTextAreaValidateDetail, WarTextAreaHistoryDetail, WarTextAreaMentionQueryDetail, WarTextAreaMentionSelectDetail, WarTextAreaEmojiSelectDetail, WarTextAreaSnippetInsertDetail, WarTextAreaFindDetail, WarTextAreaReplaceDetail, WarTextAreaPasteDetail, WarTextAreaDropDetail, WarTextAreaDictationDetail, WarTextAreaSpeakDetail, WarTextAreaClearDetail, WarTextAreaCopyDetail, WarTextAreaFullscreenDetail, WarTextAreaToolbarActionDetail, WarTextAreaSendDetail, WarTextAreaAttachmentsChangeDetail, WarTextAreaDraftSaveDetail, WarTextAreaDraftRestoreDetail, WarTextAreaDraftClearDetail, WarTextAreaSaveRetryDetail, WarTextAreaAttachmentErrorDetail, WarTextAreaImagePasteDetail } from './text-area-event-types.js';
@@ -98,6 +99,22 @@ export class WarTextArea extends TextAreaBaseContentProperties {
       },
       load: () => import('./features/toolbar.js'),
     },
+    transform: {
+      props: { transform: undefined },
+      load: () => import('./features/transform.js'),
+    },
+    mentions: {
+      props: { mentions: [], triggers: [] },
+      load: () => import('./features/mentions.js'),
+    },
+    attachments: {
+      props: { pasteImages: false, acceptFiles: '', uploadHandler: undefined },
+      load: () => import('./features/attachments.js'),
+    },
+    importFile: {
+      props: { importExport: false },
+      load: () => import('./features/import-file.js'),
+    },
     /** Optional public methods; loaded by the first call to one of them. */
     api: {
       props: {},
@@ -113,6 +130,7 @@ export class WarTextArea extends TextAreaBaseContentProperties {
     WarElement.styles,
     ...TEXT_AREA_STYLES,
     textAreaPatternChromeStyles,
+    requiredLabelStyles,
   ];
 
   private static readonly instances = textAreaInstances;

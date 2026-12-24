@@ -1,7 +1,7 @@
 import { type WarStepperSnapshot, type WarStepperStorage, type WarStepperRouter, urlRouter } from './stepper-model.js';
-import { isStepperServerSide } from './stepper-shared.js';
 import { getStepperHost } from './stepper-host.js';
 import { WarStepperBaseSteps } from './stepper-base-steps.js';
+import { handleStepperSave, handleStepperRestore } from './stepper-saving.js';
 
 /** Snapshots, saving, restoring and URL routing of the stepper. */
 export abstract class WarStepperBasePersistence extends WarStepperBaseSteps {
@@ -67,55 +67,13 @@ export abstract class WarStepperBasePersistence extends WarStepperBaseSteps {
       remove: (key) => area.removeItem(key),
     };
   }
-  private async persist(): Promise<void> {
-    const host = getStepperHost(this);
-    if (!this.persistKey || !host.ready || host.offered || host.restoring)
-      return;
-    try {
-      const snapshot = this.getSnapshot();
-      await this.area?.set(this.persistKey, JSON.stringify(snapshot));
-      this.send('save', { at: snapshot.at });
-    } catch (error) {
-      this.send('error', { code: 'storage', message: String(error) });
-    }
-  }
+  /** Saves the progress under `persistKey`; the saving code loads with that attribute. */
+  private readonly persist = handleStepperSave;
   async clearSaved(): Promise<void> {
     if (this.persistKey) await this.area?.remove(this.persistKey);
   }
-  private async restoreSaved(): Promise<void> {
-    const host = getStepperHost(this);
-    if (!this.persistKey || isStepperServerSide()) return;
-    const interaction = host.interactionVersion;
-    host.restoring = true;
-    this.requestUpdate();
-    try {
-      const raw = await this.area?.get(this.persistKey);
-      if (!raw || interaction !== host.interactionVersion || !this.isConnected)
-        return;
-      const snapshot = JSON.parse(raw) as WarStepperSnapshot;
-      if (
-        this.resume === 'ask' ||
-        this.persistence?.restorePlaceholder === 'prompt'
-      ) {
-        host.offered = snapshot;
-      } else {
-        const url = this.route?.read();
-        const urlIndex = url ? host.indexOf(url) : -1;
-        const restored = this.restore(snapshot);
-        if (urlIndex >= 0) this.activeStep = urlIndex;
-        if (restored) {
-          this.writeUrl('replace');
-          this.send('persist-restore', { active: host.current?.id });
-          this.speak(host.name(this.activeStep));
-        }
-      }
-    } catch (error) {
-      this.send('error', { code: 'storage', message: String(error) });
-    } finally {
-      host.restoring = false;
-      this.requestUpdate();
-    }
-  }
+  /** Restores the saved progress, or offers it when `resume` asks. */
+  private readonly restoreSaved = handleStepperRestore;
   /** Answers the resume prompt. */
   answerResume(resume: boolean): void {
     const host = getStepperHost(this);

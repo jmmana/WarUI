@@ -1,8 +1,9 @@
 import type { PropertyValues } from 'lit';
+import { handleUrlRestore } from './data-view-feature-calls.js';
 import { dataViewFeatures as F } from './features.js';
 import type { DataViewHost } from './data-view-host.js';
 import type { WarDataView } from './war-data-view.js';
-import { setFlip } from './data-view-flip-media-hooks.js';
+import type * as Transition from './features/transition.js';
 import { reindex } from './data-view-masonry-strip-index.js';
 import { callProvider, loadRequery } from './data-view-remote-requery.js';
 import type * as PersistedModule from './features/persisted-layout.js';
@@ -11,7 +12,7 @@ import { queryStateChanged } from './data-view-facets-search-layout.js';
 type PersistedLayout = typeof PersistedModule;
 
 /** Reacts to changed data, source and query properties before an update. */
-export function willUpdateData(host: DataViewHost, changes: PropertyValues<WarDataView>): void {
+export function handleDataWillUpdate(host: DataViewHost, changes: PropertyValues<WarDataView>): void {
   if (
     changes.has('selectionMode') &&
     changes.get('selectionMode') !== undefined
@@ -19,24 +20,35 @@ export function willUpdateData(host: DataViewHost, changes: PropertyValues<WarDa
     F.reconcileSelectionMode?.(host);
   if (changes.has('virtualization') && host.virtualization?.enabled)
     host.virtual = true;
-  handleGroupOptions(host, changes);
+  const isFiltered = isNewFilter(host, changes);
+  handleGroupOptions(host, changes, isFiltered);
   if (!host.hasUpdated && (host.presetStorage || host.presets.length))
     void host.loadPresets().then(() => {
       if (host.defaultPresetId) host.applyPreset(host.defaultPresetId);
     });
-  handleHasUpdated(host, changes);
+  handleHasUpdated(host, changes, isFiltered);
+}
+
+/** Per host, the filter expression last acted on. */
+const actedFilters = new WeakMap<DataViewHost, unknown>();
+
+/**
+ * True when the filter itself changed. The query code asks for another update
+ * when it arrives, and that one must not send the same filter again.
+ */
+function isNewFilter(host: DataViewHost, changes: PropertyValues<WarDataView>): boolean {
+  if (!changes.has('filterExpression')) return false;
+  const last = actedFilters.get(host);
+  actedFilters.set(host, host.filterExpression);
+  return last !== host.filterExpression;
 }
 
 /** Handles has updated for willUpdateData. */
-function handleHasUpdated(host: DataViewHost, changes: PropertyValues<WarDataView>) {
+function handleHasUpdated(host: DataViewHost, changes: PropertyValues<WarDataView>, isFiltered: boolean) {
   if (host.hasUpdated &&
     changes.has('urlSync') &&
     host.urlSync?.enabled !== false) {
-    const restored = F.parseQueryState?.(
-      location.search,
-      host.urlSync?.paramPrefix
-    );
-    if (restored) host.setQueryState(restored);
+    handleUrlRestore(host);
   }
   if (host.hasUpdated &&
     !host.restoringState &&
@@ -44,7 +56,7 @@ function handleHasUpdated(host: DataViewHost, changes: PropertyValues<WarDataVie
       changes.has('searchText') ||
       changes.has('searchScope') ||
       changes.has('facetState') ||
-      changes.has('filterExpression')))
+      isFiltered))
     queueMicrotask(() => queryStateChanged(host));
   handleHas(changes, host);
   if (changes.has('groupDescriptors') && host.remoteOperations.grouping) {
@@ -54,7 +66,7 @@ function handleHasUpdated(host: DataViewHost, changes: PropertyValues<WarDataVie
   }
   if (changes.has('sortDescriptors') && host.remoteOperations.sort)
     loadRequery(host, 'sort');
-  if (changes.has('filterExpression') && host.remoteOperations.filter) {
+  if (isFiltered && host.remoteOperations.filter) {
     if (host.remoteOperations.paging && host.pageIndex !== 0)
       host.pageIndex = 0;
     loadRequery(host, 'filter', host.filterDebounce);
@@ -88,7 +100,7 @@ function handleHas(changes: PropertyValues<WarDataView>, host: DataViewHost) {
     (changes.has('gridColumns') && changes.get('gridColumns') !== undefined))
     host.feature<PersistedLayout>('persistedLayout')?.setPersisted(host);
   if (changes.has('layout') && changes.get('layout') !== undefined) {
-    setFlip(host);
+    host.feature<typeof Transition>('transition')?.setFlip(host);
     const active = host.shadowRoot?.activeElement as HTMLElement | null;
     host.restoreFocusKey = active ? host.focusedKey : undefined;
     if (!host.preserveFocus) active?.blur();
@@ -111,7 +123,7 @@ function handleHas(changes: PropertyValues<WarDataView>, host: DataViewHost) {
 }
 
 /** Handles group options for willUpdateData. */
-function handleGroupOptions(host: DataViewHost, changes: PropertyValues<WarDataView>) {
+function handleGroupOptions(host: DataViewHost, changes: PropertyValues<WarDataView>, isFiltered: boolean) {
   if (host.groupOptions?.expansionPersistence)
     F.restoreExpansion?.(host);
   if (changes.has('mode') && host.mode === 'server')
@@ -121,6 +133,7 @@ function handleGroupOptions(host: DataViewHost, changes: PropertyValues<WarDataV
       paging: true,
       grouping: true,
     };
+  F.applyPagedSource?.(host);
   if (changes.has('dataSource') && host.dataSource) {
     const source = host.dataSource;
     host.dataProvider = {
@@ -150,6 +163,6 @@ function handleGroupOptions(host: DataViewHost, changes: PropertyValues<WarDataV
     (changes.has('searchText') ||
       changes.has('searchScope') ||
       changes.has('facetState') ||
-      changes.has('filterExpression')))
+      isFiltered))
     loadRequery(host, 'filter');
 }

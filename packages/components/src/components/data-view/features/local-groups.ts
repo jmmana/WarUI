@@ -3,7 +3,69 @@ import { html, nothing } from 'lit';
 import type { WarDataViewGroupHeaderTemplate, WarDataViewTemplateResult } from '../types.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import type { WarDataViewItem, WarDataViewKey, WarDataViewGroupContext } from '../types.js';
-import { dataViewFeatures as F } from '../features.js';
+import { dataViewFeatures as F, registerDataViewFeatures } from '../features.js';
+import { attachAggregates, grandTotalText } from '../groupaggs.js';
+import { groupKeyOf, isGroupCollapsed, isGroupToggleEvent, setGroupsExpanded } from '../groupexpand.js';
+import { sectionGapFor, sectionStyle } from '../groupgrid.js';
+import { flattenGroups, groupTreeFor, groupsSignature, listGroups } from '../grouping-cache.js';
+import { stickyFor, watchPinnedGroup } from '../groupsticky.js';
+import { syncSearchGroups } from '../groupsearch.js';
+import { computeGroupTree, emitGroups, getGroups, getLocalGroups, setGroups, toggleLocalGroup } from '../groupquery.js';
+import { persistExpansion } from '../groupstore.js';
+import { renderGroupPanel } from '../grouppanel.js';
+import { renderIndexBar } from '../groupindex.js';
+import { exportGroupedView } from '../groupexport.js';
+import { exportAllGroups } from '../groupserver-export.js';
+import { renderDetail } from '../groupdetail.js';
+import { renderTreeToggle } from '../grouptree-expansion.js';
+import { loadChildren } from '../grouplazy.js';
+import { renderLazyGroups } from '../groupserver-render.js';
+import { virtualGroupWindow } from '../groupvirtual-window.js';
+import { renderVirtualGroups } from '../groupvirtual-render.js';
+
+/**
+ * One value of every module of the tree, detail, server-group, panel, index,
+ * persistence, export and virtualization code: each registers itself as it
+ * evaluates, and being named here keeps it in a bundle.
+ */
+export const hierarchyParts = [
+  persistExpansion,
+  renderGroupPanel,
+  renderIndexBar,
+  exportGroupedView,
+  exportAllGroups,
+  renderDetail,
+  renderTreeToggle,
+  loadChildren,
+  renderLazyGroups,
+  virtualGroupWindow,
+] as const;
+
+// Registered by name, so the grouping code travels with this chunk in every
+// build: a bundler drops a bare import of a module listed as free of side effects.
+registerDataViewFeatures({
+  attachAggregates,
+  computeGroupTree,
+  emitGroups,
+  getGroups,
+  getLocalGroups,
+  setGroups,
+  toggleLocalGroup,
+  flattenGroups,
+  grandTotalText,
+  groupKeyOf,
+  groupTreeFor,
+  groupsSignature,
+  isGroupCollapsed,
+  isGroupToggleEvent,
+  listGroups,
+  sectionGapFor,
+  sectionStyle,
+  setGroupsExpanded,
+  stickyFor,
+  syncSearchGroups,
+  watchPinnedGroup,
+});
 
 type LocalGroup = WarDataView['localGroups'][number];
 type GroupParts = ReturnType<typeof computeEntries>;
@@ -42,7 +104,16 @@ function renderGroupBody(host: WarDataView, group: LocalGroup, parts: GroupParts
   </div>`;
 }
 
+/** The window of rows of a `virtualize` list, with the grand total below. */
+function renderWindow(host: WarDataView): WarDataViewTemplateResult {
+  const header = (group: LocalGroup, at: number): unknown =>
+    renderGroupHeader(host, group, computeEntries(group, host, at));
+  return html`${renderVirtualGroups(host, header)}${applyRenderOfRenderMain(host)}`;
+}
+
+/** Draws the grouped rows, as a window of them with `virtualize`. */
 export function render(host: WarDataView): WarDataViewTemplateResult {
+  if (host.virtualize) return renderWindow(host);
   const counter = { index: 0 };
   return html`${host.localGroups.map((group, g) => {
     const parts = computeEntries(group, host, g);

@@ -150,3 +150,20 @@ test('RADI-A08-F02 paints only with theme tokens', () => {
   expect(styles()).toContain('var(--war-color-primary)');
   expect(styles()).toContain('var(--war-color-surface)');
 });
+
+test('shows the message of a form instead of its own, then its own again', async () => {
+  const element = document.body.appendChild(new WarRadioGroup());
+  element.required = true;
+  element.invalid = true;
+  const messages = () =>
+    [...element.shadowRoot!.querySelectorAll('[part="error"] div')].map((node) => node.textContent);
+  await element.updateComplete;
+  const own = messages();
+  element.setFormError('From the form');
+  await element.updateComplete;
+  expect(messages()).toEqual(['From the form']);
+  element.setFormError('');
+  await element.updateComplete;
+  expect(messages()).toEqual(own);
+  element.remove();
+});

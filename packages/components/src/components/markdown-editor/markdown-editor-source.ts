@@ -52,8 +52,15 @@ export function syncSource(editor: MarkdownEditorHost): void {
     applySavedSelection(editor, ta);
     return;
   }
-  const { start, end } = getMappedSelection(editor, ta, next);
   const scrollTop = ta.scrollTop;
+  // A selection that was set on purpose (undo, redo) wins over the mapped one.
+  if (internals.selectionDirty) {
+    ta.value = next;
+    ta.scrollTop = scrollTop;
+    applySavedSelection(editor, ta);
+    return;
+  }
+  const { start, end } = getMappedSelection(editor, ta, next);
   ta.value = next;
   ta.scrollTop = scrollTop;
   try {
@@ -167,10 +174,18 @@ export function applyCommit(
   const normalized = mdNormalizeEol(next);
   const previous = editor.text;
   if (normalized === previous) return;
-  internals.meta = { origin, group };
+  // Inside an undo group, what the API writes joins it.
+  internals.meta = {
+    origin,
+    group: group || (origin === 'api' ? internals.commandGroup : ''),
+  };
+  // A framework answers after the event: keep the text on screen until then.
+  const isProposal = editor.isControlled && editor.answerWait > 0;
   if (!editor.isControlled) internals.internalText = normalized;
+  if (isProposal) internals.answer.send((internals.pending = normalized));
   editor.requestUpdate();
   editor.emit('change', { value: normalized, previousValue: previous, origin });
+  if (isProposal) internals.answer.listen();
   emitViewStateChange(editor);
 }
 

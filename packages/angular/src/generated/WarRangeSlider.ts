@@ -3,8 +3,10 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   Component,
   ElementRef,
+  booleanAttribute,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
@@ -32,7 +34,15 @@ import type {
   WarRangeSliderValue,
   WarRangeSliderZone,
 } from '@warlockcode/warui';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import {
+  createWarFormValidity,
+  isSameFormValue,
+} from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   model?: unknown;
@@ -189,6 +199,11 @@ type NativeElement = HTMLElement & {
       useExisting: forwardRef(() => WarRangeSlider),
       multi: true,
     },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarRangeSlider).formValidity,
+      multi: true,
+    },
   ],
   template: `
     <war-range-slider
@@ -297,7 +312,9 @@ export class WarRangeSlider implements ControlValueAccessor {
   readonly name = input<string>();
   readonly nameMin = input<string>();
   readonly nameMax = input<string>();
-  readonly required = input<boolean>();
+  readonly required = input<boolean | undefined, unknown>(undefined, {
+    transform: booleanAttribute,
+  });
   readonly invalid = input<boolean>();
   readonly error = input<string>();
   readonly validators = input<readonly WarRangeSliderValidator[] | null>();
@@ -524,6 +541,7 @@ export class WarRangeSlider implements ControlValueAccessor {
       syncProp(control, 'emptyContent', this.emptyContent());
       syncProp(control, 'testid', this.testid());
       syncProp(control, 'clock', this.clock());
+      this.formValidity.refresh();
     });
   }
 
@@ -535,9 +553,13 @@ export class WarRangeSlider implements ControlValueAccessor {
     value: readonly (number | string | Date | null)[] | null,
   ) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: readonly (number | string | Date | null)[] | null): void {
     this.formValue.set(value);
+    this.formValidity.refresh();
   }
 
   registerOnChange(
@@ -576,7 +598,13 @@ export class WarRangeSlider implements ControlValueAccessor {
   protected handleonChange(event: Event): void {
     const customEvent = event as CustomEvent<unknown>;
     const value = this.control()?.nativeElement.value;
-    if (value !== undefined) this.onChange(value);
+    // Kept too, so a later input change does not write an older value back.
+    // The form's own write also raises this event: it is not a change to report.
+    if (value !== undefined && !isSameFormValue(value, this.formValue())) {
+      this.formValue.set(value);
+      this.onChange(value);
+    }
+    this.formValidity.refresh();
     this.change.emit(customEvent);
   }
 

@@ -1,4 +1,5 @@
 import { SheetError, isSheetError } from './sheet-errors.js';
+import { formatPlainDigits, formatScalarText } from './scalar-text.js';
 
 export type Scalar = number | string | boolean | null | SheetError;
 /** A rectangular block of cells, row by row. */
@@ -119,17 +120,7 @@ export function toNumber(value: Scalar): number | SheetError {
     : n;
 }
 
-export function toText(value: Scalar): string {
-  if (isSheetError(value)) return value.code;
-  if (value === null) return '';
-  if (typeof value === 'boolean') return value ? 'TRUE' : 'FALSE';
-  return String(value);
-}
-
-/** Rounding policy: results show 15 significant digits, so 0.1+0.2 displays as 0.3. */
-export function formatSheetNumber(n: number): string {
-  return String(Number(n.toPrecision(15)));
-}
+export { formatScalarText as toText, formatPlainDigits as formatSheetNumber };
 
 export interface EvaluationEnvironment {
   cell(column: number, row: number): Scalar;
@@ -170,6 +161,25 @@ const colIndex = (letters: string) =>
     0,
   ) - 1;
 const REF = /^([A-Za-z]+)(\d+)$/;
+
+/** Spreadsheet comparison: text ignores case, a blank matches the other side, numbers sort before text. */
+export function compareScalars(op: string, a: Scalar, b: Scalar): boolean {
+  const x = a === null ? (typeof b === 'string' ? '' : 0) : a;
+  const y = b === null ? (typeof a === 'string' ? '' : 0) : b;
+  const cmp =
+    typeof x === 'string' && typeof y === 'string'
+      ? x.toLowerCase().localeCompare(y.toLowerCase())
+      : typeof x === typeof y
+        ? (x as number) - (y as number)
+        : typeof x === 'string'
+          ? 1
+          : -1;
+  if (op === '=') return cmp === 0;
+  if (op === '<>') return cmp !== 0;
+  if (op === '<') return cmp < 0;
+  if (op === '>') return cmp > 0;
+  return op === '<=' ? cmp <= 0 : cmp >= 0;
+}
 
 /** Evaluates a formula (without the leading =) against a registry and a cell lookup. Never throws. */
 export function evaluateFormula(
@@ -212,30 +222,6 @@ export function evaluateFormula(
     for (let r = r1; r <= r2; r++)
       for (let c = c1; c <= c2; c++) values.push(env.cell(c, r - 1));
     return { rows: r2 - r1 + 1, cols: c2 - c1 + 1, values };
-  };
-
-  const compare = (op: string, a: Scalar, b: Scalar): boolean => {
-    const x = a === null ? (typeof b === 'string' ? '' : 0) : a;
-    const y = b === null ? (typeof a === 'string' ? '' : 0) : b;
-    const cmp =
-      typeof x === 'string' && typeof y === 'string'
-        ? x.toLowerCase().localeCompare(y.toLowerCase())
-        : typeof x === typeof y
-          ? (x as number) - (y as number)
-          : typeof x === 'string'
-            ? 1
-            : -1;
-    return op === '='
-      ? cmp === 0
-      : op === '<>'
-        ? cmp !== 0
-        : op === '<'
-          ? cmp < 0
-          : op === '>'
-            ? cmp > 0
-            : op === '<='
-              ? cmp <= 0
-              : cmp >= 0;
   };
 
   function primary(): SheetArg {
@@ -336,7 +322,7 @@ export function evaluateFormula(
     let left = sum();
     while (isOp('&')) {
       take();
-      left = toText(scalar(left)) + toText(scalar(sum()));
+      left = formatScalarText(scalar(left)) + formatScalarText(scalar(sum()));
     }
     return left;
   }
@@ -344,7 +330,7 @@ export function evaluateFormula(
     let left = concat();
     while (['=', '<>', '<', '>', '<=', '>='].some(isOp)) {
       const op = take().v;
-      left = compare(op, scalar(left), scalar(concat()));
+      left = compareScalars(op, scalar(left), scalar(concat()));
     }
     return left;
   }

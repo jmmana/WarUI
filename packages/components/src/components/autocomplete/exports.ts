@@ -1,5 +1,4 @@
-import './autocomplete-feature-all.js';
-export { WarAutocomplete } from './war-autocomplete.js';
+export { WarAutocomplete } from './full.js';
 export type { AutoCompleteAdornmentContext } from './war-autocomplete.js';
 export type {
   WarAutocompleteFilterFn,

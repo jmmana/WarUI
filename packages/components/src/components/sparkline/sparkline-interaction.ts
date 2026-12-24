@@ -1,4 +1,3 @@
-import { extent } from './sparkline-core.js';
 import type { WarSparklinePointDetail } from './sparkline-types.js';
 import type { SparklineHost } from './sparkline-host.js';
 
@@ -127,34 +126,29 @@ export function showTable(host: SparklineHost, show = true): void {
   host.tableView = show;
 }
 
-/** Executes play for WarSparkline. */
-export async function play(host: SparklineHost): Promise<number> {
+/** Handles the `play()` method: one tone per value. */
+export async function handlePlay(host: SparklineHost): Promise<number> {
   host.stop();
   const values = (host.model[0]?.points ?? []).flatMap((p) =>
     p.y === null ? [] : [p.y],
   );
   const Context = host.ownerDocument.defaultView?.AudioContext;
   if (!values.length || !Context) return 0;
+  // Created and resumed during the call, so a user gesture still counts.
   const context = (host.audio = new Context());
-  const [low, high] = extent(values);
-  const [from, to] = host.sonifyRange;
-  const step = 1 / Math.max(1, host.sonifySpeed);
-  const oscillator = context.createOscillator();
-  const gain = context.createGain();
-  gain.gain.value = 0.1;
-  oscillator.connect(gain).connect(context.destination);
-  values.forEach((value, i) =>
-    oscillator.frequency.setValueAtTime(
-      from + ((value - low) / (high - low || 1)) * (to - from),
-      context.currentTime + i * step,
-    ),
-  );
-  oscillator.start();
-  oscillator.stop(context.currentTime + values.length * step);
-  oscillator.onended = () => {
+  const resumed = context.resume();
+  const range = host.sonifyRange;
+  const speed = host.sonifySpeed;
+  const sonify = await import('./sparkline-sonify.js').catch(() => null);
+  if (!sonify) {
+    // No sound: close the context, and a later `play()` tries again.
+    void resumed.catch(() => {});
     if (host.audio === context) host.stop();
-  };
-  await context.resume();
+    return 0;
+  }
+  if (host.audio === context)
+    sonify.setTones(host, context, values, range, speed);
+  await resumed;
   return values.length;
 }
 
@@ -164,3 +158,5 @@ export function stop(host: SparklineHost): void {
   host.audio = undefined;
   void audio?.close().catch(() => {});
 }
+
+export { handlePlay as play };

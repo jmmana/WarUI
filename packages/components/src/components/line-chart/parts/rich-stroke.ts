@@ -57,6 +57,8 @@ export function renderSegments(
       { index: q.index, value: q.value },
     );
     const sd = dashArray(o?.dash ?? s.stroke.dash);
+    const dom = (s.axis === 'y2' && scene.domain2) || scene.domain;
+    if (dom.isGap?.(p.value) || dom.isGap?.(q.value)) return [];
     return [
       svg`<line class="line segment" part="line" x1=${scene.xAt(p.index)} y1=${at(p.value)} x2=${scene.xAt(q.index)} y2=${at(q.value)} stroke=${o?.color ?? s.color} stroke-width=${o?.width ?? width ?? nothing} stroke-dasharray=${sd || nothing}></line>`,
     ];

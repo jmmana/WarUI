@@ -108,6 +108,12 @@ const packageAliases: Record<string, Record<string, string>> = {
         import.meta.url,
       ),
     ),
+    '@warui/angular-test-validators': fileURLToPath(
+      new URL(
+        './packages/angular/dist/fixture-tests/war-form-validators.js',
+        import.meta.url,
+      ),
+    ),
     '@warui/angular-test-fixture': fileURLToPath(
       new URL(
         './packages/angular/dist/fixture-tests/generated/WarFixture.js',
@@ -181,6 +187,8 @@ export default defineConfig({
             'tools/file-size/**/*.test.ts',
             'tools/weight-map/**/*.test.ts',
             'tools/material-api-diff/**/*.test.ts',
+            'tools/minify-styles/**/*.test.ts',
+            'tools/wrapper-gen/**/*.test.ts',
           ],
         },
       },

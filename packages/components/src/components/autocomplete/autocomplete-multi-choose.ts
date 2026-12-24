@@ -1,3 +1,4 @@
+import { applyResetQuery } from './autocomplete-multi-overflow.js';
 import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { html, nothing } from 'lit';
 import type { AutocompleteHost } from './autocomplete-host.js';
@@ -8,7 +9,7 @@ export function applyMultiChoose(host: AutocompleteHost, option: OptionItem<unkn
   if (host.multiModel.has(value)) {
     if (host.toggleOnReselect) host.multiModel.deselect(value);
   } else host.multiModel.select(value);
-  if (host.clearQueryOnSelect) host.applyResetQuery();
+  if (host.clearQueryOnSelect) applyResetQuery(host);
   if (host.closeOnPick) host.setOpen(false);
   host.input?.focus();
   host.requestUpdate();

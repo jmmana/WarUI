@@ -7,7 +7,8 @@
     "node": ">=22"
   },
   "scripts": {
-    "lint": "pnpm exec tsc -b packages/components && pnpm -r run lint",
+    "lint": "pnpm exec tsc -b packages/components && pnpm -r run lint && pnpm run lint:colors",
+    "lint:colors": "vitest run packages/themes/src/tokens/component-colors.test.ts",
     "typecheck": "pnpm --filter @warlockcode/warui... run build && pnpm -r run typecheck",
     "test": "pnpm -r run test",
     "size": "node scripts/size.mjs",
@@ -21,6 +22,7 @@
     "progress": "node scripts/progress.mjs",
     "progress:check": "node scripts/progress.mjs --check",
     "test:e2e": "playwright test",
+    "check:type-errors": "node scripts/check-type-errors.mjs",
     "generate": "pnpm --filter @warlockcode/warui run manifest && node --experimental-strip-types tools/wrapper-gen/generate.ts",
     "docs:spec": "node --experimental-strip-types tools/docs-spec/generate.ts",
     "generate:blazor-assets": "pnpm --filter @warlockcode/warui... run build && vite build --config tools/wrapper-gen/vite.blazor.config.ts",

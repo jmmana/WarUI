@@ -1,14 +1,17 @@
+import { getStylePart } from './line-chart-records.js';
 import type { LineChartHost } from './line-chart-host.js';
 import { type TemplateResult, html, nothing, svg } from 'lit';
 import { getAccessibleName } from './line-chart-label-text.js';
 import { keyed } from 'lit/directives/keyed.js';
 import {
   createScene,
+  getAxisPart,
   type LineScene,
-  renderAxes,
   renderGrids,
   renderSeriesFills,
 } from './line-chart-scene.js';
+import { renderAxes } from './line-chart-axes.js';
+import { handleDomainChange } from './line-chart-domain-events.js';
 import { renderSeries } from './line-chart-template-series.js';
 import { renderLegend, renderTable } from './line-chart-legend-list.js';
 import { getLinePart } from './line-chart-parts.js';
@@ -29,6 +32,7 @@ function renderSvg(scene: LineScene, content: unknown): TemplateResult {
     viewBox="0 0 ${width} ${height}"
     role=${isA11yOn ? role : 'presentation'}
     aria-label=${isA11yOn ? name : nothing}
+    aria-describedby=${(isA11yOn && getAxisPart(chart)?.getAxisDescriptionId(chart)) || nothing}
     aria-hidden=${isA11yOn ? nothing : 'true'}
     tabindex=${isA11yOn && chart.keyboard ? '0' : nothing}
     @keydown=${chart.handleKey}
@@ -51,9 +55,20 @@ function renderSvg(scene: LineScene, content: unknown): TemplateResult {
   </svg>`;
 }
 
+/** The grid lines drawn under the series, and those asked to go above them. */
+function getGridLayers(chart: LineChartHost, y: unknown, x: unknown) {
+  const isY = chart.yAxis?.grid?.layer === 'above';
+  const isX = chart.xAxis?.grid?.layer === 'above';
+  return [
+    [isY ? nothing : y, isX ? nothing : x],
+    [isY ? y : nothing, isX ? x : nothing],
+  ];
+}
+
 /** Render for the line chart. */
 export function render(chart: LineChartHost): TemplateResult {
   const scene = createScene(chart);
+  handleDomainChange(chart, scene);
   const { domain, cats, width, height, painted, xAt } = scene;
   const { gridY, gridX } = renderGrids(scene);
   const activeIdx =
@@ -73,7 +88,11 @@ export function render(chart: LineChartHost): TemplateResult {
     ui && chart.tooltipMode === 'shared'
       ? ui.renderTooltip(chart, activeIdx!, domain, xAt(activeIdx!), width)
       : nothing;
-  const content = svg`${gridY}${gridX}${axes}${fillsBelow}${lines}${fillsAbove}${activeMarks}`;
+  const axis = getAxisPart(chart);
+  const [under, over] = getGridLayers(chart, gridY, gridX);
+  // Under the grid, the grid lines cross the fills.
+  const low = chart.plot?.fillLayer === 'belowGrid';
+  const content = svg`${axis?.renderAxisUnder(scene)}${low ? fillsBelow : under}${axis?.renderAxisRules(scene)}${axes}${axis?.renderAxisOver(scene)}${low ? under : fillsBelow}${lines}${fillsAbove}${over}${axis?.renderClampedMarks(scene)}${activeMarks}`;
   return html`<div class="frame">
     ${keyed(chart.version, renderSvg(scene, content))}
     ${
@@ -81,14 +100,16 @@ export function render(chart: LineChartHost): TemplateResult {
         ? html`<canvas
             class="marker-canvas"
             part="marker-canvas"
-            width=${width}
-            height=${height}
+            data-width=${width}
+            data-height=${height}
             aria-hidden="true"
           ></canvas>`
         : nothing
     }
+    ${axis?.renderAxisDescription(chart)} ${axis?.renderAxisError(chart)}
     ${renderSourceState(chart)} ${tip}
     ${scene.showLegend ? renderLegend(chart) : nothing}
+    ${getStylePart(chart)?.renderFlowControl(chart)}
     ${renderTable(chart, domain)}
     <div class="sr-only" role="status" aria-live="polite">
       ${chart.keySeries ? chart.announcement : live}

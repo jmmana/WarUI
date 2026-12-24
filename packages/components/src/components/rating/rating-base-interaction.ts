@@ -6,6 +6,8 @@ import {
 } from './rating-normalize.js';
 import { keyboardSteps } from './rating-constants.js';
 import { getRatingHost } from './rating-host.js';
+import { getFeatureController } from '../../base/features.js';
+import type { LiveRegionController } from '../../controllers/live-region.js';
 import { RatingBaseApi } from './rating-base-api.js';
 
 /** Pointer and keyboard interaction and labels of the rating. */
@@ -14,7 +16,7 @@ export abstract class RatingBaseInteraction extends RatingBaseApi {
    * Writes a new rating and emits the change event.
    * @exception sync-public-contract: called by the public setValue() and clear(), and the pointer click and key handlers; callers read the result right after.
    */
-  private commit(next: unknown): void {
+  private applyCommittedValue(next: unknown): void {
     const host = getRatingHost(this);
     const previousValue = this.getValue();
     const value = normalizeValue(next, host.scale, host.allowHalf);
@@ -25,7 +27,7 @@ export abstract class RatingBaseInteraction extends RatingBaseApi {
     if (value === previousValue) return;
     this.emit('change', { value, previousValue });
     if (host.announceChange)
-      host.live.announce(
+      getFeatureController<LiveRegionController>(this, 'announce')?.announce(
         value > 0
           ? this.valueText(value, host.scale)
           : host.message('ratingCleared'),
@@ -64,16 +66,16 @@ export abstract class RatingBaseInteraction extends RatingBaseApi {
   }
 
 
-  private onClick(index: number, event: MouseEvent): void {
+  private handleStarClick(index: number, event: MouseEvent): void {
     const host = getRatingHost(this);
     if (!host.interactive) return;
     const next = this.candidate(index, event);
-    this.commit(next === this.getValue() && host.allowClear ? 0 : next);
+    this.applyCommittedValue(next === this.getValue() && host.allowClear ? 0 : next);
     this.setHover(null);
   }
 
 
-  private onKeyDown(event: KeyboardEvent): void {
+  private handleStarKey(event: KeyboardEvent): void {
     const host = getRatingHost(this);
     if (!host.interactive || event.altKey || event.ctrlKey || event.metaKey)
       return;
@@ -90,8 +92,8 @@ export abstract class RatingBaseInteraction extends RatingBaseApi {
       const target = host.hover ?? current;
       if (target === 0) return;
       if (target === current) {
-        if (host.allowClear) this.commit(0);
-      } else this.commit(target);
+        if (host.allowClear) this.applyCommittedValue(0);
+      } else this.applyCommittedValue(target);
       this.setHover(null);
       return;
     }
@@ -107,7 +109,7 @@ export abstract class RatingBaseInteraction extends RatingBaseApi {
     else if (event.key === 'End') next = host.scale;
     else return;
     event.preventDefault();
-    this.commit(next);
+    this.applyCommittedValue(next);
   }
 
 

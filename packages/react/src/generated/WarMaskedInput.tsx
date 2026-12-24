@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/masked-input/war-masked-input';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import type {
   WarMaskedInputBlocks,
   WarMaskedInputCopyPolicy,
@@ -82,6 +83,7 @@ type NativeElement = HTMLElement & {
   secret?: boolean;
   revealTimeout?: number;
   multiline?: boolean;
+  answerWait?: number;
   rows?: number;
   autoGrow?: boolean;
   noShrink?: boolean;
@@ -252,6 +254,7 @@ export interface WarMaskedInputProps extends Omit<
   | 'secret'
   | 'revealTimeout'
   | 'multiline'
+  | 'answerWait'
   | 'rows'
   | 'autoGrow'
   | 'noShrink'
@@ -441,6 +444,7 @@ export interface WarMaskedInputProps extends Omit<
   secret?: boolean;
   revealTimeout?: number;
   multiline?: boolean;
+  answerWait?: number;
   rows?: number;
   autoGrow?: boolean;
   noShrink?: boolean;
@@ -636,6 +640,7 @@ export const WarMaskedInput = forwardRef<HTMLElement, WarMaskedInputProps>(
       secret,
       revealTimeout,
       multiline,
+      answerWait,
       rows,
       autoGrow,
       noShrink,
@@ -778,6 +783,7 @@ export const WarMaskedInput = forwardRef<HTMLElement, WarMaskedInputProps>(
     ref,
   ) {
     const element = useRef<NativeElement>(null);
+    const ownWrites = useRef(createOwnWrites());
     useImperativeHandle(ref, () => element.current as NativeElement, []);
 
     useLayoutEffect(() => {
@@ -835,6 +841,7 @@ export const WarMaskedInput = forwardRef<HTMLElement, WarMaskedInputProps>(
       syncProp(node, 'secret', secret);
       syncProp(node, 'revealTimeout', revealTimeout);
       syncProp(node, 'multiline', multiline);
+      syncProp(node, 'answerWait', answerWait ?? 100);
       syncProp(node, 'rows', rows);
       syncProp(node, 'autoGrow', autoGrow);
       syncProp(node, 'noShrink', noShrink);
@@ -946,6 +953,7 @@ export const WarMaskedInput = forwardRef<HTMLElement, WarMaskedInputProps>(
       syncProp(node, 'infoHint', infoHint);
       syncProp(node, 'unstyled', unstyled);
       syncProp(node, 'partClasses', partClasses);
+      ownWrites.current.apply(node, 'value', value);
       syncProp(node, 'value', value);
       const handleonComplete = (event: Event) => {
         onComplete?.(event as CustomEvent<unknown>);
@@ -1026,8 +1034,12 @@ export const WarMaskedInput = forwardRef<HTMLElement, WarMaskedInputProps>(
       };
       node.addEventListener('war-value-change', handleonValueChange);
       const handleonChange = (event: Event) => {
+        if (ownWrites.current.isEcho(event)) return;
         onChange?.(event as CustomEvent<unknown>);
-        if (value !== undefined) node.value = value;
+        if (value !== undefined) {
+          ownWrites.current.restore(node, 'value', value);
+          node.value = value;
+        }
       };
       node.addEventListener('war-change', handleonChange);
       const handleonValidationChange = (event: Event) => {

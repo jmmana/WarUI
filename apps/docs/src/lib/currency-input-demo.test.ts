@@ -1,6 +1,15 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest';
 import { enter, type CurrencyExample } from './currency-input-demo.js';
+// The examples import these on demand. Load them here, while the file is
+// collected: a cold import takes many seconds on a busy machine and used to run
+// inside the first test and inside the 2 s poll of the React and Vue examples.
+import '@warlockcode/warui';
+import '@warlockcode/warui-react';
+import '@warlockcode/warui-vue';
+import 'react';
+import 'react-dom/client';
+import 'vue';
 
 const modules = import.meta.glob<{ default: CurrencyExample }>(
   // The Angular wrapper needs its ng-packagr build; the docs build covers it.

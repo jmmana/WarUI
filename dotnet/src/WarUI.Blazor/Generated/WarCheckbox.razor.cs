@@ -88,6 +88,13 @@ public partial class WarCheckbox : IAsyncDisposable
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
+    [Parameter] public EventCallback<bool?> CheckedChanged { get; set; }
+    [Parameter] public Expression<Func<bool?>>? CheckedExpression { get; set; }
+
+    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -150,6 +157,7 @@ public partial class WarCheckbox : IAsyncDisposable
         ["storage-key"] = StorageKey,
         ["tri-state"] = TriState,
         ["cycle-order"] = CycleOrder,
+        ["class"] = CheckedExpression is null ? FieldValidity.ClassFor(EditContext, ValueExpression) : FieldValidity.ClassFor(EditContext, CheckedExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -163,7 +171,7 @@ public partial class WarCheckbox : IAsyncDisposable
                 ["war-input"] = nameof(ReceiveOnInput),
                 ["war-change"] = nameof(ReceiveOnChange),
                 ["war-checkbox-metrics"] = nameof(ReceiveOnCheckboxMetrics),
-            });
+            }, new Dictionary<string, string> { ["war-change"] = nameof(ReceiveState) });
         }
 
         if (module is null) return;
@@ -234,6 +242,7 @@ public partial class WarCheckbox : IAsyncDisposable
             ["triState"] = TriState,
             ["cycleOrder"] = CycleOrder,
         });
+        await FieldValidity.WatchAsync(module, element);
     }
 
     [JSInvokable]
@@ -261,6 +270,19 @@ public partial class WarCheckbox : IAsyncDisposable
         await OnCheckboxMetrics.InvokeAsync(detail);
     }
 
+    [JSInvokable]
+    public async Task ReceiveState(JsonElement detail)
+    {
+        if (detail.ValueKind != JsonValueKind.Object || !detail.TryGetProperty("checked", out var next)) return;
+        if (next.ValueKind is not (JsonValueKind.True or JsonValueKind.False)) return;
+        var state = next.GetBoolean();
+        // Unbound, the element keeps its own state; the echo of a write is not a change.
+        if (!CheckedChanged.HasDelegate || Checked == state) return;
+        Checked = state;
+        await CheckedChanged.InvokeAsync(Checked);
+        if (EditContext is not null && CheckedExpression is not null)
+            EditContext.NotifyFieldChanged(FieldIdentifier.Create(CheckedExpression));
+    }
     public async ValueTask DisposeAsync()
     {
         try
@@ -278,6 +300,7 @@ public partial class WarCheckbox : IAsyncDisposable
         finally
         {
             receiver?.Dispose();
+            fieldValidity?.Dispose();
         }
     }
 }

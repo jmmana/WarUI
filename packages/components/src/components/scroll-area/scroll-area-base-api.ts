@@ -3,11 +3,11 @@ import type { WarScrollAreaAxis } from './scroll-area-core.js';
 import type { WarScrollAreaMessages } from './scroll-area-messages.js';
 import { type WarScrollAreaVisibility, type WarScrollAreaVariant, type WarScrollAreaShadows, type WarScrollAreaEdge, type WarScrollAreaCommand, type WarScrollAreaScrollOptions, type WarScrollAreaElementOptions, type WarScrollAreaMetrics, type WarScrollAreaScrollState } from './scroll-area-types.js';
 import { getScrollAreaHost } from './scroll-area-host.js';
-import { release, observe, bindWheel } from './scroll-area-lifecycle.js';
+import { release, syncObservers as observe, bindWheel } from './scroll-area-lifecycle.js';
 import { config, resolvedVariant, resolvedVisibility, resolvedShadows, isNative, reducedMotion, resolvedLocale, text, formatNumber, isolate, applyStyles, items, contentChanged, offsetOf, jumpToBottom } from './scroll-area-layout.js';
 import { trackLength, schedule, recalculate, drawThumbs, drawEdges, getMetrics, getScrollState, hasOverflow, scrollProgressX, thumbSize } from './scroll-area-metrics.js';
 import { scrollTop, setScrollTop, scrollLeft, setScrollLeft, scrollTo, scrollBy, scrollToElement, scrollToTop, scrollToBottom, scrollToStart, scrollToEnd, saveScrollState, restoreScrollState, storage, restoreScroll, setVirtualSize, lockScroll, unlockScroll, completeRefresh, zoomTo, startAutoScroll, stopAutoScroll, announce } from './scroll-area-navigation.js';
-import { setPinned, setActivity, onScrollEnd, checkEdges, showEdge, shift, run, followHash, tipText } from './scroll-area-activity.js';
+import { setPinned, setActivity, handleScrollEnd, checkEdges, showEdge, shift, run, handleHashFollow, tipText } from './scroll-area-activity.js';
 import { repeat } from './scroll-area-input.js';
 
 /** API pública de métricas, navegación programática, zoom, persistencia y auto-scroll. */
@@ -123,7 +123,7 @@ export class ScrollAreaBaseApi extends ScrollAreaBaseLifecycle {
 
   private setActivity(): void { setActivity(getScrollAreaHost(this)); }
 
-  private onScrollEnd(): void { onScrollEnd(getScrollAreaHost(this)); }
+  private handleScrollEnd(): void { handleScrollEnd(getScrollAreaHost(this)); }
 
   private checkEdges(state: WarScrollAreaScrollState): void { checkEdges(getScrollAreaHost(this), state); }
 
@@ -133,7 +133,7 @@ export class ScrollAreaBaseApi extends ScrollAreaBaseLifecycle {
 
   private run(command: WarScrollAreaCommand): void { run(getScrollAreaHost(this), command); }
 
-  private followHash(hash: string): boolean { return followHash(getScrollAreaHost(this), hash); }
+  private handleHashFollow(hash: string): boolean { return handleHashFollow(getScrollAreaHost(this), hash); }
 
   private tipText(state: WarScrollAreaScrollState): string { return tipText(getScrollAreaHost(this), state); }
 

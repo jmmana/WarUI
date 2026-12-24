@@ -1,3 +1,5 @@
+export { getMiddlewareChain as composeMiddleware, DebugLog } from './combo-middleware.js';
+
 /** Kinds of internal state transition a state reducer can intercept. */
 export type StateChangeAction =
   | 'open'
@@ -46,29 +48,6 @@ export type WarComboBoxMiddleware = (
   next: () => void,
 ) => void;
 
-/** Runs `list` as an ordered `(ctx, next)` chain ending in `last`. */
-export function composeMiddleware(
-  list: readonly WarComboBoxMiddleware[],
-): (ctx: MiddlewareContext, last: () => void) => void {
-  return (ctx, last) => {
-    const dispatch = (i: number): void => {
-      const layer = list[i];
-      if (!layer) {
-        last();
-        return;
-      }
-      let called = false;
-      layer(ctx, () => {
-        if (called) return;
-        called = true;
-        dispatch(i + 1);
-      });
-      if (!called) ctx.stopped = true;
-    };
-    dispatch(0);
-  };
-}
-
 /** What a plugin gets in `setup`. */
 export interface PluginContext {
   host: HTMLElement & Record<string, unknown>;
@@ -102,45 +81,6 @@ export interface DebugEntry {
   kind: 'event' | 'reducer' | 'middleware' | 'plugin';
   name: string;
   data: unknown;
-}
-
-/** Local-only recorder behind `inspect()`. It never leaves the page. */
-export class DebugLog {
-  entries: DebugEntry[] = [];
-  snapshots: WarComboBoxState[] = [];
-  paused = false;
-  private seq = 0;
-
-  record(
-    kind: DebugEntry['kind'],
-    name: string,
-    data: unknown,
-  ): DebugEntry | undefined {
-    if (this.paused) return undefined;
-    const entry = { seq: ++this.seq, kind, name, data };
-    this.entries.push(entry);
-    if (this.entries.length > 500) this.entries.shift();
-    return entry;
-  }
-
-  snapshot(state: WarComboBoxState): void {
-    if (this.paused) return;
-    this.snapshots.push({ ...state });
-    if (this.snapshots.length > 100) this.snapshots.shift();
-  }
-
-  clear(): void {
-    this.entries = [];
-    this.snapshots = [];
-  }
-
-  export(): string {
-    return JSON.stringify(
-      { entries: this.entries, snapshots: this.snapshots },
-      null,
-      2,
-    );
-  }
 }
 
 /** Names the group an item belongs to: "Recent" when it was chosen lately. */

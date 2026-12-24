@@ -10,6 +10,10 @@ namespace WarUI.Blazor.Generated;
 
 public sealed record WarDatePickerBeforeChangeDetail([property: JsonPropertyName("value")] string Value);
 public sealed record WarDatePickerChangeDetail([property: JsonPropertyName("value")] string Value);
+public sealed record WarDatePickerDateChangeDetail([property: JsonPropertyName("value")] string Value);
+public sealed record WarDatePickerTimeChangeDetail([property: JsonPropertyName("value")] string Value);
+public sealed record WarDatePickerTimeAdjustedDetail([property: JsonPropertyName("from")] string From, [property: JsonPropertyName("to")] string To);
+public sealed record WarDatePickerInvalidDetail([property: JsonPropertyName("reason")] string Reason);
 public sealed record WarDatePickerOpenChangeDetail([property: JsonPropertyName("open")] bool Open);
 
 public partial class WarDatePicker : IAsyncDisposable
@@ -20,6 +24,54 @@ public partial class WarDatePicker : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public string? Mode { get; set; }
+    [Parameter] public string? HourCycle { get; set; }
+    [Parameter] public double? HourStep { get; set; }
+    [Parameter] public double? MinuteStep { get; set; }
+    [Parameter] public double? SecondStep { get; set; }
+    [Parameter] public bool? ShowSeconds { get; set; }
+    [Parameter] public string? TimePresentation { get; set; }
+    [Parameter] public JsonElement? ClockAutoAdvance { get; set; }
+    [Parameter] public JsonElement? ClockInnerRing { get; set; }
+    [Parameter] public JsonElement? ShowMilliseconds { get; set; }
+    [Parameter] public JsonElement? MillisecondStep { get; set; }
+    [Parameter] public bool? ShowMeridiem { get; set; }
+    [Parameter] public JsonElement? MeridiemLabels { get; set; }
+    [Parameter] public string? MinTime { get; set; }
+    [Parameter] public string? MaxTime { get; set; }
+    [Parameter] public JsonElement? DisabledTimes { get; set; }
+    [Parameter] public JsonElement? IsTimeDisabled { get; set; }
+    [Parameter] public string? DisabledReason { get; set; }
+    [Parameter] public bool? HideDisabled { get; set; }
+    [Parameter] public bool? ShowNowButton { get; set; }
+    [Parameter] public string? NowRounding { get; set; }
+    [Parameter] public string? NowLabel { get; set; }
+    [Parameter] public JsonElement? GetNow { get; set; }
+    [Parameter] public string? TimeRetention { get; set; }
+    [Parameter] public string? DefaultTime { get; set; }
+    [Parameter] public string? TimePanelPosition { get; set; }
+    [Parameter] public JsonElement? ParseTime { get; set; }
+    [Parameter] public bool? SegmentEditing { get; set; }
+    [Parameter] public bool? Editable { get; set; }
+    [Parameter] public double? TypeAheadTimeout { get; set; }
+    [Parameter] public string? StepStrict { get; set; }
+    [Parameter] public string? StepRounding { get; set; }
+    [Parameter] public bool? ShowMinutes { get; set; }
+    [Parameter] public string? MinDateTime { get; set; }
+    [Parameter] public string? MaxDateTime { get; set; }
+    [Parameter] public string? TimeFormat { get; set; }
+    [Parameter] public string? CommitMode { get; set; }
+    [Parameter] public string? OutsideClick { get; set; }
+    [Parameter] public string? ApplyLabel { get; set; }
+    [Parameter] public string? CancelLabel { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? DstGapPolicy { get; set; }
+    [Parameter] public string? DstOverlapPolicy { get; set; }
+    [Parameter] public JsonElement? ColumnLabels { get; set; }
+    [Parameter] public JsonElement? WheelLoop { get; set; }
+    [Parameter] public JsonElement? ColumnHeight { get; set; }
+    [Parameter] public string? ScrollBehavior { get; set; }
     [Parameter] public string? Min { get; set; }
     [Parameter] public string? Max { get; set; }
     [Parameter] public JsonElement? DisabledDates { get; set; }
@@ -36,14 +88,57 @@ public partial class WarDatePicker : IAsyncDisposable
     [Parameter] public bool? Readonly { get; set; }
     [Parameter] public EventCallback<WarDatePickerBeforeChangeDetail> OnBeforeChange { get; set; }
     [Parameter] public EventCallback<WarDatePickerChangeDetail> OnChange { get; set; }
+    [Parameter] public EventCallback<WarDatePickerDateChangeDetail> OnDateChange { get; set; }
+    [Parameter] public EventCallback<WarDatePickerTimeChangeDetail> OnTimeChange { get; set; }
+    [Parameter] public EventCallback<WarDatePickerTimeAdjustedDetail> OnTimeAdjusted { get; set; }
+    [Parameter] public EventCallback<WarDatePickerInvalidDetail> OnInvalid { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnNowClick { get; set; }
     [Parameter] public EventCallback<WarDatePickerOpenChangeDetail> OnOpenChange { get; set; }
 
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 
+    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
+
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["mode"] = Mode,
+        ["hour-cycle"] = HourCycle,
+        ["hour-step"] = HourStep,
+        ["minute-step"] = MinuteStep,
+        ["second-step"] = SecondStep,
+        ["show-seconds"] = ShowSeconds,
+        ["time-presentation"] = TimePresentation,
+        ["min-time"] = MinTime,
+        ["max-time"] = MaxTime,
+        ["disabled-reason"] = DisabledReason,
+        ["hide-disabled"] = HideDisabled,
+        ["show-now-button"] = ShowNowButton,
+        ["now-rounding"] = NowRounding,
+        ["now-label"] = NowLabel,
+        ["time-retention"] = TimeRetention,
+        ["default-time"] = DefaultTime,
+        ["time-panel-position"] = TimePanelPosition,
+        ["segment-editing"] = SegmentEditing,
+        ["type-ahead-timeout"] = TypeAheadTimeout,
+        ["step-strict"] = StepStrict,
+        ["step-rounding"] = StepRounding,
+        ["min-date-time"] = MinDateTime,
+        ["max-date-time"] = MaxDateTime,
+        ["time-format"] = TimeFormat,
+        ["commit-mode"] = CommitMode,
+        ["outside-click"] = OutsideClick,
+        ["apply-label"] = ApplyLabel,
+        ["cancel-label"] = CancelLabel,
+        ["numbering-system"] = NumberingSystem,
+        ["time-zone"] = TimeZone,
+        ["dst-gap-policy"] = DstGapPolicy,
+        ["dst-overlap-policy"] = DstOverlapPolicy,
+        ["scroll-behavior"] = ScrollBehavior,
         ["min"] = Min,
         ["max"] = Max,
         ["label"] = Label,
@@ -54,6 +149,7 @@ public partial class WarDatePicker : IAsyncDisposable
         ["disabled"] = Disabled,
         ["required"] = Required,
         ["readonly"] = Readonly,
+        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -66,6 +162,11 @@ public partial class WarDatePicker : IAsyncDisposable
             {
                 ["war-before-change"] = nameof(ReceiveOnBeforeChange),
                 ["war-change"] = nameof(ReceiveOnChange),
+                ["war-date-change"] = nameof(ReceiveOnDateChange),
+                ["war-time-change"] = nameof(ReceiveOnTimeChange),
+                ["war-time-adjusted"] = nameof(ReceiveOnTimeAdjusted),
+                ["war-invalid"] = nameof(ReceiveOnInvalid),
+                ["war-now-click"] = nameof(ReceiveOnNowClick),
                 ["war-open-change"] = nameof(ReceiveOnOpenChange),
             });
         }
@@ -73,6 +174,54 @@ public partial class WarDatePicker : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["mode"] = Mode,
+            ["hourCycle"] = HourCycle,
+            ["hourStep"] = HourStep,
+            ["minuteStep"] = MinuteStep,
+            ["secondStep"] = SecondStep,
+            ["showSeconds"] = ShowSeconds,
+            ["timePresentation"] = TimePresentation,
+            ["clockAutoAdvance"] = ClockAutoAdvance,
+            ["clockInnerRing"] = ClockInnerRing,
+            ["showMilliseconds"] = ShowMilliseconds,
+            ["millisecondStep"] = MillisecondStep,
+            ["showMeridiem"] = ShowMeridiem,
+            ["meridiemLabels"] = MeridiemLabels,
+            ["minTime"] = MinTime,
+            ["maxTime"] = MaxTime,
+            ["disabledTimes"] = DisabledTimes,
+            ["isTimeDisabled"] = IsTimeDisabled,
+            ["disabledReason"] = DisabledReason,
+            ["hideDisabled"] = HideDisabled,
+            ["showNowButton"] = ShowNowButton,
+            ["nowRounding"] = NowRounding,
+            ["nowLabel"] = NowLabel,
+            ["getNow"] = GetNow,
+            ["timeRetention"] = TimeRetention,
+            ["defaultTime"] = DefaultTime,
+            ["timePanelPosition"] = TimePanelPosition,
+            ["parseTime"] = ParseTime,
+            ["segmentEditing"] = SegmentEditing,
+            ["editable"] = Editable,
+            ["typeAheadTimeout"] = TypeAheadTimeout,
+            ["stepStrict"] = StepStrict,
+            ["stepRounding"] = StepRounding,
+            ["showMinutes"] = ShowMinutes,
+            ["minDateTime"] = MinDateTime,
+            ["maxDateTime"] = MaxDateTime,
+            ["timeFormat"] = TimeFormat,
+            ["commitMode"] = CommitMode,
+            ["outsideClick"] = OutsideClick,
+            ["applyLabel"] = ApplyLabel,
+            ["cancelLabel"] = CancelLabel,
+            ["numberingSystem"] = NumberingSystem,
+            ["timeZone"] = TimeZone,
+            ["dstGapPolicy"] = DstGapPolicy,
+            ["dstOverlapPolicy"] = DstOverlapPolicy,
+            ["columnLabels"] = ColumnLabels,
+            ["wheelLoop"] = WheelLoop,
+            ["columnHeight"] = ColumnHeight,
+            ["scrollBehavior"] = ScrollBehavior,
             ["min"] = Min,
             ["max"] = Max,
             ["disabledDates"] = DisabledDates,
@@ -88,6 +237,7 @@ public partial class WarDatePicker : IAsyncDisposable
             ["value"] = Value,
             ["readonly"] = Readonly,
         });
+        await FieldValidity.WatchAsync(module, element);
     }
 
     [JSInvokable]
@@ -104,6 +254,36 @@ public partial class WarDatePicker : IAsyncDisposable
         if (EditContext is not null && ValueExpression is not null)
             EditContext.NotifyFieldChanged(FieldIdentifier.Create(ValueExpression));
         await OnChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDateChange(WarDatePickerDateChangeDetail detail)
+    {
+        await OnDateChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTimeChange(WarDatePickerTimeChangeDetail detail)
+    {
+        await OnTimeChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTimeAdjusted(WarDatePickerTimeAdjustedDetail detail)
+    {
+        await OnTimeAdjusted.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnInvalid(WarDatePickerInvalidDetail detail)
+    {
+        await OnInvalid.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnNowClick(JsonElement detail)
+    {
+        await OnNowClick.InvokeAsync(detail);
     }
 
     [JSInvokable]
@@ -129,6 +309,7 @@ public partial class WarDatePicker : IAsyncDisposable
         finally
         {
             receiver?.Dispose();
+            fieldValidity?.Dispose();
         }
     }
 }

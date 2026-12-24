@@ -1,5 +1,5 @@
 /** Reading values out of records. Light: no element, no styles. */
-import { finite } from '../sparkline/sparkline-core-part-1.js';
+import { parseFiniteNumber as finite } from '../sparkline/number-parsing.js';
 
 /** A finite number from a number or numeric string in any digits, else `null`. */
 export const getNumber = (value: unknown): number | null => {

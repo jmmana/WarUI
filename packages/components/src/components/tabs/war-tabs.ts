@@ -58,6 +58,10 @@ export class WarTabs extends TabsProperties5 {
       props: ['persistKey', 'syncUrl', 'hashTarget'],
       load: () => import('./features/persistence.js'),
     },
+    palette: {
+      props: { groups: [] },
+      load: () => import('./features/palette.js'),
+    },
     brand: {
       props: ['brand'],
       load: () => import('./features/brand.js'),

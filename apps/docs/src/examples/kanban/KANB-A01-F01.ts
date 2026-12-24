@@ -35,7 +35,18 @@ export default {
       description: 'Fires once after the first render of a board instance.',
     },
   ],
-  sources: kanbanSources('board.columnKeyField = "columnId";'),
+  sources: {
+    ...kanbanSources('board.columnKeyField = "columnId";'),
+    react: `import { WarKanban } from '@warlockcode/warui-react';
+<WarKanban columns={columns} cards={cards} columnKeyField="columnId" />`,
+    angular: `import { WarKanban } from '@warlockcode/warui-angular';
+<war-kanban-angular [columns]="columns" [cards]="cards" columnKeyField="columnId" />`,
+    vue: `import { WarKanban } from '@warlockcode/warui-vue';
+<WarKanban :columns="columns" :cards="cards" column-key-field="columnId" />`,
+    blazor: `@using WarUI.Blazor.Generated
+<WarKanban Columns="columns" Cards="cards" ColumnKeyField="columnId" />
+@* columns and cards are JsonElement values *@`,
+  },
   render(target) {
     const controls = target.ownerDocument.createElement('div');
     const count = target.ownerDocument.createElement('output');

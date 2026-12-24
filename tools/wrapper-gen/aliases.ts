@@ -6,6 +6,18 @@
  * table in step with the component sources.
  */
 export const typeAliases: Readonly<Record<string, string>> = {
+  // Not exported by name: taken from the element property, so no public name is added.
+  GroupPanelApi:
+    "NonNullable<import('@warlockcode/warui').WarGridGroupPanel['grid']>",
+  BoardTemplate:
+    "NonNullable<import('@warlockcode/warui').WarKanban['headerTemplate']>",
+  // Lit's template result, through an element: the wrappers do not depend on lit.
+  TemplateResult:
+    "ReturnType<NonNullable<import('@warlockcode/warui').WarKanban['cardTemplate']>>",
+  WarChipRecent:
+    "NonNullable<import('@warlockcode/warui').WarChipGroup['recent']>[number]",
+  WarChipStorage:
+    "NonNullable<import('@warlockcode/warui').WarChipGroup['storage']>",
   WarAccordionExpandMode: "'single' | 'multiple'",
   WarAccordionOverflowPolicy: "'close-oldest' | 'close-newest' | 'block'",
   WarAccordionModeChangeStrategy:

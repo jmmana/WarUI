@@ -1,4 +1,4 @@
-import { type LineMarkerPos, lineChartPointKey } from './line-chart-markers.js';
+import { type LineMarkerPos, getPointKey } from './line-chart-marker-core.js';
 import {
   formatNumber as f,
   getMarkerPath as markerPath,
@@ -8,7 +8,8 @@ import {
 export function resolveLineMarkerColor(host: Element, css: string): string {
   const probe = document.createElement('span');
   probe.style.color = css;
-  host.append(probe);
+  // Inside the shadow root: the series colors are declared on the host.
+  (host.shadowRoot ?? host).append(probe);
   const out = getComputedStyle(probe).color;
   probe.remove();
   return out || css;
@@ -32,7 +33,7 @@ export function renderLineMarkers(
   };
   for (const m of list) {
     if (!m.visible) continue;
-    const isSel = selected.has(lineChartPointKey(m.seriesId, m.index));
+    const isSel = selected.has(getPointKey(m.seriesId, m.index));
     const r = isSel ? m.r * 1.5 : m.r;
     const path = new Path2D(
       m.shape === 'circle'

@@ -84,13 +84,13 @@
       "id": "EPIC-CMP-004",
       "name": "WarSpreadsheet",
       "family": "M01",
-      "epic": null
+      "epic": 318
     },
     {
       "id": "EPIC-CMP-005",
       "name": "WarPropertyGrid",
       "family": "M01",
-      "epic": null
+      "epic": 305
     },
     {
       "id": "EPIC-CMP-006",
@@ -384,7 +384,7 @@
       "id": "EPIC-CMP-054",
       "name": "WarClock",
       "family": "M05",
-      "epic": null
+      "epic": 1050
     },
     {
       "id": "EPIC-CMP-055",
@@ -750,7 +750,7 @@
       "id": "EPIC-CMP-115",
       "name": "WarGeoMap",
       "family": "M10",
-      "epic": null
+      "epic": 609
     },
     {
       "id": "EPIC-CMP-116",
@@ -804,7 +804,7 @@
       "id": "EPIC-CMP-124",
       "name": "WarMindMap",
       "family": "M11",
-      "epic": null
+      "epic": 763
     },
     {
       "id": "EPIC-CMP-125",
@@ -822,7 +822,7 @@
       "id": "EPIC-CMP-127",
       "name": "WarCodeEditor",
       "family": "M11",
-      "epic": null
+      "epic": 1190
     },
     {
       "id": "EPIC-CMP-128",
@@ -864,7 +864,7 @@
       "id": "EPIC-CMP-134",
       "name": "WarVideoPlayer",
       "family": "M12",
-      "epic": null
+      "epic": 1211
     },
     {
       "id": "EPIC-CMP-135",

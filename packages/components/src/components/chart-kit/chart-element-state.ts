@@ -1,4 +1,4 @@
-import { themes } from '@warlockcode/warui-themes';
+import { getChartPart } from './chart-parts.js';
 import type { PropertyValues } from 'lit';
 import type { WarChartMark, WarChartState } from './chart-types.js';
 import type { ChartElementHost } from './chart-element-host.js';
@@ -192,14 +192,15 @@ export function willUpdate(host: ChartElementHost, changed: PropertyValues): voi
   if (changed.has('source') && !host.source) host.sourceData = undefined;
   if (changed.has('data') && changed.get('data') !== undefined)
     host.drillPath = [];
-  if (changed.has('theme')) host.applyTheme();
+  // A null old value is the repaint asked by an arriving part, not a new theme.
+  if (changed.has('theme')) host.applyTheme(host.hasUpdated && changed.get('theme') !== null);
   if (changed.has('lineHeight')) {
     if (host.lineHeight)
-      host.style.setProperty(
+      host.style?.setProperty(
         '--war-chart-line-height',
         String(host.lineHeight),
       );
-    else host.style.removeProperty('--war-chart-line-height');
+    else host.style?.removeProperty('--war-chart-line-height');
   }
   if (changed.has('lazy') && !host.lazy && host.isConnected)
     void host.loadFeature().catch(() => undefined);
@@ -223,18 +224,16 @@ export function willUpdate(host: ChartElementHost, changed: PropertyValues): voi
   host.target = values;
 }
 
+/** Themes chosen after the first picture that still owe their `theme-change`. */
+const owedThemes = new WeakMap<ChartElementHost, string[]>();
+
 /** Executes applyTheme for WarChartElement. */
-export function applyTheme(host: ChartElementHost): void {
-  for (const name of host.appliedTheme) host.style.removeProperty(name);
-  host.appliedTheme = [];
-  const dark = host.ownerDocument.defaultView?.matchMedia?.(
-    '(prefers-color-scheme: dark)',
-  ).matches;
-  const name = host.theme === 'auto' ? (dark ? 'dark' : 'light') : host.theme;
-  const palette = (themes as Record<string, Record<string, string>>)[name];
-  for (const [key, value] of Object.entries(palette ?? {})) {
-    host.style.setProperty(`--war-color-${key}`, value);
-    host.appliedTheme.push(`--war-color-${key}`);
-  }
-  if (host.hasUpdated) host.emit('theme-change', { theme: name });
+export function applyTheme(host: ChartElementHost, isChange: boolean): void {
+  if (isChange) owedThemes.set(host, [...(owedThemes.get(host) ?? []), host.theme]);
+  // A first picture without a theme has no tokens to write and no palette to load.
+  if (!host.theme && !host.hasUpdated) return;
+  const part = getChartPart(host, 'theme');
+  if (!part) return;
+  part.handleThemeApply(host, owedThemes.get(host) ?? []);
+  owedThemes.delete(host);
 }

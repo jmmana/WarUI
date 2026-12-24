@@ -1,5 +1,5 @@
 import type { Transport, UploadRequest } from './upload.js';
-import type { MappedResult } from './server.js';
+import type { MappedResult } from './server-responses.js';
 
 /** One row of the file list. The application owns the upload and updates it. */
 export interface WarFileUploaderItem {

@@ -78,6 +78,7 @@ type NativeElement = HTMLElement & {
   secret?: boolean;
   revealTimeout?: number;
   multiline?: boolean;
+  answerWait?: number;
   rows?: number;
   autoGrow?: boolean;
   noShrink?: boolean;
@@ -280,6 +281,7 @@ export const WarMaskedInput = defineComponent({
     secret: { type: Boolean, default: undefined },
     revealTimeout: Number,
     multiline: { type: Boolean, default: undefined },
+    answerWait: Number,
     rows: Number,
     autoGrow: { type: Boolean, default: undefined },
     noShrink: { type: Boolean, default: undefined },
@@ -567,6 +569,7 @@ export const WarMaskedInput = defineComponent({
         syncProp(node, 'secret', props.secret);
         syncProp(node, 'revealTimeout', props.revealTimeout);
         syncProp(node, 'multiline', props.multiline);
+        syncProp(node, 'answerWait', props.answerWait ?? 100);
         syncProp(node, 'rows', props.rows);
         syncProp(node, 'autoGrow', props.autoGrow);
         syncProp(node, 'noShrink', props.noShrink);
@@ -742,6 +745,12 @@ export const WarMaskedInput = defineComponent({
           },
           'on:war-value-change': (event: CustomEvent<unknown>) => {
             emit('value-change', event);
+            if (event.target === event.currentTarget && !event.defaultPrevented)
+              emit(
+                'update:modelValue',
+                (event as unknown as CustomEvent<{ value: never }>).detail
+                  .value,
+              );
           },
           'on:war-change': (event: CustomEvent<unknown>) => {
             emit('change', event);

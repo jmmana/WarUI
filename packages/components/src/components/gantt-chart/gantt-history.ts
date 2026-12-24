@@ -1,0 +1,105 @@
+import {
+  createHistoryEngine,
+  type HistoryEngine,
+} from '@warlockcode/warui-core/grid/history-engine';
+import { GanttFormat } from './gantt-format.js';
+import type { WarGanttDependency, WarGanttTask } from './gantt-types.js';
+import type { WarGanttChart } from './war-gantt-chart.js';
+
+interface Snapshot {
+  tasks: readonly WarGanttTask[];
+  dependencies: readonly WarGanttDependency[];
+}
+
+interface Step {
+  before: Snapshot;
+  after: Snapshot;
+}
+
+/** Undo and redo of one chart, over whole task and link lists. */
+export class GanttHistory {
+  readonly #engine: HistoryEngine = createHistoryEngine();
+  /** The lists this history last left on the chart. */
+  #applied: Snapshot | undefined;
+  #target: Snapshot | undefined;
+
+  constructor(readonly host: WarGanttChart) {
+    this.#engine.register<Step>('edit', {
+      undo: (step) => void (this.#target = step.before),
+      redo: (step) => void (this.#target = step.after),
+    });
+  }
+
+  /** Forgets everything when the application has replaced the data. */
+  #syncData(): void {
+    const applied = this.#applied;
+    const { tasks, dependencies } = this.host;
+    if (!applied) return;
+    if (applied.tasks === tasks && applied.dependencies === dependencies)
+      return;
+    this.#applied = undefined;
+    this.#engine.clear();
+  }
+
+  canApply(action: 'undo' | 'redo'): boolean {
+    this.#syncData();
+    return action === 'undo' ? this.#engine.canUndo() : this.#engine.canRedo();
+  }
+
+  /** Assigns new lists to the chart and remembers the old ones. */
+  applyData(next: Partial<Snapshot>): void {
+    this.#syncData();
+    const { tasks, dependencies } = this.host;
+    const before = { tasks, dependencies };
+    this.#applyRecord(before, { ...before, ...next });
+  }
+
+  /**
+   * Asks the application with a cancelable event, then applies. The old lists
+   * are read first, so a listener may assign the new ones itself.
+   */
+  applyEvent(name: string, detail: object, next: Partial<Snapshot>): boolean {
+    this.#syncData();
+    const { tasks, dependencies } = this.host;
+    const before = { tasks, dependencies };
+    if (!this.host.emitEvent(name, detail, true)) return false;
+    this.#applyRecord(before, { ...before, ...next });
+    return true;
+  }
+
+  #applyRecord(before: Snapshot, after: Snapshot): void {
+    this.#engine.record<Step>('edit', { before, after });
+    this.#setData(after);
+  }
+
+  #setData(data: Snapshot): void {
+    this.#applied = data;
+    this.host.tasks = data.tasks;
+    this.host.dependencies = data.dependencies;
+    this.host.requestUpdate();
+  }
+
+  /** Undoes or redoes one step, unless `war-history` is cancelled. */
+  applyStep(action: 'undo' | 'redo'): boolean {
+    if (!this.canApply(action)) return false;
+    this.#engine[action]();
+    const target = this.#target!;
+    if (!this.host.emitEvent('history', { action, ...target }, true)) {
+      this.#engine[action === 'undo' ? 'redo' : 'undo']();
+      return false;
+    }
+    this.#setData(target);
+    const fmt = new GanttFormat(this.host.languageTag);
+    this.host.announce(fmt.text(action === 'undo' ? 'Undone' : 'Redone'));
+    return true;
+  }
+}
+
+const histories = new WeakMap<WarGanttChart, GanttHistory>();
+
+/** The history of a chart, created on its first edit. */
+export function getHistory(host: WarGanttChart): GanttHistory {
+  let history = histories.get(host);
+  if (!history) histories.set(host, (history = new GanttHistory(host)));
+  return history;
+}

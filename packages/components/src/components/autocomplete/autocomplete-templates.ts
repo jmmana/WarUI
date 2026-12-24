@@ -37,24 +37,6 @@ export function autoCompleteHighlightText(
   return parts;
 }
 
-/** Ranges of every case-insensitive occurrence of `query` in `text`. */
-export function autoCompleteFindRanges(
-  text: string,
-  query: string,
-): [number, number][] {
-  const needle = query.trim().toLowerCase();
-  if (!needle) return [];
-  const hay = text.toLowerCase();
-  const out: [number, number][] = [];
-  for (
-    let i = hay.indexOf(needle);
-    i >= 0;
-    i = hay.indexOf(needle, i + needle.length)
-  )
-    out.push([i, i + needle.length]);
-  return out;
-}
-
 /** Up to two initials of a name. */
 export function autoCompleteInitials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
@@ -98,3 +80,5 @@ export const autoCompleteSelectedMark = (): TemplateResult =>
   html`<span part="selected-indicator" aria-hidden="true">✓</span>`;
 
 export { nothing as autoCompleteNothing };
+
+export { computeMatchRanges as autoCompleteFindRanges } from './autocomplete-match-ranges.js';

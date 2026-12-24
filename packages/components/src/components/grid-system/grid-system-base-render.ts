@@ -2,6 +2,7 @@ import { type WarGridSystemCell } from './grid-system-types.js';
 import { type TemplateResult, html, nothing } from 'lit';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import { repeat } from 'lit/directives/repeat.js';
+import { renderFeature } from '../../base/features.js';
 import { getGridSystemHost, type GridSystemHost } from './grid-system-host.js';
 import { GridSystemBaseInteraction } from './grid-system-base-interaction.js';
 
@@ -99,28 +100,12 @@ export abstract class GridSystemBaseRender extends GridSystemBaseInteraction {
       : nothing;
   }
 
-  /** The tooltip of the hovered or focused cell. @exception default-path */
-  private renderCellTooltip(host: GridSystemHost) {
-    return host.tip
-      ? html`<div class="badge" role="tooltip" part="tooltip">
-          ${host.tipText}
-        </div>`
-      : nothing;
-  }
-
   /** The print-only rule that sets `printColumns`. @exception default-path */
   private renderPrintStyle(host: GridSystemHost) {
     return host.printColumns > 0
-      ? html`<style nonce=${this.nonce || nothing}>
-          @media print {
-            .grid {
-              grid-template-columns: repeat(
-                ${host.printColumns},
-                1fr
-              ) !important;
-            }
-          }
-        </style>`
+      ? staticHtml`<style nonce=${this.nonce || nothing}>${unsafeStatic(
+          `@media print { .grid { grid-template-columns: repeat(${Number(host.printColumns)}, 1fr) !important; } }`,
+        )}</style>`
       : nothing;
   }
 
@@ -151,7 +136,7 @@ export abstract class GridSystemBaseRender extends GridSystemBaseInteraction {
               (item) => this.cell(item),
             )}
           </div>
-          ${this.renderCellTooltip(host)}
+          ${renderFeature(this, 'interaction', [])}
         </div>
         ${this.renderPrintStyle(host)} ${this.renderExtras()}`,
     );

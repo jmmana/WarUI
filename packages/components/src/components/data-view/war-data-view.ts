@@ -47,9 +47,51 @@ export class WarDataView extends DataViewRenderBase {
       props: { presets: [], presetStorage: undefined },
       load: () => import('./features/presets.js'),
     },
+    a11y: {
+      props: { a11y: undefined, a11yRole: undefined, keyboardNavigation: undefined },
+      load: () => import('./features/a11y.js'),
+    },
+    query: {
+      props: {
+        filterExpression: undefined,
+        fuzzy: undefined,
+        operators: {},
+        searchSensitivity: undefined,
+        urlSync: undefined,
+      },
+      load: () => import('./features/query.js'),
+    },
+    look: { props: [], load: () => import('./features/look.js') },
+    state: {
+      props: { stateOptions: undefined },
+      load: () => import('./features/state.js'),
+    },
+    selection: {
+      props: { selectionOptions: undefined, selectionMode: 'multi' },
+      load: () => import('./features/selection.js'),
+    },
+    editing: {
+      props: { editing: undefined, reorderable: undefined },
+      load: () => import('./features/editing.js'),
+    },
+    paging: {
+      props: { paging: undefined, scrollRestoration: undefined },
+      load: () => import('./features/paging.js'),
+    },
+    html: { props: [], load: () => import('./features/html.js') },
     localGroups: {
-      props: { groupBy: undefined },
+      props: {
+        groupBy: undefined,
+        groupOptions: undefined,
+        treeData: undefined,
+        detail: undefined,
+        groupDataSource: undefined,
+      },
       load: () => import('./features/local-groups.js'),
+    },
+    transition: {
+      props: { transition: 'none' },
+      load: () => import('./features/transition.js'),
     },
     media: {
       props: { mediaField: undefined },
@@ -83,6 +125,10 @@ export class WarDataView extends DataViewRenderBase {
     masonry: {
       props: [],
       load: () => import('./features/masonry.js'),
+    },
+    lasso: {
+      props: { lassoSelection: false },
+      load: () => import('./features/lasso.js'),
     },
     stickyWarn: {
       props: { stickyHeader: false, stickyFooter: false },

@@ -6,15 +6,14 @@ import type {
   WarCopyBeforeEventDetail,
   WarCopyFormat,
   Finished,
-  Later,
-  WarCopyBeforeContext,
-  WarCopyBeforeResult,
 } from './copy-button-types.js';
 import {
   CopyFailure,
   isThenable,
   resolveSanitizedHtml,
 } from './copy-button-constants.js';
+import { loadFeature } from '../../base/features.js';
+import type * as BeforeCopy from './features/before-copy.js';
 import { getActiveFormat } from './copy-start.js';
 import { emitAndWrite } from './copy-write-clipboard.js';
 import { getFail } from './copy-outcome.js';
@@ -39,7 +38,11 @@ export function applyPlanWrite(
   if (typeof plan.text === 'string') return handleSyncPlanPath(host, plan, fmt, hasHook, itemOverride);
 
   // Async source + beforeCopy hook: resolve source first so hook sees the text
-  if (hasHook) return handleAsyncPlanPath(host, plan, fmt, itemOverride);
+  if (hasHook) {
+    return Promise.resolve(
+      handleHook(host, (mod) => mod.handleAsyncPlanPath(getHookCore(), host, plan, fmt, itemOverride)),
+    ).catch((error: unknown) => getFail(host, error, plan, itemOverride));
+  }
 
   return emitAndWrite(host, plan, fmt, itemOverride);
 }
@@ -63,7 +66,8 @@ function handleSyncPlanPath(host: CopyButtonHost, plan: Plan, fmt: WarCopyFormat
       plan = applyHookOverride(host, plan, eventText, beforeEvent.html, fmt);
     }
     if (hasHook) {
-      const hookOut = handleBeforeCopy(host, plan, fmt);
+      const before = plan;
+      const hookOut = handleHook(host, (mod) => mod.handleBeforeCopy(getHookCore(), host, before, fmt));
       if (isThenable(hookOut)) {
         return hookOut
           .then((nextPlan) => {
@@ -79,53 +83,6 @@ function handleSyncPlanPath(host: CopyButtonHost, plan: Plan, fmt: WarCopyFormat
   } catch (error) {
     return Promise.resolve(getFail(host, error, plan, itemOverride));
   }
-}
-
-/** Resolves the async source first so the before-copy hook sees the text. */
-function handleAsyncPlanPath(host: CopyButtonHost, plan: Plan, fmt: WarCopyFormat, itemOverride?: { item: WarCopyItem; key: string; index: number }): Promise<WarCopyResult> {
-  return Promise.resolve(plan.settled)
-    .then(async () => {
-      if (host.disconnectedDuringWork) throw new CopyFailure('canceled');
-      const resolvedText = await plan.text;
-      const resolvedHtml =
-        plan.html !== undefined ? await plan.html : undefined;
-      let syncPlan: Plan = {
-        ...plan,
-        text: resolvedText,
-        html: resolvedHtml,
-        settled: Promise.resolve({
-          text: resolvedText,
-          html: resolvedHtml,
-        }),
-      };
-      const beforeEvent: WarCopyBeforeEventDetail = {
-        value: resolvedText,
-        text: resolvedText,
-        html: resolvedHtml,
-        format: fmt,
-        source: plan.source,
-        language: host.language,
-      };
-      if (!host.safeEmit('copy-before', beforeEvent, { cancelable: true })) {
-        throw new CopyFailure('canceled');
-      }
-      const eventText =
-        beforeEvent.value !== resolvedText
-          ? beforeEvent.value
-          : beforeEvent.text;
-      if (eventText !== resolvedText || beforeEvent.html !== resolvedHtml) {
-        syncPlan = applyHookOverride(host, 
-          syncPlan,
-          eventText,
-          beforeEvent.html,
-          fmt,
-        );
-      }
-      const nextPlan = await handleBeforeCopy(host, syncPlan, fmt);
-      if (host.disconnectedDuringWork) throw new CopyFailure('canceled');
-      return emitAndWrite(host, nextPlan, fmt, itemOverride);
-    })
-    .catch((error: unknown) => getFail(host, error, plan, itemOverride));
 }
 
 /** Executes applyHookOverride for WarCopyButton. */
@@ -168,89 +125,17 @@ export function applyHookOverride(
     settled: Promise.resolve(finished),
   };
 }
-/** Turns the result of the before-copy hook into a plan or a cancellation. */
-function getInterpretBeforeCopyResult(host: CopyButtonHost, plan: Plan, result: WarCopyBeforeResult, fmt: WarCopyFormat): Plan {
-  const currentText = typeof plan.text === 'string' ? plan.text : '';
-  const currentHtml = typeof plan.html === 'string' ? plan.html : undefined;
-  if (result === false) throw new CopyFailure('canceled');
-  if (typeof result === 'string') {
-    return applyHookOverride(host, plan, result, currentHtml, fmt);
-  }
-  if (result && typeof result === 'object') {
-    if (result.cancel) throw new CopyFailure('canceled');
-    const nextText =
-      typeof result.value === 'string'
-        ? result.value
-        : typeof result.text === 'string'
-          ? result.text
-          : currentText;
-    const nextHtml =
-      typeof result.html === 'string' ? result.html : currentHtml;
-    if (nextText !== currentText || nextHtml !== currentHtml) {
-      return applyHookOverride(host, plan, nextText, nextHtml, fmt);
-    }
-  }
-  return plan;
+/** Returns what the hook code needs from the first load. */
+function getHookCore(): BeforeCopy.HookCore {
+  return { CopyFailure, isThenable, applyHookOverride, emitAndWrite, getFail };
 }
 
-/** Races the hook promise against the configured timeout and aborts on expiry. */
-function getGuardBeforeCopyTimeout(host: CopyButtonHost, task: Promise<WarCopyBeforeResult>, controller: AbortController, onTimer: (handle: ReturnType<typeof setTimeout>) => void): Promise<WarCopyBeforeResult> {
-  return host.timeout > 0
-      ? Promise.race([
-          task,
-          new Promise<never>((_, reject) => {
-            onTimer(setTimeout(() => {
-              controller.abort();
-              reject(new CopyFailure('timeout'));
-            }, host.timeout));
-          }),
-        ])
-      : task;
-}
-
-/** Runs the beforeCopy hook and returns the plan to use. */
-export function handleBeforeCopy(
-  host: CopyButtonHost,
-  plan: Plan,
-  fmt: WarCopyFormat,
-): Later<Plan> {
-  const hook = host.beforeCopy;
-  if (typeof hook !== 'function') return plan;
-  const currentText = typeof plan.text === 'string' ? plan.text : '';
-  const currentHtml = typeof plan.html === 'string' ? plan.html : undefined;
-  host.controller?.abort();
-  const controller = new AbortController();
-  host.controller = controller;
-  const ctx: WarCopyBeforeContext = {
-    value: currentText,
-    text: currentText,
-    html: currentHtml,
-    format: fmt,
-    source: plan.source,
-    language: host.language,
-    signal: controller.signal,
-  };
-  const interpret = (result: WarCopyBeforeResult): Plan => getInterpretBeforeCopyResult(host, plan, result, fmt);
-
-  let rawResult: WarCopyBeforeResult | Promise<WarCopyBeforeResult>;
-  try {
-    rawResult = hook(ctx);
-  } catch (error) {
-    throw error instanceof CopyFailure
-      ? error
-      : new CopyFailure('before-copy', error);
-  }
-  if (!isThenable(rawResult)) return interpret(rawResult);
-
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const guarded = getGuardBeforeCopyTimeout(host, Promise.resolve(rawResult), controller, (handle) => { timer = handle; });
-
-  return guarded
-    .then(interpret)
-    .catch((error: unknown) => {
-      throw error instanceof CopyFailure
-        ? error
-        : new CopyFailure('before-copy', error);
-    })
-    .finally(() => clearTimeout(timer));
+/** Runs `use` with the hook code, loading it first; without the hook nothing is copied. */
+function handleHook<T>(host: CopyButtonHost, use: (mod: typeof BeforeCopy) => T | Promise<T>): T | Promise<T> {
+  const loaded = host.feature<typeof BeforeCopy>('beforeCopy');
+  if (loaded) return use(loaded);
+  return loadFeature<typeof BeforeCopy>(host, 'beforeCopy').then((mod) => {
+    if (!mod) throw new CopyFailure('before-copy');
+    return use(mod);
+  });
 }

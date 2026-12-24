@@ -47,7 +47,7 @@ export const timePanelStyles = css`
   .dial .mark[data-selected] circle {
     fill: color-mix(in srgb, var(--war-color-on-surface) 25%, transparent);
   }
-  .dial .mark[aria-disabled='true'] {
+  .dial .mark[data-disabled] {
     opacity: 0.4;
     cursor: not-allowed;
   }
@@ -154,6 +154,8 @@ export const timePanelStyles = css`
     position: absolute;
     inset: 0;
     opacity: 0;
+    /* The keyboard proxy covers the dial: the pointer must reach the marks under it. */
+    pointer-events: none;
   }
   .dial-wrap {
     position: relative;

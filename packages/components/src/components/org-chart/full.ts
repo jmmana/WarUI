@@ -2,6 +2,7 @@
  * WarOrgChart with every feature loaded synchronously: for server rendering,
  * preloading, and tests that want no asynchronous step.
  */
+import { setAllChartParts } from '../chart-kit/chart-parts-all.js';
 import { provideFeatures } from '../../base/features.js';
 import { WarOrgChart } from './war-org-chart.js';
 import * as minimap from './features/minimap.js';
@@ -19,5 +20,7 @@ provideFeatures(WarOrgChart, {
   decorations,
   editing,
 });
+
+setAllChartParts();
 
 export * from './war-org-chart.js';

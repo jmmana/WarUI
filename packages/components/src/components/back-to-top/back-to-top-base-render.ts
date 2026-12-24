@@ -95,7 +95,7 @@ export abstract class BackToTopBaseRender extends BackToTopBaseActions {
   private computeNameParts(): { name: string; badgeDisplay: string } {
     const host = getBackToTopHost(this);
     const slottedLabel = Array.from(
-      this.renderRoot.querySelector<HTMLSlotElement>('slot[name="label"]')?.assignedNodes() ?? [],
+      this.renderRoot?.querySelector<HTMLSlotElement>('slot[name="label"]')?.assignedNodes() ?? [],
     ).map((node) => node.textContent ?? '').join(' ').trim();
     const baseName =
       host.label.trim() ||

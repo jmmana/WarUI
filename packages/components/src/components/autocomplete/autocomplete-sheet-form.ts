@@ -120,7 +120,7 @@ export function syncForm(host: AutocompleteHost): void {
     setInternalsValidity(
       host.internals,
       { valueMissing: true },
-      host.model.validationMessage || 'Please fill in host field.',
+      host.model.validationMessage || 'Please fill in this field.',
       host.input ?? undefined,
     );
   } else setInternalsValidity(host.internals, {});

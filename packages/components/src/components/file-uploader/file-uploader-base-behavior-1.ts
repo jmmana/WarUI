@@ -1,10 +1,12 @@
-import { createPageHandlers } from './file-uploader-page-events.js';
+import type * as PageInput from './features/page-input.js';
 import { shared } from './file-uploader-shared.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { t, setMessages, exportTokens, displayName, report, getDiagnostics, whenIdle, updated, firstUpdated } from './file-uploader-lifecycle.js';
 import { getFileUploaderHost } from './file-uploader-host.js';
 import type { WarFileUploaderItem, WarFileUploaderDiagnostics } from './file-uploader-types.js';
-import { urlFor, pruneUrls, release, open, closeDialog, preview, step, edit, applyImageOps, openCapture, captureAction } from './file-uploader-media.js';
+import { urlFor, pruneUrls, release, open, closeDialog, edit } from './file-uploader-media.js';
+import { loadFeature } from '../../base/features.js';
+import type * as Dialogs from './features/dialogs.js';
 import { addInBatches, readable, metadataOf, download } from './file-uploader-items.js';
 import type { WarFileUploaderMetadata, WarFileUploaderImageOps } from './processing.js';
 import type { WarFileUploaderDialog } from './dialogs.js';
@@ -57,7 +59,24 @@ export class FileUploaderBaseBehavior1 extends WarElement {
   override connectedCallback(): void {
     super.connectedCallback();
     const doc = this.ownerDocument;
-    const { paste, over, drop, leave } = createPageHandlers(getFileUploaderHost(this));
+    const host = getFileUploaderHost(this);
+    const page = () => this.feature<typeof PageInput>('pageInput');
+    const paste = (event: ClipboardEvent) => page()?.handlePaste(host, event);
+    // Without the code (still loading or failed) the browser would open the dropped file.
+    const hold = (event: DragEvent) => {
+      if (host.pageDrop && event.dataTransfer?.types.includes('Files')) event.preventDefault();
+    };
+    const over = (event: DragEvent) => {
+      const loaded = page();
+      if (loaded) loaded.handlePageDragOver(host, event);
+      else if (!host.disabled) hold(event);
+    };
+    const drop = (event: DragEvent) => {
+      const loaded = page();
+      if (loaded) loaded.handlePageDrop(host, event);
+      else hold(event);
+    };
+    const leave = (event: DragEvent) => page()?.handlePageLeave(host, event);
     this.addEventListener('paste', paste);
     doc.addEventListener('dragover', over);
     doc.addEventListener('dragleave', leave);
@@ -115,20 +134,36 @@ export class FileUploaderBaseBehavior1 extends WarElement {
   closeDialog(): void { closeDialog(getFileUploaderHost(this)); }
 
   /** Opens the viewer on one row. */
-  async preview(id: string): Promise<void> { return preview(getFileUploaderHost(this), id); }
+  async preview(id: string): Promise<void> {
+    const dialogs = await loadFeature<typeof Dialogs>(this, 'dialogs');
+    await dialogs?.openPreview(getFileUploaderHost(this), id);
+  }
 
-  protected step(delta: number): void { step(getFileUploaderHost(this), delta); }
+  protected step(delta: number): void { this.feature<typeof Dialogs>('dialogs')?.handleDialogStep(getFileUploaderHost(this), delta); }
 
   /** Opens the crop, rotate and adjust editor on an image row. */
   edit(id: string): void { edit(getFileUploaderHost(this), id); }
 
   /** Draws an image row again with `ops` and replaces its file. */
-  async applyImageOps(id: string, ops: WarFileUploaderImageOps): Promise<void> { return applyImageOps(getFileUploaderHost(this), id, ops); }
+  async applyImageOps(id: string, ops: WarFileUploaderImageOps): Promise<void> {
+    const host = getFileUploaderHost(this);
+    const file = host.items.find((item) => item.id === id)?.file;
+    if (!file) return;
+    const dialogs = await loadFeature<typeof Dialogs>(this, 'dialogs');
+    await dialogs?.applyImageOps(host, id, file, ops);
+  }
 
   /** Asks for the device and opens the capture dialog. */
-  async openCapture(kind: WarFileUploaderCaptureKind): Promise<void> { return openCapture(getFileUploaderHost(this), kind); }
+  async openCapture(kind: WarFileUploaderCaptureKind): Promise<void> {
+    const host = getFileUploaderHost(this);
+    if (host.disabled) return;
+    const dialogs = await loadFeature<typeof Dialogs>(this, 'dialogs');
+    await dialogs?.openCapture(host, kind);
+  }
 
-  protected async captureAction(action: 'shot' | 'record' | 'stop' | 'retake' | 'use',): Promise<void> { return captureAction(getFileUploaderHost(this), action); }
+  protected async captureAction(action: 'shot' | 'record' | 'stop' | 'retake' | 'use',): Promise<void> {
+    await this.feature<typeof Dialogs>('dialogs')?.handleCaptureAction(getFileUploaderHost(this), action);
+  }
 
   /** Reads the results of uploads that finished while the page was away. */
   async restoreBackground(): Promise<void> { return restoreBackground(getFileUploaderHost(this)); }

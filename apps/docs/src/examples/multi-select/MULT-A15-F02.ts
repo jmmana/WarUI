@@ -1,34 +1,24 @@
-import { warMultiSelectExample } from '../../lib/multi-select-example.js';
+import { formExample } from '../../lib/multi-select-form-example.js';
 
-export default warMultiSelectExample(
-  'MULT-A15-F02',
-  'Submission Format Strategies',
-  'serialize-mode chooses the encoding: multiple entries, one delimited string or JSON; the buttons switch it.',
-  [['name', 'countries']],
-  {
-    setup: (f) => {
-      f.value = ['Germany', 'Japan'];
-    },
-    form: true,
-    actions: [
-      [
-        'multiple',
-        (f) => {
-          f.serializeMode = 'multiple';
-        },
-      ],
-      [
-        'delimited',
-        (f) => {
-          f.serializeMode = 'delimited';
-        },
-      ],
-      [
-        'json',
-        (f) => {
-          f.serializeMode = 'json';
-        },
-      ],
-    ],
+export default formExample({
+  id: 'MULT-A15-F02',
+  title: 'Submission Format Strategies',
+  expected:
+    'repeat sends one entry per value, delimited one text joined with submitDelimiter, json one JSON array.',
+  markup: [['name', 'tags'], ['submit-format', 'delimited'], ['submit-delimiter', ';']],
+  setup({ form, field, select, input, button, show, entries }) {
+    const tags = field('Tags', ['a', 'b', 'c', 'd, e']);
+    tags.name = 'tags';
+    tags.value = ['a', 'b', 'c'];
+    select('submitFormat', ['repeat', 'delimited', 'json'], (value) => {
+      tags.submitFormat = value as 'repeat' | 'delimited' | 'json';
+    });
+    input('submitDelimiter', ',', (value) => (tags.submitDelimiter = value));
+    const submit = button('Submit', () => {}, 'submit');
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      show(entries());
+    });
+    form.append(tags, submit);
   },
-);
+});

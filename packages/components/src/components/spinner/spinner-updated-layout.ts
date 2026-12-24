@@ -7,7 +7,7 @@ import { syncButton } from './spinner-button-anchor.js';
 import { emitUsage, syncCover } from './spinner-cover-diagnostics.js';
 import { syncMessageTimer, syncTimer } from './spinner-frames-drawing.js';
 import { handleSettle } from './spinner-messages-render-state.js';
-import { syncAnchorTracking, syncPortal, syncService, syncActive } from './spinner-portal-service.js';
+import { syncAnchor, syncPortalPlacement, syncService, syncActive } from './spinner-portal-service.js';
 import { setSemantics } from './spinner-role-semantics.js';
 import { syncStage, syncPersist } from './spinner-stage-persistence.js';
 import { syncStallTimer, listenForEscape, syncFocus, syncAnnounce } from './spinner-stall-cancel-focus.js';
@@ -55,9 +55,9 @@ function handleRunSpinnerSyncs(host: SpinnerHost, changed: PropertyValues): void
   )
     syncActive(host);
   syncCover(host);
-  syncAnchorTracking(host);
+  syncAnchor(host);
   syncButton(host);
-  syncPortal(host);
+  syncPortalPlacement(host);
   syncCancel(host, changed);
   syncFocus(host, changed);
   syncSlowHint(host, changed);
@@ -103,11 +103,11 @@ function syncSpinnerPersistAndTimers(host: SpinnerHost, changed: PropertyValues)
 /** Executes setHostVar for WarSpinner. */
 export function setHostVar(host: SpinnerHost, name: string, value: string | undefined): void {
   if (value !== undefined) {
-    host.style.setProperty(name, value);
+    host.style?.setProperty(name, value);
     host.portalHost?.style.setProperty(name, value);
     host.hostVars.add(name);
   } else if (host.hostVars.delete(name)) {
-    host.style.removeProperty(name);
+    host.style?.removeProperty(name);
     host.portalHost?.style.removeProperty(name);
   }
 }

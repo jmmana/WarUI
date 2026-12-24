@@ -181,6 +181,11 @@ public partial class WarGauge : IAsyncDisposable
     [Parameter] public Expression<Func<double?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 
+    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
+
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["value"] = Value,
@@ -294,6 +299,7 @@ public partial class WarGauge : IAsyncDisposable
         ["si-prefix"] = SiPrefix,
         ["ecma-unit"] = EcmaUnit,
         ["unit-display"] = UnitDisplay,
+        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -467,6 +473,7 @@ public partial class WarGauge : IAsyncDisposable
             ["ecmaUnit"] = EcmaUnit,
             ["unitDisplay"] = UnitDisplay,
         });
+        await FieldValidity.WatchAsync(module, element);
     }
 
     [JSInvokable]
@@ -543,6 +550,7 @@ public partial class WarGauge : IAsyncDisposable
         finally
         {
             receiver?.Dispose();
+            fieldValidity?.Dispose();
         }
     }
 }

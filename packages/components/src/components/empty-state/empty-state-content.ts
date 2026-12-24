@@ -1,6 +1,6 @@
 import { clamp } from '../../base/variants.js';
 import { defaultEmptyStateClock, type WarEmptyStateContent, type WarEmptyStateProducer } from './reliability.js';
-import { resolveScopedTheme } from './theming.js';
+import { resolveScopedTheme } from './theming-scope.js';
 import type { WarEmptyStatePreset } from './empty-state-types.js';
 import { text } from './empty-state-constants.js';
 import type { EmptyStateHost } from './empty-state-host.js';

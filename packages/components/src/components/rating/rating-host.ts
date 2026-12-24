@@ -1,4 +1,3 @@
-import { LiveRegionController } from '../../controllers/live-region.js';
 import type { WarElement } from '../../base/war-element.js';
 import type { WarRating } from './war-rating.js';
 
@@ -12,12 +11,11 @@ export interface RatingHostInternals {
   themeApplied: boolean;
   customIcon: Element | null;
   iconObserver: MutationObserver | undefined;
-  commit: (next: unknown) => void;
+  applyCommittedValue: (next: unknown) => void;
   setHover: (hoverValue: number | null) => void;
   scale: number;
   fromDefault: boolean;
   syncHostAttrs: () => void;
-  readonly live: LiveRegionController;
   message: (key: string, values?: Readonly<Record<string, string | number>>) => string;
   interactive: boolean;
   num: (value: number) => string;
@@ -25,10 +23,10 @@ export interface RatingHostInternals {
   warnedName: boolean;
   customLabel: (step: number, max: number) => string;
   onPointerMove: (index: number, event: MouseEvent) => void;
-  onClick: (index: number, event: MouseEvent) => void;
+  handleStarClick: (index: number, event: MouseEvent) => void;
   effectiveDensity: "compact" | "comfortable" | "spacious";
   valueText: (value: number, max: number) => string;
-  onKeyDown: (event: KeyboardEvent) => void;
+  handleStarKey: (event: KeyboardEvent) => void;
   refreshIcon: () => void;
   unwatchLocale: (() => void) | undefined;
   readonly handleLocaleChange: () => void;

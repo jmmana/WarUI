@@ -1,6 +1,6 @@
 // ssr-expanded: layout shift during hydration stays under 0.1 CLS.
-import { defineFeatures } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
+import { CARD_FEATURES } from './card-features.js';
 import { CARD_PROPERTIES } from './card-properties.js';
 import { updateSingleListener } from './card-static-listener.js';
 import { CardPrintMediaBase } from './card-base-print-media.js';
@@ -284,20 +284,7 @@ export type * from './card-public-types.js';
  */
 export class WarCard extends CardPrintMediaBase {
   static override properties = CARD_PROPERTIES;
-  static override features = defineFeatures({
-    unstyled: {
-      props: { unstyled: false },
-      load: () => import('./features/unstyled.js'),
-    },
-    actions: {
-      props: {
-        primaryAction: undefined,
-        secondaryActions: [],
-        actionResult: undefined,
-      },
-      load: () => import('./features/actions.js'),
-    },
-  });
+  static override features = CARD_FEATURES;
   /** Convenience for a single listener: setting it replaces the previous one set here and adds the new one; `undefined` removes it. */
   static get onError():
     | ((error: unknown, info: { source: string; count: number }) => void)

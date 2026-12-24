@@ -84,7 +84,8 @@ export abstract class BackToTopBaseLayout extends BackToTopBaseLifecycle {
     host.milestone = mark;
   }
   private get view(): Window | null {
-    return this.ownerDocument.defaultView;
+    // A server render has no document.
+    return this.ownerDocument?.defaultView ?? null;
   }
   private get reducedMotion(): boolean {
     const host = getBackToTopHost(this);

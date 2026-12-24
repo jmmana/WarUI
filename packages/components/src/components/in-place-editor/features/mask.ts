@@ -1,5 +1,5 @@
 export {
-  inPlaceEditorFilterChars as filterChars,
-  inPlaceEditorMask as mask,
-  inPlaceEditorUnmask as unmask,
-} from '../in-place-editor-model.js';
+  formatAllowedChars as filterChars,
+  formatMask as mask,
+  parseMask as unmask,
+} from '../in-place-editor-text-tools.js';

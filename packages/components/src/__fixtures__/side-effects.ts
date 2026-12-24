@@ -4,10 +4,14 @@
  */
 export const EXPECTED_SIDE_EFFECTS = [
   './dist/index.js',
+  './dist/all.js',
+  './dist/all.generated.js',
   './dist/components/**/war-*.js',
   './dist/components/**/full.js',
   './dist/components/icon/icons/*.js',
   './dist/components/avatar/avatar-group-leaf.js',
+  './dist/components/color-picker/formats.js',
+  './dist/components/rating/rating-config.js',
   './dist/components/chat/extras/*.js',
   './dist/components/gauge/gauge-*.js',
   './dist/ssr.js',
@@ -20,4 +24,4 @@ export const EXPECTED_SIDE_EFFECTS = [
 
 /** Matches the entries of the list above, and no barrel. */
 export const REGISTERING_FILES =
-  /\/(?:war-[^/]*|index|ssr|full|avatar-group-leaf|gauge-\*|autocomplete(?:-feature-[^/]*)?|(?:features|locales|chat\/extras|icon\/icons)\/[^/]*)\.js$/;
+  /\/(?:war-[^/]*|index|all|all\.generated|ssr|full|avatar-group-leaf|color-picker\/formats|rating\/rating-config|gauge-\*|autocomplete(?:-feature-[^/]*)?|(?:features|locales|chat\/extras|icon\/icons)\/[^/]*)\.js$/;

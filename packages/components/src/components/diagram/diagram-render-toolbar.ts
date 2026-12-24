@@ -22,10 +22,12 @@ function renderZoomControls(host: DiagramHost) {
       .value=${String(Math.round(host.viewport.zoom * 100))}
       @change=${(event: Event) => onZoomValue(host, event)}
     />
-    <span class="zoom-readout" aria-live="polite"
+    <span aria-hidden="true">%</span>
+    <span class="sr-only" aria-live="polite"
       >${Math.round(host.viewport.zoom * 100)}%</span
     >
     <select
+      class="zoom-preset"
       aria-label=${host.extras.t('toolbar.zoomPreset')}
       @change=${(event: Event) => onZoomPreset(host, event)}
     >

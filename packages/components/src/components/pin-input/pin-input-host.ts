@@ -1,7 +1,6 @@
 import type { TemplateResult } from 'lit';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import type { PinRules } from './pin-input-model.js';
-import { LiveRegionController } from '../../controllers/live-region.js';
 import type { WarElement } from '../../base/war-element.js';
 import type { WarPinInput } from './war-pin-input.js';
 
@@ -17,7 +16,7 @@ export interface PinInputHostInternals {
   readonly log: string[];
   used: number;
   resendLeft: number;
-  startTimer: () => void;
+  syncCountdown: () => void;
   gate: boolean;
   expiresLeft: number;
   stopTimer: (() => void) | undefined;
@@ -43,10 +42,8 @@ export interface PinInputHostInternals {
   masked: boolean;
   changeLog: { filled: number; state: string; }[];
   t: (key: string, values?: Readonly<Record<string, string | number>>  ) => string;
-  readonly live: LiveRegionController;
   idText: (ids: string | null) => string;
   tooltipOpen: boolean;
-  pasteFromClipboard: () => Promise<void>;
   renders: number;
   keyboard: string;
   readonly handleCellInput: (event: Event, index: number) => void;
@@ -66,7 +63,7 @@ export interface PinInputHostInternals {
   unsubscribeMessages: (() => void) | undefined;
   endTimer: () => void;
   shakeTimer: number | undefined;
-  trackChange: () => void;
+  updateChangeLog: () => void;
   syncStates: () => void;
   renderStart: number;
   lastLocale: string | undefined;

@@ -1,0 +1,83 @@
+---
+// Every "Proven" row names the test or sample app that runs it. Add a row only with its proof.
+import Site from '../../layouts/Site.astro';
+
+const matrix = [
+  {
+    name: 'React',
+    rows: [
+      ['Versions', 'React 19 or later is required. Tested with 19.3.1 and Next.js 16.4.6.', 'peer range of @warlockcode/warui-react; apps/samples'],
+      ['Events and props', 'Typed event callbacks; controlled and uncontrolled values; a cleared prop gets its default back.', 'war-adapters-controlled.test.ts; war-adapters-prop-reset.test.ts'],
+      ['Server rendering', 'Next.js pages router renders the element on the server; the adapters import without a DOM; server markup hydrates without warnings.', 'e2e/samples.spec.ts; war-adapters-ssr.test.ts; packages/react/src/index.test.ts'],
+      ['Forms', 'Native form submit with form-associated elements; useWarField binds a war-form field.', 'e2e/samples.spec.ts; use-war-field.test.ts'],
+      ['Render modes', 'Client rendering and Next.js server response.', 'e2e/samples.spec.ts'],
+      ['Not tested', 'App router and server components, streaming.', ''],
+    ],
+  },
+  {
+    name: 'Angular',
+    rows: [
+      ['Versions', 'Angular 22 is required. Tested with 22.3.0.', 'peer range of @warlockcode/warui-angular; apps/samples'],
+      ['Events and props', 'FormControl round trip, two-way binding, a cleared input gets its default back; the grid works zoneless.', 'angular-wrapper.test.ts; angular-two-way.test.ts; war-grid-change-detection.test.ts'],
+      ['Server rendering', 'renderApplication renders the element without a browser.', 'e2e/samples.spec.ts'],
+      ['Forms', 'Reactive forms and template forms: errors, blur updates, disable, patch and reset.', 'e2e/samples-angular-forms.spec.ts; war-template-forms.test.ts'],
+      ['Render modes', 'Standalone components, client rendering and server rendering.', 'e2e/samples.spec.ts'],
+      ['Not tested', 'Hydration after server rendering, zoneless change detection beyond the grid, NgModule apps.', ''],
+    ],
+  },
+  {
+    name: 'Blazor',
+    rows: [
+      ['Versions', '.NET 10.', 'target framework of WarUI.Blazor'],
+      ['Server rendering', 'Prerendering renders the element in the server response. A static form post carries a typed list by name.', 'e2e/samples.spec.ts; e2e/samples-blazor-regions.spec.ts'],
+      ['Forms', 'EditForm validation with WarMultiSelectField and WarElementValidator.', 'e2e/samples-blazor-regions.spec.ts'],
+      ['Render modes', 'Interactive Server and WebAssembly (standalone), plus static server rendering for a form post.', 'e2e/blazor-integrations.spec.ts; e2e/samples.spec.ts'],
+      ['Interop and disposal', 'JS modules are disposed, also after a lost circuit; lists and sliders bind as JSON.', 'dotnet/tests/WarUI.Blazor.Tests'],
+      ['Not tested', 'Interactive Auto render mode, .NET 9 or earlier, MAUI Blazor Hybrid.', ''],
+    ],
+  },
+];
+---
+
+<Site title="Framework support" description="What WarUI is proven to do in React, Angular and Blazor.">
+  <main id="main" class="wrap guide">
+    <h1>Framework support</h1>
+    <p>
+      Only what a test or a sample app runs is listed as working. The browser tests of this table ran in
+      Chromium, Firefox and WebKit on 2026-12-23.
+    </p>
+    {matrix.map((framework) => (
+      <section aria-labelledby={`support-${framework.name}`}>
+        <h2 id={`support-${framework.name}`}>{framework.name}</h2>
+        <div class="scroll" tabindex="0" role="region" aria-label={`${framework.name} support`}>
+          <table>
+            <thead><tr><th scope="col">Topic</th><th scope="col">Support</th><th scope="col">Proof</th></tr></thead>
+            <tbody>
+              {framework.rows.map(([topic, support, proof]) => (
+                <tr><th scope="row">{topic}</th><td>{support}</td><td><code>{proof}</code></td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    ))}
+  </main>
+</Site>
+
+<style>
+  .guide {
+    padding-block: 2rem 4rem;
+  }
+
+  .scroll {
+    overflow-x: auto;
+  }
+
+  th,
+  td {
+    padding: 0.35rem 0.75rem;
+    text-align: start;
+    vertical-align: top;
+    border-block-end: 1px solid var(--war-color-border-subtle);
+  }
+</style>

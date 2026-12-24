@@ -109,7 +109,6 @@ export function handleConfirm(host: DateTimePickerHost): void {
   if (host.editorMode)
     host.emit('editor-commit', { value: host.getPendingValue() });
   host.emit('accept', { value: host.getPendingValue() });
-  host.closeReason = 'accept';
   if (host.draft !== undefined) host.applyWall(host.draft, 'selection');
   host.draft = undefined;
   host.editing = undefined;
@@ -122,7 +121,6 @@ export function handleCancel(host: DateTimePickerHost): void {
   if (host.editorMode)
     host.emit('editor-cancel', { value: host.getPendingValue() });
   host.emit('cancel', { value: host.getPendingValue() });
-  host.closeReason = 'cancel';
   host.draft = undefined;
   host.hide({ reason: 'cancel' });
 }
@@ -155,15 +153,13 @@ export function syncOverlays(host: DateTimePickerHost): void {
     host.display === 'popup' &&
     !getNative(host) &&
     host.resolvedVariant === 'mobile';
+  // A reason means hide() has already asked: the overlay must not ask again.
+  const reason = host.closeReason as OverlayCloseReason | undefined;
+  host.closeReason = undefined;
   if (wantPopup && !popup.isOpen) popup.open();
-  if (!wantPopup && popup.isOpen) {
-    popup.close(
-      (host.closeReason as OverlayCloseReason | undefined) ?? 'api',
-    );
-    host.closeReason = undefined;
-  }
+  if (!wantPopup && popup.isOpen) popup.close(reason ?? 'api', !!reason);
   if (wantSheet && !sheet.isOpen) sheet.open();
-  if (!wantSheet && sheet.isOpen) sheet.close('api');
+  if (!wantSheet && sheet.isOpen) sheet.close(reason ?? 'api', !!reason);
 }
 
 /** Executes show for WarDateTimePicker. */
@@ -186,7 +182,7 @@ export function handleHide(host: DateTimePickerHost, options: { commit?: boolean
   )
     return;
   if (options.commit === false) host.model?.revert();
-  host.closeReason = options.reason ?? 'api';
+  if (host.open) host.closeReason = options.reason ?? 'api';
   handleSettleIncompleteRange(host);
   host.open = false;
 }
@@ -201,19 +197,37 @@ export function isOpen(host: DateTimePickerHost): boolean {
   return host.open || host.display === 'inline';
 }
 
-/** Handles onPopupTrap callback for WarDateTimePicker. */
+/** Whether the focused element sits ahead of the first stop (a button at its limit). */
+function isBefore(active: Element | null, first: HTMLElement | undefined) {
+  return !!active && !!first && !!(active.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING);
+}
+
+/**
+ * Handles Tab inside the popup. A modal or trapping popup wraps at both ends; in
+ * date mode a popup that is neither closes when Tab moves past its last stop.
+ */
 export function handlePopupTrap(host: DateTimePickerHost, event: KeyboardEvent): void {
-  if (!host.focusTrap || event.key !== 'Tab') return;
+  if (event.key !== 'Tab') return;
+  const isDate = host.mode === 'date';
+  const isWrapping = !!(host.focusTrap || (isDate && host.modalPopup));
+  if (!isWrapping && !isDate) return;
   const popup = event.currentTarget as HTMLElement;
-  const items = [
+  const found = [
     ...popup.querySelectorAll<HTMLElement>(
       'button:not([disabled]), input:not([disabled]), [tabindex="0"], [role=spinbutton]',
     ),
   ];
+  // Days other than the focusable one are buttons the Tab key skips.
+  const items = isDate ? found.filter((item) => item.tabIndex >= 0) : found;
   const first = items[0];
   const last = items.at(-1);
   const active = (host.renderRoot as ShadowRoot).activeElement;
-  if (event.shiftKey && (active === first || !popup.contains(active))) {
+  if (!isWrapping) {
+    // Close once the browser has moved focus on: closing during the key press
+    // hands focus back to the input first, and WebKit then stays there.
+    if (!event.shiftKey && active && active === last)
+      setTimeout(() => host.hide({ reason: 'blur' }));
+  } else if (event.shiftKey && (active === first || !popup.contains(active) || isBefore(active, first))) {
     event.preventDefault();
     last?.focus();
   } else if (!event.shiftKey && active === last) {

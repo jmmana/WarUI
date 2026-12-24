@@ -97,6 +97,14 @@
       "budget": 79.8,
       "enforce": false
     },
+    "clock/war-clock": {
+      "budget": 16.2,
+      "enforce": false
+    },
+    "code-editor/war-code-editor": {
+      "budget": 14.7,
+      "enforce": false
+    },
     "code-view/war-code-view": {
       "budget": 89.5,
       "enforce": false
@@ -111,6 +119,10 @@
     },
     "combo-box/war-combo-box": {
       "budget": 99.7,
+      "enforce": false
+    },
+    "spreadsheet/war-spreadsheet": {
+      "budget": 33.5,
       "enforce": false
     },
     "command-palette/war-command-palette": {
@@ -197,12 +209,32 @@
       "budget": 87.3,
       "enforce": false
     },
+    "file-manager/war-file-manager": {
+      "budget": 27.3,
+      "enforce": false
+    },
     "file-uploader/war-file-uploader": {
       "budget": 79.1,
       "enforce": false
     },
+    "form/war-form": {
+      "budget": 12.1,
+      "enforce": false
+    },
     "funnel-chart/war-funnel-chart": {
       "budget": 29.2,
+      "enforce": false
+    },
+    "gantt-chart/full": {
+      "budget": 30.9,
+      "enforce": false
+    },
+    "gantt-chart/war-gantt-chart": {
+      "budget": 24.6,
+      "enforce": false
+    },
+    "geo-map/war-geo-map": {
+      "budget": 21.8,
       "enforce": false
     },
     "gauge/war-gauge": {
@@ -235,6 +267,10 @@
     },
     "image-comparer/war-image-comparer": {
       "budget": 91.2,
+      "enforce": false
+    },
+    "image-editor/war-image-editor": {
+      "budget": 11.6,
       "enforce": false
     },
     "image-viewer/war-image-viewer": {
@@ -285,6 +321,10 @@
       "budget": 106.6,
       "enforce": false
     },
+    "mind-map/war-mind-map": {
+      "budget": 20.2,
+      "enforce": false
+    },
     "modal/war-modal": {
       "budget": 27.9,
       "enforce": false
@@ -311,6 +351,10 @@
     },
     "password-input/war-password-input": {
       "budget": 68.5,
+      "enforce": false
+    },
+    "pdf-viewer/war-pdf-viewer": {
+      "budget": 16.3,
       "enforce": false
     },
     "pie-chart/war-pie-chart": {
@@ -371,6 +415,10 @@
     },
     "scatter-chart/war-scatter-chart": {
       "budget": 37.5,
+      "enforce": false
+    },
+    "scheduler/war-scheduler": {
+      "budget": 26.2,
       "enforce": false
     },
     "scroll-area/war-scroll-area": {
@@ -497,6 +545,10 @@
       "budget": 62.4,
       "enforce": false
     },
+    "video-player/war-video-player": {
+      "budget": 16.7,
+      "enforce": false
+    },
     "virtual-scroller/war-virtual-scroller": {
       "budget": 151.9,
       "enforce": false
@@ -511,6 +563,10 @@
     },
     "lit (floor)": {
       "budget": 7,
+      "enforce": false
+    },
+    "property-grid/war-property-grid": {
+      "budget": 12.4,
       "enforce": false
     }
   }

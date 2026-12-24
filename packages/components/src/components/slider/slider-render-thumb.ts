@@ -5,7 +5,7 @@ import type { SliderHost } from './slider-host.js';
 
 import type { CoreRenderContext } from './slider-render-context.js';
 import type { DataAndAriaContext } from './slider-render-data.js';
-import { handleThumbFocus, handleThumbBlur } from './slider-popover.js';
+import { handleThumbFocus, handleThumbBlur } from './slider-thumb-focus.js';
 import { handleThumbKeyUp } from './slider-keyboard-release.js';
 import { handleThumbKeyDown } from './slider-keyboard.js';
 import { getTestId } from './slider-reliability-ops.js';

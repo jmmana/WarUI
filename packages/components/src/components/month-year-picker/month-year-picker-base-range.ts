@@ -5,11 +5,11 @@ import type {
   WarMonthYearPickerRangePoint,
   WarMonthYearPickerRangeEndpoint,
 } from './month-year-picker-range.js';
-import { setRange, applyOpenRange, focusEndpoint, applyPreset, _setHoverPoint, _computePreviewRange } from './month-year-picker-range-commit.js';
-import { _handleRangeCellPick } from './month-year-picker-range-draft.js';
+import { setRange, applyOpenRange, focusEndpoint, applyPreset } from './month-year-picker-range-commit.js';
 import type * as RangeKeys from './month-year-picker-range-keyboard-input.js';
-import { _handleRangePointerDown } from './month-year-picker-range-pointer.js';
-import { _handleRangePointerEnter, _handleRangePointerUp } from './month-year-picker-range-pointer.js';
+import type * as RangeDraft from './month-year-picker-range-draft.js';
+import type * as RangeDrag from './month-year-picker-range-drag.js';
+import type * as RangeHover from './month-year-picker-range-hover.js';
 import { MonthYearPickerMultiBase } from './month-year-picker-base-multi.js';
 
 /** Holds the range selection, preview, panel navigation and pointer handling of the month-year picker. */
@@ -66,18 +66,18 @@ export abstract class MonthYearPickerRangeBase extends MonthYearPickerMultiBase 
   }
 
   protected _setHoverPoint(pt: WarMonthYearPickerRangePoint | null): void {
-    _setHoverPoint(getMonthYearPickerHost(this), pt);
+    this.feature<typeof RangeHover>('range')?._setHoverPoint(getMonthYearPickerHost(this), pt);
   }
 
   protected _computePreviewRange(
     anchor: WarMonthYearPickerRangePoint,
     cursor: WarMonthYearPickerRangePoint,
   ): WarMonthYearPickerRangeValue | null {
-    return _computePreviewRange(getMonthYearPickerHost(this), anchor, cursor);
+    return this.feature<typeof RangeHover>('range')?._computePreviewRange(getMonthYearPickerHost(this), anchor, cursor) ?? null;
   }
 
   protected _handleRangeCellPick(rawPt: WarMonthYearPickerRangePoint): void {
-    _handleRangeCellPick(getMonthYearPickerHost(this), rawPt);
+    this.feature<typeof RangeDraft>('range')?._handleRangeCellPick(getMonthYearPickerHost(this), rawPt);
   }
 
   protected _handlePanelNav(panelIndex: number, delta: number): void {
@@ -97,16 +97,16 @@ export abstract class MonthYearPickerRangeBase extends MonthYearPickerMultiBase 
   }
 
   protected _handleRangePointerDown(pt: WarMonthYearPickerRangePoint): void {
-    _handleRangePointerDown(getMonthYearPickerHost(this), pt);
+    this.feature<typeof RangeDrag>('range')?._handleRangePointerDown(getMonthYearPickerHost(this), pt);
   }
 
   protected _handleRangePointerEnter(pt: WarMonthYearPickerRangePoint): void {
-    _handleRangePointerEnter(getMonthYearPickerHost(this), pt);
+    this.feature<typeof RangeDrag>('range')?._handleRangePointerEnter(getMonthYearPickerHost(this), pt);
   }
 
   protected _handleRangePointerUp(
     pt: WarMonthYearPickerRangePoint | null,
   ): void {
-    _handleRangePointerUp(getMonthYearPickerHost(this), pt);
+    this.feature<typeof RangeDrag>('range')?._handleRangePointerUp(getMonthYearPickerHost(this), pt);
   }
 }

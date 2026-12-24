@@ -3,7 +3,7 @@ import type { PropertyValues } from 'lit';
 import { getCopyButtonHost } from './copy-button-host.js';
 import type { WarCopySupportStatus } from './copy-security.js';
 import { emitSafeEvent } from './copy-shortcut-clear.js';
-import { handleConfirmCancel, handleConfirmAccept, handleConfirmKey } from './copy-confirm-dialog.js';
+import type * as Confirm from './features/confirm.js';
 import { getEffectiveLocale, getResolvedDirection, getIsolate, setIsolate, getFormattedDate, getFormattedValue, getSortItems, getCollator, getT } from './copy-locale-formatting.js';
 import type { MessageValues } from '@warlockcode/warui-core';
 import type { WarCopyButton } from './war-copy-button.js';
@@ -47,13 +47,13 @@ export class CopyPersistenceBase extends CopyDiagnosticsBase {
   }
 
   protected readonly cancelConfirm = (): void =>
-    handleConfirmCancel(getCopyButtonHost(this));
+    getCopyButtonHost(this).feature<typeof Confirm>('confirm')?.handleConfirmCancel(getCopyButtonHost(this));
 
   protected readonly acceptConfirm = (): void =>
-    handleConfirmAccept(getCopyButtonHost(this));
+    getCopyButtonHost(this).feature<typeof Confirm>('confirm')?.handleConfirmAccept(getCopyButtonHost(this));
 
   protected readonly handleConfirmKey = (event: KeyboardEvent): void =>
-    handleConfirmKey(getCopyButtonHost(this), event);
+    getCopyButtonHost(this).feature<typeof Confirm>('confirm')?.handleConfirmKey(getCopyButtonHost(this), event);
 
   /** Effective BCP 47 locale: `locale` when valid, else `lang` / page locale. */
   get effectiveLocale(): string {

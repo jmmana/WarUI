@@ -1,6 +1,6 @@
 import { createNumericTheme, exportNumericTokens, scaleRatio } from './numeric-theme.js';
 import type { NumericTextBoxHost } from './numeric-host.js';
-import type { WarNumericTextBox } from './war-numeric-text-box.js';
+import type * as Assist from './features/assist.js';
 
 /** Executes describeChanges for WarNumericTextBox. */
 export function formatChanges(host: NumericTextBoxHost, limit = 3): string {
@@ -29,23 +29,9 @@ export function formatDescription(host: NumericTextBoxHost): string {
   return [label ? `${label}: ${value}` : value, ...bounds].join(', ');
 }
 
-/** Executes linkMessage for WarNumericTextBox. */
+/** The message for a broken link; a field is only linked once the feature has run. */
 export function getLinkMessage(host: NumericTextBoxHost): string {
-  const other = host.linked as WarNumericTextBox | null;
-  const mine = host.value;
-  if (!host.dependsOn || !other || mine === null || other.value === null)
-    return '';
-  const theirs = other.value;
-  const ok = {
-    gt: mine > theirs,
-    gte: mine >= theirs,
-    lt: mine < theirs,
-    lte: mine <= theirs,
-    eq: mine === theirs,
-  }[host.dependsOn];
-  return ok
-    ? ''
-    : host.getText('link', { relation: host.dependsOn, name: other.label || host.link });
+  return host.feature<typeof Assist>('assist')?.getLinkMessage(host) ?? '';
 }
 
 /** Computes errors for WarNumericTextBox. */

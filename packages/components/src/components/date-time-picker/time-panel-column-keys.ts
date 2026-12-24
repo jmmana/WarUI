@@ -1,6 +1,43 @@
 import { moveActive, edgeActive, typeaheadMatch } from './time-panel.js';
 import { TimePanelState } from './time-panel-state.js';
 
+/** The option of a column of words (AM and PM) a letter names; `a` and `p` are the first and second. */
+function getLetterMatch(
+  labels: readonly string[],
+  key: string,
+  enabled: readonly boolean[],
+): number | undefined {
+  if (labels.length !== 2 || labels.some((label) => /^\d/.test(label)))
+    return undefined;
+  const letter = key.toLowerCase();
+  let index = labels.findIndex((label) =>
+    label.toLowerCase().startsWith(letter),
+  );
+  if (index < 0) index = ['a', 'p'].indexOf(letter);
+  return index >= 0 && enabled[index] ? index : undefined;
+}
+
+const MOVES = ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'];
+
+/** Where an arrow, page, Home or End key goes in one column. */
+function getMoveTarget(
+  key: string,
+  enabled: boolean[],
+  from: number,
+  o: { wrapNavigation: boolean; pageSize: number },
+): number | undefined {
+  if (key === 'Home' || key === 'End')
+    return edgeActive(enabled, key === 'End');
+  const paged = key.startsWith('Page');
+  const step = paged ? o.pageSize : 1;
+  const direction = key.endsWith('Down') ? 1 : -1;
+  return moveActive(
+    enabled,
+    from,
+    direction * step,
+    !paged && o.wrapNavigation,
+  );
+}
 
 /** Keyboard handling of the time panel columns. */
 export class TimePanelColumnKeys extends TimePanelState {
@@ -17,31 +54,20 @@ export class TimePanelColumnKeys extends TimePanelState {
     if (from < 0) return;
     const enabled = options.map((o) => !o.disabled);
     const o = this.host.options();
-    const key = event.key;
+    const key = this.host.getLatinText?.(event.key) ?? event.key;
     let to: number | undefined;
-    if (key === 'ArrowDown')
-      to = moveActive(enabled, from, 1, o.wrapNavigation);
-    else if (key === 'ArrowUp')
-      to = moveActive(enabled, from, -1, o.wrapNavigation);
-    else if (key === 'PageDown')
-      to = moveActive(enabled, from, o.pageSize, false);
-    else if (key === 'PageUp')
-      to = moveActive(enabled, from, -o.pageSize, false);
-    else if (key === 'Home') to = edgeActive(enabled, false);
-    else if (key === 'End') to = edgeActive(enabled, true);
+    const labels = options.map((b) => {
+      const text = b.textContent.trim();
+      return this.host.getLatinText?.(text) ?? text;
+    });
+    if (MOVES.includes(key)) to = getMoveTarget(key, enabled, from, o);
     else if (key === 'ArrowLeft' || key === 'ArrowRight') {
       this.focusSiblingColumn(event, column, key);
       return;
-    } else if (/^\d$/.test(key) && !event.ctrlKey && !event.metaKey) {
-      const text = this.typed.push(key, event.timeStamp || Date.now());
-      to = typeaheadMatch(
-        text,
-        options.map((b) => b.textContent.trim()),
-        enabled,
-      );
-      event.preventDefault();
-      if (to === undefined) return;
-    } else return;
+    } else if (event.ctrlKey || event.metaKey) return;
+    else if (/^\d$/.test(key)) to = this.getDigitTarget(event, labels, enabled);
+    else if (/^\p{L}$/u.test(key)) to = getLetterMatch(labels, key, enabled);
+    else return;
     event.preventDefault();
     if (to === undefined || to === from) return;
     const next = options[to];
@@ -53,6 +79,21 @@ export class TimePanelColumnKeys extends TimePanelState {
     });
   };
 
+  /** The choice the digits typed so far name; says when that one is disabled. */
+  private getDigitTarget(
+    event: KeyboardEvent,
+    labels: readonly string[],
+    enabled: readonly boolean[],
+  ): number | undefined {
+    const key = this.host.getLatinText?.(event.key) ?? event.key;
+    const text = this.typed.push(key, event.timeStamp || Date.now());
+    const to = typeaheadMatch(text, labels, enabled);
+    event.preventDefault();
+    const all = labels.map(() => true);
+    if (to === undefined && typeaheadMatch(text, labels, all) !== undefined)
+      this.host.handleBlockedMatch?.();
+    return to;
+  }
 
   /** Moves focus to the selected option of the neighbouring column. */
   protected focusSiblingColumn(

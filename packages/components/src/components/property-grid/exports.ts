@@ -1,0 +1,83 @@
+export {
+  WarPropertyGrid,
+  type ChangeDecision,
+  type WarPropertyChangeDecision,
+  type WarPropertyProposedChange,
+  type ChangeRecord,
+  type WarPropertyDiagnostic,
+  type WarPropertyDiagnosticsOptions,
+  type WarPropertyCollectionOptions,
+  type WarPropertyComputed,
+  type WarPropertyConflict,
+  type WarPropertyKey,
+  type WarPropertyStore,
+  type ProposedChange,
+  type WarPropertyArrayChange,
+  type WarPropertyArrayOptions,
+  type WarPropertyConverter,
+  type WarPropertyHistoryOptions,
+  type WarPropertyHistoryState,
+  type WarPropertyParseError,
+  type WarPropertyPatchOperation,
+  type WarPropertyBindingMode,
+  type WarPropertyDiscovery,
+  type WarPropertySetOptions,
+  type WarPropertyChangeDetail,
+  type WarPropertyChangeSource,
+  type WarPropertyCategoryOrder,
+  type WarPropertyConstraints,
+  type WarPropertyDescriptorDiagnostic,
+  type WarPropertyDescriptorSource,
+  type WarPropertyMergeStrategy,
+  type WarPropertySchemaOptions,
+  type WarPropertyInferenceRules,
+  type WarPropertyResolvedDescriptor,
+  type WarPropertyDescriptor,
+  type WarPropertyDescriptorEntry,
+  type WarPropertySortMode,
+  type WarPropertyDescriptors,
+  type WarPropertyEditor,
+  type WarPropertyEditorContext,
+  type WarPropertyError,
+  type WarPropertyGridView,
+  type WarPropertyOption,
+  type WarPropertyPath,
+  type WarPropertyType,
+} from './war-property-grid.js';
+export {
+  getDecoratedDescriptors,
+  WarCategory,
+  WarConstraints,
+  WarHidden,
+  WarProperty,
+  type WarPropertyDecorator,
+} from './decorators.js';
+export {
+  validateDescriptors,
+  type WarPropertyValidateOptions,
+} from './validate-descriptors.js';
+export {
+  getSchemaDescriptors,
+  type WarPropertySchemaResult,
+} from './schema-descriptors.js';
+export {
+  exportDescriptors,
+  type WarPropertyDescriptorFile,
+  type WarPropertyExport,
+  type WarPropertyExportOptions,
+} from './export-descriptors.js';
+export { exportAsJsonSchema } from './export-json-schema.js';
+export { importDescriptors } from './import-descriptors.js';
+export {
+  getDescriptorProvenance,
+  showProvenanceInspector,
+  type WarPropertyInspectorOptions,
+  type WarPropertyProvenance,
+  type WarPropertyProvenanceValue,
+} from './provenance.js';
+export { invalidateOptions } from './async-options.js';
+export type {
+  WarPropertySortCategory,
+  WarPropertySortItem,
+  WarPropertySorting,
+} from './sort-types.js';

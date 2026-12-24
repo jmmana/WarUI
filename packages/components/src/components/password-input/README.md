@@ -9,7 +9,6 @@ These functions stay in the core on purpose. Each one is tagged `@exception defa
 - `text` (password-input-base-locking.ts): runs on every default mount (proved by core-honest).
 - `measure` (password-input-base-rules.ts): runs on every default mount (proved by core-honest).
 - `committed` (password-input-base-actions.ts): runs on every default mount (proved by core-honest).
-- `startTimers` (password-input-base-check.ts): runs on every default mount (proved by core-honest).
 - `runCheck` (password-input-base-check.ts): runs on every default mount (proved by core-honest).
 - `type` (password-input-base-form.ts): runs on every default mount (proved by core-honest).
 - `syncForm` (password-input-base-form.ts): runs on every default mount (proved by core-honest).

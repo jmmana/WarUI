@@ -1,3 +1,5 @@
+import { getEntryText } from './autocomplete-tags-values.js';
+import { applyResetQuery } from './autocomplete-multi-overflow.js';
 import { html,nothing } from 'lit';
 import { autoCompleteEntryKey } from './autocomplete-entry.js';
 import type { AutocompleteHost } from './autocomplete-host.js';
@@ -5,7 +7,7 @@ import type { AutocompleteHost } from './autocomplete-host.js';
 /** Executes renderCreateRow for WarAutocomplete. */
 export function renderCreateRow(host: AutocompleteHost): unknown {
   if (!host.creatable) return nothing;
-  const text = host.getEntryText(host.model.inputValue);
+  const text = getEntryText(host, host.model.inputValue);
   if (!text || !host.typed) return nothing;
   const key = (t: string) => autoCompleteEntryKey(t, host.duplicateCompare);
   if (host.optionModel.options.some((o) => key(o.label) === key(text)))
@@ -24,7 +26,7 @@ export function renderCreateRow(host: AutocompleteHost): unknown {
 /** Executes applyCommitCreate for WarAutocomplete. */
 export function applyCommitCreate(host: AutocompleteHost, text: string): void {
   if (host.multiple) {
-    if (host.applyAddTag(text)) host.applyResetQuery();
+    if (host.applyAddTag(text)) applyResetQuery(host);
   } else {
     host.model.select(text);
     host.createdValues.add(text);

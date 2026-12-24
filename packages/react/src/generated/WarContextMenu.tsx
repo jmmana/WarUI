@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/context-menu/war-context-menu';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import type {
   WarContextMenuItem,
   WarDropdownIndicator,
@@ -874,6 +875,7 @@ export const WarContextMenu = forwardRef<HTMLElement, WarContextMenuProps>(
     ref,
   ) {
     const element = useRef<NativeElement>(null);
+    const ownWrites = useRef(createOwnWrites());
     useImperativeHandle(ref, () => element.current as NativeElement, []);
 
     useLayoutEffect(() => {
@@ -1024,6 +1026,7 @@ export const WarContextMenu = forwardRef<HTMLElement, WarContextMenuProps>(
       syncProp(node, 'steps', steps);
       syncProp(node, 'stepIndex', stepIndex);
       syncProp(node, 'picker', picker);
+      ownWrites.current.apply(node, 'value', value);
       syncProp(node, 'value', value);
       syncProp(node, 'validationMessages', validationMessages);
       syncProp(node, 'name', name);
@@ -1070,8 +1073,12 @@ export const WarContextMenu = forwardRef<HTMLElement, WarContextMenuProps>(
       };
       node.addEventListener('war-select', handleonSelect);
       const handleonChange = (event: Event) => {
+        if (ownWrites.current.isEcho(event)) return;
         onChange?.(event as CustomEvent<{ value: string }>);
-        if (value !== undefined) node.value = value;
+        if (value !== undefined) {
+          ownWrites.current.restore(node, 'value', value);
+          node.value = value;
+        }
       };
       node.addEventListener('war-change', handleonChange);
       const handleonBeforeChange = (event: Event) => {

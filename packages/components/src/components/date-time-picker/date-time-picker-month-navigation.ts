@@ -1,18 +1,18 @@
 import { handlePanelCall } from './date-time-picker-panel-loader.js';
-import { monthNames } from '@warlockcode/warui-core/datetime/format';
+
 import { addUnits, periodBounds, startOfDay } from '@warlockcode/warui-core/datetime/period';
-import { partsToWall, wallParts } from '@warlockcode/warui-core/datetime/zone';
+import { wallParts } from '@warlockcode/warui-core/datetime/zone';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { DAY_MS, dayProblem, dayWall, isoDay } from './day-rules.js';
-import { typeToJumpTarget } from './keymap.js';
+
 import { formatTodayWall } from './date-time-picker-formatting.js';
 import { handleRules } from './date-time-picker-constraints.js';
 import { getMultiplePeriods, getPeriodOptions, handleChangeView, handlePeriodKey } from './date-time-picker-periods.js';
 import { handlePickDates } from './date-time-picker-day-selection.js';
 import { getMultiple } from './date-time-picker-multi-select.js';
-import { getFormatLocale } from './date-time-picker-locale.js';
+
 import { handleClampWall, handleShiftCursor } from './date-time-picker-time-limits.js';
-import { getPanelCount, handleMonthStep, handleMovePanels, handleMonthBlocked } from './date-time-picker-month-panels.js';
+import { getPanelCount, handleMonthStep, handleMovePanels } from './date-time-picker-month-panels.js';
 
 /** Executes yearPage for WarDateTimePicker. */
 export function handleYearPage(host: DateTimePickerHost, year: number): { start: number; count: number; padded: boolean; first: number; last: number; } {
@@ -31,17 +31,6 @@ export function handleYearPage(host: DateTimePickerHost, year: number): { start:
   };
 }
 
-/** Executes jumpToMonth for WarDateTimePicker. */
-export function handleJumpToMonth(host: DateTimePickerHost, year: number, month: number): void {
-  for (let off = 0; off < 12; off++)
-    for (const m of [month - off, month + off])
-      if (m >= 1 && m <= 12 && !handleMonthBlocked(host, year, m)) {
-        host.leftMonth = undefined;
-        host.goToMonth(year, m);
-        return;
-      }
-}
-
 /** Executes chooseToday for WarDateTimePicker. */
 export function handleChooseToday(host: DateTimePickerHost): void {
   const today = formatTodayWall(host);
@@ -53,28 +42,6 @@ export function handleChooseToday(host: DateTimePickerHost): void {
   else if (getMultiple(host)) handlePickDates(host, [isoDay(today)], 'keyboard', false);
   else if (host.selection === 'range') host.handlePickRangeDay(today);
   else host.pickCell('day', today);
-}
-
-/** Executes jumpTo for WarDateTimePicker. */
-export function handleJumpTo(host: DateTimePickerHost, character: string): void {
-  clearTimeout(host.jumpTimer);
-  host.jumpTimer = setTimeout(() => (host.jumpBuffer = ''), 900);
-  host.jumpBuffer += character;
-  const target = typeToJumpTarget(
-    host.jumpBuffer,
-    monthNames(getFormatLocale(host), 'long'),
-  );
-  if (!target) return;
-  const p = wallParts(host.cursor);
-  const wall = partsToWall({
-    year: 'year' in target ? target.year : p.year,
-    month: 'month' in target ? target.month : p.month,
-    day: 1,
-  });
-  if (wall === undefined) return;
-  if ('year' in target) host.jumpBuffer = '';
-  host.cursor = handleClampWall(host, wall);
-  host.pendingFocus = true;
 }
 
 /** Executes loadMonth for WarDateTimePicker. */

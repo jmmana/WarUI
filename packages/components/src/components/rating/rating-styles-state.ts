@@ -34,6 +34,7 @@ export const ratingStylesState = css`
       .item {
         position: relative;
         flex: 0 1 var(--war-rating-size);
+        inline-size: var(--war-rating-size);
         min-inline-size: 0;
         max-inline-size: var(--war-rating-size);
         aspect-ratio: 1;

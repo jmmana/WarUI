@@ -3,8 +3,10 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   Component,
   ElementRef,
+  booleanAttribute,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
@@ -19,7 +21,15 @@ import type {
   WarCurrencyInputNegative,
   WarCurrencyInputOutOfRange,
 } from '@warlockcode/warui';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import {
+  createWarFormValidity,
+  isSameFormValue,
+} from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   customCurrencies?: WarCurrencyInputDefinitions | undefined;
@@ -211,6 +221,11 @@ type NativeElement = HTMLElement & {
       useExisting: forwardRef(() => WarCurrencyInput),
       multi: true,
     },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarCurrencyInput).formValidity,
+      multi: true,
+    },
   ],
   template: `
     <war-currency-input
@@ -364,7 +379,9 @@ export class WarCurrencyInput implements ControlValueAccessor {
   readonly inputMode = input<string>();
   readonly enterKeyHint = input<string>();
   readonly placeholder = input<string>();
-  readonly required = input<boolean>();
+  readonly required = input<boolean | undefined, unknown>(undefined, {
+    transform: booleanAttribute,
+  });
   readonly validators = input<
     ((value: number | null) => string | null)[] | undefined
   >();
@@ -597,6 +614,7 @@ export class WarCurrencyInput implements ControlValueAccessor {
       syncProp(control, 'roundingMode', this.roundingMode());
       syncProp(control, 'model', this.model());
       syncProp(control, 'valueAsNumber', this.valueAsNumber());
+      this.formValidity.refresh();
     });
   }
 
@@ -604,9 +622,13 @@ export class WarCurrencyInput implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   private onChange: (value: number | null) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: number | null): void {
     this.formValue.set(value);
+    this.formValidity.refresh();
   }
 
   registerOnChange(callback: (value: number | null) => void): void {
@@ -635,7 +657,13 @@ export class WarCurrencyInput implements ControlValueAccessor {
   protected handleonChange(event: Event): void {
     const customEvent = event as CustomEvent<unknown>;
     const value = this.control()?.nativeElement.value;
-    if (value !== undefined) this.onChange(value);
+    // Kept too, so a later input change does not write an older value back.
+    // The form's own write also raises this event: it is not a change to report.
+    if (value !== undefined && !isSameFormValue(value, this.formValue())) {
+      this.formValue.set(value);
+      this.onChange(value);
+    }
+    this.formValidity.refresh();
     this.change.emit(customEvent);
   }
 }

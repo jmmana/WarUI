@@ -1,12 +1,13 @@
+import { emitBuzz } from './autocomplete-sheet-form.js';
 import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { autoCompleteRunQuery,autoCompleteRunSelection } from './autocomplete-extend.js';
 import type { AutocompleteHost } from './autocomplete-host.js';
-import { handleBrowserAutofill, applyScheduleResultsFilter, computeSplitTokenSeparators } from './autocomplete-input-text.js';
+import { handleBrowserAutofill, applyScheduleResultsFilter } from './autocomplete-input-text.js';
 import { autoCompleteSafeLocale,autoCompleteStrings } from './autocomplete-i18n.js';
 import type { AutoCompleteKeyAction } from './autocomplete-keys.js';
 import { autoCompleteDefaultKeys } from './autocomplete-keys.js';
 import { getAllQuery, getAllSelection } from './autocomplete-machine-plugins.js';
-import { autoCompleteFeature } from './autocomplete-features.js';
+import { autoCompleteFeature, getOptionalAutoCompleteFeature } from './autocomplete-features.js';
 import { updateCompletion } from './autocomplete-tokens-recent.js';
 import { applyEditCompletion } from './autocomplete-values-validation.js';
 
@@ -27,7 +28,9 @@ export function applyLocaleStrings(host: AutocompleteHost): void {
 export function handleInput(host: AutocompleteHost, event: Event): void {
   let text = (event.target as HTMLInputElement).value;
   if (handleBrowserAutofill(host, event, text)) return;
-  text = computeSplitTokenSeparators(host, event, text);
+  if (host.multiple && host.freeText)
+    text =
+      getOptionalAutoCompleteFeature('tags')?.computeSplitTokenSeparators(host, event, text) ?? text;
   host.typed = true;
   host.lastInputType = (event as InputEvent).inputType ?? '';
   host.model.input(text);
@@ -49,7 +52,7 @@ export function handleInput(host: AutocompleteHost, event: Event): void {
 /** Executes applyChoose for WarAutocomplete. */
 export function applyChoose(host: AutocompleteHost, option: OptionItem<unknown>): void {
   if (option.disabled) return;
-  host.emitBuzz('selection');
+  emitBuzz(host, 'selection');
   const node = host.acTreeByItem.get(option.item);
   if (node && !host.isAcTreeSelectable(node)) {
     if (node.hasChildren) host.toggleTreeNode(node.key);

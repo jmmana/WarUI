@@ -130,7 +130,7 @@ export function renderList(host: RadioGroupHost): unknown {
         class="heading"
         part="heading"
         id=${`group-${at}`}
-        aria-expanded=${closed ? 'false' : 'true'}
+        aria-expanded=${String(!closed)}
         @click=${() => {
           const next = new Set(host.collapsed);
           if (!next.delete(name)) next.add(name);

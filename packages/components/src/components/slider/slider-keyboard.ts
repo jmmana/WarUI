@@ -1,4 +1,4 @@
-import { syncToLinked } from './slider-feedback.js';
+import { syncToLinked, handleStartHold, handleCancelHold } from './slider-optional-calls.js';
 import { syncHostAttrs } from './slider-theming.js';
 import { syncFormValue } from './slider-form-state.js';
 import { emitSliderEvent } from './slider-events.js';
@@ -11,7 +11,6 @@ import type { WarSliderKeyAction } from './slider-model.js';
 import type { WarSliderKeymapActionDetail } from './slider-feature-event-types.js';
 import type { SliderHost } from './slider-host.js';
 import { closeTooltip, isTooltipVisibleState } from './slider-modes.js';
-import { handleStartHold, handleCancelHold } from './slider-hold.js';
 import { emitValueChangeAnnouncement } from './slider-announce.js';
 import { applyStreamRaw } from './slider-streaming.js';
 import { emitOrScheduleChange } from './slider-commit.js';

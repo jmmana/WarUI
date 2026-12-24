@@ -40,39 +40,8 @@ public partial class WarKanban : IAsyncDisposable
     [Parameter] public bool? FooterSticky { get; set; }
     [Parameter] public bool? AnnounceFooter { get; set; }
     [Parameter] public JsonElement? CardTemplate { get; set; }
-    [Parameter] public JsonElement? Reorderable { get; set; }
-    [Parameter] public JsonElement? Editable { get; set; }
-    [Parameter] public JsonElement? SelectionMode { get; set; }
-    [Parameter] public JsonElement? SelectedIds { get; set; }
-    [Parameter] public JsonElement? Collapsible { get; set; }
-    [Parameter] public JsonElement? CollapsedColumnIds { get; set; }
-    [Parameter] public JsonElement? WipMode { get; set; }
-    [Parameter] public string? SwimlaneField { get; set; }
-    [Parameter] public JsonElement? Swimlanes { get; set; }
-    [Parameter] public JsonElement? Searchable { get; set; }
-    [Parameter] public string? SearchText { get; set; }
-    [Parameter] public JsonElement? Filter { get; set; }
-    [Parameter] public JsonElement? ReadOnly { get; set; }
-    [Parameter] public JsonElement? Loading { get; set; }
-    [Parameter] public string? ErrorText { get; set; }
-    [Parameter] public string? EmptyText { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBoardReady { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLayoutChange { get; set; }
-    [Parameter] public EventCallback<JsonElement> OnCardMove { get; set; }
-    [Parameter] public EventCallback<JsonElement> OnCardAdd { get; set; }
-    [Parameter] public EventCallback<JsonElement> OnCardEdit { get; set; }
-    [Parameter] public EventCallback<JsonElement> OnCardDelete { get; set; }
-    [Parameter] public EventCallback<JsonElement> OnCardOpen { get; set; }
-    [Parameter] public EventCallback<JsonElement> OnColumnAdd { get; set; }
-    [Parameter] public EventCallback<JsonElement> OnColumnEdit { get; set; }
-    [Parameter] public EventCallback<JsonElement> OnColumnDelete { get; set; }
-    [Parameter] public EventCallback<JsonElement> OnColumnMove { get; set; }
-    [Parameter] public EventCallback<JsonElement> OnColumnToggle { get; set; }
-    [Parameter] public EventCallback<JsonElement> OnHistoryChange { get; set; }
-    [Parameter] public EventCallback<JsonElement> OnSelectionChange { get; set; }
-    [Parameter] public EventCallback<JsonElement> OnSearchChange { get; set; }
-    [Parameter] public EventCallback<JsonElement> OnChangeRejected { get; set; }
-    [Parameter] public EventCallback<JsonElement> OnRetry { get; set; }
 
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -87,10 +56,6 @@ public partial class WarKanban : IAsyncDisposable
         ["header-sticky"] = HeaderSticky,
         ["footer-sticky"] = FooterSticky,
         ["announce-footer"] = AnnounceFooter,
-        ["swimlane-field"] = SwimlaneField,
-        ["search-text"] = SearchText,
-        ["error-text"] = ErrorText,
-        ["empty-text"] = EmptyText,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -103,21 +68,6 @@ public partial class WarKanban : IAsyncDisposable
             {
                 ["war-board-ready"] = nameof(ReceiveOnBoardReady),
                 ["war-layout-change"] = nameof(ReceiveOnLayoutChange),
-                ["war-card-move"] = nameof(ReceiveOnCardMove),
-                ["war-card-add"] = nameof(ReceiveOnCardAdd),
-                ["war-card-edit"] = nameof(ReceiveOnCardEdit),
-                ["war-card-delete"] = nameof(ReceiveOnCardDelete),
-                ["war-card-open"] = nameof(ReceiveOnCardOpen),
-                ["war-column-add"] = nameof(ReceiveOnColumnAdd),
-                ["war-column-edit"] = nameof(ReceiveOnColumnEdit),
-                ["war-column-delete"] = nameof(ReceiveOnColumnDelete),
-                ["war-column-move"] = nameof(ReceiveOnColumnMove),
-                ["war-column-toggle"] = nameof(ReceiveOnColumnToggle),
-                ["war-history-change"] = nameof(ReceiveOnHistoryChange),
-                ["war-selection-change"] = nameof(ReceiveOnSelectionChange),
-                ["war-search-change"] = nameof(ReceiveOnSearchChange),
-                ["war-change-rejected"] = nameof(ReceiveOnChangeRejected),
-                ["war-retry"] = nameof(ReceiveOnRetry),
             });
         }
 
@@ -147,22 +97,6 @@ public partial class WarKanban : IAsyncDisposable
             ["footerSticky"] = FooterSticky,
             ["announceFooter"] = AnnounceFooter,
             ["cardTemplate"] = CardTemplate,
-            ["reorderable"] = Reorderable,
-            ["editable"] = Editable,
-            ["selectionMode"] = SelectionMode,
-            ["selectedIds"] = SelectedIds,
-            ["collapsible"] = Collapsible,
-            ["collapsedColumnIds"] = CollapsedColumnIds,
-            ["wipMode"] = WipMode,
-            ["swimlaneField"] = SwimlaneField,
-            ["swimlanes"] = Swimlanes,
-            ["searchable"] = Searchable,
-            ["searchText"] = SearchText,
-            ["filter"] = Filter,
-            ["readOnly"] = ReadOnly,
-            ["loading"] = Loading,
-            ["errorText"] = ErrorText,
-            ["emptyText"] = EmptyText,
         });
     }
 
@@ -176,96 +110,6 @@ public partial class WarKanban : IAsyncDisposable
     public async Task ReceiveOnLayoutChange(JsonElement detail)
     {
         await OnLayoutChange.InvokeAsync(detail);
-    }
-
-    [JSInvokable]
-    public async Task ReceiveOnCardMove(JsonElement detail)
-    {
-        await OnCardMove.InvokeAsync(detail);
-    }
-
-    [JSInvokable]
-    public async Task ReceiveOnCardAdd(JsonElement detail)
-    {
-        await OnCardAdd.InvokeAsync(detail);
-    }
-
-    [JSInvokable]
-    public async Task ReceiveOnCardEdit(JsonElement detail)
-    {
-        await OnCardEdit.InvokeAsync(detail);
-    }
-
-    [JSInvokable]
-    public async Task ReceiveOnCardDelete(JsonElement detail)
-    {
-        await OnCardDelete.InvokeAsync(detail);
-    }
-
-    [JSInvokable]
-    public async Task ReceiveOnCardOpen(JsonElement detail)
-    {
-        await OnCardOpen.InvokeAsync(detail);
-    }
-
-    [JSInvokable]
-    public async Task ReceiveOnColumnAdd(JsonElement detail)
-    {
-        await OnColumnAdd.InvokeAsync(detail);
-    }
-
-    [JSInvokable]
-    public async Task ReceiveOnColumnEdit(JsonElement detail)
-    {
-        await OnColumnEdit.InvokeAsync(detail);
-    }
-
-    [JSInvokable]
-    public async Task ReceiveOnColumnDelete(JsonElement detail)
-    {
-        await OnColumnDelete.InvokeAsync(detail);
-    }
-
-    [JSInvokable]
-    public async Task ReceiveOnColumnMove(JsonElement detail)
-    {
-        await OnColumnMove.InvokeAsync(detail);
-    }
-
-    [JSInvokable]
-    public async Task ReceiveOnColumnToggle(JsonElement detail)
-    {
-        await OnColumnToggle.InvokeAsync(detail);
-    }
-
-    [JSInvokable]
-    public async Task ReceiveOnHistoryChange(JsonElement detail)
-    {
-        await OnHistoryChange.InvokeAsync(detail);
-    }
-
-    [JSInvokable]
-    public async Task ReceiveOnSelectionChange(JsonElement detail)
-    {
-        await OnSelectionChange.InvokeAsync(detail);
-    }
-
-    [JSInvokable]
-    public async Task ReceiveOnSearchChange(JsonElement detail)
-    {
-        await OnSearchChange.InvokeAsync(detail);
-    }
-
-    [JSInvokable]
-    public async Task ReceiveOnChangeRejected(JsonElement detail)
-    {
-        await OnChangeRejected.InvokeAsync(detail);
-    }
-
-    [JSInvokable]
-    public async Task ReceiveOnRetry(JsonElement detail)
-    {
-        await OnRetry.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

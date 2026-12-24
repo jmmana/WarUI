@@ -1,5 +1,6 @@
 import { type OptionItem } from '@warlockcode/warui-core/listbox/options';
-import { DebugLog, composeMiddleware, type MiddlewareContext, type MiddlewareOperation, type PluginContext, type StateChangeAction, type WarComboBoxMiddleware, type WarComboBoxPlugin, type WarComboBoxState } from './combo-extend.js';
+import { DebugLog, getMiddlewareChain } from './combo-middleware.js';
+import { type MiddlewareContext, type MiddlewareOperation, type PluginContext, type StateChangeAction, type WarComboBoxMiddleware, type WarComboBoxPlugin, type WarComboBoxState } from './combo-extend.js';
 import { ALL, CREATE, MORE } from './combo-box-actions.js';
 import { getFieldValue } from './combo-box-values.js';
 import { ComboBoxMessageMethods } from './combo-box-base-message-methods.js';
@@ -87,7 +88,7 @@ export abstract class ComboBoxPluginMethods extends ComboBoxMessageMethods {
       last(ctx);
       return ctx;
     }
-    composeMiddleware(list)(ctx, () => last(ctx));
+    getMiddlewareChain(list)(ctx, () => last(ctx));
     if (this.devtools) {
       const entry = this.debug.record('middleware', operation, {
         layers: list.map((l) => l.name || 'anonymous'),

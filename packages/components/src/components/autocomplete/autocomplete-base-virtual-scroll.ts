@@ -1,3 +1,4 @@
+import { getFlatGroupRows } from './autocomplete-keyboard-virtual.js';
 import type { VirtualAxis } from '@warlockcode/warui-core/virtualizer/axis';
 import { AutocompleteBaseValuesValidation } from './autocomplete-base-values-validation.js';
 import { autoCompleteFeature } from './autocomplete-features.js';
@@ -37,7 +38,7 @@ export class AutocompleteBaseVirtualScroll extends AutocompleteBaseValuesValidat
       const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
       const target = host.tracker.active;
       if (!list || !target) return;
-      const rows = host.getFlatGroupRows();
+      const rows = getFlatGroupRows(host);
       const row = rows.indexOf(target);
       const height = Math.max(1, Math.floor(host.itemHeight) || 32);
       const axis = new (autoCompleteFeature('virtual').VirtualAxis)({

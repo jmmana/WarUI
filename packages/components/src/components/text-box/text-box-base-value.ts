@@ -5,7 +5,7 @@ import type * as Suggestions from './features/suggestions.js';
 import { syncStates, applyTheme, applyAssist, applyPartClasses, shownText, maskHint, inputElement } from './text-box-appearance.js';
 import { getTextBoxHost } from './text-box-host.js';
 import { warn } from './text-box-warnings.js';
-import { normaliseLineEndings } from './text-box-logic.js';
+import { formatLineEndings } from '../../functions/data/format-line-endings.js';
 import { form, validity, messagesBySeverity, errors, pending, validationState, customMessage, checkValidity, reportValidity } from './text-box-validity.js';
 import { type WarTextBoxValidity, type WarTextBoxProblem } from './text-box-types.js';
 import { type WarTextBoxMessage } from './text-box-validation.js';
@@ -38,6 +38,7 @@ export class TextBoxValueBase extends TextBoxStateBase {
     this.feature<typeof Timing>('timing')?.cancel(this as unknown as WarTextBox);
     this.feature<typeof Validation>('validation')?.cancel(this as unknown as WarTextBox);
     this.feature<typeof Suggestions>('suggestions')?.stop(this as unknown as WarTextBox);
+    getTextBoxHost(this).answer.clear();
     cancelAnimationFrame(getTextBoxHost(this).writeFrame);
     getTextBoxHost(this).writeFrame = 0;
     cancelAnimationFrame(getTextBoxHost(this).frame);
@@ -75,8 +76,9 @@ export class TextBoxValueBase extends TextBoxStateBase {
     }
     if (next === undefined) return;
     getTextBoxHost(this).hostValue = String(next ?? '');
-    if (getTextBoxHost(this).multiline) getTextBoxHost(this).hostValue = normaliseLineEndings(getTextBoxHost(this).hostValue);
-    getTextBoxHost(this).hostSet = true;
+    if (getTextBoxHost(this).multiline) getTextBoxHost(this).hostValue = formatLineEndings(getTextBoxHost(this).hostValue);
+    // An echo of what the user typed is not a commit and must not move the caret.
+    if (!getTextBoxHost(this).answer.receive(getTextBoxHost(this).hostValue)) return;
     getTextBoxHost(this).committed = getTextBoxHost(this).hostValue;
     if (!getTextBoxHost(this).coalesce || !this.inputElement) {
       getTextBoxHost(this).write(getTextBoxHost(this).hostValue);

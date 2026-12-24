@@ -1,14 +1,17 @@
 import type { WarColorPickerPanel, WarColorPickerOpenChange } from './types.js';
 import { WarElement } from '../../base/war-element.js';
 import { pickerStyles } from './styles.js';
-import { features, type ResponsiveHost, type SwatchesHost, type OverlayHost } from './features.js';
+import {
+  features,
+  type ResponsiveHost,
+  type SwatchesHost,
+  type OverlayHost,
+} from './features.js';
 import { type PropertyValues, html, nothing } from 'lit';
 import { normalize } from './color.js';
 import 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarColorPickerBaseRender } from './war-color-picker-base-render.js';
-
-
 
 /**
  * Inline or anchored color editor. Values accept HSV objects or parsed strings.
@@ -28,12 +31,9 @@ export class WarColorPicker extends WarColorPickerBaseRender {
 
   static override styles = [WarElement.styles, pickerStyles];
 
-
-
   constructor() {
     super();
   }
-
 
   private readonly reevaluate = () =>
     features.responsive?.applyAdaptive(this as unknown as ResponsiveHost);
@@ -45,6 +45,15 @@ export class WarColorPicker extends WarColorPickerBaseRender {
         '[data-panel]',
       ) as HTMLElement | null
     )?.dataset.panel as WarColorPickerPanel | undefined;
+    // The eyedropper code arrives when asked for; a failed load is tried again.
+    if (
+      !features.intel &&
+      (this.eyedropper || this.panels?.includes('eyedropper'))
+    )
+      void import('./war-color-picker-eyedropper.js').then(
+        () => this.requestUpdate(),
+        () => this.warn('Eyedropper failed to load.'),
+      );
     if (
       changed.has('adaptiveRules') &&
       (this.adaptiveRules || this.adaptiveBase)

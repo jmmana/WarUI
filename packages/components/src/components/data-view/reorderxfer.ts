@@ -1,4 +1,5 @@
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
+import { getTransferTarget } from './reordertarget.js';
 import type { ReorderHost, WarDataViewDrop } from './reorder.js';
 
 type Key = string | number;
@@ -188,7 +189,7 @@ function buildDropDetail(
 }
 
 /** Fires item-remove on the source and item-receive on the target. */
-function fireTransferEvents(
+function emitTransferEvents(
   source: ReorderHost,
   target: ReorderHost,
   info: { keys: Key[]; picked: Item[]; mapped: Item[]; transferId: string; index: number; copy: boolean },
@@ -197,6 +198,7 @@ function fireTransferEvents(
   const moved = mapped.map((item) => item[target.keyField] as Key);
   if (!copy)
     fire(source, 'item-remove', { keys, items: picked, transferId, target });
+  fire(source, 'item-transfer', { keys, items: picked, transferId, source, target, copy });
   fire(target, 'item-receive', {
     items: mapped,
     keys: moved,
@@ -208,7 +210,7 @@ function fireTransferEvents(
 }
 
 /** Moves or copies items between two views of one group. */
-export function transferDrop(
+function applyTransfer(
   source: ReorderHost,
   target: ReorderHost,
   keys: Key[],
@@ -247,17 +249,14 @@ export function transferDrop(
     source.data = sourceBefore;
   };
   apply();
-  fireTransferEvents(source, target, { keys, picked, mapped, transferId, index, copy });
+  emitTransferEvents(source, target, { keys, picked, mapped, transferId, index, copy });
   recordTransferHistory(source, target, mapped.length, copy, apply, revert);
   target.announcement = `${copy ? 'Copied' : 'Moved'} to ${nameOf(target)}, position ${index + 1}`;
   return true;
 }
 
-/** Keyboard transfer: key sends the focused item to the next view. */
-export function transferKeydown(
-  host: ReorderHost,
-  event: KeyboardEvent,
-): boolean {
+/** Keyboard transfer: key sends the focused item to the next or the picked view. */
+function handleTransferKeydown(host: ReorderHost, event: KeyboardEvent): boolean {
   const options = host.reorderOptions;
   if (
     !host.reorderable ||
@@ -278,12 +277,12 @@ export function transferKeydown(
   ] as Key | undefined;
   if (key === undefined) return false;
   const group = members(host);
-  const next = group[(group.indexOf(host) + 1) % group.length];
-  if (!next || next === host || !accepts(host, next)) return false;
+  const next = getTransferTarget(host, group, event, nameOf);
+  if (!next || next === host || !accepts(host, next)) return next === null;
   event.preventDefault();
   event.stopPropagation();
   const carried = dataViewFeatures.dragKeys?.(host as never, key) ?? [key];
-  transferDrop(host, next, carried, undefined, event.altKey);
+  applyTransfer(host, next, carried, undefined, event.altKey);
   return true;
 }
 
@@ -292,6 +291,8 @@ registerDataViewFeatures({
   hostAt: hostAt,
   emptyTarget: emptyTarget,
   effectFor: effectFor,
-  transferDrop: transferDrop,
-  transferKeydown: transferKeydown,
+  transferDrop: applyTransfer,
+  transferKeydown: handleTransferKeydown,
 });
+
+export { applyTransfer as transferDrop, handleTransferKeydown as transferKeydown };

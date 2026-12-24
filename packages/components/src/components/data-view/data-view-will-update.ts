@@ -1,5 +1,5 @@
 import type { PropertyValues } from 'lit';
-import { willUpdateData } from './data-view-will-update-data.js';
+import { handleDataWillUpdate } from './data-view-will-update-data.js';
 import { syncWillUpdateLayout } from './data-view-will-update-layout.js';
 import type { DataViewHost } from './data-view-host.js';
 import type { WarDataView } from './war-data-view.js';
@@ -8,11 +8,13 @@ import { syncResponsiveObserver } from './data-view-responsive-templates.js';
 
 /** Executes willUpdate for WarDataView. */
 export function willUpdate(host: DataViewHost, changes: PropertyValues<WarDataView>): void {
-  willUpdateData(host, changes);
+  handleDataWillUpdate(host, changes);
   applyWillUpdateLayout(host, changes);
   if (
     changes.has('cardTemplate') ||
     changes.has('rowColumns') ||
+    changes.has('locale') ||
+    changes.has('formatting') ||
     changes.has('tableWidth') ||
     changes.has('templates') ||
     changes.has('highlight') ||
@@ -65,17 +67,17 @@ function applyWillUpdateLayout(host: DataViewHost, changes: PropertyValues<WarDa
     host.updateResponsiveColumns();
   }
   if (changes.has('stripItemWidth'))
-    host.style.setProperty(
+    host.style?.setProperty(
       '--war-data-view-strip-width',
       `${Math.max(1, Number(host.stripItemWidth) || 180)}px`
     );
   if (changes.has('snap')) {
     const mode = host.snap === 'start' || host.snap === 'center' ? host.snap : 'none';
-    host.style.setProperty(
+    host.style?.setProperty(
       '--war-data-view-snap',
       mode === 'none' ? 'none' : 'x mandatory'
     );
-    host.style.setProperty('--war-data-view-snap-align', mode);
+    host.style?.setProperty('--war-data-view-snap-align', mode);
   }
   if (changes.has('layout') ||
     changes.has('data') ||
@@ -89,7 +91,7 @@ function applyWillUpdateLayout(host: DataViewHost, changes: PropertyValues<WarDa
   if (changes.has('layout') || changes.has('data'))
     void host.updateComplete.then(() => syncStrip(host));
   if (changes.has('gridColumns'))
-    host.style.setProperty(
+    host.style?.setProperty(
       '--war-data-view-columns',
       String(Math.max(1, Math.floor(host.gridColumns) || 1))
     );

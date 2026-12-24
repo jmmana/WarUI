@@ -227,6 +227,11 @@ public partial class WarDropdown : IAsyncDisposable
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 
+    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
+
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["placeholder"] = Placeholder,
@@ -353,6 +358,7 @@ public partial class WarDropdown : IAsyncDisposable
         ["lazy-parts"] = LazyParts,
         ["safe-area"] = SafeArea,
         ["safe-area-padding"] = SafeAreaPadding,
+        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -383,7 +389,7 @@ public partial class WarDropdown : IAsyncDisposable
                 ["war-step"] = nameof(ReceiveOnStep),
                 ["war-error"] = nameof(ReceiveOnError),
                 ["war-announce"] = nameof(ReceiveOnAnnounce),
-            }, new Dictionary<string, string> { ["war-open-change"] = nameof(ReceiveModelOpen) });
+            }, new Dictionary<string, string> { ["war-open-change"] = nameof(ReceiveModelOpen), ["war-change"] = nameof(ReceiveValue1) });
         }
 
         if (module is null) return;
@@ -559,6 +565,7 @@ public partial class WarDropdown : IAsyncDisposable
             ["safeAreaPadding"] = SafeAreaPadding,
             ["clock"] = Clock,
         });
+        await FieldValidity.WatchAsync(module, element);
     }
 
     [JSInvokable]
@@ -691,6 +698,15 @@ public partial class WarDropdown : IAsyncDisposable
 
     partial void OnOpenReported(JsonElement detail);
 
+    [JSInvokable]
+    public async Task ReceiveValue1(JsonElement detail)
+    {
+        if (detail.ValueKind != JsonValueKind.Object || !detail.TryGetProperty("value", out var next)) return;
+        Value = next.GetString();
+        await ValueChanged.InvokeAsync(Value);
+        if (EditContext is not null && ValueExpression is not null)
+            EditContext.NotifyFieldChanged(FieldIdentifier.Create(ValueExpression));
+    }
     public async ValueTask DisposeAsync()
     {
         try
@@ -708,6 +724,7 @@ public partial class WarDropdown : IAsyncDisposable
         finally
         {
             receiver?.Dispose();
+            fieldValidity?.Dispose();
         }
     }
 }

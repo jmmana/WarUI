@@ -2,6 +2,7 @@ import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { parseDurationMinutes } from './date-time-picker-text-parsing.js';
 import { isoDay } from './day-rules.js';
 import { EMPTY_RANGE } from './range-selection.js';
+import { getRangeDays, handleStartMoved, isTimeOnlyRange, isTimeSpanBlocked } from './date-time-picker-range-endpoints.js';
 import { normalizeTime, rangeDateTimes, rangeMinutes, timeMs, timeViolation, zonedInstant } from './range-time.js';
 import type { RangeTimeRules, WarDateTimePickerRangeTimes } from './range-time.js';
 import { syncForm } from './date-time-picker-form-state.js';
@@ -9,12 +10,15 @@ import { getFormatLocale } from './date-time-picker-locale.js';
 
 /** Executes getRangeDateTimes for WarDateTimePicker. */
 export function getRangeDateTimes(host: DateTimePickerHost): { start: string | null; end: string | null } {
-  return rangeDateTimes(
+  const times = getRangeTimeValues(host);
+  const found = rangeDateTimes(
     host.rangeValue ?? EMPTY_RANGE,
-    getRangeTimeValues(host),
+    times,
     !!host.allDay,
     host.endBoundary === 'exclusive',
   );
+  // A cleared end time leaves no end to report.
+  return times.end || host.allDay ? found : { ...found, end: null };
 }
 
 /** Executes timeOf for WarDateTimePicker. */
@@ -88,12 +92,11 @@ export function setRangeTimeValue(host: DateTimePickerHost, edge: 'start' | 'end
     return false;
   }
   const next = { ...getRangeTimeValues(host), [edge]: time };
-  const problem = timeViolation(
-    host.rangeValue ?? { start: null, end: null },
-    next,
-    rules,
-    edge,
-  );
+  // With a start policy the end follows the start, so only the start's own limits apply.
+  const follows = edge === 'start' && !!host.rangeStartPolicy;
+  const range = follows ? EMPTY_RANGE : getRangeDays(host);
+  const found = timeViolation(range, next, rules, edge);
+  const problem = !found && isTimeSpanBlocked(host, next, rules) ? 'disabled-time' : found;
   host.timeProblem = problem;
   if (problem && problem !== 'time-order') {
     host.emit('range-invalid', { reason: problem, day: time });
@@ -101,8 +104,9 @@ export function setRangeTimeValue(host: DateTimePickerHost, edge: 'start' | 'end
     return false;
   }
   host.rangeClock[edge] = time;
+  if (follows) handleStartMoved(host, next, rules);
   emitRangeTime(host);
-  return !problem;
+  return follows || !problem;
 }
 
 /** Executes emitRangeTime for WarDateTimePicker. */
@@ -123,10 +127,12 @@ export function emitRangeTime(host: DateTimePickerHost): void {
 
 /** Executes rangeDurationMinutes for WarDateTimePicker. */
 export function handleRangeDurationMinutes(host: DateTimePickerHost): number | undefined {
-  const m = rangeMinutes(
-    host.rangeValue ?? { start: null, end: null },
-    getRangeTimeValues(host),
-  );
+  let m = rangeMinutes(getRangeDays(host), getRangeTimeValues(host));
+  // Real elapsed time: a clock change between the two ends counts.
+  if (m !== undefined && host.timeZone && !isTimeOnlyRange(host)) {
+    const { start, end } = getRangeInstants(host);
+    if (start !== null && end !== null) m = (end - start) / 60_000;
+  }
   return m === undefined
     ? undefined
     : m < 0 && host.allowOvernight

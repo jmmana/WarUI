@@ -1,3 +1,5 @@
+import { getAutocompleteHost } from './autocomplete-host.js';
+import { applyResetQuery } from './autocomplete-multi-overflow.js';
 import { applyAddTag, applyStartTagEdit, isTagEditable } from './autocomplete-feature-tags-entry.js';
 import type { WarAutocomplete } from './war-autocomplete.js';
 
@@ -147,7 +149,7 @@ export function applyAddTagOnEnterKey(
     h['model'].inputValue.trim()
   ) {
     event.preventDefault();
-    if (applyAddTag(h, h['model'].inputValue)) h['applyResetQuery']();
+    if (applyAddTag(h, h['model'].inputValue)) applyResetQuery(getAutocompleteHost(h));
     return true;
   }
   return false;

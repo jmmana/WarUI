@@ -19,3 +19,16 @@ export function render(host: PaginationHost, variant: WarPaginationVariant) {
       ${host.text(host.loading ? 'paginationLoading' : 'paginationLoadMore')}
     </button>`;
 }
+
+/** Loads more when the sentinel of the `infinite` variant scrolls into view. */
+export function syncSentinel(host: PaginationHost): void {
+  const target = host.shadowRoot?.querySelector('.sentinel') ?? undefined;
+  if (target === host.watched) return;
+  host.sentinel?.disconnect();
+  host.watched = target;
+  if (!target || typeof IntersectionObserver === 'undefined') return;
+  host.sentinel = new IntersectionObserver(([entry]) => {
+    if (entry?.isIntersecting) host.loadMore();
+  });
+  host.sentinel.observe(target);
+}

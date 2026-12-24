@@ -76,6 +76,10 @@ export class WarRadioGroup extends RadioGroupBaseBehaviorProperties {
       },
       load: () => import('./features/preview.js'),
     },
+    save: {
+      props: { saveChoice: undefined, asyncValidator: undefined },
+      load: () => import('./features/save.js'),
+    },
     remote: {
       props: { loadItems: undefined, cacheKey: '' },
       load: () => import('./features/remote.js'),
@@ -83,6 +87,15 @@ export class WarRadioGroup extends RadioGroupBaseBehaviorProperties {
   });
 
   static override styles = [WarElement.styles, radioGroupLayoutStyles, radioGroupVariantStyles];
+
+  /** @internal */
+  formError = '';
+
+  /** A form's message, shown instead of the group's own ones; '' removes it. */
+  setFormError(message: string): void {
+    this.formError = message;
+    this.requestUpdate();
+  }
 
   constructor() {
     super();

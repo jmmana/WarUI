@@ -1,3 +1,4 @@
+import { applyResetQuery } from './autocomplete-multi-overflow.js';
 import type { GroupHeaderRow } from '@warlockcode/warui-core/listbox/group-model';
 import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
 import type { AutocompleteHost } from './autocomplete-host.js';
@@ -77,7 +78,7 @@ export function handleFocusout(host: AutocompleteHost, event: FocusEvent): void 
     host.commitOn?.includes('blur') &&
     host.model.inputValue.trim()
   ) {
-    if (host.applyAddTag(host.model.inputValue)) host.applyResetQuery();
+    if (host.applyAddTag(host.model.inputValue)) applyResetQuery(host);
   }
   host.model.blur();
   host.setOpen(false);

@@ -1,47 +1,42 @@
-import { warMultiSelectExample } from '../../lib/multi-select-example.js';
+import { formExample } from '../../lib/multi-select-form-example.js';
 
-const limits: Record<string, number> = { Basic: 1, Pro: 3, Max: 99 };
+const plans: Record<string, number> = { Basic: 1, Pro: 3, Max: Infinity };
 
-export default warMultiSelectExample(
-  'MULT-A15-F15',
-  'Cross-Field Validation',
-  'Validators read sibling values and validateDeps re-runs them when the plan changes.',
-  [],
-  {
-    setup: (f) => {
-      f.options = ['Backup', 'Support', 'Analytics', 'Audit log'];
-      f.value = ['Backup', 'Support', 'Analytics'];
-      f.siblings = { plan: 'Pro' };
-      f.validateDeps = ['Pro'];
-      f.validators = [
-        (values, ctx) => {
-          const plan = String(ctx.siblings['plan']);
-          return values.length > (limits[plan] ?? 0)
-            ? {
-                key: 'plan',
-                message: `${plan} plan allows ${limits[plan]} add-on.`,
-              }
-            : null;
-        },
-      ];
-    },
-    actions: [
-      [
-        'Switch to Basic',
-        async (f) => {
-          f.siblings = { plan: 'Basic' };
-          f.validateDeps = ['Basic'];
-          await f.updateComplete;
-          return { errors: f.errors.map((e) => e.message) };
-        },
-      ],
-      [
-        'Revalidate',
-        (f) => {
-          f.revalidate();
-          return { invalid: f.errors.length > 0 };
-        },
-      ],
-    ],
+export default formExample({
+  id: 'MULT-A15-F15',
+  title: 'Cross-Field Validation',
+  expected:
+    'Changing the plan from Pro to Basic with 3 add-ons shows "Basic plan allows 1 add-on." once the field has been touched.',
+  markup: [['name', 'addons']],
+  setup({ doc, form, field, button, show }) {
+    for (const plan of Object.keys(plans)) {
+      const label = doc.createElement('label');
+      const radio = doc.createElement('input');
+      radio.type = 'radio';
+      radio.name = 'plan';
+      radio.value = plan;
+      radio.checked = plan === 'Pro';
+      label.append(radio, ` ${plan}`);
+      form.append(label);
+    }
+    const addons = field('Add-ons', ['Backup', 'Domain', 'Support', 'Analytics']);
+    addons.name = 'addons';
+    addons.validateDeps = ['plan'];
+    addons.validators = [
+      (values, context) => {
+        const plan = String(context.form?.['plan'] ?? 'Pro');
+        const limit = plans[plan] ?? 0;
+        return values.length > limit
+          ? { key: 'plan', message: `${plan} plan allows ${limit} add-on${limit === 1 ? '' : 's'}.` }
+          : null;
+      },
+    ];
+    addons.value = ['Backup', 'Domain', 'Support'];
+    const submit = button('Submit', () => {}, 'submit');
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      show('submitted');
+    });
+    form.append(addons, submit);
   },
-);
+});

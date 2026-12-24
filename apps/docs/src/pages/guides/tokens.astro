@@ -1,0 +1,116 @@
+---
+// Built from the typed source of the themes package, so the page cannot drift from the stylesheets.
+import { contrastReport, densities, scales, themes } from '@warlockcode/warui-themes';
+import Site from '../../layouts/Site.astro';
+
+const names = Object.keys(themes) as (keyof typeof themes)[];
+const colors = Object.keys(themes.light) as (keyof typeof themes.light)[];
+const densityTokens = Object.keys(densities.normal) as (keyof typeof densities.normal)[];
+const densityNames = Object.keys(densities) as (keyof typeof densities)[];
+---
+
+<Site title="Design tokens" description="Every WarUI design token with its value in each theme and density.">
+  <main id="main" class="wrap guide">
+    <h1>Design tokens</h1>
+    <p>
+      Load <code>@warlockcode/warui-themes/tokens.css</code> once. Set <code>data-war-theme</code> to
+      {names.join(', ')} and <code>data-war-density</code> to {densityNames.join(', ')} on any element.
+      Both only change CSS custom properties.
+    </p>
+
+    <h2>Colors</h2>
+    <div class="scroll" tabindex="0" role="region" aria-label="Color tokens">
+      <table>
+        <thead>
+          <tr><th scope="col">Token</th>{names.map((name) => <th scope="col">{name}</th>)}</tr>
+        </thead>
+        <tbody>
+          {colors.map((color) => (
+            <tr>
+              <th scope="row"><code>--war-color-{color}</code></th>
+              {names.map((name) => (
+                <td><span class="swatch" style={`background:${themes[name][color]}`} aria-hidden="true"></span><code>{themes[name][color]}</code></td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Text contrast</h2>
+    <div class="scroll" tabindex="0" role="region" aria-label="Text contrast">
+      <table>
+        <thead>
+          <tr><th scope="col">Pair</th>{names.map((name) => <th scope="col">{name}</th>)}</tr>
+        </thead>
+        <tbody>
+          {contrastReport('light').map((row, index) => (
+            <tr>
+              <th scope="row">{row.name}</th>
+              {names.map((name) => {
+                const item = contrastReport(name)[index]!;
+                return <td>{item.ratio.toFixed(2)}:1, needs {item.required}:1</td>;
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Type, space, shape, elevation, motion and layers</h2>
+    <div class="scroll" tabindex="0" role="region" aria-label="Shared tokens">
+      <table>
+        <thead><tr><th scope="col">Token</th><th scope="col">Value</th></tr></thead>
+        <tbody>
+          {Object.entries(scales).map(([name, value]) => (
+            <tr><th scope="row"><code>--war-{name}</code></th><td><code>{value}</code></td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Density</h2>
+    <div class="scroll" tabindex="0" role="region" aria-label="Density tokens">
+      <table>
+        <thead>
+          <tr><th scope="col">Token</th>{densityNames.map((name) => <th scope="col">{name}</th>)}</tr>
+        </thead>
+        <tbody>
+          {densityTokens.map((token) => (
+            <tr>
+              <th scope="row"><code>--war-{token}</code></th>
+              {densityNames.map((name) => <td><code>{densities[name][token]}</code></td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </main>
+</Site>
+
+<style>
+  .guide {
+    padding-block: 2rem 4rem;
+  }
+
+  .scroll {
+    overflow-x: auto;
+  }
+
+  th,
+  td {
+    padding: 0.25rem 0.75rem;
+    text-align: start;
+    white-space: nowrap;
+    border-block-end: 1px solid var(--war-color-border-subtle);
+  }
+
+  .swatch {
+    display: inline-block;
+    inline-size: 1rem;
+    block-size: 1rem;
+    margin-inline-end: 0.5rem;
+    vertical-align: middle;
+    border: 1px solid var(--war-color-border);
+  }
+</style>

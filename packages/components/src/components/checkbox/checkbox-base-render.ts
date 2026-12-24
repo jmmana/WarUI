@@ -53,13 +53,13 @@ export abstract class CheckboxBaseRender extends CheckboxBaseInteraction {
         aria-busy=${host.loading ? 'true' : nothing}
         aria-disabled=${String(host.isDisabled())}
         lang=${host.localize.locale}
-        dir=${host.effectiveDirection()}
+        dir=${host.getEffectiveDirection()}
         data-war-checkbox-state=${state}
         data-war-checkbox-disabled=${String(host.isDisabled())}
         data-war-checkbox-invalid=${String(host.invalid || Boolean(host.error || host.errorMessage || host.serverError))}
         ?disabled=${host.isDisabled() || host.loading}
         @click=${(event: MouseEvent) => host.onControlClick(event)}
-        @keydown=${(event: KeyboardEvent) => host.onControlKeyDown(event)}
+        @keydown=${(event: KeyboardEvent) => host.handleControlKeyDown(event)}
         @blur=${() => host.onBlur()}
       >
         <span part="indicator" aria-hidden="true">${indicatorContent}</span>

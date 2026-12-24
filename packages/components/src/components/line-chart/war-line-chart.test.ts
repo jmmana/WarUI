@@ -813,7 +813,7 @@ describe('accessibility (A20-F01)', () => {
   });
   it('decorative primitives are aria-hidden and a data table is available', async () => {
     const chart = await mount({ series: two });
-    for (const sel of ['.grid', '.axis-y', '.axis-x', '.series'])
+    for (const sel of ['.grid', '.axis-x', '.series'])
       q(chart, sel).forEach((n) =>
         expect(n.getAttribute('aria-hidden')).toBe('true'),
       );

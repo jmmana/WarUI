@@ -1,6 +1,8 @@
 import { GridConfigError, type GridApi } from './create-grid.js';
-import { createGridHtmlSanitizer } from './trusted-cell-html.js';
+import { htmlCells, parseClipboardTsv } from './clipboard-text.js';
 import { coerceValue, type ValueTypeSpec } from './value-types.js';
+
+export { parseClipboardTsv };
 
 export type ClipboardPasteFormat = 'text' | 'html-sanitized';
 
@@ -76,73 +78,8 @@ export interface ClipboardPasteResult {
 const controlChars =
   /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩﻿]/gu;
 
-/** Parses tab-separated text, honoring quoted fields with tabs, quotes and line breaks. */
-export function parseClipboardTsv(text: string): string[][] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let field = '';
-  let quoted = false;
-  let atStart = true;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text.charAt(i);
-    if (quoted) {
-      if (ch !== '"') field += ch;
-      else if (text.charAt(i + 1) === '"') {
-        field += '"';
-        i++;
-      } else quoted = false;
-      continue;
-    }
-    if (ch === '"' && atStart) {
-      quoted = true;
-      atStart = false;
-    } else if (ch === '\t') {
-      row.push(field);
-      field = '';
-      atStart = true;
-    } else if (ch === '\n' || ch === '\r') {
-      if (ch === '\r' && text.charAt(i + 1) === '\n') i++;
-      row.push(field);
-      rows.push(row);
-      row = [];
-      field = '';
-      atStart = true;
-    } else {
-      field += ch;
-      atStart = false;
-    }
-  }
-  if (field !== '' || row.length) {
-    row.push(field);
-    rows.push(row);
-  }
-  return rows;
-}
-
 const clean = (text: string): string => text.replace(controlChars, '');
 const bytes = (text: string): number => new TextEncoder().encode(text).length;
-
-function htmlCells(html: string, doc: Document): string[][] {
-  const sanitize = createGridHtmlSanitizer({
-    allowedTags: ['br', 'p', 'span', 'b', 'i', 'strong', 'em', 'code'],
-  });
-  const holder = doc.createElement('div');
-  // The table is parsed inertly; only cell text is read, from sanitized output.
-  const template = doc.createElement('template');
-  template.innerHTML = html;
-  const out: string[][] = [];
-  for (const tr of Array.from(template.content.querySelectorAll('tr'))) {
-    const line: string[] = [];
-    for (const cell of Array.from(tr.querySelectorAll('td, th'))) {
-      holder.replaceChildren(sanitize(cell.innerHTML, doc).fragment);
-      line.push(holder.textContent ?? '');
-    }
-    out.push(line);
-  }
-  if (out.length) return out;
-  holder.replaceChildren(sanitize(html, doc).fragment);
-  return parseClipboardTsv(holder.textContent ?? '');
-}
 
 export interface ClipboardPaste {
   /** Pastes data at the anchor cell. Atomic: nothing is written unless every cell is valid. */

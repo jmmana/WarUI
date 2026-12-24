@@ -1,8 +1,8 @@
 import { handlePanelCall } from './date-time-picker-panel-loader.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { dayWall, isoDay } from './day-rules.js';
-import { clampPanes, offsetOfMonth, shiftPanesOnSelect, topMonthAt } from './range-more.js';
-import type { WarDateTimePickerRange } from './range-selection.js';
+import { offsetOfMonth, topMonthAt } from './range-more.js';
+
 import { handleWarnOnce } from './date-time-picker-validation.js';
 import { addUnits, periodBounds } from '@warlockcode/warui-core/datetime/period';
 import { partsToWall, wallParts } from '@warlockcode/warui-core/datetime/zone';
@@ -10,19 +10,40 @@ import { getPeriodOptions } from './date-time-picker-periods.js';
 import { handleClampWall } from './date-time-picker-time-limits.js';
 
 /** Executes scrollToMonth for WarDateTimePicker. */
-export function handleScrollToMonth(host: DateTimePickerHost, target: number | string): boolean {
+export function handleScrollToMonth(host: DateTimePickerHost, target: number | string, options: { focus?: boolean } = {}): boolean {
   const el = host.renderRoot.querySelector<HTMLElement>(
     '.months[data-scroll]',
   );
   if (!host.scrollMode) return false;
   if (!el)
-    return handlePanelCall(host, () => handleScrollToMonth(host, target));
+    return handlePanelCall(host, () => handleScrollToMonth(host, target, options));
   let index = target;
+  const extend = host.mode === 'date';
+  if (extend && typeof target === 'string') {
+    const day = dayWall(target);
+    // A day outside min and max is refused.
+    if (day === undefined || host.blocked(day, day + 86_399_999)) return false;
+    if (options.focus) {
+      host.cursor = day;
+      host.pendingFocus = true;
+      host.requestUpdate();
+    }
+  }
   if (typeof target === 'string') {
     const base_ = host.scrollBase ?? host.cursor;
     const base = wallParts(base_);
     const want = wallParts(dayWall(target) ?? base_);
     index = (want.year - base.year) * 12 + want.month - base.month;
+  }
+  // A month the list does not reach yet, with no limit that way, is added.
+  const past = (index as number) - getScrollTotal(host) + 1;
+  const early = typeof target === 'string' && (index as number) < 0 && host.min === undefined;
+  if (extend && (early || (past > 0 && host.max === undefined))) {
+    if (early) host.scrollBase = dayWall(target) ?? host.scrollBase;
+    else host.scrollExtra += past;
+    host.requestUpdate();
+    void host.updateComplete.then(() => handleScrollToMonth(host, target));
+    return true;
   }
   index = Math.min(Math.max(index as number, 0), getScrollTotal(host) - 1);
   const heights = Array.from(
@@ -43,28 +64,6 @@ export function getPanelCount(host: DateTimePickerHost): number {
       ? [host.rangeMonths, 3]
       : [host.numberOfMonths, 4];
   return Math.min(Math.max(Math.trunc(wanted || 1), 1), most);
-}
-
-/** Executes shiftPanesForPick for WarDateTimePicker. */
-export function handleShiftPanesForPick(host: DateTimePickerHost, wall: number, current: WarDateTimePickerRange,): void {
-  if (
-    host.shiftOnSelect !== 'start-to-first-pane' ||
-    host.view !== 'day' ||
-    getPanelCount(host) < 2 ||
-    (current.start && !current.end)
-  )
-    return;
-  const left = wallParts(handleFirstMonth(host));
-  const clicked = wallParts(wall);
-  const offset = (clicked.year - left.year) * 12 + clicked.month - left.month;
-  const panes = shiftPanesOnSelect(
-    { left: 0, right: 1 },
-    offset >= 1 ? 'right' : 'left',
-    'start-to-first-pane',
-  );
-  const next = clampPanes(panes, 'right', false);
-  if (next.left === 0) return;
-  host.leftMonth = Date.UTC(clicked.year, clicked.month - 1, 1);
 }
 
 /** Executes monthStep for WarDateTimePicker. */
@@ -167,7 +166,8 @@ export function handleMonthsScroll(host: DateTimePickerHost, event: Event): void
   if (
     host.infiniteScroll &&
     top + visible + 2 >= getScrollTotal(host) &&
-    getScrollTotal(host) < 1200
+    // Mode "date" may already be longer than that: its list can start at `min`.
+    getScrollTotal(host) < (host.mode === 'date' ? 12_000 : 1200)
   )
     host.scrollExtra += 12;
   host.requestUpdate();

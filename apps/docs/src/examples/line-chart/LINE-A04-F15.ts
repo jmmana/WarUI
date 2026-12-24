@@ -11,6 +11,16 @@ export default lineChartExample({
     setup: (chart, target) => {
       for (const m of ['gap', 'connect', 'zero'] as const)
         button(target, m, () => chart.updateSeries('cost', { missing: m }));
+      // The line and the fill together.
+      for (const gapMode of ['break', 'connect', 'zero'] as const)
+        button(target, `series ${gapMode}`, () =>
+          chart.updateSeries('cost', { gapMode }),
+        );
+      // The fill alone: the line keeps its own policy.
+      for (const gapMode of ['break', 'connect', 'zero'] as const)
+        button(target, `fill ${gapMode}`, () =>
+          chart.updateSeries('cost', { area: { gapMode } }),
+        );
     },
   },
 });

@@ -412,6 +412,11 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public Expression<Func<JsonElement?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 
+    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
+
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["persist-key"] = PersistKey,
@@ -601,6 +606,7 @@ public partial class WarSelect : IAsyncDisposable
         ["scroll-behavior"] = ScrollBehavior,
         ["hide-when-clipped"] = HideWhenClipped,
         ["pending-timeout"] = PendingTimeout,
+        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -983,6 +989,7 @@ public partial class WarSelect : IAsyncDisposable
             ["hideWhenClipped"] = HideWhenClipped,
             ["pendingTimeout"] = PendingTimeout,
         });
+        await FieldValidity.WatchAsync(module, element);
     }
 
     [JSInvokable]
@@ -1417,6 +1424,7 @@ public partial class WarSelect : IAsyncDisposable
         finally
         {
             receiver?.Dispose();
+            fieldValidity?.Dispose();
         }
     }
 }

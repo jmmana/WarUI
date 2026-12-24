@@ -102,7 +102,7 @@ export function renderNative(host: MultiSelectHost) {
     part="native"
     multiple
     aria-label=${ifDefined(host.label || undefined)}
-    ?disabled=${host.disabled}
+    ?disabled=${host.disabled || host.isFormDisabled}
     @change=${(e: Event) => {
       const picked = [...(e.target as HTMLSelectElement).selectedOptions].map(
         (o) => host.results[Number(o.value)],

@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/markdown-editor/war-markdown-editor';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import type {
   WarMarkdownEditorDialect,
   WarMarkdownEditorDialectPreset,
@@ -13,6 +14,7 @@ import type {
   WarMarkdownEditorMode,
   WarMarkdownEditorPreviewUpdate,
   WarMarkdownEditorSplitOrientation,
+  WarMarkdownEditorToolbar,
   WarMarkdownEditorViewState,
 } from '@warlockcode/warui';
 import {
@@ -25,7 +27,9 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  toolbar?: WarMarkdownEditorToolbar | undefined;
   value?: string | undefined;
+  answerWait?: number;
   defaultValue?: string;
   mode?: WarMarkdownEditorMode | undefined;
   defaultMode?: WarMarkdownEditorMode;
@@ -53,6 +57,7 @@ type NativeElement = HTMLElement & {
   linkBase?: string;
   sourcePositions?: boolean;
   jumpToSource?: boolean;
+  jumpTrigger?: 'click' | 'dblclick' | 'modifier-click';
   headingIds?: boolean;
   headingIdPrefix?: string;
   slugify?:
@@ -65,13 +70,16 @@ type NativeElement = HTMLElement & {
   minPaneSize?: number;
   resizable?: boolean;
   syncScroll?: boolean;
-  syncScrollDirection?: 'both' | 'source-to-preview' | 'preview-to-source';
+  syncScrollDirection?:
+    'both' | 'source-to-preview' | 'preview-to-source' | 'none';
   syncScrollMode?: 'block' | 'proportional';
+  syncScrollLocked?: boolean;
   splitOrientation?: WarMarkdownEditorSplitOrientation;
   narrowFallback?: 'stack' | 'tabs';
   narrowBreakpoint?: number;
   previewUpdate?: WarMarkdownEditorPreviewUpdate;
   previewDebounceMs?: number;
+  previewMaxWaitMs?: number;
   incrementalPreview?: boolean;
   virtualization?: boolean;
   keyBindings?: WarMarkdownEditorKeyBindings;
@@ -88,7 +96,9 @@ type NativeElement = HTMLElement & {
 
 export interface WarMarkdownEditorProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'toolbar'
   | 'value'
+  | 'answerWait'
   | 'defaultValue'
   | 'mode'
   | 'defaultMode'
@@ -116,6 +126,7 @@ export interface WarMarkdownEditorProps extends Omit<
   | 'linkBase'
   | 'sourcePositions'
   | 'jumpToSource'
+  | 'jumpTrigger'
   | 'headingIds'
   | 'headingIdPrefix'
   | 'slugify'
@@ -129,11 +140,13 @@ export interface WarMarkdownEditorProps extends Omit<
   | 'syncScroll'
   | 'syncScrollDirection'
   | 'syncScrollMode'
+  | 'syncScrollLocked'
   | 'splitOrientation'
   | 'narrowFallback'
   | 'narrowBreakpoint'
   | 'previewUpdate'
   | 'previewDebounceMs'
+  | 'previewMaxWaitMs'
   | 'incrementalPreview'
   | 'virtualization'
   | 'keyBindings'
@@ -162,20 +175,34 @@ export interface WarMarkdownEditorProps extends Omit<
   | 'onOutlinechange'
   | 'onFrontmatterchange'
   | 'onPreviewactivate'
+  | 'onPreviewschedule'
+  | 'onPreviewstart'
+  | 'onPreviewerror'
   | 'onPreviewrender'
+  | 'onExportwarning'
   | 'onLinkclick'
   | 'onEditattempt'
   | 'onSplitratiochange'
   | 'onSplitratioinput'
+  | 'onPreviewscrollsync'
+  | 'onScrollsyncchange'
   | 'onLayoutchange'
   | 'onHistorychange'
   | 'onShortcut'
   | 'onViewstatechange'
   | 'onPerformancemark'
+  | 'onBeforecommand'
+  | 'onAftercommand'
+  | 'onCommanderror'
+  | 'onActivestatechange'
+  | 'onToolbarwarning'
+  | 'onOverflowchange'
   | 'onCompositionstart'
   | 'onCompositionend'
 > {
+  toolbar?: WarMarkdownEditorToolbar | undefined;
   value?: string | undefined;
+  answerWait?: number;
   defaultValue?: string;
   mode?: WarMarkdownEditorMode | undefined;
   defaultMode?: WarMarkdownEditorMode;
@@ -203,6 +230,7 @@ export interface WarMarkdownEditorProps extends Omit<
   linkBase?: string;
   sourcePositions?: boolean;
   jumpToSource?: boolean;
+  jumpTrigger?: 'click' | 'dblclick' | 'modifier-click';
   headingIds?: boolean;
   headingIdPrefix?: string;
   slugify?:
@@ -215,13 +243,16 @@ export interface WarMarkdownEditorProps extends Omit<
   minPaneSize?: number;
   resizable?: boolean;
   syncScroll?: boolean;
-  syncScrollDirection?: 'both' | 'source-to-preview' | 'preview-to-source';
+  syncScrollDirection?:
+    'both' | 'source-to-preview' | 'preview-to-source' | 'none';
   syncScrollMode?: 'block' | 'proportional';
+  syncScrollLocked?: boolean;
   splitOrientation?: WarMarkdownEditorSplitOrientation;
   narrowFallback?: 'stack' | 'tabs';
   narrowBreakpoint?: number;
   previewUpdate?: WarMarkdownEditorPreviewUpdate;
   previewDebounceMs?: number;
+  previewMaxWaitMs?: number;
   incrementalPreview?: boolean;
   virtualization?: boolean;
   keyBindings?: WarMarkdownEditorKeyBindings;
@@ -250,16 +281,28 @@ export interface WarMarkdownEditorProps extends Omit<
   onOutlinechange?: (event: CustomEvent) => void;
   onFrontmatterchange?: (event: CustomEvent) => void;
   onPreviewactivate?: (event: CustomEvent) => void;
+  onPreviewschedule?: (event: CustomEvent) => void;
+  onPreviewstart?: (event: CustomEvent) => void;
+  onPreviewerror?: (event: CustomEvent) => void;
   onPreviewrender?: (event: CustomEvent) => void;
+  onExportwarning?: (event: CustomEvent) => void;
   onLinkclick?: (event: CustomEvent) => void;
   onEditattempt?: (event: CustomEvent) => void;
   onSplitratiochange?: (event: CustomEvent) => void;
   onSplitratioinput?: (event: CustomEvent) => void;
+  onPreviewscrollsync?: (event: CustomEvent) => void;
+  onScrollsyncchange?: (event: CustomEvent) => void;
   onLayoutchange?: (event: CustomEvent) => void;
   onHistorychange?: (event: CustomEvent) => void;
   onShortcut?: (event: CustomEvent) => void;
   onViewstatechange?: (event: CustomEvent) => void;
   onPerformancemark?: (event: CustomEvent) => void;
+  onBeforecommand?: (event: CustomEvent) => void;
+  onAftercommand?: (event: CustomEvent) => void;
+  onCommanderror?: (event: CustomEvent) => void;
+  onActivestatechange?: (event: CustomEvent) => void;
+  onToolbarwarning?: (event: CustomEvent) => void;
+  onOverflowchange?: (event: CustomEvent) => void;
   onCompositionstart?: (event: CustomEvent) => void;
   onCompositionend?: (event: CustomEvent) => void;
 }
@@ -269,7 +312,9 @@ export const WarMarkdownEditor = forwardRef<
   WarMarkdownEditorProps
 >(function WarMarkdownEditor(
   {
+    toolbar,
     value,
+    answerWait,
     defaultValue,
     mode,
     defaultMode,
@@ -297,6 +342,7 @@ export const WarMarkdownEditor = forwardRef<
     linkBase,
     sourcePositions,
     jumpToSource,
+    jumpTrigger,
     headingIds,
     headingIdPrefix,
     slugify,
@@ -310,11 +356,13 @@ export const WarMarkdownEditor = forwardRef<
     syncScroll,
     syncScrollDirection,
     syncScrollMode,
+    syncScrollLocked,
     splitOrientation,
     narrowFallback,
     narrowBreakpoint,
     previewUpdate,
     previewDebounceMs,
+    previewMaxWaitMs,
     incrementalPreview,
     virtualization,
     keyBindings,
@@ -343,16 +391,28 @@ export const WarMarkdownEditor = forwardRef<
     onOutlinechange,
     onFrontmatterchange,
     onPreviewactivate,
+    onPreviewschedule,
+    onPreviewstart,
+    onPreviewerror,
     onPreviewrender,
+    onExportwarning,
     onLinkclick,
     onEditattempt,
     onSplitratiochange,
     onSplitratioinput,
+    onPreviewscrollsync,
+    onScrollsyncchange,
     onLayoutchange,
     onHistorychange,
     onShortcut,
     onViewstatechange,
     onPerformancemark,
+    onBeforecommand,
+    onAftercommand,
+    onCommanderror,
+    onActivestatechange,
+    onToolbarwarning,
+    onOverflowchange,
     onCompositionstart,
     onCompositionend,
     ...attributes
@@ -360,12 +420,16 @@ export const WarMarkdownEditor = forwardRef<
   ref,
 ) {
   const element = useRef<NativeElement>(null);
+  const ownWrites = useRef(createOwnWrites());
   useImperativeHandle(ref, () => element.current as NativeElement, []);
 
   useLayoutEffect(() => {
     const node = element.current;
     if (!node) return;
+    syncProp(node, 'toolbar', toolbar);
+    ownWrites.current.apply(node, 'value', value);
     syncProp(node, 'value', value);
+    syncProp(node, 'answerWait', answerWait ?? 100);
     syncProp(node, 'defaultValue', defaultValue);
     syncProp(node, 'mode', mode);
     syncProp(node, 'defaultMode', defaultMode);
@@ -393,6 +457,7 @@ export const WarMarkdownEditor = forwardRef<
     syncProp(node, 'linkBase', linkBase);
     syncProp(node, 'sourcePositions', sourcePositions);
     syncProp(node, 'jumpToSource', jumpToSource);
+    syncProp(node, 'jumpTrigger', jumpTrigger);
     syncProp(node, 'headingIds', headingIds);
     syncProp(node, 'headingIdPrefix', headingIdPrefix);
     syncProp(node, 'slugify', slugify);
@@ -406,11 +471,13 @@ export const WarMarkdownEditor = forwardRef<
     syncProp(node, 'syncScroll', syncScroll);
     syncProp(node, 'syncScrollDirection', syncScrollDirection);
     syncProp(node, 'syncScrollMode', syncScrollMode);
+    syncProp(node, 'syncScrollLocked', syncScrollLocked);
     syncProp(node, 'splitOrientation', splitOrientation);
     syncProp(node, 'narrowFallback', narrowFallback);
     syncProp(node, 'narrowBreakpoint', narrowBreakpoint);
     syncProp(node, 'previewUpdate', previewUpdate);
     syncProp(node, 'previewDebounceMs', previewDebounceMs);
+    syncProp(node, 'previewMaxWaitMs', previewMaxWaitMs);
     syncProp(node, 'incrementalPreview', incrementalPreview);
     syncProp(node, 'virtualization', virtualization);
     syncProp(node, 'keyBindings', keyBindings);
@@ -424,8 +491,12 @@ export const WarMarkdownEditor = forwardRef<
     syncProp(node, 'showStatus', showStatus);
     syncProp(node, 'helpOpen', helpOpen);
     const handleonChange = (event: Event) => {
+      if (ownWrites.current.isEcho(event)) return;
       onChange?.(event as CustomEvent);
-      if (value !== undefined) node.value = value;
+      if (value !== undefined) {
+        ownWrites.current.restore(node, 'value', value);
+        node.value = value;
+      }
     };
     node.addEventListener('war-change', handleonChange);
     const handleonInput = (event: Event) => {
@@ -488,10 +559,26 @@ export const WarMarkdownEditor = forwardRef<
       onPreviewactivate?.(event as CustomEvent);
     };
     node.addEventListener('war-previewactivate', handleonPreviewactivate);
+    const handleonPreviewschedule = (event: Event) => {
+      onPreviewschedule?.(event as CustomEvent);
+    };
+    node.addEventListener('war-previewschedule', handleonPreviewschedule);
+    const handleonPreviewstart = (event: Event) => {
+      onPreviewstart?.(event as CustomEvent);
+    };
+    node.addEventListener('war-previewstart', handleonPreviewstart);
+    const handleonPreviewerror = (event: Event) => {
+      onPreviewerror?.(event as CustomEvent);
+    };
+    node.addEventListener('war-previewerror', handleonPreviewerror);
     const handleonPreviewrender = (event: Event) => {
       onPreviewrender?.(event as CustomEvent);
     };
     node.addEventListener('war-previewrender', handleonPreviewrender);
+    const handleonExportwarning = (event: Event) => {
+      onExportwarning?.(event as CustomEvent);
+    };
+    node.addEventListener('war-exportwarning', handleonExportwarning);
     const handleonLinkclick = (event: Event) => {
       onLinkclick?.(event as CustomEvent);
     };
@@ -508,6 +595,14 @@ export const WarMarkdownEditor = forwardRef<
       onSplitratioinput?.(event as CustomEvent);
     };
     node.addEventListener('war-splitratioinput', handleonSplitratioinput);
+    const handleonPreviewscrollsync = (event: Event) => {
+      onPreviewscrollsync?.(event as CustomEvent);
+    };
+    node.addEventListener('war-previewscrollsync', handleonPreviewscrollsync);
+    const handleonScrollsyncchange = (event: Event) => {
+      onScrollsyncchange?.(event as CustomEvent);
+    };
+    node.addEventListener('war-scrollsyncchange', handleonScrollsyncchange);
     const handleonLayoutchange = (event: Event) => {
       onLayoutchange?.(event as CustomEvent);
     };
@@ -528,6 +623,30 @@ export const WarMarkdownEditor = forwardRef<
       onPerformancemark?.(event as CustomEvent);
     };
     node.addEventListener('war-performancemark', handleonPerformancemark);
+    const handleonBeforecommand = (event: Event) => {
+      onBeforecommand?.(event as CustomEvent);
+    };
+    node.addEventListener('war-beforecommand', handleonBeforecommand);
+    const handleonAftercommand = (event: Event) => {
+      onAftercommand?.(event as CustomEvent);
+    };
+    node.addEventListener('war-aftercommand', handleonAftercommand);
+    const handleonCommanderror = (event: Event) => {
+      onCommanderror?.(event as CustomEvent);
+    };
+    node.addEventListener('war-commanderror', handleonCommanderror);
+    const handleonActivestatechange = (event: Event) => {
+      onActivestatechange?.(event as CustomEvent);
+    };
+    node.addEventListener('war-activestatechange', handleonActivestatechange);
+    const handleonToolbarwarning = (event: Event) => {
+      onToolbarwarning?.(event as CustomEvent);
+    };
+    node.addEventListener('war-toolbarwarning', handleonToolbarwarning);
+    const handleonOverflowchange = (event: Event) => {
+      onOverflowchange?.(event as CustomEvent);
+    };
+    node.addEventListener('war-overflowchange', handleonOverflowchange);
     const handleonCompositionstart = (event: Event) => {
       onCompositionstart?.(event as CustomEvent);
     };
@@ -559,7 +678,11 @@ export const WarMarkdownEditor = forwardRef<
         handleonFrontmatterchange,
       );
       node.removeEventListener('war-previewactivate', handleonPreviewactivate);
+      node.removeEventListener('war-previewschedule', handleonPreviewschedule);
+      node.removeEventListener('war-previewstart', handleonPreviewstart);
+      node.removeEventListener('war-previewerror', handleonPreviewerror);
       node.removeEventListener('war-previewrender', handleonPreviewrender);
+      node.removeEventListener('war-exportwarning', handleonExportwarning);
       node.removeEventListener('war-linkclick', handleonLinkclick);
       node.removeEventListener('war-editattempt', handleonEditattempt);
       node.removeEventListener(
@@ -567,11 +690,28 @@ export const WarMarkdownEditor = forwardRef<
         handleonSplitratiochange,
       );
       node.removeEventListener('war-splitratioinput', handleonSplitratioinput);
+      node.removeEventListener(
+        'war-previewscrollsync',
+        handleonPreviewscrollsync,
+      );
+      node.removeEventListener(
+        'war-scrollsyncchange',
+        handleonScrollsyncchange,
+      );
       node.removeEventListener('war-layoutchange', handleonLayoutchange);
       node.removeEventListener('war-historychange', handleonHistorychange);
       node.removeEventListener('war-shortcut', handleonShortcut);
       node.removeEventListener('war-viewstatechange', handleonViewstatechange);
       node.removeEventListener('war-performancemark', handleonPerformancemark);
+      node.removeEventListener('war-beforecommand', handleonBeforecommand);
+      node.removeEventListener('war-aftercommand', handleonAftercommand);
+      node.removeEventListener('war-commanderror', handleonCommanderror);
+      node.removeEventListener(
+        'war-activestatechange',
+        handleonActivestatechange,
+      );
+      node.removeEventListener('war-toolbarwarning', handleonToolbarwarning);
+      node.removeEventListener('war-overflowchange', handleonOverflowchange);
       node.removeEventListener(
         'war-compositionstart',
         handleonCompositionstart,

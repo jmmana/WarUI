@@ -1,5 +1,5 @@
 import { matchesShortcut } from '../dropdown/dropdown-model.js';
-import { subscribeAppBarConfig } from './app-bar-config.js';
+import { syncAppBarConfig } from './app-bar-config.js';
 import type { PropertyValues } from 'lit';
 import { popoverFormatters, type WarPopoverFormatters } from '../popover/popover-format.js';
 import { appBarProviderValues } from './app-bar-config.js';
@@ -108,40 +108,6 @@ export function handleScroll(host: AppBarHost): void {
   if (host.scrollSpy) host.applySpy();
 }
 
-/** Executes spy for WarAppBar. */
-export function updateSpy(host: AppBarHost): void {
-  const top =
-    (host.getScroller()?.getBoundingClientRect().top ?? 0) +
-    host.scrollSpyOffset;
-  let current = '';
-  for (const item of host.items ?? []) {
-    if (!item.href?.startsWith('#')) continue;
-    const section = host.ownerDocument.querySelector(item.href);
-    if (section && section.getBoundingClientRect().top <= top)
-      current = item.href;
-  }
-  if (current && current !== host.active) {
-    host.active = current;
-    host.emitValue('spy-change', { id: current.slice(1) });
-  }
-}
-
-/** Executes syncPadding for WarAppBar. */
-export function syncPadding(host: AppBarHost): void {
-  if (!host.syncScrollPadding) return;
-  const root = host.ownerDocument.documentElement;
-  host.previousPadding ??= root.style.scrollPaddingTop;
-  root.style.scrollPaddingTop = `${host.getBoundingClientRect().height + 8}px`;
-}
-
-/** Executes restorePadding for WarAppBar. */
-export function updatePadding(host: AppBarHost): void {
-  if (host.previousPadding === undefined) return;
-  host.ownerDocument.documentElement.style.scrollPaddingTop =
-    host.previousPadding;
-  host.previousPadding = undefined;
-}
-
 /** Executes willUpdate for WarAppBar. */
 export function willUpdate(host: AppBarHost, changed: PropertyValues): void {
   host.renders++;
@@ -181,6 +147,8 @@ export function updated(host: AppBarHost, changed: PropertyValues): void {
     host.renderRoot.querySelector('input')?.focus();
   }
   if (host.toolbarNavigation) host.applyRove();
+  // Also runs when the spy code arrives, after the first scroll pass.
+  if (changed.has('scrollSpy') && host.scrollSpy) host.applySpy();
   if (
     (changed.has('isDrawer') && !host.isDrawer) ||
     (changed.has('isSearching') && !host.isSearching)
@@ -194,7 +162,7 @@ export function updated(host: AppBarHost, changed: PropertyValues): void {
 /** Attaches config, viewport, resize, and shortcut listeners when connected. */
 export function applyAppBar(host: AppBarHost): void {
   host.applyProvider();
-  host.disposables.add(subscribeAppBarConfig(host.applyProvider));
+  host.disposables.add(syncAppBarConfig(host, host.applyProvider));
   const doc = host.ownerDocument;
   const view = doc.defaultView;
   if (!view) return;

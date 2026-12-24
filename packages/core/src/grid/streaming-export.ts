@@ -30,7 +30,7 @@ import {
   type ExportWarning,
   type GridExportStartEvent,
 } from './export-output.js';
-import type { createGridEvents } from './events.js';
+import type { GridEventHub } from './events.js';
 import { usesRowModel } from './export-rows.js';
 import { createJsonRowMapper } from './json-export.js';
 import type { RemoteSource } from './remote.js';
@@ -207,7 +207,7 @@ export function supportsFileStreams(): boolean {
 export interface StreamExportHost<TRow extends object> {
   readonly grid: Pick<GridApi<TRow>, 'getColumns' | 'getCellValue'>;
   /** @internal */
-  readonly events?: Pick<ReturnType<typeof createGridEvents>, 'emit' | 'emitCollect'>;
+  readonly events?: GridEventHub;
   readonly gridLocale?: string | undefined;
   /** Rows in scope, captured once (snapshot semantics). */
   readonly getRows?: (scope: GridExportScope | undefined) => readonly TRow[];

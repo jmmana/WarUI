@@ -3,15 +3,23 @@
 import '@warlockcode/warui/components/line-chart/war-line-chart';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
+  WarLineChartA11y,
   WarLineChartAccessibility,
   WarLineChartColorAssignment,
+  WarLineChartCrosshair,
   WarLineChartCurve,
   WarLineChartDataOptions,
+  WarLineChartDefaults,
+  WarLineChartLegend,
   WarLineChartMarkers,
   WarLineChartMissing,
   WarLineChartPalette,
+  WarLineChartPlot,
   WarLineChartSeries,
+  WarLineChartSeriesEmphasis,
   WarLineChartSize,
+  WarLineChartStroke,
+  WarLineChartTheme,
   WarLineChartTooltip,
   WarLineChartXAxis,
   WarLineChartYAxis,
@@ -34,22 +42,36 @@ type NativeElement = HTMLElement & {
   yField?: string | undefined;
   missing?: WarLineChartMissing;
   curve?: WarLineChartCurve;
+  stroke?: WarLineChartStroke | undefined;
   markers?: WarLineChartMarkers | undefined;
   palette?: WarLineChartPalette;
   colorAssignment?: WarLineChartColorAssignment;
-  animation?: boolean | { enabled?: boolean; duration?: number } | undefined;
+  animation?:
+    | boolean
+    | {
+        enabled?: boolean;
+        duration?: number;
+        easing?: 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out';
+      }
+    | undefined;
   dataOptions?: WarLineChartDataOptions | undefined;
   y2Axis?: WarLineChartYAxis | undefined;
+  emphasis?: WarLineChartSeriesEmphasis | undefined;
+  crosshair?: WarLineChartCrosshair | undefined;
+  a11y?: WarLineChartA11y | undefined;
+  defaults?: WarLineChartDefaults | undefined;
+  plot?: WarLineChartPlot | undefined;
   source?: unknown;
   dataVersion?: unknown;
   xAxis?: WarLineChartXAxis | undefined;
   yAxis?: WarLineChartYAxis | undefined;
   tooltip?: WarLineChartTooltip | undefined;
-  legend?: boolean | { visible?: boolean } | undefined;
+  legend?: boolean | WarLineChartLegend | undefined;
+  renderer?: 'svg' | 'canvas' | undefined;
   width?: WarLineChartSize | undefined;
   height?: WarLineChartSize | undefined;
   autoResize?: boolean;
-  theme?: 'auto' | 'light' | 'dark';
+  theme?: 'auto' | 'light' | 'dark' | WarLineChartTheme;
   label?: string;
   accessibility?: WarLineChartAccessibility | undefined;
   locale?: string | undefined;
@@ -65,18 +87,25 @@ export interface WarLineChartProps extends Omit<
   | 'yField'
   | 'missing'
   | 'curve'
+  | 'stroke'
   | 'markers'
   | 'palette'
   | 'colorAssignment'
   | 'animation'
   | 'dataOptions'
   | 'y2Axis'
+  | 'emphasis'
+  | 'crosshair'
+  | 'a11y'
+  | 'defaults'
+  | 'plot'
   | 'source'
   | 'dataVersion'
   | 'xAxis'
   | 'yAxis'
   | 'tooltip'
   | 'legend'
+  | 'renderer'
   | 'width'
   | 'height'
   | 'autoResize'
@@ -84,11 +113,18 @@ export interface WarLineChartProps extends Omit<
   | 'label'
   | 'accessibility'
   | 'locale'
+  | 'onRenderComplete'
+  | 'onCrossover'
+  | 'onSeriesFocus'
+  | 'onBandHover'
+  | 'onLegendToggle'
   | 'onResize'
   | 'onAnimationStart'
   | 'onAnimationEnd'
   | 'onA11yWarning'
+  | 'onAxisDomainChange'
   | 'onDataIssue'
+  | 'onSeriesStateChange'
 > {
   data?: unknown[];
   series?: WarLineChartSeries[];
@@ -98,30 +134,51 @@ export interface WarLineChartProps extends Omit<
   yField?: string | undefined;
   missing?: WarLineChartMissing;
   curve?: WarLineChartCurve;
+  stroke?: WarLineChartStroke | undefined;
   markers?: WarLineChartMarkers | undefined;
   palette?: WarLineChartPalette;
   colorAssignment?: WarLineChartColorAssignment;
-  animation?: boolean | { enabled?: boolean; duration?: number } | undefined;
+  animation?:
+    | boolean
+    | {
+        enabled?: boolean;
+        duration?: number;
+        easing?: 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out';
+      }
+    | undefined;
   dataOptions?: WarLineChartDataOptions | undefined;
   y2Axis?: WarLineChartYAxis | undefined;
+  emphasis?: WarLineChartSeriesEmphasis | undefined;
+  crosshair?: WarLineChartCrosshair | undefined;
+  a11y?: WarLineChartA11y | undefined;
+  defaults?: WarLineChartDefaults | undefined;
+  plot?: WarLineChartPlot | undefined;
   source?: unknown;
   dataVersion?: unknown;
   xAxis?: WarLineChartXAxis | undefined;
   yAxis?: WarLineChartYAxis | undefined;
   tooltip?: WarLineChartTooltip | undefined;
-  legend?: boolean | { visible?: boolean } | undefined;
+  legend?: boolean | WarLineChartLegend | undefined;
+  renderer?: 'svg' | 'canvas' | undefined;
   width?: WarLineChartSize | undefined;
   height?: WarLineChartSize | undefined;
   autoResize?: boolean;
-  theme?: 'auto' | 'light' | 'dark';
+  theme?: 'auto' | 'light' | 'dark' | WarLineChartTheme;
   label?: string;
   accessibility?: WarLineChartAccessibility | undefined;
   locale?: string | undefined;
+  onRenderComplete?: (event: CustomEvent<unknown>) => void;
+  onCrossover?: (event: CustomEvent<unknown>) => void;
+  onSeriesFocus?: (event: CustomEvent<unknown>) => void;
+  onBandHover?: (event: CustomEvent<unknown>) => void;
+  onLegendToggle?: (event: CustomEvent<unknown>) => void;
   onResize?: (event: CustomEvent<unknown>) => void;
   onAnimationStart?: (event: CustomEvent<unknown>) => void;
   onAnimationEnd?: (event: CustomEvent<unknown>) => void;
   onA11yWarning?: (event: CustomEvent<unknown>) => void;
+  onAxisDomainChange?: (event: CustomEvent<unknown>) => void;
   onDataIssue?: (event: CustomEvent<unknown>) => void;
+  onSeriesStateChange?: (event: CustomEvent<unknown>) => void;
 }
 
 export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
@@ -135,18 +192,25 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       yField,
       missing,
       curve,
+      stroke,
       markers,
       palette,
       colorAssignment,
       animation,
       dataOptions,
       y2Axis,
+      emphasis,
+      crosshair,
+      a11y,
+      defaults,
+      plot,
       source,
       dataVersion,
       xAxis,
       yAxis,
       tooltip,
       legend,
+      renderer,
       width,
       height,
       autoResize,
@@ -154,11 +218,18 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       label,
       accessibility,
       locale,
+      onRenderComplete,
+      onCrossover,
+      onSeriesFocus,
+      onBandHover,
+      onLegendToggle,
       onResize,
       onAnimationStart,
       onAnimationEnd,
       onA11yWarning,
+      onAxisDomainChange,
       onDataIssue,
+      onSeriesStateChange,
       ...attributes
     },
     ref,
@@ -177,18 +248,25 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       syncProp(node, 'yField', yField);
       syncProp(node, 'missing', missing);
       syncProp(node, 'curve', curve);
+      syncProp(node, 'stroke', stroke);
       syncProp(node, 'markers', markers);
       syncProp(node, 'palette', palette);
       syncProp(node, 'colorAssignment', colorAssignment);
       syncProp(node, 'animation', animation);
       syncProp(node, 'dataOptions', dataOptions);
       syncProp(node, 'y2Axis', y2Axis);
+      syncProp(node, 'emphasis', emphasis);
+      syncProp(node, 'crosshair', crosshair);
+      syncProp(node, 'a11y', a11y);
+      syncProp(node, 'defaults', defaults);
+      syncProp(node, 'plot', plot);
       syncProp(node, 'source', source);
       syncProp(node, 'dataVersion', dataVersion);
       syncProp(node, 'xAxis', xAxis);
       syncProp(node, 'yAxis', yAxis);
       syncProp(node, 'tooltip', tooltip);
       syncProp(node, 'legend', legend);
+      syncProp(node, 'renderer', renderer);
       syncProp(node, 'width', width);
       syncProp(node, 'height', height);
       syncProp(node, 'autoResize', autoResize);
@@ -196,6 +274,26 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       syncProp(node, 'label', label);
       syncProp(node, 'accessibility', accessibility);
       syncProp(node, 'locale', locale);
+      const handleonRenderComplete = (event: Event) => {
+        onRenderComplete?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-render-complete', handleonRenderComplete);
+      const handleonCrossover = (event: Event) => {
+        onCrossover?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-crossover', handleonCrossover);
+      const handleonSeriesFocus = (event: Event) => {
+        onSeriesFocus?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-series-focus', handleonSeriesFocus);
+      const handleonBandHover = (event: Event) => {
+        onBandHover?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-band-hover', handleonBandHover);
+      const handleonLegendToggle = (event: Event) => {
+        onLegendToggle?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-legend-toggle', handleonLegendToggle);
       const handleonResize = (event: Event) => {
         onResize?.(event as CustomEvent<unknown>);
       };
@@ -212,16 +310,40 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
         onA11yWarning?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-a11y-warning', handleonA11yWarning);
+      const handleonAxisDomainChange = (event: Event) => {
+        onAxisDomainChange?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-axis-domain-change', handleonAxisDomainChange);
       const handleonDataIssue = (event: Event) => {
         onDataIssue?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-data-issue', handleonDataIssue);
+      const handleonSeriesStateChange = (event: Event) => {
+        onSeriesStateChange?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-series-state-change',
+        handleonSeriesStateChange,
+      );
       return () => {
+        node.removeEventListener('war-render-complete', handleonRenderComplete);
+        node.removeEventListener('war-crossover', handleonCrossover);
+        node.removeEventListener('war-series-focus', handleonSeriesFocus);
+        node.removeEventListener('war-band-hover', handleonBandHover);
+        node.removeEventListener('war-legend-toggle', handleonLegendToggle);
         node.removeEventListener('war-resize', handleonResize);
         node.removeEventListener('war-animation-start', handleonAnimationStart);
         node.removeEventListener('war-animation-end', handleonAnimationEnd);
         node.removeEventListener('war-a11y-warning', handleonA11yWarning);
+        node.removeEventListener(
+          'war-axis-domain-change',
+          handleonAxisDomainChange,
+        );
         node.removeEventListener('war-data-issue', handleonDataIssue);
+        node.removeEventListener(
+          'war-series-state-change',
+          handleonSeriesStateChange,
+        );
       };
     });
 

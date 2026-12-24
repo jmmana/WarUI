@@ -1,4 +1,4 @@
-import manifest from '@warlockcode/warui/custom-elements.json';
+import manifest from 'virtual:warui-element-manifest/war-combo-box';
 
 interface Entry {
   name: string;

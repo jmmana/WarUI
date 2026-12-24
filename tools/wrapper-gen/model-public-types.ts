@@ -4,6 +4,7 @@ const INHERITED_TYPE_PREFIXES: Readonly<Record<string, readonly string[]>> = {
   WarImageViewer: ['WarTile'],
   WarImageComparer: ['WarTile'],
   WarDashboardLayout: ['Dashboard'],
+  WarWorkflowDesigner: ['Workflow'],
   WarMaskedInput: ['WarTextBox'],
   WarPieChart: ['WarChart'],
   WarScatterChart: ['WarChart', 'WarScatter'],
@@ -31,6 +32,7 @@ const INHERITED_TYPE_PREFIXES: Readonly<Record<string, readonly string[]>> = {
   WarChatSteps: ['WarChat'],
   WarChatCodeBlock: ['WarChat'],
   WarQueryBuilder: ['Query'],
+  WarSpreadsheet: ['WarWork', 'WarXlsx'],
 };
 
 /** Matches the type names of an element, written without repeats, in a stable order. */
@@ -69,6 +71,8 @@ function listOwnTypes(element: ElementModel, source: string): string[] {
 
 /** Adds the option types of the elements whose public types follow their own naming. */
 function addFamilyTypes(componentTypes: string[], prefix: string, source: string): void {
+  // WarKanban data types are named Kanban* and ship from the components package.
+  if (prefix === 'WarKanban') addMissingTypes(componentTypes, source, /\bKanban[A-Z][A-Za-z0-9_]*\b/g);
   // War code view option types are plain aliases of the core namespace; the components package re-exports them.
   if (prefix === 'WarCodeView') {
     for (const name of ['CodeDiagnostic', 'FormatSqlOptions', 'LineRange', 'SchemaDef', 'TokenOverlay'])

@@ -1,0 +1,161 @@
+/** Turns a flow into a laid out diagram model. */
+import { layoutDiagram } from '@warlockcode/warui-core/diagram/layout';
+import {
+  createDiagramModel,
+  type DiagramConnector,
+  type DiagramModel,
+  type DiagramNode,
+} from '@warlockcode/warui-core/diagram/model';
+import {
+  getConnectionOutput,
+  getHiddenSteps,
+} from '@warlockcode/warui-core/workflow-designer/read';
+import type {
+  WorkflowConnection,
+  WorkflowStep,
+} from '@warlockcode/warui-core/workflow-designer/types';
+import {
+  getBranchName,
+  getStepName,
+  getTypeName,
+  type Translate,
+} from './texts.js';
+import type { WarWorkflowDesigner } from './war-workflow-designer.js';
+
+interface Built {
+  readonly key: string;
+  readonly model: DiagramModel;
+  /** The branch name of each drawn connection, empty for a single way out. */
+  readonly branches: ReadonlyMap<string, string>;
+}
+
+const built = new WeakMap<WarWorkflowDesigner, Built>();
+
+const NODE = { width: 208, height: 68, x: 0, y: 0, type: 'step' };
+
+/** The id of the placeholder at the empty end of a connection. */
+export const getMissingId = (linkId: string): string => `missing:${linkId}`;
+
+/** A null end is drawn as a placeholder; an id nobody has is not drawn. */
+function isDrawn(
+  link: WorkflowConnection,
+  source: WorkflowStep | undefined,
+  target: WorkflowStep | undefined,
+): boolean {
+  if (!link.id.trim() || (!source && !target)) return false;
+  return (
+    (link.from === null || Boolean(source?.id.trim())) &&
+    (link.to === null || Boolean(target?.id.trim()))
+  );
+}
+
+/** A node for each step that is shown. */
+function createNodes(
+  host: WarWorkflowDesigner,
+  steps: readonly WorkflowStep[],
+  t: Translate,
+): DiagramNode[] {
+  return [...steps]
+    .filter((step) => step.id.trim())
+    .map((step) => {
+      const name = getStepName(step, host.types, t);
+      const status = host.runStatus?.[step.id];
+      const parts = [
+        name,
+        getTypeName(host.types.get(step.type), t),
+        status && t(`workflowStatus_${status}`),
+      ];
+      return {
+        ...NODE,
+        id: step.id,
+        data: { label: parts.filter(Boolean).join(', ') },
+      };
+    });
+}
+
+/** The steps and connections that can be drawn: unique ids, both ends present. */
+function getGraph(host: WarWorkflowDesigner, t: Translate) {
+  const steps = new Map(host.flow.steps.map((step) => [step.id, step]));
+  const branches = new Map<string, string>();
+  const hidden = getHiddenSteps(host.flow);
+  const nodes = createNodes(
+    host,
+    [...steps.values()].filter((step) => !hidden.has(step.id)),
+    t,
+  );
+  const connectors: DiagramConnector[] = [];
+  for (const link of host.flow.connections) {
+    const known = (id: string | null) =>
+      id === null ? undefined : steps.get(id);
+    const [source, target] = [known(link.from), known(link.to)];
+    if (branches.has(link.id) || !isDrawn(link, source, target)) continue;
+    // An end inside a collapsed step is drawn on that step.
+    const show = (id: string | null) =>
+      id === null ? null : (hidden.get(id) ?? id);
+    const [from, to] = [show(link.from), show(link.to)];
+    if (from === to && (from !== link.from || to !== link.to)) continue;
+    const gone = getMissingId(link.id);
+    if (!source || !target)
+      nodes.push({
+        ...NODE,
+        id: gone,
+        data: { label: t('workflowMissingStep') },
+      });
+    const output = getConnectionOutput(host.flow, host.types, link);
+    branches.set(
+      link.id,
+      source ? getBranchName(source, host.types, output, t) : '',
+    );
+    connectors.push({
+      source: { nodeId: from ?? gone },
+      target: { nodeId: to ?? gone },
+      id: link.id,
+      type: 'orthogonal',
+      targetDecorator: 'arrow',
+    });
+  }
+  return { nodes, connectors, branches };
+}
+
+/** The diagram of the flow; laid out again only when something drawn changes. */
+export function createCanvasModel(
+  host: WarWorkflowDesigner,
+  t: Translate,
+): Built {
+  const { nodes, connectors, branches } = getGraph(host, t);
+  const sideways = host.matches(':dir(rtl)') ? 'RL' : 'LR';
+  const orientation = host.orientation === 'horizontal' ? sideways : 'TB';
+  const own = new Map(
+    host.flow.steps.map((step) => [step.id, step.position] as const),
+  );
+  const { drag } = host.ui;
+  const key = JSON.stringify([
+    nodes,
+    connectors,
+    [...branches],
+    orientation,
+    [...own.values()],
+    drag,
+  ]);
+  const last = built.get(host);
+  if (last?.key === key) return last;
+  const places = layoutDiagram(nodes, connectors, {
+    orientation,
+    spacing: { x: 40, y: 60 },
+    alignment: 'center',
+  });
+  const placed = nodes.map((node) => {
+    const at = own.get(node.id);
+    const isSet = at && Number.isFinite(at.x) && Number.isFinite(at.y);
+    const next = { ...node, ...places.get(node.id), ...(isSet ? at : {}) };
+    const by = drag?.ids.includes(node.id) ? drag : undefined;
+    return by ? { ...next, x: next.x + by.x, y: next.y + by.y } : next;
+  });
+  const next = {
+    key,
+    model: createDiagramModel({ nodes: placed, connectors }),
+    branches,
+  };
+  built.set(host, next);
+  return next;
+}

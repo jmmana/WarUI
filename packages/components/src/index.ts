@@ -231,6 +231,18 @@ export {
   type WarCountdownWorkCalendar,
 } from './components/countdown/war-countdown.js';
 export {
+  WarClock,
+  type WarClockFace,
+  type WarClockHourCycle,
+  type WarClockNumerals,
+  type WarClockSecondHand,
+  type WarClockSize,
+  type WarClockTickDetail,
+  type WarClockTicks,
+  type WarClockZone,
+  type WarClockZoneDisplay,
+} from './components/clock/war-clock.js';
+export {
   WarAvatarGroup,
   type WarAvatarGroupLayout,
   type WarAvatarGroupSelectionMode,

@@ -204,6 +204,11 @@ public partial class WarCurrencyInput : IAsyncDisposable
     [Parameter] public Expression<Func<JsonElement?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 
+    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
+
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["allowed-currencies"] = AllowedCurrencies,
@@ -332,6 +337,7 @@ public partial class WarCurrencyInput : IAsyncDisposable
         ["clamp"] = Clamp,
         ["allow-negative"] = AllowNegative,
         ["rounding-mode"] = RoundingMode,
+        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -523,6 +529,7 @@ public partial class WarCurrencyInput : IAsyncDisposable
             ["model"] = Model,
             ["valueAsNumber"] = ValueAsNumber,
         });
+        await FieldValidity.WatchAsync(module, element);
     }
 
     [JSInvokable]
@@ -578,6 +585,7 @@ public partial class WarCurrencyInput : IAsyncDisposable
         finally
         {
             receiver?.Dispose();
+            fieldValidity?.Dispose();
         }
     }
 }

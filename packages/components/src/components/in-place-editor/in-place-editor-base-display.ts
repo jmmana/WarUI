@@ -134,54 +134,6 @@ export abstract class InPlaceEditorBaseDisplay extends InPlaceEditorBaseActions 
   }
 
 
-  private keyCombo(event: KeyboardEvent): string {
-    return (event.ctrlKey || event.metaKey ? 'Mod+' : '') + event.key;
-  }
-
-
-  private onFieldKey(event: KeyboardEvent): void {
-    const host = getInPlaceEditorHost(this);
-    const combo = this.keyCombo(event);
-    const multi = host.type === 'textarea' || host.type === 'richtext';
-    const keys = multi
-      ? host.saveKeys.filter((k) => k !== 'Enter')
-      : host.saveKeys;
-    if (keys.includes(combo) || (multi && combo === 'Mod+Enter')) {
-      event.preventDefault();
-      void this.save();
-    } else if (host.cellMode && event.key === 'Tab') {
-      void this.save();
-    } else if (host.cancelKeys.includes(event.key)) {
-      event.preventDefault();
-      this.cancel();
-    } else if (
-      host.type === 'tags' &&
-      (event.key === ',' || event.key === 'Enter')
-    ) {
-      const input = event.target as HTMLInputElement;
-      if (input.value.trim()) {
-        event.preventDefault();
-        this.addTag(input.value);
-        input.value = '';
-      }
-    } else if (combo === 'Mod+z' && !host.editing) {
-      this.undo();
-    }
-    this.send('keydown', { key: event.key });
-  }
-
-
-  private onBlurOut(event: FocusEvent): void {
-    const host = getInPlaceEditorHost(this);
-    if (!host.editing || host.showButtons) return;
-    const next = event.relatedTarget as Node | null;
-    if (next && this.shadowRoot?.contains(next)) return;
-    if (host.onBlur === 'save') void this.save();
-    else if (host.onBlur === 'cancel') this.cancel();
-    if (host.validateOn === 'blur') this.validate();
-  }
-
-
   /** Saves or cancels the edit on a press outside, as `onBlur` says. */
   private onOutside = (event: Event): void => {
     const host = getInPlaceEditorHost(this);

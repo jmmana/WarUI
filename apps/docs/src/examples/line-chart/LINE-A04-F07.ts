@@ -3,7 +3,8 @@ import { button, lineChartExample } from '../../lib/line-chart-example.js';
 export default lineChartExample({
   featureId: 'LINE-A04-F07',
   title: 'Pattern fills',
-  description: 'Hatch, cross-hatch, dots or lines.',
+  description:
+    'Hatch, cross-hatch, dots or lines. Patterns are the recommended way to tell fills apart without colour; the legend swatch names its pattern, and forced colours keep patterns.',
   expectedBehavior: 'Pick a pattern.',
   code: "  area: { pattern: 'hatch' },",
   props: {

@@ -50,6 +50,23 @@ describe('chart data table export (issue 3795)', () => {
     expect(await readSheet(blobs[1]!)).toContain('<v>3</v>');
   });
 
+  it('keeps every formula start as text, in CSV and in XLSX', async () => {
+    const chart = await mount<WarPieChart>('war-pie-chart', {
+      data: [
+        ['=1+1', 1],
+        ['+1', 2],
+        ['-1', 3],
+        ['@SUM(A1)', 4],
+      ],
+    });
+    await chart.exportCsv();
+    const csv = await blobs[0]!.text();
+    for (const text of ["'=1+1,", "'+1,", "'-1,", "'@SUM(A1),"])
+      expect(csv).toContain(text);
+    await chart.exportXlsx();
+    expect(await readSheet(blobs[1]!)).not.toContain('<f>');
+  });
+
   it('writes the bar chart rows, with ISO categories as dates', async () => {
     const chart = await mount<WarBarChart>('war-bar-chart', {
       data: [{ day: '2024-03-01', sales: 7 }],
@@ -72,5 +89,33 @@ describe('chart data table export (issue 3795)', () => {
     });
     await chart.exportCsv();
     expect(await blobs[0]!.text()).toContain('Jan,5');
+  });
+
+  it('writes line chart ISO categories as dates and values as numbers', async () => {
+    const chart = await mount<WarLineChart>('war-line-chart', {
+      data: [{ day: '2024-03-01', sales: 7.5 }],
+      categoryKey: 'day',
+      valueKey: 'sales',
+    });
+    expect(await chart.exportXlsx()).toBe(true);
+    const sheet = await readSheet(blobs[0]!);
+    expect(sheet).toContain('<v>45352</v>');
+    expect(sheet).toContain('<v>7.5</v>');
+  });
+
+  it('writes pie values and shares as numeric cells', async () => {
+    const chart = await mount<WarPieChart>('war-pie-chart', {
+      data: [
+        ['North', 30],
+        ['South', 10],
+      ],
+    });
+    await chart.exportXlsx();
+    const sheet = await readSheet(blobs[0]!);
+    for (const cell of ['<v>30</v>', '<v>75</v>', '<v>25</v>'])
+      expect(sheet).toContain(cell);
+    expect(sheet).not.toMatch(
+      /t="(?:s|inlineStr|str)"[^>]*>(?:<is>)?<[tv]>75</u,
+    );
   });
 });

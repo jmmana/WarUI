@@ -1,6 +1,6 @@
 type LineArea = import('./features/line-chart-area.js').LineArea;
 type LineBand = import('./features/line-chart-area.js').LineBand;
-import {} from './line-chart-core-types.js';
+import type {} from './line-chart-core-types.js';
 export { resolveSeries } from './line-chart-resolve.js';
 export {
   niceStep,

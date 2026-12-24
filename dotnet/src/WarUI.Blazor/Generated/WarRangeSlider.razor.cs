@@ -176,6 +176,11 @@ public partial class WarRangeSlider : IAsyncDisposable
     [Parameter] public Expression<Func<JsonElement?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 
+    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
+
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["min-gap"] = MinGap,
@@ -272,6 +277,7 @@ public partial class WarRangeSlider : IAsyncDisposable
         ["render-budget"] = RenderBudget,
         ["lazy-parts"] = LazyParts,
         ["empty-content"] = EmptyContent,
+        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -442,6 +448,7 @@ public partial class WarRangeSlider : IAsyncDisposable
             ["testid"] = Testid,
             ["clock"] = Clock,
         });
+        await FieldValidity.WatchAsync(module, element);
     }
 
     [JSInvokable]
@@ -534,6 +541,7 @@ public partial class WarRangeSlider : IAsyncDisposable
         finally
         {
             receiver?.Dispose();
+            fieldValidity?.Dispose();
         }
     }
 }

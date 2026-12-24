@@ -24,6 +24,18 @@ In Angular, call these methods on the element reference and await them. Inputs a
 
 The full list of members that changed is in the "Upgrading to 2.0" section of the [root README](../../README.md#upgrading-to-20); the rules for contributors are in [CONTRIBUTING.md](../../CONTRIBUTING.md#component-weight-rules).
 
+## Element validity in forms (opt-in)
+
+The wrappers bind values to `formControl` and `ngModel`. By default they add no validator, so a form stays valid exactly as before. To have each WarUI field report its own validity (`required`, limits, async checks) add one provider, for the app or for one component:
+
+```ts
+import { provideWarFormValidators } from '@warlockcode/warui-angular';
+
+bootstrapApplication(App, { providers: [provideWarFormValidators()] });
+```
+
+An invalid field then gives the control the error `{ war: message }`. While a field is still checking, the control is `PENDING`. This may become the default in the next major version.
+
 ## Angular signals integration (GRID-A02-F10)
 
 `WarGridState` turns the headless grid state into read-only Angular signals.

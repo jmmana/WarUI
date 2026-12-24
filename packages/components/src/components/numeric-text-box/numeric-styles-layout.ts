@@ -56,7 +56,7 @@ export const numericLayoutStyles = css`
     }
     .row {
       display: flex;
-      align-items: stretch;
+      align-items: center;
       gap: 0.25em;
     }
     .row button {
@@ -67,8 +67,10 @@ export const numericLayoutStyles = css`
       border-radius: var(--war-radius-sm, 4px);
       min-inline-size: 32px;
       cursor: pointer;
+      align-self: stretch;
     }
     .note {
+      margin-block-start: 0.25em;
       font-size: 0.85em;
     }
     .note.error {

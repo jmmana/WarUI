@@ -57,7 +57,7 @@ export interface ChartElementInternals {
   tween(): void;
   shownValue(mark: WarChartMark): number;
   willUpdate(changed: PropertyValues): void;
-  applyTheme(): void;
+  applyTheme(isChange: boolean): void;
   markNode(key: string): SVGGElement | undefined;
   mark(mark: WarChartMark, index: number, content: SVGTemplateResult | SVGTemplateResult[], transform?: string): SVGTemplateResult;
   fill(mark: WarChartMark, index: number): string;

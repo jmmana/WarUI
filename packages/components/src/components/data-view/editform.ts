@@ -2,6 +2,12 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import type { WarDataViewEditing } from './edit.js';
+import { applyFormCheck } from './editformcheck.js';
+import { isSameValue } from './editequal.js';
+import { handleFormCancel, handleKeepEditing, renderDiscard } from './editdiscard.js';
+import { renderFormBody } from './editformbody.js';
+import { focusPopup, getReturnFocus, handlePopupTab } from './editmodal.js';
+import { getEditorMode, getEditorStyle, getPopupTitle, isReplaceEditor, renderBackdrop } from './editoptions.js';
 
 type Key = string | number;
 type Item = Record<string, unknown>;
@@ -23,7 +29,7 @@ export interface WarDataViewEditorContext {
 declare module './edit.js' {
   interface WarDataViewEditing {
     /** Dialog, docked panel, or panel that replaces the view. */
-    editMode?: 'inline' | 'dialog' | 'panel' | 'replace';
+    editMode?: 'inline' | 'dialog' | 'popup' | 'panel' | 'form' | 'replace';
     formFields?: (string | WarDataViewFormField)[];
     editorTemplate?: (context: WarDataViewEditorContext) => TemplateResult;
     editorTitle?: (item: Item) => string;
@@ -43,7 +49,12 @@ interface Form {
   draft: Item;
   original: Item;
   scroll: number;
+  /** A popup gives the focus back to where it was. */
+  returnFocus?: HTMLElement;
+  /** True while the popup asks whether to discard the changes. */
+  asking?: boolean;
   errors: { field: string; message: string }[];
+  passed?: unknown[];
 }
 const forms = new WeakMap<object, Form>();
 export const formOf = (host: object): Readonly<Form> | undefined =>
@@ -69,12 +80,13 @@ const fieldsOf = (host: FormHost): WarDataViewFormField[] =>
     (entry) => (typeof entry === 'string' ? { field: entry } : entry),
   );
 
+/** True when a field of the open form differs from the item. */
 export const isFormDirty = (host: FormHost): boolean => {
   const form = forms.get(host);
   return (
     !!form &&
     fieldsOf(host).some(
-      ({ field }) => !Object.is(form.draft[field], form.original[field]),
+      ({ field }) => !isSameValue(host.editing, form.draft[field], form.original[field]),
     )
   );
 };
@@ -104,18 +116,24 @@ export function openEditorForm(host: FormHost, key: Key): boolean {
     draft: { ...item },
     original: { ...item },
     scroll: host.scrollTop,
+    returnFocus:
+      options.editMode === 'popup'
+        ? (current?.returnFocus ?? getReturnFocus(host.ownerDocument))
+        : undefined,
     errors: [],
   });
-  host.toggleAttribute('data-editor-replace', options.editMode === 'replace');
+  host.toggleAttribute('data-editor-replace', isReplaceEditor(options));
   host.requestUpdate();
-  void host.updateComplete.then(() =>
-    host.shadowRoot
-      ?.querySelector<HTMLElement>('[part="edit-form"] input:not([readonly])')
-      ?.focus(),
-  );
+  fire(host, 'editor-open', { key, item });
+  void host.updateComplete.then(() => {
+    const panel = host.shadowRoot?.querySelector<HTMLElement>('[part="edit-form"]');
+    panel?.querySelector<HTMLElement>('input:not([readonly])')?.focus();
+    if (panel && options.editMode === 'popup') focusPopup(panel);
+  });
   return true;
 }
 
+/** Closes the editor and gives the focus back. */
 export function closeEditorForm(
   host: FormHost,
   reason: 'save' | 'cancel',
@@ -126,27 +144,27 @@ export function closeEditorForm(
   host.removeAttribute('data-editor-replace');
   host.requestUpdate();
   fire(host, 'editor-close', { key: form.key, reason });
-  restoreFocus(host, form.key);
+  if (form.returnFocus?.isConnected) form.returnFocus.focus();
+  else restoreFocus(host, form.key);
   host.scrollTop = form.scroll;
 }
 
 /** Saves every changed field in one commit event. */
-export function saveEditorForm(host: FormHost): boolean {
+function handleFormSave(host: FormHost): boolean {
   const form = forms.get(host);
   if (!form) return false;
-  form.errors =
-    dataViewFeatures.validateValues?.(
-      host,
-      form.draft,
-      fieldsOf(host).map((entry) => entry.field),
-    ) ?? [];
+  const names = fieldsOf(host).map((entry) => entry.field);
+  form.errors = dataViewFeatures.validateValues?.(host, form.draft, names) ?? [];
   if (form.errors.length) {
     host.requestUpdate();
     return false;
   }
+  // A closed or replaced form drops the answer.
+  const again = (): void => void (forms.get(host) === form && handleFormSave(host));
+  if (applyFormCheck(host, form, names, again)) return false;
   const changes: Record<string, { oldValue: unknown; newValue: unknown }> = {};
   for (const { field, readOnly } of fieldsOf(host))
-    if (!readOnly && !Object.is(form.draft[field], form.original[field]))
+    if (!readOnly && !isSameValue(host.editing, form.draft[field], form.original[field]))
       changes[field] = {
         oldValue: form.original[field],
         newValue: form.draft[field],
@@ -177,23 +195,37 @@ const focusables = (root: HTMLElement): HTMLElement[] => [
   ),
 ];
 
+/** The popup or panel editor, when one is open. */
 export function renderEditorForm(
   host: FormHost,
 ): TemplateResult | typeof nothing {
   const form = forms.get(host);
   const options = host.editing;
   if (!form || !options) return nothing;
-  const { mode, context, title, body }: { mode: string; context: WarDataViewEditorContext; title: string; body: TemplateResult; } = computeMode(options, form, host);
-  return html`<div
+  const mode = getEditorMode(options) === 'dialog' ? 'dialog' : 'panel';
+  const title = getPopupTitle(options, form.draft) ??
+    String(form.draft.name ?? form.draft.title ?? `Item ${String(form.key)}`);
+  const context: WarDataViewEditorContext = {
+    draft: form.draft,
+    save: () => handleFormSave(host),
+    cancel: () => handleFormCancel(host, options, form, isFormDirty(host), () => closeEditorForm(host, 'cancel')),
+  };
+  const body = renderFormBody(host, options, fieldsOf(host), form, context);
+  return html`${renderBackdrop(options, () => context.cancel())}<div
     part="edit-form"
+    style=${getEditorStyle(options)}
     role=${mode === 'dialog' ? 'dialog' : 'region'}
     aria-modal=${mode === 'dialog' ? 'true' : ''}
     aria-labelledby="war-edit-title"
-    data-mode=${options.editMode}
+    data-mode=${options.editMode ?? mode}
+    tabindex=${options.editMode === 'popup' ? '-1' : nothing}
     @keydown=${(event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.stopPropagation();
-        context.cancel();
+        if (form.asking) handleKeepEditing(host, form);
+        else context.cancel();
+      } else if (event.key === 'Tab' && options.editMode === 'popup') {
+        handlePopupTab(event.currentTarget as HTMLElement, event);
       } else if (event.key === 'Tab' && mode === 'dialog') {
         const list = focusables(event.currentTarget as HTMLElement);
         const active = host.shadowRoot?.activeElement as HTMLElement | null;
@@ -207,65 +239,28 @@ export function renderEditorForm(
   >
     <h2 id="war-edit-title">${title}</h2>
     ${
-      options.editMode === 'replace'
+      isReplaceEditor(options)
         ? html`<button type="button" data-back @click=${() => context.cancel()}>
             Back
           </button>`
         : nothing
     }
     ${body}
+    ${form.asking ? renderDiscard(() => closeEditorForm(host, 'cancel'), () => handleKeepEditing(host, form)) : nothing}
   </div>`;
 }
+
+export { handleFormSave as saveEditorForm };
 
 const base = dataViewFeatures.beginEdit;
 registerDataViewFeatures({
   openEditorForm: openEditorForm,
   closeEditorForm: closeEditorForm,
-  saveEditorForm: saveEditorForm,
+  saveEditorForm: handleFormSave,
   renderEditorForm: renderEditorForm,
   beginEdit: ((host: FormHost, key: Key, field?: string, initial?: string) => {
-    const mode = host.editing?.editMode;
-    return mode && mode !== 'inline'
+    return getEditorMode(host.editing) !== 'inline'
       ? openEditorForm(host, key)
       : base?.(host as never, key, field, initial);
   }) as never,
 });
-
-/** Computes mode for renderEditorForm. */
-function computeMode(options: WarDataViewEditing, form: Form, host: FormHost) {
-  const mode = options.editMode === 'dialog' ? 'dialog' : 'panel';
-  const title = options.editorTitle?.(form.draft) ??
-    String(form.draft.name ?? form.draft.title ?? `Item ${String(form.key)}`);
-  const context: WarDataViewEditorContext = {
-    draft: form.draft,
-    save: () => saveEditorForm(host),
-    cancel: () => closeEditorForm(host, 'cancel'),
-  };
-  const body = options.editorTemplate
-    ? options.editorTemplate(context)
-    : html`${fieldsOf(host).map((entry, index) => {
-      const id = `war-form-${String(index)}`;
-      const error = form.errors.find((e) => e.field === entry.field);
-      return html`<label for=${id} part="edit-label"
-              >${entry.label ?? entry.field}</label
-            ><input
-              id=${id}
-              data-group=${entry.group ?? ''}
-              type=${entry.type ?? 'text'}
-              ?readonly=${entry.readOnly}
-              aria-invalid=${error ? 'true' : 'false'}
-              aria-describedby=${error ? `${id}-error` : ''}
-              .value=${String(form.draft[entry.field] ?? '')}
-              @input=${(event: Event) => {
-          const raw = (event.target as HTMLInputElement).value;
-          form.draft[entry.field] =
-            entry.type === 'number' && raw !== '' ? Number(raw) : raw;
-        } }
-            />`;
-    })}<button type="button" data-save @click=${() => saveEditorForm(host)}>
-          Save</button
-        ><button type="button" data-cancel @click=${() => context.cancel()}>
-          Cancel
-        </button>`;
-  return { mode, context, title, body };
-}

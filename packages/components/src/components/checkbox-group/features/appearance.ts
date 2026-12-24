@@ -11,9 +11,9 @@ export const styles = css`
   :host([data-war-theme-active='auto']) {
     color-scheme: light dark;
   }
-  :host([data-war-theme-active='light']) [part='fieldset'],
-  :host([data-war-theme-active='dark']) [part='fieldset'],
-  :host([data-war-theme-active='auto']) [part='fieldset'] {
+  :host([theme='light']) [part='fieldset'],
+  :host([theme='dark']) [part='fieldset'],
+  :host([theme='auto']) [part='fieldset'] {
     background: var(--war-cbg-surface, Canvas);
     color: var(--war-cbg-color, CanvasText);
   }

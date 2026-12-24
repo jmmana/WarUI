@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return */
+import { str } from '../org-constants.js';
 import { html } from 'lit';
-import { warOrgChartText } from '../org-chart-integration.js';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Host = Record<string, any>;
@@ -22,7 +22,7 @@ function renderTableBody(host: Host, columns: string[], rows: Row[]) {
               html`<td>
                 <input
                   aria-label="${c} of ${key}"
-                  .value=${warOrgChartText(row[c])}
+                  .value=${str(row[c])}
                   @change=${(e: Event) =>
                     host.editCell(key, c, (e.target as HTMLInputElement).value)}
                 />

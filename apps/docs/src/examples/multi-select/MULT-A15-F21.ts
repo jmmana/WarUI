@@ -1,30 +1,12 @@
-import {
-  multiSelectControlAdapter,
-  multiSelectRhfProps,
-  multiSelectSchemaValidator,
-} from '@warlockcode/warui';
-import { warMultiSelectExample } from '../../lib/multi-select-example.js';
+import { formExample } from '../../lib/multi-select-form-example.js';
+import { mountReactHookForm, reactHookFormSource } from '../../lib/multi-select-react-demo.js';
 
-export default warMultiSelectExample(
-  'MULT-A15-F21',
-  'React Hook Form Integration',
-  'multiSelectRhfProps maps a Controller field to value, onChange and onBlur props.',
-  [],
-  {
-    setup: (f) => {},
-    actions: [
-      [
-        'Adapt field',
-        async (f) => {
-          const props = multiSelectRhfProps({
-            name: 'c',
-            value: ['Japan'],
-            onChange: () => {},
-            onBlur: () => {},
-          });
-          return { name: props.name, value: props.value };
-        },
-      ],
-    ],
-  },
-);
+export default formExample({
+  id: 'MULT-A15-F21',
+  title: 'React Hook Form Integration',
+  expected:
+    'Errors from formState appear in the field, reset() restores ["js"], setValue updates the chips and a failed submit focuses the field.',
+  markup: [],
+  sources: { react: reactHookFormSource },
+  setup: mountReactHookForm,
+});

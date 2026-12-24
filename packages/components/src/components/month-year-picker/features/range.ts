@@ -165,3 +165,6 @@ function applyRenderOfRenderMain(host: WarMonthYearPicker, self: RangeHost) {
 }
 
 export * from '../month-year-picker-range-keyboard-input.js';
+export * from '../month-year-picker-range-drag.js';
+export * from '../month-year-picker-range-hover.js';
+export { _handleRangeCellPick } from '../month-year-picker-range-draft.js';

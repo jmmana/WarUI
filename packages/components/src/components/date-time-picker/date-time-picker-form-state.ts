@@ -137,7 +137,7 @@ function syncFormValue(
 /** Returns the default message for an invalid model state. */
 function getDefaultValidityMessage(v: FormModel['validity']): string {
   return v.valueMissing
-    ? 'Please fill in host field.'
+    ? 'Please fill in this field.'
     : v.badInput
       ? 'Enter a valid date.'
       : 'The value is out of range.';

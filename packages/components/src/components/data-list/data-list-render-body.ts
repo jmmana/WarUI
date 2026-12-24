@@ -75,7 +75,7 @@ function renderDragHandle(host: DataListHost, row: Row) {
           host.handleDragStartEvent(event, row);
           host.handleDrag = false;
         }}
-        @dragend=${() => host.onDragEnd()}
+        @dragend=${() => host.handleDragEnd()}
         >☰</span
       >`
     : nothing;
@@ -156,8 +156,8 @@ export function renderBody(host: DataListHost, row: Row, previous: Row | undefin
       draggable=${host.reorderable && !host.dragHandle ? 'true' : nothing}
       @dragstart=${(event: DragEvent) => host.handleDragStartEvent(event, row)}
       @dragover=${(event: DragEvent) => host.handleDragOverEvent(event)}
-      @drop=${(event: DragEvent) => host.onDrop(event)}
-      @dragend=${() => host.onDragEnd()}
+      @drop=${(event: DragEvent) => host.handleDrop(event)}
+      @dragend=${() => host.handleDragEnd()}
       @keydown=${(event: KeyboardEvent) => handleKeyboard(host, event, row)}
     >
       ${renderDragHandle(host, row)}${renderTreeAffordances(host, row)}${host.checkboxPosition === 'start' ? getCheckboxTemplate(host, row) : nothing}${getContent(host, row)}${renderDetailToggle(host, row)}${host.checkboxPosition === 'end' ? getCheckboxTemplate(host, row) : nothing}${host.pendingKeys.has(row.key) && host.pendingTemplate ? html`<span class="pending">${host.pendingTemplate}</span>` : nothing}${renderSwipe(host, row)}

@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/cascading-select/war-cascading-select';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import type {
   CascadingAccessor,
   CascadingCheckStrategy,
@@ -651,6 +652,7 @@ export const WarCascadingSelect = forwardRef<
   ref,
 ) {
   const element = useRef<NativeElement>(null);
+  const ownWrites = useRef(createOwnWrites());
   useImperativeHandle(ref, () => element.current as NativeElement, []);
 
   useLayoutEffect(() => {
@@ -785,6 +787,7 @@ export const WarCascadingSelect = forwardRef<
     syncProp(node, 'height', height);
     syncProp(node, 'pathHeader', pathHeader);
     syncProp(node, 'expandDisabled', expandDisabled);
+    ownWrites.current.apply(node, 'value', value);
     syncProp(node, 'value', value);
     syncProp(node, 'defaultValue', defaultValue);
     syncProp(node, 'valueMode', valueMode);
@@ -797,8 +800,12 @@ export const WarCascadingSelect = forwardRef<
     syncProp(node, 'resolveValue', resolveValue);
     syncProp(node, 'serialize', serialize);
     const handleonChange = (event: Event) => {
+      if (ownWrites.current.isEcho(event)) return;
       onChange?.(event as CustomEvent);
-      if (value !== undefined) node.value = value;
+      if (value !== undefined) {
+        ownWrites.current.restore(node, 'value', value);
+        node.value = value;
+      }
     };
     node.addEventListener('war-change', handleonChange);
     const handleonExpand = (event: Event) => {

@@ -4,6 +4,8 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { prefixed } from './autocomplete-constants.js';
 import { getAutocompleteHost } from './autocomplete-host.js';
+import { loadNeededFeatures } from './autocomplete-load-features.js';
+import { renderLoadFailure } from './autocomplete-load-failure.js';
 import { AutocompletePropsFieldAdornments } from './autocomplete-props-field-adornments.js';
 import { AutocompletePropsFilterVirtualLoading } from './autocomplete-props-filter-virtual-loading.js';
 import { AutocompletePropsKeyboardCreateMulti } from './autocomplete-props-keyboard-create-multi.js';
@@ -196,6 +198,20 @@ export class WarAutocomplete extends AutocompletePropsRuntimeState {
     this.model.subscribe(() => {
       getAutocompleteHost(this).tick++;
       this.syncForm();
+    });
+  }
+
+  /** Holds the draw until the code of the features in use has arrived. */
+  protected override scheduleUpdate(): void | Promise<unknown> {
+    // A subclass with a `features` table (the combo box) loads its own.
+    const loading = (this.constructor as typeof WarElement).features
+      ? undefined
+      : loadNeededFeatures(this);
+    if (!loading) return super.scheduleUpdate();
+    return loading.then((isLoaded) => {
+      if (isLoaded) return super.scheduleUpdate();
+      renderLoadFailure(this, () => void this.scheduleUpdate());
+      return undefined;
     });
   }
 }

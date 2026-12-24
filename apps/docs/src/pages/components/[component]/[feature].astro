@@ -79,6 +79,7 @@ const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : u
       {example && <span class="tag status">{example.status ?? 'experimental'}</span>}
     </div>
     <p class="summary">{example?.description ?? spec?.summary}</p>
+    {example?.staticHtml && <noscript><div class="table-wrap" set:html={example.staticHtml} /></noscript>}
     {!shipped && (
       <p class="notice"><strong>Planned.</strong> This page shows the specification from issue <a href={`https://github.com/jmmana/warui/issues/${spec?.issue}`}>#{spec?.issue}</a>. The live example, source for every framework and the API reference replace it when the feature ships.</p>
     )}
@@ -196,6 +197,7 @@ const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : u
       {example && <span class="tag status">{example.status ?? 'experimental'}</span>}
     </div>
     <p class="summary">{example?.description ?? spec?.summary}</p>
+    {example?.staticHtml && <noscript><div class="table-wrap" set:html={example.staticHtml} /></noscript>}
     {!shipped && (
       <p class="notice"><strong>Planned.</strong> This page shows the specification from issue <a href={`https://github.com/jmmana/warui/issues/${spec?.issue}`}>#{spec?.issue}</a>. The live example, source for every framework and the API reference replace it when the feature ships.</p>
     )}

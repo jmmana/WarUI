@@ -1,5 +1,9 @@
 
 /** Pure helpers of WarAudioPlayer: time, cues, peaks, queue and text. */
+import {
+  formatMediaTime as formatAudioPlayerTime,
+  getSpokenMediaTime,
+} from '../../controllers/media-time.js';
 
 export interface WarAudioPlayerCue {
   start: number;
@@ -27,45 +31,10 @@ export interface WarAudioPlayerTrack {
 }
 
 
-/** Formats seconds as m:ss or h:mm:ss with locale digits. */
-export function formatAudioPlayerTime(
-  seconds: number,
-  locale = 'en',
-  numberingSystem = '',
-): string {
-  const safe = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;
-  const options = numberingSystem ? { numberingSystem } : {};
-  const two = new Intl.NumberFormat(locale, {
-    ...options,
-    minimumIntegerDigits: 2,
-    useGrouping: false,
-  });
-  const one = new Intl.NumberFormat(locale, { ...options, useGrouping: false });
-  const h = Math.floor(safe / 3600);
-  const m = Math.floor((safe % 3600) / 60);
-  const s = safe % 60;
-  return h
-    ? `${one.format(h)}:${two.format(m)}:${two.format(s)}`
-    : `${one.format(m)}:${two.format(s)}`;
-}
-
-
-/** Spoken form such as "1 minute 5 seconds". */
-export function getAudioPlayerSpokenTime(seconds: number, locale = 'en'): string {
-  const safe = Math.max(0, Math.floor(seconds || 0));
-  const parts: string[] = [];
-  const unit = (value: number, u: 'hour' | 'minute' | 'second') =>
-    new Intl.NumberFormat(locale, {
-      style: 'unit',
-      unit: u,
-      unitDisplay: 'long',
-    }).format(value);
-  if (safe >= 3600) parts.push(unit(Math.floor(safe / 3600), 'hour'));
-  if (safe >= 60) parts.push(unit(Math.floor((safe % 3600) / 60), 'minute'));
-  parts.push(unit(safe % 60, 'second'));
-  return parts.join(' ');
-}
-
+export {
+  formatAudioPlayerTime,
+  getSpokenMediaTime as getAudioPlayerSpokenTime,
+};
 
 /** Gets audio player clamp. */
 export function getAudioPlayerClamp(v: number, lo: number, hi: number): number {
@@ -90,36 +59,6 @@ export function getAudioPlayerSliderFromGain(
 ): number {
   const g = getAudioPlayerClamp(gain, 0, 1);
   return curve === 'logarithmic' ? Math.sqrt(g) : g;
-}
-
-
-/** Gets stamp. */
-export function getStamp(raw: string): number {
-  const parts = raw.trim().replace(',', '.').split(':').map(Number);
-  return parts.reduce((total, part) => total * 60 + (part || 0), 0);
-}
-
-
-/** Parses WebVTT or SRT text into cues. */
-export function parseAudioPlayerCues(text: string): WarAudioPlayerCue[] {
-  const cues: WarAudioPlayerCue[] = [];
-  const blocks = text.replace(/\r/g, '').split(/\n{2,}/);
-  for (const block of blocks) {
-    const lines = block.split('\n').filter((l) => l.trim());
-    const at = lines.findIndex((l) => l.includes('-->'));
-    if (at < 0) continue;
-    const [a, b] = lines[at]!.split('-->');
-    const body = lines.slice(at + 1).join('\n');
-    const voice = /^<v\s+([^>]+)>/.exec(body);
-    const cue: WarAudioPlayerCue = {
-      start: getStamp(a ?? '0'),
-      end: getStamp((b ?? '0').trim().split(/\s/)[0] ?? '0'),
-      text: body.replace(/<[^>]+>/g, '').trim(),
-    };
-    if (voice) cue.speaker = voice[1]!.trim();
-    cues.push(cue);
-  }
-  return cues.sort((x, y) => x.start - y.start);
 }
 
 
@@ -221,7 +160,11 @@ export function getAudioPlayerLevel(samples: ArrayLike<number>): {
 export { formatAudioPlayerTime as audioPlayerFormatTime };
 
 /** Keeps the original public name audioPlayerParseCues as an alias of parseAudioPlayerCues. */
-export { parseAudioPlayerCues as audioPlayerParseCues };
+export {
+  getStamp,
+  parseAudioPlayerCues,
+  parseAudioPlayerCues as audioPlayerParseCues,
+} from './audio-player-cue-parsing.js';
 
 /** Keeps the original public name audioPlayerFindCue as an alias of getAudioPlayerCue. */
 export { getAudioPlayerCue as audioPlayerFindCue };

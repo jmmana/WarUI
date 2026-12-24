@@ -1,11 +1,13 @@
 import { pickerExample, type Harness } from './datetime-example.js';
-import type { Example } from './examples.js';
+import type { Control, Example } from './examples.js';
 
 export interface Feature {
   title: string;
   /** What the reader should do and what happens. */
   behaviour: string;
   props?: Record<string, unknown>;
+  /** Live controls; each name is a property of the picker. */
+  controls?: Control[];
   setup?: (h: Harness) => void;
   /** Hand-written script for the source tabs, when setup does the work. */
   script?: string;
@@ -55,7 +57,7 @@ export function featureExample(featureId: string, feature: Feature): Example {
     title: feature.title,
     description: feature.behaviour,
     expectedBehavior: feature.behaviour,
-    controls: [],
+    controls: feature.controls ?? [],
     api: own.map(([key, value]) => ({
       kind: 'Property',
       name: key,
@@ -65,9 +67,17 @@ export function featureExample(featureId: string, feature: Feature): Example {
     attributes,
     script,
     // Fresh copies so one rendering cannot change the next.
-    props: () =>
+    props: (values) =>
       Object.fromEntries(
-        Object.entries(props).map(([key, value]) => [
+        Object.entries({
+          ...props,
+          ...Object.fromEntries(
+            (feature.controls ?? []).map((c) => [
+              c.name,
+              values[c.name] ?? c.default,
+            ]),
+          ),
+        }).map(([key, value]) => [
           key,
           Array.isArray(value) ? [...value] : value,
         ]),

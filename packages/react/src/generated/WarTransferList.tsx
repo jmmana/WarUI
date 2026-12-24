@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/transfer-list/war-transfer-list';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import type {
   TransferApi,
   TransferAsyncValidator,
@@ -2012,6 +2013,7 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
     ref,
   ) {
     const element = useRef<NativeElement>(null);
+    const ownWrites = useRef(createOwnWrites());
     useImperativeHandle(ref, () => element.current as NativeElement, []);
 
     useLayoutEffect(() => {
@@ -2030,6 +2032,7 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
       syncProp(node, 'keyEquality', keyEquality);
       syncProp(node, 'sourceTitle', sourceTitle);
       syncProp(node, 'targetTitle', targetTitle);
+      ownWrites.current.apply(node, 'value', value);
       syncProp(node, 'value', value);
       syncProp(node, 'defaultValue', defaultValue);
       syncProp(node, 'selectedKeys', selectedKeys);
@@ -2425,8 +2428,12 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
       syncProp(node, 'onKeyboardTransfer', onKeyboardTransfer);
       syncProp(node, 'onDisabledItemClick', onDisabledItemClick);
       const handleonChange = (event: Event) => {
+        if (ownWrites.current.isEcho(event)) return;
         onChange?.(event as CustomEvent);
-        if (value !== undefined) node.value = value;
+        if (value !== undefined) {
+          ownWrites.current.restore(node, 'value', value);
+          node.value = value;
+        }
       };
       node.addEventListener('war-change', handleonChange);
       const handleonSelectionchange = (event: Event) => {

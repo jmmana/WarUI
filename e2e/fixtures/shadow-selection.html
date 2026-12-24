@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Reading a selection inside a shadow root</title>
+  </head>
+  <body>
+    <div id="host"></div>
+    <script type="module">
+      import '/packages/components/src/components/copy-button/war-copy-button.ts';
+      import '/packages/components/src/components/chat/extras/message-tools.ts';
+      const root = document.getElementById('host').attachShadow({ mode: 'open' });
+      root.innerHTML =
+        '<div id="area"><p id="words">pick me</p></div>' +
+        '<war-chat-quote target="#area"></war-chat-quote>' +
+        '<war-copy-button for="#area"></war-copy-button>';
+      root.querySelector('war-copy-button').copySelection = true;
+    </script>
+  </body>
+</html>

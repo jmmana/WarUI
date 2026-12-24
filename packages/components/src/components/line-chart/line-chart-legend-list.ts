@@ -1,9 +1,11 @@
+import { getStylePart } from './line-chart-records.js';
 import type { Domain, ResolvedSeries } from './line-chart-core-types.js';
 import { dashArray } from './line-chart-paths.js';
 import {
-  LINE_CHART_HC_SHAPES,
-  lineChartRenderMarker,
-} from './line-chart-markers.js';
+  isMarkerStyled,
+  renderCircleMarker,
+} from './line-chart-marker-core.js';
+import { getLinePart } from './line-chart-parts.js';
 import type { LineChartHost } from './line-chart-host.js';
 import { type TemplateResult, html, nothing } from 'lit';
 import { applySeriesMove } from './line-chart-point-data.js';
@@ -18,11 +20,12 @@ export function getLegendEntries(
   const seen = new Set<string>();
   const grouped = chart.resolved.series.some((s) => s.group);
   for (const s of chart.resolved.series) {
+    if (s.isLinked) continue;
     if (grouped && s.group && !seen.has(s.group)) {
       seen.add(s.group);
       out.push(s.group);
       for (const t of chart.resolved.series)
-        if (t.group === s.group) out.push(t);
+        if (t.group === s.group && !t.isLinked) out.push(t);
     } else if (!s.group) out.push(s);
   }
   return out;
@@ -40,19 +43,18 @@ export function getLegendKey(
   applySeriesMove(chart, id, at + (ev.key === 'ArrowUp' ? -1 : 1));
 }
 
-/** Builds the marker drawn on the legend swatch of a series. */
+/** The marker drawn on the legend swatch of a series: nothing until its code is here. */
 function getLegendMarker(
+  chart: LineChartHost,
   rs: ResolvedSeries,
-  mk: ResolvedSeries['markers'],
-  id: string,
   color: string,
-): ReturnType<typeof lineChartRenderMarker> {
-  const hc = mk.highContrast && mk.shape === 'circle' && !mk.cycle;
-  const shape = hc
-    ? LINE_CHART_HC_SHAPES[rs.slot % LINE_CHART_HC_SHAPES.length]!
-    : mk.shape;
-  return lineChartRenderMarker({
-    shape,
+): TemplateResult | typeof nothing {
+  const mk = rs.markers;
+  const isStyled = isMarkerStyled(mk);
+  const marks = isStyled ? getLinePart(chart, 'marks') : undefined;
+  if (isStyled && !marks && !chart.failedParts.has('marks')) return nothing;
+  const input = {
+    shape: 'circle',
     symbols: mk.symbols,
     custom: undefined,
     cx: 12,
@@ -65,11 +67,14 @@ function getLegendMarker(
     kind: 'legend',
     cls: 'legend-marker',
     mode: 'always',
-    seriesId: id,
+    seriesId: rs.id,
     index: -1,
     selected: false,
     anim: undefined,
-  });
+  };
+  return marks
+    ? marks.renderLegendMarker(rs, input)
+    : renderCircleMarker(input);
 }
 
 /** Legend icon: the series line with its marker shape, fill and stroke. */
@@ -79,23 +84,29 @@ export function renderLegendIcon(
   color: string,
 ): TemplateResult {
   const rs = chart.resolved.series.find((x) => x.id === id);
+  if (rs && (rs.area || rs.bands.length)) {
+    const area = getLinePart(chart, 'area');
+    if (area) return area.renderFillSwatch(chart, rs, color);
+  }
   const mk = rs?.markers;
   const plain =
     !mk ||
+    !mk.visible ||
+    mk.mode === 'never' ||
     (mk.shape === 'circle' &&
       !mk.symbols &&
       !mk.fill &&
       !mk.stroke &&
       !mk.highContrast &&
       !mk.cycle);
-  if (!rs || !mk?.visible || mk.mode === 'never' || plain)
+  const dash = dashArray(rs?.stroke.dash);
+  if (!rs || !mk || (plain && !dash))
     return html`<span
       class="swatch"
       style="background:${color}"
       aria-hidden="true"
     ></span>`;
-  const marker = getLegendMarker(rs, mk, id, color);
-  const dash = dashArray(rs.stroke.dash);
+  const marker = plain ? nothing : getLegendMarker(chart, rs, color);
   return html`<svg
     class="swatch swatch-marker"
     part="legend-icon"
@@ -140,7 +151,9 @@ export function renderLegend(chart: LineChartHost): TemplateResult {
               type="button"
               class="legend-item"
               aria-pressed=${e.visible ? 'true' : 'false'}
-              @click=${() => toggleSeries(chart, e.id)}
+              @click=${() =>
+                (chart.legend as { itemToggle?: boolean })?.itemToggle ===
+                  false || toggleSeries(chart, e.id)}
               @mouseenter=${() => (chart.emphasized = e.id)}
               @mouseleave=${() => (chart.emphasized = undefined)}
               @focus=${() => (chart.emphasized = e.id)}
@@ -150,8 +163,16 @@ export function renderLegend(chart: LineChartHost): TemplateResult {
               ${renderLegendIcon(chart, e.id, e.color)}${e.name}
             </button>
           </li>`,
-    )}
+    )}${getStylePart(chart)?.renderBandKeys(chart)}
   </ul>`;
+}
+
+/** The column of a series: with two axes, its name says which one by title. */
+function getColumnName(chart: LineChartHost, s: ResolvedSeries): string {
+  const hasTwo = chart.resolved.series.some((x) => x.axis === 'y2');
+  const title = (s.axis === 'y2' ? chart.y2Axis : chart.yAxis)?.title;
+  const text = typeof title === 'object' ? title.text : title;
+  return hasTwo && text ? `${s.name} (${text})` : s.name;
 }
 
 /** Render table for the line chart. */
@@ -163,15 +184,16 @@ export function renderTable(
   return html`<table class="sr-only">
     <caption>
       ${chart.localize.message('lineChartTable')}
+      ${getStylePart(chart)?.getStyleSummary(chart)}
     </caption>
     <thead>
       <tr>
         <th scope="col">${chart.localize.message('lineChartCategory')}</th>
-        ${visible.map((s) => html`<th scope="col">${s.name}</th>`)}
+        ${visible.map((s) => html`<th scope="col">${getColumnName(chart, s)}</th>`)}
       </tr>
     </thead>
     <tbody>
-      ${chart.resolved.categories.map(
+      ${chart.resolved.categories.slice(0, chart.resolved.tableEnd).map(
         (c, i) =>
           html`<tr>
             <th scope="row">${c}</th>

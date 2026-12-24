@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/checkbox/war-checkbox';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import type {
   WarCheckboxChangeDetail,
   WarCheckboxMetricsDetail,
@@ -303,6 +304,7 @@ export const WarCheckbox = forwardRef<HTMLElement, WarCheckboxProps>(
     ref,
   ) {
     const element = useRef<NativeElement>(null);
+    const ownWrites = useRef(createOwnWrites());
     useImperativeHandle(ref, () => element.current as NativeElement, []);
 
     useLayoutEffect(() => {
@@ -314,6 +316,7 @@ export const WarCheckbox = forwardRef<HTMLElement, WarCheckboxProps>(
       syncProp(node, 'indeterminate', indeterminate);
       syncProp(node, 'defaultChecked', defaultChecked);
       syncProp(node, 'controlled', controlled);
+      ownWrites.current.apply(node, 'value', value);
       syncProp(node, 'value', value);
       syncProp(node, 'name', name);
       syncProp(node, 'label', label);
@@ -377,8 +380,12 @@ export const WarCheckbox = forwardRef<HTMLElement, WarCheckboxProps>(
       };
       node.addEventListener('war-input', handleonInput);
       const handleonChange = (event: Event) => {
+        if (ownWrites.current.isEcho(event)) return;
         onChange?.(event as CustomEvent<WarCheckboxChangeDetail>);
-        if (value !== undefined) node.value = value;
+        if (value !== undefined) {
+          ownWrites.current.restore(node, 'value', value);
+          node.value = value;
+        }
       };
       node.addEventListener('war-change', handleonChange);
       const handleonCheckboxMetrics = (event: Event) => {

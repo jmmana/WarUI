@@ -1,6 +1,8 @@
 import { getA11yIssues, getResolvedRole } from './data-view-lazy-groups-view-state.js';
 import { getDataViewHost } from './data-view-host.js';
-import { moveItem, retrySave, itemState, undo, redo, canUndo, canRedo, clearHistory, saveChanges, cancelChanges, getChangeSet, deleteItems, addItem, cancelEdit, selectKeys, deselectKeys, selectWhere, invertSelection, scrollToSelectedKey, batchSelection, selectAllState, toggleSelectAll, selectAll, clearSelection, selectEntireDataset, getSelectionModel, isSelected, anchorKey, focusIndex } from './data-view-lazy-groups-view-state.js';
+import { applyFeatureCall } from './data-view-feature-calls.js';
+import { dataViewFeatures as F } from './features.js';
+import { applyKeySelection, applyKeyDeselection, applyMatchSelection, applySelectionInversion, handleScrollToSelected, applySelectionBatch, getSelectAllState, toggleSelectAll, applySelectAll, applySelectionClear, applyDatasetSelection, getSelectionModel, isSelected, getAnchorKey, focusIndex } from './data-view-lazy-groups-view-state.js';
 import { setAnchorKey } from './data-view-render-setters.js';
 import type { WarDataViewKey, WarDataViewItem } from './types.js';
 import type { WarDataViewSelectionModel } from './selection.js';
@@ -17,91 +19,95 @@ export class DataViewHistorySelectionBase extends DataViewThemeLocaleBase {
   }
 
   moveItem(key: WarDataViewKey, toIndex: number): boolean {
-    return moveItem(getDataViewHost(this), key, toIndex);
+    const host = getDataViewHost(this);
+    // Without `reorderable` the code is not there yet: it moves when it arrives.
+    return F.moveItem?.(host, key, toIndex) ?? applyFeatureCall(host, 'editing', () => F.moveItem?.(host, key, toIndex), false);
   }
 
   retrySave(key?: WarDataViewKey): boolean {
-    return retrySave(getDataViewHost(this), key);
+    return F.retrySave?.(getDataViewHost(this), key) ?? false;
   }
 
   itemState(key: WarDataViewKey): 'idle' | 'pending' | 'error' {
-    return itemState(getDataViewHost(this), key);
+    return F.itemState?.(getDataViewHost(this), key) ?? 'idle';
   }
 
   undo(): boolean {
-    return undo(getDataViewHost(this));
+    return F.undo?.(getDataViewHost(this)) ?? false;
   }
 
   redo(): boolean {
-    return redo(getDataViewHost(this));
+    return F.redo?.(getDataViewHost(this)) ?? false;
   }
 
   get canUndo(): boolean {
-    return canUndo(getDataViewHost(this));
+    return F.canUndo?.(getDataViewHost(this)) ?? false;
   }
 
   get canRedo(): boolean {
-    return canRedo(getDataViewHost(this));
+    return F.canRedo?.(getDataViewHost(this)) ?? false;
   }
 
   clearHistory(): void {
-    clearHistory(getDataViewHost(this));
+    F.clearHistory?.(getDataViewHost(this));
   }
 
   saveChanges(): Promise<boolean> {
-    return saveChanges(getDataViewHost(this));
+    return F.saveChanges?.(getDataViewHost(this)) ?? Promise.resolve(false);
   }
 
   cancelChanges(): void {
-    cancelChanges(getDataViewHost(this));
+    F.cancelChanges?.(getDataViewHost(this));
   }
 
   getChangeSet(): unknown {
-    return getChangeSet(getDataViewHost(this));
+    return F.getChangeSet?.(getDataViewHost(this));
   }
 
   deleteItems(keys?: WarDataViewKey[]): boolean {
-    return deleteItems(getDataViewHost(this), keys);
+    const host = getDataViewHost(this);
+    return applyFeatureCall(host, 'editing', () => F.deleteItems?.(host, keys), false);
   }
 
   addItem(values?: WarDataViewItem): WarDataViewKey | null {
-    return addItem(getDataViewHost(this), values);
+    const host = getDataViewHost(this);
+    return applyFeatureCall(host, 'editing', () => F.addItem?.(host, values), null);
   }
 
   cancelEdit(): boolean {
-    return cancelEdit(getDataViewHost(this));
+    return F.cancelEdit?.(getDataViewHost(this)) ?? false;
   }
 
   selectKeys(keys: WarDataViewKey[]): number {
-    return selectKeys(getDataViewHost(this), keys);
+    return applyKeySelection(getDataViewHost(this), keys);
   }
 
   deselectKeys(keys: WarDataViewKey[]): number {
-    return deselectKeys(getDataViewHost(this), keys);
+    return applyKeyDeselection(getDataViewHost(this), keys);
   }
 
   selectWhere(
     predicate: (item: WarDataViewItem, key: WarDataViewKey) => boolean,
     options?: { respectFilter?: boolean },
   ): number {
-    return selectWhere(getDataViewHost(this), predicate, options);
+    return applyMatchSelection(getDataViewHost(this), predicate, options);
   }
 
   invertSelection(options?: { respectFilter?: boolean }): boolean {
-    return invertSelection(getDataViewHost(this), options);
+    return applySelectionInversion(getDataViewHost(this), options);
   }
 
   scrollToSelectedKey(key?: WarDataViewKey): Promise<boolean> {
-    return scrollToSelectedKey(getDataViewHost(this), key);
+    return handleScrollToSelected(getDataViewHost(this), key);
   }
 
   /** Runs fn and emits a single combined selection change. */
   batchSelection(fn: () => void): boolean {
-    return batchSelection(getDataViewHost(this), fn);
+    return applySelectionBatch(getDataViewHost(this), fn);
   }
 
   get selectAllState(): 'none' | 'mixed' | 'all' {
-    return selectAllState(getDataViewHost(this));
+    return getSelectAllState(getDataViewHost(this));
   }
 
   toggleSelectAll(): boolean {
@@ -109,15 +115,15 @@ export class DataViewHistorySelectionBase extends DataViewThemeLocaleBase {
   }
 
   selectAll(): boolean {
-    return selectAll(getDataViewHost(this));
+    return applySelectAll(getDataViewHost(this));
   }
 
   clearSelection(): boolean {
-    return clearSelection(getDataViewHost(this));
+    return applySelectionClear(getDataViewHost(this));
   }
 
   selectEntireDataset(): void {
-    selectEntireDataset(getDataViewHost(this));
+    applyDatasetSelection(getDataViewHost(this));
   }
 
   getSelectionModel(): WarDataViewSelectionModel | undefined {
@@ -129,7 +135,7 @@ export class DataViewHistorySelectionBase extends DataViewThemeLocaleBase {
   }
 
   get anchorKey(): WarDataViewKey | undefined {
-    return anchorKey(getDataViewHost(this));
+    return getAnchorKey(getDataViewHost(this));
   }
 
   set anchorKey(key: WarDataViewKey | undefined) {

@@ -183,7 +183,7 @@ export function willUpdate(host: FileUploaderHost, changed: Map<string, unknown>
     host.announceChange(
       changed.get('items') as WarFileUploaderItem[] | undefined,
     );
-  host.dataset.state = host.items.some((i) => i.status === 'uploading')
+  if (host.dataset) host.dataset.state = host.items.some((i) => i.status === 'uploading')
     ? 'uploading'
     : host.items.some((i) => i.status === 'error')
       ? 'error'

@@ -1,7 +1,9 @@
-import { retryBatch, loadNextCursor, loadMore, hasMore, refreshPage, setPagerContainerWidth, setPageSize, goToPagerPage } from './data-view-lazy-groups-view-state.js';
+import { retryBatch, hasMore, setPagerContainerWidth } from './data-view-lazy-groups-view-state.js';
 import { getDataViewHost } from './data-view-host.js';
+import { applyFeatureCall } from './data-view-feature-calls.js';
+import { dataViewFeatures as F } from './features.js';
 import { scrollToGroup, scrollToGroupItem, groupWindow, refreshGroup, refreshGroups } from './data-view-editing-selection-paging.js';
-import { getLazyGroups, expandLazyGroup, collapseLazyGroup, loadMoreGroup, exportGroupedView, getViewState, setViewState } from './data-view-lazy-groups-view-state.js';
+import { getLazyGroups, expandLazyGroup, collapseLazyGroup, loadMoreGroup, exportGroupedView, exportAllGroups, getViewState, setViewState } from './data-view-lazy-groups-view-state.js';
 import { clearPersistedExpansion, updateExpandAll, updateCollapseAll } from './data-view-row-rendering.js';
 import type { WarDataViewKey } from './types.js';
 import type { WarDataViewVirtualWindow } from './groupvirtual.js';
@@ -10,6 +12,7 @@ import type {
   WarDataViewGroupExportOptions,
   WarDataViewViewState,
 } from './groupexport.js';
+import type { WarDataViewGroupExportAllOptions } from './groupserver-export.js';
 import { DataViewHistorySelectionBase } from './data-view-base-history-selection.js';
 
 /** Holds the batch retry, cursor paging, pager and lazy group handling of the data view. */
@@ -19,11 +22,13 @@ export class DataViewPagingGroupsBase extends DataViewHistorySelectionBase {
   }
 
   loadNextCursor(): void {
-    loadNextCursor(getDataViewHost(this));
+    const host = getDataViewHost(this);
+    applyFeatureCall(host, 'paging', () => F.loadNextCursor?.(host as never), undefined);
   }
 
   loadMore(): void {
-    loadMore(getDataViewHost(this));
+    const host = getDataViewHost(this);
+    applyFeatureCall(host, 'paging', () => F.loadMore?.(host as never), undefined);
   }
 
   get hasMore(): boolean {
@@ -31,7 +36,8 @@ export class DataViewPagingGroupsBase extends DataViewHistorySelectionBase {
   }
 
   refreshPage(): void {
-    refreshPage(getDataViewHost(this));
+    const host = getDataViewHost(this);
+    applyFeatureCall(host, 'paging', () => F.refreshPaging?.(host as never), undefined);
   }
 
   setPagerContainerWidth(width: number): void {
@@ -39,11 +45,13 @@ export class DataViewPagingGroupsBase extends DataViewHistorySelectionBase {
   }
 
   setPageSize(size: number | 'all'): void {
-    setPageSize(getDataViewHost(this), size);
+    const host = getDataViewHost(this);
+    applyFeatureCall(host, 'paging', () => F.setPageSize?.(host as never, size), undefined);
   }
 
   goToPagerPage(page: number): void {
-    goToPagerPage(getDataViewHost(this), page);
+    const host = getDataViewHost(this);
+    applyFeatureCall(host, 'paging', () => F.goToPagerPage?.(host as never, page, 'api'), undefined);
   }
 
   scrollToGroup(keyPath: string[]): void {
@@ -87,6 +95,11 @@ export class DataViewPagingGroupsBase extends DataViewHistorySelectionBase {
 
   exportGroupedView(options: WarDataViewGroupExportOptions): string {
     return exportGroupedView(getDataViewHost(this), options);
+  }
+
+  /** The grouped export with every page of the server groups; `signal` cancels it. */
+  exportAllGroups(options: WarDataViewGroupExportAllOptions): Promise<string> {
+    return exportAllGroups(getDataViewHost(this), options);
   }
 
   getViewState(): WarDataViewViewState | undefined {

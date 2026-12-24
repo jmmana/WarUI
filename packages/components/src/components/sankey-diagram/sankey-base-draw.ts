@@ -1,3 +1,4 @@
+import { renderSvgTitle } from '../../base/svg-title.js';
 import type { WarSankeyDiagram } from './war-sankey-diagram.js';
 import type { WarChartMark } from '../chart-kit/chart-types.js';
 import { type ChartBox, seriesColor } from '../chart-kit/chart-element.js';
@@ -137,7 +138,7 @@ export abstract class SankeyBaseDraw extends SankeyBaseGeometry {
       ${extra?.defs ?? ''}
       <path part="link" class="link ${l.back ? 'back' : ''} ${extra?.motion ?? ''}" data-link=${l.id} data-testid="link" role="img" tabindex="-1" aria-label=${label}
         d=${d} style="fill:none;stroke:${extra?.stroke ?? src};stroke-width:${l.back ? Math.min(10, Math.max(2, l.width)) : Math.max(1, l.width)};stroke-opacity:${faded ? 0.07 : picked ? 0.85 : host.linkOpacity};${extra?.effects ?? ''}cursor:pointer"
-        @click=${(e: MouseEvent) => this.handleLinkClick(l, e)}><title>${label}</title></path>
+        @click=${(e: MouseEvent) => this.handleLinkClick(l, e)}>${renderSvgTitle(label)}</path>
       ${extra?.marks ?? ''}`;
   }
 

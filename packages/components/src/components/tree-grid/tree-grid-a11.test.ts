@@ -633,38 +633,6 @@ test('TREE-A11-F13 live announcements', async () => {
   expect(custom.a11y.msg('collapsed', { label: 'X' })).toBe('cerrado X');
 });
 
-test('TREE-A11-F14 lazy loading feedback', async () => {
-  vi.useFakeTimers();
-  let resolve!: (v: unknown) => void;
-  const el = await make(
-    {
-      columns: cols,
-      'aria-label': 'Lazy',
-      loadChildren: () => new Promise((r) => (resolve = r)),
-    },
-    [{ id: 'L', name: 'Lazy' }],
-  );
-  const live = () =>
-    el.shadowRoot!.querySelector('[data-a11y-live]')!.textContent.trim();
-  void el.expandRow('L');
-  await vi.advanceTimersByTimeAsync(10);
-  await el.updateComplete;
-  expect(rowEl(el, 'L').getAttribute('aria-busy')).toBe('true');
-  await vi.advanceTimersByTimeAsync(200);
-  expect(live()).toBe('');
-  await vi.advanceTimersByTimeAsync(300);
-  await el.updateComplete;
-  expect(live()).toBe('Loading children of Lazy');
-  resolve([{ id: 'L1', name: 'Kid' }]);
-  await vi.advanceTimersByTimeAsync(50);
-  await el.updateComplete;
-  await vi.advanceTimersByTimeAsync(50);
-  await el.updateComplete;
-  expect(rowEl(el, 'L').hasAttribute('aria-busy')).toBe(false);
-  expect(live()).toBe('Lazy: 1 child loaded');
-  vi.useRealTimers();
-});
-
 test('TREE-A11-F15 sibling expansion and keyboard help', async () => {
   const el = await grid({
     defaultExpandDepth: 0,

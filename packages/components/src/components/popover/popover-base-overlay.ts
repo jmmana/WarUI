@@ -1,14 +1,16 @@
-import type { WarPopover } from './war-popover.js';
-import { syncWithAnchor as autoUpdate } from '../../controllers/overlay/floating-loader.js';
-import { stackFor } from '../../controllers/overlay/stack.js';
-import { lockScroll } from '../../controllers/overlay/scroll-lock.js';
 import { GROUP_CLOSED_AT } from './popover-shared.js';
 import { getPopoverHost } from './popover-host.js';
+import {
+  getPopoverSurface,
+  loadPopoverSurface,
+} from './popover-surface-loader.js';
 import { WarPopoverBasePosition } from './popover-base-position.js';
 
-/** Mounting, activating and unmounting the floating panel. */
+/** Mounting and unmounting the floating panel. */
 export abstract class WarPopoverBaseOverlay extends WarPopoverBasePosition {
-  private mount(): void {
+  /** The open that waits for the panel code. */
+  private pendingOpen?: Promise<void> | undefined;
+  private applyMount(): void {
     const host = getPopoverHost(this);
     clearTimeout(host.phaseTimer);
     if (host.present && host.phase !== 'closing') return;
@@ -19,105 +21,19 @@ export abstract class WarPopoverBaseOverlay extends WarPopoverBasePosition {
     host.stats.opens++;
     host.stats.reasons[host.reason] =
       (host.stats.reasons[host.reason] ?? 0) + 1;
-    void this.updateComplete.then(() => this.activate());
+    void this.updateComplete.then(() => this.openPanel());
   }
-  private activate(): void {
-    const host = getPopoverHost(this);
-    const panel = host.panel;
-    if (!panel || !host.present || !this.open) return;
-    const store = host.openCleanup;
-    const doc = this.ownerDocument;
-    const view = doc.defaultView!;
-    this.showTopLayer(panel);
-    host.anchorElement?.setAttribute('aria-expanded', 'true');
-    host.describeAnchor();
-    this.closeGroupPeers();
-    stackFor(doc).push(host.layer);
-    store.push(() => stackFor(doc).remove(host.layer));
-    this.bindDismissListeners(store, doc, view, panel);
-    this.bindOpenPosition(store, view, panel);
-    if (this.lockScroll || this.modal) store.push(lockScroll(doc));
-    this.settleOpenPhase(view);
-    if (this.autoFocus || this.modal || this.pattern !== 'none')
-      queueMicrotask(() => this.focusPanel());
-    this.startAutoClose();
-    if (this.loadContent && (!host.loaded || !this.cache)) void host.refresh();
-    host.say(
-      this.variant === 'validation'
-        ? (this.validationMessages ?? []).join('. ')
-        : host.text('popoverOpened', { name: host.accessibleName() }),
-    );
-  }
-  private showTopLayer(panel: HTMLElement): void {
-    if (this.inline) return;
-    try {
-      if (!panel.matches(':popover-open')) panel.showPopover?.();
-    } catch {
-      /* the top layer is optional */
-    }
-  }
-  private closeGroupPeers(): void {
-    if (!this.group) return;
-    for (const other of this.ownerDocument.querySelectorAll<WarPopover>(
-      this.localName,
-    ))
-      if (
-        (other as unknown) !== this &&
-        other.group === this.group &&
-        other.open &&
-        !other.contains(this)
-      )
-        void other.hide('group');
-  }
-  private bindDismissListeners(
-    store: (() => void)[],
-    doc: Document,
-    view: Window,
-    panel: HTMLElement,
-  ): void {
-    const host = getPopoverHost(this);
-    host.listen<KeyboardEvent>(store, doc, 'keydown', host.onKey);
-    host.listen<PointerEvent>(store, doc, 'pointerdown', host.onOutside, true);
-    host.listen<FocusEvent>(store, doc, 'focusin', host.onFocusIn, true);
-    if (this.closeOnScroll)
-      host.listen(
-        store,
-        view,
-        'scroll',
-        (event) => {
-          if (!event.composedPath().includes(panel)) void this.hide('scroll');
-        },
-        true,
-      );
-  }
-  private bindOpenPosition(
-    store: (() => void)[],
-    view: Window,
-    panel: HTMLElement,
-  ): void {
-    const host = getPopoverHost(this);
-    const reference = host.reference();
-    if (!reference) return;
-    if (this.followScroll && !this.inline)
-      store.push(
-        autoUpdate(reference, panel, () => this.queueReposition(), {
-          animationFrame: false,
-        }),
-      );
-    else void this.reposition();
-    host.listen(store, view, 'resize', () => this.queueReposition());
-  }
-  private settleOpenPhase(view: Window): void {
-    const host = getPopoverHost(this);
-    if (host.phase === 'opening')
-      view.requestAnimationFrame(() => {
-        if (host.phase === 'opening') host.phase = 'open';
-      });
-    host.phaseTimer = setTimeout(() => {
-      if (!this.open) return;
-      host.phase = 'open';
-      host.fire('after-open', { open: true, reason: host.reason });
-    }, host.effectiveDuration());
+  /** Activates the panel now, or as soon as its code arrives. */
+  private openPanel(): void {
+    const surface = getPopoverSurface();
+    if (surface) return surface.openPanelOnScreen(getPopoverHost(this));
+    if (this.pendingOpen) return;
+    this.pendingOpen = loadPopoverSurface().then((loaded) => {
+      this.pendingOpen = undefined;
+      if (loaded) loaded.openPanelOnScreen(getPopoverHost(this));
+      // Without its code the panel cannot be dismissed: close it, so the next use retries.
+      else if (this.open) void this.hide('api');
+    });
   }
   private startAutoClose(): void {
     const host = getPopoverHost(this);
@@ -127,21 +43,6 @@ export abstract class WarPopoverBaseOverlay extends WarPopoverBasePosition {
         () => void this.hide('timeout'),
         this.autoClose,
       );
-  }
-  /** Coalesces resize and scroll updates into one position calculation per frame. */
-  private queueReposition(): void {
-    const host = getPopoverHost(this);
-    if (host.frame) return;
-    const view = this.ownerDocument.defaultView;
-    if (!view?.requestAnimationFrame) {
-      void this.reposition();
-      return;
-    }
-    host.frame = view.requestAnimationFrame(() => {
-      host.frame = 0;
-      host.frames++;
-      void this.reposition();
-    });
   }
   private teardownOpen(): void {
     const host = getPopoverHost(this);
@@ -220,9 +121,5 @@ export abstract class WarPopoverBaseOverlay extends WarPopoverBasePosition {
     while (active?.shadowRoot?.activeElement)
       active = active.shadowRoot.activeElement;
     return active;
-  }
-  private isTop(): boolean {
-    const host = getPopoverHost(this);
-    return stackFor(this.ownerDocument).top === host.layer;
   }
 }

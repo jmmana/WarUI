@@ -5,9 +5,18 @@ export interface MultiSelectIssue {
   message: string;
 }
 
+/** The first error as `errorTemplate` receives it, with the numbers of its rule. */
+export interface MultiSelectErrorDetail extends MultiSelectIssue {
+  params: { count: number; min: number | undefined; max: number | undefined };
+}
+
 export interface MultiSelectValidationContext {
   options: readonly unknown[];
+  /** The option objects of the selected values. */
+  items?: readonly unknown[];
   siblings: Readonly<Record<string, unknown>>;
+  /** The same values as `siblings`, frozen: the other fields of the form. */
+  form?: Readonly<Record<string, unknown>>;
 }
 
 export type MultiSelectValidator = (
@@ -26,6 +35,8 @@ export const MULTI_SELECT_ERROR_MESSAGES: Record<string, string> = {
   min: 'Select at least {n} options.',
   max: 'Select at most {n} options.',
   orphan: 'Some selected values are no longer available.',
+  pending: 'Checking…',
+  failed: 'The selection could not be checked.',
 };
 
 /** Message of an error key with developer overrides and `{n}` tokens (A15-F05). */
@@ -76,6 +87,19 @@ export function multiSelectIsDirty(
   return current.some((v) => !set.has(v));
 }
 
+/** A validator that answers with a `validator` issue instead of throwing. */
+export function getSafeValidator(validate: MultiSelectValidator): MultiSelectValidator {
+  return (values, ctx) => {
+    try {
+      const issue = validate(values, ctx);
+      return issue ? { ...issue, message: String(issue.message) } : issue;
+    } catch (error) {
+      console.warn('war-multi-select: a validator threw', error);
+      return { key: 'validator', message: '' };
+    }
+  };
+}
+
 /** Runs synchronous validators, collecting every issue in order (A15-F10). */
 export function multiSelectRunValidators(
   validators: readonly MultiSelectValidator[],
@@ -109,7 +133,10 @@ export class MultiSelectAsyncRunner {
     try {
       const results = await Promise.all(
         validators.map((v) =>
-          v(values, ctx, controller.signal).catch(() => null),
+          v(values, ctx, controller.signal).catch(() => ({
+            key: 'failed',
+            message: '',
+          })),
         ),
       );
       if (mine !== this.token) return undefined;
@@ -199,15 +226,18 @@ export function multiSelectRhfProps(field: {
 }
 
 /** Control adapter for form libraries: writeValue / registerOnChange / registerOnTouched (A15-F19). */
-export function multiSelectControlAdapter(el: MultiSelectFieldLike) {
+export function getMultiSelectControlAdapter(el: MultiSelectFieldLike) {
   return {
     writeValue(v: unknown) {
       el.value = Array.isArray(v) ? v : [];
     },
     registerOnChange(fn: (v: unknown) => void) {
+      // The element fires war-change; `change` serves other field-like objects.
       const h = () => fn(el.value);
-      el.addEventListener('change', h);
-      return () => el.removeEventListener('change', h);
+      for (const type of ['war-change', 'change']) el.addEventListener(type, h);
+      return () => {
+        for (const type of ['war-change', 'change']) el.removeEventListener(type, h);
+      };
     },
     registerOnTouched(fn: () => void) {
       el.addEventListener('blur', fn);
@@ -215,6 +245,7 @@ export function multiSelectControlAdapter(el: MultiSelectFieldLike) {
     },
   };
 }
+export { getMultiSelectControlAdapter as multiSelectControlAdapter };
 
 export type MultiSelectSchemaResult =
   | { success: true }
