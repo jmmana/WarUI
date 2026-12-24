@@ -4,6 +4,7 @@ import { findInnerControl } from '../../find-inner-control.js';
 import type { FormController } from './form-controller.js';
 import type { WarFormFocusOptions } from './form-option-types.js';
 import { parseCanonicalPath } from './form-path.js';
+import { handleReveal, SECTIONS } from './form-sections.js';
 
 /** The `input` types whose text can be selected. */
 const TEXT = /^(text|search|url|tel|email|password|number)$/;
@@ -30,22 +31,30 @@ export function getActiveElement(document: Document): Element | null {
   return active;
 }
 
-/** Focuses the field of a path; warns when it has nothing to focus. */
+/**
+ * Focuses the field of a path, its section opened first; warns when it has
+ * nothing to focus.
+ */
 export function setFocus(
   form: FormController,
   name: string,
-  { select }: WarFormFocusOptions = {},
-): void {
+  options: WarFormFocusOptions = {},
+): void | Promise<void> {
   const path = parseCanonicalPath(name);
   const element = path ? getFocusElement(form, path) : undefined;
+  const opening = element && handleReveal(form, element);
+  if (opening)
+    return opening.then(() => setElementFocus(form, name, element, options));
+  setElementFocus(form, name, element, options);
+}
+
+function setElementFocus(
+  form: FormController,
+  name: string,
+  element: HTMLElement | undefined,
+  { select }: WarFormFocusOptions,
+): void {
   if (element) {
-    // A closed panel would hide the field from the focus.
-    for (
-      let panel = element.closest('details:not([open])');
-      panel;
-      panel = panel.parentElement?.closest('details:not([open])') ?? null
-    )
-      panel.setAttribute('open', '');
     const inner = element.localName.includes('-')
       ? (findInnerControl(element) ?? element)
       : element;
@@ -93,11 +102,13 @@ function isWithin(host: Node, node: Node | null): boolean {
   return false;
 }
 
-/** False for what is disabled, inert or not drawn. */
-function isReachable(element: Element): boolean {
+/** False for what is disabled, inert or not drawn, past what can be opened. */
+function isReachable(form: FormController, element: Element): boolean {
   if (element.matches(':disabled, [inert] *')) return false;
   const view = element.ownerDocument.defaultView;
+  const isOpened = form.host.revealOnFocus !== false;
   for (let at: Element | null = element; at; at = at.parentElement) {
+    if (isOpened && at.matches(SECTIONS)) continue;
     if (at.hasAttribute('hidden')) return false;
     const style = view?.getComputedStyle(at);
     if (style?.display === 'none') return false;
@@ -113,7 +124,7 @@ export function getFirstInvalid(
   const found = paths.filter((path) => {
     const element = getFocusElement(form, path);
     // What cannot take the focus gives way to the next.
-    return element && isReachable(element);
+    return element && isReachable(form, element);
   });
   if (form.host.focusOrder === 'registration') {
     const order = [...form.values.defaults.keys()];

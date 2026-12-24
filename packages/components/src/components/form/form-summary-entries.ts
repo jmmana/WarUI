@@ -4,6 +4,7 @@ import { GROUP, getFieldset, getMembers } from './form-field-groups.js';
 import { getGroupLabel, getListElement } from './form-group-view.js';
 import type { FormController } from './form-controller.js';
 import { setFocus } from './form-focus.js';
+import { handleReveal } from './form-sections.js';
 import { getFieldLabel } from './form-label.js';
 import type { FormFieldGroup } from './form-fields.js';
 import { getSummaryOptions, type SummaryEntry } from './form-summary.js';
@@ -85,16 +86,16 @@ function createLink(
         ? target
         : (target.elements[0] as HTMLElement);
     setHash(form, element.id);
-    for (
-      let panel = element.closest('details:not([open])');
-      panel;
-      panel = panel.parentElement?.closest('details:not([open])') ?? null
-    )
-      panel.setAttribute('open', '');
-    if (!(target instanceof HTMLElement)) return setFocus(form, target.path);
-    if (!element.hasAttribute('tabindex'))
-      element.setAttribute('tabindex', '-1');
-    element.focus();
+    if (!(target instanceof HTMLElement))
+      return void setFocus(form, target.path);
+    const focus = () => {
+      if (!element.hasAttribute('tabindex'))
+        element.setAttribute('tabindex', '-1');
+      element.focus();
+    };
+    const opening = handleReveal(form, element);
+    if (opening) void opening.then(focus);
+    else focus();
   };
 }
 

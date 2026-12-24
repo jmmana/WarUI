@@ -29,6 +29,7 @@ import type {
   WarFormMissingPaths,
   WarFormPersistOptions,
   WarFormReport,
+  WarFormRevealSection,
   WarFormSchema,
   WarFormServerErrorMapper,
   WarFormSeverity,
@@ -147,6 +148,9 @@ type NativeElement = HTMLElement & {
   documentTitlePrefix?: WarFormTitleOptions | undefined;
   bidiIsolateInterpolations?: boolean | undefined;
   errorAnimation?: 'none' | 'fade' | 'shake' | undefined;
+  sectionErrorBadges?: boolean | undefined;
+  revealOnFocus?: boolean | undefined;
+  revealSection?: WarFormRevealSection | undefined;
   scrollOffset?: number | undefined;
 };
 
@@ -233,6 +237,9 @@ export interface WarFormProps extends Omit<
   | 'documentTitlePrefix'
   | 'bidiIsolateInterpolations'
   | 'errorAnimation'
+  | 'sectionErrorBadges'
+  | 'revealOnFocus'
+  | 'revealSection'
   | 'scrollOffset'
   | 'onFormChange'
   | 'onFormStateChange'
@@ -337,12 +344,20 @@ export interface WarFormProps extends Omit<
   documentTitlePrefix?: WarFormTitleOptions | undefined;
   bidiIsolateInterpolations?: boolean | undefined;
   errorAnimation?: 'none' | 'fade' | 'shake' | undefined;
+  sectionErrorBadges?: boolean | undefined;
+  revealOnFocus?: boolean | undefined;
+  revealSection?: WarFormRevealSection | undefined;
   scrollOffset?: number | undefined;
   onFormChange?: (event: CustomEvent<WarFormChangeDetail>) => void;
   onFormStateChange?: (event: CustomEvent<WarFormState>) => void;
   onFormSubmit?: (event: CustomEvent<WarFormSubmitDetail>) => void;
   onFormInvalid?: (event: CustomEvent<WarFormInvalidDetail>) => void;
-  onFormErrorsChange?: (event: CustomEvent<{ errors: WarFormErrors }>) => void;
+  onFormErrorsChange?: (
+    event: CustomEvent<{
+      errors: WarFormErrors;
+      errorsBySection?: Record<string, string[]>;
+    }>,
+  ) => void;
   onFormSuccess?: (
     event: CustomEvent<{ values: WarFormValues; result: unknown }>,
   ) => void;
@@ -439,6 +454,9 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     documentTitlePrefix,
     bidiIsolateInterpolations,
     errorAnimation,
+    sectionErrorBadges,
+    revealOnFocus,
+    revealSection,
     scrollOffset,
     onFormChange,
     onFormStateChange,
@@ -539,6 +557,9 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     syncProp(node, 'documentTitlePrefix', documentTitlePrefix);
     syncProp(node, 'bidiIsolateInterpolations', bidiIsolateInterpolations);
     syncProp(node, 'errorAnimation', errorAnimation);
+    syncProp(node, 'sectionErrorBadges', sectionErrorBadges);
+    syncProp(node, 'revealOnFocus', revealOnFocus);
+    syncProp(node, 'revealSection', revealSection);
     syncProp(node, 'scrollOffset', scrollOffset);
     const handleonFormChange = (event: Event) => {
       onFormChange?.(event as CustomEvent<WarFormChangeDetail>);
@@ -557,7 +578,12 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     };
     node.addEventListener('war-form-invalid', handleonFormInvalid);
     const handleonFormErrorsChange = (event: Event) => {
-      onFormErrorsChange?.(event as CustomEvent<{ errors: WarFormErrors }>);
+      onFormErrorsChange?.(
+        event as CustomEvent<{
+          errors: WarFormErrors;
+          errorsBySection?: Record<string, string[]>;
+        }>,
+      );
     };
     node.addEventListener('war-form-errors-change', handleonFormErrorsChange);
     const handleonFormSuccess = (event: Event) => {

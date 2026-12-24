@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Example } from './examples.js';
 
 const modules = import.meta.glob<{ default: Example }>(
-  '../examples/form/FORM-A05-F{0[2-9],1[0-35-8],2[0345]}.ts',
+  '../examples/form/FORM-A05-F{0[2-9],1[0-35-8],2[01345]}.ts',
   { eager: true },
 );
 const examples = new Map(
@@ -209,5 +209,17 @@ describe('FORM-A05 display examples', () => {
     await type(target, 'username', 'admin');
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(getLines(target)).toContain('Username is taken');
+  });
+
+  it('F21 counts on the headers and opens the section of a link', async () => {
+    const { target, form } = await render('FORM-A05-F21');
+    await submit(form);
+    expect(target.querySelector('#a05f21-tab-2')!.textContent).toContain(
+      '1 error',
+    );
+    const links = form.shadowRoot!.querySelectorAll<HTMLAnchorElement>('li a');
+    links[2]!.click();
+    await wait();
+    expect(document.activeElement?.getAttribute('name')).toBe('card');
   });
 });

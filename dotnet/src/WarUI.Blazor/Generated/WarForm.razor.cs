@@ -98,6 +98,9 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public JsonElement? DocumentTitlePrefix { get; set; }
     [Parameter] public JsonElement? BidiIsolateInterpolations { get; set; }
     [Parameter] public string? ErrorAnimation { get; set; }
+    [Parameter] public JsonElement? SectionErrorBadges { get; set; }
+    [Parameter] public JsonElement? RevealOnFocus { get; set; }
+    [Parameter] public JsonElement? RevealSection { get; set; }
     [Parameter] public JsonElement? ScrollOffset { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormStateChange { get; set; }
@@ -218,6 +221,9 @@ public partial class WarForm : IAsyncDisposable
             ["documentTitlePrefix"] = DocumentTitlePrefix,
             ["bidiIsolateInterpolations"] = BidiIsolateInterpolations,
             ["errorAnimation"] = ErrorAnimation,
+            ["sectionErrorBadges"] = SectionErrorBadges,
+            ["revealOnFocus"] = RevealOnFocus,
+            ["revealSection"] = RevealSection,
             ["scrollOffset"] = ScrollOffset,
         });
     }

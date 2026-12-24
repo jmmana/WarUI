@@ -36,6 +36,7 @@ import type {
   WarFormMissingPaths,
   WarFormPersistOptions,
   WarFormReport,
+  WarFormRevealSection,
   WarFormSchema,
   WarFormServerErrorMapper,
   WarFormSeverity,
@@ -146,6 +147,9 @@ type NativeElement = HTMLElement & {
   documentTitlePrefix?: WarFormTitleOptions | undefined;
   bidiIsolateInterpolations?: boolean | undefined;
   errorAnimation?: 'none' | 'fade' | 'shake' | undefined;
+  sectionErrorBadges?: boolean | undefined;
+  revealOnFocus?: boolean | undefined;
+  revealSection?: WarFormRevealSection | undefined;
   scrollOffset?: number | undefined;
 };
 
@@ -291,12 +295,20 @@ export class WarForm {
   readonly documentTitlePrefix = input<WarFormTitleOptions | undefined>();
   readonly bidiIsolateInterpolations = input<boolean | undefined>();
   readonly errorAnimation = input<'none' | 'fade' | 'shake' | undefined>();
+  readonly sectionErrorBadges = input<boolean | undefined>();
+  readonly revealOnFocus = input<boolean | undefined>();
+  readonly revealSection = input<WarFormRevealSection | undefined>();
   readonly scrollOffset = input<number | undefined>();
   readonly formChange = output<CustomEvent<WarFormChangeDetail>>();
   readonly formStateChange = output<CustomEvent<WarFormState>>();
   readonly formSubmit = output<CustomEvent<WarFormSubmitDetail>>();
   readonly formInvalid = output<CustomEvent<WarFormInvalidDetail>>();
-  readonly formErrorsChange = output<CustomEvent<{ errors: WarFormErrors }>>();
+  readonly formErrorsChange = output<
+    CustomEvent<{
+      errors: WarFormErrors;
+      errorsBySection?: Record<string, string[]>;
+    }>
+  >();
   readonly formSuccess =
     output<CustomEvent<{ values: WarFormValues; result: unknown }>>();
   readonly formError = output<
@@ -411,6 +423,9 @@ export class WarForm {
         this.bidiIsolateInterpolations(),
       );
       syncProp(control, 'errorAnimation', this.errorAnimation());
+      syncProp(control, 'sectionErrorBadges', this.sectionErrorBadges());
+      syncProp(control, 'revealOnFocus', this.revealOnFocus());
+      syncProp(control, 'revealSection', this.revealSection());
       syncProp(control, 'scrollOffset', this.scrollOffset());
     });
   }
@@ -440,7 +455,10 @@ export class WarForm {
   }
 
   protected handleonFormErrorsChange(event: Event): void {
-    const customEvent = event as CustomEvent<{ errors: WarFormErrors }>;
+    const customEvent = event as CustomEvent<{
+      errors: WarFormErrors;
+      errorsBySection?: Record<string, string[]>;
+    }>;
 
     this.formErrorsChange.emit(customEvent);
   }

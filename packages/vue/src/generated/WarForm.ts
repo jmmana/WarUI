@@ -26,6 +26,7 @@ import type {
   WarFormMissingPaths,
   WarFormPersistOptions,
   WarFormReport,
+  WarFormRevealSection,
   WarFormSchema,
   WarFormServerErrorMapper,
   WarFormSeverity,
@@ -144,6 +145,9 @@ type NativeElement = HTMLElement & {
   documentTitlePrefix?: WarFormTitleOptions | undefined;
   bidiIsolateInterpolations?: boolean | undefined;
   errorAnimation?: 'none' | 'fade' | 'shake' | undefined;
+  sectionErrorBadges?: boolean | undefined;
+  revealOnFocus?: boolean | undefined;
+  revealSection?: WarFormRevealSection | undefined;
   scrollOffset?: number | undefined;
 };
 
@@ -399,6 +403,13 @@ export const WarForm = defineComponent({
     errorAnimation: {
       type: null as unknown as PropType<'none' | 'fade' | 'shake' | undefined>,
     },
+    sectionErrorBadges: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    revealOnFocus: { type: null as unknown as PropType<boolean | undefined> },
+    revealSection: {
+      type: null as unknown as PropType<WarFormRevealSection | undefined>,
+    },
     scrollOffset: { type: null as unknown as PropType<number | undefined> },
   },
   emits: {
@@ -410,8 +421,12 @@ export const WarForm = defineComponent({
       event instanceof CustomEvent,
     'form-invalid': (event: CustomEvent<WarFormInvalidDetail>) =>
       event instanceof CustomEvent,
-    'form-errors-change': (event: CustomEvent<{ errors: WarFormErrors }>) =>
-      event instanceof CustomEvent,
+    'form-errors-change': (
+      event: CustomEvent<{
+        errors: WarFormErrors;
+        errorsBySection?: Record<string, string[]>;
+      }>,
+    ) => event instanceof CustomEvent,
     'form-success': (
       event: CustomEvent<{ values: WarFormValues; result: unknown }>,
     ) => event instanceof CustomEvent,
@@ -528,6 +543,9 @@ export const WarForm = defineComponent({
           props.bidiIsolateInterpolations,
         );
         syncProp(node, 'errorAnimation', props.errorAnimation);
+        syncProp(node, 'sectionErrorBadges', props.sectionErrorBadges);
+        syncProp(node, 'revealOnFocus', props.revealOnFocus);
+        syncProp(node, 'revealSection', props.revealSection);
         syncProp(node, 'scrollOffset', props.scrollOffset);
       },
       { flush: 'post' },
@@ -552,7 +570,10 @@ export const WarForm = defineComponent({
             emit('form-invalid', event);
           },
           'on:war-form-errors-change': (
-            event: CustomEvent<{ errors: WarFormErrors }>,
+            event: CustomEvent<{
+              errors: WarFormErrors;
+              errorsBySection?: Record<string, string[]>;
+            }>,
           ) => {
             emit('form-errors-change', event);
           },

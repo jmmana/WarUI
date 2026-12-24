@@ -59,6 +59,7 @@ export class FormPainter {
     const errors = isVisible ? getDisplayed(this.form, this.checks.errors) : {};
     this.view.renderFieldErrors(this.form, errors);
     this.view.handleErrorsSpeech(this.form, errors);
+    this.view.renderBadges(this.form, errors);
     this.view.renderNotes(this.form, isVisible ? this.checks.notes.found : {});
     this.#shown = new Set(
       Object.entries(errors).map(([path, list]) => getErrorKey(path, list)),

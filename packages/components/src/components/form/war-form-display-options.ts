@@ -9,6 +9,7 @@ import type {
 } from './form-display-types.js';
 import type { Untyped } from './form-path-types.js';
 import type { WarFormServerErrorMapper } from './form-server-paths.js';
+import type { WarFormRevealSection } from './form-sections.js';
 import { WarFormApi } from './war-form-api.js';
 
 export abstract class WarFormDisplayOptions<
@@ -52,6 +53,12 @@ export abstract class WarFormDisplayOptions<
   declare bidiIsolateInterpolations?: boolean;
   /** How an invalid field moves; still for a reader who wants less motion. */
   declare errorAnimation?: 'none' | 'fade' | 'shake';
+  /** Puts the number of errors on the header of each section. */
+  declare sectionErrorBadges?: boolean;
+  /** False leaves closed sections closed when the focus goes to a field. */
+  declare revealOnFocus?: boolean;
+  /** Opens a section of the page's own; the focus waits for it. */
+  declare revealSection?: WarFormRevealSection;
   /** Room left above a field scrolled to, in pixels. */
   declare scrollOffset?: number;
   /** Reads a text of the page, in the same queue as the messages. */

@@ -127,3 +127,4 @@ export {
   resolveFieldPath,
   type WarFormServerErrorMapper,
 } from './form-server-paths.js';
+export type { WarFormRevealSection } from './form-sections.js';

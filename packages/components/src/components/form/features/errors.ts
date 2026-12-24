@@ -35,6 +35,7 @@ import type { WarFormErrors } from '../form-types.js';
 import type { WarForm } from '../war-form.js';
 
 export { handleErrorsSpeech } from '../form-announce.js';
+export { renderBadges } from '../form-section-badges.js';
 export { styles } from '../form-error-styles.js';
 export { renderNotes } from '../form-note-view.js';
 
@@ -219,7 +220,7 @@ export async function handleInvalidSubmit(
   if (invalid === undefined) return summary?.focus();
   // A field bound by a controller has no line of its own: mark it here.
   form.refs.get(invalid)?.setAttribute('aria-invalid', 'true');
-  setFocus(form, invalid);
+  void setFocus(form, invalid);
 }
 
 /** The `<war-form-error-summary>` of a form, when the page has one. */

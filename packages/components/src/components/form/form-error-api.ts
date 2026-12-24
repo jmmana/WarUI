@@ -6,6 +6,7 @@ import { emitSpeech, type Politeness } from './form-error-speech.js';
 import { parseExternalErrors } from './form-external.js';
 import { parseCanonicalPath } from './form-path.js';
 import { getResultKey } from './form-results.js';
+import { getErrorsBySection } from './form-section-badges.js';
 import { isSameBranch } from './form-writes.js';
 import type { WarFormErrors } from './form-types.js';
 
@@ -71,7 +72,11 @@ export function emitErrorsChange(form: FormController): void {
     if (JSON.stringify(errors) === JSON.stringify(before)) return;
     seen.set(form, errors);
     handleFormErrorSpeech(form, before, errors);
-    form.emit('form-errors-change', { errors });
+    const errorsBySection = getErrorsBySection(form, errors);
+    form.emit('form-errors-change', {
+      errors,
+      ...(errorsBySection && { errorsBySection }),
+    });
   });
 }
 
