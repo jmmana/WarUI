@@ -6,20 +6,17 @@ import { featureHooks } from '../../base/feature-hooks.js';
 import type * as Click from './features/click.js';
 import type { WarButton } from './war-button.js';
 
-interface Held {
-  isHeld: boolean;
-  isReady: () => boolean;
-  isGuarded: unknown;
-}
-
 /** How long a held click waits for its code. */
 export const WAIT_MS = 10_000;
 const waiting = new WeakSet<WarButton>();
 let queue: Promise<unknown> = Promise.resolve();
 
 /** Waits for the code, then acts; one that fails does not stop those behind. */
-export function handleRepeat(host: WarButton, event: Event, held: Held): void {
-  const { isHeld } = held;
+export function handleRepeat(
+  host: WarButton,
+  event: Event,
+  isHeld: boolean,
+): void {
   if (isHeld) {
     // One send, however often it was pressed.
     if (waiting.has(host)) return;
@@ -33,7 +30,7 @@ export function handleRepeat(host: WarButton, event: Event, held: Held): void {
     waiting.delete(host);
     if (!host.isConnected || host.disabled || host.loading) return;
     try {
-      if (isHeld) handleAgain(host, event, held);
+      if (isHeld) handleAgain(host, event);
       else
         featureHooks
           .run!.featureModule<typeof Click>(host, 'click')
@@ -44,25 +41,32 @@ export function handleRepeat(host: WarButton, event: Event, held: Held): void {
   });
 }
 
+/** Whether the code this button acts with is in. */
+function isReady(host: WarButton): boolean {
+  const has = (name: string) => featureHooks.run!.featureModule(host, name);
+  const { href, type } = host;
+  return Boolean(
+    has('click') &&
+    (type === 'button' || has('type')) &&
+    (href === undefined || has('href')),
+  );
+}
+
 /** The same again, on the control as it is by now. */
-function handleAgain(
-  host: WarButton,
-  event: Event,
-  { isReady, isGuarded }: Held,
-): void {
+function handleAgain(host: WarButton, event: Event): void {
   const control = host.control;
+  const isGuarded =
+    host.onBeforeActivate || host.confirmMode || host.holdToConfirmMs;
   // A confirmation that never came: doing nothing is the safe answer.
-  if (!control || (!isReady() && isGuarded)) return;
+  if (!control || (!isReady(host) && isGuarded)) return;
   const again = new (event.constructor as typeof Event)(event.type, {
     key: (event as KeyboardEvent).key,
     bubbles: true,
     composed: true,
     cancelable: true,
   } as EventInit);
-  const goesOn = control.dispatchEvent(
-    Object.assign(again, { isRepeat: true }),
-  );
-  if (goesOn && !isReady() && control.localName !== 'a') handleNative(host);
+  const goesOn = control.dispatchEvent(Object.assign(again, { again: true }));
+  if (goesOn && !isReady(host) && control.localName !== 'a') handleNative(host);
 }
 
 /** A throwaway native button or link, clicked beside the button. */
