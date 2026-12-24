@@ -99,9 +99,14 @@ export function createViewWatcher(host: KanbanHost, columns: Watcher): Watcher {
     if (!(event.target as HTMLElement).matches?.('[part="board"]')) return;
     handleWindowMoved(host);
   };
+  let frame = 0;
+  // A new layout inside the observer's own callback is a loop error in WebKit.
   const resize = (): void => {
-    handleBreakpoints(host);
-    handleWindowMoved(host);
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      handleBreakpoints(host);
+      handleWindowMoved(host);
+    });
   };
   return {
     connect() {
@@ -115,6 +120,7 @@ export function createViewWatcher(host: KanbanHost, columns: Watcher): Watcher {
       columns.disconnect();
       host.renderRoot.removeEventListener('scroll', scroll, true);
       observer?.disconnect();
+      cancelAnimationFrame(frame);
     },
     update() {
       columns.update();

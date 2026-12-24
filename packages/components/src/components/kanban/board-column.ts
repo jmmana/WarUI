@@ -82,6 +82,20 @@ function getLaneSizing(
   };
 }
 
+/**
+ * Returns the sizing of a column of a set width. In a group it also states the
+ * width: Firefox and WebKit size a group by content, not by `flex-basis`.
+ */
+function getFixedSizing(
+  host: ColumnContext['host'],
+  width: number,
+): Record<string, string | undefined> {
+  return {
+    flex: `0 0 ${width}px`,
+    inlineSize: hasGroups(host) ? `${width}px` : undefined,
+  };
+}
+
 /** Computes the flex and inline-size limits of one column. */
 function resolveColumnSizing(
   { host, defaultWidth }: ColumnContext,
@@ -92,7 +106,7 @@ function resolveColumnSizing(
     return { flex: `0 0 ${getModelWidth(host, column, defaultWidth)}px` };
   const isFluid = host.columnWidthMode === 'fluid';
   const chosen = host.columnWidths?.[column.id];
-  if (chosen) return { flex: `0 0 ${chosen}px` };
+  if (chosen) return getFixedSizing(host, chosen);
   const override = isFluid ? getPositiveNumber(column.width, 0) : 0;
   const min = getPositiveNumber(
     column.minWidth,
@@ -107,16 +121,17 @@ function resolveColumnSizing(
     .development;
   if (constrained && min > max && development)
     console.warn('WarKanban: minimum width exceeds maximum width', column.id);
-  const flex = constrained
-    ? `${getPositiveNumber(column.flex, 1)} 1 0px`
-    : `0 0 ${override || getPositiveNumber(host.columnWidth, defaultWidth)}px`;
+  if (!constrained)
+    return getFixedSizing(
+      host,
+      override || getPositiveNumber(host.columnWidth, defaultWidth),
+    );
   return {
-    flex,
-    minInlineSize: constrained && min ? `${min}px` : undefined,
-    maxInlineSize:
-      constrained && Number.isFinite(max)
-        ? `${Math.max(min, max)}px`
-        : undefined,
+    flex: `${getPositiveNumber(column.flex, 1)} 1 0px`,
+    minInlineSize: min ? `${min}px` : undefined,
+    maxInlineSize: Number.isFinite(max)
+      ? `${Math.max(min, max)}px`
+      : undefined,
   };
 }
 
