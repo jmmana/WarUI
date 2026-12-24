@@ -196,7 +196,7 @@ describe('war-gantt-chart predecessors typed as text', () => {
       return input;
     };
     const wrong = type('1, 9SS');
-    expect(wrong.getAttribute('aria-invalid')).not.toBeNull();
+    expect(wrong.getAttribute('aria-invalid')).toBe('true');
     expect(target.querySelector(`#link-error`)!.textContent).toContain('9SS');
     expect(element.dependencies).toEqual(LINKS);
     wrong.dispatchEvent(

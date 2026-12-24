@@ -62,10 +62,15 @@ function getIssues(host: WarGanttChart) {
   );
   const { cycles, isTruncated } = findCycles(known, LIMIT);
   const listed = new Set(cycles.flat());
+  let isCut = isTruncated;
   for (const link of getGraph(host).rejected) {
-    if (listed.has(link) || cycles.length >= LIMIT) continue;
+    if (listed.has(link)) continue;
     const loop = getOutlineCycle(host, link);
     if (!loop) continue;
+    if (cycles.length >= LIMIT) {
+      isCut = true;
+      break;
+    }
     cycles.push(loop);
     for (const item of loop) listed.add(item);
   }
@@ -74,7 +79,7 @@ function getIssues(host: WarGanttChart) {
       taskIds: loop.map((link) => String(link.from)),
       linkIds: loop.map((link) => getLinkId(host, link)),
     })),
-    isTruncated,
+    isTruncated: isCut,
   };
   return { result, marked: listed };
 }
@@ -96,7 +101,12 @@ function syncState(host: WarGanttChart): State {
 
 /** Called before each picture, while somebody asked about loops. */
 export function syncIssues(host: WarGanttChart): void {
-  if (host.onDependencyIssues || states.has(host)) syncState(host);
+  if (host.isValidationDue) {
+    host.isValidationDue = false;
+    const { cycles } = applyValidation(host);
+    // With loops the look has told already; the early answer had none.
+    if (!cycles.length) host.onDependencyIssues?.(states.get(host)!.result);
+  } else if (host.onDependencyIssues || states.has(host)) syncState(host);
 }
 
 /** `validateDependencies()`: the loops, marked from now on. */

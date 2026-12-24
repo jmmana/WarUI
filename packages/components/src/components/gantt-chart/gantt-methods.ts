@@ -52,9 +52,17 @@ export class GanttMethods extends GanttBase {
     return this.#links?.applyLinkFocus(this.self, id) ?? false;
   }
 
-  /** Lists the loops of the dependencies and marks their connectors. */
+  /** @internal A validation asked for before the links code arrived. */
+  isValidationDue?: boolean;
+
+  /**
+   * Lists the loops of the dependencies and marks their connectors, once the
+   * chart is ready. Before that the answer is empty, and the loops are marked
+   * and told to `onDependencyIssues` as soon as it is.
+   */
   validateDependencies(): WarGanttValidation {
     const found = this.#links?.applyValidation(this.self);
+    this.isValidationDue = !found;
     return found ?? { cycles: [], isTruncated: false };
   }
 
@@ -66,13 +74,13 @@ export class GanttMethods extends GanttBase {
     return this.#links?.applyEndpointScroll(this.self, id, end) ?? false;
   }
 
-  /** Reads `3FS+2d, 5SS` as the links that would end at a task. */
+  /** Reads `3FS+2d, 5SS` as links to a task, once the chart is ready. */
   parsePredecessors(text: string, id: string): WarGanttPredecessorText {
     const found = this.#links?.parseNotation(this.self, text, id);
     return found ?? { links: [], errors: [] };
   }
 
-  /** The predecessors of a task as `parsePredecessors` reads them. */
+  /** The predecessors of a task as text, once the chart is ready. */
   formatPredecessors(id: string): string {
     return this.#links?.formatNotation(this.self, id) ?? '';
   }

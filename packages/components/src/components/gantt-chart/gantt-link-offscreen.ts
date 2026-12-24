@@ -63,7 +63,8 @@ function getExits(
       end: isFromShown ? 'target' : 'source',
       task: far.node.id,
       name: far.node.task.name,
-      row: far.row + 1,
+      // The number the predecessors text gives it, not its place on screen.
+      row: getData(host).model.nodes.indexOf(far.node) + 1,
       near: (isFromShown ? from : to).id,
     });
   }

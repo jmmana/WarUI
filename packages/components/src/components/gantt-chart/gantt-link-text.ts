@@ -21,12 +21,24 @@ import type { WarGanttDependency, WarGanttLink } from './gantt-types.js';
 import { computePanes } from './gantt-viewport.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
-/** True when the link is as typed already. */
-const isSame = (old: WarGanttDependency, link: WarGanttLink): boolean =>
-  readLinkType(old.type) === link.type &&
-  (old.lag ?? 0) === (link.lag ?? 0) &&
-  (old.lagUnit ?? 'day') === (link.lagUnit ?? 'day') &&
-  old.lagMode === link.lagMode;
+/** What a link does: its type as drawn and, with a lag, how it counts. */
+function formatEffect(
+  host: WarGanttChart,
+  { type, lag, lagUnit, lagMode }: WarGanttDependency | WarGanttLink,
+): string {
+  const amount = Number(lag) || 0;
+  const counted = amount
+    ? `${amount}${lagUnit ?? 'day'} ${lagMode ?? host.defaultLagMode}`
+    : '';
+  return `${readLinkType(type) ?? 'FS'} ${counted}`;
+}
+
+/** True when the link does already what was typed. */
+const isSame = (
+  host: WarGanttChart,
+  old: WarGanttDependency,
+  link: WarGanttLink,
+): boolean => formatEffect(host, old) === formatEffect(host, link);
 
 /** The refusal of one predecessor that is new, changed or taken out. */
 function getChangeError(
@@ -34,7 +46,7 @@ function getChangeError(
   old: WarGanttDependency | undefined,
   link: WarGanttLink | undefined,
 ): string | undefined {
-  if (old && link && isSame(old, link)) return undefined;
+  if (old && link && isSame(host, old, link)) return undefined;
   if (old && !isLinkOpen(host, old, !link))
     return new GanttFormat(host.languageTag).text('LinkRejected');
   if (!link) return undefined;
@@ -78,7 +90,7 @@ export function applyNotation(
       const link = typed.get(String(old.from));
       typed.delete(String(old.from));
       if (!link) applyUnlink(host, old);
-      else if (!isSame(old, link)) {
+      else if (!isSame(host, old, link)) {
         const { source, target, ...changes } = link;
         // The lag is the typed one, also when the text gives none.
         const kept = { ...old };
@@ -102,7 +114,8 @@ function openText(host: WarGanttChart, cell: HTMLElement, id: string): void {
   const text = cell.querySelector<HTMLElement>('.text');
   const input = host.ownerDocument.createElement('input');
   input.className = 'cell-editor';
-  input.value = formatNotation(host, id);
+  const written = formatNotation(host, id);
+  input.value = written;
   input.setAttribute('aria-label', `${fmt.text('DependsOn')}, ${name}`);
   const note = host.ownerDocument.createElement('span');
   note.id = 'link-error';
@@ -116,10 +129,13 @@ function openText(host: WarGanttChart, cell: HTMLElement, id: string): void {
     if (text) text.hidden = false;
   };
   const save = () => {
-    const error = applyNotation(host, id, input.value);
+    // Text left as it was is not an edit.
+    const isTyped = input.value.trim() !== written;
+    const error = isTyped ? applyNotation(host, id, input.value) : undefined;
     note.textContent = error ?? '';
     note.hidden = !error;
-    input.toggleAttribute('aria-invalid', !!error);
+    if (error) input.setAttribute('aria-invalid', 'true');
+    else input.removeAttribute('aria-invalid');
     if (error) input.setAttribute('aria-describedby', note.id);
     if (error) handleAnnounce(host, error);
     return !error;

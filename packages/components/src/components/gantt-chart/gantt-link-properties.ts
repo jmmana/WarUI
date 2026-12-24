@@ -192,7 +192,10 @@ export class GanttLinkProperties extends GanttProperties {
    * with Enter or a double click.
    */
   declare predecessorsColumn: boolean;
-  /** What the text calls a task: its row number or its id. */
+  /**
+   * What the text calls a task: `rowNumber`, its position in the whole task
+   * list (rows under a closed summary count too), or its `id`.
+   */
   declare predecessorIdMode: 'rowNumber' | 'id';
   /** @internal The text of a predecessors cell, when it is typed. */
   predecessorText: ((id: string) => string) | undefined;
