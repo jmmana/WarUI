@@ -38,7 +38,9 @@ function renderHandles(host: WarGanttChart, node: GanttNode): TemplateResult {
             style="inset-inline-start:${node.progress}%"
           ></i>`
       : nothing;
-  if (!host.linkDrawing) return html`${edges}`;
+  const canDraw = host.linkDrawing && !host.readOnlyLinks;
+  if (!canDraw || host.canLinkFrom?.(node.task) === false)
+    return html`${edges}`;
   const shown = host.showConnectorHandles === 'always' ? 'always' : '';
   return html`${edges}<i class="dot start ${shown}" data-drag="link-start"></i
     ><i class="dot end ${shown}" data-drag="link-end"></i>`;

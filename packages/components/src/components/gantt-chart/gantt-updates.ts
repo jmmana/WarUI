@@ -19,7 +19,10 @@ const hasTableMode = ({ view }: WarGanttChart): boolean =>
 /** Asks for the code the current properties need, to notice a failed download. */
 export function loadNeeded(host: WarGanttChart): Promise<unknown>[] {
   const needed: [boolean, string][] = [
-    [!!host.dependencies?.length, 'links'],
+    [
+      !!host.dependencies?.length || (host.linkDrawing && !host.readonly),
+      'links',
+    ],
     [isScheduling(host) || getCriticalOptions(host).enabled, 'schedule'],
     [host.showBaseline, 'baseline'],
     [!!host.layout || !!host.a11y?.textSpacingSafe, 'layout'],

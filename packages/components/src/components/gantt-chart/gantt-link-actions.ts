@@ -1,13 +1,20 @@
 /** Choosing a link and removing it: pointer, keys, menu and methods. */
 import type { ReactiveController } from 'lit';
-import { applyUnlink } from './gantt-commit.js';
+import {
+  applyLink,
+  applyRelink,
+  applyUnlink,
+  type LinkOptions,
+} from './gantt-link-commit.js';
+import { getHistory } from './gantt-history.js';
+import { isLinkOpen } from './gantt-link-rules.js';
 import { GanttFormat } from './gantt-format.js';
 import { handleAnnounce } from './gantt-announce.js';
 import { closeLinkMenu, openLinkMenu } from './gantt-link-menu.js';
 import { formatLink, getLinkId } from './gantt-link-id.js';
 import { setPartMessages } from './gantt-part-messages.js';
 import { getData } from './gantt-state.js';
-import type { WarGanttDependency } from './gantt-types.js';
+import type { WarGanttDependency, WarGanttLink } from './gantt-types.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
 setPartMessages();
@@ -41,17 +48,57 @@ export function setSelectedLink(host: WarGanttChart, id: string): boolean {
 }
 
 /** Removes a link; false for an unknown id, a read-only chart or a refusal. */
-export function applyLinkRemoval(host: WarGanttChart, id: string): boolean {
+export function applyLinkRemoval(
+  host: WarGanttChart,
+  id: string,
+  options: LinkOptions = {},
+): boolean {
   const link = getLinkById(host, id);
-  if (!link || host.readonly || !applyUnlink(host, link)) return false;
+  const isKept = host.readonly && !options.force;
+  if (!link || isKept || !applyUnlink(host, link, options)) return false;
   if (host.selectedLinkId === id) setSelectedLink(host, '');
   return true;
+}
+
+/** `addLink()`: the link as `links` takes it. */
+export function applyLinkAddition(
+  host: WarGanttChart,
+  { source, target, ...link }: WarGanttLink,
+  options: LinkOptions = {},
+): boolean {
+  if (host.readonly && !options.force) return false;
+  return applyLink(host, { ...link, from: source, to: target }, options);
+}
+
+/** `updateLink()`: a new type, lag or unit for a link. */
+export function applyLinkUpdate(
+  host: WarGanttChart,
+  id: string,
+  changes: Pick<WarGanttLink, 'type' | 'lag' | 'lagUnit'>,
+  options: LinkOptions = {},
+): boolean {
+  const old = getLinkById(host, id);
+  if (!old || (host.readonly && !options.force)) return false;
+  return applyRelink(host, old, { ...old, ...changes }, options);
+}
+
+/** `batchLinks()`: one step of undo for all that `run` changes. */
+export function applyBatch(host: WarGanttChart, run: () => void): void {
+  getHistory(host).applyBatch(run);
+}
+
+/** `undo()` and `redo()`. */
+export function applyStep(
+  host: WarGanttChart,
+  action: 'undo' | 'redo',
+): boolean {
+  return !host.readonly && getHistory(host).applyStep(action);
 }
 
 /** A removal the user asked for, confirmed first when `confirmLinkDelete`. */
 async function handleRemoval(host: WarGanttChart, id: string): Promise<void> {
   const link = getLinkById(host, id);
-  if (!link || host.readonly) return;
+  if (!link || host.readonly || !isLinkOpen(host, link, true)) return;
   const ask = host.confirmLinkDelete;
   const view = host.ownerDocument.defaultView!;
   const isAgreed =
@@ -66,8 +113,15 @@ const getOrigin = (event: Event) => event.composedPath()[0] as HTMLElement;
 
 /** Delete and Backspace remove the selected link; Escape lets it go. */
 function handleKey(host: WarGanttChart, event: KeyboardEvent): void {
+  if (!getOrigin(event).classList.contains('root')) return;
+  const letter = event.key.toLowerCase();
+  if ((event.ctrlKey || event.metaKey) && (letter === 'z' || letter === 'y')) {
+    event.preventDefault();
+    const isRedo = letter === 'y' || event.shiftKey;
+    return void applyStep(host, isRedo ? 'redo' : 'undo');
+  }
   const id = host.selectedLinkId;
-  if (!id || !getOrigin(event).classList.contains('root')) return;
+  if (!id) return;
   if (event.key === 'Escape') return void setSelectedLink(host, '');
   if (event.key !== 'Delete' && event.key !== 'Backspace') return;
   event.preventDefault();

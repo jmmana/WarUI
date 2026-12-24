@@ -68,6 +68,7 @@ export const en = {
   ganttChartLagHour: 'h',
   ganttChartLagDay: 'd',
   ganttChartLagWeek: 'w',
+  ganttChartCycle: 'That link would close a loop: {path}',
 };
 
 export const es: typeof en = {
@@ -139,4 +140,5 @@ export const es: typeof en = {
   ganttChartLagHour: 'h',
   ganttChartLagDay: 'd',
   ganttChartLagWeek: 'sem',
+  ganttChartCycle: 'Ese enlace cerraría un ciclo: {path}',
 };

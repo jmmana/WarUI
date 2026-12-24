@@ -26,6 +26,8 @@ export class GanttHistory {
   /** The lists this history last left on the chart. */
   #applied: Snapshot | undefined;
   #target: Snapshot | undefined;
+  /** The lists before a batch, while one runs. */
+  #batch: Snapshot | undefined;
 
   constructor(readonly host: WarGanttChart) {
     this.#engine.register<Step>('edit', {
@@ -46,6 +48,7 @@ export class GanttHistory {
   }
 
   canApply(action: 'undo' | 'redo'): boolean {
+    if (!this.host.undoRedo) return false;
     this.#syncData();
     return action === 'undo' ? this.#engine.canUndo() : this.#engine.canRedo();
   }
@@ -83,8 +86,40 @@ export class GanttHistory {
   }
 
   #applyRecord(before: Snapshot, after: Snapshot): void {
-    this.#engine.record<Step>('edit', { before, after });
+    if (!this.#batch) this.#setRecord(before, after);
     this.#setData(after);
+  }
+
+  #setRecord(before: Snapshot, after: Snapshot): void {
+    if (!this.host.undoRedo) return;
+    this.#engine.record<Step>('edit', { before, after });
+    this.#emitChange();
+  }
+
+  #emitChange(): void {
+    const canUndo = this.#engine.canUndo();
+    const canRedo = this.#engine.canRedo();
+    this.host.onHistoryChange?.({ canUndo, canRedo });
+  }
+
+  /** Runs several changes as one step of undo. */
+  applyBatch(run: () => void): void {
+    if (this.#batch) return run();
+    this.#syncData();
+    const { tasks, dependencies } = this.host;
+    const before = { tasks, dependencies };
+    this.#batch = before;
+    try {
+      run();
+    } finally {
+      this.#batch = undefined;
+      const now = this.host;
+      const after = { tasks: now.tasks, dependencies: now.dependencies };
+      const isSame =
+        before.tasks === after.tasks &&
+        before.dependencies === after.dependencies;
+      if (!isSame) this.#setRecord(before, after);
+    }
   }
 
   #setData(data: Snapshot): void {
@@ -104,6 +139,7 @@ export class GanttHistory {
       return false;
     }
     this.#setData(target);
+    this.#emitChange();
     const fmt = new GanttFormat(this.host.languageTag);
     handleAnnounce(
       this.host,

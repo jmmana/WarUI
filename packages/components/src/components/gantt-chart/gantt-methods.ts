@@ -2,6 +2,8 @@
 import type * as Schedule from './features/schedule.js';
 import type * as Zoom from './features/zoom.js';
 import type * as Links from './features/links.js';
+import { formatLink } from './gantt-link-id.js';
+import type { WarGanttLink, WarGanttLinkOptions } from './gantt-types.js';
 import type * as TableView from './features/table-view.js';
 import type { WarGanttViewMode } from './gantt-view-types.js';
 import { GanttBase } from './gantt-base.js';
@@ -32,7 +34,7 @@ export class GanttMethods extends GanttBase {
 
   /** Selects a link and scrolls to it; `''` clears. False for an unknown id. */
   selectLink(id: string): boolean {
-    const links = this.feature<typeof Links>('links');
+    const links = this.#links;
     if (!links?.setSelectedLink(this.self, id)) return false;
     const link = this.dependencies.find(
       (item) => links.getLinkId(this.self, item) === id,
@@ -41,10 +43,67 @@ export class GanttMethods extends GanttBase {
     return true;
   }
 
+  get #links(): typeof Links | undefined {
+    return this.feature<typeof Links>('links');
+  }
+
   /** Removes a link by id, once the chart is ready. False when it stays. */
-  removeLink(id: string): boolean {
-    const links = this.feature<typeof Links>('links');
-    return links?.applyLinkRemoval(this.self, id) ?? false;
+  removeLink(id: string, options?: WarGanttLinkOptions): boolean {
+    return this.#links?.applyLinkRemoval(this.self, id, options) ?? false;
+  }
+
+  /** Adds a link once the chart is ready. False when it is refused. */
+  addLink(link: WarGanttLink, options?: WarGanttLinkOptions): boolean {
+    return this.#links?.applyLinkAddition(this.self, link, options) ?? false;
+  }
+
+  /** Gives a link a new type, lag or unit. False when it stays as it was. */
+  updateLink(
+    id: string,
+    changes: Pick<WarGanttLink, 'type' | 'lag' | 'lagUnit'>,
+    options?: WarGanttLinkOptions,
+  ): boolean {
+    const links = this.#links;
+    return links?.applyLinkUpdate(this.self, id, changes, options) ?? false;
+  }
+
+  /** Every dependency under the names `source` and `target`. */
+  getLinks(): WarGanttLink[] {
+    return this.dependencies.map(formatLink);
+  }
+
+  /** The links that end at a task and those that start at it. */
+  getLinksForTask(id: string): {
+    incoming: WarGanttLink[];
+    outgoing: WarGanttLink[];
+  } {
+    const links = this.getLinks();
+    return {
+      incoming: links.filter((link) => String(link.target) === id),
+      outgoing: links.filter((link) => String(link.source) === id),
+    };
+  }
+
+  /** Runs several link changes as one drawing and one step of undo. */
+  batchLinks(run: () => void): void {
+    const links = this.#links;
+    if (links) links.applyBatch(this.self, run);
+    else run();
+  }
+
+  /** Undoes the last change of the user or of the link methods. */
+  undo(): boolean {
+    return this.#links?.applyStep(this.self, 'undo') ?? false;
+  }
+
+  /** Does again what `undo()` took back. */
+  redo(): boolean {
+    return this.#links?.applyStep(this.self, 'redo') ?? false;
+  }
+
+  /** Computes every date again, as `recalculate()` does. */
+  rescheduleAll(): Promise<WarGanttScheduleDetail> {
+    return this.recalculate();
   }
 
   /** Opens a summary task. */

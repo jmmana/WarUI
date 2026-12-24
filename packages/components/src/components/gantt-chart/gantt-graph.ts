@@ -32,12 +32,15 @@ function handleMissingTasks(
   }
 }
 
+/** A week of lag is as long as the working days in it, one at least. */
+export const getWeekDays = (host: WarGanttChart): number =>
+  Math.max(1, 7 - new Set(host.nonWorkingDays).size);
+
 /** The dependency graph of the chart, built once per task list and links. */
 export function getGraph(host: WarGanttChart): GanttGraph {
   const { model } = getData(host);
   let known = graphs.get(model);
-  // A week of lag is as long as the working days in it, one at least.
-  const weekDays = Math.max(1, 7 - new Set(host.nonWorkingDays).size);
+  const weekDays = getWeekDays(host);
   if (
     known?.dependencies !== host.dependencies ||
     known.weekDays !== weekDays

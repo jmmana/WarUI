@@ -1,17 +1,22 @@
 /** `recalculate()`: the built-in rules or the application's engine. */
 import { parseDay } from '@warlockcode/warui-core/gantt/days';
+import { buildGanttGraph } from '@warlockcode/warui-core/gantt/graph';
 import { scheduleSuccessors } from '@warlockcode/warui-core/gantt/schedule';
 import { patchTasks } from '@warlockcode/warui-core/gantt/tree';
 import { formatSpan } from './gantt-commit.js';
 import { GanttFormat } from './gantt-format.js';
-import { getGraph } from './gantt-graph.js';
+import { getGraph, getWeekDays } from './gantt-graph.js';
 import { getHistory } from './gantt-history.js';
 import type {
   WarGanttScheduleChange,
   WarGanttScheduleDetail,
 } from './gantt-option-types.js';
 import { getData } from './gantt-state.js';
-import type { WarGanttDates, WarGanttTask } from './gantt-types.js';
+import type {
+  WarGanttDates,
+  WarGanttDependency,
+  WarGanttTask,
+} from './gantt-types.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 import { handleAnnounce } from './gantt-announce.js';
 import { setPartMessages } from './gantt-part-messages.js';
@@ -20,14 +25,35 @@ setPartMessages();
 
 const runs = new WeakMap<WarGanttChart, number>();
 
+/** The tasks as new links leave them; `undefined` when nothing moves. */
+export function computeLinked(
+  host: WarGanttChart,
+  dependencies: readonly WarGanttDependency[],
+): readonly WarGanttTask[] | undefined {
+  const { model } = getData(host);
+  const graph = buildGanttGraph(
+    model,
+    dependencies,
+    undefined,
+    getWeekDays(host),
+  );
+  const { changes, patches } = getChanges(host, computeBuiltIn(host, graph));
+  if (!changes.length) return undefined;
+  host.onTasksRescheduled?.(changes);
+  return patchTasks(host.tasks, patches);
+}
+
 /** Every task the finish, start and lag rules push later. */
-function computeBuiltIn(host: WarGanttChart): WarGanttDates[] {
+function computeBuiltIn(
+  host: WarGanttChart,
+  graph = getGraph(host),
+): WarGanttDates[] {
   const { calendar, model } = getData(host);
   const all = model.nodes.filter((node) => node.dated && !node.children.length);
   const spans = new Map(
     all.map((node) => [node.id, { start: node.start, end: node.end }]),
   );
-  const moved = scheduleSuccessors(calendar, model, getGraph(host), spans);
+  const moved = scheduleSuccessors(calendar, model, graph, spans);
   return [...moved].map(([id, span]) => formatSpan(id, span));
 }
 
@@ -66,6 +92,7 @@ function getChanges(host: WarGanttChart, moved: readonly WarGanttDates[]) {
 /** Says what moved and tells the application. */
 function emitDone(host: WarGanttChart, detail: WarGanttScheduleDetail): void {
   host.onScheduleComplete?.(detail);
+  if (detail.changes.length) host.onTasksRescheduled?.(detail.changes);
   host.emitEvent('schedule-complete', detail);
   const fmt = new GanttFormat(host.languageTag);
   handleAnnounce(host, fmt.text('Scheduled', { count: detail.changes.length }));

@@ -11,7 +11,7 @@ import { getGraph } from '../gantt-graph.js';
 import { getData } from '../gantt-state.js';
 import type { WarGanttChart } from '../war-gantt-chart.js';
 
-export { computeSchedule } from '../gantt-recalculate.js';
+export { computeLinked, computeSchedule } from '../gantt-recalculate.js';
 
 /** Reports the critical tasks when the analysis or its result changes. */
 export const createController = (host: WarGanttChart): ReactiveController => ({

@@ -6,12 +6,10 @@ import { getData } from './gantt-state.js';
 import { getDates } from './gantt-cells.js';
 import { GanttFormat } from './gantt-format.js';
 import { getHistory } from './gantt-history.js';
-import { formatLink } from './gantt-link-id.js';
 import { isScheduling } from './gantt-lifecycle.js';
 import type {
   WarGanttChangeReason,
   WarGanttDates,
-  WarGanttDependency,
   WarGanttTask,
 } from './gantt-types.js';
 import type * as Schedule from './features/schedule.js';
@@ -58,6 +56,12 @@ async function computePushed(
   return schedule?.computeMoves(host, node.id, span) ?? new Map();
 }
 
+/** The dates a task had before it was moved. */
+function formatOld(node: GanttNode): { start: string; end: string } {
+  const { start, end } = formatSpan(node.id, node);
+  return { start, end };
+}
+
 /** The dates and progress a task had. */
 export function formatPrevious(node: GanttNode) {
   const { start, end } = formatSpan(node.id, node);
@@ -97,6 +101,14 @@ export async function applyChange(
   };
   const next = { tasks: detail.tasks };
   if (!getHistory(host).applyEvent('task-change', detail, next)) return false;
+  if (detail.scheduled.length)
+    host.onTasksRescheduled?.(
+      detail.scheduled.map(({ id, start, end }) => ({
+        id,
+        old: formatOld(model.byId.get(id)!),
+        new: { start, end },
+      })),
+    );
   emitChangeNotice(host, node.id, pushed.size);
   return true;
 }
@@ -120,83 +132,5 @@ function emitChangeNotice(
   handleAnnounce(
     host,
     pushed ? `${text}. ${fmt.text('Pushed', { count: pushed })}` : text,
-  );
-}
-
-/** Adds a link after checking it and asking the application. */
-export function applyLink(
-  host: WarGanttChart,
-  dependency: WarGanttDependency,
-  isValid: boolean,
-): boolean {
-  const fmt = new GanttFormat(host.languageTag);
-  if (!isValid) {
-    handleAnnounce(host, fmt.text('LinkRejected'));
-    return false;
-  }
-  const dependencies = [...host.dependencies, dependency];
-  const detail = { dependency, dependencies };
-  const history = getHistory(host);
-  if (!history.applyEvent('dependency-add', detail, { dependencies }))
-    return false;
-  host.onLinkCreate?.(formatLink(dependency));
-  emitLinkNotice(host, dependency, 'LinkAdded');
-  return true;
-}
-
-/**
- * Puts one link in the place of another. The add is asked first: a refusal of
- * either leaves the old link, and undo brings it back in one step.
- */
-export function applyRelink(
-  host: WarGanttChart,
-  old: WarGanttDependency,
-  dependency: WarGanttDependency,
-  isValid: boolean,
-): boolean {
-  if (!isValid) return applyLink(host, dependency, false);
-  const dependencies = host.dependencies.map((item) =>
-    item === old ? dependency : item,
-  );
-  const events: [string, object][] = [
-    ['dependency-add', { dependency, dependencies }],
-    ['dependency-remove', { dependency: old, dependencies }],
-  ];
-  if (!getHistory(host).applyEvents(events, { dependencies })) return false;
-  emitLinkNotice(host, dependency, 'LinkAdded');
-  return true;
-}
-
-/** Removes a link unless the application cancels it. */
-export function applyUnlink(
-  host: WarGanttChart,
-  dependency: WarGanttDependency,
-): boolean {
-  const dependencies = host.dependencies.filter((item) => item !== dependency);
-  const detail = { dependency, dependencies };
-  const history = getHistory(host);
-  const link = formatLink(dependency);
-  if (host.onBeforeLinkRemove?.(link) === false) return false;
-  if (!history.applyEvent('dependency-remove', detail, { dependencies }))
-    return false;
-  host.onLinkRemove?.(link);
-  emitLinkNotice(host, dependency, 'LinkRemoved');
-  return true;
-}
-
-/** Says which two tasks a link change joins. */
-function emitLinkNotice(
-  host: WarGanttChart,
-  dependency: WarGanttDependency,
-  key: string,
-): void {
-  const { byId } = getData(host).model;
-  const fmt = new GanttFormat(host.languageTag);
-  handleAnnounce(
-    host,
-    fmt.text(key, {
-      from: byId.get(String(dependency.from))?.task.name ?? '',
-      to: byId.get(String(dependency.to))?.task.name ?? '',
-    }),
   );
 }

@@ -5,12 +5,16 @@ import {
   getDiagramPolylinePath,
   routeDiagramOrthogonal,
 } from '@warlockcode/warui-core/diagram/edges';
-import type { GanttLink } from '@warlockcode/warui-core/gantt/graph';
+import {
+  readLinkType,
+  type GanttLink,
+} from '@warlockcode/warui-core/gantt/graph';
 import type { GanttNode } from '@warlockcode/warui-core/gantt/tree';
 import { getGraph } from '../gantt-graph.js';
+import { getCyclePath } from '../gantt-link-cycle.js';
 import { renderLagLabel } from '../gantt-link-label.js';
 import { getLinkId } from '../gantt-link-id.js';
-import { getRows } from '../gantt-state.js';
+import { getData, getRows } from '../gantt-state.js';
 import type { WarGanttDependency } from '../gantt-types.js';
 import { computePlace, type GanttView } from '../gantt-view.js';
 import type { WarGanttChart } from '../war-gantt-chart.js';
@@ -78,6 +82,11 @@ export const styles = css`
     transform-origin: center;
     scale: -1 1;
   }
+  .link.cycle {
+    stroke: var(--war-color-danger);
+    stroke-dasharray: 6 3;
+    opacity: 1;
+  }
   .link-menu {
     position: absolute;
     z-index: 6;
@@ -110,7 +119,11 @@ export const styles = css`
 `;
 
 export {
+  applyBatch,
+  applyLinkAddition,
   applyLinkRemoval,
+  applyLinkUpdate,
+  applyStep,
   createController,
   setSelectedLink,
 } from '../gantt-link-actions.js';
@@ -179,6 +192,35 @@ interface ShownLink {
   to: { node: GanttNode; at: number };
 }
 
+/** The left-out dependencies that close a loop, drawn all the same. */
+function getLoops(
+  host: WarGanttChart,
+  drawn: readonly GanttLink[],
+  rejected: readonly WarGanttDependency[],
+): (GanttLink & { isLoop: true })[] {
+  const { model } = getData(host);
+  const kept = drawn.map((link) => link.dependency);
+  const seen = new Set<string>();
+  return rejected.flatMap((dependency) => {
+    const from = model.byId.get(String(dependency.from));
+    const to = model.byId.get(String(dependency.to));
+    const key = JSON.stringify([from?.id, to?.id]);
+    if (!from || !to || from === to || seen.has(key)) return [];
+    if (!getCyclePath(model, kept, from.id, to.id)) return [];
+    seen.add(key);
+    const type = readLinkType(dependency.type) ?? 'FS';
+    return [{ dependency, from, to, type, lag: 0, isLoop: true as const }];
+  });
+}
+
+/** True when a link is a step of the loop being shown. */
+function isOnPath(host: WarGanttChart, link: GanttLink): boolean {
+  const path = host.cyclePath ?? [];
+  return path.some(
+    (id, at) => id === link.from.id && path[at + 1] === link.to.id,
+  );
+}
+
 /** The links whose lines cross the rows `first` to `last`. */
 function getShownLinks(
   view: GanttView,
@@ -186,7 +228,11 @@ function getShownLinks(
   last: number,
 ): ShownLink[] {
   const shown: ShownLink[] = [];
-  for (const link of getGraph(view.host).links) {
+  const { links, rejected } = getGraph(view.host);
+  const loops = view.host.allowCycles
+    ? getLoops(view.host, links, rejected)
+    : [];
+  for (const link of [...links, ...loops]) {
     if (!link.from.dated || !link.to.dated) continue;
     const from = getShownRow(view, link.from);
     const to = getShownRow(view, link.to);
@@ -206,7 +252,8 @@ function renderLink(view: GanttView, { link, from, to }: ShownLink) {
   const isCritical = critical?.has(link.from.id) && critical.has(link.to.id);
   const id = getLinkId(host, link.dependency);
   const isSelected = host.linkSelection && host.selectedLinkId === id;
-  const name = `link ${isCritical ? 'critical' : ''} ${isSelected ? 'selected' : ''}`;
+  const isLoop = 'isLoop' in link || isOnPath(host, link);
+  const name = `link ${isCritical ? 'critical' : ''} ${isSelected ? 'selected' : ''} ${isLoop ? 'cycle' : ''}`;
   return svg`<g>${
     host.linkSelection
       ? svg`<path class="hit" d=${path} data-link=${id}></path>`

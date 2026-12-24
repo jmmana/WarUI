@@ -15,6 +15,7 @@ import type {
   WarGanttDirection,
   WarGanttEditingOptions,
   WarGanttSchedulingOptions,
+  WarGanttScheduleChange,
   WarGanttScheduleDetail,
   WarGanttTimelineRange,
   WarGanttVirtualizationOptions,
@@ -26,6 +27,7 @@ import type {
   WarGanttDependency,
   WarGanttLink,
   WarGanttLinkType,
+  WarGanttTask,
 } from './gantt-types.js';
 import type {
   WarGanttTableViewOptions,
@@ -63,6 +65,19 @@ export class GanttOptionProperties extends GanttProperties {
     onLinkDeselect: { attribute: false },
     onBeforeLinkRemove: { attribute: false },
     onLinkRemove: { attribute: false },
+    onBeforeLinkAdd: { attribute: false },
+    onLinkAdd: { attribute: false },
+    cycleDetection: { attribute: false },
+    allowCycles: { type: Boolean, attribute: 'allow-cycles' },
+    onCycleDetected: { attribute: false },
+    onTasksRescheduled: { attribute: false },
+    canLinkFrom: { attribute: false },
+    canLinkTo: { attribute: false },
+    isLinkEditable: { attribute: false },
+    isLinkDeletable: { attribute: false },
+    readOnlyLinks: { type: Boolean, attribute: 'read-only-links' },
+    undoRedo: { attribute: false },
+    onHistoryChange: { attribute: false },
     scheduling: { attribute: false },
     editing: { attribute: false },
     virtualization: { attribute: false },
@@ -131,6 +146,31 @@ export class GanttOptionProperties extends GanttProperties {
   declare onBeforeLinkRemove:
     ((link: WarGanttLink) => boolean | void) | undefined;
   declare onLinkRemove: ((link: WarGanttLink) => void) | undefined;
+  /** Return `false` to refuse a link, or another link to add instead. */
+  declare onBeforeLinkAdd:
+    ((link: WarGanttLink) => WarGanttLink | boolean | void) | undefined;
+  declare onLinkAdd: ((link: WarGanttLink) => void) | undefined;
+  /** `false` stops looking for loops when a link is added. */
+  declare cycleDetection: boolean;
+  /** Adds a link that closes a loop, drawn as a warning. */
+  declare allowCycles: boolean;
+  /** The task ids of a loop a new link closes, the first one again at the end. */
+  declare onCycleDetected: ((path: string[]) => void) | undefined;
+  /** The tasks automatic scheduling moved, all in one call. */
+  declare onTasksRescheduled:
+    ((changes: WarGanttScheduleChange[]) => void) | undefined;
+  declare canLinkFrom: ((task: WarGanttTask) => boolean) | undefined;
+  declare canLinkTo: ((task: WarGanttTask) => boolean) | undefined;
+  declare isLinkEditable: ((link: WarGanttLink) => boolean) | undefined;
+  declare isLinkDeletable: ((link: WarGanttLink) => boolean) | undefined;
+  /** No link can be added, changed or removed. */
+  declare readOnlyLinks: boolean;
+  /** `false` keeps no history. */
+  declare undoRedo: boolean;
+  declare onHistoryChange:
+    ((state: { canUndo: boolean; canRedo: boolean }) => void) | undefined;
+  /** @internal */
+  cyclePath: string[] | undefined;
   declare scheduling: WarGanttSchedulingOptions | undefined;
   declare editing: WarGanttEditingOptions | undefined;
   declare virtualization: WarGanttVirtualizationOptions | undefined;
@@ -173,7 +213,6 @@ export class GanttOptionProperties extends GanttProperties {
     super();
     this.minZoomLevel = '';
     this.maxZoomLevel = '';
-    this.timelineRange = undefined;
     this.splitterPosition = 0;
     this.splitterUnit = '%';
     this.baselineStartField = 'baselineStart';
@@ -184,34 +223,16 @@ export class GanttOptionProperties extends GanttProperties {
     this.showLinks = true;
     this.linkIdField = 'id';
     this.showLagLabels = false;
-    this.formatLag = undefined;
     this.linkDrawing = true;
     this.showConnectorHandles = 'hover';
     this.linkSelection = true;
     this.selectedLinkId = '';
     this.linkContextMenu = false;
     this.confirmLinkDelete = false;
-    this.onLinkCreate = undefined;
-    this.onLinkSelect = undefined;
-    this.onLinkDeselect = undefined;
-    this.onBeforeLinkRemove = undefined;
-    this.onLinkRemove = undefined;
-    this.scheduling = undefined;
-    this.editing = undefined;
-    this.virtualization = undefined;
-    this.a11y = undefined;
-    this.theme = undefined;
-    this.animation = undefined;
-    this.legend = undefined;
-    this.layout = undefined;
-    this.onLayoutModeChange = undefined;
-    this.tableView = undefined;
-    this.onViewModeChange = undefined;
-    this.onMotionPreferenceChange = undefined;
-    this.onReady = undefined;
-    this.onZoomChange = undefined;
-    this.onScheduleComplete = undefined;
-    this.onVisibleRangeChange = undefined;
+    this.cycleDetection = true;
+    this.allowCycles = false;
+    this.readOnlyLinks = false;
+    this.undoRedo = true;
   }
 
   /** The dependencies as links with `source` and `target`. */
