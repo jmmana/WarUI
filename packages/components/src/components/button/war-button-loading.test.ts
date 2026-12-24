@@ -1,13 +1,5 @@
-import type { CSSResultGroup } from 'lit';
 import { afterEach, expect, test, vi } from 'vitest';
 import { WarButton } from './war-button.js';
-
-function cssText(group: CSSResultGroup): string {
-  if (Array.isArray(group)) return group.map((item) => cssText(item)).join('\n');
-  if (group instanceof CSSStyleSheet)
-    return Array.from(group.cssRules, (rule) => rule.cssText).join('\n');
-  return group.cssText;
-}
 
 async function add(
   attributes: Record<string, string> = {},
