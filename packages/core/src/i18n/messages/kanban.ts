@@ -41,6 +41,7 @@ export const en = {
   kanbanDue: 'Due {date}',
   kanbanOverdue: 'Overdue, due {date}',
   kanbanProgress: '{value}% done',
+  kanbanVerticalLayout: 'Columns are stacked vertically.',
   kanbanHelpMove:
     'Press Space to pick up, arrow keys to move, Space to drop, Escape to cancel.',
   kanbanLifted: 'Picked up {title}. {column}, position {position} of {total}.',
@@ -121,6 +122,7 @@ export const es: typeof en = {
   kanbanDue: 'Vence {date}',
   kanbanOverdue: 'Vencida, venció {date}',
   kanbanProgress: '{value} % completado',
+  kanbanVerticalLayout: 'Las columnas están apiladas en vertical.',
   kanbanHelpMove:
     'Pulsa Espacio para tomar la tarjeta, las flechas para moverla, Espacio para soltarla y Escape para cancelar.',
   kanbanLifted: '{title} tomada. {column}, posición {position} de {total}.',

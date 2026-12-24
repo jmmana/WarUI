@@ -1,4 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit';
+import { isVertical } from '../board-axis.js';
 import { repeat } from 'lit/directives/repeat.js';
 import type { WarFeatureController } from '../../../base/features.js';
 import type { KanbanHost } from '../kanban-host.js';
@@ -6,10 +7,7 @@ import type { KanbanBoardContext, KanbanSwimlane } from '../kanban-types.js';
 import { renderTitleInput } from '../board-card.js';
 import { renderColumn, type ColumnContext } from '../board-column.js';
 import { renderColumnList } from '../board-view.js';
-import {
-  getLeafColumns,
-  hasGroups,
-} from '../board-groups.js';
+import { getLeafColumns, hasGroups } from '../board-groups.js';
 import { createBoardController } from '../board-controller.js';
 import { getEmptyReason, renderEmptyBoard } from '../board-empty.js';
 import {
@@ -123,9 +121,17 @@ function renderColumns(context: ColumnContext): unknown {
   const { host, text, model } = context;
   const status = renderStatus(host, text);
   if (status) return status;
-  const help = host.reorderable
-    ? html`<span id="war-kanban-help" hidden>${text('kanbanHelpMove')}</span>`
-    : nothing;
+  const help = html`${
+    host.reorderable
+      ? html`<span id="war-kanban-help" hidden>${text('kanbanHelpMove')}</span>`
+      : nothing
+  }${
+    isVertical(host)
+      ? html`<span id="war-kanban-orientation" hidden
+          >${text('kanbanVerticalLayout')}</span
+        >`
+      : nothing
+  }`;
   const reason = getEmptyReason(host, getLeafColumns(host).length);
   if (reason)
     return renderEmptyBoard(host, text, reason, renderAddColumn(host, text));

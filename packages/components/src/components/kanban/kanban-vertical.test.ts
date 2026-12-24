@@ -47,6 +47,29 @@ const focused = (board: WarKanban): string | undefined => {
   return element.dataset['cardId'] ?? element.dataset['columnId'];
 };
 
+/** Returns the text that describes the board region. */
+const describeBoard = (board: WarKanban): string | undefined => {
+  const id = find(board, '[part="board"]').getAttribute('aria-describedby');
+  return id
+    ? board.shadowRoot!.getElementById(id)?.textContent?.trim()
+    : undefined;
+};
+
+it('puts no attribute the region role does not allow, and tells the orientation', async () => {
+  const board = await mount({ orientation: 'horizontal' });
+  const region = find(board, '[part="board"]');
+  expect(region.getAttribute('role')).toBe('region');
+  expect(region.hasAttribute('aria-orientation')).toBe(false);
+  expect(describeBoard(board)).toBeUndefined();
+  board.orientation = 'vertical';
+  await board.updateComplete;
+  expect(region.hasAttribute('aria-orientation')).toBe(false);
+  expect(describeBoard(board)).toBe('Columns are stacked vertically.');
+  board.orientation = 'horizontal';
+  await board.updateComplete;
+  expect(describeBoard(board)).toBeUndefined();
+});
+
 it('maps the width options to lane height and marks the board', async () => {
   const board = await mount({ laneHeight: 150 });
   const lane = find(board, '[data-column-id="todo"]');
@@ -55,12 +78,8 @@ it('maps the width options to lane height and marks the board', async () => {
     '100px',
     '300px',
   ]);
-  expect(find(board, '[data-column-id="doing"]').style.blockSize).toBe(
-    '150px',
-  );
-  expect(find(board, '[part="board"]').getAttribute('aria-orientation')).toBe(
-    'vertical',
-  );
+  expect(find(board, '[data-column-id="doing"]').style.blockSize).toBe('150px');
+  expect(describeBoard(board)).toBe('Columns are stacked vertically.');
   expect(board.shadowRoot!.querySelector('[data-resize]')).toBeNull();
   expect(board.shadowRoot!.querySelector('[data-pinned]')).toBeNull();
 });

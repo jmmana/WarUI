@@ -1,4 +1,3 @@
-import { isVertical } from './board-axis.js';
 import { getLeafColumns } from './board-groups.js';
 import { getColumnPin } from './column-actions.js';
 import type { KanbanHost } from './kanban-host.js';
@@ -125,10 +124,10 @@ export function setLayout(
 ): void {
   const board = host.renderRoot.querySelector<HTMLElement>('[part="board"]');
   if (!board) return;
-  board.setAttribute(
-    'aria-orientation',
-    isVertical(host) ? 'vertical' : 'horizontal',
-  );
+  // A region allows no `aria-orientation`, so a vertical board is described.
+  const note = host.renderRoot.querySelector('#war-kanban-orientation');
+  if (note) board.setAttribute('aria-describedby', note.id);
+  else board.removeAttribute('aria-describedby');
   const sizes = [
     ['--_kanban-sticky-offset', host.stickyOffset],
     ['--_kanban-min-body', host.columnMinBodyHeight],
