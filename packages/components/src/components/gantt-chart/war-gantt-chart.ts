@@ -51,6 +51,8 @@ const LOADERS = [
   'legend',
   'layout',
   'onLayoutModeChange',
+  'tableView',
+  'onViewModeChange',
   'tasks',
   'theme',
   'animation',
@@ -108,6 +110,7 @@ const LOADERS = [
  * @fires {CustomEvent<{direction: 'ltr' | 'rtl'}>} war-direction-change - The writing direction changed.
  * @fires {CustomEvent<WarGanttMotionDetail>} war-motion-preference-change - The system's motion setting changed.
  * @fires {CustomEvent<WarGanttLayoutModeDetail>} war-layout-mode-change - The narrow layout changed.
+ * @fires {CustomEvent<WarGanttViewModeDetail>} war-view-mode-change - Gantt view or table view was chosen.
  * @fires {CustomEvent<{scale: string, zoom: number}>} war-scale-change - The user changed the scale or the zoom.
  */
 export class WarGanttChart extends GanttMethods {
@@ -146,6 +149,10 @@ export class WarGanttChart extends GanttMethods {
     layout: {
       props: { layout: undefined, onLayoutModeChange: undefined },
       load: () => import('./features/layout.js'),
+    },
+    tableView: {
+      props: { tableView: undefined, onViewModeChange: undefined },
+      load: () => import('./features/table-view.js'),
     },
     edit: { props: {}, load: () => import('./features/edit.js') },
     keyboard: { props: {}, load: () => import('./features/keyboard.js') },
@@ -186,9 +193,11 @@ export class WarGanttChart extends GanttMethods {
 
   /** @internal The view after fitting it to the width. */
   get shownView(): WarGanttView {
-    if (this.view === 'split' && this.layoutMode === 'timeline-only')
+    if (this.viewMode === 'table') return 'table';
+    const name = this.viewName;
+    if (name === 'split' && this.layoutMode === 'timeline-only')
       return 'timeline';
-    return this.view === 'split' && this.isNarrow ? this.narrowPane : this.view;
+    return name === 'split' && this.isNarrow ? this.narrowPane : name;
   }
 
   /** @internal Keeps the panes level; draws when new rows or days come into view. */

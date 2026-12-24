@@ -46,7 +46,7 @@ export function computePanes(host: WarGanttChart) {
   // Stacked: a task list of names as wide as the chart.
   const columns = isStacked
     ? [{ field: 'name', width: Math.max(80, width) }]
-    : getColumns(host);
+    : (host.tableColumns ?? getColumns(host));
   const sum = columns.reduce((total, c) => total + (c.width ?? 120), 0);
   const base = { showTable, showLane, isStacked, columns, sum };
   if (!showTable) return { ...base, tableWidth: 0 };

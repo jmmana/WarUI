@@ -12,6 +12,9 @@ const hasColourCues = (host: WarGanttChart): boolean =>
   !!host.dependencies?.length ||
   !!host.tasks?.some((task) => task['status']);
 
+const hasTableMode = ({ view }: WarGanttChart): boolean =>
+  typeof view === 'object' && (!!view.allowTableMode || view.mode === 'table');
+
 /** Asks for the code the current properties need, to notice a failed download. */
 export function loadNeeded(host: WarGanttChart): Promise<unknown>[] {
   const needed: [boolean, string][] = [
@@ -20,7 +23,8 @@ export function loadNeeded(host: WarGanttChart): Promise<unknown>[] {
     [host.showBaseline, 'baseline'],
     [!!host.layout || !!host.a11y?.textSpacingSafe, 'layout'],
     [hasColourCues(host), 'legend'],
-    [host.view === 'text', 'text'],
+    [host.viewName === 'text', 'text'],
+    [hasTableMode(host), 'tableView'],
     [!host.hideToolbar, 'toolbar'],
     [host.shownView === 'split', 'pane'],
   ];

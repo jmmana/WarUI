@@ -8,6 +8,8 @@ import type {
   WarGanttDependency,
   WarGanttTask,
   WarGanttView,
+  WarGanttViewMode,
+  WarGanttViewOptions,
 } from './gantt-types.js';
 import { WarElement } from '../../base/war-element.js';
 
@@ -25,6 +27,12 @@ const numbersConverter = {
   fromAttribute: (value: string | null) => parseList(value).map(Number),
 };
 
+/** The attribute takes a name; an object stays a property. */
+const viewConverter = {
+  fromAttribute: (value: string | null) => value ?? 'split',
+  toAttribute: (value: unknown) => (typeof value === 'string' ? value : null),
+};
+
 /** The reactive properties of the Gantt chart and their defaults. */
 export class GanttProperties extends WarElement {
   static override properties: PropertyDeclarations = {
@@ -33,7 +41,7 @@ export class GanttProperties extends WarElement {
     columns: { attribute: false },
     scale: { type: String, reflect: true },
     zoom: { type: Number },
-    view: { type: String, reflect: true },
+    view: { reflect: true, converter: viewConverter },
     readonly: { type: Boolean, reflect: true },
     autoSchedule: { type: Boolean, attribute: 'auto-schedule' },
     criticalPath: {
@@ -74,7 +82,7 @@ export class GanttProperties extends WarElement {
   /** Width factor of the days of `scale`; `zoomLevel` sets both. */
   declare zoom: number;
   /** `split`, `table`, `timeline` or `text` (a plain table of every task). */
-  declare view: WarGanttView;
+  declare view: WarGanttView | WarGanttViewOptions;
   declare readonly: boolean;
   /** Short for `scheduling.enabled`: keeps every link true. */
   declare autoSchedule: boolean;
@@ -110,6 +118,27 @@ export class GanttProperties extends WarElement {
   #rowHeight = 36;
   /** @internal Height the text needs, when it is larger than `rowHeight`. */
   textRowHeight = 0;
+
+  /** @internal The layout `view` names. */
+  get viewName(): WarGanttView {
+    const { view } = this;
+    return typeof view === 'string' ? view : (view?.name ?? 'split');
+  }
+
+  set viewName(name: WarGanttView) {
+    const { view } = this;
+    this.view = typeof view === 'string' ? name : { ...view, name };
+  }
+
+  /** @internal `table` when `view` asks for it and allows it. */
+  get viewMode(): WarGanttViewMode {
+    const { view } = this;
+    const isTable =
+      typeof view === 'object' &&
+      view.mode === 'table' &&
+      view.allowTableMode !== false;
+    return isTable ? 'table' : 'gantt';
+  }
 
   /** Pixels of one row; grows with the text when `layout` is given. */
   get rowHeight(): number {

@@ -97,10 +97,11 @@ function renderButton(
 /** The pane switch of a narrow chart. */
 function renderPanes(host: WarGanttChart, fmt: GanttFormat) {
   if (!host.isNarrow || host.shownView === 'text') return nothing;
+  if (host.viewMode === 'table') return nothing;
   const isTable = host.shownView === 'table';
   const choose = (pane: 'table' | 'timeline') => () => {
     host.narrowPane = pane;
-    if (host.view !== 'split') host.view = pane;
+    if (host.viewName !== 'split') host.viewName = pane;
   };
   return html`${renderButton(fmt.text('ShowTable'), choose('table'), {
     isPressed: isTable,
@@ -188,21 +189,31 @@ function renderTimeControls(host: WarGanttChart, fmt: GanttFormat) {
     ${renderSeparator()}`;
 }
 
+/** The switch to the plain text table and back. */
+function renderTextToggle(
+  host: WarGanttChart,
+  fmt: GanttFormat,
+  isText: boolean,
+) {
+  return html`${renderSeparator()}
+  ${renderButton(
+    fmt.text('TextView'),
+    () => (host.viewName = isText ? 'split' : 'text'),
+    { isPressed: isText },
+  )}`;
+}
+
 /** The toolbar. */
 export function render(host: WarGanttChart, fmt: GanttFormat) {
   const isText = host.shownView === 'text';
-  return html`${renderPanes(host, fmt)} ${renderEditing(host, fmt)}
-  ${renderTimeControls(host, fmt)}
+  const isTableMode = host.viewMode === 'table';
+  return html`${host.renderPart('tableView', fmt)} ${renderPanes(host, fmt)}
+  ${renderEditing(host, fmt)} ${renderTimeControls(host, fmt)}
   ${renderButton(fmt.text('ExpandAll'), () => host.expandAll(), {
     content: renderGanttIcon('expandAll'),
   })}
   ${renderButton(fmt.text('CollapseAll'), () => host.collapseAll(), {
     content: renderGanttIcon('collapseAll'),
   })}
-  ${renderSeparator()}
-  ${renderButton(
-    fmt.text('TextView'),
-    () => (host.view = isText ? 'split' : 'text'),
-    { isPressed: isText },
-  )}`;
+  ${isTableMode ? nothing : renderTextToggle(host, fmt, isText)}`;
 }

@@ -39,7 +39,7 @@ export function openRename(host: WarGanttChart, id: string): void {
   if (!getEditable(host, id)) return;
   if (!computePanes(host).showTable) {
     host.narrowPane = 'table';
-    if (host.view === 'timeline') host.view = 'split';
+    if (host.viewName === 'timeline') host.viewName = 'split';
   }
   host.activeId = id;
   host.activeCol = 0;

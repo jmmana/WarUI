@@ -18,6 +18,7 @@ import type { EditController } from './gantt-edit-controller.js';
 import type * as Schedule from './features/schedule.js';
 import type * as Legend from './features/legend.js';
 import type * as Layout from './features/layout.js';
+import type * as TableView from './features/table-view.js';
 import type { WarGanttLayoutMode } from './gantt-a11y-types.js';
 import type * as Links from './features/links.js';
 import type * as Baseline from './features/baseline.js';
@@ -82,6 +83,14 @@ export class GanttBase extends GanttOptionProperties {
       this.#self,
       view,
       node,
+    );
+  }
+
+  /** @internal Every property, while the table stands in for the Gantt. */
+  get tableColumns() {
+    if (this.viewMode !== 'table') return undefined;
+    return this.feature<typeof TableView>('tableView')?.getTableColumns(
+      this.#self,
     );
   }
 

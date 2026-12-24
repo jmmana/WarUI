@@ -1,6 +1,8 @@
 /** The public methods of the chart: outline, zoom, scroll and scheduling. */
 import type * as Schedule from './features/schedule.js';
 import type * as Zoom from './features/zoom.js';
+import type * as TableView from './features/table-view.js';
+import type { WarGanttViewMode } from './gantt-view-types.js';
 import { GanttBase } from './gantt-base.js';
 import { getCriticalTask } from './gantt-critical.js';
 import type {
@@ -122,6 +124,13 @@ export class GanttMethods extends GanttBase {
     if (isClosed) next.add(id);
     else next.delete(id);
     this.collapsed = next;
+  }
+
+  /** Shows the Gantt or the editable table; needs `view.allowTableMode`. */
+  setViewMode(mode: WarGanttViewMode): void {
+    this.useFeature<typeof TableView>('tableView', (table) =>
+      table.applyMode(this.self, mode),
+    );
   }
 
   /** Computes the dates again with the built-in rules or your engine. */
