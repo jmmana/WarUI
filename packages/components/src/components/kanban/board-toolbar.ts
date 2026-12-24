@@ -4,13 +4,14 @@ import type { KanbanHost } from './kanban-host.js';
 import { resolveTags } from './board-tags.js';
 import { getBoardUi } from './board-state.js';
 import type { KanbanText } from './kanban-text.js';
+import { canChange } from './data-access.js';
 
 /** Renders the search box and the label chips. */
 function renderSearch(host: KanbanHost, text: KanbanText): TemplateResult {
   const { labels } = getBoardUi(host);
   const all = [
     ...new Set(
-      host.cards.flatMap((card) =>
+      host.viewCards.flatMap((card) =>
         resolveTags(host, card).map((label) => label.text),
       ),
     ),
@@ -59,7 +60,7 @@ function renderSelection(
   return html`<span class="war-kanban-selection">
     <strong>${text('kanbanSelected', { count })}</strong>
     ${
-      host.reorderable && !host.readOnly
+      host.reorderable && !host.readOnly && canChange(host, 'move')
         ? html`<select
             class="war-kanban-input"
             data-move-to
@@ -70,7 +71,7 @@ function renderSelection(
           </select>`
         : nothing
     }
-    ${host.editable && !host.readOnly ? html`<button type="button" class="war-kanban-button" data-action="delete-selected">${text('kanbanDeleteSelected')}</button>` : nothing}
+    ${host.editable && !host.readOnly && canChange(host, 'delete') ? html`<button type="button" class="war-kanban-button" data-action="delete-selected">${text('kanbanDeleteSelected')}</button>` : nothing}
     <button
       type="button"
       class="war-kanban-button"

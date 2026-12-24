@@ -2,7 +2,11 @@ import { html, nothing, type TemplateResult } from 'lit';
 import type { ColumnContext } from './board-column.js';
 import { getBoardUi } from './board-state.js';
 import type { KanbanHost } from './kanban-host.js';
-import type { KanbanColumn, KanbanColumnError } from './kanban-types.js';
+import type {
+  KanbanColumn,
+  KanbanColumnError,
+  KanbanErrorContext,
+} from './kanban-types.js';
 
 /** A column error with every field filled in. */
 export function getNormalizedError(error: KanbanColumnError): {
@@ -34,6 +38,28 @@ function formatCause(error: KanbanColumnError): string {
   return [phase, status, reason].filter(Boolean).join(' · ');
 }
 
+/** Returns what `errorTemplate` draws for an error, or nothing to keep the default. */
+export function renderCustomError(
+  host: KanbanHost,
+  error: KanbanColumnError,
+  columnId?: string,
+): TemplateResult | undefined {
+  const template = host.errorTemplate;
+  if (!template) return undefined;
+  const context: KanbanErrorContext = {
+    error,
+    ...(columnId === undefined ? {} : { columnId }),
+    attempts: getBoardUi(host).attempts.get(columnId ?? '') ?? 0,
+    retry: () => handleRetry(host, columnId),
+  };
+  try {
+    return html`<div role="alert">${template(context)}</div>`;
+  } catch (failure) {
+    console.error('WarKanban: error template failed', columnId, failure);
+    return undefined;
+  }
+}
+
 /** Renders the error of one column at its foot, with Retry and optional details. */
 export function renderColumnError(
   { host, text }: ColumnContext,
@@ -46,6 +72,11 @@ export function renderColumnError(
     return nothing;
   }
   const count = attempts.get(column.id) ?? 0;
+  const custom = renderCustomError(host, error, column.id);
+  if (custom)
+    return html`<div class="war-kanban-column-error" part="column-error">
+      ${custom}
+    </div>`;
   return html`<div class="war-kanban-column-error" part="column-error">
     <div role="alert">
       <p>${error.message || text('kanbanColumnError')}</p>

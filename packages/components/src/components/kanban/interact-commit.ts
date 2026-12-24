@@ -9,6 +9,8 @@ import { getBoardUi } from './board-state.js';
 import { setAnnouncement, getSession } from './interact-session.js';
 import { applyEntries, type Entry } from './interact-changes.js';
 import { handleAppAnswer } from './interact-settle.js';
+import { setOwned } from './data-access.js';
+import { canSave, handleSaveChange } from './data-save.js';
 
 export interface Change {
   readonly cards?: readonly Entry<KanbanCard>[];
@@ -28,9 +30,9 @@ function applyChange(
   side: 'before' | 'after',
 ): void {
   if (change.columns?.length)
-    host.columns = applyEntries(host.columns, change.columns, side);
+    host.columns = setOwned(applyEntries(host.columns, change.columns, side));
   if (change.cards?.length)
-    host.cards = applyEntries(host.cards, change.cards, side);
+    host.viewCards = setOwned(applyEntries(host.viewCards, change.cards, side));
 }
 
 /** Emits a cancelable event; returns the promises its listeners registered, or null when cancelled. */
@@ -65,12 +67,15 @@ function createHistory(host: KanbanHost): DiagramHistory {
       const { change, dead } = command as Command;
       if (kind !== 'before' || action === 'execute' || dead) return true;
       const side = action === 'undo' ? 'before' : 'after';
+      if (!canSave(host, change, side)) return false;
       const detail = {
         action,
-        cards: applyEntries(host.cards, change.cards ?? [], side),
+        cards: applyEntries(host.viewCards, change.cards ?? [], side),
         columns: applyEntries(host.columns, change.columns ?? [], side),
       };
       const waits = emitChange(host, 'history-change', detail);
+      if (waits)
+        waits.push(...handleSaveChange(host, change, side));
       if (waits)
         handleAppAnswer(host, change, waits, () =>
           applyChange(host, change, action === 'undo' ? 'after' : 'before'),
@@ -91,6 +96,7 @@ export function applyOfferedChange(
   const waits = emitChange(host, name, detail);
   if (!waits) return false;
   const change = createChange();
+  if (!canSave(host, change, 'after')) return false;
   const command: Command = {
     change,
     dead: false,
@@ -99,6 +105,7 @@ export function applyOfferedChange(
   };
   const session = getSession(host);
   (session.history ??= createHistory(host)).execute(command);
+  waits.push(...handleSaveChange(host, change, 'after'));
   handleAppAnswer(host, change, waits, () => {
     command.dead = true;
     applyChange(host, change, 'before');

@@ -1,6 +1,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { isVertical } from '../board-axis.js';
 import { repeat } from 'lit/directives/repeat.js';
+import { featureModule } from '../../../base/features.js';
 import type { WarFeatureController } from '../../../base/features.js';
 import type { KanbanHost } from '../kanban-host.js';
 import type { KanbanBoardContext, KanbanSwimlane } from '../kanban-types.js';
@@ -18,9 +19,11 @@ import {
 import { getBoardUi } from '../board-state.js';
 import { getBoardText, type KanbanText } from '../kanban-text.js';
 import { renderToolbar } from '../board-toolbar.js';
+import { renderCustomError } from '../board-errors.js';
 
 export { boardStyles as styles } from '../board-styles.js';
 export { getScrollRestore, setScrollSource } from '../board-layout.js';
+export { handleRetry } from '../board-errors.js';
 export { handleLayoutChange, setLayoutState } from '../column-restore.js';
 export { handleColumnForced } from '../board-view.js';
 export {
@@ -42,6 +45,10 @@ function renderStatus(
   host: KanbanHost,
   text: KanbanText,
 ): TemplateResult | undefined {
+  const custom = host.errorText
+    ? renderCustomError(host, { message: host.errorText, phase: 'load' })
+    : undefined;
+  if (custom) return html`<div class="war-kanban-state">${custom}</div>`;
   if (host.errorText)
     return html`<div class="war-kanban-state" role="alert">
       <p>${host.errorText}</p>
@@ -121,6 +128,8 @@ function renderColumns(context: ColumnContext): unknown {
   const { host, text, model } = context;
   const status = renderStatus(host, text);
   if (status) return status;
+  // Records of another shape are drawn once the mapping code is here.
+  if (host.fieldMap && !featureModule(host, 'data')) return nothing;
   const help = html`${
     host.reorderable
       ? html`<span id="war-kanban-help" hidden>${text('kanbanHelpMove')}</span>`

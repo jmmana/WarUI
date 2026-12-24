@@ -3,6 +3,7 @@
 import '@warlockcode/warui/components/kanban/war-kanban';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
+  KanbanAdapterCallDetail,
   KanbanBreakpoint,
   KanbanCard,
   KanbanCardAddDetail,
@@ -15,9 +16,12 @@ import type {
   KanbanColumnChangeDetail,
   KanbanColumnError,
   KanbanColumnTemplate,
+  KanbanDataAdapter,
   KanbanDensity,
   KanbanEmptyBoardMode,
   KanbanEmptyTemplate,
+  KanbanErrorTemplate,
+  KanbanFieldMap,
   KanbanHeightMode,
   KanbanHistoryDetail,
   KanbanLabelDefinition,
@@ -88,6 +92,11 @@ type NativeElement = HTMLElement & {
   headerSticky?: boolean;
   footerSticky?: boolean;
   announceFooter?: boolean;
+  dataAdapter?: KanbanDataAdapter | undefined;
+  adapterMode?: 'hybrid' | undefined;
+  errorTemplate?: KanbanErrorTemplate | undefined;
+  fieldMap?: KanbanFieldMap | undefined;
+  pendingTemplate?: KanbanCardTemplate | undefined;
   groupHeaderTemplate?: KanbanColumnTemplate | undefined;
   maxNestingDepth?: number | undefined;
   orientation?: 'horizontal' | 'vertical' | undefined;
@@ -168,6 +177,11 @@ export interface WarKanbanProps extends Omit<
   | 'headerSticky'
   | 'footerSticky'
   | 'announceFooter'
+  | 'dataAdapter'
+  | 'adapterMode'
+  | 'errorTemplate'
+  | 'fieldMap'
+  | 'pendingTemplate'
   | 'groupHeaderTemplate'
   | 'maxNestingDepth'
   | 'orientation'
@@ -203,6 +217,7 @@ export interface WarKanbanProps extends Omit<
   | 'emptyColumnTemplate'
   | 'columnMinBodyHeight'
   | 'scrollLeft'
+  | 'onAdapterCall'
   | 'onBoardReady'
   | 'onBreakpointChange'
   | 'onRenderedColumnsChange'
@@ -283,6 +298,11 @@ export interface WarKanbanProps extends Omit<
   headerSticky?: boolean;
   footerSticky?: boolean;
   announceFooter?: boolean;
+  dataAdapter?: KanbanDataAdapter | undefined;
+  adapterMode?: 'hybrid' | undefined;
+  errorTemplate?: KanbanErrorTemplate | undefined;
+  fieldMap?: KanbanFieldMap | undefined;
+  pendingTemplate?: KanbanCardTemplate | undefined;
   groupHeaderTemplate?: KanbanColumnTemplate | undefined;
   maxNestingDepth?: number | undefined;
   orientation?: 'horizontal' | 'vertical' | undefined;
@@ -318,6 +338,7 @@ export interface WarKanbanProps extends Omit<
   emptyColumnTemplate?: KanbanColumnTemplate | undefined;
   columnMinBodyHeight?: number | undefined;
   scrollLeft?: number;
+  onAdapterCall?: (event: CustomEvent<KanbanAdapterCallDetail>) => void;
   onBoardReady?: (event: CustomEvent) => void;
   onBreakpointChange?: (event: CustomEvent) => void;
   onRenderedColumnsChange?: (event: CustomEvent) => void;
@@ -398,6 +419,11 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
       headerSticky,
       footerSticky,
       announceFooter,
+      dataAdapter,
+      adapterMode,
+      errorTemplate,
+      fieldMap,
+      pendingTemplate,
       groupHeaderTemplate,
       maxNestingDepth,
       orientation,
@@ -433,6 +459,7 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
       emptyColumnTemplate,
       columnMinBodyHeight,
       scrollLeft,
+      onAdapterCall,
       onBoardReady,
       onBreakpointChange,
       onRenderedColumnsChange,
@@ -518,6 +545,11 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
       syncProp(node, 'headerSticky', headerSticky);
       syncProp(node, 'footerSticky', footerSticky);
       syncProp(node, 'announceFooter', announceFooter);
+      syncProp(node, 'dataAdapter', dataAdapter);
+      syncProp(node, 'adapterMode', adapterMode);
+      syncProp(node, 'errorTemplate', errorTemplate);
+      syncProp(node, 'fieldMap', fieldMap);
+      syncProp(node, 'pendingTemplate', pendingTemplate);
       syncProp(node, 'groupHeaderTemplate', groupHeaderTemplate);
       syncProp(node, 'maxNestingDepth', maxNestingDepth);
       syncProp(node, 'orientation', orientation);
@@ -553,6 +585,10 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
       syncProp(node, 'emptyColumnTemplate', emptyColumnTemplate);
       syncProp(node, 'columnMinBodyHeight', columnMinBodyHeight);
       syncProp(node, 'scrollLeft', scrollLeft);
+      const handleonAdapterCall = (event: Event) => {
+        onAdapterCall?.(event as CustomEvent<KanbanAdapterCallDetail>);
+      };
+      node.addEventListener('war-adapter-call', handleonAdapterCall);
       const handleonBoardReady = (event: Event) => {
         onBoardReady?.(event as CustomEvent);
       };
@@ -702,6 +738,7 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
       };
       node.addEventListener('war-swimlanes-built', handleonSwimlanesBuilt);
       return () => {
+        node.removeEventListener('war-adapter-call', handleonAdapterCall);
         node.removeEventListener('war-board-ready', handleonBoardReady);
         node.removeEventListener(
           'war-breakpoint-change',

@@ -12,7 +12,7 @@ export function getEmptyReason(
   const mode = host.emptyBoardMode ?? 'noColumns';
   if (!columnCount)
     return mode === 'noCards' || mode === 'none' ? undefined : 'noColumns';
-  if (host.cards.length || (mode !== 'noCards' && mode !== 'any'))
+  if (host.viewCards.length || (mode !== 'noCards' && mode !== 'any'))
     return undefined;
   return 'noCards';
 }
