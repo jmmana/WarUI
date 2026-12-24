@@ -20,6 +20,7 @@ import type {
   WarGanttMotionDetail,
   WarGanttOutlineDetail,
   WarGanttScale,
+  WarGanttScheduleChange,
   WarGanttScheduleDetail,
   WarGanttSchedulingOptions,
   WarGanttTableViewOptions,
@@ -71,6 +72,22 @@ type NativeElement = HTMLElement & {
   onLinkDeselect?: ((link: WarGanttLink) => void) | undefined;
   onBeforeLinkRemove?: ((link: WarGanttLink) => boolean | void) | undefined;
   onLinkRemove?: ((link: WarGanttLink) => void) | undefined;
+  onBeforeLinkAdd?:
+    ((link: WarGanttLink) => WarGanttLink | boolean | void) | undefined;
+  onLinkAdd?: ((link: WarGanttLink) => void) | undefined;
+  cycleDetection?: boolean;
+  allowCycles?: boolean;
+  onCycleDetected?: ((path: string[]) => void) | undefined;
+  onTasksRescheduled?:
+    ((changes: WarGanttScheduleChange[]) => void) | undefined;
+  canLinkFrom?: ((task: WarGanttTask) => boolean) | undefined;
+  canLinkTo?: ((task: WarGanttTask) => boolean) | undefined;
+  isLinkEditable?: ((link: WarGanttLink) => boolean) | undefined;
+  isLinkDeletable?: ((link: WarGanttLink) => boolean) | undefined;
+  readOnlyLinks?: boolean;
+  undoRedo?: boolean;
+  onHistoryChange?:
+    ((state: { canUndo: boolean; canRedo: boolean }) => void) | undefined;
   scheduling?: WarGanttSchedulingOptions | undefined;
   editing?: WarGanttEditingOptions | undefined;
   virtualization?: WarGanttVirtualizationOptions | undefined;
@@ -183,6 +200,53 @@ export const WarGanttChart = defineComponent({
     onLinkRemove: {
       type: null as unknown as PropType<
         ((link: WarGanttLink) => void) | undefined
+      >,
+    },
+    onBeforeLinkAdd: {
+      type: null as unknown as PropType<
+        ((link: WarGanttLink) => WarGanttLink | boolean | void) | undefined
+      >,
+    },
+    onLinkAdd: {
+      type: null as unknown as PropType<
+        ((link: WarGanttLink) => void) | undefined
+      >,
+    },
+    cycleDetection: { type: Boolean, default: undefined },
+    allowCycles: { type: Boolean, default: undefined },
+    onCycleDetected: {
+      type: null as unknown as PropType<((path: string[]) => void) | undefined>,
+    },
+    onTasksRescheduled: {
+      type: null as unknown as PropType<
+        ((changes: WarGanttScheduleChange[]) => void) | undefined
+      >,
+    },
+    canLinkFrom: {
+      type: null as unknown as PropType<
+        ((task: WarGanttTask) => boolean) | undefined
+      >,
+    },
+    canLinkTo: {
+      type: null as unknown as PropType<
+        ((task: WarGanttTask) => boolean) | undefined
+      >,
+    },
+    isLinkEditable: {
+      type: null as unknown as PropType<
+        ((link: WarGanttLink) => boolean) | undefined
+      >,
+    },
+    isLinkDeletable: {
+      type: null as unknown as PropType<
+        ((link: WarGanttLink) => boolean) | undefined
+      >,
+    },
+    readOnlyLinks: { type: Boolean, default: undefined },
+    undoRedo: { type: Boolean, default: undefined },
+    onHistoryChange: {
+      type: null as unknown as PropType<
+        ((state: { canUndo: boolean; canRedo: boolean }) => void) | undefined
       >,
     },
     scheduling: {
@@ -347,6 +411,19 @@ export const WarGanttChart = defineComponent({
         syncProp(node, 'onLinkDeselect', props.onLinkDeselect);
         syncProp(node, 'onBeforeLinkRemove', props.onBeforeLinkRemove);
         syncProp(node, 'onLinkRemove', props.onLinkRemove);
+        syncProp(node, 'onBeforeLinkAdd', props.onBeforeLinkAdd);
+        syncProp(node, 'onLinkAdd', props.onLinkAdd);
+        syncProp(node, 'cycleDetection', props.cycleDetection);
+        syncProp(node, 'allowCycles', props.allowCycles);
+        syncProp(node, 'onCycleDetected', props.onCycleDetected);
+        syncProp(node, 'onTasksRescheduled', props.onTasksRescheduled);
+        syncProp(node, 'canLinkFrom', props.canLinkFrom);
+        syncProp(node, 'canLinkTo', props.canLinkTo);
+        syncProp(node, 'isLinkEditable', props.isLinkEditable);
+        syncProp(node, 'isLinkDeletable', props.isLinkDeletable);
+        syncProp(node, 'readOnlyLinks', props.readOnlyLinks);
+        syncProp(node, 'undoRedo', props.undoRedo);
+        syncProp(node, 'onHistoryChange', props.onHistoryChange);
         syncProp(node, 'scheduling', props.scheduling);
         syncProp(node, 'editing', props.editing);
         syncProp(node, 'virtualization', props.virtualization);

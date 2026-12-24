@@ -30,6 +30,7 @@ import type {
   WarGanttMotionDetail,
   WarGanttOutlineDetail,
   WarGanttScale,
+  WarGanttScheduleChange,
   WarGanttScheduleDetail,
   WarGanttSchedulingOptions,
   WarGanttTableViewOptions,
@@ -73,6 +74,22 @@ type NativeElement = HTMLElement & {
   onLinkDeselect?: ((link: WarGanttLink) => void) | undefined;
   onBeforeLinkRemove?: ((link: WarGanttLink) => boolean | void) | undefined;
   onLinkRemove?: ((link: WarGanttLink) => void) | undefined;
+  onBeforeLinkAdd?:
+    ((link: WarGanttLink) => WarGanttLink | boolean | void) | undefined;
+  onLinkAdd?: ((link: WarGanttLink) => void) | undefined;
+  cycleDetection?: boolean;
+  allowCycles?: boolean;
+  onCycleDetected?: ((path: string[]) => void) | undefined;
+  onTasksRescheduled?:
+    ((changes: WarGanttScheduleChange[]) => void) | undefined;
+  canLinkFrom?: ((task: WarGanttTask) => boolean) | undefined;
+  canLinkTo?: ((task: WarGanttTask) => boolean) | undefined;
+  isLinkEditable?: ((link: WarGanttLink) => boolean) | undefined;
+  isLinkDeletable?: ((link: WarGanttLink) => boolean) | undefined;
+  readOnlyLinks?: boolean;
+  undoRedo?: boolean;
+  onHistoryChange?:
+    ((state: { canUndo: boolean; canRedo: boolean }) => void) | undefined;
   scheduling?: WarGanttSchedulingOptions | undefined;
   editing?: WarGanttEditingOptions | undefined;
   virtualization?: WarGanttVirtualizationOptions | undefined;
@@ -183,6 +200,29 @@ export class WarGanttChart {
     ((link: WarGanttLink) => boolean | void) | undefined
   >();
   readonly onLinkRemove = input<((link: WarGanttLink) => void) | undefined>();
+  readonly onBeforeLinkAdd = input<
+    ((link: WarGanttLink) => WarGanttLink | boolean | void) | undefined
+  >();
+  readonly onLinkAdd = input<((link: WarGanttLink) => void) | undefined>();
+  readonly cycleDetection = input<boolean>();
+  readonly allowCycles = input<boolean>();
+  readonly onCycleDetected = input<((path: string[]) => void) | undefined>();
+  readonly onTasksRescheduled = input<
+    ((changes: WarGanttScheduleChange[]) => void) | undefined
+  >();
+  readonly canLinkFrom = input<((task: WarGanttTask) => boolean) | undefined>();
+  readonly canLinkTo = input<((task: WarGanttTask) => boolean) | undefined>();
+  readonly isLinkEditable = input<
+    ((link: WarGanttLink) => boolean) | undefined
+  >();
+  readonly isLinkDeletable = input<
+    ((link: WarGanttLink) => boolean) | undefined
+  >();
+  readonly readOnlyLinks = input<boolean>();
+  readonly undoRedo = input<boolean>();
+  readonly onHistoryChange = input<
+    ((state: { canUndo: boolean; canRedo: boolean }) => void) | undefined
+  >();
   readonly scheduling = input<WarGanttSchedulingOptions | undefined>();
   readonly editing = input<WarGanttEditingOptions | undefined>();
   readonly virtualization = input<WarGanttVirtualizationOptions | undefined>();
@@ -292,6 +332,19 @@ export class WarGanttChart {
       syncProp(control, 'onLinkDeselect', this.onLinkDeselect());
       syncProp(control, 'onBeforeLinkRemove', this.onBeforeLinkRemove());
       syncProp(control, 'onLinkRemove', this.onLinkRemove());
+      syncProp(control, 'onBeforeLinkAdd', this.onBeforeLinkAdd());
+      syncProp(control, 'onLinkAdd', this.onLinkAdd());
+      syncProp(control, 'cycleDetection', this.cycleDetection());
+      syncProp(control, 'allowCycles', this.allowCycles());
+      syncProp(control, 'onCycleDetected', this.onCycleDetected());
+      syncProp(control, 'onTasksRescheduled', this.onTasksRescheduled());
+      syncProp(control, 'canLinkFrom', this.canLinkFrom());
+      syncProp(control, 'canLinkTo', this.canLinkTo());
+      syncProp(control, 'isLinkEditable', this.isLinkEditable());
+      syncProp(control, 'isLinkDeletable', this.isLinkDeletable());
+      syncProp(control, 'readOnlyLinks', this.readOnlyLinks());
+      syncProp(control, 'undoRedo', this.undoRedo());
+      syncProp(control, 'onHistoryChange', this.onHistoryChange());
       syncProp(control, 'scheduling', this.scheduling());
       syncProp(control, 'editing', this.editing());
       syncProp(control, 'virtualization', this.virtualization());
