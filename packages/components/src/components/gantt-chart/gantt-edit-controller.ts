@@ -17,7 +17,7 @@ import {
   isBinding,
   setPendingEnd,
 } from './gantt-link-keys.js';
-import { handleLinkPreviewEnd } from './gantt-link-preview.js';
+import { handleLinkPreviewEnd, syncLinkPreview } from './gantt-link-preview.js';
 import type { GanttDraft } from './gantt-properties.js';
 import { getData } from './gantt-state.js';
 import type { GanttKeyPress } from './gantt-events.js';
@@ -194,6 +194,12 @@ export class EditController implements ReactiveController {
     const isStart = isBinding(event, keys.start);
     if (isStart || isBinding(event, keys.finish)) {
       const type = setPendingEnd(host, isStart ? 'S' : 'F');
+      // The row is judged again: a rule may depend on the type. The row the
+      // link starts on is not a target until another one is chosen.
+      if (node !== from) {
+        const [first, last] = [from.id, node.id];
+        syncLinkPreview(host, { from: first, to: last, type, row: last });
+      }
       return handleAnnounce(host, fmt.text(type));
     }
     if (event.key === 'Delete') {

@@ -109,12 +109,12 @@ export function getLinkProblem(
   const isSelf = String(dependency.from) === String(dependency.to);
   const refusal = isSelf ? {} : getLinkRefusal(host, dependency, dependencies);
   const isBuiltIn = isSelf || (refusal && !(refusal.cycle && host.allowCycles));
-  const type = host.linkTypes.includes(
+  const isKnownType = host.linkTypes.includes(
     (dependency.type ?? 'FS') as (typeof host.linkTypes)[number],
   );
   const reason = isBuiltIn
     ? getBuiltInReason(host, dependency, dependencies, refusal ?? {})
-    : !type || !isLinkAllowed(host, dependency)
+    : !isKnownType || !isLinkAllowed(host, dependency)
       ? getText(host, 'LinkRejected')
       : getRuleReason(host, dependency);
   emitValidation(host, dependency, reason);

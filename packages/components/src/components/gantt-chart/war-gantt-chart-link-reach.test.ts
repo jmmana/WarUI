@@ -48,9 +48,7 @@ const getDrawn = (element: WarGanttChart) =>
   getPaths(element).map((path) => path.dataset['id'] ?? 'merged');
 
 const getSpoken = () =>
-  document
-    .querySelector('[data-war-live-region="polite"]')!
-    .textContent!.trim();
+  document.querySelector('[data-war-live-region="polite"]')!.textContent.trim();
 
 const getLane = (element: WarGanttChart, id: string) =>
   find(element, `.timeline-pane .row[data-id="${id}"] [data-col]`)!;
@@ -95,8 +93,8 @@ describe('war-gantt-chart links of a closed summary', () => {
     element.collapse('back');
     await element.updateComplete;
     expect(getDrawn(element)).toEqual(['merged', 'cd']);
-    expect(find(element, '.badge')!.textContent!.trim()).toBe('2');
-    const list = find(element, '.hit title')!.textContent!;
+    expect(find(element, '.badge')!.textContent.trim()).toBe('2');
+    const list = find(element, '.hit title')!.textContent;
     expect(list).toBe('Model → Screens (FS)\nService → Screens (SS)');
     element.showMergedLinkCount = false;
     await element.updateComplete;

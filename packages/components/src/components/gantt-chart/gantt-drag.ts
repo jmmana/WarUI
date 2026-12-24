@@ -31,6 +31,8 @@ interface Drag {
   /** Width of the bar, to turn pixels into progress. */
   width: number;
   isMoved: boolean;
+  /** A link drawn has been off its own bar, so that bar can now be judged. */
+  hasLeft?: boolean;
 }
 
 /** True once the pointer left the press: a link may be drawn straight down. */
@@ -184,6 +186,18 @@ function getLinkTarget(
   return { from: node.id, to: other.id, type, row: other.id };
 }
 
+/**
+ * Marks the bar under the pointer. The one the link starts on is not judged
+ * until the pointer has been somewhere else.
+ */
+function syncDragPreview(drag: Drag, event: PointerEvent): void {
+  const target = getLinkTarget(drag, event);
+  const isOwn = target?.to === drag.node.id;
+  drag.hasLeft ||= !isOwn;
+  const judged = isOwn && !drag.hasLeft ? undefined : target;
+  syncLinkPreview(drag.editor.host, judged);
+}
+
 /** Links to the bar the pointer was released on. */
 function handleLinkDrop(drag: Drag, event: PointerEvent): void {
   const target = getLinkTarget(drag, event);
@@ -225,7 +239,7 @@ export function createDrag(
     (e) => {
       if (!band) return handleBarMove(drag, e);
       band.move(e);
-      syncLinkPreview(host, getLinkTarget(drag, e));
+      syncDragPreview(drag, e);
     },
     (e) => {
       if (isLink) return handleLinkDrop(drag, e);
