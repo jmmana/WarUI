@@ -62,7 +62,7 @@ function syncFocus(host: FarHost, key: string, held: Held): void {
 function syncFarRows(
   host: FarHost,
   focused: { key: string; held: Held } | undefined,
-  after: string | undefined,
+  after: string[],
   gap: number,
 ): void {
   if (focused) moving.add(host);
@@ -75,19 +75,43 @@ function syncFarRows(
       row.style.marginBlockStart = '';
       row.removeAttribute('data-war-gap');
     }
-    const row = after === undefined ? undefined : getRow(host, after);
-    row?.setAttribute('data-war-gap', '');
-    if (row) row.style.marginBlockStart = `${gap}px`;
+    for (const key of after) {
+      const row = getRow(host, key);
+      row?.setAttribute('data-war-gap', '');
+      if (row) row.style.marginBlockStart = `${gap}px`;
+    }
     if (focused) syncFocus(host, focused.key, focused.held);
   });
 }
 
-/** Adds to a window the rows it draws: its run, and the focused row when that is outside it. */
+/** The line that holds the focused row, when it is outside the run. */
+function getFarLine(
+  flat: readonly (readonly [string | number, unknown])[],
+  key: string | undefined,
+  window: WarDataViewEngineWindow,
+  columns: number,
+): [number, number] | undefined {
+  if (key === undefined) return undefined;
+  const at = flat.findIndex(([entry]) => String(entry) === key);
+  if (at < 0 || (at >= window.start && at < window.end)) return undefined;
+  const from = at - (at % columns);
+  return [from, Math.min(flat.length, from + columns)];
+}
+
+const getKeys = (
+  rows: readonly (readonly [string | number, unknown])[],
+): string[] => rows.map(([key]) => String(key));
+
+/**
+ * Adds to a window the rows it draws: its run, and the line of the focused row when that
+ * is outside it. A list has one row in a line; a grid has one card per column.
+ */
 export function createFarWindow(
   host: FarHost,
   window: WarDataViewEngineWindow,
   count: number,
   offsetOf: (index: number) => number,
+  columns = 1,
 ): WarDataViewEngineWindow {
   const key = getFocusedKey(host);
   const held = getHeld(host);
@@ -95,39 +119,33 @@ export function createFarWindow(
   const { start, end } = window;
   // The browser would anchor on the focused row and scroll back as the rows around it change.
   host.style.overflowAnchor = 'none';
-  let far = -1;
+  let line: [number, number] | undefined;
   window.rows = <T extends readonly [string | number, unknown]>(
     flat: T[],
   ): T[] => {
-    far =
-      key === undefined
-        ? -1
-        : flat.findIndex(([entry]) => String(entry) === key);
+    line = getFarLine(flat, key, window, columns);
     const run = flat.slice(start, end);
-    if (far < 0 || (far >= start && far < end)) {
-      far = -1;
-      syncFarRows(host, focused, undefined, 0);
+    if (!line) {
+      syncFarRows(host, focused, [], 0);
       return run;
     }
-    const row = flat[far]!;
-    if (far < start) {
-      window.before = offsetOf(far);
-      syncFarRows(
-        host,
-        focused,
-        String(run[0]?.[0]),
-        offsetOf(start) - offsetOf(far + 1),
-      );
-      return [row, ...run];
+    const [from, to] = line;
+    const far = flat.slice(from, to);
+    if (from < start) {
+      window.before = offsetOf(from);
+      const gap = offsetOf(start) - offsetOf(from + columns);
+      syncFarRows(host, focused, getKeys(run.slice(0, columns)), gap);
+      return [...far, ...run];
     }
-    window.after = Math.max(0, offsetOf(count) - offsetOf(far + 1));
-    syncFarRows(host, focused, String(row[0]), offsetOf(far) - offsetOf(end));
-    return [...run, row];
+    window.after = Math.max(0, offsetOf(count) - offsetOf(from + columns));
+    syncFarRows(host, focused, getKeys(far), offsetOf(from) - offsetOf(end));
+    return [...run, ...far];
   };
   window.indexAt = (at) => {
-    if (far < 0) return start + at;
-    if (far < start) return at === 0 ? far : start + at - 1;
-    return at === end - start ? far : start + at;
+    if (!line) return start + at;
+    const [from, to] = line;
+    if (from < start) return at < to - from ? from + at : start + at - (to - from);
+    return at < end - start ? start + at : from + at - (end - start);
   };
   return window;
 }

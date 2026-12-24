@@ -1,5 +1,6 @@
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import { createFarWindow } from './virtualfar.js';
+import { getGridWindow, type GridHost } from './virtualgrid.js';
 import {
   type WarDataViewGridLayout,
   type WarDataViewRange,
@@ -155,6 +156,27 @@ function createReportedWindow(
   return createFarWindow(host, window, count, offsetOf);
 }
 
+/** Reports a grid window: its range now, and its {columns,rowHeight} after the drawing. */
+function createReportedGrid(
+  host: EngineHost,
+  count: number,
+  scrollTop: number,
+  viewport: number,
+): WarDataViewEngineWindow {
+  return getGridWindow(
+    host as unknown as GridHost,
+    count,
+    scrollTop,
+    viewport,
+    (window, layout) => {
+      const range = { start: window.start, end: window.end };
+      lastRange.set(host, range);
+      notifyRange(host, range);
+      queueMicrotask(() => notifyLayout(host, layout));
+    },
+  );
+}
+
 /** Window for the host's rows; called while rendering a virtual list. */
 export function getEngineWindow(
   host: EngineHost,
@@ -164,6 +186,8 @@ export function getEngineWindow(
 ): WarDataViewEngineWindow | undefined {
   const options = host.virtualization;
   if (!options?.enabled) return undefined;
+  if ((host as { layout?: string }).layout === 'grid')
+    return createReportedGrid(host, count, scrollTop, viewport);
   if (
     typeof options.itemSize === 'function' ||
     options.itemSize === 'dynamic'
