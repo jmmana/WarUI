@@ -15,6 +15,7 @@ export interface LineChartParts {
   style: typeof import('./parts/line-style.js');
   time: typeof import('./parts/time-axis.js');
   vertical: typeof import('./parts/vertical.js');
+  zoom: typeof import('./parts/zoom.js');
 }
 
 /** How each part downloads; tests replace a loader to delay or fail it. */
@@ -33,6 +34,7 @@ export const linePartLoaders: {
   style: () => import('./parts/line-style.js'),
   time: () => import('./parts/time-axis.js'),
   vertical: () => import('./parts/vertical.js'),
+  zoom: () => import('./parts/zoom.js'),
 };
 
 /** The loaded parts; `full.ts` fills it up front. */

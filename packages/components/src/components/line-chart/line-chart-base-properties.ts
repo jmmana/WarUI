@@ -7,6 +7,10 @@ import type {
   WarLineChartSeriesEmphasis,
   WarLineChartTheme,
 } from './line-chart-fill-types.js';
+import type {
+  WarLineChartViewport,
+  WarLineChartZoom,
+} from './line-chart-zoom-types.js';
 import type { PropertyDeclarations } from 'lit';
 import { jsonConverter, sizeConverter } from './line-chart-constants.js';
 import type {
@@ -65,6 +69,8 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
     dataVersion: { attribute: false },
     sourceState: { state: true },
     xAxis: { attribute: 'x-axis', converter: jsonConverter },
+    zoom: { attribute: false },
+    viewport: { attribute: false },
     yAxis: { attribute: 'y-axis', converter: jsonConverter },
     tooltip: { converter: jsonConverter },
     legend: {
@@ -175,6 +181,12 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
   };
 
   declare xAxis: WarLineChartXAxis | undefined;
+
+  /** Zoom and pan of the x axis; off until set. */
+  declare zoom: WarLineChartZoom | undefined;
+
+  /** The visible window of the x axis; all the data when unset. */
+  declare viewport: WarLineChartViewport | undefined;
 
   declare yAxis: WarLineChartYAxis | undefined;
 

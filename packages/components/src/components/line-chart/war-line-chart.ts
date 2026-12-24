@@ -15,7 +15,7 @@ import { devWarn } from '../../base/dev-warn.js';
 import { getAccessibleName } from './line-chart-label-text.js';
 import { getLineChartHost } from './line-chart-host.js';
 import { hasPartsInUse } from './line-chart-records.js';
-import { getLinePart, lineParts } from './line-chart-parts.js';
+import { applyLinePart, getLinePart, lineParts } from './line-chart-parts.js';
 import { en as lineChartEnglish } from '@warlockcode/warui-core/i18n/messages/line-chart';
 import { lineChartStyles } from './line-chart-styles.js';
 import { registerMessages } from '../../base/messages.js';
@@ -42,6 +42,8 @@ registerMessages('line-chart', 'en', lineChartEnglish);
  * @fires war-data-issue - Detail has `issues`.
  * @fires war-series-state-change - Detail has `seriesId` and `state`.
  * @fires war-curve-change - Detail has `seriesId`, `from` and `to`.
+ * @fires war-viewport-change - The window of the x axis moved; detail has `source`, `x`, `min`, `max`, `viewport` and `previous`.
+ * @fires war-zoom-reset - A reset restored the window.
  * @csspart svg - The drawing.
  * @csspart line - Each series line.
  * @csspart axis - The axis labels.
@@ -60,6 +62,12 @@ export class WarLineChart extends LineChartPropertiesBase {
   private unsubscribe: (() => void) | undefined;
   /** The lines as drawn before a curve change. */
   private drawnSeries: DrawnLine[] = [];
+
+  /** Restores the window a reset shows, as the "Reset zoom" button does. */
+  resetZoom(): Promise<void> {
+    const host = getLineChartHost(this);
+    return applyLinePart(host, 'zoom', (part) => part.applyReset(host));
+  }
 
   protected override shouldUpdate(): boolean {
     return handleFirstPaint(getLineChartHost(this));

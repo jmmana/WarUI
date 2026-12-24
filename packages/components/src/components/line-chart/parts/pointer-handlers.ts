@@ -1,4 +1,4 @@
-import { getTimePart } from '../line-chart-parts.js';
+import { getTimePart, lineParts } from '../line-chart-parts.js';
 import type { LineChartHost } from '../line-chart-host.js';
 import type { LineMarkerPos } from '../line-chart-marker-core.js';
 import {
@@ -123,7 +123,9 @@ export function getIndexAt(
   const box = svgEl.getBoundingClientRect();
   const scale = box.width ? chart.chartWidth / box.width : 1;
   const x = (clientX - box.left) * scale - chart.plotBox.left;
-  const near = getTimePart(chart)?.getNearestIndex(chart, x);
+  const near =
+    lineParts.zoom?.getNearestIndex(chart, x) ??
+    getTimePart(chart)?.getNearestIndex(chart, x);
   if (near !== undefined) return near;
   const edge = chart.xAxis?.placement === 'edge';
   const i =
