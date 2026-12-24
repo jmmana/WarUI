@@ -92,7 +92,8 @@ export function renderConnector(host: DiagramHost, connector: DiagramConnector, 
   const decorator = (geometry: DiagramDecoratorGeometry | undefined, end: DiagramRoute['source'], name: string) =>
     renderConnectorDecorator(geometry, end, name, style, width);
   const labels = renderConnectorLabels(merged.labels, route);
-  const name = `Connector from ${nodeLabel(source) || source.id} to ${nodeLabel(target) || target.id}`;
+  const ends = { source: nodeLabel(source) || source.id, target: nodeLabel(target) || target.id };
+  const name = host.extras.getText('connector.name', `Connector from ${ends.source} to ${ends.target}`, ends);
   const selectable = host.connectorsSelectable;
   // pathLength=1 only while drawing in: it would rescale every dash pattern into a solid line.
   const drawing = host.effect?.id === connector.id;
@@ -105,7 +106,7 @@ export function renderConnector(host: DiagramHost, connector: DiagramConnector, 
       role=${selectable ? 'button' : 'img'}
       tabindex=${selectable ? tabStop(host, connector.id) : nothing}
       aria-label=${host.a11yEnabled ? itemName(host, 'edge', connector.id, connector).name : name}
-      aria-roledescription=${host.a11yEdgeRoleDescription || 'connector'}
+      aria-roledescription=${host.a11yEdgeRoleDescription || host.extras.getText('connector.role', 'connector')}
       aria-describedby=${host.tooltip?.connectorId === connector.id ? 'war-diagram-tooltip' : nothing}
       aria-pressed=${selectable ? (selected ? 'true' : 'false') : nothing}
       @click=${(event: MouseEvent) => handleConnectorClick(host, connector.id, event)}

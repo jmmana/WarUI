@@ -9,7 +9,6 @@ import {
 import {
   fanOffsets,
   nearestPort,
-  portAccessibleName,
   portConnectionCount,
   portPosition,
   resolveNodePorts,
@@ -25,6 +24,7 @@ import { type TPoint } from '@warlockcode/warui-core/diagram/transform';
 import type { TransformHost } from './transform-controller.js';
 import type { DiagramPortOptions } from './port-options.js';
 import { portShape } from './port-shape.js';
+import { getPortText } from './port-text.js';
 export type { DiagramPortOptions } from './port-options.js';
 type Connect = {
   pointerId: number; from: PortRef; to: TPoint; target?: PortRef; reason?: string; moved: boolean;
@@ -142,7 +142,7 @@ export class DiagramPortController {
       }
     } else if (c.target) {
       this.host.emitTransform('port-connect-rejected', { from: c.from.port.id, to: c.target.port.id, reason: c.reason });
-      this.host.announce(c.reason ?? 'Connection not allowed');
+      this.host.announce(this.host.extras.getText('port.notAllowed', c.reason ?? 'Connection not allowed'));
     }
     this.host.requestUpdate();
     return true;
@@ -164,7 +164,7 @@ export class DiagramPortController {
     this.host.model.addConnector(plan.connector);
     this.pruneDynamic();
     this.host.emitTransform('reconnect', { id: r.connector.id, end: r.end, connector: plan.connector, detached: plan.detached === true });
-    this.host.announce('Connector reconnected');
+    this.host.announce(this.host.extras.getText('port.reconnected', 'Connector reconnected'));
   }
 
   /** Drops dynamic ports that no connector uses. */
@@ -182,7 +182,8 @@ export class DiagramPortController {
     this.host.setSnapshot();
     this.host.model.addConnector({ id, source: { nodeId: s.node.id, portId: s.port.id }, target: { nodeId: t.node.id, portId: t.port.id } });
     this.host.emitTransform('port-connect', { id, source: { nodeId: s.node.id, portId: s.port.id }, target: { nodeId: t.node.id, portId: t.port.id } });
-    this.host.announce(`Connected ${portAccessibleName(s.node, s.port, this.host.model.connectors)} to ${t.port.label ?? t.port.id}`);
+    const ends = { from: getPortText(this.host, s.node, s.port), to: t.port.label ?? t.port.id };
+    this.host.announce(this.host.extras.getText('port.connected', `Connected ${ends.from} to ${ends.to}`, ends));
   }
 
   keyDown(event: KeyboardEvent): boolean {
@@ -206,13 +207,13 @@ export class DiagramPortController {
       else {
         const [s, t] = this.oriented(this.kb.source, here);
         const why = this.check(s, t);
-        if (why) { this.host.announce(why); this.host.emitTransform('port-connect-rejected', { from: s.port.id, to: t.port.id, reason: why }); }
+        if (why) { this.host.announce(this.host.extras.getText('port.notAllowed', why)); this.host.emitTransform('port-connect-rejected', { from: s.port.id, to: t.port.id, reason: why }); }
         else this.createConnector(s, t);
         this.kb = undefined;
       }
     } else return false;
     const cur = this.kb && node ? ports[this.kb.index] : undefined;
-    if (cur && node) this.host.announce(portAccessibleName(node, cur, this.host.model.connectors));
+    if (cur && node) this.host.announce(getPortText(this.host, node, cur));
     this.host.requestUpdate();
     return true;
   }
@@ -284,7 +285,7 @@ export class DiagramPortController {
         const full = port.maxConnections !== undefined && count >= port.maxConnections;
         const cls = `tf-port${state}${kbOn ? ' focused' : ''}${full ? ' full' : ''}${this.hoverPort === port.id ? ' hover' : ''} dir-${port.direction ?? 'bidirectional'}`;
         const label = port.label && o.showLabels !== false && detail === 'full' ? svg`<text class="tf-port-label" x=${port.side === 'left' ? -8 : 8} y="3" text-anchor=${port.side === 'left' ? 'end' : 'start'}>${port.label}</text>` : '';
-        return svg`<g class=${cls} part="port" data-node-id=${node.id} data-port-id=${port.id} data-side=${port.side ?? ''} role="button" aria-label=${portAccessibleName(node, port, conns)} transform=${`translate(${at.x} ${at.y})`}><circle class="tf-port-hit" r="12"></circle>${o.render ? o.render(port, node) : portShape(port)}${label}</g>`;
+        return svg`<g class=${cls} part="port" data-node-id=${node.id} data-port-id=${port.id} data-side=${port.side ?? ''} role="button" aria-label=${getPortText(this.host, node, port)} transform=${`translate(${at.x} ${at.y})`}><circle class="tf-port-hit" r="12"></circle>${o.render ? o.render(port, node) : portShape(port)}${label}</g>`;
       })}</g>`);
     }
     if (this.connect) {

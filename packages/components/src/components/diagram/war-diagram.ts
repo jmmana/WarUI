@@ -34,6 +34,7 @@ import { DIAGRAM_STATES_STYLES } from './diagram-styles-states.js';
  * @fires {CustomEvent<{readOnly: boolean}>} war-read-only-change - Read-only mode was switched on or off.
  * @csspart surface - The interactive diagram surface.
  * @fires {CustomEvent<{id: string, node: DiagramNode}>} war-node-move - A node was dragged to a new position.
+ * @fires {CustomEvent<{id: string, node: DiagramNode, ids: string[]}>} war-node-drag - A node is being dragged with the pointer, at most once per frame; `id` is the node under the pointer and `ids` all that move. Keyboard moves only send `war-node-move`.
  * @fires {CustomEvent<{id: string, previous: {width: number, height: number}, size: {width: number, height: number}, clamped: boolean}>} war-node-resize - A node changed size.
  * @fires {CustomEvent<{theme: string, previous: string}>} war-theme-change - The theme changed at runtime.
  * @fires {CustomEvent<{ids: string[]}>} war-marquee-select - A rubber-band rectangle selected nodes.
@@ -72,6 +73,7 @@ import { DIAGRAM_STATES_STYLES } from './diagram-styles-states.js';
  * @csspart legend - The flow legend.
  * @fires {CustomEvent<{id: string, points: DiagramPoint[]}>} war-connector-route-change - With `connector-editing`, the user added, moved or removed waypoints of a connector; `points` is empty after "Reset path".
  * @csspart waypoint - A draggable waypoint handle, with `connector-editing`.
+ * @csspart reset-path-label - The text of the "Reset path" button.
  * @csspart reset-path - The button that removes the waypoints of the selected connector.
  */
 

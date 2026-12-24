@@ -1,6 +1,7 @@
 import { svg, type TemplateResult } from 'lit';
 export { transformStyles } from './transform-styles.js';
 import { DiagramPortController, type DiagramPortOptions } from './port-controller.js';
+import type { DiagramExtras } from './war-diagram-extras.js';
 import {
   alignmentGuides,
   angleToPoint,
@@ -61,6 +62,7 @@ export interface TransformHost {
   isLocked(id?: string): boolean;
   emitTransform(name: string, detail: Record<string, unknown>): void;
   announce(text: string): void;
+  extras: Pick<DiagramExtras, 'getText'>;
 }
 
 type Gesture =
@@ -219,7 +221,7 @@ export class DiagramTransformController {
     if (!this.keyMode) {
       if (event.key === 'Enter' && event.shiftKey && this.selectedNodes().length) {
         this.keyMode = true;
-        this.host.announce('Transform mode on. Arrows resize, R rotates, Escape exits.');
+        this.host.announce(this.host.extras.getText('transform.modeOn', 'Transform mode on. Arrows resize, R rotates, Escape exits.'));
         this.host.requestUpdate();
         return true;
       }
@@ -229,7 +231,7 @@ export class DiagramTransformController {
     const step = event.shiftKey ? 10 : 1;
     if (event.key === 'Escape' || event.key === 'Enter') {
       this.keyMode = false;
-      this.host.announce('Transform mode off.');
+      this.host.announce(this.host.extras.getText('transform.modeOff', 'Transform mode off.'));
       this.host.requestUpdate();
       return true;
     }
@@ -244,7 +246,8 @@ export class DiagramTransformController {
     }
     const n = nodes[0]!;
     const cur = this.host.model.getNode(n.id)!;
-    this.host.announce(`${cur.width} by ${cur.height}, rotation ${cur.rotation ?? 0} degrees`);
+    const size = { width: cur.width, height: cur.height, degrees: cur.rotation ?? 0 };
+    this.host.announce(this.host.extras.getText('transform.size', `${size.width} by ${size.height}, rotation ${size.degrees} degrees`, size));
     this.host.emitTransform('transform-resize', { ids: nodes.map((x) => x.id), nodes: nodes.map((x) => this.host.model.getNode(x.id)) });
     this.host.requestUpdate();
     return true;
@@ -273,10 +276,10 @@ export class DiagramTransformController {
       const focusable = this.keyMode ? '0' : '-1';
       const hs = (o.handles || this.keyMode) ? RESIZE_HANDLES.map((h) => {
         const pt = handlePoint(box, h);
-        return svg`<g class="tf-handle-group" part="resize-handle" data-handle=${h} role="button" tabindex=${focusable} aria-label=${handleLabel(h)}><circle class="tf-hit" cx=${pt.x} cy=${pt.y} r=${hit / 2}></circle><rect class="tf-handle" x=${pt.x - size / 2} y=${pt.y - size / 2} width=${size} height=${size} data-cursor=${h}></rect></g>`;
+        return svg`<g class="tf-handle-group" part="resize-handle" data-handle=${h} role="button" tabindex=${focusable} aria-label=${this.host.extras.getText(`transform.resize.${h}`, handleLabel(h))}><circle class="tf-hit" cx=${pt.x} cy=${pt.y} r=${hit / 2}></circle><rect class="tf-handle" x=${pt.x - size / 2} y=${pt.y - size / 2} width=${size} height=${size} data-cursor=${h}></rect></g>`;
       }) : [];
       const top = handlePoint(box, 'n');
-      const rotateHandle = o.rotate && nodes.length === 1 ? svg`<line class="tf-rotate-stem" x1=${top.x} y1=${top.y} x2=${top.x} y2=${top.y - 24 / zoom}></line><g class="tf-handle-group tf-rotate" part="rotate-handle" data-kind="rotate" role="button" tabindex=${focusable} aria-label="Rotate"><circle class="tf-hit" cx=${top.x} cy=${top.y - 24 / zoom} r=${hit / 2}></circle><circle class="tf-handle" cx=${top.x} cy=${top.y - 24 / zoom} r=${size / 2}></circle></g>` : undefined;
+      const rotateHandle = o.rotate && nodes.length === 1 ? svg`<line class="tf-rotate-stem" x1=${top.x} y1=${top.y} x2=${top.x} y2=${top.y - 24 / zoom}></line><g class="tf-handle-group tf-rotate" part="rotate-handle" data-kind="rotate" role="button" tabindex=${focusable} aria-label=${this.host.extras.getText('transform.rotate', 'Rotate')}><circle class="tf-hit" cx=${top.x} cy=${top.y - 24 / zoom} r=${hit / 2}></circle><circle class="tf-handle" cx=${top.x} cy=${top.y - 24 / zoom} r=${size / 2}></circle></g>` : undefined;
       parts.push(svg`<g class="tf-overlay" part="transform-overlay" transform=${rot ? `rotate(${rot} ${box.x + box.width / 2} ${box.y + box.height / 2})` : ''}><rect class="tf-frame" x=${box.x} y=${box.y} width=${box.width} height=${box.height}></rect>${hs}${rotateHandle ?? ''}</g>`);
     }
     this.portController.options = o.ports;

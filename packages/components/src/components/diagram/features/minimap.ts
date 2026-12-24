@@ -2,7 +2,8 @@
  * Minimap navigator: the node boxes and the visible area, draggable to move
  * the view. Loaded when `showMinimap` is set.
  */
-import { css, html, svg } from 'lit';
+import { css, html, nothing, svg } from 'lit';
+import { sanitizeDiagramPaint } from '@warlockcode/warui-core/diagram/style';
 import type { DiagramNode, DiagramRect } from '@warlockcode/warui-core/diagram/model';
 import type { DiagramHost } from '../diagram-host.js';
 import { handleMinimapPointer } from '../diagram-minimap-pointer.js';
@@ -62,6 +63,14 @@ function computeClampedBox(box: DiagramRect): DiagramRect {
   return { x, y, width, height };
 }
 
+/** The colour the data gives a node, not the one of the theme. */
+function getOwnFill(element: WarDiagram, node: DiagramNode): string | undefined {
+  const host = element as unknown as DiagramHost;
+  if (host.highContrastActive) return undefined;
+  const { style, sources } = host.resolveStyle(node, []);
+  return sources.fill === 'theme' || typeof style.fill !== 'string' ? undefined : sanitizeDiagramPaint(style.fill);
+}
+
 /** Renders the minimap. */
 export function render(element: WarDiagram, nodes: DiagramNode[], bounds: DiagramRect, visible: DiagramRect) {
   const host = element as unknown as DiagramHost;
@@ -80,7 +89,8 @@ export function render(element: WarDiagram, nodes: DiagramNode[], bounds: Diagra
     >
       ${nodes.map((node) => {
         const box = computeBox(node, bounds, 1);
-        return svg`<rect class="minimap-node" x=${box.x} y=${box.y} width=${box.width} height=${box.height}></rect>`;
+        const fill = getOwnFill(element, node);
+        return svg`<rect class="minimap-node" style=${fill ? `fill:${fill}` : nothing} x=${box.x} y=${box.y} width=${box.width} height=${box.height}></rect>`;
       })}
       <rect class="minimap-viewport" x=${view.x} y=${view.y} width=${view.width} height=${view.height}></rect>
     </svg>

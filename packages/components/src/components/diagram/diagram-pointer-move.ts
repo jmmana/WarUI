@@ -91,6 +91,22 @@ function autoPanDrag(host: PointerHost, event: PointerEvent): void {
     host.panBy(-edgePan.x, -edgePan.y);
 }
 
+const pendingDrags = new WeakSet<DraggedState>();
+
+/** Sends `war-node-drag` once in the next frame, while the drag goes on. */
+function scheduleDragEvent(host: PointerHost, dragged: DraggedState): void {
+  if (pendingDrags.has(dragged)) return;
+  pendingDrags.add(dragged);
+  requestAnimationFrame(() => {
+    pendingDrags.delete(dragged);
+    const { id } = dragged;
+    const node = host.model.getNode(id);
+    if (!node || host.draggedNode !== dragged) return;
+    const others = host.selectedIds.includes(id) ? host.selectedIds.filter((other) => other !== id && host.can(other, 'move')) : [];
+    host.emit('node-drag', { id, node, ids: [id, ...others] });
+  });
+}
+
 /** Moves the dragged node and the rest of a multi-selection. */
 function updateDragNode(host: PointerHost, event: PointerEvent, dragged: DraggedState): void {
       // A press that barely moves is a click, not a drag.
@@ -120,6 +136,7 @@ function updateDragNode(host: PointerHost, event: PointerEvent, dragged: Dragged
             host.model.updateNode(other, { x: o.x + nextX - node.x, y: o.y + nextY - node.y });
           }
       host.model.updateNode(node.id, { x: nextX, y: nextY });
+      scheduleDragEvent(host, dragged);
       host.requestUpdate();
       host.pointer = {
         id: event.pointerId,

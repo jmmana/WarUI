@@ -21,6 +21,7 @@ import {
 } from '@warlockcode/warui-core/diagram/i18n';
 import { sanitizeTokens } from '@warlockcode/warui-core/diagram/theming';
 import { closestAttribute } from '../../base/locale-watch.js';
+import { DiagramTextLoader } from './diagram-text-loader.js';
 
 /** The pieces of the diagram the extras read and write. */
 export interface DiagramExtrasHost extends ReactiveControllerHost, HTMLElement {
@@ -29,6 +30,7 @@ export interface DiagramExtrasHost extends ReactiveControllerHost, HTMLElement {
   messages: DiagramMessages;
   fallbackLocales: readonly string[];
   showMessageKeys: boolean;
+  label: string;
   textDirection: DiagramTextDirectionOption;
   model: {
     nodes: ReadonlyArray<{ id: string; x: number; y: number }>;
@@ -233,6 +235,7 @@ export class DiagramExtras implements ReactiveController {
         locale: this.localeTag,
         overrides: h.messages,
         fallbackLocales: h.fallbackLocales,
+        dictionaries: this.texts.messages,
         showKeys: h.showMessageKeys,
         onMissing: (info) => {
           const id = `${info.locale}\u0000${info.key}`;
@@ -241,8 +244,34 @@ export class DiagramExtras implements ReactiveController {
           h.dispatchEvent(new CustomEvent('war-missing-message', { detail: info, bubbles: true, composed: true }));
         },
       });
+      if (this.resolver.chain.includes('es')) {
+        this.texts.load(() => {
+          this.resolver = undefined;
+          h.requestUpdate();
+        });
+      }
     }
     return this.resolver;
+  }
+
+  private readonly texts = new DiagramTextLoader();
+
+  /** Changes when the texts of the names arrive, for cached drawings. */
+  get textsReady(): boolean {
+    return this.texts.messages !== undefined;
+  }
+
+  /** A built-in text: the message the page or the language has, else `english`. */
+  getText(key: string, english: string, params?: Readonly<Record<string, string | number>>): string {
+    const resolver = this.getResolver();
+    const known = this.host.showMessageKeys || resolver.source(key) !== null;
+    return known ? resolver.t(key, params) : english;
+  }
+
+  /** The `label`, translated while it is the default one. */
+  getLabel(): string {
+    const { label } = this.host;
+    return label === 'Diagram' ? this.getText('canvas.label', label) : label;
   }
 
   /** Resolves a chrome string through the messages dictionary. */

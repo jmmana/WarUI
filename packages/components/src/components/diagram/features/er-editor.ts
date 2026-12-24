@@ -86,13 +86,13 @@ function renderEdgeEditor(self: DiagramInternals, editor: Extract<ErEditorState,
   return html`<div
     class="er-editor"
     role="dialog"
-    aria-label="Edit relationship"
+    aria-label=${self.extras.getText('editor.relationship', 'Edit relationship')}
     style=${getEditorStyle(self as unknown as DiagramHost, editor)}
     @keydown=${keys}
   >
-    ${card('source', 'From end')}${card('target', 'To end')}
+    ${card('source', self.extras.getText('editor.fromEnd', 'From end'))}${card('target', self.extras.getText('editor.toEnd', 'To end'))}
     <label
-      >Name
+      >${self.extras.getText('editor.name', 'Name')}
       <input
         type="text"
         .value=${typeof connector.data?.label === 'string' ? connector.data.label : ''}
@@ -111,15 +111,15 @@ function renderEdgeEditor(self: DiagramInternals, editor: Extract<ErEditorState,
             identifying: (e.target as HTMLInputElement).checked,
           })}
       />
-      Identifying</label
+      ${self.extras.getText('editor.identifying', 'Identifying')}</label
     >
     <button
       type="button"
       @click=${() => self.removeRelationship(connector.id)}
     >
-      Delete
+      ${self.extras.getText('editor.delete', 'Delete')}
     </button>
-    <button type="button" @click=${close}>Close</button>
+    <button type="button" @click=${close}>${self.extras.getText('editor.close', 'Close')}</button>
   </div>`;
 }
 
@@ -128,12 +128,12 @@ function renderTableEditor(self: DiagramInternals, editor: Extract<ErEditorState
   return html`<div
     class="er-editor"
     role="dialog"
-    aria-label="Edit table"
+    aria-label=${self.extras.getText('editor.table', 'Edit table')}
     style=${getEditorStyle(self as unknown as DiagramHost, editor)}
     @keydown=${keys}
   >
     <label
-      >Table name
+      >${self.extras.getText('editor.tableName', 'Table name')}
       <input
         type="text"
         .value=${nodeLabel(node)}
@@ -146,7 +146,7 @@ function renderTableEditor(self: DiagramInternals, editor: Extract<ErEditorState
       />
     </label>
     <button type="button" @click=${() => self.addColumn(node.id)}>
-      Add column
+      ${self.extras.getText('editor.addColumn', 'Add column')}
     </button>
     <button
       type="button"
@@ -155,9 +155,9 @@ function renderTableEditor(self: DiagramInternals, editor: Extract<ErEditorState
         self.removeSelection();
       }}
     >
-      Delete table
+      ${self.extras.getText('editor.deleteTable', 'Delete table')}
     </button>
-    <button type="button" @click=${close}>Close</button>
+    <button type="button" @click=${close}>${self.extras.getText('editor.close', 'Close')}</button>
   </div>`;
 }
 
@@ -186,7 +186,7 @@ function renderColumnType(self: DiagramInternals, node: DiagramNode, column: ErC
     : [column.type, ...ER_SQL_TYPES];
   return html`
     <label
-      >Type
+      >${self.extras.getText('editor.type', 'Type')}
       <select
         @change=${(e: Event) =>
           self.updateColumn(node.id, column.id, {
@@ -209,20 +209,20 @@ function renderColumnActions(self: DiagramInternals, node: DiagramNode, column: 
   return html`
     <button
       type="button"
-      aria-label="Move column up"
+      aria-label=${self.extras.getText('editor.moveColumnUp', 'Move column up')}
       @click=${() => self.moveColumn(node.id, column.id, -1)}
     >
-      Up
+      ${self.extras.getText('editor.up', 'Up')}
     </button>
     <button
       type="button"
-      aria-label="Move column down"
+      aria-label=${self.extras.getText('editor.moveColumnDown', 'Move column down')}
       @click=${() => self.moveColumn(node.id, column.id, 1)}
     >
-      Down
+      ${self.extras.getText('editor.down', 'Down')}
     </button>
     <button type="button" @click=${() => self.removeColumn(node.id, column.id)}>
-      Remove
+      ${self.extras.getText('editor.remove', 'Remove')}
     </button>
   `;
 }
@@ -235,12 +235,12 @@ function renderColumnEditor(self: DiagramInternals, editor: Extract<ErEditorStat
   return html`<div
     class="er-editor"
     role="dialog"
-    aria-label="Edit column"
+    aria-label=${self.extras.getText('editor.column', 'Edit column')}
     style=${getEditorStyle(self as unknown as DiagramHost, editor)}
     @keydown=${keys}
   >
     <label
-      >Column name
+      >${self.extras.getText('editor.columnName', 'Column name')}
       <input
         type="text"
         .value=${column.name}
@@ -254,9 +254,10 @@ function renderColumnEditor(self: DiagramInternals, editor: Extract<ErEditorStat
       />
     </label>
     ${renderColumnType(self, node, column)}
-    ${flag('pk', 'PK')}${flag('fk', 'FK')}${flag('unique', 'Unique')}${flag('nullable', 'Nullable')}
+    ${flag('pk', self.extras.getText('editor.pk', 'PK'))}${flag('fk', self.extras.getText('editor.fk', 'FK'))}
+    ${flag('unique', self.extras.getText('editor.unique', 'Unique'))}${flag('nullable', self.extras.getText('editor.nullable', 'Nullable'))}
     ${renderColumnActions(self, node, column)}
-    <button type="button" @click=${close}>Close</button>
+    <button type="button" @click=${close}>${self.extras.getText('editor.close', 'Close')}</button>
   </div>`;
 }
 

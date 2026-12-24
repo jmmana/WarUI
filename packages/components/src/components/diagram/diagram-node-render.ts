@@ -7,7 +7,7 @@ import { badgeOffset,badgeWidth,nodeLabel } from './diagram-constants.js';
 import type { DiagramHost } from './diagram-host.js';
 import { userMaySelect } from './diagram-connector-selection.js';
 import { findClass } from './diagram-find.js';
-import { itemName } from './diagram-focus-navigation.js';
+import { itemName, getConnectionsText } from './diagram-focus-navigation.js';
 import { tabStop } from './diagram-groups-toolbar.js';
 import { handleNodeKeyDown } from './diagram-node-keyboard.js';
 import { setNodeState } from './diagram-node-styles.js';
@@ -48,6 +48,24 @@ export function renderNodeLabels(host: DiagramHost, node: DiagramNode, relative:
   </g>`;
 }
 
+/** The name, description and role of a drawn table. */
+function getTableTexts(host: DiagramHost, node: DiagramNode, count: number) {
+  const { extras } = host;
+  const own = diagramLabelAccessibility(node);
+  const columns = extras.getText('table.columns', `${count} ${count === 1 ? 'column' : 'columns'}`, { count });
+  const role = host.a11yNodeRoleDescription || extras.getText('table.role', 'table');
+  if (!host.a11yEnabled) {
+    const name = own.name ?? nodeLabel(node);
+    const label = `${extras.getText('table.name', `Table ${name}`, { name })}, ${columns}`;
+    return { label, description: own.description, role };
+  }
+  const links = host.connectionCounts.get(node.id);
+  const connections = host.a11yConnectionCounts
+    ? `. ${getConnectionsText(host, links?.in ?? 0, links?.out ?? 0)}`
+    : '';
+  return { label: itemName(host, 'node', node.id, node).name, description: `${columns}${connections}`, role };
+}
+
 /** Executes renderErTable for WarDiagram. */
 export function renderErTable(host: DiagramHost, node: DiagramNode) {
   const columns = erColumnsOfNode(node);
@@ -68,12 +86,14 @@ export function renderErTable(host: DiagramHost, node: DiagramNode) {
     host.a11yConnectionCounts, host.a11yNodeRoleDescription, counts?.in, counts?.out,
     host.a11yEnabled ? itemName(host, 'node', node.id, node).name : '',
     JSON.stringify(node.data), JSON.stringify(node.ports), JSON.stringify(node.labels), host.tooltip?.nodeId === node.id && !host.tooltip.connectorId,
+    host.extras.textsReady, host.locale, JSON.stringify(host.messages),
   ].join('|');
+  const texts = getTableTexts(host, node, columns.length);
   return guard([key], () => svg`<g class=${`diagram-node er-node${host.connecting ? ' connecting' : ''}${findClass(host, node.id)}`} data-node-id=${node.id}
       role="option" tabindex=${tabStop(host, node.id)} aria-selected=${selected ? 'true' : 'false'}
-      aria-label=${host.a11yEnabled ? itemName(host, 'node', node.id, node).name : `Table ${diagramLabelAccessibility(node).name ?? nodeLabel(node)}, ${columns.length} columns`}
-      aria-description=${host.a11yEnabled ? `${columns.length} columns${host.a11yConnectionCounts ? `. ${(host.connectionCounts.get(node.id)?.in ?? 0)} incoming, ${(host.connectionCounts.get(node.id)?.out ?? 0)} outgoing connections` : ''}` : (diagramLabelAccessibility(node).description ?? nothing)}
-      aria-roledescription=${host.a11yNodeRoleDescription || 'table'}
+      aria-label=${texts.label}
+      aria-description=${texts.description ?? nothing}
+      aria-roledescription=${texts.role}
       aria-describedby=${host.tooltip?.nodeId === node.id && !host.tooltip.connectorId ? 'war-diagram-tooltip' : nothing}
       @focus=${() => setNodeState(host, 'focusedId', node.id)}
       @blur=${() => setNodeState(host, 'focusedId', undefined)}

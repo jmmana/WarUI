@@ -27,7 +27,8 @@ export function activateMatch(host: DiagramHost): void {
   const target = node ?? (connector ? host.model.getNode(connector.source.nodeId) : undefined);
   if (target) host.ensureVisible(target.id, 24);
   const label = node ? nodeLabel(node) : id;
-  host.findAnnouncement = `Match ${host.findIndex + 1} of ${host.findIds.length}: ${label}`;
+  const match = { index: host.findIndex + 1, total: host.findIds.length, label };
+  host.findAnnouncement = host.extras.getText('find.match', `Match ${match.index} of ${match.total}: ${label}`, match);
   host.emit('active-match-change', {
     index: host.findIndex,
     id,
