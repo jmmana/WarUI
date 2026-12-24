@@ -58,11 +58,38 @@ function openSection(form: FormController, section: HTMLElement): void {
   }
 }
 
-/** The animations of a section that end, so the focus can wait for them. */
+/** The longest the focus waits for a section to stop moving, in ms. */
+const LIMIT = 1000;
+
+/** The running animations of a section that end; a paused one never would. */
 const getMoving = (section: HTMLElement): Promise<unknown>[] =>
   (section.getAnimations?.() ?? [])
-    .filter((one) => one.effect?.getTiming().iterations !== Infinity)
+    .filter(
+      (one) =>
+        one.playState === 'running' &&
+        one.effect?.getTiming().iterations !== Infinity,
+    )
     .map((one) => one.finished.catch(() => undefined));
+
+/** Waits for a section to stop moving, though not for ever. */
+async function handleMoving(section: HTMLElement): Promise<void> {
+  const moving = getMoving(section);
+  if (!moving.length) return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise((done) => (timer = setTimeout(done, LIMIT)));
+  await Promise.race([Promise.all(moving), limit]);
+  clearTimeout(timer);
+}
+
+/** True when a section can be shown: by the browser, its tab or the page. */
+export function isOpenable(
+  form: FormController,
+  section: HTMLElement,
+): boolean {
+  if (form.host.revealOnFocus === false) return false;
+  if (section.localName === 'details' || form.host.revealSection) return true;
+  return getSectionHeader(form, section)?.getAttribute('role') === 'tab';
+}
 
 /** One section after the other; a hook that fails stops nothing. */
 async function handleSections(
@@ -76,7 +103,7 @@ async function handleSections(
     } catch (error) {
       devWarn('war-form', `revealSection failed: ${String(error)}`);
     }
-    await Promise.all(getMoving(section));
+    await handleMoving(section);
   }
 }
 

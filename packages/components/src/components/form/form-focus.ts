@@ -4,7 +4,7 @@ import { findInnerControl } from '../../find-inner-control.js';
 import type { FormController } from './form-controller.js';
 import type { WarFormFocusOptions } from './form-option-types.js';
 import { parseCanonicalPath } from './form-path.js';
-import { handleReveal, SECTIONS } from './form-sections.js';
+import { handleReveal, isOpenable, SECTIONS } from './form-sections.js';
 
 /** The `input` types whose text can be selected. */
 const TEXT = /^(text|search|url|tel|email|password|number)$/;
@@ -102,13 +102,16 @@ function isWithin(host: Node, node: Node | null): boolean {
   return false;
 }
 
-/** False for what is disabled, inert or not drawn, past what can be opened. */
-function isReachable(form: FormController, element: Element): boolean {
+/**
+ * False for what is disabled, inert or not drawn; with `form`, a section that
+ * can be opened does not count.
+ */
+function isReachable(element: Element, form?: FormController): boolean {
   if (element.matches(':disabled, [inert] *')) return false;
   const view = element.ownerDocument.defaultView;
-  const isOpened = form.host.revealOnFocus !== false;
   for (let at: Element | null = element; at; at = at.parentElement) {
-    if (isOpened && at.matches(SECTIONS)) continue;
+    if (form && at.matches(SECTIONS) && isOpenable(form, at as HTMLElement))
+      continue;
     if (at.hasAttribute('hidden')) return false;
     const style = view?.getComputedStyle(at);
     if (style?.display === 'none') return false;
@@ -124,7 +127,7 @@ export function getFirstInvalid(
   const found = paths.filter((path) => {
     const element = getFocusElement(form, path);
     // What cannot take the focus gives way to the next.
-    return element && isReachable(form, element);
+    return element && isReachable(element, form);
   });
   if (form.host.focusOrder === 'registration') {
     const order = [...form.values.defaults.keys()];
@@ -137,4 +140,30 @@ export function getFirstInvalid(
       ? -1
       : 1,
   )[0];
+}
+
+/**
+ * Focuses the first invalid field that can be shown; a field still hidden once
+ * its section was asked to open gives way to the next, the last to `fallback`.
+ */
+export function setInvalidFocus(
+  form: FormController,
+  paths: readonly string[],
+  fallback: () => void,
+): void {
+  const path = getFirstInvalid(form, paths);
+  if (path === undefined) return fallback();
+  const element = getFocusElement(form, path)!;
+  const focus = () => {
+    if (!isReachable(element)) {
+      const rest = paths.filter((other) => other !== path);
+      return setInvalidFocus(form, rest, fallback);
+    }
+    // A field bound by a controller has no line of its own: mark it here.
+    form.refs.get(path)?.setAttribute('aria-invalid', 'true');
+    setElementFocus(form, path, element, {});
+  };
+  const opening = handleReveal(form, element);
+  if (opening) void opening.then(focus);
+  else focus();
 }

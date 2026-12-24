@@ -35,7 +35,7 @@ export function getSummaryOptions(
 function renderEntry(
   entry: SummaryEntry,
   text: FormText,
-  own?: Node,
+  own?: Node | Node[],
 ): TemplateResult {
   if (own) return html`<li>${own}</li>`;
   if (!entry.focus) {

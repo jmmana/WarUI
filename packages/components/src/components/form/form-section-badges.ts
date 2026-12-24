@@ -29,6 +29,16 @@ function getBySection(
   return found;
 }
 
+/** The words of a header, without the badge we put there. */
+function getHeaderText(header: HTMLElement | null): string {
+  const copy = header?.cloneNode(true) as HTMLElement | undefined;
+  for (const ours of copy?.querySelectorAll(
+    '[data-war-badge], [data-war-unseen]',
+  ) ?? [])
+    ours.remove();
+  return copy?.textContent.trim() ?? '';
+}
+
 /** `errorsBySection`: the messages by the name of their section. */
 export function getErrorsBySection(
   form: FormController,
@@ -39,7 +49,7 @@ export function getErrorsBySection(
       [
         section.dataset['warSection'] ||
           section.id ||
-          (getSectionHeader(form, section)?.textContent?.trim() ?? ''),
+          getHeaderText(getSectionHeader(form, section)),
         list,
       ] as const,
   );

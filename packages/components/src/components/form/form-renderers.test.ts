@@ -8,6 +8,7 @@ import {
   updateSettled,
 } from './war-form-test-kit.js';
 import type { WarForm } from './war-form.js';
+import type { WarFormErrorSummary } from './war-form-error-summary.js';
 
 const fields = `<label>Name <input name="name"></label><button type="submit">Send</button>`;
 
@@ -53,14 +54,18 @@ describe('own error templates (FORM-A05-F22)', () => {
     await updateSettled();
     expect(input.hasAttribute('aria-describedby')).toBe(false);
   });
-  it('wraps output without the id, and warns', async () => {
+  it('wraps a node without the id and warns; text needs none', async () => {
     setDevMode(true);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const form = await mount({ fieldErrorTemplate: () => 'Oops' });
-    await submit(form);
-    const id = getField('input').getAttribute('aria-describedby')!;
-    expect(document.getElementById(id)!.textContent).toBe('Oops');
-    expect(warn.mock.calls.join(' ')).toContain('context.id');
+    for (const isText of [true, false]) {
+      const form = await mount({
+        fieldErrorTemplate: () => (isText ? 'Oops' : new Text('Oops')),
+      });
+      await submit(form);
+      const id = getField('input').getAttribute('aria-describedby')!;
+      expect(document.getElementById(id)!.textContent).toBe('Oops');
+      expect(warn.mock.calls.join(' ').includes('context.id')).toBe(!isText);
+    }
   });
   it('keeps the default look for null or a template that throws', async () => {
     for (const fieldErrorTemplate of [
@@ -119,5 +124,89 @@ describe('own error templates (FORM-A05-F22)', () => {
       expect(!!summary.querySelector('li a')).toBe(!isLinked);
     }
     expect(warn.mock.calls.join(' ')).toContain('summaryTemplate');
+  });
+});
+
+const createFragment = (...nodes: Node[]) => {
+  const fragment = document.createDocumentFragment();
+  fragment.append(...nodes);
+  return fragment;
+};
+
+const createText = (tag: string, text: string) => {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  return element;
+};
+
+const validate = async (form: WarForm, value: string) => {
+  await form.setValue('name', value);
+  await form.validate();
+  await updateSettled();
+};
+
+const summary = { errorSummary: true, errorFocus: 'none' } as const;
+
+describe('the nodes a summary keeps (FORM-A05-F22)', () => {
+  it('uses the link a fragment holds', async () => {
+    const form = await mount({
+      ...summary,
+      summaryItemTemplate: () =>
+        createFragment(createText('b', '!'), createText('button', 'Fix')),
+    });
+    await submit(form);
+    expect(getItem(form)!.querySelector('a')).toBeNull();
+    getItem(form)!.querySelector('button')!.click();
+    expect(document.activeElement?.getAttribute('name')).toBe('name');
+  });
+  it('shows a fragment again when the same error comes back', async () => {
+    const form = await mount({
+      ...summary,
+      summaryItemTemplate: ({ label }) =>
+        createFragment(createText('b', label)),
+    });
+    await submit(form);
+    await validate(form, 'Ana');
+    await validate(form, '');
+    expect(getItem(form)!.textContent).toContain('Name');
+  });
+  it('draws again with another template', async () => {
+    const form = await mount({
+      ...summary,
+      summaryItemTemplate: () => 'one',
+    });
+    await submit(form);
+    form.summaryItemTemplate = () => 'two';
+    form.requestUpdate();
+    await updateSettled();
+    expect(getItem(form)!.textContent).toContain('two');
+  });
+  it('gives each summary of the form its own node', async () => {
+    const form = await mount({
+      ...summary,
+      summaryItemTemplate: ({ label }) => createText('span', label),
+    });
+    const other = document.createElement(
+      'war-form-error-summary',
+    ) as WarFormErrorSummary;
+    form.id = 'order';
+    other.for = 'order';
+    document.body.append(other);
+    await submit(form);
+    await other.updateComplete;
+    for (const root of [form.shadowRoot!, other.shadowRoot!])
+      expect(root.querySelector('li')!.textContent).toContain('Name');
+  });
+  it('focuses the element that has the id now', async () => {
+    const form = await mount({
+      ...summary,
+      summaryItemTemplate: () => createText('button', 'Fix'),
+    });
+    getField('input').id = 'first';
+    await submit(form);
+    getField('input').id = 'second';
+    await validate(form, '');
+    getItem(form)!.querySelector('button')!.click();
+    expect(document.activeElement?.id).toBe('second');
   });
 });

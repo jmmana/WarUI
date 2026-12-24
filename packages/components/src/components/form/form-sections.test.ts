@@ -107,4 +107,56 @@ describe('errors in closed sections (FORM-A05-F21)', () => {
     expect(document.querySelectorAll('details[open]')).toHaveLength(2);
     expect(document.activeElement?.getAttribute('name')).toBe('zip');
   });
+  it('names a section by its header without the badge', async () => {
+    document.body.innerHTML = '';
+    const form = await createMounted(
+      { sectionErrorBadges: true, fields: required },
+      fields.replaceAll(/ data-war-section="\w+"/g, ''),
+    );
+    const seen: object[] = [];
+    form.addEventListener('war-form-errors-change', (event) =>
+      seen.push(
+        (event as CustomEvent<{ errorsBySection: object }>).detail
+          .errorsBySection,
+      ),
+    );
+    await form.validate();
+    await updateSettled();
+    await form.setFieldError('card', 'Declined');
+    await updateSettled();
+    expect(Object.keys(seen.at(-1)!)).toContain('Address');
+    expect(Object.keys(seen.at(-1)!).join()).not.toContain('error');
+  });
+  it('does not wait for a paused animation, nor for ever', async () => {
+    const form = await mount();
+    const sections = document.querySelectorAll('details');
+    const stuck = (playState: string) => () => [
+      { playState, finished: new Promise(() => undefined) },
+    ];
+    sections[0]!.getAnimations = stuck('paused') as never;
+    await form.setFocus('zip');
+    expect(document.activeElement?.getAttribute('name')).toBe('zip');
+    sections[1]!.getAnimations = stuck('running') as never;
+    const start = Date.now();
+    await form.setFocus('city');
+    expect(document.activeElement?.getAttribute('name')).toBe('city');
+    expect(Date.now() - start).toBeGreaterThanOrEqual(900);
+  });
+  it('passes over a hidden section that nothing can open', async () => {
+    const both = {
+      card: { rules: { required: true } },
+      city: { rules: { required: true } },
+    };
+    const panel = `<div data-war-section="later" hidden><label>Card <input name="card"></label></div>
+<label>City <input name="city"></label><button type="submit">Send</button>`;
+    for (const revealSection of [undefined, () => undefined]) {
+      const form = await createMounted(
+        { fields: both, ...(revealSection && { revealSection }) },
+        panel,
+      );
+      await form.submit();
+      await updateSettled();
+      expect(document.activeElement?.getAttribute('name')).toBe('city');
+    }
+  });
 });

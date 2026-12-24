@@ -87,7 +87,6 @@ export const lightErrorStyles = css`
     content: 'ℹ ';
     content: 'ℹ ' / '';
   }
-  /* Colour, a second ring and the icon of the message say it. */
   [data-war-form] [data-war-badge] {
     display: inline-block;
     min-width: 1.25em;
@@ -107,6 +106,7 @@ export const lightErrorStyles = css`
     clip-path: inset(50%);
     white-space: nowrap;
   }
+  /* Colour, a second ring and the icon of the message say it. */
   [data-war-form] :where(input, select, textarea)[aria-invalid='true'] {
     border-color: var(--war-form-error-color, var(--war-color-danger));
   }

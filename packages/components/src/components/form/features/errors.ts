@@ -17,7 +17,7 @@ import { registerMessages } from '../../../base/messages.js';
 import type { FormController } from '../form-controller.js';
 import { lightErrorStyles } from '../form-error-styles.js';
 import { createShownError, type ShownError } from '../form-error-view.js';
-import { getActiveElement, getFirstInvalid, setFocus } from '../form-focus.js';
+import { getActiveElement, setInvalidFocus } from '../form-focus.js';
 import { setRootStyles } from '../form-root-styles.js';
 import {
   getSummaryOptions,
@@ -217,11 +217,8 @@ export async function handleInvalidSubmit(
     getSummaryOptions(host.errorSummary).enabled;
   if ((isAsked || host.errorFocus === 'summary') && summary)
     return summary.focus();
-  const invalid = getFirstInvalid(form, Object.keys(getTargeted(form, errors)));
-  if (invalid === undefined) return summary?.focus();
-  // A field bound by a controller has no line of its own: mark it here.
-  form.refs.get(invalid)?.setAttribute('aria-invalid', 'true');
-  void setFocus(form, invalid);
+  const paths = Object.keys(getTargeted(form, errors));
+  setInvalidFocus(form, paths, () => summary?.focus());
 }
 
 /** The `<war-form-error-summary>` of a form, when the page has one. */
@@ -253,7 +250,7 @@ function getItems(host: WarForm): WarFormSummaryItem[] {
   ];
 }
 
-WarFormErrorSummary.draw = (host, hasWarnings) => {
+WarFormErrorSummary.draw = (host, hasWarnings, place) => {
   const state = entries.get(host);
   return (
     state &&
@@ -267,7 +264,7 @@ WarFormErrorSummary.draw = (host, hasWarnings) => {
         includeWarnings: hasWarnings,
       },
       state.form.text,
-      getRenderers(state.form),
+      getRenderers(state.form, place),
     )
   );
 };

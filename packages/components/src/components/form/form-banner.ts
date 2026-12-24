@@ -1,10 +1,10 @@
 /** The summary and the banner of the messages that belong to no field. */
 import { html, nothing } from 'lit';
 import type { FormController } from './form-controller.js';
+import { getRenderers } from './form-renderers.js';
 import { renderSummary, type SummaryEntry } from './form-summary.js';
 
 const dismissed = new WeakMap<FormController, string>();
-import { getRenderers } from './form-renderers.js';
 
 /** The banner of `formErrorPlacement`, hidden once its button was used. */
 function renderBanner(
@@ -60,7 +60,7 @@ export function renderMessages(
           warnings,
           errorSummary,
           form.text,
-          getRenderers(form),
+          getRenderers(form, form.host),
         )
       : nothing
   }`;

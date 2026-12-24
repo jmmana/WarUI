@@ -64,8 +64,10 @@ export function renderTemplatedLine(
     return false;
   }
   line.replaceChildren(made);
+  // Text has no element of its own: the line is what it describes.
+  if (typeof made === 'string') line.id = context.id;
   // Inside the line, not the line itself.
-  if (line.querySelector(`#${CSS.escape(context.id)}`))
+  else if (line.querySelector(`#${CSS.escape(context.id)}`))
     line.removeAttribute('id');
   else {
     line.id = context.id;
@@ -84,9 +86,11 @@ function createItem(
   if (made === undefined) return;
   const node = typeof made === 'string' ? new Text(made) : made;
   if (!isLinked) return node;
-  const own =
-    node instanceof Element &&
-    (node.matches(CONTROLS) ? node : node.querySelector(CONTROLS));
+  const isSelf = node instanceof Element && node.matches(CONTROLS);
+  // A fragment is no element, though it may hold a link.
+  const own = isSelf
+    ? node
+    : (node as Partial<ParentNode>).querySelector?.(CONTROLS);
   const link = own || document.createElement('a');
   if (!own) {
     link.setAttribute('href', `#${context.id}`);
@@ -113,30 +117,68 @@ const getContext = ({
   focus: () => focus?.(),
 });
 
-/** The templates of one form's summary; a node is made once per message. */
+/** The templates of a summary, for one drawing of it. */
 export interface SummaryRenderers {
-  getItem(entry: SummaryEntry, severity: 'error' | 'warning'): Node | undefined;
+  getItem(entry: SummaryEntry, severity: 'error' | 'warning'): Drawn;
   getContainer(
     entries: readonly SummaryEntry[],
     title: string,
     id: string,
-  ): Node | undefined;
+  ): Drawn;
 }
 
-const made = new WeakMap<FormController, Map<string, Node>>();
+/** What goes into the page: a node, or the nodes a fragment held. */
+type Drawn = Node | Node[] | undefined;
 
-/** Keeps a node while its words do not change, so a focused link stays. */
-function getKept(
-  form: FormController,
-  key: string,
-  create: () => Node | undefined,
-): Node | undefined {
-  const nodes = made.get(form) ?? new Map<string, Node>();
-  made.set(form, nodes);
-  const node = nodes.get(key) ?? create();
-  if (node) nodes.set(key, node);
-  return node;
+interface Kept {
+  template: unknown;
+  node: Drawn;
+  /** The entries of the last drawing: focus goes where they say now. */
+  entries: readonly SummaryEntry[];
 }
+
+/** What each place that draws a summary showed last. */
+const drawings = new WeakMap<object, Map<string, Kept>>();
+
+/** A fragment empties on its first use: its nodes are kept instead. */
+const getNodes = (node: Node | undefined): Drawn =>
+  node instanceof DocumentFragment ? [...node.childNodes] : node;
+
+/**
+ * Keeps a node while its words and template do not change, so a focused link
+ * stays. What this drawing does not ask for is forgotten.
+ */
+function getKeeper(place: object) {
+  const before = drawings.get(place);
+  const now = new Map<string, Kept>();
+  drawings.set(place, now);
+  return (
+    template: unknown,
+    entries: readonly SummaryEntry[],
+    key: readonly string[],
+    create: (kept: Kept) => Node | undefined,
+  ): Drawn => {
+    const words = entries.flatMap(({ path, message, label = '', id = '' }) => [
+      path,
+      message,
+      label,
+      id,
+    ]);
+    const name = JSON.stringify([...key, ...words]);
+    const old = before?.get(name);
+    const isSame = old?.template === template;
+    const kept = isSame ? old! : { template, node: undefined, entries };
+    kept.entries = entries;
+    if (!isSame) kept.node = getNodes(create(kept));
+    now.set(name, kept);
+    return kept.node;
+  };
+}
+
+const getLiveContext = (kept: Kept, index: number): WarFormErrorContext => ({
+  ...getContext(kept.entries[index]!),
+  focus: () => kept.entries[index]?.focus?.(),
+});
 
 /** The container of `summaryTemplate`, wrapped when it lacks id or links. */
 function createContainer(
@@ -154,35 +196,37 @@ function createContainer(
   return;
 }
 
-/** The summary templates of a form, ready for the lines that ask. */
-export function getRenderers(form: FormController): SummaryRenderers {
+/** The summary templates of a form, for one drawing at `place`. */
+export function getRenderers(
+  form: FormController,
+  place: object,
+): SummaryRenderers {
+  const getKept = getKeeper(place);
   return {
     getItem(entry, severity) {
       const template = form.host.summaryItemTemplate;
       if (!template) return;
-      const context = { ...getContext(entry), severity };
-      const key = JSON.stringify([severity, entry.path, entry.message]);
-      return getKept(form, key + context.label, () =>
-        createItem(template, context, !!entry.focus),
-      );
+      return getKept(template, [entry], [severity], (kept) => {
+        const context = { ...getLiveContext(kept, 0), severity };
+        return createItem(template, context, !!entry.focus);
+      });
     },
     getContainer(entries, title, id) {
       const template = form.host.summaryTemplate;
       if (!template) return;
-      const items = entries.map(getContext);
-      const context: WarFormSummaryContext = {
-        id,
-        items,
-        messages: entries.map((entry) => entry.message),
-        severity: 'error',
-        label: title,
-        focus: () => items.find((item) => item.id)?.focus(),
-      };
-      const key = JSON.stringify(['all', title, context.messages]);
-      const isLinked = entries.some((entry) => entry.focus);
-      return getKept(form, key, () =>
-        createContainer(template, context, isLinked),
-      );
+      return getKept(template, entries, ['all', title], (kept) => {
+        const items = entries.map((_, index) => getLiveContext(kept, index));
+        const context: WarFormSummaryContext = {
+          id,
+          items,
+          messages: entries.map((entry) => entry.message),
+          severity: 'error',
+          label: title,
+          focus: () => items.find((item) => item.id)?.focus(),
+        };
+        const isLinked = entries.some((entry) => entry.focus);
+        return createContainer(template, context, isLinked);
+      });
     },
   };
 }

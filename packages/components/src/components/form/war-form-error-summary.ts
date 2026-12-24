@@ -29,7 +29,8 @@ export class WarFormErrorSummary extends LitElement {
   declare for: string;
   declare includeWarnings: boolean;
   /** Set by the form code: what to draw for a form. */
-  static draw: (form: WarForm, hasWarnings: boolean) => unknown = () => '';
+  static draw: (form: WarForm, hasWarnings: boolean, place: object) => unknown =
+    () => '';
   #form: WarForm | null = null;
 
   readonly #update = () => this.requestUpdate();
@@ -63,7 +64,8 @@ export class WarFormErrorSummary extends LitElement {
 
   override render() {
     return (
-      this.#form && WarFormErrorSummary.draw(this.#form, this.includeWarnings)
+      this.#form &&
+      WarFormErrorSummary.draw(this.#form, this.includeWarnings, this)
     );
   }
 }
