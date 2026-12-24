@@ -125,6 +125,14 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public JsonElement? ScrollOffset { get; set; }
     [Parameter] public JsonElement? SubmitBlockedWhen { get; set; }
     [Parameter] public string? DisableMode { get; set; }
+    [Parameter] public JsonElement? RetryPolicy { get; set; }
+    [Parameter] public JsonElement? ShouldRetry { get; set; }
+    [Parameter] public string? ResultPolicy { get; set; }
+    [Parameter] public JsonElement? OnStaleResult { get; set; }
+    [Parameter] public JsonElement? OnOptimistic { get; set; }
+    [Parameter] public JsonElement? OnRollback { get; set; }
+    [Parameter] public JsonElement? AnnounceSubmit { get; set; }
+    [Parameter] public JsonElement? AnnouncementMessages { get; set; }
     [Parameter] public string? EnterKeySubmit { get; set; }
     [Parameter] public JsonElement? EnterAdvancesFocus { get; set; }
     [Parameter] public JsonElement? IsEnterSubmitExempt { get; set; }
@@ -281,6 +289,14 @@ public partial class WarForm : IAsyncDisposable
             ["scrollOffset"] = ScrollOffset,
             ["submitBlockedWhen"] = SubmitBlockedWhen,
             ["disableMode"] = DisableMode,
+            ["retryPolicy"] = RetryPolicy,
+            ["shouldRetry"] = ShouldRetry,
+            ["resultPolicy"] = ResultPolicy,
+            ["onStaleResult"] = OnStaleResult,
+            ["onOptimistic"] = OnOptimistic,
+            ["onRollback"] = OnRollback,
+            ["announceSubmit"] = AnnounceSubmit,
+            ["announcementMessages"] = AnnouncementMessages,
             ["enterKeySubmit"] = EnterKeySubmit,
             ["enterAdvancesFocus"] = EnterAdvancesFocus,
             ["isEnterSubmitExempt"] = IsEnterSubmitExempt,

@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
+  WarFormAnnouncement,
   WarFormAnnouncementOptions,
   WarFormArrayDirtyMode,
   WarFormAsyncOptions,
@@ -38,10 +39,12 @@ import type {
   WarFormMissingPaths,
   WarFormPersistOptions,
   WarFormReport,
+  WarFormRetryPolicy,
   WarFormRevealSection,
   WarFormSchema,
   WarFormServerErrorMapper,
   WarFormSeverity,
+  WarFormStaleResult,
   WarFormState,
   WarFormSubmitContext,
   WarFormSubmitDetail,
@@ -197,6 +200,21 @@ type NativeElement = HTMLElement & {
   scrollOffset?: number | undefined;
   submitBlockedWhen?: readonly WarFormBlockedReason[] | undefined;
   disableMode?: 'aria' | 'native' | undefined;
+  retryPolicy?: WarFormRetryPolicy | undefined;
+  shouldRetry?: (error: unknown, attempt: number) => boolean | undefined;
+  resultPolicy?: 'latestWins' | 'all' | undefined;
+  onStaleResult?: (
+    stale: WarFormStaleResult,
+    values: WarFormValues,
+  ) => void | undefined;
+  onOptimistic?: (
+    values: WarFormValues,
+    context: WarFormSubmitContext,
+  ) => (() => void) | void | undefined;
+  onRollback?: (values: WarFormValues, error: unknown) => void | undefined;
+  announceSubmit?: boolean | undefined;
+  announcementMessages?:
+    Partial<Record<WarFormAnnouncement, string>> | undefined;
   enterKeySubmit?: 'native' | 'never' | 'lastField' | 'modifier' | undefined;
   enterAdvancesFocus?: boolean | undefined;
   isEnterSubmitExempt?: (field: HTMLElement) => boolean | undefined;
@@ -403,6 +421,27 @@ export class WarForm {
     readonly WarFormBlockedReason[] | undefined
   >();
   readonly disableMode = input<'aria' | 'native' | undefined>();
+  readonly retryPolicy = input<WarFormRetryPolicy | undefined>();
+  readonly shouldRetry =
+    input<(error: unknown, attempt: number) => boolean | undefined>();
+  readonly resultPolicy = input<'latestWins' | 'all' | undefined>();
+  readonly onStaleResult =
+    input<
+      (stale: WarFormStaleResult, values: WarFormValues) => void | undefined
+    >();
+  readonly onOptimistic =
+    input<
+      (
+        values: WarFormValues,
+        context: WarFormSubmitContext,
+      ) => (() => void) | void | undefined
+    >();
+  readonly onRollback =
+    input<(values: WarFormValues, error: unknown) => void | undefined>();
+  readonly announceSubmit = input<boolean | undefined>();
+  readonly announcementMessages = input<
+    Partial<Record<WarFormAnnouncement, string>> | undefined
+  >();
   readonly enterKeySubmit = input<
     'native' | 'never' | 'lastField' | 'modifier' | undefined
   >();
@@ -581,6 +620,14 @@ export class WarForm {
       syncProp(control, 'scrollOffset', this.scrollOffset());
       syncProp(control, 'submitBlockedWhen', this.submitBlockedWhen());
       syncProp(control, 'disableMode', this.disableMode());
+      syncProp(control, 'retryPolicy', this.retryPolicy());
+      syncProp(control, 'shouldRetry', this.shouldRetry());
+      syncProp(control, 'resultPolicy', this.resultPolicy());
+      syncProp(control, 'onStaleResult', this.onStaleResult());
+      syncProp(control, 'onOptimistic', this.onOptimistic());
+      syncProp(control, 'onRollback', this.onRollback());
+      syncProp(control, 'announceSubmit', this.announceSubmit());
+      syncProp(control, 'announcementMessages', this.announcementMessages());
       syncProp(control, 'enterKeySubmit', this.enterKeySubmit());
       syncProp(control, 'enterAdvancesFocus', this.enterAdvancesFocus());
       syncProp(control, 'isEnterSubmitExempt', this.isEnterSubmitExempt());
