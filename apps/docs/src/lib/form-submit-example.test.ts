@@ -1,0 +1,144 @@
+/** The FORM-A12 examples, driven as a reader would. */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Example } from './examples.js';
+
+const modules = import.meta.glob<{ default: Example }>(
+  '../examples/form/FORM-A12-F*.ts',
+  {
+    eager: true,
+  },
+);
+const examples = new Map(
+  Object.values(modules).map((m) => [m.default.featureId, m.default] as const),
+);
+
+const wait = (ms = 30) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const render = async (
+  id: string,
+  values: Record<string, string | boolean | number> = {},
+) => {
+  const target = document.body.appendChild(document.createElement('div'));
+  await examples.get(id)!.render(target, values);
+  const form = target.querySelector('war-form')!;
+  await form.getState();
+  await wait();
+  return { target, form };
+};
+
+const press = async (target: HTMLElement, name: string) => {
+  [...target.querySelectorAll('button')]
+    .find((button) => button.textContent === name)!
+    .click();
+  await wait(150);
+};
+
+const type = async (target: HTMLElement, name: string, value: string) => {
+  const input = target.querySelector<HTMLInputElement>(`[name="${name}"]`)!;
+  input.value = value;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  await wait();
+};
+
+const getPanel = (target: HTMLElement) =>
+  JSON.parse(target.querySelector('pre')!.textContent!);
+
+afterEach(() => (document.body.innerHTML = ''));
+
+describe('submit lifecycle examples', () => {
+  it('F01 shows one payload, and says when the browser would navigate', async () => {
+    const { target } = await render('FORM-A12-F01');
+    await press(target, 'Prefill sample values');
+    await press(target, 'Send message');
+    expect(getPanel(target)).toMatchObject({
+      calls: 1,
+      'Last payload': {
+        name: 'Ana',
+        email: 'ana@example.com',
+        message: 'Hello',
+      },
+    });
+    await press(target, 'Clear payload');
+    expect(getPanel(target)['Last payload']).toBeNull();
+    const other = await render('FORM-A12-F01', { prevent: false });
+    await press(other.target, 'Send message');
+    expect(
+      other.target.querySelector('[role="status"]')!.textContent,
+    ).toContain('leave the page');
+  });
+
+  it('F02 shows pending and then success', async () => {
+    const { target, form } = await render('FORM-A12-F02', { latency: 0.3 });
+    const badge = target.querySelector('output')!;
+    expect(badge.textContent).toBe('idle');
+    await press(target, 'Sign up');
+    expect(badge.textContent).toBe('pending');
+    expect(form.querySelector('button')!.textContent).toContain('Submitting…');
+    await wait(300);
+    expect(badge.textContent).toBe('success');
+    expect(form.querySelector('button')!.textContent).toBe('Sign up');
+  });
+
+  it('F03 confirms once and takes the banner back on an edit', async () => {
+    const { target } = await render('FORM-A12-F03', { latency: 0 });
+    await press(target, 'Subscribe');
+    const banner = target.querySelector('[data-banner]')!;
+    expect(banner.textContent).toBe('Check your mail to confirm.');
+    expect(target.querySelector('[data-calls]')!.textContent).toBe(
+      'onSubmitSuccess calls: 1',
+    );
+    await type(target, 'email', 'bo@example.com');
+    expect(banner.textContent).toBe('');
+  });
+
+  it.each(['503', 'network error', 'thrown exception'])(
+    'F04 keeps the values and shows the summary after a %s',
+    async (outcome) => {
+      const { target, form } = await render('FORM-A12-F04', { outcome });
+      await press(target, 'Pay');
+      await vi.waitFor(() => expect(getPanel(target).submitFailed).toBe(true));
+      await wait(100);
+      expect(form.getValue('holder')).toBe('Ana Diaz');
+      // The summary is inside war-form, so the element itself holds document focus.
+      expect(document.activeElement).toBe(form);
+      const focused = form.shadowRoot!.activeElement;
+      expect(focused?.getAttribute('part')).toBe('summary');
+      if (outcome === '503')
+        expect(focused!.textContent).toContain('did not go through');
+      expect(target.querySelector('[data-report]')!.textContent).toContain(
+        'onSubmitError: ',
+      );
+      expect(form.getErrors()['']).toHaveLength(1);
+    },
+  );
+
+  it('F05 puts each message on its field and focuses the first', async () => {
+    const { target, form } = await render('FORM-A12-F05');
+    await press(target, 'Register');
+    await wait(100);
+    expect(Object.keys(form.getErrors()).sort()).toEqual([
+      '',
+      'account.email',
+      'username',
+    ]);
+    const user = target.querySelector('[name="username"]')!;
+    expect(user.getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(user);
+    await type(target, 'username', 'ana');
+    expect(form.getErrors()['username']).toBeUndefined();
+  });
+
+  it('F08 stops an incomplete form and focuses the first missing field', async () => {
+    const { target } = await render('FORM-A12-F08');
+    await press(target, 'Ship');
+    expect(getPanel(target)).toMatchObject({ sent: 0, submitCount: 1 });
+    expect(target.querySelector('[data-report]')!.textContent).toBe(
+      'Stopped: street, postcode. Name was "Ana".',
+    );
+    expect(document.activeElement?.getAttribute('name')).toBe('street');
+    await type(target, 'street', 'Calle 1');
+    await type(target, 'postcode', '050001');
+    await press(target, 'Ship');
+    expect(getPanel(target)).toMatchObject({ sent: 1, submitCount: 2 });
+  });
+});
