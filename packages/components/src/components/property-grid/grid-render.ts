@@ -51,10 +51,16 @@ function getActiveRow(
   return rows.find((row) => row.id === id) ?? rows[0];
 }
 
+/** True when the focus lands on the row, or goes into it from outside. */
+function isEntering(row: Element, { target, relatedTarget }: FocusEvent) {
+  const left = relatedTarget as Node | null;
+  return target === row || left === row || !row.contains(left);
+}
+
 function setActive(
   context: GridContext,
   rows: readonly GridRow[],
-  event: Event,
+  event: FocusEvent,
 ): void {
   const from = event.target as Element;
   const row = from.closest<HTMLElement>('[data-row]');
@@ -62,7 +68,7 @@ function setActive(
   const found = rows.find((r) => r.id === row?.dataset.row);
   // What `Escape` goes back to, and what outside changes are compared with.
   if (found?.kind !== 'property') state.editing = undefined;
-  else if (state.editing?.id !== found.id) {
+  else if (state.editing?.id !== found.id || isEntering(row!, event)) {
     // Typing from here on is a step of its own, which `Escape` can drop.
     closeMerge(context.host);
     const { past, future } = state;
@@ -126,7 +132,7 @@ function renderGrid(
         @input=${(event: Event) => (getState(host).typing = event.composedPath()[0] as HTMLElement)}
         @change=${() => (getState(host).typing = undefined)}
         @focusin=${(event: Event) => {
-          setActive(context, rows, event);
+          setActive(context, rows, event as FocusEvent);
           handleTip(event);
         }}
         @focusout=${handleTip}

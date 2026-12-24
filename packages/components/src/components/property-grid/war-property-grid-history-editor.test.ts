@@ -91,6 +91,21 @@ describe('war-property-grid undo inside an editor', () => {
     },
   );
 
+  it('PROP-A16-F24 cancels only the edit in progress, in input mode', async () => {
+    const extra = { commitMode: 'input', commitDebounceMs: 0 };
+    const { grid, value, input } = await open({}, extra);
+    type(input, 'two');
+    await tick();
+    press(input, 'Enter', false);
+    input.focus();
+    type(input, 'three');
+    await tick();
+    press(input, 'Escape', false);
+    await tick();
+    expect(value.note).toBe('two');
+    expect(grid.getHistory().map((one) => one.label)).toEqual(['Note', 'Size']);
+  });
+
   it('PROP-A16-F24 asks an editor of the app whether it has typing', async () => {
     let hasTyping = true;
     const editor = () => {
