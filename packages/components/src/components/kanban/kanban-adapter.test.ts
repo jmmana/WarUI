@@ -241,11 +241,12 @@ it('keeps the cached cards on screen in hybrid mode', async () => {
 
 it('stores an undo, and refuses one the adapter cannot store', async () => {
   const createItem = vi.fn((item: KanbanCard) => item);
-  const adapter: KanbanDataAdapter = createAdapter({ createItem });
+  const deleteItem = vi.fn();
+  const adapter: KanbanDataAdapter = createAdapter({ createItem, deleteItem });
   const board = await mount(adapter, { editable: true });
   await press(board, 'a', 'Delete');
   await settle(board);
-  expect(adapter.deleteItem).toHaveBeenCalledWith('a', expect.anything());
+  expect(deleteItem).toHaveBeenCalledWith('a', expect.anything());
   delete adapter.createItem;
   expect(board.undo()).toBe(false);
   adapter.createItem = createItem;
