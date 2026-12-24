@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { DockLayout } from '@warlockcode/warui-core/dock/layout';
+import type { DockNode } from '@warlockcode/warui-core/dock/document-area';
 import './war-dock-manager.js';
 import type { WarDockManager } from './war-dock-manager.js';
 
 afterEach(() => document.body.replaceChildren());
 
-const group = (id: string) => ({
+const group = (id: string): DockNode => ({
   type: 'tabs',
   id,
   activePaneId: `${id}-1`,
@@ -49,12 +50,46 @@ const record = (dock: WarDockManager): [string, Record<string, unknown>][] => {
   const log: [string, Record<string, unknown>][] = [];
   for (const type of ['war-resize-start', 'war-resize', 'war-resize-end'])
     dock.addEventListener(type, (event) =>
-      log.push([type, (event as CustomEvent).detail]),
+      log.push([type, (event as CustomEvent<Record<string, unknown>>).detail]),
     );
   return log;
 };
 
 describe('war-dock-manager resize', () => {
+  it('drags once per frame and Escape puts the sizes back', async () => {
+    const dock = await mount();
+    const split = dock.shadowRoot!.querySelector<HTMLElement>('.split')!;
+    split.getBoundingClientRect = () => ({ width: 100, height: 50 }) as DOMRect;
+    const log = record(dock);
+    const send = (type: string, clientX: number, pointerId = 1) =>
+      sash(dock).dispatchEvent(
+        new PointerEvent(type, { clientX, pointerId, bubbles: true }),
+      );
+    const frame = () => new Promise((done) => requestAnimationFrame(done));
+    send('pointerdown', 30);
+    send('pointerdown', 90, 2);
+    send('pointermove', 35);
+    send('pointermove', 40);
+    await frame();
+    expect(sizes(dock)[0]).toBeCloseTo(0.4);
+    expect(log.map(([type]) => type)).toEqual([
+      'war-resize-start',
+      'war-resize',
+    ]);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(sizes(dock)).toEqual([0.3, 0.7]);
+    expect(log.at(-1)![1]).toMatchObject({
+      source: 'pointer',
+      cancelled: true,
+      sizesAfter: [0.3, 0.7],
+    });
+    expect(dock.hasAttribute('data-resizing')).toBe(false);
+    send('pointerdown', 30);
+    send('pointerup', 20);
+    expect(sizes(dock)[0]).toBeCloseTo(0.2);
+    expect(log.at(-1)![1]['cancelled']).toBe(false);
+  });
+
   it('loads a saved 2.0.0 layout as before', async () => {
     const saved =
       '{"root":{"type":"split","id":"root","orientation":"horizontal","sizes":[0.25,0.75],' +
@@ -112,7 +147,7 @@ describe('war-dock-manager resize', () => {
 
   it('mirrors the arrows from right to left', async () => {
     const dock = await mount();
-    dock.dir = 'rtl';
+    dock.style.direction = 'rtl';
     await dock.updateComplete;
     press(dock, 'ArrowRight');
     expect(sizes(dock)[0]).toBeCloseTo(0.29);

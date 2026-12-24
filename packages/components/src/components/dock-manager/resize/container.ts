@@ -1,0 +1,44 @@
+import type { WarDockManager } from '../war-dock-manager.js';
+import { getShares, getSplitId, getSplits } from './model.js';
+import { getResizeHost } from './session.js';
+
+/** Sends `war-container-resize` when the dock changes size, once per frame. */
+export function syncContainer(host: WarDockManager): () => void {
+  const view = host.ownerDocument.defaultView;
+  if (!view?.ResizeObserver) return () => undefined;
+  let size = '';
+  let frame = 0;
+  const emit = (): void => {
+    frame = 0;
+    const rect = host.getBoundingClientRect();
+    const next = `${rect.width}x${rect.height}`;
+    if (next === size) return;
+    const first = size === '';
+    size = next;
+    if (first) return;
+    const splits = getSplits(getResizeHost(host).current);
+    host.dispatchEvent(
+      new CustomEvent('war-container-resize', {
+        bubbles: true,
+        composed: true,
+        detail: {
+          source: 'container',
+          width: rect.width,
+          height: rect.height,
+          splits: splits.map((node, order) => ({
+            splitId: getSplitId(node, order),
+            sizes: getShares(node),
+          })),
+        },
+      }),
+    );
+  };
+  const observer = new view.ResizeObserver(() => {
+    frame ||= view.requestAnimationFrame(emit);
+  });
+  observer.observe(host);
+  return () => {
+    observer.disconnect();
+    view.cancelAnimationFrame(frame);
+  };
+}

@@ -36,6 +36,9 @@ type NativeElement = HTMLElement & {
   hotZone?: string;
   overflowing?: Record<string, boolean> | null;
   floats?: boolean;
+  splits?: boolean;
+  keyboardStep?: number;
+  keyboardLargeStep?: number;
   compact?: boolean;
   label?: string;
   locale?: string;
@@ -108,6 +111,9 @@ export const WarDockManager = defineComponent({
       type: null as unknown as PropType<Record<string, boolean> | null>,
     },
     floats: { type: Boolean, default: undefined },
+    splits: { type: Boolean, default: undefined },
+    keyboardStep: Number,
+    keyboardLargeStep: Number,
     compact: { type: Boolean, default: undefined },
     label: String,
     locale: String,
@@ -189,6 +195,12 @@ export const WarDockManager = defineComponent({
     maximize: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
     'layout-change': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
+    'resize-start': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    resize: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
+    'resize-end': (event: CustomEvent<unknown>) => event instanceof CustomEvent,
+    'container-resize': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -215,6 +227,9 @@ export const WarDockManager = defineComponent({
         syncProp(node, 'hotZone', props.hotZone);
         syncProp(node, 'overflowing', props.overflowing);
         syncProp(node, 'floats', props.floats);
+        syncProp(node, 'splits', props.splits);
+        syncProp(node, 'keyboardStep', props.keyboardStep);
+        syncProp(node, 'keyboardLargeStep', props.keyboardLargeStep);
         syncProp(node, 'compact', props.compact);
         syncProp(node, 'label', props.label);
         syncProp(node, 'locale', props.locale);
@@ -286,6 +301,18 @@ export const WarDockManager = defineComponent({
           },
           'on:war-layout-change': (event: CustomEvent<unknown>) => {
             emit('layout-change', event);
+          },
+          'on:war-resize-start': (event: CustomEvent<unknown>) => {
+            emit('resize-start', event);
+          },
+          'on:war-resize': (event: CustomEvent<unknown>) => {
+            emit('resize', event);
+          },
+          'on:war-resize-end': (event: CustomEvent<unknown>) => {
+            emit('resize-end', event);
+          },
+          'on:war-container-resize': (event: CustomEvent<unknown>) => {
+            emit('container-resize', event);
           },
         },
         [...(slots.default?.() ?? [])],

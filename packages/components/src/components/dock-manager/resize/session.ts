@@ -1,12 +1,7 @@
 import type { DockLayout } from '@warlockcode/warui-core/dock/layout';
 import type { DockNode } from '@warlockcode/warui-core/dock/document-area';
 import type { WarDockManager } from '../war-dock-manager.js';
-import {
-  getShares,
-  getSplitId,
-  getSplitters,
-  getSplits,
-} from './resize-model.js';
+import { getShares, getSplitId, getSplitters, getSplits } from './model.js';
 
 export type ResizeSource = 'pointer' | 'keyboard' | 'api';
 
