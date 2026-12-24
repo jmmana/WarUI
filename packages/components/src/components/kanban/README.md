@@ -18,3 +18,9 @@ These functions stay in the core on purpose. Each one is tagged `@exception defa
 | `--war-kanban-column-padding` | 0.25rem | 0.5rem | 0.75rem |
 | `--war-kanban-header-height` | 2rem | 2.5rem | 3rem |
 | `--war-kanban-card-gap` | 0.25rem | 0.5rem | 0.75rem |
+
+## Right-to-left and saved layouts
+
+`scrollLeft`, and the value in `war-scroll`, are the pixels scrolled from the start edge: positive in both directions, whatever sign the browser uses.
+
+`getLayoutState()` returns plain JSON with a `version`. The board never stores it: where it is kept is up to the app.
