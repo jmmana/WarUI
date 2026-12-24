@@ -115,9 +115,9 @@ export class WarLineChart extends LineChartPropertiesBase {
       const now = host.resolved.series.find((x) => x.id === id)?.curve;
       return now && now !== curve;
     });
-    const morph = isChanged ? getLinePart(host, 'morph') : undefined;
-    if (isChanged && !morph) return;
-    morph?.applyCurveMorph(host, old);
+    const curves = isChanged ? getLinePart(host, 'curves') : undefined;
+    if (isChanged && !curves) return;
+    curves?.applyCurveMorph(host, old);
     this.drawnSeries = [];
   }
 
