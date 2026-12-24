@@ -112,6 +112,7 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnFormErrorsChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormSuccess { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnFormServerErrorsApplied { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormReset { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
@@ -136,6 +137,7 @@ public partial class WarForm : IAsyncDisposable
                 ["war-form-errors-change"] = nameof(ReceiveOnFormErrorsChange),
                 ["war-form-success"] = nameof(ReceiveOnFormSuccess),
                 ["war-form-error"] = nameof(ReceiveOnFormError),
+                ["war-form-server-errors-applied"] = nameof(ReceiveOnFormServerErrorsApplied),
                 ["war-form-reset"] = nameof(ReceiveOnFormReset),
             });
         }
@@ -274,6 +276,12 @@ public partial class WarForm : IAsyncDisposable
     public async Task ReceiveOnFormError(JsonElement detail)
     {
         await OnFormError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnFormServerErrorsApplied(JsonElement detail)
+    {
+        await OnFormServerErrorsApplied.InvokeAsync(detail);
     }
 
     [JSInvokable]

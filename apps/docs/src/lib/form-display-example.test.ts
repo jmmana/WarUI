@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Example } from './examples.js';
 
 const modules = import.meta.glob<{ default: Example }>(
-  '../examples/form/FORM-A05-F{0[2-9],1[0-35-8],2[012345]}.ts',
+  '../examples/form/FORM-A05-F{0[2-9],1[0-35-8],2[0-6]}.ts',
   { eager: true },
 );
 const examples = new Map(
@@ -232,5 +232,21 @@ describe('FORM-A05 display examples', () => {
       expect(document.getElementById(id)!.textContent).toContain('required');
       target.remove();
     }
+  });
+
+  it('F26 logs the client, server and success flow in order', async () => {
+    const { target, form } = await render('FORM-A05-F26');
+    await press(target, 'Mixed');
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    const lines = [...target.querySelectorAll('[role=log] li')]
+      .map((line) => line.textContent)
+      .filter((line) => /^(invalid|server-errors|error$|success)/.test(line));
+    expect(lines).toEqual([
+      'invalid',
+      'server-errors-applied',
+      'error',
+      'success',
+    ]);
+    expect(form.getErrors()).toEqual({});
   });
 });

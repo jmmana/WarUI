@@ -256,6 +256,7 @@ export interface WarFormProps extends Omit<
   | 'onFormErrorsChange'
   | 'onFormSuccess'
   | 'onFormError'
+  | 'onFormServerErrorsApplied'
   | 'onFormReset'
 > {
   touchOn?: WarFormTouchOn;
@@ -379,6 +380,9 @@ export interface WarFormProps extends Omit<
       errors: WarFormErrors;
     }>,
   ) => void;
+  onFormServerErrorsApplied?: (
+    event: CustomEvent<{ errors: WarFormErrors }>,
+  ) => void;
   onFormReset?: (event: CustomEvent<{ values: WarFormValues }>) => void;
 }
 
@@ -479,6 +483,7 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     onFormErrorsChange,
     onFormSuccess,
     onFormError,
+    onFormServerErrorsApplied,
     onFormReset,
     ...attributes
   },
@@ -619,6 +624,15 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
       );
     };
     node.addEventListener('war-form-error', handleonFormError);
+    const handleonFormServerErrorsApplied = (event: Event) => {
+      onFormServerErrorsApplied?.(
+        event as CustomEvent<{ errors: WarFormErrors }>,
+      );
+    };
+    node.addEventListener(
+      'war-form-server-errors-applied',
+      handleonFormServerErrorsApplied,
+    );
     const handleonFormReset = (event: Event) => {
       onFormReset?.(event as CustomEvent<{ values: WarFormValues }>);
     };
@@ -637,6 +651,10 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
       );
       node.removeEventListener('war-form-success', handleonFormSuccess);
       node.removeEventListener('war-form-error', handleonFormError);
+      node.removeEventListener(
+        'war-form-server-errors-applied',
+        handleonFormServerErrorsApplied,
+      );
       node.removeEventListener('war-form-reset', handleonFormReset);
     };
   });

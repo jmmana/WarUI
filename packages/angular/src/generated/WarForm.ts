@@ -173,6 +173,7 @@ type NativeElement = HTMLElement & {
       (war-form-errors-change)="handleonFormErrorsChange($event)"
       (war-form-success)="handleonFormSuccess($event)"
       (war-form-error)="handleonFormError($event)"
+      (war-form-server-errors-applied)="handleonFormServerErrorsApplied($event)"
       (war-form-reset)="handleonFormReset($event)"
     >
       <ng-content></ng-content>
@@ -328,6 +329,8 @@ export class WarForm {
       errors: WarFormErrors;
     }>
   >();
+  readonly formServerErrorsApplied =
+    output<CustomEvent<{ errors: WarFormErrors }>>();
   readonly formReset = output<CustomEvent<{ values: WarFormValues }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
@@ -493,6 +496,12 @@ export class WarForm {
     }>;
 
     this.formError.emit(customEvent);
+  }
+
+  protected handleonFormServerErrorsApplied(event: Event): void {
+    const customEvent = event as CustomEvent<{ errors: WarFormErrors }>;
+
+    this.formServerErrorsApplied.emit(customEvent);
   }
 
   protected handleonFormReset(event: Event): void {

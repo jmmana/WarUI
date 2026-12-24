@@ -216,6 +216,7 @@ function createExternalCalls(form: FormController) {
       options: WarFormExternalOptions & { focus?: boolean } = {},
     ) => {
       await checks.setServerErrors(map, { ...options, isMapped: true });
+      form.emit('form-server-errors-applied', { errors: checks.errors });
       form.syncState();
       if (!options.focus) return;
       const view = await checks.getView();

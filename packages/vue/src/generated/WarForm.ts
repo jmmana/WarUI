@@ -453,6 +453,9 @@ export const WarForm = defineComponent({
         errors: WarFormErrors;
       }>,
     ) => event instanceof CustomEvent,
+    'form-server-errors-applied': (
+      event: CustomEvent<{ errors: WarFormErrors }>,
+    ) => event instanceof CustomEvent,
     'form-reset': (event: CustomEvent<{ values: WarFormValues }>) =>
       event instanceof CustomEvent,
   },
@@ -609,6 +612,11 @@ export const WarForm = defineComponent({
             }>,
           ) => {
             emit('form-error', event);
+          },
+          'on:war-form-server-errors-applied': (
+            event: CustomEvent<{ errors: WarFormErrors }>,
+          ) => {
+            emit('form-server-errors-applied', event);
           },
           'on:war-form-reset': (
             event: CustomEvent<{ values: WarFormValues }>,

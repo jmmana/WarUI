@@ -10,3 +10,5 @@ war-form: server names in dot, bracket or JSON pointer syntax, `fieldPathAliases
 `sectionErrorBadges`, `revealOnFocus`, `revealSection` and `errorsBySection` on `war-form-errors-change`: errors in closed sections, tabs and steps are counted on their headers and opened before the focus.
 
 `fieldErrorTemplate`, `summaryItemTemplate` and `summaryTemplate`: your own look for errors, with ids, links and announcements still handled by war-form.
+
+`war-form-server-errors-applied`, and a documented, fixed order for the events of an error flow.
