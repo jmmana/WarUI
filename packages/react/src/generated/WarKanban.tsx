@@ -20,6 +20,7 @@ import type {
   KanbanHeightMode,
   KanbanHistoryDetail,
   KanbanLabelDefinition,
+  KanbanPinSide,
   KanbanScrollMode,
   KanbanScrollbarStyle,
   KanbanSelectionMode,
@@ -67,8 +68,6 @@ type NativeElement = HTMLElement & {
   editable?: boolean | undefined;
   selectionMode?: KanbanSelectionMode | undefined;
   selectedIds?: readonly string[] | undefined;
-  collapsible?: boolean | undefined;
-  collapsedColumnIds?: readonly string[] | undefined;
   wipMode?: KanbanWipMode | undefined;
   swimlaneField?: string | undefined;
   swimlanes?: readonly KanbanSwimlane[] | undefined;
@@ -85,11 +84,20 @@ type NativeElement = HTMLElement & {
   tagTemplate?: KanbanTagTemplate | undefined;
   toggleModifier?: KanbanToggleModifier | undefined;
   virtualization?: KanbanVirtualization | undefined;
-  columnErrors?: Readonly<Record<string, KanbanColumnError>> | undefined;
-  showErrorDetails?: boolean | undefined;
   headerSticky?: boolean;
   footerSticky?: boolean;
   announceFooter?: boolean;
+  columnErrors?: Readonly<Record<string, KanbanColumnError>> | undefined;
+  showErrorDetails?: boolean | undefined;
+  collapsible?: boolean | undefined;
+  collapsedColumnIds?: readonly string[] | undefined;
+  collapsedWidth?: number | undefined;
+  resizableColumns?: boolean | undefined;
+  columnWidths?: Readonly<Record<string, number>> | undefined;
+  pinnedColumns?: Readonly<Record<string, KanbanPinSide>> | undefined;
+  snapToColumns?: boolean | undefined;
+  scrollBehavior?: 'smooth' | 'instant' | undefined;
+  layoutStateDebounce?: number | undefined;
   columnMinWidth?: number | undefined;
   columnMaxWidth?: number | undefined;
   horizontalScroll?: 'auto' | 'hidden' | undefined;
@@ -132,8 +140,6 @@ export interface WarKanbanProps extends Omit<
   | 'editable'
   | 'selectionMode'
   | 'selectedIds'
-  | 'collapsible'
-  | 'collapsedColumnIds'
   | 'wipMode'
   | 'swimlaneField'
   | 'swimlanes'
@@ -150,11 +156,20 @@ export interface WarKanbanProps extends Omit<
   | 'tagTemplate'
   | 'toggleModifier'
   | 'virtualization'
-  | 'columnErrors'
-  | 'showErrorDetails'
   | 'headerSticky'
   | 'footerSticky'
   | 'announceFooter'
+  | 'columnErrors'
+  | 'showErrorDetails'
+  | 'collapsible'
+  | 'collapsedColumnIds'
+  | 'collapsedWidth'
+  | 'resizableColumns'
+  | 'columnWidths'
+  | 'pinnedColumns'
+  | 'snapToColumns'
+  | 'scrollBehavior'
+  | 'layoutStateDebounce'
   | 'columnMinWidth'
   | 'columnMaxWidth'
   | 'horizontalScroll'
@@ -193,6 +208,10 @@ export interface WarKanbanProps extends Omit<
   | 'onScroll'
   | 'onColumnScroll'
   | 'onDensityChange'
+  | 'onColumnResize'
+  | 'onColumnResizeEnd'
+  | 'onColumnPinChange'
+  | 'onLayoutStateChange'
   | 'onVirtualRangeChange'
   | 'onCardDragStart'
   | 'onCardDragOver'
@@ -225,8 +244,6 @@ export interface WarKanbanProps extends Omit<
   editable?: boolean | undefined;
   selectionMode?: KanbanSelectionMode | undefined;
   selectedIds?: readonly string[] | undefined;
-  collapsible?: boolean | undefined;
-  collapsedColumnIds?: readonly string[] | undefined;
   wipMode?: KanbanWipMode | undefined;
   swimlaneField?: string | undefined;
   swimlanes?: readonly KanbanSwimlane[] | undefined;
@@ -243,11 +260,20 @@ export interface WarKanbanProps extends Omit<
   tagTemplate?: KanbanTagTemplate | undefined;
   toggleModifier?: KanbanToggleModifier | undefined;
   virtualization?: KanbanVirtualization | undefined;
-  columnErrors?: Readonly<Record<string, KanbanColumnError>> | undefined;
-  showErrorDetails?: boolean | undefined;
   headerSticky?: boolean;
   footerSticky?: boolean;
   announceFooter?: boolean;
+  columnErrors?: Readonly<Record<string, KanbanColumnError>> | undefined;
+  showErrorDetails?: boolean | undefined;
+  collapsible?: boolean | undefined;
+  collapsedColumnIds?: readonly string[] | undefined;
+  collapsedWidth?: number | undefined;
+  resizableColumns?: boolean | undefined;
+  columnWidths?: Readonly<Record<string, number>> | undefined;
+  pinnedColumns?: Readonly<Record<string, KanbanPinSide>> | undefined;
+  snapToColumns?: boolean | undefined;
+  scrollBehavior?: 'smooth' | 'instant' | undefined;
+  layoutStateDebounce?: number | undefined;
   columnMinWidth?: number | undefined;
   columnMaxWidth?: number | undefined;
   horizontalScroll?: 'auto' | 'hidden' | undefined;
@@ -286,6 +312,10 @@ export interface WarKanbanProps extends Omit<
   onScroll?: (event: CustomEvent) => void;
   onColumnScroll?: (event: CustomEvent) => void;
   onDensityChange?: (event: CustomEvent) => void;
+  onColumnResize?: (event: CustomEvent) => void;
+  onColumnResizeEnd?: (event: CustomEvent) => void;
+  onColumnPinChange?: (event: CustomEvent) => void;
+  onLayoutStateChange?: (event: CustomEvent) => void;
   onVirtualRangeChange?: (event: CustomEvent) => void;
   onCardDragStart?: (event: CustomEvent) => void;
   onCardDragOver?: (event: CustomEvent) => void;
@@ -318,8 +348,6 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
       editable,
       selectionMode,
       selectedIds,
-      collapsible,
-      collapsedColumnIds,
       wipMode,
       swimlaneField,
       swimlanes,
@@ -336,11 +364,20 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
       tagTemplate,
       toggleModifier,
       virtualization,
-      columnErrors,
-      showErrorDetails,
       headerSticky,
       footerSticky,
       announceFooter,
+      columnErrors,
+      showErrorDetails,
+      collapsible,
+      collapsedColumnIds,
+      collapsedWidth,
+      resizableColumns,
+      columnWidths,
+      pinnedColumns,
+      snapToColumns,
+      scrollBehavior,
+      layoutStateDebounce,
       columnMinWidth,
       columnMaxWidth,
       horizontalScroll,
@@ -379,6 +416,10 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
       onScroll,
       onColumnScroll,
       onDensityChange,
+      onColumnResize,
+      onColumnResizeEnd,
+      onColumnPinChange,
+      onLayoutStateChange,
       onVirtualRangeChange,
       onCardDragStart,
       onCardDragOver,
@@ -416,8 +457,6 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
       syncProp(node, 'editable', editable);
       syncProp(node, 'selectionMode', selectionMode);
       syncProp(node, 'selectedIds', selectedIds);
-      syncProp(node, 'collapsible', collapsible);
-      syncProp(node, 'collapsedColumnIds', collapsedColumnIds);
       syncProp(node, 'wipMode', wipMode);
       syncProp(node, 'swimlaneField', swimlaneField);
       syncProp(node, 'swimlanes', swimlanes);
@@ -434,11 +473,20 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
       syncProp(node, 'tagTemplate', tagTemplate);
       syncProp(node, 'toggleModifier', toggleModifier);
       syncProp(node, 'virtualization', virtualization);
-      syncProp(node, 'columnErrors', columnErrors);
-      syncProp(node, 'showErrorDetails', showErrorDetails);
       syncProp(node, 'headerSticky', headerSticky);
       syncProp(node, 'footerSticky', footerSticky);
       syncProp(node, 'announceFooter', announceFooter);
+      syncProp(node, 'columnErrors', columnErrors);
+      syncProp(node, 'showErrorDetails', showErrorDetails);
+      syncProp(node, 'collapsible', collapsible);
+      syncProp(node, 'collapsedColumnIds', collapsedColumnIds);
+      syncProp(node, 'collapsedWidth', collapsedWidth);
+      syncProp(node, 'resizableColumns', resizableColumns);
+      syncProp(node, 'columnWidths', columnWidths);
+      syncProp(node, 'pinnedColumns', pinnedColumns);
+      syncProp(node, 'snapToColumns', snapToColumns);
+      syncProp(node, 'scrollBehavior', scrollBehavior);
+      syncProp(node, 'layoutStateDebounce', layoutStateDebounce);
       syncProp(node, 'columnMinWidth', columnMinWidth);
       syncProp(node, 'columnMaxWidth', columnMaxWidth);
       syncProp(node, 'horizontalScroll', horizontalScroll);
@@ -543,6 +591,25 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
         onDensityChange?.(event as CustomEvent);
       };
       node.addEventListener('war-density-change', handleonDensityChange);
+      const handleonColumnResize = (event: Event) => {
+        onColumnResize?.(event as CustomEvent);
+      };
+      node.addEventListener('war-column-resize', handleonColumnResize);
+      const handleonColumnResizeEnd = (event: Event) => {
+        onColumnResizeEnd?.(event as CustomEvent);
+      };
+      node.addEventListener('war-column-resize-end', handleonColumnResizeEnd);
+      const handleonColumnPinChange = (event: Event) => {
+        onColumnPinChange?.(event as CustomEvent);
+      };
+      node.addEventListener('war-column-pin-change', handleonColumnPinChange);
+      const handleonLayoutStateChange = (event: Event) => {
+        onLayoutStateChange?.(event as CustomEvent);
+      };
+      node.addEventListener(
+        'war-layout-state-change',
+        handleonLayoutStateChange,
+      );
       const handleonVirtualRangeChange = (event: Event) => {
         onVirtualRangeChange?.(event as CustomEvent);
       };
@@ -592,6 +659,19 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
         node.removeEventListener('war-scroll', handleonScroll);
         node.removeEventListener('war-column-scroll', handleonColumnScroll);
         node.removeEventListener('war-density-change', handleonDensityChange);
+        node.removeEventListener('war-column-resize', handleonColumnResize);
+        node.removeEventListener(
+          'war-column-resize-end',
+          handleonColumnResizeEnd,
+        );
+        node.removeEventListener(
+          'war-column-pin-change',
+          handleonColumnPinChange,
+        );
+        node.removeEventListener(
+          'war-layout-state-change',
+          handleonLayoutStateChange,
+        );
         node.removeEventListener(
           'war-virtual-range-change',
           handleonVirtualRangeChange,

@@ -39,8 +39,6 @@ public partial class WarKanban : IAsyncDisposable
     [Parameter] public JsonElement? Editable { get; set; }
     [Parameter] public JsonElement? SelectionMode { get; set; }
     [Parameter] public JsonElement? SelectedIds { get; set; }
-    [Parameter] public JsonElement? Collapsible { get; set; }
-    [Parameter] public JsonElement? CollapsedColumnIds { get; set; }
     [Parameter] public JsonElement? WipMode { get; set; }
     [Parameter] public string? SwimlaneField { get; set; }
     [Parameter] public JsonElement? Swimlanes { get; set; }
@@ -57,11 +55,20 @@ public partial class WarKanban : IAsyncDisposable
     [Parameter] public JsonElement? TagTemplate { get; set; }
     [Parameter] public JsonElement? ToggleModifier { get; set; }
     [Parameter] public JsonElement? Virtualization { get; set; }
-    [Parameter] public JsonElement? ColumnErrors { get; set; }
-    [Parameter] public JsonElement? ShowErrorDetails { get; set; }
     [Parameter] public bool? HeaderSticky { get; set; }
     [Parameter] public bool? FooterSticky { get; set; }
     [Parameter] public bool? AnnounceFooter { get; set; }
+    [Parameter] public JsonElement? ColumnErrors { get; set; }
+    [Parameter] public JsonElement? ShowErrorDetails { get; set; }
+    [Parameter] public JsonElement? Collapsible { get; set; }
+    [Parameter] public JsonElement? CollapsedColumnIds { get; set; }
+    [Parameter] public JsonElement? CollapsedWidth { get; set; }
+    [Parameter] public JsonElement? ResizableColumns { get; set; }
+    [Parameter] public JsonElement? ColumnWidths { get; set; }
+    [Parameter] public JsonElement? PinnedColumns { get; set; }
+    [Parameter] public JsonElement? SnapToColumns { get; set; }
+    [Parameter] public string? ScrollBehavior { get; set; }
+    [Parameter] public JsonElement? LayoutStateDebounce { get; set; }
     [Parameter] public JsonElement? ColumnMinWidth { get; set; }
     [Parameter] public JsonElement? ColumnMaxWidth { get; set; }
     [Parameter] public string? HorizontalScroll { get; set; }
@@ -100,6 +107,10 @@ public partial class WarKanban : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnScroll { get; set; }
     [Parameter] public EventCallback<JsonElement> OnColumnScroll { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDensityChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnColumnResize { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnColumnResizeEnd { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnColumnPinChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLayoutStateChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnVirtualRangeChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCardDragStart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCardDragOver { get; set; }
@@ -124,6 +135,7 @@ public partial class WarKanban : IAsyncDisposable
         ["header-sticky"] = HeaderSticky,
         ["footer-sticky"] = FooterSticky,
         ["announce-footer"] = AnnounceFooter,
+        ["scroll-behavior"] = ScrollBehavior,
         ["horizontal-scroll"] = HorizontalScroll,
         ["empty-board-text"] = EmptyBoardText,
         ["empty-column-text"] = EmptyColumnText,
@@ -159,6 +171,10 @@ public partial class WarKanban : IAsyncDisposable
                 ["war-scroll"] = nameof(ReceiveOnScroll),
                 ["war-column-scroll"] = nameof(ReceiveOnColumnScroll),
                 ["war-density-change"] = nameof(ReceiveOnDensityChange),
+                ["war-column-resize"] = nameof(ReceiveOnColumnResize),
+                ["war-column-resize-end"] = nameof(ReceiveOnColumnResizeEnd),
+                ["war-column-pin-change"] = nameof(ReceiveOnColumnPinChange),
+                ["war-layout-state-change"] = nameof(ReceiveOnLayoutStateChange),
                 ["war-virtual-range-change"] = nameof(ReceiveOnVirtualRangeChange),
                 ["war-card-drag-start"] = nameof(ReceiveOnCardDragStart),
                 ["war-card-drag-over"] = nameof(ReceiveOnCardDragOver),
@@ -192,8 +208,6 @@ public partial class WarKanban : IAsyncDisposable
             ["editable"] = Editable,
             ["selectionMode"] = SelectionMode,
             ["selectedIds"] = SelectedIds,
-            ["collapsible"] = Collapsible,
-            ["collapsedColumnIds"] = CollapsedColumnIds,
             ["wipMode"] = WipMode,
             ["swimlaneField"] = SwimlaneField,
             ["swimlanes"] = Swimlanes,
@@ -210,11 +224,20 @@ public partial class WarKanban : IAsyncDisposable
             ["tagTemplate"] = TagTemplate,
             ["toggleModifier"] = ToggleModifier,
             ["virtualization"] = Virtualization,
-            ["columnErrors"] = ColumnErrors,
-            ["showErrorDetails"] = ShowErrorDetails,
             ["headerSticky"] = HeaderSticky,
             ["footerSticky"] = FooterSticky,
             ["announceFooter"] = AnnounceFooter,
+            ["columnErrors"] = ColumnErrors,
+            ["showErrorDetails"] = ShowErrorDetails,
+            ["collapsible"] = Collapsible,
+            ["collapsedColumnIds"] = CollapsedColumnIds,
+            ["collapsedWidth"] = CollapsedWidth,
+            ["resizableColumns"] = ResizableColumns,
+            ["columnWidths"] = ColumnWidths,
+            ["pinnedColumns"] = PinnedColumns,
+            ["snapToColumns"] = SnapToColumns,
+            ["scrollBehavior"] = ScrollBehavior,
+            ["layoutStateDebounce"] = LayoutStateDebounce,
             ["columnMinWidth"] = ColumnMinWidth,
             ["columnMaxWidth"] = ColumnMaxWidth,
             ["horizontalScroll"] = HorizontalScroll,
@@ -364,6 +387,30 @@ public partial class WarKanban : IAsyncDisposable
     public async Task ReceiveOnDensityChange(JsonElement detail)
     {
         await OnDensityChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnColumnResize(JsonElement detail)
+    {
+        await OnColumnResize.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnColumnResizeEnd(JsonElement detail)
+    {
+        await OnColumnResizeEnd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnColumnPinChange(JsonElement detail)
+    {
+        await OnColumnPinChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLayoutStateChange(JsonElement detail)
+    {
+        await OnLayoutStateChange.InvokeAsync(detail);
     }
 
     [JSInvokable]
