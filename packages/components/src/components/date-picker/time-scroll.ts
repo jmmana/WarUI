@@ -11,6 +11,8 @@ export class TimeScroll {
 
   private readonly loop = new TimeLoop();
 
+  private wheel: import('./time-wheel.js').TimeWheel | undefined;
+
   constructor(private readonly host: WarDatePicker) {}
 
   handleUpdate(): void {
@@ -50,11 +52,27 @@ export class TimeScroll {
   }
 
   private handleScroll(columns: readonly HTMLElement[]): void {
+    if (this.host.timePresentation === 'wheel' && !this.wheel) {
+      void import('./time-wheel.js').then(({ TimeWheel }) => {
+        this.wheel = new TimeWheel(this.host);
+        this.host.requestUpdate();
+      });
+      return;
+    }
     columns.forEach((column, index) => {
       this.handleSize(column);
+      const wheel = this.host.timePresentation === 'wheel' ? this.wheel : undefined;
+      wheel?.handleSize(column);
       if (this.host.wheelLoop) this.loop.handleAdd(column);
-      this.handleAlign(column, index);
+      if (wheel) wheel.handleAlign(column, this.getNowTarget(column, index));
+      else this.handleAlign(column, index);
     });
+  }
+
+  /** The entry of the current time, for a wheel with no value. */
+  private getNowTarget(column: HTMLElement, index: number): HTMLElement | undefined {
+    const options = [...column.querySelectorAll<HTMLElement>('[role=option]')];
+    return options.length ? this.getNowEntry(options, index) : undefined;
   }
 
   /** The chosen entry, or at first the current time, goes to the top. */

@@ -50,6 +50,8 @@ export abstract class WarTimeModeField extends WarCalendarField {
     dstOverlapPolicy: { attribute: 'dst-overlap-policy' },
     columnLabels: { attribute: false },
     wheelLoop: { type: Boolean, attribute: 'wheel-loop' },
+    wheelVisibleItems: { type: Number, attribute: 'wheel-visible-items' },
+    wheelCommit: { attribute: 'wheel-commit' },
     columnHeight: { type: Number, attribute: 'column-height' },
     scrollBehavior: { attribute: 'scroll-behavior' },
   };
@@ -62,8 +64,8 @@ export abstract class WarTimeModeField extends WarCalendarField {
   declare minuteStep: number;
   declare secondStep: number;
   declare showSeconds: boolean;
-  /** Lists (default) or a clock face. */
-  declare timePresentation: 'list' | 'clock' | undefined;
+  /** Lists (default), a clock face, or wheels that commit the entry in their middle. */
+  declare timePresentation: 'list' | 'clock' | 'wheel' | undefined;
   /** `false` keeps the clock on the hours after one is picked. */
   declare clockAutoAdvance: boolean | undefined;
   /** `false` leaves out the ring of 12 to 23 on a 24-hour clock. */
@@ -135,6 +137,10 @@ export abstract class WarTimeModeField extends WarCalendarField {
     | undefined;
   /** The time columns go round with no end. */
   declare wheelLoop: boolean | undefined;
+  /** Entries a wheel shows: 3, 5 (default) or 7. */
+  declare wheelVisibleItems: number | undefined;
+  /** A wheel commits when it comes to rest (default) or when the finger or button lets go. */
+  declare wheelCommit: 'settle' | 'release' | undefined;
   /** Height of the time columns in pixels; never less than three entries. */
   declare columnHeight: number | undefined;
   declare scrollBehavior: 'smooth' | 'instant' | undefined;
