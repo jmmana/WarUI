@@ -141,3 +141,15 @@ it('passes adapter records through the map, and sends them back as they were', a
     extra: { n: 1 },
   });
 });
+
+it('gives a card dropped before an equal number one below it', async () => {
+  const board = await mount({
+    cards: asCards([
+      { key: 1, summary: 'First', status: 'todo', rank: 10 },
+      { key: 3, summary: 'Third', status: 'done', rank: 10 },
+    ]),
+  });
+  await press(board, '1', ' ', 'ArrowRight', ' ');
+  await settle(board);
+  expect(readRecords(board).find((r) => r['key'] === 1)!['rank']).toBe(9);
+});

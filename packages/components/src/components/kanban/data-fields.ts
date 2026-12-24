@@ -16,6 +16,8 @@ interface Memo {
   readonly view: readonly KanbanCard[];
 }
 
+/** Cards that already hold their number: loaded ones, and those placed before. */
+const settled = new WeakSet<object>();
 const memos = new WeakMap<KanbanHost, Memo>();
 const warned = new WeakMap<KanbanHost, Set<string>>();
 
@@ -70,6 +72,7 @@ function createView(host: KanbanHost, record: Fields): KanbanCard {
   const view: Fields = { ...record, [RAW]: record };
   for (const pair of getPairs(host))
     view[pair[0]] = getValue(host, record, pair);
+  settled.add(view);
   return view as unknown as KanbanCard;
 }
 
@@ -137,7 +140,9 @@ function handleOrder(host: KanbanHost, next: readonly KanbanCard[]): void {
   const known = new Set(getViewCards(host));
   const key = host.columnKeyField;
   next.forEach((card, at) => {
-    if (known.has(card)) return;
+    // Undo and redo bring back cards as they were: only new ones get a number.
+    if (settled.has(card) || known.has(card)) return;
+    settled.add(card);
     const isSame = (other: KanbanCard): boolean => other[key] === card[key];
     const before = next.slice(0, at).filter(isSame).at(-1)?.['order'];
     const after = next
@@ -148,8 +153,8 @@ function handleOrder(host: KanbanHost, next: readonly KanbanCard[]): void {
     const order = card['order'];
     if (
       typeof order === 'number' &&
-      (low === undefined || low <= order) &&
-      (high === undefined || order <= high)
+      (low === undefined || low < order) &&
+      (high === undefined || order < high)
     )
       return;
     const value =
