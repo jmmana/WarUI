@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { expect, test, type Page } from '@playwright/test';
 
-const NEXT = 'http://127.0.0.1:5183';
+const NEXT = 'http://127.0.0.1:5185';
 
 function collectErrors(page: Page) {
   const errors: string[] = [];

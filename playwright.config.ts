@@ -46,6 +46,16 @@ export default defineConfig({
       url: 'http://127.0.0.1:5183/',
       timeout: process.env.CI ? 300_000 : 120_000,
     },
+    {
+      // The app router sample is its own Next app: with both routers in one, the build fails.
+      command: process.env.CI
+        ? 'pnpm --filter warui-samples exec sh -c "next build next-app && next start next-app --hostname 127.0.0.1 --port 5185"'
+        : 'pnpm --filter warui-samples exec next dev next-app --hostname 127.0.0.1 --port 5185',
+      env: { NEXT_TELEMETRY_DISABLED: '1' },
+      // This app has no page at the root.
+      url: 'http://127.0.0.1:5185/app-router',
+      timeout: process.env.CI ? 300_000 : 120_000,
+    },
   ],
   projects: [
     { name: 'chromium', use: devices['Desktop Chrome'] },
