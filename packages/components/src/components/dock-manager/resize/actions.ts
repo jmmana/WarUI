@@ -1,7 +1,8 @@
 import type { DockNode } from '@warlockcode/warui-core/dock/document-area';
 import type { WarDockManager } from '../war-dock-manager.js';
 import { getTarget, toggleCollapsed } from './collapse.js';
-import { getSplits } from './model.js';
+import { getInitial } from './baseline.js';
+import { getSplitKey, getSplits } from './model.js';
 import {
   applySizes,
   createResize,
@@ -9,20 +10,8 @@ import {
   getResizeHost,
   type ResizeSource,
 } from './session.js';
-import { getChild, getWeights, isFixed } from './units.js';
+import { getChild, isFixed } from './units.js';
 import { resolveProposal } from './veto.js';
-
-/** The weights each split had when it was first seen, for `reset`. */
-const initial = new WeakMap<WarDockManager, Map<number, number[]>>();
-
-/** Remembers the sizes of the splits that are new. */
-export function syncInitial(host: WarDockManager): void {
-  let seen = initial.get(host);
-  if (!seen) initial.set(host, (seen = new Map<number, number[]>()));
-  for (const [order, node] of getSplits(getResizeHost(host).current).entries())
-    if (seen.get(order)?.length !== node.children?.length)
-      seen.set(order, getWeights(node));
-}
 
 /** The pixels `equalize` and `reset` ask for. */
 function computeAction(
@@ -64,7 +53,7 @@ function applyAction(
     action,
     resize.before,
     index,
-    initial.get(host)?.get(order) ?? [],
+    getInitial(host, getSplitKey(resize.node)),
   );
   if (asked.every((size, i) => size === resize.before[i])) return;
   const next = resolveProposal(host, resize, asked);

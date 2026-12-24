@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DockLayout } from '@warlockcode/warui-core/dock/layout';
 import './war-dock-manager.js';
 import type { WarDockManager } from './war-dock-manager.js';
@@ -198,5 +198,30 @@ describe('war-dock-manager collapse', () => {
     );
     expect(log[0]![1]['pushed']).toEqual([2]);
     expect(log[0]![1]['pixelsAfter']).toEqual([200, 50, 50]);
+  });
+
+  it('moves focus to the splitter when its pane is collapsed', async () => {
+    const dock = await mount([{ collapsible: true }, {}], [0.5, 0.5]);
+    const field = document.createElement('input');
+    field.slot = 'g0-1';
+    dock.append(field);
+    field.focus();
+    await dock.collapsePane('g0');
+    expect(dock.shadowRoot!.activeElement).toBe(bar(dock));
+  });
+
+  it('holds a threshold to the minimum and says so', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const dock = await mount(
+      [{ collapsible: true, minSize: 60, collapseThreshold: 90 }, {}],
+      [0.5, 0.5],
+    );
+    send(bar(dock), 'pointerdown', { clientX: 100 });
+    send(bar(dock), 'pointerup', { clientX: 75 });
+    expect(child(dock, 0)['collapsed']).toBeUndefined();
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('collapseThreshold'),
+    );
+    warn.mockRestore();
   });
 });

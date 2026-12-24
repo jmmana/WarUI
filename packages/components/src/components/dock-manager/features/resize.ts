@@ -1,4 +1,6 @@
 import { css, type ReactiveController } from 'lit';
+import type { DockLayout } from '@warlockcode/warui-core/dock/layout';
+import { setKnown } from '../resize/baseline.js';
 import type { WarDockManager } from '../war-dock-manager.js';
 import { getSplitId, getSplits } from '../resize/model.js';
 import {
@@ -106,16 +108,24 @@ export function createController(host: WarDockManager): ReactiveController {
     if (place) handleAction(host, place.order, place.index, 'pointer');
   };
   let watch: ContainerWatch | null = null;
+  // Sizes the app may send back are not new sizes to reset to.
+  const sent = (event: Event): void =>
+    setKnown(
+      host,
+      (event as CustomEvent<{ layout: DockLayout }>).detail.layout,
+    );
   return {
     hostConnected() {
       host.renderRoot.addEventListener('keydown', key, true);
       host.renderRoot.addEventListener('pointerdown', down, true);
       host.renderRoot.addEventListener('dblclick', double, true);
+      host.addEventListener('war-layout-change', sent);
       watch = syncContainer(host);
     },
     hostDisconnected() {
       drags.close('restore');
       watch?.stop();
+      host.removeEventListener('war-layout-change', sent);
       host.renderRoot.removeEventListener('keydown', key, true);
       host.renderRoot.removeEventListener('pointerdown', down, true);
       host.renderRoot.removeEventListener('dblclick', double, true);

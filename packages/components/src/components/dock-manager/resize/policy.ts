@@ -1,6 +1,6 @@
 import type { DockNode } from '@warlockcode/warui-core/dock/document-area';
 import type { WarDockManager } from '../war-dock-manager.js';
-import { getSplits } from './model.js';
+import { getSplitKey, getSplits } from './model.js';
 import { getResizeHost, measureSplit, type Measure } from './session.js';
 import { applyPixels, getChild, getLimits } from './units.js';
 
@@ -43,7 +43,7 @@ function computePolicy(
  * their proportions, as the layout already does.
  */
 export function syncPolicies(host: WarDockManager) {
-  const last = new Map<number, number[]>();
+  const last = new Map<string, number[]>();
   /** Runs `visit` for every laid out split that has a policy. */
   const each = (
     visit: (node: DockNode, order: number, measure: Measure) => void,
@@ -57,16 +57,17 @@ export function syncPolicies(host: WarDockManager) {
   return {
     /** Keeps the sizes a later change of the dock is compared with. */
     record(): void {
-      each((_, order, { pixels }) => last.set(order, pixels));
+      each((node, _, { pixels }) => last.set(getSplitKey(node), pixels));
     },
     apply(): void {
       each((node, order, { pixels, space }) => {
-        const before = last.get(order);
+        const key = getSplitKey(node);
+        const before = last.get(key);
         const next =
           before?.length === pixels.length
             ? computePolicy(node, before, space)
             : pixels;
-        last.set(order, next);
+        last.set(key, next);
         if (next === pixels) return;
         getResizeHost(host).edit((layout) => {
           const target = getSplits(layout)[order];

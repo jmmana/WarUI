@@ -12,7 +12,8 @@ import {
   measureSplit,
 } from './session.js';
 import { getChild, getWeights, isFixed, parsePixels } from './units.js';
-import { handleAction, syncInitial } from './actions.js';
+import { handleAction } from './actions.js';
+import { syncInitial } from './baseline.js';
 import { syncAppearance, type SplitterLooks } from './appearance.js';
 import { getSnapJump, getSnappedStep } from './snap.js';
 import { getTarget } from './collapse.js';
@@ -123,7 +124,10 @@ export function handleKey(host: WarDockManager, event: KeyboardEvent): void {
   const { pixels: before } = measureSplit(host, place.order);
   const from = { node, before, index: place.index, space, splitId: '' };
   const isStep = event.key.startsWith('Arrow');
-  const sizes = computeSizes(from, isStep ? getSnappedStep(from, delta) : delta);
+  const sizes = computeSizes(
+    from,
+    isStep ? getSnappedStep(from, delta) : delta,
+  );
   // At a limit there is nothing to change or announce.
   if (sizes.every((size, i) => Math.abs(size - (before[i] ?? 0)) < space / 1e3))
     return;
@@ -189,6 +193,9 @@ function syncCells(node: DockNode, cells: HTMLElement[]): void {
       pixels === null
         ? `${grow[i] ?? 1} 1 0%`
         : `0 ${isFixed(node, i) ? 0 : 1} ${pixels}px`;
+    // The split may have turned: the other axis keeps no limit.
+    cell.style.minWidth = cell.style.minHeight = '';
+    cell.style.maxWidth = cell.style.maxHeight = '';
     cell.style[vertical ? 'minHeight' : 'minWidth'] = formatLimit(
       child.minSize,
     );
