@@ -9,11 +9,22 @@ import type {
   KanbanCardTemplate,
   KanbanColumn,
   KanbanColumnChangeDetail,
+  KanbanColumnError,
   KanbanColumnTemplate,
+  KanbanDensity,
+  KanbanEmptyBoardMode,
+  KanbanEmptyTemplate,
   KanbanHeightMode,
   KanbanHistoryDetail,
+  KanbanLabelDefinition,
+  KanbanScrollMode,
+  KanbanScrollbarStyle,
   KanbanSelectionMode,
   KanbanSwimlane,
+  KanbanTagTemplate,
+  KanbanTagVariant,
+  KanbanToggleModifier,
+  KanbanVirtualization,
   KanbanWidthMode,
   KanbanWipMode,
 } from '@warlockcode/warui';
@@ -36,8 +47,6 @@ type NativeElement = HTMLElement & {
   maxHeight?: number | string | undefined;
   columnWidth?: number;
   columnWidthMode?: KanbanWidthMode;
-  columnMinWidth?: number | undefined;
-  columnMaxWidth?: number | undefined;
   boardAlign?: 'start' | 'center' | 'end';
   columnHeaderTemplate?: KanbanColumnTemplate | undefined;
   columnFooterTemplate?: KanbanColumnTemplate | undefined;
@@ -50,9 +59,6 @@ type NativeElement = HTMLElement & {
     | undefined;
   showHeader?: boolean;
   showFooter?: boolean;
-  headerSticky?: boolean;
-  footerSticky?: boolean;
-  announceFooter?: boolean;
   cardTemplate?: KanbanCardTemplate | undefined;
   reorderable?: boolean | undefined;
   editable?: boolean | undefined;
@@ -70,6 +76,33 @@ type NativeElement = HTMLElement & {
   loading?: boolean | undefined;
   errorText?: string | undefined;
   emptyText?: string | undefined;
+  tagsField?: string | undefined;
+  tagVariant?: KanbanTagVariant | undefined;
+  labelDefinitions?: readonly KanbanLabelDefinition[] | undefined;
+  tagTemplate?: KanbanTagTemplate | undefined;
+  toggleModifier?: KanbanToggleModifier | undefined;
+  virtualization?: KanbanVirtualization | undefined;
+  columnErrors?: Readonly<Record<string, KanbanColumnError>> | undefined;
+  showErrorDetails?: boolean | undefined;
+  headerSticky?: boolean;
+  footerSticky?: boolean;
+  announceFooter?: boolean;
+  columnMinWidth?: number | undefined;
+  columnMaxWidth?: number | undefined;
+  horizontalScroll?: 'auto' | 'hidden' | undefined;
+  scrollbarStyle?: KanbanScrollbarStyle | undefined;
+  wheelScrollHorizontal?: boolean | undefined;
+  scrollMode?: KanbanScrollMode | undefined;
+  stickyColumnHeaders?: boolean | undefined;
+  stickyOffset?: number | undefined;
+  density?: KanbanDensity | undefined;
+  emptyBoardMode?: KanbanEmptyBoardMode | undefined;
+  emptyBoardText?: string | undefined;
+  emptyBoardTemplate?: KanbanEmptyTemplate | undefined;
+  emptyColumnText?: string | undefined;
+  emptyColumnTemplate?: KanbanColumnTemplate | undefined;
+  columnMinBodyHeight?: number | undefined;
+  scrollLeft?: number;
 };
 
 export const WarKanban = defineComponent({
@@ -87,8 +120,6 @@ export const WarKanban = defineComponent({
     },
     columnWidth: Number,
     columnWidthMode: { type: null as unknown as PropType<KanbanWidthMode> },
-    columnMinWidth: { type: null as unknown as PropType<number | undefined> },
-    columnMaxWidth: { type: null as unknown as PropType<number | undefined> },
     boardAlign: {
       type: null as unknown as PropType<'start' | 'center' | 'end'>,
     },
@@ -113,9 +144,6 @@ export const WarKanban = defineComponent({
     },
     showHeader: { type: Boolean, default: undefined },
     showFooter: { type: Boolean, default: undefined },
-    headerSticky: { type: Boolean, default: undefined },
-    footerSticky: { type: Boolean, default: undefined },
-    announceFooter: { type: Boolean, default: undefined },
     cardTemplate: {
       type: null as unknown as PropType<KanbanCardTemplate | undefined>,
     },
@@ -143,6 +171,69 @@ export const WarKanban = defineComponent({
     loading: { type: null as unknown as PropType<boolean | undefined> },
     errorText: { type: null as unknown as PropType<string | undefined> },
     emptyText: { type: null as unknown as PropType<string | undefined> },
+    tagsField: { type: null as unknown as PropType<string | undefined> },
+    tagVariant: {
+      type: null as unknown as PropType<KanbanTagVariant | undefined>,
+    },
+    labelDefinitions: {
+      type: null as unknown as PropType<
+        readonly KanbanLabelDefinition[] | undefined
+      >,
+    },
+    tagTemplate: {
+      type: null as unknown as PropType<KanbanTagTemplate | undefined>,
+    },
+    toggleModifier: {
+      type: null as unknown as PropType<KanbanToggleModifier | undefined>,
+    },
+    virtualization: {
+      type: null as unknown as PropType<KanbanVirtualization | undefined>,
+    },
+    columnErrors: {
+      type: null as unknown as PropType<
+        Readonly<Record<string, KanbanColumnError>> | undefined
+      >,
+    },
+    showErrorDetails: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    headerSticky: { type: Boolean, default: undefined },
+    footerSticky: { type: Boolean, default: undefined },
+    announceFooter: { type: Boolean, default: undefined },
+    columnMinWidth: { type: null as unknown as PropType<number | undefined> },
+    columnMaxWidth: { type: null as unknown as PropType<number | undefined> },
+    horizontalScroll: {
+      type: null as unknown as PropType<'auto' | 'hidden' | undefined>,
+    },
+    scrollbarStyle: {
+      type: null as unknown as PropType<KanbanScrollbarStyle | undefined>,
+    },
+    wheelScrollHorizontal: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    scrollMode: {
+      type: null as unknown as PropType<KanbanScrollMode | undefined>,
+    },
+    stickyColumnHeaders: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    stickyOffset: { type: null as unknown as PropType<number | undefined> },
+    density: { type: null as unknown as PropType<KanbanDensity | undefined> },
+    emptyBoardMode: {
+      type: null as unknown as PropType<KanbanEmptyBoardMode | undefined>,
+    },
+    emptyBoardText: { type: null as unknown as PropType<string | undefined> },
+    emptyBoardTemplate: {
+      type: null as unknown as PropType<KanbanEmptyTemplate | undefined>,
+    },
+    emptyColumnText: { type: null as unknown as PropType<string | undefined> },
+    emptyColumnTemplate: {
+      type: null as unknown as PropType<KanbanColumnTemplate | undefined>,
+    },
+    columnMinBodyHeight: {
+      type: null as unknown as PropType<number | undefined>,
+    },
+    scrollLeft: Number,
   },
   emits: {
     'board-ready': (event: CustomEvent) => event instanceof CustomEvent,
@@ -171,6 +262,13 @@ export const WarKanban = defineComponent({
     'search-change': (event: CustomEvent) => event instanceof CustomEvent,
     'change-rejected': (event: CustomEvent) => event instanceof CustomEvent,
     retry: (event: CustomEvent) => event instanceof CustomEvent,
+    error: (event: CustomEvent) => event instanceof CustomEvent,
+    'change-rollback': (event: CustomEvent) => event instanceof CustomEvent,
+    scroll: (event: CustomEvent) => event instanceof CustomEvent,
+    'column-scroll': (event: CustomEvent) => event instanceof CustomEvent,
+    'density-change': (event: CustomEvent) => event instanceof CustomEvent,
+    'virtual-range-change': (event: CustomEvent) =>
+      event instanceof CustomEvent,
     'card-drag-start': (event: CustomEvent) => event instanceof CustomEvent,
     'card-drag-over': (event: CustomEvent) => event instanceof CustomEvent,
     'card-drag-end': (event: CustomEvent) => event instanceof CustomEvent,
@@ -191,8 +289,6 @@ export const WarKanban = defineComponent({
         syncProp(node, 'maxHeight', props.maxHeight);
         syncProp(node, 'columnWidth', props.columnWidth);
         syncProp(node, 'columnWidthMode', props.columnWidthMode);
-        syncProp(node, 'columnMinWidth', props.columnMinWidth);
-        syncProp(node, 'columnMaxWidth', props.columnMaxWidth);
         syncProp(node, 'boardAlign', props.boardAlign);
         syncProp(node, 'columnHeaderTemplate', props.columnHeaderTemplate);
         syncProp(node, 'columnFooterTemplate', props.columnFooterTemplate);
@@ -201,9 +297,6 @@ export const WarKanban = defineComponent({
         syncProp(node, 'footerTemplate', props.footerTemplate);
         syncProp(node, 'showHeader', props.showHeader);
         syncProp(node, 'showFooter', props.showFooter);
-        syncProp(node, 'headerSticky', props.headerSticky);
-        syncProp(node, 'footerSticky', props.footerSticky);
-        syncProp(node, 'announceFooter', props.announceFooter);
         syncProp(node, 'cardTemplate', props.cardTemplate);
         syncProp(node, 'reorderable', props.reorderable);
         syncProp(node, 'editable', props.editable);
@@ -221,6 +314,33 @@ export const WarKanban = defineComponent({
         syncProp(node, 'loading', props.loading);
         syncProp(node, 'errorText', props.errorText);
         syncProp(node, 'emptyText', props.emptyText);
+        syncProp(node, 'tagsField', props.tagsField);
+        syncProp(node, 'tagVariant', props.tagVariant);
+        syncProp(node, 'labelDefinitions', props.labelDefinitions);
+        syncProp(node, 'tagTemplate', props.tagTemplate);
+        syncProp(node, 'toggleModifier', props.toggleModifier);
+        syncProp(node, 'virtualization', props.virtualization);
+        syncProp(node, 'columnErrors', props.columnErrors);
+        syncProp(node, 'showErrorDetails', props.showErrorDetails);
+        syncProp(node, 'headerSticky', props.headerSticky);
+        syncProp(node, 'footerSticky', props.footerSticky);
+        syncProp(node, 'announceFooter', props.announceFooter);
+        syncProp(node, 'columnMinWidth', props.columnMinWidth);
+        syncProp(node, 'columnMaxWidth', props.columnMaxWidth);
+        syncProp(node, 'horizontalScroll', props.horizontalScroll);
+        syncProp(node, 'scrollbarStyle', props.scrollbarStyle);
+        syncProp(node, 'wheelScrollHorizontal', props.wheelScrollHorizontal);
+        syncProp(node, 'scrollMode', props.scrollMode);
+        syncProp(node, 'stickyColumnHeaders', props.stickyColumnHeaders);
+        syncProp(node, 'stickyOffset', props.stickyOffset);
+        syncProp(node, 'density', props.density);
+        syncProp(node, 'emptyBoardMode', props.emptyBoardMode);
+        syncProp(node, 'emptyBoardText', props.emptyBoardText);
+        syncProp(node, 'emptyBoardTemplate', props.emptyBoardTemplate);
+        syncProp(node, 'emptyColumnText', props.emptyColumnText);
+        syncProp(node, 'emptyColumnTemplate', props.emptyColumnTemplate);
+        syncProp(node, 'columnMinBodyHeight', props.columnMinBodyHeight);
+        syncProp(node, 'scrollLeft', props.scrollLeft);
       },
       { flush: 'post' },
     );
@@ -293,6 +413,24 @@ export const WarKanban = defineComponent({
           },
           'on:war-retry': (event: CustomEvent) => {
             emit('retry', event);
+          },
+          'on:war-error': (event: CustomEvent) => {
+            emit('error', event);
+          },
+          'on:war-change-rollback': (event: CustomEvent) => {
+            emit('change-rollback', event);
+          },
+          'on:war-scroll': (event: CustomEvent) => {
+            emit('scroll', event);
+          },
+          'on:war-column-scroll': (event: CustomEvent) => {
+            emit('column-scroll', event);
+          },
+          'on:war-density-change': (event: CustomEvent) => {
+            emit('density-change', event);
+          },
+          'on:war-virtual-range-change': (event: CustomEvent) => {
+            emit('virtual-range-change', event);
           },
           'on:war-card-drag-start': (event: CustomEvent) => {
             emit('card-drag-start', event);

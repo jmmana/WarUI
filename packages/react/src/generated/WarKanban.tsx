@@ -12,11 +12,22 @@ import type {
   KanbanCardTemplate,
   KanbanColumn,
   KanbanColumnChangeDetail,
+  KanbanColumnError,
   KanbanColumnTemplate,
+  KanbanDensity,
+  KanbanEmptyBoardMode,
+  KanbanEmptyTemplate,
   KanbanHeightMode,
   KanbanHistoryDetail,
+  KanbanLabelDefinition,
+  KanbanScrollMode,
+  KanbanScrollbarStyle,
   KanbanSelectionMode,
   KanbanSwimlane,
+  KanbanTagTemplate,
+  KanbanTagVariant,
+  KanbanToggleModifier,
+  KanbanVirtualization,
   KanbanWidthMode,
   KanbanWipMode,
 } from '@warlockcode/warui';
@@ -39,8 +50,6 @@ type NativeElement = HTMLElement & {
   maxHeight?: number | string | undefined;
   columnWidth?: number;
   columnWidthMode?: KanbanWidthMode;
-  columnMinWidth?: number | undefined;
-  columnMaxWidth?: number | undefined;
   boardAlign?: 'start' | 'center' | 'end';
   columnHeaderTemplate?: KanbanColumnTemplate | undefined;
   columnFooterTemplate?: KanbanColumnTemplate | undefined;
@@ -53,9 +62,6 @@ type NativeElement = HTMLElement & {
     | undefined;
   showHeader?: boolean;
   showFooter?: boolean;
-  headerSticky?: boolean;
-  footerSticky?: boolean;
-  announceFooter?: boolean;
   cardTemplate?: KanbanCardTemplate | undefined;
   reorderable?: boolean | undefined;
   editable?: boolean | undefined;
@@ -73,6 +79,33 @@ type NativeElement = HTMLElement & {
   loading?: boolean | undefined;
   errorText?: string | undefined;
   emptyText?: string | undefined;
+  tagsField?: string | undefined;
+  tagVariant?: KanbanTagVariant | undefined;
+  labelDefinitions?: readonly KanbanLabelDefinition[] | undefined;
+  tagTemplate?: KanbanTagTemplate | undefined;
+  toggleModifier?: KanbanToggleModifier | undefined;
+  virtualization?: KanbanVirtualization | undefined;
+  columnErrors?: Readonly<Record<string, KanbanColumnError>> | undefined;
+  showErrorDetails?: boolean | undefined;
+  headerSticky?: boolean;
+  footerSticky?: boolean;
+  announceFooter?: boolean;
+  columnMinWidth?: number | undefined;
+  columnMaxWidth?: number | undefined;
+  horizontalScroll?: 'auto' | 'hidden' | undefined;
+  scrollbarStyle?: KanbanScrollbarStyle | undefined;
+  wheelScrollHorizontal?: boolean | undefined;
+  scrollMode?: KanbanScrollMode | undefined;
+  stickyColumnHeaders?: boolean | undefined;
+  stickyOffset?: number | undefined;
+  density?: KanbanDensity | undefined;
+  emptyBoardMode?: KanbanEmptyBoardMode | undefined;
+  emptyBoardText?: string | undefined;
+  emptyBoardTemplate?: KanbanEmptyTemplate | undefined;
+  emptyColumnText?: string | undefined;
+  emptyColumnTemplate?: KanbanColumnTemplate | undefined;
+  columnMinBodyHeight?: number | undefined;
+  scrollLeft?: number;
 };
 
 export interface WarKanbanProps extends Omit<
@@ -86,8 +119,6 @@ export interface WarKanbanProps extends Omit<
   | 'maxHeight'
   | 'columnWidth'
   | 'columnWidthMode'
-  | 'columnMinWidth'
-  | 'columnMaxWidth'
   | 'boardAlign'
   | 'columnHeaderTemplate'
   | 'columnFooterTemplate'
@@ -96,9 +127,6 @@ export interface WarKanbanProps extends Omit<
   | 'footerTemplate'
   | 'showHeader'
   | 'showFooter'
-  | 'headerSticky'
-  | 'footerSticky'
-  | 'announceFooter'
   | 'cardTemplate'
   | 'reorderable'
   | 'editable'
@@ -116,6 +144,33 @@ export interface WarKanbanProps extends Omit<
   | 'loading'
   | 'errorText'
   | 'emptyText'
+  | 'tagsField'
+  | 'tagVariant'
+  | 'labelDefinitions'
+  | 'tagTemplate'
+  | 'toggleModifier'
+  | 'virtualization'
+  | 'columnErrors'
+  | 'showErrorDetails'
+  | 'headerSticky'
+  | 'footerSticky'
+  | 'announceFooter'
+  | 'columnMinWidth'
+  | 'columnMaxWidth'
+  | 'horizontalScroll'
+  | 'scrollbarStyle'
+  | 'wheelScrollHorizontal'
+  | 'scrollMode'
+  | 'stickyColumnHeaders'
+  | 'stickyOffset'
+  | 'density'
+  | 'emptyBoardMode'
+  | 'emptyBoardText'
+  | 'emptyBoardTemplate'
+  | 'emptyColumnText'
+  | 'emptyColumnTemplate'
+  | 'columnMinBodyHeight'
+  | 'scrollLeft'
   | 'onBoardReady'
   | 'onLayoutChange'
   | 'onCardMove'
@@ -133,6 +188,12 @@ export interface WarKanbanProps extends Omit<
   | 'onSearchChange'
   | 'onChangeRejected'
   | 'onRetry'
+  | 'onError'
+  | 'onChangeRollback'
+  | 'onScroll'
+  | 'onColumnScroll'
+  | 'onDensityChange'
+  | 'onVirtualRangeChange'
   | 'onCardDragStart'
   | 'onCardDragOver'
   | 'onCardDragEnd'
@@ -147,8 +208,6 @@ export interface WarKanbanProps extends Omit<
   maxHeight?: number | string | undefined;
   columnWidth?: number;
   columnWidthMode?: KanbanWidthMode;
-  columnMinWidth?: number | undefined;
-  columnMaxWidth?: number | undefined;
   boardAlign?: 'start' | 'center' | 'end';
   columnHeaderTemplate?: KanbanColumnTemplate | undefined;
   columnFooterTemplate?: KanbanColumnTemplate | undefined;
@@ -161,9 +220,6 @@ export interface WarKanbanProps extends Omit<
     | undefined;
   showHeader?: boolean;
   showFooter?: boolean;
-  headerSticky?: boolean;
-  footerSticky?: boolean;
-  announceFooter?: boolean;
   cardTemplate?: KanbanCardTemplate | undefined;
   reorderable?: boolean | undefined;
   editable?: boolean | undefined;
@@ -181,6 +237,33 @@ export interface WarKanbanProps extends Omit<
   loading?: boolean | undefined;
   errorText?: string | undefined;
   emptyText?: string | undefined;
+  tagsField?: string | undefined;
+  tagVariant?: KanbanTagVariant | undefined;
+  labelDefinitions?: readonly KanbanLabelDefinition[] | undefined;
+  tagTemplate?: KanbanTagTemplate | undefined;
+  toggleModifier?: KanbanToggleModifier | undefined;
+  virtualization?: KanbanVirtualization | undefined;
+  columnErrors?: Readonly<Record<string, KanbanColumnError>> | undefined;
+  showErrorDetails?: boolean | undefined;
+  headerSticky?: boolean;
+  footerSticky?: boolean;
+  announceFooter?: boolean;
+  columnMinWidth?: number | undefined;
+  columnMaxWidth?: number | undefined;
+  horizontalScroll?: 'auto' | 'hidden' | undefined;
+  scrollbarStyle?: KanbanScrollbarStyle | undefined;
+  wheelScrollHorizontal?: boolean | undefined;
+  scrollMode?: KanbanScrollMode | undefined;
+  stickyColumnHeaders?: boolean | undefined;
+  stickyOffset?: number | undefined;
+  density?: KanbanDensity | undefined;
+  emptyBoardMode?: KanbanEmptyBoardMode | undefined;
+  emptyBoardText?: string | undefined;
+  emptyBoardTemplate?: KanbanEmptyTemplate | undefined;
+  emptyColumnText?: string | undefined;
+  emptyColumnTemplate?: KanbanColumnTemplate | undefined;
+  columnMinBodyHeight?: number | undefined;
+  scrollLeft?: number;
   onBoardReady?: (event: CustomEvent) => void;
   onLayoutChange?: (event: CustomEvent) => void;
   onCardMove?: (event: CustomEvent<KanbanCardMoveDetail>) => void;
@@ -198,6 +281,12 @@ export interface WarKanbanProps extends Omit<
   onSearchChange?: (event: CustomEvent) => void;
   onChangeRejected?: (event: CustomEvent) => void;
   onRetry?: (event: CustomEvent) => void;
+  onError?: (event: CustomEvent) => void;
+  onChangeRollback?: (event: CustomEvent) => void;
+  onScroll?: (event: CustomEvent) => void;
+  onColumnScroll?: (event: CustomEvent) => void;
+  onDensityChange?: (event: CustomEvent) => void;
+  onVirtualRangeChange?: (event: CustomEvent) => void;
   onCardDragStart?: (event: CustomEvent) => void;
   onCardDragOver?: (event: CustomEvent) => void;
   onCardDragEnd?: (event: CustomEvent) => void;
@@ -216,8 +305,6 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
       maxHeight,
       columnWidth,
       columnWidthMode,
-      columnMinWidth,
-      columnMaxWidth,
       boardAlign,
       columnHeaderTemplate,
       columnFooterTemplate,
@@ -226,9 +313,6 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
       footerTemplate,
       showHeader,
       showFooter,
-      headerSticky,
-      footerSticky,
-      announceFooter,
       cardTemplate,
       reorderable,
       editable,
@@ -246,6 +330,33 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
       loading,
       errorText,
       emptyText,
+      tagsField,
+      tagVariant,
+      labelDefinitions,
+      tagTemplate,
+      toggleModifier,
+      virtualization,
+      columnErrors,
+      showErrorDetails,
+      headerSticky,
+      footerSticky,
+      announceFooter,
+      columnMinWidth,
+      columnMaxWidth,
+      horizontalScroll,
+      scrollbarStyle,
+      wheelScrollHorizontal,
+      scrollMode,
+      stickyColumnHeaders,
+      stickyOffset,
+      density,
+      emptyBoardMode,
+      emptyBoardText,
+      emptyBoardTemplate,
+      emptyColumnText,
+      emptyColumnTemplate,
+      columnMinBodyHeight,
+      scrollLeft,
       onBoardReady,
       onLayoutChange,
       onCardMove,
@@ -263,6 +374,12 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
       onSearchChange,
       onChangeRejected,
       onRetry,
+      onError,
+      onChangeRollback,
+      onScroll,
+      onColumnScroll,
+      onDensityChange,
+      onVirtualRangeChange,
       onCardDragStart,
       onCardDragOver,
       onCardDragEnd,
@@ -286,8 +403,6 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
       syncProp(node, 'maxHeight', maxHeight);
       syncProp(node, 'columnWidth', columnWidth);
       syncProp(node, 'columnWidthMode', columnWidthMode);
-      syncProp(node, 'columnMinWidth', columnMinWidth);
-      syncProp(node, 'columnMaxWidth', columnMaxWidth);
       syncProp(node, 'boardAlign', boardAlign);
       syncProp(node, 'columnHeaderTemplate', columnHeaderTemplate);
       syncProp(node, 'columnFooterTemplate', columnFooterTemplate);
@@ -296,9 +411,6 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
       syncProp(node, 'footerTemplate', footerTemplate);
       syncProp(node, 'showHeader', showHeader);
       syncProp(node, 'showFooter', showFooter);
-      syncProp(node, 'headerSticky', headerSticky);
-      syncProp(node, 'footerSticky', footerSticky);
-      syncProp(node, 'announceFooter', announceFooter);
       syncProp(node, 'cardTemplate', cardTemplate);
       syncProp(node, 'reorderable', reorderable);
       syncProp(node, 'editable', editable);
@@ -316,6 +428,33 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
       syncProp(node, 'loading', loading);
       syncProp(node, 'errorText', errorText);
       syncProp(node, 'emptyText', emptyText);
+      syncProp(node, 'tagsField', tagsField);
+      syncProp(node, 'tagVariant', tagVariant);
+      syncProp(node, 'labelDefinitions', labelDefinitions);
+      syncProp(node, 'tagTemplate', tagTemplate);
+      syncProp(node, 'toggleModifier', toggleModifier);
+      syncProp(node, 'virtualization', virtualization);
+      syncProp(node, 'columnErrors', columnErrors);
+      syncProp(node, 'showErrorDetails', showErrorDetails);
+      syncProp(node, 'headerSticky', headerSticky);
+      syncProp(node, 'footerSticky', footerSticky);
+      syncProp(node, 'announceFooter', announceFooter);
+      syncProp(node, 'columnMinWidth', columnMinWidth);
+      syncProp(node, 'columnMaxWidth', columnMaxWidth);
+      syncProp(node, 'horizontalScroll', horizontalScroll);
+      syncProp(node, 'scrollbarStyle', scrollbarStyle);
+      syncProp(node, 'wheelScrollHorizontal', wheelScrollHorizontal);
+      syncProp(node, 'scrollMode', scrollMode);
+      syncProp(node, 'stickyColumnHeaders', stickyColumnHeaders);
+      syncProp(node, 'stickyOffset', stickyOffset);
+      syncProp(node, 'density', density);
+      syncProp(node, 'emptyBoardMode', emptyBoardMode);
+      syncProp(node, 'emptyBoardText', emptyBoardText);
+      syncProp(node, 'emptyBoardTemplate', emptyBoardTemplate);
+      syncProp(node, 'emptyColumnText', emptyColumnText);
+      syncProp(node, 'emptyColumnTemplate', emptyColumnTemplate);
+      syncProp(node, 'columnMinBodyHeight', columnMinBodyHeight);
+      syncProp(node, 'scrollLeft', scrollLeft);
       const handleonBoardReady = (event: Event) => {
         onBoardReady?.(event as CustomEvent);
       };
@@ -384,6 +523,33 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
         onRetry?.(event as CustomEvent);
       };
       node.addEventListener('war-retry', handleonRetry);
+      const handleonError = (event: Event) => {
+        onError?.(event as CustomEvent);
+      };
+      node.addEventListener('war-error', handleonError);
+      const handleonChangeRollback = (event: Event) => {
+        onChangeRollback?.(event as CustomEvent);
+      };
+      node.addEventListener('war-change-rollback', handleonChangeRollback);
+      const handleonScroll = (event: Event) => {
+        onScroll?.(event as CustomEvent);
+      };
+      node.addEventListener('war-scroll', handleonScroll);
+      const handleonColumnScroll = (event: Event) => {
+        onColumnScroll?.(event as CustomEvent);
+      };
+      node.addEventListener('war-column-scroll', handleonColumnScroll);
+      const handleonDensityChange = (event: Event) => {
+        onDensityChange?.(event as CustomEvent);
+      };
+      node.addEventListener('war-density-change', handleonDensityChange);
+      const handleonVirtualRangeChange = (event: Event) => {
+        onVirtualRangeChange?.(event as CustomEvent);
+      };
+      node.addEventListener(
+        'war-virtual-range-change',
+        handleonVirtualRangeChange,
+      );
       const handleonCardDragStart = (event: Event) => {
         onCardDragStart?.(event as CustomEvent);
       };
@@ -421,6 +587,15 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
         node.removeEventListener('war-search-change', handleonSearchChange);
         node.removeEventListener('war-change-rejected', handleonChangeRejected);
         node.removeEventListener('war-retry', handleonRetry);
+        node.removeEventListener('war-error', handleonError);
+        node.removeEventListener('war-change-rollback', handleonChangeRollback);
+        node.removeEventListener('war-scroll', handleonScroll);
+        node.removeEventListener('war-column-scroll', handleonColumnScroll);
+        node.removeEventListener('war-density-change', handleonDensityChange);
+        node.removeEventListener(
+          'war-virtual-range-change',
+          handleonVirtualRangeChange,
+        );
         node.removeEventListener('war-card-drag-start', handleonCardDragStart);
         node.removeEventListener('war-card-drag-over', handleonCardDragOver);
         node.removeEventListener('war-card-drag-end', handleonCardDragEnd);
