@@ -22,6 +22,7 @@ export abstract class MonthYearPickerInternalStateBase extends MonthYearPickerCo
   static override properties = {
     ...MonthYearPickerConstraintPropertiesBase.properties,
     _availabilityError: { state: true },
+    _isFormDisabled: { state: true },
     _activeReasonText: { state: true },
     _activeReasonId: { state: true },
     _validationCode: { state: true },
@@ -212,9 +213,13 @@ export abstract class MonthYearPickerInternalStateBase extends MonthYearPickerCo
 
   protected _snapshotYear: number | null = null;
 
+  /** Set by the owning form or fieldset, apart from `disabled`. */
+  declare _isFormDisabled: boolean;
+
   constructor() {
     super();
     this._availabilityError = null;
+    this._isFormDisabled = false;
     this._activeReasonText = '';
     this._activeReasonId = '';
     this._validationCode = null;

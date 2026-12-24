@@ -32,7 +32,7 @@ function renderMultiControl(host: WarMonthYearPicker) {
       @click=${(e: Event) => {
         if (
           (e.target as HTMLElement).closest('button') ||
-          host.disabled ||
+          host.isInactive ||
           host.readOnly
         ) {
           return;
@@ -52,7 +52,7 @@ function renderMultiControl(host: WarMonthYearPicker) {
         class="myp-icon-btn"
         data-action="toggle"
         aria-label=${host.open ? 'Close picker' : 'Open picker'}
-        ?disabled=${host.disabled || host.readOnly}
+        ?disabled=${host.isInactive || host.readOnly}
         @click=${() => {
           if (host.open) host.hide('toggle');
           else host.show();
@@ -130,7 +130,7 @@ function computeSelf(host: WarMonthYearPicker) {
   const showClearBtn = host.clearable &&
     host.clearButtonPlacement === 'input' &&
     items.length > 0 &&
-    !host.disabled &&
+    !host.isInactive &&
     !host.readOnly;
   const clearDisabled = host.minSelections !== null &&
     host.minEnforcement === 'prevent-deselect' &&

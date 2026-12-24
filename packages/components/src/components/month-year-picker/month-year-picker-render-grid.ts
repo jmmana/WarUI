@@ -90,7 +90,9 @@ function computeCells(host: MonthYearPickerHost) {
 
 /** Applies render grid of render grid early for _renderGrid. */
 function applyRenderGridOfRenderGridEarly(host: MonthYearPickerHost) {
-  return host._availabilityError
+  // The grid's live region speaks the message only while announcements are on.
+  const gridSpeaks = host.announce && host.announceNavigation;
+  const error = host._availabilityError
     ? html`
             <div class="myp-availability-error">
               <span>${host._availabilityError}</span>
@@ -107,6 +109,7 @@ function applyRenderGridOfRenderGridEarly(host: MonthYearPickerHost) {
             </div>
           `
     : nothing;
+  return html`<div class="myp-error-region" role=${gridSpeaks ? nothing : 'status'}>${error}</div>`;
 }
 
 /** Applies render grid for render grid for _renderGrid. */

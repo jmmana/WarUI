@@ -53,7 +53,7 @@ export function formatCellReason(
   const texts = state.reasons.map((reason) => reason.text).filter(Boolean);
   const word = host.localeText?.readOnly ?? 'Read-only';
   // Read-only is said even when the period has a reason of its own.
-  if (cell.readOnly && !texts.some((text) => text.toLowerCase().includes('read'))) {
+  if (cell.readOnly && !texts.some((text) => text.toLowerCase().includes(word.toLowerCase()))) {
     texts.unshift(word);
   }
   return texts.join('. ');

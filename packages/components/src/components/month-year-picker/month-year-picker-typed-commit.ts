@@ -115,6 +115,19 @@ function applyTypedModeSwitch(
   return true;
 }
 
+/** The text typed while availability was loading, checked again when it ends. */
+const heldText = new WeakMap<MonthYearPickerHost, string>();
+
+/** Commits or rejects the held text once, unless it was replaced meanwhile. */
+export function handleHeldText(host: MonthYearPickerHost): void {
+  const text = heldText.get(host);
+  heldText.delete(host);
+  if (text === undefined || host._inputText !== text) return;
+  host._inputInvalid = false;
+  host._invalidMessage = '';
+  applyTypedInput(host);
+}
+
 /** Parses the typed text and selects that period, or marks the input invalid. */
 export function applyTypedInput(host: MonthYearPickerHost): void {
   const raw = host._inputText.trim();
@@ -125,7 +138,9 @@ export function applyTypedInput(host: MonthYearPickerHost): void {
     return;
   }
   host._validationCode = null;
+  heldText.delete(host);
   if (host.loading) {
+    heldText.set(host, host._inputText);
     handleInvalidText(host, raw, host.localeText?.loadingAvailability ?? 'Loading availability');
     return;
   }

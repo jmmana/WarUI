@@ -1,6 +1,6 @@
 /** Form association, loaded when the picker has a `name` or is `required`. */
 import type { MonthYearPickerHost } from '../month-year-picker-host.js';
-import { formatErrorMessage } from '../month-year-picker-notify.js';
+import { emitValidationError, formatErrorMessage } from '../month-year-picker-notify.js';
 import { mypFormatYearMonth } from '../month-year-picker-nav.js';
 import { setInternalsFormValue } from '../../../functions/form/set-internals-form-value.js';
 import { setInternalsValidity } from '../../../functions/form/set-internals-validity.js';
@@ -66,7 +66,7 @@ export function getConstraintFlags(host: MonthYearPickerHost): {
 export function syncFormState(host: MonthYearPickerHost): void {
   const internals = host._internals;
   if (!internals?.form) return;
-  setInternalsFormValue(internals, host.disabled ? null : getFormValue(host));
+  setInternalsFormValue(internals, host.isInactive ? null : getFormValue(host));
   const { flags, reason } = getConstraintFlags(host);
   const anchor =
     host.shadowRoot?.querySelector<HTMLElement>('.myp-input, .myp-cell[tabindex="0"]') ?? undefined;
@@ -80,8 +80,7 @@ export function handleFormInvalid(host: MonthYearPickerHost): void {
   host._validationCode = result.code;
   host._invalidMessage = result.reason ?? 'Invalid value';
   host._inputInvalid = true;
-  host._emit('war-validation-error', result);
-  host.onValidationError?.(result);
+  emitValidationError(host, result);
   if (host.announce) host._liveAnnouncement = formatErrorMessage(host);
 }
 

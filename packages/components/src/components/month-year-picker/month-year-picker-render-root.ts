@@ -30,7 +30,7 @@ function renderInput(host: MonthYearPickerHost, ariaValLabel: string): WarMonthY
     .value=${host._inputText}
     placeholder=${host.placeholder}
     ?readonly=${!host.editable || host.readOnly}
-    ?disabled=${host.disabled}
+    ?disabled=${host.isInactive}
     ?required=${host.required}
     inputmode=${host.inputMode || nothing}
     @click=${applyRenderOfRenderEarly(host)}
@@ -64,7 +64,7 @@ function renderControl(
         class="myp-icon-btn"
         data-action="toggle"
         aria-label=${host.open ? 'Close picker' : 'Open picker'}
-        ?disabled=${host.disabled || host.readOnly}
+        ?disabled=${host.isInactive || host.readOnly}
         @click=${() => {
           if (host.open) host.hide('toggle');
           else host.show();
@@ -115,7 +115,7 @@ function applyRenderOfRenderLate(host: MonthYearPickerHost) {
 /** Applies render of render early for render. */
 function applyRenderOfRenderEarly(host: MonthYearPickerHost) {
   return () => {
-    if (!host.open && !host.disabled && !host.readOnly) {
+    if (!host.open && !host.isInactive && !host.readOnly) {
       host.show();
     }
   };
@@ -141,7 +141,7 @@ function applyRenderForRender(showClear: boolean, host: MonthYearPickerHost) {
 /** Computes active val for render. */
 function computeActiveVal(host: MonthYearPickerHost) {
   const activeVal = host._activeValue();
-  const showClear = host.clearable && activeVal !== null && !host.disabled && !host.readOnly;
+  const showClear = host.clearable && activeVal !== null && !host.isInactive && !host.readOnly;
   const showPopup = host.inline || host.open;
   const ariaValLabel = activeVal
     ? formatPickerDisplayValue(

@@ -5,6 +5,7 @@ import { willUpdate } from './month-year-picker-will-update.js';
 import type { PropertyValues } from 'lit';
 import { loadFeature } from '../../base/features.js';
 import type * as FormFeature from './features/form.js';
+import type * as TypedCommit from './features/editable.js';
 import { MonthYearPickerInternalStateBase } from './month-year-picker-base-internal-state.js';
 
 /** Holds the disconnect, persistence, page start and update hooks of the month-year picker. */
@@ -13,9 +14,6 @@ export abstract class MonthYearPickerLifecycleBase extends MonthYearPickerIntern
 
   // Optional call: DOM test environments without ElementInternals still construct the class.
   protected readonly _internals: ElementInternals | undefined = this.attachInternals?.();
-
-  /** True while this picker was disabled by its form or fieldset rather than by itself. */
-  #isFormDisabled = false;
 
   constructor() {
     super();
@@ -38,19 +36,27 @@ export abstract class MonthYearPickerLifecycleBase extends MonthYearPickerIntern
     void loadFeature<typeof FormFeature>(host, 'form').then((loaded) => loaded?.handleFormReset(host));
   }
 
+  /** True when the picker is disabled by its own property or by its form. */
+  get isInactive(): boolean {
+    return this.disabled || this._isFormDisabled;
+  }
+
+  /** Joins a form the picker is moved into after it was drawn. */
+  formAssociatedCallback(): void {
+    this.requestUpdate();
+  }
+
   formDisabledCallback(disabled: boolean): void {
-    if (disabled && !this.disabled) {
-      this.#isFormDisabled = true;
-      this.disabled = true;
-    } else if (!disabled && this.#isFormDisabled) {
-      this.#isFormDisabled = false;
-      this.disabled = false;
-    }
+    // Not the reflected property: writing it would keep the picker disabled afterwards.
+    this._isFormDisabled = disabled;
   }
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     const host = getMonthYearPickerHost(this);
+    if (changed.has('loading') && !host.loading) {
+      host.feature<typeof TypedCommit>('editable')?.handleHeldText(host);
+    }
     host.feature<typeof FormFeature>('form')?.syncFormState(host);
   }
 
