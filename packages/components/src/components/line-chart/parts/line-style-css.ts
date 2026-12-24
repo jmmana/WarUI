@@ -31,7 +31,13 @@ export const lineStyleRules = html`<style>
     padding-inline: 8px;
     cursor: pointer;
   }
-  .legend-band {
+  .swatch.swatch-scale {
+    width: 48px;
+    border-radius: 0;
+    forced-color-adjust: none;
+  }
+  .legend-band,
+  .legend-scale {
     display: inline-flex;
     align-items: center;
     gap: 4px;

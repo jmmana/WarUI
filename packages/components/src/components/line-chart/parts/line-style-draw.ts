@@ -127,9 +127,37 @@ export function getStyleSummary(chart: LineChartHost): string {
     .join(' ');
 }
 
-/** Legend entries of the labelled bands. */
-export function renderBandKeys(chart: LineChartHost): TemplateResult[] {
+/** The colour scale of each `valueGradient`, from the same stops as its line. */
+function renderValueKeys(chart: LineChartHost): TemplateResult[] {
+  const format = new Intl.NumberFormat(
+    chart.closest('[lang]')?.getAttribute('lang') || undefined,
+  );
   return chart.resolved.series
+    .filter((s) => s.visible && s.stroke.valueGradient?.length)
+    .map((s) => {
+      const stops = [...s.stroke.valueGradient!].sort(
+        (a, b) => a.value - b.value,
+      );
+      const low = stops[0]!.value;
+      const span = stops[stops.length - 1]!.value - low || 1;
+      const scale = stops
+        .map((g) => `${g.color} ${((g.value - low) / span) * 100}%`)
+        .join(',');
+      return html`<li class="legend-scale" part="legend-scale">
+        ${s.name}: ${format.format(low)}
+        <span
+          class="swatch swatch-scale"
+          style="background:linear-gradient(to right,${scale})"
+          aria-hidden="true"
+        ></span>
+        ${format.format(low + span)}
+      </li>`;
+    });
+}
+
+/** Legend entries of the labelled bands, and the colour scales of value gradients. */
+export function renderBandKeys(chart: LineChartHost): TemplateResult[] {
+  const bands = chart.resolved.series
     .filter((s) => s.visible)
     .flatMap((s) => s.stroke.bands ?? [])
     .filter((band) => band.label)
@@ -144,6 +172,7 @@ export function renderBandKeys(chart: LineChartHost): TemplateResult[] {
           >${band.label}
         </li>`,
     );
+  return [...bands, ...renderValueKeys(chart)];
 }
 
 /** The button that stops and restarts flowing dashes (WCAG 2.2.2). */

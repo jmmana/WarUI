@@ -3,7 +3,8 @@ import { lineChartExample } from '../../lib/line-chart-example.js';
 export default lineChartExample({
   featureId: 'LINE-A03-F21',
   title: 'Segment callback',
-  description: 'Style each segment from its end points.',
+  description:
+    'Style each segment from its end points. The callback runs once per segment and only may set color, width and dash. Budget: 10,000 segments draw within 2 seconds.',
   expectedBehavior: 'Falling segments are dotted.',
   code: "  stroke: { segment: (a, b) => (b.value < a.value ? { dash: 'dotted' } : undefined) },",
   props: {
