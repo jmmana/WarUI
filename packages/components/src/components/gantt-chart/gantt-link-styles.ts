@@ -25,6 +25,10 @@ export const linkStyles = css`
     pointer-events: stroke;
     cursor: pointer;
   }
+  /* Before the colours by type, which weigh the same and have to win. */
+  :where(.arrow) {
+    fill: var(--war-gantt-link-color, var(--war-color-on-surface));
+  }
   /* No weight of their own, so that critical, loop and selection win. */
   ${unsafeCSS(
     ['fs', 'ss', 'ff', 'sf']
@@ -34,9 +38,6 @@ export const linkStyles = css`
       })
       .join(''),
   )}
-  :where(.arrow) {
-    fill: var(--war-gantt-link-color, var(--war-color-on-surface));
-  }
   .arrow {
     stroke: none;
     opacity: 0.8;
