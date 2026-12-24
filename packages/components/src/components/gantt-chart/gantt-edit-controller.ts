@@ -22,11 +22,12 @@ import {
   createTask,
   openRename,
 } from './gantt-structure.js';
-import type {
-  WarGanttChangeReason,
-  WarGanttDependency,
-} from './gantt-types.js';
+import type { WarGanttChangeReason } from './gantt-types.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
+import { handleAnnounce } from './gantt-announce.js';
+import { setPartMessages } from './gantt-part-messages.js';
+
+setPartMessages();
 
 const KEY_TYPES: Record<string, GanttLinkType> = {
   Enter: 'FS',
@@ -40,7 +41,6 @@ const KEY_TYPES: Record<string, GanttLinkType> = {
 
 /** The editing behaviour of one chart. */
 export class EditController implements ReactiveController {
-  #selected: WarGanttDependency | undefined;
   /** Stops the drag in progress. */
   stopDrag: (() => void) | undefined;
 
@@ -127,10 +127,6 @@ export class EditController implements ReactiveController {
     return `${dates} · ${fmt.percent(draft.progress)}`;
   }
 
-  isSelected(dependency: WarGanttDependency): boolean {
-    return this.#selected === dependency;
-  }
-
   /** True when a link between two tasks neither repeats one nor closes a circle. */
   canLink(from: GanttNode, to: GanttNode): boolean {
     const { model } = getData(this.host);
@@ -146,52 +142,9 @@ export class EditController implements ReactiveController {
     applyLink(this.host, dependency, isAllowed && this.canLink(from, to));
   }
 
-  /** A press on a bar, a handle or a link. */
+  /** A press on a bar or one of its handles. */
   handlePointer(event: PointerEvent, target: HTMLElement): void {
-    const link = target.dataset['link'];
-    if (link) {
-      // Keeps the press from moving the focus into the drawing.
-      event.preventDefault();
-      return this.#setSelectedLink(link);
-    }
     createDrag(this, event, target);
-  }
-
-  /** Selects a link so that Delete removes it. */
-  #setSelectedLink(key: string): void {
-    const [from, to] = key.split('\u0000');
-    this.#selected = this.host.dependencies.find(
-      (item) => String(item.from) === from && String(item.to) === to,
-    );
-    if (!this.#selected) return;
-    const remove = this.#selected;
-    // The lines are decoration to assistive technology, so the chart takes
-    // the focus and the choice is announced.
-    const target = this.host.renderRoot.querySelector<HTMLElement>('.root')!;
-    const handleKey = (event: Event) => {
-      const { key: pressed } = event as KeyboardEvent;
-      if (pressed !== 'Delete' && pressed !== 'Backspace') return;
-      event.preventDefault();
-      this.#selected = undefined;
-      applyUnlink(this.host, remove);
-    };
-    const clear = () => {
-      target.removeEventListener('keydown', handleKey);
-      this.#selected = undefined;
-      this.host.requestUpdate();
-    };
-    target.addEventListener('keydown', handleKey);
-    target.addEventListener('blur', clear, { once: true });
-    target.focus({ preventScroll: true });
-    const fmt = new GanttFormat(this.host.languageTag);
-    const { byId } = getData(this.host).model;
-    this.host.announce(
-      fmt.text('SelectedLink', {
-        from: byId.get(from!)?.task.name ?? '',
-        to: byId.get(to!)?.task.name ?? '',
-      }),
-    );
-    this.host.requestUpdate();
   }
 
   /** The editing keys on the focused task. */
@@ -201,7 +154,10 @@ export class EditController implements ReactiveController {
     const fmt = new GanttFormat(host.languageTag);
     if (event.key === 'l' || event.key === 'L') {
       host.linkFrom = node;
-      return host.announce(fmt.text('LinkStart', { name: node.task.name }));
+      return handleAnnounce(
+        host,
+        fmt.text('LinkStart', { name: node.task.name }),
+      );
     }
     if (node.task.readonly || node.type === 'summary' || !node.dated) return;
     const { key, altKey, shiftKey } = event;
@@ -229,7 +185,7 @@ export class EditController implements ReactiveController {
     const fmt = new GanttFormat(host.languageTag);
     if (key === 'Escape') {
       host.linkFrom = undefined;
-      return host.announce(fmt.text('LinkCancelled'));
+      return handleAnnounce(host, fmt.text('LinkCancelled'));
     }
     if (key === 'Delete') {
       const found = host.dependencies.find(

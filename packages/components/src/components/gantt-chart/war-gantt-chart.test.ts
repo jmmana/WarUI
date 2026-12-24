@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { es } from '@warlockcode/warui-core/i18n/messages/gantt-chart';
+import { es as parts } from '@warlockcode/warui-core/i18n/messages/gantt-chart-parts';
 import { registerMessages } from '../../base/messages.js';
 import './full.js';
 import type { WarGanttTask, WarGanttTaskChangeDetail } from './gantt-types.js';
@@ -228,6 +229,7 @@ describe('war-gantt-chart', () => {
 
   it('shows baselines, custom columns and Spanish texts', async () => {
     registerMessages('ganttChart', 'es', es);
+    registerMessages('gantt-chart-parts', 'es', parts);
     const element = await mount({
       tasks: [
         {

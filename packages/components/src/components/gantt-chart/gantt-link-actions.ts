@@ -1,0 +1,145 @@
+/** Choosing a link and removing it: pointer, keys, menu and methods. */
+import type { ReactiveController } from 'lit';
+import { applyUnlink } from './gantt-commit.js';
+import { GanttFormat } from './gantt-format.js';
+import { handleAnnounce } from './gantt-announce.js';
+import { closeLinkMenu, openLinkMenu } from './gantt-link-menu.js';
+import { formatLink, getLinkId } from './gantt-link-id.js';
+import { setPartMessages } from './gantt-part-messages.js';
+import { getData } from './gantt-state.js';
+import type { WarGanttDependency } from './gantt-types.js';
+import type { WarGanttChart } from './war-gantt-chart.js';
+
+setPartMessages();
+
+const getLinkById = (
+  host: WarGanttChart,
+  id: string,
+): WarGanttDependency | undefined =>
+  host.dependencies.find((link) => getLinkId(host, link) === id);
+
+/** Selects the link with an id, or none, and tells the application. */
+export function setSelectedLink(host: WarGanttChart, id: string): boolean {
+  const old = host.selectedLinkId;
+  const link = host.linkSelection ? getLinkById(host, id) : undefined;
+  if (id && !link) return false;
+  if (old === id) return true;
+  host.selectedLinkId = id;
+  const before = old ? getLinkById(host, old) : undefined;
+  if (before) host.onLinkDeselect?.(formatLink(before));
+  if (!link) return true;
+  host.onLinkSelect?.(formatLink(link));
+  const { byId } = getData(host).model;
+  handleAnnounce(
+    host,
+    new GanttFormat(host.languageTag).text('SelectedLink', {
+      from: byId.get(String(link.from))?.task.name ?? '',
+      to: byId.get(String(link.to))?.task.name ?? '',
+    }),
+  );
+  return true;
+}
+
+/** Removes a link; false for an unknown id, a read-only chart or a refusal. */
+export function applyLinkRemoval(host: WarGanttChart, id: string): boolean {
+  const link = getLinkById(host, id);
+  if (!link || host.readonly || !applyUnlink(host, link)) return false;
+  if (host.selectedLinkId === id) setSelectedLink(host, '');
+  return true;
+}
+
+/** A removal the user asked for, confirmed first when `confirmLinkDelete`. */
+async function handleRemoval(host: WarGanttChart, id: string): Promise<void> {
+  const link = getLinkById(host, id);
+  if (!link || host.readonly) return;
+  const ask = host.confirmLinkDelete;
+  const view = host.ownerDocument.defaultView!;
+  const isAgreed =
+    typeof ask === 'function'
+      ? await ask(formatLink(link))
+      : !ask ||
+        view.confirm(new GanttFormat(host.languageTag).text('DeleteLink'));
+  if (isAgreed) applyLinkRemoval(host, id);
+}
+
+const getOrigin = (event: Event) => event.composedPath()[0] as HTMLElement;
+
+/** Delete and Backspace remove the selected link; Escape lets it go. */
+function handleKey(host: WarGanttChart, event: KeyboardEvent): void {
+  const id = host.selectedLinkId;
+  if (!id || !getOrigin(event).classList.contains('root')) return;
+  if (event.key === 'Escape') return void setSelectedLink(host, '');
+  if (event.key !== 'Delete' && event.key !== 'Backspace') return;
+  event.preventDefault();
+  void handleRemoval(host, id);
+}
+
+/** A press chooses the link under it; anywhere else lets go of the choice. */
+function handlePress(host: WarGanttChart, event: PointerEvent): void {
+  const target = getOrigin(event);
+  if (target.closest?.('.link-menu')) return;
+  closeLinkMenu(host);
+  const id = target.dataset?.['link'];
+  if (id === undefined) return void setSelectedLink(host, '');
+  // Keeps the press from moving the focus into the drawing.
+  event.preventDefault();
+  if (event.button !== 0 || !setSelectedLink(host, id)) return;
+  // The lines are decoration to assistive technology: the chart has the focus.
+  host.renderRoot
+    .querySelector<HTMLElement>('.root')!
+    .focus({ preventScroll: true });
+}
+
+/** The menu of a link, when `linkContextMenu`. */
+function handleMenu(host: WarGanttChart, event: MouseEvent): void {
+  const id = getOrigin(event).dataset?.['link'];
+  if (id === undefined || !host.linkContextMenu || host.readonly) return;
+  event.preventDefault();
+  setSelectedLink(host, id);
+  openLinkMenu(host, event, () => void handleRemoval(host, id));
+}
+
+/** Lets go of a selected link that the application took out of the data. */
+function syncSelection(
+  host: WarGanttChart,
+  seen: { link?: WarGanttDependency | undefined },
+): void {
+  const id = host.selectedLinkId;
+  const link = id ? getLinkById(host, id) : undefined;
+  if (!id || link) {
+    seen.link = link;
+    return;
+  }
+  // An id set before its link arrives is kept for it.
+  const old = seen.link;
+  if (!old || getLinkId(host, old) !== id) return;
+  seen.link = undefined;
+  host.selectedLinkId = '';
+  host.onLinkDeselect?.(formatLink(old));
+}
+
+/** Listens on the chart while there are links. */
+export function createController(host: WarGanttChart): ReactiveController {
+  const root = host.renderRoot as ShadowRoot;
+  const listeners: [string, (event: never) => void][] = [
+    ['keydown', (event: KeyboardEvent) => handleKey(host, event)],
+    ['pointerdown', (event: PointerEvent) => handlePress(host, event)],
+    ['contextmenu', (event: MouseEvent) => handleMenu(host, event)],
+    [
+      'focusout',
+      (event: FocusEvent) => {
+        const next = event.relatedTarget as Node | null;
+        const isLeft = !next || !root.contains(next);
+        if (getOrigin(event).classList.contains('root') && isLeft)
+          setSelectedLink(host, '');
+      },
+    ],
+  ];
+  for (const [name, handle] of listeners)
+    root.addEventListener(name, handle as EventListener);
+  const seen: { link?: WarGanttDependency | undefined } = {};
+  return {
+    hostUpdate: () => syncSelection(host, seen),
+    hostDisconnected: () => closeLinkMenu(host),
+  };
+}

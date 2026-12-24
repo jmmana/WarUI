@@ -27,6 +27,7 @@ export function loadNeeded(host: WarGanttChart): Promise<unknown>[] {
     [getViewName(host) === 'text', 'text'],
     [hasTableMode(host), 'tableView'],
     [!host.hideToolbar, 'toolbar'],
+    [true, 'speech'],
     [host.shownView === 'split', 'pane'],
   ];
   return needed.flatMap(([isNeeded, name]) =>

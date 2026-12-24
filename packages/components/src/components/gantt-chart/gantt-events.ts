@@ -43,21 +43,20 @@ export function handleGridDoubleClick(host: WarGanttChart, event: Event): void {
   );
 }
 
-/** A press on a bar, one of its handles or a link goes to the editor. */
+/** A press on a bar or one of its handles goes to the editor. */
 export function handleGridPress(
   host: WarGanttChart,
   event: PointerEvent,
 ): void {
   const target = getOrigin(event);
   if (host.readonly || event.button !== 0) return;
-  if (!target.closest?.('[data-drag], [data-link]')) return;
+  if (!target.closest?.('[data-drag]')) return;
   // Code that arrives after the button is up must not start a drag.
   let isDown = true;
   const release = () => (isDown = false);
   host.ownerDocument.addEventListener('pointerup', release, { once: true });
   host.useFeature<typeof Edit>('edit', (edit) => {
-    if (isDown || target.dataset['link'])
-      edit.getController(host)?.handlePointer(event, target);
+    if (isDown) edit.getController(host)?.handlePointer(event, target);
   });
 }
 

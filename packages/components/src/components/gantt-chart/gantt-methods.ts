@@ -1,6 +1,7 @@
 /** The public methods of the chart: outline, zoom, scroll and scheduling. */
 import type * as Schedule from './features/schedule.js';
 import type * as Zoom from './features/zoom.js';
+import type * as Links from './features/links.js';
 import type * as TableView from './features/table-view.js';
 import type { WarGanttViewMode } from './gantt-view-types.js';
 import { GanttBase } from './gantt-base.js';
@@ -25,11 +26,25 @@ export class GanttMethods extends GanttBase {
   /** Dependencies that are not drawn: unknown tasks, repeats and circles. */
   get rejectedDependencies() {
     return this.dependencies.filter((dependency) =>
-      this.feature<typeof import('./features/links.js')>('links')?.isRejected(
-        this.self,
-        dependency,
-      ),
+      this.feature<typeof Links>('links')?.isRejected(this.self, dependency),
     );
+  }
+
+  /** Selects a link and scrolls to it; `''` clears. False for an unknown id. */
+  selectLink(id: string): boolean {
+    const links = this.feature<typeof Links>('links');
+    if (!links?.setSelectedLink(this.self, id)) return false;
+    const link = this.dependencies.find(
+      (item) => links.getLinkId(this.self, item) === id,
+    );
+    if (link) this.scrollToTask(String(link.to));
+    return true;
+  }
+
+  /** Removes a link by id, once the chart is ready. False when it stays. */
+  removeLink(id: string): boolean {
+    const links = this.feature<typeof Links>('links');
+    return links?.applyLinkRemoval(this.self, id) ?? false;
   }
 
   /** Opens a summary task. */

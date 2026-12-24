@@ -4,6 +4,7 @@ import { seriesColor } from '../chart-kit/chart-element-constants.js';
 import { getDates } from './gantt-cells.js';
 import { getCriticalClasses } from './gantt-critical.js';
 import { computePlace, type GanttView } from './gantt-view.js';
+import type { WarGanttChart } from './war-gantt-chart.js';
 
 const categories = new WeakMap<object, Map<string, number>>();
 
@@ -26,7 +27,7 @@ export function getCategoryColor(host: object, category: string): string {
 }
 
 /** Drag handles of an editable bar. */
-function renderHandles(node: GanttNode): TemplateResult {
+function renderHandles(host: WarGanttChart, node: GanttNode): TemplateResult {
   const edges =
     node.type === 'task'
       ? html`<i class="grip start" data-drag="resize-start"></i
@@ -37,8 +38,10 @@ function renderHandles(node: GanttNode): TemplateResult {
             style="inset-inline-start:${node.progress}%"
           ></i>`
       : nothing;
-  return html`${edges}<i class="dot start" data-drag="link-start"></i
-    ><i class="dot end" data-drag="link-end"></i>`;
+  if (!host.linkDrawing) return html`${edges}`;
+  const shown = host.showConnectorHandles === 'always' ? 'always' : '';
+  return html`${edges}<i class="dot start ${shown}" data-drag="link-start"></i
+    ><i class="dot end ${shown}" data-drag="link-end"></i>`;
 }
 
 /** What the pointer may do with a bar. */
@@ -93,7 +96,7 @@ function renderShape(
     }
     ${isCritical ? html`<i class="mark" aria-hidden="true"></i>` : nothing}
     ${host.cues?.renderMarks(host, shown) ?? nothing}
-    ${isEditable ? renderHandles(shown) : nothing}
+    ${isEditable ? renderHandles(host, shown) : nothing}
   </div>`;
 }
 

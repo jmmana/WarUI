@@ -15,6 +15,7 @@ import type {
   WarGanttLayoutModeDetail,
   WarGanttLayoutOptions,
   WarGanttLegendOptions,
+  WarGanttLink,
   WarGanttLinkType,
   WarGanttMotionDetail,
   WarGanttOutlineDetail,
@@ -54,6 +55,22 @@ type NativeElement = HTMLElement & {
   baselinePosition?: WarGanttBaselinePosition;
   baselineStyle?: WarGanttBaselineStyle;
   linkTypes?: readonly WarGanttLinkType[];
+  showLinks?: boolean;
+  linkIdField?: string;
+  showLagLabels?: boolean;
+  formatLag?: ((lag: number, link: WarGanttDependency) => string) | undefined;
+  linkDrawing?: boolean;
+  showConnectorHandles?: 'hover' | 'always';
+  linkSelection?: boolean;
+  selectedLinkId?: string;
+  linkContextMenu?: boolean;
+  confirmLinkDelete?:
+    boolean | ((link: WarGanttLink) => boolean | Promise<boolean>);
+  onLinkCreate?: ((link: WarGanttLink) => void) | undefined;
+  onLinkSelect?: ((link: WarGanttLink) => void) | undefined;
+  onLinkDeselect?: ((link: WarGanttLink) => void) | undefined;
+  onBeforeLinkRemove?: ((link: WarGanttLink) => boolean | void) | undefined;
+  onLinkRemove?: ((link: WarGanttLink) => void) | undefined;
   scheduling?: WarGanttSchedulingOptions | undefined;
   editing?: WarGanttEditingOptions | undefined;
   virtualization?: WarGanttVirtualizationOptions | undefined;
@@ -71,6 +88,7 @@ type NativeElement = HTMLElement & {
   onZoomChange?: ((detail: WarGanttZoomDetail) => void) | undefined;
   onScheduleComplete?: ((detail: WarGanttScheduleDetail) => void) | undefined;
   onVisibleRangeChange?: ((range: WarGanttVisibleRange) => void) | undefined;
+  links?: readonly WarGanttLink[];
   zoomLevel?: WarGanttZoomLevel;
   tasks?: readonly WarGanttTask[];
   dependencies?: readonly WarGanttDependency[];
@@ -121,6 +139,51 @@ export const WarGanttChart = defineComponent({
     baselineStyle: { type: null as unknown as PropType<WarGanttBaselineStyle> },
     linkTypes: {
       type: null as unknown as PropType<readonly WarGanttLinkType[]>,
+    },
+    showLinks: { type: Boolean, default: undefined },
+    linkIdField: String,
+    showLagLabels: { type: Boolean, default: undefined },
+    formatLag: {
+      type: null as unknown as PropType<
+        ((lag: number, link: WarGanttDependency) => string) | undefined
+      >,
+    },
+    linkDrawing: { type: Boolean, default: undefined },
+    showConnectorHandles: {
+      type: null as unknown as PropType<'hover' | 'always'>,
+    },
+    linkSelection: { type: Boolean, default: undefined },
+    selectedLinkId: String,
+    linkContextMenu: { type: Boolean, default: undefined },
+    confirmLinkDelete: {
+      type: null as unknown as PropType<
+        boolean | ((link: WarGanttLink) => boolean | Promise<boolean>)
+      >,
+    },
+    onLinkCreate: {
+      type: null as unknown as PropType<
+        ((link: WarGanttLink) => void) | undefined
+      >,
+    },
+    onLinkSelect: {
+      type: null as unknown as PropType<
+        ((link: WarGanttLink) => void) | undefined
+      >,
+    },
+    onLinkDeselect: {
+      type: null as unknown as PropType<
+        ((link: WarGanttLink) => void) | undefined
+      >,
+    },
+    onBeforeLinkRemove: {
+      type: null as unknown as PropType<
+        ((link: WarGanttLink) => boolean | void) | undefined
+      >,
+    },
+    onLinkRemove: {
+      type: null as unknown as PropType<
+        ((link: WarGanttLink) => void) | undefined
+      >,
     },
     scheduling: {
       type: null as unknown as PropType<WarGanttSchedulingOptions | undefined>,
@@ -182,6 +245,7 @@ export const WarGanttChart = defineComponent({
         ((range: WarGanttVisibleRange) => void) | undefined
       >,
     },
+    links: { type: null as unknown as PropType<readonly WarGanttLink[]> },
     zoomLevel: { type: null as unknown as PropType<WarGanttZoomLevel> },
     tasks: { type: null as unknown as PropType<readonly WarGanttTask[]> },
     dependencies: {
@@ -268,6 +332,21 @@ export const WarGanttChart = defineComponent({
         syncProp(node, 'baselinePosition', props.baselinePosition);
         syncProp(node, 'baselineStyle', props.baselineStyle);
         syncProp(node, 'linkTypes', props.linkTypes);
+        syncProp(node, 'showLinks', props.showLinks);
+        syncProp(node, 'linkIdField', props.linkIdField);
+        syncProp(node, 'showLagLabels', props.showLagLabels);
+        syncProp(node, 'formatLag', props.formatLag);
+        syncProp(node, 'linkDrawing', props.linkDrawing);
+        syncProp(node, 'showConnectorHandles', props.showConnectorHandles);
+        syncProp(node, 'linkSelection', props.linkSelection);
+        syncProp(node, 'selectedLinkId', props.selectedLinkId);
+        syncProp(node, 'linkContextMenu', props.linkContextMenu);
+        syncProp(node, 'confirmLinkDelete', props.confirmLinkDelete);
+        syncProp(node, 'onLinkCreate', props.onLinkCreate);
+        syncProp(node, 'onLinkSelect', props.onLinkSelect);
+        syncProp(node, 'onLinkDeselect', props.onLinkDeselect);
+        syncProp(node, 'onBeforeLinkRemove', props.onBeforeLinkRemove);
+        syncProp(node, 'onLinkRemove', props.onLinkRemove);
         syncProp(node, 'scheduling', props.scheduling);
         syncProp(node, 'editing', props.editing);
         syncProp(node, 'virtualization', props.virtualization);
@@ -288,6 +367,7 @@ export const WarGanttChart = defineComponent({
         syncProp(node, 'onZoomChange', props.onZoomChange);
         syncProp(node, 'onScheduleComplete', props.onScheduleComplete);
         syncProp(node, 'onVisibleRangeChange', props.onVisibleRangeChange);
+        syncProp(node, 'links', props.links);
         syncProp(node, 'zoomLevel', props.zoomLevel);
         syncProp(node, 'tasks', props.tasks);
         syncProp(node, 'dependencies', props.dependencies);

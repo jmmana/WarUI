@@ -5,6 +5,10 @@ import {
 import { GanttFormat } from './gantt-format.js';
 import type { WarGanttDependency, WarGanttTask } from './gantt-types.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
+import { handleAnnounce } from './gantt-announce.js';
+import { setPartMessages } from './gantt-part-messages.js';
+
+setPartMessages();
 
 interface Snapshot {
   tasks: readonly WarGanttTask[];
@@ -101,7 +105,10 @@ export class GanttHistory {
     }
     this.#setData(target);
     const fmt = new GanttFormat(this.host.languageTag);
-    this.host.announce(fmt.text(action === 'undo' ? 'Undone' : 'Redone'));
+    handleAnnounce(
+      this.host,
+      fmt.text(action === 'undo' ? 'Undone' : 'Redone'),
+    );
     return true;
   }
 }

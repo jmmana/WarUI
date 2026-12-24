@@ -8,6 +8,8 @@ import {
 import type { GanttLink } from '@warlockcode/warui-core/gantt/graph';
 import type { GanttNode } from '@warlockcode/warui-core/gantt/tree';
 import { getGraph } from '../gantt-graph.js';
+import { renderLagLabel } from '../gantt-link-label.js';
+import { getLinkId } from '../gantt-link-id.js';
 import { getRows } from '../gantt-state.js';
 import type { WarGanttDependency } from '../gantt-types.js';
 import { computePlace, type GanttView } from '../gantt-view.js';
@@ -61,12 +63,58 @@ export const styles = css`
       stroke: Highlight;
     }
   }
+  .lag {
+    stroke: var(--war-color-surface);
+    stroke-width: 3;
+    paint-order: stroke;
+    fill: var(--war-color-on-surface);
+    font-size: 0.6875rem;
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+  /* The drawing is mirrored from right to left; its words are not. */
+  .rtl .lag {
+    transform-box: fill-box;
+    transform-origin: center;
+    scale: -1 1;
+  }
+  .link-menu {
+    position: absolute;
+    z-index: 6;
+    padding: 4px;
+    border: 1px solid var(--war-color-border);
+    border-radius: var(--war-radius-sm, 4px);
+    background: var(--war-color-surface);
+  }
+  .link-menu button {
+    min-block-size: 32px;
+    padding-inline: 10px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .link-band {
+    position: absolute;
+    z-index: 6;
+    transform-origin: 0 0;
+    border-block-start: 2px dashed var(--war-color-primary);
+    pointer-events: none;
+  }
   .selected {
     stroke: var(--war-color-primary);
     stroke-width: 3;
     opacity: 1;
   }
 `;
+
+export {
+  applyLinkRemoval,
+  createController,
+  setSelectedLink,
+} from '../gantt-link-actions.js';
+export { getLinkId };
 
 /** Accepted links that end at a task. */
 export function getIncoming(
@@ -119,6 +167,7 @@ function computeRoute(
   );
   const tip = link.type[1] === 'S' ? -6 : 6;
   return {
+    points,
     path: getDiagramPolylinePath(points, 4),
     head: `${b.x},${b.y} ${b.x + tip},${b.y - 4} ${b.x + tip},${b.y + 4}`,
   };
@@ -152,22 +201,21 @@ function getShownLinks(
 /** One dependency, drawn and clickable. */
 function renderLink(view: GanttView, { link, from, to }: ShownLink) {
   const { host } = view;
-  const { path, head } = computeRoute(view, link, from, to);
+  const { path, head, points } = computeRoute(view, link, from, to);
   const critical = host.critical?.critical;
   const isCritical = critical?.has(link.from.id) && critical.has(link.to.id);
-  const isSelected = host.getEditor()?.isSelected(link.dependency);
+  const id = getLinkId(host, link.dependency);
+  const isSelected = host.linkSelection && host.selectedLinkId === id;
   const name = `link ${isCritical ? 'critical' : ''} ${isSelected ? 'selected' : ''}`;
   return svg`<g>${
-    host.readonly
-      ? nothing
-      : svg`<path class="hit" d=${path} data-link=${getLinkKey(link)}></path>`
-  }<path class=${name} part=${name} d=${path} pathLength="1"></path>
-    <polygon class="arrow" points=${head}></polygon></g>`;
+    host.linkSelection
+      ? svg`<path class="hit" d=${path} data-link=${id}></path>`
+      : nothing
+  }<path class=${name} part=${name} d=${path} pathLength="1"
+      data-id=${id}></path>
+    <polygon class="arrow" points=${head}></polygon
+    >${renderLagLabel(view, link.dependency, points)}</g>`;
 }
-
-/** What identifies a link among the others. */
-const getLinkKey = (link: GanttLink): string =>
-  `${link.from.id}\u0000${link.to.id}`;
 
 /** The lines of the links that cross the rows in view. */
 export function render(
@@ -176,6 +224,7 @@ export function render(
   first: number,
   last: number,
 ) {
+  if (!host.showLinks) return nothing;
   // Only the band of the rows in view: a plan of thousands of rows would
   // otherwise make one enormous drawing.
   const top = first * host.rowHeight;
@@ -190,7 +239,7 @@ export function render(
   >
     ${repeat(
       getShownLinks(view, first, last),
-      (item) => getLinkKey(item.link),
+      (item) => getLinkId(view.host, item.link.dependency),
       (item) => renderLink(view, item),
     )}
   </svg>`;

@@ -25,6 +25,7 @@ import type {
   WarGanttLayoutModeDetail,
   WarGanttLayoutOptions,
   WarGanttLegendOptions,
+  WarGanttLink,
   WarGanttLinkType,
   WarGanttMotionDetail,
   WarGanttOutlineDetail,
@@ -56,6 +57,22 @@ type NativeElement = HTMLElement & {
   baselinePosition?: WarGanttBaselinePosition;
   baselineStyle?: WarGanttBaselineStyle;
   linkTypes?: readonly WarGanttLinkType[];
+  showLinks?: boolean;
+  linkIdField?: string;
+  showLagLabels?: boolean;
+  formatLag?: ((lag: number, link: WarGanttDependency) => string) | undefined;
+  linkDrawing?: boolean;
+  showConnectorHandles?: 'hover' | 'always';
+  linkSelection?: boolean;
+  selectedLinkId?: string;
+  linkContextMenu?: boolean;
+  confirmLinkDelete?:
+    boolean | ((link: WarGanttLink) => boolean | Promise<boolean>);
+  onLinkCreate?: ((link: WarGanttLink) => void) | undefined;
+  onLinkSelect?: ((link: WarGanttLink) => void) | undefined;
+  onLinkDeselect?: ((link: WarGanttLink) => void) | undefined;
+  onBeforeLinkRemove?: ((link: WarGanttLink) => boolean | void) | undefined;
+  onLinkRemove?: ((link: WarGanttLink) => void) | undefined;
   scheduling?: WarGanttSchedulingOptions | undefined;
   editing?: WarGanttEditingOptions | undefined;
   virtualization?: WarGanttVirtualizationOptions | undefined;
@@ -73,6 +90,7 @@ type NativeElement = HTMLElement & {
   onZoomChange?: ((detail: WarGanttZoomDetail) => void) | undefined;
   onScheduleComplete?: ((detail: WarGanttScheduleDetail) => void) | undefined;
   onVisibleRangeChange?: ((range: WarGanttVisibleRange) => void) | undefined;
+  links?: readonly WarGanttLink[];
   zoomLevel?: WarGanttZoomLevel;
   tasks?: readonly WarGanttTask[];
   dependencies?: readonly WarGanttDependency[];
@@ -144,6 +162,27 @@ export class WarGanttChart {
   readonly baselinePosition = input<WarGanttBaselinePosition>();
   readonly baselineStyle = input<WarGanttBaselineStyle>();
   readonly linkTypes = input<readonly WarGanttLinkType[]>();
+  readonly showLinks = input<boolean>();
+  readonly linkIdField = input<string>();
+  readonly showLagLabels = input<boolean>();
+  readonly formatLag = input<
+    ((lag: number, link: WarGanttDependency) => string) | undefined
+  >();
+  readonly linkDrawing = input<boolean>();
+  readonly showConnectorHandles = input<'hover' | 'always'>();
+  readonly linkSelection = input<boolean>();
+  readonly selectedLinkId = input<string>();
+  readonly linkContextMenu = input<boolean>();
+  readonly confirmLinkDelete = input<
+    boolean | ((link: WarGanttLink) => boolean | Promise<boolean>)
+  >();
+  readonly onLinkCreate = input<((link: WarGanttLink) => void) | undefined>();
+  readonly onLinkSelect = input<((link: WarGanttLink) => void) | undefined>();
+  readonly onLinkDeselect = input<((link: WarGanttLink) => void) | undefined>();
+  readonly onBeforeLinkRemove = input<
+    ((link: WarGanttLink) => boolean | void) | undefined
+  >();
+  readonly onLinkRemove = input<((link: WarGanttLink) => void) | undefined>();
   readonly scheduling = input<WarGanttSchedulingOptions | undefined>();
   readonly editing = input<WarGanttEditingOptions | undefined>();
   readonly virtualization = input<WarGanttVirtualizationOptions | undefined>();
@@ -172,6 +211,7 @@ export class WarGanttChart {
   readonly onVisibleRangeChange = input<
     ((range: WarGanttVisibleRange) => void) | undefined
   >();
+  readonly links = input<readonly WarGanttLink[]>();
   readonly zoomLevel = input<WarGanttZoomLevel>();
   readonly tasks = input<readonly WarGanttTask[]>();
   readonly dependencies = input<readonly WarGanttDependency[]>();
@@ -237,6 +277,21 @@ export class WarGanttChart {
       syncProp(control, 'baselinePosition', this.baselinePosition());
       syncProp(control, 'baselineStyle', this.baselineStyle());
       syncProp(control, 'linkTypes', this.linkTypes());
+      syncProp(control, 'showLinks', this.showLinks());
+      syncProp(control, 'linkIdField', this.linkIdField());
+      syncProp(control, 'showLagLabels', this.showLagLabels());
+      syncProp(control, 'formatLag', this.formatLag());
+      syncProp(control, 'linkDrawing', this.linkDrawing());
+      syncProp(control, 'showConnectorHandles', this.showConnectorHandles());
+      syncProp(control, 'linkSelection', this.linkSelection());
+      syncProp(control, 'selectedLinkId', this.selectedLinkId());
+      syncProp(control, 'linkContextMenu', this.linkContextMenu());
+      syncProp(control, 'confirmLinkDelete', this.confirmLinkDelete());
+      syncProp(control, 'onLinkCreate', this.onLinkCreate());
+      syncProp(control, 'onLinkSelect', this.onLinkSelect());
+      syncProp(control, 'onLinkDeselect', this.onLinkDeselect());
+      syncProp(control, 'onBeforeLinkRemove', this.onBeforeLinkRemove());
+      syncProp(control, 'onLinkRemove', this.onLinkRemove());
       syncProp(control, 'scheduling', this.scheduling());
       syncProp(control, 'editing', this.editing());
       syncProp(control, 'virtualization', this.virtualization());
@@ -257,6 +312,7 @@ export class WarGanttChart {
       syncProp(control, 'onZoomChange', this.onZoomChange());
       syncProp(control, 'onScheduleComplete', this.onScheduleComplete());
       syncProp(control, 'onVisibleRangeChange', this.onVisibleRangeChange());
+      syncProp(control, 'links', this.links());
       syncProp(control, 'zoomLevel', this.zoomLevel());
       syncProp(control, 'tasks', this.tasks());
       syncProp(control, 'dependencies', this.dependencies());

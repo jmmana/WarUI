@@ -18,6 +18,7 @@ import type {
   WarGanttLayoutModeDetail,
   WarGanttLayoutOptions,
   WarGanttLegendOptions,
+  WarGanttLink,
   WarGanttLinkType,
   WarGanttMotionDetail,
   WarGanttOutlineDetail,
@@ -58,6 +59,22 @@ type NativeElement = HTMLElement & {
   baselinePosition?: WarGanttBaselinePosition;
   baselineStyle?: WarGanttBaselineStyle;
   linkTypes?: readonly WarGanttLinkType[];
+  showLinks?: boolean;
+  linkIdField?: string;
+  showLagLabels?: boolean;
+  formatLag?: ((lag: number, link: WarGanttDependency) => string) | undefined;
+  linkDrawing?: boolean;
+  showConnectorHandles?: 'hover' | 'always';
+  linkSelection?: boolean;
+  selectedLinkId?: string;
+  linkContextMenu?: boolean;
+  confirmLinkDelete?:
+    boolean | ((link: WarGanttLink) => boolean | Promise<boolean>);
+  onLinkCreate?: ((link: WarGanttLink) => void) | undefined;
+  onLinkSelect?: ((link: WarGanttLink) => void) | undefined;
+  onLinkDeselect?: ((link: WarGanttLink) => void) | undefined;
+  onBeforeLinkRemove?: ((link: WarGanttLink) => boolean | void) | undefined;
+  onLinkRemove?: ((link: WarGanttLink) => void) | undefined;
   scheduling?: WarGanttSchedulingOptions | undefined;
   editing?: WarGanttEditingOptions | undefined;
   virtualization?: WarGanttVirtualizationOptions | undefined;
@@ -75,6 +92,7 @@ type NativeElement = HTMLElement & {
   onZoomChange?: ((detail: WarGanttZoomDetail) => void) | undefined;
   onScheduleComplete?: ((detail: WarGanttScheduleDetail) => void) | undefined;
   onVisibleRangeChange?: ((range: WarGanttVisibleRange) => void) | undefined;
+  links?: readonly WarGanttLink[];
   zoomLevel?: WarGanttZoomLevel;
   tasks?: readonly WarGanttTask[];
   dependencies?: readonly WarGanttDependency[];
@@ -118,6 +136,21 @@ export interface WarGanttChartProps extends Omit<
   | 'baselinePosition'
   | 'baselineStyle'
   | 'linkTypes'
+  | 'showLinks'
+  | 'linkIdField'
+  | 'showLagLabels'
+  | 'formatLag'
+  | 'linkDrawing'
+  | 'showConnectorHandles'
+  | 'linkSelection'
+  | 'selectedLinkId'
+  | 'linkContextMenu'
+  | 'confirmLinkDelete'
+  | 'onLinkCreate'
+  | 'onLinkSelect'
+  | 'onLinkDeselect'
+  | 'onBeforeLinkRemove'
+  | 'onLinkRemove'
   | 'scheduling'
   | 'editing'
   | 'virtualization'
@@ -134,6 +167,7 @@ export interface WarGanttChartProps extends Omit<
   | 'onZoomChange'
   | 'onScheduleComplete'
   | 'onVisibleRangeChange'
+  | 'links'
   | 'zoomLevel'
   | 'tasks'
   | 'dependencies'
@@ -191,6 +225,22 @@ export interface WarGanttChartProps extends Omit<
   baselinePosition?: WarGanttBaselinePosition;
   baselineStyle?: WarGanttBaselineStyle;
   linkTypes?: readonly WarGanttLinkType[];
+  showLinks?: boolean;
+  linkIdField?: string;
+  showLagLabels?: boolean;
+  formatLag?: ((lag: number, link: WarGanttDependency) => string) | undefined;
+  linkDrawing?: boolean;
+  showConnectorHandles?: 'hover' | 'always';
+  linkSelection?: boolean;
+  selectedLinkId?: string;
+  linkContextMenu?: boolean;
+  confirmLinkDelete?:
+    boolean | ((link: WarGanttLink) => boolean | Promise<boolean>);
+  onLinkCreate?: ((link: WarGanttLink) => void) | undefined;
+  onLinkSelect?: ((link: WarGanttLink) => void) | undefined;
+  onLinkDeselect?: ((link: WarGanttLink) => void) | undefined;
+  onBeforeLinkRemove?: ((link: WarGanttLink) => boolean | void) | undefined;
+  onLinkRemove?: ((link: WarGanttLink) => void) | undefined;
   scheduling?: WarGanttSchedulingOptions | undefined;
   editing?: WarGanttEditingOptions | undefined;
   virtualization?: WarGanttVirtualizationOptions | undefined;
@@ -208,6 +258,7 @@ export interface WarGanttChartProps extends Omit<
   onZoomChange?: ((detail: WarGanttZoomDetail) => void) | undefined;
   onScheduleComplete?: ((detail: WarGanttScheduleDetail) => void) | undefined;
   onVisibleRangeChange?: ((range: WarGanttVisibleRange) => void) | undefined;
+  links?: readonly WarGanttLink[];
   zoomLevel?: WarGanttZoomLevel;
   tasks?: readonly WarGanttTask[];
   dependencies?: readonly WarGanttDependency[];
@@ -275,6 +326,21 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       baselinePosition,
       baselineStyle,
       linkTypes,
+      showLinks,
+      linkIdField,
+      showLagLabels,
+      formatLag,
+      linkDrawing,
+      showConnectorHandles,
+      linkSelection,
+      selectedLinkId,
+      linkContextMenu,
+      confirmLinkDelete,
+      onLinkCreate,
+      onLinkSelect,
+      onLinkDeselect,
+      onBeforeLinkRemove,
+      onLinkRemove,
       scheduling,
       editing,
       virtualization,
@@ -291,6 +357,7 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       onZoomChange,
       onScheduleComplete,
       onVisibleRangeChange,
+      links,
       zoomLevel,
       tasks,
       dependencies,
@@ -358,6 +425,21 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       syncProp(node, 'baselinePosition', baselinePosition);
       syncProp(node, 'baselineStyle', baselineStyle);
       syncProp(node, 'linkTypes', linkTypes);
+      syncProp(node, 'showLinks', showLinks);
+      syncProp(node, 'linkIdField', linkIdField);
+      syncProp(node, 'showLagLabels', showLagLabels);
+      syncProp(node, 'formatLag', formatLag);
+      syncProp(node, 'linkDrawing', linkDrawing);
+      syncProp(node, 'showConnectorHandles', showConnectorHandles);
+      syncProp(node, 'linkSelection', linkSelection);
+      syncProp(node, 'selectedLinkId', selectedLinkId);
+      syncProp(node, 'linkContextMenu', linkContextMenu);
+      syncProp(node, 'confirmLinkDelete', confirmLinkDelete);
+      syncProp(node, 'onLinkCreate', onLinkCreate);
+      syncProp(node, 'onLinkSelect', onLinkSelect);
+      syncProp(node, 'onLinkDeselect', onLinkDeselect);
+      syncProp(node, 'onBeforeLinkRemove', onBeforeLinkRemove);
+      syncProp(node, 'onLinkRemove', onLinkRemove);
       syncProp(node, 'scheduling', scheduling);
       syncProp(node, 'editing', editing);
       syncProp(node, 'virtualization', virtualization);
@@ -374,6 +456,7 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       syncProp(node, 'onZoomChange', onZoomChange);
       syncProp(node, 'onScheduleComplete', onScheduleComplete);
       syncProp(node, 'onVisibleRangeChange', onVisibleRangeChange);
+      syncProp(node, 'links', links);
       syncProp(node, 'zoomLevel', zoomLevel);
       syncProp(node, 'tasks', tasks);
       syncProp(node, 'dependencies', dependencies);

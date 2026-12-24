@@ -12,6 +12,10 @@ import {
   handleDividerKey,
   handleGripDrag,
 } from '../gantt-pane.js';
+import { handleAnnounce } from '../gantt-announce.js';
+import { setPartMessages } from '../gantt-part-messages.js';
+
+setPartMessages();
 
 export const styles = css`
   .grip-col {
@@ -81,7 +85,8 @@ export function applyColumnStep(
 ): void {
   const width = applyColumnWidth(host, column, (column.width ?? 120) + step);
   const fmt = new GanttFormat(host.languageTag);
-  host.announce(
+  handleAnnounce(
+    host,
     fmt.text('Resized', { name: getHeaderText(column, fmt), width }),
   );
   host.emitEvent('column-resize', { field: column.field, width });

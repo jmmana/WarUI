@@ -10,6 +10,7 @@ import { createTooltip } from '../gantt-tooltip.js';
 import { setViewMessages } from '../gantt-view-messages.js';
 import { computePanes, NARROW_WIDTH } from '../gantt-viewport.js';
 import type { WarGanttChart } from '../war-gantt-chart.js';
+import { handleAnnounce } from '../gantt-announce.js';
 
 export { layoutStyles as styles } from '../gantt-layout-styles.js';
 
@@ -54,7 +55,7 @@ function applyFocus(
 function emitMode(host: WarGanttChart, mode: WarGanttLayoutMode): void {
   const detail: WarGanttLayoutModeDetail = { mode };
   const fmt = new GanttFormat(host.languageTag);
-  host.announce(fmt.text(MESSAGES[mode]));
+  handleAnnounce(host, fmt.text(MESSAGES[mode]));
   host.onLayoutModeChange?.(detail);
   host.emitEvent('layout-mode-change', detail);
 }

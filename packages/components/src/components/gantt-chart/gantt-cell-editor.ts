@@ -5,6 +5,7 @@ import { applyValue, formatValue, type CellKind } from './gantt-cell-edit.js';
 import { GanttFormat } from './gantt-format.js';
 import type { WarGanttColumn } from './gantt-types.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
+import { handleAnnounce } from './gantt-announce.js';
 
 export interface CellTarget {
   cell: HTMLElement;
@@ -61,7 +62,7 @@ export function openInput(
     const error = event.key === 'Enter' ? save() : '';
     if (error) {
       input.setAttribute('aria-invalid', 'true');
-      host.announce(fmt.text(error));
+      handleAnnounce(host, fmt.text(error));
       return;
     }
     close();
@@ -70,7 +71,7 @@ export function openInput(
   input.addEventListener('blur', () => {
     if (isClosed) return;
     const error = save();
-    if (error) host.announce(fmt.text(error));
+    if (error) handleAnnounce(host, fmt.text(error));
     close();
   });
   if (text) text.hidden = true;

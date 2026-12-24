@@ -6,6 +6,7 @@ import { getData } from './gantt-state.js';
 import { getDates } from './gantt-cells.js';
 import { GanttFormat } from './gantt-format.js';
 import { getHistory } from './gantt-history.js';
+import { formatLink } from './gantt-link-id.js';
 import { isScheduling } from './gantt-lifecycle.js';
 import type {
   WarGanttChangeReason,
@@ -15,6 +16,10 @@ import type {
 } from './gantt-types.js';
 import type * as Schedule from './features/schedule.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
+import { handleAnnounce } from './gantt-announce.js';
+import { setPartMessages } from './gantt-part-messages.js';
+
+setPartMessages();
 
 /** `start` and last day of a span as `YYYY-MM-DD`; empty without dates. */
 export function formatSpan(id: string, span: GanttSpan): WarGanttDates {
@@ -112,7 +117,8 @@ function emitChangeNotice(
     end: fmt.date(end),
     progress: fmt.percent(node.progress),
   });
-  host.announce(
+  handleAnnounce(
+    host,
     pushed ? `${text}. ${fmt.text('Pushed', { count: pushed })}` : text,
   );
 }
@@ -125,7 +131,7 @@ export function applyLink(
 ): boolean {
   const fmt = new GanttFormat(host.languageTag);
   if (!isValid) {
-    host.announce(fmt.text('LinkRejected'));
+    handleAnnounce(host, fmt.text('LinkRejected'));
     return false;
   }
   const dependencies = [...host.dependencies, dependency];
@@ -133,6 +139,7 @@ export function applyLink(
   const history = getHistory(host);
   if (!history.applyEvent('dependency-add', detail, { dependencies }))
     return false;
+  host.onLinkCreate?.(formatLink(dependency));
   emitLinkNotice(host, dependency, 'LinkAdded');
   return true;
 }
@@ -168,8 +175,11 @@ export function applyUnlink(
   const dependencies = host.dependencies.filter((item) => item !== dependency);
   const detail = { dependency, dependencies };
   const history = getHistory(host);
+  const link = formatLink(dependency);
+  if (host.onBeforeLinkRemove?.(link) === false) return false;
   if (!history.applyEvent('dependency-remove', detail, { dependencies }))
     return false;
+  host.onLinkRemove?.(link);
   emitLinkNotice(host, dependency, 'LinkRemoved');
   return true;
 }
@@ -182,7 +192,8 @@ function emitLinkNotice(
 ): void {
   const { byId } = getData(host).model;
   const fmt = new GanttFormat(host.languageTag);
-  host.announce(
+  handleAnnounce(
+    host,
     fmt.text(key, {
       from: byId.get(String(dependency.from))?.task.name ?? '',
       to: byId.get(String(dependency.to))?.task.name ?? '',

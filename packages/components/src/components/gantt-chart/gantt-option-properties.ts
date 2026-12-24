@@ -22,7 +22,11 @@ import type {
   WarGanttZoomDetail,
   WarGanttZoomLevel,
 } from './gantt-option-types.js';
-import type { WarGanttLinkType } from './gantt-types.js';
+import type {
+  WarGanttDependency,
+  WarGanttLink,
+  WarGanttLinkType,
+} from './gantt-types.js';
 import type {
   WarGanttTableViewOptions,
   WarGanttViewModeDetail,
@@ -43,6 +47,22 @@ export class GanttOptionProperties extends GanttProperties {
     baselinePosition: { attribute: 'baseline-position' },
     baselineStyle: { attribute: 'baseline-style' },
     linkTypes: { attribute: false },
+    links: { attribute: false, noAccessor: true },
+    showLinks: { attribute: false },
+    linkIdField: { attribute: 'link-id-field' },
+    showLagLabels: { type: Boolean, attribute: 'show-lag-labels' },
+    formatLag: { attribute: false },
+    linkDrawing: { attribute: false },
+    showConnectorHandles: { attribute: 'show-connector-handles' },
+    linkSelection: { attribute: false },
+    selectedLinkId: { attribute: 'selected-link-id' },
+    linkContextMenu: { type: Boolean, attribute: 'link-context-menu' },
+    confirmLinkDelete: { attribute: false },
+    onLinkCreate: { attribute: false },
+    onLinkSelect: { attribute: false },
+    onLinkDeselect: { attribute: false },
+    onBeforeLinkRemove: { attribute: false },
+    onLinkRemove: { attribute: false },
     scheduling: { attribute: false },
     editing: { attribute: false },
     virtualization: { attribute: false },
@@ -78,6 +98,39 @@ export class GanttOptionProperties extends GanttProperties {
   declare baselineStyle: WarGanttBaselineStyle;
   /** Kinds of link the user can create. */
   declare linkTypes: readonly WarGanttLinkType[];
+  /** `false` hides the connectors; the dependencies stay. */
+  declare showLinks: boolean;
+  /**
+   * Field of a dependency that holds its id. Without one the id is `from-to`,
+   * with a `-` inside a task id written `%2D`.
+   */
+  declare linkIdField: string;
+  /** Writes `+3d` or `-2d` on the connectors with a lag or a lead. */
+  declare showLagLabels: boolean;
+  /** The text of a lag label instead of `+3d`. */
+  declare formatLag:
+    ((lag: number, link: WarGanttDependency) => string) | undefined;
+  /** `false` takes away the connectors that draw a link by dragging. */
+  declare linkDrawing: boolean;
+  /** `always` keeps the connectors of every bar in sight. */
+  declare showConnectorHandles: 'hover' | 'always';
+  /** `false` leaves the links out of reach of the pointer. */
+  declare linkSelection: boolean;
+  /** Id of the selected link; `selectLink()` also scrolls to it. */
+  declare selectedLinkId: string;
+  /** A menu with "Delete link" on a secondary click of a link. */
+  declare linkContextMenu: boolean;
+  /** Asks before the user removes a link: `true`, or your own question. */
+  declare confirmLinkDelete:
+    boolean | ((link: WarGanttLink) => boolean | Promise<boolean>);
+  /** A link was added. */
+  declare onLinkCreate: ((link: WarGanttLink) => void) | undefined;
+  declare onLinkSelect: ((link: WarGanttLink) => void) | undefined;
+  declare onLinkDeselect: ((link: WarGanttLink) => void) | undefined;
+  /** Return `false` to keep the link. */
+  declare onBeforeLinkRemove:
+    ((link: WarGanttLink) => boolean | void) | undefined;
+  declare onLinkRemove: ((link: WarGanttLink) => void) | undefined;
   declare scheduling: WarGanttSchedulingOptions | undefined;
   declare editing: WarGanttEditingOptions | undefined;
   declare virtualization: WarGanttVirtualizationOptions | undefined;
@@ -128,6 +181,21 @@ export class GanttOptionProperties extends GanttProperties {
     this.baselinePosition = 'below';
     this.baselineStyle = 'line';
     this.linkTypes = ['FS', 'SS', 'FF', 'SF'];
+    this.showLinks = true;
+    this.linkIdField = 'id';
+    this.showLagLabels = false;
+    this.formatLag = undefined;
+    this.linkDrawing = true;
+    this.showConnectorHandles = 'hover';
+    this.linkSelection = true;
+    this.selectedLinkId = '';
+    this.linkContextMenu = false;
+    this.confirmLinkDelete = false;
+    this.onLinkCreate = undefined;
+    this.onLinkSelect = undefined;
+    this.onLinkDeselect = undefined;
+    this.onBeforeLinkRemove = undefined;
+    this.onLinkRemove = undefined;
     this.scheduling = undefined;
     this.editing = undefined;
     this.virtualization = undefined;
@@ -144,6 +212,25 @@ export class GanttOptionProperties extends GanttProperties {
     this.onZoomChange = undefined;
     this.onScheduleComplete = undefined;
     this.onVisibleRangeChange = undefined;
+  }
+
+  /** The dependencies as links with `source` and `target`. */
+  get links(): readonly WarGanttLink[] {
+    return this.dependencies.map((link) => ({
+      ...link,
+      source: link.from,
+      target: link.to,
+    }));
+  }
+
+  set links(links: readonly WarGanttLink[] | undefined) {
+    // A wrapper that was given no `links` must not remove the dependencies.
+    if (!links) return;
+    this.dependencies = links.map(({ source, target, ...link }) => ({
+      ...link,
+      from: source,
+      to: target,
+    }));
   }
 
   #direction: WarGanttDirection = 'auto';

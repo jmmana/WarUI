@@ -20,6 +20,10 @@ import { getData, getRows, getToday } from './gantt-state.js';
 import { getViewName, setViewName } from './gantt-view-name.js';
 import { applyScrollRow, computePanes } from './gantt-viewport.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
+import { handleAnnounce } from './gantt-announce.js';
+import { setPartMessages } from './gantt-part-messages.js';
+
+setPartMessages();
 
 /** A task the user may change, when the chart can be edited at all. */
 function getEditable(host: WarGanttChart, id: string): GanttNode | undefined {
@@ -64,7 +68,7 @@ export function createTask(host: WarGanttChart, afterId?: string): void {
   const parentId = after?.parent?.id ?? null;
   const detail = { task, parentId, tasks };
   if (!getHistory(host).applyEvent('task-add', detail, { tasks })) return;
-  host.announce(fmt.text('Added', { name: task.name }));
+  handleAnnounce(host, fmt.text('Added', { name: task.name }));
   setSelectedTask(host, task.id);
   openRename(host, task.id);
 }
@@ -87,7 +91,7 @@ export function applyDelete(host: WarGanttChart, id: string): void {
   )
     return;
   const fmt = new GanttFormat(host.languageTag);
-  host.announce(fmt.text('Removed', { name: node.task.name }));
+  handleAnnounce(host, fmt.text('Removed', { name: node.task.name }));
   if (gone.has(host.selectedId)) host.selectedId = '';
   const { rows } = getRows(host);
   const next = rows[Math.min(at, rows.length - 1)];
@@ -115,7 +119,10 @@ export function applyRename(
     tasks,
   };
   if (!getHistory(host).applyEvent('task-change', detail, { tasks })) return;
-  host.announce(new GanttFormat(host.languageTag).text('Renamed', { name }));
+  handleAnnounce(
+    host,
+    new GanttFormat(host.languageTag).text('Renamed', { name }),
+  );
 }
 
 /** Indents (1) or outdents (-1) a task. */
@@ -136,7 +143,8 @@ export function applyLevel(
   if (!getHistory(host).applyEvent('task-move', detail, { tasks })) return;
   if (parentId !== null) host.expand(parentId);
   const fmt = new GanttFormat(host.languageTag);
-  host.announce(
+  handleAnnounce(
+    host,
     fmt.text('Moved', { name: node.task.name, level: moved.level }),
   );
   focusCell(host, id, host.activeCol);
