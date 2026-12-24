@@ -63,7 +63,6 @@ describe('message templates', () => {
     const spoken = vi.fn();
     form.addEventListener('war-form-field-validated', spoken);
     form.locale = 'es';
-    form.requestUpdate();
     await updateSettled();
     expect(getLines()[0]).toMatch(/1500,5.*o más/);
     expect(form.getFieldState('v').errors[0]!.message).toBe(getLines()[0]);

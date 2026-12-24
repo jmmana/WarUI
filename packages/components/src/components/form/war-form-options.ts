@@ -48,6 +48,8 @@ export abstract class WarFormOptions<
     persist: { attribute: false },
     notice: { state: true },
     defaultValues: { attribute: false },
+    // A new language writes the messages shown again.
+    locale: {},
   };
 
   /** The same as `initialValues`. */

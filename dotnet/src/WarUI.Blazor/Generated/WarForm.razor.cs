@@ -91,6 +91,7 @@ public partial class WarForm : IAsyncDisposable
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["columns"] = Columns,
+        ["locale"] = Locale,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

@@ -31,6 +31,7 @@ const ASSIGN: Readonly<Record<string, (form: WarForm) => void>> = {
   arrayDirtyMode: (form) => (form.arrayDirtyMode = 'index'),
   history: (form) => (form.history = undefined),
   persist: (form) => (form.persist = undefined),
+  locale: (form) => (form.locale = 'es'),
   // Options without a reactive property.
   submitBlockingSeverities: (form) =>
     (form.submitBlockingSeverities = ['error']),

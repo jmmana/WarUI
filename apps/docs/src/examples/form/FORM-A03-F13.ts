@@ -79,7 +79,6 @@ const example: Example = {
       actions: {
         'Switch language': (form) => {
           form.locale = form.locale === 'es' ? 'en' : 'es';
-          form.requestUpdate();
         },
       },
       panel: (form) => ({ locale: form.locale, errors: form.getErrors() }),
