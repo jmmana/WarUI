@@ -1,7 +1,7 @@
 import { registerDataViewFeatures } from './features.js';
 import { emitMessage } from './statesay.js';
 import { handleWorkbookExport, handleWorkbookExportAnswer } from './handle-workbook-export.js';
-import { type WarDataViewJsonOptions, type ExportTable, type Host, type WarDataViewExportOptions, type WarDataViewExportResult, buildTable, type WarDataViewExporter, exporters, toCsv, scopeItems, getExportRowCount, registerExporter } from './exportdata-csv.js';
+import { type WarDataViewJsonOptions, type ExportTable, type Host, type WarDataViewExportOptions, type WarDataViewExportResult, buildTable, type WarDataViewExporter, exporters, toCsv, getScopeItems, getExportRowCount, registerExporter } from './exportdata-csv.js';
 
 function grouped(
   records: Record<string, unknown>[],
@@ -155,7 +155,7 @@ async function handleExportAsync(
 /** Computes source for exportDataAsync. */
 async function computeSource(options: WarDataViewAsyncExportOptions, host: Host, chunk: number, controller: AbortController, outer: AbortSignal | undefined, cancelled: (done: number, total: number) => never) {
   const source = options.source ?? (host.stateOptions?.exportSource as WarDataViewExportSource | undefined);
-  const local = source ? [] : scopeItems(host, options.scope ?? 'view');
+  const local = source ? [] : getScopeItems(host, options.scope ?? 'view', options.ignoreSort);
   const total = source ? source.total : local.length;
   const rows: unknown[][] = [];
   const items: Record<string, unknown>[] = [];

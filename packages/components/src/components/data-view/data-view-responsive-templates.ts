@@ -49,7 +49,7 @@ export function isStacked(host: DataViewHost): boolean {
   );
 }
 /** The columns on screen: not hidden, and wide enough for the table. */
-function getShownColumns(host: DataViewHost): WarDataViewRowColumn[] {
+export function getShownColumns(host: DataViewHost): WarDataViewRowColumn[] {
   const all = host.rowColumns.filter((column) => !column.hidden);
   if (host.tableReflow === 'none' || !host.tableWidth) return all;
   const kept = all.filter(
@@ -58,7 +58,6 @@ function getShownColumns(host: DataViewHost): WarDataViewRowColumn[] {
   if (kept.length || !all.length) return kept;
   return [[...all].sort((a, b) => (a.priority ?? 99) - (b.priority ?? 99))[0]!];
 }
-export const shownColumns = getShownColumns;
 /** Handles onHostScroll callback for WarDataView. */
 export function onHostScroll(host: DataViewHost): void {
   const stuck = host.scrollTop > 0;

@@ -2,7 +2,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument */
 import { emitMessage } from './statesay.js';
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
-import { applyStateColumns } from './statelayout.js';
+import { handleStateColumns, syncStateColumns } from './statecolumns.js';
+import { applyColumnRules, applyStateColumns, type WarDataViewStateColumn } from './statelayout.js';
 import {
   handleStrictSlices,
   selectSlices,
@@ -53,6 +54,16 @@ function applyScroll(host: Host, value: any, select?: WarDataViewStateSelect): v
   });
 }
 
+/** Columns of a snapshot, which may come from a link or a store, held to the app's rules. */
+function applyOutsideColumns(host: Host, columns: unknown): void {
+  if (!Array.isArray(columns)) return;
+  syncStateColumns(host);
+  const saved = structuredClone(columns) as WarDataViewStateColumn[];
+  applyColumnRules(host, saved, host.stateOptions?.validation?.allowedColumns);
+  applyStateColumns(host, saved);
+  handleStateColumns(host);
+}
+
 function applySlice(
   host: Host,
   slice: WarDataViewStateSlice,
@@ -62,7 +73,7 @@ function applySlice(
   if (slice === 'layout') {
     if (value.layout) host.layout = value.layout;
     if (value.density) host.density = value.density;
-    applyStateColumns(host, value.columns);
+    applyOutsideColumns(host, value.columns);
   } else if (slice === 'sort') host.setSort(value, 'api');
   else if (slice === 'filters') {
     host.setSearch(String(value.search ?? ''), 'api');

@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument */
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import type { WarDataViewState, WarDataViewStateSlice } from './state.js';
+import { applyColumnRules } from './statelayout.js';
 
 export interface WarDataViewUrlSyncOptions {
   paramPrefix?: string;
@@ -26,7 +27,7 @@ const defaultEncode = (state: WarDataViewState): string =>
 const defaultDecode = (text: string): unknown => JSON.parse(text);
 
 /** Drops untrusted parts of a state; returns the cleaned state and the reasons. */
-export function validateState(
+export function handleValidateState(
   host: Host,
   input: unknown,
 ): { state?: WarDataViewState; reasons: string[] } {
@@ -34,7 +35,7 @@ export function validateState(
   const reasons: string[] = [];
   if (!input || typeof input !== 'object' || (input as any).v !== 1)
     return { reasons: ['unsupported or malformed state'] };
-  const state = computeStateForValidateState(input, rules, reasons);
+  const state = computeStateForValidateState(host, input, reasons);
   if (rules.validate) {
     const verdict = rules.validate(state);
     if (verdict !== true && verdict !== undefined)
@@ -48,9 +49,14 @@ export function validateState(
   return { state, reasons };
 }
 
+export const validateState = handleValidateState;
+
 /** Computes state for validate state for validateState. */
-function computeStateForValidateState(input: object, rules: WarDataViewStateValidation, reasons: string[]) {
+function computeStateForValidateState(host: Host, input: object, reasons: string[]) {
+  const rules: WarDataViewStateValidation = host.stateOptions?.validation ?? {};
   const state = structuredClone(input) as WarDataViewState;
+  if (Array.isArray(state.layout?.columns))
+    reasons.push(...applyColumnRules(host, state.layout.columns, rules.allowedColumns));
   if (rules.allowedColumns) {
     const ok = new Set(rules.allowedColumns);
     if (state.sort) {

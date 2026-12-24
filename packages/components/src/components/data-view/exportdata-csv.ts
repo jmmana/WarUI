@@ -2,7 +2,6 @@ import type { DataViewHost } from './data-view-host.js';
 import type { WarDataViewExportContext, WarDataViewItem, WarDataViewRowColumn } from './types.js';
 import { dataViewFeatures } from './features.js';
 
-
 export interface WarDataViewCsvOptions {
   delimiter?: string;
   lineEnding?: '\r\n' | '\n';
@@ -24,6 +23,8 @@ export interface WarDataViewExportOptions {
   scope?: 'page' | 'view' | 'selection' | 'all';
   columns?: 'visible' | 'all' | string[];
   values?: 'formatted' | 'raw';
+  /** `all` and `selection` keep the order of the data and of `selectedKeys` instead of the current sort. */
+  ignoreSort?: boolean;
   columnMap?: Record<
     string,
     {
@@ -72,11 +73,9 @@ export type WarDataViewExporter = (table: ExportTable) => {
   extension: string;
 };
 
-
 export type Host = DataViewHost;
 
 export const exporters = new Map<string, WarDataViewExporter>();
-
 
 export function registerExporter(
   name: string,
@@ -84,7 +83,6 @@ export function registerExporter(
 ): void {
   exporters.set(name, exporter);
 }
-
 
 /** Spreadsheet-safe CSV cell: formulas are neutralised unless escapeFormulas is false. */
 export function csvField(
@@ -112,32 +110,28 @@ export function csvField(
   return quote ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
-
 /** The current sort, for rows that do not come out of the sorted view. */
-function getSortedItems(host: Host, items: WarDataViewItem[]): WarDataViewItem[] {
+function getSortedItems(host: Host, items: WarDataViewItem[], isAsGiven?: boolean): WarDataViewItem[] {
+  if (isAsGiven) return items;
   const entries = items.map((item): [number, WarDataViewItem] => [0, item]);
   return (dataViewFeatures.sortEntries?.(host as never, entries) ?? entries).map(([, item]) => item);
 }
 
-
 /** The rows a scope stands for, in the current sort. */
-function getScopeItems(host: Host, scope: string): Record<string, unknown>[] {
+export function getScopeItems(host: Host, scope: string, ignoreSort?: boolean): Record<string, unknown>[] {
   if (scope === 'selection')
     return getSortedItems(
       host,
       host.selectedKeys
         .map((key: string | number) => host.getItemByKey(key))
         .filter((item): item is WarDataViewItem => item !== undefined),
+      ignoreSort,
     );
-  if (scope === 'all' && Array.isArray(host.data)) return getSortedItems(host, host.data);
+  if (scope === 'all' && Array.isArray(host.data)) return getSortedItems(host, [...host.data], ignoreSort);
   return host.visible().map(([, item]: [unknown, WarDataViewItem]) => item);
 }
 
-
-export const scopeItems = getScopeItems;
-
-
-function pickColumns(
+function getPickedColumns(
   host: Host,
   options: WarDataViewExportOptions,
 ): WarDataViewRowColumn[] {
@@ -153,7 +147,7 @@ function pickColumns(
       : (host.shownColumns?.() ?? all);
   const fallback: WarDataViewRowColumn[] = base.length
     ? base
-    : Object.keys(scopeItems(host, 'view')[0] ?? {}).map((field) => ({
+    : Object.keys(getScopeItems(host, 'view')[0] ?? {}).map((field) => ({
         field,
       }));
   return fallback.filter(
@@ -163,16 +157,15 @@ function pickColumns(
   );
 }
 
-
 /** Builds the export table: headers, mapped values and the source items. */
-export function buildTable(
+export function createTable(
   host: Host,
   options: WarDataViewExportOptions,
 ): ExportTable {
   const items =
     (options.items as Record<string, unknown>[] | undefined) ??
-    scopeItems(host, options.scope ?? 'view');
-  const columns = pickColumns(host, options);
+    getScopeItems(host, options.scope ?? 'view', options.ignoreSort);
+  const columns = getPickedColumns(host, options);
   const values = options.values ?? 'formatted';
   const format = options.format ?? 'csv';
   const headers = columns.map(
@@ -198,14 +191,15 @@ export function buildTable(
   return { headers, columns, rows, items, options };
 }
 
+export const buildTable = createTable;
 
+/** How many rows a scope would export. */
 export function getExportRowCount(
   host: Host,
   options: WarDataViewExportOptions = {},
 ): number {
-  return scopeItems(host, options.scope ?? 'view').length;
+  return getScopeItems(host, options.scope ?? 'view').length;
 }
-
 
 export function toCsv(table: ExportTable): {
   content: string;

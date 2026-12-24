@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unsafe-return, @typescript-eslint/no-redundant-type-constituents */
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument */
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
+import { applyKeptColumns, getKeptColumns, handleKeptColumnsClear, syncStateColumns } from './statecolumns.js';
 import type { WarDataViewState, WarDataViewStateSlice } from './state.js';
 
 export interface WarDataViewStateStoreAdapter {
@@ -18,6 +19,14 @@ export interface WarDataViewPersistence {
   migrate?: (old: unknown, fromVersion: number) => WarDataViewState;
   onIncompatible?: 'reset' | 'keep-compatible';
   loadingBehavior?: 'block' | 'defaults-then-apply';
+  /**
+   * Also keeps the order, width and visibility of the columns by itself. New and
+   * off unless set, also when `include` lists `layout`. Only what differs from
+   * the app's first `rowColumns` is stored; columns equal to those get it back,
+   * columns that really differ win. A stored value never shows a column the app
+   * hides, unless `validation.allowedColumns` lists it.
+   */
+  columns?: boolean;
 }
 
 type Host = any;
@@ -97,7 +106,12 @@ function applyEnvelope(host: Host, raw: Envelope | null): boolean | Promise<bool
     } else if ((config.onIncompatible ?? 'reset') === 'reset')
       return Promise.resolve(adapterOf(host)!.remove(keyOf(host))).then(() => false);
   }
-  dataViewFeatures.applyState?.(host, state, { include: config.include });
+  const { columns, columnOrder, ...layout } = (state?.layout ?? {}) as NonNullable<
+    WarDataViewState['layout']
+  > & { columnOrder?: string[] };
+  applyKeptColumns(host, { columns, columnOrder });
+  const rest = state?.layout ? { ...state, layout } : state;
+  dataViewFeatures.applyState?.(host, rest, { include: config.include });
   // The old envelope is replaced once the view has drawn, even if nothing else changes.
   if ((raw.version ?? 1) !== current)
     timers.set(host, setTimeout(() => void persistNow(host), config.debounceMs ?? 250));
@@ -113,7 +127,7 @@ function handleLoadError(host: Host, error: unknown): false {
 }
 
 /** Loads, migrates and applies the persisted state once. */
-async function handlePersistedRestore(host: Host): Promise<boolean> {
+export async function handlePersistedRestore(host: Host): Promise<boolean> {
   const config = host.stateOptions?.persistence;
   const adapter = adapterOf(host);
   if (!config || !adapter) return false;
@@ -133,6 +147,12 @@ async function handlePersistedRestore(host: Host): Promise<boolean> {
  * Another adapter is read after the first one, by `syncPersist`.
  */
 export function applySavedState(host: Host): void {
+  applyStoredView(host);
+  syncStateColumns(host);
+}
+
+/** The first restore from web storage, which answers at once. */
+function applyStoredView(host: Host): void {
   const storage = host.stateOptions?.persistence?.storage ?? 'local';
   if (!host.stateOptions?.persistence || typeof storage !== 'string') return;
   if (storage === 'url' || restored.has(host)) return;
@@ -144,7 +164,8 @@ export function applySavedState(host: Host): void {
   }
 }
 
-export async function persistNow(host: Host): Promise<boolean> {
+/** Writes the view to the store now; false when there is none or the write fails. */
+export async function handlePersistNow(host: Host): Promise<boolean> {
   const config = host.stateOptions?.persistence;
   const adapter = adapterOf(host);
   if (!config || !adapter) return false;
@@ -160,6 +181,13 @@ export async function persistNow(host: Host): Promise<boolean> {
       ],
     }),
   };
+  const { layout } = envelope.state;
+  if (layout)
+    envelope.state.layout = {
+      layout: layout.layout,
+      density: layout.density,
+      ...getKeptColumns(host),
+    };
   try {
     await adapter.save(keyOf(host), envelope);
     host.emit('state-persisted', { key: keyOf(host), state: envelope.state });
@@ -194,8 +222,12 @@ export function syncPersist(host: Host, changed: string[]): void {
   );
 }
 
-export async function clearPersistedState(host: Host): Promise<void> {
+export const persistNow = handlePersistNow;
+
+/** Removes the stored view and forgets the kept columns. */
+export async function handleClearPersisted(host: Host): Promise<void> {
   clearTimeout(timers.get(host));
+  handleKeptColumnsClear(host);
   try {
     await adapterOf(host)?.remove(keyOf(host));
   } catch (error) {
@@ -203,10 +235,10 @@ export async function clearPersistedState(host: Host): Promise<void> {
   }
 }
 
-export { handlePersistedRestore as restorePersisted };
+export const clearPersistedState = handleClearPersisted;
 
 registerDataViewFeatures({
-  restorePersisted: handlePersistedRestore,
+  handlePersistedRestore,
   applySavedState,
   persistNow,
   syncPersist,

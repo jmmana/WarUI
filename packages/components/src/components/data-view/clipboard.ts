@@ -8,6 +8,8 @@ export interface WarDataViewClipboardOptions {
   includeHeaders?: boolean;
   formats?: ('text' | 'html')[];
   values?: 'formatted' | 'raw';
+  /** Copies in the order of `selectedKeys`, not in the current sort. */
+  ignoreSort?: boolean;
   /** false disables the Ctrl/Cmd+C shortcut. */
   shortcut?: boolean;
 }
@@ -44,6 +46,7 @@ async function handleCopySelection(
     scope: 'selection',
     values: config.values,
     format: 'clipboard',
+    ignoreSort: config.ignoreSort,
   });
   if (!table || !table.rows.length) return undefined;
   // A listener may change or replace the headers and rows, or cancel.
@@ -65,16 +68,26 @@ async function applyCopy(
     `<tr>${row.map((cell) => `<${tag}>${escapeHtml(cell)}</${tag}>`).join('')}</tr>`;
   const head = config.includeHeaders ? `<thead>${cells(headers, 'th')}</thead>` : '';
   const html = `<table>${head}<tbody>${rows.map((row) => cells(row, 'td')).join('')}</tbody></table>`;
+  const result = { text, html, rowCount: rows.length };
   try {
-    await syncClipboardText({ text, html: config.formats?.includes('html') ? html : undefined });
+    const wanted = config.formats?.includes('html') ? html : undefined;
+    if (!(await syncClipboardText({ text, html: wanted }))) {
+      applyCopyFailure(host, 'the clipboard is not available');
+      return result;
+    }
   } catch (error) {
-    host.emit('copy-error', { message: (error as Error).message });
-    emitMessage(host, 'copyFailed', 'Copy failed');
-    return undefined;
+    applyCopyFailure(host, (error as Error).message);
+    throw error;
   }
   host.emit('copied', { rowCount: rows.length, text });
   emitMessage(host, 'copied', 'Copied {n} rows', { n: rows.length });
-  return { text, html, rowCount: rows.length };
+  return result;
+}
+
+/** Reports a copy that did not happen. */
+function applyCopyFailure(host: Host, message: string): void {
+  host.emit('copy-error', { message });
+  emitMessage(host, 'copyFailed', 'Copy failed');
 }
 
 /** Binds Ctrl/Cmd+C on the host once. */
@@ -91,7 +104,8 @@ export function syncClipboard(host: Host): void {
     if (host.getRootNode?.().getSelection?.()?.toString()) return;
     if (!host.selectedKeys.length) return;
     event.preventDefault();
-    void handleCopySelection(host);
+    // The failure is already reported by the event and the announcement.
+    handleCopySelection(host).catch(() => {});
   });
 }
 

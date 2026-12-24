@@ -61,7 +61,7 @@ import type { preparePrint, printView } from './themeprint.js';
 import type { getState, syncState } from './state.js';
 import type { DataViewHost } from './data-view-host.js';
 import type { applyState, setState, syncStatePage } from './stateapply.js';
-import type { clearPersistedState, persistNow, applySavedState, restorePersisted, syncPersist } from './statepersist.js';
+import type { clearPersistedState, persistNow, applySavedState, handlePersistedRestore, syncPersist } from './statepersist.js';
 import type { buildTable, exportData, exportDataAsync, getExportRowCount, registerExporter } from './exportdata.js';
 import type { copySelection, syncClipboard } from './clipboard.js';
 import type { applyUntrusted, syncUrl, validateState, writeUrl } from './stateurl.js';
@@ -265,7 +265,7 @@ export interface WarDataViewQueryGroupFeatures {
   syncStatePage?: typeof syncStatePage;
   clearPersistedState?: typeof clearPersistedState;
   persistNow?: typeof persistNow;
-  restorePersisted?: typeof restorePersisted;
+  handlePersistedRestore?: typeof handlePersistedRestore;
   syncPersist?: typeof syncPersist;
   applySavedState?: typeof applySavedState;
   exportData?: typeof exportData;

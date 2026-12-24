@@ -23,8 +23,39 @@ export function getStateLayout(host: ColumnHost) {
   };
 }
 
+/** A plain CSS length or sizing word: what a state from outside may set as a width. */
+const WIDTH = /^(0|\d{1,5}(\.\d{1,3})?(px|em|rem|ch|ex|%|fr|vw|vh)|auto|min-content|max-content)$/;
+
+/**
+ * Holds columns that came from outside (a link, a URL, a store) to the app's
+ * rules: they may hide a column, and show a hidden one only when `allowed` lists
+ * it, and a new width is a plain CSS length. Changes `saved` and answers why.
+ */
+export function applyColumnRules(
+  host: ColumnHost,
+  saved: WarDataViewStateColumn[],
+  allowed: readonly string[] = [],
+): string[] {
+  const own = new Map((host.rowColumns ?? []).map((column) => [column.field, column]));
+  const reasons: string[] = [];
+  for (const entry of saved) {
+    const column = entry && own.get(entry.field);
+    if (!column) continue;
+    if (column.hidden && !entry.hidden && !allowed.includes(entry.field)) {
+      entry.hidden = true;
+      reasons.push(`column "${entry.field}" stays hidden`);
+    }
+    const { width } = entry;
+    if (width !== undefined && width !== column.width && !(typeof width === 'string' && WIDTH.test(width))) {
+      entry.width = column.width;
+      reasons.push(`column "${entry.field}" keeps its width`);
+    }
+  }
+  return reasons;
+}
+
 /** The columns as they are now; undefined when the view has none. */
-function getStateColumns(host: ColumnHost): WarDataViewStateColumn[] | undefined {
+export function getStateColumns(host: ColumnHost): WarDataViewStateColumn[] | undefined {
   if (!host.rowColumns?.length) return undefined;
   return host.rowColumns.map(({ field, width, hidden }) => ({
     field,

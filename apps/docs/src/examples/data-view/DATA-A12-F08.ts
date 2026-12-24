@@ -41,6 +41,9 @@ export default dataviewExample({
     element.addEventListener('war-copy-error', (event) =>
       log((event as CustomEvent<{ message: string }>).detail.message),
     );
-    button('Copy selection', () => void element.copySelection());
+    button('Copy selection', () => {
+      // A refused write is reported by war-copy-error.
+      element.copySelection().catch(() => {});
+    });
   },
 });

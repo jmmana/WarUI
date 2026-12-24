@@ -266,7 +266,8 @@ for (const bundler of BUNDLERS)
       await inView(page, 'view.selectedKeys = [1, 2]');
       // A script run by the test counts as a gesture, so say there is none.
       await inView(page, "Object.defineProperty(navigator, 'userActivation', { configurable: true, value: { isActive: false } })");
-      expect(await inView(page, 'return view.copySelection()')).toBeUndefined();
+      const refusal = await inView(page, "return view.copySelection().catch((error) => error.message)");
+      expect(refusal).toBe('copying needs a user gesture');
       expect(await events(page, 'copy-error')).toEqual([{ message: 'copying needs a user gesture' }]);
       await inView(page, 'delete navigator.userActivation');
       await page.locator('#copy').click();
@@ -276,6 +277,41 @@ for (const bundler of BUNDLERS)
       await page.locator('war-data-view [data-war-row]').first().focus();
       await page.keyboard.press('ControlOrMeta+c');
       await expect.poll(async () => (await events(page, 'copied')).length).toBe(2);
+    });
+
+    test('DATA-A12-F08 a refused write reports once and leaves no unhandled rejection', async ({ page }) => {
+      await mount(page, app, "view.stateOptions = { clipboard: {} };");
+      const errors: string[] = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: { write: () => Promise.reject(new Error('denied')), writeText: () => Promise.reject(new Error('denied')) } }));
+      await inView(page, 'view.selectedKeys = [1]; document.execCommand = () => false');
+      await page.locator('war-data-view [data-war-row]').nth(2).focus();
+      await page.keyboard.press('ControlOrMeta+c');
+      await expect.poll(async () => (await events(page, 'copy-error')).length).toBe(1);
+      await settle(page);
+      expect(await events(page, 'copied')).toEqual([]);
+      expect(errors).toEqual([]);
+      expect(await inView(page, "return view.copySelection().catch((error) => error.message)")).toBe('denied');
+    });
+
+    test('DATA-A12-F03 kept columns come back and columns from outside follow the app', async ({ page }) => {
+      const stored = JSON.stringify({ version: 1, state: { v: 1, layout: { columns: [{ field: 'id', width: '120px' }, { field: 'team', hidden: false, width: 'x;y' }], columnOrder: ['name', 'id', 'team'] } } });
+      const script = "view.rowColumns = [{ field: 'id', width: '80px' }, { field: 'name' }, { field: 'team', hidden: true }]; view.stateOptions = { persistence: { key: 'grid', columns: true, debounceMs: 0 } };";
+      await mount(page, app, script, ['war-data-view-state:grid', stored]);
+      const columns = () => inView(page, "return view.rowColumns.map((c) => [c.field, c.width ?? '', !!c.hidden])");
+      const restored = [['name', '', false], ['id', '120px', false], ['team', '', true]];
+      expect(await columns()).toEqual(restored);
+      await inView(page, "view.rowColumns = [{ field: 'id', width: '80px' }, { field: 'name' }, { field: 'team', hidden: true }]");
+      await settle(page);
+      expect(await columns()).toEqual(restored);
+      await inView(page, "view.setState({ layout: { columns: [{ field: 'name', hidden: true }, { field: 'team' }] } })");
+      await settle(page);
+      expect(await columns()).toEqual([['name', '', true], ['team', '', true], ['id', '120px', false]]);
+      await inView(page, "view.stateOptions = { validation: { allowedColumns: ['team'] } }");
+      const link = await inView<string>(page, "const url = new URL(location.href); url.searchParams.set('view', 'j.' + btoa(JSON.stringify({ v: 1, layout: { columns: [{ field: 'team' }] } })).replace(/=+$/, '')); return url.toString()");
+      await inView(page, `return view.applyShareLink(${JSON.stringify(link)})`);
+      await settle(page);
+      expect((await columns() as unknown[][])[0]).toEqual(['team', '', false]);
     });
 
     test('DATA-A12-F08 beforeCopy changes or cancels; without the Clipboard API, the copy command', async ({ page }) => {
@@ -289,6 +325,8 @@ for (const bundler of BUNDLERS)
       await inView(page, "document.execCommand = () => false; view.log = []");
       await page.locator('body').click({ position: { x: 750, y: 10 } });
       await expect.poll(async () => (await events(page, 'copy-error')).length).toBe(1);
+      expect(await inView(page, 'return view.copySelection({ includeHeaders: false }).then((r) => r.text)')).toBe('changed');
+      expect(await events(page, 'copied')).toEqual([]);
       await inView(page, "view.log = []; view.addEventListener('war-before-copy', (e) => e.preventDefault())");
       await page.locator('body').click({ position: { x: 750, y: 10 } });
       await settle(page);

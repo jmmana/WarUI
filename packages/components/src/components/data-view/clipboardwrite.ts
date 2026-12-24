@@ -35,9 +35,8 @@ function applyCopyCommand({ text, html }: ClipboardPayload): boolean {
   }
 }
 
-async function applyAsyncClipboard({ text, html }: ClipboardPayload): Promise<boolean> {
-  const clipboard = globalThis.navigator?.clipboard;
-  if (!clipboard) return false;
+async function applyAsyncClipboard({ text, html }: ClipboardPayload): Promise<void> {
+  const clipboard = navigator.clipboard;
   if (html && typeof ClipboardItem !== 'undefined' && clipboard.write)
     await clipboard.write([
       new ClipboardItem({
@@ -46,20 +45,24 @@ async function applyAsyncClipboard({ text, html }: ClipboardPayload): Promise<bo
       }),
     ]);
   else await clipboard.writeText(text);
-  return true;
 }
 
-/** Throws with the reason when nothing could be copied. */
-export async function syncClipboardText(payload: ClipboardPayload): Promise<void> {
-  if (globalThis.navigator?.userActivation?.isActive === false)
+/**
+ * Copies the payload. False when the page has no way to copy; a write that is
+ * refused, or asked without a user gesture, throws.
+ */
+export async function syncClipboardText(payload: ClipboardPayload): Promise<boolean> {
+  const hasApi = !!globalThis.navigator?.clipboard;
+  if (globalThis.navigator?.userActivation?.isActive === false) {
+    if (!hasApi) return false;
     throw new Error('copying needs a user gesture');
-  if (!globalThis.navigator?.clipboard && applyCopyCommand(payload)) return;
-  let refused: unknown;
-  try {
-    if (await applyAsyncClipboard(payload)) return;
-  } catch (error) {
-    refused = error;
   }
-  if (applyCopyCommand(payload)) return;
-  throw refused instanceof Error ? refused : new Error('the clipboard is not available');
+  // Without the Clipboard API the command runs at once, while the gesture still counts.
+  if (!hasApi) return applyCopyCommand(payload);
+  try {
+    await applyAsyncClipboard(payload);
+  } catch (error) {
+    if (!applyCopyCommand(payload)) throw error;
+  }
+  return true;
 }
