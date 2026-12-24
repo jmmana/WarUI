@@ -17,6 +17,10 @@ export interface WarDataViewRange {
 
 
 export interface WarDataViewEngineWindow extends WarDataViewRange {
+  /** The rows to draw, when they are not just the run. */
+  rows?: <T extends readonly [string | number, unknown]>(flat: T[]) => T[];
+  /** The place in the whole list of the drawn row at a position. */
+  indexAt?: (at: number) => number;
   before: number;
   after: number;
   total: number;

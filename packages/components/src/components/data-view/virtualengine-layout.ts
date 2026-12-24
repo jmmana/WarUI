@@ -1,4 +1,5 @@
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
+import { createFarWindow } from './virtualfar.js';
 import {
   type WarDataViewGridLayout,
   type WarDataViewRange,
@@ -102,7 +103,6 @@ export function notifyColumnRange(
 const lastColumns = new WeakMap<object, string>();
 
 interface EngineHost extends HTMLElement {
-  keyboardNavigation?: { enabled?: boolean };
   virtualization?: WarDataViewVirtualization;
   emit(name: string, detail: unknown): void;
 }
@@ -141,19 +141,18 @@ const lastRange = new WeakMap<object, WarDataViewRange>();
 export const getVisibleRange = (host: object): WarDataViewRange | undefined =>
   lastRange.get(host);
 
-/** The window, widened to hold the focused row when that was asked for. */
-function getRetainedWindow<T extends WarDataViewRange>(
+/** Reports the run of a window, and adds the focused row to what it draws. */
+function createReportedWindow(
   host: EngineHost,
-  window: T,
-): WarDataViewRange {
-  // The window is one run of rows, so keeping a far row draws all between: only on request.
-  const keep =
-    host.virtualization?.keepFocusedRendered ??
-    host.keyboardNavigation?.enabled;
-  const index = dataViewFeatures.focusedIndexOf?.(host);
-  const active = (host.shadowRoot?.activeElement ?? null) !== null;
-  if (!keep || index === undefined || !active) return window;
-  return dataViewFeatures.retainFocused!(window, index, true);
+  window: WarDataViewEngineWindow,
+  count: number,
+  offsetOf: (index: number) => number,
+): WarDataViewEngineWindow {
+  const range = { start: window.start, end: window.end };
+  lastRange.set(host, range);
+  notifyRange(host, range);
+  if (host.virtualization?.keepFocusedRendered === false) return window;
+  return createFarWindow(host, window, count, offsetOf);
 }
 
 /** Window for the host's rows; called while rendering a virtual list. */
@@ -176,11 +175,14 @@ export function getEngineWindow(
       options.overscan ?? 5,
     );
     if (sized) {
-      const kept = getRetainedWindow(host, sized);
-      Object.assign(sized, kept);
-      lastRange.set(host, { start: sized.start, end: sized.end });
-      notifyRange(host, { start: sized.start, end: sized.end });
-      return { ...sized, total: count };
+      const offsetOf = (index: number): number =>
+        dataViewFeatures.getItemOffset!(host as never, index);
+      return createReportedWindow(
+        host,
+        { ...sized, total: count },
+        count,
+        offsetOf,
+      );
     }
   }
   const height =
@@ -193,16 +195,12 @@ export function getEngineWindow(
     viewport,
     options.overscan ?? 5,
   );
-  const kept = getRetainedWindow(host, window);
-  if (kept.start !== window.start || kept.end !== window.end) {
-    window.start = kept.start;
-    window.end = kept.end;
-    window.before = kept.start * height;
-    window.after = Math.max(0, (count - kept.end) * height);
-  }
-  lastRange.set(host, { start: window.start, end: window.end });
-  notifyRange(host, { start: window.start, end: window.end });
-  return window;
+  return createReportedWindow(
+    host,
+    window,
+    count,
+    (index) => index * height,
+  );
 }
 
 /** The published name. */

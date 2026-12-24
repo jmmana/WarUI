@@ -1,5 +1,19 @@
 import type { PropertyDeclarations } from 'lit';
-import type { WarDataViewKey, WarDataViewItem, WarDataViewLayout, WarDataViewItemTemplate, WarDataViewFieldMap, WarDataViewItemClassFn, WarDataViewItemStyleFn, WarDataViewItemHook, WarDataViewHookContext, WarDataViewHighlight, WarDataViewSelectionMode, WarDataViewTemplateSelector, WarDataViewStorageAdapter } from './types.js';
+import type {
+  WarDataViewKey,
+  WarDataViewItem,
+  WarDataViewLayout,
+  WarDataViewItemTemplate,
+  WarDataViewFieldMap,
+  WarDataViewItemClassFn,
+  WarDataViewItemStyleFn,
+  WarDataViewItemHook,
+  WarDataViewHookContext,
+  WarDataViewHighlight,
+  WarDataViewSelectionMode,
+  WarDataViewTemplateSelector,
+  WarDataViewStorageAdapter,
+} from './types.js';
 
 import type { WarDataViewFacetValue } from './facets.js';
 
@@ -137,7 +151,13 @@ export class DataViewQueryPropertiesBase extends DataViewQueryCorePropertiesBase
 
   protected virtualKeys: WarDataViewKey[] = [];
 
-  protected virtualWindow = { start: 0, end: 0, before: 0, after: 0 };
+  protected virtualWindow: {
+    start: number;
+    end: number;
+    before: number;
+    after: number;
+    indexAt?: (at: number) => number;
+  } = { start: 0, end: 0, before: 0, after: 0 };
 
   declare templateSelector?: WarDataViewTemplateSelector;
 

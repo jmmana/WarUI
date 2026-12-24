@@ -155,24 +155,110 @@ for (const bundler of BUNDLERS) {
   });
 }
 
-for (const bundler of BUNDLERS)
-  test(`a focused row does not grow the window unless asked (${bundler})`, async ({
-    page,
-  }) => {
-    await mount(
-      page,
-      await loadApp(bundler, 'virtual-engine'),
-      'fast',
-      '{ enabled: true, itemHeight: 40 }',
+/** The focused row, the drawn rows and their positions, after the scroll has settled. */
+const drawn = (page: Page) =>
+  page.evaluate(() => {
+    const view = (window as any).view;
+    const root = view.shadowRoot!;
+    const rows = [...root.querySelectorAll('[data-war-row]')] as HTMLElement[];
+    const positions = rows.map((row) =>
+      Number(
+        row.getAttribute('aria-rowindex') ?? row.getAttribute('aria-posinset'),
+      ),
     );
-    await page.waitForLoadState('networkidle');
-    await read(page);
-    await page.locator('war-data-view [data-war-row]').first().focus();
-    await page.evaluate(() => ((window as any).view.scrollTop = 40_000));
-    await expect
-      .poll(async () => (await read(page)).range?.start)
-      .toBeGreaterThan(900);
-    expect(
-      await page.locator('war-data-view [data-war-row]').count(),
-    ).toBeLessThan(40);
+    const active = root.activeElement as HTMLElement | null;
+    return {
+      count: rows.length,
+      focused: active?.dataset['key'],
+      keys: rows.map((row) => Number(row.dataset['key'])),
+      positions,
+      // Where each row sits, in px from the top of the scroller's content.
+      offsets: Object.fromEntries(
+        rows.map((row) => [
+          row.dataset['key'],
+          Math.round(
+            row.getBoundingClientRect().top -
+              view.getBoundingClientRect().top +
+              view.scrollTop,
+          ),
+        ]),
+      ) as Record<string, number>,
+    };
   });
+const scrollTo = async (page: Page, top: number) => {
+  await page.evaluate((top) => ((window as any).view.scrollTop = top), top);
+  await expect
+    .poll(async () => Math.abs((await read(page)).range!.start - top / 40))
+    .toBeLessThan(15);
+  await read(page);
+};
+
+for (const bundler of BUNDLERS)
+  for (const option of [
+    '{ enabled: true, itemHeight: 40 }',
+    '{ enabled: true, itemSize: () => 40 }',
+  ])
+    test(`a far focused row is drawn on its own (${bundler}, ${option})`, async ({
+      page,
+    }) => {
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      await mount(
+        page,
+        await loadApp(bundler, 'virtual-engine'),
+        'fast',
+        option,
+      );
+      await page.waitForLoadState('networkidle');
+      // The engine places rows by the height asked for, so the rows are given that height.
+      await page.evaluate(() => {
+        const style = document.createElement('style');
+        style.textContent =
+          '[data-war-row]{box-sizing:border-box;height:40px;overflow:hidden}';
+        (window as any).view.shadowRoot.append(style);
+      });
+      await read(page);
+      await page.locator("war-data-view [data-war-row][data-key='1']").focus();
+      const home = (await drawn(page)).offsets['1']!;
+
+      await scrollTo(page, 50_000);
+      let now = await drawn(page);
+      expect(now.count).toBeLessThan(40);
+      expect(now.focused).toBe('1');
+      expect(now.keys).toEqual([...now.keys].sort((a, b) => a - b));
+      expect(now.keys[0]).toBe(1);
+      expect(now.positions).toEqual(now.keys.map((key) => key + 1));
+      // The far row keeps its place, and the run its own: nothing moved by the gap between them.
+      expect(Math.abs(now.offsets['1']! - home)).toBeLessThan(3);
+      const pitch =
+        now.offsets[String(now.keys[2])]! - now.offsets[String(now.keys[1])]!;
+      expect(
+        Math.abs(
+          now.offsets[String(now.keys[1])]! - home - (now.keys[1]! - 1) * 40,
+        ),
+      ).toBeLessThan(pitch);
+
+      // Back: the row joins the run again and still holds the focus.
+      await scrollTo(page, 0);
+      now = await drawn(page);
+      expect(now.focused).toBe('1');
+      expect(now.keys[0]).toBe(0);
+      expect(now.positions).toEqual(now.keys.map((key) => key + 1));
+
+      // The other direction: the focused row below the run.
+      await scrollTo(page, 50_000);
+      const below = (await drawn(page)).keys.at(-3)!;
+      await page
+        .locator(`war-data-view [data-war-row][data-key='${below}']`)
+        .focus();
+      await scrollTo(page, 0);
+      now = await drawn(page);
+      expect(now.count).toBeLessThan(40);
+      expect(now.focused).toBe(String(below));
+      expect(now.keys.at(-1)).toBe(below);
+      expect(now.keys).toEqual([...now.keys].sort((a, b) => a - b));
+      expect(now.positions).toEqual(now.keys.map((key) => key + 1));
+      await scrollTo(page, 50_000);
+      expect((await drawn(page)).focused).toBe(String(below));
+      expect(errors).toEqual([]);
+    });

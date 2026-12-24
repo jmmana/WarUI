@@ -1,5 +1,15 @@
 import type { WarDataViewPreset } from './presets.js';
-import type { WarDataViewData, WarDataViewEmission, WarDataViewError, WarDataViewItem, WarDataViewKey, WarDataViewLoadState, WarDataViewCacheEntry, WarDataViewLoadReason, WarDataViewHookContext } from './types.js';
+import type {
+  WarDataViewData,
+  WarDataViewEmission,
+  WarDataViewError,
+  WarDataViewItem,
+  WarDataViewKey,
+  WarDataViewLoadState,
+  WarDataViewCacheEntry,
+  WarDataViewLoadReason,
+  WarDataViewHookContext,
+} from './types.js';
 import type { RowCache, RequestRun } from './data-view-types.js';
 
 /** Private fields of WarDataView. */
@@ -19,12 +29,18 @@ export interface DataViewHostState {
   storedPresets: WarDataViewPreset[];
   restoringState: boolean;
   scores: Map<WarDataViewKey, number>;
-  defaultEmpty: () => import("lit").TemplateResult<1>;
+  defaultEmpty: () => import('lit').TemplateResult<1>;
   hooked: Map<string, WarDataViewHookContext>;
   itemSizes: Map<WarDataViewKey, number>;
   virtualTotal: number;
   virtualKeys: WarDataViewKey[];
-  virtualWindow: { start: number; end: number; before: number; after: number; };
+  virtualWindow: {
+    start: number;
+    end: number;
+    before: number;
+    after: number;
+    indexAt?: (at: number) => number;
+  };
   persistRestored: boolean;
   pointerQuery: MediaQueryList | undefined;
   masonryObserver: ResizeObserver | undefined;
