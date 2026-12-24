@@ -44,7 +44,7 @@ describe('DATE-A15-F15 segment limits and large step', () => {
   };
   const getText = (el: WarDateTimePicker) =>
     [...el.shadowRoot!.querySelectorAll('[role=spinbutton]')]
-      .map((s) => s.textContent!.trim())
+      .map((s) => s.textContent.trim())
       .join('/');
   it.each([
     ['wrap', '01/01/2025'],

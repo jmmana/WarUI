@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setDevMode } from '../../base/dev-warn.js';
-import './war-date-time-picker.js';
-import type { WarDateTimePicker } from './war-date-time-picker.js';
+import { WarDateTimePicker } from './war-date-time-picker.js';
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -9,7 +8,7 @@ afterEach(() => {
 });
 
 async function create(props: Record<string, unknown> = {}) {
-  const el = document.createElement('war-date-time-picker');
+  const el = new WarDateTimePicker();
   Object.assign(el, {
     mode: 'date',
     lang: 'en-US',
@@ -36,7 +35,7 @@ const isOff = (el: WarDateTimePicker, day: string) =>
 const getEvents = (el: WarDateTimePicker, name: string) => {
   const seen: Record<string, unknown>[] = [];
   el.addEventListener(`war-${name}`, (e) =>
-    seen.push((e as CustomEvent).detail),
+    seen.push((e as CustomEvent<Record<string, unknown>>).detail),
   );
   return seen;
 };
@@ -123,7 +122,6 @@ describe('DATE-A05-F22 several periods', () => {
       mode: 'month',
       periodMultiple: true,
       maxSelections: 3,
-      modifierSelection: true,
       viewDate: Date.UTC(2024, 0, 1),
     });
     expect(el.selection).toBe('multiple');

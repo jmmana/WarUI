@@ -26,7 +26,7 @@ export class DateTimePickerAliasPropertiesBase extends DateTimePickerDefaultsPro
   declare rangeInclusive: boolean | undefined;
   /** A range over disabled days; wins over `allowDisabledInRange` and `contiguousOnly`. */
   declare rangeDisabledPolicy: 'allow' | 'block' | 'truncate' | undefined;
-  /** Several weeks, months, quarters or years: wins over `selection`. */
+  /** Several weeks, months, quarters or years, with Shift for a span: wins over `selection`. */
   declare periodMultiple: boolean | undefined;
   /** A segment at its limit; `carry` is `segmentWrap="roll"`. Wins over `segmentWrap`. */
   declare segmentOverflow: 'wrap' | 'carry' | 'clamp' | undefined;

@@ -45,7 +45,8 @@ function handleAdjacentMonthPick(host: DateTimePickerHost, before: number, wall:
 /** Picks a period key, extending from the anchor with Shift. */
 function resolvePeriodCell(host: DateTimePickerHost, wall: number, source: WarDateTimePickerSelectionSource, event?: MouseEvent): void {
   const key = handlePeriodKey(host, wall);
-  if (host.modifierSelection && event?.shiftKey && host.anchorDay)
+  // `periodMultiple` brings the Shift span with it.
+  if ((host.modifierSelection || host.periodMultiple) && event?.shiftKey && host.anchorDay)
     handlePickDates(host, handlePeriodSpan(host, host.anchorDay, key), source, false);
   else {
     handlePickDates(host, [key], source, true);
