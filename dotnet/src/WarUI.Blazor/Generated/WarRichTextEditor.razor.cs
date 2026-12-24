@@ -47,6 +47,7 @@ public partial class WarRichTextEditor : IAsyncDisposable
     [Parameter] public JsonElement? OnMarkRejected { get; set; }
     [Parameter] public JsonElement? OnMarkAdjusted { get; set; }
     [Parameter] public JsonElement? OnMarkStateChange { get; set; }
+    [Parameter] public double? AnswerWait { get; set; }
     [Parameter] public JsonElement? Value { get; set; }
     [Parameter] public JsonElement? DefaultValue { get; set; }
     [Parameter] public string? Placeholder { get; set; }
@@ -93,6 +94,11 @@ public partial class WarRichTextEditor : IAsyncDisposable
     [Parameter] public Expression<Func<JsonElement?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 
+    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
+
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["fail-on-missing-migration"] = FailOnMissingMigration,
@@ -122,6 +128,7 @@ public partial class WarRichTextEditor : IAsyncDisposable
         ["labelled-by"] = LabelledBy,
         ["name"] = Name,
         ["required"] = Required,
+        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -179,6 +186,7 @@ public partial class WarRichTextEditor : IAsyncDisposable
             ["onMarkRejected"] = OnMarkRejected,
             ["onMarkAdjusted"] = OnMarkAdjusted,
             ["onMarkStateChange"] = OnMarkStateChange,
+            ["answerWait"] = AnswerWait,
             ["value"] = Value,
             ["defaultValue"] = DefaultValue,
             ["placeholder"] = Placeholder,
@@ -210,6 +218,7 @@ public partial class WarRichTextEditor : IAsyncDisposable
             ["required"] = Required,
             ["schemaVersion"] = SchemaVersion,
         });
+        await FieldValidity.WatchAsync(module, element);
     }
 
     [JSInvokable]
@@ -302,6 +311,7 @@ public partial class WarRichTextEditor : IAsyncDisposable
         finally
         {
             receiver?.Dispose();
+            fieldValidity?.Dispose();
         }
     }
 }

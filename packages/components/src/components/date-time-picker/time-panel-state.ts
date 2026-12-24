@@ -17,6 +17,10 @@ export interface TimePanelHost {
   t(key: string, fallback: string, values?: Record<string, string>): string;
   emit(name: string, detail: unknown): void;
   update(): void;
+  /** Typed digits named a choice that is disabled. */
+  handleBlockedMatch?(): void;
+  /** Labels and keys written with 0 to 9, when the columns show other digits. */
+  getLatinText?(text: string): string;
   options(): {
     typeaheadTimeout: number;
     pageSize: number;
@@ -35,6 +39,7 @@ export interface TimePanelHost {
     inputMode: 'clock' | 'text';
     clockAriaLabel: string | undefined;
     clockInnerRing: boolean;
+    clockInnerHours?: '13-00' | '12-23' | undefined;
     clockDrag: boolean;
     dragSnap: 'step' | 'label';
     stepperRepeatDelay: number;
@@ -75,9 +80,18 @@ export class TimePanelState {
   }
 
 
+  /** True on a 24-hour dial with 0 to 11 outside and 12 to 23 inside. */
+  protected splitHours(): boolean {
+    const o = this.host.options();
+    return this.host.hourCycle() === 'h23' && o.clockInnerRing && o.clockInnerHours === '12-23';
+  }
+
+
   protected clockValue(unit: ClockUnit, value: number): number {
     const steps = this.host.steps();
     if (unit === 'hour') {
+      // A split 24-hour dial holds the hour itself.
+      if (this.splitHours()) return value;
       if (value === 0 || value > 12) return value;
       const pm = (this.host.parts()?.hour ?? 0) >= 12;
       return (value % 12) + (pm ? 12 : 0);

@@ -17,7 +17,12 @@ public partial class WarForm : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public JsonElement? InitialValues { get; set; }
+    [Parameter] public JsonElement? TouchOn { get; set; }
+    [Parameter] public JsonElement? MissingPaths { get; set; }
+    [Parameter] public JsonElement? OnValuesChange { get; set; }
+    [Parameter] public JsonElement? OnReset { get; set; }
+    [Parameter] public JsonElement? OnBlur { get; set; }
+    [Parameter] public JsonElement? OnRestore { get; set; }
     [Parameter] public JsonElement? Validators { get; set; }
     [Parameter] public JsonElement? Validate { get; set; }
     [Parameter] public JsonElement? Schema { get; set; }
@@ -28,6 +33,30 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public double? Columns { get; set; }
     [Parameter] public bool? ErrorSummary { get; set; }
     [Parameter] public JsonElement? ErrorFocus { get; set; }
+    [Parameter] public JsonElement? InitialValues { get; set; }
+    [Parameter] public JsonElement? DefaultValues { get; set; }
+    [Parameter] public JsonElement? DefaultFieldMode { get; set; }
+    [Parameter] public string? DefaultPrecedence { get; set; }
+    [Parameter] public JsonElement? CreateMissingContainers { get; set; }
+    [Parameter] public JsonElement? NumericSegmentsCreateArrays { get; set; }
+    [Parameter] public JsonElement? UnmountPolicy { get; set; }
+    [Parameter] public string? PathEscapeChar { get; set; }
+    [Parameter] public JsonElement? FocusOnError { get; set; }
+    [Parameter] public string? FocusOrder { get; set; }
+    [Parameter] public JsonElement? SubmitBlockingSeverities { get; set; }
+    [Parameter] public JsonElement? ConfirmWarnings { get; set; }
+    [Parameter] public JsonElement? SubmitDisabled { get; set; }
+    [Parameter] public JsonElement? ValidateDisabled { get; set; }
+    [Parameter] public JsonElement? DefaultTimeoutMs { get; set; }
+    [Parameter] public JsonElement? Fields { get; set; }
+    [Parameter] public JsonElement? IsEqual { get; set; }
+    [Parameter] public bool? KeepValuesOnUnmount { get; set; }
+    [Parameter] public JsonElement? ArrayDirtyMode { get; set; }
+    [Parameter] public JsonElement? History { get; set; }
+    [Parameter] public JsonElement? Persist { get; set; }
+    [Parameter] public JsonElement? OnInitialLoadError { get; set; }
+    [Parameter] public JsonElement? OnDraftRestored { get; set; }
+    [Parameter] public JsonElement? Notice { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormStateChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormSubmit { get; set; }
@@ -64,7 +93,12 @@ public partial class WarForm : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["initialValues"] = InitialValues,
+            ["touchOn"] = TouchOn,
+            ["missingPaths"] = MissingPaths,
+            ["onValuesChange"] = OnValuesChange,
+            ["onReset"] = OnReset,
+            ["onBlur"] = OnBlur,
+            ["onRestore"] = OnRestore,
             ["validators"] = Validators,
             ["validate"] = Validate,
             ["schema"] = Schema,
@@ -75,6 +109,30 @@ public partial class WarForm : IAsyncDisposable
             ["columns"] = Columns,
             ["errorSummary"] = ErrorSummary,
             ["errorFocus"] = ErrorFocus,
+            ["initialValues"] = InitialValues,
+            ["defaultValues"] = DefaultValues,
+            ["defaultFieldMode"] = DefaultFieldMode,
+            ["defaultPrecedence"] = DefaultPrecedence,
+            ["createMissingContainers"] = CreateMissingContainers,
+            ["numericSegmentsCreateArrays"] = NumericSegmentsCreateArrays,
+            ["unmountPolicy"] = UnmountPolicy,
+            ["pathEscapeChar"] = PathEscapeChar,
+            ["focusOnError"] = FocusOnError,
+            ["focusOrder"] = FocusOrder,
+            ["submitBlockingSeverities"] = SubmitBlockingSeverities,
+            ["confirmWarnings"] = ConfirmWarnings,
+            ["submitDisabled"] = SubmitDisabled,
+            ["validateDisabled"] = ValidateDisabled,
+            ["defaultTimeoutMs"] = DefaultTimeoutMs,
+            ["fields"] = Fields,
+            ["isEqual"] = IsEqual,
+            ["keepValuesOnUnmount"] = KeepValuesOnUnmount,
+            ["arrayDirtyMode"] = ArrayDirtyMode,
+            ["history"] = History,
+            ["persist"] = Persist,
+            ["onInitialLoadError"] = OnInitialLoadError,
+            ["onDraftRestored"] = OnDraftRestored,
+            ["notice"] = Notice,
         });
     }
 

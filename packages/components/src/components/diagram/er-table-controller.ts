@@ -2,6 +2,7 @@
  * Keeps collapsed tables sized and draws the table extras inside each node
  * after the diagram renders.
  */
+import { renderSvgTitle } from '../../base/svg-title.js';
 import { ER_HEADER_HEIGHT, ER_NODE_TYPE, ER_ROW_HEIGHT, erColumnsOf, type ErColumn } from '@warlockcode/warui-core/diagram/er';
 import type { DiagramNode } from '@warlockcode/warui-core/diagram/model';
 import { html, render, svg } from 'lit';
@@ -96,7 +97,7 @@ export class TableExtras implements WarFeatureController {
   #renderNotes(node: DiagramNode, shown: readonly ErColumn[]) {
     const notes = new Set(this.host.tableOptions?.notes);
     const marker = (x: number, y: number, label: string) =>
-      svg`<circle class="war-er-note" part="note" cx=${x} cy=${y} r="4" role="img" aria-label=${label}><title>${label}</title></circle>`;
+      svg`<circle class="war-er-note" part="note" cx=${x} cy=${y} r="4" role="img" aria-label=${label}>${renderSvgTitle(label)}</circle>`;
     const table = notes.has(node.id)
       ? marker(node.x + node.width - 14, node.y + ER_HEADER_HEIGHT / 2, this.host.extras.t('table.note'))
       : '';

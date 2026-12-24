@@ -5,13 +5,22 @@ import {
   ElementRef,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
   viewChild,
 } from '@angular/core';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import {
+  createWarFormValidity,
+  isSameFormValue,
+} from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   defaultPressed?: boolean;
@@ -73,6 +82,11 @@ type NativeElement = HTMLElement & {
     {
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => WarToggleButton),
+      multi: true,
+    },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarToggleButton).formValidity,
       multi: true,
     },
   ],
@@ -186,8 +200,8 @@ export class WarToggleButton implements ControlValueAccessor {
       syncProp(control, 'readOnly', this.readOnly());
       syncProp(control, 'trackHistory', this.trackHistory());
       syncProp(control, 'label', this.label());
-      syncProp(control, 'pressed', this.pressed());
-      syncProp(control, 'value', this.value() ?? this.formValue());
+      syncProp(control, 'pressed', this.pressed() ?? this.formValue());
+      syncProp(control, 'value', this.value());
       syncProp(control, 'tone', this.tone());
       syncProp(control, 'appearance', this.appearance());
       syncProp(control, 'size', this.size());
@@ -219,19 +233,24 @@ export class WarToggleButton implements ControlValueAccessor {
       syncProp(control, 'fullWidth', this.fullWidth());
       syncProp(control, 'locale', this.locale());
       syncProp(control, 'i18n', this.i18n());
+      this.formValidity.refresh();
     });
   }
 
-  private readonly formValue = signal<string | undefined>(undefined);
+  private readonly formValue = signal<boolean | undefined>(undefined);
   private readonly formDisabled = signal(false);
-  private onChange: (value: string) => void = () => undefined;
+  private onChange: (value: boolean) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
-  writeValue(value: string | null): void {
-    this.formValue.set(value ?? '');
+  writeValue(value: boolean | null): void {
+    this.formValue.set(value === true);
+    this.formValidity.refresh();
   }
 
-  registerOnChange(callback: (value: string) => void): void {
+  registerOnChange(callback: (value: boolean) => void): void {
     this.onChange = callback;
   }
 
@@ -260,8 +279,20 @@ export class WarToggleButton implements ControlValueAccessor {
       value: string;
       source: 'pointer' | 'keyboard' | 'programmatic';
     }>;
-    const value = this.control()?.nativeElement.value;
-    if (value !== undefined) this.onChange(value);
+
     this.change.emit(customEvent);
+    const next = (event as CustomEvent<{ pressed: boolean }>).detail.pressed;
+    // Without a form nothing is kept, so the wrapper never takes the state over.
+    const isBound =
+      this.formValue() !== undefined && event.target === event.currentTarget;
+    if (
+      isBound &&
+      !event.defaultPrevented &&
+      !isSameFormValue(next, this.formValue())
+    ) {
+      this.formValue.set(next);
+      this.onChange(next);
+    }
+    this.formValidity.refresh();
   }
 }

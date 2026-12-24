@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/signature-pad/war-signature-pad';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import type {
   WarSignaturePadAssistedNote,
   WarSignaturePadHandoff,
@@ -481,12 +482,14 @@ export const WarSignaturePad = forwardRef<HTMLElement, WarSignaturePadProps>(
     ref,
   ) {
     const element = useRef<NativeElement>(null);
+    const ownWrites = useRef(createOwnWrites());
     useImperativeHandle(ref, () => element.current as NativeElement, []);
 
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
       syncProp(node, 'pointerType', pointerType);
+      ownWrites.current.apply(node, 'value', value);
       syncProp(node, 'value', value);
       syncProp(node, 'name', name);
       syncProp(node, 'disabled', disabled);
@@ -603,8 +606,12 @@ export const WarSignaturePad = forwardRef<HTMLElement, WarSignaturePadProps>(
       };
       node.addEventListener('war-end', handleonEnd);
       const handleonChange = (event: Event) => {
+        if (ownWrites.current.isEcho(event)) return;
         onChange?.(event as CustomEvent<unknown>);
-        if (value !== undefined) node.value = value;
+        if (value !== undefined) {
+          ownWrites.current.restore(node, 'value', value);
+          node.value = value;
+        }
       };
       node.addEventListener('war-change', handleonChange);
       const handleonClear = (event: Event) => {

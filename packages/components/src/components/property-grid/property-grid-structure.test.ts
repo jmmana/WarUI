@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { es } from '@warlockcode/warui-core/i18n/messages/property-grid';
+import { es as data } from '@warlockcode/warui-core/i18n/messages/property-grid-data';
 import { registerMessages } from '../../base/messages.js';
 import {
   getEditor,
@@ -40,9 +41,9 @@ describe('war-property-grid nested values and safety', () => {
     };
     await act(['tags'], 'Add item to Tags');
     expect(tags()).toEqual(['a', 'b', '']);
-    await act(['tags', '0'], 'Move [0] down');
+    await act(['tags', '0'], 'Move Tags item 1 down');
     expect(tags()).toEqual(['b', 'a', '']);
-    await act(['tags', '2'], 'Remove [2]');
+    await act(['tags', '2'], 'Remove Tags item 3');
     expect(tags()).toEqual(['b', 'a']);
     await grid.undo();
     expect(tags()).toEqual(['b', 'a', '']);
@@ -54,7 +55,7 @@ describe('war-property-grid nested values and safety', () => {
     const grid = await createGrid({ value: node });
     await grid.expandAll();
     await grid.updateComplete;
-    expect(getRow(grid, 'self').textContent).toContain('Circular reference');
+    expect(getRow(grid, 'self').textContent).toContain('↻ root');
   });
 
   it('PROP-A29-F07 ignores prototype paths and never evaluates text', async () => {
@@ -92,6 +93,7 @@ describe('war-property-grid several objects', () => {
 describe('war-property-grid element', () => {
   it('follows the language of the page', async () => {
     registerMessages('propertyGrid', 'es', es);
+    registerMessages('propertyGridData', 'es', data);
     const grid = await createGrid(
       { value: { a: true }, toolbar: true },
       '<div lang="es"><war-property-grid></war-property-grid></div>',

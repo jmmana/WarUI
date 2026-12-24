@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/dropdown-button/war-dropdown-button';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import type {
   WarDropdownButtonAdapter,
   WarDropdownButtonItem,
@@ -1092,6 +1093,7 @@ export const WarDropdownButton = forwardRef<
   ref,
 ) {
   const element = useRef<NativeElement>(null);
+  const ownWrites = useRef(createOwnWrites());
   useImperativeHandle(ref, () => element.current as NativeElement, []);
 
   useLayoutEffect(() => {
@@ -1284,6 +1286,7 @@ export const WarDropdownButton = forwardRef<
     syncProp(node, 'steps', steps);
     syncProp(node, 'stepIndex', stepIndex);
     syncProp(node, 'picker', picker);
+    ownWrites.current.apply(node, 'value', value);
     syncProp(node, 'value', value);
     syncProp(node, 'validationMessages', validationMessages);
     syncProp(node, 'name', name);
@@ -1352,8 +1355,12 @@ export const WarDropdownButton = forwardRef<
     };
     node.addEventListener('war-select', handleonSelect);
     const handleonChange = (event: Event) => {
+      if (ownWrites.current.isEcho(event)) return;
       onChange?.(event as CustomEvent<{ value: string }>);
-      if (value !== undefined) node.value = value;
+      if (value !== undefined) {
+        ownWrites.current.restore(node, 'value', value);
+        node.value = value;
+      }
     };
     node.addEventListener('war-change', handleonChange);
     const handleonBeforeChange = (event: Event) => {

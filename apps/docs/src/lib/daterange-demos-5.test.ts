@@ -24,10 +24,14 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
+// Loaded with the file: loading them inside a test ran out of its time on a busy machine.
+const modules = import.meta.glob<{ default: Example }>(
+  '../examples/date-range-picker/DATE-*.ts',
+  { eager: true },
+);
+
 async function open(id: string) {
-  const mod = (await import(`../examples/date-range-picker/${id}.ts`)) as {
-    default: Example;
-  };
+  const mod = modules[`../examples/date-range-picker/${id}.ts`]!;
   const target = document.createElement('div');
   document.body.append(target);
   await mod.default.render(target, {});

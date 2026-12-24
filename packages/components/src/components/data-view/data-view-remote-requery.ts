@@ -85,7 +85,7 @@ function searchEntries(
 }
 
 /** Executes visible for WarDataView. */
-export function visible(
+function getVisibleEntries(
   host: DataViewHost,
 ): [WarDataViewKey, WarDataViewItem][] {
   let entries = [...host.keyed];
@@ -98,6 +98,7 @@ export function visible(
     ? undefined
     : host.filterExpression;
   entries = computeOperators(host, expression, entries);
+  entries = F.applyDrafts?.(host, [...host.keyed], entries) ?? entries;
   const shown = host.treeData
     ? (F.treeVisible?.(host, entries) ?? entries)
     : entries;
@@ -233,34 +234,14 @@ export function remoteQuery(host: DataViewHost): WarDataViewQuery {
   return query;
 }
 /** Executes callProvider for WarDataView. */
-export function callProvider(
+function loadProviderPage(
   host: DataViewHost,
   provider: WarDataViewDataProvider,
   request: WarDataViewRequest,
 ): Promise<WarDataViewItem[]> {
-  const query = { version: 1, ...request.query, ...host.remoteQuery() };
-  const reason = host.reason;
-  host.reason = 'refresh';
-  host.onQueryChange?.(query);
-  host.emit('query-change', query);
-  return Promise.resolve(
-    provider.load({ signal: request.signal, query }, { reason }),
-  ).then((response) => {
-    const items = Array.isArray(response) ? response : response?.items;
-    if (!Array.isArray(items))
-      throw Object.assign(
-        new Error('WarDataView dataProvider.load must resolve { items }'),
-        { code: 'schema' },
-      );
-    host.total = Array.isArray(response) ? null : (response.total ?? null);
-    if (!Array.isArray(response) && response.facets) {
-      host.serverFacets = response.facets;
-      host.facetCountsLoading = false;
-      host.onFacetCountsChange?.(response.facets);
-    }
-    return items;
-  });
+  return F.loadFromProvider?.(host, provider, request) ?? Promise.resolve([]);
 }
+export { loadProviderPage as callProvider };
 /** Executes requery for WarDataView. */
 export function loadRequery(
   host: DataViewHost,
@@ -279,3 +260,5 @@ export function loadRequery(
   host.requeryQueued = true;
   queueMicrotask(() => runRequery(host));
 }
+
+export { getVisibleEntries as visible };

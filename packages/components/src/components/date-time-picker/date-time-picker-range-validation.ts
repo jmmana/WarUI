@@ -52,7 +52,7 @@ export function handleRangeRules(host: DateTimePickerHost): RangeRules {
     minLength: host.spanExcludesDisabled ? undefined : host.minRangeLength,
     maxLength: host.spanExcludesDisabled ? undefined : host.maxRangeLength,
     unit: host.rangeUnit ?? 'days',
-    allowDisabledInside: host.allowDisabledInRange ?? false,
+    allowDisabledInside: !host.contiguousOnly && (host.allowDisabledInRange ?? false),
     blocked: (wall) =>
       host.blocked(wall, wall + DAY_MS - 1) ||
       dayProblem(wall, handleRules(host)) !== undefined,

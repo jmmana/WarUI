@@ -1,6 +1,28 @@
 import type { BlazorContext } from './blazor-context.ts';
-import { renderCallbackBody, renderModelBody } from './blazor-callbacks.ts';
+import { renderModelRegistrations, renderCallbackBody, renderModelBody, renderValueBody, renderStateBody } from './blazor-callbacks.ts';
+import { formatMappedValue, isMappedValue, stateBindings } from './value-bindings.ts';
+import { pascal } from './blazor-context.ts';
 import { carouselMethods, masonryMethods } from './blazor-methods.ts';
+
+/** Renders the parameters that `@bind-Checked` (or Pressed, State) needs. */
+function renderStateParameters({ tag }: BlazorContext): string {
+  const state = stateBindings[tag];
+  if (!state) return '';
+  const name = pascal(state.property);
+  const type = state.type === 'boolean' ? 'bool?' : 'string?';
+  return `    [Parameter] public EventCallback<${type}> ${name}Changed { get; set; }
+    [Parameter] public Expression<Func<${type}>>? ${name}Expression { get; set; }
+`;
+}
+
+/** Renders the CSS class of the edit-context field the element is bound to. */
+function renderFieldClass({ tag }: BlazorContext): string {
+  const state = stateBindings[tag];
+  const value = 'FieldValidity.ClassFor(EditContext, ValueExpression)';
+  if (!state) return value;
+  const expression = `${pascal(state.property)}Expression`;
+  return `${expression} is null ? ${value} : FieldValidity.ClassFor(EditContext, ${expression})`;
+}
 
 /** Renders the usings, the type declarations, the class start and its parameters. */
 function renderClassHead(ctx: BlazorContext): string {
@@ -40,8 +62,20 @@ ${tag === 'war-splitter' ? `    [Parameter] public EventCallback<JsonElement?> S
     [CascadingParameter] private EditContext? EditContext { get; set; }
 `
       : ''
-  }
+  }${renderStateParameters(ctx)}
 `;
+}
+
+/** Renders the tie to the form field, for form controls only. */
+function renderFieldValidity({ hasForm }: BlazorContext): string {
+  return hasForm
+    ? `    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
+
+`
+    : '';
 }
 
 /** Renders the property and attribute plumbing and OnAfterRenderAsync. */
@@ -54,7 +88,11 @@ function renderAfterRender(ctx: BlazorContext): string {
     )
     .join('\n');
   const values = properties
-    .map(({ name, parameter }) => `            ["${name}"] = ${parameter},`)
+    .filter(({ name }) => !(isMappedValue(ctx.tag) && name === 'value'))
+    .map(({ name, parameter }) => {
+      const mapped = formatMappedValue(ctx.tag, name, parameter, 'Value', (flag) => pascal(flag), 'cs');
+      return `            ["${name}"] = ${mapped ?? parameter},`;
+    })
     .join('\n');
   const registrations = events
     .map(
@@ -62,9 +100,9 @@ function renderAfterRender(ctx: BlazorContext): string {
         `                ["${name}"] = nameof(Receive${callback}),`,
     )
     .join('\n');
-  return `    private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
+  return `${renderFieldValidity(ctx)}    private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
-${attrs}
+${attrs}${ctx.hasForm ? `\n        ["class"] = ${renderFieldClass(ctx)},` : ''}
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -76,18 +114,14 @@ ${attrs}
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
 ${registrations}
-            }${
-              model
-                ? `, new Dictionary<string, string> { ["${model.event}"] = nameof(ReceiveModel${bound}) }`
-                : ''
-            });
+            }${renderModelRegistrations(ctx)});
         }
 
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
 ${values}
-        });
+        });${ctx.hasForm ? '\n        await FieldValidity.WatchAsync(module, element);' : ''}
     }
 
 `;
@@ -112,7 +146,7 @@ ${name === 'WarAlertDialog' ? '        Answer(false);\n' : ''}        try
         }
         finally
         {
-            receiver?.Dispose();
+            receiver?.Dispose();${ctx.hasForm ? '\n            fieldValidity?.Dispose();' : ''}
         }
     }
 }
@@ -126,7 +160,7 @@ export function renderClassCode(ctx: BlazorContext): string {
   return (
     renderClassHead(ctx) +
     renderAfterRender(ctx) +
-    `${renderCallbackBody(ctx)}\n${renderModelBody(ctx)}${methods}\n` +
+    `${renderCallbackBody(ctx)}\n${renderModelBody(ctx)}${renderValueBody(ctx)}${renderStateBody(ctx)}${methods}\n` +
     renderDispose(ctx)
   );
 }

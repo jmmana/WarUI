@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/input-group/war-input-group';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import type {
   WarInputGroupActionDetail,
   WarInputGroupAddon,
@@ -611,12 +612,14 @@ export const WarInputGroup = forwardRef<HTMLElement, WarInputGroupProps>(
     ref,
   ) {
     const element = useRef<NativeElement>(null);
+    const ownWrites = useRef(createOwnWrites());
     useImperativeHandle(ref, () => element.current as NativeElement, []);
 
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
       syncProp(node, 'values', values);
+      ownWrites.current.apply(node, 'value', value);
       syncProp(node, 'value', value);
       syncProp(node, 'label', label);
       syncProp(node, 'labelPlacement', labelPlacement);
@@ -748,8 +751,12 @@ export const WarInputGroup = forwardRef<HTMLElement, WarInputGroupProps>(
       };
       node.addEventListener('war-input', handleonInput);
       const handleonChange = (event: Event) => {
+        if (ownWrites.current.isEcho(event)) return;
         onChange?.(event as CustomEvent<WarInputGroupChangeDetail>);
-        if (value !== undefined) node.value = value;
+        if (value !== undefined) {
+          ownWrites.current.restore(node, 'value', value);
+          node.value = value;
+        }
       };
       node.addEventListener('war-change', handleonChange);
       const handleonPartChange = (event: Event) => {

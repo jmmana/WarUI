@@ -5,7 +5,7 @@ export default lineChartExample({
   title: 'Bands from centre and spread',
   description: 'Plus or minus k times a spread field.',
   expectedBehavior: 'The band is net plus or minus two spreads.',
-  code: "  band: { spread: 'sd', k: 2 },",
+  code: "  band: { compute: { spreadKey: 'sd', multiplier: 2 } },",
   props: {
     data: monthly.map((r, i) => ({
       ...r,
@@ -14,7 +14,13 @@ export default lineChartExample({
       sd: 4000 + i * 500,
       cost: r.cost ?? 40000,
     })),
-    series: [{ yField: 'net', name: 'Net', band: { spread: 'sd', k: 2 } }],
+    series: [
+      {
+        yField: 'net',
+        name: 'Net',
+        band: { compute: { spreadKey: 'sd', multiplier: 2 } },
+      },
+    ],
     setup: (chart, target) => {},
   },
 });

@@ -1,104 +1,122 @@
-/** Writing values: veto, validation, the objects, history and events. */
-import { getPath, createSnapshot, setPath, isEqual } from './object-path.js';
-import { formatScalar } from './property-infer.js';
-import type {
-  WarPropertyChangeSource,
-  WarPropertyDescriptor,
-  WarPropertyDescriptors,
-} from './property-grid-types.js';
-import { getRowId, getState, type Edit, type GridState } from './grid-state.js';
+/** Committing edits: validation, the change hook, waiting modes and reset. */
+import {
+  getPath,
+  createNodeCopy,
+  createSnapshot,
+  isCopyable,
+  isEqual,
+} from './object-path.js';
+import { formatName, formatScalar } from './property-infer.js';
+import { getDefault } from './constraints.js';
+import { applyValidity } from './validity.js';
+import { getRegion } from './binding.js';
+import type { WarPropertyChangeSource } from './property-grid-types.js';
+import { getRowId, getState, type Edit } from './grid-state.js';
 import { getValueMessage } from './property-validation.js';
+import { applyChanges, createWritten } from './property-write.js';
+import { updateHistory } from './history.js';
+import { applyHook } from './change-hook.js';
+import { applyLoaded } from './lazy-values.js';
+import { getPathDescriptor } from './host-descriptors.js';
 import type { GridContext } from './features/grid.js';
 
-const HISTORY_LIMIT = 100;
+export { applyHistory } from './history.js';
 
-/** The descriptor at a path, following nested and item descriptors. */
-export function resolveDescriptor(
-  descriptors: WarPropertyDescriptors | undefined,
-  path: readonly string[],
-): WarPropertyDescriptor {
-  let found: WarPropertyDescriptor = { properties: descriptors };
-  for (const key of path) {
-    const { properties, items } = found;
-    found =
-      items ??
-      (properties && Object.hasOwn(properties, key) ? properties[key]! : {});
-  }
-  return found;
-}
+/** True when written, false when refused, a promise while the hook decides. */
+export type Outcome = boolean | Promise<boolean>;
 
-/** Writes one value per object; false when a setter refused. */
-function setTargets(
-  { host }: GridContext,
-  state: GridState,
-  path: readonly string[],
-  values: readonly unknown[],
-): boolean {
-  const mutate = host.updateStrategy === 'mutate';
-  let next: object[];
+const isSame = (a: readonly unknown[], b: readonly unknown[]) =>
+  a.every((value, i) => Object.is(value, b[i]));
+
+/** Writes into the copy a transaction works on; nobody is told yet. */
+function applyStaged(context: GridContext, edit: Edit): boolean {
+  const state = getState(context.host);
   try {
-    next = state.targets.map((target, index) =>
-      setPath(target, path, values[index], mutate),
+    state.targets = state.targets.map((target, i) =>
+      createWritten(target, [edit], i, false, false),
     );
   } catch {
     return false;
   }
-  // Known before the host gets them, so they do not start a new history.
-  state.targets = next;
-  if (host.objects?.length) host.objects = next;
-  else host.value = next[0];
-  host.requestUpdate();
+  state.batch!.edits.push(edit);
   return true;
 }
 
-/** Sends `war-change`, writes, and sends `war-value-change`. */
-function applyChange(
+/** Writes the edit now, or keeps it for `apply()` or the open transaction. */
+export function applyEdit(
   context: GridContext,
   edit: Edit,
   source: WarPropertyChangeSource,
 ): boolean {
-  const state = getState(context.host);
-  const { path, after } = edit;
-  const mixed = edit.before.some((v) => !isEqual(v, edit.before[0]));
-  const accepted = context.emit(
-    'change',
-    {
-      path,
-      oldValue: mixed ? undefined : edit.before[0],
-      value: after[0],
-      source,
-    },
-    { cancelable: true },
-  );
-  if (!accepted || !setTargets(context, state, path, after)) {
-    context.host.requestUpdate();
-    return false;
-  }
   const { host } = context;
-  context.emit('value-change', {
-    value: host.objects?.length ? host.objects : host.value,
-    path,
-  });
-  return true;
-}
-
-/** Applies a new edit and puts it in the history. */
-function applyEdit(
-  context: GridContext,
-  edit: Edit,
-  source: WarPropertyChangeSource,
-): boolean {
-  const state = getState(context.host);
-  state.drafts.delete(getRowId(edit.path));
-  if (edit.before.every((v, i) => Object.is(v, edit.after[i]))) {
-    context.host.requestUpdate();
+  const state = getState(host);
+  const id = getRowId(edit.path);
+  state.drafts.delete(id);
+  const manual = host.commitMode === 'manual' && source === 'user';
+  if (isSame(edit.before, edit.after)) {
+    if (manual) state.pending.delete(id);
+    host.requestUpdate();
     return true;
   }
-  if (!applyChange(context, edit, source)) return false;
-  state.past = [...state.past.slice(1 - HISTORY_LIMIT), [edit]];
-  state.future = [];
+  if (state.batch) return applyStaged(context, edit);
+  if (manual) {
+    state.pending.set(id, { path: edit.path, value: edit.after[0] });
+    host.requestUpdate();
+    return true;
+  }
+  if (!applyChanges(context, [edit], source)) return false;
+  updateHistory(host, [edit]);
   return true;
 }
+
+/** The message of the first object the value does not suit. */
+function getMessage(
+  context: GridContext,
+  path: readonly string[],
+  value: unknown,
+): string {
+  const descriptor = getPathDescriptor(context.host, path);
+  const [first] = getState(context.host).targets;
+  const parent = getPath(first, path.slice(0, -1));
+  if (parent instanceof Set && parent.has(value))
+    return context.text('propertyGridDuplicate');
+  for (const target of getState(context.host).targets) {
+    const message = getValueMessage(
+      value,
+      descriptor,
+      target,
+      context.text,
+      descriptor.label ?? formatName(path.at(-1)!),
+    );
+    if (message) return message;
+  }
+  return '';
+}
+
+/** The edit that puts `value` in every object that may take it. */
+export function createEdit(
+  context: GridContext,
+  path: readonly string[],
+  value: unknown,
+): Edit {
+  const { host } = context;
+  const { targets } = getState(host);
+  const before = targets.map((target) => getPath(target, path));
+  const after = targets.map(() => value);
+  // With `union`, a missing property is only created when allowed.
+  const skip =
+    targets.length > 1 && !host.createMissing
+      ? targets.map((target) => !hasPath(target, path))
+      : undefined;
+  return { path, before, after, ...(skip?.some(Boolean) && { skip }) };
+}
+
+const hasPath = (root: object, path: readonly string[]): boolean => {
+  const parent = getPath(root, path.slice(0, -1));
+  return (
+    typeof parent === 'object' && parent !== null && path.at(-1)! in parent
+  );
+};
 
 /**
  * Writes the same value into every object. An invalid value is not written:
@@ -110,22 +128,24 @@ export function applyValue(
   value: unknown,
   source: WarPropertyChangeSource,
   typed?: string,
-): boolean {
+): Outcome {
   const state = getState(context.host);
-  const descriptor = resolveDescriptor(context.host.descriptors, path);
-  for (const target of state.targets) {
-    const message = getValueMessage(value, descriptor, target, context.text);
-    if (!message) continue;
-    state.drafts.set(getRowId(path), {
-      text: typed ?? formatScalar(value),
-      message,
-    });
-    context.host.requestUpdate();
-    return false;
-  }
-  const before = state.targets.map((target) => getPath(target, path));
-  const after = state.targets.map(() => value);
-  return applyEdit(context, { path, before, after }, source);
+  if (!applyLoaded(context.host, path)) return false;
+  const edit = createEdit(context, path, value);
+  // The same value (also NaN again) is no change, so nothing to check.
+  if (isSame(edit.before, edit.after)) return applyEdit(context, edit, source);
+  const message = getMessage(context, path, value);
+  applyValidity(context, path, message);
+  if (!message || context.host.invalidCommitPolicy === 'allowAndFlag')
+    return applyHook(context, edit, source);
+  getRegion(context.host).announce(message);
+  state.drafts.set(getRowId(path), {
+    text: typed ?? formatScalar(value),
+    message,
+  });
+  if (state.batch) state.batch.failed = true;
+  context.host.requestUpdate();
+  return false;
 }
 
 /** The default of a property, or the value each object was given. */
@@ -134,18 +154,23 @@ function getOriginals(
   path: readonly string[],
 ): readonly unknown[] {
   const state = getState(context.host);
-  const { defaultValue } = resolveDescriptor(context.host.descriptors, path);
+  const descriptor = getPathDescriptor(context.host, path);
   return state.baselines.map((baseline) =>
-    createSnapshot(defaultValue ?? getPath(baseline, path)),
+    createSnapshot(
+      getDefault(descriptor) ?? getPath(baseline, path),
+      isCopyable,
+      createNodeCopy,
+    ),
   );
 }
 
-/** Restores one property in every object. */
+/** Restores one property (and what is below it) in every object. */
 export function applyDefault(
   context: GridContext,
   path: readonly string[],
-): boolean {
+): Outcome {
   const state = getState(context.host);
+  state.pending.delete(getRowId(path));
   const before = state.targets.map((target) => getPath(target, path));
   const after = getOriginals(context, path);
   if (before.every((value, i) => isEqual(value, after[i]))) {
@@ -153,26 +178,5 @@ export function applyDefault(
     context.host.requestUpdate();
     return true;
   }
-  return applyEdit(context, { path, before, after }, 'reset');
-}
-
-/** Takes back or repeats one step; a canceled one stays where it was. */
-export function applyHistory(
-  context: GridContext,
-  direction: 'undo' | 'redo',
-): boolean {
-  const state = getState(context.host);
-  const undo = direction === 'undo';
-  const edits = (undo ? state.past : state.future).at(-1);
-  if (!edits) return false;
-  state.drafts.clear();
-  for (const edit of undo ? [...edits].reverse() : edits) {
-    const next = undo
-      ? { path: edit.path, before: edit.after, after: edit.before }
-      : edit;
-    if (!applyChange(context, next, direction)) return false;
-  }
-  (undo ? state.past : state.future).pop();
-  (undo ? state.future : state.past).push(edits);
-  return true;
+  return applyHook(context, { path, before, after }, 'reset');
 }

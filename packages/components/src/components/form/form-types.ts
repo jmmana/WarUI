@@ -1,7 +1,14 @@
 /** Public types of war-form. */
+import type { WarFormResultInput } from './form-rule-types.js';
+
+export type * from './form-rule-types.js';
 
 /** The values of a form, nested by field path (`address.city`, `items[0].price`). */
 export type WarFormValues = Record<string, unknown>;
+
+/** The starting values, or a function that loads them. */
+export type WarFormInitialValues =
+  WarFormValues | (() => Promise<WarFormValues>) | undefined;
 
 /** Messages by field path. The empty path holds the messages of the whole form. */
 export type WarFormErrors = Record<string, string[]>;
@@ -26,13 +33,23 @@ export interface WarFormValidatorContext {
   path: string;
   /** Aborted when a newer check replaces this one. */
   signal: AbortSignal;
+  /** The same as `path`. */
+  field: string;
+  /** Reads another field; what it gives cannot be changed. */
+  getValue: (path: string) => unknown;
 }
 
-/** A field rule: returns a message, or nothing when the value is valid. */
+type ValidatorAnswer =
+  WarFormResultInput | readonly WarFormResultInput[] | null | undefined | void;
+
+/**
+ * A field rule: returns a message, a result or a list of them, or nothing when
+ * the value is valid.
+ */
 export type WarFormValidator = (
   value: unknown,
   context: WarFormValidatorContext,
-) => string | null | undefined | void | Promise<string | null | undefined | void>;
+) => ValidatorAnswer | Promise<ValidatorAnswer>;
 
 /** The form-level rule: messages by path, or one message for the whole form. */
 export type WarFormValidate = (
@@ -48,7 +65,8 @@ export type WarFormValidate = (
 
 export interface WarStandardSchemaIssue {
   readonly message: string;
-  readonly path?: readonly (PropertyKey | { readonly key: PropertyKey })[] | undefined;
+  readonly path?:
+    readonly (PropertyKey | { readonly key: PropertyKey })[] | undefined;
 }
 
 export type WarStandardSchemaResult =
@@ -74,6 +92,10 @@ export type WarFormSchema = WarStandardSchema | object;
 
 /** When a field is first checked; a field with an error is always rechecked on change. */
 export type WarFormValidateOn = 'submit' | 'blur' | 'change';
+
+/** Why a field was checked. */
+export type WarFormValidateReason =
+  'change' | 'blur' | 'submit' | 'dependency' | 'manual';
 
 export type WarFormLayout = 'vertical' | 'horizontal' | 'inline';
 
@@ -129,3 +151,106 @@ export interface WarFormSubmitDetail {
 export interface WarFormInvalidDetail {
   errors: WarFormErrors;
 }
+
+/** The read-only state given by `formState` and to subscribers. */
+export interface WarFormModelState {
+  readonly values: WarFormValues;
+  readonly initialValues: WarFormValues;
+  readonly errors: WarFormErrors;
+  /** `true` at each changed field, in the shape of the values. */
+  readonly dirtyFields: Readonly<Record<string, unknown>>;
+  /** `true` at each touched field, in the shape of the values. */
+  readonly touchedFields: Readonly<Record<string, unknown>>;
+  readonly isDirty: boolean;
+  readonly isPristine: boolean;
+  readonly isTouched: boolean;
+  readonly isUntouched: boolean;
+  readonly isValid: boolean;
+  readonly isValidating: boolean;
+  readonly isSubmitting: boolean;
+  /** The function in `initialValues` has not answered yet. */
+  readonly isLoadingInitial: boolean;
+  /** The function in `initialValues` failed. */
+  readonly hasInitialError: boolean;
+  readonly submitCount: number;
+}
+
+/** When a field becomes touched: when it loses focus, or as soon as it changes. */
+export type WarFormTouchOn = 'blur' | 'change';
+
+/** What writing below a missing object does: create it, or warn and write nothing. */
+export type WarFormMissingPaths = 'create' | 'warn';
+
+export interface WarFormSetOptions {
+  markTouched?: boolean;
+  /** `false` moves the starting value too, so the field stays pristine. */
+  markDirty?: boolean;
+  /** No `war-form-change`, `onValuesChange` or subscriber call. */
+  silent?: boolean;
+  /** The same as `markTouched`. */
+  shouldTouch?: boolean;
+  /** False makes the written value the new start, so the field is not dirty. */
+  shouldDirty?: boolean;
+  /** Checks the field, and the fields below it, after writing. */
+  shouldValidate?: boolean;
+  /** False writes without the check a change would start. */
+  validate?: boolean;
+}
+
+export interface WarFormResetOptions {
+  /** Fields the user edited keep their value and stay dirty. */
+  keepDirtyValues?: boolean;
+  /** Only the starting values change. */
+  keepValues?: boolean;
+}
+
+export interface WarFormResetFieldOptions {
+  keepTouched?: boolean;
+  keepError?: boolean;
+  /** The value stays as typed. */
+  keepDirty?: boolean;
+  /** Replaces what the field starts with, then resets to it. */
+  defaultValue?: unknown;
+}
+
+export interface WarFormDirtyOptions {
+  /** A changed list comes whole (the default) or with its changed items only. */
+  arrayPolicy?: 'whole' | 'items';
+}
+
+/** An opaque token of the whole state, for `restore()`. */
+export interface WarFormSnapshot {
+  readonly createdAt: number;
+}
+
+export type WarFormTopic = 'values' | 'dirty' | 'touched' | 'status';
+
+export interface WarFormSubscribeOptions {
+  topics?: readonly WarFormTopic[];
+}
+
+export type WarFormListener = (
+  state: WarFormModelState,
+  previous: WarFormModelState,
+) => void;
+
+/** One item of a list; `key` stays with the item when it moves. */
+export interface WarFormArrayItem {
+  readonly key: string;
+  readonly index: number;
+  readonly path: string;
+  readonly value: unknown;
+}
+
+/** The operations of `fieldArray(path)`; an index outside the list does nothing. */
+export interface WarFormArray {
+  readonly items: readonly WarFormArrayItem[];
+  append(value: unknown): Promise<void>;
+  prepend(value: unknown): Promise<void>;
+  insert(index: number, value: unknown): Promise<void>;
+  remove(index: number): Promise<void>;
+  move(from: number, to: number): Promise<void>;
+  swap(first: number, second: number): Promise<void>;
+}
+
+export type * from './form-option-types.js';

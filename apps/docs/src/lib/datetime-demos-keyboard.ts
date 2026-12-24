@@ -1,3 +1,4 @@
+import { check } from './datetime-example.js';
 import type { Feature } from './datetime-feature.js';
 
 const grid = 'Focus a day (Tab into the grid). ';
@@ -33,6 +34,27 @@ export const keyboardDemos: Record<string, Feature> = {
       min: '2024-03-10',
       max: '2024-03-20',
       disabledDates: ['2024-03-16'],
+    },
+  },
+  'DATE-A15-F11': {
+    title: 'Tab order and focus containment',
+    behaviour:
+      'Open the calendar. Tab goes previous, month title, next, the grid, then Today and Clear. With modalPopup on, Tab wraps at both ends; off, Tab past the last button closes the popup with reason "blur" and keeps the value.',
+    props: {
+      display: 'popup',
+      modalPopup: false,
+      showTodayButton: true,
+      showClearButton: true,
+    },
+    controls: [
+      check('modalPopup', 'popupModal', false),
+      check('showTodayButton', 'showFooter: Today', true),
+      check('showClearButton', 'showFooter: Clear', true),
+    ],
+    setup: (h) => {
+      h.el.addEventListener('war-before-close', (event) => {
+        h.log(`close reason: ${(event as CustomEvent).detail.reason}`);
+      });
     },
   },
   'DATE-A15-F12': {

@@ -1,3 +1,4 @@
+import { renderStyleElement } from '../../base/style-element.js';
 import { html, nothing, type TemplateResult } from 'lit';
 import { WarColorPicker } from './war-color-picker.js';
 import { features, type SwatchesHost } from './features.js';
@@ -109,9 +110,9 @@ function renderGamutPair(
       aria-label="Gamut mapping"
       data-gamut-report
     >
-      <style>
+      ${renderStyleElement(`
         ${[original, mapped].map(rule).join('')}
-      </style>
+      `)}
       <span class="gamut-item" data-role="original"
         ><span class="chip" data-swatch=${css(original)}></span>Original
         ${original}</span

@@ -18,6 +18,7 @@ public partial class WarTextBox : IAsyncDisposable
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
     [Parameter] public bool? Multiline { get; set; }
+    [Parameter] public double? AnswerWait { get; set; }
     [Parameter] public double? Rows { get; set; }
     [Parameter] public bool? AutoGrow { get; set; }
     [Parameter] public bool? NoShrink { get; set; }
@@ -154,6 +155,11 @@ public partial class WarTextBox : IAsyncDisposable
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 
+    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
+
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["multiline"] = Multiline,
@@ -238,6 +244,7 @@ public partial class WarTextBox : IAsyncDisposable
         ["density"] = Density,
         ["info-hint"] = InfoHint,
         ["unstyled"] = Unstyled,
+        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -271,6 +278,7 @@ public partial class WarTextBox : IAsyncDisposable
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
             ["multiline"] = Multiline,
+            ["answerWait"] = AnswerWait,
             ["rows"] = Rows,
             ["autoGrow"] = AutoGrow,
             ["noShrink"] = NoShrink,
@@ -384,6 +392,7 @@ public partial class WarTextBox : IAsyncDisposable
             ["partClasses"] = PartClasses,
             ["value"] = Value,
         });
+        await FieldValidity.WatchAsync(module, element);
     }
 
     [JSInvokable]
@@ -506,6 +515,7 @@ public partial class WarTextBox : IAsyncDisposable
         finally
         {
             receiver?.Dispose();
+            fieldValidity?.Dispose();
         }
     }
 }

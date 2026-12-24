@@ -116,6 +116,8 @@ type NativeElement = HTMLElement & {
     context: WarDataViewEmptyContext,
   ) => WarDataViewTemplateResult;
   anchorKey?: WarDataViewKey | undefined;
+  dataAdapter?: WarDataViewDataProvider | undefined;
+  optimisticUpdates?: boolean;
   data?: WarDataViewData;
   pointerAdaptive?: boolean;
   coarsePointerSafeguard?: boolean;
@@ -333,6 +335,17 @@ type NativeElement = HTMLElement & {
   itemInteractive?: boolean | undefined;
   reorderOptions?: WarDataViewReorderOptions | undefined;
   onSelectionChange?: (change: WarDataViewSelectionChange) => void | undefined;
+  lassoSelection?: boolean | undefined;
+  lassoIntersectMode?: 'touch' | 'contain' | undefined;
+  lassoThreshold?: number | undefined;
+  lassoModifierBehavior?: 'add' | 'toggle' | undefined;
+  autoScrollEdge?: number | undefined;
+  autoScrollSpeed?: 'slow' | 'normal' | 'fast' | undefined;
+  onLassoStart?: (detail: { keys: (string | number)[] }) => void | undefined;
+  onLassoEnd?: (detail: {
+    keys: (string | number)[];
+    cancelled: boolean;
+  }) => void | undefined;
   paging?: WarDataViewPagingOptions | undefined;
   virtualize?: boolean | WarDataViewVirtualizeOptions | undefined;
   groupDataSource?: WarDataViewGroupDataSource | undefined;
@@ -434,6 +447,10 @@ export const WarDataView = defineComponent({
     anchorKey: {
       type: null as unknown as PropType<WarDataViewKey | undefined>,
     },
+    dataAdapter: {
+      type: null as unknown as PropType<WarDataViewDataProvider | undefined>,
+    },
+    optimisticUpdates: { type: Boolean, default: undefined },
     data: { type: null as unknown as PropType<WarDataViewData> },
     pointerAdaptive: { type: Boolean, default: undefined },
     coarsePointerSafeguard: { type: Boolean, default: undefined },
@@ -909,6 +926,31 @@ export const WarDataView = defineComponent({
         (change: WarDataViewSelectionChange) => void | undefined
       >,
     },
+    lassoSelection: { type: null as unknown as PropType<boolean | undefined> },
+    lassoIntersectMode: {
+      type: null as unknown as PropType<'touch' | 'contain' | undefined>,
+    },
+    lassoThreshold: { type: null as unknown as PropType<number | undefined> },
+    lassoModifierBehavior: {
+      type: null as unknown as PropType<'add' | 'toggle' | undefined>,
+    },
+    autoScrollEdge: { type: null as unknown as PropType<number | undefined> },
+    autoScrollSpeed: {
+      type: null as unknown as PropType<'slow' | 'normal' | 'fast' | undefined>,
+    },
+    onLassoStart: {
+      type: null as unknown as PropType<
+        (detail: { keys: (string | number)[] }) => void | undefined
+      >,
+    },
+    onLassoEnd: {
+      type: null as unknown as PropType<
+        (detail: {
+          keys: (string | number)[];
+          cancelled: boolean;
+        }) => void | undefined
+      >,
+    },
     paging: {
       type: null as unknown as PropType<WarDataViewPagingOptions | undefined>,
     },
@@ -1117,6 +1159,8 @@ export const WarDataView = defineComponent({
         if (!node) return;
         syncProp(node, 'emptyTemplate', props.emptyTemplate);
         syncProp(node, 'anchorKey', props.anchorKey);
+        syncProp(node, 'dataAdapter', props.dataAdapter);
+        syncProp(node, 'optimisticUpdates', props.optimisticUpdates);
         syncProp(node, 'data', props.data);
         syncProp(node, 'pointerAdaptive', props.pointerAdaptive);
         syncProp(node, 'coarsePointerSafeguard', props.coarsePointerSafeguard);
@@ -1300,6 +1344,14 @@ export const WarDataView = defineComponent({
         syncProp(node, 'itemInteractive', props.itemInteractive);
         syncProp(node, 'reorderOptions', props.reorderOptions);
         syncProp(node, 'onSelectionChange', props.onSelectionChange);
+        syncProp(node, 'lassoSelection', props.lassoSelection);
+        syncProp(node, 'lassoIntersectMode', props.lassoIntersectMode);
+        syncProp(node, 'lassoThreshold', props.lassoThreshold);
+        syncProp(node, 'lassoModifierBehavior', props.lassoModifierBehavior);
+        syncProp(node, 'autoScrollEdge', props.autoScrollEdge);
+        syncProp(node, 'autoScrollSpeed', props.autoScrollSpeed);
+        syncProp(node, 'onLassoStart', props.onLassoStart);
+        syncProp(node, 'onLassoEnd', props.onLassoEnd);
         syncProp(node, 'paging', props.paging);
         syncProp(node, 'virtualize', props.virtualize);
         syncProp(node, 'groupDataSource', props.groupDataSource);

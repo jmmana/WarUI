@@ -7,6 +7,7 @@ import type {
   WarTreeItem,
   WarTreeLoader,
   WarTreeMove,
+  WarTreeMoveTargetPicker,
   WarTreeRenderer,
   WarTreeSelectionDetail,
   WarTreeSelectionMode,
@@ -44,11 +45,13 @@ type NativeElement = HTMLElement & {
   virtual?: boolean;
   reorderable?: boolean;
   canDrop?: ((move: WarTreeMove) => boolean) | undefined;
+  moveMode?: boolean;
+  moveTargetPicker?: WarTreeMoveTargetPicker;
   folderIcons?: boolean;
   disabled?: boolean;
   name?: string;
   required?: boolean;
-  value?: string;
+  value?: string[];
 };
 
 export const WarTreeView = defineComponent({
@@ -98,11 +101,15 @@ export const WarTreeView = defineComponent({
         ((move: WarTreeMove) => boolean) | undefined
       >,
     },
+    moveMode: { type: Boolean, default: undefined },
+    moveTargetPicker: {
+      type: null as unknown as PropType<WarTreeMoveTargetPicker>,
+    },
     folderIcons: { type: Boolean, default: undefined },
     disabled: { type: Boolean, default: undefined },
     name: String,
     required: { type: Boolean, default: undefined },
-    value: String,
+    modelValue: { type: null as unknown as PropType<string[]> },
   },
   emits: {
     'expanded-change': (event: CustomEvent<WarTreeExpandedDetail>) =>
@@ -121,6 +128,7 @@ export const WarTreeView = defineComponent({
       event instanceof CustomEvent,
     'node-move': (event: CustomEvent<WarTreeMove>) =>
       event instanceof CustomEvent,
+    'update:modelValue': (value: unknown) => value !== undefined,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -137,7 +145,12 @@ export const WarTreeView = defineComponent({
         syncProp(node, 'renderNode', props.renderNode);
         syncProp(node, 'label', props.label);
         syncProp(node, 'selectionMode', props.selectionMode);
-        syncProp(node, 'selectedKeys', props.selectedKeys);
+        syncProp(
+          node,
+          'selectedKeys',
+          props.selectedKeys ??
+            (props.checkboxes !== true ? props.modelValue : undefined),
+        );
         syncProp(node, 'defaultSelectedKeys', props.defaultSelectedKeys);
         syncProp(node, 'expandedKeys', props.expandedKeys);
         syncProp(node, 'defaultExpandedKeys', props.defaultExpandedKeys);
@@ -145,17 +158,23 @@ export const WarTreeView = defineComponent({
         syncProp(node, 'expandOnClick', props.expandOnClick);
         syncProp(node, 'checkboxes', props.checkboxes);
         syncProp(node, 'checkMode', props.checkMode);
-        syncProp(node, 'checkedKeys', props.checkedKeys);
+        syncProp(
+          node,
+          'checkedKeys',
+          props.checkedKeys ??
+            (props.checkboxes === true ? props.modelValue : undefined),
+        );
         syncProp(node, 'defaultCheckedKeys', props.defaultCheckedKeys);
         syncProp(node, 'filter', props.filter);
         syncProp(node, 'virtual', props.virtual);
         syncProp(node, 'reorderable', props.reorderable);
         syncProp(node, 'canDrop', props.canDrop);
+        syncProp(node, 'moveMode', props.moveMode);
+        syncProp(node, 'moveTargetPicker', props.moveTargetPicker);
         syncProp(node, 'folderIcons', props.folderIcons);
         syncProp(node, 'disabled', props.disabled);
         syncProp(node, 'name', props.name);
         syncProp(node, 'required', props.required);
-        syncProp(node, 'value', props.value);
       },
       { flush: 'post' },
     );
@@ -175,9 +194,29 @@ export const WarTreeView = defineComponent({
             event: CustomEvent<WarTreeSelectionDetail>,
           ) => {
             emit('selection-change', event);
+            if (
+              event.target === event.currentTarget &&
+              !event.defaultPrevented &&
+              (props.checkboxes === true) === false
+            )
+              emit(
+                'update:modelValue',
+                (event as unknown as CustomEvent<{ selectedKeys: never }>)
+                  .detail.selectedKeys,
+              );
           },
           'on:war-check-change': (event: CustomEvent<WarTreeCheckDetail>) => {
             emit('check-change', event);
+            if (
+              event.target === event.currentTarget &&
+              !event.defaultPrevented &&
+              (props.checkboxes === true) === true
+            )
+              emit(
+                'update:modelValue',
+                (event as unknown as CustomEvent<{ checkedKeys: never }>).detail
+                  .checkedKeys,
+              );
           },
           'on:war-activate': (event: CustomEvent<WarTreeActivateDetail>) => {
             emit('activate', event);

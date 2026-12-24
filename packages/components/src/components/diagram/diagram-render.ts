@@ -1,3 +1,4 @@
+import { renderSvgTitle } from '../../base/svg-title.js';
 import { html, nothing, svg, type TemplateResult } from 'lit';
 import { getDiagramVisibleRect } from '@warlockcode/warui-core/diagram/viewport';
 import { groupDiagramParallelConnectors } from '@warlockcode/warui-core/diagram/edges';
@@ -185,7 +186,7 @@ function renderSurface(host: DiagramHost, parts: SurfaceParts) {
         role=${host.a11yContainerRole}
         tabindex=${host.a11yEnabled && nodes.length > 0 ? '-1' : '0'}
         aria-label=${containerName(host, nodes.length)}
-        aria-readonly=${host.readOnly ? 'true' : nothing}
+        aria-readonly=${host.readOnly && host.ariaReadOnly !== 'false' ? 'true' : nothing}
         viewBox=${`0 0 ${host.viewport.width} ${host.viewport.height}`}
         @click=${host.handleSurfaceClickEvent}
         @dblclick=${(e: MouseEvent) => emitPointerEvent(host, 'item-double-click', e)}
@@ -209,7 +210,7 @@ function renderSurface(host: DiagramHost, parts: SurfaceParts) {
               : ''
         }
       >
-        <title>${host.label}</title>
+        ${renderSvgTitle(host.label)}
         <g
           class=${`viewport-group${host.animationEnabled ? ' animate' : ''}`}
           style=${`transform:translate(${host.viewport.x}px, ${host.viewport.y}px) scale(${host.viewport.zoom});--war-diagram-motion-duration:${host.motionDuration}ms;--war-diagram-motion-easing:${host.motionEasing}`}

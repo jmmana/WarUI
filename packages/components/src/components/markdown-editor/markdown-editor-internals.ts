@@ -2,10 +2,6 @@ import type { WarMarkdownEditor } from './war-markdown-editor.js';
 import { getMarkdownEditorHost } from './markdown-editor-host.js';
 import { handleKeyDown, handleSourceKey } from './markdown-editor-keyboard.js';
 import {
-  handleDividerDown,
-  handleDividerKey,
-  handleDividerMove,
-  handleDividerUp,
   handleFocusIn,
   handleFocusOut,
 } from './markdown-editor-layout.js';
@@ -26,8 +22,13 @@ import {
   type WarMarkdownEditorPreviewStats,
   type WarMarkdownEditorSelection,
 } from './markdown-editor-types.js';
+import { createControlledAnswer } from '../../base/controlled-answer.js';
 import { type MdPosition } from './md-ast.js';
 import { MdHistory } from './md-history.js';
+import type {
+  WarMarkdownEditorCommand,
+  WarMarkdownEditorCommandWrapper,
+} from './markdown-editor-command-types.js';
 import { type MdBlock, type MdDocument } from './md-parse.js';
 import { type MdContainerRenderer } from './md-render.js';
 
@@ -35,6 +36,15 @@ import { type MdContainerRenderer } from './md-render.js';
 export class MarkdownEditorInternals {
   constructor(readonly element: WarMarkdownEditor) {}
   internalText = '';
+  /** Text shown while a controlled app has not answered it. */
+  pending: string | undefined;
+  readonly answer = createControlledAnswer<string>({
+    wait: () => this.element.answerWait,
+    revert: () => {
+      this.pending = undefined;
+      this.element.requestUpdate();
+    },
+  });
   modeInternal: WarMarkdownEditorMode = 'source';
   splitInternal = 0.5;
   sel: WarMarkdownEditorSelection = { start: 0, end: 0, direction: 'none' };
@@ -54,7 +64,6 @@ export class MarkdownEditorInternals {
   previewKey = '';
   richText: string | undefined;
   richSnapshots = new WeakMap<Element, string>();
-  syncing = false;
   observer: ResizeObserver | undefined;
   width = 0;
   focused = false;
@@ -73,6 +82,13 @@ export class MarkdownEditorInternals {
   dialectAnnouncement = '';
   warnedModes = false;
   richStatus = '';
+  toolbarLoad: 'pending' | 'failed' | undefined;
+  /** The undo group that open commands write into. */
+  commandGroup = '';
+  /** Registered commands, by id. */
+  commands = new Map<string, WarMarkdownEditorCommand>();
+  /** What was put around a command, by id. */
+  wrappers = new Map<string, WarMarkdownEditorCommandWrapper[]>();
   selectionDirty = false;
   onInput = (event: Event): void =>
     handleInput(getMarkdownEditorHost(this.element), event);
@@ -101,14 +117,6 @@ export class MarkdownEditorInternals {
   adVersion = 0;
   frontKey: string | undefined;
   spanCache: { doc: MdDocument; map: Map<MdBlock, MdPosition> } | undefined;
-  onDividerKey = (event: KeyboardEvent): void =>
-    handleDividerKey(getMarkdownEditorHost(this.element), event);
-  onDividerDown = (event: PointerEvent): void =>
-    handleDividerDown(getMarkdownEditorHost(this.element), event);
-  onDividerMove = (event: PointerEvent): void =>
-    handleDividerMove(getMarkdownEditorHost(this.element), event);
-  onDividerUp = (): void =>
-    handleDividerUp(getMarkdownEditorHost(this.element));
   onFocusIn = (event: FocusEvent): void =>
     handleFocusIn(getMarkdownEditorHost(this.element), event);
   onFocusOut = (event: FocusEvent): void =>

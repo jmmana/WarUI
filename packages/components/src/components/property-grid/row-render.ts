@@ -2,9 +2,19 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import type { CategoryRow, PropertyRow } from './property-rows.js';
 import { getState } from './grid-state.js';
-import { applyDefault } from './property-commit.js';
-import { renderEditor } from './editor-render.js';
-import { loadOptional, type GridContext } from './features/grid.js';
+import { applyPathReset } from './reset.js';
+import { getErrorId, renderEditor } from './editor-render.js';
+import { getDescriptionId, getLabelId, getReasonId } from './row-ids.js';
+import { renderDescriptionText } from './help-panel.js';
+import {
+  loadOptional,
+  setCategory,
+  type GridContext,
+} from './features/grid.js';
+import { closeLoad } from './lazy-values.js';
+import { renderStatusRow } from './lazy-rows.js';
+import { resolveOutsideEdit } from './refresh.js';
+import { isRenamable, renderConflict, renderKey } from './name-render.js';
 import type * as Collections from './features/collections.js';
 
 /** Opens or closes a category, object or array. */
@@ -12,9 +22,15 @@ export function toggleRow(
   context: GridContext,
   row: CategoryRow | PropertyRow,
 ): void {
-  const state = getState(context.host);
-  const set = row.kind === 'category' ? state.closed : state.open;
-  if (!set.delete(row.id)) set.add(row.id);
+  if (row.kind === 'category')
+    return setCategory(context, row.name, !row.expanded);
+  const { open } = getState(context.host);
+  const opened = !open.delete(row.id);
+  if (opened) open.add(row.id);
+  else closeLoad(context.host, row.id);
+  context.emit(`row-${opened ? 'expanded' : 'collapsed'}`, {
+    key: row.path.join('.'),
+  });
   context.host.requestUpdate();
 }
 
@@ -42,17 +58,53 @@ export function renderCategory(
     @dblclick=${() => toggleRow(context, row)}
   >
     <div role="gridcell" aria-colspan="2">
-      ${renderChevron(context, row)}<span dir="auto">${row.label}</span>
+      ${renderChevron(context, row)}<span
+        class="heading"
+        dir="auto"
+        title=${row.label}
+        >${row.label}</span
+      >
       <span class="count">${row.count}</span>
     </div>
   </div>`;
 }
 
+/** What a screen reader adds about the value of a row. */
+function getRowDescription(context: GridContext, row: PropertyRow): string {
+  return [
+    row.computed && row.locked && 'propertyGridComputed',
+    row.pending && 'propertyGridPending',
+    row.changed && !row.pending && 'propertyGridModified',
+    row.mixed && 'propertyGridMixed',
+  ]
+    .flatMap((key) => (key ? [context.text(key)] : []))
+    .join(', ');
+}
+
+/** True when the user cannot edit the row. */
+export const isLockedRow = (context: GridContext, row: PropertyRow): boolean =>
+  row.readOnly || context.isDisabled || context.host.readOnly;
+
 function renderName(context: GridContext, row: PropertyRow): TemplateResult {
   const required = row.descriptor.required;
   return html`<div part="name" role="rowheader">
     ${row.expandable ? renderChevron(context, row) : html`<span class="gap"></span>`}
-    <span class="label" dir="auto" title=${row.label}>${row.label}</span>
+    ${
+      isRenamable(context, row) && !isLockedRow(context, row)
+        ? renderKey(
+            context,
+            row,
+            row.id === getState(context.host).active ? 0 : -1,
+          )
+        : html`<span
+            class="label"
+            id=${getLabelId(row)}
+            dir="auto"
+            title=${row.label}
+            >${row.label}</span
+          >`
+    }
+    ${renderBadges(context, row)}${renderAbout(context, row)}
     ${
       required
         ? html`<span class="required" aria-hidden="true">*</span
@@ -62,12 +114,43 @@ function renderName(context: GridContext, row: PropertyRow): TemplateResult {
         : nothing
     }
     ${
-      row.changed
+      row.changed && context.host.showModifiedIndicator !== false
         ? html`<span class="dot" aria-hidden="true"></span
             ><span class="hidden">${context.text('propertyGridChanged')}</span>`
         : nothing
     }
   </div>`;
+}
+
+/** The description of a row, for its editor and for the tooltip. */
+function renderAbout(context: GridContext, row: PropertyRow): unknown {
+  const { description } = row.descriptor;
+  if (!description) return nothing;
+  const tip = context.host.showDescriptionTooltips;
+  return html`<span class="hidden" id=${getDescriptionId(row)}
+      >${description}</span
+    >${
+      tip
+        ? html`<span class="tip" role="tooltip" popover="manual"
+            >${renderDescriptionText(context, description, row.descriptor)}</span
+          >`
+        : nothing
+    }`;
+}
+
+/** The lock of a property that says why, and the mark of a hidden one. */
+function renderBadges(context: GridContext, row: PropertyRow): unknown {
+  const reason = row.readOnly ? row.descriptor.readOnlyReason : undefined;
+  return html`${
+    reason
+      ? html`<span class="lock" title=${reason} aria-hidden="true">🔒</span
+          ><span class="hidden" id=${getReasonId(row)}>${reason}</span>`
+      : nothing
+  }${
+    row.hidden
+      ? html`<span class="badge">${context.text('propertyGridHidden')}</span>`
+      : nothing
+  }`;
 }
 
 /** The reset button of a changed property, and the buttons of an array. */
@@ -76,8 +159,7 @@ function renderActions(
   row: PropertyRow,
   tab: number,
 ): unknown {
-  const locked = row.readOnly || context.isDisabled || context.host.readOnly;
-  if (locked) return nothing;
+  if (isLockedRow(context, row)) return nothing;
   const collections =
     row.item || (row.type === 'array' && row.expandable)
       ? loadOptional<typeof Collections>(context.host, 'collections')
@@ -90,7 +172,7 @@ function renderActions(
           tabindex=${tab}
           aria-label=${context.text('propertyGridReset', { name: row.label })}
           title=${context.text('propertyGridReset', { name: row.label })}
-          @click=${() => applyDefault(context, row.path)}
+          @click=${() => applyPathReset(context, row.path)}
         >
           ↺
         </button>`
@@ -105,31 +187,46 @@ export function renderRow(
   active: boolean,
 ): TemplateResult {
   const tab = active ? 0 : -1;
+  if (row.type === 'status') return renderStatusRow(context, row, tab);
+  // Read before the editor, which may drop the typed text.
+  const conflict = resolveOutsideEdit(context.host, row, (value) =>
+    context.text('propertyGridUpdatedOutside', { name: row.label, value }),
+  );
   const parts = ['row'];
-  if (row.changed) parts.push('changed');
+  const marked = row.changed && context.host.showModifiedIndicator !== false;
+  if (marked) parts.push('changed');
+  if (row.pending) parts.push('pending');
+  if (row.recomputed) parts.push('recomputed');
   if (row.message) parts.push('invalid');
   if (active) parts.push('active');
+  if (row.hidden) parts.push('hidden');
   return html`<div
     part=${parts.join(' ')}
     role="row"
     data-row=${row.id}
     tabindex=${tab}
     aria-level=${row.level}
+    aria-busy=${row.busy ? 'true' : nothing}
     aria-expanded=${row.expandable ? String(row.expanded) : nothing}
     style="--_level:${row.level - 1}"
   >
     ${renderName(context, row)}
-    <div part="value" role="gridcell">
+    <div
+      part="value"
+      role="gridcell"
+      aria-readonly=${isLockedRow(context, row) ? 'true' : nothing}
+      aria-busy=${row.busy ? 'true' : nothing}
+      aria-description=${getRowDescription(context, row) || nothing}
+    >
       <div class="line">
         ${renderEditor(context, row, tab)}${renderActions(context, row, tab)}
       </div>
       ${
         row.message
-          ? html`<div part="error" id="error-${row.path.join('-')}">
-              ${row.message}
-            </div>`
+          ? html`<div part="error" id=${getErrorId(row)}>${row.message}</div>`
           : nothing
       }
+      ${conflict ? renderConflict(context, row) : nothing}
     </div>
   </div>`;
 }

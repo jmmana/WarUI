@@ -5,6 +5,7 @@ import {
   ElementRef,
   effect,
   forwardRef,
+  inject,
   input,
   signal,
   viewChild,
@@ -52,7 +53,15 @@ import type {
   WarColorPickerValueCallback,
   WarColorPickerVariant,
 } from '@warlockcode/warui';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import {
+  createWarFormValidity,
+  isSameFormValue,
+} from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   value?: WarColorPickerValue | undefined;
@@ -663,9 +672,18 @@ type NativeElement = HTMLElement & {
       useExisting: forwardRef(() => WarColorPicker),
       multi: true,
     },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarColorPicker).formValidity,
+      multi: true,
+    },
   ],
   template: `
-    <war-color-picker #control (focusout)="onTouched()">
+    <war-color-picker
+      #control
+      (valueChange)="handleonValueSource($event)"
+      (focusout)="onTouched()"
+    >
       <ng-content select="[slot='trigger']"></ng-content>
       <ng-content select="[slot='eyedropper']"></ng-content>
     </war-color-picker>
@@ -1913,6 +1931,7 @@ export class WarColorPicker implements ControlValueAccessor {
         'eyedropperUnsupportedText',
         this.eyedropperUnsupportedText(),
       );
+      this.formValidity.refresh();
     });
   }
 
@@ -1920,9 +1939,13 @@ export class WarColorPicker implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   private onChange: (value: string) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: string | null): void {
     this.formValue.set(value ?? '');
+    this.formValidity.refresh();
   }
 
   registerOnChange(callback: (value: string) => void): void {
@@ -1935,5 +1958,18 @@ export class WarColorPicker implements ControlValueAccessor {
 
   setDisabledState(disabled: boolean): void {
     this.formDisabled.set(disabled);
+  }
+  protected handleonValueSource(event: Event): void {
+    if (event.target === event.currentTarget && !event.defaultPrevented) {
+      const next = (event as CustomEvent<{ value: string }>).detail.value;
+      if (
+        this.formValue() !== undefined &&
+        !isSameFormValue(next, this.formValue())
+      ) {
+        this.formValue.set(next);
+        this.onChange(next);
+      }
+      this.formValidity.refresh();
+    }
   }
 }

@@ -1,5 +1,6 @@
 import type { DataViewHost } from './data-view-host.js';
 import { dataViewFeatures as F } from './features.js';
+import { applySelectionCall, handleEarlySelectionKey } from './data-view-selection-calls.js';
 import type {
   WarDataViewTemplateResult,
   WarDataViewItem,
@@ -15,10 +16,12 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { setGroups } from './data-view-virtual-groups-detail.js';
 import { rowLabel } from './data-view-flip-media-hooks.js';
 import { getRowContent } from './data-view-local-mutations.js';
+import { getSelectionOptions } from './selection-options.js';
+import { handlePartCall } from './data-view-feature-calls.js';
 
 /** Executes clearPersistedExpansion for WarDataView. */
-export function clearPersistedExpansion(host: DataViewHost): void {
-  F.clearPersistedExpansion?.(host);
+function handleExpansionClear(host: DataViewHost): void {
+  handlePartCall(host, 'localGroups', 'clearPersistedExpansion', undefined);
 }
 /** Executes expandAll for WarDataView. */
 export function updateExpandAll(host: DataViewHost, level?: number): void {
@@ -149,7 +152,7 @@ function computeTree(host: DataViewHost, key: WarDataViewKey, index: number, ite
     : undefined;
   return html`<div
     role="row"
-    tabindex=${host.selectionOptions ? (F.rowTabindex?.(host, key) ?? '0') : '0'}
+    tabindex=${getSelectionOptions(host) ? (F.rowTabindex?.(host, key) ?? '0') : '0'}
     aria-busy=${ifDefined(host.pending.has(key) || F.itemState?.(host as never, key) === 'pending' ? 'true' : undefined)}
     aria-level=${ifDefined(tree?.level)}
     aria-expanded=${ifDefined(tree?.expanded)}
@@ -165,26 +168,27 @@ function computeTree(host: DataViewHost, key: WarDataViewKey, index: number, ite
     aria-selected=${String(F.isSelected ? F.isSelected(host, key) : host.selectedKeys.includes(key))}
     @click=${(event: MouseEvent) => {
       if (host.editing) F.editClick?.(host, key, event);
-      if (host.selectionOptions)
-        F.onRowClick?.(host, key, item, event);
+      if (getSelectionOptions(host))
+        applySelectionCall(host, () => F.onRowClick?.(host, key, item, event), undefined);
       host.onItemClick?.(item, key);
       host.emit('item-click', { item, key });
     } }
     @contextmenu=${(event: MouseEvent) => {
-      if (host.selectionOptions)
+      if (getSelectionOptions(host))
         F.onRowContextMenu?.(host, key, event);
     } }
     @dblclick=${(event: MouseEvent) => {
       if (host.editing) F.editDblClick?.(host, key, event);
-      if (host.selectionOptions) F.onRowDoubleClick?.(host, key, item);
+      if (getSelectionOptions(host))
+        applySelectionCall(host, () => F.onRowDoubleClick?.(host, key, item), undefined);
     } }
     @focusin=${() => {
       host.focusedKey = key;
-      if (host.selectionOptions) F.onRowFocus?.(host, key);
+      if (getSelectionOptions(host)) F.onRowFocus?.(host, key);
     } }
     @keydown=${applyRowBody(host, key, index, item)}
   >
-    ${host.editing ? html`${F.renderEditor?.(host, key)}${F.renderDirty?.(host, key)}` : nothing}${host.reorderable ? F.renderReorderHandle?.(host, key, item) : nothing}${host.selectionOptions ? html`${F.renderSelectionCheckbox?.(host, key)}${F.renderItemLink?.(host, key, item)}` : nothing}${applyRowBodyForRowBody(host, key, item, index, tree)}
+    ${host.editing ? html`${F.renderEditor?.(host, key)}${F.renderDirty?.(host, key)}` : nothing}${host.reorderable ? F.renderReorderHandle?.(host, key, item) : nothing}${getSelectionOptions(host) ? html`${F.renderSelectionCheckbox?.(host, key)}${F.renderItemLink?.(host, key, item)}` : nothing}${applyRowBodyForRowBody(host, key, item, index, tree)}
   </div>`;
 }
 
@@ -205,8 +209,9 @@ function applyRowBodyForRowBody(host: DataViewHost, key: WarDataViewKey, item: W
 function applyRowBody(host: DataViewHost, key: WarDataViewKey, index: number, item: WarDataViewItem) {
   return (event: KeyboardEvent) => {
     if (host.editing && F.editKeydown?.(host, event, key)) return;
-    if (host.selectionOptions &&
-      F.selectionKeydown?.(host, event, key))
+    if (getSelectionOptions(host) &&
+      (F.selectionKeydown?.(host, event, key) ||
+        handleEarlySelectionKey(host, event, () => F.selectionKeydown?.(host, event, key))))
       return;
     const embedded = event.target instanceof HTMLElement &&
       event.target !== event.currentTarget &&
@@ -229,10 +234,10 @@ function applyRowBody(host: DataViewHost, key: WarDataViewKey, index: number, it
     }
     if (event.key === ' ' || event.key === 'Enter') {
       event.preventDefault();
-      if (host.selectionOptions) {
+      if (getSelectionOptions(host)) {
         if (event.key === 'Enter' && F.onRowEnter?.(host, key, item))
           return;
-        F.applySelection?.(host, key, event, 'keyboard');
+        applySelectionCall(host, () => F.applySelection?.(host, key, event, 'keyboard'), undefined);
       } else host.toggleSelection(key);
     }
   };
@@ -282,3 +287,5 @@ function computeRows(host: DataViewHost, event: KeyboardEvent, index: number) {
         : -1);
   rows[Math.max(0, Math.min(rows.length - 1, target))]?.focus();
 }
+
+export { handleExpansionClear as clearPersistedExpansion };

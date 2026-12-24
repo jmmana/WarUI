@@ -2,6 +2,8 @@
 'use client';
 import '@warlockcode/warui/components/text-area/war-text-area';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
+import { createTypedWrites, type TypedWrites } from '../typed-writes.js';
 import type { WarTextAreaStrings } from '@warlockcode/warui';
 import {
   createElement,
@@ -1931,6 +1933,14 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
     ref,
   ) {
     const element = useRef<NativeElement>(null);
+    const ownWrites = useRef(createOwnWrites());
+    const typed = useRef<TypedWrites>(undefined);
+    typed.current ??= createTypedWrites((held) => {
+      const node = element.current;
+      if (!node) return;
+      ownWrites.current.restore(node, 'value', held);
+      node.value = held;
+    });
     useImperativeHandle(ref, () => element.current as NativeElement, []);
 
     useLayoutEffect(() => {
@@ -1944,7 +1954,10 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       syncProp(node, 'messageFormat', messageFormat);
       syncProp(node, 'pluralRules', pluralRules);
       syncProp(node, 'collator', collator);
-      syncProp(node, 'value', value);
+      if (typed.current!.accept(value)) {
+        ownWrites.current.apply(node, 'value', value);
+        syncProp(node, 'value', value);
+      }
       syncProp(node, 'defaultValue', defaultValue);
       syncProp(node, 'name', name);
       syncProp(node, 'label', label);
@@ -2152,6 +2165,10 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       syncProp(node, 'diagnosticsPanel', diagnosticsPanel);
       syncProp(node, 'changeSummary', changeSummary);
       const handleonChange = (event: Event) => {
+        if (ownWrites.current.isEcho(event)) return;
+        typed.current!.send(
+          (event as CustomEvent<{ value: string }>).detail.value,
+        );
         onChange?.(
           event as CustomEvent<{
             value: string;
@@ -2160,7 +2177,7 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
             source: string;
           }>,
         );
-        if (value !== undefined) node.value = value;
+        typed.current!.listen();
       };
       node.addEventListener('war-change', handleonChange);
       const handleonTextAreaClear = (event: Event) => {
@@ -2531,6 +2548,7 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       );
       const handleValueChange = (event: Event) => {
         const detail = (event as CustomEvent<{ value?: string }>).detail;
+        if (ownWrites.current.isEcho(event)) return;
         onValueChange?.(detail?.value ?? node.value ?? '');
       };
       node.addEventListener('war-change', handleValueChange);

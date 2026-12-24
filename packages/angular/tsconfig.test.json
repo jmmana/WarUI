@@ -8,7 +8,8 @@
     "paths": {
       "@warui/angular-test-entry": ["./src/index.ts"],
       "@warui/angular-test-fixture": ["./src/generated/WarFixture.ts"],
-      "@warui/angular-test-generated/*": ["./src/generated/*"]
+      "@warui/angular-test-generated/*": ["./src/generated/*"],
+      "@warui/angular-test-validators": ["./src/war-form-validators.ts"]
     }
   }
 }

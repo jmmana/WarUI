@@ -5,7 +5,7 @@ import { onOnline, onOffline } from './multi-select-lifecycle.js';
 import { isDestroyed, closeSrc } from './multi-select-lifecycle.js';
 import { subscribe, mountInto, onResize, isMobileMode, updateViewport, panelModeResolved, lastInputModality, noteModality, snapSheet, nativeUnsupportedFeatures } from './multi-select-lifecycle.js';
 import { MultiSelectBaseKeyboard } from './multi-select-base-keyboard.js';
-import { syncSetupSource, teardownSource } from './multi-select-data-source.js';
+import { syncSetupSource, handleStopAsync, handleResumeAsync, teardownSource } from './multi-select-data-source.js';
 import { endGesture } from './multi-select-pointer.js';
 
 export class MultiSelectBaseLifecycle extends MultiSelectBaseKeyboard {
@@ -68,6 +68,7 @@ export class MultiSelectBaseLifecycle extends MultiSelectBaseKeyboard {
   override connectedCallback(): void {
     super.connectedCallback();
     this.addEventListener('invalid', getMultiSelectHost(this).handleInvalidEvent);
+    handleResumeAsync(getMultiSelectHost(this));
     document.addEventListener('pointerdown', getMultiSelectHost(this).handleDocPointerDownEvent, true);
     document.addEventListener('pointermove', getMultiSelectHost(this).handleDocPointerMoveEvent);
     document.addEventListener('pointerup', getMultiSelectHost(this).handleDocPointerEndEvent);
@@ -88,6 +89,7 @@ export class MultiSelectBaseLifecycle extends MultiSelectBaseKeyboard {
     document.removeEventListener('pointercancel', getMultiSelectHost(this).handleDocPointerCancelEvent);
     globalThis.removeEventListener?.('blur', getMultiSelectHost(this).handleWindowBlurEvent);
     clearTimeout(getMultiSelectHost(this).searchTimer);
+    handleStopAsync(getMultiSelectHost(this));
     endGesture(getMultiSelectHost(this), false);
     getMultiSelectHost(this).unlockScroll?.();
     getMultiSelectHost(this).unlockScroll = undefined;

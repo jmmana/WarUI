@@ -1,0 +1,97 @@
+/** What the designer shows that is not part of its public API; each set redraws it. */
+import type { WorkflowProblem } from '@warlockcode/warui-core/workflow-designer/types';
+
+export class DesignerUi {
+  #isNarrow = false;
+  #connectingFrom: string | null = null;
+  #connections: readonly string[] = [];
+  #drag: { ids: readonly string[]; x: number; y: number } | null = null;
+  /** The keys held when the pointer last went down on the canvas. */
+  keys = { shiftKey: false, ctrlKey: false, metaKey: false };
+  #problems: readonly WorkflowProblem[] = [];
+
+  #notice = '';
+  #editing: string | null = null;
+  /** While true the element does not redraw. */
+  inTransaction = false;
+
+  constructor(private readonly redraw: () => void) {}
+
+  /** What the last command could not do, or did besides. */
+  get notice(): string {
+    return this.#notice;
+  }
+
+  set notice(value: string) {
+    if (value === this.#notice) return;
+    this.#notice = value;
+    this.redraw();
+  }
+
+  /** The step whose label is being edited. */
+  get editing(): string | null {
+    return this.#editing;
+  }
+
+  set editing(value: string | null) {
+    if (value === this.#editing) return;
+    this.#editing = value;
+    this.redraw();
+  }
+
+  get isNarrow(): boolean {
+    return this.#isNarrow;
+  }
+
+  set isNarrow(value: boolean) {
+    if (value === this.#isNarrow) return;
+    this.#isNarrow = value;
+    this.redraw();
+  }
+
+  /** The step a connection is being drawn from. */
+  get connectingFrom(): string | null {
+    return this.#connectingFrom;
+  }
+
+  set connectingFrom(value: string | null) {
+    if (value === this.#connectingFrom) return;
+    this.#connectingFrom = value;
+    this.redraw();
+  }
+
+  get selectedConnections(): readonly string[] {
+    return this.#connections;
+  }
+
+  set selectedConnections(value: readonly string[]) {
+    if (value.join('\n') === this.#connections.join('\n')) return;
+    this.#connections = value;
+    this.redraw();
+  }
+
+  /** The selected connection, when there is one: a new step is inserted in it. */
+  get selectedConnection(): string | null {
+    return this.#connections[0] ?? null;
+  }
+
+  /** The steps being dragged and how far, in canvas units. */
+  get drag(): { ids: readonly string[]; x: number; y: number } | null {
+    return this.#drag;
+  }
+
+  set drag(value: { ids: readonly string[]; x: number; y: number } | null) {
+    if (value === this.#drag) return;
+    this.#drag = value;
+    this.redraw();
+  }
+
+  get problems(): readonly WorkflowProblem[] {
+    return this.#problems;
+  }
+
+  set problems(value: readonly WorkflowProblem[]) {
+    this.#problems = value;
+    this.redraw();
+  }
+}

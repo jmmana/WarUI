@@ -1,32 +1,40 @@
-import { warMultiSelectExample } from '../../lib/multi-select-example.js';
+import { formExample } from '../../lib/multi-select-form-example.js';
 
-export default warMultiSelectExample(
-  'MULT-A15-F18',
-  'Creatable Values and Orphan Value Validation',
-  'A custom validator rejects values that break a pattern, including stale values that are not in the options.',
-  [['allow-create', true]],
-  {
-    setup: (f) => {
-      f.value = ['stale'];
-      f.validators = [
-        (v, c) =>
-          v.find((x) => !/^[a-z]{2,20}$/.test(String(x)))
-            ? {
-                key: 'pattern',
-                message: 'Tags must be lowercase without spaces.',
-              }
-            : null,
-      ];
-    },
-    actions: [
-      [
-        'Add valid tag',
-        async (f) => {
-          f.value = ['ok'];
-          await f.updateComplete;
-          return { errors: f.errors };
-        },
-      ],
-    ],
+export default formExample({
+  id: 'MULT-A15-F18',
+  title: 'Creatable Values and Orphan Value Validation',
+  expected:
+    'Typing "Hello World" and Enter shows an error and creates no chip. The stale value is flagged when allowOrphans is off.',
+  markup: [
+    ['creatable', true],
+    ['create-pattern', '^[a-z]{2,20}$'],
+    ['create-max-length', '20'],
+    ['allow-orphans', 'false'],
+  ],
+  setup({ form, field, input, checkbox, button, show, entries }) {
+    const tags = field('Tags', ['news', 'sport']);
+    tags.name = 'tags';
+    tags.creatable = true;
+    tags.createPattern = '^[a-z]{2,20}$';
+    tags.createMaxLength = 20;
+    tags.allowOrphans = false;
+    tags.errorMessages = { pattern: 'Tags must be lowercase without spaces.' };
+    tags.value = ['news', 'Old Tag'];
+    tags.markAsTouched();
+    input('pattern', '^[a-z]{2,20}$', (v) => {
+      try {
+        new RegExp(v, 'u');
+        tags.createPattern = v;
+      } catch {
+        show('not a regular expression yet');
+      }
+    });
+    checkbox('allowOrphans', false, (on) => (tags.allowOrphans = on));
+    const submit = button('Submit', () => {}, 'submit');
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      show(entries());
+    });
+    form.append(tags, submit);
   },
-);
+});

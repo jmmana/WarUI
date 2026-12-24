@@ -7,7 +7,7 @@ import {
 } from './line-chart-constants.js';
 import type { Resolved, LineIssue } from './line-chart-core-types.js';
 import type { LineShaped } from './line-chart-data.js';
-import type { LineMarkerPos } from './line-chart-markers.js';
+import type { LineMarkerPos } from './line-chart-marker-core.js';
 import { WarTableExportElement } from '../../base/war-table-export-element.js';
 
 /** Holds the private state, the option getters and the counters of the line chart. */
@@ -35,6 +35,9 @@ export class LineChartStateBase extends WarTableExportElement {
   private isResolveForced = false;
 
   private isDataPending = false;
+
+  /** True once the chart has drawn, so server markup is no longer on screen. */
+  private isPainted = false;
 
   private readonly failedParts = new Set<string>();
 

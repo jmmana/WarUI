@@ -1,4 +1,4 @@
-export { WarColorPicker } from './war-color-picker.js';
+export { WarColorPicker } from './full.js';
 export {
   registerLocale as registerColorPickerLocale,
   unregisterLocale,
@@ -74,30 +74,6 @@ export type {
   WarColorPickerMapTarget,
 } from './gamut-report.js';
 export type { WarColorPickerStopInput, WarColorPickerSlot } from './types.js';
-import './war-color-picker-layout.js';
-import './war-color-picker-disc.js';
-import './war-color-picker-overlay.js';
-import './war-color-picker-responsive.js';
-import './formats.js';
-import './war-color-picker-fields.js';
-import './war-color-picker-swatches.js';
-import './swatch-import.js';
-import './war-color-picker-intel.js';
-import './war-color-picker-safe.js';
-import './war-color-picker-gradient.js';
-import './war-color-picker-gamut.js';
-import './war-color-picker-state.js';
-import './war-color-picker-a11y.js';
-import './war-color-picker-a11y-ui.js';
-import './war-color-picker-placement.js';
-import './war-color-picker-i18n.js';
-import './war-color-picker-i18n-names.js';
-import './war-color-picker-i18n-ui.js';
-import './war-color-picker-theme.js';
-import './war-color-picker-pointer.js';
-import './war-color-picker-popover.js';
-import './war-color-picker-render.js';
-import './war-color-picker-perf.js';
 export {
   registerColorPickerTheme,
   createColorPickerTheme,
@@ -201,7 +177,6 @@ export {
   fieldProps as colorPickerFieldProps,
   focusPicker as focusColorPicker,
 } from './war-color-picker-adapters.js';
-import './war-color-picker-devx.js';
 export {
   getApiMetadata,
   searchApi,

@@ -1,4 +1,5 @@
 /** Every curve other than `linear`; downloaded when a series asks for one. */
+import { getExtent } from '../../base/get-extent.js';
 import type { LineCurve, XY } from './line-chart-core-types.js';
 import { formatNumber, getLinearPath } from './line-chart-paths.js';
 
@@ -51,8 +52,7 @@ export function getCardinalPath(
   clamp = false,
 ): string {
   if (run.length < 3) return getLinearPath(run);
-  const lo = Math.min(...run.map((p) => p.y));
-  const hi = Math.max(...run.map((p) => p.y));
+  const [lo, hi] = getExtent(run.map((p) => p.y));
   const cy = (y: number) => (clamp ? Math.min(hi, Math.max(lo, y)) : y);
   const k = (1 - tension) / 6;
   let d = `M${formatNumber(run[0]!.x)} ${formatNumber(run[0]!.y)}`;
@@ -101,8 +101,7 @@ export function getNaturalPath(run: readonly XY[], clamp = false): string {
   };
   const [x1, x2] = bez((p) => p.x);
   const [y1, y2] = bez((p) => p.y);
-  const lo = Math.min(...run.map((p) => p.y));
-  const hi = Math.max(...run.map((p) => p.y));
+  const [lo, hi] = getExtent(run.map((p) => p.y));
   const cy = (y: number) => (clamp ? Math.min(hi, Math.max(lo, y)) : y);
   let d = `M${formatNumber(run[0]!.x)} ${formatNumber(run[0]!.y)}`;
   for (let i = 0; i < n - 1; i++)
@@ -130,13 +129,51 @@ export function getStepPath(
   return d;
 }
 
+/** Where a step path reaches beyond its first and last points. */
+export interface StepEnds {
+  /** Distance between two categories. */
+  slot: number;
+  left: number;
+  right: number;
+  first?: boolean | undefined;
+  last?: boolean | undefined;
+}
+
+/**
+ * The runs with the outer plateaus of a step curve: half an interval for
+ * `stepMiddle`, a whole one when the first or last step is extended.
+ */
+function getExtendedRuns(
+  runList: readonly XY[][],
+  curve: LineCurve,
+  ends: StepEnds,
+): readonly XY[][] {
+  const isMiddle = curve === 'stepMiddle';
+  const reach = isMiddle ? ends.slot / 2 : ends.slot;
+  const list = runList.map((r) => [...r]);
+  const head = list[0];
+  const tail = list[list.length - 1];
+  if (head && (isMiddle || (curve === 'stepBefore' && ends.first)))
+    head.unshift({ x: Math.max(ends.left, head[0]!.x - reach), y: head[0]!.y });
+  if (tail && (isMiddle || (curve === 'stepAfter' && ends.last))) {
+    const p = tail[tail.length - 1]!;
+    const x = Math.min(ends.right, p.x + reach);
+    // A plateau of its own: the step must not jump halfway to it.
+    tail.push({ x, y: p.y });
+  }
+  return list;
+}
+
 /** Builds the SVG path of a series for its curve type. */
 export function getSeriesPath(
   runList: readonly XY[][],
   curve: LineCurve,
-  options: { tension?: number; clamp?: boolean } = {},
+  options: { tension?: number; clamp?: boolean; ends?: StepEnds } = {},
 ): string {
-  return runList
+  const list = options.ends
+    ? getExtendedRuns(runList, curve, options.ends)
+    : runList;
+  return list
     .map((r) =>
       r.length === 1
         ? `M${formatNumber(r[0]!.x)} ${formatNumber(r[0]!.y)}`

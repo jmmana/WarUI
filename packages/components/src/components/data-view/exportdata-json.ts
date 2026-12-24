@@ -1,4 +1,5 @@
 import { registerDataViewFeatures } from './features.js';
+import { handleWorkbookExport, handleWorkbookExportAnswer } from './handle-workbook-export.js';
 import { type WarDataViewJsonOptions, type ExportTable, type Host, type WarDataViewExportOptions, type WarDataViewExportResult, buildTable, type WarDataViewExporter, exporters, toCsv, scopeItems, getExportRowCount, registerExporter } from './exportdata-csv.js';
 
 function grouped(
@@ -205,8 +206,8 @@ function downloadResult(result: WarDataViewExportResult): void {
 
 
 registerDataViewFeatures({
-  exportData,
-  exportDataAsync,
+  exportData: handleWorkbookExport(exportData),
+  exportDataAsync: handleWorkbookExportAnswer(exportDataAsync),
   getExportRowCount,
   registerExporter,
   buildExportTable: buildTable,

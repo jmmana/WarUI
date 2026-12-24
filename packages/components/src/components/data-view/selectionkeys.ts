@@ -8,6 +8,7 @@ import {
   anchorKeyOf,
   type WarDataViewSelectionOptions,
 } from './selection.js';
+import { getSelectionOptions } from './selection-options.js';
 
 type Key = string | number;
 
@@ -65,10 +66,12 @@ const focusRow = (host: KeysHost, key: Key): void => {
 };
 
 /** Row focus hook: reports the change and applies selectionFollowsFocus. */
-export function onRowFocus(host: KeysHost, key: Key): void {
+export function handleRowFocus(host: KeysHost, key: Key): void {
   const previous = focusedKeys.get(host);
   focusedKeys.set(host, key);
   if (previous === key) return;
+  // The row with tabindex 0 moves with the focus.
+  host.requestUpdate();
   host.selectionOptions?.onFocusChange?.(key, previous);
   host.emit('focus-change', { key, previous });
   if (
@@ -80,14 +83,14 @@ export function onRowFocus(host: KeysHost, key: Key): void {
 }
 
 /** Focus moves (arrows, PageUp/Down), shift-extend and wrap; true when consumed. */
-function navigationKeydown(
+function handleNavigationKeydown(
   host: KeysHost,
   event: KeyboardEvent,
   key: Key,
   mode: ReturnType<typeof normalizeMode>,
   modifier: boolean,
 ): boolean {
-  const options = host.selectionOptions!;
+  const options = getSelectionOptions(host)!;
   const order = host.visibleKeys();
   const at = order.indexOf(key);
   const horizontal = ['strip', 'grid', 'masonry'].includes(host.layout ?? '');
@@ -139,12 +142,12 @@ function pageJump(host: KeysHost, event: KeyboardEvent, order: Key[], at: number
 }
 
 /** Handles the selection keys; true when the event was consumed. */
-export function selectionKeydown(
+export function handleSelectionKeydown(
   host: KeysHost,
   event: KeyboardEvent,
   key: Key,
 ): boolean {
-  const options = host.selectionOptions;
+  const options = getSelectionOptions(host);
   if (!options || normalizeMode(host.selectionMode) === 'none') return false;
   const mode = normalizeMode(host.selectionMode);
   const shortcuts = options.keyboardShortcuts ?? {};
@@ -172,11 +175,11 @@ export function selectionKeydown(
     clearSelection(host);
     return true;
   }
-  return navigationKeydown(host, event, key, mode, modifier);
+  return handleNavigationKeydown(host, event, key, mode, modifier);
 }
 
 registerDataViewFeatures({
   rowTabindex: rowTabindex,
-  onRowFocus: onRowFocus,
-  selectionKeydown: selectionKeydown,
+  onRowFocus: handleRowFocus,
+  selectionKeydown: handleSelectionKeydown,
 });

@@ -17,7 +17,9 @@ public partial class WarMarkdownEditor : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? Toolbar { get; set; }
     [Parameter] public string? Value { get; set; }
+    [Parameter] public double? AnswerWait { get; set; }
     [Parameter] public string? DefaultValue { get; set; }
     [Parameter] public JsonElement? Mode { get; set; }
     [Parameter] public JsonElement? DefaultMode { get; set; }
@@ -45,6 +47,7 @@ public partial class WarMarkdownEditor : IAsyncDisposable
     [Parameter] public string? LinkBase { get; set; }
     [Parameter] public bool? SourcePositions { get; set; }
     [Parameter] public bool? JumpToSource { get; set; }
+    [Parameter] public string? JumpTrigger { get; set; }
     [Parameter] public bool? HeadingIds { get; set; }
     [Parameter] public string? HeadingIdPrefix { get; set; }
     [Parameter] public JsonElement? Slugify { get; set; }
@@ -58,11 +61,13 @@ public partial class WarMarkdownEditor : IAsyncDisposable
     [Parameter] public bool? SyncScroll { get; set; }
     [Parameter] public string? SyncScrollDirection { get; set; }
     [Parameter] public string? SyncScrollMode { get; set; }
+    [Parameter] public bool? SyncScrollLocked { get; set; }
     [Parameter] public JsonElement? SplitOrientation { get; set; }
     [Parameter] public string? NarrowFallback { get; set; }
     [Parameter] public double? NarrowBreakpoint { get; set; }
     [Parameter] public JsonElement? PreviewUpdate { get; set; }
     [Parameter] public double? PreviewDebounceMs { get; set; }
+    [Parameter] public double? PreviewMaxWaitMs { get; set; }
     [Parameter] public bool? IncrementalPreview { get; set; }
     [Parameter] public bool? Virtualization { get; set; }
     [Parameter] public JsonElement? KeyBindings { get; set; }
@@ -91,22 +96,39 @@ public partial class WarMarkdownEditor : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnOutlinechange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFrontmatterchange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPreviewactivate { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPreviewschedule { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPreviewstart { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPreviewerror { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPreviewrender { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnExportwarning { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLinkclick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnEditattempt { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSplitratiochange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSplitratioinput { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPreviewscrollsync { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnScrollsyncchange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLayoutchange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnHistorychange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnShortcut { get; set; }
     [Parameter] public EventCallback<JsonElement> OnViewstatechange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPerformancemark { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBeforecommand { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnAftercommand { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCommanderror { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnActivestatechange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnToolbarwarning { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnOverflowchange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCompositionstart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCompositionend { get; set; }
 
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
+
+    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -128,6 +150,7 @@ public partial class WarMarkdownEditor : IAsyncDisposable
         ["link-base"] = LinkBase,
         ["source-positions"] = SourcePositions,
         ["jump-to-source"] = JumpToSource,
+        ["jump-trigger"] = JumpTrigger,
         ["heading-ids"] = HeadingIds,
         ["heading-id-prefix"] = HeadingIdPrefix,
         ["link-target"] = LinkTarget,
@@ -139,9 +162,11 @@ public partial class WarMarkdownEditor : IAsyncDisposable
         ["sync-scroll"] = SyncScroll,
         ["sync-scroll-direction"] = SyncScrollDirection,
         ["sync-scroll-mode"] = SyncScrollMode,
+        ["sync-scroll-locked"] = SyncScrollLocked,
         ["narrow-fallback"] = NarrowFallback,
         ["narrow-breakpoint"] = NarrowBreakpoint,
         ["preview-debounce-ms"] = PreviewDebounceMs,
+        ["preview-max-wait-ms"] = PreviewMaxWaitMs,
         ["incremental-preview"] = IncrementalPreview,
         ["virtualization"] = Virtualization,
         ["shortcuts-enabled"] = ShortcutsEnabled,
@@ -152,6 +177,7 @@ public partial class WarMarkdownEditor : IAsyncDisposable
         ["preview-class-name"] = PreviewClassName,
         ["show-status"] = ShowStatus,
         ["help-open"] = HelpOpen,
+        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -178,16 +204,28 @@ public partial class WarMarkdownEditor : IAsyncDisposable
                 ["war-outlinechange"] = nameof(ReceiveOnOutlinechange),
                 ["war-frontmatterchange"] = nameof(ReceiveOnFrontmatterchange),
                 ["war-previewactivate"] = nameof(ReceiveOnPreviewactivate),
+                ["war-previewschedule"] = nameof(ReceiveOnPreviewschedule),
+                ["war-previewstart"] = nameof(ReceiveOnPreviewstart),
+                ["war-previewerror"] = nameof(ReceiveOnPreviewerror),
                 ["war-previewrender"] = nameof(ReceiveOnPreviewrender),
+                ["war-exportwarning"] = nameof(ReceiveOnExportwarning),
                 ["war-linkclick"] = nameof(ReceiveOnLinkclick),
                 ["war-editattempt"] = nameof(ReceiveOnEditattempt),
                 ["war-splitratiochange"] = nameof(ReceiveOnSplitratiochange),
                 ["war-splitratioinput"] = nameof(ReceiveOnSplitratioinput),
+                ["war-previewscrollsync"] = nameof(ReceiveOnPreviewscrollsync),
+                ["war-scrollsyncchange"] = nameof(ReceiveOnScrollsyncchange),
                 ["war-layoutchange"] = nameof(ReceiveOnLayoutchange),
                 ["war-historychange"] = nameof(ReceiveOnHistorychange),
                 ["war-shortcut"] = nameof(ReceiveOnShortcut),
                 ["war-viewstatechange"] = nameof(ReceiveOnViewstatechange),
                 ["war-performancemark"] = nameof(ReceiveOnPerformancemark),
+                ["war-beforecommand"] = nameof(ReceiveOnBeforecommand),
+                ["war-aftercommand"] = nameof(ReceiveOnAftercommand),
+                ["war-commanderror"] = nameof(ReceiveOnCommanderror),
+                ["war-activestatechange"] = nameof(ReceiveOnActivestatechange),
+                ["war-toolbarwarning"] = nameof(ReceiveOnToolbarwarning),
+                ["war-overflowchange"] = nameof(ReceiveOnOverflowchange),
                 ["war-compositionstart"] = nameof(ReceiveOnCompositionstart),
                 ["war-compositionend"] = nameof(ReceiveOnCompositionend),
             });
@@ -196,7 +234,9 @@ public partial class WarMarkdownEditor : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["toolbar"] = Toolbar,
             ["value"] = Value,
+            ["answerWait"] = AnswerWait,
             ["defaultValue"] = DefaultValue,
             ["mode"] = Mode,
             ["defaultMode"] = DefaultMode,
@@ -224,6 +264,7 @@ public partial class WarMarkdownEditor : IAsyncDisposable
             ["linkBase"] = LinkBase,
             ["sourcePositions"] = SourcePositions,
             ["jumpToSource"] = JumpToSource,
+            ["jumpTrigger"] = JumpTrigger,
             ["headingIds"] = HeadingIds,
             ["headingIdPrefix"] = HeadingIdPrefix,
             ["slugify"] = Slugify,
@@ -237,11 +278,13 @@ public partial class WarMarkdownEditor : IAsyncDisposable
             ["syncScroll"] = SyncScroll,
             ["syncScrollDirection"] = SyncScrollDirection,
             ["syncScrollMode"] = SyncScrollMode,
+            ["syncScrollLocked"] = SyncScrollLocked,
             ["splitOrientation"] = SplitOrientation,
             ["narrowFallback"] = NarrowFallback,
             ["narrowBreakpoint"] = NarrowBreakpoint,
             ["previewUpdate"] = PreviewUpdate,
             ["previewDebounceMs"] = PreviewDebounceMs,
+            ["previewMaxWaitMs"] = PreviewMaxWaitMs,
             ["incrementalPreview"] = IncrementalPreview,
             ["virtualization"] = Virtualization,
             ["keyBindings"] = KeyBindings,
@@ -255,6 +298,7 @@ public partial class WarMarkdownEditor : IAsyncDisposable
             ["showStatus"] = ShowStatus,
             ["helpOpen"] = HelpOpen,
         });
+        await FieldValidity.WatchAsync(module, element);
     }
 
     [JSInvokable]
@@ -361,9 +405,33 @@ public partial class WarMarkdownEditor : IAsyncDisposable
     }
 
     [JSInvokable]
+    public async Task ReceiveOnPreviewschedule(JsonElement detail)
+    {
+        await OnPreviewschedule.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPreviewstart(JsonElement detail)
+    {
+        await OnPreviewstart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPreviewerror(JsonElement detail)
+    {
+        await OnPreviewerror.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
     public async Task ReceiveOnPreviewrender(JsonElement detail)
     {
         await OnPreviewrender.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnExportwarning(JsonElement detail)
+    {
+        await OnExportwarning.InvokeAsync(detail);
     }
 
     [JSInvokable]
@@ -388,6 +456,18 @@ public partial class WarMarkdownEditor : IAsyncDisposable
     public async Task ReceiveOnSplitratioinput(JsonElement detail)
     {
         await OnSplitratioinput.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPreviewscrollsync(JsonElement detail)
+    {
+        await OnPreviewscrollsync.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnScrollsyncchange(JsonElement detail)
+    {
+        await OnScrollsyncchange.InvokeAsync(detail);
     }
 
     [JSInvokable]
@@ -421,6 +501,42 @@ public partial class WarMarkdownEditor : IAsyncDisposable
     }
 
     [JSInvokable]
+    public async Task ReceiveOnBeforecommand(JsonElement detail)
+    {
+        await OnBeforecommand.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAftercommand(JsonElement detail)
+    {
+        await OnAftercommand.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCommanderror(JsonElement detail)
+    {
+        await OnCommanderror.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnActivestatechange(JsonElement detail)
+    {
+        await OnActivestatechange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnToolbarwarning(JsonElement detail)
+    {
+        await OnToolbarwarning.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnOverflowchange(JsonElement detail)
+    {
+        await OnOverflowchange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
     public async Task ReceiveOnCompositionstart(JsonElement detail)
     {
         await OnCompositionstart.InvokeAsync(detail);
@@ -449,6 +565,7 @@ public partial class WarMarkdownEditor : IAsyncDisposable
         finally
         {
             receiver?.Dispose();
+            fieldValidity?.Dispose();
         }
     }
 }

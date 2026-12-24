@@ -299,6 +299,9 @@ type NativeElement = HTMLElement & {
   minPeriods?: number | undefined;
   maxPeriods?: number | undefined;
   showRangeTime?: boolean | undefined;
+  rangeStartPolicy?: 'shift' | 'clear' | undefined;
+  endpointTabs?: boolean | undefined;
+  contiguousOnly?: boolean | undefined;
   startTimeEnabled?: boolean | undefined;
   endTimeEnabled?: boolean | undefined;
   timeRequired?: boolean | undefined;
@@ -609,6 +612,7 @@ type NativeElement = HTMLElement & {
   wrapNavigation?: boolean;
   clockAutoAdvance?: boolean;
   clockInnerRing?: boolean;
+  clockInnerHours?: '13-00' | '12-23' | undefined;
   clockDrag?: boolean;
   dragSnap?: 'step' | 'label';
   stepperRepeatDelay?: number;
@@ -727,6 +731,7 @@ type NativeElement = HTMLElement & {
   adapter?: object | string | undefined;
   parseValue?: ((raw: unknown) => unknown) | undefined;
   valueFormat?: string | undefined;
+  emitPartialRange?: boolean | undefined;
   openOnFocus?: boolean | undefined;
   mask?: boolean | undefined;
   lenient?: boolean | undefined;
@@ -1328,6 +1333,11 @@ export const WarDateTimePicker = defineComponent({
     minPeriods: { type: null as unknown as PropType<number | undefined> },
     maxPeriods: { type: null as unknown as PropType<number | undefined> },
     showRangeTime: { type: null as unknown as PropType<boolean | undefined> },
+    rangeStartPolicy: {
+      type: null as unknown as PropType<'shift' | 'clear' | undefined>,
+    },
+    endpointTabs: { type: null as unknown as PropType<boolean | undefined> },
+    contiguousOnly: { type: null as unknown as PropType<boolean | undefined> },
     startTimeEnabled: {
       type: null as unknown as PropType<boolean | undefined>,
     },
@@ -2012,6 +2022,9 @@ export const WarDateTimePicker = defineComponent({
     wrapNavigation: { type: Boolean, default: undefined },
     clockAutoAdvance: { type: Boolean, default: undefined },
     clockInnerRing: { type: Boolean, default: undefined },
+    clockInnerHours: {
+      type: null as unknown as PropType<'13-00' | '12-23' | undefined>,
+    },
     clockDrag: { type: Boolean, default: undefined },
     dragSnap: { type: null as unknown as PropType<'step' | 'label'> },
     stepperRepeatDelay: Number,
@@ -2159,7 +2172,7 @@ export const WarDateTimePicker = defineComponent({
       type: null as unknown as PropType<WarDateTimePickerStepRounding>,
     },
     showNowButton: { type: null as unknown as PropType<boolean | undefined> },
-    value: { type: null as unknown as PropType<unknown> },
+    modelValue: { type: null as unknown as PropType<unknown> },
     defaultValue: { type: null as unknown as PropType<unknown> },
     valueType: {
       type: null as unknown as PropType<
@@ -2237,6 +2250,9 @@ export const WarDateTimePicker = defineComponent({
       >,
     },
     valueFormat: { type: null as unknown as PropType<string | undefined> },
+    emitPartialRange: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
     openOnFocus: { type: null as unknown as PropType<boolean | undefined> },
     mask: { type: null as unknown as PropType<boolean | undefined> },
     lenient: { type: null as unknown as PropType<boolean | undefined> },
@@ -2380,6 +2396,7 @@ export const WarDateTimePicker = defineComponent({
     'calendar-update': (
       event: CustomEvent<{ viewDate: string; view: string }>,
     ) => event instanceof CustomEvent,
+    'update:modelValue': (value: unknown) => value !== undefined,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -2599,6 +2616,9 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'minPeriods', props.minPeriods);
         syncProp(node, 'maxPeriods', props.maxPeriods);
         syncProp(node, 'showRangeTime', props.showRangeTime);
+        syncProp(node, 'rangeStartPolicy', props.rangeStartPolicy);
+        syncProp(node, 'endpointTabs', props.endpointTabs);
+        syncProp(node, 'contiguousOnly', props.contiguousOnly);
         syncProp(node, 'startTimeEnabled', props.startTimeEnabled);
         syncProp(node, 'endTimeEnabled', props.endTimeEnabled);
         syncProp(node, 'timeRequired', props.timeRequired);
@@ -2849,6 +2869,7 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'wrapNavigation', props.wrapNavigation);
         syncProp(node, 'clockAutoAdvance', props.clockAutoAdvance);
         syncProp(node, 'clockInnerRing', props.clockInnerRing);
+        syncProp(node, 'clockInnerHours', props.clockInnerHours);
         syncProp(node, 'clockDrag', props.clockDrag);
         syncProp(node, 'dragSnap', props.dragSnap);
         syncProp(node, 'stepperRepeatDelay', props.stepperRepeatDelay);
@@ -2919,7 +2940,7 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'millisecondStep', props.millisecondStep);
         syncProp(node, 'stepRounding', props.stepRounding);
         syncProp(node, 'showNowButton', props.showNowButton);
-        syncProp(node, 'value', props.value);
+        syncProp(node, 'value', props.modelValue);
         syncProp(node, 'defaultValue', props.defaultValue);
         syncProp(node, 'valueType', props.valueType);
         syncProp(node, 'emitAs', props.emitAs);
@@ -2941,6 +2962,7 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'adapter', props.adapter);
         syncProp(node, 'parseValue', props.parseValue);
         syncProp(node, 'valueFormat', props.valueFormat);
+        syncProp(node, 'emitPartialRange', props.emitPartialRange);
         syncProp(node, 'openOnFocus', props.openOnFocus);
         syncProp(node, 'mask', props.mask);
         syncProp(node, 'lenient', props.lenient);
@@ -3009,6 +3031,12 @@ export const WarDateTimePicker = defineComponent({
             }>,
           ) => {
             emit('value-change', event);
+            if (event.target === event.currentTarget && !event.defaultPrevented)
+              emit(
+                'update:modelValue',
+                (event as unknown as CustomEvent<{ value: never }>).detail
+                  .value,
+              );
           },
           'on:war-invalid': (
             event: CustomEvent<{ text: string; reason: string }>,

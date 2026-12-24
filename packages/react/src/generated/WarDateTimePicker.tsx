@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/date-time-picker/war-date-time-picker';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import type {
   WarDateTimePickerAsyncTimeValidator,
   WarDateTimePickerAsyncValidator,
@@ -303,6 +304,9 @@ type NativeElement = HTMLElement & {
   minPeriods?: number | undefined;
   maxPeriods?: number | undefined;
   showRangeTime?: boolean | undefined;
+  rangeStartPolicy?: 'shift' | 'clear' | undefined;
+  endpointTabs?: boolean | undefined;
+  contiguousOnly?: boolean | undefined;
   startTimeEnabled?: boolean | undefined;
   endTimeEnabled?: boolean | undefined;
   timeRequired?: boolean | undefined;
@@ -613,6 +617,7 @@ type NativeElement = HTMLElement & {
   wrapNavigation?: boolean;
   clockAutoAdvance?: boolean;
   clockInnerRing?: boolean;
+  clockInnerHours?: '13-00' | '12-23' | undefined;
   clockDrag?: boolean;
   dragSnap?: 'step' | 'label';
   stepperRepeatDelay?: number;
@@ -731,6 +736,7 @@ type NativeElement = HTMLElement & {
   adapter?: object | string | undefined;
   parseValue?: ((raw: unknown) => unknown) | undefined;
   valueFormat?: string | undefined;
+  emitPartialRange?: boolean | undefined;
   openOnFocus?: boolean | undefined;
   mask?: boolean | undefined;
   lenient?: boolean | undefined;
@@ -976,6 +982,9 @@ export interface WarDateTimePickerProps extends Omit<
   | 'minPeriods'
   | 'maxPeriods'
   | 'showRangeTime'
+  | 'rangeStartPolicy'
+  | 'endpointTabs'
+  | 'contiguousOnly'
   | 'startTimeEnabled'
   | 'endTimeEnabled'
   | 'timeRequired'
@@ -1222,6 +1231,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'wrapNavigation'
   | 'clockAutoAdvance'
   | 'clockInnerRing'
+  | 'clockInnerHours'
   | 'clockDrag'
   | 'dragSnap'
   | 'stepperRepeatDelay'
@@ -1306,6 +1316,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'adapter'
   | 'parseValue'
   | 'valueFormat'
+  | 'emitPartialRange'
   | 'openOnFocus'
   | 'mask'
   | 'lenient'
@@ -1595,6 +1606,9 @@ export interface WarDateTimePickerProps extends Omit<
   minPeriods?: number | undefined;
   maxPeriods?: number | undefined;
   showRangeTime?: boolean | undefined;
+  rangeStartPolicy?: 'shift' | 'clear' | undefined;
+  endpointTabs?: boolean | undefined;
+  contiguousOnly?: boolean | undefined;
   startTimeEnabled?: boolean | undefined;
   endTimeEnabled?: boolean | undefined;
   timeRequired?: boolean | undefined;
@@ -1905,6 +1919,7 @@ export interface WarDateTimePickerProps extends Omit<
   wrapNavigation?: boolean;
   clockAutoAdvance?: boolean;
   clockInnerRing?: boolean;
+  clockInnerHours?: '13-00' | '12-23' | undefined;
   clockDrag?: boolean;
   dragSnap?: 'step' | 'label';
   stepperRepeatDelay?: number;
@@ -2023,6 +2038,7 @@ export interface WarDateTimePickerProps extends Omit<
   adapter?: object | string | undefined;
   parseValue?: ((raw: unknown) => unknown) | undefined;
   valueFormat?: string | undefined;
+  emitPartialRange?: boolean | undefined;
   openOnFocus?: boolean | undefined;
   mask?: boolean | undefined;
   lenient?: boolean | undefined;
@@ -2343,6 +2359,9 @@ export const WarDateTimePicker = forwardRef<
     minPeriods,
     maxPeriods,
     showRangeTime,
+    rangeStartPolicy,
+    endpointTabs,
+    contiguousOnly,
     startTimeEnabled,
     endTimeEnabled,
     timeRequired,
@@ -2589,6 +2608,7 @@ export const WarDateTimePicker = forwardRef<
     wrapNavigation,
     clockAutoAdvance,
     clockInnerRing,
+    clockInnerHours,
     clockDrag,
     dragSnap,
     stepperRepeatDelay,
@@ -2673,6 +2693,7 @@ export const WarDateTimePicker = forwardRef<
     adapter,
     parseValue,
     valueFormat,
+    emitPartialRange,
     openOnFocus,
     mask,
     lenient,
@@ -2734,6 +2755,7 @@ export const WarDateTimePicker = forwardRef<
   ref,
 ) {
   const element = useRef<NativeElement>(null);
+  const ownWrites = useRef(createOwnWrites());
   useImperativeHandle(ref, () => element.current as NativeElement, []);
 
   useLayoutEffect(() => {
@@ -2943,6 +2965,9 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'minPeriods', minPeriods);
     syncProp(node, 'maxPeriods', maxPeriods);
     syncProp(node, 'showRangeTime', showRangeTime);
+    syncProp(node, 'rangeStartPolicy', rangeStartPolicy);
+    syncProp(node, 'endpointTabs', endpointTabs);
+    syncProp(node, 'contiguousOnly', contiguousOnly);
     syncProp(node, 'startTimeEnabled', startTimeEnabled);
     syncProp(node, 'endTimeEnabled', endTimeEnabled);
     syncProp(node, 'timeRequired', timeRequired);
@@ -3189,6 +3214,7 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'wrapNavigation', wrapNavigation);
     syncProp(node, 'clockAutoAdvance', clockAutoAdvance);
     syncProp(node, 'clockInnerRing', clockInnerRing);
+    syncProp(node, 'clockInnerHours', clockInnerHours);
     syncProp(node, 'clockDrag', clockDrag);
     syncProp(node, 'dragSnap', dragSnap);
     syncProp(node, 'stepperRepeatDelay', stepperRepeatDelay);
@@ -3251,6 +3277,7 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'millisecondStep', millisecondStep);
     syncProp(node, 'stepRounding', stepRounding);
     syncProp(node, 'showNowButton', showNowButton);
+    ownWrites.current.apply(node, 'value', value);
     syncProp(node, 'value', value);
     syncProp(node, 'defaultValue', defaultValue);
     syncProp(node, 'valueType', valueType);
@@ -3273,6 +3300,7 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'adapter', adapter);
     syncProp(node, 'parseValue', parseValue);
     syncProp(node, 'valueFormat', valueFormat);
+    syncProp(node, 'emitPartialRange', emitPartialRange);
     syncProp(node, 'openOnFocus', openOnFocus);
     syncProp(node, 'mask', mask);
     syncProp(node, 'lenient', lenient);
@@ -3321,6 +3349,7 @@ export const WarDateTimePicker = forwardRef<
     };
     node.addEventListener('war-value-input', handleonValueInput);
     const handleonValueChange = (event: Event) => {
+      if (ownWrites.current.isEcho(event)) return;
       onValueChange?.(
         event as CustomEvent<{
           value: unknown;
@@ -3328,6 +3357,10 @@ export const WarDateTimePicker = forwardRef<
           source: string;
         }>,
       );
+      if (value !== undefined) {
+        ownWrites.current.restore(node, 'value', value);
+        node.value = value;
+      }
     };
     node.addEventListener('war-value-change', handleonValueChange);
     const handleonInvalid = (event: Event) => {

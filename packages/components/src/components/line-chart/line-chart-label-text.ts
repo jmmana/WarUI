@@ -5,7 +5,7 @@ import type {
 } from './line-chart-core-types.js';
 import { formatTick } from './line-chart-scale.js';
 import type { LineChartHost } from './line-chart-host.js';
-import { getBand } from './line-chart-point-data.js';
+import { lineParts } from './line-chart-parts.js';
 
 /** Y label for the line chart. */
 export function getYLabel(
@@ -13,14 +13,18 @@ export function getYLabel(
   value: number,
   index: number,
   domain: Domain,
+  labels = chart.yAxis?.labels,
 ): string {
+  // A scale with its own way of writing ticks, unless a formatter is given.
+  const own = labels?.formatter ? undefined : domain.format?.(value);
+  if (own !== undefined) return own;
   return formatTick(
     value,
     index,
     domain.ticks,
     domain.step,
     chart.locale ?? chart.localize.locale,
-    chart.yAxis?.labels,
+    labels,
   );
 }
 
@@ -57,6 +61,9 @@ export function getAccessibleName(chart: LineChartHost): string {
   return chart.title || chart.label || '';
 }
 
+/** The domain the second axis was last drawn with, per chart. */
+export const secondDomains = new WeakMap<object, Domain>();
+
 /** Value text for the line chart. */
 export function getValueText(
   chart: LineChartHost,
@@ -65,19 +72,24 @@ export function getValueText(
   domain: Domain,
 ): string {
   const placeholder = chart.tooltip?.placeholder ?? '—';
-  if (!point || point.raw === null) return placeholder;
-  if (s.bands.length && !s.format) {
-    const e = getBand(chart, s, s.bands[0]!);
-    const lo = e.low[point.index];
-    const hi = e.high[point.index];
-    const mid = getYLabel(chart, point.raw, 0, {
-      ...domain,
-      ticks: [point.raw],
-    });
-    return lo !== null && lo !== undefined && hi !== null && hi !== undefined
-      ? `${mid} (${getYLabel(chart, lo, 0, { ...domain, ticks: [lo] })} – ${getYLabel(chart, hi, 0, { ...domain, ticks: [hi] })})`
-      : mid;
-  }
+  // A banded series has its area code: the domain already asked for it. Only a
+  // look: a request from every table cell would redraw once per cell.
+  const area = s.isApplied && !s.format ? lineParts.area : undefined;
+  if (!point || (point.raw === null && !area)) return placeholder;
+  // Each series is written as its own axis writes numbers; values, not powers.
+  const isSecond = s.axis === 'y2';
+  const labels = isSecond ? chart.y2Axis?.labels : chart.yAxis?.labels;
+  const scale = isSecond ? (secondDomains.get(chart) ?? domain) : domain;
+  const write = (value: number) =>
+    getYLabel(
+      chart,
+      value,
+      0,
+      { ...scale, format: undefined, ticks: [value] },
+      labels,
+    );
+  if (area) return area.getBandText(chart, s, point, write, placeholder);
+  if (point.raw === null) return placeholder;
   if (s.format) return s.format(point.raw);
   if (s.precision !== undefined || s.unit)
     return `${point.raw.toFixed(s.precision ?? 0)}${s.unit ? ` ${s.unit}` : ''}`;
@@ -89,5 +101,5 @@ export function getValueText(
       /* fall back to the axis format */
     }
   }
-  return getYLabel(chart, point.raw, 0, { ...domain, ticks: [point.raw] });
+  return write(point.raw);
 }

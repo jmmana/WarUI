@@ -1,4 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit';
+import { msg } from './paging-state.js';
 import { registerDataViewFeatures } from './features.js';
 import type {
   WarDataViewGroupInfo,
@@ -94,17 +95,19 @@ export function getSelection(host: SelectHost): WarDataViewGroupSelection {
   };
 }
 
+/** The checkbox of a group header, when groups can be selected. */
 export function renderGroupCheckbox(
   host: SelectHost,
   group: WarDataViewGroupInfo,
 ): TemplateResult | typeof nothing {
-  if (!host.groupOptions?.groupSelectable || host.selectionMode !== 'multi')
-    return nothing;
+  const isMany = host.selectionMode === 'multi' || host.selectionMode === 'multiple';
+  if (!host.groupOptions?.groupSelectable || !isMany) return nothing;
   const state = groupSelectionState(host, group);
   return html`<input
     type="checkbox"
     part="group-checkbox"
-    aria-label=${`Select ${group.label}`}
+    aria-label=${msg(host as never, 'group.select', `Select ${group.label}`, { label: group.label })
+      .replace(/[\u2066-\u2069]/g, '')}
     aria-checked=${state === 'indeterminate' ? 'mixed' : String(state === 'checked')}
     .checked=${state === 'checked'}
     .indeterminate=${state === 'indeterminate'}

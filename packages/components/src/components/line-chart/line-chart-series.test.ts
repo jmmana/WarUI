@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { WarLineChart } from './war-line-chart.js';
 import './war-line-chart.js';
+import './full.js';
 import {
   cardinalPath,
   dashArray,
@@ -10,7 +11,6 @@ import {
   stepPath,
   valueStops,
 } from './line-chart-core.js';
-
 const rows = [
   { m: 'a', p: 10, q: 20, r: -5 },
   { m: 'b', p: 30, q: 10, r: 4 },

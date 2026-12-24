@@ -3,8 +3,10 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   Component,
   ElementRef,
+  booleanAttribute,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
@@ -68,7 +70,15 @@ import type {
   WarDayMeta,
   WarHeatmapOptions,
 } from '@warlockcode/warui';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import {
+  createWarFormValidity,
+  isSameFormValue,
+} from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   defaultSelectedDates?: string[] | undefined;
@@ -304,6 +314,9 @@ type NativeElement = HTMLElement & {
   minPeriods?: number | undefined;
   maxPeriods?: number | undefined;
   showRangeTime?: boolean | undefined;
+  rangeStartPolicy?: 'shift' | 'clear' | undefined;
+  endpointTabs?: boolean | undefined;
+  contiguousOnly?: boolean | undefined;
   startTimeEnabled?: boolean | undefined;
   endTimeEnabled?: boolean | undefined;
   timeRequired?: boolean | undefined;
@@ -614,6 +627,7 @@ type NativeElement = HTMLElement & {
   wrapNavigation?: boolean;
   clockAutoAdvance?: boolean;
   clockInnerRing?: boolean;
+  clockInnerHours?: '13-00' | '12-23' | undefined;
   clockDrag?: boolean;
   dragSnap?: 'step' | 'label';
   stepperRepeatDelay?: number;
@@ -732,6 +746,7 @@ type NativeElement = HTMLElement & {
   adapter?: object | string | undefined;
   parseValue?: ((raw: unknown) => unknown) | undefined;
   valueFormat?: string | undefined;
+  emitPartialRange?: boolean | undefined;
   openOnFocus?: boolean | undefined;
   mask?: boolean | undefined;
   lenient?: boolean | undefined;
@@ -779,6 +794,11 @@ type NativeElement = HTMLElement & {
     {
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => WarDateTimePicker),
+      multi: true,
+    },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarDateTimePicker).formValidity,
       multi: true,
     },
   ],
@@ -1104,6 +1124,9 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly minPeriods = input<number | undefined>();
   readonly maxPeriods = input<number | undefined>();
   readonly showRangeTime = input<boolean | undefined>();
+  readonly rangeStartPolicy = input<'shift' | 'clear' | undefined>();
+  readonly endpointTabs = input<boolean | undefined>();
+  readonly contiguousOnly = input<boolean | undefined>();
   readonly startTimeEnabled = input<boolean | undefined>();
   readonly endTimeEnabled = input<boolean | undefined>();
   readonly timeRequired = input<boolean | undefined>();
@@ -1477,6 +1500,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly wrapNavigation = input<boolean>();
   readonly clockAutoAdvance = input<boolean>();
   readonly clockInnerRing = input<boolean>();
+  readonly clockInnerHours = input<'13-00' | '12-23' | undefined>();
   readonly clockDrag = input<boolean>();
   readonly dragSnap = input<'step' | 'label'>();
   readonly stepperRepeatDelay = input<number>();
@@ -1618,6 +1642,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly adapter = input<object | string | undefined>();
   readonly parseValue = input<((raw: unknown) => unknown) | undefined>();
   readonly valueFormat = input<string | undefined>();
+  readonly emitPartialRange = input<boolean | undefined>();
   readonly openOnFocus = input<boolean | undefined>();
   readonly mask = input<boolean | undefined>();
   readonly lenient = input<boolean | undefined>();
@@ -1639,7 +1664,9 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly name = input<string>();
   readonly disabled = input<boolean>();
   readonly readonly = input<boolean>();
-  readonly required = input<boolean>();
+  readonly required = input<boolean | undefined, unknown>(undefined, {
+    transform: booleanAttribute,
+  });
   readonly clearable = input<boolean>();
   readonly label = input<string>();
   readonly description = input<string>();
@@ -1946,6 +1973,9 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'minPeriods', this.minPeriods());
       syncProp(control, 'maxPeriods', this.maxPeriods());
       syncProp(control, 'showRangeTime', this.showRangeTime());
+      syncProp(control, 'rangeStartPolicy', this.rangeStartPolicy());
+      syncProp(control, 'endpointTabs', this.endpointTabs());
+      syncProp(control, 'contiguousOnly', this.contiguousOnly());
       syncProp(control, 'startTimeEnabled', this.startTimeEnabled());
       syncProp(control, 'endTimeEnabled', this.endTimeEnabled());
       syncProp(control, 'timeRequired', this.timeRequired());
@@ -2196,6 +2226,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'wrapNavigation', this.wrapNavigation());
       syncProp(control, 'clockAutoAdvance', this.clockAutoAdvance());
       syncProp(control, 'clockInnerRing', this.clockInnerRing());
+      syncProp(control, 'clockInnerHours', this.clockInnerHours());
       syncProp(control, 'clockDrag', this.clockDrag());
       syncProp(control, 'dragSnap', this.dragSnap());
       syncProp(control, 'stepperRepeatDelay', this.stepperRepeatDelay());
@@ -2292,6 +2323,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'adapter', this.adapter());
       syncProp(control, 'parseValue', this.parseValue());
       syncProp(control, 'valueFormat', this.valueFormat());
+      syncProp(control, 'emitPartialRange', this.emitPartialRange());
       syncProp(control, 'openOnFocus', this.openOnFocus());
       syncProp(control, 'mask', this.mask());
       syncProp(control, 'lenient', this.lenient());
@@ -2333,6 +2365,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'flip', this.flip());
       syncProp(control, 'fallbackPlacements', this.fallbackPlacements());
       syncProp(control, 'parsedWith', this.parsedWith());
+      this.formValidity.refresh();
     });
   }
 
@@ -2340,9 +2373,13 @@ export class WarDateTimePicker implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   private onChange: (value: string) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: string | null): void {
     this.formValue.set(value ?? '');
+    this.formValidity.refresh();
   }
 
   registerOnChange(callback: (value: string) => void): void {
@@ -2373,6 +2410,17 @@ export class WarDateTimePicker implements ControlValueAccessor {
       source: string;
     }>;
 
+    if (event.target === event.currentTarget && !event.defaultPrevented) {
+      const next = (event as CustomEvent<{ value: string }>).detail.value;
+      if (
+        this.formValue() !== undefined &&
+        !isSameFormValue(next, this.formValue())
+      ) {
+        this.formValue.set(next);
+        this.onChange(next);
+      }
+      this.formValidity.refresh();
+    }
     this.valueChange.emit(customEvent);
   }
 

@@ -10,6 +10,7 @@ import type {
   WarMarkdownEditorMode,
   WarMarkdownEditorPreviewUpdate,
   WarMarkdownEditorSplitOrientation,
+  WarMarkdownEditorToolbar,
   WarMarkdownEditorViewState,
 } from '@warlockcode/warui';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
@@ -22,7 +23,9 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  toolbar?: WarMarkdownEditorToolbar | undefined;
   value?: string | undefined;
+  answerWait?: number;
   defaultValue?: string;
   mode?: WarMarkdownEditorMode | undefined;
   defaultMode?: WarMarkdownEditorMode;
@@ -50,6 +53,7 @@ type NativeElement = HTMLElement & {
   linkBase?: string;
   sourcePositions?: boolean;
   jumpToSource?: boolean;
+  jumpTrigger?: 'click' | 'dblclick' | 'modifier-click';
   headingIds?: boolean;
   headingIdPrefix?: string;
   slugify?:
@@ -62,13 +66,16 @@ type NativeElement = HTMLElement & {
   minPaneSize?: number;
   resizable?: boolean;
   syncScroll?: boolean;
-  syncScrollDirection?: 'both' | 'source-to-preview' | 'preview-to-source';
+  syncScrollDirection?:
+    'both' | 'source-to-preview' | 'preview-to-source' | 'none';
   syncScrollMode?: 'block' | 'proportional';
+  syncScrollLocked?: boolean;
   splitOrientation?: WarMarkdownEditorSplitOrientation;
   narrowFallback?: 'stack' | 'tabs';
   narrowBreakpoint?: number;
   previewUpdate?: WarMarkdownEditorPreviewUpdate;
   previewDebounceMs?: number;
+  previewMaxWaitMs?: number;
   incrementalPreview?: boolean;
   virtualization?: boolean;
   keyBindings?: WarMarkdownEditorKeyBindings;
@@ -87,7 +94,11 @@ export const WarMarkdownEditor = defineComponent({
   name: 'WarMarkdownEditor',
   inheritAttrs: false,
   props: {
+    toolbar: {
+      type: null as unknown as PropType<WarMarkdownEditorToolbar | undefined>,
+    },
     modelValue: { type: null as unknown as PropType<string | undefined> },
+    answerWait: Number,
     defaultValue: String,
     mode: {
       type: null as unknown as PropType<WarMarkdownEditorMode | undefined>,
@@ -143,6 +154,11 @@ export const WarMarkdownEditor = defineComponent({
     linkBase: String,
     sourcePositions: { type: Boolean, default: undefined },
     jumpToSource: { type: Boolean, default: undefined },
+    jumpTrigger: {
+      type: null as unknown as PropType<
+        'click' | 'dblclick' | 'modifier-click'
+      >,
+    },
     headingIds: { type: Boolean, default: undefined },
     headingIdPrefix: String,
     slugify: {
@@ -161,12 +177,13 @@ export const WarMarkdownEditor = defineComponent({
     syncScroll: { type: Boolean, default: undefined },
     syncScrollDirection: {
       type: null as unknown as PropType<
-        'both' | 'source-to-preview' | 'preview-to-source'
+        'both' | 'source-to-preview' | 'preview-to-source' | 'none'
       >,
     },
     syncScrollMode: {
       type: null as unknown as PropType<'block' | 'proportional'>,
     },
+    syncScrollLocked: { type: Boolean, default: undefined },
     splitOrientation: {
       type: null as unknown as PropType<WarMarkdownEditorSplitOrientation>,
     },
@@ -176,6 +193,7 @@ export const WarMarkdownEditor = defineComponent({
       type: null as unknown as PropType<WarMarkdownEditorPreviewUpdate>,
     },
     previewDebounceMs: Number,
+    previewMaxWaitMs: Number,
     incrementalPreview: { type: Boolean, default: undefined },
     virtualization: { type: Boolean, default: undefined },
     keyBindings: {
@@ -216,16 +234,28 @@ export const WarMarkdownEditor = defineComponent({
     outlinechange: (event: CustomEvent) => event instanceof CustomEvent,
     frontmatterchange: (event: CustomEvent) => event instanceof CustomEvent,
     previewactivate: (event: CustomEvent) => event instanceof CustomEvent,
+    previewschedule: (event: CustomEvent) => event instanceof CustomEvent,
+    previewstart: (event: CustomEvent) => event instanceof CustomEvent,
+    previewerror: (event: CustomEvent) => event instanceof CustomEvent,
     previewrender: (event: CustomEvent) => event instanceof CustomEvent,
+    exportwarning: (event: CustomEvent) => event instanceof CustomEvent,
     linkclick: (event: CustomEvent) => event instanceof CustomEvent,
     editattempt: (event: CustomEvent) => event instanceof CustomEvent,
     splitratiochange: (event: CustomEvent) => event instanceof CustomEvent,
     splitratioinput: (event: CustomEvent) => event instanceof CustomEvent,
+    previewscrollsync: (event: CustomEvent) => event instanceof CustomEvent,
+    scrollsyncchange: (event: CustomEvent) => event instanceof CustomEvent,
     layoutchange: (event: CustomEvent) => event instanceof CustomEvent,
     historychange: (event: CustomEvent) => event instanceof CustomEvent,
     shortcut: (event: CustomEvent) => event instanceof CustomEvent,
     viewstatechange: (event: CustomEvent) => event instanceof CustomEvent,
     performancemark: (event: CustomEvent) => event instanceof CustomEvent,
+    beforecommand: (event: CustomEvent) => event instanceof CustomEvent,
+    aftercommand: (event: CustomEvent) => event instanceof CustomEvent,
+    commanderror: (event: CustomEvent) => event instanceof CustomEvent,
+    activestatechange: (event: CustomEvent) => event instanceof CustomEvent,
+    toolbarwarning: (event: CustomEvent) => event instanceof CustomEvent,
+    overflowchange: (event: CustomEvent) => event instanceof CustomEvent,
     compositionstart: (event: CustomEvent) => event instanceof CustomEvent,
     compositionend: (event: CustomEvent) => event instanceof CustomEvent,
     'update:modelValue': (value: unknown) => value !== undefined,
@@ -236,7 +266,9 @@ export const WarMarkdownEditor = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        syncProp(node, 'toolbar', props.toolbar);
         syncProp(node, 'value', props.modelValue);
+        syncProp(node, 'answerWait', props.answerWait ?? 100);
         syncProp(node, 'defaultValue', props.defaultValue);
         syncProp(node, 'mode', props.mode);
         syncProp(node, 'defaultMode', props.defaultMode);
@@ -268,6 +300,7 @@ export const WarMarkdownEditor = defineComponent({
         syncProp(node, 'linkBase', props.linkBase);
         syncProp(node, 'sourcePositions', props.sourcePositions);
         syncProp(node, 'jumpToSource', props.jumpToSource);
+        syncProp(node, 'jumpTrigger', props.jumpTrigger);
         syncProp(node, 'headingIds', props.headingIds);
         syncProp(node, 'headingIdPrefix', props.headingIdPrefix);
         syncProp(node, 'slugify', props.slugify);
@@ -281,11 +314,13 @@ export const WarMarkdownEditor = defineComponent({
         syncProp(node, 'syncScroll', props.syncScroll);
         syncProp(node, 'syncScrollDirection', props.syncScrollDirection);
         syncProp(node, 'syncScrollMode', props.syncScrollMode);
+        syncProp(node, 'syncScrollLocked', props.syncScrollLocked);
         syncProp(node, 'splitOrientation', props.splitOrientation);
         syncProp(node, 'narrowFallback', props.narrowFallback);
         syncProp(node, 'narrowBreakpoint', props.narrowBreakpoint);
         syncProp(node, 'previewUpdate', props.previewUpdate);
         syncProp(node, 'previewDebounceMs', props.previewDebounceMs);
+        syncProp(node, 'previewMaxWaitMs', props.previewMaxWaitMs);
         syncProp(node, 'incrementalPreview', props.incrementalPreview);
         syncProp(node, 'virtualization', props.virtualization);
         syncProp(node, 'keyBindings', props.keyBindings);
@@ -310,8 +345,12 @@ export const WarMarkdownEditor = defineComponent({
           ref: control,
           'on:war-change': (event: CustomEvent) => {
             emit('change', event);
-            const value = control.value?.value;
-            if (value !== undefined) emit('update:modelValue', value);
+            if (event.target === event.currentTarget && !event.defaultPrevented)
+              emit(
+                'update:modelValue',
+                (event as unknown as CustomEvent<{ value: never }>).detail
+                  .value,
+              );
           },
           'on:war-input': (event: CustomEvent) => {
             emit('input', event);
@@ -358,8 +397,20 @@ export const WarMarkdownEditor = defineComponent({
           'on:war-previewactivate': (event: CustomEvent) => {
             emit('previewactivate', event);
           },
+          'on:war-previewschedule': (event: CustomEvent) => {
+            emit('previewschedule', event);
+          },
+          'on:war-previewstart': (event: CustomEvent) => {
+            emit('previewstart', event);
+          },
+          'on:war-previewerror': (event: CustomEvent) => {
+            emit('previewerror', event);
+          },
           'on:war-previewrender': (event: CustomEvent) => {
             emit('previewrender', event);
+          },
+          'on:war-exportwarning': (event: CustomEvent) => {
+            emit('exportwarning', event);
           },
           'on:war-linkclick': (event: CustomEvent) => {
             emit('linkclick', event);
@@ -372,6 +423,12 @@ export const WarMarkdownEditor = defineComponent({
           },
           'on:war-splitratioinput': (event: CustomEvent) => {
             emit('splitratioinput', event);
+          },
+          'on:war-previewscrollsync': (event: CustomEvent) => {
+            emit('previewscrollsync', event);
+          },
+          'on:war-scrollsyncchange': (event: CustomEvent) => {
+            emit('scrollsyncchange', event);
           },
           'on:war-layoutchange': (event: CustomEvent) => {
             emit('layoutchange', event);
@@ -387,6 +444,24 @@ export const WarMarkdownEditor = defineComponent({
           },
           'on:war-performancemark': (event: CustomEvent) => {
             emit('performancemark', event);
+          },
+          'on:war-beforecommand': (event: CustomEvent) => {
+            emit('beforecommand', event);
+          },
+          'on:war-aftercommand': (event: CustomEvent) => {
+            emit('aftercommand', event);
+          },
+          'on:war-commanderror': (event: CustomEvent) => {
+            emit('commanderror', event);
+          },
+          'on:war-activestatechange': (event: CustomEvent) => {
+            emit('activestatechange', event);
+          },
+          'on:war-toolbarwarning': (event: CustomEvent) => {
+            emit('toolbarwarning', event);
+          },
+          'on:war-overflowchange': (event: CustomEvent) => {
+            emit('overflowchange', event);
           },
           'on:war-compositionstart': (event: CustomEvent) => {
             emit('compositionstart', event);

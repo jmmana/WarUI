@@ -18,9 +18,15 @@ import { MultiSelectAsyncRunner, type MultiSelectIssue } from './ms-validation.j
 export interface MultiSelectHostState {
   submitted: boolean;
   shownError: boolean;
+  format: 'repeat' | 'delimited' | 'json' | undefined;
+  lastState: { touched: boolean; dirty: boolean; pristine: boolean; invalid: boolean } | undefined;
   serverIssues: MultiSelectIssue[];
   asyncIssues: MultiSelectIssue[];
   asyncRunner: MultiSelectAsyncRunner;
+  asyncTimer: ReturnType<typeof setTimeout> | undefined;
+  customMessage: string;
+  isFormDisabled: boolean;
+  isAsyncStopped: boolean;
   axisCache: { key: string; axis: VirtualAxis; } | undefined;
   listScroll: number;
   columnPath: unknown[];

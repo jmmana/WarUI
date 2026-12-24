@@ -3,6 +3,10 @@
 @using static Microsoft.AspNetCore.Components.Web.RenderMode
 @page "/"
 @page "/integrations"
+@page "/regions"
+@page "/regions-post"
+@page "/regions-plain"
+@using BlazorServer
 @inject NavigationManager Navigation
 
 <!DOCTYPE html>
@@ -16,6 +20,14 @@
     @if (Navigation.ToBaseRelativePath(Navigation.Uri).StartsWith("integrations", StringComparison.Ordinal))
     {
         <Integrations @rendermode="InteractiveServer" />
+    }
+    else if (Navigation.ToBaseRelativePath(Navigation.Uri) == "regions-post")
+    {
+        <RegionsPost />
+    }
+    else if (Navigation.ToBaseRelativePath(Navigation.Uri) is "regions" or "regions-plain")
+    {
+        <RegionsForm @rendermode="InteractiveServer" />
     }
     else
     {

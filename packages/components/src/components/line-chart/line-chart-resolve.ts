@@ -1,11 +1,12 @@
+import { devWarn } from '../../base/dev-warn.js';
 import { assignSlots } from './line-chart-colors.js';
-import {
-  type LineIssue,
-  type LinePoint,
-  type LineSeriesOptions,
-  type Resolved,
-  type ResolvedSeries,
-  type ResolveInput,
+import type {
+  LineIssue,
+  LinePoint,
+  LineSeriesOptions,
+  Resolved,
+  ResolvedSeries,
+  ResolveInput,
 } from './line-chart-core-types.js';
 import { hasField, readField, toNumber } from './line-chart-fields.js';
 
@@ -65,6 +66,14 @@ function createRowParser(issues: LineIssue[]) {
     return list;
   };
   return { rowsOf, state };
+}
+
+/** The axis a series asks for; an unknown one is the first. */
+function getSeriesAxis(axis: string | undefined): 'y' | 'y2' {
+  if (axis === 'y2') return 'y2';
+  if (axis !== undefined && axis !== 'y')
+    devWarn('war-line-chart', `unknown series axis "${axis}"; "y" is used.`);
+  return 'y';
 }
 
 /** Categories: union in order of first appearance, then the requested order. */
@@ -185,20 +194,27 @@ function createSeries(
       def.label ??
       (input.series.length ? input.seriesName(i + 1) : input.valueKey),
     visible: def.visible !== false && !input.hidden?.has(id),
+    def: def as ResolvedSeries['def'],
     curve: def.curve ?? input.curve,
     missing,
     markers: resolveMarkers(def, input, i),
     stroke: def.stroke ?? {},
     tension: def.tension ?? 0,
     clamp: def.clamp === true,
+    extendFirstStep: def.extendFirstStep,
+    extendLastStep: def.extendLastStep,
     zIndex: def.zIndex ?? 0,
     group: def.group,
-    axis: def.axis ?? 'y',
+    axis: getSeriesAxis(def.axis),
     stack: resolveStack(def),
     area: def.area === true ? {} : def.area || undefined,
-    bands: def.band ? (Array.isArray(def.band) ? def.band : [def.band]) : [],
+    // `type` and `intervals` ask for the fill code, which reads their bands.
+    bands: [
+      def.band ?? def.intervals ?? (def.type === 'range' ? {} : []),
+    ].flat(),
     noLine: def.noLine === true,
     decimate: def.decimate,
+    simplify: def.simplify ? (def.simplifyTolerance ?? 0.5) : undefined,
     unit: def.unit,
     precision: def.precision,
     format: def.format,
@@ -222,13 +238,22 @@ function getSeriesRows(
   return defs.map((def) => {
     const yField = def.yField ?? def.key ?? input.valueKey;
     const rows = def.data ?? input.data;
-    if (rows.length && !hasField(rows, yField))
+    const isRange = def.type === 'range';
+    if (rows.length && !isRange && !hasField(rows, yField))
       issues.push({
         code: 'missing-field',
         series: def.id ?? yField,
         message: `No record has the field "${yField}"`,
       });
-    return { def, yField, list: rowsOf(rows, def.xField ?? input.categoryKey) };
+    return {
+      def,
+      yField,
+      list: rowsOf(
+        rows,
+        // Own records of a range series are `{x, low, high}`.
+        def.xField ?? (isRange && def.data ? 'x' : input.categoryKey),
+      ),
+    };
   });
 }
 
@@ -251,6 +276,7 @@ export function resolveSeries(input: ResolveInput): Resolved {
     perSeries.map((entry) => entry.list),
     input.categoryOrder,
   );
+  if (input.isReversed) categories.reverse();
   const series = perSeries.map(({ def, yField, list }, i): ResolvedSeries => {
     const missing = def.missing ?? input.missing;
     const points = createPoints(

@@ -23,6 +23,18 @@ public partial class WarMultiSelect : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? SchemaAdapter { get; set; }
+    [Parameter] public string? DirtyCompare { get; set; }
+    [Parameter] public JsonElement? ResetValue { get; set; }
+    [Parameter] public JsonElement? ShowAllErrors { get; set; }
+    [Parameter] public JsonElement? ShowCounter { get; set; }
+    [Parameter] public JsonElement? Invalid { get; set; }
+    [Parameter] public string? SubmitFormat { get; set; }
+    [Parameter] public string? SubmitDelimiter { get; set; }
+    [Parameter] public bool? Creatable { get; set; }
+    [Parameter] public string? CreatePattern { get; set; }
+    [Parameter] public JsonElement? CreateMaxLength { get; set; }
+    [Parameter] public string? LabelField { get; set; }
     [Parameter] public JsonElement? TagColorOf { get; set; }
     [Parameter] public bool? Clearable { get; set; }
     [Parameter] public bool? Reorderable { get; set; }
@@ -292,6 +304,15 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public JsonElement? RevalidateOn { get; set; }
     [Parameter] public bool? ShowErrors { get; set; }
     [Parameter] public string? ErrorPlacement { get; set; }
+    [Parameter] public JsonElement? ErrorTemplate { get; set; }
+    [Parameter] public string? MaxBehavior { get; set; }
+    [Parameter] public double? AsyncDebounce { get; set; }
+    [Parameter] public string? ServerErrorClearOn { get; set; }
+    [Parameter] public string? ErrorSummaryId { get; set; }
+    [Parameter] public JsonElement? ScrollIntoViewOnInvalid { get; set; }
+    [Parameter] public JsonElement? SubmitValue { get; set; }
+    [Parameter] public bool? AllowOrphans { get; set; }
+    [Parameter] public bool? RestoreState { get; set; }
     [Parameter] public JsonElement? ErrorMessages { get; set; }
     [Parameter] public JsonElement? Validators { get; set; }
     [Parameter] public JsonElement? ValidateDeps { get; set; }
@@ -323,6 +344,8 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<WarMultiSelectInputDetail> OnInput { get; set; }
     [Parameter] public EventCallback<WarMultiSelectLimitDetail> OnLimit { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnValidationstart { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnValidationend { get; set; }
     [Parameter] public EventCallback<WarMultiSelectBeforeKeyActionDetail> OnBeforeKeyAction { get; set; }
     [Parameter] public EventCallback<JsonElement> OnNodeLoading { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLoadError { get; set; }
@@ -337,8 +360,19 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public Expression<Func<JsonElement?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 
+    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
+
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["dirty-compare"] = DirtyCompare,
+        ["submit-format"] = SubmitFormat,
+        ["submit-delimiter"] = SubmitDelimiter,
+        ["creatable"] = Creatable,
+        ["create-pattern"] = CreatePattern,
+        ["label-field"] = LabelField,
         ["clearable"] = Clearable,
         ["reorderable"] = Reorderable,
         ["collapsible-groups"] = CollapsibleGroups,
@@ -514,6 +548,12 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["required"] = Required,
         ["show-errors"] = ShowErrors,
         ["error-placement"] = ErrorPlacement,
+        ["max-behavior"] = MaxBehavior,
+        ["async-debounce"] = AsyncDebounce,
+        ["server-error-clear-on"] = ServerErrorClearOn,
+        ["error-summary-id"] = ErrorSummaryId,
+        ["allow-orphans"] = AllowOrphans,
+        ["restore-state"] = RestoreState,
         ["text-field"] = TextField,
         ["value-field"] = ValueField,
         ["description-field"] = DescriptionField,
@@ -528,6 +568,7 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["item-height"] = ItemHeight,
         ["measure-options"] = MeasureOptions,
         ["list-height"] = ListHeight,
+        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -543,6 +584,8 @@ public partial class WarMultiSelect : IAsyncDisposable
                 ["war-change"] = nameof(ReceiveOnChange),
                 ["war-input"] = nameof(ReceiveOnInput),
                 ["war-limit"] = nameof(ReceiveOnLimit),
+                ["war-validationstart"] = nameof(ReceiveOnValidationstart),
+                ["war-validationend"] = nameof(ReceiveOnValidationend),
                 ["war-before-key-action"] = nameof(ReceiveOnBeforeKeyAction),
                 ["war-node-loading"] = nameof(ReceiveOnNodeLoading),
                 ["war-load-error"] = nameof(ReceiveOnLoadError),
@@ -558,6 +601,18 @@ public partial class WarMultiSelect : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["schemaAdapter"] = SchemaAdapter,
+            ["dirtyCompare"] = DirtyCompare,
+            ["resetValue"] = ResetValue,
+            ["showAllErrors"] = ShowAllErrors,
+            ["showCounter"] = ShowCounter,
+            ["invalid"] = Invalid,
+            ["submitFormat"] = SubmitFormat,
+            ["submitDelimiter"] = SubmitDelimiter,
+            ["creatable"] = Creatable,
+            ["createPattern"] = CreatePattern,
+            ["createMaxLength"] = CreateMaxLength,
+            ["labelField"] = LabelField,
             ["tagColorOf"] = TagColorOf,
             ["clearable"] = Clearable,
             ["reorderable"] = Reorderable,
@@ -827,6 +882,15 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["revalidateOn"] = RevalidateOn,
             ["showErrors"] = ShowErrors,
             ["errorPlacement"] = ErrorPlacement,
+            ["errorTemplate"] = ErrorTemplate,
+            ["maxBehavior"] = MaxBehavior,
+            ["asyncDebounce"] = AsyncDebounce,
+            ["serverErrorClearOn"] = ServerErrorClearOn,
+            ["errorSummaryId"] = ErrorSummaryId,
+            ["scrollIntoViewOnInvalid"] = ScrollIntoViewOnInvalid,
+            ["submitValue"] = SubmitValue,
+            ["allowOrphans"] = AllowOrphans,
+            ["restoreState"] = RestoreState,
             ["errorMessages"] = ErrorMessages,
             ["validators"] = Validators,
             ["validateDeps"] = ValidateDeps,
@@ -854,6 +918,7 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["measureOptions"] = MeasureOptions,
             ["listHeight"] = ListHeight,
         });
+        await FieldValidity.WatchAsync(module, element);
     }
 
     [JSInvokable]
@@ -891,6 +956,18 @@ public partial class WarMultiSelect : IAsyncDisposable
     public async Task ReceiveOnLimit(WarMultiSelectLimitDetail detail)
     {
         await OnLimit.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnValidationstart(JsonElement detail)
+    {
+        await OnValidationstart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnValidationend(JsonElement detail)
+    {
+        await OnValidationend.InvokeAsync(detail);
     }
 
     [JSInvokable]
@@ -964,6 +1041,7 @@ public partial class WarMultiSelect : IAsyncDisposable
         finally
         {
             receiver?.Dispose();
+            fieldValidity?.Dispose();
         }
     }
 }

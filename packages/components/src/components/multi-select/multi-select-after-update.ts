@@ -3,7 +3,7 @@ import type { WarMultiSelect } from './war-multi-select.js';
 import type { PropertyValues } from 'lit';
 import { handleRunAsync } from './multi-select-data-source.js';
 import { syncForm } from './multi-select-form.js';
-import { afterStateChange } from './multi-select-open-state.js';
+import { handleStateChange } from './multi-select-open-state.js';
 import { applySlots } from './multi-select-theming.js';
 import { measureRendered } from './multi-select-virtual-scroll.js';
 
@@ -65,10 +65,12 @@ export function syncSelectAttributes(host: MultiSelectHost) {
   }
   host.toggleAttribute('data-focused', host.focused);
   host.toggleAttribute('data-open', host.open);
-  host.toggleAttribute('data-disabled', host.disabled);
+  host.toggleAttribute('data-disabled', host.disabled || host.isFormDisabled);
   host.toggleAttribute('data-readonly', host.readonly);
   host.toggleAttribute('data-loading', host.source?.state === 'loading');
   host.toggleAttribute('data-invalid', host.errorsVisible);
+  host.toggleAttribute('data-user-invalid', host.errorsVisible);
+  host.toggleAttribute('data-pending', host.asyncRunner.pending);
   applySlots(host);
   host.toggleAttribute('data-filled', host.model.values.length > 0);
   host.setAttribute('data-state', host.uiState);
@@ -99,12 +101,22 @@ export function syncFormValidity(host: MultiSelectHost, changed: PropertyValues<
     changed.has('validators') ||
     changed.has('validateDeps') ||
     changed.has('siblings') ||
-    changed.has('errorMessages')
+    changed.has('errorMessages') ||
+    changed.has('allowOrphans') ||
+    changed.has('submitValue') ||
+    changed.has('submitFormat') ||
+    changed.has('serializeMode') ||
+    changed.has('delimiter') ||
+    changed.has('schemaAdapter') ||
+    changed.has('dirtyCompare') ||
+    changed.has('invalid') ||
+    changed.has('locale') ||
+    changed.has('messages')
   ) {
-    if (changed.has('value') && host.serverIssues.length > 0)
+    if (changed.has('value') && host.serverErrorClearOn === 'change')
       host.serverIssues = [];
     syncForm(host);
     if (changed.has('value')) handleRunAsync(host);
-    afterStateChange(host);
+    handleStateChange(host);
   }
 }

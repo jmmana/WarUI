@@ -3,8 +3,10 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   Component,
   ElementRef,
+  booleanAttribute,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
@@ -39,7 +41,15 @@ import type {
   WarPopoverTheme,
   WarPopoverVariant,
 } from '@warlockcode/warui';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import {
+  createWarFormValidity,
+  isSameFormValue,
+} from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   items?: readonly WarPopoverItem[] | undefined;
@@ -234,6 +244,11 @@ type NativeElement = HTMLElement & {
       useExisting: forwardRef(() => WarDropdown),
       multi: true,
     },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarDropdown).formValidity,
+      multi: true,
+    },
   ],
   template: `
     <war-dropdown
@@ -348,7 +363,9 @@ export class WarDropdown implements ControlValueAccessor {
   readonly focusableDisabled = input<boolean>();
   readonly indicator = input<WarDropdownIndicator>();
   readonly surface = input<WarDropdownSurface>();
-  readonly required = input<boolean>();
+  readonly required = input<boolean | undefined, unknown>(undefined, {
+    transform: booleanAttribute,
+  });
   readonly open = input<boolean>();
   readonly defaultOpen = input<boolean>();
   readonly controlled = input<boolean>();
@@ -665,6 +682,7 @@ export class WarDropdown implements ControlValueAccessor {
       syncProp(control, 'safeArea', this.safeArea());
       syncProp(control, 'safeAreaPadding', this.safeAreaPadding());
       syncProp(control, 'clock', this.clock());
+      this.formValidity.refresh();
     });
   }
 
@@ -672,9 +690,13 @@ export class WarDropdown implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   private onChange: (value: string) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: string | null): void {
     this.formValue.set(value ?? '');
+    this.formValidity.refresh();
   }
 
   registerOnChange(callback: (value: string) => void): void {
@@ -697,7 +719,13 @@ export class WarDropdown implements ControlValueAccessor {
   protected handleonChange(event: Event): void {
     const customEvent = event as CustomEvent<{ value: string }>;
     const value = this.control()?.nativeElement.value;
-    if (value !== undefined) this.onChange(value);
+    // Kept too, so a later input change does not write an older value back.
+    // The form's own write also raises this event: it is not a change to report.
+    if (value !== undefined && !isSameFormValue(value, this.formValue())) {
+      this.formValue.set(value);
+      this.onChange(value);
+    }
+    this.formValidity.refresh();
     this.change.emit(customEvent);
   }
 

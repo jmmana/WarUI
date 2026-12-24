@@ -27,6 +27,9 @@ const find = (list: WarVirtualScroller, selector: string) =>
 
 const tick = () => new Promise((done) => setTimeout(done, 30));
 
+/** Retries an assertion until it passes: a busy machine can take long to import. */
+const waitUntil = (assert: () => void) => vi.waitFor(assert, { timeout: 4000 });
+
 /** Makes the loads of a feature fail until `recover`, then holds them until `release`. */
 function controlLoad(name: Name): { recover(): void; release(): void } {
   const feature: WarFeature = WarVirtualScroller.features[name];
@@ -75,10 +78,10 @@ describe('virtual scroller: features that hold the paint', () => {
     });
     list.dragRail(0.5);
     load.release();
-    await tick();
-    await list.updateComplete;
-    expect(find(list, '.rail')).not.toBeNull();
-    expect(list.railBubbleLabel).not.toBe('');
+    await waitUntil(() => {
+      expect(find(list, '.rail')).not.toBeNull();
+      expect(list.railBubbleLabel).not.toBe('');
+    });
   });
 
   it('keeps the items when reorder fails, then adds the move buttons', async () => {
@@ -98,10 +101,12 @@ describe('virtual scroller: features that hold the paint', () => {
     });
     expect(find(list, '[part="empty"]')!.textContent).toContain('No data');
     load.release();
-    await tick();
-    await list.updateComplete;
-    expect(virtualScrollerText('de', 'noData')).toBe('Keine Daten');
-    expect(find(list, '[part="empty"]')!.textContent).toContain('Keine Daten');
+    await waitUntil(() => {
+      expect(virtualScrollerText('de', 'noData')).toBe('Keine Daten');
+      expect(find(list, '[part="empty"]')!.textContent).toContain(
+        'Keine Daten',
+      );
+    });
   });
 
   it('does not look loading or empty when the source fails, then fetches', async () => {
@@ -118,10 +123,10 @@ describe('virtual scroller: features that hold the paint', () => {
     load.recover();
     find(list, '[data-kind="featureerror"] button')!.click();
     load.release();
-    await tick();
-    await list.updateComplete;
-    expect(fetchRange).toHaveBeenCalled();
-    expect(find(list, '.item')!.textContent).toContain('Row 0');
+    await waitUntil(() => {
+      expect(fetchRange).toHaveBeenCalled();
+      expect(find(list, '.item')?.textContent).toContain('Row 0');
+    });
   });
 
   it('keeps the rows when the fallback fails, then shows the search box', async () => {

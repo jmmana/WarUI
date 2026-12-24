@@ -1,3 +1,4 @@
+import { lineStrokeStyles } from './line-chart-stroke-styles.js';
 import { css, unsafeCSS } from 'lit';
 import type { LinePaletteName } from './line-chart-core-types.js';
 import { LINE_PALETTES } from './line-chart-colors.js';
@@ -13,6 +14,7 @@ ${names.map((n) => `:host([palette='${n}']){${tokens(LINE_PALETTES[n])}}`).join(
 `;
 
 export const lineChartStyles = [
+  lineStrokeStyles,
   unsafeCSS(lineChartThemeCss),
   css`
     :host {
@@ -43,17 +45,13 @@ export const lineChartStyles = [
       fill: none;
     }
     .grid-line {
-      stroke: var(--war-linechart-grid, var(--war-color-border-subtle));
       fill: none;
+    }
+    .grid-line:not([stroke]) {
+      stroke: var(--war-linechart-grid, var(--war-color-border-subtle));
     }
     .grid-above {
       pointer-events: none;
-    }
-    .line {
-      fill: none;
-      stroke-width: 2;
-      stroke-linejoin: round;
-      stroke-linecap: round;
     }
     .line.draw {
       stroke-dasharray: 1;
@@ -85,31 +83,9 @@ export const lineChartStyles = [
     .hit {
       fill: transparent;
     }
-    .fill-group.dimmed {
-      opacity: 0.25;
-    }
-    @media (forced-colors: active) {
-      .area,
-      .band {
-        fill: CanvasText;
-        fill-opacity: 0.15;
-      }
-    }
+    .fill-group.dimmed,
     .series.dimmed {
       opacity: 0.25;
-    }
-    .line.flow {
-      animation: war-linechart-flow 1s linear infinite;
-    }
-    @keyframes war-linechart-flow {
-      to {
-        stroke-dashoffset: -20;
-      }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .line.flow {
-        animation: none;
-      }
     }
     @media (forced-colors: active) {
       .line {
@@ -269,11 +245,6 @@ export const lineChartStyles = [
       clip: rect(0 0 0 0);
       white-space: nowrap;
       border: 0;
-    }
-    @media (forced-colors: active) {
-      .line {
-        stroke: CanvasText;
-      }
     }
   `,
 ];

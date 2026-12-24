@@ -9,6 +9,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./all": {
+      "types": "./dist/all.d.ts",
+      "import": "./dist/all.js"
+    },
     "./components/*": {
       "types": "./dist/components/*.d.ts",
       "import": "./dist/components/*.js"
@@ -53,10 +57,14 @@
   },
   "sideEffects": [
     "./dist/index.js",
+    "./dist/all.js",
+    "./dist/all.generated.js",
     "./dist/components/**/war-*.js",
     "./dist/components/**/full.js",
     "./dist/components/icon/icons/*.js",
     "./dist/components/avatar/avatar-group-leaf.js",
+    "./dist/components/color-picker/formats.js",
+    "./dist/components/rating/rating-config.js",
     "./dist/components/chat/extras/*.js",
     "./dist/components/gauge/gauge-*.js",
     "./dist/ssr.js",

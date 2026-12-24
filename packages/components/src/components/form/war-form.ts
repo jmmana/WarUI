@@ -1,21 +1,25 @@
 import { css, html, nothing } from 'lit';
+import type { Untyped } from './form-path-types.js';
 import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
-import { en } from '@warlockcode/warui-core/i18n/messages/form';
-import { defineFeatures, getFeatureController, loadFeature } from '../../base/features.js';
+import { defineFeatures, loadFeature } from '../../base/features.js';
 import { closestAttribute } from '../../base/locale-watch.js';
 import { lookupMessage, registerMessages } from '../../base/messages.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import type { WarFormMessages } from './form-field-rules.js';
-import type { FormController } from './form-controller.js';
-import { applyPageValidation, setNoValidate } from './form-native-validation.js';
+import {
+  applyPageValidation,
+  setNoValidate,
+} from './form-native-validation.js';
+import { renderStartValues } from './form-first-paint.js';
+import { WarFormOptions } from './war-form-options.js';
 import type {
   WarFormErrorFocus,
-  WarFormErrorInput,
-  WarFormErrors,
   WarFormLayout,
-  WarFormState,
+  WarFormMissingPaths,
+  WarFormTouchOn,
+  WarFormChangeDetail,
   WarFormSubmitHandler,
   WarFormValidate,
   WarFormValidateOn,
@@ -24,10 +28,17 @@ import type {
   WarFormSchema,
 } from './form-types.js';
 
-registerMessages('form', 'en', en);
+// Only what shows when the form code cannot load; the rest comes with that code.
+registerMessages('form', 'en', {
+  formLoadError: 'Form checks could not be loaded.',
+  formRetry: 'Retry',
+});
 
 export type * from './form-types.js';
 export type { WarFormMessages };
+
+/** A property without an attribute. */
+const OWN = { attribute: false };
 
 /**
  * Values, validation, errors, submit and layout for the fields the page puts
@@ -57,7 +68,7 @@ export type { WarFormMessages };
  * @fires {CustomEvent<{values: WarFormValues, error: unknown, errors: WarFormErrors}>} war-form-error - `submitHandler` failed.
  * @fires {CustomEvent<{values: WarFormValues}>} war-form-reset - The values went back to the start.
  */
-export class WarForm extends WarElement {
+export class WarForm<TValues = Untyped> extends WarFormOptions<TValues> {
   static override styles = [
     WarElement.styles,
     css`
@@ -72,18 +83,33 @@ export class WarForm extends WarElement {
 
   static override features = defineFeatures({
     engine: { props: [], load: () => import('./features/engine.js') },
-    errors: { props: { errorSummary: false }, load: () => import('./features/errors.js') },
-    layout: { props: { layout: 'vertical', columns: 1 }, load: () => import('./features/layout.js') },
-    schema: { props: { schema: undefined }, load: () => import('./features/schema.js') },
+    errors: {
+      props: { errorSummary: false },
+      load: () => import('./features/errors.js'),
+    },
+    layout: {
+      props: { layout: 'vertical', columns: 1 },
+      load: () => import('./features/layout.js'),
+    },
+    schema: {
+      props: { schema: undefined },
+      load: () => import('./features/schema.js'),
+    },
   });
 
   static override properties = {
-    initialValues: { attribute: false },
-    validators: { attribute: false },
-    validate: { attribute: false },
-    schema: { attribute: false },
-    submitHandler: { attribute: false },
-    messages: { attribute: false },
+    initialValues: OWN,
+    touchOn: { attribute: 'touch-on' },
+    missingPaths: { attribute: 'missing-paths' },
+    onValuesChange: OWN,
+    onReset: OWN,
+    onBlur: OWN,
+    onRestore: OWN,
+    validators: OWN,
+    validate: OWN,
+    schema: OWN,
+    submitHandler: OWN,
+    messages: OWN,
     validateOn: { attribute: 'validate-on', reflect: true },
     layout: { reflect: true },
     columns: { type: Number, reflect: true },
@@ -92,10 +118,23 @@ export class WarForm extends WarElement {
     hasFailed: { state: true },
   };
 
-  /** Starting values; dirty state and `reset()` compare with them. */
-  declare initialValues: WarFormValues | undefined;
+  /** `blur` (default) or `change`: when a field becomes touched. */
+  declare touchOn: WarFormTouchOn;
+  /** `create` (default) or `warn`: what `setValue` does below a missing object. */
+  declare missingPaths: WarFormMissingPaths;
+  /** Called once for every change of the values. */
+  declare onValuesChange:
+    ((values: WarFormValues, detail: WarFormChangeDetail) => void) | null;
+  /** Called after `reset()` changed something. */
+  declare onReset: ((values: WarFormValues) => void) | null;
+  /** Called when a field loses focus, with its path. */
+  declare onBlur: ((path: string) => void) | null;
+  /** Called after `restore()` changed something. */
+  declare onRestore: ((values: WarFormValues) => void) | null;
   /** Rules by field path. */
-  declare validators: Readonly<Record<string, WarFormValidator | readonly WarFormValidator[]>>;
+  declare validators: Readonly<
+    Record<string, WarFormValidator | readonly WarFormValidator[]>
+  >;
   /** Rule over all the values. */
   declare validate: WarFormValidate | null;
   /** A JSON Schema object, or any Standard Schema (Zod, Valibot, ArkType). */
@@ -103,7 +142,11 @@ export class WarForm extends WarElement {
   declare submitHandler: WarFormSubmitHandler | null;
   /** Texts that replace the built-in messages, by field path. */
   declare messages: WarFormMessages;
-  declare validateOn: WarFormValidateOn;
+  /**
+   * When a field is checked; `fields[path].validateOn` wins. Not set: at submit,
+   * and after that again on each change.
+   */
+  declare validateOn: WarFormValidateOn | undefined;
   declare layout: WarFormLayout;
   /** Columns of the grid, 1 to 4; narrow forms use fewer. */
   declare columns: number;
@@ -115,18 +158,34 @@ export class WarForm extends WarElement {
 
   constructor() {
     super();
-    this.initialValues = undefined;
+    this.touchOn = 'blur';
+    this.missingPaths = 'create';
+    this.onValuesChange = null;
+    this.onReset = null;
+    this.onBlur = null;
+    this.onRestore = null;
     this.validators = {};
     this.validate = null;
-    this.schema = undefined;
     this.submitHandler = null;
     this.messages = {};
-    this.validateOn = 'submit';
     this.layout = 'vertical';
     this.columns = 1;
     this.errorSummary = false;
     this.errorFocus = 'field';
     this.hasFailed = false;
+  }
+
+  /** A new war-form with these properties; `initialValues` is copied. */
+  static create(properties: Partial<WarForm> = {}): WarForm {
+    const form = document.createElement('war-form');
+    const { initialValues } = properties;
+    return Object.assign(
+      form,
+      properties,
+      typeof initialValues === 'object' && {
+        initialValues: structuredClone(initialValues),
+      },
+    );
   }
 
   /** The `<form>` inside the war-form, else the one around it. */
@@ -143,6 +202,7 @@ export class WarForm extends WarElement {
       target?.addEventListener('submit', this.#handleSubmit, true);
       target?.addEventListener('reset', this.#handleReset, true);
     }
+    if (!this.loadedEngine) renderStartValues(this);
     void this.#loadCode();
   }
 
@@ -167,20 +227,10 @@ export class WarForm extends WarElement {
     applyPageValidation(this);
   }
 
-  /** The controller, once loaded; throws when the form is not on the page. */
-  async #getEngine(): Promise<FormController> {
-    await loadFeature(this, 'engine');
-    if (this.isConnected) await this.updateComplete;
-    const engine = getFeatureController<FormController>(this, 'engine');
-    if (!engine) throw new Error('war-form is not connected or did not load');
-    engine.scan();
-    return engine;
-  }
-
   readonly #handleSubmit = (event: Event): void => {
     const form = event.target as HTMLFormElement;
     if (form !== this.formElement) return;
-    const engine = getFeatureController<FormController>(this, 'engine');
+    const engine = this.loadedEngine;
     if (engine) return engine.submission.handleSubmit(event as SubmitEvent);
     if (this.hasFailed) {
       // A handler means the page sends the values itself: do not navigate.
@@ -191,103 +241,42 @@ export class WarForm extends WarElement {
     event.preventDefault();
     event.stopImmediatePropagation();
     const { submitter } = event as SubmitEvent;
-    void this.#getEngine().then(
-      // A new task: during a submit's own dispatch the browser ignores another.
-      () => setTimeout(() => form.requestSubmit(submitter?.isConnected ? submitter : undefined)),
-      () => undefined,
-    );
+    void this.handleCall((code) =>
+      code.submission.replay(form, submitter),
+    ).catch(() => undefined);
   };
 
   readonly #handleReset = (event: Event): void => {
-    const engine = getFeatureController<FormController>(this, 'engine');
-    if (!engine || event.target !== this.formElement) return;
-    event.preventDefault();
-    engine.reset();
+    this.loadedEngine?.submission.handleReset(event);
   };
 
   override updated(changed: Map<string, unknown>): void {
     super.updated(changed);
-    const engine = getFeatureController<FormController>(this, 'engine');
+    const engine = this.loadedEngine;
     if (!engine) return;
     if (changed.has('initialValues')) engine.scan();
     if (changed.has('errorSummary')) engine.checks.paint();
-  }
-
-  /** A copy of the values. */
-  async getValues(): Promise<WarFormValues> {
-    const engine = await this.#getEngine();
-    engine.readAll();
-    return engine.getValues();
-  }
-
-  /** Writes one value by path; `shouldTouch` also marks the field touched. */
-  async setValue(path: string, value: unknown, shouldTouch = false): Promise<void> {
-    (await this.#getEngine()).setValue(path, value, shouldTouch);
-  }
-
-  /** Writes many values at once; objects merge key by key, lists are replaced. */
-  async setValues(values: WarFormValues): Promise<void> {
-    (await this.#getEngine()).setValues(values);
-  }
-
-  /** Values, errors, dirty and touched flags. */
-  async getState(): Promise<WarFormState> {
-    const engine = await this.#getEngine();
-    engine.readAll();
-    return engine.getState();
-  }
-
-  /** Goes back to the initial values, or starts again from `values`. */
-  async reset(values?: WarFormValues): Promise<void> {
-    (await this.#getEngine()).reset(values);
-  }
-
-  /** Checks everything and shows the errors; true when there are none. */
-  async checkValidity(): Promise<boolean> {
-    const engine = await this.#getEngine();
-    engine.readAll();
-    return engine.checks.run();
-  }
-
-  /** Shows messages from a server by field path; they clear as fields change. */
-  async setErrors(errors: WarFormErrorInput): Promise<void> {
-    const engine = await this.#getEngine();
-    await engine.checks.setServerErrors(errors);
-    engine.syncState();
-  }
-
-  /** The messages shown now, by path. */
-  async getErrors(): Promise<WarFormErrors> {
-    return (await this.#getEngine()).checks.errors;
-  }
-
-  /** Removes every message. */
-  async clearErrors(): Promise<void> {
-    const engine = await this.#getEngine();
-    engine.checks.clear();
-    engine.syncState();
-  }
-
-  /** Submits as a submit button would; true when the values were accepted. */
-  async submit(): Promise<boolean> {
-    return (await this.#getEngine()).submission.submit();
+    if (!changed.has('fields')) return;
+    engine.applyAccess();
+    engine.checks.handleRulesChange();
   }
 
   /** The text of a key in the nearest language. */
   #getText(key: string): string {
-    const locale = resolveLocale(WarUIConfig.get().locale, closestAttribute(this, 'lang'));
+    const locale = resolveLocale(
+      WarUIConfig.get().locale,
+      closestAttribute(this, 'lang'),
+    );
     return lookupMessage(key, locale);
   }
 
   override render() {
-    return html`${this.hasFailed
-        ? html`<div part="load-error" role="alert">
-            ${this.#getText('formLoadError')}
-            <button part="retry" type="button" @click=${this.#loadCode}>
-              ${this.#getText('formRetry')}
-            </button>
-          </div>`
-        : nothing}${this.renderFeature('errors')}<slot></slot>`;
+    const failure = this.hasFailed
+      ? // prettier-ignore
+        html`<div part="load-error" role="alert">${this.#getText('formLoadError')} <button part="retry" type="button" @click=${this.#loadCode}>${this.#getText('formRetry')}</button></div>`
+      : nothing;
+    // prettier-ignore
+    return html`${failure}${this.notice}${this.renderFeature('errors')}<slot></slot>`;
   }
 }
 

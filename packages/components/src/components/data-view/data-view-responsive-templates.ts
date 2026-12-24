@@ -9,6 +9,7 @@ import type {
 } from './types.js';
 import { dev, display } from './data-view-constants.js';
 import { html } from 'lit';
+import { loadFeature } from '../../base/features.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { dataViewFeatures as F } from './features.js';
 
@@ -126,7 +127,7 @@ export function getTemplateContext(
   };
 }
 /** Executes safeHtml for WarDataView. */
-export function safeHtml(
+function getSafeHtml(
   host: DataViewHost,
   markup: unknown,
 ): WarDataViewTemplateResult {
@@ -137,7 +138,10 @@ export function safeHtml(
     return html`${unsafeHTML(text)}`;
   }
   const clean = host.sanitizer ?? F.sanitizeDataViewHtml;
-  return clean ? html`${unsafeHTML(clean(text))}` : html`${text}`;
+  if (clean) return html`${unsafeHTML(clean(text))}`;
+  // Escaped until the sanitizer arrives, which draws it again.
+  void loadFeature(host, 'html').then((ok) => ok && host.requestUpdate('sanitizer'));
+  return html`${text}`;
 }
 /** Executes formatHelpers for WarDataView. */
 export function formatHelpers(host: DataViewHost): WarDataViewFormatHelpers {
@@ -190,3 +194,5 @@ export {
   getStorage as storage,
   getStorageName as storageName,
 } from './features/persisted-layout.js';
+
+export { getSafeHtml as safeHtml };

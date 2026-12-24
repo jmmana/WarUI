@@ -12,6 +12,8 @@ import type {
   WarDataViewExpressionError,
   WarDataViewOperator,
 } from './expression.js';
+import { loadFeature } from '../../base/features.js';
+import { applyFeatureCall } from './data-view-feature-calls.js';
 import { dataViewFeatures as F, facetId } from './features.js';
 import type { WarDataViewFilterChange } from './facets.js';
 
@@ -125,6 +127,11 @@ export function setFilterExpression(
   host: DataViewHost,
   expression: WarDataViewFilterExpression | undefined,
 ): WarDataViewExpressionError[] {
+  if (expression && !F.validateFilterExpression) {
+    // Checked and applied when the code arrives.
+    void loadFeature(host, 'query').then((code) => code && setFilterExpression(host, expression));
+    return [];
+  }
   const errors = expression
     ? (F.validateFilterExpression?.(expression, {
         ...F.builtInOperators,
@@ -150,16 +157,13 @@ export function getFilterExpression(
   return host.filterExpression && structuredClone(host.filterExpression);
 }
 /** Executes validateFilterExpression for WarDataView. */
-export function validateFilterExpression(
+export function getExpressionErrors(
   host: DataViewHost,
   expression: unknown,
 ): WarDataViewExpressionError[] {
-  return (
-    F.validateFilterExpression?.(expression, {
-      ...F.builtInOperators,
-      ...host.operators,
-    }) ?? []
-  );
+  const read = () =>
+    F.validateFilterExpression?.(expression, { ...F.builtInOperators, ...host.operators });
+  return read() ?? applyFeatureCall(host, 'query', read, []);
 }
 /** Executes registerOperator for WarDataView. */
 export function registerOperator(

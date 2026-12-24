@@ -1,0 +1,45 @@
+---
+// A real form around the field, for the Submit and Back test of MULT-A15-F20.
+import '@warlockcode/warui-themes/tokens.css';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>MultiSelect state restore</title>
+  </head>
+  <body>
+    <form action="../multi-select-restore-result/">
+      <war-multi-select name="country" label="Country"></war-multi-select>
+      <p>
+        <label><input type="checkbox" id="restore" /> restoreState</label>
+        <button type="submit">Submit</button>
+      </p>
+    </form>
+    <script is:inline>
+      // Set before the element is defined, so it is in force when the browser restores.
+      if (location.search.includes('restore=off'))
+        document
+          .querySelector('war-multi-select')
+          .setAttribute('restore-state', 'false');
+    </script>
+    <script>
+      import '@warlockcode/warui/components/multi-select/war-multi-select';
+      import type { WarMultiSelect } from '@warlockcode/warui';
+
+      const field = document.querySelector<WarMultiSelect>('war-multi-select')!;
+      const toggle = document.querySelector<HTMLInputElement>('#restore')!;
+      field.options = ['Austria', 'Brazil', 'Canada', 'Japan', 'Mexico'];
+      field.defaultValue = ['Japan'];
+      // Only fill in the default when the browser restored nothing.
+      if (field.value.length === 0) field.value = ['Japan'];
+      toggle.checked = field.restoreState;
+      toggle.addEventListener('change', () =>
+        location.replace(toggle.checked ? '?restore=on' : '?restore=off'),
+      );
+    </script>
+  </body>
+</html>

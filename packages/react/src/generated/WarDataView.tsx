@@ -119,6 +119,8 @@ type NativeElement = HTMLElement & {
     context: WarDataViewEmptyContext,
   ) => WarDataViewTemplateResult;
   anchorKey?: WarDataViewKey | undefined;
+  dataAdapter?: WarDataViewDataProvider | undefined;
+  optimisticUpdates?: boolean;
   data?: WarDataViewData;
   pointerAdaptive?: boolean;
   coarsePointerSafeguard?: boolean;
@@ -336,6 +338,17 @@ type NativeElement = HTMLElement & {
   itemInteractive?: boolean | undefined;
   reorderOptions?: WarDataViewReorderOptions | undefined;
   onSelectionChange?: (change: WarDataViewSelectionChange) => void | undefined;
+  lassoSelection?: boolean | undefined;
+  lassoIntersectMode?: 'touch' | 'contain' | undefined;
+  lassoThreshold?: number | undefined;
+  lassoModifierBehavior?: 'add' | 'toggle' | undefined;
+  autoScrollEdge?: number | undefined;
+  autoScrollSpeed?: 'slow' | 'normal' | 'fast' | undefined;
+  onLassoStart?: (detail: { keys: (string | number)[] }) => void | undefined;
+  onLassoEnd?: (detail: {
+    keys: (string | number)[];
+    cancelled: boolean;
+  }) => void | undefined;
   paging?: WarDataViewPagingOptions | undefined;
   virtualize?: boolean | WarDataViewVirtualizeOptions | undefined;
   groupDataSource?: WarDataViewGroupDataSource | undefined;
@@ -429,6 +442,8 @@ export interface WarDataViewProps extends Omit<
   HTMLAttributes<HTMLElement>,
   | 'emptyTemplate'
   | 'anchorKey'
+  | 'dataAdapter'
+  | 'optimisticUpdates'
   | 'data'
   | 'pointerAdaptive'
   | 'coarsePointerSafeguard'
@@ -608,6 +623,14 @@ export interface WarDataViewProps extends Omit<
   | 'itemInteractive'
   | 'reorderOptions'
   | 'onSelectionChange'
+  | 'lassoSelection'
+  | 'lassoIntersectMode'
+  | 'lassoThreshold'
+  | 'lassoModifierBehavior'
+  | 'autoScrollEdge'
+  | 'autoScrollSpeed'
+  | 'onLassoStart'
+  | 'onLassoEnd'
   | 'paging'
   | 'virtualize'
   | 'groupDataSource'
@@ -690,6 +713,8 @@ export interface WarDataViewProps extends Omit<
     context: WarDataViewEmptyContext,
   ) => WarDataViewTemplateResult;
   anchorKey?: WarDataViewKey | undefined;
+  dataAdapter?: WarDataViewDataProvider | undefined;
+  optimisticUpdates?: boolean;
   data?: WarDataViewData;
   pointerAdaptive?: boolean;
   coarsePointerSafeguard?: boolean;
@@ -907,6 +932,17 @@ export interface WarDataViewProps extends Omit<
   itemInteractive?: boolean | undefined;
   reorderOptions?: WarDataViewReorderOptions | undefined;
   onSelectionChange?: (change: WarDataViewSelectionChange) => void | undefined;
+  lassoSelection?: boolean | undefined;
+  lassoIntersectMode?: 'touch' | 'contain' | undefined;
+  lassoThreshold?: number | undefined;
+  lassoModifierBehavior?: 'add' | 'toggle' | undefined;
+  autoScrollEdge?: number | undefined;
+  autoScrollSpeed?: 'slow' | 'normal' | 'fast' | undefined;
+  onLassoStart?: (detail: { keys: (string | number)[] }) => void | undefined;
+  onLassoEnd?: (detail: {
+    keys: (string | number)[];
+    cancelled: boolean;
+  }) => void | undefined;
   paging?: WarDataViewPagingOptions | undefined;
   virtualize?: boolean | WarDataViewVirtualizeOptions | undefined;
   groupDataSource?: WarDataViewGroupDataSource | undefined;
@@ -1001,6 +1037,8 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
     {
       emptyTemplate,
       anchorKey,
+      dataAdapter,
+      optimisticUpdates,
       data,
       pointerAdaptive,
       coarsePointerSafeguard,
@@ -1180,6 +1218,14 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       itemInteractive,
       reorderOptions,
       onSelectionChange,
+      lassoSelection,
+      lassoIntersectMode,
+      lassoThreshold,
+      lassoModifierBehavior,
+      autoScrollEdge,
+      autoScrollSpeed,
+      onLassoStart,
+      onLassoEnd,
       paging,
       virtualize,
       groupDataSource,
@@ -1269,6 +1315,8 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       if (!node) return;
       syncProp(node, 'emptyTemplate', emptyTemplate);
       syncProp(node, 'anchorKey', anchorKey);
+      syncProp(node, 'dataAdapter', dataAdapter);
+      syncProp(node, 'optimisticUpdates', optimisticUpdates);
       syncProp(node, 'data', data);
       syncProp(node, 'pointerAdaptive', pointerAdaptive);
       syncProp(node, 'coarsePointerSafeguard', coarsePointerSafeguard);
@@ -1448,6 +1496,14 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       syncProp(node, 'itemInteractive', itemInteractive);
       syncProp(node, 'reorderOptions', reorderOptions);
       syncProp(node, 'onSelectionChange', onSelectionChange);
+      syncProp(node, 'lassoSelection', lassoSelection);
+      syncProp(node, 'lassoIntersectMode', lassoIntersectMode);
+      syncProp(node, 'lassoThreshold', lassoThreshold);
+      syncProp(node, 'lassoModifierBehavior', lassoModifierBehavior);
+      syncProp(node, 'autoScrollEdge', autoScrollEdge);
+      syncProp(node, 'autoScrollSpeed', autoScrollSpeed);
+      syncProp(node, 'onLassoStart', onLassoStart);
+      syncProp(node, 'onLassoEnd', onLassoEnd);
       syncProp(node, 'paging', paging);
       syncProp(node, 'virtualize', virtualize);
       syncProp(node, 'groupDataSource', groupDataSource);

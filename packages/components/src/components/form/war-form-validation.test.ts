@@ -40,7 +40,7 @@ describe('war-form validation and errors', () => {
       validate: (values) => (values['news'] ? undefined : { news: 'Please subscribe', '': 'Almost' }),
     });
     expect(await element.checkValidity()).toBe(false);
-    expect(await element.getErrors()).toEqual({
+    expect(element.getErrors()).toEqual({
       'address.city': ['Which city?'],
       news: ['Please subscribe'],
       '': ['Almost'],
@@ -105,7 +105,7 @@ describe('war-form validation and errors', () => {
       validators: { name: () => Promise.reject(new Error('offline')) },
     });
     expect(await element.checkValidity()).toBe(false);
-    expect((await element.getErrors())['name']).toEqual(['This value could not be checked. Try again.']);
+    expect((element.getErrors())['name']).toEqual(['This value could not be checked. Try again.']);
   });
 
   it('lists the problems with links that focus the field', async () => {
@@ -171,7 +171,7 @@ describe('war-form schemas', () => {
     });
     await element.setValues({ name: 'Al', items: [{ price: 8 }] });
     expect(await element.checkValidity()).toBe(false);
-    expect(await element.getErrors()).toMatchObject({
+    expect(element.getErrors()).toMatchObject({
       name: ['Use at least 3 characters.'],
       'items[0].price': ['Use a value of 5 or less.'],
       tags: ['Add at least 1 items.'],
@@ -197,6 +197,6 @@ describe('war-form schemas', () => {
       initialValues: { name: 'Ada' },
     });
     expect(await element.checkValidity()).toBe(false);
-    expect(await element.getErrors()).toEqual({ 'address.city': ['No city'] });
+    expect(element.getErrors()).toEqual({ 'address.city': ['No city'] });
   });
 });

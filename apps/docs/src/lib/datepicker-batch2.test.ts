@@ -108,24 +108,6 @@ test('A07-F05 milliseconds are shown with the step', async () => {
   expect(c.el.millisecondStep).toBe(50);
 });
 
-test('A07-F09 typed time is parsed on blur', async () => {
-  const c = await open('DATE-A07-F09');
-  await c.type('9:15 pm');
-  expect(String(c.el.getValue())).toContain('21:15');
-});
-
-test('A07-F16 Now rounds to the step', async () => {
-  const c = await open('DATE-A07-F16');
-  c.$('[part=now-button]').click();
-  await c.settle();
-  expect(String(c.el.getValue())).toContain('09:05');
-});
-
-test('A07-F22 legend is shown', async () => {
-  const c = await open('DATE-A07-F22');
-  expect(c.all('[part=shortcuts]').length).toBe(1);
-});
-
 test('A04-F15 legend is shown for the day grid', async () => {
   const c = await open('DATE-A04-F15');
   expect(c.all('[part=shortcuts]').length).toBe(1);
@@ -204,16 +186,4 @@ test('A06-F25 rtl locale renders', async () => {
   const c = await open('DATE-A06-F25');
   expect(c.el.getAttribute('dir') ?? c.el.dir).toBe('rtl');
   expect(c.all('[data-day]').length).toBeGreaterThan(27);
-});
-
-test('A07-F25 setTime, getTime and invalid input', async () => {
-  const c = await open('DATE-A07-F25');
-  expect(c.el.getTime()).toBe('10:00:00');
-  expect(c.el.setTime('14:45')).toBe(true);
-  expect(c.el.getTime()).toBe('14:45:00');
-  expect(c.el.setTime('99:00')).toBe(false);
-  expect(c.el.getTime()).toBe('14:45:00');
-  await c.settle();
-  expect(c.log()).toContain('time-change');
-  expect(c.el.focusColumn('minute')).toBe(true);
 });

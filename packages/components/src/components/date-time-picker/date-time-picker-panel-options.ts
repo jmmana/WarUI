@@ -30,6 +30,7 @@ export function getPanelOptions(host: DateTimePickerHost) {
     inputMode: host.clockInputMode ?? 'clock',
     clockAriaLabel: host.clockAriaLabel,
     clockInnerRing: host.clockInnerRing,
+    clockInnerHours: host.clockInnerHours,
     clockDrag: host.clockDrag,
     dragSnap: host.dragSnap,
     stepperRepeatDelay: host.stepperRepeatDelay,

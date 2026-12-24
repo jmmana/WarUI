@@ -3,8 +3,8 @@ import { warMultiSelectExample } from '../../lib/multi-select-example.js';
 export default warMultiSelectExample(
   'MULT-A15-F11',
   'Async Validators with Pending State',
-  'asyncValidators run after each change; the newest run aborts the older one and data-pending marks the wait.',
-  [],
+  'asyncValidators run once the other rules pass, after async-debounce. The field is busy and blocks the submit while it checks, without looking invalid, and war-validationstart and war-validationend announce it.',
+  [['async-debounce', '150']],
   {
     setup: (f) => {
       f.asyncValidators = [

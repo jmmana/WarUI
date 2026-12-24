@@ -1,4 +1,5 @@
 // The SVG element of the chart and its layers.
+import { renderSvgTitle } from '../../base/svg-title.js';
 import { html, nothing, svg } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import { waterfallConnectors } from './bar-chart-waterfall.js';
@@ -81,7 +82,7 @@ export function getPlotStyle(chart: BarChartHost) {
 export function renderPlotContent(chart: BarChartHost, view: BarChartView) {
   const { horizontal, plot, overlay, hoveredShape, valueAxis, base, bandStart, band } = view;
   return svg`
-      <title id="${getUid(chart)}-title">${chart.ariaLabel ?? chart.label}</title>
+      ${renderSvgTitle(chart.ariaLabel ?? chart.label, `${getUid(chart)}-title`)}
       <desc id="${getUid(chart)}-desc">${chart.description} ${formatSummary(chart)}</desc>
       ${renderPatterns(chart)}
       ${chart.look?.defs(

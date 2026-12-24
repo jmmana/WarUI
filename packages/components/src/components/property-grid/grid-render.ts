@@ -1,14 +1,28 @@
 /** The layout: toolbar, rows, name splitter and description panel. */
+import { handleResolution, renderDiagnostics } from './report-diagnostics.js';
+import { renderProviderState } from './async-sources.js';
+import { renderVariants } from './schema-variants.js';
 import { html, nothing, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { createRows, type GridRow, type PropertyRow } from './property-rows.js';
 import { getState } from './grid-state.js';
+import { getRegion } from './binding.js';
+import { hasHistory } from './history.js';
+import { applyDiscard, applyPending } from './batch.js';
 import { renderCategory, renderRow } from './row-render.js';
 import { handleKeydown } from './grid-keyboard.js';
+import { renderHelpPanel } from './help-panel.js';
+import { handleTip } from './description-tip.js';
 import { renderSplitter } from './name-splitter.js';
 import { loadOptional, getErrors, type GridContext } from './features/grid.js';
 import type * as Toolbar from './features/toolbar.js';
+import type * as Diagnostics from './features/diagnostics.js';
+import { featureModule } from '../../base/features.js';
+import { emitValidityChanges } from './validity.js';
+import { emitResolvedDescriptors } from './resolved.js';
+import { applyVisibility, type Seen } from './visibility.js';
+import { devWarn } from '../../base/dev-warn.js';
 
 /** The name column width, between 20 and 75 percent. */
 export const getClampedWidth = (width: number): number =>
@@ -20,23 +34,6 @@ function reportValidity(context: GridContext): void {
   context.setInvalid(first ? `${first.path.join('.')}: ${first.message}` : '');
 }
 
-/** Explains the row that has the tab stop. */
-function renderDescription(context: GridContext, row: GridRow | undefined) {
-  if (context.host.hideDescription) return nothing;
-  const property = row?.kind === 'property' ? row : undefined;
-  const description = property?.descriptor.description;
-  return html`<div part="description">
-    ${
-      property
-        ? html`<strong dir="auto">${property.label}</strong>
-            <p dir="auto">
-              ${description || context.text('propertyGridNoDescription')}
-            </p>`
-        : html`<p>${context.text('propertyGridDescriptionHint')}</p>`
-    }
-  </div>`;
-}
-
 /** The row that takes the tab stop: the active one, or the first. */
 function getActiveRow(
   rows: readonly GridRow[],
@@ -45,12 +42,35 @@ function getActiveRow(
   return rows.find((row) => row.id === id) ?? rows[0];
 }
 
-function setActive(context: GridContext, event: Event): void {
-  const row = (event.target as Element).closest<HTMLElement>('[data-row]');
+function setActive(
+  context: GridContext,
+  rows: readonly GridRow[],
+  event: Event,
+): void {
+  const from = event.target as Element;
+  const row = from.closest<HTMLElement>('[data-row]');
   const state = getState(context.host);
+  const found = rows.find((r) => r.id === row?.dataset.row);
+  // What `Escape` goes back to, and what outside changes are compared with.
+  if (found?.kind !== 'property') state.editing = undefined;
+  else if (state.editing?.id !== found.id) {
+    state.editing = { id: found.id, value: found.value };
+    state.seen = undefined;
+  }
   if (!row || state.active === row.dataset.row) return;
   state.active = row.dataset.row!;
   context.host.requestUpdate();
+}
+
+/** `label`, else what `aria-label` or `aria-labelledby` of the element name. */
+function getName(host: GridContext['host']): string {
+  const ids = host.getAttribute('aria-labelledby')?.split(/\s+/u) ?? [];
+  const root = host.getRootNode() as Document | ShadowRoot;
+  const named = ids
+    .map((id) => root.getElementById?.(id)?.textContent?.trim())
+    .filter(Boolean)
+    .join(' ');
+  return host.label || named || (host.getAttribute('aria-label') ?? '');
 }
 
 function renderGrid(
@@ -69,8 +89,22 @@ function renderGrid(
       <div
         part="grid"
         role="treegrid"
-        aria-label=${host.label || text('propertyGridLabel')}
-        @focusin=${(event: Event) => setActive(context, event)}
+        lang=${context.locale}
+        aria-label=${getName(host) || text('propertyGridLabel')}
+        aria-keyshortcuts=${
+          hasHistory(host)
+            ? 'Control+Z Control+Y Control+Shift+Z Meta+Z Meta+Shift+Z'
+            : nothing
+        }
+        @input=${(event: Event) => (getState(host).typing = event.composedPath()[0] as HTMLElement)}
+        @change=${() => (getState(host).typing = undefined)}
+        @focusin=${(event: Event) => {
+          setActive(context, rows, event);
+          handleTip(event);
+        }}
+        @focusout=${handleTip}
+        @pointerover=${handleTip}
+        @pointerout=${handleTip}
         @keydown=${(event: KeyboardEvent) => handleKeydown(context, rows, event)}
       >
         ${repeat(
@@ -87,10 +121,89 @@ function renderGrid(
   </div>`;
 }
 
+/** Says how many rows there are after `discovery` changed. */
+function emitDiscovery(context: GridContext, count: number): void {
+  const state = getState(context.host);
+  const next = context.host.discovery ?? null;
+  if (state.discovery === next) return;
+  // The first one is not news.
+  if (state.discovery !== undefined)
+    getRegion(context.host).announce(
+      context.text('propertyGridFields', { count }),
+    );
+  state.discovery = next;
+}
+
+/** `war-sort-mode-change`, when `sortMode` is another one than before. */
+function emitSortMode(context: GridContext): void {
+  const state = getState(context.host);
+  const sortMode = context.host.sortMode ?? 'order';
+  if (state.sortMode === sortMode) return;
+  const first = state.sortMode === undefined;
+  state.sortMode = sortMode;
+  if (first) return;
+  queueMicrotask(() => context.emit('sort-mode-change', { sortMode }));
+}
+
+/** Apply and Discard, while the commit mode is `manual`. */
+function renderPending(context: GridContext) {
+  if (context.host.commitMode !== 'manual') return nothing;
+  const off = !getState(context.host).pending.size;
+  return html`<div class="pending">
+    <button
+      type="button"
+      part="apply"
+      ?disabled=${off}
+      @click=${() => applyPending(context)}
+    >
+      ${context.text('propertyGridApply')}
+    </button>
+    <button
+      type="button"
+      part="discard"
+      ?disabled=${off}
+      @click=${() => applyDiscard(context)}
+    >
+      ${context.text('propertyGridDiscard')}
+    </button>
+  </div>`;
+}
+
+/** A schema that cannot be read leaves no rows, only why. */
+function renderSchemaError(context: GridContext): TemplateResult {
+  return html`<p part="error" role="alert">
+      ${context.text('propertyGridD009', { name: '', detail: '' })}
+    </p>
+    ${renderDiagnostics(context)}`;
+}
+
 /** Renders the toolbar, the rows and the description panel. */
 export function render(host: unknown, context: GridContext): TemplateResult {
+  try {
+    return renderContent(context);
+  } catch (error) {
+    // A revoked or throwing proxy: nothing can be read.
+    const message = String((error as Error).message ?? error);
+    devWarn(context.host.localName, message);
+    return html`<p part="error" role="alert">
+      ${
+        message.startsWith('WPG-')
+          ? message
+          : context.text('propertyGridReadError')
+      }
+    </p>`;
+  }
+}
+
+function renderContent(context: GridContext): TemplateResult {
   const state = getState(context.host);
-  const rows = createRows({ ...context, state });
+  if (handleResolution(context.host).isFailed)
+    return renderSchemaError(context);
+  const seen: Seen = new Map();
+  const rows = createRows({ ...context, state, seen });
+  applyVisibility(context, rows, seen);
+  emitValidityChanges(context, rows);
+  if (context.host.inferDescriptors) emitResolvedDescriptors(context);
   const active = getActiveRow(rows, state.active);
   const found = rows.filter(
     (row): row is PropertyRow => row.kind === 'property',
@@ -99,17 +212,32 @@ export function render(host: unknown, context: GridContext): TemplateResult {
     ? loadOptional<typeof Toolbar>(context.host, 'toolbar')
     : undefined;
   reportValidity(context);
+  emitDiscovery(context, found);
+  emitSortMode(context);
+  if (context.host.diagnostics?.enabled)
+    loadOptional<typeof Diagnostics>(
+      context.host,
+      'diagnostics',
+    )?.handleInspection(context);
+  const { diagnostics } = context.host;
+  const overlay =
+    diagnostics?.enabled && diagnostics.overlay
+      ? featureModule<typeof Diagnostics>(context.host, 'diagnostics')
+      : undefined;
+  const grid = rows.length
+    ? renderGrid(context, rows, active)
+    : html`<p part="status" role="status">
+        ${context.text(
+          context.host.search.trim()
+            ? 'propertyGridNoMatches'
+            : 'propertyGridEmpty',
+        )}
+      </p>`;
+  const panel = renderHelpPanel(context, active);
+  const beside = context.host.helpPanelPosition === 'right';
   return html`${toolbar?.renderToolbar(context, found) ?? nothing}
-  ${
-    rows.length
-      ? renderGrid(context, rows, active)
-      : html`<p part="status" role="status">
-          ${context.text(
-            context.host.search.trim()
-              ? 'propertyGridNoMatches'
-              : 'propertyGridEmpty',
-          )}
-        </p>`
-  }
-  ${renderDescription(context, active)}`;
+  ${renderProviderState(context)} ${renderVariants(context)}
+  ${beside ? html`<div class="split">${grid}${panel}</div>` : grid}
+  ${renderPending(context)}${beside ? nothing : panel}
+  ${overlay?.renderOverlay(context) ?? nothing} ${renderDiagnostics(context)}`;
 }

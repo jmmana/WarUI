@@ -3,8 +3,10 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   Component,
   ElementRef,
+  booleanAttribute,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
@@ -18,7 +20,15 @@ import type {
   WarQueryBeforeChangeDetail,
   WarQueryChangeDetail,
 } from '@warlockcode/warui';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import {
+  createWarFormValidity,
+  isSameFormValue,
+} from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   fields?: readonly QueryField[];
@@ -47,6 +57,11 @@ type NativeElement = HTMLElement & {
       useExisting: forwardRef(() => WarQueryBuilder),
       multi: true,
     },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarQueryBuilder).formValidity,
+      multi: true,
+    },
   ],
   template: `
     <war-query-builder
@@ -71,7 +86,9 @@ export class WarQueryBuilder implements ControlValueAccessor {
   readonly defaultValue = input<QueryGroup | undefined>();
   readonly name = input<string>();
   readonly disabled = input<boolean>();
-  readonly required = input<boolean>();
+  readonly required = input<boolean | undefined, unknown>(undefined, {
+    transform: booleanAttribute,
+  });
   readonly value = input<QueryGroup>();
   readonly beforeChange = output<CustomEvent<WarQueryBeforeChangeDetail>>();
   readonly change = output<CustomEvent<WarQueryChangeDetail>>();
@@ -96,6 +113,7 @@ export class WarQueryBuilder implements ControlValueAccessor {
       syncProp(control, 'disabled', this.disabled() || this.formDisabled());
       syncProp(control, 'required', this.required());
       syncProp(control, 'value', this.value() ?? this.formValue());
+      this.formValidity.refresh();
     });
   }
 
@@ -103,9 +121,13 @@ export class WarQueryBuilder implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   private onChange: (value: QueryGroup) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: QueryGroup | null): void {
     this.formValue.set(value ?? undefined);
+    this.formValidity.refresh();
   }
 
   registerOnChange(callback: (value: QueryGroup) => void): void {
@@ -128,7 +150,13 @@ export class WarQueryBuilder implements ControlValueAccessor {
   protected handleonChange(event: Event): void {
     const customEvent = event as CustomEvent<WarQueryChangeDetail>;
     const value = this.control()?.nativeElement.value;
-    if (value !== undefined) this.onChange(value);
+    // Kept too, so a later input change does not write an older value back.
+    // The form's own write also raises this event: it is not a change to report.
+    if (value !== undefined && !isSameFormValue(value, this.formValue())) {
+      this.formValue.set(value);
+      this.onChange(value);
+    }
+    this.formValidity.refresh();
     this.change.emit(customEvent);
   }
 }

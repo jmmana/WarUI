@@ -1,16 +1,24 @@
 /** The preview pane, the split divider and the preview's pointer handlers. */
 import { html, nothing } from 'lit';
 import { getMessage } from './markdown-editor-messages.js';
-import { getMinimumRatio, focusPane } from './markdown-editor-layout.js';
+import {
+  getMinimumRatio,
+  handleDividerDown,
+  handleDividerKey,
+  handleDividerMove,
+  handleDividerUp,
+} from './markdown-editor-divider.js';
 import { getMarkdownEditorInternals } from './markdown-editor-internals.js';
-import { resolvePreviewToSource } from './markdown-editor-scroll.js';
-import { setSelection } from './markdown-editor-value.js';
+import {
+  handleLocateClick,
+  handleLocateKey,
+  applyLocate,
+} from './markdown-editor-locate.js';
 import { toggleTask } from './markdown-editor-task-toggle.js';
 import type { MarkdownEditorHost } from './markdown-editor-host.js';
 
 /** Renders the divider between the source and preview panes. */
 export function renderDivider(editor: MarkdownEditorHost, ratio: number) {
-  const internals = getMarkdownEditorInternals(editor);
   return html`<div
 part="divider"
 class="divider"
@@ -22,10 +30,10 @@ aria-valuemin=${Math.round(getMinimumRatio(editor) * 100)}
 aria-valuemax=${Math.round((1 - getMinimumRatio(editor)) * 100)}
 aria-label=${getMessage(editor, 'divider')}
 aria-disabled=${editor.disabled || !editor.resizable ? 'true' : nothing}
-@keydown=${internals.onDividerKey}
-@pointerdown=${internals.onDividerDown}
-@pointermove=${internals.onDividerMove}
-@pointerup=${internals.onDividerUp}
+@keydown=${(e: KeyboardEvent) => handleDividerKey(editor, e)}
+@pointerdown=${(e: PointerEvent) => handleDividerDown(editor, e)}
+@pointermove=${(e: PointerEvent) => handleDividerMove(editor, e)}
+@pointerup=${() => handleDividerUp(editor)}
 ></div>`;
 }
 
@@ -40,7 +48,11 @@ role="document"
 tabindex="0"
 aria-label=${getMessage(editor, 'preview')}
 dir=${editor.dir || nothing}
-@click=${(e: MouseEvent) => handlePreviewClick(editor, e)}
+@click=${(e: MouseEvent) => {
+                  handlePreviewClick(editor, e);
+                  handleLocateClick(editor, e);
+                }}
+@keydown=${(e: KeyboardEvent) => handleLocateKey(editor, e)}
 @dblclick=${(e: MouseEvent) => handlePreviewDblClick(editor, e)}
 @scroll=${internals.onPreviewScroll}
 ></div>
@@ -84,18 +96,7 @@ export function handlePreviewDblClick(
   editor: MarkdownEditorHost,
   event: MouseEvent,
 ): void {
-  const range = resolvePreviewToSource(editor, event.target as Element | null);
-  if (!range) return;
-  const element = (event.target as Element).closest<HTMLElement>(
-    '[data-line]',
-  )!;
-  const proceed = editor.emit(
-    'previewactivate',
-    { element, range, event },
-    { cancelable: true },
-  );
-  if (proceed && editor.jumpToSource) {
-    setSelection(editor, range.start.offset);
-    focusPane(editor, 'source');
-  }
+  if (editor.jumpTrigger !== 'dblclick') return;
+  // Without jump-to-source the event is still sent, and nothing moves.
+  applyLocate(editor, event.target as Element, event, editor.jumpToSource);
 }

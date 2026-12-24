@@ -3,16 +3,27 @@
 import '@warlockcode/warui/components/form/war-form';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
+  WarFormArrayDirtyMode,
   WarFormChangeDetail,
+  WarFormComparator,
   WarFormErrorFocus,
   WarFormErrors,
+  WarFormFieldMode,
+  WarFormFieldOptions,
+  WarFormHistoryOptions,
+  WarFormInitialValues,
   WarFormInvalidDetail,
   WarFormLayout,
   WarFormMessages,
+  WarFormMissingPaths,
+  WarFormPersistOptions,
   WarFormSchema,
+  WarFormSeverity,
   WarFormState,
   WarFormSubmitDetail,
   WarFormSubmitHandler,
+  WarFormTouchOn,
+  WarFormUnmountPolicy,
   WarFormValidate,
   WarFormValidateOn,
   WarFormValidator,
@@ -28,7 +39,13 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  initialValues?: WarFormValues | undefined;
+  touchOn?: WarFormTouchOn;
+  missingPaths?: WarFormMissingPaths;
+  onValuesChange?:
+    ((values: WarFormValues, detail: WarFormChangeDetail) => void) | null;
+  onReset?: ((values: WarFormValues) => void) | null;
+  onBlur?: ((path: string) => void) | null;
+  onRestore?: ((values: WarFormValues) => void) | null;
   validators?: Readonly<
     Record<string, WarFormValidator | readonly WarFormValidator[]>
   >;
@@ -36,16 +53,45 @@ type NativeElement = HTMLElement & {
   schema?: WarFormSchema | undefined;
   submitHandler?: WarFormSubmitHandler | null;
   messages?: WarFormMessages;
-  validateOn?: WarFormValidateOn;
+  validateOn?: WarFormValidateOn | undefined;
   layout?: WarFormLayout;
   columns?: number;
   errorSummary?: boolean;
   errorFocus?: WarFormErrorFocus;
+  initialValues?: WarFormInitialValues;
+  defaultValues?: WarFormInitialValues;
+  defaultFieldMode?: WarFormFieldMode | undefined;
+  defaultPrecedence?: 'form-first' | 'field-first' | undefined;
+  createMissingContainers?: boolean | undefined;
+  numericSegmentsCreateArrays?: boolean | undefined;
+  unmountPolicy?: WarFormUnmountPolicy | undefined;
+  pathEscapeChar?: string | undefined;
+  focusOnError?: boolean | undefined;
+  focusOrder?: 'dom' | 'registration' | undefined;
+  submitBlockingSeverities?: readonly WarFormSeverity[] | undefined;
+  confirmWarnings?: boolean | undefined;
+  submitDisabled?: boolean | undefined;
+  validateDisabled?: boolean | undefined;
+  defaultTimeoutMs?: number | undefined;
+  fields?: Readonly<Record<string, WarFormFieldOptions>> | undefined;
+  isEqual?: WarFormComparator | undefined;
+  keepValuesOnUnmount?: boolean;
+  arrayDirtyMode?: WarFormArrayDirtyMode;
+  history?: WarFormHistoryOptions | undefined;
+  persist?: WarFormPersistOptions | undefined;
+  onInitialLoadError?: ((error: unknown) => void) | null;
+  onDraftRestored?: ((values: WarFormValues) => void) | null;
+  notice?: unknown;
 };
 
 export interface WarFormProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'initialValues'
+  | 'touchOn'
+  | 'missingPaths'
+  | 'onValuesChange'
+  | 'onReset'
+  | 'onBlur'
+  | 'onRestore'
   | 'validators'
   | 'validate'
   | 'schema'
@@ -56,6 +102,30 @@ export interface WarFormProps extends Omit<
   | 'columns'
   | 'errorSummary'
   | 'errorFocus'
+  | 'initialValues'
+  | 'defaultValues'
+  | 'defaultFieldMode'
+  | 'defaultPrecedence'
+  | 'createMissingContainers'
+  | 'numericSegmentsCreateArrays'
+  | 'unmountPolicy'
+  | 'pathEscapeChar'
+  | 'focusOnError'
+  | 'focusOrder'
+  | 'submitBlockingSeverities'
+  | 'confirmWarnings'
+  | 'submitDisabled'
+  | 'validateDisabled'
+  | 'defaultTimeoutMs'
+  | 'fields'
+  | 'isEqual'
+  | 'keepValuesOnUnmount'
+  | 'arrayDirtyMode'
+  | 'history'
+  | 'persist'
+  | 'onInitialLoadError'
+  | 'onDraftRestored'
+  | 'notice'
   | 'onFormChange'
   | 'onFormStateChange'
   | 'onFormSubmit'
@@ -64,7 +134,13 @@ export interface WarFormProps extends Omit<
   | 'onFormError'
   | 'onFormReset'
 > {
-  initialValues?: WarFormValues | undefined;
+  touchOn?: WarFormTouchOn;
+  missingPaths?: WarFormMissingPaths;
+  onValuesChange?:
+    ((values: WarFormValues, detail: WarFormChangeDetail) => void) | null;
+  onReset?: ((values: WarFormValues) => void) | null;
+  onBlur?: ((path: string) => void) | null;
+  onRestore?: ((values: WarFormValues) => void) | null;
   validators?: Readonly<
     Record<string, WarFormValidator | readonly WarFormValidator[]>
   >;
@@ -72,11 +148,35 @@ export interface WarFormProps extends Omit<
   schema?: WarFormSchema | undefined;
   submitHandler?: WarFormSubmitHandler | null;
   messages?: WarFormMessages;
-  validateOn?: WarFormValidateOn;
+  validateOn?: WarFormValidateOn | undefined;
   layout?: WarFormLayout;
   columns?: number;
   errorSummary?: boolean;
   errorFocus?: WarFormErrorFocus;
+  initialValues?: WarFormInitialValues;
+  defaultValues?: WarFormInitialValues;
+  defaultFieldMode?: WarFormFieldMode | undefined;
+  defaultPrecedence?: 'form-first' | 'field-first' | undefined;
+  createMissingContainers?: boolean | undefined;
+  numericSegmentsCreateArrays?: boolean | undefined;
+  unmountPolicy?: WarFormUnmountPolicy | undefined;
+  pathEscapeChar?: string | undefined;
+  focusOnError?: boolean | undefined;
+  focusOrder?: 'dom' | 'registration' | undefined;
+  submitBlockingSeverities?: readonly WarFormSeverity[] | undefined;
+  confirmWarnings?: boolean | undefined;
+  submitDisabled?: boolean | undefined;
+  validateDisabled?: boolean | undefined;
+  defaultTimeoutMs?: number | undefined;
+  fields?: Readonly<Record<string, WarFormFieldOptions>> | undefined;
+  isEqual?: WarFormComparator | undefined;
+  keepValuesOnUnmount?: boolean;
+  arrayDirtyMode?: WarFormArrayDirtyMode;
+  history?: WarFormHistoryOptions | undefined;
+  persist?: WarFormPersistOptions | undefined;
+  onInitialLoadError?: ((error: unknown) => void) | null;
+  onDraftRestored?: ((values: WarFormValues) => void) | null;
+  notice?: unknown;
   onFormChange?: (event: CustomEvent<WarFormChangeDetail>) => void;
   onFormStateChange?: (event: CustomEvent<WarFormState>) => void;
   onFormSubmit?: (event: CustomEvent<WarFormSubmitDetail>) => void;
@@ -96,7 +196,12 @@ export interface WarFormProps extends Omit<
 
 export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
   {
-    initialValues,
+    touchOn,
+    missingPaths,
+    onValuesChange,
+    onReset,
+    onBlur,
+    onRestore,
     validators,
     validate,
     schema,
@@ -107,6 +212,30 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     columns,
     errorSummary,
     errorFocus,
+    initialValues,
+    defaultValues,
+    defaultFieldMode,
+    defaultPrecedence,
+    createMissingContainers,
+    numericSegmentsCreateArrays,
+    unmountPolicy,
+    pathEscapeChar,
+    focusOnError,
+    focusOrder,
+    submitBlockingSeverities,
+    confirmWarnings,
+    submitDisabled,
+    validateDisabled,
+    defaultTimeoutMs,
+    fields,
+    isEqual,
+    keepValuesOnUnmount,
+    arrayDirtyMode,
+    history,
+    persist,
+    onInitialLoadError,
+    onDraftRestored,
+    notice,
     onFormChange,
     onFormStateChange,
     onFormSubmit,
@@ -124,7 +253,12 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
   useLayoutEffect(() => {
     const node = element.current;
     if (!node) return;
-    syncProp(node, 'initialValues', initialValues);
+    syncProp(node, 'touchOn', touchOn);
+    syncProp(node, 'missingPaths', missingPaths);
+    syncProp(node, 'onValuesChange', onValuesChange);
+    syncProp(node, 'onReset', onReset);
+    syncProp(node, 'onBlur', onBlur);
+    syncProp(node, 'onRestore', onRestore);
     syncProp(node, 'validators', validators);
     syncProp(node, 'validate', validate);
     syncProp(node, 'schema', schema);
@@ -135,6 +269,30 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     syncProp(node, 'columns', columns);
     syncProp(node, 'errorSummary', errorSummary);
     syncProp(node, 'errorFocus', errorFocus);
+    syncProp(node, 'initialValues', initialValues);
+    syncProp(node, 'defaultValues', defaultValues);
+    syncProp(node, 'defaultFieldMode', defaultFieldMode);
+    syncProp(node, 'defaultPrecedence', defaultPrecedence);
+    syncProp(node, 'createMissingContainers', createMissingContainers);
+    syncProp(node, 'numericSegmentsCreateArrays', numericSegmentsCreateArrays);
+    syncProp(node, 'unmountPolicy', unmountPolicy);
+    syncProp(node, 'pathEscapeChar', pathEscapeChar);
+    syncProp(node, 'focusOnError', focusOnError);
+    syncProp(node, 'focusOrder', focusOrder);
+    syncProp(node, 'submitBlockingSeverities', submitBlockingSeverities);
+    syncProp(node, 'confirmWarnings', confirmWarnings);
+    syncProp(node, 'submitDisabled', submitDisabled);
+    syncProp(node, 'validateDisabled', validateDisabled);
+    syncProp(node, 'defaultTimeoutMs', defaultTimeoutMs);
+    syncProp(node, 'fields', fields);
+    syncProp(node, 'isEqual', isEqual);
+    syncProp(node, 'keepValuesOnUnmount', keepValuesOnUnmount);
+    syncProp(node, 'arrayDirtyMode', arrayDirtyMode);
+    syncProp(node, 'history', history);
+    syncProp(node, 'persist', persist);
+    syncProp(node, 'onInitialLoadError', onInitialLoadError);
+    syncProp(node, 'onDraftRestored', onDraftRestored);
+    syncProp(node, 'notice', notice);
     const handleonFormChange = (event: Event) => {
       onFormChange?.(event as CustomEvent<WarFormChangeDetail>);
     };

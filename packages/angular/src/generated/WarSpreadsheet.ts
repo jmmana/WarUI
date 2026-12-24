@@ -5,6 +5,7 @@ import {
   ElementRef,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
@@ -17,7 +18,15 @@ import type {
   WarSpreadsheetSelectionDetail,
   WarWorkbook,
 } from '@warlockcode/warui';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import {
+  createWarFormValidity,
+  isSameFormValue,
+} from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   name?: string;
@@ -42,6 +51,11 @@ type NativeElement = HTMLElement & {
     {
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => WarSpreadsheet),
+      multi: true,
+    },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarSpreadsheet).formValidity,
       multi: true,
     },
   ],
@@ -93,6 +107,7 @@ export class WarSpreadsheet implements ControlValueAccessor {
       syncProp(control, 'maxFileCells', this.maxFileCells());
       syncProp(control, 'value', this.value() ?? this.formValue());
       control.disabled = this.formDisabled();
+      this.formValidity.refresh();
     });
   }
 
@@ -100,9 +115,13 @@ export class WarSpreadsheet implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   private onChange: (value: WarWorkbook) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: WarWorkbook | null): void {
     this.formValue.set(value ?? undefined);
+    this.formValidity.refresh();
   }
 
   registerOnChange(callback: (value: WarWorkbook) => void): void {
@@ -119,7 +138,13 @@ export class WarSpreadsheet implements ControlValueAccessor {
   protected handleonChange(event: Event): void {
     const customEvent = event as CustomEvent<WarSpreadsheetChangeDetail>;
     const value = this.control()?.nativeElement.value;
-    if (value !== undefined) this.onChange(value);
+    // Kept too, so a later input change does not write an older value back.
+    // The form's own write also raises this event: it is not a change to report.
+    if (value !== undefined && !isSameFormValue(value, this.formValue())) {
+      this.formValue.set(value);
+      this.onChange(value);
+    }
+    this.formValidity.refresh();
     this.change.emit(customEvent);
   }
 

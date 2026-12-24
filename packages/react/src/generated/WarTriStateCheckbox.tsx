@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/tri-state-checkbox/war-tri-state-checkbox';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import {
   createElement,
   forwardRef,
@@ -243,6 +244,7 @@ export const WarTriStateCheckbox = forwardRef<
   ref,
 ) {
   const element = useRef<NativeElement>(null);
+  const ownWrites = useRef(createOwnWrites());
   useImperativeHandle(ref, () => element.current as NativeElement, []);
 
   useLayoutEffect(() => {
@@ -290,8 +292,10 @@ export const WarTriStateCheckbox = forwardRef<
     syncProp(node, 'variant', variant);
     syncProp(node, 'announcement', announcement);
     syncProp(node, 'errorShown', errorShown);
+    ownWrites.current.apply(node, 'value', value);
     syncProp(node, 'value', value);
     const handleonChange = (event: Event) => {
+      if (ownWrites.current.isEcho(event)) return;
       onChange?.(
         event as CustomEvent<{
           state: string;
@@ -302,7 +306,10 @@ export const WarTriStateCheckbox = forwardRef<
           source: string;
         }>,
       );
-      if (value !== undefined) node.value = value;
+      if (value !== undefined) {
+        ownWrites.current.restore(node, 'value', value);
+        node.value = value;
+      }
     };
     node.addEventListener('war-change', handleonChange);
     const handleonInput = (event: Event) => {

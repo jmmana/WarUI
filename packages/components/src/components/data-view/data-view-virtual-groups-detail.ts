@@ -5,50 +5,52 @@ import type {
   WarDataViewGroupContext,
 } from './types.js';
 import { dataViewFeatures as F } from './features.js';
+import { applySelectionCall } from './data-view-selection-calls.js';
+import { handlePartCall, getFeatureState } from './data-view-feature-calls.js';
 import type { WarDataViewGroupSelection } from './groupselect.js';
 import type { WarDataViewGroupInfo } from './grouping.js';
 
 /** Executes openDetail for WarDataView. */
 export function openDetail(host: DataViewHost, key: WarDataViewKey): void {
-  F.setDetailOpen?.(host, key, true, 'api');
+  handlePartCall(host, 'localGroups', 'setDetailOpen', undefined, key, true, 'api');
 }
 /** Executes closeDetail for WarDataView. */
 export function closeDetail(host: DataViewHost, key: WarDataViewKey): void {
-  F.setDetailOpen?.(host, key, false, 'api');
+  handlePartCall(host, 'localGroups', 'setDetailOpen', undefined, key, false, 'api');
 }
 /** Executes expandItem for WarDataView. */
-export function expandItem(host: DataViewHost, key: WarDataViewKey): void {
-  F.setItemExpanded?.(host, [key], true, 'api');
+function openItem(host: DataViewHost, key: WarDataViewKey): void {
+  handlePartCall(host, 'localGroups', 'setItemExpanded', undefined, [key], true, 'api');
 }
 /** Executes collapseItem for WarDataView. */
-export function collapseItem(host: DataViewHost, key: WarDataViewKey): void {
-  F.setItemExpanded?.(host, [key], false, 'api');
+function closeItem(host: DataViewHost, key: WarDataViewKey): void {
+  handlePartCall(host, 'localGroups', 'setItemExpanded', undefined, [key], false, 'api');
 }
 /** Executes reloadChildren for WarDataView. */
-export function reloadChildren(host: DataViewHost, key: WarDataViewKey): void {
-  F.reloadChildren?.(host as never, key);
+function loadChildrenAgain(host: DataViewHost, key: WarDataViewKey): void {
+  handlePartCall(host, 'localGroups', 'reloadChildren', undefined, key);
 }
 /** Executes expandToItem for WarDataView. */
-export function expandToItem(host: DataViewHost, key: WarDataViewKey): void {
-  F.expandToItem?.(host, key);
+function openToItem(host: DataViewHost, key: WarDataViewKey): void {
+  handlePartCall(host, 'localGroups', 'expandToItem', undefined, key);
 }
 /** Executes visibleKeys for WarDataView. */
 export function visibleKeys(host: DataViewHost): WarDataViewKey[] {
   return host.visible().map(([key]) => key);
 }
 /** Executes selectGroup for WarDataView. */
-export function selectGroup(host: DataViewHost, keyPath: string[]): void {
-  F.selectGroup?.(host, keyPath);
+export function applyGroupSelection(host: DataViewHost, keyPath: string[]): void {
+  applySelectionCall(host, () => F.selectGroup?.(host, keyPath), undefined);
 }
 /** Executes deselectGroup for WarDataView. */
-export function deselectGroup(host: DataViewHost, keyPath: string[]): void {
-  F.deselectGroup?.(host, keyPath);
+export function applyGroupDeselection(host: DataViewHost, keyPath: string[]): void {
+  applySelectionCall(host, () => F.deselectGroup?.(host, keyPath), undefined);
 }
 /** Executes getSelection for WarDataView. */
 export function getSelection(
   host: DataViewHost,
 ): WarDataViewGroupSelection | undefined {
-  return F.getSelection?.(host);
+  return getFeatureState(host, 'selection', () => F.getSelection?.(host), undefined);
 }
 /** Executes sizeOf for WarDataView. */
 export function sizeOf(host: DataViewHost, key: WarDataViewKey): number {
@@ -107,8 +109,12 @@ export function measureItem(
     `[data-war-row][data-key="${String(key)}"]`,
   );
   if (!row) return undefined;
+  // An open detail panel is part of what the item takes up.
+  const panel = row.nextElementSibling?.matches('[part=detail]')
+    ? (row.nextElementSibling as HTMLElement).offsetHeight
+    : 0;
   const size = Math.round(
-    row.getBoundingClientRect().height || row.offsetHeight,
+    (row.getBoundingClientRect().height || row.offsetHeight) + panel,
   );
   if (size > 0 && Math.abs(size - sizeOf(host, key)) > 1) {
     const index = [...host.keyed.keys()].indexOf(key);
@@ -137,48 +143,24 @@ export function updateScrollToItem(host: DataViewHost, index: number): void {
 }
 /** Computes localGroups for WarDataView. */
 export function getLocalGroups(host: DataViewHost): WarDataViewGroupContext[] {
-  const tree = groupTree(host);
-  return tree
-    ? (F.flattenGroups?.(
-        tree,
-        (k) => host.toggleLocalGroup(k),
-        (g) => !!F.isGroupCollapsed?.(host, g),
-        host.groupOptions,
-      ) ?? [])
-    : [];
+  return F.getLocalGroups?.(host) ?? [];
 }
 /** Executes groupTree for WarDataView. */
-export function groupTree(
+function getGroupTree(
   host: DataViewHost,
 ): ReturnType<NonNullable<typeof F.groupTreeFor>> | null {
-  if (!host.groupBy || host.grouped || !F.groupTreeFor) return null;
-  return F.groupTreeFor(host, host.visible(), {
-    ...host.groupOptions,
-    groupBy: host.groupBy,
-    groupHeaderLabel: host.groupHeaderLabel,
-    groupKeyEquals: host.groupKeyEquals,
-    maxGroupDepth: host.maxGroupDepth,
-  });
+  return F.computeGroupTree?.(host) ?? null;
 }
+export { getGroupTree as groupTree };
 /** Executes getGroups for WarDataView. */
 export function getGroups(host: DataViewHost): WarDataViewGroupInfo[] {
-  const tree = groupTree(host);
-  return tree ? (F.listGroups?.(tree) ?? []) : [];
+  return F.getGroups?.(host) ?? [];
 }
 /** Executes notifyGroups for WarDataView. */
-export function notifyGroups(host: DataViewHost): void {
-  const groups = host.getGroups();
-  const signature = F.groupsSignature?.(groups) ?? '';
-  if (signature === host.groupsSeen) return;
-  host.groupsSeen = signature;
-  host.emit('groups-change', { groups });
-  if (groups.some((g) => g.aggregates))
-    host.emit('aggregates-change', {
-      aggregates: Object.fromEntries(
-        groups.map((g) => [g.key, g.aggregates ?? {}]),
-      ),
-    });
+function emitGroupChanges(host: DataViewHost): void {
+  F.emitGroups?.(host);
 }
+export { emitGroupChanges as notifyGroups };
 /** Executes setGroups for WarDataView. */
 export function setGroups(
   host: DataViewHost,
@@ -187,22 +169,11 @@ export function setGroups(
   source: 'user' | 'api',
   level?: number,
 ): void {
-  const wanted = keyPaths?.map((p) => F.groupKeyOf?.(p));
-  F.setGroupsExpanded?.(
-    host,
-    host
-      .getGroups()
-      .filter((g) =>
-        wanted ? wanted.includes(g.key) : level == null || g.level === level,
-      ),
-    mode,
-    source,
-  );
+  handlePartCall(host, 'localGroups', 'setGroups', undefined, keyPaths, mode, source, level);
 }
 /** Executes toggleLocalGroup for WarDataView. */
 export function toggleLocalGroup(host: DataViewHost, key: string): void {
-  const group = host.getGroups().find((g) => g.key === key);
-  if (group) setGroups(host, [group.keyPath], 'toggle', 'user');
+  handlePartCall(host, 'localGroups', 'toggleLocalGroup', undefined, key);
 }
 /** Executes expandGroup for WarDataView. */
 export function updateExpandGroup(host: DataViewHost, keyPath: string[]): void {
@@ -215,3 +186,5 @@ export function updateCollapseGroup(host: DataViewHost, keyPath: string[]): void
 
 // The old names stay importable from this path (deep imports of `./components/*`).
 export { handleRunHooks } from './features/hooks.js';
+
+export { openItem as expandItem, closeItem as collapseItem, loadChildrenAgain as reloadChildren, openToItem as expandToItem };

@@ -3,8 +3,10 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   Component,
   ElementRef,
+  booleanAttribute,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
@@ -18,7 +20,15 @@ import type {
   WarSignaturePadStylusButtons,
   WarSignaturePadTool,
 } from '@warlockcode/warui';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import {
+  createWarFormValidity,
+  isSameFormValue,
+} from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   pointerType?: string;
@@ -141,6 +151,11 @@ type NativeElement = HTMLElement & {
       useExisting: forwardRef(() => WarSignaturePad),
       multi: true,
     },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarSignaturePad).formValidity,
+      multi: true,
+    },
   ],
   template: `
     <war-signature-pad
@@ -160,7 +175,9 @@ export class WarSignaturePad implements ControlValueAccessor {
   readonly value = input<string>();
   readonly name = input<string>();
   readonly disabled = input<boolean>();
-  readonly required = input<boolean>();
+  readonly required = input<boolean | undefined, unknown>(undefined, {
+    transform: booleanAttribute,
+  });
   readonly readonly = input<boolean>();
   readonly tool = input<WarSignaturePadTool>();
   readonly penColor = input<string>();
@@ -388,6 +405,7 @@ export class WarSignaturePad implements ControlValueAccessor {
       syncProp(control, 'renderBudget', this.renderBudget());
       syncProp(control, 'testid', this.testid());
       syncProp(control, 'clock', this.clock());
+      this.formValidity.refresh();
     });
   }
 
@@ -395,9 +413,13 @@ export class WarSignaturePad implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   private onChange: (value: string) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: string | null): void {
     this.formValue.set(value ?? '');
+    this.formValidity.refresh();
   }
 
   registerOnChange(callback: (value: string) => void): void {
@@ -426,7 +448,13 @@ export class WarSignaturePad implements ControlValueAccessor {
   protected handleonChange(event: Event): void {
     const customEvent = event as CustomEvent<unknown>;
     const value = this.control()?.nativeElement.value;
-    if (value !== undefined) this.onChange(value);
+    // Kept too, so a later input change does not write an older value back.
+    // The form's own write also raises this event: it is not a change to report.
+    if (value !== undefined && !isSameFormValue(value, this.formValue())) {
+      this.formValue.set(value);
+      this.onChange(value);
+    }
+    this.formValidity.refresh();
     this.change.emit(customEvent);
   }
 

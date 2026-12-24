@@ -3,15 +3,25 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   Component,
   ElementRef,
+  booleanAttribute,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
   viewChild,
 } from '@angular/core';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import {
+  createWarFormValidity,
+  isSameFormValue,
+} from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   min?: string;
@@ -40,6 +50,11 @@ type NativeElement = HTMLElement & {
       useExisting: forwardRef(() => WarTimePicker),
       multi: true,
     },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarTimePicker).formValidity,
+      multi: true,
+    },
   ],
   template: `
     <war-time-picker
@@ -64,7 +79,9 @@ export class WarTimePicker implements ControlValueAccessor {
   readonly defaultValue = input<string>();
   readonly name = input<string>();
   readonly disabled = input<boolean>();
-  readonly required = input<boolean>();
+  readonly required = input<boolean | undefined, unknown>(undefined, {
+    transform: booleanAttribute,
+  });
   readonly value = input<string>();
   readonly readonly = input<boolean>();
   readonly beforeChange = output<CustomEvent<{ value: string }>>();
@@ -91,6 +108,7 @@ export class WarTimePicker implements ControlValueAccessor {
       syncProp(control, 'required', this.required());
       syncProp(control, 'value', this.value() ?? this.formValue());
       syncProp(control, 'readonly', this.readonly());
+      this.formValidity.refresh();
     });
   }
 
@@ -98,9 +116,13 @@ export class WarTimePicker implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   private onChange: (value: string) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: string | null): void {
     this.formValue.set(value ?? '');
+    this.formValidity.refresh();
   }
 
   registerOnChange(callback: (value: string) => void): void {
@@ -123,7 +145,13 @@ export class WarTimePicker implements ControlValueAccessor {
   protected handleonChange(event: Event): void {
     const customEvent = event as CustomEvent<{ value: string }>;
     const value = this.control()?.nativeElement.value;
-    if (value !== undefined) this.onChange(value);
+    // Kept too, so a later input change does not write an older value back.
+    // The form's own write also raises this event: it is not a change to report.
+    if (value !== undefined && !isSameFormValue(value, this.formValue())) {
+      this.formValue.set(value);
+      this.onChange(value);
+    }
+    this.formValidity.refresh();
     this.change.emit(customEvent);
   }
 

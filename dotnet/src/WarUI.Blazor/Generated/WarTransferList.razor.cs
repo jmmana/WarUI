@@ -435,6 +435,11 @@ public partial class WarTransferList : IAsyncDisposable
     [Parameter] public Expression<Func<JsonElement?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 
+    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
+
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["source-title"] = SourceTitle,
@@ -657,6 +662,7 @@ public partial class WarTransferList : IAsyncDisposable
         ["preserve-selection-on-filter"] = PreserveSelectionOnFilter,
         ["show-hidden-selection-hint"] = ShowHiddenSelectionHint,
         ["move-hidden-selected"] = MoveHiddenSelected,
+        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -1087,6 +1093,7 @@ public partial class WarTransferList : IAsyncDisposable
             ["onKeyboardTransfer"] = OnKeyboardTransfer,
             ["onDisabledItemClick"] = OnDisabledItemClick,
         });
+        await FieldValidity.WatchAsync(module, element);
     }
 
     [JSInvokable]
@@ -1149,6 +1156,7 @@ public partial class WarTransferList : IAsyncDisposable
         finally
         {
             receiver?.Dispose();
+            fieldValidity?.Dispose();
         }
     }
 }

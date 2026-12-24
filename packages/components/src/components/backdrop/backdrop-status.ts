@@ -135,7 +135,7 @@ export function isSucceed(host: BackdropHost): Promise<boolean> {
 export function getContainer(host: BackdropHost): HTMLElement | undefined {
   const value = host.container;
   let found: Element | null | undefined;
-  if (value instanceof Element) found = value;
+  if (typeof Element !== 'undefined' && value instanceof Element) found = value;
   else if (typeof value === 'string' && value.trim()) {
     try {
       found =
@@ -145,7 +145,8 @@ export function getContainer(host: BackdropHost): HTMLElement | undefined {
       devWarn('war-backdrop', `invalid container selector "${value}".`);
     }
   }
-  if (!(found instanceof HTMLElement)) return undefined;
+  if (typeof HTMLElement === 'undefined' || !(found instanceof HTMLElement))
+    return undefined;
   if (!found.contains(host)) {
     devWarn(
       'war-backdrop',

@@ -96,13 +96,23 @@ export function getPageInfo(host: PagingHost): WarDataViewPageInfo {
 }
 
 
+/** Per host, the filtered and sorted `[key, item]` entries the pages are cut from. */
+const pagedEntries = new WeakMap<PagingHost, unknown[]>();
+
+/** A key's place over all pages; undefined when the pages are not cut here or lack it. */
+export function getPagedIndex(host: PagingHost, key: unknown): number | undefined {
+  const index = pagedEntries.get(host)?.findIndex((entry) => (entry as unknown[])[0] === key) ?? -1;
+  return index < 0 ? undefined : index;
+}
+
 /** Slices the filtered and sorted entries to the active page. */
-export function pageSlice<T>(host: PagingHost, entries: T[]): T[] {
+function getPageSlice<T>(host: PagingHost, entries: T[]): T[] {
   if (!host.paging) return entries;
   const state = stateOf(host);
   if (host.paging.load || (host.paging.mode && host.paging.mode !== 'pager'))
     return entries;
   state.total = entries.length;
+  pagedEntries.set(host, entries);
   state.page = clampPage(state.page, countOf(host));
   const size = sizeOf(host);
   return entries.slice((state.page - 1) * size, state.page * size);
@@ -275,3 +285,5 @@ export function setPageSize(host: PagingHost, size: number | 'all'): void {
   host.emit('page-size-change', detail);
   host.requestUpdate();
 }
+
+export { getPageSlice as pageSlice };

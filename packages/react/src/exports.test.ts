@@ -9,17 +9,7 @@ import * as index from './index.js';
 const components = new URL('../../components/src/components/', import.meta.url);
 
 /** Published elements that have no React wrapper yet. Shrink, never grow. */
-const withoutWrapper = new Set([
-  'accordion',
-  'autocomplete',
-  'avatar-group',
-  'chip-group',
-  'chip-input',
-  'date-time-picker',
-  'grid-group-panel',
-  'kanban',
-  'multi-select',
-]);
+const withoutWrapper = new Set(['accordion']);
 
 const pascal = (name: string) =>
   `War${name.replace(/(?:^|-)([a-z])/g, (_, c: string) => c.toUpperCase())}`;

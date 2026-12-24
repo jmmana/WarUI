@@ -7,10 +7,12 @@ import type {
   MultiSelectCommand,
   MultiSelectDataSource,
   MultiSelectDuplicatePolicy,
+  MultiSelectErrorDetail,
   MultiSelectExpandTrigger,
   MultiSelectGroupDef,
   MultiSelectGroupHeaderContext,
   MultiSelectGroupOrder,
+  MultiSelectIssue,
   MultiSelectKeyBindings,
   MultiSelectKeyMessageKey,
   MultiSelectMachine,
@@ -21,6 +23,7 @@ import type {
   MultiSelectPasteSummary,
   MultiSelectPointerContext,
   MultiSelectResolveValues,
+  MultiSelectSchemaAdapter,
   MultiSelectSelectedSort,
   MultiSelectSlotState,
   MultiSelectSlotValue,
@@ -43,6 +46,18 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  schemaAdapter?: MultiSelectSchemaAdapter | undefined;
+  dirtyCompare?: 'set' | 'order' | undefined;
+  resetValue?: readonly unknown[] | undefined;
+  showAllErrors?: boolean | undefined;
+  showCounter?: boolean | undefined;
+  invalid?: boolean | undefined;
+  submitFormat?: 'repeat' | 'delimited' | 'json' | undefined;
+  submitDelimiter?: string;
+  creatable?: boolean;
+  createPattern?: string | undefined;
+  createMaxLength?: number | undefined;
+  labelField?: string | undefined;
   tagColorOf?: ((value: unknown) => string | undefined) | undefined;
   clearable?: boolean;
   reorderable?: boolean;
@@ -340,7 +355,21 @@ type NativeElement = HTMLElement & {
   validateOn?: MultiSelectValidateOn;
   revalidateOn?: MultiSelectValidateOn;
   showErrors?: boolean;
-  errorPlacement?: 'below' | 'none';
+  errorPlacement?: 'below' | 'tooltip' | 'none';
+  errorTemplate?:
+    | ((
+        issues: readonly MultiSelectIssue[],
+        detail?: MultiSelectErrorDetail,
+      ) => unknown)
+    | undefined;
+  maxBehavior?: 'block' | 'flag' | undefined;
+  asyncDebounce?: number;
+  serverErrorClearOn?: 'change' | 'submit' | 'manual';
+  errorSummaryId?: string | undefined;
+  scrollIntoViewOnInvalid?: ScrollBehavior | 'none' | undefined;
+  submitValue?: ((item: unknown, value: unknown) => string) | undefined;
+  allowOrphans?: boolean;
+  restoreState?: boolean;
   errorMessages?: Record<string, string> | undefined;
   validators?: MultiSelectValidator[];
   validateDeps?: readonly unknown[] | undefined;
@@ -373,6 +402,28 @@ export const WarMultiSelect = defineComponent({
   name: 'WarMultiSelect',
   inheritAttrs: false,
   props: {
+    schemaAdapter: {
+      type: null as unknown as PropType<MultiSelectSchemaAdapter | undefined>,
+    },
+    dirtyCompare: {
+      type: null as unknown as PropType<'set' | 'order' | undefined>,
+    },
+    resetValue: {
+      type: null as unknown as PropType<readonly unknown[] | undefined>,
+    },
+    showAllErrors: { type: null as unknown as PropType<boolean | undefined> },
+    showCounter: { type: null as unknown as PropType<boolean | undefined> },
+    invalid: { type: null as unknown as PropType<boolean | undefined> },
+    submitFormat: {
+      type: null as unknown as PropType<
+        'repeat' | 'delimited' | 'json' | undefined
+      >,
+    },
+    submitDelimiter: String,
+    creatable: { type: Boolean, default: undefined },
+    createPattern: { type: null as unknown as PropType<string | undefined> },
+    createMaxLength: { type: null as unknown as PropType<number | undefined> },
+    labelField: { type: null as unknown as PropType<string | undefined> },
     tagColorOf: {
       type: null as unknown as PropType<
         ((value: unknown) => string | undefined) | undefined
@@ -946,7 +997,36 @@ export const WarMultiSelect = defineComponent({
     validateOn: { type: null as unknown as PropType<MultiSelectValidateOn> },
     revalidateOn: { type: null as unknown as PropType<MultiSelectValidateOn> },
     showErrors: { type: Boolean, default: undefined },
-    errorPlacement: { type: null as unknown as PropType<'below' | 'none'> },
+    errorPlacement: {
+      type: null as unknown as PropType<'below' | 'tooltip' | 'none'>,
+    },
+    errorTemplate: {
+      type: null as unknown as PropType<
+        | ((
+            issues: readonly MultiSelectIssue[],
+            detail?: MultiSelectErrorDetail,
+          ) => unknown)
+        | undefined
+      >,
+    },
+    maxBehavior: {
+      type: null as unknown as PropType<'block' | 'flag' | undefined>,
+    },
+    asyncDebounce: Number,
+    serverErrorClearOn: {
+      type: null as unknown as PropType<'change' | 'submit' | 'manual'>,
+    },
+    errorSummaryId: { type: null as unknown as PropType<string | undefined> },
+    scrollIntoViewOnInvalid: {
+      type: null as unknown as PropType<ScrollBehavior | 'none' | undefined>,
+    },
+    submitValue: {
+      type: null as unknown as PropType<
+        ((item: unknown, value: unknown) => string) | undefined
+      >,
+    },
+    allowOrphans: { type: Boolean, default: undefined },
+    restoreState: { type: Boolean, default: undefined },
     errorMessages: {
       type: null as unknown as PropType<Record<string, string> | undefined>,
     },
@@ -1016,6 +1096,11 @@ export const WarMultiSelect = defineComponent({
       event instanceof CustomEvent,
     limit: (event: CustomEvent<{ kind: string; limit: number }>) =>
       event instanceof CustomEvent,
+    validationstart: (event: CustomEvent<{ value: unknown[] }>) =>
+      event instanceof CustomEvent,
+    validationend: (
+      event: CustomEvent<{ value: unknown[]; errors: unknown[] }>,
+    ) => event instanceof CustomEvent,
     'before-key-action': (
       event: CustomEvent<{ action: string; key: string }>,
     ) => event instanceof CustomEvent,
@@ -1041,6 +1126,18 @@ export const WarMultiSelect = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        syncProp(node, 'schemaAdapter', props.schemaAdapter);
+        syncProp(node, 'dirtyCompare', props.dirtyCompare);
+        syncProp(node, 'resetValue', props.resetValue);
+        syncProp(node, 'showAllErrors', props.showAllErrors);
+        syncProp(node, 'showCounter', props.showCounter);
+        syncProp(node, 'invalid', props.invalid);
+        syncProp(node, 'submitFormat', props.submitFormat);
+        syncProp(node, 'submitDelimiter', props.submitDelimiter);
+        syncProp(node, 'creatable', props.creatable);
+        syncProp(node, 'createPattern', props.createPattern);
+        syncProp(node, 'createMaxLength', props.createMaxLength);
+        syncProp(node, 'labelField', props.labelField);
         syncProp(node, 'tagColorOf', props.tagColorOf);
         syncProp(node, 'clearable', props.clearable);
         syncProp(node, 'reorderable', props.reorderable);
@@ -1318,6 +1415,19 @@ export const WarMultiSelect = defineComponent({
         syncProp(node, 'revalidateOn', props.revalidateOn);
         syncProp(node, 'showErrors', props.showErrors);
         syncProp(node, 'errorPlacement', props.errorPlacement);
+        syncProp(node, 'errorTemplate', props.errorTemplate);
+        syncProp(node, 'maxBehavior', props.maxBehavior);
+        syncProp(node, 'asyncDebounce', props.asyncDebounce);
+        syncProp(node, 'serverErrorClearOn', props.serverErrorClearOn);
+        syncProp(node, 'errorSummaryId', props.errorSummaryId);
+        syncProp(
+          node,
+          'scrollIntoViewOnInvalid',
+          props.scrollIntoViewOnInvalid,
+        );
+        syncProp(node, 'submitValue', props.submitValue);
+        syncProp(node, 'allowOrphans', props.allowOrphans);
+        syncProp(node, 'restoreState', props.restoreState);
         syncProp(node, 'errorMessages', props.errorMessages);
         syncProp(node, 'validators', props.validators);
         syncProp(node, 'validateDeps', props.validateDeps);
@@ -1381,6 +1491,16 @@ export const WarMultiSelect = defineComponent({
             event: CustomEvent<{ kind: string; limit: number }>,
           ) => {
             emit('limit', event);
+          },
+          'on:war-validationstart': (
+            event: CustomEvent<{ value: unknown[] }>,
+          ) => {
+            emit('validationstart', event);
+          },
+          'on:war-validationend': (
+            event: CustomEvent<{ value: unknown[]; errors: unknown[] }>,
+          ) => {
+            emit('validationend', event);
           },
           'on:war-before-key-action': (
             event: CustomEvent<{ action: string; key: string }>,

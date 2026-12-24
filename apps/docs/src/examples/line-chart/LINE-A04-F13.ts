@@ -1,27 +1,34 @@
-import { lineChartExample } from '../../lib/line-chart-example.js';
+import { button, lineChartExample } from '../../lib/line-chart-example.js';
 
 export default lineChartExample({
   featureId: 'LINE-A04-F13',
   title: 'Threshold fill',
-  description: 'One colour above a value, another below.',
+  description:
+    'One colour above a value, another below. Colour is not the only cue: a pattern can mark the months below the threshold, and a number threshold writes "above" or "below" in the tooltip.',
   expectedBehavior: 'The fill colour flips at 90 000.',
-  code: '  area: { threshold: { value: 90000, above: a, below: b } },',
+  code: "  area: { threshold: 90000 }, negativeStrokeColor: 'var(--war-color-danger)',",
   props: {
     series: [
       {
         yField: 'net',
         name: 'Net',
         area: {
-          baseline: 90000,
+          threshold: 90000,
           opacity: 0.5,
-          threshold: {
-            value: 90000,
-            above: 'var(--war-color-success)',
-            below: 'var(--war-color-danger)',
-          },
+          positiveColor: 'var(--war-color-success)',
+          negativeColor: 'var(--war-color-danger)',
         },
+        negativeStrokeColor: 'var(--war-color-danger)',
       },
     ],
-    setup: (chart, target) => {},
+    setup: (chart, target) => {
+      button(target, 'Pattern below threshold', () => {
+        const [net] = chart.series!;
+        const zones = net!.zones?.length
+          ? []
+          : [{ xRange: ['Jan', 'Mar'], pattern: 'hatch' }];
+        chart.series = [{ ...net, zones }] as typeof chart.series;
+      });
+    },
   },
 });

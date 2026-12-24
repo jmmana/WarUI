@@ -3,8 +3,10 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   Component,
   ElementRef,
+  booleanAttribute,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
@@ -54,7 +56,15 @@ import type {
   Page,
   SectionProvider,
 } from '@warlockcode/warui-core';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import {
+  createWarFormValidity,
+  isSameFormValue,
+} from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   lastFilter?:
@@ -690,6 +700,11 @@ type NativeElement = HTMLElement & {
     {
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => WarComboBox),
+      multi: true,
+    },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarComboBox).formValidity,
       multi: true,
     },
   ],
@@ -1441,7 +1456,9 @@ export class WarComboBox implements ControlValueAccessor {
   readonly name = input<string>();
   readonly disabled = input<boolean>();
   readonly readonly = input<boolean>();
-  readonly required = input<boolean>();
+  readonly required = input<boolean | undefined, unknown>(undefined, {
+    transform: booleanAttribute,
+  });
   readonly clearable = input<boolean>();
   readonly allowCustom = input<boolean>();
   readonly textField = input<string | undefined>();
@@ -2119,6 +2136,7 @@ export class WarComboBox implements ControlValueAccessor {
       syncProp(control, 'collapsedGroups', this.collapsedGroups());
       syncProp(control, 'persistGroupState', this.persistGroupState());
       syncProp(control, 'inputValue', this.inputValue());
+      this.formValidity.refresh();
     });
   }
 
@@ -2126,9 +2144,13 @@ export class WarComboBox implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   private onChange: (value: string) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: string | null): void {
     this.formValue.set(value ?? '');
+    this.formValidity.refresh();
   }
 
   registerOnChange(callback: (value: string) => void): void {
@@ -2148,7 +2170,13 @@ export class WarComboBox implements ControlValueAccessor {
       reason: string;
     }>;
     const value = this.control()?.nativeElement.value;
-    if (value !== undefined) this.onChange(value);
+    // Kept too, so a later input change does not write an older value back.
+    // The form's own write also raises this event: it is not a change to report.
+    if (value !== undefined && !isSameFormValue(value, this.formValue())) {
+      this.formValue.set(value);
+      this.onChange(value);
+    }
+    this.formValidity.refresh();
     this.change.emit(customEvent);
   }
 

@@ -14,6 +14,7 @@ import { restoreLayoutFocus } from './data-view-local-mutations.js';
 import type * as HooksModule from './features/hooks.js';
 import type * as MediaModule from './features/media.js';
 import type * as Transition from './features/transition.js';
+import { getSelectionOptions } from './selection-options.js';
 
 type Hooks = typeof HooksModule;
 type Media = typeof MediaModule;
@@ -110,15 +111,7 @@ function handleA11y(host: DataViewHost) {
     F.syncTarget?.(host);
     F.syncHelp?.(host);
   }
-  F.syncTheme?.(host);
-  F.syncDensity?.(host);
-  if (host.theme) F.syncTokens?.(host);
-  F.syncStates?.(host);
-  F.syncMotion2?.(host);
-  F.syncParts?.(host);
-  F.syncConditional?.(host);
-  F.syncUnstyled?.(host);
-  F.syncScope?.(host);
+  F.syncLook?.(host);
   if (host.stateOptions) {
     F.syncState?.(host);
     F.syncClipboard?.(host);
@@ -126,11 +119,7 @@ function handleA11y(host: DataViewHost) {
     F.syncBus?.(host);
     F.syncShareLink?.(host);
   }
-  if (host.indexBar) F.syncIndex?.(host);
-  if (host.hasAttribute('dir') || host.locale) F.syncDir?.(host);
-  if (host.formatting?.relativeRefreshInterval !== undefined)
-    F.syncRelative?.(host as never);
-  if (host.selectionOptions) F.syncSelection?.(host);
+  if (getSelectionOptions(host)) F.syncSelection?.(host);
   if (host.keyboardNavigation?.enabled) F.syncKeyboard?.(host);
   if (host.scrollRestoration?.enabled) F.syncScrollRestore?.(host);
   if (host.paging) {

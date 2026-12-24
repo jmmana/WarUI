@@ -1,55 +1,79 @@
-import { resolveViews, viewLadder } from '@warlockcode/warui-core/datetime/period';
+import { periodBounds, resolveViews, viewLadder } from '@warlockcode/warui-core/datetime/period';
 import type { ViewName } from '@warlockcode/warui-core/datetime/period';
 import { wallParts } from '@warlockcode/warui-core/datetime/zone';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { repeat } from 'lit/directives/repeat.js';
+import { handleListLeave, handleListScroll, syncMonthList } from './scroll-month-list.js';
 import { virtualWindow } from './range-more.js';
 import { getPanelCount, getScrollTotal, handleFirstMonth } from './date-time-picker-month-panels.js';
 import { handleHeaderText } from './date-time-picker-render-panel.js';
 import { renderCells, renderDays } from './date-time-picker-calendar-days.js';
+import { getPeriodOptions } from './date-time-picker-periods.js';
 import { handleViewConfig } from './date-time-picker-constraints.js';
 import { renderDropdowns, renderFastJump } from './date-time-picker-render-dropdowns.js';
 import { handleAutoNavigate } from './date-time-picker-drag-selection.js';
 import { handleChangeView } from './date-time-picker-periods.js';
 import { renderWheel } from './date-time-picker-wheel.js';
 
+/** Renders one month of the scroll list; outside the window only its title. */
+function renderListMonth(host: DateTimePickerHost, month: number, index: number, live: boolean) {
+  return html`<div class="month" part="month" data-index=${index} data-rendered=${live}>
+    <div class="month-title">${handleHeaderText(host, month)}</div>
+    ${live ? renderDays(host, month, true) : nothing}
+  </div>`;
+}
+
 /** Executes renderScrollMonths for WarDateTimePicker. */
 export function renderScrollMonths(host: DateTimePickerHost) {
-  const base = (host.scrollBase ??= host.cursor);
-  const p = wallParts(base);
-  const total = getScrollTotal(host);
   const visible = Math.ceil(host.scrollViewport / host.monthPx) || 1;
-  const win = host.virtualize
-    ? virtualWindow(
-        host.scrollTopMonth,
-        visible,
-        Math.max(0, host.overscanMonths ?? 1),
-        total,
-      )
-    : { start: 0, end: total, count: total };
+  const single = host.mode === 'date'; // there a list past `scrollMonths` is windowed
+  const getWindow = () => {
+    const total = getScrollTotal(host);
+    return host.virtualize || (single && total > (host.scrollMonths || 12))
+      ? virtualWindow(
+          host.scrollTopMonth,
+          visible,
+          Math.max(0, host.overscanMonths ?? 1),
+          total,
+        )
+      : { start: 0, end: total, count: total };
+  };
+  if (single) {
+    const before = getWindow();
+    syncMonthList(host, (index) => index >= before.start && index < before.end);
+  }
+  const p = wallParts((host.scrollBase ??= host.cursor));
+  const total = getScrollTotal(host);
+  const win = getWindow();
+  // Mode "date": the window alone is in the DOM, between two spacers.
+  const compact = single && win.end - win.start < total;
+  const space = (months: number) =>
+    html`<div style="flex:none;height:${months * host.monthPx}px"></div>`;
+  const from = compact ? win.start : 0;
+  const list = Array.from({ length: (compact ? win.end : total) - from }, (_, i) => from + i);
   return html`<div
     class="months"
     part="months"
     role="group"
+    aria-label=${single ? host.label || host.getUi('calendar', 'Calendar') : nothing}
     data-scroll
     data-sticky=${ifDefined(host.stickyMonthHeaders ? '' : undefined)}
     data-orientation="vertical"
-    @scroll=${host.onMonthsScroll}
+    @scroll=${(event: Event) => {
+      host.onMonthsScroll(event);
+      if (single) handleListScroll(host, event.currentTarget as Element);
+    }}
   >
-    ${Array.from({ length: total }, (_, i) => {
-      const month = Date.UTC(p.year, p.month - 1 + i, 1);
-      const live = i >= win.start && i < win.end;
-      return html`<div
-        class="month"
-        part="month"
-        data-index=${i}
-        data-rendered=${live}
-      >
-        <div class="month-title">${handleHeaderText(host, month)}</div>
-        ${live ? renderDays(host, month, true) : nothing}
-      </div>`;
-    })}
+    ${compact ? space(win.start) : nothing}
+    ${repeat(
+      list,
+      (i) => Date.UTC(p.year, p.month - 1 + i, 1),
+      (i) =>
+        renderListMonth(host, Date.UTC(p.year, p.month - 1 + i, 1), i, i >= win.start && i < win.end),
+    )}
+    ${compact ? space(total - win.end) : nothing}
   </div>`;
 }
 
@@ -57,6 +81,7 @@ export function renderScrollMonths(host: DateTimePickerHost) {
 export function renderMonths(host: DateTimePickerHost) {
   if (host.scrollMode && host.view === 'day')
     return renderScrollMonths(host);
+  if (host.mode === 'date' && host.scrollBase !== undefined) handleListLeave(host);
   host.scrollBase = undefined;
   const count = getPanelCount(host);
   if (count === 1) return renderDays(host, host.cursor, false);
@@ -93,12 +118,27 @@ const NAV_UNIT_LABELS: Record<ViewName, string> = {
   decade: 'century',
 };
 
+/** Whether min or max leaves no day to reach that way (mode "date", one month). */
+function isPastLimit(host: DateTimePickerHost, direction: 'previous' | 'next') {
+  const limit = direction === 'previous' ? host.model?.limits.min : host.model?.limits.max;
+  if (limit === undefined || host.mode !== 'date' || host.view !== 'day') return false;
+  if (host.numberOfMonths !== undefined || host.navigationStep !== undefined || host.weekStrip)
+    return false;
+  const month = periodBounds('month', host.cursor, getPeriodOptions(host));
+  const wall = host.model!.toWall(limit);
+  return direction === 'previous' ? month.start - 1 < wall : month.end + 1 > wall;
+}
+
 /** Renders the previous or next navigation button. */
 function renderNavButton(host: DateTimePickerHost, direction: 'previous' | 'next') {
+  // A scrolled list has no pages to step through.
+  if (host.scrollMode && host.mode === 'date' && host.view === 'day') return nothing;
   const unit = NAV_UNIT_LABELS[host.view];
   const isPrevious = direction === 'previous';
   const custom = isPrevious ? host.prevLabel : host.nextLabel;
   const fallback = isPrevious ? `Previous ${unit}` : `Next ${unit}`;
+  // Not the disabled attribute: the button in use would drop focus to the page.
+  const off = isPastLimit(host, direction);
   return html`<button
     type="button"
     part=${direction}
@@ -110,8 +150,10 @@ function renderNavButton(host: DateTimePickerHost, direction: 'previous' | 'next
       handleAutoNavigate(host, direction, false);
     }}
     aria-label=${custom ?? host.ariaLabels?.[direction] ?? host.getUi(direction, fallback, { unit: host.text(unit) })}
+    aria-disabled=${off ? 'true' : nothing}
+    tabindex=${off ? '-1' : nothing}
     @click=${() => {
-      host.navigate(direction);
+      if (!off) host.navigate(direction);
     }}
   >
     ${isPrevious ? '‹' : '›'}

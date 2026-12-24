@@ -11,6 +11,10 @@ Use `type="submit"` or `type="reset"` to act on the associated form and
 `WarButton.development = true` to enable development-only label diagnostics.
 Listeners can cancel `war-click` before the native action takes place.
 
+## Imports
+
+Import by component path (`@warlockcode/warui/components/button/war-button`) for the smallest download. Import `@warlockcode/warui/all` to register every element.
+
 ## Optional features load on demand (2.0)
 
 A component is a small core; its optional features are separate files that the component loads itself the first time you use one (for example, setting `mask` on `war-text-box`). Nothing to import or configure. Import `@warlockcode/warui/components/<component>/full` to load all of a component's features at once, for server rendering, preloading and tests.

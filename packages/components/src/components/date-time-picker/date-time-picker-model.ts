@@ -7,6 +7,7 @@ import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { timeValueFormatHooks, valueFormatHooks } from './entry.js';
 import { getPeriodMode, getPeriodOptions } from './date-time-picker-periods.js';
 import { getStepMinutes } from './date-time-picker-time-limits.js';
+import { getWeekFormatConfig } from './range-format.js';
 import { handleMarkDirty } from './date-time-picker-form-state.js';
 import { formatMs } from './date-time-picker-formatting.js';
 
@@ -104,6 +105,8 @@ export function handleConfig(host: DateTimePickerHost): DateTimeConfig {
       valueType: 'iso',
       isoFormat: 'date',
     });
+  } else if (/^week(:|$)/.test(host.valueFormat ?? '') && host.mode === 'week') {
+    Object.assign(base, getWeekFormatConfig(host.valueFormat!, () => getPeriodOptions(host).weekStartsOn ?? 1));
   }
   return base;
 }

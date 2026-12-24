@@ -5,23 +5,29 @@ export default lineChartExample({
   title: 'Concentric bands',
   description: 'Several intervals around one estimate.',
   expectedBehavior: 'Two nested bands.',
-  code: "  band: [{ spread: 'sd', k: 2 }, { spread: 'sd', k: 1 }],",
+  code: "  intervals: [{ lowKey: 'l95', highKey: 'h95', label: '95%' }],",
   props: {
     data: monthly.map((r, i) => ({
       ...r,
       lo: r.net * 0.85,
       hi: r.net * 1.15,
-      sd: 4000 + i * 500,
-      cost: r.cost ?? 40000,
+      l95: r.net - 9000 - i * 900,
+      h95: r.net + 9000 + i * 900,
+      l80: r.net - 6000 - i * 600,
+      h80: r.net + 6000 + i * 600,
+      l50: r.net - 3000 - i * 300,
+      h50: r.net + 3000 + i * 300,
     })),
     series: [
       {
         yField: 'net',
         name: 'Estimate',
-        band: [
-          { spread: 'sd', k: 2, opacity: 0.1 },
-          { spread: 'sd', k: 1, opacity: 0.2 },
+        intervals: [
+          { lowKey: 'l95', highKey: 'h95', label: '95%' },
+          { lowKey: 'l80', highKey: 'h80', label: '80%' },
+          { lowKey: 'l50', highKey: 'h50', label: '50%' },
         ],
+        intervalOpacityScale: [0.12, 0.45],
       },
     ],
     setup: (chart, target) => {},

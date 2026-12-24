@@ -1,7 +1,7 @@
 import { setSearch, clearSearch, flushSearch, setSearchScope, searchFieldList, searchInput, clearFilters, emptyReason } from './data-view-facets-search-layout.js';
 import { getDataViewHost, getDataViewElement } from './data-view-host.js';
 import type { WarDataViewSearchField, WarDataViewEmptyReason } from './types.js';
-import { dataViewFeatures as F } from './features.js';
+import { handleUrlRestore } from './data-view-feature-calls.js';
 import type { WarDataView } from './war-data-view.js';
 import { DataViewToolbarFilterBase } from './data-view-base-toolbar-filter.js';
 import type * as HooksModule from './features/hooks.js';
@@ -51,11 +51,7 @@ export class DataViewSearchEmptyBase extends DataViewToolbarFilterBase {
   override connectedCallback(): void {
     super.connectedCallback();
     if (this.urlSync && this.urlSync.enabled !== false) {
-      const restored = F.parseQueryState?.(
-        location.search,
-        this.urlSync.paramPrefix,
-      );
-      if (restored) this.setQueryState(restored);
+      handleUrlRestore(getDataViewHost(this));
     }
     document.addEventListener('visibilitychange', this.onVisibility);
     DataViewSearchEmptyBase.liveViews.add(getDataViewElement(this));

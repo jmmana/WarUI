@@ -1,5 +1,6 @@
+import { getTimePart } from '../line-chart-parts.js';
 import type { LineChartHost } from '../line-chart-host.js';
-import { lineChartNearest } from '../line-chart-markers.js';
+import type { LineMarkerPos } from '../line-chart-marker-core.js';
 import {
   applySelectionClear,
   togglePoint,
@@ -17,8 +18,49 @@ export function getSvgPoint(
   return { x: (clientX - box.left) * k, y: (clientY - box.top) * k };
 }
 
+/** Nearest marker to a point in svg units. With `radius` only markers within it count. */
+export function getNearestMarker(
+  list: readonly LineMarkerPos[],
+  x: number,
+  y: number,
+  radius?: number,
+): LineMarkerPos | undefined {
+  let best: LineMarkerPos | undefined;
+  let bd = Infinity;
+  for (const m of list) {
+    if (!m.visible) continue;
+    const d = Math.hypot(m.x - x, m.y - y);
+    if (d < bd) {
+      bd = d;
+      best = m;
+    }
+  }
+  return best && (radius === undefined || bd <= radius) ? best : undefined;
+}
+
+/** Where a tap opened the tooltip, so the next one there closes it. */
+const tapped = new WeakMap<LineChartHost, number>();
+
+/**
+ * A click with no tooltip open is a tap: a finger leaves the drawing before it
+ * clicks, a mouse stays on it.
+ */
+function handleTap(chart: LineChartHost, event: MouseEvent): void {
+  if (chart.active !== undefined || chart.tooltipMode === 'none') return;
+  const index = getIndexAt(
+    chart,
+    event.clientX,
+    event.currentTarget as unknown as SVGSVGElement,
+  );
+  const isAgain = index !== undefined && tapped.get(chart) === index;
+  if (isAgain || index === undefined) return void tapped.delete(chart);
+  tapped.set(chart, index);
+  chart.active = index;
+}
+
 /** On click for the line chart. */
 export function handleClick(chart: LineChartHost, event: MouseEvent): void {
+  handleTap(chart, event);
   const mode = chart.markers?.selection;
   if (!mode || mode === 'none') return;
   const pt = getSvgPoint(
@@ -27,7 +69,7 @@ export function handleClick(chart: LineChartHost, event: MouseEvent): void {
     event.clientY,
     event.currentTarget as unknown as SVGSVGElement,
   );
-  const hit = lineChartNearest(
+  const hit = getNearestMarker(
     chart.markPos,
     pt.x,
     pt.y,
@@ -59,12 +101,14 @@ export function getIndexAt(
   if (!n) return undefined;
   const box = svgEl.getBoundingClientRect();
   const scale = box.width ? chart.chartWidth / box.width : 1;
-  const x = (clientX - box.left) * scale - chart.plot.left;
+  const x = (clientX - box.left) * scale - chart.plotBox.left;
+  const near = getTimePart(chart)?.getNearestIndex(chart, x);
+  if (near !== undefined) return near;
   const edge = chart.xAxis?.placement === 'edge';
   const i =
     edge && n > 1
-      ? Math.round((x / chart.plot.width) * (n - 1))
-      : Math.floor((x / chart.plot.width) * n);
+      ? Math.round((x / chart.plotBox.width) * (n - 1))
+      : Math.floor((x / chart.plotBox.width) * n);
   return Math.max(0, Math.min(n - 1, i));
 }
 
@@ -85,7 +129,7 @@ export function handleMove(chart: LineChartHost, event: PointerEvent): void {
       event.clientY,
       event.currentTarget as unknown as SVGSVGElement,
     );
-    const hit = lineChartNearest(
+    const hit = getNearestMarker(
       chart.markPos,
       pt.x,
       pt.y,

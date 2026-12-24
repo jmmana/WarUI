@@ -1,4 +1,5 @@
 /** Value axes, bands and reference lines of the `war-bar-chart` annotation layer. */
+import { renderSvgTitle } from '../../base/svg-title.js';
 import { nothing, svg } from 'lit';
 
 import {
@@ -98,7 +99,7 @@ function renderBand(
     @click=${() => handlers.act('band', band.id, 'click')}>
     <rect class="value-band" x=${x} y=${y} width=${width} height=${height}
       style="fill:${band.fill ?? 'var(--war-color-info)'};fill-opacity:${band.opacity ?? 0.15}">
-      ${band.tooltip ? svg`<title>${band.tooltip}</title>` : nothing}
+      ${band.tooltip ? renderSvgTitle(band.tooltip) : nothing}
     </rect>
     ${
       band.label
@@ -165,7 +166,7 @@ function renderReferenceLine(
     @pointerdown=${(e: PointerEvent) => handlers.down('line', line.id, e)}
     @pointerenter=${() => handlers.act('line', line.id, 'hover')}
     @click=${() => handlers.act('line', line.id, 'click')}>
-    ${line.tooltip ? svg`<title>${line.tooltip}</title>` : nothing}
+    ${line.tooltip ? renderSvgTitle(line.tooltip) : nothing}
     ${computeAcross(g, at, 'reference-line', `stroke:${color};stroke-width:1.5;${getLineStyle(line.style)}`)}
     ${computeAcross(g, at, 'reference-hit')}
     ${

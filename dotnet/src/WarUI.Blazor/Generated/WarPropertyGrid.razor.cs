@@ -8,6 +8,13 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarPropertyGridCategoryExpandedDetail([property: JsonPropertyName("category")] string Category);
+public sealed record WarPropertyGridCategoryCollapsedDetail([property: JsonPropertyName("category")] string Category);
+public sealed record WarPropertyGridRowExpandedDetail([property: JsonPropertyName("key")] string Key);
+public sealed record WarPropertyGridRowCollapsedDetail([property: JsonPropertyName("key")] string Key);
+public sealed record WarPropertyGridItemMovedDetail([property: JsonPropertyName("key")] string Key, [property: JsonPropertyName("fromIndex")] double FromIndex, [property: JsonPropertyName("toIndex")] double ToIndex);
+public sealed record WarPropertyGridVariantChangeDetail([property: JsonPropertyName("from")] string From, [property: JsonPropertyName("to")] string To);
+public sealed record WarPropertyGridLocaleChangeDetail([property: JsonPropertyName("locale")] string Locale);
 public sealed record WarPropertyGridNameWidthChangeDetail([property: JsonPropertyName("nameWidth")] double NameWidth);
 
 public partial class WarPropertyGrid : IAsyncDisposable
@@ -18,7 +25,6 @@ public partial class WarPropertyGrid : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public JsonElement? Value { get; set; }
     [Parameter] public JsonElement? Objects { get; set; }
     [Parameter] public JsonElement? Descriptors { get; set; }
     [Parameter] public JsonElement? Editors { get; set; }
@@ -33,8 +39,95 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public string? Name { get; set; }
     [Parameter] public bool? Disabled { get; set; }
     [Parameter] public bool? ReadOnly { get; set; }
+    [Parameter] public JsonElement? Value { get; set; }
+    [Parameter] public JsonElement? DefaultValue { get; set; }
+    [Parameter] public bool? Controlled { get; set; }
+    [Parameter] public JsonElement? BindingMode { get; set; }
+    [Parameter] public string? PathSyntax { get; set; }
+    [Parameter] public JsonElement? Discovery { get; set; }
+    [Parameter] public string? WriteVia { get; set; }
+    [Parameter] public string? EmitMode { get; set; }
+    [Parameter] public JsonElement? Arrays { get; set; }
+    [Parameter] public string? CommitMode { get; set; }
+    [Parameter] public double? CommitDebounceMs { get; set; }
+    [Parameter] public JsonElement? BeforeChange { get; set; }
+    [Parameter] public string? RejectMode { get; set; }
+    [Parameter] public JsonElement? History { get; set; }
+    [Parameter] public JsonElement? Targets { get; set; }
+    [Parameter] public string? MultiMode { get; set; }
+    [Parameter] public string? MixedValueDisplay { get; set; }
+    [Parameter] public bool? CreateMissing { get; set; }
+    [Parameter] public JsonElement? Computed { get; set; }
+    [Parameter] public bool? AnnounceComputed { get; set; }
+    [Parameter] public string? AutoRefresh { get; set; }
+    [Parameter] public double? RefreshIntervalMs { get; set; }
+    [Parameter] public string? ConflictPolicy { get; set; }
+    [Parameter] public JsonElement? Store { get; set; }
+    [Parameter] public JsonElement? Selector { get; set; }
+    [Parameter] public string? ChangeOrigin { get; set; }
+    [Parameter] public string? ProxyMode { get; set; }
+    [Parameter] public JsonElement? ToRaw { get; set; }
+    [Parameter] public string? NotifyVia { get; set; }
+    [Parameter] public JsonElement? Collections { get; set; }
+    [Parameter] public double? LoadTimeoutMs { get; set; }
+    [Parameter] public string? Cycles { get; set; }
+    [Parameter] public double? MaxDepth { get; set; }
+    [Parameter] public JsonElement? Diagnostics { get; set; }
+    [Parameter] public JsonElement? GroupByCategory { get; set; }
+    [Parameter] public string? DefaultCategory { get; set; }
+    [Parameter] public JsonElement? CategoryOrder { get; set; }
+    [Parameter] public JsonElement? SortMode { get; set; }
+    [Parameter] public JsonElement? ShowHiddenProperties { get; set; }
+    [Parameter] public JsonElement? InferDescriptors { get; set; }
+    [Parameter] public JsonElement? InferenceDepth { get; set; }
+    [Parameter] public JsonElement? InferenceRules { get; set; }
+    [Parameter] public JsonElement? ShowModifiedIndicator { get; set; }
+    [Parameter] public string? InvalidCommitPolicy { get; set; }
+    [Parameter] public JsonElement? ShowHelpPanel { get; set; }
+    [Parameter] public string? HelpPanelPosition { get; set; }
+    [Parameter] public JsonElement? DescriptionRenderer { get; set; }
+    [Parameter] public JsonElement? ShowDescriptionTooltips { get; set; }
+    [Parameter] public JsonElement? DescriptorOverrides { get; set; }
+    [Parameter] public string? DescriptorSource { get; set; }
+    [Parameter] public JsonElement? DescriptorSources { get; set; }
+    [Parameter] public JsonElement? DescriptorProviders { get; set; }
+    [Parameter] public JsonElement? ProgressiveDescriptors { get; set; }
+    [Parameter] public JsonElement? LoadingTemplate { get; set; }
+    [Parameter] public JsonElement? SourcePrecedence { get; set; }
+    [Parameter] public JsonElement? MergeStrategy { get; set; }
+    [Parameter] public JsonElement? InheritMetadata { get; set; }
+    [Parameter] public string? MetaMergeStrategy { get; set; }
+    [Parameter] public JsonElement? MergeFieldStrategies { get; set; }
+    [Parameter] public JsonElement? Schema { get; set; }
+    [Parameter] public JsonElement? SchemaOptions { get; set; }
+    [Parameter] public JsonElement? SchemaKeywordMapping { get; set; }
+    [Parameter] public string? DiagnosticsLevel { get; set; }
+    [Parameter] public JsonElement? ShowDiagnosticsOverlay { get; set; }
+    [Parameter] public JsonElement? StrictDescriptors { get; set; }
+    [Parameter] public JsonElement? TranslateText { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? ShowMissingKeys { get; set; }
+    [Parameter] public JsonElement? SelectedObject { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValueChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnEditorResolved { get; set; }
+    [Parameter] public EventCallback<WarPropertyGridCategoryExpandedDetail> OnCategoryExpanded { get; set; }
+    [Parameter] public EventCallback<WarPropertyGridCategoryCollapsedDetail> OnCategoryCollapsed { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSortModeChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnVisibilityChange { get; set; }
+    [Parameter] public EventCallback<WarPropertyGridRowExpandedDetail> OnRowExpanded { get; set; }
+    [Parameter] public EventCallback<WarPropertyGridRowCollapsedDetail> OnRowCollapsed { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnItemAdded { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnItemRemoved { get; set; }
+    [Parameter] public EventCallback<WarPropertyGridItemMovedDetail> OnItemMoved { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPropertyReset { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnValidationChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnDescriptorsResolved { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnDescriptorDiagnostics { get; set; }
+    [Parameter] public EventCallback<WarPropertyGridVariantChangeDetail> OnVariantChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnDescriptorLoadError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnMetadataRecomputed { get; set; }
+    [Parameter] public EventCallback<WarPropertyGridLocaleChangeDetail> OnLocaleChange { get; set; }
     [Parameter] public EventCallback<WarPropertyGridNameWidthChangeDetail> OnNameWidthChange { get; set; }
     [Parameter] public RenderFragment? EmptyContent { get; set; }
 
@@ -50,6 +143,16 @@ public partial class WarPropertyGrid : IAsyncDisposable
         ["name"] = Name,
         ["disabled"] = Disabled,
         ["readonly"] = ReadOnly,
+        ["controlled"] = Controlled,
+        ["path-syntax"] = PathSyntax,
+        ["write-via"] = WriteVia,
+        ["emit-mode"] = EmitMode,
+        ["commit-mode"] = CommitMode,
+        ["commit-debounce-ms"] = CommitDebounceMs,
+        ["reject-mode"] = RejectMode,
+        ["multi-mode"] = MultiMode,
+        ["mixed-value-display"] = MixedValueDisplay,
+        ["create-missing"] = CreateMissing,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -62,6 +165,24 @@ public partial class WarPropertyGrid : IAsyncDisposable
             {
                 ["war-change"] = nameof(ReceiveOnChange),
                 ["war-value-change"] = nameof(ReceiveOnValueChange),
+                ["war-editor-resolved"] = nameof(ReceiveOnEditorResolved),
+                ["war-category-expanded"] = nameof(ReceiveOnCategoryExpanded),
+                ["war-category-collapsed"] = nameof(ReceiveOnCategoryCollapsed),
+                ["war-sort-mode-change"] = nameof(ReceiveOnSortModeChange),
+                ["war-visibility-change"] = nameof(ReceiveOnVisibilityChange),
+                ["war-row-expanded"] = nameof(ReceiveOnRowExpanded),
+                ["war-row-collapsed"] = nameof(ReceiveOnRowCollapsed),
+                ["war-item-added"] = nameof(ReceiveOnItemAdded),
+                ["war-item-removed"] = nameof(ReceiveOnItemRemoved),
+                ["war-item-moved"] = nameof(ReceiveOnItemMoved),
+                ["war-property-reset"] = nameof(ReceiveOnPropertyReset),
+                ["war-validation-change"] = nameof(ReceiveOnValidationChange),
+                ["war-descriptors-resolved"] = nameof(ReceiveOnDescriptorsResolved),
+                ["war-descriptor-diagnostics"] = nameof(ReceiveOnDescriptorDiagnostics),
+                ["war-variant-change"] = nameof(ReceiveOnVariantChange),
+                ["war-descriptor-load-error"] = nameof(ReceiveOnDescriptorLoadError),
+                ["war-metadata-recomputed"] = nameof(ReceiveOnMetadataRecomputed),
+                ["war-locale-change"] = nameof(ReceiveOnLocaleChange),
                 ["war-name-width-change"] = nameof(ReceiveOnNameWidthChange),
             });
         }
@@ -69,7 +190,6 @@ public partial class WarPropertyGrid : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["value"] = Value,
             ["objects"] = Objects,
             ["descriptors"] = Descriptors,
             ["editors"] = Editors,
@@ -84,6 +204,75 @@ public partial class WarPropertyGrid : IAsyncDisposable
             ["name"] = Name,
             ["disabled"] = Disabled,
             ["readOnly"] = ReadOnly,
+            ["value"] = Value,
+            ["defaultValue"] = DefaultValue,
+            ["controlled"] = Controlled,
+            ["bindingMode"] = BindingMode,
+            ["pathSyntax"] = PathSyntax,
+            ["discovery"] = Discovery,
+            ["writeVia"] = WriteVia,
+            ["emitMode"] = EmitMode,
+            ["arrays"] = Arrays,
+            ["commitMode"] = CommitMode,
+            ["commitDebounceMs"] = CommitDebounceMs,
+            ["beforeChange"] = BeforeChange,
+            ["rejectMode"] = RejectMode,
+            ["history"] = History,
+            ["targets"] = Targets,
+            ["multiMode"] = MultiMode,
+            ["mixedValueDisplay"] = MixedValueDisplay,
+            ["createMissing"] = CreateMissing,
+            ["computed"] = Computed,
+            ["announceComputed"] = AnnounceComputed,
+            ["autoRefresh"] = AutoRefresh,
+            ["refreshIntervalMs"] = RefreshIntervalMs,
+            ["conflictPolicy"] = ConflictPolicy,
+            ["store"] = Store,
+            ["selector"] = Selector,
+            ["changeOrigin"] = ChangeOrigin,
+            ["proxyMode"] = ProxyMode,
+            ["toRaw"] = ToRaw,
+            ["notifyVia"] = NotifyVia,
+            ["collections"] = Collections,
+            ["loadTimeoutMs"] = LoadTimeoutMs,
+            ["cycles"] = Cycles,
+            ["maxDepth"] = MaxDepth,
+            ["diagnostics"] = Diagnostics,
+            ["groupByCategory"] = GroupByCategory,
+            ["defaultCategory"] = DefaultCategory,
+            ["categoryOrder"] = CategoryOrder,
+            ["sortMode"] = SortMode,
+            ["showHiddenProperties"] = ShowHiddenProperties,
+            ["inferDescriptors"] = InferDescriptors,
+            ["inferenceDepth"] = InferenceDepth,
+            ["inferenceRules"] = InferenceRules,
+            ["showModifiedIndicator"] = ShowModifiedIndicator,
+            ["invalidCommitPolicy"] = InvalidCommitPolicy,
+            ["showHelpPanel"] = ShowHelpPanel,
+            ["helpPanelPosition"] = HelpPanelPosition,
+            ["descriptionRenderer"] = DescriptionRenderer,
+            ["showDescriptionTooltips"] = ShowDescriptionTooltips,
+            ["descriptorOverrides"] = DescriptorOverrides,
+            ["descriptorSource"] = DescriptorSource,
+            ["descriptorSources"] = DescriptorSources,
+            ["descriptorProviders"] = DescriptorProviders,
+            ["progressiveDescriptors"] = ProgressiveDescriptors,
+            ["loadingTemplate"] = LoadingTemplate,
+            ["sourcePrecedence"] = SourcePrecedence,
+            ["mergeStrategy"] = MergeStrategy,
+            ["inheritMetadata"] = InheritMetadata,
+            ["metaMergeStrategy"] = MetaMergeStrategy,
+            ["mergeFieldStrategies"] = MergeFieldStrategies,
+            ["schema"] = Schema,
+            ["schemaOptions"] = SchemaOptions,
+            ["schemaKeywordMapping"] = SchemaKeywordMapping,
+            ["diagnosticsLevel"] = DiagnosticsLevel,
+            ["showDiagnosticsOverlay"] = ShowDiagnosticsOverlay,
+            ["strictDescriptors"] = StrictDescriptors,
+            ["translateText"] = TranslateText,
+            ["locale"] = Locale,
+            ["showMissingKeys"] = ShowMissingKeys,
+            ["selectedObject"] = SelectedObject,
         });
     }
 
@@ -97,6 +286,114 @@ public partial class WarPropertyGrid : IAsyncDisposable
     public async Task ReceiveOnValueChange(JsonElement detail)
     {
         await OnValueChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnEditorResolved(JsonElement detail)
+    {
+        await OnEditorResolved.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCategoryExpanded(WarPropertyGridCategoryExpandedDetail detail)
+    {
+        await OnCategoryExpanded.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCategoryCollapsed(WarPropertyGridCategoryCollapsedDetail detail)
+    {
+        await OnCategoryCollapsed.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSortModeChange(JsonElement detail)
+    {
+        await OnSortModeChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnVisibilityChange(JsonElement detail)
+    {
+        await OnVisibilityChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRowExpanded(WarPropertyGridRowExpandedDetail detail)
+    {
+        await OnRowExpanded.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRowCollapsed(WarPropertyGridRowCollapsedDetail detail)
+    {
+        await OnRowCollapsed.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnItemAdded(JsonElement detail)
+    {
+        await OnItemAdded.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnItemRemoved(JsonElement detail)
+    {
+        await OnItemRemoved.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnItemMoved(WarPropertyGridItemMovedDetail detail)
+    {
+        await OnItemMoved.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPropertyReset(JsonElement detail)
+    {
+        await OnPropertyReset.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnValidationChange(JsonElement detail)
+    {
+        await OnValidationChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDescriptorsResolved(JsonElement detail)
+    {
+        await OnDescriptorsResolved.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDescriptorDiagnostics(JsonElement detail)
+    {
+        await OnDescriptorDiagnostics.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnVariantChange(WarPropertyGridVariantChangeDetail detail)
+    {
+        await OnVariantChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDescriptorLoadError(JsonElement detail)
+    {
+        await OnDescriptorLoadError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnMetadataRecomputed(JsonElement detail)
+    {
+        await OnMetadataRecomputed.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLocaleChange(WarPropertyGridLocaleChangeDetail detail)
+    {
+        await OnLocaleChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

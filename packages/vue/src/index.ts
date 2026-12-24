@@ -1,5 +1,12 @@
 export const VERSION = '0.0.0';
+// Every generated wrapper, so a new one is public without editing this file.
+export * from './wrappers.generated.js';
 export { WarAutocomplete } from './generated/WarAutocomplete.js';
+export { WarGridGroupPanel } from './generated/WarGridGroupPanel.js';
+export { WarKanban } from './generated/WarKanban.js';
+export { WarAvatarGroup } from './generated/WarAvatarGroup.js';
+export { WarChipGroup } from './generated/WarChipGroup.js';
+export { WarChipInput } from './generated/WarChipInput.js';
 export { WarMultiSelect } from './generated/WarMultiSelect.js';
 export { WarButton } from './generated/WarButton.js';
 export { WarCarousel } from './generated/WarCarousel.js';

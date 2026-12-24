@@ -7,6 +7,8 @@ export {
   type WarTreeNodeState,
   type WarTreeRenderer,
   type WarTreeMove,
+  type WarTreeMovePlace,
+  type WarTreeMoveTargetPicker,
   type WarTreeExpandedDetail,
   type WarTreeSelectionDetail,
   type WarTreeCheckDetail,

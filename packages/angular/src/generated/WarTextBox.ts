@@ -3,8 +3,10 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   Component,
   ElementRef,
+  booleanAttribute,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
@@ -21,10 +23,19 @@ import type {
   WarTextBoxMessages,
   WarTextBoxRule,
 } from '@warlockcode/warui';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import {
+  createWarFormValidity,
+  isSameFormValue,
+} from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   multiline?: boolean;
+  answerWait?: number;
   rows?: number;
   autoGrow?: boolean;
   noShrink?: boolean;
@@ -151,6 +162,11 @@ type NativeElement = HTMLElement & {
       useExisting: forwardRef(() => WarTextBox),
       multi: true,
     },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarTextBox).formValidity,
+      multi: true,
+    },
   ],
   template: `
     <war-text-box
@@ -182,6 +198,7 @@ type NativeElement = HTMLElement & {
 })
 export class WarTextBox implements ControlValueAccessor {
   readonly multiline = input<boolean>();
+  readonly answerWait = input<number>();
   readonly rows = input<number>();
   readonly autoGrow = input<boolean>();
   readonly noShrink = input<boolean>();
@@ -227,7 +244,9 @@ export class WarTextBox implements ControlValueAccessor {
   readonly validationTrigger = input<'blur' | 'input' | 'submit'>();
   readonly messages = input<WarTextBoxMessages | undefined>();
   readonly messageFormatter = input<WarTextBoxMessageFormatter | undefined>();
-  readonly required = input<boolean>();
+  readonly required = input<boolean | undefined, unknown>(undefined, {
+    transform: booleanAttribute,
+  });
   readonly disabled = input<boolean>();
   readonly readonly = input<boolean>();
   readonly name = input<string>();
@@ -330,6 +349,7 @@ export class WarTextBox implements ControlValueAccessor {
       const control = this.control()?.nativeElement;
       if (!control) return;
       syncProp(control, 'multiline', this.multiline());
+      syncProp(control, 'answerWait', this.answerWait() ?? 100);
       syncProp(control, 'rows', this.rows());
       syncProp(control, 'autoGrow', this.autoGrow());
       syncProp(control, 'noShrink', this.noShrink());
@@ -442,6 +462,7 @@ export class WarTextBox implements ControlValueAccessor {
       syncProp(control, 'unstyled', this.unstyled());
       syncProp(control, 'partClasses', this.partClasses());
       syncProp(control, 'value', this.value() ?? this.formValue());
+      this.formValidity.refresh();
     });
   }
 
@@ -449,9 +470,13 @@ export class WarTextBox implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   private onChange: (value: string) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: string | null): void {
     this.formValue.set(value ?? '');
+    this.formValidity.refresh();
   }
 
   registerOnChange(callback: (value: string) => void): void {
@@ -546,13 +571,30 @@ export class WarTextBox implements ControlValueAccessor {
   protected handleonValueChange(event: Event): void {
     const customEvent = event as CustomEvent<unknown>;
 
+    if (event.target === event.currentTarget && !event.defaultPrevented) {
+      const next = (event as CustomEvent<{ value: string }>).detail.value;
+      if (
+        this.formValue() !== undefined &&
+        !isSameFormValue(next, this.formValue())
+      ) {
+        this.formValue.set(next);
+        this.onChange(next);
+      }
+      this.formValidity.refresh();
+    }
     this.valueChange.emit(customEvent);
   }
 
   protected handleonChange(event: Event): void {
     const customEvent = event as CustomEvent<unknown>;
     const value = this.control()?.nativeElement.value;
-    if (value !== undefined) this.onChange(value);
+    // Kept too, so a later input change does not write an older value back.
+    // The form's own write also raises this event: it is not a change to report.
+    if (value !== undefined && !isSameFormValue(value, this.formValue())) {
+      this.formValue.set(value);
+      this.onChange(value);
+    }
+    this.formValidity.refresh();
     this.change.emit(customEvent);
   }
 

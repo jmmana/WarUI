@@ -1,4 +1,5 @@
 /** The submit flow: gate, checks, handler, server errors and busy state. */
+import { getSubmitValues } from './form-access.js';
 import type { FormController } from './form-controller.js';
 import { parseFormErrors } from './form-server-errors.js';
 import type { WarFormSubmitDetail } from './form-types.js';
@@ -35,13 +36,30 @@ export class FormSubmission {
     return done;
   }
 
+  /** A reset of the form goes to the starting values, not the browser's. */
+  handleReset(event: Event): void {
+    if (event.target !== this.form.host.formElement) return;
+    event.preventDefault();
+    this.form.writes.reset();
+  }
+
+  /** Raises again a submit that was held while the form code arrived. */
+  replay(form: HTMLFormElement, submitter: HTMLElement | null): void {
+    // A new task: during a submit's own dispatch the browser ignores another.
+    setTimeout(() =>
+      form.requestSubmit(submitter?.isConnected ? submitter : undefined),
+    );
+  }
+
   /** The `submit` event of the form, before the page's own listeners see it. */
   handleSubmit(event: SubmitEvent): void {
     const submitter = event.submitter ?? null;
     const target = event.target as HTMLFormElement;
     if (this.#isReplaying) return this.#handleSend(event, target, submitter);
-    if (this.isSubmitting || this.isChecking) return setStopped(event);
-    if (submitter?.hasAttribute('formnovalidate')) return this.#handleSend(event, target, submitter);
+    const isBusy = this.isSubmitting || this.isChecking;
+    if (isBusy || this.form.extras.initial.isLoading) return setStopped(event);
+    if (submitter?.hasAttribute('formnovalidate'))
+      return this.#handleSend(event, target, submitter);
     this.#handleCheck(event, submitter);
   }
 
@@ -78,7 +96,8 @@ export class FormSubmission {
   #emitReplay(form: HTMLFormElement, submitter: HTMLElement | null): void {
     this.#isReplaying = true;
     try {
-      const isNative = submitter && 'form' in submitter && submitter.form === form;
+      const isNative =
+        submitter && 'form' in submitter && submitter.form === form;
       form.requestSubmit(isNative ? submitter : undefined);
     } finally {
       this.#isReplaying = false;
@@ -99,8 +118,12 @@ export class FormSubmission {
     form: HTMLFormElement | null,
     submitter: HTMLElement | null,
   ): void {
+    if (!this.#isConfirmed()) {
+      event?.preventDefault();
+      return this.#resolveWaiting(false);
+    }
     const detail: WarFormSubmitDetail = {
-      values: this.form.getValues(),
+      values: getSubmitValues(this.form),
       formData: form ? new FormData(form) : undefined,
       submitter,
     };
@@ -114,13 +137,26 @@ export class FormSubmission {
     } else this.#handleNativeSend(event, form);
   }
 
+  /** With `confirmWarnings`, a form with warnings is sent only when agreed. */
+  #isConfirmed(): boolean {
+    const { host, checks, text } = this.form;
+    if (!host.confirmWarnings || !checks.notes.hasWarnings) return true;
+    return !!host.ownerDocument.defaultView?.confirm(
+      text('formConfirmWarnings'),
+    );
+  }
+
   /** Leaves the browser to send the form, and blocks a second click meanwhile. */
-  #handleNativeSend(event: SubmitEvent | null, form: HTMLFormElement | null): void {
+  #handleNativeSend(
+    event: SubmitEvent | null,
+    form: HTMLFormElement | null,
+  ): void {
     this.#resolveWaiting(true);
     if (!event || !form) return;
     setTimeout(() => {
       // A page listener may have taken over, or the answer may open elsewhere.
-      if (event.defaultPrevented || form.target || form.method === 'dialog') return;
+      if (event.defaultPrevented || form.target || form.method === 'dialog')
+        return;
       this.#setBusy(true, form);
       this.form.host.ownerDocument.defaultView?.addEventListener(
         'pageshow',
@@ -130,7 +166,10 @@ export class FormSubmission {
     });
   }
 
-  async #applyHandler(detail: WarFormSubmitDetail, form: HTMLFormElement | null): Promise<void> {
+  async #applyHandler(
+    detail: WarFormSubmitDetail,
+    form: HTMLFormElement | null,
+  ): Promise<void> {
     const abort = (this.#abort = new AbortController());
     this.#setBusy(true, form);
     let result: unknown;
@@ -157,9 +196,7 @@ export class FormSubmission {
     failure: { error: unknown } | undefined,
   ): Promise<void> {
     const source = (failure ? failure.error : result) as
-      | { errors?: unknown; fieldErrors?: unknown }
-      | null
-      | undefined;
+      { errors?: unknown; fieldErrors?: unknown } | null | undefined;
     let errors = parseFormErrors(source?.errors ?? source?.fieldErrors);
     const isRefused = Object.keys(errors).length > 0;
     if (!failure && !isRefused) {
@@ -169,7 +206,11 @@ export class FormSubmission {
     if (!isRefused) errors = { '': [this.form.text('formSubmitFailed')] };
     await this.form.checks.setServerErrors(errors);
     this.form.syncState();
-    this.form.emit('form-error', { values: detail.values, error: failure?.error, errors });
+    this.form.emit('form-error', {
+      values: detail.values,
+      error: failure?.error,
+      errors,
+    });
     const view = await this.form.checks.getView();
     await view?.handleInvalidSubmit(this.form, errors);
     this.#resolveWaiting(false);
@@ -186,7 +227,9 @@ export class FormSubmission {
     this.isSubmitting = isBusy;
     if (isBusy) {
       const root: ParentNode = form ?? this.form.host;
-      const undo = [...root.querySelectorAll<Button>(SUBMIT_BUTTONS)].map(setBusyMark);
+      const undo = [...root.querySelectorAll<Button>(SUBMIT_BUTTONS)].map(
+        setBusyMark,
+      );
       form?.setAttribute('aria-busy', 'true');
       this.#restore = () => {
         for (const restore of undo) restore();

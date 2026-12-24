@@ -75,18 +75,40 @@ export function setPath(
   mutate: boolean,
   read = getKey,
   createChild: (nextKey: string) => object = () => ({}),
+  custom: PathWriters = {},
 ): object {
   const [key, ...rest] = path;
   if (key === undefined || !isSafeKey(key)) return root;
-  const target = (mutate ? root : createCopy(root)) as Record<string, unknown>;
-  if (!rest.length) target[key] = value;
-  else {
+  const copy = custom.copy ?? createCopy;
+  const target = (mutate ? root : copy(root)) as Record<string, unknown>;
+  if (!rest.length) {
+    if (custom.write) custom.write(target, key, value);
+    else target[key] = value;
+  } else {
     const child = read(target, key);
     const next = isObjectLike(child) ? child : createChild(rest[0]!);
-    const written = setPath(next, rest, value, mutate, read, createChild);
+    const written = setPath(
+      next,
+      rest,
+      value,
+      mutate,
+      read,
+      createChild,
+      custom,
+    );
     if (written !== child) target[key] = written;
   }
   return target;
+}
+
+/** How `setPath` copies a node and writes the last key, when not as usual. */
+export interface PathWriters {
+  readonly copy?: (node: object) => object;
+  readonly write?: (
+    target: Record<string, unknown>,
+    key: string,
+    value: unknown,
+  ) => void;
 }
 
 /**

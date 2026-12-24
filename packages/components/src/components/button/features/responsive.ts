@@ -3,6 +3,7 @@
  * content alignment and overflow maps, against the viewport or a container
  * (`responsive`, `container-name`). Loaded by a breakpoint map.
  */
+import { renderStyleElement } from '../../../base/style-element.js';
 import { html, nothing } from 'lit';
 import type { WarFeatureController } from '../../../base/features.js';
 import { enumOr } from '../../../base/variants.js';
@@ -40,6 +41,9 @@ const LAYOUT: [
 /** True when an ancestor container exists for `responsive="container"`; warns when not. */
 export function hasContainer(host: WarButton): boolean {
   if (host.responsive !== 'container') return false;
+  // A server has no ancestors to look at: keep the author's container rules, so the
+  // first picture matches the browser's when the container is there.
+  if (typeof ShadowRoot === 'undefined') return true;
   const found = Boolean(getContainerAncestor(host, host.containerName));
   if (!found && host.isConnected)
     emitDevWarning(
@@ -85,16 +89,16 @@ export function render(host: WarButton): unknown {
     rules[key] = { ...rule, hasEndSlot: Boolean(runtime.hasEndSlot) };
   }
   const provider = runtime.provider;
-  return html`<style>
-    ${renderResponsiveCss(
+  return html`${renderStyleElement(
+    renderResponsiveCss(
       rules,
       host.responsive,
       provider?.breakpoints ?? {},
       provider?.containerBreakpoints ?? {},
       host.containerName,
       hasContainer(host),
-    )}
-  </style>`;
+    ),
+  )}`;
 }
 
 /** Repairs an unknown `responsive` mode. */

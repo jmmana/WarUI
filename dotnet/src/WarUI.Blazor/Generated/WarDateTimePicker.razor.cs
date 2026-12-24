@@ -228,6 +228,9 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? MinPeriods { get; set; }
     [Parameter] public JsonElement? MaxPeriods { get; set; }
     [Parameter] public JsonElement? ShowRangeTime { get; set; }
+    [Parameter] public string? RangeStartPolicy { get; set; }
+    [Parameter] public JsonElement? EndpointTabs { get; set; }
+    [Parameter] public JsonElement? ContiguousOnly { get; set; }
     [Parameter] public JsonElement? StartTimeEnabled { get; set; }
     [Parameter] public JsonElement? EndTimeEnabled { get; set; }
     [Parameter] public JsonElement? TimeRequired { get; set; }
@@ -474,6 +477,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public bool? WrapNavigation { get; set; }
     [Parameter] public bool? ClockAutoAdvance { get; set; }
     [Parameter] public bool? ClockInnerRing { get; set; }
+    [Parameter] public string? ClockInnerHours { get; set; }
     [Parameter] public bool? ClockDrag { get; set; }
     [Parameter] public string? DragSnap { get; set; }
     [Parameter] public double? StepperRepeatDelay { get; set; }
@@ -558,6 +562,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? Adapter { get; set; }
     [Parameter] public JsonElement? ParseValue { get; set; }
     [Parameter] public string? ValueFormat { get; set; }
+    [Parameter] public JsonElement? EmitPartialRange { get; set; }
     [Parameter] public JsonElement? OpenOnFocus { get; set; }
     [Parameter] public JsonElement? Mask { get; set; }
     [Parameter] public JsonElement? Lenient { get; set; }
@@ -617,6 +622,11 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public Expression<Func<JsonElement?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 
+    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
+
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["selection-order"] = SelectionOrder,
@@ -675,6 +685,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["position-target"] = PositionTarget,
         ["resize-behavior"] = ResizeBehavior,
         ["navigation-animation"] = NavigationAnimation,
+        ["range-start-policy"] = RangeStartPolicy,
         ["range-time-layout"] = RangeTimeLayout,
         ["range-min-time"] = RangeMinTime,
         ["range-max-time"] = RangeMaxTime,
@@ -783,6 +794,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["wrap-navigation"] = WrapNavigation,
         ["clock-auto-advance"] = ClockAutoAdvance,
         ["clock-inner-ring"] = ClockInnerRing,
+        ["clock-inner-hours"] = ClockInnerHours,
         ["clock-drag"] = ClockDrag,
         ["drag-snap"] = DragSnap,
         ["stepper-repeat-delay"] = StepperRepeatDelay,
@@ -864,6 +876,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["display"] = Display,
         ["open"] = Open,
         ["placement"] = Placement,
+        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -889,7 +902,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
                 ["war-external-update-conflict"] = nameof(ReceiveOnExternalUpdateConflict),
                 ["war-reset-request"] = nameof(ReceiveOnResetRequest),
                 ["war-calendar-update"] = nameof(ReceiveOnCalendarUpdate),
-            });
+            }, new Dictionary<string, string> { ["war-value-change"] = nameof(ReceiveValue1) });
         }
 
         if (module is null) return;
@@ -1099,6 +1112,9 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["minPeriods"] = MinPeriods,
             ["maxPeriods"] = MaxPeriods,
             ["showRangeTime"] = ShowRangeTime,
+            ["rangeStartPolicy"] = RangeStartPolicy,
+            ["endpointTabs"] = EndpointTabs,
+            ["contiguousOnly"] = ContiguousOnly,
             ["startTimeEnabled"] = StartTimeEnabled,
             ["endTimeEnabled"] = EndTimeEnabled,
             ["timeRequired"] = TimeRequired,
@@ -1345,6 +1361,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["wrapNavigation"] = WrapNavigation,
             ["clockAutoAdvance"] = ClockAutoAdvance,
             ["clockInnerRing"] = ClockInnerRing,
+            ["clockInnerHours"] = ClockInnerHours,
             ["clockDrag"] = ClockDrag,
             ["dragSnap"] = DragSnap,
             ["stepperRepeatDelay"] = StepperRepeatDelay,
@@ -1429,6 +1446,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["adapter"] = Adapter,
             ["parseValue"] = ParseValue,
             ["valueFormat"] = ValueFormat,
+            ["emitPartialRange"] = EmitPartialRange,
             ["openOnFocus"] = OpenOnFocus,
             ["mask"] = Mask,
             ["lenient"] = Lenient,
@@ -1467,6 +1485,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["fallbackPlacements"] = FallbackPlacements,
             ["parsedWith"] = ParsedWith,
         });
+        await FieldValidity.WatchAsync(module, element);
     }
 
     [JSInvokable]
@@ -1559,6 +1578,15 @@ public partial class WarDateTimePicker : IAsyncDisposable
         await OnCalendarUpdate.InvokeAsync(detail);
     }
 
+    [JSInvokable]
+    public async Task ReceiveValue1(JsonElement detail)
+    {
+        if (detail.ValueKind != JsonValueKind.Object || !detail.TryGetProperty("value", out var next)) return;
+        Value = next.Clone();
+        await ValueChanged.InvokeAsync(Value);
+        if (EditContext is not null && ValueExpression is not null)
+            EditContext.NotifyFieldChanged(FieldIdentifier.Create(ValueExpression));
+    }
     public async ValueTask DisposeAsync()
     {
         try
@@ -1576,6 +1604,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
         finally
         {
             receiver?.Dispose();
+            fieldValidity?.Dispose();
         }
     }
 }

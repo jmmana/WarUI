@@ -45,7 +45,7 @@ export const richTextScenariosA02: Record<string, RichTextScenario> = {
   'RICH-A02-F02': {
     bare: true,
     props: {
-      toolbar: ['bold', 'italic'],
+      toolbar: ['bold', 'italic', 'heading2', 'heading3'],
       defaultValue: {
         type: 'doc',
         content: [
@@ -65,6 +65,9 @@ export const richTextScenariosA02: Record<string, RichTextScenario> = {
       'Output tag: i': options('italic', { outputTag: 'i' }),
       'Shortcut off': options('italic', { shortcut: false }),
       'Shortcut on': options('italic', { shortcut: true }),
+      'Read only': (el) => {
+        el.readOnly = !el.readOnly;
+      },
     },
     state: html,
   },

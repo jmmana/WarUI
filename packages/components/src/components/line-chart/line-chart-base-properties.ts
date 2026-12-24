@@ -1,7 +1,17 @@
+import type {
+  WarLineChartA11y,
+  WarLineChartCrosshair,
+  WarLineChartDefaults,
+  WarLineChartLegend,
+  WarLineChartPlot,
+  WarLineChartSeriesEmphasis,
+  WarLineChartTheme,
+} from './line-chart-fill-types.js';
 import type { PropertyDeclarations } from 'lit';
 import { jsonConverter, sizeConverter } from './line-chart-constants.js';
 import type {
   WarLineChartSeries,
+  WarLineChartStroke,
   WarLineChartMissing,
   WarLineChartCurve,
   WarLineChartMarkers,
@@ -26,6 +36,7 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
     xField: { attribute: 'x-field' },
     yField: { attribute: 'y-field' },
     missing: {},
+    stroke: { converter: jsonConverter },
     curve: {},
     markers: { converter: jsonConverter },
     palette: { reflect: true },
@@ -40,6 +51,12 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
     y2Axis: { attribute: false },
     hiddenIds: { state: true },
     emphasized: { state: true },
+    emphasis: { converter: jsonConverter },
+    crosshair: { converter: jsonConverter },
+    a11y: { converter: jsonConverter },
+    defaults: { converter: jsonConverter },
+    plot: { converter: jsonConverter },
+    dimmedIds: { state: true },
     selectedKeys: { state: true },
     keySeries: { state: true },
     announcement: { state: true },
@@ -55,10 +72,16 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
           v === 'false' ? false : v === null ? undefined : true,
       },
     },
+    renderer: {},
     width: { converter: sizeConverter },
     height: { converter: sizeConverter },
     autoResize: { attribute: 'auto-resize', type: Boolean },
-    theme: { reflect: true },
+    theme: {
+      reflect: true,
+      converter: {
+        toAttribute: (v?: WarLineChartTheme) => (v?.area ? v.mode : v),
+      },
+    },
     label: {},
     accessibility: { converter: jsonConverter },
     locale: {},
@@ -86,6 +109,9 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
 
   declare curve: WarLineChartCurve;
 
+  /** Stroke options of every series; `series[].stroke` wins. */
+  declare stroke: WarLineChartStroke | undefined;
+
   declare markers: WarLineChartMarkers | undefined;
 
   declare palette: WarLineChartPalette;
@@ -94,7 +120,13 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
 
   /** `false` or `{ enabled: false }` turns every animation off. */
   declare animation:
-    boolean | { enabled?: boolean; duration?: number } | undefined;
+    | boolean
+    | {
+        enabled?: boolean;
+        duration?: number;
+        easing?: 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out';
+      }
+    | undefined;
 
   declare dataOptions: WarLineChartDataOptions | undefined;
 
@@ -105,13 +137,27 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
 
   declare private emphasized: string | undefined;
 
+  /** Focus on hover and tap: the opacities of the fills, and `war-series-focus`. */
+  declare emphasis: WarLineChartSeriesEmphasis | undefined;
+
+  /** The line at the active point. */
+  declare crosshair: WarLineChartCrosshair | undefined;
+  /** Fills in forced colours or high contrast. */
+  declare a11y: WarLineChartA11y | undefined;
+  /** Series defaults: `area.opacity`. */
+  declare defaults: WarLineChartDefaults | undefined;
+  /** Fill order. */
+  declare plot: WarLineChartPlot | undefined;
+
+  declare private dimmedIds: ReadonlySet<string> | undefined;
+
   declare private selectedKeys: ReadonlySet<string>;
 
   declare private keySeries: string | undefined;
 
   declare private announcement: string;
 
-  /** A promise, a function returning one, a subscribable or an async iterable that supplies data. */
+  /** A promise, its factory, a subscribable or an async iterable of data. */
   declare source: unknown;
 
   declare dataVersion: unknown;
@@ -127,7 +173,10 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
 
   declare tooltip: WarLineChartTooltip | undefined;
 
-  declare legend: boolean | { visible?: boolean } | undefined;
+  declare legend: boolean | WarLineChartLegend | undefined;
+
+  /** `canvas` paints the lines and markers on a canvas; the rest stays SVG. */
+  declare renderer: 'svg' | 'canvas' | undefined;
 
   /** Pixels, or `auto` / `100%` to follow the parent. */
   declare width: WarLineChartSize | undefined;
@@ -136,7 +185,7 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
 
   declare autoResize: boolean;
 
-  declare theme: 'auto' | 'light' | 'dark';
+  declare theme: 'auto' | 'light' | 'dark' | WarLineChartTheme;
 
   /** Accessible name. */
   declare label: string;

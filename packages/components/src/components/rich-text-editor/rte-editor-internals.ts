@@ -1,6 +1,7 @@
+import type { ControlledAnswer } from '../../base/controlled-answer.js';
 import type { RichTextCore } from './rte-core.js';
 import type { RichTextSelection } from './rte-state.js';
-import { richTextSchema, type RichTextSchema } from './rte-schema.js';
+import { richTextSchema, type RichTextNode, type RichTextSchema } from './rte-schema.js';
 import type { RichTextViewMap } from './rte-view.js';
 import type { WarRichTextEditorMark } from './rte-public.js';
 
@@ -29,6 +30,11 @@ export interface RichTextEditorInternals {
   markStateSig: string;
   markStateTimer: ReturnType<typeof setTimeout> | undefined;
   selectionListener: (() => void) | null;
+  /** Controlled mode: documents sent to the app and not answered yet. */
+  sentDocs: RichTextNode[];
+  /** Documents given up after a silence, with the one shown instead. */
+  droppedDocs: { base: RichTextNode; docs: RichTextNode[]; at: number } | undefined;
+  answer: ControlledAnswer<RichTextNode> | undefined;
 }
 
 const INTERNALS = new WeakMap<object, RichTextEditorInternals>();
@@ -42,6 +48,7 @@ function createRichTextEditorInternals(): RichTextEditorInternals {
     lastHighlight: '', valueMessage: '', schemaCache: richTextSchema, schemaKey: undefined,
     mountedRaw: undefined,
     markStateSig: '', markStateTimer: undefined, selectionListener: null,
+    sentDocs: [], droppedDocs: undefined, answer: undefined,
   };
 }
 

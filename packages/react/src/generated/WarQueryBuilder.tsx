@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/query-builder/war-query-builder';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import type {
   QueryField,
   QueryGroup,
@@ -96,6 +97,7 @@ export const WarQueryBuilder = forwardRef<HTMLElement, WarQueryBuilderProps>(
     ref,
   ) {
     const element = useRef<NativeElement>(null);
+    const ownWrites = useRef(createOwnWrites());
     useImperativeHandle(ref, () => element.current as NativeElement, []);
 
     useLayoutEffect(() => {
@@ -114,14 +116,19 @@ export const WarQueryBuilder = forwardRef<HTMLElement, WarQueryBuilderProps>(
       syncProp(node, 'name', name);
       syncProp(node, 'disabled', disabled);
       syncProp(node, 'required', required);
+      ownWrites.current.apply(node, 'value', value);
       syncProp(node, 'value', value);
       const handleonBeforeChange = (event: Event) => {
         onBeforeChange?.(event as CustomEvent<WarQueryBeforeChangeDetail>);
       };
       node.addEventListener('war-before-change', handleonBeforeChange);
       const handleonChange = (event: Event) => {
+        if (ownWrites.current.isEcho(event)) return;
         onChange?.(event as CustomEvent<WarQueryChangeDetail>);
-        if (value !== undefined) node.value = value;
+        if (value !== undefined) {
+          ownWrites.current.restore(node, 'value', value);
+          node.value = value;
+        }
       };
       node.addEventListener('war-change', handleonChange);
       return () => {

@@ -1,7 +1,9 @@
+import { diagnosticsStyles } from './diagnostics-styles.js';
 import { css } from 'lit';
 import { rowStyles } from './row-styles.js';
 
 const layoutStyles = css`
+  ${diagnosticsStyles}
   .scroller {
     flex: 1;
     min-block-size: 0;
@@ -70,7 +72,78 @@ const layoutStyles = css`
   }
 `;
 
+/** The parts that data binding adds: links, keys, conflicts and apply/discard. */
+const bindingStyles = css`
+  .pending {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--war-space-2, 0.5rem);
+    padding: var(--war-space-2, 0.5rem);
+    border-block-start: 1px solid var(--war-color-border);
+  }
+  .pending button,
+  [part='conflict'] button,
+  [part='retry'] {
+    padding-inline: var(--war-space-2, 0.5rem);
+  }
+  .link {
+    border: 0;
+    background: none;
+    color: var(--war-color-primary);
+    text-decoration: underline;
+  }
+  .key {
+    min-inline-size: 0;
+    inline-size: 100%;
+    padding: 0 var(--war-space-2, 0.5rem);
+    border: 1px solid var(--war-color-border);
+    border-radius: var(--war-radius-sm, 0.25rem);
+    background: var(--war-color-surface);
+    color: inherit;
+    font: inherit;
+  }
+  [part='conflict'] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--war-space-2, 0.5rem);
+    padding-block: var(--war-space-2, 0.5rem);
+    font-size: 0.875em;
+    overflow-wrap: anywhere;
+  }
+  [part~='recomputed'] [part='value'] {
+    animation: war-recomputed 1s ease-out;
+  }
+  @keyframes war-recomputed {
+    from {
+      background: color-mix(in srgb, var(--war-color-primary) 22%, transparent);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [part~='recomputed'] [part='value'] {
+      animation: none;
+    }
+  }
+`;
+
 export const gridStyles = css`
   ${layoutStyles}
   ${rowStyles}
+  ${bindingStyles}
+  .variants {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .variants label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .hidden-text {
+    position: absolute;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 `;

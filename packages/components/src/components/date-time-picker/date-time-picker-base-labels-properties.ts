@@ -14,6 +14,7 @@ export class DateTimePickerLabelsPropertiesBase extends DateTimePickerPopupPrope
     wrapNavigation: { type: Boolean, attribute: 'wrap-navigation' },
     clockAutoAdvance: { type: Boolean, attribute: 'clock-auto-advance' },
     clockInnerRing: { type: Boolean, attribute: 'clock-inner-ring' },
+    clockInnerHours: { attribute: 'clock-inner-hours' },
     clockDrag: { type: Boolean, attribute: 'clock-drag' },
     dragSnap: { attribute: 'drag-snap' },
     stepperRepeatDelay: { type: Number, attribute: 'stepper-repeat-delay' },
@@ -192,6 +193,9 @@ export class DateTimePickerLabelsPropertiesBase extends DateTimePickerPopupPrope
 
   /** A 24-hour clock shows 13-00 on an inner ring. */
   declare clockInnerRing: boolean;
+
+  /** `13-00` (default), or `12-23`: the outer ring then holds 0 to 11. */
+  declare clockInnerHours: '13-00' | '12-23' | undefined;
 
   /** The clock hand can be dragged. */
   declare clockDrag: boolean;

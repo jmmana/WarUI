@@ -8,6 +8,20 @@ export const en = {
   'treeView.matches': '{count} matches',
   'treeView.moved': '{label} moved to {parent}, position {position} of {size}',
   'treeView.topLevel': 'the top level',
+  'treeView.move': 'Move',
+  'treeView.moving': 'Moving {label}. Choose a target.',
+  'treeView.moveStart':
+    '{label} picked up. Choose a target, then where to put it.',
+  'treeView.moveStartMany':
+    '{count} nodes picked up. Choose a target, then where to put them.',
+  'treeView.moveTarget': '{place} {label}',
+  'treeView.moveBefore': 'Before',
+  'treeView.moveInside': 'Inside',
+  'treeView.moveAfter': 'After',
+  'treeView.moveCancel': 'Cancel',
+  'treeView.moveCancelled': 'Move cancelled.',
+  'treeView.moveRefused': 'This move is not allowed.',
+  'treeView.movedMany': '{count} nodes moved.',
   'treeView.required': 'Choose at least one item.',
   'treeView.featureError': 'A part of the tree could not be loaded.',
 };
@@ -23,6 +37,20 @@ export const es: typeof en = {
   'treeView.moved':
     '{label} se movió a {parent}, posición {position} de {size}',
   'treeView.topLevel': 'el primer nivel',
+  'treeView.move': 'Mover',
+  'treeView.moving': 'Moviendo {label}. Elija un destino.',
+  'treeView.moveStart':
+    'Se tomó {label}. Elija un destino y luego dónde ponerlo.',
+  'treeView.moveStartMany':
+    'Se tomaron {count} nodos. Elija un destino y luego dónde ponerlos.',
+  'treeView.moveTarget': '{place} {label}',
+  'treeView.moveBefore': 'Antes de',
+  'treeView.moveInside': 'Dentro de',
+  'treeView.moveAfter': 'Después de',
+  'treeView.moveCancel': 'Cancelar',
+  'treeView.moveCancelled': 'Movimiento cancelado.',
+  'treeView.moveRefused': 'Este movimiento no está permitido.',
+  'treeView.movedMany': '{count} nodos movidos.',
   'treeView.required': 'Elija al menos un elemento.',
   'treeView.featureError': 'No se pudo cargar una parte del árbol.',
 };

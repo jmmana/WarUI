@@ -24,6 +24,7 @@ export class TextBoxEditingPropertiesBase extends TextBoxValidationPropertiesBas
     throttleMs: { type: Number, attribute: 'throttle-ms' },
     noThrottleTrailing: { type: Boolean, attribute: 'no-throttle-trailing' },
     coalesce: { type: Boolean },
+    answerWait: { attribute: false },
     perfMarks: { type: Boolean, attribute: 'perf-marks' },
     testMode: { type: Boolean, attribute: 'test-mode' },
     testId: { attribute: 'data-testid' },
@@ -49,6 +50,9 @@ export class TextBoxEditingPropertiesBase extends TextBoxValidationPropertiesBas
   declare protected formDisabled: boolean;
 
   declare multiline: boolean;
+
+  /** Milliseconds a controlled field keeps the typed text while the app answers; 0 (default) reverts at once. */
+  declare answerWait: number;
 
   declare rows: number;
 
@@ -133,6 +137,7 @@ export class TextBoxEditingPropertiesBase extends TextBoxValidationPropertiesBas
     this.noThrottleTrailing = false;
     this.coalesce = false;
     this.perfMarks = false;
+    this.answerWait = 0;
     this.testMode = false;
     this.testId = '';
     this.dependsOn = '';

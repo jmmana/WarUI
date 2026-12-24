@@ -172,6 +172,8 @@ export const WarTriStateCheckbox = defineComponent({
       }>,
     ) => event instanceof CustomEvent,
     'update:modelValue': (value: string) => typeof value === 'string',
+    'update:state': (value: 'unchecked' | 'indeterminate' | 'checked') =>
+      value !== undefined,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -259,8 +261,25 @@ export const WarTriStateCheckbox = defineComponent({
             }>,
           ) => {
             emit('change', event);
-            const value = control.value?.value;
-            if (value !== undefined) emit('update:modelValue', value);
+            if (event.target === event.currentTarget && !event.defaultPrevented)
+              emit(
+                'update:modelValue',
+                (event as unknown as CustomEvent<{ value: never }>).detail
+                  .value,
+              );
+            // Writing the bound state raises the event again: that is not a change to report.
+            if (
+              event.target === event.currentTarget &&
+              !event.defaultPrevented &&
+              (event as unknown as CustomEvent<{ state: never }>).detail
+                .state !== props.state
+            ) {
+              emit(
+                'update:state',
+                (event as unknown as CustomEvent<{ state: never }>).detail
+                  .state,
+              );
+            }
           },
           'on:war-input': (
             event: CustomEvent<{

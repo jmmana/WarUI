@@ -16,6 +16,6 @@ describe('form examples', () => {
       const target = document.body.appendChild(document.createElement('div'));
       await example.render(target, {});
       const form = target.querySelector('war-form')!;
-      expect(Object.keys(await form.getValues()).length).toBeGreaterThan(0);
+      expect(Object.keys(form.getValues()).length).toBeGreaterThan(0);
     });
 });

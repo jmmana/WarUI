@@ -10,16 +10,27 @@ import {
 } from '@angular/core';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
+  WarFormArrayDirtyMode,
   WarFormChangeDetail,
+  WarFormComparator,
   WarFormErrorFocus,
   WarFormErrors,
+  WarFormFieldMode,
+  WarFormFieldOptions,
+  WarFormHistoryOptions,
+  WarFormInitialValues,
   WarFormInvalidDetail,
   WarFormLayout,
   WarFormMessages,
+  WarFormMissingPaths,
+  WarFormPersistOptions,
   WarFormSchema,
+  WarFormSeverity,
   WarFormState,
   WarFormSubmitDetail,
   WarFormSubmitHandler,
+  WarFormTouchOn,
+  WarFormUnmountPolicy,
   WarFormValidate,
   WarFormValidateOn,
   WarFormValidator,
@@ -27,7 +38,13 @@ import type {
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
-  initialValues?: WarFormValues | undefined;
+  touchOn?: WarFormTouchOn;
+  missingPaths?: WarFormMissingPaths;
+  onValuesChange?:
+    ((values: WarFormValues, detail: WarFormChangeDetail) => void) | null;
+  onReset?: ((values: WarFormValues) => void) | null;
+  onBlur?: ((path: string) => void) | null;
+  onRestore?: ((values: WarFormValues) => void) | null;
   validators?: Readonly<
     Record<string, WarFormValidator | readonly WarFormValidator[]>
   >;
@@ -35,11 +52,35 @@ type NativeElement = HTMLElement & {
   schema?: WarFormSchema | undefined;
   submitHandler?: WarFormSubmitHandler | null;
   messages?: WarFormMessages;
-  validateOn?: WarFormValidateOn;
+  validateOn?: WarFormValidateOn | undefined;
   layout?: WarFormLayout;
   columns?: number;
   errorSummary?: boolean;
   errorFocus?: WarFormErrorFocus;
+  initialValues?: WarFormInitialValues;
+  defaultValues?: WarFormInitialValues;
+  defaultFieldMode?: WarFormFieldMode | undefined;
+  defaultPrecedence?: 'form-first' | 'field-first' | undefined;
+  createMissingContainers?: boolean | undefined;
+  numericSegmentsCreateArrays?: boolean | undefined;
+  unmountPolicy?: WarFormUnmountPolicy | undefined;
+  pathEscapeChar?: string | undefined;
+  focusOnError?: boolean | undefined;
+  focusOrder?: 'dom' | 'registration' | undefined;
+  submitBlockingSeverities?: readonly WarFormSeverity[] | undefined;
+  confirmWarnings?: boolean | undefined;
+  submitDisabled?: boolean | undefined;
+  validateDisabled?: boolean | undefined;
+  defaultTimeoutMs?: number | undefined;
+  fields?: Readonly<Record<string, WarFormFieldOptions>> | undefined;
+  isEqual?: WarFormComparator | undefined;
+  keepValuesOnUnmount?: boolean;
+  arrayDirtyMode?: WarFormArrayDirtyMode;
+  history?: WarFormHistoryOptions | undefined;
+  persist?: WarFormPersistOptions | undefined;
+  onInitialLoadError?: ((error: unknown) => void) | null;
+  onDraftRestored?: ((values: WarFormValues) => void) | null;
+  notice?: unknown;
 };
 
 @Component({
@@ -63,7 +104,14 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarForm {
-  readonly initialValues = input<WarFormValues | undefined>();
+  readonly touchOn = input<WarFormTouchOn>();
+  readonly missingPaths = input<WarFormMissingPaths>();
+  readonly onValuesChange = input<
+    ((values: WarFormValues, detail: WarFormChangeDetail) => void) | null
+  >();
+  readonly onReset = input<((values: WarFormValues) => void) | null>();
+  readonly onBlur = input<((path: string) => void) | null>();
+  readonly onRestore = input<((values: WarFormValues) => void) | null>();
   readonly validators =
     input<
       Readonly<Record<string, WarFormValidator | readonly WarFormValidator[]>>
@@ -72,11 +120,41 @@ export class WarForm {
   readonly schema = input<WarFormSchema | undefined>();
   readonly submitHandler = input<WarFormSubmitHandler | null>();
   readonly messages = input<WarFormMessages>();
-  readonly validateOn = input<WarFormValidateOn>();
+  readonly validateOn = input<WarFormValidateOn | undefined>();
   readonly layout = input<WarFormLayout>();
   readonly columns = input<number>();
   readonly errorSummary = input<boolean>();
   readonly errorFocus = input<WarFormErrorFocus>();
+  readonly initialValues = input<WarFormInitialValues>();
+  readonly defaultValues = input<WarFormInitialValues>();
+  readonly defaultFieldMode = input<WarFormFieldMode | undefined>();
+  readonly defaultPrecedence = input<
+    'form-first' | 'field-first' | undefined
+  >();
+  readonly createMissingContainers = input<boolean | undefined>();
+  readonly numericSegmentsCreateArrays = input<boolean | undefined>();
+  readonly unmountPolicy = input<WarFormUnmountPolicy | undefined>();
+  readonly pathEscapeChar = input<string | undefined>();
+  readonly focusOnError = input<boolean | undefined>();
+  readonly focusOrder = input<'dom' | 'registration' | undefined>();
+  readonly submitBlockingSeverities = input<
+    readonly WarFormSeverity[] | undefined
+  >();
+  readonly confirmWarnings = input<boolean | undefined>();
+  readonly submitDisabled = input<boolean | undefined>();
+  readonly validateDisabled = input<boolean | undefined>();
+  readonly defaultTimeoutMs = input<number | undefined>();
+  readonly fields = input<
+    Readonly<Record<string, WarFormFieldOptions>> | undefined
+  >();
+  readonly isEqual = input<WarFormComparator | undefined>();
+  readonly keepValuesOnUnmount = input<boolean>();
+  readonly arrayDirtyMode = input<WarFormArrayDirtyMode>();
+  readonly history = input<WarFormHistoryOptions | undefined>();
+  readonly persist = input<WarFormPersistOptions | undefined>();
+  readonly onInitialLoadError = input<((error: unknown) => void) | null>();
+  readonly onDraftRestored = input<((values: WarFormValues) => void) | null>();
+  readonly notice = input<unknown>();
   readonly formChange = output<CustomEvent<WarFormChangeDetail>>();
   readonly formStateChange = output<CustomEvent<WarFormState>>();
   readonly formSubmit = output<CustomEvent<WarFormSubmitDetail>>();
@@ -98,7 +176,12 @@ export class WarForm {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      syncProp(control, 'initialValues', this.initialValues());
+      syncProp(control, 'touchOn', this.touchOn());
+      syncProp(control, 'missingPaths', this.missingPaths());
+      syncProp(control, 'onValuesChange', this.onValuesChange());
+      syncProp(control, 'onReset', this.onReset());
+      syncProp(control, 'onBlur', this.onBlur());
+      syncProp(control, 'onRestore', this.onRestore());
       syncProp(control, 'validators', this.validators());
       syncProp(control, 'validate', this.validate());
       syncProp(control, 'schema', this.schema());
@@ -109,6 +192,42 @@ export class WarForm {
       syncProp(control, 'columns', this.columns());
       syncProp(control, 'errorSummary', this.errorSummary());
       syncProp(control, 'errorFocus', this.errorFocus());
+      syncProp(control, 'initialValues', this.initialValues());
+      syncProp(control, 'defaultValues', this.defaultValues());
+      syncProp(control, 'defaultFieldMode', this.defaultFieldMode());
+      syncProp(control, 'defaultPrecedence', this.defaultPrecedence());
+      syncProp(
+        control,
+        'createMissingContainers',
+        this.createMissingContainers(),
+      );
+      syncProp(
+        control,
+        'numericSegmentsCreateArrays',
+        this.numericSegmentsCreateArrays(),
+      );
+      syncProp(control, 'unmountPolicy', this.unmountPolicy());
+      syncProp(control, 'pathEscapeChar', this.pathEscapeChar());
+      syncProp(control, 'focusOnError', this.focusOnError());
+      syncProp(control, 'focusOrder', this.focusOrder());
+      syncProp(
+        control,
+        'submitBlockingSeverities',
+        this.submitBlockingSeverities(),
+      );
+      syncProp(control, 'confirmWarnings', this.confirmWarnings());
+      syncProp(control, 'submitDisabled', this.submitDisabled());
+      syncProp(control, 'validateDisabled', this.validateDisabled());
+      syncProp(control, 'defaultTimeoutMs', this.defaultTimeoutMs());
+      syncProp(control, 'fields', this.fields());
+      syncProp(control, 'isEqual', this.isEqual());
+      syncProp(control, 'keepValuesOnUnmount', this.keepValuesOnUnmount());
+      syncProp(control, 'arrayDirtyMode', this.arrayDirtyMode());
+      syncProp(control, 'history', this.history());
+      syncProp(control, 'persist', this.persist());
+      syncProp(control, 'onInitialLoadError', this.onInitialLoadError());
+      syncProp(control, 'onDraftRestored', this.onDraftRestored());
+      syncProp(control, 'notice', this.notice());
     });
   }
 

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { WarLineChart } from './war-line-chart.js';
 import './war-line-chart.js';
+import './full.js';
 import { markerPath } from './line-chart-core.js';
 
 const rows = [

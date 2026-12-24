@@ -1,26 +1,12 @@
-import {
-  multiSelectControlAdapter,
-  multiSelectRhfProps,
-  multiSelectSchemaValidator,
-} from '@warlockcode/warui';
-import { warMultiSelectExample } from '../../lib/multi-select-example.js';
+import { mountReactiveForms, reactiveSource } from '../../lib/multi-select-angular-demo.js';
+import { formExample } from '../../lib/multi-select-form-example.js';
 
-export default warMultiSelectExample(
-  'MULT-A15-F22',
-  'Angular Reactive Forms Integration',
-  'multiSelectControlAdapter exposes writeValue, registerOnChange and registerOnTouched for a ControlValueAccessor.',
-  [],
-  {
-    setup: (f) => {},
-    actions: [
-      [
-        'Write value',
-        async (f) => {
-          const a = multiSelectControlAdapter(f);
-          a.writeValue(['Japan']);
-          return { value: f.value };
-        },
-      ],
-    ],
-  },
-);
+export default formExample({
+  id: 'MULT-A15-F22',
+  title: 'Angular Reactive Forms Integration',
+  expected:
+    'Status, errors, touched and dirty show live; disabling through the control greys the field and leaves it out of value.',
+  markup: [],
+  sources: { angular: reactiveSource },
+  setup: mountReactiveForms,
+});

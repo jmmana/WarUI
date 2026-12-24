@@ -1,6 +1,6 @@
-import {
-  type LineColorAssignment,
-  type LinePaletteName,
+import type {
+  LineColorAssignment,
+  LinePaletteName,
 } from './line-chart-core-types.js';
 
 // ---- palettes ---------------------------------------------------------------

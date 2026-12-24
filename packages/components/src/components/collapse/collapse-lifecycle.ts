@@ -108,14 +108,14 @@ function applyLocaleDefaults(host: CollapseHost, changed: PropertyValues<WarColl
     for (const [language, catalog] of Object.entries(host.messages ?? {}))
       host.catalog.register(language, catalog);
   host.setAttribute('data-dir', host.direction);
-  host.style.setProperty('--war-collapse-writing-mode', host.writingMode);
+  host.style?.setProperty('--war-collapse-writing-mode', host.writingMode);
   const height =
     host.lineHeight > 0
       ? clamp(host.lineHeight, 0.5, 4, 1.5)
       : scriptLineHeight(host.i18n.locale);
   if (height)
-    host.style.setProperty('--war-collapse-line-height', String(height));
-  else host.style.removeProperty('--war-collapse-line-height');
+    host.style?.setProperty('--war-collapse-line-height', String(height));
+  else host.style?.removeProperty('--war-collapse-line-height');
 }
 
 /** Warns about a missing label and syncs the mounted state and focus when `open` changes. */
@@ -128,7 +128,7 @@ function syncOpenState(host: CollapseHost, changed: PropertyValues<WarCollapse>)
     );
   }
   if (!host.hasUpdated || changed.has('open')) {
-    const panel = host.renderRoot.querySelector<HTMLElement>('[part=panel]');
+    const panel = host.renderRoot?.querySelector<HTMLElement>('[part=panel]');
     host.beforeHeight = host.measure(panel);
     host.revealed =
       host.open ||
@@ -136,7 +136,7 @@ function syncOpenState(host: CollapseHost, changed: PropertyValues<WarCollapse>)
     host.mounted =
       host.open || (host.keepMounted && (host.mounted || !host.lazy));
     const active = host.shadowRoot?.activeElement;
-    const pageActive = host.ownerDocument.activeElement;
+    const pageActive = host.ownerDocument?.activeElement;
     if (
       !host.open &&
       (panel?.contains(active ?? null) ||
@@ -210,9 +210,9 @@ function syncStateAttributes(host: CollapseHost): void {
   if (host.empty) states.push('empty');
   host.setAttribute('data-state', states.join(' '));
   if (host.fontScale === 1)
-    host.style.removeProperty('--collapse-font-scale');
+    host.style?.removeProperty('--collapse-font-scale');
   else
-    host.style.setProperty('--collapse-font-scale', String(host.fontScale));
+    host.style?.setProperty('--collapse-font-scale', String(host.fontScale));
 }
 
 /** Announces and animates an `open` change, reporting the toggle detail. */

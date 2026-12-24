@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/tree-view/war-tree-view';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import type {
   WarTreeActivateDetail,
   WarTreeCheckDetail,
@@ -10,6 +11,7 @@ import type {
   WarTreeItem,
   WarTreeLoader,
   WarTreeMove,
+  WarTreeMoveTargetPicker,
   WarTreeRenderer,
   WarTreeSelectionDetail,
   WarTreeSelectionMode,
@@ -47,11 +49,13 @@ type NativeElement = HTMLElement & {
   virtual?: boolean;
   reorderable?: boolean;
   canDrop?: ((move: WarTreeMove) => boolean) | undefined;
+  moveMode?: boolean;
+  moveTargetPicker?: WarTreeMoveTargetPicker;
   folderIcons?: boolean;
   disabled?: boolean;
   name?: string;
   required?: boolean;
-  value?: string;
+  value?: string[];
 };
 
 export interface WarTreeViewProps extends Omit<
@@ -79,6 +83,8 @@ export interface WarTreeViewProps extends Omit<
   | 'virtual'
   | 'reorderable'
   | 'canDrop'
+  | 'moveMode'
+  | 'moveTargetPicker'
   | 'folderIcons'
   | 'disabled'
   | 'name'
@@ -116,11 +122,13 @@ export interface WarTreeViewProps extends Omit<
   virtual?: boolean;
   reorderable?: boolean;
   canDrop?: ((move: WarTreeMove) => boolean) | undefined;
+  moveMode?: boolean;
+  moveTargetPicker?: WarTreeMoveTargetPicker;
   folderIcons?: boolean;
   disabled?: boolean;
   name?: string;
   required?: boolean;
-  value?: string;
+  value?: string[];
   onExpandedChange?: (event: CustomEvent<WarTreeExpandedDetail>) => void;
   onSelectionChange?: (event: CustomEvent<WarTreeSelectionDetail>) => void;
   onCheckChange?: (event: CustomEvent<WarTreeCheckDetail>) => void;
@@ -157,6 +165,8 @@ export const WarTreeView = forwardRef<HTMLElement, WarTreeViewProps>(
       virtual,
       reorderable,
       canDrop,
+      moveMode,
+      moveTargetPicker,
       folderIcons,
       disabled,
       name,
@@ -175,6 +185,7 @@ export const WarTreeView = forwardRef<HTMLElement, WarTreeViewProps>(
     ref,
   ) {
     const element = useRef<NativeElement>(null);
+    const ownWrites = useRef(createOwnWrites());
     useImperativeHandle(ref, () => element.current as NativeElement, []);
 
     useLayoutEffect(() => {
@@ -189,7 +200,16 @@ export const WarTreeView = forwardRef<HTMLElement, WarTreeViewProps>(
       syncProp(node, 'renderNode', renderNode);
       syncProp(node, 'label', label);
       syncProp(node, 'selectionMode', selectionMode);
-      syncProp(node, 'selectedKeys', selectedKeys);
+      ownWrites.current.apply(
+        node,
+        'selectedKeys',
+        selectedKeys ?? (checkboxes !== true ? value : undefined),
+      );
+      syncProp(
+        node,
+        'selectedKeys',
+        selectedKeys ?? (checkboxes !== true ? value : undefined),
+      );
       syncProp(node, 'defaultSelectedKeys', defaultSelectedKeys);
       syncProp(node, 'expandedKeys', expandedKeys);
       syncProp(node, 'defaultExpandedKeys', defaultExpandedKeys);
@@ -197,27 +217,47 @@ export const WarTreeView = forwardRef<HTMLElement, WarTreeViewProps>(
       syncProp(node, 'expandOnClick', expandOnClick);
       syncProp(node, 'checkboxes', checkboxes);
       syncProp(node, 'checkMode', checkMode);
-      syncProp(node, 'checkedKeys', checkedKeys);
+      ownWrites.current.apply(
+        node,
+        'checkedKeys',
+        checkedKeys ?? (checkboxes === true ? value : undefined),
+      );
+      syncProp(
+        node,
+        'checkedKeys',
+        checkedKeys ?? (checkboxes === true ? value : undefined),
+      );
       syncProp(node, 'defaultCheckedKeys', defaultCheckedKeys);
       syncProp(node, 'filter', filter);
       syncProp(node, 'virtual', virtual);
       syncProp(node, 'reorderable', reorderable);
       syncProp(node, 'canDrop', canDrop);
+      syncProp(node, 'moveMode', moveMode);
+      syncProp(node, 'moveTargetPicker', moveTargetPicker);
       syncProp(node, 'folderIcons', folderIcons);
       syncProp(node, 'disabled', disabled);
       syncProp(node, 'name', name);
       syncProp(node, 'required', required);
-      syncProp(node, 'value', value);
       const handleonExpandedChange = (event: Event) => {
         onExpandedChange?.(event as CustomEvent<WarTreeExpandedDetail>);
       };
       node.addEventListener('war-expanded-change', handleonExpandedChange);
       const handleonSelectionChange = (event: Event) => {
+        if (ownWrites.current.isEcho(event)) return;
         onSelectionChange?.(event as CustomEvent<WarTreeSelectionDetail>);
+        if (value !== undefined && (checkboxes === true) === false) {
+          ownWrites.current.restore(node, 'selectedKeys', value);
+          node.selectedKeys = value;
+        }
       };
       node.addEventListener('war-selection-change', handleonSelectionChange);
       const handleonCheckChange = (event: Event) => {
+        if (ownWrites.current.isEcho(event)) return;
         onCheckChange?.(event as CustomEvent<WarTreeCheckDetail>);
+        if (value !== undefined && (checkboxes === true) === true) {
+          ownWrites.current.restore(node, 'checkedKeys', value);
+          node.checkedKeys = value;
+        }
       };
       node.addEventListener('war-check-change', handleonCheckChange);
       const handleonActivate = (event: Event) => {

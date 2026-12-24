@@ -9,6 +9,47 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  mode?: 'date' | 'time' | 'datetime';
+  hourCycle?: 'h11' | 'h12' | 'h23' | 'h24' | undefined;
+  hourStep?: number;
+  minuteStep?: number;
+  secondStep?: number;
+  showSeconds?: boolean;
+  showMeridiem?: boolean;
+  meridiemLabels?: { am: string; pm: string } | undefined;
+  minTime?: string;
+  maxTime?: string;
+  disabledTimes?: readonly { from: string; to: string }[];
+  isTimeDisabled?:
+    ((value: string, unit: 'minute' | 'second') => boolean) | null;
+  disabledReason?: string;
+  hideDisabled?: boolean;
+  showNowButton?: boolean;
+  nowRounding?: 'none' | 'nearest' | 'floor' | 'ceil';
+  nowLabel?: string;
+  getNow?: (() => Date) | null;
+  timeRetention?: 'keep' | 'reset' | 'clamp' | 'clear';
+  defaultTime?: string;
+  timePanelPosition?: 'end' | 'bottom';
+  parseTime?: ((text: string) => string | undefined) | null;
+  segmentEditing?: boolean;
+  editable?: boolean;
+  typeAheadTimeout?: number;
+  stepStrict?: 'off' | 'round' | 'reject' | undefined;
+  stepRounding?: 'nearest' | 'floor' | 'ceil' | undefined;
+  showMinutes?: boolean;
+  minDateTime?: string | undefined;
+  maxDateTime?: string | undefined;
+  timeFormat?: string | undefined;
+  commitMode?: 'immediate' | 'confirm' | undefined;
+  outsideClick?: 'cancel' | 'apply' | undefined;
+  applyLabel?: string | undefined;
+  cancelLabel?: string | undefined;
+  numberingSystem?: string | undefined;
+  timeZone?: string | undefined;
+  wheelLoop?: boolean | undefined;
+  columnHeight?: number | undefined;
+  scrollBehavior?: 'smooth' | 'instant' | undefined;
   min?: string;
   max?: string;
   disabledDates?: readonly string[];
@@ -29,6 +70,80 @@ export const WarDatePicker = defineComponent({
   name: 'WarDatePicker',
   inheritAttrs: false,
   props: {
+    mode: { type: null as unknown as PropType<'date' | 'time' | 'datetime'> },
+    hourCycle: {
+      type: null as unknown as PropType<
+        'h11' | 'h12' | 'h23' | 'h24' | undefined
+      >,
+    },
+    hourStep: Number,
+    minuteStep: Number,
+    secondStep: Number,
+    showSeconds: { type: Boolean, default: undefined },
+    showMeridiem: { type: Boolean, default: undefined },
+    meridiemLabels: {
+      type: null as unknown as PropType<{ am: string; pm: string } | undefined>,
+    },
+    minTime: String,
+    maxTime: String,
+    disabledTimes: {
+      type: null as unknown as PropType<
+        readonly { from: string; to: string }[]
+      >,
+    },
+    isTimeDisabled: {
+      type: null as unknown as PropType<
+        ((value: string, unit: 'minute' | 'second') => boolean) | null
+      >,
+    },
+    disabledReason: String,
+    hideDisabled: { type: Boolean, default: undefined },
+    showNowButton: { type: Boolean, default: undefined },
+    nowRounding: {
+      type: null as unknown as PropType<'none' | 'nearest' | 'floor' | 'ceil'>,
+    },
+    nowLabel: String,
+    getNow: { type: null as unknown as PropType<(() => Date) | null> },
+    timeRetention: {
+      type: null as unknown as PropType<'keep' | 'reset' | 'clamp' | 'clear'>,
+    },
+    defaultTime: String,
+    timePanelPosition: { type: null as unknown as PropType<'end' | 'bottom'> },
+    parseTime: {
+      type: null as unknown as PropType<
+        ((text: string) => string | undefined) | null
+      >,
+    },
+    segmentEditing: { type: Boolean, default: undefined },
+    editable: { type: Boolean, default: undefined },
+    typeAheadTimeout: Number,
+    stepStrict: {
+      type: null as unknown as PropType<'off' | 'round' | 'reject' | undefined>,
+    },
+    stepRounding: {
+      type: null as unknown as PropType<
+        'nearest' | 'floor' | 'ceil' | undefined
+      >,
+    },
+    showMinutes: { type: Boolean, default: undefined },
+    minDateTime: { type: null as unknown as PropType<string | undefined> },
+    maxDateTime: { type: null as unknown as PropType<string | undefined> },
+    timeFormat: { type: null as unknown as PropType<string | undefined> },
+    commitMode: {
+      type: null as unknown as PropType<'immediate' | 'confirm' | undefined>,
+    },
+    outsideClick: {
+      type: null as unknown as PropType<'cancel' | 'apply' | undefined>,
+    },
+    applyLabel: { type: null as unknown as PropType<string | undefined> },
+    cancelLabel: { type: null as unknown as PropType<string | undefined> },
+    numberingSystem: { type: null as unknown as PropType<string | undefined> },
+    timeZone: { type: null as unknown as PropType<string | undefined> },
+    wheelLoop: { type: null as unknown as PropType<boolean | undefined> },
+    columnHeight: { type: null as unknown as PropType<number | undefined> },
+    scrollBehavior: {
+      type: null as unknown as PropType<'smooth' | 'instant' | undefined>,
+    },
     min: String,
     max: String,
     disabledDates: { type: null as unknown as PropType<readonly string[]> },
@@ -51,6 +166,15 @@ export const WarDatePicker = defineComponent({
       event instanceof CustomEvent,
     change: (event: CustomEvent<{ value: string }>) =>
       event instanceof CustomEvent,
+    'date-change': (event: CustomEvent<{ value: string }>) =>
+      event instanceof CustomEvent,
+    'time-change': (event: CustomEvent<{ value: string }>) =>
+      event instanceof CustomEvent,
+    'time-adjusted': (event: CustomEvent<{ from: string; to: string }>) =>
+      event instanceof CustomEvent,
+    invalid: (event: CustomEvent<{ reason: string }>) =>
+      event instanceof CustomEvent,
+    'now-click': (event: CustomEvent) => event instanceof CustomEvent,
     'open-change': (event: CustomEvent<{ open: boolean }>) =>
       event instanceof CustomEvent,
     'update:modelValue': (value: string) => typeof value === 'string',
@@ -61,6 +185,46 @@ export const WarDatePicker = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        syncProp(node, 'mode', props.mode);
+        syncProp(node, 'hourCycle', props.hourCycle);
+        syncProp(node, 'hourStep', props.hourStep);
+        syncProp(node, 'minuteStep', props.minuteStep);
+        syncProp(node, 'secondStep', props.secondStep);
+        syncProp(node, 'showSeconds', props.showSeconds);
+        syncProp(node, 'showMeridiem', props.showMeridiem);
+        syncProp(node, 'meridiemLabels', props.meridiemLabels);
+        syncProp(node, 'minTime', props.minTime);
+        syncProp(node, 'maxTime', props.maxTime);
+        syncProp(node, 'disabledTimes', props.disabledTimes);
+        syncProp(node, 'isTimeDisabled', props.isTimeDisabled);
+        syncProp(node, 'disabledReason', props.disabledReason);
+        syncProp(node, 'hideDisabled', props.hideDisabled);
+        syncProp(node, 'showNowButton', props.showNowButton);
+        syncProp(node, 'nowRounding', props.nowRounding);
+        syncProp(node, 'nowLabel', props.nowLabel);
+        syncProp(node, 'getNow', props.getNow);
+        syncProp(node, 'timeRetention', props.timeRetention);
+        syncProp(node, 'defaultTime', props.defaultTime);
+        syncProp(node, 'timePanelPosition', props.timePanelPosition);
+        syncProp(node, 'parseTime', props.parseTime);
+        syncProp(node, 'segmentEditing', props.segmentEditing);
+        syncProp(node, 'editable', props.editable);
+        syncProp(node, 'typeAheadTimeout', props.typeAheadTimeout);
+        syncProp(node, 'stepStrict', props.stepStrict);
+        syncProp(node, 'stepRounding', props.stepRounding);
+        syncProp(node, 'showMinutes', props.showMinutes);
+        syncProp(node, 'minDateTime', props.minDateTime);
+        syncProp(node, 'maxDateTime', props.maxDateTime);
+        syncProp(node, 'timeFormat', props.timeFormat);
+        syncProp(node, 'commitMode', props.commitMode);
+        syncProp(node, 'outsideClick', props.outsideClick);
+        syncProp(node, 'applyLabel', props.applyLabel);
+        syncProp(node, 'cancelLabel', props.cancelLabel);
+        syncProp(node, 'numberingSystem', props.numberingSystem);
+        syncProp(node, 'timeZone', props.timeZone);
+        syncProp(node, 'wheelLoop', props.wheelLoop);
+        syncProp(node, 'columnHeight', props.columnHeight);
+        syncProp(node, 'scrollBehavior', props.scrollBehavior);
         syncProp(node, 'min', props.min);
         syncProp(node, 'max', props.max);
         syncProp(node, 'disabledDates', props.disabledDates);
@@ -92,6 +256,23 @@ export const WarDatePicker = defineComponent({
             emit('change', event);
             const value = control.value?.value;
             if (value !== undefined) emit('update:modelValue', value);
+          },
+          'on:war-date-change': (event: CustomEvent<{ value: string }>) => {
+            emit('date-change', event);
+          },
+          'on:war-time-change': (event: CustomEvent<{ value: string }>) => {
+            emit('time-change', event);
+          },
+          'on:war-time-adjusted': (
+            event: CustomEvent<{ from: string; to: string }>,
+          ) => {
+            emit('time-adjusted', event);
+          },
+          'on:war-invalid': (event: CustomEvent<{ reason: string }>) => {
+            emit('invalid', event);
+          },
+          'on:war-now-click': (event: CustomEvent) => {
+            emit('now-click', event);
           },
           'on:war-open-change': (event: CustomEvent<{ open: boolean }>) => {
             if (event.target !== event.currentTarget) return;

@@ -1,12 +1,24 @@
-import type { GradientStop, LineStroke } from './line-chart-core-types.js';
+import type {
+  Domain,
+  GradientStop,
+  LineSide,
+  LineStroke,
+} from './line-chart-core-types.js';
 
-/** Vertical user-space gradient stops (0 = plot top) for value based stroke colours; undefined when none apply. */
-export function getValueStops(
+/** What places a value on a vertical axis. */
+type ValueAxisMapping = Pick<Domain, 'min' | 'max' | 'map' | 'reverse'>;
+
+/** The colour of a threshold side. */
+function getSideColor(side: string | LineSide): string {
+  return typeof side === 'string' ? side : (side.color ?? 'currentColor');
+}
+
+/** Stops of a threshold, a gradient or bands, for an axis with its maximum on top. */
+function getUprightStops(
   stroke: LineStroke,
-  domain: { min: number; max: number },
+  domain: ValueAxisMapping,
+  off: (v: number) => number,
 ): GradientStop[] | undefined {
-  const off = (v: number): number =>
-    Math.min(1, Math.max(0, (domain.max - v) / (domain.max - domain.min)));
   if (stroke.valueGradient?.length)
     return [...stroke.valueGradient]
       .sort((a, b) => b.value - a.value)
@@ -14,10 +26,10 @@ export function getValueStops(
   if (stroke.threshold) {
     const o = off(stroke.threshold.value);
     return [
-      { offset: 0, color: stroke.threshold.above },
-      { offset: o, color: stroke.threshold.above },
-      { offset: o, color: stroke.threshold.below },
-      { offset: 1, color: stroke.threshold.below },
+      { offset: 0, color: getSideColor(stroke.threshold.above) },
+      { offset: o, color: getSideColor(stroke.threshold.above) },
+      { offset: o, color: getSideColor(stroke.threshold.below) },
+      { offset: 1, color: getSideColor(stroke.threshold.below) },
     ];
   }
   if (stroke.bands?.length) {
@@ -35,6 +47,23 @@ export function getValueStops(
       .map(({ offset, color }) => ({ offset, color }));
   }
   return undefined;
+}
+
+/** Vertical user-space gradient stops (0 = plot top) for value based stroke colours, placed as the axis maps values; undefined when none apply. */
+export function getValueStops(
+  stroke: LineStroke,
+  domain: ValueAxisMapping,
+): GradientStop[] | undefined {
+  const map = domain.map ?? ((v: number) => v);
+  const low = map(domain.min);
+  const high = map(domain.max);
+  const stops = getUprightStops(stroke, domain, (v) =>
+    Math.min(1, Math.max(0, (high - map(v)) / (high - low))),
+  );
+  if (!domain.reverse) return stops;
+  return stops
+    ?.map((s) => ({ offset: 1 - s.offset, color: s.color }))
+    .reverse();
 }
 
 export { getValueStops as valueStops };

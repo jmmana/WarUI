@@ -196,11 +196,11 @@ export function willUpdate(host: ChartElementHost, changed: PropertyValues): voi
   if (changed.has('theme')) host.applyTheme(host.hasUpdated && changed.get('theme') !== null);
   if (changed.has('lineHeight')) {
     if (host.lineHeight)
-      host.style.setProperty(
+      host.style?.setProperty(
         '--war-chart-line-height',
         String(host.lineHeight),
       );
-    else host.style.removeProperty('--war-chart-line-height');
+    else host.style?.removeProperty('--war-chart-line-height');
   }
   if (changed.has('lazy') && !host.lazy && host.isConnected)
     void host.loadFeature().catch(() => undefined);

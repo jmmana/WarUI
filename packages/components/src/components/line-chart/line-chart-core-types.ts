@@ -1,15 +1,27 @@
+import type {
+  LineFillSeriesOptions,
+  LineFillSeriesState,
+} from './line-chart-fill-types.js';
+import type { LineScene } from './line-chart-scene.js';
+import type { LineChartHost } from './line-chart-host.js';
 type LineArea = import('./features/line-chart-area.js').LineArea;
 type LineBand = import('./features/line-chart-area.js').LineBand;
 import {
   type LineMarkerContext,
   type LineMarkerRender,
   type LineMarkerStyle,
-} from './line-chart-markers.js';
+} from './line-chart-marker-core.js';
+
+import type { LineStroke } from './line-chart-stroke-types.js';
+export type {
+  LineDash,
+  LineSide,
+  LineStroke,
+} from './line-chart-stroke-types.js';
 
 /** Pure data, scale, path and palette helpers of `war-line-chart`. No DOM, no other chart. */
 
 export type LineMissing = 'gap' | 'connect' | 'zero';
-
 export type LineCurve =
   | 'linear'
   | 'monotoneX'
@@ -18,46 +30,6 @@ export type LineCurve =
   | 'stepBefore'
   | 'stepAfter'
   | 'stepMiddle';
-
-export type LineDash = 'solid' | 'dashed' | 'dotted' | 'dashDot' | number[];
-
-export interface LineStroke {
-  width?: number;
-  opacity?: number;
-  dash?: LineDash;
-  dashOffset?: number;
-  cap?: 'butt' | 'round' | 'square';
-  join?: 'miter' | 'round' | 'bevel';
-  miterLimit?: number;
-  /** Continuous dash animation (honours reduced motion). */
-  flow?: boolean;
-  /** Colour stops along x, offsets 0 to 1. */
-  gradient?: { offset: number; color: string }[];
-  /** Colour stops anchored to y values. */
-  valueGradient?: { value: number; color: string }[];
-  /** Two colours split at one value. */
-  threshold?: { value: number; above: string; below: string };
-  /** Ordered bands; the first whose range holds the value wins. */
-  bands?: { from?: number; to?: number; color: string }[];
-  /** Line style inside x ranges (category index ranges). */
-  ranges?: {
-    from: number;
-    to: number;
-    stroke: Pick<LineStroke, 'dash' | 'width' | 'opacity'> & { color?: string };
-  }[];
-  /** Per-segment override; receives start and end values. */
-  segment?: (
-    a: { index: number; value: number },
-    b: { index: number; value: number },
-  ) => { color?: string; width?: number; dash?: LineDash } | undefined;
-  /** Align strokes to the device pixel grid. */
-  crisp?: boolean;
-  /** Styles of the emphasised and dimmed states. */
-  states?: {
-    emphasized?: { width?: number; opacity?: number };
-    dimmed?: { width?: number; opacity?: number };
-  };
-}
 
 export interface LineMarkers {
   visible?: boolean;
@@ -125,7 +97,7 @@ export type LinePaletteName = 'default' | 'cool' | 'mono';
 
 export type LineColorAssignment = 'byIndex' | 'byId';
 
-export interface LineSeriesOptions {
+export interface LineSeriesOptions extends LineFillSeriesOptions {
   id?: string;
   name?: string;
   /** Bar-chart compatible alias of `yField`. */
@@ -146,6 +118,10 @@ export interface LineSeriesOptions {
   tension?: number;
   /** Keep smoothed curves inside the data extent. */
   clamp?: boolean;
+  /** `stepBefore`: also hold the first value over the interval before it. */
+  extendFirstStep?: boolean;
+  /** `stepAfter`: also hold the last value over the interval after it. */
+  extendLastStep?: boolean;
   /** Paint order; the legend order is unchanged. */
   zIndex?: number;
   group?: string;
@@ -158,6 +134,10 @@ export interface LineSeriesOptions {
   noLine?: boolean;
   /** Keep at most 2 x this many points per line (min/max preserving). */
   decimate?: number;
+  /** Draw fewer points, none further than `simplifyTolerance` from the line. */
+  simplify?: boolean;
+  /** Pixels; 0.5 by default. */
+  simplifyTolerance?: number;
   unit?: string;
   precision?: number;
   format?: (value: number) => string;
@@ -173,7 +153,7 @@ export interface LinePoint {
   raw: number | null;
 }
 
-export interface ResolvedSeries {
+export interface ResolvedSeries extends LineFillSeriesState {
   id: string;
   name: string;
   visible: boolean;
@@ -184,6 +164,8 @@ export interface ResolvedSeries {
   stroke: LineStroke;
   tension: number;
   clamp: boolean;
+  extendFirstStep?: boolean;
+  extendLastStep?: boolean;
   zIndex: number;
   group: string | undefined;
   axis: 'y' | 'y2';
@@ -192,6 +174,7 @@ export interface ResolvedSeries {
   bands: LineBand[];
   noLine: boolean;
   decimate: number | undefined;
+  simplify: number | undefined;
   unit: string | undefined;
   precision: number | undefined;
   format: ((value: number) => string) | undefined;
@@ -205,6 +188,7 @@ export interface LineIssue {
   code:
     | 'duplicate-id'
     | 'missing-field'
+    | 'missing-link'
     | 'missing-category'
     | 'duplicate-category'
     | 'duplicate-x'
@@ -223,6 +207,8 @@ export interface LineIssue {
 // ---- series -----------------------------------------------------------------
 
 export interface ResolveInput {
+  /** Puts the last category first. */
+  isReversed?: boolean;
   data: unknown[];
   series: LineSeriesOptions[];
   categoryKey: string;
@@ -245,6 +231,8 @@ export interface Resolved {
   issues: LineIssue[];
   /** Number of times each distinct data array was parsed (shared data parses once). */
   parses: number;
+  /** Rows the hidden table writes so far; all of them when unset. */
+  tableEnd?: number;
 }
 
 export interface Domain {
@@ -252,6 +240,22 @@ export interface Domain {
   max: number;
   step: number;
   ticks: number[];
+  /** Ticks between the major ones, without labels. */
+  minor?: number[];
+  /** Position of a value on a scale that is not linear. */
+  map?: (value: number) => number;
+  /** The minimum sits at the top. */
+  reverse?: boolean;
+  /** Draws values beyond the ends on the ends. */
+  clamp?: boolean;
+  /** The text of a tick, when the scale writes its own. */
+  format?: ((value: number) => string | undefined) | undefined;
+  /** Ticks written as powers, to be read aloud. */
+  power?: (value: number, chart: LineChartHost) => string | undefined;
+  /** Minor ticks that get a label. */
+  labelled?: number[];
+  /** True for a value the axis cannot place. */
+  isGap?: (value: number) => boolean;
 }
 
 export interface DomainOptions {
@@ -284,4 +288,13 @@ export interface LabelOptions {
 export interface GradientStop {
   offset: number;
   color: string;
+}
+
+/** What the scene asks of a time axis. */
+export interface TimeScale {
+  /** The position of a category index. */
+  xAt: (index: number) => number;
+  /** The positions of the ticks. */
+  grid: number[];
+  render: (scene: LineScene) => unknown;
 }

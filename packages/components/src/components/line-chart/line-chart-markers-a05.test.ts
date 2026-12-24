@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { WarLineChart } from './war-line-chart.js';
 import './war-line-chart.js';
+import './full.js';
 import {
   lineChartMergeMarker,
   lineChartNearest,
   lineChartPointMarker,
   type LineMarkerPos,
 } from './line-chart-markers.js';
-
 const rows = [
   { m: 'a', v: 10, w: 20 },
   { m: 'b', v: 30, w: 25 },

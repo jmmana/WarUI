@@ -8,36 +8,19 @@ import {
   renderCanvas,
 } from './line-chart-layout.js';
 import { applyUpdateChanges } from './line-chart-update.js';
+import { handleFirstPaint } from './line-chart-first-paint.js';
 import { defineWarElement } from '../../base/registration.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { getAccessibleName } from './line-chart-label-text.js';
 import { getLineChartHost } from './line-chart-host.js';
 import { hasPartsInUse } from './line-chart-records.js';
+import { lineParts } from './line-chart-parts.js';
 import { en as lineChartEnglish } from '@warlockcode/warui-core/i18n/messages/line-chart';
 import { lineChartStyles } from './line-chart-styles.js';
 import { registerMessages } from '../../base/messages.js';
 import { render } from './line-chart-template.js';
 
-export type {
-  WarLineChartGrid,
-  WarLineChartYAxis,
-  WarLineChartXAxis,
-  WarLineChartTooltip,
-  WarLineChartAccessibility,
-  WarLineChartAxis,
-  WarLineChartResizeDetail,
-  WarLineChartSize,
-  WarLineChartSeries,
-  WarLineChartMissing,
-  WarLineChartMarkers,
-  WarLineChartDataOptions,
-  WarLineChartCurve,
-  WarLineChartPalette,
-  WarLineChartColorAssignment,
-  WarLineChartPoint,
-  WarLineChartIssue,
-  WarLineChartResolvedSeries,
-} from './line-chart-types.js';
+export type * from './line-chart-types.js';
 
 registerMessages('line-chart', 'en', lineChartEnglish);
 
@@ -45,23 +28,40 @@ registerMessages('line-chart', 'en', lineChartEnglish);
  * Line chart for one category field and one or more measure fields; takes the same data as `war-bar-chart`.
  * @tag war-line-chart
  *
+ * @fires war-render-complete - New data is on screen; detail has `duration` (ms) and `renderer`.
+ * @fires war-crossover - A fill between two series; detail has `seriesId`, `targetId` and `positions`.
+ * @fires war-series-focus - With `emphasis`, the series in focus changed; detail has `seriesId`, or null.
+ * @fires war-band-hover - Pointer or keyboard moved to another point of a banded series; detail has `seriesId`, `x`, `center`, `low`, `high` and `intervals`.
+ * @fires war-legend-toggle - A series was shown or hidden from the legend or `setSeriesVisibility`; detail has `seriesId` and `visible`.
  * @fires war-resize - The size changed; detail has `oldSize` and `size`.
  * @fires war-animation-start - Detail has `duration` (0 when animation is off).
  * @fires war-animation-end - Detail has `duration`.
  * @fires war-a11y-warning - Detail has `code` (`missing-name`).
+ * @fires war-axis-domain-change - A value axis ends somewhere else; detail has `axis`, `min` and `max`.
  * @fires war-data-issue - Detail has `issues`.
+ * @fires war-series-state-change - Detail has `seriesId` and `state`.
  * @csspart svg - The drawing.
  * @csspart line - Each series line.
  * @csspart axis - The axis labels.
  * @csspart tooltip - The shared tooltip.
  * @csspart legend - The legend.
+ * @csspart legend-band - A legend entry of a labelled band.
+ * @csspart interval-keys - The levels of `intervals`.
+ * @csspart range-handle - The start of an `xRange`.
+ * @csspart flow-toggle - The button that pauses flowing dashes.
  */
 export class WarLineChart extends LineChartPropertiesBase {
   static override styles = [WarElement.styles, ...lineChartStyles];
   private warnedName = '';
+  private updateStart = 0;
   private unsubscribe: (() => void) | undefined;
 
+  protected override shouldUpdate(): boolean {
+    return handleFirstPaint(getLineChartHost(this));
+  }
+
   override willUpdate(changed: PropertyValues): void {
+    this.updateStart = performance.now();
     return applyUpdateChanges(getLineChartHost(this), changed);
   }
 
@@ -86,6 +86,20 @@ export class WarLineChart extends LineChartPropertiesBase {
     this.unsubscribe?.();
     this.unsubscribe = undefined;
     super.disconnectedCallback();
+  }
+
+  /** Reports how long it took to put new data, or another renderer, on screen. */
+  private emitRenderComplete(changed: PropertyValues): void {
+    const isDrawn =
+      changed.has('renderer') || DATA_KEYS.some((k) => changed.has(k));
+    if (!isDrawn || getLineChartHost(this).isDataPending) return;
+    const start = this.updateStart;
+    void this.updateComplete.then(() =>
+      this.emit('render-complete', {
+        duration: performance.now() - start,
+        renderer: this.renderer ?? 'svg',
+      }),
+    );
   }
 
   /** Reports the animation and the data issues of an update that drew new data. */
@@ -115,6 +129,7 @@ export class WarLineChart extends LineChartPropertiesBase {
   override updated(changed: PropertyValues): void {
     const host = getLineChartHost(this);
     renderCanvas(getLineChartHost(this));
+    lineParts.area?.renderFillEffects(host);
     this.style.setProperty(
       '--war-linechart-duration',
       `${host.animated ? host.duration : 0}ms`,
@@ -131,6 +146,7 @@ export class WarLineChart extends LineChartPropertiesBase {
     )
       applyResizeObserver(getLineChartHost(this));
     this.emitDataEvents(changed);
+    this.emitRenderComplete(changed);
     const name = getAccessibleName(getLineChartHost(this));
     if (
       !name &&

@@ -414,13 +414,10 @@
     "packages/components/src/components/kanban/war-kanban.ts": 455,
     "packages/components/src/components/lightbox/lightbox-styles.ts": 484,
     "packages/components/src/components/lightbox/war-lightbox.ts": 2538,
-    "packages/components/src/components/line-chart/line-chart-core.ts": 925,
     "packages/components/src/components/line-chart/line-chart-data.test.ts": 373,
-    "packages/components/src/components/line-chart/line-chart-data.ts": 455,
     "packages/components/src/components/line-chart/line-chart-markers-a05.test.ts": 317,
     "packages/components/src/components/line-chart/line-chart-series.test.ts": 589,
     "packages/components/src/components/line-chart/war-line-chart.test.ts": 868,
-    "packages/components/src/components/line-chart/war-line-chart.ts": 1750,
     "packages/components/src/components/list-box/list-box-styles.ts": 302,
     "packages/components/src/components/list-box/war-list-box.ts": 2724,
     "packages/components/src/components/markdown-editor/markdown-editor-a01.test.ts": 841,
@@ -4151,38 +4148,6 @@
     "packages/components/src/components/lightbox/war-lightbox.ts :: WarLightbox.render": {
       "lines": 271,
       "hash": "ac9a96855287"
-    },
-    "packages/components/src/components/line-chart/features/area.ts :: fills": {
-      "lines": 96,
-      "hash": "8cdfd9dec6fa"
-    },
-    "packages/components/src/components/line-chart/line-chart-area.ts :: signedPolygons": {
-      "lines": 56,
-      "hash": "eb56ad914353"
-    },
-    "packages/components/src/components/line-chart/line-chart-core.ts :: resolveSeries": {
-      "lines": 180,
-      "hash": "0d8b986b8491"
-    },
-    "packages/components/src/components/line-chart/line-chart-data.ts :: lineChartShape": {
-      "lines": 146,
-      "hash": "6120d2a0aab8"
-    },
-    "packages/components/src/components/line-chart/war-line-chart.ts :: WarLineChart.reload": {
-      "lines": 57,
-      "hash": "d950e3b42bab"
-    },
-    "packages/components/src/components/line-chart/war-line-chart.ts :: WarLineChart.willUpdate": {
-      "lines": 73,
-      "hash": "609af5d72eff"
-    },
-    "packages/components/src/components/line-chart/war-line-chart.ts :: WarLineChart.render": {
-      "lines": 369,
-      "hash": "a532119f5b58"
-    },
-    "packages/components/src/components/line-chart/war-line-chart.ts :: WarLineChart.legendIcon": {
-      "lines": 61,
-      "hash": "2739f5c0cfcc"
     },
     "packages/components/src/components/list-box/war-list-box.ts :: WarListBox.constructor": {
       "lines": 100,

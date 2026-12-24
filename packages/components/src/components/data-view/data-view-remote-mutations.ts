@@ -10,6 +10,7 @@ import type {
   WarDataViewDataProvider,
 } from './types.js';
 import { loadFeature } from '../../base/features.js';
+import { dataViewFeatures as F } from './features.js';
 import { dev } from './data-view-constants.js';
 import { applyStream } from './data-view-stream-control.js';
 import { handleRemoteLoad } from './data-view-remote-load.js';
@@ -174,7 +175,7 @@ export function pendingMutations(host: DataViewHost): WarDataViewKey[] {
   return [...host.pending.keys()];
 }
 /** Executes settle for WarDataView. */
-export function settle(
+function applySettle(
   host: DataViewHost,
   kind: WarDataViewMutation['kind'],
   keys: WarDataViewKey[],
@@ -182,30 +183,9 @@ export function settle(
   error?: WarDataViewError,
   extra?: Partial<WarDataViewMutation>,
 ): void {
-  for (const key of keys) {
-    if (outcome === 'pending' && !host.pending.has(key))
-      host.baseline.set(key, host.keyed.get(key));
-    const count =
-      (host.pending.get(key) ?? 0) + (outcome === 'pending' ? 1 : -1);
-    if (count > 0) host.pending.set(key, count);
-    else host.pending.delete(key);
-  }
-  const detail: WarDataViewMutation = {
-    kind,
-    keys,
-    ...(error ? { error } : {}),
-    ...extra,
-  };
-  const handler =
-    outcome === 'pending'
-      ? host.onMutationPending
-      : outcome === 'commit'
-        ? host.onMutationCommit
-        : host.onMutationRollback;
-  handler?.(detail);
-  host.emit(`mutation-${outcome}`, detail);
-  host.requestUpdate();
+  F.applySettle?.(host, kind, keys, outcome, error, extra);
 }
+export { applySettle as settle };
 /** Executes writer for WarDataView. */
 export function writer<K extends 'insert' | 'update' | 'remove'>(
   host: DataViewHost,

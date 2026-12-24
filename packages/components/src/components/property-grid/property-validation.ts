@@ -1,8 +1,15 @@
 /** The constraints of one property and the message of the first one broken. */
 import type { MessageValues } from '@warlockcode/warui-core';
-import type { WarPropertyDescriptor } from './property-grid-types.js';
+import { devWarn } from '../../base/dev-warn.js';
+import { formatScalar } from './property-infer.js';
+import { getChoices, type EffectiveDescriptor } from './constraints.js';
 
 export type Translate = (key: string, values?: MessageValues) => string;
+
+const FORMATS = {
+  email: /^[^@\s]+@[^@\s]+$/,
+  uri: /^[a-z][a-z\d+.-]*:\S*$/i,
+};
 
 const isEmpty = (value: unknown): boolean =>
   value === undefined ||
@@ -12,10 +19,27 @@ const isEmpty = (value: unknown): boolean =>
 
 function getNumberMessage(
   value: number,
-  { min, max }: WarPropertyDescriptor,
+  {
+    min,
+    max,
+    step,
+    exactStep,
+    exclusiveMin,
+    exclusiveMax,
+  }: EffectiveDescriptor,
   text: Translate,
 ): string {
   if (Number.isNaN(value)) return text('propertyGridNotNumber');
+  if (exactStep) {
+    // Rounding error of decimal steps such as 0.1 is not a broken step.
+    const steps = (value - (min ?? 0)) / step!;
+    if (Math.abs(steps - Math.round(steps)) > 1e-8)
+      return text('propertyGridStep', { step: step! });
+  }
+  if (exclusiveMin !== undefined && value <= exclusiveMin)
+    return text('propertyGridMoreThan', { min: exclusiveMin });
+  if (exclusiveMax !== undefined && value >= exclusiveMax)
+    return text('propertyGridLessThan', { max: exclusiveMax });
   if (min !== undefined && value < min) return text('propertyGridMin', { min });
   if (max !== undefined && value > max) return text('propertyGridMax', { max });
   return '';
@@ -23,7 +47,7 @@ function getNumberMessage(
 
 function getLengthMessage(
   value: string | readonly unknown[],
-  { minLength, maxLength }: WarPropertyDescriptor,
+  { minLength, maxLength }: EffectiveDescriptor,
   text: Translate,
 ): string {
   if (minLength !== undefined && value.length < minLength)
@@ -38,36 +62,74 @@ function isPatternMatch(value: string, pattern: string): boolean {
   try {
     return new RegExp(`^(?:${pattern})$`, 'u').test(value);
   } catch {
+    devWarn('war-property-grid', `The pattern "${pattern}" is not valid.`);
     return true;
   }
 }
 
+/** A value that the `options` do not offer. */
+function getChoiceMessage(
+  value: unknown,
+  descriptor: EffectiveDescriptor,
+  text: Translate,
+): string {
+  if (!descriptor.options || descriptor.allowCustomValue) return '';
+  if (typeof value === 'object') return '';
+  const offered = getChoices(descriptor).some((c) => Object.is(c.value, value));
+  return offered ? '' : text('propertyGridNotOption');
+}
+
 function getRuleMessage(
   value: unknown,
-  descriptor: WarPropertyDescriptor,
+  descriptor: EffectiveDescriptor,
   text: Translate,
 ): string {
   if (isEmpty(value))
     return descriptor.required ? text('propertyGridRequired') : '';
+  const unknown = getChoiceMessage(value, descriptor, text);
+  if (unknown) return unknown;
   if (typeof value === 'number')
     return getNumberMessage(value, descriptor, text);
   if (typeof value === 'string') {
     if (descriptor.pattern && !isPatternMatch(value, descriptor.pattern))
       return text('propertyGridPattern');
+    const { format } = descriptor;
+    if (format && !FORMATS[format].test(value))
+      return text(format === 'email' ? 'propertyGridEmail' : 'propertyGridUri');
     return getLengthMessage(value, descriptor, text);
   }
   return Array.isArray(value) ? getLengthMessage(value, descriptor, text) : '';
 }
 
+/** The author's own message, with its placeholders filled. */
+function formatMessage(
+  value: unknown,
+  { constraints, min, max }: EffectiveDescriptor,
+  label: string,
+): string | undefined {
+  const values: Record<string, unknown> = {
+    label,
+    min,
+    max,
+    value: formatScalar(value),
+  };
+  return constraints?.message?.replace(
+    /\{(label|min|max|value)\}/g,
+    (_, name: string) => formatScalar(values[name]),
+  );
+}
+
 /** The message for an invalid value, or an empty string. */
 export function getValueMessage(
   value: unknown,
-  descriptor: WarPropertyDescriptor,
+  descriptor: EffectiveDescriptor,
   object: object,
   text: Translate,
+  label = '',
 ): string {
   const broken = getRuleMessage(value, descriptor, text);
-  if (broken || !descriptor.validate) return broken;
+  if (broken) return formatMessage(value, descriptor, label) ?? broken;
+  if (!descriptor.validate) return '';
   try {
     return descriptor.validate(value, object) || '';
   } catch {

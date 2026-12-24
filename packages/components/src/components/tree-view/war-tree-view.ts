@@ -14,8 +14,12 @@ import { WarElement } from '../../base/war-element.js';
 import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
 import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 import type { TreeViewRow } from './tree-view-data.js';
-import type { ChecksFeature, TreeViewHost } from './tree-view-host.js';
-import { TreeViewInteraction } from './tree-view-interaction.js';
+import type {
+  ChecksFeature,
+  MoveFeature,
+  VirtualModule,
+} from './tree-view-host.js';
+import { TreeViewMoves } from './tree-view-moves.js';
 import { getCurrentKey, renderNodeRow } from './tree-view-rows.js';
 import { treeViewStyles } from './tree-view-styles.js';
 
@@ -26,19 +30,10 @@ export type * from './tree-view-types.js';
 /** Rows drawn while the virtual renderer is on its way. */
 const PLAIN_ROWS = 500;
 
-type VirtualModule = {
-  renderRows: (
-    host: TreeViewHost,
-    rows: readonly TreeViewRow[],
-    focused: number,
-    draw: (row: TreeViewRow) => unknown,
-  ) => unknown;
-};
-
 /**
  * A tree of nodes that open and close, following the WAI-ARIA tree pattern,
  * with selection, checkboxes, lazy loading, filtering, virtual rendering and
- * moving nodes. Data is `items` (nested, or flat with `parent-field`) or a
+ * moving nodes, by dragging or by taps (`move-mode`). Data is `items` (nested, or flat with `parent-field`) or a
  * nested list in the light DOM. Slots `icon-{key}` and `label-{key}` replace
  * the icon or the label of one node. Spanish texts:
  * `@warlockcode/warui/locales/es`.
@@ -55,6 +50,9 @@ type VirtualModule = {
  * @csspart error - Load error of a node.
  * @csspart retry - Retry button.
  * @csspart empty - Message of a tree with nothing to show.
+ * @csspart move-bar - The move buttons above the tree (`move-mode`).
+ * @csspart move-action - One of those buttons.
+ * @csspart move-status - What is being moved.
  * @cssprop --war-tree-view-indent - Indentation per level.
  * @cssprop --war-tree-view-row-height - Height of a row.
  * @cssprop --war-tree-view-max-height - Height at which a virtual tree scrolls.
@@ -70,7 +68,7 @@ type VirtualModule = {
  * @fires {CustomEvent<{query: string, matches: number}>} war-filter - The filter was applied.
  * @fires {CustomEvent<WarTreeMove>} war-node-move - Cancelable; a node is about to move.
  */
-export class WarTreeView extends TreeViewInteraction {
+export class WarTreeView extends TreeViewMoves {
   static override styles = [WarElement.styles, treeViewStyles];
   static readonly formAssociated = true;
   static override shadowRootOptions: ShadowRootInit = {
@@ -100,6 +98,10 @@ export class WarTreeView extends TreeViewInteraction {
       load: () => import('./features/reorder.js'),
     },
     markup: { props: {}, load: () => import('./features/markup.js') },
+    move: {
+      props: { moveMode: false },
+      load: () => import('./features/move-mode.js'),
+    },
   });
 
   readonly #internals: ElementInternals | undefined;
@@ -236,8 +238,15 @@ export class WarTreeView extends TreeViewInteraction {
 
   #handleRetry(): void {
     this.hasFeatureFailed = false;
-    for (const name of ['checkboxes', 'filter', 'virtual', 'reorder'] as const)
-      if (this[name === 'reorder' ? 'reorderable' : name])
+    const wanted = {
+      checkboxes: this.checkboxes,
+      filter: this.filter,
+      virtual: this.virtual,
+      reorder: this.reorderable,
+      move: this.moveMode,
+    };
+    for (const [name, isWanted] of Object.entries(wanted))
+      if (isWanted)
         void loadFeature(this, name).then((module) => {
           if (!module) this.hasFeatureFailed = true;
           this.requestUpdate();
@@ -258,6 +267,7 @@ export class WarTreeView extends TreeViewInteraction {
             </div>`
           : nothing
       }
+      ${getFeatureController<MoveFeature>(this, 'move')?.renderBar() ?? nothing}
       <div
         part="tree"
         role=${rows.length ? 'tree' : nothing}
