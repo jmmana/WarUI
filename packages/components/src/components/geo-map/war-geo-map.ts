@@ -163,7 +163,12 @@ export class WarGeoMap extends GeoMapProps {
         this.requestUpdate();
       }),
     );
-    this.disposables.add(watchWidth(this, (width) => this.handleResize(width)));
+    // Drawn in the next frame: WebKit reports a resize made inside the observer.
+    this.disposables.add(
+      watchWidth(this, (width) =>
+        requestAnimationFrame(() => this.handleResize(width)),
+      ),
+    );
     this.disposables.add(() => getGeoMapHost(this).abort?.abort());
   }
 
