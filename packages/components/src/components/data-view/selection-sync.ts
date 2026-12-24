@@ -1,4 +1,5 @@
 import { type TemplateResult, nothing, html } from 'lit';
+import { guard } from 'lit/directives/guard.js';
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import { type SelectionHost, normalizeMode, commitSelection, initialised, lastIndex, type Key, anchors, applySelection, isSelectable, exclusives, anchorKeyOf, batchSelection, type WarDataViewCheckboxContext } from './selection-apply.js';
 
@@ -101,7 +102,8 @@ export function renderSelectionCheckbox(
   const end = host.selectionOptions?.checkboxPosition === 'end';
   return html`<span role="gridcell" style=${end ? 'order:1;margin-inline-start:auto' : nothing}
     >${custom
-      ? custom(context)
+      ? // Kept while what it shows stays: a new node would swallow the click that focused it.
+        guard([custom, label, context.checked, context.disabled, context.reason], () => custom(context))
       : html`<input
           type="checkbox"
           ?disabled=${context.disabled}

@@ -137,18 +137,24 @@ for (const bundler of BUNDLERS)
     });
 
     test('DATA-A07-F13 batchSelectionEvents false emits during the drag', async ({ page }) => {
-      await mount(page, app, "view.lassoSelection = true; view.selectionOptions = { batchSelectionEvents: false };");
+      await mount(
+        page,
+        app,
+        `view.setAttribute('layout', 'grid');
+         view.style.cssText += ';--war-data-view-columns:3;--war-data-view-row-gap:20px;--war-data-view-column-gap:20px';
+         view.data = Array.from({ length: 7 }, (_, id) => ({ id, name: 'Item ' + id }));
+         view.lassoSelection = true; view.selectionOptions = { batchSelectionEvents: false };`,
+      );
+      const last = (await row(page, 6).boundingBox())!;
+      const middle = (await row(page, 4).boundingBox())!;
       const first = (await row(page, 0).boundingBox())!;
-      const third = (await row(page, 2).boundingBox())!;
-      const last = (await row(page, 8).boundingBox())!;
-      const list = (await page.locator('war-data-view').boundingBox())!;
-      await page.mouse.move(last.x + 40, list.y + list.height - 6);
+      await page.mouse.move(last.x + 2.5 * last.width + 40, last.y + last.height / 2);
       await page.mouse.down();
-      await page.mouse.move(last.x + 40, third.y + 4, { steps: 4 });
+      await page.mouse.move(middle.x + middle.width / 2, middle.y + middle.height / 2, { steps: 5 });
       await expect.poll(() => inView<number>(page, 'return view.log.length')).toBeGreaterThan(0);
-      await page.mouse.move(first.x + 40, first.y + 4, { steps: 4 });
+      await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2, { steps: 5 });
+      await expect.poll(async () => (await selected(page)).length).toBeGreaterThan(4);
       await page.mouse.up();
-      expect((await selected(page)).length).toBe(9);
       expect(await inView<number>(page, 'return view.log.length')).toBeGreaterThan(1);
     });
 

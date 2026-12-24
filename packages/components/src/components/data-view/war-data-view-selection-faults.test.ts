@@ -107,6 +107,8 @@ describe('DATA-A07 selection work after each render', () => {
     const element = await list({ controlled: true, isItemSelectable: seen });
     element.filter = (item) => (item as { id: number }).id !== 2;
     await element.updateComplete;
+    await vi.waitFor(() => expect(rows(element)).toHaveLength(5));
+    seen.mockClear(); // drawn rows ask too; row 2 is no longer drawn
     element.selectedKeys = [2];
     await element.updateComplete;
     await element.updateComplete;
