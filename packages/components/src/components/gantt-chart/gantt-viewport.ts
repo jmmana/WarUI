@@ -93,13 +93,23 @@ export function computeScrollKey(host: WarGanttChart): string {
 }
 
 /** Scrolls the timeline so that `day` sits a third of the way in. */
-export function applyScrollDay(host: WarGanttChart, day: number): void {
+export function applyScrollDay(
+  host: WarGanttChart,
+  day: number,
+  isAsked?: 'auto' | 'smooth',
+): void {
   const scroller = getTimeline(host);
   if (!scroller) return;
   const space = measureLane(host);
   const { range, dayWidth } = computeLayout(host, space);
   const x = Math.max(0, (day - range.start) * dayWidth - space / 3);
-  scroller.scrollLeft = host.viewport.isRtl ? -x : x;
+  const left = host.viewport.isRtl ? -x : x;
+  if (isAsked)
+    scroller.scrollTo({
+      left,
+      behavior: isAsked === 'smooth' ? 'smooth' : 'auto',
+    });
+  else scroller.scrollLeft = left;
   if (measureViewport(host)) host.requestUpdate();
 }
 
@@ -114,9 +124,10 @@ export function computeMiddleDay(host: WarGanttChart): number {
 export function applyScrollDate(
   host: WarGanttChart,
   date?: string | Date,
+  isAsked?: 'auto' | 'smooth',
 ): void {
   const day = date === undefined ? getToday(host) : parseDay(date);
-  if (day !== undefined) applyScrollDay(host, day);
+  if (day !== undefined) applyScrollDay(host, day, isAsked);
 }
 
 /** Scrolls a row into view, and with `lane` its bar too. */

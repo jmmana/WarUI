@@ -242,4 +242,16 @@ export const ganttStyles = css`
     clip-path: inset(50%);
     white-space: nowrap;
   }
+  @media (forced-colors: active) {
+    .today {
+      border-color: Highlight;
+    }
+    .row[aria-selected='true'] .cell {
+      border-block: 2px solid Highlight;
+    }
+    .cell:focus-visible,
+    .lane:focus-visible {
+      outline-color: Highlight;
+    }
+  }
 `;

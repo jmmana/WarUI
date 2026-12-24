@@ -47,6 +47,10 @@ const LOADERS = [
   'showBaseline',
   'view',
   'hideToolbar',
+  'a11y',
+  'theme',
+  'animation',
+  'onMotionPreferenceChange',
 ];
 
 /**
@@ -98,6 +102,7 @@ const LOADERS = [
  * @fires {CustomEvent<WarGanttDragDetail>} war-task-drag-end - The drag ended or was given up.
  * @fires {CustomEvent<WarGanttCriticalDetail>} war-critical-path-change - The analysis was switched, or its result changed.
  * @fires {CustomEvent<{direction: 'ltr' | 'rtl'}>} war-direction-change - The writing direction changed.
+ * @fires {CustomEvent<WarGanttMotionDetail>} war-motion-preference-change - The system's motion setting changed.
  * @fires {CustomEvent<{scale: string, zoom: number}>} war-scale-change - The user changed the scale or the zoom.
  */
 export class WarGanttChart extends GanttMethods {
@@ -119,6 +124,15 @@ export class WarGanttChart extends GanttMethods {
     baseline: {
       props: { showBaseline: false },
       load: () => import('./features/baseline.js'),
+    },
+    a11y: {
+      props: {
+        a11y: undefined,
+        theme: undefined,
+        animation: undefined,
+        onMotionPreferenceChange: undefined,
+      },
+      load: () => import('./features/a11y.js'),
     },
     edit: { props: {}, load: () => import('./features/edit.js') },
     keyboard: { props: {}, load: () => import('./features/keyboard.js') },

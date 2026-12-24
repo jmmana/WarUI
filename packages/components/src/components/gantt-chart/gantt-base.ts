@@ -29,6 +29,8 @@ export class GanttBase extends GanttOptionProperties {
   /** @internal A zoom level asked for during a drag. */
   pendingLevel: WarGanttZoomLevel | undefined;
   /** @internal */ viewport = createViewport();
+  /** @internal How the dates travel to a date asked for. */
+  scrollBehaviour: 'auto' | 'smooth' = 'auto';
   readonly #live = new LiveRegionController(this);
 
   get #self(): WarGanttChart {

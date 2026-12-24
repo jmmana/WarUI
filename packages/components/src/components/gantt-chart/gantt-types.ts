@@ -10,6 +10,7 @@ export type {
 } from '@warlockcode/warui-core/gantt/types';
 export type { GanttScale as WarGanttScale } from '@warlockcode/warui-core/gantt/scale';
 export type * from './gantt-option-types.js';
+export type * from './gantt-a11y-types.js';
 
 /** `split` shows the table and the timeline; `text` is a plain table of every task. */
 export type WarGanttView = 'split' | 'table' | 'timeline' | 'text';
