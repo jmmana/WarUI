@@ -475,7 +475,7 @@ public partial class WarMonthYearPicker : IAsyncDisposable
                 ["war-transition-end"] = nameof(ReceiveOnTransitionEnd),
                 ["war-transition-cancel"] = nameof(ReceiveOnTransitionCancel),
                 ["war-view-navigate"] = nameof(ReceiveOnViewNavigate),
-            });
+            }, new Dictionary<string, string> { ["war-value-change"] = nameof(ReceiveValue1) });
         }
 
         if (module is null) return;
@@ -972,6 +972,15 @@ public partial class WarMonthYearPicker : IAsyncDisposable
         await OnViewNavigate.InvokeAsync(detail);
     }
 
+    [JSInvokable]
+    public async Task ReceiveValue1(JsonElement detail)
+    {
+        if (detail.ValueKind != JsonValueKind.Object || !detail.TryGetProperty("value", out var next)) return;
+        Value = next.Clone();
+        await ValueChanged.InvokeAsync(Value);
+        if (EditContext is not null && ValueExpression is not null)
+            EditContext.NotifyFieldChanged(FieldIdentifier.Create(ValueExpression));
+    }
     public async ValueTask DisposeAsync()
     {
         try

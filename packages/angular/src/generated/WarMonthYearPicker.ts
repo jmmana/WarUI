@@ -107,7 +107,10 @@ import {
   NG_VALUE_ACCESSOR,
   type ControlValueAccessor,
 } from '@angular/forms';
-import { createWarFormValidity } from '../war-form-validators.js';
+import {
+  createWarFormValidity,
+  isSameFormValue,
+} from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   viewYear?: number;
@@ -1036,20 +1039,25 @@ export class WarMonthYearPicker implements ControlValueAccessor {
     });
   }
 
-  private readonly formValue = signal<string | undefined>(undefined);
+  private readonly formValue = signal<WarMonthYearPickerValueInput | undefined>(
+    undefined,
+  );
   private readonly formDisabled = signal(false);
-  private onChange: (value: string) => void = () => undefined;
+  private onChange: (value: WarMonthYearPickerValueInput) => void = () =>
+    undefined;
   protected onTouched: () => void = () => undefined;
   readonly formValidity = createWarFormValidity(
     () => this.control()?.nativeElement,
   );
 
-  writeValue(value: string | null): void {
-    this.formValue.set(value ?? '');
+  writeValue(value: WarMonthYearPickerValueInput): void {
+    this.formValue.set(value ?? null);
     this.formValidity.refresh();
   }
 
-  registerOnChange(callback: (value: string) => void): void {
+  registerOnChange(
+    callback: (value: WarMonthYearPickerValueInput) => void,
+  ): void {
     this.onChange = callback;
   }
 
@@ -1063,6 +1071,19 @@ export class WarMonthYearPicker implements ControlValueAccessor {
   protected handleonValueChange(event: Event): void {
     const customEvent = event as CustomEvent<unknown>;
 
+    if (event.target === event.currentTarget && !event.defaultPrevented) {
+      const next = (
+        event as CustomEvent<{ value: WarMonthYearPickerValueInput }>
+      ).detail.value;
+      if (
+        this.formValue() !== undefined &&
+        !isSameFormValue(next, this.formValue())
+      ) {
+        this.formValue.set(next);
+        this.onChange(next);
+      }
+      this.formValidity.refresh();
+    }
     this.valueChange.emit(customEvent);
   }
 

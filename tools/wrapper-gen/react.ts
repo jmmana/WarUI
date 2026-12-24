@@ -5,7 +5,7 @@ import {
 } from './model.ts';
 import { isOwnStateEvent, SYNC_PROP_IMPORT } from './own-state.ts';
 import {
-  keystrokeChangeTags, formatMappedValue, formatWrapperDefault, isMappedValue, listOwnValueSources } from './value-bindings.ts';
+  addedBindingTags, keystrokeChangeTags, formatMappedValue, formatWrapperDefault, isMappedValue, listOwnValueSources } from './value-bindings.ts';
 
 /** Elements whose React wrapper reports the text through onValueChange. */
 const VALUE_CHANGE_EVENTS: Readonly<Record<string, string>> = {
@@ -23,6 +23,7 @@ function controlledSync({ tag }: ElementModel): string {
 
 /** Restores the controlled value after an event other than `war-change`. */
 function renderSourceSync(tag: string, event: string): string {
+  if (addedBindingTags.has(tag)) return '';
   return listOwnValueSources(tag)
     .filter((entry) => entry.event === event)
     .map(({ property, flag }) => {
