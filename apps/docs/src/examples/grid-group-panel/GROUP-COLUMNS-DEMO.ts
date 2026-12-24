@@ -7,9 +7,27 @@ const rows = [
   { id: '2', priority: 'Low', assignee: 'Lee', status: 'Closed' },
   { id: '3', priority: 'High', assignee: 'Sam', status: 'Open' },
 ];
-const source = `const grid = createGrid({ rows, columns, grouping: { groupBy: [], panel: { visible: true } } });
+// The code shown to the reader is complete: each framework gets the same grid.
+const setup = `const grid = createGrid({
+  rows: [
+    { id: '1', priority: 'High', status: 'Open' },
+    { id: '2', priority: 'Low', status: 'Closed' },
+  ],
+  columns: [
+    { id: 'priority', field: 'priority' },
+    { id: 'status', field: 'status', groupable: false },
+  ],
+  grouping: { groupBy: [], panel: { visible: true } },
+});`;
+const core = "import { createGrid } from '@warlockcode/warui-core';";
+const script = `<script type="module">
+import '@warlockcode/warui';
+${core}
+
+${setup}
 document.querySelector('war-grid-group-panel').grid = grid;
-grid.on('groupingChanged', ({ groupBy }) => console.log(groupBy));`;
+grid.on('groupingChanged', ({ groupBy }) => console.log(groupBy));
+</script>`;
 
 const example: Example = {
   featureId: 'GRID-GROUP-PANEL-COLUMNS-DEMO',
@@ -36,18 +54,42 @@ const example: Example = {
   ],
   sources: {
     html: `<war-grid-group-panel></war-grid-group-panel>
-<script type="module">
-import '@warlockcode/warui';
-${source}
-</script>`,
-    react: `import { WarGridGroupPanel } from '@warlockcode/warui-react';
-<WarGridGroupPanel grid={grid} />`,
-    angular: `import { WarGridGroupPanel } from '@warlockcode/warui-angular';
-<war-grid-group-panel-angular [grid]="grid" />`,
-    vue: `import { WarGridGroupPanel } from '@warlockcode/warui-vue';
-<WarGridGroupPanel :grid="grid" />`,
+${script}`,
+    react: `${core}
+import { WarGridGroupPanel } from '@warlockcode/warui-react';
+
+${setup}
+
+export function Grouping() {
+  return <WarGridGroupPanel grid={grid} />;
+}`,
+    angular: `import { Component } from '@angular/core';
+${core}
+import { WarGridGroupPanel } from '@warlockcode/warui-angular';
+
+${setup}
+
+@Component({
+  selector: 'app-grouping',
+  imports: [WarGridGroupPanel],
+  template: '<war-grid-group-panel-angular [grid]="grid" />',
+})
+export class Grouping {
+  readonly grid = grid;
+}`,
+    vue: `<script setup>
+${core}
+import { WarGridGroupPanel } from '@warlockcode/warui-vue';
+
+${setup}
+</script>
+
+<template>
+  <WarGridGroupPanel :grid="grid" />
+</template>`,
     // The grid engine lives in the browser, so Blazor assigns it from JavaScript.
-    blazor: source,
+    blazor: `<war-grid-group-panel></war-grid-group-panel>
+${script}`,
   },
   render(target, values) {
     const grid = createGrid({
