@@ -20,16 +20,10 @@ test('finds an example from the sidebar search and opens its deep link', async (
 });
 
 // Kept in its own page session: running axe in the same tab right after the sidebar search
-// intermittently crashes Firefox's content process (SIGSEGV, "frame.evaluate: Page crashed").
+// once crashed Firefox's content process (SIGSEGV, "frame.evaluate: Page crashed").
 test.describe('example page', () => {
-  // Firefox on Linux CI intermittently loses its content process ("frame.evaluate: Page crashed") during
-  // this page's axe scan; it does not reproduce locally. Retried in CI only, so a pass on retry is reported
-  // as flaky and stays visible. Root cause: issue #1829.
-  test.describe.configure({ retries: process.env.CI ? 2 : 0 });
-
   test('runs an example with live controls, sources, API and no axe violations', async ({
     page,
-    browserName,
   }) => {
     await page.goto('/components/fixture/fixture-form/');
     await page
@@ -53,9 +47,6 @@ test.describe('example page', () => {
     await expect(
       page.getByRole('table', { name: 'war-fixture manifest' }),
     ).toContainText('war-change');
-    // Axe results do not depend on the engine, and Firefox on Linux crashes in this scan (#1829);
-    // Chromium and WebKit still run it.
-    if (browserName === 'firefox') return;
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   });
 });

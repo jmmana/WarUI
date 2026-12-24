@@ -75,11 +75,7 @@ test('code viewer highlights, numbers lines and copies in the Example tab', asyn
 });
 
 for (const tab of ['Example', 'Demo']) {
-  test(`axe is clean on the ${tab} tab`, async ({ page, browserName }) => {
-    test.skip(
-      browserName === 'firefox',
-      'Firefox crashes in the axe scan (#1829)',
-    );
+  test(`axe is clean on the ${tab} tab`, async ({ page }) => {
     await page.goto(`${url}#${tab.toLowerCase()}`);
     const results = await new AxeBuilder({ page }).setLegacyMode().analyze();
     expect(

@@ -32,8 +32,7 @@ test('custom class rules replace the default style', async ({ page }) => {
   );
 });
 
-test('has no axe violations', async ({ page, browserName }) => {
-  test.skip(browserName === 'firefox', 'axe is covered in other browsers');
+test('has no axe violations', async ({ page }) => {
   await page.goto('/components/grid/GRID-A03-F24/');
   await page.getByRole('button', { name: 'Raise item 1' }).click();
   const results = await new AxeBuilder({ page }).include('#preview').analyze();

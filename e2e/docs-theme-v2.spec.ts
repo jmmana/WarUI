@@ -80,11 +80,7 @@ test('high contrast is a switch in the Display menu', async ({ page }) => {
 });
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`axe is clean in ${scheme}`, async ({ page, browserName }) => {
-    test.skip(
-      browserName === 'firefox',
-      'Firefox crashes in the axe scan (#1829)',
-    );
+  test(`axe is clean in ${scheme}`, async ({ page }) => {
     await page.goto(page1);
     await page
       .getByRole('radio', { name: scheme === 'dark' ? 'Dark' : 'Light' })

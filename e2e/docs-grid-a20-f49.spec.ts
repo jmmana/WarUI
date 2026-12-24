@@ -5,7 +5,6 @@ test.use({ baseURL: 'http://127.0.0.1:4321' });
 
 test('creates a grid from a file, numbers columns and reports failures', async ({
   page,
-  browserName,
 }) => {
   await page.goto('/components/grid/GRID-A20-F49/');
   const result = page.getByRole('status', { name: 'Open result' });
@@ -24,9 +23,10 @@ test('creates a grid from a file, numbers columns and reports failures', async (
   await expect(code).toContainText('"header": "Column 1"');
   await page.getByRole('button', { name: 'Open broken.xlsx' }).click();
   await expect(result).toContainText('Could not open broken.xlsx');
-  if (browserName === 'firefox') return;
   expect(
-    (await new AxeBuilder({ page }).setLegacyMode().analyze()).violations.filter(
+    (
+      await new AxeBuilder({ page }).setLegacyMode().analyze()
+    ).violations.filter(
       (v) => v.impact === 'serious' || v.impact === 'critical',
     ),
   ).toEqual([]);

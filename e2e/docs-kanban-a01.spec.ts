@@ -5,7 +5,6 @@ test.use({ baseURL: 'http://127.0.0.1:4321' });
 
 test('renders grouped cards and supports live structure changes and column focus', async ({
   page,
-  browserName,
 }) => {
   await page.goto('/components/kanban/KANB-A01-F01/');
   const board = page.getByRole('region', { name: 'Kanban board' });
@@ -29,8 +28,6 @@ test('renders grouped cards and supports live structure changes and column focus
   await expect(columns).toHaveCount(3);
   await page.getByRole('button', { name: 'Reset demo data' }).click();
   await expect(columns).toHaveCount(3);
-  // Firefox on Linux crashes in the axe scan (#1829); Chromium and WebKit still run it.
-  if (browserName === 'firefox') return;
   expect(
     (
       await new AxeBuilder({ page })

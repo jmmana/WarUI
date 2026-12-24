@@ -5,7 +5,6 @@ test.use({ baseURL: 'http://127.0.0.1:4321' });
 
 test('saves and loads a view, migrates legacy state and rejects invalid JSON', async ({
   page,
-  browserName,
 }) => {
   await page.goto('/components/grid/GRID-A01-F24/');
   const status = page.getByRole('status', { name: 'State status' });
@@ -26,8 +25,6 @@ test('saves and loads a view, migrates legacy state and rejects invalid JSON', a
   await page.getByRole('button', { name: 'Load invalid JSON' }).click();
   await expect(status).toContainText('Invalid JSON');
   await expect(view).toContainText('"columnId": "age"');
-  // Firefox on Linux crashes in the axe scan (#1829); Chromium and WebKit still run it.
-  if (browserName === 'firefox') return;
   expect(
     (
       await new AxeBuilder({ page }).setLegacyMode().analyze()

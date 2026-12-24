@@ -5,7 +5,6 @@ test.use({ baseURL: 'http://127.0.0.1:4321' });
 
 test('dev mode shows timings, flags a mutating getter and makes no network requests', async ({
   page,
-  browserName,
 }) => {
   const requests: string[] = [];
   await page.goto('/components/grid/GRID-A01-F26/');
@@ -25,8 +24,6 @@ test('dev mode shows timings, flags a mutating getter and makes no network reque
     page.locator('pre[aria-label="Exported diagnostics"]'),
   ).toContainText('"stageTimings"');
   expect(requests).toEqual([]);
-  // Firefox on Linux crashes in the axe scan (#1829); Chromium and WebKit still run it.
-  if (browserName === 'firefox') return;
   expect(
     (
       await new AxeBuilder({ page }).setLegacyMode().analyze()

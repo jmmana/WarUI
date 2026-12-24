@@ -5,7 +5,6 @@ test.use({ baseURL: 'http://127.0.0.1:4321' });
 
 test('refreshCells repaints mutated cells and redrawRows keeps focus', async ({
   page,
-  browserName,
 }) => {
   await page.goto('/components/grid/GRID-A03-F10/');
   const table = page.getByRole('grid', { name: 'Items' });
@@ -24,10 +23,6 @@ test('refreshCells repaints mutated cells and redrawRows keeps focus', async ({
   await price.focus();
   await page.keyboard.press('r');
   await expect(table.locator(priceCell)).toBeFocused();
-  if (browserName !== 'firefox') {
-    const results = await new AxeBuilder({ page })
-      .include('#preview')
-      .analyze();
-    expect(results.violations).toEqual([]);
-  }
+  const results = await new AxeBuilder({ page }).include('#preview').analyze();
+  expect(results.violations).toEqual([]);
 });

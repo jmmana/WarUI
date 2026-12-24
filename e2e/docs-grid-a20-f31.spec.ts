@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 
 test.use({ baseURL: 'http://127.0.0.1:4321' });
 
-test('multi-sheet workbook and multi-grid export', async ({ page, browserName }) => {
+test('multi-sheet workbook and multi-grid export', async ({ page }) => {
   await page.goto('/components/grid/GRID-A20-F31/');
   const result = page.getByRole('status', { name: 'Workbook result' });
   await page.getByRole('button', { name: 'Export workbook' }).click();
@@ -14,9 +14,10 @@ test('multi-sheet workbook and multi-grid export', async ({ page, browserName })
   await page.getByLabel('Include Stock').uncheck();
   await page.getByRole('button', { name: 'Export workbook' }).click();
   await expect(result).toContainText('2 sheets');
-  if (browserName === 'firefox') return;
   expect(
-    (await new AxeBuilder({ page }).setLegacyMode().analyze()).violations.filter(
+    (
+      await new AxeBuilder({ page }).setLegacyMode().analyze()
+    ).violations.filter(
       (v) => v.impact === 'serious' || v.impact === 'critical',
     ),
   ).toEqual([]);

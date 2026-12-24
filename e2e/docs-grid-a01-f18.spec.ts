@@ -5,7 +5,6 @@ test.use({ baseURL: 'http://127.0.0.1:4321' });
 
 test('one batch is one undo step and shortcuts work outside editors', async ({
   page,
-  browserName,
 }) => {
   await page.goto('/components/grid/GRID-A01-F18/');
   const stack = page.getByRole('list', { name: 'History stack' });
@@ -33,8 +32,6 @@ test('one batch is one undo step and shortcuts work outside editors', async ({
   await expect(stack.getByRole('listitem')).toHaveCount(2);
   await page.getByRole('button', { name: 'Toggle sort' }).click();
   await expect(ages).toContainText('sort: asc');
-  // Firefox on Linux crashes in the axe scan (#1829); Chromium and WebKit still run it.
-  if (browserName === 'firefox') return;
   expect(
     (
       await new AxeBuilder({ page }).setLegacyMode().analyze()

@@ -28,8 +28,7 @@ test('an active edit is flagged, not overwritten, and announced', async ({
   ).toHaveText('Row r4 was updated while you were editing v');
 });
 
-test('has no axe violations', async ({ page, browserName }) => {
-  test.skip(browserName === 'firefox', 'axe is covered in other browsers');
+test('has no axe violations', async ({ page }) => {
   await page.goto('/components/grid/GRID-A03-F25/');
   const results = await new AxeBuilder({ page }).include('#preview').analyze();
   expect(results.violations).toEqual([]);

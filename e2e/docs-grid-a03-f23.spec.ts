@@ -34,8 +34,7 @@ test('reduced motion shows a static marker', async ({ page }) => {
   await expect(valueCell(page, 0)).toHaveAttribute('data-war-flash-static', '');
 });
 
-test('has no axe violations', async ({ page, browserName }) => {
-  test.skip(browserName === 'firefox', 'axe is covered in other browsers');
+test('has no axe violations', async ({ page }) => {
   await page.goto('/components/grid/GRID-A03-F23/');
   const results = await new AxeBuilder({ page }).include('#preview').analyze();
   expect(results.violations).toEqual([]);

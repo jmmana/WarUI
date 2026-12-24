@@ -17,22 +17,28 @@ test('streams a server export in chunks with an accessible progress bar', async 
   });
   await expect(status).toContainText('in this thread');
   const bar = page.getByRole('progressbar', { name: 'Export progress' });
-  await expect(bar).toHaveAttribute('aria-valuetext', /100%: 20,000 of 20,000 rows/u);
+  await expect(bar).toHaveAttribute(
+    'aria-valuetext',
+    /100%: 20,000 of 20,000 rows/u,
+  );
   await expect(page.getByRole('status', { name: 'Memory' })).toContainText(
     /Peak buffered rows: (1,000|2,000) \(chunk size 1,000\)/u,
   );
-  await expect(page.getByRole('button', { name: 'Save last export' })).toBeEnabled();
+  await expect(
+    page.getByRole('button', { name: 'Save last export' }),
+  ).toBeEnabled();
   // The grid stays a real, windowed grid.
   await expect(page.getByRole('grid', { name: 'People' })).toHaveAttribute(
     'aria-rowcount',
     '501',
   );
-  if (browserName !== 'firefox')
-    expect(
-      (await new AxeBuilder({ page }).setLegacyMode().analyze()).violations.filter(
-        (v) => v.impact === 'critical' || v.impact === 'serious',
-      ),
-    ).toEqual([]);
+  expect(
+    (
+      await new AxeBuilder({ page }).setLegacyMode().analyze()
+    ).violations.filter(
+      (v) => v.impact === 'critical' || v.impact === 'serious',
+    ),
+  ).toEqual([]);
 });
 
 test('encodes JSON Lines in the worker', async ({ page }) => {
@@ -41,13 +47,12 @@ test('encodes JSON Lines in the worker', async ({ page }) => {
   await page.getByLabel('Server rows').selectOption('20000');
   await page.getByLabel('Use worker').check();
   await page.getByRole('button', { name: 'Export from server' }).click();
-  await expect(page.getByRole('status', { name: 'Export status' })).toContainText(
-    'Exported 20,000 rows as JSONL',
-    { timeout: 30_000 },
-  );
-  await expect(page.getByRole('status', { name: 'Export status' })).toContainText(
-    'in a worker',
-  );
+  await expect(
+    page.getByRole('status', { name: 'Export status' }),
+  ).toContainText('Exported 20,000 rows as JSONL', { timeout: 30_000 });
+  await expect(
+    page.getByRole('status', { name: 'Export status' }),
+  ).toContainText('in a worker');
 });
 
 test('cancel stops server requests within one chunk', async ({ page }) => {
@@ -86,7 +91,9 @@ test('streams a synthetic CSV import in batches and reports invalid rows', async
   });
   await expect(status).toContainText('invalid rows skipped (Expected number.');
   const kept = Number(
-    /([\d,]+) rows kept/u.exec((await status.textContent()) ?? '')?.[1]?.replaceAll(',', ''),
+    /([\d,]+) rows kept/u
+      .exec((await status.textContent()) ?? '')?.[1]
+      ?.replaceAll(',', ''),
   );
   expect(kept).toBeGreaterThan(20_000);
   await expect(page.getByRole('grid', { name: 'People' })).toHaveAttribute(
@@ -111,14 +118,14 @@ test('a worker export leaves no long main-thread task (Chromium Long Tasks API)'
     const store = globalThis as unknown as { longTasks: number[] };
     store.longTasks = [];
     new PerformanceObserver((list) => {
-      for (const entry of list.getEntries()) store.longTasks.push(entry.duration);
+      for (const entry of list.getEntries())
+        store.longTasks.push(entry.duration);
     }).observe({ type: 'longtask' });
   });
   await page.getByRole('button', { name: 'Export from server' }).click();
-  await expect(page.getByRole('status', { name: 'Export status' })).toContainText(
-    'Exported 200,000 rows',
-    { timeout: 60_000 },
-  );
+  await expect(
+    page.getByRole('status', { name: 'Export status' }),
+  ).toContainText('Exported 200,000 rows', { timeout: 60_000 });
   const longTasks = await page.evaluate(
     () => (globalThis as unknown as { longTasks: number[] }).longTasks,
   );

@@ -5,7 +5,6 @@ test.use({ baseURL: 'http://127.0.0.1:4321' });
 
 test('the columnar engine sums identically across builds, shows the Memory64 fallback and drops cancelled results', async ({
   page,
-  browserName,
 }) => {
   await page.goto('/components/grid/GRID-A01-F30/');
   const status = page.getByRole('status', { name: 'Engine status' });
@@ -47,8 +46,6 @@ test('the columnar engine sums identically across builds, shows the Memory64 fal
     'Run slow query, then cancel it',
   );
 
-  // Firefox on Linux crashes in the axe scan (#1829); Chromium and WebKit still run it.
-  if (browserName === 'firefox') return;
   expect(
     (
       await new AxeBuilder({ page }).setLegacyMode().analyze()

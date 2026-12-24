@@ -5,7 +5,6 @@ test.use({ baseURL: 'http://127.0.0.1:4321' });
 
 test('select-all stores an exclusion list and a filter ends it', async ({
   page,
-  browserName,
 }) => {
   await page.goto('/components/grid/GRID-A01-F16/');
   const state = page.getByRole('status', { name: 'Selection state' });
@@ -24,8 +23,6 @@ test('select-all stores an exclusion list and a filter ends it', async ({
     'aria-multiselectable',
     'true',
   );
-  // Firefox on Linux crashes in the axe scan (#1829); Chromium and WebKit still run it.
-  if (browserName === 'firefox') return;
   expect(
     (
       await new AxeBuilder({ page }).setLegacyMode().analyze()

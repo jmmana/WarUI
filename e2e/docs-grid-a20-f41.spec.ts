@@ -5,7 +5,6 @@ test.use({ baseURL: 'http://127.0.0.1:4321' });
 
 test('proposes types, accepts an override and loads the rows', async ({
   page,
-  browserName,
 }) => {
   await page.goto('/components/grid/GRID-A20-F41/');
   const review = page.getByRole('grid', { name: 'Proposed types' });
@@ -36,9 +35,10 @@ test('proposes types, accepts an override and loads the rows', async ({
   await expect(
     page.getByRole('grid', { name: 'Imported rows' }),
   ).toHaveAttribute('aria-rowcount', '13');
-  if (browserName === 'firefox') return;
   expect(
-    (await new AxeBuilder({ page }).setLegacyMode().analyze()).violations.filter(
+    (
+      await new AxeBuilder({ page }).setLegacyMode().analyze()
+    ).violations.filter(
       (v) => v.impact === 'serious' || v.impact === 'critical',
     ),
   ).toEqual([]);

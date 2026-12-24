@@ -39,10 +39,7 @@ test.describe('WarGrid example surface', () => {
     );
   });
 
-  test('follows the dark theme and keeps axe clean', async ({
-    page,
-    browserName,
-  }) => {
+  test('follows the dark theme and keeps axe clean', async ({ page }) => {
     await page.goto('/components/grid/GRID-A01-F03/');
     // Layout v2: the theme is a Light/Dark/System radio group in the header.
     await page.getByRole('radio', { name: 'Dark' }).click();
@@ -57,8 +54,6 @@ test.describe('WarGrid example surface', () => {
       (element) => getComputedStyle(element).color,
     );
     expect(color).not.toBe('rgb(0, 0, 0)');
-    // Firefox on Linux crashes in the axe scan (#1829); Chromium and WebKit still run it.
-    if (browserName === 'firefox') return;
     const results = await new AxeBuilder({ page }).include('.stage').analyze();
     expect(results.violations).toEqual([]);
   });

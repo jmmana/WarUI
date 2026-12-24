@@ -5,7 +5,6 @@ test.use({ baseURL: 'http://127.0.0.1:4321' });
 
 test('lists dropped features and fail-on-drop keeps the data', async ({
   page,
-  browserName,
 }) => {
   await page.goto('/components/grid/GRID-A20-F42/');
   const result = page.getByRole('status', { name: 'Import result' });
@@ -21,9 +20,10 @@ test('lists dropped features and fail-on-drop keeps the data', async ({
   await expect(result).toContainText('Rows unchanged (500)');
   await page.getByRole('button', { name: 'Import clean workbook' }).click();
   await expect(result).toContainText('Nothing was dropped.');
-  if (browserName === 'firefox') return;
   expect(
-    (await new AxeBuilder({ page }).setLegacyMode().analyze()).violations.filter(
+    (
+      await new AxeBuilder({ page }).setLegacyMode().analyze()
+    ).violations.filter(
       (v) => v.impact === 'serious' || v.impact === 'critical',
     ),
   ).toEqual([]);

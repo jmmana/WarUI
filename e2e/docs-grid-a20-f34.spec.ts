@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 
 test.use({ baseURL: 'http://127.0.0.1:4321' });
 
-test('excel sheet protection and locked cells', async ({ page, browserName }) => {
+test('excel sheet protection and locked cells', async ({ page }) => {
   await page.goto('/components/grid/GRID-A20-F34/');
   const result = page.getByRole('status', { name: 'Protection result' });
   await page.getByRole('button', { name: 'Export protected sheet' }).click();
@@ -13,9 +13,10 @@ test('excel sheet protection and locked cells', async ({ page, browserName }) =>
   await page.getByLabel('Protect sheet').uncheck();
   await page.getByRole('button', { name: 'Export protected sheet' }).click();
   await expect(result).toContainText('Not protected');
-  if (browserName === 'firefox') return;
   expect(
-    (await new AxeBuilder({ page }).setLegacyMode().analyze()).violations.filter(
+    (
+      await new AxeBuilder({ page }).setLegacyMode().analyze()
+    ).violations.filter(
       (v) => v.impact === 'serious' || v.impact === 'critical',
     ),
   ).toEqual([]);

@@ -39,11 +39,7 @@ test('purge empties the inspector and announces it', async ({ page }) => {
   );
 });
 
-test('has no axe violations', async ({ page, browserName }) => {
-  test.skip(
-    browserName === 'firefox',
-    'Firefox on Linux crashes in the axe scan; Chromium and WebKit still run it.',
-  );
+test('has no axe violations', async ({ page }) => {
   await page.goto(url);
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);

@@ -5,7 +5,6 @@ test.use({ baseURL: 'http://127.0.0.1:4321' });
 
 test('menu button opens by keyboard, runs an export and disables Selected', async ({
   page,
-  browserName,
 }) => {
   await page.goto('/components/grid/GRID-A20-F26/');
   const button = page.getByRole('button', { name: 'Export', exact: true });
@@ -30,9 +29,10 @@ test('menu button opens by keyboard, runs an export and disables Selected', asyn
   await button.press('Enter');
   await expect(page.getByRole('menuitem', { name: 'Print' })).toHaveCount(0);
   await page.keyboard.press('Escape');
-  if (browserName === 'firefox') return;
   expect(
-    (await new AxeBuilder({ page }).setLegacyMode().analyze()).violations.filter(
+    (
+      await new AxeBuilder({ page }).setLegacyMode().analyze()
+    ).violations.filter(
       (v) => v.impact === 'critical' || v.impact === 'serious',
     ),
   ).toEqual([]);

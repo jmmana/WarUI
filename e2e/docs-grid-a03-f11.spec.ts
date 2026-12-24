@@ -5,7 +5,6 @@ test.use({ baseURL: 'http://127.0.0.1:4321' });
 
 test('extending the range keeps width and sort, and a rename keeps state', async ({
   page,
-  browserName,
 }) => {
   await page.goto('/components/grid/GRID-A03-F11/');
   const table = page.getByRole('grid', { name: 'Monthly report' });
@@ -32,10 +31,6 @@ test('extending the range keeps width and sort, and a rename keeps state', async
   await page.getByRole('button', { name: 'Reset column state' }).click();
   await expect(state).toContainText('jan: width 80');
   await expect(state).not.toContainText('asc');
-  if (browserName !== 'firefox') {
-    const results = await new AxeBuilder({ page })
-      .include('#preview')
-      .analyze();
-    expect(results.violations).toEqual([]);
-  }
+  const results = await new AxeBuilder({ page }).include('#preview').analyze();
+  expect(results.violations).toEqual([]);
 });

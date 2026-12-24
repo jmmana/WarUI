@@ -92,7 +92,6 @@ test.describe('mobile drawer', () => {
   test.use({ viewport: { width: 390, height: 844 } });
   test('opens, traps content as inert, closes on Escape and keeps axe clean', async ({
     page,
-    browserName,
   }) => {
     await page.goto(old);
     const toggle = page.getByRole('button', {
@@ -103,14 +102,12 @@ test.describe('mobile drawer', () => {
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect(page.locator('.sidenav')).toBeVisible();
     await expect(page.locator('main')).toHaveAttribute('inert', '');
-    if (browserName !== 'firefox') {
-      const results = await new AxeBuilder({ page }).setLegacyMode().analyze();
-      expect(
-        results.violations.filter(
-          (v) => v.impact === 'critical' || v.impact === 'serious',
-        ),
-      ).toEqual([]);
-    }
+    const results = await new AxeBuilder({ page }).setLegacyMode().analyze();
+    expect(
+      results.violations.filter(
+        (v) => v.impact === 'critical' || v.impact === 'serious',
+      ),
+    ).toEqual([]);
     await page.keyboard.press('Escape');
     await expect(page.locator('.sidenav')).toBeHidden();
     await expect(toggle).toBeFocused();
