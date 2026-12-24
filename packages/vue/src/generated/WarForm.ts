@@ -11,6 +11,7 @@ import type {
   WarFormErrorFocus,
   WarFormErrorPlacement,
   WarFormErrorSummaryOptions,
+  WarFormErrorTemplate,
   WarFormErrors,
   WarFormExternalClearOn,
   WarFormFieldMode,
@@ -33,6 +34,7 @@ import type {
   WarFormState,
   WarFormSubmitDetail,
   WarFormSubmitHandler,
+  WarFormSummaryContext,
   WarFormTitleOptions,
   WarFormTouchOn,
   WarFormUnmountPolicy,
@@ -148,6 +150,9 @@ type NativeElement = HTMLElement & {
   sectionErrorBadges?: boolean | undefined;
   revealOnFocus?: boolean | undefined;
   revealSection?: WarFormRevealSection | undefined;
+  fieldErrorTemplate?: WarFormErrorTemplate | undefined;
+  summaryItemTemplate?: WarFormErrorTemplate | undefined;
+  summaryTemplate?: WarFormErrorTemplate<WarFormSummaryContext> | undefined;
   scrollOffset?: number | undefined;
 };
 
@@ -410,6 +415,17 @@ export const WarForm = defineComponent({
     revealSection: {
       type: null as unknown as PropType<WarFormRevealSection | undefined>,
     },
+    fieldErrorTemplate: {
+      type: null as unknown as PropType<WarFormErrorTemplate | undefined>,
+    },
+    summaryItemTemplate: {
+      type: null as unknown as PropType<WarFormErrorTemplate | undefined>,
+    },
+    summaryTemplate: {
+      type: null as unknown as PropType<
+        WarFormErrorTemplate<WarFormSummaryContext> | undefined
+      >,
+    },
     scrollOffset: { type: null as unknown as PropType<number | undefined> },
   },
   emits: {
@@ -546,6 +562,9 @@ export const WarForm = defineComponent({
         syncProp(node, 'sectionErrorBadges', props.sectionErrorBadges);
         syncProp(node, 'revealOnFocus', props.revealOnFocus);
         syncProp(node, 'revealSection', props.revealSection);
+        syncProp(node, 'fieldErrorTemplate', props.fieldErrorTemplate);
+        syncProp(node, 'summaryItemTemplate', props.summaryItemTemplate);
+        syncProp(node, 'summaryTemplate', props.summaryTemplate);
         syncProp(node, 'scrollOffset', props.scrollOffset);
       },
       { flush: 'post' },

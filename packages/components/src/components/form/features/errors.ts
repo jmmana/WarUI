@@ -25,6 +25,7 @@ import {
   type SummaryEntry,
 } from '../form-summary.js';
 import { getEntries, getListed } from '../form-summary-entries.js';
+import { getRenderers } from '../form-renderers.js';
 import {
   SUMMARY_CHANGE,
   WarFormErrorSummary,
@@ -266,6 +267,7 @@ WarFormErrorSummary.draw = (host, hasWarnings) => {
         includeWarnings: hasWarnings,
       },
       state.form.text,
+      getRenderers(state.form),
     )
   );
 };

@@ -21,6 +21,7 @@ import type {
   WarFormErrorFocus,
   WarFormErrorPlacement,
   WarFormErrorSummaryOptions,
+  WarFormErrorTemplate,
   WarFormErrors,
   WarFormExternalClearOn,
   WarFormFieldMode,
@@ -43,6 +44,7 @@ import type {
   WarFormState,
   WarFormSubmitDetail,
   WarFormSubmitHandler,
+  WarFormSummaryContext,
   WarFormTitleOptions,
   WarFormTouchOn,
   WarFormUnmountPolicy,
@@ -150,6 +152,9 @@ type NativeElement = HTMLElement & {
   sectionErrorBadges?: boolean | undefined;
   revealOnFocus?: boolean | undefined;
   revealSection?: WarFormRevealSection | undefined;
+  fieldErrorTemplate?: WarFormErrorTemplate | undefined;
+  summaryItemTemplate?: WarFormErrorTemplate | undefined;
+  summaryTemplate?: WarFormErrorTemplate<WarFormSummaryContext> | undefined;
   scrollOffset?: number | undefined;
 };
 
@@ -298,6 +303,11 @@ export class WarForm {
   readonly sectionErrorBadges = input<boolean | undefined>();
   readonly revealOnFocus = input<boolean | undefined>();
   readonly revealSection = input<WarFormRevealSection | undefined>();
+  readonly fieldErrorTemplate = input<WarFormErrorTemplate | undefined>();
+  readonly summaryItemTemplate = input<WarFormErrorTemplate | undefined>();
+  readonly summaryTemplate = input<
+    WarFormErrorTemplate<WarFormSummaryContext> | undefined
+  >();
   readonly scrollOffset = input<number | undefined>();
   readonly formChange = output<CustomEvent<WarFormChangeDetail>>();
   readonly formStateChange = output<CustomEvent<WarFormState>>();
@@ -426,6 +436,9 @@ export class WarForm {
       syncProp(control, 'sectionErrorBadges', this.sectionErrorBadges());
       syncProp(control, 'revealOnFocus', this.revealOnFocus());
       syncProp(control, 'revealSection', this.revealSection());
+      syncProp(control, 'fieldErrorTemplate', this.fieldErrorTemplate());
+      syncProp(control, 'summaryItemTemplate', this.summaryItemTemplate());
+      syncProp(control, 'summaryTemplate', this.summaryTemplate());
       syncProp(control, 'scrollOffset', this.scrollOffset());
     });
   }

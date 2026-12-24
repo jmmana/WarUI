@@ -21,7 +21,9 @@ export function renderLinePlacement(
     return void (isAbove ? set.prepend(line) : set.append(line));
   }
   const label = element.closest('label');
-  const isInside = !!label && group.elements.length === 1;
+  // A template may hold controls: those stay out of labels and hidden lines.
+  const isInside =
+    !!label && group.elements.length === 1 && !host.fieldErrorTemplate;
   // Inside its label the line is no part of the field's name.
   if (isInside) line.setAttribute('aria-hidden', 'true');
   if (isAbove) return void element.before(line);

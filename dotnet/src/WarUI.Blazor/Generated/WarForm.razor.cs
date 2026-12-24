@@ -101,6 +101,9 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public JsonElement? SectionErrorBadges { get; set; }
     [Parameter] public JsonElement? RevealOnFocus { get; set; }
     [Parameter] public JsonElement? RevealSection { get; set; }
+    [Parameter] public JsonElement? FieldErrorTemplate { get; set; }
+    [Parameter] public JsonElement? SummaryItemTemplate { get; set; }
+    [Parameter] public JsonElement? SummaryTemplate { get; set; }
     [Parameter] public JsonElement? ScrollOffset { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormStateChange { get; set; }
@@ -224,6 +227,9 @@ public partial class WarForm : IAsyncDisposable
             ["sectionErrorBadges"] = SectionErrorBadges,
             ["revealOnFocus"] = RevealOnFocus,
             ["revealSection"] = RevealSection,
+            ["fieldErrorTemplate"] = FieldErrorTemplate,
+            ["summaryItemTemplate"] = SummaryItemTemplate,
+            ["summaryTemplate"] = SummaryTemplate,
             ["scrollOffset"] = ScrollOffset,
         });
     }

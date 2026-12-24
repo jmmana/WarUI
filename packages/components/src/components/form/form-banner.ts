@@ -4,6 +4,7 @@ import type { FormController } from './form-controller.js';
 import { renderSummary, type SummaryEntry } from './form-summary.js';
 
 const dismissed = new WeakMap<FormController, string>();
+import { getRenderers } from './form-renderers.js';
 
 /** The banner of `formErrorPlacement`, hidden once its button was used. */
 function renderBanner(
@@ -54,7 +55,13 @@ export function renderMessages(
     place === 'banner' || place === 'both' || (!place && !isListed);
   return html`${hasBanner ? renderBanner(form, own) : nothing}${
     isListed
-      ? renderSummary(listed, warnings, errorSummary, form.text)
+      ? renderSummary(
+          listed,
+          warnings,
+          errorSummary,
+          form.text,
+          getRenderers(form),
+        )
       : nothing
   }`;
 }

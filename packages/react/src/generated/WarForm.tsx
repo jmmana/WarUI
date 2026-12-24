@@ -14,6 +14,7 @@ import type {
   WarFormErrorFocus,
   WarFormErrorPlacement,
   WarFormErrorSummaryOptions,
+  WarFormErrorTemplate,
   WarFormErrors,
   WarFormExternalClearOn,
   WarFormFieldMode,
@@ -36,6 +37,7 @@ import type {
   WarFormState,
   WarFormSubmitDetail,
   WarFormSubmitHandler,
+  WarFormSummaryContext,
   WarFormTitleOptions,
   WarFormTouchOn,
   WarFormUnmountPolicy,
@@ -151,6 +153,9 @@ type NativeElement = HTMLElement & {
   sectionErrorBadges?: boolean | undefined;
   revealOnFocus?: boolean | undefined;
   revealSection?: WarFormRevealSection | undefined;
+  fieldErrorTemplate?: WarFormErrorTemplate | undefined;
+  summaryItemTemplate?: WarFormErrorTemplate | undefined;
+  summaryTemplate?: WarFormErrorTemplate<WarFormSummaryContext> | undefined;
   scrollOffset?: number | undefined;
 };
 
@@ -240,6 +245,9 @@ export interface WarFormProps extends Omit<
   | 'sectionErrorBadges'
   | 'revealOnFocus'
   | 'revealSection'
+  | 'fieldErrorTemplate'
+  | 'summaryItemTemplate'
+  | 'summaryTemplate'
   | 'scrollOffset'
   | 'onFormChange'
   | 'onFormStateChange'
@@ -347,6 +355,9 @@ export interface WarFormProps extends Omit<
   sectionErrorBadges?: boolean | undefined;
   revealOnFocus?: boolean | undefined;
   revealSection?: WarFormRevealSection | undefined;
+  fieldErrorTemplate?: WarFormErrorTemplate | undefined;
+  summaryItemTemplate?: WarFormErrorTemplate | undefined;
+  summaryTemplate?: WarFormErrorTemplate<WarFormSummaryContext> | undefined;
   scrollOffset?: number | undefined;
   onFormChange?: (event: CustomEvent<WarFormChangeDetail>) => void;
   onFormStateChange?: (event: CustomEvent<WarFormState>) => void;
@@ -457,6 +468,9 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     sectionErrorBadges,
     revealOnFocus,
     revealSection,
+    fieldErrorTemplate,
+    summaryItemTemplate,
+    summaryTemplate,
     scrollOffset,
     onFormChange,
     onFormStateChange,
@@ -560,6 +574,9 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     syncProp(node, 'sectionErrorBadges', sectionErrorBadges);
     syncProp(node, 'revealOnFocus', revealOnFocus);
     syncProp(node, 'revealSection', revealSection);
+    syncProp(node, 'fieldErrorTemplate', fieldErrorTemplate);
+    syncProp(node, 'summaryItemTemplate', summaryItemTemplate);
+    syncProp(node, 'summaryTemplate', summaryTemplate);
     syncProp(node, 'scrollOffset', scrollOffset);
     const handleonFormChange = (event: Event) => {
       onFormChange?.(event as CustomEvent<WarFormChangeDetail>);

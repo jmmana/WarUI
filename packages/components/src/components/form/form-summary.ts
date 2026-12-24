@@ -2,6 +2,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import type { FormText } from './form-field-rules.js';
 import type { WarFormErrorSummaryOptions } from './form-display-types.js';
+import type { SummaryRenderers } from './form-renderers.js';
 import { renderTemplate } from './form-template.js';
 
 export interface SummaryEntry {
@@ -31,7 +32,12 @@ export function getSummaryOptions(
   };
 }
 
-function renderEntry(entry: SummaryEntry, text: FormText): TemplateResult {
+function renderEntry(
+  entry: SummaryEntry,
+  text: FormText,
+  own?: Node,
+): TemplateResult {
+  if (own) return html`<li>${own}</li>`;
   if (!entry.focus) {
     const { label, message } = entry;
     return html`<li>
@@ -57,21 +63,34 @@ function renderSection(
   key: 'formSummaryTitle' | 'formWarningsTitle',
   id: string,
   text: FormText,
-  { title, linkItems }: { title?: unknown; linkItems?: boolean } = {},
+  {
+    title,
+    linkItems,
+    custom,
+  }: {
+    title?: unknown;
+    linkItems?: boolean;
+    custom?: SummaryRenderers | undefined;
+  } = {},
 ): unknown {
   if (!entries.length) return nothing;
   const count = entries.length;
-  const own = title && renderTemplate(title, { count }, { path: '' });
+  const own = title
+    ? renderTemplate(title, { count }, { path: '' })
+    : undefined;
+  const severity = key === 'formSummaryTitle' ? 'error' : 'warning';
+  const whole =
+    severity === 'error' &&
+    custom?.getContainer(entries, own || text(key, { count }), id);
+  if (whole) return whole;
   return html`<h2 class="summary-title" part="summary-title" id=${id}>
       ${own || text(key, { count })}
     </h2>
     <ul part="summary-list" aria-labelledby=${id}>
-      ${entries.map((entry) =>
-        renderEntry(
-          linkItems === false ? { ...entry, focus: undefined } : entry,
-          text,
-        ),
-      )}
+      ${entries.map((one) => {
+        const entry = linkItems === false ? { ...one, focus: undefined } : one;
+        return renderEntry(entry, text, custom?.getItem(entry, severity));
+      })}
     </ul>`;
 }
 
@@ -81,6 +100,7 @@ export function renderSummary(
   warnings: readonly SummaryEntry[],
   option: boolean | WarFormErrorSummaryOptions | undefined,
   text: FormText,
+  custom?: SummaryRenderers,
 ): unknown {
   const options = getSummaryOptions(option);
   const { enabled, position, includeWarnings } = options;
@@ -94,9 +114,13 @@ export function renderSummary(
     tabindex="-1"
     aria-labelledby=${entries.length ? 'title' : 'warnings'}
   >
-    ${renderSection(entries, 'formSummaryTitle', 'title', text, options)}
+    ${renderSection(entries, 'formSummaryTitle', 'title', text, {
+      ...options,
+      custom,
+    })}
     ${renderSection(extra, 'formWarningsTitle', 'warnings', text, {
       linkItems: options.linkItems,
+      custom,
     })}
   </div>`;
 }

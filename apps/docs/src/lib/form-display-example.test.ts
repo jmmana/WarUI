@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Example } from './examples.js';
 
 const modules = import.meta.glob<{ default: Example }>(
-  '../examples/form/FORM-A05-F{0[2-9],1[0-35-8],2[01345]}.ts',
+  '../examples/form/FORM-A05-F{0[2-9],1[0-35-8],2[012345]}.ts',
   { eager: true },
 );
 const examples = new Map(
@@ -221,5 +221,16 @@ describe('FORM-A05 display examples', () => {
     links[2]!.click();
     await wait();
     expect(document.activeElement?.getAttribute('name')).toBe('card');
+  });
+
+  it('F22 describes its field with each renderer', async () => {
+    for (const renderer of ['default', 'pill', 'minimal', 'broken']) {
+      const { target, form } = await render('FORM-A05-F22', { renderer });
+      await submit(form);
+      const input = target.querySelector('[name=name]')!;
+      const id = input.getAttribute('aria-describedby')!;
+      expect(document.getElementById(id)!.textContent).toContain('required');
+      target.remove();
+    }
   });
 });
