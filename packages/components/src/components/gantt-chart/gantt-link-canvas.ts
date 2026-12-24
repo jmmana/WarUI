@@ -2,7 +2,7 @@
  * The links painted on one canvas, for plans with thousands of them. The keys
  * and the selection work on the data; the pointer is matched to the lines.
  */
-import { html, nothing } from 'lit';
+import { html, nothing, svg } from 'lit';
 import type { Router } from './gantt-link-avoid.js';
 import { createPalette } from './gantt-link-brush.js';
 import { getHit } from './gantt-link-canvas-hit.js';
@@ -11,7 +11,7 @@ import { handleMetrics } from './gantt-link-metrics.js';
 import { createContext, renderItem, type Drawing } from './gantt-link-paint.js';
 import { getSurface } from './gantt-link-surface.js';
 import { formatLinkText } from './gantt-link-tip.js';
-import { computeShape, type ShownLink } from './gantt-link-view.js';
+import { computeShape, formatList, type ShownLink } from './gantt-link-view.js';
 import type { GanttView } from './gantt-view.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
@@ -48,6 +48,32 @@ function createPainter(
     step(0);
   };
   return paint;
+}
+
+/**
+ * Merged connectors are few and are not selected: an unseen line over each
+ * keeps the list of its links under the pointer, as with SVG.
+ */
+function renderLists(
+  view: GanttView,
+  items: Drawing['items'],
+  box: Drawing['box'],
+) {
+  const merged = items.filter((item) => item.shown.merged);
+  if (!merged.length) return nothing;
+  return html`<svg
+    class="links ${view.rtl ? 'rtl' : ''}"
+    aria-hidden="true"
+    width=${view.layout.width}
+    height=${box.height}
+    viewBox="0 ${box.top} ${view.layout.width} ${box.height}"
+    style="inset-inline-start:0;inset-block-start:${box.top}px"
+  >
+    ${merged.map(
+      (item) =>
+        svg`<path class="hit" d=${item.shape.path}><title>${formatList(view, item.shown.merged!)}</title></path>`,
+    )}
+  </svg>`;
 }
 
 /** One layer for each chart. */
@@ -91,7 +117,7 @@ export function createCanvasLayer(host: WarGanttChart) {
         aria-hidden="true"
         style="inset-inline-start:${box.left}px;inset-block-start:${box.top}px;inline-size:${box.width}px;block-size:${box.height}px"
       ></canvas
-      >${
+      >${renderLists(view, items, box)}${
         chosen
           ? html`<p class="hidden link-focus">
               ${formatLinkText(host, chosen.shown.link.dependency)}

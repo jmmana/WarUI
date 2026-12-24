@@ -102,4 +102,26 @@ describe('war-gantt-chart links on a canvas', () => {
     await vi.waitFor(() => expect(seen.length).toBeGreaterThan(0));
     expect(seen.at(-1)!.renderMs).toBeGreaterThanOrEqual(0);
   });
+
+  it('keeps the list of a merged connector under the pointer', async () => {
+    const element = await createChart({
+      tasks: [
+        { id: 'p', name: 'P' },
+        ...TASKS.map((task, at) =>
+          at < 2 ? { ...task, parentId: 'p' } : task,
+        ),
+      ],
+      dependencies: [
+        { from: 'a', to: 'c' },
+        { from: 'b', to: 'c' },
+      ],
+      collapsedLinkMode: 'merge',
+    });
+    element.collapse('p');
+    await vi.waitFor(() =>
+      expect(find(element, 'path.hit title')?.textContent).toBe(
+        'A → C (FS)\nB → C (FS)',
+      ),
+    );
+  });
 });

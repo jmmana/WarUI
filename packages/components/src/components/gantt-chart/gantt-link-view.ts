@@ -65,7 +65,10 @@ export function isAcross(view: GanttView, shown: ShownLink): boolean {
 }
 
 /** `Design → Build (FS +2d)`, one line for each link of a merged connector. */
-function formatList(view: GanttView, links: readonly GanttLink[]): string {
+export function formatList(
+  view: GanttView,
+  links: readonly GanttLink[],
+): string {
   return links
     .map(({ from, to, type, dependency }) => {
       const lag = Number(dependency.lag)
