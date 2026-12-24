@@ -125,22 +125,22 @@ function applyRange(s: ResolvedSeries): void {
   s.markers = { ...s.markers, visible: false };
 }
 
-/** Says that a negative spread counts by its size. */
+/** Says what a negative spread does: `compute` takes its size, `spread` does not. */
 function handleNegativeSpreads(s: ResolvedSeries): void {
-  const keys = s.bands.flatMap((b) => [
+  const isNegative = (key?: string) =>
+    !!key && s.points.some((p) => toNumber(readField(p?.datum, key))! < 0);
+  const computed = s.bands.flatMap((b) => [
     b.compute?.spreadKey,
     b.compute?.lowerSpreadKey,
     b.compute?.upperSpreadKey,
-    b.compute ? undefined : b.spread,
   ]);
-  const isNegative = keys.some(
-    (key) =>
-      !!key && s.points.some((p) => toNumber(readField(p?.datum, key))! < 0),
-  );
-  if (isNegative)
+  const prefix = `Series "${s.id}": a negative spread`;
+  if (computed.some(isNegative))
+    devWarn('war-line-chart', `${prefix} counts by its size.`);
+  if (s.bands.some((b) => !b.compute && isNegative(b.spread)))
     devWarn(
       'war-line-chart',
-      `Series "${s.id}": a negative spread counts by its size.`,
+      `${prefix} puts the lower bound above the upper one.`,
     );
 }
 

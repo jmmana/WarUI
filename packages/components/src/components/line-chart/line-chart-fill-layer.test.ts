@@ -1,16 +1,19 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './war-line-chart.js';
 import './full.js';
+import { setDevMode } from '../../base/dev-warn.js';
 import type { WarLineChart } from './war-line-chart.js';
 
 afterEach(() => {
   document.body.replaceChildren();
   vi.restoreAllMocks();
+  setDevMode(false);
 });
 
 const data = [10, 80, 20].map((v, i) => ({
   category: `${i}`,
   value: v,
+  sd: -2,
 }));
 
 async function mount(props: object) {
@@ -93,5 +96,26 @@ describe('LINE-A04-F19 fills above the lines of a canvas', () => {
     });
     const [fill] = all(chart, '.above-layer path.area');
     expect(fill!.getAttribute('style')).toMatch(/fill:url\(#.*forced-0\)/);
+  });
+});
+
+describe('LINE-A04-F11 a negative spread', () => {
+  const warned = async (band: object) => {
+    setDevMode(true);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await mount({ series: [{ yField: 'value', band }] });
+    return warn.mock.calls.flat().join(' ');
+  };
+
+  it('says a computed band takes its size', async () => {
+    const text = await warned({ compute: { spreadKey: 'sd' } });
+    expect(text).toContain('a negative spread counts by its size');
+    expect(text).not.toContain('lower bound above');
+  });
+
+  it('says what `spread` really does with it', async () => {
+    const text = await warned({ spread: 'sd' });
+    expect(text).toContain('puts the lower bound above the upper one');
+    expect(text).not.toContain('counts by its size');
   });
 });

@@ -72,38 +72,21 @@ describe('LINE-A04-F06 gradient stops', () => {
   });
 });
 
-describe('LINE-A04-F11 a negative spread', () => {
-  const band = (given: object) => ({
-    series: [{ yField: 'a', band: given }],
+describe('LINE-A04-F11 the drawing of a negative spread', () => {
+  const data = rows([3, 6, 2]).map((row) => ({ ...row, size: 2 }));
+  const drawn = async (band: object) =>
+    paths(await mount({ data, series: [{ yField: 'a', band }] }), 'path.band');
+
+  it('takes the absolute value in `compute`', async () => {
+    expect(await drawn({ compute: { spreadKey: 'sd' } })).toEqual(
+      await drawn({ compute: { spreadKey: 'size' } }),
+    );
   });
 
-  for (const [name, given, field] of [
-    ['`spread`', { spread: 'sd' }, { spread: 'size' }],
-    ['`compute`', { compute: { spreadKey: 'sd' } }, { spread: 'size' }],
-  ] as const)
-    it(`draws ${name} as its absolute value and says so`, async () => {
-      setDevMode(true);
-      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-      const data = rows([3, 6, 2]).map((row) => ({ ...row, size: 2 }));
-      const negative = await mount({ data, ...band(given) });
-      expect(warn.mock.calls.flat().join(' ')).toContain(
-        'a negative spread counts by its size',
-      );
-      const positive = await mount({ data, ...band(field) });
-      expect(paths(negative, 'path.band')).toEqual(
-        paths(positive, 'path.band'),
-      );
-    });
-
-  it('keeps the order of the bounds when the sign changes', async () => {
-    const mixed = rows([3, 6, 2]).map((row, i) => ({
-      ...row,
-      sd: i === 1 ? -2 : 2,
-      size: 2,
-    }));
-    const drawn = await mount({ data: mixed, ...band({ spread: 'sd' }) });
-    const even = await mount({ data: mixed, ...band({ spread: 'size' }) });
-    expect(paths(drawn, 'path.band')).toEqual(paths(even, 'path.band'));
+  it('keeps the sign in `spread`, as 2.0.0 did', async () => {
+    expect(await drawn({ spread: 'sd' })).not.toEqual(
+      await drawn({ spread: 'size' }),
+    );
   });
 });
 

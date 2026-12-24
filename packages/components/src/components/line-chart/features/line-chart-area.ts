@@ -224,9 +224,9 @@ function getSpreads(band: LineBand, datum: unknown, read: Read) {
   const k = c?.multiplier ?? band.k ?? 1;
   return {
     center: c?.centerKey ? at(c.centerKey) : undefined,
-    // A negative spread counts by its size, so the bounds keep their order.
-    lower: lower === null ? null : k * Math.abs(lower),
-    upper: upper === null ? null : k * Math.abs(upper),
+    // A negative spread of `compute` counts by its size; `spread` is as in 2.0.0.
+    lower: lower === null ? null : k * (c ? Math.abs(lower) : lower),
+    upper: upper === null ? null : k * (c ? Math.abs(upper) : upper),
   };
 }
 
