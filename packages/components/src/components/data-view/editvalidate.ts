@@ -110,14 +110,11 @@ function getFieldError(
   return typeof custom === 'string' ? custom : undefined;
 }
 
-/** All synchronous errors for the given values, including item rules. */
-function getValueErrors(
-  host: ValHost,
-  item: Item,
-  fields: string[],
-): WarDataViewValidationError[] {
+type Check = ReturnType<typeof createCheck>;
+
+/** The synchronous errors of one item; promises `validate` gives are kept in the check. */
+function getItemErrors(host: ValHost, item: Item, fields: string[], check: Check): WarDataViewValidationError[] {
   const errors: WarDataViewValidationError[] = [];
-  const check = createCheck(host);
   for (const field of fields) {
     const message = getFieldError(
       host.editing?.validators?.[field],
@@ -133,6 +130,16 @@ function getValueErrors(
   for (const [field, message] of Object.entries(cross))
     if (!errors.some((entry) => entry.field === field))
       errors.push({ field, message });
+  return errors;
+}
+
+/** All synchronous errors for the given values, including item rules. */
+function getValueErrors(
+  host: ValHost,
+  item: Item,
+  fields: string[],
+): WarDataViewValidationError[] {
+  const errors = getItemErrors(host, item, fields, createCheck(host));
   emitValidationChange(host, errors);
   return errors;
 }
@@ -152,8 +159,7 @@ function emitValidationChange(host: ValHost, errors: WarDataViewValidationError[
 const tokens = new WeakMap<object, number>();
 
 /** The async rule, then the async validator; a check that fails is an error too. */
-async function loadAsyncError(host: ValHost, item: Item, field: string): Promise<string | undefined> {
-  const check = checks.get(host);
+async function loadAsyncError(host: ValHost, item: Item, field: string, check: Check | undefined): Promise<string | undefined> {
   try {
     const result = await check?.answers.get(field);
     if (typeof result === 'string') return result;
@@ -164,29 +170,68 @@ async function loadAsyncError(host: ValHost, item: Item, field: string): Promise
   }
 }
 
+/** Adds to `errors` what the later answers say about the fields that have none. */
+async function loadLateErrors(host: ValHost, item: Item, fields: string[], errors: WarDataViewValidationError[], check: Check | undefined): Promise<void> {
+  await Promise.all(
+    fields.map(async (field) => {
+      if (errors.some((entry) => entry.field === field)) return;
+      const late = await loadAsyncError(host, item, field, check);
+      if (late !== undefined) errors.push({ field, message: late });
+    }),
+  );
+}
+
+/** Takes the next turn of a host; false later means a newer run started. */
+function createTurn(host: object): () => boolean {
+  const token = (tokens.get(host) ?? 0) + 1;
+  tokens.set(host, token);
+  return () => tokens.get(host) === token;
+}
+
 /** Runs every rule including async ones; stale runs resolve to null. */
 async function loadAllErrors(
   host: ValHost,
   item: Item,
   fields: string[],
 ): Promise<WarDataViewValidationError[] | null> {
-  const token = (tokens.get(host) ?? 0) + 1;
-  tokens.set(host, token);
+  const isLatest = createTurn(host);
   const errors = getValueErrors(host, item, fields);
-  await Promise.all(
-    fields.map(async (field) => {
-      if (errors.some((entry) => entry.field === field)) return;
-      const late = await loadAsyncError(host, item, field);
-      if (late !== undefined) errors.push({ field, message: late });
-    }),
-  );
-  if (tokens.get(host) === token) emitValidationChange(host, errors);
-  return tokens.get(host) === token ? errors : null;
+  await loadLateErrors(host, item, fields, errors, checks.get(host));
+  if (isLatest()) emitValidationChange(host, errors);
+  return isLatest() ? errors : null;
+}
+
+/**
+ * The same for many items, calling each rule once: `errors` holds what is known
+ * now, per item; `finish`, set when some rule answers later, adds the rest.
+ */
+function createBatchCheck(host: ValHost, items: Item[], fields: string[]) {
+  const first = createCheck(host);
+  const runs = items.map((item) => {
+    const check = { controller: first.controller, answers: new Map<string, Promise<string | undefined>>() };
+    return { item, check, errors: getItemErrors(host, item, fields, check) };
+  });
+  const errors = runs.map((run) => run.errors);
+  const report = (): void => errors.forEach((own) => emitValidationChange(host, own));
+  if (!host.editing?.asyncValidator && !runs.some((run) => run.check.answers.size)) {
+    report();
+    return { errors, finish: undefined };
+  }
+  const isLatest = createTurn(host);
+  /** Null when a newer check started meanwhile. */
+  const finish = async (): Promise<WarDataViewValidationError[][] | null> => {
+    for (const run of runs) await loadLateErrors(host, run.item, fields, run.errors, run.check);
+    if (!isLatest() || first.controller.signal.aborted) return null;
+    report();
+    return errors;
+  };
+  return { errors, finish };
 }
 
 registerDataViewFeatures({
   validateValues: getValueErrors,
   validateAll: loadAllErrors,
+  createBatchCheck: createBatchCheck,
   hasAsyncRule: hasAsyncRule,
 });
 
@@ -195,3 +240,5 @@ export { getFieldError as checkField };
 export { getValueErrors as validateValues };
 
 export { loadAllErrors as validateAll };
+
+export { createBatchCheck };

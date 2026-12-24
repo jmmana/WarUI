@@ -99,35 +99,46 @@ const total = (set: WarDataViewBatchChanges): number =>
 
 const getBatchItems = (set: WarDataViewBatchChanges): Item[] => [...set.created, ...set.updated.map((u) => u.item)];
 
-const getItemErrors = (host: BatchHost, item: Item, errors: { field: string; message: string }[]): State['errors'] =>
-  errors.map((error) => ({ key: item[host.keyField] as Key, ...error }));
-
-/** The errors the synchronous rules give now, and whether some rule answers later. */
-function getBatchErrors(host: BatchHost, set: WarDataViewBatchChanges, fields: string[]) {
-  let isLater = !!host.editing?.asyncValidator;
-  const errors = getBatchItems(set).flatMap((item) => {
-    const own = getItemErrors(host, item, dataViewFeatures.validateValues?.(host, item, fields) ?? []);
-    isLater ||= !!dataViewFeatures.hasAsyncRule?.(host);
-    return own;
-  });
-  return { errors, isLater };
+/** True when a change set holds the same items and values as one taken before. */
+function isSameSet(before: WarDataViewBatchChanges, after: WarDataViewBatchChanges): boolean {
+  const getParts = (set: WarDataViewBatchChanges): unknown[] => [
+    set.created.length, ...set.created,
+    set.updated.length, ...set.updated.flatMap((u) => [u.key, u.item, ...Object.entries(u.fields).flat()]),
+    ...set.deleted,
+  ];
+  const [first, second] = [getParts(before), getParts(after)];
+  return first.length === second.length && first.every((part, at) => Object.is(part, second[at]));
 }
 
-/** The same with promise rules and `asyncValidator` waited for; null when a newer check started. */
-async function loadBatchErrors(host: BatchHost, set: WarDataViewBatchChanges, fields: string[]): Promise<State['errors'] | null> {
+/** Says that a save is checking its items, so Save all is off meanwhile. */
+function setChecking(host: BatchHost, state: State, isChecking: boolean): void {
+  state.saving = isChecking;
+  if (isChecking) host.setAttribute('aria-busy', 'true');
+  else host.removeAttribute('aria-busy');
+  host.requestUpdate();
+}
+
+/**
+ * The errors of every new and changed item. Synchronous rules answer in the same
+ * turn; with promise rules or `asyncValidator` a promise answers, null when
+ * nothing should be sent: a newer check started or the changes are not the same.
+ */
+function getBatchErrors(
+  host: BatchHost,
+  set: WarDataViewBatchChanges,
+  fields: string[],
+): State['errors'] | Promise<State['errors'] | null> {
+  const items = getBatchItems(set);
+  const check = dataViewFeatures.createBatchCheck?.(host, items, fields);
+  const getErrors = (found: { field: string; message: string }[][]): State['errors'] =>
+    found.flatMap((own, at) => own.map((error) => ({ key: items[at]![host.keyField] as Key, ...error })));
+  if (!check?.finish) return getErrors(check?.errors ?? []);
   const state = stateOf(host);
-  const found: State['errors'] = [];
-  state.saving = true;
-  try {
-    for (const item of getBatchItems(set)) {
-      const errors = await dataViewFeatures.validateAll?.(host, item, fields);
-      if (!errors) return null;
-      found.push(...getItemErrors(host, item, errors));
-    }
-    return found;
-  } finally {
-    state.saving = false;
-  }
+  setChecking(host, state, true);
+  return check
+    .finish()
+    .then((found) => (found && isSameSet(set, getChangeSet(host)) ? getErrors(found) : null))
+    .finally(() => setChecking(host, state, false));
 }
 
 /** Validates, then sends the change set once. Resolves true on success. */
@@ -140,8 +151,7 @@ async function handleSaveChanges(host: BatchHost): Promise<boolean> {
   const fields = host.editing?.editableFields ?? [];
   const now = getBatchErrors(host, set, fields);
   // Only rules that answer later are waited for: the others save in the same turn, as before.
-  const found = now.isLater ? await loadBatchErrors(host, set, fields) : now.errors;
-  // Null: an edit started a newer check, so nothing is sent on a stale answer.
+  const found = Array.isArray(now) ? now : await now;
   if (!found) return false;
   state.errors = found;
   if (state.errors.length) {

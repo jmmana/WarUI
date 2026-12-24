@@ -117,6 +117,64 @@ describe('editing against the whole list of the specification', () => {
     }
   });
 
+  it('calls each rule once per item in a save, with Save all off while it checks', async () => {
+    const answers: (() => void)[] = [];
+    let isLate = false;
+    const validate = vi.fn(() => (isLate ? new Promise<undefined>((resolve) => answers.push(() => resolve(undefined))) : undefined));
+    const batchSave = vi.fn();
+    const element = await make({ validators: { name: { validate } }, batchEdit: true, batchSave });
+    for (const id of [1, 2]) {
+      element.beginEdit(id, 'name');
+      await element.updateComplete;
+      type(element, '[part="editor-input"]', `Renamed ${id}`);
+      element.commitEdit();
+    }
+    validate.mockClear();
+    isLate = true;
+    const saved = element.saveChanges();
+    await element.updateComplete;
+    expect(validate).toHaveBeenCalledTimes(2);
+    expect(q<HTMLButtonElement>(element, '[part="batch-save"]')!.disabled).toBe(true);
+    expect(element.getAttribute('aria-busy')).toBe('true');
+    answers.forEach((answer) => answer());
+    expect(await saved).toBe(true);
+    expect(validate).toHaveBeenCalledTimes(2);
+    expect(batchSave).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends nothing when an item is deleted while the save checks', async () => {
+    const answers: (() => void)[] = [];
+    let isLate = false;
+    const validate = () => (isLate ? new Promise<undefined>((resolve) => answers.push(() => resolve(undefined))) : undefined);
+    const batchSave = vi.fn();
+    const element = await make({ validators: { name: { validate } }, batchEdit: true, batchSave });
+    element.beginEdit(1, 'name');
+    await element.updateComplete;
+    type(element, '[part="editor-input"]', 'Renamed');
+    element.commitEdit();
+    isLate = true;
+    const saved = element.saveChanges();
+    element.deleteItems([3]);
+    answers.forEach((answer) => answer());
+    expect(await saved).toBe(false);
+    expect(batchSave).not.toHaveBeenCalled();
+    await element.updateComplete;
+    expect(q<HTMLButtonElement>(element, '[part="batch-save"]')!.disabled).toBe(false);
+    expect(element.hasAttribute('aria-busy')).toBe(false);
+  });
+
+  it('fires war-before-batch-save in the same turn with synchronous rules', async () => {
+    const element = await make({ validators: { name: { validate: () => undefined } }, batchEdit: true });
+    element.beginEdit(1, 'name');
+    await element.updateComplete;
+    type(element, '[part="editor-input"]', 'Renamed');
+    element.commitEdit();
+    const before = vi.fn();
+    element.addEventListener('war-before-batch-save', before);
+    void element.saveChanges();
+    expect(before).toHaveBeenCalledTimes(1);
+  });
+
   it('answers the flat selection and tells when the selection code is here', async () => {
     const element = await make({}, { selectionMode: 'multi' });
     await element.loadSelection();
