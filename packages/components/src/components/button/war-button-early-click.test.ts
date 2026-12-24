@@ -27,7 +27,7 @@ async function mount(markup: string) {
   const sent: (string | null)[] = [];
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    sent.push((event).submitter?.getAttribute('name') ?? null);
+    sent.push(event.submitter?.getAttribute('name') ?? null);
   });
   const buttons = [...document.querySelectorAll<WarButton>('war-button')];
   await settle();
@@ -144,6 +144,28 @@ describe('while some of its code is on the way', () => {
     await settle();
     expect(clicks).toHaveBeenCalledTimes(1);
     expect(onActivate).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens a menu button with the arrow key, once it can', async () => {
+    const { buttons } = await mount(
+      '<form></form><war-button controls="menu">Menu</war-button><ul id="menu"><li><button type="button">One</button></li></ul>',
+    );
+    const button = buttons[0]!;
+    const clicks = vi.fn();
+    button.addEventListener('click', clicks);
+    const arrive = holdBack(button);
+    const control = button.shadowRoot!.querySelector('[part=base]')!;
+    const down = {
+      key: 'ArrowDown',
+      bubbles: true,
+      composed: true,
+      cancelable: true,
+    };
+    control.dispatchEvent(new KeyboardEvent('keydown', down));
+    expect(clicks).not.toHaveBeenCalled();
+    arrive();
+    await settle();
+    expect(clicks).toHaveBeenCalledTimes(1);
   });
 
   it('clicks the link it turned into', async () => {

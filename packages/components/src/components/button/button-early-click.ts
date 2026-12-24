@@ -25,14 +25,33 @@ export function handleEarlyClick(host: WarButton, event: MouseEvent): void {
     event.preventDefault();
     event.stopImmediatePropagation();
   }
-  if (waiting.has(host)) return;
-  waiting.add(host);
-  queue = Promise.all([queue, host.updateComplete]).then(() => {
-    waiting.delete(host);
-    if (!host.isConnected || host.disabled || host.loading) return;
+  handleSettled(host, () => {
     if (isHeld) return host.click();
     runtime
       .featureModule<typeof Click>(host, 'click')
       ?.handleClick(host, event);
+  });
+}
+
+/** Keeps the arrow key that opens a menu button's popup, and presses it again. */
+export function handleEarlyArrow(host: WarButton, event: KeyboardEvent): void {
+  const { key } = event;
+  if (key !== 'ArrowDown' && key !== 'ArrowUp') return;
+  if (!host.popupId || !featureHooks.run!.featuresLoading(host)) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  handleSettled(host, () => {
+    const again = { key, bubbles: true, composed: true, cancelable: true };
+    host.control?.dispatchEvent(new KeyboardEvent('keydown', again));
+  });
+}
+
+/** Acts once per button when its code is in, after the clicks made before. */
+function handleSettled(host: WarButton, act: () => void): void {
+  if (waiting.has(host)) return;
+  waiting.add(host);
+  queue = Promise.all([queue, host.updateComplete]).then(() => {
+    waiting.delete(host);
+    if (host.isConnected && !host.disabled && !host.loading) act();
   });
 }
