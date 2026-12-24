@@ -20,7 +20,7 @@ interface CheckHost {
  * form, `save` runs again.
  */
 export function applyFormCheck(host: CheckHost, form: CheckedForm, fields: string[], save: () => void): boolean {
-  if (!host.editing?.asyncValidator) return false;
+  if (!host.editing?.asyncValidator && !dataViewFeatures.hasAsyncRule?.(host)) return false;
   const values = fields.map((field) => form.draft[field]);
   const isSame = (other: unknown[]): boolean => other.every((value, at) => Object.is(value, values[at]));
   if (form.passed && isSame(form.passed)) return false;

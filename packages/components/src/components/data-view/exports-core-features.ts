@@ -266,3 +266,4 @@ export type {
   WarDataViewScrollToIndexOptions,
   WarDataViewSizedVirtualization,
 } from './virtualoffsets.js';
+export type { WarDataViewPagedSource } from './paged-source.js';

@@ -1,6 +1,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import type { WarDataViewEditing } from './edit.js';
+import { isSameValue } from './editequal.js';
 
 type Key = string | number;
 type Item = Record<string, unknown>;
@@ -14,6 +15,8 @@ declare module './edit.js' {
   interface WarDataViewEditing {
     /** Ask the browser to confirm leaving while changes exist. */
     beforeUnloadGuard?: boolean;
+    /** Equal dates, arrays and plain objects are not a change. Default false: `Object.is`. */
+    compareByValue?: boolean;
     /** false stops tracking changes. Default true. */
     trackChanges?: boolean;
     /** How a changed row is marked. Default 'marker'. */
@@ -51,7 +54,7 @@ function setTrackedChange(
   const fields = map.get(key) ?? new Map<string, unknown>();
   if (!fields.has(field)) fields.set(field, oldValue);
   map.set(key, fields);
-  if (Object.is(fields.get(field), newValue)) fields.delete(field);
+  if (isSameValue(host.editing, fields.get(field), newValue)) fields.delete(field);
   if (!fields.size) map.delete(key);
   refresh(host);
 }

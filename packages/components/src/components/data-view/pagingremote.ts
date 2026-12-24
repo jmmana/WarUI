@@ -35,10 +35,26 @@ function apply(
   host.data = result.items;
 }
 
+/** Failures in a row per host, for `onLoadError`. */
+const failures = new WeakMap<object, number>();
+
 type PageLoad = { page: number; size: number; signature: string; seq: number; controller: AbortController };
 
+/** Keeps the error of the latest page and says it. */
+function handlePageFailure(host: PagingHost, options: NonNullable<PagingHost['paging']>, page: number, error: unknown): void {
+  const remote = remoteOf(host);
+  remote.loading = false;
+  remote.error = error;
+  host.removeAttribute('aria-busy');
+  const attempt = (failures.get(host) ?? 0) + 1;
+  failures.set(host, attempt);
+  options.onLoadError?.({ error, attempt });
+  host.emit('load-error', { error, page });
+  host.requestUpdate();
+}
+
 /** Calls the page loader and applies its result or error unless superseded. */
-function settlePageLoad(
+function handlePageLoad(
   host: PagingHost,
   options: NonNullable<PagingHost['paging']>,
   load: PageLoad,
@@ -67,6 +83,7 @@ function settlePageLoad(
     (result) => {
       if (seq !== remote.seq || controller.signal.aborted) return;
       remote.loading = false;
+      failures.delete(host);
       host.removeAttribute('aria-busy');
       remote.cache.set(signature, result);
       const limit = options.cachePages ?? 5;
@@ -78,11 +95,7 @@ function settlePageLoad(
     },
     (error: unknown) => {
       if (seq !== remote.seq || controller.signal.aborted) return;
-      remote.loading = false;
-      remote.error = error;
-      host.removeAttribute('aria-busy');
-      host.emit('load-error', { error, page });
-      host.requestUpdate();
+      handlePageFailure(host, options, page, error);
     },
   );
 }
@@ -116,7 +129,7 @@ export function syncPaging(host: PagingHost): void {
   remote.error = undefined;
   host.setAttribute('aria-busy', 'true');
   announce(host, `Loading page ${page}`);
-  settlePageLoad(host, options, { page, size, signature, seq, controller });
+  handlePageLoad(host, options, { page, size, signature, seq, controller });
 }
 
 registerDataViewFeatures({ syncPaging });

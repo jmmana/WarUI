@@ -19,7 +19,7 @@ import type { WarDataViewClipboardOptions } from './clipboard.js';
 import type { WarDataViewRevealOptions } from './stateitems.js';
 import type { WarDataViewShareLinkOptions } from './statelink.js';
 import type { WarDataViewPrintOptions } from './themeprint.js';
-import type { WarDataViewDataProvider } from './types.js';
+import type { WarDataViewDataProvider, WarDataViewTemplate } from './types.js';
 import { DataViewExpansionVirtualBase } from './data-view-base-expansion-virtual.js';
 
 /** What a copy answers: the copied text, or nothing when it did not happen. */
@@ -79,6 +79,24 @@ export class DataViewEditingExportBase extends DataViewExpansionVirtualBase {
 
   set dataAdapter(value: WarDataViewDataProvider | undefined) {
     this.dataProvider = value;
+  }
+
+  /** The same as `loadingTemplate`. */
+  get loadingIndicator(): WarDataViewTemplate {
+    return this.loadingTemplate;
+  }
+
+  set loadingIndicator(value: WarDataViewTemplate) {
+    this.loadingTemplate = value;
+  }
+
+  /** The same as `keyField`. */
+  get itemKey(): string {
+    return this.keyField;
+  }
+
+  set itemKey(value: string) {
+    this.keyField = value;
   }
 
   /** The same as `optimistic`. */

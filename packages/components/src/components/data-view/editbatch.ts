@@ -195,6 +195,18 @@ export function cancelChanges(host: BatchHost): void {
   host.requestUpdate();
 }
 
+/** The error summary; an entry of an item opens its field. */
+function renderBatchErrors(host: BatchHost, errors: State['errors']): TemplateResult {
+  return html`<ul part="batch-errors" role="alert" tabindex="-1">
+    ${errors.map((error) =>
+      error.key === ''
+        ? html`<li>${error.message}</li>`
+        : html`<li><button type="button" @click=${() => host.beginEdit(error.key, error.field)}>${String(error.key)}: ${error.message}</button></li>`,
+    )}
+  </ul>`;
+}
+
+/** The pending count with Save all, Cancel all and the errors of the last save. */
 export function renderBatchBar(
   host: BatchHost,
 ): TemplateResult | typeof nothing {
@@ -228,14 +240,7 @@ export function renderBatchBar(
     </button>
     ${
       state.errors.length
-        ? html`<ul part="batch-errors" role="alert" tabindex="-1">
-            ${state.errors.map(
-              (error) =>
-                html`<li>
-                  ${error.key === '' ? '' : `${String(error.key)}: `}${error.message}
-                </li>`,
-            )}
-          </ul>`
+        ? renderBatchErrors(host, state.errors)
         : nothing
     }
   </div>`;

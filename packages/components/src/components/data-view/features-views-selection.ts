@@ -1,4 +1,5 @@
 import type { groupsSignature } from './grouping.js';
+import type { applyPagedSource } from './paged-source.js';
 import type { getPageInfo, goToPagerPage, activeVariant, commitJump, pageWindow, refreshPaging, setPageSize, setPagerContainerWidth, renderPager } from './paging.js';
 import type { clearSelection, getSelectionModel, isSelectable, isSelected, renderSelectAllBanner, selectAll, selectAllState, selectEntireDataset, toggleSelectAll, commitSelection, batchSelection, reconcileSelectionMode, renderSelectionCheckbox, setAnchorKey } from './selection.js';
 import type { hiddenSelectedKeys, pruneSelection, renderSelectionBar, getSelectionSummary } from './selectionkeep.js';
@@ -11,7 +12,7 @@ import type { atLimit, limitSelection } from './selectionlimit.js';
 import type { deserializeModel, renderRestoreNotice, serializeModel } from './selectionpersist.js';
 import type { beginEdit, cancelEdit, commitEdit, validateEdit, editClick, editDblClick, editKeydown, editShortcut, renderEditor } from './edit.js';
 import type { closeEditorForm, openEditorForm, renderEditorForm, saveEditorForm } from './editform.js';
-import type { validateAll, validateValues } from './editvalidate.js';
+import type { validateAll, validateValues, hasAsyncRule } from './editvalidate.js';
 import type { getChanges, isDirty, renderDirty, trackChange } from './editdirty.js';
 import type { renderReorderHandle } from './reorder.js';
 import type { isLocked } from './reorderrules.js';
@@ -121,6 +122,7 @@ export interface WarDataViewViewSelectionFeatures {
   trackChange?: typeof trackChange;
   validateAll?: typeof validateAll;
   validateValues?: typeof validateValues;
+  hasAsyncRule?: typeof hasAsyncRule;
   closeEditorForm?: typeof closeEditorForm;
   openEditorForm?: typeof openEditorForm;
   renderEditorForm?: typeof renderEditorForm;
@@ -210,6 +212,7 @@ export interface WarDataViewViewSelectionFeatures {
   renderLoadMore?: typeof renderLoadMore;
   hasMore?: typeof hasMore;
   refreshPaging?: typeof refreshPaging;
+  applyPagedSource?: typeof applyPagedSource;
   activeVariant?: typeof activeVariant;
   commitJump?: typeof commitJump;
   setPagerContainerWidth?: typeof setPagerContainerWidth;

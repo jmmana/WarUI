@@ -1,3 +1,5 @@
+import { dataViewFeatures as F } from './features.js';
+import { applyFeatureCall } from './data-view-feature-calls.js';
 import { setLoadState, key, getItemByKey } from './data-view-masonry-strip-index.js';
 import type { WarDataViewLoadState, WarDataViewItem, WarDataViewKey, WarDataViewQuery, WarDataViewProvider, WarDataViewError, WarDataViewCallback } from './types.js';
 import { getDataViewHost } from './data-view-host.js';
@@ -112,7 +114,10 @@ export class DataViewRemoteQueryBase extends DataViewLayoutScrollBase {
   }
 
   refresh(): Promise<void> {
-    return refresh(getDataViewHost(this));
+    // A paged loader keeps its own cache: drop it and load the page again.
+    const host = getDataViewHost(this);
+    if (host.paging?.load) applyFeatureCall(host, 'paging', () => F.refreshPaging?.(host as never), undefined);
+    return refresh(host);
   }
 
   /** Fetches facet options matching a query from the server and merges them in. */

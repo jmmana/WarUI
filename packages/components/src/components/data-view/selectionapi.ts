@@ -31,20 +31,17 @@ const limitTo = (host: ApiHost, keys: Key[]): Key[] =>
   normalizeMode(host.selectionMode) === 'single' ? keys.slice(-1) : keys;
 
 /** Adds the selectable keys; one 'api' event. Returns how many were added. */
-export function selectKeys(host: ApiHost, keys: Key[]): number {
+function applySelectKeys(host: ApiHost, keys: Key[]): number {
   if (normalizeMode(host.selectionMode) === 'none') return 0;
   const add = keys.filter(
     (key) =>
       !host.selectedKeys.includes(key) && isSelectable(host as never, key),
   );
   if (!add.length) return 0;
-  commitSelection(
-    host as never,
-    limitTo(host, [...new Set([...host.selectedKeys, ...add])]),
-    'api',
-    'select-keys',
-  );
-  return add.length;
+  const next = limitTo(host, [...new Set([...host.selectedKeys, ...add])]);
+  commitSelection(host as never, next, 'api', 'select-keys');
+  // One key stays in single mode, whatever was asked.
+  return add.filter((key) => next.includes(key)).length;
 }
 
 /** Removes keys from the selection; returns how many were removed. */
@@ -61,7 +58,7 @@ export function deselectKeys(host: ApiHost, keys: Key[]): number {
 }
 
 /** Selects every selectable item matching the predicate; returns the count. */
-export function selectWhere(
+function applyMatchingKeys(
   host: ApiHost,
   predicate: (item: unknown, key: Key) => boolean,
   options: { respectFilter?: boolean } = {},
@@ -69,7 +66,7 @@ export function selectWhere(
   const keys = scopeKeys(host, options.respectFilter !== false).filter((key) =>
     predicate(host.getItemByKey?.(key), key),
   );
-  return selectKeys(host, keys);
+  return applySelectKeys(host, keys);
 }
 
 /** Flips the selection of selectable items; swaps the mode in exclude mode. */
@@ -110,10 +107,12 @@ export async function scrollToSelectedKey(
   }
 }
 
+export { applySelectKeys as selectKeys, applyMatchingKeys as selectWhere };
+
 registerDataViewFeatures({
-  selectKeys: selectKeys,
+  selectKeys: applySelectKeys,
   deselectKeys: deselectKeys,
-  selectWhere: selectWhere,
+  selectWhere: applyMatchingKeys,
   invertSelection: invertSelection,
   scrollToSelectedKey: scrollToSelectedKey,
 });

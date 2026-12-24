@@ -104,11 +104,9 @@ function emitLoadMore(promise: Promise<WarDataViewPageLoadResult>, seq: number, 
       if (!result.items.length && !state.done) state.autoBatches++;
       state.announcement = `Loaded ${result.items.length} more items, ${state.items.length}${state.total !== undefined ? ` of ${state.total}` : ''} shown`;
       host.data = state.items;
-      host.emit('load-more', {
-        loaded: result.items.length,
-        shown: state.items.length,
-        total: state.total,
-      });
+      const detail = { loaded: result.items.length, shown: state.items.length, total: state.total };
+      host.paging?.onLoadMore?.(detail);
+      host.emit('load-more', detail);
       host.requestUpdate();
     },
     (error: unknown) => {

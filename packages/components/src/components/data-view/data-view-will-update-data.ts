@@ -133,6 +133,7 @@ function handleGroupOptions(host: DataViewHost, changes: PropertyValues<WarDataV
       paging: true,
       grouping: true,
     };
+  F.applyPagedSource?.(host);
   if (changes.has('dataSource') && host.dataSource) {
     const source = host.dataSource;
     host.dataProvider = {

@@ -33,7 +33,7 @@ const DRAWN: Readonly<Record<string, (host: DataViewHost) => boolean>> = {
     !!(host.theme || host.locale || host.messages || host.formatting || host.indexBar || host.a11y) ||
     host.rowColumns.some((column) => !!column.format),
   editing: (host) => !!host.editing || !!host.reorderable,
-  paging: (host) => !!host.paging,
+  paging: (host) => !!(host.paging || (host.rawSource && !host.dataSource)),
   // A template that takes the context may render HTML with it.
   html: (host) =>
     !host.sanitizer &&
