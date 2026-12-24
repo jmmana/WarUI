@@ -4,6 +4,8 @@ import '@warlockcode/warui/components/date-time-picker/war-date-time-picker';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import { createOwnWrites } from '../own-writes.js';
 import type {
+  WarDateTimePickerAnnouncement,
+  WarDateTimePickerAnnouncer,
   WarDateTimePickerAsyncTimeValidator,
   WarDateTimePickerAsyncValidator,
   WarDateTimePickerBadge,
@@ -295,6 +297,16 @@ type NativeElement = HTMLElement & {
   haptics?: boolean | undefined;
   restoreFocus?: 'trigger' | 'end-input' | 'none' | undefined;
   dayDescriptionFormatter?: ((iso: string) => string | undefined) | undefined;
+  dayLabelFormatter?:
+    | ((day: {
+        date: Date;
+        iso: string;
+        label: string;
+        isToday: boolean;
+        isSelected: boolean;
+        isDisabled: boolean;
+      }) => string | undefined)
+    | undefined;
   inRangeLabel?: string | undefined;
   contrast?: 'standard' | 'high' | 'auto' | undefined;
   touchTargetMode?: 'auto' | 'off' | undefined;
@@ -443,6 +455,13 @@ type NativeElement = HTMLElement & {
   arrowSize?: number | undefined;
   maxPopupHeight?: number | undefined;
   announce?: boolean;
+  onAnnounce?:
+    | ((
+        announcement: WarDateTimePickerAnnouncement,
+      ) => string | null | undefined)
+    | undefined;
+  announcer?: WarDateTimePickerAnnouncer | undefined;
+  suppressAnnouncements?: boolean | undefined;
   announcementMessages?:
     | Partial<
         Record<'segment' | 'commit' | 'error' | 'cleared' | 'reverted', string>
@@ -580,6 +599,7 @@ type NativeElement = HTMLElement & {
   errorMessage?: string | undefined;
   escapeReverts?: boolean;
   inputModeHint?: 'numeric' | 'text' | 'none' | undefined;
+  openWhenReadonly?: boolean;
   enterKeyHint?: string;
   autocomplete?: string;
   nowLabel?: string | undefined;
@@ -785,7 +805,7 @@ type NativeElement = HTMLElement & {
   format?: string | undefined;
   strictFormat?: boolean;
   locale?: string | undefined;
-  hourCycle?: 'h12' | 'h23' | undefined;
+  hourCycle?: 'h12' | 'h23' | 'auto' | undefined;
   showSeconds?: boolean;
   periodValue?: 'start' | 'end' | 'range';
   display?: 'popup' | 'inline';
@@ -992,6 +1012,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'haptics'
   | 'restoreFocus'
   | 'dayDescriptionFormatter'
+  | 'dayLabelFormatter'
   | 'inRangeLabel'
   | 'contrast'
   | 'touchTargetMode'
@@ -1113,6 +1134,9 @@ export interface WarDateTimePickerProps extends Omit<
   | 'arrowSize'
   | 'maxPopupHeight'
   | 'announce'
+  | 'onAnnounce'
+  | 'announcer'
+  | 'suppressAnnouncements'
   | 'announcementMessages'
   | 'liveRegionPoliteness'
   | 'announceVerbosity'
@@ -1224,6 +1248,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'errorMessage'
   | 'escapeReverts'
   | 'inputModeHint'
+  | 'openWhenReadonly'
   | 'enterKeyHint'
   | 'autocomplete'
   | 'nowLabel'
@@ -1629,6 +1654,16 @@ export interface WarDateTimePickerProps extends Omit<
   haptics?: boolean | undefined;
   restoreFocus?: 'trigger' | 'end-input' | 'none' | undefined;
   dayDescriptionFormatter?: ((iso: string) => string | undefined) | undefined;
+  dayLabelFormatter?:
+    | ((day: {
+        date: Date;
+        iso: string;
+        label: string;
+        isToday: boolean;
+        isSelected: boolean;
+        isDisabled: boolean;
+      }) => string | undefined)
+    | undefined;
   inRangeLabel?: string | undefined;
   contrast?: 'standard' | 'high' | 'auto' | undefined;
   touchTargetMode?: 'auto' | 'off' | undefined;
@@ -1777,6 +1812,13 @@ export interface WarDateTimePickerProps extends Omit<
   arrowSize?: number | undefined;
   maxPopupHeight?: number | undefined;
   announce?: boolean;
+  onAnnounce?:
+    | ((
+        announcement: WarDateTimePickerAnnouncement,
+      ) => string | null | undefined)
+    | undefined;
+  announcer?: WarDateTimePickerAnnouncer | undefined;
+  suppressAnnouncements?: boolean | undefined;
   announcementMessages?:
     | Partial<
         Record<'segment' | 'commit' | 'error' | 'cleared' | 'reverted', string>
@@ -1914,6 +1956,7 @@ export interface WarDateTimePickerProps extends Omit<
   errorMessage?: string | undefined;
   escapeReverts?: boolean;
   inputModeHint?: 'numeric' | 'text' | 'none' | undefined;
+  openWhenReadonly?: boolean;
   enterKeyHint?: string;
   autocomplete?: string;
   nowLabel?: string | undefined;
@@ -2119,7 +2162,7 @@ export interface WarDateTimePickerProps extends Omit<
   format?: string | undefined;
   strictFormat?: boolean;
   locale?: string | undefined;
-  hourCycle?: 'h12' | 'h23' | undefined;
+  hourCycle?: 'h12' | 'h23' | 'auto' | undefined;
   showSeconds?: boolean;
   periodValue?: 'start' | 'end' | 'range';
   display?: 'popup' | 'inline';
@@ -2401,6 +2444,7 @@ export const WarDateTimePicker = forwardRef<
     haptics,
     restoreFocus,
     dayDescriptionFormatter,
+    dayLabelFormatter,
     inRangeLabel,
     contrast,
     touchTargetMode,
@@ -2522,6 +2566,9 @@ export const WarDateTimePicker = forwardRef<
     arrowSize,
     maxPopupHeight,
     announce,
+    onAnnounce,
+    announcer,
+    suppressAnnouncements,
     announcementMessages,
     liveRegionPoliteness,
     announceVerbosity,
@@ -2633,6 +2680,7 @@ export const WarDateTimePicker = forwardRef<
     errorMessage,
     escapeReverts,
     inputModeHint,
+    openWhenReadonly,
     enterKeyHint,
     autocomplete,
     nowLabel,
@@ -3022,6 +3070,7 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'haptics', haptics);
     syncProp(node, 'restoreFocus', restoreFocus);
     syncProp(node, 'dayDescriptionFormatter', dayDescriptionFormatter);
+    syncProp(node, 'dayLabelFormatter', dayLabelFormatter);
     syncProp(node, 'inRangeLabel', inRangeLabel);
     syncProp(node, 'contrast', contrast);
     syncProp(node, 'touchTargetMode', touchTargetMode);
@@ -3143,6 +3192,9 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'arrowSize', arrowSize);
     syncProp(node, 'maxPopupHeight', maxPopupHeight);
     syncProp(node, 'announce', announce);
+    syncProp(node, 'onAnnounce', onAnnounce);
+    syncProp(node, 'announcer', announcer);
+    syncProp(node, 'suppressAnnouncements', suppressAnnouncements);
     syncProp(node, 'announcementMessages', announcementMessages);
     syncProp(node, 'liveRegionPoliteness', liveRegionPoliteness);
     syncProp(node, 'announceVerbosity', announceVerbosity);
@@ -3254,6 +3306,7 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'errorMessage', errorMessage);
     syncProp(node, 'escapeReverts', escapeReverts);
     syncProp(node, 'inputModeHint', inputModeHint);
+    syncProp(node, 'openWhenReadonly', openWhenReadonly);
     syncProp(node, 'enterKeyHint', enterKeyHint);
     syncProp(node, 'autocomplete', autocomplete);
     syncProp(node, 'nowLabel', nowLabel);

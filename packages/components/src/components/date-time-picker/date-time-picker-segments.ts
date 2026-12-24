@@ -46,6 +46,7 @@ function renderSegment(
     aria-valuetext=${aria}
     aria-readonly=${ifDefined(editable ? undefined : 'true')}
     aria-disabled=${ifDefined(host.off ? 'true' : undefined)}
+    aria-required=${ifDefined(host.required ? 'true' : undefined)}
     @keydown=${host.onSegmentKey}
     @focus=${(focusEvent: FocusEvent) => {
       if (host.selectOnFocus) host.selectSegmentText(focusEvent);

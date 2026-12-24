@@ -47,20 +47,31 @@ export function handleHintText(host: DateTimePickerHost): string {
   );
 }
 
-/** Executes accessibleName for WarDateTimePicker. */
-export function handleAccessibleName(host: DateTimePickerHost): string | undefined {
-  const ids = host.getAttribute('aria-labelledby')
-    ?.split(/\s+/)
-    .filter(Boolean);
-  if (ids?.length) {
-    const root = host.getRootNode() as Document | ShadowRoot;
-    const text = ids
-      .map((id) => root.getElementById?.(id)?.textContent.trim() ?? '')
-      .filter(Boolean)
-      .join(' ');
-    if (text) return text;
-  }
-  return host.label || undefined;
+/** Text of the elements an attribute of the picker points at, outside its shadow root. */
+function getReferencedText(host: DateTimePickerHost, attribute: string): string {
+  const root = host.getRootNode() as Document | ShadowRoot;
+  return (host.getAttribute(attribute) ?? '')
+    .split(/\s+/)
+    .map((id) => (id && root.getElementById?.(id)?.textContent.trim()) || '')
+    .filter(Boolean)
+    .join(' ');
+}
+
+/** Name of the field: `aria-labelledby`, `aria-label`, `label`, else what it asks for. */
+export function handleAccessibleName(host: DateTimePickerHost): string {
+  return (
+    getReferencedText(host, 'aria-labelledby') ||
+    host.getAttribute('aria-label')?.trim() ||
+    host.label ||
+    (host.mode === 'time'
+      ? host.getUi('time', 'Time')
+      : host.getUi('date', 'Date'))
+  );
+}
+
+/** The app's own description of the picker, from its `aria-describedby`. */
+export function getExternalDescription(host: DateTimePickerHost): string {
+  return getReferencedText(host, 'aria-describedby');
 }
 
 /** Computes native for WarDateTimePicker. */

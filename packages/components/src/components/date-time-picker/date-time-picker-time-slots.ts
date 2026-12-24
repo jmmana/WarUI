@@ -1,4 +1,5 @@
 import { dayPeriods } from '@warlockcode/warui-core/datetime/format';
+import { getShownHourCycle, handleEarlyColumnKey } from './date-time-picker-time-entry.js';
 import { startOfDay } from '@warlockcode/warui-core/datetime/period';
 import { wallParts } from '@warlockcode/warui-core/datetime/zone';
 import { timeOptionBlocked } from './constraints.js';
@@ -133,7 +134,7 @@ function renderSubMinuteColumns(host: DateTimePickerHost, seconds: TimeItem[], m
 export function renderTimeView(host: DateTimePickerHost, view: WarDateTimePickerTimeView) {
   const sel = host.draft ?? handleSelectedWall(host);
   const t = sel === undefined ? undefined : wallParts(sel);
-  const h12 = host.hourCycle === 'h12';
+  const h12 = getShownHourCycle(host) === 'h12';
   const { hours, minutes, seconds, millis } = getTimeColumns(host, t, h12);
   const pm = t !== undefined && t.hour >= 12;
   if (view === 'list') return renderSlots(host, t);
@@ -145,7 +146,9 @@ export function renderTimeView(host: DateTimePickerHost, view: WarDateTimePicker
     part="time"
     role="group"
     aria-label=${host.getUi('time', 'Time')}
-    @keydown=${panel?.onColumnKey}
+    @keydown=${panel?.onColumnKey ?? ((event: KeyboardEvent) => {
+      handleEarlyColumnKey(host, event);
+    })}
   >
     ${host.column(
       host.getUi('hours', 'Hours'),

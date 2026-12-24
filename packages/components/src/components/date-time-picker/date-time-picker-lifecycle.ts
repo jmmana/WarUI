@@ -1,3 +1,4 @@
+import { featureModule } from '../../base/features.js';
 import { handleKeyBindingWarnings } from './keymap-warnings.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import type { PropertyValues } from 'lit';
@@ -93,6 +94,8 @@ export function handleUpdated(host: DateTimePickerHost, changed: PropertyValues<
 /** Executes willUpdate for WarDateTimePicker. */
 export function handleWillUpdate(host: DateTimePickerHost, changed: PropertyValues<WarDateTimePicker>): void {
   syncPanelPending(host);
+  if (changed.has('live' as never))
+    featureModule<typeof import('./features/announcer.js')>(host, 'announcer')?.handleSpeech(host);
   const switching = getPendingSwitch(host, changed);
   if (changed.has('keyBindings')) handleKeyBindingWarnings(host);
   if (changed.has('presetStorage')) loadPresetState(host);

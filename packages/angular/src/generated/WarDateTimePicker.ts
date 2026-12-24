@@ -14,6 +14,8 @@ import {
 } from '@angular/core';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
+  WarDateTimePickerAnnouncement,
+  WarDateTimePickerAnnouncer,
   WarDateTimePickerAsyncTimeValidator,
   WarDateTimePickerAsyncValidator,
   WarDateTimePickerBadge,
@@ -305,6 +307,16 @@ type NativeElement = HTMLElement & {
   haptics?: boolean | undefined;
   restoreFocus?: 'trigger' | 'end-input' | 'none' | undefined;
   dayDescriptionFormatter?: ((iso: string) => string | undefined) | undefined;
+  dayLabelFormatter?:
+    | ((day: {
+        date: Date;
+        iso: string;
+        label: string;
+        isToday: boolean;
+        isSelected: boolean;
+        isDisabled: boolean;
+      }) => string | undefined)
+    | undefined;
   inRangeLabel?: string | undefined;
   contrast?: 'standard' | 'high' | 'auto' | undefined;
   touchTargetMode?: 'auto' | 'off' | undefined;
@@ -453,6 +465,13 @@ type NativeElement = HTMLElement & {
   arrowSize?: number | undefined;
   maxPopupHeight?: number | undefined;
   announce?: boolean;
+  onAnnounce?:
+    | ((
+        announcement: WarDateTimePickerAnnouncement,
+      ) => string | null | undefined)
+    | undefined;
+  announcer?: WarDateTimePickerAnnouncer | undefined;
+  suppressAnnouncements?: boolean | undefined;
   announcementMessages?:
     | Partial<
         Record<'segment' | 'commit' | 'error' | 'cleared' | 'reverted', string>
@@ -590,6 +609,7 @@ type NativeElement = HTMLElement & {
   errorMessage?: string | undefined;
   escapeReverts?: boolean;
   inputModeHint?: 'numeric' | 'text' | 'none' | undefined;
+  openWhenReadonly?: boolean;
   enterKeyHint?: string;
   autocomplete?: string;
   nowLabel?: string | undefined;
@@ -795,7 +815,7 @@ type NativeElement = HTMLElement & {
   format?: string | undefined;
   strictFormat?: boolean;
   locale?: string | undefined;
-  hourCycle?: 'h12' | 'h23' | undefined;
+  hourCycle?: 'h12' | 'h23' | 'auto' | undefined;
   showSeconds?: boolean;
   periodValue?: 'start' | 'end' | 'range';
   display?: 'popup' | 'inline';
@@ -1130,6 +1150,17 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly dayDescriptionFormatter = input<
     ((iso: string) => string | undefined) | undefined
   >();
+  readonly dayLabelFormatter = input<
+    | ((day: {
+        date: Date;
+        iso: string;
+        label: string;
+        isToday: boolean;
+        isSelected: boolean;
+        isDisabled: boolean;
+      }) => string | undefined)
+    | undefined
+  >();
   readonly inRangeLabel = input<string | undefined>();
   readonly contrast = input<'standard' | 'high' | 'auto' | undefined>();
   readonly touchTargetMode = input<'auto' | 'off' | undefined>();
@@ -1310,6 +1341,14 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly arrowSize = input<number | undefined>();
   readonly maxPopupHeight = input<number | undefined>();
   readonly announce = input<boolean>();
+  readonly onAnnounce = input<
+    | ((
+        announcement: WarDateTimePickerAnnouncement,
+      ) => string | null | undefined)
+    | undefined
+  >();
+  readonly announcer = input<WarDateTimePickerAnnouncer | undefined>();
+  readonly suppressAnnouncements = input<boolean | undefined>();
   readonly announcementMessages = input<
     | Partial<
         Record<'segment' | 'commit' | 'error' | 'cleared' | 'reverted', string>
@@ -1474,6 +1513,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly errorMessage = input<string | undefined>();
   readonly escapeReverts = input<boolean>();
   readonly inputModeHint = input<'numeric' | 'text' | 'none' | undefined>();
+  readonly openWhenReadonly = input<boolean>();
   readonly enterKeyHint = input<string>();
   readonly autocomplete = input<string>();
   readonly nowLabel = input<string | undefined>();
@@ -1726,7 +1766,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly format = input<string | undefined>();
   readonly strictFormat = input<boolean>();
   readonly locale = input<string | undefined>();
-  readonly hourCycle = input<'h12' | 'h23' | undefined>();
+  readonly hourCycle = input<'h12' | 'h23' | 'auto' | undefined>();
   readonly showSeconds = input<boolean>();
   readonly periodValue = input<'start' | 'end' | 'range'>();
   readonly display = input<'popup' | 'inline'>();
@@ -2008,6 +2048,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
         'dayDescriptionFormatter',
         this.dayDescriptionFormatter(),
       );
+      syncProp(control, 'dayLabelFormatter', this.dayLabelFormatter());
       syncProp(control, 'inRangeLabel', this.inRangeLabel());
       syncProp(control, 'contrast', this.contrast());
       syncProp(control, 'touchTargetMode', this.touchTargetMode());
@@ -2133,6 +2174,9 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'arrowSize', this.arrowSize());
       syncProp(control, 'maxPopupHeight', this.maxPopupHeight());
       syncProp(control, 'announce', this.announce());
+      syncProp(control, 'onAnnounce', this.onAnnounce());
+      syncProp(control, 'announcer', this.announcer());
+      syncProp(control, 'suppressAnnouncements', this.suppressAnnouncements());
       syncProp(control, 'announcementMessages', this.announcementMessages());
       syncProp(control, 'liveRegionPoliteness', this.liveRegionPoliteness());
       syncProp(control, 'announceVerbosity', this.announceVerbosity());
@@ -2244,6 +2288,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'errorMessage', this.errorMessage());
       syncProp(control, 'escapeReverts', this.escapeReverts());
       syncProp(control, 'inputModeHint', this.inputModeHint());
+      syncProp(control, 'openWhenReadonly', this.openWhenReadonly());
       syncProp(control, 'enterKeyHint', this.enterKeyHint());
       syncProp(control, 'autocomplete', this.autocomplete());
       syncProp(control, 'nowLabel', this.nowLabel());

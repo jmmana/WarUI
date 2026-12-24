@@ -100,7 +100,7 @@ function renderWeekdayHeader(host: DateTimePickerHost, weekStartsOn: number) {
     ${getWeekdayOrder(host, weekStartsOn).map(
       (n, i) =>
         html`<span role="columnheader" abbr=${n.full} aria-label=${n.full}
-          ><span aria-hidden="true"
+          ><span
             >${
               host.weekdayHeaderTemplate
                 ? host.weekdayHeaderTemplate({

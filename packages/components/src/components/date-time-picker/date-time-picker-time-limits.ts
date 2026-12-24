@@ -1,4 +1,5 @@
 import { addUnits, periodBounds, startOfDay } from '@warlockcode/warui-core/datetime/period';
+import { getShownHourCycle } from './date-time-picker-time-entry.js';
 import { wallParts } from '@warlockcode/warui-core/datetime/zone';
 import { nearestAllowed, timeOptionBlocked, timeProblem } from './constraints.js';
 import type { WarDateTimePickerTimeUnit } from './constraints.js';
@@ -98,7 +99,7 @@ export function handleBlockedReason(host: DateTimePickerHost, unit: WarDateTimeP
   if (!unit) return '';
   const base = host.draft ?? handleSelectedWall(host) ?? formatTodayWall(host);
   const at = new Date(base);
-  const h12 = host.hourCycle === 'h12';
+  const h12 = getShownHourCycle(host) === 'h12';
   if (unit === 'hour')
     at.setUTCHours(
       h12 ? (value % 12) + (at.getUTCHours() >= 12 ? 12 : 0) : value,
@@ -118,7 +119,7 @@ export function handleTimeBlocked(host: DateTimePickerHost, unit: WarDateTimePic
   if (!unit) return false;
   const base = host.draft ?? handleSelectedWall(host) ?? formatTodayWall(host);
   const at = new Date(base);
-  const h12 = host.hourCycle === 'h12';
+  const h12 = getShownHourCycle(host) === 'h12';
   if (unit === 'hour')
     at.setUTCHours(
       h12 ? (value % 12) + (at.getUTCHours() >= 12 ? 12 : 0) : value,

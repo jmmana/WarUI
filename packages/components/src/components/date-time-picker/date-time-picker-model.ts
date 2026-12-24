@@ -1,4 +1,5 @@
 import type { WarDateAdapter } from '@warlockcode/warui-core/datetime/adapter';
+import { getTimeDetail } from './date-time-picker-time-entry.js';
 import type { Precision, ValueType } from '@warlockcode/warui-core/datetime/codec';
 import { DateTimeModel } from '@warlockcode/warui-core/datetime/model';
 import type { DateTimeConfig } from '@warlockcode/warui-core/datetime/model';
@@ -65,7 +66,7 @@ function getOptionalConfig(host: DateTimePickerHost): Partial<DateTimeConfig> {
     precision,
     precisionMode:
       host.snapTypedToStep === 'nearest' && host.precisionMode === undefined
-        ? 'round'
+        ? ({ nearest: 'round', floor: 'truncate', ceil: 'ceil' } as const)[host.stepRounding]
         : host.precisionMode,
     minuteStep:
       host.snapTypedToStep === 'none' || host.snapTypedToStep === 'reject'
@@ -140,6 +141,7 @@ export function createModel(host: DateTimePickerHost): DateTimeModel {
           : undefined,
         validity: host.model?.validity,
         ...(host.zones?.detail(host.model?.ms ?? null) ?? {}),
+        ...getTimeDetail(host),
       });
     },
     onInvalid: (d) => host.emit('invalid', d),
