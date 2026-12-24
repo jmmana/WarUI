@@ -66,7 +66,10 @@ export function applyFillFallback(chart: LineChartHost): void {
   if (!svg) return;
   const mode = chart.a11y?.forcedColorsFallback ?? 'pattern';
   const isOn = mode !== 'none' && isNeeded(chart);
-  const fills = svg.querySelectorAll<SVGPathElement>('path.area, path.band');
+  // Over a canvas, the fills above the lines are in a second drawing.
+  const fills = root.querySelectorAll<SVGPathElement>(
+    '.frame > svg path:is(.area, .band)',
+  );
   fills.forEach((path, i) => {
     if (!isOn) return setStyle(path, undefined);
     const id = `${chart.uid}-forced-${i}`;

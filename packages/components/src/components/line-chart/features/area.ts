@@ -277,6 +277,7 @@ export function renderFills(
 export { renderFills as fills };
 
 export { renderFillSwatch } from '../parts/area-swatch.js';
+export { renderCover } from '../parts/area-cover.js';
 
 /** After each render: tells the events, then adjusts and moves the fills. */
 export function renderFillEffects(chart: LineChartHost): void {

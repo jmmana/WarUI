@@ -80,6 +80,49 @@ function renderTurned(chart: LineChartHost): TemplateResult | undefined {
   return chart.failedParts.has('vertical') ? undefined : html``;
 }
 
+/** The canvas of the chart and, over it, the fills asked to be above the lines. */
+function renderCanvas(scene: LineScene, cover: unknown) {
+  const { chart, width, height } = scene;
+  if (!scene.isCanvas) return nothing;
+  return html`<canvas
+      class="marker-canvas"
+      part="marker-canvas"
+      data-width=${width}
+      data-height=${height}
+      aria-hidden="true"
+    ></canvas
+    >${cover && getLinePart(chart, 'area')?.renderCover(width, height, cover)}`;
+}
+
+/** The drawing: grids, axes, fills and lines, on SVG and on the canvas over it. */
+function renderPlot(
+  scene: LineScene,
+  ui: ReturnType<typeof getLinePart<'interaction'>>,
+  activeIdx: number | undefined,
+) {
+  const { chart, painted } = scene;
+  const { gridY, gridX } = renderGrids(scene);
+  const fillsBelow = painted.map((s) => renderSeriesFills(scene, s, 'below'));
+  const fillsAbove = painted.map((s) => renderSeriesFills(scene, s, 'above'));
+  chart.markPos = [];
+  const lines = painted.map((s) => renderSeries(scene, s));
+  const activeMarks = ui ? ui.renderActiveMarks(scene, activeIdx) : nothing;
+  const axes = renderAxes(scene);
+  const axis = getAxisPart(chart);
+  const [under, over] = getGridLayers(chart, gridY, gridX);
+  // Under the grid, the grid lines cross the fills.
+  const low = chart.plot?.fillLayer === 'belowGrid';
+  const content = svg`${axis?.renderAxisUnder(scene)}${low ? fillsBelow : under}${axis?.renderAxisRules(scene)}${axes}${axis?.renderAxisOver(scene)}${low ? under : fillsBelow}${lines}`;
+  const top = svg`${fillsAbove}${over}${axis?.renderClampedMarks(scene)}${activeMarks}`;
+  // A canvas lies over the drawing: fills asked above the lines go over it.
+  const isCovered = scene.isCanvas && fillsAbove.some((f) => f !== nothing);
+  const drawing = renderSvg(scene, [content, isCovered ? '' : top]);
+  return [
+    keyed(chart.version, drawing),
+    renderCanvas(scene, isCovered ? top : ''),
+  ];
+}
+
 /** Render for the line chart. */
 export function render(chart: LineChartHost): TemplateResult {
   return renderTurned(chart) ?? renderUpright(chart);
@@ -89,8 +132,7 @@ export function render(chart: LineChartHost): TemplateResult {
 function renderUpright(chart: LineChartHost): TemplateResult {
   const scene = createScene(chart);
   handleDomainChange(chart, scene);
-  const { domain, cats, width, height, painted, xAt } = scene;
-  const { gridY, gridX } = renderGrids(scene);
+  const { domain, cats, width, xAt } = scene;
   const activeIdx =
     chart.active !== undefined && chart.active < cats.length
       ? chart.active
@@ -98,36 +140,15 @@ function renderUpright(chart: LineChartHost): TemplateResult {
   const ui =
     activeIdx === undefined ? undefined : getLinePart(chart, 'interaction');
   const live = ui ? ui.getLiveText(chart, activeIdx!, domain) : '';
-  const fillsBelow = painted.map((s) => renderSeriesFills(scene, s, 'below'));
-  const fillsAbove = painted.map((s) => renderSeriesFills(scene, s, 'above'));
-  chart.markPos = [];
-  const lines = painted.map((s) => renderSeries(scene, s));
-  const activeMarks = ui ? ui.renderActiveMarks(scene, activeIdx) : nothing;
-  const axes = renderAxes(scene);
+  const plot = renderPlot(scene, ui, activeIdx);
   const tip =
     ui && chart.tooltipMode === 'shared'
       ? ui.renderTooltip(chart, activeIdx!, domain, xAt(activeIdx!), width)
       : nothing;
   const axis = getAxisPart(chart);
-  const [under, over] = getGridLayers(chart, gridY, gridX);
-  // Under the grid, the grid lines cross the fills.
-  const low = chart.plot?.fillLayer === 'belowGrid';
-  const content = svg`${axis?.renderAxisUnder(scene)}${low ? fillsBelow : under}${axis?.renderAxisRules(scene)}${axes}${axis?.renderAxisOver(scene)}${low ? under : fillsBelow}${lines}${fillsAbove}${over}${axis?.renderClampedMarks(scene)}${activeMarks}`;
   return html`<div class="frame">
-    ${keyed(chart.version, renderSvg(scene, content))}
-    ${
-      scene.isCanvas
-        ? html`<canvas
-            class="marker-canvas"
-            part="marker-canvas"
-            data-width=${width}
-            data-height=${height}
-            aria-hidden="true"
-          ></canvas>`
-        : nothing
-    }
-    ${axis?.renderAxisDescription(chart)} ${axis?.renderAxisError(chart)}
-    ${renderSourceState(chart)} ${tip}
+    ${plot} ${axis?.renderAxisDescription(chart)}
+    ${axis?.renderAxisError(chart)} ${renderSourceState(chart)} ${tip}
     ${scene.showLegend ? renderLegend(chart) : nothing}
     ${getStylePart(chart)?.renderFlowControl(chart)}
     ${renderTable(chart, domain)}

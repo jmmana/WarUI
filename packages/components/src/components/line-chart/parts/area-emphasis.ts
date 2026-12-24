@@ -7,6 +7,15 @@ const told = new WeakMap<LineChartHost, string | null>();
 /** The series drawn under the pointer: the hit layer covers the plot, so look through it. */
 function getFocusedSeries(root: ShadowRoot, event: Event): string | null {
   const { clientX, clientY } = event as PointerEvent;
+  // Fills over a canvas take no pointer, so they are asked where it is.
+  for (const path of root.querySelectorAll<SVGPathElement>(
+    '.above-layer [data-fill] path',
+  )) {
+    const matrix = path.getScreenCTM?.()?.inverse();
+    const point = new DOMPoint(clientX, clientY).matrixTransform(matrix);
+    if (matrix && path.isPointInFill(point))
+      return path.closest('[data-fill]')!.getAttribute('data-fill');
+  }
   const stack = root.elementsFromPoint?.(clientX, clientY) ?? [];
   for (const node of [...stack, event.target as Element]) {
     const group = node.closest('[data-fill], svg[part="svg"] g.series');
