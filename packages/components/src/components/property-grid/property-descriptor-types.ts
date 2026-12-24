@@ -64,6 +64,8 @@ export interface WarPropertyConstraints {
   readonly format?: 'email' | 'uri';
   /** Like `message`, translated by `translateText`. */
   readonly messageKey?: string;
+  /** Texts by the schema keyword of the rule that is broken. */
+  readonly messages?: Readonly<Record<string, string>>;
 }
 
 /** What a custom editor receives. */
@@ -81,6 +83,13 @@ export interface WarPropertyEditorContext {
   readonly mixed: boolean;
   /** Writes a new value; false when it was invalid or the change was canceled. */
   commit(value: unknown): boolean;
+  /** What the editor returned last time: give it back to update it in place. */
+  readonly previous?: unknown;
+  /** Names the undo step of the next commit, or of the group. */
+  setTransactionLabel(label: string): void;
+  /** The commits until `endGroup` are one undo step. */
+  beginGroup(label?: string): void;
+  endGroup(): void;
 }
 
 /**
@@ -251,6 +260,8 @@ export interface WarPropertySchemaOptions {
   readonly variantSelector?: 'const' | 'title' | 'index';
   /** The branch picked by hand, by dotted path. */
   readonly variants?: Readonly<Record<string, number>>;
+  /** Texts of your own for the rules, by keyword, with `{min}` or `{max}`. */
+  readonly messageOverrides?: Readonly<Record<string, string>>;
   /** Keywords of your own, each with what it adds to the descriptor. */
   readonly keywordMapping?: Readonly<
     Record<string, (value: unknown, schema: object) => object>

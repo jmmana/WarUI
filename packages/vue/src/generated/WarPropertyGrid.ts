@@ -116,6 +116,9 @@ type NativeElement = HTMLElement & {
     | undefined;
   progressiveDescriptors?: boolean | undefined;
   loadingTemplate?: (() => unknown) | undefined;
+  multiObjectAggregation?: 'any-fails' | 'all-fail' | undefined;
+  multiObjectCommitPolicy?: 'block' | 'valid-only' | undefined;
+  schemaMessageOverrides?: Readonly<Record<string, string>> | undefined;
   sourcePrecedence?: readonly WarPropertyDescriptorSource[] | undefined;
   mergeStrategy?: WarPropertyMergeStrategy | undefined;
   inheritMetadata?: boolean | undefined;
@@ -317,6 +320,17 @@ export const WarPropertyGrid = defineComponent({
     loadingTemplate: {
       type: null as unknown as PropType<(() => unknown) | undefined>,
     },
+    multiObjectAggregation: {
+      type: null as unknown as PropType<'any-fails' | 'all-fail' | undefined>,
+    },
+    multiObjectCommitPolicy: {
+      type: null as unknown as PropType<'block' | 'valid-only' | undefined>,
+    },
+    schemaMessageOverrides: {
+      type: null as unknown as PropType<
+        Readonly<Record<string, string>> | undefined
+      >,
+    },
     sourcePrecedence: {
       type: null as unknown as PropType<
         readonly WarPropertyDescriptorSource[] | undefined
@@ -417,6 +431,17 @@ export const WarPropertyGrid = defineComponent({
     'descriptor-diagnostics': (
       event: CustomEvent<{ diagnostics: WarPropertyDescriptorDiagnostic[] }>,
     ) => event instanceof CustomEvent,
+    'partial-apply': (event: CustomEvent<{ applied: number[] }>) =>
+      event instanceof CustomEvent,
+    'history-change': (
+      event: CustomEvent<{
+        canUndo: boolean;
+        canRedo: boolean;
+        past: number;
+        future: number;
+        labels: string[];
+      }>,
+    ) => event instanceof CustomEvent,
     'variant-change': (event: CustomEvent<{ from: string; to: string }>) =>
       event instanceof CustomEvent,
     'descriptor-load-error': (event: CustomEvent<{ error: unknown }>) =>
@@ -506,6 +531,13 @@ export const WarPropertyGrid = defineComponent({
         syncProp(node, 'descriptorProviders', props.descriptorProviders);
         syncProp(node, 'progressiveDescriptors', props.progressiveDescriptors);
         syncProp(node, 'loadingTemplate', props.loadingTemplate);
+        syncProp(node, 'multiObjectAggregation', props.multiObjectAggregation);
+        syncProp(
+          node,
+          'multiObjectCommitPolicy',
+          props.multiObjectCommitPolicy,
+        );
+        syncProp(node, 'schemaMessageOverrides', props.schemaMessageOverrides);
         syncProp(node, 'sourcePrecedence', props.sourcePrecedence);
         syncProp(node, 'mergeStrategy', props.mergeStrategy);
         syncProp(node, 'inheritMetadata', props.inheritMetadata);
@@ -624,6 +656,22 @@ export const WarPropertyGrid = defineComponent({
             }>,
           ) => {
             emit('descriptor-diagnostics', event);
+          },
+          'on:war-partial-apply': (
+            event: CustomEvent<{ applied: number[] }>,
+          ) => {
+            emit('partial-apply', event);
+          },
+          'on:war-history-change': (
+            event: CustomEvent<{
+              canUndo: boolean;
+              canRedo: boolean;
+              past: number;
+              future: number;
+              labels: string[];
+            }>,
+          ) => {
+            emit('history-change', event);
           },
           'on:war-variant-change': (
             event: CustomEvent<{ from: string; to: string }>,

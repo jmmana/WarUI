@@ -178,6 +178,22 @@ export abstract class PropertyGridApi extends WarElement {
     void this.#handle((grid, c) => grid.loadAgain(c.host, path), undefined);
   }
 
+  /** Takes a new schema; one that cannot be read leaves the rules as they are. */
+  setSchema(schema: unknown): Promise<boolean> {
+    return this.#handle((grid, c) => grid.applySchema(c.host, schema), false);
+  }
+
+  /** The failing properties of each selected object. */
+  getErrorsByObject(): {
+    index: number;
+    errors: Record<string, string>;
+  }[] {
+    return this.#getFromGrid(
+      (grid) => grid.getObjectErrorList(this.createContext()),
+      [],
+    );
+  }
+
   /** Asks again the `descriptorProviders` that failed. */
   retryDescriptorLoad(): void {
     void this.#handle((grid, c) => grid.loadFailedProviders(c.host), undefined);

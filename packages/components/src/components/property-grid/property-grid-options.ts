@@ -222,6 +222,18 @@ export abstract class PropertyGridOptions extends PropertyGridApi {
   declare progressiveDescriptors: boolean | undefined;
   /** What is shown while the providers have not answered. */
   declare loadingTemplate: (() => unknown) | undefined;
+  /**
+   * With several objects, when a row says it is invalid: `any-fails` (the
+   * default) or `all-fail`.
+   */
+  declare multiObjectAggregation: 'any-fails' | 'all-fail' | undefined;
+  /**
+   * With several objects, `block` (the default) writes nothing when one refuses
+   * the value; `valid-only` writes to the others.
+   */
+  declare multiObjectCommitPolicy: 'block' | 'valid-only' | undefined;
+  /** Texts of your own for the rules of `schema`, by keyword. */
+  declare schemaMessageOverrides: Readonly<Record<string, string>> | undefined;
   /** Highest first: `explicit`, `decorators`, `schema`, `inferred`. */
   declare sourcePrecedence: readonly WarPropertyDescriptorSource[] | undefined;
   declare mergeStrategy: WarPropertyMergeStrategy | undefined;

@@ -1,5 +1,10 @@
 /** Committing edits: validation, the change hook, waiting modes and reset. */
 import {
+  formatFailures,
+  getObjectErrors,
+  type WarPropertyObjectError,
+} from './multi-validation.js';
+import {
   getPath,
   createNodeCopy,
   createSnapshot,
@@ -66,6 +71,7 @@ export function applyEdit(
   }
   if (!applyChanges(context, [edit], source)) return false;
   updateHistory(host, [edit]);
+  emitPartial(context, edit);
   return true;
 }
 
@@ -76,11 +82,24 @@ function getMessage(
   value: unknown,
 ): string {
   const descriptor = getPathDescriptor(context.host, path);
-  const [first] = getState(context.host).targets;
+  const { targets } = getState(context.host);
+  const [first] = targets;
   const parent = getPath(first, path.slice(0, -1));
   if (parent instanceof Set && parent.has(value))
     return context.text('propertyGridDuplicate');
-  for (const target of getState(context.host).targets) {
+  if (targets.length > 1) {
+    const errors = getObjectErrors(
+      context,
+      path,
+      targets.map(() => value),
+    );
+    const partial =
+      context.host.multiObjectCommitPolicy === 'valid-only' &&
+      errors.length < targets.length;
+    if (partial) return '';
+    return formatFailures(context, path, errors, true);
+  }
+  for (const target of targets) {
     const message = getValueMessage(
       value,
       descriptor,
@@ -91,6 +110,39 @@ function getMessage(
     if (message) return message;
   }
   return '';
+}
+
+/** Leaves out the objects whose rules refuse the value, and returns them. */
+function applySkips(
+  context: GridContext,
+  path: readonly string[],
+  values: readonly unknown[],
+  skip: boolean[],
+): readonly WarPropertyObjectError[] {
+  const skipped = getObjectErrors(context, path, values);
+  if (skipped.length === values.length) return [];
+  for (const { index } of skipped) skip[index] = true;
+  return skipped;
+}
+
+/** Says which objects a written edit left out. Call it only after the write. */
+export function emitPartial(context: GridContext, edit: Edit): void {
+  const { path, after, skip, skipped } = edit;
+  if (!skip || !skipped?.length) return;
+  const applied = [...skip.keys()].filter((index) => !skip[index]);
+  context.host.dispatchEvent(
+    new CustomEvent('war-partial-apply', {
+      detail: { path, value: after[0], applied, skipped },
+      bubbles: true,
+      composed: true,
+    }),
+  );
+  getRegion(context.host).announce(
+    context.text('propertyGridPartial', {
+      count: applied.length,
+      total: after.length,
+    }),
+  );
 }
 
 /** The edit that puts `value` in every object that may take it. */
@@ -107,8 +159,18 @@ export function createEdit(
   const skip =
     targets.length > 1 && !host.createMissing
       ? targets.map((target) => !hasPath(target, path))
-      : undefined;
-  return { path, before, after, ...(skip?.some(Boolean) && { skip }) };
+      : targets.map(() => false);
+  const skipped =
+    targets.length > 1 && host.multiObjectCommitPolicy === 'valid-only'
+      ? applySkips(context, path, after, skip)
+      : [];
+  return {
+    path,
+    before,
+    after,
+    ...(skip.some(Boolean) && { skip }),
+    ...(skipped.length && { skipped }),
+  };
 }
 
 const hasPath = (root: object, path: readonly string[]): boolean => {
@@ -136,12 +198,21 @@ export function applyValue(
   if (isSame(edit.before, edit.after)) return applyEdit(context, edit, source);
   const message = getMessage(context, path, value);
   applyValidity(context, path, message);
+  // Said also when the value is written and only flagged.
+  if (message) getRegion(context.host).announce(message);
   if (!message || context.host.invalidCommitPolicy === 'allowAndFlag')
     return applyHook(context, edit, source);
-  getRegion(context.host).announce(message);
+  const { targets } = state;
   state.drafts.set(getRowId(path), {
     text: typed ?? formatScalar(value),
     message,
+    ...(targets.length > 1 && {
+      failures: getObjectErrors(
+        context,
+        path,
+        targets.map(() => value),
+      ),
+    }),
   });
   if (state.batch) state.batch.failed = true;
   context.host.requestUpdate();

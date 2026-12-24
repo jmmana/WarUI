@@ -14,13 +14,76 @@ const LIMIT = 100;
 export const hasHistory = (host: WarPropertyGrid): boolean =>
   host.history?.enabled !== false;
 
+/** The name an editor gave to its next commit. */
+const next = new WeakMap<WarPropertyGrid, string>();
+const labels = new WeakMap<readonly Edit[], string>();
+
+/** What a step is called: the editor's words, else the properties. */
+export const formatStep = (edits: readonly Edit[]): string =>
+  labels.get(edits) ??
+  [...new Set(edits.map((edit) => formatName(edit.path.at(-1)!)))].join(', ');
+
+/** Names the step of the next commit. */
+export function setStepLabel(host: WarPropertyGrid, label: string): void {
+  const { group } = getState(host);
+  if (!group) return void next.set(host, label);
+  group.label = label;
+  if (group.step) labels.set(group.step, label);
+}
+
+/** From here on, commits make one step. Groups inside a group join it. */
+export function openGroup(
+  host: WarPropertyGrid,
+  rowId: string,
+  label?: string,
+): void {
+  const state = getState(host);
+  const node = state.nodes.get(rowId)?.node;
+  state.group ??= { open: 0, rowId, node, label };
+  state.group.open += 1;
+}
+
+/** Ends the group that `openGroup` started. */
+export function closeGroup(host: WarPropertyGrid): void {
+  const state = getState(host);
+  if (state.group && --state.group.open <= 0) state.group = undefined;
+}
+
+/** Ends a group whose editor was removed or replaced before ending it. */
+export function closeStaleGroup(host: WarPropertyGrid): void {
+  const state = getState(host);
+  if (!state.group) return;
+  const { node, rowId } = state.group;
+  const rows = host.shadowRoot?.querySelectorAll<HTMLElement>('[data-row]');
+  const kept =
+    node instanceof Node
+      ? node.isConnected
+      : host.isConnected &&
+        [...(rows ?? [])].some((row) => row.dataset.row === rowId);
+  if (!kept) state.group = undefined;
+}
+
+/** The step that is last after adding these edits. */
+function createStep(host: WarPropertyGrid, edits: Edit[]): Edit[] {
+  closeStaleGroup(host);
+  const { past, group } = getState(host);
+  const joins = group?.step !== undefined && past.at(-1) === group.step;
+  const step = joins ? [...past.pop()!, ...edits] : edits;
+  const label = group ? group.label : next.get(host);
+  if (label) labels.set(step, label);
+  if (group) group.step = step;
+  next.delete(host);
+  return step;
+}
+
 /** Adds one step and drops what could be redone, and the oldest ones. */
 export function updateHistory(host: WarPropertyGrid, edits: Edit[]): void {
   const state = getState(host);
   state.future = [];
   const limit = Math.max(0, host.history?.limit ?? LIMIT);
+  const step = createStep(host, edits);
   state.past =
-    hasHistory(host) && limit ? [...state.past, edits].slice(-limit) : [];
+    hasHistory(host) && limit ? [...state.past, step].slice(-limit) : [];
 }
 
 /** True when the data no longer holds what the step left there. */
@@ -78,7 +141,7 @@ export function applyHistory(
   (undo ? state.future : state.past).push(edits);
   getRegion(host).announce(
     text(undo ? 'propertyGridUndone' : 'propertyGridRedone', {
-      name: edits.map((edit) => formatName(edit.path.at(-1)!)).join(', '),
+      name: formatStep(edits),
     }),
   );
   return true;

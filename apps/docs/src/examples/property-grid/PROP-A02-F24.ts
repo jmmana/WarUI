@@ -13,7 +13,7 @@ const example: Example = {
   featureId: 'PROP-A02-F24',
   title: 'Metadata of your own',
   description:
-    'descriptor.meta carries units, icons or permission tags to editors, predicates and war-value-change; the grid never reads it. Type it with WarPropertyDescriptor<Meta>. Several sources merge it deeply unless metaMergeStrategy is override.',
+    'descriptor.meta carries units, icons or permission tags to editors, predicates and war-value-change; the grid never reads it. Type it with WarPropertyDescriptor<Meta>. Several sources merge it deeply unless metaMergeStrategy is override. A renderer or editor that shows a unit has to put it in the accessible name or value too, as in Width (mm).',
   expectedBehavior:
     'Each value shows its unit. Inches change what is shown, not what is stored.',
   element: 'war-property-grid',

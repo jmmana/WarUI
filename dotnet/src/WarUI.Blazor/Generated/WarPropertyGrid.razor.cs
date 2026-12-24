@@ -93,6 +93,9 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public JsonElement? DescriptorProviders { get; set; }
     [Parameter] public JsonElement? ProgressiveDescriptors { get; set; }
     [Parameter] public JsonElement? LoadingTemplate { get; set; }
+    [Parameter] public string? MultiObjectAggregation { get; set; }
+    [Parameter] public string? MultiObjectCommitPolicy { get; set; }
+    [Parameter] public JsonElement? SchemaMessageOverrides { get; set; }
     [Parameter] public JsonElement? SourcePrecedence { get; set; }
     [Parameter] public JsonElement? MergeStrategy { get; set; }
     [Parameter] public JsonElement? InheritMetadata { get; set; }
@@ -124,6 +127,8 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnValidationChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDescriptorsResolved { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDescriptorDiagnostics { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPartialApply { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnHistoryChange { get; set; }
     [Parameter] public EventCallback<WarPropertyGridVariantChangeDetail> OnVariantChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDescriptorLoadError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnMetadataRecomputed { get; set; }
@@ -179,6 +184,8 @@ public partial class WarPropertyGrid : IAsyncDisposable
                 ["war-validation-change"] = nameof(ReceiveOnValidationChange),
                 ["war-descriptors-resolved"] = nameof(ReceiveOnDescriptorsResolved),
                 ["war-descriptor-diagnostics"] = nameof(ReceiveOnDescriptorDiagnostics),
+                ["war-partial-apply"] = nameof(ReceiveOnPartialApply),
+                ["war-history-change"] = nameof(ReceiveOnHistoryChange),
                 ["war-variant-change"] = nameof(ReceiveOnVariantChange),
                 ["war-descriptor-load-error"] = nameof(ReceiveOnDescriptorLoadError),
                 ["war-metadata-recomputed"] = nameof(ReceiveOnMetadataRecomputed),
@@ -258,6 +265,9 @@ public partial class WarPropertyGrid : IAsyncDisposable
             ["descriptorProviders"] = DescriptorProviders,
             ["progressiveDescriptors"] = ProgressiveDescriptors,
             ["loadingTemplate"] = LoadingTemplate,
+            ["multiObjectAggregation"] = MultiObjectAggregation,
+            ["multiObjectCommitPolicy"] = MultiObjectCommitPolicy,
+            ["schemaMessageOverrides"] = SchemaMessageOverrides,
             ["sourcePrecedence"] = SourcePrecedence,
             ["mergeStrategy"] = MergeStrategy,
             ["inheritMetadata"] = InheritMetadata,
@@ -370,6 +380,18 @@ public partial class WarPropertyGrid : IAsyncDisposable
     public async Task ReceiveOnDescriptorDiagnostics(JsonElement detail)
     {
         await OnDescriptorDiagnostics.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPartialApply(JsonElement detail)
+    {
+        await OnPartialApply.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnHistoryChange(JsonElement detail)
+    {
+        await OnHistoryChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

@@ -13,6 +13,8 @@ import {
 } from '../object-path.js';
 import { getRowId, getState } from '../grid-state.js';
 import { createRows, type PropertyRow } from '../property-rows.js';
+import { getSchemaDescriptors } from '../schema-descriptors.js';
+import { getObjectReport } from '../multi-validation.js';
 import { applyValue, type Outcome } from '../property-commit.js';
 import { applyHistory, hasHistory } from '../history.js';
 import { isReadOnlyPath } from '../read-only.js';
@@ -33,6 +35,30 @@ export { applyDiscard, applyPending, applyTransaction } from '../batch.js';
 export * from '../grid-reports.js';
 export { updateFromSource, resolveConflict } from '../refresh.js';
 export { loadAgain } from '../lazy-values.js';
+
+/** Sets a schema that can be read; else says why and keeps the old one. */
+export function applySchema(host: WarPropertyGrid, schema: unknown): boolean {
+  const read = getSchemaDescriptors(schema, { locale: host.locale });
+  if (read.valid) host.schema = schema;
+  else
+    host.dispatchEvent(
+      new CustomEvent('war-descriptor-diagnostics', {
+        detail: { diagnostics: read.diagnostics },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  return read.valid;
+}
+
+/** The failing properties of each selected object. */
+export const getObjectErrorList = (context: GridContext) =>
+  getObjectReport(
+    context,
+    getAllRows(context)
+      .filter((row) => row.kind === 'property')
+      .map((row) => row.path),
+  );
 export { loadFailedProviders } from '../async-sources.js';
 
 /** What the lazy code needs from the element. */

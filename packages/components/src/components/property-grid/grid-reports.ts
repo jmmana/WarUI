@@ -1,4 +1,6 @@
 /** Dirty state, diffs, and telling the host when states flip. */
+import { closeStaleGroup } from './history.js';
+import { formatStep } from './history.js';
 import { getState } from './grid-state.js';
 import {
   createSnapshot,
@@ -56,6 +58,7 @@ export function updateBaseline(host: WarPropertyGrid): void {
 
 /** Calls the `on…Change` of what flipped since the last render. */
 export function emitReports(host: WarPropertyGrid): void {
+  closeStaleGroup(host);
   const state = getState(host);
   const { told } = state;
   const pending = state.pending.size > 0;
@@ -72,10 +75,19 @@ export function emitReports(host: WarPropertyGrid): void {
   const future = state.future.length;
   if (told.history === `${past},${future}`) return;
   told.history = `${past},${future}`;
-  host.onHistoryChange?.({
+  const detail = {
     canUndo: past > 0,
     canRedo: future > 0,
     past,
     future,
-  });
+    labels: state.past.map(formatStep),
+  };
+  host.onHistoryChange?.(detail);
+  host.dispatchEvent(
+    new CustomEvent('war-history-change', {
+      detail,
+      bubbles: true,
+      composed: true,
+    }),
+  );
 }

@@ -1,9 +1,9 @@
 /** Many writes told as one: transactions and the `manual` commit mode. */
 import { getRegion } from './binding.js';
 import { applyChanges, createBatchId } from './property-write.js';
-import { createEdit } from './property-commit.js';
+import { createEdit, emitPartial } from './property-commit.js';
 import { updateHistory } from './history.js';
-import { getState } from './grid-state.js';
+import { getState, type Edit } from './grid-state.js';
 import type { GridContext } from './features/grid.js';
 
 /** Writes the edits as one change and one history step. */
@@ -15,6 +15,7 @@ function applyBatch(
   if (!edits.length) return true;
   if (!applyChanges(context, edits, source, createBatchId())) return false;
   updateHistory(context.host, [...edits]);
+  for (const edit of edits) emitPartial(context, edit);
   return true;
 }
 
@@ -33,7 +34,11 @@ export function applyTransaction(
     return !state.batch.failed;
   }
   const start = state.targets;
-  const batch = (state.batch = { edits: [], failed: false, error: '' });
+  const batch = (state.batch = {
+    edits: [] as Edit[],
+    failed: false,
+    error: '',
+  });
   let result: unknown;
   try {
     result = run();
@@ -49,7 +54,11 @@ export function applyTransaction(
   if (batch.error) throw new Error(`war-property-grid: ${batch.error}`);
   if (batch.failed) return false;
   if (!applyBatch(context, batch.edits, 'api')) return false;
-  if (batch.edits.length)
+  // Objects left out say more than a count of writes.
+  if (
+    batch.edits.length &&
+    !(batch.edits as readonly Edit[]).some((edit) => edit.skipped)
+  )
     getRegion(host).announce(
       text('propertyGridUpdated', { count: batch.edits.length }),
     );

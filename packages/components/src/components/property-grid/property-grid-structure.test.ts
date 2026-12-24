@@ -63,11 +63,48 @@ describe('war-property-grid nested values and safety', () => {
       '{"__proto__": {"polluted": 1}, "constructor": "c", "a": "{{1+1}}<img>"}',
     ) as object;
     const grid = await createGrid({ value: given });
-    expect(getLabels(grid)).toEqual(['A']);
+    // Own keys with prototype names are shown, locked, and never written.
+    expect(getLabels(grid)).toEqual(['__proto__', 'Constructor', 'A']);
     expect(getEditor(grid, 'a').value).toBe('{{1+1}}<img>');
+    expect(await grid.setValue(['constructor'], 'x')).toBe(false);
     expect(await grid.setValue('__proto__.polluted', 2)).toBe(false);
     expect(await grid.setValue('a.constructor.prototype.x', 2)).toBe(false);
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
+});
+
+describe('war-property-grid keys with special names', () => {
+  it('PROP-A01-F01 renders one row per own enumerable string key', async () => {
+    const before = Reflect.ownKeys(Object.prototype);
+    const text =
+      '{"__proto__": {"x": 1}, "constructor": "c", "prototype": 2, "": 3, "a.b c": 4}';
+    const grid = await createGrid({ value: JSON.parse(text) as object });
+    expect(getRows(grid).map((row) => row.dataset.row)).toEqual(
+      ['__proto__', 'constructor', 'prototype', '', 'a.b c'].map((key) =>
+        JSON.stringify([key]),
+      ),
+    );
+    for (const key of ['__proto__', 'constructor', 'prototype']) {
+      expect(await grid.setValue([key], 'z')).toBe(false);
+      expect(getEditor(grid, key)?.readOnly ?? true).toBe(true);
+    }
+    expect(getEditor(grid, 'prototype').readOnly).toBe(true);
+    expect(getEditor(grid, 'constructor').value).toBe('c');
+    expect(getRow(grid, '__proto__').querySelector('.chevron')).toBeNull();
+
+    expect(getLabels(grid)[3]).toBe('""');
+    await setEditorValue(grid, getEditor(grid, ''), '7');
+    const value = grid.value as Record<string, unknown>;
+    expect(value['']).toBe(7);
+    expect(grid.getDirtyPaths()).toEqual([['']]);
+    expect(Object.getOwnPropertyDescriptor(value, '__proto__')?.value).toEqual({
+      x: 1,
+    });
+    expect(await grid.setValue([''], 8)).toBe(true);
+    expect((grid.value as Record<string, unknown>)['']).toBe(8);
+
+    expect(Reflect.ownKeys(Object.prototype)).toEqual(before);
+    expect(({} as Record<string, unknown>).x).toBeUndefined();
   });
 });
 

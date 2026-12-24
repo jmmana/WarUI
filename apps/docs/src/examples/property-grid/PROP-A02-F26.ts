@@ -73,7 +73,11 @@ const example: Example = {
     );
     addPanel(target, 'Export')(text);
     // The code view can be reached and scrolled with the keyboard.
-    target.querySelector<HTMLElement>('pre[aria-label="Export"]')!.tabIndex = 0;
+    const code = target.querySelector<HTMLElement>('pre[aria-label="Export"]')!;
+    code.tabIndex = 0;
+    code.setAttribute('role', 'textbox');
+    code.setAttribute('aria-readonly', 'true');
+    code.setAttribute('aria-multiline', 'true');
     addPanel(target, 'Warnings')(warnings.join('\n'));
   },
 };

@@ -30,7 +30,7 @@ export const isEditableObject = (value: unknown): value is object =>
 
 /** The value of one key; a getter that throws reads as undefined. */
 export function getKey(target: unknown, key: string): unknown {
-  if (!isObjectLike(target) || !isSafeKey(key)) return undefined;
+  if (!isObjectLike(target) || isBlockedKey(key)) return undefined;
   try {
     return (target as Record<string, unknown>)[key];
   } catch {
@@ -78,7 +78,7 @@ export function setPath(
   custom: PathWriters = {},
 ): object {
   const [key, ...rest] = path;
-  if (key === undefined || !isSafeKey(key)) return root;
+  if (key === undefined || !(custom.allows ?? isSafeKey)(key)) return root;
   const copy = custom.copy ?? createCopy;
   const target = (mutate ? root : copy(root)) as Record<string, unknown>;
   if (!rest.length) {
@@ -109,6 +109,8 @@ export interface PathWriters {
     key: string,
     value: unknown,
   ) => void;
+  /** Which keys may be written; by default the safe ones. */
+  readonly allows?: (key: string) => boolean;
 }
 
 /**
@@ -130,7 +132,7 @@ export function createSnapshot<T>(
   seen.set(value, copy);
   for (const key of Object.keys(copy)) {
     const field = Object.getOwnPropertyDescriptor(copy, key);
-    if (isSafeKey(key) && field && 'value' in field)
+    if (!isBlockedKey(key) && field && 'value' in field)
       copy[key] = createSnapshot(
         field.value as unknown,
         isOpenable,

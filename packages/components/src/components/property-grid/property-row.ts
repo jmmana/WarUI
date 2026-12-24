@@ -1,5 +1,5 @@
 /** One property row: its value, type, state and message. */
-import { isEqual } from './object-path.js';
+import { isBlockedKey, isEqual } from './object-path.js';
 import { getChildDescriptor } from './host-descriptors.js';
 import { formatLabel } from './inference-rules.js';
 import { getRowType, getShape } from './row-shape.js';
@@ -139,14 +139,14 @@ export function createPropertyRow(
   const shape = getShape(options.host, parent, path, type, values);
   const { circular } = shape;
   const lazy = Boolean(getLoader(descriptor));
-  const expandable = lazy || shape.expandable;
+  const expandable = !isBlockedKey(key) && (lazy || shape.expandable);
   const locked =
     isLocked(descriptor, parent, key) || type === 'opaque' || circular;
   const label = descriptor.label ?? getKeyLabel(options, parent, key, value);
   const draft = options.state.drafts.get(id);
   const broken = isFailed
     ? options.text('propertyGridReadError')
-    : getBrokenMessage(options, parent, descriptor, values, label) ||
+    : getBrokenMessage(options, parent, descriptor, values, label, path) ||
       getTypeMessage(options, value, circular);
   return {
     kind: 'property',

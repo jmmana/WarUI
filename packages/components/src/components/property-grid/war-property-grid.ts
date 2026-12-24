@@ -45,6 +45,7 @@ export type * from './property-grid-types.js';
  * @csspart description - Panel that explains the active property.
  * @csspart status - Loading and empty messages.
  * @csspart retry - Retry button.
+ * @csspart failures - List of the failing objects.
  * @csspart variant - Selector of a schema branch.
  * @fires {CustomEvent<WarPropertyChangeDetail>} war-change - Cancelable; a value is about to change.
  * @fires {CustomEvent<{value: unknown, path: WarPropertyPath, key: string, oldValue: unknown, newValue: unknown}>} war-value-change - A value changed; `value` is the new root (or the new `objects`).
@@ -62,6 +63,8 @@ export type * from './property-grid-types.js';
  * @fires {CustomEvent<{key: string, valid: boolean, messages: string[]}>} war-validation-change - A value was checked.
  * @fires {CustomEvent<{descriptors: WarPropertyResolvedDescriptor[]}>} war-descriptors-resolved - With `inferDescriptors`, the rows changed.
  * @fires {CustomEvent<{diagnostics: WarPropertyDescriptorDiagnostic[]}>} war-descriptor-diagnostics - Mistakes were found in the descriptors.
+ * @fires {CustomEvent<{applied: number[]}>} war-partial-apply - Some objects refused.
+ * @fires {CustomEvent<{canUndo: boolean, canRedo: boolean, past: number, future: number, labels: string[]}>} war-history-change - The undo steps changed.
  * @fires {CustomEvent<{from: string, to: string}>} war-variant-change - A branch is picked.
  * @fires {CustomEvent<{error: unknown}>} war-descriptor-load-error - A provider failed.
  * @fires {CustomEvent<{keys: string[]}>} war-metadata-recomputed - Descriptor functions ran again.

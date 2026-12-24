@@ -121,6 +121,7 @@ export function getDerived(
   path: readonly string[],
   object: object | undefined,
   descriptor: WarPropertyDescriptor,
+  index = 0,
 ): WarPropertyDescriptor {
   const { constraints, defaultValue } = descriptor;
   const derived =
@@ -130,7 +131,9 @@ export function getDerived(
   let cache = caches.get(host);
   if (!cache) caches.set(host, (cache = new Map<string, Derived>()));
   const key = path.join('.');
-  const known = cache.get(key);
+  // Each selected object keeps its own.
+  const slot = `${index} ${key}`;
+  const known = cache.get(slot);
   const stamp = getStamp(object, descriptor);
   const same =
     known &&
@@ -140,7 +143,7 @@ export function getDerived(
     stamp.every((one, i) => Object.is(one, known.stamp[i]));
   if (same) return { ...descriptor, ...known.fields };
   const fields = computeFields(host, key, object, descriptor, known?.fields);
-  cache.set(key, { source: descriptor, stamp, fields });
-  if (known) emitRecomputed(host, key);
+  cache.set(slot, { source: descriptor, stamp, fields });
+  if (known && !index) emitRecomputed(host, key);
   return { ...descriptor, ...fields };
 }

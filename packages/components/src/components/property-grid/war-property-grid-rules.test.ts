@@ -122,6 +122,9 @@ describe('war-property-grid constraints', () => {
     await setEditorValue(grid, getEditor(grid, 'port'), '500');
     expect(grid.value).toMatchObject({ port: 500 });
     expect(getError(grid, 'port')).toContain('500');
+    await vi.waitFor(() =>
+      expect(document.body.textContent).toContain('500 is not in'),
+    );
     checks.length = 0;
     grid.descriptors = { port: { constraints: { min: 1, max: 1000 } } };
     await grid.updateComplete;

@@ -53,7 +53,8 @@ export const isOpaque = (value: unknown): boolean =>
 
 /** A readable label from a key: `firstName` becomes `First name`. */
 export function formatKey(key: string): string {
-  if (/\s|\./.test(key)) return key;
+  if (!key) return '""';
+  if (/\s|\.|^__/.test(key)) return key;
   const words = key
     .replace(/[_-]+/g, ' ')
     .replace(/([a-z\d])([A-Z])/g, '$1 $2')

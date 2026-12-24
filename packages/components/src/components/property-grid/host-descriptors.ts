@@ -103,6 +103,7 @@ export function getSources(
       locale: getLocale(host),
       value: getTarget(host),
       variants: getChosen(host),
+      messageOverrides: host.schemaMessageOverrides,
     });
     setVariants(host, read.variants);
     isFailed = !read.valid;
@@ -155,6 +156,7 @@ export function getHostDescriptors(host: WarPropertyGrid): Resolution {
     host.metaMergeStrategy,
     host.inheritMetadata,
     host.schemaOptions,
+    host.schemaMessageOverrides,
     host.schemaKeywordMapping,
     host.editors,
     getLocale(host),
@@ -197,12 +199,13 @@ export function resolveDescriptor(
 export function getPathDescriptor(
   host: WarPropertyGrid,
   path: readonly string[],
+  index = 0,
 ): EffectiveDescriptor {
   const { map } = getHostDescriptors(host);
   const found = getOverridden(host, path, resolveDescriptor(map, path));
-  const [target] = getState(host).targets;
+  const target = getState(host).targets[index];
   const parent = getPath(target, path.slice(0, -1)) as object | undefined;
-  const derived = getDerived(host, path, parent, found);
+  const derived = getDerived(host, path, parent, found, index);
   return getEffective(getLocalized(host, path, derived));
 }
 

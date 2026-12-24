@@ -1,6 +1,7 @@
 /** What `createPropertyRow` reads about one property. */
+import { formatFailures, getObjectErrors } from './multi-validation.js';
 import type { EffectiveDescriptor } from './constraints.js';
-import { isEqual, getPath, resolveKey } from './object-path.js';
+import { isBlockedKey, isEqual, getPath, resolveKey } from './object-path.js';
 import { resolveAccessor } from './property-infer.js';
 import type {
   WarPropertyBindingMode,
@@ -39,6 +40,7 @@ export function isLocked(
   const { readOnly, readOnlyWhen } = descriptor;
   return (
     parent.readOnly ||
+    isBlockedKey(key) ||
     parent.values.some((object) => {
       if (object instanceof Set) return false;
       if (object instanceof Map) return typeof resolveKey(key) === 'object';
@@ -96,6 +98,7 @@ export function isChanged(
   descriptor: WarPropertyDescriptor,
   values: readonly unknown[],
 ): boolean {
+  if (isBlockedKey(path.at(-1)!)) return false;
   const given = getDefault(descriptor);
   if (given === undefined && options.host.showModifiedIndicator) return false;
   return values.some((value, index) => {
@@ -113,7 +116,19 @@ export function getBrokenMessage(
   descriptor: EffectiveDescriptor,
   values: readonly unknown[],
   label: string,
+  path: readonly string[],
 ): string {
+  if (values.length > 1) {
+    // Differing values show nothing until one is written.
+    const context = { host: options.host, text: options.text };
+    if (values.some((other) => !isEqual(other, values[0])))
+      return formatFailures(context, path, []);
+    return formatFailures(
+      context,
+      path,
+      getObjectErrors(context, path, values),
+    );
+  }
   let broken = '';
   values.some((other, i) => {
     const object = parent.values[i]!;
@@ -143,7 +158,13 @@ export function getShownValues(
   id: string,
   mode: WarPropertyBindingMode,
 ): readonly unknown[] {
-  const read = () => parent.values.map((object) => getPath(object, [key]));
+  // A prototype name is read as an own property, never through the prototype.
+  const read = () =>
+    parent.values.map((object) =>
+      isBlockedKey(key)
+        ? (Object.getOwnPropertyDescriptor(object, key)?.value as unknown)
+        : getPath(object, [key]),
+    );
   if (mode !== 'oneWayToSource' && !isHeld(options.host)) return read();
   const { sent } = options.state;
   // Kept values are not read from the object again.
