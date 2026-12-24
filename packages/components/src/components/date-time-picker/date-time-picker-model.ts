@@ -127,6 +127,11 @@ export function createModel(host: DateTimePickerHost): DateTimeModel {
       if (!host.silent) handleMarkDirty(host);
       if (host.serverErrors.length) host.setServerErrors([]);
       if (!host.silent) host.changeCallback?.(host.getValue());
+      // A pick on the grid; typed text says its own.
+      if (d.source === 'selection')
+        host.say(d.value == null ? 'cleared' : 'commit', {
+          text: host.model ? formatMs(host, host.model.displayMs) : '',
+        });
       host.emit('value-change', {
         ...d,
         formatted: host.model
