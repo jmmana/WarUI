@@ -1,6 +1,7 @@
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import { createFarWindow } from './virtualfar.js';
 import { getGridWindow, type GridHost } from './virtualgrid.js';
+import { syncMeasure } from './virtualmeasure.js';
 import {
   type WarDataViewGridLayout,
   type WarDataViewRange,
@@ -186,6 +187,7 @@ export function getEngineWindow(
 ): WarDataViewEngineWindow | undefined {
   const options = host.virtualization;
   if (!options?.enabled) return undefined;
+  if (options.itemSize === 'dynamic') syncMeasure(host as never);
   if ((host as { layout?: string }).layout === 'grid')
     return createReportedGrid(host, count, scrollTop, viewport);
   if (
