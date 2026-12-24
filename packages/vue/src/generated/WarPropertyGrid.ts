@@ -18,11 +18,13 @@ import type {
   WarPropertyDiscovery,
   WarPropertyEditor,
   WarPropertyGridView,
+  WarPropertyHistoryConflict,
   WarPropertyHistoryEntry,
   WarPropertyHistoryOptions,
   WarPropertyHistoryReason,
   WarPropertyInferenceRules,
   WarPropertyMergeStrategy,
+  WarPropertyOperationFailure,
   WarPropertyPath,
   WarPropertyProposedChange,
   WarPropertyResolvedDescriptor,
@@ -448,6 +450,11 @@ export const WarPropertyGrid = defineComponent({
       event instanceof CustomEvent,
     'row-collapsed': (event: CustomEvent<{ key: string }>) =>
       event instanceof CustomEvent,
+    'history-operation-failed': (
+      event: CustomEvent<WarPropertyOperationFailure>,
+    ) => event instanceof CustomEvent,
+    'history-conflict': (event: CustomEvent<WarPropertyHistoryConflict>) =>
+      event instanceof CustomEvent,
     'collection-change': (event: CustomEvent<WarPropertyCollectionChange>) =>
       event instanceof CustomEvent,
     'item-added': (
@@ -697,6 +704,16 @@ export const WarPropertyGrid = defineComponent({
           },
           'on:war-row-collapsed': (event: CustomEvent<{ key: string }>) => {
             emit('row-collapsed', event);
+          },
+          'on:war-history-operation-failed': (
+            event: CustomEvent<WarPropertyOperationFailure>,
+          ) => {
+            emit('history-operation-failed', event);
+          },
+          'on:war-history-conflict': (
+            event: CustomEvent<WarPropertyHistoryConflict>,
+          ) => {
+            emit('history-conflict', event);
           },
           'on:war-collection-change': (
             event: CustomEvent<WarPropertyCollectionChange>,

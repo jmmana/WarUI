@@ -56,7 +56,9 @@ const example: Example = {
       },
     );
     const add = (key: 'zoom' | 'width', by: number) => () =>
-      grid.setValue(key, (grid.value as Record<string, number>)[key]! + by);
+      grid.setValue(key, (grid.value as Record<string, number>)[key]! + by, {
+        record: true,
+      });
     addButton(target, 'Zoom in', add('zoom', 1));
     addButton(target, 'Widen by 1', add('width', 1));
     addButton(target, 'Widen by 10', add('width', 10));

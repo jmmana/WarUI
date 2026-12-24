@@ -39,9 +39,9 @@ async function open(history: WarPropertyHistoryOptions = {}) {
     history,
   });
   await draw(grid);
-  await grid.setValue('a', 1);
-  await grid.setValue('b', 2);
-  await grid.setValue('a', 3);
+  await grid.setValue('a', 1, { record: true });
+  await grid.setValue('b', 2, { record: true });
+  await grid.setValue('a', 3, { record: true });
   await draw(grid);
   return grid;
 }
@@ -151,11 +151,11 @@ describe('war-property-grid history list and jumps', () => {
       value: one,
       history: { resetOn: 'never' },
     });
-    await grid.setValue('a', 2);
+    await grid.setValue('a', 2, { record: true });
     const kept = grid.value;
     grid.value = { a: 10 };
     await draw(grid);
-    await grid.setValue('a', 11);
+    await grid.setValue('a', 11, { record: true });
     const changes = listen(grid, 'war-value-change');
     await grid.goTo(0);
     expect(grid.value).toEqual({ a: 10 });
@@ -175,7 +175,7 @@ describe('war-property-grid history list and jumps', () => {
         highlightDuration: 20,
       },
     });
-    await grid.setValue('a', 1);
+    await grid.setValue('a', 1, { record: true });
     await grid.collapseCategory('Advanced');
     await draw(grid);
     await grid.undo();

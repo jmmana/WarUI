@@ -30,7 +30,7 @@ function applyBaseline(
 }
 
 /** The loader's answer, or a failure when it takes longer than the limit. */
-function resolveWithTimeout(
+export function resolveWithTimeout(
   host: WarPropertyGrid,
   answer: PromiseLike<unknown>,
   controller: AbortController,

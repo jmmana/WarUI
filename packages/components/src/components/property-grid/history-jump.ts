@@ -1,5 +1,10 @@
 /** `goTo`: several undos or redos as one change. */
+import { applyDirect, createTurn, isQueueing } from './async-queue.js';
+import { hasSetter } from './async-write.js';
 import { getState, type Edit } from './grid-state.js';
+import { isAllowed } from './history-conflict.js';
+import { getHistoryOptions, hasHistory } from './history-options.js';
+import { applyStepNow } from './history-step.js';
 import { createReverseStep, getPresentStep, isOutdated } from './history.js';
 import { applyAway } from './history-away.js';
 import { emitHistory } from './history-events.js';
@@ -10,7 +15,6 @@ import {
 } from './history-announce.js';
 import { createExpanded } from './history-collections.js';
 import { closeMerge } from './history-merge.js';
-import { hasHistory } from './history-options.js';
 import { getAwayOwner, type Owner } from './history-owners.js';
 import { handleReveal } from './history-reveal.js';
 import { getPath, isEqual } from './object-path.js';
@@ -103,6 +107,28 @@ function applyPlays(
   return nets.find(({ play }) => !play.owner)?.edits[0]?.path;
 }
 
+/** Takes `count` steps in turn, and stops at the first refusal. */
+async function applyEach(
+  context: GridContext,
+  direction: 'undo' | 'redo',
+  count: number,
+): Promise<boolean> {
+  return createTurn(
+    context.host,
+    async () => {
+      for (let i = 0; i < count; i++)
+        if (
+          !(await applyDirect(context.host, () =>
+            applyStepNow(context, direction),
+          ))
+        )
+          return false;
+      return true;
+    },
+    true,
+  );
+}
+
 /**
  * Undoes or redoes until `index` steps are applied. False out of range, when
  * already there, while a transaction is open or when the change is canceled.
@@ -111,8 +137,12 @@ export function applyJump(
   context: GridContext,
   index: number,
   mayFocus = true,
-): boolean {
+): boolean | Promise<boolean> {
   const { host } = context;
+  if (isQueueing(host)) {
+    if (getHistoryOptions(host).asyncMode === 'block') return false;
+    return createTurn(host, () => applyJump(context, index, mayFocus), true);
+  }
   const state = getState(host);
   const { past, future, batch, transaction } = state;
   const all = past.length + future.length;
@@ -123,20 +153,24 @@ export function applyJump(
   const keep = undo ? index : all - index;
   const list = undo ? past : future;
   const steps = list.slice(keep).reverse();
+  const direction = undo ? 'undo' : 'redo';
+  // What the app has to accept is taken one step after the other.
+  if (steps.some((step) => hasSetter(host, step)))
+    return applyEach(context, direction, steps.length);
+  if (!isAllowed(context, steps, direction)) return false;
   const { plays, kept } = createPlays(context, steps, undo);
   state.drafts.clear();
   if (steps.flat().some((edit) => edit.list)) state.nodes.clear();
   const before = getMessages(context);
-  const source = undo ? 'undo' : 'redo';
-  const path = applyPlays(context, plays, source);
+  const path = applyPlays(context, plays, direction);
   if (path === false) return false;
   closeMerge(host);
   state.past = undo ? list.slice(0, keep) : [...past, ...kept];
   state.future = undo ? [...future, ...kept] : list.slice(0, keep);
   emitHistory(host, 'jump');
   const errors = applyRevalidation(context, kept, before);
-  const kind = kept.length < steps.length ? 'skipped' : source;
-  emitAnnouncement(context, kind, source, kept, errors);
+  const kind = kept.length < steps.length ? 'skipped' : direction;
+  emitAnnouncement(context, kind, direction, kept, errors);
   host.requestUpdate();
   if (path) void handleReveal(context, path, mayFocus);
   return true;

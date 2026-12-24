@@ -1,4 +1,5 @@
 /** The metadata that describes a property, and the editor contract. */
+import type { WarPropertyAsyncSetter } from './history-types.js';
 import type {
   WarPropertyBindingMode,
   WarPropertyConverter,
@@ -109,6 +110,8 @@ export interface WarPropertyDescriptor<Meta = Record<string, unknown>> {
   readonly historyIgnore?: boolean;
   /** How close edits of it merge into one undo step; `auto` is the grid's. */
   readonly historyMerge?: 'auto' | 'never' | number;
+  /** Saves the value elsewhere before the grid writes it. */
+  readonly setValueAsync?: WarPropertyAsyncSetter;
   readonly label?: string;
   /** A built-in type, or a name registered in `editors`. */
   readonly type?: WarPropertyType | (string & {});

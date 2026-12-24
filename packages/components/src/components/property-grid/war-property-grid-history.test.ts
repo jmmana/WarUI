@@ -41,7 +41,8 @@ const press = (
   );
 
 async function edit(grid: Grid, ...widths: number[]): Promise<void> {
-  for (const width of widths) await grid.setValue('width', width);
+  for (const width of widths)
+    await grid.setValue('width', width, { record: true });
   await draw(grid);
 }
 
@@ -232,7 +233,7 @@ describe('war-property-grid undo and redo', () => {
     const tags = ['a'];
     const grid = await createGrid({ value: { tags } });
     const seen = listen(grid, 'war-value-change');
-    await grid.setValue('tags', ['b']);
+    await grid.setValue('tags', ['b'], { record: true });
     tags.push('z');
     expect(seen[0]!['oldValue']).toEqual(['a']);
   });
@@ -256,7 +257,8 @@ describe('war-property-grid undo and redo', () => {
   it('PROP-A16-F05 keeps every step with 0', async () => {
     const grid = await createGrid({ value: value(), history: { limit: 0 } });
     const widths = Array.from({ length: 120 }, (_, i) => i);
-    for (const width of widths) await grid.setValue('width', width);
+    for (const width of widths)
+      await grid.setValue('width', width, { record: true });
     expect(grid.getHistoryLength()).toBe(120);
   });
 
@@ -267,7 +269,7 @@ describe('war-property-grid undo and redo', () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       const grid = await createGrid({ value: value(), history: { limit } });
       for (let width = 0; width < 110; width++)
-        await grid.setValue('width', width);
+        await grid.setValue('width', width, { record: true });
       expect(grid.getHistoryLength()).toBe(100);
       const said = warn.mock.calls.filter(([text]) =>
         String(text).includes('history.limit'),

@@ -57,9 +57,9 @@ const example: Example = {
       value: { width: 120, title: 'Draft' },
     });
     addButton(target, 'Make 3 edits', async () => {
-      await grid.setValue('width', 200);
-      await grid.setValue('title', 'Final');
-      await grid.setValue('width', 240);
+      await grid.setValue('width', 200, { record: true });
+      await grid.setValue('title', 'Final', { record: true });
+      await grid.setValue('width', 240, { record: true });
     });
     addButton(target, 'Undo', () => grid.undo());
   },

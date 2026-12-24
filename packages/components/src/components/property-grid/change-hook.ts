@@ -1,9 +1,11 @@
 /** `beforeChange`: accept, reject or transform an edit, now or later. */
 import { getRegion } from './binding.js';
 import { devWarn } from '../../base/dev-warn.js';
-import { createPublicPath, getPath } from './object-path.js';
+import { createPublicPath } from './object-path.js';
+import { applyDirect, createCheck, handleCheckEnd } from './async-queue.js';
 import { formatName } from './property-infer.js';
 import { getRowId, getState, type Edit } from './grid-state.js';
+import { createCurrent } from './async-write.js';
 import { applyEdit, type Outcome } from './property-commit.js';
 import type {
   ChangeDecision,
@@ -65,19 +67,6 @@ function applyFailure(proposal: Proposal, error: unknown): false {
   return applyRejection(proposal, '');
 }
 
-/**
- * The edit against what is there now: an undo, or other writes, may have
- * come while the hook decided. A list then keeps no operation.
- */
-function createCurrent(proposal: Proposal): Proposal {
-  const { context, edit } = proposal;
-  const { targets } = getState(context.host);
-  const before = targets.map((target) => getPath(target, edit.path));
-  if (before.every((value, i) => Object.is(value, edit.before[i])))
-    return proposal;
-  return { ...proposal, edit: { ...edit, before, list: undefined } };
-}
-
 /** Waits for the hook; a newer edit of the same cell, or unmounting, wins. */
 async function resolveDecision(
   proposal: Proposal,
@@ -95,7 +84,10 @@ async function resolveDecision(
     if (isStale()) return false;
     state.busy.delete(id);
     host.requestUpdate();
-    return await applyDecision(createCurrent(proposal), decision);
+    const current = createCurrent(context, edit);
+    return await applyDirect(host, () =>
+      applyDecision({ ...proposal, edit: current }, decision),
+    );
   } catch (error) {
     if (isStale()) return false;
     state.busy.delete(id);
@@ -113,6 +105,7 @@ export function applyHook(
   const state = getState(host);
   const id = getRowId(edit.path);
   state.busy.delete(id);
+  handleCheckEnd(host, id);
   if (!host.beforeChange) return applyEdit(context, edit, source);
   const [target] = state.targets;
   const change: ProposedChange = {
@@ -138,9 +131,8 @@ export function applyHook(
   }
   const token = {};
   state.busy.set(id, token);
-  return resolveDecision(
-    proposal,
-    decision as PromiseLike<ChangeDecision>,
-    token,
-  );
+  const answer = decision as PromiseLike<ChangeDecision>;
+  // Handled when its turn comes; a rejection must not go unnoticed till then.
+  void Promise.resolve(answer).catch(() => {});
+  return createCheck(host, id, () => resolveDecision(proposal, answer, token));
 }

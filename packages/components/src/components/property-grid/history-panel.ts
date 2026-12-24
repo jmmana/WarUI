@@ -21,7 +21,7 @@ function handleKey(context: GridContext, event: KeyboardEvent): void {
     End: all.length - 1,
   };
   if (event.key === 'Enter' || event.key === ' ')
-    applyJump(context, Number(option.dataset['index']), false);
+    void applyJump(context, Number(option.dataset['index']), false);
   else if (event.key in next) {
     const found = all[next[event.key]!];
     if (!found) return;

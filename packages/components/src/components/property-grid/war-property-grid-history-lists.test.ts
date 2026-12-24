@@ -71,7 +71,7 @@ describe.each(['operation', 'snapshot'] as const)(
       const events = listen(grid, 'war-collection-change');
       await press(grid, /down/i, 'stops', '0');
       await press(grid, /^Add/, 'stops');
-      await grid.setValue('stops.2', { name: 'swapped' });
+      await grid.setValue('stops.2', { name: 'swapped' }, { record: true });
       expect(events.map((e) => e['kind'])).toEqual(['move', 'add', 'replace']);
       expect(grid.getHistoryLength()).toBe(3);
       await grid.goTo(0);

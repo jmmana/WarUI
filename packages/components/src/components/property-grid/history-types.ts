@@ -56,6 +56,17 @@ export interface WarPropertyHistoryOptions {
    * (default), or a `snapshot` of both lists, simpler but heavier.
    */
   readonly collectionStrategy?: 'operation' | 'snapshot';
+  /**
+   * While a write is pending, `queue` (default) makes undo and redo wait
+   * their turn; `block` turns them off.
+   */
+  readonly asyncMode?: 'queue' | 'block';
+  /**
+   * What happens after `refresh()` finds a property with steps changed outside:
+   * `keep` (default) leaves the steps, `invalidate` drops them, `warn` sends
+   * the cancelable `war-history-conflict` before undo or redo.
+   */
+  readonly onExternalConflict?: 'keep' | 'invalidate' | 'warn';
   /** Another object keeps the steps; those that no longer fit are skipped. */
   readonly keepOnReplace?: boolean;
 }
@@ -116,10 +127,13 @@ export interface WarPropertyHistoryCommand {
   readonly changes: WarPropertyHistoryEntry['changes'];
   /** The grid element that made it. */
   readonly source: HTMLElement;
-  /** Repeats it; false when the data no longer fits or it was canceled. */
-  readonly apply: () => boolean;
+  /**
+   * Repeats it; false when the data no longer fits or it was canceled. A
+   * promise when the property has `setValueAsync`.
+   */
+  readonly apply: () => boolean | Promise<boolean>;
   /** Takes it back; calling it twice does nothing the second time. */
-  readonly revert: () => boolean;
+  readonly revert: () => boolean | Promise<boolean>;
 }
 
 /**
@@ -134,6 +148,38 @@ export interface WarPropertyHistoryAdapter {
   canRedo(source?: HTMLElement): boolean;
   /** Called so that the buttons follow; answers how to stop. */
   subscribe(listener: () => void): () => void;
+}
+
+/**
+ * Saves a value elsewhere, once per edited object. The grid writes it, and
+ * records the step, when this resolves; a rejection leaves the old value.
+ */
+export type WarPropertyAsyncSetter = (
+  value: unknown,
+  context: {
+    readonly object: object;
+    readonly path: readonly WarPropertyKey[];
+    /** Aborted on `loadTimeoutMs` and when the grid leaves the page. */
+    readonly signal: AbortSignal;
+  },
+) => PromiseLike<unknown>;
+
+/** The detail of `war-history-operation-failed`. */
+export interface WarPropertyOperationFailure {
+  readonly path: readonly WarPropertyKey[];
+  readonly operation: 'record' | 'undo' | 'redo';
+  /** What `setValueAsync` rejected with. */
+  readonly error: unknown;
+}
+
+/** The detail of `war-history-conflict`, sent before an undo or redo. */
+export interface WarPropertyHistoryConflict {
+  readonly path: readonly WarPropertyKey[];
+  /** What the history had written there. */
+  readonly expected: unknown;
+  /** What `refresh()` found instead. */
+  readonly found: unknown;
+  readonly direction: 'undo' | 'redo';
 }
 
 /** The detail of `war-collection-change`. */

@@ -50,7 +50,9 @@ const example: Example = {
         },
       },
     );
-    addButton(target, 'Set all to 100', () => grid.setValue('width', 100));
+    addButton(target, 'Set all to 100', () =>
+      grid.setValue('width', 100, { record: true }),
+    );
     addButton(target, 'Undo', () => grid.undo());
     show = addPanel(target, 'Objects');
     say(objects);

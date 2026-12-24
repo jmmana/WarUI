@@ -47,19 +47,19 @@ describe('war-property-grid history of several objects', () => {
 
   it('PROP-A16-F07 starts over on another object unless told', async () => {
     const { grid, show } = await open({});
-    await grid.setValue('a', 2);
+    await grid.setValue('a', 2, { record: true });
     await show('two');
     expect(grid.canUndo).toBe(false);
   });
 
   it('PROP-A16-F07 keeps one stack per object', async () => {
     const { grid, show } = await open({ perObject: true });
-    await grid.setValue('a', 2);
+    await grid.setValue('a', 2, { record: true });
     const seen = vi.fn();
     grid.addEventListener('war-history-change', seen);
     await show('two');
     expect([grid.canUndo, seen.mock.calls.length]).toEqual([false, 1]);
-    await grid.setValue('a', 101);
+    await grid.setValue('a', 101, { record: true });
     await show('one');
     expect(grid.getHistoryLength()).toBe(1);
     await grid.undo();
@@ -77,7 +77,7 @@ describe('war-property-grid history of several objects', () => {
       history: { perObject: true },
       onValueChange,
     });
-    await grid.setValue('a', 7);
+    await grid.setValue('a', 7, { record: true });
     const both = [...grid.objects!];
     expect(grid.getHistoryLength()).toBe(1);
     grid.objects = [both[0]!];
@@ -90,7 +90,7 @@ describe('war-property-grid history of several objects', () => {
 
   it('PROP-A16-F07 undoes an object that is no longer shown', async () => {
     const { grid, show, seen } = await open({ resetOn: 'never' });
-    await grid.setValue('a', 2);
+    await grid.setValue('a', 2, { record: true });
     const written = grid.value;
     await show('two');
     const shown = grid.value;
@@ -133,9 +133,9 @@ describe('war-property-grid history of several objects', () => {
     'PROP-A16-F07 keeps the steps of a controlled grid, copy back later: %s',
     async (later) => {
       const { grid, two, show } = await control(undefined, later);
-      await grid.setValue('a', 2);
+      await grid.setValue('a', 2, { record: true });
       await draw(grid);
-      await grid.setValue('b', 3);
+      await grid.setValue('b', 3, { record: true });
       await draw(grid);
       expect(grid.getHistoryLength()).toBe(2);
       const one = grid.value!;
@@ -154,9 +154,9 @@ describe('war-property-grid history of several objects', () => {
   it('PROP-A16-F07 keeps a transaction of a controlled grid across draws', async () => {
     const { grid } = await control();
     await grid.beginTransaction();
-    await grid.setValue('a', 2);
+    await grid.setValue('a', 2, { record: true });
     await draw(grid);
-    await grid.setValue('b', 3);
+    await grid.setValue('b', 3, { record: true });
     await draw(grid);
     expect(await grid.commitTransaction()).toBe(true);
     expect(grid.getHistoryLength()).toBe(1);
@@ -171,9 +171,9 @@ describe('war-property-grid history of several objects', () => {
     'PROP-A16-F07 reads a clone handed back as another object, later: %s',
     async (later, left) => {
       const { grid } = await control((copy) => ({ ...copy }), later);
-      await grid.setValue('a', 2);
+      await grid.setValue('a', 2, { record: true });
       await draw(grid);
-      await grid.setValue('b', 3);
+      await grid.setValue('b', 3, { record: true });
       await draw(grid);
       expect([grid.getHistoryLength(), grid.value]).toEqual([
         left,
@@ -200,9 +200,9 @@ describe('war-property-grid history of several objects', () => {
       },
     });
     await grid.beginTransaction();
-    await grid.setValue('a', 2);
+    await grid.setValue('a', 2, { record: true });
     await draw(grid);
-    await grid.setValue('b', 3);
+    await grid.setValue('b', 3, { record: true });
     await draw(grid);
     expect(await grid.commitTransaction()).toBe(true);
     await draw(grid);

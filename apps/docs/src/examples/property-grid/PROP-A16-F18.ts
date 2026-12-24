@@ -56,9 +56,11 @@ const example: Example = {
         },
       },
     );
-    addButton(target, 'Min 8', () => grid.setValue('min', 8));
-    addButton(target, 'Min 2', () => grid.setValue('min', 2));
-    addButton(target, 'Lower max to 5', () => grid.setValue('max', 5));
+    addButton(target, 'Min 8', () => grid.setValue('min', 8, { record: true }));
+    addButton(target, 'Min 2', () => grid.setValue('min', 2, { record: true }));
+    addButton(target, 'Lower max to 5', () =>
+      grid.setValue('max', 5, { record: true }),
+    );
     addButton(target, 'Undo', () => grid.undo());
     show = addPanel(target, 'Checks');
   },

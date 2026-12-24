@@ -53,7 +53,7 @@ const example: Example = {
       // Always up: an edit that changes nothing adds no step.
       for (let i = 0; i < 10; i++) {
         const { count } = grid.value as { count: number };
-        await grid.setValue('count', count + 1);
+        await grid.setValue('count', count + 1, { record: true });
       }
     });
     show = addPanel(target, 'Stack');

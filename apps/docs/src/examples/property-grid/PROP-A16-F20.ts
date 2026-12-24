@@ -87,10 +87,14 @@ const example: Example = {
       );
     });
     target.append(style, box);
-    addButton(target, 'Widen', () => geometry.setValue('width', 200));
+    addButton(target, 'Widen', () =>
+      geometry.setValue('width', 200, { record: true }),
+    );
     // The same move for who has no pointer.
     addButton(target, 'Move box', () => move(left, left + 10));
-    addButton(target, 'Fade', () => style.setValue('opacity', 0.5));
+    addButton(target, 'Fade', () =>
+      style.setValue('opacity', 0.5, { record: true }),
+    );
     show = addPanel(target, 'Commands of the app');
   },
 };

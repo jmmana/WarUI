@@ -10,7 +10,7 @@ afterEach(() => {
 });
 
 describe('war-property-grid history while a check is pending', () => {
-  it('PROP-A16-F18 records what the value was when the check answered', async () => {
+  it('PROP-A16-F18 queues an undo asked while a check is pending', async () => {
     let answer: (decision: ChangeDecision) => void = () => {};
     let isSlow = false;
     const grid = await createGrid({
@@ -21,16 +21,53 @@ describe('war-property-grid history while a check is pending', () => {
           : 'accept',
     });
     const width = () => (grid.value as { width: number }).width;
-    await grid.setValue('width', 2);
+    await grid.setValue('width', 2, { record: true });
     isSlow = true;
-    const pending = grid.setValue('width', 3);
+    const pending = grid.setValue('width', 3, { record: true });
+    // Queued: the undo waits for the answer, and then takes that commit back.
+    const undone = grid.undo();
+    await new Promise((done) => setTimeout(done));
+    expect(width()).toBe(2);
+    answer('accept');
+    expect(await pending).toBe(true);
+    expect(await undone).toBe(true);
+    expect(width()).toBe(2);
     await grid.undo();
     expect(width()).toBe(1);
+  });
+
+  it('PROP-A16-F18 records what the value was when the check answered', async () => {
+    let answer: (decision: ChangeDecision) => void = () => {};
+    const value = { width: 1 };
+    const grid = await createGrid({
+      value,
+      updateStrategy: 'mutate',
+      beforeChange: () =>
+        new Promise<ChangeDecision>((done) => (answer = done)),
+    });
+    const pending = grid.setValue('width', 3, { record: true });
+    value.width = 9;
+    grid.refresh();
     answer('accept');
     await pending;
-    expect(width()).toBe(3);
     await grid.undo();
-    expect(width()).toBe(1);
+    expect(value.width).toBe(9);
+  });
+
+  it('PROP-A16-F22 does not wait for a check that a newer commit replaced', async () => {
+    const answers: ((decision: ChangeDecision) => void)[] = [];
+    const grid = await createGrid({
+      value: { width: 1 },
+      beforeChange: () =>
+        new Promise<ChangeDecision>((done) => answers.push(done)),
+    });
+    void grid.setValue('width', 2, { record: true });
+    const second = grid.setValue('width', 3, { record: true });
+    const undone = grid.undo();
+    answers[1]!('accept');
+    expect(await second).toBe(true);
+    expect(await undone).toBe(true);
+    expect(grid.value).toEqual({ width: 1 });
   });
 });
 
@@ -53,7 +90,7 @@ describe('war-property-grid history edges', () => {
       virtualization: true,
       history: { revealOnUndo: true, focusOnUndo: 'row' },
     });
-    await grid.setValue('p250', 0);
+    await grid.setValue('p250', 0, { record: true });
     const find = () => getRoot(grid).querySelector(`[data-row='["p250"]']`);
     expect(find()).toBeNull();
     await grid.undo();

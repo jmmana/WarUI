@@ -1,6 +1,10 @@
 /** `history.adapter`: the app keeps the steps; the grid writes them. */
 import { devWarn } from '../../base/dev-warn.js';
+import { createTurn, isDirect } from './async-queue.js';
+import { hasSetter } from './async-write.js';
 import { emitWarningOnce } from './binding.js';
+import { isAllowed } from './history-conflict.js';
+import { applyRemote } from './history-step.js';
 import { getState, type Edit } from './grid-state.js';
 import { applyClear, applyWrite } from './history.js';
 import { emitAnnouncement } from './history-announce.js';
@@ -78,15 +82,17 @@ export function updateSubscription(host: WarPropertyGrid): void {
   host.requestUpdate();
 }
 
+const getContext = (host: WarPropertyGrid): GridContext =>
+  (host as unknown as { createContext(): GridContext }).createContext();
+
 /** Writes a command one way or the other, on the objects it was made on. */
 function applyCommand(
   host: WarPropertyGrid,
   step: Edit[],
   direction: 'undo' | 'redo',
 ): boolean {
-  const context = (
-    host as unknown as { createContext(): GridContext }
-  ).createContext();
+  const context = getContext(host);
+  if (!isAllowed(context, [step], direction)) return false;
   const done = applyWrite(context, step, getAwayOwner(host, step), direction);
   if (done) emitAnnouncement(context, direction, direction, [step]);
   host.requestUpdate();
@@ -100,11 +106,23 @@ function createCommand(
 ): WarPropertyHistoryCommand {
   const { label, paths, changes } = createEntry(host, step, 'undo', 1);
   let isApplied = true;
-  const run = (direction: 'undo' | 'redo'): boolean => {
-    if (isApplied === (direction === 'redo')) return true;
+  const apply = (direction: 'undo' | 'redo'): boolean => {
     if (!applyCommand(host, step, direction)) return false;
     isApplied = !isApplied;
     return true;
+  };
+  const send = async (direction: 'undo' | 'redo'): Promise<boolean> => {
+    if (isApplied === (direction === 'redo')) return true;
+    const context = getContext(host);
+    if (!(await applyRemote(context, step, direction))) return false;
+    return apply(direction);
+  };
+  const run = (direction: 'undo' | 'redo'): boolean | Promise<boolean> => {
+    if (hasSetter(host, step)) {
+      if (isDirect(host)) return send(direction);
+      return createTurn(host, () => send(direction));
+    }
+    return isApplied === (direction === 'redo') || apply(direction);
   };
   return Object.freeze({
     label,

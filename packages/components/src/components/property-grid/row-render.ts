@@ -81,7 +81,7 @@ export function renderCategory(
 function getRowDescription(context: GridContext, row: PropertyRow): string {
   return [
     row.computed && row.locked && 'propertyGridComputed',
-    row.pending && 'propertyGridPending',
+    row.pending && (row.busy ? 'propertyGridSaving' : 'propertyGridPending'),
     row.changed && !row.pending && 'propertyGridModified',
     row.mixed && 'propertyGridMixed',
   ]

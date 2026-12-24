@@ -170,7 +170,7 @@ export function createPropertyRow(
     inherited: own,
     expandable,
     pending: isWaiting,
-    busy: options.state.busy.has(id),
+    busy: options.state.busy.has(id) || options.state.sending.has(id),
     expanded: expandable && options.state.open.has(id),
     circular,
     link: shape.link,

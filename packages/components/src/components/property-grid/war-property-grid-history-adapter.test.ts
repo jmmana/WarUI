@@ -43,7 +43,7 @@ function createManager() {
     const at = last(from, source);
     if (at < 0) return;
     const [command] = from.splice(at, 1);
-    command![direction]();
+    void command![direction]();
     to.push(command!);
     listener();
   };
@@ -89,10 +89,10 @@ describe('war-property-grid with a history adapter', () => {
   it('PROP-A16-F19 records each step once and leaves its own stack empty', async () => {
     const { adapter, past } = createManager();
     const grid = await open({ adapter });
-    await grid.setValue('a', 2);
+    await grid.setValue('a', 2, { record: true });
     await grid.transaction('Both', () => {
-      void grid.setValue('a', 3);
-      void grid.setValue('b', 3);
+      void grid.setValue('a', 3, { record: true });
+      void grid.setValue('b', 3, { record: true });
     });
     expect(past.map((command) => command.label)).toEqual(['A', 'Both']);
     expect(grid.getHistoryLength()).toBe(0);
@@ -103,7 +103,7 @@ describe('war-property-grid with a history adapter', () => {
     const { adapter, stop } = createManager();
     const grid = await open({ adapter });
     expect(getUndo(grid).getAttribute('aria-disabled')).toBe('true');
-    await grid.setValue('a', 2);
+    await grid.setValue('a', 2, { record: true });
     await draw(grid);
     expect(getUndo(grid).getAttribute('aria-disabled')).toBe('false');
     await emitKey(grid, getRow(grid, 'a'), 'z', { ctrlKey: true });
@@ -119,7 +119,7 @@ describe('war-property-grid with a history adapter', () => {
   it('PROP-A16-F19 has commands that may be called twice', async () => {
     const { adapter, past } = createManager();
     const grid = await open({ adapter });
-    await grid.setValue('a', 2);
+    await grid.setValue('a', 2, { record: true });
     const [command] = past;
     expect(command!.revert() && command!.revert()).toBe(true);
     expect(grid.value).toEqual({ a: 1, b: 1 });
@@ -135,8 +135,8 @@ describe('war-property-grid with a history adapter', () => {
       throw new Error('full');
     };
     const grid = await open({ adapter, limit: 5 });
-    await grid.setValue('a', 2);
-    await grid.setValue('a', 3);
+    await grid.setValue('a', 2, { record: true });
+    await grid.setValue('a', 3, { record: true });
     expect(grid.value).toEqual({ a: 3, b: 1 });
     const messages = warn.mock.calls.map((call) => String(call[0]));
     expect(messages.filter((text) => text.includes('record'))).toHaveLength(1);
@@ -150,12 +150,12 @@ describe('war-property-grid with a history adapter', () => {
     grid.history = { adapter: second.adapter };
     await draw(grid);
     expect(first.stop).toHaveBeenCalled();
-    await grid.setValue('a', 2);
+    await grid.setValue('a', 2, { record: true });
     expect(second.past).toHaveLength(1);
     grid.history = true;
     await draw(grid);
     expect(second.stop).toHaveBeenCalled();
-    await grid.setValue('a', 3);
+    await grid.setValue('a', 3, { record: true });
     expect(grid.getHistoryLength()).toBe(1);
   });
 
@@ -166,7 +166,7 @@ describe('war-property-grid with a history adapter', () => {
     grid.addEventListener('war-value-change', (e) => {
       saved = (e as CustomEvent<{ value: object }>).detail.value;
     });
-    await grid.setValue('a', 2);
+    await grid.setValue('a', 2, { record: true });
     grid.remove();
     expect(past[0]!.revert()).toBe(true);
     expect(saved).toEqual({ a: 1, b: 1 });
@@ -179,7 +179,7 @@ describe('war-property-grid with a history adapter', () => {
     grid.addEventListener('war-value-change', (e) =>
       values.push((e as CustomEvent<{ value: unknown }>).detail.value),
     );
-    await grid.setValue('a', 2);
+    await grid.setValue('a', 2, { record: true });
     grid.value = { a: 10, b: 10 };
     await draw(grid);
     await grid.undo();
@@ -197,8 +197,8 @@ describe('war-property-grid with a history adapter', () => {
       const two = document.querySelectorAll('war-property-grid')[1]!;
       Object.assign(two, { value: { a: 1 }, history: { adapter, scope } });
       await draw(two);
-      await one.setValue('a', 2);
-      await two.setValue('a', 3);
+      await one.setValue('a', 2, { record: true });
+      await two.setValue('a', 3, { record: true });
       await one.undo();
       const after = [
         (one.value as { a: number }).a,
@@ -214,7 +214,7 @@ describe('war-property-grid with a history adapter', () => {
     const { adapter } = createManager();
     adapter.canUndo = () => true;
     const grid = await open({ adapter, scope: 'local' });
-    await grid.setValue('a', 2);
+    await grid.setValue('a', 2, { record: true });
     await grid.undo();
     await grid.undo();
     const said = warn.mock.calls.filter((call) =>

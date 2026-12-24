@@ -76,7 +76,7 @@ describe('war-property-grid history of custom editors', () => {
       return count;
     };
     const edit = async (value: number) => {
-      await grid.setValue('other', value);
+      await grid.setValue('other', value, { record: true });
       await grid.updateComplete;
     };
 
@@ -112,12 +112,12 @@ describe('war-property-grid history of custom editors', () => {
 
   it('PROP-A08-F26 clears the steps for another object unless told not to', async () => {
     const grid = await createGrid({ value: { size: 1 } });
-    await grid.setValue('size', 2);
+    await grid.setValue('size', 2, { record: true });
     grid.value = { size: 2 };
     await grid.updateComplete;
     expect(grid.canUndo).toBe(false);
     grid.history = { keepOnReplace: true };
-    await grid.setValue('size', 3);
+    await grid.setValue('size', 3, { record: true });
     grid.value = { size: 3 };
     await grid.updateComplete;
     await grid.undo();

@@ -41,7 +41,7 @@ export interface WarPropertyInferenceRules {
 
 /** Why a value changes. */
 export type WarPropertyChangeSource =
-  'user' | 'api' | 'reset' | 'undo' | 'redo';
+  'user' | 'api' | 'reset' | 'undo' | 'redo' | 'external';
 
 /** Detail of `war-change`, sent before the value is written. */
 export interface WarPropertyChangeDetail {
@@ -114,6 +114,8 @@ export interface ChangeRecord {
 export interface WarPropertySetOptions {
   /** Creates the missing objects of the path instead of throwing. */
   readonly createMissing?: boolean;
+  /** False makes no undo step. */
+  readonly record?: boolean;
 }
 
 /** Text shown and typed for a stored value. */
@@ -177,6 +179,9 @@ export interface WarPropertyPatchOperation {
 export type {
   WarPropertyAnnouncement,
   WarPropertyCollectionChange,
+  WarPropertyAsyncSetter,
+  WarPropertyHistoryConflict,
+  WarPropertyOperationFailure,
   WarPropertyHistoryAdapter,
   WarPropertyHistoryChange,
   WarPropertyHistoryCommand,

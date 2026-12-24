@@ -235,14 +235,30 @@ export abstract class PropertyGridApi extends WarElement {
   ): Promise<boolean> {
     return this.handle(
       (grid, context) =>
-        grid.setProperty(context, path, value, options?.createMissing),
+        grid.setProperty(
+          context,
+          path,
+          value,
+          options?.createMissing,
+          options?.record,
+        ),
       false,
     );
   }
 
-  /** Writes one value, as `war-change` with source `api`. */
-  setValue(path: string | WarPropertyPath, value: unknown): Promise<boolean> {
-    return this.handle((grid, c) => grid.setValue(c, path, value), false);
+  /**
+   * Writes one value, as `war-change` with source `api`. It makes an undo step
+   * with `record: true`, and inside a transaction unless it is `false`.
+   */
+  setValue(
+    path: string | WarPropertyPath,
+    value: unknown,
+    options?: { readonly record?: boolean },
+  ): Promise<boolean> {
+    return this.handle(
+      (grid, c) => grid.setValue(c, path, value, options?.record),
+      false,
+    );
   }
 
   /** Restores the default (or given) value of one property, or of all. */

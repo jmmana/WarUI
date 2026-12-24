@@ -35,9 +35,9 @@ const example: Example = {
     button.textContent = 'Change font';
     button.addEventListener('click', () => {
       edit.beginGroup('Change font');
-      void grid.setValue('family', 'Serif');
-      void grid.setValue('size', 18);
-      void grid.setValue('weight', 700);
+      void grid.setValue('family', 'Serif', { record: true });
+      void grid.setValue('size', 18, { record: true });
+      void grid.setValue('weight', 700, { record: true });
       edit.endGroup();
     });
     const grid = await renderPropertyGrid(
