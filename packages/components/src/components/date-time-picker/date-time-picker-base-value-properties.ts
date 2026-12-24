@@ -134,7 +134,12 @@ export class DateTimePickerValuePropertiesBase extends DateTimePickerInputFocusB
 
   declare parseValue: ((raw: unknown) => unknown) | undefined;
 
-  /** Token pattern for string values, for example `dd.MM.yyyy`. Day mode only. */
+  /**
+   * How values are written in the day modes: a token pattern such as
+   * `dd.MM.yyyy`, or for a single date or several `iso` (`YYYY-MM-DD`), `date`
+   * or `timestamp`. The last two are midnight of the selected day on this
+   * machine, whatever `timeZone` says; use `valueType` for the zone's midnight.
+   */
   declare valueFormat: string | undefined;
   /** `false` keeps a range with only a start out of events and output; default `true`. */
   declare emitPartialRange: boolean | undefined;

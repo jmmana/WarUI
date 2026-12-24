@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { create, handleClick, getSelectedCells } from './__fixtures__/proof.js';
 
 afterEach(() => {
@@ -72,5 +72,84 @@ describe('the value of several dates', () => {
     const el = await create({ selection, valueFormat });
     el.setSelectedDates(['2024-03-15']);
     expect(el.getValue()).toEqual([expected]);
+  });
+});
+
+const zones = [undefined, 'UTC', 'America/New_York', 'Asia/Tokyo'];
+const machines = ['Europe/Madrid', 'America/Santiago'];
+
+describe('date and timestamp are midnight on this machine', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const cases = machines.flatMap((machine) =>
+    zones.map((timeZone) => [machine, timeZone] as const),
+  );
+
+  it.each(cases)(
+    'on a %s machine with timeZone %s, one date or several',
+    async (machine, timeZone) => {
+      vi.stubEnv('TZ', machine);
+      const viewDate = Date.UTC(2024, 2, 15);
+      const midnight = new Date(2024, 2, 15);
+      for (const valueFormat of ['date', 'timestamp'] as const) {
+        const expected = valueFormat === 'date' ? midnight : midnight.getTime();
+        const one = await create({ valueFormat, timeZone, viewDate });
+        await handleClick(one, '2024-03-15');
+        expect(one.getValue()).toEqual(expected);
+        const back = await create({
+          valueFormat,
+          timeZone,
+          viewDate,
+          value: expected,
+        });
+        expect(back.getValue()).toEqual(expected);
+        expect(getSelectedCells(back)[0]!.dataset['day']).toBe('2024-03-15');
+        const several = await create({
+          valueFormat,
+          timeZone,
+          viewDate,
+          selection: 'multiple',
+        });
+        several.setSelectedDates(['2024-03-15']);
+        expect(several.getValue()).toEqual([expected]);
+        document.body.innerHTML = '';
+      }
+    },
+  );
+
+  it.each(zones)(
+    'keeps the day whose midnight does not exist, timeZone %s',
+    async (timeZone) => {
+      // Santiago moves its clocks from 00:00 to 01:00 on this day.
+      vi.stubEnv('TZ', 'America/Santiago');
+      const viewDate = Date.UTC(2024, 8, 15);
+      const el = await create({ valueFormat: 'date', timeZone, viewDate });
+      await handleClick(el, '2024-09-08');
+      const value = el.getValue() as Date;
+      expect([value.getDate(), value.getHours()]).toEqual([8, 1]);
+    },
+  );
+
+  it.each(zones)('keeps a year before 1000, timeZone %s', async (timeZone) => {
+    const early = new Date(2000, 0, 1);
+    early.setFullYear(987, 2, 15);
+    const viewDate = new Date(Date.UTC(2000, 2, 15)).setUTCFullYear(987);
+    const el = await create({
+      valueFormat: 'date',
+      timeZone,
+      viewDate,
+      value: early,
+    });
+    expect(el.getValue()).toEqual(early);
+    const several = await create({
+      valueFormat: 'iso',
+      timeZone,
+      viewDate,
+      selection: 'multiple',
+    });
+    several.setSelectedDates(['0987-03-15']);
+    expect(several.getValue()).toEqual(['0987-03-15']);
   });
 });
