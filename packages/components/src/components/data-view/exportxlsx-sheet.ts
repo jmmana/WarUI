@@ -2,6 +2,8 @@
 /** The worksheet and the styles of a workbook. */
 import type { ExportTable } from './exportdata-csv.js';
 import { formatJsonText } from './exportjsontext.js';
+import { getSheetDate, getWallTime } from './exportxlsx-dates.js';
+import { getCellLength } from './exportxlsx-widths.js';
 import type { WarDataViewOutlineRow } from './exportxlsx-outline.js';
 
 /** Escapes text for XML and drops the characters XML cannot hold. */
@@ -29,8 +31,6 @@ const QUOTED = 2;
 const DATE = 3;
 const DATE_TIME = 4;
 const OWN = 5;
-/** 1 March 1900: before it, spreadsheets count the days one off. */
-const FIRST_DATE = Date.UTC(1900, 2, 1);
 
 /** A sheet name the file accepts: no `[]:*?/\\`, no quote at an end, at most 31 characters. */
 export function getSheetName(wanted?: string): string {
@@ -73,29 +73,41 @@ function formatTextCell(sheet: Sheet, text: string, ref: string, style: number):
 }
 
 /** One cell with the type of its value. */
-function formatCellXml(sheet: Sheet, value: unknown, ref: string, style: number): string {
+function formatCellXml(sheet: Sheet, value: unknown, ref: string, style: number, timeZone?: string): string {
   if (typeof value === 'number' && Number.isFinite(value))
     return `<c r="${ref}"${getStyleText(style)}><v>${value}</v></c>`;
   if (typeof value === 'boolean')
     return `<c r="${ref}" t="b"${getStyleText(style)}><v>${value ? 1 : 0}</v></c>`;
   if (value === null || value === undefined) return '';
   if (value instanceof Date) {
-    const time = value.getTime();
-    if (Number.isNaN(time)) return '';
-    if (time < FIRST_DATE) return formatTextCell(sheet, value.toISOString(), ref, style);
-    const days = time / 86_400_000 + 25_569;
-    const used = style || (Number.isInteger(days) ? DATE : DATE_TIME);
-    return `<c r="${ref}"${getStyleText(used)}><v>${days}</v></c>`;
+    if (Number.isNaN(value.getTime())) return '';
+    const day = getSheetDate(getWallTime(value, timeZone));
+    if (typeof day === 'string') return formatTextCell(sheet, day, ref, style);
+    const used = style || (Number.isInteger(day) ? DATE : DATE_TIME);
+    return `<c r="${ref}"${getStyleText(used)}><v>${day}</v></c>`;
   }
   const text = typeof value === 'object' ? formatJsonText(value).content : String(value);
   return formatTextCell(sheet, text, ref, style);
 }
 
-function formatWidths(table: ExportTable): string {
-  const widths = table.headers.map((header, i) =>
-    Math.min(60, table.rows.reduce((most, row) => Math.max(most, String(row[i] ?? '').length), String(header).length) + 2),
-  );
+/** `<cols>`, each as wide as the longest text its cells show, up to 60. */
+function formatWidths(table: ExportTable, rows: WarDataViewOutlineRow[]): string {
+  const widths = table.headers.map((header, i) => {
+    const code = table.columns[i]?.excelFormat;
+    const zone = table.timeZones?.[i];
+    const most = rows.reduce(
+      (length, row) => Math.max(length, getCellLength(row.cells[i], code, zone)),
+      String(header).length,
+    );
+    return Math.min(60, most + 2);
+  });
   return `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>`;
+}
+
+/** The deepest outline level, which spreadsheets need to show the fold buttons. */
+function formatOutlineDepth(rows: WarDataViewOutlineRow[]): string {
+  const depth = rows.reduce((most, row) => Math.max(most, row.level), 0);
+  return depth ? `<sheetFormatPr defaultRowHeight="15" outlineLevelRow="${depth}"/>` : '';
 }
 
 /** The worksheet: the header row, then the rows with their outline levels. */
@@ -111,7 +123,7 @@ export function formatSheet(
   const rowXml = ({ cells, level, isGroup }: WarDataViewOutlineRow, r: number, isHeader = false): string =>
     `<row r="${r}"${level ? ` outlineLevel="${level}"` : ''}>${cells
       .map((value, i) =>
-        formatCellXml(sheet, value, `${getColumnName(i)}${r}`, isHeader || isGroup ? BOLD : (styles[i] ?? 0)),
+        formatCellXml(sheet, value, `${getColumnName(i)}${r}`, isHeader || isGroup ? BOLD : (styles[i] ?? 0), table.timeZones?.[i]),
       )
       .join('')}</row>`;
   const isOutlined = rows.some((row) => row.isGroup);
@@ -121,7 +133,8 @@ export function formatSheet(
     (options.freezeHeader
       ? `<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`
       : '') +
-    (options.autoWidth ? formatWidths(table) : '') +
+    formatOutlineDepth(rows) +
+    (options.autoWidth ? formatWidths(table, rows) : '') +
     `<sheetData>${rowXml({ cells: table.headers, level: 0 }, 1, true)}${rows.map((row, i) => rowXml(row, i + 2)).join('')}</sheetData></worksheet>`
   );
 }

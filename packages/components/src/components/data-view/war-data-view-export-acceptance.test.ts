@@ -105,7 +105,7 @@ describe('DATA-A12-F11 XLSX', () => {
   const rowColumns = [{ field: 'id' }, { field: 'name' }, { field: 'when' }, { field: 'team' }];
 
   it('cleans the sheet name, types the cells and marks formula-like text', async () => {
-    const element = await mount({ data, rowColumns });
+    const element = await mount({ data, rowColumns, formatting: { timeZone: 'UTC' } });
     const warnings = events(element, 'export-warning');
     const files = await workbook(element, { xlsxOptions: { sheetName: "'[a]:*?/\\ report of a very long quarter'" } });
     const name = /<sheet name="([^"]*)"/.exec(files['xl/workbook.xml']!)![1]!;
@@ -115,7 +115,7 @@ describe('DATA-A12-F11 XLSX', () => {
     expect(sheet).toContain('<c r="A2" t="inlineStr"><is><t xml:space="preserve">007</t>');
     expect(sheet).toMatch(/<c r="B2" t="inlineStr" s="2">.*?=1\+1/);
     expect(sheet).toContain('<c r="C2" s="3"><v>45292</v></c>');
-    expect(sheet).toContain('1800-01-01T00:00:00.000Z</t>');
+    expect(sheet).toContain('>1800-01-01</t>');
     expect(sheet).toContain(`>${'y'.repeat(32767)}</t>`);
     expect(warnings).toEqual([expect.objectContaining({ message: containing('32767') })]);
     expect(files['xl/styles.xml']).toContain('quotePrefix="1"');
@@ -128,6 +128,54 @@ describe('DATA-A12-F11 XLSX', () => {
     expect(files['xl/worksheets/sheet1.xml']).toContain('<c r="B2" t="inlineStr"><is>');
   });
 
+  const cells = async (dates: Date[], props: Props, column: Props = {}) => {
+    const element = await mount({
+      data: dates.map((when, id) => ({ id, when })),
+      rowColumns: [{ field: 'when', ...column }],
+      ...props,
+    });
+    const sheet = (await workbook(element))['xl/worksheets/sheet1.xml']!;
+    element.remove();
+    return [...sheet.matchAll(/<c r="A\d+" s="(\d)"><v>([^<]+)/g)].map(([, style, value]) => [Number(style), Number(value)]);
+  };
+
+  it.each([
+    ['America/Bogota', '2024-12-24T05:00:00Z', '2024-12-24T18:45:00Z', 13.75],
+    ['Europe/Athens', '2024-12-23T22:00:00Z', '2024-12-24T11:45:00Z', 13.75],
+    ['Asia/Kolkata', '2024-12-23T18:30:00Z', '2024-12-24T08:15:00Z', 13.75],
+  ])('DATA-A12-F11 holds the wall clock of %s', async (timeZone, midnight, later, hours) => {
+    const expected = [[3, 45650], [4, expect.closeTo(45650 + hours / 24, 6) as number]];
+    const dates = [new Date(midnight), new Date(later)];
+    expect(await cells(dates, { formatting: { timeZone } })).toEqual(expected);
+    // The zone of the column wins over the one of the view.
+    expect(await cells(dates, { formatting: { timeZone: 'Pacific/Auckland' } }, { dateTimeFormatOptions: { timeZone } })).toEqual(expected);
+    // With no zone named, the zone of the machine, as the view shows it.
+    vi.stubEnv('TZ', timeZone);
+    expect(await cells(dates, {})).toEqual(expected);
+    vi.unstubAllEnvs();
+  });
+
+  it('DATA-A12-F11 follows daylight saving and keeps a date-only value on its day', async () => {
+    const dates = [new Date('2024-03-30T23:00:00Z'), new Date('2024-03-31T01:30:00Z')];
+    expect(await cells(dates, { formatting: { timeZone: 'Europe/Madrid' } })).toEqual([
+      [3, 45382],
+      [4, expect.closeTo(45382 + 3.5 / 24, 6)],
+    ]);
+    for (const timeZone of ['America/Bogota', 'Asia/Kolkata'])
+      expect(await cells([new Date('2024-12-24T00:00:00Z')], { formatting: { timeZone } }, { valueType: 'date' })).toEqual([[3, 45650]]);
+  });
+
+  it('DATA-A12-F11 sizes a column by the text its cells show', async () => {
+    const element = await mount({
+      data: [{ id: 1, when: new Date(), price: 1234567.5 }],
+      rowColumns: [{ field: 'when' }, { field: 'price', excelFormat: '#,##0.00' }],
+    });
+    const sheet = (await workbook(element, { xlsxOptions: { autoWidth: true } }))['xl/worksheets/sheet1.xml']!;
+    const widths = [...sheet.matchAll(/width="(\d+)"/g)].map(([, width]) => Number(width));
+    expect(widths[0]).toBeLessThanOrEqual(18);
+    expect(widths[1]).toBe('1,234,567.50'.length + 2);
+  });
+
   it('outlines the groups when asked', async () => {
     const element = await mount({ data, rowColumns });
     const files = await workbook(element, { groupBy: 'team', xlsxOptions: { outlineGroups: true } });
@@ -135,6 +183,7 @@ describe('DATA-A12-F11 XLSX', () => {
     expect(sheet).toContain('<sheetPr><outlinePr summaryBelow="0"/></sheetPr>');
     expect(sheet).toMatch(/<row r="2"><c r="A2"[^>]*s="1"[^>]*><is><t[^>]*>x \(2\)/);
     expect(sheet).toContain('<row r="3" outlineLevel="1">');
+    expect(sheet).toContain('<sheetFormatPr defaultRowHeight="15" outlineLevelRow="1"/>');
   });
 });
 

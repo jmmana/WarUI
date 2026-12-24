@@ -51,6 +51,11 @@ function formatJson(table: ExportTable): ReturnType<WarDataViewExporter> {
 /** What an exporter needs from the view beside the rows. */
 function applyExportContext(host: Host, table: ExportTable): void {
   const { jsonOptions, xlsxOptions, groupBy } = table.options;
+  // A date-only column stays on its day; others follow the zone the view shows them in.
+  const zone = (host as { formatting?: { timeZone?: string } }).formatting?.timeZone;
+  table.timeZones = table.columns.map((column) =>
+    column.valueType === 'date' ? 'UTC' : (column.dateTimeFormatOptions?.timeZone ?? zone),
+  );
   if (jsonOptions?.includeMeta) table.state = dataViewFeatures.getState?.(host);
   if (xlsxOptions?.outlineGroups)
     table.groupBy = typeof groupBy === 'string' ? [groupBy] : dataViewFeatures.getViewState?.(host)?.groupBy;

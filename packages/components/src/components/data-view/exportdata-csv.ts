@@ -72,6 +72,8 @@ export interface ExportTable {
   state?: unknown;
   /** The fields the view is grouped by, for XLSX outlines. */
   groupBy?: string[];
+  /** The zone each column's dates are shown in; none is the machine's own. */
+  timeZones?: (string | undefined)[];
   headers: string[];
   columns: WarDataViewRowColumn[];
   rows: unknown[][];
