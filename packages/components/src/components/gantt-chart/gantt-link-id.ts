@@ -1,6 +1,6 @@
-/** How one link is told apart, and how it is handed to the application. */
+/** How one link is told apart from the others. */
 import { devWarn } from '../../base/dev-warn.js';
-import type { WarGanttDependency, WarGanttLink } from './gantt-types.js';
+import type { WarGanttDependency } from './gantt-types.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
 /** A task id with the separator written so that it cannot be mistaken. */
@@ -71,10 +71,3 @@ export function getLinkId(
   handleSharedId(host, own);
   return formatPair(link);
 }
-
-/** A dependency with `source` and `target` too, as callbacks receive it. */
-export const formatLink = (link: WarGanttDependency): WarGanttLink => ({
-  ...link,
-  source: link.from,
-  target: link.to,
-});

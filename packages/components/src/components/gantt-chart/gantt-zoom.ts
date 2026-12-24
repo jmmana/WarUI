@@ -6,16 +6,19 @@ import type { WarGanttZoomLevel } from './gantt-option-types.js';
 import { DAY_WIDTH, fitScale } from '@warlockcode/warui-core/gantt/scale';
 import { getTimeline } from './gantt-scroll.js';
 import { computeLayout, getData } from './gantt-state.js';
-import {
-  computeMiddleDay,
-  measureLane,
-  measureViewport,
-} from './gantt-viewport.js';
+import { measureLane, measureViewport } from './gantt-viewport.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 import { setPartMessages } from './gantt-part-messages.js';
 import { handleAnnounce } from './gantt-announce.js';
 
 setPartMessages();
+
+/** The day at the middle of the visible timeline. */
+function computeMiddleDay(host: WarGanttChart): number {
+  const space = measureLane(host);
+  const { range, dayWidth } = computeLayout(host, space);
+  return range.start + (host.viewport.left + space / 2) / dayWidth;
+}
 
 /** Remembers the date in the middle until the new scale is drawn. */
 export function syncMiddle(host: WarGanttChart, dayWidth: number): void {

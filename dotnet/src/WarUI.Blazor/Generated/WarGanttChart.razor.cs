@@ -30,6 +30,23 @@ public partial class WarGanttChart : IAsyncDisposable
     [Parameter] public string? BaselineEndField { get; set; }
     [Parameter] public JsonElement? BaselinePosition { get; set; }
     [Parameter] public JsonElement? BaselineStyle { get; set; }
+    [Parameter] public JsonElement? Scheduling { get; set; }
+    [Parameter] public JsonElement? Editing { get; set; }
+    [Parameter] public JsonElement? Virtualization { get; set; }
+    [Parameter] public JsonElement? A11y { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public JsonElement? Animation { get; set; }
+    [Parameter] public JsonElement? Legend { get; set; }
+    [Parameter] public JsonElement? Layout { get; set; }
+    [Parameter] public JsonElement? OnLayoutModeChange { get; set; }
+    [Parameter] public JsonElement? TableView { get; set; }
+    [Parameter] public JsonElement? OnViewModeChange { get; set; }
+    [Parameter] public JsonElement? OnMotionPreferenceChange { get; set; }
+    [Parameter] public JsonElement? OnReady { get; set; }
+    [Parameter] public JsonElement? OnZoomChange { get; set; }
+    [Parameter] public JsonElement? OnScheduleComplete { get; set; }
+    [Parameter] public JsonElement? OnVisibleRangeChange { get; set; }
+    [Parameter] public JsonElement? ZoomLevel { get; set; }
     [Parameter] public JsonElement? LinkTypes { get; set; }
     [Parameter] public bool? ShowLinks { get; set; }
     [Parameter] public string? LinkIdField { get; set; }
@@ -59,24 +76,18 @@ public partial class WarGanttChart : IAsyncDisposable
     [Parameter] public bool? ReadOnlyLinks { get; set; }
     [Parameter] public bool? UndoRedo { get; set; }
     [Parameter] public JsonElement? OnHistoryChange { get; set; }
-    [Parameter] public JsonElement? Scheduling { get; set; }
-    [Parameter] public JsonElement? Editing { get; set; }
-    [Parameter] public JsonElement? Virtualization { get; set; }
-    [Parameter] public JsonElement? A11y { get; set; }
-    [Parameter] public JsonElement? Theme { get; set; }
-    [Parameter] public JsonElement? Animation { get; set; }
-    [Parameter] public JsonElement? Legend { get; set; }
-    [Parameter] public JsonElement? Layout { get; set; }
-    [Parameter] public JsonElement? OnLayoutModeChange { get; set; }
-    [Parameter] public JsonElement? TableView { get; set; }
-    [Parameter] public JsonElement? OnViewModeChange { get; set; }
-    [Parameter] public JsonElement? OnMotionPreferenceChange { get; set; }
-    [Parameter] public JsonElement? OnReady { get; set; }
-    [Parameter] public JsonElement? OnZoomChange { get; set; }
-    [Parameter] public JsonElement? OnScheduleComplete { get; set; }
-    [Parameter] public JsonElement? OnVisibleRangeChange { get; set; }
+    [Parameter] public string? CollapsedLinkMode { get; set; }
+    [Parameter] public bool? ShowMergedLinkCount { get; set; }
+    [Parameter] public JsonElement? ValidateLink { get; set; }
+    [Parameter] public JsonElement? LinkValidationMessage { get; set; }
+    [Parameter] public JsonElement? OnLinkValidate { get; set; }
+    [Parameter] public bool? KeyboardLinking { get; set; }
+    [Parameter] public JsonElement? LinkKeyBindings { get; set; }
+    [Parameter] public string? LinkRouting { get; set; }
+    [Parameter] public double? LinkCornerRadius { get; set; }
+    [Parameter] public double? LinkArrowSize { get; set; }
+    [Parameter] public double? LinkStubLength { get; set; }
     [Parameter] public JsonElement? Links { get; set; }
-    [Parameter] public JsonElement? ZoomLevel { get; set; }
     [Parameter] public JsonElement? Tasks { get; set; }
     [Parameter] public JsonElement? Dependencies { get; set; }
     [Parameter] public JsonElement? Columns { get; set; }
@@ -135,6 +146,11 @@ public partial class WarGanttChart : IAsyncDisposable
         ["link-context-menu"] = LinkContextMenu,
         ["allow-cycles"] = AllowCycles,
         ["read-only-links"] = ReadOnlyLinks,
+        ["collapsed-link-mode"] = CollapsedLinkMode,
+        ["link-routing"] = LinkRouting,
+        ["link-corner-radius"] = LinkCornerRadius,
+        ["link-arrow-size"] = LinkArrowSize,
+        ["link-stub-length"] = LinkStubLength,
         ["zoom"] = Zoom,
         ["readonly"] = Readonly,
         ["auto-schedule"] = AutoSchedule,
@@ -192,6 +208,23 @@ public partial class WarGanttChart : IAsyncDisposable
             ["baselineEndField"] = BaselineEndField,
             ["baselinePosition"] = BaselinePosition,
             ["baselineStyle"] = BaselineStyle,
+            ["scheduling"] = Scheduling,
+            ["editing"] = Editing,
+            ["virtualization"] = Virtualization,
+            ["a11y"] = A11y,
+            ["theme"] = Theme,
+            ["animation"] = Animation,
+            ["legend"] = Legend,
+            ["layout"] = Layout,
+            ["onLayoutModeChange"] = OnLayoutModeChange,
+            ["tableView"] = TableView,
+            ["onViewModeChange"] = OnViewModeChange,
+            ["onMotionPreferenceChange"] = OnMotionPreferenceChange,
+            ["onReady"] = OnReady,
+            ["onZoomChange"] = OnZoomChange,
+            ["onScheduleComplete"] = OnScheduleComplete,
+            ["onVisibleRangeChange"] = OnVisibleRangeChange,
+            ["zoomLevel"] = ZoomLevel,
             ["linkTypes"] = LinkTypes,
             ["showLinks"] = ShowLinks,
             ["linkIdField"] = LinkIdField,
@@ -221,24 +254,18 @@ public partial class WarGanttChart : IAsyncDisposable
             ["readOnlyLinks"] = ReadOnlyLinks,
             ["undoRedo"] = UndoRedo,
             ["onHistoryChange"] = OnHistoryChange,
-            ["scheduling"] = Scheduling,
-            ["editing"] = Editing,
-            ["virtualization"] = Virtualization,
-            ["a11y"] = A11y,
-            ["theme"] = Theme,
-            ["animation"] = Animation,
-            ["legend"] = Legend,
-            ["layout"] = Layout,
-            ["onLayoutModeChange"] = OnLayoutModeChange,
-            ["tableView"] = TableView,
-            ["onViewModeChange"] = OnViewModeChange,
-            ["onMotionPreferenceChange"] = OnMotionPreferenceChange,
-            ["onReady"] = OnReady,
-            ["onZoomChange"] = OnZoomChange,
-            ["onScheduleComplete"] = OnScheduleComplete,
-            ["onVisibleRangeChange"] = OnVisibleRangeChange,
+            ["collapsedLinkMode"] = CollapsedLinkMode,
+            ["showMergedLinkCount"] = ShowMergedLinkCount,
+            ["validateLink"] = ValidateLink,
+            ["linkValidationMessage"] = LinkValidationMessage,
+            ["onLinkValidate"] = OnLinkValidate,
+            ["keyboardLinking"] = KeyboardLinking,
+            ["linkKeyBindings"] = LinkKeyBindings,
+            ["linkRouting"] = LinkRouting,
+            ["linkCornerRadius"] = LinkCornerRadius,
+            ["linkArrowSize"] = LinkArrowSize,
+            ["linkStubLength"] = LinkStubLength,
             ["links"] = Links,
-            ["zoomLevel"] = ZoomLevel,
             ["tasks"] = Tasks,
             ["dependencies"] = Dependencies,
             ["columns"] = Columns,

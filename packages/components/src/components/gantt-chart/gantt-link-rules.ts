@@ -1,6 +1,6 @@
 /** Who may change a link, and which links are possible. */
 import { getCyclePath } from './gantt-link-cycle.js';
-import { formatLink } from './gantt-link-id.js';
+import { formatLink } from './gantt-link-format.js';
 import { getData } from './gantt-state.js';
 import type { WarGanttDependency } from './gantt-types.js';
 import type { WarGanttChart } from './war-gantt-chart.js';

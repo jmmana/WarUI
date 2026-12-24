@@ -16,7 +16,10 @@ import type {
   WarGanttLayoutOptions,
   WarGanttLegendOptions,
   WarGanttLink,
+  WarGanttLinkKeys,
+  WarGanttLinkRule,
   WarGanttLinkType,
+  WarGanttLinkValidation,
   WarGanttMotionDetail,
   WarGanttOutlineDetail,
   WarGanttScale,
@@ -55,6 +58,24 @@ type NativeElement = HTMLElement & {
   baselineEndField?: string;
   baselinePosition?: WarGanttBaselinePosition;
   baselineStyle?: WarGanttBaselineStyle;
+  scheduling?: WarGanttSchedulingOptions | undefined;
+  editing?: WarGanttEditingOptions | undefined;
+  virtualization?: WarGanttVirtualizationOptions | undefined;
+  a11y?: WarGanttA11yOptions | undefined;
+  theme?: WarGanttThemeOptions | undefined;
+  animation?: WarGanttAnimationOptions | undefined;
+  legend?: WarGanttLegendOptions | undefined;
+  layout?: WarGanttLayoutOptions | undefined;
+  onLayoutModeChange?: ((detail: WarGanttLayoutModeDetail) => void) | undefined;
+  tableView?: WarGanttTableViewOptions | undefined;
+  onViewModeChange?: ((detail: WarGanttViewModeDetail) => void) | undefined;
+  onMotionPreferenceChange?:
+    ((detail: WarGanttMotionDetail) => void) | undefined;
+  onReady?: (() => void) | undefined;
+  onZoomChange?: ((detail: WarGanttZoomDetail) => void) | undefined;
+  onScheduleComplete?: ((detail: WarGanttScheduleDetail) => void) | undefined;
+  onVisibleRangeChange?: ((range: WarGanttVisibleRange) => void) | undefined;
+  zoomLevel?: WarGanttZoomLevel;
   linkTypes?: readonly WarGanttLinkType[];
   showLinks?: boolean;
   linkIdField?: string;
@@ -88,25 +109,19 @@ type NativeElement = HTMLElement & {
   undoRedo?: boolean;
   onHistoryChange?:
     ((state: { canUndo: boolean; canRedo: boolean }) => void) | undefined;
-  scheduling?: WarGanttSchedulingOptions | undefined;
-  editing?: WarGanttEditingOptions | undefined;
-  virtualization?: WarGanttVirtualizationOptions | undefined;
-  a11y?: WarGanttA11yOptions | undefined;
-  theme?: WarGanttThemeOptions | undefined;
-  animation?: WarGanttAnimationOptions | undefined;
-  legend?: WarGanttLegendOptions | undefined;
-  layout?: WarGanttLayoutOptions | undefined;
-  onLayoutModeChange?: ((detail: WarGanttLayoutModeDetail) => void) | undefined;
-  tableView?: WarGanttTableViewOptions | undefined;
-  onViewModeChange?: ((detail: WarGanttViewModeDetail) => void) | undefined;
-  onMotionPreferenceChange?:
-    ((detail: WarGanttMotionDetail) => void) | undefined;
-  onReady?: (() => void) | undefined;
-  onZoomChange?: ((detail: WarGanttZoomDetail) => void) | undefined;
-  onScheduleComplete?: ((detail: WarGanttScheduleDetail) => void) | undefined;
-  onVisibleRangeChange?: ((range: WarGanttVisibleRange) => void) | undefined;
+  collapsedLinkMode?: 'reroute' | 'merge' | 'hide';
+  showMergedLinkCount?: boolean;
+  validateLink?: WarGanttLinkRule | undefined;
+  linkValidationMessage?:
+    string | ((reason: string, link: WarGanttLink) => string) | undefined;
+  onLinkValidate?: ((detail: WarGanttLinkValidation) => void) | undefined;
+  keyboardLinking?: boolean;
+  linkKeyBindings?: Partial<WarGanttLinkKeys> | undefined;
+  linkRouting?: 'orthogonal' | 'straight' | 'curved';
+  linkCornerRadius?: number;
+  linkArrowSize?: number;
+  linkStubLength?: number;
   links?: readonly WarGanttLink[];
-  zoomLevel?: WarGanttZoomLevel;
   tasks?: readonly WarGanttTask[];
   dependencies?: readonly WarGanttDependency[];
   columns?: readonly WarGanttColumn[];
@@ -154,6 +169,67 @@ export const WarGanttChart = defineComponent({
       type: null as unknown as PropType<WarGanttBaselinePosition>,
     },
     baselineStyle: { type: null as unknown as PropType<WarGanttBaselineStyle> },
+    scheduling: {
+      type: null as unknown as PropType<WarGanttSchedulingOptions | undefined>,
+    },
+    editing: {
+      type: null as unknown as PropType<WarGanttEditingOptions | undefined>,
+    },
+    virtualization: {
+      type: null as unknown as PropType<
+        WarGanttVirtualizationOptions | undefined
+      >,
+    },
+    a11y: {
+      type: null as unknown as PropType<WarGanttA11yOptions | undefined>,
+    },
+    theme: {
+      type: null as unknown as PropType<WarGanttThemeOptions | undefined>,
+    },
+    animation: {
+      type: null as unknown as PropType<WarGanttAnimationOptions | undefined>,
+    },
+    legend: {
+      type: null as unknown as PropType<WarGanttLegendOptions | undefined>,
+    },
+    layout: {
+      type: null as unknown as PropType<WarGanttLayoutOptions | undefined>,
+    },
+    onLayoutModeChange: {
+      type: null as unknown as PropType<
+        ((detail: WarGanttLayoutModeDetail) => void) | undefined
+      >,
+    },
+    tableView: {
+      type: null as unknown as PropType<WarGanttTableViewOptions | undefined>,
+    },
+    onViewModeChange: {
+      type: null as unknown as PropType<
+        ((detail: WarGanttViewModeDetail) => void) | undefined
+      >,
+    },
+    onMotionPreferenceChange: {
+      type: null as unknown as PropType<
+        ((detail: WarGanttMotionDetail) => void) | undefined
+      >,
+    },
+    onReady: { type: null as unknown as PropType<(() => void) | undefined> },
+    onZoomChange: {
+      type: null as unknown as PropType<
+        ((detail: WarGanttZoomDetail) => void) | undefined
+      >,
+    },
+    onScheduleComplete: {
+      type: null as unknown as PropType<
+        ((detail: WarGanttScheduleDetail) => void) | undefined
+      >,
+    },
+    onVisibleRangeChange: {
+      type: null as unknown as PropType<
+        ((range: WarGanttVisibleRange) => void) | undefined
+      >,
+    },
+    zoomLevel: { type: null as unknown as PropType<WarGanttZoomLevel> },
     linkTypes: {
       type: null as unknown as PropType<readonly WarGanttLinkType[]>,
     },
@@ -249,68 +325,34 @@ export const WarGanttChart = defineComponent({
         ((state: { canUndo: boolean; canRedo: boolean }) => void) | undefined
       >,
     },
-    scheduling: {
-      type: null as unknown as PropType<WarGanttSchedulingOptions | undefined>,
+    collapsedLinkMode: {
+      type: null as unknown as PropType<'reroute' | 'merge' | 'hide'>,
     },
-    editing: {
-      type: null as unknown as PropType<WarGanttEditingOptions | undefined>,
+    showMergedLinkCount: { type: Boolean, default: undefined },
+    validateLink: {
+      type: null as unknown as PropType<WarGanttLinkRule | undefined>,
     },
-    virtualization: {
+    linkValidationMessage: {
       type: null as unknown as PropType<
-        WarGanttVirtualizationOptions | undefined
+        string | ((reason: string, link: WarGanttLink) => string) | undefined
       >,
     },
-    a11y: {
-      type: null as unknown as PropType<WarGanttA11yOptions | undefined>,
-    },
-    theme: {
-      type: null as unknown as PropType<WarGanttThemeOptions | undefined>,
-    },
-    animation: {
-      type: null as unknown as PropType<WarGanttAnimationOptions | undefined>,
-    },
-    legend: {
-      type: null as unknown as PropType<WarGanttLegendOptions | undefined>,
-    },
-    layout: {
-      type: null as unknown as PropType<WarGanttLayoutOptions | undefined>,
-    },
-    onLayoutModeChange: {
+    onLinkValidate: {
       type: null as unknown as PropType<
-        ((detail: WarGanttLayoutModeDetail) => void) | undefined
+        ((detail: WarGanttLinkValidation) => void) | undefined
       >,
     },
-    tableView: {
-      type: null as unknown as PropType<WarGanttTableViewOptions | undefined>,
+    keyboardLinking: { type: Boolean, default: undefined },
+    linkKeyBindings: {
+      type: null as unknown as PropType<Partial<WarGanttLinkKeys> | undefined>,
     },
-    onViewModeChange: {
-      type: null as unknown as PropType<
-        ((detail: WarGanttViewModeDetail) => void) | undefined
-      >,
+    linkRouting: {
+      type: null as unknown as PropType<'orthogonal' | 'straight' | 'curved'>,
     },
-    onMotionPreferenceChange: {
-      type: null as unknown as PropType<
-        ((detail: WarGanttMotionDetail) => void) | undefined
-      >,
-    },
-    onReady: { type: null as unknown as PropType<(() => void) | undefined> },
-    onZoomChange: {
-      type: null as unknown as PropType<
-        ((detail: WarGanttZoomDetail) => void) | undefined
-      >,
-    },
-    onScheduleComplete: {
-      type: null as unknown as PropType<
-        ((detail: WarGanttScheduleDetail) => void) | undefined
-      >,
-    },
-    onVisibleRangeChange: {
-      type: null as unknown as PropType<
-        ((range: WarGanttVisibleRange) => void) | undefined
-      >,
-    },
+    linkCornerRadius: Number,
+    linkArrowSize: Number,
+    linkStubLength: Number,
     links: { type: null as unknown as PropType<readonly WarGanttLink[]> },
-    zoomLevel: { type: null as unknown as PropType<WarGanttZoomLevel> },
     tasks: { type: null as unknown as PropType<readonly WarGanttTask[]> },
     dependencies: {
       type: null as unknown as PropType<readonly WarGanttDependency[]>,
@@ -395,6 +437,27 @@ export const WarGanttChart = defineComponent({
         syncProp(node, 'baselineEndField', props.baselineEndField);
         syncProp(node, 'baselinePosition', props.baselinePosition);
         syncProp(node, 'baselineStyle', props.baselineStyle);
+        syncProp(node, 'scheduling', props.scheduling);
+        syncProp(node, 'editing', props.editing);
+        syncProp(node, 'virtualization', props.virtualization);
+        syncProp(node, 'a11y', props.a11y);
+        syncProp(node, 'theme', props.theme);
+        syncProp(node, 'animation', props.animation);
+        syncProp(node, 'legend', props.legend);
+        syncProp(node, 'layout', props.layout);
+        syncProp(node, 'onLayoutModeChange', props.onLayoutModeChange);
+        syncProp(node, 'tableView', props.tableView);
+        syncProp(node, 'onViewModeChange', props.onViewModeChange);
+        syncProp(
+          node,
+          'onMotionPreferenceChange',
+          props.onMotionPreferenceChange,
+        );
+        syncProp(node, 'onReady', props.onReady);
+        syncProp(node, 'onZoomChange', props.onZoomChange);
+        syncProp(node, 'onScheduleComplete', props.onScheduleComplete);
+        syncProp(node, 'onVisibleRangeChange', props.onVisibleRangeChange);
+        syncProp(node, 'zoomLevel', props.zoomLevel);
         syncProp(node, 'linkTypes', props.linkTypes);
         syncProp(node, 'showLinks', props.showLinks);
         syncProp(node, 'linkIdField', props.linkIdField);
@@ -424,28 +487,18 @@ export const WarGanttChart = defineComponent({
         syncProp(node, 'readOnlyLinks', props.readOnlyLinks);
         syncProp(node, 'undoRedo', props.undoRedo);
         syncProp(node, 'onHistoryChange', props.onHistoryChange);
-        syncProp(node, 'scheduling', props.scheduling);
-        syncProp(node, 'editing', props.editing);
-        syncProp(node, 'virtualization', props.virtualization);
-        syncProp(node, 'a11y', props.a11y);
-        syncProp(node, 'theme', props.theme);
-        syncProp(node, 'animation', props.animation);
-        syncProp(node, 'legend', props.legend);
-        syncProp(node, 'layout', props.layout);
-        syncProp(node, 'onLayoutModeChange', props.onLayoutModeChange);
-        syncProp(node, 'tableView', props.tableView);
-        syncProp(node, 'onViewModeChange', props.onViewModeChange);
-        syncProp(
-          node,
-          'onMotionPreferenceChange',
-          props.onMotionPreferenceChange,
-        );
-        syncProp(node, 'onReady', props.onReady);
-        syncProp(node, 'onZoomChange', props.onZoomChange);
-        syncProp(node, 'onScheduleComplete', props.onScheduleComplete);
-        syncProp(node, 'onVisibleRangeChange', props.onVisibleRangeChange);
+        syncProp(node, 'collapsedLinkMode', props.collapsedLinkMode);
+        syncProp(node, 'showMergedLinkCount', props.showMergedLinkCount);
+        syncProp(node, 'validateLink', props.validateLink);
+        syncProp(node, 'linkValidationMessage', props.linkValidationMessage);
+        syncProp(node, 'onLinkValidate', props.onLinkValidate);
+        syncProp(node, 'keyboardLinking', props.keyboardLinking);
+        syncProp(node, 'linkKeyBindings', props.linkKeyBindings);
+        syncProp(node, 'linkRouting', props.linkRouting);
+        syncProp(node, 'linkCornerRadius', props.linkCornerRadius);
+        syncProp(node, 'linkArrowSize', props.linkArrowSize);
+        syncProp(node, 'linkStubLength', props.linkStubLength);
         syncProp(node, 'links', props.links);
-        syncProp(node, 'zoomLevel', props.zoomLevel);
         syncProp(node, 'tasks', props.tasks);
         syncProp(node, 'dependencies', props.dependencies);
         syncProp(node, 'columns', props.columns);

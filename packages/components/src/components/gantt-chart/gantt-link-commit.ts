@@ -4,12 +4,18 @@ import { handleAnnounce } from './gantt-announce.js';
 import { GanttFormat } from './gantt-format.js';
 import { getHistory } from './gantt-history.js';
 import { isScheduling } from './gantt-lifecycle.js';
-import { formatLink } from './gantt-link-id.js';
+import { formatLink } from './gantt-link-format.js';
 import {
   getLinkRefusal,
   isLinkAllowed,
   isLinkOpen,
 } from './gantt-link-rules.js';
+import {
+  emitValidation,
+  formatReason,
+  getBuiltInReason,
+  getRuleRefusal,
+} from './gantt-link-validate.js';
 import { setPartMessages } from './gantt-part-messages.js';
 import { getData } from './gantt-state.js';
 import type { WarGanttScheduleChange } from './gantt-option-types.js';
@@ -99,15 +105,10 @@ export function applyBatch(host: WarGanttChart, run: () => void): void {
   }
 }
 
-/** Says why a link is refused; a loop by the names of its tasks. */
-export function handleRefusal(host: WarGanttChart, cycle?: string[]): false {
+/** Says why a link is refused. */
+export function handleRefusal(host: WarGanttChart, reason?: string): false {
   const fmt = new GanttFormat(host.languageTag);
-  const { byId } = getData(host).model;
-  const path = cycle?.map((id) => byId.get(id)?.task.name ?? id).join(' → ');
-  handleAnnounce(
-    host,
-    path ? fmt.text('Cycle', { path }) : fmt.text('LinkRejected'),
-  );
+  handleAnnounce(host, reason ?? fmt.text('LinkRejected'));
   return false;
 }
 
@@ -131,10 +132,24 @@ function isPossible(
   const refusal = getLinkRefusal(host, dependency, others);
   if (!refusal) return true;
   const { cycle } = refusal;
-  if (!cycle) return handleRefusal(host);
-  host.onCycleDetected?.(cycle);
-  setCyclePath(host, cycle);
-  return host.allowCycles || handleRefusal(host, cycle);
+  if (cycle) {
+    host.onCycleDetected?.(cycle);
+    setCyclePath(host, cycle);
+    if (host.allowCycles) return true;
+  }
+  const reason = getBuiltInReason(host, dependency, others, refusal);
+  emitValidation(host, dependency, reason);
+  return handleRefusal(host, formatReason(host, reason, dependency));
+}
+
+/** True when `validateLink` has nothing against the link; `force` skips it. */
+function isWanted(
+  host: WarGanttChart,
+  dependency: WarGanttDependency,
+  force: boolean,
+): boolean {
+  const reason = force ? undefined : getRuleRefusal(host, dependency);
+  return reason === undefined || handleRefusal(host, reason);
 }
 
 /** Adds a link after checking it and asking the application. */
@@ -147,6 +162,7 @@ export function applyLink(
   if (!dependency) return false;
   if (!force && !isLinkAllowed(host, dependency)) return handleRefusal(host);
   if (!isPossible(host, dependency, host.dependencies)) return false;
+  if (!isWanted(host, dependency, force)) return false;
   const dependencies = [...host.dependencies, dependency];
   const { next, moved } = computeNext(host, dependencies);
   const detail = { dependency, dependencies };
@@ -172,6 +188,7 @@ export function applyRelink(
   if (!force && !isLinkOpen(host, old)) return handleRefusal(host);
   const others = host.dependencies.filter((item) => item !== old);
   if (!isPossible(host, dependency, others)) return false;
+  if (!isWanted(host, dependency, force)) return false;
   const dependencies = host.dependencies.map((item) =>
     item === old ? dependency : item,
   );
