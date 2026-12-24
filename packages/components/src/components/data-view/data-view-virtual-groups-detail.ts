@@ -103,8 +103,9 @@ export function computeWindow(
   if (engine) {
     host.virtualWindow = engine;
     host.virtualTotal = flat.length;
-    host.virtualKeys = flat.slice(engine.start, engine.end).map(([k]) => k);
-    return flat.slice(engine.start, engine.end);
+    const drawn = engine.rows?.(flat) ?? flat.slice(engine.start, engine.end);
+    host.virtualKeys = drawn.map(([k]) => k);
+    return drawn;
   }
   const grid = getGridLines(host);
   const lines = Math.ceil(flat.length / grid.columns);

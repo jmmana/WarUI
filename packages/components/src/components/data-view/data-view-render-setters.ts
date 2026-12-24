@@ -10,15 +10,31 @@ import { dataViewFeatures as F } from './features.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { computeWindow } from './data-view-virtual-groups-detail.js';
-import { layoutSwitcherTemplate, handleStripScrolled } from './data-view-masonry-strip-index.js';
+import {
+  layoutSwitcherTemplate,
+  handleStripScrolled,
+} from './data-view-masonry-strip-index.js';
 import { remoteModule, remoteLoaded } from './data-view-remote-mutations.js';
 import { handleRemoteLoad } from './data-view-remote-load.js';
 import { localGroupsTemplate } from './data-view-row-rendering.js';
 import { applySelectionCall } from './data-view-selection-calls.js';
-import { searchTemplate, loadingResult, emptyTemplateResult, showEmpty, facetPanel } from './data-view-facets-search-layout.js';
+import {
+  searchTemplate,
+  loadingResult,
+  emptyTemplateResult,
+  showEmpty,
+  facetPanel,
+} from './data-view-facets-search-layout.js';
 import { sortTemplate } from './data-view-sort-data-state.js';
-import { toolbarTemplate, getSlotWrapper, errorContext } from './data-view-slots-filter-expression.js';
-import { chipsTemplate, presetsTemplate } from './data-view-presets-query-state.js';
+import {
+  toolbarTemplate,
+  getSlotWrapper,
+  errorContext,
+} from './data-view-slots-filter-expression.js';
+import {
+  chipsTemplate,
+  presetsTemplate,
+} from './data-view-presets-query-state.js';
 
 /** Executes render for WarDataView. */
 export function render(host: DataViewHost): WarDataViewTemplateResult {
@@ -45,16 +61,9 @@ export function render(host: DataViewHost): WarDataViewTemplateResult {
       ${host.state === 'refreshing' ? html`<div aria-hidden="true">${host.safeTemplate(host.refreshIndicator)}</div>` : nothing}
       ${host.attempt > 1 ? html`<div role="status">Retrying, attempt ${host.attempt} of ${Math.max(1, host.retryPolicy.maxAttempts)}</div>` : nothing}
       ${showEmpty(host) ? emptyTemplateResult(host) : nothing}
-      ${
-        applyRenderForRender(host)
-      }
-      ${
-        applyRender(showRows, host, shown)
-      }
+      ${applyRenderForRender(host)} ${applyRender(showRows, host, shown)}
     </div>
-    ${
-      applyRenderOfRenderEarly(host)
-    }
+    ${applyRenderOfRenderEarly(host)}
     ${getSlotWrapper(host, 'Footer', host.slots?.footer ?? host.footerTemplate)}
     ${F.renderPager?.(host as never, 'bottom')}${F.renderStates?.(host as never)}${toolbarTemplate(host, 'bottom')}
     <div role="status" aria-live="polite">${host.announcement}</div>`;
@@ -64,28 +73,24 @@ function applyRenderOfRenderEarly(host: DataViewHost) {
   return host.layout === 'strip' &&
     host.showStripControls &&
     !(host.stripAtStart && host.stripAtEnd)
-    ? html`<div
-            role="region"
-            aria-label="Strip controls"
-            part="strip-controls"
-          >
-            <button
-              type="button"
-              aria-label="Previous"
-              ?disabled=${host.stripAtStart}
-              @click=${() => host.stripPage(-1)}
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              aria-label="Next"
-              ?disabled=${host.stripAtEnd}
-              @click=${() => host.stripPage(1)}
-            >
-              Next
-            </button>
-          </div>`
+    ? html`<div role="region" aria-label="Strip controls" part="strip-controls">
+        <button
+          type="button"
+          aria-label="Previous"
+          ?disabled=${host.stripAtStart}
+          @click=${() => host.stripPage(-1)}
+        >
+          Previous
+        </button>
+        <button
+          type="button"
+          aria-label="Next"
+          ?disabled=${host.stripAtEnd}
+          @click=${() => host.stripPage(1)}
+        >
+          Next
+        </button>
+      </div>`
     : nothing;
 }
 
@@ -93,27 +98,30 @@ function applyRenderOfRenderEarly(host: DataViewHost) {
 function applyRenderForRender(host: DataViewHost) {
   return host.state === 'error' && host.failure
     ? html`<div
-              role=${host.rows.length ? 'status' : 'alert'}
-              part="error"
-              data-partial=${String(host.rows.length > 0)}
-            >
-              ${host.errorTemplate
-        ? host.safeTemplate(() => host.errorTemplate!(
-          host.failure!,
-          () => {
-            void host.retry();
-          },
-          errorContext(host)
-        )
-        )
-        : html`${host.failure.message}<button
-                        @click=${() => {
-            void host.retry();
-          } }
-                      >
-                        Retry
-                      </button>`}
-            </div>`
+        role=${host.rows.length ? 'status' : 'alert'}
+        part="error"
+        data-partial=${String(host.rows.length > 0)}
+      >
+        ${
+          host.errorTemplate
+            ? host.safeTemplate(() =>
+                host.errorTemplate!(
+                  host.failure!,
+                  () => {
+                    void host.retry();
+                  },
+                  errorContext(host),
+                ),
+              )
+            : html`${host.failure.message}<button
+                  @click=${() => {
+                    void host.retry();
+                  }}
+                >
+                  Retry
+                </button>`
+        }
+      </div>`
     : nothing;
 }
 
@@ -130,32 +138,40 @@ function renderRemoteGroups(host: DataViewHost) {
 }
 
 /** Applies render for render. */
-function applyRender(showRows: boolean, host: DataViewHost, shown: [WarDataViewKey, WarDataViewItem][]) {
+function applyRender(
+  showRows: boolean,
+  host: DataViewHost,
+  shown: [WarDataViewKey, WarDataViewItem][],
+) {
   return showRows && host.grouped
     ? renderRemoteGroups(host)
     : showRows
       ? html`<div
-                class="items"
-                part="items"
-                role="presentation"
-                style=${styleMap(
-        host.virtual
-          ? {
-            'padding-block-start': `${host.virtualWindow.before}px`,
-            'padding-block-end': `${host.virtualWindow.after}px`,
-          }
-          : {}
-      )}
-                @scroll=${host.layout === 'strip' ? () => handleStripScrolled(host) : nothing}
-              >
-                ${renderGroupsOrRows(host, shown)}
-              </div>`
+          class="items"
+          part="items"
+          role="presentation"
+          style=${styleMap(
+            host.virtual
+              ? {
+                  'padding-block-start': `${host.virtualWindow.before}px`,
+                  'padding-block-end': `${host.virtualWindow.after}px`,
+                }
+              : {},
+          )}
+          @scroll=${host.layout === 'strip' ? () => handleStripScrolled(host) : nothing}
+        >
+          ${renderGroupsOrRows(host, shown)}
+        </div>`
       : (F.renderLazyGroups?.(host as never) ?? nothing);
 }
 
 /** Renders the groups, or plain rows without the grouping code (failed download, server render). */
-function renderGroupsOrRows(host: DataViewHost, shown: [WarDataViewKey, WarDataViewItem][]) {
-  const groups = host.groupBy && !host.grouped ? localGroupsTemplate(host) : nothing;
+function renderGroupsOrRows(
+  host: DataViewHost,
+  shown: [WarDataViewKey, WarDataViewItem][],
+) {
+  const groups =
+    host.groupBy && !host.grouped ? localGroupsTemplate(host) : nothing;
   if ((groups as unknown) !== nothing) return groups;
   return repeat(
     shown,
@@ -164,7 +180,9 @@ function renderGroupsOrRows(host: DataViewHost, shown: [WarDataViewKey, WarDataV
       host.rowTemplate(
         key,
         item,
-        at + (host.virtual ? host.virtualWindow.start : 0),
+        host.virtual
+          ? (host.virtualWindow.indexAt?.(at) ?? at + host.virtualWindow.start)
+          : at,
         shown[at - 1]?.[1],
       ),
   );

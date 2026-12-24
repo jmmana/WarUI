@@ -86,7 +86,8 @@ export function renderEditor(
       @dblclick=${(event: Event) => event.stopPropagation()}
       @keydown=${applyRenderEditor(session, host, options)}
       @blur=${() => {
-        if (sessions.get(host) === session) commitEdit(host);
+        // A virtual list that moves the row to redraw around it is not the user leaving the field.
+        if (sessions.get(host) === session && !dataViewFeatures.isMovingRow?.(host)) commitEdit(host);
       }}
     />${
       session.errors.length
