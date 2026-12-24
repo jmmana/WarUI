@@ -15,7 +15,7 @@ async function mount() {
   Object.assign(el, {
     displayMode: 'inline',
     panels: ['area', 'hue'],
-    defaultValue: 'hsl(210, 70%, 50%)',
+    defaultValue: { h: 210, s: 70, v: 60 },
     wheelAdjust: true,
     wheelStep: 5,
   });
