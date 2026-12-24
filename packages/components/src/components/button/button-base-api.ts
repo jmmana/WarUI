@@ -1,4 +1,4 @@
-import { handleEarlyArrow, handleEarlyClick } from './button-early-click.js';
+import { handleEarly } from './button-early-click.js';
 import type { WarButton } from './war-button.js';
 import { renderButtonContents, renderButtonExtras, renderButtonTail } from './button-render.js';
 import type { PropertyDeclarations } from 'lit';
@@ -57,8 +57,8 @@ export class ButtonBaseApi extends WarElement {
     this.isPending = false;
     this.isDisabledByForm = false;
     // Capture: it runs before the listeners on the control and on the host.
-    this.addEventListener('click', (event) => handleEarlyClick(getButton(this), event), true);
-    this.addEventListener('keydown', (event) => handleEarlyArrow(getButton(this), event), true);
+    for (const type of ['click', 'keydown'])
+      this.addEventListener(type, (event) => handleEarly(getButton(this), event), true);
   }
 
   /** Resolved visual variant after legacy mapping, appearance fallback, and validation. */

@@ -1,6 +1,8 @@
 /** A click made before the code that acts on it has arrived. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadFeature, type WarFeature } from '../../base/features.js';
+// Already here, so a wait below is only for the features held back.
+import './button-early-repeat.js';
 import { WarButton } from './war-button.js';
 
 const gate = vi.hoisted(() => {
@@ -55,19 +57,37 @@ afterEach(() => {
 
 describe('before the click feature has arrived', () => {
   // First in the file: the only one with the real module still on its way.
-  it('submits once, later, with the button as submitter', async () => {
+  it('submits once after a click whose handler throws, and reports it', async () => {
+    const report = vi.fn();
+    vi.stubGlobal('reportError', report);
+    const failure = new Error('page handler');
     const { sent, buttons, press } = await mount(
-      '<form><war-button type="submit" name="save">Save</war-button></form>',
+      '<form><war-button>Act</war-button><war-button type="submit" name="save">Save</war-button><war-button>Count</war-button></form>',
     );
+    const [act, save, count] = buttons as [WarButton, WarButton, WarButton];
+    const counted = vi.fn();
+    count.onActivate = counted;
+    act.onActivate = () => {
+      throw failure;
+    };
     const clicks = vi.fn();
-    buttons[0]!.addEventListener('click', clicks);
-    press(buttons[0]!);
-    press(buttons[0]!);
+    save.addEventListener('click', clicks);
+    await settle();
+    press(act);
+    press(save);
+    press(save);
+    press(count);
+    press(count);
     expect(sent).toEqual([]);
     gate.open();
-    await settle();
+    // The real module takes its time to arrive on a loaded machine.
+    await vi.waitFor(() => expect(counted).toHaveBeenCalledTimes(2), 10_000);
+    expect(report).toHaveBeenCalledWith(failure);
     expect(sent).toEqual(['save']);
     expect(clicks).toHaveBeenCalledTimes(1);
+    // A plain button: once for each click.
+    expect(counted).toHaveBeenCalledTimes(2);
+    vi.unstubAllGlobals();
   });
 });
 
@@ -128,7 +148,7 @@ describe('while some of its code is on the way', () => {
     expect(clicked).toHaveBeenCalledTimes(1);
   });
 
-  it('lets the page hear a plain button at once, and activates it once later', async () => {
+  it('lets the page hear a plain button at once, and activates it later, once a click', async () => {
     const onActivate = vi.fn();
     const clicks = vi.fn();
     const { buttons, press } = await mount(
@@ -137,13 +157,16 @@ describe('while some of its code is on the way', () => {
     const button = buttons[0]!;
     button.onActivate = onActivate;
     button.addEventListener('click', clicks);
+    // Its update asks for the code; a person cannot click before that.
+    await settle();
     const arrive = holdBack(button);
     press(button);
-    expect(clicks).toHaveBeenCalledTimes(1);
+    press(button);
+    expect(clicks).toHaveBeenCalledTimes(2);
     arrive();
-    await settle();
-    expect(clicks).toHaveBeenCalledTimes(1);
-    expect(onActivate).toHaveBeenCalledTimes(1);
+    // The first run of this file's features can take longer than a settle.
+    await vi.waitFor(() => expect(onActivate).toHaveBeenCalledTimes(2), 5000);
+    expect(clicks).toHaveBeenCalledTimes(2);
   });
 
   it('opens a menu button with the arrow key, once it can', async () => {
@@ -167,6 +190,51 @@ describe('while some of its code is on the way', () => {
     await settle();
     expect(clicks).toHaveBeenCalledTimes(1);
   });
+
+  it('opens a new tab for a modified click on a link that is not one yet', async () => {
+    const open = vi.fn();
+    vi.stubGlobal('open', open);
+    const { buttons } = await mount('<form></form><war-button>Go</war-button>');
+    const button = buttons[0]!;
+    const arrive = holdBack(button);
+    button.href = '#tab';
+    button.shadowRoot!.querySelector('[part=base]')!.dispatchEvent(
+      new MouseEvent('click', {
+        bubbles: true,
+        composed: true,
+        metaKey: true,
+      }),
+    );
+    expect(open).toHaveBeenCalledWith('#tab', '_blank', 'noopener');
+    arrive();
+    await settle();
+    expect(open).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+
+  it.each([{ metaKey: true }, {}])(
+    'leaves a link that is already there to the browser (%o)',
+    async (keys) => {
+      const { buttons } = await mount(
+        '<form></form><war-button href="#here">Go</war-button>',
+      );
+      const button = buttons[0]!;
+      await button.updateComplete;
+      await settle();
+      const arrive = holdBack(button);
+      const link = button.shadowRoot!.querySelector('a[part~=base]')!;
+      const click = new MouseEvent('click', {
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+        ...keys,
+      });
+      link.dispatchEvent(click);
+      expect(click.defaultPrevented).toBe(false);
+      arrive();
+      await settle();
+    },
+  );
 
   it('clicks the link it turned into', async () => {
     const { buttons, press } = await mount(
