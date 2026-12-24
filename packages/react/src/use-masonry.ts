@@ -1,3 +1,5 @@
+'use client';
+
 import type { WarMasonry, WarMasonryItemData } from '@warlockcode/warui';
 import { useMemo, useRef, type RefObject } from 'react';
 

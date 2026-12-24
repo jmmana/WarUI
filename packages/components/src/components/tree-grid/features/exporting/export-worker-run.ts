@@ -28,13 +28,11 @@ export function makeLocalRunner(
 }
 
 /** Creates the module worker, from the options factory or the default URL. */
-export function createExportWorker(
-  o: TreeExportOptions,
-  W: typeof Worker | undefined,
-): Worker {
+export function createExportWorker(o: TreeExportOptions): Worker {
+  // Written this way so that bundlers find the worker and build it.
   return (
     o.exportWorkerFactory?.() ??
-    new W!(new URL('../tree-io-worker.js', import.meta.url), {
+    new Worker(new URL('../../tree-io-worker.js', import.meta.url), {
       type: 'module',
     })
   );

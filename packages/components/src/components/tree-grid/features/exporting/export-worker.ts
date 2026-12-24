@@ -45,7 +45,7 @@ export class TreeExportWorker extends TreeExportBuild {
     return new Promise((resolve, reject) => {
       let w: Worker;
       try {
-        w = createExportWorker(o, W);
+        w = createExportWorker(o);
       } catch {
         resolve(local('worker blocked (CSP?); exported on the main thread'));
         return;

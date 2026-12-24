@@ -1,3 +1,5 @@
+'use client';
+
 import { createElement, forwardRef, useCallback, useMemo, useRef } from 'react';
 import type {
   WarGrid as WarGridElement,
