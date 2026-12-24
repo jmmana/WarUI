@@ -233,5 +233,20 @@ for (const bundler of BUNDLERS) {
         );
       }
     });
+
+    test('the columns are what the width holds, one at the least, or the number given', async ({ page }) => {
+      await mount(page, app);
+      for (const width of [150, 179, 371, 372, 600, 960, 1500]) {
+        await resize(page, width);
+        const columns = Math.max(1, Math.floor((width + 12) / (180 + 12)));
+        await expect.poll(async () => (await read(page)).columns).toBe(columns);
+      }
+      await page.evaluate(() => {
+        const view = (window as any).view;
+        view.responsiveMode = 'none';
+        view.gridColumns = 4;
+      });
+      await expect.poll(async () => (await read(page)).columns).toBe(4);
+    });
   });
 }

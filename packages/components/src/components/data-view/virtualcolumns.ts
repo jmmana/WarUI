@@ -5,6 +5,7 @@
  */
 import { columnWindow, notifyColumnRange } from './virtualengine-layout.js';
 import { dataViewFeatures } from './features.js';
+import { syncColumnKeys } from './virtualcolumnskeys.js';
 import type { WarDataViewRowColumn } from './types-provider.js';
 
 /** A column as drawn: its place among all the columns and what puts it there. */
@@ -146,9 +147,11 @@ export function getDrawnColumns(
     notifyColumnRange(host, { start: range.start, end: range.end }),
   );
   const drawn = range.indices.map((at) => ({ column: ordered[at]!, at }));
-  void host.updateComplete.then(() =>
-    syncCells(host, drawn, widths, pinned),
-  );
+  const restore = syncColumnKeys(host, { widths, pinned });
+  void host.updateComplete.then(() => {
+    syncCells(host, drawn, widths, pinned);
+    restore();
+  });
   return drawn;
 }
 

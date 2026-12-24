@@ -5,9 +5,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { BUNDLERS, loadApp, openApp, type App } from './data-view-app.js';
 
-async function mount(page: Page, app: App, strategy: string): Promise<void> {
+async function mount(page: Page, app: App, strategy: string, prefetch = { pages: 2, maxConcurrent: 2 }): Promise<void> {
   await openApp(page, app, 'fast');
-  await page.evaluate((strategy) => {
+  await page.evaluate(([strategy, prefetch]) => {
     const view = document.createElement('war-data-view') as any;
     view.style.cssText = 'display:block;width:600px;height:400px;overflow:auto';
     const asked: number[] = [];
@@ -20,7 +20,7 @@ async function mount(page: Page, app: App, strategy: string): Promise<void> {
       virtualization: { enabled: true, itemHeight: 40, overscan: 6, overscanStrategy: strategy },
       paging: {
         pageSize: 100,
-        prefetch: { pages: 2, maxConcurrent: 2 },
+        prefetch,
         load: ({ page }: { page: number }, signal: AbortSignal) => {
           asked.push(page);
           signal.addEventListener('abort', () => aborted.push(page));
@@ -38,7 +38,7 @@ async function mount(page: Page, app: App, strategy: string): Promise<void> {
     const style = document.createElement('style');
     style.textContent = '[data-war-row]{block-size:40px;box-sizing:border-box;overflow:hidden}';
     view.shadowRoot.append(style);
-  }, strategy);
+  }, [strategy, prefetch] as const);
   await expect(page.locator('war-data-view [data-war-row]').first()).toBeVisible();
   await page.waitForTimeout(300);
 }
@@ -104,5 +104,17 @@ for (const bundler of BUNDLERS) {
         expect(Math.abs(state.above - up[0])).toBeLessThanOrEqual(1);
         expect(Math.abs(state.below - up[1])).toBeLessThanOrEqual(1);
       });
+
+    test('never more requests at once than maxConcurrent', async ({ page }) => {
+      await mount(page, app, 'fixed', { pages: 3, maxConcurrent: 1 });
+      await scroll(page, 400);
+      expect((await read(page)).asked).toEqual([1, 2]);
+      await scroll(page, 600);
+      expect((await read(page)).asked).toEqual([1, 2]);
+      // The page that was on its way has arrived: the next one ahead may go.
+      await page.waitForTimeout(1500);
+      await scroll(page, 800);
+      expect((await read(page)).asked).toEqual([1, 2, 3]);
+    });
   });
 }

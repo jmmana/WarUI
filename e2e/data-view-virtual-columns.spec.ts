@@ -120,5 +120,54 @@ for (const bundler of BUNDLERS) {
       expect(state.drift).toBeLessThanOrEqual(0.5);
       expect(state.covered).toBe(true);
     });
+
+    test('arrow keys walk the cells into columns that were not drawn, and back', async ({ page }) => {
+      await mount(page, app);
+      await page.locator('war-data-view [data-war-row][data-key="1"]').focus();
+      const focused = () =>
+        page.evaluate(() => {
+          const view = (window as any).view;
+          const cell = view.shadowRoot.activeElement as HTMLElement | null;
+          const box = cell?.getBoundingClientRect();
+          const port = view.getBoundingClientRect();
+          return {
+            column: Number(cell?.getAttribute('aria-colindex') ?? 0),
+            text: cell?.getAttribute('aria-colindex') ? cell.textContent!.trim() : '',
+            seen: !!box && box.left >= port.left - 1 && box.right <= port.right + 1,
+          };
+        });
+      for (let column = 1; column <= 20; column++) {
+        await page.keyboard.press('ArrowRight');
+        await expect.poll(focused).toEqual({ column, text: `c${column - 1}:1`, seen: true });
+      }
+      // The wheel moves the columns under the focus: the cell keeps it while it is drawn.
+      await scroll(page, 1900);
+      await read(page);
+      expect((await focused()).column).toBe(20);
+      for (let column = 19; column >= 1; column--) {
+        await page.keyboard.press('ArrowLeft');
+        await expect.poll(focused).toEqual({ column, text: `c${column - 1}:1`, seen: true });
+      }
+      await page.keyboard.press('ArrowLeft');
+      await expect.poll(async () => (await focused()).column).toBe(0);
+    });
+
+    test('a column resized while scrolled, and every column pinned, stay aligned', async ({ page }) => {
+      await mount(page, app);
+      await scroll(page, 30_000);
+      await page.evaluate(() => {
+        const view = (window as any).view;
+        view.rowColumns = view.rowColumns.map((column: any, i: number) => (i % 7 ? column : { ...column, width: '260px' }));
+      });
+      await expect.poll(async () => (await read(page)).drift).toBeLessThanOrEqual(0.5);
+      expect((await read(page)).covered).toBe(true);
+      await page.evaluate(() => {
+        const view = (window as any).view;
+        view.scrollLeft = 0;
+        view.rowColumns = view.rowColumns.slice(0, 6).map((column: any) => ({ ...column, pinned: true }));
+      });
+      await expect.poll(async () => (await read(page)).indexes).toEqual([1, 2, 3, 4, 5, 6]);
+      expect((await read(page)).drift).toBeLessThanOrEqual(0.5);
+    });
   });
 }

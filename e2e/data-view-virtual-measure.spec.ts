@@ -106,5 +106,33 @@ for (const bundler of BUNDLERS) {
       await page.evaluate(() => (window as any).view.remeasure());
       expect((await read(page)).measured).toBeGreaterThan(after.measured);
     });
+
+    test('a measure is kept by item and the height nears the real one from a poor estimate', async ({ page }) => {
+      await mount(page, app);
+      await page.evaluate(() => {
+        const view = (window as any).view;
+        view.virtualization = { enabled: true, itemSize: 'dynamic', estimatedItemSize: 10 };
+        view.data = view.data.slice(0, 200).map((item: any) => ({ ...item }));
+        view.itemTemplate = (item: { id: number }) => `Item ${item.id}`;
+        const style = document.createElement('style');
+        style.textContent = '[data-war-row]{block-size:400px;box-sizing:border-box}';
+        view.shadowRoot.append(style);
+        view.remeasure();
+      });
+      await read(page);
+      const early = (await read(page)).height;
+      for (let top = 0; top < 90_000; top += 1500) {
+        await page.evaluate((top) => ((window as any).view.scrollTop = top), top);
+        await page.waitForTimeout(80);
+      }
+      const late = await read(page);
+      expect(late.height).toBeGreaterThan(early);
+      expect(late.height).toBeGreaterThan(75_000);
+      const again = () => page.evaluate(() => (window as any).measured.filter((detail: any) => detail.key === 0).length);
+      const before = await again();
+      await page.evaluate(() => ((window as any).view.scrollTop = 0));
+      await read(page);
+      expect(await again()).toBe(before);
+    });
   });
 }
