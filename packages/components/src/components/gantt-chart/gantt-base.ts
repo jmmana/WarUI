@@ -12,6 +12,7 @@ import type { WarGanttZoomLevel } from './gantt-option-types.js';
 import { GanttOptionProperties } from './gantt-option-properties.js';
 import { getData, getRows } from './gantt-state.js';
 import type { GanttView } from './gantt-view.js';
+import { getViewMode } from './gantt-view-name.js';
 import { createViewport } from './gantt-viewport.js';
 import type * as Edit from './features/edit.js';
 import type { EditController } from './gantt-edit-controller.js';
@@ -88,7 +89,7 @@ export class GanttBase extends GanttOptionProperties {
 
   /** @internal Every property, while the table stands in for the Gantt. */
   get tableColumns() {
-    if (this.viewMode !== 'table') return undefined;
+    if (getViewMode(this.#self) !== 'table') return undefined;
     return this.feature<typeof TableView>('tableView')?.getTableColumns(
       this.#self,
     );

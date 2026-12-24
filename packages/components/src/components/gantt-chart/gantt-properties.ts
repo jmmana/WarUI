@@ -8,7 +8,6 @@ import type {
   WarGanttDependency,
   WarGanttTask,
   WarGanttView,
-  WarGanttViewMode,
   WarGanttViewOptions,
 } from './gantt-types.js';
 import { WarElement } from '../../base/war-element.js';
@@ -118,27 +117,6 @@ export class GanttProperties extends WarElement {
   #rowHeight = 36;
   /** @internal Height the text needs, when it is larger than `rowHeight`. */
   textRowHeight = 0;
-
-  /** @internal The layout `view` names. */
-  get viewName(): WarGanttView {
-    const { view } = this;
-    return typeof view === 'string' ? view : (view?.name ?? 'split');
-  }
-
-  set viewName(name: WarGanttView) {
-    const { view } = this;
-    this.view = typeof view === 'string' ? name : { ...view, name };
-  }
-
-  /** @internal `table` when `view` asks for it and allows it. */
-  get viewMode(): WarGanttViewMode {
-    const { view } = this;
-    const isTable =
-      typeof view === 'object' &&
-      view.mode === 'table' &&
-      view.allowTableMode !== false;
-    return isTable ? 'table' : 'gantt';
-  }
 
   /** Pixels of one row; grows with the text when `layout` is given. */
   get rowHeight(): number {

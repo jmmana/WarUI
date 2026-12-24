@@ -61,7 +61,8 @@ function emitMode(host: WarGanttChart, mode: WarGanttLayoutMode): void {
 
 /** Rows as tall as a line of text needs. */
 function applyRowHeight(host: WarGanttChart, probe: HTMLElement): void {
-  const needed = probe.offsetHeight ? probe.offsetHeight + 10 : 0;
+  const line = isReflowing(host) ? probe.offsetHeight : 0;
+  const needed = line ? line + 10 : 0;
   if (needed === host.textRowHeight) return;
   host.textRowHeight = needed;
   host.requestUpdate();
@@ -71,10 +72,14 @@ function applyRowHeight(host: WarGanttChart, probe: HTMLElement): void {
 function applyTickTitles(host: WarGanttChart): void {
   for (const tick of host.renderRoot.querySelectorAll<HTMLElement>('.tick')) {
     const text = tick.firstElementChild as HTMLElement;
-    const isCut = text.offsetWidth > tick.clientWidth;
+    const isCut = isReflowing(host) && text.offsetWidth > tick.clientWidth;
     tick.title = isCut ? (text.textContent ?? '') : '';
   }
 }
+
+/** True when an option asks the chart to reflow. */
+const isReflowing = (host: WarGanttChart): boolean =>
+  !!host.layout || !!host.a11y?.textSpacingSafe;
 
 /** Follows the width and the text size. */
 export function createController(host: WarGanttChart): ReactiveController {
@@ -106,8 +111,9 @@ export function createController(host: WarGanttChart): ReactiveController {
     },
     hostUpdated() {
       const mode = getMode(host) ?? 'split';
-      host.renderRoot.querySelector('.root')?.classList.add('reflow');
-      host.toggleAttribute('data-layout', true);
+      const isOn = isReflowing(host);
+      host.renderRoot.querySelector('.root')?.classList.toggle('reflow', isOn);
+      host.toggleAttribute('data-layout', isOn);
       applyRowHeight(host, probe);
       applyTickTitles(host);
       if (mode === shown) return;

@@ -11,12 +11,13 @@ import {
   patchTasks,
   type GanttNode,
 } from '@warlockcode/warui-core/gantt/tree';
-import { formatSpan } from './gantt-commit.js';
+import { formatPrevious, formatSpan } from './gantt-commit.js';
 import { focusCell } from './gantt-focus.js';
 import { GanttFormat } from './gantt-format.js';
 import { getHistory } from './gantt-history.js';
 import { setSelectedTask } from './gantt-select.js';
 import { getData, getRows, getToday } from './gantt-state.js';
+import { getViewName, setViewName } from './gantt-view-name.js';
 import { applyScrollRow, computePanes } from './gantt-viewport.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
@@ -39,7 +40,7 @@ export function openRename(host: WarGanttChart, id: string): void {
   if (!getEditable(host, id)) return;
   if (!computePanes(host).showTable) {
     host.narrowPane = 'table';
-    if (host.viewName === 'timeline') host.viewName = 'split';
+    if (getViewName(host) === 'timeline') setViewName(host, 'split');
   }
   host.activeId = id;
   host.activeCol = 0;
@@ -109,6 +110,7 @@ export function applyRename(
     task: node.task,
     progress: node.progress,
     reason: 'rename',
+    previous: formatPrevious(node),
     scheduled: [],
     tasks,
   };

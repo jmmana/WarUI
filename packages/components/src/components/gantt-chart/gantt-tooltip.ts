@@ -66,7 +66,8 @@ export function createTooltip(host: WarGanttChart) {
   const handleFocus = (event: Event) => {
     const target = event.composedPath()[0] as HTMLElement;
     const cell = target.closest?.<HTMLElement>('.cell, .lane');
-    box.textContent = cell ? getHiddenText(host, cell) : '';
+    const isOn = host.hasAttribute('data-layout');
+    box.textContent = cell && isOn ? getHiddenText(host, cell) : '';
     box.hidden = !box.textContent;
     if (!box.hidden) applyPlace(host, box, cell!);
   };

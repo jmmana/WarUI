@@ -3,6 +3,7 @@ import { getCriticalOptions } from './gantt-critical.js';
 import { isScheduling } from './gantt-lifecycle.js';
 import { getTimeline } from './gantt-scroll.js';
 import { computeLayout, getData } from './gantt-state.js';
+import { getViewName } from './gantt-view-name.js';
 import { measureLane } from './gantt-viewport.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
@@ -23,7 +24,7 @@ export function loadNeeded(host: WarGanttChart): Promise<unknown>[] {
     [host.showBaseline, 'baseline'],
     [!!host.layout || !!host.a11y?.textSpacingSafe, 'layout'],
     [hasColourCues(host), 'legend'],
-    [host.viewName === 'text', 'text'],
+    [getViewName(host) === 'text', 'text'],
     [hasTableMode(host), 'tableView'],
     [!host.hideToolbar, 'toolbar'],
     [host.shownView === 'split', 'pane'],

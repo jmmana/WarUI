@@ -25,6 +25,7 @@ import { renderChart } from './gantt-render.js';
 import { getData } from './gantt-state.js';
 import { ganttStyles } from './gantt-styles.js';
 import type { WarGanttView } from './gantt-types.js';
+import { getViewMode, getViewName } from './gantt-view-name.js';
 import {
   applyScrollDate,
   computeScrollKey,
@@ -196,8 +197,8 @@ export class WarGanttChart extends GanttMethods {
 
   /** @internal The view after fitting it to the width. */
   get shownView(): WarGanttView {
-    if (this.viewMode === 'table') return 'table';
-    const name = this.viewName;
+    if (getViewMode(this) === 'table') return 'table';
+    const name = getViewName(this);
     if (name === 'split' && this.layoutMode === 'timeline-only')
       return 'timeline';
     return name === 'split' && this.isNarrow ? this.narrowPane : name;

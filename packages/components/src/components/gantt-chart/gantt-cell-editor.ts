@@ -12,6 +12,21 @@ export interface CellTarget {
   column: WarGanttColumn;
 }
 
+/** The input of a kind of cell, holding what the cell has. */
+function renderInput(
+  host: WarGanttChart,
+  kind: CellKind,
+  typed: string,
+): HTMLInputElement {
+  const input = host.ownerDocument.createElement('input');
+  input.className = 'cell-editor';
+  const isBox = kind === 'boolean';
+  input.type = isBox ? 'checkbox' : kind === 'links' ? 'text' : kind;
+  if (isBox) input.checked = typed === 'true';
+  else input.value = typed;
+  return input;
+}
+
 /** Enter saves, Escape gives up; leaving the box saves what is valid. */
 export function openInput(
   host: WarGanttChart,
@@ -20,10 +35,9 @@ export function openInput(
 ): void {
   const fmt = new GanttFormat(host.languageTag);
   const text = cell.querySelector<HTMLElement>('.text');
-  const input = host.ownerDocument.createElement('input');
-  input.className = 'cell-editor';
-  input.type = kind === 'links' ? 'text' : kind;
-  input.value = formatValue(host, node, column.field);
+  const typed = formatValue(host, node, column.field);
+  const isBox = kind === 'boolean';
+  const input = renderInput(host, kind, typed);
   input.setAttribute(
     'aria-label',
     `${getHeaderText(column, fmt)}, ${node.task.name}`,
@@ -34,7 +48,12 @@ export function openInput(
     input.remove();
     if (text) text.hidden = false;
   };
-  const save = () => applyValue(host, node, column, input.value);
+  const save = () => {
+    // A box left as it was writes nothing, even where there is no value.
+    if (isBox && input.checked === (typed === 'true')) return '';
+    const value = isBox ? String(input.checked) : input.value;
+    return applyValue(host, node, column, value);
+  };
   input.addEventListener('keydown', (event) => {
     event.stopPropagation();
     if (event.key !== 'Enter' && event.key !== 'Escape') return;

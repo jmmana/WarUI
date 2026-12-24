@@ -5,11 +5,12 @@ import { openInput } from '../gantt-cell-editor.js';
 import { getHeaderText } from '../gantt-cells.js';
 import { focusCell } from '../gantt-focus.js';
 import { GanttFormat } from '../gantt-format.js';
-import { openPicker } from '../gantt-link-picker.js';
+import { closePicker, openPicker } from '../gantt-link-picker.js';
 import { getData } from '../gantt-state.js';
 import { createTableColumns } from '../gantt-table-columns.js';
 import type { WarGanttViewMode } from '../gantt-view-types.js';
 import { setViewMessages } from '../gantt-view-messages.js';
+import { getViewMode } from '../gantt-view-name.js';
 import { computePanes } from '../gantt-viewport.js';
 import type { WarGanttChart } from '../war-gantt-chart.js';
 
@@ -31,9 +32,12 @@ function getPlace(host: WarGanttChart) {
 export function applyMode(host: WarGanttChart, mode: WarGanttViewMode): void {
   const { view } = host;
   const options = typeof view === 'string' ? { name: view } : view;
-  if (mode === host.viewMode || options.allowTableMode === false) return;
+  if (mode === getViewMode(host) || options.allowTableMode === false) return;
   // A drag in progress is given up before its bar goes away.
   host.getEditor()?.stopDrag?.();
+  // A value half typed is saved, or dropped if it is not valid.
+  const active = host.shadowRoot?.activeElement as HTMLElement | null;
+  if (active?.classList.contains('cell-editor')) active.blur();
   const place = getPlace(host);
   host.view = { ...options, mode };
   host.announce(
@@ -59,7 +63,7 @@ export function render(host: WarGanttChart, fmt: GanttFormat) {
     html`<button
       type="button"
       part="button"
-      aria-pressed=${String(host.viewMode === mode)}
+      aria-pressed=${String(getViewMode(host) === mode)}
       @click=${() => applyMode(host, mode)}
     >
       ${fmt.text(key)}
@@ -76,7 +80,7 @@ export function render(host: WarGanttChart, fmt: GanttFormat) {
 /** Opens the editor of the cell an event started on. */
 function handleEdit(host: WarGanttChart, event: Event): void {
   const target = event.composedPath()[0] as HTMLElement;
-  if (host.viewMode !== 'table' || target.dataset?.['toggle']) return;
+  if (getViewMode(host) !== 'table' || target.dataset?.['toggle']) return;
   const cell = target.closest?.<HTMLElement>('.row > .cell');
   const id = cell?.parentElement?.dataset['id'];
   const node = id ? getData(host).model.byId.get(id) : undefined;
@@ -101,7 +105,7 @@ export function createController(host: WarGanttChart): ReactiveController {
   };
   const handleDouble = (event: Event) => handleEdit(host, event);
   const handleFocus = (event: Event) => {
-    if (host.viewMode !== 'table') return;
+    if (getViewMode(host) !== 'table') return;
     const cell = event.composedPath()[0] as HTMLElement;
     cell.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   };
@@ -111,7 +115,11 @@ export function createController(host: WarGanttChart): ReactiveController {
       host.renderRoot.addEventListener('dblclick', handleDouble, true);
       host.renderRoot.addEventListener('focusin', handleFocus);
     },
+    hostUpdated() {
+      if (getViewMode(host) !== 'table') closePicker(host);
+    },
     hostDisconnected() {
+      closePicker(host);
       host.renderRoot.removeEventListener('keydown', handleKey, true);
       host.renderRoot.removeEventListener('dblclick', handleDouble, true);
       host.renderRoot.removeEventListener('focusin', handleFocus);

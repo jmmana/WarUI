@@ -4,6 +4,7 @@ import { GANTT_SCALES } from '@warlockcode/warui-core/gantt/scale';
 import type { GanttFormat } from '../gantt-format.js';
 import { renderGanttIcon, type GanttIcon } from '../gantt-icons.js';
 import type { WarGanttChart } from '../war-gantt-chart.js';
+import { getViewMode, getViewName, setViewName } from '../gantt-view-name.js';
 import { getNextLevel } from '../gantt-zoom-next.js';
 import type * as Edit from './edit.js';
 import type * as Zoom from './zoom.js';
@@ -97,11 +98,11 @@ function renderButton(
 /** The pane switch of a narrow chart. */
 function renderPanes(host: WarGanttChart, fmt: GanttFormat) {
   if (!host.isNarrow || host.shownView === 'text') return nothing;
-  if (host.viewMode === 'table') return nothing;
+  if (getViewMode(host) === 'table') return nothing;
   const isTable = host.shownView === 'table';
   const choose = (pane: 'table' | 'timeline') => () => {
     host.narrowPane = pane;
-    if (host.viewName !== 'split') host.viewName = pane;
+    if (getViewName(host) !== 'split') setViewName(host, pane);
   };
   return html`${renderButton(fmt.text('ShowTable'), choose('table'), {
     isPressed: isTable,
@@ -198,7 +199,7 @@ function renderTextToggle(
   return html`${renderSeparator()}
   ${renderButton(
     fmt.text('TextView'),
-    () => (host.viewName = isText ? 'split' : 'text'),
+    () => setViewName(host, isText ? 'split' : 'text'),
     { isPressed: isText },
   )}`;
 }
@@ -206,7 +207,7 @@ function renderTextToggle(
 /** The toolbar. */
 export function render(host: WarGanttChart, fmt: GanttFormat) {
   const isText = host.shownView === 'text';
-  const isTableMode = host.viewMode === 'table';
+  const isTableMode = getViewMode(host) === 'table';
   return html`${host.renderPart('tableView', fmt)} ${renderPanes(host, fmt)}
   ${renderEditing(host, fmt)} ${renderTimeControls(host, fmt)}
   ${renderButton(fmt.text('ExpandAll'), () => host.expandAll(), {

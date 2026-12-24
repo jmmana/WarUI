@@ -6,7 +6,7 @@ import {
 import type { GanttNode } from '@warlockcode/warui-core/gantt/tree';
 import type { CellTarget } from './gantt-cell-editor.js';
 import { getHeaderText } from './gantt-cells.js';
-import { applyLink, applyUnlink } from './gantt-commit.js';
+import { applyLink, applyRelink, applyUnlink } from './gantt-commit.js';
 import { GanttFormat } from './gantt-format.js';
 import { getData } from './gantt-state.js';
 import type { WarGanttDependency, WarGanttLinkType } from './gantt-types.js';
@@ -20,29 +20,35 @@ interface Choice {
 }
 
 /** True when the link neither repeats one nor closes a circle. */
-function canAdd(host: WarGanttChart, added: WarGanttDependency): boolean {
+function canAdd(
+  host: WarGanttChart,
+  added: WarGanttDependency,
+  old?: WarGanttDependency,
+): boolean {
   const { model } = getData(host);
-  const graph = buildGanttGraph(model, [...host.dependencies, added]);
+  const others = host.dependencies.filter((link) => link !== old);
+  const graph = buildGanttGraph(model, [...others, added]);
   return !graph.rejected.includes(added);
 }
 
-/** Removes and adds the links the choices changed. */
+/** Removes first, so that what is added is judged without them. */
 function applyChoices(
   host: WarGanttChart,
   node: GanttNode,
   isBefore: boolean,
   choices: readonly Choice[],
 ): void {
+  for (const { old, box } of choices)
+    if (old && !box.checked) applyUnlink(host, old);
   for (const { other, old, box, type } of choices) {
     const kind = type.value as WarGanttLinkType;
-    const isSame = old && (readLinkType(old.type) ?? 'FS') === kind;
-    if (box.checked ? isSame : !old) continue;
-    if (old) applyUnlink(host, old);
-    if (!box.checked) continue;
+    if (!box.checked || (old && (readLinkType(old.type) ?? 'FS') === kind))
+      continue;
     const from = isBefore ? other.id : node.id;
     const to = isBefore ? node.id : other.id;
     const link = { ...old, from, to, type: kind };
-    applyLink(host, link, canAdd(host, link));
+    if (old) applyRelink(host, old, link, canAdd(host, link, old));
+    else applyLink(host, link, canAdd(host, link));
   }
 }
 
@@ -80,6 +86,23 @@ function createChoice(
   return { row, choice: { other, old, box, type } };
 }
 
+const pickers = new WeakMap<WarGanttChart, () => void>();
+
+/** Removes the dialog of a chart, leaving the focus where it is. */
+export function closePicker(host: WarGanttChart): void {
+  pickers.get(host)?.();
+  pickers.delete(host);
+}
+
+/** An empty dialog of links with its name. */
+function renderDialog(host: WarGanttChart, label: string): HTMLDivElement {
+  const dialog = host.ownerDocument.createElement('div');
+  dialog.className = 'link-picker';
+  dialog.setAttribute('role', 'dialog');
+  dialog.setAttribute('aria-label', label);
+  return dialog;
+}
+
 /** A dialog below the toolbar with every other task. */
 export function openPicker(
   host: WarGanttChart,
@@ -87,12 +110,9 @@ export function openPicker(
 ): void {
   const fmt = new GanttFormat(host.languageTag);
   const isBefore = column.field === 'predecessors';
-  const dialog = host.ownerDocument.createElement('div');
-  dialog.className = 'link-picker';
-  dialog.setAttribute('role', 'dialog');
   const field = getHeaderText(column, fmt);
-  dialog.setAttribute(
-    'aria-label',
+  const dialog = renderDialog(
+    host,
     fmt.text('LinksOf', { field, name: node.task.name }),
   );
   const [own, far] = isBefore ? ['to', 'from'] : ['from', 'to'];
@@ -107,8 +127,10 @@ export function openPicker(
     choices.push(choice);
     dialog.append(row);
   }
+  closePicker(host);
+  pickers.set(host, () => dialog.remove());
   const close = () => {
-    dialog.remove();
+    closePicker(host);
     cell.focus({ preventScroll: true });
   };
   const addButton = (key: string, run: () => void) => {

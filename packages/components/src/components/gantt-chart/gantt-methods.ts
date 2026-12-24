@@ -126,7 +126,7 @@ export class GanttMethods extends GanttBase {
     this.collapsed = next;
   }
 
-  /** Shows the Gantt or the editable table; needs `view.allowTableMode`. */
+  /** Shows the Gantt or the table; `view.allowTableMode: false` forbids it. */
   setViewMode(mode: WarGanttViewMode): void {
     this.useFeature<typeof TableView>('tableView', (table) =>
       table.applyMode(this.self, mode),
