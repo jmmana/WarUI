@@ -240,8 +240,9 @@ export class FormSubmission {
       { sentValues: detail.values, isMapped: true },
     );
     this.form.syncState();
-    // What the page shows: an answer about an edited value is not in it.
+    // As shown: an answer about an edited value is not in it.
     errors = this.form.checks.errors;
+    this.form.emit('form-server-errors-applied', { errors });
     this.form.emit('form-error', {
       values: detail.values,
       error: failure?.error,
@@ -255,7 +256,6 @@ export class FormSubmission {
   #resolveWaiting(isSent: boolean): void {
     for (const resolve of this.#waiting.splice(0)) resolve(isSent);
   }
-
   /** Marks the form and its submit buttons busy, keeping focus where it is. */
   #setBusy(isBusy: boolean, form: HTMLFormElement | null): void {
     this.#restore?.();

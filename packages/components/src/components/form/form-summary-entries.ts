@@ -1,12 +1,24 @@
 /** The lines of the error summary: their words, order and where they lead. */
+import { isRuledList, parseRowPath } from './form-array-rules.js';
 import { GROUP, getFieldset, getMembers } from './form-field-groups.js';
 import { getGroupLabel, getListElement } from './form-group-view.js';
 import type { FormController } from './form-controller.js';
 import { setFocus } from './form-focus.js';
+import { handleReveal } from './form-sections.js';
 import { getFieldLabel } from './form-label.js';
 import type { FormFieldGroup } from './form-fields.js';
 import { getSummaryOptions, type SummaryEntry } from './form-summary.js';
 import type { WarFormErrors } from './form-types.js';
+
+/** The row a path is in, as `Item 3`. */
+function getRowLabel(form: FormController, path: string): string | undefined {
+  const row = parseRowPath(path);
+  if (!row) return;
+  if (!isRuledList(form, row.list) && !getListElement(form, row.list)) return;
+  const item =
+    form.values.getRule(row.list)?.itemLabel ?? form.text('formRowName');
+  return `${item} ${row.index + 1}`;
+}
 
 function getEntry(
   form: FormController,
@@ -30,11 +42,12 @@ function getEntry(
   // A message of the whole form leads nowhere: it is text.
   if (!path) return { path, message };
   const list = !group && getListElement(form, path);
+  const row = getRowLabel(form, path);
   if (list)
     return {
       path,
       message,
-      label: list.querySelector('legend')?.textContent?.trim() || path,
+      label: list.querySelector('legend')?.textContent?.trim() || row || path,
       id: list.id,
       focus: createLink(form, path, list),
     };
@@ -42,7 +55,11 @@ function getEntry(
   return {
     path,
     message,
-    label: getFieldLabel(group),
+    // A message of a row may say its row already.
+    label:
+      row && !message.startsWith(row)
+        ? `${row}, ${getFieldLabel(group)}`
+        : getFieldLabel(group),
     id: group.elements[0]!.id,
     focus: createLink(form, path, group),
   };
@@ -69,16 +86,16 @@ function createLink(
         ? target
         : (target.elements[0] as HTMLElement);
     setHash(form, element.id);
-    for (
-      let panel = element.closest('details:not([open])');
-      panel;
-      panel = panel.parentElement?.closest('details:not([open])') ?? null
-    )
-      panel.setAttribute('open', '');
-    if (!(target instanceof HTMLElement)) return setFocus(form, target.path);
-    if (!element.hasAttribute('tabindex'))
-      element.setAttribute('tabindex', '-1');
-    element.focus();
+    if (!(target instanceof HTMLElement))
+      return void setFocus(form, target.path);
+    const focus = () => {
+      if (!element.hasAttribute('tabindex'))
+        element.setAttribute('tabindex', '-1');
+      element.focus();
+    };
+    const opening = handleReveal(form, element);
+    if (opening) void opening.then(focus);
+    else focus();
   };
 }
 

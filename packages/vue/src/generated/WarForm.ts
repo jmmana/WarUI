@@ -11,6 +11,7 @@ import type {
   WarFormErrorFocus,
   WarFormErrorPlacement,
   WarFormErrorSummaryOptions,
+  WarFormErrorTemplate,
   WarFormErrors,
   WarFormExternalClearOn,
   WarFormFieldMode,
@@ -26,11 +27,14 @@ import type {
   WarFormMissingPaths,
   WarFormPersistOptions,
   WarFormReport,
+  WarFormRevealSection,
   WarFormSchema,
+  WarFormServerErrorMapper,
   WarFormSeverity,
   WarFormState,
   WarFormSubmitDetail,
   WarFormSubmitHandler,
+  WarFormSummaryContext,
   WarFormTitleOptions,
   WarFormTouchOn,
   WarFormUnmountPolicy,
@@ -137,9 +141,18 @@ type NativeElement = HTMLElement & {
   formErrorPlacement?: 'banner' | 'summary-only' | 'both' | undefined;
   formErrorDismissible?: boolean | undefined;
   unmappedErrorPolicy?: 'form-level' | 'drop' | 'console' | undefined;
+  fieldPathAliases?: Readonly<Record<string, string>> | undefined;
+  serverErrorMapper?: WarFormServerErrorMapper | undefined;
+  pendingMessage?: string | undefined;
   documentTitlePrefix?: WarFormTitleOptions | undefined;
   bidiIsolateInterpolations?: boolean | undefined;
   errorAnimation?: 'none' | 'fade' | 'shake' | undefined;
+  sectionErrorBadges?: boolean | undefined;
+  revealOnFocus?: boolean | undefined;
+  revealSection?: WarFormRevealSection | undefined;
+  fieldErrorTemplate?: WarFormErrorTemplate | undefined;
+  summaryItemTemplate?: WarFormErrorTemplate | undefined;
+  summaryTemplate?: WarFormErrorTemplate<WarFormSummaryContext> | undefined;
   scrollOffset?: number | undefined;
 };
 
@@ -377,6 +390,15 @@ export const WarForm = defineComponent({
         'form-level' | 'drop' | 'console' | undefined
       >,
     },
+    fieldPathAliases: {
+      type: null as unknown as PropType<
+        Readonly<Record<string, string>> | undefined
+      >,
+    },
+    serverErrorMapper: {
+      type: null as unknown as PropType<WarFormServerErrorMapper | undefined>,
+    },
+    pendingMessage: { type: null as unknown as PropType<string | undefined> },
     documentTitlePrefix: {
       type: null as unknown as PropType<WarFormTitleOptions | undefined>,
     },
@@ -385,6 +407,24 @@ export const WarForm = defineComponent({
     },
     errorAnimation: {
       type: null as unknown as PropType<'none' | 'fade' | 'shake' | undefined>,
+    },
+    sectionErrorBadges: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    revealOnFocus: { type: null as unknown as PropType<boolean | undefined> },
+    revealSection: {
+      type: null as unknown as PropType<WarFormRevealSection | undefined>,
+    },
+    fieldErrorTemplate: {
+      type: null as unknown as PropType<WarFormErrorTemplate | undefined>,
+    },
+    summaryItemTemplate: {
+      type: null as unknown as PropType<WarFormErrorTemplate | undefined>,
+    },
+    summaryTemplate: {
+      type: null as unknown as PropType<
+        WarFormErrorTemplate<WarFormSummaryContext> | undefined
+      >,
     },
     scrollOffset: { type: null as unknown as PropType<number | undefined> },
   },
@@ -397,8 +437,12 @@ export const WarForm = defineComponent({
       event instanceof CustomEvent,
     'form-invalid': (event: CustomEvent<WarFormInvalidDetail>) =>
       event instanceof CustomEvent,
-    'form-errors-change': (event: CustomEvent<{ errors: WarFormErrors }>) =>
-      event instanceof CustomEvent,
+    'form-errors-change': (
+      event: CustomEvent<{
+        errors: WarFormErrors;
+        errorsBySection?: Record<string, string[]>;
+      }>,
+    ) => event instanceof CustomEvent,
     'form-success': (
       event: CustomEvent<{ values: WarFormValues; result: unknown }>,
     ) => event instanceof CustomEvent,
@@ -408,6 +452,9 @@ export const WarForm = defineComponent({
         error: unknown;
         errors: WarFormErrors;
       }>,
+    ) => event instanceof CustomEvent,
+    'form-server-errors-applied': (
+      event: CustomEvent<{ errors: WarFormErrors }>,
     ) => event instanceof CustomEvent,
     'form-reset': (event: CustomEvent<{ values: WarFormValues }>) =>
       event instanceof CustomEvent,
@@ -505,6 +552,9 @@ export const WarForm = defineComponent({
         syncProp(node, 'formErrorPlacement', props.formErrorPlacement);
         syncProp(node, 'formErrorDismissible', props.formErrorDismissible);
         syncProp(node, 'unmappedErrorPolicy', props.unmappedErrorPolicy);
+        syncProp(node, 'fieldPathAliases', props.fieldPathAliases);
+        syncProp(node, 'serverErrorMapper', props.serverErrorMapper);
+        syncProp(node, 'pendingMessage', props.pendingMessage);
         syncProp(node, 'documentTitlePrefix', props.documentTitlePrefix);
         syncProp(
           node,
@@ -512,6 +562,12 @@ export const WarForm = defineComponent({
           props.bidiIsolateInterpolations,
         );
         syncProp(node, 'errorAnimation', props.errorAnimation);
+        syncProp(node, 'sectionErrorBadges', props.sectionErrorBadges);
+        syncProp(node, 'revealOnFocus', props.revealOnFocus);
+        syncProp(node, 'revealSection', props.revealSection);
+        syncProp(node, 'fieldErrorTemplate', props.fieldErrorTemplate);
+        syncProp(node, 'summaryItemTemplate', props.summaryItemTemplate);
+        syncProp(node, 'summaryTemplate', props.summaryTemplate);
         syncProp(node, 'scrollOffset', props.scrollOffset);
       },
       { flush: 'post' },
@@ -536,7 +592,10 @@ export const WarForm = defineComponent({
             emit('form-invalid', event);
           },
           'on:war-form-errors-change': (
-            event: CustomEvent<{ errors: WarFormErrors }>,
+            event: CustomEvent<{
+              errors: WarFormErrors;
+              errorsBySection?: Record<string, string[]>;
+            }>,
           ) => {
             emit('form-errors-change', event);
           },
@@ -553,6 +612,11 @@ export const WarForm = defineComponent({
             }>,
           ) => {
             emit('form-error', event);
+          },
+          'on:war-form-server-errors-applied': (
+            event: CustomEvent<{ errors: WarFormErrors }>,
+          ) => {
+            emit('form-server-errors-applied', event);
           },
           'on:war-form-reset': (
             event: CustomEvent<{ values: WarFormValues }>,

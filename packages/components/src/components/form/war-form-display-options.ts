@@ -8,6 +8,12 @@ import type {
   WarFormTitleOptions,
 } from './form-display-types.js';
 import type { Untyped } from './form-path-types.js';
+import type { WarFormServerErrorMapper } from './form-server-paths.js';
+import type { WarFormRevealSection } from './form-sections.js';
+import type {
+  WarFormErrorTemplate,
+  WarFormSummaryContext,
+} from './form-renderers.js';
 import { WarFormApi } from './war-form-api.js';
 
 export abstract class WarFormDisplayOptions<
@@ -39,12 +45,30 @@ export abstract class WarFormDisplayOptions<
   declare formErrorDismissible?: boolean;
   /** What becomes of a server message for no field; `form-level` by default. */
   declare unmappedErrorPolicy?: 'form-level' | 'drop' | 'console';
+  /** Server names of fields and the paths they mean. */
+  declare fieldPathAliases?: Readonly<Record<string, string>>;
+  /** Asked where each server message goes, after the aliases. */
+  declare serverErrorMapper?: WarFormServerErrorMapper;
+  /** Said beside a field while it is checked. */
+  declare pendingMessage?: string;
   /** Puts the number of errors before the page title after a failed submit. */
   declare documentTitlePrefix?: WarFormTitleOptions;
   /** False writes typed values into messages without direction isolation. */
   declare bidiIsolateInterpolations?: boolean;
   /** How an invalid field moves; still for a reader who wants less motion. */
   declare errorAnimation?: 'none' | 'fade' | 'shake';
+  /** Puts the number of errors on the header of each section. */
+  declare sectionErrorBadges?: boolean;
+  /** False leaves closed sections closed when the focus goes to a field. */
+  declare revealOnFocus?: boolean;
+  /** Opens a section of the page's own; the focus waits for it. */
+  declare revealSection?: WarFormRevealSection;
+  /** The look of the messages of a field; its output takes `context.id`. */
+  declare fieldErrorTemplate?: WarFormErrorTemplate;
+  /** The look of one item of the summary; a link is added when it has none. */
+  declare summaryItemTemplate?: WarFormErrorTemplate;
+  /** The look of the whole list of the summary. */
+  declare summaryTemplate?: WarFormErrorTemplate<WarFormSummaryContext>;
   /** Room left above a field scrolled to, in pixels. */
   declare scrollOffset?: number;
   /** Reads a text of the page, in the same queue as the messages. */

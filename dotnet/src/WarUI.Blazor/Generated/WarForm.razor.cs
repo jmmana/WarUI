@@ -92,9 +92,18 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public string? FormErrorPlacement { get; set; }
     [Parameter] public JsonElement? FormErrorDismissible { get; set; }
     [Parameter] public string? UnmappedErrorPolicy { get; set; }
+    [Parameter] public JsonElement? FieldPathAliases { get; set; }
+    [Parameter] public JsonElement? ServerErrorMapper { get; set; }
+    [Parameter] public string? PendingMessage { get; set; }
     [Parameter] public JsonElement? DocumentTitlePrefix { get; set; }
     [Parameter] public JsonElement? BidiIsolateInterpolations { get; set; }
     [Parameter] public string? ErrorAnimation { get; set; }
+    [Parameter] public JsonElement? SectionErrorBadges { get; set; }
+    [Parameter] public JsonElement? RevealOnFocus { get; set; }
+    [Parameter] public JsonElement? RevealSection { get; set; }
+    [Parameter] public JsonElement? FieldErrorTemplate { get; set; }
+    [Parameter] public JsonElement? SummaryItemTemplate { get; set; }
+    [Parameter] public JsonElement? SummaryTemplate { get; set; }
     [Parameter] public JsonElement? ScrollOffset { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormStateChange { get; set; }
@@ -103,6 +112,7 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnFormErrorsChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormSuccess { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnFormServerErrorsApplied { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormReset { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
@@ -127,6 +137,7 @@ public partial class WarForm : IAsyncDisposable
                 ["war-form-errors-change"] = nameof(ReceiveOnFormErrorsChange),
                 ["war-form-success"] = nameof(ReceiveOnFormSuccess),
                 ["war-form-error"] = nameof(ReceiveOnFormError),
+                ["war-form-server-errors-applied"] = nameof(ReceiveOnFormServerErrorsApplied),
                 ["war-form-reset"] = nameof(ReceiveOnFormReset),
             });
         }
@@ -209,9 +220,18 @@ public partial class WarForm : IAsyncDisposable
             ["formErrorPlacement"] = FormErrorPlacement,
             ["formErrorDismissible"] = FormErrorDismissible,
             ["unmappedErrorPolicy"] = UnmappedErrorPolicy,
+            ["fieldPathAliases"] = FieldPathAliases,
+            ["serverErrorMapper"] = ServerErrorMapper,
+            ["pendingMessage"] = PendingMessage,
             ["documentTitlePrefix"] = DocumentTitlePrefix,
             ["bidiIsolateInterpolations"] = BidiIsolateInterpolations,
             ["errorAnimation"] = ErrorAnimation,
+            ["sectionErrorBadges"] = SectionErrorBadges,
+            ["revealOnFocus"] = RevealOnFocus,
+            ["revealSection"] = RevealSection,
+            ["fieldErrorTemplate"] = FieldErrorTemplate,
+            ["summaryItemTemplate"] = SummaryItemTemplate,
+            ["summaryTemplate"] = SummaryTemplate,
             ["scrollOffset"] = ScrollOffset,
         });
     }
@@ -256,6 +276,12 @@ public partial class WarForm : IAsyncDisposable
     public async Task ReceiveOnFormError(JsonElement detail)
     {
         await OnFormError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnFormServerErrorsApplied(JsonElement detail)
+    {
+        await OnFormServerErrorsApplied.InvokeAsync(detail);
     }
 
     [JSInvokable]

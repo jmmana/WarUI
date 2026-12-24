@@ -8,7 +8,13 @@ import {
 import { findInnerControl } from '../../find-inner-control.js';
 import type { FormField, FormFieldGroup } from './form-fields.js';
 
-export { getFieldLabel } from './form-label.js';
+import { getFieldLabel } from './form-label.js';
+import {
+  renderTemplatedLine,
+  type WarFormErrorContext,
+} from './form-renderers.js';
+
+export { getFieldLabel };
 
 /** The properties WarUI fields show a message with, most specific first. */
 const ERROR_PROPERTIES = ['errorMessage', 'errorText', 'error'] as const;
@@ -99,6 +105,19 @@ function getLine(
   return { line, isOwn: true };
 }
 
+/** What `fieldErrorTemplate` is given. */
+const getContext = (
+  id: string,
+  group: FormFieldGroup,
+  messages: readonly string[],
+): WarFormErrorContext => ({
+  id,
+  messages,
+  severity: 'error',
+  label: getFieldLabel(group),
+  focus: () => focusField(group),
+});
+
 /** Shows a message at a field. */
 export function createShownError(
   host: FormController['host'],
@@ -113,15 +132,23 @@ export function createShownError(
   if (property) return setOwnError(first, property as 'error', message);
   const { line, isOwn } = getLine(host, group);
   const previousId = line.id;
-  line.id ||= `war-form-error-${++count}`;
-  renderLineMessages(line, messages);
-  const unmark = group.elements.map((element) => setMarks(element, line.id));
+  const id = previousId || `war-form-error-${++count}`;
+  const render = (next: readonly string[]) => {
+    const template = host.fieldErrorTemplate;
+    const isTemplated =
+      template &&
+      renderTemplatedLine(line, template, getContext(id, group, next));
+    if (!isTemplated) renderLineMessages(line, next);
+  };
+  line.id = id;
+  render(messages);
+  const unmark = group.elements.map((element) => setMarks(element, id));
   return {
     message,
     element: first,
     update(next) {
       this.message = next.join(' ');
-      renderLineMessages(line, next);
+      render(next);
     },
     restore() {
       for (const restore of unmark) restore();

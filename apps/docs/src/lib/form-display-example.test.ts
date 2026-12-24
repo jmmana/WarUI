@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Example } from './examples.js';
 
 const modules = import.meta.glob<{ default: Example }>(
-  '../examples/form/FORM-A05-F{0[2-9],1[0-35-8],2[345]}.ts',
+  '../examples/form/FORM-A05-F{0[1-9],1[0-35-9],2[0-6]}.ts',
   { eager: true },
 );
 const examples = new Map(
@@ -187,5 +187,111 @@ describe('FORM-A05 display examples', () => {
     const { form } = await render('FORM-A05-F25');
     await submit(form);
     expect(form.getAttribute('data-war-animation')).toBe('shake');
+  });
+
+  it('F15 lands every syntax on the same fields', async () => {
+    for (const syntax of ['dot', 'bracket', 'json-pointer']) {
+      const { target, form } = await render('FORM-A05-F15', { syntax });
+      await press(target, 'Server says');
+      expect(Object.keys(form.getErrors()).sort()).toEqual([
+        'address.zipCode',
+        'items',
+        'items[1].itemName',
+        'items[1].quantity',
+      ]);
+      target.remove();
+    }
+  });
+
+  it('F20 says it is checking, then what it found', async () => {
+    const values = { latency: '30', debounce: '0' };
+    const { target } = await render('FORM-A05-F20', values);
+    await type(target, 'username', 'admin');
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(getLines(target)).toContain('Username is taken');
+  });
+
+  it('F21 counts on the headers and opens the section of a link', async () => {
+    const { target, form } = await render('FORM-A05-F21');
+    await submit(form);
+    expect(target.querySelector('#a05f21-tab-2')!.textContent).toContain(
+      '1 error',
+    );
+    const links = form.shadowRoot!.querySelectorAll<HTMLAnchorElement>('li a');
+    links[2]!.click();
+    await wait();
+    expect(document.activeElement?.getAttribute('name')).toBe('card');
+  });
+
+  it('F22 describes its field with each renderer', async () => {
+    for (const renderer of ['default', 'pill', 'minimal', 'broken']) {
+      const { target, form } = await render('FORM-A05-F22', { renderer });
+      await submit(form);
+      const input = target.querySelector('[name=name]')!;
+      const id = input.getAttribute('aria-describedby')!;
+      expect(document.getElementById(id)!.textContent).toContain('required');
+      target.remove();
+    }
+  });
+
+  it('F26 logs the client, server and success flow in order', async () => {
+    const { target, form } = await render('FORM-A05-F26');
+    await press(target, 'Mixed');
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    const lines = [...target.querySelectorAll('[role=log] p')]
+      .map((line) => line.textContent)
+      .filter((line) => /^(invalid|server-errors|error$|success)/.test(line));
+    expect(lines).toEqual([
+      'invalid',
+      'server-errors-applied',
+      'error',
+      'success',
+    ]);
+    const said = [...target.querySelectorAll('[role=log] p')]
+      .map((line) => line.textContent)
+      .filter((line) => line.startsWith('announced'));
+    expect(said.length).toBe(new Set(said).size);
+    // One for the submit the rules stopped, one for the server's refusal.
+    expect(said).toHaveLength(2);
+    expect(form.getErrors()).toEqual({});
+  });
+
+  it('F01 links the message beside the hint, and takes it off', async () => {
+    const { target } = await render('FORM-A05-F01');
+    const input = target.querySelector<HTMLInputElement>('[name=mail]')!;
+    input.focus();
+    input.blur();
+    await wait();
+    const ids = input.getAttribute('aria-describedby')!.split(' ');
+    expect(ids[0]).toBe('a05f01-hint');
+    expect(document.getElementById(ids[1]!)!.textContent).toContain('required');
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    await type(target, 'mail', 'ana@example.com');
+    input.focus();
+    input.blur();
+    await wait();
+    expect(input.getAttribute('aria-describedby')).toBe('a05f01-hint');
+    expect(input.hasAttribute('aria-invalid')).toBe(false);
+  });
+
+  it('F19 warns without invalid, lists errors first and sends', async () => {
+    const { target, form } = await render('FORM-A05-F19');
+    await type(target, 'password', 'short');
+    await submit(form);
+    const password = target.querySelector('[name=password]')!;
+    expect(password.hasAttribute('aria-invalid')).toBe(false);
+    const note = target.querySelector('[data-war-note]')!;
+    expect(note.textContent).toMatch(/^Warning: /);
+    expect(password.getAttribute('aria-describedby')).toContain(note.id);
+    const titles = [...form.shadowRoot!.querySelectorAll('.summary h2')];
+    expect(titles.map((title) => title.textContent.trim())).toEqual([
+      expect.stringContaining('problem'),
+      expect.stringContaining('warning'),
+    ]);
+    let sent = 0;
+    form.addEventListener('war-form-submit', () => sent++);
+    await type(target, 'mail', 'ana@example.com');
+    await submit(form);
+    expect(sent).toBe(1);
   });
 });

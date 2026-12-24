@@ -14,6 +14,7 @@ import type {
   WarFormErrorFocus,
   WarFormErrorPlacement,
   WarFormErrorSummaryOptions,
+  WarFormErrorTemplate,
   WarFormErrors,
   WarFormExternalClearOn,
   WarFormFieldMode,
@@ -29,11 +30,14 @@ import type {
   WarFormMissingPaths,
   WarFormPersistOptions,
   WarFormReport,
+  WarFormRevealSection,
   WarFormSchema,
+  WarFormServerErrorMapper,
   WarFormSeverity,
   WarFormState,
   WarFormSubmitDetail,
   WarFormSubmitHandler,
+  WarFormSummaryContext,
   WarFormTitleOptions,
   WarFormTouchOn,
   WarFormUnmountPolicy,
@@ -140,9 +144,18 @@ type NativeElement = HTMLElement & {
   formErrorPlacement?: 'banner' | 'summary-only' | 'both' | undefined;
   formErrorDismissible?: boolean | undefined;
   unmappedErrorPolicy?: 'form-level' | 'drop' | 'console' | undefined;
+  fieldPathAliases?: Readonly<Record<string, string>> | undefined;
+  serverErrorMapper?: WarFormServerErrorMapper | undefined;
+  pendingMessage?: string | undefined;
   documentTitlePrefix?: WarFormTitleOptions | undefined;
   bidiIsolateInterpolations?: boolean | undefined;
   errorAnimation?: 'none' | 'fade' | 'shake' | undefined;
+  sectionErrorBadges?: boolean | undefined;
+  revealOnFocus?: boolean | undefined;
+  revealSection?: WarFormRevealSection | undefined;
+  fieldErrorTemplate?: WarFormErrorTemplate | undefined;
+  summaryItemTemplate?: WarFormErrorTemplate | undefined;
+  summaryTemplate?: WarFormErrorTemplate<WarFormSummaryContext> | undefined;
   scrollOffset?: number | undefined;
 };
 
@@ -223,9 +236,18 @@ export interface WarFormProps extends Omit<
   | 'formErrorPlacement'
   | 'formErrorDismissible'
   | 'unmappedErrorPolicy'
+  | 'fieldPathAliases'
+  | 'serverErrorMapper'
+  | 'pendingMessage'
   | 'documentTitlePrefix'
   | 'bidiIsolateInterpolations'
   | 'errorAnimation'
+  | 'sectionErrorBadges'
+  | 'revealOnFocus'
+  | 'revealSection'
+  | 'fieldErrorTemplate'
+  | 'summaryItemTemplate'
+  | 'summaryTemplate'
   | 'scrollOffset'
   | 'onFormChange'
   | 'onFormStateChange'
@@ -234,6 +256,7 @@ export interface WarFormProps extends Omit<
   | 'onFormErrorsChange'
   | 'onFormSuccess'
   | 'onFormError'
+  | 'onFormServerErrorsApplied'
   | 'onFormReset'
 > {
   touchOn?: WarFormTouchOn;
@@ -324,15 +347,29 @@ export interface WarFormProps extends Omit<
   formErrorPlacement?: 'banner' | 'summary-only' | 'both' | undefined;
   formErrorDismissible?: boolean | undefined;
   unmappedErrorPolicy?: 'form-level' | 'drop' | 'console' | undefined;
+  fieldPathAliases?: Readonly<Record<string, string>> | undefined;
+  serverErrorMapper?: WarFormServerErrorMapper | undefined;
+  pendingMessage?: string | undefined;
   documentTitlePrefix?: WarFormTitleOptions | undefined;
   bidiIsolateInterpolations?: boolean | undefined;
   errorAnimation?: 'none' | 'fade' | 'shake' | undefined;
+  sectionErrorBadges?: boolean | undefined;
+  revealOnFocus?: boolean | undefined;
+  revealSection?: WarFormRevealSection | undefined;
+  fieldErrorTemplate?: WarFormErrorTemplate | undefined;
+  summaryItemTemplate?: WarFormErrorTemplate | undefined;
+  summaryTemplate?: WarFormErrorTemplate<WarFormSummaryContext> | undefined;
   scrollOffset?: number | undefined;
   onFormChange?: (event: CustomEvent<WarFormChangeDetail>) => void;
   onFormStateChange?: (event: CustomEvent<WarFormState>) => void;
   onFormSubmit?: (event: CustomEvent<WarFormSubmitDetail>) => void;
   onFormInvalid?: (event: CustomEvent<WarFormInvalidDetail>) => void;
-  onFormErrorsChange?: (event: CustomEvent<{ errors: WarFormErrors }>) => void;
+  onFormErrorsChange?: (
+    event: CustomEvent<{
+      errors: WarFormErrors;
+      errorsBySection?: Record<string, string[]>;
+    }>,
+  ) => void;
   onFormSuccess?: (
     event: CustomEvent<{ values: WarFormValues; result: unknown }>,
   ) => void;
@@ -342,6 +379,9 @@ export interface WarFormProps extends Omit<
       error: unknown;
       errors: WarFormErrors;
     }>,
+  ) => void;
+  onFormServerErrorsApplied?: (
+    event: CustomEvent<{ errors: WarFormErrors }>,
   ) => void;
   onFormReset?: (event: CustomEvent<{ values: WarFormValues }>) => void;
 }
@@ -423,9 +463,18 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     formErrorPlacement,
     formErrorDismissible,
     unmappedErrorPolicy,
+    fieldPathAliases,
+    serverErrorMapper,
+    pendingMessage,
     documentTitlePrefix,
     bidiIsolateInterpolations,
     errorAnimation,
+    sectionErrorBadges,
+    revealOnFocus,
+    revealSection,
+    fieldErrorTemplate,
+    summaryItemTemplate,
+    summaryTemplate,
     scrollOffset,
     onFormChange,
     onFormStateChange,
@@ -434,6 +483,7 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     onFormErrorsChange,
     onFormSuccess,
     onFormError,
+    onFormServerErrorsApplied,
     onFormReset,
     ...attributes
   },
@@ -520,9 +570,18 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     syncProp(node, 'formErrorPlacement', formErrorPlacement);
     syncProp(node, 'formErrorDismissible', formErrorDismissible);
     syncProp(node, 'unmappedErrorPolicy', unmappedErrorPolicy);
+    syncProp(node, 'fieldPathAliases', fieldPathAliases);
+    syncProp(node, 'serverErrorMapper', serverErrorMapper);
+    syncProp(node, 'pendingMessage', pendingMessage);
     syncProp(node, 'documentTitlePrefix', documentTitlePrefix);
     syncProp(node, 'bidiIsolateInterpolations', bidiIsolateInterpolations);
     syncProp(node, 'errorAnimation', errorAnimation);
+    syncProp(node, 'sectionErrorBadges', sectionErrorBadges);
+    syncProp(node, 'revealOnFocus', revealOnFocus);
+    syncProp(node, 'revealSection', revealSection);
+    syncProp(node, 'fieldErrorTemplate', fieldErrorTemplate);
+    syncProp(node, 'summaryItemTemplate', summaryItemTemplate);
+    syncProp(node, 'summaryTemplate', summaryTemplate);
     syncProp(node, 'scrollOffset', scrollOffset);
     const handleonFormChange = (event: Event) => {
       onFormChange?.(event as CustomEvent<WarFormChangeDetail>);
@@ -541,7 +600,12 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     };
     node.addEventListener('war-form-invalid', handleonFormInvalid);
     const handleonFormErrorsChange = (event: Event) => {
-      onFormErrorsChange?.(event as CustomEvent<{ errors: WarFormErrors }>);
+      onFormErrorsChange?.(
+        event as CustomEvent<{
+          errors: WarFormErrors;
+          errorsBySection?: Record<string, string[]>;
+        }>,
+      );
     };
     node.addEventListener('war-form-errors-change', handleonFormErrorsChange);
     const handleonFormSuccess = (event: Event) => {
@@ -560,6 +624,15 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
       );
     };
     node.addEventListener('war-form-error', handleonFormError);
+    const handleonFormServerErrorsApplied = (event: Event) => {
+      onFormServerErrorsApplied?.(
+        event as CustomEvent<{ errors: WarFormErrors }>,
+      );
+    };
+    node.addEventListener(
+      'war-form-server-errors-applied',
+      handleonFormServerErrorsApplied,
+    );
     const handleonFormReset = (event: Event) => {
       onFormReset?.(event as CustomEvent<{ values: WarFormValues }>);
     };
@@ -578,6 +651,10 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
       );
       node.removeEventListener('war-form-success', handleonFormSuccess);
       node.removeEventListener('war-form-error', handleonFormError);
+      node.removeEventListener(
+        'war-form-server-errors-applied',
+        handleonFormServerErrorsApplied,
+      );
       node.removeEventListener('war-form-reset', handleonFormReset);
     };
   });

@@ -13,7 +13,7 @@ interface Host {
 const LATER =
   'setTouched setValue setValues batch getState reset resetField setInitialValues ' +
   'checkValidity setErrors clearErrors setFieldError clearFieldError submit unregister reloadInitialValues ' +
-  'undo redo exportState importState clearDraft clearField setFocus renameField bindElement ' +
+  'undo redo exportState importState clearDraft clearField bindElement setFocus renameField ' +
   'validate validateField validateGroup resetValidation markAllTouched ' +
   'announce setExternalErrors clearExternalErrors';
 

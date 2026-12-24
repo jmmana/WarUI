@@ -155,7 +155,8 @@ export class FormAsync {
     const key = this.#getKey(path, value);
     const running = this.#jobs.get(path);
     if (key !== undefined && running?.key === key) return running.outcome;
-    this.cancel([path]);
+    // Quiet: emptying the pending text here would have it read again.
+    this.cancel([path], true);
     const id = this.getRunId(path) + 1;
     this.#ids.set(path, id);
     const abort = new AbortController();
@@ -229,7 +230,7 @@ export class FormAsync {
   }
 
   /** Stops what is on its way for these paths, or for all. */
-  cancel(paths?: Iterable<string>): void {
+  cancel(paths?: Iterable<string>, isQuiet = false): void {
     let isChanged = false;
     for (const name of paths ?? [...this.#jobs.keys()]) {
       const path = parseCanonicalPath(name) ?? name;
@@ -243,14 +244,14 @@ export class FormAsync {
         runId: job.id,
       });
     }
-    if (isChanged) this.#update();
+    if (isChanged && !isQuiet) this.#update();
   }
 
   #update(): void {
     renderPending(
       this.form,
       new Set(this.#jobs.keys()),
-      this.form.text('formChecking'),
+      this.form.host.pendingMessage ?? this.form.text('formChecking'),
     );
     this.form.syncState();
   }

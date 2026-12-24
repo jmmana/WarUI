@@ -6,6 +6,8 @@ import type { WarFormErrors } from './form-types.js';
 
 const lines = new WeakMap<Element, HTMLElement>();
 const marked = new WeakMap<Element, Element[]>();
+/** The paths whose list or row element shows a message. */
+const written = new WeakMap<FormController, Set<string>>();
 let count = 0;
 
 /** The element of the page that holds the rows of a list. */
@@ -31,6 +33,19 @@ function closeGroupError(fieldset: Element): void {
   marked.delete(fieldset);
 }
 
+/** The list and row elements a message may show at, or has to leave. */
+function getListTargets(form: FormController, errors: WarFormErrors) {
+  const paths = new Set([
+    ...Object.keys(form.host.fields ?? {}),
+    ...Object.keys(errors).filter((path) => path && !path.startsWith(GROUP)),
+    ...(written.get(form) ?? []),
+  ]);
+  written.set(form, new Set(Object.keys(errors)));
+  return [...paths].map(
+    (path) => [path, getListElement(form, path), undefined] as const,
+  );
+}
+
 /** Draws the message of each group and takes off the fixed ones. */
 export function renderGroupErrors(
   form: FormController,
@@ -44,9 +59,7 @@ export function renderGroupErrors(
         options.markMembers ? getMembers(form, name) : undefined,
       ] as const,
   );
-  const lists = Object.keys(form.host.fields ?? {}).map(
-    (path) => [path, getListElement(form, path), undefined] as const,
-  );
+  const lists = getListTargets(form, errors);
   for (const [key, fieldset, names] of [...groups, ...lists]) {
     if (!fieldset) continue;
     const message = errors[key]?.join(' ');

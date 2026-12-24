@@ -61,13 +61,20 @@ const OWN = { attribute: false };
  * @cssprop --war-form-error-color - Color of messages and invalid borders.
  * @cssprop --war-form-error-size - Text size of messages, 0.8125rem.
  * @cssprop --war-form-error-ring - Ring around an invalid control, 1px.
+ * The order of an error flow is fixed. A submit stopped by the rules:
+ * `war-form-invalid`, `war-form-errors-change`, the focus move, then the
+ * announcement. One refused by `submitHandler`: `war-form-errors-change`,
+ * `war-form-server-errors-applied`, `war-form-error`, the focus move, then the
+ * announcement. One that goes through: `war-form-success`.
+ *
  * @fires {CustomEvent<WarFormChangeDetail>} war-form-change - A value changed. Detail: `{ path, value, values, isDirty }`.
  * @fires {CustomEvent<WarFormState>} war-form-state-change - Dirty, invalid, validating or submitting changed.
  * @fires {CustomEvent<WarFormSubmitDetail>} war-form-submit - Valid submit without `submitHandler`; cancel it to stop the browser from sending.
  * @fires {CustomEvent<WarFormInvalidDetail>} war-form-invalid - A submit was stopped by errors; cancel it to keep the focus.
- * @fires {CustomEvent<{ errors: WarFormErrors }>} war-form-errors-change - The messages changed, once per batch.
+ * @fires {CustomEvent<{ errors: WarFormErrors; errorsBySection?: Record<string, string[]> }>} war-form-errors-change - The messages changed, once per batch.
  * @fires {CustomEvent<{values: WarFormValues, result: unknown}>} war-form-success - `submitHandler` succeeded.
  * @fires {CustomEvent<{values: WarFormValues, error: unknown, errors: WarFormErrors}>} war-form-error - `submitHandler` failed.
+ * @fires {CustomEvent<{ errors: WarFormErrors }>} war-form-server-errors-applied - Messages of `setExternalErrors()` or `submitHandler` are in place.
  * @fires {CustomEvent<{values: WarFormValues}>} war-form-reset - The values went back to the start.
  */
 export class WarForm<TValues = Untyped> extends WarFormOptions<TValues> {

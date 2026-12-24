@@ -1,6 +1,7 @@
 /** Turns the error shapes of servers and rules into messages by path. */
 import { isPlainObject } from '../../functions/layout/is-plain-object.js';
 import { formatFormPath, parseCanonicalPath } from './form-path.js';
+import { resolveFieldPath } from './form-server-paths.js';
 import type { WarFormErrorInput, WarFormErrors } from './form-types.js';
 
 /** Adds a message to a path, once. */
@@ -17,6 +18,7 @@ export function setFormError(
 
 /** The canonical path of an issue path; an unsafe or empty one belongs to the form. */
 export function resolveIssuePath(path: unknown): string {
+  if (typeof path === 'string') return resolveFieldPath(path);
   const text = Array.isArray(path)
     ? formatFormPath(
         path.map((part: unknown) =>
@@ -25,9 +27,7 @@ export function resolveIssuePath(path: unknown): string {
             : part,
         ),
       )
-    : typeof path === 'string'
-      ? path
-      : '';
+    : '';
   return (text && parseCanonicalPath(text)) || '';
 }
 

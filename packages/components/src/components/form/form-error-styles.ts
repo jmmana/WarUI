@@ -87,6 +87,25 @@ export const lightErrorStyles = css`
     content: 'ℹ ';
     content: 'ℹ ' / '';
   }
+  [data-war-form] [data-war-badge] {
+    display: inline-block;
+    min-width: 1.25em;
+    margin-inline-start: 0.4em;
+    border-radius: 1em;
+    padding-inline: 0.3em;
+    background: var(--war-form-error-color, var(--war-color-danger));
+    color: var(--war-color-on-danger);
+    font-size: 0.75em;
+    text-align: center;
+  }
+  [data-war-form] [data-war-unseen] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
   /* Colour, a second ring and the icon of the message say it. */
   [data-war-form] :where(input, select, textarea)[aria-invalid='true'] {
     border-color: var(--war-form-error-color, var(--war-color-danger));
