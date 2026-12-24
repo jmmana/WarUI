@@ -55,6 +55,8 @@ export interface FormCheck {
   signal: AbortSignal;
   /** The built-in rules of a path. */
   getRules?: (path: string) => WarFormRules | undefined;
+  /** What a message of a row says first; undefined outside lists. */
+  getRow?: (path: string) => { item: string; row: number } | undefined;
   /** Paths that have rules by name, with or without an element. */
   rulePaths?: readonly string[];
   /** The language numbers are written in. */

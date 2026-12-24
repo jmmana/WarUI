@@ -124,4 +124,21 @@ describe('FORM-A03 state examples', () => {
     await type(target, 'email', 'bo@example.com');
     expect(form.getErrors()['email']).toBeUndefined();
   });
+
+  it('F27 keeps the error of a guest with its row', async () => {
+    const target = await render('FORM-A03-F27');
+    const form = target.querySelector('war-form')!;
+    await type(target, 'guests[1].email', 'ana@example.com');
+    await wait();
+    expect(form.getErrors()['guests[1].email']![0]).toContain('Guest 2');
+    target
+      .querySelector<HTMLButtonElement>('[aria-label="Move guest 2 up"]')!
+      .click();
+    await wait();
+    await wait();
+    expect(Object.keys(form.getErrors())).toHaveLength(1);
+    target.querySelector<HTMLButtonElement>('[data-add]')!.click();
+    await wait();
+    expect(form.querySelectorAll('[data-rows] input')).toHaveLength(3);
+  });
 });

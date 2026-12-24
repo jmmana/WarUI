@@ -96,6 +96,11 @@ export interface WarFormRules {
         /** True by default. */
         requireTld?: boolean;
       });
+  /** For a list of rows: the fewest and the most it may have. */
+  minItems?: number | (WarFormRuleOptions & { value: number });
+  maxItems?: number | (WarFormRuleOptions & { value: number });
+  /** The name inside a row that no two rows may share; true for plain rows. */
+  unique?: boolean | string | (WarFormRuleOptions & { field?: string });
   /** The path of the field this one has to equal. */
   match?:
     | string

@@ -93,9 +93,13 @@ export class FormAsync {
       ...host.asyncValidators,
       ...host.fields,
       ...host.registered,
+      // A field of a row is named by its list, as `guests[].email`.
+      ...Object.fromEntries(this.form.groups.map((group) => [group.path, 0])),
       // The whole form is the empty path.
       '': 0,
-    }).filter((path) => this.getValidators(path).length);
+    }).filter(
+      (path) => !path.includes('[]') && this.getValidators(path).length,
+    );
   }
 
   getSettings(path: string): WarFormAsyncOptions {

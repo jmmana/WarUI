@@ -1,4 +1,5 @@
 /** What a run of checks needs for the rules, and what it tells when it ends. */
+import { getListPaths, getRowName, parseRowPath } from './form-array-rules.js';
 import { getFormLocale } from './form-locale.js';
 import type { MessageContext } from './form-messages.js';
 import { loadFeature } from '../../base/features.js';
@@ -13,7 +14,7 @@ import { getDependents, getSources } from './form-dependencies.js';
 import { getActiveRules, getActiveValidators } from './form-conditions.js';
 import { getModeTrigger } from './form-modes.js';
 import type { FormController } from './form-controller.js';
-import { parseCanonicalPath } from './form-path.js';
+import { getFormPathValue, parseCanonicalPath } from './form-path.js';
 import { getFieldResults, updateMessages } from './form-results.js';
 import type { WarFormResult } from './form-rule-types.js';
 import type {
@@ -34,6 +35,7 @@ function getRuleInput(
   const { host, values } = form;
   return {
     getRules: (path) => getActiveRules(form, path),
+    getRow: (path) => getRowName(form, path),
     rulePaths: Object.keys({ ...host.fields, ...host.registered }),
     isAll: (path) =>
       (values.getRule(path)?.validationStrategy ?? host.validationStrategy) ===
@@ -151,6 +153,9 @@ export function getChangePaths(
   for (const name of getDependents(form, path))
     if (isAlways || checked.has(name) || Object.hasOwn(found, name))
       paths.add(name);
+  // The list of a row, and its other rows, read it too.
+  for (const name of getListPaths(form, path))
+    if (checked.has(name) || form.host.validateOn === 'change') paths.add(name);
   for (const group of getGroupPaths(form, path)) {
     const when =
       form.host.groups![group.slice(GROUP.length)]!.validateOn ??
@@ -184,6 +189,20 @@ export interface RunCause {
   source?: string | undefined;
 }
 
+/** For a field of a row: which item it is, whatever its index. */
+function getRowDetail(form: FormController, path: string) {
+  const row = parseRowPath(path);
+  if (!row) return {};
+  const itemKey = form.values.getRule(row.list)?.itemKey;
+  const key = itemKey
+    ? getFormPathValue(
+        form.values.current,
+        `${row.list}[${row.index}].${itemKey}`,
+      )
+    : form.values.lists.get(row.list)?.now[row.index];
+  return { itemKey: key };
+}
+
 /** `war-form-field-validated`, for each field a run answered. */
 export function emitFieldsValidated(
   form: FormController,
@@ -201,7 +220,13 @@ export function emitFieldsValidated(
     if (path === '') continue;
     const found = getFieldResults(results, path, errors[path] ?? []);
     const reason = getReason(path, cause);
-    const detail = { path, errors: found, valid: !found.length, reason };
+    const detail = {
+      path,
+      errors: found,
+      valid: !found.length,
+      reason,
+      ...getRowDetail(form, path),
+    };
     form.emit('form-field-validated', detail);
   }
 }

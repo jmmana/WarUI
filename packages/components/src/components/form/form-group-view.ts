@@ -8,6 +8,13 @@ const lines = new WeakMap<Element, HTMLElement>();
 const marked = new WeakMap<Element, Element[]>();
 let count = 0;
 
+/** The element of the page that holds the rows of a list. */
+export const getListElement = (
+  form: FormController,
+  path: string,
+): HTMLElement | null =>
+  form.host.querySelector(`[data-war-array="${CSS.escape(path)}"]`);
+
 /** The words of the legend of a group, or its name. */
 export function getGroupLabel(form: FormController, name: string): string {
   const legend = getFieldset(form, name)?.querySelector('legend');
@@ -29,10 +36,20 @@ export function renderGroupErrors(
   form: FormController,
   errors: WarFormErrors,
 ): void {
-  for (const [name, options] of Object.entries(form.host.groups ?? {})) {
-    const fieldset = getFieldset(form, name);
+  const groups = Object.entries(form.host.groups ?? {}).map(
+    ([name, options]) =>
+      [
+        GROUP + name,
+        getFieldset(form, name),
+        options.markMembers ? getMembers(form, name) : undefined,
+      ] as const,
+  );
+  const lists = Object.keys(form.host.fields ?? {}).map(
+    (path) => [path, getListElement(form, path), undefined] as const,
+  );
+  for (const [key, fieldset, names] of [...groups, ...lists]) {
     if (!fieldset) continue;
-    const message = errors[GROUP + name]?.join(' ');
+    const message = errors[key]?.join(' ');
     if (message === undefined) {
       closeGroupError(fieldset);
       continue;
@@ -49,8 +66,8 @@ export function renderGroupErrors(
       setDescription(fieldset, line.id);
     }
     if (line.textContent !== message) line.textContent = message;
-    if (!options.markMembers) continue;
-    const members = new Set(getMembers(form, name));
+    if (!names) continue;
+    const members = new Set(names);
     // A field with its own message is marked already.
     const elements = form.groups
       .filter((g) => members.has(g.path) && !Object.hasOwn(errors, g.path))

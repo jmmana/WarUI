@@ -1,4 +1,5 @@
 /** Runs the built-in rules of the fields and writes their messages. */
+import { getCountProblem, getRepeatedPaths } from './form-array-rules.js';
 import { getFieldLabel } from './form-error-view.js';
 import type { FormFieldGroup } from './form-fields.js';
 import { isSameFormData } from './form-data.js';
@@ -111,6 +112,10 @@ function* getProblems(
   const value = getFormPathValue(check.values, path);
   const group = check.groups.find((other) => other.path === path);
   const element = group?.elements[0];
+  if (rules.minItems !== undefined || rules.maxItems !== undefined) {
+    const problem = getCountProblem(rules, value);
+    if (problem) yield problem;
+  }
   // Text the browser cannot read leaves the value empty: that is not "missing".
   const unread = element?.validity?.badInput
     ? {
@@ -156,10 +161,15 @@ function createResult(
   const { key, params = {} } = problem;
   const rule = rules[key as keyof WarFormRules];
   const { severity = 'error' } = getRuleSettings<WarFormRuleOptions>(rule);
+  const write = createWriter(path, key, params, problem.message, problem.text);
+  const row = check.getRow?.(path);
   return createMessageResult(
     check,
     { key, params, severity },
-    createWriter(path, key, params, problem.message, problem.text),
+    row
+      ? (context) =>
+          context.text('formRowItem', { ...row, message: write(context) })
+      : write,
   );
 }
 
@@ -169,6 +179,28 @@ export function getRulePaths(check: FormCheck): string[] {
   return [
     ...new Set([...check.groups.map((group) => group.path), ...declared]),
   ].filter((path) => !path.includes('[]') && check.getRules?.(path));
+}
+
+/** `unique`: the message goes to each row that repeats an earlier one. */
+function applyUniqueRules(
+  check: FormCheck,
+  isWanted: (path: string) => boolean,
+): void {
+  for (const list of getRulePaths(check)) {
+    const rules = check.getRules!(list)!;
+    if (rules.unique === undefined) continue;
+    const { unique } = rules;
+    for (const path of getRepeatedPaths(check.values, list, unique)) {
+      if (!isWanted(path) || Object.hasOwn(check.errors!, path)) continue;
+      const problem: RuleProblem = {
+        key: 'unique',
+        text: 'formUnique',
+        params: {},
+        ...(typeof unique === 'object' && { message: unique.message }),
+      };
+      setFormResult(check, path, createResult(check, path, problem, rules));
+    }
+  }
 }
 
 /** Checks the built-in rules of the wanted paths. */
@@ -193,6 +225,7 @@ export function applyDeclaredRules(
       if (isBlocking(check, result) && !check.isAll?.(path)) break;
     }
   }
+  applyUniqueRules(check, isWanted);
 }
 
 /** The native check that a rule of the field answers for instead. */

@@ -1,4 +1,5 @@
 /** Writing from code: values, batches, resets, new starting points and snapshots. */
+import { setRowValue } from './form-arrays.js';
 import { applyMode } from './form-modes.js';
 import { renderRuleHint } from './form-rule-marks.js';
 import { devWarn } from '../../base/dev-warn.js';
@@ -77,16 +78,15 @@ export class FormWrites {
       typeof options === 'boolean'
         ? ({ markTouched: options } as WarFormSetOptions)
         : options;
-    const { silent, shouldValidate } = all;
+    const { silent, shouldValidate, markDirty = all.shouldDirty } = all;
     const markTouched = all.markTouched ?? all.shouldTouch;
-    const markDirty = all.markDirty ?? all.shouldDirty;
     const path = parseCanonicalPath(name);
     if (!path || !this.#isReachable(path)) return;
     const { values } = this.form;
     if (markTouched) values.touched.add(path);
     if (markDirty === false)
       setFormPathValue(values.initial, path, createFormCopy(value));
-    if (values.set(path, value))
+    if (setRowValue(this.form, path, value))
       this.commit([path], silent, all.validate !== false);
     else {
       // A write from code formats the text even when the value is the same.

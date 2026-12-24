@@ -125,6 +125,12 @@ export type WarFormPath = string | readonly string[];
 export type WarFormFieldMode = 'controlled' | 'uncontrolled';
 
 export interface WarFormFieldOptions extends WarFormAsyncOptions {
+  /** The rules of each row of a list, by the name inside the row. */
+  itemRules?: Readonly<Record<string, WarFormRules>>;
+  /** The name inside a row that identifies it, so that state follows it. */
+  itemKey?: string;
+  /** What a row is called in its messages, like `Guest`; `Row` by default. */
+  itemLabel?: string;
   /** Overrides `externalErrorClearOn` of the form. */
   externalErrorClearOn?: WarFormExternalClearOn;
   /** Checks that answer later, after those of `asyncValidators` of the form. */
@@ -277,19 +283,7 @@ export interface WarFormCheckOptions {
   focus?: boolean;
 }
 
-/** What is true of the form, of one field or of one group. */
-export interface WarFormStateFlags {
-  readonly valid: boolean;
-  readonly invalid: boolean;
-  readonly pending: boolean;
-  readonly touched: boolean;
-  readonly dirty: boolean;
-  /** True once it has been checked. */
-  readonly validated: boolean;
-}
-
-/** `form.state`; `war-form-validation-state-change` carries two of them. */
-export interface WarFormValidationState extends WarFormStateFlags {
-  readonly fields: Readonly<Record<string, WarFormStateFlags>>;
-  readonly groups: Readonly<Record<string, WarFormStateFlags>>;
-}
+export type {
+  WarFormStateFlags,
+  WarFormValidationState,
+} from './form-state-types.js';

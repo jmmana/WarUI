@@ -1,6 +1,6 @@
 /** The lines of the error summary: their words, order and where they lead. */
 import { GROUP, getFieldset, getMembers } from './form-field-groups.js';
-import { getGroupLabel } from './form-group-view.js';
+import { getGroupLabel, getListElement } from './form-group-view.js';
 import type { FormController } from './form-controller.js';
 import { focusField, getFieldLabel } from './form-error-view.js';
 import type { FormFieldGroup } from './form-fields.js';
@@ -36,6 +36,15 @@ function getEntry(
       focus: createLink(form, path, target),
     };
   }
+  const list = !group && getListElement(form, path);
+  if (list)
+    return {
+      path,
+      message,
+      label: list.querySelector('legend')?.textContent?.trim() || path,
+      id: list.id,
+      focus: createLink(form, path, list),
+    };
   if (!group) return { path, message: `${path}: ${message}` };
   return {
     path,
