@@ -125,25 +125,32 @@ function applyRange(s: ResolvedSeries): void {
   s.markers = { ...s.markers, visible: false };
 }
 
+/** Says what a negative spread does: `compute` takes its size, `spread` does not. */
+function handleNegativeSpreads(s: ResolvedSeries): void {
+  const isNegative = (key?: string) =>
+    !!key && s.points.some((p) => toNumber(readField(p?.datum, key))! < 0);
+  const computed = s.bands.flatMap((b) => [
+    b.compute?.spreadKey,
+    b.compute?.lowerSpreadKey,
+    b.compute?.upperSpreadKey,
+  ]);
+  const prefix = `Series "${s.id}": a negative spread`;
+  if (computed.some(isNegative))
+    devWarn('war-line-chart', `${prefix} counts by its size.`);
+  if (s.bands.some((b) => !b.compute && isNegative(b.spread)))
+    devWarn(
+      'war-line-chart',
+      `${prefix} puts the lower bound above the upper one.`,
+    );
+}
+
 /** The fill options of one series, read once. */
 function applySeriesFill(chart: LineChartHost, s: ResolvedSeries): void {
   s.isApplied = true;
   s.curve = CURVES[s.curve as string] ?? s.curve;
   applyGapMode(s);
   s.area = getArea(chart, s);
-  const read = (datum: unknown, key?: string) =>
-    key ? toNumber(readField(datum, key)) : null;
-  const spreads = s.bands.flatMap((b) => [
-    b.spread,
-    b.compute?.spreadKey,
-    b.compute?.lowerSpreadKey,
-    b.compute?.upperSpreadKey,
-  ]);
-  if (s.points.some((p) => spreads.some((key) => read(p?.datum, key)! < 0)))
-    devWarn(
-      'war-line-chart',
-      `Series "${s.id}": a negative spread counts by its size.`,
-    );
+  handleNegativeSpreads(s);
   s.zIndex = s.area?.zIndex ?? s.zIndex;
   applyNegativeStroke(s);
   if (s.def?.type === 'range') applyRange(s);
