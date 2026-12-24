@@ -19,6 +19,8 @@ export class TimeWheelPointer {
   private readonly held = new WeakSet<HTMLElement>();
   private readonly moved = new WeakSet<HTMLElement>();
   private carried = 0;
+  /** The next frame of a flick that is still going on. */
+  private frame = 0;
 
   constructor(private readonly actions: WheelActions) {}
 
@@ -80,6 +82,9 @@ export class TimeWheelPointer {
   private handleDown(column: HTMLElement, down: PointerEvent): void {
     if (down.pointerType !== 'mouse' || down.button !== 0) return;
     const view = column.ownerDocument.defaultView!;
+    // Pressing stops a flick.
+    view.cancelAnimationFrame(this.frame);
+    this.held.delete(column);
     const from = column.scrollTop;
     let last = { y: down.clientY, at: down.timeStamp, speed: 0 };
     let isDragged = false;
@@ -107,9 +112,10 @@ export class TimeWheelPointer {
       setTimeout(() => column.removeEventListener('click', swallow, true));
       const isStill =
         this.actions.isReleaseCommit() || event.timeStamp - last.at > 80;
+      if (!this.actions.isReleaseCommit())
+        return this.handleGlide(column, isStill ? 0 : last.speed);
       this.held.delete(column);
-      if (this.actions.isReleaseCommit()) this.actions.release(column);
-      else this.handleGlide(column, isStill ? 0 : last.speed);
+      this.actions.release(column);
     };
     view.addEventListener('pointermove', move);
     view.addEventListener('pointerup', up);
@@ -122,13 +128,14 @@ export class TimeWheelPointer {
       '(prefers-reduced-motion: reduce)',
     ).matches;
     if (isCalm || Math.abs(speed) < 1 || !column.isConnected) {
-      // At rest: the wheel hears it as a scroll that stopped.
+      // At rest, and only now let go: the wheel hears a scroll that stopped.
+      this.held.delete(column);
       column.removeAttribute('data-dragged');
       column.dispatchEvent(new Event('scroll'));
       return;
     }
     column.scrollTop += speed;
-    view.requestAnimationFrame(() =>
+    this.frame = view.requestAnimationFrame(() =>
       this.handleGlide(column, speed * FRICTION),
     );
   }

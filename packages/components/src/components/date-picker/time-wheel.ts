@@ -21,6 +21,8 @@ const wheelStyles = css`
     scrollbar-width: none;
     overscroll-behavior: contain;
     cursor: grab;
+    /* A drag that selects text would scroll the column the other way. */
+    user-select: none;
     /* The band in the middle, where the chosen entry rests. */
     background: linear-gradient(
         var(--war-color-border),
@@ -30,6 +32,7 @@ const wheelStyles = css`
   }
   [part='time'] .column[data-wheel][data-dragged] {
     scroll-snap-type: none;
+    scroll-behavior: auto;
     cursor: grabbing;
   }
   [part='time'] .column[data-wheel] button {
