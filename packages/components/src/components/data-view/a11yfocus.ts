@@ -147,8 +147,13 @@ export function focusItem(host: FocusHost, key: Key): boolean {
     row?.scrollIntoView?.({ block: 'nearest' });
     if (host.a11y?.focusMode !== 'activedescendant') row?.focus();
   };
+  // A far row is focused first, so it stays drawn; the space before it is there a frame later.
+  const goFar = (): void => {
+    go();
+    requestAnimationFrame(() => rowOf(host, key)?.scrollIntoView?.({ block: 'nearest' }));
+  };
   if (rowOf(host, key)) go();
-  else void host.updateComplete.then(go);
+  else void host.updateComplete.then(goFar);
   return true;
 }
 
