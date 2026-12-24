@@ -24,10 +24,17 @@ function createMemoryAdapter(latency: number): KanbanDataAdapter {
     loadColumns: () => answer(columns),
     loadItems: ({ columnId }) =>
       answer(rows.filter((card) => card['columnId'] === columnId)),
-    moveItem: ({ id, toColumnId }) => {
-      rows = rows.map((card) =>
-        card.id === id ? { ...card, columnId: toColumnId } : card,
-      );
+    moveItem: ({ id, toColumnId, index }) => {
+      const moved = rows.find((card) => card.id === id)!;
+      const rest = rows.filter((card) => card !== moved);
+      const next = rest.filter((card) => card['columnId'] === toColumnId)[
+        index
+      ];
+      rest.splice(next ? rest.indexOf(next) : rest.length, 0, {
+        ...moved,
+        columnId: toColumnId,
+      });
+      rows = rest;
       return answer(undefined);
     },
     createItem: (item) => {
