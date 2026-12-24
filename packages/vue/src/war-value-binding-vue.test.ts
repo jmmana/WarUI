@@ -4,9 +4,11 @@ import '@warlockcode/warui/components/color-picker/war-color-picker';
 import '@warlockcode/warui/components/color-picker/war-color-picker-layout';
 import '@warlockcode/warui/components/color-picker/war-color-picker-overlay';
 import '@warlockcode/warui/components/date-time-picker/war-date-time-picker';
+import '@warlockcode/warui/components/month-year-picker/full';
 import '@warlockcode/warui/components/tree-view/war-tree-view';
 import { WarColorPicker } from './generated/WarColorPicker.js';
 import { WarDateTimePicker } from './generated/WarDateTimePicker.js';
+import { WarMonthYearPicker } from './generated/WarMonthYearPicker.js';
 import { WarTreeView } from './generated/WarTreeView.js';
 
 afterEach(() => document.body.replaceChildren());
@@ -153,4 +155,43 @@ test.each([
   const element = document.querySelector('war-tree-view') as unknown as Ready;
   await element.updateComplete;
   expect(element[property]).toEqual(['b']);
+});
+
+const monthCells = (element: Ready) =>
+  vi.waitFor(() => {
+    const cells = element.shadowRoot!.querySelectorAll<HTMLElement>('.myp-cell');
+    expect(cells).toHaveLength(12);
+    return cells;
+  });
+
+test('month picker: a picked period reaches v-model as the value object', async () => {
+  const { element, state, reported } = await bind(
+    WarMonthYearPicker,
+    'war-month-year-picker',
+    '2026-01',
+    { inline: true },
+  );
+  expect(reported).toEqual([]);
+  (await monthCells(element))[2]!.click();
+  await nextTick();
+  await element.updateComplete;
+  expect(reported).toEqual([
+    expect.objectContaining({ mode: 'month-year', month: 3, year: 2026 }),
+  ]);
+  expect(element.value).toEqual(reported[0]);
+  element.clear();
+  await nextTick();
+  await element.updateComplete;
+  expect(reported.at(-1)).toBeNull();
+  expect(state.value).toBeNull();
+  expect(element.value).toBeNull();
+});
+
+test('month picker: the value prop still works without v-model', async () => {
+  const host = document.body.appendChild(document.createElement('div'));
+  createApp({
+    render: () => h(WarMonthYearPicker, { inline: true, value: '2026-05' }),
+  }).mount(host);
+  await nextTick();
+  expect((host.firstElementChild as Ready).value).toBe('2026-05');
 });
