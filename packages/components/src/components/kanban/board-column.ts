@@ -1,10 +1,13 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
-import type {
-  KanbanColumn,
-  KanbanColumnContext,
-  KanbanColumnTemplate,
-} from './kanban-types.js';
+import type { KanbanColumn, KanbanColumnContext } from './kanban-types.js';
+import {
+  renderBodyShell,
+  renderColumnShell,
+  renderColumnTemplate,
+  renderFooterShell,
+  renderHeaderShell,
+} from './board-shell.js';
 import { getPositiveNumber } from './kanban-layout.js';
 import { renderTitleInput, type CardContext } from './board-card.js';
 import { getDrawnEmptyId, renderCell } from './board-cell.js';
@@ -15,6 +18,7 @@ import { getSectionId } from './board-group.js';
 import { hasGroups } from './board-groups.js';
 import { getColumnPin } from './column-actions.js';
 import { renderResizer } from './column-resize.js';
+import { getColumnSizing } from './board-sizing.js';
 import type { BoardModel } from './board-model.js';
 import {
   getColumnName,
@@ -27,24 +31,6 @@ import { getBoardUi } from './board-state.js';
 export interface ColumnContext extends CardContext {
   readonly model: BoardModel;
   readonly defaultWidth: number;
-}
-
-/** Renders a column header or footer template, logging and skipping a failure. */
-function renderColumnTemplate(
-  template: KanbanColumnTemplate | undefined,
-  context: KanbanColumnContext,
-  part: 'header' | 'footer',
-): TemplateResult | HTMLElement | null {
-  try {
-    return template?.(context) ?? null;
-  } catch (error) {
-    console.error(
-      `WarKanban: column ${part} template failed`,
-      context.column.id,
-      error,
-    );
-    return null;
-  }
 }
 
 /** Renders the app header and footer of one column. */
@@ -82,18 +68,18 @@ function getLaneSizing(
   };
 }
 
-/**
- * Returns the sizing of a column of a set width. In a group it also states the
- * width: Firefox and WebKit size a group by content, not by `flex-basis`.
- */
-function getFixedSizing(
+/** Warns, in development, about a fluid column whose limits cross. */
+function handleCrossedLimits(
   host: ColumnContext['host'],
-  width: number,
-): Record<string, string | undefined> {
-  return {
-    flex: `0 0 ${width}px`,
-    inlineSize: hasGroups(host) ? `${width}px` : undefined,
+  column: KanbanColumn,
+): void {
+  const { development } = host.constructor as unknown as {
+    development: boolean;
   };
+  const min = column.minWidth ?? host.columnMinWidth ?? 0;
+  const max = column.maxWidth ?? host.columnMaxWidth ?? Infinity;
+  if (development && host.columnWidthMode === 'fluid' && min > max && max > 0)
+    console.warn('WarKanban: minimum width exceeds maximum width', column.id);
 }
 
 /** Computes the flex and inline-size limits of one column. */
@@ -104,35 +90,8 @@ function resolveColumnSizing(
   if (isVertical(host)) return getLaneSizing(host, column);
   if (isColumnVirtual(host))
     return { flex: `0 0 ${getModelWidth(host, column, defaultWidth)}px` };
-  const isFluid = host.columnWidthMode === 'fluid';
-  const chosen = host.columnWidths?.[column.id];
-  if (chosen) return getFixedSizing(host, chosen);
-  const override = isFluid ? getPositiveNumber(column.width, 0) : 0;
-  const min = getPositiveNumber(
-    column.minWidth,
-    getPositiveNumber(host.columnMinWidth, 0),
-  );
-  const max = getPositiveNumber(
-    column.maxWidth,
-    getPositiveNumber(host.columnMaxWidth, Infinity),
-  );
-  const constrained = isFluid && !override;
-  const development = (host.constructor as unknown as { development: boolean })
-    .development;
-  if (constrained && min > max && development)
-    console.warn('WarKanban: minimum width exceeds maximum width', column.id);
-  if (!constrained)
-    return getFixedSizing(
-      host,
-      override || getPositiveNumber(host.columnWidth, defaultWidth),
-    );
-  return {
-    flex: `${getPositiveNumber(column.flex, 1)} 1 0px`,
-    minInlineSize: min ? `${min}px` : undefined,
-    maxInlineSize: Number.isFinite(max)
-      ? `${Math.max(min, max)}px`
-      : undefined,
-  };
+  handleCrossedLimits(host, column);
+  return getColumnSizing(host, column, defaultWidth);
 }
 
 /** Renders the reorder, rename and delete controls of a column header. */
@@ -184,11 +143,27 @@ function renderColumnHeader(
     editing?.kind === 'column' && editing.id === column.id
       ? renderTitleInput(column.title, text('kanbanColumnTitle'))
       : (template ?? renderHeading(context, column));
-  return html`<header class="war-kanban-column-header" part="column-header">
-    ${host.collapsible ? html`<button type="button" class="war-kanban-icon" data-action="toggle-column" aria-controls=${sectionId} aria-expanded=${String(!collapsed)} aria-label=${text(collapsed ? 'kanbanExpand' : 'kanbanCollapse', { column: column.title })}><span class="war-kanban-chevron" aria-hidden="true">▾</span></button>` : nothing}
-    ${title}
-    ${renderCount(context, column, !template && isCountInHeading(context, column))}${collapsed ? nothing : renderColumnActions(context, column)}
-  </header>`;
+  return renderHeaderShell(
+    host.collapsible
+      ? html`<button
+          type="button"
+          class="war-kanban-icon"
+          data-action="toggle-column"
+          aria-controls=${sectionId}
+          aria-expanded=${String(!collapsed)}
+          aria-label=${text(collapsed ? 'kanbanExpand' : 'kanbanCollapse', { column: column.title })}
+        >
+          <span class="war-kanban-chevron" aria-hidden="true">▾</span>
+        </button>`
+      : nothing,
+    title,
+    renderCount(
+      context,
+      column,
+      !template && isCountInHeading(context, column),
+    ),
+    collapsed ? nothing : renderColumnActions(context, column),
+  );
 }
 
 /** Renders the quick-add control at the end of a column. */
@@ -233,29 +208,29 @@ export function renderColumn(
   };
   const [header, footer] = renderColumnTemplates(host, details);
   const sectionId = getSectionId(column.id);
-  return html`
-    <section
-      id=${lane?.index ? nothing : sectionId}
-      class="war-kanban-column"
-      part="column"
-      role="group"
-      data-column-id=${column.id}
-      aria-labelledby=${headingId}
-      aria-describedby=${(!collapsed && getDrawnEmptyId(context, column, lane?.id)) || nothing}
-      tabindex=${index === 0 && !lane?.index ? '0' : '-1'}
-      ?data-collapsed=${collapsed}
-      ?data-collapsible=${host.collapsible}
-      data-pinned=${getColumnPin(host, column) ?? nothing}
-      ?data-over-limit=${column.limit !== undefined && count > column.limit}
-      style=${styleMap(collapsed ? {} : resolveColumnSizing(context, column))}
-    >
-      <span id=${headingId} hidden
-        >${column.title}${getColumnName(context, column)}</span
-      >
-      ${lane?.index ? nothing : renderColumnHeader(context, column, header, collapsed, sectionId)}
-      ${collapsed ? nothing : html`${renderCell(context, column, lane?.id)}${lane?.index ? nothing : renderColumnError(context, column)}${renderAddCard(context, column, lane?.id)}`}
-      ${collapsed ? nothing : renderResizer(host, context.text, column)}
-      ${footer === null || collapsed ? nothing : html`<footer class="war-kanban-column-footer" part="column-footer">${footer}</footer>`}
-    </section>
-  `;
+  return renderColumnShell({
+    id: lane?.index ? nothing : sectionId,
+    columnId: column.id,
+    headingId,
+    name: `${column.title}${getColumnName(context, column)}`,
+    describedBy: !collapsed && getDrawnEmptyId(context, column, lane?.id),
+    tabIndex: index === 0 && !lane?.index ? '0' : '-1',
+    isCollapsed: collapsed,
+    isCollapsible: host.collapsible,
+    pinned: getColumnPin(host, column),
+    isOverLimit: column.limit !== undefined && count > column.limit,
+    style: styleMap(collapsed ? {} : resolveColumnSizing(context, column)),
+    header: lane?.index
+      ? nothing
+      : renderColumnHeader(context, column, header, collapsed, sectionId),
+    body: collapsed
+      ? nothing
+      : renderBodyShell(
+          renderCell(context, column, lane?.id),
+          lane?.index ? nothing : renderColumnError(context, column),
+          renderAddCard(context, column, lane?.id),
+        ),
+    resizer: collapsed ? nothing : renderResizer(host, context.text, column),
+    footer: collapsed ? nothing : renderFooterShell(footer),
+  });
 }

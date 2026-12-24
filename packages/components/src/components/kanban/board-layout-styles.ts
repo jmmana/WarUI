@@ -2,24 +2,6 @@ import { css } from 'lit';
 
 /** Scroll modes, scrollbar looks, sticky column headers and density presets. */
 export const layoutOptionStyles = css`
-  :host {
-    --_kanban-gap: 0.75rem;
-    --_kanban-padding: 0.5rem;
-    --_kanban-header: 2.5rem;
-    --_kanban-card-gap: 0.5rem;
-  }
-  :host([density='compact']) {
-    --_kanban-gap: 0.5rem;
-    --_kanban-padding: 0.25rem;
-    --_kanban-header: 2rem;
-    --_kanban-card-gap: 0.25rem;
-  }
-  :host([density='spacious']) {
-    --_kanban-gap: 1rem;
-    --_kanban-padding: 0.75rem;
-    --_kanban-header: 3rem;
-    --_kanban-card-gap: 0.75rem;
-  }
   .war-kanban-shell > .war-kanban {
     gap: var(--war-kanban-column-gap, var(--_kanban-gap));
   }

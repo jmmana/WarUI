@@ -1,9 +1,10 @@
 import { VirtualAxis } from '@warlockcode/warui-core/virtualizer/axis';
 import type { KanbanCard, KanbanVirtualization } from './kanban-types.js';
 import type { BoardUi } from './board-state.js';
+import { VIRTUAL_THRESHOLD } from './board-shell.js';
 
-/** A column with more cards than this scrolls and mounts only what is near the view. */
-export const VIRTUAL_THRESHOLD = 60;
+export { VIRTUAL_THRESHOLD };
+
 const ESTIMATE = 80;
 const VIEWPORT = 640;
 const OVERSCAN = 400;

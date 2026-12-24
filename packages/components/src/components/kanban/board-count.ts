@@ -1,6 +1,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import type { KanbanColumn } from './kanban-types.js';
 import type { ColumnContext } from './board-column.js';
+import { renderTitleShell } from './board-shell.js';
 
 /** Tells whether the default heading reads the count, so the badge must not repeat it. */
 export function isCountInHeading(
@@ -56,7 +57,7 @@ export function renderHeading(
   context: ColumnContext,
   column: KanbanColumn,
 ): TemplateResult {
-  if (!isCountInHeading(context, column)) return html`<h2>${column.title}</h2>`;
+  if (!isCountInHeading(context, column)) return renderTitleShell(column.title);
   const name = `${column.title}${getColumnName(context, column)}`;
   return html`<h2>
     <span class="war-kanban-sr">${name}</span

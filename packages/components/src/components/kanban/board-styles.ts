@@ -3,17 +3,10 @@ import { cardStyles } from './board-card-styles.js';
 import { controlStyles } from './board-control-styles.js';
 import { layoutOptionStyles } from './board-layout-styles.js';
 import { columnOptionStyles } from './column-styles.js';
+import { kanbanStyles } from './kanban-styles.js';
 import { viewStyles } from './view-styles.js';
 
 const layoutStyles = css`
-  .war-kanban-sr {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
   .war-kanban-shell > header,
   .war-kanban-shell > footer,
   .war-kanban-toolbar {
@@ -31,32 +24,6 @@ const layoutStyles = css`
   .war-kanban-footer.sticky {
     inset-block-end: 0;
   }
-  .war-kanban-column {
-    display: flex;
-    flex-direction: column;
-    position: relative;
-    min-inline-size: 0;
-    min-block-size: max-content;
-    border-radius: 0.75rem;
-    background: var(
-      --war-kanban-column-background,
-      color-mix(
-        in srgb,
-        var(--war-color-on-surface) 4%,
-        var(--war-color-surface)
-      )
-    );
-    overflow-wrap: anywhere;
-  }
-  /* The boundary takes no layout space, so the column weights stay exact. */
-  .war-kanban-column::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border: 1px solid var(--war-color-border-subtle);
-    border-radius: inherit;
-    pointer-events: none;
-  }
   .war-kanban-column[data-over-limit]::after {
     border-color: var(--war-color-danger);
   }
@@ -67,22 +34,6 @@ const layoutStyles = css`
   .war-kanban-column[data-over-limit] .war-kanban-count {
     background: var(--war-color-danger);
     color: var(--war-color-surface);
-  }
-  .war-kanban-column-header {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0.5rem 0.5rem 0;
-    min-block-size: var(--war-kanban-header-height, var(--_kanban-header));
-    font-size: 1rem;
-  }
-  .war-kanban-column-header > h2,
-  .war-kanban-column-header > .war-kanban-input {
-    flex: 1;
-    min-inline-size: 0;
-    margin: 0;
-    padding-inline: 0.25rem;
-    font-size: inherit;
   }
   .war-kanban-column-header .war-kanban-chevron {
     display: inline-block;
@@ -120,9 +71,6 @@ const layoutStyles = css`
   }
   :host(:dir(rtl)) [aria-expanded='false'] > .war-kanban-chevron {
     transform: rotate(90deg);
-  }
-  .war-kanban-column-footer {
-    margin: 0 0.75rem 0.75rem;
   }
   .war-kanban-lanes {
     display: flex;
@@ -209,6 +157,7 @@ const layoutStyles = css`
   }
 `;
 
+/** The whole board: what the first render adopts, then the rest. */
 export const boardStyles = unsafeCSS(
-  `${layoutStyles.cssText}${cardStyles.cssText}${controlStyles.cssText}${layoutOptionStyles.cssText}${columnOptionStyles.cssText}${viewStyles.cssText}`,
+  `${kanbanStyles.cssText}${layoutStyles.cssText}${cardStyles.cssText}${controlStyles.cssText}${layoutOptionStyles.cssText}${columnOptionStyles.cssText}${viewStyles.cssText}`,
 );
