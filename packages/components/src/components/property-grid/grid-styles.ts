@@ -19,6 +19,15 @@ const layoutStyles = css`
   .content {
     position: relative;
   }
+  /* A window of rows needs a height of its own and rows of one size. */
+  .scroller[data-virtual] {
+    max-block-size: var(--war-property-grid-height, 30rem);
+  }
+  [data-virtual] :is([part~='row'], [part='category']) {
+    box-sizing: border-box;
+    block-size: var(--war-property-grid-row-height, 2.25rem);
+    overflow: hidden;
+  }
   [part='splitter'] {
     position: absolute;
     inset-block: 0;

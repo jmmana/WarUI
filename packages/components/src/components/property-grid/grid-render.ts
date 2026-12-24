@@ -3,7 +3,6 @@ import { handleResolution, renderDiagnostics } from './report-diagnostics.js';
 import { renderProviderState } from './async-sources.js';
 import { renderVariants } from './schema-variants.js';
 import { html, nothing, type TemplateResult } from 'lit';
-import { repeat } from 'lit/directives/repeat.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { createRows, type GridRow, type PropertyRow } from './property-rows.js';
 import { getState } from './grid-state.js';
@@ -12,6 +11,7 @@ import { hasHistory } from './history.js';
 import { applyDiscard, applyPending } from './batch.js';
 import { renderCategory, renderRow } from './row-render.js';
 import { handleKeydown } from './grid-keyboard.js';
+import { handleRowsScroll, renderRows } from './virtual-rows.js';
 import { renderHelpPanel } from './help-panel.js';
 import { handleTip } from './description-tip.js';
 import { renderSplitter } from './name-splitter.js';
@@ -80,6 +80,12 @@ function getName(host: GridContext['host']): string {
   return host.label || named || (host.getAttribute('aria-label') ?? '');
 }
 
+const createRowRender =
+  (context: GridContext, active: GridRow | undefined) => (row: GridRow) =>
+    row.kind === 'category'
+      ? renderCategory(context, row, row.id === active?.id)
+      : renderRow(context, row, row.id === active?.id);
+
 function renderGrid(
   context: GridContext,
   rows: readonly GridRow[],
@@ -87,7 +93,12 @@ function renderGrid(
 ): TemplateResult {
   const { host } = context;
   const { sort, count } = updateRowAria(context, rows);
-  return html`<div class="scroller">
+  const { length } = getState(host).targets;
+  return html`<div
+    class="scroller"
+    ?data-virtual=${host.virtualization}
+    @scroll=${(event: Event) => handleRowsScroll(context, event)}
+  >
     <div
       class="content"
       style=${styleMap({
@@ -98,7 +109,7 @@ function renderGrid(
         part="grid"
         role="treegrid"
         lang=${context.locale}
-        aria-label=${getGridLabel(context, getName(host), getState(host).targets.length)}
+        aria-label=${getGridLabel(context, getName(host), length)}
         aria-rowcount=${count}
         aria-keyshortcuts=${
           hasHistory(host)
@@ -117,14 +128,7 @@ function renderGrid(
         @keydown=${(event: KeyboardEvent) => handleKeydown(context, rows, event)}
       >
         ${renderColumns(context, sort)}
-        ${repeat(
-          rows,
-          (row) => row.id,
-          (row) =>
-            row.kind === 'category'
-              ? renderCategory(context, row, row.id === active?.id)
-              : renderRow(context, row, row.id === active?.id),
-        )}
+        ${renderRows(context, rows, active, createRowRender(context, active))}
       </div>
       ${rows.length ? renderSplitter(context) : nothing}
     </div>

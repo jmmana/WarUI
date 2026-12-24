@@ -97,6 +97,7 @@ type NativeElement = HTMLElement & {
   categoryOrder?: WarPropertyCategoryOrder | undefined;
   sortMode?: WarPropertySortMode | undefined;
   sorting?: WarPropertySorting | undefined;
+  virtualization?: boolean | undefined;
   selectedProperty?: string | undefined;
   showHiddenProperties?: boolean | undefined;
   inferDescriptors?: boolean | undefined;
@@ -271,6 +272,7 @@ export const WarPropertyGrid = defineComponent({
     sorting: {
       type: null as unknown as PropType<WarPropertySorting | undefined>,
     },
+    virtualization: { type: null as unknown as PropType<boolean | undefined> },
     selectedProperty: { type: null as unknown as PropType<string | undefined> },
     showHiddenProperties: {
       type: null as unknown as PropType<boolean | undefined>,
@@ -545,6 +547,7 @@ export const WarPropertyGrid = defineComponent({
         syncProp(node, 'categoryOrder', props.categoryOrder);
         syncProp(node, 'sortMode', props.sortMode);
         syncProp(node, 'sorting', props.sorting);
+        syncProp(node, 'virtualization', props.virtualization);
         syncProp(node, 'selectedProperty', props.selectedProperty);
         syncProp(node, 'showHiddenProperties', props.showHiddenProperties);
         syncProp(node, 'inferDescriptors', props.inferDescriptors);

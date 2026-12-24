@@ -17,3 +17,5 @@ Also `sorting.toolbarModes`, one toolbar button per mode, with the buttons as on
 Pinned properties (`sorting.pinned`, `sorting.pinScope`, `sorting.allowUserPinning`, a row menu and `war-pin-change`) and `sorting.autoResort`: by default a row waits for its editor to close before it moves.
 
 `getState()`, `setState()`, `sorting.persistState` with `sorting.persistKey` (localStorage, off by default) and `war-state-restored`.
+
+`virtualization` draws only the rows in view; labels are collated once per parent and locale, and a comparator that takes over 200 ms warns in dev mode.

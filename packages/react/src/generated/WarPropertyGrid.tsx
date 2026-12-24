@@ -101,6 +101,7 @@ type NativeElement = HTMLElement & {
   categoryOrder?: WarPropertyCategoryOrder | undefined;
   sortMode?: WarPropertySortMode | undefined;
   sorting?: WarPropertySorting | undefined;
+  virtualization?: boolean | undefined;
   selectedProperty?: string | undefined;
   showHiddenProperties?: boolean | undefined;
   inferDescriptors?: boolean | undefined;
@@ -203,6 +204,7 @@ export interface WarPropertyGridProps extends Omit<
   | 'categoryOrder'
   | 'sortMode'
   | 'sorting'
+  | 'virtualization'
   | 'selectedProperty'
   | 'showHiddenProperties'
   | 'inferDescriptors'
@@ -327,6 +329,7 @@ export interface WarPropertyGridProps extends Omit<
   categoryOrder?: WarPropertyCategoryOrder | undefined;
   sortMode?: WarPropertySortMode | undefined;
   sorting?: WarPropertySorting | undefined;
+  virtualization?: boolean | undefined;
   selectedProperty?: string | undefined;
   showHiddenProperties?: boolean | undefined;
   inferDescriptors?: boolean | undefined;
@@ -516,6 +519,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       categoryOrder,
       sortMode,
       sorting,
+      virtualization,
       selectedProperty,
       showHiddenProperties,
       inferDescriptors,
@@ -645,6 +649,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'categoryOrder', categoryOrder);
       syncProp(node, 'sortMode', sortMode);
       syncProp(node, 'sorting', sorting);
+      syncProp(node, 'virtualization', virtualization);
       syncProp(node, 'selectedProperty', selectedProperty);
       syncProp(node, 'showHiddenProperties', showHiddenProperties);
       syncProp(node, 'inferDescriptors', inferDescriptors);

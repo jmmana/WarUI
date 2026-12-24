@@ -99,6 +99,7 @@ type NativeElement = HTMLElement & {
   categoryOrder?: WarPropertyCategoryOrder | undefined;
   sortMode?: WarPropertySortMode | undefined;
   sorting?: WarPropertySorting | undefined;
+  virtualization?: boolean | undefined;
   selectedProperty?: string | undefined;
   showHiddenProperties?: boolean | undefined;
   inferDescriptors?: boolean | undefined;
@@ -253,6 +254,7 @@ export class WarPropertyGrid {
   readonly categoryOrder = input<WarPropertyCategoryOrder | undefined>();
   readonly sortMode = input<WarPropertySortMode | undefined>();
   readonly sorting = input<WarPropertySorting | undefined>();
+  readonly virtualization = input<boolean | undefined>();
   readonly selectedProperty = input<string | undefined>();
   readonly showHiddenProperties = input<boolean | undefined>();
   readonly inferDescriptors = input<boolean | undefined>();
@@ -452,6 +454,7 @@ export class WarPropertyGrid {
       syncProp(control, 'categoryOrder', this.categoryOrder());
       syncProp(control, 'sortMode', this.sortMode());
       syncProp(control, 'sorting', this.sorting());
+      syncProp(control, 'virtualization', this.virtualization());
       syncProp(control, 'selectedProperty', this.selectedProperty());
       syncProp(control, 'showHiddenProperties', this.showHiddenProperties());
       syncProp(control, 'inferDescriptors', this.inferDescriptors());

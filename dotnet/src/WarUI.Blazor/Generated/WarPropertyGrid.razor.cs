@@ -80,6 +80,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public JsonElement? CategoryOrder { get; set; }
     [Parameter] public JsonElement? SortMode { get; set; }
     [Parameter] public JsonElement? Sorting { get; set; }
+    [Parameter] public JsonElement? Virtualization { get; set; }
     [Parameter] public string? SelectedProperty { get; set; }
     [Parameter] public JsonElement? ShowHiddenProperties { get; set; }
     [Parameter] public JsonElement? InferDescriptors { get; set; }
@@ -266,6 +267,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
             ["categoryOrder"] = CategoryOrder,
             ["sortMode"] = SortMode,
             ["sorting"] = Sorting,
+            ["virtualization"] = Virtualization,
             ["selectedProperty"] = SelectedProperty,
             ["showHiddenProperties"] = ShowHiddenProperties,
             ["inferDescriptors"] = InferDescriptors,
