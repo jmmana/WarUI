@@ -1,4 +1,14 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import {
+  columns,
+  createAdapter,
+  findAll,
+  mountBoard,
+  press,
+  readColumn,
+  rows,
+  settle,
+} from './__fixtures__/kanban-adapter.js';
 import { WarKanban } from './full.js';
 import type { KanbanCard, KanbanDataAdapter } from './kanban-types.js';
 
@@ -8,67 +18,11 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const columns = [
-  { id: 'todo', title: 'To Do' },
-  { id: 'done', title: 'Done' },
-];
-const rows: KanbanCard[] = [
-  { id: 'a', title: 'Alpha', columnId: 'todo' },
-  { id: 'b', title: 'Beta', columnId: 'done' },
-];
-
-/** Builds an adapter over the sample rows; `changes` replaces its methods. */
-function createAdapter(changes: Partial<KanbanDataAdapter> = {}) {
-  return {
-    loadColumns: vi.fn(() => Promise.resolve(columns)),
-    loadItems: vi.fn(({ columnId }: { columnId: string }) =>
-      Promise.resolve(rows.filter((card) => card['columnId'] === columnId)),
-    ),
-    moveItem: vi.fn(() => Promise.resolve()),
-    createItem: vi.fn((item: KanbanCard) => ({ ...item, id: 'server-1' })),
-    updateItem: vi.fn(() => Promise.resolve()),
-    deleteItem: vi.fn(() => Promise.resolve()),
-    ...changes,
-  };
-}
-
-/** Lets loads, saves and renders finish. */
-async function settle(board: WarKanban): Promise<void> {
-  for (let turn = 0; turn < 6; turn += 1) {
-    await new Promise((resolve) => setTimeout(resolve));
-    await board.updateComplete;
-  }
-}
-
 /** Mounts a board over an adapter. */
-async function mount(
+const mount = (
   adapter: KanbanDataAdapter,
   options: Partial<WarKanban> = {},
-): Promise<WarKanban> {
-  const board = new WarKanban();
-  Object.assign(board, { dataAdapter: adapter, ...options });
-  document.body.append(board);
-  await settle(board);
-  return board;
-}
-
-const findAll = (board: WarKanban, selector: string): HTMLElement[] =>
-  Array.from(board.shadowRoot!.querySelectorAll<HTMLElement>(selector));
-
-/** Presses keys on a card, one after another. */
-async function press(board: WarKanban, id: string, ...keys: string[]) {
-  for (const key of keys) {
-    findAll(board, `[data-card-id="${id}"]`)[0]!.dispatchEvent(
-      new KeyboardEvent('keydown', { key, bubbles: true, composed: true }),
-    );
-    await board.updateComplete;
-  }
-}
-
-const readColumn = (board: WarKanban, id: string): (string | undefined)[] =>
-  findAll(board, `[data-column="${id}"] [data-card-id]`).map(
-    (card) => card.dataset['cardId'],
-  );
+): Promise<WarKanban> => mountBoard({ dataAdapter: adapter, ...options });
 
 it('loads columns, then cards, with a signal and a logged call each', async () => {
   const adapter = createAdapter();

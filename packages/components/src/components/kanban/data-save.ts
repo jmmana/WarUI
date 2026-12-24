@@ -1,4 +1,5 @@
 import { getCardLane } from './board-model.js';
+import { getRecordDetail } from './data-fields.js';
 import type { KanbanDataAdapter, KanbanMoveRequest } from './data-types.js';
 import type { KanbanHost } from './kanban-host.js';
 import type { Change } from './interact-commit.js';
@@ -39,6 +40,10 @@ export function handleAdapterCall(
   signal: AbortSignal,
 ): Promise<unknown> {
   const adapter = host.dataAdapter!;
+  const isItem = method === 'createItem' || method === 'updateItem';
+  if (isItem && host.fieldMap)
+    params = (getRecordDetail(host, { card: params }) as { card: unknown })
+      .card;
   host.emit('adapter-call', { method, params });
   const run = Reflect.get(adapter, method) as (...args: unknown[]) => unknown;
   const args = method === 'loadColumns' ? [] : [params];
@@ -63,16 +68,17 @@ function getMove(
     Boolean(lane && from.item[lane] !== to.item[lane]);
   if (!isMoved) return undefined;
   const toColumnId = String(to.item[key]);
-  const column = applyEntries(host.cards, change.cards ?? [], side).filter(
+  const column = applyEntries(host.viewCards, change.cards ?? [], side).filter(
     (card) => card[key] === toColumnId,
   );
+  const rank = to.item[host.fieldMap?.order ? 'order' : 'rank'];
   return {
     id: to.item.id,
     fromColumnId: String(from.item[key]),
     toColumnId,
     ...(lane ? { toLaneId: getCardLane(host, to.item) } : {}),
     index: column.findIndex((card) => card.id === to.item.id),
-    ...(to.item['rank'] === undefined ? {} : { rank: to.item['rank'] }),
+    ...(rank === undefined ? {} : { rank }),
   };
 }
 

@@ -70,7 +70,7 @@ function isSamePlacement(
 /** True when a column with a blocking limit cannot take `added` more cards. */
 export function isOverBlockingLimit(host: KanbanHost, column: KanbanColumn, added: number): boolean {
   if (host.wipMode !== 'block' || column.limit === undefined || !added) return false;
-  const count = host.cards.filter((card) => getColumnId(host, card) === column.id).length;
+  const count = host.viewCards.filter((card) => getColumnId(host, card) === column.id).length;
   return count + added > column.limit;
 }
 
@@ -118,7 +118,7 @@ function emitMoveMessage(
           column: column.title,
           position: index + 1,
         });
-  const count = host.cards.filter(
+  const count = host.viewCards.filter(
     (card) => getColumnId(host, card) === columnId,
   ).length;
   const over = column.limit !== undefined && count > column.limit;
@@ -137,7 +137,7 @@ export function applyCardMove(
   target: DropTarget,
 ): boolean {
   const { pending } = getBoardUi(host);
-  const moving = host.cards.filter(
+  const moving = host.viewCards.filter(
     (card) => ids.includes(card.id) && !pending.has(card.id),
   );
   if (
@@ -148,12 +148,12 @@ export function applyCardMove(
   const entering = moving.filter(
     (card) => getColumnId(host, card) !== target.columnId,
   ).length;
-  const rest = host.cards.filter((card) => !moving.includes(card));
+  const rest = host.viewCards.filter((card) => !moving.includes(card));
   const at = getInsertIndex(host, rest, target);
   const placed = moving.map((card) => createPlacedCard(host, card, target));
   const next = [...rest.slice(0, at), ...placed, ...rest.slice(at)];
   if (
-    isSamePlacement(host, host.cards, next) ||
+    isSamePlacement(host, host.viewCards, next) ||
     isColumnFull(host, target.columnId, entering, moving)
   )
     return false;
@@ -168,7 +168,7 @@ export function applyCardMove(
     toLaneId: target.laneId,
     index,
   };
-  const change = { cards: createChangeEntries(host.cards, next, movedIds) };
+  const change = { cards: createChangeEntries(host.viewCards, next, movedIds) };
   if (!applyOfferedChange(host, 'card-move', detail, () => change))
     return false;
   emitMoveMessage(host, moving, target.columnId, index);

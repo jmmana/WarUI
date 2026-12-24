@@ -15,7 +15,7 @@ function setSize(
 
 /** Stores the heights of long columns and their cards; returns true when one changed. */
 export function setMeasures(host: KanbanHost): boolean {
-  if (host.cards.length <= VIRTUAL_THRESHOLD) return false;
+  if (host.viewCards.length <= VIRTUAL_THRESHOLD) return false;
   const ui = getBoardUi(host);
   let isChanged = false;
   for (const card of host.renderRoot.querySelectorAll<HTMLElement>(

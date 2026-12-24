@@ -46,7 +46,7 @@ async function renderPosition(
   const target = { columnId: column.id, laneId, beforeId: cards[position.at]?.id ?? null };
   if (isFirst) ui.target = target;
   else setDropTarget(host, target);
-  const card = host.cards.find((item) => item.id === ui.dragIds[0]);
+  const card = host.viewCards.find((item) => item.id === ui.dragIds[0]);
   const values = {
     title: card?.title ?? '',
     column: column.title,
@@ -82,7 +82,7 @@ async function renderPosition(
 
 /** Picks up a card (with the selection it belongs to) to move it with the arrows. */
 export function handleLift(host: KanbanHost, cardId: string): void {
-  const card = host.cards.find((item) => item.id === cardId);
+  const card = host.viewCards.find((item) => item.id === cardId);
   const ui = getBoardUi(host);
   if (!card || host.readOnly || ui.pending.has(cardId)) return;
   const model = createBoardModel(host);

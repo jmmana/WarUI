@@ -53,8 +53,8 @@ function createCard(
   const detail = { card: card as unknown as KanbanCard, columnId, source: 'quickAdd' as const };
   const added = applyOfferedChange(host, 'card-add', detail, () => ({
     cards: createChangeEntries(
-      host.cards,
-      [...host.cards, detail.card],
+      host.viewCards,
+      [...host.viewCards, detail.card],
       [detail.card.id],
     ),
   }));
@@ -87,7 +87,7 @@ function updateTitle(
   title: string,
 ): void {
   const list: readonly (KanbanCard | KanbanColumn)[] =
-    kind === 'card' ? host.cards : host.columns;
+    kind === 'card' ? host.viewCards : host.columns;
   const index = list.findIndex((item) => item.id === id);
   const previous = list[index];
   if (!previous || previous.title === title) return;
@@ -97,7 +97,7 @@ function updateTitle(
   const next = list.map((other) => (other === previous ? item : other));
   if (kind === 'card') {
     applyOfferedChange(host, 'card-edit', { card: item, previous }, () => ({
-      cards: createChangeEntries(host.cards, next as KanbanCard[], [id]),
+      cards: createChangeEntries(host.viewCards, next as KanbanCard[], [id]),
     }));
   } else {
     applyOfferedChange(host, 'column-edit', { column: item, index }, () => ({
@@ -139,16 +139,16 @@ export function applyCardDelete(
   ids: readonly string[],
 ): void {
   const { pending } = getBoardUi(host);
-  const cards = host.cards.filter(
+  const cards = host.viewCards.filter(
     (card) => ids.includes(card.id) && !pending.has(card.id),
   );
   if (!cards.length) return;
-  const at = host.cards.indexOf(cards[0]!);
+  const at = host.viewCards.indexOf(cards[0]!);
   const columnId = getColumnId(host, cards[0]!);
-  const rest = host.cards.filter((card) => !cards.includes(card));
+  const rest = host.viewCards.filter((card) => !cards.includes(card));
   const change = {
     cards: createChangeEntries(
-      host.cards,
+      host.viewCards,
       rest,
       cards.map((card) => card.id),
     ),
@@ -182,7 +182,7 @@ export function applyColumnDelete(host: KanbanHost, columnId: string): void {
   const index = host.columns.findIndex((column) => column.id === columnId);
   const column = host.columns[index];
   if (!column) return;
-  const gone = host.cards.filter(
+  const gone = host.viewCards.filter(
     (card) => getColumnId(host, card) === columnId,
   );
   if (gone.some((card) => getBoardUi(host).pending.has(card.id))) return;
@@ -193,8 +193,8 @@ export function applyColumnDelete(host: KanbanHost, columnId: string): void {
       [columnId],
     ),
     cards: createChangeEntries(
-      host.cards,
-      host.cards.filter((card) => !gone.includes(card)),
+      host.viewCards,
+      host.viewCards.filter((card) => !gone.includes(card)),
       gone.map((card) => card.id),
     ),
   };

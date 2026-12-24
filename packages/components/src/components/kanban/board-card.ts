@@ -167,6 +167,6 @@ export function renderCard(
       ? html`<input type="checkbox" class="war-kanban-check" tabindex="-1" data-action="select-card" .checked=${selected} aria-label=${text('kanbanSelectCard', { title: card.title })} />`
       : nothing,
     renderCardBody(context, card),
-    renderCardActions(context, card),
+    html`${ui.pending.has(card.id) && host.pendingTemplate ? host.pendingTemplate(card) : nothing}${renderCardActions(context, card)}`,
   );
 }

@@ -11,7 +11,7 @@ function renderSearch(host: KanbanHost, text: KanbanText): TemplateResult {
   const { labels } = getBoardUi(host);
   const all = [
     ...new Set(
-      host.cards.flatMap((card) =>
+      host.viewCards.flatMap((card) =>
         resolveTags(host, card).map((label) => label.text),
       ),
     ),
