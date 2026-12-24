@@ -55,3 +55,7 @@ export interface WarFormSubmitContext {
   /** The same for a retry of the same values, new for anything else. */
   idempotencyKey?: string;
 }
+
+/** The transitions of a send that a reader hears of. */
+export type WarFormAnnouncement =
+  'submitting' | 'saved' | 'failed' | 'cancelled' | 'retrying';

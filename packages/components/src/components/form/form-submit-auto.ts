@@ -1,5 +1,6 @@
 /** Sending again by itself after a failure, with a growing wait (FORM-A12-F17). */
 import type { FormController } from './form-controller.js';
+import { getAnnouncement, isSpoken } from './form-submit-announce.js';
 import type { RunningSend } from './form-submit-handler.js';
 import { getTimed, SubmitTimeoutError } from './form-submit-send.js';
 import type {
@@ -60,7 +61,10 @@ async function handleWait(
   const isNewest = () => run.id === submission.latestId;
   if (isNewest()) {
     submission.record.setRetry(attempt, Date.now() + ms);
-    form.polite.announce(form.text('formRetrying', { attempt, total }));
+    if (isSpoken(form))
+      form.polite.announce(
+        getAnnouncement(form, 'retrying', { attempt, total }),
+      );
     form.syncState();
   }
   await setDelay(ms, run.abort.signal);

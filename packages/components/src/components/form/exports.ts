@@ -64,6 +64,7 @@ export {
   type WarFormMessageResolver,
   type WarFormSchema,
   type WarFormState,
+  type WarFormAnnouncement,
   type WarFormBlockedReason,
   type WarFormLastSubmission,
   type WarFormRetryPolicy,

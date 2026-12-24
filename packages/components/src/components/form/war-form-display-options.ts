@@ -1,10 +1,12 @@
 /** The settings of war-form that say how messages are shown and read (FORM-A05). */
 import type {
+  WarFormAnnouncement,
   WarFormBlockedReason,
   WarFormRetryPolicy,
   WarFormStaleResult,
 } from './form-submit-types.js';
 import type { WarFormValues } from './form-types.js';
+import type { WarFormSubmitContext } from './form-submit-types.js';
 import type {
   WarFormAnnouncementOptions,
   WarFormErrorContainer,
@@ -116,6 +118,21 @@ export abstract class WarFormDisplayOptions<
     stale: WarFormStaleResult,
     values: WarFormValues,
   ) => void;
+  /** Puts the expected result on the page; answers how to take it back. */
+  declare onOptimistic?: (
+    values: WarFormValues,
+    context: WarFormSubmitContext,
+  ) => (() => void) | void;
+  /** Hears that a guess was taken back. */
+  declare onRollback?: (values: WarFormValues, error: unknown) => void;
+  /** True while a guess is not confirmed. There once the form code is here. */
+  declare readonly isOptimistic?: boolean;
+  /** The values of that guess. */
+  declare readonly optimisticValues?: WarFormValues;
+  /** False keeps the sends quiet: on its way, saved, cancelled, retrying. */
+  declare announceSubmit?: boolean;
+  /** Your own words for them; `{attempt}` and `{total}` in `retrying`. */
+  declare announcementMessages?: Partial<Record<WarFormAnnouncement, string>>;
   /** What Enter does in a field; `native` when unset. */
   declare enterKeySubmit?: 'native' | 'never' | 'lastField' | 'modifier';
   /** True moves to the next field with an Enter that does not send. */

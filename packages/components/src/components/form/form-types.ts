@@ -199,6 +199,8 @@ export interface WarFormModelState {
   readonly submitError?: unknown;
   readonly submitSucceeded?: boolean;
   readonly submitFailed?: boolean;
+  /** True while a guess of `onOptimistic` is not confirmed. */
+  readonly isOptimistic?: boolean;
   /** The attempt that comes or runs while a send is trying again. */
   readonly retryAttempt?: number;
   /** When it starts, as `Date.now()` counts; unset while it runs. */

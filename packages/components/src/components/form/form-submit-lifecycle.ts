@@ -1,5 +1,6 @@
 /** The points of a send that the page hears of, and the way to call it off. */
 import type { FormController } from './form-controller.js';
+import { getAnnouncement, isSpoken } from './form-submit-announce.js';
 import { handleIsolated } from './form-subscriptions.js';
 import type { WarFormSubmitSettled, WarFormValues } from './form-types.js';
 
@@ -55,7 +56,8 @@ export function handleAborted(
 ): void {
   // A form that left the page has nothing to say and no focus to keep.
   if (form.host.isConnected) {
-    form.polite.announce(form.text('formSubmitCancelled'));
+    if (isSpoken(form))
+      form.polite.announce(getAnnouncement(form, 'cancelled'));
     handleLostFocus(form, focused);
   }
   handleIsolated(() => form.host.onSubmitAbort?.(values));

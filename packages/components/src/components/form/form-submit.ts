@@ -72,7 +72,7 @@ export class FormSubmission {
     this.queue.drop();
     if (!runs.length) return undefined;
     this.runs.clear();
-    for (const run of runs) {
+    for (const run of [...runs].reverse()) {
       run.abort.abort();
       run.end({ status: 'aborted' });
       run.done(false);

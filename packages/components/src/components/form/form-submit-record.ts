@@ -2,6 +2,7 @@
 import type {
   WarFormSubmitErrorKind,
   WarFormSubmitStatus,
+  WarFormValues,
 } from './form-types.js';
 
 /** What a finished handler leaves behind. */
@@ -19,6 +20,8 @@ export class SubmitRecord {
   retryAttempt: number | undefined;
   /** When it starts, as `Date.now()` counts; unset while it runs. */
   nextRetryAt: number | undefined;
+  /** The newest guess of `onOptimistic` that is not confirmed. */
+  optimisticValues: WarFormValues | undefined;
   #errorKind: WarFormSubmitErrorKind | undefined;
   #result: unknown;
   #error: unknown;
@@ -35,6 +38,7 @@ export class SubmitRecord {
       submitError: this.#error,
       submitSucceeded: this.isSucceeded,
       submitFailed: this.status === 'error',
+      ...(this.optimisticValues && { isOptimistic: true }),
       ...(this.retryAttempt && {
         retryAttempt: this.retryAttempt,
         nextRetryAt: this.nextRetryAt,

@@ -7,6 +7,8 @@ import { createFormCopy } from './form-data.js';
 import { getTransformed, SubmitTimeoutError } from './form-submit-send.js';
 import { getAnswered } from './form-submit-auto.js';
 import { handleStale, setAttempt } from './form-submit-identity.js';
+import { handleSettledGuess, setOptimistic } from './form-submit-optimistic.js';
+import { getAnnouncement, handleAnnounced } from './form-submit-announce.js';
 import { setSendFailure } from './form-submit-block.js';
 import type { SubmitOutcome } from './form-submit-record.js';
 import {
@@ -56,6 +58,21 @@ interface Answer {
 export const getHandler = (form: FormController) =>
   form.host.onSubmit ?? form.host.submitHandler;
 
+/** What else the end of a send does, however it comes: also an abort. */
+function setEnding(
+  submission: FormSubmission,
+  id: number,
+  finish: (outcome: SubmitOutcome) => boolean,
+): (outcome: SubmitOutcome) => boolean {
+  const isNewest = () => id === submission.latestId;
+  const announced = handleAnnounced(submission.form, isNewest);
+  return (outcome) => {
+    announced(outcome);
+    handleSettledGuess(submission, id, outcome);
+    return finish(outcome);
+  };
+}
+
 /** Takes the number and the key of a send and says that it runs. */
 function handleStart(
   submission: FormSubmission,
@@ -64,9 +81,10 @@ function handleStart(
 ) {
   const { form, event, intent, done } = attempt;
   const abort = new AbortController();
-  const end = submission.record.start();
+  const finish = submission.record.start();
   const { values, formData, submitter } = detail;
   const id = ++submission.latestId;
+  const end = setEnding(submission, id, finish);
   const run = { abort, end, form, values, done, id };
   submission.runs.add(run);
   submission.setBusy(true, form, submitter);
@@ -88,7 +106,8 @@ export async function applySubmitHandler(
   const { sent, full, done } = attempt;
   const { host } = submission.form;
   handleNamelessFields(submission.form);
-  const { run, record, context, end } = handleStart(submission, detail, attempt);
+  const started = handleStart(submission, detail, attempt);
+  const { run, record, context, end } = started;
   const { values, submitter } = detail;
   handleIsolated(() => host.onSubmitStart?.(values, context));
   const answer: Answer = {};
@@ -100,6 +119,7 @@ export async function applySubmitHandler(
     if (out instanceof Promise) out = await out;
     if (!submission.runs.has(run)) return;
     submission.last = { ...record, values: createFormCopy(out), isDone: true };
+    setOptimistic(submission, out, context);
     const send = getHandler(submission.form)!;
     const sending = { ...run, values: out };
     answer.result = await getAnswered(submission.form, sending, context, send);
@@ -173,12 +193,12 @@ async function applyReport(
     handleIsolated(() => form.host.onSubmitSuccess?.(result, values));
     return handleSettled(form, { status: 'success', result }, values);
   }
-  const key =
+  const text =
     failure?.error instanceof SubmitTimeoutError
-      ? 'formSubmitTimeout'
-      : 'formSubmitFailed';
-  const fallback: WarFormErrors = { '': [form.text(key)] };
-  setSendFailure(form, messages == null ? form.text(key) : undefined);
+      ? form.text('formSubmitTimeout')
+      : getAnnouncement(form, 'failed');
+  const fallback: WarFormErrors = { '': [text] };
+  setSendFailure(form, messages == null ? text : undefined);
   await form.checks.setServerErrors(messages ?? fallback, {
     sentValues: sent,
     isMapped: true,
