@@ -19,6 +19,11 @@ export function getLocked(host: DateTimePickerHost): boolean {
   return host.off || host.readonly;
 }
 
+/** True when the popup may not open: disabled, or readonly without `openWhenReadonly`. */
+export function isOpenBlocked(host: DateTimePickerHost): boolean {
+  return host.off || (host.readonly && !host.openWhenReadonly);
+}
+
 /** Executes refresh for WarDateTimePicker. */
 export function syncRefresh(host: DateTimePickerHost): void {
   host.tick++;

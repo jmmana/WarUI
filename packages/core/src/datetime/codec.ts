@@ -186,7 +186,7 @@ export function convertKind(
 export interface PrecisionOptions {
   precision: Precision;
   minuteStep: number;
-  mode: 'truncate' | 'round';
+  mode: 'truncate' | 'round' | 'ceil';
 }
 
 /** Applies precision and step to wall milliseconds. Round mode rounds half up. */
@@ -201,8 +201,8 @@ export function normalizePrecision(wall: number, o: PrecisionOptions): number {
           : 1;
   if (unit === 1) return wall;
   const rounded =
-    o.mode === 'round'
-      ? Math.floor(wall / unit + 0.5)
-      : Math.floor(wall / unit);
+    o.mode === 'ceil'
+      ? Math.ceil(wall / unit)
+      : Math.floor(wall / unit + (o.mode === 'round' ? 0.5 : 0));
   return rounded * unit;
 }

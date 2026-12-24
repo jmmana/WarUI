@@ -176,6 +176,7 @@ function renderNowButton(host: DateTimePickerHost) {
     type="button"
     part="now-button"
     ?disabled=${host.locked || handleNowTarget(host) === undefined}
+    title=${ifDefined(handleNowTarget(host) === undefined ? host.getUi('nowUnavailable', 'The current time is not available') : undefined)}
     @click=${() => {
       handleChooseNow(host);
     }}

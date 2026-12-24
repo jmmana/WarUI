@@ -580,6 +580,7 @@ type NativeElement = HTMLElement & {
   errorMessage?: string | undefined;
   escapeReverts?: boolean;
   inputModeHint?: 'numeric' | 'text' | 'none' | undefined;
+  openWhenReadonly?: boolean;
   enterKeyHint?: string;
   autocomplete?: string;
   nowLabel?: string | undefined;
@@ -785,7 +786,7 @@ type NativeElement = HTMLElement & {
   format?: string | undefined;
   strictFormat?: boolean;
   locale?: string | undefined;
-  hourCycle?: 'h12' | 'h23' | undefined;
+  hourCycle?: 'h12' | 'h23' | 'auto' | undefined;
   showSeconds?: boolean;
   periodValue?: 'start' | 'end' | 'range';
   display?: 'popup' | 'inline';
@@ -1224,6 +1225,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'errorMessage'
   | 'escapeReverts'
   | 'inputModeHint'
+  | 'openWhenReadonly'
   | 'enterKeyHint'
   | 'autocomplete'
   | 'nowLabel'
@@ -1914,6 +1916,7 @@ export interface WarDateTimePickerProps extends Omit<
   errorMessage?: string | undefined;
   escapeReverts?: boolean;
   inputModeHint?: 'numeric' | 'text' | 'none' | undefined;
+  openWhenReadonly?: boolean;
   enterKeyHint?: string;
   autocomplete?: string;
   nowLabel?: string | undefined;
@@ -2119,7 +2122,7 @@ export interface WarDateTimePickerProps extends Omit<
   format?: string | undefined;
   strictFormat?: boolean;
   locale?: string | undefined;
-  hourCycle?: 'h12' | 'h23' | undefined;
+  hourCycle?: 'h12' | 'h23' | 'auto' | undefined;
   showSeconds?: boolean;
   periodValue?: 'start' | 'end' | 'range';
   display?: 'popup' | 'inline';
@@ -2633,6 +2636,7 @@ export const WarDateTimePicker = forwardRef<
     errorMessage,
     escapeReverts,
     inputModeHint,
+    openWhenReadonly,
     enterKeyHint,
     autocomplete,
     nowLabel,
@@ -3254,6 +3258,7 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'errorMessage', errorMessage);
     syncProp(node, 'escapeReverts', escapeReverts);
     syncProp(node, 'inputModeHint', inputModeHint);
+    syncProp(node, 'openWhenReadonly', openWhenReadonly);
     syncProp(node, 'enterKeyHint', enterKeyHint);
     syncProp(node, 'autocomplete', autocomplete);
     syncProp(node, 'nowLabel', nowLabel);

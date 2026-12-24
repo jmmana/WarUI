@@ -1,4 +1,6 @@
 import type { DateTimePickerHost } from './date-time-picker-host.js';
+import { pickerParts } from './plugins.js';
+import { getShownHourCycle } from './date-time-picker-time-entry.js';
 import { html, nothing } from 'lit';
 import { renderTimeColumn } from '../../date-fields/time-column.js';
 import type { WarDateTimePickerTimeUnit } from './constraints.js';
@@ -18,7 +20,7 @@ export function handleColumnText(
   value: number,
   fallback: string,
 ): string {
-  const h12 = host.hourCycle === 'h12' && unit === 'hour';
+  const h12 = getShownHourCycle(host) === 'h12' && unit === 'hour';
   const at =
     unit === 'hour'
       ? Date.UTC(1970, 0, 1, h12 && value === 12 ? 0 : value)
@@ -110,5 +112,6 @@ export function handleColumn(
         pick(item.value);
       },
     })),
+    !!pickerParts.timePanel,
   );
 }

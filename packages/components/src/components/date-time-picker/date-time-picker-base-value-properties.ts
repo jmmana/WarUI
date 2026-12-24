@@ -207,7 +207,7 @@ export class DateTimePickerValuePropertiesBase extends DateTimePickerInputFocusB
 
   declare locale: string | undefined;
 
-  declare hourCycle: 'h12' | 'h23' | undefined;
+  declare hourCycle: 'h12' | 'h23' | 'auto' | undefined;
 
   declare showSeconds: boolean;
 

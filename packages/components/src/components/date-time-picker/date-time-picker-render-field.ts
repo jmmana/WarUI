@@ -1,5 +1,6 @@
 /** Renders the input field, clear button and trigger of the date-time-picker. */
 import { handleCausedOpen } from './date-time-picker-keyboard-open.js';
+import { isOpenBlocked } from './date-time-picker-form-state.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { html } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
@@ -63,8 +64,13 @@ function renderNativeInput(host: DateTimePickerHost, invalid: boolean, inputId: 
   />`;
 }
 
+/** True when the text input is the combobox of a time popup. */
+function isTimeCombobox(host: DateTimePickerHost): boolean {
+  return host.mode === 'time' && host.display === 'popup';
+}
+
 /** Renders the typed text input. */
-function renderTextInput(host: DateTimePickerHost, invalid: boolean, inputId: string, describedBy: string | undefined) {
+function renderTextInput(host: DateTimePickerHost, invalid: boolean, inputId: string, describedBy: string | undefined, panelId?: string) {
   return html`<input
     part="input"
     id=${inputId}
@@ -72,7 +78,10 @@ function renderTextInput(host: DateTimePickerHost, invalid: boolean, inputId: st
     aria-label=${ifDefined(handleAccessibleName(host))}
     aria-invalid=${ifDefined(invalid ? 'true' : undefined)}
     aria-required=${ifDefined(host.required ? 'true' : undefined)}
+    role=${ifDefined(isTimeCombobox(host) ? 'combobox' : undefined)}
     aria-haspopup=${ifDefined(host.display === 'popup' ? 'dialog' : undefined)}
+    aria-expanded=${ifDefined(isTimeCombobox(host) ? String(host.open) : undefined)}
+    aria-controls=${ifDefined(isTimeCombobox(host) ? panelId : undefined)}
     autocomplete=${host.autocomplete}
     dir=${ifDefined(host.inputDir)}
     inputmode=${ifDefined(host.pickerOnly ? 'none' : host.inputModeHint)}
@@ -93,11 +102,11 @@ function renderTextInput(host: DateTimePickerHost, invalid: boolean, inputId: st
 }
 
 /** Renders the range inputs, segments, native input or text input. */
-export function renderField(host: DateTimePickerHost, invalid: boolean, inputId: string, describedBy: string | undefined) {
+export function renderField(host: DateTimePickerHost, invalid: boolean, inputId: string, describedBy: string | undefined, panelId?: string) {
   if (getSelectionMode(host) === 'range' && host.rangeInputs) return renderRangeInputs(host);
   if (getSegmented(host)) return renderSegments(host, invalid, describedBy);
   if (getNative(host)) return renderNativeInput(host, invalid, inputId);
-  return renderTextInput(host, invalid, inputId, describedBy);
+  return renderTextInput(host, invalid, inputId, describedBy, panelId);
 }
 
 /** Tells whether the clear button is shown. */
@@ -143,7 +152,7 @@ export function renderTriggerButton(host: DateTimePickerHost, panelId: string) {
     aria-haspopup="dialog"
     aria-expanded=${host.open ? 'true' : 'false'}
     aria-controls=${panelId}
-    ?disabled=${host.off || host.readonly}
+    ?disabled=${isOpenBlocked(host)}
     @click=${(event: MouseEvent) => {
       host.pendingFocus = !host.open;
       // Enter and Space click with no pointer: `detail` is 0.

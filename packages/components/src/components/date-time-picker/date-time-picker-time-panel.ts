@@ -1,4 +1,6 @@
+import { loadFeature } from '../../base/features.js';
 import { handlePanelCall } from './date-time-picker-panel-loader.js';
+import { syncTimeEntry } from './date-time-picker-time-entry.js';
 import { startOfDay } from '@warlockcode/warui-core/datetime/period';
 import { wallParts } from '@warlockcode/warui-core/datetime/zone';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
@@ -21,6 +23,7 @@ export function handleActiveSlot(host: DateTimePickerHost): string | null | unde
 
 /** Executes syncTimeSlots for WarDateTimePicker. */
 export function syncTimeSlots(host: DateTimePickerHost, changed: PropertyValues<WarDateTimePicker>): void {
+  syncTimeEntry(host, changed);
   if (host.timeView !== 'list') return;
   if (changed.has('open') || changed.has('timeView') || !host.hasUpdated)
     host.renderRoot
@@ -57,7 +60,10 @@ export function setTimeView(host: DateTimePickerHost, view: WarDateTimePickerTim
   host.emit('time-view-change', { view, previousView });
   if (host.timeViewControlled) return;
   host.timeView = view;
-  void host.updateComplete.then(() => {
+  // The clock and the stepper are drawn by the time panel code: wait for it before focusing.
+  const ready = view === 'list' ? Promise.resolve() : loadFeature(host, 'timePanel');
+  void ready.then(async () => {
+    await host.updateComplete;
     host.renderRoot
       .querySelector<HTMLElement>(
         '[part=time] [aria-selected=true], [part=clock-hour], [part=stepper-input]',

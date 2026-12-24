@@ -575,6 +575,7 @@ type NativeElement = HTMLElement & {
   errorMessage?: string | undefined;
   escapeReverts?: boolean;
   inputModeHint?: 'numeric' | 'text' | 'none' | undefined;
+  openWhenReadonly?: boolean;
   enterKeyHint?: string;
   autocomplete?: string;
   nowLabel?: string | undefined;
@@ -780,7 +781,7 @@ type NativeElement = HTMLElement & {
   format?: string | undefined;
   strictFormat?: boolean;
   locale?: string | undefined;
-  hourCycle?: 'h12' | 'h23' | undefined;
+  hourCycle?: 'h12' | 'h23' | 'auto' | undefined;
   showSeconds?: boolean;
   periodValue?: 'start' | 'end' | 'range';
   display?: 'popup' | 'inline';
@@ -1970,6 +1971,7 @@ export const WarDateTimePicker = defineComponent({
         'numeric' | 'text' | 'none' | undefined
       >,
     },
+    openWhenReadonly: { type: Boolean, default: undefined },
     enterKeyHint: String,
     autocomplete: String,
     nowLabel: { type: null as unknown as PropType<string | undefined> },
@@ -2368,7 +2370,9 @@ export const WarDateTimePicker = defineComponent({
     format: { type: null as unknown as PropType<string | undefined> },
     strictFormat: { type: Boolean, default: undefined },
     locale: { type: null as unknown as PropType<string | undefined> },
-    hourCycle: { type: null as unknown as PropType<'h12' | 'h23' | undefined> },
+    hourCycle: {
+      type: null as unknown as PropType<'h12' | 'h23' | 'auto' | undefined>,
+    },
     showSeconds: { type: Boolean, default: undefined },
     periodValue: {
       type: null as unknown as PropType<'start' | 'end' | 'range'>,
@@ -2903,6 +2907,7 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'errorMessage', props.errorMessage);
         syncProp(node, 'escapeReverts', props.escapeReverts);
         syncProp(node, 'inputModeHint', props.inputModeHint);
+        syncProp(node, 'openWhenReadonly', props.openWhenReadonly);
         syncProp(node, 'enterKeyHint', props.enterKeyHint);
         syncProp(node, 'autocomplete', props.autocomplete);
         syncProp(node, 'nowLabel', props.nowLabel);

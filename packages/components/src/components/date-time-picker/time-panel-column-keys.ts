@@ -69,8 +69,13 @@ export class TimePanelColumnKeys extends TimePanelState {
     else if (/^\p{L}$/u.test(key)) to = getLetterMatch(labels, key, enabled);
     else return;
     event.preventDefault();
-    if (to === undefined || to === from) return;
+    if (to === undefined) return;
     const next = options[to];
+    // Typed digits choose the value; the other keys only move.
+    if (/^\d$/.test(key)) next?.click();
+    if (to === from) return;
+    options[from]!.tabIndex = -1;
+    next!.tabIndex = 0;
     next?.focus();
     this.host.emit('active-change', {
       column: column.getAttribute('aria-label'),

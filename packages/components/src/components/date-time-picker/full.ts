@@ -8,12 +8,14 @@ import * as panel from './features/panel.js';
 import * as compare from './features/compare.js';
 import * as presets from './features/presets.js';
 import * as zones from './features/zones.js';
+import * as timePanel from './features/time-panel.js';
 import { WarDateTimePicker } from './war-date-time-picker.js';
 
 setFloatingLibrary(floating);
 
 provideFeatures(WarDateTimePicker, {
   panel,
+  timePanel,
   zones,
   compare,
   presets,

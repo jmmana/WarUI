@@ -1,4 +1,5 @@
 import { dayPeriods } from '@warlockcode/warui-core/datetime/format';
+import { getShownHourCycle } from './date-time-picker-time-entry.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { adoptPartStyles, pickerParts, type WarDateTimePickerTimePanel } from './plugins.js';
 import type { TimeParts } from './time-panel.js';
@@ -25,7 +26,7 @@ export function handlePanelHost(host: DateTimePickerHost) {
     },
     hostElement: host as HTMLElement,
     parts: () => getWallTimeParts(host),
-    hourCycle: () => (host.hourCycle === 'h12' ? 'h12' : 'h23'),
+    hourCycle: () => getShownHourCycle(host),
     withSeconds: () => host.withSeconds,
     steps: () => ({
       hour: Math.max(1, host.hourStep),
