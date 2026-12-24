@@ -3,7 +3,11 @@ import { getRegion } from './binding.js';
 import { applyChanges, createBatchId } from './property-write.js';
 import { createEdit, emitPartial } from './property-commit.js';
 import { updateHistory } from './history.js';
-import { applyWhenDone, openTransaction } from './history-transaction.js';
+import {
+  applyRollback,
+  applyWhenDone,
+  openTransaction,
+} from './history-transaction.js';
 import { getState, type Edit } from './grid-state.js';
 import type { GridContext } from './features/grid.js';
 
@@ -30,8 +34,13 @@ function applyAsync(
 ): Promise<boolean> {
   openTransaction(context, label);
   const open = getState(context.host).transaction!;
-  const written = applyBatch(context, batch.edits, 'api');
-  open.isFailed ||= batch.failed || !written;
+  try {
+    const written = applyBatch(context, batch.edits, 'api');
+    open.isFailed ||= batch.failed || !written;
+  } catch (error) {
+    applyRollback(context);
+    throw error;
+  }
   return applyWhenDone(context, open, result);
 }
 

@@ -86,6 +86,12 @@ export function applySelection(
 ): void {
   const { perObject, resetOn, keepOnReplace } = getHistoryOptions(host);
   if (perObject) {
+    // The same document again: what the grid proposed, or a store's snapshot.
+    const isSame =
+      Boolean(host.store) ||
+      host.bindingMode === 'oneWayToSource' ||
+      targets.every((target, i) => target === state.proposed[i]);
+    if (isCopy && isSame) return;
     applyPerObject(host, state, targets);
     state.transaction = undefined;
     return;

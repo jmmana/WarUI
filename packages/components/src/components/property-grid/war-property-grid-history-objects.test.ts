@@ -109,4 +109,105 @@ describe('war-property-grid history of several objects', () => {
     expect(seen.at(-1)).toMatchObject({ targets: [{ a: 2, b: 2 }] });
     expect(grid.value).toBe(shown);
   });
+
+  /** A controlled grid: the app hands the copy back. */
+  async function control(wrap = (copy: object) => copy, later = false) {
+    const [one, two] = objects();
+    const grid = await createGrid({
+      value: one,
+      history: { perObject: true },
+      onValueChange: (next: object) => {
+        const back = () => (grid.value = wrap(next));
+        if (later) setTimeout(back);
+        else back();
+      },
+    });
+    const show = async (value: object) => {
+      grid.value = value;
+      await draw(grid);
+    };
+    return { grid, two, show };
+  }
+
+  it.each([false, true])(
+    'PROP-A16-F07 keeps the steps of a controlled grid, copy back later: %s',
+    async (later) => {
+      const { grid, two, show } = await control(undefined, later);
+      await grid.setValue('a', 2);
+      await draw(grid);
+      await grid.setValue('b', 3);
+      await draw(grid);
+      expect(grid.getHistoryLength()).toBe(2);
+      const one = grid.value!;
+      await show(two);
+      expect(grid.getHistoryLength()).toBe(0);
+      await show(one);
+      expect(grid.getHistoryLength()).toBe(2);
+      await grid.undo();
+      await draw(grid);
+      await grid.undo();
+      await draw(grid);
+      expect(grid.value).toEqual(start());
+    },
+  );
+
+  it('PROP-A16-F07 keeps a transaction of a controlled grid across draws', async () => {
+    const { grid } = await control();
+    await grid.beginTransaction();
+    await grid.setValue('a', 2);
+    await draw(grid);
+    await grid.setValue('b', 3);
+    await draw(grid);
+    expect(await grid.commitTransaction()).toBe(true);
+    expect(grid.getHistoryLength()).toBe(1);
+    await grid.undo();
+    expect(grid.value).toEqual(start());
+  });
+
+  it.each<[boolean, number]>([
+    [false, 1],
+    [true, 0],
+  ])(
+    'PROP-A16-F07 reads a clone handed back as another object, later: %s',
+    async (later, left) => {
+      const { grid } = await control((copy) => ({ ...copy }), later);
+      await grid.setValue('a', 2);
+      await draw(grid);
+      await grid.setValue('b', 3);
+      await draw(grid);
+      expect([grid.getHistoryLength(), grid.value]).toEqual([
+        left,
+        { a: 2, b: 3 },
+      ]);
+    },
+  );
+
+  it('PROP-A16-F07 keeps one stack for a store, which is one document', async () => {
+    let data = start();
+    let tell = () => {};
+    const grid = await createGrid({
+      history: { perObject: true },
+      store: {
+        getSnapshot: () => data,
+        subscribe: (listener: () => void) => {
+          tell = listener;
+          return () => {};
+        },
+        update: (path: (string | number)[], value: unknown) => {
+          data = { ...data, [path[0]!]: value };
+          tell();
+        },
+      },
+    });
+    await grid.beginTransaction();
+    await grid.setValue('a', 2);
+    await draw(grid);
+    await grid.setValue('b', 3);
+    await draw(grid);
+    expect(await grid.commitTransaction()).toBe(true);
+    await draw(grid);
+    expect(grid.getHistoryLength()).toBe(1);
+    await grid.undo();
+    expect(data).toEqual(start());
+  });
 });

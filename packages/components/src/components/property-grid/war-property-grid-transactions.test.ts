@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { createGrid, getRoot } from './property-grid-test-utils.js';
+import { createGrid, getEditor, getRoot } from './property-grid-test-utils.js';
 import type { WarPropertyHistoryEntry } from './property-grid-types.js';
 
 afterEach(() => {
@@ -211,4 +211,42 @@ describe('war-property-grid transactions', () => {
     await grid.reset();
     expect(seen).toMatchObject([{ reason: 'record', length: 1 }]);
   });
+
+  it('PROP-A16-F09 ends a reset of everything that threw', async () => {
+    const grid = await createGrid({
+      value: start(),
+      descriptors: { a: { defaultValue: 0 } },
+      onPropertyChange: () => {
+        throw new Error('page');
+      },
+    });
+    await expect(grid.reset()).rejects.toThrow('page');
+    expect(grid.isInTransaction()).toBe(false);
+  });
+
+  it.each(['api', 'user'])(
+    'PROP-A16-F09 of the writes refused in an async run, %s',
+    async (source) => {
+      const grid = await createGrid({
+        value: start(),
+        descriptors: { b: { max: 10 } },
+      });
+      let release = () => {};
+      const waiting = new Promise<void>((done) => (release = done));
+      const done = grid.transaction(async () => {
+        await grid.setValue('a', 5);
+        await waiting;
+      });
+      await draw(grid);
+      if (source === 'api') await grid.setValue('b', 50);
+      else {
+        const input = getEditor(grid, 'b');
+        input.value = '50';
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      release();
+      expect(await done).toBe(source === 'user');
+      expect(grid.value).toEqual({ a: source === 'user' ? 5 : 1, b: 2 });
+    },
+  );
 });

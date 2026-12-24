@@ -201,6 +201,7 @@ function applyTargets(
   const isCopy = kept && targets.length === state.targets.length;
   if (!isCopy) state.group = undefined;
   applySelection(host, state, targets, isCopy);
+  state.proposed = [];
   state.targets = targets;
   state.nodes.clear();
   state.computed.clear();

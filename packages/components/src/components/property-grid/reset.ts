@@ -33,18 +33,22 @@ function applyAllReset(context: GridContext): boolean {
   const picked: string[] = [];
   const keys: string[] = [];
   // One step for all the writes.
-  openTransaction(context);
   let isDone = true;
-  for (const row of getAllRows(context)) {
-    const covered = picked.some((id) => row.id.startsWith(id));
-    if (!row.changed || row.readOnly || covered) continue;
-    if (row.type === 'object') continue;
-    picked.push(`${row.id.slice(0, -1)},`);
-    const done = applyDefault(context, row.path) !== false;
-    if (done) keys.push(row.path.join('.'));
-    isDone = done && isDone;
+  openTransaction(context);
+  // A page callback may throw: the transaction must not stay open.
+  try {
+    for (const row of getAllRows(context)) {
+      const covered = picked.some((id) => row.id.startsWith(id));
+      if (!row.changed || row.readOnly || covered) continue;
+      if (row.type === 'object') continue;
+      picked.push(`${row.id.slice(0, -1)},`);
+      const done = applyDefault(context, row.path) !== false;
+      if (done) keys.push(row.path.join('.'));
+      isDone = done && isDone;
+    }
+  } finally {
+    closeTransaction(context);
   }
-  closeTransaction(context);
   context.host.requestUpdate();
   emitReset(context, keys);
   return isDone;

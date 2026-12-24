@@ -215,7 +215,8 @@ export function applyValue(
     }),
   });
   if (state.batch) state.batch.failed = true;
-  if (state.transaction) state.transaction.isFailed = true;
+  // In an async run only a refused write of the app fails it.
+  if (state.transaction && source === 'api') state.transaction.isFailed = true;
   context.host.requestUpdate();
   return false;
 }
