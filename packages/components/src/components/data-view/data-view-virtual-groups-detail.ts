@@ -56,6 +56,37 @@ export function getSelection(
 export function sizeOf(host: DataViewHost, key: WarDataViewKey): number {
   return host.itemSizes.get(key) ?? Math.max(1, host.estimatedItemSize || 48);
 }
+interface GridLines {
+  columns: number;
+  gap: number;
+}
+
+/** Returns the tiles per line and the gap between lines of the rendered layout; a list has one. */
+function getGridLines(host: DataViewHost): GridLines {
+  const items =
+    host.layout === 'grid' && !host.groupBy
+      ? host.renderRoot.querySelector('.items')
+      : null;
+  const style = items ? getComputedStyle(items) : undefined;
+  const columns = style?.gridTemplateColumns.match(/[\d.]+px/g)?.length ?? 1;
+  return { columns, gap: columns > 1 ? parseFloat(style!.rowGap) || 0 : 0 };
+}
+
+/** Returns what a line takes up: its tallest item and the gap. */
+function getLineSize(
+  host: DataViewHost,
+  grid: GridLines,
+  line: number,
+  keyOf: (index: number) => WarDataViewKey | undefined,
+): number {
+  let size = 0;
+  for (let i = 0; i < grid.columns; i++) {
+    const key = keyOf(line * grid.columns + i);
+    if (key !== undefined) size = Math.max(size, sizeOf(host, key));
+  }
+  return size + grid.gap;
+}
+
 /** Executes computeWindow for WarDataView. */
 export function computeWindow(
   host: DataViewHost,
@@ -72,12 +103,16 @@ export function computeWindow(
     host.virtualKeys = flat.slice(engine.start, engine.end).map(([k]) => k);
     return flat.slice(engine.start, engine.end);
   }
+  const grid = getGridLines(host);
+  const lines = Math.ceil(flat.length / grid.columns);
+  const keyOf = (index: number) => flat[index]?.[0];
+  const getSize = (line: number) => getLineSize(host, grid, line, keyOf);
   let offset = 0;
   let start = -1;
-  let end = flat.length;
+  let end = lines;
   let before = 0;
-  for (let i = 0; i < flat.length; i++) {
-    const size = sizeOf(host, flat[i]![0]);
+  for (let i = 0; i < lines; i++) {
+    const size = getSize(i);
     if (start === -1 && offset + size > top) {
       start = i;
       before = offset;
@@ -88,17 +123,19 @@ export function computeWindow(
     }
     offset += size;
   }
-  if (start === -1) start = Math.max(0, flat.length - 1);
-  const overscan = 4;
+  if (start === -1) start = Math.max(0, lines - 1);
+  const overscan = Math.ceil(4 / grid.columns);
   const from = Math.max(0, start - overscan);
-  const to = Math.min(flat.length, end + overscan);
-  for (let i = from; i < start; i++) before -= sizeOf(host, flat[i]![0]);
+  const to = Math.min(lines, end + overscan);
+  for (let i = from; i < start; i++) before -= getSize(i);
   let after = 0;
-  for (let i = to; i < flat.length; i++) after += sizeOf(host, flat[i]![0]);
-  host.virtualWindow = { start: from, end: to, before, after };
+  for (let i = to; i < lines; i++) after += getSize(i);
+  const first = from * grid.columns;
+  const last = Math.min(flat.length, to * grid.columns);
+  host.virtualWindow = { start: first, end: last, before, after };
   host.virtualTotal = flat.length;
-  host.virtualKeys = flat.slice(from, to).map(([key]) => key);
-  return flat.slice(from, to);
+  host.virtualKeys = flat.slice(first, last).map(([key]) => key);
+  return flat.slice(first, last);
 }
 /** Executes measureItem for WarDataView. */
 export function measureItem(
@@ -117,9 +154,14 @@ export function measureItem(
     (row.getBoundingClientRect().height || row.offsetHeight) + panel,
   );
   if (size > 0 && Math.abs(size - sizeOf(host, key)) > 1) {
-    const index = [...host.keyed.keys()].indexOf(key);
-    const delta = size - sizeOf(host, key);
+    const keys = [...host.keyed.keys()];
+    const index = keys.indexOf(key);
+    const grid = getGridLines(host);
+    const line = Math.floor(index / grid.columns);
+    const getSize = () => getLineSize(host, grid, line, (at) => keys[at]);
+    const old = getSize();
     host.itemSizes.set(key, size);
+    const delta = getSize() - old;
     if (
       index >= 0 &&
       index < host.virtualWindow.start + 4 &&
@@ -136,8 +178,10 @@ export function measureItem(
 export function updateScrollToItem(host: DataViewHost, index: number): void {
   const flat = host.visible();
   const at = Math.max(0, Math.min(flat.length - 1, Math.trunc(index)));
+  const grid = getGridLines(host);
   let offset = 0;
-  for (let i = 0; i < at; i++) offset += sizeOf(host, flat[i]![0]);
+  for (let i = 0; i < Math.floor(at / grid.columns); i++)
+    offset += getLineSize(host, grid, i, (index) => flat[index]?.[0]);
   host.scrollTop = offset;
   host.requestUpdate();
 }
