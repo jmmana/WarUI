@@ -7,6 +7,7 @@ import type {
   WarGanttAnimationOptions,
   WarGanttBaselinePosition,
   WarGanttBaselineStyle,
+  WarGanttCalendar,
   WarGanttColumn,
   WarGanttCriticalDetail,
   WarGanttCriticalPathOptions,
@@ -126,7 +127,7 @@ type NativeElement = HTMLElement & {
   linkCornerRadius?: number;
   linkArrowSize?: number;
   linkStubLength?: number;
-  calendar?: WorkCalendarOptions | undefined;
+  calendar?: WarGanttCalendar | undefined;
   defaultLagMode?: 'working' | 'elapsed';
   linkClass?:
     ((link: WarGanttLink) => string | string[] | undefined) | undefined;
@@ -361,7 +362,7 @@ export interface WarGanttChartProps extends Omit<
   linkCornerRadius?: number;
   linkArrowSize?: number;
   linkStubLength?: number;
-  calendar?: WorkCalendarOptions | undefined;
+  calendar?: WarGanttCalendar | undefined;
   defaultLagMode?: 'working' | 'elapsed';
   linkClass?:
     ((link: WarGanttLink) => string | string[] | undefined) | undefined;
