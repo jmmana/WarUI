@@ -45,4 +45,7 @@ export type {
   WarLineChartViewportChange,
   WarLineChartViewportEnd,
   WarLineChartZoom,
+  WarLineChartZoomAction,
+  WarLineChartZoomKeyboard,
+  WarLineChartZoomLimit,
 } from './line-chart-zoom-types.js';

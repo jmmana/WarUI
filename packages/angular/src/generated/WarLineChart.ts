@@ -104,6 +104,7 @@ type NativeElement = HTMLElement & {
       (war-curve-change)="handleonCurveChange($event)"
       (war-viewport-change)="handleonViewportChange($event)"
       (war-zoom-reset)="handleonZoomReset($event)"
+      (war-zoom-limit)="handleonZoomLimit($event)"
     >
     </war-line-chart>
   `,
@@ -169,6 +170,7 @@ export class WarLineChart {
   readonly curveChange = output<CustomEvent<unknown>>();
   readonly viewportChange = output<CustomEvent<unknown>>();
   readonly zoomReset = output<CustomEvent<unknown>>();
+  readonly zoomLimit = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -304,5 +306,11 @@ export class WarLineChart {
     const customEvent = event as CustomEvent<unknown>;
 
     this.zoomReset.emit(customEvent);
+  }
+
+  protected handleonZoomLimit(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.zoomLimit.emit(customEvent);
   }
 }

@@ -1,16 +1,10 @@
-/** The wheel, the keys, the reset button and what a zoom says aloud. */
+/** The wheel, the reset button and the listeners of a zoom. */
 import { css, type ReactiveControllerHost } from 'lit';
 import type { LineChartHost } from '../line-chart-host.js';
-import { getClampedSpan, getShownRange, type Span } from './zoom-window.js';
-import {
-  applySpan,
-  applyViewport,
-  getResetSpan,
-  getSpan,
-  getSpanLimits,
-  getZoomState,
-  isOtherSpan,
-} from './zoom-state.js';
+import type { Span } from './zoom-window.js';
+import { getSpan, getZoomState } from './zoom-state.js';
+import { applyReset, applyUserSpan, isZoomed } from './zoom-apply.js';
+import { applyKeyHelp, handleZoomKey } from './zoom-keys.js';
 
 const styles = css`
   .zoom-reset {
@@ -30,44 +24,11 @@ const styles = css`
     outline: 2px solid var(--war-color-primary);
     outline-offset: 1px;
   }
+  svg[part='svg']:focus-visible {
+    outline: 2px solid var(--war-color-focus, var(--war-color-primary));
+    outline-offset: 2px;
+  }
 `;
-
-/** True when the window differs from the one a reset restores. */
-function isZoomed(chart: LineChartHost): boolean {
-  const { axis } = getZoomState(chart);
-  return (
-    !!axis &&
-    isOtherSpan(getSpan(chart, axis, chart.viewport), getResetSpan(chart, axis))
-  );
-}
-
-/** Restores the reset target; reports only a real change. */
-export function applyReset(chart: LineChartHost): void {
-  const state = getZoomState(chart);
-  if (!isZoomed(chart)) return;
-  const isFull = chart.zoom?.resetTarget === 'full';
-  const next = isFull ? { ...chart.viewport, x: undefined } : state.initial;
-  applyViewport(chart, next, 'reset');
-  chart.emit('zoom-reset', {});
-  applyZoomAnnouncement(chart);
-}
-
-/** Says the window once it stops changing. */
-export function applyZoomAnnouncement(chart: LineChartHost): void {
-  const state = getZoomState(chart);
-  clearTimeout(state.timer);
-  state.timer = setTimeout(() => {
-    const { axis, live } = state;
-    if (!axis || !live) return;
-    const span = getSpan(chart, axis, chart.viewport);
-    const [first, last] = getShownRange(axis, span);
-    const [from, to] = [axis.keys[first], axis.keys[last]];
-    live.textContent =
-      isOtherSpan(span, [0, 1]) && from !== undefined && to !== undefined
-        ? chart.localize.message('lineChartZoomRange', { from, to })
-        : chart.localize.message('lineChartFullRange');
-  }, 500);
-}
 
 /** Zooms or pans for one wheel event; the page scrolls when nothing changes. */
 function handleWheel(chart: LineChartHost, event: WheelEvent): void {
@@ -101,27 +62,9 @@ function handleWheel(chart: LineChartHost, event: WheelEvent): void {
     anchor = from + share * width;
     next = [anchor - share * wide, anchor + (1 - share) * wide];
   }
-  const span = getClampedSpan(
-    next,
-    getSpanLimits(chart, axis, chart.viewport),
-    anchor,
-  );
-  if (!applySpan(chart, span, 'wheel')) return;
+  if (!applyUserSpan(chart, next, anchor, 'wheel')) return;
   event.preventDefault();
   chart.active = undefined;
-  applyZoomAnnouncement(chart);
-}
-
-/** `0` and Escape reset; other keys reach the chart. */
-function handleZoomKey(chart: LineChartHost, event: KeyboardEvent): void {
-  if (event.key !== '0' && event.key !== 'Escape') return;
-  if (event.ctrlKey || event.metaKey || event.altKey) return;
-  const { zoom } = chart;
-  if (!chart.keyboard || !zoom || zoom.enabled === false) return;
-  if (!isZoomed(chart)) return;
-  event.preventDefault();
-  event.stopPropagation();
-  applyReset(chart);
 }
 
 /** The element an event started on, seen from inside or outside the chart. */
@@ -182,6 +125,7 @@ export function applyControls(chart: LineChartHost): void {
   }
   if (!state.live.isConnected) root.append(state.live);
   applyResetButton(chart);
+  applyKeyHelp(chart);
 }
 
 /** Shows the button while the window differs, and while it keeps the focus. */
