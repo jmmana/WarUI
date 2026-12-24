@@ -10,7 +10,7 @@ import type { WarGanttChart } from './war-gantt-chart.js';
 const hasColourCues = (host: WarGanttChart): boolean =>
   !!host.legend?.visible ||
   !!host.dependencies?.length ||
-  !!host.tasks?.some((task) => task['status']);
+  !!host.tasks?.some((task) => task['status'] || task.category);
 
 const hasTableMode = ({ view }: WarGanttChart): boolean =>
   typeof view === 'object' && (!!view.allowTableMode || view.mode === 'table');

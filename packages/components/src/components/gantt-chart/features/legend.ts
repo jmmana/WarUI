@@ -5,6 +5,7 @@ import type { GanttNode } from '@warlockcode/warui-core/gantt/tree';
 import { renderSvgPath } from '../../../functions/icon/render-svg-path.js';
 import { devWarn } from '../../../base/dev-warn.js';
 import type { WarGanttPattern } from '../gantt-a11y-types.js';
+import { getCategoryColor } from '../gantt-bar.js';
 import type { GanttFormat } from '../gantt-format.js';
 import { getGraph } from '../gantt-graph.js';
 import { getData } from '../gantt-state.js';
@@ -37,6 +38,7 @@ const getStatus = (node: GanttNode): string =>
 
 interface StatusList {
   all: readonly string[];
+  categories: readonly string[];
   /** Place of each status of the application among its own. */
   own: ReadonlyMap<string, number>;
 }
@@ -53,7 +55,9 @@ function getStatuses(host: WarGanttChart): StatusList {
     const all = [...used].sort();
     const custom = all.filter((name) => !PATTERNS[name]);
     const own = new Map(custom.map((name, at) => [name, at]));
-    statuses.set(model, (found = { all, own }));
+    const named = model.nodes.map((node) => node.task.category ?? '');
+    const categories = [...new Set(named)].filter(Boolean).sort();
+    statuses.set(model, (found = { all, own, categories }));
   }
   return found;
 }
@@ -127,6 +131,7 @@ export function formatStatus(view: GanttView, node: GanttNode): string {
   const parts = [
     status ? formatName(view.fmt, status) : '',
     hasConflict(view.host, node) ? view.fmt.text('Conflict') : '',
+    node.task.category ?? '',
   ];
   return parts.map((part) => (part ? `, ${part}` : '')).join('');
 }
@@ -138,11 +143,30 @@ export function renderNote(view: GanttView, node: GanttNode) {
   const late =
     host.showBaseline && baseline && node.dated ? node.end - baseline.end : 0;
   const status = host.a11y?.showStatusText ? getStatus(node) : '';
-  if (!late && !status) return nothing;
+  const { category } = node.task;
+  if (!late && !status && !category) return nothing;
   return html`<small class="note"
     >${late ? fmt.text('DaysOff', { count: `${late > 0 ? '+' : ''}${late}` }) : ''}
-    ${status ? formatName(fmt, status) : ''}</small
+    ${status ? formatName(fmt, status) : ''}
+    ${category ? html`<bdi>${category}</bdi>` : nothing}</small
   >`;
+}
+
+/** One entry for the colour of each category. */
+function renderCategories(
+  host: WarGanttChart,
+  item: (name: string, sign: unknown) => unknown,
+) {
+  return getStatuses(host).categories.map((name) =>
+    item(
+      name,
+      html`<span
+        class="swatch"
+        style="background:${getCategoryColor(host, name)}"
+        aria-hidden="true"
+      ></span>`,
+    ),
+  );
 }
 
 /** Every meaning with its sign, as a list. */
@@ -165,6 +189,7 @@ export function render(host: WarGanttChart, fmt: GanttFormat) {
         >`,
       ),
     )}
+    ${renderCategories(host, item)}
     ${
       host.criticalPath
         ? item(

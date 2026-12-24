@@ -28,6 +28,19 @@ const STATUSES = [
 ];
 
 describe('cues without colour (A22-F23)', () => {
+  it('writes each category besides its colour', async () => {
+    const element = await createChart({
+      tasks: [{ ...TASKS[0]!, category: 'research' }, ...TASKS.slice(1)],
+      legend: { visible: true },
+    });
+    await settle(element);
+    expect(getBar(element, 'a').getAttribute('aria-label')).toContain(
+      'research',
+    );
+    expect(getOne(element, '.after .note').textContent).toContain('research');
+    expect(getOne(element, '.legend').textContent).toContain('research');
+  });
+
   it('walks the statuses once for the same tasks', async () => {
     let reads = 0;
     const tasks = Array.from({ length: 300 }, (_, at) => ({
