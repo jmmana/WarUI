@@ -3,7 +3,7 @@
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import { applyKeptColumns, getKeptColumns, handleKeptColumnsClear, syncStateColumns } from './statecolumns.js';
 import {
-  applyBusy,
+  createBusyMark,
   createChangeWatch,
   createTimedLoad,
   createUnchangedState,
@@ -146,13 +146,12 @@ export async function handlePersistedRestore(host: Host): Promise<boolean> {
   const config = host.stateOptions?.persistence;
   const adapter = adapterOf(host);
   if (!config || !adapter) return false;
-  const block = config.loadingBehavior === 'block';
-  if (block) applyBusy(host, true);
+  const release = config.loadingBehavior === 'block' ? createBusyMark(host) : undefined;
   const getChanged = createChangeWatch(host);
   loading.add(host);
   try {
     const raw = await createTimedLoad(() => adapter.load(keyOf(host)), config.loadTimeoutMs);
-    if (block) applyBusy(host, false);
+    release?.();
     const changed = config.overwriteOnLoad ? [] : getChanged();
     const applied = await applyEnvelope(host, raw as WarDataViewStateEnvelope | null, changed);
     // What the user did while the store was slow is saved over what it had.
@@ -163,7 +162,7 @@ export async function handlePersistedRestore(host: Host): Promise<boolean> {
     return handleLoadError(host, error);
   } finally {
     loading.delete(host);
-    if (block) applyBusy(host, false);
+    release?.();
   }
 }
 

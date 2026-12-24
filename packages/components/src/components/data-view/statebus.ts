@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument */
 import { registerDataViewFeatures } from './features.js';
-import { handleBusCommands, type WarDataViewBusMemory } from './statebuscommands.js';
+import { handleBusCommands, handleClear, type WarDataViewBusMemory } from './statebuscommands.js';
 import { getBusActive, getBusGroups, getBusRows, type WarDataViewRows } from './statebusrows.js';
 
 type Key = string | number;
@@ -129,6 +129,17 @@ function getMemory(host: Host): Memory {
     hostConnected: () => { host.requestUpdate(); },
   });
   return created;
+}
+
+/** True while filters set over the bus are on the view. */
+export function hasBusFilters(host: Host): boolean {
+  return !!memory.get(host)?.external.size;
+}
+
+/** Takes off every filter the bus set and forgets it, so the same command works again. */
+export function handleBusFiltersClear(host: Host): void {
+  const state = memory.get(host);
+  if (state) handleClear(host, state, undefined);
 }
 
 /** True when `value` differs from what was last said under `topic`. */

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './war-data-view.js';
 import type { WarDataView } from './war-data-view.js';
+import { createDataBus } from './statebus.js';
 
 type Props = Record<string, unknown>;
 
@@ -175,5 +176,111 @@ describe('DATA-A12-F15 deep links', () => {
     const element = await mount({ paging: { pageSize: 2, resolveKey } });
     expect(await element.revealItem(99)).toBe(false);
     expect(resolveKey).toHaveBeenCalled();
+  });
+});
+
+describe('DATA-A12 part 4 review', () => {
+  type Missing = { reason?: string; clearFilters?: () => Promise<boolean> };
+
+  it('clearing filters keeps the filter of the app and forgets the filters of the bus', async () => {
+    const bus = createDataBus();
+    const element = await mount({ stateOptions: { bus: { bus } }, filter: (item: { id: number }) => item.id !== 2 });
+    const missing = listen(element, 'item-not-found') as Missing[];
+    expect(await element.revealItem(2)).toBe(false);
+    expect(missing.at(-1)).toEqual({ key: 2, reason: 'hidden' });
+    bus.publish('cmd:setFilter', { field: 'name', value: 'b' });
+    await wait(element);
+    expect(await element.revealItem(3, { clearFilters: true })).toBe(true);
+    expect(element.visibleKeys()).toEqual([1, 3]);
+    bus.publish('cmd:setFilter', { field: 'name', value: 'b' });
+    await wait(element);
+    expect(element.visibleKeys()).toEqual([1]);
+  });
+
+  it('asks the source for an unloaded key while a search is on, also given as text', async () => {
+    const resolveKey = vi.fn(async () => null);
+    const element = await mount({ paging: { pageSize: 2, resolveKey } });
+    const missing = listen(element, 'item-not-found') as Missing[];
+    element.setSearch('b', 'user');
+    await wait(element);
+    await element.revealItem(99);
+    expect(resolveKey).toHaveBeenCalled();
+    expect(missing.at(-1)!.reason).not.toBe('hidden');
+    element.setSearch('', 'user');
+    await wait(element);
+    resolveKey.mockClear();
+    expect(await element.revealItem('3')).toBe(true);
+    expect(resolveKey).not.toHaveBeenCalled();
+  });
+
+  it('leaves the view alone when history moves elsewhere or changes only the hash', async () => {
+    const element = await mount({ stateOptions: { persistence: { storage: 'url' }, urlSync: { format: 'params' } } });
+    element.setSort(sortByName, 'user');
+    await wait(element);
+    const address = location.pathname + location.search;
+    history.replaceState(null, '', '/other');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await wait(element);
+    history.replaceState(null, '', `${address}#part`);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await wait(element);
+    expect(element.getSort()).toEqual(sortByName);
+    expect(element.renderRoot.textContent).not.toContain('View updated');
+  });
+
+  it('says in the parameters that a first sort, search or grouping was removed', async () => {
+    const stateOptions = { persistence: { storage: 'url' }, urlSync: { format: 'params' } };
+    const start = { stateOptions, searchText: 'b', sortDescriptors: sortByName };
+    const element = await mount(start);
+    element.setSort([], 'user');
+    element.setSearch('', 'user');
+    await wait(element);
+    element.remove();
+    const copy = await mount(start);
+    await wait(copy);
+    expect([copy.getSort(), copy.searchText]).toEqual([[], '']);
+  });
+
+  it('brings an empty facet list and a blank facet value back as they were', async () => {
+    const stateOptions = { persistence: { storage: 'url' }, urlSync: { format: 'params' } };
+    for (const facets of [{ team: [] }, { team: [''] }]) {
+      history.replaceState(null, '', '/');
+      const element = await mount({ stateOptions });
+      element.setState({ v: 1, filters: { search: '', facets } } as never);
+      await wait(element);
+      element.remove();
+      const copy = await mount({ stateOptions });
+      await wait(copy);
+      expect(copy.facetState).toEqual(facets);
+      copy.remove();
+    }
+  });
+
+  it('block ends only the loading it began and keeps a busy mark that was there', async () => {
+    const storage = createSlowStore(null);
+    const element = document.createElement('war-data-view') as WarDataView;
+    element.setAttribute('aria-busy', 'true');
+    let rowsArrive!: (value: unknown) => void;
+    Object.assign(element, {
+      keyField: 'id',
+      data: new Promise((resolve) => (rowsArrive = resolve)),
+      stateOptions: { persistence: { storage, loadingBehavior: 'block' } },
+    });
+    document.body.append(element);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    storage.answer();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(element.getAttribute('aria-busy')).toBe('true');
+    expect((element as unknown as { state: string }).state).toBe('loading');
+    rowsArrive(rows());
+  });
+
+  it('keeps the second highlight for its whole time', async () => {
+    const element = await mount({ stateOptions: { deepLink: { highlightMs: 120 } } });
+    await element.revealItem(1);
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    await element.revealItem(1);
+    await new Promise((resolve) => setTimeout(resolve, 70));
+    expect(element.renderRoot.querySelector('[data-war-highlight]')).not.toBeNull();
   });
 });

@@ -86,7 +86,8 @@ function handleFilter(host: Host, state: WarDataViewBusMemory, payload: any): vo
   applyExternal(host, state);
 }
 
-function handleClear(host: Host, state: WarDataViewBusMemory, payload: any): void {
+/** `cmd:clearFilter`: takes off one filter of the bus, or all of them. */
+export function handleClear(host: Host, state: WarDataViewBusMemory, payload: any): void {
   const name = payload?.origin === undefined ? undefined : String(payload.origin);
   if (name === undefined ? !state.external.size : !state.external.has(name)) return;
   if (name === undefined) state.external.clear();

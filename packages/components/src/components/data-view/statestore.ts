@@ -56,13 +56,26 @@ export function createUnchangedState(state: WarDataViewState, changed: WarDataVi
   return kept as unknown as WarDataViewState;
 }
 
-/** `block`: the view shows its loading skeleton and says it is busy until the store answers. */
-export function applyBusy(host: Host, isBusy: boolean): void {
-  if (isBusy === host.hasAttribute('aria-busy')) return;
-  host.toggleAttribute('aria-busy', isBusy);
-  if (isBusy) host.setAttribute('aria-busy', 'true');
-  const next = isBusy ? 'loading' : host.data?.length ? 'loaded' : 'empty';
-  if (host.state !== next) host.setLoadState?.(next, 'request');
+/** True while the view is loading rows of its own. */
+const isLoadingRows = (host: Host): boolean => !!(host.runs?.size || host.loadQueued);
+
+/**
+ * `block`: the view shows its loading skeleton and says it is busy until the
+ * store answers. The answer undoes only what this call did.
+ */
+export function createBusyMark(host: Host): () => void {
+  const hadMark = Boolean(host.hasAttribute('aria-busy'));
+  const isOurs = host.state !== 'loading' && host.state !== 'refreshing' && !isLoadingRows(host);
+  if (!hadMark) host.setAttribute('aria-busy', 'true');
+  if (isOurs) host.setLoadState?.('loading', 'request');
+  let isDone = false;
+  return () => {
+    if (isDone) return;
+    isDone = true;
+    if (!hadMark) host.removeAttribute('aria-busy');
+    if (isOurs && host.state === 'loading' && !isLoadingRows(host))
+      host.setLoadState?.(host.data?.length ? 'loaded' : 'empty', 'request');
+  };
 }
 
 const flushing = new WeakSet<object>();

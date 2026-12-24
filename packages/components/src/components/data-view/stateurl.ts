@@ -27,6 +27,16 @@ export interface WarDataViewStateValidation {
 type Host = any;
 const watching = new WeakSet<object>();
 const applying = new WeakSet<object>();
+/** The state the view had before the address was read, and the address it last used. */
+const starts = new WeakMap<object, WarDataViewState>();
+const seen = new WeakMap<object, string>();
+
+/** The path and the view's own parameters; the hash and other parameters are not its own. */
+function getOwnAddress(host: Host): string {
+  const prefix = host.stateOptions?.urlSync?.paramPrefix ?? 'dv.';
+  const own = [...new URLSearchParams(location.search)].filter(([name]) => name.startsWith(prefix));
+  return `${location.pathname}?${new URLSearchParams(own).toString()}`;
+}
 
 const defaultEncode = (state: WarDataViewState): string =>
   JSON.stringify(state);
@@ -134,13 +144,14 @@ export function setUrlState(host: Host): string {
   const prefix = options.paramPrefix ?? 'dv.';
   const state = dataViewFeatures.getState!(host, { include: getIncluded(options) });
   const url = new URL(location.href);
-  if (options.format === 'params') setStateParams(url.searchParams, prefix, state);
+  if (options.format === 'params') setStateParams(url.searchParams, prefix, state, starts.get(host));
   else url.searchParams.set(`${prefix}state`, (options.encode ?? defaultEncode)(state));
   const now = Date.now();
   // Quick changes in a row would flood the history: they rewrite the newest entry.
   const isPush = options.historyMode === 'push' && now - (pushed.get(host) ?? -Infinity) >= (options.debounceMs ?? 500);
   if (options.historyMode === 'push') pushed.set(host, now);
   history[isPush ? 'pushState' : 'replaceState'](history.state, '', url);
+  seen.set(host, getOwnAddress(host));
   const href = url.toString();
   host.emit('url-state-change', { url: href, state, ...(href.length > 2000 ? { isLong: true } : {}) });
   return href;
@@ -157,7 +168,14 @@ function applyAddress(host: Host, input: unknown): void {
 }
 
 /** Back and forward: the address wins over the view, and nothing is added to the history. */
-function handleHistory(host: Host, first: WarDataViewState): void {
+function handleHistory(host: Host): void {
+  const address = getOwnAddress(host);
+  const before = seen.get(host)!;
+  // Another route or a hash link is not about this view.
+  const isElsewhere = address.split('?')[0] !== before.split('?')[0];
+  if (isElsewhere || address === before || host.stateOptions?.persistence?.storage !== 'url') return;
+  seen.set(host, address);
+  const first = starts.get(host)!;
   const found = getUrlParam(host) as WarDataViewState | undefined;
   pushed.delete(host);
   // An entry that names nothing is the view as it was at the start.
@@ -168,8 +186,9 @@ function handleHistory(host: Host, first: WarDataViewState): void {
 /** Reads the address now and follows `popstate` while the view is on the page. */
 function handleWatch(host: Host): void {
   const options: WarDataViewUrlSyncOptions = host.stateOptions?.urlSync ?? {};
-  const first = dataViewFeatures.getState!(host, { include: getIncluded(options) });
-  const onPop = (): void => handleHistory(host, first);
+  starts.set(host, dataViewFeatures.getState!(host, { include: getIncluded(options) }));
+  seen.set(host, getOwnAddress(host));
+  const onPop = (): void => handleHistory(host);
   window.addEventListener('popstate', onPop);
   host.addController?.({
     hostDisconnected: () => { window.removeEventListener('popstate', onPop); },

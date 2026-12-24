@@ -9,8 +9,9 @@ const getEscaped = (text: string): string => text.replace(/[%.,~]/g, (c) => `%${
 const getUnescaped = (text: string): string =>
   text.replace(/%([0-9a-f]{2})/g, (_, code: string) => String.fromCharCode(parseInt(code, 16)));
 
+// The comma form cannot tell `[]` from `['']`, and an empty parameter means "removed".
 const getFacetText = (value: unknown): string =>
-  Array.isArray(value) && value.every((part) => typeof part === 'string')
+  Array.isArray(value) && value.length && value.every((part) => typeof part === 'string' && part)
     ? value.map(getEscaped).join(',')
     : `~${JSON.stringify(value)}`;
 
@@ -32,13 +33,25 @@ function createFields(state: WarDataViewState): Record<string, string | undefine
   };
 }
 
-/** Replaces the view's parameters in `params`; every other parameter stays. */
-export function setStateParams(params: URLSearchParams, prefix: string, state: WarDataViewState): void {
+/**
+ * Replaces the view's parameters in `params`; every other parameter stays. What
+ * the view started with and no longer has is written empty, so it stays removed.
+ */
+export function setStateParams(
+  params: URLSearchParams,
+  prefix: string,
+  state: WarDataViewState,
+  start?: WarDataViewState,
+): void {
   for (const name of [...params.keys()])
     if (name.startsWith(`${prefix}f.`) || NAMES.some((known) => name === prefix + known)) params.delete(name);
+  const first = start ? createFields(start) : {};
   for (const [name, value] of Object.entries(createFields(state)))
-    if (value) params.set(prefix + name, value);
-  for (const [field, value] of Object.entries(state.filters?.facets ?? {}))
+    if (value || first[name]) params.set(prefix + name, value ?? '');
+  const facets = state.filters?.facets ?? {};
+  for (const field of Object.keys(start?.filters?.facets ?? {}))
+    if (!(field in facets)) params.set(`${prefix}f.${field}`, '');
+  for (const [field, value] of Object.entries(facets))
     params.set(`${prefix}f.${field}`, getFacetText(value));
 }
 
@@ -53,21 +66,26 @@ export function getStateParams(params: URLSearchParams, prefix: string): WarData
   const read = (name: string): string | undefined => params.get(prefix + name) ?? undefined;
   const facets = Object.fromEntries(
     [...params]
-      .filter(([name]) => name.startsWith(`${prefix}f.`))
+      .filter(([name, value]) => name.startsWith(`${prefix}f.`) && value)
       .map(([name, value]) => [name.slice(prefix.length + 2), getFacetValue(value)]),
   );
   const state: any = { v: 1 };
+  const hasFacet = [...params.keys()].some((name) => name.startsWith(`${prefix}f.`));
   if (read('sort') !== undefined) state.sort = getSort(read('sort')!);
-  if (read('q') !== undefined || read('expr') !== undefined || Object.keys(facets).length)
+  if (read('q') !== undefined || read('expr') !== undefined || hasFacet)
     state.filters = {
       search: read('q') ?? '',
       facets,
       ...(read('expr') ? { expression: JSON.parse(read('expr')!) } : {}),
     };
   if (read('group') !== undefined)
-    state.grouping = { groupBy: read('group')!.split(',').map(getUnescaped), collapsed: [], expanded: [] };
+    state.grouping = {
+      groupBy: read('group')!.split(',').filter(Boolean).map(getUnescaped),
+      collapsed: [],
+      expanded: [],
+    };
   const size = Number(read('size'));
-  const page = Number(read('page') ?? 1);
+  const page = Number(read('page') || 1);
   if (size > 0 && Number.isInteger(size) && page > 0 && Number.isInteger(page))
     state.page = { page, pageSize: size };
   if (read('layout') || read('density') || read('cols'))
