@@ -1,10 +1,14 @@
 /** `goTo`: several undos or redos as one change. */
-import { getRegion } from './binding.js';
 import { getState, type Edit } from './grid-state.js';
 import { createReverseStep, getPresentStep, isOutdated } from './history.js';
 import { applyAway } from './history-away.js';
 import { emitHistory } from './history-events.js';
-import { formatStep } from './history-labels.js';
+import {
+  applyRevalidation,
+  emitAnnouncement,
+  getMessages,
+} from './history-announce.js';
+import { createExpanded } from './history-collections.js';
 import { closeMerge } from './history-merge.js';
 import { hasHistory } from './history-options.js';
 import { getAwayOwner, type Owner } from './history-owners.js';
@@ -44,7 +48,9 @@ function createPlays(
     }
     if (isOutdated(play.to[0], step, undo)) continue;
     const ordered = undo ? createReverseStep(step) : step;
-    const edits = getPresentStep(host, play.to, ordered);
+    const expanded = createExpanded(play.to, ordered);
+    if (!expanded) continue;
+    const edits = getPresentStep(host, play.to, expanded);
     play.to = play.to.map((target, i) =>
       createWritten(target, edits, i, false, false),
     );
@@ -63,6 +69,8 @@ function createNet({ from, to, edits }: Play): Edit[] {
     last.delete(key);
     last.set(key, {
       ...edit,
+      // The net change of several operations is not one operation.
+      list: undefined,
       ...(skip && { skip: skip.map((one, i) => one && !!edit.skip?.[i]) }),
     });
   }
@@ -104,7 +112,7 @@ export function applyJump(
   index: number,
   mayFocus = true,
 ): boolean {
-  const { host, text } = context;
+  const { host } = context;
   const state = getState(host);
   const { past, future, batch, transaction } = state;
   const all = past.length + future.length;
@@ -117,6 +125,8 @@ export function applyJump(
   const steps = list.slice(keep).reverse();
   const { plays, kept } = createPlays(context, steps, undo);
   state.drafts.clear();
+  if (steps.flat().some((edit) => edit.list)) state.nodes.clear();
+  const before = getMessages(context);
   const source = undo ? 'undo' : 'redo';
   const path = applyPlays(context, plays, source);
   if (path === false) return false;
@@ -124,14 +134,9 @@ export function applyJump(
   state.past = undo ? list.slice(0, keep) : [...past, ...kept];
   state.future = undo ? [...future, ...kept] : list.slice(0, keep);
   emitHistory(host, 'jump');
-  if (kept.length < steps.length)
-    getRegion(host).announce(text('propertyGridStepSkipped'));
-  else
-    getRegion(host).announce(
-      text(undo ? 'propertyGridUndone' : 'propertyGridRedone', {
-        name: kept.map((step) => formatStep(host, step)).join(', '),
-      }),
-    );
+  const errors = applyRevalidation(context, kept, before);
+  const kind = kept.length < steps.length ? 'skipped' : source;
+  emitAnnouncement(context, kind, source, kept, errors);
   host.requestUpdate();
   if (path) void handleReveal(context, path, mayFocus);
   return true;

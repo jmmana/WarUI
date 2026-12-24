@@ -105,6 +105,8 @@ export interface WarPropertyDescriptor<Meta = Record<string, unknown>> {
    * predicates and `war-value-change`; the grid never reads it.
    */
   readonly meta?: Meta;
+  /** Its changes make no undo step; false overrides an ignored parent. */
+  readonly historyIgnore?: boolean;
   /** How close edits of it merge into one undo step; `auto` is the grid's. */
   readonly historyMerge?: 'auto' | 'never' | number;
   readonly label?: string;

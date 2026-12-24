@@ -36,6 +36,7 @@ export function getMerged(
   edit: Edit,
 ): Edit | undefined {
   if (!last || growing.get(host) !== last) return undefined;
+  if (edit.list || last[0]!.list) return undefined;
   const [before] = last;
   const span = getWindow(host, edit.path);
   const isNext =

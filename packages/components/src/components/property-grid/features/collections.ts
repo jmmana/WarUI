@@ -8,6 +8,7 @@ import { formatName } from '../property-infer.js';
 import { getPath, isEditableObject } from '../object-path.js';
 import { createValue } from '../create-value.js';
 import { getRowId, getState } from '../grid-state.js';
+import { setListChange } from '../history-collections.js';
 import type { PropertyRow } from '../property-rows.js';
 import type {
   WarPropertyArrayChange,
@@ -98,6 +99,14 @@ function applyList(
       path: createPublicPath(target, path),
     });
   };
+  const { type, index, to, value } = operation;
+  setListChange(list, {
+    kind: type === 'insert' ? 'add' : (type as 'remove' | 'move'),
+    index: type === 'move' ? to! : index,
+    ...(type === 'move' && { from: index }),
+    item: value,
+    length: list.length,
+  });
   const done = applyValue(context, path, list, 'user');
   if (done === false) return false;
   if (done === true) report();

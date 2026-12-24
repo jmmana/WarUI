@@ -37,6 +37,22 @@ export interface WarPropertyHistoryOptions {
   readonly focusOnUndo?: 'none' | 'row' | 'editor';
   /** How long the row stays marked, in milliseconds. */
   readonly highlightDuration?: number;
+  /** False leaves the live region alone for undo, redo and `goTo`. */
+  readonly announce?: boolean;
+  /** What is said after undo, redo and `goTo`; `entry` has every value. */
+  readonly announceFormatter?: (told: WarPropertyAnnouncement) => string;
+  /** Categories whose properties make no step; `historyIgnore: false` wins. */
+  readonly ignoreCategories?: readonly string[];
+  /** False keeps the step out of the history; `entry` has every value. */
+  readonly filter?: (entry: WarPropertyHistoryEntry) => boolean;
+  /** Sends `war-validation-change` for what undo and redo wrote. */
+  readonly revalidateOnUndo?: boolean;
+  /** Your own undo manager, in place of the built-in steps. */
+  readonly adapter?: WarPropertyHistoryAdapter;
+  /** With an adapter: undo what anyone did, or only this grid's commands. */
+  readonly scope?: 'local' | 'global';
+  /** What a step keeps of an added, removed or moved item. */
+  readonly collectionStrategy?: 'operation' | 'snapshot';
   /** Another object keeps the steps; those that no longer fit are skipped. */
   readonly keepOnReplace?: boolean;
 }
@@ -60,7 +76,7 @@ export interface WarPropertyHistoryState {
 export type WarPropertyHistoryReason =
   'record' | 'undo' | 'redo' | 'clear' | 'evict' | 'jump';
 
-/** One step, as plain data. */
+/** One step, as plain data. Values are as stored, those of passwords too. */
 export interface WarPropertyHistoryEntry {
   readonly label: string;
   /** As in `war-change`: a Map key or a symbol keeps its own form. */
@@ -79,4 +95,51 @@ export interface WarPropertyHistoryChange {
   readonly path: readonly WarPropertyKey[];
   readonly oldValue: unknown;
   readonly newValue: unknown;
+}
+
+/** What `announceFormatter` is given. */
+export interface WarPropertyAnnouncement {
+  readonly kind: 'undo' | 'redo' | 'empty' | 'skipped';
+  /** The step, when exactly one was taken. */
+  readonly entry?: WarPropertyHistoryEntry;
+  /** The messages that the change brought, as `name: message`. */
+  readonly errors: readonly string[];
+}
+
+/** One step as given to an adapter. Holds the values, of passwords too. */
+export interface WarPropertyHistoryCommand {
+  readonly label: string;
+  readonly paths: WarPropertyHistoryEntry['paths'];
+  readonly changes: WarPropertyHistoryEntry['changes'];
+  /** The grid element that made it. */
+  readonly source: HTMLElement;
+  /** Repeats it; false when the data no longer fits or it was canceled. */
+  readonly apply: () => boolean;
+  /** Takes it back; calling it twice does nothing the second time. */
+  readonly revert: () => boolean;
+}
+
+/**
+ * An undo manager of the app. For `scope: 'local'`, `undo`, `redo`, `canUndo`
+ * and `canRedo` declare `source` as their first parameter, without a default.
+ */
+export interface WarPropertyHistoryAdapter {
+  record(command: WarPropertyHistoryCommand, scope?: 'local'): void;
+  undo(source?: HTMLElement): unknown;
+  redo(source?: HTMLElement): unknown;
+  canUndo(source?: HTMLElement): boolean;
+  canRedo(source?: HTMLElement): boolean;
+  /** Called so that the buttons follow; answers how to stop. */
+  subscribe(listener: () => void): () => void;
+}
+
+/** The detail of `war-collection-change`. */
+export interface WarPropertyCollectionChange {
+  readonly kind: 'add' | 'remove' | 'move' | 'replace';
+  /** The list. */
+  readonly path: readonly WarPropertyKey[];
+  readonly index: number;
+  /** Where a moved item was. */
+  readonly from?: number;
+  readonly item: unknown;
 }

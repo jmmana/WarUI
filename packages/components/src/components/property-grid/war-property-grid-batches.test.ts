@@ -146,7 +146,7 @@ describe('PROP-A01-F23 history', () => {
     expect(grid.canRedo).toBe(true);
     expect(grid.value).toEqual({ n: 1 });
     await wait();
-    expect(document.body.textContent).toContain('Undone: N');
+    expect(document.body.textContent).toContain('Undid change N to 2');
     await grid.setProperty('n', 9);
     expect(grid.canRedo).toBe(false);
     const table = getRoot(grid).querySelector('[role="treegrid"]')!;

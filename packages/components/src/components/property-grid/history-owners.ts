@@ -4,7 +4,7 @@
  */
 import { closeMerge } from './history-merge.js';
 import { getHistoryOptions } from './history-options.js';
-import type { Edit, GridState } from './grid-state.js';
+import { getState, type Edit, type GridState } from './grid-state.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 
 /** The objects a step was taken on; `targets` follows their copies. */
@@ -85,7 +85,13 @@ export function applySelection(
   targets: readonly object[],
   isCopy: boolean,
 ): void {
-  const { perObject, resetOn, keepOnReplace } = getHistoryOptions(host);
+  const { perObject, resetOn, keepOnReplace, adapter } =
+    getHistoryOptions(host);
+  // Commands outlive the selection: each knows the objects it was made on.
+  if (adapter) {
+    if (!isCopy) applyOwners(host, state, targets);
+    return;
+  }
   if (perObject) {
     // The same document again: what the grid proposed, or a store's snapshot.
     const isSame =
@@ -131,4 +137,17 @@ export function updateOwner(
 export function applyStackRemoval(host: WarPropertyGrid): void {
   trees.delete(host);
   current.delete(host);
+}
+
+/** Remembers that `step` was taken on the objects shown now. */
+export function setStepOwner(
+  host: WarPropertyGrid,
+  step: readonly Edit[],
+): void {
+  const { targets } = getState(host);
+  const owner = current.get(host) ?? { targets };
+  owner.targets = targets;
+  current.set(host, owner);
+  getNode(host, targets).owner = owner;
+  owners.set(step, owner);
 }

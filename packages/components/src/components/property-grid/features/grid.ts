@@ -158,7 +158,7 @@ export { applyJump } from '../history-jump.js';
 export function applyStep(
   context: GridContext,
   direction: 'undo' | 'redo',
-): boolean {
+): boolean | Promise<boolean> {
   return applyHistory(context, direction);
 }
 

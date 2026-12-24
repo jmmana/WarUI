@@ -1,5 +1,6 @@
 /** `revealOnUndo`, `focusOnUndo`: shows the row an undo or redo changed. */
-import { getRowId, getState } from './grid-state.js';
+import { getRowId, getState, type Edit } from './grid-state.js';
+import { createInverse } from './history-collections.js';
 import { getHistoryOptions } from './history-options.js';
 import { createRows } from './property-rows.js';
 import { openRow } from './selection.js';
@@ -57,4 +58,15 @@ export async function handleReveal(
   if (focus === 'none') return;
   const editor = row?.querySelector<HTMLElement>('[part="editor"]');
   ((focus === 'editor' && editor) || row)?.focus();
+}
+
+/** The row to show: the list, or the item that is back or moved. */
+export function getRevealPath(
+  edits: readonly Edit[],
+  undo: boolean,
+): readonly string[] {
+  const { path, list } = edits[0]!;
+  if (!list) return path;
+  const change = undo ? createInverse(list) : list;
+  return change.kind === 'remove' ? path : [...path, String(change.index)];
 }

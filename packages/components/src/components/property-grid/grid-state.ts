@@ -14,8 +14,23 @@ export interface Edit {
   readonly skip?: readonly boolean[];
   /** The key at the end of `path` is taken away, not written. */
   readonly removed?: boolean;
+  /** Set when the edit of a list was one operation on an item. */
+  readonly list?: ListChange;
+  /** A password or `writeOnly` when it was made: never said. */
+  readonly secret?: boolean;
   /** The objects left out because their rules refuse the value. */
   readonly skipped?: readonly WarPropertyObjectError[];
+}
+
+/** One added, removed or moved item of a list. */
+export interface ListChange {
+  readonly kind: 'add' | 'remove' | 'move';
+  readonly index: number;
+  /** Where a moved item was. */
+  readonly from?: number;
+  readonly item: unknown;
+  /** The length of the list afterwards. */
+  readonly length: number;
 }
 
 /** Text typed into an editor that was not accepted. */
@@ -38,6 +53,8 @@ export interface Group {
   /** The step the group writes into, once it has one. */
   step?: Edit[];
   label?: string;
+  /** With an adapter: the edits that become one command at the end. */
+  pending?: Edit[];
 }
 
 export interface GridState {
