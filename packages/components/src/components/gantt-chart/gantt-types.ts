@@ -128,6 +128,20 @@ export interface WarGanttTaskChangeDetail extends WarGanttDates {
 }
 
 /** Detail of `war-dependency-add` and `war-dependency-remove`. */
+export interface WarGanttChain {
+  tasks: string[];
+  links: string[];
+}
+
+export interface WarGanttViolation {
+  id: string;
+  source: string;
+  target: string;
+  type: GanttLinkType;
+  /** Working days the successor is early by. */
+  days: number;
+}
+
 export interface WarGanttDependencyDetail {
   dependency: GanttDependency;
   /** The dependencies as they will be after the change. */

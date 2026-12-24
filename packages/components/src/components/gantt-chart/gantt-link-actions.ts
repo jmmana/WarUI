@@ -15,8 +15,13 @@ import { formatHiddenNote } from './gantt-link-collapse.js';
 import { handleLinkEndsReset } from './gantt-link-keys.js';
 import { createSelectionSync } from './gantt-link-selection.js';
 import { createLinkWalk } from './gantt-link-walk.js';
+import { createHighlight } from './gantt-link-highlight.js';
 import { syncIssues } from './gantt-link-issues.js';
 import { formatNotation } from './gantt-link-notation.js';
+import {
+  formatViolationNote,
+  syncViolations,
+} from './gantt-link-violations.js';
 import { createExitSync } from './gantt-link-offscreen.js';
 import { createPredecessorText } from './gantt-link-text.js';
 import { formatLink } from './gantt-link-format.js';
@@ -123,7 +128,8 @@ export function applyStep(
   action: 'undo' | 'redo',
   { force = false }: LinkOptions = {},
 ): boolean {
-  return (force || !host.readonly) && getHistory(host).applyStep(action);
+  if (host.readonly && !force) return false;
+  return getHistory(host).applyStep(action, force);
 }
 
 /** A removal the user asked for, confirmed first when `confirmLinkDelete`. */
@@ -205,17 +211,28 @@ export function createController(host: WarGanttChart): ReactiveController {
     root.addEventListener(name, handle as EventListener);
   const syncExits = createExitSync(host);
   createPredecessorText(host);
+  const highlight = createHighlight(host);
   host.predecessorText = (id) => formatNotation(host, id);
   createLinkWalk(host, { select: setSelectedLink, remove: handleRemoval });
-  host.linkNote = (node) => formatHiddenNote(host, node);
+  host.linkNote = (node) =>
+    [formatHiddenNote(host, node), formatViolationNote(host, node)]
+      .filter(Boolean)
+      .join(', ');
   const sync = createSelectionSync(host, setSelectedLink, getLinkById);
   return {
     hostUpdate: () => {
       if (!host.linkFrom) handleLinkEndsReset(host);
       syncIssues(host);
+      syncViolations(host);
       sync();
     },
-    hostUpdated: syncExits,
-    hostDisconnected: () => closeLinkMenu(host),
+    hostUpdated: () => {
+      syncExits();
+      highlight.sync();
+    },
+    hostDisconnected: () => {
+      highlight.close();
+      closeLinkMenu(host);
+    },
   };
 }

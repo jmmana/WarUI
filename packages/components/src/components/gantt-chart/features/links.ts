@@ -32,6 +32,8 @@ export {
 } from '../gantt-link-actions.js';
 export { getLinkId };
 export { applyValidation } from '../gantt-link-issues.js';
+export { getViolations } from '../gantt-link-violations.js';
+export { getChain } from '../gantt-link-chain.js';
 export { formatNotation, parseNotation } from '../gantt-link-notation.js';
 export { applyEndpointScroll } from '../gantt-link-offscreen.js';
 export { applyBatch } from '../gantt-link-commit.js';

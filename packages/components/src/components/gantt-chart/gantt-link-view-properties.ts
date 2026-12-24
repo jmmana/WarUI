@@ -1,0 +1,43 @@
+/** The properties of what links show: violations, hover and chains. */
+import type { PropertyDeclarations } from 'lit';
+import { GanttLinkProperties } from './gantt-link-properties.js';
+import type { WarGanttLink, WarGanttViolation } from './gantt-types.js';
+
+// No defaults in the constructor: unset reads as off, and the first load stays small.
+export class GanttLinkViewProperties extends GanttLinkProperties {
+  static override properties: PropertyDeclarations = {
+    showViolations: { type: Boolean, attribute: 'show-violations' },
+    violationLinkClass: { attribute: 'violation-link-class' },
+    onViolationsChange: { attribute: false },
+    linkHoverHighlight: { type: Boolean, attribute: 'link-hover-highlight' },
+    dimUnrelatedLinks: { type: Boolean, attribute: 'dim-unrelated-links' },
+    onLinkHover: { attribute: false },
+    linkTooltip: { attribute: false },
+    highlightChain: { attribute: 'highlight-chain' },
+    chainDepth: { type: Number, attribute: 'chain-depth' },
+  };
+
+  /** Draws the links that do not hold with a warning sign that says why. */
+  declare showViolations: boolean | undefined;
+  /** One more class for the connectors that do not hold. */
+  declare violationLinkClass: string | undefined;
+  /** The links that do not hold, when the answer changes. */
+  declare onViolationsChange:
+    ((violations: WarGanttViolation[]) => void) | undefined;
+  /**
+   * The link or task under the pointer, or with the keys, stands out with
+   * what it joins.
+   */
+  declare linkHoverHighlight: boolean | undefined;
+  /** Fades what is not part of the highlight or the chain. */
+  declare dimUnrelatedLinks: boolean | undefined;
+  /** The link under the pointer, `undefined` when it leaves. */
+  declare onLinkHover: ((link: WarGanttLink | undefined) => void) | undefined;
+  /** The tooltip of a highlighted link: your own text, or `false` for none. */
+  declare linkTooltip: false | ((link: WarGanttLink) => string) | undefined;
+  /** Lights up what the selected task depends on, or what depends on it. */
+  declare highlightChain:
+    'none' | 'upstream' | 'downstream' | 'both' | undefined;
+  /** How many links away the chain goes; without it, to the end. */
+  declare chainDepth: number | undefined;
+}

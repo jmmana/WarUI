@@ -126,7 +126,10 @@ export class GanttLinkProperties extends GanttProperties {
   declare canLinkTo: ((task: WarGanttTask) => boolean) | undefined;
   declare isLinkEditable: ((link: WarGanttLink) => boolean) | undefined;
   declare isLinkDeletable: ((link: WarGanttLink) => boolean) | undefined;
-  /** No link can be added, changed or removed; `undo()` still takes one back. */
+  /**
+   * No link can be added, changed or removed. `undo()` and `redo()` leave a
+   * step that changes links in the history; steps of tasks only still work.
+   */
   declare readOnlyLinks: boolean;
   /** `false` keeps no history. */
   declare undoRedo: boolean;
