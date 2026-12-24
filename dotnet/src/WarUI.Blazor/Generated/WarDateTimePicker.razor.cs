@@ -24,6 +24,16 @@ public partial class WarDateTimePicker : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? MinRangeDays { get; set; }
+    [Parameter] public JsonElement? MaxRangeDays { get; set; }
+    [Parameter] public JsonElement? RangeInclusive { get; set; }
+    [Parameter] public string? RangeDisabledPolicy { get; set; }
+    [Parameter] public JsonElement? PeriodMultiple { get; set; }
+    [Parameter] public string? SegmentOverflow { get; set; }
+    [Parameter] public JsonElement? SegmentLargeStep { get; set; }
+    [Parameter] public string? Platform { get; set; }
+    [Parameter] public JsonElement? OnKeyCommand { get; set; }
+    [Parameter] public JsonElement? OnKeyBindingWarning { get; set; }
     [Parameter] public JsonElement? DefaultSelectedDates { get; set; }
     [Parameter] public string? SelectionOrder { get; set; }
     [Parameter] public JsonElement? MaxSelections { get; set; }
@@ -629,6 +639,9 @@ public partial class WarDateTimePicker : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["range-disabled-policy"] = RangeDisabledPolicy,
+        ["segment-overflow"] = SegmentOverflow,
+        ["platform"] = Platform,
         ["selection-order"] = SelectionOrder,
         ["max-selections-behavior"] = MaxSelectionsBehavior,
         ["modifier-platform"] = ModifierPlatform,
@@ -908,6 +921,16 @@ public partial class WarDateTimePicker : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["minRangeDays"] = MinRangeDays,
+            ["maxRangeDays"] = MaxRangeDays,
+            ["rangeInclusive"] = RangeInclusive,
+            ["rangeDisabledPolicy"] = RangeDisabledPolicy,
+            ["periodMultiple"] = PeriodMultiple,
+            ["segmentOverflow"] = SegmentOverflow,
+            ["segmentLargeStep"] = SegmentLargeStep,
+            ["platform"] = Platform,
+            ["onKeyCommand"] = OnKeyCommand,
+            ["onKeyBindingWarning"] = OnKeyBindingWarning,
             ["defaultSelectedDates"] = DefaultSelectedDates,
             ["selectionOrder"] = SelectionOrder,
             ["maxSelections"] = MaxSelections,

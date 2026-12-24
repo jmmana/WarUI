@@ -71,6 +71,16 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  minRangeDays?: number | undefined;
+  maxRangeDays?: number | undefined;
+  rangeInclusive?: boolean | undefined;
+  rangeDisabledPolicy?: 'allow' | 'block' | 'truncate' | undefined;
+  periodMultiple?: boolean | undefined;
+  segmentOverflow?: 'wrap' | 'carry' | 'clamp' | undefined;
+  segmentLargeStep?: number | Partial<Record<string, number>> | undefined;
+  platform?: 'mac' | 'windows' | 'linux' | undefined;
+  onKeyCommand?: ((event: WarKeyCommandEvent) => void) | undefined;
+  onKeyBindingWarning?: ((issue: WarKeyBindingIssue) => void) | undefined;
   defaultSelectedDates?: string[] | undefined;
   selectionOrder?: 'chronological' | 'pick-order' | undefined;
   maxSelections?: number | undefined;
@@ -778,6 +788,16 @@ type NativeElement = HTMLElement & {
 
 export interface WarDateTimePickerProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'minRangeDays'
+  | 'maxRangeDays'
+  | 'rangeInclusive'
+  | 'rangeDisabledPolicy'
+  | 'periodMultiple'
+  | 'segmentOverflow'
+  | 'segmentLargeStep'
+  | 'platform'
+  | 'onKeyCommand'
+  | 'onKeyBindingWarning'
   | 'defaultSelectedDates'
   | 'selectionOrder'
   | 'maxSelections'
@@ -1373,6 +1393,16 @@ export interface WarDateTimePickerProps extends Omit<
   | 'navigationContent'
   | 'footerContent'
 > {
+  minRangeDays?: number | undefined;
+  maxRangeDays?: number | undefined;
+  rangeInclusive?: boolean | undefined;
+  rangeDisabledPolicy?: 'allow' | 'block' | 'truncate' | undefined;
+  periodMultiple?: boolean | undefined;
+  segmentOverflow?: 'wrap' | 'carry' | 'clamp' | undefined;
+  segmentLargeStep?: number | Partial<Record<string, number>> | undefined;
+  platform?: 'mac' | 'windows' | 'linux' | undefined;
+  onKeyCommand?: ((event: WarKeyCommandEvent) => void) | undefined;
+  onKeyBindingWarning?: ((issue: WarKeyBindingIssue) => void) | undefined;
   defaultSelectedDates?: string[] | undefined;
   selectionOrder?: 'chronological' | 'pick-order' | undefined;
   maxSelections?: number | undefined;
@@ -2155,6 +2185,16 @@ export const WarDateTimePicker = forwardRef<
   WarDateTimePickerProps
 >(function WarDateTimePicker(
   {
+    minRangeDays,
+    maxRangeDays,
+    rangeInclusive,
+    rangeDisabledPolicy,
+    periodMultiple,
+    segmentOverflow,
+    segmentLargeStep,
+    platform,
+    onKeyCommand,
+    onKeyBindingWarning,
     defaultSelectedDates,
     selectionOrder,
     maxSelections,
@@ -2761,6 +2801,16 @@ export const WarDateTimePicker = forwardRef<
   useLayoutEffect(() => {
     const node = element.current;
     if (!node) return;
+    syncProp(node, 'minRangeDays', minRangeDays);
+    syncProp(node, 'maxRangeDays', maxRangeDays);
+    syncProp(node, 'rangeInclusive', rangeInclusive);
+    syncProp(node, 'rangeDisabledPolicy', rangeDisabledPolicy);
+    syncProp(node, 'periodMultiple', periodMultiple);
+    syncProp(node, 'segmentOverflow', segmentOverflow);
+    syncProp(node, 'segmentLargeStep', segmentLargeStep);
+    syncProp(node, 'platform', platform);
+    syncProp(node, 'onKeyCommand', onKeyCommand);
+    syncProp(node, 'onKeyBindingWarning', onKeyBindingWarning);
     syncProp(node, 'defaultSelectedDates', defaultSelectedDates);
     syncProp(node, 'selectionOrder', selectionOrder);
     syncProp(node, 'maxSelections', maxSelections);
