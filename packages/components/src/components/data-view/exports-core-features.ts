@@ -268,3 +268,4 @@ export type {
   WarDataViewSizedVirtualization,
 } from './virtualoffsets.js';
 export type { WarDataViewPagedSource } from './paged-source.js';
+export type { WarDataViewWarning, WarDataViewWarningCode } from './dev-warnings-types.js';

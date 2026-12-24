@@ -110,9 +110,14 @@ import type {
   WarDataViewUrlSync,
   WarDataViewVirtualization,
   WarDataViewVirtualizeOptions,
+  WarDataViewWarning,
+  WarDataViewWarningCode,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
+  devMode?: boolean | undefined;
+  onWarning?: (warning: WarDataViewWarning) => void | undefined;
+  suppressWarnings?: WarDataViewWarningCode[] | undefined;
   emptyTemplate?: (
     context: WarDataViewEmptyContext,
   ) => WarDataViewTemplateResult;
@@ -450,6 +455,10 @@ type NativeElement = HTMLElement & {
   template: ` <war-data-view #control> </war-data-view> `,
 })
 export class WarDataView {
+  readonly devMode = input<boolean | undefined>();
+  readonly onWarning =
+    input<(warning: WarDataViewWarning) => void | undefined>();
+  readonly suppressWarnings = input<WarDataViewWarningCode[] | undefined>();
   readonly emptyTemplate =
     input<(context: WarDataViewEmptyContext) => WarDataViewTemplateResult>();
   readonly anchorKey = input<WarDataViewKey | undefined>();
@@ -846,6 +855,9 @@ export class WarDataView {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      syncProp(control, 'devMode', this.devMode());
+      syncProp(control, 'onWarning', this.onWarning());
+      syncProp(control, 'suppressWarnings', this.suppressWarnings());
       syncProp(control, 'emptyTemplate', this.emptyTemplate());
       syncProp(control, 'anchorKey', this.anchorKey());
       syncProp(control, 'dataAdapter', this.dataAdapter());

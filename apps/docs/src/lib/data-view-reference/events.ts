@@ -67,8 +67,8 @@ war-history-conflict|An undo could not apply because the data changed.
 war-image-error|An image fails to load.
 war-image-load|An image loads.
 war-index-jump|The user jumps to a letter of the index bar.
-war-item-activate|An item is activated by click or keyboard.
-war-item-click|An item is activated.
+war-item-activate|An item that is not disabled is activated: by the click or double-click that selectionOptions.activationTrigger names, or by Enter when it names any.
+war-item-click|Every click on an item, disabled ones too, with or without selectionOptions; keys send none.
 war-item-create|An item was created.
 war-item-drop-inside|An item is dropped onto another item.
 war-item-hidden|The focused or targeted item is no longer shown.
