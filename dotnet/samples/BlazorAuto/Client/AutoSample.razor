@@ -1,0 +1,18 @@
+@using System.Text.Json
+@using Microsoft.AspNetCore.Components.Web
+@using WarUI.Blazor.Generated
+
+<main>
+    <h1>Interactive Auto sample</h1>
+    <p>Renderer: <output aria-label="Renderer">@RendererInfo.Name</output></p>
+    <WarEmptyState Type="@FirstUse" Title="@title" OnAction="HandleAction" />
+    <output aria-label="Blazor model">@title</output>
+</main>
+
+@code {
+    private static readonly JsonElement FirstUse = JsonSerializer.SerializeToElement("first-use");
+    private string title = "Ready to create";
+
+    private void HandleAction(JsonElement detail) =>
+        title = detail.GetProperty("action").GetString() ?? title;
+}

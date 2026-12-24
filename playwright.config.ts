@@ -31,6 +31,13 @@ export default defineConfig({
       timeout: 120_000,
     },
     {
+      command:
+        'dotnet run --project dotnet/samples/BlazorAuto --no-launch-profile --urls http://127.0.0.1:5184',
+      env: { ASPNETCORE_ENVIRONMENT: 'Development' },
+      url: 'http://127.0.0.1:5184/',
+      timeout: 120_000,
+    },
+    {
       // CI serves a production build: `next dev` watches the whole repo and runs out of file watchers.
       command: process.env.CI
         ? 'pnpm --filter warui-samples exec sh -c "next build next && next start next --hostname 127.0.0.1 --port 5183"'

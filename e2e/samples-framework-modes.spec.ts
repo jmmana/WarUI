@@ -80,3 +80,31 @@ test('Angular hydrates the server markup', async ({ page }) => {
   const own = errors.filter((text) => !/vite|WebSocket/i.test(text));
   expect(own).toEqual([]);
 });
+
+test('Blazor Interactive Auto runs on the server, then in WebAssembly', async ({
+  page,
+}) => {
+  // The first visit also downloads the WebAssembly runtime.
+  test.setTimeout(90_000);
+  const errors = collectErrors(page);
+  const renderer = page.getByLabel('Renderer');
+  const model = page.getByLabel('Blazor model');
+  const action = page.locator('war-empty-state').getByRole('button').first();
+  let downloaded = false;
+  page.on('response', (response) => {
+    if (/dotnet\.native.*\.wasm$/.test(response.url())) downloaded = true;
+  });
+
+  await page.goto('http://127.0.0.1:5184/');
+  await expect(renderer).toHaveText('Server');
+  await action.click();
+  await expect(model).not.toHaveText('Ready to create');
+
+  await expect.poll(() => downloaded, { timeout: 60_000 }).toBe(true);
+  await page.waitForLoadState('networkidle');
+  await page.reload();
+  await expect(renderer).toHaveText('WebAssembly', { timeout: 30_000 });
+  await action.click();
+  await expect(model).not.toHaveText('Ready to create');
+  expect(errors).toEqual([]);
+});
