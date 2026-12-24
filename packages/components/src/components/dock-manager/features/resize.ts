@@ -23,9 +23,19 @@ export const styles = css`
   }
 `;
 
+/** What a drag relies on: the split, its panes and its direction. */
+function getShape(host: WarDockManager, order: number): string {
+  const node = getSplit(host, order);
+  return node
+    ? `${getSplitId(node, order)} ${node.children?.length} ${String(node['orientation'])}`
+    : '';
+}
+
 /** Starts drags on splitters; `close` ends the one running. */
 function createDrags(host: WarDockManager) {
   let close: ((end: DragEnd) => void) | null = null;
+  let order = 0;
+  let shape = '';
   return {
     start(event: Event): void {
       const pointer = event as PointerEvent;
@@ -36,6 +46,8 @@ function createDrags(host: WarDockManager) {
       event.preventDefault();
       if (close || pointer.button > 0) return;
       place.sash.focus({ preventScroll: true });
+      order = place.order;
+      shape = getShape(host, order);
       close = openDrag(
         host,
         place.sash,
@@ -48,6 +60,13 @@ function createDrags(host: WarDockManager) {
     close(end: DragEnd): void {
       close?.(end);
     },
+    /**
+     * Ends a drag whose split is gone or changed. A layout that the app sends
+     * back after `war-layout-change` keeps the same split, so it goes on.
+     */
+    sync(): void {
+      if (close && getShape(host, order) !== shape) close('drop');
+    },
   };
 }
 
@@ -57,7 +76,6 @@ export function createController(host: WarDockManager): ReactiveController {
   const key = (event: Event): void => handleKey(host, event as KeyboardEvent);
   const down = (event: Event): void => drags.start(event);
   let stop: (() => void) | null = null;
-  let layout = host.layout;
   return {
     hostConnected() {
       host.renderRoot.addEventListener('keydown', key, true);
@@ -71,9 +89,7 @@ export function createController(host: WarDockManager): ReactiveController {
       host.renderRoot.removeEventListener('pointerdown', down, true);
     },
     hostUpdate() {
-      // A new layout ends the drag that was changing the old one.
-      if (host.layout !== layout) drags.close('drop');
-      layout = host.layout;
+      drags.sync();
     },
     hostUpdated() {
       syncSplitters(host);

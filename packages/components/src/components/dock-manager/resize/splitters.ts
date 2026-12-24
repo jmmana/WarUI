@@ -3,7 +3,6 @@ import {
   computeRange,
   computeSizes,
   getShares,
-  getSplitId,
   getSplitters,
   getSplits,
 } from './model.js';
@@ -67,9 +66,15 @@ export function handleKey(host: WarDockManager, event: KeyboardEvent): void {
   }
   event.preventDefault();
   event.stopPropagation();
+  const node = getSplits(getResizeHost(host).current)[place.order];
+  if (!node) return;
+  const before = getShares(node);
+  const sizes = computeSizes(before, place.index, delta);
+  // At a limit there is nothing to change or announce.
+  if (sizes.every((value, i) => value === before[i])) return;
   const resize = createResize(host, place.order, place.index, 'keyboard');
   if (!resize) return;
-  applySizes(host, resize, computeSizes(resize.before, place.index, delta));
+  applySizes(host, resize, sizes);
   emitResize(host, 'war-resize', resize);
   emitResize(host, 'war-resize-end', resize);
 }
@@ -89,7 +94,8 @@ export function syncSplitters(host: WarDockManager): void {
     const tabs = node['splitters'] as { tabIndex?: number }[] | undefined;
     const range = computeRange(getShares(node), index);
     const cell = sash.previousElementSibling as HTMLElement;
-    cell.id = `cell-${getSplitId(node, order)}-${index}`;
+    // By position: `aria-controls` is a list, and an id may hold spaces.
+    cell.id = `cell-${order}-${index}`;
     sash.setAttribute('aria-controls', cell.id);
     sash.setAttribute('aria-valuenow', String(range.now));
     sash.setAttribute('aria-valuemin', String(range.min));

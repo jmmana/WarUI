@@ -183,4 +183,88 @@ describe('war-dock-manager resize', () => {
     await expect(dock.setSizes('none', [1, 1])).rejects.toThrow(RangeError);
     await expect(dock.setSizes('root', [1])).rejects.toThrow(RangeError);
   });
+
+  it('does nothing at a limit', async () => {
+    const dock = await mount();
+    press(dock, 'Home');
+    const log = record(dock);
+    const changed: unknown[] = [];
+    dock.addEventListener('war-layout-change', (event) => changed.push(event));
+    press(dock, 'Home');
+    press(dock, 'ArrowLeft');
+    expect(log).toHaveLength(0);
+    expect(changed).toHaveLength(0);
+  });
+
+  it('controls a pane whatever the split id', async () => {
+    const value = layout();
+    value.root.id = 'main area';
+    const dock = await mount(value);
+    const controlled = sash(dock).getAttribute('aria-controls')!;
+    expect(controlled).not.toContain(' ');
+    expect(dock.shadowRoot!.querySelector(`#${controlled}`)).not.toBeNull();
+  });
+
+  it.each(['at once', 'a frame later'])(
+    'keeps dragging when the app sends the layout back %s',
+    async (when) => {
+      const dock = await mount();
+      for (const cell of dock.shadowRoot!.querySelectorAll<HTMLElement>(
+        '.cell',
+      ))
+        cell.getBoundingClientRect = () =>
+          ({ width: 50, height: 50 }) as DOMRect;
+      const frame = () =>
+        new Promise((done) => requestAnimationFrame(() => done(undefined)));
+      dock.addEventListener('war-layout-change', (event) => {
+        const next = (event as CustomEvent<{ layout: DockLayout }>).detail
+          .layout;
+        if (when === 'at once') dock.layout = next;
+        else requestAnimationFrame(() => (dock.layout = next));
+      });
+      const log = record(dock);
+      const send = (type: string, clientX: number) =>
+        sash(dock).dispatchEvent(
+          new PointerEvent(type, { clientX, pointerId: 1, bubbles: true }),
+        );
+      const drag = async () => {
+        send('pointerdown', 30);
+        for (const x of [35, 40, 45]) {
+          send('pointermove', x);
+          await frame();
+          await frame();
+          await dock.updateComplete;
+        }
+      };
+      await drag();
+      expect(sizes(dock)[0]).toBeCloseTo(0.45);
+      send('pointerup', 45);
+      await frame();
+      await frame();
+      expect(sizes(dock)[0]).toBeCloseTo(0.45);
+      expect(log.filter(([type]) => type === 'war-resize-end')).toHaveLength(1);
+      await dock.setSizes('root', [3, 7]);
+      await frame();
+      await frame();
+      await drag();
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await frame();
+      await frame();
+      await dock.updateComplete;
+      expect(sizes(dock)[0]).toBeCloseTo(0.3);
+      expect(log.at(-1)![1]).toMatchObject({ cancelled: true });
+    },
+  );
+
+  it('drops a drag when its split changes', async () => {
+    const dock = await mount();
+    const log = record(dock);
+    sash(dock).dispatchEvent(
+      new PointerEvent('pointerdown', { pointerId: 1, bubbles: true }),
+    );
+    dock.layout = layout('vertical');
+    await dock.updateComplete;
+    expect(log.at(-1)![0]).toBe('war-resize-end');
+    expect(dock.hasAttribute('data-resizing')).toBe(false);
+  });
 });
