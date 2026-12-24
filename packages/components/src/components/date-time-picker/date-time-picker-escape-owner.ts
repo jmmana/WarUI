@@ -7,17 +7,16 @@ import type { DateTimePickerHost } from './date-time-picker-host.js';
  */
 export function getEscapeTaken(host: DateTimePickerHost): boolean {
   if (host.keyboardPattern === 'apg') return true;
-  // A removed picker can still hold its listener, and has nothing focused.
-  if (!host.isConnected) return false;
-  const active = (host.renderRoot as ShadowRoot).activeElement;
-  if (active?.closest('[part=shortcuts][open]')) return true;
-  if (!active?.closest('[data-cell]')) return false;
-  if (host.typeToJump && host.jumpBuffer) return true;
   const range = host.rangeValue;
-  return (
+  const isTyping = !!(host.typeToJump && host.jumpBuffer);
+  const isHalfRange =
     host.escapeBehavior === 'layered' &&
     getSelectionMode(host) === 'range' &&
     !!range?.start &&
-    !range.end
-  );
+    !range.end;
+  // Without a layer there is no need to ask where the focus is.
+  if (!host.shortcutHelp && !isTyping && !isHalfRange) return false;
+  const active = (host.renderRoot as ShadowRoot).activeElement;
+  if (active?.closest('[part=shortcuts][open]')) return true;
+  return !!active?.closest('[data-cell]') && (isTyping || isHalfRange);
 }
