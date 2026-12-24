@@ -20,7 +20,7 @@ export function getTimeProblem(
         example: time.formatValue(time.example),
       }),
     };
-  const dayProblem = dated ? host.findDayProblem(day) : undefined;
+  const dayProblem = dated ? host['findDateProblem'](day) : undefined;
   if (dayProblem) return dayProblem;
   if (host.stepStrict === 'reject' && !isOnStep(host, seconds))
     return {

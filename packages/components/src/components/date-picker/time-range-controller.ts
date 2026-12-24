@@ -71,7 +71,7 @@ export class RangeTimeController extends TimeFieldController {
   handleEndpoint(endpoint: 'start' | 'end'): void {
     if (endpoint === this.endpoint) return;
     this.host.activeEndpoint = endpoint;
-    this.host.handleTimeEvent('endpoint-change', { endpoint });
+    this.host['emit']('endpoint-change', { endpoint });
     this.host.requestUpdate();
   }
 
@@ -165,10 +165,10 @@ export class RangeTimeController extends TimeFieldController {
         ? host.text('TimeChosen', { value: this.formatValue(host.value) })
         : '';
     this.isCleared = false;
-    if (this.adjusted) host.handleTimeEvent('time-adjusted', this.adjusted);
+    if (this.adjusted) host['emit']('time-adjusted', this.adjusted);
     this.adjusted = undefined;
     const duration = end ? getDuration(host, start, end) : undefined;
-    host.handleTimeEvent('range-change', { start, end, duration });
+    host['emit']('range-change', { start, end, duration });
   }
 
   override renderPanel(): TemplateResult {

@@ -56,9 +56,9 @@ function formatLatinClock(host: WarDatePicker, seconds: number): string {
 export function formatShownValue(host: WarDatePicker, value: string): string {
   const seconds = getValueSeconds(value);
   const day = host.mode === 'datetime' ? getValueDay(value) : '';
-  if (seconds === undefined) return day ? host.formatDay(day) : value;
+  if (seconds === undefined) return day ? host['formatDate'](day) : value;
   const clock = formatClock(host, seconds);
-  return day ? `${host.formatDay(day)} ${clock}` : clock;
+  return day ? `${host['formatDate'](day)} ${clock}` : clock;
 }
 
 /** The day period a text names: custom labels, then `a` or `p`. */
@@ -114,7 +114,7 @@ export function parseTypedValue(
   const datetime = host.mode === 'datetime';
   const dayText = iso?.[1] ?? (datetime ? split?.[1] : '');
   const clockText = iso?.[2] ?? (datetime ? split?.[2] : text.trim());
-  const day = datetime ? host.parseDay(dayText ?? '') : '';
+  const day = datetime ? host['parseDate'](dayText ?? '') : '';
   const seconds = parseClock(host, clockText ?? '');
   if (seconds === undefined || (datetime && !day)) return undefined;
   return formatJoinedValue(day, seconds, getPrecision(host));

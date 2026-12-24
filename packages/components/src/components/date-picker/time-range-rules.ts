@@ -49,7 +49,7 @@ function hasDisabledBetween(
   const from = getValueSeconds(start)!;
   const length = getDuration(host, start, end)! * 60;
   for (let day = first; day && day < last; day = getShiftedDay(day, 1))
-    if (host.findDayProblem(getShiftedDay(day, 1))) return true;
+    if (host['findDateProblem'](getShiftedDay(day, 1))) return true;
   // Each step of a quarter of an hour is enough to meet a disabled range.
   for (let at = 900; at < length; at += 900) {
     const moment = from + at;

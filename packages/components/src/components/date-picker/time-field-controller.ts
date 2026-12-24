@@ -71,7 +71,7 @@ export class TimeFieldController implements ReactiveController {
   handleOverlap(side: 'earlier' | 'later'): void {
     const value = this.current;
     this.overlap = { value, side };
-    this.host.handleTimeEvent('time-change', this.getTimeDetail(value));
+    this.host['emit']('time-change', this.getTimeDetail(value));
     this.host.requestUpdate();
   }
 
@@ -216,7 +216,7 @@ export class TimeFieldController implements ReactiveController {
   }
 
   handleRefusal(reason: string): void {
-    this.host.handleTimeEvent('invalid', { reason });
+    this.host['emit']('invalid', { reason });
   }
 
   /** Says what changed: a move or a refusal first, then the date and the time. */
@@ -229,16 +229,16 @@ export class TimeFieldController implements ReactiveController {
       this.notice = value
         ? host.text('TimeChosen', { value: this.formatValue(value) })
         : '';
-    if (this.adjusted) host.handleTimeEvent('time-adjusted', this.adjusted);
+    if (this.adjusted) host['emit']('time-adjusted', this.adjusted);
     this.adjusted = undefined;
     this.handleRefused(value, seconds);
     if (
       host.mode === 'datetime' &&
       getValueDay(value) !== getValueDay(previous)
     )
-      host.handleTimeEvent('date-change', { value: getValueDay(value) });
+      host['emit']('date-change', { value: getValueDay(value) });
     if (seconds !== getValueSeconds(previous))
-      host.handleTimeEvent('time-change', this.getTimeDetail(value));
+      host['emit']('time-change', this.getTimeDetail(value));
   }
 
   private handleRefused(value: string, seconds: number | undefined): void {

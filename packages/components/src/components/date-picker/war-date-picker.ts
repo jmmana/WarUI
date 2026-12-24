@@ -81,15 +81,10 @@ export class WarDatePicker extends WarTimeModeField {
       this.value,
     );
     if (!found) return null;
-    const [hours, minutes, seconds, milliseconds] = found
-      .slice(1)
-      .map((n) => Number(n ?? 0));
-    return {
-      hours: hours!,
-      minutes: minutes!,
-      seconds: seconds!,
-      milliseconds: milliseconds!,
-    };
+    const [, hours, minutes, seconds, milliseconds] = Array.from(found, (n) =>
+      Number(n ?? 0),
+    ) as [number, number, number, number, number];
+    return { hours, minutes, seconds, milliseconds };
   }
 
   /** Focuses a column of the open popup. */
@@ -176,35 +171,6 @@ export class WarDatePicker extends WarTimeModeField {
     return this.text('BadTime', {
       example: this.time.formatValue(this.time.example),
     });
-  }
-
-  /** @internal Whether the time code could not be loaded. */
-  get hasTimeFailed(): boolean {
-    return this.mode !== 'date' && !this.time && this.hasLoadFailed;
-  }
-
-  /** @internal Loads the popup again after a failure. */
-  handleRetry(): void {
-    void this.handlePopupLoad();
-  }
-
-  /** @internal Sends one of the time events, for the time code. */
-  handleTimeEvent(name: string, detail?: unknown): void {
-    this.emit(name, detail);
-  }
-
-  /** @internal A date of the calendar, for the time code. */
-  findDayProblem(date: string): DateFieldProblem | undefined {
-    return this.findDateProblem(date);
-  }
-
-  /** @internal A day as the input shows it, and typed text read as a day, for the time code. */
-  formatDay(date: string): string {
-    return this.formatDate(date);
-  }
-
-  parseDay(text: string): string {
-    return this.parseDate(text);
   }
 }
 

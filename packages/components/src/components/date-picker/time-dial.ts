@@ -49,7 +49,7 @@ function handleEmit(
 ): void {
   if (name !== 'clock-view-change') return;
   const { view } = detail as { view: ClockUnit };
-  time.host.handleTimeEvent('view-change', { view: `${view}s` });
+  time.host['emit']('view-change', { view: `${view}s` });
 }
 
 function getParts(time: TimeFieldController) {

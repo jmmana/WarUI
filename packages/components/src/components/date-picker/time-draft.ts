@@ -33,14 +33,14 @@ export class TimeDraft {
     const value = this.value!;
     const { host } = this.time;
     this.value = undefined;
-    host.handleTimeEvent('apply', { value });
+    host['emit']('apply', { value });
     host.commit(value);
     host.setUserOpen(false);
   }
 
   handleCancel(): void {
     this.value = undefined;
-    this.time.host.handleTimeEvent('cancel');
+    this.time.host['emit']('cancel', undefined);
     this.time.host.setUserOpen(false);
   }
 

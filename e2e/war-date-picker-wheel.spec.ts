@@ -88,16 +88,17 @@ test('one notch of the mouse wheel is one entry, and disabled hours are never re
 test('a scroll that ends on a disabled hour goes back to an allowed one', async ({
   page,
 }) => {
-  await open(page, 'value="07:00" max-time="09:00"');
-  await expect.poll(async () => (await centred(page)).text).toBe('07');
+  await open(page, 'value="09:00" min-time="07:00"');
+  await expect.poll(async () => (await centred(page)).text).toBe('09');
   const box = (await hours(page).boundingBox())!;
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  // Downwards, so that the pointer stays inside the page.
   await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(x, y - 300, { steps: 6 });
+  await page.mouse.move(x, y + 300, { steps: 6 });
   await page.waitForTimeout(150);
   await page.mouse.up();
-  await expect.poll(() => value(page)).toBe('09:00');
+  await expect.poll(() => value(page)).toBe('07:00');
   await expect.poll(async () => (await centred(page)).off).toBeLessThan(2);
 });
 

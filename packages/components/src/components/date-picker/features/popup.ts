@@ -28,14 +28,19 @@ export const styles = css`
 function renderTimeSlot(host: WarDatePicker): TemplateResult | typeof nothing {
   if (host.mode === 'date') return nothing;
   const time = host.time;
-  const waiting = host.hasTimeFailed
-    ? html`<p role="alert">
-        ${host.text('LoadError')}
-        <button type="button" part="retry" @click=${() => host.handleRetry()}>
-          ${host.text('Retry')}
-        </button>
-      </p>`
-    : html`<span role="status">${host.text('Loading')}</span>`;
+  const waiting =
+    !host.time && host['hasLoadFailed']
+      ? html`<p role="alert">
+          ${host.text('LoadError')}
+          <button
+            type="button"
+            part="retry"
+            @click=${() => void host['handlePopupLoad']()}
+          >
+            ${host.text('Retry')}
+          </button>
+        </p>`
+      : html`<span role="status">${host.text('Loading')}</span>`;
   return html`<div class="time-slot" data-position=${host.timePanelPosition}>
     ${time ? time.renderPanel() : waiting}
   </div>`;
