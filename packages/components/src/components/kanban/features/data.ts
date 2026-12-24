@@ -36,7 +36,7 @@ function handleSwap(host: KanbanHost, isFirst: boolean): void {
   if (!host.dataAdapter) return;
   if (isFirst) handleAppCards(host);
   if (host.adapterMode !== 'hybrid') {
-    host.cards = setOwned([]);
+    if (host.dataAdapter.loadItems) host.cards = setOwned([]);
     if (host.dataAdapter.loadColumns) host.columns = setOwned([]);
   }
   void loadBoard(host);

@@ -2,6 +2,7 @@ import { getLeafColumns } from './board-groups.js';
 import { getBoardUi } from './board-state.js';
 import { setOwned } from './data-access.js';
 import { getSignal, handleAbort, handleAdapterCall } from './data-save.js';
+import { getBoardText } from './kanban-text.js';
 import type { KanbanItemsQuery } from './data-types.js';
 import type { KanbanHost } from './kanban-host.js';
 import type { KanbanCard, KanbanColumn } from './kanban-types.js';
@@ -73,7 +74,7 @@ async function loadColumnList(
     if (signal.aborted) return false;
     const { message, status } = parseError(error);
     host.loading = false;
-    host.errorText = message || 'Error';
+    host.errorText = message || getBoardText(host)('kanbanBoardError');
     host.emit('error', {
       phase: 'load',
       status,

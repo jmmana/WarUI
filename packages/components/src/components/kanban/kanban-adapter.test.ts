@@ -254,3 +254,26 @@ it('stores an undo, and refuses one the adapter cannot store', async () => {
   await settle(board);
   expect(createItem).toHaveBeenCalledTimes(1);
 });
+
+it('shows a board error without a message, and Retry loads again', async () => {
+  let fails = true;
+  const adapter = createAdapter({
+    loadColumns: vi.fn(() =>
+      // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
+      fails ? Promise.reject({ status: 500 }) : Promise.resolve(columns),
+    ),
+  });
+  const board = await mount(adapter);
+  expect(findAll(board, '[role="alert"]')[0]?.textContent).toContain(
+    'The board could not be loaded.',
+  );
+  fails = false;
+  findAll(board, '[data-action="retry"]')[0]!.click();
+  await settle(board);
+  expect(readColumn(board, 'todo')).toEqual(['a']);
+});
+
+it('keeps the app cards when the adapter only saves', async () => {
+  const board = await mount({ updateItem: vi.fn() }, { columns, cards: rows });
+  expect(readColumn(board, 'todo')).toEqual(['a']);
+});
