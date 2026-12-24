@@ -3,6 +3,7 @@ import type { Example } from './examples.js';
 import testIds from '../examples/data-view/DATA-A14-F08.js';
 import testMode from '../examples/data-view/DATA-A14-F11.js';
 import harness from '../examples/data-view/DATA-A14-F12.js';
+import pageObject from '../examples/data-view/DATA-A14-F13.js';
 
 async function make(
   example: Example,
@@ -82,4 +83,18 @@ describe('data-view developer experience examples', () => {
       }
     },
   );
+
+  it('F13 replays the steps and shows a locator', async () => {
+    const target = await make(pageObject);
+    await vi.waitFor(() =>
+      expect(find(target, '[data-testid="wdv-row-3"]')).not.toBeNull(),
+    );
+    const next = target.querySelector('button')!;
+    next.click();
+    next.click();
+    const element = target.querySelector('war-data-view')!;
+    await vi.waitFor(() => expect(element.selectedKeys).toEqual([2, 3]));
+    find(target, '[data-testid="wdv-row-1"]')!.click();
+    expect(target.querySelector('output')!.textContent).toBe('grid.row(1)');
+  });
 });
