@@ -48,7 +48,7 @@ export class DateTimePickerValidationFormBase extends DateTimePickerStatePresets
   protected jumpBuffer = '';
 
   /** Why the next `open-change` happens, when a key caused it. */
-  protected openCause: 'keyboard' | undefined;
+  protected openCause: 'keyboard' | 'escape' | undefined;
 
   protected jumpTimer: ReturnType<typeof setTimeout> | undefined;
 

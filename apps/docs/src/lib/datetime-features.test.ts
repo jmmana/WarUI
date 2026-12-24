@@ -465,6 +465,14 @@ const checks: Record<string, (c: Ctx) => Promise<void> | void> = {
       c.focused(),
     );
   },
+  'DATE-A15-F04': async (c) => {
+    c.el.show();
+    await c.settle();
+    await c.key('Escape');
+    expect(c.el.open).toBe(false);
+    expect(c.log()).toContain('reason: escape');
+    expect(c.log()).not.toContain('the page got Escape');
+  },
   'DATE-A15-F05': async (c) => {
     c.$('input').dispatchEvent(
       new KeyboardEvent('keydown', {
@@ -562,7 +570,8 @@ const checks: Record<string, (c: Ctx) => Promise<void> | void> = {
   },
   'DATE-A15-F18': async (c) => {
     await c.key('t');
-    expect(c.el.getValue()).toBe('2024-03-21');
+    expect(c.focused()).toBe('2024-03-21');
+    expect(c.el.getValue()).toBe('2024-03-15');
     await c.key('Delete');
     expect(c.el.getValue()).toBeNull();
   },
@@ -589,7 +598,9 @@ const checks: Record<string, (c: Ctx) => Promise<void> | void> = {
   },
   'DATE-A15-F23': async (c) => {
     await c.key('ArrowRight');
-    expect(c.$('[part=live]').textContent).toContain('March 16, 2024');
+    expect(c.$('[part=live]').textContent.trim()).toBe('');
+    await c.key('PageDown');
+    expect(c.$('[part=live]').textContent).toContain('April 2024');
   },
   'DATE-A15-F24': async (c) => {
     await c.key('PageDown');

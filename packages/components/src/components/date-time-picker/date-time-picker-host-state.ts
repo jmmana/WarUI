@@ -92,7 +92,7 @@ export interface DateTimePickerHostState {
   hoverWall: number | undefined;
   validationKey: string;
   jumpBuffer: string;
-  openCause: 'keyboard' | undefined;
+  openCause: 'keyboard' | 'escape' | undefined;
   jumpTimer: number | undefined;
   submitted: boolean;
   isTouched: boolean;

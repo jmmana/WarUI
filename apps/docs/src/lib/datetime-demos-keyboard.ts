@@ -14,6 +14,21 @@ export const keyboardDemos: Record<string, Feature> = {
     },
     script: 'picker.focus();',
   },
+  'DATE-A15-F04': {
+    title: 'Escape closes and restores focus',
+    behaviour:
+      'Open the calendar and press Escape: it closes, war-open-change says reason "escape" and the focus returns. With keyboardPattern="apg", set here, the page around does not receive that Escape; a second one does.',
+    props: { display: 'popup', keyboardPattern: 'apg' },
+    setup: (h) => {
+      h.el.addEventListener('war-open-change', (event) => {
+        const { open, reason } = (event as CustomEvent).detail;
+        h.log(`open: ${open}, reason: ${reason ?? 'none'}`);
+      });
+      h.el.parentElement?.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') h.log('the page got Escape');
+      });
+    },
+  },
   'DATE-A15-F05': {
     title: 'Opening from the keyboard with initial focus',
     behaviour:
@@ -45,8 +60,10 @@ export const keyboardDemos: Record<string, Feature> = {
   },
   'DATE-A15-F10': {
     title: 'Navigation around disabled dates and bounds',
-    behaviour: `${grid}Focus stops at the minimum and maximum, and can rest on blocked days.`,
+    behaviour: `${grid}Focus stops at the minimum and maximum. With disabledFocusPolicy="skip", set here, the keys pass over blocked days; with "focusable" they rest on them and announce "Unavailable".`,
     props: {
+      disabledFocusPolicy: 'skip',
+      announce: true,
       min: '2024-03-10',
       max: '2024-03-20',
       disabledDates: ['2024-03-16'],
@@ -102,8 +119,8 @@ export const keyboardDemos: Record<string, Feature> = {
   },
   'DATE-A15-F16': {
     title: 'Month view keyboard grid',
-    behaviour: `${grid}Arrows move by month, Enter drills into the days.`,
-    props: { startView: 'month' },
+    behaviour: `${grid}Arrows move by month, Enter drills into the days. With keyboardPattern="apg", set here, Ctrl+ArrowUp steps up a view and Escape steps back down.`,
+    props: { startView: 'month', keyboardPattern: 'apg' },
   },
   'DATE-A15-F17': {
     title: 'Type to jump to a month or year',
@@ -112,8 +129,8 @@ export const keyboardDemos: Record<string, Feature> = {
   },
   'DATE-A15-F18': {
     title: 'Today and Clear shortcuts',
-    behaviour: `${grid}Press T to choose today and Delete to clear.`,
-    props: { now: () => Date.UTC(2024, 2, 21, 12) },
+    behaviour: `${grid}Press T to move to today and Delete to clear. keyboardPattern="apg", set here, makes T move the focus only; without it T selects today.`,
+    props: { keyboardPattern: 'apg', now: () => Date.UTC(2024, 2, 21, 12) },
   },
   'DATE-A15-F19': {
     title: 'Configurable keymap',
@@ -162,8 +179,8 @@ export const keyboardDemos: Record<string, Feature> = {
   },
   'DATE-A15-F23': {
     title: 'Announcements while navigating',
-    behaviour: `${grid}Each move writes the full date to a polite live region.`,
-    props: { announce: true },
+    behaviour: `${grid}With keyboardPattern="apg", set here, a polite live region says the new month after a move that changes it, not every day. Without it each move writes the full date.`,
+    props: { announce: true, keyboardPattern: 'apg' },
   },
   'DATE-A15-F24': {
     title: 'Cancelable keyboard command events',

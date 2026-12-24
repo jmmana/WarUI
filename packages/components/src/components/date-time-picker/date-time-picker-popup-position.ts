@@ -47,7 +47,9 @@ export function syncPopupOptions(host: DateTimePickerHost): void {
       !host.keepOnOutside &&
       !host.modalPopup &&
       !(host.backdrop && host.closeOnBackdropClick === false),
-    dismissEscape: !host.keepOnEscape,
+    // With `keyboardPattern="apg"` the picker takes Escape itself, after its
+    // own layers, so that it can keep the key from the page.
+    dismissEscape: !host.keepOnEscape && host.keyboardPattern !== 'apg',
     dismissFocus: !!host.closeOnTabOut,
     ignore: host.outsideIgnore,
   });

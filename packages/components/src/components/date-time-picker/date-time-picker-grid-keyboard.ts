@@ -1,5 +1,5 @@
+import { handleMoveSpeech, handlePatternToday, handlePatternView } from './date-time-picker-keyboard-pattern.js';
 import { getSelectionMode } from './date-time-picker-multi-select.js';
-import { formatTokens } from '@warlockcode/warui-core/datetime/format';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { dayWall, isoDay } from './day-rules.js';
 import { getCommandFor } from './keymap-chords.js';
@@ -20,7 +20,6 @@ import { handleChooseToday } from './date-time-picker-month-navigation.js';
 import { handleHelpKey } from './date-time-picker-shortcut-help.js';
 import { handleJumpEscape, handleJumpTo } from './date-time-picker-month-jumps.js';
 import { handleClearFromPanel } from './date-time-picker-range-values.js';
-import { getFormatOptions } from './date-time-picker-formatting.js';
 
 type GridCommand = NonNullable<ReturnType<typeof getCommandFor>>;
 
@@ -28,7 +27,7 @@ type GridCommand = NonNullable<ReturnType<typeof getCommandFor>>;
 function handleLayeredEscape(host: DateTimePickerHost, event: KeyboardEvent): boolean {
   if (
     event.key !== 'Escape' ||
-    host.escapeBehavior !== 'layered' ||
+    (host.escapeBehavior !== 'layered' && host.keyboardPattern !== 'apg') ||
     getSelectionMode(host) !== 'range' ||
     !host.rangeValue?.start ||
     host.rangeValue.end
@@ -56,8 +55,12 @@ function handleJumpArrow(host: DateTimePickerHost, event: KeyboardEvent): boolea
   const wall = getPeriodArrowTarget(host, event) ?? getSkipTarget(host, event);
   if (wall === undefined) return false;
   event.preventDefault();
+  const before = host.cursor;
   host.cursor = wall;
   host.pendingFocus = true;
+  // These arrows never announced; the new options do.
+  if (host.disabledFocusPolicy || host.keyboardPattern === 'apg')
+    handleMoveSpeech(host, host.view, before);
   return true;
 }
 
@@ -155,7 +158,7 @@ function handleGridCommand(host: DateTimePickerHost, event: KeyboardEvent, comma
       return handleSelectCommand(event);
     case 'today':
       event.preventDefault();
-      handleChooseToday(host);
+      if (!handlePatternToday(host)) handleChooseToday(host);
       host.pendingFocus = true;
       return true;
     case 'clear':
@@ -169,7 +172,7 @@ function handleGridCommand(host: DateTimePickerHost, event: KeyboardEvent, comma
 /** Handles onGridKey callback for WarDateTimePicker. */
 export function handleGridKey(host: DateTimePickerHost, event: KeyboardEvent): void {
   if (handleJumpEscape(host, event) || handleLayeredEscape(host, event)) return;
-  if (handleHelpKey(host, event)) return;
+  if (handleHelpKey(host, event) || handlePatternView(host, event)) return;
   const command = getCommandFor(event, host.keyBindings, host.platform);
   if (command && handleKeyCommand(host, event, command)) return;
   if (handleJumpArrow(host, event)) return;
@@ -177,10 +180,7 @@ export function handleGridKey(host: DateTimePickerHost, event: KeyboardEvent): v
   if (handleModifierKey(host, command, event)) return;
   if (!command) return handleTypeToJump(host, event);
   const view = host.view;
-  if (handleGridCommand(host, event, command) && host.announce)
-    host.live = formatTokens(
-      host.cursor,
-      view === 'day' ? 'EEEE, MMMM d, yyyy' : 'MMMM yyyy',
-      getFormatOptions(host),
-    );
+  const before = host.cursor;
+  if (handleGridCommand(host, event, command))
+    handleMoveSpeech(host, view, before);
 }

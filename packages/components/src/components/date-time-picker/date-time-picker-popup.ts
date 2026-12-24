@@ -35,6 +35,7 @@ export function handleOverlayClose(host: DateTimePickerHost, event: Event): void
       host.requestUpdate();
       return;
     }
+    if (reason === 'escape') host.openCause = 'escape';
     if (reason === 'escape' && !host.noReturnFocus) focusTrigger(host);
     host.open = false;
     host.draft = undefined;

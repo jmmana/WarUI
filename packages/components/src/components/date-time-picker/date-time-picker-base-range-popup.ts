@@ -1,3 +1,4 @@
+import { handlePatternClose } from './date-time-picker-keyboard-pattern.js';
 import { handleClearRanges } from './date-time-picker-multi-range.js';
 import { getDateTimePickerHost } from './date-time-picker-host.js';
 import { getComparisonSummary, getComparisonRangeValue } from './date-time-picker-comparison.js';
@@ -93,6 +94,11 @@ export class DateTimePickerRangePopupBase extends DateTimePickerValidationFormBa
 
   protected readonly discardCancel = (): void => handleDiscardCancel(getDateTimePickerHost(this));
 
+  /** `keyboardPattern="apg"`: Escape from anywhere in the picker closes it. */
+  private readonly handleEscapeKey = (event: KeyboardEvent): void => {
+    handlePatternClose(getDateTimePickerHost(this), event);
+  };
+
   override connectedCallback(): void {
     super.connectedCallback();
     syncPanelPreload(getDateTimePickerHost(this));
@@ -102,6 +108,7 @@ export class DateTimePickerRangePopupBase extends DateTimePickerValidationFormBa
     globalThis.addEventListener?.('war-range-shared', getDateTimePickerHost(this).handleShared);
     this.addEventListener('focusout', getDateTimePickerHost(this).handleFocusOut);
     this.addEventListener('focusin', getDateTimePickerHost(this).handleFocusIn);
+    this.addEventListener('keydown', this.handleEscapeKey);
     this.addEventListener('invalid', getDateTimePickerHost(this).handleHostInvalid);
     syncMedia(getDateTimePickerHost(this));
     getDateTimePickerHost(this).coarse = window.matchMedia?.('(pointer: coarse)').matches === true;

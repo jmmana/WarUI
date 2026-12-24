@@ -39,6 +39,23 @@ function handleKeyClamp(host: DateTimePickerHost, wall: number): number {
   return handleClampWall(host, Math.min(Math.max(wall, start - reach), start + reach));
 }
 
+/**
+ * With `disabledFocusPolicy="skip"`: a disabled day sends the move on in its
+ * direction, or back toward where it started for Home and End. With no enabled
+ * day there, the focus stays.
+ */
+function getPolicyTarget(host: DateTimePickerHost, wall: number, step?: number): number {
+  if (host.disabledFocusPolicy !== 'skip' || host.view !== 'day') return wall;
+  const direction = step ?? (wall < host.cursor ? -1 : 1);
+  let at = wall;
+  for (let i = 0; i < 366 && dayProblem(at, handleRules(host)); i++) {
+    const next = handleKeyClamp(host, addUnits(at, direction, 'day'));
+    if (next === at) break;
+    at = next;
+  }
+  return dayProblem(at, handleRules(host)) ? host.cursor : at;
+}
+
 /** A horizontal arrow across whole periods in range mode. */
 export function getPeriodArrowTarget(host: DateTimePickerHost, event: KeyboardEvent): number | undefined {
   if (
@@ -60,8 +77,11 @@ export function getPeriodArrowTarget(host: DateTimePickerHost, event: KeyboardEv
 
 /** A horizontal arrow that goes past the disabled days. */
 export function getSkipTarget(host: DateTimePickerHost, event: KeyboardEvent): number | undefined {
+  const skips = host.disabledFocusPolicy
+    ? host.disabledFocusPolicy === 'skip'
+    : host.skipDisabledOnArrow;
   if (
-    !host.skipDisabledOnArrow ||
+    !skips ||
     host.view !== 'day' ||
     event.shiftKey ||
     (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')
@@ -71,7 +91,9 @@ export function getSkipTarget(host: DateTimePickerHost, event: KeyboardEvent): n
   let wall = host.cursor;
   for (let i = 0; i < 366; i++) {
     wall = addUnits(wall, dir, 'day');
-    if (!dayProblem(wall, handleRules(host))) return handleKeyClamp(host, wall);
+    if (!dayProblem(wall, handleRules(host)))
+      // `min` and `max` can clamp back onto a disabled day.
+      return getPolicyTarget(host, handleKeyClamp(host, wall), dir);
   }
   return undefined;
 }
@@ -104,7 +126,7 @@ export function getMoveTarget(host: DateTimePickerHost, command: WarDateTimePick
     nextYear: [view === 'day' ? 1 : page, view === 'day' ? 'year' : pu],
   };
   const found = moves[command];
-  return found && handleKeyClamp(host, addUnits(host.cursor, ...found));
+  return found && getPolicyTarget(host, handleKeyClamp(host, addUnits(host.cursor, ...found)));
 }
 
 /** The start or end of the week or month of the focused day. */
@@ -115,11 +137,10 @@ export function getBoundaryTarget(host: DateTimePickerHost, command: WarDateTime
     host.cursor,
     getPeriodOptions(host),
   );
-  if (command.endsWith('Start')) return handleKeyClamp(host, bounds.start);
-  return handleKeyClamp(
-    host,
-    command === 'weekEnd' ? bounds.start + 6 * DAY_MS : startOfDay(bounds.end),
-  );
+  const isStart = command.endsWith('Start');
+  const edge = command === 'weekEnd' ? bounds.start + 6 * DAY_MS : startOfDay(bounds.end);
+  const wall = handleKeyClamp(host, isStart ? bounds.start : edge);
+  return getPolicyTarget(host, wall, isStart ? 1 : -1);
 }
 
 /** Enter or Space clicks the focused cell, which focuses the first day it stands for. */
