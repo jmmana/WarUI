@@ -1,3 +1,5 @@
+'use client';
+
 import { useCallback, useRef, useState, type RefObject } from 'react';
 
 /** The streaming surface of `<war-chat>` that the hook needs. */

@@ -1,3 +1,5 @@
+'use client';
+
 import { useCallback, useRef, useSyncExternalStore } from 'react';
 import type { WarFormArray, WarFormArrayItem } from '@warlockcode/warui';
 import type { WarFormRef } from './use-form-selector.js';

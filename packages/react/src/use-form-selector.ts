@@ -1,3 +1,5 @@
+'use client';
+
 import { useCallback, useRef, useSyncExternalStore } from 'react';
 import type { RefObject } from 'react';
 import type { WarForm, WarFormModelState } from '@warlockcode/warui';

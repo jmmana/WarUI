@@ -1,3 +1,5 @@
+'use client';
+
 import { useCallback, useSyncExternalStore, type RefObject } from 'react';
 import type { WarAppBar, WarAppBarState } from '@warlockcode/warui';
 
