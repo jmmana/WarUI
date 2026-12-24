@@ -156,7 +156,7 @@ export class TooltipContentPropertiesBase extends TooltipBehaviorPropertiesBase 
   declare stacking: 'allow' | 'avoid' | 'close-oldest';
 
   /** Optional entrance and exit motion. */
-  declare animation: 'none' | 'fade' | 'scale';
+  declare animation: 'none' | 'fade' | 'scale' | 'slide';
 
   /** Animation time in milliseconds. */
   declare duration: number;

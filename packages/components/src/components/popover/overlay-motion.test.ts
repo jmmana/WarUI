@@ -1,0 +1,83 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import './war-popover.js';
+import '../tooltip/war-tooltip.js';
+import { modalCoreStyles } from '../modal/modal-core-styles.js';
+import { drawerCoreStyles } from '../drawer/drawer-core-styles.js';
+import { popoverPanelStyles } from './popover-panel-styles.js';
+import { readMotionDuration } from '../../controllers/overlay/motion-token.js';
+
+const text = (styles: unknown) => String(styles).replace(/\s+/g, ' ');
+
+afterEach(() => {
+  document.body.replaceChildren();
+  document.documentElement.removeAttribute('style');
+  vi.restoreAllMocks();
+});
+
+describe('overlay motion', () => {
+  it('reads the shared duration token and keeps the default without it', () => {
+    expect(readMotionDuration(document.body, 150)).toBe(150);
+    document.body.style.setProperty('--war-duration-normal', '0.4s');
+    expect(readMotionDuration(document.body, 150)).toBe(400);
+    document.body.style.removeProperty('--war-duration-normal');
+  });
+
+  it('modal and drawer keep their own duration as the fallback of the token', () => {
+    expect(text(modalCoreStyles)).toContain('var(--war-duration-normal, 160ms)');
+    expect(text(drawerCoreStyles)).toContain('var(--war-duration-normal, 220ms)');
+    expect(text(modalCoreStyles)).toContain('scale(0.95)');
+    expect(text(drawerCoreStyles)).toContain('scale(0.95)');
+    expect(text(popoverPanelStyles)).toContain('scale(0.95)');
+  });
+
+  it('modal turns all motion off under reduced motion', () => {
+    expect(text(modalCoreStyles)).toMatch(
+      /prefers-reduced-motion: reduce\) \{ dialog:not\(\[data-motion='full'\]\).{0,120}transition: none !important/,
+    );
+  });
+
+  it('drawer turns all motion off under reduced motion', () => {
+    expect(text(drawerCoreStyles)).toMatch(
+      /prefers-reduced-motion: reduce\) \{ \.panel, \.scrim \{ transition: none/,
+    );
+  });
+
+  it('popover uses no duration under reduced motion', async () => {
+    const view = window as Window;
+    vi.spyOn(view, 'matchMedia').mockImplementation(
+      (query) => ({ matches: query.includes('reduce') }) as MediaQueryList,
+    );
+    const popover = document.createElement('war-popover');
+    document.body.append(popover);
+    await popover.updateComplete;
+    expect((popover as unknown as { effectiveDuration(): number }).effectiveDuration()).toBe(0);
+  });
+
+  it('popover takes the token only while its duration is the default', async () => {
+    const popover = document.createElement('war-popover');
+    popover.style.setProperty('--war-duration-normal', '300ms');
+    document.body.append(popover);
+    await popover.updateComplete;
+    const host = popover as unknown as { effectiveDuration(): number };
+    expect(host.effectiveDuration()).toBe(300);
+    popover.duration = 90;
+    expect(host.effectiveDuration()).toBe(90);
+  });
+
+  it('tooltip stays without animation by default and animates none under reduced motion', async () => {
+    const animate = vi.fn();
+    HTMLElement.prototype.animate = animate;
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query) => ({ matches: query.includes('reduce') }) as MediaQueryList,
+    );
+    const tooltip = document.createElement('war-tooltip');
+    tooltip.content = 'Help';
+    tooltip.append(document.createElement('button'));
+    document.body.append(tooltip);
+    expect(tooltip.animation).toBe('none');
+    tooltip.animation = 'slide';
+    await tooltip.show();
+    expect(animate).not.toHaveBeenCalled();
+    delete (HTMLElement.prototype as { animate?: unknown }).animate;
+  });
+});

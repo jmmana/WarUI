@@ -47,7 +47,8 @@ export const drawerCoreStyles = css`
     );
     opacity: 0;
     backdrop-filter: blur(var(--war-drawer-backdrop-blur, 0));
-    transition: opacity var(--war-drawer-duration, 220ms) ease;
+    transition: opacity
+      var(--war-drawer-duration, var(--war-duration-normal, 220ms)) ease;
   }
   .scrim.transparent {
     background: transparent;
@@ -68,8 +69,11 @@ export const drawerCoreStyles = css`
     contain: layout style;
     transform-origin: var(--war-drawer-origin, center);
     transition-property: transform, opacity, translate;
-    transition-duration: var(--war-drawer-duration, 220ms);
-    transition-timing-function: var(--war-drawer-easing, ease);
+    transition-duration: var(--war-drawer-duration, var(--war-duration-normal, 220ms));
+    transition-timing-function: var(
+      --war-drawer-easing,
+      var(--war-easing-enter, ease)
+    );
   }
   .panel.left,
   .panel.right {
@@ -137,11 +141,11 @@ export const drawerCoreStyles = css`
     box-shadow: none;
     transition-duration: var(
       --war-drawer-exit-duration,
-      var(--war-drawer-duration, 220ms)
+      var(--war-drawer-duration, var(--war-duration-normal, 220ms))
     );
     transition-timing-function: var(
       --war-drawer-exit-easing,
-      var(--war-drawer-easing, ease)
+      var(--war-drawer-easing, var(--war-easing-exit, ease))
     );
   }
   :host([animation='fade']) .root:not([data-visible]) .panel {
@@ -149,7 +153,7 @@ export const drawerCoreStyles = css`
     opacity: 0;
   }
   :host([animation='scale']) .root:not([data-visible]) .panel {
-    transform: scale(0.9);
+    transform: scale(0.95);
     opacity: 0;
   }
   :host([animation='slide-fade']) .root:not([data-visible]) .panel {

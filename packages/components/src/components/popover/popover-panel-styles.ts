@@ -43,8 +43,8 @@ export const popoverPanelStyles = css`
     text-align: start;
     opacity: 1;
     transition:
-      opacity var(--_duration, 150ms) ease,
-      transform var(--_duration, 150ms) ease;
+      opacity var(--_duration, 150ms) var(--war-easing-enter, ease),
+      transform var(--_duration, 150ms) var(--war-easing-enter, ease);
   }
   [part='panel'][hidden] {
     display: none;
@@ -54,10 +54,13 @@ export const popoverPanelStyles = css`
     opacity: 0;
   }
   [data-transition='scale']:is([data-state='opening'], [data-state='closing']) {
-    transform: scale(0.9);
+    transform: scale(0.95);
   }
   [data-transition='slide']:is([data-state='opening'], [data-state='closing']) {
     transform: translateY(0.5rem);
+  }
+  [part='panel'][data-state='closing'] {
+    transition-timing-function: var(--war-easing-exit, ease);
   }
   [data-transition='none'] {
     transition: none;

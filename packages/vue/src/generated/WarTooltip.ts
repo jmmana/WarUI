@@ -44,7 +44,7 @@ type NativeElement = HTMLElement & {
   matchWidth?: 'none' | 'exact' | 'minimum';
   avoid?: string | readonly HTMLElement[];
   stacking?: 'allow' | 'avoid' | 'close-oldest';
-  animation?: 'none' | 'fade' | 'scale';
+  animation?: 'none' | 'fade' | 'scale' | 'slide';
   duration?: number;
   easing?: string;
   autoUpdate?: boolean;
@@ -229,7 +229,7 @@ export const WarTooltip = defineComponent({
     stacking: {
       type: null as unknown as PropType<'allow' | 'avoid' | 'close-oldest'>,
     },
-    animation: { type: null as unknown as PropType<'none' | 'fade' | 'scale'> },
+    animation: { type: null as unknown as PropType<'none' | 'fade' | 'scale' | 'slide'> },
     duration: Number,
     easing: String,
     autoUpdate: { type: Boolean, default: undefined },

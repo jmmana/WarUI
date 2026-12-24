@@ -10,6 +10,7 @@ import {
   loadPopoverSurface,
 } from './popover-surface-loader.js';
 import { WarPopoverBaseText } from './popover-base-text.js';
+import { readMotionDuration } from '../../controllers/overlay/motion-token.js';
 
 /** Showing, hiding, toggling and persistence of the popover. */
 export abstract class WarPopoverBaseOpening extends WarPopoverBaseText {
@@ -96,7 +97,10 @@ export abstract class WarPopoverBaseOpening extends WarPopoverBaseText {
     const reduced = this.ownerDocument.defaultView?.matchMedia?.(
       '(prefers-reduced-motion: reduce)',
     ).matches;
-    return reduced && this.motion !== 'full' ? 0 : Math.max(0, this.duration);
+    if (reduced && this.motion !== 'full') return 0;
+    // 150 is the default: the shared token replaces it only when the app set no duration.
+    const own = this.duration !== 150 || this.hasAttribute('duration');
+    return own ? Math.max(0, this.duration) : readMotionDuration(this, 150);
   }
   private dismissedBefore(): boolean {
     const host = getPopoverHost(this);
