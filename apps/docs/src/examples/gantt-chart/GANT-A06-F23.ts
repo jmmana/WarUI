@@ -12,7 +12,7 @@ const example: Example = {
   featureId: 'GANT-A06-F23',
   title: 'Who may change which link',
   description:
-    '`canLinkFrom`, `canLinkTo`, `isLinkEditable` and `isLinkDeletable` decide per task and per link; `readOnlyLinks` stops every change. `force` overrides them from code.',
+    '`canLinkFrom`, `canLinkTo`, `isLinkEditable` and `isLinkDeletable` decide per task and per link; `readOnlyLinks` stops every change, `undo()` and `redo()` of one too. `force` overrides them from code.',
   expectedBehavior:
     'Design has no connectors to drag from, and the link from Interviews cannot be deleted.',
   element: 'war-gantt-chart',
