@@ -3,12 +3,12 @@ import { getBoardUi } from '../board-state.js';
 import { isOwned, setOwned } from '../data-access.js';
 import { loadBoard, loadColumnItems } from '../data-load.js';
 import { handleAbort } from '../data-save.js';
+import { getRecordDetail, getViewCards, setViewCards } from '../data-fields.js';
+import type { KanbanCard } from '../kanban-types.js';
 import type { KanbanDataAdapter, KanbanItemsQuery } from '../data-types.js';
 import { getSession } from '../interact-session.js';
 import { getKanbanHost, type KanbanHost } from '../kanban-host.js';
 import type { WarKanban } from '../war-kanban.js';
-
-export { getRecordDetail, getViewCards, setViewCards } from '../data-fields.js';
 
 /** Loads the board of an element again, for its `refresh` method. */
 export function handleRefresh(element: WarKanban): void {
@@ -48,8 +48,28 @@ function handleSwap(host: KanbanHost, isFirst: boolean): void {
   void loadBoard(host);
 }
 
+/** Makes the board read and report records of the app's shape, by `fieldMap`. */
+function setRecordShape(host: KanbanHost): void {
+  Object.defineProperty(host, 'viewCards', {
+    configurable: true,
+    get: () => (host.fieldMap ? getViewCards(host) : host.cards),
+    set: (cards: readonly KanbanCard[]) => {
+      if (host.fieldMap) setViewCards(host, cards);
+      else host.cards = cards;
+    },
+  });
+  const emit = host.emit.bind(host);
+  host.emit = (name, detail, options) =>
+    emit(
+      name,
+      host.fieldMap ? getRecordDetail(host, detail as object) : detail,
+      options,
+    );
+}
+
 /** Loads through the data adapter, repeats on Retry and stops with the board. */
 export function createController(host: KanbanHost): WarFeatureController {
+  setRecordShape(host);
   let adapter: KanbanDataAdapter | undefined;
   let isStopped = false;
   const onRetry = (event: Event): void => {
