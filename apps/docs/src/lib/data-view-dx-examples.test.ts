@@ -4,6 +4,7 @@ import playground from '../examples/data-view/DATA-A14-F01.js';
 import source from '../examples/data-view/DATA-A14-F02.js';
 import promises from '../examples/data-view/DATA-A14-F21.js';
 import cypress from '../examples/data-view/DATA-A14-F14.js';
+import permalink from '../examples/data-view/DATA-A14-F05.js';
 import testIds from '../examples/data-view/DATA-A14-F08.js';
 import testMode from '../examples/data-view/DATA-A14-F11.js';
 import harness from '../examples/data-view/DATA-A14-F12.js';
@@ -187,4 +188,29 @@ describe('data-view developer experience examples', () => {
       await vi.waitFor(() => expect(element.selectedKeys).toEqual([2]));
     },
   );
+
+  it('F05 writes a link that restores the knobs and the selection', async () => {
+    const copied: string[] = [];
+    vi.spyOn(navigator.clipboard, 'writeText').mockImplementation(
+      async (text) => void copied.push(text),
+    );
+    const first = await make(permalink);
+    const density = first.querySelector<HTMLSelectElement>('[name=density]')!;
+    density.value = 'compact';
+    density.dispatchEvent(new Event('change'));
+    first.querySelector('war-data-view')!.selectedKeys = [2];
+    first.querySelector('button')!.click();
+    await vi.waitFor(() => expect(copied).toHaveLength(1));
+    history.replaceState(null, '', new URL(copied[0]!).search);
+    document.body.replaceChildren();
+    const second = await make(permalink);
+    await vi.waitFor(() =>
+      expect(second.querySelector('war-data-view')!.selectedKeys).toEqual([2]),
+    );
+    expect(
+      second.querySelector<HTMLSelectElement>('[name=density]')!.value,
+    ).toBe('compact');
+    history.replaceState(null, '', location.pathname);
+    vi.restoreAllMocks();
+  });
 });
