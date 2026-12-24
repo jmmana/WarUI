@@ -1,3 +1,4 @@
+import type { WarDataViewEventDetails } from './types-events.js';
 import { type PropertyValues } from 'lit';
 import type { WarDataViewError, WarDataViewItem, WarDataViewKey, WarDataViewLoadState, WarDataViewDataProvider, WarDataViewMutation, WarDataViewProvider, WarDataViewQuery, WarDataViewHighlight, WarDataViewTemplateResult } from './types.js';
 import type { WarDataView } from './war-data-view.js';
@@ -32,7 +33,11 @@ export interface DataViewHostMethods {
   render(): WarDataViewTemplateResult;
   feature<T>(name: string): T | undefined;
   renderFeature(name: string, ...args: unknown[]): unknown;
-  emit<T>(name: string, detail?: T, options?: CustomEventInit<T>): boolean;
+  emit<Name extends keyof WarDataViewEventDetails>(
+    name: Name,
+    detail: WarDataViewEventDetails[Name],
+    options?: CustomEventInit<WarDataViewEventDetails[Name]>,
+  ): boolean;
   performUpdate(): void;
   readonly direction: 'ltr' | 'rtl';
 }
