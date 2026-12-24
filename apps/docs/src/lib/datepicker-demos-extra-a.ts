@@ -1,6 +1,5 @@
-import { select } from './datetime-example.js';
 import type { Feature } from './datetime-feature.js';
-import { check, type Harness } from './datetime-example.js';
+import { check, select, type Harness } from './datetime-example.js';
 
 const now = () => Date.UTC(2024, 2, 15, 10, 0);
 const watch = (h: Harness, names: readonly string[]) => {
