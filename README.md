@@ -4,7 +4,7 @@
 
 ### Every UI component you need. Free. Forever.
 
-**137 components · Web Components, React, Angular, Vue and Blazor · one live example for every feature · no premium tier, ever**
+**137 components · Web Components, React, Angular, Vue and Blazor · a live example for each shipped feature · no premium tier, ever**
 
 <!-- Header buttons, download cards and the last sections: drawn every hour by .github/workflows/showcase.yml, following https://github.com/jmmana/.github/blob/main/STANDARD.md -->
 <a href="https://warui.warlockcode.com/components/"><img alt="Live examples" src="https://raw.githubusercontent.com/jmmana/WarUI/badges/button-live-examples.svg" height="36"></a>
@@ -42,7 +42,7 @@ Powerful UI should not be locked behind a licence key. WarUI is an open-source p
 | **Decisions in the open** | Architecture choices are recorded as ADRs and discussed in public issues |
 
 > [!NOTE]
-> **WarUI is being built in public.** The published packages are version **1.2.0** on [npm](https://www.npmjs.com/package/@warlockcode/warui), [NuGet](https://www.nuget.org/packages/WarUI.Blazor) and [PyPI](https://pypi.org/project/warui/). The [`develop`](https://github.com/jmmana/WarUI/tree/develop) branch is ahead of 1.2.0, so the [progress table](#progress-by-component) counts features that are not in a published package yet.
+> **WarUI is being built in public.** The latest release is **2.0.0** on [npm](https://www.npmjs.com/package/@warlockcode/warui), [NuGet](https://www.nuget.org/packages/WarUI.Blazor) and [PyPI](https://pypi.org/project/warui/), and **2.1.0-rc.1** is out as a release candidate. The [`develop`](https://github.com/jmmana/WarUI/tree/develop) branch moves ahead of both, so the [progress table](#progress-by-component) can count features that are not in a published package yet.
 
 ## Install
 
@@ -51,14 +51,19 @@ Powerful UI should not be locked behind a licence key. WarUI is an open-source p
 | **npm** | [`@warlockcode/warui`](https://www.npmjs.com/package/@warlockcode/warui) (Web Components) | `npm install @warlockcode/warui` |
 | **npm** | [`@warlockcode/warui-react`](https://www.npmjs.com/package/@warlockcode/warui-react) (React 19 or later) | `npm install @warlockcode/warui-react @warlockcode/warui` |
 | **npm** | [`@warlockcode/warui-vue`](https://www.npmjs.com/package/@warlockcode/warui-vue) (Vue 3.5 or later) | `npm install @warlockcode/warui-vue @warlockcode/warui` |
-| **npm** | [`@warlockcode/warui-angular`](https://www.npmjs.com/package/@warlockcode/warui-angular) (Angular 22) | Not installable at 1.2.0, see below |
+| **npm** | [`@warlockcode/warui-angular`](https://www.npmjs.com/package/@warlockcode/warui-angular) (Angular 22) | `npm install @warlockcode/warui-angular @warlockcode/warui` |
 | **NuGet** | [`WarUI.Blazor`](https://www.nuget.org/packages/WarUI.Blazor) (.NET 10) | `dotnet add package WarUI.Blazor` |
 | **PyPI** | [`warui`](https://pypi.org/project/warui/) (themes and styles for Python apps) | `pip install warui` |
 
-> [!WARNING]
-> `@warlockcode/warui-angular@1.2.0` was published with `workspace:*` peer dependencies, so `npm install` fails with `EUNSUPPORTEDPROTOCOL`.
-
 `@warlockcode/warui` brings the framework-free [`@warlockcode/warui-core`](https://www.npmjs.com/package/@warlockcode/warui-core) and the [`@warlockcode/warui-themes`](https://www.npmjs.com/package/@warlockcode/warui-themes) stylesheets with it.
+
+To try the release candidate, ask for it by name. The commands above install 2.0.0.
+
+| Store | Release candidate |
+| --- | --- |
+| **npm** | `npm install @warlockcode/warui@next` (with a wrapper: `npm install @warlockcode/warui-react@next @warlockcode/warui@next`, the same for `vue` and `angular`) |
+| **NuGet** | `dotnet add package WarUI.Blazor --version 2.1.0-rc.1` |
+| **PyPI** | `pip install warui==2.1.0rc1` |
 
 ## Usage
 
@@ -122,28 +127,30 @@ flowchart TB
 
 | Target | Status |
 | --- | --- |
-| Web Components (plain JS / TS) | In development |
-| React · Angular · Vue | Generated wrappers, in development |
-| Blazor (.NET 10) | In development |
+| Web Components (plain JS / TS) | Published, still in development |
+| React · Angular · Vue | Generated wrappers, published, still in development |
+| Blazor (.NET 10) | Published, still in development |
 
 ## Small by default, features on demand
 
 A component is a small core. Its optional features are separate files that the component imports **by itself, the first time you use one**. You do not import features, register plugins or configure a bundler.
 
-Take `<war-text-box>`. Its 291 specified features are split into a core and **10 optional feature modules**:
+Take `<war-text-box>`. Its 291 specified features are split into a core and **12 optional feature modules**:
 
-- Use `<war-text-box>` and the page downloads the core: **20.1 KB** gzip, Lit included.
-- Set `mask="999-999"` and the component loads the mask module on its own: **+1.8 KB**. The other nine stay on the server.
-- Want everything in one bundle (server rendering, preloading, tests)? Import `@warlockcode/warui/components/text-box/full`: **26.5 KB**.
+- Use `<war-text-box>` and the page downloads the core: **20.6 KB** gzip, Lit included.
+- Set `mask="999-999"` and the component loads the mask module on its own: **+1.8 KB**. The other eleven stay on the server.
+- Want everything in one bundle (server rendering, preloading, tests)? Import `@warlockcode/warui/components/text-box/full`: **28.2 KB**.
 
 <p align="center"><img src="docs/assets/lazy-features.gif" alt="Animation: war-text-box downloads a 20.1 KB core; setting mask loads only the mask feature (+1.8 KB); drawer, pagination and sidebar download their shared code once; pay only for what you use" width="900"></p>
 
+<p align="center"><sub>The animation shows the figures of an earlier build. The current ones are in the text and the table.</sub></p>
+
 ```mermaid
 flowchart TB
-    APP["Your page"] --> TB["text-box core<br/>20.1 KB"]
+    APP["Your page"] --> TB["text-box core<br/>20.6 KB"]
     TB -. "set mask" .-> M["mask<br/>+1.8 KB"]
-    TB -. "set multiline" .-> ML["multiline<br/>+1.3 KB"]
-    TB -. "loaded when used" .-> MORE["8 more features<br/>+0.1 to +0.8 KB each"]
+    TB -. "set multiline" .-> ML["multiline<br/>+1.5 KB"]
+    TB -. "loaded when used" .-> MORE["10 more features<br/>+0.1 to +0.8 KB each"]
     APP --> DR["drawer"]
     APP --> PG["pagination"]
     APP --> SB["sidebar"]
@@ -167,13 +174,13 @@ Solid boxes are downloaded with the page. Dashed boxes are downloaded only when 
 
 | Component | Core (gzip) | Full (gzip) | Optional features |
 | --- | ---: | ---: | --- |
-| `text-box` | 20.1 KB | 26.5 KB | 10: mask, multiline, validation, actions, counter, timing, paste, autofill, suggestions, testing |
+| `text-box` | 20.6 KB | 28.2 KB | 12: mask, multiline, validation, actions, counter, appearance, timing, paste, purpose, autofill, suggestions, testing |
 
-Components that have optional features follow the same pattern, and CI enforces it. Sizes are minified gzip, measured by [`scripts/size.mjs`](scripts/size.mjs) on `develop` (`pnpm run build && pnpm size`); a feature's cost is the bundle with that feature minus the core.
+Components that have optional features follow the same pattern, and CI enforces it. Sizes are minified gzip, measured by [`scripts/size.mjs`](scripts/size.mjs) on `develop` on 2026-12-24 (`pnpm run build && pnpm size`); a feature's cost is the bundle with that feature minus the core.
 
 **Why it matters.** Most pages use a fraction of what a component can do. A plain text field should not ship a mask engine, a multiline editor and async validation. With a small core the first load is faster, and each feature costs bytes only on the pages that use it.
 
-**Shared code is downloaded once.** Behaviour that several components need has one implementation, in [`base/`](packages/components/src/base) or [`features/shared`](packages/components/src/features/shared) (persistence and test hooks), and every component imports it. `drawer`, `pagination` and `sidebar` all remember their state through the same persistence module. Together with the base element and Lit, that is why those three weigh **51.5 KB** in one bundle and not the 69.2 KB their separate sizes (21.6 + 22.9 + 24.7) add up to.
+**Shared code is downloaded once.** Behaviour that several components need has one implementation, in [`base/`](packages/components/src/base) or [`features/shared`](packages/components/src/features/shared) (persistence and test hooks), and every component imports it. `drawer`, `pagination` and `sidebar` all remember their state through the same persistence module. Together with the base element and Lit, that is why those three weigh **48.0 KB** in one bundle and not the 66.1 KB their separate sizes (18.7 + 22.6 + 24.8) add up to.
 
 Plain HTML. No extra import: the attribute loads the feature.
 
@@ -207,7 +214,7 @@ import '@warlockcode/warui/components/text-box/full';
 A feature may not be loaded yet, so every public method or getter that belongs to an optional feature returns a Promise. Await it:
 
 ```js
-// 1.x: synchronous
+// before 2.0: synchronous
 const rsi = chart.getIndicator('rsi');
 
 // 2.0: the indicator code loads on first use
@@ -218,9 +225,9 @@ Core members, attributes, properties and events did not change. With `<component
 
 ### Upgrading to 2.0
 
-These members became async (or moved to an async method). The full list lives in the [`weight-v2-*` changesets](.changeset).
+These members became async (or moved to an async method) in 2.0.0, and 2.1.0-rc.1 keeps them so. Of these components only `tooltip` was in the 1.2.0 packages, and without these members: the first column is for code written against `develop` before 2.0. The full list lives in the [`weight-v2-*` changesets](.changeset).
 
-| Component | 1.x | 2.0 |
+| Component | Before 2.0 | 2.0 |
 | --- | --- | --- |
 | `candlestick-chart` | `getIndicator(id)`, `placePoint(time, price)`, `updateDrawing(id, patch)`, `removeDrawing(id)`, `getDrawings()` | the same calls, awaited |
 | `context-menu` | `contrastReport()`, `validate()` | the same calls, awaited |
@@ -232,8 +239,6 @@ These members became async (or moved to an async method). The full list lives in
 | Chart components (`funnel-chart`, `pie-chart`, `radar-chart`, `scatter-chart`, `heatmap`, `treemap`, `sunburst`, `sankey-diagram`, `org-chart`, `word-cloud`, `candlestick-chart`) | `toSVG()`, `toCSV()`, `exportTokens()`; `word-cloud`: `exportData(format)`, `exportSvg()` | the same calls, awaited |
 
 The rules that keep components light are in [CONTRIBUTING.md, "Component weight rules"](CONTRIBUTING.md#component-weight-rules).
-
-2.0 is not in the published 1.2.0 packages yet.
 
 ## The ecosystem
 
@@ -255,9 +260,11 @@ The rules that keep components light are in [CONTRIBUTING.md, "Component weight 
 | M11 | Enterprise Productivity | 10 | EPIC-CMP-118 – EPIC-CMP-127 |
 | M12 | Media & Documents | 10 | EPIC-CMP-128 – EPIC-CMP-137 |
 
-Families are milestones, not a release order: components ship incrementally.
+Families are milestones, not a release order: components ship incrementally. The progress table also lists chat, code view, stat and icon, added after this catalog.
 
 ## Progress by component
+
+A green row or 100 % means that every planned feature of the component has a live example. It does not mean that its work is finished: the [open issues](https://github.com/jmmana/WarUI/issues) show what is left.
 
 <!-- progress:start (generated by scripts/progress.mjs; do not edit by hand) -->
 <p align="center"><img src="docs/assets/progress.svg" alt="Development progress by family" width="852"></p>
@@ -273,9 +280,9 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | 🟢 WarTreeGrid | Data & Grids | [#56](https://github.com/jmmana/warui/issues/56) | 289 | 289 | **100.0 %** |
 | 🟢 WarPivotGrid | Data & Grids | [#57](https://github.com/jmmana/warui/issues/57) | 294 | 294 | **100.0 %** |
 | 🟡 WarSpreadsheet | Data & Grids | [#318](https://github.com/jmmana/warui/issues/318) | 800 | 11 | **1.4 %** |
-| 🟡 WarPropertyGrid | Data & Grids | [#305](https://github.com/jmmana/warui/issues/305) | 782 | 60 | **7.7 %** |
+| 🟡 WarPropertyGrid | Data & Grids | [#305](https://github.com/jmmana/warui/issues/305) | 782 | 110 | **14.1 %** |
 | 🟢 WarDataList | Data & Grids | [#58](https://github.com/jmmana/warui/issues/58) | 291 | 291 | **100.0 %** |
-| 🟡 WarDataView | Data & Grids | [#1543](https://github.com/jmmana/warui/issues/1543) | 291 | 270 | **92.8 %** |
+| 🟡 WarDataView | Data & Grids | [#1543](https://github.com/jmmana/warui/issues/1543) | 291 | 277 | **95.2 %** |
 | 🟢 WarVirtualScroller | Data & Grids | [#1574](https://github.com/jmmana/warui/issues/1574) | 288 | 288 | **100.0 %** |
 | 🟡 WarQueryBuilder | Data & Grids | [#15](https://github.com/jmmana/warui/issues/15) | 754 | 11 | **1.5 %** |
 | 🟢 WarDataPager | Data & Grids | [#2559](https://github.com/jmmana/warui/issues/2559) | 108 | 108 | **100.0 %** |
@@ -303,7 +310,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | 🟢 WarColorPicker | Form Inputs | [#1115](https://github.com/jmmana/warui/issues/1115) | 289 | 289 | **100.0 %** |
 | 🟢 WarSignaturePad | Form Inputs | [#2326](https://github.com/jmmana/warui/issues/2326) | 132 | 132 | **100.0 %** |
 | 🟢 WarInputGroup | Form Inputs | [#2056](https://github.com/jmmana/warui/issues/2056) | 132 | 132 | **100.0 %** |
-| 🟡 WarForm | Form Inputs | [#81](https://github.com/jmmana/warui/issues/81) | 735 | 68 | **9.3 %** |
+| 🟡 WarForm | Form Inputs | [#81](https://github.com/jmmana/warui/issues/81) | 735 | 121 | **16.5 %** |
 | 🟢 WarCheckbox | Selection & Pickers | [#13](https://github.com/jmmana/warui/issues/13) | 132 | 132 | **100.0 %** |
 | 🟢 WarTriStateCheckbox | Selection & Pickers | [#2035](https://github.com/jmmana/warui/issues/2035) | 108 | 108 | **100.0 %** |
 | 🟢 WarCheckboxGroup | Selection & Pickers | [#2509](https://github.com/jmmana/warui/issues/2509) | 108 | 108 | **100.0 %** |
@@ -316,10 +323,10 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | 🟢 WarCascadingSelect | Selection & Pickers | [#1910](https://github.com/jmmana/warui/issues/1910) | 132 | 132 | **100.0 %** |
 | 🟢 WarTransferList | Selection & Pickers | [#1136](https://github.com/jmmana/warui/issues/1136) | 267 | 267 | **100.0 %** |
 | 🟢 WarListBox | Selection & Pickers | [#2080](https://github.com/jmmana/warui/issues/2080) | 132 | 132 | **100.0 %** |
-| 🟡 WarDatePicker | Date & Time | [#61](https://github.com/jmmana/warui/issues/61) | 756 | 516 | **68.3 %** |
+| 🟡 WarDatePicker | Date & Time | [#61](https://github.com/jmmana/warui/issues/61) | 756 | 519 | **68.7 %** |
 | 🟢 WarDateRangePicker | Date & Time | [#272](https://github.com/jmmana/warui/issues/272) | 700 | 700 | **100.0 %** |
 | 🟢 WarTimePicker | Date & Time | [#1131](https://github.com/jmmana/warui/issues/1131) | 292 | 292 | **100.0 %** |
-| 🟡 WarDateTimePicker | Date & Time | [#276](https://github.com/jmmana/warui/issues/276) | 777 | 353 | **45.4 %** |
+| 🟡 WarDateTimePicker | Date & Time | [#276](https://github.com/jmmana/warui/issues/276) | 777 | 355 | **45.7 %** |
 | 🟡 WarCalendar | Date & Time | [#240](https://github.com/jmmana/warui/issues/240) | 769 | 388 | **50.5 %** |
 | 🟡 WarMonthYearPicker | Date & Time | [#1053](https://github.com/jmmana/warui/issues/1053) | 745 | 147 | **19.7 %** |
 | 🟡 WarClock | Date & Time | [#1050](https://github.com/jmmana/warui/issues/1050) | 758 | 7 | **0.9 %** |
@@ -370,7 +377,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | 🟢 WarEmptyState | Feedback & Indicators | [#2589](https://github.com/jmmana/warui/issues/2589) | 108 | 108 | **100.0 %** |
 | 🟢 WarResultPage | Feedback & Indicators | [#2116](https://github.com/jmmana/warui/issues/2116) | 108 | 108 | **100.0 %** |
 | 🟢 WarTour | Feedback & Indicators | [#2439](https://github.com/jmmana/warui/issues/2439) | 132 | 132 | **100.0 %** |
-| 🟡 WarLineChart | Charts & Data Viz | [#598](https://github.com/jmmana/warui/issues/598) | 738 | 169 | **22.9 %** |
+| 🟡 WarLineChart | Charts & Data Viz | [#598](https://github.com/jmmana/warui/issues/598) | 738 | 175 | **23.7 %** |
 | 🟢 WarBarChart | Charts & Data Viz | [#587](https://github.com/jmmana/warui/issues/587) | 761 | 761 | **100.0 %** |
 | 🟢 WarPieChart | Charts & Data Viz | [#2185](https://github.com/jmmana/warui/issues/2185) | 132 | 132 | **100.0 %** |
 | 🟢 WarScatterChart | Charts & Data Viz | [#2287](https://github.com/jmmana/warui/issues/2287) | 132 | 132 | **100.0 %** |
@@ -383,11 +390,11 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | 🟢 WarGauge | Charts & Data Viz | [#1667](https://github.com/jmmana/warui/issues/1667) | 111 | 111 | **100.0 %** |
 | 🟢 WarSparkline | Charts & Data Viz | [#1844](https://github.com/jmmana/warui/issues/1844) | 108 | 108 | **100.0 %** |
 | 🟢 WarCandlestickChart | Charts & Data Viz | [#1898](https://github.com/jmmana/warui/issues/1898) | 132 | 132 | **100.0 %** |
-| 🟡 WarGeoMap | Charts & Data Viz | [#609](https://github.com/jmmana/warui/issues/609) | 791 | 11 | **1.4 %** |
+| 🟡 WarGeoMap | Charts & Data Viz | [#609](https://github.com/jmmana/warui/issues/609) | 791 | 14 | **1.8 %** |
 | 🟢 WarOrgChart | Charts & Data Viz | [#2172](https://github.com/jmmana/warui/issues/2172) | 132 | 132 | **100.0 %** |
 | 🟢 WarWordCloud | Charts & Data Viz | [#2045](https://github.com/jmmana/warui/issues/2045) | 108 | 108 | **100.0 %** |
 | 🟡 WarScheduler | Enterprise Productivity | [#86](https://github.com/jmmana/warui/issues/86) | 787 | 9 | **1.1 %** |
-| ⚪ WarGanttChart | Enterprise Productivity | [#79](https://github.com/jmmana/warui/issues/79) | 791 | 0 | **0.0 %** |
+| 🟡 WarGanttChart | Enterprise Productivity | [#79](https://github.com/jmmana/warui/issues/79) | 791 | 28 | **3.5 %** |
 | 🟡 WarKanbanBoard | Enterprise Productivity | [#83](https://github.com/jmmana/warui/issues/83) | 783 | 39 | **5.0 %** |
 | 🟢 WarTimeline | Enterprise Productivity | [#78](https://github.com/jmmana/warui/issues/78) | 132 | 132 | **100.0 %** |
 | 🟢 WarDiagram | Enterprise Productivity | [#84](https://github.com/jmmana/warui/issues/84) | 795 | 795 | **100.0 %** |
@@ -402,7 +409,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | 🟢 WarImageComparer | Media & Documents | [#69](https://github.com/jmmana/warui/issues/69) | 132 | 132 | **100.0 %** |
 | 🟡 WarImageEditor | Media & Documents | [#70](https://github.com/jmmana/warui/issues/70) | 757 | 8 | **1.1 %** |
 | 🟢 WarCarousel | Media & Documents | [#1768](https://github.com/jmmana/warui/issues/1768) | 132 | 132 | **100.0 %** |
-| 🟡 WarVideoPlayer | Media & Documents | [#1211](https://github.com/jmmana/warui/issues/1211) | 792 | 10 | **1.3 %** |
+| 🟡 WarVideoPlayer | Media & Documents | [#1211](https://github.com/jmmana/warui/issues/1211) | 792 | 11 | **1.4 %** |
 | 🟢 WarAudioPlayer | Media & Documents | [#1708](https://github.com/jmmana/warui/issues/1708) | 132 | 132 | **100.0 %** |
 | ⚪ WarPDFViewer | Media & Documents | [#71](https://github.com/jmmana/warui/issues/71) | 767 | 0 | **0.0 %** |
 | 🟡 WarDocumentViewer | Media & Documents | [#72](https://github.com/jmmana/warui/issues/72) | 697 | 60 | **8.6 %** |
@@ -443,8 +450,8 @@ The docs portal at **[warui.warlockcode.com](https://warui.warlockcode.com)** (l
 | --- | --- |
 | Foundations | Monorepo, core, themes, CI, docs portal, accepted ADR-001. **Done** |
 | Pilot components | Button, calendar, pickers, grid core. **In progress** |
-| First packages | Version 1.2.0 on npm, NuGet and PyPI. **Done** |
-| Wave by family | Inputs, selection, navigation, overlays, feedback, charts |
+| First packages | Version 2.0.0 on npm, NuGet and PyPI (2.1.0-rc.1 as a candidate). **Done** |
+| Wave by family | Inputs, selection, navigation, overlays, feedback, charts. **In progress** |
 | WarGrid 1.0 | The full grid, benchmarked in public |
 
 [Live backlog](https://github.com/jmmana/warui/issues) · [Engineering policy](docs/planning/foundation-policy.md)
