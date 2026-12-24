@@ -66,7 +66,6 @@ export interface GridState {
   /** The last `bindingMode` and `discovery` seen, to act when they change. */
   mode: string;
   discovery: unknown;
-  sortMode?: string;
   /** The editor holding text that was not committed yet. */
   typing: HTMLElement | undefined;
   /** The value of the row whose editor got the focus. */

@@ -118,6 +118,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public EventCallback<WarPropertyGridCategoryExpandedDetail> OnCategoryExpanded { get; set; }
     [Parameter] public EventCallback<WarPropertyGridCategoryCollapsedDetail> OnCategoryCollapsed { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSortModeChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSortModeChanging { get; set; }
     [Parameter] public EventCallback<JsonElement> OnVisibilityChange { get; set; }
     [Parameter] public EventCallback<WarPropertyGridRowExpandedDetail> OnRowExpanded { get; set; }
     [Parameter] public EventCallback<WarPropertyGridRowCollapsedDetail> OnRowCollapsed { get; set; }
@@ -176,6 +177,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
                 ["war-category-expanded"] = nameof(ReceiveOnCategoryExpanded),
                 ["war-category-collapsed"] = nameof(ReceiveOnCategoryCollapsed),
                 ["war-sort-mode-change"] = nameof(ReceiveOnSortModeChange),
+                ["war-sort-mode-changing"] = nameof(ReceiveOnSortModeChanging),
                 ["war-visibility-change"] = nameof(ReceiveOnVisibilityChange),
                 ["war-row-expanded"] = nameof(ReceiveOnRowExpanded),
                 ["war-row-collapsed"] = nameof(ReceiveOnRowCollapsed),
@@ -324,6 +326,12 @@ public partial class WarPropertyGrid : IAsyncDisposable
     public async Task ReceiveOnSortModeChange(JsonElement detail)
     {
         await OnSortModeChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSortModeChanging(JsonElement detail)
+    {
+        await OnSortModeChanging.InvokeAsync(detail);
     }
 
     [JSInvokable]

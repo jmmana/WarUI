@@ -150,6 +150,8 @@ export function getGroupedRows(
     fallback,
   );
   const sorted = getSortedNames(options, all, fallback);
+  if (new Set(sorted.map((one) => one.toLowerCase())).size < sorted.length)
+    devWarn(host.localName, 'Two categories differ only in case.');
   const byName = getCategoryGroups(groups, fallback);
   const names = applyPlacement(options, sorted, fallback).filter((name) =>
     byName.has(name),

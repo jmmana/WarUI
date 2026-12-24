@@ -78,7 +78,7 @@ function getSortKey(
   { descriptor, path, label }: PropertyRow,
 ): string | number {
   const key = host.sorting?.key;
-  if (typeof key !== 'function') return label;
+  if (typeof key !== 'function') return label.trim();
   try {
     return key(descriptor, path.at(-1)!) ?? '';
   } catch {

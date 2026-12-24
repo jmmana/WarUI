@@ -3,6 +3,11 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { live } from 'lit/directives/live.js';
 import { getState } from '../grid-state.js';
 import {
+  emitSortModeChanging,
+  getSortModeName,
+  setSortSource,
+} from '../sort-mode.js';
+import {
   applyReset,
   setAllExpanded,
   applyStep,
@@ -53,8 +58,10 @@ function renderDirection(context: GridContext): TemplateResult {
     context,
     'propertyGridSortDescending',
     '↕',
-    () =>
-      (host.sorting = { ...host.sorting, direction: down ? 'asc' : 'desc' }),
+    () => {
+      setSortSource(host, 'toolbar');
+      host.sorting = { ...host.sorting, direction: down ? 'asc' : 'desc' };
+    },
     host.sortMode === 'declaration' && host.view !== 'alphabetical',
     down,
   );
@@ -70,7 +77,11 @@ function renderButtons(context: GridContext): TemplateResult {
     context,
     'propertyGridAlphabetical',
     'A↓',
-    () => (host.view = sorted ? 'categorized' : 'alphabetical'),
+    () => {
+      const view = sorted ? 'categorized' : 'alphabetical';
+      const next = getSortModeName(host, view);
+      if (emitSortModeChanging(host, next, 'toolbar')) host.view = view;
+    },
     false,
     sorted,
   )}

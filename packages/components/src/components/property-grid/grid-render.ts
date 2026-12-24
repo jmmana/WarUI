@@ -20,6 +20,7 @@ import type * as Toolbar from './features/toolbar.js';
 import type * as Diagnostics from './features/diagnostics.js';
 import { featureModule } from '../../base/features.js';
 import { handleSortAnnouncement } from './sort-announce.js';
+import { handleSortModeChange } from './sort-mode.js';
 import { emitValidityChanges } from './validity.js';
 import { emitResolvedDescriptors } from './resolved.js';
 import { applyVisibility, type Seen } from './visibility.js';
@@ -135,20 +136,6 @@ function emitDiscovery(context: GridContext, count: number): void {
   state.discovery = next;
 }
 
-/** `war-sort-mode-change`, when `sortMode` is another one than before. */
-function emitSortMode(context: GridContext): void {
-  const state = getState(context.host);
-  const sortMode = context.host.sortMode ?? 'order';
-  const direction = context.host.sorting?.direction;
-  const now = `${sortMode} ${direction ?? 'asc'}`;
-  if (state.sortMode === now) return;
-  const first = state.sortMode === undefined;
-  state.sortMode = now;
-  if (first) return;
-  const detail = { sortMode, ...(direction && { direction }) };
-  queueMicrotask(() => context.emit('sort-mode-change', detail));
-}
-
 /** Apply and Discard, while the commit mode is `manual`. */
 function renderPending(context: GridContext) {
   if (context.host.commitMode !== 'manual') return nothing;
@@ -217,7 +204,7 @@ function renderContent(context: GridContext): TemplateResult {
     : undefined;
   reportValidity(context);
   emitDiscovery(context, found);
-  emitSortMode(context);
+  handleSortModeChange(context);
   handleSortAnnouncement(context, rows);
   if (context.host.diagnostics?.enabled)
     loadOptional<typeof Diagnostics>(

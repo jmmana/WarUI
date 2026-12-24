@@ -34,6 +34,7 @@ import type {
   WarPropertyResolvedDescriptor,
   WarPropertySchemaOptions,
   WarPropertySortMode,
+  WarPropertySortModeName,
   WarPropertySorting,
   WarPropertyStore,
 } from '@warlockcode/warui';
@@ -157,6 +158,7 @@ type NativeElement = HTMLElement & {
       (war-category-expanded)="handleonCategoryExpanded($event)"
       (war-category-collapsed)="handleonCategoryCollapsed($event)"
       (war-sort-mode-change)="handleonSortModeChange($event)"
+      (war-sort-mode-changing)="handleonSortModeChanging($event)"
       (war-visibility-change)="handleonVisibilityChange($event)"
       (war-row-expanded)="handleonRowExpanded($event)"
       (war-row-collapsed)="handleonRowCollapsed($event)"
@@ -327,10 +329,22 @@ export class WarPropertyGrid {
   >();
   readonly categoryExpanded = output<CustomEvent<{ category: string }>>();
   readonly categoryCollapsed = output<CustomEvent<{ category: string }>>();
-  readonly sortModeChange =
-    output<
-      CustomEvent<{ sortMode: WarPropertySortMode; direction?: 'asc' | 'desc' }>
-    >();
+  readonly sortModeChange = output<
+    CustomEvent<{
+      sortMode: WarPropertySortMode;
+      oldMode: WarPropertySortModeName;
+      newMode: WarPropertySortModeName;
+      source: 'toolbar' | 'api';
+      direction?: 'asc' | 'desc';
+    }>
+  >();
+  readonly sortModeChanging = output<
+    CustomEvent<{
+      oldMode: WarPropertySortModeName;
+      newMode: WarPropertySortModeName;
+      source: 'toolbar' | 'api';
+    }>
+  >();
   readonly visibilityChange =
     output<CustomEvent<{ shown: string[]; hidden: string[] }>>();
   readonly rowExpanded = output<CustomEvent<{ key: string }>>();
@@ -528,10 +542,23 @@ export class WarPropertyGrid {
   protected handleonSortModeChange(event: Event): void {
     const customEvent = event as CustomEvent<{
       sortMode: WarPropertySortMode;
+      oldMode: WarPropertySortModeName;
+      newMode: WarPropertySortModeName;
+      source: 'toolbar' | 'api';
       direction?: 'asc' | 'desc';
     }>;
 
     this.sortModeChange.emit(customEvent);
+  }
+
+  protected handleonSortModeChanging(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      oldMode: WarPropertySortModeName;
+      newMode: WarPropertySortModeName;
+      source: 'toolbar' | 'api';
+    }>;
+
+    this.sortModeChanging.emit(customEvent);
   }
 
   protected handleonVisibilityChange(event: Event): void {

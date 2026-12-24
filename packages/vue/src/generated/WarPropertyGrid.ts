@@ -24,6 +24,7 @@ import type {
   WarPropertyResolvedDescriptor,
   WarPropertySchemaOptions,
   WarPropertySortMode,
+  WarPropertySortModeName,
   WarPropertySorting,
   WarPropertyStore,
 } from '@warlockcode/warui';
@@ -409,7 +410,17 @@ export const WarPropertyGrid = defineComponent({
     'sort-mode-change': (
       event: CustomEvent<{
         sortMode: WarPropertySortMode;
+        oldMode: WarPropertySortModeName;
+        newMode: WarPropertySortModeName;
+        source: 'toolbar' | 'api';
         direction?: 'asc' | 'desc';
+      }>,
+    ) => event instanceof CustomEvent,
+    'sort-mode-changing': (
+      event: CustomEvent<{
+        oldMode: WarPropertySortModeName;
+        newMode: WarPropertySortModeName;
+        source: 'toolbar' | 'api';
       }>,
     ) => event instanceof CustomEvent,
     'visibility-change': (
@@ -610,10 +621,22 @@ export const WarPropertyGrid = defineComponent({
           'on:war-sort-mode-change': (
             event: CustomEvent<{
               sortMode: WarPropertySortMode;
+              oldMode: WarPropertySortModeName;
+              newMode: WarPropertySortModeName;
+              source: 'toolbar' | 'api';
               direction?: 'asc' | 'desc';
             }>,
           ) => {
             emit('sort-mode-change', event);
+          },
+          'on:war-sort-mode-changing': (
+            event: CustomEvent<{
+              oldMode: WarPropertySortModeName;
+              newMode: WarPropertySortModeName;
+              source: 'toolbar' | 'api';
+            }>,
+          ) => {
+            emit('sort-mode-changing', event);
           },
           'on:war-visibility-change': (
             event: CustomEvent<{ shown: string[]; hidden: string[] }>,

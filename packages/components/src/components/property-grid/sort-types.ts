@@ -4,6 +4,16 @@ import type {
   WarPropertySortMode,
 } from './property-descriptor-types.js';
 
+/** What `getSortMode` answers and `setSortMode` takes. */
+export type WarPropertySortModeName =
+  | 'declaration'
+  | 'ordered'
+  | 'alphabetical'
+  | 'custom'
+  | 'categorized'
+  | 'categorizedAlphabetical'
+  | 'categorizedCustom';
+
 /** A property as `sorting.comparator` sees it. */
 export interface WarPropertySortItem {
   readonly key: string;

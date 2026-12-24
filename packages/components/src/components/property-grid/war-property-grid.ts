@@ -52,7 +52,8 @@ export type * from './property-grid-types.js';
  * @fires {CustomEvent<{key: string, editorName: string, source: 'explicit' | 'type'}>} war-editor-resolved - A row got its editor, or another one.
  * @fires {CustomEvent<{category: string}>} war-category-expanded - The user or `expandCategory` opened a category.
  * @fires {CustomEvent<{category: string}>} war-category-collapsed - A category was closed.
- * @fires {CustomEvent<{sortMode: WarPropertySortMode, direction?: 'asc' | 'desc'}>} war-sort-mode-change - The order changed.
+ * @fires {CustomEvent<{sortMode: WarPropertySortMode, oldMode: WarPropertySortModeName, newMode: WarPropertySortModeName, source: 'toolbar' | 'api', direction?: 'asc' | 'desc'}>} war-sort-mode-change - The order changed.
+ * @fires {CustomEvent<{oldMode: WarPropertySortModeName, newMode: WarPropertySortModeName, source: 'toolbar' | 'api'}>} war-sort-mode-changing - Cancelable, from `setSortMode` and the toolbar.
  * @fires {CustomEvent<{shown: string[], hidden: string[]}>} war-visibility-change - Properties appeared or went away.
  * @fires {CustomEvent<{key: string}>} war-row-expanded - The user opened a nested row.
  * @fires {CustomEvent<{key: string}>} war-row-collapsed - The user closed it.

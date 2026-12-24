@@ -27,6 +27,7 @@ import type {
   WarPropertyResolvedDescriptor,
   WarPropertySchemaOptions,
   WarPropertySortMode,
+  WarPropertySortModeName,
   WarPropertySorting,
   WarPropertyStore,
 } from '@warlockcode/warui';
@@ -240,6 +241,7 @@ export interface WarPropertyGridProps extends Omit<
   | 'onCategoryExpanded'
   | 'onCategoryCollapsed'
   | 'onSortModeChange'
+  | 'onSortModeChanging'
   | 'onVisibilityChange'
   | 'onRowExpanded'
   | 'onRowCollapsed'
@@ -384,7 +386,17 @@ export interface WarPropertyGridProps extends Omit<
   onSortModeChange?: (
     event: CustomEvent<{
       sortMode: WarPropertySortMode;
+      oldMode: WarPropertySortModeName;
+      newMode: WarPropertySortModeName;
+      source: 'toolbar' | 'api';
       direction?: 'asc' | 'desc';
+    }>,
+  ) => void;
+  onSortModeChanging?: (
+    event: CustomEvent<{
+      oldMode: WarPropertySortModeName;
+      newMode: WarPropertySortModeName;
+      source: 'toolbar' | 'api';
     }>,
   ) => void;
   onVisibilityChange?: (
@@ -526,6 +538,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       onCategoryExpanded,
       onCategoryCollapsed,
       onSortModeChange,
+      onSortModeChanging,
       onVisibilityChange,
       onRowExpanded,
       onRowCollapsed,
@@ -684,11 +697,24 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         onSortModeChange?.(
           event as CustomEvent<{
             sortMode: WarPropertySortMode;
+            oldMode: WarPropertySortModeName;
+            newMode: WarPropertySortModeName;
+            source: 'toolbar' | 'api';
             direction?: 'asc' | 'desc';
           }>,
         );
       };
       node.addEventListener('war-sort-mode-change', handleonSortModeChange);
+      const handleonSortModeChanging = (event: Event) => {
+        onSortModeChanging?.(
+          event as CustomEvent<{
+            oldMode: WarPropertySortModeName;
+            newMode: WarPropertySortModeName;
+            source: 'toolbar' | 'api';
+          }>,
+        );
+      };
+      node.addEventListener('war-sort-mode-changing', handleonSortModeChanging);
       const handleonVisibilityChange = (event: Event) => {
         onVisibilityChange?.(
           event as CustomEvent<{ shown: string[]; hidden: string[] }>,
@@ -822,6 +848,10 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         node.removeEventListener(
           'war-sort-mode-change',
           handleonSortModeChange,
+        );
+        node.removeEventListener(
+          'war-sort-mode-changing',
+          handleonSortModeChanging,
         );
         node.removeEventListener(
           'war-visibility-change',

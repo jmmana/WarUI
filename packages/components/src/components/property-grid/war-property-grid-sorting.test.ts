@@ -53,7 +53,9 @@ describe('war-property-grid sorting', () => {
     await grid.updateComplete;
     await Promise.resolve();
     expect(getLabels(grid)).toEqual(['A', 'C', 'B', 'D']);
-    expect(changes).toEqual([{ sortMode: 'order', direction: 'asc' }]);
+    expect(changes).toMatchObject([
+      { sortMode: 'order', direction: 'asc', source: 'toolbar' },
+    ]);
     grid.sortMode = 'declaration';
     await grid.updateComplete;
     expect(button().disabled).toBe(true);
