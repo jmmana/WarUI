@@ -90,7 +90,9 @@ export function createController(host: WarGanttChart): ReactiveController {
       tooltip.start();
       host.renderRoot.append(probe);
       if (typeof ResizeObserver !== 'function') return;
-      observer = new ResizeObserver(() => applyRowHeight(host, probe));
+      observer = new ResizeObserver(() =>
+        requestAnimationFrame(() => applyRowHeight(host, probe)),
+      );
       observer.observe(probe);
     },
     hostDisconnected() {

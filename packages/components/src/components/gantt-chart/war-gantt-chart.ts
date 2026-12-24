@@ -173,9 +173,12 @@ export class WarGanttChart extends GanttMethods {
     super.connectedCallback();
     this.disposables.add(watchLocale(this, () => this.requestUpdate()));
     this.disposables.add(
-      watchWidth(this, () => {
-        if (measureViewport(this)) this.requestUpdate();
-      }),
+      // A frame later: drawing inside the observer can resize it again.
+      watchWidth(this, () =>
+        requestAnimationFrame(() => {
+          if (measureViewport(this)) this.requestUpdate();
+        }),
+      ),
     );
   }
 
