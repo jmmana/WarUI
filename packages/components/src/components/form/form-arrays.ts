@@ -1,4 +1,5 @@
 /** `fieldArray()`: adds, removes and reorders list items, keeping each item's state. */
+import { getRowKeys, isRuledList } from './form-array-rules.js';
 import type { FormController } from './form-controller.js';
 import { setFocus } from './form-focus.js';
 import {
@@ -113,7 +114,15 @@ function updateMovedState(
       if (next !== undefined) map.set(next, value);
     }
   }
+  // A move stops every check: those under way start again where they went.
+  const waiting = form.checks.remote
+    .getPaths()
+    .filter((path) => form.checks.remote.isPending(path))
+    .map(getPath)
+    .filter((path): path is string => path !== undefined);
   form.checks.move(getPath);
+  if (waiting.length)
+    queueMicrotask(() => void form.checks.run(new Set(waiting)));
 }
 
 /** Runs one operation on a list: one change notification, or none. */
@@ -143,6 +152,8 @@ export function updateArray(
   form.forgetFields();
   form.writes.commit([path]);
   restoreFocus();
+  if (isRuledList(form, path))
+    form.polite.announce(form.text('formRowCount', { count: after.length }));
 }
 
 /** A focused input of a row that moved: focus goes with the row. */
@@ -170,4 +181,23 @@ export function createArrayApi(form: FormController) {
     update: (path: string, edit: FormArrayEdit) =>
       updateArray(form, path, edit),
   };
+}
+
+/**
+ * Writes one value, as `values.set`. A list with an `itemKey` set as a whole
+ * moves the state of each row along with it.
+ */
+export function setRowValue(
+  form: FormController,
+  path: string,
+  value: unknown,
+): boolean {
+  const itemKey = form.values.getRule(path)?.itemKey;
+  if (!itemKey) return form.values.set(path, value);
+  const before = getRowKeys(form.values.current, path, itemKey);
+  const isChanged = form.values.set(path, value);
+  const after = getRowKeys(form.values.current, path, itemKey);
+  if (isChanged && before && after)
+    updateMovedState(form, getMovedPath(path, before, after));
+  return isChanged;
 }

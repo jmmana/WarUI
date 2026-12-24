@@ -96,12 +96,24 @@ export function createStateCopy(form: FormController): WarFormState {
   };
 }
 
-/** What `canUndo`, `canRedo`, `valid` and `hasWarnings` of the element say. */
-export function getFormFlags({ extras, checks }: FormController) {
+/** The attributes of the element that say how the form is. */
+export function getHostFlags({ values, checks, submission }: FormController) {
   return {
+    dirty: values.isDirty,
+    invalid: Object.keys(checks.errors).length > 0,
+    validating: checks.pending > 0,
+    submitting: submission.isSubmitting,
+  };
+}
+
+/** What `canUndo`, `canRedo`, `valid` and `hasWarnings` of the element say. */
+export function getFormFlags({ extras, checks, submission }: FormController) {
+  return {
+    submitting: submission.isSubmitting || submission.isChecking,
     canUndo: extras.history.canUndo,
     canRedo: extras.history.canRedo,
     valid: !Object.keys(checks.errors).length,
     hasWarnings: checks.notes.hasWarnings,
+    pending: checks.remote.size > 0,
   };
 }

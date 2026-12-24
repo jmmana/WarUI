@@ -1,4 +1,5 @@
 /** The value store of a form: what was declared, what is typed, what changed. */
+import { parseRowPath } from './form-array-rules.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { parseFieldValue } from './form-coerce.js';
 import { isSameByRules } from './form-compare.js';
@@ -54,7 +55,11 @@ export class FormValues {
       rules?.[path] ?? rules?.[path.replace(/\[\d+\]/g, '[]')];
     const fields = find(this.host?.fields);
     const own = find(this.host?.registered);
-    return own ? { ...fields, ...own } : fields;
+    const rule = own ? { ...fields, ...own } : fields;
+    // A field of a row also has the rules its list says for that name.
+    const row = parseRowPath(path);
+    const shared = row && this.host?.fields?.[row.list]?.itemRules?.[row.name];
+    return shared ? { ...rule, rules: { ...shared, ...rule?.rules } } : rule;
   }
 
   /** Deep equality with the comparisons of the fields. */
@@ -226,7 +231,8 @@ export class FormValues {
 
   /** Makes `declared` the new starting point: values, dirty and touched start over. */
   rebase(declared: unknown): void {
-    this.initial = isPlainObject(declared) ? createFormCopy(declared) : {};
+    // Spread: an instance would be kept as it is, and written into.
+    this.initial = createFormCopy({ ...(isPlainObject(declared) && declared) });
     this.#declared = createFormCopy(this.initial);
     updateListKeys(this.lists, this.initial);
     for (const [path, value] of this.defaults) {
@@ -264,7 +270,6 @@ export class FormValues {
 
   /** Paths taken out with `keepDirty` while they had changed. */
   readonly keptDirty = new Set<string>();
-
   get dirtyFields(): string[] {
     return [...this.defaults.keys()].filter((path) => this.isFieldDirty(path));
   }

@@ -1,9 +1,11 @@
 /** Runs the built-in rules of the fields and writes their messages. */
+import { getCountProblem, getRepeatedPaths } from './form-array-rules.js';
 import { getFieldLabel } from './form-error-view.js';
 import type { FormFieldGroup } from './form-fields.js';
 import { isSameFormData } from './form-data.js';
 import { getFormPathValue, parseCanonicalPath } from './form-path.js';
 import type {
+  WarFormMessage,
   WarFormResult,
   WarFormRuleOptions,
   WarFormRules,
@@ -17,6 +19,7 @@ import {
   getRuleSettings,
   type RuleProblem,
 } from './form-rules-text.js';
+import { createMessageResult, createWriter } from './form-messages.js';
 import { isBlocking, setFormResult } from './form-results.js';
 import type { FormCheck } from './form-validation.js';
 
@@ -24,7 +27,7 @@ interface Match {
   field: string;
   comparator: (value: unknown, other: unknown) => boolean;
   reportOnBoth: boolean;
-  message: string;
+  message: WarFormMessage;
 }
 
 /** The settings of `match`, however it was written. */
@@ -80,6 +83,26 @@ const isCheckbox = (group: FormFieldGroup | undefined): boolean => {
   );
 };
 
+/** A check of one or more rules that share it, like `min` and `max`. */
+type Step = [
+  keys: readonly (keyof WarFormRules)[],
+  run: () => RuleProblem | undefined,
+];
+
+/** When a step runs: by the `order` of its rules, then where they were declared. */
+function getStepRank(rules: WarFormRules, [keys]: Step): [number, number] {
+  const declared = Object.keys(rules);
+  const [first] = keys
+    .filter((key) => rules[key] !== undefined)
+    .map((key): [number, number] => {
+      const at = declared.indexOf(key);
+      const { order = at } = getRuleSettings<WarFormRuleOptions>(rules[key]);
+      return [order, at];
+    })
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  return first!;
+}
+
 /** The broken rules of a field in order, one by one so that a check can stop. */
 function* getProblems(
   check: FormCheck,
@@ -89,27 +112,46 @@ function* getProblems(
   const value = getFormPathValue(check.values, path);
   const group = check.groups.find((other) => other.path === path);
   const element = group?.elements[0];
+  if (rules.minItems !== undefined || rules.maxItems !== undefined) {
+    const problem = getCountProblem(rules, value);
+    if (problem) yield problem;
+  }
   // Text the browser cannot read leaves the value empty: that is not "missing".
-  if (element?.validity?.badInput) {
-    const text = element.type === 'date' ? 'formDate' : 'formNumber';
-    yield { key: 'invalidType', text };
+  const unread = element?.validity?.badInput
+    ? {
+        key: 'invalidType',
+        text: element.type === 'date' ? 'formDate' : 'formNumber',
+      }
+    : computeRequired(value, rules, isCheckbox(group));
+  if (unread) {
+    // The other rules have nothing to read.
+    (check.halted ??= new Set()).add(path);
+    yield unread;
     return;
   }
-  const required = computeRequired(value, rules, isCheckbox(group));
-  if (required) yield required;
   const match = getMatch(rules);
-  for (const problem of [
-    computeLength(value, rules),
-    computeEmail(value, rules),
-    computeUrl(value, rules),
-    computeRange(value, rules, element?.type, check.locale ?? ''),
-    computePattern(value, rules),
-    match && computeMatch(check, path, value, match),
-  ])
+  const steps: Step[] = [
+    [['minLength', 'maxLength'], () => computeLength(value, rules)],
+    [['email'], () => computeEmail(value, rules)],
+    [['url'], () => computeUrl(value, rules)],
+    [
+      ['min', 'max', 'range'],
+      () => computeRange(value, rules, element?.type, check.locale ?? ''),
+    ],
+    [['pattern'], () => computePattern(value, rules)],
+    [['match'], () => match && computeMatch(check, path, value, match)],
+  ];
+  const ranked = steps
+    .filter(([keys]) => keys.some((key) => rules[key] !== undefined))
+    .map((step) => [...getStepRank(rules, step), step] as const)
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  for (const [, , [, run]] of ranked) {
+    const problem = run();
     if (problem) yield problem;
+  }
 }
 
-/** The message of a problem: the rule's, the field's in `messages`, or the built-in. */
+/** The message of a problem and how much it matters. */
 function createResult(
   check: FormCheck,
   path: string,
@@ -117,21 +159,18 @@ function createResult(
   rules: WarFormRules,
 ): WarFormResult {
   const { key, params = {} } = problem;
-  const override = Object.hasOwn(check.messages, path)
-    ? check.messages[path]
-    : undefined;
-  const custom =
-    problem.message ??
-    (typeof override === 'string' ? override : override?.[key]);
-  const message =
-    custom === undefined
-      ? check.text(problem.text, params)
-      : custom.replace(/\{(\w+)\}/g, (slot, name: string) =>
-          Object.hasOwn(params, name) ? String(params[name]) : slot,
-        );
   const rule = rules[key as keyof WarFormRules];
   const { severity = 'error' } = getRuleSettings<WarFormRuleOptions>(rule);
-  return { key, message, params, severity };
+  const write = createWriter(path, key, params, problem.message, problem.text);
+  const row = check.getRow?.(path);
+  return createMessageResult(
+    check,
+    { key, params, severity },
+    row
+      ? (context) =>
+          context.text('formRowItem', { ...row, message: write(context) })
+      : write,
+  );
 }
 
 /** The paths that have rules: those of the fields, and those declared by name. */
@@ -140,6 +179,28 @@ export function getRulePaths(check: FormCheck): string[] {
   return [
     ...new Set([...check.groups.map((group) => group.path), ...declared]),
   ].filter((path) => !path.includes('[]') && check.getRules?.(path));
+}
+
+/** `unique`: the message goes to each row that repeats an earlier one. */
+function applyUniqueRules(
+  check: FormCheck,
+  isWanted: (path: string) => boolean,
+): void {
+  for (const list of getRulePaths(check)) {
+    const rules = check.getRules!(list)!;
+    if (rules.unique === undefined) continue;
+    const { unique } = rules;
+    for (const path of getRepeatedPaths(check.values, list, unique)) {
+      if (!isWanted(path) || Object.hasOwn(check.errors!, path)) continue;
+      const problem: RuleProblem = {
+        key: 'unique',
+        text: 'formUnique',
+        params: {},
+        ...(typeof unique === 'object' && { message: unique.message }),
+      };
+      setFormResult(check, path, createResult(check, path, problem, rules));
+    }
+  }
 }
 
 /** Checks the built-in rules of the wanted paths. */
@@ -161,9 +222,10 @@ export function applyDeclaredRules(
       if (isShared && problem.key === 'match')
         setFormResult(check, other, result);
       // The first that blocks ends the list; warnings do not.
-      if (isBlocking(check, result)) break;
+      if (isBlocking(check, result) && !check.isAll?.(path)) break;
     }
   }
+  applyUniqueRules(check, isWanted);
 }
 
 /** The native check that a rule of the field answers for instead. */

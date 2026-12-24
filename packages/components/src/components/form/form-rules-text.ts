@@ -1,6 +1,6 @@
 /** The `required`, length and pattern rules. */
 import { devWarn } from '../../base/dev-warn.js';
-import type { WarFormRules } from './form-rule-types.js';
+import type { WarFormMessage, WarFormRules } from './form-rule-types.js';
 
 /** What a broken rule says, before its message is written. */
 export interface RuleProblem {
@@ -8,7 +8,7 @@ export interface RuleProblem {
   /** The text of the built-in message. */
   text: string;
   params?: Record<string, unknown>;
-  message?: string | undefined;
+  message?: WarFormMessage | undefined;
 }
 
 /** The settings of a rule written as a value or as `{ value, message }`. */
@@ -37,7 +37,7 @@ export function computeRequired(
   if (!rule && rule !== '') return undefined;
   const settings = getRuleSettings<{
     trimWhitespace: boolean;
-    message: string;
+    message: WarFormMessage;
   }>(rule);
   const isUnticked = isCheckbox && value === false;
   if (!isUnticked && !isEmptyValue(value, settings.trimWhitespace))
@@ -87,7 +87,7 @@ export function computeLength(
     key: isShort ? 'minLength' : 'maxLength',
     text: isShort ? `formShort${list}` : `formLong${list}`,
     params: { min, max, actual },
-    message: getRuleSettings<{ message: string }>(rule).message,
+    message: getRuleSettings<{ message: WarFormMessage }>(rule).message,
   };
 }
 
@@ -95,7 +95,7 @@ interface Pattern {
   regex: RegExp | string;
   description: string;
   fullMatch: boolean;
-  message: string;
+  message: WarFormMessage;
 }
 
 /** The settings of `pattern`, however it was written. */

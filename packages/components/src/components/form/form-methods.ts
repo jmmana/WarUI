@@ -13,7 +13,9 @@ interface Host {
 const LATER =
   'setTouched setValue setValues batch getState reset resetField setInitialValues ' +
   'checkValidity setErrors clearErrors submit unregister reloadInitialValues ' +
-  'undo redo exportState importState clearDraft clearField setFocus renameField bindElement';
+  'undo redo exportState importState clearDraft clearField setFocus renameField bindElement ' +
+  'validate validateField validateGroup resetValidation markAllTouched ' +
+  'setExternalErrors clearExternalErrors';
 
 /** Methods that listen: they return how to stop. */
 const LISTEN = 'subscribe subscribeField watch';
@@ -46,6 +48,16 @@ const getCallResult = (
     ...args,
   );
 
+/** Answers of the form code; before it, only `valid` is true. */
+const FLAGS = [
+  'canUndo',
+  'canRedo',
+  'valid',
+  'hasWarnings',
+  'pending',
+  'submitting',
+] as const;
+
 /** Adds the forwarding methods to a prototype. */
 export function applyFormMethods(prototype: object): void {
   const target = prototype as Record<string, unknown>;
@@ -62,7 +74,7 @@ export function applyFormMethods(prototype: object): void {
         stop?.();
       };
     };
-  for (const name of 'isDirty isPristine isTouched isUntouched dirtyFields touchedFields'.split(
+  for (const name of 'isDirty isPristine isTouched isUntouched dirtyFields touchedFields submitCount'.split(
     ' ',
   ))
     Object.defineProperty(target, name, {
@@ -70,7 +82,7 @@ export function applyFormMethods(prototype: object): void {
         return this.formState[name as keyof WarFormModelState];
       },
     });
-  for (const name of ['canUndo', 'canRedo', 'valid', 'hasWarnings'] as const)
+  for (const name of FLAGS)
     Object.defineProperty(target, name, {
       get(this: Host) {
         return this.loadedEngine?.flags[name] ?? name === 'valid';

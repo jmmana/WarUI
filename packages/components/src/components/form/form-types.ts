@@ -1,5 +1,8 @@
 /** Public types of war-form. */
-import type { WarFormResultInput } from './form-rule-types.js';
+import type {
+  WarFormCondition,
+  WarFormResultInput,
+} from './form-rule-types.js';
 
 export type * from './form-rule-types.js';
 
@@ -46,10 +49,13 @@ type ValidatorAnswer =
  * A field rule: returns a message, a result or a list of them, or nothing when
  * the value is valid.
  */
-export type WarFormValidator = (
+export type WarFormValidator = ((
   value: unknown,
   context: WarFormValidatorContext,
-) => ValidatorAnswer | Promise<ValidatorAnswer>;
+) => ValidatorAnswer | Promise<ValidatorAnswer>) & {
+  /** Set on the function: it is asked only while this answers true. */
+  when?: WarFormCondition;
+};
 
 /** The form-level rule: messages by path, or one message for the whole form. */
 export type WarFormValidate = (

@@ -1,5 +1,6 @@
 /** What the rules show before any error: required, limits and hints. */
 import { setMark } from './form-access.js';
+import { getActiveRules } from './form-conditions.js';
 import type { FormController } from './form-controller.js';
 import type { FormField, FormFieldGroup } from './form-fields.js';
 import { getFormPathValue } from './form-path.js';
@@ -82,7 +83,7 @@ export function renderRuleHint(
   form: FormController,
   group: FormFieldGroup,
 ): void {
-  const rules = form.values.getRule(group.path)?.rules;
+  const rules = getActiveRules(form, group.path);
   const description = (rules && getPattern(rules)?.description) || '';
   const count = rules ? getCount(form, group.path, rules) : '';
   renderHint(group, description, count);
@@ -93,7 +94,7 @@ export function renderRuleMarks(
   form: FormController,
   group: FormFieldGroup,
 ): void {
-  const rules = form.values.getRule(group.path)?.rules;
+  const rules = getActiveRules(form, group.path);
   const isRequired = !!rules?.required || rules?.required === '';
   for (const element of group.elements) {
     const isCustom = element.localName.includes('-');

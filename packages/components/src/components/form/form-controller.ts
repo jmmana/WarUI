@@ -1,15 +1,16 @@
 /** Binds the fields of a war-form to its values, events and state. */
+import { handleStateTick } from './form-validation-state.js';
+import { createFormText, getFormLocale } from './form-locale.js';
 import type { ReactiveController } from 'lit';
-import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
-import { closestAttribute } from '../../base/locale-watch.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { loadFeature } from '../../base/features.js';
-import { lookupMessage } from '../../base/messages.js';
-import { WarUIConfig } from '../../base/war-ui-config.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { renderAccess } from './form-access.js';
 import { FormChecks } from './form-checks.js';
+import { setAsyncMethods } from './form-async-methods.js';
+import { applyMode, setModeWatch } from './form-modes.js';
 import { setFieldTouched } from './form-rule-run.js';
+import { renderSwitched } from './form-conditions.js';
 import { renderRuleHint, renderRuleMarks } from './form-rule-marks.js';
 import { createFormCopy, isSameFormData } from './form-data.js';
 import { createArrayApi } from './form-arrays.js';
@@ -18,7 +19,7 @@ import { isFieldReady } from './form-ready.js';
 import { FormExtras } from './form-extras.js';
 import { FieldWatchers } from './form-field-watch.js';
 import { getTypedValue, renderFormatted, UNREAD } from './form-format.js';
-import { createStateCopy, getFormFlags } from './form-state.js';
+import { createStateCopy, getFormFlags, getHostFlags } from './form-state.js';
 import { updateGoneFields } from './form-unmount.js';
 import type { FormText } from './form-field-rules.js';
 import {
@@ -78,13 +79,19 @@ export class FormController implements ReactiveController {
     this.calls = createFormCalls(this);
     this.live = new LiveRegionController(host, { politeness: 'assertive' });
     this.polite = new LiveRegionController(host);
+    setModeWatch(this);
+    setAsyncMethods(this);
   }
-
   hostConnected(): void {
     if (this.#stop || typeof MutationObserver === 'undefined') return;
     this.#stop = createFormListeners(this);
     if (!this.#isRebased) this.rebase();
     else this.scan();
+    applyMode(this);
+  }
+
+  hostUpdated(): void {
+    this.checks.handleLocale();
   }
 
   hostDisconnected(): void {
@@ -95,11 +102,7 @@ export class FormController implements ReactiveController {
   }
 
   get text(): FormText {
-    const locale = resolveLocale(
-      WarUIConfig.get().locale,
-      closestAttribute(this.host, 'lang'),
-    );
-    return (key, values) => lookupMessage(key, locale, values as never);
+    return createFormText(getFormLocale(this.host));
   }
 
   /** The `<form>` the fields belong to: one inside the war-form, or one around it. */
@@ -223,7 +226,6 @@ export class FormController implements ReactiveController {
     }
     this.syncState();
   }
-
   /** Says once that values changed; an empty path means several. */
   emitChange(path: string): void {
     const detail = {
@@ -235,6 +237,7 @@ export class FormController implements ReactiveController {
       isDirty: this.values.isDirty,
     };
     this.extras.handleChange(path);
+    void renderSwitched(this);
     this.emit('form-change', detail);
     this.host.onValuesChange?.(detail.values, detail);
   }
@@ -260,16 +263,12 @@ export class FormController implements ReactiveController {
   syncState(): void {
     if (this.subscriptions.depth) return;
     this.extras.align();
-    const flags = {
-      dirty: this.values.isDirty,
-      invalid: Object.keys(this.checks.errors).length > 0,
-      validating: this.checks.pending > 0,
-      submitting: this.submission.isSubmitting,
-    };
+    const flags = getHostFlags(this);
     for (const [name, isOn] of Object.entries(flags))
       this.host.toggleAttribute(name, isOn);
     this.subscriptions.commit();
     this.watchers.commit();
+    handleStateTick(this);
     const key = Object.values(flags).join();
     if (key === this.#stateKey) return;
     const isFirst = !this.#stateKey;

@@ -1,3 +1,7 @@
+import type {
+  WarFormAsyncOptions,
+  WarFormAsyncValidator,
+} from './form-async-types.js';
 import type { WarFormValidateOn } from './form-types.js';
 import type { WarFormResult, WarFormRules } from './form-rule-types.js';
 /** Types of the per-field rules, history, drafts, export and list changes. */
@@ -32,6 +36,20 @@ export interface WarFormFieldSubscription {
   touched: boolean;
   /** The first message shown for the field. */
   error: string | undefined;
+  /** False while the field has an error. */
+  valid?: boolean;
+  /** True once the field has been checked. */
+  validated?: boolean;
+  /** The rules that are on now, past their `when`. */
+  activeRules?: readonly string[];
+  /** True while an async check of the field is on its way. */
+  pending?: boolean;
+  /** The number of the newest async run of the field. */
+  validationRunId?: number;
+  /** True when the errors of the field are on screen. */
+  showErrors?: boolean;
+  /** The first of `errors`. */
+  firstError?: WarFormResult | undefined;
   /** What the checks say about the field, each with its rule key. */
   errors: readonly WarFormResult[];
   /** True while the field has an error. */
@@ -106,11 +124,27 @@ export type WarFormPath = string | readonly string[];
 /** `controlled` tells field subscribers of each keystroke, `uncontrolled` on change. */
 export type WarFormFieldMode = 'controlled' | 'uncontrolled';
 
-export interface WarFormFieldOptions {
+export interface WarFormFieldOptions extends WarFormAsyncOptions {
+  /** The rules of each row of a list, by the name inside the row. */
+  itemRules?: Readonly<Record<string, WarFormRules>>;
+  /** The name inside a row that identifies it, so that state follows it. */
+  itemKey?: string;
+  /** What a row is called in its messages, like `Guest`; `Row` by default. */
+  itemLabel?: string;
+  /** Overrides `externalErrorClearOn` of the form. */
+  externalErrorClearOn?: WarFormExternalClearOn;
+  /** Checks that answer later, after those of `asyncValidators` of the form. */
+  asyncValidators?: readonly WarFormAsyncValidator[];
   /** Built-in checks: required, length, pattern, range, email, URL and match. */
   rules?: WarFormRules;
   /** When this field is checked; `validateOn` of the form when absent. */
   validateOn?: WarFormValidateOn;
+  /** `firstError` stops at the first broken rule; `all` lists every one. */
+  validationStrategy?: 'firstError' | 'all';
+  /** The fields that make this one be checked again; `[]` for none. */
+  dependsOn?: readonly string[];
+  /** Overrides `debounceMs` of the form. */
+  debounceMs?: number;
   /** When field subscribers hear of typing; `defaultFieldMode` when absent. */
   mode?: WarFormFieldMode;
   /** The value the field starts with when the form gives none. */
@@ -212,3 +246,44 @@ export interface WarFormArrayOptions {
   /** The property that identifies an item. */
   idKey?: string;
 }
+
+export interface WarFormErrorSummaryOptions {
+  /** True unless said otherwise. */
+  enabled?: boolean;
+  /** `top` (default) or `bottom` of the form. */
+  position?: 'top' | 'bottom';
+  /** Warnings in a list of their own. */
+  includeWarnings?: boolean;
+}
+
+/** One line of the error summary, in the order of the page. */
+export interface WarFormSummaryItem {
+  /** `''` for the whole form, `@name` for a group. */
+  path: string;
+  message: string;
+  label?: string | undefined;
+  severity: 'error' | 'warning';
+}
+
+/** When a message from outside goes: at a change, a recheck, or by hand. */
+export type WarFormExternalClearOn = 'change' | 'revalidate' | 'manual';
+
+export interface WarFormExternalOptions {
+  /** What was sent: a field edited since then gets no message. */
+  sentValues?: Readonly<Record<string, unknown>>;
+}
+
+/** The options of `validate()`, `validateField()` and `validateGroup()`. */
+export interface WarFormCheckOptions {
+  /** False computes the answer without showing anything. */
+  showErrors?: boolean;
+  /** True leaves the async validators out. */
+  skipAsync?: boolean;
+  /** True takes the user to the first error. */
+  focus?: boolean;
+}
+
+export type {
+  WarFormStateFlags,
+  WarFormValidationState,
+} from './form-state-types.js';

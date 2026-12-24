@@ -1,3 +1,4 @@
+import type { WarFormErrorSummaryOptions } from './form-option-types.js';
 import { css, html, nothing } from 'lit';
 import type { Untyped } from './form-path-types.js';
 import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
@@ -21,7 +22,6 @@ import type {
   WarFormTouchOn,
   WarFormChangeDetail,
   WarFormSubmitHandler,
-  WarFormValidate,
   WarFormValidateOn,
   WarFormValidator,
   WarFormValues,
@@ -102,11 +102,8 @@ export class WarForm<TValues = Untyped> extends WarFormOptions<TValues> {
     touchOn: { attribute: 'touch-on' },
     missingPaths: { attribute: 'missing-paths' },
     onValuesChange: OWN,
-    onReset: OWN,
     onBlur: OWN,
-    onRestore: OWN,
     validators: OWN,
-    validate: OWN,
     schema: OWN,
     submitHandler: OWN,
     messages: OWN,
@@ -126,17 +123,16 @@ export class WarForm<TValues = Untyped> extends WarFormOptions<TValues> {
   declare onValuesChange:
     ((values: WarFormValues, detail: WarFormChangeDetail) => void) | null;
   /** Called after `reset()` changed something. */
-  declare onReset: ((values: WarFormValues) => void) | null;
+  declare onReset?: ((values: WarFormValues) => void) | null;
   /** Called when a field loses focus, with its path. */
   declare onBlur: ((path: string) => void) | null;
   /** Called after `restore()` changed something. */
-  declare onRestore: ((values: WarFormValues) => void) | null;
+  declare onRestore?: ((values: WarFormValues) => void) | null;
   /** Rules by field path. */
   declare validators: Readonly<
     Record<string, WarFormValidator | readonly WarFormValidator[]>
   >;
   /** Rule over all the values. */
-  declare validate: WarFormValidate | null;
   /** A JSON Schema object, or any Standard Schema (Zod, Valibot, ArkType). */
   declare schema: WarFormSchema | undefined;
   declare submitHandler: WarFormSubmitHandler | null;
@@ -150,7 +146,7 @@ export class WarForm<TValues = Untyped> extends WarFormOptions<TValues> {
   declare layout: WarFormLayout;
   /** Columns of the grid, 1 to 4; narrow forms use fewer. */
   declare columns: number;
-  declare errorSummary: boolean;
+  declare errorSummary: boolean | WarFormErrorSummaryOptions;
   declare errorFocus: WarFormErrorFocus;
   declare protected hasFailed: boolean;
 
@@ -161,11 +157,8 @@ export class WarForm<TValues = Untyped> extends WarFormOptions<TValues> {
     this.touchOn = 'blur';
     this.missingPaths = 'create';
     this.onValuesChange = null;
-    this.onReset = null;
     this.onBlur = null;
-    this.onRestore = null;
     this.validators = {};
-    this.validate = null;
     this.submitHandler = null;
     this.messages = {};
     this.layout = 'vertical';
@@ -190,29 +183,30 @@ export class WarForm<TValues = Untyped> extends WarFormOptions<TValues> {
 
   /** The `<form>` inside the war-form, else the one around it. */
   get formElement(): HTMLFormElement | null {
-    const inner = this.querySelector('form');
-    return inner ?? this.closest('form');
+    return this.querySelector('form') ?? this.closest('form');
   }
 
   override connectedCallback(): void {
     super.connectedCallback();
     if (typeof MutationObserver === 'undefined') return;
     this.#outer = this.querySelector('form') ? null : this.closest('form');
-    for (const target of [this, this.#outer]) {
-      target?.addEventListener('submit', this.#handleSubmit, true);
-      target?.addEventListener('reset', this.#handleReset, true);
-    }
+    this.#setListening('addEventListener');
     if (!this.loadedEngine) renderStartValues(this);
     void this.#loadCode();
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    for (const target of [this, this.#outer]) {
-      target?.removeEventListener('submit', this.#handleSubmit, true);
-      target?.removeEventListener('reset', this.#handleReset, true);
-    }
+    this.#setListening('removeEventListener');
     applyPageValidation(this);
+  }
+
+  /** Listens on the element and on a form around it, or stops. */
+  #setListening(change: 'addEventListener' | 'removeEventListener'): void {
+    for (const target of [this, this.#outer]) {
+      target?.[change]('submit', this.#handleSubmit, true);
+      target?.[change]('reset', this.#handleReset, true);
+    }
   }
 
   /** Takes over validation from the browser, then loads the form code. */
@@ -234,7 +228,7 @@ export class WarForm<TValues = Untyped> extends WarFormOptions<TValues> {
     if (engine) return engine.submission.handleSubmit(event as SubmitEvent);
     if (this.hasFailed) {
       // A handler means the page sends the values itself: do not navigate.
-      if (this.submitHandler) event.preventDefault();
+      if (this.onSubmit ?? this.submitHandler) event.preventDefault();
       return;
     }
     // Held until the code arrives, then raised again.

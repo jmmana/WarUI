@@ -11,7 +11,6 @@ export type * from './form-store-types.js';
 const DEFAULTS = {
   initialValues: undefined,
   validators: {},
-  validate: null,
   schema: undefined,
   messages: {},
   touchOn: 'blur',

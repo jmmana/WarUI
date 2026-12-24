@@ -1,4 +1,6 @@
 /** `subscribeField()`: tells about one field, and only about the parts asked for. */
+import { getActiveRules } from './form-conditions.js';
+import { isShown } from './form-modes.js';
 import type { FormController } from './form-controller.js';
 import { isLoadingDefault } from './form-async-default.js';
 import { createFormCopy, isSameFormData } from './form-data.js';
@@ -50,7 +52,18 @@ export function getFieldSubscription(
     touched: [...values.touched].some((other) => isSameBranch(other, path)),
     error: checks.errors[path]?.[0],
     errors: getFieldResults(checks.results, path, checks.errors[path] ?? []),
+    firstError: getFieldResults(
+      checks.results,
+      path,
+      checks.errors[path] ?? [],
+    )[0],
     invalid: Object.hasOwn(checks.errors, path),
+    valid: !Object.hasOwn(checks.errors, path),
+    validated: checks.checked.has(path),
+    pending: checks.remote.isPending(path),
+    validationRunId: checks.remote.getRunId(path),
+    activeRules: Object.keys(getActiveRules(form, path) ?? {}),
+    showErrors: isShown(form) && Object.hasOwn(checks.errors, path),
     warnings: checks.notes.get(path, 'warning'),
     infos: checks.notes.get(path, 'info'),
   };

@@ -1,9 +1,27 @@
 /** The optional settings of war-form and the methods that go with them. */
+import type { WarFormSubmitHandler, WarFormValidate } from './form-types.js';
+import type {
+  WarFormGroupOptions,
+  WarFormGroupState,
+} from './form-field-groups.js';
+import type {
+  WarFormAsyncOptions,
+  WarFormAsyncValidator,
+} from './form-async-types.js';
+import type {
+  WarFormMessageResolver,
+  WarFormReport,
+} from './form-rule-types.js';
 import type { Untyped } from './form-path-types.js';
 import type { PropertyDeclarations } from 'lit';
 import type { WarFormSeverity } from './form-rule-types.js';
 import { WarFormApi } from './war-form-api.js';
 import type {
+  WarFormSummaryItem,
+  WarFormExternalClearOn,
+  WarFormExternalOptions,
+  WarFormCheckOptions,
+  WarFormValidationState,
   WarFormArrayChanges,
   WarFormArrayDirtyMode,
   WarFormComparator,
@@ -28,10 +46,10 @@ export abstract class WarFormOptions<
     arrayDirtyMode: { attribute: 'array-dirty-mode' },
     history: { attribute: false },
     persist: { attribute: false },
-    onInitialLoadError: { attribute: false },
-    onDraftRestored: { attribute: false },
     notice: { state: true },
     defaultValues: { attribute: false },
+    // A new language writes the messages shown again.
+    locale: {},
   };
 
   /** The same as `initialValues`. */
@@ -63,6 +81,99 @@ export abstract class WarFormOptions<
   declare submitBlockingSeverities?: readonly WarFormSeverity[];
   /** Asks before sending a form that has warnings. */
   declare confirmWarnings?: boolean;
+  /** `firstError` (default) or `all`; `fields[path].validationStrategy` wins. */
+  declare validationStrategy?: 'firstError' | 'all';
+  /** Checks a field after its typing pauses this long, in ms; 0 by default. */
+  declare debounceMs?: number;
+  /** False lets a pause run on when the field is left. */
+  declare flushOnBlur?: boolean;
+  /** When fields are checked and their messages shown; see `form-modes.ts`. */
+  declare validationMode?:
+    'eager' | 'lazy' | 'onTouched' | 'afterSubmit' | 'lazyThenEager';
+  /** Times a submit was asked for since the last reset. */
+  declare readonly submitCount: number;
+  /** Your own texts for rule keys; `messages` and a rule's own message win. */
+  declare messageResolver?: WarFormMessageResolver;
+  /** The language of the messages; `lang` of the page when absent. */
+  declare locale?: string;
+  /** Checks that answer later, by field path; see `asyncTimeoutMs` and friends. */
+  declare asyncValidators?: Readonly<
+    Record<string, WarFormAsyncValidator | readonly WarFormAsyncValidator[]>
+  >;
+  declare asyncTimeoutMs?: number;
+  declare onAsyncFailure?: WarFormAsyncOptions['onAsyncFailure'];
+  declare asyncWhen?: WarFormAsyncOptions['asyncWhen'];
+  declare asyncCache?: WarFormAsyncOptions['asyncCache'];
+  /** True while an async check is on its way. */
+  declare readonly pending: boolean;
+  /** Asks the async validators of a field again. There once a check has run. */
+  declare readonly retry?: (field: string) => Promise<boolean>;
+  /** Stops the async checks of a field, or of all. */
+  declare readonly cancelPendingValidation?: (field?: string) => void;
+  /** Forgets the kept answers of a field, or of all. */
+  declare readonly clearAsyncCache?: (field?: string) => void;
+  /** `validated` (default) rechecks dependents checked before; `always` all. */
+  declare revalidateDependents?: 'validated' | 'always';
+  /** Fields checked together, shown at `<fieldset data-war-group="name">`. */
+  declare groups?: Readonly<Record<string, WarFormGroupOptions>>;
+  /** The errors, validity and pending state of a group. There once checked. */
+  declare readonly getGroupState?: (name: string) => WarFormGroupState;
+  /** Checks of the whole form; what they say without a path is in `errors`. */
+  declare formValidators?: readonly WarFormValidate[];
+  declare formAsyncValidators?: readonly WarFormAsyncValidator[];
+  /** `change` runs the form checks on each change, once per tick. */
+  declare formValidateOn?: 'change' | 'submit';
+  /** The messages of the whole form. There once checked. */
+  declare readonly errors?: readonly string[];
+  /** Sends the values of a valid form, as `submitHandler` does. */
+  declare onSubmit?: WarFormSubmitHandler;
+  /** Called when a submit is stopped by the checks. */
+  declare onInvalidSubmit?: (report: WarFormReport) => void;
+  /** An async check still unanswered this long after a submit fails. */
+  declare submitTimeoutMs?: number;
+  /** False leaves focus where it is after an invalid submit. */
+  declare focusFirstInvalid?: boolean;
+  /** How the page scrolls to a focused field; `instant` by default. */
+  declare scrollBehavior?: 'smooth' | 'instant' | 'none';
+  /** True from a submit until it has been checked and sent. */
+  declare readonly submitting: boolean;
+  /** The lines of the error summary. There once there has been a message. */
+  declare readonly summary?: readonly WarFormSummaryItem[];
+  /** Valid, pending, touched, dirty and validated, of all. There once checked. */
+  declare readonly state?: WarFormValidationState;
+  /** A rule of the whole form: messages by path, or one for the form. */
+  declare validateValues?: WarFormValidate | null;
+  /** Checks all now, and answers what was found. */
+  declare readonly validate: (
+    options?: WarFormCheckOptions,
+  ) => Promise<WarFormReport>;
+  /** Checks one field; rejects for a name the form has not. */
+  declare readonly validateField: (
+    name: string,
+    options?: WarFormCheckOptions,
+  ) => Promise<WarFormReport>;
+  /** Checks the fields of a group of `groups`, and its own rules. */
+  declare readonly validateGroup: (
+    name: string,
+    options?: WarFormCheckOptions,
+  ) => Promise<WarFormReport>;
+  /** Takes back messages, touched state and runs; values stay. */
+  declare readonly resetValidation: (
+    names?: string | readonly string[],
+  ) => Promise<WarFormReport>;
+  /** Every field counts as left. */
+  declare readonly markAllTouched: () => Promise<WarFormReport>;
+  /** When messages from outside go; `change` by default. */
+  declare externalErrorClearOn?: WarFormExternalClearOn;
+  /** Shows messages of a server: by path, with `severity`. */
+  declare readonly setExternalErrors: (
+    map: unknown,
+    options?: WarFormExternalOptions & { focus?: boolean },
+  ) => Promise<void>;
+  /** Takes off the messages from outside of some paths, or all. */
+  declare readonly clearExternalErrors: (
+    paths?: string | readonly string[],
+  ) => Promise<void>;
   /** Sends disabled fields too. */
   declare submitDisabled?: boolean;
   /** Checks disabled fields too. */
@@ -85,9 +196,9 @@ export abstract class WarFormOptions<
   /** Keeps a draft in the browser; nothing is stored without it. */
   declare persist: WarFormPersistOptions | undefined;
   /** Called when the function in `initialValues` fails. */
-  declare onInitialLoadError: ((error: unknown) => void) | null;
+  declare onInitialLoadError?: ((error: unknown) => void) | null;
   /** Called after a stored draft was brought back. */
-  declare onDraftRestored: ((values: WarFormValues) => void) | null;
+  declare onDraftRestored?: ((values: WarFormValues) => void) | null;
   /** @internal What the form code shows above the fields. */
   declare notice: unknown;
 
@@ -95,8 +206,6 @@ export abstract class WarFormOptions<
     super();
     this.keepValuesOnUnmount = true;
     this.arrayDirtyMode = 'identity';
-    this.onInitialLoadError = null;
-    this.onDraftRestored = null;
   }
 
   /** Items added, removed, moved and modified since the start. */

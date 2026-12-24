@@ -49,7 +49,19 @@ export {
   type WarFormResultInput,
   type WarFormRuleOptions,
   type WarFormRules,
+  type WarFormReport,
+  type WarFormErrorSummaryOptions,
+  type WarFormSummaryItem,
+  type WarFormStateFlags,
+  type WarFormCheckOptions,
+  type WarFormExternalClearOn,
+  type WarFormExternalOptions,
+  type WarFormValidationState,
+  type WarFormCondition,
+  type WarFormConditionContext,
   type WarFormSeverity,
+  type WarFormMessage,
+  type WarFormMessageResolver,
   type WarFormSchema,
   type WarFormState,
   type WarFormSubmitContext,
@@ -92,3 +104,13 @@ export type {
   WarFormFieldPath,
   WarFormFieldPathValue,
 } from './form-path-types.js';
+export {
+  type WarFormAsyncCache,
+  type WarFormAsyncOptions,
+  type WarFormAsyncValidator,
+} from './form-async-types.js';
+export {
+  type WarFormGroupOptions,
+  type WarFormGroupState,
+} from './form-field-groups.js';
+export { WarFormErrorSummary } from './war-form-error-summary.js';

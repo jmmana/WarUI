@@ -1,13 +1,27 @@
 /** The error summary, and the messages that belong to no field. */
 import { html, nothing, type TemplateResult } from 'lit';
 import type { FormText } from './form-field-rules.js';
+import type { WarFormErrorSummaryOptions } from './form-option-types.js';
 
 export interface SummaryEntry {
+  path: string;
   message: string;
   /** Absent for a message of the whole form. */
   label?: string;
   id?: string;
   focus?: () => void;
+}
+
+/** `true` is the list above the fields; an object may move it and add warnings. */
+export function getSummaryOptions(
+  option: boolean | WarFormErrorSummaryOptions | undefined,
+): Required<WarFormErrorSummaryOptions> {
+  const own = typeof option === 'object' && option ? option : {};
+  return {
+    enabled: typeof option === 'object' ? own.enabled !== false : !!option,
+    position: own.position ?? 'top',
+    includeWarnings: own.includeWarnings === true,
+  };
 }
 
 function renderEntry(entry: SummaryEntry, text: FormText): TemplateResult {
@@ -21,29 +35,51 @@ function renderEntry(entry: SummaryEntry, text: FormText): TemplateResult {
         event.preventDefault();
         focus();
       }}
-      >${text('formErrorItem', { label, message })}</a
+      >${label ? text('formErrorItem', { label, message }) : message}</a
     >
   </li>`;
+}
+
+function renderSection(
+  entries: readonly SummaryEntry[],
+  key: 'formSummaryTitle' | 'formWarningsTitle',
+  id: string,
+  text: FormText,
+): unknown {
+  if (!entries.length) return nothing;
+  return html`<h2 class="summary-title" part="summary-title" id=${id}>
+      ${text(key, { count: entries.length })}
+    </h2>
+    <ul part="summary-list" aria-labelledby=${id}>
+      ${entries.map((entry) => renderEntry(entry, text))}
+    </ul>`;
 }
 
 /** A list with links to the fields; without it, only the form's own messages. */
 export function renderSummary(
   entries: readonly SummaryEntry[],
-  hasSummary: boolean,
+  warnings: readonly SummaryEntry[],
+  option: boolean | WarFormErrorSummaryOptions | undefined,
   text: FormText,
 ): unknown {
-  const list = hasSummary ? entries : entries.filter((entry) => !entry.focus);
-  if (!list.length) return nothing;
-  if (!hasSummary)
+  const { enabled, position, includeWarnings } = getSummaryOptions(option);
+  if (!enabled) {
+    const own = entries.filter((entry) => !entry.path || !entry.focus);
+    if (!own.length) return nothing;
     return html`<div class="form-error" part="form-error">
-      ${list.map((entry) => html`<div>${entry.message}</div>`)}
+      ${own.map((entry) => html`<div>${entry.message}</div>`)}
     </div>`;
-  return html`<div class="summary" part="summary" role="group" tabindex="-1" aria-labelledby="title">
-    <p class="summary-title" part="summary-title" id="title">
-      ${text('formSummaryTitle', { count: list.length })}
-    </p>
-    <ul part="summary-list">
-      ${list.map((entry) => renderEntry(entry, text))}
-    </ul>
+  }
+  const extra = includeWarnings ? warnings : [];
+  if (!entries.length && !extra.length) return nothing;
+  return html`<div
+    class="summary ${position}"
+    part="summary"
+    role="region"
+    tabindex="-1"
+    aria-labelledby=${entries.length ? 'title' : 'warnings'}
+  >
+    ${renderSection(entries, 'formSummaryTitle', 'title', text)}
+    ${renderSection(extra, 'formWarningsTitle', 'warnings', text)}
   </div>`;
 }

@@ -1,14 +1,18 @@
 /** Runs the rules of a form, synchronously when no rule is asynchronous. */
 import { isThenable } from '../../functions/misc/is-thenable.js';
 import { devWarn } from '../../base/dev-warn.js';
-import { isPlainObject } from '../../functions/layout/is-plain-object.js';
 import { setFormResult, setValidatorResults } from './form-results.js';
 import type {
+  WarFormMessageResolver,
   WarFormResult,
   WarFormRules,
   WarFormSeverity,
 } from './form-rule-types.js';
+import { createContext } from './form-context.js';
+import { applyAsyncChecks } from './form-async-check.js';
+import type { FormAsync } from './form-async.js';
 import { applyDeclaredRules, getCoveredRule } from './form-rules.js';
+import { createMessageResult, type MessageContext } from './form-messages.js';
 import {
   getFieldRuleMessage,
   type WarFormMessages,
@@ -44,19 +48,27 @@ export interface FormCheck {
     Record<string, WarFormValidator | readonly WarFormValidator[]>
   >;
   validate: WarFormValidate | null;
+  formValidators?: readonly WarFormValidate[] | undefined;
   schema: WarStandardSchema | undefined;
   text: FormText;
   messages: WarFormMessages;
   signal: AbortSignal;
   /** The built-in rules of a path. */
   getRules?: (path: string) => WarFormRules | undefined;
+  /** What a message of a row says first; undefined outside lists. */
+  getRow?: (path: string) => { item: string; row: number } | undefined;
   /** Paths that have rules by name, with or without an element. */
   rulePaths?: readonly string[];
   /** The language numbers are written in. */
   locale?: string;
+  resolve?: WarFormMessageResolver | undefined;
   /** True for a check the user did not ask for: a change or a blur. */
   isAutomatic?: boolean;
   isFieldDirty?: (path: string) => boolean;
+  /** True when every broken rule of a path is listed. */
+  isAll?: (path: string) => boolean;
+  /** Paths whose other rules have nothing to read. */
+  halted?: Set<string>;
   /** Where results are kept, and the messages of this run. */
   results?: Map<string, WarFormResult>;
   errors?: WarFormErrors;
@@ -64,6 +76,12 @@ export interface FormCheck {
   blocking?: readonly WarFormSeverity[] | undefined;
   /** What was said that does not block, by path. */
   notes?: Record<string, WarFormResult[]>;
+  /** The async validators of the form, and what they are doing. */
+  remote?: FormAsync;
+  /** Skips every other check: a retry asks the async ones alone. */
+  isAsyncOnly?: boolean;
+  /** Paths whose async answer never came: what is shown of them stays. */
+  dropped?: Set<string>;
   /** Told when a validator throws. */
   handleValidatorError?: (path: string, error: unknown) => void;
 }
@@ -104,30 +122,6 @@ function computeSafely<T>(
   }
 }
 
-/** A frozen copy, so that a validator cannot change what the next one reads. */
-function setFrozen<T>(value: T): T {
-  if (Array.isArray(value) || isPlainObject(value)) {
-    for (const item of Object.values(value as object)) setFrozen(item);
-    Object.freeze(value);
-  }
-  return value;
-}
-
-function createContext(
-  check: FormCheck,
-  path: string,
-): WarFormValidatorContext {
-  const values = setFrozen(check.values);
-  return {
-    values,
-    path,
-    field: path,
-    signal: check.signal,
-    getValue: (name) =>
-      getFormPathValue(values, parseCanonicalPath(name) ?? name),
-  };
-}
-
 /** Calls one validator, warning about one that is slow or answers later. */
 function applyRule(
   rule: WarFormValidator,
@@ -158,8 +152,9 @@ function applyValidators(
   const context = createContext(check, path);
   let returned: unknown;
   const next = (): Maybe<void> => {
-    if (setValidatorResults(check, path, returned)) return;
-    if (Object.hasOwn(check.errors!, path)) return;
+    const isBlocked = setValidatorResults(check, path, returned);
+    if (!check.isAll?.(path))
+      if (isBlocked || Object.hasOwn(check.errors!, path)) return;
     return applyValidators(check, path, rules, position + 1);
   };
   const run = computeSafely<unknown>(
@@ -176,19 +171,25 @@ function applyFieldRules(check: FormCheck): void {
     if (!isWanted(check, group.path)) continue;
     // A declared rule already answered for this field.
     if (Object.hasOwn(check.errors!, group.path)) continue;
-    const message = getFieldRuleMessage(
-      group,
-      check.text,
-      check.messages,
-      check.isDisabledChecked,
-      getCoveredRule(check.getRules?.(group.path)),
-    );
-    if (message)
-      setFormResult(check, group.path, {
-        key: 'invalid',
-        message,
-        severity: 'error',
-      });
+    const covered = getCoveredRule(check.getRules?.(group.path));
+    const write = ({ text, messages }: MessageContext) =>
+      getFieldRuleMessage(
+        group,
+        text,
+        messages,
+        check.isDisabledChecked,
+        covered,
+      ) ?? '';
+    if (write(check))
+      setFormResult(
+        check,
+        group.path,
+        createMessageResult(
+          check,
+          { key: 'invalid', severity: 'error' },
+          write,
+        ),
+      );
   }
 }
 
@@ -197,7 +198,8 @@ function applyAllValidators(check: FormCheck): Maybe<void>[] {
     const path = parseCanonicalPath(name);
     if (!path || !isWanted(check, path)) return;
     // The field's own message comes first: rules need a well-formed value.
-    if (Object.hasOwn(check.errors!, path)) return;
+    if (check.halted?.has(path)) return;
+    if (Object.hasOwn(check.errors!, path) && !check.isAll?.(path)) return;
     return applyValidators(
       check,
       path,
@@ -228,9 +230,11 @@ function applySchema(check: FormCheck): Maybe<void> {
   );
 }
 
-function applyFormRule(check: FormCheck): Maybe<void> {
-  const { validate } = check;
-  if (!validate) return;
+/** One check of the whole form; its messages go to their paths, else to ``. */
+function applyFormRule(
+  check: FormCheck,
+  validate: WarFormValidate,
+): Maybe<void> {
   const context = createContext(check, '');
   return computeSafely<unknown>(
     check,
@@ -254,11 +258,28 @@ const getPromises = (results: readonly Maybe<void>[]): Promise<void>[] =>
 /** The messages of the checked paths; a promise only when a rule is asynchronous. */
 export function computeFormErrors(check: FormCheck): Maybe<WarFormErrors> {
   const errors: WarFormErrors = (check.errors = {});
+  const askLater = (): Maybe<WarFormErrors> => {
+    const rest = applyAsyncChecks(
+      check,
+      (path) => isWanted(check, path),
+      (path) => createContext(check, path),
+    );
+    return rest.length ? Promise.all(rest).then(() => errors) : errors;
+  };
+  if (check.isAsyncOnly) return askLater();
   applyDeclaredRules(check, (path) => isWanted(check, path));
   applyFieldRules(check);
   const finish = (): Maybe<WarFormErrors> => {
-    const rest = getPromises([applySchema(check), applyFormRule(check)]);
-    return rest.length ? Promise.all(rest).then(() => errors) : errors;
+    // The form rules read the whole form: only a run that asks for it.
+    const rules = [check.validate, ...(check.formValidators ?? [])];
+    const rest = getPromises([
+      applySchema(check),
+      ...rules.map((rule) => {
+        const isAsked = rule === check.validate || isWanted(check, '');
+        return rule && isAsked ? applyFormRule(check, rule) : undefined;
+      }),
+    ]);
+    return rest.length ? Promise.all(rest).then(askLater) : askLater();
   };
   const pending = getPromises(applyAllValidators(check));
   return pending.length ? Promise.all(pending).then(finish) : finish();

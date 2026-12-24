@@ -126,4 +126,158 @@ describe('FORM-A03 rule examples', () => {
     await type(strict, 'password', 'a1');
     expect(strict.querySelector('war-form')!.valid).toBe(false);
   });
+
+  it('F08 marks each rule, follows a move and the strategy', async () => {
+    const target = await render('FORM-A03-F08', { strategy: 'all' });
+    const read = () =>
+      [...target.querySelectorAll('li')].map((item) => item.textContent);
+    await type(target, 'password', 'abc');
+    expect(read().join()).toContain('At least 8 characters: not met');
+    expect(read().join()).toContain('At most 16 characters: met');
+    expect(read().join()).toContain('Has a digit: not met');
+    const first = await render('FORM-A03-F08');
+    await type(first, 'password', 'abc');
+    const shown = () => first.querySelector('war-form')!.getErrors();
+    expect(shown()['password']).toHaveLength(1);
+    expect(first.querySelector('ol')!.textContent).toContain('not checked');
+    first
+      .querySelector<HTMLButtonElement>('[aria-label="Move up: Has a digit"]')!
+      .click();
+    expect(first.querySelectorAll('li')[2]!.textContent).toContain('digit');
+  });
+
+  it('F10 checks once after the typing pauses', async () => {
+    const target = await render('FORM-A03-F10', { debounceMs: 50 });
+    const runs = () => target.querySelector('[data-runs]')!.textContent;
+    for (const text of ['a', 'ab']) await type(target, 'username', text);
+    expect(runs()).toBe('0');
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(runs()).toBe('1');
+    expect(getError(target, 'username')).toBe('Use 3 letters or more.');
+  });
+
+  it('F11 keeps messages back until the first submit', async () => {
+    const target = await render('FORM-A03-F11');
+    const form = target.querySelector('war-form')!;
+    await type(target, 'name', '');
+    expect(target.querySelector('[data-war-error]')).toBeNull();
+    expect(form.valid).toBe(false);
+    target.querySelector('form')!.requestSubmit();
+    await wait();
+    await wait();
+    expect(form.submitCount).toBe(1);
+    expect(target.querySelectorAll('[data-war-error]').length).toBe(4);
+  });
+
+  it('F13 rewrites the messages in another language', async () => {
+    const target = await render('FORM-A03-F13');
+    await type(target, 'total', '2');
+    expect(getError(target, 'total')).toContain('1,500.5');
+    [...target.querySelectorAll('button')]
+      .find((button) => button.textContent === 'Switch language')!
+      .click();
+    await wait();
+    await wait();
+    expect(getError(target, 'total')).toContain('o más');
+    const german = await render('FORM-A03-F13', { locale: 'de' });
+    await type(german, 'name', 'ab');
+    expect(getError(german, 'name')).toBe('Mindestens 3 Zeichen.');
+  });
+
+  const pause = (ms: number) =>
+    new Promise((resolve) => setTimeout(resolve, ms));
+
+  it('F14 waits for the server and names a taken user', async () => {
+    const target = await render('FORM-A03-F14', { latency: 30 });
+    const form = target.querySelector('war-form')!;
+    await type(target, 'username', 'admin');
+    expect(form.pending).toBe(true);
+    await pause(80);
+    expect(getError(target, 'username')).toBe('"admin" is taken.');
+  });
+
+  it('F15 cancels the older request', async () => {
+    const target = await render('FORM-A03-F15', { jitter: 200 });
+    await type(target, 'username', 'a');
+    await type(target, 'username', 'ab');
+    await pause(250);
+    expect(target.querySelector('ol')!.textContent).toContain('cancelled');
+    expect(getError(target, 'username')).toBe('Checked "ab".');
+    const naive = await render('FORM-A03-F15', { jitter: 200, cancel: false });
+    await type(naive, 'username', 'a');
+    await type(naive, 'username', 'ab');
+    await pause(250);
+    expect(naive.querySelector('[data-result]')!.textContent).toContain(
+      'Stale',
+    );
+  });
+
+  it('F16 applies the policy and retries', async () => {
+    const target = await render('FORM-A03-F16', {
+      rate: 100,
+      policy: 'warning',
+    });
+    const form = target.querySelector('war-form')!;
+    await type(target, 'username', 'ann');
+    await pause(350);
+    expect(form.getFieldState('username').warnings).toHaveLength(1);
+    const starts: unknown[] = [];
+    form.addEventListener('war-form-async-validation-start', (e) =>
+      starts.push(e),
+    );
+    [...target.querySelectorAll('button')]
+      .find((button) => button.textContent === 'Retry the username check')!
+      .click();
+    await pause(20);
+    expect(starts).toHaveLength(1);
+  });
+
+  it('F17 asks once for a value seen before', async () => {
+    const target = await render('FORM-A03-F17');
+    for (const text of ['admin', 'ann', 'ADMIN']) {
+      await type(target, 'username', text);
+      await pause(230);
+    }
+    expect(target.querySelector('[data-runs]')!.textContent).toBe('2');
+    expect(getError(target, 'username')).toBe('"admin" is taken.');
+  });
+
+  it('F18 checks the end again when the start changes', async () => {
+    for (const depends of [true, false]) {
+      const target = await render('FORM-A03-F18', { depends });
+      await type(target, 'start', '2026-03-01');
+      await type(target, 'end', '2026-03-05');
+      await type(target, 'start', '2026-03-09');
+      expect(getError(target, 'end')).toBe(
+        depends ? 'End must be after start.' : undefined,
+      );
+      document.body.innerHTML = '';
+    }
+  });
+
+  it('F19 shows the group message at the legend until a field is filled', async () => {
+    const target = await render('FORM-A03-F19', { mark: true });
+    const line = () =>
+      target.querySelector('fieldset > [data-war-error]')?.textContent;
+    target.querySelector('form')!.requestSubmit();
+    await wait();
+    await wait();
+    expect(line()).toBe('Give a phone or an email.');
+    expect(
+      target.querySelector('[name="phone"]')!.getAttribute('aria-invalid'),
+    ).toBe('true');
+    await type(target, 'phone', '1');
+    expect(line()).toBeUndefined();
+  });
+
+  it('F20 names the difference until the total matches', async () => {
+    const target = await render('FORM-A03-F20');
+    const form = target.querySelector('war-form')!;
+    await type(target, 'rent', '60');
+    await wait();
+    expect(form.errors).toEqual(['The total is 60: 40 to go.']);
+    await type(target, 'food', '40');
+    await wait();
+    expect(form.errors).toEqual([]);
+  });
 });

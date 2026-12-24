@@ -24,14 +24,13 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public JsonElement? OnBlur { get; set; }
     [Parameter] public JsonElement? OnRestore { get; set; }
     [Parameter] public JsonElement? Validators { get; set; }
-    [Parameter] public JsonElement? Validate { get; set; }
     [Parameter] public JsonElement? Schema { get; set; }
     [Parameter] public JsonElement? SubmitHandler { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
     [Parameter] public JsonElement? ValidateOn { get; set; }
     [Parameter] public JsonElement? Layout { get; set; }
     [Parameter] public double? Columns { get; set; }
-    [Parameter] public bool? ErrorSummary { get; set; }
+    [Parameter] public JsonElement? ErrorSummary { get; set; }
     [Parameter] public JsonElement? ErrorFocus { get; set; }
     [Parameter] public JsonElement? InitialValues { get; set; }
     [Parameter] public JsonElement? DefaultValues { get; set; }
@@ -45,6 +44,29 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public string? FocusOrder { get; set; }
     [Parameter] public JsonElement? SubmitBlockingSeverities { get; set; }
     [Parameter] public JsonElement? ConfirmWarnings { get; set; }
+    [Parameter] public string? ValidationStrategy { get; set; }
+    [Parameter] public JsonElement? DebounceMs { get; set; }
+    [Parameter] public JsonElement? FlushOnBlur { get; set; }
+    [Parameter] public string? ValidationMode { get; set; }
+    [Parameter] public JsonElement? MessageResolver { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? AsyncValidators { get; set; }
+    [Parameter] public JsonElement? AsyncTimeoutMs { get; set; }
+    [Parameter] public JsonElement? OnAsyncFailure { get; set; }
+    [Parameter] public JsonElement? AsyncWhen { get; set; }
+    [Parameter] public JsonElement? AsyncCache { get; set; }
+    [Parameter] public string? RevalidateDependents { get; set; }
+    [Parameter] public JsonElement? Groups { get; set; }
+    [Parameter] public JsonElement? FormValidators { get; set; }
+    [Parameter] public JsonElement? FormAsyncValidators { get; set; }
+    [Parameter] public string? FormValidateOn { get; set; }
+    [Parameter] public JsonElement? OnSubmit { get; set; }
+    [Parameter] public JsonElement? OnInvalidSubmit { get; set; }
+    [Parameter] public JsonElement? SubmitTimeoutMs { get; set; }
+    [Parameter] public JsonElement? FocusFirstInvalid { get; set; }
+    [Parameter] public string? ScrollBehavior { get; set; }
+    [Parameter] public JsonElement? ValidateValues { get; set; }
+    [Parameter] public JsonElement? ExternalErrorClearOn { get; set; }
     [Parameter] public JsonElement? SubmitDisabled { get; set; }
     [Parameter] public JsonElement? ValidateDisabled { get; set; }
     [Parameter] public JsonElement? DefaultTimeoutMs { get; set; }
@@ -69,7 +91,7 @@ public partial class WarForm : IAsyncDisposable
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["columns"] = Columns,
-        ["error-summary"] = ErrorSummary,
+        ["locale"] = Locale,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -100,7 +122,6 @@ public partial class WarForm : IAsyncDisposable
             ["onBlur"] = OnBlur,
             ["onRestore"] = OnRestore,
             ["validators"] = Validators,
-            ["validate"] = Validate,
             ["schema"] = Schema,
             ["submitHandler"] = SubmitHandler,
             ["messages"] = Messages,
@@ -121,6 +142,29 @@ public partial class WarForm : IAsyncDisposable
             ["focusOrder"] = FocusOrder,
             ["submitBlockingSeverities"] = SubmitBlockingSeverities,
             ["confirmWarnings"] = ConfirmWarnings,
+            ["validationStrategy"] = ValidationStrategy,
+            ["debounceMs"] = DebounceMs,
+            ["flushOnBlur"] = FlushOnBlur,
+            ["validationMode"] = ValidationMode,
+            ["messageResolver"] = MessageResolver,
+            ["locale"] = Locale,
+            ["asyncValidators"] = AsyncValidators,
+            ["asyncTimeoutMs"] = AsyncTimeoutMs,
+            ["onAsyncFailure"] = OnAsyncFailure,
+            ["asyncWhen"] = AsyncWhen,
+            ["asyncCache"] = AsyncCache,
+            ["revalidateDependents"] = RevalidateDependents,
+            ["groups"] = Groups,
+            ["formValidators"] = FormValidators,
+            ["formAsyncValidators"] = FormAsyncValidators,
+            ["formValidateOn"] = FormValidateOn,
+            ["onSubmit"] = OnSubmit,
+            ["onInvalidSubmit"] = OnInvalidSubmit,
+            ["submitTimeoutMs"] = SubmitTimeoutMs,
+            ["focusFirstInvalid"] = FocusFirstInvalid,
+            ["scrollBehavior"] = ScrollBehavior,
+            ["validateValues"] = ValidateValues,
+            ["externalErrorClearOn"] = ExternalErrorClearOn,
             ["submitDisabled"] = SubmitDisabled,
             ["validateDisabled"] = ValidateDisabled,
             ["defaultTimeoutMs"] = DefaultTimeoutMs,

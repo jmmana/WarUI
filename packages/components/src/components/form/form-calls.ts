@@ -1,4 +1,8 @@
 /** What the methods of war-form do once the form code is here: the element only holds their names. */
+import type { WarFormExternalOptions } from './form-option-types.js';
+import { createCheckCalls } from './form-manual.js';
+import { setFrozen } from './form-context.js';
+import { createSharedData } from './form-state.js';
 import type { FormController } from './form-controller.js';
 import { isSameBranch } from './form-writes.js';
 import { devWarn } from '../../base/dev-warn.js';
@@ -196,12 +200,44 @@ function createArrayCalls(form: FormController) {
   };
 }
 
+/** The messages that come from outside. */
+function createExternalCalls(form: FormController) {
+  const { checks } = form;
+  return {
+    setExternalErrors: async (
+      map: unknown,
+      options: WarFormExternalOptions & { focus?: boolean } = {},
+    ) => {
+      await checks.setServerErrors(map, { ...options, isMapped: true });
+      form.syncState();
+      if (!options.focus) return;
+      const view = await checks.getView();
+      await view?.handleInvalidSubmit(form, checks.errors);
+    },
+    clearExternalErrors: (paths?: string | readonly string[]) => {
+      const { external } = checks.store;
+      for (const name of [paths ?? Object.keys(external)].flat<
+        unknown[]
+      >() as string[])
+        delete external[parseCanonicalPath(name) ?? name];
+      checks.paint();
+      form.syncState();
+    },
+  };
+}
+
 /** The reads of one field. */
 function createFieldCalls(form: FormController) {
   const { values } = form;
   return {
     getFieldState: (path: string) =>
-      getFieldSubscription(form, parseCanonicalPath(path) ?? path),
+      // A frozen copy: what was read does not change under the reader.
+      setFrozen(
+        createSharedData(
+          undefined,
+          getFieldSubscription(form, parseCanonicalPath(path) ?? path),
+        ),
+      ),
     getValue: (path: WarFormPath) => {
       const at = parseCanonicalPath(path);
       return at && createFormCopy(getFormPathValue(values.current, at));
@@ -224,5 +260,7 @@ export function createFormCalls(form: FormController) {
     ...createBindCalls(form),
     ...createArrayCalls(form),
     ...createFieldCalls(form),
+    ...createCheckCalls(form),
+    ...createExternalCalls(form),
   };
 }

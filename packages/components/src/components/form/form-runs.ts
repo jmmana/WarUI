@@ -6,6 +6,8 @@ export interface Run {
   /** The paths this run still answers for; undefined means the whole form. */
   paths: Set<string> | undefined;
   cause?: RunCause;
+  isAsyncOnly?: boolean;
+  skipAsync?: boolean;
 }
 
 /** Starts a run, dropping from older ones the paths it checks. */
