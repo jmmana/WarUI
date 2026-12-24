@@ -18,7 +18,7 @@ const links = (form: HTMLElement) =>
   form.shadowRoot!.querySelectorAll('.summary a');
 const lines = (form: HTMLElement) =>
   [...form.shadowRoot!.querySelectorAll('.summary li')].map((line) =>
-    line.textContent!.trim(),
+    line.textContent.trim(),
   );
 
 afterEach(() => (document.body.innerHTML = ''));
@@ -32,7 +32,7 @@ describe('FORM-A05-F08 summary options', () => {
     });
     await setTyped('#name', 'a');
     await submit(form);
-    expect(form.shadowRoot!.querySelector('h2')!.textContent!.trim()).toBe(
+    expect(form.shadowRoot!.querySelector('h2')!.textContent.trim()).toBe(
       '1 to fix',
     );
     expect(lines(form)).toHaveLength(1);

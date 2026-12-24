@@ -126,7 +126,7 @@ function getListed(
 /** The summary is leaving with the focus in it: the first field takes it. */
 async function setKeptFocus(form: FormController): Promise<void> {
   await form.host.updateComplete;
-  const first = form.groups[0]?.elements[0] as HTMLElement | undefined;
+  const first = form.groups[0]?.elements[0];
   first?.focus();
 }
 
