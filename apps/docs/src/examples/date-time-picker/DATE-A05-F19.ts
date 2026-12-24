@@ -19,7 +19,7 @@ export default pickerExample({
   expectedBehavior:
     'With 10 to 20 March selected, convert gives March in month and 10 March in single; war-selection-mode-change reports the old and the new kind and value.',
   controls: [
-    select('kind', 'selection kind', 'range', Object.keys(KINDS)),
+    select('kind', 'selection kind', 'month', Object.keys(KINDS)),
     select('policy', 'modeSwitchPolicy', 'convert', [
       'clear',
       'convert',

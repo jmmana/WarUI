@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { create, getEvents, handleClick } from './__fixtures__/proof.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { create, getCell, getEvents, handleClick } from './__fixtures__/proof.js';
 import type { WarDateTimePicker } from './war-date-time-picker.js';
 
 afterEach(() => {
@@ -152,6 +152,29 @@ describe('the announcement of a switch', () => {
     await update(el, { selection: 'range' });
     const live = () => el.shadowRoot!.querySelector('[part=live]')!.textContent;
     expect(live().trim()).toBe(message);
+  });
+});
+
+describe('the focus in a switch', () => {
+  const getFocused = (el: WarDateTimePicker) =>
+    el.shadowRoot!.activeElement?.getAttribute('data-day');
+
+  it('moves to the equivalent cell when it was in the grid', async () => {
+    const el = await create({ selection: 'range', modeSwitchPolicy: 'convert' });
+    el.select({ start: '2024-03-10', end: '2024-03-20' });
+    await el.updateComplete;
+    getCell(el, '2024-03-15').focus();
+    await update(el, { selection: 'single' });
+    await vi.waitFor(() => expect(getFocused(el)).toBe('2024-03-10'));
+  });
+
+  it('is not taken from outside the grid', async () => {
+    const el = await create({ modeSwitchPolicy: 'convert' });
+    el.select('2024-03-10');
+    const outside = document.body.appendChild(document.createElement('button'));
+    outside.focus();
+    await update(el, { selection: 'range' });
+    expect(document.activeElement).toBe(outside);
   });
 });
 

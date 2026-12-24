@@ -53,6 +53,8 @@ export interface PendingSwitch {
   value: unknown;
   /** The first and the last day held, or every one of several. */
   days: string[];
+  /** A cell of the grid had the focus. */
+  isFocused: boolean;
 }
 
 const PERIODS = ['week', 'month', 'quarter', 'year'];
@@ -108,7 +110,8 @@ export function getPendingSwitch(
   const upgraded =
     previous === 'single' && kind === 'multiple' && host.selectedDates?.length;
   if (previous === kind || upgraded) return undefined;
-  return { previous, kind, ...getHeld(host, previous, mode) };
+  const isFocused = !!host.shadowRoot?.activeElement?.matches('[data-cell]');
+  return { previous, kind, isFocused, ...getHeld(host, previous, mode) };
 }
 
 /** Drops what the kind left behind still held. */
@@ -218,6 +221,7 @@ export function handleModeSwitch(
   // The same day keeps the focus in the new view.
   const focus = days[0] ?? pending.days[0];
   if (focus) host.cursor = dayWall(focus)!;
+  if (pending.isFocused) host.pendingFocus = true;
   const value =
     pending.kind === 'multiple'
       ? [...days]
