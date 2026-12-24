@@ -3,21 +3,23 @@
  * run, draws a list with the options it stands for.
  */
 import '@angular/compiler';
-import { readFileSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as core from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { BrowserTestingModule, platformBrowserTesting } from '@angular/platform-browser/testing';
 import ts from 'typescript';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { WarDataView as ListElement } from '@warlockcode/warui';
-import * as wrappers from '@warui/angular-test-entry';
 import '@warlockcode/warui/components/data-view/war-data-view';
 
 // Paths as strings: in happy-dom the global URL is not the one Node's file functions take.
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SNIPPETS = join(HERE, '../../../apps/docs/src/lib/data-view-snippets');
+// Beside the compiled wrappers (built before the tests, ignored by git).
+const BUILT = join(HERE, '../dist/fixture-tests');
+const COMPILED = join(BUILT, 'data-view-snippet.compiled.js');
 
 /** Type errors of a source, read as if it were a file of this package. */
 function getTypeErrors(name: string, code: string): string[] {
@@ -49,23 +51,20 @@ function getTypeErrors(name: string, code: string): string[] {
     .map((found) => ts.flattenDiagnosticMessageText(found.messageText, ' '));
 }
 
-/** Runs a source as CommonJS, its imports answered by `modules`. */
-function run(code: string, modules: Record<string, unknown>): Record<string, unknown> {
+/** Writes a source as a module that imports the compiled wrappers, and imports it. */
+async function loadCompiled(code: string): Promise<Record<string, unknown>> {
   const { outputText } = ts.transpileModule(code, {
     compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
+      module: ts.ModuleKind.ESNext,
       target: ts.ScriptTarget.ES2022,
-      jsx: ts.JsxEmit.ReactJSX,
       experimentalDecorators: true,
     },
   });
-  const exports: Record<string, unknown> = {};
-  const load = (name: string): unknown => {
-    if (!(name in modules)) throw new Error(`no module ${name}`);
-    return modules[name];
-  };
-  new Function('require', 'exports', outputText)(load, exports);
-  return exports;
+  writeFileSync(
+    COMPILED,
+    outputText.replace(/(['"])@warlockcode\/warui-angular\1/g, "'./index.js'"),
+  );
+  return (await import(/* @vite-ignore */ COMPILED)) as Record<string, unknown>;
 }
 
 /** The options the knobs of the written sources stand for. */
@@ -91,15 +90,14 @@ describe('data-view Angular source', () => {
     TestBed.initTestEnvironment(BrowserTestingModule, platformBrowserTesting());
   });
 
+  afterAll(() => rmSync(COMPILED, { force: true }));
+
   it('type checks', () => {
     expect(getTypeErrors('./__data-view-snippet__.ts', code)).toEqual([]);
   }, 120_000);
 
   it('draws the list it stands for', async () => {
-    const { ExampleComponent } = run(code, {
-      '@angular/core': core,
-      '@warlockcode/warui-angular': wrappers,
-    });
+    const { ExampleComponent } = await loadCompiled(code);
     const fixture = TestBed.createComponent(ExampleComponent as core.Type<unknown>);
     document.body.append(fixture.nativeElement as Node);
     fixture.detectChanges();
