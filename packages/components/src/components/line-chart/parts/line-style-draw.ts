@@ -2,7 +2,7 @@
 import { html, nothing, svg, type TemplateResult } from 'lit';
 import type { LineSide, ResolvedSeries, XY } from '../line-chart-core-types.js';
 import type { LineChartHost } from '../line-chart-host.js';
-import { dashArray, formatNumber } from '../line-chart-paths.js';
+import { dashArray, formatNumber } from '../line-chart-path-text.js';
 import type { LineScene } from '../line-chart-scene.js';
 import { lineStyleRules } from './line-style-css.js';
 
@@ -84,6 +84,9 @@ export function renderThresholdSides(
   const t = s.stroke.threshold;
   if (!t) return undefined;
   const sides = [getSide(t.above), getSide(t.below)];
+  // Forced colours take both colours away: the lower side is dashed instead.
+  if (globalThis.matchMedia?.('(forced-colors: active)').matches)
+    sides[1] = { dash: 'dashed', ...sides[1] };
   if (!sides.some((side) => side.width !== undefined || side.dash))
     return undefined;
   const { left, top, pw, ph } = scene;
@@ -127,9 +130,40 @@ export function getStyleSummary(chart: LineChartHost): string {
     .join(' ');
 }
 
-/** Legend entries of the labelled bands. */
-export function renderBandKeys(chart: LineChartHost): TemplateResult[] {
+/** The colour scale of each `valueGradient` with `valueLegend`, from the same stops as its line. */
+function renderValueKeys(chart: LineChartHost): TemplateResult[] {
+  const format = new Intl.NumberFormat(
+    chart.closest('[lang]')?.getAttribute('lang') || undefined,
+  );
   return chart.resolved.series
+    .filter(
+      (s) =>
+        s.visible && s.stroke.valueLegend && s.stroke.valueGradient?.length,
+    )
+    .map((s) => {
+      const stops = [...s.stroke.valueGradient!].sort(
+        (a, b) => a.value - b.value,
+      );
+      const low = stops[0]!.value;
+      const span = stops[stops.length - 1]!.value - low || 1;
+      const scale = stops
+        .map((g) => `${g.color} ${((g.value - low) / span) * 100}%`)
+        .join(',');
+      return html`<li class="legend-scale" part="legend-scale">
+        ${s.name}: ${format.format(low)}
+        <span
+          class="swatch swatch-scale"
+          style="background:linear-gradient(to right,${scale})"
+          aria-hidden="true"
+        ></span>
+        ${format.format(low + span)}
+      </li>`;
+    });
+}
+
+/** Legend entries of the labelled bands, and the colour scales of value gradients. */
+export function renderBandKeys(chart: LineChartHost): TemplateResult[] {
+  const bands = chart.resolved.series
     .filter((s) => s.visible)
     .flatMap((s) => s.stroke.bands ?? [])
     .filter((band) => band.label)
@@ -144,6 +178,7 @@ export function renderBandKeys(chart: LineChartHost): TemplateResult[] {
           >${band.label}
         </li>`,
     );
+  return [...bands, ...renderValueKeys(chart)];
 }
 
 /** The button that stops and restarts flowing dashes (WCAG 2.2.2). */

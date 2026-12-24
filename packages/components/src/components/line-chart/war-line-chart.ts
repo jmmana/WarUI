@@ -1,3 +1,4 @@
+import type { DrawnLine } from './line-chart-host-types.js';
 import { DATA_KEYS } from './line-chart-constants.js';
 import type { PropertyValues, TemplateResult } from 'lit';
 import { LineChartPropertiesBase } from './line-chart-base-properties.js';
@@ -14,7 +15,7 @@ import { devWarn } from '../../base/dev-warn.js';
 import { getAccessibleName } from './line-chart-label-text.js';
 import { getLineChartHost } from './line-chart-host.js';
 import { hasPartsInUse } from './line-chart-records.js';
-import { lineParts } from './line-chart-parts.js';
+import { getLinePart, lineParts } from './line-chart-parts.js';
 import { en as lineChartEnglish } from '@warlockcode/warui-core/i18n/messages/line-chart';
 import { lineChartStyles } from './line-chart-styles.js';
 import { registerMessages } from '../../base/messages.js';
@@ -40,6 +41,7 @@ registerMessages('line-chart', 'en', lineChartEnglish);
  * @fires war-axis-domain-change - A value axis ends somewhere else; detail has `axis`, `min` and `max`.
  * @fires war-data-issue - Detail has `issues`.
  * @fires war-series-state-change - Detail has `seriesId` and `state`.
+ * @fires war-curve-change - Detail has `seriesId`, `from` and `to`.
  * @csspart svg - The drawing.
  * @csspart line - Each series line.
  * @csspart axis - The axis labels.
@@ -49,12 +51,15 @@ registerMessages('line-chart', 'en', lineChartEnglish);
  * @csspart interval-keys - The levels of `intervals`.
  * @csspart range-handle - The start of an `xRange`.
  * @csspart flow-toggle - The button that pauses flowing dashes.
+ * @csspart legend-scale - A `valueLegend` scale.
  */
 export class WarLineChart extends LineChartPropertiesBase {
   static override styles = [WarElement.styles, ...lineChartStyles];
   private warnedName = '';
   private updateStart = 0;
   private unsubscribe: (() => void) | undefined;
+  /** The lines as drawn before a curve change. */
+  private drawnSeries: DrawnLine[] = [];
 
   protected override shouldUpdate(): boolean {
     return handleFirstPaint(getLineChartHost(this));
@@ -62,6 +67,19 @@ export class WarLineChart extends LineChartPropertiesBase {
 
   override willUpdate(changed: PropertyValues): void {
     this.updateStart = performance.now();
+    // Not on the server, where nothing is drawn yet.
+    if (
+      this.hasUpdated &&
+      !this.drawnSeries.length &&
+      (changed.has('curve') || changed.has('series'))
+    )
+      this.drawnSeries = [
+        ...this.renderRoot.querySelectorAll('g[data-curve]'),
+      ].map((g) => ({
+        id: g.getAttribute('data-series')!,
+        curve: g.getAttribute('data-curve')!,
+        d: g.querySelector('path.line')?.getAttribute('d'),
+      }));
     return applyUpdateChanges(getLineChartHost(this), changed);
   }
 
@@ -86,6 +104,21 @@ export class WarLineChart extends LineChartPropertiesBase {
     this.unsubscribe?.();
     this.unsubscribe = undefined;
     super.disconnectedCallback();
+  }
+
+  /** Reports and animates new curves, with the code that draws them. */
+  private applyCurveChange(): void {
+    const old = this.drawnSeries;
+    if (!old.length) return;
+    const host = getLineChartHost(this);
+    const isChanged = old.some(({ id, curve }) => {
+      const now = host.resolved.series.find((x) => x.id === id)?.curve;
+      return now && now !== curve;
+    });
+    const curves = isChanged ? getLinePart(host, 'curves') : undefined;
+    if (isChanged && !curves) return;
+    curves?.applyCurveMorph(host, old);
+    this.drawnSeries = [];
   }
 
   /** Reports how long it took to put new data, or another renderer, on screen. */
@@ -145,6 +178,7 @@ export class WarLineChart extends LineChartPropertiesBase {
       changed.get('autoResize') !== undefined
     )
       applyResizeObserver(getLineChartHost(this));
+    this.applyCurveChange();
     this.emitDataEvents(changed);
     this.emitRenderComplete(changed);
     const name = getAccessibleName(getLineChartHost(this));

@@ -13,11 +13,42 @@ function getSideColor(side: string | LineSide): string {
   return typeof side === 'string' ? side : (side.color ?? 'currentColor');
 }
 
+/** Hard stops where the later of two bands wins and a gap takes `base`. */
+function getLayeredBandStops(
+  bands: NonNullable<LineStroke['bands']>,
+  domain: ValueAxisMapping,
+  off: (v: number) => number,
+  base: string,
+): GradientStop[] {
+  const spans = bands.map((b) => ({
+    from: off(b.to ?? domain.max),
+    to: off(b.from ?? domain.min),
+    color: b.color,
+  }));
+  const edges = [0, 1, ...spans.flatMap((b) => [b.from, b.to])].sort(
+    (a, b) => a - b,
+  );
+  return edges.slice(1).flatMap((end, i) => {
+    const start = edges[i]!;
+    const middle = (start + end) / 2;
+    const covering = spans.filter((b) => b.from <= middle && middle <= b.to);
+    const band = covering[covering.length - 1];
+    const color = band?.color ?? base;
+    return start === end
+      ? []
+      : [
+          { offset: start, color },
+          { offset: end, color },
+        ];
+  });
+}
+
 /** Stops of a threshold, a gradient or bands, for an axis with its maximum on top. */
 function getUprightStops(
   stroke: LineStroke,
   domain: ValueAxisMapping,
   off: (v: number) => number,
+  base: string,
 ): GradientStop[] | undefined {
   if (stroke.valueGradient?.length)
     return [...stroke.valueGradient]
@@ -33,6 +64,8 @@ function getUprightStops(
     ];
   }
   if (stroke.bands?.length) {
+    if (stroke.composeStyles)
+      return getLayeredBandStops(stroke.bands, domain, off, base);
     const out: (GradientStop & { at: number })[] = [];
     stroke.bands.forEach((b, at) => {
       const hi = off(b.to ?? domain.max);
@@ -53,12 +86,16 @@ function getUprightStops(
 export function getValueStops(
   stroke: LineStroke,
   domain: ValueAxisMapping,
+  base = 'currentColor',
 ): GradientStop[] | undefined {
   const map = domain.map ?? ((v: number) => v);
   const low = map(domain.min);
   const high = map(domain.max);
-  const stops = getUprightStops(stroke, domain, (v) =>
-    Math.min(1, Math.max(0, (high - map(v)) / (high - low))),
+  const stops = getUprightStops(
+    stroke,
+    domain,
+    (v) => Math.min(1, Math.max(0, (high - map(v)) / (high - low))),
+    base,
   );
   if (!domain.reverse) return stops;
   return stops

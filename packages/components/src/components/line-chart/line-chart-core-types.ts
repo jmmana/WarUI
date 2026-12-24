@@ -11,7 +11,6 @@ import {
   type LineMarkerRender,
   type LineMarkerStyle,
 } from './line-chart-marker-core.js';
-
 import type { LineStroke } from './line-chart-stroke-types.js';
 export type {
   LineDash,
@@ -25,6 +24,7 @@ export type LineMissing = 'gap' | 'connect' | 'zero';
 export type LineCurve =
   | 'linear'
   | 'monotoneX'
+  | 'monotoneY'
   | 'cardinal'
   | 'natural'
   | 'stepBefore'

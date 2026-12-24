@@ -3,7 +3,7 @@ import type {
   LinePoint,
   ResolvedSeries,
 } from './line-chart-core-types.js';
-import { formatTick } from './line-chart-scale.js';
+import { formatTick } from './line-chart-scale-math.js';
 import type { LineChartHost } from './line-chart-host.js';
 import { lineParts } from './line-chart-parts.js';
 

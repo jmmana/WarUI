@@ -41,6 +41,7 @@ type NativeElement = HTMLElement & {
   yField?: string | undefined;
   missing?: WarLineChartMissing;
   curve?: WarLineChartCurve;
+  orientation?: 'vertical' | 'horizontal' | undefined;
   stroke?: WarLineChartStroke | undefined;
   markers?: WarLineChartMarkers | undefined;
   palette?: WarLineChartPalette;
@@ -96,6 +97,7 @@ type NativeElement = HTMLElement & {
       (war-axis-domain-change)="handleonAxisDomainChange($event)"
       (war-data-issue)="handleonDataIssue($event)"
       (war-series-state-change)="handleonSeriesStateChange($event)"
+      (war-curve-change)="handleonCurveChange($event)"
     >
     </war-line-chart>
   `,
@@ -109,6 +111,7 @@ export class WarLineChart {
   readonly yField = input<string | undefined>();
   readonly missing = input<WarLineChartMissing>();
   readonly curve = input<WarLineChartCurve>();
+  readonly orientation = input<'vertical' | 'horizontal' | undefined>();
   readonly stroke = input<WarLineChartStroke | undefined>();
   readonly markers = input<WarLineChartMarkers | undefined>();
   readonly palette = input<WarLineChartPalette>();
@@ -155,6 +158,7 @@ export class WarLineChart {
   readonly axisDomainChange = output<CustomEvent<unknown>>();
   readonly dataIssue = output<CustomEvent<unknown>>();
   readonly seriesStateChange = output<CustomEvent<unknown>>();
+  readonly curveChange = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -170,6 +174,7 @@ export class WarLineChart {
       syncProp(control, 'yField', this.yField());
       syncProp(control, 'missing', this.missing());
       syncProp(control, 'curve', this.curve());
+      syncProp(control, 'orientation', this.orientation());
       syncProp(control, 'stroke', this.stroke());
       syncProp(control, 'markers', this.markers());
       syncProp(control, 'palette', this.palette());
@@ -269,5 +274,11 @@ export class WarLineChart {
     const customEvent = event as CustomEvent<unknown>;
 
     this.seriesStateChange.emit(customEvent);
+  }
+
+  protected handleonCurveChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.curveChange.emit(customEvent);
   }
 }

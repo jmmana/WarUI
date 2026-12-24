@@ -6,7 +6,7 @@ export interface LineChartParts {
   area: typeof import('./features/area.js');
   axis: typeof import('./parts/value-axis.js');
   canvas: typeof import('./parts/canvas-markers.js');
-  curves: typeof import('./line-chart-curves.js');
+  curves: typeof import('./parts/curves-with-morph.js');
   data: typeof import('./line-chart-data.js');
   interaction: typeof import('./parts/hover.js');
   marks: typeof import('./line-chart-marker-options.js');
@@ -14,6 +14,7 @@ export interface LineChartParts {
   stroke: typeof import('./parts/rich-stroke.js');
   style: typeof import('./parts/line-style.js');
   time: typeof import('./parts/time-axis.js');
+  vertical: typeof import('./parts/vertical.js');
 }
 
 /** How each part downloads; tests replace a loader to delay or fail it. */
@@ -23,7 +24,7 @@ export const linePartLoaders: {
   area: () => import('./features/area.js'),
   axis: () => import('./parts/value-axis.js'),
   canvas: () => import('./parts/canvas-markers.js'),
-  curves: () => import('./line-chart-curves.js'),
+  curves: () => import('./parts/curves-with-morph.js'),
   data: () => import('./line-chart-data.js'),
   interaction: () => import('./parts/hover.js'),
   marks: () => import('./line-chart-marker-options.js'),
@@ -31,6 +32,7 @@ export const linePartLoaders: {
   stroke: () => import('./parts/rich-stroke.js'),
   style: () => import('./parts/line-style.js'),
   time: () => import('./parts/time-axis.js'),
+  vertical: () => import('./parts/vertical.js'),
 };
 
 /** The loaded parts; `full.ts` fills it up front. */

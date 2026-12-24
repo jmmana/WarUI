@@ -42,6 +42,7 @@ type NativeElement = HTMLElement & {
   yField?: string | undefined;
   missing?: WarLineChartMissing;
   curve?: WarLineChartCurve;
+  orientation?: 'vertical' | 'horizontal' | undefined;
   stroke?: WarLineChartStroke | undefined;
   markers?: WarLineChartMarkers | undefined;
   palette?: WarLineChartPalette;
@@ -87,6 +88,7 @@ export interface WarLineChartProps extends Omit<
   | 'yField'
   | 'missing'
   | 'curve'
+  | 'orientation'
   | 'stroke'
   | 'markers'
   | 'palette'
@@ -125,6 +127,7 @@ export interface WarLineChartProps extends Omit<
   | 'onAxisDomainChange'
   | 'onDataIssue'
   | 'onSeriesStateChange'
+  | 'onCurveChange'
 > {
   data?: unknown[];
   series?: WarLineChartSeries[];
@@ -134,6 +137,7 @@ export interface WarLineChartProps extends Omit<
   yField?: string | undefined;
   missing?: WarLineChartMissing;
   curve?: WarLineChartCurve;
+  orientation?: 'vertical' | 'horizontal' | undefined;
   stroke?: WarLineChartStroke | undefined;
   markers?: WarLineChartMarkers | undefined;
   palette?: WarLineChartPalette;
@@ -179,6 +183,7 @@ export interface WarLineChartProps extends Omit<
   onAxisDomainChange?: (event: CustomEvent<unknown>) => void;
   onDataIssue?: (event: CustomEvent<unknown>) => void;
   onSeriesStateChange?: (event: CustomEvent<unknown>) => void;
+  onCurveChange?: (event: CustomEvent<unknown>) => void;
 }
 
 export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
@@ -192,6 +197,7 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       yField,
       missing,
       curve,
+      orientation,
       stroke,
       markers,
       palette,
@@ -230,6 +236,7 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       onAxisDomainChange,
       onDataIssue,
       onSeriesStateChange,
+      onCurveChange,
       ...attributes
     },
     ref,
@@ -248,6 +255,7 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       syncProp(node, 'yField', yField);
       syncProp(node, 'missing', missing);
       syncProp(node, 'curve', curve);
+      syncProp(node, 'orientation', orientation);
       syncProp(node, 'stroke', stroke);
       syncProp(node, 'markers', markers);
       syncProp(node, 'palette', palette);
@@ -325,6 +333,10 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
         'war-series-state-change',
         handleonSeriesStateChange,
       );
+      const handleonCurveChange = (event: Event) => {
+        onCurveChange?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-curve-change', handleonCurveChange);
       return () => {
         node.removeEventListener('war-render-complete', handleonRenderComplete);
         node.removeEventListener('war-crossover', handleonCrossover);
@@ -344,6 +356,7 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
           'war-series-state-change',
           handleonSeriesStateChange,
         );
+        node.removeEventListener('war-curve-change', handleonCurveChange);
       };
     });
 

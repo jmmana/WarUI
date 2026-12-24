@@ -65,8 +65,28 @@ function getGridLayers(chart: LineChartHost, y: unknown, x: unknown) {
   ];
 }
 
+/** The chart with its categories down the side; undefined draws it upright. */
+function renderTurned(chart: LineChartHost): TemplateResult | undefined {
+  if (chart.orientation !== 'horizontal') return undefined;
+  const part = getLinePart(chart, 'vertical');
+  // Handed over, so that the part pulls nothing out of the first load.
+  if (part)
+    return part.renderVertical(chart, {
+      renderLegend,
+      renderTable,
+      renderSourceState,
+    });
+  // Nothing until its code arrives; a failed download draws the upright chart.
+  return chart.failedParts.has('vertical') ? undefined : html``;
+}
+
 /** Render for the line chart. */
 export function render(chart: LineChartHost): TemplateResult {
+  return renderTurned(chart) ?? renderUpright(chart);
+}
+
+/** The chart with its values going up. */
+function renderUpright(chart: LineChartHost): TemplateResult {
   const scene = createScene(chart);
   handleDomainChange(chart, scene);
   const { domain, cats, width, height, painted, xAt } = scene;

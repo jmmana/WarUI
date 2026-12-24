@@ -7,7 +7,7 @@ import type {
   ResolvedSeries,
 } from '../line-chart-core-types.js';
 import type { LineChartHost } from '../line-chart-host.js';
-import { dashArray } from '../line-chart-paths.js';
+import { dashArray } from '../line-chart-path-text.js';
 
 /** Dash patterns given to series without one by `accessibility.autoDashPatterns`, in slot order. */
 export const AUTO_DASHES: LineDash[] = [
@@ -98,11 +98,8 @@ function getGuardedSegment(
 }
 
 /** Warns when two bands cover the same values; the first one listed keeps them. */
-function handleBandOverlap(
-  s: ResolvedSeries,
-  bands: LineStroke['bands'],
-): void {
-  const list = bands ?? [];
+function handleBandOverlap(s: ResolvedSeries, stroke: LineStroke): void {
+  const list = stroke.bands ?? [];
   const overlaps = list.some((a, i) =>
     list
       .slice(i + 1)
@@ -112,7 +109,9 @@ function handleBandOverlap(
           (b.from ?? -Infinity) < (a.to ?? Infinity),
       ),
   );
-  if (overlaps) handleRejected(s, 'bands overlap; the first one listed wins.');
+  const winner = stroke.composeStyles ? 'later' : 'first';
+  if (overlaps)
+    handleRejected(s, `bands overlap; the ${winner} one listed wins.`);
 }
 
 /** Warns about tension outside 0 to 1, or set on a curve that ignores it. */
@@ -136,12 +135,17 @@ function applyColor(s: ResolvedSeries): void {
   s.explicitColor = undefined;
 }
 
-/** The animation timing of a dash flow given as an object. */
-function getFlowStyle(flow: LineStroke['flow']): string {
-  if (typeof flow !== 'object') return '';
-  const speed = flow.speed && flow.speed > 0 ? flow.speed : 20;
-  const direction = flow.direction === 'backward' ? 'reverse' : 'normal';
-  return `;animation-duration:${20 / speed}s;animation-direction:${direction}`;
+/** The animation of a dash flow: one dash pattern per cycle, so it never jumps. */
+function getFlowStyle({ flow, dash }: LineStroke): string {
+  const lengths = (dashArray(dash) ?? '').split(/[\s,]+/).map(Number);
+  const sum = lengths.reduce((a, b) => a + b, 0);
+  if (!flow || !sum) return '';
+  // Whole patterns, about 20 px of them, per cycle.
+  const pattern = lengths.length % 2 ? sum * 2 : sum;
+  const period = Math.max(1, Math.round(20 / pattern)) * pattern;
+  const { speed, direction } = typeof flow === 'object' ? flow : {};
+  const pace = speed && speed > 0 ? speed : 20;
+  return `;--war-linechart-flow:${-period};animation-duration:${period / pace}s;animation-direction:${direction === 'backward' ? 'reverse' : 'normal'}`;
 }
 
 /** The stroke of one series: chart defaults first, then its own, each value checked. */
@@ -164,8 +168,10 @@ function getStroke(
   if (stroke.gradient)
     stroke.gradient = [...stroke.gradient].sort((a, b) => a.offset - b.offset);
   if (stroke.segment) stroke.segment = getGuardedSegment(s, stroke.segment);
-  handleBandOverlap(s, stroke.bands);
-  stroke.flowStyle = getFlowStyle(stroke.flow);
+  handleBandOverlap(s, stroke);
+  // A rounded join would blunt the corners a crisp step line is after.
+  if (stroke.crisp && s.curve.startsWith('step')) stroke.join = 'miter';
+  stroke.flowStyle = getFlowStyle(stroke);
   return stroke;
 }
 

@@ -1,6 +1,6 @@
 /** Keeps the ticks of a value axis `minTickSpacing` pixels apart. */
 import type { Domain } from '../line-chart-core-types.js';
-import { getNiceStep } from '../line-chart-scale.js';
+import { getNiceStep } from '../line-chart-scale-math.js';
 import type { WarLineChartYAxis } from '../line-chart-types.js';
 import { getSteps } from './value-axis-steps.js';
 

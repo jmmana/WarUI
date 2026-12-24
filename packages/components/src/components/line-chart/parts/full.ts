@@ -2,7 +2,7 @@
 import * as area from '../features/area.js';
 import * as axis from './value-axis.js';
 import * as canvas from './canvas-markers.js';
-import * as curves from '../line-chart-curves.js';
+import * as curves from './curves-with-morph.js';
 import * as data from '../line-chart-data.js';
 import * as interaction from './hover.js';
 import * as marks from '../line-chart-marker-options.js';
@@ -10,6 +10,7 @@ import * as source from './source-load.js';
 import * as stroke from './rich-stroke.js';
 import * as style from './line-style.js';
 import * as time from './time-axis.js';
+import * as vertical from './vertical.js';
 import { lineParts } from '../line-chart-parts.js';
 
 Object.assign(lineParts, {
@@ -24,4 +25,5 @@ Object.assign(lineParts, {
   stroke,
   style,
   time,
+  vertical,
 });

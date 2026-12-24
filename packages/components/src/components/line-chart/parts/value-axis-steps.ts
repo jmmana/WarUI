@@ -1,7 +1,7 @@
 /** Positions of the major and minor ticks of a linear value axis. */
 import { devWarn } from '../../../base/dev-warn.js';
 import type { Domain } from '../line-chart-core-types.js';
-import { getNiceStep } from '../line-chart-scale.js';
+import { getNiceStep } from '../line-chart-scale-math.js';
 import type { WarLineChartYAxis } from '../line-chart-types.js';
 
 const MAX_MINOR_TICKS = 20;

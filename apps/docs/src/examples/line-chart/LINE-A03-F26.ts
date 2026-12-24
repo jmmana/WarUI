@@ -30,7 +30,7 @@ export default lineChartExample({
   featureId: 'LINE-A03-F26',
   title: 'SVG or canvas lines',
   description:
-    'Lines, dashes, gradients and thresholds look the same on a canvas. Choose `canvas` when there are many points; with `simplify` fewer vertices are drawn, none further than `simplifyTolerance` pixels away. Flowing dashes always stay in SVG.',
+    'Lines, dashes, gradients and thresholds look the same on a canvas. Choose `canvas` when there are many points; with `simplify` fewer vertices are drawn, none further than `simplifyTolerance` pixels away. Flowing dashes always stay in SVG. Budget: 200,000 points with `simplify` draw on canvas within 3 seconds on a desktop computer.',
   expectedBehavior:
     'Both renderers draw the same picture; the line below shows the render time.',
   code: `  renderer: 'canvas',\n  series: [{ yField: 'net', simplify: true, simplifyTolerance: 0.5 }]`,

@@ -1,8 +1,6 @@
 import { type LineMarkerPos, getPointKey } from './line-chart-marker-core.js';
-import {
-  formatNumber as f,
-  getMarkerPath as markerPath,
-} from './line-chart-paths.js';
+import { getMarkerPath as markerPath } from './line-chart-marker-path.js';
+import { formatNumber as f } from './line-chart-path-text.js';
 
 /** Resolves a css colour that may use `var()` or `color-mix()` into a value canvas accepts. */
 export function resolveLineMarkerColor(host: Element, css: string): string {

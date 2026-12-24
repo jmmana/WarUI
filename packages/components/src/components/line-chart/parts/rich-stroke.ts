@@ -1,9 +1,11 @@
 /** Value gradients, x ranges and per-segment styling of a series line. */
 import { nothing, svg } from 'lit';
 import type { ResolvedSeries } from '../line-chart-core-types.js';
-import { dashArray } from '../line-chart-paths.js';
+import { dashArray } from '../line-chart-path-text.js';
 import { valueStops } from '../line-chart-value-stops.js';
 import type { LineScene } from '../line-chart-scene.js';
+import { renderComposedSegments } from './segment-compose.js';
+import { getDashedSpans, getOpenSpans, renderStripClip } from './line-clips.js';
 
 /** Linear gradient for the line stroke, and the paint that refers to it. */
 export function renderGradient(
@@ -14,7 +16,7 @@ export function renderGradient(
   const { domain, domain2, left, top, pw, ph } = scene;
   const st = s.stroke;
   const dom = s.axis === 'y2' && domain2 ? domain2 : domain;
-  const vStops = valueStops(st, dom);
+  const vStops = valueStops(st, dom, s.color);
   const stops = vStops ?? st.gradient;
   const paint = stops ? `url(#${gid})` : s.color;
   const defs = stops
@@ -33,11 +35,20 @@ export function renderRangeLines(
 ) {
   const ranges = s.stroke.ranges;
   if (!ranges?.length) return nothing;
+  const st = s.stroke;
+  const isPainted =
+    st.composeStyles &&
+    (st.threshold ?? st.bands ?? st.valueGradient ?? st.gradient);
+  // The gradient of the line has the id the clips are built from.
+  const base = isPainted
+    ? `url(#${clipId.slice(0, -'-clip'.length)})`
+    : s.color;
   return ranges.map((r, ri) => {
     const x0 = scene.xAt(r.from);
     const x1 = scene.xAt(r.to);
     const rd = dashArray(r.stroke.dash);
-    return svg`<clipPath id=${`${clipId}-${ri}`}><rect x=${x0} y=${scene.top} width=${Math.max(0, x1 - x0)} height=${scene.ph}></rect></clipPath><path class="line range" part="line" d=${d} stroke=${r.stroke.color ?? s.color} stroke-width=${r.stroke.width ?? width ?? nothing} stroke-opacity=${r.stroke.opacity ?? nothing} stroke-dasharray=${rd || nothing} clip-path=${`url(#${clipId}-${ri})`} data-range=${ri}></path>`;
+    const later = getDashedSpans(scene, s, ri + 1);
+    return svg`${renderStripClip(scene, `${clipId}-${ri}`, getOpenSpans([x0, x1], later), true)}<path class="line range" part="line" d=${d} stroke=${r.stroke.color ?? base} stroke-width=${r.stroke.width ?? width ?? nothing} stroke-opacity=${r.stroke.opacity ?? nothing} stroke-dasharray=${rd || nothing} clip-path=${`url(#${clipId}-${ri})`} data-range=${ri}></path>`;
   });
 }
 
@@ -47,8 +58,13 @@ export function renderSegments(
   s: ResolvedSeries,
   at: (v: number) => number,
   width: number | undefined,
+  gid: string,
 ) {
   const segment = s.stroke.segment!;
+  if (s.stroke.composeStyles) {
+    const { paint, defs } = renderGradient(scene, s, gid);
+    return [defs, renderComposedSegments(scene, s, at, { width, paint })];
+  }
   return s.points.flatMap((p, i) => {
     const q = s.points[i + 1];
     if (!p || !q || p.value === null || q.value === null) return [];
