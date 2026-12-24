@@ -3,6 +3,7 @@ import { getRegion } from './binding.js';
 import { applyChanges, createBatchId } from './property-write.js';
 import { createEdit, emitPartial } from './property-commit.js';
 import { updateHistory } from './history.js';
+import { applyWhenDone, openTransaction } from './history-transaction.js';
 import { getState, type Edit } from './grid-state.js';
 import type { GridContext } from './features/grid.js';
 
@@ -11,22 +12,39 @@ function applyBatch(
   context: GridContext,
   edits: Parameters<typeof applyChanges>[1],
   source: 'api' | 'user',
+  label?: string,
 ): boolean {
   if (!edits.length) return true;
   if (!applyChanges(context, edits, source, createBatchId())) return false;
-  updateHistory(context.host, [...edits]);
+  updateHistory(context.host, [...edits], label);
   for (const edit of edits) emitPartial(context, edit);
   return true;
 }
 
+/** Opens a transaction with what `run` wrote before it first waited. */
+function applyAsync(
+  context: GridContext,
+  batch: { readonly edits: Edit[]; readonly failed: boolean },
+  result: PromiseLike<unknown>,
+  label?: string,
+): Promise<boolean> {
+  openTransaction(context, label);
+  const open = getState(context.host).transaction!;
+  const written = applyBatch(context, batch.edits, 'api');
+  open.isFailed ||= batch.failed || !written;
+  return applyWhenDone(context, open, result);
+}
+
 /**
  * Runs `run`; its writes become one change, or none when one of them fails.
- * A transaction inside another one joins it.
+ * A transaction inside another one joins it. A `run` that answers a promise
+ * shows its writes at once and is ended by that promise.
  */
 export function applyTransaction(
   context: GridContext,
   run: () => unknown,
-): boolean {
+  label?: string,
+): boolean | Promise<boolean> {
   const { host, text } = context;
   const state = getState(host);
   if (state.batch) {
@@ -47,13 +65,12 @@ export function applyTransaction(
     state.batch = undefined;
     host.requestUpdate();
   }
-  if (typeof (result as PromiseLike<unknown>)?.then === 'function')
-    throw new Error(
-      'war-property-grid: transaction() takes a synchronous function.',
-    );
   if (batch.error) throw new Error(`war-property-grid: ${batch.error}`);
+  const later = typeof (result as PromiseLike<unknown>)?.then === 'function';
+  if (later)
+    return applyAsync(context, batch, result as PromiseLike<unknown>, label);
   if (batch.failed) return false;
-  if (!applyBatch(context, batch.edits, 'api')) return false;
+  if (!applyBatch(context, batch.edits, 'api', label)) return false;
   // Objects left out say more than a count of writes.
   if (
     batch.edits.length &&

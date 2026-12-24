@@ -17,7 +17,9 @@ import type {
   WarPropertyDiscovery,
   WarPropertyEditor,
   WarPropertyGridView,
+  WarPropertyHistoryEntry,
   WarPropertyHistoryOptions,
+  WarPropertyHistoryReason,
   WarPropertyInferenceRules,
   WarPropertyMergeStrategy,
   WarPropertyPath,
@@ -473,7 +475,13 @@ export const WarPropertyGrid = defineComponent({
         past: number;
         future: number;
         labels: string[];
+        index: number;
+        length: number;
+        reason: WarPropertyHistoryReason;
       }>,
+    ) => event instanceof CustomEvent,
+    'history-branch-discarded': (
+      event: CustomEvent<{ entries: WarPropertyHistoryEntry[] }>,
     ) => event instanceof CustomEvent,
     'history-evicted': (
       event: CustomEvent<{ count: number; past: number; future: number }>,
@@ -742,9 +750,17 @@ export const WarPropertyGrid = defineComponent({
               past: number;
               future: number;
               labels: string[];
+              index: number;
+              length: number;
+              reason: WarPropertyHistoryReason;
             }>,
           ) => {
             emit('history-change', event);
+          },
+          'on:war-history-branch-discarded': (
+            event: CustomEvent<{ entries: WarPropertyHistoryEntry[] }>,
+          ) => {
+            emit('history-branch-discarded', event);
           },
           'on:war-history-evicted': (
             event: CustomEvent<{ count: number; past: number; future: number }>,

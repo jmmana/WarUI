@@ -1,6 +1,6 @@
 /** What the grid remembers about one element between renders. */
 import { isControlled } from './binding.js';
-import { getHistoryOptions } from './history-options.js';
+import { applySelection } from './history-owners.js';
 import { createNodeCopy, createSnapshot, isCopyable } from './object-path.js';
 import type { WarPropertyObjectError } from './multi-validation.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
@@ -79,6 +79,8 @@ export interface GridState {
   readonly pending: Map<string, { path: readonly string[]; value: unknown }>;
   /** The open transaction. */
   batch: { edits: Edit[]; failed: boolean; error: string } | undefined;
+  /** What `beginTransaction` opened and has not ended. */
+  transaction?: OpenTransaction;
   /** Rows waiting for `beforeChange`, with the edit they wait for. */
   readonly busy: Map<string, object>;
   /** Computed values until something they read changes. */
@@ -101,6 +103,14 @@ export interface GridState {
   reported?: string;
   /** What the host was last told. */
   told: { pending: boolean; dirty: boolean; history: string };
+}
+
+export interface OpenTransaction {
+  depth: number;
+  readonly edits: Edit[];
+  readonly label?: string;
+  /** True once a write was refused. */
+  isFailed: boolean;
 }
 
 const states = new WeakMap<WarPropertyGrid, GridState>();
@@ -188,7 +198,9 @@ function applyTargets(
       Boolean(host.store) ||
       host.bindingMode === 'oneWayToSource');
   // A group of commits belongs to the objects it was begun on.
-  if (!kept || targets.length !== state.targets.length) state.group = undefined;
+  const isCopy = kept && targets.length === state.targets.length;
+  if (!isCopy) state.group = undefined;
+  applySelection(host, state, targets, isCopy);
   state.targets = targets;
   state.nodes.clear();
   state.computed.clear();
@@ -196,10 +208,6 @@ function applyTargets(
   if (kept) return;
   state.baselines = targets.map((target) => createBaseline(host, target));
   state.loads.clear();
-  if (!getHistoryOptions(host).keepOnReplace) {
-    state.past = [];
-    state.future = [];
-  }
   state.drafts.clear();
   state.sent.clear();
   state.pending.clear();

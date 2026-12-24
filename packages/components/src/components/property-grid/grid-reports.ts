@@ -1,6 +1,6 @@
 /** Dirty state, diffs, and telling the host when states flip. */
 import { closeStaleGroup } from './history.js';
-import { formatStep } from './history.js';
+import { emitHistory } from './history-events.js';
 import { applyHistoryLimit } from './history-limit.js';
 import { getState } from './grid-state.js';
 import {
@@ -72,24 +72,9 @@ export function emitReports(host: WarPropertyGrid): void {
     told.dirty = dirty;
     host.onDirtyChange?.(dirty);
   }
-  applyHistoryLimit(host);
-  const past = state.past.length;
-  const future = state.future.length;
-  if (told.history === `${past},${future}`) return;
-  told.history = `${past},${future}`;
-  const detail = {
-    canUndo: past > 0,
-    canRedo: future > 0,
-    past,
-    future,
-    labels: state.past.map(formatStep),
-  };
-  host.onHistoryChange?.(detail);
-  host.dispatchEvent(
-    new CustomEvent('war-history-change', {
-      detail,
-      bubbles: true,
-      composed: true,
-    }),
-  );
+  // A runtime limit trims here; other objects or `history: false` empty them.
+  const trimmed = applyHistoryLimit(host);
+  const counts = `${state.past.length},${state.future.length}`;
+  if (trimmed) emitHistory(host, 'evict');
+  else if (told.history !== counts) emitHistory(host, 'clear');
 }

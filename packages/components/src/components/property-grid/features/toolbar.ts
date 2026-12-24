@@ -1,7 +1,6 @@
 /** Search box and the buttons above the rows. */
 import { html, nothing, type TemplateResult } from 'lit';
 import { live } from 'lit/directives/live.js';
-import { getState } from '../grid-state.js';
 import {
   applySortMode,
   emitSortModeChanging,
@@ -13,6 +12,7 @@ import {
   applyReset,
   setAllExpanded,
   applyStep,
+  hasStep,
   type GridContext,
 } from './grid.js';
 
@@ -58,9 +58,7 @@ function renderStep(
   direction: 'undo' | 'redo',
 ): TemplateResult {
   const { host } = context;
-  const state = getState(host);
-  const steps = direction === 'undo' ? state.past : state.future;
-  const off = host.readOnly || context.isDisabled || !steps.length;
+  const off = host.readOnly || context.isDisabled || !hasStep(host, direction);
   const name = context.text(
     direction === 'undo' ? 'propertyGridUndo' : 'propertyGridRedo',
   );

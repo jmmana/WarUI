@@ -215,6 +215,7 @@ export function applyValue(
     }),
   });
   if (state.batch) state.batch.failed = true;
+  if (state.transaction) state.transaction.isFailed = true;
   context.host.requestUpdate();
   return false;
 }

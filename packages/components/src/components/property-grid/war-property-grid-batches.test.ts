@@ -114,7 +114,7 @@ describe('PROP-A01-F22 transactions', () => {
     expect(grid.value).toEqual({ a: 1, b: 2 });
   });
 
-  it('rolls everything back when one step fails, and refuses async', async () => {
+  it('rolls everything back when one step fails', async () => {
     const { grid, events } = await create();
     const done = await grid.transaction(() => {
       void grid.setProperty('a', 10);
@@ -123,9 +123,7 @@ describe('PROP-A01-F22 transactions', () => {
     expect(done).toBe(false);
     expect(grid.value).toEqual({ a: 1, b: 2 });
     expect(events).not.toHaveBeenCalled();
-    await expect(grid.transaction(async () => {})).rejects.toThrow(
-      'synchronous',
-    );
+    await expect(grid.transaction(async () => {})).resolves.toBe(true);
   });
 });
 

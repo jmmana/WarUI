@@ -27,7 +27,9 @@ import type {
   WarPropertyDiscovery,
   WarPropertyEditor,
   WarPropertyGridView,
+  WarPropertyHistoryEntry,
   WarPropertyHistoryOptions,
+  WarPropertyHistoryReason,
   WarPropertyInferenceRules,
   WarPropertyMergeStrategy,
   WarPropertyPath,
@@ -177,6 +179,7 @@ type NativeElement = HTMLElement & {
       (war-descriptor-diagnostics)="handleonDescriptorDiagnostics($event)"
       (war-partial-apply)="handleonPartialApply($event)"
       (war-history-change)="handleonHistoryChange($event)"
+      (war-history-branch-discarded)="handleonHistoryBranchDiscarded($event)"
       (war-history-evicted)="handleonHistoryEvicted($event)"
       (war-variant-change)="handleonVariantChange($event)"
       (war-descriptor-load-error)="handleonDescriptorLoadError($event)"
@@ -386,8 +389,13 @@ export class WarPropertyGrid {
       past: number;
       future: number;
       labels: string[];
+      index: number;
+      length: number;
+      reason: WarPropertyHistoryReason;
     }>
   >();
+  readonly historyBranchDiscarded =
+    output<CustomEvent<{ entries: WarPropertyHistoryEntry[] }>>();
   readonly historyEvicted =
     output<CustomEvent<{ count: number; past: number; future: number }>>();
   readonly variantChange = output<CustomEvent<{ from: string; to: string }>>();
@@ -695,9 +703,20 @@ export class WarPropertyGrid {
       past: number;
       future: number;
       labels: string[];
+      index: number;
+      length: number;
+      reason: WarPropertyHistoryReason;
     }>;
 
     this.historyChange.emit(customEvent);
+  }
+
+  protected handleonHistoryBranchDiscarded(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      entries: WarPropertyHistoryEntry[];
+    }>;
+
+    this.historyBranchDiscarded.emit(customEvent);
   }
 
   protected handleonHistoryEvicted(event: Event): void {

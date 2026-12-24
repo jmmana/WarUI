@@ -1,6 +1,7 @@
 /** Putting properties back to their default, one or all. */
 import { applyDefault, type Outcome } from './property-commit.js';
 import { getState } from './grid-state.js';
+import { closeTransaction, openTransaction } from './history-transaction.js';
 import { isReadOnlyPath } from './read-only.js';
 import { getAllRows, resolvePath, type GridContext } from './features/grid.js';
 import type { WarPropertyPath } from './property-grid-types.js';
@@ -31,7 +32,8 @@ function applyAllReset(context: GridContext): boolean {
   state.nodes.clear();
   const picked: string[] = [];
   const keys: string[] = [];
-  const last = state.past.at(-1);
+  // One step for all the writes.
+  openTransaction(context);
   let isDone = true;
   for (const row of getAllRows(context)) {
     const covered = picked.some((id) => row.id.startsWith(id));
@@ -42,11 +44,7 @@ function applyAllReset(context: GridContext): boolean {
     if (done) keys.push(row.path.join('.'));
     isDone = done && isDone;
   }
-  // Joins the writes into one history step.
-  const joined: (typeof state.past)[number] = [];
-  while (state.past.length && state.past.at(-1) !== last)
-    joined.unshift(...state.past.pop()!);
-  if (joined.length) state.past.push(joined);
+  closeTransaction(context);
   context.host.requestUpdate();
   emitReset(context, keys);
   return isDone;

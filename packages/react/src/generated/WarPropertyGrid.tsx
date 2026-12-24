@@ -20,7 +20,9 @@ import type {
   WarPropertyDiscovery,
   WarPropertyEditor,
   WarPropertyGridView,
+  WarPropertyHistoryEntry,
   WarPropertyHistoryOptions,
+  WarPropertyHistoryReason,
   WarPropertyInferenceRules,
   WarPropertyMergeStrategy,
   WarPropertyPath,
@@ -262,6 +264,7 @@ export interface WarPropertyGridProps extends Omit<
   | 'onDescriptorDiagnostics'
   | 'onPartialApply'
   | 'onHistoryChange'
+  | 'onHistoryBranchDiscarded'
   | 'onHistoryEvicted'
   | 'onVariantChange'
   | 'onDescriptorLoadError'
@@ -450,7 +453,13 @@ export interface WarPropertyGridProps extends Omit<
       past: number;
       future: number;
       labels: string[];
+      index: number;
+      length: number;
+      reason: WarPropertyHistoryReason;
     }>,
+  ) => void;
+  onHistoryBranchDiscarded?: (
+    event: CustomEvent<{ entries: WarPropertyHistoryEntry[] }>,
   ) => void;
   onHistoryEvicted?: (
     event: CustomEvent<{ count: number; past: number; future: number }>,
@@ -583,6 +592,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       onDescriptorDiagnostics,
       onPartialApply,
       onHistoryChange,
+      onHistoryBranchDiscarded,
       onHistoryEvicted,
       onVariantChange,
       onDescriptorLoadError,
@@ -848,10 +858,22 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
             past: number;
             future: number;
             labels: string[];
+            index: number;
+            length: number;
+            reason: WarPropertyHistoryReason;
           }>,
         );
       };
       node.addEventListener('war-history-change', handleonHistoryChange);
+      const handleonHistoryBranchDiscarded = (event: Event) => {
+        onHistoryBranchDiscarded?.(
+          event as CustomEvent<{ entries: WarPropertyHistoryEntry[] }>,
+        );
+      };
+      node.addEventListener(
+        'war-history-branch-discarded',
+        handleonHistoryBranchDiscarded,
+      );
       const handleonHistoryEvicted = (event: Event) => {
         onHistoryEvicted?.(
           event as CustomEvent<{ count: number; past: number; future: number }>,
@@ -944,6 +966,10 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         );
         node.removeEventListener('war-partial-apply', handleonPartialApply);
         node.removeEventListener('war-history-change', handleonHistoryChange);
+        node.removeEventListener(
+          'war-history-branch-discarded',
+          handleonHistoryBranchDiscarded,
+        );
         node.removeEventListener('war-history-evicted', handleonHistoryEvicted);
         node.removeEventListener('war-variant-change', handleonVariantChange);
         node.removeEventListener(

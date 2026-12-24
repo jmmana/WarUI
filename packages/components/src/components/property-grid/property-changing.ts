@@ -21,6 +21,7 @@ export function isAccepted(
   context: GridContext,
   edits: readonly Edit[],
   source: WarPropertyChangeSource,
+  targets: readonly object[] = getState(context.host).targets,
 ): boolean {
   return edits.every((edit) =>
     context.emit(
@@ -30,7 +31,7 @@ export function isAccepted(
         oldValue: isMixed(edit) ? undefined : getCopy(edit.before[0]),
         value: edit.after[0],
         source,
-        targets: [...getState(context.host).targets],
+        targets: [...targets],
       },
       { cancelable: true },
     ),

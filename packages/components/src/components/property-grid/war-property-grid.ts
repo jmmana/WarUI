@@ -67,7 +67,8 @@ export type * from './property-grid-types.js';
  * @fires {CustomEvent<{descriptors: WarPropertyResolvedDescriptor[]}>} war-descriptors-resolved - With `inferDescriptors`, the rows changed.
  * @fires {CustomEvent<{diagnostics: WarPropertyDescriptorDiagnostic[]}>} war-descriptor-diagnostics - Mistakes were found in the descriptors.
  * @fires {CustomEvent<{applied: number[]}>} war-partial-apply - Some objects refused.
- * @fires {CustomEvent<{canUndo: boolean, canRedo: boolean, past: number, future: number, labels: string[]}>} war-history-change - The undo steps changed.
+ * @fires {CustomEvent<{canUndo: boolean, canRedo: boolean, past: number, future: number, labels: string[], index: number, length: number, reason: WarPropertyHistoryReason}>} war-history-change - The undo steps changed.
+ * @fires {CustomEvent<{entries: WarPropertyHistoryEntry[]}>} war-history-branch-discarded - A new edit dropped the redo steps, oldest first.
  * @fires {CustomEvent<{count: number, past: number, future: number}>} war-history-evicted - Steps over `history.limit` were dropped.
  * @fires {CustomEvent<{from: string, to: string}>} war-variant-change - A branch is picked.
  * @fires {CustomEvent<{error: unknown}>} war-descriptor-load-error - A provider failed.

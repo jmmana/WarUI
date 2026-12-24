@@ -56,9 +56,10 @@ function updateHighlight(host: WarPropertyGrid, key: string): void {
 /** True when the property may be added or taken away. */
 function canChange({ host, isDisabled }: GridContext): boolean {
   const state = getState(host);
-  if (state.batch)
+  const held = Boolean(state.batch || state.transaction);
+  if (held)
     devWarn(host.localName, 'Properties are not added inside a transaction.');
-  return !host.readOnly && !isDisabled && !state.frozen && !state.batch;
+  return !host.readOnly && !isDisabled && !state.frozen && !held;
 }
 
 /** Undo does not add or remove: the steps of the property are dropped. */

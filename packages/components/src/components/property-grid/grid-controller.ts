@@ -93,6 +93,8 @@ export function createController(host: WarPropertyGrid) {
       timer.stop();
       subscription.stop();
       closeLoads(host);
+      // An open transaction ends with no step; what was written stays.
+      getState(host).transaction = undefined;
       listen(false);
       // Nothing is committed; the host learns that edits were left waiting.
       if (getState(host).pending.size) host.onPendingChange?.(true);

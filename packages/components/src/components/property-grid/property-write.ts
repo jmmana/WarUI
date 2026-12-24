@@ -248,10 +248,12 @@ export function applyChanges(
   edits: readonly Edit[],
   source: WarPropertyChangeSource,
   batchId?: string,
+  forced = false,
 ): boolean {
   const { host } = context;
   const state = getState(host);
-  const accepted = isAccepted(context, edits, source);
+  // A rollback is told like any write, and cannot be canceled.
+  const accepted = isAccepted(context, edits, source) || forced;
   const next = accepted ? createNext(state, host, edits) : undefined;
   // With `notifyVia: 'proxy'`, the proxy's owner asks for the next draw.
   if (host.notifyVia !== 'proxy') host.requestUpdate();

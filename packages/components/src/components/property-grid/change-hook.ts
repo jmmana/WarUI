@@ -32,6 +32,7 @@ function applyRejection(proposal: Proposal, reason: string): false {
       message,
     });
   if (state.batch) state.batch.failed = true;
+  if (state.transaction) state.transaction.isFailed = true;
   host.onChangeRejected?.(change, reason);
   getRegion(host).announce(message);
   host.requestUpdate();

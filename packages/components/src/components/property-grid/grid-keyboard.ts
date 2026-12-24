@@ -5,7 +5,7 @@ import { getState } from './grid-state.js';
 import { openPinMenu } from './pinning.js';
 import { applyValue } from './property-commit.js';
 import { applyPathReset } from './reset.js';
-import { applyHistory } from './history.js';
+import { applyHistory, canStep } from './history.js';
 import { getHistoryKey } from './history-keys.js';
 import { isLockedRow, toggleRow } from './row-render.js';
 import { getRegion } from './binding.js';
@@ -114,9 +114,11 @@ function handleTypeAhead(press: Press): boolean {
 
 /** Undoes or redoes; with nothing to do the key goes on to the page. */
 function handleHistory({ context }: Press, step: 'undo' | 'redo'): boolean {
-  const state = getState(context.host);
-  const steps = step === 'undo' ? state.past : state.future;
-  if (context.host.readOnly || context.isDisabled || !steps.length)
+  if (
+    context.host.readOnly ||
+    context.isDisabled ||
+    !canStep(context.host, step)
+  )
     return false;
   applyHistory(context, step);
   return true;

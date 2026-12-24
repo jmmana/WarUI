@@ -138,6 +138,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnDescriptorDiagnostics { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPartialApply { get; set; }
     [Parameter] public EventCallback<JsonElement> OnHistoryChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnHistoryBranchDiscarded { get; set; }
     [Parameter] public EventCallback<WarPropertyGridHistoryEvictedDetail> OnHistoryEvicted { get; set; }
     [Parameter] public EventCallback<WarPropertyGridVariantChangeDetail> OnVariantChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDescriptorLoadError { get; set; }
@@ -202,6 +203,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
                 ["war-descriptor-diagnostics"] = nameof(ReceiveOnDescriptorDiagnostics),
                 ["war-partial-apply"] = nameof(ReceiveOnPartialApply),
                 ["war-history-change"] = nameof(ReceiveOnHistoryChange),
+                ["war-history-branch-discarded"] = nameof(ReceiveOnHistoryBranchDiscarded),
                 ["war-history-evicted"] = nameof(ReceiveOnHistoryEvicted),
                 ["war-variant-change"] = nameof(ReceiveOnVariantChange),
                 ["war-descriptor-load-error"] = nameof(ReceiveOnDescriptorLoadError),
@@ -433,6 +435,12 @@ public partial class WarPropertyGrid : IAsyncDisposable
     public async Task ReceiveOnHistoryChange(JsonElement detail)
     {
         await OnHistoryChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnHistoryBranchDiscarded(JsonElement detail)
+    {
+        await OnHistoryBranchDiscarded.InvokeAsync(detail);
     }
 
     [JSInvokable]
