@@ -6,10 +6,8 @@ import {
   getAttempt,
   getIntentButton,
   getPayload,
-  isNativeButton,
-  getButtonBehind,
+  handleSubmitRequest,
   isSkipped,
-  type AskedSubmit,
   type SubmitAttempt,
 } from './form-submit-payload.js';
 import { renderBusy } from './form-submit-busy.js';
@@ -34,7 +32,7 @@ export class FormSubmission {
   #isReplaying = false;
   #isHeld = false;
   /** Read by the next `submit` event and dropped there. */
-  #asked: AskedSubmit | undefined;
+  #asked: string | undefined;
   /** Who the attempt in progress is by. */
   attempt: SubmitAttempt = getAttempt(null);
   #waiting: ((isSent: boolean) => void)[] = [];
@@ -84,14 +82,13 @@ export class FormSubmission {
   #handleRequest(intent: string | undefined): void {
     const form = this.form.form;
     if (!form) {
-      this.attempt = getAttempt(null, { intent });
+      this.attempt = getAttempt(null, intent);
       if (this.gate.handle(null, null)) this.handleCheck(null, null);
       return;
     }
     const button = intent ? getIntentButton(form, intent) : undefined;
-    const isNative = button !== undefined && isNativeButton(button);
-    this.#asked = { intent, button: isNative ? undefined : button };
-    form.requestSubmit(isNative ? button : undefined);
+    this.#asked = intent;
+    handleSubmitRequest(form, button ?? null);
     this.#asked = undefined;
   }
 
@@ -110,11 +107,7 @@ export class FormSubmission {
     // A new task: during a submit's own dispatch the browser ignores another.
     setTimeout(() => {
       this.#isHeld = false;
-      // A war button's own native one is gone by now.
-      const button = getButtonBehind(submitter);
-      this.#asked = { button: button ?? undefined };
-      form.requestSubmit(submitter?.isConnected ? submitter : undefined);
-      this.#asked = undefined;
+      handleSubmitRequest(form, submitter);
     });
   }
 
@@ -205,9 +198,7 @@ export class FormSubmission {
   #emitReplay(form: HTMLFormElement, submitter: HTMLElement | null): void {
     this.#isReplaying = true;
     try {
-      const isNative =
-        submitter && 'form' in submitter && submitter.form === form;
-      form.requestSubmit(isNative ? submitter : undefined);
+      handleSubmitRequest(form, submitter);
     } finally {
       this.#isReplaying = false;
     }

@@ -1,4 +1,5 @@
 /** What a submit sends: every value, or only what changed, and who asked. */
+import { handleButtonSubmit } from '../../base/handle-button-submit.js';
 import { getSubmitValues } from './form-access.js';
 import type { FormController } from './form-controller.js';
 import { createFormCopy } from './form-data.js';
@@ -68,12 +69,6 @@ function getIntent(
   return asked;
 }
 
-/** What `submit(intent)` asks for, or a held click on a war button. */
-export interface AskedSubmit {
-  intent?: string;
-  button?: HTMLElement;
-}
-
 /** Who one attempt is by, and what it means. */
 export interface SubmitAttempt {
   submitter: HTMLElement | null;
@@ -87,11 +82,10 @@ export const getButtonBehind = (button: HTMLElement | null) =>
 /** Who this attempt is by: the button, or what `submit(intent)` asked for. */
 export function getAttempt(
   submitter: HTMLElement | null,
-  asked?: AskedSubmit,
+  asked?: string,
 ): SubmitAttempt {
-  // A button asked for is raised without one, so it comes first.
-  const source = asked?.button ?? getButtonBehind(submitter);
-  return { submitter: source, intent: getIntent(source, asked?.intent) };
+  const source = getButtonBehind(submitter);
+  return { submitter: source, intent: getIntent(source, asked) };
 }
 
 /** The submit button of the form that stands for `intent`. */
@@ -99,15 +93,34 @@ export function getIntentButton(
   form: HTMLFormElement,
   intent: string,
 ): HTMLElement | undefined {
+  const linked = form.id ? `[form="${CSS.escape(form.id)}"]` : '';
   const buttons = [
     ...form.elements,
     ...form.querySelectorAll('war-button, war-icon-button'),
+    // A war button outside the form, linked by its `form` attribute.
+    ...(linked
+      ? form.ownerDocument.querySelectorAll(
+          `war-button${linked}, war-icon-button${linked}`,
+        )
+      : []),
   ] as (HTMLElement & { type?: string })[];
   return buttons.find(
     (button) => button.type === 'submit' && getIntent(button) === intent,
   );
 }
 
-/** True for a button `requestSubmit()` takes; a war button is not one. */
-export const isNativeButton = (button: HTMLElement) =>
-  button.localName === 'button' || button.localName === 'input';
+/**
+ * Raises a submit by `button`. A war button's own native one is gone by now,
+ * and a war button is not one `requestSubmit()` takes: it gets another.
+ */
+export function handleSubmitRequest(
+  form: HTMLFormElement,
+  button: HTMLElement | null,
+): void {
+  const source = getButtonBehind(button);
+  if (source?.isConnected && source.localName.startsWith('war-'))
+    return handleButtonSubmit(form, source);
+  const isOwn =
+    button?.isConnected && (button as HTMLButtonElement).form === form;
+  form.requestSubmit(isOwn ? button : undefined);
+}

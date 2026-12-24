@@ -1,6 +1,6 @@
 /** `onBeforeSubmit`: asked before the checks, it can call a submit off. */
 import type { FormController } from './form-controller.js';
-import { getPayload } from './form-submit-payload.js';
+import { getPayload, handleSubmitRequest } from './form-submit-payload.js';
 import type { FormSubmission } from './form-submit.js';
 import { handleIsolated } from './form-subscriptions.js';
 
@@ -74,8 +74,7 @@ export class SubmitGate {
       return submission.resolveWaiting(false);
     this.#isApproved = true;
     try {
-      if (target)
-        target.requestSubmit(submitter?.isConnected ? submitter : undefined);
+      if (target) handleSubmitRequest(target, submitter);
       else submission.handleCheck(null, null);
     } finally {
       this.#isApproved = false;

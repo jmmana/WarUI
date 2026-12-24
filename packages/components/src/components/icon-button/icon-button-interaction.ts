@@ -1,3 +1,4 @@
+import { handleButtonSubmit } from '../../base/handle-button-submit.js';
 import { toMs } from './icon-button-actions.js';
 import type { IconButtonHost } from './icon-button-host.js';
 
@@ -100,19 +101,7 @@ export function handlePerform(host: IconButtonHost, event?: MouseEvent): void {
   if (!form) return;
   if (host.type === 'reset') form.reset();
   if (host.type !== 'submit') return;
-  const submitter = host.ownerDocument.createElement('button');
-  submitter.hidden = true;
-  submitter.type = 'submit';
-  submitter.name = host.name;
-  submitter.value = host.value;
-  // Which button stands behind it, for a form that asks who submitted.
-  Object.assign(submitter, { warSource: host });
-  form.append(submitter);
-  try {
-    form.requestSubmit(submitter);
-  } finally {
-    submitter.remove();
-  }
+  handleButtonSubmit(form, host);
 }
 
 // The name this module has published.
