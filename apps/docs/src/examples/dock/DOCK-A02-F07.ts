@@ -1,51 +1,44 @@
-import type { Example } from '../../lib/examples.js';
-import { dragSplitter, type DockLayout } from '@warlockcode/warui-core';
-import { lab } from '../../lib/dock-demo.js';
+import {
+  dockResizeExample,
+  pane,
+  showLayout,
+  split,
+  type DockNode,
+} from '../../lib/dock-resize-example.js';
 
-const source =
-  "import { dragSplitter, type DockLayout } from '@warlockcode/warui-core';\n\n// input: the JSON shown in the editor\nfunction run(input: unknown) {\n  return {\n    fixedLeft: dragSplitter([0.2, 0.8], 0, 0.1, [{ fixed: true }, {}]),\n    notResizable: dragSplitter([0.2, 0.8], 0, 0.1, [{}, { resizable: false }]),\n    normal: dragSplitter([0.2, 0.8], 0, 0.1),\n  };\n}\n";
+const layout = (fixed = true, disabled = false): DockNode => ({
+  ...split(
+    'root',
+    'vertical',
+    [0.6, 0.3, 0.1],
+    [
+      pane('main', 'Main'),
+      pane('log', 'Log'),
+      { ...pane('status', 'Status'), size: '60px', fixed },
+    ],
+  ),
+  splitters: [{ disabled, focusableWhenDisabled: true }],
+});
 
-const initial: unknown = {};
-
-function run(input: unknown): unknown {
-  return {
-    fixedLeft: dragSplitter([0.2, 0.8], 0, 0.1, [{ fixed: true }, {}]),
-    notResizable: dragSplitter([0.2, 0.8], 0, 0.1, [{}, { resizable: false }]),
-    normal: dragSplitter([0.2, 0.8], 0, 0.1),
-  };
-}
-
-export default {
-  featureId: 'DOCK-A02-F07',
-  title: 'Fixed-size and non-resizable panes',
-  description:
-    'Fixed panes keep their size; splitters next to them do not move.',
-  expectedBehavior:
-    'Run drags the splitter next to a fixed pane and a normal one; only the normal one changes.',
-  status: 'experimental',
-  controls: [],
-  api: [
-    {
-      kind: 'Property',
-      name: 'fixed',
-      type: 'boolean',
-      description: 'Pane never changes size when dragging.',
+export default dockResizeExample(
+  'DOCK-A02-F07',
+  'Fixed-size and non-resizable panes',
+  'Status keeps its 60px and its splitter is disabled. A disabled splitter is announced, not moved.',
+  () => layout(),
+  {
+    setup: ({ s, button }) => {
+      let fixed = true;
+      let disabled = false;
+      const show = () => showLayout(s, layout(fixed, disabled));
+      button('Toggle fixed status', () => {
+        fixed = !fixed;
+        show();
+      });
+      button('Toggle first splitter', () => {
+        disabled = !disabled;
+        show();
+      });
     },
-    {
-      kind: 'Property',
-      name: 'resizable',
-      type: 'boolean',
-      description: 'Set false to lock the pane.',
-    },
-  ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript module for Blazor interop\n' + source,
+    code: "{ type: 'tabs', size: '60px', fixed: true } // or resizable: false\n{ type: 'split', splitters: [{ disabled: true, focusableWhenDisabled: true }] }",
   },
-  render(target) {
-    lab(target, { input: initial, run });
-  },
-} satisfies Example;
+);

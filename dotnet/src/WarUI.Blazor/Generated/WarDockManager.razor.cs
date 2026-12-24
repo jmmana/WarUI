@@ -38,6 +38,9 @@ public partial class WarDockManager : IAsyncDisposable
     [Parameter] public bool? Floats { get; set; }
     [Parameter] public bool? Splits { get; set; }
     [Parameter] public double? KeyboardStep { get; set; }
+    [Parameter] public bool? CollapseOnDoubleClick { get; set; }
+    [Parameter] public string? DoubleClickAction { get; set; }
+    [Parameter] public string? VetoMessage { get; set; }
     [Parameter] public double? KeyboardLargeStep { get; set; }
     [Parameter] public bool? Compact { get; set; }
     [Parameter] public string? Label { get; set; }
@@ -90,6 +93,13 @@ public partial class WarDockManager : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnResizeStart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnResize { get; set; }
     [Parameter] public EventCallback<JsonElement> OnResizeEnd { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBeforeResize { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnResizeRejected { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBeforeCollapse { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBeforeExpand { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCollapse { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnExpand { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSplitterDblclick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnContainerResize { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
@@ -110,6 +120,8 @@ public partial class WarDockManager : IAsyncDisposable
         ["floats"] = Floats,
         ["splits"] = Splits,
         ["keyboard-step"] = KeyboardStep,
+        ["double-click-action"] = DoubleClickAction,
+        ["veto-message"] = VetoMessage,
         ["keyboard-large-step"] = KeyboardLargeStep,
         ["compact"] = Compact,
         ["label"] = Label,
@@ -162,6 +174,13 @@ public partial class WarDockManager : IAsyncDisposable
                 ["war-resize-start"] = nameof(ReceiveOnResizeStart),
                 ["war-resize"] = nameof(ReceiveOnResize),
                 ["war-resize-end"] = nameof(ReceiveOnResizeEnd),
+                ["war-before-resize"] = nameof(ReceiveOnBeforeResize),
+                ["war-resize-rejected"] = nameof(ReceiveOnResizeRejected),
+                ["war-before-collapse"] = nameof(ReceiveOnBeforeCollapse),
+                ["war-before-expand"] = nameof(ReceiveOnBeforeExpand),
+                ["war-collapse"] = nameof(ReceiveOnCollapse),
+                ["war-expand"] = nameof(ReceiveOnExpand),
+                ["war-splitter-dblclick"] = nameof(ReceiveOnSplitterDblclick),
                 ["war-container-resize"] = nameof(ReceiveOnContainerResize),
             });
         }
@@ -190,6 +209,9 @@ public partial class WarDockManager : IAsyncDisposable
             ["floats"] = Floats,
             ["splits"] = Splits,
             ["keyboardStep"] = KeyboardStep,
+            ["collapseOnDoubleClick"] = CollapseOnDoubleClick,
+            ["doubleClickAction"] = DoubleClickAction,
+            ["vetoMessage"] = VetoMessage,
             ["keyboardLargeStep"] = KeyboardLargeStep,
             ["compact"] = Compact,
             ["label"] = Label,
@@ -293,6 +315,48 @@ public partial class WarDockManager : IAsyncDisposable
     public async Task ReceiveOnResizeEnd(JsonElement detail)
     {
         await OnResizeEnd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBeforeResize(JsonElement detail)
+    {
+        await OnBeforeResize.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnResizeRejected(JsonElement detail)
+    {
+        await OnResizeRejected.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBeforeCollapse(JsonElement detail)
+    {
+        await OnBeforeCollapse.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBeforeExpand(JsonElement detail)
+    {
+        await OnBeforeExpand.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCollapse(JsonElement detail)
+    {
+        await OnCollapse.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnExpand(JsonElement detail)
+    {
+        await OnExpand.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSplitterDblclick(JsonElement detail)
+    {
+        await OnSplitterDblclick.InvokeAsync(detail);
     }
 
     [JSInvokable]

@@ -38,6 +38,9 @@ type NativeElement = HTMLElement & {
   floats?: boolean;
   splits?: boolean;
   keyboardStep?: number;
+  collapseOnDoubleClick?: boolean;
+  doubleClickAction?: 'collapse' | 'reset' | 'equalize' | 'none';
+  vetoMessage?: string;
   keyboardLargeStep?: number;
   compact?: boolean;
   label?: string;
@@ -113,6 +116,13 @@ export const WarDockManager = defineComponent({
     floats: { type: Boolean, default: undefined },
     splits: { type: Boolean, default: undefined },
     keyboardStep: Number,
+    collapseOnDoubleClick: { type: Boolean, default: undefined },
+    doubleClickAction: {
+      type: null as unknown as PropType<
+        'collapse' | 'reset' | 'equalize' | 'none'
+      >,
+    },
+    vetoMessage: String,
     keyboardLargeStep: Number,
     compact: { type: Boolean, default: undefined },
     label: String,
@@ -199,6 +209,18 @@ export const WarDockManager = defineComponent({
       event instanceof CustomEvent,
     resize: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
     'resize-end': (event: CustomEvent<unknown>) => event instanceof CustomEvent,
+    'before-resize': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'resize-rejected': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'before-collapse': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'before-expand': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    collapse: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
+    expand: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
+    'splitter-dblclick': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
     'container-resize': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
   },
@@ -229,6 +251,9 @@ export const WarDockManager = defineComponent({
         syncProp(node, 'floats', props.floats);
         syncProp(node, 'splits', props.splits);
         syncProp(node, 'keyboardStep', props.keyboardStep);
+        syncProp(node, 'collapseOnDoubleClick', props.collapseOnDoubleClick);
+        syncProp(node, 'doubleClickAction', props.doubleClickAction);
+        syncProp(node, 'vetoMessage', props.vetoMessage);
         syncProp(node, 'keyboardLargeStep', props.keyboardLargeStep);
         syncProp(node, 'compact', props.compact);
         syncProp(node, 'label', props.label);
@@ -310,6 +335,27 @@ export const WarDockManager = defineComponent({
           },
           'on:war-resize-end': (event: CustomEvent<unknown>) => {
             emit('resize-end', event);
+          },
+          'on:war-before-resize': (event: CustomEvent<unknown>) => {
+            emit('before-resize', event);
+          },
+          'on:war-resize-rejected': (event: CustomEvent<unknown>) => {
+            emit('resize-rejected', event);
+          },
+          'on:war-before-collapse': (event: CustomEvent<unknown>) => {
+            emit('before-collapse', event);
+          },
+          'on:war-before-expand': (event: CustomEvent<unknown>) => {
+            emit('before-expand', event);
+          },
+          'on:war-collapse': (event: CustomEvent<unknown>) => {
+            emit('collapse', event);
+          },
+          'on:war-expand': (event: CustomEvent<unknown>) => {
+            emit('expand', event);
+          },
+          'on:war-splitter-dblclick': (event: CustomEvent<unknown>) => {
+            emit('splitter-dblclick', event);
           },
           'on:war-container-resize': (event: CustomEvent<unknown>) => {
             emit('container-resize', event);

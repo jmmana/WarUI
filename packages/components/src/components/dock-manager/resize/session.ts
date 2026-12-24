@@ -1,7 +1,9 @@
 import type { DockLayout } from '@warlockcode/warui-core/dock/layout';
 import type { DockNode } from '@warlockcode/warui-core/dock/document-area';
+import { dragSplitter } from '@warlockcode/warui-core/dock/splits';
 import type { WarDockManager } from '../war-dock-manager.js';
-import { getShares, getSplitId, getSplitters, getSplits } from './model.js';
+import { getSplitId, getSplitters, getSplits } from './model.js';
+import { applyPixels, getLimits, getUnits, getWeights } from './units.js';
 
 export type ResizeSource = 'pointer' | 'keyboard' | 'api';
 
@@ -12,16 +14,30 @@ export interface ResizeHost {
   edit(change: (layout: DockLayout) => DockLayout): boolean;
 }
 
+/** The pixels of a split, or its shares when nothing is laid out. */
+export interface Measure {
+  pixels: number[];
+  space: number;
+}
+
 /** One resize, from `war-resize-start` to `war-resize-end`. */
 export interface Resize {
   source: ResizeSource;
   splitId: string;
   order: number;
   index: number;
+  space: number;
   before: number[];
   after: number[];
-  /** Pixels the children share, measured when the resize starts. */
-  space: number;
+  unitsBefore: (number | string)[];
+  unitsAfter: (number | string)[];
+  node: DockNode;
+  /** True once `war-resize-start` was sent. */
+  started: boolean;
+  /** The collapsed pane this drag expanded. */
+  expanded?: number;
+  /** Where `restoreOnReverse` continues from. */
+  origin?: { pixels: number[]; delta: number };
 }
 
 /** The host seen with its private members. */
@@ -53,28 +69,50 @@ export function getSplitElement(
   return getSashes(host)[at]?.parentElement ?? null;
 }
 
-/** The pixels the children of a split share, without its splitters. */
-export function measureSpace(host: WarDockManager, order: number): number {
-  const split = getSplitElement(host, order);
-  if (!split) return 0;
-  const vertical = split.dataset['orientation'] === 'vertical';
-  const side = (element: Element): number => {
-    const rect = element.getBoundingClientRect();
-    return vertical ? rect.height : rect.width;
-  };
-  return Array.from(split.children)
-    .filter((child) => child.classList.contains('cell'))
-    .reduce((sum, child) => sum + side(child), 0);
+/** The elements of the children of a split. */
+export function getCells(split: HTMLElement | null): HTMLElement[] {
+  return Array.from(split?.children ?? []).filter(
+    (child): child is HTMLElement => child.classList.contains('cell'),
+  );
 }
 
-/** Sends one resize event with the sizes in shares and in pixels. */
+/** Measures the children of a split along its axis. */
+export function measureSplit(host: WarDockManager, order: number): Measure {
+  const split = getSplitElement(host, order);
+  const vertical = split?.dataset['orientation'] === 'vertical';
+  const pixels = getCells(split).map((cell) => {
+    const rect = cell.getBoundingClientRect();
+    return vertical ? rect.height : rect.width;
+  });
+  const space = pixels.reduce((sum, value) => sum + value, 0);
+  if (space > 0) return { pixels, space };
+  const node = getSplit(host, order);
+  return { pixels: node ? getWeights(node) : [], space: 1 };
+}
+
+/** The sizes after the splitter moves `delta`, inside the limits. */
+export function computeSizes(
+  resize: Pick<Resize, 'node' | 'before' | 'index' | 'space'>,
+  delta: number,
+): number[] {
+  const { node, before, index, space } = resize;
+  return dragSplitter(
+    before,
+    index,
+    delta,
+    getLimits(node, before, index, space),
+    node['overflowMode'] === 'push' ? { overflow: 'push' } : {},
+  );
+}
+
+/** Sends one resize event with the sizes in units and in pixels. */
 export function emitResize(
   host: WarDockManager,
   type: 'war-resize-start' | 'war-resize' | 'war-resize-end',
   resize: Resize,
   cancelled = false,
 ): void {
-  const { source, splitId, index, before, after, space } = resize;
+  const { source, splitId, index } = resize;
   host.dispatchEvent(
     new CustomEvent(type, {
       bubbles: true,
@@ -84,17 +122,21 @@ export function emitResize(
         splitId,
         index,
         source,
-        sizesBefore: [...before],
-        sizesAfter: [...after],
-        pixelsBefore: before.map((share) => share * space),
-        pixelsAfter: after.map((share) => share * space),
+        sizesBefore: [...resize.unitsBefore],
+        sizesAfter: [...resize.unitsAfter],
+        pixelsBefore: [...resize.before],
+        pixelsAfter: [...resize.after],
+        // Panes that gave up space beyond the two beside the splitter.
+        pushed: resize.before.flatMap((size, i) =>
+          i !== index && i !== index + 1 && resize.after[i] !== size ? [i] : [],
+        ),
         ...(type === 'war-resize-end' ? { cancelled } : {}),
       },
     }),
   );
 }
 
-/** Starts a resize of one splitter and announces it. */
+/** A resize of one splitter; nothing is announced yet. */
 export function createResize(
   host: WarDockManager,
   order: number,
@@ -103,31 +145,61 @@ export function createResize(
 ): Resize | null {
   const node = getSplit(host, order);
   if (!node) return null;
-  const splitId = getSplitId(node, order);
-  const before = getShares(node);
+  const { pixels, space } = measureSplit(host, order);
+  const units = getUnits(node);
   const resize: Resize = {
     source,
-    splitId,
+    splitId: getSplitId(node, order),
     order,
     index,
-    before,
-    after: before,
-    space: measureSpace(host, order),
+    space,
+    before: pixels,
+    after: pixels,
+    unitsBefore: units,
+    unitsAfter: units,
+    node,
+    started: false,
   };
-  emitResize(host, 'war-resize-start', resize);
   return resize;
 }
 
-/** Writes new shares into the layout. */
+/** Announces the start of a resize, once, before its first change. */
+export function emitStart(host: WarDockManager, resize: Resize): void {
+  if (resize.started) return;
+  resize.started = true;
+  emitResize(host, 'war-resize-start', resize);
+}
+
+/** Writes new pixel sizes into the layout. */
 export function applySizes(
   host: WarDockManager,
   resize: Resize,
-  sizes: number[],
+  pixels: number[],
 ): void {
-  resize.after = sizes;
+  resize.after = pixels;
   getResizeHost(host).edit((layout) => {
     const node = getSplits(layout)[resize.order];
-    if (node) node['sizes'] = sizes;
+    if (node) {
+      applyPixels(node, pixels);
+      resize.unitsAfter = getUnits(node);
+    }
+    return layout;
+  });
+}
+
+/** Puts back the sizes the resize started with, exactly as written. */
+export function applyStart(host: WarDockManager, resize: Resize): void {
+  resize.after = resize.before;
+  resize.unitsAfter = resize.unitsBefore;
+  getResizeHost(host).edit((layout) => {
+    const node = getSplits(layout)[resize.order];
+    if (!node) return layout;
+    node['sizes'] = structuredClone(resize.node['sizes']);
+    node.children?.forEach((child, i) => {
+      if (i === resize.expanded) child['collapsed'] = true;
+      const size = resize.node.children?.[i]?.['size'];
+      if (size !== undefined) child['size'] = size;
+    });
     return layout;
   });
 }

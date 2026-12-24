@@ -1,57 +1,45 @@
-import type { Example } from '../../lib/examples.js';
 import {
-  collapsePane,
-  dragSplitter,
-  shouldAutoCollapse,
-  type DockLayout,
-} from '@warlockcode/warui-core';
-import { lab } from '../../lib/dock-demo.js';
+  dockResizeExample,
+  pane,
+  showLayout,
+  split,
+  type DockNode,
+} from '../../lib/dock-resize-example.js';
 
-const source =
-  "import { collapsePane, dragSplitter, shouldAutoCollapse, type DockLayout } from '@warlockcode/warui-core';\n\n// input: the JSON shown in the editor\nfunction run(input: unknown) {\n  const rule = { collapsible: true, collapseThreshold: 0.08 };\n  return [-0.2, -0.26, -0.29].map((delta) => {\n    const dragged = dragSplitter([0.3, 0.7], 0, delta);\n    const collapse = shouldAutoCollapse(dragged[0] as number, rule);\n    return { delta, dragged, collapse, result: collapse ? collapsePane(dragged, 0).sizes : dragged };\n  });\n}\n";
+const layout = (collapseThreshold = 60): DockNode =>
+  split(
+    'root',
+    'vertical',
+    [0.6, 0.4],
+    [
+      pane('editor', 'Editor'),
+      {
+        ...pane('panel', 'Panel'),
+        collapsible: true,
+        collapsedSize: 0,
+        minSize: 120,
+        collapseThreshold,
+      },
+    ],
+  );
 
-const initial: unknown = {};
-
-function run(input: unknown): unknown {
-  const rule = { collapsible: true, collapseThreshold: 0.08 };
-  return [-0.2, -0.26, -0.29].map((delta) => {
-    const dragged = dragSplitter([0.3, 0.7], 0, delta);
-    const collapse = shouldAutoCollapse(dragged[0] as number, rule);
-    return {
-      delta,
-      dragged,
-      collapse,
-      result: collapse ? collapsePane(dragged, 0).sizes : dragged,
-    };
-  });
-}
-
-export default {
-  featureId: 'DOCK-A02-F12',
-  title: 'Auto-collapse below a drag threshold',
-  description:
-    'Dragging a collapsible pane below its threshold collapses it instead of leaving a sliver.',
-  expectedBehavior:
-    'Run checks several drag results against a 0.08 threshold and collapses the ones below it.',
-  status: 'experimental',
-  controls: [],
-  api: [
-    {
-      kind: 'Function',
-      name: 'shouldAutoCollapse',
-      type: '(size, constraint) => boolean',
-      description:
-        'True when size is below collapseThreshold of a collapsible pane.',
+export default dockResizeExample(
+  'DOCK-A02-F12',
+  'Auto-collapse below a drag threshold',
+  'The panel stops at 120px; drag further, past the threshold, and release to collapse it. Drag back to open it.',
+  () => layout(),
+  {
+    setup: ({ s, stage, button }) => {
+      const preview = s.ownerDocument.createElement('style');
+      preview.textContent =
+        'war-dock-manager::part(divider)[data-collapse-preview] { outline: 3px dashed currentColor; }';
+      stage.append(preview);
+      for (const threshold of [30, 60, 100])
+        button(`Threshold ${threshold}px`, () =>
+          showLayout(s, layout(threshold)),
+        );
+      button('Open panel', () => s.expandPane('panel'));
     },
-  ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript module for Blazor interop\n' + source,
+    code: '// child of a split\n{ collapsible: true, minSize: 120, collapseThreshold: 60 }\n// while the pointer is past the threshold the splitter has data-collapse-preview',
   },
-  render(target) {
-    lab(target, { input: initial, run });
-  },
-} satisfies Example;
+);

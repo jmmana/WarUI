@@ -1,50 +1,41 @@
-import type { Example } from '../../lib/examples.js';
 import {
-  applyDoubleClickAction,
-  type DockLayout,
-} from '@warlockcode/warui-core';
-import { lab } from '../../lib/dock-demo.js';
+  dockResizeExample,
+  pane,
+  showLayout,
+  split,
+  type DockNode,
+} from '../../lib/dock-resize-example.js';
 
-const source =
-  "import { applyDoubleClickAction, type DockLayout } from '@warlockcode/warui-core';\n\n// input: the JSON shown in the editor\nfunction run(input: unknown) {\n  const current = [0.15, 0.85];\n  const initial = [0.3, 0.7];\n  return Object.fromEntries(\n    (['collapse', 'reset', 'equalize', 'none'] as const).map((action) => [action, applyDoubleClickAction(action, current, 0, initial)]),\n  );\n}\n";
+const layout = (first?: string): DockNode => ({
+  ...split(
+    'root',
+    'horizontal',
+    [0.4, 0.2, 0.25, 0.15],
+    [1, 2, 3, 4].map((i) => pane(`p${i}`, `Pane ${i}`)),
+  ),
+  splitters: first ? [{ doubleClickAction: first }] : [],
+});
 
-const initial: unknown = {};
-
-function run(input: unknown): unknown {
-  const current = [0.15, 0.85];
-  const initial = [0.3, 0.7];
-  return Object.fromEntries(
-    (['collapse', 'reset', 'equalize', 'none'] as const).map((action) => [
-      action,
-      applyDoubleClickAction(action, current, 0, initial),
-    ]),
-  );
-}
-
-export default {
-  featureId: 'DOCK-A02-F23',
-  title: 'Configurable splitter double-click action',
-  description:
-    'Double-clicking a splitter can collapse, reset, equalize or do nothing.',
-  expectedBehavior: 'Run applies each action to the same sizes.',
-  status: 'experimental',
-  controls: [],
-  api: [
-    {
-      kind: 'Function',
-      name: 'applyDoubleClickAction',
-      type: '(action, sizes, index, initial, options?) => number[]',
-      description: 'Actions: collapse, reset, equalize, none.',
+export default dockResizeExample(
+  'DOCK-A02-F23',
+  'Configurable splitter double-click action',
+  'Double-click a splitter, or press Enter on it: equalize all panes, reset its two neighbours, or nothing.',
+  () => layout(),
+  {
+    setup: ({ s, button, log }) => {
+      s.doubleClickAction = 'equalize';
+      for (const action of ['equalize', 'reset', 'none'] as const)
+        button(`Action ${action}`, () => {
+          s.doubleClickAction = action;
+        });
+      button('First splitter always resets', () =>
+        showLayout(s, layout('reset')),
+      );
+      s.addEventListener('war-splitter-dblclick', (event) => {
+        const { detail } = event as CustomEvent<{ action: string }>;
+        log(`war-splitter-dblclick ${detail.action}`);
+      });
     },
-  ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript module for Blazor interop\n' + source,
+    code: "s.doubleClickAction = 'equalize'; // 'collapse' (default), 'reset', 'none'\n// per splitter, and it wins: { splitters: [{ doubleClickAction: 'reset' }] }\n// event.preventDefault() on war-splitter-dblclick stops the action",
   },
-  render(target) {
-    lab(target, { input: initial, run });
-  },
-} satisfies Example;
+);

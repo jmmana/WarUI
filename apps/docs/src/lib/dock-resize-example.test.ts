@@ -4,7 +4,7 @@ import type { WarDockManager } from '@warlockcode/warui';
 import type { Example } from './examples.js';
 
 const modules = import.meta.glob<{ default: Example }>(
-  '../examples/dock/DOCK-A02-F{01,02,03,13,16,21}.ts',
+  '../examples/dock/DOCK-A02-F{01,02,03,04,05,06,07,08,11,12,13,16,17,18,21,23}.ts',
   { eager: true },
 );
 
@@ -12,7 +12,7 @@ afterEach(() => document.body.replaceChildren());
 
 describe('WarDockManager A02 resize examples', () => {
   it('render a real dock manager and every button works', async () => {
-    expect(Object.keys(modules)).toHaveLength(6);
+    expect(Object.keys(modules)).toHaveLength(16);
     for (const { default: example } of Object.values(modules)) {
       const target = document.createElement('div');
       document.body.append(target);

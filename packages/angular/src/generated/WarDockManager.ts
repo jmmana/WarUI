@@ -40,6 +40,9 @@ type NativeElement = HTMLElement & {
   floats?: boolean;
   splits?: boolean;
   keyboardStep?: number;
+  collapseOnDoubleClick?: boolean;
+  doubleClickAction?: 'collapse' | 'reset' | 'equalize' | 'none';
+  vetoMessage?: string;
   keyboardLargeStep?: number;
   compact?: boolean;
   label?: string;
@@ -102,6 +105,13 @@ type NativeElement = HTMLElement & {
       (war-resize-start)="handleonResizeStart($event)"
       (war-resize)="handleonResize($event)"
       (war-resize-end)="handleonResizeEnd($event)"
+      (war-before-resize)="handleonBeforeResize($event)"
+      (war-resize-rejected)="handleonResizeRejected($event)"
+      (war-before-collapse)="handleonBeforeCollapse($event)"
+      (war-before-expand)="handleonBeforeExpand($event)"
+      (war-collapse)="handleonCollapse($event)"
+      (war-expand)="handleonExpand($event)"
+      (war-splitter-dblclick)="handleonSplitterDblclick($event)"
       (war-container-resize)="handleonContainerResize($event)"
     >
       <ng-content></ng-content>
@@ -132,6 +142,11 @@ export class WarDockManager {
   readonly floats = input<boolean>();
   readonly splits = input<boolean>();
   readonly keyboardStep = input<number>();
+  readonly collapseOnDoubleClick = input<boolean>();
+  readonly doubleClickAction = input<
+    'collapse' | 'reset' | 'equalize' | 'none'
+  >();
+  readonly vetoMessage = input<string>();
   readonly keyboardLargeStep = input<number>();
   readonly compact = input<boolean>();
   readonly label = input<string>();
@@ -186,6 +201,13 @@ export class WarDockManager {
   readonly resizeStart = output<CustomEvent<unknown>>();
   readonly resize = output<CustomEvent<unknown>>();
   readonly resizeEnd = output<CustomEvent<unknown>>();
+  readonly beforeResize = output<CustomEvent<unknown>>();
+  readonly resizeRejected = output<CustomEvent<unknown>>();
+  readonly beforeCollapse = output<CustomEvent<unknown>>();
+  readonly beforeExpand = output<CustomEvent<unknown>>();
+  readonly collapse = output<CustomEvent<unknown>>();
+  readonly expand = output<CustomEvent<unknown>>();
+  readonly splitterDblclick = output<CustomEvent<unknown>>();
   readonly containerResize = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
@@ -215,6 +237,9 @@ export class WarDockManager {
       syncProp(control, 'floats', this.floats());
       syncProp(control, 'splits', this.splits());
       syncProp(control, 'keyboardStep', this.keyboardStep());
+      syncProp(control, 'collapseOnDoubleClick', this.collapseOnDoubleClick());
+      syncProp(control, 'doubleClickAction', this.doubleClickAction());
+      syncProp(control, 'vetoMessage', this.vetoMessage());
       syncProp(control, 'keyboardLargeStep', this.keyboardLargeStep());
       syncProp(control, 'compact', this.compact());
       syncProp(control, 'label', this.label());
@@ -318,6 +343,48 @@ export class WarDockManager {
     const customEvent = event as CustomEvent<unknown>;
 
     this.resizeEnd.emit(customEvent);
+  }
+
+  protected handleonBeforeResize(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.beforeResize.emit(customEvent);
+  }
+
+  protected handleonResizeRejected(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.resizeRejected.emit(customEvent);
+  }
+
+  protected handleonBeforeCollapse(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.beforeCollapse.emit(customEvent);
+  }
+
+  protected handleonBeforeExpand(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.beforeExpand.emit(customEvent);
+  }
+
+  protected handleonCollapse(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.collapse.emit(customEvent);
+  }
+
+  protected handleonExpand(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.expand.emit(customEvent);
+  }
+
+  protected handleonSplitterDblclick(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.splitterDblclick.emit(customEvent);
   }
 
   protected handleonContainerResize(event: Event): void {
