@@ -96,6 +96,7 @@ export function renderScaleHead(view: GanttView) {
       aria-label=${fmt.text('Timeline')}
       style="width:${view.layout.width}px"
     >
+      <span class="hidden">${fmt.text('Timeline')}</span>
       <div aria-hidden="true">
         ${renderTier(view, upper, 'upper')} ${renderTier(view, lower, 'lower')}
       </div>

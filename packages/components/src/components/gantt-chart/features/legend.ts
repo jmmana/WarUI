@@ -139,18 +139,31 @@ export function formatStatus(view: GanttView, node: GanttNode): string {
   return parts.map((part) => (part ? `, ${part}` : '')).join('');
 }
 
-/** Days past the plan and, when asked, the status in words. */
-export function renderNote(view: GanttView, node: GanttNode) {
-  const { host, fmt } = view;
+/** The words beside a bar before its people: days late, status, category. */
+export function getNoteWords(
+  host: WarGanttChart,
+  node: GanttNode,
+  fmt: GanttFormat,
+): string[] {
   const { baseline } = node;
   const late =
     host.showBaseline && baseline && node.dated ? node.end - baseline.end : 0;
   const status = host.a11y?.showStatusText ? getStatus(node) : '';
-  const { category } = node.task;
-  if (!late && !status && !category) return nothing;
+  const count = `${late > 0 ? '+' : ''}${late}`;
+  return [
+    late ? fmt.text('DaysOff', { count }) : '',
+    status ? formatName(fmt, status) : '',
+    node.task.category ?? '',
+  ].filter(Boolean);
+}
+
+/** The same words as they are drawn. */
+export function renderNote({ host, fmt }: GanttView, node: GanttNode) {
+  const words = getNoteWords(host, node, fmt);
+  if (!words.length) return nothing;
+  const category = node.task.category ? words.pop() : '';
   return html`<small class="note"
-    >${late ? fmt.text('DaysOff', { count: `${late > 0 ? '+' : ''}${late}` }) : ''}
-    ${status ? formatName(fmt, status) : ''}
+    >${words.join(' ')}
     ${category ? html`<bdi>${category}</bdi>` : nothing}</small
   >`;
 }

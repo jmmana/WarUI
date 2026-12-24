@@ -114,7 +114,12 @@ export function formatBarLabel(
   node: GanttNode,
   fmt: GanttFormat,
 ): string {
-  const parts = [node.task.name];
+  // The words beside the bar come first, in the order they are read there.
+  const parts = [
+    node.task.name,
+    ...(host.cues?.getNoteWords(host, node, fmt) ?? []),
+    node.task.assignees?.join(', '),
+  ];
   if (node.type === 'summary') parts.push(fmt.text('Summary'));
   if (node.type === 'milestone') parts.push(fmt.text('Milestone'));
   if (!node.dated) parts.push(fmt.text('Unscheduled'));
@@ -129,16 +134,7 @@ export function formatBarLabel(
   }
   const links = host.describeLinks(node, fmt);
   if (links) parts.push(`${fmt.text('DependsOn')}: ${links}`);
-  return parts.join(', ');
-}
-
-/** How many days the finish is from the planned one, in words. */
-function formatVariance(node: GanttNode, fmt: GanttFormat): string {
-  const { start, end } = node.baseline!;
-  const days = getDates(node)[1] - Math.max(start, end - 1);
-  if (!node.dated) return '';
-  if (!days) return fmt.text('OnBaseline');
-  return fmt.text(days > 0 ? 'Later' : 'Earlier', { count: Math.abs(days) });
+  return parts.filter(Boolean).join(', ');
 }
 
 /** The longer description of a task: its baseline and that it is critical. */
@@ -148,16 +144,8 @@ export function formatBarNote(
   fmt: GanttFormat,
 ): string {
   const parts: string[] = [];
-  if (host.showBaseline && node.baseline) {
-    const { start, end } = node.baseline;
-    parts.push(
-      fmt.text('Baseline', {
-        start: fmt.date(start),
-        end: fmt.date(Math.max(start, end - 1)),
-      }),
-      formatVariance(node, fmt),
-    );
-  }
+  if (host.showBaseline && node.baseline)
+    parts.push(host.describeBaseline(node, fmt));
   if (host.critical?.critical.has(node.id))
     parts.push(fmt.text('CriticalTask'));
   parts.push(host.linkNote?.(node) ?? '');

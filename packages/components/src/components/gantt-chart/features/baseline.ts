@@ -1,6 +1,8 @@
 /** The planned dates of a task (loaded when `show-baseline` is set). */
 import { css, html, nothing } from 'lit';
 import type { GanttNode } from '@warlockcode/warui-core/gantt/tree';
+import { getDates } from '../gantt-cells.js';
+import type { GanttFormat } from '../gantt-format.js';
 import { computePlace, type GanttView } from '../gantt-view.js';
 import type { WarGanttChart } from '../war-gantt-chart.js';
 
@@ -106,4 +108,19 @@ export function render(host: WarGanttChart, view: GanttView, node: GanttNode) {
       isPoint ? '' : `width:${Math.max(4, width)}px`
     }"
   ></div>`;
+}
+
+/** The planned dates of a task and how far its finish is from them, in words. */
+export function formatNote(node: GanttNode, fmt: GanttFormat): string {
+  const { start, end } = node.baseline!;
+  const planned = Math.max(start, end - 1);
+  const words = fmt.text('Baseline', {
+    start: fmt.date(start),
+    end: fmt.date(planned),
+  });
+  const days = getDates(node)[1] - planned;
+  if (!node.dated) return words;
+  if (!days) return `${words}, ${fmt.text('OnBaseline')}`;
+  const count = Math.abs(days);
+  return `${words}, ${fmt.text(days > 0 ? 'Later' : 'Earlier', { count })}`;
 }
