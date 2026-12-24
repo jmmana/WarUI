@@ -5,7 +5,10 @@ import type {
   WarFormAsyncValidator,
   WarFormChangeDetail,
   WarFormComparator,
+  WarFormErrorContainer,
+  WarFormErrorDisplayMode,
   WarFormErrorFocus,
+  WarFormErrorPlacement,
   WarFormErrorSummaryOptions,
   WarFormErrors,
   WarFormExternalClearOn,
@@ -104,6 +107,19 @@ type NativeElement = HTMLElement & {
   submitTimeoutMs?: number | undefined;
   focusFirstInvalid?: boolean | undefined;
   scrollBehavior?: 'smooth' | 'instant' | 'none' | undefined;
+  errorDisplayMode?: WarFormErrorDisplayMode | undefined;
+  revalidateMode?: 'change' | 'blur' | undefined;
+  errorPlacement?: WarFormErrorPlacement | undefined;
+  errorContainer?: WarFormErrorContainer | undefined;
+  reserveErrorSpace?: boolean | undefined;
+  showAllErrors?: boolean | undefined;
+  maxErrorsPerField?: number | undefined;
+  validatorPriority?: readonly string[] | undefined;
+  onMissingMessage?: (
+    key: string,
+    locale: string,
+    path: string,
+  ) => string | undefined | undefined;
   validateValues?: WarFormValidate | null | undefined;
   externalErrorClearOn?: WarFormExternalClearOn | undefined;
   submitDisabled?: boolean | undefined;
@@ -273,6 +289,37 @@ export const WarForm = defineComponent({
         'smooth' | 'instant' | 'none' | undefined
       >,
     },
+    errorDisplayMode: {
+      type: null as unknown as PropType<WarFormErrorDisplayMode | undefined>,
+    },
+    revalidateMode: {
+      type: null as unknown as PropType<'change' | 'blur' | undefined>,
+    },
+    errorPlacement: {
+      type: null as unknown as PropType<WarFormErrorPlacement | undefined>,
+    },
+    errorContainer: {
+      type: null as unknown as PropType<WarFormErrorContainer | undefined>,
+    },
+    reserveErrorSpace: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    showAllErrors: { type: null as unknown as PropType<boolean | undefined> },
+    maxErrorsPerField: {
+      type: null as unknown as PropType<number | undefined>,
+    },
+    validatorPriority: {
+      type: null as unknown as PropType<readonly string[] | undefined>,
+    },
+    onMissingMessage: {
+      type: null as unknown as PropType<
+        (
+          key: string,
+          locale: string,
+          path: string,
+        ) => string | undefined | undefined
+      >,
+    },
     validateValues: {
       type: null as unknown as PropType<WarFormValidate | null | undefined>,
     },
@@ -402,6 +449,15 @@ export const WarForm = defineComponent({
         syncProp(node, 'submitTimeoutMs', props.submitTimeoutMs);
         syncProp(node, 'focusFirstInvalid', props.focusFirstInvalid);
         syncProp(node, 'scrollBehavior', props.scrollBehavior);
+        syncProp(node, 'errorDisplayMode', props.errorDisplayMode);
+        syncProp(node, 'revalidateMode', props.revalidateMode);
+        syncProp(node, 'errorPlacement', props.errorPlacement);
+        syncProp(node, 'errorContainer', props.errorContainer);
+        syncProp(node, 'reserveErrorSpace', props.reserveErrorSpace);
+        syncProp(node, 'showAllErrors', props.showAllErrors);
+        syncProp(node, 'maxErrorsPerField', props.maxErrorsPerField);
+        syncProp(node, 'validatorPriority', props.validatorPriority);
+        syncProp(node, 'onMissingMessage', props.onMissingMessage);
         syncProp(node, 'validateValues', props.validateValues);
         syncProp(node, 'externalErrorClearOn', props.externalErrorClearOn);
         syncProp(node, 'submitDisabled', props.submitDisabled);

@@ -34,9 +34,7 @@ function getMapMessage(
   key: string,
 ): WarFormMessage | undefined {
   const own = Object.hasOwn(messages, path) ? messages[path] : undefined;
-  const found = isMessage(own)
-    ? own
-    : (own as Record<string, WarFormMessage> | undefined)?.[key];
+  const found = isMessage(own) ? own : own?.[key];
   if (found !== undefined) return found;
   const shared = Object.hasOwn(messages, key) ? messages[key] : undefined;
   return isMessage(shared) ? shared : undefined;

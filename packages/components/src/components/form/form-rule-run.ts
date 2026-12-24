@@ -37,11 +37,12 @@ function getSlots(form: FormController, path: string) {
   const isList = typeof value === 'string' || Array.isArray(value);
   return {
     label: group ? getFieldLabel(group) : path,
-    value: typeof value === 'object' ? '' : String(value ?? ''),
+    value: typeof value === 'number' || typeof value === 'string' ? value : '',
     ...(isList && { actualLength: value.length }),
   };
 }
 
+/** What the rules of a check read from the form. */
 export function getRuleInput(
   form: FormController,
   results: Map<string, WarFormResult>,

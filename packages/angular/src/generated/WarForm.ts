@@ -15,7 +15,10 @@ import type {
   WarFormAsyncValidator,
   WarFormChangeDetail,
   WarFormComparator,
+  WarFormErrorContainer,
+  WarFormErrorDisplayMode,
   WarFormErrorFocus,
+  WarFormErrorPlacement,
   WarFormErrorSummaryOptions,
   WarFormErrors,
   WarFormExternalClearOn,
@@ -106,6 +109,19 @@ type NativeElement = HTMLElement & {
   submitTimeoutMs?: number | undefined;
   focusFirstInvalid?: boolean | undefined;
   scrollBehavior?: 'smooth' | 'instant' | 'none' | undefined;
+  errorDisplayMode?: WarFormErrorDisplayMode | undefined;
+  revalidateMode?: 'change' | 'blur' | undefined;
+  errorPlacement?: WarFormErrorPlacement | undefined;
+  errorContainer?: WarFormErrorContainer | undefined;
+  reserveErrorSpace?: boolean | undefined;
+  showAllErrors?: boolean | undefined;
+  maxErrorsPerField?: number | undefined;
+  validatorPriority?: readonly string[] | undefined;
+  onMissingMessage?: (
+    key: string,
+    locale: string,
+    path: string,
+  ) => string | undefined | undefined;
   validateValues?: WarFormValidate | null | undefined;
   externalErrorClearOn?: WarFormExternalClearOn | undefined;
   submitDisabled?: boolean | undefined;
@@ -218,6 +234,22 @@ export class WarForm {
   readonly submitTimeoutMs = input<number | undefined>();
   readonly focusFirstInvalid = input<boolean | undefined>();
   readonly scrollBehavior = input<'smooth' | 'instant' | 'none' | undefined>();
+  readonly errorDisplayMode = input<WarFormErrorDisplayMode | undefined>();
+  readonly revalidateMode = input<'change' | 'blur' | undefined>();
+  readonly errorPlacement = input<WarFormErrorPlacement | undefined>();
+  readonly errorContainer = input<WarFormErrorContainer | undefined>();
+  readonly reserveErrorSpace = input<boolean | undefined>();
+  readonly showAllErrors = input<boolean | undefined>();
+  readonly maxErrorsPerField = input<number | undefined>();
+  readonly validatorPriority = input<readonly string[] | undefined>();
+  readonly onMissingMessage =
+    input<
+      (
+        key: string,
+        locale: string,
+        path: string,
+      ) => string | undefined | undefined
+    >();
   readonly validateValues = input<WarFormValidate | null | undefined>();
   readonly externalErrorClearOn = input<WarFormExternalClearOn | undefined>();
   readonly submitDisabled = input<boolean | undefined>();
@@ -319,6 +351,15 @@ export class WarForm {
       syncProp(control, 'submitTimeoutMs', this.submitTimeoutMs());
       syncProp(control, 'focusFirstInvalid', this.focusFirstInvalid());
       syncProp(control, 'scrollBehavior', this.scrollBehavior());
+      syncProp(control, 'errorDisplayMode', this.errorDisplayMode());
+      syncProp(control, 'revalidateMode', this.revalidateMode());
+      syncProp(control, 'errorPlacement', this.errorPlacement());
+      syncProp(control, 'errorContainer', this.errorContainer());
+      syncProp(control, 'reserveErrorSpace', this.reserveErrorSpace());
+      syncProp(control, 'showAllErrors', this.showAllErrors());
+      syncProp(control, 'maxErrorsPerField', this.maxErrorsPerField());
+      syncProp(control, 'validatorPriority', this.validatorPriority());
+      syncProp(control, 'onMissingMessage', this.onMissingMessage());
       syncProp(control, 'validateValues', this.validateValues());
       syncProp(control, 'externalErrorClearOn', this.externalErrorClearOn());
       syncProp(control, 'submitDisabled', this.submitDisabled());

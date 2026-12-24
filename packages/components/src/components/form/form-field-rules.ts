@@ -83,6 +83,16 @@ function getRuleKey(element: FormField, rule: Rule): string {
   return keys[rule] ?? 'formInvalid';
 }
 
+/** The text `messages` has for one constraint of a path. */
+function getOverride(
+  messages: WarFormMessages,
+  path: string,
+  rule: string,
+): WarFormMessage | undefined {
+  const override = Object.hasOwn(messages, path) ? messages[path] : undefined;
+  return isMessage(override) ? override : override?.[rule];
+}
+
 /** The message the field's own constraints give, or undefined when it is valid. */
 export function getFieldRuleMessage(
   group: FormFieldGroup,
@@ -90,6 +100,7 @@ export function getFieldRuleMessage(
   messages: WarFormMessages,
   isDisabledChecked = false,
   covered?: string,
+  at: { slots?: object | undefined; locale?: string | undefined } = {},
 ): string | undefined {
   for (const element of group.elements) {
     const isOff = element.matches(':disabled') || element.disabled;
@@ -101,12 +112,7 @@ export function getFieldRuleMessage(
         : undefined
       : getBrokenRule(group, element, covered);
     if (!rule) continue;
-    const override = Object.hasOwn(messages, group.path)
-      ? messages[group.path]
-      : undefined;
-    const custom = isMessage(override)
-      ? override
-      : (override as Record<string, WarFormMessage> | undefined)?.[rule];
+    const custom = getOverride(messages, group.path, rule);
     const own =
       typeof element.validationMessage === 'string'
         ? element.validationMessage
@@ -122,7 +128,11 @@ export function getFieldRuleMessage(
       hint: element.getAttribute('title') ?? '',
     };
     if (custom !== undefined) {
-      const written = renderTemplate(custom, values, { path: group.path });
+      const written = renderTemplate(
+        custom,
+        { ...at.slots, ...values },
+        { path: group.path, locale: at.locale },
+      );
       if (written !== undefined) return written;
     }
     const message = text(getRuleKey(element, rule), values);

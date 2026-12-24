@@ -256,3 +256,16 @@ describe('FORM-A05-F05 to F07 templates', () => {
     );
   });
 });
+
+describe('FORM-A05-F05 messages of native constraints', () => {
+  it('fills the label and the value too', async () => {
+    const form = await createMounted(
+      { messages: { name: '{label}: "{value}" has {actualLength}' } },
+      `<label>Name <input name="name" id="name" pattern="[0-9]+"></label>`,
+    );
+    await setTyped('#name', 'ab');
+    await form.validate();
+    await updateSettled();
+    expect(getLines()).toEqual(['Name: "ab" has 2']);
+  });
+});

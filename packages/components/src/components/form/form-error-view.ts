@@ -8,6 +8,8 @@ import {
 import { findInnerControl } from '../../find-inner-control.js';
 import type { FormField, FormFieldGroup } from './form-fields.js';
 
+export { getFieldLabel } from './form-label.js';
+
 /** The properties WarUI fields show a message with, most specific first. */
 const ERROR_PROPERTIES = ['errorMessage', 'errorText', 'error'] as const;
 

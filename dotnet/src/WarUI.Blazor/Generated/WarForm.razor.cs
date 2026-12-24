@@ -65,6 +65,15 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public JsonElement? SubmitTimeoutMs { get; set; }
     [Parameter] public JsonElement? FocusFirstInvalid { get; set; }
     [Parameter] public string? ScrollBehavior { get; set; }
+    [Parameter] public JsonElement? ErrorDisplayMode { get; set; }
+    [Parameter] public string? RevalidateMode { get; set; }
+    [Parameter] public JsonElement? ErrorPlacement { get; set; }
+    [Parameter] public JsonElement? ErrorContainer { get; set; }
+    [Parameter] public JsonElement? ReserveErrorSpace { get; set; }
+    [Parameter] public JsonElement? ShowAllErrors { get; set; }
+    [Parameter] public JsonElement? MaxErrorsPerField { get; set; }
+    [Parameter] public JsonElement? ValidatorPriority { get; set; }
+    [Parameter] public JsonElement? OnMissingMessage { get; set; }
     [Parameter] public JsonElement? ValidateValues { get; set; }
     [Parameter] public JsonElement? ExternalErrorClearOn { get; set; }
     [Parameter] public JsonElement? SubmitDisabled { get; set; }
@@ -163,6 +172,15 @@ public partial class WarForm : IAsyncDisposable
             ["submitTimeoutMs"] = SubmitTimeoutMs,
             ["focusFirstInvalid"] = FocusFirstInvalid,
             ["scrollBehavior"] = ScrollBehavior,
+            ["errorDisplayMode"] = ErrorDisplayMode,
+            ["revalidateMode"] = RevalidateMode,
+            ["errorPlacement"] = ErrorPlacement,
+            ["errorContainer"] = ErrorContainer,
+            ["reserveErrorSpace"] = ReserveErrorSpace,
+            ["showAllErrors"] = ShowAllErrors,
+            ["maxErrorsPerField"] = MaxErrorsPerField,
+            ["validatorPriority"] = ValidatorPriority,
+            ["onMissingMessage"] = OnMissingMessage,
             ["validateValues"] = ValidateValues,
             ["externalErrorClearOn"] = ExternalErrorClearOn,
             ["submitDisabled"] = SubmitDisabled,

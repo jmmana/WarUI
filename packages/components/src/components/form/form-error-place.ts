@@ -4,6 +4,7 @@ import type { FormFieldGroup } from './form-fields.js';
 import { getFieldResults } from './form-results.js';
 import type { WarFormResult } from './form-rule-types.js';
 
+/** Puts the line of a field where `errorPlacement` says. */
 export function renderLinePlacement(
   host: FormController['host'],
   group: FormFieldGroup,

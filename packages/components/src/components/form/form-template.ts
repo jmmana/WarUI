@@ -73,8 +73,8 @@ export function renderTemplate(
     }
   }
   if (typeof made === 'string') return renderText(made, shown, language);
-  const plural = made as { argument?: string } | null;
-  if (plural && typeof plural.argument === 'string') {
+  const plural = made as { argument?: string; variants?: object } | null;
+  if (typeof plural?.argument === 'string' && plural.variants) {
     // The count stays a number: the plural rules read it.
     const values = { ...shown, [plural.argument]: slots[plural.argument] };
     return renderMessage(made as never, values as never, language);
