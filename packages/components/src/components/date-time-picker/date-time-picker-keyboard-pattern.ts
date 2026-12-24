@@ -1,3 +1,4 @@
+import { setLive } from './announcement.js';
 import { handleCausedOpen } from './date-time-picker-keyboard-open.js';
 import { resolveViews, viewLadder } from '@warlockcode/warui-core/datetime/period';
 import { formatTokens } from '@warlockcode/warui-core/datetime/format';
@@ -90,8 +91,8 @@ export function handleMoveSpeech(
     view === 'day' && !isApg(host) ? 'EEEE, MMMM d, yyyy' : 'MMMM yyyy',
     getFormatOptions(host),
   );
-  if (blocked) host.live = blocked;
-  else if (!isApg(host) || view !== 'day') host.live = text;
+  if (blocked) setLive(host, 'navigation', blocked);
+  else if (!isApg(host) || view !== 'day') setLive(host, 'navigation', text);
   else if (isoDay(before).slice(0, 7) !== isoDay(host.cursor).slice(0, 7))
-    host.live = text;
+    setLive(host, 'navigation', text);
 }

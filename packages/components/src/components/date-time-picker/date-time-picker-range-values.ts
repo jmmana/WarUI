@@ -1,3 +1,4 @@
+import { setLive } from './announcement.js';
 import { getValuePattern } from './date-time-picker-value-format.js';
 import { wallParts } from '@warlockcode/warui-core/datetime/zone';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
@@ -249,7 +250,7 @@ export function applyRange(host: DateTimePickerHost, range: WarDateTimePickerRan
       : complete
         ? `Range selected from ${formatDay(host, range.start)} to ${formatDay(host, range.end)}`
         : `Start date ${formatDay(host, range.start)}, choose an end date`;
-    host.live = host.formatAnnouncement?.(range, text) ?? text;
+    setLive(host, 'range', host.formatAnnouncement?.(range, text) ?? text);
     host.emit('announce', { kind: 'range', message: host.live });
   }
   syncForm(host);

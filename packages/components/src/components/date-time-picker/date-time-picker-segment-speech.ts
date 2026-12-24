@@ -1,3 +1,4 @@
+import { setLive } from './announcement.js';
 import { dayPeriods } from '@warlockcode/warui-core/datetime/format';
 import type { SegmentKind } from '@warlockcode/warui-core/datetime/segments';
 import { wallParts } from '@warlockcode/warui-core/datetime/zone';
@@ -42,7 +43,7 @@ export function handleSay(host: DateTimePickerHost, kind: 'segment' | 'commit' |
   );
   // A listener may cancel the event to keep the message out of the live region.
   if (!host.emit('announce', { kind, message }, { cancelable: true })) return;
-  host.live = message;
+  setLive(host, 'segment', message);
 }
 
 /** Executes spokenSegment for WarDateTimePicker. */

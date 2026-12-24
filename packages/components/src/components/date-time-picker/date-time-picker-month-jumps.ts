@@ -1,3 +1,4 @@
+import { setLive } from './announcement.js';
 import { monthNames } from '@warlockcode/warui-core/datetime/format';
 import { partsToWall, wallParts } from '@warlockcode/warui-core/datetime/zone';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
@@ -57,7 +58,7 @@ export function handleJumpTo(host: DateTimePickerHost, character: string): void 
   if ('year' in target) {
     host.jumpBuffer = '';
     if (isYearOutside(host, target.year)) {
-      host.live = host.getUi('jumpMiss', `${target.year} is not available`);
+      setLive(host, 'navigation', host.getUi('jumpMiss', `${target.year} is not available`));
       return;
     }
   }

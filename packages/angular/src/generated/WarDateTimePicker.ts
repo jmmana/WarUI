@@ -14,6 +14,8 @@ import {
 } from '@angular/core';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
+  WarDateTimePickerAnnouncement,
+  WarDateTimePickerAnnouncer,
   WarDateTimePickerAsyncTimeValidator,
   WarDateTimePickerAsyncValidator,
   WarDateTimePickerBadge,
@@ -453,6 +455,13 @@ type NativeElement = HTMLElement & {
   arrowSize?: number | undefined;
   maxPopupHeight?: number | undefined;
   announce?: boolean;
+  onAnnounce?:
+    | ((
+        announcement: WarDateTimePickerAnnouncement,
+      ) => string | null | undefined)
+    | undefined;
+  announcer?: WarDateTimePickerAnnouncer | undefined;
+  suppressAnnouncements?: boolean | undefined;
   announcementMessages?:
     | Partial<
         Record<'segment' | 'commit' | 'error' | 'cleared' | 'reverted', string>
@@ -1311,6 +1320,14 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly arrowSize = input<number | undefined>();
   readonly maxPopupHeight = input<number | undefined>();
   readonly announce = input<boolean>();
+  readonly onAnnounce = input<
+    | ((
+        announcement: WarDateTimePickerAnnouncement,
+      ) => string | null | undefined)
+    | undefined
+  >();
+  readonly announcer = input<WarDateTimePickerAnnouncer | undefined>();
+  readonly suppressAnnouncements = input<boolean | undefined>();
   readonly announcementMessages = input<
     | Partial<
         Record<'segment' | 'commit' | 'error' | 'cleared' | 'reverted', string>
@@ -2135,6 +2152,9 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'arrowSize', this.arrowSize());
       syncProp(control, 'maxPopupHeight', this.maxPopupHeight());
       syncProp(control, 'announce', this.announce());
+      syncProp(control, 'onAnnounce', this.onAnnounce());
+      syncProp(control, 'announcer', this.announcer());
+      syncProp(control, 'suppressAnnouncements', this.suppressAnnouncements());
       syncProp(control, 'announcementMessages', this.announcementMessages());
       syncProp(control, 'liveRegionPoliteness', this.liveRegionPoliteness());
       syncProp(control, 'announceVerbosity', this.announceVerbosity());

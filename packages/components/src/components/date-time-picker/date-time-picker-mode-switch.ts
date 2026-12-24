@@ -1,3 +1,4 @@
+import { setLive } from './announcement.js';
 import type { PropertyValues } from 'lit';
 import {
   periodBounds,
@@ -235,7 +236,7 @@ export function handleModeSwitch(
     previousValue: pending.value,
     reason: 'switch',
   });
-  if (host.announce) host.live = getSwitchMessage(host, pending.kind);
+  if (host.announce) setLive(host, 'mode', getSwitchMessage(host, pending.kind));
   syncForm(host);
   syncRefresh(host);
 }

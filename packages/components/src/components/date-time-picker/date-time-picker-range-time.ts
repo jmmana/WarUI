@@ -1,3 +1,4 @@
+import { setLive } from './announcement.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { getShownHourCycle } from './date-time-picker-time-entry.js';
 import { parseDurationMinutes } from './date-time-picker-text-parsing.js';
@@ -121,7 +122,7 @@ export function emitRangeTime(host: DateTimePickerHost): void {
     minutes: handleRangeDurationMinutes(host),
   });
   if (host.rangeAnnouncements) {
-    host.live = `Time range ${getRangeTimeValues(host).start} to ${getRangeTimeValues(host).end}`;
+    setLive(host, 'range', `Time range ${getRangeTimeValues(host).start} to ${getRangeTimeValues(host).end}`);
   }
   syncForm(host);
 }

@@ -1,3 +1,4 @@
+import { setLive } from './announcement.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { parseCombined, serializeCombined } from './range-compare.js';
 import type { WarDateTimePickerCompareMode, WarDateTimePickerNamedRange } from './range-compare.js';
@@ -48,7 +49,7 @@ export function emitCombined(host: DateTimePickerHost, reason: string): void {
   const value = host.getCombinedValue();
   host.emit('combined-change', { reason, value });
   if (host.rangeAnnouncements)
-    host.live = host.getComparisonSummary() ?? reason;
+    setLive(host, 'comparison', host.getComparisonSummary() ?? reason);
   if (host.sharedKey && reason !== 'shared')
     globalThis.dispatchEvent?.(
       new CustomEvent('war-range-shared', {
