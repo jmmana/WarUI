@@ -32,6 +32,7 @@ export function isAccepted(
         value: edit.after[0],
         source,
         targets: [...targets],
+        oldValues: edit.before.map(getCopy),
       },
       { cancelable: true },
     ),

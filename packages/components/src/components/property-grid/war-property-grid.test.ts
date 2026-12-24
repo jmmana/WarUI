@@ -102,6 +102,7 @@ describe('war-property-grid binding', () => {
       {
         path: ['visible'],
         oldValue: true,
+        oldValues: [true],
         value: false,
         source: 'user',
         targets: [grid.value],

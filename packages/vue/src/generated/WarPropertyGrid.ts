@@ -410,6 +410,7 @@ export const WarPropertyGrid = defineComponent({
         newValue: unknown;
         source: WarPropertyChangeSource;
         targets: object[];
+        oldValues: unknown[];
       }>,
     ) => event instanceof CustomEvent,
     'editor-resolved': (
@@ -639,6 +640,7 @@ export const WarPropertyGrid = defineComponent({
               newValue: unknown;
               source: WarPropertyChangeSource;
               targets: object[];
+              oldValues: unknown[];
             }>,
           ) => {
             emit('value-change', event);

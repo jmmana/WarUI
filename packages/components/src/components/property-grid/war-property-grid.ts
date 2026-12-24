@@ -50,7 +50,7 @@ export type * from './property-grid-types.js';
  * @fires {CustomEvent<{key: string, pinned: boolean}>} war-pin-change - A property was pinned or unpinned from its row menu.
  * @fires {CustomEvent<{state: WarPropertySortState}>} war-state-restored - A saved view was applied.
  * @fires {CustomEvent<WarPropertyChangeDetail>} war-change - Cancelable; a value is about to change.
- * @fires {CustomEvent<{value: unknown, path: WarPropertyPath, key: string, oldValue: unknown, newValue: unknown, source: WarPropertyChangeSource, targets: object[]}>} war-value-change - A value changed; `value` is the new root (or the new `objects`).
+ * @fires {CustomEvent<{value: unknown, path: WarPropertyPath, key: string, oldValue: unknown, newValue: unknown, source: WarPropertyChangeSource, targets: object[], oldValues: unknown[]}>} war-value-change - A value changed; `value` is the new root (or the new `objects`).
  * @fires {CustomEvent<{key: string, editorName: string, source: 'explicit' | 'type'}>} war-editor-resolved - A row got its editor, or another one.
  * @fires {CustomEvent<{category: string}>} war-category-expanded - The user or `expandCategory` opened a category.
  * @fires {CustomEvent<{category: string}>} war-category-collapsed - A category was closed.

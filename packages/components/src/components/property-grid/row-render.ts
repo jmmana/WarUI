@@ -3,6 +3,7 @@ import { html, nothing, type TemplateResult } from 'lit';
 import type { CategoryRow, PropertyRow } from './property-rows.js';
 import { getRowPosition } from './aria-rows.js';
 import { isAddedRow } from './dynamic-properties.js';
+import { isRevealedRow } from './history-reveal.js';
 import { getState } from './grid-state.js';
 import { applyPathReset } from './reset.js';
 import { getFailures } from './multi-validation.js';
@@ -219,6 +220,7 @@ function getRowParts(
   if (active) parts.push('active');
   if (row.hidden) parts.push('hidden');
   if (isAddedRow(context.host, row.id)) parts.push('added');
+  if (isRevealedRow(context.host, row.id)) parts.push('revealed');
   return parts.join(' ');
 }
 

@@ -20,7 +20,7 @@ function applyBatch(
 ): boolean {
   if (!edits.length) return true;
   if (!applyChanges(context, edits, source, createBatchId())) return false;
-  updateHistory(context.host, [...edits], label);
+  updateHistory(context.host, [...edits], label, false);
   for (const edit of edits) emitPartial(context, edit);
   return true;
 }

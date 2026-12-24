@@ -20,6 +20,22 @@ export const rowStyles = css`
     }
   }
 
+  @keyframes war-property-revealed {
+    from {
+      background: var(--war-color-primary);
+    }
+  }
+  [part~='revealed'] {
+    outline: 2px solid var(--war-color-primary);
+    outline-offset: -2px;
+    animation: war-property-revealed 0.6s ease-out;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [part~='revealed'] {
+      animation: none;
+    }
+  }
+
   [part~='row'],
   [part='category'] {
     border-block-end: 1px solid var(--war-color-border);

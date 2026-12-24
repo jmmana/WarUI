@@ -84,8 +84,8 @@ describe('war-property-grid history events', () => {
       ['B', [['b']]],
     ]);
     expect(entries[0]!.timestamp).toBeGreaterThan(0);
-    // A copy: changing it changes nothing of the grid.
-    (entries[0]!.paths[0] as string[])[0] = 'x';
+    // Frozen: a listener cannot change what the grid holds.
+    expect(Object.isFrozen(entries[0]!.paths[0])).toBe(true);
     await grid.undo();
     expect(grid.value).toEqual({ a: 3, b: 2 });
   });

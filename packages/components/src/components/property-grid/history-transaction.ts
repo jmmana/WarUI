@@ -20,7 +20,14 @@ export function openTransaction(
   // Inside `transaction(run)` they are one already.
   if (state.batch) return true;
   if (state.transaction) state.transaction.depth += 1;
-  else state.transaction = { depth: 1, edits: [], label, isFailed: false };
+  else
+    state.transaction = {
+      depth: 1,
+      edits: [],
+      label,
+      isFailed: false,
+      batchId: createBatchId(),
+    };
   host.requestUpdate();
   return true;
 }
@@ -33,7 +40,7 @@ export function closeTransaction({ host }: Pick<GridContext, 'host'>): boolean {
   if (!open) return false;
   if (--open.depth) return true;
   state.transaction = undefined;
-  if (open.edits.length) updateHistory(host, open.edits, open.label);
+  if (open.edits.length) updateHistory(host, open.edits, open.label, false);
   host.requestUpdate();
   return true;
 }
@@ -53,7 +60,7 @@ export function applyRollback(context: GridContext): boolean {
   state.transaction = undefined;
   state.drafts.clear();
   const back = createReverseStep(open.edits);
-  if (back.length) applyChanges(context, back, 'undo', createBatchId(), true);
+  if (back.length) applyChanges(context, back, 'undo', open.batchId, 'tell');
   context.host.requestUpdate();
   return true;
 }

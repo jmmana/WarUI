@@ -228,6 +228,7 @@ function emitChange(context: GridContext, written: Written): void {
     source: written.source,
     targets: [...getState(host).targets],
     oldValue: getCopy(first?.prev),
+    oldValues: edits[0]?.before.map(getCopy),
     newValue: first?.next,
     records,
     batchId: first?.batchId,
@@ -248,12 +249,15 @@ export function applyChanges(
   edits: readonly Edit[],
   source: WarPropertyChangeSource,
   batchId?: string,
-  forced = false,
+  veto: 'ask' | 'tell' | 'done' = 'ask',
 ): boolean {
   const { host } = context;
   const state = getState(host);
-  // A rollback is told like any write, and cannot be canceled.
-  const accepted = isAccepted(context, edits, source) || forced;
+  // A rollback is told and cannot be canceled; a jump has asked already.
+  const accepted =
+    veto === 'done' || isAccepted(context, edits, source) || veto === 'tell';
+  // The writes of one compound edit share the id of what holds them.
+  const holder = state.transaction ?? state.group;
   const next = accepted ? createNext(state, host, edits) : undefined;
   // With `notifyVia: 'proxy'`, the proxy's owner asks for the next draw.
   if (host.notifyVia !== 'proxy') host.requestUpdate();
@@ -268,7 +272,12 @@ export function applyChanges(
   if (host.store)
     for (const { path } of edits)
       setStoreValue(host, path, getPath(next[0], path));
-  emitChange(context, { edits, next, source, batchId });
+  emitChange(context, {
+    edits,
+    next,
+    source,
+    batchId: batchId ?? holder?.batchId,
+  });
   if (controlled)
     for (const { path } of edits)
       handleRejection(context, path, getPath(next[0], path));

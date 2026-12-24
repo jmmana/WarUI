@@ -55,7 +55,7 @@ const getElement = (
   );
 
 /** Opens the heading and the objects above a row that a new layout closed. */
-function openRow(context: GridContext, id: string): void {
+export function openRow(context: GridContext, id: string): void {
   const state = getState(context.host);
   // With everything open, the rows that hold this one are above it.
   const all = createRows({ ...context, state, all: true });

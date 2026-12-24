@@ -10,6 +10,7 @@ import {
 } from '../editor-render.js';
 import { getState } from '../grid-state.js';
 import { closeGroup, openGroup, setStepLabel } from '../history.js';
+import { closeMerge } from '../history-merge.js';
 import type { WarPropertyEditor } from '../property-grid-types.js';
 
 import { renderCombo, renderRadio, renderSegmented } from '../choice-inputs.js';
@@ -149,6 +150,7 @@ function renderSlider(props: EditorProps): TemplateResult {
         if (locked) return props.context.host.requestUpdate();
         applyInput(props, Number(getValue(e)));
       }}
+      @pointerup=${() => setTimeout(() => closeMerge(props.context.host))}
     /><span class="summary" aria-hidden="true">${value}</span>`;
 }
 

@@ -394,6 +394,7 @@ export interface WarPropertyGridProps extends Omit<
       newValue: unknown;
       source: WarPropertyChangeSource;
       targets: object[];
+      oldValues: unknown[];
     }>,
   ) => void;
   onEditorResolved?: (
@@ -727,6 +728,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
             newValue: unknown;
             source: WarPropertyChangeSource;
             targets: object[];
+            oldValues: unknown[];
           }>,
         );
       };

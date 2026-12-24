@@ -150,6 +150,8 @@ export function getProperty(
 }
 
 export { getHistoryLength } from '../history-limit.js';
+export { getHistory } from '../history-entries.js';
+export { applyJump } from '../history-jump.js';
 
 /** Undoes or redoes one step. */
 export function applyStep(

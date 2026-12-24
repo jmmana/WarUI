@@ -14,6 +14,7 @@ import { renderCategory, renderRow } from './row-render.js';
 import { handleKeydown } from './grid-keyboard.js';
 import { handleRowsScroll, renderRows } from './virtual-rows.js';
 import { renderHelpPanel } from './help-panel.js';
+import { renderHistory } from './history-panel.js';
 import { handleTip } from './description-tip.js';
 import { renderSplitter } from './name-splitter.js';
 import { loadOptional, getErrors, type GridContext } from './features/grid.js';
@@ -245,9 +246,10 @@ function renderContent(context: GridContext): TemplateResult {
   handleMovedRow(context, rows);
   const panel = renderHelpPanel(context, active);
   const beside = context.host.helpPanelPosition === 'right';
+  const main = beside ? html`<div class="split">${grid}${panel}</div>` : grid;
   return html`${toolbar?.renderToolbar(context, found) ?? nothing}
   ${renderProviderState(context)} ${renderVariants(context)}
-  ${beside ? html`<div class="split">${grid}${panel}</div>` : grid}
+  ${renderHistory(context, main)}
   ${renderPending(context)}${beside ? nothing : panel}
   ${overlay?.renderOverlay(context) ?? nothing} ${renderDiagnostics(context)}`;
 }

@@ -28,6 +28,8 @@ export interface Draft {
 
 /** Commits joined into one undo step, on behalf of one editor. */
 export interface Group {
+  /** Shared by the writes of the group. */
+  readonly batchId: string;
   open: number;
   /** The row and the node of the editor that began it. */
   readonly rowId: string;
@@ -111,6 +113,7 @@ export interface OpenTransaction {
   readonly label?: string;
   /** True once a write was refused. */
   isFailed: boolean;
+  readonly batchId: string;
 }
 
 const states = new WeakMap<WarPropertyGrid, GridState>();
