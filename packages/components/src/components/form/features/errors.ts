@@ -22,7 +22,7 @@ import { getEntries } from '../form-summary-entries.js';
 import {
   SUMMARY_CHANGE,
   WarFormErrorSummary,
-} from '../form-summary-element.js';
+} from '../war-form-error-summary.js';
 import type { WarFormSummaryItem } from '../form-option-types.js';
 import type { FormFieldGroup } from '../form-fields.js';
 import type { WarFormErrors } from '../form-types.js';
