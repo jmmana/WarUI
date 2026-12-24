@@ -18,14 +18,18 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const data = Array.from({ length: 6000 }, (_, i) => ({
-  category: `${i}`,
-  m: (i * 7) % 101,
-  lo: -5,
-  hi: 120,
-}));
+const rows = (length: number) =>
+  Array.from({ length }, (_, i) => ({
+    category: `${i}`,
+    m: (i * 7) % 101,
+    lo: -5,
+    hi: 120,
+  }));
 
-function make(): { chart: WarLineChart; reports: () => number } {
+function make(data = rows(6000)): {
+  chart: WarLineChart;
+  reports: () => number;
+} {
   const chart = document.createElement('war-line-chart');
   let count = 0;
   chart.addEventListener('war-render-complete', () => (count += 1));
@@ -74,6 +78,14 @@ describe('LINE-A04-F25 a large thinned series', () => {
     // The line keeps the extremes of at most 2,000 buckets.
     const line = chart.shadowRoot!.querySelector('path.line')!;
     expect(line.getAttribute('d')!.split('L').length).toBeLessThanOrEqual(4002);
+  });
+
+  it('draws a short one at once', async () => {
+    linePartLoaders.area = () => new Promise(() => {});
+    const { chart } = make(rows(1200));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(count(chart, 'path.line[d]:not([d=""])')).toBe(1);
+    expect(count(chart, 'tbody tr')).toBe(1200);
   });
 
   it('draws the plain lines and table when its code cannot load', async () => {
