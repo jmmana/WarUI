@@ -1,4 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit';
+import { styleMap } from 'lit/directives/style-map.js';
+import { getColumnSizing } from './board-sizing.js';
 import type { KanbanHost } from './kanban-host.js';
 import type {
   KanbanCard,
@@ -189,16 +191,10 @@ export function renderCardShell(
   </li>`;
 }
 
-/** The flex of a column that no option of the board code changes. */
-export function getBaseSizing(host: KanbanHost, column: KanbanColumn): string {
-  const isFluid = host.columnWidthMode === 'fluid';
-  const width = isFluid ? column.width : host.columnWidth;
-  return width && width > 0
-    ? `flex:0 0 ${width}px`
-    : `flex:${column.flex || 1} 1 0px;min-inline-size:${column.minWidth ?? host.columnMinWidth ?? 0}px;max-inline-size:${column.maxWidth ?? host.columnMaxWidth ?? 'none'}${(column.maxWidth ?? host.columnMaxWidth) ? 'px' : ''}`;
-}
-
-/** Tells whether the first render can draw what the board code will draw. */
+/**
+ * Tells whether the first render can draw what the board code will draw: no
+ * option that reorders, resizes or pushes down the columns when it arrives.
+ */
 function isPlainBoard(host: KanbanHost): boolean {
   return !(
     host.loading ||
@@ -207,8 +203,15 @@ function isPlainBoard(host: KanbanHost): boolean {
     host.searchText ||
     host.filter ||
     host.orientation === 'vertical' ||
+    host.breakpoints ||
+    host.virtualizeColumns ||
+    host.pinnedColumns ||
+    host.searchable ||
+    host.showHeader ||
+    host.selectedIds?.length ||
+    host.columnMinBodyHeight ||
     host.collapsedColumnIds?.length ||
-    host.columns.some((column) => column.children)
+    host.columns.some((column) => column.children || column.pinned)
   );
 }
 
@@ -243,6 +246,7 @@ function renderPlainColumn(
   host: KanbanHost,
   column: KanbanColumn,
   index: number,
+  defaultWidth: number,
 ): TemplateResult {
   const field = host.columnKeyField;
   const cards = host.cards.filter((card) => card[field] === column.id);
@@ -263,7 +267,7 @@ function renderPlainColumn(
     headingId: `column-heading-0-${index}`,
     name: column.title,
     tabIndex: index ? '-1' : '0',
-    style: getBaseSizing(host, column),
+    style: styleMap(getColumnSizing(host, column, defaultWidth)),
     header: renderHeaderShell(nothing, title, nothing, nothing),
     body: renderBodyShell(
       renderPlainCards(host, column.id, cards),
@@ -275,11 +279,16 @@ function renderPlainColumn(
 }
 
 /** The columns and cards of the first render, before the board code arrives. */
-export function renderPlainColumns(host: KanbanHost): unknown {
+export function renderPlainColumns(
+  host: KanbanHost,
+  defaultWidth: number,
+): unknown {
   if (!isPlainBoard(host)) return nothing;
   return renderListShell(
     nothing,
-    host.columns.map((column, index) => renderPlainColumn(host, column, index)),
+    host.columns.map((column, index) =>
+      renderPlainColumn(host, column, index, defaultWidth),
+    ),
     nothing,
   );
 }

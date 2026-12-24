@@ -1,8 +1,25 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-test('draws columns and cards at once and keeps their nodes when the board code arrives', async ({
-  page,
-}) => {
+/** Options people save that change where the columns and cards are. */
+const cases: Record<string, Record<string, unknown>> = {
+  default: {},
+  'saved widths': { columnWidths: { todo: 340, done: 180 } },
+  'fixed mode without a width': { columnWidth: undefined },
+  'fluid with limits': {
+    columnWidthMode: 'fluid',
+    columnMinWidth: 260,
+    columnMaxWidth: 300,
+  },
+  'a pinned column': { pinnedColumns: { done: 'start' } },
+  'compact density': { density: 'compact' },
+  'a column header template': { header: true },
+};
+
+/** Mounts a board while its board code is held back; returns what lets it in. */
+async function mount(
+  page: Page,
+  options: Record<string, unknown>,
+): Promise<() => void> {
   let release = (): void => {};
   const held = new Promise<void>((resolve) => (release = resolve));
   await page.route('**/kanban/features/board.js*', async (route) => {
@@ -16,12 +33,19 @@ test('draws columns and cards at once and keeps their nodes when the board code 
     }),
   );
   await page.goto('/kanban-page.html');
-  await page.evaluate(async () => {
+  await page.evaluate(async (options) => {
     const path = '/packages/components/dist/components/kanban/war-kanban.js';
     await import(/* @vite-ignore */ path);
     const board = document.createElement('war-kanban') as HTMLElement &
       Record<string, unknown>;
-    Object.assign(board, {
+    const { header, ...rest } = options;
+    if (header)
+      board.columnHeaderTemplate = (context: { column: { title: string } }) => {
+        const title = document.createElement('h3');
+        title.textContent = `${context.column.title}!`;
+        return title;
+      };
+    Object.assign(board, rest, {
       columns: [
         { id: 'todo', title: 'To Do' },
         { id: 'done', title: 'Done' },
@@ -32,33 +56,50 @@ test('draws columns and cards at once and keeps their nodes when the board code 
       ],
     });
     document.body.append(board);
-  });
-  const drawn = page.locator('war-kanban [data-column-id], [data-card-id]');
-  await expect(drawn).toHaveCount(4);
-  const read = (): Promise<string> =>
-    page.locator('war-kanban').evaluate((board) =>
-      JSON.stringify(
-        Array.from(
-          board.shadowRoot!.querySelectorAll(
-            '.war-kanban-column, [data-card-id]',
-          ),
-          (node) => {
-            const box = node.getBoundingClientRect();
-            return [box.x, box.y, box.width, box.height].map(Math.round);
-          },
+  }, options);
+  return release;
+}
+
+/** The boxes of the drawn columns and cards, by id. */
+const read = (page: Page): Promise<Record<string, string>> =>
+  page.locator('war-kanban').evaluate((board) =>
+    Object.fromEntries(
+      Array.from(
+        board.shadowRoot!.querySelectorAll<HTMLElement>(
+          '.war-kanban-column, [data-card-id]',
         ),
+        (node) => {
+          const box = node.getBoundingClientRect();
+          return [
+            node.dataset['cardId'] ?? node.dataset['columnId']!,
+            [box.x, box.y, box.width, box.height].map(Math.round).join(),
+          ];
+        },
       ),
-    );
-  const boxes = await read();
-  const first = await page
-    .locator('war-kanban [data-card-id="a"]')
-    .elementHandle();
-  release();
-  await expect(page.locator('war-kanban section[id]')).toHaveCount(2);
-  expect(
-    await page
-      .locator('war-kanban [data-card-id="a"]')
-      .evaluate((node, before) => node === before, first),
-  ).toBe(true);
-  expect(await read(), 'no layout shift').toBe(boxes);
-});
+    ),
+  );
+
+for (const [name, options] of Object.entries(cases))
+  test(`moves nothing when the board code arrives: ${name}`, async ({
+    page,
+  }) => {
+    const release = await mount(page, options);
+    // Pinned boards wait for the board code: nothing is drawn out of order.
+    const isDrawn = name !== 'a pinned column';
+    await page.waitForTimeout(200);
+    const boxes = await read(page);
+    expect(Object.keys(boxes)).toHaveLength(isDrawn ? 4 : 0);
+    const first = isDrawn
+      ? await page.locator('war-kanban [data-card-id="a"]').elementHandle()
+      : undefined;
+    release();
+    await expect(page.locator('war-kanban section[id]')).toHaveCount(2);
+    await page.waitForTimeout(300);
+    if (!isDrawn) return;
+    expect(await read(page)).toEqual(boxes);
+    expect(
+      await page
+        .locator('war-kanban [data-card-id="a"]')
+        .evaluate((node, before) => node === before, first),
+    ).toBe(true);
+  });

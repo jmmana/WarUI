@@ -18,6 +18,7 @@ import { getSectionId } from './board-group.js';
 import { hasGroups } from './board-groups.js';
 import { getColumnPin } from './column-actions.js';
 import { renderResizer } from './column-resize.js';
+import { getColumnSizing } from './board-sizing.js';
 import type { BoardModel } from './board-model.js';
 import {
   getColumnName,
@@ -67,18 +68,18 @@ function getLaneSizing(
   };
 }
 
-/**
- * Returns the sizing of a column of a set width. In a group it also states the
- * width: Firefox and WebKit size a group by content, not by `flex-basis`.
- */
-function getFixedSizing(
+/** Warns, in development, about a fluid column whose limits cross. */
+function handleCrossedLimits(
   host: ColumnContext['host'],
-  width: number,
-): Record<string, string | undefined> {
-  return {
-    flex: `0 0 ${width}px`,
-    inlineSize: hasGroups(host) ? `${width}px` : undefined,
+  column: KanbanColumn,
+): void {
+  const { development } = host.constructor as unknown as {
+    development: boolean;
   };
+  const min = column.minWidth ?? host.columnMinWidth ?? 0;
+  const max = column.maxWidth ?? host.columnMaxWidth ?? Infinity;
+  if (development && host.columnWidthMode === 'fluid' && min > max && max > 0)
+    console.warn('WarKanban: minimum width exceeds maximum width', column.id);
 }
 
 /** Computes the flex and inline-size limits of one column. */
@@ -89,35 +90,8 @@ function resolveColumnSizing(
   if (isVertical(host)) return getLaneSizing(host, column);
   if (isColumnVirtual(host))
     return { flex: `0 0 ${getModelWidth(host, column, defaultWidth)}px` };
-  const isFluid = host.columnWidthMode === 'fluid';
-  const chosen = host.columnWidths?.[column.id];
-  if (chosen) return getFixedSizing(host, chosen);
-  const override = isFluid ? getPositiveNumber(column.width, 0) : 0;
-  const min = getPositiveNumber(
-    column.minWidth,
-    getPositiveNumber(host.columnMinWidth, 0),
-  );
-  const max = getPositiveNumber(
-    column.maxWidth,
-    getPositiveNumber(host.columnMaxWidth, Infinity),
-  );
-  const constrained = isFluid && !override;
-  const development = (host.constructor as unknown as { development: boolean })
-    .development;
-  if (constrained && min > max && development)
-    console.warn('WarKanban: minimum width exceeds maximum width', column.id);
-  if (!constrained)
-    return getFixedSizing(
-      host,
-      override || getPositiveNumber(host.columnWidth, defaultWidth),
-    );
-  return {
-    flex: `${getPositiveNumber(column.flex, 1)} 1 0px`,
-    minInlineSize: min ? `${min}px` : undefined,
-    maxInlineSize: Number.isFinite(max)
-      ? `${Math.max(min, max)}px`
-      : undefined,
-  };
+  handleCrossedLimits(host, column);
+  return getColumnSizing(host, column, defaultWidth);
 }
 
 /** Renders the reorder, rename and delete controls of a column header. */
@@ -171,7 +145,16 @@ function renderColumnHeader(
       : (template ?? renderHeading(context, column));
   return renderHeaderShell(
     host.collapsible
-      ? html`<button type="button" class="war-kanban-icon" data-action="toggle-column" aria-controls=${sectionId} aria-expanded=${String(!collapsed)} aria-label=${text(collapsed ? 'kanbanExpand' : 'kanbanCollapse', { column: column.title })}><span class="war-kanban-chevron" aria-hidden="true">▾</span></button>`
+      ? html`<button
+          type="button"
+          class="war-kanban-icon"
+          data-action="toggle-column"
+          aria-controls=${sectionId}
+          aria-expanded=${String(!collapsed)}
+          aria-label=${text(collapsed ? 'kanbanExpand' : 'kanbanCollapse', { column: column.title })}
+        >
+          <span class="war-kanban-chevron" aria-hidden="true">▾</span>
+        </button>`
       : nothing,
     title,
     renderCount(

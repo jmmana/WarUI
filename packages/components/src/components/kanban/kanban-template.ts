@@ -35,7 +35,7 @@ export function renderKanbanBoard(
         aria-label=${host.boardLabel}
         tabindex=${host.scrollable ? '0' : '-1'}
       >
-        ${columns === nothing ? renderPlainColumns(host) : columns}
+        ${columns === nothing ? renderPlainColumns(host, defaultWidth) : columns}
       </div>
       ${host.renderFeature('board', 'footer', defaultWidth)}
     </div>
