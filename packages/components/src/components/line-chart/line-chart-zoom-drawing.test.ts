@@ -18,7 +18,7 @@ async function mount(props: object) {
   const chart: WarLineChart = document.createElement('war-line-chart');
   const crossings = vi.fn();
   chart.addEventListener('war-crossover', (event) =>
-    crossings((event as CustomEvent).detail.positions),
+    crossings((event as CustomEvent<{ positions: unknown }>).detail.positions),
   );
   Object.assign(chart, {
     label: 'Sales',
@@ -74,8 +74,8 @@ describe('LINE-A10 drawing of a window', () => {
       series: [
         {
           yField: 'up',
-          area: { threshold: { value: 50, above: 'green', below: 'red' } },
-          threshold: { value: 50, above: 'green', below: 'red' },
+          area: { threshold: { value: 50, above: 'var(--war-color-primary)', below: 'var(--war-color-error)' } },
+          threshold: { value: 50, above: 'var(--war-color-primary)', below: 'var(--war-color-error)' },
         },
       ],
       viewport,
