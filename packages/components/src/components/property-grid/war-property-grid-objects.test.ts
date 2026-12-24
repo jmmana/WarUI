@@ -127,6 +127,20 @@ describe('war-property-grid validation of several objects', () => {
     expect(await grid.setValue('timeout', 500)).toBe(false);
   });
 
+  it('PROP-A16-F12 leaves a vetoed object out of the step', async () => {
+    const objects = services();
+    const grid = await createGrid({
+      objects,
+      descriptors,
+      multiObjectCommitPolicy: 'valid-only',
+    });
+    const before = getValues(grid);
+    await grid.setValue('timeout', 120, { record: true });
+    (grid.objects as { timeout: number }[])[1]!.timeout = 33;
+    expect(await grid.undo()).toBe(true);
+    expect(getValues(grid)).toEqual([before[0], 33, before[2]]);
+  });
+
   it('PROP-A12-F27 aggregates and lists the errors by object', async () => {
     const same = services().map((one) => ({ ...one, timeout: 100 }));
     const grid = await createGrid({ objects: same, descriptors });
