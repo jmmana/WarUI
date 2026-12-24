@@ -3,7 +3,7 @@ import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import type { WarDataViewState, WarDataViewStateSlice } from './state.js';
 import { applyColumnRules } from './statelayout.js';
 import { emitMessage } from './statesay.js';
-import { applyFilterRules, applyTypeRules, createCleanCopy } from './statevalidate.js';
+import { applyFilterRules, applyNameRules, applyTypeRules, createCleanCopy } from './statevalidate.js';
 import { getStateParams, setStateParams } from './stateurlparams.js';
 
 export interface WarDataViewUrlSyncOptions {
@@ -23,7 +23,7 @@ export interface WarDataViewStateValidation {
   maxPageSize?: number;
   maxSearchLength?: number;
   validate?: (state: WarDataViewState) => boolean | string;
-  /** How deep and how large a filter expression from outside may be; 6 and 100. */
+  /** How deep and how large a filter expression from outside may be: 20 levels and 1,000 parts unless set. */
   maxFilterDepth?: number;
   maxFilterNodes?: number;
   /** Refuses the whole state when any part of it is not allowed. */
@@ -81,6 +81,7 @@ function computeStateForValidateState(host: Host, input: object, reasons: string
   const rules: WarDataViewStateValidation = host.stateOptions?.validation ?? {};
   const state = createCleanCopy(input) as WarDataViewState;
   applyTypeRules(state, reasons);
+  applyNameRules(host, state, reasons);
   applyFilterRules(host, state, rules, reasons);
   if (Array.isArray(state.layout?.columns))
     reasons.push(...applyColumnRules(host, state.layout.columns, rules.allowedColumns));
@@ -99,20 +100,26 @@ function computeStateForValidateState(host: Host, input: object, reasons: string
       state.grouping.groupBy = kept;
     }
   }
-  if (rules.maxPageSize &&
-    state.page &&
-    (!Number.isFinite(state.page.pageSize) ||
-      state.page.pageSize > rules.maxPageSize ||
-      state.page.pageSize < 1)) {
-    reasons.push(`pageSize above ${rules.maxPageSize}`);
-    state.page = { page: 1, pageSize: rules.maxPageSize };
-  }
+  applyPageSizeRules(state, rules.maxPageSize, reasons);
   const limit = rules.maxSearchLength ?? 500;
   if (state.filters && String(state.filters.search ?? '').length > limit) {
     reasons.push('search text too long');
     state.filters.search = String(state.filters.search).slice(0, limit);
   }
   return state;
+}
+
+/** A size above the maximum is lowered to it; one that is no size at all takes the page with it. */
+function applyPageSizeRules(state: WarDataViewState, max: number | undefined, reasons: string[]): void {
+  const size = state.page?.pageSize;
+  if (size === undefined) return;
+  if (!Number.isFinite(size) || size < 1) {
+    reasons.push('pageSize is not a valid size');
+    delete state.page;
+  } else if (max && size > max) {
+    reasons.push(`pageSize above ${max}`);
+    state.page = { page: 1, pageSize: max };
+  }
 }
 
 /** Applies untrusted state after validation; rejected input fires war-state-rejected. */

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './war-data-view.js';
+import { handleValidateState } from './stateurl.js';
 import type { WarDataView } from './war-data-view.js';
 
 async function mount(validation: Record<string, unknown>): Promise<WarDataView> {
@@ -33,7 +34,7 @@ describe('DATA-A12-F22 untrusted state', () => {
     const element = await mount({ allowedColumns: ['id', 'name'] });
     const reasons = listen(element);
     let deep: unknown = { field: 'name', operator: 'contains', value: 'a' };
-    for (let level = 0; level < 9; level++) deep = { logic: 'and', filters: [deep] };
+    for (let level = 0; level < 25; level++) deep = { logic: 'and', filters: [deep] };
     await element.applyShareLink(
       createLink({ v: 1, sort: 'name', filters: { search: '', facets: { pay: { min: 6 } }, expression: deep } }),
     );
@@ -60,5 +61,41 @@ describe('DATA-A12-F22 untrusted state', () => {
     expect(await element.applyShareLink(createLink({ v: 1, page: { page: 1, pageSize: 500 }, filters: { search: 'b' } }))).toBe(false);
     expect(element.searchText).toBe('a');
     expect(reasons).toEqual(['made by a newer version', 'pageSize above 10']);
+  });
+
+  it('keeps the columns of a link with an unknown layout name and takes a registered one', async () => {
+    const element = await mount({});
+    const view = element.constructor as typeof WarDataView;
+    view.registerLayout({ name: 'timelineView', label: 'Timeline', place: () => [] });
+    try {
+      const known = handleValidateState(element, { v: 1, layout: { layout: 'timelineView', density: 'compact' } });
+      expect(known.reasons).toEqual([]);
+      expect(known.state?.layout).toEqual({ layout: 'timelineView', density: 'compact' });
+      const unknown = handleValidateState(element, { v: 1, layout: { layout: 'cards2', density: 'tiny', columns: [{ field: 'name' }] } });
+      expect(unknown.reasons).toEqual(['unknown layout', 'unknown density']);
+      expect(unknown.state?.layout).toEqual({ columns: [{ field: 'name' }] });
+    } finally {
+      view.unregisterLayout('timelineView');
+    }
+  });
+
+  it('applies a filter as deep as twenty levels, as links made before did', async () => {
+    const element = await mount({});
+    let deep: unknown = { field: 'name', operator: 'contains', value: 'a' };
+    for (let level = 1; level < 20; level++) deep = { logic: 'and', filters: [deep] };
+    const result = handleValidateState(element, { v: 1, filters: { search: '', expression: deep } });
+    expect(result.reasons).toEqual([]);
+    expect(result.state?.filters?.expression).toEqual(deep);
+  });
+
+  it('lowers only a page size above the maximum, and drops one that is no size', async () => {
+    const element = await mount({ maxPageSize: 10 });
+    const check = (pageSize: number) => handleValidateState(element, { v: 1, page: { page: 2, pageSize } });
+    expect(check(500).state?.page).toEqual({ page: 1, pageSize: 10 });
+    for (const size of [0, -5]) {
+      expect(check(size).state?.page).toBeUndefined();
+      expect(check(size).reasons).toEqual(['pageSize is not a valid size']);
+    }
+    expect(check(5).state?.page).toEqual({ page: 2, pageSize: 5 });
   });
 });

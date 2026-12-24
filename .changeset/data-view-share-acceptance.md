@@ -7,5 +7,5 @@
 Changed since 2.0.0:
 
 - A page size above `maxPageSize` is lowered to it (it used to drop the page).
-- A filter expression deeper than 6 levels or with more than 100 parts is refused unless the limits are raised.
+- A filter expression deeper than 20 levels or with more than 1,000 parts is refused unless the limits are raised.
 - A state from a newer version is reported as such.

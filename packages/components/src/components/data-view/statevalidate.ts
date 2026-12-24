@@ -10,10 +10,10 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 const isKey = (value: unknown): boolean => typeof value === 'string' || typeof value === 'number';
 
-/** A copy without the keys that reach prototypes, and no deeper than 30 levels. */
+/** A copy without the keys that reach prototypes, and no deeper than 64 levels: room for a deep filter. */
 export function createCleanCopy(value: unknown, depth = 0): unknown {
   if (value instanceof Date) return new Date(value);
-  if (depth > 30) return undefined;
+  if (depth > 64) return undefined;
   if (Array.isArray(value)) return value.map((entry) => createCleanCopy(entry, depth + 1));
   if (!isObject(value)) return value;
   return Object.fromEntries(
@@ -25,11 +25,7 @@ export function createCleanCopy(value: unknown, depth = 0): unknown {
 
 /** What each slice must look like; one that does not is dropped. */
 const SHAPES: Record<string, (value: any) => boolean> = {
-  layout: (value) =>
-    isObject(value) &&
-    ['layout', 'density'].every(
-      (name) => value[name] === undefined || (typeof value[name] === 'string' && /^[a-z-]{1,30}$/.test(value[name])),
-    ),
+  layout: isObject,
   sort: (value) =>
     Array.isArray(value) &&
     value.every((entry) => typeof entry?.field === 'string' && (entry.direction === 'asc' || entry.direction === 'desc')),
@@ -56,6 +52,24 @@ export function applyTypeRules(state: any, reasons: string[]): void {
     }
 }
 
+const LAYOUTS = ['list', 'grid', 'compact', 'dense', 'table', 'strip', 'masonry'];
+const DENSITIES = ['compact', 'standard', 'comfortable'];
+
+/** Drops a layout or density name the view does not know; the columns beside it stay. */
+export function applyNameRules(host: Host, state: any, reasons: string[]): void {
+  const slice = state.layout;
+  if (!slice) return;
+  const custom = (host.constructor as { customLayouts?: Map<string, unknown> }).customLayouts;
+  if (slice.layout !== undefined && !LAYOUTS.includes(slice.layout) && !custom?.has(slice.layout)) {
+    reasons.push('unknown layout');
+    delete slice.layout;
+  }
+  if (slice.density !== undefined && !DENSITIES.includes(slice.density)) {
+    reasons.push('unknown density');
+    delete slice.density;
+  }
+}
+
 /** The expression without forbidden fields, no deeper and no larger than the limits. */
 function createLimitedFilter(
   node: any,
@@ -63,7 +77,7 @@ function createLimitedFilter(
   seen: { nodes: number },
   depth: number,
 ): unknown {
-  if (++seen.nodes > (rules.maxFilterNodes ?? 100) || depth > (rules.maxFilterDepth ?? 6) || !isObject(node))
+  if (++seen.nodes > (rules.maxFilterNodes ?? 1000) || depth > (rules.maxFilterDepth ?? 20) || !isObject(node))
     return undefined;
   if (Array.isArray(node.filters)) {
     const filters = (node.filters as unknown[]).map((child) => createLimitedFilter(child, rules, seen, depth + 1));
