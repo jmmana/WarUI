@@ -112,8 +112,9 @@ describe('war-form dirty state of values that are not plain data', () => {
     ['Set', new Set([1]), new Set([2])],
     ['class instance', new Money(1), new Money(2)],
   ])('sees one %s replaced by another', async (_name, first, second) => {
+    // With `fields` set, the dirty state is read path by path.
     const form = await createMounted(
-      { initialValues: { doc: first, list: [first] } },
+      { initialValues: { doc: first, list: [first] }, fields: { doc: {} } },
       markup,
     );
     expect(form.isDirty).toBe(false);
