@@ -179,6 +179,8 @@ export interface WarFormModelState {
   /** The function in `initialValues` failed. */
   readonly hasInitialError: boolean;
   readonly submitCount: number;
+  /** How many paths have a message. */
+  readonly errorCount: number;
 }
 
 /** When a field becomes touched: when it loses focus, or as soon as it changes. */

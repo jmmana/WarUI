@@ -50,7 +50,8 @@ export function setFocus(
       ? (findInnerControl(element) ?? element)
       : element;
     // The scroll is ours when the page says how.
-    const quiet = form.host.scrollBehavior !== undefined;
+    const { scrollBehavior, scrollOffset } = form.host;
+    const quiet = scrollBehavior !== undefined || scrollOffset !== undefined;
     inner.focus({ preventScroll: quiet });
     if (!element.ownerDocument.activeElement?.contains(element))
       if (getActiveElement(element.ownerDocument) !== inner)
@@ -61,17 +62,27 @@ export function setFocus(
     devWarn('war-form', `"${name}" has nothing to focus.`);
     return;
   }
-  const behavior = form.host.scrollBehavior;
-  if (behavior !== 'none')
-    element.scrollIntoView?.({
-      block: 'nearest',
-      ...(behavior && { behavior }),
-    });
+  setScroll(form, element);
   if (select && active.tagName === 'INPUT') {
     const input = active as HTMLInputElement;
     if (TEXT.test(input.type)) input.select();
   } else if (select && active.tagName === 'TEXTAREA')
     (active as HTMLTextAreaElement).select();
+}
+
+/** Scrolls as the page asked; a reader who wants less motion gets none. */
+function setScroll(form: FormController, element: HTMLElement): void {
+  const { scrollBehavior, scrollOffset } = form.host;
+  if (scrollBehavior === 'none') return;
+  const view = element.ownerDocument.defaultView;
+  const isCalm = view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const behavior = isCalm ? 'instant' : scrollBehavior;
+  if (scrollOffset !== undefined)
+    element.style.scrollMarginBlockStart = `${scrollOffset}px`;
+  element.scrollIntoView?.({
+    block: scrollOffset === undefined ? 'nearest' : 'start',
+    ...(behavior && { behavior }),
+  });
 }
 
 /** True when `node` is `host` or inside it, through shadow roots. */
@@ -82,12 +93,28 @@ function isWithin(host: Node, node: Node | null): boolean {
   return false;
 }
 
+/** False for what is disabled, inert or not drawn. */
+function isReachable(element: Element): boolean {
+  if (element.matches(':disabled, [inert] *')) return false;
+  const view = element.ownerDocument.defaultView;
+  for (let at: Element | null = element; at; at = at.parentElement) {
+    if (at.hasAttribute('hidden')) return false;
+    const style = view?.getComputedStyle(at);
+    if (style?.display === 'none') return false;
+  }
+  return true;
+}
+
 /** The first invalid path, by the page's order or by the order of registration. */
 export function getFirstInvalid(
   form: FormController,
   paths: readonly string[],
 ): string | undefined {
-  const found = paths.filter((path) => getFocusElement(form, path));
+  const found = paths.filter((path) => {
+    const element = getFocusElement(form, path);
+    // What cannot take the focus gives way to the next.
+    return element && isReachable(element);
+  });
   if (form.host.focusOrder === 'registration') {
     const order = [...form.values.defaults.keys()];
     return found.sort((a, b) => order.indexOf(a) - order.indexOf(b))[0];

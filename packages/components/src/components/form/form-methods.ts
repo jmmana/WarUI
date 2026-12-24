@@ -12,17 +12,17 @@ interface Host {
 /** Methods that wait for the form code. Only their names ship in the first load. */
 const LATER =
   'setTouched setValue setValues batch getState reset resetField setInitialValues ' +
-  'checkValidity setErrors clearErrors submit unregister reloadInitialValues ' +
+  'checkValidity setErrors clearErrors setFieldError clearFieldError submit unregister reloadInitialValues ' +
   'undo redo exportState importState clearDraft clearField setFocus renameField bindElement ' +
   'validate validateField validateGroup resetValidation markAllTouched ' +
-  'setExternalErrors clearExternalErrors';
+  'setExternalErrors clearExternalErrors announce';
 
 /** Methods that listen: they return how to stop. */
 const LISTEN = 'subscribe subscribeField watch';
 
 /** Reads that answer at once, grouped by what each answers before the form code is here. */
 const NOW: readonly (readonly [unknown, string])[] = [
-  [false, 'isFieldDirty isFieldTouched restore'],
+  [false, 'isFieldDirty isFieldTouched restore hasErrors'],
   [undefined, 'snapshot getDisplayValue getRawValue getDefaultValue'],
   [{}, 'getDirtyValues getErrors'],
   [[], 'getFieldElements getRegisteredPaths getFieldRegistry'],

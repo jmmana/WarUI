@@ -1,4 +1,7 @@
 /** Error display (loaded with the first message): inline, summary, focus and speech. */
+import { emitSpeech } from '../form-error-speech.js';
+import { getFieldLabel } from '../form-label.js';
+import { getShownMessages, renderReservedLines } from '../form-error-place.js';
 import { GROUP } from '../form-field-groups.js';
 import { isShown } from '../form-modes.js';
 import { getGroupLabel, renderGroupErrors } from '../form-group-view.js';
@@ -6,12 +9,12 @@ import { en } from '@warlockcode/warui-core/i18n/messages/form';
 import { registerMessages } from '../../../base/messages.js';
 import type { FormController } from '../form-controller.js';
 import { lightErrorStyles } from '../form-error-styles.js';
+import { createShownError, type ShownError } from '../form-error-view.js';
 import {
-  createShownError,
-  getFieldLabel,
-  type ShownError,
-} from '../form-error-view.js';
-import { getFirstInvalid, setFocus } from '../form-focus.js';
+  getActiveElement,
+  getFirstInvalid,
+  setFocus,
+} from '../form-focus.js';
 import { setRootStyles } from '../form-root-styles.js';
 import {
   getSummaryOptions,
@@ -48,14 +51,16 @@ const getShown = (form: FormController): Map<string, ShownError> => {
 function renderFieldError(
   form: FormController,
   group: FormFieldGroup,
-  message: string,
+  messages: readonly string[],
 ): void {
   const map = getShown(form);
   const current = map.get(group.path);
-  if (current?.message === message && current.element === group.elements[0])
-    return;
+  if (current && current.element === group.elements[0]) {
+    if (current.message === messages.join(' ')) return;
+    if (current.update) return current.update(messages);
+  }
   current?.restore();
-  map.set(group.path, createShownError(form.host, group, message));
+  map.set(group.path, createShownError(form.host, group, messages));
 }
 
 /** Draws the messages in force and removes the others. */
@@ -70,9 +75,13 @@ export function renderFieldErrors(
       error.restore();
       map.delete(path);
     }
-  for (const group of form.groups)
-    if (Object.hasOwn(errors, group.path))
-      renderFieldError(form, group, errors[group.path]!.join(' '));
+  renderReservedLines(form);
+  for (const group of form.groups) {
+    const found = errors[group.path];
+    if (!Object.hasOwn(errors, group.path) || !found) continue;
+    const messages = getShownMessages(form, group.path, found);
+    renderFieldError(form, group, messages);
+  }
   renderGroupErrors(form, errors);
   setEntries(form, errors);
 }
@@ -85,13 +94,48 @@ function setEntries(form: FormController, errors: WarFormErrors): void {
       notes.get(path, 'warning').map((note) => note.message),
     ]),
   );
+  const hadFocus = isSummaryFocused(form.host);
   entries.set(form.host, {
-    list: getEntries(form, errors),
+    ...getListed(form, errors),
     warnings: getEntries(form, warnings),
     form,
   });
+  if (hadFocus && !Object.keys(errors).length) void setKeptFocus(form);
   form.host.requestUpdate();
   form.host.dispatchEvent(new Event(SUMMARY_CHANGE));
+}
+
+/** The errors the summary lists: none before a submit with `showOn`. */
+function getListed(
+  form: FormController,
+  errors: WarFormErrors,
+): { list: SummaryEntry[] } {
+  const { showOn, perField } = getSummaryOptions(form.host.errorSummary);
+  if (showOn === 'submit' && !form.submission.submitCount) return { list: [] };
+  const list = getEntries(form, errors);
+  if (perField !== 'first') return { list };
+  return {
+    list: list.filter(
+      (entry, at) => list.findIndex((one) => one.path === entry.path) === at,
+    ),
+  };
+}
+
+/** Whether the focus is in the summary of the form or in the page's own. */
+function isSummaryFocused(host: WarForm): boolean {
+  const active = getActiveElement(host.ownerDocument);
+  if (!active) return false;
+  const own = getOwnSummary(host)?.renderRoot;
+  return [host.renderRoot, own].some(
+    (root) => root?.querySelector('.summary')?.contains(active) ?? false,
+  );
+}
+
+/** The summary is leaving with the focus in it: the first field takes it. */
+async function setKeptFocus(form: FormController): Promise<void> {
+  await form.host.updateComplete;
+  const first = form.groups[0]?.elements[0];
+  first?.focus();
 }
 
 /** Takes messages off before a check; resolves as each field settles. */
@@ -101,7 +145,8 @@ export function closeFieldErrors(
 ): Promise<unknown>[] {
   const waits: Promise<unknown>[] = [];
   for (const [path, error] of getShown(form)) {
-    if (paths && !paths.has(path)) continue;
+    // A line of the form's own counts in no validity: it is updated in place.
+    if ((paths && !paths.has(path)) || error.update) continue;
     error.restore();
     getShown(form).delete(path);
     const update = (error.element as { updateComplete?: Promise<unknown> })
@@ -122,8 +167,10 @@ export function emitErrorAnnouncement(
   const label = path.startsWith(GROUP)
     ? getGroupLabel(form, path.slice(GROUP.length))
     : group && getFieldLabel(group);
-  form.polite.announce(
+  emitSpeech(
+    form,
     label ? form.text('formErrorItem', { label, message }) : message,
+    'polite',
   );
 }
 
@@ -131,6 +178,7 @@ export function emitErrorAnnouncement(
 export async function handleInvalidSubmit(
   form: FormController,
   errors: WarFormErrors,
+  isFocusWanted = true,
 ): Promise<void> {
   const { host } = form;
   renderFieldErrors(form, errors);
@@ -142,7 +190,8 @@ export async function handleInvalidSubmit(
   const lead = first.label
     ? form.text('formErrorItem', { ...first })
     : first.message;
-  form.live.announce(`${title}. ${lead}`);
+  emitSpeech(form, `${title}. ${lead}`, 'assertive');
+  if (!isFocusWanted) return;
   if (host.errorFocus === 'none' || host.focusOnError === false) return;
   if (host.focusFirstInvalid === false) return;
   const summary = host.renderRoot.querySelector<HTMLElement>('.summary');
@@ -196,7 +245,12 @@ WarFormErrorSummary.draw = (host, hasWarnings) => {
     renderSummary(
       state.list,
       state.warnings,
-      { includeWarnings: hasWarnings },
+      // The options of the form, in the place the page chose.
+      {
+        ...(typeof host.errorSummary === 'object' && host.errorSummary),
+        enabled: true,
+        includeWarnings: hasWarnings,
+      },
       state.form.text,
     )
   );

@@ -1,26 +1,53 @@
 import type { Example } from '../../lib/examples.js';
-import { ACTIONS, formSources, renderForm } from '../../lib/form-example.js';
+import { ACTIONS } from '../../lib/form-example.js';
+import {
+  demoSources,
+  field,
+  renderFormDemo,
+} from '../../lib/form-model-example.js';
 
-const fields = `<div><label for="a05f08-name">Name</label><input id="a05f08-name" name="name" required /></div>
-<div><label for="a05f08-email">Email</label><input id="a05f08-email" name="email" type="email" required /></div>
-${ACTIONS}`;
+const fields = `${field('a05f08', 'Name', 'name')}
+${field('a05f08-mail', 'Mail', 'mail', 'type="email"')}`;
+const rules = { rules: { required: true } };
 
 const example: Example = {
   featureId: 'FORM-A05-F08',
-  title: 'Error summary with links',
+  title: 'Error summary',
   description:
-    'error-summary lists every problem above the fields; each entry is a link that focuses its field.',
+    'errorSummary lists the problems in the order of the page. title takes {count}; showOn submit waits for a submit; perField first keeps one line per field.',
   expectedBehavior:
-    'Saving the empty form shows the summary, focuses it and announces the count.',
+    'Save shows the summary with its own title; it goes away when everything is fixed and the focus moves to a field.',
   element: 'war-form',
   status: 'stable',
-  controls: [],
-  sources: formSources(' error-summary error-focus="summary"', fields, ''),
+  controls: [
+    {
+      name: 'showOn',
+      label: 'showOn',
+      type: 'select',
+      default: 'submit',
+      options: [
+        { value: 'submit', label: 'submit' },
+        { value: 'always', label: 'always' },
+      ],
+    },
+  ],
+  sources: demoSources(
+    fields,
+    "form.errorSummary = { title: '{count} to fix', showOn: 'submit', perField: 'first' };",
+  ),
   async render(target, values) {
-    void values;
-    await renderForm(target, {
-      fields,
-      attributes: { 'error-summary': '', 'error-focus': 'summary' },
+    await renderFormDemo(target, {
+      fields: `${fields}\n${ACTIONS}`,
+      properties: {
+        errorSummary: {
+          title: '{count} to fix',
+          showOn: values['showOn'] === 'always' ? 'always' : 'submit',
+          perField: 'first',
+        },
+        errorFocus: 'summary',
+        fields: { name: rules, mail: rules },
+      },
+      panel: (form) => ({ errorCount: form.formState.errorCount }),
     });
   },
 };

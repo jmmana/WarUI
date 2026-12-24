@@ -1,4 +1,5 @@
 /** Binds the fields of a war-form to its values, events and state. */
+import { emitErrorsChange } from './form-error-api.js';
 import { handleStateTick } from './form-validation-state.js';
 import { createFormText, getFormLocale } from './form-locale.js';
 import type { ReactiveController } from 'lit';
@@ -268,6 +269,7 @@ export class FormController implements ReactiveController {
       this.host.toggleAttribute(name, isOn);
     this.subscriptions.commit();
     this.watchers.commit();
+    emitErrorsChange(this);
     handleStateTick(this);
     const key = Object.values(flags).join();
     if (key === this.#stateKey) return;

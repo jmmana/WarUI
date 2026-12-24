@@ -62,6 +62,8 @@ export interface FormCheck {
   /** The language numbers are written in. */
   locale?: string;
   resolve?: WarFormMessageResolver | undefined;
+  missing?: MessageContext['missing'];
+  getSlots?: MessageContext['getSlots'];
   /** True for a check the user did not ask for: a change or a blur. */
   isAutomatic?: boolean;
   isFieldDirty?: (path: string) => boolean;
@@ -172,14 +174,21 @@ function applyFieldRules(check: FormCheck): void {
     // A declared rule already answered for this field.
     if (Object.hasOwn(check.errors!, group.path)) continue;
     const covered = getCoveredRule(check.getRules?.(group.path));
-    const write = ({ text, messages }: MessageContext) =>
-      getFieldRuleMessage(
-        group,
-        text,
-        messages,
-        check.isDisabledChecked,
-        covered,
-      ) ?? '';
+    let slots: Record<string, unknown> | undefined;
+    const write = ({ text, messages, locale, getSlots }: MessageContext) => {
+      // What the field held when it was checked.
+      slots ??= getSlots?.(group.path);
+      return (
+        getFieldRuleMessage(
+          group,
+          text,
+          messages,
+          check.isDisabledChecked,
+          covered,
+          { slots, locale },
+        ) ?? ''
+      );
+    };
     if (write(check))
       setFormResult(
         check,

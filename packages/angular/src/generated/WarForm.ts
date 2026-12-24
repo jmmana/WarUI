@@ -10,12 +10,16 @@ import {
 } from '@angular/core';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
+  WarFormAnnouncementOptions,
   WarFormArrayDirtyMode,
   WarFormAsyncOptions,
   WarFormAsyncValidator,
   WarFormChangeDetail,
   WarFormComparator,
+  WarFormErrorContainer,
+  WarFormErrorDisplayMode,
   WarFormErrorFocus,
+  WarFormErrorPlacement,
   WarFormErrorSummaryOptions,
   WarFormErrors,
   WarFormExternalClearOn,
@@ -28,6 +32,7 @@ import type {
   WarFormLayout,
   WarFormMessageResolver,
   WarFormMessages,
+  WarFormMissingMessage,
   WarFormMissingPaths,
   WarFormPersistOptions,
   WarFormReport,
@@ -120,6 +125,17 @@ type NativeElement = HTMLElement & {
   onInitialLoadError?: ((error: unknown) => void) | null | undefined;
   onDraftRestored?: ((values: WarFormValues) => void) | null | undefined;
   notice?: unknown;
+  errorDisplayMode?: WarFormErrorDisplayMode | undefined;
+  revalidateMode?: 'change' | 'blur' | undefined;
+  errorPlacement?: WarFormErrorPlacement | undefined;
+  errorContainer?: WarFormErrorContainer | undefined;
+  reserveErrorSpace?: boolean | undefined;
+  showAllErrors?: boolean | undefined;
+  maxErrorsPerField?: number | undefined;
+  validatorPriority?: readonly string[] | undefined;
+  onMissingMessage?: WarFormMissingMessage | undefined;
+  liveAnnouncements?: WarFormAnnouncementOptions | undefined;
+  scrollOffset?: number | undefined;
 };
 
 @Component({
@@ -134,6 +150,7 @@ type NativeElement = HTMLElement & {
       (war-form-state-change)="handleonFormStateChange($event)"
       (war-form-submit)="handleonFormSubmit($event)"
       (war-form-invalid)="handleonFormInvalid($event)"
+      (war-form-errors-change)="handleonFormErrorsChange($event)"
       (war-form-success)="handleonFormSuccess($event)"
       (war-form-error)="handleonFormError($event)"
       (war-form-reset)="handleonFormReset($event)"
@@ -238,10 +255,22 @@ export class WarForm {
     ((values: WarFormValues) => void) | null | undefined
   >();
   readonly notice = input<unknown>();
+  readonly errorDisplayMode = input<WarFormErrorDisplayMode | undefined>();
+  readonly revalidateMode = input<'change' | 'blur' | undefined>();
+  readonly errorPlacement = input<WarFormErrorPlacement | undefined>();
+  readonly errorContainer = input<WarFormErrorContainer | undefined>();
+  readonly reserveErrorSpace = input<boolean | undefined>();
+  readonly showAllErrors = input<boolean | undefined>();
+  readonly maxErrorsPerField = input<number | undefined>();
+  readonly validatorPriority = input<readonly string[] | undefined>();
+  readonly onMissingMessage = input<WarFormMissingMessage | undefined>();
+  readonly liveAnnouncements = input<WarFormAnnouncementOptions | undefined>();
+  readonly scrollOffset = input<number | undefined>();
   readonly formChange = output<CustomEvent<WarFormChangeDetail>>();
   readonly formStateChange = output<CustomEvent<WarFormState>>();
   readonly formSubmit = output<CustomEvent<WarFormSubmitDetail>>();
   readonly formInvalid = output<CustomEvent<WarFormInvalidDetail>>();
+  readonly formErrorsChange = output<CustomEvent<{ errors: WarFormErrors }>>();
   readonly formSuccess =
     output<CustomEvent<{ values: WarFormValues; result: unknown }>>();
   readonly formError = output<
@@ -333,6 +362,17 @@ export class WarForm {
       syncProp(control, 'onInitialLoadError', this.onInitialLoadError());
       syncProp(control, 'onDraftRestored', this.onDraftRestored());
       syncProp(control, 'notice', this.notice());
+      syncProp(control, 'errorDisplayMode', this.errorDisplayMode());
+      syncProp(control, 'revalidateMode', this.revalidateMode());
+      syncProp(control, 'errorPlacement', this.errorPlacement());
+      syncProp(control, 'errorContainer', this.errorContainer());
+      syncProp(control, 'reserveErrorSpace', this.reserveErrorSpace());
+      syncProp(control, 'showAllErrors', this.showAllErrors());
+      syncProp(control, 'maxErrorsPerField', this.maxErrorsPerField());
+      syncProp(control, 'validatorPriority', this.validatorPriority());
+      syncProp(control, 'onMissingMessage', this.onMissingMessage());
+      syncProp(control, 'liveAnnouncements', this.liveAnnouncements());
+      syncProp(control, 'scrollOffset', this.scrollOffset());
     });
   }
 
@@ -358,6 +398,12 @@ export class WarForm {
     const customEvent = event as CustomEvent<WarFormInvalidDetail>;
 
     this.formInvalid.emit(customEvent);
+  }
+
+  protected handleonFormErrorsChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ errors: WarFormErrors }>;
+
+    this.formErrorsChange.emit(customEvent);
   }
 
   protected handleonFormSuccess(event: Event): void {

@@ -11,6 +11,36 @@ export const lightErrorStyles = css`
     line-height: 1.4;
     overflow-wrap: anywhere;
   }
+  [data-war-form] [data-war-error] ul {
+    margin: 0;
+    padding-inline-start: 1.25rem;
+  }
+
+  /* The list says each message; one mark for all of them is enough. */
+  [data-war-form] [data-war-reserve] {
+    display: block;
+    min-block-size: 1.4em;
+    font-size: var(--war-form-error-size, 0.8125rem);
+    line-height: 1.4;
+  }
+
+  [data-war-form] [data-war-error][data-war-place='inline-end']:not(:empty),
+  [data-war-form] [data-war-reserve][data-war-place='inline-end'] {
+    display: inline-block;
+    vertical-align: middle;
+    max-inline-size: 16rem;
+    margin-inline-start: 0.5rem;
+  }
+
+  @media (max-width: 30rem) {
+    [data-war-form] [data-war-error][data-war-place='inline-end']:not(:empty),
+    [data-war-form] [data-war-reserve][data-war-place='inline-end'] {
+      display: block;
+      max-inline-size: none;
+      margin-inline-start: 0;
+    }
+  }
+
   [data-war-form] [data-war-note] {
     display: block;
     font-size: var(--war-form-error-size, 0.8125rem);

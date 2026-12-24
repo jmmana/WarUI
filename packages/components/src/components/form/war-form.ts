@@ -63,7 +63,8 @@ const OWN = { attribute: false };
  * @fires {CustomEvent<WarFormChangeDetail>} war-form-change - A value changed. Detail: `{ path, value, values, isDirty }`.
  * @fires {CustomEvent<WarFormState>} war-form-state-change - Dirty, invalid, validating or submitting changed.
  * @fires {CustomEvent<WarFormSubmitDetail>} war-form-submit - Valid submit without `submitHandler`; cancel it to stop the browser from sending.
- * @fires {CustomEvent<WarFormInvalidDetail>} war-form-invalid - A submit was stopped by errors.
+ * @fires {CustomEvent<WarFormInvalidDetail>} war-form-invalid - A submit was stopped by errors; cancel it to keep the focus.
+ * @fires {CustomEvent<{ errors: WarFormErrors }>} war-form-errors-change - The messages changed, once per batch.
  * @fires {CustomEvent<{values: WarFormValues, result: unknown}>} war-form-success - `submitHandler` succeeded.
  * @fires {CustomEvent<{values: WarFormValues, error: unknown, errors: WarFormErrors}>} war-form-error - `submitHandler` failed.
  * @fires {CustomEvent<{values: WarFormValues}>} war-form-reset - The values went back to the start.

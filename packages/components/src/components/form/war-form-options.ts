@@ -15,7 +15,6 @@ import type {
 import type { Untyped } from './form-path-types.js';
 import type { PropertyDeclarations } from 'lit';
 import type { WarFormSeverity } from './form-rule-types.js';
-import { WarFormApi } from './war-form-api.js';
 import type {
   WarFormSummaryItem,
   WarFormExternalClearOn,
@@ -34,11 +33,12 @@ import type {
   WarFormUnmountPolicy,
   WarFormUnregisterOptions,
 } from './form-option-types.js';
+import { WarFormDisplayOptions } from './war-form-display-options.js';
 import type { WarFormInitialValues, WarFormValues } from './form-types.js';
 
 export abstract class WarFormOptions<
   TValues = Untyped,
-> extends WarFormApi<TValues> {
+> extends WarFormDisplayOptions<TValues> {
   static override properties: PropertyDeclarations = {
     fields: { attribute: false },
     isEqual: { attribute: false },
