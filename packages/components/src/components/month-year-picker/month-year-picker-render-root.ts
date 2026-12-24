@@ -9,7 +9,7 @@ import { _handleInputChange } from './month-year-picker-grid-keyboard.js';
 import { applyTypedInput, _handleInputKeyDown } from './month-year-picker-typed-input.js';
 import { _renderMultiControl, _renderMultiPopup } from './month-year-picker-multi-keyboard-render.js';
 import { _renderRangePopup } from './month-year-picker-range-pointer.js';
-import { renderPanel } from './features/panel.js';
+import { renderPanel } from './month-year-picker-panel.js';
 import { formatErrorMessage } from './month-year-picker-notify.js';
 
 /** Renders the combobox text input. */
