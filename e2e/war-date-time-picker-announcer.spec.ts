@@ -148,3 +148,22 @@ for (const theme of ['light', 'dark', 'high-contrast']) {
     expect(hovered.violations.map((v) => v.id)).toEqual([]);
   });
 }
+
+test('the combobox of time mode is named and controls the popup', async ({
+  page,
+}) => {
+  await mount(page, false);
+  await page.evaluate(async () => {
+    const el = document.querySelector('war-date-time-picker')!;
+    Object.assign(el, {
+      mode: 'time',
+      display: 'popup',
+      selection: undefined,
+    });
+    await el.updateComplete;
+  });
+  const field = picker(page).getByRole('combobox', { name: 'Stay' });
+  const controlled = await field.getAttribute('aria-controls');
+  await expect(picker(page).locator(`[id="${controlled}"]`)).toHaveCount(1);
+  expect(await audit(page)).toEqual([]);
+});
