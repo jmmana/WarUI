@@ -8,7 +8,7 @@ import type {
   WarSelectRequestCache,
   WarSelectRequestDetail,
   WarSelectRequestStage,
-} from '../select-loader.js';
+} from '../select-load-cache.js';
 
 const isStreamed = (value: unknown): value is AsyncIterable<readonly unknown[]> =>
   typeof value === 'object' && value !== null && Symbol.asyncIterator in value;

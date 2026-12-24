@@ -238,3 +238,6 @@ registerDataViewFeatures({
   onRowFocus: handleRowFocus,
   selectionKeydown: handleSelectionKeydown,
 });
+
+// Names published in 2.0.0.
+export { handleRowFocus as onRowFocus, handleSelectionKeydown as selectionKeydown };

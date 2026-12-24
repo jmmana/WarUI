@@ -2,7 +2,7 @@ import type { WarSelectOptionState } from './select-types.js';
 import type { WarSelectAccessor } from './select-model.js';
 import type { WarSelectSearchField } from './select-rank.js';
 import type { WarSelectFilter } from './select-search.js';
-import type { WarSelectLoader, WarSelectRequestCache } from './select-loader.js';
+import type { WarSelectLoader, WarSelectRequestCache } from './select-load-cache.js';
 import type { PropertyDeclarations } from 'lit';
 import { SelectElementLoading } from './select-element-loading.js';
 

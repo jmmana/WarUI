@@ -38,3 +38,8 @@ export function applyThemeSheet(root: ShadowRoot, text: string, nonce: string | 
     return applyNonceSheet(root, 'war-tooltip-theme', text, nonce, { forceStyleElement: true });
   }
 }
+
+// Names published in 2.0.0.
+export { resolveRegionScheme as regionScheme, resolveRegionDensity as regionDensity, parseTooltipTokens as safeTooltipTokens } from './tooltip-theme-model.js';
+export { parseTooltipValue as safeTooltipValue } from './tooltip-theme-model.js';
+export { getTooltipContrastReport as tooltipContrastReport, getTooltipTokens as exportTooltipTokens } from './tooltip-theme-contrast.js';

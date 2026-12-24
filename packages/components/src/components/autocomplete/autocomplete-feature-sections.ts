@@ -123,3 +123,6 @@ registerAutoCompleteFeature('sections', {
   renderSections,
   applySectionItemPick: applySectionItemPick,
 });
+
+// Names published in 2.0.0.
+export { applyEnsureSections as ensureSections, applySectionItemPick as pickSectionItem };

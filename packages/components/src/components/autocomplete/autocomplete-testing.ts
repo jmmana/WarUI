@@ -82,3 +82,8 @@ export function autoCompleteDriverPointer(el: AutoCompleteDriverTarget) {
 
 export * from './autocomplete-testing-sources.js';
 export * from './autocomplete-testing-recorders.js';
+
+// Names published in 2.0.0.
+export { createAutoCompleteMockSource as autoCompleteCreateMockSource, createAutoCompleteRandom as autoCompleteSeededRandom, getAutoCompleteGenerateOptions as autoCompleteGenerateOptions, createAutoCompleteAsyncMockSource as autoCompleteCreateAsyncMockSource } from './autocomplete-testing-sources.js';
+export { getAutoCompleteRecordSource as autoCompleteRecordSource, getAutoCompleteRecordEvents as autoCompleteRecordEvents, computeAutoCompleteCaptureAnnouncements as autoCompleteCaptureAnnouncements, getAutoCompleteAssertContract as autoCompleteAssertContract, getAutoCompleteRunSourceContract as autoCompleteRunSourceContract } from './autocomplete-testing-recorders.js';
+export { getAutoCompleteDriver as autoCompleteDriver };

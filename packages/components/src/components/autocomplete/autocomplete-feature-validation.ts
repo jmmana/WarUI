@@ -96,3 +96,6 @@ export function applyRevalidation(
 }
 
 registerAutoCompleteFeature('validation', { getErrors, applyRevalidation });
+
+// Names published in 2.0.0.
+export { getErrors as errors, applyRevalidation as revalidate };

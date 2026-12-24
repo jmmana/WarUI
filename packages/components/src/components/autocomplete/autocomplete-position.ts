@@ -109,3 +109,6 @@ export function getAutoCompletePosition(
     maxHeight,
   };
 }
+
+// Names published in 2.0.0.
+export { getAutoCompletePosition as autoCompletePosition };

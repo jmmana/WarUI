@@ -173,3 +173,6 @@ export {
   applyUndo as startUndo,
   updateHold as startHold,
 };
+
+// Names published in 2.0.0.
+export { handleUndo as undo, handleHoldEnd as endHold };

@@ -223,3 +223,6 @@ export function autoCompleteSchemaValidator(
     return issue ? mapIssue(issue) : null;
   };
 }
+
+// Names published in 2.0.0.
+export { getAutoCompleteValidate as autoCompleteValidate };

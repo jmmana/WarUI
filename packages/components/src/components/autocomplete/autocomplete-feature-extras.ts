@@ -118,3 +118,6 @@ registerAutoCompleteFeature('extras', {
   applyHydration: applyHydration,
   resolvePending,
 });
+
+// Names published in 2.0.0.
+export { getSecurityReport as securityReport, applyHydration as hydrate };

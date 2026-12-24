@@ -4,3 +4,7 @@ export type { ScrollTrack, ShowInContext } from './fab-placement-visibility.js';
 export { computeScrollStep, parseShowIn, isRouteMatch, isShownIn, parsePrintHidden, isEmbedded } from './fab-placement-visibility.js';
 export type { Box, StackMember } from './fab-placement-geometry.js';
 export { computeKeyboardInset, computeAvoidInset, computeStackOffsets, computeSnapPoint, parseStoredPoint, parseZIndex } from './fab-placement-geometry.js';
+
+// Names published in 2.0.0.
+export { computeScrollStep as scrollStep, isRouteMatch as matchRoute, isShownIn as evaluateShowIn } from './fab-placement-visibility.js';
+export { computeKeyboardInset as keyboardInset, computeAvoidInset as avoidInset, computeStackOffsets as stackOffsets, computeSnapPoint as snapPoint } from './fab-placement-geometry.js';

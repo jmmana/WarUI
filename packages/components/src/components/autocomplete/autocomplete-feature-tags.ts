@@ -46,3 +46,7 @@ export * from './autocomplete-feature-tags-render.js';
 export * from './autocomplete-feature-tags-entry.js';
 export * from './autocomplete-feature-tags-input.js';
 export { measureTags } from './autocomplete-feature-tags-layout.js';
+
+// Names published in 2.0.0.
+export { handleMultiKeydown as multiKeydown };
+export { applyAddTag as addTag, applyFinishEntry as finishEntry, parseTokens as tokenize, computeCommitTokens as commitTokens, computeConfirmPastePreview as confirmPastePreview, applyCancelPastePreview as cancelPastePreview, isTagEditable as tagEditable, applyStartTagEdit as startTagEdit, applyFinishTagEdit as finishTagEdit } from './autocomplete-feature-tags-entry.js';

@@ -237,3 +237,6 @@ export function defineWarAutocomplete(
     options,
   );
 }
+
+// Names published in 2.0.0.
+export { applyResetAutocompleteIds as resetAutocompleteIds };

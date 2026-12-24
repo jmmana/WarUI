@@ -54,3 +54,6 @@ export function getThemeExport(
     overrides: applied,
   });
 }
+
+// Names published in 2.0.0.
+export { getThemeTokens as collect, getThemeExport as exportTokens };

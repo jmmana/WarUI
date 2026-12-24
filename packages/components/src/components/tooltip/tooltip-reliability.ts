@@ -24,3 +24,7 @@ export { setTooltipReliability, setTooltipFeature, applyTooltipReliabilityReset,
 export type { WarTooltipReferenceState } from './tooltip-reliability-references.js';
 
 export { tooltipReferenceStates, getTooltipReplay, tooltipReliabilityStyles } from './tooltip-reliability-references.js';
+
+// Names published in 2.0.0.
+export { setTooltipReliability as configureTooltipReliability, setTooltipFeature as registerTooltipFeature, applyTooltipReliabilityReset as resetTooltipReliability, getTooltipMetrics as tooltipMetrics } from './tooltip-reliability-registry.js';
+export { getTooltipReplay as tooltipReplay } from './tooltip-reliability-references.js';

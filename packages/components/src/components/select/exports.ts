@@ -96,7 +96,7 @@ export {
   WarSelectRequestCache,
   type WarSelectRequestDetail,
   type WarSelectRequestStage,
-} from './select-loader.js';
+} from './select-load-cache.js';
 export type {
   WarSelectAvailability,
   WarSelectContext,

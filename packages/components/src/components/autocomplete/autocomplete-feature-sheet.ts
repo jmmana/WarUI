@@ -111,3 +111,6 @@ registerAutoCompleteFeature('sheet', {
   setDetent,
   renderSheetHeader,
 });
+
+// Names published in 2.0.0.
+export { applySheetOpened as sheetOpened, applySheetClosed as sheetClosed };

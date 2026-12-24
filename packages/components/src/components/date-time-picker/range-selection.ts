@@ -48,3 +48,6 @@ export function rangeViolation(
   }
   return undefined;
 }
+
+// Names published in 2.0.0.
+export { getPickedRange as pickRange, getRangeFromWalls as rangeFromWalls } from './range-picking.js';

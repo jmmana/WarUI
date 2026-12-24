@@ -246,3 +246,6 @@ export function inPlaceEditorText(value: unknown): string {
     return String(value);
   return '';
 }
+
+// Names published in 2.0.0.
+export { getCount as inPlaceEditorCount, formatMask as inPlaceEditorMask, parseMask as inPlaceEditorUnmask, formatAllowedChars as inPlaceEditorFilterChars, formatMarkdown as inPlaceEditorMarkdown } from './in-place-editor-text-tools.js';

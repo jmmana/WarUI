@@ -68,3 +68,6 @@ export function typeToJumpTarget(
   );
   return index < 0 ? undefined : { month: index + 1 };
 }
+
+// Names published in 2.0.0.
+export { getChordOf as chordOf, getCommandFor as commandFor } from './keymap-chords.js';

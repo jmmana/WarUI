@@ -1,6 +1,6 @@
 import type { WarSelectAccessor } from './select-model.js';
 import type { WarSelectFilter } from './select-search.js';
-import type { WarSelectLoader } from './select-loader.js';
+import type { WarSelectLoader } from './select-load-cache.js';
 import type { WarSelectMessageOverrides, WarSelectMessages } from './select-messages.js';
 import type { WarSelectChangeDetail, WarSelectCloseDetail, WarSelectOptionState, WarSelectValidator } from './select-types.js';
 import { defineFeatures } from '../../base/features.js';

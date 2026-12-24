@@ -31,3 +31,6 @@ export function createConverterDecoder(converter: WarDocumentViewerConverter, co
     },
   };
 }
+
+// Names published in 2.0.0.
+export { WarDocumentViewerWorkerPool, type WorkerLike } from './viewer-worker-pool.js';

@@ -242,3 +242,6 @@ export function handleExportFile(h: Host, options?: { fileName?: string; encodin
 }
 
 export { applyRemoteChange } from '../text-area-api-remote-change.js';
+
+// Names published in 2.0.0.
+export { getChangesDescription as describeChanges, createVersion as saveVersion, createAnnotation as addAnnotation, handleExportFile as exportFile };

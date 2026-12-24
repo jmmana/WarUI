@@ -27,6 +27,27 @@ import type * as extras from './autocomplete-feature-extras.js';
 import type * as validation from './autocomplete-feature-validation.js';
 import type * as tags from './autocomplete-feature-tags.js';
 
+/** Old names the feature modules still export; the registry holds the new ones. */
+type Aliases2000 =
+  | 'securityReport'
+  | 'hydrate'
+  | 'ensureSections'
+  | 'pickSectionItem'
+  | 'sheetOpened'
+  | 'sheetClosed'
+  | 'multiKeydown'
+  | 'addTag'
+  | 'finishEntry'
+  | 'tokenize'
+  | 'commitTokens'
+  | 'confirmPastePreview'
+  | 'cancelPastePreview'
+  | 'tagEditable'
+  | 'startTagEdit'
+  | 'finishTagEdit'
+  | 'errors'
+  | 'revalidate';
+
 export interface AutoCompleteFeatureMap {
   /** Server data sources: paging, retries, caching and adapters. */
   async: Pick<typeof core, 'AsyncSource' | 'adapterDataSource' | 'withHooks'> &
@@ -60,13 +81,13 @@ export interface AutoCompleteFeatureMap {
   theme: typeof theme;
   tree: typeof tree;
   /** Tag chips, paste preview, token entry and inline editing of multi mode. */
-  tags: typeof tags;
-  sheet: typeof sheet;
-  sections: typeof sections;
+  tags: Omit<typeof tags, Aliases2000>;
+  sheet: Omit<typeof sheet, Aliases2000>;
+  sections: Omit<typeof sections, Aliases2000>;
   treeview: typeof treeview;
   lists: typeof lists;
-  extras: typeof extras;
-  validation: typeof validation;
+  extras: Omit<typeof extras, Aliases2000>;
+  validation: Omit<typeof validation, Aliases2000>;
 }
 
 const registry: Partial<AutoCompleteFeatureMap> = {};
