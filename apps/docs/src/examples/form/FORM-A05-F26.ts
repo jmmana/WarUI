@@ -48,13 +48,17 @@ function watch(form: WarForm, say: (line: string) => void): void {
     const target = event.composedPath()[0] as Element;
     say(`focus ${target.getAttribute('name') ?? target.localName}`);
   });
-  let last = '';
-  new MutationObserver(() => {
-    const regions = form.shadowRoot!.querySelectorAll('[data-war-live-region]');
-    const text = [...regions].map((one) => one.textContent).join('');
-    if (text && text !== last) say(`announced: ${text}`);
-    last = text;
-  }).observe(form.shadowRoot!, {
+  // The live regions of the page, written after a short wait.
+  const said = new WeakMap<Element, string>();
+  const observer = new MutationObserver(() => {
+    if (!form.isConnected) return observer.disconnect();
+    for (const region of document.querySelectorAll('[data-war-live-region]')) {
+      const text = region.textContent;
+      if (text && text !== said.get(region)) say(`announced: ${text}`);
+      said.set(region, text);
+    }
+  });
+  observer.observe(document.body, {
     childList: true,
     characterData: true,
     subtree: true,
@@ -119,7 +123,7 @@ const example: Example = {
       panel: (element) => element.getErrors(),
     });
     const bar = createElement(target, 'div', { role: 'group' });
-    const log = createElement(target, 'ol', {
+    const log = createElement(target, 'div', {
       role: 'log',
       'aria-label': 'Event timeline',
       tabindex: '0',
@@ -127,14 +131,15 @@ const example: Example = {
     log.style.cssText = 'max-height:14rem;overflow:auto';
     target.append(bar, log);
     watch(form, (line) => {
-      const item = createElement(log, 'li', {});
+      const item = createElement(log, 'p', {});
       item.textContent = line;
       log.append(item);
     });
-    const fill = async () => {
-      for (const name of names)
-        await form.setValue(name, name === 'mail' ? 'ana@example.com' : '1');
-    };
+    const fill = () =>
+      form.batch(() => {
+        for (const name of names)
+          void form.setValue(name, name === 'mail' ? 'ana@example.com' : '1');
+      });
     const send = async (next?: object) => {
       answer = next;
       await form.submit();

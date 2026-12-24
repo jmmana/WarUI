@@ -238,7 +238,7 @@ describe('FORM-A05 display examples', () => {
     const { target, form } = await render('FORM-A05-F26');
     await press(target, 'Mixed');
     await new Promise((resolve) => setTimeout(resolve, 800));
-    const lines = [...target.querySelectorAll('[role=log] li')]
+    const lines = [...target.querySelectorAll('[role=log] p')]
       .map((line) => line.textContent)
       .filter((line) => /^(invalid|server-errors|error$|success)/.test(line));
     expect(lines).toEqual([
@@ -247,6 +247,11 @@ describe('FORM-A05 display examples', () => {
       'error',
       'success',
     ]);
+    const said = [...target.querySelectorAll('[role=log] p')]
+      .map((line) => line.textContent)
+      .filter((line) => line.startsWith('announced'));
+    expect(said.length).toBe(new Set(said).size);
+    expect(said.length).toBeGreaterThan(0);
     expect(form.getErrors()).toEqual({});
   });
 
