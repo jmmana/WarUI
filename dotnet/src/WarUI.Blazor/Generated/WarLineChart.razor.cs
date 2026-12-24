@@ -25,6 +25,7 @@ public partial class WarLineChart : IAsyncDisposable
     [Parameter] public string? YField { get; set; }
     [Parameter] public JsonElement? Missing { get; set; }
     [Parameter] public JsonElement? Curve { get; set; }
+    [Parameter] public string? Orientation { get; set; }
     [Parameter] public JsonElement? Stroke { get; set; }
     [Parameter] public JsonElement? Markers { get; set; }
     [Parameter] public JsonElement? Palette { get; set; }
@@ -63,6 +64,7 @@ public partial class WarLineChart : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnAxisDomainChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDataIssue { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSeriesStateChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCurveChange { get; set; }
 
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -71,6 +73,7 @@ public partial class WarLineChart : IAsyncDisposable
         ["value-key"] = ValueKey,
         ["x-field"] = XField,
         ["y-field"] = YField,
+        ["orientation"] = Orientation,
         ["renderer"] = Renderer,
         ["auto-resize"] = AutoResize,
         ["label"] = Label,
@@ -97,6 +100,7 @@ public partial class WarLineChart : IAsyncDisposable
                 ["war-axis-domain-change"] = nameof(ReceiveOnAxisDomainChange),
                 ["war-data-issue"] = nameof(ReceiveOnDataIssue),
                 ["war-series-state-change"] = nameof(ReceiveOnSeriesStateChange),
+                ["war-curve-change"] = nameof(ReceiveOnCurveChange),
             });
         }
 
@@ -111,6 +115,7 @@ public partial class WarLineChart : IAsyncDisposable
             ["yField"] = YField,
             ["missing"] = Missing,
             ["curve"] = Curve,
+            ["orientation"] = Orientation,
             ["stroke"] = Stroke,
             ["markers"] = Markers,
             ["palette"] = Palette,
@@ -210,6 +215,12 @@ public partial class WarLineChart : IAsyncDisposable
     public async Task ReceiveOnSeriesStateChange(JsonElement detail)
     {
         await OnSeriesStateChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCurveChange(JsonElement detail)
+    {
+        await OnCurveChange.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()
