@@ -5,6 +5,7 @@ import type {
   WarPropertyCategoryOrder,
   WarPropertyChangeDecision,
   WarPropertyChangeDetail,
+  WarPropertyChangeSource,
   WarPropertyCollectionOptions,
   WarPropertyComputed,
   WarPropertyDescriptor,
@@ -16,7 +17,9 @@ import type {
   WarPropertyDiscovery,
   WarPropertyEditor,
   WarPropertyGridView,
+  WarPropertyHistoryEntry,
   WarPropertyHistoryOptions,
+  WarPropertyHistoryReason,
   WarPropertyInferenceRules,
   WarPropertyMergeStrategy,
   WarPropertyPath,
@@ -71,7 +74,7 @@ type NativeElement = HTMLElement & {
       ) => WarPropertyChangeDecision | PromiseLike<WarPropertyChangeDecision>)
     | undefined;
   rejectMode?: 'revert' | 'keepEditing';
-  history?: WarPropertyHistoryOptions | undefined;
+  history?: boolean | WarPropertyHistoryOptions | undefined;
   targets?: readonly object[] | undefined;
   multiMode?: 'intersection' | 'union';
   mixedValueDisplay?: string | undefined;
@@ -207,7 +210,9 @@ export const WarPropertyGrid = defineComponent({
     },
     rejectMode: { type: null as unknown as PropType<'revert' | 'keepEditing'> },
     history: {
-      type: null as unknown as PropType<WarPropertyHistoryOptions | undefined>,
+      type: null as unknown as PropType<
+        boolean | WarPropertyHistoryOptions | undefined
+      >,
     },
     targets: {
       type: null as unknown as PropType<readonly object[] | undefined>,
@@ -403,6 +408,8 @@ export const WarPropertyGrid = defineComponent({
         key: string;
         oldValue: unknown;
         newValue: unknown;
+        source: WarPropertyChangeSource;
+        targets: object[];
       }>,
     ) => event instanceof CustomEvent,
     'editor-resolved': (
@@ -468,7 +475,16 @@ export const WarPropertyGrid = defineComponent({
         past: number;
         future: number;
         labels: string[];
+        index: number;
+        length: number;
+        reason: WarPropertyHistoryReason;
       }>,
+    ) => event instanceof CustomEvent,
+    'history-branch-discarded': (
+      event: CustomEvent<{ entries: WarPropertyHistoryEntry[] }>,
+    ) => event instanceof CustomEvent,
+    'history-evicted': (
+      event: CustomEvent<{ count: number; past: number; future: number }>,
     ) => event instanceof CustomEvent,
     'variant-change': (event: CustomEvent<{ from: string; to: string }>) =>
       event instanceof CustomEvent,
@@ -621,6 +637,8 @@ export const WarPropertyGrid = defineComponent({
               key: string;
               oldValue: unknown;
               newValue: unknown;
+              source: WarPropertyChangeSource;
+              targets: object[];
             }>,
           ) => {
             emit('value-change', event);
@@ -732,9 +750,22 @@ export const WarPropertyGrid = defineComponent({
               past: number;
               future: number;
               labels: string[];
+              index: number;
+              length: number;
+              reason: WarPropertyHistoryReason;
             }>,
           ) => {
             emit('history-change', event);
+          },
+          'on:war-history-branch-discarded': (
+            event: CustomEvent<{ entries: WarPropertyHistoryEntry[] }>,
+          ) => {
+            emit('history-branch-discarded', event);
+          },
+          'on:war-history-evicted': (
+            event: CustomEvent<{ count: number; past: number; future: number }>,
+          ) => {
+            emit('history-evicted', event);
           },
           'on:war-variant-change': (
             event: CustomEvent<{ from: string; to: string }>,

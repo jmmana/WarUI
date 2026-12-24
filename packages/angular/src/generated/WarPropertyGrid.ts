@@ -15,6 +15,7 @@ import type {
   WarPropertyCategoryOrder,
   WarPropertyChangeDecision,
   WarPropertyChangeDetail,
+  WarPropertyChangeSource,
   WarPropertyCollectionOptions,
   WarPropertyComputed,
   WarPropertyDescriptor,
@@ -26,7 +27,9 @@ import type {
   WarPropertyDiscovery,
   WarPropertyEditor,
   WarPropertyGridView,
+  WarPropertyHistoryEntry,
   WarPropertyHistoryOptions,
+  WarPropertyHistoryReason,
   WarPropertyInferenceRules,
   WarPropertyMergeStrategy,
   WarPropertyPath,
@@ -73,7 +76,7 @@ type NativeElement = HTMLElement & {
       ) => WarPropertyChangeDecision | PromiseLike<WarPropertyChangeDecision>)
     | undefined;
   rejectMode?: 'revert' | 'keepEditing';
-  history?: WarPropertyHistoryOptions | undefined;
+  history?: boolean | WarPropertyHistoryOptions | undefined;
   targets?: readonly object[] | undefined;
   multiMode?: 'intersection' | 'union';
   mixedValueDisplay?: string | undefined;
@@ -176,6 +179,8 @@ type NativeElement = HTMLElement & {
       (war-descriptor-diagnostics)="handleonDescriptorDiagnostics($event)"
       (war-partial-apply)="handleonPartialApply($event)"
       (war-history-change)="handleonHistoryChange($event)"
+      (war-history-branch-discarded)="handleonHistoryBranchDiscarded($event)"
+      (war-history-evicted)="handleonHistoryEvicted($event)"
       (war-variant-change)="handleonVariantChange($event)"
       (war-descriptor-load-error)="handleonDescriptorLoadError($event)"
       (war-selection-change)="handleonSelectionChange($event)"
@@ -226,7 +231,7 @@ export class WarPropertyGrid {
     | undefined
   >();
   readonly rejectMode = input<'revert' | 'keepEditing'>();
-  readonly history = input<WarPropertyHistoryOptions | undefined>();
+  readonly history = input<boolean | WarPropertyHistoryOptions | undefined>();
   readonly targets = input<readonly object[] | undefined>();
   readonly multiMode = input<'intersection' | 'union'>();
   readonly mixedValueDisplay = input<string | undefined>();
@@ -330,6 +335,8 @@ export class WarPropertyGrid {
       key: string;
       oldValue: unknown;
       newValue: unknown;
+      source: WarPropertyChangeSource;
+      targets: object[];
     }>
   >();
   readonly editorResolved = output<
@@ -382,8 +389,15 @@ export class WarPropertyGrid {
       past: number;
       future: number;
       labels: string[];
+      index: number;
+      length: number;
+      reason: WarPropertyHistoryReason;
     }>
   >();
+  readonly historyBranchDiscarded =
+    output<CustomEvent<{ entries: WarPropertyHistoryEntry[] }>>();
+  readonly historyEvicted =
+    output<CustomEvent<{ count: number; past: number; future: number }>>();
   readonly variantChange = output<CustomEvent<{ from: string; to: string }>>();
   readonly descriptorLoadError = output<CustomEvent<{ error: unknown }>>();
   readonly selectionChange =
@@ -542,6 +556,8 @@ export class WarPropertyGrid {
       key: string;
       oldValue: unknown;
       newValue: unknown;
+      source: WarPropertyChangeSource;
+      targets: object[];
     }>;
 
     this.valueChange.emit(customEvent);
@@ -687,9 +703,30 @@ export class WarPropertyGrid {
       past: number;
       future: number;
       labels: string[];
+      index: number;
+      length: number;
+      reason: WarPropertyHistoryReason;
     }>;
 
     this.historyChange.emit(customEvent);
+  }
+
+  protected handleonHistoryBranchDiscarded(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      entries: WarPropertyHistoryEntry[];
+    }>;
+
+    this.historyBranchDiscarded.emit(customEvent);
+  }
+
+  protected handleonHistoryEvicted(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      count: number;
+      past: number;
+      future: number;
+    }>;
+
+    this.historyEvicted.emit(customEvent);
   }
 
   protected handleonVariantChange(event: Event): void {

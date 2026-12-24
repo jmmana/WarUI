@@ -21,7 +21,7 @@ interface Proposal {
 
 /** Tells the host and the user, and puts the cell back unless it may stay. */
 function applyRejection(proposal: Proposal, reason: string): false {
-  const { context, edit, change } = proposal;
+  const { context, edit, change, source } = proposal;
   const { host, text } = context;
   const state = getState(host);
   const name = formatName(edit.path.at(-1)!);
@@ -32,6 +32,7 @@ function applyRejection(proposal: Proposal, reason: string): false {
       message,
     });
   if (state.batch) state.batch.failed = true;
+  if (state.transaction && source === 'api') state.transaction.isFailed = true;
   host.onChangeRejected?.(change, reason);
   getRegion(host).announce(message);
   host.requestUpdate();

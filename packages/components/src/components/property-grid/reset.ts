@@ -1,6 +1,7 @@
 /** Putting properties back to their default, one or all. */
 import { applyDefault, type Outcome } from './property-commit.js';
 import { getState } from './grid-state.js';
+import { closeTransaction, openTransaction } from './history-transaction.js';
 import { isReadOnlyPath } from './read-only.js';
 import { getAllRows, resolvePath, type GridContext } from './features/grid.js';
 import type { WarPropertyPath } from './property-grid-types.js';
@@ -31,22 +32,23 @@ function applyAllReset(context: GridContext): boolean {
   state.nodes.clear();
   const picked: string[] = [];
   const keys: string[] = [];
-  const last = state.past.at(-1);
+  // One step for all the writes.
   let isDone = true;
-  for (const row of getAllRows(context)) {
-    const covered = picked.some((id) => row.id.startsWith(id));
-    if (!row.changed || row.readOnly || covered) continue;
-    if (row.type === 'object') continue;
-    picked.push(`${row.id.slice(0, -1)},`);
-    const done = applyDefault(context, row.path) !== false;
-    if (done) keys.push(row.path.join('.'));
-    isDone = done && isDone;
+  openTransaction(context);
+  // A page callback may throw: the transaction must not stay open.
+  try {
+    for (const row of getAllRows(context)) {
+      const covered = picked.some((id) => row.id.startsWith(id));
+      if (!row.changed || row.readOnly || covered) continue;
+      if (row.type === 'object') continue;
+      picked.push(`${row.id.slice(0, -1)},`);
+      const done = applyDefault(context, row.path) !== false;
+      if (done) keys.push(row.path.join('.'));
+      isDone = done && isDone;
+    }
+  } finally {
+    closeTransaction(context);
   }
-  // Joins the writes into one history step.
-  const joined: (typeof state.past)[number] = [];
-  while (state.past.length && state.past.at(-1) !== last)
-    joined.unshift(...state.past.pop()!);
-  if (joined.length) state.past.push(joined);
   context.host.requestUpdate();
   emitReset(context, keys);
   return isDone;

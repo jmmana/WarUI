@@ -3,6 +3,7 @@ import { getPathDescriptor } from './host-descriptors.js';
 import { getRegion, isControlled, emitWarningOnce } from './binding.js';
 import { updateInvalidated } from './computed.js';
 import { updateSharedLinks } from './shared.js';
+import { getCopy, isAccepted } from './property-changing.js';
 import { getOrigin, setStoreValue } from './store.js';
 import {
   createNodeCopy,
@@ -156,29 +157,6 @@ function handleRejection(
   });
 }
 
-const isMixed = (edit: Edit) =>
-  edit.before.some((value) => !isEqual(value, edit.before[0]));
-
-/** `war-change` for every edit; false when the host cancels one of them. */
-function isAccepted(
-  context: GridContext,
-  edits: readonly Edit[],
-  source: WarPropertyChangeSource,
-): boolean {
-  return edits.every((edit) =>
-    context.emit(
-      'change',
-      {
-        path: edit.path,
-        oldValue: isMixed(edit) ? undefined : edit.before[0],
-        value: edit.after[0],
-        source,
-      },
-      { cancelable: true },
-    ),
-  );
-}
-
 interface Written {
   readonly edits: readonly Edit[];
   readonly next: readonly object[];
@@ -247,7 +225,9 @@ function emitChange(context: GridContext, written: Written): void {
     value,
     path: first?.path,
     key: edits[0]?.path.join('.'),
-    oldValue: first?.prev,
+    source: written.source,
+    targets: [...getState(host).targets],
+    oldValue: getCopy(first?.prev),
     newValue: first?.next,
     records,
     batchId: first?.batchId,
@@ -268,10 +248,12 @@ export function applyChanges(
   edits: readonly Edit[],
   source: WarPropertyChangeSource,
   batchId?: string,
+  forced = false,
 ): boolean {
   const { host } = context;
   const state = getState(host);
-  const accepted = isAccepted(context, edits, source);
+  // A rollback is told like any write, and cannot be canceled.
+  const accepted = isAccepted(context, edits, source) || forced;
   const next = accepted ? createNext(state, host, edits) : undefined;
   // With `notifyVia: 'proxy'`, the proxy's owner asks for the next draw.
   if (host.notifyVia !== 'proxy') host.requestUpdate();

@@ -16,7 +16,7 @@ import { createRows, type PropertyRow } from '../property-rows.js';
 import { getSchemaDescriptors } from '../schema-descriptors.js';
 import { getObjectReport } from '../multi-validation.js';
 import { applyValue, type Outcome } from '../property-commit.js';
-import { applyHistory, hasHistory } from '../history.js';
+import { applyHistory, canStep } from '../history.js';
 import { isReadOnlyPath } from '../read-only.js';
 export { applyReset } from '../reset.js';
 export { applyPropertyRemoval, createProperty } from '../dynamic-properties.js';
@@ -149,6 +149,8 @@ export function getProperty(
   return keys ? getPath(getState(host).targets[0], keys) : undefined;
 }
 
+export { getHistoryLength } from '../history-limit.js';
+
 /** Undoes or redoes one step. */
 export function applyStep(
   context: GridContext,
@@ -157,15 +159,14 @@ export function applyStep(
   return applyHistory(context, direction);
 }
 
-/** True when there is a step to take back or to repeat. */
-export function hasStep(
-  host: WarPropertyGrid,
-  direction: 'undo' | 'redo',
-): boolean {
-  const state = getState(host);
-  const steps = direction === 'undo' ? state.past : state.future;
-  return hasHistory(host) && steps.length > 0;
-}
+export { canStep as hasStep };
+export { applyClear } from '../history.js';
+export {
+  applyRollback,
+  closeTransaction,
+  isInTransaction,
+  openTransaction,
+} from '../history-transaction.js';
 
 /** True when a frozen or sealed object was bound. */
 export const isFrozenBound = (host: WarPropertyGrid): boolean =>

@@ -50,6 +50,8 @@ export interface WarPropertyChangeDetail {
   readonly oldValue: unknown;
   readonly value: unknown;
   readonly source: WarPropertyChangeSource;
+  /** The edited objects, in a list of its own. */
+  readonly targets: readonly object[];
 }
 
 /** One invalid property. */
@@ -170,10 +172,28 @@ export interface WarPropertyPatchOperation {
   readonly value?: unknown;
 }
 
+/**
+ * The keys that undo and redo, such as `Mod+Z` or `Alt+Backspace`; `Mod` is
+ * Ctrl or Cmd. A map replaces all the default keys.
+ */
+export interface WarPropertyKeyMap {
+  readonly undo?: string | readonly string[];
+  readonly redo?: string | readonly string[];
+}
+
 /** The built-in history; on by default, with 100 steps. */
 export interface WarPropertyHistoryOptions {
   readonly enabled?: boolean;
+  /** Steps kept, to undo and to redo; 0 keeps all of them. */
   readonly limit?: number;
+  /** False leaves the keys to the page. */
+  readonly keyboard?: boolean | WarPropertyKeyMap;
+  /** Undo and redo buttons, also without `toolbar`. */
+  readonly showToolbar?: boolean;
+  /** `never` keeps the steps when another object is bound. */
+  readonly resetOn?: 'never' | 'selectionChange';
+  /** Each object keeps its own steps; wins over `resetOn`. */
+  readonly perObject?: boolean;
   /** Another object keeps the steps; those that no longer fit are skipped. */
   readonly keepOnReplace?: boolean;
 }
@@ -186,6 +206,24 @@ export interface WarPropertyHistoryState {
   readonly future: number;
   /** The names of the steps that can be undone, oldest first. */
   readonly labels: readonly string[];
+  /** Where the next undo is: the steps before it. */
+  readonly index: number;
+  /** All the steps, to undo and to redo. */
+  readonly length: number;
+  readonly reason: WarPropertyHistoryReason;
+}
+
+/** What changed the steps. */
+export type WarPropertyHistoryReason =
+  'record' | 'undo' | 'redo' | 'clear' | 'evict';
+
+/** One step, as plain data. */
+export interface WarPropertyHistoryEntry {
+  readonly label: string;
+  /** As in `war-change`: a Map key or a symbol keeps its own form. */
+  readonly paths: readonly (readonly WarPropertyKey[])[];
+  /** When it was made, in milliseconds since 1970. */
+  readonly timestamp: number;
 }
 
 /** One step of a path in records: a Map entry is told apart from a property. */

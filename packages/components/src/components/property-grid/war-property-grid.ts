@@ -50,7 +50,7 @@ export type * from './property-grid-types.js';
  * @fires {CustomEvent<{key: string, pinned: boolean}>} war-pin-change - A property was pinned or unpinned from its row menu.
  * @fires {CustomEvent<{state: WarPropertySortState}>} war-state-restored - A saved view was applied.
  * @fires {CustomEvent<WarPropertyChangeDetail>} war-change - Cancelable; a value is about to change.
- * @fires {CustomEvent<{value: unknown, path: WarPropertyPath, key: string, oldValue: unknown, newValue: unknown}>} war-value-change - A value changed; `value` is the new root (or the new `objects`).
+ * @fires {CustomEvent<{value: unknown, path: WarPropertyPath, key: string, oldValue: unknown, newValue: unknown, source: WarPropertyChangeSource, targets: object[]}>} war-value-change - A value changed; `value` is the new root (or the new `objects`).
  * @fires {CustomEvent<{key: string, editorName: string, source: 'explicit' | 'type'}>} war-editor-resolved - A row got its editor, or another one.
  * @fires {CustomEvent<{category: string}>} war-category-expanded - The user or `expandCategory` opened a category.
  * @fires {CustomEvent<{category: string}>} war-category-collapsed - A category was closed.
@@ -67,7 +67,9 @@ export type * from './property-grid-types.js';
  * @fires {CustomEvent<{descriptors: WarPropertyResolvedDescriptor[]}>} war-descriptors-resolved - With `inferDescriptors`, the rows changed.
  * @fires {CustomEvent<{diagnostics: WarPropertyDescriptorDiagnostic[]}>} war-descriptor-diagnostics - Mistakes were found in the descriptors.
  * @fires {CustomEvent<{applied: number[]}>} war-partial-apply - Some objects refused.
- * @fires {CustomEvent<{canUndo: boolean, canRedo: boolean, past: number, future: number, labels: string[]}>} war-history-change - The undo steps changed.
+ * @fires {CustomEvent<{canUndo: boolean, canRedo: boolean, past: number, future: number, labels: string[], index: number, length: number, reason: WarPropertyHistoryReason}>} war-history-change - The undo steps changed.
+ * @fires {CustomEvent<{entries: WarPropertyHistoryEntry[]}>} war-history-branch-discarded - A new edit dropped the redo steps, oldest first.
+ * @fires {CustomEvent<{count: number, past: number, future: number}>} war-history-evicted - Steps over `history.limit` were dropped.
  * @fires {CustomEvent<{from: string, to: string}>} war-variant-change - A branch is picked.
  * @fires {CustomEvent<{error: unknown}>} war-descriptor-load-error - A provider failed.
  * @fires {CustomEvent<{selectedProperty: string}>} war-selection-change - The user focused another property.

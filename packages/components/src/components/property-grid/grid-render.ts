@@ -1,5 +1,7 @@
 /** The layout: toolbar, rows, name splitter and description panel. */
 import { handleResolution, renderDiagnostics } from './report-diagnostics.js';
+import { formatKeyShortcuts } from './history-keys.js';
+import { hasToolbar } from './history-options.js';
 import { renderProviderState } from './async-sources.js';
 import { renderVariants } from './schema-variants.js';
 import { html, nothing, type TemplateResult } from 'lit';
@@ -7,7 +9,6 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { createRows, type GridRow, type PropertyRow } from './property-rows.js';
 import { getState } from './grid-state.js';
 import { getRegion } from './binding.js';
-import { hasHistory } from './history.js';
 import { applyDiscard, applyPending } from './batch.js';
 import { renderCategory, renderRow } from './row-render.js';
 import { handleKeydown } from './grid-keyboard.js';
@@ -111,11 +112,7 @@ function renderGrid(
         lang=${context.locale}
         aria-label=${getGridLabel(context, getName(host), length)}
         aria-rowcount=${count}
-        aria-keyshortcuts=${
-          hasHistory(host)
-            ? 'Control+Z Control+Y Control+Shift+Z Meta+Z Meta+Shift+Z'
-            : nothing
-        }
+        aria-keyshortcuts=${formatKeyShortcuts(host) || nothing}
         @input=${(event: Event) => (getState(host).typing = event.composedPath()[0] as HTMLElement)}
         @change=${() => (getState(host).typing = undefined)}
         @focusin=${(event: Event) => {
@@ -220,7 +217,7 @@ function renderContent(context: GridContext): TemplateResult {
   const found = rows.filter(
     (row): row is PropertyRow => row.kind === 'property',
   ).length;
-  const toolbar = context.host.toolbar
+  const toolbar = hasToolbar(context.host)
     ? loadOptional<typeof Toolbar>(context.host, 'toolbar')
     : undefined;
   reportValidity(context);

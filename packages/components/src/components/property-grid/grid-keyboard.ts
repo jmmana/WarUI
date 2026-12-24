@@ -5,7 +5,8 @@ import { getState } from './grid-state.js';
 import { openPinMenu } from './pinning.js';
 import { applyValue } from './property-commit.js';
 import { applyPathReset } from './reset.js';
-import { applyHistory, hasHistory } from './history.js';
+import { applyHistory, canStep } from './history.js';
+import { getHistoryKey } from './history-keys.js';
 import { isLockedRow, toggleRow } from './row-render.js';
 import { getRegion } from './binding.js';
 import { handleTipClose } from './description-tip.js';
@@ -111,14 +112,15 @@ function handleTypeAhead(press: Press): boolean {
   return true;
 }
 
-/** Ctrl or Cmd with Z or Y. */
-function handleHistory({ context, event }: Press): boolean {
-  if (!(event.ctrlKey || event.metaKey) || context.host.readOnly) return false;
-  if (!hasHistory(context.host)) return false;
-  const key = event.key.toLowerCase();
-  const redo = (key === 'z' && event.shiftKey) || key === 'y';
-  if (key !== 'z' && !redo) return false;
-  if (!context.isDisabled) applyHistory(context, redo ? 'redo' : 'undo');
+/** Undoes or redoes; with nothing to do the key goes on to the page. */
+function handleHistory({ context }: Press, step: 'undo' | 'redo'): boolean {
+  if (
+    context.host.readOnly ||
+    context.isDisabled ||
+    !canStep(context.host, step)
+  )
+    return false;
+  applyHistory(context, step);
   return true;
 }
 
@@ -171,8 +173,10 @@ function handleMenuKey({ context, row, event }: Press): boolean {
 function handleRowKey(press: Press): boolean {
   const { context, rows, row, event } = press;
   const { key } = event;
-  if (handleHistory(press) || handleCopy(press) || handleMenuKey(press))
-    return true;
+  const step = getHistoryKey(context.host, event);
+  // A history key does nothing else, also when it has nothing to do.
+  if (step) return handleHistory(press, step);
+  if (handleCopy(press) || handleMenuKey(press)) return true;
   if (event.altKey && (key === 'ArrowUp' || key === 'ArrowDown')) {
     if (row.kind === 'property' && !context.host.readOnly)
       void loadCollections(context)?.applyMove(
@@ -216,7 +220,8 @@ function handleEditorKey(press: Press): boolean {
       return false;
     if (input.tagName === 'BUTTON' || input.tagName === 'SELECT') return false;
   } else if (input.tagName === 'INPUT' && input.type === 'checkbox') {
-    return handleHistory(press);
+    const step = getHistoryKey(context.host, event);
+    return step !== undefined && handleHistory(press, step);
   } else return false;
   element.focus();
   return true;
