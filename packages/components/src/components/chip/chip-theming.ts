@@ -106,7 +106,7 @@ function computeChipBrandContrast(color: string): {
   const rgb = parseSolidRgb(color);
   const contrast: WarChipContrastCheck[] = [];
   const failing: string[] = [];
-  let foregroundToken = 'var(--war-color-on-primary)';
+  let foregroundToken = 'var(--war-ink-light)';
 
   if (rgb) {
     const lightRatio = contrastRatio(rgb, [255, 255, 255]);
@@ -115,8 +115,8 @@ function computeChipBrandContrast(color: string): {
     const ratio = pickLight ? lightRatio : darkRatio;
     const passes = ratio >= 4.5;
     foregroundToken = pickLight
-      ? 'var(--war-color-on-primary)'
-      : 'var(--war-color-on-surface)';
+      ? 'var(--war-ink-light)'
+      : 'var(--war-ink-dark)';
     contrast.push({
       pair: 'brand foreground on brand background',
       ratio,
