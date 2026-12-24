@@ -1,17 +1,21 @@
 /** The submit flow: gate, checks, handler, server errors and busy state. */
 import { getValueIdentity } from './form-identity.js';
 import { getSubmitValues } from './form-access.js';
+import {
+  getIntent,
+  getIntentButton,
+  getPayload,
+  isSkipped,
+} from './form-submit-payload.js';
+import { renderBusy } from './form-submit-busy.js';
+import { setStopped, SubmitGate } from './form-submit-gate.js';
 import type { FormController } from './form-controller.js';
 import { applySubmitClear } from './form-external.js';
 import { createReport } from './form-report.js';
 import { applySubmitHandler, getHandler } from './form-submit-handler.js';
 import { SubmitRecord } from './form-submit-record.js';
-import type { WarFormSubmitDetail } from './form-types.js';
-
-const SUBMIT_BUTTONS =
-  'button:not([type]), button[type="submit"], input[type="submit"], input[type="image"], war-button[type="submit"]';
-
-type Button = HTMLElement & { loading?: boolean };
+import type { RunningSend } from './form-submit-handler.js';
+import type { WarFormSubmitDetail, WarFormValues } from './form-types.js';
 
 export class FormSubmission {
   isSubmitting = false;
@@ -19,18 +23,38 @@ export class FormSubmission {
   isChecking = false;
   submitCount = 0;
   readonly record = new SubmitRecord();
-  /** Ends the running handler when the form leaves the page. */
-  abortController: AbortController | undefined;
+  /** The handler that runs now. */
+  running: RunningSend | undefined;
   #isReplaying = false;
   #isHeld = false;
+  #intent: string | undefined;
   #waiting: ((isSent: boolean) => void)[] = [];
   #restore: (() => void) | undefined;
 
-  constructor(readonly form: FormController) {}
+  /** `onBeforeSubmit`, which comes before everything else. */
+  readonly gate: SubmitGate;
 
+  constructor(readonly form: FormController) {
+    this.gate = new SubmitGate(this);
+  }
+
+  /** The form left the page. */
   abort(): void {
-    this.abortController?.abort();
+    if (this.form.host.abortOnUnmount === false) return;
+    this.handleAbortRunning();
     this.resolveWaiting(false);
+  }
+
+  /** Calls off the running handler; answers what it was sending. */
+  handleAbortRunning(): WarFormValues | undefined {
+    const run = this.running;
+    if (!run) return undefined;
+    this.running = undefined;
+    run.abort.abort();
+    run.end({ status: 'aborted' });
+    this.setBusy(false, run.form);
+    this.resolveWaiting(false);
+    return run.values;
   }
 
   /** Forgets every attempt, for `reset()`. */
@@ -40,13 +64,15 @@ export class FormSubmission {
   }
 
   /** Submits from code; resolves true when the values were accepted. */
-  submit(): Promise<boolean> {
+  submit(intent?: string): Promise<boolean> {
     if (this.isSubmitting || this.isChecking) return Promise.resolve(false);
     const done = new Promise<boolean>((resolve) => this.#waiting.push(resolve));
     this.#handleNewAttempt();
     const form = this.form.form;
-    if (form) form.requestSubmit();
-    else this.#handleCheck(null, null);
+    const button = form && intent ? getIntentButton(form, intent) : undefined;
+    this.#intent = intent;
+    if (form) form.requestSubmit(button);
+    else if (this.gate.handle(null, null)) this.handleCheck(null, null);
     return done;
   }
 
@@ -77,9 +103,14 @@ export class FormSubmission {
     const isBusy = this.isSubmitting || this.isChecking;
     if (isBusy || this.form.extras.initial.isLoading) return setStopped(event);
     this.#handleNewAttempt();
-    if (submitter?.hasAttribute('formnovalidate'))
+    if (!this.gate.handle(event, submitter)) return;
+    const { host } = this.form;
+    if (
+      submitter?.hasAttribute('formnovalidate') ||
+      host.validateForIntent?.(getIntent(submitter, this.#intent)) === false
+    )
       return this.#handleSend(event, target, submitter);
-    this.#handleCheck(event, submitter);
+    this.handleCheck(event, submitter);
   }
 
   /** A new attempt does not show how the one before it ended. */
@@ -90,7 +121,7 @@ export class FormSubmission {
   }
 
   /** Checks everything; the event goes on only when all answers were immediate. */
-  #handleCheck(event: SubmitEvent | null, submitter: HTMLElement | null): void {
+  handleCheck(event: SubmitEvent | null, submitter: HTMLElement | null): void {
     const { values, checks } = this.form;
     this.form.readAll();
     this.submitCount++;
@@ -177,16 +208,23 @@ export class FormSubmission {
       event?.preventDefault();
       return this.resolveWaiting(false);
     }
+    const sent = getSubmitValues(this.form);
     const detail: WarFormSubmitDetail = {
-      values: getSubmitValues(this.form),
+      values: getPayload(this.form, sent),
       formData: form ? new FormData(form) : undefined,
       submitter,
     };
+    const intent = getIntent(submitter, this.#intent);
+    this.#intent = undefined;
+    if (isSkipped(this.form, detail.values)) {
+      event?.preventDefault();
+      return this.resolveWaiting(true);
+    }
     if (getHandler(this.form)) {
       // The handler sends the values: the browser does not navigate, unless asked.
       if (this.form.host.preventDefaultOnSubmit !== false)
         event?.preventDefault();
-      void applySubmitHandler(this, detail, form, event);
+      void applySubmitHandler(this, detail, { form, event, intent, sent });
     } else if (!this.form.emit('form-submit', detail, true)) {
       event?.preventDefault();
       this.resolveWaiting(true);
@@ -227,41 +265,16 @@ export class FormSubmission {
   }
 
   /** Marks the form and its submit buttons busy, keeping focus where it is. */
-  setBusy(isBusy: boolean, form: HTMLFormElement | null): void {
+  setBusy(
+    isBusy: boolean,
+    form: HTMLFormElement | null,
+    submitter?: HTMLElement | null,
+  ): void {
     this.#restore?.();
-    this.#restore = undefined;
     this.isSubmitting = isBusy;
-    if (isBusy) {
-      const root: ParentNode = form ?? this.form.host;
-      const undo = [...root.querySelectorAll<Button>(SUBMIT_BUTTONS)].map(
-        setBusyMark,
-      );
-      form?.setAttribute('aria-busy', 'true');
-      this.#restore = () => {
-        for (const restore of undo) restore();
-        form?.removeAttribute('aria-busy');
-      };
-    }
+    this.#restore = isBusy
+      ? renderBusy(this.form.host, form, submitter)
+      : undefined;
     this.form.syncState();
   }
-}
-
-/** Keeps a submit from happening, for the browser and for the page's listeners. */
-function setStopped(event: Event): void {
-  event.preventDefault();
-  event.stopImmediatePropagation();
-}
-
-function setBusyMark(button: Button): () => void {
-  if (button.localName === 'war-button') {
-    const wasLoading = button.loading;
-    button.loading = true;
-    return () => (button.loading = wasLoading ?? false);
-  }
-  const previous = button.getAttribute('aria-disabled');
-  button.setAttribute('aria-disabled', 'true');
-  return () => {
-    if (previous === null) button.removeAttribute('aria-disabled');
-    else button.setAttribute('aria-disabled', previous);
-  };
 }

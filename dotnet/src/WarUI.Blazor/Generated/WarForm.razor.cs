@@ -66,6 +66,18 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public JsonElement? OnSubmitError { get; set; }
     [Parameter] public JsonElement? PreventDefaultOnSubmit { get; set; }
     [Parameter] public JsonElement? ClearSuccessOnChange { get; set; }
+    [Parameter] public JsonElement? OnBeforeSubmit { get; set; }
+    [Parameter] public JsonElement? OnSubmitStart { get; set; }
+    [Parameter] public JsonElement? OnSubmitSettled { get; set; }
+    [Parameter] public JsonElement? OnSubmitAbort { get; set; }
+    [Parameter] public JsonElement? AbortOnUnmount { get; set; }
+    [Parameter] public string? SubmitMode { get; set; }
+    [Parameter] public JsonElement? AlwaysInclude { get; set; }
+    [Parameter] public string? EmptyDirtySubmit { get; set; }
+    [Parameter] public JsonElement? ValidateForIntent { get; set; }
+    [Parameter] public JsonElement? PendingOnSubmitterOnly { get; set; }
+    [Parameter] public string? AfterSuccess { get; set; }
+    [Parameter] public JsonElement? ReinitializeFrom { get; set; }
     [Parameter] public JsonElement? SubmitTimeoutMs { get; set; }
     [Parameter] public JsonElement? FocusFirstInvalid { get; set; }
     [Parameter] public string? ScrollBehavior { get; set; }
@@ -198,6 +210,18 @@ public partial class WarForm : IAsyncDisposable
             ["onSubmitError"] = OnSubmitError,
             ["preventDefaultOnSubmit"] = PreventDefaultOnSubmit,
             ["clearSuccessOnChange"] = ClearSuccessOnChange,
+            ["onBeforeSubmit"] = OnBeforeSubmit,
+            ["onSubmitStart"] = OnSubmitStart,
+            ["onSubmitSettled"] = OnSubmitSettled,
+            ["onSubmitAbort"] = OnSubmitAbort,
+            ["abortOnUnmount"] = AbortOnUnmount,
+            ["submitMode"] = SubmitMode,
+            ["alwaysInclude"] = AlwaysInclude,
+            ["emptyDirtySubmit"] = EmptyDirtySubmit,
+            ["validateForIntent"] = ValidateForIntent,
+            ["pendingOnSubmitterOnly"] = PendingOnSubmitterOnly,
+            ["afterSuccess"] = AfterSuccess,
+            ["reinitializeFrom"] = ReinitializeFrom,
             ["submitTimeoutMs"] = SubmitTimeoutMs,
             ["focusFirstInvalid"] = FocusFirstInvalid,
             ["scrollBehavior"] = ScrollBehavior,

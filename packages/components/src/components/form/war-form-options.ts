@@ -1,5 +1,10 @@
 /** The optional settings of war-form and the methods that go with them. */
-import type { WarFormSubmitHandler, WarFormValidate } from './form-types.js';
+import type {
+  WarFormSubmitContext,
+  WarFormSubmitHandler,
+  WarFormSubmitSettled,
+  WarFormValidate,
+} from './form-types.js';
 import type {
   WarFormGroupOptions,
   WarFormGroupState,
@@ -140,6 +145,38 @@ export abstract class WarFormOptions<
   declare preventDefaultOnSubmit?: boolean;
   /** True forgets `submitSucceeded` at the first change of a value. */
   declare clearSuccessOnChange?: boolean;
+  /** Runs before the checks; false, or a promise of false, calls it off. */
+  declare onBeforeSubmit?: (values: WarFormValues) => unknown;
+  /** Called as the handler starts. */
+  declare onSubmitStart?: (
+    values: WarFormValues,
+    context: WarFormSubmitContext,
+  ) => void;
+  /** Called last, however a started send ended. */
+  declare onSubmitSettled?: (
+    outcome: WarFormSubmitSettled,
+    values: WarFormValues,
+  ) => void;
+  /** Called when the running handler is called off. */
+  declare onSubmitAbort?: (values: WarFormValues) => void;
+  /** Calls off the running handler. There once the form code is here. */
+  declare readonly abortSubmit?: () => void;
+  /** False lets the handler finish when the form leaves the page. */
+  declare abortOnUnmount?: boolean;
+  /** `dirty` sends only what differs from the start; `all` by default. */
+  declare submitMode?: 'all' | 'dirty';
+  /** Paths that a `dirty` send always carries, as an id. */
+  declare alwaysInclude?: readonly string[];
+  /** With nothing changed, `skip` does not call the handler. */
+  declare emptyDirtySubmit?: 'send' | 'skip';
+  /** False for an intent sends it without the checks. */
+  declare validateForIntent?: (intent: string | undefined) => boolean;
+  /** True marks as busy only the button that submitted. */
+  declare pendingOnSubmitterOnly?: boolean;
+  /** What a success does to the values and to what counts as changed. */
+  declare afterSuccess?: 'keep' | 'reset' | 'clear' | 'reinitialize';
+  /** The new starting values from the answer, for `reinitialize`. */
+  declare reinitializeFrom?: (result: unknown, sent: WarFormValues) => unknown;
   /** An async check still unanswered this long after a submit fails. */
   declare submitTimeoutMs?: number;
   /** False leaves focus where it is after an invalid submit. */

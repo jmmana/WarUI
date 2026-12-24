@@ -1,0 +1,63 @@
+/** What the values become after a successful send, as `afterSuccess` says. */
+import type { FormController } from './form-controller.js';
+import { createFormCopy } from './form-data.js';
+import type { WarFormValues } from './form-types.js';
+
+const isBranch = (value: unknown): value is Record<string, unknown> =>
+  Object.prototype.toString.call(value) === '[object Object]';
+
+/** The same shape with nothing in it; rows of a list stay. */
+function getEmpty(value: unknown): unknown {
+  if (Array.isArray(value))
+    return value.every(isBranch) ? value.map(getEmpty) : [];
+  if (isBranch(value))
+    return Object.fromEntries(
+      Object.entries(value).map(([key, part]) => [key, getEmpty(part)]),
+    );
+  if (typeof value === 'string') return '';
+  return typeof value === 'boolean' ? false : undefined;
+}
+
+/** `server` over `sent`, so what the answer leaves out is kept. */
+function getMerged(sent: unknown, server: unknown): unknown {
+  if (!isBranch(sent) || !isBranch(server)) return server ?? sent;
+  const merged: Record<string, unknown> = { ...sent };
+  for (const [key, value] of Object.entries(server))
+    merged[key] = getMerged(sent[key], value);
+  return merged;
+}
+
+function getStart(
+  form: FormController,
+  sent: WarFormValues,
+  result: unknown,
+): unknown {
+  const { host, values } = form;
+  if (host.afterSuccess === 'keep') return sent;
+  if (host.afterSuccess === 'reset') return values.initial;
+  if (host.afterSuccess === 'clear') return getEmpty(values.initial);
+  const server = host.reinitializeFrom?.(result, sent) ?? result;
+  return getMerged(sent, isBranch(server) ? server : undefined);
+}
+
+/** Moves the starting values, and with them what counts as changed. */
+export function applyAfterSuccess(
+  form: FormController,
+  sent: WarFormValues,
+  result: unknown,
+): void {
+  const { host, values } = form;
+  if (!host.afterSuccess) return;
+  const isKept = host.afterSuccess === 'keep';
+  // `keep` moves only the baseline: edits made while sending stay.
+  const current = createFormCopy(values.current);
+  const touched = [...values.touched];
+  values.rebase(getStart(form, sent, result));
+  form.extras.history.clear();
+  if (isKept) {
+    values.current = current;
+    for (const path of touched) values.touched.add(path);
+  } else form.checks.clear();
+  form.writes.renderAll();
+  form.syncState();
+}

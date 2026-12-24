@@ -104,7 +104,7 @@ function createWriteCalls(form: FormController) {
       checks.clear();
       form.syncState();
     },
-    submit: () => form.submission.submit(),
+    submit: (intent?: string) => form.submission.submit(intent),
     unregister: (path: string, options?: WarFormUnregisterOptions) =>
       extras.unregister(path, options),
     clearField: (path: string, options?: WarFormSetOptions) =>

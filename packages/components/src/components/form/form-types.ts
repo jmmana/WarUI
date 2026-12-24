@@ -131,6 +131,15 @@ export interface WarFormSubmitContext {
   signal: AbortSignal;
   /** The `submit` event that started this; null without a `<form>`. */
   event: SubmitEvent | null;
+  /** `data-intent` or `name="intent"` of the button, or `submit(intent)`. */
+  intent: string | undefined;
+}
+
+/** How a send that started ended. */
+export interface WarFormSubmitSettled {
+  status: 'success' | 'error' | 'aborted';
+  result?: unknown;
+  error?: unknown;
 }
 
 /** Where the last send with a handler stands. */

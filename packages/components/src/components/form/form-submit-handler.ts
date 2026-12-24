@@ -1,11 +1,33 @@
 /** Runs the send handler, records how it ended and tells the page. */
 import { devWarn } from '../../base/dev-warn.js';
+import { applyAfterSuccess } from './form-after-success.js';
 import type { FormController } from './form-controller.js';
 import { parseFormErrors } from './form-server-errors.js';
 import type { SubmitOutcome } from './form-submit-record.js';
+import { handleAborted, handleSettled } from './form-submit-lifecycle.js';
 import { handleIsolated } from './form-subscriptions.js';
 import type { FormSubmission } from './form-submit.js';
-import type { WarFormErrors, WarFormSubmitDetail } from './form-types.js';
+import type {
+  WarFormErrors,
+  WarFormSubmitDetail,
+  WarFormValues,
+} from './form-types.js';
+
+/** A send in progress: what ends it, and what it took. */
+export interface RunningSend {
+  abort: AbortController;
+  end: (outcome: SubmitOutcome) => void;
+  form: HTMLFormElement | null;
+  values: WarFormValues;
+}
+
+interface Attempt {
+  form: HTMLFormElement | null;
+  event: SubmitEvent | null;
+  intent: string | undefined;
+  /** Every value as it was sent, also when only the changed ones went. */
+  sent: WarFormValues;
+}
 
 interface Answer {
   result?: unknown;
@@ -20,32 +42,34 @@ export const getHandler = (form: FormController) =>
 export async function applySubmitHandler(
   submission: FormSubmission,
   detail: WarFormSubmitDetail,
-  form: HTMLFormElement | null,
-  event: SubmitEvent | null,
+  { form, event, intent, sent }: Attempt,
 ): Promise<void> {
+  const { host } = submission.form;
   handleNamelessFields(submission.form);
-  const abort = (submission.abortController = new AbortController());
+  const abort = new AbortController();
   const end = submission.record.start();
-  submission.setBusy(true, form);
+  const { values, formData, submitter } = detail;
+  const run = (submission.running = { abort, end, form, values });
+  submission.setBusy(true, form, submitter);
+  const { signal } = abort;
+  const context = { formData, form, submitter, signal, event, intent };
+  handleIsolated(() => host.onSubmitStart?.(values, context));
   const answer: Answer = {};
   try {
-    answer.result = await getHandler(submission.form)!(detail.values, {
-      formData: detail.formData,
-      form,
-      submitter: detail.submitter,
-      signal: abort.signal,
-      event,
-    });
+    answer.result = await getHandler(submission.form)!(values, context);
   } catch (error) {
     answer.failure = { error };
   }
-  const isAborted = abort.signal.aborted;
-  const outcome: SubmitOutcome = isAborted
-    ? { status: 'aborted' }
-    : getOutcome(answer);
+  // Called off meanwhile: what it answered is dropped.
+  if (submission.running !== run) return;
+  submission.running = undefined;
+  const outcome = getOutcome(answer);
   end(outcome);
   submission.setBusy(false, form);
-  if (!isAborted) await applyReport(submission, detail, answer);
+  if (outcome.status !== 'aborted')
+    return applyReport(submission, { values, sent }, answer);
+  submission.resolveWaiting(false);
+  handleAborted(submission.form, values);
 }
 
 /** The server messages an answer carries, returned or thrown. */
@@ -58,6 +82,8 @@ function getServerErrors({ result, failure }: Answer): unknown {
 function getOutcome(answer: Answer): SubmitOutcome {
   const { result, failure } = answer;
   const error = failure ? failure.error : result;
+  if ((failure?.error as Error | undefined)?.name === 'AbortError')
+    return { status: 'aborted' };
   if (Object.keys(parseFormErrors(getServerErrors(answer))).length)
     return { status: 'error', errorKind: 'server-errors', error };
   if (failure) return { status: 'error', errorKind: 'exception', error };
@@ -67,22 +93,23 @@ function getOutcome(answer: Answer): SubmitOutcome {
 /** Shows the server's messages and says how the submit ended. */
 async function applyReport(
   submission: FormSubmission,
-  detail: WarFormSubmitDetail,
+  { values, sent }: { values: WarFormValues; sent: WarFormValues },
   answer: Answer,
 ): Promise<void> {
   const { form } = submission;
-  const { values } = detail;
   const { result, failure } = answer;
-  const sent = getServerErrors(answer);
-  const isRefused = Object.keys(parseFormErrors(sent)).length > 0;
+  const messages = getServerErrors(answer);
+  const isRefused = Object.keys(parseFormErrors(messages)).length > 0;
   if (!failure && !isRefused) {
     form.emit('form-success', { values, result });
     submission.resolveWaiting(true);
-    return handleIsolated(() => form.host.onSubmitSuccess?.(result, values));
+    applyAfterSuccess(form, sent, result);
+    handleIsolated(() => form.host.onSubmitSuccess?.(result, values));
+    return handleSettled(form, { status: 'success', result }, values);
   }
   const fallback: WarFormErrors = { '': [form.text('formSubmitFailed')] };
-  await form.checks.setServerErrors(sent ?? fallback, {
-    sentValues: values,
+  await form.checks.setServerErrors(messages ?? fallback, {
+    sentValues: sent,
     isMapped: true,
   });
   form.syncState();
@@ -94,9 +121,9 @@ async function applyReport(
   const view = await form.checks.getView();
   await view?.handleInvalidSubmit(form, errors);
   submission.resolveWaiting(false);
-  handleIsolated(() =>
-    form.host.onSubmitError?.(failure ? error : result, values),
-  );
+  const reason = failure ? error : result;
+  handleIsolated(() => form.host.onSubmitError?.(reason, values));
+  handleSettled(form, { status: 'error', error: reason }, values);
 }
 
 const warned = new WeakSet<FormController>();
