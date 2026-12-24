@@ -58,6 +58,11 @@ public partial class WarKanban : IAsyncDisposable
     [Parameter] public bool? HeaderSticky { get; set; }
     [Parameter] public bool? FooterSticky { get; set; }
     [Parameter] public bool? AnnounceFooter { get; set; }
+    [Parameter] public JsonElement? DataAdapter { get; set; }
+    [Parameter] public string? AdapterMode { get; set; }
+    [Parameter] public JsonElement? ErrorTemplate { get; set; }
+    [Parameter] public JsonElement? FieldMap { get; set; }
+    [Parameter] public JsonElement? PendingTemplate { get; set; }
     [Parameter] public JsonElement? GroupHeaderTemplate { get; set; }
     [Parameter] public JsonElement? MaxNestingDepth { get; set; }
     [Parameter] public string? Orientation { get; set; }
@@ -93,6 +98,7 @@ public partial class WarKanban : IAsyncDisposable
     [Parameter] public JsonElement? EmptyColumnTemplate { get; set; }
     [Parameter] public JsonElement? ColumnMinBodyHeight { get; set; }
     [Parameter] public double? ScrollLeft { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnAdapterCall { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBoardReady { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBreakpointChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnRenderedColumnsChange { get; set; }
@@ -146,6 +152,7 @@ public partial class WarKanban : IAsyncDisposable
         ["header-sticky"] = HeaderSticky,
         ["footer-sticky"] = FooterSticky,
         ["announce-footer"] = AnnounceFooter,
+        ["adapter-mode"] = AdapterMode,
         ["orientation"] = Orientation,
         ["lane-header-position"] = LaneHeaderPosition,
         ["scroll-behavior"] = ScrollBehavior,
@@ -162,6 +169,7 @@ public partial class WarKanban : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-adapter-call"] = nameof(ReceiveOnAdapterCall),
                 ["war-board-ready"] = nameof(ReceiveOnBoardReady),
                 ["war-breakpoint-change"] = nameof(ReceiveOnBreakpointChange),
                 ["war-rendered-columns-change"] = nameof(ReceiveOnRenderedColumnsChange),
@@ -243,6 +251,11 @@ public partial class WarKanban : IAsyncDisposable
             ["headerSticky"] = HeaderSticky,
             ["footerSticky"] = FooterSticky,
             ["announceFooter"] = AnnounceFooter,
+            ["dataAdapter"] = DataAdapter,
+            ["adapterMode"] = AdapterMode,
+            ["errorTemplate"] = ErrorTemplate,
+            ["fieldMap"] = FieldMap,
+            ["pendingTemplate"] = PendingTemplate,
             ["groupHeaderTemplate"] = GroupHeaderTemplate,
             ["maxNestingDepth"] = MaxNestingDepth,
             ["orientation"] = Orientation,
@@ -279,6 +292,12 @@ public partial class WarKanban : IAsyncDisposable
             ["columnMinBodyHeight"] = ColumnMinBodyHeight,
             ["scrollLeft"] = ScrollLeft,
         });
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAdapterCall(JsonElement detail)
+    {
+        await OnAdapterCall.InvokeAsync(detail);
     }
 
     [JSInvokable]
