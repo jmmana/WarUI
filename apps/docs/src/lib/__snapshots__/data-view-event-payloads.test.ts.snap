@@ -4,7 +4,7 @@ exports[`data-view event payloads > keeps the published shapes 1`] = `
 "action-mode-change: { key: null | number | string; mode: string }
 active-item-change: { key: number | string | undefined; previous: number | string | undefined }
 after-export: { fileName: string; format: string; rowCount: number }
-after-print: null
+after-print: null | { rowCount: number }
 aggregates-change: { aggregates: Record<string, Record<string, unknown>> }
 animation-end: { part: string }
 animation-start: { part: string }
@@ -16,7 +16,7 @@ before-export: { format: string; headers: (string)[]; rowCount: number; rows: ((
 before-item-create: { defaults: Record<string, unknown>; item: Record<string, unknown> }
 before-item-drop: WarDataViewDrop & { transferId?: string | undefined; }
 before-items-delete: { items: (Record<string, unknown>)[]; keys: (number | string)[] }
-before-print: null
+before-print: null | { rowCount: number }
 breakpoint-change: { next: string | undefined; previous: string | undefined; resolvedOptions: { columns?: number | undefined; density?: "comfortable" | "compact" | "standard" | undefined; gap?: string | undefined; layout?: "compact" | "dense" | "grid" | "list" | "masonry" | "strip" | "table" | string & Record<never, never> | undefined; mediaAspectRatio?: number | string | undefined } }
 bulk-action-complete: { action: string; failed: (number | string)[]; succeeded: (number | string)[] }
 bus-error: { message: string; topic: string }
@@ -46,7 +46,8 @@ editor-open: { item: Record<string, unknown>; key: number | string }
 error: { cause: unknown; code?: string | undefined; message: string; retryable: false | true; status?: number | undefined }
 expansion-restore: { reason?: "error" | "none" | "version" | undefined; restored: false | true }
 export-cancelled: { done: number; total: number }
-export-progress: { done: number; total: number }
+export-error: { done: number; message: string; total: number }
+export-progress: { done: number; remainingMs?: number | undefined; total: number }
 export-warning: { field?: string | undefined; message: string; rowCount?: number | undefined }
 external-drop: { data: Record<string, string>; items: (Record<string, unknown>)[]; keys: (number | string)[]; zone: string }
 file-drop-rejected: { file: File; reason: "count" | "empty" | "folder" | "size" | "type" }
@@ -104,6 +105,7 @@ persist-error: { message: string; phase: string }
 poll: { count: number }
 prefetch: { direction: -1 | 1; pages: (number)[] }
 preset-change: { action: string; preset: { builtIn?: false | true | undefined; id: string; name: string; state: Partial<WarDataViewQueryState>; v?: 1 | undefined } }
+print-warning: { rowCount: number }
 query-change: { version: number }
 query-state-change: { expression?: undefined | { field: string; negate?: false | true | undefined; operator: string; value: unknown } | { filters: (WarDataViewFilterCondition | WarDataViewFilterGroup)[]; logic: "and" | "or"; negate?: false | true | undefined }; facets: Record<string, WarDataViewFacetValue>; scope: string; search: string; sort: ({ direction: "asc" | "desc"; field: string })[]; v: 1 }
 reach-end: { loaded: number }
@@ -144,7 +146,7 @@ validation-change: { errors: ({ field: string; message: string })[] }
 validation-error: { input: string; key: "format.parseDate" | "format.parseNumber" | "format.parseRange"; kind: "date" | "number"; message: string }
 view-applied: { id: string; name: string }
 view-state-change: { collapsedGroups: (string)[]; expandedGroups: (string)[]; facets: Record<string, unknown>; groupBy: (string)[]; search: string; sort: ({ direction: "asc" | "desc"; field: string })[]; v: 1 }
-views-change: { views: ({ id: string; name: string })[] }
+views-change: { defaultId?: string | undefined; views: ({ id: string; name: string })[] }
 visible-column-range-change: { end: number; start: number }
 visible-range-change: { end: number; start: number } | { end: number; start: number; total: number }
 zone-dragenter: { zone: string }

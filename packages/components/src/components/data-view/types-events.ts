@@ -35,7 +35,7 @@ export interface WarDataViewEventDetails {
   'action-mode-change': { key: Key | null; mode: string };
   'active-item-change': { key: Key | undefined; previous: Key | undefined };
   'after-export': { format: string; fileName: string; rowCount: number };
-  'after-print': null;
+  'after-print': { rowCount: number } | null;
   'aggregates-change': { aggregates: Record<string, Record<string, unknown>> };
   'animation-end': { part: string };
   'animation-start': { part: string };
@@ -53,7 +53,7 @@ export interface WarDataViewEventDetails {
   'before-item-create': { item: Record<string, unknown>; defaults: Record<string, unknown> };
   'before-item-drop': WarDataViewDrop & { transferId?: string };
   'before-items-delete': { keys: Key[]; items: Record<string, unknown>[] };
-  'before-print': null;
+  'before-print': { rowCount: number } | null;
   'breakpoint-change': {
     previous: string | undefined;
     next: string | undefined;
@@ -104,7 +104,8 @@ export interface WarDataViewEventDetails {
   'error': WarDataViewError;
   'expansion-restore': WarDataViewExpansionRestore;
   'export-cancelled': { done: number; total: number };
-  'export-progress': { done: number; total: number };
+  'export-error': { done: number; total: number; message: string };
+  'export-progress': { done: number; total: number; remainingMs?: number };
   'export-warning': { message: string; field?: string; rowCount?: number };
   'external-drop': { zone: string; keys: Key[]; items: Record<string, unknown>[]; data: Record<string, string> };
   'file-drop-rejected': WarDataViewFileRejection;
@@ -199,6 +200,7 @@ export interface WarDataViewEventDetails {
   'poll': { count: number };
   'prefetch': { pages: number[]; direction: 1 | -1 };
   'preset-change': { action: string; preset: WarDataViewPreset };
+  'print-warning': { rowCount: number };
   'query-change': { version: number };
   'query-state-change': WarDataViewQueryState;
   'reach-end': { loaded: number };
@@ -252,7 +254,7 @@ export interface WarDataViewEventDetails {
   };
   'view-applied': { id: string; name: string };
   'view-state-change': WarDataViewViewState;
-  'views-change': { views: { id: string; name: string }[] };
+  'views-change': { views: { id: string; name: string }[]; defaultId?: string };
   'visible-column-range-change': WarDataViewRange;
   'visible-range-change': { start: number; end: number; total: number } | WarDataViewRange;
   'zone-dragenter': { zone: string };
@@ -276,4 +278,5 @@ export type WarDataViewCancelableEvent =
   | 'war-before-items-delete'
   | 'war-drag-start'
   | 'war-edit-start'
-  | 'war-editor-guard';
+  | 'war-editor-guard'
+  | 'war-print-warning';

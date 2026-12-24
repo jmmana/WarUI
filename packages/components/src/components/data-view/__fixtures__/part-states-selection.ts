@@ -3,7 +3,7 @@
 import { html } from 'lit';
 import { expect, vi } from 'vitest';
 import { createFrames, createView, emitPointer, getItems } from '../lasso-test-fixture.js';
-import { list, mount, find, part, has, ready, click, wait, type PartState } from './part-states.js';
+import { list, mount, part, has, ready, click, wait, type PartState } from './part-states.js';
 
 export const SELECTION_STATES: PartState[] = [
   [
