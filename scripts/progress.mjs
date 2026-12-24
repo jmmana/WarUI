@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 // Regenerates the progress table in README.md (between the progress markers).
 // Planned features per component: docs/progress/planned.json. Developed = one live docs example per feature in apps/docs/src/examples/<folder>/ (*-DEMO.ts files show a component and are not counted).
+// An example that declares openCriteria is not developed yet and is not counted.
 // Usage: node scripts/progress.mjs [--check]   (--check exits 1 if README is out of date)
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
+import { countsAsDeveloped } from './progress-count.mjs';
 
 const planned = JSON.parse(readFileSync('docs/progress/planned.json', 'utf8'));
 const FOLDER = { grid: 'WarGrid', button: 'WarButton', calendar: 'WarCalendar', dashboard: 'WarDashboardLayout', 'date-time-picker': 'WarDateTimePicker', dock: 'WarDockManager', fab: 'WarFAB', kanban: 'WarKanbanBoard' };
@@ -19,7 +21,7 @@ if (existsSync(root)) {
   for (const dir of readdirSync(root, { withFileTypes: true })) {
     if (!dir.isDirectory() || dir.name === 'fixture') continue;
     const name = FOLDER[dir.name] ?? pascal(dir.name);
-    done.set(name, (done.get(name) ?? 0) + readdirSync(`${root}/${dir.name}`).filter((f) => f.endsWith('.ts') && !f.endsWith('-DEMO.ts')).length);
+    done.set(name, (done.get(name) ?? 0) + readdirSync(`${root}/${dir.name}`).filter((f) => f.endsWith('.ts') && countsAsDeveloped(f, readFileSync(`${root}/${dir.name}/${f}`, 'utf8'))).length);
   }
 }
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
