@@ -178,3 +178,6 @@ export function getNearestPoint(
     ? windowedNearest(built.sorted, x, y, bounds)
     : nearestTooltipPoint(built.shown, x, y, bounds);
 }
+
+// Names published in 2.0.0.
+export { getChartPoints as points, createChartPointSet as build, getNearestPoint as nearest };

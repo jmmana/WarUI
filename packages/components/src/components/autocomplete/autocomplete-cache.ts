@@ -90,3 +90,6 @@ export function getAutoCompleteCacheStore<V>(
 }
 
 export { applyResetSharedCaches as autoCompleteResetSharedCaches, createStorageAdapter as autoCompleteStorageAdapter } from './autocomplete-cache-storage.js';
+
+// Names published in 2.0.0.
+export { getAutoCompleteCacheStore as autoCompleteCacheStore };

@@ -24,3 +24,6 @@ export type WarDateTimePickerReselectMode =
 export type WarDateTimePickerEdgeAdvance = 'toggle' | 'stay' | 'start-then-end';
 export type WarDateTimePickerIncompleteOnClose =
   'keep' | 'revert' | 'single-day';
+
+// Names published in 2.0.0.
+export { getReselectedRange as reselectRange, getAdvancedEdge as advanceEdge } from './range-pick-rules.js';

@@ -134,3 +134,6 @@ export type AutoCompleteAction =
   | { type: 'select'; value: unknown; label: string };
 
 export { createRecentPlugin as autoCompleteRecentPlugin, applyAutocompleteAction as autoCompleteReduce, createAutoCompleteHeadless } from './autocomplete-headless.js';
+
+// Names published in 2.0.0.
+export { createAutoCompleteHeadless as autoCompleteCreateHeadless } from './autocomplete-headless.js';

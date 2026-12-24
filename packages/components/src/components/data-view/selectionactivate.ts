@@ -135,3 +135,6 @@ registerDataViewFeatures({
   renderItemLink: renderItemLink,
   activateItem: applyItemActivation,
 });
+
+// Names published in 2.0.0.
+export { applyItemActivation as activateItem, handleRowClick as onRowClick, handleRowDoubleClick as onRowDoubleClick, handleRowEnter as onRowEnter };

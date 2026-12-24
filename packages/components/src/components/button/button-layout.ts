@@ -222,3 +222,9 @@ export interface ResponsiveRuleInput {
   readonly overflow: WarButtonOverflow;
   readonly hasEndSlot: boolean;
 }
+
+// Names published in 2.0.0.
+export { parseCssLength as normalizeCssLength } from '../../functions/layout/parse-css-length.js';
+export { getUnknownBreakpointKeys as collectUnknownBreakpointKeys } from '../../functions/layout/get-unknown-breakpoint-keys.js';
+export { renderResponsiveCss as buildResponsiveCss } from '../../functions/layout/render-responsive-css.js';
+export { getContainerAncestor as findContainerAncestor } from '../../functions/layout/get-container-ancestor.js';

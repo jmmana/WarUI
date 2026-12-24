@@ -69,3 +69,6 @@ export const WAR_DATA_PAGER_REFERENCE_STATES: Readonly<
   invalid: { total: '-5' },
   unknown: { 'has-next': '' },
 };
+
+// Names published in 2.0.0.
+export { syncDataPagerSize as observeDataPagerSize } from './data-pager-size.js';

@@ -30,7 +30,7 @@ it('LINE-A26-F06 imports no other chart, so the embed budget holds', () => {
     for (const [, spec = ''] of text.matchAll(/from\s+'([^']+)'/g)) {
       // Only a facade may name the on-demand parts: the element import()s them.
       const local = (
-        facade ? /^\.\/(parts\/)?[\w-]+\.js$/ : /^\.\/[\w-]+\.js$/
+        facade ? /^\.\/(parts\/|features\/)?[\w-]+\.js$/ : /^\.\/[\w-]+\.js$/
       ).test(spec);
       const shared =
         spec.startsWith('../../base/') ||

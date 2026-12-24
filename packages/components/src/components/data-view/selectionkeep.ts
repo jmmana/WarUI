@@ -212,3 +212,6 @@ registerDataViewFeatures({
   selectionSummary: getSelectionSummary,
   pruneSelection: pruneSelection,
 });
+
+// Names published in 2.0.0.
+export { getSelectionSummary as selectionSummary };

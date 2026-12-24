@@ -94,3 +94,6 @@ export function setAnnouncement(
     host.testMode ? 0 : host.announceDelay,
   );
 }
+
+// Name published in 2.0.0.
+export { counterState as state };

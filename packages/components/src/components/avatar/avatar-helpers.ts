@@ -6,3 +6,9 @@ export type { WarAvatarResolver, WarAvatarReferrerPolicy, WarAvatarCrossOrigin }
 export { parseFocalPoint, isSafeImageSource, parseSrcsetUrls, isSafeSrcset, FAILURE_TTL_MS, setFailure, hasRecentFailure, applyFailureReset, applyAllFailuresReset, RESOLVER_TTL_MS, resolveCached, applyResolvedReset, REFERRER_POLICIES, CROSS_ORIGINS, DEFAULT_REFERRER_POLICY, resolveReferrerPolicy, resolveCrossOrigin } from './avatar-image-safety.js';
 export type { WarAvatarSprite, ResolvedSprite, WarAvatarKind, WarAvatarMember, TeamTile } from './avatar-sprite-team.js';
 export { resolveSprite, AVATAR_KINDS, resolveKind, MAX_TEAM_TILES, computeTeamTiles } from './avatar-sprite-team.js';
+
+// Names published in 2.0.0.
+export { getLocaleLanguage as localeLanguage, parseInitials as normalizeInitials } from './avatar-name-initials.js';
+export { computeNameHash as hashName } from './avatar-color-palette.js';
+export { parseSrcsetUrls as srcsetUrls, setFailure as recordFailure, applyFailureReset as clearFailure, applyAllFailuresReset as clearAllFailures, applyResolvedReset as clearResolved } from './avatar-image-safety.js';
+export { computeTeamTiles as teamTiles } from './avatar-sprite-team.js';

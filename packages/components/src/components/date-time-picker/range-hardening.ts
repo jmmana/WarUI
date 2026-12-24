@@ -254,3 +254,6 @@ export function runSelfAudit(checks: Record<string, () => boolean>) {
     failed: results.filter((r) => !r.passed).map((r) => r.name),
   };
 }
+
+// Names published in 2.0.0.
+export { getTelemetryFindings as telemetryFindings };

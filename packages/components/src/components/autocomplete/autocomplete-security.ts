@@ -30,3 +30,8 @@ export * from './autocomplete-security-paste.js';
 export * from './autocomplete-security-policy.js';
 
 export { createAutocompleteLogger as autoCompleteCreateLogger, createScopedCache as autoCompleteScopedCache } from './autocomplete-scoped-cache.js';
+
+// Names published in 2.0.0.
+export { computeAutoCompleteTruncateGraphemes as autoCompleteTruncateGraphemes, getAutoCompleteSanitizePaste as autoCompleteSanitizePaste, getAutoCompleteDetectPii as autoCompleteDetectPii, getAutoCompleteSpoofCheck as autoCompleteSpoofCheck, getAutoCompleteValidateRanges as autoCompleteValidateRanges } from './autocomplete-security-paste.js';
+export { isAutoCompleteUrlAllowed as autoCompleteUrlAllowed, getAutoCompleteBudgetedFilter as autoCompleteBudgetedFilter, getAutoCompleteTrustedPolicy as autoCompleteTrustedPolicy, createAutoCompleteStyle as autoCompleteCreateStyle, getAutoCompleteStyleHashes as autoCompleteStyleHashes } from './autocomplete-trusted-content.js';
+export { getAutoCompleteSecurityReport as autoCompleteSecurityReport, renderAutoCompleteHtml as autoCompleteRenderHtml } from './autocomplete-security-policy.js';

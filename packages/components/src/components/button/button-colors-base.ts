@@ -58,3 +58,10 @@ export type BuiltinButtonIntent = (typeof BUILTIN_BUTTON_INTENTS)[number];
 
 export const registeredIntents = new Map<string, string>();
 export const intentRegistryChanges = new EventTarget();
+
+// Names published in 2.0.0.
+export { computeClampedByte as clampByte } from '../../functions/theme/compute-clamped-byte.js';
+export { computeClampedUnit as clampUnit } from '../../functions/theme/compute-clamped-unit.js';
+export { formatRgbHex as rgbToHex } from '../../functions/theme/format-rgb-hex.js';
+export { closeRegisteredIntents as clearRegisteredIntents } from '../../functions/theme/close-registered-intents.js';
+export { getClosestOption as closestOption } from '../../functions/theme/get-closest-option.js';

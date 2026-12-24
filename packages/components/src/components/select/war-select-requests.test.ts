@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/require-await -- stub loaders */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { WarSelectRequestCache } from './select-loader.js';
+import { WarSelectRequestCache } from './select-load-cache.js';
 import { create, events, labels, settle } from './select-test-kit.js';
 
 afterEach(() => {

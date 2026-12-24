@@ -62,3 +62,6 @@ export function appBarProviderValues(host: Element): WarAppBarProviderValues {
   }
   return merged;
 }
+
+// Names published in 2.0.0.
+export { subscribeRatingConfig as subscribeAppBarConfig } from '../rating/rating-config.js';

@@ -6,7 +6,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import ts from 'typescript';
-import { isSource, read, repoRoot } from './lib.mjs';
+import { isSource, read, repoRoot, isCompatibilityPath } from './lib.mjs';
 
 export const VERBS = ['render', 'get', 'set', 'handle', 'format', 'parse', 'load', 'create', 'update', 'apply', 'resolve', 'sync', 'emit', 'measure', 'toggle', 'open', 'close', 'focus', 'compute', 'is', 'has', 'can'];
 export const AREAS = ['form', 'icon', 'keyboard', 'popup', 'intl', 'theme', 'layout', 'data', 'a11y', 'events', 'dom', 'misc'];
@@ -182,7 +182,7 @@ export function checkNaming(scope = diffScope()) {
     out.push(...checkSource(read(`${repoRoot}${file}`), file, lines));
     if (lines === null) {
       const m = /^(.*\/components\/[^/]+)\/features\/[^/]+\.ts$/.exec(file);
-      if (m) {
+      if (m && !isCompatibilityPath(read(`${repoRoot}${file}`))) {
         const dir = `${repoRoot}${m[1]}`;
         const texts = readdirSync(dir).filter((f) => f.endsWith('.ts')).map((f) => read(`${dir}/${f}`));
         out.push(...checkFeatureFile(file, texts));

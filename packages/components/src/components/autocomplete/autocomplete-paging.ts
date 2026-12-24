@@ -211,3 +211,6 @@ export class AutoCompleteBidirectionalPager<T> {
     return page.items.length;
   }
 }
+
+// Names published in 2.0.0.
+export { getAutoCompleteWorkerFilter as autoCompleteWorkerFilter };

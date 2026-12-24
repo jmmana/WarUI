@@ -119,3 +119,7 @@ export const BIDI_NAMES: Record<string, string> = {
   '⁨': 'FSI',
   '⁩': 'PDI',
 };
+
+// Names published in 2.0.0.
+export { syncButtonStringsListener as onButtonStringsChange } from '../../functions/intl/sync-button-strings-listener.js';
+export { formatInterpolation as interpolate } from '../../functions/intl/format-interpolation.js';

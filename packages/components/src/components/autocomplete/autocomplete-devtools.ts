@@ -117,3 +117,8 @@ export function autoCompleteLocaleCoverage(
 
 export * from './autocomplete-devtools-catalog.js';
 export * from './autocomplete-devtools-config.js';
+
+// Names published in 2.0.0.
+export { getAutoCompleteWarningCatalog as autoCompleteWarningCatalog, getAutoCompleteDiagnose as autoCompleteDiagnose, getAutoCompleteReportWarnings as autoCompleteReportWarnings, getAutoCompleteDatasetAdvisories as autoCompleteDatasetAdvisories } from './autocomplete-devtools-catalog.js';
+export { getAutoCompleteUpgradeConfig as autoCompleteUpgradeConfig, getAutoCompleteTranslateConfig as autoCompleteTranslateConfig, getAutoCompleteFromDatalist as autoCompleteFromDatalist, getAutoCompleteEncodeConfig as autoCompleteEncodeConfig, getAutoCompleteDecodeConfig as autoCompleteDecodeConfig } from './autocomplete-devtools-config.js';
+export { createAutoCompleteDebugSnapshot as autoCompleteDebugSnapshot };

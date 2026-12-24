@@ -1,5 +1,5 @@
 import { featureModule, loadFeature } from '../../base/features.js';
-import { WarSelectRequestCache, type LoadHooks, type LoadSettings } from './select-loader.js';
+import { WarSelectRequestCache, type LoadHooks, type LoadSettings } from './select-load-cache.js';
 import type * as Loader from './features/loader.js';
 
 export interface QueueHooks extends LoadHooks {

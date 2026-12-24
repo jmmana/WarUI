@@ -26,6 +26,16 @@ export const isGenerated = (p) => /\.generated\.[jt]s$/.test(p) || /\/locales\//
 /** Production TypeScript sources (no tests, generated files or locale tables). */
 export const isSource = (p) => /\.[cm]?ts$/.test(p) && !isTest(p) && !isGenerated(p);
 
+/**
+ * A file of nothing but `export ... from` keeps a published import path alive: it
+ * holds no code of its own, so the feature-file rules do not apply to it.
+ */
+export const isCompatibilityPath = (text) =>
+  text
+    .replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')
+    .replace(/\bexport\s+(?:type\s+)?\{[^}]*\}\s*from\s*['"][^'"]+['"];?/g, '')
+    .trim() === '';
+
 export const read = (p) => readFileSync(p, 'utf8');
 export const rel = (p, base = repoRoot) => relative(base, p).split('\\').join('/');
 export { dirname, join, resolve };
