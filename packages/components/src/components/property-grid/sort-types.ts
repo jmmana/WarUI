@@ -41,6 +41,8 @@ export interface WarPropertyCategorySorting {
 }
 
 export interface WarPropertySorting {
+  /** Scrolls the selected row into view when the order changes. */
+  readonly scrollSelected?: boolean;
   /** One toolbar button for each, in this order, in place of the view one. */
   readonly toolbarModes?: readonly WarPropertySortModeName[];
   /** Categories sorted their own way, by name. */

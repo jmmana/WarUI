@@ -96,6 +96,7 @@ type NativeElement = HTMLElement & {
   categoryOrder?: WarPropertyCategoryOrder | undefined;
   sortMode?: WarPropertySortMode | undefined;
   sorting?: WarPropertySorting | undefined;
+  selectedProperty?: string | undefined;
   showHiddenProperties?: boolean | undefined;
   inferDescriptors?: boolean | undefined;
   inferenceDepth?: number | undefined;
@@ -269,6 +270,7 @@ export const WarPropertyGrid = defineComponent({
     sorting: {
       type: null as unknown as PropType<WarPropertySorting | undefined>,
     },
+    selectedProperty: { type: null as unknown as PropType<string | undefined> },
     showHiddenProperties: {
       type: null as unknown as PropType<boolean | undefined>,
     },
@@ -465,6 +467,11 @@ export const WarPropertyGrid = defineComponent({
       event instanceof CustomEvent,
     'descriptor-load-error': (event: CustomEvent<{ error: unknown }>) =>
       event instanceof CustomEvent,
+    'selection-change': (event: CustomEvent<{ selectedProperty: string }>) =>
+      event instanceof CustomEvent,
+    'properties-change': (
+      event: CustomEvent<{ added: string[]; removed: string[] }>,
+    ) => event instanceof CustomEvent,
     'sort-error': (event: CustomEvent<{ error: unknown }>) =>
       event instanceof CustomEvent,
     'metadata-recomputed': (event: CustomEvent<{ keys: string[] }>) =>
@@ -533,6 +540,7 @@ export const WarPropertyGrid = defineComponent({
         syncProp(node, 'categoryOrder', props.categoryOrder);
         syncProp(node, 'sortMode', props.sortMode);
         syncProp(node, 'sorting', props.sorting);
+        syncProp(node, 'selectedProperty', props.selectedProperty);
         syncProp(node, 'showHiddenProperties', props.showHiddenProperties);
         syncProp(node, 'inferDescriptors', props.inferDescriptors);
         syncProp(node, 'inferenceDepth', props.inferenceDepth);
@@ -719,6 +727,16 @@ export const WarPropertyGrid = defineComponent({
             event: CustomEvent<{ error: unknown }>,
           ) => {
             emit('descriptor-load-error', event);
+          },
+          'on:war-selection-change': (
+            event: CustomEvent<{ selectedProperty: string }>,
+          ) => {
+            emit('selection-change', event);
+          },
+          'on:war-properties-change': (
+            event: CustomEvent<{ added: string[]; removed: string[] }>,
+          ) => {
+            emit('properties-change', event);
           },
           'on:war-sort-error': (event: CustomEvent<{ error: unknown }>) => {
             emit('sort-error', event);

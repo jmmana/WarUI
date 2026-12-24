@@ -2,6 +2,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import type { CategoryRow, PropertyRow } from './property-rows.js';
 import { getRowPosition } from './aria-rows.js';
+import { isAddedRow } from './dynamic-properties.js';
 import { getState } from './grid-state.js';
 import { applyPathReset } from './reset.js';
 import { getFailures } from './multi-validation.js';
@@ -202,6 +203,24 @@ function renderFailures(context: GridContext, row: PropertyRow): unknown {
   </details>`;
 }
 
+/** The parts of a property row, which style its state. */
+function getRowParts(
+  context: GridContext,
+  row: PropertyRow,
+  active: boolean,
+): string {
+  const parts = ['row'];
+  const marked = row.changed && context.host.showModifiedIndicator !== false;
+  if (marked) parts.push('changed');
+  if (row.pending) parts.push('pending');
+  if (row.recomputed) parts.push('recomputed');
+  if (row.message) parts.push('invalid');
+  if (active) parts.push('active');
+  if (row.hidden) parts.push('hidden');
+  if (isAddedRow(context.host, row.id)) parts.push('added');
+  return parts.join(' ');
+}
+
 /** Renders one property row. */
 export function renderRow(
   context: GridContext,
@@ -215,16 +234,8 @@ export function renderRow(
     context.text('propertyGridUpdatedOutside', { name: row.label, value }),
   );
   const position = getRowPosition(row);
-  const parts = ['row'];
-  const marked = row.changed && context.host.showModifiedIndicator !== false;
-  if (marked) parts.push('changed');
-  if (row.pending) parts.push('pending');
-  if (row.recomputed) parts.push('recomputed');
-  if (row.message) parts.push('invalid');
-  if (active) parts.push('active');
-  if (row.hidden) parts.push('hidden');
   return html`<div
-    part=${parts.join(' ')}
+    part=${getRowParts(context, row, active)}
     role="row"
     data-row=${row.id}
     tabindex=${tab}

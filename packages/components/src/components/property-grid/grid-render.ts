@@ -20,6 +20,7 @@ import type * as Toolbar from './features/toolbar.js';
 import type * as Diagnostics from './features/diagnostics.js';
 import { featureModule } from '../../base/features.js';
 import { getGridLabel, renderColumns, updateRowAria } from './aria-rows.js';
+import { handleSelection, setSelection } from './selection.js';
 import { handleSortAnnouncement } from './sort-announce.js';
 import { handleSortModeChange } from './sort-mode.js';
 import { emitValidityChanges } from './validity.js';
@@ -60,6 +61,7 @@ function setActive(
     state.editing = { id: found.id, value: found.value };
     state.seen = undefined;
   }
+  if (found) setSelection(context, found);
   if (!row || state.active === row.dataset.row) return;
   state.active = row.dataset.row!;
   context.host.requestUpdate();
@@ -197,6 +199,7 @@ function renderContent(context: GridContext): TemplateResult {
   const seen: Seen = new Map();
   const rows = createRows({ ...context, state, seen });
   applyVisibility(context, rows, seen);
+  handleSelection(context, rows);
   emitValidityChanges(context, rows);
   if (context.host.inferDescriptors) emitResolvedDescriptors(context);
   const active = getActiveRow(rows, state.active);

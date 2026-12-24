@@ -100,6 +100,7 @@ type NativeElement = HTMLElement & {
   categoryOrder?: WarPropertyCategoryOrder | undefined;
   sortMode?: WarPropertySortMode | undefined;
   sorting?: WarPropertySorting | undefined;
+  selectedProperty?: string | undefined;
   showHiddenProperties?: boolean | undefined;
   inferDescriptors?: boolean | undefined;
   inferenceDepth?: number | undefined;
@@ -201,6 +202,7 @@ export interface WarPropertyGridProps extends Omit<
   | 'categoryOrder'
   | 'sortMode'
   | 'sorting'
+  | 'selectedProperty'
   | 'showHiddenProperties'
   | 'inferDescriptors'
   | 'inferenceDepth'
@@ -256,6 +258,8 @@ export interface WarPropertyGridProps extends Omit<
   | 'onHistoryChange'
   | 'onVariantChange'
   | 'onDescriptorLoadError'
+  | 'onSelectionChange'
+  | 'onPropertiesChange'
   | 'onSortError'
   | 'onMetadataRecomputed'
   | 'onLocaleChange'
@@ -320,6 +324,7 @@ export interface WarPropertyGridProps extends Omit<
   categoryOrder?: WarPropertyCategoryOrder | undefined;
   sortMode?: WarPropertySortMode | undefined;
   sorting?: WarPropertySorting | undefined;
+  selectedProperty?: string | undefined;
   showHiddenProperties?: boolean | undefined;
   inferDescriptors?: boolean | undefined;
   inferenceDepth?: number | undefined;
@@ -435,6 +440,12 @@ export interface WarPropertyGridProps extends Omit<
   ) => void;
   onVariantChange?: (event: CustomEvent<{ from: string; to: string }>) => void;
   onDescriptorLoadError?: (event: CustomEvent<{ error: unknown }>) => void;
+  onSelectionChange?: (
+    event: CustomEvent<{ selectedProperty: string }>,
+  ) => void;
+  onPropertiesChange?: (
+    event: CustomEvent<{ added: string[]; removed: string[] }>,
+  ) => void;
   onSortError?: (event: CustomEvent<{ error: unknown }>) => void;
   onMetadataRecomputed?: (event: CustomEvent<{ keys: string[] }>) => void;
   onLocaleChange?: (event: CustomEvent<{ locale: string }>) => void;
@@ -498,6 +509,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       categoryOrder,
       sortMode,
       sorting,
+      selectedProperty,
       showHiddenProperties,
       inferDescriptors,
       inferenceDepth,
@@ -553,6 +565,8 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       onHistoryChange,
       onVariantChange,
       onDescriptorLoadError,
+      onSelectionChange,
+      onPropertiesChange,
       onSortError,
       onMetadataRecomputed,
       onLocaleChange,
@@ -622,6 +636,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'categoryOrder', categoryOrder);
       syncProp(node, 'sortMode', sortMode);
       syncProp(node, 'sorting', sorting);
+      syncProp(node, 'selectedProperty', selectedProperty);
       syncProp(node, 'showHiddenProperties', showHiddenProperties);
       syncProp(node, 'inferDescriptors', inferDescriptors);
       syncProp(node, 'inferenceDepth', inferenceDepth);
@@ -814,6 +829,16 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         'war-descriptor-load-error',
         handleonDescriptorLoadError,
       );
+      const handleonSelectionChange = (event: Event) => {
+        onSelectionChange?.(event as CustomEvent<{ selectedProperty: string }>);
+      };
+      node.addEventListener('war-selection-change', handleonSelectionChange);
+      const handleonPropertiesChange = (event: Event) => {
+        onPropertiesChange?.(
+          event as CustomEvent<{ added: string[]; removed: string[] }>,
+        );
+      };
+      node.addEventListener('war-properties-change', handleonPropertiesChange);
       const handleonSortError = (event: Event) => {
         onSortError?.(event as CustomEvent<{ error: unknown }>);
       };
@@ -881,6 +906,14 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         node.removeEventListener(
           'war-descriptor-load-error',
           handleonDescriptorLoadError,
+        );
+        node.removeEventListener(
+          'war-selection-change',
+          handleonSelectionChange,
+        );
+        node.removeEventListener(
+          'war-properties-change',
+          handleonPropertiesChange,
         );
         node.removeEventListener('war-sort-error', handleonSortError);
         node.removeEventListener(

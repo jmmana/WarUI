@@ -7,6 +7,7 @@ export const en = {
   propertyGridByDeclaration: 'declaration',
   propertyGridByRule: 'custom rule',
   propertyGridAscending: 'ascending',
+  propertyGridProperties: 'Properties added: {added}. Removed: {removed}.',
   propertyGridDescending: 'descending',
   propertyGridNameColumn: 'Property',
   propertyGridValueColumn: 'Value',
@@ -24,6 +25,8 @@ export const es: Partial<Record<keyof typeof en, string>> = {
   propertyGridByDeclaration: 'declaración',
   propertyGridByRule: 'regla propia',
   propertyGridAscending: 'ascendente',
+  propertyGridProperties:
+    'Propiedades agregadas: {added}. Quitadas: {removed}.',
   propertyGridDescending: 'descendente',
   propertyGridNameColumn: 'Propiedad',
   propertyGridValueColumn: 'Valor',

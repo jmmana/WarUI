@@ -182,6 +182,8 @@ export abstract class PropertyGridOptions extends PropertyGridSortApi {
   declare sortMode: WarPropertySortMode | undefined;
   /** Direction, comparators and collation of the order. */
   declare sorting: WarPropertySorting | undefined;
+  /** The dot path of the selected property. */
+  declare selectedProperty: string | undefined;
   /** Shows the hidden rows, dimmed, for debugging. */
   declare showHiddenProperties: boolean | undefined;
   /** With a list of descriptors: also rows for the keys it does not name. */

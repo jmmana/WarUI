@@ -1,6 +1,25 @@
 import { css } from 'lit';
 
 export const rowStyles = css`
+  @keyframes war-property-added {
+    from {
+      outline: 2px solid var(--war-color-primary);
+      outline-offset: -2px;
+    }
+    to {
+      outline: 2px solid transparent;
+      outline-offset: -2px;
+    }
+  }
+  [part~='added'] {
+    animation: war-property-added 2s ease-out;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [part~='added'] {
+      animation: none;
+    }
+  }
+
   [part~='row'],
   [part='category'] {
     border-block-end: 1px solid var(--war-color-border);

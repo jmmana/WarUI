@@ -14,6 +14,7 @@ public sealed record WarPropertyGridRowExpandedDetail([property: JsonPropertyNam
 public sealed record WarPropertyGridRowCollapsedDetail([property: JsonPropertyName("key")] string Key);
 public sealed record WarPropertyGridItemMovedDetail([property: JsonPropertyName("key")] string Key, [property: JsonPropertyName("fromIndex")] double FromIndex, [property: JsonPropertyName("toIndex")] double ToIndex);
 public sealed record WarPropertyGridVariantChangeDetail([property: JsonPropertyName("from")] string From, [property: JsonPropertyName("to")] string To);
+public sealed record WarPropertyGridSelectionChangeDetail([property: JsonPropertyName("selectedProperty")] string SelectedProperty);
 public sealed record WarPropertyGridLocaleChangeDetail([property: JsonPropertyName("locale")] string Locale);
 public sealed record WarPropertyGridNameWidthChangeDetail([property: JsonPropertyName("nameWidth")] double NameWidth);
 
@@ -78,6 +79,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public JsonElement? CategoryOrder { get; set; }
     [Parameter] public JsonElement? SortMode { get; set; }
     [Parameter] public JsonElement? Sorting { get; set; }
+    [Parameter] public string? SelectedProperty { get; set; }
     [Parameter] public JsonElement? ShowHiddenProperties { get; set; }
     [Parameter] public JsonElement? InferDescriptors { get; set; }
     [Parameter] public JsonElement? InferenceDepth { get; set; }
@@ -133,6 +135,8 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnHistoryChange { get; set; }
     [Parameter] public EventCallback<WarPropertyGridVariantChangeDetail> OnVariantChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDescriptorLoadError { get; set; }
+    [Parameter] public EventCallback<WarPropertyGridSelectionChangeDetail> OnSelectionChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPropertiesChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSortError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnMetadataRecomputed { get; set; }
     [Parameter] public EventCallback<WarPropertyGridLocaleChangeDetail> OnLocaleChange { get; set; }
@@ -192,6 +196,8 @@ public partial class WarPropertyGrid : IAsyncDisposable
                 ["war-history-change"] = nameof(ReceiveOnHistoryChange),
                 ["war-variant-change"] = nameof(ReceiveOnVariantChange),
                 ["war-descriptor-load-error"] = nameof(ReceiveOnDescriptorLoadError),
+                ["war-selection-change"] = nameof(ReceiveOnSelectionChange),
+                ["war-properties-change"] = nameof(ReceiveOnPropertiesChange),
                 ["war-sort-error"] = nameof(ReceiveOnSortError),
                 ["war-metadata-recomputed"] = nameof(ReceiveOnMetadataRecomputed),
                 ["war-locale-change"] = nameof(ReceiveOnLocaleChange),
@@ -255,6 +261,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
             ["categoryOrder"] = CategoryOrder,
             ["sortMode"] = SortMode,
             ["sorting"] = Sorting,
+            ["selectedProperty"] = SelectedProperty,
             ["showHiddenProperties"] = ShowHiddenProperties,
             ["inferDescriptors"] = InferDescriptors,
             ["inferenceDepth"] = InferenceDepth,
@@ -416,6 +423,18 @@ public partial class WarPropertyGrid : IAsyncDisposable
     public async Task ReceiveOnDescriptorLoadError(JsonElement detail)
     {
         await OnDescriptorLoadError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSelectionChange(WarPropertyGridSelectionChangeDetail detail)
+    {
+        await OnSelectionChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPropertiesChange(JsonElement detail)
+    {
+        await OnPropertiesChange.InvokeAsync(detail);
     }
 
     [JSInvokable]
