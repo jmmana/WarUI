@@ -78,15 +78,19 @@ function applyPen(
   ctx.strokeStyle = gradient ? getGradient(ctx, gradient) : style.stroke;
 }
 
-/** Keeps painting inside the rectangle of the clip path of an element. */
+/** Keeps painting inside the clip paths of an element and of its groups. */
 function applyClip(ctx: CanvasRenderingContext2D, el: Element): void {
-  const clip = getReference(el, el.getAttribute('clip-path'));
-  const box = clip?.querySelector('rect');
-  if (!box) return;
-  const at = (name: string) => getNumber(box.getAttribute(name) ?? '0');
-  const area = new Path2D();
-  area.rect(at('x'), at('y'), at('width'), at('height'));
-  ctx.clip(area);
+  for (let node: Element | null = el; node; node = node.parentElement) {
+    if (node.localName === 'svg') break;
+    const clip = getReference(el, node.getAttribute('clip-path'));
+    if (!clip) continue;
+    const area = new Path2D();
+    for (const box of clip.querySelectorAll('rect')) {
+      const at = (name: string) => getNumber(box.getAttribute(name) ?? '0');
+      area.rect(at('x'), at('y'), at('width'), at('height'));
+    }
+    ctx.clip(area);
+  }
 }
 
 /** One element of a series, stroked and, for dots, filled. */

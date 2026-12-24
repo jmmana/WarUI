@@ -193,4 +193,83 @@ for (const [bundler, load] of BUNDLERS)
       expect(Math.abs(second - 400)).toBeLessThanOrEqual(50);
       expect(errors.join('\n')).toBe('');
     });
+
+    test('LINE-A03-F13 and F20 clip the line where asked', async ({ page }) => {
+      const errors = await openLineChart(page, files);
+      const stroke = {
+        width: 8,
+        cap: 'square',
+        clip: true,
+        ranges: [{ from: 1, to: 2, stroke: { dash: [6, 6], width: 2 } }],
+      };
+      for (const renderer of ['svg', 'canvas']) {
+        const drawn = await mount(
+          page,
+          {
+            renderer,
+            animation: false,
+            data: rows(4),
+            markers: { visible: false },
+            series: [{ yField: 'value', color: 'rgb(255, 0, 0)', stroke }],
+          },
+          'g[clip-path] path.line',
+        );
+        expect(drawn.count).toBe(1);
+      }
+      // On the canvas: ink beside the dashed range, gaps inside it.
+      const readInk = () =>
+        page.evaluate(() => {
+          const root = document.querySelector('war-line-chart')!.shadowRoot!;
+          const canvas = root.querySelector<HTMLCanvasElement>('canvas')!;
+          const [a, b] = [
+            ...root.querySelectorAll('clipPath[id$="-clip-0"] rect'),
+          ]
+            .map((r) => Number(r.getAttribute('x')))
+            .concat(
+              [...root.querySelectorAll('clipPath[id$="-clip-0"] rect')].map(
+                (r) =>
+                  Number(r.getAttribute('x')) + Number(r.getAttribute('width')),
+              ),
+            );
+          const ratio = canvas.width / Number(canvas.dataset.width);
+          const ctx = canvas.getContext('2d')!;
+          const columns = (from: number, to: number) => {
+            let inked = 0;
+            for (let x = Math.ceil(from) + 2; x < to - 2; x++) {
+              const data = ctx.getImageData(
+                x * ratio,
+                0,
+                1,
+                canvas.height,
+              ).data;
+              if (data.some((v, i) => i % 4 === 3 && v > 128)) inked++;
+            }
+            return inked / Math.max(1, Math.floor(to - from) - 4);
+          };
+          return { inside: columns(a!, b!), before: columns(a! - 40, a!) };
+        });
+      await expect
+        .poll(async () => (await readInk()).before)
+        .toBeGreaterThan(0.95);
+      expect((await readInk()).inside).toBeLessThan(0.75);
+      expect(errors.join('\n')).toBe('');
+    });
+
+    test('LINE-A03-F25 keeps a cue without colour', async ({ page }) => {
+      await page.emulateMedia({ forcedColors: 'active' });
+      const errors = await openLineChart(page, files);
+      const threshold = { value: 50, above: 'red', below: 'blue' };
+      await mount(
+        page,
+        {
+          data: rows(12),
+          series: [{ yField: 'value', stroke: { threshold } }],
+        },
+        'path[data-side="below"][stroke-dasharray]',
+      );
+      await expect(
+        page.locator('war-line-chart path[data-side="below"]'),
+      ).toHaveAttribute('stroke-dasharray', /\d/);
+      expect(errors.join('\n')).toBe('');
+    });
   });

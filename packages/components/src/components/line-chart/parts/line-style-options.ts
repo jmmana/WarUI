@@ -136,12 +136,17 @@ function applyColor(s: ResolvedSeries): void {
   s.explicitColor = undefined;
 }
 
-/** The animation timing of a dash flow given as an object. */
-function getFlowStyle(flow: LineStroke['flow']): string {
-  if (typeof flow !== 'object') return '';
-  const speed = flow.speed && flow.speed > 0 ? flow.speed : 20;
-  const direction = flow.direction === 'backward' ? 'reverse' : 'normal';
-  return `;animation-duration:${20 / speed}s;animation-direction:${direction}`;
+/** The animation of a dash flow: one dash pattern per cycle, so it never jumps. */
+function getFlowStyle({ flow, dash }: LineStroke): string {
+  const lengths = (dashArray(dash) ?? '').split(/[\s,]+/).map(Number);
+  const sum = lengths.reduce((a, b) => a + b, 0);
+  if (!flow || !sum) return '';
+  // Whole patterns, about 20 px of them, per cycle.
+  const pattern = lengths.length % 2 ? sum * 2 : sum;
+  const period = Math.max(1, Math.round(20 / pattern)) * pattern;
+  const { speed, direction } = typeof flow === 'object' ? flow : {};
+  const pace = speed && speed > 0 ? speed : 20;
+  return `;--war-linechart-flow:${-period};animation-duration:${period / pace}s;animation-direction:${direction === 'backward' ? 'reverse' : 'normal'}`;
 }
 
 /** The stroke of one series: chart defaults first, then its own, each value checked. */
@@ -165,7 +170,7 @@ function getStroke(
     stroke.gradient = [...stroke.gradient].sort((a, b) => a.offset - b.offset);
   if (stroke.segment) stroke.segment = getGuardedSegment(s, stroke.segment);
   handleBandOverlap(s, stroke.bands);
-  stroke.flowStyle = getFlowStyle(stroke.flow);
+  stroke.flowStyle = getFlowStyle(stroke);
   return stroke;
 }
 

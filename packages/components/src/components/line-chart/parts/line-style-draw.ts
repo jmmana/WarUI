@@ -84,6 +84,9 @@ export function renderThresholdSides(
   const t = s.stroke.threshold;
   if (!t) return undefined;
   const sides = [getSide(t.above), getSide(t.below)];
+  // Forced colours take both colours away: the lower side is dashed instead.
+  if (globalThis.matchMedia?.('(forced-colors: active)').matches)
+    sides[1] = { dash: 'dashed', ...sides[1] };
   if (!sides.some((side) => side.width !== undefined || side.dash))
     return undefined;
   const { left, top, pw, ph } = scene;

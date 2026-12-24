@@ -128,6 +128,17 @@ export function renderLegendIcon(
   </svg>`;
 }
 
+/** Emphasises a series and reports it. */
+function applyLegendState(chart: LineChartHost, id?: string): void {
+  const seriesId = id ?? chart.emphasized;
+  if (chart.emphasized === id) return;
+  chart.emphasized = id;
+  chart.emit('series-state-change', {
+    seriesId,
+    state: id ? 'emphasis' : 'normal',
+  });
+}
+
 /** Render legend for the line chart. */
 export function renderLegend(chart: LineChartHost): TemplateResult {
   return html`<ul
@@ -154,10 +165,10 @@ export function renderLegend(chart: LineChartHost): TemplateResult {
               @click=${() =>
                 (chart.legend as { itemToggle?: boolean })?.itemToggle ===
                   false || toggleSeries(chart, e.id)}
-              @mouseenter=${() => (chart.emphasized = e.id)}
-              @mouseleave=${() => (chart.emphasized = undefined)}
-              @focus=${() => (chart.emphasized = e.id)}
-              @blur=${() => (chart.emphasized = undefined)}
+              @mouseenter=${() => applyLegendState(chart, e.id)}
+              @mouseleave=${() => applyLegendState(chart)}
+              @focus=${() => applyLegendState(chart, e.id)}
+              @blur=${() => applyLegendState(chart)}
               @keydown=${(ev: KeyboardEvent) => getLegendKey(chart, ev, e.id)}
             >
               ${renderLegendIcon(chart, e.id, e.color)}${e.name}

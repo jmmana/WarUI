@@ -40,7 +40,7 @@ registerMessages('line-chart', 'en', lineChartEnglish);
  * @fires war-axis-domain-change - A value axis ends somewhere else; detail has `axis`, `min` and `max`.
  * @fires war-data-issue - Detail has `issues`.
  * @fires war-series-state-change - Detail has `seriesId` and `state`.
- * @fires war-curve-change - A drawn series took another curve; detail has `seriesId`, `from` and `to`.
+ * @fires war-curve-change - Detail has `seriesId`, `from` and `to`.
  * @csspart svg - The drawing.
  * @csspart line - Each series line.
  * @csspart axis - The axis labels.
@@ -50,14 +50,14 @@ registerMessages('line-chart', 'en', lineChartEnglish);
  * @csspart interval-keys - The levels of `intervals`.
  * @csspart range-handle - The start of an `xRange`.
  * @csspart flow-toggle - The button that pauses flowing dashes.
- * @csspart legend-scale - The legend colour scale of a `valueGradient`.
+ * @csspart legend-scale - A `valueGradient` scale.
  */
 export class WarLineChart extends LineChartPropertiesBase {
   static override styles = [WarElement.styles, ...lineChartStyles];
   private warnedName = '';
   private updateStart = 0;
   private unsubscribe: (() => void) | undefined;
-  /** The series as drawn before their curves changed. */
+  /** Series copied before a curve change. */
   private drawnSeries: Element[] = [];
 
   protected override shouldUpdate(): boolean {
@@ -70,9 +70,9 @@ export class WarLineChart extends LineChartPropertiesBase {
       !this.drawnSeries.length &&
       (changed.has('curve') || changed.has('series'))
     )
-      this.drawnSeries = [...this.renderRoot.querySelectorAll('g[data-curve]')]
-        // A copy keeps the old shape while the drawing is replaced.
-        .map((el) => el.cloneNode(true) as Element);
+      this.drawnSeries = [
+        ...this.renderRoot.querySelectorAll('g[data-curve]'),
+      ].map((el) => el.cloneNode(true) as Element);
     return applyUpdateChanges(getLineChartHost(this), changed);
   }
 
@@ -104,15 +104,12 @@ export class WarLineChart extends LineChartPropertiesBase {
     const old = this.drawnSeries;
     if (!old.length) return;
     const host = getLineChartHost(this);
-    const isChanged = host.resolved.series.some((s) =>
-      old.some(
-        (el) =>
-          el.getAttribute('data-series') === s.id &&
-          el.getAttribute('data-curve') !== s.curve,
-      ),
-    );
+    const isChanged = old.some((el) => {
+      const id = el.getAttribute('data-series');
+      const now = host.resolved.series.find((x) => x.id === id)?.curve;
+      return now && now !== el.getAttribute('data-curve');
+    });
     const morph = isChanged ? getLinePart(host, 'morph') : undefined;
-    // While the code downloads the old shapes are kept for the next update.
     if (isChanged && !morph) return;
     morph?.applyCurveMorph(host, old);
     this.drawnSeries = [];

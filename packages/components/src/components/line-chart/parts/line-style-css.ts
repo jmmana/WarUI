@@ -7,7 +7,7 @@ export const lineStyleRules = html`<style>
   }
   @keyframes war-linechart-flow {
     to {
-      stroke-dashoffset: -20;
+      stroke-dashoffset: var(--war-linechart-flow, -20);
     }
   }
   @media (prefers-reduced-motion: reduce) {

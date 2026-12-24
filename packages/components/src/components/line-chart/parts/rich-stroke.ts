@@ -4,6 +4,7 @@ import type { ResolvedSeries } from '../line-chart-core-types.js';
 import { dashArray } from '../line-chart-paths.js';
 import { valueStops } from '../line-chart-value-stops.js';
 import type { LineScene } from '../line-chart-scene.js';
+import { getDashedSpans, getOpenSpans, renderStripClip } from './line-clips.js';
 
 /** Linear gradient for the line stroke, and the paint that refers to it. */
 export function renderGradient(
@@ -37,7 +38,8 @@ export function renderRangeLines(
     const x0 = scene.xAt(r.from);
     const x1 = scene.xAt(r.to);
     const rd = dashArray(r.stroke.dash);
-    return svg`<clipPath id=${`${clipId}-${ri}`}><rect x=${x0} y=${scene.top} width=${Math.max(0, x1 - x0)} height=${scene.ph}></rect></clipPath><path class="line range" part="line" d=${d} stroke=${r.stroke.color ?? s.color} stroke-width=${r.stroke.width ?? width ?? nothing} stroke-opacity=${r.stroke.opacity ?? nothing} stroke-dasharray=${rd || nothing} clip-path=${`url(#${clipId}-${ri})`} data-range=${ri}></path>`;
+    const later = getDashedSpans(scene, s, ri + 1);
+    return svg`${renderStripClip(scene, `${clipId}-${ri}`, getOpenSpans([x0, x1], later), true)}<path class="line range" part="line" d=${d} stroke=${r.stroke.color ?? s.color} stroke-width=${r.stroke.width ?? width ?? nothing} stroke-opacity=${r.stroke.opacity ?? nothing} stroke-dasharray=${rd || nothing} clip-path=${`url(#${clipId}-${ri})`} data-range=${ri}></path>`;
   });
 }
 
