@@ -15,7 +15,7 @@ test('the React screens guide runs the six React components', async ({ page }) =
   await expect(page.locator('[data-react-demo="date-picker"] war-date-picker')).toBeVisible();
 
   await page.getByRole('button', { name: 'Stack the bars' }).click();
-  await expect(page.locator('[data-react-demo="bar-chart"] war-bar-chart')).toHaveAttribute('layout', 'stacked');
+  await expect(page.locator('[data-react-demo="bar-chart"] war-bar-chart')).toHaveJSProperty('layout', 'stacked');
 
   const opener = page.getByRole('button', { name: 'Open menu' });
   await opener.click();
