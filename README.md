@@ -273,7 +273,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | 🟢 WarTreeGrid | Data & Grids | [#56](https://github.com/jmmana/warui/issues/56) | 289 | 289 | **100.0 %** |
 | 🟢 WarPivotGrid | Data & Grids | [#57](https://github.com/jmmana/warui/issues/57) | 294 | 294 | **100.0 %** |
 | 🟡 WarSpreadsheet | Data & Grids | [#318](https://github.com/jmmana/warui/issues/318) | 800 | 11 | **1.4 %** |
-| 🟡 WarPropertyGrid | Data & Grids | [#305](https://github.com/jmmana/warui/issues/305) | 782 | 34 | **4.3 %** |
+| 🟡 WarPropertyGrid | Data & Grids | [#305](https://github.com/jmmana/warui/issues/305) | 782 | 60 | **7.7 %** |
 | 🟢 WarDataList | Data & Grids | [#58](https://github.com/jmmana/warui/issues/58) | 291 | 291 | **100.0 %** |
 | 🟡 WarDataView | Data & Grids | [#1543](https://github.com/jmmana/warui/issues/1543) | 291 | 270 | **92.8 %** |
 | 🟢 WarVirtualScroller | Data & Grids | [#1574](https://github.com/jmmana/warui/issues/1574) | 288 | 288 | **100.0 %** |
@@ -303,7 +303,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | 🟢 WarColorPicker | Form Inputs | [#1115](https://github.com/jmmana/warui/issues/1115) | 289 | 289 | **100.0 %** |
 | 🟢 WarSignaturePad | Form Inputs | [#2326](https://github.com/jmmana/warui/issues/2326) | 132 | 132 | **100.0 %** |
 | 🟢 WarInputGroup | Form Inputs | [#2056](https://github.com/jmmana/warui/issues/2056) | 132 | 132 | **100.0 %** |
-| 🟡 WarForm | Form Inputs | [#81](https://github.com/jmmana/warui/issues/81) | 735 | 38 | **5.2 %** |
+| 🟡 WarForm | Form Inputs | [#81](https://github.com/jmmana/warui/issues/81) | 735 | 68 | **9.3 %** |
 | 🟢 WarCheckbox | Selection & Pickers | [#13](https://github.com/jmmana/warui/issues/13) | 132 | 132 | **100.0 %** |
 | 🟢 WarTriStateCheckbox | Selection & Pickers | [#2035](https://github.com/jmmana/warui/issues/2035) | 108 | 108 | **100.0 %** |
 | 🟢 WarCheckboxGroup | Selection & Pickers | [#2509](https://github.com/jmmana/warui/issues/2509) | 108 | 108 | **100.0 %** |
@@ -333,7 +333,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | 🟢 WarTabs | Navigation | [#89](https://github.com/jmmana/warui/issues/89) | 132 | 132 | **100.0 %** |
 | 🟢 WarStepper | Navigation | [#1127](https://github.com/jmmana/warui/issues/1127) | 291 | 291 | **100.0 %** |
 | 🟢 WarPagination | Navigation | [#1124](https://github.com/jmmana/warui/issues/1124) | 272 | 272 | **100.0 %** |
-| 🟡 WarTreeView | Navigation | [#323](https://github.com/jmmana/warui/issues/323) | 737 | 12 | **1.6 %** |
+| 🟡 WarTreeView | Navigation | [#323](https://github.com/jmmana/warui/issues/323) | 737 | 14 | **1.9 %** |
 | 🟢 WarAnchor | Navigation | [#2374](https://github.com/jmmana/warui/issues/2374) | 108 | 108 | **100.0 %** |
 | 🟡 WarCommandPalette | Navigation | [#251](https://github.com/jmmana/warui/issues/251) | 747 | 5 | **0.7 %** |
 | 🟢 WarBackToTop | Navigation | [#2469](https://github.com/jmmana/warui/issues/2469) | 108 | 108 | **100.0 %** |
@@ -391,7 +391,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | 🟡 WarKanbanBoard | Enterprise Productivity | [#83](https://github.com/jmmana/warui/issues/83) | 783 | 9 | **1.1 %** |
 | 🟢 WarTimeline | Enterprise Productivity | [#78](https://github.com/jmmana/warui/issues/78) | 132 | 132 | **100.0 %** |
 | 🟢 WarDiagram | Enterprise Productivity | [#84](https://github.com/jmmana/warui/issues/84) | 795 | 795 | **100.0 %** |
-| 🟡 WarWorkflowDesigner | Enterprise Productivity | [#80](https://github.com/jmmana/warui/issues/80) | 735 | 11 | **1.5 %** |
+| 🟡 WarWorkflowDesigner | Enterprise Productivity | [#80](https://github.com/jmmana/warui/issues/80) | 735 | 16 | **2.2 %** |
 | 🟡 WarMindMap | Enterprise Productivity | [#763](https://github.com/jmmana/warui/issues/763) | 761 | 10 | **1.3 %** |
 | 🟡 WarRichTextEditor | Enterprise Productivity | [#801](https://github.com/jmmana/warui/issues/801) | 437 | 39 | **8.9 %** |
 | 🟡 WarMarkdownEditor | Enterprise Productivity | [#1200](https://github.com/jmmana/warui/issues/1200) | 520 | 62 | **11.9 %** |
