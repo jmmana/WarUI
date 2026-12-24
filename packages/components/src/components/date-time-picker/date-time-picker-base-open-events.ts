@@ -112,7 +112,8 @@ export class DateTimePickerOpenEventsBase extends DateTimePickerRangePopupBase {
 
   /** Opens or closes the popup; with a value, selects or deselects it. */
   toggle(value?: WarDateTimePickerSelectable, options?: WarDateTimePickerSelectOptions): boolean | void {
-    if (value === undefined) return toggle(getDateTimePickerHost(this));
+    // A click handler passes its event: that is no value.
+    if (value === undefined || (value as unknown) instanceof Event) return toggle(getDateTimePickerHost(this));
     return handleSelection(getDateTimePickerHost(this), 'toggle', value, options);
   }
 

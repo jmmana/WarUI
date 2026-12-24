@@ -51,6 +51,8 @@ function handleChange(
 ): boolean {
   const target = host as unknown as { emit?: Emit };
   const emit = target.emit!;
+  // A listener may call another method: put back what was there, not the class's.
+  const own = Object.getOwnPropertyDescriptor(target, 'emit');
   target.emit = (name, ...rest) => {
     if (options?.silent && VALUE_EVENTS.has(name)) return true;
     if (name === 'range-change')
@@ -60,7 +62,8 @@ function handleChange(
   try {
     return run();
   } finally {
-    delete target.emit;
+    if (own) Object.defineProperty(target, 'emit', own);
+    else delete target.emit;
   }
 }
 

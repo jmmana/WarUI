@@ -130,6 +130,18 @@ describe('select, deselect, toggle and clearSelection', () => {
     el.toggle();
     expect(el.open).toBe(false);
   });
+
+  it('reads an event as no value, as a click handler passes it', async () => {
+    const el = new WarDateTimePicker();
+    document.body.append(el);
+    await el.updateComplete;
+    const click = el.toggle as (value: unknown) => unknown;
+    click.call(el, new MouseEvent('click'));
+    expect(el.open).toBe(true);
+    click.call(el, new Event('keydown'));
+    expect(el.open).toBe(false);
+    expect(click.call(el, 42)).toBe(false);
+  });
 });
 
 describe('modeSwitchPolicy', () => {

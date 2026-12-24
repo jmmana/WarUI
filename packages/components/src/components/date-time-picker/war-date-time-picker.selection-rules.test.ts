@@ -53,6 +53,24 @@ describe('the source of a change made by a method', () => {
   });
 });
 
+describe('a method called from a listener of another', () => {
+  it('leaves the outer call silent and api', async () => {
+    const el = await create({ selection: 'range' });
+    const values = getEvents(el, 'range-change');
+    const own = el as unknown as { emit: unknown };
+    let isNested = false;
+    el.addEventListener('war-before-selection-change', () => {
+      if (isNested) return;
+      isNested = true;
+      el.deselect('2024-03-20');
+    });
+    el.select({ start: '2024-03-04', end: '2024-03-08' }, { silent: true });
+    expect(isNested).toBe(true);
+    expect(values).toHaveLength(0);
+    expect(Object.hasOwn(own, 'emit')).toBe(false);
+  });
+});
+
 describe('the veto of war-before-selection-change', () => {
   const refuse = (el: WarDateTimePicker) =>
     el.addEventListener('war-before-selection-change', (e) =>
