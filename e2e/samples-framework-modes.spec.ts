@@ -1,3 +1,5 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { expect, test, type Page } from '@playwright/test';
 
 const NEXT = 'http://127.0.0.1:5183';
@@ -21,18 +23,17 @@ test('Next.js app router renders from a server component and hydrates', async ({
 
   const errors = collectErrors(page);
   await page.goto(`${NEXT}/app-router`);
-  await expect(async () => {
-    await page.getByRole('button', { name: 'Add' }).click();
-    await expect(page.getByLabel('Count')).not.toHaveText('0', {
-      timeout: 500,
-    });
-  }).toPass();
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('button', { name: 'Add' }).click();
+  await expect(page.getByLabel('Count')).toHaveText('1');
   expect(errors).toEqual([]);
 });
 
 test('Next.js streams the shell before the slow part', async () => {
   const response = await fetch(`${NEXT}/streaming`);
-  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+  const reader = response
+    .body!.pipeThrough(new TextDecoderStream())
+    .getReader();
   const chunks: { text: string; at: number }[] = [];
   for (;;) {
     const { value, done } = await reader.read();
@@ -44,4 +45,38 @@ test('Next.js streams the shell before the slow part', async () => {
   expect(at('Loading report</war-button>')).toBeLessThan(
     at('Streamed report</war-button>') - 500,
   );
+});
+
+const ANGULAR = '/apps/samples/angular';
+
+const isZoneless = (page: Page) => page.evaluate(() => !('Zone' in globalThis));
+
+test('Angular NgModule app renders and updates without zone.js', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await page.goto(`${ANGULAR}/module.html`);
+  await page.getByRole('button', { name: 'Add' }).click();
+  await expect(page.getByLabel('Count')).toHaveText('1');
+  expect(await isZoneless(page)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('Angular hydrates the server markup', async ({ page }) => {
+  const { stdout } = await promisify(execFile)(process.execPath, [
+    'apps/samples/angular/ssr-hydrate.js',
+  ]);
+  await page.route('**/angular/hydrate.html', (route) =>
+    route.fulfill({ contentType: 'text/html', body: stdout }),
+  );
+  const errors = collectErrors(page);
+  await page.goto(`${ANGULAR}/hydrate.html`);
+  await expect(page.locator('body')).toHaveAttribute('data-reused', 'true');
+  await expect(page.locator('war-button')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Add' }).click();
+  await expect(page.getByLabel('Count')).toHaveText('1');
+  expect(await isZoneless(page)).toBe(true);
+  // The dev server's reload socket is refused on a fulfilled page.
+  const own = errors.filter((text) => !/vite|WebSocket/i.test(text));
+  expect(own).toEqual([]);
 });
