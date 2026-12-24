@@ -4,6 +4,7 @@ import type {
   WarGanttAnimationOptions,
   WarGanttBaselinePosition,
   WarGanttBaselineStyle,
+  WarGanttCalendar,
   WarGanttColumn,
   WarGanttCriticalDetail,
   WarGanttCriticalPathOptions,
@@ -31,6 +32,7 @@ import type {
   WarGanttTaskChangeDetail,
   WarGanttThemeOptions,
   WarGanttTimelineRange,
+  WarGanttValidation,
   WarGanttView,
   WarGanttViewModeDetail,
   WarGanttViewOptions,
@@ -121,6 +123,15 @@ type NativeElement = HTMLElement & {
   linkCornerRadius?: number;
   linkArrowSize?: number;
   linkStubLength?: number;
+  calendar?: WarGanttCalendar | undefined;
+  defaultLagMode?: 'working' | 'elapsed';
+  linkClass?:
+    ((link: WarGanttLink) => string | string[] | undefined) | undefined;
+  cycleLinkClass?: string;
+  onDependencyIssues?: ((result: WarGanttValidation) => void) | undefined;
+  offscreenLinkIndicators?: boolean;
+  predecessorsColumn?: boolean;
+  predecessorIdMode?: 'rowNumber' | 'id';
   links?: readonly WarGanttLink[];
   tasks?: readonly WarGanttTask[];
   dependencies?: readonly WarGanttDependency[];
@@ -352,6 +363,28 @@ export const WarGanttChart = defineComponent({
     linkCornerRadius: Number,
     linkArrowSize: Number,
     linkStubLength: Number,
+    calendar: {
+      type: null as unknown as PropType<WarGanttCalendar | undefined>,
+    },
+    defaultLagMode: {
+      type: null as unknown as PropType<'working' | 'elapsed'>,
+    },
+    linkClass: {
+      type: null as unknown as PropType<
+        ((link: WarGanttLink) => string | string[] | undefined) | undefined
+      >,
+    },
+    cycleLinkClass: String,
+    onDependencyIssues: {
+      type: null as unknown as PropType<
+        ((result: WarGanttValidation) => void) | undefined
+      >,
+    },
+    offscreenLinkIndicators: { type: Boolean, default: undefined },
+    predecessorsColumn: { type: Boolean, default: undefined },
+    predecessorIdMode: {
+      type: null as unknown as PropType<'rowNumber' | 'id'>,
+    },
     links: { type: null as unknown as PropType<readonly WarGanttLink[]> },
     tasks: { type: null as unknown as PropType<readonly WarGanttTask[]> },
     dependencies: {
@@ -498,6 +531,18 @@ export const WarGanttChart = defineComponent({
         syncProp(node, 'linkCornerRadius', props.linkCornerRadius);
         syncProp(node, 'linkArrowSize', props.linkArrowSize);
         syncProp(node, 'linkStubLength', props.linkStubLength);
+        syncProp(node, 'calendar', props.calendar);
+        syncProp(node, 'defaultLagMode', props.defaultLagMode);
+        syncProp(node, 'linkClass', props.linkClass);
+        syncProp(node, 'cycleLinkClass', props.cycleLinkClass);
+        syncProp(node, 'onDependencyIssues', props.onDependencyIssues);
+        syncProp(
+          node,
+          'offscreenLinkIndicators',
+          props.offscreenLinkIndicators,
+        );
+        syncProp(node, 'predecessorsColumn', props.predecessorsColumn);
+        syncProp(node, 'predecessorIdMode', props.predecessorIdMode);
         syncProp(node, 'links', props.links);
         syncProp(node, 'tasks', props.tasks);
         syncProp(node, 'dependencies', props.dependencies);

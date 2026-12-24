@@ -67,13 +67,12 @@ function computeBounds(model: GanttModel, today: number): [number, number] {
 /** The calendar and task tree of the current properties, rebuilt only when they change. */
 export function getData(host: WarGanttChart): Cache {
   const { baselineStartField: start, baselineEndField: end } = host;
-  const key = [host.tasks, host.nonWorkingDays, host.holidays, start, end];
+  const off = host.calendar?.nonWorkingDays ?? host.nonWorkingDays;
+  const holidays = host.calendar?.holidays ?? host.holidays;
+  const key = [host.tasks, off, holidays, start, end];
   let cache = caches.get(host);
   if (cache && key.every((value, i) => value === cache!.key[i])) return cache;
-  const calendar = createWorkCalendar({
-    nonWorkingDays: host.nonWorkingDays,
-    holidays: host.holidays,
-  });
+  const calendar = createWorkCalendar({ nonWorkingDays: off, holidays });
   const model = buildGanttModel(host.tasks ?? [], calendar, { start, end });
   cache = {
     key,

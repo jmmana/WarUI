@@ -47,6 +47,13 @@ export interface GanttDependency {
   lag?: number;
   /** Default `day`, a working day; an `hour` is an eighth of one. */
   lagUnit?: 'hour' | 'day' | 'week';
+  /**
+   * `working` skips the days without work; `elapsed` counts every day, with
+   * 24 hours to a day and 7 days to a week.
+   */
+  lagMode?: 'working' | 'elapsed';
+  /** CSS of this one connector, as `stroke-width: 3`. */
+  style?: string;
 }
 
 /** Start day and exclusive end day, in days since 1970-01-01. */

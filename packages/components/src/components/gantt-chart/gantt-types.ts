@@ -9,6 +9,7 @@ export type {
   GanttLinkType as WarGanttLinkType,
   GanttTask as WarGanttTask,
 } from '@warlockcode/warui-core/gantt/types';
+export type { WorkCalendarOptions as WarGanttCalendar } from '@warlockcode/warui-core/gantt/calendar';
 export type { GanttScale as WarGanttScale } from '@warlockcode/warui-core/gantt/scale';
 export type * from './gantt-option-types.js';
 export type * from './gantt-a11y-types.js';
@@ -20,7 +21,7 @@ export type WarGanttView = 'split' | 'table' | 'timeline' | 'text';
 /** A dependency under the names `source` and `target`, as `links` takes it. */
 export interface WarGanttLink extends Pick<
   GanttDependency,
-  'id' | 'type' | 'lag' | 'lagUnit'
+  'id' | 'type' | 'lag' | 'lagUnit' | 'lagMode' | 'style'
 > {
   /** Id of the predecessor. */
   source: string;
@@ -57,6 +58,31 @@ export interface WarGanttLinkKeys {
   start: string;
   /** While linking: the link leaves from, or ends at, a finish. */
   finish: string;
+}
+
+/** What `updateLink()` can change. */
+export type WarGanttLinkChanges = Pick<
+  WarGanttLink,
+  'type' | 'lag' | 'lagUnit' | 'lagMode' | 'style'
+>;
+
+/** A loop of the dependencies: each link starts at the task of its place. */
+export interface WarGanttCycle {
+  taskIds: string[];
+  linkIds: string[];
+}
+
+/** What `validateDependencies()` found. */
+export interface WarGanttValidation {
+  cycles: WarGanttCycle[];
+  /** True when there are more than 100 and the list stops there. */
+  isTruncated: boolean;
+}
+
+/** What `parsePredecessors()` read, and the tokens it could not. */
+export interface WarGanttPredecessorText {
+  links: WarGanttLink[];
+  errors: { token: string; reason: string }[];
 }
 
 export interface WarGanttLinkOptions {

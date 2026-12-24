@@ -81,6 +81,30 @@ export const en = {
       other: '# dependencies on collapsed tasks',
     },
   },
+  ganttChartElapsedLagHour: 'eh',
+  ganttChartElapsedLagDay: 'ed',
+  ganttChartElapsedLagWeek: 'ew',
+  ganttChartWorkingDays: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: { one: '# working day', other: '# working days' },
+  },
+  ganttChartElapsedDays: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: { one: '# elapsed day', other: '# elapsed days' },
+  },
+  ganttChartCyclesFound: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: {
+      one: '# dependency loop found',
+      other: '# dependency loops found',
+    },
+  },
+  ganttChartGoToPredecessor: 'Go to predecessor {name}, row {row}',
+  ganttChartGoToSuccessor: 'Go to successor {name}, row {row}',
+  ganttChartBadPredecessor: 'This is not a task with a type and a lag',
   ganttChartCycle: 'That link would close a loop: {path}',
 };
 
@@ -167,5 +191,29 @@ export const es: typeof en = {
       other: '# dependencias con tareas contraídas',
     },
   },
+  ganttChartElapsedLagHour: ' h nat.',
+  ganttChartElapsedLagDay: ' d nat.',
+  ganttChartElapsedLagWeek: ' sem. nat.',
+  ganttChartWorkingDays: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: { one: '# día laborable', other: '# días laborables' },
+  },
+  ganttChartElapsedDays: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: { one: '# día natural', other: '# días naturales' },
+  },
+  ganttChartCyclesFound: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: {
+      one: '# ciclo de dependencias encontrado',
+      other: '# ciclos de dependencias encontrados',
+    },
+  },
+  ganttChartGoToPredecessor: 'Ir a la predecesora {name}, fila {row}',
+  ganttChartGoToSuccessor: 'Ir a la sucesora {name}, fila {row}',
+  ganttChartBadPredecessor: 'No es una tarea con un tipo y un retraso',
   ganttChartCycle: 'Ese enlace cerraría un ciclo: {path}',
 };

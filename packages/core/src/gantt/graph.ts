@@ -8,6 +8,8 @@ export interface GanttLink {
   to: GanttNode;
   type: GanttLinkType;
   lag: number;
+  /** The lag counts calendar days, not working days. */
+  elapsed?: true;
 }
 
 export interface GanttGraph {
@@ -64,12 +66,15 @@ function topological(edges: Edges): number[] {
   return order;
 }
 
-/** The lag of a dependency in whole working days, as the chart schedules it. */
+/** The lag of a dependency in whole days, working or elapsed, as scheduled. */
 function getLagDays(
   { lag, lagUnit }: GanttDependency,
   weekDays: number,
+  isElapsed: boolean,
 ): number {
-  const days = lagUnit === 'week' ? weekDays : lagUnit === 'hour' ? 1 / 8 : 1;
+  const week = isElapsed ? 7 : weekDays;
+  const hour = 1 / (isElapsed ? 24 : 8);
+  const days = lagUnit === 'week' ? week : lagUnit === 'hour' ? hour : 1;
   return Math.round((Number(lag) || 0) * days);
 }
 
@@ -79,6 +84,7 @@ function readLinks(
   dependencies: readonly GanttDependency[],
   rejected: GanttDependency[],
   weekDays: number,
+  lagMode: GanttDependency['lagMode'],
 ): GanttLink[] {
   const links: GanttLink[] = [];
   const seen = new Set<string>();
@@ -92,8 +98,10 @@ function readLinks(
     }
     seen.add(key);
     const type = readLinkType(dependency.type) ?? 'FS';
-    const lag = getLagDays(dependency, weekDays);
-    links.push({ dependency, from, to, type, lag });
+    const elapsed = (dependency.lagMode ?? lagMode) === 'elapsed';
+    const lag = getLagDays(dependency, weekDays, elapsed);
+    const link = { dependency, from, to, type, lag };
+    links.push(elapsed ? { ...link, elapsed } : link);
   }
   return links;
 }
@@ -128,11 +136,13 @@ export function buildGanttGraph(
   step?: () => void,
   /** Working days in a week, for a lag in weeks. */
   weekDays = 5,
+  /** For the dependencies that give no `lagMode`. */
+  lagMode: GanttDependency['lagMode'] = 'working',
 ): GanttGraph {
   const index = new Map(model.nodes.map((node, i) => [node, i]));
   const vertex = (node: GanttNode) => 2 * index.get(node)!;
   const rejected: GanttDependency[] = [];
-  let links = readLinks(model, dependencies, rejected, weekDays);
+  let links = readLinks(model, dependencies, rejected, weekDays, lagMode);
   let edges = treeEdges(model, index);
   for (const link of links) edges[vertex(link.from) + 1]!.push(vertex(link.to));
   let order = topological(edges);

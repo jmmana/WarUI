@@ -3,7 +3,13 @@ import type * as Schedule from './features/schedule.js';
 import type * as Zoom from './features/zoom.js';
 import type * as Links from './features/links.js';
 import { formatLink } from './gantt-link-format.js';
-import type { WarGanttLink, WarGanttLinkOptions } from './gantt-types.js';
+import type {
+  WarGanttLink,
+  WarGanttLinkChanges,
+  WarGanttLinkOptions,
+  WarGanttPredecessorText,
+  WarGanttValidation,
+} from './gantt-types.js';
 import type * as TableView from './features/table-view.js';
 import type { WarGanttViewMode } from './gantt-view-types.js';
 import { GanttBase } from './gantt-base.js';
@@ -46,6 +52,39 @@ export class GanttMethods extends GanttBase {
     return this.#links?.applyLinkFocus(this.self, id) ?? false;
   }
 
+  /** @internal A validation asked for before the links code arrived. */
+  isValidationDue?: boolean;
+
+  /**
+   * Lists the loops of the dependencies and marks their connectors, once the
+   * chart is ready. Before that the answer is empty, and the loops are marked
+   * and told to `onDependencyIssues` as soon as it is.
+   */
+  validateDependencies(): WarGanttValidation {
+    const found = this.#links?.applyValidation(this.self);
+    this.isValidationDue = !found;
+    return found ?? { cycles: [], isTruncated: false };
+  }
+
+  /** Scrolls to the task at one end of a link and focuses it. */
+  scrollToLinkEndpoint(
+    id: string,
+    end: 'source' | 'target' = 'target',
+  ): boolean {
+    return this.#links?.applyEndpointScroll(this.self, id, end) ?? false;
+  }
+
+  /** Reads `3FS+2d, 5SS` as links to a task, once the chart is ready. */
+  parsePredecessors(text: string, id: string): WarGanttPredecessorText {
+    const found = this.#links?.parseNotation(this.self, text, id);
+    return found ?? { links: [], errors: [] };
+  }
+
+  /** The predecessors of a task as text, once the chart is ready. */
+  formatPredecessors(id: string): string {
+    return this.#links?.formatNotation(this.self, id) ?? '';
+  }
+
   /** Removes a link by id, once the chart is ready. False when it stays. */
   removeLink(id: string, options?: WarGanttLinkOptions): boolean {
     return this.#links?.applyLinkRemoval(this.self, id, options) ?? false;
@@ -59,7 +98,7 @@ export class GanttMethods extends GanttBase {
   /** Gives a link a new type, lag or unit. False when it stays as it was. */
   updateLink(
     id: string,
-    changes: Pick<WarGanttLink, 'type' | 'lag' | 'lagUnit'>,
+    changes: WarGanttLinkChanges,
     options?: WarGanttLinkOptions,
   ): boolean {
     const links = this.#links;

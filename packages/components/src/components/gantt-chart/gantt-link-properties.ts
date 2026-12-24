@@ -9,6 +9,8 @@ import type {
   WarGanttLinkRule,
   WarGanttLinkType,
   WarGanttLinkValidation,
+  WarGanttValidation,
+  WarGanttCalendar,
   WarGanttTask,
 } from './gantt-types.js';
 import { GanttProperties } from './gantt-properties.js';
@@ -56,6 +58,17 @@ export class GanttLinkProperties extends GanttProperties {
     linkCornerRadius: { type: Number, attribute: 'link-corner-radius' },
     linkArrowSize: { type: Number, attribute: 'link-arrow-size' },
     linkStubLength: { type: Number, attribute: 'link-stub-length' },
+    calendar: { attribute: false },
+    defaultLagMode: { attribute: 'default-lag-mode' },
+    linkClass: { attribute: false },
+    cycleLinkClass: { attribute: 'cycle-link-class' },
+    onDependencyIssues: { attribute: false },
+    offscreenLinkIndicators: {
+      type: Boolean,
+      attribute: 'offscreen-link-indicators',
+    },
+    predecessorsColumn: { type: Boolean, attribute: 'predecessors-column' },
+    predecessorIdMode: { attribute: 'predecessor-id-mode' },
   };
 
   /** Kinds of link the user can create. */
@@ -152,6 +165,40 @@ export class GanttLinkProperties extends GanttProperties {
   /** Pixels a link runs out of a bar before it turns. */
   declare linkStubLength: number;
 
+  /** Days without work; it wins over `nonWorkingDays` and `holidays`. */
+  declare calendar: WarGanttCalendar | undefined;
+  /** How the lag of a link without `lagMode` is counted. */
+  declare defaultLagMode: 'working' | 'elapsed';
+  /**
+   * More classes for one connector. Each has `war-gantt-link--fs` (or `ss`,
+   * `ff`, `sf`) already. Colour with `--war-gantt-link-color` or, by type,
+   * `--war-gantt-link-fs-color`; `--war-gantt-link-width` is 1.5 and
+   * `--war-gantt-link-dash` is `none`.
+   */
+  declare linkClass:
+    ((link: WarGanttLink) => string | string[] | undefined) | undefined;
+  /** One more class for the connectors of a loop. */
+  declare cycleLinkClass: string;
+  /**
+   * The loops of the dependencies, when the data has some and when they
+   * change. Setting it marks them, as `validateDependencies()` does.
+   */
+  declare onDependencyIssues:
+    ((result: WarGanttValidation) => void) | undefined;
+  /** A button at the edge for each link whose other end is scrolled away. */
+  declare offscreenLinkIndicators: boolean;
+  /**
+   * Shows the `predecessors` column as text such as `3FS+2d, 5SS`, typed in
+   * with Enter or a double click.
+   */
+  declare predecessorsColumn: boolean;
+  /**
+   * What the text calls a task: `rowNumber`, its position in the whole task
+   * list (rows under a closed summary count too), or its `id`.
+   */
+  declare predecessorIdMode: 'rowNumber' | 'id';
+  /** @internal The text of a predecessors cell, when it is typed. */
+  predecessorText: ((id: string) => string) | undefined;
   /** @internal What the links add to the description of a row. */
   linkNote: ((node: GanttNode) => string) | undefined;
 
@@ -178,6 +225,11 @@ export class GanttLinkProperties extends GanttProperties {
     this.linkCornerRadius = 4;
     this.linkArrowSize = 6;
     this.linkStubLength = 10;
+    this.defaultLagMode = 'working';
+    this.cycleLinkClass = '';
+    this.offscreenLinkIndicators = false;
+    this.predecessorsColumn = false;
+    this.predecessorIdMode = 'rowNumber';
   }
 
   /** The dependencies as links with `source` and `target`. */

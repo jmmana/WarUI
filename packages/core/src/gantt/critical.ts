@@ -31,7 +31,8 @@ function forward(calendar: WorkCalendar, graph: GanttGraph) {
       : -Infinity;
     for (const link of graph.incoming.get(node.id) ?? []) {
       const from = early.get(link.from.id);
-      if (from) bound = Math.max(bound, earlyBound(link, from, duration));
+      if (from)
+        bound = Math.max(bound, earlyBound(calendar, link, from, duration));
     }
     if (node.children.length) floor.set(node.id, bound);
     else {
@@ -43,9 +44,35 @@ function forward(calendar: WorkCalendar, graph: GanttGraph) {
 }
 
 /** The start a link allows, from the early times of its predecessor. */
-function earlyBound(link: GanttLink, from: Times, duration: number): number {
-  const anchor = link.type[0] === 'S' ? from.start : from.finish;
-  return anchor + link.lag - (link.type[1] === 'F' ? duration : 0);
+function earlyBound(
+  calendar: WorkCalendar,
+  link: GanttLink,
+  from: Times,
+  duration: number,
+): number {
+  const isStart = link.type[0] === 'S';
+  let anchor = (isStart ? from.start : from.finish) + link.lag;
+  if (link.elapsed) {
+    const day = isStart
+      ? calendar.dayAt(from.start)
+      : calendar.dayAt(from.finish - 1) + 1;
+    anchor = calendar.ordinal(day + link.lag);
+  }
+  return anchor - (link.type[1] === 'F' ? duration : 0);
+}
+
+/** The latest that a successor lets the linked end of its predecessor be. */
+function lateBound(calendar: WorkCalendar, link: GanttLink, to: Times): number {
+  const isStart = link.type[1] === 'S';
+  const anchor = isStart ? to.start : to.finish;
+  if (!link.elapsed) return anchor - link.lag;
+  const last = isStart
+    ? calendar.dayAt(anchor)
+    : calendar.dayAt(anchor - 1) + 1;
+  // A start must fall on a working day no later than the day the lag leaves.
+  return link.type[0] === 'S'
+    ? calendar.ordinal(last - link.lag + 1) - 1
+    : calendar.ordinal(last - link.lag);
 }
 
 /** First start and last finish of the children of a parent. */
@@ -63,6 +90,7 @@ function hullOf(node: GanttNode, times: Map<string, Times>): Times {
 
 /** The latest finish that the successors of a task allow. */
 function lateLimit(
+  calendar: WorkCalendar,
   graph: GanttGraph,
   node: GanttNode,
   late: Map<string, Times>,
@@ -72,8 +100,8 @@ function lateLimit(
   for (const link of graph.outgoing.get(node.id) ?? []) {
     const to = late.get(link.to.id);
     if (!to) continue;
-    const anchor = link.type[1] === 'S' ? to.start : to.finish;
-    const value = anchor - link.lag + (link.type[0] === 'S' ? duration : 0);
+    const value =
+      lateBound(calendar, link, to) + (link.type[0] === 'S' ? duration : 0);
     limit = Math.min(limit, value);
   }
   return limit;
@@ -100,7 +128,10 @@ export function computeCriticalPath(
       const above = node.parent
         ? (ceiling.get(node.parent.id) ?? projectEnd)
         : projectEnd;
-      const finish = Math.min(above, lateLimit(graph, node, late, duration));
+      const finish = Math.min(
+        above,
+        lateLimit(calendar, graph, node, late, duration),
+      );
       if (node.children.length) ceiling.set(node.id, finish);
       else late.set(node.id, { start: finish - duration, finish });
     } else if (node.children.length) late.set(node.id, hullOf(node, late));

@@ -1,5 +1,5 @@
 /** Lines, menus and marks of the links (loaded with them). */
-import { css } from 'lit';
+import { css, unsafeCSS } from 'lit';
 
 export const linkStyles = css`
   .links {
@@ -15,7 +15,8 @@ export const linkStyles = css`
     scale: -1 1;
   }
   .link {
-    stroke-width: 1.5;
+    stroke-width: var(--war-gantt-link-width, 1.5);
+    stroke-dasharray: var(--war-gantt-link-dash, none);
     opacity: 0.6;
   }
   .hit {
@@ -24,9 +25,21 @@ export const linkStyles = css`
     pointer-events: stroke;
     cursor: pointer;
   }
+  /* Before the colours by type, which weigh the same and have to win. */
+  :where(.arrow) {
+    fill: var(--war-gantt-link-color, var(--war-color-on-surface));
+  }
+  /* No weight of their own, so that critical, loop and selection win. */
+  ${unsafeCSS(
+    ['fs', 'ss', 'ff', 'sf']
+      .map((type) => {
+        const colour = `var(--war-gantt-link-${type}-color, var(--war-gantt-link-color, var(--war-color-on-surface)))`;
+        return `:where(.link.war-gantt-link--${type}){stroke:${colour}}:where(.arrow.war-gantt-link--${type}){fill:${colour}}`;
+      })
+      .join(''),
+  )}
   .arrow {
     stroke: none;
-    fill: var(--war-gantt-link-color, var(--war-color-on-surface));
     opacity: 0.8;
   }
   .critical {
@@ -38,15 +51,17 @@ export const linkStyles = css`
     .links {
       stroke: CanvasText;
     }
+    .link {
+      stroke: CanvasText !important;
+    }
     .arrow {
-      fill: CanvasText;
+      fill: CanvasText !important;
     }
     .link.critical {
-      stroke: CanvasText;
       stroke-width: 3.5;
     }
     .link.selected {
-      stroke: Highlight;
+      stroke: Highlight !important;
     }
   }
   .lag {
@@ -97,6 +112,18 @@ export const linkStyles = css`
     stroke: var(--war-color-primary);
     stroke-width: 3;
     opacity: 1;
+  }
+  .link-exit {
+    position: absolute;
+    z-index: 5;
+    inline-size: 24px;
+    block-size: 24px;
+    padding: 0;
+    border: 1px solid var(--war-color-primary);
+    border-radius: 50%;
+    background: var(--war-color-surface);
+    color: var(--war-color-on-surface);
+    cursor: pointer;
   }
   .badge circle {
     fill: var(--war-color-surface);

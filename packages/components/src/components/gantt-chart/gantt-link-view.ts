@@ -3,6 +3,8 @@ import { nothing, svg } from 'lit';
 import type { GanttLink } from '@warlockcode/warui-core/gantt/graph';
 import type { GanttNode } from '@warlockcode/warui-core/gantt/tree';
 import { formatLagText, renderLagLabel } from './gantt-link-label.js';
+import { formatLink } from './gantt-link-format.js';
+import { getMarkedLinks } from './gantt-link-issues.js';
 import { getLinkId } from './gantt-link-id.js';
 import { computeLinkRoute } from './gantt-link-route.js';
 import { computePlace, type GanttView } from './gantt-view.js';
@@ -44,6 +46,21 @@ function computeAnchors(view: GanttView, { link, from, to }: ShownLink) {
   return [anchor(from, link.type[0]!), anchor(to, link.type[1]!)] as const;
 }
 
+/**
+ * True when the connector reaches the dates on screen, with the margin that
+ * the next scroll of 200 px needs.
+ */
+export function isAcross(view: GanttView, shown: ShownLink): boolean {
+  const [a, b] = computeAnchors(view, shown);
+  const { left, width } = view.host.viewport;
+  // A curve or an elbow that goes back runs past its ends.
+  const reach = Math.max(40, Math.abs(a.x - b.x) / 2);
+  return (
+    Math.max(a.x, b.x) + reach >= left - 200 &&
+    Math.min(a.x, b.x) - reach <= left + width + 200
+  );
+}
+
 /** `Design → Build (FS +2d)`, one line for each link of a merged connector. */
 function formatList(view: GanttView, links: readonly GanttLink[]): string {
   return links
@@ -70,6 +87,17 @@ function renderBadge(
     ><text x=${x} y=${y}>${view.fmt.number(count)}</text></g>`;
 }
 
+/** What `linkClass` adds; one that throws adds nothing. */
+function getOwnClasses(host: WarGanttChart, link: GanttLink): string[] {
+  try {
+    const own = host.linkClass?.(formatLink(link.dependency));
+    return own ? [own].flat() : [];
+  } catch (error) {
+    reportError(error);
+    return [];
+  }
+}
+
 /** The classes of a connector. */
 function formatClasses(view: GanttView, { link }: ShownLink, id: string) {
   const { host } = view;
@@ -77,7 +105,18 @@ function formatClasses(view: GanttView, { link }: ShownLink, id: string) {
   const isCritical = critical?.has(link.from.id) && critical.has(link.to.id);
   const isSelected = host.linkSelection && host.selectedLinkId === id;
   const isLoop = 'isLoop' in link || isOnPath(host, link);
-  return `link ${isCritical ? 'critical' : ''} ${isSelected ? 'selected' : ''} ${isLoop ? 'cycle' : ''}`;
+  const isIssue = getMarkedLinks(host).has(link.dependency);
+  return [
+    'link',
+    `war-gantt-link--${link.type.toLowerCase()}`,
+    isCritical && 'critical',
+    isSelected && 'selected',
+    (isLoop || isIssue) && 'cycle',
+    isIssue && host.cycleLinkClass,
+    ...getOwnClasses(host, link),
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 /** One dependency, drawn and clickable; a merged one lists its links. */
@@ -94,8 +133,8 @@ export function renderLink(view: GanttView, shown: ShownLink) {
       ? svg`<path class="hit" d=${path} data-link=${id!}></path>`
       : nothing;
   return svg`<g>${hit}<path class=${name} part=${name} d=${path} pathLength="1"
-      data-id=${id ?? nothing}></path>
-    <polygon class="arrow" points=${head}></polygon
+      data-id=${id ?? nothing} style=${link.dependency.style ?? nothing}></path>
+    <polygon class="arrow war-gantt-link--${link.type.toLowerCase()}" points=${head}></polygon
     >${
       merged
         ? renderBadge(view, merged.length, points)

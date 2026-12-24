@@ -16,7 +16,9 @@ export function formatLagText(
   const lag = Number(link.lag);
   if (view.host.formatLag) return view.host.formatLag(lag, link);
   const sign = lag > 0 ? '+' : '';
-  const unit = view.fmt.text(UNITS[link.lagUnit ?? 'day']);
+  const mode = link.lagMode ?? view.host.defaultLagMode;
+  const prefix = mode === 'elapsed' ? 'Elapsed' : '';
+  const unit = view.fmt.text(prefix + UNITS[link.lagUnit ?? 'day']);
   return `${sign}${view.fmt.number(lag)}${unit}`;
 }
 

@@ -87,6 +87,14 @@ public partial class WarGanttChart : IAsyncDisposable
     [Parameter] public double? LinkCornerRadius { get; set; }
     [Parameter] public double? LinkArrowSize { get; set; }
     [Parameter] public double? LinkStubLength { get; set; }
+    [Parameter] public JsonElement? Calendar { get; set; }
+    [Parameter] public string? DefaultLagMode { get; set; }
+    [Parameter] public JsonElement? LinkClass { get; set; }
+    [Parameter] public string? CycleLinkClass { get; set; }
+    [Parameter] public JsonElement? OnDependencyIssues { get; set; }
+    [Parameter] public bool? OffscreenLinkIndicators { get; set; }
+    [Parameter] public bool? PredecessorsColumn { get; set; }
+    [Parameter] public string? PredecessorIdMode { get; set; }
     [Parameter] public JsonElement? Links { get; set; }
     [Parameter] public JsonElement? Tasks { get; set; }
     [Parameter] public JsonElement? Dependencies { get; set; }
@@ -151,6 +159,11 @@ public partial class WarGanttChart : IAsyncDisposable
         ["link-corner-radius"] = LinkCornerRadius,
         ["link-arrow-size"] = LinkArrowSize,
         ["link-stub-length"] = LinkStubLength,
+        ["default-lag-mode"] = DefaultLagMode,
+        ["cycle-link-class"] = CycleLinkClass,
+        ["offscreen-link-indicators"] = OffscreenLinkIndicators,
+        ["predecessors-column"] = PredecessorsColumn,
+        ["predecessor-id-mode"] = PredecessorIdMode,
         ["zoom"] = Zoom,
         ["readonly"] = Readonly,
         ["auto-schedule"] = AutoSchedule,
@@ -265,6 +278,14 @@ public partial class WarGanttChart : IAsyncDisposable
             ["linkCornerRadius"] = LinkCornerRadius,
             ["linkArrowSize"] = LinkArrowSize,
             ["linkStubLength"] = LinkStubLength,
+            ["calendar"] = Calendar,
+            ["defaultLagMode"] = DefaultLagMode,
+            ["linkClass"] = LinkClass,
+            ["cycleLinkClass"] = CycleLinkClass,
+            ["onDependencyIssues"] = OnDependencyIssues,
+            ["offscreenLinkIndicators"] = OffscreenLinkIndicators,
+            ["predecessorsColumn"] = PredecessorsColumn,
+            ["predecessorIdMode"] = PredecessorIdMode,
             ["links"] = Links,
             ["tasks"] = Tasks,
             ["dependencies"] = Dependencies,
