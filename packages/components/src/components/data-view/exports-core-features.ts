@@ -130,6 +130,7 @@ export type {
   WarDataViewFilterChange,
 } from './facets.js';
 export type { WarDataViewActiveFilter, WarDataViewClearAll } from './types.js';
+export type { WarDataViewEventDetails, WarDataViewEventMap, WarDataViewCancelableEvent } from './types.js';
 export type {
   WarDataViewOperator,
   WarDataViewExpressionError,

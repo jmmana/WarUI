@@ -55,8 +55,8 @@ export function render(host: DataViewHost): WarDataViewTemplateResult {
       aria-colcount=${host.layout === 'table' && host.rowColumns.length ? host.shownColumns().length : host.columns.length || 1}
       aria-busy=${String(busy)}
     >
-      ${host.layout === 'table' && host.rowColumns.length && host.showRowHeader && !host.isStacked() ? html`<div role="row">${host.shownColumns().map((column) => html`<div role="columnheader" data-field=${column.field} data-align=${column.align ?? 'start'}>${column.header ?? column.field}</div>`)}</div>` : nothing}
-      ${host.columns.length ? html`<div role="row">${host.columns.map((column) => html`<div role="columnheader" data-field=${column.field}>${column.label ?? column.field}</div>`)}</div>` : nothing}
+      ${host.layout === 'table' && host.rowColumns.length && host.showRowHeader && !host.isStacked() ? html`<div role="row">${host.shownColumns().map((column) => html`<div role="columnheader" part="header-cell" data-field=${column.field} data-align=${column.align ?? 'start'}>${column.header ?? column.field}</div>`)}</div>` : nothing}
+      ${host.columns.length ? html`<div role="row">${host.columns.map((column) => html`<div role="columnheader" part="header-cell" data-field=${column.field}>${column.label ?? column.field}</div>`)}</div>` : nothing}
       ${host.state === 'loading' && host.loadingShown ? loadingResult(host) : nothing}
       ${host.state === 'refreshing' ? html`<div aria-hidden="true">${host.safeTemplate(host.refreshIndicator)}</div>` : nothing}
       ${host.attempt > 1 ? html`<div role="status">Retrying, attempt ${host.attempt} of ${Math.max(1, host.retryPolicy.maxAttempts)}</div>` : nothing}
