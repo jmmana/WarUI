@@ -8,7 +8,12 @@ afterEach(() => {
 
 async function open(props: Partial<WarDatePicker>) {
   const el = document.createElement('war-date-picker');
-  Object.assign(el, { mode: 'time', hourCycle: 'h23', timePresentation: 'wheel', ...props });
+  Object.assign(el, {
+    mode: 'time',
+    hourCycle: 'h23',
+    timePresentation: 'wheel',
+    ...props,
+  });
   document.body.append(el);
   await el.updateComplete;
   el.open = true;
@@ -20,15 +25,25 @@ async function open(props: Partial<WarDatePicker>) {
 
 /** happy-dom lays nothing out: entries of 40px in a wheel of five. */
 function handleLayout(column: HTMLElement) {
-  Object.defineProperty(column, 'clientHeight', { configurable: true, value: 200 });
+  Object.defineProperty(column, 'clientHeight', {
+    configurable: true,
+    value: 200,
+  });
   Object.defineProperty(column, 'offsetTop', { configurable: true, value: 0 });
   column.querySelectorAll<HTMLElement>('button').forEach((button, at) => {
-    Object.defineProperty(button, 'offsetTop', { configurable: true, value: 80 + at * 40 });
-    Object.defineProperty(button, 'offsetHeight', { configurable: true, value: 40 });
+    Object.defineProperty(button, 'offsetTop', {
+      configurable: true,
+      value: 80 + at * 40,
+    });
+    Object.defineProperty(button, 'offsetHeight', {
+      configurable: true,
+      value: 40,
+    });
   });
 }
 
-const getHours = (el: WarDatePicker) => el.shadowRoot!.querySelector<HTMLElement>('.column')!;
+const getHours = (el: WarDatePicker) =>
+  el.shadowRoot!.querySelector<HTMLElement>('.column')!;
 
 /** A finger moves the wheel until `at` is in the middle, and lets go. */
 function handleFlick(column: HTMLElement, top: number) {
@@ -73,7 +88,10 @@ describe('DATE-A07-F11 wheel', () => {
   });
 
   it('never rests on a disabled entry', async () => {
-    const el = await open({ value: '07:00', disabledTimes: [{ from: '09:00', to: '12:00' }] });
+    const el = await open({
+      value: '07:00',
+      disabledTimes: [{ from: '09:00', to: '12:00' }],
+    });
     const hours = getHours(el);
     handleFlick(hours, 10 * 40 + 10);
     hours.dispatchEvent(new Event('touchend'));
@@ -94,21 +112,31 @@ describe('DATE-A07-F11 wheel', () => {
   it('moves one entry for each notch of the mouse wheel', async () => {
     const el = await open({ value: '07:00' });
     const hours = getHours(el);
-    hours.dispatchEvent(new WheelEvent('wheel', { deltaY: 120, cancelable: true }));
+    hours.dispatchEvent(
+      new WheelEvent('wheel', { deltaY: 120, cancelable: true }),
+    );
     await el.updateComplete;
     expect(el.value).toBe('08:00');
-    hours.dispatchEvent(new WheelEvent('wheel', { deltaY: -3, deltaMode: 1, cancelable: true }));
+    hours.dispatchEvent(
+      new WheelEvent('wheel', { deltaY: -3, deltaMode: 1, cancelable: true }),
+    );
     await el.updateComplete;
     expect(el.value).toBe('07:00');
   });
 
   it('locks on the only entry that is left', async () => {
-    const el = await open({ value: '07:00', minTime: '07:00', maxTime: '07:59' });
+    const el = await open({
+      value: '07:00',
+      minTime: '07:00',
+      maxTime: '07:59',
+    });
     const hours = getHours(el);
     handleFlick(hours, 15 * 40);
     hours.dispatchEvent(new Event('touchend'));
     hours.dispatchEvent(new Event('scrollend'));
-    hours.dispatchEvent(new WheelEvent('wheel', { deltaY: 120, cancelable: true }));
+    hours.dispatchEvent(
+      new WheelEvent('wheel', { deltaY: 120, cancelable: true }),
+    );
     await el.updateComplete;
     expect(el.value).toBe('07:00');
   });

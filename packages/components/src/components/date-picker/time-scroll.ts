@@ -61,7 +61,8 @@ export class TimeScroll {
     }
     columns.forEach((column, index) => {
       this.handleSize(column);
-      const wheel = this.host.timePresentation === 'wheel' ? this.wheel : undefined;
+      const wheel =
+        this.host.timePresentation === 'wheel' ? this.wheel : undefined;
       wheel?.handleSize(column);
       if (this.host.wheelLoop) this.loop.handleAdd(column);
       if (wheel) wheel.handleAlign(column, this.getNowTarget(column, index));
@@ -70,7 +71,10 @@ export class TimeScroll {
   }
 
   /** The entry of the current time, for a wheel with no value. */
-  private getNowTarget(column: HTMLElement, index: number): HTMLElement | undefined {
+  private getNowTarget(
+    column: HTMLElement,
+    index: number,
+  ): HTMLElement | undefined {
     const options = [...column.querySelectorAll<HTMLElement>('[role=option]')];
     return options.length ? this.getNowEntry(options, index) : undefined;
   }

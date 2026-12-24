@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const PICKER = '/packages/components/src/components/date-picker/war-date-picker.ts';
+const PICKER =
+  '/packages/components/src/components/date-picker/war-date-picker.ts';
 
 async function open(page: Page, attributes: string) {
   await page.goto('/e2e/fixtures/war-date-time-picker.html');
@@ -13,7 +14,9 @@ async function open(page: Page, attributes: string) {
       document.body.innerHTML = `<war-date-picker label="When" mode="time" hour-cycle="h23" time-presentation="wheel" ${markup}></war-date-picker>`;
       const el = document.querySelector('war-date-picker')!;
       (window as unknown as { seen: string[] }).seen = [];
-      el.addEventListener('war-change', () => (window as unknown as { seen: string[] }).seen.push(el.value));
+      el.addEventListener('war-change', () =>
+        (window as unknown as { seen: string[] }).seen.push(el.value),
+      );
     },
     [PICKER, attributes],
   );
@@ -22,8 +25,10 @@ async function open(page: Page, attributes: string) {
 }
 
 const hours = (page: Page) => page.locator('war-date-picker .column').first();
-const value = (page: Page) => page.evaluate(() => document.querySelector('war-date-picker')!.value);
-const changes = (page: Page) => page.evaluate(() => (window as unknown as { seen: string[] }).seen);
+const value = (page: Page) =>
+  page.evaluate(() => document.querySelector('war-date-picker')!.value);
+const changes = (page: Page) =>
+  page.evaluate(() => (window as unknown as { seen: string[] }).seen);
 /** How far the entry nearest the middle is from it, and its text. */
 const centred = (page: Page) =>
   hours(page).evaluate((column) => {
@@ -31,12 +36,17 @@ const centred = (page: Page) =>
     const middle = box.top + box.height / 2;
     const all = [...column.querySelectorAll('button')].map((b) => {
       const r = b.getBoundingClientRect();
-      return { off: Math.abs(r.top + r.height / 2 - middle), text: b.textContent!.trim() };
+      return {
+        off: Math.abs(r.top + r.height / 2 - middle),
+        text: b.textContent!.trim(),
+      };
     });
     return all.sort((a, b) => a.off - b.off)[0]!;
   });
 
-test('the chosen hour rests in the middle, and opening commits nothing', async ({ page }) => {
+test('the chosen hour rests in the middle, and opening commits nothing', async ({
+  page,
+}) => {
   await open(page, 'value="07:00"');
   await expect.poll(async () => (await centred(page)).text).toBe('07');
   expect((await centred(page)).off).toBeLessThan(2);
@@ -62,7 +72,9 @@ test('a drag with the mouse snaps and commits once', async ({ page }) => {
   expect(await value(page)).toBe(`${rest.text}:00`);
 });
 
-test('one notch of the mouse wheel is one entry, and disabled hours are never rested on', async ({ page }) => {
+test('one notch of the mouse wheel is one entry, and disabled hours are never rested on', async ({
+  page,
+}) => {
   await open(page, 'value="07:00" max-time="09:00"');
   await hours(page).hover();
   await page.mouse.wheel(0, 100);
@@ -73,7 +85,9 @@ test('one notch of the mouse wheel is one entry, and disabled hours are never re
   expect((await centred(page)).text).toBe('09');
 });
 
-test('a scroll that ends on a disabled hour goes back to an allowed one', async ({ page }) => {
+test('a scroll that ends on a disabled hour goes back to an allowed one', async ({
+  page,
+}) => {
   await open(page, 'value="07:00" max-time="09:00"');
   await expect.poll(async () => (await centred(page)).text).toBe('07');
   const box = (await hours(page).boundingBox())!;

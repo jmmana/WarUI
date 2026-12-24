@@ -29,6 +29,17 @@ export abstract class WarTimeModeField extends WarCalendarField {
     getNow: { attribute: false },
     timeRetention: { attribute: 'time-retention' },
     defaultTime: { attribute: 'default-time' },
+    selectionMode: { attribute: 'selection-mode' },
+    rangeStart: { attribute: 'range-start' },
+    rangeEnd: { attribute: 'range-end' },
+    defaultStartTime: { attribute: 'default-start-time' },
+    defaultEndTime: { attribute: 'default-end-time' },
+    minDuration: { type: Number, attribute: 'min-duration' },
+    maxDuration: { type: Number, attribute: 'max-duration' },
+    allowOvernight: { type: Boolean, attribute: 'allow-overnight' },
+    contiguousOnly: { type: Boolean, attribute: 'contiguous-only' },
+    rangeConflict: { attribute: 'range-conflict' },
+    activeEndpoint: { attribute: 'active-endpoint' },
     timePanelPosition: { attribute: 'time-panel-position' },
     parseTime: { attribute: false },
     segmentEditing: { type: Boolean, attribute: 'segment-editing' },
@@ -95,6 +106,25 @@ export abstract class WarTimeModeField extends WarCalendarField {
   declare timeRetention: 'keep' | 'reset' | 'clamp' | 'clear';
   declare defaultTime: string;
   declare timePanelPosition: 'end' | 'bottom';
+  /** With a time mode, `range` picks a start and an end: `value` is `start/end`. */
+  declare selectionMode: 'single' | 'range' | undefined;
+  /** The two ends of a range, each as a value of its own. */
+  declare rangeStart: string | undefined;
+  declare rangeEnd: string | undefined;
+  /** The time a day picked for the start or the end takes. */
+  declare defaultStartTime: string | undefined;
+  declare defaultEndTime: string | undefined;
+  /** Limits of the length of a range, in minutes. */
+  declare minDuration: number | undefined;
+  declare maxDuration: number | undefined;
+  /** An end earlier than the start is on the next day. */
+  declare allowOvernight: boolean | undefined;
+  /** A range cannot go across a disabled day or time. */
+  declare contiguousOnly: boolean | undefined;
+  /** What a start past the end does: move the end (default), clear it or swap. */
+  declare rangeConflict: 'shift' | 'clear' | 'swap' | undefined;
+  /** The end of the range the popup edits. */
+  declare activeEndpoint: 'start' | 'end' | undefined;
   /** Replaces the reading of typed times; returns `HH:mm[:ss]` or undefined. */
   declare parseTime: ((text: string) => string | undefined) | null;
   /** ArrowUp and ArrowDown in the input change the part under the caret. */

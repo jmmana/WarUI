@@ -8,10 +8,16 @@ import type { TimeFieldController } from './time-field-controller.js';
 /** The time of a day picked while there is none: `defaultTime`, on a free step. */
 function getDefaultSeconds(time: TimeFieldController, day: string): number {
   const { host, slots } = time;
+  const end =
+    host.selectionMode === 'range' && (host.activeEndpoint ?? 'start');
+  const text =
+    (end === 'start' && host.defaultStartTime) ||
+    (end === 'end' && host.defaultEndTime) ||
+    host.defaultTime;
   const wanted =
-    host.defaultTime === 'now'
+    text === 'now'
       ? (getNowTarget(time)?.seconds ?? 0)
-      : (getValueSeconds(host.defaultTime) ?? 0);
+      : (getValueSeconds(text ?? '') ?? 0);
   const offStep = host.stepStrict === 'round' && !isOnStep(host, wanted);
   if (!offStep && slots.isFree(day, wanted)) return wanted;
   const rounding = offStep ? (host.stepRounding ?? 'nearest') : 'ceil';

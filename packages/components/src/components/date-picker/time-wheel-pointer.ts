@@ -37,8 +37,14 @@ export class TimeWheelPointer {
   }
 
   handleAdd(column: HTMLElement): void {
-    column.addEventListener('wheel', (event) => this.handleNotch(column, event), { passive: false });
-    column.addEventListener('pointerdown', (event) => this.handleDown(column, event));
+    column.addEventListener(
+      'wheel',
+      (event) => this.handleNotch(column, event),
+      { passive: false },
+    );
+    column.addEventListener('pointerdown', (event) =>
+      this.handleDown(column, event),
+    );
     column.addEventListener(
       'touchstart',
       () => {
@@ -48,14 +54,18 @@ export class TimeWheelPointer {
       { passive: true },
     );
     for (const type of ['touchend', 'touchcancel'])
-      column.addEventListener(type, () => this.handleUp(column), { passive: true });
+      column.addEventListener(type, () => this.handleUp(column), {
+        passive: true,
+      });
   }
 
   private handleNotch(column: HTMLElement, event: WheelEvent): void {
     if (!event.deltaY || event.ctrlKey) return;
     event.preventDefault();
     // Lines and pages arrive whole; pixels add up to a notch.
-    this.carried += event.deltaMode ? Math.sign(event.deltaY) * NOTCH : event.deltaY;
+    this.carried += event.deltaMode
+      ? Math.sign(event.deltaY) * NOTCH
+      : event.deltaY;
     if (Math.abs(this.carried) < NOTCH) return;
     const by = this.carried > 0 ? 1 : -1;
     this.carried = 0;
@@ -81,7 +91,11 @@ export class TimeWheelPointer {
       column.toggleAttribute('data-dragged', true);
       column.scrollTop = from + down.clientY - event.clientY;
       const time = event.timeStamp - last.at || 16;
-      last = { y: event.clientY, at: event.timeStamp, speed: ((last.y - event.clientY) / time) * 16 };
+      last = {
+        y: event.clientY,
+        at: event.timeStamp,
+        speed: ((last.y - event.clientY) / time) * 16,
+      };
     };
     const up = (event: PointerEvent): void => {
       view.removeEventListener('pointermove', move);
@@ -91,7 +105,8 @@ export class TimeWheelPointer {
       const swallow = (click: Event) => click.stopPropagation();
       column.addEventListener('click', swallow, true);
       setTimeout(() => column.removeEventListener('click', swallow, true));
-      const isStill = this.actions.isReleaseCommit() || event.timeStamp - last.at > 80;
+      const isStill =
+        this.actions.isReleaseCommit() || event.timeStamp - last.at > 80;
       this.held.delete(column);
       if (this.actions.isReleaseCommit()) this.actions.release(column);
       else this.handleGlide(column, isStill ? 0 : last.speed);
@@ -103,7 +118,9 @@ export class TimeWheelPointer {
   /** Goes on at the speed of the flick, then lets the column snap again. */
   private handleGlide(column: HTMLElement, speed: number): void {
     const view = column.ownerDocument.defaultView!;
-    const isCalm = view.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const isCalm = view.matchMedia?.(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
     if (isCalm || Math.abs(speed) < 1 || !column.isConnected) {
       // At rest: the wheel hears it as a scroll that stopped.
       column.removeAttribute('data-dragged');
@@ -111,6 +128,8 @@ export class TimeWheelPointer {
       return;
     }
     column.scrollTop += speed;
-    view.requestAnimationFrame(() => this.handleGlide(column, speed * FRICTION));
+    view.requestAnimationFrame(() =>
+      this.handleGlide(column, speed * FRICTION),
+    );
   }
 }

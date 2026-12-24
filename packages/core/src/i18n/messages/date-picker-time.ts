@@ -16,6 +16,11 @@ export const en = {
   datePickersClockHour: "{hour} o'clock",
   datePickersEmpty: 'Empty',
   datePickersCancel: 'Cancel',
+  datePickersStartTime: 'Start time',
+  datePickersEndTime: 'End time',
+  datePickersDuration: 'Duration: {duration}',
+  datePickersEndCleared: 'No valid end fits, so the end was cleared.',
+  datePickersRangeInvalid: 'The end is not valid for this start.',
 };
 
 export const es: typeof en = {
@@ -35,4 +40,9 @@ export const es: typeof en = {
   datePickersClockHour: '{hour} en punto',
   datePickersEmpty: 'Vacío',
   datePickersCancel: 'Cancelar',
+  datePickersStartTime: 'Hora de inicio',
+  datePickersEndTime: 'Hora de fin',
+  datePickersDuration: 'Duración: {duration}',
+  datePickersEndCleared: 'No cabe un fin válido, así que se quitó el fin.',
+  datePickersRangeInvalid: 'El fin no es válido para este inicio.',
 };

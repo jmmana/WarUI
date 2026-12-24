@@ -17,19 +17,20 @@ export function handleSetTime(
     if (!silent) time.handleRefusal('parse');
     return;
   }
-  let day = getValueDay(host.value);
+  let day = getValueDay(time.committed);
   if (!day && host.mode === 'datetime') day = formatIsoDay(getClock(host));
   const from = formatJoinedValue(day, seconds, getPrecision(host));
   const dated = host.mode === 'datetime' ? day : '';
   if (host.timeRetention === 'clamp' && !slots.isFree(dated, seconds))
     seconds = slots.getNearest(dated, seconds) ?? seconds;
   const value = formatJoinedValue(day, seconds, getPrecision(host));
+  const next = time.compose(value);
   if (silent) {
-    time.checked = value;
-    host.value = value;
+    time.checked = next;
+    host.value = next;
     return;
   }
   if (value !== from) time.adjusted = { from, to: value };
-  host.commit(value);
+  host.commit(next);
   time.notice = '';
 }

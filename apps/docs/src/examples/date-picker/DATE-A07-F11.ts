@@ -10,7 +10,8 @@ export default datePickerExample({
   featureId: 'DATE-A07-F11',
   tag: 'war-date-picker',
   title: 'Wheel presentation (touch-friendly)',
-  description: 'Hours and minutes are wheels: flick, drag or turn the mouse wheel over them.',
+  description:
+    'Hours and minutes are wheels: flick, drag or turn the mouse wheel over them.',
   expectedBehavior:
     'The entry in the middle is chosen when the wheel comes to rest. Times after 18:00 are never rested on.',
   attributes: {

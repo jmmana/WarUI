@@ -30,6 +30,9 @@ import type { TimeFieldController } from './time-field-controller.js';
  * @csspart day - One day.
  * @csspart footer - Today, clear and close buttons.
  * @csspart time - Time columns of the time modes.
+ * @csspart endpoints - Tabs of the start and end of a range.
+ * @csspart endpoint - One tab.
+ * @csspart duration - Length of the range.
  * @csspart now - Button that sets the current time.
  * @csspart option-reason - Why a time is disabled.
  * @csspart offsets - The two offsets of a repeated time.
@@ -40,6 +43,8 @@ import type { TimeFieldController } from './time-field-controller.js';
  * @fires {CustomEvent<{value: string}>} war-time-change - With a time mode: the time changed.
  * @fires {CustomEvent<{from: string, to: string}>} war-time-adjusted - `timeRetention` moved the time.
  * @fires {CustomEvent<{reason: string}>} war-invalid - A time mode got a value it cannot accept: `parse`, `minTime`, `maxTime` or `disabled`.
+ * @fires {CustomEvent<{start: string, end: string, duration?: number}>} war-range-change - A range changed; `duration` is in minutes.
+ * @fires {CustomEvent<{endpoint: 'start' | 'end'}>} war-endpoint-change - The popup edits the other end of the range.
  * @fires {CustomEvent} war-now-click - The user pressed Now, before the value changes.
  * @fires {CustomEvent<{open: boolean}>} war-open-change - The user opened or closed the calendar.
  */

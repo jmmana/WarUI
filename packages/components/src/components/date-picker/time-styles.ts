@@ -51,6 +51,17 @@ export const timeFieldStyles = css`
     background: var(--war-color-primary);
     color: var(--war-color-on-primary);
   }
+  [part='endpoints'] {
+    display: flex;
+    gap: var(--war-space-xs, 0.25rem);
+  }
+  [part='endpoint'] {
+    flex: 1;
+  }
+  [part='endpoint'][aria-selected='true'] {
+    background: var(--war-color-primary);
+    color: var(--war-color-on-primary);
+  }
   [part='actions'] {
     display: flex;
     justify-content: flex-end;
