@@ -27,6 +27,8 @@ export abstract class AnchorBaseState extends WarElement {
   private mutations: MutationObserver | undefined;
 
   private waiting: MutationObserver | undefined;
+  /** The section last asked for, so a late hash jump gives way. */
+  private wanted?: string;
 
   private resizer: ResizeObserver | undefined;
 

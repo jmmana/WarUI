@@ -104,18 +104,23 @@ export async function applyTargetScroll(
   }, host.throttle + 100);
 }
 
-/** Goes to the section of the URL hash, waiting for one that is not there yet. */
-export async function handleHash(host: AnchorHost, id: string): Promise<void> {
-  if (host.targetOf(id)) {
-    await host.goTo(id);
-    return;
-  }
-  if (!host.waitForTarget || typeof MutationObserver === 'undefined') return;
+/** Goes to a section the URL hash names, once it shows up. */
+export function handleHash(host: AnchorHost, id: string): void {
+  // Removed, or sent elsewhere, while this code was on its way.
+  const isStale = () =>
+    !host.isConnected ||
+    host.wanted !== id ||
+    decodeURIComponent(host.view?.location.hash.slice(1) ?? '') !== id;
+  const follow = (): boolean => {
+    if (!host.targetOf(id)) return false;
+    void host.goTo(id);
+    return true;
+  };
+  if (isStale() || follow() || !host.waitForTarget) return;
+  if (typeof MutationObserver === 'undefined') return;
   host.waiting?.disconnect();
   host.waiting = new MutationObserver(() => {
-    if (!host.targetOf(id)) return;
-    host.waiting?.disconnect();
-    void host.goTo(id);
+    if (isStale() || follow()) host.waiting?.disconnect();
   });
   host.waiting.observe(host.scroller ?? host.ownerDocument.body, {
     childList: true,

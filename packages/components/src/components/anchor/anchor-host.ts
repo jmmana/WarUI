@@ -8,6 +8,7 @@ export interface AnchorHostInternals {
   unwatch: (() => void) | undefined;
   mutations: MutationObserver | undefined;
   waiting: MutationObserver | undefined;
+  wanted?: string;
   resizer: ResizeObserver | undefined;
   timer: number | undefined;
   lockTimer: number | undefined;
@@ -27,7 +28,10 @@ export interface AnchorHostInternals {
   values: string[];
   emitValue: (name: string, detail: unknown, cancelable?: boolean) => boolean;
   note: string;
-  getText: (key: keyof WarAnchorMessages, values?: Record<string, string>) => string;
+  getText: (
+    key: keyof WarAnchorMessages,
+    values?: Record<string, string>,
+  ) => string;
   getLink: (id: string) => HTMLElement | null;
   read: Set<string>;
   readonly stats: Map<string, number>;

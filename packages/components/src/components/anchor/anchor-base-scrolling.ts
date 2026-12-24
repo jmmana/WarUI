@@ -94,6 +94,7 @@ export abstract class AnchorBaseScrolling extends AnchorBaseDiscovery {
       host.emitValue('error', { id, error: 'missing target' });
       return false;
     }
+    host.wanted = id;
     host.lockedUntil = host.lockOnClick ? id : '';
     this.applyActivate(id);
     await (await loadFeature<ScrollFeature>(this, 'scroll'))!.applyTargetScroll(
@@ -108,10 +109,9 @@ export abstract class AnchorBaseScrolling extends AnchorBaseDiscovery {
     const host = getAnchorHost(this);
     const id = decodeURIComponent(host.view?.location.hash.slice(1) ?? '');
     if (!id || !this.entries().some((entry) => entry.item.id === id)) return;
-    await (await loadFeature<ScrollFeature>(this, 'scroll'))!.handleHash(
-      host,
-      id,
-    );
+    if (this.targetOf(id)) return void this.goTo(id);
+    host.wanted = id;
+    (await loadFeature<ScrollFeature>(this, 'scroll'))!.handleHash(host, id);
   }
 
   /** Address of a section on this page. @exception sync-public-contract */
