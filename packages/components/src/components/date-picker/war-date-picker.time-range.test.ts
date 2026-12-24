@@ -232,9 +232,20 @@ describe('war-date-picker date-time range', () => {
     el.value = '2026-05-07T10:00/2026-05-07T18:00';
     await el.updateComplete;
     await handleClick(el, getDayButton(el, '2026-05-09'));
-    expect(
-      el.value.endsWith(rangeConflict === 'clear' ? '/' : value.slice(-5)),
-    ).toBe(true);
+    expect(el.value).toBe(value);
+  });
+
+  it('takes an earlier end of the same day as the next one', async () => {
+    const el = await open({
+      ...props,
+      allowOvernight: true,
+      activeEndpoint: 'end',
+      value: '2026-05-03T22:00/2026-05-03T23:00',
+      min: '2026-05-01',
+      max: '2026-05-31',
+    });
+    await handleClick(el, getEntry(el, 0, '06'));
+    expect(el.value).toBe('2026-05-03T22:00/2026-05-04T06:00');
   });
 
   it('reports real elapsed time across a DST change', async () => {
