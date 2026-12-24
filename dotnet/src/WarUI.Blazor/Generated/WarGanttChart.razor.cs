@@ -34,6 +34,10 @@ public partial class WarGanttChart : IAsyncDisposable
     [Parameter] public JsonElement? Scheduling { get; set; }
     [Parameter] public JsonElement? Editing { get; set; }
     [Parameter] public JsonElement? Virtualization { get; set; }
+    [Parameter] public JsonElement? A11y { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public JsonElement? Animation { get; set; }
+    [Parameter] public JsonElement? OnMotionPreferenceChange { get; set; }
     [Parameter] public JsonElement? OnReady { get; set; }
     [Parameter] public JsonElement? OnZoomChange { get; set; }
     [Parameter] public JsonElement? OnScheduleComplete { get; set; }
@@ -151,6 +155,10 @@ public partial class WarGanttChart : IAsyncDisposable
             ["scheduling"] = Scheduling,
             ["editing"] = Editing,
             ["virtualization"] = Virtualization,
+            ["a11y"] = A11y,
+            ["theme"] = Theme,
+            ["animation"] = Animation,
+            ["onMotionPreferenceChange"] = OnMotionPreferenceChange,
             ["onReady"] = OnReady,
             ["onZoomChange"] = OnZoomChange,
             ["onScheduleComplete"] = OnScheduleComplete,

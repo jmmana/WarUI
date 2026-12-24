@@ -3,6 +3,8 @@
 import '@warlockcode/warui/components/gantt-chart/war-gantt-chart';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
+  WarGanttA11yOptions,
+  WarGanttAnimationOptions,
   WarGanttBaselinePosition,
   WarGanttBaselineStyle,
   WarGanttColumn,
@@ -14,12 +16,14 @@ import type {
   WarGanttEditingOptions,
   WarGanttHistoryDetail,
   WarGanttLinkType,
+  WarGanttMotionDetail,
   WarGanttOutlineDetail,
   WarGanttScale,
   WarGanttScheduleDetail,
   WarGanttSchedulingOptions,
   WarGanttTask,
   WarGanttTaskChangeDetail,
+  WarGanttThemeOptions,
   WarGanttTimelineRange,
   WarGanttView,
   WarGanttVirtualizationOptions,
@@ -51,6 +55,11 @@ type NativeElement = HTMLElement & {
   scheduling?: WarGanttSchedulingOptions | undefined;
   editing?: WarGanttEditingOptions | undefined;
   virtualization?: WarGanttVirtualizationOptions | undefined;
+  a11y?: WarGanttA11yOptions | undefined;
+  theme?: WarGanttThemeOptions | undefined;
+  animation?: WarGanttAnimationOptions | undefined;
+  onMotionPreferenceChange?:
+    ((detail: WarGanttMotionDetail) => void) | undefined;
   onReady?: (() => void) | undefined;
   onZoomChange?: ((detail: WarGanttZoomDetail) => void) | undefined;
   onScheduleComplete?: ((detail: WarGanttScheduleDetail) => void) | undefined;
@@ -101,6 +110,10 @@ export interface WarGanttChartProps extends Omit<
   | 'scheduling'
   | 'editing'
   | 'virtualization'
+  | 'a11y'
+  | 'theme'
+  | 'animation'
+  | 'onMotionPreferenceChange'
   | 'onReady'
   | 'onZoomChange'
   | 'onScheduleComplete'
@@ -165,6 +178,11 @@ export interface WarGanttChartProps extends Omit<
   scheduling?: WarGanttSchedulingOptions | undefined;
   editing?: WarGanttEditingOptions | undefined;
   virtualization?: WarGanttVirtualizationOptions | undefined;
+  a11y?: WarGanttA11yOptions | undefined;
+  theme?: WarGanttThemeOptions | undefined;
+  animation?: WarGanttAnimationOptions | undefined;
+  onMotionPreferenceChange?:
+    ((detail: WarGanttMotionDetail) => void) | undefined;
   onReady?: (() => void) | undefined;
   onZoomChange?: ((detail: WarGanttZoomDetail) => void) | undefined;
   onScheduleComplete?: ((detail: WarGanttScheduleDetail) => void) | undefined;
@@ -239,6 +257,10 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       scheduling,
       editing,
       virtualization,
+      a11y,
+      theme,
+      animation,
+      onMotionPreferenceChange,
       onReady,
       onZoomChange,
       onScheduleComplete,
@@ -313,6 +335,10 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       syncProp(node, 'scheduling', scheduling);
       syncProp(node, 'editing', editing);
       syncProp(node, 'virtualization', virtualization);
+      syncProp(node, 'a11y', a11y);
+      syncProp(node, 'theme', theme);
+      syncProp(node, 'animation', animation);
+      syncProp(node, 'onMotionPreferenceChange', onMotionPreferenceChange);
       syncProp(node, 'onReady', onReady);
       syncProp(node, 'onZoomChange', onZoomChange);
       syncProp(node, 'onScheduleComplete', onScheduleComplete);

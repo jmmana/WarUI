@@ -10,6 +10,8 @@ import {
 } from '@angular/core';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
+  WarGanttA11yOptions,
+  WarGanttAnimationOptions,
   WarGanttBaselinePosition,
   WarGanttBaselineStyle,
   WarGanttColumn,
@@ -21,12 +23,14 @@ import type {
   WarGanttEditingOptions,
   WarGanttHistoryDetail,
   WarGanttLinkType,
+  WarGanttMotionDetail,
   WarGanttOutlineDetail,
   WarGanttScale,
   WarGanttScheduleDetail,
   WarGanttSchedulingOptions,
   WarGanttTask,
   WarGanttTaskChangeDetail,
+  WarGanttThemeOptions,
   WarGanttTimelineRange,
   WarGanttView,
   WarGanttVirtualizationOptions,
@@ -49,6 +53,11 @@ type NativeElement = HTMLElement & {
   scheduling?: WarGanttSchedulingOptions | undefined;
   editing?: WarGanttEditingOptions | undefined;
   virtualization?: WarGanttVirtualizationOptions | undefined;
+  a11y?: WarGanttA11yOptions | undefined;
+  theme?: WarGanttThemeOptions | undefined;
+  animation?: WarGanttAnimationOptions | undefined;
+  onMotionPreferenceChange?:
+    ((detail: WarGanttMotionDetail) => void) | undefined;
   onReady?: (() => void) | undefined;
   onZoomChange?: ((detail: WarGanttZoomDetail) => void) | undefined;
   onScheduleComplete?: ((detail: WarGanttScheduleDetail) => void) | undefined;
@@ -127,6 +136,12 @@ export class WarGanttChart {
   readonly scheduling = input<WarGanttSchedulingOptions | undefined>();
   readonly editing = input<WarGanttEditingOptions | undefined>();
   readonly virtualization = input<WarGanttVirtualizationOptions | undefined>();
+  readonly a11y = input<WarGanttA11yOptions | undefined>();
+  readonly theme = input<WarGanttThemeOptions | undefined>();
+  readonly animation = input<WarGanttAnimationOptions | undefined>();
+  readonly onMotionPreferenceChange = input<
+    ((detail: WarGanttMotionDetail) => void) | undefined
+  >();
   readonly onReady = input<(() => void) | undefined>();
   readonly onZoomChange = input<
     ((detail: WarGanttZoomDetail) => void) | undefined
@@ -205,6 +220,14 @@ export class WarGanttChart {
       syncProp(control, 'scheduling', this.scheduling());
       syncProp(control, 'editing', this.editing());
       syncProp(control, 'virtualization', this.virtualization());
+      syncProp(control, 'a11y', this.a11y());
+      syncProp(control, 'theme', this.theme());
+      syncProp(control, 'animation', this.animation());
+      syncProp(
+        control,
+        'onMotionPreferenceChange',
+        this.onMotionPreferenceChange(),
+      );
       syncProp(control, 'onReady', this.onReady());
       syncProp(control, 'onZoomChange', this.onZoomChange());
       syncProp(control, 'onScheduleComplete', this.onScheduleComplete());
