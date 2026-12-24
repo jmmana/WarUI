@@ -1,0 +1,98 @@
+/**
+ * DATA-A12 F09, F12, F13 and F15 from the component entry in minified esbuild
+ * and Vite builds, without console errors.
+ */
+import { expect, test, type Page } from '@playwright/test';
+import { BUNDLERS, loadApp, openApp, type App } from './data-view-app.js';
+
+type View = HTMLElement & Record<string, any>;
+
+/** `setup` is the body of a function of `view`, run before the view joins the page. */
+async function mount(page: Page, app: App, setup: string): Promise<string[]> {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (entry) => entry.type() === 'error' && errors.push(entry.text()));
+  await openApp(page, app, 'fast');
+  await page.evaluate((setup) => {
+    const view = document.createElement('war-data-view') as View;
+    Object.assign(view, {
+      keyField: 'id',
+      layout: 'table',
+      selectionMode: 'multiple',
+      rowColumns: [{ field: 'id' }, { field: 'name' }],
+      data: Array.from({ length: 60 }, (_, id) => ({ id, name: `Row ${String(id).padStart(2, '0')}` })),
+    });
+    new Function('view', setup)(view);
+    document.body.append(view);
+  }, setup);
+  await expect(page.locator('war-data-view [data-war-row]').first()).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  return errors;
+}
+
+const inView = <T = unknown>(page: Page, script: string) =>
+  page.evaluate((script) => new Function('view', script)(document.querySelector('war-data-view')) as T, script);
+
+const row = (page: Page, key: number) => page.locator(`war-data-view [data-war-row][data-key="${key}"]`);
+
+for (const bundler of BUNDLERS)
+  test.describe(`bundled with ${bundler}`, () => {
+    let app: App;
+    test.beforeAll(async () => {
+      app = await loadApp(bundler, 'state');
+    });
+
+    test('DATA-A12-F09 Back undoes a sort and keeps other parameters', async ({ page }) => {
+      const errors = await mount(
+        page,
+        app,
+        "history.replaceState(null, '', location.pathname + '?keep=1'); view.stateOptions = { persistence: { storage: 'url' }, urlSync: { format: 'params', paramPrefix: 'g_', historyMode: 'push' } }",
+      );
+      await inView(page, "view.setSort({ field: 'name', direction: 'desc' }, 'user')");
+      await expect.poll(() => new URL(page.url()).search).toContain('g_sort=name.desc');
+      await page.goBack();
+      await expect.poll(() => inView(page, 'return view.getSort()')).toEqual([]);
+      expect(new URL(page.url()).search).toBe('?keep=1');
+      await page.goForward();
+      await expect.poll(() => inView(page, 'return view.getSort()')).toEqual([{ field: 'name', direction: 'desc' }]);
+      expect(errors).toEqual([]);
+    });
+
+    test('DATA-A12-F12 block shows busy and a late load applies', async ({ page }) => {
+      const errors = await mount(
+        page,
+        app,
+        "view.stateOptions = { persistence: { loadingBehavior: 'block', storage: { load: () => new Promise((done) => (window.answer = () => done({ version: 1, state: { v: 1, sort: [{ field: 'id', direction: 'desc' }] } }))), save: () => {}, remove: () => {} } } }",
+      ).catch(() => []);
+      await expect(page.locator('war-data-view')).toHaveAttribute('aria-busy', 'true');
+      await page.evaluate(() => (window as any).answer());
+      await expect(page.locator('war-data-view')).not.toHaveAttribute('aria-busy', 'true');
+      await expect.poll(() => inView(page, 'return view.getSort()')).toEqual([{ field: 'id', direction: 'desc' }]);
+      expect(errors).toEqual([]);
+    });
+
+    test('DATA-A12-F13 the anchor row returns to its place after rows arrive above', async ({ page }) => {
+      const errors = await mount(page, app, "view.virtual = true; view.style.cssText = 'display:block;height:300px;overflow:auto'; view.stateOptions = {}");
+      await inView(page, 'view.scrollTop = 700');
+      await page.waitForTimeout(200);
+      const offset = () =>
+        inView<number>(page, "const row = view.shadowRoot.querySelector(`[data-war-row][data-key=\"${window.saved.scroll.anchorKey}\"]`); return row ? row.getBoundingClientRect().top - view.getBoundingClientRect().top : 9999");
+      await inView(page, "window.saved = view.getState({ include: ['scroll'] })");
+      const before = await offset();
+      await inView(page, 'view.data = [...Array.from({ length: 100 }, (_, i) => ({ id: -1 - i, name: `New ${i}` })), ...view.data]; view.scrollTop = 0');
+      await page.waitForTimeout(200);
+      await inView(page, "view.setState(window.saved, { include: ['scroll'] })");
+      await expect.poll(async () => Math.abs((await offset()) - before)).toBeLessThanOrEqual(1);
+      expect(errors).toEqual([]);
+    });
+
+    test('DATA-A12-F15 a key on a later page is shown, outlined and announced', async ({ page }) => {
+      const errors = await mount(page, app, 'view.paging = { pageSize: 10 }; view.stateOptions = { deepLink: {} }');
+      expect(await inView(page, 'return view.revealItem(45)')).toBe(true);
+      await expect(row(page, 45)).toBeVisible();
+      await expect(row(page, 45)).toHaveAttribute('data-war-highlight', '');
+      expect(await row(page, 45).evaluate((node) => getComputedStyle(node).outlineStyle)).toBe('solid');
+      await expect(page.locator('war-data-view')).toContainText('Item 45, row 46 of 60');
+      expect(errors).toEqual([]);
+    });
+  });

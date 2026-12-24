@@ -10,6 +10,10 @@ export interface WarDataViewScrollState {
   anchorOffset: number;
   index: number;
   scrollTop: number;
+  /** The rows after the anchor, for when it is gone. */
+  followingKeys?: Key[];
+  /** Where the anchor row was drawn, from the top of the view, in px. */
+  drawnOffset?: number;
   page?: number;
   pageSize?: number;
 }
@@ -69,8 +73,32 @@ export function getScrollState(host: RestoreHost): WarDataViewScrollState {
     anchorOffset: host.getItemOffset(index) - host.scrollTop,
     index,
     scrollTop: host.scrollTop,
+    followingKeys: keys.slice(index + 1, index + 11),
+    ...createDrawnOffset(host, keys[index]),
     ...(info ? { page: info.page, pageSize: info.pageSize } : {}),
   };
+}
+
+const getRow = (host: RestoreHost, key: Key): Element | undefined =>
+  [...(host.shadowRoot?.querySelectorAll('[data-war-row]') ?? [])].find(
+    (row) => row.getAttribute('data-key') === String(key),
+  );
+
+function createDrawnOffset(host: RestoreHost, key: Key | undefined): { drawnOffset?: number } {
+  const row = key === undefined ? undefined : getRow(host, key);
+  return row ? { drawnOffset: row.getBoundingClientRect().top - host.getBoundingClientRect().top } : {};
+}
+
+/** Estimated heights miss by a few pixels; once drawn, the anchor row is put exactly back. */
+function applyDrawnOffset(host: RestoreHost, key: Key, wanted: number, tries = 3): void {
+  requestAnimationFrame(() => {
+    const row = getRow(host, key);
+    if (!row) return;
+    const off = row.getBoundingClientRect().top - host.getBoundingClientRect().top - wanted;
+    if (Math.abs(off) <= 0.5) return;
+    host.scrollTop += off;
+    if (tries > 1) applyDrawnOffset(host, key, wanted, tries - 1);
+  });
 }
 
 /** Restores a snapshot; falls back to the nearest index when the anchor is gone. */
@@ -85,18 +113,22 @@ function applyScrollState(
   const strategy = host.scrollRestoration?.strategy ?? 'anchor';
   let anchored = false;
   let top = state.scrollTop;
-  if (strategy === 'anchor' && state.anchorKey !== undefined) {
-    const at = keys.indexOf(state.anchorKey);
-    if (at >= 0) {
-      top = host.getItemOffset(at) - state.anchorOffset;
-      anchored = true;
-    }
+  // The anchor, or the first of the rows that followed it which is still there.
+  const anchor =
+    strategy === 'anchor'
+      ? [state.anchorKey, ...(state.followingKeys ?? [])].find((key) => key !== undefined && keys.includes(key))
+      : undefined;
+  if (anchor !== undefined) {
+    top = host.getItemOffset(keys.indexOf(anchor)) - state.anchorOffset;
+    anchored = anchor === state.anchorKey;
   }
-  if (!anchored && strategy === 'anchor') {
+  if (anchor === undefined && strategy === 'anchor') {
     const nearest = Math.max(0, Math.min(keys.length - 1, state.index));
     top = host.getItemOffset(nearest) - state.anchorOffset;
   }
   host.scrollTop = Math.max(0, top);
+  if (anchor !== undefined && state.drawnOffset !== undefined)
+    applyDrawnOffset(host, anchor, state.drawnOffset);
   host.scrollRestoration?.onRestore?.({ anchored, state });
   host.emit('restore', { anchored, state });
   return true;

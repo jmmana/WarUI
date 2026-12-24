@@ -2,6 +2,20 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument */
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import { applyKeptColumns, getKeptColumns, handleKeptColumnsClear, syncStateColumns } from './statecolumns.js';
+import {
+  createBusyMark,
+  createChangeWatch,
+  createTimedLoad,
+  createUnchangedState,
+  handleFlushOnLeave,
+  handleSaveInOrder,
+} from './statestore.js';
+import {
+  createCompatibleState,
+  createMigratedState,
+  handlePersistError,
+  type WarDataViewStateEnvelope,
+} from './statemigrate.js';
 import type { WarDataViewState, WarDataViewStateSlice } from './state.js';
 
 export interface WarDataViewStateStoreAdapter {
@@ -27,14 +41,13 @@ export interface WarDataViewPersistence {
    * hides, unless `validation.allowedColumns` lists it.
    */
   columns?: boolean;
+  /** Gives up on an adapter `load` after this long, with `war-persist-error`. */
+  loadTimeoutMs?: number;
+  /** A late adapter load also replaces what the user has changed meanwhile. */
+  overwriteOnLoad?: boolean;
 }
 
 type Host = any;
-
-interface Envelope {
-  version: number;
-  state: WarDataViewState;
-}
 
 const memory = new Map<string, string>();
 let isWarned = false;
@@ -85,54 +98,20 @@ const keyOf = (host: Host): string =>
 
 const timers = new WeakMap<object, ReturnType<typeof setTimeout>>();
 const restored = new WeakSet<object>();
+const loading = new WeakSet<object>();
 
-function fail(host: Host, phase: string, error: unknown): void {
-  host.emit('persist-error', {
-    phase,
-    message: error instanceof Error ? error.message : String(error),
-  });
-}
-
-/** The state `migrate` makes of an old one; nothing when there is none or it fails. */
-function createMigratedState(
+/** Brings an envelope to the current version and applies it, leaving `changed` slices as they are. */
+function applyEnvelope(
   host: Host,
-  config: WarDataViewPersistence,
-  raw: Envelope,
-  current: number,
-): WarDataViewState | undefined {
-  if (!config.migrate) return undefined;
-  const from = raw.version ?? 1;
-  try {
-    const state = config.migrate(raw.state, from);
-    if (!state) throw new Error('migrate returned nothing');
-    host.emit('state-migrated', { from, to: current });
-    return state;
-  } catch (error) {
-    fail(host, 'migrate', error);
-    return undefined;
-  }
-}
-
-/** Keeps the slices of an old state that still have the shape a view applies. */
-function createCompatibleState(old: WarDataViewState): WarDataViewState {
-  type Value = { keys?: unknown; page?: unknown; pageSize?: unknown } | undefined;
-  const isObject = (value: unknown): boolean => !!value && typeof value === 'object' && !Array.isArray(value);
-  const fits: Partial<Record<string, (value: Value) => boolean>> = {
-    v: () => true,
-    schemaVersion: () => true,
-    sort: (value) => Array.isArray(value),
-    selection: (value) => Array.isArray(value?.keys),
-    page: (value) => Number.isFinite(value?.page) && Number.isFinite(value?.pageSize),
-  };
-  return Object.fromEntries(
-    Object.entries(old ?? {}).filter(([slice, value]) => (fits[slice] ?? isObject)(value as Value)),
-  ) as unknown as WarDataViewState;
-}
-
-/** Brings an envelope to the current version and applies it. */
-function applyEnvelope(host: Host, raw: Envelope | null): boolean | Promise<boolean> {
+  raw: WarDataViewStateEnvelope | null,
+  changed: WarDataViewStateSlice[] = [],
+): boolean | Promise<boolean> {
   const config: WarDataViewPersistence = host.stateOptions.persistence;
   if (!raw || typeof raw !== 'object') return false;
+  if (raw.key !== undefined && raw.key !== keyOf(host)) {
+    handlePersistError(host, 'load', new Error(`the stored state belongs to "${raw.key}"`));
+    return false;
+  }
   const current = config.version ?? 1;
   let state = raw.state;
   if ((raw.version ?? 1) !== current) {
@@ -145,8 +124,8 @@ function applyEnvelope(host: Host, raw: Envelope | null): boolean | Promise<bool
   const { columns, columnOrder, ...layout } = (state?.layout ?? {}) as NonNullable<
     WarDataViewState['layout']
   > & { columnOrder?: string[] };
-  applyKeptColumns(host, { columns, columnOrder });
-  const rest = state?.layout ? { ...state, layout } : state;
+  if (!changed.includes('layout')) applyKeptColumns(host, { columns, columnOrder });
+  const rest = createUnchangedState(state?.layout ? { ...state, layout } : state, changed);
   dataViewFeatures.applyState?.(host, rest, { include: config.include });
   // The old envelope is replaced once the view has drawn, even if nothing else changes.
   if ((raw.version ?? 1) !== current)
@@ -158,7 +137,7 @@ function applyEnvelope(host: Host, raw: Envelope | null): boolean | Promise<bool
 function handleLoadError(host: Host, error: unknown): false {
   if (error instanceof SyntaxError)
     void Promise.resolve(adapterOf(host)!.remove(keyOf(host))).catch(() => {});
-  fail(host, 'load', error);
+  handlePersistError(host, 'load', error);
   return false;
 }
 
@@ -167,14 +146,23 @@ export async function handlePersistedRestore(host: Host): Promise<boolean> {
   const config = host.stateOptions?.persistence;
   const adapter = adapterOf(host);
   if (!config || !adapter) return false;
-  const block = config.loadingBehavior === 'block';
-  if (block) host.setAttribute('aria-busy', 'true');
+  const release = config.loadingBehavior === 'block' ? createBusyMark(host) : undefined;
+  const getChanged = createChangeWatch(host);
+  loading.add(host);
   try {
-    return await applyEnvelope(host, (await adapter.load(keyOf(host))) as Envelope | null);
+    const raw = await createTimedLoad(() => adapter.load(keyOf(host)), config.loadTimeoutMs);
+    release?.();
+    const changed = config.overwriteOnLoad ? [] : getChanged();
+    const applied = await applyEnvelope(host, raw as WarDataViewStateEnvelope | null, changed);
+    // What the user did while the store was slow is saved over what it had.
+    loading.delete(host);
+    if (changed.length) syncPersist(host, changed);
+    return applied;
   } catch (error) {
     return handleLoadError(host, error);
   } finally {
-    if (block) host.removeAttribute('aria-busy');
+    loading.delete(host);
+    release?.();
   }
 }
 
@@ -194,19 +182,24 @@ function applyStoredView(host: Host): void {
   if (storage === 'url' || restored.has(host)) return;
   restored.add(host);
   try {
-    void applyEnvelope(host, adapterOf(host)!.load(keyOf(host)) as Envelope | null);
+    void applyEnvelope(host, adapterOf(host)!.load(keyOf(host)) as WarDataViewStateEnvelope | null);
   } catch (error) {
     handleLoadError(host, error);
   }
 }
 
 /** Writes the view to the store now; false when there is none or the write fails. */
-export async function handlePersistNow(host: Host): Promise<boolean> {
+export function handlePersistNow(host: Host): Promise<boolean> {
+  return handleSaveInOrder(host, () => handleStoreWrite(host));
+}
+
+async function handleStoreWrite(host: Host): Promise<boolean> {
   const config = host.stateOptions?.persistence;
   const adapter = adapterOf(host);
   if (!config || !adapter) return false;
-  const envelope: Envelope = {
+  const envelope: WarDataViewStateEnvelope = {
     version: config.version ?? 1,
+    key: keyOf(host),
     state: dataViewFeatures.getState!(host, {
       include: config.include ?? [
         'layout',
@@ -229,7 +222,7 @@ export async function handlePersistNow(host: Host): Promise<boolean> {
     host.emit('state-persisted', { key: keyOf(host), state: envelope.state });
     return true;
   } catch (error) {
-    fail(host, 'save', error);
+    handlePersistError(host, 'save', error);
     return false;
   }
 }
@@ -248,13 +241,22 @@ export function syncPersist(host: Host, changed: string[]): void {
     return;
   }
   // The first drawing changes nothing, so it writes nothing.
-  if (!changed.length) return;
+  if (!changed.length || loading.has(host)) return;
   const included = config.include;
   if (included && !changed.some((slice) => included.includes(slice))) return;
   clearTimeout(timers.get(host));
+  handleFlushOnLeave(host, () => {
+    if (!timers.has(host)) return;
+    clearTimeout(timers.get(host));
+    timers.delete(host);
+    void persistNow(host);
+  });
   timers.set(
     host,
-    setTimeout(() => void persistNow(host), config.debounceMs ?? 250),
+    setTimeout(() => {
+      timers.delete(host);
+      void persistNow(host);
+    }, config.debounceMs ?? 250),
   );
 }
 
@@ -270,7 +272,7 @@ export async function handleClearPersisted(host: Host): Promise<void> {
   try {
     await adapterOf(host)?.remove(keyOf(host));
   } catch (error) {
-    fail(host, 'remove', error);
+    handlePersistError(host, 'remove', error);
   }
 }
 
