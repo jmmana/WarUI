@@ -1,7 +1,8 @@
 /** The order of the rows that share a parent. */
 import { devWarn } from '../../base/dev-warn.js';
 import { getSortedSafely } from './sort-errors.js';
-import type { PropertyRow, RowOptions } from './property-row.js';
+import type { WarPropertySortMode } from './property-descriptor-types.js';
+import type { Parent, PropertyRow, RowOptions } from './property-row.js';
 import type { WarPropertySortItem } from './sort-types.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 
@@ -153,20 +154,45 @@ function handleIdleComparator(host: WarPropertyGrid, mode: string): void {
   devWarn(host.localName, 'sorting.comparator needs sortMode "custom".');
 }
 
+/** The mode of the children of a row, when they do not follow the grid. */
+export function getChildMode(
+  { host }: RowOptions,
+  { path, childMode }: Parent,
+): WarPropertySortMode | undefined {
+  if (!path.length) return undefined;
+  const fallback = host.sorting?.childMode;
+  return childMode ?? (fallback === 'inherit' ? undefined : fallback);
+}
+
+/** What the rows under `row` pass on: its `childSortMode`, else its own. */
+export function getNextChildMode(
+  { descriptor }: PropertyRow,
+  { childMode }: Parent,
+): WarPropertySortMode | undefined {
+  const own = descriptor.childSortMode;
+  return own && own !== 'inherit' ? own : childMode;
+}
+
 /** `discovery.order` wins over the view, and the view over `sortMode`. */
 export function getSortedRows(
   options: RowOptions,
   rows: PropertyRow[],
+  childMode?: WarPropertySortMode,
 ): PropertyRow[] {
   const { host } = options;
   rows.forEach((row, index) => declared.set(row, index));
   const chosen = host.discovery?.order;
-  const mode = host.sortMode ?? 'order';
-  handleIdleComparator(host, mode);
+  const mode = childMode ?? host.sortMode ?? 'order';
+  // A mode of the children wins over the view.
+  const view = childMode ? undefined : host.view;
+  handleIdleComparator(
+    host,
+    host.sorting?.childMode === 'custom' ? 'custom' : mode,
+  );
   if (chosen && chosen !== 'custom' && chosen !== 'alphabetical') return rows;
   if (
     chosen === 'alphabetical' ||
-    (!chosen && (host.view === 'alphabetical' || mode === 'alphabetical'))
+    (!chosen && (view === 'alphabetical' || mode === 'alphabetical'))
   )
     return rows.sort(computeByName(options));
   if (mode === 'custom' && !chosen) return getComparedRows(options, rows);

@@ -3,6 +3,7 @@ import { isBlockedKey, isEqual } from './object-path.js';
 import { getChildDescriptor } from './host-descriptors.js';
 import { formatLabel } from './inference-rules.js';
 import { getRowType, getShape } from './row-shape.js';
+import type { WarPropertySortMode } from './property-descriptor-types.js';
 import type {
   WarPropertyBindingMode,
   WarPropertyDescriptor,
@@ -98,6 +99,8 @@ export interface Parent {
   /** `itemLabel` of the array these are the items of. */
   readonly itemLabel?: WarPropertyDescriptor['itemLabel'];
   readonly level: number;
+  /** `childSortMode` of the nearest row above that sets one. */
+  readonly childMode?: WarPropertySortMode;
   readonly readOnly: boolean;
   /** Inherited `bindingMode`, when a property above set its own. */
   readonly mode?: WarPropertyBindingMode;

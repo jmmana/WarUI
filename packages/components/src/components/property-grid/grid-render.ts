@@ -19,6 +19,7 @@ import { loadOptional, getErrors, type GridContext } from './features/grid.js';
 import type * as Toolbar from './features/toolbar.js';
 import type * as Diagnostics from './features/diagnostics.js';
 import { featureModule } from '../../base/features.js';
+import { handleSortAnnouncement } from './sort-announce.js';
 import { emitValidityChanges } from './validity.js';
 import { emitResolvedDescriptors } from './resolved.js';
 import { applyVisibility, type Seen } from './visibility.js';
@@ -217,6 +218,7 @@ function renderContent(context: GridContext): TemplateResult {
   reportValidity(context);
   emitDiscovery(context, found);
   emitSortMode(context);
+  handleSortAnnouncement(context, rows);
   if (context.host.diagnostics?.enabled)
     loadOptional<typeof Diagnostics>(
       context.host,
