@@ -32,7 +32,8 @@ describe('transforms', () => {
           return values;
         },
         transformPipeline: [
-          async (values) => ({ ...values, name: `${values.name}!` }),
+          (values) =>
+            Promise.resolve({ ...values, name: `${String(values.name)}!` }),
           () => undefined,
           (values) => ({ ...values, age: Number(values.age) }),
         ],
@@ -74,7 +75,10 @@ describe('transforms', () => {
     await updateSettled();
     expect(onSubmit).not.toHaveBeenCalled();
     expect(element.formState.submitStatus).toBe('error');
-    expect(onSubmitError.mock.calls[0]![0].message).toBe('bad date');
+    expect(onSubmitError.mock.calls[0]![0]).toHaveProperty(
+      'message',
+      'bad date',
+    );
   });
 });
 

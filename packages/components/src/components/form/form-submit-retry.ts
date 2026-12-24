@@ -2,7 +2,7 @@
 import { createFormCopy } from './form-data.js';
 import { applySubmitHandler, getHandler } from './form-submit-handler.js';
 import type { FormSubmission } from './form-submit.js';
-import type { WarFormLastSubmission } from './form-types.js';
+import type { WarFormLastSubmission } from './form-submit-types.js';
 
 /** What it takes to send the same again. */
 export interface SentSubmission extends WarFormLastSubmission {

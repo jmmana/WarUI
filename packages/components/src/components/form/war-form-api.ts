@@ -5,6 +5,10 @@ import { applyFormMethods } from './form-methods.js';
 import { EMPTY_STATE, getFormValue, getPathText } from './form-lookup.js';
 import type { FormController } from './form-controller.js';
 import type {
+  WarFormLastSubmission,
+  WarFormTransform,
+} from './form-submit-types.js';
+import type {
   WarFormFieldPath,
   WarFormFieldPathValue,
   Untyped,
@@ -270,4 +274,18 @@ export abstract class WarFormApi<TValues = Untyped> extends WarElement {
         this.handleCall((engine) => engine.calls.editArray(path, name, args));
     return list as unknown as WarFormArray;
   }
+  /** Turns the values into what the handler gets; the form keeps its own. */
+  declare transformValues?: WarFormTransform;
+  /** More steps, run in order after `transformValues`; each may be async. */
+  declare transformPipeline?: readonly WarFormTransform[];
+  /** Fails a handler that takes longer than this, in ms; 0 or unset: never. */
+  declare submitTimeout?: number;
+  /** `current` (default) retries with the values of now, `previous` the same. */
+  declare retryPayload?: 'current' | 'previous';
+  /** Sends again after a failure. There once the form code is here. */
+  declare readonly retrySubmit?: () => Promise<boolean>;
+  /** True after a send failed, timed out or was called off. */
+  declare readonly canRetry?: boolean;
+  /** What the last send with a handler carried. */
+  declare readonly lastSubmission?: WarFormLastSubmission;
 }

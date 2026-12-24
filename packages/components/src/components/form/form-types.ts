@@ -137,19 +137,6 @@ export interface WarFormSubmitContext {
   rawValues?: WarFormValues;
 }
 
-/** A step of `transformValues` or `transformPipeline`. */
-export type WarFormTransform = (
-  values: WarFormValues,
-  context: WarFormSubmitContext,
-) => WarFormValues | void | Promise<WarFormValues | void>;
-
-/** What the last send with a handler carried. */
-export interface WarFormLastSubmission {
-  values: WarFormValues;
-  rawValues: WarFormValues;
-  intent: string | undefined;
-}
-
 /** How a send that started ended. */
 export interface WarFormSubmitSettled {
   status: 'success' | 'error' | 'aborted';
@@ -309,3 +296,5 @@ export interface WarFormArray {
 }
 
 export type * from './form-option-types.js';
+
+export type * from './form-submit-types.js';

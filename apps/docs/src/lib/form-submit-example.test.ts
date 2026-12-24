@@ -142,6 +142,35 @@ describe('submit lifecycle examples', () => {
     expect(getPanel(target)).toMatchObject({ sent: 1, submitCount: 2 });
   });
 
+  it('F10 sends trimmed values and leaves the fields', async () => {
+    const { target } = await render('FORM-A12-F10');
+    await press(target, 'Save profile');
+    expect(getPanel(target)).toMatchObject({
+      sent: { name: 'Ana', age: 7 },
+      raw: { name: '  Ana  ', age: '7' },
+    });
+  });
+
+  it('F15 ends a slow send as a timeout', async () => {
+    const { target } = await render('FORM-A12-F15', {
+      timeout: 20,
+      latency: 500,
+    });
+    await press(target, 'Send report');
+    await new Promise((done) => setTimeout(done, 60));
+    expect(getPanel(target).submitErrorKind).toBe('timeout');
+  });
+
+  it('F16 retries with the values of now', async () => {
+    const { target } = await render('FORM-A12-F16', {});
+    await press(target, 'Send order');
+    await type(target, 'name', 'Eva');
+    await press(target, 'Retry');
+    expect(getPanel(target)).toMatchObject({
+      sent: [{ name: 'Ana' }, { name: 'Eva' }],
+    });
+  });
+
   it('F11 sends what changed and the id, and drops a revert', async () => {
     const { target } = await render('FORM-A12-F11');
     await type(target, 'name', 'Bo');

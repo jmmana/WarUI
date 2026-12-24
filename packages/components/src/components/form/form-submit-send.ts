@@ -8,8 +8,10 @@ export class SubmitTimeoutError extends Error {
   override readonly name = 'SubmitTimeoutError';
 }
 
-const isThenable = <T = unknown>(value: unknown): value is PromiseLike<T> =>
-  typeof (value as PromiseLike<T> | undefined)?.then === 'function';
+const isThenable = (value: unknown): value is PromiseLike<unknown> =>
+  typeof (value as { then?: unknown } | undefined)?.then === 'function';
+
+type Stepped = WarFormValues | void;
 
 /**
  * The values after `transformValues` and then each step of `transformPipeline`,
@@ -28,13 +30,11 @@ export function getTransformed(
   for (const step of steps) {
     const apply = (input: WarFormValues) => {
       const next = step(input, context);
-      return isThenable<WarFormValues | void>(next)
-        ? (next.then((value) => value ?? input) as Promise<WarFormValues>)
-        : ((next ?? input) as WarFormValues);
+      return next instanceof Promise
+        ? next.then((value: Stepped) => value ?? input)
+        : (next ?? input);
     };
-    out = isThenable<WarFormValues>(out)
-      ? (out.then(apply) as Promise<WarFormValues>)
-      : apply(out as WarFormValues);
+    out = out instanceof Promise ? out.then(apply) : apply(out);
   }
   return out;
 }
