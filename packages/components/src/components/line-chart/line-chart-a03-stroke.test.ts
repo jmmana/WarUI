@@ -117,7 +117,11 @@ describe('line stroke (A03)', () => {
   });
 
   it('LINE-A03-F25 dashes the lower side of a threshold in forced colours', async () => {
-    const threshold = { value: 40, above: 'red', below: 'blue' };
+    const threshold = {
+      value: 40,
+      above: 'var(--war-color-danger)',
+      below: 'var(--war-color-primary)',
+    };
     const plain = await mount({ threshold });
     expect(one(plain, 'path[data-side]')).toBeNull();
     vi.stubGlobal('matchMedia', (query: string) => ({

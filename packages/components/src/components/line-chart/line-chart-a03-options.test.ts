@@ -34,8 +34,8 @@ const all = (chart: WarLineChart, selector: string) => [
 
 const domain = { min: 0, max: 100 };
 const bands = [
-  { from: 20, to: 60, color: 'red' },
-  { from: 40, to: 80, color: 'blue' },
+  { from: 20, to: 60, color: 'var(--war-color-danger)' },
+  { from: 40, to: 80, color: 'var(--war-color-primary)' },
 ];
 const colorAt = (stroke: LineStroke, value: number) => {
   const stops = getValueStops(stroke, domain, 'base')!;
@@ -46,12 +46,12 @@ const colorAt = (stroke: LineStroke, value: number) => {
 describe('line style composition (A03)', () => {
   it('LINE-A03-F19 the later band wins and gaps take the series colour', () => {
     const stroke = { bands, composeStyles: true };
-    expect(colorAt(stroke, 50)).toBe('blue');
-    expect(colorAt(stroke, 30)).toBe('red');
+    expect(colorAt(stroke, 50)).toBe('var(--war-color-primary)');
+    expect(colorAt(stroke, 30)).toBe('var(--war-color-danger)');
     expect(colorAt(stroke, 10)).toBe('base');
     expect(colorAt(stroke, 90)).toBe('base');
     // Off, the first band keeps the overlap, as before.
-    expect(colorAt({ bands }, 50)).toBe('red');
+    expect(colorAt({ bands }, 50)).toBe('var(--war-color-danger)');
   });
 
   it('LINE-A03-F19 warns about an overlap either way', async () => {
@@ -66,7 +66,11 @@ describe('line style composition (A03)', () => {
 
   it('LINE-A03-F20 a range without colour keeps the threshold colour', async () => {
     const stroke = {
-      threshold: { value: 40, above: 'red', below: 'blue' },
+      threshold: {
+        value: 40,
+        above: 'var(--war-color-danger)',
+        below: 'var(--war-color-primary)',
+      },
       ranges: [{ from: 0, to: 1, stroke: { width: 6 } }],
     };
     const off = await mount(stroke);
@@ -78,9 +82,14 @@ describe('line style composition (A03)', () => {
   it('LINE-A03-F21 segment() goes over threshold and range styles', async () => {
     const chart = await mount({
       composeStyles: true,
-      threshold: { value: 40, above: 'red', below: { dash: 'dotted' } },
+      threshold: {
+        value: 40,
+        above: 'var(--war-color-danger)',
+        below: { dash: 'dotted' },
+      },
       ranges: [{ from: 1, to: 2, stroke: { width: 6 } }],
-      segment: (from) => (from.index === 1 ? { color: 'green' } : undefined),
+      segment: (from) =>
+        from.index === 1 ? { color: 'var(--war-color-success)' } : undefined,
     });
     const lines = all(chart, 'line.segment').map((l) => [
       l.getAttribute('stroke')!.replace(/url.*/, 'gradient'),
@@ -90,8 +99,8 @@ describe('line style composition (A03)', () => {
     expect(lines).toEqual([
       ['gradient', null, '1 4'],
       ['gradient', null, null],
-      ['green', '6', null],
-      ['green', '6', '1 4'],
+      ['var(--war-color-success)', '6', null],
+      ['var(--war-color-success)', '6', '1 4'],
     ]);
     expect(all(chart, 'linearGradient').length).toBeGreaterThan(0);
   });

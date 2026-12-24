@@ -32,8 +32,8 @@ describe('line chart documented behaviour (A03)', () => {
           stroke: {
             valueLegend: true,
             valueGradient: [
-              { value: 90, color: 'red' },
-              { value: 10, color: 'blue' },
+              { value: 90, color: 'var(--war-color-danger)' },
+              { value: 10, color: 'var(--war-color-primary)' },
             ],
           },
         },
@@ -42,7 +42,7 @@ describe('line chart documented behaviour (A03)', () => {
     const key = chart.shadowRoot!.querySelector('.legend-scale')!;
     expect(key.textContent.replace(/\s+/g, ' ').trim()).toBe('Net: 10 90');
     expect(key.querySelector('.swatch-scale')!.getAttribute('style')).toBe(
-      'background:linear-gradient(to right,blue 0%,red 100%)',
+      'background:linear-gradient(to right,var(--war-color-primary) 0%,var(--war-color-danger) 100%)',
     );
   });
 

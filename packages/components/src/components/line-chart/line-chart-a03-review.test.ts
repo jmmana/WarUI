@@ -101,8 +101,8 @@ describe('line chart review fixes (A03)', () => {
 
   it('adds the colour scale to the legend only when asked', async () => {
     const valueGradient = [
-      { value: 10, color: 'blue' },
-      { value: 80, color: 'red' },
+      { value: 10, color: 'var(--war-color-primary)' },
+      { value: 80, color: 'var(--war-color-danger)' },
     ];
     const scales = async (stroke: object) => {
       const chart = await mount({ series: [{ yField: 'value', stroke }] });
