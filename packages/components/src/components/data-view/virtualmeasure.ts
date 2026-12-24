@@ -81,19 +81,39 @@ function createWatch(host: MeasuredHost): Watch {
     }),
   };
   watch.observer.observe(host);
-  // The list measures every row it has drawn: here that is the same, single, correction.
-  const measure = host.measureItem.bind(host);
-  host.measureItem = (key) =>
-    host.virtualization?.itemSize === 'dynamic'
-      ? measureRow(host, key)
-      : measure(key);
   watches.set(host, watch);
   return watch;
 }
 
-/** After a drawing, watches the rows that are new to it for later changes of size. */
+const taken = new WeakSet<MeasuredHost>();
+
+/**
+ * The list measures every row it has drawn and moves the scroll by what differs from its own
+ * estimate. With the engine that move is wrong: dynamic sizes are corrected once, by
+ * `measureRow`, and known sizes need no correction at all.
+ */
+function syncMeasureItem(host: MeasuredHost): void {
+  if (taken.has(host)) return;
+  taken.add(host);
+  const measure = host.measureItem.bind(host);
+  host.measureItem = (key) => {
+    const options = host.virtualization;
+    if (options?.itemSize === 'dynamic') return measureRow(host, key);
+    const top = host.scrollTop;
+    const size = measure(key);
+    if (options?.enabled) host.scrollTop = top;
+    return size;
+  };
+}
+
+/** For every drawing of the engine; dynamic rows are also watched for later changes of size. */
 export function syncMeasure(host: MeasuredHost): void {
-  if (typeof ResizeObserver === 'undefined') return;
+  syncMeasureItem(host);
+  if (
+    host.virtualization?.itemSize !== 'dynamic' ||
+    typeof ResizeObserver === 'undefined'
+  )
+    return;
   const watch = watches.get(host) ?? createWatch(host);
   void host.updateComplete?.then(() => {
     for (const row of host.shadowRoot?.querySelectorAll('[data-war-row]') ?? []) {

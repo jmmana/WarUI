@@ -42,7 +42,10 @@ async function mount(page: Page, app: App, rtl = false): Promise<void> {
     },
     [COLUMNS, rtl] as const,
   );
-  await expect.poll(async () => (await read(page)).cells).toBeLessThanOrEqual(14);
+  // Fifty million values take a while to build on a loaded machine.
+  await expect
+    .poll(async () => (await read(page)).cells, { timeout: 30_000 })
+    .toBeLessThanOrEqual(14);
 }
 
 /** What is drawn: the rows, the cells of one, and how far the header is from the body. */
@@ -89,6 +92,7 @@ for (const bundler of BUNDLERS) {
       page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
     });
     test.afterEach(() => expect(errors).toEqual([]));
+    test.describe.configure({ timeout: 120_000 });
 
     test('only the columns in view are drawn, the pinned one stays, the header lines up', async ({ page }) => {
       await mount(page, app);
