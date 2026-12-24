@@ -89,7 +89,6 @@ type NativeElement = HTMLElement & {
   label?: string;
   today?: string;
   hideToolbar?: boolean;
-  viewName?: unknown;
   rowHeight?: number;
   collapsed?: unknown;
   selectedId?: string;
@@ -207,7 +206,6 @@ export const WarGanttChart = defineComponent({
     label: String,
     today: String,
     hideToolbar: { type: Boolean, default: undefined },
-    viewName: { type: null as unknown as PropType<unknown> },
     rowHeight: Number,
     collapsed: { type: null as unknown as PropType<unknown> },
     selectedId: String,
@@ -308,7 +306,6 @@ export const WarGanttChart = defineComponent({
         syncProp(node, 'label', props.label);
         syncProp(node, 'today', props.today);
         syncProp(node, 'hideToolbar', props.hideToolbar);
-        syncProp(node, 'viewName', props.viewName);
         syncProp(node, 'rowHeight', props.rowHeight);
         syncProp(node, 'collapsed', props.collapsed);
         syncProp(node, 'selectedId', props.selectedId);

@@ -93,7 +93,6 @@ type NativeElement = HTMLElement & {
   label?: string;
   today?: string;
   hideToolbar?: boolean;
-  viewName?: unknown;
   rowHeight?: number;
   collapsed?: unknown;
   selectedId?: string;
@@ -153,7 +152,6 @@ export interface WarGanttChartProps extends Omit<
   | 'label'
   | 'today'
   | 'hideToolbar'
-  | 'viewName'
   | 'rowHeight'
   | 'collapsed'
   | 'selectedId'
@@ -228,7 +226,6 @@ export interface WarGanttChartProps extends Omit<
   label?: string;
   today?: string;
   hideToolbar?: boolean;
-  viewName?: unknown;
   rowHeight?: number;
   collapsed?: unknown;
   selectedId?: string;
@@ -312,7 +309,6 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       label,
       today,
       hideToolbar,
-      viewName,
       rowHeight,
       collapsed,
       selectedId,
@@ -396,7 +392,6 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       syncProp(node, 'label', label);
       syncProp(node, 'today', today);
       syncProp(node, 'hideToolbar', hideToolbar);
-      syncProp(node, 'viewName', viewName);
       syncProp(node, 'rowHeight', rowHeight);
       syncProp(node, 'collapsed', collapsed);
       syncProp(node, 'selectedId', selectedId);

@@ -65,7 +65,6 @@ public partial class WarGanttChart : IAsyncDisposable
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Today { get; set; }
     [Parameter] public bool? HideToolbar { get; set; }
-    [Parameter] public JsonElement? ViewName { get; set; }
     [Parameter] public double? RowHeight { get; set; }
     [Parameter] public JsonElement? Collapsed { get; set; }
     [Parameter] public string? SelectedId { get; set; }
@@ -192,7 +191,6 @@ public partial class WarGanttChart : IAsyncDisposable
             ["label"] = Label,
             ["today"] = Today,
             ["hideToolbar"] = HideToolbar,
-            ["viewName"] = ViewName,
             ["rowHeight"] = RowHeight,
             ["collapsed"] = Collapsed,
             ["selectedId"] = SelectedId,

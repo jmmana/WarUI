@@ -91,7 +91,6 @@ type NativeElement = HTMLElement & {
   label?: string;
   today?: string;
   hideToolbar?: boolean;
-  viewName?: unknown;
   rowHeight?: number;
   collapsed?: unknown;
   selectedId?: string;
@@ -191,7 +190,6 @@ export class WarGanttChart {
   readonly label = input<string>();
   readonly today = input<string>();
   readonly hideToolbar = input<boolean>();
-  readonly viewName = input<unknown>();
   readonly rowHeight = input<number>();
   readonly collapsed = input<unknown>();
   readonly selectedId = input<string>();
@@ -277,7 +275,6 @@ export class WarGanttChart {
       syncProp(control, 'label', this.label());
       syncProp(control, 'today', this.today());
       syncProp(control, 'hideToolbar', this.hideToolbar());
-      syncProp(control, 'viewName', this.viewName());
       syncProp(control, 'rowHeight', this.rowHeight());
       syncProp(control, 'collapsed', this.collapsed());
       syncProp(control, 'selectedId', this.selectedId());
