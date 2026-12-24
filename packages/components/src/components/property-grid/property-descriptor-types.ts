@@ -230,8 +230,12 @@ export interface WarPropertyDescriptorEntry<
   readonly key: string;
 }
 
-/** `order` follows `descriptor.order`; `declaration` leaves the given order. */
-export type WarPropertySortMode = 'order' | 'alphabetical' | 'declaration';
+/**
+ * `order` follows `descriptor.order`; `declaration` leaves the given order;
+ * `custom` uses `sorting.comparator`.
+ */
+export type WarPropertySortMode =
+  'order' | 'alphabetical' | 'declaration' | 'custom';
 
 /** Category names first to last, or a number for each name. */
 export type WarPropertyCategoryOrder =

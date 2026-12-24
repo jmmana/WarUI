@@ -138,11 +138,14 @@ function emitDiscovery(context: GridContext, count: number): void {
 function emitSortMode(context: GridContext): void {
   const state = getState(context.host);
   const sortMode = context.host.sortMode ?? 'order';
-  if (state.sortMode === sortMode) return;
+  const direction = context.host.sorting?.direction;
+  const now = `${sortMode} ${direction ?? 'asc'}`;
+  if (state.sortMode === now) return;
   const first = state.sortMode === undefined;
-  state.sortMode = sortMode;
+  state.sortMode = now;
   if (first) return;
-  queueMicrotask(() => context.emit('sort-mode-change', { sortMode }));
+  const detail = { sortMode, ...(direction && { direction }) };
+  queueMicrotask(() => context.emit('sort-mode-change', detail));
 }
 
 /** Apply and Discard, while the commit mode is `manual`. */

@@ -1,5 +1,5 @@
 /** Search box and the buttons above the rows. */
-import { html, type TemplateResult } from 'lit';
+import { html, nothing, type TemplateResult } from 'lit';
 import { live } from 'lit/directives/live.js';
 import { getState } from '../grid-state.js';
 import {
@@ -45,6 +45,21 @@ function renderButton(
   </button>`;
 }
 
+/** Turns the order round; declaration order has no direction. */
+function renderDirection(context: GridContext): TemplateResult {
+  const { host } = context;
+  const down = host.sorting?.direction === 'desc';
+  return renderButton(
+    context,
+    'propertyGridSortDescending',
+    '↕',
+    () =>
+      (host.sorting = { ...host.sorting, direction: down ? 'asc' : 'desc' }),
+    host.sortMode === 'declaration' && host.view !== 'alphabetical',
+    down,
+  );
+}
+
 /** The view and expansion buttons, then the history ones. */
 function renderButtons(context: GridContext): TemplateResult {
   const { host } = context;
@@ -59,6 +74,7 @@ function renderButtons(context: GridContext): TemplateResult {
     false,
     sorted,
   )}
+  ${host.sorting ? renderDirection(context) : nothing}
   ${renderButton(context, 'propertyGridExpandAll', '⊞', () =>
     setAllExpanded(context, true),
   )}

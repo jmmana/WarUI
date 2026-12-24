@@ -1,6 +1,7 @@
 /** The data options of `war-property-grid`: binding, commits and history. */
 import type { PropertyDeclarations } from 'lit';
 import { PropertyGridApi } from './property-grid-api.js';
+import type { WarPropertySorting } from './sort-types.js';
 import type {
   WarPropertyChangeDecision,
   WarPropertyProposedChange,
@@ -179,6 +180,8 @@ export abstract class PropertyGridOptions extends PropertyGridApi {
   declare categoryOrder: WarPropertyCategoryOrder | undefined;
   /** How rows are ordered inside their category. Default `order`. */
   declare sortMode: WarPropertySortMode | undefined;
+  /** Direction, comparators and collation of the order. */
+  declare sorting: WarPropertySorting | undefined;
   /** Shows the hidden rows, dimmed, for debugging. */
   declare showHiddenProperties: boolean | undefined;
   /** With a list of descriptors: also rows for the keys it does not name. */

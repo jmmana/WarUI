@@ -1,0 +1,51 @@
+/** The options of `sorting`: how rows and category headings are ordered. */
+import type { WarPropertyDescriptor } from './property-descriptor-types.js';
+
+/** A property as `sorting.comparator` sees it. */
+export interface WarPropertySortItem {
+  readonly key: string;
+  readonly path: readonly string[];
+  readonly label: string;
+  readonly category: string | undefined;
+  /** Where the property was before it was sorted. */
+  readonly declarationIndex: number;
+  readonly descriptor: WarPropertyDescriptor;
+}
+
+/** A category as `sorting.categoryComparator` sees it. */
+export interface WarPropertySortCategory {
+  readonly name: string;
+  readonly properties: readonly string[];
+  /** Its place in `categoryOrder`, when it has one. */
+  readonly order: number | undefined;
+}
+
+export interface WarPropertySorting {
+  /** `desc` turns the comparison round; rows that tie keep their order. */
+  readonly direction?: 'asc' | 'desc';
+  /** Headings by alphabet, or as they first appear. */
+  readonly categoryMode?: 'alphabetical' | 'firstAppearance';
+  /** Where rows without `order` go, or stay as declared. Default `end`. */
+  readonly unorderedPlacement?: 'end' | 'start' | 'byDeclaration';
+  /** Holds the uncategorised heading first or last under any category sort. */
+  readonly uncategorized?: 'first' | 'last';
+  /** Locale of the comparison; by default the one of the grid. */
+  readonly locale?: string;
+  /** Options of `Intl.Collator`; `numeric` is on unless set to false. */
+  readonly collator?: Intl.CollatorOptions;
+  /** What alphabetical order compares. Default `label`; numbers come first. */
+  readonly key?:
+    | 'label'
+    | ((descriptor: WarPropertyDescriptor, key: string) => string | number);
+  /** The order of `sortMode: 'custom'`; 0 keeps the declaration order. */
+  readonly comparator?: (
+    a: WarPropertySortItem,
+    b: WarPropertySortItem,
+    context: { readonly collator: Intl.Collator },
+  ) => number;
+  /** Orders the headings; 0 keeps the order of first appearance. */
+  readonly categoryComparator?: (
+    a: WarPropertySortCategory,
+    b: WarPropertySortCategory,
+  ) => number;
+}

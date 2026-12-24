@@ -2,6 +2,9 @@
 import { getHostDescriptors } from './host-descriptors.js';
 import { getTranslation } from './localize.js';
 import { formatName } from './property-infer.js';
+import { getCollator, getDeclaredIndex, getSign } from './row-order.js';
+import { getSortedSafely } from './sort-errors.js';
+import type { WarPropertySortCategory } from './sort-types.js';
 import type {
   CategoryRow,
   GridRow,
@@ -21,23 +24,66 @@ function getPlace({ host }: RowOptions, name: string): number {
   return Object.hasOwn(map, name) ? map[name]! : Number.MAX_VALUE;
 }
 
+/** A heading as `sorting.categoryComparator` sees it. */
+function getInfo(
+  options: RowOptions,
+  name: string,
+  groups: readonly PropertyRow[][],
+): WarPropertySortCategory {
+  const place = getPlace(options, name);
+  return {
+    name,
+    properties: groups.map(({ 0: row }) => row!.path.at(-1)!),
+    order: place === Number.MAX_VALUE ? undefined : place,
+  };
+}
+
 /**
  * With `categoryOrder` or a list of descriptors: the named ones first, the
  * rest by alphabet. Otherwise as they appear, the uncategorised last.
+ * `sorting` may ask for another order.
  */
 function getSortedNames(
   options: RowOptions,
+  byName: ReadonlyMap<string, PropertyRow[][]>,
+  fallback: string,
+): string[] {
+  const { host } = options;
+  const { categoryMode, categoryComparator } = host.sorting ?? {};
+  const names = [...byName.keys()];
+  const first = (name: string) =>
+    Math.min(...byName.get(name)!.map(({ 0: row }) => getDeclaredIndex(row!)));
+  if (categoryMode || categoryComparator)
+    names.sort((a, b) => first(a) - first(b));
+  if (categoryComparator) {
+    const info = (name: string) => getInfo(options, name, byName.get(name)!);
+    return getSortedSafely(
+      host,
+      categoryComparator,
+      names,
+      (a, b) => categoryComparator(info(a), info(b)) || 0,
+    );
+  }
+  const byPlace = (a: string, b: string) =>
+    getPlace(options, a) - getPlace(options, b);
+  if (categoryMode === 'firstAppearance') return names.sort(byPlace);
+  if (!categoryMode && !host.categoryOrder && !getHostDescriptors(host).keys)
+    return names.sort((a, b) => +(a === fallback) - +(b === fallback));
+  const collator = getCollator(options);
+  const sign = categoryMode ? getSign(host) : 1;
+  return names.sort((a, b) => byPlace(a, b) || collator.compare(a, b) * sign);
+}
+
+/** `sorting.uncategorized` holds that heading at one end. */
+function applyPlacement(
+  { host }: RowOptions,
   names: string[],
   fallback: string,
 ): string[] {
-  const { host, locale } = options;
-  if (!host.categoryOrder && !getHostDescriptors(host).keys)
-    return names.sort((a, b) => +(a === fallback) - +(b === fallback));
-  const collator = new Intl.Collator(locale);
-  return names.sort(
-    (a, b) =>
-      getPlace(options, a) - getPlace(options, b) || collator.compare(a, b),
-  );
+  const end = host.sorting?.uncategorized;
+  if (!end || !names.includes(fallback)) return names;
+  const others = names.filter((name) => name !== fallback);
+  return end === 'first' ? [fallback, ...others] : [...others, fallback];
 }
 
 /** The heading of a category: translated when it has a key. */
@@ -80,10 +126,11 @@ export function getGroupedRows(
   const byName = new Map<string, PropertyRow[][]>();
   for (const group of groups) {
     const { category, categoryKey } = group[0]!.descriptor;
-    const name = category || categoryKey || fallback;
+    const name = category?.trim() ? category : categoryKey || fallback;
     byName.set(name, [...(byName.get(name) ?? []), group]);
   }
-  const names = getSortedNames(options, [...byName.keys()], fallback);
+  const sorted = getSortedNames(options, byName, fallback);
+  const names = applyPlacement(options, sorted, fallback);
   return names.flatMap((name): GridRow[] => {
     const id = `category:${name}`;
     const expanded = Boolean(term) || options.all || !state.closed.has(id);

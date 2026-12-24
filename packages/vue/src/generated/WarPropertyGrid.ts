@@ -24,6 +24,7 @@ import type {
   WarPropertyResolvedDescriptor,
   WarPropertySchemaOptions,
   WarPropertySortMode,
+  WarPropertySorting,
   WarPropertyStore,
 } from '@warlockcode/warui';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
@@ -93,6 +94,7 @@ type NativeElement = HTMLElement & {
   defaultCategory?: string | undefined;
   categoryOrder?: WarPropertyCategoryOrder | undefined;
   sortMode?: WarPropertySortMode | undefined;
+  sorting?: WarPropertySorting | undefined;
   showHiddenProperties?: boolean | undefined;
   inferDescriptors?: boolean | undefined;
   inferenceDepth?: number | undefined;
@@ -263,6 +265,9 @@ export const WarPropertyGrid = defineComponent({
     sortMode: {
       type: null as unknown as PropType<WarPropertySortMode | undefined>,
     },
+    sorting: {
+      type: null as unknown as PropType<WarPropertySorting | undefined>,
+    },
     showHiddenProperties: {
       type: null as unknown as PropType<boolean | undefined>,
     },
@@ -402,7 +407,10 @@ export const WarPropertyGrid = defineComponent({
     'category-collapsed': (event: CustomEvent<{ category: string }>) =>
       event instanceof CustomEvent,
     'sort-mode-change': (
-      event: CustomEvent<{ sortMode: WarPropertySortMode }>,
+      event: CustomEvent<{
+        sortMode: WarPropertySortMode;
+        direction?: 'asc' | 'desc';
+      }>,
     ) => event instanceof CustomEvent,
     'visibility-change': (
       event: CustomEvent<{ shown: string[]; hidden: string[] }>,
@@ -445,6 +453,8 @@ export const WarPropertyGrid = defineComponent({
     'variant-change': (event: CustomEvent<{ from: string; to: string }>) =>
       event instanceof CustomEvent,
     'descriptor-load-error': (event: CustomEvent<{ error: unknown }>) =>
+      event instanceof CustomEvent,
+    'sort-error': (event: CustomEvent<{ error: unknown }>) =>
       event instanceof CustomEvent,
     'metadata-recomputed': (event: CustomEvent<{ keys: string[] }>) =>
       event instanceof CustomEvent,
@@ -511,6 +521,7 @@ export const WarPropertyGrid = defineComponent({
         syncProp(node, 'defaultCategory', props.defaultCategory);
         syncProp(node, 'categoryOrder', props.categoryOrder);
         syncProp(node, 'sortMode', props.sortMode);
+        syncProp(node, 'sorting', props.sorting);
         syncProp(node, 'showHiddenProperties', props.showHiddenProperties);
         syncProp(node, 'inferDescriptors', props.inferDescriptors);
         syncProp(node, 'inferenceDepth', props.inferenceDepth);
@@ -597,7 +608,10 @@ export const WarPropertyGrid = defineComponent({
             emit('category-collapsed', event);
           },
           'on:war-sort-mode-change': (
-            event: CustomEvent<{ sortMode: WarPropertySortMode }>,
+            event: CustomEvent<{
+              sortMode: WarPropertySortMode;
+              direction?: 'asc' | 'desc';
+            }>,
           ) => {
             emit('sort-mode-change', event);
           },
@@ -682,6 +696,9 @@ export const WarPropertyGrid = defineComponent({
             event: CustomEvent<{ error: unknown }>,
           ) => {
             emit('descriptor-load-error', event);
+          },
+          'on:war-sort-error': (event: CustomEvent<{ error: unknown }>) => {
+            emit('sort-error', event);
           },
           'on:war-metadata-recomputed': (
             event: CustomEvent<{ keys: string[] }>,
