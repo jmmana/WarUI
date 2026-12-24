@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
-import { afterAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { WarDataView as ListElement } from '@warlockcode/warui';
 import * as vue from 'vue';
 import { compileScript, parse } from 'vue/compiler-sfc';
@@ -92,13 +92,21 @@ describe('data-view Vue source', () => {
     expect(getTypeErrors('./__data-view-snippet__.ts', descriptor.scriptSetup!.content)).toEqual([]);
   }, 120_000);
 
+  let example: vue.Component;
+
+  // The cold import of the wrappers is slow on a busy machine; it is not the
+  // drawing under test, so it has its own time.
+  beforeAll(async () => {
+    const exports = await loadCompiled(compiled.content);
+    example = exports['default'] as vue.Component;
+  }, 120_000);
+
   afterAll(() => rmSync(COMPILED, { force: true }));
 
   it('draws the list it stands for', async () => {
-    const exports = await loadCompiled(compiled.content);
     const place = document.createElement('div');
     document.body.append(place);
-    const app = vue.createApp(exports['default'] as vue.Component);
+    const app = vue.createApp(example);
     app.mount(place);
     await expectOptions();
     app.unmount();
