@@ -1,3 +1,4 @@
+import type { PropertyValues } from 'lit';
 /**
  * Loading: spinner (with delay and minimum duration), `aria-busy`, a width
  * kept while busy and the label while loading (`keep`, `hide`, `replace`).
@@ -160,29 +161,32 @@ function isLabelCrowded(base: HTMLElement, locked: number): boolean {
   return content > locked + 0.5;
 }
 
+/** Announces a change of `loading`, then follows it with the spinner and the width. */
+function handleLoadingChange(host: WarButton, changed: PropertyValues): void {
+  if (
+    changed.has('loading') &&
+    (changed.get('loading') !== undefined || host.loading)
+  ) {
+    if (!emitStateChange(host, host.loading ? 'loading' : 'idle', 'prop'))
+      host.loading = Boolean(changed.get('loading'));
+    else if (host.loading)
+      featureModule<typeof Feedback>(host, 'feedback')?.closeFeedback(host);
+  }
+  if (changed.has('loading') || changed.has('isPending')) syncSpinner(host);
+  if (
+    changed.has('loading') ||
+    changed.has('isPending') ||
+    changed.has('preserveWidth')
+  )
+    updateLockedWidth(host);
+}
+
 /** Runs the loading state machine on property changes and writes its attributes. */
 export function createController(host: WarButton): WarFeatureController {
   void loadFeature(host, 'state');
   return {
     willUpdate(changed) {
-      if (
-        changed.has('loading') &&
-        (changed.get('loading') !== undefined || host.loading)
-      ) {
-        if (!emitStateChange(host, host.loading ? 'loading' : 'idle', 'prop'))
-          host.loading = Boolean(changed.get('loading'));
-        else if (host.loading)
-          featureModule<typeof Feedback>(host, 'feedback')?.closeFeedback(
-            host,
-          );
-      }
-      if (changed.has('loading') || changed.has('isPending')) syncSpinner(host);
-      if (
-        changed.has('loading') ||
-        changed.has('isPending') ||
-        changed.has('preserveWidth')
-      )
-        updateLockedWidth(host);
+      handleLoadingChange(host, changed);
     },
     updated() {
       const base = getButtonBase(host);
