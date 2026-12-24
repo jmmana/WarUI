@@ -201,6 +201,37 @@ async function computeRun(host: ScrollHost, index: number, options: WarDataViewS
   return { run, target, smooth };
 }
 
+/** Offsets of a grid drawn by rows: it is asked by item and answers with the row of the item. */
+class LineOffsetIndex extends OffsetIndex {
+  private readonly lines: number;
+
+  constructor(
+    private readonly count: number,
+    private readonly columns: number,
+    getLineSize: (line: number) => number,
+  ) {
+    const lines = Math.ceil(count / columns);
+    super(lines, getLineSize);
+    this.lines = lines;
+  }
+
+  override get length(): number {
+    return this.count;
+  }
+
+  override size(index: number): number {
+    return super.size(Math.floor(index / this.columns));
+  }
+
+  override offset(index: number): number {
+    return super.offset(Math.floor(index / this.columns));
+  }
+
+  override total(): number {
+    return super.offset(this.lines);
+  }
+}
+
 /** Sets the offsets of a `virtual` list without `virtualization` to the sizes its window is drawn by. */
 function setPlainOffsets(host: ScrollHost): void {
   if (!host.virtual || host.virtualization?.enabled) return;
@@ -209,5 +240,16 @@ function setPlainOffsets(host: ScrollHost): void {
   const estimate = Math.max(1, host.estimatedItemSize || 48);
   const getSize = (index: number): number =>
     measured.get(keys[index]!) ?? host.itemSizes?.get(keys[index]!) ?? estimate;
-  indexes.set(host, new OffsetIndex(keys.length, getSize));
+  const { columns, gap } = dataViewFeatures.getGridLines?.(host as never) ?? { columns: 1, gap: 0 };
+  if (columns === 1) {
+    indexes.set(host, new OffsetIndex(keys.length, getSize));
+    return;
+  }
+  // A row is as tall as its tallest tile.
+  const getLineSize = (line: number): number => {
+    const first = line * columns;
+    const sizes = keys.slice(first, first + columns).map((_, at) => getSize(first + at));
+    return Math.max(...sizes) + gap;
+  };
+  indexes.set(host, new LineOffsetIndex(keys.length, columns, getLineSize));
 }
