@@ -66,8 +66,9 @@ function syncFarRows(
   gap: number,
 ): void {
   if (focused) moving.add(host);
-  void host.updateComplete?.then(() => {
-    moving.delete(host);
+  // The mark is cleared also when the drawing fails, or no blur would ever commit again.
+  const drawn = host.updateComplete?.finally(() => moving.delete(host));
+  void drawn?.then(() => {
     for (const row of host.shadowRoot?.querySelectorAll<HTMLElement>(
       '[data-war-gap]',
     ) ?? []) {
