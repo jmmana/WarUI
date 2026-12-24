@@ -104,14 +104,15 @@ describe('browser shortcuts', () => {
 
 describe('task colour', () => {
   it('writes one value only', async () => {
+    const mixed = 'oklch(from var(--war-color-primary) l c h / 50%)';
     const tasks = [
-      { ...TASKS[0]!, color: 'red;position:fixed;inset:0' },
-      { ...TASKS[1]!, color: 'rgb(0 0 0 / 50%)' },
+      { ...TASKS[0]!, color: 'var(--war-color-danger);position:fixed;inset:0' },
+      { ...TASKS[1]!, color: mixed },
     ];
     const element = await createChart({ tasks });
     expect(getBar(element, 'a').getAttribute('style')).not.toContain('fixed');
     expect(getBar(element, 'b').getAttribute('style')).toContain(
-      '--own:rgb(0 0 0 / 50%)',
+      `--own:${mixed}`,
     );
   });
 });
