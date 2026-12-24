@@ -35,9 +35,9 @@ describe('DATA-A12-F21 an export written in slices', () => {
   ])('is the same file as in one step: %s', async (_name, options) => {
     const element = await mount();
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(Date.UTC(2025, 0, 1)) });
-    await element.exportDataAsync({ ...options, items: [] });
-    const once = element.exportData(options)!;
-    const sliced = (await element.exportDataAsync({ ...options, chunkSize: 100 }))!;
+    await element.exportDataAsync({ ...options, items: [] } as never);
+    const once = element.exportData(options as never)!;
+    const sliced = (await element.exportDataAsync({ ...options, chunkSize: 100 } as never))!;
     expect(sliced.content.length).toBeGreaterThan(5000);
     expect(sliced.content).toBe(once.content);
   });
