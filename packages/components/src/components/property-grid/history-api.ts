@@ -42,11 +42,13 @@ export abstract class PropertyGridHistoryApi extends PropertyGridApi {
   }
 
   /**
-   * Says the values are saved: `isDirty` is false until the history leaves
-   * this place. The same as `markClean`.
+   * Says the values are saved: `isDirty` is false until the values or the
+   * place in the history leave this one. `markClean` compares values only.
    */
   markSavePoint(): void {
     this.markClean();
+    const grid = featureModule<typeof Grid>(this, 'grid');
+    grid?.setSavePoint(this as unknown as WarPropertyGrid);
   }
 
   /** The steps as data to keep; empty until drawn. */

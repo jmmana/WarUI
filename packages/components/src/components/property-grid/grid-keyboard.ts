@@ -8,6 +8,7 @@ import { canStep } from './history.js';
 import { applyHistory } from './history-step.js';
 import { applyCancel, getEditorStep, hasOwnUndo } from './editor-undo.js';
 import { getHistoryKey } from './history-keys.js';
+import type { WarPropertyGrid } from './war-property-grid.js';
 import { isLockedRow, toggleRow } from './row-render.js';
 import { getRegion } from './binding.js';
 import { handleTipClose } from './description-tip.js';
@@ -24,6 +25,13 @@ interface Press {
 }
 
 const EDITOR = '[part="value"] :is(input, select, textarea)';
+
+/** Where one types, and the browser has an undo of its own. */
+const TEXT =
+  'textarea, [contenteditable]:not([contenteditable="false"]), input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=button], [type=submit], [type=reset], [type=file])';
+
+/** The key events the history already had its say on. */
+const asked = new WeakSet<Event>();
 
 function focusRow({ context }: Press, id: string): void {
   const state = getState(context.host);
@@ -113,7 +121,12 @@ function handleTypeAhead(press: Press): boolean {
 }
 
 /** Undoes or redoes; with nothing to do the key goes on to the page. */
-function handleHistory({ context }: Press, step: 'undo' | 'redo'): boolean {
+function handleHistory(
+  { context, event }: Pick<Press, 'context' | 'event'>,
+  step: 'undo' | 'redo',
+): boolean {
+  // Asked once: what a row decided is not decided again further out.
+  asked.add(event);
   if (context.host.readOnly || context.isDisabled) return false;
   // With nothing to do it only says so.
   const taken = canStep(context.host, step);
@@ -222,6 +235,28 @@ function handleEditorKey(press: Press): boolean {
   } else return handleEditorHistory(press);
   element.focus();
   return true;
+}
+
+/**
+ * The undo and redo keys anywhere else in the element: the toolbar, the
+ * history panel, the buttons of a row. Text fields keep their own undo, and a
+ * key that was handled already is left alone.
+ */
+export function handleElementKeydown(
+  host: WarPropertyGrid,
+  event: KeyboardEvent,
+): void {
+  if (event.defaultPrevented || event.isComposing || asked.has(event)) return;
+  const target = event.composedPath()[0] as Element;
+  if (target.matches(TEXT) || hasOwnUndo(target)) return;
+  const step = getHistoryKey(host, event);
+  if (!step) return;
+  const context = (
+    host as unknown as { createContext(): GridContext }
+  ).createContext();
+  if (!handleHistory({ context, event }, step)) return;
+  event.preventDefault();
+  event.stopPropagation();
 }
 
 /** Handles a key pressed on a row or in an editor. */

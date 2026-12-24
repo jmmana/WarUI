@@ -9,6 +9,7 @@ import { closeLoads } from './lazy-values.js';
 import { applySortRelease, isSortHeld } from './sort-hold.js';
 import { applyLazyOptions } from './lazy-options.js';
 import { applyDirection } from './localize.js';
+import { handleElementKeydown } from './grid-keyboard.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 
 /** Text typed before a change of mode is committed under the old one. */
@@ -65,6 +66,24 @@ function applyChangedOptions(host: WarPropertyGrid): void {
   state.mode = host.bindingMode;
 }
 
+/** Adds or removes what the grid listens to. */
+function createListener(
+  host: WarPropertyGrid,
+  typing: ReturnType<typeof createTyping>,
+  release: () => void,
+) {
+  // On the element: its toolbar, its panel and what the app slots in.
+  const onKeydown = (event: Event) =>
+    handleElementKeydown(host, event as KeyboardEvent);
+  return (on: boolean): void => {
+    const method = on ? 'addEventListener' : 'removeEventListener';
+    host.renderRoot[method]('input', typing.onInput);
+    host.renderRoot[method]('focusout', typing.stop);
+    host.renderRoot[method]('focusout', release);
+    host[method]('keydown', onKeydown);
+  };
+}
+
 /** One per grid: mode switches, warnings, typing and what flipped. */
 export function createController(host: WarPropertyGrid) {
   applyLazyOptions(host);
@@ -74,12 +93,7 @@ export function createController(host: WarPropertyGrid) {
   const timer = createRefreshTimer(host);
   const subscription = createSubscription(host);
   const release = createRelease(host);
-  const listen = (on: boolean) => {
-    const method = on ? 'addEventListener' : 'removeEventListener';
-    host.renderRoot[method]('input', typing.onInput);
-    host.renderRoot[method]('focusout', typing.stop);
-    host.renderRoot[method]('focusout', release);
-  };
+  const listen = createListener(host, typing, release);
   // Rows that change places take the focus with them.
   let focused: HTMLElement | null = null;
   if (host.isConnected) listen(true);

@@ -112,13 +112,23 @@ describe('war-property-grid save point', () => {
     expect(grid.isDirty).toBe(true);
   });
 
-  it('PROP-A16-F25 marks the save point with markClean too', async () => {
+  it('PROP-A16-F25 compares values after markClean', async () => {
     const { grid, set } = await open();
     await set(2);
     grid.markClean();
-    await grid.undo();
-    expect(grid.isDirty).toBe(true);
-    await grid.redo();
+    await set(3);
+    await set(2);
+    expect(grid.isDirty).toBe(false);
+  });
+
+  it('PROP-A16-F25 ends the save point with markClean', async () => {
+    const { grid, set } = await open();
+    await set(2);
+    grid.markSavePoint();
+    await set(3);
+    grid.markClean();
+    await set(4);
+    await set(3);
     expect(grid.isDirty).toBe(false);
   });
 });
