@@ -7,6 +7,7 @@ import type {
 } from './types.js';
 import { html, nothing } from 'lit';
 import { dataViewFeatures as F } from './features.js';
+import { getColumnsToDraw } from './data-view-local-mutations.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { computeWindow } from './data-view-virtual-groups-detail.js';
@@ -41,6 +42,8 @@ export function render(host: DataViewHost): WarDataViewTemplateResult {
   const flat = host.visible();
   const shown = host.virtual ? computeWindow(host, flat) : flat;
   const busy = host.state === 'loading' || host.state === 'refreshing';
+  // Read before the rows: with virtual columns this drops rows built with other columns.
+  const drawn = getColumnsToDraw(host);
   const showRows =
     host.state === 'loaded' ||
     host.state === 'refreshing' ||
@@ -55,7 +58,7 @@ export function render(host: DataViewHost): WarDataViewTemplateResult {
       aria-colcount=${host.layout === 'table' && host.rowColumns.length ? host.shownColumns().length : host.columns.length || 1}
       aria-busy=${String(busy)}
     >
-      ${host.layout === 'table' && host.rowColumns.length && host.showRowHeader && !host.isStacked() ? html`<div role="row">${host.shownColumns().map((column) => html`<div role="columnheader" part="header-cell" data-field=${column.field} data-align=${column.align ?? 'start'}>${column.header ?? column.field}</div>`)}</div>` : nothing}
+      ${host.layout === 'table' && host.rowColumns.length && host.showRowHeader && !host.isStacked() ? html`<div role="row">${drawn.map(({ column }) => html`<div role="columnheader" part="header-cell" data-field=${column.field} data-align=${column.align ?? 'start'}>${column.header ?? column.field}</div>`)}</div>` : nothing}
       ${host.columns.length ? html`<div role="row">${host.columns.map((column) => html`<div role="columnheader" part="header-cell" data-field=${column.field}>${column.label ?? column.field}</div>`)}</div>` : nothing}
       ${host.state === 'loading' && host.loadingShown ? loadingResult(host) : nothing}
       ${host.state === 'refreshing' ? html`<div aria-hidden="true">${host.safeTemplate(host.refreshIndicator)}</div>` : nothing}

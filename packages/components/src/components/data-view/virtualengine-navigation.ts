@@ -7,6 +7,9 @@ export interface WarDataViewVirtualization {
   overscanStrategy?: 'fixed' | 'directional';
   itemSize?: number | 'dynamic' | ((index: number, item: unknown) => number);
   estimatedItemSize?: number;
+  /** Draws only the columns of a table that are in view. */
+  columns?: boolean;
+  columnOverscan?: number;
 }
 
 

@@ -9,6 +9,7 @@ import { applyTransaction } from '../perfharness.js';
 import { engineWindow } from '../virtualengine-layout.js';
 import { retainFocused } from '../virtualkeys.js';
 import { sizedWindow } from '../virtualoffsets-index.js';
+import { getDrawnColumns } from '../virtualcolumns.js';
 import { measureItemHeight } from '../virtualoffsets-measure.js';
 
 /** One value of every module of the feature. */
@@ -18,4 +19,5 @@ export const virtualEngineParts = [
   retainFocused,
   sizedWindow,
   measureItemHeight,
+  getDrawnColumns,
 ] as const;

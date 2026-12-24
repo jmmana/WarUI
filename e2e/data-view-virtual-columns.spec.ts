@@ -1,0 +1,120 @@
+/**
+ * DATA-A06-F09: a wide virtual table from the component entry alone, in minified
+ * esbuild and Vite builds.
+ */
+import { expect, test, type Page } from '@playwright/test';
+import { BUNDLERS, loadApp, openApp, type App } from './data-view-app.js';
+
+const COLUMNS = 500;
+
+async function mount(page: Page, app: App, rtl = false): Promise<void> {
+  await openApp(page, app, 'fast');
+  await page.evaluate(
+    ([columns, rtl]) => {
+      const view = document.createElement('war-data-view') as any;
+      view.style.cssText = 'display:block;width:800px;height:400px;overflow:auto';
+      if (rtl) view.setAttribute('dir', 'rtl');
+      const ranges: unknown[] = [];
+      view.addEventListener('war-visible-column-range-change', (event: CustomEvent) =>
+        ranges.push(event.detail),
+      );
+      const names = Array.from({ length: columns as number }, (_, i) => `c${i}`);
+      Object.assign(view, {
+        keyField: 'id',
+        layout: 'table',
+        showRowHeader: true,
+        rowColumns: names.map((field, i) => ({
+          field,
+          width: i % 2 ? '140px' : '100px',
+          ...(i === 0 ? { pinned: true } : {}),
+        })),
+        virtualization: { enabled: true, itemHeight: 40, columns: true },
+        data: Array.from({ length: 100_000 }, (_, id) =>
+          Object.fromEntries([['id', id], ...names.map((n) => [n, `${n}:${id}`])]),
+        ),
+      });
+      Object.assign(window, { view, ranges });
+      document.body.append(view);
+      const style = document.createElement('style');
+      style.textContent =
+        '[role="row"]>*{block-size:40px;box-sizing:border-box;overflow:hidden;white-space:nowrap}';
+      view.shadowRoot.append(style);
+    },
+    [COLUMNS, rtl] as const,
+  );
+  await expect.poll(async () => (await read(page)).cells).toBeLessThanOrEqual(14);
+}
+
+/** What is drawn: the rows, the cells of one, and how far the header is from the body. */
+const read = (page: Page) =>
+  page.evaluate(async () => {
+    const view = (window as any).view;
+    await view.updateComplete;
+    await new Promise((r) => setTimeout(r, 200));
+    const root = view.shadowRoot as ShadowRoot;
+    const rows = [...root.querySelectorAll<HTMLElement>('[data-war-row]')];
+    const heads = [...root.querySelectorAll<HTMLElement>('[role="columnheader"]')];
+    const cells = [...(rows[1]?.querySelectorAll<HTMLElement>('[role="gridcell"]') ?? [])];
+    const box = view.getBoundingClientRect();
+    return {
+      rows: rows.length,
+      cells: cells.length,
+      indexes: cells.map((cell) => Number(cell.getAttribute('aria-colindex'))),
+      drift: Math.max(
+        0,
+        ...cells.map((cell, i) => Math.abs(cell.getBoundingClientRect().left - heads[i]!.getBoundingClientRect().left)),
+      ),
+      pinned: Math.round(cells[0] ? cells[0].getBoundingClientRect().left - box.left : -1),
+      pinnedEnd: Math.round(cells[0] ? box.right - cells[0].getBoundingClientRect().right : -1),
+      covered: cells.slice(1).some((cell) => cell.getBoundingClientRect().left <= box.left + 400 && cell.getBoundingClientRect().right >= box.left + 400),
+      count: root.querySelector('[data-war-container]')!.getAttribute('aria-colcount'),
+      last: cells.at(-1)?.textContent?.trim(),
+      ranges: (window as any).ranges as { start: number; end: number }[],
+    };
+  });
+
+const scroll = (page: Page, left: number) =>
+  page.evaluate((left) => ((window as any).view.scrollLeft = left), left);
+
+for (const bundler of BUNDLERS) {
+  test.describe(`virtual columns (${bundler})`, () => {
+    let app: App;
+    const errors: string[] = [];
+    test.beforeAll(async () => {
+      app = await loadApp(bundler, 'virtual-engine');
+    });
+    test.beforeEach(({ page }) => {
+      errors.length = 0;
+      page.on('pageerror', (e) => errors.push(e.message));
+      page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    });
+    test.afterEach(() => expect(errors).toEqual([]));
+
+    test('only the columns in view are drawn, the pinned one stays, the header lines up', async ({ page }) => {
+      await mount(page, app);
+      for (const left of [0, 30_000, 59_000]) {
+        await scroll(page, left);
+        const state = await read(page);
+        expect(state.cells).toBeLessThanOrEqual(14);
+        expect(state.drift).toBeLessThanOrEqual(0.5);
+        expect(state.pinned).toBe(0);
+        expect(state.covered).toBe(true);
+        expect(state.indexes[0]).toBe(1);
+        expect(state.count).toBe(String(COLUMNS));
+        expect(state.ranges.at(-1)!.end).toBeGreaterThan(left / 140);
+      }
+      await scroll(page, 100_000);
+      await expect.poll(async () => (await read(page)).last).toMatch(/^c499:/);
+    });
+
+    test('right to left: the pinned column stays at the right', async ({ page }) => {
+      await mount(page, app, true);
+      await scroll(page, -30_000);
+      const state = await read(page);
+      expect(state.indexes[1]).toBeGreaterThan(200);
+      expect(state.pinnedEnd).toBeLessThanOrEqual(1);
+      expect(state.drift).toBeLessThanOrEqual(0.5);
+      expect(state.covered).toBe(true);
+    });
+  });
+}

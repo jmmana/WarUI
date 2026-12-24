@@ -11,18 +11,17 @@ export default dataviewExample({
   setup(element, values) {
     const count = Number(values.columns);
     element.keyField = 'id';
-    element.virtualization = { enabled: true, itemHeight: 32, overscan: 5 };
-    element.rowColumns = Array.from(
-      { length: Math.min(count, 12) },
-      (_, i) => ({
-        field: i === 0 ? 'id' : `f${i}`,
-        header: i === 0 ? 'ID' : `Feature ${i}`,
-      }),
-    );
+    element.virtualization = { enabled: true, itemHeight: 32, columns: true };
+    element.rowColumns = Array.from({ length: count }, (_, i) => ({
+      field: i === 0 ? 'id' : `f${i}`,
+      header: i === 0 ? 'ID' : `Feature ${i}`,
+      width: '120px',
+      ...(i === 0 ? { pinned: true } : {}),
+    }));
     element.data = Array.from({ length: 1000 }, (_, id) => ({
       id,
       ...Object.fromEntries(
-        Array.from({ length: 11 }, (_, i) => [`f${i + 1}`, id * (i + 1)]),
+        Array.from({ length: count - 1 }, (_, i) => [`f${i + 1}`, id * (i + 1)]),
       ),
     }));
   },

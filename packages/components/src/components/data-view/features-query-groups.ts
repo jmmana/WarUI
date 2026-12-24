@@ -82,7 +82,8 @@ import type { exportAllGroups } from './groupserver-export.js';
 import type { csvCell, exportGroupedView, getViewState, setViewState } from './groupexport.js';
 import type { sanitizeDataViewHtml } from './sanitize.js';
 
-/** Feature registry members for query groups. */
+/** Feature registry members for query groups. */import type { WarDataViewDrawnColumn } from './virtualcolumns.js';
+
 export interface WarDataViewQueryGroupFeatures {
   fuzzyMatch?: typeof fuzzyMatch;
   builtInOperators?: typeof builtInOperators;
@@ -241,6 +242,7 @@ export interface WarDataViewQueryGroupFeatures {
   isDisabledRow?: typeof isDisabledRow;
   /** Set by the virtual list while it moves the focused row. */
   isMovingRow?: (host: HTMLElement) => boolean;
+  drawnColumns?: (host: never) => WarDataViewDrawnColumn[] | undefined;
   drawRow?: (host: HTMLElement, key: string | number) => void;
   defaultSkeleton?: typeof defaultSkeleton;
   syncMotion2?: typeof syncMotion2;
