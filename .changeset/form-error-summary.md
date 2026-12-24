@@ -7,4 +7,5 @@
 ---
 
 war-form's `errorSummary` also takes `{ enabled, position, includeWarnings }`, adds
-`<war-form-error-summary>` and `summary`, and lists the errors in the order of the page.
+`<war-form-error-summary>` (with React, Angular, Vue and Blazor wrappers) and `summary`, and lists the
+errors in the order of the page.
