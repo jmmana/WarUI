@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Example } from './examples.js';
 import playground from '../examples/data-view/DATA-A14-F01.js';
 import source from '../examples/data-view/DATA-A14-F02.js';
+import promises from '../examples/data-view/DATA-A14-F21.js';
 import testIds from '../examples/data-view/DATA-A14-F08.js';
 import testMode from '../examples/data-view/DATA-A14-F11.js';
 import harness from '../examples/data-view/DATA-A14-F12.js';
@@ -158,5 +159,16 @@ describe('data-view developer experience examples', () => {
     expect(
       source.sourcesFor!({ ...values, onlyChanged: false }).html,
     ).toContain("setDensity('standard')");
+  });
+
+  it('F21 counts no request while the script runs', async () => {
+    const target = await make(promises);
+    target.querySelector('button')!.click();
+    const element = target.querySelector('war-data-view')!;
+    await element.whenSettled();
+    expect(target.querySelector('output')!.textContent).toBe(
+      'Outbound requests: 0',
+    );
+    expect(target.querySelectorAll('tbody tr')).toHaveLength(4);
   });
 });
