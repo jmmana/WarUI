@@ -82,7 +82,7 @@ for (const bundler of BUNDLERS)
         await view.updateComplete;
         return { whole: Object.keys(saved), part: Object.keys(view.getState({ include: ['sort'] })), kept, sort: view.getSort()[0].direction };`);
       expect(got.whole).toEqual(expect.arrayContaining(['layout', 'sort', 'filters', 'selection']));
-      expect(got.part).toEqual(['v', 'sort']);
+      expect(got.part).toEqual(['v', 'schemaVersion', 'sort']);
       expect(got.kept).toBe('asc');
       expect(got.sort).toBe('desc');
       expect(await run(page, 'return view.selectedKeys')).toEqual([3]);
