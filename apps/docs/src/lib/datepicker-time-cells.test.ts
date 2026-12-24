@@ -3,6 +3,9 @@ import type { WarDateTimePicker } from '@warlockcode/warui';
 import type { Example } from './examples.js';
 import { timeCellDemos } from './datepicker-demos-time-cells.js';
 import { featureExample } from './datetime-feature.js';
+import { warmUpExample } from './warm-up-example.js';
+
+warmUpExample(() => import('@warlockcode/warui'));
 
 HTMLElement.prototype.attachInternals = function () {
   const internals = {

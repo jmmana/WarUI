@@ -1,6 +1,9 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import type { WarDateTimePicker } from '@warlockcode/warui';
 import type { Example } from './examples.js';
+import { warmUpExample } from './warm-up-example.js';
+
+warmUpExample(() => import('@warlockcode/warui'));
 
 afterEach(() => {
   document.body.innerHTML = '';
