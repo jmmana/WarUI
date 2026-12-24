@@ -5,6 +5,8 @@
 import { getGroupState } from './form-field-groups.js';
 import type { FormController } from './form-controller.js';
 import { parseCanonicalPath } from './form-path.js';
+import { getBlockedReason, getSubmitButtonProps } from './form-submit-block.js';
+import { getChangedSinceSubmit } from './form-submit-lock.js';
 import { handleAbortSubmit } from './form-submit-lifecycle.js';
 import {
   getLastSubmission,
@@ -33,7 +35,16 @@ export function setAsyncMethods(form: FormController): void {
     configurable: true,
     get: () => getLastSubmission(form.submission),
   });
+  Object.defineProperty(form.host, 'submitBlockedReason', {
+    configurable: true,
+    get: () => getBlockedReason(form),
+  });
+  Object.defineProperty(form.host, 'changedSinceSubmit', {
+    configurable: true,
+    get: () => getChangedSinceSubmit(form),
+  });
   Object.assign(form.host, {
+    getSubmitButtonProps: () => getSubmitButtonProps(form),
     retrySubmit: () => handleRetry(form.submission),
     getGroupState: (name: string) => getGroupState(form, name),
     // Here too: before the form code there is no send to call off.

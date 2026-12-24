@@ -1,4 +1,5 @@
 /** The keys of a zoom and the description of them on the plot. */
+import { setDescribedBy } from '../../../base/set-described-by.js';
 import type { LineChartHost } from '../line-chart-host.js';
 import type { WarLineChartZoomAction } from '../line-chart-zoom-types.js';
 import { applyReset, applyUserSpan, isZoomed } from './zoom-apply.js';
@@ -139,16 +140,6 @@ function getHelpText(chart: LineChartHost): string {
   return keys.start.length && keys.end.length
     ? `${text} ${chart.localize.message('lineChartZoomEndKeys', names)}`
     : text;
-}
-
-/** Sets or removes one id in `aria-describedby`, keeping the others. */
-function setDescribedBy(el: Element, id: string, isOn: boolean): void {
-  const ids = (el.getAttribute('aria-describedby') ?? '')
-    .split(' ')
-    .filter((other) => other && other !== id);
-  if (isOn) ids.push(id);
-  if (ids.length) el.setAttribute('aria-describedby', ids.join(' '));
-  else el.removeAttribute('aria-describedby');
 }
 
 /** Makes the focused plot say that it takes keys, and which. */

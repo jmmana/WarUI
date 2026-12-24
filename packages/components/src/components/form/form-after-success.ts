@@ -34,15 +34,21 @@ interface Saved {
   sent: WarFormValues;
 }
 
+/** With `trackChanges` a success keeps the values, unless the page chose. */
+const getMode = ({ host }: FormController) =>
+  host.afterSuccess ??
+  (host.lockWhilePending === 'trackChanges' ? 'keep' : undefined);
+
 function getStart(
   form: FormController,
   { full, sent }: Saved,
   result: unknown,
 ): unknown {
   const { host, values } = form;
-  if (host.afterSuccess === 'keep') return full;
-  if (host.afterSuccess === 'reset') return values.initial;
-  if (host.afterSuccess === 'clear') return getEmpty(values.initial);
+  const mode = getMode(form);
+  if (mode === 'keep') return full;
+  if (mode === 'reset') return values.initial;
+  if (mode === 'clear') return getEmpty(values.initial);
   const server = host.reinitializeFrom?.(result, sent) ?? result;
   return getMerged(full, isBranch(server) ? server : undefined);
 }
@@ -53,9 +59,10 @@ export function applyAfterSuccess(
   saved: Saved,
   result: unknown,
 ): void {
-  const { host, values } = form;
-  if (!host.afterSuccess) return;
-  const isKept = host.afterSuccess === 'keep';
+  const { values } = form;
+  const mode = getMode(form);
+  if (!mode) return;
+  const isKept = mode === 'keep';
   // `keep` moves only the baseline: edits made while sending stay.
   const current = createFormCopy(values.current);
   const touched = [...values.touched];

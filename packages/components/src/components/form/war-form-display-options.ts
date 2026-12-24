@@ -1,4 +1,5 @@
 /** The settings of war-form that say how messages are shown and read (FORM-A05). */
+import type { WarFormBlockedReason } from './form-submit-types.js';
 import type {
   WarFormAnnouncementOptions,
   WarFormErrorContainer,
@@ -85,4 +86,22 @@ export abstract class WarFormDisplayOptions<
   declare readonly clearFieldError: (path: string) => Promise<void>;
   /** Whether there is a message, on a path or anywhere. */
   declare readonly hasErrors: (path?: string) => boolean;
+  /** When the submit buttons are blocked; never when unset. */
+  declare submitBlockedWhen?: readonly WarFormBlockedReason[];
+  /** `aria` (default) keeps a blocked button focusable; `native` disables it. */
+  declare disableMode?: 'aria' | 'native';
+  /** Why submitting is blocked now. There once the form code is here. */
+  declare readonly submitBlockedReason?: WarFormBlockedReason;
+  /** The attributes of a submit button of your own, right now. */
+  declare readonly getSubmitButtonProps?: () => Record<string, string>;
+  /** What Enter does in a field; `native` when unset. */
+  declare enterKeySubmit?: 'native' | 'never' | 'lastField' | 'modifier';
+  /** True moves to the next field with an Enter that does not send. */
+  declare enterAdvancesFocus?: boolean;
+  /** True leaves Enter to a widget of your own. */
+  declare isEnterSubmitExempt?: (field: HTMLElement) => boolean;
+  /** The fields while a send runs; `none` when unset. */
+  declare lockWhilePending?: 'readonly' | 'none' | 'trackChanges';
+  /** With `trackChanges`, the paths edited since the send was made. */
+  declare readonly changedSinceSubmit?: readonly string[];
 }

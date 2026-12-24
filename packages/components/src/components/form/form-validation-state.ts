@@ -2,6 +2,8 @@
  * Valid, pending, touched, dirty and validated, of the form, its fields and its
  * groups: frozen snapshots, and one event per tick in which something moved.
  */
+import { renderSubmitBlock } from './form-submit-block.js';
+import { renderSubmitLock } from './form-submit-lock.js';
 import { setFrozen } from './form-context.js';
 import type { FormController } from './form-controller.js';
 import { GROUP, getMembers } from './form-field-groups.js';
@@ -83,6 +85,8 @@ const waiting = new WeakSet<FormController>();
 
 /** `war-form-validation-state-change`, once for all that moved in a tick. */
 export function handleStateTick(form: FormController): void {
+  renderSubmitBlock(form);
+  renderSubmitLock(form);
   if (waiting.has(form)) return;
   waiting.add(form);
   queueMicrotask(() => {

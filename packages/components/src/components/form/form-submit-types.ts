@@ -13,3 +13,6 @@ export interface WarFormLastSubmission {
   rawValues: WarFormValues;
   intent: string | undefined;
 }
+
+/** Why a submit button is blocked. */
+export type WarFormBlockedReason = 'pending' | 'invalid' | 'pristine';
