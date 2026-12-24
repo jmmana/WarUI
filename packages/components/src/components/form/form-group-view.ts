@@ -77,3 +77,21 @@ export function renderGroupErrors(
     marked.set(fieldset, elements);
   }
 }
+
+/** The errors as shown: a group with `errorTarget` speaks at that field. */
+export function getTargeted(
+  form: FormController,
+  errors: WarFormErrors,
+): WarFormErrors {
+  const made = { ...errors };
+  for (const [name, { errorTarget }] of Object.entries(
+    form.host.groups ?? {},
+  )) {
+    const own = made[GROUP + name];
+    if (!errorTarget || !own) continue;
+    if (!form.groups.some((group) => group.path === errorTarget)) continue;
+    made[errorTarget] = [...new Set([...(made[errorTarget] ?? []), ...own])];
+    delete made[GROUP + name];
+  }
+  return made;
+}

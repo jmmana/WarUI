@@ -24,6 +24,8 @@ export interface WarFormGroupOptions {
   asyncValidators?: readonly WarFormAsyncValidator[];
   /** When the group is checked; `validateOn` of the form when absent. */
   validateOn?: WarFormValidateOn;
+  /** A member that shows the messages of the group instead of its fieldset. */
+  errorTarget?: string;
   /** Marks the members invalid too while the group has an error. */
   markMembers?: boolean;
 }

@@ -5,6 +5,7 @@ import type {
   WarFormErrorDisplayMode,
   WarFormErrorPlacement,
   WarFormMissingMessage,
+  WarFormTitleOptions,
 } from './form-display-types.js';
 import type { Untyped } from './form-path-types.js';
 import { WarFormApi } from './war-form-api.js';
@@ -32,6 +33,18 @@ export abstract class WarFormDisplayOptions<
   declare onMissingMessage?: WarFormMissingMessage;
   /** How changes of the errors are read to a screen reader. */
   declare liveAnnouncements?: WarFormAnnouncementOptions;
+  /** Where the messages of no field go; the summary or the banner. */
+  declare formErrorPlacement?: 'banner' | 'summary-only' | 'both';
+  /** Gives the banner a button that hides it; the errors stay. */
+  declare formErrorDismissible?: boolean;
+  /** What becomes of a server message for no field; `form-level` by default. */
+  declare unmappedErrorPolicy?: 'form-level' | 'drop' | 'console';
+  /** Puts the number of errors before the page title after a failed submit. */
+  declare documentTitlePrefix?: WarFormTitleOptions;
+  /** False writes typed values into messages without direction isolation. */
+  declare bidiIsolateInterpolations?: boolean;
+  /** How an invalid field moves; still for a reader who wants less motion. */
+  declare errorAnimation?: 'none' | 'fade' | 'shake';
   /** Room left above a field scrolled to, in pixels. */
   declare scrollOffset?: number;
   /** Reads a text of the page, in the same queue as the messages. */

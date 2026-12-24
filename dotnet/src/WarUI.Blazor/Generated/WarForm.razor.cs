@@ -89,6 +89,12 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public JsonElement? ValidatorPriority { get; set; }
     [Parameter] public JsonElement? OnMissingMessage { get; set; }
     [Parameter] public JsonElement? LiveAnnouncements { get; set; }
+    [Parameter] public string? FormErrorPlacement { get; set; }
+    [Parameter] public JsonElement? FormErrorDismissible { get; set; }
+    [Parameter] public string? UnmappedErrorPolicy { get; set; }
+    [Parameter] public JsonElement? DocumentTitlePrefix { get; set; }
+    [Parameter] public JsonElement? BidiIsolateInterpolations { get; set; }
+    [Parameter] public string? ErrorAnimation { get; set; }
     [Parameter] public JsonElement? ScrollOffset { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormStateChange { get; set; }
@@ -200,6 +206,12 @@ public partial class WarForm : IAsyncDisposable
             ["validatorPriority"] = ValidatorPriority,
             ["onMissingMessage"] = OnMissingMessage,
             ["liveAnnouncements"] = LiveAnnouncements,
+            ["formErrorPlacement"] = FormErrorPlacement,
+            ["formErrorDismissible"] = FormErrorDismissible,
+            ["unmappedErrorPolicy"] = UnmappedErrorPolicy,
+            ["documentTitlePrefix"] = DocumentTitlePrefix,
+            ["bidiIsolateInterpolations"] = BidiIsolateInterpolations,
+            ["errorAnimation"] = ErrorAnimation,
             ["scrollOffset"] = ScrollOffset,
         });
     }

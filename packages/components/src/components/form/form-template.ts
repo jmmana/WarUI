@@ -83,6 +83,25 @@ export function renderTemplate(
   return undefined;
 }
 
+const RTL = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
+
+/**
+ * Typed text and labels wrapped so that they keep their own direction, where
+ * directions can mix: right-to-left words, or a right-to-left language.
+ */
+export function getIsolated(
+  slots: Record<string, unknown>,
+  isRtl: boolean,
+): Record<string, unknown> {
+  const made = { ...slots };
+  for (const name of ['value', 'label']) {
+    const text = made[name];
+    if (typeof text !== 'string' || !text) continue;
+    if (isRtl || RTL.test(text)) made[name] = `\u2068${text}\u2069`;
+  }
+  return made;
+}
+
 /** A text, a function or a plural; not the texts of a path by rule. */
 export const isMessage = (value: unknown): value is WarFormMessage =>
   typeof value === 'string' ||

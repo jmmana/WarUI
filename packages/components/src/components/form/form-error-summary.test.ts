@@ -49,10 +49,13 @@ describe('war-form error summary', () => {
     );
     expect(titles).toEqual(['There are 4 problems', 'There is 1 warning']);
     const texts = getLinks(summary).map((a) => a.textContent?.trim());
-    expect(texts[0]).toBe('The form is wrong.');
-    expect(texts[1]).toMatch(/^Alpha: /);
-    expect(texts[2]).toMatch(/^Beta: /);
-    expect(texts[3]).toBe('Pair: The pair is wrong.');
+    // A message of the whole form is text, not a link.
+    expect(summary.querySelector('li')!.textContent.trim()).toBe(
+      'The form is wrong.',
+    );
+    expect(texts[0]).toMatch(/^Alpha: /);
+    expect(texts[1]).toMatch(/^Beta: /);
+    expect(texts[2]).toBe('Pair: The pair is wrong.');
     expect(form.summary!.map((item) => item.path)).toEqual([
       '',
       'a',
@@ -65,20 +68,18 @@ describe('war-form error summary', () => {
     expect(form.summary!.map((item) => item.path)).not.toContain('a');
   });
 
-  it('moves focus from a link to the field, the fieldset or the form', async () => {
+  it('moves focus from a link to the field or the first of its group', async () => {
     const form = await createMounted({ ...props, errorSummary: true }, markup);
     const seen = vi.fn<(event: Event) => void>();
     form.addEventListener('war-form-summary-link', seen);
     await emitSubmit();
-    const [whole, , beta, pair] = getLinks(getSummary(form)!);
+    const [, beta, pair] = getLinks(getSummary(form)!);
     beta!.click();
     expect(form.querySelector('details')!.open).toBe(true);
     expect(document.activeElement?.id).toBe('b');
     pair!.click();
-    expect(document.activeElement?.id).toBe('pair');
-    whole!.click();
-    expect(document.activeElement?.id).toBe('f');
-    expect(seen).toHaveBeenCalledTimes(3);
+    expect(document.activeElement?.id).toBe('c');
+    expect(seen).toHaveBeenCalledTimes(2);
   });
 
   it('sits below the fields when asked, and is not there without errors', async () => {

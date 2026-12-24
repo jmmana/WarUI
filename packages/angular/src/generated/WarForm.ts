@@ -41,6 +41,7 @@ import type {
   WarFormState,
   WarFormSubmitDetail,
   WarFormSubmitHandler,
+  WarFormTitleOptions,
   WarFormTouchOn,
   WarFormUnmountPolicy,
   WarFormValidate,
@@ -135,6 +136,12 @@ type NativeElement = HTMLElement & {
   validatorPriority?: readonly string[] | undefined;
   onMissingMessage?: WarFormMissingMessage | undefined;
   liveAnnouncements?: WarFormAnnouncementOptions | undefined;
+  formErrorPlacement?: 'banner' | 'summary-only' | 'both' | undefined;
+  formErrorDismissible?: boolean | undefined;
+  unmappedErrorPolicy?: 'form-level' | 'drop' | 'console' | undefined;
+  documentTitlePrefix?: WarFormTitleOptions | undefined;
+  bidiIsolateInterpolations?: boolean | undefined;
+  errorAnimation?: 'none' | 'fade' | 'shake' | undefined;
   scrollOffset?: number | undefined;
 };
 
@@ -265,6 +272,16 @@ export class WarForm {
   readonly validatorPriority = input<readonly string[] | undefined>();
   readonly onMissingMessage = input<WarFormMissingMessage | undefined>();
   readonly liveAnnouncements = input<WarFormAnnouncementOptions | undefined>();
+  readonly formErrorPlacement = input<
+    'banner' | 'summary-only' | 'both' | undefined
+  >();
+  readonly formErrorDismissible = input<boolean | undefined>();
+  readonly unmappedErrorPolicy = input<
+    'form-level' | 'drop' | 'console' | undefined
+  >();
+  readonly documentTitlePrefix = input<WarFormTitleOptions | undefined>();
+  readonly bidiIsolateInterpolations = input<boolean | undefined>();
+  readonly errorAnimation = input<'none' | 'fade' | 'shake' | undefined>();
   readonly scrollOffset = input<number | undefined>();
   readonly formChange = output<CustomEvent<WarFormChangeDetail>>();
   readonly formStateChange = output<CustomEvent<WarFormState>>();
@@ -372,6 +389,16 @@ export class WarForm {
       syncProp(control, 'validatorPriority', this.validatorPriority());
       syncProp(control, 'onMissingMessage', this.onMissingMessage());
       syncProp(control, 'liveAnnouncements', this.liveAnnouncements());
+      syncProp(control, 'formErrorPlacement', this.formErrorPlacement());
+      syncProp(control, 'formErrorDismissible', this.formErrorDismissible());
+      syncProp(control, 'unmappedErrorPolicy', this.unmappedErrorPolicy());
+      syncProp(control, 'documentTitlePrefix', this.documentTitlePrefix());
+      syncProp(
+        control,
+        'bidiIsolateInterpolations',
+        this.bidiIsolateInterpolations(),
+      );
+      syncProp(control, 'errorAnimation', this.errorAnimation());
       syncProp(control, 'scrollOffset', this.scrollOffset());
     });
   }

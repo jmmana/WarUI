@@ -52,6 +52,29 @@ const isKnown = (form: FormController, path: string): boolean =>
       !!form.values.getRule(path) ||
       getFormPathValue(form.values.current, path) !== undefined);
 
+/** An answer that is no list or map of messages, though it says something. */
+function isMalformed(input: unknown, entries: [string, unknown][]): boolean {
+  if (input === undefined) return false;
+  if (typeof input !== 'object' || input === null) return true;
+  const isSomething = Object.keys(input).length > 0;
+  return isSomething && !entries.some(([, one]) => getResult(one));
+}
+
+/** Where a message for no field goes, as `unmappedErrorPolicy` says. */
+function getUnmappedPath(
+  form: FormController,
+  path: string,
+): string | undefined {
+  const policy = form.host.unmappedErrorPolicy;
+  if (policy === 'drop') return undefined;
+  if (policy === 'console') {
+    console.warn(`war-form: a server message for "${path}" has no field.`);
+    return undefined;
+  }
+  devWarn('war-form', `"${path}" is no field: said of the whole form.`);
+  return '';
+}
+
 /** The messages by path; with `isMapped`, an unknown path goes to the form. */
 export function parseExternalErrors(
   form: FormController,
@@ -59,14 +82,15 @@ export function parseExternalErrors(
   { sentValues, isMapped }: WarFormExternalOptions & { isMapped: boolean },
 ): Messages {
   const found: Messages = {};
-  for (const [name, one] of getEntries(input)) {
+  const entries = getEntries(input);
+  if (isMapped && isMalformed(input, entries))
+    entries.push(['', { message: form.text('formSubmitFailed') }]);
+  for (const [name, one] of entries) {
     const result = getResult(one);
     if (!result) continue;
-    let path = name;
-    if (isMapped && !isKnown(form, path)) {
-      devWarn('war-form', `"${path}" is no field: said of the whole form.`);
-      path = '';
-    }
+    const path =
+      isMapped && !isKnown(form, name) ? getUnmappedPath(form, name) : name;
+    if (path === undefined) continue;
     // Edited since it was sent: the answer is about a value no longer there.
     const isOld =
       sentValues !== undefined &&
@@ -122,5 +146,7 @@ export const getBlocking = (form: FormController): readonly string[] =>
 export function applySubmitClear(form: FormController): void {
   const paths = Object.keys(form.checks.store.external);
   applyClearPolicy(form, 'change', paths);
+  applyClearPolicy(form, 'blur', paths);
+  applyClearPolicy(form, 'submit', paths);
   applyClearPolicy(form, 'revalidate', paths);
 }

@@ -1,4 +1,5 @@
 /** Messages set and read by code, and the event that says they changed. */
+import { handleErrorsSpeech } from './form-announce.js';
 import { devWarn } from '../../base/dev-warn.js';
 import type { FormController } from './form-controller.js';
 import { emitSpeech, type Politeness } from './form-error-speech.js';
@@ -56,7 +57,7 @@ export function getErrorSnapshot(errors: WarFormErrors): WarFormErrors {
   );
 }
 
-const seen = new WeakMap<FormController, string>();
+const seen = new WeakMap<FormController, WarFormErrors>();
 const queued = new WeakSet<FormController>();
 
 /** `war-form-errors-change`, once however many messages changed together. */
@@ -66,11 +67,44 @@ export function emitErrorsChange(form: FormController): void {
   queueMicrotask(() => {
     queued.delete(form);
     const errors = getErrorSnapshot(form.checks.errors);
-    const now = JSON.stringify(errors);
-    if (now === (seen.get(form) ?? '{}')) return;
-    seen.set(form, now);
+    const before = seen.get(form) ?? {};
+    if (JSON.stringify(errors) === JSON.stringify(before)) return;
+    seen.set(form, errors);
+    handleErrorsSpeech(form, before, errors);
     form.emit('form-errors-change', { errors });
   });
+}
+
+export type ErrorSource = 'server' | 'manual' | 'client';
+
+const getSource = (key: string | undefined): ErrorSource =>
+  key === 'external' ? 'server' : key === 'manual' ? 'manual' : 'client';
+
+/** Keeps what `isKept` accepts, path by path. */
+function applyFilter<T>(
+  map: Record<string, T[]>,
+  isKept: (path: string, one: T) => boolean,
+): void {
+  for (const [path, list] of Object.entries(map)) {
+    const kept = list.filter((one) => isKept(path, one));
+    if (kept.length) map[path] = kept;
+    else delete map[path];
+  }
+}
+
+/** Takes off the messages of one source; the others stay. */
+export async function handleSourceClear(
+  form: FormController,
+  source: ErrorSource,
+): Promise<void> {
+  const { store, results } = form.checks;
+  applyFilter(store.external, (_, one) => getSource(one.key) !== source);
+  applyFilter(store.found, (path, message) => {
+    const key = results.get(getResultKey(path, message))?.key;
+    return getSource(key) !== source;
+  });
+  await form.checks.painter.render();
+  form.syncState();
 }
 
 /** The calls of code about messages. */
@@ -89,3 +123,5 @@ export function createErrorCalls(form: FormController) {
     },
   };
 }
+
+export { closeTitlePrefix } from './form-title.js';

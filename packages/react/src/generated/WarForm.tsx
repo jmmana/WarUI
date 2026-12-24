@@ -34,6 +34,7 @@ import type {
   WarFormState,
   WarFormSubmitDetail,
   WarFormSubmitHandler,
+  WarFormTitleOptions,
   WarFormTouchOn,
   WarFormUnmountPolicy,
   WarFormValidate,
@@ -136,6 +137,12 @@ type NativeElement = HTMLElement & {
   validatorPriority?: readonly string[] | undefined;
   onMissingMessage?: WarFormMissingMessage | undefined;
   liveAnnouncements?: WarFormAnnouncementOptions | undefined;
+  formErrorPlacement?: 'banner' | 'summary-only' | 'both' | undefined;
+  formErrorDismissible?: boolean | undefined;
+  unmappedErrorPolicy?: 'form-level' | 'drop' | 'console' | undefined;
+  documentTitlePrefix?: WarFormTitleOptions | undefined;
+  bidiIsolateInterpolations?: boolean | undefined;
+  errorAnimation?: 'none' | 'fade' | 'shake' | undefined;
   scrollOffset?: number | undefined;
 };
 
@@ -213,6 +220,12 @@ export interface WarFormProps extends Omit<
   | 'validatorPriority'
   | 'onMissingMessage'
   | 'liveAnnouncements'
+  | 'formErrorPlacement'
+  | 'formErrorDismissible'
+  | 'unmappedErrorPolicy'
+  | 'documentTitlePrefix'
+  | 'bidiIsolateInterpolations'
+  | 'errorAnimation'
   | 'scrollOffset'
   | 'onFormChange'
   | 'onFormStateChange'
@@ -308,6 +321,12 @@ export interface WarFormProps extends Omit<
   validatorPriority?: readonly string[] | undefined;
   onMissingMessage?: WarFormMissingMessage | undefined;
   liveAnnouncements?: WarFormAnnouncementOptions | undefined;
+  formErrorPlacement?: 'banner' | 'summary-only' | 'both' | undefined;
+  formErrorDismissible?: boolean | undefined;
+  unmappedErrorPolicy?: 'form-level' | 'drop' | 'console' | undefined;
+  documentTitlePrefix?: WarFormTitleOptions | undefined;
+  bidiIsolateInterpolations?: boolean | undefined;
+  errorAnimation?: 'none' | 'fade' | 'shake' | undefined;
   scrollOffset?: number | undefined;
   onFormChange?: (event: CustomEvent<WarFormChangeDetail>) => void;
   onFormStateChange?: (event: CustomEvent<WarFormState>) => void;
@@ -401,6 +420,12 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     validatorPriority,
     onMissingMessage,
     liveAnnouncements,
+    formErrorPlacement,
+    formErrorDismissible,
+    unmappedErrorPolicy,
+    documentTitlePrefix,
+    bidiIsolateInterpolations,
+    errorAnimation,
     scrollOffset,
     onFormChange,
     onFormStateChange,
@@ -492,6 +517,12 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     syncProp(node, 'validatorPriority', validatorPriority);
     syncProp(node, 'onMissingMessage', onMissingMessage);
     syncProp(node, 'liveAnnouncements', liveAnnouncements);
+    syncProp(node, 'formErrorPlacement', formErrorPlacement);
+    syncProp(node, 'formErrorDismissible', formErrorDismissible);
+    syncProp(node, 'unmappedErrorPolicy', unmappedErrorPolicy);
+    syncProp(node, 'documentTitlePrefix', documentTitlePrefix);
+    syncProp(node, 'bidiIsolateInterpolations', bidiIsolateInterpolations);
+    syncProp(node, 'errorAnimation', errorAnimation);
     syncProp(node, 'scrollOffset', scrollOffset);
     const handleonFormChange = (event: Event) => {
       onFormChange?.(event as CustomEvent<WarFormChangeDetail>);
