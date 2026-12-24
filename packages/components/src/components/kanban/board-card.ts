@@ -11,6 +11,7 @@ import {
 import { getBoardUi } from './board-state.js';
 import { renderTags } from './board-tags.js';
 import { getBoardLocale, type KanbanText } from './kanban-text.js';
+import { canChange } from './data-access.js';
 
 export interface CardContext {
   readonly host: KanbanHost;
@@ -102,6 +103,7 @@ function renderCardActions(
       class="war-kanban-icon"
       tabindex="-1"
       data-action="edit-card"
+      ?hidden=${!canChange(host, 'update')}
       ?disabled=${getBoardUi(host).pending.has(card.id)}
       aria-label=${text('kanbanEditCard', { title: card.title })}
     >
@@ -112,6 +114,7 @@ function renderCardActions(
       class="war-kanban-icon"
       tabindex="-1"
       data-action="delete-card"
+      ?hidden=${!canChange(host, 'delete')}
       ?disabled=${getBoardUi(host).pending.has(card.id)}
       aria-label=${text('kanbanDeleteCard', { title: card.title })}
     >
@@ -146,15 +149,16 @@ export function renderCard(
   const selectable = host.selectionMode === 'multiple';
   const selected = selectable && Boolean(host.selectedIds?.includes(card.id));
   const interactive = selectable || host.reorderable || host.editable;
+  const isMovable =
+    host.reorderable && !host.readOnly && canChange(host, 'move');
   return renderCardShell(
     {
       id: card.id,
       position,
       total,
       tabIndex: interactive ? (ui.activeId === card.id ? '0' : '-1') : null,
-      describedBy:
-        host.reorderable && !host.readOnly ? 'war-kanban-help' : null,
-      isMovable: host.reorderable && !host.readOnly,
+      describedBy: isMovable ? 'war-kanban-help' : null,
+      isMovable,
       isSelected: selected,
       isDragged: ui.dragIds.includes(card.id),
       isPending: ui.pending.has(card.id),

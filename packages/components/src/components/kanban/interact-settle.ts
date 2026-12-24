@@ -2,6 +2,7 @@ import { getLeafColumns } from './board-groups.js';
 import type { KanbanHost } from './kanban-host.js';
 import type { KanbanCard } from './kanban-types.js';
 import { getBoardUi } from './board-state.js';
+import { setOwned } from './data-access.js';
 import { getBoardText } from './kanban-text.js';
 import { focusCard } from './interact-focus.js';
 import { getSession, setAnnouncement } from './interact-session.js';
@@ -36,13 +37,22 @@ function applyServerCards(
 ): void {
   for (const value of results.flat()) {
     const card = value as KanbanCard | null | undefined;
-    const entry = change.cards?.find((item) => item.id === card?.id);
+    // A created card may come back with the id the server gave it.
+    const [first] = change.cards ?? [];
+    const isCreated = change.cards?.length === 1 && !first!.before;
+    const entry =
+      change.cards?.find((item) => item.id === card?.id) ??
+      (isCreated && typeof card?.id === 'string' ? first : undefined);
     if (!card || !entry?.after) continue;
+    const { id } = entry;
     const field = host.columnKeyField;
     const isElsewhere = card[field] !== entry.after.item[field];
     // Redo must restore what the server kept.
     Object.assign(entry.after, { item: card });
-    host.cards = host.cards.map((item) => (item.id === card.id ? card : item));
+    Object.assign(entry, { id: card.id });
+    host.cards = setOwned(
+      host.cards.map((item) => (item.id === id ? card : item)),
+    );
     if (!isElsewhere) continue;
     const column = getColumnTitle(host, card);
     setAnnouncement(
