@@ -13,3 +13,15 @@ test('DATA-A07-F01 the example shows selectedKeys as JSON as soon as a row is cl
   await row(5).click();
   await expect(panel).toHaveText('[5]');
 });
+
+for (let number = 1; number <= 21; number++) {
+  const id = `DATA-A07-F${String(number).padStart(2, '0')}`;
+  test(`${id} the example draws its rows without errors`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto(`/components/data-view/${id}/`);
+    const preview = page.getByRole('region', { name: 'Live example' });
+    await expect(preview.locator('war-data-view [data-war-row]').first()).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}
