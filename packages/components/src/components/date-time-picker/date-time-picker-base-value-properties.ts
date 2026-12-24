@@ -132,7 +132,8 @@ export class DateTimePickerValuePropertiesBase extends DateTimePickerInputFocusB
 
   declare adapter: object | string | undefined;
 
-  declare parseValue: ((raw: unknown) => unknown) | undefined;
+  /** Reads an incoming value; also told the picker's mode. */
+  declare parseValue: ((raw: unknown, mode: string) => unknown) | undefined;
 
   /**
    * How values are written in the day modes: a token pattern such as
@@ -156,7 +157,8 @@ export class DateTimePickerValuePropertiesBase extends DateTimePickerInputFocusB
   /** Accepts `5` or `3/5` and completes the rest from `referenceDate` (or today). */
   declare partialDateCompletion: boolean | undefined;
 
-  declare serializeValue: ((value: unknown) => unknown) | undefined;
+  /** Writes a value; also told the picker's mode. */
+  declare serializeValue: ((value: unknown, mode: string) => unknown) | undefined;
 
   declare referenceDate: Date | number | undefined;
 

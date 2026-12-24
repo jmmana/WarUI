@@ -18,3 +18,25 @@ describe('DATE-A05-F23 a serializer hook that throws', () => {
     expect(seen).toHaveLength(1);
   });
 });
+
+describe('what the hooks receive', () => {
+  it('is the value and the mode of the picker', async () => {
+    const seen: unknown[][] = [];
+    const el = await create({
+      mode: 'month',
+      valueType: 'iso',
+      value: '2024-03-01',
+      parseValue: (raw: unknown, mode: string) => {
+        seen.push(['parse', raw, mode]);
+        return raw;
+      },
+      serializeValue: (value: unknown, mode: string) => {
+        seen.push(['serialize', typeof value, mode]);
+        return value;
+      },
+    });
+    el.getValue();
+    expect(seen).toContainEqual(['parse', '2024-03-01', 'month']);
+    expect(seen.find(([kind]) => kind === 'serialize')?.[2]).toBe('month');
+  });
+});

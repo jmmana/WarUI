@@ -77,9 +77,10 @@ function getOptionalConfig(host: DateTimePickerHost): Partial<DateTimeConfig> {
       host.outOfRange === ('invalid' as never) ? 'reject' : host.outOfRange,
     commitOn: host.commitTriggers ? 'explicit' : host.commitOn,
     adapter: host.adapter as WarDateAdapter | string | undefined,
-    parseValue: host.parseValue,
+    parseValue: host.parseValue && ((raw) => host.parseValue!(raw, host.mode)),
     dateOnly: host.mode === 'date',
-    serializeValue: host.serializeValue,
+    serializeValue:
+      host.serializeValue && ((value) => host.serializeValue!(value, host.mode)),
     referenceDate: host.referenceDate,
     defaultTime: host.defaultTime,
     isEqual: host.isEqual,
