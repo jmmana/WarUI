@@ -2,6 +2,7 @@
 import { featureModule, loadFeature } from '../../base/features.js';
 import { WarElement } from '../../base/war-element.js';
 import type * as Grid from './features/grid.js';
+import { applyForwarding } from './forwarding.js';
 import type {
   WarPropertyDescriptor,
   WarPropertyError,
@@ -63,45 +64,28 @@ export abstract class PropertyGridApi extends WarElement {
     this.value = value;
   }
 
-  expandCategory(category: string): Promise<void> {
-    return this.handle(
-      (grid, c) => grid.setCategory(c, category, true),
-      undefined,
-    );
-  }
+  abstract expandCategory(category: string): Promise<void>;
 
-  collapseCategory(category: string): Promise<void> {
-    return this.handle(
-      (grid, c) => grid.setCategory(c, category, false),
-      undefined,
-    );
-  }
+  abstract collapseCategory(category: string): Promise<void>;
 
-  setDescriptors(descriptors: WarPropertyGrid['descriptors']): Promise<void> {
-    return this.handle((g, c) => g.setDescriptors(c, descriptors), undefined);
-  }
+  abstract setDescriptors(
+    descriptors: WarPropertyGrid['descriptors'],
+  ): Promise<void>;
 
   /** Changes fields of one descriptor; `null` clears a field. */
-  patchDescriptor(key: string, partial: object): Promise<void> {
-    return this.handle((g, c) => g.applyPatch(c, key, partial), undefined);
-  }
+  abstract patchDescriptor(key: string, partial: object): Promise<void>;
 
-  addDescriptor(key: string, value: WarPropertyDescriptor): Promise<void> {
-    return this.handle((g, c) => g.applyAddition(c, key, value), undefined);
-  }
+  abstract addDescriptor(
+    key: string,
+    value: WarPropertyDescriptor,
+  ): Promise<void>;
 
-  removeDescriptor(key: string): Promise<void> {
-    return this.handle((g, c) => g.applyDescriptorRemoval(c, key), undefined);
-  }
+  abstract removeDescriptor(key: string): Promise<void>;
 
   /** Holds the descriptor changes until `endUpdate` applies them as one. */
-  beginUpdate(): Promise<void> {
-    return this.handle((g, c) => g.openUpdate(c), undefined);
-  }
+  abstract beginUpdate(): Promise<void>;
 
-  endUpdate(): Promise<void> {
-    return this.handle((g, c) => g.closeUpdate(c), undefined);
-  }
+  abstract endUpdate(): Promise<void>;
 
   /** `reset` of one property. */
   resetProperty(path: string | WarPropertyPath): Promise<boolean> {
@@ -135,38 +119,19 @@ export abstract class PropertyGridApi extends WarElement {
   }
 
   /** A descriptor per row, as plain data; empty until the grid has drawn. */
-  getResolvedDescriptors(): WarPropertyResolvedDescriptor[] {
-    return this.getFromGrid(
-      (grid, host) => grid.getResolvedDescriptors(host),
-      [],
-    );
-  }
+  abstract getResolvedDescriptors(): WarPropertyResolvedDescriptor[];
 
   /** The paths that differ from the clean copy. */
-  getDirtyPaths(): (string | symbol)[][] {
-    return this.getFromGrid((grid, host) => grid.getDirtyPaths(host), []);
-  }
+  abstract getDirtyPaths(): (string | symbol)[][];
 
   /** The differences as paths, an RFC 6902 patch or a merge patch. */
-  getDiff(format?: 'paths' | 'jsonPatch' | 'mergePatch'): unknown {
-    return this.getFromGrid(
-      (grid, host) => grid.getDiff(host, format),
-      undefined,
-    );
-  }
+  abstract getDiff(format?: 'paths' | 'jsonPatch' | 'mergePatch'): unknown;
 
   /** Takes the values as they are now as the clean ones. */
-  markClean(): void {
-    this.getFromGrid((grid, host) => grid.updateBaseline(host), undefined);
-  }
+  abstract markClean(): void;
 
   /** Reads again what changed outside: everything, or one subtree. */
-  refresh(path?: string | WarPropertyPath): void {
-    void this.handle(
-      (grid, c) => grid.updateFromSource(c.host, path),
-      undefined,
-    );
-  }
+  abstract refresh(path?: string | WarPropertyPath): void;
 
   /** Works out every computed row again. */
   recomputeAll(): void {
@@ -174,14 +139,10 @@ export abstract class PropertyGridApi extends WarElement {
   }
 
   /** Loads a lazy value again, such as after a failure. */
-  retryLoad(path: string | WarPropertyPath): void {
-    void this.handle((grid, c) => grid.loadAgain(c.host, path), undefined);
-  }
+  abstract retryLoad(path: string | WarPropertyPath): void;
 
   /** Takes a new schema; one that cannot be read leaves the rules as they are. */
-  setSchema(schema: unknown): Promise<boolean> {
-    return this.handle((grid, c) => grid.applySchema(c.host, schema), false);
-  }
+  abstract setSchema(schema: unknown): Promise<boolean>;
 
   /** The failing properties of each selected object. */
   getErrorsByObject(): {
@@ -195,9 +156,7 @@ export abstract class PropertyGridApi extends WarElement {
   }
 
   /** Asks again the `descriptorProviders` that failed. */
-  retryDescriptorLoad(): void {
-    void this.handle((grid, c) => grid.loadFailedProviders(c.host), undefined);
-  }
+  abstract retryDescriptorLoad(): void;
 
   /** Focuses the row a circular reference points to. */
   navigateToRef(path: string | WarPropertyPath): Promise<boolean> {
@@ -205,14 +164,10 @@ export abstract class PropertyGridApi extends WarElement {
   }
 
   /** Writes what waits in the `manual` commit mode, as one change. */
-  apply(): Promise<boolean> {
-    return this.handle((grid, c) => grid.applyPending(c), false);
-  }
+  abstract apply(): Promise<boolean>;
 
   /** Forgets what waits in the `manual` commit mode. */
-  discard(): void {
-    void this.handle((grid, c) => grid.applyDiscard(c), undefined);
-  }
+  abstract discard(): void;
 
   /** The edited object, with every committed change. */
   getValue(): object | undefined {
@@ -220,77 +175,42 @@ export abstract class PropertyGridApi extends WarElement {
   }
 
   /** The value at a path; undefined until the grid has drawn. */
-  getProperty(path: string | WarPropertyPath): unknown {
-    return featureModule<typeof Grid>(this, 'grid')?.getProperty(
-      this as unknown as WarPropertyGrid,
-      path,
-    );
-  }
+  abstract getProperty(path: string | WarPropertyPath): unknown;
 
   /** Writes one value; rejects a path whose objects do not exist. */
-  setProperty(
+  abstract setProperty(
     path: string | WarPropertyPath,
     value: unknown,
     options?: WarPropertySetOptions,
-  ): Promise<boolean> {
-    return this.handle(
-      (grid, context) =>
-        grid.setProperty(
-          context,
-          path,
-          value,
-          options?.createMissing,
-          options?.record,
-        ),
-      false,
-    );
-  }
+  ): Promise<boolean>;
 
   /**
    * Writes one value, as `war-change` with source `api`. It makes an undo step
    * with `record: true`, and inside a transaction unless it is `false`.
    */
-  setValue(
+  abstract setValue(
     path: string | WarPropertyPath,
     value: unknown,
     options?: { readonly record?: boolean },
-  ): Promise<boolean> {
-    return this.handle(
-      (grid, c) => grid.setValue(c, path, value, options?.record),
-      false,
-    );
-  }
+  ): Promise<boolean>;
 
   /** Restores the default (or given) value of one property, or of all. */
-  reset(path?: string | WarPropertyPath): Promise<boolean> {
-    return this.handle((grid, c) => grid.applyReset(c, path), false);
-  }
+  abstract reset(path?: string | WarPropertyPath): Promise<boolean>;
 
   /** Every invalid property, also the collapsed ones. */
-  validate(): Promise<WarPropertyError[]> {
-    return this.handle((grid, c) => grid.getErrors(c), []);
-  }
+  abstract validate(): Promise<WarPropertyError[]>;
 
   /** Opens the way to a property and focuses its row. */
-  focusProperty(path: string | WarPropertyPath): Promise<boolean> {
-    return this.handle((grid, c) => grid.focusProperty(c, path), false);
-  }
+  abstract focusProperty(path: string | WarPropertyPath): Promise<boolean>;
 
   /** Opens the way to a property, leaving the focus where it is. */
-  expandToPath(path: string | WarPropertyPath): Promise<boolean> {
-    return this.handle(
-      async (grid, c) => (await grid.openToPath(c, path)) !== undefined,
-      false,
-    );
-  }
+  abstract expandToPath(path: string | WarPropertyPath): Promise<boolean>;
 
   /** Opens every category, object and array. */
-  expandAll(): Promise<void> {
-    return this.handle((grid, c) => grid.setAllExpanded(c, true), undefined);
-  }
+  abstract expandAll(): Promise<void>;
 
   /** Closes every category, object and array. */
-  collapseAll(): Promise<void> {
-    return this.handle((grid, c) => grid.setAllExpanded(c, false), undefined);
-  }
+  abstract collapseAll(): Promise<void>;
 }
+
+applyForwarding(PropertyGridApi.prototype);

@@ -11,34 +11,20 @@ import type { WarPropertyGrid } from './war-property-grid.js';
 
 export abstract class PropertyGridSortApi extends PropertyGridHistoryApi {
   /** The layout and order in one name; `declaration` until drawn. */
-  getSortMode(): WarPropertySortModeName {
-    return this.getFromGrid(
-      (grid, host) => grid.getSortModeName(host),
-      'declaration',
-    );
-  }
+  abstract getSortMode(): WarPropertySortModeName;
 
   /** Changes layout and order; false when `war-sort-mode-changing` is cancelled. */
-  setSortMode(mode: WarPropertySortModeName): Promise<boolean> {
-    return this.handle((grid, c) => grid.applySortMode(c, mode), false);
-  }
+  abstract setSortMode(mode: WarPropertySortModeName): Promise<boolean>;
 
   /** Adds a property to the edited objects; rejects a name that exists. */
-  addProperty(
+  abstract addProperty(
     key: string,
     value: unknown,
     descriptor?: WarPropertyDescriptor,
-  ): Promise<boolean> {
-    return this.handle(
-      (grid, c) => grid.createProperty(c, key, value, descriptor),
-      false,
-    );
-  }
+  ): Promise<boolean>;
 
   /** Takes a property away from the edited objects. */
-  removeProperty(key: string): Promise<boolean> {
-    return this.handle((grid, c) => grid.applyPropertyRemoval(c, key), false);
-  }
+  abstract removeProperty(key: string): Promise<boolean>;
 
   /** The mode, direction, category order, pins and open headings. */
   getState(): WarPropertySortState {
@@ -47,9 +33,7 @@ export abstract class PropertyGridSortApi extends PropertyGridHistoryApi {
   }
 
   /** Takes what `getState` returned; false when it is not such a thing. */
-  setState(state: WarPropertySortState): Promise<boolean> {
-    return this.handle((grid, c) => grid.applySortState(c, state), false);
-  }
+  abstract setState(state: WarPropertySortState): Promise<boolean>;
 
   /** Sorts again, for a comparator that reads something that changed. */
   refreshSort(): void {
