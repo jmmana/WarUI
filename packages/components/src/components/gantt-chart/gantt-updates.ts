@@ -18,6 +18,7 @@ export function loadNeeded(host: WarGanttChart): Promise<unknown>[] {
     [!!host.dependencies?.length, 'links'],
     [isScheduling(host) || getCriticalOptions(host).enabled, 'schedule'],
     [host.showBaseline, 'baseline'],
+    [!!host.layout || !!host.a11y?.textSpacingSafe, 'layout'],
     [hasColourCues(host), 'legend'],
     [host.view === 'text', 'text'],
     [!host.hideToolbar, 'toolbar'],

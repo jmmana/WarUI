@@ -12,6 +12,8 @@ export interface GanttView {
   columns: readonly WarGanttColumn[];
   showTable: boolean;
   showLane: boolean;
+  /** The table sits above the timeline. */
+  isStacked: boolean;
   /** Visible width of the table pane; 0 when hidden. */
   tableWidth: number;
   /** Width of all the columns. */

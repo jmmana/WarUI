@@ -49,12 +49,21 @@ function renderFailure(host: WarGanttChart, fmt: GanttFormat) {
   </div>`;
 }
 
+const getFrameClass = (view: GanttView): string => {
+  if (view.isStacked) return 'stacked';
+  return view.showTable && view.showLane ? 'split' : '';
+};
+
 /** The panes, or the plain text table. */
 function renderFrame(view: GanttView) {
   const { host, fmt } = view;
   if (host.shownView === 'text') return host.renderText(fmt);
   return html`${view.showTable ? renderGridPane(view) : nothing}
-  ${view.showTable && view.showLane ? renderSplitter(view) : nothing}
+  ${
+    view.showTable && view.showLane && !view.isStacked
+      ? renderSplitter(view)
+      : nothing
+  }
   ${view.showLane ? renderTimelinePane(view) : nothing}`;
 }
 
@@ -72,7 +81,7 @@ export function renderChart(host: WarGanttChart, fmt: GanttFormat) {
     ${renderFailure(host, fmt)}
     <span class="hidden" id="keys">${fmt.text('Keys')}</span>
     <div
-      class="frame ${view.showTable && view.showLane ? 'split' : ''}"
+      class="frame ${getFrameClass(view)}"
       part="frame"
       style="--table:${view.tableWidth}px;--row:${host.rowHeight}px"
       @keydown=${(e: KeyboardEvent) => handleGridKey(host, e)}

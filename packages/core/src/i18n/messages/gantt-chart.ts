@@ -22,6 +22,9 @@ export const en = {
   ganttChartLegend: 'Legend',
   ganttChartSelected: 'Selected',
   ganttChartDaysOff: '{count} d',
+  ganttChartLayoutSplit: 'Side by side layout',
+  ganttChartLayoutStacked: 'Stacked layout',
+  ganttChartLayoutTimeline: 'Timeline only layout',
   ganttChartUnscheduled: 'No dates',
   ganttChartDays: {
     type: 'plural' as const,
@@ -144,6 +147,9 @@ export const es: typeof en = {
   ganttChartLegend: 'Leyenda',
   ganttChartSelected: 'Seleccionada',
   ganttChartDaysOff: '{count} d',
+  ganttChartLayoutSplit: 'Vista en paralelo',
+  ganttChartLayoutStacked: 'Vista apilada',
+  ganttChartLayoutTimeline: 'Solo cronograma',
   ganttChartUnscheduled: 'Sin fechas',
   ganttChartDays: {
     type: 'plural' as const,

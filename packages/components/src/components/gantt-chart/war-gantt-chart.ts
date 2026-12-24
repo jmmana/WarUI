@@ -49,6 +49,8 @@ const LOADERS = [
   'hideToolbar',
   'a11y',
   'legend',
+  'layout',
+  'onLayoutModeChange',
   'tasks',
   'theme',
   'animation',
@@ -105,6 +107,7 @@ const LOADERS = [
  * @fires {CustomEvent<WarGanttCriticalDetail>} war-critical-path-change - The analysis was switched, or its result changed.
  * @fires {CustomEvent<{direction: 'ltr' | 'rtl'}>} war-direction-change - The writing direction changed.
  * @fires {CustomEvent<WarGanttMotionDetail>} war-motion-preference-change - The system's motion setting changed.
+ * @fires {CustomEvent<WarGanttLayoutModeDetail>} war-layout-mode-change - The narrow layout changed.
  * @fires {CustomEvent<{scale: string, zoom: number}>} war-scale-change - The user changed the scale or the zoom.
  */
 export class WarGanttChart extends GanttMethods {
@@ -140,6 +143,10 @@ export class WarGanttChart extends GanttMethods {
       props: { legend: undefined },
       load: () => import('./features/legend.js'),
     },
+    layout: {
+      props: { layout: undefined, onLayoutModeChange: undefined },
+      load: () => import('./features/layout.js'),
+    },
     edit: { props: {}, load: () => import('./features/edit.js') },
     keyboard: { props: {}, load: () => import('./features/keyboard.js') },
     selection: { props: {}, load: () => import('./features/selection.js') },
@@ -174,11 +181,13 @@ export class WarGanttChart extends GanttMethods {
 
   /** @internal */
   get isNarrow(): boolean {
-    return this.viewport.width < NARROW_WIDTH;
+    return !this.layoutMode && this.viewport.width < NARROW_WIDTH;
   }
 
   /** @internal The view after fitting it to the width. */
   get shownView(): WarGanttView {
+    if (this.view === 'split' && this.layoutMode === 'timeline-only')
+      return 'timeline';
     return this.view === 'split' && this.isNarrow ? this.narrowPane : this.view;
   }
 

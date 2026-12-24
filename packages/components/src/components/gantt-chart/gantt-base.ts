@@ -17,6 +17,8 @@ import type * as Edit from './features/edit.js';
 import type { EditController } from './gantt-edit-controller.js';
 import type * as Schedule from './features/schedule.js';
 import type * as Legend from './features/legend.js';
+import type * as Layout from './features/layout.js';
+import type { WarGanttLayoutMode } from './gantt-a11y-types.js';
 import type * as Links from './features/links.js';
 import type * as Baseline from './features/baseline.js';
 import type * as TextView from './features/text.js';
@@ -81,6 +83,11 @@ export class GanttBase extends GanttOptionProperties {
       view,
       node,
     );
+  }
+
+  /** @internal Set once `layout` is in use. */
+  get layoutMode(): WarGanttLayoutMode | undefined {
+    return this.feature<typeof Layout>('layout')?.getMode(this.#self);
   }
 
   /** @internal Marks, classes and words that do not rely on colour. */

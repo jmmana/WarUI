@@ -48,7 +48,7 @@ export class GanttProperties extends WarElement {
     holidays: { converter: listConverter },
     firstDayOfWeek: { type: Number, attribute: 'first-day-of-week' },
     tableWidth: { type: Number, attribute: 'table-width' },
-    rowHeight: { type: Number, attribute: 'row-height' },
+    rowHeight: { type: Number, attribute: 'row-height', noAccessor: true },
     label: { type: String },
     today: { type: String },
     hideToolbar: { type: Boolean, attribute: 'hide-toolbar' },
@@ -89,7 +89,6 @@ export class GanttProperties extends WarElement {
   declare firstDayOfWeek: number;
   /** Width of the task table in pixels; 0 chooses it. */
   declare tableWidth: number;
-  declare rowHeight: number;
   /** Accessible name of the chart. */
   declare label: string;
   /** Date of the today line (`YYYY-MM-DD`); the current date when empty. */
@@ -108,6 +107,21 @@ export class GanttProperties extends WarElement {
   /** @internal */ declare narrowPane: 'table' | 'timeline';
   /** @internal */ declare hasFailed: boolean;
 
+  #rowHeight = 36;
+  /** @internal Height the text needs, when it is larger than `rowHeight`. */
+  textRowHeight = 0;
+
+  /** Pixels of one row; grows with the text when `layout` is given. */
+  get rowHeight(): number {
+    return Math.max(this.#rowHeight, this.textRowHeight);
+  }
+
+  set rowHeight(value: number) {
+    const old = this.rowHeight;
+    this.#rowHeight = value;
+    this.requestUpdate('rowHeight', old);
+  }
+
   constructor() {
     super();
     this.tasks = [];
@@ -124,7 +138,6 @@ export class GanttProperties extends WarElement {
     this.holidays = [];
     this.firstDayOfWeek = 1;
     this.tableWidth = 0;
-    this.rowHeight = 36;
     this.label = '';
     this.today = '';
     this.hideToolbar = false;
