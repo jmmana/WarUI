@@ -9,6 +9,7 @@ import type {
   WarPropertyChangeDecision,
   WarPropertyChangeDetail,
   WarPropertyChangeSource,
+  WarPropertyCollectionChange,
   WarPropertyCollectionOptions,
   WarPropertyComputed,
   WarPropertyDescriptor,
@@ -255,6 +256,7 @@ export interface WarPropertyGridProps extends Omit<
   | 'onVisibilityChange'
   | 'onRowExpanded'
   | 'onRowCollapsed'
+  | 'onCollectionChange'
   | 'onItemAdded'
   | 'onItemRemoved'
   | 'onItemMoved'
@@ -427,6 +429,9 @@ export interface WarPropertyGridProps extends Omit<
   ) => void;
   onRowExpanded?: (event: CustomEvent<{ key: string }>) => void;
   onRowCollapsed?: (event: CustomEvent<{ key: string }>) => void;
+  onCollectionChange?: (
+    event: CustomEvent<WarPropertyCollectionChange>,
+  ) => void;
   onItemAdded?: (
     event: CustomEvent<{ key: string; index: number; value: unknown }>,
   ) => void;
@@ -584,6 +589,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       onVisibilityChange,
       onRowExpanded,
       onRowCollapsed,
+      onCollectionChange,
       onItemAdded,
       onItemRemoved,
       onItemMoved,
@@ -790,6 +796,10 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         onRowCollapsed?.(event as CustomEvent<{ key: string }>);
       };
       node.addEventListener('war-row-collapsed', handleonRowCollapsed);
+      const handleonCollectionChange = (event: Event) => {
+        onCollectionChange?.(event as CustomEvent<WarPropertyCollectionChange>);
+      };
+      node.addEventListener('war-collection-change', handleonCollectionChange);
       const handleonItemAdded = (event: Event) => {
         onItemAdded?.(
           event as CustomEvent<{ key: string; index: number; value: unknown }>,
@@ -950,6 +960,10 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         );
         node.removeEventListener('war-row-expanded', handleonRowExpanded);
         node.removeEventListener('war-row-collapsed', handleonRowCollapsed);
+        node.removeEventListener(
+          'war-collection-change',
+          handleonCollectionChange,
+        );
         node.removeEventListener('war-item-added', handleonItemAdded);
         node.removeEventListener('war-item-removed', handleonItemRemoved);
         node.removeEventListener('war-item-moved', handleonItemMoved);

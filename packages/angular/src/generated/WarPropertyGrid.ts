@@ -16,6 +16,7 @@ import type {
   WarPropertyChangeDecision,
   WarPropertyChangeDetail,
   WarPropertyChangeSource,
+  WarPropertyCollectionChange,
   WarPropertyCollectionOptions,
   WarPropertyComputed,
   WarPropertyDescriptor,
@@ -170,6 +171,7 @@ type NativeElement = HTMLElement & {
       (war-visibility-change)="handleonVisibilityChange($event)"
       (war-row-expanded)="handleonRowExpanded($event)"
       (war-row-collapsed)="handleonRowCollapsed($event)"
+      (war-collection-change)="handleonCollectionChange($event)"
       (war-item-added)="handleonItemAdded($event)"
       (war-item-removed)="handleonItemRemoved($event)"
       (war-item-moved)="handleonItemMoved($event)"
@@ -369,6 +371,8 @@ export class WarPropertyGrid {
     output<CustomEvent<{ shown: string[]; hidden: string[] }>>();
   readonly rowExpanded = output<CustomEvent<{ key: string }>>();
   readonly rowCollapsed = output<CustomEvent<{ key: string }>>();
+  readonly collectionChange =
+    output<CustomEvent<WarPropertyCollectionChange>>();
   readonly itemAdded =
     output<CustomEvent<{ key: string; index: number; value: unknown }>>();
   readonly itemRemoved =
@@ -628,6 +632,12 @@ export class WarPropertyGrid {
     const customEvent = event as CustomEvent<{ key: string }>;
 
     this.rowCollapsed.emit(customEvent);
+  }
+
+  protected handleonCollectionChange(event: Event): void {
+    const customEvent = event as CustomEvent<WarPropertyCollectionChange>;
+
+    this.collectionChange.emit(customEvent);
   }
 
   protected handleonItemAdded(event: Event): void {

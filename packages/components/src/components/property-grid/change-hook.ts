@@ -50,7 +50,9 @@ function applyDecision(
     return applyRejection(proposal, decision.reject);
   if (typeof decision !== 'object') return applyEdit(context, edit, source);
   const after = edit.after.map(() => decision.value);
-  return applyEdit(context, { ...edit, after }, source);
+  const isOwn = after.every((value, i) => value === edit.after[i]);
+  const list = isOwn ? edit.list : undefined;
+  return applyEdit(context, { ...edit, after, list }, source);
 }
 
 /** A hook that failed rejects the change. */

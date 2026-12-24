@@ -6,6 +6,7 @@ import type {
   WarPropertyChangeDecision,
   WarPropertyChangeDetail,
   WarPropertyChangeSource,
+  WarPropertyCollectionChange,
   WarPropertyCollectionOptions,
   WarPropertyComputed,
   WarPropertyDescriptor,
@@ -447,6 +448,8 @@ export const WarPropertyGrid = defineComponent({
       event instanceof CustomEvent,
     'row-collapsed': (event: CustomEvent<{ key: string }>) =>
       event instanceof CustomEvent,
+    'collection-change': (event: CustomEvent<WarPropertyCollectionChange>) =>
+      event instanceof CustomEvent,
     'item-added': (
       event: CustomEvent<{ key: string; index: number; value: unknown }>,
     ) => event instanceof CustomEvent,
@@ -694,6 +697,11 @@ export const WarPropertyGrid = defineComponent({
           },
           'on:war-row-collapsed': (event: CustomEvent<{ key: string }>) => {
             emit('row-collapsed', event);
+          },
+          'on:war-collection-change': (
+            event: CustomEvent<WarPropertyCollectionChange>,
+          ) => {
+            emit('collection-change', event);
           },
           'on:war-item-added': (
             event: CustomEvent<{ key: string; index: number; value: unknown }>,

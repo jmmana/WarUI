@@ -1,15 +1,32 @@
 /** Undo and redo: the steps taken and how to take them back. */
-import { getRegion } from './binding.js';
 import { applyHistoryLimit } from './history-limit.js';
 import { getHistoryOptions, hasHistory } from './history-options.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { getPath, isEqual } from './object-path.js';
 import { applyAway } from './history-away.js';
 import { emitDiscarded, emitHistory } from './history-events.js';
-import { formatStep, setLabel, setStepTime } from './history-labels.js';
+import { setLabel, setStepTime } from './history-labels.js';
+import {
+  applyAdapter,
+  canApplyAdapter,
+  createRecord,
+  handleRecord,
+  getAdapter,
+} from './history-adapter.js';
+import {
+  applyRevalidation,
+  emitAnnouncement,
+  getMessages,
+} from './history-announce.js';
+import {
+  createExpanded,
+  createInverse,
+  createStored,
+} from './history-collections.js';
+import { getTrackedEdits } from './history-filter.js';
 import { getAwayOwner } from './history-owners.js';
 import { closeMerge, getMerged, openMerge } from './history-merge.js';
-import { handleReveal } from './history-reveal.js';
+import { getRevealPath, handleReveal } from './history-reveal.js';
 import { applyChanges, createBatchId } from './property-write.js';
 import { getRowId, getState, type Edit } from './grid-state.js';
 import type { GridContext } from './features/grid.js';
@@ -43,7 +60,15 @@ export function openGroup(
 /** Ends the group that `openGroup` started. */
 export function closeGroup(host: WarPropertyGrid): void {
   const state = getState(host);
-  if (state.group && --state.group.open <= 0) state.group = undefined;
+  if (state.group && --state.group.open <= 0) handleGroupEnd(host);
+}
+
+/** Drops the group and records what an adapter has not been given. */
+function handleGroupEnd(host: WarPropertyGrid): void {
+  const state = getState(host);
+  const { pending, label } = state.group!;
+  state.group = undefined;
+  if (pending && getAdapter(host)) createRecord(host, pending, label);
 }
 
 /** Ends a group whose editor was removed or replaced before ending it. */
@@ -57,7 +82,7 @@ export function closeStaleGroup(host: WarPropertyGrid): void {
       ? node.isConnected
       : host.isConnected &&
         [...(rows ?? [])].some((row) => row.dataset.row === rowId);
-  if (!kept) state.group = undefined;
+  if (!kept) handleGroupEnd(host);
 }
 
 /** The step that is last after adding these edits. */
@@ -107,10 +132,17 @@ export function updateHistory(
 ): void {
   const state = getState(host);
   if (state.transaction) return void state.transaction.edits.push(...edits);
+  const tracked = getTrackedEdits(host, edits);
+  if (!tracked.length) return void next.delete(host);
+  if (getAdapter(host)) {
+    handleRecord(host, tracked, label ?? next.get(host));
+    return void next.delete(host);
+  }
   const dropped = state.future;
   state.future = [];
   if (label) next.set(host, label);
-  applyNewStep(host, edits, isAlone && !next.has(host));
+  const stored = tracked.map((edit) => createStored(host, edit));
+  applyNewStep(host, stored, isAlone && !next.has(host));
   applyHistoryLimit(host);
   if (!hasHistory(host)) return;
   emitDiscarded(host, dropped);
@@ -123,8 +155,9 @@ export function canStep(
   direction: 'undo' | 'redo',
 ): boolean {
   const { past, future, batch, transaction } = getState(host);
-  const steps = direction === 'undo' ? past : future;
-  return !batch && !transaction && hasHistory(host) && steps.length > 0;
+  if (batch || transaction || !hasHistory(host)) return false;
+  if (getAdapter(host)) return canApplyAdapter(host, direction);
+  return (direction === 'undo' ? past : future).length > 0;
 }
 
 /** Empties the steps to undo and to redo. */
@@ -144,9 +177,11 @@ export function isOutdated(
   edits: readonly Edit[],
   undo: boolean,
 ): boolean {
-  // Only the last write of a path is still visible.
+  // Only the last write of a path is still visible. A list operation is
+  // checked where it is expanded.
+  const written = edits.filter((edit) => !edit.list || edit.before.length);
   const seen = new Map(
-    (undo ? edits : [...edits].reverse()).map((edit) => [
+    (undo ? written : [...written].reverse()).map((edit) => [
       getRowId(edit.path),
       edit,
     ]),
@@ -162,9 +197,12 @@ export function isOutdated(
 
 /** The edits that take one step back, last write first. */
 export const createReverseStep = (edits: readonly Edit[]): Edit[] =>
-  [...edits]
-    .reverse()
-    .map((edit) => ({ ...edit, before: edit.after, after: edit.before }));
+  [...edits].reverse().map((edit) => ({
+    ...edit,
+    before: edit.after,
+    after: edit.before,
+    ...(edit.list && { list: createInverse(edit.list) }),
+  }));
 
 /**
  * The step without the objects that can no longer take it: gone from the
@@ -187,16 +225,31 @@ export function getPresentStep(
   });
 }
 
-/** Writes the step; false when it was canceled. */
-function applyStepEdits(
+/**
+ * Writes a step back or again. Undefined when the data no longer fits it,
+ * false when the write was canceled.
+ */
+export function applyWrite(
   context: GridContext,
   edits: readonly Edit[],
   owner: ReturnType<typeof getAwayOwner>,
   direction: 'undo' | 'redo',
-): boolean {
-  const ordered = direction === 'undo' ? createReverseStep(edits) : edits;
-  const targets = (owner ?? getState(context.host)).targets;
-  const step = getPresentStep(context.host, targets, ordered);
+): boolean | undefined {
+  const { host } = context;
+  const undo = direction === 'undo';
+  const targets = (owner ?? getState(host)).targets;
+  const ordered = undo ? createReverseStep(edits) : edits;
+  const expanded = isOutdated(targets[0], edits, undo)
+    ? undefined
+    : createExpanded(targets, ordered);
+  if (!expanded) {
+    emitAnnouncement(context, 'skipped', direction);
+    devWarn(host.localName, `${direction} skipped: the data changed outside.`);
+    return undefined;
+  }
+  const step = getPresentStep(host, targets, expanded);
+  // Rows of items are known by position: their editors move.
+  if (edits.some((edit) => edit.list)) getState(host).nodes.clear();
   return owner
     ? applyAway(context, step, owner, direction)
     : applyChanges(context, step, direction);
@@ -206,33 +259,30 @@ function applyStepEdits(
 export function applyHistory(
   context: GridContext,
   direction: 'undo' | 'redo',
-): boolean {
-  const { host, text } = context;
-  if (!canStep(host, direction)) return false;
+): boolean | Promise<boolean> {
+  const { host } = context;
   const state = getState(host);
+  if (!canStep(host, direction)) {
+    if (hasHistory(host) && !state.batch && !state.transaction)
+      emitAnnouncement(context, 'empty', direction);
+    return false;
+  }
+  if (getAdapter(host)) return applyAdapter(host, direction);
   const undo = direction === 'undo';
   const edits = (undo ? state.past : state.future).at(-1)!;
   const owner = getAwayOwner(host, edits);
   closeMerge(host);
   state.drafts.clear();
-  if (isOutdated((owner ?? state).targets[0], edits, undo)) {
-    (undo ? state.past : state.future).pop();
-    getRegion(host).announce(text('propertyGridStepSkipped'));
-    devWarn(host.localName, `${direction} skipped: the data changed outside.`);
-    host.requestUpdate();
-    emitHistory(host, direction);
-    return false;
-  }
-  if (!applyStepEdits(context, edits, owner, direction)) return false;
+  const before = getMessages(context);
+  const done = applyWrite(context, edits, owner, direction);
+  if (done === false) return false;
   (undo ? state.past : state.future).pop();
-  (undo ? state.future : state.past).push(edits);
-  emitHistory(host, direction);
-  getRegion(host).announce(
-    text(undo ? 'propertyGridUndone' : 'propertyGridRedone', {
-      name: formatStep(host, edits),
-    }),
-  );
   host.requestUpdate();
-  if (!owner) void handleReveal(context, edits[0]!.path);
+  if (done) (undo ? state.future : state.past).push(edits);
+  emitHistory(host, direction);
+  if (!done) return false;
+  const errors = owner ? [] : applyRevalidation(context, [edits], before);
+  emitAnnouncement(context, direction, direction, [edits], errors);
+  if (!owner) void handleReveal(context, getRevealPath(edits, undo));
   return true;
 }

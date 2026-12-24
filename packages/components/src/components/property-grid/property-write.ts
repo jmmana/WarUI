@@ -3,6 +3,7 @@ import { getPathDescriptor } from './host-descriptors.js';
 import { getRegion, isControlled, emitWarningOnce } from './binding.js';
 import { updateInvalidated } from './computed.js';
 import { updateSharedLinks } from './shared.js';
+import { emitCollectionChanges } from './history-collections.js';
 import { getCopy, isAccepted } from './property-changing.js';
 import { getOrigin, setStoreValue } from './store.js';
 import {
@@ -215,6 +216,7 @@ function emitChange(context: GridContext, written: Written): void {
   const { edits, next } = written;
   const records = createRecords(context, written);
   emitItemChanges(context, written);
+  emitCollectionChanges(context, written.edits, written.next[0]!);
   for (const record of records) host.onPropertyChange?.(record);
   const many = Boolean(host.targets?.length || host.objects?.length);
   const value = many ? next : next[0];

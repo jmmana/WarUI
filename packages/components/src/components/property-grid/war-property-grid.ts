@@ -58,6 +58,7 @@ export type * from './property-grid-types.js';
  * @fires {CustomEvent<{shown: string[], hidden: string[]}>} war-visibility-change - Properties appeared or went away.
  * @fires {CustomEvent<{key: string}>} war-row-expanded - The user opened a nested row.
  * @fires {CustomEvent<{key: string}>} war-row-collapsed - The user closed it.
+ * @fires {CustomEvent<WarPropertyCollectionChange>} war-collection-change - An item was added, removed, moved or replaced.
  * @fires {CustomEvent<{key: string, index: number, value: unknown}>} war-item-added - An item joined an array.
  * @fires {CustomEvent<{key: string, index: number, value: unknown}>} war-item-removed - An item left an array.
  * @fires {CustomEvent<{key: string, fromIndex: number, toIndex: number}>} war-item-moved - An item changed places.
@@ -210,7 +211,6 @@ export class WarPropertyGrid extends PropertyGridOptions {
     this.isFormDisabled = disabled;
   }
 
-  /** What the lazy code needs from the element. */
   /** The language of the grid: its `locale`, else the one of the page. */
   protected getLocale(): string {
     return (
@@ -225,6 +225,7 @@ export class WarPropertyGrid extends PropertyGridOptions {
     return grid.createContext(this, this.#internals);
   }
 
+  /** The objects edited at once. */
   #getList(): readonly object[] {
     return (this.targets?.length ? this.targets : this.objects) ?? [];
   }

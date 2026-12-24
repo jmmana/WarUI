@@ -114,14 +114,11 @@ function handleTypeAhead(press: Press): boolean {
 
 /** Undoes or redoes; with nothing to do the key goes on to the page. */
 function handleHistory({ context }: Press, step: 'undo' | 'redo'): boolean {
-  if (
-    context.host.readOnly ||
-    context.isDisabled ||
-    !canStep(context.host, step)
-  )
-    return false;
-  applyHistory(context, step);
-  return true;
+  if (context.host.readOnly || context.isDisabled) return false;
+  // With nothing to do it only says so.
+  const taken = canStep(context.host, step);
+  void applyHistory(context, step);
+  return taken;
 }
 
 /** Ctrl or Cmd with C copies the value of the row, read-only or not. */

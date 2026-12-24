@@ -5,6 +5,7 @@ import { getFailures } from './multi-validation.js';
 import { getRowId, getState } from './grid-state.js';
 import type { GridRow } from './property-row.js';
 import type { GridContext } from './features/grid.js';
+import type { WarPropertyGrid } from './war-property-grid.js';
 
 function emitValidity(
   context: GridContext,
@@ -31,6 +32,15 @@ export function applyValidity(
   emitValidity(context, path, message);
 }
 
+/** Grids whose announcement of this draw was made with the history's. */
+const muted = new WeakSet<WarPropertyGrid>();
+
+/** Keeps recomputed messages from replacing what was just announced. */
+export function setMuted(host: WarPropertyGrid): void {
+  muted.add(host);
+  setTimeout(() => muted.delete(host));
+}
+
 /** Reports the rows whose message changed without a commit. */
 export function emitValidityChanges(
   context: GridContext,
@@ -43,7 +53,8 @@ export function emitValidityChanges(
     if (before === row.message) continue;
     validity.set(row.id, row.message);
     // A limit that moved under the value is not something the user typed.
-    if (isRecomputed(context.host, row.path.join('.')) && row.message)
+    const isNews = isRecomputed(context.host, row.path.join('.'));
+    if (isNews && row.message && !muted.has(context.host))
       getRegion(context.host).announce(`${row.label}: ${row.message}`);
     emitValidity(context, row.path, row.message);
   }

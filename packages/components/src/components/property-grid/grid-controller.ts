@@ -4,6 +4,7 @@ import { getState } from './grid-state.js';
 import { emitReports } from './grid-reports.js';
 import { createRefreshTimer } from './refresh.js';
 import { createSubscription } from './store.js';
+import { updateSubscription } from './history-adapter.js';
 import { closeLoads } from './lazy-values.js';
 import { applySortRelease, isSortHeld } from './sort-hold.js';
 import { applyLazyOptions } from './lazy-options.js';
@@ -92,11 +93,11 @@ export function createController(host: WarPropertyGrid) {
       typing.stop();
       timer.stop();
       subscription.stop();
+      updateSubscription(host);
       closeLoads(host);
       // An open transaction ends with no step; what was written stays.
       getState(host).transaction = undefined;
       listen(false);
-      // Nothing is committed; the host learns that edits were left waiting.
       if (getState(host).pending.size) host.onPendingChange?.(true);
     },
     willUpdate(): void {
@@ -107,6 +108,7 @@ export function createController(host: WarPropertyGrid) {
       applyDirection(host);
     },
     updated(): void {
+      updateSubscription(host);
       const now = (host.renderRoot as ShadowRoot).activeElement;
       if (!now && focused?.isConnected && !getState(host).pendingFocus)
         focused.focus();

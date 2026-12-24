@@ -67,7 +67,8 @@ function renderStep(
     aria-label=${name}
     title=${name}
     aria-disabled=${off}
-    @click=${() => off || applyStep(context, direction)}
+    @click=${() =>
+      host.readOnly || context.isDisabled || applyStep(context, direction)}
   >
     <span dir="ltr" aria-hidden="true"
       >${direction === 'undo' ? '↶' : '↷'}</span

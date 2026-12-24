@@ -22,6 +22,10 @@ export const formatStep = (
     ),
   ].join(', ');
 
+/** The words a step was given; nothing when its name is its properties. */
+export const getLabel = (edits: readonly Edit[]): string | undefined =>
+  labels.get(edits);
+
 /** Gives a step its name. */
 export function setLabel(edits: readonly Edit[], label: string): void {
   labels.set(edits, label);

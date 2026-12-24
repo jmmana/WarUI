@@ -20,6 +20,7 @@ import { getRowId, getState, type Edit } from './grid-state.js';
 import { getValueMessage } from './property-validation.js';
 import { applyChanges, createWritten } from './property-write.js';
 import { updateHistory } from './history.js';
+import { handleListChange } from './history-collections.js';
 import { applyHook } from './change-hook.js';
 import { applyLoaded } from './lazy-values.js';
 import { getPathDescriptor } from './host-descriptors.js';
@@ -164,10 +165,12 @@ export function createEdit(
     targets.length > 1 && host.multiObjectCommitPolicy === 'valid-only'
       ? applySkips(context, path, after, skip)
       : [];
+  const list = handleListChange(value);
   return {
     path,
     before,
     after,
+    ...(list && { list }),
     ...(skip.some(Boolean) && { skip }),
     ...(skipped.length && { skipped }),
   };

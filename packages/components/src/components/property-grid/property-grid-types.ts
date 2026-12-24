@@ -175,7 +175,11 @@ export interface WarPropertyPatchOperation {
 }
 
 export type {
+  WarPropertyAnnouncement,
+  WarPropertyCollectionChange,
+  WarPropertyHistoryAdapter,
   WarPropertyHistoryChange,
+  WarPropertyHistoryCommand,
   WarPropertyHistoryEntry,
   WarPropertyHistoryOptions,
   WarPropertyHistoryReason,

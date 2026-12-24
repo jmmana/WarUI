@@ -128,6 +128,10 @@ export const en = {
   propertyGridDiscard: 'Discard',
   propertyGridUndone: 'Undone: {name}',
   propertyGridRedone: 'Redone: {name}',
+  propertyGridUndoneValue: 'Undid change {name} to {value}',
+  propertyGridRedoneValue: 'Redid change {name} to {value}',
+  propertyGridNothingToUndo: 'Nothing to undo',
+  propertyGridNothingToRedo: 'Nothing to redo',
   propertyGridUpdated: {
     type: 'plural' as const,
     argument: 'count',
@@ -273,6 +277,10 @@ export const es = {
   propertyGridDiscard: 'Descartar',
   propertyGridUndone: 'Deshecho: {name}',
   propertyGridRedone: 'Rehecho: {name}',
+  propertyGridUndoneValue: 'Se deshizo el cambio de {name} a {value}',
+  propertyGridRedoneValue: 'Se rehízo el cambio de {name} a {value}',
+  propertyGridNothingToUndo: 'Nada que deshacer',
+  propertyGridNothingToRedo: 'Nada que rehacer',
   propertyGridUpdated: {
     type: 'plural' as const,
     argument: 'count',
