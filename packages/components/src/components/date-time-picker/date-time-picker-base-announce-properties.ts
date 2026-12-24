@@ -65,6 +65,8 @@ export class DateTimePickerAnnouncePropertiesBase extends DateTimePickerInputPro
     popupOffset: { type: Number, attribute: 'popup-offset' },
     keepOnOutside: { type: Boolean, attribute: 'keep-on-outside' },
     keepOnEscape: { type: Boolean, attribute: 'keep-on-escape' },
+    keyboardPattern: { attribute: 'keyboard-pattern' },
+    disabledFocusPolicy: { attribute: 'disabled-focus-policy' },
     outsideIgnore: { attribute: 'outside-ignore' },
     closeOnTabOut: { type: Boolean, attribute: 'close-on-tab-out' },
     noReturnFocus: { type: Boolean, attribute: 'no-return-focus' },
@@ -195,6 +197,14 @@ export class DateTimePickerAnnouncePropertiesBase extends DateTimePickerInputPro
   declare keepOnOutside: boolean | undefined;
 
   declare keepOnEscape: boolean | undefined;
+  /**
+   * `apg`: Escape stays in the picker when it closes, steps down a view or drops
+   * a half range, Ctrl+ArrowUp steps up, `today` only moves the focus and day
+   * moves are not announced. Unset keeps the keys as they were.
+   */
+  declare keyboardPattern: 'apg' | undefined;
+  /** Whether the keys skip disabled days or rest on them; unset keeps `skipDisabledOnArrow`. */
+  declare disabledFocusPolicy: 'skip' | 'focusable' | undefined;
 
   declare outsideIgnore: string | undefined;
 

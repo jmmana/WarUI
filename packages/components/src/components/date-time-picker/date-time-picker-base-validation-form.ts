@@ -5,7 +5,8 @@ import { getDateTimePickerHost } from './date-time-picker-host.js';
 import { AsyncCheck } from './validation.js';
 import { setCustomValidity, getValidationMessage, getWillValidate, handleCheckValidity, handleReportValidity, handleHostInvalid } from './date-time-picker-validation.js';
 import { handleReloadAvailability, getDisabledReason } from './date-time-picker-availability.js';
-import { getShortcuts, getKeyConflicts } from './date-time-picker-api-events.js';
+import { getKeyConflicts } from './date-time-picker-api-events.js';
+import { getShortcuts, type WarDateTimePickerShortcut } from './date-time-picker-shortcuts.js';
 import { getTimeMinutes } from './date-time-picker-time-limits.js';
 import { type ConstraintSet } from './constraints.js';
 import { handleConstraints, getConstraintConflicts } from './date-time-picker-constraints.js';
@@ -46,6 +47,9 @@ export class DateTimePickerValidationFormBase extends DateTimePickerStatePresets
 
   protected jumpBuffer = '';
 
+  /** Why the next `open-change` happens, when a key caused it. */
+  protected openCause: 'keyboard' | 'escape' | undefined;
+
   protected jumpTimer: ReturnType<typeof setTimeout> | undefined;
 
   protected submitted = false;
@@ -78,7 +82,7 @@ export class DateTimePickerValidationFormBase extends DateTimePickerStatePresets
   reloadAvailability(): void { handleReloadAvailability(getDateTimePickerHost(this)); }
 
   /** Every grid command with the chords that run it. */
-  getShortcuts(): { command: string; keys: readonly string[] }[] { return getShortcuts(getDateTimePickerHost(this)); }
+  getShortcuts(options?: { symbols?: boolean }): WarDateTimePickerShortcut[] { return getShortcuts(getDateTimePickerHost(this), options); }
 
   /** The problems of `keyBindings`, or of the bindings given. */
   validateKeyBindings(bindings?: WarDateTimePickerKeyBindings): WarDateTimePickerKeyBindingIssue[] {

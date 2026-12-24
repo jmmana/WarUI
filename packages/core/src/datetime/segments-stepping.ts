@@ -54,6 +54,7 @@ export function step(host: SegmentEditorHost, direction: 1 | -1, page = false): 
     host.buffer = '';
     if (host.values[kind] === undefined) {
       host.values[kind] = seed(host, kind, direction);
+      clampDay(host, kind);
       return JSON.stringify(host.values) !== before;
     }
     if (kind === 'period') {
@@ -81,14 +82,27 @@ export function step(host: SegmentEditorHost, direction: 1 | -1, page = false): 
     }
     if (next === current) return false;
     const previous = host.values[kind];
+    const day = host.values.day;
     host.values[kind] = next;
+    clampDay(host, kind);
     if (outOfBounds(host)) {
+      if (day !== undefined) host.values.day = day;
       if (previous === undefined) delete host.values[kind];
       else host.values[kind] = previous;
       return false;
     }
     return true;
   }
+
+/** A month or year step never leaves a day the month does not have. */
+function clampDay(host: SegmentEditorHost, kind: SegmentKind): void {
+  if (kind !== 'year' && kind !== 'month' && kind !== 'monthName') return;
+  const { year, month, day } = parts(host);
+  if (day === undefined || month === undefined) return;
+  // Leap years repeat every 400, so small years need no special date.
+  const last = new Date(Date.UTC(2000 + ((year ?? 0) % 400), month, 0)).getUTCDate();
+  if (day > last) host.values.day = last;
+}
 
 export function seed(host: SegmentEditorHost, kind: SegmentKind, direction: 1 | -1): number {
     const reference = host.options.reference?.();

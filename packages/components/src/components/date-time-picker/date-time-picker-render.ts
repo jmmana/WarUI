@@ -103,7 +103,7 @@ function renderInputStatus(host: DateTimePickerHost) {
 
 /** Renders the screen reader live region. */
 function renderLiveRegion(host: DateTimePickerHost) {
-  return host.announce || host.rangeAnnouncements
+  return host.announce || host.rangeAnnouncements || host.typeToJump
     ? html`<div
         part="live"
         role="status"

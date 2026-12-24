@@ -225,6 +225,7 @@ type NativeElement = HTMLElement & {
   serializeForm?: ((value: unknown) => string | FormData | null) | undefined;
   keyBindings?: WarDateTimePickerKeyBindings | undefined;
   typeToJump?: boolean | undefined;
+  typeAheadTimeout?: number | undefined;
   shortcutHelp?: boolean | undefined;
   showTodayButton?: boolean | undefined;
   showClearButton?: boolean | undefined;
@@ -509,6 +510,8 @@ type NativeElement = HTMLElement & {
   popupOffset?: number | undefined;
   keepOnOutside?: boolean | undefined;
   keepOnEscape?: boolean | undefined;
+  keyboardPattern?: 'apg' | undefined;
+  disabledFocusPolicy?: 'skip' | 'focusable' | undefined;
   outsideIgnore?: string | undefined;
   closeOnTabOut?: boolean | undefined;
   noReturnFocus?: boolean | undefined;
@@ -1027,6 +1030,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   >();
   readonly keyBindings = input<WarDateTimePickerKeyBindings | undefined>();
   readonly typeToJump = input<boolean | undefined>();
+  readonly typeAheadTimeout = input<number | undefined>();
   readonly shortcutHelp = input<boolean | undefined>();
   readonly showTodayButton = input<boolean | undefined>();
   readonly showClearButton = input<boolean | undefined>();
@@ -1383,6 +1387,8 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly popupOffset = input<number | undefined>();
   readonly keepOnOutside = input<boolean | undefined>();
   readonly keepOnEscape = input<boolean | undefined>();
+  readonly keyboardPattern = input<'apg' | undefined>();
+  readonly disabledFocusPolicy = input<'skip' | 'focusable' | undefined>();
   readonly outsideIgnore = input<string | undefined>();
   readonly closeOnTabOut = input<boolean | undefined>();
   readonly noReturnFocus = input<boolean | undefined>();
@@ -1932,6 +1938,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'serializeForm', this.serializeForm());
       syncProp(control, 'keyBindings', this.keyBindings());
       syncProp(control, 'typeToJump', this.typeToJump());
+      syncProp(control, 'typeAheadTimeout', this.typeAheadTimeout());
       syncProp(control, 'shortcutHelp', this.shortcutHelp());
       syncProp(control, 'showTodayButton', this.showTodayButton());
       syncProp(control, 'showClearButton', this.showClearButton());
@@ -2174,6 +2181,8 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'popupOffset', this.popupOffset());
       syncProp(control, 'keepOnOutside', this.keepOnOutside());
       syncProp(control, 'keepOnEscape', this.keepOnEscape());
+      syncProp(control, 'keyboardPattern', this.keyboardPattern());
+      syncProp(control, 'disabledFocusPolicy', this.disabledFocusPolicy());
       syncProp(control, 'outsideIgnore', this.outsideIgnore());
       syncProp(control, 'closeOnTabOut', this.closeOnTabOut());
       syncProp(control, 'noReturnFocus', this.noReturnFocus());

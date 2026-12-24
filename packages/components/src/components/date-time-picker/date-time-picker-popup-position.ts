@@ -1,3 +1,4 @@
+import { getEscapeTaken } from './date-time-picker-escape-owner.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { isoDay } from './day-rules.js';
 import { formatTodayWall } from './date-time-picker-formatting.js';
@@ -47,9 +48,14 @@ export function syncPopupOptions(host: DateTimePickerHost): void {
       !host.keepOnOutside &&
       !host.modalPopup &&
       !(host.backdrop && host.closeOnBackdropClick === false),
-    dismissEscape: !host.keepOnEscape,
     dismissFocus: !!host.closeOnTabOut,
     ignore: host.outsideIgnore,
+  });
+  // Read at the key press: the answer depends on what has the focus then.
+  Object.defineProperty(host.popupOptions, 'dismissEscape', {
+    configurable: true,
+    enumerable: true,
+    get: () => !host.keepOnEscape && !getEscapeTaken(host),
   });
 }
 

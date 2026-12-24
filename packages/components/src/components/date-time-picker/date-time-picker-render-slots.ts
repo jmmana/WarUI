@@ -1,3 +1,4 @@
+import { renderShortcutHelp } from './date-time-picker-shortcut-help.js';
 import { wallParts } from '@warlockcode/warui-core/datetime/zone';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { DAY_MS, dayProblem } from './day-rules.js';
@@ -195,20 +196,6 @@ function renderClearButton(host: DateTimePickerHost) {
   >
     ${host.clearButtonLabel ?? host.getUi('clear', 'Clear')}
   </button>`;
-}
-
-/** Renders the keyboard shortcuts help. */
-function renderShortcutHelp(host: DateTimePickerHost) {
-  return html`<details part="shortcuts">
-    <summary>Keyboard shortcuts</summary>
-    <dl>
-      ${host.getShortcuts().map(
-        (s) =>
-          html`<dt>${s.command}</dt>
-            <dd>${s.keys.join(', ')}</dd>`,
-      )}
-    </dl>
-  </details>`;
 }
 
 /** Executes renderActions for WarDateTimePicker. */

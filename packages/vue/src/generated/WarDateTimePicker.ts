@@ -210,6 +210,7 @@ type NativeElement = HTMLElement & {
   serializeForm?: ((value: unknown) => string | FormData | null) | undefined;
   keyBindings?: WarDateTimePickerKeyBindings | undefined;
   typeToJump?: boolean | undefined;
+  typeAheadTimeout?: number | undefined;
   shortcutHelp?: boolean | undefined;
   showTodayButton?: boolean | undefined;
   showClearButton?: boolean | undefined;
@@ -494,6 +495,8 @@ type NativeElement = HTMLElement & {
   popupOffset?: number | undefined;
   keepOnOutside?: boolean | undefined;
   keepOnEscape?: boolean | undefined;
+  keyboardPattern?: 'apg' | undefined;
+  disabledFocusPolicy?: 'skip' | 'focusable' | undefined;
   outsideIgnore?: string | undefined;
   closeOnTabOut?: boolean | undefined;
   noReturnFocus?: boolean | undefined;
@@ -1127,6 +1130,7 @@ export const WarDateTimePicker = defineComponent({
       >,
     },
     typeToJump: { type: null as unknown as PropType<boolean | undefined> },
+    typeAheadTimeout: { type: null as unknown as PropType<number | undefined> },
     shortcutHelp: { type: null as unknown as PropType<boolean | undefined> },
     showTodayButton: { type: null as unknown as PropType<boolean | undefined> },
     showClearButton: { type: null as unknown as PropType<boolean | undefined> },
@@ -1813,6 +1817,10 @@ export const WarDateTimePicker = defineComponent({
     popupOffset: { type: null as unknown as PropType<number | undefined> },
     keepOnOutside: { type: null as unknown as PropType<boolean | undefined> },
     keepOnEscape: { type: null as unknown as PropType<boolean | undefined> },
+    keyboardPattern: { type: null as unknown as PropType<'apg' | undefined> },
+    disabledFocusPolicy: {
+      type: null as unknown as PropType<'skip' | 'focusable' | undefined>,
+    },
     outsideIgnore: { type: null as unknown as PropType<string | undefined> },
     closeOnTabOut: { type: null as unknown as PropType<boolean | undefined> },
     noReturnFocus: { type: null as unknown as PropType<boolean | undefined> },
@@ -2593,6 +2601,7 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'serializeForm', props.serializeForm);
         syncProp(node, 'keyBindings', props.keyBindings);
         syncProp(node, 'typeToJump', props.typeToJump);
+        syncProp(node, 'typeAheadTimeout', props.typeAheadTimeout);
         syncProp(node, 'shortcutHelp', props.shortcutHelp);
         syncProp(node, 'showTodayButton', props.showTodayButton);
         syncProp(node, 'showClearButton', props.showClearButton);
@@ -2831,6 +2840,8 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'popupOffset', props.popupOffset);
         syncProp(node, 'keepOnOutside', props.keepOnOutside);
         syncProp(node, 'keepOnEscape', props.keepOnEscape);
+        syncProp(node, 'keyboardPattern', props.keyboardPattern);
+        syncProp(node, 'disabledFocusPolicy', props.disabledFocusPolicy);
         syncProp(node, 'outsideIgnore', props.outsideIgnore);
         syncProp(node, 'closeOnTabOut', props.closeOnTabOut);
         syncProp(node, 'noReturnFocus', props.noReturnFocus);

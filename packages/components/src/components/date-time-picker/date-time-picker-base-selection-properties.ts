@@ -31,6 +31,7 @@ export class DateTimePickerSelectionPropertiesBase extends DateTimePickerCompare
     serializeForm: { attribute: false },
     keyBindings: { attribute: false },
     typeToJump: { type: Boolean, attribute: 'type-to-jump' },
+    typeAheadTimeout: { type: Number, attribute: 'type-ahead-timeout' },
     shortcutHelp: { type: Boolean, attribute: 'shortcut-help' },
     showTodayButton: { type: Boolean, attribute: 'show-today-button' },
     showClearButton: { type: Boolean, attribute: 'show-clear-button' },
@@ -229,6 +230,8 @@ export class DateTimePickerSelectionPropertiesBase extends DateTimePickerCompare
   declare keyBindings: WarDateTimePickerKeyBindings | undefined;
 
   declare typeToJump: boolean | undefined;
+  /** Milliseconds `typeToJump` keeps what was typed; 900 when unset. */
+  declare typeAheadTimeout: number | undefined;
 
   declare shortcutHelp: boolean | undefined;
 

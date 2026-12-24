@@ -1,3 +1,4 @@
+import { handleCloseKey } from './date-time-picker-keyboard-open.js';
 import type { OverlayCloseReason } from '../../controllers/overlay/overlay-controller.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { focusOnOpenTarget } from './date-time-picker-popup-position.js';
@@ -34,6 +35,7 @@ export function handleOverlayClose(host: DateTimePickerHost, event: Event): void
       host.requestUpdate();
       return;
     }
+    if (reason === 'escape') host.openCause = 'escape';
     if (reason === 'escape' && !host.noReturnFocus) focusTrigger(host);
     host.open = false;
     host.draft = undefined;
@@ -90,11 +92,17 @@ export function syncMedia(host: DateTimePickerHost): void {
 
 /** Executes reportOpen for WarDateTimePicker. */
 export function handleReportOpen(host: DateTimePickerHost): void {
-  if (host.open === host.wasOpen) return;
+  if (host.open === host.wasOpen) {
+    // Opened and closed again before a report: no cause to carry over.
+    host.openCause = undefined;
+    return;
+  }
   // Reported with the panel in place, as listeners expect.
   if (host.open && !getPanelModule(host)) return;
   host.wasOpen = host.open;
-  host.emit('open-change', { open: host.open });
+  const reason = host.openCause;
+  host.openCause = undefined;
+  host.emit('open-change', reason ? { open: host.open, reason } : { open: host.open });
   if (host.open) host.mountedOnce = true;
   if (host.open) focusOnOpenTarget(host);
   else host.discardAsk = false;
@@ -207,7 +215,7 @@ function isBefore(active: Element | null, first: HTMLElement | undefined) {
  * date mode a popup that is neither closes when Tab moves past its last stop.
  */
 export function handlePopupTrap(host: DateTimePickerHost, event: KeyboardEvent): void {
-  if (event.key !== 'Tab') return;
+  if (handleCloseKey(host, event) || event.key !== 'Tab') return;
   const isDate = host.mode === 'date';
   const isWrapping = !!(host.focusTrap || (isDate && host.modalPopup));
   if (!isWrapping && !isDate) return;

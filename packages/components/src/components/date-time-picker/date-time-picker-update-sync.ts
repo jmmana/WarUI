@@ -1,3 +1,4 @@
+import { getPanelModule } from './date-time-picker-panel-loader.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import type { PropertyValues } from 'lit';
 import type { WarDateTimePicker } from './war-date-time-picker.js';
@@ -67,9 +68,10 @@ export function focusPendingTargets(host: DateTimePickerHost): void {
       ?.focus();
   }
   if (host.pendingFocus) {
+    const cell = host.renderRoot.querySelector<HTMLElement>('[data-cell][tabindex="0"]');
+    // A first opening renders before its panel has loaded: ask again then.
+    if (!cell && host.open && !getPanelModule(host)) return;
     host.pendingFocus = false;
-    host.renderRoot
-      .querySelector<HTMLElement>('[data-cell][tabindex="0"]')
-      ?.focus();
+    cell?.focus();
   }
 }

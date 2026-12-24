@@ -5,6 +5,7 @@
 import { css } from 'lit';
 import { OverlayController } from '../../../controllers/overlay/overlay-controller.js';
 import { getDateTimePickerHost } from '../date-time-picker-host.js';
+import { getEscapeTaken } from '../date-time-picker-escape-owner.js';
 import { cellContentStyles } from '../cell-content.js';
 import { dateTimePickerPanelStyles } from '../date-time-picker-panel-styles.js';
 import type { WarDateTimePicker } from '../war-date-time-picker.js';
@@ -36,6 +37,9 @@ export function createController(element: WarDateTimePicker) {
     mode: 'modal',
     panel: part('sheet'),
     anchor: part('base'),
+    get dismissEscape() {
+      return !getEscapeTaken(host);
+    },
   });
   return { hostConnected(): void {} };
 }
