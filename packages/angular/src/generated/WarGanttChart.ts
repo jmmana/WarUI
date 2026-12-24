@@ -28,6 +28,7 @@ import type {
   WarGanttLegendOptions,
   WarGanttLink,
   WarGanttLinkKeys,
+  WarGanttLinkMetrics,
   WarGanttLinkRule,
   WarGanttLinkType,
   WarGanttLinkUpdate,
@@ -98,6 +99,9 @@ type NativeElement = HTMLElement & {
   linkAvoidBars?: boolean | undefined;
   linkSegmentSpacing?: number | undefined;
   linkRoutingBudget?: number | undefined;
+  linkRenderer?: 'svg' | 'canvas' | undefined;
+  linkRenderBatchSize?: number | undefined;
+  performanceMetrics?: ((metrics: WarGanttLinkMetrics) => void) | undefined;
   linkTypes?: readonly WarGanttLinkType[];
   showLinks?: boolean;
   linkIdField?: string;
@@ -278,6 +282,11 @@ export class WarGanttChart {
   readonly linkAvoidBars = input<boolean | undefined>();
   readonly linkSegmentSpacing = input<number | undefined>();
   readonly linkRoutingBudget = input<number | undefined>();
+  readonly linkRenderer = input<'svg' | 'canvas' | undefined>();
+  readonly linkRenderBatchSize = input<number | undefined>();
+  readonly performanceMetrics = input<
+    ((metrics: WarGanttLinkMetrics) => void) | undefined
+  >();
   readonly linkTypes = input<readonly WarGanttLinkType[]>();
   readonly showLinks = input<boolean>();
   readonly linkIdField = input<string>();
@@ -450,6 +459,9 @@ export class WarGanttChart {
       syncProp(control, 'linkAvoidBars', this.linkAvoidBars());
       syncProp(control, 'linkSegmentSpacing', this.linkSegmentSpacing());
       syncProp(control, 'linkRoutingBudget', this.linkRoutingBudget());
+      syncProp(control, 'linkRenderer', this.linkRenderer());
+      syncProp(control, 'linkRenderBatchSize', this.linkRenderBatchSize());
+      syncProp(control, 'performanceMetrics', this.performanceMetrics());
       syncProp(control, 'linkTypes', this.linkTypes());
       syncProp(control, 'showLinks', this.showLinks());
       syncProp(control, 'linkIdField', this.linkIdField());

@@ -18,6 +18,7 @@ import type {
   WarGanttLegendOptions,
   WarGanttLink,
   WarGanttLinkKeys,
+  WarGanttLinkMetrics,
   WarGanttLinkRule,
   WarGanttLinkType,
   WarGanttLinkUpdate,
@@ -96,6 +97,9 @@ type NativeElement = HTMLElement & {
   linkAvoidBars?: boolean | undefined;
   linkSegmentSpacing?: number | undefined;
   linkRoutingBudget?: number | undefined;
+  linkRenderer?: 'svg' | 'canvas' | undefined;
+  linkRenderBatchSize?: number | undefined;
+  performanceMetrics?: ((metrics: WarGanttLinkMetrics) => void) | undefined;
   linkTypes?: readonly WarGanttLinkType[];
   showLinks?: boolean;
   linkIdField?: string;
@@ -311,6 +315,17 @@ export const WarGanttChart = defineComponent({
     },
     linkRoutingBudget: {
       type: null as unknown as PropType<number | undefined>,
+    },
+    linkRenderer: {
+      type: null as unknown as PropType<'svg' | 'canvas' | undefined>,
+    },
+    linkRenderBatchSize: {
+      type: null as unknown as PropType<number | undefined>,
+    },
+    performanceMetrics: {
+      type: null as unknown as PropType<
+        ((metrics: WarGanttLinkMetrics) => void) | undefined
+      >,
     },
     linkTypes: {
       type: null as unknown as PropType<readonly WarGanttLinkType[]>,
@@ -577,6 +592,9 @@ export const WarGanttChart = defineComponent({
         syncProp(node, 'linkAvoidBars', props.linkAvoidBars);
         syncProp(node, 'linkSegmentSpacing', props.linkSegmentSpacing);
         syncProp(node, 'linkRoutingBudget', props.linkRoutingBudget);
+        syncProp(node, 'linkRenderer', props.linkRenderer);
+        syncProp(node, 'linkRenderBatchSize', props.linkRenderBatchSize);
+        syncProp(node, 'performanceMetrics', props.performanceMetrics);
         syncProp(node, 'linkTypes', props.linkTypes);
         syncProp(node, 'showLinks', props.showLinks);
         syncProp(node, 'linkIdField', props.linkIdField);
