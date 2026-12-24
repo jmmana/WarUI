@@ -15,7 +15,7 @@ Changed since 2.1.0-rc.1:
 - After `refresh()` finds a property changed outside, its steps stay and undo writes the recorded value (`keep`); before, the step was skipped.
 - `undo()` and `redo()` do nothing while the grid is read-only.
 - In a text editor, the undo key leaves the editor once nothing typed is left (`inEditorUndo: 'native-only'` keeps the old behaviour). With `commitMode: 'input'`, `Escape` also drops the steps the typing made.
-- After `markClean()` or `markSavePoint()`, `isDirty` is true whenever the history is elsewhere, also when the values happen to match.
+- After `markSavePoint()`, `isDirty` is true whenever the history is elsewhere, also when the values happen to match.
 - While `beforeChange` is pending, undo and redo wait for its answer.
 
 Fixed: a commit that waited for `beforeChange` recorded the value from before the wait, so an undo could restore the wrong one. `commitTransaction()` without a transaction warns in development.

@@ -59,10 +59,17 @@ export function updateBaseline(host: WarPropertyGrid): void {
   state.baselines = state.targets.map((target) =>
     createSnapshot(target, isCopyable, createNodeCopy),
   );
+  // Comparing values from here on: a save point ends.
+  state.saved = undefined;
+  host.requestUpdate();
+}
+
+/** From now on `isDirty` also follows the place in the history. */
+export function setSavePoint(host: WarPropertyGrid): void {
   // Later edits make steps of their own, not part of the saved one.
   closeMerge(host);
+  const state = getState(host);
   state.saved = { step: state.past.at(-1) };
-  host.requestUpdate();
 }
 
 /** Calls the `on…Change` of what flipped since the last render. */
