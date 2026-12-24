@@ -13,7 +13,8 @@ export default pickerExample({
       kind: 'Method',
       name: 'select(value, options?) / deselect(value, options?)',
       type: 'boolean',
-      description: 'A day, a Date or both ends of a range.',
+      description:
+        'A day, a Date (read as the day of this machine) or both ends of a range.',
     },
     {
       kind: 'Method',

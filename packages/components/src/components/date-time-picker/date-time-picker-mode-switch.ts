@@ -15,7 +15,10 @@ import {
   getPeriodOptions,
   handlePeriodKey,
 } from './date-time-picker-periods.js';
-import { getHeldDay } from './date-time-picker-selection-api.js';
+import {
+  getHeldDay,
+  isRangeAllowed,
+} from './date-time-picker-selection-api.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import type { WarDateTimePicker } from './war-date-time-picker.js';
 import type { PickerMode } from '@warlockcode/warui-core/datetime/period';
@@ -33,7 +36,9 @@ import type { PickerMode } from '@warlockcode/warui-core/datetime/period';
  * | multiple            | what holds the earliest            | first to last | (same)   |
  *
  * Several days leave out disabled ones and stop at `maxSelections`; with
- * `periodMultiple` they become the periods that hold them.
+ * `periodMultiple` they become the periods that hold them. A single day, period
+ * or range that the rules refuse (disabled, range limits, `noSameDay`) leaves
+ * the new kind empty.
  */
 export type WarDateTimePickerModeSwitchPolicy =
   'clear' | 'convert' | 'keep-first';
@@ -114,8 +119,8 @@ function handleLeave(host: DateTimePickerHost, pending: PendingSwitch): void {
     host.model?.clear();
 }
 
-/** The days the new kind takes, before they are written. */
-function getTaken(host: DateTimePickerHost, pending: PendingSwitch): string[] {
+/** The days the policy asks of the new kind, before its rules. */
+function getWanted(host: DateTimePickerHost, pending: PendingSwitch): string[] {
   const { days, previous, kind } = pending;
   if (host.modeSwitchPolicy === 'clear' || !days.length) return [];
   const first = days[0]!;
@@ -123,13 +128,48 @@ function getTaken(host: DateTimePickerHost, pending: PendingSwitch): string[] {
   const last = days.at(-1)!;
   if (kind === 'range') return [first, last];
   if (kind !== 'multiple') return [first];
-  const all = previous === 'multiple' ? days : daySpan(first, last);
+  return previous === 'multiple' ? days : daySpan(first, last);
+}
+
+/** The day a single value or a period stores for a day it holds. */
+function getStoredDay(host: DateTimePickerHost, day: string): string {
+  const options = getPeriodOptions(host);
+  return isoDay(
+    representative(host.mode, dayWall(day)!, host.periodValue, options),
+  );
+}
+
+/** The days the new kind takes: what it does not allow leaves it empty. */
+function getTaken(host: DateTimePickerHost, pending: PendingSwitch): string[] {
+  const wanted = getWanted(host, pending);
+  if (!wanted.length) return [];
+  if (pending.kind === 'range') {
+    const [start, end = null] = wanted;
+    return isRangeAllowed(host, { start: start!, end }) ? wanted : [];
+  }
+  if (pending.kind !== 'multiple') {
+    const day = getStoredDay(host, wanted[0]!);
+    return handleDayAllowed(host, day) ? [day] : [];
+  }
   const keys = getMultiplePeriods(host)
-    ? all.map((day) => handlePeriodKey(host, dayWall(day)!))
-    : all;
+    ? wanted.map((day) => handlePeriodKey(host, dayWall(day)!))
+    : wanted;
   return [...new Set(keys)]
     .filter((day) => handleDayAllowed(host, day))
-    .slice(0, host.maxSelections ?? all.length);
+    .slice(0, host.maxSelections ?? keys.length);
+}
+
+/** Puts one day in the model, which keeps nothing older if it refuses. */
+function handleTakeDay(
+  host: DateTimePickerHost,
+  day: string | undefined,
+): void {
+  const model = host.model!;
+  if (day) {
+    const { year, month, day: date } = wallParts(dayWall(day)!);
+    model.selectDate({ year, month, day: date }, 'api');
+  }
+  if (!day || getHeldDay(host) !== day) model.clear();
 }
 
 /** Writes the days into the store of the new kind. */
@@ -145,18 +185,26 @@ function handleTake(
         ? { start: days[0]!, end: days.length > 1 ? days[1]! : null }
         : EMPTY_RANGE,
     );
-  else if (!days.length) host.model?.clear();
-  else {
-    const { periodValue } = host;
-    const wall = representative(
-      host.mode,
-      dayWall(days[0]!)!,
-      periodValue,
-      getPeriodOptions(host),
-    );
-    const { year, month, day } = wallParts(wall);
-    host.model?.selectDate({ year, month, day }, 'api');
-  }
+  else handleTakeDay(host, days[0]);
+}
+
+const KIND_KEYS = {
+  single: 'dtpKindSingle',
+  multiple: 'dtpKindMultiple',
+  range: 'dtpKindRange',
+  week: 'dtpKindWeek',
+  month: 'dtpKindMonth',
+  quarter: 'dtpKindQuarter',
+  year: 'dtpKindYear',
+} as const;
+
+/** What a screen reader hears after a switch, in the picker's language. */
+function getSwitchMessage(
+  host: DateTimePickerHost,
+  kind: WarDateTimePickerSelectionKind,
+): string {
+  const value = host.i18n.message(KIND_KEYS[kind]);
+  return host.i18n.message('dtpSelectionMode', { value });
 }
 
 /** After the update: the value of the new kind, the event and the focus. */
@@ -183,7 +231,7 @@ export function handleModeSwitch(
     previousValue: pending.value,
     reason: 'switch',
   });
-  if (host.announce) host.live = `Selection mode: ${pending.kind}`;
+  if (host.announce) host.live = getSwitchMessage(host, pending.kind);
   syncForm(host);
   syncRefresh(host);
 }

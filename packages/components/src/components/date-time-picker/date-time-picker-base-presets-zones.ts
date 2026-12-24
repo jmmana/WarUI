@@ -158,7 +158,7 @@ export class DateTimePickerPresetsZonesBase extends WarElement {
   /** Picks a calendar date as if the user chose it, applying `defaultTime` or the current time. */
   selectDate(date: { year: number; month: number; day: number }): boolean { return handleSelectDate(getDateTimePickerHost(this), date); }
 
-  /** Selects a day, or both ends of a range, under the rules a click follows. */
+  /** Selects a day, or both ends of a range, under the rules a click follows. A `Date` is its day on this machine. */
   select(value: WarDateTimePickerSelectable, options?: WarDateTimePickerSelectOptions): boolean { return handleSelection(getDateTimePickerHost(this), 'select', value, options); }
 
   /** Takes a day out of the selection. */

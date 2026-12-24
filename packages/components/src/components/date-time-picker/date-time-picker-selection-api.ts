@@ -1,3 +1,5 @@
+import { getPickedRange } from './range-picking.js';
+import { handleRangeRules } from './date-time-picker-range-validation.js';
 import { handleSpanProblem } from './date-time-picker-span-check.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { dayWall, isoDay } from './day-rules.js';
@@ -23,9 +25,12 @@ import {
   handlePeriodKey,
 } from './date-time-picker-periods.js';
 import { wallParts } from '@warlockcode/warui-core/datetime/zone';
-import { syncRefresh } from './date-time-picker-form-state.js';
+import { handleMarkDirty, syncRefresh } from './date-time-picker-form-state.js';
 
-/** A day as `YYYY-MM-DD` or a `Date`, or the two ends of a range. */
+/**
+ * A day as `YYYY-MM-DD` or a `Date`, or the two ends of a range. A `Date` is read
+ * as its day on this machine, also when the picker has another `timeZone`.
+ */
 export type WarDateTimePickerSelectable =
   string | Date | { start: string; end: string };
 
@@ -36,19 +41,22 @@ export interface WarDateTimePickerSelectOptions {
 
 const VALUE_EVENTS = new Set(['value-change', 'dates-change', 'range-change']);
 
-type Emitter = { emit?: (name: string, ...rest: unknown[]) => boolean };
+type Emit = (name: string, ...rest: unknown[]) => boolean;
 
-/** Runs a change, without its value events when asked for silence. */
-function handleSilently(
+/** Runs a change: its range event says `api`, and silence keeps values back. */
+function handleChange(
   host: DateTimePickerHost,
   options: WarDateTimePickerSelectOptions | undefined,
   run: () => boolean,
 ): boolean {
-  if (!options?.silent) return run();
-  const target = host as unknown as Emitter;
+  const target = host as unknown as { emit?: Emit };
   const emit = target.emit!;
-  target.emit = (name, ...rest) =>
-    VALUE_EVENTS.has(name) || emit.call(host, name, ...rest);
+  target.emit = (name, ...rest) => {
+    if (options?.silent && VALUE_EVENTS.has(name)) return true;
+    if (name === 'range-change')
+      rest[0] = { ...(rest[0] as object), source: 'api' };
+    return emit.call(host, name, ...rest);
+  };
   try {
     return run();
   } finally {
@@ -121,18 +129,40 @@ function getNextRange(
     : { start: day, end: null };
 }
 
+/** Whether picking a range by hand would have been accepted. */
+export function isRangeAllowed(
+  host: DateTimePickerHost,
+  { start, end }: WarDateTimePickerRange,
+): boolean {
+  const days = [start, end].filter((day) => day !== null);
+  if (!days.every((day) => handleDayAllowed(host, day))) return false;
+  if (!start || !end) return true;
+  if (host.noSameDay && start === end) return false;
+  const rules = handleRangeRules(host);
+  const { violation } = getPickedRange({ start, end: null }, end, rules);
+  return !violation && !handleSpanProblem(host, { start, end });
+}
+
+/** Writes a range and says whether it is now another one. */
+function hasChangedRange(
+  host: DateTimePickerHost,
+  range: WarDateTimePickerRange,
+): boolean {
+  const before = JSON.stringify(host.rangeValue ?? EMPTY_RANGE);
+  host.applyRange(range);
+  return JSON.stringify(host.rangeValue ?? EMPTY_RANGE) !== before;
+}
+
 /** Puts a range in place after the same checks and veto as picking it. */
 function handleRange(
   host: DateTimePickerHost,
   range: WarDateTimePickerRange,
 ): boolean {
-  const days = [range.start, range.end].filter((day) => day !== null);
-  if (!days.every((day) => handleDayAllowed(host, day))) return false;
-  if (range.end && handleSpanProblem(host, range)) return false;
+  if (!isRangeAllowed(host, range)) return false;
   const checked = host.handleVetted(range, 'api', 'range');
-  if (!checked) return false;
-  host.applyRange(checked.value as WarDateTimePickerRange);
-  return true;
+  return (
+    !!checked && hasChangedRange(host, checked.value as WarDateTimePickerRange)
+  );
 }
 
 /** Runs a change of several dates and says whether it changed them. */
@@ -166,7 +196,17 @@ function handleSelectDay(host: DateTimePickerHost, value: unknown): boolean {
   return !!host.model?.selectDate({ year, month, day: date }, 'api');
 }
 
-/** Takes one day out of the selection. */
+/** Empties the single value; unlike `clear()` it reports `api`. */
+function handleEmptyValue(host: DateTimePickerHost): boolean {
+  const model = host.model!;
+  if (model.displayMs === null) return false;
+  host.draft = undefined;
+  handleMarkDirty(host);
+  if (!model.input(null, { source: 'api' })) model.commit('api');
+  return model.displayMs === null;
+}
+
+/** Takes one day out of the selection, asking first as a click does. */
 function handleDeselectDay(host: DateTimePickerHost, value: unknown): boolean {
   if (!isSelected(host, value)) return false;
   const day = getKey(host, value)!;
@@ -174,24 +214,23 @@ function handleDeselectDay(host: DateTimePickerHost, value: unknown): boolean {
     return hasChangedDates(host, () =>
       handlePickDates(host, [day], 'api', true),
     );
-  if (getSelectionMode(host) !== 'range') return !!host.model?.clear();
+  if (getSelectionMode(host) !== 'range')
+    return !!host.handleVetted(null, 'api', 'single') && handleEmptyValue(host);
+  // An end of a range goes like the clear button takes it, without asking.
   const { start } = host.rangeValue ?? EMPTY_RANGE;
-  host.applyRange(start === day ? EMPTY_RANGE : { start, end: null });
-  return true;
+  const left = start === day ? EMPTY_RANGE : { start, end: null };
+  return hasChangedRange(host, left);
 }
 
-/** Empties the selection, whatever its kind. */
+/** Empties the selection like the clear button, which nothing can veto. */
 function handleEmpty(host: DateTimePickerHost): boolean {
   if (getMultiple(host)) {
     const had = cleanDays(host.selectedDates).length > 0;
     handleWriteDates(host, [], 'api');
     return had;
   }
-  if (getSelectionMode(host) !== 'range') return !!host.model?.clear();
-  const { start, end } = host.rangeValue ?? EMPTY_RANGE;
-  if (!start && !end) return false;
-  host.applyRange(EMPTY_RANGE);
-  return true;
+  if (getSelectionMode(host) !== 'range') return handleEmptyValue(host);
+  return hasChangedRange(host, EMPTY_RANGE);
 }
 
 /** `select`, `deselect` and `toggle` of a value, and `clearSelection`. */
@@ -202,13 +241,14 @@ export function handleSelection(
   options?: WarDateTimePickerSelectOptions,
 ): boolean {
   if (!host.model || host.locked) return false;
-  const changed = handleSilently(host, options, () => {
+  const changed = handleChange(host, options, () => {
     if (action === 'clear') return handleEmpty(host);
     const out =
       action === 'deselect' || (action === 'toggle' && isSelected(host, value));
     return out ? handleDeselectDay(host, value) : handleSelectDay(host, value);
   });
-  host.editing = undefined;
+  // A refused call keeps what the user is typing.
+  if (changed) host.editing = undefined;
   syncRefresh(host);
   return changed;
 }
