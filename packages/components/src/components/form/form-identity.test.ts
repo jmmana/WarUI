@@ -8,9 +8,13 @@ import {
 
 const markup = `<form><input name="a" id="a"><button type="submit">Send</button></form>`;
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
-// A browser writes a File as `{}`; this test DOM does not on its own.
-const file = (name: string) =>
-  Object.defineProperty(new File(['x'], name), 'toJSON', { value: () => ({}) });
+// A browser's File has no keys of its own; this test DOM's one does.
+const file = (name: string) => {
+  const made = new File(['x'], name);
+  for (const key of Object.keys(made))
+    Object.defineProperty(made, key, { enumerable: false });
+  return made;
+};
 const judge = (value: unknown) =>
   (value as File | undefined)?.name === 'bad' ? 'Refused.' : null;
 
@@ -84,5 +88,13 @@ describe('war-form values that are not text', () => {
     await updateSettled();
     expect(form.submitting).toBe(false);
     expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it('freezes no object of the app while a validator reads it', async () => {
+    const made = file('good');
+    const form = await createMounted({ validators: { doc: judge } }, markup);
+    await form.setValue('doc', made);
+    await form.validate();
+    expect(Object.isFrozen(made)).toBe(false);
   });
 });

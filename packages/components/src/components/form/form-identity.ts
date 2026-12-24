@@ -2,10 +2,14 @@
  * What makes two values the same one, as text, to skip or reuse a check. Plain
  * data is compared by content; a file or any other object, by being that object.
  */
-import { isPlainObject } from '../../functions/layout/is-plain-object.js';
-
 const numbers = new WeakMap<object, number>();
 let count = 0;
+
+/** An object literal or one without a prototype: read whole by its keys. */
+export function isPlainData(value: object): boolean {
+  const prototype: unknown = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
 
 function getObjectNumber(value: object): number {
   let number = numbers.get(value);
@@ -25,7 +29,7 @@ function computeIdentity(value: unknown, open: object[]): string {
   if (value instanceof Date) return `date:${value.getTime()}`;
   const isList = Array.isArray(value) || value instanceof Set;
   const isMap = value instanceof Map;
-  if (!isList && !isMap && !isPlainObject(value))
+  if (!isList && !isMap && !isPlainData(value))
     return `object:${getObjectNumber(value)}`;
   // A circle is written as how far up it goes back.
   const back = open.indexOf(value);
