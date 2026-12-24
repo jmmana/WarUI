@@ -141,4 +141,73 @@ describe('submit lifecycle examples', () => {
     await press(target, 'Ship');
     expect(getPanel(target)).toMatchObject({ sent: 1, submitCount: 2 });
   });
+
+  it('F11 sends what changed and the id, and drops a revert', async () => {
+    const { target } = await render('FORM-A12-F11');
+    await type(target, 'name', 'Bo');
+    await press(target, 'Save changes');
+    expect(getPanel(target).payload).toEqual({ id: '7', name: 'Bo' });
+    await type(target, 'name', 'Ana');
+    await press(target, 'Save changes');
+    expect(getPanel(target).payload).toEqual({ id: '7' });
+  });
+
+  it('F12 sends a draft without a body and stops publishing', async () => {
+    const { target } = await render('FORM-A12-F12', { latency: 0 });
+    await press(target, 'Publish');
+    expect(getPanel(target).submitted).toBeNull();
+    await press(target, 'Publish from code');
+    expect(getPanel(target).submitted).toBeNull();
+    await press(target, 'Save draft');
+    expect(getPanel(target).submitted).toEqual({
+      intent: 'draft',
+      button: 'Save draft',
+    });
+  });
+
+  const getTimeline = (target: HTMLElement) =>
+    [...target.querySelectorAll('li')].map(
+      (item) => item.firstChild!.textContent,
+    );
+
+  it.each([
+    [{}, ['beforeSubmit', 'submitStart', 'success', 'settled: success']],
+    [
+      { fail: true },
+      ['beforeSubmit', 'submitStart', 'error', 'settled: error'],
+    ],
+    [{ confirm: false }, ['beforeSubmit', 'cancelled']],
+  ])('F13 lists the calls in order with %o', async (values, expected) => {
+    const { target } = await render('FORM-A12-F13', values);
+    await press(target, 'Delete account');
+    await wait(200);
+    expect(getTimeline(target)).toEqual(expected);
+  });
+
+  it('F14 cancels the request and shows no error', async () => {
+    const { target, form } = await render('FORM-A12-F14');
+    await press(target, 'Build report');
+    await press(target, 'Cancel');
+    expect(getPanel(target)).toMatchObject({
+      submitStatus: 'aborted',
+      isSubmitting: false,
+    });
+    expect(target.querySelector('[data-log]')!.textContent).toBe(
+      'The request was cancelled.',
+    );
+    expect(form.getErrors()).toEqual({});
+  });
+
+  it.each([
+    ['keep', 'Bo', false],
+    ['reset', 'Ana', false],
+    ['clear', '', false],
+    ['reinitialize', 'BO', false],
+  ])('F19 %s shows the name "%s"', async (mode, name, isDirty) => {
+    const { target } = await render('FORM-A12-F19', { mode });
+    await type(target, 'name', 'Bo');
+    await press(target, 'Save');
+    await wait(100);
+    expect(getPanel(target)).toMatchObject({ values: { name }, isDirty });
+  });
 });
