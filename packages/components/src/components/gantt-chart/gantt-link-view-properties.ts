@@ -9,15 +9,15 @@ import type {
 } from './gantt-types.js';
 
 // No defaults in the constructor: unset reads as off, and the first load stays small.
+// The other callbacks are plain fields, read when called: setting one draws nothing.
 export class GanttLinkViewProperties extends GanttLinkProperties {
   static override properties: PropertyDeclarations = {
     showViolations: { type: Boolean, attribute: 'show-violations' },
     violationLinkClass: { attribute: 'violation-link-class' },
+    // Reactive, so that a late listener hears what is broken now.
     onViolationsChange: { attribute: false },
     linkHoverHighlight: { type: Boolean, attribute: 'link-hover-highlight' },
     dimUnrelatedLinks: { type: Boolean, attribute: 'dim-unrelated-links' },
-    onLinkHover: { attribute: false },
-    linkTooltip: { attribute: false },
     highlightChain: { attribute: 'highlight-chain' },
     chainDepth: { type: Number, attribute: 'chain-depth' },
     linkEditor: { attribute: 'link-editor' },
@@ -26,9 +26,6 @@ export class GanttLinkViewProperties extends GanttLinkProperties {
     linkRoutingBudget: { type: Number, attribute: 'link-routing-budget' },
     linkRenderer: { attribute: 'link-renderer' },
     linkRenderBatchSize: { type: Number, attribute: 'link-render-batch-size' },
-    performanceMetrics: { attribute: false },
-    onBeforeLinkUpdate: { attribute: false },
-    onLinkUpdate: { attribute: false },
   };
 
   /** Draws the links that do not hold with a warning sign that says why. */

@@ -3,7 +3,7 @@
  * and the selection work on the data; the pointer is matched to the lines.
  */
 import { html, nothing } from 'lit';
-import type { Channels } from './gantt-link-avoid.js';
+import type { Router } from './gantt-link-avoid.js';
 import { createPalette } from './gantt-link-brush.js';
 import { getHit } from './gantt-link-canvas-hit.js';
 import { getLinkId } from './gantt-link-id.js';
@@ -66,7 +66,7 @@ export function createCanvasLayer(host: WarGanttChart) {
   return (
     view: GanttView,
     shown: ShownLink[],
-    channels: Channels,
+    router: Router | undefined,
     [first, last]: readonly [number, number],
     started: number,
   ) => {
@@ -81,7 +81,7 @@ export function createCanvasLayer(host: WarGanttChart) {
     const items = shown.map((item) => ({
       shown: item,
       id: getLinkId(host, item.link.dependency),
-      shape: computeShape(view, item, channels),
+      shape: computeShape(view, item, router),
     }));
     drawing = { view, items, box, started, total: host.dependencies.length };
     void host.updateComplete.then(paint);

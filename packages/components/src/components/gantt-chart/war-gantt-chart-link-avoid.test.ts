@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import './war-gantt-chart.js';
 import { computeChannel } from './gantt-link-channel.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
@@ -48,6 +48,9 @@ const getCorners = (element: WarGanttChart) =>
       ),
   );
 
+const countCorners = (element: WarGanttChart) =>
+  getCorners(element).flat().length;
+
 /** Bars of other rows that an upright stretch of a line runs through. */
 function countCrossings(element: WarGanttChart, ends: string[]): number {
   const rows = TASKS.map((item) => item.id);
@@ -76,6 +79,36 @@ function countCrossings(element: WarGanttChart, ends: string[]): number {
   return count;
 }
 
+/** Parallel stretches side by side, closer than `spacing` and not joined. */
+function findClose(
+  element: WarGanttChart,
+  ends: string[],
+  spacing: number,
+): string[] {
+  const parts = getCorners(element).flatMap((corners, line) =>
+    corners.slice(1).map((end, at) => {
+      const start = corners[at]!;
+      const axis = start[0] === end[0] ? 0 : 1;
+      const run = [start[1 - axis]!, end[1 - axis]!].sort((a, b) => a - b);
+      return { line, axis, at: start[axis], low: run[0]!, high: run[1]! };
+    }),
+  );
+  return parts.flatMap((one, index) =>
+    parts.slice(index + 1).flatMap((two) => {
+      const [a, b] = [ends[one.line]!, ends[two.line]!];
+      const gap = Math.abs(one.at - two.at);
+      const isJoined = gap === 0 && (a[0] === b[0] || a[1] === b[1]);
+      const isBeside =
+        one.line !== two.line &&
+        one.axis === two.axis &&
+        Math.min(one.high, two.high) - Math.max(one.low, two.low) > 0;
+      return isBeside && gap < spacing && !isJoined
+        ? [`${a}/${b} axis ${one.axis} gap ${gap}`]
+        : [];
+    }),
+  );
+}
+
 describe('war-gantt-chart lines round the bars', () => {
   const link = { from: 'a', to: 'b' };
 
@@ -86,8 +119,8 @@ describe('war-gantt-chart lines round the bars', () => {
     });
     expect(countCrossings(element, ['a', 'b'])).toBeGreaterThan(0);
     element.linkAvoidBars = true;
-    await element.updateComplete;
-    expect(countCrossings(element, ['a', 'b'])).toBe(0);
+    // The routing loads with the first chart that asks for it.
+    await vi.waitFor(() => expect(countCrossings(element, ['a', 'b'])).toBe(0));
     const round = getCorners(element)[0]!;
     element.linkRoutingBudget = 1;
     await element.updateComplete;
@@ -101,6 +134,7 @@ describe('war-gantt-chart lines round the bars', () => {
       linkCornerRadius: 0,
       linkSegmentSpacing: 7,
     });
+    await vi.waitFor(() => expect(countCorners(element)).toBeGreaterThan(8));
     const [first, second] = getCorners(element).map((corners) => {
       const tall = corners.findIndex(
         (at, i) =>
@@ -112,6 +146,28 @@ describe('war-gantt-chart lines round the bars', () => {
     });
     expect(Math.abs(first! - second!)).toBeGreaterThanOrEqual(7);
   });
+
+  it.each([4, 8])(
+    'keeps parallel stretches %s px apart or joins those of one bar edge',
+    async (spacing) => {
+      // Three lines leave one bar, two enter one, and two end on one date.
+      const ends = ['ac', 'ad', 'ae', 'be', 'cf', 'df', 'bg'];
+      const element = document.createElement('war-gantt-chart');
+      element.rowHeight = 48;
+      Object.assign(element, {
+        tasks: [...'abcdefg'].map((id, at) => task(id, 1 + (at % 3) * 2, 2)),
+        dependencies: ends.map(([from, to]) => ({ from, to })),
+        linkAvoidBars: true,
+        linkCornerRadius: 0,
+        linkSegmentSpacing: spacing,
+      });
+      document.body.append(element);
+      await vi.waitFor(() =>
+        expect(countCorners(element)).toBeGreaterThan(ends.length * 6),
+      );
+      expect(findClose(element, ends, spacing)).toEqual([]);
+    },
+  );
 
   it('finds the nearer free place beside what is in the way', () => {
     expect(computeChannel([], 5)).toBe(5);

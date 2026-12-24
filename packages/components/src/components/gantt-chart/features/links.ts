@@ -10,7 +10,6 @@ import { getGraph } from '../gantt-graph.js';
 import { getMarkedLinks } from '../gantt-link-issues.js';
 import { getCyclePath } from '../gantt-link-cycle.js';
 import { applyCollapsedMode, getShownRow } from '../gantt-link-collapse.js';
-import { createChannels } from '../gantt-link-avoid.js';
 import type { createCanvasLayer } from '../gantt-link-canvas.js';
 import { handleMetrics } from '../gantt-link-metrics.js';
 import { linkStyles } from '../gantt-link-styles.js';
@@ -125,6 +124,19 @@ function renderCanvas(
   return nothing;
 }
 
+let createRouter:
+  typeof import('../gantt-link-avoid.js').createRouter | undefined;
+
+/** The routing round bars, loaded with the first chart that asks for it. */
+function getRouter(host: WarGanttChart) {
+  if (createRouter) return createRouter();
+  void import('../gantt-link-avoid.js').then((loaded) => {
+    createRouter = loaded.createRouter;
+    host.requestUpdate();
+  });
+  return undefined;
+}
+
 /** The lines of the links that cross the rows in view. */
 export function render(
   host: WarGanttChart,
@@ -137,11 +149,11 @@ export function render(
   // otherwise make one enormous drawing.
   const top = first * host.rowHeight;
   const height = (last - first) * host.rowHeight;
-  const channels = createChannels();
+  const router = host.linkAvoidBars ? getRouter(host) : undefined;
   const started = performance.now();
   const shown = getShownLinks(view, first, last);
   if (host.linkRenderer === 'canvas')
-    return renderCanvas(host, view, shown, channels, [first, last], started);
+    return renderCanvas(host, view, shown, router, [first, last], started);
   if (host.performanceMetrics)
     void host.updateComplete.then(() =>
       handleMetrics(host, {
@@ -161,7 +173,7 @@ export function render(
     ${repeat(
       shown,
       (item) => getLinkId(view.host, item.link.dependency),
-      (item) => renderLink(view, item, channels),
+      (item) => renderLink(view, item, router),
     )}
   </svg>`;
 }
