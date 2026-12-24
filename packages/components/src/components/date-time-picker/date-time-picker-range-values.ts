@@ -1,3 +1,4 @@
+import { getValuePattern } from './date-time-picker-value-format.js';
 import { wallParts } from '@warlockcode/warui-core/datetime/zone';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { dayWall, isoDay } from './day-rules.js';
@@ -99,8 +100,8 @@ export function handleRangeShapeOptions(host: DateTimePickerHost): RangeShapeOpt
     boundary: host.endBoundary,
     adapter:
       host.rangeAdapter ??
-      (host.valueFormat && host.mode === 'date'
-        ? getFormatAdapter(host.valueFormat)
+      (getValuePattern(host) && host.mode === 'date'
+        ? getFormatAdapter(getValuePattern(host)!)
         : undefined),
     format: host.formatRangeValue,
     parse: host.parseRangeValue,
