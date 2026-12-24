@@ -35,8 +35,8 @@ export class KanbanViewElement extends KanbanColumnElement {
   declare laneHeaderPosition: 'start' | 'top' | undefined;
   /** Options by container width; every match is merged, a later one wins. */
   declare breakpoints: readonly KanbanBreakpoint[] | undefined;
-  /** @internal */
-  declare currentBreakpoint: string | undefined;
+  /** The breakpoint in use; read it through `activeBreakpoint`. */
+  declare protected currentBreakpoint: string | undefined;
   /**
    * Draws only the columns near the view, with widths taken from the options.
    * Boards with lanes, sub-columns or `vertical` orientation draw every column.
