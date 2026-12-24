@@ -137,6 +137,10 @@ export interface WarLineChartProps extends Omit<
   | 'onViewportChange'
   | 'onZoomReset'
   | 'onZoomLimit'
+  | 'onPanStart'
+  | 'onPan'
+  | 'onPanEnd'
+  | 'onBoxZoom'
 > {
   data?: unknown[];
   series?: WarLineChartSeries[];
@@ -198,6 +202,10 @@ export interface WarLineChartProps extends Omit<
   onViewportChange?: (event: CustomEvent<unknown>) => void;
   onZoomReset?: (event: CustomEvent<unknown>) => void;
   onZoomLimit?: (event: CustomEvent<unknown>) => void;
+  onPanStart?: (event: CustomEvent<unknown>) => void;
+  onPan?: (event: CustomEvent<unknown>) => void;
+  onPanEnd?: (event: CustomEvent<unknown>) => void;
+  onBoxZoom?: (event: CustomEvent<unknown>) => void;
 }
 
 export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
@@ -256,6 +264,10 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       onViewportChange,
       onZoomReset,
       onZoomLimit,
+      onPanStart,
+      onPan,
+      onPanEnd,
+      onBoxZoom,
       ...attributes
     },
     ref,
@@ -370,6 +382,22 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
         onZoomLimit?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-zoom-limit', handleonZoomLimit);
+      const handleonPanStart = (event: Event) => {
+        onPanStart?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-pan-start', handleonPanStart);
+      const handleonPan = (event: Event) => {
+        onPan?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-pan', handleonPan);
+      const handleonPanEnd = (event: Event) => {
+        onPanEnd?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-pan-end', handleonPanEnd);
+      const handleonBoxZoom = (event: Event) => {
+        onBoxZoom?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-box-zoom', handleonBoxZoom);
       return () => {
         node.removeEventListener('war-render-complete', handleonRenderComplete);
         node.removeEventListener('war-crossover', handleonCrossover);
@@ -393,6 +421,10 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
         node.removeEventListener('war-viewport-change', handleonViewportChange);
         node.removeEventListener('war-zoom-reset', handleonZoomReset);
         node.removeEventListener('war-zoom-limit', handleonZoomLimit);
+        node.removeEventListener('war-pan-start', handleonPanStart);
+        node.removeEventListener('war-pan', handleonPan);
+        node.removeEventListener('war-pan-end', handleonPanEnd);
+        node.removeEventListener('war-box-zoom', handleonBoxZoom);
       };
     });
 

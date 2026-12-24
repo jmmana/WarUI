@@ -5,6 +5,11 @@ import type { Span } from './zoom-window.js';
 import { getSpan, getZoomState } from './zoom-state.js';
 import { applyReset, applyUserSpan, isZoomed } from './zoom-apply.js';
 import { applyKeyHelp, handleZoomKey } from './zoom-keys.js';
+import {
+  applyDragAffordance,
+  applyDragListeners,
+  applyDragRemoval,
+} from './zoom-drag.js';
 
 const styles = css`
   .zoom-reset {
@@ -27,6 +32,19 @@ const styles = css`
   svg[part='svg']:focus-visible {
     outline: 2px solid var(--war-color-focus, var(--war-color-primary));
     outline-offset: 2px;
+  }
+  .zoom-box {
+    position: absolute;
+    box-sizing: border-box;
+    pointer-events: none;
+    background: color-mix(in srgb, var(--war-color-primary) 20%, transparent);
+    border: 1px solid var(--war-color-primary);
+  }
+  @media (forced-colors: active) {
+    .zoom-box {
+      background: none;
+      border: 2px solid Highlight;
+    }
   }
 `;
 
@@ -92,10 +110,12 @@ function applyListeners(chart: LineChartHost): void {
     );
   on('wheel', handleWheel);
   on('keydown', handleZoomKey);
+  applyDragListeners(chart);
   on<MouseEvent>('dblclick', (host, event) => {
     const { zoom } = host;
     if (!zoom || zoom.enabled === false || zoom.resetOnDoubleClick === false)
       return;
+    if (getZoomState(host).isClickTaken) return;
     // A double click on a point that can be selected belongs to the point.
     const isPoint = getOrigin(event).closest('.marker');
     if (!(isPoint && host.markers?.selection)) applyReset(host);
@@ -114,7 +134,10 @@ export function applyControls(chart: LineChartHost): void {
     applyListeners(chart);
     // Nothing is said once the chart is gone.
     (chart as unknown as ReactiveControllerHost).addController({
-      hostDisconnected: () => clearTimeout(state.timer),
+      hostDisconnected: () => {
+        clearTimeout(state.timer);
+        applyDragRemoval(chart);
+      },
     });
   }
   if (!state.live) {
@@ -126,6 +149,7 @@ export function applyControls(chart: LineChartHost): void {
   if (!state.live.isConnected) root.append(state.live);
   applyResetButton(chart);
   applyKeyHelp(chart);
+  applyDragAffordance(chart);
 }
 
 /** Shows the button while the window differs, and while it keeps the focus. */

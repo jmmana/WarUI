@@ -30,6 +30,28 @@ export interface ZoomState {
   /** When a held key last acted. */
   keyedAt?: number;
   help?: HTMLElement;
+  drag?: ZoomDrag | undefined;
+  /** How far a drag shows past the bounds, as a fraction of the axis. */
+  over?: number;
+  /** The frame of the spring back that is running. */
+  frame?: number;
+  /** A drag ended here, so its click is not a click. */
+  isClickTaken?: boolean;
+  /** A press was held when the zoom code arrived. */
+  isHeld?: boolean;
+}
+
+/** A press on the plot that may pan or draw a band. */
+export interface ZoomDrag {
+  id: number;
+  mode: 'pan' | 'box';
+  /** Where it started, in client px. */
+  x: number;
+  from: Span;
+  svg: SVGSVGElement;
+  isMoved: boolean;
+  /** Removes what listens while the press lasts. */
+  stop: AbortController;
 }
 
 const states = new WeakMap<LineChartHost, ZoomState>();
@@ -100,6 +122,29 @@ export function getResetSpan(chart: LineChartHost, axis: ZoomAxis): Span {
   return getSpan(chart, axis, isFull ? { ...initial, x: undefined } : initial);
 }
 
+/** The window drawn: the one shown, moved by a drag past the bounds. */
+export function getViewSpan(chart: LineChartHost, axis: ZoomAxis): Span {
+  const over = getZoomState(chart).over ?? 0;
+  const [from, to] = getSpan(chart, axis, chart.viewport);
+  return [from + over, to + over];
+}
+
+/** The window shown, as events report it. */
+export function getShownWindow(
+  chart: LineChartHost,
+): Omit<WarLineChartViewportChange, 'source' | 'previous'> {
+  const axis = getZoomState(chart).axis!;
+  const span = getSpan(chart, axis, chart.viewport);
+  const [first, last] = getShownRange(axis, span);
+  const ends = span.map((share) => getValueAt(axis, share));
+  return {
+    x: [axis.keys[first] ?? '', axis.keys[last] ?? ''],
+    min: Math.min(...ends),
+    max: Math.max(...ends),
+    viewport: chart.viewport,
+  };
+}
+
 /** Writes a new `viewport` and reports the window it shows. */
 export function applyViewport(
   chart: LineChartHost,
@@ -107,18 +152,12 @@ export function applyViewport(
   source: WarLineChartViewportChange['source'],
 ): void {
   const state = getZoomState(chart);
-  const axis = state.axis!;
   const previous = chart.viewport;
   state.seen = viewport;
   chart.viewport = viewport;
-  const span = getSpan(chart, axis, chart.viewport);
-  const [first, last] = getShownRange(axis, span);
-  const ends = span.map((share) => getValueAt(axis, share));
   chart.emit<WarLineChartViewportChange>('viewport-change', {
     source,
-    x: [axis.keys[first] ?? '', axis.keys[last] ?? ''],
-    min: Math.min(...ends),
-    max: Math.max(...ends),
+    ...getShownWindow(chart),
     viewport,
     previous,
   });

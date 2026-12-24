@@ -189,6 +189,94 @@ for (const [bundler, load] of BUNDLERS) {
       expect(errors).toEqual([]);
     });
 
+    test('LINE-A10-F02/F04 pans and draws a box with a real mouse', async ({
+      page,
+    }) => {
+      const errors = await openLineChart(page, files);
+      await mount(page, {
+        data,
+        zoom: { pan: {}, box: {} },
+        viewport: { x: [39.5, 59.5] },
+      });
+      await expect(page.locator('war-line-chart svg[part="svg"]')).toHaveCSS(
+        'cursor',
+        'grab',
+      );
+      const { plot } = await state(page);
+      const at = (share: number) =>
+        [
+          plot.x + plot.left + share * plot.width,
+          plot.y + plot.top + plot.height / 2,
+        ] as const;
+      const span = () =>
+        page.evaluate(() => {
+          const [from, to] = document.querySelector('war-line-chart')!.viewport!
+            .x as [number, number];
+          return [Math.round(from), Math.round(to - from)];
+        });
+      await page.mouse.move(...at(0.75));
+      await page.mouse.down();
+      await page.mouse.move(...at(0.5), { steps: 5 });
+      await page.mouse.up();
+      await expect.poll(span).toEqual([45, 20]);
+      await page.keyboard.down('Shift');
+      await page.mouse.move(...at(0.25));
+      await page.mouse.down();
+      await page.mouse.move(...at(0.75), { steps: 5 });
+      await expect(page.locator('war-line-chart .zoom-box')).toBeVisible();
+      await page.mouse.up();
+      await page.keyboard.up('Shift');
+      await expect.poll(span).toEqual([50, 10]);
+      await expect(page.locator('war-line-chart .zoom-box')).toHaveCount(0);
+      expect(await page.evaluate(() => String(getSelection()))).toBe('');
+      expect(errors).toEqual([]);
+    });
+
+    test('LINE-A10-F02 keeps a press made before the zoom code arrives', async ({
+      page,
+    }) => {
+      await openLineChart(page, files);
+      let release = () => {};
+      const held = new Promise<void>((done) => (release = done));
+      await page.route('**/bundled-app/**', async (route) => {
+        const name = route.request().url().split('/bundled-app/')[1]!;
+        if (files.get(name)?.includes('zoom-reset')) await held;
+        await route.fallback();
+      });
+      await page.evaluate((records) => {
+        const chart = document.createElement('war-line-chart');
+        Object.assign(chart, {
+          label: 'Sales',
+          width: 600,
+          animation: false,
+          data: records,
+          zoom: { pan: {} },
+          viewport: { x: [39.5, 59.5] },
+        });
+        document.body.replaceChildren(chart);
+      }, data);
+      const box = (await page
+        .locator('war-line-chart svg[part="svg"]')
+        .boundingBox())!;
+      const y = box.y + box.height / 2;
+      await page.mouse.move(box.x + 450, y);
+      await page.mouse.down();
+      release();
+      await expect(
+        page.locator('war-line-chart button.zoom-reset'),
+      ).toBeAttached();
+      await page.mouse.move(box.x + 400, y, { steps: 2 });
+      await page.mouse.move(box.x + 200, y, { steps: 5 });
+      await page.mouse.up();
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () => document.querySelector('war-line-chart')!.viewport!.x![0],
+          ),
+        )
+        .toBeGreaterThan(40);
+    });
+
     test('LINE-A10-F01 cuts canvas lines at the sides of the plot', async ({
       page,
     }) => {

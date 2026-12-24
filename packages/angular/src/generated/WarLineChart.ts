@@ -105,6 +105,10 @@ type NativeElement = HTMLElement & {
       (war-viewport-change)="handleonViewportChange($event)"
       (war-zoom-reset)="handleonZoomReset($event)"
       (war-zoom-limit)="handleonZoomLimit($event)"
+      (war-pan-start)="handleonPanStart($event)"
+      (war-pan)="handleonPan($event)"
+      (war-pan-end)="handleonPanEnd($event)"
+      (war-box-zoom)="handleonBoxZoom($event)"
     >
     </war-line-chart>
   `,
@@ -171,6 +175,10 @@ export class WarLineChart {
   readonly viewportChange = output<CustomEvent<unknown>>();
   readonly zoomReset = output<CustomEvent<unknown>>();
   readonly zoomLimit = output<CustomEvent<unknown>>();
+  readonly panStart = output<CustomEvent<unknown>>();
+  readonly pan = output<CustomEvent<unknown>>();
+  readonly panEnd = output<CustomEvent<unknown>>();
+  readonly boxZoom = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -312,5 +320,29 @@ export class WarLineChart {
     const customEvent = event as CustomEvent<unknown>;
 
     this.zoomLimit.emit(customEvent);
+  }
+
+  protected handleonPanStart(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.panStart.emit(customEvent);
+  }
+
+  protected handleonPan(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.pan.emit(customEvent);
+  }
+
+  protected handleonPanEnd(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.panEnd.emit(customEvent);
+  }
+
+  protected handleonBoxZoom(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.boxZoom.emit(customEvent);
   }
 }

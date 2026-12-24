@@ -20,6 +20,37 @@ export interface WarLineChartZoomKeyboard {
   bindings?: Partial<Record<WarLineChartZoomAction, readonly string[]>>;
 }
 
+/**
+ * Dragging the plot with a mouse or pen moves the window. Off until set; touch
+ * keeps scrolling the page.
+ */
+export interface WarLineChartPan {
+  enabled?: boolean;
+  /** How far the pointer moves before a press is a pan and not a click, in px. */
+  threshold?: number;
+  /** The CSS cursor over a plot that can be panned. */
+  cursor?: string;
+  /**
+   * How far past the bounds a drag may show, as a share of the window; it
+   * springs back on release.
+   */
+  overscroll?: number;
+}
+
+/**
+ * Dragging a band over the plot zooms to it. Off until set. Beside `pan`, a
+ * drag with `modifierKey` draws the band and a plain one pans; with `none` the
+ * plain drag draws the band and nothing pans.
+ */
+export interface WarLineChartBoxZoom {
+  enabled?: boolean;
+  modifierKey?: 'shift' | 'alt' | 'ctrl' | 'meta' | 'none';
+  /** A narrower band is ignored, in px. */
+  minSize?: number;
+  /** CSS colours of the band; the `zoom-box` part styles the rest. */
+  style?: { fill?: string; stroke?: string };
+}
+
 /** How the x axis is zoomed. Off until `zoom` is set. */
 export interface WarLineChartZoom {
   enabled?: boolean;
@@ -37,6 +68,8 @@ export interface WarLineChartZoom {
   /** `initial` restores the `viewport` the app set; `full` shows all data. */
   resetTarget?: 'initial' | 'full';
   keyboard?: WarLineChartZoomKeyboard;
+  pan?: WarLineChartPan;
+  box?: WarLineChartBoxZoom;
   /** What is said after a zoom or pan; `{from}` and `{to}` are replaced. */
   ariaLabelViewport?: string;
 }
@@ -67,7 +100,7 @@ export interface WarLineChartViewport {
 
 /** Detail of `war-viewport-change`. */
 export interface WarLineChartViewportChange {
-  source: 'wheel' | 'keyboard' | 'api' | 'reset';
+  source: 'wheel' | 'keyboard' | 'pan' | 'box' | 'api' | 'reset';
   /** First and last category in view. */
   x: [string, string];
   /** The exact window, in the units of a numeric `viewport.x`. */
@@ -75,4 +108,15 @@ export interface WarLineChartViewportChange {
   max: number;
   viewport: WarLineChartViewport | undefined;
   previous: WarLineChartViewport | undefined;
+}
+
+/** Detail of `war-pan-start`, `war-pan` and `war-pan-end`. */
+export type WarLineChartPanDetail = Pick<
+  WarLineChartViewportChange,
+  'x' | 'min' | 'max' | 'viewport'
+>;
+
+/** Detail of `war-box-zoom`: the band in px of the drawing and what it shows. */
+export interface WarLineChartBoxZoomDetail extends WarLineChartPanDetail {
+  pixels: { from: number; to: number };
 }
