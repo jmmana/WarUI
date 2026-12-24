@@ -4,7 +4,7 @@ import type { ExportTable } from './exportdata-csv.js';
 import { formatJsonText } from './exportjsontext.js';
 import { getSheetDate, getWallTime } from './exportxlsx-dates.js';
 import { getCellLength } from './exportxlsx-widths.js';
-import { createMappedSteps, STEP_ROWS, type WarDataViewSteps } from './exportsteps.js';
+import { STEP_ROWS, type WarDataViewSteps } from './exportsteps.js';
 import type { WarDataViewOutlineRow } from './exportxlsx-outline.js';
 
 /** Escapes text for XML and drops the characters XML cannot hold. */
@@ -17,7 +17,12 @@ export const getXmlText = (text: string): string =>
 
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
 
-const getColumnName = (index: number): string => {
+const columnNames: string[] = [];
+/** A, B, ... AA: made once per column, not once per cell. */
+const getColumnName = (index: number): string =>
+  (columnNames[index] ??= createColumnName(index));
+
+const createColumnName = (index: number): string => {
   let name = '';
   for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26))
     name = String.fromCharCode(65 + ((n - 1) % 26)) + name;
@@ -45,7 +50,12 @@ export function getSheetName(wanted?: string): string {
 
 /** The style sheet for the column formats of one table. */
 export function formatStyles(formats: string[]): string {
-  const custom = formats.map((code, i) => `<numFmt numFmtId="${164 + i}" formatCode="${getXmlText(code)}"/>`).join('');
+  const custom = formats
+    .map(
+      (code, i) =>
+        `<numFmt numFmtId="${164 + i}" formatCode="${getXmlText(code)}"/>`,
+    )
+    .join('');
   return (
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">` +
     (custom ? `<numFmts count="${formats.length}">${custom}</numFmts>` : '') +
@@ -70,7 +80,12 @@ const formatText = (text: string): string =>
   `<t${/^\s|\s$/.test(text) ? ' xml:space="preserve"' : ''}>${getXmlText(text)}</t>`;
 
 /** A text cell, cut to what a cell holds, and marked when it looks like a formula. */
-function formatTextCell(sheet: Sheet, text: string, ref: string, style: number): string {
+function formatTextCell(
+  sheet: Sheet,
+  text: string,
+  ref: string,
+  style: number,
+): string {
   const isFormula = sheet.isEscaping && /^[=+\-@\t\r]/.test(text);
   if (text.length > MAX_TEXT) {
     const message = `text longer than ${MAX_TEXT} characters was cut`;
@@ -81,7 +96,13 @@ function formatTextCell(sheet: Sheet, text: string, ref: string, style: number):
 }
 
 /** One cell with the type of its value. */
-function formatCellXml(sheet: Sheet, value: unknown, ref: string, style: number, timeZone?: string): string {
+function formatCellXml(
+  sheet: Sheet,
+  value: unknown,
+  ref: string,
+  style: number,
+  timeZone?: string,
+): string {
   if (typeof value === 'number' && Number.isFinite(value))
     return `<c r="${ref}"${getStyleText(style)}><v>${value}</v></c>`;
   if (typeof value === 'boolean')
@@ -94,16 +115,27 @@ function formatCellXml(sheet: Sheet, value: unknown, ref: string, style: number,
     const used = style || (Number.isInteger(day) ? DATE : DATE_TIME);
     return `<c r="${ref}"${getStyleText(used)}><v>${day}</v></c>`;
   }
-  const text = typeof value === 'object' ? formatJsonText(value).content : String(value);
+  const text =
+    typeof value === 'object' ? formatJsonText(value).content : String(value);
   return formatTextCell(sheet, text, ref, style);
 }
 
 /** `<cols>`, each as wide as the longest text its cells show, up to 60. */
-function* formatWidths(table: ExportTable, rows: WarDataViewOutlineRow[]): WarDataViewSteps<string> {
+function* formatWidths(
+  table: ExportTable,
+  rows: WarDataViewOutlineRow[],
+): WarDataViewSteps<string> {
   const widths = table.headers.map((header) => String(header).length);
   for (let r = 0; r < rows.length; r++) {
     for (let i = 0; i < widths.length; i++)
-      widths[i] = Math.max(widths[i]!, getCellLength(rows[r]!.cells[i], table.columns[i]?.excelFormat, table.timeZones?.[i]));
+      widths[i] = Math.max(
+        widths[i]!,
+        getCellLength(
+          rows[r]!.cells[i],
+          table.columns[i]?.excelFormat,
+          table.timeZones?.[i],
+        ),
+      );
     if (r % STEP_ROWS === STEP_ROWS - 1) yield;
   }
   return `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${Math.min(60, w + 2)}" customWidth="1"/>`).join('')}</cols>`;
@@ -112,7 +144,32 @@ function* formatWidths(table: ExportTable, rows: WarDataViewOutlineRow[]): WarDa
 /** The deepest outline level, which spreadsheets need to show the fold buttons. */
 function formatOutlineDepth(rows: WarDataViewOutlineRow[]): string {
   const depth = rows.reduce((most, row) => Math.max(most, row.level), 0);
-  return depth ? `<sheetFormatPr defaultRowHeight="15" outlineLevelRow="${depth}"/>` : '';
+  return depth
+    ? `<sheetFormatPr defaultRowHeight="15" outlineLevelRow="${depth}"/>`
+    : '';
+}
+
+/**
+ * The head, the rows and the end as bytes. Each block of rows is encoded at once: its texts die young,
+ * which keeps the collector's pauses short.
+ */
+function* createSheetPieces(
+  head: string,
+  rows: WarDataViewOutlineRow[],
+  format: (row: WarDataViewOutlineRow, index: number) => string,
+): WarDataViewSteps<Uint8Array[]> {
+  const encoder = new TextEncoder();
+  const pieces = [encoder.encode(head)];
+  let block = '';
+  for (let index = 0; index < rows.length; index++) {
+    block += format(rows[index]!, index);
+    if (index % STEP_ROWS !== STEP_ROWS - 1) continue;
+    pieces.push(encoder.encode(block));
+    block = '';
+    yield;
+  }
+  pieces.push(encoder.encode(`${block}</sheetData></worksheet>`));
+  return pieces;
 }
 
 /** The worksheet in pieces: the header row, then the rows with their outline levels. */
@@ -121,14 +178,29 @@ export function* formatSheet(
   rows: WarDataViewOutlineRow[],
   formats: string[],
   warnings: string[],
-): WarDataViewSteps<string[]> {
+): WarDataViewSteps<Uint8Array[]> {
   const options = table.options.xlsxOptions ?? {};
-  const sheet: Sheet = { isEscaping: options.escapeFormulas !== false, warnings };
-  const styles = table.columns.map(({ excelFormat }) => (excelFormat ? formats.indexOf(excelFormat) + OWN : 0));
-  const rowXml = ({ cells, level, isGroup }: WarDataViewOutlineRow, r: number, isHeader = false): string =>
+  const sheet: Sheet = {
+    isEscaping: options.escapeFormulas !== false,
+    warnings,
+  };
+  const styles = table.columns.map(({ excelFormat }) =>
+    excelFormat ? formats.indexOf(excelFormat) + OWN : 0,
+  );
+  const rowXml = (
+    { cells, level, isGroup }: WarDataViewOutlineRow,
+    r: number,
+    isHeader = false,
+  ): string =>
     `<row r="${r}"${level ? ` outlineLevel="${level}"` : ''}>${cells
       .map((value, i) =>
-        formatCellXml(sheet, value, `${getColumnName(i)}${r}`, isHeader || isGroup ? BOLD : (styles[i] ?? 0), table.timeZones?.[i]),
+        formatCellXml(
+          sheet,
+          value,
+          `${getColumnName(i)}${r}`,
+          isHeader || isGroup ? BOLD : (styles[i] ?? 0),
+          table.timeZones?.[i],
+        ),
       )
       .join('')}</row>`;
   const isOutlined = rows.some((row) => row.isGroup);
@@ -142,9 +214,7 @@ export function* formatSheet(
     formatOutlineDepth(rows) +
     widths +
     `<sheetData>${rowXml({ cells: table.headers, level: 0 }, 1, true)}`;
-  const body = yield* createMappedSteps(rows, (row, i) => rowXml(row, i + 2));
-  const pieces = [head];
-  for (let start = 0; start < body.length; start += STEP_ROWS) pieces.push(body.slice(start, start + STEP_ROWS).join(''));
-  pieces.push('</sheetData></worksheet>');
-  return pieces;
+  return yield* createSheetPieces(head, rows, (row, index) =>
+    rowXml(row, index + 2),
+  );
 }

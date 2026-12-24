@@ -3,7 +3,7 @@ import type { WarDataViewExporter } from './exportdata-csv.js';
 import { handleSteps, slicedExporters, type WarDataViewSteps } from './exportsteps.js';
 import { createBase64Steps, createZipSteps } from './exportzip.js';
 import { formatSheet, formatStyles, getSheetName, getXmlText } from './exportxlsx-sheet.js';
-import { getOutlineRows } from './exportxlsx-outline.js';
+import { createOutlineSteps } from './exportxlsx-outline.js';
 
 /** Data rows below the header in one sheet. */
 const MAX_ROWS = 1_048_575;
@@ -65,7 +65,7 @@ function* computeFormats(table: ExportTable, warnings: string[]) {
     ...new Set(table.columns.map((c) => c.excelFormat).filter(Boolean)),
   ] as string[];
   yield;
-  const rows = getOutlineRows(table, options.outlineGroups ? table.groupBy : undefined);
+  const rows = yield* createOutlineSteps(table, options.outlineGroups ? table.groupBy : undefined);
   yield;
   if (rows.length > MAX_ROWS) {
     warnings.push(`a sheet holds ${MAX_ROWS} rows; ${rows.length - MAX_ROWS} rows were left out`);
