@@ -18,7 +18,7 @@ describe('war-form values that are not text', () => {
   afterEach(() => (document.body.innerHTML = ''));
 
   it('never reuses the answer about one file for another', async () => {
-    const ask = vi.fn(async (value: unknown) => judge(value));
+    const ask = vi.fn((value: unknown) => Promise.resolve(judge(value)));
     const form = await createMounted(
       { asyncValidators: { doc: ask }, asyncCache: { ttlMs: 60000 } },
       markup,
@@ -50,7 +50,7 @@ describe('war-form values that are not text', () => {
       {
         onSubmit,
         validators: { big: () => null },
-        asyncValidators: { loop: async () => null },
+        asyncValidators: { loop: () => Promise.resolve(null) },
         debounceMs: 5,
         validateOn: 'change',
       },
