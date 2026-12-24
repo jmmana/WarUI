@@ -9,7 +9,7 @@ import type {
   WarDataViewLoadReason,
   WarDataViewFilterExpression,
 } from './types.js';
-import { dataViewFeatures as F, facetId } from './features.js';
+import { registerDataViewFeatures, dataViewFeatures as F, facetId } from './features.js';
 import { toText } from './data-view-constants.js';
 import { reindex } from './data-view-masonry-strip-index.js';
 import { getCompareField } from './data-view-sort-data-state.js';
@@ -148,6 +148,14 @@ function computeOperators(host: DataViewHost, expression: WarDataViewFilterExpre
     )
     );
   }
+  applySortOrder(host, entries);
+  if (host.compare && host.insertPosition === 'sorted')
+    entries.sort((a, b) => host.compare!(a[1], b[1]));
+  return entries;
+}
+
+/** Sorts the entries in place by the current sort, unless the server does it. */
+function applySortOrder(host: DataViewHost, entries: EntryList): EntryList {
   if (host.sortDescriptors.length && !host.remoteOperations.sort)
     entries.sort((a, b) => {
       for (const { field, direction } of host.sortDescriptors) {
@@ -167,10 +175,11 @@ function computeOperators(host: DataViewHost, expression: WarDataViewFilterExpre
       }
       return 0;
     });
-  if (host.compare && host.insertPosition === 'sorted')
-    entries.sort((a, b) => host.compare!(a[1], b[1]));
   return entries;
 }
+
+// For the export code, which loads later and sorts rows the view is not showing.
+registerDataViewFeatures({ sortEntries: applySortOrder });
 
 /** Executes accept for WarDataView. */
 export function applyAcceptedRows(

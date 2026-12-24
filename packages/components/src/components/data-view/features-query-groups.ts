@@ -58,8 +58,10 @@ import type { getCellProps, getHeaderProps, getRowProps, syncUnstyled } from './
 import type { setDensity, setTheme } from './themeswitch.js';
 import type { portalTarget, syncScope } from './themescope.js';
 import type { preparePrint, printView } from './themeprint.js';
-import type { getState, setState, syncState } from './state.js';
-import type { clearPersistedState, persistNow, restorePersisted, syncPersist } from './statepersist.js';
+import type { getState, syncState } from './state.js';
+import type { DataViewHost } from './data-view-host.js';
+import type { applyState, setState, syncStatePage } from './stateapply.js';
+import type { clearPersistedState, persistNow, applySavedState, handlePersistedRestore, syncPersist } from './statepersist.js';
 import type { buildTable, exportData, exportDataAsync, getExportRowCount, registerExporter } from './exportdata.js';
 import type { copySelection, syncClipboard } from './clipboard.js';
 import type { applyUntrusted, syncUrl, validateState, writeUrl } from './stateurl.js';
@@ -258,10 +260,14 @@ export interface WarDataViewQueryGroupFeatures {
   getState?: typeof getState;
   setState?: typeof setState;
   syncState?: typeof syncState;
+  sortEntries?: (host: DataViewHost, entries: [string | number, Record<string, unknown>][]) => [string | number, Record<string, unknown>][];
+  applyState?: typeof applyState;
+  syncStatePage?: typeof syncStatePage;
   clearPersistedState?: typeof clearPersistedState;
   persistNow?: typeof persistNow;
-  restorePersisted?: typeof restorePersisted;
+  handlePersistedRestore?: typeof handlePersistedRestore;
   syncPersist?: typeof syncPersist;
+  applySavedState?: typeof applySavedState;
   exportData?: typeof exportData;
   exportDataAsync?: typeof exportDataAsync;
   getExportRowCount?: typeof getExportRowCount;

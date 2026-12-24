@@ -1,4 +1,4 @@
-import { measureTable, isStacked, shownColumns, onHostScroll, getTemplateContext, safeHtml } from './data-view-responsive-templates.js';
+import { measureTable, isStacked, getShownColumns, onHostScroll, getTemplateContext, safeHtml } from './data-view-responsive-templates.js';
 import { getDataViewHost, getDataViewElement } from './data-view-host.js';
 import type { WarDataViewRowColumn, WarDataViewItem, WarDataViewTemplateContext, WarDataViewTemplateResult } from './types.js';
 import { handleFeatureCall } from '../../base/handle-feature-call.js';
@@ -30,7 +30,7 @@ export class DataViewResponsivePersistBase extends DataViewTemplatesUpdateBase {
 
   /** Columns shown at the current width: hideBelow drops low-priority columns, keeping at least the highest priority one. */
   shownColumns(): WarDataViewRowColumn[] {
-    return shownColumns(getDataViewHost(this));
+    return getShownColumns(getDataViewHost(this));
   }
 
   /** Stuck-state detection: shadow only once content scrolled under the header. */

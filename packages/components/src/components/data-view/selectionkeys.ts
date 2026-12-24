@@ -91,15 +91,33 @@ function handleSkipKeydown(host: KeysHost, event: KeyboardEvent, at: number): bo
   if (!step) return false;
   const options = host.selectionOptions!;
   const item = (key: Key) => (host as { getItemByKey?(key: Key): unknown }).getItemByKey?.(key);
-  let next = edge ? (edge > 0 ? 0 : order.length - 1) : at + step;
-  while (order[next] !== undefined && options.isItemDisabled?.(item(order[next]!), order[next]!))
-    next += step;
+  const from = edge ? (edge > 0 ? 0 : order.length - 1) : at + step;
+  const goal = getEnabledKey(order, from, step, !edge && !!options.wrapNavigation, (key) =>
+    !!options.isItemDisabled?.(item(key), key),
+  );
   event.preventDefault();
-  if (order[next] !== undefined) {
+  if (goal !== undefined) {
     keyboardMoves.add(host);
-    focusRow(host, order[next]!);
+    focusRow(host, goal);
   }
   return true;
+}
+
+/** The first enabled key from `from` on, in at most one round of the list. */
+function getEnabledKey(
+  order: Key[],
+  from: number,
+  step: number,
+  wraps: boolean,
+  isDisabled: (key: Key) => boolean,
+): Key | undefined {
+  let at = from;
+  for (let tries = 0; tries < order.length; tries++, at += step) {
+    if (wraps && order[at] === undefined) at = step > 0 ? 0 : order.length - 1;
+    const key = order[at];
+    if (key === undefined || !isDisabled(key)) return key;
+  }
+  return undefined;
 }
 
 /** How far an arrow key moves; a grid moves to the item below or above. */

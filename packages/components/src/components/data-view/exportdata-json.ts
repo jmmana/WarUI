@@ -1,6 +1,7 @@
 import { registerDataViewFeatures } from './features.js';
+import { emitMessage } from './statesay.js';
 import { handleWorkbookExport, handleWorkbookExportAnswer } from './handle-workbook-export.js';
-import { type WarDataViewJsonOptions, type ExportTable, type Host, type WarDataViewExportOptions, type WarDataViewExportResult, buildTable, type WarDataViewExporter, exporters, toCsv, scopeItems, getExportRowCount, registerExporter } from './exportdata-csv.js';
+import { type WarDataViewJsonOptions, type ExportTable, type Host, type WarDataViewExportOptions, type WarDataViewExportResult, buildTable, type WarDataViewExporter, exporters, toCsv, getScopeItems, getExportRowCount, registerExporter } from './exportdata-csv.js';
 
 function grouped(
   records: Record<string, unknown>[],
@@ -55,18 +56,24 @@ function toJson(table: ExportTable): {
 }
 
 
-export function exportData(
+/** Exports now; a `war-before-export` listener may change the rows or cancel. */
+function handleExport(
   host: Host,
   options: WarDataViewExportOptions = {},
 ): WarDataViewExportResult | undefined {
   const format = options.format ?? 'csv';
   const table = buildTable(host, options);
-  const before = host.emit(
-    'before-export',
-    { format, scope: options.scope ?? 'view', rowCount: table.rows.length },
-    { cancelable: true },
-  );
-  if (before === false) return undefined;
+  // A listener may change or replace the headers and rows, or cancel.
+  const detail = {
+    format,
+    scope: options.scope ?? 'view',
+    rowCount: table.rows.length,
+    headers: table.headers,
+    rows: table.rows,
+  };
+  if (host.emit('before-export', detail, { cancelable: true }) === false) return undefined;
+  table.headers = detail.headers;
+  table.rows = detail.rows;
   const run: WarDataViewExporter | undefined =
     exporters.get(format) ??
     (format === 'json' ? toJson : format === 'csv' ? toCsv : undefined);
@@ -85,12 +92,18 @@ export function exportData(
     format,
   };
   if (options.download) downloadResult(result);
-  host.emit('after-export', {
-    format,
-    fileName: result.fileName,
-    rowCount: result.rowCount,
-  });
+  applyExported(host, result);
   return result;
+}
+
+
+/** Reports a finished export, as an event and to assistive technology. */
+function applyExported(host: Host, { format, fileName, rowCount }: WarDataViewExportResult): void {
+  host.emit('after-export', { format, fileName, rowCount });
+  emitMessage(host, 'exported', 'Exported {n} rows to {format}', {
+    n: rowCount,
+    format: format.toUpperCase(),
+  });
 }
 
 
@@ -116,7 +129,7 @@ const tick = (): Promise<void> =>
 
 
 /** Exports in chunks with progress events and cancellation through an AbortSignal. */
-export async function exportDataAsync(
+async function handleExportAsync(
   host: Host,
   options: WarDataViewAsyncExportOptions = {},
 ): Promise<WarDataViewExportResult | undefined> {
@@ -131,11 +144,7 @@ export async function exportDataAsync(
   };
   try {
     const { format, result }: { format: string; result: WarDataViewExportResult; } = await computeSource(options, host, chunk, controller, outer, cancelled);
-    host.emit('after-export', {
-      format,
-      fileName: result.fileName,
-      rowCount: result.rowCount,
-    });
+    applyExported(host, { ...result, format });
     return result;
   } finally {
     outer?.removeEventListener('abort', forward);
@@ -146,7 +155,7 @@ export async function exportDataAsync(
 /** Computes source for exportDataAsync. */
 async function computeSource(options: WarDataViewAsyncExportOptions, host: Host, chunk: number, controller: AbortController, outer: AbortSignal | undefined, cancelled: (done: number, total: number) => never) {
   const source = options.source ?? (host.stateOptions?.exportSource as WarDataViewExportSource | undefined);
-  const local = source ? [] : scopeItems(host, options.scope ?? 'view');
+  const local = source ? [] : getScopeItems(host, options.scope ?? 'view', options.ignoreSort);
   const total = source ? source.total : local.length;
   const rows: unknown[][] = [];
   const items: Record<string, unknown>[] = [];
@@ -205,9 +214,11 @@ function downloadResult(result: WarDataViewExportResult): void {
 }
 
 
+export { handleExport as exportData, handleExportAsync as exportDataAsync };
+
 registerDataViewFeatures({
-  exportData: handleWorkbookExport(exportData),
-  exportDataAsync: handleWorkbookExportAnswer(exportDataAsync),
+  exportData: handleWorkbookExport(handleExport),
+  exportDataAsync: handleWorkbookExportAnswer(handleExportAsync),
   getExportRowCount,
   registerExporter,
   buildExportTable: buildTable,

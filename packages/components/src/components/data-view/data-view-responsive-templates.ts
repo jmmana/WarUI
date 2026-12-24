@@ -48,9 +48,9 @@ export function isStacked(host: DataViewHost): boolean {
     host.tableWidth < host.reflowBelow
   );
 }
-/** Executes shownColumns for WarDataView. */
-export function shownColumns(host: DataViewHost): WarDataViewRowColumn[] {
-  const all = host.rowColumns;
+/** The columns on screen: not hidden, and wide enough for the table. */
+export function getShownColumns(host: DataViewHost): WarDataViewRowColumn[] {
+  const all = host.rowColumns.filter((column) => !column.hidden);
   if (host.tableReflow === 'none' || !host.tableWidth) return all;
   const kept = all.filter(
     (column) => !column.hideBelow || host.tableWidth >= column.hideBelow,
