@@ -6,6 +6,8 @@ import type { WarDateTimePickerCellContext } from './cell-content.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { dayProblem, isoDay } from './day-rules.js';
 import { annotationText, heatLevel } from './range-annotations.js';
+import { getFormatLocale } from './date-time-picker-locale.js';
+import { styledText } from './text-formats.js';
 import { getPeriodOptions } from './date-time-picker-periods.js';
 import { handleSameUnit, handleUnitMode } from './date-time-picker-period-picking.js';
 import { formatTodayWall, getFormatOptions, handleNowWall } from './date-time-picker-formatting.js';
@@ -113,12 +115,26 @@ export function computeCellAnnotations(host: DateTimePickerHost, view: ViewName,
   };
 }
 
+/** The full date of a day cell, in the order of the picker's locale. */
+function getDayLabel(host: DateTimePickerHost, wall: number, status: CellStatus): string {
+  const locale = getFormatLocale(host);
+  const full = locale
+    ? styledText(wall, 'full', locale, false)
+    : formatTokens(wall, 'EEEE, MMMM d, yyyy', getFormatOptions(host));
+  const custom = host.dayLabelFormatter?.({
+    date: new Date(wall),
+    iso: isoDay(wall),
+    label: full,
+    isToday: status.today,
+    isSelected: status.selected,
+    isDisabled: status.disabled || !!status.reason,
+  });
+  return custom || full;
+}
+
 /** Computes the accessible name read for one cell. */
 export function computeCellName(host: DateTimePickerHost, view: ViewName, wall: number, label: string, status: CellStatus, meta: CellAnnotations['meta']): string {
-  const dayLabel =
-    view === 'day'
-      ? formatTokens(wall, 'EEEE, MMMM d, yyyy', getFormatOptions(host))
-      : label;
+  const dayLabel = view === 'day' ? getDayLabel(host, wall, status) : label;
   const part = status.ranged?.part;
   const rangeName =
     part === 'start'
