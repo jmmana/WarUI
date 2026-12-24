@@ -15,6 +15,8 @@ export class DataViewLayoutPropertiesBase extends DataViewLayoutCorePropertiesBa
     transitionDuration: { type: Number, attribute: 'transition-duration' },
     transitionEasing: { type: String, attribute: 'transition-easing' },
     transitionMaxItems: { type: Number, attribute: 'transition-max-items' },
+    testIds: { type: String, attribute: 'test-ids' },
+    testIdPrefix: { type: String, attribute: 'test-id-prefix' },
     onTransitionStart: { attribute: false },
     onTransitionEnd: { attribute: false },
     preserveFocus: { type: Boolean, attribute: 'preserve-focus' },
@@ -159,6 +161,12 @@ export class DataViewLayoutPropertiesBase extends DataViewLayoutCorePropertiesBa
 
   /** Applies the query only when Enter is pressed. */
   declare searchOnEnter: boolean;
+
+  /** `on` writes the `data-testid` attributes of the scheme in testids.ts. */
+  declare testIds?: 'on' | 'off';
+
+  /** First segment of every test ID, `wdv` when not set; give each list of a page its own. */
+  declare testIdPrefix?: string;
 
   constructor() {
     super();

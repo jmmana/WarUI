@@ -130,6 +130,10 @@ export class WarDataView extends DataViewRenderBase {
       props: { lassoSelection: false },
       load: () => import('./features/lasso.js'),
     },
+    testIds: {
+      props: { testIds: undefined },
+      load: () => import('./features/test-ids.js'),
+    },
     stickyWarn: {
       props: { stickyHeader: false, stickyFooter: false },
       load: () => import('./features/sticky-warn.js'),
