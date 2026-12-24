@@ -59,10 +59,21 @@ export class GanttHistory {
    * are read first, so a listener may assign the new ones itself.
    */
   applyEvent(name: string, detail: object, next: Partial<Snapshot>): boolean {
+    return this.applyEvents([[name, detail]], next);
+  }
+
+  /** The same for a change told by more than one event, as one step. */
+  applyEvents(
+    events: readonly (readonly [string, object])[],
+    next: Partial<Snapshot>,
+  ): boolean {
     this.#syncData();
     const { tasks, dependencies } = this.host;
     const before = { tasks, dependencies };
-    if (!this.host.emitEvent(name, detail, true)) return false;
+    const isAllowed = events.every(([name, detail]) =>
+      this.host.emitEvent(name, detail, true),
+    );
+    if (!isAllowed) return false;
     this.#applyRecord(before, { ...before, ...next });
     return true;
   }

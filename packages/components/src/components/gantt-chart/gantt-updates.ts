@@ -3,6 +3,7 @@ import { getCriticalOptions } from './gantt-critical.js';
 import { isScheduling } from './gantt-lifecycle.js';
 import { getTimeline } from './gantt-scroll.js';
 import { computeLayout, getData } from './gantt-state.js';
+import { getViewName } from './gantt-view-name.js';
 import { measureLane } from './gantt-viewport.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
@@ -10,7 +11,10 @@ import type { WarGanttChart } from './war-gantt-chart.js';
 const hasColourCues = (host: WarGanttChart): boolean =>
   !!host.legend?.visible ||
   !!host.dependencies?.length ||
-  !!host.tasks?.some((task) => task['status']);
+  !!host.tasks?.some((task) => task['status'] || task.category);
+
+const hasTableMode = ({ view }: WarGanttChart): boolean =>
+  typeof view === 'object' && (!!view.allowTableMode || view.mode === 'table');
 
 /** Asks for the code the current properties need, to notice a failed download. */
 export function loadNeeded(host: WarGanttChart): Promise<unknown>[] {
@@ -18,8 +22,10 @@ export function loadNeeded(host: WarGanttChart): Promise<unknown>[] {
     [!!host.dependencies?.length, 'links'],
     [isScheduling(host) || getCriticalOptions(host).enabled, 'schedule'],
     [host.showBaseline, 'baseline'],
+    [!!host.layout || !!host.a11y?.textSpacingSafe, 'layout'],
     [hasColourCues(host), 'legend'],
-    [host.view === 'text', 'text'],
+    [getViewName(host) === 'text', 'text'],
+    [hasTableMode(host), 'tableView'],
     [!host.hideToolbar, 'toolbar'],
     [host.shownView === 'split', 'pane'],
   ];

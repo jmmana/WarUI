@@ -12,11 +12,15 @@ import type { WarGanttZoomLevel } from './gantt-option-types.js';
 import { GanttOptionProperties } from './gantt-option-properties.js';
 import { getData, getRows } from './gantt-state.js';
 import type { GanttView } from './gantt-view.js';
+import { getViewMode } from './gantt-view-name.js';
 import { createViewport } from './gantt-viewport.js';
 import type * as Edit from './features/edit.js';
 import type { EditController } from './gantt-edit-controller.js';
 import type * as Schedule from './features/schedule.js';
 import type * as Legend from './features/legend.js';
+import type * as Layout from './features/layout.js';
+import type * as TableView from './features/table-view.js';
+import type { WarGanttLayoutMode } from './gantt-a11y-types.js';
 import type * as Links from './features/links.js';
 import type * as Baseline from './features/baseline.js';
 import type * as TextView from './features/text.js';
@@ -81,6 +85,19 @@ export class GanttBase extends GanttOptionProperties {
       view,
       node,
     );
+  }
+
+  /** @internal Every property, while the table stands in for the Gantt. */
+  get tableColumns() {
+    if (getViewMode(this.#self) !== 'table') return undefined;
+    return this.feature<typeof TableView>('tableView')?.getTableColumns(
+      this.#self,
+    );
+  }
+
+  /** @internal Set once `layout` is in use. */
+  get layoutMode(): WarGanttLayoutMode | undefined {
+    return this.feature<typeof Layout>('layout')?.getMode(this.#self);
   }
 
   /** @internal Marks, classes and words that do not rely on colour. */

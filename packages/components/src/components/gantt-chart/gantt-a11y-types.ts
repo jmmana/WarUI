@@ -7,6 +7,24 @@ export interface WarGanttA11yOptions {
   respectForcedColors?: boolean;
   /** Writes the status of a task after its name. */
   showStatusText?: boolean;
+  /** Rows, headers and toolbar grow with the text and its spacing. */
+  textSpacingSafe?: boolean;
+}
+
+export interface WarGanttLayoutOptions {
+  /** Width of the chart, in pixels, below which it is narrow. */
+  responsiveBreakpoint?: number;
+  /**
+   * `stacked` puts the task list above the timeline and `timeline-only`
+   * drops the list, both below the breakpoint; `auto` is `stacked`.
+   */
+  narrowMode?: 'auto' | 'stacked' | 'timeline-only';
+}
+
+export type WarGanttLayoutMode = 'split' | 'stacked' | 'timeline-only';
+
+export interface WarGanttLayoutModeDetail {
+  mode: WarGanttLayoutMode;
 }
 
 export interface WarGanttThemeOptions {

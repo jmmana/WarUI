@@ -22,6 +22,8 @@ import type {
   WarGanttDragDetail,
   WarGanttEditingOptions,
   WarGanttHistoryDetail,
+  WarGanttLayoutModeDetail,
+  WarGanttLayoutOptions,
   WarGanttLegendOptions,
   WarGanttLinkType,
   WarGanttMotionDetail,
@@ -29,11 +31,14 @@ import type {
   WarGanttScale,
   WarGanttScheduleDetail,
   WarGanttSchedulingOptions,
+  WarGanttTableViewOptions,
   WarGanttTask,
   WarGanttTaskChangeDetail,
   WarGanttThemeOptions,
   WarGanttTimelineRange,
   WarGanttView,
+  WarGanttViewModeDetail,
+  WarGanttViewOptions,
   WarGanttVirtualizationOptions,
   WarGanttVisibleRange,
   WarGanttZoomDetail,
@@ -58,6 +63,10 @@ type NativeElement = HTMLElement & {
   theme?: WarGanttThemeOptions | undefined;
   animation?: WarGanttAnimationOptions | undefined;
   legend?: WarGanttLegendOptions | undefined;
+  layout?: WarGanttLayoutOptions | undefined;
+  onLayoutModeChange?: ((detail: WarGanttLayoutModeDetail) => void) | undefined;
+  tableView?: WarGanttTableViewOptions | undefined;
+  onViewModeChange?: ((detail: WarGanttViewModeDetail) => void) | undefined;
   onMotionPreferenceChange?:
     ((detail: WarGanttMotionDetail) => void) | undefined;
   onReady?: (() => void) | undefined;
@@ -70,7 +79,7 @@ type NativeElement = HTMLElement & {
   columns?: readonly WarGanttColumn[];
   scale?: WarGanttScale;
   zoom?: number;
-  view?: WarGanttView;
+  view?: WarGanttView | WarGanttViewOptions;
   readonly?: boolean;
   autoSchedule?: boolean;
   criticalPath?: boolean | WarGanttCriticalPathOptions;
@@ -79,10 +88,10 @@ type NativeElement = HTMLElement & {
   holidays?: readonly string[];
   firstDayOfWeek?: number;
   tableWidth?: number;
-  rowHeight?: number;
   label?: string;
   today?: string;
   hideToolbar?: boolean;
+  rowHeight?: number;
   collapsed?: unknown;
   selectedId?: string;
   activeId?: string;
@@ -142,6 +151,14 @@ export class WarGanttChart {
   readonly theme = input<WarGanttThemeOptions | undefined>();
   readonly animation = input<WarGanttAnimationOptions | undefined>();
   readonly legend = input<WarGanttLegendOptions | undefined>();
+  readonly layout = input<WarGanttLayoutOptions | undefined>();
+  readonly onLayoutModeChange = input<
+    ((detail: WarGanttLayoutModeDetail) => void) | undefined
+  >();
+  readonly tableView = input<WarGanttTableViewOptions | undefined>();
+  readonly onViewModeChange = input<
+    ((detail: WarGanttViewModeDetail) => void) | undefined
+  >();
   readonly onMotionPreferenceChange = input<
     ((detail: WarGanttMotionDetail) => void) | undefined
   >();
@@ -161,7 +178,7 @@ export class WarGanttChart {
   readonly columns = input<readonly WarGanttColumn[]>();
   readonly scale = input<WarGanttScale>();
   readonly zoom = input<number>();
-  readonly view = input<WarGanttView>();
+  readonly view = input<WarGanttView | WarGanttViewOptions>();
   readonly readonly = input<boolean>();
   readonly autoSchedule = input<boolean>();
   readonly criticalPath = input<boolean | WarGanttCriticalPathOptions>();
@@ -170,10 +187,10 @@ export class WarGanttChart {
   readonly holidays = input<readonly string[]>();
   readonly firstDayOfWeek = input<number>();
   readonly tableWidth = input<number>();
-  readonly rowHeight = input<number>();
   readonly label = input<string>();
   readonly today = input<string>();
   readonly hideToolbar = input<boolean>();
+  readonly rowHeight = input<number>();
   readonly collapsed = input<unknown>();
   readonly selectedId = input<string>();
   readonly activeId = input<string>();
@@ -227,6 +244,10 @@ export class WarGanttChart {
       syncProp(control, 'theme', this.theme());
       syncProp(control, 'animation', this.animation());
       syncProp(control, 'legend', this.legend());
+      syncProp(control, 'layout', this.layout());
+      syncProp(control, 'onLayoutModeChange', this.onLayoutModeChange());
+      syncProp(control, 'tableView', this.tableView());
+      syncProp(control, 'onViewModeChange', this.onViewModeChange());
       syncProp(
         control,
         'onMotionPreferenceChange',
@@ -251,10 +272,10 @@ export class WarGanttChart {
       syncProp(control, 'holidays', this.holidays());
       syncProp(control, 'firstDayOfWeek', this.firstDayOfWeek());
       syncProp(control, 'tableWidth', this.tableWidth());
-      syncProp(control, 'rowHeight', this.rowHeight());
       syncProp(control, 'label', this.label());
       syncProp(control, 'today', this.today());
       syncProp(control, 'hideToolbar', this.hideToolbar());
+      syncProp(control, 'rowHeight', this.rowHeight());
       syncProp(control, 'collapsed', this.collapsed());
       syncProp(control, 'selectedId', this.selectedId());
       syncProp(control, 'activeId', this.activeId());

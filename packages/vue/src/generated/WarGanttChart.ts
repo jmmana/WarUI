@@ -12,6 +12,8 @@ import type {
   WarGanttDragDetail,
   WarGanttEditingOptions,
   WarGanttHistoryDetail,
+  WarGanttLayoutModeDetail,
+  WarGanttLayoutOptions,
   WarGanttLegendOptions,
   WarGanttLinkType,
   WarGanttMotionDetail,
@@ -19,11 +21,14 @@ import type {
   WarGanttScale,
   WarGanttScheduleDetail,
   WarGanttSchedulingOptions,
+  WarGanttTableViewOptions,
   WarGanttTask,
   WarGanttTaskChangeDetail,
   WarGanttThemeOptions,
   WarGanttTimelineRange,
   WarGanttView,
+  WarGanttViewModeDetail,
+  WarGanttViewOptions,
   WarGanttVirtualizationOptions,
   WarGanttVisibleRange,
   WarGanttZoomDetail,
@@ -56,6 +61,10 @@ type NativeElement = HTMLElement & {
   theme?: WarGanttThemeOptions | undefined;
   animation?: WarGanttAnimationOptions | undefined;
   legend?: WarGanttLegendOptions | undefined;
+  layout?: WarGanttLayoutOptions | undefined;
+  onLayoutModeChange?: ((detail: WarGanttLayoutModeDetail) => void) | undefined;
+  tableView?: WarGanttTableViewOptions | undefined;
+  onViewModeChange?: ((detail: WarGanttViewModeDetail) => void) | undefined;
   onMotionPreferenceChange?:
     ((detail: WarGanttMotionDetail) => void) | undefined;
   onReady?: (() => void) | undefined;
@@ -68,7 +77,7 @@ type NativeElement = HTMLElement & {
   columns?: readonly WarGanttColumn[];
   scale?: WarGanttScale;
   zoom?: number;
-  view?: WarGanttView;
+  view?: WarGanttView | WarGanttViewOptions;
   readonly?: boolean;
   autoSchedule?: boolean;
   criticalPath?: boolean | WarGanttCriticalPathOptions;
@@ -77,10 +86,10 @@ type NativeElement = HTMLElement & {
   holidays?: readonly string[];
   firstDayOfWeek?: number;
   tableWidth?: number;
-  rowHeight?: number;
   label?: string;
   today?: string;
   hideToolbar?: boolean;
+  rowHeight?: number;
   collapsed?: unknown;
   selectedId?: string;
   activeId?: string;
@@ -136,6 +145,22 @@ export const WarGanttChart = defineComponent({
     legend: {
       type: null as unknown as PropType<WarGanttLegendOptions | undefined>,
     },
+    layout: {
+      type: null as unknown as PropType<WarGanttLayoutOptions | undefined>,
+    },
+    onLayoutModeChange: {
+      type: null as unknown as PropType<
+        ((detail: WarGanttLayoutModeDetail) => void) | undefined
+      >,
+    },
+    tableView: {
+      type: null as unknown as PropType<WarGanttTableViewOptions | undefined>,
+    },
+    onViewModeChange: {
+      type: null as unknown as PropType<
+        ((detail: WarGanttViewModeDetail) => void) | undefined
+      >,
+    },
     onMotionPreferenceChange: {
       type: null as unknown as PropType<
         ((detail: WarGanttMotionDetail) => void) | undefined
@@ -165,7 +190,9 @@ export const WarGanttChart = defineComponent({
     columns: { type: null as unknown as PropType<readonly WarGanttColumn[]> },
     scale: { type: null as unknown as PropType<WarGanttScale> },
     zoom: Number,
-    view: { type: null as unknown as PropType<WarGanttView> },
+    view: {
+      type: null as unknown as PropType<WarGanttView | WarGanttViewOptions>,
+    },
     readonly: { type: Boolean, default: undefined },
     autoSchedule: { type: Boolean, default: undefined },
     criticalPath: {
@@ -176,10 +203,10 @@ export const WarGanttChart = defineComponent({
     holidays: { type: null as unknown as PropType<readonly string[]> },
     firstDayOfWeek: Number,
     tableWidth: Number,
-    rowHeight: Number,
     label: String,
     today: String,
     hideToolbar: { type: Boolean, default: undefined },
+    rowHeight: Number,
     collapsed: { type: null as unknown as PropType<unknown> },
     selectedId: String,
     activeId: String,
@@ -248,6 +275,10 @@ export const WarGanttChart = defineComponent({
         syncProp(node, 'theme', props.theme);
         syncProp(node, 'animation', props.animation);
         syncProp(node, 'legend', props.legend);
+        syncProp(node, 'layout', props.layout);
+        syncProp(node, 'onLayoutModeChange', props.onLayoutModeChange);
+        syncProp(node, 'tableView', props.tableView);
+        syncProp(node, 'onViewModeChange', props.onViewModeChange);
         syncProp(
           node,
           'onMotionPreferenceChange',
@@ -272,10 +303,10 @@ export const WarGanttChart = defineComponent({
         syncProp(node, 'holidays', props.holidays);
         syncProp(node, 'firstDayOfWeek', props.firstDayOfWeek);
         syncProp(node, 'tableWidth', props.tableWidth);
-        syncProp(node, 'rowHeight', props.rowHeight);
         syncProp(node, 'label', props.label);
         syncProp(node, 'today', props.today);
         syncProp(node, 'hideToolbar', props.hideToolbar);
+        syncProp(node, 'rowHeight', props.rowHeight);
         syncProp(node, 'collapsed', props.collapsed);
         syncProp(node, 'selectedId', props.selectedId);
         syncProp(node, 'activeId', props.activeId);

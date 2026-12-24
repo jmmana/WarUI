@@ -16,8 +16,9 @@ import type {
 import type * as Schedule from './features/schedule.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
-/** `start` and last day of a span as `YYYY-MM-DD`. */
+/** `start` and last day of a span as `YYYY-MM-DD`; empty without dates. */
 export function formatSpan(id: string, span: GanttSpan): WarGanttDates {
+  if (!span.start && !span.end) return { id, start: '', end: '' };
   const last = span.end > span.start ? span.end - 1 : span.start;
   return { id, start: dayKey(span.start), end: dayKey(last) };
 }
@@ -53,7 +54,7 @@ async function computePushed(
 }
 
 /** The dates and progress a task had. */
-function formatPrevious(node: GanttNode) {
+export function formatPrevious(node: GanttNode) {
   const { start, end } = formatSpan(node.id, node);
   return { start, end, progress: node.progress };
 }
@@ -132,6 +133,29 @@ export function applyLink(
   const history = getHistory(host);
   if (!history.applyEvent('dependency-add', detail, { dependencies }))
     return false;
+  emitLinkNotice(host, dependency, 'LinkAdded');
+  return true;
+}
+
+/**
+ * Puts one link in the place of another. The add is asked first: a refusal of
+ * either leaves the old link, and undo brings it back in one step.
+ */
+export function applyRelink(
+  host: WarGanttChart,
+  old: WarGanttDependency,
+  dependency: WarGanttDependency,
+  isValid: boolean,
+): boolean {
+  if (!isValid) return applyLink(host, dependency, false);
+  const dependencies = host.dependencies.map((item) =>
+    item === old ? dependency : item,
+  );
+  const events: [string, object][] = [
+    ['dependency-add', { dependency, dependencies }],
+    ['dependency-remove', { dependency: old, dependencies }],
+  ];
+  if (!getHistory(host).applyEvents(events, { dependencies })) return false;
   emitLinkNotice(host, dependency, 'LinkAdded');
   return true;
 }

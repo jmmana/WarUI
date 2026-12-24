@@ -25,6 +25,7 @@ import { renderChart } from './gantt-render.js';
 import { getData } from './gantt-state.js';
 import { ganttStyles } from './gantt-styles.js';
 import type { WarGanttView } from './gantt-types.js';
+import { getViewMode, getViewName } from './gantt-view-name.js';
 import {
   applyScrollDate,
   computeScrollKey,
@@ -49,6 +50,10 @@ const LOADERS = [
   'hideToolbar',
   'a11y',
   'legend',
+  'layout',
+  'onLayoutModeChange',
+  'tableView',
+  'onViewModeChange',
   'tasks',
   'theme',
   'animation',
@@ -105,6 +110,8 @@ const LOADERS = [
  * @fires {CustomEvent<WarGanttCriticalDetail>} war-critical-path-change - The analysis was switched, or its result changed.
  * @fires {CustomEvent<{direction: 'ltr' | 'rtl'}>} war-direction-change - The writing direction changed.
  * @fires {CustomEvent<WarGanttMotionDetail>} war-motion-preference-change - The system's motion setting changed.
+ * @fires {CustomEvent<WarGanttLayoutModeDetail>} war-layout-mode-change - The narrow layout changed.
+ * @fires {CustomEvent<WarGanttViewModeDetail>} war-view-mode-change - Gantt view or table view was chosen.
  * @fires {CustomEvent<{scale: string, zoom: number}>} war-scale-change - The user changed the scale or the zoom.
  */
 export class WarGanttChart extends GanttMethods {
@@ -140,6 +147,14 @@ export class WarGanttChart extends GanttMethods {
       props: { legend: undefined },
       load: () => import('./features/legend.js'),
     },
+    layout: {
+      props: { layout: undefined, onLayoutModeChange: undefined },
+      load: () => import('./features/layout.js'),
+    },
+    tableView: {
+      props: { tableView: undefined, onViewModeChange: undefined },
+      load: () => import('./features/table-view.js'),
+    },
     edit: { props: {}, load: () => import('./features/edit.js') },
     keyboard: { props: {}, load: () => import('./features/keyboard.js') },
     selection: { props: {}, load: () => import('./features/selection.js') },
@@ -159,9 +174,12 @@ export class WarGanttChart extends GanttMethods {
     super.connectedCallback();
     this.disposables.add(watchLocale(this, () => this.requestUpdate()));
     this.disposables.add(
-      watchWidth(this, () => {
-        if (measureViewport(this)) this.requestUpdate();
-      }),
+      // A frame later: drawing inside the observer can resize it again.
+      watchWidth(this, () =>
+        requestAnimationFrame(() => {
+          if (measureViewport(this)) this.requestUpdate();
+        }),
+      ),
     );
   }
 
@@ -174,12 +192,16 @@ export class WarGanttChart extends GanttMethods {
 
   /** @internal */
   get isNarrow(): boolean {
-    return this.viewport.width < NARROW_WIDTH;
+    return !this.layoutMode && this.viewport.width < NARROW_WIDTH;
   }
 
   /** @internal The view after fitting it to the width. */
   get shownView(): WarGanttView {
-    return this.view === 'split' && this.isNarrow ? this.narrowPane : this.view;
+    if (getViewMode(this) === 'table') return 'table';
+    const name = getViewName(this);
+    if (name === 'split' && this.layoutMode === 'timeline-only')
+      return 'timeline';
+    return name === 'split' && this.isNarrow ? this.narrowPane : name;
   }
 
   /** @internal Keeps the panes level; draws when new rows or days come into view. */

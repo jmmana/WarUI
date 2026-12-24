@@ -38,6 +38,10 @@ public partial class WarGanttChart : IAsyncDisposable
     [Parameter] public JsonElement? Theme { get; set; }
     [Parameter] public JsonElement? Animation { get; set; }
     [Parameter] public JsonElement? Legend { get; set; }
+    [Parameter] public JsonElement? Layout { get; set; }
+    [Parameter] public JsonElement? OnLayoutModeChange { get; set; }
+    [Parameter] public JsonElement? TableView { get; set; }
+    [Parameter] public JsonElement? OnViewModeChange { get; set; }
     [Parameter] public JsonElement? OnMotionPreferenceChange { get; set; }
     [Parameter] public JsonElement? OnReady { get; set; }
     [Parameter] public JsonElement? OnZoomChange { get; set; }
@@ -58,10 +62,10 @@ public partial class WarGanttChart : IAsyncDisposable
     [Parameter] public JsonElement? Holidays { get; set; }
     [Parameter] public double? FirstDayOfWeek { get; set; }
     [Parameter] public double? TableWidth { get; set; }
-    [Parameter] public double? RowHeight { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Today { get; set; }
     [Parameter] public bool? HideToolbar { get; set; }
+    [Parameter] public double? RowHeight { get; set; }
     [Parameter] public JsonElement? Collapsed { get; set; }
     [Parameter] public string? SelectedId { get; set; }
     [Parameter] public string? ActiveId { get; set; }
@@ -101,10 +105,10 @@ public partial class WarGanttChart : IAsyncDisposable
         ["show-baseline"] = ShowBaseline,
         ["first-day-of-week"] = FirstDayOfWeek,
         ["table-width"] = TableWidth,
-        ["row-height"] = RowHeight,
         ["label"] = Label,
         ["today"] = Today,
         ["hide-toolbar"] = HideToolbar,
+        ["row-height"] = RowHeight,
         ["selectedId"] = SelectedId,
         ["activeId"] = ActiveId,
         ["activeCol"] = ActiveCol,
@@ -160,6 +164,10 @@ public partial class WarGanttChart : IAsyncDisposable
             ["theme"] = Theme,
             ["animation"] = Animation,
             ["legend"] = Legend,
+            ["layout"] = Layout,
+            ["onLayoutModeChange"] = OnLayoutModeChange,
+            ["tableView"] = TableView,
+            ["onViewModeChange"] = OnViewModeChange,
             ["onMotionPreferenceChange"] = OnMotionPreferenceChange,
             ["onReady"] = OnReady,
             ["onZoomChange"] = OnZoomChange,
@@ -180,10 +188,10 @@ public partial class WarGanttChart : IAsyncDisposable
             ["holidays"] = Holidays,
             ["firstDayOfWeek"] = FirstDayOfWeek,
             ["tableWidth"] = TableWidth,
-            ["rowHeight"] = RowHeight,
             ["label"] = Label,
             ["today"] = Today,
             ["hideToolbar"] = HideToolbar,
+            ["rowHeight"] = RowHeight,
             ["collapsed"] = Collapsed,
             ["selectedId"] = SelectedId,
             ["activeId"] = ActiveId,

@@ -8,6 +8,7 @@ import type {
   WarGanttDependency,
   WarGanttTask,
   WarGanttView,
+  WarGanttViewOptions,
 } from './gantt-types.js';
 import { WarElement } from '../../base/war-element.js';
 
@@ -25,6 +26,12 @@ const numbersConverter = {
   fromAttribute: (value: string | null) => parseList(value).map(Number),
 };
 
+/** The attribute takes a name; an object stays a property. */
+const viewConverter = {
+  fromAttribute: (value: string | null) => value ?? 'split',
+  toAttribute: (value: unknown) => (typeof value === 'string' ? value : null),
+};
+
 /** The reactive properties of the Gantt chart and their defaults. */
 export class GanttProperties extends WarElement {
   static override properties: PropertyDeclarations = {
@@ -33,7 +40,7 @@ export class GanttProperties extends WarElement {
     columns: { attribute: false },
     scale: { type: String, reflect: true },
     zoom: { type: Number },
-    view: { type: String, reflect: true },
+    view: { reflect: true, converter: viewConverter },
     readonly: { type: Boolean, reflect: true },
     autoSchedule: { type: Boolean, attribute: 'auto-schedule' },
     criticalPath: {
@@ -48,7 +55,7 @@ export class GanttProperties extends WarElement {
     holidays: { converter: listConverter },
     firstDayOfWeek: { type: Number, attribute: 'first-day-of-week' },
     tableWidth: { type: Number, attribute: 'table-width' },
-    rowHeight: { type: Number, attribute: 'row-height' },
+    rowHeight: { type: Number, attribute: 'row-height', noAccessor: true },
     label: { type: String },
     today: { type: String },
     hideToolbar: { type: Boolean, attribute: 'hide-toolbar' },
@@ -74,7 +81,7 @@ export class GanttProperties extends WarElement {
   /** Width factor of the days of `scale`; `zoomLevel` sets both. */
   declare zoom: number;
   /** `split`, `table`, `timeline` or `text` (a plain table of every task). */
-  declare view: WarGanttView;
+  declare view: WarGanttView | WarGanttViewOptions;
   declare readonly: boolean;
   /** Short for `scheduling.enabled`: keeps every link true. */
   declare autoSchedule: boolean;
@@ -89,7 +96,6 @@ export class GanttProperties extends WarElement {
   declare firstDayOfWeek: number;
   /** Width of the task table in pixels; 0 chooses it. */
   declare tableWidth: number;
-  declare rowHeight: number;
   /** Accessible name of the chart. */
   declare label: string;
   /** Date of the today line (`YYYY-MM-DD`); the current date when empty. */
@@ -108,6 +114,21 @@ export class GanttProperties extends WarElement {
   /** @internal */ declare narrowPane: 'table' | 'timeline';
   /** @internal */ declare hasFailed: boolean;
 
+  #rowHeight = 36;
+  /** @internal Height the text needs, when it is larger than `rowHeight`. */
+  textRowHeight = 0;
+
+  /** Pixels of one row; grows with the text when `layout` is given. */
+  get rowHeight(): number {
+    return Math.max(this.#rowHeight, this.textRowHeight);
+  }
+
+  set rowHeight(value: number) {
+    const old = this.rowHeight;
+    this.#rowHeight = value;
+    this.requestUpdate('rowHeight', old);
+  }
+
   constructor() {
     super();
     this.tasks = [];
@@ -124,7 +145,6 @@ export class GanttProperties extends WarElement {
     this.holidays = [];
     this.firstDayOfWeek = 1;
     this.tableWidth = 0;
-    this.rowHeight = 36;
     this.label = '';
     this.today = '';
     this.hideToolbar = false;

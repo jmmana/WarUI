@@ -14,9 +14,13 @@ const ONE_VALUE = /^(?!.*\/\*)[\w\s#%.,()+*/-]+$/;
 function resolveColor(view: GanttView, node: GanttNode): string {
   const { color, category } = node.task;
   if (color && ONE_VALUE.test(color)) return color;
-  if (!category) return '';
-  let known = categories.get(view.host);
-  if (!known) categories.set(view.host, (known = new Map<string, number>()));
+  return category ? getCategoryColor(view.host, category) : '';
+}
+
+/** The colour of a category: the next of the series, kept by the chart. */
+export function getCategoryColor(host: object, category: string): string {
+  let known = categories.get(host);
+  if (!known) categories.set(host, (known = new Map<string, number>()));
   if (!known.has(category)) known.set(category, known.size);
   return seriesColor(known.get(category)!);
 }

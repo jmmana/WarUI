@@ -41,21 +41,28 @@ export function computePanes(host: WarGanttChart) {
   const view = host.shownView;
   const showTable = view !== 'timeline';
   const showLane = view !== 'table';
-  const columns = getColumns(host);
-  const sum = columns.reduce((total, c) => total + (c.width ?? 120), 0);
   const { width } = host.viewport;
-  if (!showTable) return { showTable, showLane, columns, tableWidth: 0, sum };
+  const isStacked = showTable && showLane && host.layoutMode === 'stacked';
+  // Stacked: a task list of names as wide as the chart.
+  const columns = isStacked
+    ? [{ field: 'name', width: Math.max(80, width) }]
+    : (host.tableColumns ?? getColumns(host));
+  const sum = columns.reduce((total, c) => total + (c.width ?? 120), 0);
+  const base = { showTable, showLane, isStacked, columns, sum };
+  if (!showTable) return { ...base, tableWidth: 0 };
+  if (isStacked) return { ...base, tableWidth: sum };
   const wanted =
     host.tableWidth || getSplitWidth(host) || Math.round(width * 0.55);
   const tableWidth = showLane
     ? Math.max(80, Math.min(wanted, sum, width - 81))
     : sum;
-  return { showTable, showLane, columns, tableWidth, sum };
+  return { ...base, tableWidth };
 }
 
 /** Visible width of the timeline. */
 export function measureLane(host: WarGanttChart): number {
-  const { tableWidth } = computePanes(host);
+  const { tableWidth, isStacked } = computePanes(host);
+  if (isStacked) return Math.max(80, host.viewport.width);
   const splitter = tableWidth ? 1 : 0;
   return Math.max(80, host.viewport.width - tableWidth - splitter);
 }

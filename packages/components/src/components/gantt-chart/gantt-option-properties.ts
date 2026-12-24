@@ -2,6 +2,8 @@ import { DAY_WIDTH } from '@warlockcode/warui-core/gantt/scale';
 import type {
   WarGanttA11yOptions,
   WarGanttAnimationOptions,
+  WarGanttLayoutModeDetail,
+  WarGanttLayoutOptions,
   WarGanttLegendOptions,
   WarGanttMotionDetail,
   WarGanttThemeOptions,
@@ -21,6 +23,10 @@ import type {
   WarGanttZoomLevel,
 } from './gantt-option-types.js';
 import type { WarGanttLinkType } from './gantt-types.js';
+import type {
+  WarGanttTableViewOptions,
+  WarGanttViewModeDetail,
+} from './gantt-view-types.js';
 import { GanttProperties } from './gantt-properties.js';
 
 /** Zoom, baselines, links, scheduling, editing, direction and callbacks. */
@@ -45,6 +51,10 @@ export class GanttOptionProperties extends GanttProperties {
     theme: { attribute: false },
     animation: { attribute: false },
     legend: { attribute: false },
+    layout: { attribute: false },
+    onLayoutModeChange: { attribute: false },
+    tableView: { attribute: false },
+    onViewModeChange: { attribute: false },
     onMotionPreferenceChange: { attribute: false },
     onReady: { attribute: false },
     onZoomChange: { attribute: false },
@@ -82,6 +92,16 @@ export class GanttOptionProperties extends GanttProperties {
   declare animation: WarGanttAnimationOptions | undefined;
   /** `{ visible: true }` lists what each colour and pattern means. */
   declare legend: WarGanttLegendOptions | undefined;
+  /** Reflow on narrow charts: `responsiveBreakpoint` and `narrowMode`. */
+  declare layout: WarGanttLayoutOptions | undefined;
+  /** Also `war-layout-mode-change`. */
+  declare onLayoutModeChange:
+    ((detail: WarGanttLayoutModeDetail) => void) | undefined;
+  /** Columns of the table view. */
+  declare tableView: WarGanttTableViewOptions | undefined;
+  /** Also `war-view-mode-change`. Keep the mode here if you want it kept. */
+  declare onViewModeChange:
+    ((detail: WarGanttViewModeDetail) => void) | undefined;
   /** Also `war-motion-preference-change`. */
   declare onMotionPreferenceChange:
     ((detail: WarGanttMotionDetail) => void) | undefined;
@@ -115,6 +135,10 @@ export class GanttOptionProperties extends GanttProperties {
     this.theme = undefined;
     this.animation = undefined;
     this.legend = undefined;
+    this.layout = undefined;
+    this.onLayoutModeChange = undefined;
+    this.tableView = undefined;
+    this.onViewModeChange = undefined;
     this.onMotionPreferenceChange = undefined;
     this.onReady = undefined;
     this.onZoomChange = undefined;

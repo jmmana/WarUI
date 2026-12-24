@@ -62,6 +62,7 @@ export function renderTimelinePane(view: GanttView) {
     class="timeline-pane"
     part="timeline-pane"
     aria-label=${fmt.text('Timeline')}
+    tabindex=${rows.length ? nothing : '0'}
     @scroll=${host.handleScroll}
   >
     <div
