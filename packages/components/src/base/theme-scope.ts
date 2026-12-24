@@ -80,6 +80,11 @@ function themeCssBlock(
     .join(' ');
 }
 
+/** The fallback colours of one theme, as declarations for a host rule. */
+export function getThemeDeclarations(theme: ResolvedTheme): string {
+  return themeCssBlock(themes[theme], false);
+}
+
 /**
  * Generates fallback CSS theme rules from `@warlockcode/warui-themes` without
  * embedding colour literals directly in component source.

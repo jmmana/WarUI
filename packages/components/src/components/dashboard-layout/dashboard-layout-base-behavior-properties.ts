@@ -29,13 +29,10 @@ export abstract class DashboardLayoutBaseBehaviorProperties extends DashboardLay
 
     handleVisibility: { attribute: 'handle-visibility', reflect: true },
 
-    transitionDuration: { type: Number, attribute: 'transition-duration' },
-
     hysteresis: { type: Number },
 
     panelSizeClasses: { type: Object },
   };
-
 
   declare deriveLayouts: boolean;
 
@@ -61,8 +58,6 @@ export abstract class DashboardLayoutBaseBehaviorProperties extends DashboardLay
 
   declare handleVisibility: 'always' | 'hover' | 'focus' | 'never';
 
-  declare transitionDuration: number;
-
   declare hysteresis: number;
 
   declare panelSizeClasses: Record<string, number>;
@@ -81,7 +76,6 @@ export abstract class DashboardLayoutBaseBehaviorProperties extends DashboardLay
     this.collisionMode = 'push';
     this.compact = 'none';
     this.handleVisibility = 'always';
-    this.transitionDuration = 200;
     this.hysteresis = 0;
     this.panelSizeClasses = { sm: 0, md: 320, lg: 640 };
   }

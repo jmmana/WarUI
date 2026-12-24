@@ -39,6 +39,8 @@ export interface WarDashboardLayoutHostInternals {
   handleKeyDown: (event: KeyboardEvent, item: DashboardItem) => void;
   onPointerDown: (event: PointerEvent, item: DashboardItem, mode: "resize" | "move") => void;
   mutations: MutationObserver | undefined;
+  gapSet: number | Record<string, number> | undefined;
+  durationSet: number | undefined;
 }
 
 /** The element with its private members visible to the base classes. */

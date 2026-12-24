@@ -49,7 +49,7 @@ export abstract class DashboardLayoutBaseRender extends DashboardLayoutBaseLifec
       y: item.y,
       dragging: dragging && host.drag?.mode === 'move',
     };
-    const extra = host.tileClass?.(item, state) ?? '';
+    const extra = this.getTileClass(item, state);
     const parts = dashboardChromeParts(item.chrome);
     const first = this.isTabStop(item);
     return html`<section
@@ -85,6 +85,19 @@ export abstract class DashboardLayoutBaseRender extends DashboardLayoutBaseLifec
     </section>`;
   }
 
+
+  /** The classes `tileClass` gives a panel; none when it answers nothing or throws. */
+  private getTileClass(
+    item: DashboardItem,
+    state: Record<string, unknown>,
+  ): string {
+    try {
+      return getDashboardLayoutHost(this).tileClass?.(item, state) || '';
+    } catch (error) {
+      this.fail(error);
+      return '';
+    }
+  }
 
   /** True when the panel is the one in the tab order: the focused one, or the first in reading order. */
   private isTabStop(item: DashboardItem): boolean {
