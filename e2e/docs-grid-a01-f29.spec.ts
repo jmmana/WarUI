@@ -5,7 +5,6 @@ test.use({ baseURL: 'http://127.0.0.1:4321' });
 
 test('an evicted page reloads with the same values and a failed commit keeps the last version', async ({
   page,
-  browserName,
 }) => {
   await page.goto('/components/grid/GRID-A01-F29/');
   const status = page.getByRole('status', { name: 'Page status' });
@@ -42,8 +41,6 @@ test('an evicted page reloads with the same values and a failed commit keeps the
   await expect(status).toContainText('Reopened version 1 with 20000 rows');
   await expect(firstRow).toHaveText(original ?? '');
 
-  // Firefox on Linux crashes in the axe scan (#1829); Chromium and WebKit still run it.
-  if (browserName === 'firefox') return;
   expect(
     (
       await new AxeBuilder({ page }).setLegacyMode().analyze()

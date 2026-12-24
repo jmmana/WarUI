@@ -29,16 +29,12 @@ test('renders grouped cards and supports live structure changes and column focus
   await expect(columns).toHaveCount(3);
   await page.getByRole('button', { name: 'Reset demo data' }).click();
   await expect(columns).toHaveCount(3);
-  // Firefox on Linux crashes in the axe scan (#1829); Chromium and WebKit still run it.
-  if (browserName === 'firefox') return;
-  expect(
-    (
-      await new AxeBuilder({ page })
-        .setLegacyMode()
-        .include('war-kanban')
-        .analyze()
-    ).violations,
-  ).toEqual([]);
+  const scan = new AxeBuilder({ page }).setLegacyMode().include('war-kanban');
+  // Firefox crashes the page in this one rule after the column changes above (#1829).
+  // Reduced by running axe 4.14.1 rule by rule on Playwright 1.65.1 (Firefox 1572):
+  // `aria-allowed-role` alone crashes. Every other rule still runs.
+  if (browserName === 'firefox') scan.disableRules(['aria-allowed-role']);
+  expect((await scan.analyze()).violations).toEqual([]);
 });
 
 test('uses the fixed width as the board overflows', async ({ page }) => {

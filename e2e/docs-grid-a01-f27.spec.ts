@@ -5,7 +5,6 @@ test.use({ baseURL: 'http://127.0.0.1:4321' });
 
 test('the thin adapters show identical state, patch minimally and pass the conformance suite', async ({
   page,
-  browserName,
 }) => {
   await page.goto('/components/grid/GRID-A01-F27/');
   const parity = page.getByText(/^All adapters show identical state: /);
@@ -61,8 +60,6 @@ test('the thin adapters show identical state, patch minimally and pass the confo
     page.getByRole('list', { name: 'Conformance results' }),
   ).toContainText('React: pass (8/8)');
 
-  // Firefox on Linux crashes in the axe scan (#1829); Chromium and WebKit still run it.
-  if (browserName === 'firefox') return;
   expect(
     (
       await new AxeBuilder({ page }).setLegacyMode().analyze()

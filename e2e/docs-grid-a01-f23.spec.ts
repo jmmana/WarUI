@@ -5,7 +5,6 @@ test.use({ baseURL: 'http://127.0.0.1:4321' });
 
 test('scrolls to a row id and restores the saved logical position', async ({
   page,
-  browserName,
 }) => {
   await page.goto('/components/grid/GRID-A01-F23/');
   const info = page.getByRole('status', { name: 'Viewport' });
@@ -20,8 +19,6 @@ test('scrolls to a row id and restores the saved logical position', async ({
       .getByRole('grid', { name: 'People' })
       .locator('[aria-rowindex="25002"]'),
   ).toBeVisible();
-  // Firefox on Linux crashes in the axe scan (#1829); Chromium and WebKit still run it.
-  if (browserName === 'firefox') return;
   expect(
     (
       await new AxeBuilder({ page }).setLegacyMode().analyze()

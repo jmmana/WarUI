@@ -7,7 +7,6 @@ const CSV = 'Id,Name,Age\n1,Ada,36\n2,Bo,41\n';
 
 test('browse input loads a CSV and a wrong type is rejected', async ({
   page,
-  browserName,
 }) => {
   await page.goto(URL);
   const result = page.getByRole('status', { name: 'File drop result' });
@@ -28,7 +27,6 @@ test('browse input loads a CSV and a wrong type is rejected', async ({
   });
   await expect(result).toContainText('people.csv: 2 rows inserted');
   await expect(page.getByRole('grid')).toHaveAttribute('aria-rowcount', '3');
-  if (browserName === 'firefox') return;
   expect(
     (
       await new AxeBuilder({ page }).setLegacyMode().analyze()

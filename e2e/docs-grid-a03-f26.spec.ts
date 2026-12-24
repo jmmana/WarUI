@@ -20,8 +20,7 @@ test('streams updates, reports measured metrics and stays scrollable', async ({
   await expect(page.locator('[data-index="200"]')).toBeVisible();
 });
 
-test('has no axe violations', async ({ page, browserName }) => {
-  test.skip(browserName === 'firefox', 'axe is covered in other browsers');
+test('has no axe violations', async ({ page }) => {
   await page.goto('/components/grid/GRID-A03-F26/');
   const results = await new AxeBuilder({ page }).include('#preview').analyze();
   expect(results.violations).toEqual([]);

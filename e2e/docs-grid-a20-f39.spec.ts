@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 
 test.use({ baseURL: 'http://127.0.0.1:4321' });
 
-test('report title and note rows in exports', async ({ page, browserName }) => {
+test('report title and note rows in exports', async ({ page }) => {
   await page.goto('/components/grid/GRID-A20-F39/');
   const result = page.getByRole('status', { name: 'Banner result' });
   await page.getByLabel('Title').fill('Quarterly sales');
@@ -16,9 +16,10 @@ test('report title and note rows in exports', async ({ page, browserName }) => {
   await page.getByLabel('Merge across').uncheck();
   await page.getByRole('button', { name: 'Export with banner' }).click();
   await expect(result).toContainText('Merged banner rows: 0');
-  if (browserName === 'firefox') return;
   expect(
-    (await new AxeBuilder({ page }).setLegacyMode().analyze()).violations.filter(
+    (
+      await new AxeBuilder({ page }).setLegacyMode().analyze()
+    ).violations.filter(
       (v) => v.impact === 'serious' || v.impact === 'critical',
     ),
   ).toEqual([]);

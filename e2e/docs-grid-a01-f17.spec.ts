@@ -5,7 +5,6 @@ test.use({ baseURL: 'http://127.0.0.1:4321' });
 
 test('invalid age is flagged with aria-invalid and a described error', async ({
   page,
-  browserName,
 }) => {
   await page.goto('/components/grid/GRID-A01-F17/');
   const qty = page.getByRole('textbox', { name: 'Age', exact: true });
@@ -24,8 +23,6 @@ test('invalid age is flagged with aria-invalid and a described error', async ({
   await expect(
     page.getByRole('status', { name: 'Validation status' }),
   ).not.toBeEmpty();
-  // Firefox on Linux crashes in the axe scan (#1829); Chromium and WebKit still run it.
-  if (browserName === 'firefox') return;
   expect(
     (
       await new AxeBuilder({ page }).setLegacyMode().analyze()

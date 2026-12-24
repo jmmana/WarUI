@@ -5,17 +5,12 @@ test.use({ baseURL: 'http://127.0.0.1:4321' });
 
 test('custom renderers per state, runtime switch and the empty CTA', async ({
   page,
-  browserName,
 }) => {
   await page.goto('/components/grid/GRID-A03-F07/');
   const custom = page.locator('[data-custom-overlay]');
   await expect(custom).toContainText('No orders yet');
-  if (browserName !== 'firefox') {
-    const results = await new AxeBuilder({ page })
-      .include('#preview')
-      .analyze();
-    expect(results.violations).toEqual([]);
-  }
+  const results = await new AxeBuilder({ page }).include('#preview').analyze();
+  expect(results.violations).toEqual([]);
   await page.getByLabel('Preview state').selectOption('loading');
   await expect(custom).toContainText('Fetching orders');
   await page.getByLabel('Preview state').selectOption('error');
