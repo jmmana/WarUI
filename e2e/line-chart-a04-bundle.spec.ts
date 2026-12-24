@@ -192,6 +192,34 @@ for (const [bundler, load] of BUNDLERS)
       expect(errors.join('\n')).toBe('');
     });
 
+    test('LINE-A04-F17 styles the crosshair and focus ring with their code', async ({
+      page,
+      browserName,
+    }) => {
+      const errors = await openLineChart(page, files);
+      await mount(page, { data: flat, series: series(solid) }, 'path.area');
+      await page.locator('war-line-chart').evaluate((chart: HTMLElement) => {
+        chart.style.setProperty('--war-linechart-axis-line', 'rgb(4, 5, 6)');
+        chart.style.setProperty('--war-linechart-focus', 'rgb(1, 2, 3)');
+      });
+      await page.locator('war-line-chart svg[part="svg"]').focus();
+      await page.keyboard.press('ArrowRight');
+      const crosshair = page.locator('war-line-chart .crosshair');
+      await expect(crosshair).toHaveCSS('stroke', 'rgb(4, 5, 6)');
+      await expect(crosshair).toHaveCSS('stroke-dasharray', '3px, 3px');
+      await expect(crosshair).toHaveCSS('pointer-events', 'none');
+      const ring = page.locator('war-line-chart .focus-marker');
+      await expect(ring).toHaveCSS('stroke', 'rgb(1, 2, 3)');
+      await expect(ring).toHaveCSS('stroke-width', '2px');
+      if (browserName === 'chromium') {
+        // Forced colours paint every marker with the text colour.
+        await page.emulateMedia({ forcedColors: 'active' });
+        await expect(ring).not.toHaveCSS('stroke', 'rgb(1, 2, 3)');
+        await expect(ring).toHaveCSS('stroke-width', '2px');
+      }
+      expect(errors.join('\n')).toBe('');
+    });
+
     test('LINE-A04-F24 replaces colours with patterns', async ({ page }) => {
       const errors = await openLineChart(page, files);
       await mount(

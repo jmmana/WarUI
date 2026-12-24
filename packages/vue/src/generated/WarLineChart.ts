@@ -18,8 +18,10 @@ import type {
   WarLineChartStroke,
   WarLineChartTheme,
   WarLineChartTooltip,
+  WarLineChartViewport,
   WarLineChartXAxis,
   WarLineChartYAxis,
+  WarLineChartZoom,
 } from '@warlockcode/warui';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
@@ -62,6 +64,8 @@ type NativeElement = HTMLElement & {
   source?: unknown;
   dataVersion?: unknown;
   xAxis?: WarLineChartXAxis | undefined;
+  zoom?: WarLineChartZoom | undefined;
+  viewport?: WarLineChartViewport | undefined;
   yAxis?: WarLineChartYAxis | undefined;
   tooltip?: WarLineChartTooltip | undefined;
   legend?: boolean | WarLineChartLegend | undefined;
@@ -131,6 +135,10 @@ export const WarLineChart = defineComponent({
     source: { type: null as unknown as PropType<unknown> },
     dataVersion: { type: null as unknown as PropType<unknown> },
     xAxis: { type: null as unknown as PropType<WarLineChartXAxis | undefined> },
+    zoom: { type: null as unknown as PropType<WarLineChartZoom | undefined> },
+    viewport: {
+      type: null as unknown as PropType<WarLineChartViewport | undefined>,
+    },
     yAxis: { type: null as unknown as PropType<WarLineChartYAxis | undefined> },
     tooltip: {
       type: null as unknown as PropType<WarLineChartTooltip | undefined>,
@@ -180,6 +188,9 @@ export const WarLineChart = defineComponent({
       event instanceof CustomEvent,
     'curve-change': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
+    'viewport-change': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'zoom-reset': (event: CustomEvent<unknown>) => event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -211,6 +222,8 @@ export const WarLineChart = defineComponent({
         syncProp(node, 'source', props.source);
         syncProp(node, 'dataVersion', props.dataVersion);
         syncProp(node, 'xAxis', props.xAxis);
+        syncProp(node, 'zoom', props.zoom);
+        syncProp(node, 'viewport', props.viewport);
         syncProp(node, 'yAxis', props.yAxis);
         syncProp(node, 'tooltip', props.tooltip);
         syncProp(node, 'legend', props.legend);
@@ -270,6 +283,12 @@ export const WarLineChart = defineComponent({
           },
           'on:war-curve-change': (event: CustomEvent<unknown>) => {
             emit('curve-change', event);
+          },
+          'on:war-viewport-change': (event: CustomEvent<unknown>) => {
+            emit('viewport-change', event);
+          },
+          'on:war-zoom-reset': (event: CustomEvent<unknown>) => {
+            emit('zoom-reset', event);
           },
         },
         [...(slots.default?.() ?? [])],

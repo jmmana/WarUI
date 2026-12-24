@@ -75,11 +75,6 @@ export const lineChartStyles = [
       stroke: var(--war-linechart-bg, var(--war-color-surface));
       stroke-width: 1;
     }
-    .crosshair {
-      stroke: var(--war-linechart-axis-line, var(--war-color-border));
-      stroke-dasharray: 3 3;
-      pointer-events: none;
-    }
     .hit {
       fill: transparent;
     }
@@ -116,10 +111,6 @@ export const lineChartStyles = [
     .marker.selected {
       stroke: var(--war-linechart-selected, var(--war-color-text));
       stroke-width: 2.5;
-    }
-    .focus-marker {
-      stroke: var(--war-linechart-focus, var(--war-color-text));
-      stroke-width: 2;
     }
     .marker-canvas {
       position: absolute;

@@ -14,7 +14,8 @@ import {
   resolvePlotBox,
   resolveSecondAxis,
 } from './line-chart-plot.js';
-import { getLinePart, getTimePart } from './line-chart-parts.js';
+import { getLinePart, getTimePart, lineParts } from './line-chart-parts.js';
+import { registerMessages } from '../../base/messages.js';
 import type { TimeScale } from './line-chart-core-types.js';
 import { isAxisStyled, isScalePending } from './line-chart-records.js';
 
@@ -139,7 +140,19 @@ export function getStepEnds(scene: LineScene, s: ResolvedSeries) {
   };
 }
 
-/** Computes the plot box, scales and series lists of one render. */
+/** Lets the zoom change the scene to its window. */
+function applyZoomView(chart: LineChartHost, scene: LineScene): void {
+  const part = getLinePart(chart, 'zoom');
+  if (part) part.applyView(chart, scene, registerMessages);
+  // No full drawing that jumps to the window later.
+  else if (chart.viewport && !chart.failedParts.has('zoom')) scene.painted = [];
+}
+
+/**
+ * Computes the plot box, scales and series lists of one render. The emphasised
+ * series paints last, so it is on top, and none is drawn on a scale that is
+ * still to come; the second domain is kept for the table and the tooltip.
+ */
 export function createScene(chart: LineChartHost) {
   const width = chart.chartWidth;
   const showLegend = chart.legendVisible && chart.resolved.series.length > 0;
@@ -156,12 +169,9 @@ export function createScene(chart: LineChartHost) {
   const xAt = time?.xAt ?? createXScale(cats.length, isEdge, left, pw);
   const yAt = createValueScale(domain, top, ph);
   const { domain2, yAt2 } = resolveSecondAxis(chart, { top, ph, yAt });
-  // For the table and tooltip.
   if (domain2) secondDomains.set(chart, domain2);
   const isFirstUnused = isFirstAxisUnused(chart);
   const visible = chart.resolved.series.filter((s) => s.visible);
-  // The emphasised series paints last, so it is on top.
-  // No series on a scale that is still to come.
   const painted = (
     isScalePending(chart) ? [] : [...chart.resolved.series]
   ).sort(
@@ -169,7 +179,7 @@ export function createScene(chart: LineChartHost) {
       Number(a.id === chart.emphasized) - Number(b.id === chart.emphasized) ||
       a.zIndex - b.zIndex,
   );
-  return {
+  const scene = {
     ...plot,
     chart,
     width,
@@ -189,6 +199,9 @@ export function createScene(chart: LineChartHost) {
     isCanvas: isCanvasRenderer(chart, visible),
     isLineCanvas: chart.renderer === 'canvas',
   };
+  if (chart.zoom || chart.viewport || lineParts.zoom)
+    applyZoomView(chart, scene);
+  return scene;
 }
 
 /** The axis part, for a chart whose axis options use it. */

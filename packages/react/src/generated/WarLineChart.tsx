@@ -21,8 +21,10 @@ import type {
   WarLineChartStroke,
   WarLineChartTheme,
   WarLineChartTooltip,
+  WarLineChartViewport,
   WarLineChartXAxis,
   WarLineChartYAxis,
+  WarLineChartZoom,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -65,6 +67,8 @@ type NativeElement = HTMLElement & {
   source?: unknown;
   dataVersion?: unknown;
   xAxis?: WarLineChartXAxis | undefined;
+  zoom?: WarLineChartZoom | undefined;
+  viewport?: WarLineChartViewport | undefined;
   yAxis?: WarLineChartYAxis | undefined;
   tooltip?: WarLineChartTooltip | undefined;
   legend?: boolean | WarLineChartLegend | undefined;
@@ -104,6 +108,8 @@ export interface WarLineChartProps extends Omit<
   | 'source'
   | 'dataVersion'
   | 'xAxis'
+  | 'zoom'
+  | 'viewport'
   | 'yAxis'
   | 'tooltip'
   | 'legend'
@@ -128,6 +134,8 @@ export interface WarLineChartProps extends Omit<
   | 'onDataIssue'
   | 'onSeriesStateChange'
   | 'onCurveChange'
+  | 'onViewportChange'
+  | 'onZoomReset'
 > {
   data?: unknown[];
   series?: WarLineChartSeries[];
@@ -160,6 +168,8 @@ export interface WarLineChartProps extends Omit<
   source?: unknown;
   dataVersion?: unknown;
   xAxis?: WarLineChartXAxis | undefined;
+  zoom?: WarLineChartZoom | undefined;
+  viewport?: WarLineChartViewport | undefined;
   yAxis?: WarLineChartYAxis | undefined;
   tooltip?: WarLineChartTooltip | undefined;
   legend?: boolean | WarLineChartLegend | undefined;
@@ -184,6 +194,8 @@ export interface WarLineChartProps extends Omit<
   onDataIssue?: (event: CustomEvent<unknown>) => void;
   onSeriesStateChange?: (event: CustomEvent<unknown>) => void;
   onCurveChange?: (event: CustomEvent<unknown>) => void;
+  onViewportChange?: (event: CustomEvent<unknown>) => void;
+  onZoomReset?: (event: CustomEvent<unknown>) => void;
 }
 
 export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
@@ -213,6 +225,8 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       source,
       dataVersion,
       xAxis,
+      zoom,
+      viewport,
       yAxis,
       tooltip,
       legend,
@@ -237,6 +251,8 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       onDataIssue,
       onSeriesStateChange,
       onCurveChange,
+      onViewportChange,
+      onZoomReset,
       ...attributes
     },
     ref,
@@ -271,6 +287,8 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       syncProp(node, 'source', source);
       syncProp(node, 'dataVersion', dataVersion);
       syncProp(node, 'xAxis', xAxis);
+      syncProp(node, 'zoom', zoom);
+      syncProp(node, 'viewport', viewport);
       syncProp(node, 'yAxis', yAxis);
       syncProp(node, 'tooltip', tooltip);
       syncProp(node, 'legend', legend);
@@ -337,6 +355,14 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
         onCurveChange?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-curve-change', handleonCurveChange);
+      const handleonViewportChange = (event: Event) => {
+        onViewportChange?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-viewport-change', handleonViewportChange);
+      const handleonZoomReset = (event: Event) => {
+        onZoomReset?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-zoom-reset', handleonZoomReset);
       return () => {
         node.removeEventListener('war-render-complete', handleonRenderComplete);
         node.removeEventListener('war-crossover', handleonCrossover);
@@ -357,6 +383,8 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
           handleonSeriesStateChange,
         );
         node.removeEventListener('war-curve-change', handleonCurveChange);
+        node.removeEventListener('war-viewport-change', handleonViewportChange);
+        node.removeEventListener('war-zoom-reset', handleonZoomReset);
       };
     });
 

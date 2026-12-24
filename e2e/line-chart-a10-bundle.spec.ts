@@ -1,0 +1,195 @@
+/** Zoom (LINE-A10) in a browser, in production bundles. */
+import { expect, test, type Page } from '@playwright/test';
+import { BUNDLERS, openLineChart } from './fixtures/bundled-line-chart.js';
+
+const data = Array.from({ length: 101 }, (_, i) => ({
+  category: `c${i}`,
+  value: i % 2 ? 80 : 20,
+}));
+
+/** Mounts a 600 px chart under a tall page, so that the page can scroll. */
+async function mount(page: Page, props: object) {
+  await page.evaluate((options) => {
+    const chart = document.createElement('war-line-chart');
+    Object.assign(chart, {
+      label: 'Sales',
+      width: 600,
+      animation: false,
+      ...options,
+    });
+    const filler = document.createElement('div');
+    filler.style.height = '3000px';
+    document.body.replaceChildren(chart, filler);
+  }, props);
+  await expect(page.locator('war-line-chart path.line')).toBeAttached();
+}
+
+const state = (page: Page) =>
+  page.evaluate(() => {
+    const chart = document.querySelector('war-line-chart')!;
+    const root = chart.shadowRoot!;
+    const { plotBox } = chart as unknown as {
+      plotBox: { left: number; top: number; width: number; height: number };
+    };
+    const box = root.querySelector('svg[part="svg"]')!.getBoundingClientRect();
+    return {
+      labels: [...root.querySelectorAll('.axis-x text')].map(
+        (t) => t.textContent,
+      ),
+      clip: root.querySelector('g.series')?.getAttribute('clip-path') ?? null,
+      plot: { ...plotBox, x: box.left, y: box.top },
+    };
+  });
+
+/** A wheel event on the plot; true when the chart took it. */
+const turn = (page: Page, deltaY: number) =>
+  page.evaluate((delta) => {
+    const root = document.querySelector('war-line-chart')!.shadowRoot!;
+    const svg = root.querySelector('svg[part="svg"]')!;
+    const box = svg.getBoundingClientRect();
+    const event = new WheelEvent('wheel', {
+      bubbles: true,
+      cancelable: true,
+      // As a real wheel event, so that it leaves the shadow root.
+      composed: true,
+      deltaY: delta,
+      clientX: box.left + box.width / 2,
+      clientY: box.top + box.height / 2,
+    });
+    svg.dispatchEvent(event);
+    return event.defaultPrevented;
+  }, deltaY);
+
+for (const [bundler, load] of BUNDLERS) {
+  test.describe(`${bundler} bundle`, () => {
+    let files: Map<string, string>;
+    test.beforeAll(async () => {
+      files = await load();
+    });
+
+    test('LINE-A10-F01/F03 zooms and resets, with code loaded on demand', async ({
+      page,
+      browserName,
+    }) => {
+      const loaded: string[] = [];
+      page.on('request', (request) =>
+        loaded.push(request.url().split('/bundled-app/')[1]!),
+      );
+      const errors = await openLineChart(page, files);
+      const hasZoomCode = () =>
+        loaded.some((name) => files.get(name)?.includes('zoom-reset'));
+      await mount(page, { data });
+      expect(hasZoomCode()).toBe(false);
+      await mount(page, { data, zoom: {} });
+      await expect.poll(hasZoomCode).toBe(true);
+      const button = page.getByRole('button', { name: 'Reset zoom' });
+      await expect(button).toBeHidden();
+      // Scrolling out with everything shown is the page's.
+      await expect.poll(() => turn(page, 100)).toBe(false);
+      await expect.poll(() => turn(page, -100)).toBe(true);
+      await expect(button).toBeVisible();
+      const zoomed = await state(page);
+      expect(zoomed.clip).toMatch(/zoom/);
+      expect(zoomed.labels).not.toContain('c0');
+      // Headless WebKit here delivers no mouse events.
+      if (browserName === 'webkit') await button.press('Enter');
+      else await button.click();
+      await expect(button).toBeFocused();
+      await expect.poll(async () => (await state(page)).clip).toBeNull();
+      expect((await state(page)).labels).toContain('c0');
+      await expect(page.locator('war-line-chart .zoom-live')).toHaveText(
+        'Showing full range',
+      );
+      expect(errors).toEqual([]);
+    });
+
+    test('LINE-A10-F01 the real wheel does not scroll the page while zooming', async ({
+      page,
+    }) => {
+      await openLineChart(page, files);
+      // Zooming out of this window: the page could scroll down instead.
+      await mount(page, { data, zoom: {}, viewport: { x: [40, 60] } });
+      // The zoom listens once its code has arrived, which also brings the button.
+      await expect(
+        page.locator('war-line-chart button.zoom-reset'),
+      ).toBeAttached();
+      // The drawing has to be on screen before the pointer can hit it.
+      await page.evaluate(
+        () =>
+          new Promise((done) =>
+            requestAnimationFrame(() => requestAnimationFrame(done)),
+          ),
+      );
+      await page.evaluate(() => {
+        const seen: unknown[] = [];
+        Object.assign(window, { seen });
+        window.addEventListener('wheel', (event) =>
+          seen.push([
+            event.deltaY,
+            event.defaultPrevented,
+            (event.composedPath()[0] as Element).tagName,
+          ]),
+        );
+      });
+      const { plot } = await state(page);
+      await page.mouse.move(
+        plot.x + plot.left + plot.width / 2,
+        plot.y + plot.top + plot.height / 2,
+      );
+      await page.mouse.wheel(0, 100);
+      const seen = () => page.evaluate('JSON.stringify(window.seen)');
+      await expect.poll(seen).not.toBe('[]');
+      // Taken by the chart, so the page stays where it was.
+      expect(await seen()).toContain('[100,true,');
+      const from = () =>
+        page.evaluate(
+          () => document.querySelector('war-line-chart')!.viewport!.x![0],
+        );
+      await expect.poll(from).toBeLessThan(40);
+      expect(await page.evaluate(() => scrollY)).toBe(0);
+      // With the zoom off, the same wheel scrolls the page.
+      await page.evaluate(() => {
+        document.querySelector('war-line-chart')!.zoom = { enabled: false };
+      });
+      await page.mouse.wheel(0, 100);
+      await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+    });
+
+    test('LINE-A10-F01 cuts canvas lines at the sides of the plot', async ({
+      page,
+    }) => {
+      await openLineChart(page, files);
+      await mount(page, {
+        data,
+        renderer: 'canvas',
+        markers: { visible: false },
+        viewport: { x: [40.25, 60.75] },
+      });
+      const painted = () =>
+        page.evaluate(() => {
+          const chart = document.querySelector('war-line-chart')!;
+          const canvas = chart.shadowRoot!.querySelector('canvas')!;
+          const { plotBox } = chart as unknown as {
+            plotBox: { left: number; width: number };
+          };
+          const ratio = canvas.width / canvas.getBoundingClientRect().width;
+          const count = (from: number, to: number) => {
+            const width = Math.max(1, Math.floor((to - from) * ratio));
+            const pixels = canvas
+              .getContext('2d')!
+              .getImageData(from * ratio, 0, width, canvas.height).data;
+            return pixels.filter((v, i) => i % 4 === 3 && v > 0).length;
+          };
+          const end = plotBox.left + plotBox.width;
+          return {
+            inside: count(plotBox.left, end),
+            left: count(0, plotBox.left - 8),
+          };
+        });
+      await expect
+        .poll(async () => (await painted()).inside)
+        .toBeGreaterThan(0);
+      await expect.poll(async () => (await painted()).left).toBe(0);
+    });
+  });
+}

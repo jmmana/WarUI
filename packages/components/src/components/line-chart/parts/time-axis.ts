@@ -38,6 +38,11 @@ const scales = new WeakMap<
   LineChartHost,
   { key: unknown[]; scale: TimeScale; places: number[] }
 >();
+/** The scales of a zoomed window, so that neither throws the other away. */
+const windows = new WeakMap<
+  LineChartHost,
+  { key: unknown[]; scale: TimeScale; places: number[] }
+>();
 
 /** The zone, locale and calendar the options ask for. */
 function getTimeText(chart: LineChartHost): TimeText {
@@ -190,38 +195,56 @@ function renderTimeAxis(
   ${ticks.map(({ x, text }) => svg`<text x=${x} y=${y} dy=${rot ? '0.35em' : nothing} text-anchor=${anchor(x, text)} transform=${rot ? `rotate(${rot} ${x} ${y})` : nothing}>${text}</text>`)}</g>`;
 }
 
+/** The instant of one category of a time axis. */
+export const getInstant = (
+  chart: LineChartHost,
+  category: string,
+): number | undefined => shapes.get(chart)?.instants.get(category);
+
 /** Positions, grid and drawing over `width` pixels from `left`; undefined without instants. */
 export function createTimeScale(
   chart: LineChartHost,
   left: number,
   width: number,
+  view?: readonly [from: number, to: number],
 ): TimeScale | undefined {
+  const cache = view ? windows : scales;
   // A redraw for the pointer keeps the scale: it formats every tick.
   const locale = chart.locale ?? chart.localize.locale;
-  const key = [chart.resolved, chart.xAxis, locale, left, width];
-  const last = scales.get(chart);
+  const key = [
+    chart.resolved,
+    chart.xAxis,
+    locale,
+    left,
+    width,
+    ...(view ?? []),
+  ];
+  const last = cache.get(chart);
   if (last?.key.every((part, i) => part === key[i])) return last.scale;
   const known = shapes.get(chart)?.instants;
   const instants = chart.resolved.categories.map((c) => known?.get(c) ?? NaN);
   if (!instants.length || instants.some(Number.isNaN)) return undefined;
   // First and last in drawing order, so a reversed axis runs the other way.
-  const first = instants[0]!;
-  const span = instants.at(-1)! - first;
+  const whole = instants.at(-1)! - instants[0]!;
+  const first = instants[0]! + (view?.[0] ?? 0) * whole;
+  const span = view ? (view[1] - view[0]) * whole : whole;
+  // What the ticks and the name of the axis cover.
+  const ends = view ? [first, first + span] : instants;
   const place = (t: number) => left + (span ? (t - first) / span : 0.5) * width;
   const places = instants.map(place);
   const time = getTimeText(chart);
-  const { interval, found } = getTickInstants(chart, instants, width, time);
+  const { interval, found } = getTickInstants(chart, ends, width, time);
   const ticks = found.map((instant) => ({
     x: place(instant),
     text: formatTickLabel(chart, instant, interval, time),
   }));
-  const name = getTimeAxisName(chart, instants, time);
+  const name = getTimeAxisName(chart, ends, time);
   const scale: TimeScale = {
     xAt: (index) => places[index]!,
     grid: ticks.map((tick) => tick.x),
     render: (scene) => renderTimeAxis(scene, ticks, name),
   };
-  scales.set(chart, { key, scale, places });
+  cache.set(chart, { key, scale, places });
   return scale;
 }
 

@@ -40,3 +40,9 @@ export {
   type WarLineChartTimeUnit,
   type WarLineChartYAxis,
 } from './war-line-chart.js';
+export type {
+  WarLineChartViewport,
+  WarLineChartViewportChange,
+  WarLineChartViewportEnd,
+  WarLineChartZoom,
+} from './line-chart-zoom-types.js';
