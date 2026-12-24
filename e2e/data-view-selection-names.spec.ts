@@ -199,6 +199,10 @@ for (const bundler of BUNDLERS)
     test('DATA-A07-F19 invert in exclude mode swaps; scrollToKey answers; early calls', async ({ page }) => {
       await mount(page, app, 'view.selectionOptions = { totalCount: 500 };', 'view.early = view.selectKeys([1]);');
       await expect.poll(() => selected(page)).toEqual([1]);
+      await inView(page, 'return view.loadSelection()');
+      expect(await inView(page, 'return view.getSelection({ flat: true })')).toEqual([1]);
+      expect(await inView(page, 'return view.selectKeys([3])')).toBe(1);
+      await inView(page, 'view.deselectKeys([3])');
       await inView(page, 'view.clearSelection(); view.selectEntireDataset(); view.deselectKeys([2]); view.invertSelection()');
       expect(await inView(page, 'return view.getSelectionModel()')).toMatchObject({ mode: 'include', keys: [2] });
       expect(await inView(page, 'return view.scrollToKey(8)')).toBe(true);
