@@ -60,7 +60,7 @@ describe('DATA-A07 development hints on a controlled selection', () => {
   it('DATA-A07-F08 F10 warns on the switch, on unknown keys and on locked keys', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     setDevMode(true);
-    const element = document.createElement('war-data-view');
+    const element = document.createElement('war-data-view') as WarDataView;
     Object.assign(element, {
       keyField: 'id',
       data: [{ id: 1 }, { id: 2 }],
