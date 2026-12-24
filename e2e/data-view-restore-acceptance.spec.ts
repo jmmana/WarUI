@@ -110,4 +110,36 @@ for (const bundler of BUNDLERS)
       expect(await inView(page, 'return view.filterExpression ?? null')).toBeNull();
       expect(errors).toEqual([]);
     });
+
+    test('DATA-A12-F10 prints every row from its own frame and gives the focus back', async ({ page }) => {
+      const errors = await mount(page, app, "view.virtual = true; view.style.cssText = 'display:block;height:200px;overflow:auto'");
+      await page.evaluate(() => {
+        const trigger = document.body.appendChild(document.createElement('button'));
+        trigger.textContent = 'Print';
+        const view = document.querySelector('war-data-view') as HTMLElement & { print(options: object): void };
+        (window as any).seen = {};
+        const append = document.body.appendChild.bind(document.body);
+        // The frame's print is read before it is called; no dialog opens.
+        document.body.appendChild = <T extends Node>(node: T): T => {
+          const added = append(node);
+          if (node instanceof HTMLIFrameElement) {
+            const frame = node.contentWindow!;
+            frame.print = () => {
+              (window as any).seen.rows = frame.document.querySelectorAll('tbody tr').length;
+              (window as any).seen.caption = frame.document.querySelector('caption')!.textContent;
+              frame.dispatchEvent(new Event('afterprint'));
+            };
+          }
+          return added;
+        };
+        trigger.focus();
+        view.addEventListener('war-after-print', () => ((window as any).seen.after = true));
+        trigger.addEventListener('click', () => view.print({ asTable: true, title: 'Pick list' }));
+      });
+      const trigger = page.getByRole('button', { name: 'Print', exact: true });
+      await trigger.click();
+      await expect.poll(() => page.evaluate(() => (window as any).seen)).toEqual({ rows: 60, caption: 'Pick list', after: true });
+      await expect(page.locator('iframe')).toHaveCount(0);
+      expect(errors).toEqual([]);
+    });
   });
