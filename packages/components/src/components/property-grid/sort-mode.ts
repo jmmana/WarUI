@@ -81,10 +81,12 @@ export function emitSortModeChanging(
   return allowed;
 }
 
-function updateLayout(
+/** Writes what shows `name`, unless it shows already or is not a mode. */
+export function applySortLayout(
   host: WarPropertyGrid,
   name: WarPropertySortModeName,
 ): void {
+  if (!Object.hasOwn(MODES, name) || getSortModeName(host) === name) return;
   // The flat alphabetical list is the `view` of the toolbar: it writes only
   // that, so that its button brings back what was there.
   if (name === 'alphabetical') {
@@ -122,7 +124,7 @@ export async function applySortMode(
     return true;
   }
   if (!emitSortModeChanging(host, name, source)) return false;
-  updateLayout(host, name);
+  applySortLayout(host, name);
   await host.updateComplete;
   return true;
 }

@@ -28,6 +28,7 @@ import type {
   WarPropertySchemaOptions,
   WarPropertySortMode,
   WarPropertySortModeName,
+  WarPropertySortState,
   WarPropertySorting,
   WarPropertyStore,
 } from '@warlockcode/warui';
@@ -237,6 +238,8 @@ export interface WarPropertyGridProps extends Omit<
   | 'locale'
   | 'showMissingKeys'
   | 'selectedObject'
+  | 'onPinChange'
+  | 'onStateRestored'
   | 'onChange'
   | 'onValueChange'
   | 'onEditorResolved'
@@ -369,6 +372,10 @@ export interface WarPropertyGridProps extends Omit<
   locale?: string | undefined;
   showMissingKeys?: boolean | undefined;
   selectedObject?: object | undefined;
+  onPinChange?: (event: CustomEvent<{ key: string; pinned: boolean }>) => void;
+  onStateRestored?: (
+    event: CustomEvent<{ state: WarPropertySortState }>,
+  ) => void;
   onChange?: (event: CustomEvent<WarPropertyChangeDetail>) => void;
   onValueChange?: (
     event: CustomEvent<{
@@ -544,6 +551,8 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       locale,
       showMissingKeys,
       selectedObject,
+      onPinChange,
+      onStateRestored,
       onChange,
       onValueChange,
       onEditorResolved,
@@ -671,6 +680,16 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'locale', locale);
       syncProp(node, 'showMissingKeys', showMissingKeys);
       syncProp(node, 'selectedObject', selectedObject);
+      const handleonPinChange = (event: Event) => {
+        onPinChange?.(event as CustomEvent<{ key: string; pinned: boolean }>);
+      };
+      node.addEventListener('war-pin-change', handleonPinChange);
+      const handleonStateRestored = (event: Event) => {
+        onStateRestored?.(
+          event as CustomEvent<{ state: WarPropertySortState }>,
+        );
+      };
+      node.addEventListener('war-state-restored', handleonStateRestored);
       const handleonChange = (event: Event) => {
         onChange?.(event as CustomEvent<WarPropertyChangeDetail>);
       };
@@ -859,6 +878,8 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       };
       node.addEventListener('war-name-width-change', handleonNameWidthChange);
       return () => {
+        node.removeEventListener('war-pin-change', handleonPinChange);
+        node.removeEventListener('war-state-restored', handleonStateRestored);
         node.removeEventListener('war-change', handleonChange);
         node.removeEventListener('war-value-change', handleonValueChange);
         node.removeEventListener('war-editor-resolved', handleonEditorResolved);

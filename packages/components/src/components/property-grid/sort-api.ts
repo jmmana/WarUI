@@ -3,7 +3,10 @@ import { featureModule } from '../../base/features.js';
 import type * as Grid from './features/grid.js';
 import { PropertyGridApi } from './property-grid-api.js';
 import type { WarPropertyDescriptor } from './property-descriptor-types.js';
-import type { WarPropertySortModeName } from './sort-types.js';
+import type {
+  WarPropertySortModeName,
+  WarPropertySortState,
+} from './sort-types.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 
 export abstract class PropertyGridSortApi extends PropertyGridApi {
@@ -39,6 +42,19 @@ export abstract class PropertyGridSortApi extends PropertyGridApi {
     const grid =
       featureModule<typeof Grid>(this, 'grid') ?? (await this.loadGrid());
     return grid ? grid.applyPropertyRemoval(this.createContext(), key) : false;
+  }
+
+  /** The mode, direction, category order, pins and open headings. */
+  getState(): WarPropertySortState {
+    const grid = featureModule<typeof Grid>(this, 'grid');
+    return grid?.getSortState(this.createContext()) ?? { version: 1 };
+  }
+
+  /** Takes what `getState` returned; false when it is not such a thing. */
+  async setState(state: WarPropertySortState): Promise<boolean> {
+    const grid =
+      featureModule<typeof Grid>(this, 'grid') ?? (await this.loadGrid());
+    return grid ? grid.applySortState(this.createContext(), state) : false;
   }
 
   /** Sorts again, for a comparator that reads something that changed. */

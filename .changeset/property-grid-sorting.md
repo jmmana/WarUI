@@ -15,3 +15,5 @@ Also `sorting.toolbarModes`, one toolbar button per mode, with the buttons as on
 `selectedProperty`, `war-selection-change` and `sorting.scrollSelected`; the focus follows its row when the order changes. `addProperty()`, `removeProperty()` and `war-properties-change`.
 
 Pinned properties (`sorting.pinned`, `sorting.pinScope`, `sorting.allowUserPinning`, a row menu and `war-pin-change`) and `sorting.autoResort`: by default a row waits for its editor to close before it moves.
+
+`getState()`, `setState()`, `sorting.persistState` with `sorting.persistKey` (localStorage, off by default) and `war-state-restored`.

@@ -35,6 +35,7 @@ import type {
   WarPropertySchemaOptions,
   WarPropertySortMode,
   WarPropertySortModeName,
+  WarPropertySortState,
   WarPropertySorting,
   WarPropertyStore,
 } from '@warlockcode/warui';
@@ -153,6 +154,8 @@ type NativeElement = HTMLElement & {
   template: `
     <war-property-grid
       #control
+      (war-pin-change)="handleonPinChange($event)"
+      (war-state-restored)="handleonStateRestored($event)"
       (war-change)="handleonChange($event)"
       (war-value-change)="handleonValueChange($event)"
       (war-editor-resolved)="handleonEditorResolved($event)"
@@ -314,6 +317,9 @@ export class WarPropertyGrid {
   readonly locale = input<string | undefined>();
   readonly showMissingKeys = input<boolean | undefined>();
   readonly selectedObject = input<object | undefined>();
+  readonly pinChange = output<CustomEvent<{ key: string; pinned: boolean }>>();
+  readonly stateRestored =
+    output<CustomEvent<{ state: WarPropertySortState }>>();
   readonly change = output<CustomEvent<WarPropertyChangeDetail>>();
   readonly valueChange = output<
     CustomEvent<{
@@ -506,6 +512,18 @@ export class WarPropertyGrid {
       syncProp(control, 'showMissingKeys', this.showMissingKeys());
       syncProp(control, 'selectedObject', this.selectedObject());
     });
+  }
+
+  protected handleonPinChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ key: string; pinned: boolean }>;
+
+    this.pinChange.emit(customEvent);
+  }
+
+  protected handleonStateRestored(event: Event): void {
+    const customEvent = event as CustomEvent<{ state: WarPropertySortState }>;
+
+    this.stateRestored.emit(customEvent);
   }
 
   protected handleonChange(event: Event): void {

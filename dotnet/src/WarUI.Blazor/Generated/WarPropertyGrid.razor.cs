@@ -8,6 +8,7 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarPropertyGridPinChangeDetail([property: JsonPropertyName("key")] string Key, [property: JsonPropertyName("pinned")] bool Pinned);
 public sealed record WarPropertyGridCategoryExpandedDetail([property: JsonPropertyName("category")] string Category);
 public sealed record WarPropertyGridCategoryCollapsedDetail([property: JsonPropertyName("category")] string Category);
 public sealed record WarPropertyGridRowExpandedDetail([property: JsonPropertyName("key")] string Key);
@@ -114,6 +115,8 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public string? Locale { get; set; }
     [Parameter] public JsonElement? ShowMissingKeys { get; set; }
     [Parameter] public JsonElement? SelectedObject { get; set; }
+    [Parameter] public EventCallback<WarPropertyGridPinChangeDetail> OnPinChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnStateRestored { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValueChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnEditorResolved { get; set; }
@@ -175,6 +178,8 @@ public partial class WarPropertyGrid : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-pin-change"] = nameof(ReceiveOnPinChange),
+                ["war-state-restored"] = nameof(ReceiveOnStateRestored),
                 ["war-change"] = nameof(ReceiveOnChange),
                 ["war-value-change"] = nameof(ReceiveOnValueChange),
                 ["war-editor-resolved"] = nameof(ReceiveOnEditorResolved),
@@ -297,6 +302,18 @@ public partial class WarPropertyGrid : IAsyncDisposable
             ["showMissingKeys"] = ShowMissingKeys,
             ["selectedObject"] = SelectedObject,
         });
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPinChange(WarPropertyGridPinChangeDetail detail)
+    {
+        await OnPinChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnStateRestored(JsonElement detail)
+    {
+        await OnStateRestored.InvokeAsync(detail);
     }
 
     [JSInvokable]

@@ -25,6 +25,7 @@ import type {
   WarPropertySchemaOptions,
   WarPropertySortMode,
   WarPropertySortModeName,
+  WarPropertySortState,
   WarPropertySorting,
   WarPropertyStore,
 } from '@warlockcode/warui';
@@ -387,6 +388,10 @@ export const WarPropertyGrid = defineComponent({
     selectedObject: { type: null as unknown as PropType<object | undefined> },
   },
   emits: {
+    'pin-change': (event: CustomEvent<{ key: string; pinned: boolean }>) =>
+      event instanceof CustomEvent,
+    'state-restored': (event: CustomEvent<{ state: WarPropertySortState }>) =>
+      event instanceof CustomEvent,
     change: (event: CustomEvent<WarPropertyChangeDetail>) =>
       event instanceof CustomEvent,
     'value-change': (
@@ -593,6 +598,16 @@ export const WarPropertyGrid = defineComponent({
         {
           ...attrs,
           ref: control,
+          'on:war-pin-change': (
+            event: CustomEvent<{ key: string; pinned: boolean }>,
+          ) => {
+            emit('pin-change', event);
+          },
+          'on:war-state-restored': (
+            event: CustomEvent<{ state: WarPropertySortState }>,
+          ) => {
+            emit('state-restored', event);
+          },
           'on:war-change': (event: CustomEvent<WarPropertyChangeDetail>) => {
             emit('change', event);
           },

@@ -24,6 +24,7 @@ import { handleSelection, setSelection } from './selection.js';
 import { handleSortAnnouncement } from './sort-announce.js';
 import { handleSortModeChange } from './sort-mode.js';
 import { handleMovedRow } from './sort-hold.js';
+import { handleStateSave, handleStoredState } from './sort-state.js';
 import { emitValidityChanges } from './validity.js';
 import { emitResolvedDescriptors } from './resolved.js';
 import { applyVisibility, type Seen } from './visibility.js';
@@ -193,10 +194,18 @@ export function render(host: unknown, context: GridContext): TemplateResult {
   }
 }
 
+/** Says and saves a new order. */
+function handleSortNews(context: GridContext, rows: readonly GridRow[]): void {
+  handleSortModeChange(context);
+  handleSortAnnouncement(context, rows);
+  handleStateSave(context);
+}
+
 function renderContent(context: GridContext): TemplateResult {
   const state = getState(context.host);
   if (handleResolution(context.host).isFailed)
     return renderSchemaError(context);
+  handleStoredState(context);
   const seen: Seen = new Map();
   const rows = createRows({ ...context, state, seen });
   applyVisibility(context, rows, seen);
@@ -212,8 +221,7 @@ function renderContent(context: GridContext): TemplateResult {
     : undefined;
   reportValidity(context);
   emitDiscovery(context, found);
-  handleSortModeChange(context);
-  handleSortAnnouncement(context, rows);
+  handleSortNews(context, rows);
   if (context.host.diagnostics?.enabled)
     loadOptional<typeof Diagnostics>(
       context.host,

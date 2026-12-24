@@ -40,6 +40,17 @@ export interface WarPropertyCategorySorting {
   readonly comparator?: WarPropertySorting['comparator'];
 }
 
+/** What `getState` returns and `setState` takes. */
+export interface WarPropertySortState {
+  readonly version: 1;
+  readonly sortMode?: WarPropertySortModeName;
+  readonly sortDirection?: 'asc' | 'desc';
+  readonly categorySortMode?: 'alphabetical' | 'firstAppearance';
+  readonly pinned?: readonly string[];
+  /** Headings by name; false for the closed ones. */
+  readonly categoryExpanded?: Readonly<Record<string, boolean>>;
+}
+
 export interface WarPropertySorting {
   /** Properties that stay on top, whatever the order. */
   readonly pinned?: readonly string[];
@@ -52,6 +63,13 @@ export interface WarPropertySorting {
    * editor closes, `never` until `refreshSort()`, `immediate` while typing.
    */
   readonly autoResort?: 'never' | 'onCommit' | 'immediate';
+  /**
+   * Saves `getState()` in `localStorage` under `persistKey` and restores it.
+   * Off by default; nothing is sent anywhere. Functions such as `comparator`
+   * are not saved, only the name of the mode.
+   */
+  readonly persistState?: boolean;
+  readonly persistKey?: string;
   /** Scrolls the selected row into view when the order changes. */
   readonly scrollSelected?: boolean;
   /** One toolbar button for each, in this order, in place of the view one. */
