@@ -113,7 +113,10 @@ describe('LINE-A10-F08 keyboard zoom and pan', () => {
   });
 
   it('follows the reading order right to left', async () => {
-    const { chart } = await mount({}, { viewport: MIDDLE, direction: 'rtl' });
+    const { chart } = await mount(
+      {},
+      { viewport: MIDDLE, style: 'direction: rtl' },
+    );
     await press(chart, 'ArrowRight', { shiftKey: true });
     expect(span(chart)).toEqual([37.5, 20]);
   });
