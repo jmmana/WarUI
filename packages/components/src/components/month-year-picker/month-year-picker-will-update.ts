@@ -12,6 +12,8 @@ import {
   syncOpenedDraft,
 } from './month-year-picker-update-selection-sync.js';
 import { syncConstraintProperties } from './month-year-picker-update-constraint-sync.js';
+import { syncBlockedSnapshot } from './month-year-picker-constraint-reconcile.js';
+import { syncAvailabilitySummary } from './month-year-picker-validity.js';
 
 /** Runs every willUpdate section of the month-year picker in order. */
 export function willUpdate(
@@ -22,6 +24,9 @@ export function willUpdate(
   if (initializeOnMount(host, changed)) {
     // Created already open: stage the selection as any other opening does.
     if (isOpened) syncOpenedDraft(host);
+    syncBlockedSnapshot(host);
+    if (host.announceAvailability) syncAvailabilitySummary(host, host.viewYear);
+    if (host.loadAvailability) void host._triggerAvailabilityLoad(host.viewYear);
     return;
   }
   syncModeValueView(host, changed);

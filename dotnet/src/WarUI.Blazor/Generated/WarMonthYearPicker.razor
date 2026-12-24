@@ -5,3 +5,8 @@
 <war-month-year-picker @ref="element" @attributes="ElementAttributes">
 
 </war-month-year-picker>
+
+@if (ValueExpression is { } expression && EditContext is not null)
+{
+    <ValidationMessage For="expression" />
+}

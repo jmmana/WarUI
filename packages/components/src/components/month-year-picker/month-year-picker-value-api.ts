@@ -70,7 +70,7 @@ export function updateStepPeriod(host: MonthYearPickerHost, delta: number): bool
 }
 /** Executes show for WarMonthYearPicker. */
 export function openSrc(host: MonthYearPickerHost): void {
-  if (host.disabled || host.open) return;
+  if (host.isInactive || host.open) return;
   if (host.selectionMode === 'single') {
     const val = host._activeValue();
     const parsedInit = host.initialViewDate
@@ -149,13 +149,13 @@ function handleReopenBehavior(host: MonthYearPickerHost, val: WarMonthYearPicker
   );
 }
 
-/** Executes hide for WarMonthYearPicker. */
-export function hide(host: MonthYearPickerHost, reason = 'api'): void {
+/** Closes the popup, keeping or discarding its draft as the close reason asks. */
+export function closePicker(host: MonthYearPickerHost, reason = 'api'): void {
   if (!host.open) return;
   if (host._availabilityAbort) {
     host._availabilityAbort.abort();
     host._availabilityAbort = null;
-    host._availabilityLoading = false;
+    host.loading = false;
   }
   host._lastClosedView = host._internalView;
   host._lastClosedYear = host.viewYear;
@@ -230,3 +230,6 @@ export function closeSrc(host: MonthYearPickerHost): void {
     mode: host._internalMode,
   });
 }
+
+/** The published name of `closePicker`, kept for importers of this module. */
+export { closePicker as hide };

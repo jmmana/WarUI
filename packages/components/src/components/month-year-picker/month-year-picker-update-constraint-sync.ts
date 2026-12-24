@@ -2,7 +2,9 @@ import type { MonthYearPickerHost } from './month-year-picker-host.js';
 import type { PropertyValues } from 'lit';
 import { mypParseYm } from './month-year-picker-constraints.js';
 import { syncAvailabilitySummary } from './month-year-picker-validity.js';
-import { syncConstraints } from './month-year-picker-constraint-reconcile.js';
+import { syncBlockedSnapshot, syncConstraints } from './month-year-picker-constraint-reconcile.js';
+import { _effectiveMinMaxYm } from './month-year-picker-linked-bounds.js';
+import { emitValidationError } from './month-year-picker-notify.js';
 
 /** Reconciles the constraint, validation and open state after a property change. */
 export function syncConstraintProperties(
@@ -32,11 +34,13 @@ export function syncConstraintProperties(
     changed.has('constraintKey') ||
     changed.has('constraintContext');
 
-  handleConstraintPropChanged(constraintPropChanged, changed, host, isOpened);
+  const isSpoken = handleConstraintPropChanged(constraintPropChanged, changed, host, isOpened);
 
   if (
     host.announceAvailability &&
-    (changed.has('viewYear') ||
+    !isSpoken &&
+    (constraintPropChanged ||
+      changed.has('viewYear') ||
       changed.has('announceAvailability') ||
       isOpened)
   ) {
@@ -44,8 +48,17 @@ export function syncConstraintProperties(
   }
 }
 
+/** Moves a shown year that the limits left fully out of range to the nearest one inside. */
+function applyViewBounds(host: MonthYearPickerHost): void {
+  const { minYm, maxYm, inverted } = _effectiveMinMaxYm(host);
+  if (inverted) return;
+  if (minYm && host.viewYear < minYm.year) host.viewYear = minYm.year;
+  else if (maxYm && host.viewYear > maxYm.year) host.viewYear = maxYm.year;
+}
+
 /** Handles constraint prop changed for syncConstraintProperties. */
-function handleConstraintPropChanged(constraintPropChanged: boolean, changed: PropertyValues, host: MonthYearPickerHost, isOpened: boolean) {
+function handleConstraintPropChanged(constraintPropChanged: boolean, changed: PropertyValues, host: MonthYearPickerHost, isOpened: boolean): boolean {
+  let isSpoken = false;
   if (constraintPropChanged) {
     if (changed.has('min') && host.min && !mypParseYm(host.min)) {
       console.warn(
@@ -57,7 +70,8 @@ function handleConstraintPropChanged(constraintPropChanged: boolean, changed: Pr
         `[war-month-year-picker] Invalid max string "${host.max}"; ignoring.`
       );
     }
-    syncConstraints(host, 
+    applyViewBounds(host);
+    isSpoken = syncConstraints(host, 
       changed.has('linkedMin') || changed.has('linkedMax'),
       changed.has('constraintKey') || changed.has('constraintContext')
     );
@@ -70,7 +84,7 @@ function handleConstraintPropChanged(constraintPropChanged: boolean, changed: Pr
       host._validationReason = check.reason;
       host._inputInvalid = true;
       host._invalidMessage = check.reason ?? 'Invalid value';
-      host._emit('war-validation-error', check);
+      emitValidationError(host, check);
     } else {
       host._validationCode = null;
       host._validationReason = null;
@@ -83,4 +97,6 @@ function handleConstraintPropChanged(constraintPropChanged: boolean, changed: Pr
       isOpened)) {
     void host._triggerAvailabilityLoad(host.viewYear);
   }
+  if (!constraintPropChanged && (changed.has('viewYear') || isOpened)) syncBlockedSnapshot(host);
+  return isSpoken;
 }

@@ -3,9 +3,13 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   Component,
   ElementRef,
+  booleanAttribute,
   effect,
+  forwardRef,
+  inject,
   input,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
@@ -13,6 +17,7 @@ import type {
   WarMonthYearPickerActivePeriod,
   WarMonthYearPickerAnimation,
   WarMonthYearPickerAnnouncementFormatter,
+  WarMonthYearPickerAvailabilityError,
   WarMonthYearPickerAvailabilityLoader,
   WarMonthYearPickerBlackoutEntry,
   WarMonthYearPickerBlackoutRule,
@@ -23,11 +28,14 @@ import type {
   WarMonthYearPickerColumnsByView,
   WarMonthYearPickerCommitMode,
   WarMonthYearPickerConstraintSource,
+  WarMonthYearPickerConstraintsChange,
   WarMonthYearPickerDateDisabledFn,
   WarMonthYearPickerDependencyPolicy,
   WarMonthYearPickerDisabledFocusMode,
   WarMonthYearPickerDisabledInRange,
+  WarMonthYearPickerDisabledReason,
   WarMonthYearPickerDisplayMode,
+  WarMonthYearPickerErrorText,
   WarMonthYearPickerFiscalGranularity,
   WarMonthYearPickerFiscalYearLabelFormatter,
   WarMonthYearPickerFiscalYearNaming,
@@ -71,6 +79,7 @@ import type {
   WarMonthYearPickerRangePoint,
   WarMonthYearPickerRangePreset,
   WarMonthYearPickerRangeValue,
+  WarMonthYearPickerReadOnlyActivation,
   WarMonthYearPickerReconcilePolicy,
   WarMonthYearPickerRenderReasonFn,
   WarMonthYearPickerReopenBehavior,
@@ -81,6 +90,7 @@ import type {
   WarMonthYearPickerSpanLengthFormatter,
   WarMonthYearPickerStorageAdapter,
   WarMonthYearPickerTodayButtonMode,
+  WarMonthYearPickerValidationResult,
   WarMonthYearPickerValueFormat,
   WarMonthYearPickerValueInput,
   WarMonthYearPickerValueOrder,
@@ -92,9 +102,27 @@ import type {
   WarMonthYearPickerYearSelectOrder,
   WarMonthYearPickerYearSelectRange,
 } from '@warlockcode/warui';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import { createWarFormValidity } from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   viewYear?: number;
+  disabledReason?: WarMonthYearPickerDisabledReason | null;
+  errorText?: WarMonthYearPickerErrorText | null;
+  inputMode?: string;
+  loading?: boolean;
+  onReadOnlyActivate?:
+    ((detail: WarMonthYearPickerReadOnlyActivation) => void) | null;
+  onValidationError?:
+    ((error: WarMonthYearPickerValidationResult) => void) | null;
+  onConstraintsChange?:
+    ((change: WarMonthYearPickerConstraintsChange) => void) | null;
+  onAvailabilityError?:
+    ((error: WarMonthYearPickerAvailabilityError) => void) | null;
   deriveYearDisabled?: boolean;
   blackoutPeriods?: WarMonthYearPickerBlackoutEntry[] | null;
   blackoutRules?: WarMonthYearPickerBlackoutRule[] | null;
@@ -335,7 +363,6 @@ type NativeElement = HTMLElement & {
   nonce?: string;
   adapter?: ((source: never) => unknown) | null;
   persistKey?: string;
-  loading?: boolean;
   error?: string;
   emptyContent?: string;
   loadFeature?: (() => Promise<(host: Element) => string>) | null;
@@ -348,7 +375,18 @@ type NativeElement = HTMLElement & {
   selector: 'war-month-year-picker-angular',
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => WarMonthYearPicker),
+      multi: true,
+    },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarMonthYearPicker).formValidity,
+      multi: true,
+    },
+  ],
   template: `
     <war-month-year-picker
       #control
@@ -392,12 +430,29 @@ type NativeElement = HTMLElement & {
       (war-transition-end)="handleonTransitionEnd($event)"
       (war-transition-cancel)="handleonTransitionCancel($event)"
       (war-view-navigate)="handleonViewNavigate($event)"
+      (focusout)="onTouched()"
     >
     </war-month-year-picker>
   `,
 })
-export class WarMonthYearPicker {
+export class WarMonthYearPicker implements ControlValueAccessor {
   readonly viewYear = input<number>();
+  readonly disabledReason = input<WarMonthYearPickerDisabledReason | null>();
+  readonly errorText = input<WarMonthYearPickerErrorText | null>();
+  readonly inputMode = input<string>();
+  readonly loading = input<boolean>();
+  readonly onReadOnlyActivate = input<
+    ((detail: WarMonthYearPickerReadOnlyActivation) => void) | null
+  >();
+  readonly onValidationError = input<
+    ((error: WarMonthYearPickerValidationResult) => void) | null
+  >();
+  readonly onConstraintsChange = input<
+    ((change: WarMonthYearPickerConstraintsChange) => void) | null
+  >();
+  readonly onAvailabilityError = input<
+    ((error: WarMonthYearPickerAvailabilityError) => void) | null
+  >();
   readonly deriveYearDisabled = input<boolean>();
   readonly blackoutPeriods = input<WarMonthYearPickerBlackoutEntry[] | null>();
   readonly blackoutRules = input<WarMonthYearPickerBlackoutRule[] | null>();
@@ -619,7 +674,9 @@ export class WarMonthYearPicker {
   readonly modeSwitchValueStrategy =
     input<WarMonthYearPickerModeSwitchStrategy>();
   readonly clearable = input<boolean>();
-  readonly required = input<boolean>();
+  readonly required = input<boolean | undefined, unknown>(undefined, {
+    transform: booleanAttribute,
+  });
   readonly rangeEndInclusive = input<boolean>();
   readonly editable = input<boolean>();
   readonly parseInput = input<WarMonthYearPickerParseInputFn | null>();
@@ -661,7 +718,6 @@ export class WarMonthYearPicker {
   readonly nonce = input<string>();
   readonly adapter = input<((source: never) => unknown) | null>();
   readonly persistKey = input<string>();
-  readonly loading = input<boolean>();
   readonly error = input<string>();
   readonly emptyContent = input<string>();
   readonly loadFeature = input<
@@ -718,6 +774,14 @@ export class WarMonthYearPicker {
       const control = this.control()?.nativeElement;
       if (!control) return;
       syncProp(control, 'viewYear', this.viewYear());
+      syncProp(control, 'disabledReason', this.disabledReason());
+      syncProp(control, 'errorText', this.errorText());
+      syncProp(control, 'inputMode', this.inputMode());
+      syncProp(control, 'loading', this.loading());
+      syncProp(control, 'onReadOnlyActivate', this.onReadOnlyActivate());
+      syncProp(control, 'onValidationError', this.onValidationError());
+      syncProp(control, 'onConstraintsChange', this.onConstraintsChange());
+      syncProp(control, 'onAvailabilityError', this.onAvailabilityError());
       syncProp(control, 'deriveYearDisabled', this.deriveYearDisabled());
       syncProp(control, 'blackoutPeriods', this.blackoutPeriods());
       syncProp(control, 'blackoutRules', this.blackoutRules());
@@ -890,11 +954,11 @@ export class WarMonthYearPicker {
       syncProp(control, 'open', this.open());
       syncProp(control, 'inline', this.inline());
       syncProp(control, 'placeholder', this.placeholder());
-      syncProp(control, 'disabled', this.disabled());
+      syncProp(control, 'disabled', this.disabled() || this.formDisabled());
       syncProp(control, 'readOnly', this.readOnly());
       syncProp(control, 'mode', this.mode());
       syncProp(control, 'defaultMode', this.defaultMode());
-      syncProp(control, 'value', this.value());
+      syncProp(control, 'value', this.value() ?? this.formValue());
       syncProp(control, 'defaultValue', this.defaultValue());
       syncProp(control, 'view', this.view());
       syncProp(control, 'allowDrillUp', this.allowDrillUp());
@@ -962,16 +1026,40 @@ export class WarMonthYearPicker {
       syncProp(control, 'nonce', this.nonce());
       syncProp(control, 'adapter', this.adapter());
       syncProp(control, 'persistKey', this.persistKey());
-      syncProp(control, 'loading', this.loading());
       syncProp(control, 'error', this.error());
       syncProp(control, 'emptyContent', this.emptyContent());
       syncProp(control, 'loadFeature', this.loadFeature());
       syncProp(control, 'renderBudget', this.renderBudget());
       syncProp(control, 'testid', this.testid());
       syncProp(control, 'clock', this.clock());
+      this.formValidity.refresh();
     });
   }
 
+  private readonly formValue = signal<string | undefined>(undefined);
+  private readonly formDisabled = signal(false);
+  private onChange: (value: string) => void = () => undefined;
+  protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
+
+  writeValue(value: string | null): void {
+    this.formValue.set(value ?? '');
+    this.formValidity.refresh();
+  }
+
+  registerOnChange(callback: (value: string) => void): void {
+    this.onChange = callback;
+  }
+
+  registerOnTouched(callback: () => void): void {
+    this.onTouched = callback;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.formDisabled.set(disabled);
+  }
   protected handleonValueChange(event: Event): void {
     const customEvent = event as CustomEvent<unknown>;
 

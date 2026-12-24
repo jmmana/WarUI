@@ -13,6 +13,11 @@ export const multiStyles = css`
     border-style: dotted;
   }
 
+  .myp-cell[data-state='disabled'] {
+    opacity: 0.45;
+    border-style: dashed;
+  }
+
   .myp-cell[data-state='blackout'] {
     opacity: 0.55;
     text-decoration: line-through;
@@ -35,6 +40,10 @@ export const multiStyles = css`
     margin-inline-start: 0.2rem;
   }
 
+  .myp-error-region:empty {
+    position: absolute;
+  }
+
   .myp-reason-tooltip {
     font-size: 0.8em;
     padding: 0.25rem 0.5rem;
@@ -54,27 +63,29 @@ export const multiStyles = css`
     font-size: 0.85em;
   }
 
+  /* Skeleton cells: the labels return once availability has loaded. */
   .myp-grid[aria-busy='true'] .myp-cell {
     opacity: 0.5;
     cursor: wait;
+    color: transparent;
+    background: var(--war-myp-border);
   }
 
+  /* System colors replace the theme here; borders and marks keep each state apart. */
   @media (forced-colors: active) {
-    .myp-cell[data-state='blackout'] {
-      text-decoration: line-through;
-      border-style: dashed;
+    .myp-cell[aria-disabled='true'] {
+      opacity: 1;
+      color: GrayText;
+      border-color: GrayText;
     }
 
-    .myp-cell[data-state='read-only'] {
-      border-style: double;
-    }
-
-    .myp-cell[data-state='out-of-range'] {
-      border-style: dotted;
+    .myp-cell[aria-selected='true'] {
+      outline: 3px solid Highlight;
+      outline-offset: -3px;
     }
 
     .myp-cell:focus-visible {
-      outline: 2px solid currentColor;
+      outline: 2px solid CanvasText;
       outline-offset: 2px;
     }
   }

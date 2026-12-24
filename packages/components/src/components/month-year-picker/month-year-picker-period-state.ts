@@ -6,13 +6,12 @@ import {
   mypYmToIndex,
   mypMatchBlackout,
   type WarMonthYearPickerConstraintCallbackContext,
-  mypResolveReasonPrecedence,
   type WarMonthYearPickerCellState,
   type WarMonthYearPickerLocaleText,
 } from './month-year-picker-constraints.js';
 import { resolveCellState } from './month-year-picker-cell-state.js';
 import { mypFormatYearMonth } from './month-year-picker-nav.js';
-import { formatLocaleMonth } from './month-year-picker-views.js';
+import { formatBlockedReason, formatLinkedReason, isRepeatableResult, getReasonOrder } from './month-year-picker-reasons.js';
 import { _effectiveMinMaxYm, _getCompiledBlackouts, resolveYearCallback } from './month-year-picker-linked-bounds.js';
 
 /** Executes getPeriodState for WarMonthYearPicker. */
@@ -80,16 +79,10 @@ function computeInRoList(bounds: { minYm: { year: number; month: number; } | nul
         text: lt?.disabledFuture ?? 'Unavailable, future period',
       });
     } else if (bounds.maxSource === 'linked' && bounds.linkedMaxLabel) {
-      const mName = formatLocaleMonth(
-        bounds.maxYm.year,
-        bounds.maxYm.month,
-        host.locale,
-        'short'
-      );
       reasons.push({
         source: 'minMax',
         code: 'afterMax',
-        text: `Must be on or before ${bounds.linkedMaxLabel} (${mName} ${bounds.maxYm.year})`,
+        text: formatLinkedReason(host, 'after', bounds.linkedMaxLabel, bounds.maxYm),
       });
     } else {
       reasons.push({
@@ -143,11 +136,11 @@ function computeRoReason(host: MonthYearPickerHost, bounds: { minYm: { year: num
     });
   }
 
-  // Sort reasons by precedence
-  const precedence = mypResolveReasonPrecedence(host.reasonPrecedence);
-  reasons.sort(
-    (a, b) => precedence.indexOf(a.source) - precedence.indexOf(b.source)
-  );
+  // Sort reasons by precedence; a disabled period never leads with read-only.
+  const precedence = getReasonOrder(host);
+  const rank = (source: WarMonthYearPickerConstraintReason['source']): number =>
+    disabled && source === 'readOnly' ? precedence.length : precedence.indexOf(source);
+  reasons.sort((a, b) => rank(a.source) - rank(b.source));
 
   const state: WarMonthYearPickerCellState = 'available';
   return { state, readOnly };
@@ -161,7 +154,7 @@ function computeYearCb(host: MonthYearPickerHost, year: number, disabled: boolea
     reasons.push({
       source: 'yearDisabled',
       code: 'yearDisabled',
-      text: yearCb.reason ?? `Year ${year} is unavailable`,
+      text: yearCb.reason ?? (lt?.yearDisabled ?? 'Year {year} is unavailable').replace('{year}', String(year)),
     });
   }
 
@@ -190,7 +183,7 @@ function computeYearCb(host: MonthYearPickerHost, year: number, disabled: boolea
     reasons.push({
       source: 'callback',
       code: 'disabled',
-      text: asyncMap.get(month) || 'Unavailable',
+      text: asyncMap.get(month) || formatBlockedReason(host, year, month),
     });
   }
 
@@ -218,12 +211,13 @@ function handleIsOutOf(isOutOfRange: boolean, yearCb: { disabled: boolean; reaso
     try {
       const res = host.isMonthDisabled({ year, month }, ctx);
       const cbDisabled = typeof res === 'boolean' ? res : Boolean(res?.disabled);
+      isRepeatableResult(host, ctx, key, cbDisabled);
       if (cbDisabled) {
         disabled = true;
         reasons.push({
           source: 'callback',
           code: 'disabled',
-          text: typeof res === 'object' && res?.reason ? res.reason : 'Unavailable',
+          text: typeof res === 'object' && res?.reason ? res.reason : formatBlockedReason(host, year, month),
         });
       }
     } catch (err) {
@@ -241,7 +235,7 @@ function handleIsOutOf(isOutOfRange: boolean, yearCb: { disabled: boolean; reaso
     reasons.push({
       source: 'callback',
       code: 'disabled',
-      text: 'Unavailable',
+      text: formatBlockedReason(host, year, month),
     });
   }
   return disabled;
@@ -255,7 +249,7 @@ function computeIdx(bounds: { minYm: { year: number; month: number; } | null; ma
     reasons.push({
       source: 'invalidConfig',
       code: 'invalidConfig',
-      text: 'Invalid min/max configuration',
+      text: lt?.invalidConfig ?? 'Invalid min/max configuration',
     });
   }
 
@@ -271,16 +265,10 @@ function computeIdx(bounds: { minYm: { year: number; month: number; } | null; ma
         text: lt?.disabledPast ?? 'Unavailable, past period',
       });
     } else if (bounds.minSource === 'linked' && bounds.linkedMinLabel) {
-      const mName = formatLocaleMonth(
-        bounds.minYm.year,
-        bounds.minYm.month,
-        host.locale,
-        'short'
-      );
       reasons.push({
         source: 'minMax',
         code: 'beforeMin',
-        text: `Must be on or after ${bounds.linkedMinLabel} (${mName} ${bounds.minYm.year})`,
+        text: formatLinkedReason(host, 'before', bounds.linkedMinLabel, bounds.minYm),
       });
     } else {
       reasons.push({

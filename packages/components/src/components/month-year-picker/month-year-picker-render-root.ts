@@ -10,6 +10,7 @@ import { applyTypedInput, _handleInputKeyDown } from './month-year-picker-typed-
 import { _renderMultiControl, _renderMultiPopup } from './month-year-picker-multi-keyboard-render.js';
 import { _renderRangePopup } from './month-year-picker-range-pointer.js';
 import { renderPanelSlot } from './month-year-picker-panel-loader.js';
+import { formatErrorMessage } from './month-year-picker-notify.js';
 
 /** Renders the combobox text input. */
 function renderInput(host: MonthYearPickerHost, ariaValLabel: string): WarMonthYearPickerTemplateResult {
@@ -29,8 +30,9 @@ function renderInput(host: MonthYearPickerHost, ariaValLabel: string): WarMonthY
     .value=${host._inputText}
     placeholder=${host.placeholder}
     ?readonly=${!host.editable || host.readOnly}
-    ?disabled=${host.disabled}
+    ?disabled=${host.isInactive}
     ?required=${host.required}
+    inputmode=${host.inputMode || nothing}
     @click=${applyRenderOfRenderEarly(host)}
     @input=${(e: Event) => _handleInputChange(host, e)}
     @blur=${() => {
@@ -62,7 +64,7 @@ function renderControl(
         class="myp-icon-btn"
         data-action="toggle"
         aria-label=${host.open ? 'Close picker' : 'Open picker'}
-        ?disabled=${host.disabled || host.readOnly}
+        ?disabled=${host.isInactive || host.readOnly}
         @click=${() => {
           if (host.open) host.hide('toggle');
           else host.show();
@@ -100,17 +102,20 @@ export function render(
 
 /** Applies render of render late for render. */
 function applyRenderOfRenderLate(host: MonthYearPickerHost) {
-  return host._inputInvalid && host._invalidMessage
-    ? html`<div id="myp-error-msg" class="myp-error" role="alert">
-              ${host._invalidMessage}
+  // With the grid shown its live region speaks; else this one does.
+  const gridSpeaks = (host.open || host.inline) && host.announce && host.announceNavigation;
+  const error = host._inputInvalid && host._invalidMessage
+    ? html`<div id="myp-error-msg" class="myp-error">
+              ${formatErrorMessage(host)}
             </div>`
     : nothing;
+  return html`<div class="myp-error-region" role=${gridSpeaks ? nothing : 'status'}>${error}</div>`;
 }
 
 /** Applies render of render early for render. */
 function applyRenderOfRenderEarly(host: MonthYearPickerHost) {
   return () => {
-    if (!host.open && !host.disabled && !host.readOnly) {
+    if (!host.open && !host.isInactive && !host.readOnly) {
       host.show();
     }
   };
@@ -136,7 +141,7 @@ function applyRenderForRender(showClear: boolean, host: MonthYearPickerHost) {
 /** Computes active val for render. */
 function computeActiveVal(host: MonthYearPickerHost) {
   const activeVal = host._activeValue();
-  const showClear = host.clearable && activeVal !== null && !host.disabled && !host.readOnly;
+  const showClear = host.clearable && activeVal !== null && !host.isInactive && !host.readOnly;
   const showPopup = host.inline || host.open;
   const ariaValLabel = activeVal
     ? formatPickerDisplayValue(

@@ -67,6 +67,10 @@ import { _computePageStart } from './month-year-picker-mode-storage.js';
 export class WarMonthYearPicker extends MonthYearPickerRenderBase {
   /** Loaded when one of their properties is set; `month-year-picker/full` loads all. */
   static override features = defineFeatures({
+    form: {
+      props: { name: '', required: false },
+      load: () => import('./features/form.js'),
+    },
     editable: {
       props: { editable: false },
       load: () => import('./features/editable.js'),

@@ -7,7 +7,7 @@ import type {
   WarMonthYearPickerValueInput,
   WarMonthYearPickerView,
 } from './month-year-picker-model.js';
-import { setPeriod, updateStepPeriod, openSrc, hide } from './month-year-picker-value-api.js';
+import { setPeriod, updateStepPeriod, openSrc, closePicker } from './month-year-picker-value-api.js';
 import { getView } from './month-year-picker-view-api.js';
 import { setView, drillUp, drillDown } from './month-year-picker-view-api.js';
 import { getVisibleRange, navigate } from './month-year-picker-navigate.js';
@@ -18,7 +18,7 @@ import type {
 } from './month-year-picker-nav.js';
 import { applyGoTo, updateGoToToday, updateScrollToValue, applyNavigateTo } from './month-year-picker-paging.js';
 import { focusCell } from './month-year-picker-paging.js';
-import { validity } from './month-year-picker-validity.js';
+import { getBlockedValidity, validity } from './month-year-picker-validity.js';
 import type { WarMonthYearPickerMultiValidity } from './month-year-picker-multi.js';
 import { MonthYearPickerConstraintsBase } from './month-year-picker-base-constraints.js';
 
@@ -71,7 +71,7 @@ export abstract class MonthYearPickerApiBase extends MonthYearPickerConstraintsB
 
   /** Closes the picker popup. */
   hide(reason = 'api'): void {
-    hide(getMonthYearPickerHost(this), reason);
+    closePicker(getMonthYearPickerHost(this), reason);
   }
 
   /** Returns the currently displayed panel view. */
@@ -156,6 +156,7 @@ export abstract class MonthYearPickerApiBase extends MonthYearPickerConstraintsB
 
   /** Validity state for form integration (A03-F23). */
   get validity(): WarMonthYearPickerMultiValidity {
-    return validity(getMonthYearPickerHost(this));
+    const host = getMonthYearPickerHost(this);
+    return getBlockedValidity(host, validity(host));
   }
 }

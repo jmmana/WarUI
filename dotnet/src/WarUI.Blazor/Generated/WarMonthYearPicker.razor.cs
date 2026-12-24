@@ -18,6 +18,14 @@ public partial class WarMonthYearPicker : IAsyncDisposable
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
     [Parameter] public double? ViewYear { get; set; }
+    [Parameter] public JsonElement? DisabledReason { get; set; }
+    [Parameter] public JsonElement? ErrorText { get; set; }
+    [Parameter] public string? InputMode { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public JsonElement? OnReadOnlyActivate { get; set; }
+    [Parameter] public JsonElement? OnValidationError { get; set; }
+    [Parameter] public JsonElement? OnConstraintsChange { get; set; }
+    [Parameter] public JsonElement? OnAvailabilityError { get; set; }
     [Parameter] public bool? DeriveYearDisabled { get; set; }
     [Parameter] public JsonElement? BlackoutPeriods { get; set; }
     [Parameter] public JsonElement? BlackoutRules { get; set; }
@@ -250,7 +258,6 @@ public partial class WarMonthYearPicker : IAsyncDisposable
     [Parameter] public string? Nonce { get; set; }
     [Parameter] public JsonElement? Adapter { get; set; }
     [Parameter] public string? PersistKey { get; set; }
-    [Parameter] public bool? Loading { get; set; }
     [Parameter] public string? Error { get; set; }
     [Parameter] public string? EmptyContent { get; set; }
     [Parameter] public JsonElement? LoadFeature { get; set; }
@@ -298,10 +305,20 @@ public partial class WarMonthYearPicker : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnTransitionCancel { get; set; }
     [Parameter] public EventCallback<JsonElement> OnViewNavigate { get; set; }
 
+    [Parameter] public EventCallback<JsonElement?> ValueChanged { get; set; }
+    [Parameter] public Expression<Func<JsonElement?>>? ValueExpression { get; set; }
+    [CascadingParameter] private EditContext? EditContext { get; set; }
+
+    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["view-year"] = ViewYear,
+        ["inputmode"] = InputMode,
+        ["loading"] = Loading,
         ["derive-year-disabled"] = DeriveYearDisabled,
         ["show-disabled-reason"] = ShowDisabledReason,
         ["availability-cache"] = AvailabilityCache,
@@ -404,10 +421,10 @@ public partial class WarMonthYearPicker : IAsyncDisposable
         ["density"] = Density,
         ["nonce"] = Nonce,
         ["persist-key"] = PersistKey,
-        ["loading"] = Loading,
         ["error"] = Error,
         ["empty-content"] = EmptyContent,
         ["render-budget"] = RenderBudget,
+        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -465,6 +482,14 @@ public partial class WarMonthYearPicker : IAsyncDisposable
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
             ["viewYear"] = ViewYear,
+            ["disabledReason"] = DisabledReason,
+            ["errorText"] = ErrorText,
+            ["inputMode"] = InputMode,
+            ["loading"] = Loading,
+            ["onReadOnlyActivate"] = OnReadOnlyActivate,
+            ["onValidationError"] = OnValidationError,
+            ["onConstraintsChange"] = OnConstraintsChange,
+            ["onAvailabilityError"] = OnAvailabilityError,
             ["deriveYearDisabled"] = DeriveYearDisabled,
             ["blackoutPeriods"] = BlackoutPeriods,
             ["blackoutRules"] = BlackoutRules,
@@ -697,7 +722,6 @@ public partial class WarMonthYearPicker : IAsyncDisposable
             ["nonce"] = Nonce,
             ["adapter"] = Adapter,
             ["persistKey"] = PersistKey,
-            ["loading"] = Loading,
             ["error"] = Error,
             ["emptyContent"] = EmptyContent,
             ["loadFeature"] = LoadFeature,
@@ -705,6 +729,7 @@ public partial class WarMonthYearPicker : IAsyncDisposable
             ["testid"] = Testid,
             ["clock"] = Clock,
         });
+        await FieldValidity.WatchAsync(module, element);
     }
 
     [JSInvokable]
@@ -964,6 +989,7 @@ public partial class WarMonthYearPicker : IAsyncDisposable
         finally
         {
             receiver?.Dispose();
+            fieldValidity?.Dispose();
         }
     }
 }
