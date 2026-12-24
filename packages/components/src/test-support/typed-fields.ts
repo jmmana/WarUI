@@ -16,7 +16,10 @@ export const TYPED_FIELDS = [
   { name: 'WarInputGroup', tag: 'war-input-group', module: 'input-group/war-input-group' },
 ] as const;
 
-export type TypedField = (typeof TYPED_FIELDS)[number];
+/** A field of one cell per character: the focus moves as the user types. */
+export const CELL_FIELD = { name: 'WarPinInput', tag: 'war-pin-input', module: 'pin-input/war-pin-input' } as const;
+
+export type TypedField = (typeof TYPED_FIELDS)[number] | typeof CELL_FIELD;
 
 /** Fields that tell the app the text when the user leaves them, not key by key. */
 const ON_COMMIT: ReadonlySet<string> = new Set(['WarTextArea', 'WarPasswordInput', 'WarCodeEditor', 'WarInputGroup']);
@@ -30,7 +33,7 @@ export const NOT_TYPED: Readonly<Record<string, string>> = {
   WarDateRangePicker: 'dates, committed on blur', WarDateTimePicker: 'date, committed on blur',
   WarDropdown: 'picks', WarDropdownButton: 'picks', WarFileUploader: 'files', WarFixture: 'test element',
   WarGauge: 'number', WarListBox: 'picks', WarMindMap: 'diagram', WarMultiSelect: 'picks',
-  WarNumericTextBox: 'number, committed on blur', WarPinInput: 'one character per cell',
+  WarNumericTextBox: 'number, committed on blur', WarPinInput: 'one character per cell, tested as CELL_FIELD',
   WarQueryBuilder: 'query object', WarRadioGroup: 'picks', WarRangeSlider: 'numbers',
   WarRichTextEditor: 'document, tested with the editor', WarSelect: 'picks', WarSignaturePad: 'drawing',
   WarSplitButton: 'picks', WarSpreadsheet: 'grid of cells', WarSwitch: 'toggle', WarTabs: 'picks',
@@ -195,6 +198,32 @@ function runRenderCases(mount: Mount, losesOnRender: ReadonlySet<string>): void 
   });
 }
 
+/** Types one character into the cell that has the focus, as a keyboard does. */
+function typeInCell(host: HTMLElement, character: string): void {
+  const cell = host.shadowRoot!.activeElement as HTMLInputElement;
+  cell.value = character;
+  cell.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true, inputType: 'insertText', data: character }));
+}
+
+/** The case of the field with one cell per character. */
+function runCellCases(mount: Mount): void {
+  test(`${CELL_FIELD.name}: typing cell by cell keeps every character`, async () => {
+    const { host, model, set } = await mount(CELL_FIELD, 'accept');
+    await pause(40);
+    // The field is numeric: the app replaces the letters every field starts with.
+    set('12');
+    await pause(40);
+    host.shadowRoot!.querySelectorAll<HTMLInputElement>('input')[2]!.focus();
+    for (const character of '34') {
+      typeInCell(host, character);
+      await pause(40);
+    }
+    await settle();
+    expect(model()).toBe('1234');
+    expect((host as HTMLElement & { value: string }).value).toBe('1234');
+  });
+}
+
 /** What a binding is known not to do, by field. */
 export interface KnownLimits {
   /** Left showing a refused text: no controlled mode, and the old value is not written back. */
@@ -208,4 +237,5 @@ export function runTypedCases(mount: Mount, limits: KnownLimits = {}): void {
   runTypingCases(mount);
   runAnswerCases(mount, limits.keepsRefused ?? new Set());
   runRenderCases(mount, limits.losesOnRender ?? new Set());
+  runCellCases(mount);
 }

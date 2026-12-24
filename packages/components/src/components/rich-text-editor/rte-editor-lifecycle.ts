@@ -2,8 +2,8 @@ import { type PropertyValues } from 'lit';
 import '../../base/registration.js';
 import '../../base/war-element.js';
 import './rte-commands.js';
-import { RichTextCore, parseContent } from './rte-core.js';
-import { docEquals, normalizeDoc } from './rte-doc.js';
+import { RichTextCore } from './rte-core.js';
+import './rte-doc.js';
 import './rte-serialize.js';
 import './rte-schema.js';
 import './rte-state.js';
@@ -16,9 +16,12 @@ import { type RichTextEditorHost } from './rte-editor-host.js';
 import { getRichTextEditorInternals } from './rte-editor-internals.js';
 import { type Meta } from './rte-editor-constants.js';
 import './rte-editor-document.js';
+import { handleAnswerLeave, handleAnswerStart, handleValueAnswer } from './rte-controlled-value.js';
 import { addDocumentListeners, removeDocumentListeners, renderEditorView } from './rte-editor-dom-sync.js';
 import { fireEditorEvent } from './rte-editor-events.js';
 import { mountEditorCore } from './rte-editor-mount.js';
+
+export { resolveLoadableValue, handleSentChange as revertIfControlled } from './rte-controlled-value.js';
 
 /** Executes handleEditorConnectedCallback for WarRichTextEditor. */
 export function handleEditorConnectedCallback(host: RichTextEditorHost): void {
@@ -41,6 +44,7 @@ export function handleEditorDisconnectedCallback(host: RichTextEditorHost): void
   const internals = getRichTextEditorInternals(host);
   removeDocumentListeners(host);
   internals.core?.flushChanges();
+  handleAnswerLeave(host);
   internals.ready = false;
 
 }
@@ -114,35 +118,8 @@ export function handleEditorWillUpdate(host: RichTextEditorHost, changed: Proper
   for (const k of SYNCED_CORE_OPTIONS) if (changed.has(k)) (core.options as Meta)[k] = host[k];
   if (changed.has('coalesceChanges'))
     core.options.coalesce = host.coalesceChanges;
-  if (changed.has('value') && host.value !== undefined && internals.ready) {
-    const incoming = resolveLoadableValue(host, host.value);
-    if (incoming)
-      core.setValue(incoming, { origin: 'external', keepHistory: false });
-  }
-
-}
-
-/** Executes resolveLoadableValue for WarRichTextEditor. */
-export function resolveLoadableValue(host: RichTextEditorHost, v: unknown): unknown {
-  try {
-    const n = normalizeDoc(
-      host.core.schema,
-      parseContent(v, host.core.schema),
-    ).doc;
-    return docEquals(n, host.core.getValue()) ? null : n;
-  } catch {
-    return null;
-  }
-
-}
-
-/** Executes revertIfControlled for WarRichTextEditor. */
-export function revertIfControlled(host: RichTextEditorHost): void {
-  const internals = getRichTextEditorInternals(host);
-  if (host.value === undefined || !internals.core) return;
-  const hostDoc = resolveLoadableValue(host, host.value);
-  if (hostDoc)
-    internals.core.setValue(hostDoc, { origin: 'external', keepHistory: true });
+  if (changed.has('value') && host.value !== undefined && internals.ready)
+    handleValueAnswer(host);
 
 }
 
@@ -151,6 +128,7 @@ export function handleEditorFirstUpdated(host: RichTextEditorHost): void {
   const internals = getRichTextEditorInternals(host);
   internals.surface = host.renderRoot.querySelector<HTMLElement>('.surface');
   internals.ready = true;
+  handleAnswerStart(host);
   renderEditorView(host);
   addDocumentListeners(host);
   if (host.autoFocus) host.focus();
