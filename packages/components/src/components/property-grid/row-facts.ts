@@ -12,6 +12,7 @@ import { getValueMessage } from './property-validation.js';
 import { getListMessage } from './list-rules.js';
 import { isHeld } from './refresh.js';
 import { getDefault } from './constraints.js';
+import { hasDeclaredDefault, isMarked, isNonDefaultValue } from './defaults.js';
 import type { Parent, RowOptions } from './property-row.js';
 
 /** A descriptor flag, fixed or worked out from the object. */
@@ -99,14 +100,48 @@ export function isChanged(
   values: readonly unknown[],
 ): boolean {
   if (isBlockedKey(path.at(-1)!)) return false;
+  const isDeclared = hasDeclaredDefault(descriptor);
   const given = getDefault(descriptor);
-  if (given === undefined && options.host.showModifiedIndicator) return false;
+  if (!isDeclared && options.host.showModifiedIndicator) return false;
   return values.some((value, index) => {
-    const base = given ?? getOriginal(options.state, index, path, value);
-    if (given !== undefined && descriptor.isDefault)
+    const base = isDeclared
+      ? given
+      : getOriginal(options.state, index, path, value);
+    if (isDeclared && descriptor.isDefault)
       return !descriptor.isDefault(value, base);
     return !isEqual(value, base);
   });
+}
+
+/** Whether the row changed, is away from its default and differs from the original. */
+export function getRowMarks(
+  options: RowOptions,
+  path: readonly string[],
+  id: string,
+  descriptor: WarPropertyDescriptor,
+  values: readonly unknown[],
+) {
+  const changed = isChanged(options, path, descriptor, values);
+  const isDeclared = hasDeclaredDefault(descriptor);
+  // `isChanged` has worked one of the two answers out, except for these rows.
+  const isKnown = !isBlockedKey(path.at(-1)!);
+  // Without a default it compared with the original, unless the indicator is on.
+  const isOriginalCompared =
+    isKnown && !isDeclared && !options.host.showModifiedIndicator;
+  return {
+    changed,
+    nonDefault: isKnown
+      ? isDeclared && changed
+      : values.some((value) => isNonDefaultValue(descriptor, value)),
+    dirty:
+      isMarked(options.host, id) ||
+      (isOriginalCompared
+        ? changed
+        : values.some(
+            (value, index) =>
+              !isEqual(value, getOriginal(options.state, index, path, value)),
+          )),
+  };
 }
 
 /** The message of the first object whose value breaks a constraint. */

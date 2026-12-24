@@ -121,6 +121,15 @@ export const rowStyles = css`
   [part~='changed'] .label {
     font-weight: 700;
   }
+  [part] .label.war-pg-highlight {
+    font-weight: inherit;
+  }
+  [part] .label.war-pg-nondefault {
+    font-weight: 700;
+  }
+  .label.war-pg-dirty {
+    text-decoration: underline dotted;
+  }
   [part~='hidden'] {
     opacity: 0.6;
   }

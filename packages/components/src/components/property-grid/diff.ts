@@ -64,20 +64,24 @@ export function computeDifferences(
     found.push({ op: 'replace', path, value: after });
     return found;
   }
-  for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
-    const next = [...path, key];
-    if (!Object.hasOwn(after, key)) found.push({ op: 'remove', path: next });
-    else if (!Object.hasOwn(before, key))
-      found.push({ op: 'add', path: next, value: getKey(after, key) });
-    else
-      computeDifferences(
-        getKey(before, key),
-        getKey(after, key),
-        next,
-        found,
-        seen,
-      );
+  // Runs after each edit: an unchanged key costs no path.
+  for (const key of Object.keys(before)) {
+    if (!Object.hasOwn(after, key)) {
+      found.push({ op: 'remove', path: [...path, key] });
+      continue;
+    }
+    const old = getKey(before, key);
+    const now = getKey(after, key);
+    if (!Object.is(old, now))
+      computeDifferences(old, now, [...path, key], found, seen);
   }
+  for (const key of Object.keys(after))
+    if (!Object.hasOwn(before, key))
+      found.push({
+        op: 'add',
+        path: [...path, key],
+        value: getKey(after, key),
+      });
   seen.delete(after);
   return found;
 }

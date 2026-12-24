@@ -112,6 +112,8 @@ type NativeElement = HTMLElement & {
   inferenceDepth?: number | undefined;
   inferenceRules?: WarPropertyInferenceRules | undefined;
   showModifiedIndicator?: boolean | undefined;
+  highlightNonDefault?: boolean | undefined;
+  trackDirty?: boolean | undefined;
   invalidCommitPolicy?: 'block' | 'allowAndFlag' | undefined;
   showHelpPanel?: boolean | undefined;
   helpPanelPosition?: 'bottom' | 'right' | undefined;
@@ -190,6 +192,9 @@ type NativeElement = HTMLElement & {
       (war-variant-change)="handleonVariantChange($event)"
       (war-descriptor-load-error)="handleonDescriptorLoadError($event)"
       (war-selection-change)="handleonSelectionChange($event)"
+      (war-dirty-paths-change)="handleonDirtyPathsChange($event)"
+      (war-non-default-change)="handleonNonDefaultChange($event)"
+      (war-changes-accepted)="handleonChangesAccepted($event)"
       (war-properties-change)="handleonPropertiesChange($event)"
       (war-sort-error)="handleonSortError($event)"
       (war-metadata-recomputed)="handleonMetadataRecomputed($event)"
@@ -273,6 +278,8 @@ export class WarPropertyGrid {
   readonly inferenceDepth = input<number | undefined>();
   readonly inferenceRules = input<WarPropertyInferenceRules | undefined>();
   readonly showModifiedIndicator = input<boolean | undefined>();
+  readonly highlightNonDefault = input<boolean | undefined>();
+  readonly trackDirty = input<boolean | undefined>();
   readonly invalidCommitPolicy = input<'block' | 'allowAndFlag' | undefined>();
   readonly showHelpPanel = input<boolean | undefined>();
   readonly helpPanelPosition = input<'bottom' | 'right' | undefined>();
@@ -415,6 +422,10 @@ export class WarPropertyGrid {
   readonly descriptorLoadError = output<CustomEvent<{ error: unknown }>>();
   readonly selectionChange =
     output<CustomEvent<{ selectedProperty: string }>>();
+  readonly dirtyPathsChange = output<CustomEvent<{ paths: string[] }>>();
+  readonly nonDefaultChange =
+    output<CustomEvent<{ path: string; nonDefault: boolean }>>();
+  readonly changesAccepted = output<CustomEvent<{ paths: string[] }>>();
   readonly propertiesChange =
     output<CustomEvent<{ added: string[]; removed: string[] }>>();
   readonly sortError = output<CustomEvent<{ error: unknown }>>();
@@ -489,6 +500,8 @@ export class WarPropertyGrid {
       syncProp(control, 'inferenceDepth', this.inferenceDepth());
       syncProp(control, 'inferenceRules', this.inferenceRules());
       syncProp(control, 'showModifiedIndicator', this.showModifiedIndicator());
+      syncProp(control, 'highlightNonDefault', this.highlightNonDefault());
+      syncProp(control, 'trackDirty', this.trackDirty());
       syncProp(control, 'invalidCommitPolicy', this.invalidCommitPolicy());
       syncProp(control, 'showHelpPanel', this.showHelpPanel());
       syncProp(control, 'helpPanelPosition', this.helpPanelPosition());
@@ -778,6 +791,27 @@ export class WarPropertyGrid {
     const customEvent = event as CustomEvent<{ selectedProperty: string }>;
 
     this.selectionChange.emit(customEvent);
+  }
+
+  protected handleonDirtyPathsChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ paths: string[] }>;
+
+    this.dirtyPathsChange.emit(customEvent);
+  }
+
+  protected handleonNonDefaultChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      path: string;
+      nonDefault: boolean;
+    }>;
+
+    this.nonDefaultChange.emit(customEvent);
+  }
+
+  protected handleonChangesAccepted(event: Event): void {
+    const customEvent = event as CustomEvent<{ paths: string[] }>;
+
+    this.changesAccepted.emit(customEvent);
   }
 
   protected handleonPropertiesChange(event: Event): void {
