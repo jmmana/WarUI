@@ -25,7 +25,10 @@ export function getSetupCode(values: PlaygroundValues): string {
   return lines.join('\n');
 }
 
-const GENERATOR = `function getSeededRows(count) {
+/** The function that writes the rows, with types for the TypeScript variants. */
+const getGenerator = (
+  count: string,
+) => `function getSeededRows(count${count}) {
   return Array.from({ length: count }, (_, index) => ({
     id: index + 1,
     name: \`Product \${index + 1}\`,
@@ -36,8 +39,76 @@ const GENERATOR = `function getSeededRows(count) {
 }`;
 
 const IMPORT = "import '@warlockcode/warui';";
+const ELEMENT_TYPE =
+  "import type { WarDataView as DataViewElement } from '@warlockcode/warui';";
+const TAG = '<war-data-view></war-data-view>';
 const indent = (text: string, spaces: number): string =>
   text.replace(/^/gm, ' '.repeat(spaces));
+
+/** The script of a page that has the element in its markup. */
+export function getScriptCode(values: PlaygroundValues): string {
+  return `${IMPORT}\n\n${getGenerator('')}\n\nconst list = document.querySelector('war-data-view');\n${getSetupCode(values)}`;
+}
+
+function getReactSource(setup: string): string {
+  return `import { useEffect, useRef } from 'react';
+import { WarDataView } from '@warlockcode/warui-react';
+${ELEMENT_TYPE}
+
+${getGenerator(': number')}
+
+export function Example() {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const list = ref.current as DataViewElement;
+${indent(setup, 4)}
+  }, []);
+  return <WarDataView ref={ref} />;
+}
+`;
+}
+
+function getVueSource(setup: string): string {
+  return `<script setup lang="ts">
+import { onMounted, ref } from 'vue';
+import { WarDataView } from '@warlockcode/warui-vue';
+${ELEMENT_TYPE}
+
+${getGenerator(': number')}
+
+const view = ref<InstanceType<typeof WarDataView> | null>(null);
+onMounted(() => {
+  const list = view.value!.$el as DataViewElement;
+${indent(setup, 2)}
+});
+</script>
+
+<template><WarDataView ref="view" /></template>
+`;
+}
+
+function getAngularSource(setup: string): string {
+  return `import { Component, ElementRef, ViewChild, type AfterViewInit } from '@angular/core';
+import { WarDataView } from '@warlockcode/warui-angular';
+${ELEMENT_TYPE}
+
+${getGenerator(': number')}
+
+@Component({
+  selector: 'app-example',
+  imports: [WarDataView],
+  template: '<war-data-view-angular #view />',
+})
+export class ExampleComponent implements AfterViewInit {
+  @ViewChild('view', { read: ElementRef }) view!: ElementRef<HTMLElement>;
+
+  ngAfterViewInit(): void {
+    const list = this.view.nativeElement.querySelector('war-data-view') as DataViewElement;
+${indent(setup, 4)}
+  }
+}
+`;
+}
 
 /** The code of one framework that draws the list the controls show. */
 export function getPlaygroundSource(
@@ -45,18 +116,16 @@ export function getPlaygroundSource(
   values: PlaygroundValues,
 ): string {
   const setup = getSetupCode(values);
-  const body = `const list = document.querySelector('war-data-view');\n${setup}`;
-  const tag = '<war-data-view></war-data-view>';
   switch (frame) {
     case 'html':
-      return `${tag}\n<script type="module">\n  ${IMPORT}\n\n${indent(`${GENERATOR}\n\n${body}`, 2)}\n</script>`;
+      return `${TAG}\n<script type="module">\n${indent(getScriptCode(values), 2)}\n</script>\n`;
     case 'react':
-      return `import { useEffect, useRef } from 'react';\n${IMPORT}\n\n${GENERATOR}\n\nexport function Example() {\n  const ref = useRef(null);\n  useEffect(() => {\n    const list = ref.current;\n${indent(setup, 4)}\n  }, []);\n  return <war-data-view ref={ref}></war-data-view>;\n}`;
+      return getReactSource(setup);
     case 'vue':
-      return `<script setup>\nimport { onMounted, ref } from 'vue';\n${IMPORT}\n\n${GENERATOR}\n\nconst view = ref(null);\nonMounted(() => {\n  const list = view.value;\n${indent(setup, 2)}\n});\n</script>\n\n<template><war-data-view ref="view"></war-data-view></template>`;
+      return getVueSource(setup);
     case 'angular':
-      return `import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, ViewChild } from '@angular/core';\n${IMPORT}\n\n${GENERATOR}\n\n@Component({\n  selector: 'app-example',\n  template: '<war-data-view #view></war-data-view>',\n  schemas: [CUSTOM_ELEMENTS_SCHEMA],\n})\nexport class ExampleComponent {\n  @ViewChild('view') view!: ElementRef;\n  ngAfterViewInit() {\n    const list = this.view.nativeElement;\n${indent(setup, 4)}\n  }\n}`;
+      return getAngularSource(setup);
     case 'blazor':
-      return `@inject IJSRuntime JS\n\n${tag}\n\n@* wwwroot/example.js, loaded as a module: *@\n@*\n${indent(`${IMPORT}\n${GENERATOR}\n${body}`, 2)}\n*@`;
+      return `${TAG}\n\n@* Save as a module next to the page and load it once the element is drawn:\n\n${indent(getScriptCode(values), 2)}\n*@\n`;
   }
 }

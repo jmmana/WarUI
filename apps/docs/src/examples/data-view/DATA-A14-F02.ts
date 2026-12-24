@@ -28,17 +28,6 @@ const example: Example = {
     'The source tab writes the code of the list the controls show, for each framework.',
   expectedBehavior:
     'Changing a control changes the source. With only non-default options on, the values the list has by itself are left out.',
-  openCriteria: [
-    {
-      index: 1,
-      reason:
-        'The HTML source is executed and compared by a test; the React, Angular, Vue and Blazor sources are not executed.',
-    },
-    {
-      index: 4,
-      reason: 'No check compiles the framework sources in CI.',
-    },
-  ],
   controls,
   sources: sourcesFor(
     Object.fromEntries(
