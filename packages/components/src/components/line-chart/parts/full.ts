@@ -11,6 +11,7 @@ import * as source from './source-load.js';
 import * as stroke from './rich-stroke.js';
 import * as style from './line-style.js';
 import * as time from './time-axis.js';
+import * as vertical from './vertical.js';
 import { lineParts } from '../line-chart-parts.js';
 
 Object.assign(lineParts, {
@@ -26,4 +27,5 @@ Object.assign(lineParts, {
   stroke,
   style,
   time,
+  vertical,
 });

@@ -38,6 +38,7 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
     missing: {},
     stroke: { converter: jsonConverter },
     curve: {},
+    orientation: { reflect: true },
     markers: { converter: jsonConverter },
     palette: { reflect: true },
     colorAssignment: { attribute: 'color-assignment' },
@@ -108,6 +109,12 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
   declare missing: WarLineChartMissing;
 
   declare curve: WarLineChartCurve;
+  /**
+   * As in `war-bar-chart`: `vertical` (default) draws values going up;
+   * `horizontal` runs the categories down the side, which is the "vertically
+   * oriented line chart" of curve `monotoneY`.
+   */
+  declare orientation: 'vertical' | 'horizontal' | undefined;
 
   /** Stroke options of every series; `series[].stroke` wins. */
   declare stroke: WarLineChartStroke | undefined;

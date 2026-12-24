@@ -177,7 +177,7 @@ export function getSeriesPath(
     .map((r) =>
       r.length === 1
         ? `M${formatNumber(r[0]!.x)} ${formatNumber(r[0]!.y)}`
-        : curve === 'monotoneX'
+        : curve === 'monotoneX' || curve === 'monotoneY'
           ? getMonotonePath(r)
           : curve === 'cardinal'
             ? getCardinalPath(r, options.tension, options.clamp)

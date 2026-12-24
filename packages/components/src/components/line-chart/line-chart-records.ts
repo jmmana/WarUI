@@ -144,6 +144,7 @@ export function hasPartsInUse(chart: LineChartHost): boolean {
     chart.active !== undefined ||
     (chart.source ?? chart.markers) ||
     chart.curve !== 'linear' ||
+    chart.orientation === 'horizontal' ||
     isLineStyled(chart) ||
     isAxisStyled(chart) ||
     isShapingNeeded(chart.data, chart.dataOptions ?? {}) ||

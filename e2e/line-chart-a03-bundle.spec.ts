@@ -311,4 +311,58 @@ for (const [bundler, load] of BUNDLERS)
       expect(drawn.colors[0]).toBe('rgb(255, 0, 0)');
       expect(errors.join('\n')).toBe('');
     });
+
+    test('LINE-A03-F26 paints 200,000 points within 3 seconds', async ({
+      page,
+    }) => {
+      const errors = await openLineChart(page, files);
+      const painted = await mount(
+        page,
+        {
+          renderer: 'canvas',
+          animation: false,
+          markers: { visible: false },
+          data: rows(200_000),
+          series: [{ yField: 'value', simplify: true }],
+        },
+        '.marker-canvas',
+      );
+      console.log(`200k canvas first draw: ${Math.round(painted.time)} ms`);
+      expect(painted.time).toBeLessThan(3000);
+      expect(errors.join('\n')).toBe('');
+    });
+
+    test('LINE-A03-F04 runs monotoneY down the side, keys and pointer included', async ({
+      page,
+    }) => {
+      const errors = await openLineChart(page, files);
+      for (const renderer of ['canvas', 'svg']) {
+        await mount(
+          page,
+          {
+            renderer,
+            animation: false,
+            height: 400,
+            orientation: 'horizontal',
+            curve: 'monotoneY',
+            yAxis: { title: 'Metres', min: 0, max: 100 },
+            data: rows(8),
+          },
+          'svg[data-orientation] path.line',
+        );
+      }
+      const chart = page.locator('war-line-chart');
+      await expect(chart.locator('.axis-title')).toHaveText('Metres');
+      await chart.locator('svg[part="svg"]').focus();
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('ArrowDown');
+      await expect(chart.locator('[role="status"]')).toContainText('1');
+      const box = (await chart.locator('.hit').boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height - 4);
+      await expect(chart.locator('.tooltip')).toHaveAttribute(
+        'data-index',
+        '7',
+      );
+      expect(errors.join('\n')).toBe('');
+    });
   });
