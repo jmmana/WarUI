@@ -27,7 +27,7 @@ import type { WarForm } from './war-form.js';
 import type { FormCheck } from './form-validation.js';
 
 /** What the checks need to run the rules of a form. */
-function getRuleInput(
+export function getRuleInput(
   form: FormController,
   results: Map<string, WarFormResult>,
   isAutomatic: boolean,

@@ -9,7 +9,7 @@ import type {
   WarFormExternalClearOn,
   WarFormExternalOptions,
 } from './form-option-types.js';
-import { getFormPathValue, parseCanonicalPath } from './form-path.js';
+import { getFormPathValue } from './form-path.js';
 import type { WarFormResult } from './form-rule-types.js';
 import { resolveIssuePath } from './form-server-errors.js';
 
