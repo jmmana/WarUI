@@ -57,11 +57,15 @@ function resolveChartData(chart: LineChartHost): void {
   chart.shaped = shaped;
   const time = getTimePart(chart);
   // A time axis draws nothing until the code that reads instants is here.
+  // Many thinned rows wait too: writing them all, then again, costs seconds.
   const isWaiting =
     !isServer &&
-    !time &&
-    chart.xAxis?.type === 'time' &&
-    !chart.failedParts.has('time');
+    ((chart.xAxis?.type === 'time' &&
+      !time &&
+      !chart.failedParts.has('time')) ||
+      (shaped.series.some((s) => s.decimation) &&
+        !chart.failedParts.has('area') &&
+        !getLinePart(chart, 'area')));
   chart.isDataPending ||= isWaiting;
   chart.resolved = resolveSeries({
     data: shaped.data,
@@ -78,8 +82,8 @@ function resolveChartData(chart: LineChartHost): void {
     isReversed: chart.xAxis?.reverse === true,
     hidden: chart.hiddenIds,
     seriesName: (n) => chart.localize.message('lineChartSeriesN', { n }),
-    ...(isWaiting && { data: [], series: [] }),
     ...time?.getTimeShape(chart, shaped),
+    ...(isWaiting && { data: [], series: [] }),
   });
   chart.resolved.issues.unshift(...shaped.issues);
   time?.setAppRecords(chart);

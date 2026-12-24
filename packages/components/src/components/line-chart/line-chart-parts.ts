@@ -46,6 +46,15 @@ function setLinePart<K extends keyof LineChartParts>(
   lineParts[name] = part;
 }
 
+/** Redraws after a download; series that waited for it are resolved again. */
+function applyArrival(chart: LineChartHost, isShaping?: boolean): void {
+  const isResolving = chart.isDataPending || isShaping;
+  chart.requestUpdate(
+    isResolving && (chart.isResolveForced = true) ? 'data' : 'linePart',
+    0,
+  );
+}
+
 /**
  * Runs a task with a part: at once when loaded, else after it downloads.
  * A failed download shows the error box with Retry, and the next call tries again.
@@ -67,7 +76,7 @@ export function applyLinePart<K extends keyof LineChartParts>(
       (error: unknown) => {
         devWarn('war-line-chart', `"${name}" failed to load: ${String(error)}`);
         chart.failedParts.add(name);
-        chart.requestUpdate('linePart', 0);
+        applyArrival(chart);
       },
     )
     .catch((error: unknown) => {
@@ -96,14 +105,11 @@ export function getLinePart<K extends keyof LineChartParts>(
   name: K,
 ): LineChartParts[K] | undefined {
   const loaded = lineParts[name];
+  // These change the resolved series, so they are resolved again.
   if (!loaded)
-    applyDrawPart(chart, name, () => {
-      // These change the resolved series, so they are resolved again.
-      const isResolving = ['data', 'style', 'time'].includes(name);
-      if (isResolving) chart.isResolveForced = true;
-      // A named change: an empty change set would repeat the animation events.
-      chart.requestUpdate(isResolving ? 'data' : 'linePart', 0);
-    });
+    applyDrawPart(chart, name, () =>
+      applyArrival(chart, ['data', 'style', 'time'].includes(name)),
+    );
   return loaded;
 }
 
