@@ -143,6 +143,11 @@ export const ganttStyles = css`
   .row[aria-selected='true'] {
     background: color-mix(in srgb, var(--war-color-primary) 10%, transparent);
   }
+  .row[aria-selected='true'] .name::after {
+    content: '\\2713';
+    margin-inline-start: auto;
+    font-weight: 700;
+  }
   .twisty {
     flex: none;
     inline-size: 18px;
@@ -241,5 +246,17 @@ export const ganttStyles = css`
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+  @media (forced-colors: active) {
+    .today {
+      border-color: Highlight;
+    }
+    .row[aria-selected='true'] .cell {
+      border-block: 2px solid Highlight;
+    }
+    .cell:focus-visible,
+    .lane:focus-visible {
+      outline-color: Highlight;
+    }
   }
 `;

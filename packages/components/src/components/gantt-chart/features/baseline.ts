@@ -76,6 +76,19 @@ export const styles = css`
     margin-inline-start: -10px;
     inset-block-start: calc(var(--row) / 2 - 10px);
   }
+  @media (forced-colors: active) {
+    .baseline {
+      forced-color-adjust: none;
+    }
+    .baseline.line,
+    .baseline.bar-like {
+      --base: CanvasText;
+    }
+    .baseline.outline,
+    .baseline.point {
+      --base: CanvasText;
+    }
+  }
 `;
 
 /** The baseline of one task, on the same time scale as its bar. */

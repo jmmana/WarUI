@@ -85,6 +85,13 @@ export const ganttBarStyles = css`
   .milestone.critical {
     outline: none;
   }
+  /* A second sign besides colour. */
+  .bar.critical:not(.milestone) {
+    border: 3px double var(--war-color-on-surface);
+  }
+  .critical-stripes .bar.critical:not(.milestone) {
+    border: 0;
+  }
   .critical.outline .diamond,
   .critical.both .diamond {
     outline: 2px solid var(--war-color-on-surface);
@@ -192,15 +199,52 @@ export const ganttBarStyles = css`
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    * {
+    :host .root:not(.animate) * {
       transition: none !important;
     }
   }
+  /* System colours, so that no state disappears in forced colors. */
   @media (forced-colors: active) {
     .bar,
     .done,
-    .diamond {
+    .diamond,
+    .mark {
       forced-color-adjust: none;
+    }
+    .bar {
+      --bar: CanvasText;
+      background: Canvas;
+      border: 1px solid CanvasText;
+      box-shadow: none;
+    }
+    .done,
+    .bar.summary {
+      background: Highlight;
+    }
+    .diamond {
+      background: CanvasText;
+    }
+    .bar.critical .diamond {
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
+    }
+    .bar.milestone {
+      background: none;
+      border: 0;
+    }
+    .bar.critical:not(.milestone) {
+      border: 4px double CanvasText;
+    }
+    .bar:focus-visible,
+    .bar.dragging {
+      outline-color: Highlight;
+    }
+    .dot {
+      background: Canvas;
+      border-color: CanvasText;
+    }
+    .knob {
+      border-block-end-color: CanvasText;
     }
   }
 `;

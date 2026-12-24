@@ -61,15 +61,16 @@ function renderShape(
   const under = host.hasUnderBaseline(shown) ? ' under-baseline' : '';
   const narrow = width < 24 ? ' narrow' : '';
   const [start, end] = getDates(shown);
+  const cues = host.cues?.getClasses(host, shown) ?? '';
   return html`<div
-    class="bar ${shown.type}${critical}${under}${narrow} ${state}"
+    class="bar ${shown.type}${critical}${under}${narrow}${cues} ${state}"
     part="bar ${shown.type}${critical}${state ? ` ${state}` : ''}"
     role="button"
     tabindex="-1"
     aria-label=${`${shown.task.name}, ${view.fmt.text('BarDates', {
       start: view.fmt.date(start),
       end: view.fmt.date(end),
-    })}`}
+    })}${host.cues?.formatStatus(view, shown) ?? ''}`}
     aria-description=${isCritical ? view.fmt.text('CriticalTask') : nothing}
     data-id=${shown.id}
     data-drag=${canMove ? 'move' : nothing}
@@ -87,6 +88,7 @@ function renderShape(
           ></i>`
     }
     ${isCritical ? html`<i class="mark" aria-hidden="true"></i>` : nothing}
+    ${host.cues?.renderMarks(host, shown) ?? nothing}
     ${isEditable ? renderHandles(shown) : nothing}
   </div>`;
 }
@@ -96,11 +98,12 @@ function renderAfter(view: GanttView, shown: GanttNode, isDragged: boolean) {
   const { x, width } = computePlace(view, shown.start, shown.end);
   const { name, assignees } = shown.task;
   return html`<span
-    class="after"
+    class="after ${isDragged ? 'dragging' : ''}"
     part="bar-label"
-    style="inset-inline-start:${x + Math.max(width, 0) + 14}px"
+    style="inset-inline-start:${x + Math.max(width, 0) + (view.host.cues?.getRoom(shown) ?? 14)}px"
   >
     <bdi>${isDragged ? view.host.draftText(view) : name}</bdi>
+    ${isDragged ? nothing : (view.host.cues?.renderNote(view, shown) ?? nothing)}
     ${
       assignees?.length && !isDragged
         ? html`<small><bdi>${assignees.join(', ')}</bdi></small>`

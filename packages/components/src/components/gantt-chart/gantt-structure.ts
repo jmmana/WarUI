@@ -81,7 +81,10 @@ export function applyDelete(host: WarGanttChart, id: string): void {
   );
   const at = getRows(host).index.get(node) ?? 0;
   const detail = { ids, tasks, dependencies };
-  if (!getHistory(host).applyEvent('task-delete', detail, { tasks, dependencies })) return;
+  if (
+    !getHistory(host).applyEvent('task-delete', detail, { tasks, dependencies })
+  )
+    return;
   const fmt = new GanttFormat(host.languageTag);
   host.announce(fmt.text('Removed', { name: node.task.name }));
   if (gone.has(host.selectedId)) host.selectedId = '';

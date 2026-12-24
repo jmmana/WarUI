@@ -97,12 +97,12 @@ export class GanttMethods extends GanttBase {
 
   /** Scrolls the timeline to a date (`YYYY-MM-DD`). */
   scrollToDate(date: string | Date): void {
-    applyScrollDate(this.self, date);
+    applyScrollDate(this.self, date, this.scrollBehaviour);
   }
 
   /** Scrolls the timeline to today. */
   scrollToToday(): void {
-    applyScrollDate(this.self);
+    applyScrollDate(this.self, undefined, this.scrollBehaviour);
   }
 
   /** Opens the parents of a task and scrolls to it. */
