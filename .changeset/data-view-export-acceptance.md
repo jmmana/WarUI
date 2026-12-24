@@ -12,6 +12,6 @@
 Changed since 2.0.0:
 
 - XLSX text that starts with `=`, `+`, `-`, `@`, a tab or a carriage return is marked as quoted text (the value is unchanged). `xlsxOptions.escapeFormulas: false` gives the 2.0.0 file.
-- XLSX dates are date cells with a date format; dates before March 1900 are written as text. The old date cells are not possible.
+- XLSX dates are date cells with a date format, holding the wall clock the view shows (column time zone, else `formatting.timeZone`, else local; a `valueType: 'date'` column keeps its UTC day); dates before March 1900 are written as text. The old UTC date cells are not possible.
 - A failing `exportValue` no longer throws from `exportData`: listen to `war-export-warning`.
 - With `jsonOptions.dateFormat: 'epoch'`, dates inside nested objects are numbers too. For text there, convert them in `exportValue`.
