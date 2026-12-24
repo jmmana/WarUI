@@ -155,6 +155,21 @@ describe('DATA-A12-F11 XLSX', () => {
     vi.unstubAllEnvs();
   });
 
+  it('DATA-A12-F11 uses the machine clock for a zone it does not know, and asks for it once', async () => {
+    const asked = vi.spyOn(Intl, 'DateTimeFormat');
+    vi.stubEnv('TZ', 'Asia/Kolkata');
+    const dates = [new Date('2024-12-23T18:30:00Z'), new Date('2024-12-24T08:15:00Z'), new Date('2024-12-23T18:30:00Z')];
+    // The view itself cannot format an unknown zone, so no date column is drawn here.
+    const { getWallTime } = await import('./exportxlsx-dates.js');
+    expect(dates.map((date) => getWallTime(date, 'No/Where'))).toEqual(
+      [Date.UTC(2024, 11, 24), Date.UTC(2024, 11, 24, 13, 45), Date.UTC(2024, 11, 24)],
+    );
+    expect(dates.map((date) => getWallTime(date))).toEqual(dates.map((date) => getWallTime(date, 'No/Where')));
+    expect(asked).toHaveBeenCalledTimes(1);
+    asked.mockRestore();
+    vi.unstubAllEnvs();
+  });
+
   it('DATA-A12-F11 follows daylight saving and keeps a date-only value on its day', async () => {
     const dates = [new Date('2024-03-30T23:00:00Z'), new Date('2024-03-31T01:30:00Z')];
     expect(await cells(dates, { formatting: { timeZone: 'Europe/Madrid' } })).toEqual([

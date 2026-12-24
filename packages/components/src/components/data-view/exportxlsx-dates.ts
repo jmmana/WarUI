@@ -1,23 +1,35 @@
 /** A sheet has no time zone: its date cells hold the wall clock the view shows. */
 
-const clocks = new Map<string, Intl.DateTimeFormat>();
+/** A formatter for each named zone; null for a name the platform does not know. */
+const clocks = new Map<string, Intl.DateTimeFormat | null>();
 
-function getClock(timeZone?: string): Intl.DateTimeFormat {
-  // Not kept without a zone: the machine's own may change.
-  const kept = timeZone ? clocks.get(timeZone) : undefined;
-  if (kept) return kept;
-  const clock = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: 'numeric',
-    second: 'numeric',
-  });
-  if (timeZone) clocks.set(timeZone, clock);
+function getClock(timeZone: string): Intl.DateTimeFormat | null {
+  let clock = clocks.get(timeZone);
+  if (clock !== undefined) return clock;
+  try {
+    clock = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+      second: 'numeric',
+    });
+  } catch {
+    clock = null;
+  }
+  clocks.set(timeZone, clock);
   return clock;
+}
+
+/** The milliseconds of a UTC date with these figures; also before the year 100. */
+function getUtcTime(year: number, month: number, day: number, hour: number, minute: number, second: number, ms: number): number {
+  const wall = new Date(0);
+  wall.setUTCFullYear(year, month, day);
+  wall.setUTCHours(hour, minute, second, ms);
+  return wall.getTime();
 }
 
 /**
@@ -26,18 +38,15 @@ function getClock(timeZone?: string): Intl.DateTimeFormat {
  */
 export function getWallTime(date: Date, timeZone?: string): number {
   if (timeZone === 'UTC') return date.getTime();
-  let clock: Intl.DateTimeFormat;
-  try {
-    clock = getClock(timeZone);
-  } catch {
-    clock = getClock();
-  }
+  const clock = timeZone ? getClock(timeZone) : null;
+  if (!clock)
+    return getUtcTime(
+      date.getFullYear(), date.getMonth(), date.getDate(),
+      date.getHours(), date.getMinutes(), date.getSeconds(), date.getMilliseconds(),
+    );
   const parts: Record<string, number> = {};
   for (const { type, value } of clock.formatToParts(date)) parts[type] = Number(value);
-  const wall = new Date(0);
-  wall.setUTCFullYear(parts.year!, parts.month! - 1, parts.day);
-  wall.setUTCHours(parts.hour!, parts.minute, parts.second, date.getUTCMilliseconds());
-  return wall.getTime();
+  return getUtcTime(parts.year!, parts.month! - 1, parts.day!, parts.hour!, parts.minute!, parts.second!, date.getUTCMilliseconds());
 }
 
 /** 1 March 1900: before it, spreadsheets count the days one off. */
