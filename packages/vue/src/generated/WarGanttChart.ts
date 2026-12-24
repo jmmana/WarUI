@@ -12,6 +12,7 @@ import type {
   WarGanttDragDetail,
   WarGanttEditingOptions,
   WarGanttHistoryDetail,
+  WarGanttLegendOptions,
   WarGanttLinkType,
   WarGanttMotionDetail,
   WarGanttOutlineDetail,
@@ -54,6 +55,7 @@ type NativeElement = HTMLElement & {
   a11y?: WarGanttA11yOptions | undefined;
   theme?: WarGanttThemeOptions | undefined;
   animation?: WarGanttAnimationOptions | undefined;
+  legend?: WarGanttLegendOptions | undefined;
   onMotionPreferenceChange?:
     ((detail: WarGanttMotionDetail) => void) | undefined;
   onReady?: (() => void) | undefined;
@@ -130,6 +132,9 @@ export const WarGanttChart = defineComponent({
     },
     animation: {
       type: null as unknown as PropType<WarGanttAnimationOptions | undefined>,
+    },
+    legend: {
+      type: null as unknown as PropType<WarGanttLegendOptions | undefined>,
     },
     onMotionPreferenceChange: {
       type: null as unknown as PropType<
@@ -242,6 +247,7 @@ export const WarGanttChart = defineComponent({
         syncProp(node, 'a11y', props.a11y);
         syncProp(node, 'theme', props.theme);
         syncProp(node, 'animation', props.animation);
+        syncProp(node, 'legend', props.legend);
         syncProp(
           node,
           'onMotionPreferenceChange',

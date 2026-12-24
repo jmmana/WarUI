@@ -37,6 +37,7 @@ public partial class WarGanttChart : IAsyncDisposable
     [Parameter] public JsonElement? A11y { get; set; }
     [Parameter] public JsonElement? Theme { get; set; }
     [Parameter] public JsonElement? Animation { get; set; }
+    [Parameter] public JsonElement? Legend { get; set; }
     [Parameter] public JsonElement? OnMotionPreferenceChange { get; set; }
     [Parameter] public JsonElement? OnReady { get; set; }
     [Parameter] public JsonElement? OnZoomChange { get; set; }
@@ -158,6 +159,7 @@ public partial class WarGanttChart : IAsyncDisposable
             ["a11y"] = A11y,
             ["theme"] = Theme,
             ["animation"] = Animation,
+            ["legend"] = Legend,
             ["onMotionPreferenceChange"] = OnMotionPreferenceChange,
             ["onReady"] = OnReady,
             ["onZoomChange"] = OnZoomChange,

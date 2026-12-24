@@ -15,6 +15,7 @@ import type {
   WarGanttDragDetail,
   WarGanttEditingOptions,
   WarGanttHistoryDetail,
+  WarGanttLegendOptions,
   WarGanttLinkType,
   WarGanttMotionDetail,
   WarGanttOutlineDetail,
@@ -58,6 +59,7 @@ type NativeElement = HTMLElement & {
   a11y?: WarGanttA11yOptions | undefined;
   theme?: WarGanttThemeOptions | undefined;
   animation?: WarGanttAnimationOptions | undefined;
+  legend?: WarGanttLegendOptions | undefined;
   onMotionPreferenceChange?:
     ((detail: WarGanttMotionDetail) => void) | undefined;
   onReady?: (() => void) | undefined;
@@ -113,6 +115,7 @@ export interface WarGanttChartProps extends Omit<
   | 'a11y'
   | 'theme'
   | 'animation'
+  | 'legend'
   | 'onMotionPreferenceChange'
   | 'onReady'
   | 'onZoomChange'
@@ -181,6 +184,7 @@ export interface WarGanttChartProps extends Omit<
   a11y?: WarGanttA11yOptions | undefined;
   theme?: WarGanttThemeOptions | undefined;
   animation?: WarGanttAnimationOptions | undefined;
+  legend?: WarGanttLegendOptions | undefined;
   onMotionPreferenceChange?:
     ((detail: WarGanttMotionDetail) => void) | undefined;
   onReady?: (() => void) | undefined;
@@ -260,6 +264,7 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       a11y,
       theme,
       animation,
+      legend,
       onMotionPreferenceChange,
       onReady,
       onZoomChange,
@@ -338,6 +343,7 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       syncProp(node, 'a11y', a11y);
       syncProp(node, 'theme', theme);
       syncProp(node, 'animation', animation);
+      syncProp(node, 'legend', legend);
       syncProp(node, 'onMotionPreferenceChange', onMotionPreferenceChange);
       syncProp(node, 'onReady', onReady);
       syncProp(node, 'onZoomChange', onZoomChange);
