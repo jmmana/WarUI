@@ -12,12 +12,15 @@ export default dataviewExample({
       'off',
     ]),
     choice('showHiddenSelectionNotice', 'Hidden notice', 'on', ['on', 'off']),
+    choice('status', 'Status filter', 'Pending', ['all', 'Pending', 'Done']),
   ],
   attributes: () => [['layout', 'list']],
   setup(element, values) {
     element.fieldMap = { title: 'name' };
     element.keyField = 'id';
     element.selectionMode = 'multiple';
+    element.paging = { pageSize: 20 };
+    element.searchable = true;
     element.selectionOptions = {
       defaultSelectedKeys: [0, 1, 2, 3, 4],
       preserveSelectionOnFilter: values.preserveSelectionOnFilter === 'on',
@@ -29,6 +32,7 @@ export default dataviewExample({
       status: id % 3 === 0 ? 'Pending' : 'Done',
     }));
     element.filter = (item) =>
-      (item as { status: string }).status === 'Pending';
+      values.status === 'all' ||
+      (item as { status: string }).status === values.status;
   },
 });

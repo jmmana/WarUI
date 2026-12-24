@@ -140,10 +140,18 @@ export class DataViewEditingExportBase extends DataViewExpansionVirtualBase {
     return focusItem(getDataViewHost(this), key);
   }
 
+  /**
+   * The current state. Its code arrives with `stateOptions`, before the first draw, or on the first call of a state or export method.
+   * Without `stateOptions`, the first call answers `{ v: 1 }`.
+   */
   getState(select?: WarDataViewStateSelect): WarDataViewState {
     return handlePartCall(getDataViewHost(this), 'state', 'getState', { v: 1 }, select);
   }
 
+  /**
+   * Applies a saved state and answers the slices applied. Its code arrives with `stateOptions`, before the first draw, or on the first call of a state or export method.
+   * Without `stateOptions`, the first call answers `[]`; the state is applied when the code arrives.
+   */
   setState(state: WarDataViewState, select?: WarDataViewStateSelect): WarDataViewStateSlice[] {
     return handlePartCall(getDataViewHost(this), 'state', 'setState', [] as WarDataViewStateSlice[], state, select);
   }
@@ -152,14 +160,20 @@ export class DataViewEditingExportBase extends DataViewExpansionVirtualBase {
     return loadStateAnswer(getDataViewHost(this), 'clearPersistedState', undefined as void);
   }
 
+  /**
+   * Exports the list now. Its code arrives with `stateOptions`, before the first draw, or on the first call of a state or export method.
+   * Without `stateOptions`, the first call answers `undefined`, as the first XLSX export always does: use `exportDataAsync`.
+   */
   exportData(options?: WarDataViewExportOptions): WarDataViewExportResult | undefined {
     return handlePartCall(getDataViewHost(this), 'state', 'exportData', undefined as WarDataViewExportResult | undefined, options);
   }
 
+  /** Exports the list and answers once its code is here, so the first call gets the result too. */
   exportDataAsync(options?: WarDataViewAsyncExportOptions): Promise<WarDataViewExportResult | undefined> {
     return loadStateAnswer(getDataViewHost(this), 'exportDataAsync', undefined as WarDataViewExportResult | undefined, options);
   }
 
+  /** Rows an export would write. Without `stateOptions`, the first call answers `0`. */
   getExportRowCount(options?: WarDataViewExportOptions): number {
     return handlePartCall(getDataViewHost(this), 'state', 'getExportRowCount', 0, options);
   }

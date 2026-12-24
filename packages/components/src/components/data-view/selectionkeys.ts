@@ -82,6 +82,37 @@ export function handleRowFocus(host: KeysHost, key: Key): void {
     applySelection(host, key, {}, 'keyboard');
 }
 
+/** Arrows, Home and End over enabled items only; true when consumed. */
+function handleSkipKeydown(host: KeysHost, event: KeyboardEvent, at: number): boolean {
+  if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return false;
+  const order = host.visibleKeys();
+  const edge = event.key === 'Home' ? 1 : event.key === 'End' ? -1 : 0;
+  const step = edge || getStep(host, event.key).step;
+  if (!step) return false;
+  const options = host.selectionOptions!;
+  const item = (key: Key) => (host as { getItemByKey?(key: Key): unknown }).getItemByKey?.(key);
+  let next = edge ? (edge > 0 ? 0 : order.length - 1) : at + step;
+  while (order[next] !== undefined && options.isItemDisabled?.(item(order[next]!), order[next]!))
+    next += step;
+  event.preventDefault();
+  if (order[next] !== undefined) {
+    keyboardMoves.add(host);
+    focusRow(host, order[next]!);
+  }
+  return true;
+}
+
+/** How far an arrow key moves; a grid moves to the item below or above. */
+function getStep(host: KeysHost, key: string): { step: number; columns: number } {
+  const layout = host.layout ?? '';
+  const horizontal = ['strip', 'grid', 'masonry'].includes(layout);
+  const vertical = key === 'ArrowDown' || key === 'ArrowUp';
+  const columns = vertical && ['grid', 'masonry'].includes(layout) ? getGridColumns(host) : 1;
+  const forward = key === 'ArrowDown' || (horizontal && key === 'ArrowRight');
+  const back = key === 'ArrowUp' || (horizontal && key === 'ArrowLeft');
+  return { step: forward ? columns : back ? -columns : 0, columns };
+}
+
 /** Focus moves (arrows, PageUp/Down), shift-extend and wrap; true when consumed. */
 function handleNavigationKeydown(
   host: KeysHost,
@@ -93,13 +124,9 @@ function handleNavigationKeydown(
   const options = getSelectionOptions(host)!;
   const order = host.visibleKeys();
   const at = order.indexOf(key);
-  const horizontal = ['strip', 'grid', 'masonry'].includes(host.layout ?? '');
-  const step =
-    event.key === 'ArrowDown' || (horizontal && event.key === 'ArrowRight')
-      ? 1
-      : event.key === 'ArrowUp' || (horizontal && event.key === 'ArrowLeft')
-        ? -1
-        : 0;
+  if (options.disabledBehavior === 'skip-focus' && handleSkipKeydown(host, event, at))
+    return true;
+  const { step, columns } = getStep(host, event.key);
   if (!step) return pageJump(host, event, order, at);
   const wrapped =
     options.wrapNavigation && (at + step < 0 || at + step >= order.length)
@@ -126,7 +153,17 @@ function handleNavigationKeydown(
     return true;
   }
   keyboardMoves.add(host);
-  return false;
+  if (columns === 1) return false;
+  event.preventDefault();
+  if (goal !== undefined) focusRow(host, goal);
+  return true;
+}
+
+/** Rows that share the first row's top edge. */
+function getGridColumns(host: KeysHost): number {
+  const rows = [...(host.shadowRoot?.querySelectorAll<HTMLElement>('[data-war-row]') ?? [])];
+  const top = rows[0]?.getBoundingClientRect().top;
+  return Math.max(1, rows.filter((row) => row.getBoundingClientRect().top === top).length);
 }
 
 /** PageUp/PageDown jump ten rows; true when consumed. */

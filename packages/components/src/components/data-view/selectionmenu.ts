@@ -144,6 +144,11 @@ export function positionMenu(host: MenuHost): void {
     element.querySelector<HTMLElement>('button:not([disabled])')?.focus();
 }
 
+/** Over the list, at the pointer or the item it was opened from. */
+const MENU_STYLE =
+  'position:fixed;z-index:10;display:grid;background:var(--war-color-surface,Canvas);border:1px solid var(--war-color-border,currentColor)';
+
+/** The open context menu of the selection; nothing while it is closed. */
 export function renderContextMenu(
   host: MenuHost,
 ): TemplateResult | typeof nothing {
@@ -164,6 +169,7 @@ export function renderContextMenu(
   return html`<div
     role="menu"
     part="context-menu"
+    style=${MENU_STYLE}
     aria-label=${title}
     @keydown=${(event: KeyboardEvent) => {
       if (event.key === 'Escape') {

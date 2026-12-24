@@ -150,8 +150,11 @@ function syncSelectionA11y(host: NavHost): void {
         .visibleKeys()
         .find((k) => String(k) === row.getAttribute('data-key'))!,
     ) as Item | undefined;
+    const options = (host as { selectionOptions?: { isItemDisabled?(item: unknown, key: unknown): boolean } }).selectionOptions;
     const disabled =
-      !!item && (host.a11y?.isItemDisabled?.(item) ?? item.disabled === true);
+      !!item &&
+      ((host.a11y?.isItemDisabled?.(item) ?? item.disabled === true) ||
+        !!options?.isItemDisabled?.(item, host.visibleKeys().find((k) => String(k) === row.getAttribute('data-key'))));
     if (disabled) row.setAttribute('aria-disabled', 'true');
     else row.removeAttribute('aria-disabled');
     const selected = row.getAttribute('aria-selected') === 'true';

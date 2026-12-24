@@ -1,0 +1,25 @@
+---
+// What the lazy methods of war-data-view answer before their code has arrived.
+const rows = [
+  ['getState()', '{ v: 1 }'],
+  ['setState(state)', '[] (the state is applied when the code arrives)'],
+  ['exportData(options)', 'undefined'],
+  ['getExportRowCount()', '0'],
+  ['getMessageKeys()', '[] until locale or messages is set'],
+];
+---
+
+<section>
+  <h2>Calling state and export methods early</h2>
+  <p>
+    The code for saved state and export is downloaded only by lists that use it. Set <code>stateOptions</code> (an empty
+    object is enough) and it arrives before the first draw. To export without it, call <code>exportDataAsync</code>,
+    which waits for the code. The first XLSX export always needs <code>exportDataAsync</code>.
+  </p>
+  <table>
+    <thead><tr><th>First call without <code>stateOptions</code></th><th>Answers</th></tr></thead>
+    <tbody>
+      {rows.map(([call, answer]) => (<tr><td><code>{call}</code></td><td><code>{answer}</code></td></tr>))}
+    </tbody>
+  </table>
+</section>

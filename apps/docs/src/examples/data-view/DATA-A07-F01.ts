@@ -7,27 +7,28 @@ export default dataviewExample({
   expected:
     'The mode decides how clicks select. Switching from multiple to single keeps only the latest key and fires one change event.',
   controls: [
-    choice('mode', 'Selection mode', 'multiple', [
+    choice('mode', 'Selection mode', 'single', [
       'none',
       'single',
       'multiple',
       'checkbox',
     ]),
+    choice('layout', 'Layout', 'list', ['list', 'grid']),
   ],
-  attributes: () => [['layout', 'list']],
-  setup(element, values) {
+  attributes: (values) => [['layout', String(values.layout)]],
+  setup(element, values, log) {
     element.fieldMap = { title: 'name' };
     element.keyField = 'id';
     element.selectionMode = values.mode as
       'none' | 'single' | 'multiple' | 'checkbox';
-    element.data = Array.from({ length: 12 }, (_, id) => ({
+    element.data = Array.from({ length: 30 }, (_, id) => ({
       id,
       name: `Item ${id + 1}`,
     }));
-    element.addEventListener('war-selection-change', (event) => {
-      element.dataset.selected = JSON.stringify(
-        (event as CustomEvent<{ keys: unknown[] }>).detail.keys,
-      );
-    });
+    // The panel under the list: selectedKeys as JSON, in the same frame.
+    log('[]');
+    element.addEventListener('war-selection-change', () =>
+      log(JSON.stringify(element.selectedKeys)),
+    );
   },
 });

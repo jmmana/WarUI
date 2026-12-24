@@ -7,17 +7,23 @@ export default dataviewExample({
   expected:
     'Shift click selects the range from the anchor and a second Shift click resizes it from the same anchor.',
   controls: [
-    choice('behavior', 'Plain click', 'replace', ['replace', 'toggle']),
+    choice('layout', 'Layout', 'list', ['list', 'grid']),
+    choice('rangeOrder', 'Range order', 'visual', ['visual', 'data']),
   ],
-  attributes: () => [['layout', 'list']],
-  setup(element, values) {
+  attributes: (values) => [['layout', String(values.layout)]],
+  setup(element, values, log) {
     element.fieldMap = { title: 'name' };
     element.keyField = 'id';
     element.selectionMode = 'multiple';
     element.selectionOptions = {
-      selectionBehavior: values.behavior as 'replace' | 'toggle',
+      rangeOrder: values.rangeOrder as 'visual' | 'data',
     };
-    element.data = Array.from({ length: 60 }, (_, id) => ({
+    element.addEventListener('war-selection-change', () =>
+      log(
+        `anchor ${String(element.anchorKey)}, ${element.selectedKeys.length} selected`,
+      ),
+    );
+    element.data = Array.from({ length: 100 }, (_, id) => ({
       id,
       name: `Row ${id + 1}`,
     }));

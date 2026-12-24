@@ -9,6 +9,11 @@ export default dataviewExample({
   controls: [
     choice('failureRate', 'Failure rate', '10', ['0', '10', '20']),
     choice('undoable', 'Undoable', 'on', ['on', 'off']),
+    choice('latencyPerBatch', 'Latency per batch', '100', [
+      '100',
+      '500',
+      '1000',
+    ]),
   ],
   attributes: () => [['layout', 'list']],
   setup(element, values, log) {
@@ -24,7 +29,9 @@ export default dataviewExample({
         const rate = Number(values.failureRate) / 100;
         const failed = keys.filter((_, index) => index / keys.length < rate);
         for (let step = 1; step <= 5; step++) {
-          await new Promise((resolve) => setTimeout(resolve, 150));
+          await new Promise((resolve) =>
+            setTimeout(resolve, Number(values.latencyPerBatch)),
+          );
           context.reportProgress(step / 5);
         }
         return { failed };

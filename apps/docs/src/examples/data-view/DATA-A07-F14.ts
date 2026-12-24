@@ -7,6 +7,7 @@ export default dataviewExample({
   expected:
     'Drag from empty space to draw a rectangle; items it reaches are selected on release, Escape restores the earlier selection, and a short press clears it. Touch keeps scrolling. Without a pointer, Space selects the focused item and Shift+Space selects the range up to it.',
   controls: [
+    choice('lassoSelection', 'Lasso', 'on', ['on', 'off']),
     choice('lassoIntersectMode', 'Hit rule', 'touch', ['touch', 'contain']),
     choice('lassoThreshold', 'Drag threshold', '4', ['0', '4', '10']),
   ],
@@ -18,14 +19,14 @@ export default dataviewExample({
     element.selectionOptions = {
       isItemSelectable: (_, key) => Number(key) % 7 !== 6,
     };
-    element.lassoSelection = true;
+    element.lassoSelection = values.lassoSelection === 'on';
     element.lassoIntersectMode = values.lassoIntersectMode as
       'touch' | 'contain';
     element.lassoThreshold = Number(values.lassoThreshold);
     element.onLassoStart = () => log('Dragging');
     element.onLassoEnd = ({ keys, cancelled }) =>
       log(`${cancelled ? 'Cancelled' : 'Selected'}: ${keys.length}`);
-    element.data = Array.from({ length: 24 }, (_, id) => ({
+    element.data = Array.from({ length: 60 }, (_, id) => ({
       id,
       name: `Item ${id + 1}`,
     }));

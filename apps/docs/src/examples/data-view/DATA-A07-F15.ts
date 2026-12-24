@@ -24,9 +24,11 @@ export default dataviewExample({
     element.autoScrollEdge = Number(values.autoScrollEdge);
     element.autoScrollSpeed = values.autoScrollSpeed as
       'slow' | 'normal' | 'fast';
-    element.onSelectionChange = ({ keys }) =>
-      log(`${keys.length} selected`);
-    element.data = Array.from({ length: 500 }, (_, id) => ({
+    element.selectionOptions = {
+      defaultSelectedKeys: Array.from({ length: 15 }, (_, id) => id * 3),
+    };
+    element.onSelectionChange = ({ keys }) => log(`${keys.length} selected`);
+    element.data = Array.from({ length: 2000 }, (_, id) => ({
       id,
       name: `Item ${id + 1}`,
     }));

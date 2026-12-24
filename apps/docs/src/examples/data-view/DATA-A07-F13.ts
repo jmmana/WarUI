@@ -15,6 +15,10 @@ export default dataviewExample({
     element.fieldMap = { title: 'name' };
     element.keyField = 'id';
     element.selectionMode = values.selectionMode as 'multiple' | 'checkbox';
+    element.lassoSelection = true;
+    element.selectionOptions = {
+      batchSelectionEvents: values.batchSelectionEvents === 'on',
+    };
     element.onSelectionChange = (change) =>
       log(
         `+${JSON.stringify(change.added)} -${JSON.stringify(change.removed)} ${change.source}/${change.reason}/${change.scope}`,

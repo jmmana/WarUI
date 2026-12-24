@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { setDevMode } from '../../base/dev-warn.js';
 import './war-data-view.js';
 import type { WarDataView } from './war-data-view.js';
 
@@ -52,5 +53,65 @@ describe('selection faults a user notices', () => {
     await vi.waitFor(() =>
       expect(element.shadowRoot!.activeElement?.getAttribute('part')).toBe('empty'),
     );
+  });
+});
+
+describe('DATA-A07 development hints on a controlled selection', () => {
+  it('DATA-A07-F08 F10 warns on the switch, on unknown keys and on locked keys', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    setDevMode(true);
+    const element = document.createElement('war-data-view') as WarDataView;
+    Object.assign(element, {
+      keyField: 'id',
+      data: [{ id: 1 }, { id: 2 }],
+      selectionMode: 'multiple',
+      selectionOptions: {},
+    });
+    document.body.append(element);
+    await element.updateComplete;
+    const options = { controlled: true, isItemSelectable: (_: unknown, key: unknown) => key !== 2 };
+    Object.assign(element, { selectionOptions: options, selectedKeys: [2, 9] });
+    await element.updateComplete;
+    const printed = warn.mock.calls.join('\n');
+    expect(printed).toContain('uncontrolled to controlled');
+    expect(printed).toContain('not in the data are kept: 9');
+    expect(printed).toContain('cannot be selected: 2');
+    expect(element.selectedKeys).toEqual([2, 9]);
+    setDevMode(false);
+    element.remove();
+  });
+});
+
+describe('DATA-A07 selection work after each render', () => {
+  const list = (options: Record<string, unknown>) =>
+    mount({ selectionMode: 'checkbox', selectionOptions: options });
+
+  it('DATA-A07-F07 keeps the whole-dataset selection when an equal filter arrives again', async () => {
+    const element = await list({ totalCount: 500 });
+    element.filter = () => true;
+    await element.updateComplete;
+    element.selectEntireDataset();
+    await element.updateComplete;
+    element.filter = () => true;
+    await element.updateComplete;
+    await element.updateComplete;
+    expect(element.getSelectionModel()).toMatchObject({ mode: 'exclude', count: 500 });
+    element.filter = (item) => (item as { id: number }).id < 3;
+    await element.updateComplete;
+    await element.updateComplete;
+    expect(element.getSelectionModel()).toMatchObject({ mode: 'include', count: 0 });
+  });
+
+  it('DATA-A07-F08 walks no selected key when development mode is off', async () => {
+    const seen = vi.fn((_: unknown, key: unknown) => key !== 9);
+    const element = await list({ controlled: true, isItemSelectable: seen });
+    element.filter = (item) => (item as { id: number }).id !== 2;
+    await element.updateComplete;
+    await vi.waitFor(() => expect(rows(element)).toHaveLength(5));
+    seen.mockClear(); // drawn rows ask too; row 2 is no longer drawn
+    element.selectedKeys = [2];
+    await element.updateComplete;
+    await element.updateComplete;
+    expect(seen.mock.calls.filter(([, key]) => key === 2)).toHaveLength(0);
   });
 });

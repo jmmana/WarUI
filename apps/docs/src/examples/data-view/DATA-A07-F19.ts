@@ -16,6 +16,7 @@ export default dataviewExample({
       id,
       subject: `Message ${id + 1}`,
       unread: id % 3 === 0,
+      starred: id % 5 === 0,
     }));
     const options = { respectFilter: values.respectFilter === 'on' };
     button('All', () =>
@@ -24,6 +25,11 @@ export default dataviewExample({
     button('Unread', () =>
       log(
         `${element.selectWhere((item) => (item as { unread: boolean }).unread, options)} selected`,
+      ),
+    );
+    button('Starred', () =>
+      log(
+        `${element.selectWhere((item) => (item as { starred: boolean }).starred, options)} selected`,
       ),
     );
     button('Invert', () =>

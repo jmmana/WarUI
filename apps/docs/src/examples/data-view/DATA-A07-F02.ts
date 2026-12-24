@@ -6,20 +6,37 @@ export default dataviewExample({
   title: 'Single selection with optional deselect and required selection',
   expected:
     'With selectionRequired the selected item cannot be cleared, and deleting it selects the next item. Without it, clicking the selected item clears the selection.',
-  controls: [choice('required', 'Selection required', 'off', ['on', 'off'])],
+  controls: [
+    choice('allowDeselect', 'Allow deselect', 'on', ['on', 'off']),
+    choice('required', 'Selection required', 'off', ['on', 'off']),
+  ],
   attributes: () => [['layout', 'list']],
-  setup(element, values) {
+  setup(element, values, log) {
     element.fieldMap = { title: 'name' };
     element.keyField = 'id';
     element.selectionMode = 'single';
     element.selectionOptions = {
       selectionRequired: values.required === 'on',
-      allowDeselect: true,
-      defaultSelectedKeys: [1],
+      allowDeselect: values.allowDeselect === 'on',
+      defaultSelectedKeys: [0],
     };
-    element.data = Array.from({ length: 8 }, (_, id) => ({
+    element.data = Array.from({ length: 15 }, (_, id) => ({
       id,
-      name: `Option ${id + 1}`,
+      name: `Message ${id + 1}`,
     }));
+    const note =
+      values.required === 'on' && values.allowDeselect === 'on'
+        ? ' (selectionRequired wins over allowDeselect)'
+        : '';
+    const detail = (): void => {
+      const [key] = element.selectedKeys;
+      log(
+        (key === undefined
+          ? 'No message selected'
+          : `Open: Message ${Number(key) + 1}`) + note,
+      );
+    };
+    detail();
+    element.addEventListener('war-selection-change', detail);
   },
 });

@@ -7,22 +7,30 @@ export default dataviewExample({
   expected:
     'After choosing Select all, selection switches to exclude mode and the count follows deselections.',
   controls: [
-    choice('click', 'Indeterminate click', 'select', ['select', 'clear']),
+    choice('selectAllScope', 'Select all scope', 'prompt', [
+      'page',
+      'dataset',
+      'prompt',
+    ]),
+    choice('simulateLatency', 'Server latency', '0', ['0', '500']),
   ],
   attributes: () => [['layout', 'list']],
   setup(element, values) {
     element.fieldMap = { title: 'name' };
     element.keyField = 'id';
-    element.paging = { pageSize: 10 };
-    element.selectionMode = 'multiple';
+    element.paging = { pageSize: 50 };
+    element.selectionMode = 'checkbox';
     element.selectionOptions = {
-      indeterminateClickBehavior: values.click as 'select' | 'clear',
+      selectAllScope: values.selectAllScope as 'page' | 'dataset' | 'prompt',
       totalCount: 12480,
     };
-    element.data = Array.from({ length: 100 }, (_, id) => ({
-      id,
-      name: `Order ${id + 1}`,
-    }));
-    queueMicrotask(() => element.toggleSelectAll());
+    const load = (): void => {
+      element.data = Array.from({ length: 100 }, (_, id) => ({
+        id,
+        name: `Account ${id + 1}`,
+      }));
+      queueMicrotask(() => element.toggleSelectAll());
+    };
+    setTimeout(load, Number(values.simulateLatency));
   },
 });
