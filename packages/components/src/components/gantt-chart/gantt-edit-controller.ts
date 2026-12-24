@@ -10,6 +10,14 @@ import { applyLink, applyUnlink, handleRefusal } from './gantt-link-commit.js';
 import { getDates } from './gantt-cells.js';
 import { GanttFormat } from './gantt-format.js';
 import { createDrag } from './gantt-drag.js';
+import {
+  handleLinkEndsReset,
+  getLinkKeys,
+  getPendingType,
+  isBinding,
+  setPendingEnd,
+} from './gantt-link-keys.js';
+import { handleLinkPreviewEnd } from './gantt-link-preview.js';
 import type { GanttDraft } from './gantt-properties.js';
 import { getData } from './gantt-state.js';
 import type { GanttKeyPress } from './gantt-events.js';
@@ -30,13 +38,10 @@ import { setPartMessages } from './gantt-part-messages.js';
 setPartMessages();
 
 const KEY_TYPES: Record<string, GanttLinkType> = {
-  Enter: 'FS',
   '1': 'FS',
   '2': 'SS',
   '3': 'FF',
   '4': 'SF',
-  l: 'FS',
-  L: 'FS',
 };
 
 /** The editing behaviour of one chart. */
@@ -143,10 +148,11 @@ export class EditController implements ReactiveController {
   /** The editing keys on the focused task. */
   handleKey(event: GanttKeyPress, node: GanttNode): void {
     const { host } = this;
-    if (host.linkFrom) return this.#handleLinkKey(event.key, node);
+    if (host.linkFrom) return this.#handleLinkKey(event, node);
     const fmt = new GanttFormat(host.languageTag);
-    if (event.key === 'l' || event.key === 'L') {
+    if (host.keyboardLinking && isBinding(event, getLinkKeys(host).link)) {
       host.linkFrom = node;
+      handleLinkEndsReset(host);
       return handleAnnounce(
         host,
         fmt.text('LinkStart', { name: node.task.name }),
@@ -172,25 +178,36 @@ export class EditController implements ReactiveController {
   }
 
   /** Keys while a link is being made. */
-  #handleLinkKey(key: string, node: GanttNode): void {
+  #handleLinkKey(event: GanttKeyPress, node: GanttNode): void {
     const { host } = this;
     const from = host.linkFrom!;
     const fmt = new GanttFormat(host.languageTag);
-    if (key === 'Escape') {
+    const keys = getLinkKeys(host);
+    const stop = () => {
       host.linkFrom = undefined;
+      handleLinkPreviewEnd(host);
+    };
+    if (isBinding(event, keys.cancel)) {
+      stop();
       return handleAnnounce(host, fmt.text('LinkCancelled'));
     }
-    if (key === 'Delete') {
+    const isStart = isBinding(event, keys.start);
+    if (isStart || isBinding(event, keys.finish)) {
+      const type = setPendingEnd(host, isStart ? 'S' : 'F');
+      return handleAnnounce(host, fmt.text(type));
+    }
+    if (event.key === 'Delete') {
       const found = host.dependencies.find(
         (item) => String(item.from) === from.id && String(item.to) === node.id,
       );
-      host.linkFrom = undefined;
+      stop();
       if (found) applyUnlink(host, found);
       return;
     }
-    const type = KEY_TYPES[key];
+    const isMade = isBinding(event, keys.create) || isBinding(event, keys.link);
+    const type = isMade ? getPendingType(host) : KEY_TYPES[event.key];
     if (!type || from.id === node.id) return;
-    host.linkFrom = undefined;
+    stop();
     this.createLink(from, node, type);
   }
 }

@@ -3,6 +3,7 @@ import type { GanttNode } from '@warlockcode/warui-core/gantt/tree';
 import { nextRovingIndex } from '../../../controllers/roving-tabindex.js';
 import type { GanttKeyPress } from '../gantt-events.js';
 import { focusCell } from '../gantt-focus.js';
+import { getLinkKeys, isBinding, isLinkModeKey } from '../gantt-link-keys.js';
 import { setSelectedTask } from '../gantt-select.js';
 import { getRows } from '../gantt-state.js';
 import { computePanes } from '../gantt-viewport.js';
@@ -13,7 +14,7 @@ import { setPartMessages } from '../gantt-part-messages.js';
 
 setPartMessages();
 
-const EDIT_KEYS = /^(Arrow(Left|Right)|\+|-|=|l|L|Delete|Enter|Escape|[1-4])$/;
+const EDIT_KEYS = /^(Arrow(Left|Right)|\+|-|=|Delete|Enter|Escape|[1-4])$/;
 
 /** Number of cells in a row. */
 function computeColumnCount(host: WarGanttChart): number {
@@ -24,10 +25,15 @@ function computeColumnCount(host: WarGanttChart): number {
 /** True when a key changes the focused task or one of its links. */
 function isEditKey(host: WarGanttChart, press: GanttKeyPress): boolean {
   const { key } = press;
-  if (!EDIT_KEYS.test(key)) return false;
-  if (host.linkFrom) return !key.startsWith('Arrow');
+  if (host.linkFrom) return isLinkModeKey(host, press);
+  const isStart =
+    host.keyboardLinking && isBinding(press, getLinkKeys(host).link);
+  if (!EDIT_KEYS.test(key) && !isStart) return false;
   if (key.startsWith('Arrow')) return press.altKey || press.shiftKey;
-  return !['Enter', 'Escape', 'Delete'].includes(key) && !/[1-4]/.test(key);
+  return (
+    isStart ||
+    (!['Enter', 'Escape', 'Delete'].includes(key) && !/[1-4]/.test(key))
+  );
 }
 
 /** Ctrl or Cmd with Z or Y. */

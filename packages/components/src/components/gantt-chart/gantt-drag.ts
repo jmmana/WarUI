@@ -1,7 +1,13 @@
 import type { GanttNode } from '@warlockcode/warui-core/gantt/tree';
+import type { GanttLinkType } from '@warlockcode/warui-core/gantt/types';
 import { createAutoScroll } from './gantt-autoscroll.js';
 import { applyChange, formatSpan } from './gantt-commit.js';
 import { createLinkBand } from './gantt-link-band.js';
+import {
+  handleLinkPreviewEnd,
+  syncLinkPreview,
+  type LinkTarget,
+} from './gantt-link-preview.js';
 import type { EditController } from './gantt-edit-controller.js';
 import { getTimeline } from './gantt-scroll.js';
 import { computeLayout, getData, getRows } from './gantt-state.js';
@@ -151,8 +157,11 @@ function handleBarMove(drag: Drag, event: PointerEvent): void {
     emitDrag(drag, 'task-drag');
 }
 
-/** Links to the bar of the row under the pointer: its half says start or finish. */
-function handleLinkDrop(drag: Drag, event: PointerEvent): void {
+/** The bar of the row under the pointer: its half says start or finish. */
+function getLinkTarget(
+  drag: Drag,
+  event: PointerEvent,
+): LinkTarget | undefined {
   const { editor, node, kind } = drag;
   const { host } = editor;
   const body = host.renderRoot
@@ -160,18 +169,27 @@ function handleLinkDrop(drag: Drag, event: PointerEvent): void {
     .getBoundingClientRect();
   const at = Math.floor((event.clientY - body.top) / host.rowHeight);
   const other = getRows(host).rows[at];
-  if (!other || other === node) return;
+  if (!other) return undefined;
   const box = [...host.renderRoot.querySelectorAll<HTMLElement>('.bar')]
     .find((item) => item.dataset['id'] === other.id)
     ?.getBoundingClientRect();
   // Empty space beside the bar links nothing; its connectors reach outside it.
   const isOver =
     box && event.clientX >= box.left - 24 && event.clientX <= box.right + 24;
-  if (!isOver) return;
+  if (!isOver) return undefined;
   const isEnd =
     event.clientX > box.left + box.width / 2 !== host.viewport.isRtl;
   const from = kind === 'link-end' ? 'F' : 'S';
-  editor.createLink(node, other, `${from}${isEnd ? 'F' : 'S'}`);
+  const type: GanttLinkType = `${from}${isEnd ? 'F' : 'S'}`;
+  return { from: node.id, to: other.id, type, row: other.id };
+}
+
+/** Links to the bar the pointer was released on. */
+function handleLinkDrop(drag: Drag, event: PointerEvent): void {
+  const target = getLinkTarget(drag, event);
+  if (!target || target.to === drag.node.id) return;
+  const other = getData(drag.editor.host).model.byId.get(target.to)!;
+  drag.editor.createLink(drag.node, other, target.type);
 }
 
 /** Starts dragging a bar or one of its handles. */
@@ -205,8 +223,9 @@ export function createDrag(
   handlePointerDrag(
     drag,
     (e) => {
-      if (band) band.move(e);
-      else handleBarMove(drag, e);
+      if (!band) return handleBarMove(drag, e);
+      band.move(e);
+      syncLinkPreview(host, getLinkTarget(drag, e));
     },
     (e) => {
       if (isLink) return handleLinkDrop(drag, e);
@@ -214,6 +233,9 @@ export function createDrag(
       const draft = host.draft;
       if (draft) void applyChange(host, node, draft, reason);
     },
-    () => band?.remove(),
+    () => {
+      band?.remove();
+      handleLinkPreviewEnd(host);
+    },
   );
 }

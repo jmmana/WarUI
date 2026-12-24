@@ -172,5 +172,6 @@ export function formatBarNote(
   }
   if (host.critical?.critical.has(node.id))
     parts.push(fmt.text('CriticalTask'));
+  parts.push(host.linkNote?.(node) ?? '');
   return parts.filter(Boolean).join(', ');
 }

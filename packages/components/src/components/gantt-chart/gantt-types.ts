@@ -1,5 +1,6 @@
 import type {
   GanttDependency,
+  GanttLinkType,
   GanttTask,
 } from '@warlockcode/warui-core/gantt/types';
 
@@ -25,6 +26,37 @@ export interface WarGanttLink extends Pick<
   source: string;
   /** Id of the successor. */
   target: string;
+}
+
+/** `validateLink`: `true` or nothing accepts; `false` or a reason refuses. */
+export type WarGanttLinkRule = (
+  source: GanttTask,
+  target: GanttTask,
+  type: GanttLinkType,
+) => boolean | string | void;
+
+/** What `onLinkValidate` is told about one checked link. */
+export interface WarGanttLinkValidation {
+  link: WarGanttLink;
+  valid: boolean;
+  /** Why it is refused. */
+  reason?: string;
+}
+
+/** The keys of the link actions, as `l`, `Escape` or `Alt+ArrowDown`. */
+export interface WarGanttLinkKeys {
+  /** Starts a link from the focused task. */
+  link: string;
+  /** Makes it, at the focused task. */
+  create: string;
+  cancel: string;
+  /** Selects the next or the previous link of the focused task. */
+  next: string;
+  previous: string;
+  /** While linking: the link leaves from, or ends at, a start. */
+  start: string;
+  /** While linking: the link leaves from, or ends at, a finish. */
+  finish: string;
 }
 
 export interface WarGanttLinkOptions {

@@ -9,7 +9,10 @@ const UNITS = { hour: 'LagHour', day: 'LagDay', week: 'LagWeek' };
 setPartMessages();
 
 /** The lag as written: the callback's text, or signed with its unit. */
-function formatLagText(view: GanttView, link: WarGanttDependency): string {
+export function formatLagText(
+  view: GanttView,
+  link: WarGanttDependency,
+): string {
   const lag = Number(link.lag);
   if (view.host.formatLag) return view.host.formatLag(lag, link);
   const sign = lag > 0 ? '+' : '';

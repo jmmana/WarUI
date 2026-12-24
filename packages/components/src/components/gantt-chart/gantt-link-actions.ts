@@ -11,6 +11,10 @@ import { isLinkOpen } from './gantt-link-rules.js';
 import { GanttFormat } from './gantt-format.js';
 import { handleAnnounce } from './gantt-announce.js';
 import { closeLinkMenu, openLinkMenu } from './gantt-link-menu.js';
+import { formatHiddenNote } from './gantt-link-collapse.js';
+import { handleLinkEndsReset } from './gantt-link-keys.js';
+import { createSelectionSync } from './gantt-link-selection.js';
+import { createLinkWalk } from './gantt-link-walk.js';
 import { formatLink } from './gantt-link-format.js';
 import { getLinkId } from './gantt-link-id.js';
 import { setPartMessages } from './gantt-part-messages.js';
@@ -52,7 +56,21 @@ export function setSelectedLink(host: WarGanttChart, id: string): boolean {
 export function applySelection(host: WarGanttChart, id: string): boolean {
   if (!setSelectedLink(host, id)) return false;
   const link = getLinkById(host, id);
+  // Merged or hidden links need both ends open to be seen.
+  if (link && host.collapsedLinkMode !== 'reroute')
+    host.scrollToTask(String(link.from));
   if (link) host.scrollToTask(String(link.to));
+  return true;
+}
+
+/** `focusLink()`: selects a link and leaves the keys on the chart. */
+export function applyLinkFocus(host: WarGanttChart, id: string): boolean {
+  if (!id || !applySelection(host, id)) return false;
+  void host.updateComplete.then(() =>
+    host.renderRoot
+      .querySelector<HTMLElement>('.root')
+      ?.focus({ preventScroll: true }),
+  );
   return true;
 }
 
@@ -158,25 +176,6 @@ function handleMenu(host: WarGanttChart, event: MouseEvent): void {
   openLinkMenu(host, event, () => void handleRemoval(host, id));
 }
 
-/** Lets go of a selected link that the application took out of the data. */
-function syncSelection(
-  host: WarGanttChart,
-  seen: { link?: WarGanttDependency | undefined },
-): void {
-  const id = host.selectedLinkId;
-  const link = id ? getLinkById(host, id) : undefined;
-  if (!id || link) {
-    seen.link = link;
-    return;
-  }
-  // An id set before its link arrives is kept for it.
-  const old = seen.link;
-  if (!old || getLinkId(host, old) !== id) return;
-  seen.link = undefined;
-  host.selectedLinkId = '';
-  host.onLinkDeselect?.(formatLink(old));
-}
-
 /** Listens on the chart while there are links. */
 export function createController(host: WarGanttChart): ReactiveController {
   const root = host.renderRoot as ShadowRoot;
@@ -196,9 +195,14 @@ export function createController(host: WarGanttChart): ReactiveController {
   ];
   for (const [name, handle] of listeners)
     root.addEventListener(name, handle as EventListener);
-  const seen: { link?: WarGanttDependency | undefined } = {};
+  createLinkWalk(host, { select: setSelectedLink, remove: handleRemoval });
+  host.linkNote = (node) => formatHiddenNote(host, node);
+  const sync = createSelectionSync(host, setSelectedLink, getLinkById);
   return {
-    hostUpdate: () => syncSelection(host, seen),
+    hostUpdate: () => {
+      if (!host.linkFrom) handleLinkEndsReset(host);
+      sync();
+    },
     hostDisconnected: () => closeLinkMenu(host),
   };
 }

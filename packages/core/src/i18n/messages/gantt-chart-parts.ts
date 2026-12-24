@@ -30,7 +30,7 @@ export const en = {
     variants: { one: '# successor moved', other: '# successors moved' },
   },
   ganttChartLinkStart:
-    'Linking from {name}. Move to the successor and press Enter. Keys 1 to 4 choose the type, Delete removes, Escape cancels.',
+    'Linking from {name}. Move to the successor and press Enter. S and F choose the ends, keys 1 to 4 the type, Delete removes, Escape cancels.',
   ganttChartLinkAdded: 'Linked {from} to {to}',
   ganttChartLinkRemoved: 'Link from {from} to {to} removed',
   ganttChartLinkRejected:
@@ -68,6 +68,19 @@ export const en = {
   ganttChartLagHour: 'h',
   ganttChartLagDay: 'd',
   ganttChartLagWeek: 'w',
+  ganttChartLinkSelf: 'A task cannot link to itself',
+  ganttChartLinkRepeat: 'That link already exists',
+  ganttChartLinkNesting: 'A task cannot link to its own summary or subtask',
+  ganttChartLinkRule: 'That link is not allowed',
+  ganttChartNoLinks: '{name} has no links',
+  ganttChartHiddenLinks: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: {
+      one: '# dependency on collapsed tasks',
+      other: '# dependencies on collapsed tasks',
+    },
+  },
   ganttChartCycle: 'That link would close a loop: {path}',
 };
 
@@ -102,7 +115,7 @@ export const es: typeof en = {
     variants: { one: '# sucesora movida', other: '# sucesoras movidas' },
   },
   ganttChartLinkStart:
-    'Enlazando desde {name}. Vaya a la sucesora y pulse Intro. Las teclas 1 a 4 eligen el tipo, Suprimir quita, Escape cancela.',
+    'Enlazando desde {name}. Vaya a la sucesora y pulse Intro. S y F eligen los extremos, las teclas 1 a 4 eligen el tipo, Suprimir quita, Escape cancela.',
   ganttChartLinkAdded: 'Se enlazó {from} con {to}',
   ganttChartLinkRemoved: 'Se quitó el enlace de {from} a {to}',
   ganttChartLinkRejected:
@@ -140,5 +153,19 @@ export const es: typeof en = {
   ganttChartLagHour: 'h',
   ganttChartLagDay: 'd',
   ganttChartLagWeek: 'sem',
+  ganttChartLinkSelf: 'Una tarea no puede enlazarse consigo misma',
+  ganttChartLinkRepeat: 'Ese enlace ya existe',
+  ganttChartLinkNesting:
+    'Una tarea no puede enlazarse con su resumen ni con su subtarea',
+  ganttChartLinkRule: 'Ese enlace no está permitido',
+  ganttChartNoLinks: '{name} no tiene enlaces',
+  ganttChartHiddenLinks: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: {
+      one: '# dependencia con tareas contraídas',
+      other: '# dependencias con tareas contraídas',
+    },
+  },
   ganttChartCycle: 'Ese enlace cerraría un ciclo: {path}',
 };

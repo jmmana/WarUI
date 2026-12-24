@@ -41,6 +41,11 @@ export class GanttMethods extends GanttBase {
     return this.feature<typeof Links>('links');
   }
 
+  /** Selects a link, scrolls to it and gives the chart the focus. */
+  focusLink(id: string): boolean {
+    return this.#links?.applyLinkFocus(this.self, id) ?? false;
+  }
+
   /** Removes a link by id, once the chart is ready. False when it stays. */
   removeLink(id: string, options?: WarGanttLinkOptions): boolean {
     return this.#links?.applyLinkRemoval(this.self, id, options) ?? false;
