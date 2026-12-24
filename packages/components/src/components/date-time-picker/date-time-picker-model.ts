@@ -4,7 +4,8 @@ import { DateTimeModel } from '@warlockcode/warui-core/datetime/model';
 import type { DateTimeConfig } from '@warlockcode/warui-core/datetime/model';
 import { periodBounds } from '@warlockcode/warui-core/datetime/period';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
-import { timeValueFormatHooks, valueFormatHooks } from './entry.js';
+import { timeValueFormatHooks } from './entry.js';
+import { getDateFormatConfig } from './date-time-picker-value-format.js';
 import { getPeriodMode, getPeriodOptions } from './date-time-picker-periods.js';
 import { getStepMinutes } from './date-time-picker-time-limits.js';
 import { getWeekFormatConfig } from './range-format.js';
@@ -101,10 +102,7 @@ export function handleConfig(host: DateTimePickerHost): DateTimeConfig {
       valueType: 'plain-time',
     });
   } else if (host.valueFormat && host.mode === 'date') {
-    Object.assign(base, valueFormatHooks(host.valueFormat), {
-      valueType: 'iso',
-      isoFormat: 'date',
-    });
+    Object.assign(base, getDateFormatConfig(host.valueFormat));
   } else if (/^week(:|$)/.test(host.valueFormat ?? '') && host.mode === 'week') {
     Object.assign(base, getWeekFormatConfig(host.valueFormat!, () => getPeriodOptions(host).weekStartsOn ?? 1));
   }

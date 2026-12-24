@@ -4,10 +4,11 @@ import { isoDay } from './day-rules.js';
 import type { WarDateTimePickerRange } from './range-selection.js';
 import { handleApi } from './date-time-picker-api-events.js';
 import { syncRefresh } from './date-time-picker-form-state.js';
+import { getMultipleValue } from './date-time-picker-value-format.js';
 
 /** Executes getValue for WarDateTimePicker. */
 export function getValue(host: DateTimePickerHost): unknown {
-  return handleApi(host, 'getValue').getValue();
+  return getMultipleValue(host) ?? handleApi(host, 'getValue').getValue();
 }
 
 /** Executes setValue for WarDateTimePicker. */
