@@ -80,6 +80,16 @@ describe('DATE-A16-F01 name and description', () => {
   });
 });
 
+describe('the combobox of time mode', () => {
+  test('has a name and controls an element of the picker', async () => {
+    const el = await mount({ mode: 'time' });
+    const field = query(el, 'input[role=combobox]');
+    expect(field.getAttribute('aria-label')).toBe('Time');
+    const controlled = field.getAttribute('aria-controls')!;
+    expect(el.shadowRoot!.getElementById(controlled)).not.toBeNull();
+  });
+});
+
 describe('DATE-A16-F05 day names', () => {
   const day = (el: WarDateTimePicker) =>
     query(el, '[data-day="2024-06-14"]').getAttribute('aria-label');
