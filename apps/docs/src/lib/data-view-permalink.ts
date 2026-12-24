@@ -1,3 +1,5 @@
+import { PLAYGROUND_COLUMNS } from './data-view-playground.js';
+
 /** The state a permalink of the playground carries. */
 export interface PermalinkState {
   density: string;
@@ -46,6 +48,21 @@ export async function formatPermalinkState(
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
 }
 
+/** Whether a link entry sorts a column of the playground. */
+function getSortValid(entry: unknown): boolean {
+  const { field, direction } = (entry ?? {}) as Record<string, unknown>;
+  return (
+    PLAYGROUND_COLUMNS.some((column) => column.field === field) &&
+    (direction === 'asc' || direction === 'desc')
+  );
+}
+
+/** The check each entry of a list in the link has to pass. */
+const ENTRIES: Readonly<Record<string, (entry: unknown) => boolean>> = {
+  sort: getSortValid,
+  selected: (key) => typeof key === 'string' || typeof key === 'number',
+};
+
 /** Keeps what the playground still offers and names what it does not. */
 function getKnownState(found: Record<string, unknown>): {
   state: PermalinkState;
@@ -53,14 +70,25 @@ function getKnownState(found: Record<string, unknown>): {
 } {
   const state: PermalinkState = { ...PERMALINK_DEFAULTS };
   const notices: string[] = [];
+  const drop = (name: string, value: unknown) =>
+    notices.push(
+      `ignored ${name}: ${typeof value === 'string' ? value : JSON.stringify(value)}`,
+    );
   for (const [name, value] of Object.entries(found)) {
-    const choices = CHOICES[name];
-    const isKnown =
-      (choices && choices.includes(String(value))) ||
+    if (name === 'v') continue;
+    const isValid = Object.hasOwn(ENTRIES, name) ? ENTRIES[name] : undefined;
+    if (isValid && Array.isArray(value)) {
+      const kept = value.filter((entry) => isValid(entry));
+      value.filter((entry) => !isValid(entry)).forEach((e) => drop(name, e));
+      Object.assign(state, { [name]: kept });
+    } else if (
       (name === 'headers' && typeof value === 'boolean') ||
-      ((name === 'sort' || name === 'selected') && Array.isArray(value));
-    if (isKnown) Object.assign(state, { [name]: value });
-    else if (name !== 'v') notices.push(`ignored ${name}: ${String(value)}`);
+      (Object.hasOwn(CHOICES, name) &&
+        typeof value === 'string' &&
+        CHOICES[name]!.includes(value))
+    )
+      Object.assign(state, { [name]: value });
+    else drop(name, value);
   }
   return { state, notices };
 }

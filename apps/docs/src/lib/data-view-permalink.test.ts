@@ -47,4 +47,27 @@ describe('data-view permalink', () => {
       'version 9',
     );
   });
+
+  it('drops sort entries and keys the list cannot use, and names them', async () => {
+    const link = await formatPermalinkState({
+      ...state,
+      sort: [
+        null,
+        { field: 'secret', direction: 'asc' },
+        { field: 'name', direction: 'up' },
+        { field: 'price', direction: 'desc' },
+      ],
+      selected: [{ id: 1 }, 3, 'a', null],
+    } as never);
+    const found = await parsePermalinkState(link);
+    expect(found.state.sort).toEqual([{ field: 'price', direction: 'desc' }]);
+    expect(found.state.selected).toEqual([3, 'a']);
+    expect(found.notices).toEqual([
+      'ignored sort: null',
+      'ignored sort: {"field":"secret","direction":"asc"}',
+      'ignored sort: {"field":"name","direction":"up"}',
+      'ignored selected: {"id":1}',
+      'ignored selected: null',
+    ]);
+  });
 });
