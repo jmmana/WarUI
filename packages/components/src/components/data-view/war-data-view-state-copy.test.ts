@@ -56,6 +56,44 @@ describe('DATA-A12 sort in exports and failed copies', () => {
     expect(names((await element.copySelection())!.text)).toEqual(['a', 'c']);
   });
 
+  it('DATA-A12-F08 copies from code unless clipboard.requireGesture is set', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    clipboard({ writeText });
+    Object.defineProperty(navigator, 'userActivation', { configurable: true, value: { isActive: false } });
+    try {
+      const element = await mount();
+      expect(await element.copySelection()).toMatchObject({ rowCount: 2 });
+      expect(writeText).toHaveBeenCalledTimes(1);
+      element.stateOptions = { clipboard: { formats: ['text'], requireGesture: true } };
+      await expect(element.copySelection()).rejects.toThrow('gesture');
+      expect(writeText).toHaveBeenCalledTimes(1);
+    } finally {
+      delete (navigator as { userActivation?: unknown }).userActivation;
+    }
+  });
+
+  it.each(['div', 'dialog'])('DATA-A12-F08 the copy command gives the focus back inside a shadow root (%s)', async (tag) => {
+    clipboard(undefined);
+    const element = await mount();
+    const outer = document.body.appendChild(document.createElement('div'));
+    const box = outer.attachShadow({ mode: 'open' }).appendChild(document.createElement(tag));
+    box.setAttribute('open', '');
+    const button = box.appendChild(document.createElement('button'));
+    button.focus();
+    let parent: Node | null | undefined;
+    document.execCommand = () => {
+      parent = (box.querySelector('textarea') ?? document.querySelector('textarea'))?.parentNode;
+      const event = new Event('copy', { bubbles: true });
+      document.dispatchEvent(Object.assign(event, { clipboardData: { setData: () => {} } }));
+      return true;
+    };
+    const seen = record(element);
+    await element.copySelection();
+    expect(seen).toEqual(['copied']);
+    expect(parent).toBe(tag === 'dialog' ? box : document.body);
+    expect(outer.shadowRoot!.activeElement).toBe(button);
+  });
+
   it('DATA-A12-F08 a refused write rejects and reports, without copied', async () => {
     clipboard({ writeText: () => Promise.reject(new Error('denied')) });
     document.execCommand = () => false;

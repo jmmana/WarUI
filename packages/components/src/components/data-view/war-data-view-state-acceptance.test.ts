@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './war-data-view.js';
 import type { WarDataView } from './war-data-view.js';
+import { restorePersisted } from './statepersist.js';
 
 type Props = Record<string, unknown>;
 
@@ -70,6 +71,16 @@ describe('DATA-A12 state, export and persistence', () => {
     document.body.append(other);
     await vi.waitFor(() => expect(errors).toHaveLength(1), { timeout: 5000 });
     expect(localStorage.getItem('war-data-view-state:b')).toBeNull();
+  });
+
+  it('DATA-A12-F03 keeps the name statepersist exported in 2.0.0', async () => {
+    const element = await mount({ stateOptions: { persistence: { key: 'r' } } });
+    localStorage.setItem(
+      'war-data-view-state:r',
+      JSON.stringify({ version: 1, state: { v: 1, selection: { keys: [3] } } }),
+    );
+    expect(await restorePersisted(element)).toBe(true);
+    expect(element.selectedKeys).toEqual([3]);
   });
 
   it('DATA-A12-F04 lets a listener change the rows and announces the export', async () => {

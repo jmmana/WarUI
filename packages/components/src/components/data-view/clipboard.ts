@@ -10,6 +10,8 @@ export interface WarDataViewClipboardOptions {
   values?: 'formatted' | 'raw';
   /** Copies in the order of `selectedKeys`, not in the current sort. */
   ignoreSort?: boolean;
+  /** Rejects a `copySelection()` made without a user gesture; off, the browser decides. */
+  requireGesture?: boolean;
   /** false disables the Ctrl/Cmd+C shortcut. */
   shortcut?: boolean;
 }
@@ -71,7 +73,7 @@ async function applyCopy(
   const result = { text, html, rowCount: rows.length };
   try {
     const wanted = config.formats?.includes('html') ? html : undefined;
-    if (!(await syncClipboardText({ text, html: wanted }))) {
+    if (!(await syncClipboardText({ text, html: wanted }, config.requireGesture))) {
       applyCopyFailure(host, 'the clipboard is not available');
       return result;
     }

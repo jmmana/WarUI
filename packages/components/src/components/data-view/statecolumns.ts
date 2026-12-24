@@ -10,6 +10,7 @@ import {
   applyColumnRules,
   applyStateColumns,
   getStateColumns,
+  syncHiddenByState,
   type WarDataViewStateColumn,
 } from './statelayout.js';
 
@@ -80,6 +81,7 @@ function computeWanted(
 
 /** Before a draw: keeps what the app changed, or puts the kept values back. */
 export function syncStateColumns(host: Host): void {
+  syncHiddenByState(host);
   if (!isKeeping(host) || !host.rowColumns?.length) return;
   const own = getMemory(host);
   if (own.seen === host.rowColumns) return;

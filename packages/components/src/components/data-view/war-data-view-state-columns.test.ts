@@ -118,6 +118,39 @@ describe('DATA-A12 columns from outside', () => {
     expect(view(allowed)[2]).toBe('secret:');
   });
 
+  it('lets a state show what a state hid, and not what the app hides afterwards', async () => {
+    const element = await mount({ stateOptions: {} });
+    const columns = (hidden: boolean) => ({
+      layout: { columns: [{ field: 'id', width: '80px' }, { field: 'name', width: '9rem', hidden }] },
+    });
+    const apply = async (hidden: boolean) => {
+      element.setState(columns(hidden) as never);
+      await element.updateComplete;
+      return view(element)[1];
+    };
+    expect(await apply(false)).toBe('name:9rem');
+    expect(await apply(true)).toBe('name:9rem:hidden');
+    expect(await apply(false)).toBe('name:9rem');
+    await apply(true);
+    await set(element, given());
+    await set(element, [given()[0]!, { ...given()[1]!, hidden: true }, given()[2]!]);
+    expect(await apply(false)).toBe('name:9rem:hidden');
+  });
+
+  it('lets a saved view and a kept column be shown again', async () => {
+    store({ columns: [{ field: 'name', hidden: true }] });
+    const element = await mount({ stateOptions: { persistence: { key: 'c', columns: true, debounceMs: 0 }, savedViews: { key: 'c' } } });
+    expect(view(element)[1]).toBe('name:9rem:hidden');
+    const hidden = element.saveView('hidden')!;
+    element.setState({ layout: { columns: [{ field: 'id', width: '80px' }, { field: 'name', width: '9rem' }] } } as never);
+    const shown = element.saveView('shown')!;
+    for (const [id, text] of [[hidden, 'name:9rem:hidden'], [shown, 'name:9rem']] as const) {
+      element.applyView(id);
+      await element.updateComplete;
+      expect(view(element)[1]).toBe(text);
+    }
+  });
+
   it.each(['setState', 'applyShareLink', 'url'])('holds %s to the same rules', async (way) => {
     const run = async (extra: Props) => {
       const url = new URL(location.href);

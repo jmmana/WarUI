@@ -222,6 +222,9 @@ export function syncPersist(host: Host, changed: string[]): void {
   );
 }
 
+/** The name 2.0.0 exported. */
+export const restorePersisted = handlePersistedRestore;
+
 export const persistNow = handlePersistNow;
 
 /** Removes the stored view and forgets the kept columns. */

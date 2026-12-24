@@ -250,7 +250,7 @@ for (const bundler of BUNDLERS)
       expect(await inView(page, 'return view.exportData().content.split("\\r\\n")[1]')).toBe('$0.00');
     });
 
-    test('DATA-A12-F08 Ctrl+C and the button copy text and HTML, only on a gesture', async ({ page, context, browserName }) => {
+    test('DATA-A12-F08 Ctrl+C and the button copy text and HTML; requireGesture refuses code', async ({ page, context, browserName }) => {
       if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
       await mount(
         page,
@@ -266,6 +266,7 @@ for (const bundler of BUNDLERS)
       await inView(page, 'view.selectedKeys = [1, 2]');
       // A script run by the test counts as a gesture, so say there is none.
       await inView(page, "Object.defineProperty(navigator, 'userActivation', { configurable: true, value: { isActive: false } })");
+      await inView(page, 'view.stateOptions = { clipboard: { requireGesture: true } }');
       const refusal = await inView(page, "return view.copySelection().catch((error) => error.message)");
       expect(refusal).toBe('copying needs a user gesture');
       expect(await events(page, 'copy-error')).toEqual([{ message: 'copying needs a user gesture' }]);
