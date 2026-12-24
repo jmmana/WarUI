@@ -22,7 +22,7 @@ const createLink = (state: unknown): string =>
 
 const listen = (element: WarDataView): string[] => {
   const reasons: string[] = [];
-  element.addEventListener('war-state-rejected', (event) => reasons.push(...(event as CustomEvent).detail.reasons));
+  element.addEventListener('war-state-rejected', (event) => reasons.push(...(event as CustomEvent<{ reasons: string[] }>).detail.reasons));
   return reasons;
 };
 

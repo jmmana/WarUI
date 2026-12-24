@@ -1,5 +1,5 @@
 /** What happens to a stored view of another version, and how a store failure is said. */
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument */
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call */
 import type { WarDataViewState } from './state.js';
 import type { WarDataViewPersistence } from './statepersist.js';
 

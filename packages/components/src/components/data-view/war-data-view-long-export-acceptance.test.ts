@@ -15,9 +15,11 @@ async function mount(): Promise<WarDataView> {
   return element;
 }
 
-const listen = (element: WarDataView, name: string): any[] => {
-  const seen: unknown[] = [];
-  element.addEventListener(`war-${name}`, (event) => seen.push((event as CustomEvent).detail));
+type Detail = { done: number; total: number; message?: string };
+
+const listen = (element: WarDataView, name: string): Detail[] => {
+  const seen: Detail[] = [];
+  element.addEventListener(`war-${name}`, (event) => seen.push((event as CustomEvent<Detail>).detail));
   return seen;
 };
 
@@ -28,10 +30,9 @@ const createSource = (failAt = -1, times = Infinity) => {
   let failed = 0;
   return {
     total: 5,
-    fetchForExport: vi.fn(async ({ start, end }: { start: number; end: number }) => {
-      if (start === failAt && failed++ < times) throw new Error('offline');
-      return rows(start, end);
-    }),
+    fetchForExport: vi.fn(({ start, end }: { start: number; end: number }) =>
+      start === failAt && failed++ < times ? Promise.reject(new Error('offline')) : Promise.resolve(rows(start, end)),
+    ),
   };
 };
 
@@ -42,9 +43,9 @@ describe('DATA-A12-F21 long export', () => {
     const element = await mount();
     const parts: string[] = [];
     const writable = new WritableStream<string>({ write: (text) => void parts.push(text) });
-    const options = { chunkSize: 2, source: createSource() } as never;
+    const options = { chunkSize: 2, source: createSource() };
     const kept = await element.exportDataAsync(options);
-    const streamed = await element.exportDataAsync({ chunkSize: 2, source: createSource(), writable } as never);
+    const streamed = await element.exportDataAsync({ chunkSize: 2, source: createSource(), writable });
     expect(parts.length).toBe(3);
     expect(parts.join('')).toBe(kept!.content);
     expect([streamed!.content, streamed!.rowCount]).toEqual(['', 5]);
@@ -56,7 +57,7 @@ describe('DATA-A12-F21 long export', () => {
     const data = [{ id: 1, name: '=a,"b"' }, { id: 2, name: { deep: [1] } }, { id: 3, name: new Date(0) }];
     element.data = data;
     await element.updateComplete;
-    const plain = await element.exportDataAsync({ values: 'raw' } as never);
+    const plain = await element.exportDataAsync({ values: 'raw' });
     class Fake {
       static made = 0;
       onmessage?: (event: { data: string[] }) => void;
@@ -70,9 +71,9 @@ describe('DATA-A12-F21 long export', () => {
       terminate(): void {}
     }
     vi.stubGlobal('Worker', Fake);
-    const failed = await element.exportDataAsync({ values: 'raw', useWorker: true, chunkSize: 2 } as never);
+    const failed = await element.exportDataAsync({ values: 'raw', useWorker: true, chunkSize: 2 });
     vi.stubGlobal('Worker', undefined);
-    const none = await element.exportDataAsync({ values: 'raw', useWorker: true } as never);
+    const none = await element.exportDataAsync({ values: 'raw', useWorker: true });
     vi.unstubAllGlobals();
     expect([Fake.made, failed!.content, none!.content]).toEqual([1, plain!.content, plain!.content]);
   });
@@ -81,10 +82,10 @@ describe('DATA-A12-F21 long export', () => {
     const element = await mount();
     const errors = listen(element, 'export-error');
     const retried = createSource(2, 1);
-    const whole = await element.exportDataAsync({ chunkSize: 2, source: retried, retry: { attempts: 2, delayMs: 1 } } as never);
+    const whole = await element.exportDataAsync({ chunkSize: 2, source: retried, retry: { attempts: 2, delayMs: 1 } });
     expect([whole!.rowCount, errors.length]).toEqual([5, 0]);
-    await expect(element.exportDataAsync({ chunkSize: 2, source: createSource(2) } as never)).rejects.toThrow('offline');
-    const part = await element.exportDataAsync({ chunkSize: 2, source: createSource(2), partialOnError: true } as never);
+    await expect(element.exportDataAsync({ chunkSize: 2, source: createSource(2) })).rejects.toThrow('offline');
+    const part = await element.exportDataAsync({ chunkSize: 2, source: createSource(2), partialOnError: true });
     expect([part!.rowCount, part!.partial]).toEqual([2, true]);
     expect(errors.map((error) => [error.done, error.message])).toEqual([[2, 'offline'], [2, 'offline']]);
   });
@@ -94,7 +95,7 @@ describe('DATA-A12-F21 long export', () => {
     const cancelled = listen(element, 'export-cancelled');
     const controller = new AbortController();
     const source = { total: 5, fetchForExport: () => new Promise<never>(() => {}) };
-    const running = element.exportDataAsync({ source, signal: controller.signal } as never);
+    const running = element.exportDataAsync({ source, signal: controller.signal });
     setTimeout(() => controller.abort(), 10);
     await expect(running).rejects.toThrow('cancelled');
     expect(cancelled).toEqual([{ done: 0, total: 5 }]);
