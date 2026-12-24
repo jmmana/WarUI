@@ -145,13 +145,14 @@ function getSafeHtml(
 }
 /** Executes formatHelpers for WarDataView. */
 export function formatHelpers(host: DataViewHost): WarDataViewFormatHelpers {
-  const locale = host.locale || undefined;
+  const locale = host.locale || (host.testMode ? 'en-US' : undefined);
+  const zone = host.testMode ? { timeZone: 'UTC' } : undefined;
   return {
     date: (value, options) => {
       const date = value instanceof Date ? value : new Date(String(value));
       return Number.isNaN(date.getTime())
         ? ''
-        : new Intl.DateTimeFormat(locale, options).format(date);
+        : new Intl.DateTimeFormat(locale, { ...zone, ...options }).format(date);
     },
     number: (value, options) => {
       const number = Number(value);

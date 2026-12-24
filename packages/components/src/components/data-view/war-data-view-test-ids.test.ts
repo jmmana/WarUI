@@ -90,4 +90,10 @@ describe('data-view test IDs', () => {
     element.testIds = 'off';
     await vi.waitFor(() => expect(ids(element)).toEqual(['mine']));
   });
+
+  it('names the cells of a table after their columns', async () => {
+    const element = await make({ testIds: 'on', layout: 'table', rowColumns: [{ field: 'name' }] });
+    await until(element, 'wdv-cell-3-name');
+    expect(ids(element)).toContain('wdv-header-name');
+  });
 });

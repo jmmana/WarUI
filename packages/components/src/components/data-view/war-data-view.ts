@@ -1,6 +1,7 @@
 import { getDataViewHost } from './data-view-host.js';
 import { DataViewSearchEmptyBase } from './data-view-base-search-empty.js';
-import { defineFeatures } from '../../base/features.js';
+import { defineFeatures, loadFeature } from '../../base/features.js';
+import type { WarDataViewSettled } from './testmode.js';
 import { DATA_VIEW_CORE_STYLES } from './data-view-styles-facets.js';
 import { WarElement } from '../../base/war-element.js';
 import { DATA_VIEW_LAYOUT_STYLES } from './data-view-styles-layouts.js';
@@ -134,6 +135,10 @@ export class WarDataView extends DataViewRenderBase {
       props: { testIds: undefined },
       load: () => import('./features/test-ids.js'),
     },
+    testMode: {
+      props: { testMode: undefined, onSettled: undefined },
+      load: () => import('./features/test-mode.js'),
+    },
     stickyWarn: {
       props: { stickyHeader: false, stickyFooter: false },
       load: () => import('./features/sticky-warn.js'),
@@ -181,6 +186,16 @@ export class WarDataView extends DataViewRenderBase {
       );
     WarDataView.customLayouts.set(definition.name, definition);
     for (const view of DataViewSearchEmptyBase.liveViews) view.requestUpdate();
+  }
+
+  /**
+   * Resolves once the list has rendered and nothing more is under way; `error`
+   * is true when its load failed.
+   */
+  whenSettled(): Promise<WarDataViewSettled> {
+    return loadFeature<typeof import('./features/test-mode.js')>(this, 'testMode').then((feature) =>
+      feature!.getSettled(getDataViewHost(this)),
+    );
   }
 
   /** Strip: scrolls to an item index. Grouped list: jumps to an index letter. */

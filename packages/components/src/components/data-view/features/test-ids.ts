@@ -8,8 +8,11 @@ export function createController(host: DataViewHost): WarFeatureController {
   let own = new Set<Element>();
   let watcher: MutationObserver | undefined;
   const sync = (): void => {
-    const prefix = host.testIds === 'on' ? host.testIdPrefix || 'wdv' : undefined;
-    own = syncTestIds(host.renderRoot, prefix, own);
+    const scheme =
+      host.testIds === 'on'
+        ? { prefix: host.testIdPrefix || 'wdv', fields: host.layout === 'table' ? host.shownColumns().map((column) => column.field) : [] }
+        : undefined;
+    own = syncTestIds(host.renderRoot, scheme, own);
   };
   return {
     hostConnected() {
