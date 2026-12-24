@@ -47,7 +47,9 @@ const set = async (grid: WarPropertyGrid, path: string, value: unknown) => {
 
 const listen = (grid: WarPropertyGrid, name: string) => {
   const told = vi.fn();
-  grid.addEventListener(name, (e) => told((e as CustomEvent).detail));
+  grid.addEventListener(name, (e) => {
+    told((e as CustomEvent<unknown>).detail);
+  });
   return told;
 };
 
@@ -168,12 +170,9 @@ describe('war-property-grid dirty state', () => {
     await set(grid, 'lineWidth', 1);
     await set(grid, 'title', 'Sales');
     expect(dirty.mock.calls).toEqual([[{ dirty: true }], [{ dirty: false }]]);
-    expect(paths.mock.calls.map(([detail]) => detail.paths)).toEqual([
-      ['title'],
-      ['lineWidth', 'title'],
-      ['title'],
-      [],
-    ]);
+    expect(
+      paths.mock.calls.map(([detail]) => (detail as { paths: string[] }).paths),
+    ).toEqual([['title'], ['lineWidth', 'title'], ['title'], []]);
   });
 
   it('PROP-A15-F11 accepts some paths, then all', async () => {
