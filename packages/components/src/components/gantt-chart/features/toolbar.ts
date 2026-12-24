@@ -8,6 +8,9 @@ import { getViewMode, getViewName, setViewName } from '../gantt-view-name.js';
 import { getNextLevel } from '../gantt-zoom-next.js';
 import type * as Edit from './edit.js';
 import type * as Zoom from './zoom.js';
+import { setPartMessages } from '../gantt-part-messages.js';
+
+setPartMessages();
 
 export const styles = css`
   .toolbar button,

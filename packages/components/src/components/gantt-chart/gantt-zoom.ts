@@ -12,6 +12,10 @@ import {
   measureViewport,
 } from './gantt-viewport.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
+import { setPartMessages } from './gantt-part-messages.js';
+import { handleAnnounce } from './gantt-announce.js';
+
+setPartMessages();
 
 /** Remembers the date in the middle until the new scale is drawn. */
 export function syncMiddle(host: WarGanttChart, dayWidth: number): void {
@@ -32,7 +36,7 @@ function applyLevel(host: WarGanttChart, to: WarGanttZoomLevel): void {
   const detail = { from, to, centerDate };
   host.onZoomChange?.(detail);
   host.emitEvent('zoom-change', detail);
-  host.announce(new GanttFormat(host.languageTag).level(level));
+  handleAnnounce(host, new GanttFormat(host.languageTag).level(level));
 }
 
 /** Scrolls so that a new scale keeps its middle date. */

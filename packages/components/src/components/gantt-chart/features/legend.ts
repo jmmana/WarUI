@@ -13,6 +13,9 @@ import type { GanttView } from '../gantt-view.js';
 import type { WarGanttChart } from '../war-gantt-chart.js';
 
 export { cueStyles as styles } from '../gantt-cue-styles.js';
+import { setPartMessages } from '../gantt-part-messages.js';
+
+setPartMessages();
 
 const PATTERNS: Readonly<Record<string, WarGanttPattern>> = {
   'on-track': 'solid',

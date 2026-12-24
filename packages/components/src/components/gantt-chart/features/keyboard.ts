@@ -9,6 +9,9 @@ import { computePanes } from '../gantt-viewport.js';
 import type { WarGanttChart } from '../war-gantt-chart.js';
 import type * as Edit from './edit.js';
 import type * as Pane from './pane.js';
+import { setPartMessages } from '../gantt-part-messages.js';
+
+setPartMessages();
 
 const EDIT_KEYS = /^(Arrow(Left|Right)|\+|-|=|l|L|Delete|Enter|Escape|[1-4])$/;
 

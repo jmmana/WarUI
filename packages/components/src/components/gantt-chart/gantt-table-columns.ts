@@ -4,6 +4,9 @@ import { GanttFormat } from './gantt-format.js';
 import { getData } from './gantt-state.js';
 import type { WarGanttColumn, WarGanttTask } from './gantt-types.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
+import { setPartMessages } from './gantt-part-messages.js';
+
+setPartMessages();
 
 /** Task keys that already have a column, or say nothing to a reader. */
 const BUILT_IN = new Set(

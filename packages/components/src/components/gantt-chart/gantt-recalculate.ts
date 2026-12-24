@@ -13,6 +13,10 @@ import type {
 import { getData } from './gantt-state.js';
 import type { WarGanttDates, WarGanttTask } from './gantt-types.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
+import { handleAnnounce } from './gantt-announce.js';
+import { setPartMessages } from './gantt-part-messages.js';
+
+setPartMessages();
 
 const runs = new WeakMap<WarGanttChart, number>();
 
@@ -64,7 +68,7 @@ function emitDone(host: WarGanttChart, detail: WarGanttScheduleDetail): void {
   host.onScheduleComplete?.(detail);
   host.emitEvent('schedule-complete', detail);
   const fmt = new GanttFormat(host.languageTag);
-  host.announce(fmt.text('Scheduled', { count: detail.changes.length }));
+  handleAnnounce(host, fmt.text('Scheduled', { count: detail.changes.length }));
 }
 
 /** Computes the dates again; a newer call, or new data, replaces this one. */

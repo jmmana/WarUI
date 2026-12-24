@@ -15,6 +15,10 @@ import type {
 } from './gantt-types.js';
 import type * as Schedule from './features/schedule.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
+import { handleAnnounce } from './gantt-announce.js';
+import { setPartMessages } from './gantt-part-messages.js';
+
+setPartMessages();
 
 /** `start` and last day of a span as `YYYY-MM-DD`; empty without dates. */
 export function formatSpan(id: string, span: GanttSpan): WarGanttDates {
@@ -112,7 +116,8 @@ function emitChangeNotice(
     end: fmt.date(end),
     progress: fmt.percent(node.progress),
   });
-  host.announce(
+  handleAnnounce(
+    host,
     pushed ? `${text}. ${fmt.text('Pushed', { count: pushed })}` : text,
   );
 }
@@ -125,7 +130,7 @@ export function applyLink(
 ): boolean {
   const fmt = new GanttFormat(host.languageTag);
   if (!isValid) {
-    host.announce(fmt.text('LinkRejected'));
+    handleAnnounce(host, fmt.text('LinkRejected'));
     return false;
   }
   const dependencies = [...host.dependencies, dependency];
@@ -182,7 +187,8 @@ function emitLinkNotice(
 ): void {
   const { byId } = getData(host).model;
   const fmt = new GanttFormat(host.languageTag);
-  host.announce(
+  handleAnnounce(
+    host,
     fmt.text(key, {
       from: byId.get(String(dependency.from))?.task.name ?? '',
       to: byId.get(String(dependency.to))?.task.name ?? '',

@@ -13,6 +13,7 @@ import { setViewMessages } from '../gantt-view-messages.js';
 import { getViewMode } from '../gantt-view-name.js';
 import { computePanes } from '../gantt-viewport.js';
 import type { WarGanttChart } from '../war-gantt-chart.js';
+import { handleAnnounce } from '../gantt-announce.js';
 
 export { tableStyles as styles } from '../gantt-table-styles.js';
 
@@ -40,7 +41,8 @@ export function applyMode(host: WarGanttChart, mode: WarGanttViewMode): void {
   if (active?.classList.contains('cell-editor')) active.blur();
   const place = getPlace(host);
   host.view = { ...options, mode };
-  host.announce(
+  handleAnnounce(
+    host,
     new GanttFormat(host.languageTag).text(
       mode === 'table' ? 'ModeTable' : 'ModeGantt',
     ),
@@ -92,7 +94,10 @@ function handleEdit(host: WarGanttChart, event: Event): void {
   if (!kind) {
     const fmt = new GanttFormat(host.languageTag);
     const field = getHeaderText(column, fmt);
-    host.announce(fmt.text('NotEditable', { field, name: node.task.name }));
+    handleAnnounce(
+      host,
+      fmt.text('NotEditable', { field, name: node.task.name }),
+    );
   } else if (kind === 'links') openPicker(host, { cell, node, column });
   else openInput(host, { cell, node, column }, kind);
 }

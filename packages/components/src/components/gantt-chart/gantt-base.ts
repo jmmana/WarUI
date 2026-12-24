@@ -5,7 +5,6 @@ import type { GanttNode } from '@warlockcode/warui-core/gantt/tree';
 import { loadFeature, renderFeature } from '../../base/features.js';
 import { closestAttribute } from '../../base/locale-watch.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
-import { LiveRegionController } from '../../controllers/live-region.js';
 import { getCriticalOptions } from './gantt-critical.js';
 import type { GanttFormat } from './gantt-format.js';
 import type { WarGanttZoomLevel } from './gantt-option-types.js';
@@ -26,7 +25,7 @@ import type * as Baseline from './features/baseline.js';
 import type * as TextView from './features/text.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
-/** What the parts of the chart share: features, focus, selection and announcements. */
+/** What the parts of the chart share: features, focus, selection and events. */
 export class GanttBase extends GanttOptionProperties {
   /** @internal The date held in the middle while the scale changes. */
   zoomAnchor:
@@ -36,7 +35,6 @@ export class GanttBase extends GanttOptionProperties {
   /** @internal */ viewport = createViewport();
   /** @internal How the dates travel to a date asked for. */
   scrollBehaviour: 'auto' | 'smooth' = 'auto';
-  readonly #live = new LiveRegionController(this);
 
   get #self(): WarGanttChart {
     return this as unknown as WarGanttChart;
@@ -147,11 +145,6 @@ export class GanttBase extends GanttOptionProperties {
   /** @internal The text that follows a bar while it is dragged. */
   draftText(view: GanttView): string {
     return this.getEditor()?.formatDraft(view.fmt) ?? '';
-  }
-
-  /** @internal Says something to screen readers. */
-  announce(message: string): void {
-    this.#live.announce(message);
   }
 
   /** @internal Fires a `war-*` event; false when a listener cancels it. */

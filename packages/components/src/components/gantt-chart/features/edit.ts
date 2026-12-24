@@ -5,6 +5,9 @@ import { EditController } from '../gantt-edit-controller.js';
 import { focusCell } from '../gantt-focus.js';
 import { GanttFormat } from '../gantt-format.js';
 import type { WarGanttChart } from '../war-gantt-chart.js';
+import { setPartMessages } from '../gantt-part-messages.js';
+
+setPartMessages();
 
 export type { EditController };
 

@@ -5,6 +5,9 @@ import type { GanttFormat } from '../gantt-format.js';
 import { getData } from '../gantt-state.js';
 import type { WarGanttColumn } from '../gantt-types.js';
 import type { WarGanttChart } from '../war-gantt-chart.js';
+import { setPartMessages } from '../gantt-part-messages.js';
+
+setPartMessages();
 
 export const styles = css`
   .text-view {

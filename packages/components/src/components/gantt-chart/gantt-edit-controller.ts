@@ -27,6 +27,10 @@ import type {
   WarGanttDependency,
 } from './gantt-types.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
+import { handleAnnounce } from './gantt-announce.js';
+import { setPartMessages } from './gantt-part-messages.js';
+
+setPartMessages();
 
 const KEY_TYPES: Record<string, GanttLinkType> = {
   Enter: 'FS',
@@ -185,7 +189,8 @@ export class EditController implements ReactiveController {
     target.focus({ preventScroll: true });
     const fmt = new GanttFormat(this.host.languageTag);
     const { byId } = getData(this.host).model;
-    this.host.announce(
+    handleAnnounce(
+      this.host,
       fmt.text('SelectedLink', {
         from: byId.get(from!)?.task.name ?? '',
         to: byId.get(to!)?.task.name ?? '',
@@ -201,7 +206,10 @@ export class EditController implements ReactiveController {
     const fmt = new GanttFormat(host.languageTag);
     if (event.key === 'l' || event.key === 'L') {
       host.linkFrom = node;
-      return host.announce(fmt.text('LinkStart', { name: node.task.name }));
+      return handleAnnounce(
+        host,
+        fmt.text('LinkStart', { name: node.task.name }),
+      );
     }
     if (node.task.readonly || node.type === 'summary' || !node.dated) return;
     const { key, altKey, shiftKey } = event;
@@ -229,7 +237,7 @@ export class EditController implements ReactiveController {
     const fmt = new GanttFormat(host.languageTag);
     if (key === 'Escape') {
       host.linkFrom = undefined;
-      return host.announce(fmt.text('LinkCancelled'));
+      return handleAnnounce(host, fmt.text('LinkCancelled'));
     }
     if (key === 'Delete') {
       const found = host.dependencies.find(

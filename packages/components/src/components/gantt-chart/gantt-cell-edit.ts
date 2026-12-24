@@ -9,6 +9,7 @@ import { getData } from './gantt-state.js';
 import { applyRename } from './gantt-structure.js';
 import type { WarGanttColumn } from './gantt-types.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
+import { handleAnnounce } from './gantt-announce.js';
 
 export type CellKind = 'text' | 'date' | 'number' | 'boolean' | 'links';
 
@@ -166,7 +167,7 @@ function applyField(
   };
   if (!getHistory(host).applyEvent('task-change', detail, { tasks })) return;
   const fmt = new GanttFormat(host.languageTag);
-  host.announce(fmt.text('Edited', { field, name: node.task.name }));
+  handleAnnounce(host, fmt.text('Edited', { field, name: node.task.name }));
 }
 
 /** The typed text as the type the field already has. */
