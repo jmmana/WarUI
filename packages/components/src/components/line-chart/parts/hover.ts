@@ -3,6 +3,7 @@ import type { LineChartHost } from '../line-chart-host.js';
 import type { Domain, ResolvedSeries } from '../line-chart-core-types.js';
 import type { LineScene } from '../line-chart-scene.js';
 import { getValueText } from '../line-chart-label-text.js';
+import { applyTooltipStyles } from './tooltip-styles.js';
 
 export { handleClick, handleKey, handleMove } from './pointer-handlers.js';
 
@@ -14,6 +15,7 @@ export function renderTooltip(
   x: number,
   width: number,
 ): TemplateResult {
+  applyTooltipStyles(chart.shadowRoot);
   const cat = chart.resolved.categories[index] ?? '';
   const first = chart.resolved.series.find(
     (s) => s.points[index]?.datum !== undefined,
