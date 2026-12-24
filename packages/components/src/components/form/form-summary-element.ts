@@ -9,6 +9,15 @@ import type { WarForm } from './war-form.js';
 
 export const SUMMARY_CHANGE = 'war-form-summary-change';
 
+/**
+ * The error summary of a war-form, placed by the page.
+ * @tag war-form-error-summary
+ *
+ * @csspart summary - The summary.
+ * @csspart summary-title - Its heading.
+ * @csspart summary-list - Its list.
+ * @csspart summary-link - Link that focuses a field.
+ */
 export class WarFormErrorSummary extends LitElement {
   static override styles = styles;
   static override properties: PropertyDeclarations = {
