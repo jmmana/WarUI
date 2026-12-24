@@ -1,5 +1,5 @@
 /** Types of the values a send transforms and keeps. */
-import type { WarFormSubmitContext, WarFormValues } from './form-types.js';
+import type { WarFormValues } from './form-types.js';
 
 /** A step of `transformValues` or `transformPipeline`. */
 export type WarFormTransform = (
@@ -16,3 +16,42 @@ export interface WarFormLastSubmission {
 
 /** Why a submit button is blocked. */
 export type WarFormBlockedReason = 'pending' | 'invalid' | 'pristine';
+
+/** `retryPolicy`: how often a failed send goes again by itself, and when. */
+export interface WarFormRetryPolicy {
+  /** Sends in all, the first one too; 3 when unset. */
+  maxAttempts?: number;
+  /** The first wait in ms, doubled each time; 1000 when unset. */
+  baseDelay?: number;
+  /** No wait is longer than this, in ms; 30000 when unset. */
+  maxDelay?: number;
+  /** Waits a random time between half of the delay and all of it; on when unset. */
+  jitter?: boolean;
+}
+
+/** An answer of a send that a newer one had passed. */
+export interface WarFormStaleResult {
+  submissionId: number;
+  status: 'success' | 'error' | 'aborted';
+  result?: unknown;
+  error?: unknown;
+}
+
+export interface WarFormSubmitContext {
+  /** The native form data, when war-form has a `<form>`. */
+  formData: FormData | undefined;
+  form: HTMLFormElement | null;
+  submitter: HTMLElement | null;
+  /** Aborted if the form leaves the page while the handler runs. */
+  signal: AbortSignal;
+  /** The `submit` event that started this; null without a `<form>`. */
+  event: SubmitEvent | null;
+  /** `data-intent` or `name="intent"` of the button, or `submit(intent)`. */
+  intent: string | undefined;
+  /** The values as they were before `transformValues` and its pipeline. */
+  rawValues?: WarFormValues;
+  /** Higher for each send of this form on this page. */
+  submissionId?: number;
+  /** The same for a retry of the same values, new for anything else. */
+  idempotencyKey?: string;
+}

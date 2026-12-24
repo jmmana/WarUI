@@ -5,6 +5,7 @@
 import { getGroupState } from './form-field-groups.js';
 import type { FormController } from './form-controller.js';
 import { parseCanonicalPath } from './form-path.js';
+import { handleCancelRetry } from './form-submit-auto.js';
 import { getBlockedReason, getSubmitButtonProps } from './form-submit-block.js';
 import { getChangedSinceSubmit } from './form-submit-lock.js';
 import { handleAbortSubmit } from './form-submit-lifecycle.js';
@@ -35,6 +36,14 @@ export function setAsyncMethods(form: FormController): void {
     configurable: true,
     get: () => getLastSubmission(form.submission),
   });
+  Object.defineProperty(form.host, 'retryAttempt', {
+    configurable: true,
+    get: () => form.submission.record.retryAttempt,
+  });
+  Object.defineProperty(form.host, 'nextRetryAt', {
+    configurable: true,
+    get: () => form.submission.record.nextRetryAt,
+  });
   Object.defineProperty(form.host, 'submitBlockedReason', {
     configurable: true,
     get: () => getBlockedReason(form),
@@ -46,6 +55,7 @@ export function setAsyncMethods(form: FormController): void {
   Object.assign(form.host, {
     getSubmitButtonProps: () => getSubmitButtonProps(form),
     retrySubmit: () => handleRetry(form.submission),
+    cancelRetry: () => handleCancelRetry(form, () => handleAbortSubmit(form)),
     getGroupState: (name: string) => getGroupState(form, name),
     // Here too: before the form code there is no send to call off.
     abortSubmit: () => handleAbortSubmit(form),

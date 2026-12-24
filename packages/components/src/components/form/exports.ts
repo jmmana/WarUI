@@ -66,6 +66,8 @@ export {
   type WarFormState,
   type WarFormBlockedReason,
   type WarFormLastSubmission,
+  type WarFormRetryPolicy,
+  type WarFormStaleResult,
   type WarFormTransform,
   type WarFormSubmitContext,
   type WarFormSubmitDetail,

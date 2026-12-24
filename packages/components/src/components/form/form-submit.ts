@@ -38,6 +38,8 @@ export class FormSubmission {
   readonly record = new SubmitRecord();
   /** The last send with a handler, for `retrySubmit()`. */
   last: SentSubmission | undefined;
+  /** `submissionId` of the newest send. */
+  latestId = 0;
   /** The handlers that run now; more than one only with `allow`. */
   readonly runs = new Set<RunningSend>();
   readonly queue = new SubmitQueue(this);

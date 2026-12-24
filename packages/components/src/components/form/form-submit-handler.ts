@@ -4,11 +4,9 @@ import { applyAfterSuccess } from './form-after-success.js';
 import type { FormController } from './form-controller.js';
 import { parseFormErrors } from './form-server-errors.js';
 import { createFormCopy } from './form-data.js';
-import {
-  getTimed,
-  getTransformed,
-  SubmitTimeoutError,
-} from './form-submit-send.js';
+import { getTransformed, SubmitTimeoutError } from './form-submit-send.js';
+import { getAnswered } from './form-submit-auto.js';
+import { handleStale, setAttempt } from './form-submit-identity.js';
 import { setSendFailure } from './form-submit-block.js';
 import type { SubmitOutcome } from './form-submit-record.js';
 import {
@@ -32,9 +30,11 @@ export interface RunningSend {
   done: (isSent: boolean) => void;
   form: HTMLFormElement | null;
   values: WarFormValues;
+  /** `submissionId`: higher for each send. */
+  id: number;
 }
 
-interface Attempt {
+export interface Attempt {
   form: HTMLFormElement | null;
   event: SubmitEvent | null;
   intent: string | undefined;
@@ -56,26 +56,40 @@ interface Answer {
 export const getHandler = (form: FormController) =>
   form.host.onSubmit ?? form.host.submitHandler;
 
+/** Takes the number and the key of a send and says that it runs. */
+function handleStart(
+  submission: FormSubmission,
+  detail: WarFormSubmitDetail,
+  attempt: Attempt,
+) {
+  const { form, event, intent, done } = attempt;
+  const abort = new AbortController();
+  const end = submission.record.start();
+  const { values, formData, submitter } = detail;
+  const id = ++submission.latestId;
+  const run = { abort, end, form, values, done, id };
+  submission.runs.add(run);
+  submission.setBusy(true, form, submitter);
+  const { signal } = abort;
+  const rawValues = attempt.rawValues ?? values;
+  const base = { formData, form, submitter, signal, event, intent };
+  const record = setAttempt(submission, detail, attempt, rawValues);
+  const identity = { submissionId: id, idempotencyKey: record.key };
+  const context = { ...base, rawValues, ...identity };
+  return { run, record, context, end };
+}
+
 /** Sends the values with the handler of the page. */
 export async function applySubmitHandler(
   submission: FormSubmission,
   detail: WarFormSubmitDetail,
   attempt: Attempt,
 ): Promise<void> {
-  const { form, event, intent, sent, full, done } = attempt;
+  const { sent, full, done } = attempt;
   const { host } = submission.form;
   handleNamelessFields(submission.form);
-  const abort = new AbortController();
-  const end = submission.record.start();
-  const { values, formData, submitter } = detail;
-  const run = { abort, end, form, values, done };
-  submission.runs.add(run);
-  submission.setBusy(true, form, submitter);
-  const { signal } = abort;
-  const rawValues = attempt.rawValues ?? values;
-  const base = { formData, form, submitter, signal, event, intent };
-  const context = { ...base, rawValues };
-  const record = setAttempt(submission, detail, attempt, rawValues);
+  const { run, record, context, end } = handleStart(submission, detail, attempt);
+  const { values, submitter } = detail;
   handleIsolated(() => host.onSubmitStart?.(values, context));
   const answer: Answer = {};
   try {
@@ -86,8 +100,9 @@ export async function applySubmitHandler(
     if (out instanceof Promise) out = await out;
     if (!submission.runs.has(run)) return;
     submission.last = { ...record, values: createFormCopy(out), isDone: true };
-    const call = getHandler(submission.form)!(out, context);
-    answer.result = await getTimed(call, host.submitTimeout, abort);
+    const send = getHandler(submission.form)!;
+    const sending = { ...run, values: out };
+    answer.result = await getAnswered(submission.form, sending, context, send);
   } catch (error) {
     answer.failure = { error };
   }
@@ -96,7 +111,11 @@ export async function applySubmitHandler(
   const outcome = getOutcome(answer);
   const focused = getFocused(host.ownerDocument);
   const isCurrent = end(outcome);
-  submission.setBusy(submission.runs.size > 0, form, submitter);
+  submission.setBusy(submission.runs.size > 0, run.form, submitter);
+  if (handleStale(submission, run.id, outcome, values)) {
+    done(outcome.status === 'success');
+    return submission.queue.run();
+  }
   if (outcome.status === 'aborted') {
     done(false);
     submission.queue.drop();
@@ -106,22 +125,6 @@ export async function applySubmitHandler(
   const report = { values, sent, done, full: isCurrent ? full : undefined };
   await applyReport(submission, report, answer);
   await submission.queue.run();
-}
-
-/**
- * Records the attempt before its transforms, so one that fails there can go
- * again; answers what the record keeps once they are done.
- */
-function setAttempt(
-  submission: FormSubmission,
-  { values, formData, submitter }: WarFormSubmitDetail,
-  { form, intent, sent, full, rawValues: done }: Attempt,
-  rawValues: WarFormValues,
-) {
-  const record = { rawValues, intent, formData, submitter, form, sent, full };
-  const kept = { values: createFormCopy(values), isDone: !!done };
-  submission.last = { ...record, ...kept };
-  return record;
 }
 
 /** The server messages an answer carries, returned or thrown. */
