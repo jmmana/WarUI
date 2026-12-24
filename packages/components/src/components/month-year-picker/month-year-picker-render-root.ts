@@ -9,7 +9,7 @@ import { _handleInputChange } from './month-year-picker-grid-keyboard.js';
 import { applyTypedInput, _handleInputKeyDown } from './month-year-picker-typed-input.js';
 import { _renderMultiControl, _renderMultiPopup } from './month-year-picker-multi-keyboard-render.js';
 import { _renderRangePopup } from './month-year-picker-range-pointer.js';
-import { renderPanelSlot } from './month-year-picker-panel-loader.js';
+import { renderPanel } from './month-year-picker-panel.js';
 import { formatErrorMessage } from './month-year-picker-notify.js';
 
 /** Renders the combobox text input. */
@@ -163,7 +163,7 @@ function applyRender(showPopup: boolean, host: MonthYearPickerHost) {
       ? _renderRangePopup(host)
       : host.selectionMode === 'multiple'
         ? _renderMultiPopup(host)
-        : renderPanelSlot(host);
+        : renderPanel(host);
   // Nothing to show while the calendar loads: an empty box would jump.
   return content === nothing
     ? nothing
