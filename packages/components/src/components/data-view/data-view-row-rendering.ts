@@ -152,6 +152,7 @@ function computeTree(host: DataViewHost, key: WarDataViewKey, index: number, ite
     : undefined;
   return html`<div
     role="row"
+    part="row"
     tabindex=${getSelectionOptions(host) ? (F.rowTabindex?.(host, key) ?? '0') : '0'}
     aria-busy=${ifDefined(host.pending.has(key) || F.itemState?.(host as never, key) === 'pending' ? 'true' : undefined)}
     aria-level=${ifDefined(tree?.level)}
@@ -199,6 +200,7 @@ function applyRowBodyForRowBody(host: DataViewHost, key: WarDataViewKey, item: W
     ? getRowContent(host, key, item, index)
     : html`<div
             role="gridcell"
+            part="cell content"
             aria-colspan=${host.columns.length || 1}
             style=${styleMap(tree?.indent ? { 'padding-inline-start': tree.indent } : {})}
           >
