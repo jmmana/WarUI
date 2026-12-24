@@ -49,9 +49,22 @@ function applyScroll(host: Host, value: any, select?: WarDataViewStateSelect): v
     if (options?.scrollStrategy === 'pixel')
       host.scrollTop = Math.max(0, Number(value.scrollTop) || 0);
     else dataViewFeatures.restoreScrollState?.(host, value);
-    if (options?.restoreFocus && value.focusKey !== undefined)
-      host.focusItem?.(value.focusKey);
+    if (options?.restoreFocus && value.focusKey !== undefined) void applyFocus(host, value.focusKey);
   });
+}
+
+const isDrawn = (host: Host, key: unknown): boolean =>
+  [...((host.shadowRoot as ShadowRoot | null)?.querySelectorAll('[data-war-row]') ?? [])].some(
+    (row) => row.getAttribute('data-key') === String(key),
+  );
+
+/** Focuses the row once it is drawn; a virtual view may need a few frames, or a scroll, to draw it. */
+async function applyFocus(host: Host, key: string | number): Promise<void> {
+  const isListed = (host.visibleKeys() as unknown[]).includes(key);
+  for (let frame = 0; isListed && !isDrawn(host, key) && frame < 5; frame++)
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  if (isListed && !isDrawn(host, key)) await host.scrollToItemKey?.(key);
+  host.focusItem?.(key);
 }
 
 /** Columns of a snapshot, which may come from a link or a store, held to the app's rules. */
