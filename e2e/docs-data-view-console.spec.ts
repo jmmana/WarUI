@@ -27,7 +27,7 @@ test('DATA-A14-F07 focusIndex moves the real focus', async ({ page }) => {
   await page.goto('/components/data-view/DATA-A14-F07/');
   const console_ = page.getByRole('group', { name: 'Method console' });
   await console_.getByLabel('Method').selectOption('focusIndex');
-  await console_.getByLabel('index').fill('7');
+  await console_.getByLabel('index', { exact: true }).fill('7');
   await console_.getByRole('button', { name: 'Run' }).click();
   await expect(page.locator('war-data-view [data-key="7"]')).toBeFocused();
 });
