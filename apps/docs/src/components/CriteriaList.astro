@@ -1,0 +1,18 @@
+---
+import type { CriterionRow } from '../lib/open-criteria.js';
+
+const { rows } = Astro.props as { rows: CriterionRow[] };
+---
+<ul class="criteria">
+  {rows.map((row) => (
+    <li>
+      <span class:list={['ck', { on: row.state === 'met' }]} aria-hidden="true">{row.state === 'met' ? '✓' : ''}</span>
+      <span>
+        {row.text}
+        {row.state === 'open'
+          ? <><br /><strong>Not met yet.</strong> {row.reason}</>
+          : <span class="sr-only">{row.state === 'met' ? ' (met)' : ' (pending)'}</span>}
+      </span>
+    </li>
+  ))}
+</ul>

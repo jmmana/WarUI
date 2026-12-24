@@ -19,8 +19,16 @@ export type Control = { name: string; label: string } & (
     }
 );
 
+export interface OpenCriterion {
+  /** 1-based position of the criterion in the feature's issue list. */
+  index: number;
+  reason: string;
+}
+
 export interface Example {
   featureId: string;
+  /** Acceptance criteria this example does not meet yet. Any entry keeps the feature out of the progress counter. */
+  openCriteria?: readonly OpenCriterion[];
   title: string;
   description: string;
   expectedBehavior: string;

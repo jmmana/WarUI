@@ -1,9 +1,11 @@
 ---
 import CodeViewer from '../../../components/CodeViewer.astro';
+import CriteriaList from '../../../components/CriteriaList.astro';
 import Docs from '../../../layouts/Docs.astro';
 import { apiRows } from '../../../lib/api.js';
 import { featureNumber } from '../../../lib/numbering.js';
 import { componentNameFor, featureCode, featureHref } from '../../../lib/feature-urls.js';
+import { listCriteria } from '../../../lib/open-criteria.js';
 import { FULL_WIDTH_DEMOS, usesLayoutV2 } from '../../../lib/layout.js';
 import { examples, frameworks, type Framework } from '../../../lib/examples.js';
 import {
@@ -46,6 +48,7 @@ const v2 = usesLayoutV2(component);
 const id = example?.featureId ?? spec?.id ?? '';
 const title = example?.title ?? spec?.title ?? id;
 const shipped = Boolean(example);
+const criteria = listCriteria(spec?.criteria, example?.openCriteria, shipped);
 const api = example ? (example.api ?? apiRows(example.element)) : [];
 const sources = Object.entries(frameworks) as [Framework, string][];
 const componentName = componentNameFor(component) ?? (component === 'fixture' ? 'Test fixtures' : component);
@@ -162,14 +165,10 @@ const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : u
           <div class="api-chips">{spec.api.map((name) => <code>{name}</code>)}</div>
         </details>
       )}
-      {spec && spec.criteria.length > 0 && (
+      {criteria.length > 0 && (
         <details class="panel" id="criteria">
           <summary>Acceptance criteria</summary>
-          <ul class="criteria">
-            {spec.criteria.map((item) => (
-              <li><span class:list={['ck', { on: shipped }]} aria-hidden="true">{shipped ? '✓' : ''}</span><span>{item}<span class="sr-only">{shipped ? ' (met)' : ' (pending)'}</span></span></li>
-            ))}
-          </ul>
+          <CriteriaList rows={criteria} />
         </details>
       )}
     </div>
@@ -284,14 +283,10 @@ const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : u
       </section>
     )}
 
-    {spec && spec.criteria.length > 0 && (
+    {criteria.length > 0 && (
       <section aria-labelledby="criteria">
         <h2 id="criteria">Acceptance criteria</h2>
-        <ul class="criteria">
-          {spec.criteria.map((item) => (
-            <li><span class:list={['ck', { on: shipped }]} aria-hidden="true">{shipped ? '✓' : ''}</span><span>{item}<span class="sr-only">{shipped ? ' (met)' : ' (pending)'}</span></span></li>
-          ))}
-        </ul>
+        <CriteriaList rows={criteria} />
       </section>
     )}
 
@@ -322,7 +317,7 @@ const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : u
           </>
         )}
         {(api.length > 0 || (spec?.api.length ?? 0) > 0) && <li><a href="#api">API</a></li>}
-        {spec && spec.criteria.length > 0 && <li><a href="#criteria">Acceptance criteria</a></li>}
+        {criteria.length > 0 && <li><a href="#criteria">Acceptance criteria</a></li>}
       </ul>
     </div>
     {spec?.scenario && <div><h2>Scenario</h2><blockquote>{spec.scenario}</blockquote></div>}
