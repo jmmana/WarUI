@@ -30,7 +30,7 @@ const matrix = [
   {
     name: 'Blazor',
     rows: [
-      ['Versions', '.NET 10. .NET 9 and earlier are not supported.', 'target framework of WarUI.Blazor'],
+      ['Versions', '.NET 10. .NET 9 and earlier are not supported: the package targets net10.0 only.', 'target framework of WarUI.Blazor'],
       ['Server rendering', 'Prerendering renders the element in the server response. A static form post carries a typed list by name.', 'e2e/samples.spec.ts; e2e/samples-blazor-regions.spec.ts'],
       ['Forms', 'EditForm validation with WarMultiSelectField and WarElementValidator.', 'e2e/samples-blazor-regions.spec.ts'],
       ['Render modes', 'Interactive Server, WebAssembly (standalone) and Auto, plus static server rendering for a form post.', 'e2e/blazor-integrations.spec.ts; e2e/samples.spec.ts; e2e/samples-framework-modes.spec.ts'],
@@ -46,7 +46,8 @@ const matrix = [
     <h1>Framework support</h1>
     <p>
       Only what a test or a sample app runs is listed as working. The browser tests of this table ran in
-      Chromium, Firefox and WebKit on 2026-12-23.
+      Chromium, Firefox and WebKit on 2026-12-23, except those in samples-framework-modes.spec.ts, which
+      have run in Chromium.
     </p>
     {matrix.map((framework) => (
       <section aria-labelledby={`support-${framework.name}`}>
