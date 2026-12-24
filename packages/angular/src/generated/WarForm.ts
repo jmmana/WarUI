@@ -125,7 +125,9 @@ type NativeElement = HTMLElement & {
   onSubmitError?: (error: unknown, values: WarFormValues) => void | undefined;
   preventDefaultOnSubmit?: boolean | undefined;
   clearSuccessOnChange?: boolean | undefined;
-  onBeforeSubmit?: (values: WarFormValues) => unknown | undefined;
+  onBeforeSubmit?: (
+    values: WarFormValues,
+  ) => boolean | void | Promise<boolean | void> | undefined;
   onSubmitStart?: (
     values: WarFormValues,
     context: WarFormSubmitContext,
@@ -145,7 +147,7 @@ type NativeElement = HTMLElement & {
   reinitializeFrom?: (
     result: unknown,
     sent: WarFormValues,
-  ) => unknown | undefined;
+  ) => WarFormValues | void | undefined;
   submitTimeoutMs?: number | undefined;
   focusFirstInvalid?: boolean | undefined;
   scrollBehavior?: 'smooth' | 'instant' | 'none' | undefined;
@@ -293,7 +295,11 @@ export class WarForm {
   readonly preventDefaultOnSubmit = input<boolean | undefined>();
   readonly clearSuccessOnChange = input<boolean | undefined>();
   readonly onBeforeSubmit =
-    input<(values: WarFormValues) => unknown | undefined>();
+    input<
+      (
+        values: WarFormValues,
+      ) => boolean | void | Promise<boolean | void> | undefined
+    >();
   readonly onSubmitStart =
     input<
       (values: WarFormValues, context: WarFormSubmitContext) => void | undefined
@@ -314,7 +320,9 @@ export class WarForm {
     'keep' | 'reset' | 'clear' | 'reinitialize' | undefined
   >();
   readonly reinitializeFrom =
-    input<(result: unknown, sent: WarFormValues) => unknown | undefined>();
+    input<
+      (result: unknown, sent: WarFormValues) => WarFormValues | void | undefined
+    >();
   readonly submitTimeoutMs = input<number | undefined>();
   readonly focusFirstInvalid = input<boolean | undefined>();
   readonly scrollBehavior = input<'smooth' | 'instant' | 'none' | undefined>();

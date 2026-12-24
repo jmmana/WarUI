@@ -123,7 +123,9 @@ type NativeElement = HTMLElement & {
   onSubmitError?: (error: unknown, values: WarFormValues) => void | undefined;
   preventDefaultOnSubmit?: boolean | undefined;
   clearSuccessOnChange?: boolean | undefined;
-  onBeforeSubmit?: (values: WarFormValues) => unknown | undefined;
+  onBeforeSubmit?: (
+    values: WarFormValues,
+  ) => boolean | void | Promise<boolean | void> | undefined;
   onSubmitStart?: (
     values: WarFormValues,
     context: WarFormSubmitContext,
@@ -143,7 +145,7 @@ type NativeElement = HTMLElement & {
   reinitializeFrom?: (
     result: unknown,
     sent: WarFormValues,
-  ) => unknown | undefined;
+  ) => WarFormValues | void | undefined;
   submitTimeoutMs?: number | undefined;
   focusFirstInvalid?: boolean | undefined;
   scrollBehavior?: 'smooth' | 'instant' | 'none' | undefined;
@@ -351,7 +353,9 @@ export const WarForm = defineComponent({
     },
     onBeforeSubmit: {
       type: null as unknown as PropType<
-        (values: WarFormValues) => unknown | undefined
+        (
+          values: WarFormValues,
+        ) => boolean | void | Promise<boolean | void> | undefined
       >,
     },
     onSubmitStart: {
@@ -400,7 +404,10 @@ export const WarForm = defineComponent({
     },
     reinitializeFrom: {
       type: null as unknown as PropType<
-        (result: unknown, sent: WarFormValues) => unknown | undefined
+        (
+          result: unknown,
+          sent: WarFormValues,
+        ) => WarFormValues | void | undefined
       >,
     },
     submitTimeoutMs: { type: null as unknown as PropType<number | undefined> },

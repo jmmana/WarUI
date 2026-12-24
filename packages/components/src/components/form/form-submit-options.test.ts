@@ -28,9 +28,9 @@ const press = async (name: string) => {
   await updateSettled();
 };
 
-function createDeferred() {
-  let resolve!: (value?: unknown) => void;
-  const promise = new Promise((done) => (resolve = done));
+function createDeferred<T = unknown>() {
+  let resolve!: (value?: T) => void;
+  const promise = new Promise<T | undefined>((done) => (resolve = done));
   return { promise, resolve };
 }
 
@@ -182,7 +182,7 @@ describe('the points of a send', () => {
   });
 
   it('send nothing when the form left while the page was asked', async () => {
-    const answer = createDeferred();
+    const answer = createDeferred<boolean>();
     const onSubmit = vi.fn();
     const element = await create({
       onSubmit,

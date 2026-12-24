@@ -146,7 +146,9 @@ export abstract class WarFormOptions<
   /** True forgets `submitSucceeded` at the first change of a value. */
   declare clearSuccessOnChange?: boolean;
   /** Runs before the checks; false, or a promise of false, calls it off. */
-  declare onBeforeSubmit?: (values: WarFormValues) => unknown;
+  declare onBeforeSubmit?: (
+    values: WarFormValues,
+  ) => boolean | void | Promise<boolean | void>;
   /** Called as the handler starts. */
   declare onSubmitStart?: (
     values: WarFormValues,
@@ -179,7 +181,10 @@ export abstract class WarFormOptions<
   /** What a success does to the values and to what counts as changed. */
   declare afterSuccess?: 'keep' | 'reset' | 'clear' | 'reinitialize';
   /** The new starting values from the answer, for `reinitialize`. */
-  declare reinitializeFrom?: (result: unknown, sent: WarFormValues) => unknown;
+  declare reinitializeFrom?: (
+    result: unknown,
+    sent: WarFormValues,
+  ) => WarFormValues | void;
   /** An async check still unanswered this long after a submit fails. */
   declare submitTimeoutMs?: number;
   /** False leaves focus where it is after an invalid submit. */
