@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import './war-date-time-picker.js';
-import type { WarDateTimePicker } from './war-date-time-picker.js';
+import { WarDateTimePicker } from './war-date-time-picker.js';
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -8,7 +7,7 @@ afterEach(() => {
 
 describe('DATE-A15-F15 segment limits and large step', () => {
   const create31 = async (segmentOverflow: string) => {
-    const el = document.createElement('war-date-time-picker');
+    const el = new WarDateTimePicker();
     Object.assign(el, {
       mode: 'date',
       lang: 'en-GB',
