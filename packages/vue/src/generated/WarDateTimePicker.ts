@@ -274,6 +274,7 @@ type NativeElement = HTMLElement & {
   dayRenderKey?: ((day: string) => string) | undefined;
   startName?: string | undefined;
   endName?: string | undefined;
+  formFieldNaming?: 'brackets' | 'suffix' | undefined;
   keywordTokens?:
     | Record<string, WarDateTimePickerRange | (() => WarDateTimePickerRange)>
     | undefined;
@@ -745,14 +746,14 @@ type NativeElement = HTMLElement & {
   commitOn?: 'input' | 'explicit' | undefined;
   normalizeOnReceive?: boolean;
   adapter?: object | string | undefined;
-  parseValue?: ((raw: unknown) => unknown) | undefined;
+  parseValue?: ((raw: unknown, mode: string) => unknown) | undefined;
   valueFormat?: string | undefined;
   emitPartialRange?: boolean | undefined;
   openOnFocus?: boolean | undefined;
   mask?: boolean | undefined;
   lenient?: boolean | undefined;
   partialDateCompletion?: boolean | undefined;
-  serializeValue?: ((value: unknown) => unknown) | undefined;
+  serializeValue?: ((value: unknown, mode: string) => unknown) | undefined;
   referenceDate?: Date | number | undefined;
   defaultTime?: string | undefined;
   preserveTimeOnDateChange?: boolean;
@@ -1274,6 +1275,9 @@ export const WarDateTimePicker = defineComponent({
     },
     startName: { type: null as unknown as PropType<string | undefined> },
     endName: { type: null as unknown as PropType<string | undefined> },
+    formFieldNaming: {
+      type: null as unknown as PropType<'brackets' | 'suffix' | undefined>,
+    },
     keywordTokens: {
       type: null as unknown as PropType<
         | Record<
@@ -2299,7 +2303,7 @@ export const WarDateTimePicker = defineComponent({
     adapter: { type: null as unknown as PropType<object | string | undefined> },
     parseValue: {
       type: null as unknown as PropType<
-        ((raw: unknown) => unknown) | undefined
+        ((raw: unknown, mode: string) => unknown) | undefined
       >,
     },
     valueFormat: { type: null as unknown as PropType<string | undefined> },
@@ -2314,7 +2318,7 @@ export const WarDateTimePicker = defineComponent({
     },
     serializeValue: {
       type: null as unknown as PropType<
-        ((value: unknown) => unknown) | undefined
+        ((value: unknown, mode: string) => unknown) | undefined
       >,
     },
     referenceDate: {
@@ -2639,6 +2643,7 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'dayRenderKey', props.dayRenderKey);
         syncProp(node, 'startName', props.startName);
         syncProp(node, 'endName', props.endName);
+        syncProp(node, 'formFieldNaming', props.formFieldNaming);
         syncProp(node, 'keywordTokens', props.keywordTokens);
         syncProp(node, 'historyLimit', props.historyLimit);
         syncProp(node, 'shiftExtend', props.shiftExtend);

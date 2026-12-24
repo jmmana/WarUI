@@ -289,6 +289,7 @@ type NativeElement = HTMLElement & {
   dayRenderKey?: ((day: string) => string) | undefined;
   startName?: string | undefined;
   endName?: string | undefined;
+  formFieldNaming?: 'brackets' | 'suffix' | undefined;
   keywordTokens?:
     | Record<string, WarDateTimePickerRange | (() => WarDateTimePickerRange)>
     | undefined;
@@ -760,14 +761,14 @@ type NativeElement = HTMLElement & {
   commitOn?: 'input' | 'explicit' | undefined;
   normalizeOnReceive?: boolean;
   adapter?: object | string | undefined;
-  parseValue?: ((raw: unknown) => unknown) | undefined;
+  parseValue?: ((raw: unknown, mode: string) => unknown) | undefined;
   valueFormat?: string | undefined;
   emitPartialRange?: boolean | undefined;
   openOnFocus?: boolean | undefined;
   mask?: boolean | undefined;
   lenient?: boolean | undefined;
   partialDateCompletion?: boolean | undefined;
-  serializeValue?: ((value: unknown) => unknown) | undefined;
+  serializeValue?: ((value: unknown, mode: string) => unknown) | undefined;
   referenceDate?: Date | number | undefined;
   defaultTime?: string | undefined;
   preserveTimeOnDateChange?: boolean;
@@ -1106,6 +1107,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly dayRenderKey = input<((day: string) => string) | undefined>();
   readonly startName = input<string | undefined>();
   readonly endName = input<string | undefined>();
+  readonly formFieldNaming = input<'brackets' | 'suffix' | undefined>();
   readonly keywordTokens = input<
     | Record<string, WarDateTimePickerRange | (() => WarDateTimePickerRange)>
     | undefined
@@ -1677,14 +1679,18 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly commitOn = input<'input' | 'explicit' | undefined>();
   readonly normalizeOnReceive = input<boolean>();
   readonly adapter = input<object | string | undefined>();
-  readonly parseValue = input<((raw: unknown) => unknown) | undefined>();
+  readonly parseValue = input<
+    ((raw: unknown, mode: string) => unknown) | undefined
+  >();
   readonly valueFormat = input<string | undefined>();
   readonly emitPartialRange = input<boolean | undefined>();
   readonly openOnFocus = input<boolean | undefined>();
   readonly mask = input<boolean | undefined>();
   readonly lenient = input<boolean | undefined>();
   readonly partialDateCompletion = input<boolean | undefined>();
-  readonly serializeValue = input<((value: unknown) => unknown) | undefined>();
+  readonly serializeValue = input<
+    ((value: unknown, mode: string) => unknown) | undefined
+  >();
   readonly referenceDate = input<Date | number | undefined>();
   readonly defaultTime = input<string | undefined>();
   readonly preserveTimeOnDateChange = input<boolean>();
@@ -1980,6 +1986,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'dayRenderKey', this.dayRenderKey());
       syncProp(control, 'startName', this.startName());
       syncProp(control, 'endName', this.endName());
+      syncProp(control, 'formFieldNaming', this.formFieldNaming());
       syncProp(control, 'keywordTokens', this.keywordTokens());
       syncProp(control, 'historyLimit', this.historyLimit());
       syncProp(control, 'shiftExtend', this.shiftExtend());

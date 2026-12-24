@@ -16,6 +16,8 @@ async function mount(page: Page, props: Record<string, unknown>) {
       const el = document.createElement('war-date-time-picker');
       Object.assign(el, {
         name: 'stay',
+        // The default is date and time, which picks no list of days.
+        mode: 'date',
         lang: 'en-US',
         display: 'inline',
         viewDate: Date.UTC(2024, 2, 1),

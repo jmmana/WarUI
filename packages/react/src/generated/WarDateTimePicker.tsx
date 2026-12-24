@@ -279,6 +279,7 @@ type NativeElement = HTMLElement & {
   dayRenderKey?: ((day: string) => string) | undefined;
   startName?: string | undefined;
   endName?: string | undefined;
+  formFieldNaming?: 'brackets' | 'suffix' | undefined;
   keywordTokens?:
     | Record<string, WarDateTimePickerRange | (() => WarDateTimePickerRange)>
     | undefined;
@@ -750,14 +751,14 @@ type NativeElement = HTMLElement & {
   commitOn?: 'input' | 'explicit' | undefined;
   normalizeOnReceive?: boolean;
   adapter?: object | string | undefined;
-  parseValue?: ((raw: unknown) => unknown) | undefined;
+  parseValue?: ((raw: unknown, mode: string) => unknown) | undefined;
   valueFormat?: string | undefined;
   emitPartialRange?: boolean | undefined;
   openOnFocus?: boolean | undefined;
   mask?: boolean | undefined;
   lenient?: boolean | undefined;
   partialDateCompletion?: boolean | undefined;
-  serializeValue?: ((value: unknown) => unknown) | undefined;
+  serializeValue?: ((value: unknown, mode: string) => unknown) | undefined;
   referenceDate?: Date | number | undefined;
   defaultTime?: string | undefined;
   preserveTimeOnDateChange?: boolean;
@@ -976,6 +977,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'dayRenderKey'
   | 'startName'
   | 'endName'
+  | 'formFieldNaming'
   | 'keywordTokens'
   | 'historyLimit'
   | 'shiftExtend'
@@ -1605,6 +1607,7 @@ export interface WarDateTimePickerProps extends Omit<
   dayRenderKey?: ((day: string) => string) | undefined;
   startName?: string | undefined;
   endName?: string | undefined;
+  formFieldNaming?: 'brackets' | 'suffix' | undefined;
   keywordTokens?:
     | Record<string, WarDateTimePickerRange | (() => WarDateTimePickerRange)>
     | undefined;
@@ -2076,14 +2079,14 @@ export interface WarDateTimePickerProps extends Omit<
   commitOn?: 'input' | 'explicit' | undefined;
   normalizeOnReceive?: boolean;
   adapter?: object | string | undefined;
-  parseValue?: ((raw: unknown) => unknown) | undefined;
+  parseValue?: ((raw: unknown, mode: string) => unknown) | undefined;
   valueFormat?: string | undefined;
   emitPartialRange?: boolean | undefined;
   openOnFocus?: boolean | undefined;
   mask?: boolean | undefined;
   lenient?: boolean | undefined;
   partialDateCompletion?: boolean | undefined;
-  serializeValue?: ((value: unknown) => unknown) | undefined;
+  serializeValue?: ((value: unknown, mode: string) => unknown) | undefined;
   referenceDate?: Date | number | undefined;
   defaultTime?: string | undefined;
   preserveTimeOnDateChange?: boolean;
@@ -2377,6 +2380,7 @@ export const WarDateTimePicker = forwardRef<
     dayRenderKey,
     startName,
     endName,
+    formFieldNaming,
     keywordTokens,
     historyLimit,
     shiftExtend,
@@ -2994,6 +2998,7 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'dayRenderKey', dayRenderKey);
     syncProp(node, 'startName', startName);
     syncProp(node, 'endName', endName);
+    syncProp(node, 'formFieldNaming', formFieldNaming);
     syncProp(node, 'keywordTokens', keywordTokens);
     syncProp(node, 'historyLimit', historyLimit);
     syncProp(node, 'shiftExtend', shiftExtend);
