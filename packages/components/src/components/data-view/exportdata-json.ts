@@ -1,6 +1,7 @@
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import { handleExportFailures, type WarDataViewExportFailures } from './exportcell.js';
 import { formatJsonText } from './exportjsontext.js';
+import { createCsvSink, createPause, createProgress, getSourcePart, type WarDataViewExportRetry } from './exportstream.js';
 import { emitMessage } from './statesay.js';
 import { handleWorkbookExport, handleWorkbookExportAnswer } from './handle-workbook-export.js';
 import { type ExportTable, type Host, type WarDataViewExportOptions, type WarDataViewExportResult, buildTable, type WarDataViewExporter, exporters, toCsv, getScopeItems, getExportRowCount, registerExporter } from './exportdata-csv.js';
@@ -13,7 +14,6 @@ function grouped(
   for (const record of records) (out[String(record[by])] ??= []).push(record);
   return out;
 }
-
 
 /** The metadata envelope of a JSON export. */
 function getJsonMeta(table: ExportTable, records: Record<string, unknown>[], by?: string) {
@@ -103,7 +103,6 @@ function handleExport(
   return result;
 }
 
-
 /** `war-export-warning` for what an exporter had to change. */
 function handleExportNotes(host: Host, warnings: string[] = []): void {
   for (const message of warnings) host.emit('export-warning', { message });
@@ -117,7 +116,6 @@ function applyExported(host: Host, { format, fileName, rowCount }: WarDataViewEx
     format: format.toUpperCase(),
   });
 }
-
 
 export interface WarDataViewExportSource {
   total: number;
@@ -133,12 +131,13 @@ export interface WarDataViewAsyncExportOptions extends WarDataViewExportOptions 
   signal?: AbortSignal;
   /** Remote rows; without it the local scope is chunked. */
   source?: WarDataViewExportSource;
+  /** How often one part of the source is tried. */
+  retry?: WarDataViewExportRetry;
+  /** When a part still fails, the answer holds the rows got so far, marked `partial`. */
+  partialOnError?: boolean;
+  /** CSV only: the text goes here part by part and is not kept in memory. */
+  writable?: WritableStream<string>;
 }
-
-
-const tick = (): Promise<void> =>
-  new Promise((resolve) => setTimeout(resolve, 0));
-
 
 /** Exports in chunks with progress events and cancellation through an AbortSignal. */
 async function handleExportAsync(
@@ -152,68 +151,124 @@ async function handleExportAsync(
   outer?.addEventListener('abort', forward, { once: true });
   const cancelled = (done: number, total: number): never => {
     host.emit('export-cancelled', { done, total });
+    emitMessage(host, 'exportCancelled', 'Export cancelled');
     throw new DOMException('Export cancelled', 'AbortError');
   };
   try {
-    const { format, result }: { format: string; result: WarDataViewExportResult; } = await computeSource(options, host, chunk, controller, outer, cancelled);
-    applyExported(host, { ...result, format });
-    return result;
+    const answer = await computeSource(options, host, chunk, controller, cancelled);
+    if (answer) applyExported(host, answer);
+    return answer;
   } finally {
     outer?.removeEventListener('abort', forward);
   }
 }
 
-
-/** Computes source for exportDataAsync. */
-async function computeSource(options: WarDataViewAsyncExportOptions, host: Host, chunk: number, controller: AbortController, outer: AbortSignal | undefined, cancelled: (done: number, total: number) => never) {
-  const source = options.source ?? (host.stateOptions?.exportSource as WarDataViewExportSource | undefined);
-  const local = source ? [] : getScopeItems(host, options.scope ?? 'view', options.ignoreSort);
-  const total = source ? source.total : local.length;
+/** The parts of the export as they arrive: a CSV sink, or the rows of another format. */
+function createGather(options: WarDataViewAsyncExportOptions) {
+  const format = options.format ?? 'csv';
+  const sink = format === 'csv' && !exporters.has('csv') ? createCsvSink(options.csvOptions, options.writable) : undefined;
   const rows: unknown[][] = [];
   const items: Record<string, unknown>[] = [];
-  let table: ExportTable | undefined;
-  const failures: WarDataViewExportFailures = new Map<string, { message: string; rowCount: number }>();
-  for (let start = 0; start < Math.max(total, 1); start += chunk) {
-    if (controller.signal.aborted || outer?.aborted) cancelled(start, total);
-    const end = Math.min(total, start + chunk);
-    const slice = source
-      ? await source.fetchForExport({ start, end, signal: controller.signal })
-      : local.slice(start, end);
-    if (controller.signal.aborted || outer?.aborted) cancelled(start, total);
-    const part = buildTable(host, { ...options, items: slice }, failures);
-    table ??= part;
-    rows.push(...part.rows);
-    items.push(...part.items);
-    host.emit('export-progress', { done: end, total });
-    await tick();
-  }
+  const gather = {
+    format,
+    sink,
+    rows,
+    items,
+    count: 0,
+    table: undefined as ExportTable | undefined,
+    async add(part: ExportTable): Promise<void> {
+      gather.table ??= part;
+      gather.count += part.rows.length;
+      if (sink) return sink.write(part);
+      rows.push(...part.rows);
+      items.push(...part.items);
+    },
+  };
+  return gather;
+}
+
+/** Writes the file from what was gathered. */
+async function createExportFile(
+  host: Host,
+  options: WarDataViewAsyncExportOptions,
+  gather: ReturnType<typeof createGather>,
+): Promise<WarDataViewExportResult> {
+  const { format, sink, rows, items } = gather;
   const full: ExportTable = {
-    ...(table ?? buildTable(host, { ...options, items: [] })),
+    ...(gather.table ?? buildTable(host, { ...options, items: [] })),
     rows,
     items,
     options,
   };
-  const format = options.format ?? 'csv';
-  const run: WarDataViewExporter | undefined = exporters.get(format) ??
-    (format === 'json' ? formatJson : format === 'csv' ? toCsv : undefined);
-  if (!run)
-    throw new Error(`WarDataView: no exporter registered for "${format}"`);
+  if (!gather.table) await sink?.write(full);
+  const run: WarDataViewExporter | undefined = sink
+    ? undefined
+    : (exporters.get(format) ?? (format === 'json' ? formatJson : format === 'csv' ? toCsv : undefined));
+  if (!sink && !run) throw new Error(`WarDataView: no exporter registered for "${format}"`);
   applyExportContext(host, full);
-  const out = run(full);
-  handleExportFailures(host, failures);
-  handleExportNotes(host, out.warnings);
-  const result: WarDataViewExportResult = {
+  const out = sink
+    ? { content: await sink.close(), mimeType: 'text/csv;charset=utf-8', extension: 'csv' }
+    : run!(full);
+  handleExportNotes(host, (out as { warnings?: string[] }).warnings);
+  const { bytes } = out as { bytes?: Uint8Array };
+  return {
     content: out.content,
-    ...((out as { bytes?: Uint8Array; }).bytes
-      ? { bytes: (out as { bytes: Uint8Array; }).bytes }
-      : {}),
+    ...(bytes ? { bytes } : {}),
     mimeType: out.mimeType,
     fileName: `${options.fileName ?? 'export'}.${out.extension}`,
-    rowCount: rows.length,
+    rowCount: gather.count,
     format,
   };
-  if (options.download) downloadResult(result);
-  return { format, result };
+}
+
+/** Reads the source or the view in parts; a failed part ends it, with what there is if that is wanted. */
+async function computeSource(
+  options: WarDataViewAsyncExportOptions,
+  host: Host,
+  chunk: number,
+  controller: AbortController,
+  cancelled: (done: number, total: number) => never,
+): Promise<WarDataViewExportResult | undefined> {
+  const source = options.source ?? (host.stateOptions?.exportSource as WarDataViewExportSource | undefined);
+  const local = source ? [] : getScopeItems(host, options.scope ?? 'view', options.ignoreSort);
+  const total = source ? source.total : local.length;
+  const gather = createGather(options);
+  const failures: WarDataViewExportFailures = new Map<string, { message: string; rowCount: number }>();
+  const { signal } = controller;
+  const report = createProgress(host);
+  const check = (done: number): void => {
+    if (!signal.aborted && !options.signal?.aborted) return;
+    void gather.sink?.abort();
+    cancelled(done, total);
+  };
+  let isPartial = false;
+  for (let start = 0; start < Math.max(total, 1) && !isPartial; start += chunk) {
+    check(start);
+    const end = Math.min(total, start + chunk);
+    try {
+      const slice = source
+        ? await getSourcePart(source, { start, end, signal }, options.retry)
+        : local.slice(start, end);
+      check(start);
+      await gather.add(buildTable(host, { ...options, items: slice }, failures));
+    } catch (error) {
+      check(start);
+      host.emit('export-error', { done: start, total, message: error instanceof Error ? error.message : String(error) });
+      if (!options.partialOnError) {
+        void gather.sink?.abort();
+        throw error;
+      }
+      isPartial = true;
+      continue;
+    }
+    report(end, total);
+    await createPause();
+  }
+  handleExportFailures(host, failures);
+  const result = await createExportFile(host, options, gather);
+  if (isPartial) result.partial = true;
+  if (options.download && !options.writable) downloadResult(result);
+  return result;
 }
 
 function downloadResult(result: WarDataViewExportResult): void {
@@ -228,7 +283,6 @@ function downloadResult(result: WarDataViewExportResult): void {
   link.click();
   URL.revokeObjectURL(url);
 }
-
 
 export { handleExport as exportData, handleExportAsync as exportDataAsync };
 
