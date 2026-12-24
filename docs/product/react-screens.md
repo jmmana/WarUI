@@ -23,7 +23,12 @@ Series: `--war-color-series-1` to `-8`; the charts use them through the bridge.
 
 ## Select and date field in a form
 
+`WarDatePicker` comes from its own entry.
+
 ```tsx
+import { WarSelect } from '@warlockcode/warui-react';
+import { WarDatePicker } from '@warlockcode/warui-react/date-picker';
+
 <form>
   <WarSelect
     name="model"
@@ -37,16 +42,14 @@ Series: `--war-color-series-1` to `-8`; the charts use them through the bridge.
     ]}
     onChange={(event) => setModel(event.detail.value)}
   />
-  <WarDateTimePicker
+  <WarDatePicker
     name="day"
-    mode="date"
-    valueType="plain-date" // value and form value are "2026-12-20"
     label="Date"
     locale="es-CO"
-    localizedUi // translate the button names too, not only the dates
     min="2026-12-10"
     max="2026-12-20"
-    onValueChange={(event) => setDay(event.detail.value)}
+    value={day}
+    onChange={(event) => setDay(event.detail.value)} // "2026-12-15"
   />
 </form>
 ```

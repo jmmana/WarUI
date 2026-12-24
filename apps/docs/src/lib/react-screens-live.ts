@@ -3,7 +3,9 @@ import type React from 'react';
 
 type Create = typeof React.createElement;
 type State = typeof React.useState;
-type Wrappers = typeof import('@warlockcode/warui-react');
+// The date picker is published in its own entry, not in the package root.
+type Wrappers = typeof import('@warlockcode/warui-react') &
+  typeof import('@warlockcode/warui-react/date-picker');
 type Demo = (h: Create, useState: State, war: Wrappers) => () => React.ReactNode;
 
 const note = (h: Create, label: string, text: string) =>
@@ -155,11 +157,13 @@ const demos: Record<string, Demo> = {
 
 /** Renders each `[data-react-demo]` element of the page with React. */
 export async function mountReactScreens(page: ParentNode): Promise<void> {
-  const [war, { createElement, useState }, { createRoot }] = await Promise.all([
+  const [root, picker, { createElement, useState }, { createRoot }] = await Promise.all([
     import('@warlockcode/warui-react'),
+    import('@warlockcode/warui-react/date-picker'),
     import('react'),
     import('react-dom/client'),
   ]);
+  const war = { ...root, ...picker };
   for (const host of page.querySelectorAll<HTMLElement>('[data-react-demo]')) {
     const demo = demos[host.dataset.reactDemo ?? ''];
     if (demo) createRoot(host).render(createElement(demo(createElement, useState, war)));
