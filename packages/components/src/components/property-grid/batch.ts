@@ -51,9 +51,11 @@ function applyAsync(
  */
 export function applyTransaction(
   context: GridContext,
-  run: () => unknown,
-  label?: string,
+  first: string | (() => unknown),
+  second?: () => unknown,
 ): boolean | Promise<boolean> {
+  const label = typeof first === 'string' ? first : undefined;
+  const run = typeof first === 'string' ? second! : first;
   const { host, text } = context;
   const state = getState(host);
   if (state.batch) {

@@ -46,10 +46,8 @@ export abstract class PropertyGridHistoryApi extends PropertyGridApi {
     first: string | (() => unknown),
     second?: () => unknown,
   ): Promise<boolean> {
-    const label = typeof first === 'string' ? first : undefined;
-    const run = typeof first === 'string' ? second! : first;
     return this.handle(
-      (grid, c) => grid.applyTransaction(c, run, label),
+      (grid, c) => grid.applyTransaction(c, first, second),
       false,
     );
   }
