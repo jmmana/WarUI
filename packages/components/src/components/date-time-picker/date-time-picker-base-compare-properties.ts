@@ -65,6 +65,7 @@ export class DateTimePickerComparePropertiesBase extends DateTimePickerPositionP
     ambiguityMode: { attribute: 'ambiguity-mode' },
     iconMirror: { attribute: false },
     dayDescriptionFormatter: { attribute: false },
+    dayLabelFormatter: { attribute: false },
     inRangeLabel: { attribute: 'in-range-label' },
     contrast: { reflect: true },
     touchTargetMode: { attribute: 'touch-target-mode', reflect: true },
@@ -226,6 +227,18 @@ export class DateTimePickerComparePropertiesBase extends DateTimePickerPositionP
   /** Appends text to every day cell's description. */
   declare dayDescriptionFormatter:
     ((iso: string) => string | undefined) | undefined;
+
+  /** Replaces the full date a day cell is named with; `label` is that date, empty keeps it. */
+  declare dayLabelFormatter:
+    | ((day: {
+        date: Date;
+        iso: string;
+        label: string;
+        isToday: boolean;
+        isSelected: boolean;
+        isDisabled: boolean;
+      }) => string | undefined)
+    | undefined;
 
   declare inRangeLabel: string | undefined;
 

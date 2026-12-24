@@ -87,6 +87,16 @@ export class DateTimePickerAnnouncePropertiesBase extends DateTimePickerInputPro
     showInputModeToggle: { type: Boolean, attribute: 'show-input-mode-toggle' },
   };
 
+  /** The `aria-*` attributes name and describe the field, so a change draws again. */
+  static override get observedAttributes(): string[] {
+    return [...super.observedAttributes, 'aria-label', 'aria-labelledby', 'aria-describedby'];
+  }
+
+  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
+    super.attributeChangedCallback(name, old, value);
+    if (name.startsWith('aria-') && old !== value) this.requestUpdate();
+  }
+
   declare announce: boolean;
 
   /** Sees every live announcement first: a string replaces it, `null` drops it. Not asynchronous. */

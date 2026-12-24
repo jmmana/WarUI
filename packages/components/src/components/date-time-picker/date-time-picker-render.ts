@@ -6,7 +6,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { rangeLength } from './range-selection.js';
 import { handleProblem } from './date-time-picker-validation.js';
 import { canShowClear, isFieldInvalid, renderClearButton, renderField, renderTriggerButton } from './date-time-picker-render-field.js';
-import { getNative, handleAccessibleName, handleHintText, handlePreviewText } from './date-time-picker-native-input.js';
+import { getExternalDescription, getNative, handleAccessibleName, handleHintText, handlePreviewText } from './date-time-picker-native-input.js';
 import { handleRelativeText } from './date-time-picker-relative-dates.js';
 import { renderComparison } from './date-time-picker-comparison.js';
 import { renderPanelError, renderPanelSlot } from './date-time-picker-panel-loader.js';
@@ -38,10 +38,12 @@ function renderInputBlock(host: DateTimePickerHost, ids: PickerIds) {
     problem?.message ??
     (host.errorMessages ? host.validationMessage : undefined);
   const showError = invalid && !!message;
+  const external = getExternalDescription(host);
   const describedBy =
     [
       host.description ? ids.description : '',
       host.showFormatHint ? ids.hint : '',
+      external ? `${ids.description}-app` : '',
       showError ? ids.error : '',
     ]
       .filter((s) => s !== '')
@@ -68,6 +70,9 @@ function renderInputBlock(host: DateTimePickerHost, ids: PickerIds) {
       ${host.hintPosition === 'inline-suffix' ? hint : nothing}
     </div>
     ${host.description ? renderDescription(host, ids.description) : nothing}
+    ${external
+      ? html`<span id="${ids.description}-app" hidden>${external}</span>`
+      : nothing}
     ${host.hintPosition === 'below' ? hint : nothing}
     ${renderInputStatus(host)}
     ${host.renderFeature('zones')} ${renderComparison(host)}

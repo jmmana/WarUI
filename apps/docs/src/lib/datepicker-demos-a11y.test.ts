@@ -58,3 +58,31 @@ test('DATE-A16-F25: rewrite, suppress and the external announcer are shown in th
     expect(target.textContent).toContain('app announcer: Five nights selected'),
   );
 });
+
+test('DATE-A16-F01, F02, F05: the examples log what a screen reader gets', async () => {
+  const names = await open('DATE-A16-F01');
+  press(names.target, 'aria-label');
+  press(names.target, 'required');
+  await names.el.updateComplete;
+  press(names.target, 'read it');
+  expect(names.target.textContent).toContain(
+    'name: Outbound flight date | description: Past dates are not allowed, DD/MM/YYYY | required: true',
+  );
+  const trigger = await open('DATE-A16-F02');
+  press(trigger.target, 'custom name');
+  await trigger.el.updateComplete;
+  press(trigger.target, 'read it');
+  expect(trigger.target.textContent).toMatch(
+    /Pick a travel day, .*2024.*haspopup dialog \| expanded false/,
+  );
+  const days = await open('DATE-A16-F05');
+  press(days.target, 'holiday formatter');
+  press(days.target, 'es-ES');
+  await days.el.updateComplete;
+  const day = days.el.shadowRoot!.querySelector('[data-day="2024-06-21"]')!;
+  await vi.waitFor(() =>
+    expect(day.getAttribute('aria-label')).toBe(
+      'viernes, 21 de junio de 2024, public holiday',
+    ),
+  );
+});
