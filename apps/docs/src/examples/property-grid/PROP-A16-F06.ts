@@ -38,7 +38,9 @@ const example: Example = {
         },
       },
     );
-    addButton(target, 'Edit', () => grid.setValue('count', ++edits));
+    addButton(target, 'Edit', () =>
+      grid.setValue('count', ++edits, { record: true }),
+    );
     addButton(target, 'Undo', () => grid.undo());
     addButton(target, 'Redo', () => grid.redo());
     addButton(target, 'Clear', () => grid.clearHistory());

@@ -2,8 +2,10 @@
 import { getRegion } from './binding.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { createPublicPath } from './object-path.js';
+import { applyDirect, createCheck, handleCheckEnd } from './async-queue.js';
 import { formatName } from './property-infer.js';
 import { getRowId, getState, type Edit } from './grid-state.js';
+import { createCurrent } from './async-write.js';
 import { applyEdit, type Outcome } from './property-commit.js';
 import type {
   ChangeDecision,
@@ -82,7 +84,10 @@ async function resolveDecision(
     if (isStale()) return false;
     state.busy.delete(id);
     host.requestUpdate();
-    return await applyDecision(proposal, decision);
+    const current = createCurrent(context, edit);
+    return await applyDirect(host, () =>
+      applyDecision({ ...proposal, edit: current }, decision),
+    );
   } catch (error) {
     if (isStale()) return false;
     state.busy.delete(id);
@@ -100,6 +105,7 @@ export function applyHook(
   const state = getState(host);
   const id = getRowId(edit.path);
   state.busy.delete(id);
+  handleCheckEnd(host, id);
   if (!host.beforeChange) return applyEdit(context, edit, source);
   const [target] = state.targets;
   const change: ProposedChange = {
@@ -125,9 +131,8 @@ export function applyHook(
   }
   const token = {};
   state.busy.set(id, token);
-  return resolveDecision(
-    proposal,
-    decision as PromiseLike<ChangeDecision>,
-    token,
-  );
+  const answer = decision as PromiseLike<ChangeDecision>;
+  // Handled when its turn comes; a rejection must not go unnoticed till then.
+  void Promise.resolve(answer).catch(() => {});
+  return createCheck(host, id, () => resolveDecision(proposal, answer, token));
 }

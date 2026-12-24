@@ -16,7 +16,8 @@ import { createRows, type PropertyRow } from '../property-rows.js';
 import { getSchemaDescriptors } from '../schema-descriptors.js';
 import { getObjectReport } from '../multi-validation.js';
 import { applyValue, type Outcome } from '../property-commit.js';
-import { applyHistory, canStep } from '../history.js';
+import { canStep } from '../history.js';
+import { applyHistory } from '../history-step.js';
 import { isReadOnlyPath } from '../read-only.js';
 export { applyReset } from '../reset.js';
 export { applyPropertyRemoval, createProperty } from '../dynamic-properties.js';
@@ -101,15 +102,17 @@ export const resolvePath = (
   path: string | WarPropertyPath,
 ): string[] | undefined => parsePath(path, host.pathSyntax);
 
-/** Writes one value from code. */
+/** Writes one value from code; a step only when asked or in a transaction. */
 export function setValue(
   context: GridContext,
   path: string | WarPropertyPath,
   value: unknown,
+  record?: boolean,
 ): Outcome {
   const keys = resolvePath(context, path);
   if (!keys || isReadOnlyPath(context, keys)) return false;
-  return applyValue(context, keys, value, 'api');
+  const isKept = record ?? isInTransaction(context.host);
+  return applyValue(context, keys, value, 'api', undefined, !isKept);
 }
 
 /** Throws when an object on the way to the last key is not there. */
@@ -130,6 +133,7 @@ export function setProperty(
   path: string | WarPropertyPath,
   value: unknown,
   createMissing = false,
+  record = true,
 ): Outcome {
   const keys = resolvePath(context, path);
   if (!keys)
@@ -138,7 +142,7 @@ export function setProperty(
     );
   if (!createMissing) resolveParents(context, keys);
   if (isReadOnlyPath(context, keys)) return false;
-  return applyValue(context, keys, value, 'api');
+  return applyValue(context, keys, value, 'api', undefined, !record);
 }
 
 /** The value at a path of the (first) edited object. */
@@ -164,6 +168,7 @@ export function applyStep(
 
 export { canStep as hasStep };
 export { applyClear } from '../history.js';
+import { isInTransaction } from '../history-transaction.js';
 export {
   applyRollback,
   closeTransaction,

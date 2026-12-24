@@ -58,6 +58,8 @@ export type * from './property-grid-types.js';
  * @fires {CustomEvent<{shown: string[], hidden: string[]}>} war-visibility-change - Properties appeared or went away.
  * @fires {CustomEvent<{key: string}>} war-row-expanded - The user opened a nested row.
  * @fires {CustomEvent<{key: string}>} war-row-collapsed - The user closed it.
+ * @fires {CustomEvent<WarPropertyOperationFailure>} war-history-operation-failed - `setValueAsync` refused a write.
+ * @fires {CustomEvent<WarPropertyHistoryConflict>} war-history-conflict - An undo or redo would overwrite an outside change; cancelable.
  * @fires {CustomEvent<WarPropertyCollectionChange>} war-collection-change - An item was added, removed, moved or replaced.
  * @fires {CustomEvent<{key: string, index: number, value: unknown}>} war-item-added - An item joined an array.
  * @fires {CustomEvent<{key: string, index: number, value: unknown}>} war-item-removed - An item left an array.

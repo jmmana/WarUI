@@ -47,8 +47,12 @@ const example: Example = {
     addButton(bar, 'Redo', () => grid.redo());
     const buttons = [...bar.querySelectorAll('button')];
     for (const button of buttons) button.disabled = true;
-    addButton(target, 'Set width to 200', () => grid.setValue('width', 200));
-    addButton(target, 'Set text to Go', () => grid.setValue('text', 'Go'));
+    addButton(target, 'Set width to 200', () =>
+      grid.setValue('width', 200, { record: true }),
+    );
+    addButton(target, 'Set text to Go', () =>
+      grid.setValue('text', 'Go', { record: true }),
+    );
   },
 };
 

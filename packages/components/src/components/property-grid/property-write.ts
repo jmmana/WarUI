@@ -4,6 +4,7 @@ import { getRegion, isControlled, emitWarningOnce } from './binding.js';
 import { updateInvalidated } from './computed.js';
 import { updateSharedLinks } from './shared.js';
 import { emitCollectionChanges } from './history-collections.js';
+import { updateKnown } from './external.js';
 import { getCopy, isAccepted } from './property-changing.js';
 import { getOrigin, setStoreValue } from './store.js';
 import {
@@ -266,6 +267,7 @@ export function applyChanges(
   if (!next) return false;
   const controlled = isControlled(host);
   applyNext(state, host, next);
+  updateKnown(host, edits);
   applyHeld(state, next[0]!, edits);
   updateInvalidated(
     host,

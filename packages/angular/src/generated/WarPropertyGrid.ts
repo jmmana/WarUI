@@ -28,11 +28,13 @@ import type {
   WarPropertyDiscovery,
   WarPropertyEditor,
   WarPropertyGridView,
+  WarPropertyHistoryConflict,
   WarPropertyHistoryEntry,
   WarPropertyHistoryOptions,
   WarPropertyHistoryReason,
   WarPropertyInferenceRules,
   WarPropertyMergeStrategy,
+  WarPropertyOperationFailure,
   WarPropertyPath,
   WarPropertyProposedChange,
   WarPropertyResolvedDescriptor,
@@ -171,6 +173,8 @@ type NativeElement = HTMLElement & {
       (war-visibility-change)="handleonVisibilityChange($event)"
       (war-row-expanded)="handleonRowExpanded($event)"
       (war-row-collapsed)="handleonRowCollapsed($event)"
+      (war-history-operation-failed)="handleonHistoryOperationFailed($event)"
+      (war-history-conflict)="handleonHistoryConflict($event)"
       (war-collection-change)="handleonCollectionChange($event)"
       (war-item-added)="handleonItemAdded($event)"
       (war-item-removed)="handleonItemRemoved($event)"
@@ -371,6 +375,9 @@ export class WarPropertyGrid {
     output<CustomEvent<{ shown: string[]; hidden: string[] }>>();
   readonly rowExpanded = output<CustomEvent<{ key: string }>>();
   readonly rowCollapsed = output<CustomEvent<{ key: string }>>();
+  readonly historyOperationFailed =
+    output<CustomEvent<WarPropertyOperationFailure>>();
+  readonly historyConflict = output<CustomEvent<WarPropertyHistoryConflict>>();
   readonly collectionChange =
     output<CustomEvent<WarPropertyCollectionChange>>();
   readonly itemAdded =
@@ -632,6 +639,18 @@ export class WarPropertyGrid {
     const customEvent = event as CustomEvent<{ key: string }>;
 
     this.rowCollapsed.emit(customEvent);
+  }
+
+  protected handleonHistoryOperationFailed(event: Event): void {
+    const customEvent = event as CustomEvent<WarPropertyOperationFailure>;
+
+    this.historyOperationFailed.emit(customEvent);
+  }
+
+  protected handleonHistoryConflict(event: Event): void {
+    const customEvent = event as CustomEvent<WarPropertyHistoryConflict>;
+
+    this.historyConflict.emit(customEvent);
   }
 
   protected handleonCollectionChange(event: Event): void {

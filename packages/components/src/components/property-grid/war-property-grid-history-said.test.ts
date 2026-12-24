@@ -39,7 +39,7 @@ async function getSaid(
     {},
     extra,
   );
-  await grid.setValue('key', after);
+  await grid.setValue('key', after, { record: true });
   await grid.undo();
   const text = await said();
   document.body.innerHTML = '';
@@ -57,7 +57,7 @@ describe('war-property-grid what history says', () => {
       { pin: 'old' },
       { announceFormatter: formatter, showPanel: true },
     );
-    await grid.setValue('pin', 's3cret');
+    await grid.setValue('pin', 's3cret', { record: true });
     await grid.undo();
     expect(await said()).toBe('Undone: PIN');
     await grid.redo();
@@ -80,8 +80,8 @@ describe('war-property-grid what history says', () => {
       },
       { pin: 'hunter2', max: 9 },
     );
-    await grid.setValue('pin', 's3cret');
-    await grid.setValue('max', 1);
+    await grid.setValue('pin', 's3cret', { record: true });
+    await grid.setValue('max', 1, { record: true });
     await grid.undo();
     const text = await said();
     expect(text).toContain('PIN');
@@ -97,7 +97,7 @@ describe('war-property-grid what history says', () => {
       { login: { editor: 'password', expanded: true } },
       { login: { token: 'a' } },
     );
-    await grid.setValue('login.token', 's3cret');
+    await grid.setValue('login.token', 's3cret', { record: true });
     await grid.undo();
     expect(await said()).toBe('Undone: Token');
     document.body.innerHTML = '';
@@ -105,7 +105,7 @@ describe('war-property-grid what history says', () => {
       schema: { properties: { key: { type: 'string', writeOnly: true } } },
       value: { key: 'a' },
     });
-    await other.setValue('key', 's3cret');
+    await other.setValue('key', 's3cret', { record: true });
     await other.undo();
     expect(await said()).toBe('Undone: key');
   });

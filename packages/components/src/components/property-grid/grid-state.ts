@@ -18,6 +18,10 @@ export interface Edit {
   readonly list?: ListChange;
   /** A password or `writeOnly` when it was made: never said. */
   readonly secret?: boolean;
+  /** Written by `setValue` with `record: false`: makes no step. */
+  readonly unrecorded?: boolean;
+  /** Changed outside since, with `onExternalConflict: 'warn'`. */
+  readonly conflict?: { readonly expected: unknown; readonly found: unknown };
   /** The objects left out because their rules refuse the value. */
   readonly skipped?: readonly WarPropertyObjectError[];
 }
@@ -103,6 +107,8 @@ export interface GridState {
   transaction?: OpenTransaction;
   /** Rows waiting for `beforeChange`, with the edit they wait for. */
   readonly busy: Map<string, object>;
+  /** Values sent to `setValueAsync` and not answered, by row id. */
+  readonly sending: Map<string, { path: readonly string[]; value: unknown }>;
   /** Computed values until something they read changes. */
   readonly computed: Map<string, import('./computed.js').ComputedResult>;
   /** The computed keys of the last change. */
@@ -172,6 +178,7 @@ function createState(): GridState {
     pending: new Map(),
     batch: undefined,
     busy: new Map(),
+    sending: new Map(),
     computed: new Map(),
     recomputed: new Set(),
     conflict: undefined,
@@ -234,6 +241,7 @@ function applyTargets(
   state.sent.clear();
   state.pending.clear();
   state.busy.clear();
+  state.sending.clear();
   state.visibility.clear();
   state.resolved.clear();
   state.initial.clear();

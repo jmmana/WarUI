@@ -207,7 +207,8 @@ export function getRowValues(
     !options.state.sent.has(id) &&
     parent.values.some((object) => isUnreadable(object, key));
   const stored = getShownValues(options, parent, key, id, mode);
-  const waiting = options.state.pending.get(id);
+  const waiting =
+    options.state.sending.get(id) ?? options.state.pending.get(id);
   const values = waiting ? stored.map(() => waiting.value) : stored;
   const load = options.state.loads.get(id);
   const value = load?.status === 'done' ? load.value : values[0];

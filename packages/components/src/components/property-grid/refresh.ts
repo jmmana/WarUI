@@ -3,6 +3,7 @@
  * text being typed when its value changes underneath.
  */
 import { getRegion } from './binding.js';
+import { handleExternal } from './external.js';
 import { createPublicPath, parsePath } from './object-path.js';
 import type { PropertyRow } from './property-row.js';
 import { formatScalar } from './property-infer.js';
@@ -27,6 +28,7 @@ export function updateFromSource(
     if (id.startsWith(prefix)) state.sent.delete(id);
   state.nodes.clear();
   state.computed.clear();
+  handleExternal(host, keys);
   host.requestUpdate();
 }
 

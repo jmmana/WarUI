@@ -67,7 +67,7 @@ const example: Example = {
     grid.style.maxBlockSize = '20rem';
     grid.style.overflow = 'auto';
     addButton(target, 'Change far and collapse', async () => {
-      await grid.setValue('far', 2);
+      await grid.setValue('far', 2, { record: true });
       await grid.collapseCategory('Advanced');
     });
     addButton(target, 'Undo', () => grid.undo());

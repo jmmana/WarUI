@@ -1,4 +1,5 @@
 /** `beginTransaction`, `commitTransaction` and `rollbackTransaction`. */
+import { devWarn } from '../../base/dev-warn.js';
 import { getState, type OpenTransaction } from './grid-state.js';
 import { createReverseStep, updateHistory } from './history.js';
 import { applyChanges, createBatchId } from './property-write.js';
@@ -37,7 +38,10 @@ export function closeTransaction({ host }: Pick<GridContext, 'host'>): boolean {
   const state = getState(host);
   if (state.batch) return true;
   const open = state.transaction;
-  if (!open) return false;
+  if (!open) {
+    devWarn(host.localName, 'commitTransaction: no transaction is open.');
+    return false;
+  }
   if (--open.depth) return true;
   state.transaction = undefined;
   if (open.edits.length) updateHistory(host, open.edits, open.label, false);

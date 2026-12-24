@@ -129,6 +129,8 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnVisibilityChange { get; set; }
     [Parameter] public EventCallback<WarPropertyGridRowExpandedDetail> OnRowExpanded { get; set; }
     [Parameter] public EventCallback<WarPropertyGridRowCollapsedDetail> OnRowCollapsed { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnHistoryOperationFailed { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnHistoryConflict { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCollectionChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemAdded { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemRemoved { get; set; }
@@ -195,6 +197,8 @@ public partial class WarPropertyGrid : IAsyncDisposable
                 ["war-visibility-change"] = nameof(ReceiveOnVisibilityChange),
                 ["war-row-expanded"] = nameof(ReceiveOnRowExpanded),
                 ["war-row-collapsed"] = nameof(ReceiveOnRowCollapsed),
+                ["war-history-operation-failed"] = nameof(ReceiveOnHistoryOperationFailed),
+                ["war-history-conflict"] = nameof(ReceiveOnHistoryConflict),
                 ["war-collection-change"] = nameof(ReceiveOnCollectionChange),
                 ["war-item-added"] = nameof(ReceiveOnItemAdded),
                 ["war-item-removed"] = nameof(ReceiveOnItemRemoved),
@@ -383,6 +387,18 @@ public partial class WarPropertyGrid : IAsyncDisposable
     public async Task ReceiveOnRowCollapsed(WarPropertyGridRowCollapsedDetail detail)
     {
         await OnRowCollapsed.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnHistoryOperationFailed(JsonElement detail)
+    {
+        await OnHistoryOperationFailed.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnHistoryConflict(JsonElement detail)
+    {
+        await OnHistoryConflict.InvokeAsync(detail);
     }
 
     [JSInvokable]

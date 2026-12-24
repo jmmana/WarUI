@@ -76,7 +76,9 @@ const example: Example = {
         },
       },
     );
-    addButton(target, 'Set width to 900', () => grid.setValue('width', 900));
+    addButton(target, 'Set width to 900', () =>
+      grid.setValue('width', 900, { record: true }),
+    );
     addButton(target, 'Clear log', () => {
       lines.length = 0;
       show('');

@@ -36,7 +36,9 @@ const example: Example = {
       },
     );
     const edit = () =>
-      grid.setValue(++edits % 2 ? 'width' : 'height', edits * 10);
+      grid.setValue(++edits % 2 ? 'width' : 'height', edits * 10, {
+        record: true,
+      });
     addButton(target, 'Make 4 edits', async () => {
       for (let i = 0; i < 4; i++) await edit();
     });

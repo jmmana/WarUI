@@ -20,13 +20,16 @@ import { getRowId, getState, type Edit } from './grid-state.js';
 import { getValueMessage } from './property-validation.js';
 import { applyChanges, createWritten } from './property-write.js';
 import { updateHistory } from './history.js';
+import { createTurn, hasQueuedStep } from './async-queue.js';
+import { applySaved, hasSetter } from './async-write.js';
+import { devWarn } from '../../base/dev-warn.js';
 import { handleListChange } from './history-collections.js';
 import { applyHook } from './change-hook.js';
 import { applyLoaded } from './lazy-values.js';
 import { getPathDescriptor } from './host-descriptors.js';
 import type { GridContext } from './features/grid.js';
 
-export { applyHistory } from './history.js';
+export { applyHistory } from './history-step.js';
 
 /** True when written, false when refused, a promise while the hook decides. */
 export type Outcome = boolean | Promise<boolean>;
@@ -37,6 +40,10 @@ const isSame = (a: readonly unknown[], b: readonly unknown[]) =>
 /** Writes into the copy a transaction works on; nobody is told yet. */
 function applyStaged(context: GridContext, edit: Edit): boolean {
   const state = getState(context.host);
+  if (hasSetter(context.host, [edit])) {
+    devWarn(context.host.localName, 'setValueAsync cannot be in a batch.');
+    return false;
+  }
   try {
     state.targets = state.targets.map((target, i) =>
       createWritten(target, [edit], i, false, false),
@@ -53,7 +60,7 @@ export function applyEdit(
   context: GridContext,
   edit: Edit,
   source: WarPropertyChangeSource,
-): boolean {
+): Outcome {
   const { host } = context;
   const state = getState(host);
   const id = getRowId(edit.path);
@@ -70,8 +77,22 @@ export function applyEdit(
     host.requestUpdate();
     return true;
   }
+  if (hasSetter(host, [edit]))
+    return applySaved(context, edit, (current) =>
+      applyNow(context, current, source),
+    );
+  // Behind a queued undo, or that undo would take this back.
+  if (!hasQueuedStep(host)) return applyNow(context, edit, source);
+  return createTurn(host, () => applyNow(context, edit, source));
+}
+
+function applyNow(
+  context: GridContext,
+  edit: Edit,
+  source: WarPropertyChangeSource,
+): boolean {
   if (!applyChanges(context, [edit], source)) return false;
-  updateHistory(host, [edit]);
+  updateHistory(context.host, [edit]);
   emitPartial(context, edit);
   return true;
 }
@@ -193,10 +214,12 @@ export function applyValue(
   value: unknown,
   source: WarPropertyChangeSource,
   typed?: string,
+  unrecorded = false,
 ): Outcome {
   const state = getState(context.host);
   if (!applyLoaded(context.host, path)) return false;
-  const edit = createEdit(context, path, value);
+  const made = createEdit(context, path, value);
+  const edit = unrecorded ? { ...made, unrecorded } : made;
   // The same value (also NaN again) is no change, so nothing to check.
   if (isSame(edit.before, edit.after)) return applyEdit(context, edit, source);
   const message = getMessage(context, path, value);

@@ -21,7 +21,9 @@ function isIgnored(host: WarPropertyGrid, path: readonly string[]): boolean {
 /** The edits that go into a step; none when the filter rejects it. */
 export function getTrackedEdits(host: WarPropertyGrid, edits: Edit[]): Edit[] {
   if (!hasHistory(host)) return edits;
-  const kept = edits.filter((edit) => !isIgnored(host, edit.path));
+  const kept = edits.filter(
+    (edit) => !edit.unrecorded && !isIgnored(host, edit.path),
+  );
   const { filter } = getHistoryOptions(host);
   if (!filter || !kept.length) return kept;
   const index = getState(host).past.length + 1;

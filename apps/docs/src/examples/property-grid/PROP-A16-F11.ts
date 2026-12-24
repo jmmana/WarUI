@@ -64,7 +64,9 @@ const example: Example = {
       },
     );
     addButton(target, 'Step up', () =>
-      grid.setValue('count', (grid.value as { count: number }).count + 1),
+      grid.setValue('count', (grid.value as { count: number }).count + 1, {
+        record: true,
+      }),
     );
     addButton(target, 'Undo', () => grid.undo());
     show = addPanel(target, 'History');

@@ -90,10 +90,10 @@ const example: Example = {
     addButton(
       target,
       'Widen',
-      run(() => grid.setValue('width', 200)),
+      run(() => grid.setValue('width', 200, { record: true })),
     );
     const set = (key: string, value: unknown) =>
-      run(() => grid.setValue(key, value));
+      run(() => grid.setValue(key, value, { record: true }));
     addButton(target, 'Large', set('size', 'l'));
     addButton(target, 'Postpone', set('due', new Date(2026, 2, 5)));
     addButton(target, 'New PIN', set('pin', '4321'));

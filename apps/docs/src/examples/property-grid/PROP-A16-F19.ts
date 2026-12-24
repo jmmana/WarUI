@@ -39,7 +39,9 @@ const example: Example = {
       value: { width: 120, title: 'Draft' },
     });
     addButton(target, 'Widen', () =>
-      grid.setValue('width', (grid.value as { width: number }).width + 10),
+      grid.setValue('width', (grid.value as { width: number }).width + 10, {
+        record: true,
+      }),
     );
     show = addPanel(target, 'Commands of the app');
   },

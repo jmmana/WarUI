@@ -21,11 +21,13 @@ import type {
   WarPropertyDiscovery,
   WarPropertyEditor,
   WarPropertyGridView,
+  WarPropertyHistoryConflict,
   WarPropertyHistoryEntry,
   WarPropertyHistoryOptions,
   WarPropertyHistoryReason,
   WarPropertyInferenceRules,
   WarPropertyMergeStrategy,
+  WarPropertyOperationFailure,
   WarPropertyPath,
   WarPropertyProposedChange,
   WarPropertyResolvedDescriptor,
@@ -256,6 +258,8 @@ export interface WarPropertyGridProps extends Omit<
   | 'onVisibilityChange'
   | 'onRowExpanded'
   | 'onRowCollapsed'
+  | 'onHistoryOperationFailed'
+  | 'onHistoryConflict'
   | 'onCollectionChange'
   | 'onItemAdded'
   | 'onItemRemoved'
@@ -429,6 +433,10 @@ export interface WarPropertyGridProps extends Omit<
   ) => void;
   onRowExpanded?: (event: CustomEvent<{ key: string }>) => void;
   onRowCollapsed?: (event: CustomEvent<{ key: string }>) => void;
+  onHistoryOperationFailed?: (
+    event: CustomEvent<WarPropertyOperationFailure>,
+  ) => void;
+  onHistoryConflict?: (event: CustomEvent<WarPropertyHistoryConflict>) => void;
   onCollectionChange?: (
     event: CustomEvent<WarPropertyCollectionChange>,
   ) => void;
@@ -589,6 +597,8 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       onVisibilityChange,
       onRowExpanded,
       onRowCollapsed,
+      onHistoryOperationFailed,
+      onHistoryConflict,
       onCollectionChange,
       onItemAdded,
       onItemRemoved,
@@ -796,6 +806,19 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         onRowCollapsed?.(event as CustomEvent<{ key: string }>);
       };
       node.addEventListener('war-row-collapsed', handleonRowCollapsed);
+      const handleonHistoryOperationFailed = (event: Event) => {
+        onHistoryOperationFailed?.(
+          event as CustomEvent<WarPropertyOperationFailure>,
+        );
+      };
+      node.addEventListener(
+        'war-history-operation-failed',
+        handleonHistoryOperationFailed,
+      );
+      const handleonHistoryConflict = (event: Event) => {
+        onHistoryConflict?.(event as CustomEvent<WarPropertyHistoryConflict>);
+      };
+      node.addEventListener('war-history-conflict', handleonHistoryConflict);
       const handleonCollectionChange = (event: Event) => {
         onCollectionChange?.(event as CustomEvent<WarPropertyCollectionChange>);
       };
@@ -960,6 +983,14 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         );
         node.removeEventListener('war-row-expanded', handleonRowExpanded);
         node.removeEventListener('war-row-collapsed', handleonRowCollapsed);
+        node.removeEventListener(
+          'war-history-operation-failed',
+          handleonHistoryOperationFailed,
+        );
+        node.removeEventListener(
+          'war-history-conflict',
+          handleonHistoryConflict,
+        );
         node.removeEventListener(
           'war-collection-change',
           handleonCollectionChange,

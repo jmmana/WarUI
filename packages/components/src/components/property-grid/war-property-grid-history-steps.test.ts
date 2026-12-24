@@ -66,7 +66,7 @@ describe('war-property-grid history steps', () => {
     const seen = listen(grid);
     context().beginGroup('Font');
     await commit(2);
-    await grid.setValue('other', 5);
+    await grid.setValue('other', 5, { record: true });
     context().endGroup();
     expect(grid.getHistoryLength()).toBe(1);
     expect(seen).toHaveLength(2);
@@ -94,7 +94,7 @@ describe('war-property-grid history steps', () => {
     context().beginGroup();
     await commit(2);
     await commit(3);
-    await grid.setValue('other', 4);
+    await grid.setValue('other', 4, { record: true });
     context().endGroup();
     expect(grid.getHistoryLength()).toBe(1);
     await grid.undo();
@@ -110,7 +110,7 @@ describe('war-property-grid history steps', () => {
     context().beginGroup('Font');
     await commit(2);
     context().endGroup();
-    await grid.setValue('other', 4);
+    await grid.setValue('other', 4, { record: true });
     await grid.commitTransaction();
     expect(grid.getHistory().map((entry) => entry.label)).toEqual(['All']);
     expect(new Set(seen.map((detail) => detail.batchId)).size).toBe(1);
@@ -126,9 +126,9 @@ describe('war-property-grid history steps', () => {
       history: { mergeWindowMs: 1000, ...history },
     });
     at(10_000);
-    await grid.setValue('a', 2);
+    await grid.setValue('a', 2, { record: true });
     at(10_000 + gap);
-    await grid.setValue('a', 3);
+    await grid.setValue('a', 3, { record: true });
     expect(grid.getHistoryLength()).toBe(steps);
     await grid.undo();
     expect(grid.value).toEqual({ a: steps === 1 ? 1 : 2 });
@@ -145,10 +145,11 @@ describe('war-property-grid history steps', () => {
     });
     at(1);
     for (const path of ['never', 'auto', 'long'])
-      for (const value of [1, 2]) await grid.setValue(path, value);
+      for (const value of [1, 2])
+        await grid.setValue(path, value, { record: true });
     expect(grid.getHistoryLength()).toBe(5);
-    await grid.setValue('never', 9);
-    await grid.setValue('long', 9);
+    await grid.setValue('never', 9, { record: true });
+    await grid.setValue('long', 9, { record: true });
     expect(grid.getHistoryLength()).toBe(7);
   });
 
@@ -158,13 +159,13 @@ describe('war-property-grid history steps', () => {
       history: { mergeWindowMs: 1000 },
     });
     at(1);
-    await grid.setValue('a', 2);
-    await grid.setValue('a', 1);
+    await grid.setValue('a', 2, { record: true });
+    await grid.setValue('a', 1, { record: true });
     expect(grid.getHistoryLength()).toBe(0);
-    await grid.setValue('a', 2);
+    await grid.setValue('a', 2, { record: true });
     await grid.undo();
     await grid.redo();
-    await grid.setValue('a', 3);
+    await grid.setValue('a', 3, { record: true });
     expect(grid.getHistoryLength()).toBe(2);
   });
 
@@ -193,7 +194,7 @@ describe('war-property-grid history steps', () => {
     const objects = [{ w: 50 }, { w: 80 }, { w: 120 }];
     const grid = await createGrid({ objects });
     const seen = listen(grid);
-    await grid.setValue('w', 100);
+    await grid.setValue('w', 100, { record: true });
     expect(grid.getHistoryLength()).toBe(1);
     expect(seen[0]!.oldValues).toEqual([50, 80, 120]);
     await grid.undo();
@@ -207,7 +208,7 @@ describe('war-property-grid history steps', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const objects = [{ at: { x: 1 } }, { at: { x: 2 } }];
     const grid = await createGrid({ objects });
-    await grid.setValue('at.x', 9);
+    await grid.setValue('at.x', 9, { record: true });
     const now = grid.objects as { at?: { x: number } }[];
     delete now[1]!.at;
     expect(await grid.undo()).toBe(true);

@@ -13,7 +13,7 @@ const example: Example = {
   description:
     'Grids that share an adapter share one order of steps, with the actions of the app among them. history.scope local makes each grid undo only its own.',
   expectedBehavior:
-    'Change the geometry, move the box, change the style, then press Undo in the geometry panel: global takes back the style, local its own change.',
+    'Change the geometry, drag the box, change the style, then press Undo in the geometry panel: global takes back the style, local its own change.',
   element: 'war-property-grid',
   status: 'stable',
   controls: [
@@ -56,20 +56,45 @@ const example: Example = {
     const place = (at: number) => {
       left = at;
       box.textContent = `box at ${left}`;
+      box.style.marginInlineStart = `${Math.min(left, 120)}px`;
     };
     place(0);
-    target.append(style, box);
-    addButton(target, 'Widen', () => geometry.setValue('width', 200));
-    addButton(target, 'Move box', () => {
-      const from = left;
-      place(from + 10);
+    box.style.cssText =
+      'cursor: grab; touch-action: none; user-select: none; width: max-content;' +
+      'border: 1px solid; padding: 0.5rem;';
+    const move = (from: number, to: number) => {
+      place(to);
       manager.add({
         label: 'Move box',
-        apply: () => place(from + 10),
+        apply: () => place(to),
         revert: () => place(from),
       });
+    };
+    // A drag is one command: from where it began to where it ended.
+    box.addEventListener('pointerdown', (down) => {
+      const from = left;
+      box.setPointerCapture(down.pointerId);
+      const drag = (event: PointerEvent) =>
+        place(Math.max(0, Math.round(from + event.clientX - down.clientX)));
+      box.addEventListener('pointermove', drag);
+      box.addEventListener(
+        'pointerup',
+        () => {
+          box.removeEventListener('pointermove', drag);
+          if (left !== from) move(from, left);
+        },
+        { once: true },
+      );
     });
-    addButton(target, 'Fade', () => style.setValue('opacity', 0.5));
+    target.append(style, box);
+    addButton(target, 'Widen', () =>
+      geometry.setValue('width', 200, { record: true }),
+    );
+    // The same move for who has no pointer.
+    addButton(target, 'Move box', () => move(left, left + 10));
+    addButton(target, 'Fade', () =>
+      style.setValue('opacity', 0.5, { record: true }),
+    );
     show = addPanel(target, 'Commands of the app');
   },
 };

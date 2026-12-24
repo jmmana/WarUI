@@ -46,7 +46,9 @@ const example: Example = {
     );
     addButton(target, 'Make 8 edits', async () => {
       for (let i = 1; i <= 8; i++)
-        await grid.setValue(i % 2 ? 'width' : 'height', i * 10);
+        await grid.setValue(i % 2 ? 'width' : 'height', i * 10, {
+          record: true,
+        });
     });
     const input = target.ownerDocument.createElement('input');
     input.type = 'number';

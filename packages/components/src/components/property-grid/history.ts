@@ -7,17 +7,12 @@ import { applyAway } from './history-away.js';
 import { emitDiscarded, emitHistory } from './history-events.js';
 import { setLabel, setStepTime } from './history-labels.js';
 import {
-  applyAdapter,
   canApplyAdapter,
   createRecord,
   handleRecord,
   getAdapter,
 } from './history-adapter.js';
-import {
-  applyRevalidation,
-  emitAnnouncement,
-  getMessages,
-} from './history-announce.js';
+import { emitAnnouncement } from './history-announce.js';
 import {
   createExpanded,
   createInverse,
@@ -26,8 +21,8 @@ import {
 import { getTrackedEdits } from './history-filter.js';
 import { getAwayOwner } from './history-owners.js';
 import { closeMerge, getMerged, openMerge } from './history-merge.js';
-import { getRevealPath, handleReveal } from './history-reveal.js';
 import { applyChanges, createBatchId } from './property-write.js';
+import { hasQueuedStep, isBusy } from './async-queue.js';
 import { getRowId, getState, type Edit } from './grid-state.js';
 import type { GridContext } from './features/grid.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
@@ -133,7 +128,10 @@ export function updateHistory(
   const state = getState(host);
   if (state.transaction) return void state.transaction.edits.push(...edits);
   const tracked = getTrackedEdits(host, edits);
-  if (!tracked.length) return void next.delete(host);
+  if (!tracked.length) {
+    closeMerge(host);
+    return void next.delete(host);
+  }
   if (getAdapter(host)) {
     handleRecord(host, tracked, label ?? next.get(host));
     return void next.delete(host);
@@ -155,9 +153,13 @@ export function canStep(
   direction: 'undo' | 'redo',
 ): boolean {
   const { past, future, batch, transaction } = getState(host);
-  if (batch || transaction || !hasHistory(host)) return false;
+  if (batch || transaction || !hasHistory(host) || host.readOnly) return false;
+  const busy = isBusy(host);
+  if (busy && getHistoryOptions(host).asyncMode === 'block') return false;
   if (getAdapter(host)) return canApplyAdapter(host, direction);
-  return (direction === 'undo' ? past : future).length > 0;
+  // What is pending will be there to take back.
+  if (busy && direction === 'undo' && hasQueuedStep(host)) return true;
+  return (direction === 'undo' ? past : future).length > 0 || busy;
 }
 
 /** Empties the steps to undo and to redo. */
@@ -253,36 +255,4 @@ export function applyWrite(
   return owner
     ? applyAway(context, step, owner, direction)
     : applyChanges(context, step, direction);
-}
-
-/** Takes back or repeats one step; a canceled one stays where it was. */
-export function applyHistory(
-  context: GridContext,
-  direction: 'undo' | 'redo',
-): boolean | Promise<boolean> {
-  const { host } = context;
-  const state = getState(host);
-  if (!canStep(host, direction)) {
-    if (hasHistory(host) && !state.batch && !state.transaction)
-      emitAnnouncement(context, 'empty', direction);
-    return false;
-  }
-  if (getAdapter(host)) return applyAdapter(host, direction);
-  const undo = direction === 'undo';
-  const edits = (undo ? state.past : state.future).at(-1)!;
-  const owner = getAwayOwner(host, edits);
-  closeMerge(host);
-  state.drafts.clear();
-  const before = getMessages(context);
-  const done = applyWrite(context, edits, owner, direction);
-  if (done === false) return false;
-  (undo ? state.past : state.future).pop();
-  host.requestUpdate();
-  if (done) (undo ? state.future : state.past).push(edits);
-  emitHistory(host, direction);
-  if (!done) return false;
-  const errors = owner ? [] : applyRevalidation(context, [edits], before);
-  emitAnnouncement(context, direction, direction, [edits], errors);
-  if (!owner) void handleReveal(context, getRevealPath(edits, undo));
-  return true;
 }
