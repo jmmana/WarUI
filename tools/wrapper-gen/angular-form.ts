@@ -1,5 +1,5 @@
 import type { ElementModel } from './model.ts';
-import { stateBindings, type StateBinding, type ValueSource } from './value-bindings.ts';
+import { boundValueTypes, stateBindings, type StateBinding, type ValueSource } from './value-bindings.ts';
 
 /** Tells how the forms API types and clears the value of an element. */
 export function getFormTypes(element: ElementModel) {
@@ -26,16 +26,20 @@ export function getFormTypes(element: ElementModel) {
       : list
         ? 'string[]'
         : 'string';
-  const formType = objectType ?? plainFormType;
+  const boundType = boundValueTypes[element.tag];
+  const formType = boundType ?? objectType ?? plainFormType;
   // When the element's `value` is typed wider than the form type (for example `string | RichTextNode`), the value is narrowed to the form type.
   const valueProperty = element.properties.find(({ name }) => name === 'value');
   const narrowValue =
     !untyped &&
     !!valueProperty &&
     valueProperty.type.replace(/\s*\|\s*undefined/g, '') !== formType;
-  const writeType = numeric ? numeric.type : `${formType} | null`;
+  // A bound type names its own `null`.
+  const writeType = boundType ?? (numeric ? numeric.type : `${formType} | null`);
   const plainFallback = numeric ? '' : list || objectList ? ' ?? []' : " ?? ''";
-  const writeFallback = objectType ? ' ?? undefined' : plainFallback;
+  // `null` stays `null`: it empties the element, and the first pick is still reported.
+  const emptyFallback = boundType ? ' ?? null' : plainFallback;
+  const writeFallback = objectType ? ' ?? undefined' : emptyFallback;
   return { untyped, narrowValue, formType, writeType, writeFallback };
 }
 

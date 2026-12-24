@@ -5,7 +5,7 @@ import {
   type PropertyModel,
 } from './model.ts';
 import { isOwnStateEvent, SYNC_PROP_IMPORT } from './own-state.ts';
-import { lateEchoTags, formatMappedValue, formatWrapperDefault, isMappedValue, listOwnValueSources, listTypedSources, stateBindings, type ValueSource } from './value-bindings.ts';
+import { addedBindingTags, lateEchoTags, formatMappedValue, formatWrapperDefault, isMappedValue, listOwnValueSources, listTypedSources, stateBindings, type ValueSource } from './value-bindings.ts';
 
 function propDeclaration(property: PropertyModel): string {
   const value = property.name;
@@ -171,8 +171,9 @@ export function renderVue(element: ElementModel): string {
     element.formAssociated &&
     element.model?.property !== 'value' &&
     (element.events.some(({ name }) => name === 'war-change') || listOwnValueSources(element.tag).length > 0);
+  const keepsValue = modelsValue && addedBindingTags.has(element.tag);
   const bindingName = (name: string) =>
-    modelsValue && name === 'value' ? 'modelValue' : name;
+    modelsValue && !keepsValue && name === 'value' ? 'modelValue' : name;
   const model = element.model;
   const modelProp =
     model?.property === 'value' ? 'modelValue' : model?.property;
@@ -192,6 +193,8 @@ export function renderVue(element: ElementModel): string {
   if (isBooleanModel)
     props[props.findIndex((line) => line.startsWith('    modelValue:'))] =
       '    modelValue: { type: [String, Boolean], default: undefined },';
+  const valueOfKept = keepsValue ? element.properties.find(({ name }) => name === 'value') : undefined;
+  if (valueOfKept) props.push(propDeclaration({ ...valueOfKept, name: 'modelValue' }));
   if (model?.property === 'value')
     props.push(
       objectValue
@@ -221,7 +224,10 @@ export function renderVue(element: ElementModel): string {
   const listeners = renderListeners(element, modelsValue);
   const assigned = element.properties.filter(({ name }) => !(isMappedValue(element.tag) && name === 'value'));
   const assignments = assigned.map(({ name }) => {
-    const source = formatPropSource(element, isBooleanModel, name, bindingName(name));
+    const source =
+      keepsValue && name === 'value'
+        ? '(props.modelValue !== undefined ? props.modelValue : props.value)'
+        : formatPropSource(element, isBooleanModel, name, bindingName(name));
     const mapped = formatMappedValue(element.tag, name, source, 'props.modelValue', (flag) => `props.${flag}`);
     return renderAssignment(element, name, mapped ?? formatWrapperDefault(name, source));
   });

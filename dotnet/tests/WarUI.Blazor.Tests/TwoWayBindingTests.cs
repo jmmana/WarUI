@@ -34,6 +34,23 @@ public sealed class TwoWayBindingTests
     }
 
     [Fact]
+    public async Task BindsTheMonthPickerValue()
+    {
+        await using var context = Create();
+        JsonElement? value = null;
+        var cut = context.Render<WarMonthYearPicker>(parameters => parameters
+            .Bind(p => p.Value, value, next => value = next));
+
+        await cut.InvokeAsync(() => cut.Instance.ReceiveValue1(Json(new { value = new { mode = "month-year", month = 3, year = 2026 } })));
+
+        Assert.Equal(3, value!.Value.GetProperty("month").GetInt32());
+
+        await cut.InvokeAsync(() => cut.Instance.ReceiveValue1(Json(new { value = (object?)null })));
+
+        Assert.Equal(JsonValueKind.Null, value!.Value.ValueKind);
+    }
+
+    [Fact]
     public async Task BindsOpenAndAnswersConfirmAsync()
     {
         await using var context = Create();
