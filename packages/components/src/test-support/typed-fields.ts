@@ -32,7 +32,7 @@ export const NOT_TYPED: Readonly<Record<string, string>> = {
   WarCurrencyInput: 'number, committed on blur', WarDatePicker: 'date, committed on blur',
   WarDateRangePicker: 'dates, committed on blur', WarDateTimePicker: 'date, committed on blur',
   WarDropdown: 'picks', WarDropdownButton: 'picks', WarFileUploader: 'files', WarFixture: 'test element',
-  WarGauge: 'number', WarListBox: 'picks', WarMindMap: 'diagram', WarMultiSelect: 'picks',
+  WarGauge: 'number', WarListBox: 'picks', WarMindMap: 'diagram', WarMonthYearPicker: 'picks', WarMultiSelect: 'picks',
   WarNumericTextBox: 'number, committed on blur', WarPinInput: 'one character per cell, tested as CELL_FIELD',
   WarQueryBuilder: 'query object', WarRadioGroup: 'picks', WarRangeSlider: 'numbers',
   WarRichTextEditor: 'document, tested with the editor', WarSelect: 'picks', WarSignaturePad: 'drawing',
