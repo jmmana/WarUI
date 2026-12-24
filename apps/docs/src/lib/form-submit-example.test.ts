@@ -142,6 +142,43 @@ describe('submit lifecycle examples', () => {
     expect(getPanel(target)).toMatchObject({ sent: 1, submitCount: 2 });
   });
 
+  it('F07 blocks until something changed, and says why', async () => {
+    const { target } = await render('FORM-A12-F07', { latency: 0 });
+    await press(target, 'Save settings');
+    expect(getPanel(target)).toEqual({ reason: 'pristine', calls: 0 });
+    await type(target, 'name', 'Bo');
+    await press(target, 'Save settings');
+    expect(getPanel(target).calls).toBe(1);
+  });
+
+  it('F09 sends from the last field only', async () => {
+    const { target } = await render('FORM-A12-F09', {});
+    const enter = async (name: string) => {
+      target.querySelector(`[name="${name}"]`)!.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Enter',
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+        }),
+      );
+      await new Promise((done) => setTimeout(done, 50));
+    };
+    await enter('name');
+    expect(getPanel(target).calls).toBe(0);
+    await enter('note');
+    expect(getPanel(target).calls).toBe(0);
+  });
+
+  it('F20 lists what was edited while saving', async () => {
+    const { target } = await render('FORM-A12-F20', { latency: 400 });
+    await press(target, 'Save notes');
+    await type(target, 'notes', 'late');
+    expect(getPanel(target).changedSinceSubmit).toEqual(['notes']);
+    await new Promise((done) => setTimeout(done, 450));
+    expect(Object.keys(getPanel(target).dirtyFields)).toEqual(['notes']);
+  });
+
   it('F10 sends trimmed values and leaves the fields', async () => {
     const { target } = await render('FORM-A12-F10');
     await press(target, 'Save profile');
