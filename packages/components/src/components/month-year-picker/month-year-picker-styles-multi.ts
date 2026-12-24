@@ -63,9 +63,12 @@ export const multiStyles = css`
     font-size: 0.85em;
   }
 
+  /* Skeleton cells: the labels return once availability has loaded. */
   .myp-grid[aria-busy='true'] .myp-cell {
     opacity: 0.5;
     cursor: wait;
+    color: transparent;
+    background: var(--war-myp-border);
   }
 
   /* System colors replace the theme here; borders and marks keep each state apart. */
