@@ -53,6 +53,14 @@ export interface LineStroke {
   ) => { color?: string; width?: number; dash?: LineDash } | undefined;
   /** Align strokes to the device pixel grid. */
   crisp?: boolean;
+  /**
+   * How styles combine. Off (default): the first of two overlapping bands wins,
+   * values in no band blend the neighbour colours, and ranges and `segment()`
+   * start from the series colour. On: the later band wins, values in no band
+   * take the series colour, and threshold, then ranges, then `segment()` are
+   * applied one over the other, each changing only what it sets.
+   */
+  composeStyles?: boolean;
   /** Cut the line, caps included, at the edges of the plot area. */
   clip?: boolean;
   /** Styles of the emphasised and dimmed states. */

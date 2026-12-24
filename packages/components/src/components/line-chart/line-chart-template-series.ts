@@ -80,7 +80,8 @@ function getDrawnLine(scene: LineScene, s: ResolvedSeries, pts: Point[]) {
   }
   const styled = getStylePart(chart)?.getStyledRuns(shown, s);
   const drawn = { ...s, curve };
-  const d = getLinePath(scene, drawn, shown, curves, styled?.runs);
+  const path = getLinePath(scene, drawn, shown, curves, styled?.runs);
+  const d = getStylePart(chart)?.getCrispPath(chart, s, path) ?? path;
   return { rich, styled, d };
 }
 
@@ -164,7 +165,7 @@ export function renderSeries(scene: LineScene, s: ResolvedSeries) {
   // Painted on the canvas; flowing dashes stay in the drawing, where they move.
   const hidden = scene.isLineCanvas && !flow ? 'hidden' : nothing;
   if (st.segment && rich)
-    return svg`<g class="series" data-series=${s.id} visibility=${hidden} aria-hidden="true">${rich.renderSegments(scene, s, at, width)}${marks}</g>`;
+    return svg`<g class="series" data-series=${s.id} visibility=${hidden} aria-hidden="true">${rich.renderSegments(scene, s, at, width, gid)}${marks}</g>`;
   return svg`<g class="series ${dim && !stateStyle ? 'dimmed' : ''} ${chart.emphasized === s.id ? 'emphasized' : ''}" data-series=${s.id} data-curve=${s.curve} visibility=${hidden} aria-hidden="true">
   ${renderLineBody(scene, s, at, { d, gid, paint, width, opacity, dash, flow, rich, styled })}${defs}${marks}</g>`;
 }

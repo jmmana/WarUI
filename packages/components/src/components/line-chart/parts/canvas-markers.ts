@@ -4,6 +4,7 @@ import {
   resolveLineMarkerColor,
 } from '../line-chart-marker-canvas.js';
 import { renderCanvasLines } from './canvas-lines.js';
+import { applyPixelRatioWatch } from './pixel-ratio.js';
 
 export { getSimplifiedLine } from './simplify.js';
 
@@ -37,6 +38,7 @@ export function renderMarkerCanvas(chart: LineChartHost): void {
   const ctx = cv?.getContext?.('2d');
   if (!cv || !ctx) return;
   handleThemeChanges(chart);
+  applyPixelRatioWatch(chart);
   const ratio = globalThis.devicePixelRatio || 1;
   const width = Number(cv.getAttribute('data-width'));
   const height = Number(cv.getAttribute('data-height'));

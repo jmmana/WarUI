@@ -272,4 +272,43 @@ for (const [bundler, load] of BUNDLERS)
       ).toHaveAttribute('stroke-dasharray', /\d/);
       expect(errors.join('\n')).toBe('');
     });
+
+    test('LINE-A03-F21 and F23 compose styles and snap', async ({ page }) => {
+      const errors = await openLineChart(page, files);
+      const stroke = {
+        composeStyles: true,
+        crisp: true,
+        width: 1,
+        bands: [
+          { to: 60, color: 'rgb(0, 0, 255)' },
+          { from: 40, color: 'rgb(255, 0, 0)' },
+        ],
+      };
+      await mount(
+        page,
+        {
+          animation: false,
+          curve: 'stepAfter',
+          data: rows(8),
+          series: [{ yField: 'value', stroke }],
+        },
+        'path.line[stroke-linejoin="miter"]',
+      );
+      const drawn = await page.evaluate(() => {
+        const root = document.querySelector('war-line-chart')!.shadowRoot!;
+        return {
+          d: root.querySelector('path.line')!.getAttribute('d')!,
+          ratio: devicePixelRatio,
+          colors: [...root.querySelectorAll('stop')].map((stop) =>
+            stop.getAttribute('stop-color'),
+          ),
+        };
+      });
+      // An odd device width sits on pixel centres.
+      const half = Math.round(drawn.ratio) % 2 ? 0.5 : 0;
+      for (const value of drawn.d.match(/-?[\d.]+/g)!)
+        expect((Number(value) * drawn.ratio - half) % 1).toBeCloseTo(0, 2);
+      expect(drawn.colors[0]).toBe('rgb(255, 0, 0)');
+      expect(errors.join('\n')).toBe('');
+    });
   });

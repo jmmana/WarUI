@@ -98,11 +98,8 @@ function getGuardedSegment(
 }
 
 /** Warns when two bands cover the same values; the first one listed keeps them. */
-function handleBandOverlap(
-  s: ResolvedSeries,
-  bands: LineStroke['bands'],
-): void {
-  const list = bands ?? [];
+function handleBandOverlap(s: ResolvedSeries, stroke: LineStroke): void {
+  const list = stroke.bands ?? [];
   const overlaps = list.some((a, i) =>
     list
       .slice(i + 1)
@@ -112,7 +109,9 @@ function handleBandOverlap(
           (b.from ?? -Infinity) < (a.to ?? Infinity),
       ),
   );
-  if (overlaps) handleRejected(s, 'bands overlap; the first one listed wins.');
+  const winner = stroke.composeStyles ? 'later' : 'first';
+  if (overlaps)
+    handleRejected(s, `bands overlap; the ${winner} one listed wins.`);
 }
 
 /** Warns about tension outside 0 to 1, or set on a curve that ignores it. */
@@ -169,7 +168,9 @@ function getStroke(
   if (stroke.gradient)
     stroke.gradient = [...stroke.gradient].sort((a, b) => a.offset - b.offset);
   if (stroke.segment) stroke.segment = getGuardedSegment(s, stroke.segment);
-  handleBandOverlap(s, stroke.bands);
+  handleBandOverlap(s, stroke);
+  // A rounded join would blunt the corners a crisp step line is after.
+  if (stroke.crisp && s.curve.startsWith('step')) stroke.join = 'miter';
   stroke.flowStyle = getFlowStyle(stroke);
   return stroke;
 }
