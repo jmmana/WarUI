@@ -62,6 +62,13 @@ interface Sheet {
   warnings: string[];
 }
 
+/**
+ * `xml:space` only where spaces would be lost: the schema does not declare it,
+ * so only a cell with a space or a break at an end has it. Breaks inside a text are kept without it.
+ */
+const formatText = (text: string): string =>
+  `<t${/^\s|\s$/.test(text) ? ' xml:space="preserve"' : ''}>${getXmlText(text)}</t>`;
+
 /** A text cell, cut to what a cell holds, and marked when it looks like a formula. */
 function formatTextCell(sheet: Sheet, text: string, ref: string, style: number): string {
   const isFormula = sheet.isEscaping && /^[=+\-@\t\r]/.test(text);
@@ -70,7 +77,7 @@ function formatTextCell(sheet: Sheet, text: string, ref: string, style: number):
     if (!sheet.warnings.includes(message)) sheet.warnings.push(message);
   }
   const used = isFormula && style !== BOLD ? QUOTED : style;
-  return `<c r="${ref}" t="inlineStr"${getStyleText(used)}><is><t xml:space="preserve">${getXmlText(text.slice(0, MAX_TEXT))}</t></is></c>`;
+  return `<c r="${ref}" t="inlineStr"${getStyleText(used)}><is>${formatText(text.slice(0, MAX_TEXT))}</is></c>`;
 }
 
 /** One cell with the type of its value. */

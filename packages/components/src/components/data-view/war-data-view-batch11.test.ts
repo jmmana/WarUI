@@ -498,7 +498,7 @@ describe('WarDataView DATA-A12 xlsx', () => {
     expect(text).toContain('state="frozen"');
     expect(text).toContain('customWidth="1"');
     expect(text).toContain('formatCode="0.00"');
-    expect(text).toContain('<t xml:space="preserve">Item 1</t>');
+    expect(text).toContain('<t>Item 1</t>');
     expect(atob(out.content).charCodeAt(0)).toBe(0x50);
     registerExporter('tsv', (table) => ({
       content: table.rows.map((r) => r.join('\t')).join('\n'),

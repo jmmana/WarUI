@@ -178,8 +178,8 @@ for (const bundler of BUNDLERS)
       await inView(page, 'view.setState(window.saved, { restoreOptions: { restoreFocus: true } })');
       const focused = () =>
         inView(page, "const at = view.shadowRoot.activeElement; return [at?.getAttribute('data-key'), at?.getAttribute('aria-rowindex'), view.shadowRoot.querySelector('[role=grid]').getAttribute('aria-rowcount')]");
-      // With `a11y`, rows are numbered without the header: row 302 of the data is now row 402.
-      await expect.poll(focused).toEqual(['301', '402', '600']);
+      // The header is row 1, so row 302 of the data, after 100 new ones, is row 403 of 601.
+      await expect.poll(focused).toEqual(['301', '403', '601']);
       expect(errors).toEqual([]);
     });
 

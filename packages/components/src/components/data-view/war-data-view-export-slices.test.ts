@@ -41,4 +41,16 @@ describe('DATA-A12-F21 an export written in slices', () => {
     expect(sliced.content.length).toBeGreaterThan(5000);
     expect(sliced.content).toBe(once.content);
   });
+
+  it('asks for `xml:space` only where a space at an end would be lost (the schema does not declare it)', async () => {
+    const element = await mount();
+    element.data = [{ id: 1, team: ' led by a space', joined: 'two\nlines', pay: 'plain' }];
+    await element.updateComplete;
+    const sheet = new TextDecoder().decode((await element.exportDataAsync({ format: 'xlsx' }))!.bytes);
+    expect(sheet).toContain('<t xml:space="preserve"> led by a space</t>');
+    expect(sheet).toContain('<t>two\nlines</t>');
+    expect(sheet).toContain('<t>plain</t>');
+    expect(sheet.match(/xml:space/g)).toHaveLength(1);
+  });
 });
+

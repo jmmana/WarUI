@@ -19,6 +19,13 @@ export function logicalSize(host: PositionHost, loaded: number): number {
   return typeof host.total === 'number' ? host.total : loaded;
 }
 
+/** Numbers the header rows of the grid, which come before the data rows; answers how many there are. */
+function syncHeaderRows(container: HTMLElement): number {
+  const rows = [...container.querySelectorAll('[role="row"]')].filter((row) => row.querySelector('[role="columnheader"]'));
+  rows.forEach((row, at) => row.setAttribute('aria-rowindex', String(at + 1)));
+  return rows.length;
+}
+
 /** Sets aria-posinset/aria-setsize (list, listbox) or aria-rowindex/rowcount (grid). */
 export function syncPosition(host: PositionHost): void {
   const root = host.shadowRoot;
@@ -29,14 +36,15 @@ export function syncPosition(host: PositionHost): void {
   const role = container.getAttribute('role');
   const cards = host.layout === 'grid' || host.layout === 'masonry';
   const grid = role === 'grid';
-  if (grid && !cards) container.setAttribute('aria-rowcount', String(size));
+  const headers = grid && !cards ? syncHeaderRows(container) : 0;
+  if (grid && !cards) container.setAttribute('aria-rowcount', String(size + headers));
   const index = new Map(keys.map((key, at) => [String(key), at]));
   for (const row of root.querySelectorAll<HTMLElement>('[data-war-row]')) {
     if (row.hasAttribute('aria-level')) continue;
     const at = index.get(row.getAttribute('data-key') ?? '');
     if (at === undefined) continue;
     if (grid) {
-      if (!cards) row.setAttribute('aria-rowindex', String(at + 1));
+      if (!cards) row.setAttribute('aria-rowindex', String(headers + at + 1));
       row.removeAttribute('aria-posinset');
       row.removeAttribute('aria-setsize');
     } else {
