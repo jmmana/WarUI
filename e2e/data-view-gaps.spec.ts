@@ -90,6 +90,8 @@ for (const bundler of BUNDLERS) {
 
 for (const bundler of BUNDLERS) {
   test(`bundled with ${bundler}, a drag keeps scrolling with the pointer outside the window`, async ({ page }) => {
+    // Playwright's Firefox reports a mouse moved below the viewport with a negative clientY.
+    test.skip(test.info().project.name === 'firefox', 'Firefox cannot be driven outside the viewport');
     const editing = await loadApp(bundler, 'editing');
     await page.setViewportSize({ width: 800, height: 320 });
     await mount(page, editing, { reorderable: true }, 'display:block;height:300px;overflow:auto');
