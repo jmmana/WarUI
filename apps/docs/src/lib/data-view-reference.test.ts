@@ -1,6 +1,8 @@
 /**
  * The data-view API reference (DATA-A14-F03). The committed file is generated
- * here from the typed source: run `vitest -u` after changing the public API.
+ * here from the typed source. After changing the public API, run
+ * `vitest run apps/docs/src/lib/data-view-reference.test.ts -u`, with the flag
+ * last: before the file name, it rewrites the snapshots of the whole suite.
  */
 import { describe, expect, it } from 'vitest';
 import { PART_NAMES } from '../../../../packages/components/src/components/data-view/themeparts.js';
@@ -48,8 +50,9 @@ describe('data-view API reference', () => {
 
   it('is what the committed file says', async () => {
     const lines = entries.map((entry) => JSON.stringify(entry)).join(',\n');
-    await expect(`[\n${lines}\n]\n`).toMatchFileSnapshot(
-      './data-view-reference/reference.json',
-    );
+    await expect(
+      `[\n${lines}\n]\n`,
+      'Regenerate: vitest run apps/docs/src/lib/data-view-reference.test.ts -u',
+    ).toMatchFileSnapshot('./data-view-reference/reference.json');
   });
 });
