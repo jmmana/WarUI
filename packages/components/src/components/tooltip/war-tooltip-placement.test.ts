@@ -287,7 +287,7 @@ test('TOOL-A02-F10 motion preserves description and reduced motion skips the exi
   await tip.updateComplete;
   expect(animate).toHaveBeenCalledWith(
     expect.arrayContaining([
-      expect.objectContaining({ transform: 'scale(.94)' }),
+      expect.objectContaining({ transform: 'scale(.95)' }),
     ]),
     expect.objectContaining({ duration: 180 }),
   );
