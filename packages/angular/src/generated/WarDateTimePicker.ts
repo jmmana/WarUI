@@ -32,7 +32,9 @@ import type {
   WarDateTimePickerIncompleteOnClose,
   WarDateTimePickerIndicator,
   WarDateTimePickerIndicatorCategory,
+  WarDateTimePickerKeyBindingIssue,
   WarDateTimePickerKeyBindings,
+  WarDateTimePickerKeyCommandEvent,
   WarDateTimePickerMessages,
   WarDateTimePickerNamedRange,
   WarDateTimePickerOffsetLabelFormat,
@@ -81,6 +83,18 @@ import {
 } from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
+  minRangeDays?: number | undefined;
+  maxRangeDays?: number | undefined;
+  rangeInclusive?: boolean | undefined;
+  rangeDisabledPolicy?: 'allow' | 'block' | 'truncate' | undefined;
+  periodMultiple?: boolean | undefined;
+  segmentOverflow?: 'wrap' | 'carry' | 'clamp' | undefined;
+  segmentLargeStep?: number | Partial<Record<string, number>> | undefined;
+  platform?: 'mac' | 'windows' | 'linux' | undefined;
+  onKeyCommand?:
+    ((event: WarDateTimePickerKeyCommandEvent) => void) | undefined;
+  onKeyBindingWarning?:
+    ((issue: WarDateTimePickerKeyBindingIssue) => void) | undefined;
   defaultSelectedDates?: string[] | undefined;
   selectionOrder?: 'chronological' | 'pick-order' | undefined;
   maxSelections?: number | undefined;
@@ -829,6 +843,24 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarDateTimePicker implements ControlValueAccessor {
+  readonly minRangeDays = input<number | undefined>();
+  readonly maxRangeDays = input<number | undefined>();
+  readonly rangeInclusive = input<boolean | undefined>();
+  readonly rangeDisabledPolicy = input<
+    'allow' | 'block' | 'truncate' | undefined
+  >();
+  readonly periodMultiple = input<boolean | undefined>();
+  readonly segmentOverflow = input<'wrap' | 'carry' | 'clamp' | undefined>();
+  readonly segmentLargeStep = input<
+    number | Partial<Record<string, number>> | undefined
+  >();
+  readonly platform = input<'mac' | 'windows' | 'linux' | undefined>();
+  readonly onKeyCommand = input<
+    ((event: WarDateTimePickerKeyCommandEvent) => void) | undefined
+  >();
+  readonly onKeyBindingWarning = input<
+    ((issue: WarDateTimePickerKeyBindingIssue) => void) | undefined
+  >();
   readonly defaultSelectedDates = input<string[] | undefined>();
   readonly selectionOrder = input<'chronological' | 'pick-order' | undefined>();
   readonly maxSelections = input<number | undefined>();
@@ -1757,6 +1789,16 @@ export class WarDateTimePicker implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      syncProp(control, 'minRangeDays', this.minRangeDays());
+      syncProp(control, 'maxRangeDays', this.maxRangeDays());
+      syncProp(control, 'rangeInclusive', this.rangeInclusive());
+      syncProp(control, 'rangeDisabledPolicy', this.rangeDisabledPolicy());
+      syncProp(control, 'periodMultiple', this.periodMultiple());
+      syncProp(control, 'segmentOverflow', this.segmentOverflow());
+      syncProp(control, 'segmentLargeStep', this.segmentLargeStep());
+      syncProp(control, 'platform', this.platform());
+      syncProp(control, 'onKeyCommand', this.onKeyCommand());
+      syncProp(control, 'onKeyBindingWarning', this.onKeyBindingWarning());
       syncProp(control, 'defaultSelectedDates', this.defaultSelectedDates());
       syncProp(control, 'selectionOrder', this.selectionOrder());
       syncProp(control, 'maxSelections', this.maxSelections());

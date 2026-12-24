@@ -73,6 +73,7 @@ export async function loadDirection(
       {
         cursor: state.cursors[direction],
         direction: direction === 'before' ? 'backward' : 'forward',
+        towards: direction,
         limit: options.limit ?? 30,
       },
       new AbortController().signal,

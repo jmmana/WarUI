@@ -78,21 +78,31 @@ export const selectionDemos: Record<string, Feature> = {
   'DATE-A05-F09': {
     title: 'Range length limits',
     behaviour:
-      'A range must span 3 to 7 days; shorter or longer picks are refused with a range-invalid event.',
-    props: range({ minRangeLength: 3, maxRangeLength: 7 }),
-    setup: (h) => watch(h, ['range-change', 'range-invalid']),
+      'A range must span 3 to 7 days: once the start is picked, ends outside that are disabled. rangeInclusive false counts nights.',
+    props: range({ minRangeDays: 3, maxRangeDays: 7 }),
+    setup: (h) => {
+      watch(h, ['range-change', 'range-invalid']);
+      h.button('Count nights', () => {
+        h.el.rangeInclusive = false;
+        h.el.clearRange();
+      });
+    },
   },
   'DATE-A05-F10': {
     title: 'Ranges across disabled dates',
     behaviour:
-      'March 14 is disabled. By default a range cannot cross it; allowDisabledInRange lets it through.',
-    props: range({ disabledDates: ['2024-03-14'] }),
+      'March 14 is disabled. block (the start) disables the ends beyond it, allow reports it in the event and truncate cuts the range before it.',
+    props: range({
+      disabledDates: ['2024-03-14'],
+      rangeDisabledPolicy: 'block',
+    }),
     setup: (h) => {
-      watch(h, ['range-change', 'range-invalid']);
-      h.button('Allow disabled in range', () => {
-        h.el.allowDisabledInRange = true;
-        h.el.clearRange();
-      });
+      watch(h, ['range-change', 'range-invalid', 'range-adjusted']);
+      for (const policy of ['allow', 'block', 'truncate'] as const)
+        h.button(`Policy ${policy}`, () => {
+          h.el.rangeDisabledPolicy = policy;
+          h.el.clearRange();
+        });
     },
   },
   'DATE-A05-F11': {

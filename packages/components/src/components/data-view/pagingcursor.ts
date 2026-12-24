@@ -105,6 +105,7 @@ export function loadNextCursor(host: PagingHost): void {
         {
           cursor: requested,
           direction: 'forward',
+          towards: 'after',
           limit: options.limit ?? 30,
         },
         controller.signal,

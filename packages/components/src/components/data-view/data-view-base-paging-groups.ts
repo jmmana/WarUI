@@ -49,6 +49,7 @@ export class DataViewPagingGroupsBase extends DataViewHistorySelectionBase {
     applyFeatureCall(host, 'paging', () => F.setPageSize?.(host as never, size), undefined);
   }
 
+  /** Moves the pager to a page: `goToPage()` of the pager in the specification (`goToPage` here loads a server page). */
   goToPagerPage(page: number): void {
     const host = getDataViewHost(this);
     applyFeatureCall(host, 'paging', () => F.goToPagerPage?.(host as never, page, 'api'), undefined);

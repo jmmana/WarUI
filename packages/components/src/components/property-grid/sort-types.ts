@@ -1,5 +1,8 @@
 /** The options of `sorting`: how rows and category headings are ordered. */
-import type { WarPropertyDescriptor } from './property-descriptor-types.js';
+import type {
+  WarPropertyDescriptor,
+  WarPropertySortMode,
+} from './property-descriptor-types.js';
 
 /** A property as `sorting.comparator` sees it. */
 export interface WarPropertySortItem {
@@ -20,7 +23,26 @@ export interface WarPropertySortCategory {
   readonly order: number | undefined;
 }
 
+/** How one category is sorted, whatever the grid says. */
+export interface WarPropertyCategorySorting {
+  readonly sortMode?: WarPropertySortMode;
+  /** For `custom`; without it the rows stay as declared. */
+  readonly comparator?: WarPropertySorting['comparator'];
+}
+
 export interface WarPropertySorting {
+  /** Categories sorted their own way, by name. */
+  readonly categories?: Readonly<
+    Record<string, WarPropertyCategorySorting | undefined>
+  >;
+  /** With several objects, whose order of keys counts. Default `first`. */
+  readonly declarationOrder?: 'first' | 'union' | number;
+  /** `sortMode` of nested rows. Default `inherit`. */
+  readonly childMode?: WarPropertySortMode | 'inherit';
+  /** Says each new order in the live region. */
+  readonly announce?: boolean;
+  /** Message with `{mode}`, `{direction}` and `{groupCount}`. */
+  readonly announcement?: string;
   /** `desc` turns the comparison round; rows that tie keep their order. */
   readonly direction?: 'asc' | 'desc';
   /** Headings by alphabet, or as they first appear. */

@@ -5,7 +5,7 @@ import { daySpan } from './multi-selection.js';
 import { EMPTY_RANGE } from './range-selection.js';
 import type { WarDateTimePickerRange } from './range-selection.js';
 import { getMultiplePeriods } from './date-time-picker-periods.js';
-import { getMultiple } from './date-time-picker-multi-select.js';
+import { getMultiple, getSelectionMode } from './date-time-picker-multi-select.js';
 import { handleRtlSign } from './date-time-picker-popup-position.js';
 import { handleClampWall } from './date-time-picker-time-limits.js';
 import { handlePickDates, handleSelectedDay } from './date-time-picker-day-selection.js';
@@ -35,7 +35,7 @@ export function handlePickGesture(host: DateTimePickerHost, wall: number, event:
     }
     return true;
   }
-  if (host.selection === 'range') {
+  if (getSelectionMode(host) === 'range') {
     const { start, end } = host.rangeValue ?? EMPTY_RANGE;
     if (!shift || !start || !end) return false;
     const at = (d: string) => dayWall(d) ?? 0;
@@ -61,42 +61,41 @@ export function handlePickGesture(host: DateTimePickerHost, wall: number, event:
   return false;
 }
 
+/** Whether the modifier keys of the several-dates grid are on. */
+function isModifierGrid(host: DateTimePickerHost): boolean {
+  return !!host.modifierSelection && getMultiple(host) && host.mode === 'date' && host.view === 'day';
+}
+
+/** The day Shift or Ctrl with an arrow focuses among several dates. */
+export function getModifierTarget(host: DateTimePickerHost, command: string | undefined, event: KeyboardEvent): number | undefined {
+  if (!isModifierGrid(host) || command === 'toggleDate') return undefined;
+  const sign = handleRtlSign(host);
+  const arrows: Record<string, number> = { ArrowLeft: -sign, ArrowRight: sign, ArrowUp: -7, ArrowDown: 7 };
+  const steps: Record<string, number> = {
+    extendPreviousDay: -sign,
+    extendNextDay: sign,
+    extendPreviousWeek: -7,
+    extendNextWeek: 7,
+  };
+  const delta = (event.ctrlKey ? arrows[event.key] : undefined) ?? steps[command ?? ''];
+  return delta === undefined ? undefined : handleClampWall(host, addUnits(host.cursor, delta, 'day'));
+}
+
 /** Executes modifierKey for WarDateTimePicker. */
 export function handleModifierKey(host: DateTimePickerHost, command: string | undefined, event: KeyboardEvent,): boolean {
-  if (
-    !host.modifierSelection ||
-    !getMultiple(host) ||
-    host.mode !== 'date' ||
-    host.view !== 'day'
-  )
-    return false;
-  const arrows: Record<string, number> = {
-    ArrowLeft: -handleRtlSign(host),
-    ArrowRight: handleRtlSign(host),
-    ArrowUp: -7,
-    ArrowDown: 7,
-  };
-  const extend = command?.startsWith('extend');
-  const jump = event.ctrlKey ? arrows[event.key] : undefined;
+  if (!isModifierGrid(host)) return false;
   if (command === 'toggleDate') {
     event.preventDefault();
     if (!host.locked) handlePickDates(host, [isoDay(host.cursor)], 'keyboard', true);
     return true;
   }
-  if (!extend && jump === undefined) return false;
+  const wall = getModifierTarget(host, command, event);
+  if (wall === undefined) return false;
   event.preventDefault();
-  const delta =
-    jump ??
-    {
-      extendPreviousDay: -handleRtlSign(host),
-      extendNextDay: handleRtlSign(host),
-      extendPreviousWeek: -7,
-      extendNextWeek: 7,
-    }[command as 'extendNextDay'];
   const from = isoDay(host.cursor);
-  host.cursor = handleClampWall(host, addUnits(host.cursor, delta, 'day'));
+  host.cursor = wall;
   host.pendingFocus = true;
-  if (extend && !host.locked) {
+  if (command?.startsWith('extend') && !host.locked) {
     host.anchorDay ??= from;
     handlePickDates(host, daySpan(host.anchorDay, isoDay(host.cursor)), 'keyboard', false);
   }

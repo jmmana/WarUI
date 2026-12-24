@@ -3,7 +3,7 @@ import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { parseIsoParts } from './date-time-picker-text-parsing.js';
 import { styledText } from './text-formats.js';
 import { getFormatLocale, getTextLocale, getTranslated } from './date-time-picker-locale.js';
-import { getMultiple } from './date-time-picker-multi-select.js';
+import { getMultiple, getSelectionMode } from './date-time-picker-multi-select.js';
 import { parseText } from './date-time-picker-text-parsing.js';
 import { handleWallFromParts } from './date-time-picker-wall-time.js';
 import { syncRefresh } from './date-time-picker-form-state.js';
@@ -68,8 +68,8 @@ export function getNative(host: DateTimePickerHost): boolean {
   if (
     host.nativeFallback === 'auto' &&
     host.coarse &&
-    host.selection !== 'range' &&
-    host.selection !== 'multiple' &&
+    getSelectionMode(host) !== 'range' &&
+    getSelectionMode(host) !== 'multiple' &&
     !host.disabledDates?.length &&
     !host.disabledWeekdays?.length &&
     !host.isDateDisabled &&

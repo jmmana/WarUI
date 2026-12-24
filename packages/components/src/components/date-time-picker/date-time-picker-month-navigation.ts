@@ -9,7 +9,7 @@ import { formatTodayWall } from './date-time-picker-formatting.js';
 import { handleRules } from './date-time-picker-constraints.js';
 import { getMultiplePeriods, getPeriodOptions, handleChangeView, handlePeriodKey } from './date-time-picker-periods.js';
 import { handlePickDates } from './date-time-picker-day-selection.js';
-import { getMultiple } from './date-time-picker-multi-select.js';
+import { getMultiple, getSelectionMode } from './date-time-picker-multi-select.js';
 
 import { handleClampWall, handleShiftCursor } from './date-time-picker-time-limits.js';
 import { getPanelCount, handleMonthStep, handleMovePanels } from './date-time-picker-month-panels.js';
@@ -40,7 +40,7 @@ export function handleChooseToday(host: DateTimePickerHost): void {
   if (getMultiplePeriods(host))
     handlePickDates(host, [handlePeriodKey(host, today)], 'keyboard', false);
   else if (getMultiple(host)) handlePickDates(host, [isoDay(today)], 'keyboard', false);
-  else if (host.selection === 'range') host.handlePickRangeDay(today);
+  else if (getSelectionMode(host) === 'range') host.handlePickRangeDay(today);
   else host.pickCell('day', today);
 }
 

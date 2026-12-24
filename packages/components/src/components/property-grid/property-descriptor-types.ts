@@ -199,6 +199,8 @@ export interface WarPropertyDescriptor<Meta = Record<string, unknown>> {
   readonly properties?: WarPropertyDescriptors;
   /** Descriptor of each element of an array. */
   readonly items?: WarPropertyDescriptor;
+  /** How the rows under this one are sorted; `inherit` follows the grid. */
+  readonly childSortMode?: WarPropertySortMode | 'inherit';
   /** Creates the element that "add" appends to an array. */
   readonly newItem?: () => unknown;
   /** A function, or the name of a built-in or registered editor. */

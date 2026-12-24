@@ -41,6 +41,8 @@ export type {
   WarDateTimePickerTimeUnit,
   WarDateTimePickerDisabledRange,
   WarDateTimePickerKeyBindings,
+  WarDateTimePickerKeyBindingIssue,
+  WarDateTimePickerKeyCommandEvent,
   WarDateTimePickerMessages,
   WarDateTimePickerPreset,
   WarDateTimePickerRange,

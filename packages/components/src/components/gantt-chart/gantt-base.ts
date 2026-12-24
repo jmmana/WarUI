@@ -16,6 +16,7 @@ import { createViewport } from './gantt-viewport.js';
 import type * as Edit from './features/edit.js';
 import type { EditController } from './gantt-edit-controller.js';
 import type * as Schedule from './features/schedule.js';
+import type * as Legend from './features/legend.js';
 import type * as Links from './features/links.js';
 import type * as Baseline from './features/baseline.js';
 import type * as TextView from './features/text.js';
@@ -29,6 +30,8 @@ export class GanttBase extends GanttOptionProperties {
   /** @internal A zoom level asked for during a drag. */
   pendingLevel: WarGanttZoomLevel | undefined;
   /** @internal */ viewport = createViewport();
+  /** @internal How the dates travel to a date asked for. */
+  scrollBehaviour: 'auto' | 'smooth' = 'auto';
   readonly #live = new LiveRegionController(this);
 
   get #self(): WarGanttChart {
@@ -78,6 +81,11 @@ export class GanttBase extends GanttOptionProperties {
       view,
       node,
     );
+  }
+
+  /** @internal Marks, classes and words that do not rely on colour. */
+  get cues(): typeof Legend | undefined {
+    return this.feature<typeof Legend>('legend');
   }
 
   /** @internal */

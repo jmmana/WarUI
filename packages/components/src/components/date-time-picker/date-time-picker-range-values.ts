@@ -4,6 +4,7 @@ import { dayWall, isoDay } from './day-rules.js';
 import { periodLabel, periodsIn, snapRange } from './range-granularity.js';
 import type { WarDateTimePickerPeriod } from './range-granularity.js';
 import { toExclusiveEnd } from './range-more.js';
+import { getDisabledDays } from './range-limits.js';
 import { EMPTY_RANGE, rangeViolation } from './range-selection.js';
 import type { WarDateTimePickerRange } from './range-selection.js';
 import { rangeInput, rangeOutput, sameRange as sameRangeValue } from './range-shape.js';
@@ -15,7 +16,7 @@ import { handlePeriodOfDay } from './date-time-picker-periods.js';
 import { handleRangeRules } from './date-time-picker-range-validation.js';
 import { getFormatLocale } from './date-time-picker-locale.js';
 import { handleApi } from './date-time-picker-api-events.js';
-import { getMultiple } from './date-time-picker-multi-select.js';
+import { getMultiple, getSelectionMode } from './date-time-picker-multi-select.js';
 import { handleWriteDates } from './date-time-picker-day-selection.js';
 import { formatDay } from './date-time-picker-formatting.js';
 import { handleFmtTime } from './date-time-picker-range-time.js';
@@ -127,7 +128,7 @@ export function setRangeOutput(host: DateTimePickerHost, raw: unknown): boolean 
 export function handleWriteRange(host: DateTimePickerHost, range: { start: string; end: string }): void {
   const wall = dayWall(range.start) ?? 0;
   host.cursor = dayWall(range.end) ?? wall;
-  if (host.selection === 'range')
+  if (getSelectionMode(host) === 'range')
     host.applyRange(
       host.rangeGranularity && host.rangeGranularity !== 'day'
         ? snapRange(range, (d) => handlePeriodOfDay(host, d))
@@ -147,7 +148,7 @@ export function handleClearFromPanel(host: DateTimePickerHost): void {
   if (host.locked) return;
   handleMarkDirty(host);
   if (getMultiple(host)) handleWriteDates(host, [], 'api');
-  else if (host.selection === 'range') host.applyRange(EMPTY_RANGE);
+  else if (getSelectionMode(host) === 'range') host.applyRange(EMPTY_RANGE);
   else host.onClear();
 }
 
@@ -233,7 +234,12 @@ export function applyRange(host: DateTimePickerHost, range: WarDateTimePickerRan
   // A host that did not ask for partial ranges hears no change, only the prompt.
   if (!(host.emitPartialRange === false && range.start && !range.end)) {
     const output = host.getRangeOutput();
-    host.emit('range-change', { value: { ...range }, complete, output });
+    const disabledDates =
+      host.rangeDisabledPolicy === 'allow' && range.start && range.end
+        ? { disabledDates: getDisabledDays(host, range.start, range.end) }
+        : {};
+    const detail = { value: { ...range }, complete, output, ...disabledDates };
+    host.emit('range-change', detail);
     if (complete) host.emit('range-commit', { value: { ...range }, output });
   }
   if (host.announce || host.rangeAnnouncements) {

@@ -6,6 +6,7 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { MAX_COUNTER } from './avatar-group-base-properties.js';
 import { AvatarGroupBehaviorBase } from './avatar-group-base-behavior.js';
+import { WarAvatar } from './war-avatar.js';
 import { en } from '@warlockcode/warui-core/i18n/messages/avatar';
 import { lookupMessage, registerMessages } from '../../base/messages.js';
 import { LocaleController } from '../../controllers/locale-controller.js';
@@ -245,4 +246,7 @@ export class WarAvatarGroup extends AvatarGroupBehaviorBase {
   }
 }
 
+// The group draws avatars from `items`, so it registers them itself: by name,
+// which a bundler keeps when it drops side-effect imports.
+defineWarElement('avatar', WarAvatar);
 defineWarElement('avatar-group', WarAvatarGroup);

@@ -12,7 +12,7 @@ import type { atLimit, limitSelection } from './selectionlimit.js';
 import type { deserializeModel, renderRestoreNotice, serializeModel } from './selectionpersist.js';
 import type { beginEdit, cancelEdit, commitEdit, validateEdit, editClick, editDblClick, editKeydown, editShortcut, renderEditor } from './edit.js';
 import type { closeEditorForm, openEditorForm, renderEditorForm, saveEditorForm } from './editform.js';
-import type { validateAll, validateValues, hasAsyncRule } from './editvalidate.js';
+import type { validateAll, validateValues, hasAsyncRule, createBatchCheck } from './editvalidate.js';
 import type { getChanges, isDirty, renderDirty, trackChange } from './editdirty.js';
 import type { renderReorderHandle } from './reorder.js';
 import type { isLocked } from './reorderrules.js';
@@ -123,6 +123,7 @@ export interface WarDataViewViewSelectionFeatures {
   validateAll?: typeof validateAll;
   validateValues?: typeof validateValues;
   hasAsyncRule?: typeof hasAsyncRule;
+  createBatchCheck?: typeof createBatchCheck;
   closeEditorForm?: typeof closeEditorForm;
   openEditorForm?: typeof openEditorForm;
   renderEditorForm?: typeof renderEditorForm;

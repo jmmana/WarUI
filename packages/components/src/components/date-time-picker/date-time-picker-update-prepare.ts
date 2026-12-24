@@ -1,3 +1,4 @@
+import { getSelectionMode } from './date-time-picker-multi-select.js';
 import type { PickerMode } from '@warlockcode/warui-core/datetime/period';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import type { PropertyValues } from 'lit';
@@ -29,7 +30,7 @@ export function applyRangeToGranularity(host: DateTimePickerHost, changed: Prope
   if (
     !changed.has('rangeGranularity') ||
     !host.hasUpdated ||
-    host.selection !== 'range' ||
+    getSelectionMode(host) !== 'range' ||
     !host.rangeValue?.start
   )
     return;
@@ -39,7 +40,7 @@ export function applyRangeToGranularity(host: DateTimePickerHost, changed: Prope
 
 /** Warns once when rangeValue switches between controlled and uncontrolled. */
 export function emitRangeControlSwitch(host: DateTimePickerHost, changed: PropertyValues<WarDateTimePicker>): void {
-  if (!changed.has('rangeValue') || host.selection !== 'range') return;
+  if (!changed.has('rangeValue') || getSelectionMode(host) !== 'range') return;
   if (host.internalRange) {
     host.internalRange = false;
     return;

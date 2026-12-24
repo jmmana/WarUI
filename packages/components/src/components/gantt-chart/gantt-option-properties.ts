@@ -1,4 +1,11 @@
 import { DAY_WIDTH } from '@warlockcode/warui-core/gantt/scale';
+import type {
+  WarGanttA11yOptions,
+  WarGanttAnimationOptions,
+  WarGanttLegendOptions,
+  WarGanttMotionDetail,
+  WarGanttThemeOptions,
+} from './gantt-a11y-types.js';
 import { getClosestLevel, ZOOM_LEVELS } from './gantt-levels.js';
 import type {
   WarGanttBaselinePosition,
@@ -34,6 +41,11 @@ export class GanttOptionProperties extends GanttProperties {
     editing: { attribute: false },
     virtualization: { attribute: false },
     direction: { attribute: 'direction', noAccessor: true },
+    a11y: { attribute: false },
+    theme: { attribute: false },
+    animation: { attribute: false },
+    legend: { attribute: false },
+    onMotionPreferenceChange: { attribute: false },
     onReady: { attribute: false },
     onZoomChange: { attribute: false },
     onScheduleComplete: { attribute: false },
@@ -59,6 +71,20 @@ export class GanttOptionProperties extends GanttProperties {
   declare scheduling: WarGanttSchedulingOptions | undefined;
   declare editing: WarGanttEditingOptions | undefined;
   declare virtualization: WarGanttVirtualizationOptions | undefined;
+  /**
+   * `reducedMotion` and `respectForcedColors`. `reducedMotion: 'never'` moves
+   * things for people who asked their system not to: use it only if they ask.
+   */
+  declare a11y: WarGanttA11yOptions | undefined;
+  /** `highContrast` and `forcedColorsStrategy`. */
+  declare theme: WarGanttThemeOptions | undefined;
+  /** Motion is off until `duration` is given. */
+  declare animation: WarGanttAnimationOptions | undefined;
+  /** `{ visible: true }` lists what each colour and pattern means. */
+  declare legend: WarGanttLegendOptions | undefined;
+  /** Also `war-motion-preference-change`. */
+  declare onMotionPreferenceChange:
+    ((detail: WarGanttMotionDetail) => void) | undefined;
   /** Called once after the first complete picture; also `war-ready`. */
   declare onReady: (() => void) | undefined;
   /** Also `war-zoom-change`. */
@@ -85,6 +111,11 @@ export class GanttOptionProperties extends GanttProperties {
     this.scheduling = undefined;
     this.editing = undefined;
     this.virtualization = undefined;
+    this.a11y = undefined;
+    this.theme = undefined;
+    this.animation = undefined;
+    this.legend = undefined;
+    this.onMotionPreferenceChange = undefined;
     this.onReady = undefined;
     this.onZoomChange = undefined;
     this.onScheduleComplete = undefined;

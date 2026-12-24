@@ -46,6 +46,21 @@ export const styles = css`
     stroke-width: 2.5;
     opacity: 1;
   }
+  @media (forced-colors: active) {
+    .links {
+      stroke: CanvasText;
+    }
+    .arrow {
+      fill: CanvasText;
+    }
+    .link.critical {
+      stroke: CanvasText;
+      stroke-width: 3.5;
+    }
+    .link.selected {
+      stroke: Highlight;
+    }
+  }
   .selected {
     stroke: var(--war-color-primary);
     stroke-width: 3;
@@ -146,7 +161,7 @@ function renderLink(view: GanttView, { link, from, to }: ShownLink) {
     host.readonly
       ? nothing
       : svg`<path class="hit" d=${path} data-link=${getLinkKey(link)}></path>`
-  }<path class=${name} part=${name} d=${path}></path>
+  }<path class=${name} part=${name} d=${path} pathLength="1"></path>
     <polygon class="arrow" points=${head}></polygon></g>`;
 }
 

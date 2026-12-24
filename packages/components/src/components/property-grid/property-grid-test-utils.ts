@@ -66,3 +66,17 @@ export async function emitKey(
   );
   await grid.updateComplete;
 }
+
+/** The category headings, top to bottom. */
+export const getHeadings = (grid: Parameters<typeof getRoot>[0]) =>
+  [...getRoot(grid).querySelectorAll('[part="category"] .heading')].map((one) =>
+    one.textContent.trim(),
+  );
+
+/** Two categories out of alphabetical order, and one row without any. */
+export const groupedDescriptors = [
+  { key: 'a', category: 'Zoo', order: 2 },
+  { key: 'b', category: 'Art' },
+  { key: 'c', category: 'Zoo', order: -1.5 },
+  { key: 'd', category: '  ' },
+];
