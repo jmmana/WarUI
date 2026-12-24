@@ -17,8 +17,20 @@ export interface PaintState {
   isDimmed: boolean;
 }
 
+/**
+ * A colour as the canvas can take it: it ignores what it cannot parse, such as
+ * `light-dark()`, so the browser resolves the value first, as it does for SVG.
+ */
+function resolveColor(canvas: HTMLElement, value: string): string {
+  canvas.style.color = value;
+  const view = canvas.ownerDocument.defaultView!;
+  const found = view.getComputedStyle(canvas).color;
+  canvas.style.color = '';
+  return found || value;
+}
+
 /** Reads the colours once for a whole drawing; system ones when forced. */
-export function createPalette(host: WarGanttChart, canvas: Element) {
+export function createPalette(host: WarGanttChart, canvas: HTMLElement) {
   const view = host.ownerDocument.defaultView!;
   const style = view.getComputedStyle(canvas);
   const isForced = !!view.matchMedia?.('(forced-colors: active)').matches;
@@ -27,7 +39,15 @@ export function createPalette(host: WarGanttChart, canvas: Element) {
   const text = read('--war-color-on-surface', 'CanvasText');
   const link = read('--war-gantt-link-color', text);
   const pick = (value: string, forced = 'CanvasText') =>
-    isForced ? forced : value;
+    resolveColor(canvas, isForced ? forced : value);
+  const getTypeColor = (type: string) =>
+    pick(read(`--war-gantt-link-${type}-color`, link));
+  const types = {
+    FS: getTypeColor('fs'),
+    SS: getTypeColor('ss'),
+    FF: getTypeColor('ff'),
+    SF: getTypeColor('sf'),
+  };
   return {
     text: pick(text),
     surface: pick(read('--war-color-surface', 'Canvas'), 'Canvas'),
@@ -42,8 +62,7 @@ export function createPalette(host: WarGanttChart, canvas: Element) {
       .split(/[ ,]+/)
       .map(Number.parseFloat)
       .filter((value) => value >= 0),
-    byType: (type: ShownLink['link']['type']) =>
-      pick(read(`--war-gantt-link-${type.toLowerCase()}-color`, link)),
+    byType: (type: ShownLink['link']['type']) => types[type],
   };
 }
 
