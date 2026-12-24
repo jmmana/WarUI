@@ -500,6 +500,8 @@ type NativeElement = HTMLElement & {
   popupOffset?: number | undefined;
   keepOnOutside?: boolean | undefined;
   keepOnEscape?: boolean | undefined;
+  keyboardPattern?: 'apg' | undefined;
+  disabledFocusPolicy?: 'skip' | 'focusable' | undefined;
   outsideIgnore?: string | undefined;
   closeOnTabOut?: boolean | undefined;
   noReturnFocus?: boolean | undefined;
@@ -1159,6 +1161,8 @@ export interface WarDateTimePickerProps extends Omit<
   | 'popupOffset'
   | 'keepOnOutside'
   | 'keepOnEscape'
+  | 'keyboardPattern'
+  | 'disabledFocusPolicy'
   | 'outsideIgnore'
   | 'closeOnTabOut'
   | 'noReturnFocus'
@@ -1830,6 +1834,8 @@ export interface WarDateTimePickerProps extends Omit<
   popupOffset?: number | undefined;
   keepOnOutside?: boolean | undefined;
   keepOnEscape?: boolean | undefined;
+  keyboardPattern?: 'apg' | undefined;
+  disabledFocusPolicy?: 'skip' | 'focusable' | undefined;
   outsideIgnore?: string | undefined;
   closeOnTabOut?: boolean | undefined;
   noReturnFocus?: boolean | undefined;
@@ -2564,6 +2570,8 @@ export const WarDateTimePicker = forwardRef<
     popupOffset,
     keepOnOutside,
     keepOnEscape,
+    keyboardPattern,
+    disabledFocusPolicy,
     outsideIgnore,
     closeOnTabOut,
     noReturnFocus,
@@ -3183,6 +3191,8 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'popupOffset', popupOffset);
     syncProp(node, 'keepOnOutside', keepOnOutside);
     syncProp(node, 'keepOnEscape', keepOnEscape);
+    syncProp(node, 'keyboardPattern', keyboardPattern);
+    syncProp(node, 'disabledFocusPolicy', disabledFocusPolicy);
     syncProp(node, 'outsideIgnore', outsideIgnore);
     syncProp(node, 'closeOnTabOut', closeOnTabOut);
     syncProp(node, 'noReturnFocus', noReturnFocus);

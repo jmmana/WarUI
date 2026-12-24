@@ -387,6 +387,8 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? PopupOffset { get; set; }
     [Parameter] public JsonElement? KeepOnOutside { get; set; }
     [Parameter] public JsonElement? KeepOnEscape { get; set; }
+    [Parameter] public string? KeyboardPattern { get; set; }
+    [Parameter] public string? DisabledFocusPolicy { get; set; }
     [Parameter] public string? OutsideIgnore { get; set; }
     [Parameter] public JsonElement? CloseOnTabOut { get; set; }
     [Parameter] public JsonElement? NoReturnFocus { get; set; }
@@ -750,6 +752,8 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["overlap-policy"] = OverlapPolicy,
         ["offset-label-rounding"] = OffsetLabelRounding,
         ["announcement-verbosity"] = AnnouncementVerbosity,
+        ["keyboard-pattern"] = KeyboardPattern,
+        ["disabled-focus-policy"] = DisabledFocusPolicy,
         ["outside-ignore"] = OutsideIgnore,
         ["scroll-policy"] = ScrollPolicy,
         ["popup-animation"] = PopupAnimation,
@@ -1288,6 +1292,8 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["popupOffset"] = PopupOffset,
             ["keepOnOutside"] = KeepOnOutside,
             ["keepOnEscape"] = KeepOnEscape,
+            ["keyboardPattern"] = KeyboardPattern,
+            ["disabledFocusPolicy"] = DisabledFocusPolicy,
             ["outsideIgnore"] = OutsideIgnore,
             ["closeOnTabOut"] = CloseOnTabOut,
             ["noReturnFocus"] = NoReturnFocus,

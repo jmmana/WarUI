@@ -106,9 +106,13 @@ test('in a dialog, apg keeps the first Escape to the picker', async ({
   await picker(page).locator('input[part=input]').focus();
   await page.keyboard.press('Alt+ArrowDown');
   await expect(tabStop(page)).toBeFocused();
+  const view = () =>
+    picker(page).evaluate((el) => (el as unknown as { view: string }).view);
   await page.keyboard.press('Control+ArrowUp');
+  await expect.poll(view).toBe('month');
   await page.keyboard.press('Escape');
-  await expect(tabStop(page)).toHaveAttribute('data-day', /2024-/);
+  await expect.poll(view).toBe('day');
+  await expect(tabStop(page)).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(tabStop(page)).toBeHidden();
   await expect(dialog).toBeVisible();
