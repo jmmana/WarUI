@@ -11,7 +11,7 @@ const getRegion = () =>
   document.querySelector<HTMLElement>('[data-war-live-region="polite"]');
 
 function createChart(properties: object = {}): WarGanttChart {
-  const element = document.createElement('war-gantt-chart') as WarGanttChart;
+  const element = document.createElement('war-gantt-chart');
   Object.assign(element, { tasks: TASKS }, properties);
   return element;
 }
