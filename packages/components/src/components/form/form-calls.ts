@@ -1,4 +1,5 @@
 /** What the methods of war-form do once the form code is here: the element only holds their names. */
+import { createErrorCalls, getErrorSnapshot } from './form-error-api.js';
 import type { WarFormExternalOptions } from './form-option-types.js';
 import { createCheckCalls } from './form-manual.js';
 import { setFrozen } from './form-context.js';
@@ -124,7 +125,7 @@ function createReadCalls(form: FormController) {
     snapshot: () => writes.snapshot(),
     restore: (token: WarFormSnapshot, options?: { valuesOnly?: boolean }) =>
       writes.restore(token, options),
-    getErrors: () => checks.errors,
+    getErrors: () => getErrorSnapshot(checks.errors),
     getDisplayValue: (path: string) => extras.getDisplayValue(path),
     getArrayChanges: (path: string) => extras.getArrayChanges(path),
   };
@@ -262,5 +263,6 @@ export function createFormCalls(form: FormController) {
     ...createFieldCalls(form),
     ...createCheckCalls(form),
     ...createExternalCalls(form),
+    ...createErrorCalls(form),
   };
 }

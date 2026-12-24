@@ -1,4 +1,5 @@
 /** Error display (loaded with the first message): inline, summary, focus and speech. */
+import { emitSpeech } from '../form-error-speech.js';
 import { getFieldLabel } from '../form-label.js';
 import { getShownMessages, renderReservedLines } from '../form-error-place.js';
 import { GROUP } from '../form-field-groups.js';
@@ -9,7 +10,11 @@ import { registerMessages } from '../../../base/messages.js';
 import type { FormController } from '../form-controller.js';
 import { lightErrorStyles } from '../form-error-styles.js';
 import { createShownError, type ShownError } from '../form-error-view.js';
-import { getFirstInvalid, setFocus } from '../form-focus.js';
+import {
+  getActiveElement,
+  getFirstInvalid,
+  setFocus,
+} from '../form-focus.js';
 import { setRootStyles } from '../form-root-styles.js';
 import {
   getSummaryOptions,
@@ -89,13 +94,40 @@ function setEntries(form: FormController, errors: WarFormErrors): void {
       notes.get(path, 'warning').map((note) => note.message),
     ]),
   );
+  const summary = form.host.renderRoot.querySelector('.summary');
+  const active = getActiveElement(form.host.ownerDocument);
+  const hadFocus = !!active && summary?.contains(active);
   entries.set(form.host, {
-    list: getEntries(form, errors),
+    ...getListed(form, errors),
     warnings: getEntries(form, warnings),
     form,
   });
+  if (hadFocus && !Object.keys(errors).length) void setKeptFocus(form);
   form.host.requestUpdate();
   form.host.dispatchEvent(new Event(SUMMARY_CHANGE));
+}
+
+/** The errors the summary lists: none before a submit with `showOn`. */
+function getListed(
+  form: FormController,
+  errors: WarFormErrors,
+): { list: SummaryEntry[] } {
+  const { showOn, perField } = getSummaryOptions(form.host.errorSummary);
+  if (showOn === 'submit' && !form.submission.submitCount) return { list: [] };
+  const list = getEntries(form, errors);
+  if (perField !== 'first') return { list };
+  return {
+    list: list.filter(
+      (entry, at) => list.findIndex((one) => one.path === entry.path) === at,
+    ),
+  };
+}
+
+/** The summary is leaving with the focus in it: the first field takes it. */
+async function setKeptFocus(form: FormController): Promise<void> {
+  await form.host.updateComplete;
+  const first = form.groups[0]?.elements[0] as HTMLElement | undefined;
+  first?.focus();
 }
 
 /** Takes messages off before a check; resolves as each field settles. */
@@ -127,8 +159,10 @@ export function emitErrorAnnouncement(
   const label = path.startsWith(GROUP)
     ? getGroupLabel(form, path.slice(GROUP.length))
     : group && getFieldLabel(group);
-  form.polite.announce(
+  emitSpeech(
+    form,
     label ? form.text('formErrorItem', { label, message }) : message,
+    'polite',
   );
 }
 
@@ -136,6 +170,7 @@ export function emitErrorAnnouncement(
 export async function handleInvalidSubmit(
   form: FormController,
   errors: WarFormErrors,
+  isFocusWanted = true,
 ): Promise<void> {
   const { host } = form;
   renderFieldErrors(form, errors);
@@ -147,7 +182,8 @@ export async function handleInvalidSubmit(
   const lead = first.label
     ? form.text('formErrorItem', { ...first })
     : first.message;
-  form.live.announce(`${title}. ${lead}`);
+  emitSpeech(form, `${title}. ${lead}`, 'assertive');
+  if (!isFocusWanted) return;
   if (host.errorFocus === 'none' || host.focusOnError === false) return;
   if (host.focusFirstInvalid === false) return;
   const summary = host.renderRoot.querySelector<HTMLElement>('.summary');

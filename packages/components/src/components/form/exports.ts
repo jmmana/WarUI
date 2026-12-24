@@ -115,6 +115,7 @@ export {
 } from './form-field-groups.js';
 export { WarFormErrorSummary } from './war-form-error-summary.js';
 export type {
+  WarFormAnnouncementOptions,
   WarFormErrorContainer,
   WarFormErrorDisplayMode,
   WarFormErrorPlacement,

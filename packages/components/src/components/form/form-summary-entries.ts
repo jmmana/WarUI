@@ -2,10 +2,10 @@
 import { GROUP, getFieldset, getMembers } from './form-field-groups.js';
 import { getGroupLabel, getListElement } from './form-group-view.js';
 import type { FormController } from './form-controller.js';
-import { focusField } from './form-error-view.js';
+import { setFocus } from './form-focus.js';
 import { getFieldLabel } from './form-label.js';
 import type { FormFieldGroup } from './form-fields.js';
-import type { SummaryEntry } from './form-summary.js';
+import { getSummaryOptions, type SummaryEntry } from './form-summary.js';
 import type { WarFormErrors } from './form-types.js';
 
 function getEntry(
@@ -56,6 +56,13 @@ function getEntry(
   };
 }
 
+/** With `updateHash`; a replaced entry wakes no router. */
+function setHash(form: FormController, id: string): void {
+  const view = form.host.ownerDocument.defaultView;
+  if (!id || !getSummaryOptions(form.host.errorSummary).updateHash) return;
+  view?.history.replaceState(view.history.state, '', `#${id}`);
+}
+
 /** Where a link leads; the page hears first, to show a hidden tab or panel. */
 function createLink(
   form: FormController,
@@ -69,13 +76,14 @@ function createLink(
       target instanceof HTMLElement
         ? target
         : (target.elements[0] as HTMLElement);
+    setHash(form, element.id);
     for (
       let panel = element.closest('details:not([open])');
       panel;
       panel = panel.parentElement?.closest('details:not([open])') ?? null
     )
       panel.setAttribute('open', '');
-    if (!(target instanceof HTMLElement)) return focusField(target);
+    if (!(target instanceof HTMLElement)) return setFocus(form, path);
     if (!element.hasAttribute('tabindex'))
       element.setAttribute('tabindex', '-1');
     element.focus();

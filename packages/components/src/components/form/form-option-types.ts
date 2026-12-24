@@ -247,14 +247,7 @@ export interface WarFormArrayOptions {
   idKey?: string;
 }
 
-export interface WarFormErrorSummaryOptions {
-  /** True unless said otherwise. */
-  enabled?: boolean;
-  /** `top` (default) or `bottom` of the form. */
-  position?: 'top' | 'bottom';
-  /** Warnings in a list of their own. */
-  includeWarnings?: boolean;
-}
+export type { WarFormErrorSummaryOptions } from './form-display-types.js';
 
 /** One line of the error summary, in the order of the page. */
 export interface WarFormSummaryItem {

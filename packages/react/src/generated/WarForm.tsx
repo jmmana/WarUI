@@ -3,6 +3,7 @@
 import '@warlockcode/warui/components/form/war-form';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
+  WarFormAnnouncementOptions,
   WarFormArrayDirtyMode,
   WarFormAsyncOptions,
   WarFormAsyncValidator,
@@ -110,19 +111,6 @@ type NativeElement = HTMLElement & {
   submitTimeoutMs?: number | undefined;
   focusFirstInvalid?: boolean | undefined;
   scrollBehavior?: 'smooth' | 'instant' | 'none' | undefined;
-  errorDisplayMode?: WarFormErrorDisplayMode | undefined;
-  revalidateMode?: 'change' | 'blur' | undefined;
-  errorPlacement?: WarFormErrorPlacement | undefined;
-  errorContainer?: WarFormErrorContainer | undefined;
-  reserveErrorSpace?: boolean | undefined;
-  showAllErrors?: boolean | undefined;
-  maxErrorsPerField?: number | undefined;
-  validatorPriority?: readonly string[] | undefined;
-  onMissingMessage?: (
-    key: string,
-    locale: string,
-    path: string,
-  ) => string | undefined | undefined;
   validateValues?: WarFormValidate | null | undefined;
   externalErrorClearOn?: WarFormExternalClearOn | undefined;
   submitDisabled?: boolean | undefined;
@@ -137,6 +125,21 @@ type NativeElement = HTMLElement & {
   onInitialLoadError?: ((error: unknown) => void) | null | undefined;
   onDraftRestored?: ((values: WarFormValues) => void) | null | undefined;
   notice?: unknown;
+  errorDisplayMode?: WarFormErrorDisplayMode | undefined;
+  revalidateMode?: 'change' | 'blur' | undefined;
+  errorPlacement?: WarFormErrorPlacement | undefined;
+  errorContainer?: WarFormErrorContainer | undefined;
+  reserveErrorSpace?: boolean | undefined;
+  showAllErrors?: boolean | undefined;
+  maxErrorsPerField?: number | undefined;
+  validatorPriority?: readonly string[] | undefined;
+  onMissingMessage?: (
+    key: string,
+    locale: string,
+    path: string,
+  ) => string | undefined | undefined;
+  liveAnnouncements?: WarFormAnnouncementOptions | undefined;
+  scrollOffset?: number | undefined;
 };
 
 export interface WarFormProps extends Omit<
@@ -189,15 +192,6 @@ export interface WarFormProps extends Omit<
   | 'submitTimeoutMs'
   | 'focusFirstInvalid'
   | 'scrollBehavior'
-  | 'errorDisplayMode'
-  | 'revalidateMode'
-  | 'errorPlacement'
-  | 'errorContainer'
-  | 'reserveErrorSpace'
-  | 'showAllErrors'
-  | 'maxErrorsPerField'
-  | 'validatorPriority'
-  | 'onMissingMessage'
   | 'validateValues'
   | 'externalErrorClearOn'
   | 'submitDisabled'
@@ -212,10 +206,22 @@ export interface WarFormProps extends Omit<
   | 'onInitialLoadError'
   | 'onDraftRestored'
   | 'notice'
+  | 'errorDisplayMode'
+  | 'revalidateMode'
+  | 'errorPlacement'
+  | 'errorContainer'
+  | 'reserveErrorSpace'
+  | 'showAllErrors'
+  | 'maxErrorsPerField'
+  | 'validatorPriority'
+  | 'onMissingMessage'
+  | 'liveAnnouncements'
+  | 'scrollOffset'
   | 'onFormChange'
   | 'onFormStateChange'
   | 'onFormSubmit'
   | 'onFormInvalid'
+  | 'onFormErrorsChange'
   | 'onFormSuccess'
   | 'onFormError'
   | 'onFormReset'
@@ -281,19 +287,6 @@ export interface WarFormProps extends Omit<
   submitTimeoutMs?: number | undefined;
   focusFirstInvalid?: boolean | undefined;
   scrollBehavior?: 'smooth' | 'instant' | 'none' | undefined;
-  errorDisplayMode?: WarFormErrorDisplayMode | undefined;
-  revalidateMode?: 'change' | 'blur' | undefined;
-  errorPlacement?: WarFormErrorPlacement | undefined;
-  errorContainer?: WarFormErrorContainer | undefined;
-  reserveErrorSpace?: boolean | undefined;
-  showAllErrors?: boolean | undefined;
-  maxErrorsPerField?: number | undefined;
-  validatorPriority?: readonly string[] | undefined;
-  onMissingMessage?: (
-    key: string,
-    locale: string,
-    path: string,
-  ) => string | undefined | undefined;
   validateValues?: WarFormValidate | null | undefined;
   externalErrorClearOn?: WarFormExternalClearOn | undefined;
   submitDisabled?: boolean | undefined;
@@ -308,10 +301,26 @@ export interface WarFormProps extends Omit<
   onInitialLoadError?: ((error: unknown) => void) | null | undefined;
   onDraftRestored?: ((values: WarFormValues) => void) | null | undefined;
   notice?: unknown;
+  errorDisplayMode?: WarFormErrorDisplayMode | undefined;
+  revalidateMode?: 'change' | 'blur' | undefined;
+  errorPlacement?: WarFormErrorPlacement | undefined;
+  errorContainer?: WarFormErrorContainer | undefined;
+  reserveErrorSpace?: boolean | undefined;
+  showAllErrors?: boolean | undefined;
+  maxErrorsPerField?: number | undefined;
+  validatorPriority?: readonly string[] | undefined;
+  onMissingMessage?: (
+    key: string,
+    locale: string,
+    path: string,
+  ) => string | undefined | undefined;
+  liveAnnouncements?: WarFormAnnouncementOptions | undefined;
+  scrollOffset?: number | undefined;
   onFormChange?: (event: CustomEvent<WarFormChangeDetail>) => void;
   onFormStateChange?: (event: CustomEvent<WarFormState>) => void;
   onFormSubmit?: (event: CustomEvent<WarFormSubmitDetail>) => void;
   onFormInvalid?: (event: CustomEvent<WarFormInvalidDetail>) => void;
+  onFormErrorsChange?: (event: CustomEvent<{ errors: WarFormErrors }>) => void;
   onFormSuccess?: (
     event: CustomEvent<{ values: WarFormValues; result: unknown }>,
   ) => void;
@@ -375,15 +384,6 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     submitTimeoutMs,
     focusFirstInvalid,
     scrollBehavior,
-    errorDisplayMode,
-    revalidateMode,
-    errorPlacement,
-    errorContainer,
-    reserveErrorSpace,
-    showAllErrors,
-    maxErrorsPerField,
-    validatorPriority,
-    onMissingMessage,
     validateValues,
     externalErrorClearOn,
     submitDisabled,
@@ -398,10 +398,22 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     onInitialLoadError,
     onDraftRestored,
     notice,
+    errorDisplayMode,
+    revalidateMode,
+    errorPlacement,
+    errorContainer,
+    reserveErrorSpace,
+    showAllErrors,
+    maxErrorsPerField,
+    validatorPriority,
+    onMissingMessage,
+    liveAnnouncements,
+    scrollOffset,
     onFormChange,
     onFormStateChange,
     onFormSubmit,
     onFormInvalid,
+    onFormErrorsChange,
     onFormSuccess,
     onFormError,
     onFormReset,
@@ -463,15 +475,6 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     syncProp(node, 'submitTimeoutMs', submitTimeoutMs);
     syncProp(node, 'focusFirstInvalid', focusFirstInvalid);
     syncProp(node, 'scrollBehavior', scrollBehavior);
-    syncProp(node, 'errorDisplayMode', errorDisplayMode);
-    syncProp(node, 'revalidateMode', revalidateMode);
-    syncProp(node, 'errorPlacement', errorPlacement);
-    syncProp(node, 'errorContainer', errorContainer);
-    syncProp(node, 'reserveErrorSpace', reserveErrorSpace);
-    syncProp(node, 'showAllErrors', showAllErrors);
-    syncProp(node, 'maxErrorsPerField', maxErrorsPerField);
-    syncProp(node, 'validatorPriority', validatorPriority);
-    syncProp(node, 'onMissingMessage', onMissingMessage);
     syncProp(node, 'validateValues', validateValues);
     syncProp(node, 'externalErrorClearOn', externalErrorClearOn);
     syncProp(node, 'submitDisabled', submitDisabled);
@@ -486,6 +489,17 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     syncProp(node, 'onInitialLoadError', onInitialLoadError);
     syncProp(node, 'onDraftRestored', onDraftRestored);
     syncProp(node, 'notice', notice);
+    syncProp(node, 'errorDisplayMode', errorDisplayMode);
+    syncProp(node, 'revalidateMode', revalidateMode);
+    syncProp(node, 'errorPlacement', errorPlacement);
+    syncProp(node, 'errorContainer', errorContainer);
+    syncProp(node, 'reserveErrorSpace', reserveErrorSpace);
+    syncProp(node, 'showAllErrors', showAllErrors);
+    syncProp(node, 'maxErrorsPerField', maxErrorsPerField);
+    syncProp(node, 'validatorPriority', validatorPriority);
+    syncProp(node, 'onMissingMessage', onMissingMessage);
+    syncProp(node, 'liveAnnouncements', liveAnnouncements);
+    syncProp(node, 'scrollOffset', scrollOffset);
     const handleonFormChange = (event: Event) => {
       onFormChange?.(event as CustomEvent<WarFormChangeDetail>);
     };
@@ -502,6 +516,10 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
       onFormInvalid?.(event as CustomEvent<WarFormInvalidDetail>);
     };
     node.addEventListener('war-form-invalid', handleonFormInvalid);
+    const handleonFormErrorsChange = (event: Event) => {
+      onFormErrorsChange?.(event as CustomEvent<{ errors: WarFormErrors }>);
+    };
+    node.addEventListener('war-form-errors-change', handleonFormErrorsChange);
     const handleonFormSuccess = (event: Event) => {
       onFormSuccess?.(
         event as CustomEvent<{ values: WarFormValues; result: unknown }>,
@@ -530,6 +548,10 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
       );
       node.removeEventListener('war-form-submit', handleonFormSubmit);
       node.removeEventListener('war-form-invalid', handleonFormInvalid);
+      node.removeEventListener(
+        'war-form-errors-change',
+        handleonFormErrorsChange,
+      );
       node.removeEventListener('war-form-success', handleonFormSuccess);
       node.removeEventListener('war-form-error', handleonFormError);
       node.removeEventListener('war-form-reset', handleonFormReset);

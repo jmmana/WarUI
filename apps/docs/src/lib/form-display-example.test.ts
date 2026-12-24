@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Example } from './examples.js';
 
 const modules = import.meta.glob<{ default: Example }>(
-  '../examples/form/FORM-A05-F0[2-7].ts',
+  '../examples/form/FORM-A05-F{0[2-9],1[013]}.ts',
   { eager: true },
 );
 const examples = new Map(
@@ -34,6 +34,18 @@ const getLines = (target: HTMLElement) =>
     .filter(Boolean);
 
 afterEach(() => (document.body.innerHTML = ''));
+
+const press = async (target: HTMLElement, name: string) => {
+  [...target.querySelectorAll('button')]
+    .find((button) => button.textContent === name)!
+    .click();
+  await wait();
+};
+
+const submit = async (form: HTMLElement) => {
+  await (form as HTMLElement & { submit(): Promise<unknown> }).submit();
+  await wait();
+};
 
 describe('FORM-A05 display examples', () => {
   it('F02 shows at once only in immediate mode', async () => {
@@ -86,5 +98,41 @@ describe('FORM-A05 display examples', () => {
     ]);
     await type(target, 'code', '');
     expect(getLines(target)[0]).toBe('Code is needed (en)');
+  });
+
+  it('F08 titles the summary and counts one line per field', async () => {
+    const { form } = await render('FORM-A05-F08');
+    await submit(form);
+    const title = form.shadowRoot!.querySelector('h2')!.textContent!.trim();
+    expect(title).toBe('2 to fix');
+  });
+
+  it('F09 writes text without links', async () => {
+    const { form } = await render('FORM-A05-F09', { links: 'text' });
+    await submit(form);
+    expect(form.shadowRoot!.querySelectorAll('.summary li')).toHaveLength(2);
+    expect(form.shadowRoot!.querySelectorAll('.summary a')).toHaveLength(0);
+  });
+
+  it('F10 keeps the focus when the event is cancelled', async () => {
+    const { form } = await render('FORM-A05-F10', { focus: 'cancel' });
+    await submit(form);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('F11 reads a text of the page', async () => {
+    const { target } = await render('FORM-A05-F11', { errors: 'quiet' });
+    await press(target, 'Say saved');
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const region = document.querySelector('[data-war-live-region="polite"]');
+    expect(region!.textContent).toBe('Saved');
+  });
+
+  it('F13 sets and clears a message', async () => {
+    const { target, form } = await render('FORM-A05-F13');
+    await press(target, 'Set');
+    expect(form.getErrors()['name']).toEqual(['Taken']);
+    await press(target, 'Clear');
+    expect(form.hasErrors()).toBe(false);
   });
 });

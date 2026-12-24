@@ -65,15 +65,6 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public JsonElement? SubmitTimeoutMs { get; set; }
     [Parameter] public JsonElement? FocusFirstInvalid { get; set; }
     [Parameter] public string? ScrollBehavior { get; set; }
-    [Parameter] public JsonElement? ErrorDisplayMode { get; set; }
-    [Parameter] public string? RevalidateMode { get; set; }
-    [Parameter] public JsonElement? ErrorPlacement { get; set; }
-    [Parameter] public JsonElement? ErrorContainer { get; set; }
-    [Parameter] public JsonElement? ReserveErrorSpace { get; set; }
-    [Parameter] public JsonElement? ShowAllErrors { get; set; }
-    [Parameter] public JsonElement? MaxErrorsPerField { get; set; }
-    [Parameter] public JsonElement? ValidatorPriority { get; set; }
-    [Parameter] public JsonElement? OnMissingMessage { get; set; }
     [Parameter] public JsonElement? ValidateValues { get; set; }
     [Parameter] public JsonElement? ExternalErrorClearOn { get; set; }
     [Parameter] public JsonElement? SubmitDisabled { get; set; }
@@ -88,10 +79,22 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public JsonElement? OnInitialLoadError { get; set; }
     [Parameter] public JsonElement? OnDraftRestored { get; set; }
     [Parameter] public JsonElement? Notice { get; set; }
+    [Parameter] public JsonElement? ErrorDisplayMode { get; set; }
+    [Parameter] public string? RevalidateMode { get; set; }
+    [Parameter] public JsonElement? ErrorPlacement { get; set; }
+    [Parameter] public JsonElement? ErrorContainer { get; set; }
+    [Parameter] public JsonElement? ReserveErrorSpace { get; set; }
+    [Parameter] public JsonElement? ShowAllErrors { get; set; }
+    [Parameter] public JsonElement? MaxErrorsPerField { get; set; }
+    [Parameter] public JsonElement? ValidatorPriority { get; set; }
+    [Parameter] public JsonElement? OnMissingMessage { get; set; }
+    [Parameter] public JsonElement? LiveAnnouncements { get; set; }
+    [Parameter] public JsonElement? ScrollOffset { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormStateChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormSubmit { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormInvalid { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnFormErrorsChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormSuccess { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormReset { get; set; }
@@ -115,6 +118,7 @@ public partial class WarForm : IAsyncDisposable
                 ["war-form-state-change"] = nameof(ReceiveOnFormStateChange),
                 ["war-form-submit"] = nameof(ReceiveOnFormSubmit),
                 ["war-form-invalid"] = nameof(ReceiveOnFormInvalid),
+                ["war-form-errors-change"] = nameof(ReceiveOnFormErrorsChange),
                 ["war-form-success"] = nameof(ReceiveOnFormSuccess),
                 ["war-form-error"] = nameof(ReceiveOnFormError),
                 ["war-form-reset"] = nameof(ReceiveOnFormReset),
@@ -172,15 +176,6 @@ public partial class WarForm : IAsyncDisposable
             ["submitTimeoutMs"] = SubmitTimeoutMs,
             ["focusFirstInvalid"] = FocusFirstInvalid,
             ["scrollBehavior"] = ScrollBehavior,
-            ["errorDisplayMode"] = ErrorDisplayMode,
-            ["revalidateMode"] = RevalidateMode,
-            ["errorPlacement"] = ErrorPlacement,
-            ["errorContainer"] = ErrorContainer,
-            ["reserveErrorSpace"] = ReserveErrorSpace,
-            ["showAllErrors"] = ShowAllErrors,
-            ["maxErrorsPerField"] = MaxErrorsPerField,
-            ["validatorPriority"] = ValidatorPriority,
-            ["onMissingMessage"] = OnMissingMessage,
             ["validateValues"] = ValidateValues,
             ["externalErrorClearOn"] = ExternalErrorClearOn,
             ["submitDisabled"] = SubmitDisabled,
@@ -195,6 +190,17 @@ public partial class WarForm : IAsyncDisposable
             ["onInitialLoadError"] = OnInitialLoadError,
             ["onDraftRestored"] = OnDraftRestored,
             ["notice"] = Notice,
+            ["errorDisplayMode"] = ErrorDisplayMode,
+            ["revalidateMode"] = RevalidateMode,
+            ["errorPlacement"] = ErrorPlacement,
+            ["errorContainer"] = ErrorContainer,
+            ["reserveErrorSpace"] = ReserveErrorSpace,
+            ["showAllErrors"] = ShowAllErrors,
+            ["maxErrorsPerField"] = MaxErrorsPerField,
+            ["validatorPriority"] = ValidatorPriority,
+            ["onMissingMessage"] = OnMissingMessage,
+            ["liveAnnouncements"] = LiveAnnouncements,
+            ["scrollOffset"] = ScrollOffset,
         });
     }
 
@@ -220,6 +226,12 @@ public partial class WarForm : IAsyncDisposable
     public async Task ReceiveOnFormInvalid(JsonElement detail)
     {
         await OnFormInvalid.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnFormErrorsChange(JsonElement detail)
+    {
+        await OnFormErrorsChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

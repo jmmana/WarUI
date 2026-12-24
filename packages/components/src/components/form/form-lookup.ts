@@ -15,6 +15,7 @@ export const EMPTY_STATE = {
   isSubmitting: false,
   isLoadingInitial: false,
   hasInitialError: false,
+  errorCount: 0,
   submitCount: 0,
 };
 

@@ -86,7 +86,7 @@ function release(document: Document, politeness: LiveRegionPoliteness): void {
  */
 export class LiveRegionController implements ReactiveController {
   private readonly politeness: LiveRegionPoliteness;
-  private readonly delay: number;
+  delay: number;
   private region: HTMLElement | undefined;
   private document: Document | undefined;
   private timer: ReturnType<typeof setTimeout> | undefined;

@@ -134,13 +134,13 @@ export class FormSubmission {
 
   async #handleFailure(): Promise<void> {
     const errors = this.form.checks.errors;
-    this.form.emit('form-invalid', { errors });
+    const isFocusWanted = this.form.emit('form-invalid', { errors }, true);
     this.form.host.onInvalidSubmit?.(
       createReport(errors, this.form.checks.notes.found),
     );
     const view = await this.form.checks.getView();
     this.isChecking = false;
-    await view?.handleInvalidSubmit(this.form, errors);
+    await view?.handleInvalidSubmit(this.form, errors, isFocusWanted);
     this.#resolveWaiting(false);
   }
 

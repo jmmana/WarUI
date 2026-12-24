@@ -10,7 +10,8 @@ import { setFormError } from './form-server-errors.js';
 import type { WarFormErrors } from './form-types.js';
 import type { FormCheck } from './form-validation.js';
 
-const getResultKey = (path: string, message: string): string =>
+/** The key a result is kept under: its path and message. */
+export const getResultKey = (path: string, message: string): string =>
   `${path}\n${message}`;
 
 /** True when a result of this severity stops a submit. */
