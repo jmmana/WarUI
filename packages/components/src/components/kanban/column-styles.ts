@@ -26,7 +26,7 @@ export const columnOptionStyles = css`
     inset-inline-end: var(--_kanban-pin-offset, 0px);
   }
   [data-scrolled-inline] .war-kanban-column[data-pinned] {
-    box-shadow: 0 0 8px rgb(0 0 0 / 30%);
+    box-shadow: 0 0 8px var(--war-color-border);
   }
   :host([snap-to-columns]) .war-kanban-shell > .war-kanban {
     scroll-snap-type: inline mandatory;
