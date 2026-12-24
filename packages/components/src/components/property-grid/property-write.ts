@@ -5,6 +5,7 @@ import { updateInvalidated } from './computed.js';
 import { updateSharedLinks } from './shared.js';
 import { getOrigin, setStoreValue } from './store.js';
 import {
+  createNodeCopy,
   createPublicPath,
   getPath,
   isEqual,
@@ -53,6 +54,17 @@ function isInPlace(
   return false;
 }
 
+/** `target` without the property; throws when it stays. */
+function createWithout(
+  target: object,
+  path: readonly string[],
+  mutate: boolean,
+): object {
+  const next = mutate ? target : createNodeCopy(target);
+  if (!Reflect.deleteProperty(next, path[0]!)) throw new Error('kept');
+  return next;
+}
+
 /** One object with every edit written; an edit may leave it as it is. */
 export function createWritten(
   target: object,
@@ -63,6 +75,7 @@ export function createWritten(
 ): object {
   return edits.reduce((next, edit) => {
     if (edit.skip?.[index]) return next;
+    if (edit.removed) return createWithout(next, edit.path, mutate);
     const value = edit.after[index];
     const written = setPath(next, edit.path, value, mutate, define);
     return mutate ? written : updateSharedLinks(next, written, edit.path);

@@ -3,7 +3,14 @@ import { devWarn } from '../../base/dev-warn.js';
 import { getCategoryMembers } from './category-override.js';
 import { getHostDescriptors } from './host-descriptors.js';
 import { getTranslation } from './localize.js';
+import { getPinnedFirst, getPinnedGroups } from './pinning.js';
 import { formatName } from './property-infer.js';
+import {
+  applyPlacement,
+  getCategoryLabel,
+  getUncategorizedName,
+  isFlatName,
+} from './uncategorized.js';
 import { getCollator, getDeclaredIndex, getSign } from './row-order.js';
 import { getSortedSafely } from './sort-errors.js';
 import type { WarPropertySortCategory } from './sort-types.js';
@@ -78,18 +85,6 @@ function getSortedNames(
   return names.sort((a, b) => byPlace(a, b) || collator.compare(a, b) * sign);
 }
 
-/** `sorting.uncategorized` holds that heading at one end. */
-function applyPlacement(
-  { host }: RowOptions,
-  names: string[],
-  fallback: string,
-): string[] {
-  const end = host.sorting?.uncategorized;
-  if (!end || !names.includes(fallback)) return names;
-  const others = names.filter((name) => name !== fallback);
-  return end === 'first' ? [fallback, ...others] : [...others, fallback];
-}
-
 /** The heading of a category: translated when it has a key. */
 function getHeading(
   { host }: RowOptions,
@@ -97,7 +92,7 @@ function getHeading(
   { path, descriptor }: PropertyRow,
 ): string {
   const { categoryKey, category } = descriptor;
-  if (!categoryKey) return name;
+  if (!categoryKey) return getCategoryLabel(name);
   const found = getTranslation(host, categoryKey, path, descriptor);
   return found ?? category ?? formatName(categoryKey);
 }
@@ -131,6 +126,44 @@ function getCategoryGroups(
   return byName;
 }
 
+/** The rows of one heading, indented under it. */
+function createSection(
+  options: RowOptions,
+  name: string,
+  label: string,
+  members: readonly PropertyRow[][],
+  term: string,
+): GridRow[] {
+  const id = `category:${name}`;
+  const expanded =
+    Boolean(term) || options.all || !options.state.closed.has(id);
+  const heading: CategoryRow = {
+    kind: 'category',
+    id,
+    name,
+    label,
+    level: 1,
+    expanded,
+    count: members.length,
+  };
+  const rows = members.flat().map((row) => ({ ...row, level: row.level + 1 }));
+  return expanded ? [heading, ...rows] : [heading];
+}
+
+/** The `Pinned` section above the headings; empty when nothing is pinned. */
+function createPinnedSection(
+  options: RowOptions,
+  members: readonly PropertyRow[][],
+  taken: ReadonlyMap<string, unknown>,
+  term: string,
+): GridRow[] {
+  if (!members.length) return [];
+  const label = options.text('propertyGridPinned');
+  // A category of the same name stays apart.
+  const name = taken.has(label) ? `${label}\u0000pin` : label;
+  return createSection(options, name, label, members, term);
+}
+
 /**
  * Puts the top rows under their category headings. The headings are ordered
  * from all of `top`, so that a search does not move them.
@@ -140,37 +173,33 @@ export function getGroupedRows(
   groups: readonly PropertyRow[][],
   term: string,
   top: readonly PropertyRow[],
+  pins: ReadonlySet<string>,
 ): GridRow[] {
-  const { host, state, text } = options;
-  const fallback =
-    host.defaultCategory ||
-    (getHostDescriptors(host).keys ? 'Misc' : text('propertyGridOther'));
+  const { host } = options;
+  const fallback = getUncategorizedName(options, top);
   const all = getCategoryGroups(
     top.map((row) => [row]),
     fallback,
   );
   const sorted = getSortedNames(options, all, fallback);
-  const byName = getCategoryGroups(groups, fallback);
+  if (new Set(sorted.map((one) => one.toLowerCase())).size < sorted.length)
+    devWarn(host.localName, 'Two categories differ only in case.');
+  const inSection = host.sorting?.pinScope !== 'category';
+  const split = getPinnedGroups(inSection ? pins : new Set(), groups);
+  const byName = getCategoryGroups(split.rest, fallback);
   const names = applyPlacement(options, sorted, fallback).filter((name) =>
     byName.has(name),
   );
   const heads = new Map(top.map((row) => [row.id, row]));
-  return names.flatMap((name): GridRow[] => {
-    const id = `category:${name}`;
-    const expanded = Boolean(term) || options.all || !state.closed.has(id);
-    const members = getCategoryMembers(options, name, byName.get(name)!, heads);
-    const heading: CategoryRow = {
-      kind: 'category',
-      id,
-      name,
-      label: getHeading(options, name, members[0]![0]!),
-      level: 1,
-      expanded,
-      count: members.length,
-    };
-    const rows = members
-      .flat()
-      .map((row) => ({ ...row, level: row.level + 1 }));
-    return expanded ? [heading, ...rows] : [heading];
+  const listed = names.flatMap((name): GridRow[] => {
+    if (isFlatName(options, name, fallback))
+      return getPinnedFirst(pins, byName.get(name)!).flat();
+    const members = getPinnedFirst(
+      inSection ? new Set() : pins,
+      getCategoryMembers(options, name, byName.get(name)!, heads),
+    );
+    const label = getHeading(options, name, members[0]![0]!);
+    return createSection(options, name, label, members, term);
   });
+  return [...createPinnedSection(options, split.pinned, all, term), ...listed];
 }

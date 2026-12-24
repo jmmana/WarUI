@@ -1,5 +1,6 @@
 /** The row under a value that is loading or could not be loaded. */
-import { html, type TemplateResult } from 'lit';
+import { getRowPosition } from './aria-rows.js';
+import { html, nothing, type TemplateResult } from 'lit';
 import { loadAgain, loadValue, type Load } from './lazy-values.js';
 import { getRowId } from './grid-state.js';
 import type { PropertyRow, RowOptions } from './property-row.js';
@@ -47,6 +48,9 @@ export function renderStatusRow(
     data-row=${row.id}
     tabindex=${tab}
     aria-level=${row.level}
+    aria-rowindex=${getRowPosition(row)?.index ?? nothing}
+    aria-posinset=${getRowPosition(row)?.inSet ?? nothing}
+    aria-setsize=${getRowPosition(row)?.setSize ?? nothing}
     aria-busy=${row.busy ? 'true' : 'false'}
     style="--_level:${row.level - 1}"
   >

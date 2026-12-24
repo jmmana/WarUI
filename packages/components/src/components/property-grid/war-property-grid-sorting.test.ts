@@ -53,7 +53,9 @@ describe('war-property-grid sorting', () => {
     await grid.updateComplete;
     await Promise.resolve();
     expect(getLabels(grid)).toEqual(['A', 'C', 'B', 'D']);
-    expect(changes).toEqual([{ sortMode: 'order', direction: 'asc' }]);
+    expect(changes).toMatchObject([
+      { sortMode: 'order', direction: 'asc', source: 'toolbar' },
+    ]);
     grid.sortMode = 'declaration';
     await grid.updateComplete;
     expect(button().disabled).toBe(true);
@@ -150,10 +152,10 @@ describe('war-property-grid sorting', () => {
     ]);
     grid.sorting = { categoryMode: 'alphabetical' };
     await grid.updateComplete;
-    expect(getHeadings(grid)).toEqual(['Art', 'Misc', 'Zoo']);
+    expect(getHeadings(grid)).toEqual(['Art', 'Zoo', 'Misc']);
     grid.sorting = { categoryMode: 'alphabetical', direction: 'desc' };
     await grid.updateComplete;
-    expect(getHeadings(grid)).toEqual(['Zoo', 'Misc', 'Art']);
+    expect(getHeadings(grid)).toEqual(['Zoo', 'Art', 'Misc']);
     grid.sorting = { categoryMode: 'alphabetical', uncategorized: 'last' };
     await grid.updateComplete;
     expect(getHeadings(grid)).toEqual(['Art', 'Zoo', 'Misc']);
@@ -171,13 +173,13 @@ describe('war-property-grid sorting', () => {
       value: { a: 1, b: 2, c: 3, d: 4 },
       sorting: { categoryComparator },
     });
-    expect(getHeadings(grid)).toEqual(['Art', 'Misc', 'Zoo']);
+    expect(getHeadings(grid)).toEqual(['Art', 'Zoo', 'Misc']);
     expect(categoryComparator.mock.calls[0]![0]).toHaveProperty('name');
     expect(getLabels(grid).filter((l) => l.length === 1)).toEqual([
       'b',
-      'd',
       'c',
       'a',
+      'd',
     ]);
   });
 

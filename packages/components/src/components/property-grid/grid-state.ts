@@ -11,6 +11,8 @@ export interface Edit {
   readonly after: readonly unknown[];
   /** True for the objects that keep what they have. */
   readonly skip?: readonly boolean[];
+  /** The key at the end of `path` is taken away, not written. */
+  readonly removed?: boolean;
   /** The objects left out because their rules refuse the value. */
   readonly skipped?: readonly WarPropertyObjectError[];
 }
@@ -66,7 +68,6 @@ export interface GridState {
   /** The last `bindingMode` and `discovery` seen, to act when they change. */
   mode: string;
   discovery: unknown;
-  sortMode?: string;
   /** The editor holding text that was not committed yet. */
   typing: HTMLElement | undefined;
   /** The value of the row whose editor got the focus. */

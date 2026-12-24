@@ -3,6 +3,13 @@ import { css } from 'lit';
 import { rowStyles } from './row-styles.js';
 
 const layoutStyles = css`
+  .columns {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
   ${diagnosticsStyles}
   .scroller {
     flex: 1;
@@ -11,6 +18,14 @@ const layoutStyles = css`
   }
   .content {
     position: relative;
+  }
+  /* A window of rows needs a height; rows are at least one size. */
+  .scroller[data-virtual] {
+    max-block-size: var(--war-property-grid-height, 30rem);
+  }
+  [data-virtual] :is([part~='row'], [part='category']) {
+    box-sizing: border-box;
+    min-block-size: var(--war-property-grid-row-height, 2.25rem);
   }
   [part='splitter'] {
     position: absolute;

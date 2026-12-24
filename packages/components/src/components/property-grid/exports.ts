@@ -80,5 +80,7 @@ export type {
   WarPropertyCategorySorting,
   WarPropertySortCategory,
   WarPropertySortItem,
+  WarPropertySortState,
+  WarPropertySortModeName,
   WarPropertySorting,
 } from './sort-types.js';

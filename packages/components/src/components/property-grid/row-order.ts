@@ -1,6 +1,7 @@
 /** The order of the rows that share a parent. */
 import { devWarn } from '../../base/dev-warn.js';
 import { getSortedSafely } from './sort-errors.js';
+import { getLabelRanks } from './label-ranks.js';
 import type { WarPropertySortMode } from './property-descriptor-types.js';
 import type { Parent, PropertyRow, RowOptions } from './property-row.js';
 import type { WarPropertySortItem, WarPropertySorting } from './sort-types.js';
@@ -33,9 +34,13 @@ function getSortLocale({ host, locale }: RowOptions): string | undefined {
 }
 
 /** The collation of `sorting`, else of the locale of the grid. */
-export function getCollator(options: RowOptions): Intl.Collator {
+export function getCollator(
+  options: RowOptions,
+  defaults?: Intl.CollatorOptions,
+): Intl.Collator {
   return new Intl.Collator(getSortLocale(options), {
     numeric: true,
+    ...defaults,
     ...options.host.sorting?.collator,
   });
 }
@@ -78,7 +83,7 @@ function getSortKey(
   { descriptor, path, label }: PropertyRow,
 ): string | number {
   const key = host.sorting?.key;
-  if (typeof key !== 'function') return label;
+  if (typeof key !== 'function') return label.trim();
   try {
     return key(descriptor, path.at(-1)!) ?? '';
   } catch {
@@ -88,14 +93,28 @@ function getSortKey(
 }
 
 /** Empty keys go last in both directions. */
-function computeByName(options: RowOptions): Compare {
-  const collator = getCollator(options);
-  const sign = getSign(options.host);
+function computeByName(
+  options: RowOptions,
+  rows: readonly PropertyRow[],
+): Compare {
+  const { host } = options;
+  // Labels that differ only in case keep their declared order.
+  const collator = getCollator(options, { sensitivity: 'accent' });
+  const sign = getSign(host);
+  const keys = new Map(rows.map((row) => [row, getSortKey(options, row)]));
+  const parent = rows[0]?.path.slice(0, -1) ?? [];
+  const id = JSON.stringify([parent, collator.resolvedOptions()]);
+  const labels = [...keys.values()].filter((key) => typeof key === 'string');
+  const ranks = getLabelRanks(host, id, labels, collator);
   return (a, b) => {
-    const x = getSortKey(options, a);
-    const y = getSortKey(options, b);
+    const x = keys.get(a)!;
+    const y = keys.get(b)!;
     if (x === '' || y === '') return Number(x === '') - Number(y === '');
-    return computeKeyOrder(x, y, collator) * sign || 0;
+    const order =
+      typeof x === 'string' && typeof y === 'string'
+        ? ranks.get(x)! - ranks.get(y)!
+        : computeKeyOrder(x, y, collator);
+    return order * sign || 0;
   };
 }
 
@@ -116,12 +135,17 @@ function getComparedRows(
 ): PropertyRow[] {
   const context = { collator: getCollator(options) };
   const sign = getSign(options.host);
-  return getSortedSafely(
+  const start = performance.now();
+  const sorted = getSortedSafely(
     options.host,
     comparator,
     rows,
     (a, b) => comparator(getSortItem(a), getSortItem(b), context) * sign || 0,
   );
+  const time = Math.round(performance.now() - start);
+  if (time > 200)
+    devWarn(options.host.localName, `sorting.comparator took ${time} ms.`);
+  return sorted;
 }
 
 /**
@@ -171,7 +195,8 @@ export function getRowsByMode(
   comparator: WarPropertySorting['comparator'],
 ): PropertyRow[] {
   if (mode === 'declaration') return rows;
-  if (mode === 'alphabetical') return [...rows].sort(computeByName(options));
+  if (mode === 'alphabetical')
+    return [...rows].sort(computeByName(options, rows));
   if (mode === 'custom')
     return comparator ? getComparedRows(options, rows, comparator) : rows;
   return options.host.sorting?.unorderedPlacement === 'byDeclaration'

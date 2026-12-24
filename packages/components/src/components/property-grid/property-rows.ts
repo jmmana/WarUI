@@ -1,4 +1,6 @@
 /** The rows to show: which properties, in what order and with what state. */
+import { devWarn, isDevMode } from '../../base/dev-warn.js';
+import { emitWarningOnce } from './binding.js';
 import { getPath, resolveKey } from './object-path.js';
 import { createMapToken } from './builtins.js';
 import { createComputedRows } from './computed-rows.js';
@@ -15,6 +17,8 @@ import {
 } from './property-row.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 import { getGroupedRows, isGrouped } from './row-grouping.js';
+import { getPinnedFirst, getPinnedKeys } from './pinning.js';
+import { getHeldRows } from './sort-hold.js';
 import { getChildMode, getNextChildMode, getSortedRows } from './row-order.js';
 import { getChildDescriptor, getHostDescriptors } from './host-descriptors.js';
 import { isIncluded } from './inference-rules.js';
@@ -108,14 +112,35 @@ function createChild(options: RowOptions, { parent, key }: Child) {
   return [shown ? row : { ...row, hidden: true }];
 }
 
+/** In dev mode, says once that two rows of a parent read the same. */
+function handleSameLabels(
+  { host, state, all }: RowOptions,
+  rows: PropertyRow[],
+): PropertyRow[] {
+  if (all || !isDevMode()) return rows;
+  const seen = new Set<string>();
+  for (const { label } of rows) {
+    if (seen.has(label))
+      emitWarningOnce(state, host, `Two properties are called "${label}".`);
+    seen.add(label);
+  }
+  return rows;
+}
+
 /** The rows of the direct children, ordered; arrays keep their order. */
 function createChildRows(options: RowOptions, parent: Parent): PropertyRow[] {
   const items = getItemKeys(parent.values[0]);
   if (!items)
-    return getSortedRows(
+    return getHeldRows(
       options,
-      getChildren(options, parent).flatMap((c) => createChild(options, c)),
-      getChildMode(options, parent),
+      getSortedRows(
+        options,
+        handleSameLabels(
+          options,
+          getChildren(options, parent).flatMap((c) => createChild(options, c)),
+        ),
+        getChildMode(options, parent),
+      ),
     );
   const array = Array.isArray(parent.values[0]);
   return items.map((key, index) => {
@@ -135,6 +160,11 @@ function isMatch(row: PropertyRow, term: string): boolean {
     row.descriptor.description ?? '',
     scalar,
   ].some((part) => formatFolded(part).includes(term));
+}
+
+/** A value that is one of its own parents: it opens a level at a time. */
+function handleLink({ host }: RowOptions, { path }: PropertyRow): void {
+  devWarn(host.localName, `Circular reference at "${path.join('.')}".`);
 }
 
 /** Opens a row with `expanded` the first time it is seen. */
@@ -182,6 +212,7 @@ function createBranch(
     row.expandable &&
     (options.state.open.has(row.id) ||
       (follows && (options.all || Boolean(term))));
+  if (row.link) handleLink(options, row);
   if (!open) return found ? [row] : [];
   const load = getLoader(row.descriptor)
     ? options.state.loads.get(row.id)
@@ -223,9 +254,10 @@ export function createRows(options: RowOptions): GridRow[] {
   const groups = top
     .map((row) => createBranch(options, root, row, term))
     .filter((group) => group.length);
+  const pins = getPinnedKeys(options, top);
   const listed = isGrouped(options, groups)
-    ? getGroupedRows(options, groups, term, top)
-    : groups.flat();
+    ? getGroupedRows(options, groups, term, top, pins)
+    : getPinnedFirst(pins, groups).flat();
   const computed = createComputedRows(options).filter(
     (row) => !term || isMatch(row, term),
   );

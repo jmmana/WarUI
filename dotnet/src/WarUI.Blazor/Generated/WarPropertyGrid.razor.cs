@@ -8,12 +8,14 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarPropertyGridPinChangeDetail([property: JsonPropertyName("key")] string Key, [property: JsonPropertyName("pinned")] bool Pinned);
 public sealed record WarPropertyGridCategoryExpandedDetail([property: JsonPropertyName("category")] string Category);
 public sealed record WarPropertyGridCategoryCollapsedDetail([property: JsonPropertyName("category")] string Category);
 public sealed record WarPropertyGridRowExpandedDetail([property: JsonPropertyName("key")] string Key);
 public sealed record WarPropertyGridRowCollapsedDetail([property: JsonPropertyName("key")] string Key);
 public sealed record WarPropertyGridItemMovedDetail([property: JsonPropertyName("key")] string Key, [property: JsonPropertyName("fromIndex")] double FromIndex, [property: JsonPropertyName("toIndex")] double ToIndex);
 public sealed record WarPropertyGridVariantChangeDetail([property: JsonPropertyName("from")] string From, [property: JsonPropertyName("to")] string To);
+public sealed record WarPropertyGridSelectionChangeDetail([property: JsonPropertyName("selectedProperty")] string SelectedProperty);
 public sealed record WarPropertyGridLocaleChangeDetail([property: JsonPropertyName("locale")] string Locale);
 public sealed record WarPropertyGridNameWidthChangeDetail([property: JsonPropertyName("nameWidth")] double NameWidth);
 
@@ -78,6 +80,8 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public JsonElement? CategoryOrder { get; set; }
     [Parameter] public JsonElement? SortMode { get; set; }
     [Parameter] public JsonElement? Sorting { get; set; }
+    [Parameter] public JsonElement? Virtualization { get; set; }
+    [Parameter] public string? SelectedProperty { get; set; }
     [Parameter] public JsonElement? ShowHiddenProperties { get; set; }
     [Parameter] public JsonElement? InferDescriptors { get; set; }
     [Parameter] public JsonElement? InferenceDepth { get; set; }
@@ -112,12 +116,15 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public string? Locale { get; set; }
     [Parameter] public JsonElement? ShowMissingKeys { get; set; }
     [Parameter] public JsonElement? SelectedObject { get; set; }
+    [Parameter] public EventCallback<WarPropertyGridPinChangeDetail> OnPinChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnStateRestored { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValueChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnEditorResolved { get; set; }
     [Parameter] public EventCallback<WarPropertyGridCategoryExpandedDetail> OnCategoryExpanded { get; set; }
     [Parameter] public EventCallback<WarPropertyGridCategoryCollapsedDetail> OnCategoryCollapsed { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSortModeChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSortModeChanging { get; set; }
     [Parameter] public EventCallback<JsonElement> OnVisibilityChange { get; set; }
     [Parameter] public EventCallback<WarPropertyGridRowExpandedDetail> OnRowExpanded { get; set; }
     [Parameter] public EventCallback<WarPropertyGridRowCollapsedDetail> OnRowCollapsed { get; set; }
@@ -132,6 +139,8 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnHistoryChange { get; set; }
     [Parameter] public EventCallback<WarPropertyGridVariantChangeDetail> OnVariantChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDescriptorLoadError { get; set; }
+    [Parameter] public EventCallback<WarPropertyGridSelectionChangeDetail> OnSelectionChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPropertiesChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSortError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnMetadataRecomputed { get; set; }
     [Parameter] public EventCallback<WarPropertyGridLocaleChangeDetail> OnLocaleChange { get; set; }
@@ -170,12 +179,15 @@ public partial class WarPropertyGrid : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-pin-change"] = nameof(ReceiveOnPinChange),
+                ["war-state-restored"] = nameof(ReceiveOnStateRestored),
                 ["war-change"] = nameof(ReceiveOnChange),
                 ["war-value-change"] = nameof(ReceiveOnValueChange),
                 ["war-editor-resolved"] = nameof(ReceiveOnEditorResolved),
                 ["war-category-expanded"] = nameof(ReceiveOnCategoryExpanded),
                 ["war-category-collapsed"] = nameof(ReceiveOnCategoryCollapsed),
                 ["war-sort-mode-change"] = nameof(ReceiveOnSortModeChange),
+                ["war-sort-mode-changing"] = nameof(ReceiveOnSortModeChanging),
                 ["war-visibility-change"] = nameof(ReceiveOnVisibilityChange),
                 ["war-row-expanded"] = nameof(ReceiveOnRowExpanded),
                 ["war-row-collapsed"] = nameof(ReceiveOnRowCollapsed),
@@ -190,6 +202,8 @@ public partial class WarPropertyGrid : IAsyncDisposable
                 ["war-history-change"] = nameof(ReceiveOnHistoryChange),
                 ["war-variant-change"] = nameof(ReceiveOnVariantChange),
                 ["war-descriptor-load-error"] = nameof(ReceiveOnDescriptorLoadError),
+                ["war-selection-change"] = nameof(ReceiveOnSelectionChange),
+                ["war-properties-change"] = nameof(ReceiveOnPropertiesChange),
                 ["war-sort-error"] = nameof(ReceiveOnSortError),
                 ["war-metadata-recomputed"] = nameof(ReceiveOnMetadataRecomputed),
                 ["war-locale-change"] = nameof(ReceiveOnLocaleChange),
@@ -253,6 +267,8 @@ public partial class WarPropertyGrid : IAsyncDisposable
             ["categoryOrder"] = CategoryOrder,
             ["sortMode"] = SortMode,
             ["sorting"] = Sorting,
+            ["virtualization"] = Virtualization,
+            ["selectedProperty"] = SelectedProperty,
             ["showHiddenProperties"] = ShowHiddenProperties,
             ["inferDescriptors"] = InferDescriptors,
             ["inferenceDepth"] = InferenceDepth,
@@ -291,6 +307,18 @@ public partial class WarPropertyGrid : IAsyncDisposable
     }
 
     [JSInvokable]
+    public async Task ReceiveOnPinChange(WarPropertyGridPinChangeDetail detail)
+    {
+        await OnPinChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnStateRestored(JsonElement detail)
+    {
+        await OnStateRestored.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
     public async Task ReceiveOnChange(JsonElement detail)
     {
         await OnChange.InvokeAsync(detail);
@@ -324,6 +352,12 @@ public partial class WarPropertyGrid : IAsyncDisposable
     public async Task ReceiveOnSortModeChange(JsonElement detail)
     {
         await OnSortModeChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSortModeChanging(JsonElement detail)
+    {
+        await OnSortModeChanging.InvokeAsync(detail);
     }
 
     [JSInvokable]
@@ -408,6 +442,18 @@ public partial class WarPropertyGrid : IAsyncDisposable
     public async Task ReceiveOnDescriptorLoadError(JsonElement detail)
     {
         await OnDescriptorLoadError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSelectionChange(WarPropertyGridSelectionChangeDetail detail)
+    {
+        await OnSelectionChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPropertiesChange(JsonElement detail)
+    {
+        await OnPropertiesChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

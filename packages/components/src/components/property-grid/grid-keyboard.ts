@@ -2,6 +2,7 @@
 import { nextRovingIndex } from '../../controllers/roving-tabindex.js';
 import type { GridRow, PropertyRow } from './property-rows.js';
 import { getState } from './grid-state.js';
+import { openPinMenu } from './pinning.js';
 import { applyValue } from './property-commit.js';
 import { applyPathReset } from './reset.js';
 import { applyHistory, hasHistory } from './history.js';
@@ -159,11 +160,19 @@ const actions: Record<string, (press: Press) => void> = {
   '+': handleAdd,
 };
 
+/** Shift+F10 or the Menu key open the menu of a row that has one. */
+function handleMenuKey({ context, row, event }: Press): boolean {
+  const asked =
+    event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey);
+  return asked && row.kind === 'property' && openPinMenu(context, row);
+}
+
 /** Keys pressed while the row itself has the focus. */
 function handleRowKey(press: Press): boolean {
   const { context, rows, row, event } = press;
   const { key } = event;
-  if (handleHistory(press) || handleCopy(press)) return true;
+  if (handleHistory(press) || handleCopy(press) || handleMenuKey(press))
+    return true;
   if (event.altKey && (key === 'ArrowUp' || key === 'ArrowDown')) {
     if (row.kind === 'property' && !context.host.readOnly)
       void loadCollections(context)?.applyMove(

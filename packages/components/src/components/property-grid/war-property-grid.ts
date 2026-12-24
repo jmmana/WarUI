@@ -47,12 +47,15 @@ export type * from './property-grid-types.js';
  * @csspart retry - Retry button.
  * @csspart failures - List of the failing objects.
  * @csspart variant - Selector of a schema branch.
+ * @fires {CustomEvent<{key: string, pinned: boolean}>} war-pin-change - A property was pinned or unpinned from its row menu.
+ * @fires {CustomEvent<{state: WarPropertySortState}>} war-state-restored - A saved view was applied.
  * @fires {CustomEvent<WarPropertyChangeDetail>} war-change - Cancelable; a value is about to change.
  * @fires {CustomEvent<{value: unknown, path: WarPropertyPath, key: string, oldValue: unknown, newValue: unknown}>} war-value-change - A value changed; `value` is the new root (or the new `objects`).
  * @fires {CustomEvent<{key: string, editorName: string, source: 'explicit' | 'type'}>} war-editor-resolved - A row got its editor, or another one.
  * @fires {CustomEvent<{category: string}>} war-category-expanded - The user or `expandCategory` opened a category.
  * @fires {CustomEvent<{category: string}>} war-category-collapsed - A category was closed.
- * @fires {CustomEvent<{sortMode: WarPropertySortMode, direction?: 'asc' | 'desc'}>} war-sort-mode-change - The order changed.
+ * @fires {CustomEvent<{sortMode: WarPropertySortMode, oldMode: WarPropertySortModeName, newMode: WarPropertySortModeName, source: 'toolbar' | 'api', direction?: 'asc' | 'desc'}>} war-sort-mode-change - The order changed.
+ * @fires {CustomEvent<{oldMode: WarPropertySortModeName, newMode: WarPropertySortModeName, source: 'toolbar' | 'api'}>} war-sort-mode-changing - Cancelable, from `setSortMode` and the toolbar.
  * @fires {CustomEvent<{shown: string[], hidden: string[]}>} war-visibility-change - Properties appeared or went away.
  * @fires {CustomEvent<{key: string}>} war-row-expanded - The user opened a nested row.
  * @fires {CustomEvent<{key: string}>} war-row-collapsed - The user closed it.
@@ -67,6 +70,8 @@ export type * from './property-grid-types.js';
  * @fires {CustomEvent<{canUndo: boolean, canRedo: boolean, past: number, future: number, labels: string[]}>} war-history-change - The undo steps changed.
  * @fires {CustomEvent<{from: string, to: string}>} war-variant-change - A branch is picked.
  * @fires {CustomEvent<{error: unknown}>} war-descriptor-load-error - A provider failed.
+ * @fires {CustomEvent<{selectedProperty: string}>} war-selection-change - The user focused another property.
+ * @fires {CustomEvent<{added: string[], removed: string[]}>} war-properties-change - `addProperty` or `removeProperty` changed the object.
  * @fires {CustomEvent<{error: unknown}>} war-sort-error - A comparator threw; its rows stay as declared.
  * @fires {CustomEvent<{keys: string[]}>} war-metadata-recomputed - Descriptor functions ran again.
  * @fires {CustomEvent<{locale: string}>} war-locale-change - `locale` changed.

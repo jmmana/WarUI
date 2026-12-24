@@ -200,7 +200,7 @@ describe('war-property-grid descriptor list', () => {
     await grid.updateComplete;
     await settle();
     expect(order()).toEqual(['last', 'other', 'zed', 'mid', 'ant']);
-    expect(modes).toEqual([
+    expect(modes).toMatchObject([
       { sortMode: 'alphabetical' },
       { sortMode: 'declaration' },
     ]);

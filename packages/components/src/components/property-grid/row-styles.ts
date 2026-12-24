@@ -1,6 +1,25 @@
 import { css } from 'lit';
 
 export const rowStyles = css`
+  @keyframes war-property-added {
+    from {
+      outline: 2px solid var(--war-color-primary);
+      outline-offset: -2px;
+    }
+    to {
+      outline: 2px solid transparent;
+      outline-offset: -2px;
+    }
+  }
+  [part~='added'] {
+    animation: war-property-added 2s ease-out;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [part~='added'] {
+      animation: none;
+    }
+  }
+
   [part~='row'],
   [part='category'] {
     border-block-end: 1px solid var(--war-color-border);
@@ -19,6 +38,24 @@ export const rowStyles = css`
     display: grid;
     grid-template-columns: var(--_name-width) minmax(0, 1fr);
     align-items: stretch;
+  }
+  [part~='row']:has(.menu) {
+    position: relative;
+  }
+  .menu {
+    position: absolute;
+    z-index: 2;
+    inset-block-start: 100%;
+    inset-inline-start: var(--war-space-2, 0.5rem);
+    padding: var(--war-space-1, 0.25rem);
+    border: 1px solid var(--war-color-outline, currentColor);
+    border-radius: var(--war-radius-sm, 0.25rem);
+    background: var(--war-color-surface);
+    color: var(--war-color-on-surface);
+  }
+  .menu button {
+    min-block-size: 2rem;
+    font: inherit;
   }
   [part~='row']:focus-within {
     background: color-mix(in srgb, var(--war-color-primary) 8%, transparent);

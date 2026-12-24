@@ -27,6 +27,8 @@ import type {
   WarPropertyResolvedDescriptor,
   WarPropertySchemaOptions,
   WarPropertySortMode,
+  WarPropertySortModeName,
+  WarPropertySortState,
   WarPropertySorting,
   WarPropertyStore,
 } from '@warlockcode/warui';
@@ -99,6 +101,8 @@ type NativeElement = HTMLElement & {
   categoryOrder?: WarPropertyCategoryOrder | undefined;
   sortMode?: WarPropertySortMode | undefined;
   sorting?: WarPropertySorting | undefined;
+  virtualization?: boolean | undefined;
+  selectedProperty?: string | undefined;
   showHiddenProperties?: boolean | undefined;
   inferDescriptors?: boolean | undefined;
   inferenceDepth?: number | undefined;
@@ -200,6 +204,8 @@ export interface WarPropertyGridProps extends Omit<
   | 'categoryOrder'
   | 'sortMode'
   | 'sorting'
+  | 'virtualization'
+  | 'selectedProperty'
   | 'showHiddenProperties'
   | 'inferDescriptors'
   | 'inferenceDepth'
@@ -234,12 +240,15 @@ export interface WarPropertyGridProps extends Omit<
   | 'locale'
   | 'showMissingKeys'
   | 'selectedObject'
+  | 'onPinChange'
+  | 'onStateRestored'
   | 'onChange'
   | 'onValueChange'
   | 'onEditorResolved'
   | 'onCategoryExpanded'
   | 'onCategoryCollapsed'
   | 'onSortModeChange'
+  | 'onSortModeChanging'
   | 'onVisibilityChange'
   | 'onRowExpanded'
   | 'onRowCollapsed'
@@ -254,6 +263,8 @@ export interface WarPropertyGridProps extends Omit<
   | 'onHistoryChange'
   | 'onVariantChange'
   | 'onDescriptorLoadError'
+  | 'onSelectionChange'
+  | 'onPropertiesChange'
   | 'onSortError'
   | 'onMetadataRecomputed'
   | 'onLocaleChange'
@@ -318,6 +329,8 @@ export interface WarPropertyGridProps extends Omit<
   categoryOrder?: WarPropertyCategoryOrder | undefined;
   sortMode?: WarPropertySortMode | undefined;
   sorting?: WarPropertySorting | undefined;
+  virtualization?: boolean | undefined;
+  selectedProperty?: string | undefined;
   showHiddenProperties?: boolean | undefined;
   inferDescriptors?: boolean | undefined;
   inferenceDepth?: number | undefined;
@@ -362,6 +375,10 @@ export interface WarPropertyGridProps extends Omit<
   locale?: string | undefined;
   showMissingKeys?: boolean | undefined;
   selectedObject?: object | undefined;
+  onPinChange?: (event: CustomEvent<{ key: string; pinned: boolean }>) => void;
+  onStateRestored?: (
+    event: CustomEvent<{ state: WarPropertySortState }>,
+  ) => void;
   onChange?: (event: CustomEvent<WarPropertyChangeDetail>) => void;
   onValueChange?: (
     event: CustomEvent<{
@@ -384,7 +401,17 @@ export interface WarPropertyGridProps extends Omit<
   onSortModeChange?: (
     event: CustomEvent<{
       sortMode: WarPropertySortMode;
+      oldMode: WarPropertySortModeName;
+      newMode: WarPropertySortModeName;
+      source: 'toolbar' | 'api';
       direction?: 'asc' | 'desc';
+    }>,
+  ) => void;
+  onSortModeChanging?: (
+    event: CustomEvent<{
+      oldMode: WarPropertySortModeName;
+      newMode: WarPropertySortModeName;
+      source: 'toolbar' | 'api';
     }>,
   ) => void;
   onVisibilityChange?: (
@@ -423,6 +450,12 @@ export interface WarPropertyGridProps extends Omit<
   ) => void;
   onVariantChange?: (event: CustomEvent<{ from: string; to: string }>) => void;
   onDescriptorLoadError?: (event: CustomEvent<{ error: unknown }>) => void;
+  onSelectionChange?: (
+    event: CustomEvent<{ selectedProperty: string }>,
+  ) => void;
+  onPropertiesChange?: (
+    event: CustomEvent<{ added: string[]; removed: string[] }>,
+  ) => void;
   onSortError?: (event: CustomEvent<{ error: unknown }>) => void;
   onMetadataRecomputed?: (event: CustomEvent<{ keys: string[] }>) => void;
   onLocaleChange?: (event: CustomEvent<{ locale: string }>) => void;
@@ -486,6 +519,8 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       categoryOrder,
       sortMode,
       sorting,
+      virtualization,
+      selectedProperty,
       showHiddenProperties,
       inferDescriptors,
       inferenceDepth,
@@ -520,12 +555,15 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       locale,
       showMissingKeys,
       selectedObject,
+      onPinChange,
+      onStateRestored,
       onChange,
       onValueChange,
       onEditorResolved,
       onCategoryExpanded,
       onCategoryCollapsed,
       onSortModeChange,
+      onSortModeChanging,
       onVisibilityChange,
       onRowExpanded,
       onRowCollapsed,
@@ -540,6 +578,8 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       onHistoryChange,
       onVariantChange,
       onDescriptorLoadError,
+      onSelectionChange,
+      onPropertiesChange,
       onSortError,
       onMetadataRecomputed,
       onLocaleChange,
@@ -609,6 +649,8 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'categoryOrder', categoryOrder);
       syncProp(node, 'sortMode', sortMode);
       syncProp(node, 'sorting', sorting);
+      syncProp(node, 'virtualization', virtualization);
+      syncProp(node, 'selectedProperty', selectedProperty);
       syncProp(node, 'showHiddenProperties', showHiddenProperties);
       syncProp(node, 'inferDescriptors', inferDescriptors);
       syncProp(node, 'inferenceDepth', inferenceDepth);
@@ -643,6 +685,16 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'locale', locale);
       syncProp(node, 'showMissingKeys', showMissingKeys);
       syncProp(node, 'selectedObject', selectedObject);
+      const handleonPinChange = (event: Event) => {
+        onPinChange?.(event as CustomEvent<{ key: string; pinned: boolean }>);
+      };
+      node.addEventListener('war-pin-change', handleonPinChange);
+      const handleonStateRestored = (event: Event) => {
+        onStateRestored?.(
+          event as CustomEvent<{ state: WarPropertySortState }>,
+        );
+      };
+      node.addEventListener('war-state-restored', handleonStateRestored);
       const handleonChange = (event: Event) => {
         onChange?.(event as CustomEvent<WarPropertyChangeDetail>);
       };
@@ -684,11 +736,24 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         onSortModeChange?.(
           event as CustomEvent<{
             sortMode: WarPropertySortMode;
+            oldMode: WarPropertySortModeName;
+            newMode: WarPropertySortModeName;
+            source: 'toolbar' | 'api';
             direction?: 'asc' | 'desc';
           }>,
         );
       };
       node.addEventListener('war-sort-mode-change', handleonSortModeChange);
+      const handleonSortModeChanging = (event: Event) => {
+        onSortModeChanging?.(
+          event as CustomEvent<{
+            oldMode: WarPropertySortModeName;
+            newMode: WarPropertySortModeName;
+            source: 'toolbar' | 'api';
+          }>,
+        );
+      };
+      node.addEventListener('war-sort-mode-changing', handleonSortModeChanging);
       const handleonVisibilityChange = (event: Event) => {
         onVisibilityChange?.(
           event as CustomEvent<{ shown: string[]; hidden: string[] }>,
@@ -788,6 +853,16 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         'war-descriptor-load-error',
         handleonDescriptorLoadError,
       );
+      const handleonSelectionChange = (event: Event) => {
+        onSelectionChange?.(event as CustomEvent<{ selectedProperty: string }>);
+      };
+      node.addEventListener('war-selection-change', handleonSelectionChange);
+      const handleonPropertiesChange = (event: Event) => {
+        onPropertiesChange?.(
+          event as CustomEvent<{ added: string[]; removed: string[] }>,
+        );
+      };
+      node.addEventListener('war-properties-change', handleonPropertiesChange);
       const handleonSortError = (event: Event) => {
         onSortError?.(event as CustomEvent<{ error: unknown }>);
       };
@@ -808,6 +883,8 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       };
       node.addEventListener('war-name-width-change', handleonNameWidthChange);
       return () => {
+        node.removeEventListener('war-pin-change', handleonPinChange);
+        node.removeEventListener('war-state-restored', handleonStateRestored);
         node.removeEventListener('war-change', handleonChange);
         node.removeEventListener('war-value-change', handleonValueChange);
         node.removeEventListener('war-editor-resolved', handleonEditorResolved);
@@ -822,6 +899,10 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         node.removeEventListener(
           'war-sort-mode-change',
           handleonSortModeChange,
+        );
+        node.removeEventListener(
+          'war-sort-mode-changing',
+          handleonSortModeChanging,
         );
         node.removeEventListener(
           'war-visibility-change',
@@ -851,6 +932,14 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         node.removeEventListener(
           'war-descriptor-load-error',
           handleonDescriptorLoadError,
+        );
+        node.removeEventListener(
+          'war-selection-change',
+          handleonSelectionChange,
+        );
+        node.removeEventListener(
+          'war-properties-change',
+          handleonPropertiesChange,
         );
         node.removeEventListener('war-sort-error', handleonSortError);
         node.removeEventListener(

@@ -34,6 +34,8 @@ import type {
   WarPropertyResolvedDescriptor,
   WarPropertySchemaOptions,
   WarPropertySortMode,
+  WarPropertySortModeName,
+  WarPropertySortState,
   WarPropertySorting,
   WarPropertyStore,
 } from '@warlockcode/warui';
@@ -97,6 +99,8 @@ type NativeElement = HTMLElement & {
   categoryOrder?: WarPropertyCategoryOrder | undefined;
   sortMode?: WarPropertySortMode | undefined;
   sorting?: WarPropertySorting | undefined;
+  virtualization?: boolean | undefined;
+  selectedProperty?: string | undefined;
   showHiddenProperties?: boolean | undefined;
   inferDescriptors?: boolean | undefined;
   inferenceDepth?: number | undefined;
@@ -151,12 +155,15 @@ type NativeElement = HTMLElement & {
   template: `
     <war-property-grid
       #control
+      (war-pin-change)="handleonPinChange($event)"
+      (war-state-restored)="handleonStateRestored($event)"
       (war-change)="handleonChange($event)"
       (war-value-change)="handleonValueChange($event)"
       (war-editor-resolved)="handleonEditorResolved($event)"
       (war-category-expanded)="handleonCategoryExpanded($event)"
       (war-category-collapsed)="handleonCategoryCollapsed($event)"
       (war-sort-mode-change)="handleonSortModeChange($event)"
+      (war-sort-mode-changing)="handleonSortModeChanging($event)"
       (war-visibility-change)="handleonVisibilityChange($event)"
       (war-row-expanded)="handleonRowExpanded($event)"
       (war-row-collapsed)="handleonRowCollapsed($event)"
@@ -171,6 +178,8 @@ type NativeElement = HTMLElement & {
       (war-history-change)="handleonHistoryChange($event)"
       (war-variant-change)="handleonVariantChange($event)"
       (war-descriptor-load-error)="handleonDescriptorLoadError($event)"
+      (war-selection-change)="handleonSelectionChange($event)"
+      (war-properties-change)="handleonPropertiesChange($event)"
       (war-sort-error)="handleonSortError($event)"
       (war-metadata-recomputed)="handleonMetadataRecomputed($event)"
       (war-locale-change)="handleonLocaleChange($event)"
@@ -245,6 +254,8 @@ export class WarPropertyGrid {
   readonly categoryOrder = input<WarPropertyCategoryOrder | undefined>();
   readonly sortMode = input<WarPropertySortMode | undefined>();
   readonly sorting = input<WarPropertySorting | undefined>();
+  readonly virtualization = input<boolean | undefined>();
+  readonly selectedProperty = input<string | undefined>();
   readonly showHiddenProperties = input<boolean | undefined>();
   readonly inferDescriptors = input<boolean | undefined>();
   readonly inferenceDepth = input<number | undefined>();
@@ -308,6 +319,9 @@ export class WarPropertyGrid {
   readonly locale = input<string | undefined>();
   readonly showMissingKeys = input<boolean | undefined>();
   readonly selectedObject = input<object | undefined>();
+  readonly pinChange = output<CustomEvent<{ key: string; pinned: boolean }>>();
+  readonly stateRestored =
+    output<CustomEvent<{ state: WarPropertySortState }>>();
   readonly change = output<CustomEvent<WarPropertyChangeDetail>>();
   readonly valueChange = output<
     CustomEvent<{
@@ -327,10 +341,22 @@ export class WarPropertyGrid {
   >();
   readonly categoryExpanded = output<CustomEvent<{ category: string }>>();
   readonly categoryCollapsed = output<CustomEvent<{ category: string }>>();
-  readonly sortModeChange =
-    output<
-      CustomEvent<{ sortMode: WarPropertySortMode; direction?: 'asc' | 'desc' }>
-    >();
+  readonly sortModeChange = output<
+    CustomEvent<{
+      sortMode: WarPropertySortMode;
+      oldMode: WarPropertySortModeName;
+      newMode: WarPropertySortModeName;
+      source: 'toolbar' | 'api';
+      direction?: 'asc' | 'desc';
+    }>
+  >();
+  readonly sortModeChanging = output<
+    CustomEvent<{
+      oldMode: WarPropertySortModeName;
+      newMode: WarPropertySortModeName;
+      source: 'toolbar' | 'api';
+    }>
+  >();
   readonly visibilityChange =
     output<CustomEvent<{ shown: string[]; hidden: string[] }>>();
   readonly rowExpanded = output<CustomEvent<{ key: string }>>();
@@ -360,6 +386,10 @@ export class WarPropertyGrid {
   >();
   readonly variantChange = output<CustomEvent<{ from: string; to: string }>>();
   readonly descriptorLoadError = output<CustomEvent<{ error: unknown }>>();
+  readonly selectionChange =
+    output<CustomEvent<{ selectedProperty: string }>>();
+  readonly propertiesChange =
+    output<CustomEvent<{ added: string[]; removed: string[] }>>();
   readonly sortError = output<CustomEvent<{ error: unknown }>>();
   readonly metadataRecomputed = output<CustomEvent<{ keys: string[] }>>();
   readonly localeChange = output<CustomEvent<{ locale: string }>>();
@@ -424,6 +454,8 @@ export class WarPropertyGrid {
       syncProp(control, 'categoryOrder', this.categoryOrder());
       syncProp(control, 'sortMode', this.sortMode());
       syncProp(control, 'sorting', this.sorting());
+      syncProp(control, 'virtualization', this.virtualization());
+      syncProp(control, 'selectedProperty', this.selectedProperty());
       syncProp(control, 'showHiddenProperties', this.showHiddenProperties());
       syncProp(control, 'inferDescriptors', this.inferDescriptors());
       syncProp(control, 'inferenceDepth', this.inferenceDepth());
@@ -485,6 +517,18 @@ export class WarPropertyGrid {
     });
   }
 
+  protected handleonPinChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ key: string; pinned: boolean }>;
+
+    this.pinChange.emit(customEvent);
+  }
+
+  protected handleonStateRestored(event: Event): void {
+    const customEvent = event as CustomEvent<{ state: WarPropertySortState }>;
+
+    this.stateRestored.emit(customEvent);
+  }
+
   protected handleonChange(event: Event): void {
     const customEvent = event as CustomEvent<WarPropertyChangeDetail>;
 
@@ -528,10 +572,23 @@ export class WarPropertyGrid {
   protected handleonSortModeChange(event: Event): void {
     const customEvent = event as CustomEvent<{
       sortMode: WarPropertySortMode;
+      oldMode: WarPropertySortModeName;
+      newMode: WarPropertySortModeName;
+      source: 'toolbar' | 'api';
       direction?: 'asc' | 'desc';
     }>;
 
     this.sortModeChange.emit(customEvent);
+  }
+
+  protected handleonSortModeChanging(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      oldMode: WarPropertySortModeName;
+      newMode: WarPropertySortModeName;
+      source: 'toolbar' | 'api';
+    }>;
+
+    this.sortModeChanging.emit(customEvent);
   }
 
   protected handleonVisibilityChange(event: Event): void {
@@ -645,6 +702,21 @@ export class WarPropertyGrid {
     const customEvent = event as CustomEvent<{ error: unknown }>;
 
     this.descriptorLoadError.emit(customEvent);
+  }
+
+  protected handleonSelectionChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ selectedProperty: string }>;
+
+    this.selectionChange.emit(customEvent);
+  }
+
+  protected handleonPropertiesChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      added: string[];
+      removed: string[];
+    }>;
+
+    this.propertiesChange.emit(customEvent);
   }
 
   protected handleonSortError(event: Event): void {

@@ -1,6 +1,8 @@
 /** One category heading or property row. */
 import { html, nothing, type TemplateResult } from 'lit';
 import type { CategoryRow, PropertyRow } from './property-rows.js';
+import { getRowPosition } from './aria-rows.js';
+import { isAddedRow } from './dynamic-properties.js';
 import { getState } from './grid-state.js';
 import { applyPathReset } from './reset.js';
 import { getFailures } from './multi-validation.js';
@@ -13,6 +15,7 @@ import {
   type GridContext,
 } from './features/grid.js';
 import { closeLoad } from './lazy-values.js';
+import { openPinMenu, renderPinMenu } from './pinning.js';
 import { renderStatusRow } from './lazy-rows.js';
 import { resolveOutsideEdit } from './refresh.js';
 import { isRenamable, renderConflict, renderKey } from './name-render.js';
@@ -55,6 +58,9 @@ export function renderCategory(
     data-row=${row.id}
     tabindex=${active ? 0 : -1}
     aria-level="1"
+    aria-rowindex=${getRowPosition(row)?.index ?? nothing}
+    aria-posinset=${getRowPosition(row)?.inSet ?? nothing}
+    aria-setsize=${getRowPosition(row)?.setSize ?? nothing}
     aria-expanded=${row.expanded}
     @dblclick=${() => toggleRow(context, row)}
   >
@@ -198,6 +204,35 @@ function renderFailures(context: GridContext, row: PropertyRow): unknown {
   </details>`;
 }
 
+/** The parts of a property row, which style its state. */
+function getRowParts(
+  context: GridContext,
+  row: PropertyRow,
+  active: boolean,
+): string {
+  const parts = ['row'];
+  const marked = row.changed && context.host.showModifiedIndicator !== false;
+  if (marked) parts.push('changed');
+  if (row.pending) parts.push('pending');
+  if (row.recomputed) parts.push('recomputed');
+  if (row.message) parts.push('invalid');
+  if (active) parts.push('active');
+  if (row.hidden) parts.push('hidden');
+  if (isAddedRow(context.host, row.id)) parts.push('added');
+  return parts.join(' ');
+}
+
+/** A right click on the row, outside its editor, opens its menu. */
+function handleRowMenu(
+  context: GridContext,
+  row: PropertyRow,
+  event: Event,
+): void {
+  const from = event.composedPath()[0] as Element;
+  if (from.matches('input, textarea, select')) return;
+  if (openPinMenu(context, row)) event.preventDefault();
+}
+
 /** Renders one property row. */
 export function renderRow(
   context: GridContext,
@@ -210,21 +245,21 @@ export function renderRow(
   const conflict = resolveOutsideEdit(context.host, row, (value) =>
     context.text('propertyGridUpdatedOutside', { name: row.label, value }),
   );
-  const parts = ['row'];
-  const marked = row.changed && context.host.showModifiedIndicator !== false;
-  if (marked) parts.push('changed');
-  if (row.pending) parts.push('pending');
-  if (row.recomputed) parts.push('recomputed');
-  if (row.message) parts.push('invalid');
-  if (active) parts.push('active');
-  if (row.hidden) parts.push('hidden');
+  const position = getRowPosition(row);
   return html`<div
-    part=${parts.join(' ')}
+    part=${getRowParts(context, row, active)}
     role="row"
     data-row=${row.id}
     tabindex=${tab}
     aria-level=${row.level}
+    aria-rowindex=${position?.index ?? nothing}
+    aria-posinset=${position?.inSet ?? nothing}
+    aria-setsize=${position?.setSize ?? nothing}
     aria-busy=${row.busy ? 'true' : nothing}
+    aria-description=${
+      row.pinned ? context.text('propertyGridPinnedRow') : nothing
+    }
+    @contextmenu=${(event: Event) => handleRowMenu(context, row, event)}
     aria-expanded=${row.expandable ? String(row.expanded) : nothing}
     style="--_level:${row.level - 1}"
   >
@@ -242,6 +277,7 @@ export function renderRow(
       </div>
       ${row.message ? renderError(context, row) : nothing}
       ${conflict ? renderConflict(context, row) : nothing}
+      ${renderPinMenu(context, row)}
     </div>
   </div>`;
 }

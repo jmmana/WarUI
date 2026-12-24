@@ -1,6 +1,6 @@
 /** The data options of `war-property-grid`: binding, commits and history. */
 import type { PropertyDeclarations } from 'lit';
-import { PropertyGridApi } from './property-grid-api.js';
+import { PropertyGridSortApi } from './sort-api.js';
 import type { WarPropertySorting } from './sort-types.js';
 import type {
   WarPropertyChangeDecision,
@@ -31,7 +31,7 @@ import type {
 } from './property-grid-types.js';
 
 /** Reactive options that only the lazy code reads. */
-export abstract class PropertyGridOptions extends PropertyGridApi {
+export abstract class PropertyGridOptions extends PropertyGridSortApi {
   static override properties: PropertyDeclarations = {
     // Read by the lazy code only; no attribute. These three load it; the rest
     // become reactive when it arrives (`lazy-options.ts`).
@@ -182,6 +182,10 @@ export abstract class PropertyGridOptions extends PropertyGridApi {
   declare sortMode: WarPropertySortMode | undefined;
   /** Direction, comparators and collation of the order. */
   declare sorting: WarPropertySorting | undefined;
+  /** Only the rows in view are drawn, all of one height. */
+  declare virtualization: boolean | undefined;
+  /** The dot path of the selected property. */
+  declare selectedProperty: string | undefined;
   /** Shows the hidden rows, dimmed, for debugging. */
   declare showHiddenProperties: boolean | undefined;
   /** With a list of descriptors: also rows for the keys it does not name. */

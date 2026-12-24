@@ -143,6 +143,24 @@ export function parsePath(
   return keys.length && keys.every(isWritableKey) ? keys : undefined;
 }
 
+/** The text of a path that `parsePath` reads back, dots in keys included. */
+export function formatPath(
+  path: readonly string[],
+  syntax: 'dot' | 'jsonPointer' = 'dot',
+): string {
+  if (syntax === 'jsonPointer')
+    return path
+      .map((key) => `/${key.replaceAll('~', '~0').replaceAll('/', '~1')}`)
+      .join('');
+  return path.reduce((text, key) => {
+    if (/[.[\]]/.test(key)) {
+      const quote = key.includes("'") ? '"' : "'";
+      return `${text}[${quote}${key}${quote}]`;
+    }
+    return text ? `${text}.${key}` : key;
+  }, '');
+}
+
 /** The keys of a path as hosts know them: array positions are numbers. */
 export function createPublicPath(
   root: unknown,

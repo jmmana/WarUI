@@ -3,7 +3,6 @@ import { handleResolution, renderDiagnostics } from './report-diagnostics.js';
 import { renderProviderState } from './async-sources.js';
 import { renderVariants } from './schema-variants.js';
 import { html, nothing, type TemplateResult } from 'lit';
-import { repeat } from 'lit/directives/repeat.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { createRows, type GridRow, type PropertyRow } from './property-rows.js';
 import { getState } from './grid-state.js';
@@ -12,6 +11,7 @@ import { hasHistory } from './history.js';
 import { applyDiscard, applyPending } from './batch.js';
 import { renderCategory, renderRow } from './row-render.js';
 import { handleKeydown } from './grid-keyboard.js';
+import { handleRowsScroll, renderRows } from './virtual-rows.js';
 import { renderHelpPanel } from './help-panel.js';
 import { handleTip } from './description-tip.js';
 import { renderSplitter } from './name-splitter.js';
@@ -19,7 +19,12 @@ import { loadOptional, getErrors, type GridContext } from './features/grid.js';
 import type * as Toolbar from './features/toolbar.js';
 import type * as Diagnostics from './features/diagnostics.js';
 import { featureModule } from '../../base/features.js';
+import { getGridLabel, renderColumns, updateRowAria } from './aria-rows.js';
+import { handleSelection, setSelection } from './selection.js';
 import { handleSortAnnouncement } from './sort-announce.js';
+import { handleSortModeChange } from './sort-mode.js';
+import { handleMovedRow } from './sort-hold.js';
+import { handleStateSave, handleStoredState } from './sort-state.js';
 import { emitValidityChanges } from './validity.js';
 import { emitResolvedDescriptors } from './resolved.js';
 import { applyVisibility, type Seen } from './visibility.js';
@@ -58,6 +63,7 @@ function setActive(
     state.editing = { id: found.id, value: found.value };
     state.seen = undefined;
   }
+  if (found) setSelection(context, found);
   if (!row || state.active === row.dataset.row) return;
   state.active = row.dataset.row!;
   context.host.requestUpdate();
@@ -74,13 +80,25 @@ function getName(host: GridContext['host']): string {
   return host.label || named || (host.getAttribute('aria-label') ?? '');
 }
 
+const createRowRender =
+  (context: GridContext, active: GridRow | undefined) => (row: GridRow) =>
+    row.kind === 'category'
+      ? renderCategory(context, row, row.id === active?.id)
+      : renderRow(context, row, row.id === active?.id);
+
 function renderGrid(
   context: GridContext,
   rows: readonly GridRow[],
   active: GridRow | undefined,
 ): TemplateResult {
-  const { host, text } = context;
-  return html`<div class="scroller">
+  const { host } = context;
+  const { sort, count } = updateRowAria(context, rows);
+  const { length } = getState(host).targets;
+  return html`<div
+    class="scroller"
+    ?data-virtual=${host.virtualization}
+    @scroll=${(event: Event) => handleRowsScroll(context, event)}
+  >
     <div
       class="content"
       style=${styleMap({
@@ -91,7 +109,8 @@ function renderGrid(
         part="grid"
         role="treegrid"
         lang=${context.locale}
-        aria-label=${getName(host) || text('propertyGridLabel')}
+        aria-label=${getGridLabel(context, getName(host), length)}
+        aria-rowcount=${count}
         aria-keyshortcuts=${
           hasHistory(host)
             ? 'Control+Z Control+Y Control+Shift+Z Meta+Z Meta+Shift+Z'
@@ -108,14 +127,8 @@ function renderGrid(
         @pointerout=${handleTip}
         @keydown=${(event: KeyboardEvent) => handleKeydown(context, rows, event)}
       >
-        ${repeat(
-          rows,
-          (row) => row.id,
-          (row) =>
-            row.kind === 'category'
-              ? renderCategory(context, row, row.id === active?.id)
-              : renderRow(context, row, row.id === active?.id),
-        )}
+        ${renderColumns(context, sort)}
+        ${renderRows(context, rows, active, createRowRender(context, active))}
       </div>
       ${rows.length ? renderSplitter(context) : nothing}
     </div>
@@ -133,20 +146,6 @@ function emitDiscovery(context: GridContext, count: number): void {
       context.text('propertyGridFields', { count }),
     );
   state.discovery = next;
-}
-
-/** `war-sort-mode-change`, when `sortMode` is another one than before. */
-function emitSortMode(context: GridContext): void {
-  const state = getState(context.host);
-  const sortMode = context.host.sortMode ?? 'order';
-  const direction = context.host.sorting?.direction;
-  const now = `${sortMode} ${direction ?? 'asc'}`;
-  if (state.sortMode === now) return;
-  const first = state.sortMode === undefined;
-  state.sortMode = now;
-  if (first) return;
-  const detail = { sortMode, ...(direction && { direction }) };
-  queueMicrotask(() => context.emit('sort-mode-change', detail));
 }
 
 /** Apply and Discard, while the commit mode is `manual`. */
@@ -199,13 +198,22 @@ export function render(host: unknown, context: GridContext): TemplateResult {
   }
 }
 
+/** Says and saves a new order. */
+function handleSortNews(context: GridContext, rows: readonly GridRow[]): void {
+  handleSortModeChange(context);
+  handleSortAnnouncement(context, rows);
+  handleStateSave(context);
+}
+
 function renderContent(context: GridContext): TemplateResult {
   const state = getState(context.host);
   if (handleResolution(context.host).isFailed)
     return renderSchemaError(context);
+  handleStoredState(context);
   const seen: Seen = new Map();
   const rows = createRows({ ...context, state, seen });
   applyVisibility(context, rows, seen);
+  handleSelection(context, rows);
   emitValidityChanges(context, rows);
   if (context.host.inferDescriptors) emitResolvedDescriptors(context);
   const active = getActiveRow(rows, state.active);
@@ -217,8 +225,7 @@ function renderContent(context: GridContext): TemplateResult {
     : undefined;
   reportValidity(context);
   emitDiscovery(context, found);
-  emitSortMode(context);
-  handleSortAnnouncement(context, rows);
+  handleSortNews(context, rows);
   if (context.host.diagnostics?.enabled)
     loadOptional<typeof Diagnostics>(
       context.host,
@@ -238,6 +245,7 @@ function renderContent(context: GridContext): TemplateResult {
             : 'propertyGridEmpty',
         )}
       </p>`;
+  handleMovedRow(context, rows);
   const panel = renderHelpPanel(context, active);
   const beside = context.host.helpPanelPosition === 'right';
   return html`${toolbar?.renderToolbar(context, found) ?? nothing}
