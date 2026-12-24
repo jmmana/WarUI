@@ -21,7 +21,10 @@ export default dataviewExample({
     },
   ],
   controls: [
-    choice('spec', 'Spec', 'sort and select', Object.keys(CYPRESS_SPECS)),
+    // Written out, not read from CYPRESS_SPECS: the built site groups the
+    // examples in one chunk, which runs before the chunk of a module only this
+    // page imports, so its values are not there yet while the module loads.
+    choice('spec', 'Spec', 'sort and select', ['sort and select', 'filter']),
     check('prefix', 'Second list with its own prefix'),
   ],
   attributes: (values) => [

@@ -13,14 +13,14 @@ async function openExample(page: Page, id: string): Promise<string[]> {
 
 test('DATA-A14-F01 a control changes the live list', async ({ page }) => {
   const errors = await openExample(page, 'DATA-A14-F01');
-  await page.getByLabel('Density').selectOption('compact');
+  await page.locator('select[name="density"]').selectOption('compact');
   await expect(page.getByText('density set to compact')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
 test('DATA-A14-F02 the source follows the controls', async ({ page }) => {
   const errors = await openExample(page, 'DATA-A14-F02');
-  await page.getByLabel('Density').selectOption('compact');
+  await page.locator('select[name="density"]').selectOption('compact');
   await page.getByRole('tab', { name: 'Example', exact: true }).click();
   await expect(page.locator('#example')).toContainText('compact');
   expect(errors).toEqual([]);
