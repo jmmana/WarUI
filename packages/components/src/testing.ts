@@ -32,3 +32,8 @@ export {
   type DataViewHarness,
   type DataViewHarnessState,
 } from './components/data-view/data-view-harness.js';
+export {
+  createDataViewLocator,
+  type DataViewLocator,
+  type DataViewLocatorOptions,
+} from './components/data-view/data-view-locator.js';
