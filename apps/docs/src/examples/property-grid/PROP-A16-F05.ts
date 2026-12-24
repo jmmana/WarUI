@@ -49,9 +49,12 @@ const example: Example = {
         'war-value-change': () => queueMicrotask(say),
       },
     );
-    addButton(target, 'Make 10 random edits', async () => {
-      for (let i = 0; i < 10; i++)
-        await grid.setValue('count', Math.floor(Math.random() * 1000) + i);
+    addButton(target, 'Make 10 edits', async () => {
+      // Always up: an edit that changes nothing adds no step.
+      for (let i = 0; i < 10; i++) {
+        const { count } = grid.value as { count: number };
+        await grid.setValue('count', count + 1);
+      }
     });
     show = addPanel(target, 'Stack');
     say();
