@@ -58,6 +58,14 @@ public partial class WarKanban : IAsyncDisposable
     [Parameter] public bool? HeaderSticky { get; set; }
     [Parameter] public bool? FooterSticky { get; set; }
     [Parameter] public bool? AnnounceFooter { get; set; }
+    [Parameter] public JsonElement? GroupHeaderTemplate { get; set; }
+    [Parameter] public JsonElement? MaxNestingDepth { get; set; }
+    [Parameter] public string? Orientation { get; set; }
+    [Parameter] public JsonElement? LaneHeight { get; set; }
+    [Parameter] public string? LaneHeaderPosition { get; set; }
+    [Parameter] public JsonElement? Breakpoints { get; set; }
+    [Parameter] public JsonElement? VirtualizeColumns { get; set; }
+    [Parameter] public JsonElement? ColumnOverscan { get; set; }
     [Parameter] public JsonElement? ColumnErrors { get; set; }
     [Parameter] public JsonElement? ShowErrorDetails { get; set; }
     [Parameter] public JsonElement? Collapsible { get; set; }
@@ -86,6 +94,9 @@ public partial class WarKanban : IAsyncDisposable
     [Parameter] public JsonElement? ColumnMinBodyHeight { get; set; }
     [Parameter] public double? ScrollLeft { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBoardReady { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBreakpointChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRenderedColumnsChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnOrientationChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLayoutChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCardMove { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCardAdd { get; set; }
@@ -135,6 +146,8 @@ public partial class WarKanban : IAsyncDisposable
         ["header-sticky"] = HeaderSticky,
         ["footer-sticky"] = FooterSticky,
         ["announce-footer"] = AnnounceFooter,
+        ["orientation"] = Orientation,
+        ["lane-header-position"] = LaneHeaderPosition,
         ["scroll-behavior"] = ScrollBehavior,
         ["horizontal-scroll"] = HorizontalScroll,
         ["empty-board-text"] = EmptyBoardText,
@@ -150,6 +163,9 @@ public partial class WarKanban : IAsyncDisposable
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
                 ["war-board-ready"] = nameof(ReceiveOnBoardReady),
+                ["war-breakpoint-change"] = nameof(ReceiveOnBreakpointChange),
+                ["war-rendered-columns-change"] = nameof(ReceiveOnRenderedColumnsChange),
+                ["war-orientation-change"] = nameof(ReceiveOnOrientationChange),
                 ["war-layout-change"] = nameof(ReceiveOnLayoutChange),
                 ["war-card-move"] = nameof(ReceiveOnCardMove),
                 ["war-card-add"] = nameof(ReceiveOnCardAdd),
@@ -227,6 +243,14 @@ public partial class WarKanban : IAsyncDisposable
             ["headerSticky"] = HeaderSticky,
             ["footerSticky"] = FooterSticky,
             ["announceFooter"] = AnnounceFooter,
+            ["groupHeaderTemplate"] = GroupHeaderTemplate,
+            ["maxNestingDepth"] = MaxNestingDepth,
+            ["orientation"] = Orientation,
+            ["laneHeight"] = LaneHeight,
+            ["laneHeaderPosition"] = LaneHeaderPosition,
+            ["breakpoints"] = Breakpoints,
+            ["virtualizeColumns"] = VirtualizeColumns,
+            ["columnOverscan"] = ColumnOverscan,
             ["columnErrors"] = ColumnErrors,
             ["showErrorDetails"] = ShowErrorDetails,
             ["collapsible"] = Collapsible,
@@ -261,6 +285,24 @@ public partial class WarKanban : IAsyncDisposable
     public async Task ReceiveOnBoardReady(JsonElement detail)
     {
         await OnBoardReady.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBreakpointChange(JsonElement detail)
+    {
+        await OnBreakpointChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRenderedColumnsChange(JsonElement detail)
+    {
+        await OnRenderedColumnsChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnOrientationChange(JsonElement detail)
+    {
+        await OnOrientationChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

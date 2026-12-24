@@ -3,6 +3,7 @@
 import '@warlockcode/warui/components/kanban/war-kanban';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
+  KanbanBreakpoint,
   KanbanCard,
   KanbanCardAddDetail,
   KanbanCardDeleteDetail,
@@ -87,6 +88,14 @@ type NativeElement = HTMLElement & {
   headerSticky?: boolean;
   footerSticky?: boolean;
   announceFooter?: boolean;
+  groupHeaderTemplate?: KanbanColumnTemplate | undefined;
+  maxNestingDepth?: number | undefined;
+  orientation?: 'horizontal' | 'vertical' | undefined;
+  laneHeight?: number | undefined;
+  laneHeaderPosition?: 'start' | 'top' | undefined;
+  breakpoints?: readonly KanbanBreakpoint[] | undefined;
+  virtualizeColumns?: boolean | undefined;
+  columnOverscan?: number | undefined;
   columnErrors?: Readonly<Record<string, KanbanColumnError>> | undefined;
   showErrorDetails?: boolean | undefined;
   collapsible?: boolean | undefined;
@@ -159,6 +168,14 @@ export interface WarKanbanProps extends Omit<
   | 'headerSticky'
   | 'footerSticky'
   | 'announceFooter'
+  | 'groupHeaderTemplate'
+  | 'maxNestingDepth'
+  | 'orientation'
+  | 'laneHeight'
+  | 'laneHeaderPosition'
+  | 'breakpoints'
+  | 'virtualizeColumns'
+  | 'columnOverscan'
   | 'columnErrors'
   | 'showErrorDetails'
   | 'collapsible'
@@ -187,6 +204,9 @@ export interface WarKanbanProps extends Omit<
   | 'columnMinBodyHeight'
   | 'scrollLeft'
   | 'onBoardReady'
+  | 'onBreakpointChange'
+  | 'onRenderedColumnsChange'
+  | 'onOrientationChange'
   | 'onLayoutChange'
   | 'onCardMove'
   | 'onCardAdd'
@@ -263,6 +283,14 @@ export interface WarKanbanProps extends Omit<
   headerSticky?: boolean;
   footerSticky?: boolean;
   announceFooter?: boolean;
+  groupHeaderTemplate?: KanbanColumnTemplate | undefined;
+  maxNestingDepth?: number | undefined;
+  orientation?: 'horizontal' | 'vertical' | undefined;
+  laneHeight?: number | undefined;
+  laneHeaderPosition?: 'start' | 'top' | undefined;
+  breakpoints?: readonly KanbanBreakpoint[] | undefined;
+  virtualizeColumns?: boolean | undefined;
+  columnOverscan?: number | undefined;
   columnErrors?: Readonly<Record<string, KanbanColumnError>> | undefined;
   showErrorDetails?: boolean | undefined;
   collapsible?: boolean | undefined;
@@ -291,6 +319,9 @@ export interface WarKanbanProps extends Omit<
   columnMinBodyHeight?: number | undefined;
   scrollLeft?: number;
   onBoardReady?: (event: CustomEvent) => void;
+  onBreakpointChange?: (event: CustomEvent) => void;
+  onRenderedColumnsChange?: (event: CustomEvent) => void;
+  onOrientationChange?: (event: CustomEvent) => void;
   onLayoutChange?: (event: CustomEvent) => void;
   onCardMove?: (event: CustomEvent<KanbanCardMoveDetail>) => void;
   onCardAdd?: (event: CustomEvent<KanbanCardAddDetail>) => void;
@@ -367,6 +398,14 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
       headerSticky,
       footerSticky,
       announceFooter,
+      groupHeaderTemplate,
+      maxNestingDepth,
+      orientation,
+      laneHeight,
+      laneHeaderPosition,
+      breakpoints,
+      virtualizeColumns,
+      columnOverscan,
       columnErrors,
       showErrorDetails,
       collapsible,
@@ -395,6 +434,9 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
       columnMinBodyHeight,
       scrollLeft,
       onBoardReady,
+      onBreakpointChange,
+      onRenderedColumnsChange,
+      onOrientationChange,
       onLayoutChange,
       onCardMove,
       onCardAdd,
@@ -476,6 +518,14 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
       syncProp(node, 'headerSticky', headerSticky);
       syncProp(node, 'footerSticky', footerSticky);
       syncProp(node, 'announceFooter', announceFooter);
+      syncProp(node, 'groupHeaderTemplate', groupHeaderTemplate);
+      syncProp(node, 'maxNestingDepth', maxNestingDepth);
+      syncProp(node, 'orientation', orientation);
+      syncProp(node, 'laneHeight', laneHeight);
+      syncProp(node, 'laneHeaderPosition', laneHeaderPosition);
+      syncProp(node, 'breakpoints', breakpoints);
+      syncProp(node, 'virtualizeColumns', virtualizeColumns);
+      syncProp(node, 'columnOverscan', columnOverscan);
       syncProp(node, 'columnErrors', columnErrors);
       syncProp(node, 'showErrorDetails', showErrorDetails);
       syncProp(node, 'collapsible', collapsible);
@@ -507,6 +557,24 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
         onBoardReady?.(event as CustomEvent);
       };
       node.addEventListener('war-board-ready', handleonBoardReady);
+      const handleonBreakpointChange = (event: Event) => {
+        onBreakpointChange?.(event as CustomEvent);
+      };
+      node.addEventListener('war-breakpoint-change', handleonBreakpointChange);
+      const handleonRenderedColumnsChange = (event: Event) => {
+        onRenderedColumnsChange?.(event as CustomEvent);
+      };
+      node.addEventListener(
+        'war-rendered-columns-change',
+        handleonRenderedColumnsChange,
+      );
+      const handleonOrientationChange = (event: Event) => {
+        onOrientationChange?.(event as CustomEvent);
+      };
+      node.addEventListener(
+        'war-orientation-change',
+        handleonOrientationChange,
+      );
       const handleonLayoutChange = (event: Event) => {
         onLayoutChange?.(event as CustomEvent);
       };
@@ -635,6 +703,18 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
       node.addEventListener('war-swimlanes-built', handleonSwimlanesBuilt);
       return () => {
         node.removeEventListener('war-board-ready', handleonBoardReady);
+        node.removeEventListener(
+          'war-breakpoint-change',
+          handleonBreakpointChange,
+        );
+        node.removeEventListener(
+          'war-rendered-columns-change',
+          handleonRenderedColumnsChange,
+        );
+        node.removeEventListener(
+          'war-orientation-change',
+          handleonOrientationChange,
+        );
         node.removeEventListener('war-layout-change', handleonLayoutChange);
         node.removeEventListener('war-card-move', handleonCardMove);
         node.removeEventListener('war-card-add', handleonCardAdd);
