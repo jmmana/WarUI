@@ -28,6 +28,14 @@ export function getRangeLimits(host: DateTimePickerHost): {
   return { minLength: min, maxLength: max, unit: counted };
 }
 
+/** What to say about a range that is too short or too long. */
+export function getLengthMessage(host: DateTimePickerHost, violation: string): string | undefined {
+  const { minLength, maxLength, unit } = getRangeLimits(host);
+  if (violation === 'min-length') return `Choose at least ${minLength} ${unit}.`;
+  if (violation === 'max-length') return `Choose at most ${maxLength} ${unit}.`;
+  return undefined;
+}
+
 /** Whether a range may go over disabled days. */
 export function isDisabledInsideAllowed(host: DateTimePickerHost): boolean {
   if (host.rangeDisabledPolicy)
