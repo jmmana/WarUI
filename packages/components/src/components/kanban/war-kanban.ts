@@ -1,9 +1,4 @@
-import type {
-  CSSResultGroup,
-  PropertyDeclarations,
-  PropertyValues,
-  TemplateResult,
-} from 'lit';
+import type { CSSResultGroup, PropertyDeclarations, TemplateResult } from 'lit';
 import { defineFeatures } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -250,15 +245,6 @@ export class WarKanban extends KanbanViewElement {
   }
 
   /** Emits layout-change when the column width or width mode changes. @exception default-path */
-  protected override updated(changes: PropertyValues<this>): void {
-    super.updated(changes);
-    for (const reason of ['columnWidth', 'columnWidthMode'] as const) {
-      if (changes.has(reason) && changes.get(reason) !== undefined) {
-        this.emit('layout-change', { reason, value: this[reason] });
-      }
-    }
-  }
-
   /** Searches the cards, as typing in the search box does. */
   setSearchText(searchText: string): void {
     this.searchText = searchText;
@@ -267,22 +253,16 @@ export class WarKanban extends KanbanViewElement {
 
   /** Undoes the last board change made here; false when there is nothing to undo. */
   undo(): boolean {
-    return (
-      this.feature<HistoryFeature>('interact')?.handleHistoryStep(
-        this,
-        'undo',
-      ) ?? false
-    );
+    return this.handleHistory('undo');
   }
 
-  /** Redoes the last undone change; false when there is nothing to redo. */
   redo(): boolean {
-    return (
-      this.feature<HistoryFeature>('interact')?.handleHistoryStep(
-        this,
-        'redo',
-      ) ?? false
-    );
+    return this.handleHistory('redo');
+  }
+
+  private handleHistory(action: 'undo' | 'redo'): boolean {
+    const module = this.feature<HistoryFeature>('interact');
+    return module?.handleHistoryStep(this, action) ?? false;
   }
 
   protected override render(): TemplateResult {

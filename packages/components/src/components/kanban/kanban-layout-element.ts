@@ -1,4 +1,4 @@
-import type { PropertyDeclarations, PropertyValues } from 'lit';
+import type { PropertyDeclarations } from 'lit';
 import { WarElement } from '../../base/war-element.js';
 import type {
   KanbanColumnTemplate,
@@ -63,8 +63,6 @@ export class KanbanLayoutElement extends WarElement {
   declare emptyColumnTemplate: KanbanColumnTemplate | undefined;
   declare columnMinBodyHeight: number | undefined;
 
-  private restoreScroll: (() => void) | undefined;
-
   private getBoard(): HTMLElement | null {
     return (
       this.renderRoot?.querySelector<HTMLElement>('[part="board"]') ?? null
@@ -81,27 +79,5 @@ export class KanbanLayoutElement extends WarElement {
     if (!board) return;
     this.feature<BoardFeature>('board')?.setScrollSource(board);
     board.scrollLeft = this.direction === 'rtl' ? -value : value;
-  }
-
-  /** Remembers what is in view before the scroll mode changes. @exception default-path */
-  protected override willUpdate(changes: PropertyValues): void {
-    super.willUpdate(changes);
-    if (changes.has('scrollMode') && this.hasUpdated)
-      this.restoreScroll = this.feature<BoardFeature>(
-        'board',
-      )?.getScrollRestore(this.renderRoot);
-  }
-
-  /** Scrolls back after a mode change and reports a new density. @exception default-path */
-  protected override updated(changes: PropertyValues): void {
-    super.updated(changes);
-    this.restoreScroll?.();
-    this.restoreScroll = undefined;
-    const previous: unknown = changes.get('density');
-    if (previous !== undefined)
-      this.emit('density-change', {
-        previous,
-        density: this.density,
-      });
   }
 }

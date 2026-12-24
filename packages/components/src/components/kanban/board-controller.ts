@@ -13,6 +13,7 @@ import {
 } from './column-resize.js';
 import { handleLayoutScroll, handleWheel, setLayout } from './board-layout.js';
 import { getBoardUi } from './board-state.js';
+import { createReporter } from './board-reports.js';
 import { getBoardText } from './kanban-text.js';
 
 const DEFAULT_LABEL = 'Kanban board';
@@ -167,7 +168,9 @@ export function createBoardController(host: KanbanHost): WarFeatureController {
   let laneSignature = '';
   const reported = new WeakSet<KanbanColumnError>();
   const ranges = new Map<string, string>();
+  const reporter = createReporter(host);
   return {
+    willUpdate: (changes) => reporter.willUpdate(changes),
     hostConnected() {
       for (const [type, listener] of listeners)
         host.renderRoot.addEventListener(
@@ -189,7 +192,8 @@ export function createBoardController(host: KanbanHost): WarFeatureController {
       watcher.stop();
       unwatch?.();
     },
-    updated() {
+    updated(changes) {
+      reporter.updated(changes);
       laneSignature = emitLanesBuilt(host, laneSignature);
       // A new size changes which cards the next window must mount.
       if (setMeasures(host)) queueMicrotask(() => host.requestUpdate());

@@ -1,7 +1,7 @@
-import type { PropertyDeclarations, PropertyValues } from 'lit';
+import type { PropertyDeclarations } from 'lit';
 import { loadFeature } from '../../base/features.js';
 import { KanbanLayoutElement } from './kanban-layout-element.js';
-import { parseLayoutState } from './kanban-layout-state.js';
+import { isLayoutState } from './kanban-layout-state.js';
 import type {
   KanbanColumnError,
   KanbanLayoutState,
@@ -49,59 +49,55 @@ export class KanbanColumnElement extends KanbanLayoutElement {
   /** Milliseconds of quiet before `war-layout-state-change` (250). */
   declare layoutStateDebounce: number | undefined;
 
-  private isDrawn = false;
-
   /** Version of the objects `getLayoutState` returns. */
   get layoutStateVersion(): number {
     return 1;
   }
 
-  private getBoardFeature(): BoardFeature | undefined {
-    return this.feature<BoardFeature>('board');
-  }
-
-  /** Calls the board code, loading it first when it has not arrived; calls keep their order. */
-  private handleBoardCall(run: (board: BoardFeature) => void): void {
-    const board = this.getBoardFeature();
-    if (board) run(board);
-    else
-      void loadFeature<BoardFeature>(this, 'board').then(
-        (loaded) => loaded && run(loaded),
-      );
+  /**
+   * Calls a function of the board code with the board, loading it first when it
+   * has not arrived; calls keep their order.
+   */
+  protected handleCall(name: string, ...args: unknown[]): void {
+    const run = (module: object | undefined): void => {
+      const calls = module as Record<string, (...all: unknown[]) => void>;
+      calls?.[name]!(this, ...args);
+    };
+    const loaded = this.feature<object>('board');
+    if (loaded) run(loaded);
+    else void loadFeature<object>(this, 'board').then(run);
   }
 
   collapseColumn(columnId: string): void {
-    this.handleBoardCall((board) => board.setColumnCollapsed(this, columnId, true));
+    this.handleCall('setColumnCollapsed', columnId, true);
   }
 
   expandColumn(columnId: string): void {
-    this.handleBoardCall((board) => board.setColumnCollapsed(this, columnId, false));
+    this.handleCall('setColumnCollapsed', columnId, false);
   }
 
   /** Sets the width of a column, kept within its minimum and maximum. */
   setColumnWidth(columnId: string, width: number): void {
-    this.handleBoardCall((board) => board.setColumnWidth(this, columnId, width));
+    this.handleCall('setColumnWidth', columnId, width);
   }
 
   pinColumn(columnId: string, side: 'start' | 'end' = 'start'): void {
-    this.handleBoardCall((board) => board.setColumnPin(this, columnId, side));
+    this.handleCall('setColumnPin', columnId, side);
   }
 
   unpinColumn(columnId: string): void {
-    this.handleBoardCall((board) => board.setColumnPin(this, columnId, 'none'));
+    this.handleCall('setColumnPin', columnId, 'none');
   }
 
   /** Brings a column into view; rejects when there is no such column. */
-  async scrollToColumn(
+  scrollToColumn(
     columnId: string,
-    options: KanbanScrollToOptions = {},
+    options?: KanbanScrollToOptions,
   ): Promise<void> {
-    const board =
-      this.getBoardFeature() ??
-      (await loadFeature<BoardFeature>(this, 'board'));
-    if (!board) throw new Error('WarKanban: the board code did not load');
-    await board.handleColumnForced(this as never, columnId);
-    return board.handleScrollTo(this, columnId, options);
+    return loadFeature<BoardFeature>(this, 'board').then((board) => {
+      if (!board) throw new Error('WarKanban: the board code did not load');
+      return board.handleColumnRequest(this, columnId, options);
+    });
   }
 
   /** Returns the layout the user chose, ready for `JSON.stringify`. */
@@ -122,23 +118,7 @@ export class KanbanColumnElement extends KanbanLayoutElement {
    * and applied when they arrive.
    */
   setLayoutState(state: KanbanLayoutState | string): boolean {
-    const parsed = parseLayoutState(this.layoutStateVersion, state);
-    if (parsed) this.handleBoardCall((board) => board.setLayoutState(this, parsed));
-    return Boolean(parsed);
-  }
-
-  /** Reports layout changes and collapses columns that start collapsed. @exception default-path */
-  protected override updated(changes: PropertyValues): void {
-    super.updated(changes);
-    const isLayout = [
-      'columnWidths',
-      'collapsedColumnIds',
-      'pinnedColumns',
-      'density',
-    ].some((name) => changes.has(name));
-    // What the app sets before the first draw is not a change.
-    if (isLayout && this.isDrawn)
-      this.getBoardFeature()?.handleLayoutChange(this);
-    this.isDrawn = true;
+    this.handleCall('setLayoutState', state, this.layoutStateVersion);
+    return isLayoutState(state, this.layoutStateVersion);
   }
 }
