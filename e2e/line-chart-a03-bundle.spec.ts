@@ -133,4 +133,64 @@ for (const [bundler, load] of BUNDLERS)
       );
       expect(errors.join('\n')).toBe('');
     });
+
+    test('LINE-A03-F10 morphs for the duration and reports', async ({
+      page,
+    }) => {
+      const errors = await openLineChart(page, files);
+      const props = { data: rows(12), animation: { duration: 400 } };
+      await mount(page, props, 'path.line');
+      const seen = await page.evaluate(async () => {
+        const chart = document.querySelector('war-line-chart')!;
+        const path = () => chart.shadowRoot!.querySelector('path.line');
+        const events: unknown[] = [];
+        chart.addEventListener('war-curve-change', (event) =>
+          events.push((event as CustomEvent).detail),
+        );
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        const start = performance.now();
+        chart.curve = 'stepAfter';
+        const shapes = new Set<string>();
+        while (performance.now() - start < 3000) {
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+          const d = path()?.getAttribute('d');
+          if (d) shapes.add(d);
+          if (d?.includes('H')) break;
+        }
+        return { events, shapes: shapes.size, time: performance.now() - start };
+      });
+      expect(seen.events).toEqual([
+        { seriesId: 'value', from: 'linear', to: 'stepAfter' },
+      ]);
+      expect(seen.shapes).toBeGreaterThan(3);
+      // The duration, plus the first download of the curve code and one frame.
+      expect(seen.time).toBeGreaterThan(350);
+      await page.evaluate(() => {
+        document.querySelector('war-line-chart')!.curve = 'linear';
+      });
+      await expect
+        .poll(() =>
+          page.evaluate(() =>
+            document
+              .querySelector('war-line-chart')!
+              .shadowRoot!.querySelector('path.line')!
+              .getAttribute('d'),
+          ),
+        )
+        .not.toContain('H');
+      // With the code at hand the morph takes the duration, within 50 ms.
+      const second = await page.evaluate(async () => {
+        const chart = document.querySelector('war-line-chart')!;
+        const d = () =>
+          chart.shadowRoot!.querySelector('path.line')!.getAttribute('d')!;
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        const start = performance.now();
+        chart.curve = 'stepAfter';
+        while (!d().includes('H') && performance.now() - start < 3000)
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+        return performance.now() - start;
+      });
+      expect(Math.abs(second - 400)).toBeLessThanOrEqual(50);
+      expect(errors.join('\n')).toBe('');
+    });
   });

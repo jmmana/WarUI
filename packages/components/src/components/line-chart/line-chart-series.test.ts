@@ -386,24 +386,6 @@ describe('line rendering (A03)', () => {
     expect(stepPath(P, 'stepBefore')).toBe('M0 10V0H10V30H20V5H30');
     expect(stepPath(P, 'stepMiddle')).toBe('M0 10H5V0H10H15V30H20H25V5H30');
   });
-  it('LINE-A03-F10 one dataset switches between modes', async () => {
-    const c = await mount({ series: [{ id: 'a', yField: 'p' }] });
-    const seen = new Set<string>();
-    for (const curve of [
-      'linear',
-      'monotoneX',
-      'cardinal',
-      'natural',
-      'stepBefore',
-      'stepAfter',
-      'stepMiddle',
-    ] as const) {
-      c.updateSeries('a', { curve });
-      await c.updateComplete;
-      seen.add(line(c, 'a').getAttribute('d')!);
-    }
-    expect(seen.size).toBe(7);
-  });
   it('LINE-A03-F11 dash presets and custom arrays', () => {
     expect(dashArray('solid')).toBe('');
     expect(dashArray('dotted')).toBe('1 4');

@@ -170,7 +170,7 @@ export function renderSeries(scene: LineScene, s: ResolvedSeries) {
   const hidden = scene.isLineCanvas && !flow ? 'hidden' : nothing;
   if (st.segment && rich)
     return svg`<g class="series" data-series=${s.id} visibility=${hidden} aria-hidden="true">${rich.renderSegments(scene, s, at, width)}${marks}</g>`;
-  return svg`<g class="series ${dim && !stateStyle ? 'dimmed' : ''} ${chart.emphasized === s.id ? 'emphasized' : ''}" data-series=${s.id} visibility=${hidden} aria-hidden="true">
+  return svg`<g class="series ${dim && !stateStyle ? 'dimmed' : ''} ${chart.emphasized === s.id ? 'emphasized' : ''}" data-series=${s.id} data-curve=${s.curve} visibility=${hidden} aria-hidden="true">
   ${renderLineBody(scene, s, at, { d, gid, paint, width, opacity, dash, flow, rich, styled })}${defs}${marks}</g>`;
 }
 

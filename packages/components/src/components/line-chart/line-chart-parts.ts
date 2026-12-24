@@ -10,6 +10,7 @@ export interface LineChartParts {
   data: typeof import('./line-chart-data.js');
   interaction: typeof import('./parts/hover.js');
   marks: typeof import('./line-chart-marker-options.js');
+  morph: typeof import('./parts/curve-morph.js');
   source: typeof import('./parts/source-load.js');
   stroke: typeof import('./parts/rich-stroke.js');
   style: typeof import('./parts/line-style.js');
@@ -27,6 +28,7 @@ export const linePartLoaders: {
   data: () => import('./line-chart-data.js'),
   interaction: () => import('./parts/hover.js'),
   marks: () => import('./line-chart-marker-options.js'),
+  morph: () => import('./parts/curve-morph.js'),
   source: () => import('./parts/source-load.js'),
   stroke: () => import('./parts/rich-stroke.js'),
   style: () => import('./parts/line-style.js'),

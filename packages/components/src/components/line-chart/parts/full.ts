@@ -6,6 +6,7 @@ import * as curves from '../line-chart-curves.js';
 import * as data from '../line-chart-data.js';
 import * as interaction from './hover.js';
 import * as marks from '../line-chart-marker-options.js';
+import * as morph from './curve-morph.js';
 import * as source from './source-load.js';
 import * as stroke from './rich-stroke.js';
 import * as style from './line-style.js';
@@ -20,6 +21,7 @@ Object.assign(lineParts, {
   data,
   interaction,
   marks,
+  morph,
   source,
   stroke,
   style,
