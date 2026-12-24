@@ -30,9 +30,14 @@ function getHiddenText(host: WarGanttChart, cell: HTMLElement): string {
       })
       .filter(Boolean)
       .join('\n');
-  return isCut(cell.querySelector('.text'))
-    ? (cell.querySelector('.text')!.textContent ?? '').trim()
-    : '';
+  const value = cell.querySelector('.text');
+  const head = host.renderRoot.querySelector(
+    `[role="treegrid"] .head .cell:nth-child(${Number(cell.dataset['col']) + 1})`,
+  );
+  const isHeadCut = !!head && head.scrollHeight > head.clientHeight;
+  if (!isCut(value) && !isHeadCut) return '';
+  const text = (value?.textContent ?? '').trim();
+  return isHeadCut ? `${head.textContent.trim()}: ${text}` : text;
 }
 
 /** The box below a cell, kept inside the chart. */
