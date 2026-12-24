@@ -102,9 +102,9 @@ describe('line stroke (A03)', () => {
   it('LINE-A03-F24 reports the state the legend sets, once per change', async () => {
     const chart = await mount({});
     const seen = vi.fn();
-    chart.addEventListener('war-series-state-change', (e) =>
-      seen((e as CustomEvent).detail),
-    );
+    chart.addEventListener('war-series-state-change', (e) => {
+      seen((e as CustomEvent<unknown>).detail);
+    });
     const item = one(chart, '.legend-item')!;
     item.dispatchEvent(new Event('focus'));
     item.dispatchEvent(new Event('mouseenter'));

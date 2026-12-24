@@ -2,7 +2,7 @@ import { getLinePart, getTimePart } from './line-chart-parts.js';
 import { isAxisStyled, isScalePending } from './line-chart-records.js';
 import type { Domain, ResolvedSeries } from './line-chart-core-types.js';
 import type { LineBand } from './line-chart-core.js';
-import { niceDomain, stackTops } from './line-chart-scale.js';
+import { niceDomain, stackTops } from './line-chart-scale-math.js';
 import { readField } from './line-chart-fields.js';
 import type { LineChartHost } from './line-chart-host.js';
 import type {

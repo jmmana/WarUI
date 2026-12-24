@@ -7,7 +7,7 @@ import type {
   ResolvedSeries,
 } from '../line-chart-core-types.js';
 import type { LineChartHost } from '../line-chart-host.js';
-import { dashArray } from '../line-chart-paths.js';
+import { dashArray } from '../line-chart-path-text.js';
 
 /** Dash patterns given to series without one by `accessibility.autoDashPatterns`, in slot order. */
 export const AUTO_DASHES: LineDash[] = [

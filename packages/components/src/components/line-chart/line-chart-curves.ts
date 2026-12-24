@@ -1,7 +1,7 @@
 /** Every curve other than `linear`; downloaded when a series asks for one. */
 import { getExtent } from '../../base/get-extent.js';
 import type { LineCurve, XY } from './line-chart-core-types.js';
-import { formatNumber, getLinearPath } from './line-chart-paths.js';
+import { formatNumber, getLinearPath } from './line-chart-path-text.js';
 
 /** Monotone cubic (Fritsch-Carlson) in x: never overshoots between adjacent points. */
 export function getMonotonePath(run: readonly XY[]): string {

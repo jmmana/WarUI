@@ -1,8 +1,7 @@
 import { nothing, svg } from 'lit';
-import { lineChartDecimate } from './line-chart-decimate.js';
 import { renderSeriesMarkers } from './line-chart-template-marks.js';
 import type { ResolvedSeries, XY } from './line-chart-core-types.js';
-import { dashArray, linearPath, runs } from './line-chart-paths.js';
+import { dashArray, linearPath, runs } from './line-chart-path-text.js';
 import {
   type LineScene,
   getSeriesGradientId,
@@ -11,6 +10,7 @@ import {
 } from './line-chart-scene.js';
 import { type LineChartParts, getLinePart } from './line-chart-parts.js';
 import { getStylePart } from './line-chart-records.js';
+import { lineChartDecimate } from './line-chart-decimate.js';
 
 type Point = { x: number; y: number } | null;
 

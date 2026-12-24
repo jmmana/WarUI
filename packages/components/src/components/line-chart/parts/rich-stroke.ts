@@ -1,7 +1,7 @@
 /** Value gradients, x ranges and per-segment styling of a series line. */
 import { nothing, svg } from 'lit';
 import type { ResolvedSeries } from '../line-chart-core-types.js';
-import { dashArray } from '../line-chart-paths.js';
+import { dashArray } from '../line-chart-path-text.js';
 import { valueStops } from '../line-chart-value-stops.js';
 import type { LineScene } from '../line-chart-scene.js';
 import { getDashedSpans, getOpenSpans, renderStripClip } from './line-clips.js';

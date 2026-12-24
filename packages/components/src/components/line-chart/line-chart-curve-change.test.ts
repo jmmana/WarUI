@@ -16,9 +16,9 @@ async function mount(props: Partial<WarLineChart> = {}) {
   document.body.append(chart);
   await chart.updateComplete;
   const seen = vi.fn();
-  chart.addEventListener('war-curve-change', (e) =>
-    seen((e as CustomEvent).detail),
-  );
+  chart.addEventListener('war-curve-change', (e) => {
+    seen((e as CustomEvent<unknown>).detail);
+  });
   return { chart, seen };
 }
 

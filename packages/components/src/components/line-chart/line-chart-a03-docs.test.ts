@@ -39,7 +39,7 @@ describe('line chart documented behaviour (A03)', () => {
       ],
     });
     const key = chart.shadowRoot!.querySelector('.legend-scale')!;
-    expect(key.textContent!.replace(/\s+/g, ' ').trim()).toBe('Net: 10 90');
+    expect(key.textContent.replace(/\s+/g, ' ').trim()).toBe('Net: 10 90');
     expect(key.querySelector('.swatch-scale')!.getAttribute('style')).toBe(
       'background:linear-gradient(to right,blue 0%,red 100%)',
     );

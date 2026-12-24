@@ -1,10 +1,6 @@
 import { getStylePart } from './line-chart-records.js';
 import type { Domain, ResolvedSeries } from './line-chart-core-types.js';
-import { dashArray } from './line-chart-paths.js';
-import {
-  isMarkerStyled,
-  renderCircleMarker,
-} from './line-chart-marker-core.js';
+import { dashArray } from './line-chart-path-text.js';
 import { getLinePart } from './line-chart-parts.js';
 import type { LineChartHost } from './line-chart-host.js';
 import { type TemplateResult, html, nothing } from 'lit';
@@ -43,38 +39,13 @@ export function getLegendKey(
   applySeriesMove(chart, id, at + (ev.key === 'ArrowUp' ? -1 : 1));
 }
 
-/** The marker drawn on the legend swatch of a series: nothing until its code is here. */
-function getLegendMarker(
-  chart: LineChartHost,
-  rs: ResolvedSeries,
-  color: string,
-): TemplateResult | typeof nothing {
-  const mk = rs.markers;
-  const isStyled = isMarkerStyled(mk);
-  const marks = isStyled ? getLinePart(chart, 'marks') : undefined;
-  if (isStyled && !marks && !chart.failedParts.has('marks')) return nothing;
-  const input = {
-    shape: 'circle',
-    symbols: mk.symbols,
-    custom: undefined,
-    cx: 12,
-    cy: 6,
-    size: Math.min(10, Math.max(6, mk.size)),
-    fill: mk.fill ?? color,
-    stroke: mk.stroke,
-    strokeWidth: mk.strokeWidth,
-    opacity: mk.opacity,
-    kind: 'legend',
-    cls: 'legend-marker',
-    mode: 'always',
-    seriesId: rs.id,
-    index: -1,
-    selected: false,
-    anim: undefined,
-  };
-  return marks
-    ? marks.renderLegendMarker(rs, input)
-    : renderCircleMarker(input);
+/** A bar in the colour of the series. */
+function renderPlainSwatch(color: string): TemplateResult {
+  return html`<span
+    class="swatch"
+    style="background:${color}"
+    aria-hidden="true"
+  ></span>`;
 }
 
 /** Legend icon: the series line with its marker shape, fill and stroke. */
@@ -82,7 +53,7 @@ export function renderLegendIcon(
   chart: LineChartHost,
   id: string,
   color: string,
-): TemplateResult {
+): TemplateResult | typeof nothing {
   const rs = chart.resolved.series.find((x) => x.id === id);
   if (rs && (rs.area || rs.bands.length)) {
     const area = getLinePart(chart, 'area');
@@ -100,32 +71,12 @@ export function renderLegendIcon(
       !mk.highContrast &&
       !mk.cycle);
   const dash = dashArray(rs?.stroke.dash);
-  if (!rs || !mk || (plain && !dash))
-    return html`<span
-      class="swatch"
-      style="background:${color}"
-      aria-hidden="true"
-    ></span>`;
-  const marker = plain ? nothing : getLegendMarker(chart, rs, color);
-  return html`<svg
-    class="swatch swatch-marker"
-    part="legend-icon"
-    width="24"
-    height="12"
-    viewBox="0 0 24 12"
-    aria-hidden="true"
-  >
-    <line
-      x1="0"
-      x2="24"
-      y1="6"
-      y2="6"
-      stroke=${color}
-      stroke-width="2"
-      stroke-dasharray=${dash || nothing}
-    ></line>
-    ${marker}
-  </svg>`;
+  if (!rs || !mk || (plain && !dash)) return renderPlainSwatch(color);
+  // The drawn swatch arrives with the code of the dash or of the marker.
+  const name = plain ? 'style' : 'marks';
+  const part = getLinePart(chart, name);
+  if (part) return part.renderStyledSwatch(chart, rs, color, plain);
+  return chart.failedParts.has(name) ? renderPlainSwatch(color) : nothing;
 }
 
 /** Emphasises a series and reports it. */

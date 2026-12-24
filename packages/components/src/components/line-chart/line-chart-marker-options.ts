@@ -1,7 +1,9 @@
 /** The marker options of `war-line-chart`: shapes, symbols, sizes and per-point looks. */
 import { getExtent } from '../../base/get-extent.js';
 import { nothing, svg, type TemplateResult } from 'lit';
-import { markerPath } from './line-chart-paths.js';
+import { markerPath } from './line-chart-marker-path.js';
+
+export { renderStyledSwatch } from './line-chart-legend-swatch.js';
 import { readField, toNumber } from './line-chart-fields.js';
 import type { LinePoint, ResolvedSeries } from './line-chart-core-types.js';
 import {

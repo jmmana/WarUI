@@ -3,7 +3,7 @@ import { getExtent } from '../../../base/get-extent.js';
 import { getSymlogScale } from '../../../base/get-symlog-scale.js';
 import { devWarn } from '../../../base/dev-warn.js';
 import type { Domain } from '../line-chart-core-types.js';
-import { getNiceDomain } from '../line-chart-scale.js';
+import { getNiceDomain } from '../line-chart-scale-math.js';
 import type { WarLineChartYAxis } from '../line-chart-types.js';
 import { getAxisValues } from './value-axis-bounds.js';
 import { getLogDomain } from './value-axis-log.js';

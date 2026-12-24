@@ -2,7 +2,7 @@
 import { html, nothing, svg, type TemplateResult } from 'lit';
 import type { LineSide, ResolvedSeries, XY } from '../line-chart-core-types.js';
 import type { LineChartHost } from '../line-chart-host.js';
-import { dashArray, formatNumber } from '../line-chart-paths.js';
+import { dashArray, formatNumber } from '../line-chart-path-text.js';
 import type { LineScene } from '../line-chart-scene.js';
 import { lineStyleRules } from './line-style-css.js';
 
