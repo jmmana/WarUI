@@ -1,0 +1,144 @@
+/** The public methods of the chart: outline, zoom, scroll and scheduling. */
+import type * as Schedule from './features/schedule.js';
+import type * as Zoom from './features/zoom.js';
+import { GanttBase } from './gantt-base.js';
+import { getCriticalTask } from './gantt-critical.js';
+import type {
+  WarGanttCriticalTask,
+  WarGanttScheduleDetail,
+  WarGanttVisibleRange,
+} from './gantt-option-types.js';
+import { computeVisibleRange } from './gantt-scroll.js';
+import { getData } from './gantt-state.js';
+import { applyScrollDate, applyScrollRow } from './gantt-viewport.js';
+import { getNextLevel } from './gantt-zoom-next.js';
+import type { WarGanttChart } from './war-gantt-chart.js';
+
+export class GanttMethods extends GanttBase {
+  /** @internal */
+  get self(): WarGanttChart {
+    return this as unknown as WarGanttChart;
+  }
+
+  /** Dependencies that are not drawn: unknown tasks, repeats and circles. */
+  get rejectedDependencies() {
+    return this.dependencies.filter((dependency) =>
+      this.feature<typeof import('./features/links.js')>('links')?.isRejected(
+        this.self,
+        dependency,
+      ),
+    );
+  }
+
+  /** Opens a summary task. */
+  expand(id: string): void {
+    this.#setCollapsed(id, false);
+  }
+
+  /** Closes a summary task. */
+  collapse(id: string): void {
+    this.#setCollapsed(id, true);
+  }
+
+  /** Opens or closes a summary task. */
+  toggle(id: string): void {
+    this.#setCollapsed(id, !this.collapsed.has(id));
+  }
+
+  /** Opens every summary task. */
+  expandAll(): void {
+    this.collapsed = new Set();
+  }
+
+  /** Closes every summary task. */
+  collapseAll(): void {
+    const { nodes } = getData(this.self).model;
+    this.collapsed = new Set(
+      nodes.filter((node) => node.children.length).map((node) => node.id),
+    );
+  }
+
+  /** One zoom level closer; false when there is none. */
+  zoomIn(): boolean {
+    return this.#applyStep(1);
+  }
+
+  /** One zoom level wider; false when there is none. */
+  zoomOut(): boolean {
+    return this.#applyStep(-1);
+  }
+
+  /** Asks for the next level; the zoom code shows it, loading first if needed. */
+  #applyStep(step: 1 | -1): boolean {
+    const next = getNextLevel(this.self, step);
+    if (!next) return false;
+    this.pendingLevel = next;
+    this.useFeature<typeof Zoom>('zoom', (zoom) =>
+      zoom.applyPendingLevel(this.self),
+    );
+    return true;
+  }
+
+  canZoomIn(): boolean {
+    return getNextLevel(this.self, 1) !== undefined;
+  }
+
+  canZoomOut(): boolean {
+    return getNextLevel(this.self, -1) !== undefined;
+  }
+
+  /** Chooses the scale and zoom that show the whole project. */
+  zoomToFit(): void {
+    this.useFeature<typeof Zoom>(
+      'zoom',
+      (zoom) => void zoom.applyFit(this.self),
+    );
+  }
+
+  /** Scrolls the timeline to a date (`YYYY-MM-DD`). */
+  scrollToDate(date: string | Date): void {
+    applyScrollDate(this.self, date);
+  }
+
+  /** Scrolls the timeline to today. */
+  scrollToToday(): void {
+    applyScrollDate(this.self);
+  }
+
+  /** Opens the parents of a task and scrolls to it. */
+  scrollToTask(id: string): void {
+    const node = getData(this.self).model.byId.get(id);
+    if (!node) return;
+    for (let p = node.parent; p; p = p.parent) this.expand(p.id);
+    this.activeId = id;
+    void this.updateComplete.then(() => applyScrollRow(this.self, id, true));
+  }
+
+  #setCollapsed(id: string, isClosed: boolean): void {
+    if (this.collapsed.has(id) === isClosed) return;
+    const detail = { id, expanded: !isClosed };
+    if (!this.emit('task-toggle', detail, { cancelable: true })) return;
+    const next = new Set(this.collapsed);
+    if (isClosed) next.add(id);
+    else next.delete(id);
+    this.collapsed = next;
+  }
+
+  /** Computes the dates again with the built-in rules or your engine. */
+  async recalculate(): Promise<WarGanttScheduleDetail> {
+    const schedule = await this.loadPart<typeof Schedule>('schedule');
+    return (
+      (await schedule?.computeSchedule(this.self)) ?? { changes: [], tasks: [] }
+    );
+  }
+
+  /** A task with `isCritical` and `totalSlack` from the critical path. */
+  getTask(id: string): WarGanttCriticalTask | undefined {
+    return getCriticalTask(this.self, id);
+  }
+
+  /** The first and last rows on screen. */
+  getVisibleRowRange(): WarGanttVisibleRange {
+    return computeVisibleRange(this.self);
+  }
+}

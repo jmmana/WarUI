@@ -1,0 +1,87 @@
+import { html, nothing } from 'lit';
+import {
+  handleGridClick,
+  handleGridDoubleClick,
+  handleGridFocus,
+  handleGridKey,
+  handleGridPress,
+} from './gantt-events.js';
+import type { GanttFormat } from './gantt-format.js';
+import {
+  renderGridPane,
+  renderSplitter,
+  renderTimelinePane,
+} from './gantt-panes-render.js';
+import { computeLayout } from './gantt-state.js';
+import type { GanttView } from './gantt-view.js';
+import { computePanes, measureLane } from './gantt-viewport.js';
+import type { WarGanttChart } from './war-gantt-chart.js';
+
+/** Works out the panes, the time layout and the visible days of one render. */
+export function createView(host: WarGanttChart, fmt: GanttFormat): GanttView {
+  const panes = computePanes(host);
+  const layout = computeLayout(host, measureLane(host));
+  const { left, width } = host.viewport;
+  const margin = 300;
+  const from = Math.floor((left - margin) / layout.dayWidth);
+  const to = Math.ceil((left + width + margin) / layout.dayWidth);
+  return {
+    ...panes,
+    host,
+    fmt,
+    layout,
+    days: {
+      start: layout.range.start + Math.max(0, from),
+      end: Math.min(layout.range.end, layout.range.start + to),
+    },
+    rtl: host.viewport.isRtl,
+  };
+}
+
+/** The message shown when a part of the chart could not be downloaded. */
+function renderFailure(host: WarGanttChart, fmt: GanttFormat) {
+  if (!host.hasFailed) return nothing;
+  return html`<div class="failed" part="error" role="alert">
+    ${fmt.text('LoadError')}
+    <button type="button" part="retry" @click=${host.handleRetry}>
+      ${fmt.text('Retry')}
+    </button>
+  </div>`;
+}
+
+/** The panes, or the plain text table. */
+function renderFrame(view: GanttView) {
+  const { host, fmt } = view;
+  if (host.shownView === 'text') return host.renderText(fmt);
+  return html`${view.showTable ? renderGridPane(view) : nothing}
+  ${view.showTable && view.showLane ? renderSplitter(view) : nothing}
+  ${view.showLane ? renderTimelinePane(view) : nothing}`;
+}
+
+/** The whole chart. */
+export function renderChart(host: WarGanttChart, fmt: GanttFormat) {
+  const view = createView(host, fmt);
+  return html`<div class="root" tabindex="-1">
+    ${
+      host.hideToolbar
+        ? nothing
+        : html`<div class="toolbar" part="toolbar">
+            ${host.renderPart('toolbar', fmt)}<slot name="toolbar"></slot>
+          </div>`
+    }
+    ${renderFailure(host, fmt)}
+    <span class="hidden" id="keys">${fmt.text('Keys')}</span>
+    <div
+      class="frame ${view.showTable && view.showLane ? 'split' : ''}"
+      part="frame"
+      style="--table:${view.tableWidth}px;--row:${host.rowHeight}px"
+      @keydown=${(e: KeyboardEvent) => handleGridKey(host, e)}
+      @click=${(e: Event) => handleGridClick(host, e)}
+      @dblclick=${(e: Event) => handleGridDoubleClick(host, e)}
+      @pointerdown=${(e: PointerEvent) => handleGridPress(host, e)}
+      @focusin=${(e: Event) => handleGridFocus(host, e)}
+    >
+      ${renderFrame(view)}
+    </div>
+  </div>`;
+}
