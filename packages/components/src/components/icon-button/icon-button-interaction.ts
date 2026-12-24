@@ -72,8 +72,8 @@ export function timer(host: IconButtonHost, name: string, run?: () => void, ms =
   host.timers[name] = run ? setTimeout(run, ms) : undefined;
 }
 
-/** Executes perform for WarIconButton. */
-export function perform(host: IconButtonHost, event?: MouseEvent): void {
+/** Runs what a press of the icon button does. */
+export function handlePerform(host: IconButtonHost, event?: MouseEvent): void {
   host.lastClick = Date.now();
   if (
     !host.emit('icon-button-click', { type: host.type }, { cancelable: true })
@@ -105,6 +105,8 @@ export function perform(host: IconButtonHost, event?: MouseEvent): void {
   submitter.type = 'submit';
   submitter.name = host.name;
   submitter.value = host.value;
+  // Which button stands behind it, for a form that asks who submitted.
+  Object.assign(submitter, { warSource: host });
   form.append(submitter);
   try {
     form.requestSubmit(submitter);
@@ -112,6 +114,9 @@ export function perform(host: IconButtonHost, event?: MouseEvent): void {
     submitter.remove();
   }
 }
+
+// The name this module has published.
+export { handlePerform as perform };
 
 /** Executes runAction for WarIconButton. */
 export function runAction(host: IconButtonHost): void {

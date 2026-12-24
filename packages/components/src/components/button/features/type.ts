@@ -32,6 +32,8 @@ export function handleFormAction(host: WarButton): void {
   ] as const)
     if (value) submitter.setAttribute(name, value);
   submitter.formNoValidate = host.formNoValidate;
+  // Which button stands behind it, for a form that asks who submitted.
+  Object.assign(submitter, { warSource: host });
   form.append(submitter);
   const runtime = getButtonRuntime(host);
   runtime.submitting = true;

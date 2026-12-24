@@ -1,4 +1,5 @@
 /** `onBeforeSubmit`: asked before the checks, it can call a submit off. */
+import type { FormController } from './form-controller.js';
 import { getPayload } from './form-submit-payload.js';
 import type { FormSubmission } from './form-submit.js';
 import { handleIsolated } from './form-subscriptions.js';
@@ -9,6 +10,12 @@ export function setStopped(event: Event): void {
   event.stopImmediatePropagation();
 }
 
+/** With `confirmWarnings`, a form with warnings is sent only when agreed. */
+export function isConfirmed({ host, checks, text }: FormController): boolean {
+  if (!host.confirmWarnings || !checks.notes.hasWarnings) return true;
+  return !!host.ownerDocument.defaultView?.confirm(text('formConfirmWarnings'));
+}
+
 const isThenable = (value: unknown): value is PromiseLike<unknown> =>
   typeof (value as PromiseLike<unknown> | undefined)?.then === 'function';
 
@@ -17,6 +24,10 @@ export class SubmitGate {
   #isApproved = false;
 
   constructor(readonly submission: FormSubmission) {}
+
+  get isApproved(): boolean {
+    return this.#isApproved;
+  }
 
   /** True lets the attempt go on now. */
   handle(event: SubmitEvent | null, submitter: HTMLElement | null): boolean {

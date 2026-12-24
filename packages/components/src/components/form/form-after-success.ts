@@ -20,30 +20,37 @@ function getEmpty(value: unknown): unknown {
 
 /** `server` over `sent`, so what the answer leaves out is kept. */
 function getMerged(sent: unknown, server: unknown): unknown {
-  if (!isBranch(sent) || !isBranch(server)) return server ?? sent;
+  if (!isBranch(sent) || !isBranch(server))
+    return server === undefined ? sent : server;
   const merged: Record<string, unknown> = { ...sent };
   for (const [key, value] of Object.entries(server))
     merged[key] = getMerged(sent[key], value);
   return merged;
 }
 
+/** What was in the form when it was sent, and the part of it that went. */
+interface Saved {
+  full: WarFormValues;
+  sent: WarFormValues;
+}
+
 function getStart(
   form: FormController,
-  sent: WarFormValues,
+  { full, sent }: Saved,
   result: unknown,
 ): unknown {
   const { host, values } = form;
-  if (host.afterSuccess === 'keep') return sent;
+  if (host.afterSuccess === 'keep') return full;
   if (host.afterSuccess === 'reset') return values.initial;
   if (host.afterSuccess === 'clear') return getEmpty(values.initial);
   const server = host.reinitializeFrom?.(result, sent) ?? result;
-  return getMerged(sent, isBranch(server) ? server : undefined);
+  return getMerged(full, isBranch(server) ? server : undefined);
 }
 
 /** Moves the starting values, and with them what counts as changed. */
 export function applyAfterSuccess(
   form: FormController,
-  sent: WarFormValues,
+  saved: Saved,
   result: unknown,
 ): void {
   const { host, values } = form;
@@ -52,7 +59,7 @@ export function applyAfterSuccess(
   // `keep` moves only the baseline: edits made while sending stay.
   const current = createFormCopy(values.current);
   const touched = [...values.touched];
-  values.rebase(getStart(form, sent, result));
+  values.rebase(getStart(form, saved, result));
   form.extras.history.clear();
   if (isKept) {
     values.current = current;

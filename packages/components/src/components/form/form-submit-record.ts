@@ -40,19 +40,26 @@ export class SubmitRecord {
     this.#errorKind = this.#result = this.#error = undefined;
   }
 
-  /** A handler starts; answers what records how it ends. */
-  start(): (outcome: SubmitOutcome) => void {
+  /**
+   * A handler starts; answers what records how it ends, and says false when
+   * `reset()` came meanwhile.
+   */
+  start(): (outcome: SubmitOutcome) => boolean {
     this.clear();
     this.status = 'pending';
     const attempt = this.#attempt;
     return (outcome) => {
       // Cleared meanwhile, by `reset()`: the answer is not reported.
-      if (attempt !== this.#attempt) return void (this.status = 'idle');
+      if (attempt !== this.#attempt) {
+        this.status = 'idle';
+        return false;
+      }
       this.status = outcome.status;
       this.isSucceeded = outcome.status === 'success';
       this.#errorKind = outcome.errorKind;
       this.#result = outcome.result;
       this.#error = outcome.error;
+      return true;
     };
   }
 }

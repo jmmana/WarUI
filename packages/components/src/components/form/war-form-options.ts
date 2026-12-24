@@ -163,7 +163,10 @@ export abstract class WarFormOptions<
   declare readonly abortSubmit?: () => void;
   /** False lets the handler finish when the form leaves the page. */
   declare abortOnUnmount?: boolean;
-  /** `dirty` sends only what differs from the start; `all` by default. */
+  /**
+   * `dirty` sends only what differs from the start; `all` by default. An object
+   * one field holds goes whole. A key that was removed is not in what is sent.
+   */
   declare submitMode?: 'all' | 'dirty';
   /** Paths that a `dirty` send always carries, as an id. */
   declare alwaysInclude?: readonly string[];

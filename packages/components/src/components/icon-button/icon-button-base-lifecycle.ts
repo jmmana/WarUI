@@ -7,7 +7,7 @@ import { say, describe, describeChanges, warnWithoutLabel, rtl, mirrored } from 
 import { effectiveSpec, effectiveFilled, refreshIcon, viewOf, spriteHref, fail, syncSlotted, adoptCss, handleIconError, handleImageError } from './icon-button-icon.js';
 import { type WarIconLookup } from './icon-registry.js';
 import { type IconView, type WarIconErrorReason } from './icon-button-types.js';
-import { focus, click, handleClick, cancelConfirm, timer, perform, runAction, failAction, flash } from './icon-button-interaction.js';
+import { focus, click, handleClick, cancelConfirm, timer, handlePerform, runAction, failAction, flash } from './icon-button-interaction.js';
 import { applyBehaviour, shortcutHost, syncShortcut } from './icon-button-behaviour.js';
 import type * as Shortcut from './features/shortcut.js';
 import { renderGlyph, renderIcon, renderOverlays, render } from './icon-button-render.js';
@@ -131,7 +131,7 @@ export class IconButtonLifecycleBase extends IconButtonStateBase {
   protected timer(name: string, run?: () => void, ms = 0): void { timer(getIconButtonHost(this), name, run, ms); }
 
   /** Runs the click effects once guards (disabled, busy, throttle, confirm, debounce) have passed. */
-  protected perform(event?: MouseEvent): void { perform(getIconButtonHost(this), event); }
+  protected perform(event?: MouseEvent): void { handlePerform(getIconButtonHost(this), event); }
 
   protected runAction(): void { runAction(getIconButtonHost(this)); }
 

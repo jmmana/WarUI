@@ -4,7 +4,11 @@ import { applyAfterSuccess } from './form-after-success.js';
 import type { FormController } from './form-controller.js';
 import { parseFormErrors } from './form-server-errors.js';
 import type { SubmitOutcome } from './form-submit-record.js';
-import { handleAborted, handleSettled } from './form-submit-lifecycle.js';
+import {
+  getFocused,
+  handleAborted,
+  handleSettled,
+} from './form-submit-lifecycle.js';
 import { handleIsolated } from './form-subscriptions.js';
 import type { FormSubmission } from './form-submit.js';
 import type {
@@ -16,7 +20,7 @@ import type {
 /** A send in progress: what ends it, and what it took. */
 export interface RunningSend {
   abort: AbortController;
-  end: (outcome: SubmitOutcome) => void;
+  end: (outcome: SubmitOutcome) => boolean;
   form: HTMLFormElement | null;
   values: WarFormValues;
 }
@@ -27,6 +31,8 @@ interface Attempt {
   intent: string | undefined;
   /** Every value as it was sent, also when only the changed ones went. */
   sent: WarFormValues;
+  /** Every value of the form then, also those a submit leaves out. */
+  full: WarFormValues;
 }
 
 interface Answer {
@@ -42,7 +48,7 @@ export const getHandler = (form: FormController) =>
 export async function applySubmitHandler(
   submission: FormSubmission,
   detail: WarFormSubmitDetail,
-  { form, event, intent, sent }: Attempt,
+  { form, event, intent, sent, full }: Attempt,
 ): Promise<void> {
   const { host } = submission.form;
   handleNamelessFields(submission.form);
@@ -64,12 +70,16 @@ export async function applySubmitHandler(
   if (submission.running !== run) return;
   submission.running = undefined;
   const outcome = getOutcome(answer);
-  end(outcome);
+  const focused = getFocused(host.ownerDocument);
+  const isCurrent = end(outcome);
   submission.setBusy(false, form);
-  if (outcome.status !== 'aborted')
-    return applyReport(submission, { values, sent }, answer);
+  if (outcome.status !== 'aborted') {
+    // After a `reset()` the values are the page's: nothing moves them.
+    const report = { values, sent, full: isCurrent ? full : undefined };
+    return applyReport(submission, report, answer);
+  }
   submission.resolveWaiting(false);
-  handleAborted(submission.form, values);
+  handleAborted(submission.form, values, focused);
 }
 
 /** The server messages an answer carries, returned or thrown. */
@@ -93,7 +103,11 @@ function getOutcome(answer: Answer): SubmitOutcome {
 /** Shows the server's messages and says how the submit ended. */
 async function applyReport(
   submission: FormSubmission,
-  { values, sent }: { values: WarFormValues; sent: WarFormValues },
+  {
+    values,
+    sent,
+    full,
+  }: { values: WarFormValues; sent: WarFormValues; full?: WarFormValues },
   answer: Answer,
 ): Promise<void> {
   const { form } = submission;
@@ -103,7 +117,7 @@ async function applyReport(
   if (!failure && !isRefused) {
     form.emit('form-success', { values, result });
     submission.resolveWaiting(true);
-    applyAfterSuccess(form, sent, result);
+    if (full) applyAfterSuccess(form, { full, sent }, result);
     handleIsolated(() => form.host.onSubmitSuccess?.(result, values));
     return handleSettled(form, { status: 'success', result }, values);
   }

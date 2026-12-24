@@ -1,14 +1,20 @@
 /** The submit flow: gate, checks, handler, server errors and busy state. */
 import { getValueIdentity } from './form-identity.js';
 import { getSubmitValues } from './form-access.js';
+import { createFormCopy } from './form-data.js';
 import {
-  getIntent,
+  getAttempt,
   getIntentButton,
   getPayload,
+  isNativeButton,
+  getButtonBehind,
   isSkipped,
+  type AskedSubmit,
+  type SubmitAttempt,
 } from './form-submit-payload.js';
 import { renderBusy } from './form-submit-busy.js';
-import { setStopped, SubmitGate } from './form-submit-gate.js';
+import { handleAbortSubmit } from './form-submit-lifecycle.js';
+import { isConfirmed, setStopped, SubmitGate } from './form-submit-gate.js';
 import type { FormController } from './form-controller.js';
 import { applySubmitClear } from './form-external.js';
 import { createReport } from './form-report.js';
@@ -27,7 +33,10 @@ export class FormSubmission {
   running: RunningSend | undefined;
   #isReplaying = false;
   #isHeld = false;
-  #intent: string | undefined;
+  /** Read by the next `submit` event and dropped there. */
+  #asked: AskedSubmit | undefined;
+  /** Who the attempt in progress is by. */
+  attempt: SubmitAttempt = getAttempt(null);
   #waiting: ((isSent: boolean) => void)[] = [];
   #restore: (() => void) | undefined;
 
@@ -41,7 +50,7 @@ export class FormSubmission {
   /** The form left the page. */
   abort(): void {
     if (this.form.host.abortOnUnmount === false) return;
-    this.handleAbortRunning();
+    handleAbortSubmit(this.form);
     this.resolveWaiting(false);
   }
 
@@ -68,12 +77,22 @@ export class FormSubmission {
     if (this.isSubmitting || this.isChecking) return Promise.resolve(false);
     const done = new Promise<boolean>((resolve) => this.#waiting.push(resolve));
     this.#handleNewAttempt();
-    const form = this.form.form;
-    const button = form && intent ? getIntentButton(form, intent) : undefined;
-    this.#intent = intent;
-    if (form) form.requestSubmit(button);
-    else if (this.gate.handle(null, null)) this.handleCheck(null, null);
+    this.#handleRequest(intent);
     return done;
+  }
+
+  #handleRequest(intent: string | undefined): void {
+    const form = this.form.form;
+    if (!form) {
+      this.attempt = getAttempt(null, { intent });
+      if (this.gate.handle(null, null)) this.handleCheck(null, null);
+      return;
+    }
+    const button = intent ? getIntentButton(form, intent) : undefined;
+    const isNative = button !== undefined && isNativeButton(button);
+    this.#asked = { intent, button: isNative ? undefined : button };
+    form.requestSubmit(isNative ? button : undefined);
+    this.#asked = undefined;
   }
 
   /** A reset of the form goes to the starting values, not the browser's. */
@@ -91,7 +110,11 @@ export class FormSubmission {
     // A new task: during a submit's own dispatch the browser ignores another.
     setTimeout(() => {
       this.#isHeld = false;
+      // A war button's own native one is gone by now.
+      const button = getButtonBehind(submitter);
+      this.#asked = { button: button ?? undefined };
       form.requestSubmit(submitter?.isConnected ? submitter : undefined);
+      this.#asked = undefined;
     });
   }
 
@@ -99,17 +122,21 @@ export class FormSubmission {
   handleSubmit(event: SubmitEvent): void {
     const submitter = event.submitter ?? null;
     const target = event.target as HTMLFormElement;
-    if (this.#isReplaying) return this.#handleSend(event, target, submitter);
+    if (this.#isReplaying) return this.#handleSend(event, target);
+    const asked = this.#asked;
+    this.#asked = undefined;
     const isBusy = this.isSubmitting || this.isChecking;
     if (isBusy || this.form.extras.initial.isLoading) return setStopped(event);
     this.#handleNewAttempt();
+    // Allowed by `onBeforeSubmit` and raised again: still the same attempt.
+    if (!this.gate.isApproved) this.attempt = getAttempt(submitter, asked);
     if (!this.gate.handle(event, submitter)) return;
     const { host } = this.form;
     if (
       submitter?.hasAttribute('formnovalidate') ||
-      host.validateForIntent?.(getIntent(submitter, this.#intent)) === false
+      host.validateForIntent?.(this.attempt.intent) === false
     )
-      return this.#handleSend(event, target, submitter);
+      return this.#handleSend(event, target);
     this.handleCheck(event, submitter);
   }
 
@@ -132,11 +159,11 @@ export class FormSubmission {
     const form = (event?.target as HTMLFormElement | undefined) ?? null;
     if (result === true) {
       this.isChecking = false;
-      return this.#handleSend(event, form, submitter);
+      return this.#handleSend(event, form);
     }
     if (event) setStopped(event);
     if (result === false) return void this.#handleFailure();
-    this.setBusy(true, form);
+    this.setBusy(true, form, this.attempt.submitter);
     void this.#getCheckedResult(result).then((isValid) => {
       this.setBusy(false, form);
       if (!isValid) return this.#handleFailure();
@@ -144,7 +171,7 @@ export class FormSubmission {
       setTimeout(() => {
         this.isChecking = false;
         if (form) this.#emitReplay(form, submitter);
-        else this.#handleSend(null, null, submitter);
+        else this.#handleSend(null, null);
       });
     });
   }
@@ -199,12 +226,9 @@ export class FormSubmission {
     this.resolveWaiting(false);
   }
 
-  #handleSend(
-    event: SubmitEvent | null,
-    form: HTMLFormElement | null,
-    submitter: HTMLElement | null,
-  ): void {
-    if (!this.#isConfirmed()) {
+  #handleSend(event: SubmitEvent | null, form: HTMLFormElement | null): void {
+    const { submitter, intent } = this.attempt;
+    if (!isConfirmed(this.form)) {
       event?.preventDefault();
       return this.resolveWaiting(false);
     }
@@ -214,8 +238,6 @@ export class FormSubmission {
       formData: form ? new FormData(form) : undefined,
       submitter,
     };
-    const intent = getIntent(submitter, this.#intent);
-    this.#intent = undefined;
     if (isSkipped(this.form, detail.values)) {
       event?.preventDefault();
       return this.resolveWaiting(true);
@@ -224,20 +246,13 @@ export class FormSubmission {
       // The handler sends the values: the browser does not navigate, unless asked.
       if (this.form.host.preventDefaultOnSubmit !== false)
         event?.preventDefault();
-      void applySubmitHandler(this, detail, { form, event, intent, sent });
+      const full = createFormCopy(this.form.values.current);
+      const attempt = { form, event, intent, sent, full };
+      void applySubmitHandler(this, detail, attempt);
     } else if (!this.form.emit('form-submit', detail, true)) {
       event?.preventDefault();
       this.resolveWaiting(true);
     } else this.#handleNativeSend(event, form);
-  }
-
-  /** With `confirmWarnings`, a form with warnings is sent only when agreed. */
-  #isConfirmed(): boolean {
-    const { host, checks, text } = this.form;
-    if (!host.confirmWarnings || !checks.notes.hasWarnings) return true;
-    return !!host.ownerDocument.defaultView?.confirm(
-      text('formConfirmWarnings'),
-    );
   }
 
   /** Leaves the browser to send the form, and blocks a second click meanwhile. */
@@ -251,7 +266,7 @@ export class FormSubmission {
       // A page listener may have taken over, or the answer may open elsewhere.
       if (event.defaultPrevented || form.target || form.method === 'dialog')
         return;
-      this.setBusy(true, form);
+      this.setBusy(true, form, this.attempt.submitter);
       this.form.host.ownerDocument.defaultView?.addEventListener(
         'pageshow',
         () => this.setBusy(false, form),

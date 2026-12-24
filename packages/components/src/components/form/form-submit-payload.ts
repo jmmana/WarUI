@@ -8,6 +8,9 @@ import type { WarFormValues } from './form-types.js';
 const isBranch = (value: unknown): value is Record<string, unknown> =>
   Object.prototype.toString.call(value) === '[object Object]';
 
+const isField = (form: FormController, path: string) =>
+  form.values.defaults.has(path) || form.values.getRule(path) !== undefined;
+
 /** The parts of `current` that differ from the start, in the same shape. */
 function getChanged(
   form: FormController,
@@ -17,7 +20,8 @@ function getChanged(
   const changed: WarFormValues = {};
   for (const [key, value] of Object.entries(current)) {
     const path = prefix + key.replace(/[.[\]\\]/g, '\\$&');
-    if (isBranch(value)) {
+    // An object that one field holds is one value; another is a branch.
+    if (isBranch(value) && !isField(form, path)) {
       const part = getChanged(form, value, `${path}.`);
       if (Object.keys(part).length) changed[key] = part;
       continue;
@@ -53,7 +57,7 @@ export const isSkipped = (form: FormController, payload: WarFormValues) =>
   Object.keys(payload).length === 0;
 
 /** What the button that submitted means; `asked` is from `submit(intent)`. */
-export function getIntent(
+function getIntent(
   submitter: HTMLElement | null,
   asked?: string,
 ): string | undefined {
@@ -64,14 +68,46 @@ export function getIntent(
   return asked;
 }
 
+/** What `submit(intent)` asks for, or a held click on a war button. */
+export interface AskedSubmit {
+  intent?: string;
+  button?: HTMLElement;
+}
+
+/** Who one attempt is by, and what it means. */
+export interface SubmitAttempt {
+  submitter: HTMLElement | null;
+  intent: string | undefined;
+}
+
+/** The war button behind the native one it submits through, else the button. */
+export const getButtonBehind = (button: HTMLElement | null) =>
+  (button as { warSource?: HTMLElement } | null)?.warSource ?? button;
+
+/** Who this attempt is by: the button, or what `submit(intent)` asked for. */
+export function getAttempt(
+  submitter: HTMLElement | null,
+  asked?: AskedSubmit,
+): SubmitAttempt {
+  // A button asked for is raised without one, so it comes first.
+  const source = asked?.button ?? getButtonBehind(submitter);
+  return { submitter: source, intent: getIntent(source, asked?.intent) };
+}
+
 /** The submit button of the form that stands for `intent`. */
 export function getIntentButton(
   form: HTMLFormElement,
   intent: string,
 ): HTMLElement | undefined {
-  return [...form.elements].find(
-    (element): element is HTMLElement =>
-      (element as HTMLButtonElement).type === 'submit' &&
-      getIntent(element as HTMLElement) === intent,
+  const buttons = [
+    ...form.elements,
+    ...form.querySelectorAll('war-button, war-icon-button'),
+  ] as (HTMLElement & { type?: string })[];
+  return buttons.find(
+    (button) => button.type === 'submit' && getIntent(button) === intent,
   );
 }
+
+/** True for a button `requestSubmit()` takes; a war button is not one. */
+export const isNativeButton = (button: HTMLElement) =>
+  button.localName === 'button' || button.localName === 'input';
