@@ -3,7 +3,7 @@ import { css } from 'lit';
 
 export const a11yStyles = css`
   .animate .bar:not(.ghost),
-  .animate .after,
+  .animate .after:not(.dragging),
   .animate .row,
   .animate .baseline {
     transition:

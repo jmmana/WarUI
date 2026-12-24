@@ -35,11 +35,27 @@ const NAMES: Readonly<Record<string, string>> = {
 const getStatus = (node: GanttNode): string =>
   typeof node.task['status'] === 'string' ? node.task['status'] : '';
 
-/** The statuses in use, known ones first. */
-function getStatuses(host: WarGanttChart): string[] {
-  const used = new Set(getData(host).model.nodes.map(getStatus));
-  used.delete('');
-  return [...used].sort();
+interface StatusList {
+  all: readonly string[];
+  /** Place of each status of the application among its own. */
+  own: ReadonlyMap<string, number>;
+}
+
+const statuses = new WeakMap<object, StatusList>();
+
+/** The statuses in use, sorted; worked out once for each set of tasks. */
+function getStatuses(host: WarGanttChart): StatusList {
+  const { model } = getData(host);
+  let found = statuses.get(model);
+  if (!found) {
+    const used = new Set(model.nodes.map(getStatus));
+    used.delete('');
+    const all = [...used].sort();
+    const custom = all.filter((name) => !PATTERNS[name]);
+    const own = new Map(custom.map((name, at) => [name, at]));
+    statuses.set(model, (found = { all, own }));
+  }
+  return found;
 }
 
 function getPattern(
@@ -49,10 +65,8 @@ function getPattern(
   const given = host.theme?.statusPatterns;
   if (given === false || !status) return undefined;
   const own = typeof given === 'object' ? given[status] : undefined;
-  const custom = getStatuses(host).filter((name) => !PATTERNS[name]);
-  return (
-    own ?? PATTERNS[status] ?? OTHERS[custom.indexOf(status) % OTHERS.length]
-  );
+  if (own ?? PATTERNS[status]) return own ?? PATTERNS[status];
+  return OTHERS[(getStatuses(host).own.get(status) ?? 0) % OTHERS.length];
 }
 
 function renderSign(host: WarGanttChart, status: string) {
@@ -142,7 +156,7 @@ export function render(host: WarGanttChart, fmt: GanttFormat) {
     tabindex="0"
     aria-label=${fmt.text('Legend')}
   >
-    ${getStatuses(host).map((status) =>
+    ${getStatuses(host).all.map((status) =>
       item(
         formatName(fmt, status),
         html`<span class="swatch" aria-hidden="true"

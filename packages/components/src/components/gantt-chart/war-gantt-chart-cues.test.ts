@@ -28,6 +28,29 @@ const STATUSES = [
 ];
 
 describe('cues without colour (A22-F23)', () => {
+  it('walks the statuses once for the same tasks', async () => {
+    let reads = 0;
+    const tasks = Array.from({ length: 300 }, (_, at) => ({
+      id: `t${at}`,
+      name: `Task ${at}`,
+      start: '2027-03-01',
+      duration: 2,
+      get status() {
+        reads++;
+        return 'blocked';
+      },
+    }));
+    const element = await createChart({ tasks, legend: { visible: true } });
+    await settle(element);
+    expect(getAll(element, '.bar .pattern').length).toBeGreaterThan(1);
+    reads = 0;
+    element.requestUpdate();
+    await settle(element);
+    // Only the bars on screen are read, never the whole project.
+    expect(reads).toBeGreaterThan(0);
+    expect(reads).toBeLessThan(tasks.length);
+  });
+
   it('gives each status a pattern, an icon and words by default', async () => {
     const element = await createChart({ tasks: STATUSES });
     await settle(element);

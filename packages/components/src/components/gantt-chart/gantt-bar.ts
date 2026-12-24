@@ -98,7 +98,7 @@ function renderAfter(view: GanttView, shown: GanttNode, isDragged: boolean) {
   const { x, width } = computePlace(view, shown.start, shown.end);
   const { name, assignees } = shown.task;
   return html`<span
-    class="after"
+    class="after ${isDragged ? 'dragging' : ''}"
     part="bar-label"
     style="inset-inline-start:${x + Math.max(width, 0) + (view.host.cues?.getRoom(shown) ?? 14)}px"
   >
