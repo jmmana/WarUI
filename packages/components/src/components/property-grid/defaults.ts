@@ -91,7 +91,7 @@ export const isNonDefault = (
 ): boolean => getPathRow(host, path)?.nonDefault ?? false;
 
 /** The rows of the last draw, when nothing was closed or searched out. */
-function getDrawnRows(host: WarPropertyGrid) {
+export function getDrawnRows(host: WarPropertyGrid) {
   const { drawn } = getState(host);
   const isAll =
     !host.search.trim() &&
@@ -101,11 +101,17 @@ function getDrawnRows(host: WarPropertyGrid) {
   return isAll ? drawn : undefined;
 }
 
-/** The paths of the rows that are not at their default, sorted. */
-export function getNonDefaultKeys(host: WarPropertyGrid): string[][] {
+/**
+ * The paths of the rows that are not at their default, sorted. `drawn` saves
+ * working the rows out again, and is only current right after a draw.
+ */
+export function getNonDefaultKeys(
+  host: WarPropertyGrid,
+  drawn?: ReturnType<typeof getDrawnRows>,
+): string[][] {
   const { context } = getState(host);
   if (!context) return [];
-  return (getDrawnRows(host) ?? getAllRows(context))
+  return (drawn ?? getAllRows(context))
     .filter((row) => row.kind === 'property' && row.nonDefault && !row.hidden)
     .map((row) => [...(row as PropertyRow).path])
     .sort(getKeyOrder);

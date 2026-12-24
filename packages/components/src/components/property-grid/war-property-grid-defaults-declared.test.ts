@@ -93,3 +93,52 @@ describe('war-property-grid: arguments that are not declared', () => {
     );
   });
 });
+
+describe('war-property-grid: paths asked before the next draw', () => {
+  const openTwo = async (props: Partial<WarPropertyGrid> = {}) => {
+    const value = { a: 1, b: 2 };
+    const grid = await createGrid({
+      value,
+      updateStrategy: 'mutate',
+      descriptors: {
+        a: { type: 'number', defaultValue: 1 },
+        b: { type: 'number', defaultValue: 2 },
+      },
+      ...props,
+    });
+    await grid.updateComplete;
+    return { grid, value };
+  };
+
+  it('PROP-A15-F03 lists a value just set', async () => {
+    const { grid } = await openTwo();
+    const done = grid.setValue('a', 5);
+    expect(grid.isNonDefault('a')).toBe(true);
+    expect(grid.getDirtyPaths()).toEqual([['a']]);
+    expect(grid.getNonDefaultPaths()).toEqual([['a']]);
+    await done;
+  });
+
+  it('PROP-A15-F03 lists a value changed from outside', async () => {
+    const { grid, value } = await openTwo();
+    await grid.setValue('a', 5);
+    await grid.updateComplete;
+    value.b = 9;
+    expect(grid.isNonDefault('b')).toBe(true);
+    expect(grid.getDirtyPaths()).toEqual([['a'], ['b']]);
+    expect(grid.getNonDefaultPaths()).toEqual([['a'], ['b']]);
+  });
+
+  it('PROP-A15-F03 agrees about a hidden row that is shown', async () => {
+    const { grid } = await openTwo({
+      showHiddenProperties: true,
+      value: { a: 7, b: 2 },
+      descriptors: {
+        a: { type: 'number', defaultValue: 1, hidden: true },
+        b: { type: 'number', defaultValue: 2 },
+      },
+    });
+    const listed = grid.getNonDefaultPaths({ format: 'dot' }).includes('a');
+    expect(grid.isNonDefault('a')).toBe(listed);
+  });
+});

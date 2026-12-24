@@ -3,6 +3,7 @@ import {
   getKeyOrder,
   formatDotPaths,
   getNonDefaultKeys,
+  getDrawnRows,
   hasAnyDefault,
 } from './defaults.js';
 import { closeStaleGroup } from './history.js';
@@ -125,7 +126,8 @@ function emitPathReports(host: WarPropertyGrid, dirty: boolean): void {
     }
   }
   if (!hasAnyDefault(host)) return;
-  const now = new Set(getNonDefaultKeys(host).map((path) => getRowId(path)));
+  const found = getNonDefaultKeys(host, getDrawnRows(host));
+  const now = new Set(found.map((path) => getRowId(path)));
   const before = told.nonDefault;
   told.nonDefault = now;
   // The first look is where things start, not a change.
