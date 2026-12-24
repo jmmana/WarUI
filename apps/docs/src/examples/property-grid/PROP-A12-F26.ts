@@ -51,6 +51,8 @@ const example: Example = {
       target,
       {
         schemaMessageOverrides: { maximum: 'At most {max}, please' },
+        // An ignored keyword is only `info`, under the default level.
+        diagnosticsLevel: 'info',
         sourcePrecedence: [values['first'] as 'schema' | 'explicit'],
         descriptors: { port: { constraints: { max: 9000 } } },
         value: { name: 'api', port: 8080, mode: 'fast' },
