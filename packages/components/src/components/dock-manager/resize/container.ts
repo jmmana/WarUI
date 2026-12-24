@@ -6,12 +6,17 @@ import { getResizeHost } from './session.js';
 export function syncContainer(host: WarDockManager): () => void {
   const view = host.ownerDocument.defaultView;
   if (!view?.ResizeObserver) return () => undefined;
-  let size = '';
+  const measure = (): string => {
+    const rect = host.getBoundingClientRect();
+    return rect.width || rect.height ? `${rect.width}x${rect.height}` : '';
+  };
+  // The size now is the one a later change is compared with.
+  let size = measure();
   let frame = 0;
   const emit = (): void => {
     frame = 0;
     const rect = host.getBoundingClientRect();
-    const next = `${rect.width}x${rect.height}`;
+    const next = measure();
     if (next === size) return;
     const first = size === '';
     size = next;

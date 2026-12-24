@@ -19,7 +19,6 @@ interface Drag {
   pointer: number;
   resize: Resize;
   vertical: boolean;
-  total: number;
   start: number;
   at: number;
   frame: number;
@@ -27,7 +26,8 @@ interface Drag {
 
 /** Writes the sizes under the pointer and announces them. */
 function applyPointer(drag: Drag): void {
-  const { host, resize, total } = drag;
+  const { host, resize } = drag;
+  const total = resize.space;
   drag.frame = 0;
   const flip =
     getResizeHost(host).direction === 'rtl' && !drag.vertical ? -1 : 1;
@@ -108,7 +108,6 @@ export function openDrag(
   if (!view || !resize) return null;
   const split = getSplitElement(host, order);
   const vertical = split?.dataset['orientation'] === 'vertical';
-  const rect = split?.getBoundingClientRect();
   const start = vertical ? event.clientY : event.clientX;
   sash.setPointerCapture?.(event.pointerId);
   host.setAttribute('data-resizing', vertical ? 'vertical' : 'horizontal');
@@ -120,7 +119,6 @@ export function openDrag(
       pointer: event.pointerId,
       resize,
       vertical,
-      total: (vertical ? rect?.height : rect?.width) ?? 0,
       start,
       at: start,
       frame: 0,

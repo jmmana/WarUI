@@ -58,8 +58,8 @@ const record = (dock: WarDockManager): [string, Record<string, unknown>][] => {
 describe('war-dock-manager resize', () => {
   it('drags once per frame and Escape puts the sizes back', async () => {
     const dock = await mount();
-    const split = dock.shadowRoot!.querySelector<HTMLElement>('.split')!;
-    split.getBoundingClientRect = () => ({ width: 100, height: 50 }) as DOMRect;
+    for (const cell of dock.shadowRoot!.querySelectorAll<HTMLElement>('.cell'))
+      cell.getBoundingClientRect = () => ({ width: 50, height: 50 }) as DOMRect;
     const log = record(dock);
     const send = (type: string, clientX: number, pointerId = 1) =>
       sash(dock).dispatchEvent(
