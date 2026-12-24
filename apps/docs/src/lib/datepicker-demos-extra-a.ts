@@ -26,16 +26,6 @@ const timed = (extra: Record<string, unknown> = {}) => ({
 });
 
 export const extraDemosA: Record<string, Feature> = {
-  'DATE-A07-F11': {
-    title: 'Wheel presentation (touch-friendly)',
-    behaviour: 'Hours and minutes are wheels that can loop around.',
-    props: timed({ display: 'inline', pickerStyle: 'wheel', wheelLoop: true }),
-    setup: (h) => {
-      h.button('toggle loop', () => {
-        h.el.wheelLoop = !h.el.wheelLoop;
-      });
-    },
-  },
   'DATE-A04-F06': {
     title: 'Quarter grid view',
     behaviour: 'The calendar starts on a quarter grid.',

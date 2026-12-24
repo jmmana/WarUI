@@ -29,6 +29,17 @@ export abstract class WarTimeModeField extends WarCalendarField {
     getNow: { attribute: false },
     timeRetention: { attribute: 'time-retention' },
     defaultTime: { attribute: 'default-time' },
+    selectionMode: { attribute: 'selection-mode' },
+    rangeStart: { attribute: false },
+    rangeEnd: { attribute: false },
+    defaultStartTime: { attribute: 'default-start-time' },
+    defaultEndTime: { attribute: 'default-end-time' },
+    minDuration: { type: Number, attribute: 'min-duration' },
+    maxDuration: { type: Number, attribute: 'max-duration' },
+    allowOvernight: { type: Boolean, attribute: 'allow-overnight' },
+    contiguousOnly: { type: Boolean, attribute: 'contiguous-only' },
+    rangeConflict: { attribute: 'range-conflict' },
+    activeEndpoint: { attribute: false },
     timePanelPosition: { attribute: 'time-panel-position' },
     parseTime: { attribute: false },
     segmentEditing: { type: Boolean, attribute: 'segment-editing' },
@@ -50,6 +61,8 @@ export abstract class WarTimeModeField extends WarCalendarField {
     dstOverlapPolicy: { attribute: 'dst-overlap-policy' },
     columnLabels: { attribute: false },
     wheelLoop: { type: Boolean, attribute: 'wheel-loop' },
+    wheelVisibleItems: { type: Number, attribute: 'wheel-visible-items' },
+    wheelCommit: { attribute: 'wheel-commit' },
     columnHeight: { type: Number, attribute: 'column-height' },
     scrollBehavior: { attribute: 'scroll-behavior' },
   };
@@ -62,8 +75,8 @@ export abstract class WarTimeModeField extends WarCalendarField {
   declare minuteStep: number;
   declare secondStep: number;
   declare showSeconds: boolean;
-  /** Lists (default) or a clock face. */
-  declare timePresentation: 'list' | 'clock' | undefined;
+  /** Lists (default), a clock face, or wheels that commit the entry in their middle. */
+  declare timePresentation: 'list' | 'clock' | 'wheel' | undefined;
   /** `false` keeps the clock on the hours after one is picked. */
   declare clockAutoAdvance: boolean | undefined;
   /** `false` leaves out the ring of 12 to 23 on a 24-hour clock. */
@@ -93,6 +106,25 @@ export abstract class WarTimeModeField extends WarCalendarField {
   declare timeRetention: 'keep' | 'reset' | 'clamp' | 'clear';
   declare defaultTime: string;
   declare timePanelPosition: 'end' | 'bottom';
+  /** With a time mode, `range` picks a start and an end: `value` is `start/end`. */
+  declare selectionMode: 'single' | 'range' | undefined;
+  /** The two ends of a range, each as a value of its own. */
+  declare rangeStart: string | undefined;
+  declare rangeEnd: string | undefined;
+  /** The time a day picked for the start or the end takes. */
+  declare defaultStartTime: string | undefined;
+  declare defaultEndTime: string | undefined;
+  /** Limits of the length of a range, in minutes. */
+  declare minDuration: number | undefined;
+  declare maxDuration: number | undefined;
+  /** An end earlier than the start is on the next day. */
+  declare allowOvernight: boolean | undefined;
+  /** A range cannot go across a disabled day or time. */
+  declare contiguousOnly: boolean | undefined;
+  /** What a start past the end does: move the end (default), clear it or swap. */
+  declare rangeConflict: 'shift' | 'clear' | 'swap' | undefined;
+  /** The end of the range the popup edits. */
+  declare activeEndpoint: 'start' | 'end' | undefined;
   /** Replaces the reading of typed times; returns `HH:mm[:ss]` or undefined. */
   declare parseTime: ((text: string) => string | undefined) | null;
   /** ArrowUp and ArrowDown in the input change the part under the caret. */
@@ -135,6 +167,10 @@ export abstract class WarTimeModeField extends WarCalendarField {
     | undefined;
   /** The time columns go round with no end. */
   declare wheelLoop: boolean | undefined;
+  /** Entries a wheel shows: 3, 5 (default) or 7. */
+  declare wheelVisibleItems: number | undefined;
+  /** A wheel commits when it comes to rest (default) or when the finger or button lets go. */
+  declare wheelCommit: 'settle' | 'release' | undefined;
   /** Height of the time columns in pixels; never less than three entries. */
   declare columnHeight: number | undefined;
   declare scrollBehavior: 'smooth' | 'instant' | undefined;

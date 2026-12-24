@@ -36,7 +36,7 @@ export function getNowTarget(time: TimeFieldController): NowTarget | undefined {
     } else seconds = slots.getFreeTimes('').at(-1) ?? 86_400 - unit;
   }
   const day = host.mode === 'datetime' ? formatIsoDay(now) : '';
-  if (day && host.findDayProblem(day)) return undefined;
+  if (day && host['findDateProblem'](day)) return undefined;
   return slots.isFree(day, seconds) ? { day, seconds } : undefined;
 }
 
@@ -44,7 +44,7 @@ export function getNowTarget(time: TimeFieldController): NowTarget | undefined {
 export function handleNow(time: TimeFieldController): void {
   const target = getNowTarget(time);
   if (!target || !time.host.isEditable) return;
-  time.host.handleTimeEvent('now-click');
+  time.host['emit']('now-click', undefined);
   time.draft.handleChange(
     formatJoinedValue(target.day, target.seconds, getPrecision(time.host)),
   );

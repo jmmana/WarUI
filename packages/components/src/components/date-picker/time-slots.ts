@@ -5,6 +5,8 @@ import type { WarDatePicker } from './war-date-picker.js';
 /** The hours, minutes and seconds of the columns, and which times are free. */
 export class TimeSlots {
   private memo = new Map<string, boolean>();
+  /** A further rule, such as what the start of a range leaves to its end. */
+  isAllowed: ((day: string, seconds: number) => boolean) | undefined;
 
   constructor(private readonly host: WarDatePicker) {}
 
@@ -39,7 +41,9 @@ export class TimeSlots {
     const key = `${day}/${seconds}`;
     let free = this.memo.get(key);
     if (free === undefined) {
-      free = getTimeRefusal(this.host, day, seconds) === undefined;
+      free =
+        getTimeRefusal(this.host, day, seconds) === undefined &&
+        (this.isAllowed?.(day, seconds) ?? true);
       this.memo.set(key, free);
     }
     return free;

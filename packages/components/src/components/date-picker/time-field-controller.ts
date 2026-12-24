@@ -15,6 +15,7 @@ import { getRoundedValue, isOnStep } from './time-steps.js';
 import { handleNow } from './time-now.js';
 import { renderTimePanel } from './time-panel-view.js';
 import { handleDayPick } from './time-day.js';
+import { handleDateObject } from './time-date-object.js';
 import { handleSetTime } from './time-set.js';
 import { TimeDialLoader } from './time-dial-loader.js';
 import { getTimeProblem } from './time-problem.js';
@@ -70,7 +71,7 @@ export class TimeFieldController implements ReactiveController {
   handleOverlap(side: 'earlier' | 'later'): void {
     const value = this.current;
     this.overlap = { value, side };
-    this.host.handleTimeEvent('time-change', this.getTimeDetail(value));
+    this.host['emit']('time-change', this.getTimeDetail(value));
     this.host.requestUpdate();
   }
 
@@ -94,6 +95,16 @@ export class TimeFieldController implements ReactiveController {
         : formatJoinedValue('', seconds, getPrecision(this.host));
     const instant = getInstant(this.host, value, this.getOverlap(value));
     return instant ? { value: time, instant } : { value: time };
+  }
+
+  /** The value a new time replaces; a range answers with its active end. */
+  get committed(): string {
+    return this.host.value;
+  }
+
+  /** The value that a chosen time makes: itself, or a range with it. */
+  compose(chosen: string): string {
+    return chosen;
   }
 
   /** The draft while there is one, or else the value. */
@@ -142,22 +153,7 @@ export class TimeFieldController implements ReactiveController {
     if (this.host.showMilliseconds) this.host.showSeconds = true;
     this.slots.reset();
     this.input.handleUpdate();
-    this.handleDateObject();
-  }
-
-  /** A `Date` given as value keeps its day; time mode shows and changes the time only. */
-  private handleDateObject(): void {
-    const given = this.host.value as unknown;
-    if (!(given instanceof Date)) return;
-    const seconds =
-      given.getHours() * 3600 + given.getMinutes() * 60 + given.getSeconds();
-    this.host.value = Number.isNaN(seconds)
-      ? ''
-      : formatJoinedValue(
-          formatIsoDay(given),
-          seconds,
-          getPrecision(this.host),
-        );
+    handleDateObject(this.host);
   }
 
   /** The spin buttons that replace the input while `segmentEditing` is on. */
@@ -220,7 +216,7 @@ export class TimeFieldController implements ReactiveController {
   }
 
   handleRefusal(reason: string): void {
-    this.host.handleTimeEvent('invalid', { reason });
+    this.host['emit']('invalid', { reason });
   }
 
   /** Says what changed: a move or a refusal first, then the date and the time. */
@@ -233,16 +229,16 @@ export class TimeFieldController implements ReactiveController {
       this.notice = value
         ? host.text('TimeChosen', { value: this.formatValue(value) })
         : '';
-    if (this.adjusted) host.handleTimeEvent('time-adjusted', this.adjusted);
+    if (this.adjusted) host['emit']('time-adjusted', this.adjusted);
     this.adjusted = undefined;
     this.handleRefused(value, seconds);
     if (
       host.mode === 'datetime' &&
       getValueDay(value) !== getValueDay(previous)
     )
-      host.handleTimeEvent('date-change', { value: getValueDay(value) });
+      host['emit']('date-change', { value: getValueDay(value) });
     if (seconds !== getValueSeconds(previous))
-      host.handleTimeEvent('time-change', this.getTimeDetail(value));
+      host['emit']('time-change', this.getTimeDetail(value));
   }
 
   private handleRefused(value: string, seconds: number | undefined): void {

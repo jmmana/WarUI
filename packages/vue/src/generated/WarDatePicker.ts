@@ -15,7 +15,7 @@ type NativeElement = HTMLElement & {
   minuteStep?: number;
   secondStep?: number;
   showSeconds?: boolean;
-  timePresentation?: 'list' | 'clock' | undefined;
+  timePresentation?: 'list' | 'clock' | 'wheel' | undefined;
   clockAutoAdvance?: boolean | undefined;
   clockInnerRing?: boolean | undefined;
   showMilliseconds?: boolean | undefined;
@@ -36,6 +36,17 @@ type NativeElement = HTMLElement & {
   timeRetention?: 'keep' | 'reset' | 'clamp' | 'clear';
   defaultTime?: string;
   timePanelPosition?: 'end' | 'bottom';
+  selectionMode?: 'single' | 'range' | undefined;
+  rangeStart?: string | undefined;
+  rangeEnd?: string | undefined;
+  defaultStartTime?: string | undefined;
+  defaultEndTime?: string | undefined;
+  minDuration?: number | undefined;
+  maxDuration?: number | undefined;
+  allowOvernight?: boolean | undefined;
+  contiguousOnly?: boolean | undefined;
+  rangeConflict?: 'shift' | 'clear' | 'swap' | undefined;
+  activeEndpoint?: 'start' | 'end' | undefined;
   parseTime?: ((text: string) => string | undefined) | null;
   segmentEditing?: boolean;
   editable?: boolean;
@@ -60,6 +71,8 @@ type NativeElement = HTMLElement & {
       >
     | undefined;
   wheelLoop?: boolean | undefined;
+  wheelVisibleItems?: number | undefined;
+  wheelCommit?: 'settle' | 'release' | undefined;
   columnHeight?: number | undefined;
   scrollBehavior?: 'smooth' | 'instant' | undefined;
   min?: string;
@@ -93,7 +106,7 @@ export const WarDatePicker = defineComponent({
     secondStep: Number,
     showSeconds: { type: Boolean, default: undefined },
     timePresentation: {
-      type: null as unknown as PropType<'list' | 'clock' | undefined>,
+      type: null as unknown as PropType<'list' | 'clock' | 'wheel' | undefined>,
     },
     clockAutoAdvance: {
       type: null as unknown as PropType<boolean | undefined>,
@@ -132,6 +145,23 @@ export const WarDatePicker = defineComponent({
     },
     defaultTime: String,
     timePanelPosition: { type: null as unknown as PropType<'end' | 'bottom'> },
+    selectionMode: {
+      type: null as unknown as PropType<'single' | 'range' | undefined>,
+    },
+    rangeStart: { type: null as unknown as PropType<string | undefined> },
+    rangeEnd: { type: null as unknown as PropType<string | undefined> },
+    defaultStartTime: { type: null as unknown as PropType<string | undefined> },
+    defaultEndTime: { type: null as unknown as PropType<string | undefined> },
+    minDuration: { type: null as unknown as PropType<number | undefined> },
+    maxDuration: { type: null as unknown as PropType<number | undefined> },
+    allowOvernight: { type: null as unknown as PropType<boolean | undefined> },
+    contiguousOnly: { type: null as unknown as PropType<boolean | undefined> },
+    rangeConflict: {
+      type: null as unknown as PropType<'shift' | 'clear' | 'swap' | undefined>,
+    },
+    activeEndpoint: {
+      type: null as unknown as PropType<'start' | 'end' | undefined>,
+    },
     parseTime: {
       type: null as unknown as PropType<
         ((text: string) => string | undefined) | null
@@ -184,6 +214,12 @@ export const WarDatePicker = defineComponent({
       >,
     },
     wheelLoop: { type: null as unknown as PropType<boolean | undefined> },
+    wheelVisibleItems: {
+      type: null as unknown as PropType<number | undefined>,
+    },
+    wheelCommit: {
+      type: null as unknown as PropType<'settle' | 'release' | undefined>,
+    },
     columnHeight: { type: null as unknown as PropType<number | undefined> },
     scrollBehavior: {
       type: null as unknown as PropType<'smooth' | 'instant' | undefined>,
@@ -217,6 +253,11 @@ export const WarDatePicker = defineComponent({
     'time-adjusted': (event: CustomEvent<{ from: string; to: string }>) =>
       event instanceof CustomEvent,
     invalid: (event: CustomEvent<{ reason: string }>) =>
+      event instanceof CustomEvent,
+    'range-change': (
+      event: CustomEvent<{ start: string; end: string; duration?: number }>,
+    ) => event instanceof CustomEvent,
+    'endpoint-change': (event: CustomEvent<{ endpoint: 'start' | 'end' }>) =>
       event instanceof CustomEvent,
     'now-click': (event: CustomEvent) => event instanceof CustomEvent,
     'open-change': (event: CustomEvent<{ open: boolean }>) =>
@@ -255,6 +296,17 @@ export const WarDatePicker = defineComponent({
         syncProp(node, 'timeRetention', props.timeRetention);
         syncProp(node, 'defaultTime', props.defaultTime);
         syncProp(node, 'timePanelPosition', props.timePanelPosition);
+        syncProp(node, 'selectionMode', props.selectionMode);
+        syncProp(node, 'rangeStart', props.rangeStart);
+        syncProp(node, 'rangeEnd', props.rangeEnd);
+        syncProp(node, 'defaultStartTime', props.defaultStartTime);
+        syncProp(node, 'defaultEndTime', props.defaultEndTime);
+        syncProp(node, 'minDuration', props.minDuration);
+        syncProp(node, 'maxDuration', props.maxDuration);
+        syncProp(node, 'allowOvernight', props.allowOvernight);
+        syncProp(node, 'contiguousOnly', props.contiguousOnly);
+        syncProp(node, 'rangeConflict', props.rangeConflict);
+        syncProp(node, 'activeEndpoint', props.activeEndpoint);
         syncProp(node, 'parseTime', props.parseTime);
         syncProp(node, 'segmentEditing', props.segmentEditing);
         syncProp(node, 'editable', props.editable);
@@ -275,6 +327,8 @@ export const WarDatePicker = defineComponent({
         syncProp(node, 'dstOverlapPolicy', props.dstOverlapPolicy);
         syncProp(node, 'columnLabels', props.columnLabels);
         syncProp(node, 'wheelLoop', props.wheelLoop);
+        syncProp(node, 'wheelVisibleItems', props.wheelVisibleItems);
+        syncProp(node, 'wheelCommit', props.wheelCommit);
         syncProp(node, 'columnHeight', props.columnHeight);
         syncProp(node, 'scrollBehavior', props.scrollBehavior);
         syncProp(node, 'min', props.min);
@@ -322,6 +376,20 @@ export const WarDatePicker = defineComponent({
           },
           'on:war-invalid': (event: CustomEvent<{ reason: string }>) => {
             emit('invalid', event);
+          },
+          'on:war-range-change': (
+            event: CustomEvent<{
+              start: string;
+              end: string;
+              duration?: number;
+            }>,
+          ) => {
+            emit('range-change', event);
+          },
+          'on:war-endpoint-change': (
+            event: CustomEvent<{ endpoint: 'start' | 'end' }>,
+          ) => {
+            emit('endpoint-change', event);
           },
           'on:war-now-click': (event: CustomEvent) => {
             emit('now-click', event);

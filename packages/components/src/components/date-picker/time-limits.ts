@@ -27,7 +27,7 @@ export function getStepValues(step: number, size: number): number[] {
 }
 
 /** `HH:mm`, where `24:00` is the end of the day. */
-const parseBound = (text: string): number | undefined =>
+export const parseBound = (text: string): number | undefined =>
   text === '24:00' ? 86_400 : parseIsoTime(text);
 
 /** A moment as `YYYY-MM-DDTHH:mm:ss`; a bare day takes the given time. */
@@ -83,7 +83,8 @@ export function getTimeRefusal(
     : undefined;
 }
 
-function isRefusedByCallback(
+/** Whether `isTimeDisabled` refuses a time; one that throws refuses nothing. */
+export function isRefusedByCallback(
   host: WarDatePicker,
   day: string,
   seconds: number,

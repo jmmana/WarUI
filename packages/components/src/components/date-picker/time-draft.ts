@@ -17,10 +17,10 @@ export class TimeDraft {
   /** A choice made in the popup: the value, or the draft until Apply. */
   handleChange(chosen: string): boolean {
     const { host } = this.time;
-    const value = this.time.shiftGap(chosen);
+    const value = this.time.compose(this.time.shiftGap(chosen));
     if (host.commitMode !== 'confirm' || !host.open) return host.commit(value);
     this.value = value;
-    if (value === chosen)
+    if (value === chosen || value.includes('/'))
       this.time.notice = value
         ? host.text('TimeChosen', { value: this.time.formatValue(value) })
         : '';
@@ -33,14 +33,14 @@ export class TimeDraft {
     const value = this.value!;
     const { host } = this.time;
     this.value = undefined;
-    host.handleTimeEvent('apply', { value });
+    host['emit']('apply', { value });
     host.commit(value);
     host.setUserOpen(false);
   }
 
   handleCancel(): void {
     this.value = undefined;
-    this.time.host.handleTimeEvent('cancel');
+    this.time.host['emit']('cancel', undefined);
     this.time.host.setUserOpen(false);
   }
 

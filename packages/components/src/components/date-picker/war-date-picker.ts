@@ -30,6 +30,9 @@ import type { TimeFieldController } from './time-field-controller.js';
  * @csspart day - One day.
  * @csspart footer - Today, clear and close buttons.
  * @csspart time - Time columns of the time modes.
+ * @csspart endpoints - Tabs of the start and end of a range.
+ * @csspart endpoint - One tab.
+ * @csspart duration - Length of the range.
  * @csspart now - Button that sets the current time.
  * @csspart option-reason - Why a time is disabled.
  * @csspart offsets - The two offsets of a repeated time.
@@ -40,6 +43,8 @@ import type { TimeFieldController } from './time-field-controller.js';
  * @fires {CustomEvent<{value: string}>} war-time-change - With a time mode: the time changed.
  * @fires {CustomEvent<{from: string, to: string}>} war-time-adjusted - `timeRetention` moved the time.
  * @fires {CustomEvent<{reason: string}>} war-invalid - A time mode got a value it cannot accept: `parse`, `minTime`, `maxTime` or `disabled`.
+ * @fires {CustomEvent<{start: string, end: string, duration?: number}>} war-range-change - A range changed; `duration` is in minutes.
+ * @fires {CustomEvent<{endpoint: 'start' | 'end'}>} war-endpoint-change - The popup edits the other end of the range.
  * @fires {CustomEvent} war-now-click - The user pressed Now, before the value changes.
  * @fires {CustomEvent<{open: boolean}>} war-open-change - The user opened or closed the calendar.
  */
@@ -76,15 +81,10 @@ export class WarDatePicker extends WarTimeModeField {
       this.value,
     );
     if (!found) return null;
-    const [hours, minutes, seconds, milliseconds] = found
-      .slice(1)
-      .map((n) => Number(n ?? 0));
-    return {
-      hours: hours!,
-      minutes: minutes!,
-      seconds: seconds!,
-      milliseconds: milliseconds!,
-    };
+    const [, hours, minutes, seconds, milliseconds] = Array.from(found, (n) =>
+      Number(n ?? 0),
+    ) as [number, number, number, number, number];
+    return { hours, minutes, seconds, milliseconds };
   }
 
   /** Focuses a column of the open popup. */
@@ -171,35 +171,6 @@ export class WarDatePicker extends WarTimeModeField {
     return this.text('BadTime', {
       example: this.time.formatValue(this.time.example),
     });
-  }
-
-  /** @internal Whether the time code could not be loaded. */
-  get hasTimeFailed(): boolean {
-    return this.mode !== 'date' && !this.time && this.hasLoadFailed;
-  }
-
-  /** @internal Loads the popup again after a failure. */
-  handleRetry(): void {
-    void this.handlePopupLoad();
-  }
-
-  /** @internal Sends one of the time events, for the time code. */
-  handleTimeEvent(name: string, detail?: unknown): void {
-    this.emit(name, detail);
-  }
-
-  /** @internal A date of the calendar, for the time code. */
-  findDayProblem(date: string): DateFieldProblem | undefined {
-    return this.findDateProblem(date);
-  }
-
-  /** @internal A day as the input shows it, and typed text read as a day, for the time code. */
-  formatDay(date: string): string {
-    return this.formatDate(date);
-  }
-
-  parseDay(text: string): string {
-    return this.parseDate(text);
   }
 }
 

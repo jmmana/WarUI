@@ -1,3 +1,4 @@
+import { devWarn } from '../../base/dev-warn.js';
 import { getShownHour } from './time-clock.js';
 import { getHourCycle } from './time-text.js';
 import { parseDigits } from './time-digits.js';
@@ -10,6 +11,11 @@ export class TimeScroll {
   private shown = new WeakMap<Element, Element>();
 
   private readonly loop = new TimeLoop();
+
+  private wheel: import('./time-wheel.js').TimeWheel | undefined;
+  /** The one load of the wheel code, and whether it failed. */
+  private loading: Promise<void> | undefined;
+  private hasFailed = false;
 
   constructor(private readonly host: WarDatePicker) {}
 
@@ -40,8 +46,28 @@ export class TimeScroll {
     return found ?? options[0]!;
   }
 
+  handleDisconnect(): void {
+    this.wheel?.handleAbort();
+  }
+
+  /** Loads the wheel once; if that fails the columns stay lists. */
+  private handleLoad(): void {
+    this.loading ??= import('./time-wheel.js')
+      .then(({ TimeWheel }) => {
+        this.wheel = new TimeWheel(this.host);
+      })
+      .catch((error: unknown) => {
+        this.hasFailed = true;
+        devWarn('war-date-picker', `the wheel did not load: ${String(error)}`);
+      })
+      .then(() => this.host.requestUpdate());
+  }
+
   handleRendered(columns: readonly HTMLElement[]): void {
     if (!this.host.open) {
+      // The next opening may try again.
+      if (this.hasFailed) this.loading = undefined;
+      this.hasFailed = false;
       this.shown = new WeakMap();
       return;
     }
@@ -50,11 +76,26 @@ export class TimeScroll {
   }
 
   private handleScroll(columns: readonly HTMLElement[]): void {
+    const isWheel = this.host.timePresentation === 'wheel';
+    if (isWheel && !this.wheel && !this.hasFailed) return this.handleLoad();
     columns.forEach((column, index) => {
       this.handleSize(column);
+      const wheel = isWheel ? this.wheel : undefined;
+      if (wheel) wheel.handleSize(column);
+      else this.wheel?.handleRemove(column);
       if (this.host.wheelLoop) this.loop.handleAdd(column);
-      this.handleAlign(column, index);
+      if (wheel) wheel.handleAlign(column, this.getNowTarget(column, index));
+      else this.handleAlign(column, index);
     });
+  }
+
+  /** The entry of the current time, for a wheel with no value. */
+  private getNowTarget(
+    column: HTMLElement,
+    index: number,
+  ): HTMLElement | undefined {
+    const options = [...column.querySelectorAll<HTMLElement>('[role=option]')];
+    return options.length ? this.getNowEntry(options, index) : undefined;
   }
 
   /** The chosen entry, or at first the current time, goes to the top. */
