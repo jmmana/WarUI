@@ -9,8 +9,31 @@ import Site from '../../layouts/Site.astro';
 >
   <main id="main" class="wrap guide">
     <ReactScreensGuide />
+    <section aria-labelledby="react-live">
+      <h2 id="react-live">Live examples</h2>
+      <p>These run the React components of the snippets above.</p>
+      <h3 id="react-screens-select">Select</h3>
+      <div data-react-demo="select"></div>
+      <h3 id="react-screens-date-picker">Date picker</h3>
+      <div data-react-demo="date-picker"></div>
+      <h3 id="react-screens-bar-chart">Bar chart</h3>
+      <div data-react-demo="bar-chart"></div>
+      <h3 id="react-screens-drawer">Drawer</h3>
+      <div data-react-demo="drawer"></div>
+      <h3 id="react-screens-tooltip">Tooltip in a modal dialog</h3>
+      <div data-react-demo="tooltip"></div>
+      <h3 id="react-screens-file-uploader">File uploader</h3>
+      <div data-react-demo="file-uploader"></div>
+    </section>
   </main>
 </Site>
+
+<script>
+  import { mountReactScreens } from '../../lib/react-screens-live.js';
+  import '@warlockcode/warui-themes/tokens.css';
+  import '@warlockcode/warui-themes/bridge.css';
+  void mountReactScreens(document);
+</script>
 
 <style>
   .guide {
