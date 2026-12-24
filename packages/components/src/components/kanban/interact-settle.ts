@@ -1,3 +1,4 @@
+import { getLeafColumns } from './board-groups.js';
 import type { KanbanHost } from './kanban-host.js';
 import type { KanbanCard } from './kanban-types.js';
 import { getBoardUi } from './board-state.js';
@@ -10,7 +11,7 @@ import type { Entry } from './interact-changes.js';
 /** Returns the column title of a card as it is drawn now. */
 function getColumnTitle(host: KanbanHost, card: KanbanCard): string {
   const id = card[host.columnKeyField];
-  return host.columns.find((column) => column.id === id)?.title ?? String(id);
+  return getLeafColumns(host).find((column) => column.id === id)?.title ?? String(id);
 }
 
 /** Returns the moved card of a change, the one that went to another column. */

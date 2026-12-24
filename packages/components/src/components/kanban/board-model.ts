@@ -9,6 +9,13 @@ import { getCardAssignees, getStringField } from './board-fields.js';
 import { getBoardUi } from './board-state.js';
 import { resolveTags } from './board-tags.js';
 import { getPinnedOrder } from './column-actions.js';
+import {
+  getColumnNodes,
+  getLeafColumns,
+  getUniqueColumns,
+} from './board-groups.js';
+
+export { getUniqueColumns };
 
 /** The board as drawn: columns, lanes and the cards of every cell. */
 export interface BoardModel {
@@ -25,16 +32,6 @@ export interface BoardModel {
 /** Returns the key of the cell of a column and an optional lane. */
 export function getCellKey(columnId: string, laneId = ''): string {
   return JSON.stringify([columnId, laneId]);
-}
-
-/** Returns the columns without repeated ids. */
-export function getUniqueColumns(
-  columns: readonly KanbanColumn[],
-): KanbanColumn[] {
-  const seen = new Map<string, KanbanColumn>();
-  for (const column of columns)
-    if (!seen.has(column.id)) seen.set(column.id, column);
-  return [...seen.values()];
 }
 
 /** Returns the lane of a card: its swimlane value, or '' when it has none. */
@@ -96,16 +93,39 @@ function handleOrphanCard(host: KanbanHost, card: KanbanCard): void {
     console.warn('WarKanban: card has no matching column', card.id);
 }
 
+/** Rolls the counts up into the groups; returns the columns not inside a collapsed one. */
+function setGroupTotals(
+  host: KanbanHost,
+  leaves: readonly KanbanColumn[],
+  totals: Map<string, number>,
+  shown: Map<string, number>,
+): readonly KanbanColumn[] {
+  const hidden = new Set<string>();
+  const ids = new Set(leaves.map((column) => column.id));
+  for (const { column, parents } of getColumnNodes(host)) {
+    if (parents.some((id) => host.collapsedColumnIds?.includes(id)))
+      hidden.add(column.id);
+    if (!ids.has(column.id)) continue;
+    for (const map of [totals, shown])
+      for (const id of parents)
+        map.set(id, (map.get(id) ?? 0) + (map.get(column.id) ?? 0));
+  }
+  return leaves.filter((column) => !hidden.has(column.id));
+}
+
 /** Groups the cards into column (and lane) cells and counts them. */
 export function createBoardModel(
   host: KanbanHost,
   unassigned = '',
 ): BoardModel {
-  const columns = getPinnedOrder(host, getUniqueColumns(host.columns));
+  const leaves = getPinnedOrder(
+    host,
+    getUniqueColumns(getLeafColumns(host)),
+  );
   const matches = createMatcher(host);
   const cells = new Map<string, KanbanCard[]>();
   const totals = new Map<string, number>(
-    columns.map((column) => [column.id, 0]),
+    leaves.map((column) => [column.id, 0]),
   );
   const shown = new Map<string, number>(totals);
   for (const card of host.cards) {
@@ -124,5 +144,6 @@ export function createBoardModel(
     else cells.set(key, [card]);
   }
   const lanes = resolveLanes(host, unassigned);
+  const columns = setGroupTotals(host, leaves, totals, shown);
   return { columns, lanes, cells, totals, shown, isFiltered: Boolean(matches) };
 }

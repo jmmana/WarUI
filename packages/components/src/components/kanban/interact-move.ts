@@ -1,3 +1,4 @@
+import { getLeafColumns } from './board-groups.js';
 import type { KanbanHost } from './kanban-host.js';
 import type { KanbanCard, KanbanColumn } from './kanban-types.js';
 import { getStringField } from './board-fields.js';
@@ -80,7 +81,7 @@ export function isColumnFull(
   added: number,
   moving: readonly KanbanCard[] = [],
 ): boolean {
-  const column = host.columns.find((item) => item.id === columnId);
+  const column = getLeafColumns(host).find((item) => item.id === columnId);
   if (!column || !isOverBlockingLimit(host, column, added)) return false;
   emitRejection(
     host,
@@ -108,7 +109,7 @@ function emitMoveMessage(
   index: number,
 ): void {
   const text = getBoardText(host);
-  const column = host.columns.find((item) => item.id === columnId)!;
+  const column = getLeafColumns(host).find((item) => item.id === columnId)!;
   const message =
     moved.length > 1
       ? text('kanbanMovedMany', { count: moved.length, column: column.title })
@@ -141,7 +142,7 @@ export function applyCardMove(
   );
   if (
     !moving.length ||
-    !host.columns.some((column) => column.id === target.columnId)
+    !getLeafColumns(host).some((column) => column.id === target.columnId)
   )
     return false;
   const entering = moving.filter(

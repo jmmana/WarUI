@@ -5,6 +5,13 @@ import type { KanbanHost } from '../kanban-host.js';
 import type { KanbanBoardContext, KanbanSwimlane } from '../kanban-types.js';
 import { renderTitleInput } from '../board-card.js';
 import { renderColumn, type ColumnContext } from '../board-column.js';
+import { renderColumnNode } from '../board-group.js';
+import {
+  getLeafColumns,
+  getUniqueColumns,
+  hasGroups,
+} from '../board-groups.js';
+import { getPinnedOrder } from '../column-actions.js';
 import { createBoardController } from '../board-controller.js';
 import { getEmptyReason, renderEmptyBoard } from '../board-empty.js';
 import {
@@ -58,7 +65,7 @@ function renderStatus(
 
 /** Renders the control that adds a column. */
 function renderAddColumn(host: KanbanHost, text: KanbanText): unknown {
-  if (!host.editable || host.readOnly) return nothing;
+  if (!host.editable || host.readOnly || hasGroups(host)) return nothing;
   return getBoardUi(host).editing?.kind === 'new-column'
     ? html`<div class="war-kanban-add-column">
         ${renderTitleInput('', text('kanbanColumnTitle'))}
@@ -120,7 +127,7 @@ function renderColumns(context: ColumnContext): unknown {
   const help = host.reorderable
     ? html`<span id="war-kanban-help" hidden>${text('kanbanHelpMove')}</span>`
     : nothing;
-  const reason = getEmptyReason(host, model.columns.length);
+  const reason = getEmptyReason(host, getLeafColumns(host).length);
   if (reason)
     return renderEmptyBoard(host, text, reason, renderAddColumn(host, text));
   if (model.lanes)
@@ -134,9 +141,9 @@ function renderColumns(context: ColumnContext): unknown {
       </div>
       ${renderAddColumn(host, text)}`;
   return html`${help}${repeat(
-    model.columns,
+    getPinnedOrder(host, getUniqueColumns(host.columns)),
     (column) => column.id,
-    (column, index) => renderColumn(context, column, index),
+    (column) => renderColumnNode(context, column),
   )}${renderAddColumn(host, text)}`;
 }
 

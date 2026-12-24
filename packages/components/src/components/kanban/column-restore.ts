@@ -1,3 +1,4 @@
+import { getColumnNodes } from './board-groups.js';
 import { getStartedColumns, getWidthLimits } from './column-actions.js';
 import type { KanbanHost } from './kanban-host.js';
 import type { KanbanLayoutState } from './kanban-types.js';
@@ -11,7 +12,9 @@ function applyRestore(host: KanbanHost): void {
   if (!waiting.has(host) || !host.columns.length) return;
   const scrollLeft = waiting.get(host);
   waiting.delete(host);
-  const columns = new Map(host.columns.map((column) => [column.id, column]));
+  const columns = new Map(
+    getColumnNodes(host).map(({ column }) => [column.id, column]),
+  );
   const unknown = new Set<string>();
   const isKnown = (id: string): boolean => columns.has(id) || !unknown.add(id);
   const pick = <T>(map: Readonly<Record<string, T>> | undefined) =>
@@ -49,16 +52,16 @@ export function setLayoutState(
 /** Finishes a waiting restore and collapses, once, each column that asks to start collapsed. */
 export function handleColumnsDrawn(host: KanbanHost): void {
   const started = getStartedColumns(host);
-  const isNew = host.columns.some(
-    (column) => column.collapsed && !started.has(column.id),
-  );
+  const getStarting = (): string[] =>
+    getColumnNodes(host)
+      .filter(({ column }) => column.collapsed && !started.has(column.id))
+      .map(({ column }) => column.id);
+  const isNew = getStarting().length > 0;
   if (!isNew && !waiting.has(host)) return;
   // After this update, so the change draws in one of its own.
   queueMicrotask(() => {
     applyRestore(host);
-    const ids = host.columns
-      .filter((column) => column.collapsed && !started.has(column.id))
-      .map((column) => column.id);
+    const ids = getStarting();
     if (!ids.length) return;
     ids.forEach((id) => started.add(id));
     host.collapsedColumnIds = [

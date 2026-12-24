@@ -7,7 +7,7 @@ import type {
 import { defineFeatures } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import { KanbanColumnElement } from './kanban-column-element.js';
+import { KanbanViewElement } from './kanban-view-element.js';
 import { getKanbanHost } from './kanban-host.js';
 import { kanbanStyles } from './kanban-styles.js';
 import { renderKanbanBoard } from './kanban-template.js';
@@ -75,6 +75,7 @@ type HistoryFeature = typeof import('./features/interact.js');
  * @fires {CustomEvent} war-swimlanes-built - The lanes were built; detail `{ laneKeys }`.
  * @cssprop --war-kanban-collapsed-width - Width of a collapsed column.
  * @csspart board - Named board region.
+ * @csspart group - Column with sub-columns; `group-header` is its heading.
  * @csspart column - Named column group.
  * @csspart column-header - Column heading.
  * @csspart card - Card list item.
@@ -91,7 +92,7 @@ type HistoryFeature = typeof import('./features/interact.js');
  * @cssprop --war-kanban-column-max-block-size - Height after which a long column scrolls (32rem).
  * @cssprop --war-kanban-sticky-background - Fill of a sticky board header or footer.
  */
-export class WarKanban extends KanbanColumnElement {
+export class WarKanban extends KanbanViewElement {
   static development = false;
 
   static override properties: PropertyDeclarations = {

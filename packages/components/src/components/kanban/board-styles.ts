@@ -3,6 +3,7 @@ import { cardStyles } from './board-card-styles.js';
 import { controlStyles } from './board-control-styles.js';
 import { layoutOptionStyles } from './board-layout-styles.js';
 import { columnOptionStyles } from './column-styles.js';
+import { viewStyles } from './view-styles.js';
 
 const layoutStyles = css`
   .war-kanban-sr {
@@ -209,5 +210,5 @@ const layoutStyles = css`
 `;
 
 export const boardStyles = unsafeCSS(
-  `${layoutStyles.cssText}${cardStyles.cssText}${controlStyles.cssText}${layoutOptionStyles.cssText}${columnOptionStyles.cssText}`,
+  `${layoutStyles.cssText}${cardStyles.cssText}${controlStyles.cssText}${layoutOptionStyles.cssText}${columnOptionStyles.cssText}${viewStyles.cssText}`,
 );

@@ -9,6 +9,8 @@ import { getPositiveNumber } from './kanban-layout.js';
 import { renderTitleInput, type CardContext } from './board-card.js';
 import { getDrawnEmptyId, renderCell } from './board-cell.js';
 import { renderColumnError } from './board-errors.js';
+import { getSectionId } from './board-group.js';
+import { hasGroups } from './board-groups.js';
 import { getColumnPin } from './column-actions.js';
 import { renderResizer } from './column-resize.js';
 import type { BoardModel } from './board-model.js';
@@ -146,7 +148,7 @@ function renderColumnActions(
   { host, text }: ColumnContext,
   column: KanbanColumn,
 ): unknown {
-  if (host.readOnly) return nothing;
+  if (host.readOnly || hasGroups(host)) return nothing;
   const values = { column: column.title };
   const isMovable =
     host.reorderable && !host.columns.some((item) => getColumnPin(host, item));
@@ -249,7 +251,7 @@ export function renderColumn(
     isCollapsed: collapsed,
   };
   const [header, footer] = renderColumnTemplates(host, details);
-  const sectionId = `war-kanban-column-${index}`;
+  const sectionId = getSectionId(column.id);
   return html`
     <section
       id=${lane?.index ? nothing : sectionId}
