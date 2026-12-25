@@ -7,6 +7,7 @@ import { sanitizeDiagramPaint } from '@warlockcode/warui-core/diagram/style';
 import { nothing,svg } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import { nodeLabel } from './diagram-constants.js';
+import { getBlendCode } from './connector-blend-loader.js';
 import type { DiagramHost } from './diagram-host.js';
 import type { DiagramPointerTarget } from './pointer-target.js';
 import { userMaySelect, computeConnectorLayout } from './diagram-connector-selection.js';
@@ -95,6 +96,10 @@ export function renderConnector(host: DiagramHost, connector: DiagramConnector, 
   const selected = host.selectedConnectorIds.includes(connector.id);
   const hover = host.hoveredConnectorId === connector.id;
   const { line, group } = connectorStyles(host, style, width, selected, hover);
+  const blend = style.strokeGradient && !selected && !hover && !host.highContrastActive
+    ? getBlendCode(host)?.renderConnectorBlend(host, merged, route, source, target)
+    : undefined;
+  if (blend) line.stroke = blend.paint;
   const decorator = (geometry: DiagramDecoratorGeometry | undefined, end: DiagramRoute['source'], name: string) =>
     renderConnectorDecorator(geometry, end, name, style, width);
   const labels = renderConnectorLabels(merged.labels, route);
@@ -120,6 +125,7 @@ export function renderConnector(host: DiagramHost, connector: DiagramConnector, 
       @pointerenter=${() => setHoveredConnector(host, connector.id)}
       @pointerleave=${() => setHoveredConnector(host, undefined)}
     >
+      ${blend ? blend.defs : nothing}
       <path class="connector-hit" aria-hidden="true" d=${route.path} stroke-width=${Math.max(width, host.connectorHitWidth)}></path>
       <path part="connector" class="connector" pathLength=${drawing ? '1' : nothing} d=${route.path} style=${styleMap(line)}></path>
       ${decorator(layout.sourceDecorator, route.source, 'source')}

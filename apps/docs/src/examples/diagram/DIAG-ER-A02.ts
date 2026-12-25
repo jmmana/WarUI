@@ -22,6 +22,8 @@ function createSchema() {
   // table_0 to table_3 would pass behind table_1 and table_2: two waypoints lift it over them.
   model.addConnector({ ...connect('crossing', 0, 3, 'table_0.id = table_3.column_1'), points: [{ x: 250, y: -60 }, { x: 850, y: -60 }] });
   for (let t = 6; t < 17; t += 1) model.addConnector(connect(`r${t}`, t, t + 1, undefined, t % 2 === 0));
+  // A line that blends the colours of its ends; select it to slide them.
+  model.addConnector({ id: 'blend', source: { nodeId: 't2', side: 'bottom' }, target: { nodeId: 't9', side: 'top', offset: 0.25 }, style: { strokeGradient: { from: '#2563eb', to: '#f59e0b' } } });
   return model;
 }
 

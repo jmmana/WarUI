@@ -29,9 +29,12 @@ function getPortOffset(node: DiagramNode, endpoint: DiagramEndpoint): number | u
 /** Puts a virtual port on the wanted side; left and right keep the height of the own port. */
 function createSidePort(node: DiagramNode, endpoint: DiagramEndpoint, side: DiagramSide): [DiagramNode, DiagramEndpoint] {
   const sideways = side === 'left' || side === 'right';
-  const x = sideways ? (side === 'left' ? 0 : node.width) : node.width / 2;
-  const y = sideways ? (getPortOffset(node, endpoint) ?? node.height / 2) : side === 'top' ? 0 : node.height;
-  const id = `${SIDE_PORT}-${side}`;
+  const along = Number.isFinite(endpoint.offset) ? Math.min(1, Math.max(0, endpoint.offset!)) : undefined;
+  const x = sideways ? (side === 'left' ? 0 : node.width) : node.width * (along ?? 0.5);
+  const middle = getPortOffset(node, endpoint) ?? node.height / 2;
+  const y = sideways ? (along === undefined ? middle : node.height * along) : side === 'top' ? 0 : node.height;
+  // Both ends of a loop may use one side, at two places.
+  const id = `${SIDE_PORT}-${side}${along === undefined ? '' : `-${along}`}`;
   return [
     { ...node, ports: [...(node.ports ?? []), { id, x, y }] },
     { ...endpoint, portId: id },

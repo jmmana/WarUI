@@ -9,6 +9,11 @@ export interface DiagramEndpoint {
    * both nodes are. Applied by `war-diagram` with `connector-editing`.
    */
   side?: 'top' | 'right' | 'bottom' | 'left' | 'auto';
+  /**
+   * Place along `side`, from 0 (left or top) to 1. Without it the end sits in
+   * the middle, or at the height of its port.
+   */
+  offset?: number;
 }
 
 /** Shape drawn at an end of a connector. */
@@ -44,6 +49,11 @@ export interface DiagramConnectorStyle {
   /** A preset (`solid`, `dashed`, `dotted`, `dash-dot`) or dash lengths. */
   dash?: string | number[];
   lineCap?: 'butt' | 'round' | 'square';
+  /**
+   * Blends the line from the source colour to the target colour: `true` takes
+   * the colours of the two nodes, or give both.
+   */
+  strokeGradient?: boolean | { from: string; to: string };
 }
 
 export interface DiagramConnectorLabel {

@@ -38,9 +38,11 @@ function formatViewportClone(host: DiagramHost, group: Element, inlineStyles: bo
           const target = copies[i];
           if (!target || !view) return;
           const cs = view.getComputedStyle(el);
+          // A stop has one thing to keep: its colour.
+          const names = el.localName === 'stop' ? ['stop-color'] : props;
           target.setAttribute(
             'style',
-            props.map((prop) => `${prop}:${cs.getPropertyValue(prop)}`).join(';'),
+            names.map((prop) => `${prop}:${cs.getPropertyValue(prop)}`).join(';'),
           );
         });
       }
