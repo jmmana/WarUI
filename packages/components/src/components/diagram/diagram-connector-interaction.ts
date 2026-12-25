@@ -11,7 +11,7 @@ import type { DiagramHost } from './diagram-host.js';
 import type { DiagramPointerTarget } from './pointer-target.js';
 import { userMaySelect, computeConnectorLayout } from './diagram-connector-selection.js';
 import { findLinkClass } from './diagram-find.js';
-import { onItemArrow, itemName } from './diagram-focus-navigation.js';
+import { onItemArrow, getItemName } from './diagram-focus-navigation.js';
 import { tabStop } from './diagram-groups-toolbar.js';
 import { completeNode } from './diagram-node-styles.js';
 import { openEditor, motionAllowed } from './diagram-table-editor.js';
@@ -105,7 +105,7 @@ export function renderConnector(host: DiagramHost, connector: DiagramConnector, 
       style=${styleMap(group)}
       role=${selectable ? 'button' : 'img'}
       tabindex=${selectable ? tabStop(host, connector.id) : nothing}
-      aria-label=${host.a11yEnabled ? itemName(host, 'edge', connector.id, connector).name : name}
+      aria-label=${host.a11yEnabled ? getItemName(host, 'edge', connector.id, connector).name : name}
       aria-roledescription=${host.a11yEdgeRoleDescription || host.extras.getText('connector.role', 'connector')}
       aria-describedby=${host.tooltip?.connectorId === connector.id ? 'war-diagram-tooltip' : nothing}
       aria-pressed=${selectable ? (selected ? 'true' : 'false') : nothing}

@@ -9,7 +9,7 @@ import type { DiagramHost } from './diagram-host.js';
 import { renderEffect } from './diagram-connect-effects.js';
 import { renderConnector, getPageBounds } from './diagram-connector-interaction.js';
 import { renderFindBar, findOverlay } from './diagram-find.js';
-import { containerName, scheduleVisibleChange } from './diagram-focus-navigation.js';
+import { getContainerName, scheduleVisibleChange } from './diagram-focus-navigation.js';
 import { entryItem } from './diagram-groups-toolbar.js';
 import { onScrollbarInput, renderTransform } from './diagram-keyboard-zoom.js';
 import { renderEdgeHandles } from './diagram-node-render.js';
@@ -185,7 +185,7 @@ function renderSurface(host: DiagramHost, parts: SurfaceParts) {
         part="surface"
         role=${host.a11yContainerRole}
         tabindex=${host.a11yEnabled && nodes.length > 0 ? '-1' : '0'}
-        aria-label=${containerName(host, nodes.length)}
+        aria-label=${getContainerName(host, nodes.length)}
         aria-readonly=${host.readOnly && host.ariaReadOnly !== 'false' ? 'true' : nothing}
         viewBox=${`0 0 ${host.viewport.width} ${host.viewport.height}`}
         @click=${host.handleSurfaceClickEvent}

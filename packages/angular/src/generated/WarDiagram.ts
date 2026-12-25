@@ -57,6 +57,7 @@ type NativeElement = HTMLElement & {
   relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
   allowSelfReference?: boolean;
   connectorEditing?: boolean;
+  resetPathButton?: boolean;
   tableOptions?: DiagramTableOptions | undefined;
   searchEnabled?: boolean;
   searchCaseSensitive?: boolean;
@@ -195,6 +196,7 @@ type NativeElement = HTMLElement & {
       (war-tooltip-hidden)="handleonTooltipHidden($event)"
       (war-read-only-change)="handleonReadOnlyChange($event)"
       (war-node-move)="handleonNodeMove($event)"
+      (war-node-drag)="handleonNodeDrag($event)"
       (war-node-resize)="handleonNodeResize($event)"
       (war-theme-change)="handleonThemeChange($event)"
       (war-marquee-select)="handleonMarqueeSelect($event)"
@@ -254,6 +256,7 @@ export class WarDiagram {
   readonly relationshipRouting = input<'orthogonal' | 'curved' | 'straight'>();
   readonly allowSelfReference = input<boolean>();
   readonly connectorEditing = input<boolean>();
+  readonly resetPathButton = input<boolean>();
   readonly tableOptions = input<DiagramTableOptions | undefined>();
   readonly searchEnabled = input<boolean>();
   readonly searchCaseSensitive = input<boolean>();
@@ -420,6 +423,8 @@ export class WarDiagram {
     >();
   readonly readOnlyChange = output<CustomEvent<{ readOnly: boolean }>>();
   readonly nodeMove = output<CustomEvent<{ id: string; node: DiagramNode }>>();
+  readonly nodeDrag =
+    output<CustomEvent<{ id: string; node: DiagramNode; ids: string[] }>>();
   readonly nodeResize = output<
     CustomEvent<{
       id: string;
@@ -509,6 +514,7 @@ export class WarDiagram {
       syncProp(control, 'relationshipRouting', this.relationshipRouting());
       syncProp(control, 'allowSelfReference', this.allowSelfReference());
       syncProp(control, 'connectorEditing', this.connectorEditing());
+      syncProp(control, 'resetPathButton', this.resetPathButton());
       syncProp(control, 'tableOptions', this.tableOptions());
       syncProp(control, 'searchEnabled', this.searchEnabled());
       syncProp(control, 'searchCaseSensitive', this.searchCaseSensitive());
@@ -721,6 +727,16 @@ export class WarDiagram {
     const customEvent = event as CustomEvent<{ id: string; node: DiagramNode }>;
 
     this.nodeMove.emit(customEvent);
+  }
+
+  protected handleonNodeDrag(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      id: string;
+      node: DiagramNode;
+      ids: string[];
+    }>;
+
+    this.nodeDrag.emit(customEvent);
   }
 
   protected handleonNodeResize(event: Event): void {

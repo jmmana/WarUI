@@ -94,7 +94,7 @@ function autoPanDrag(host: PointerHost, event: PointerEvent): void {
 const pendingDrags = new WeakSet<DraggedState>();
 
 /** Sends `war-node-drag` once in the next frame, while the drag goes on. */
-function scheduleDragEvent(host: PointerHost, dragged: DraggedState): void {
+function handleDragFrame(host: PointerHost, dragged: DraggedState): void {
   if (pendingDrags.has(dragged)) return;
   pendingDrags.add(dragged);
   requestAnimationFrame(() => {
@@ -136,7 +136,7 @@ function updateDragNode(host: PointerHost, event: PointerEvent, dragged: Dragged
             host.model.updateNode(other, { x: o.x + nextX - node.x, y: o.y + nextY - node.y });
           }
       host.model.updateNode(node.id, { x: nextX, y: nextY });
-      scheduleDragEvent(host, dragged);
+      handleDragFrame(host, dragged);
       host.requestUpdate();
       host.pointer = {
         id: event.pointerId,

@@ -14,12 +14,12 @@ export function applyStepMatch(host: DiagramHost, direction: 1 | -1): boolean {
   );
   if (next === undefined) return false;
   host.findIndex = next;
-  activateMatch(host);
+  handleMatchActivation(host);
   return true;
 }
 
-/** Executes activateMatch for WarDiagram. */
-export function activateMatch(host: DiagramHost): void {
+/** Selects the current match, brings it into view and reads it out. */
+export function handleMatchActivation(host: DiagramHost): void {
   const id = host.findIds[host.findIndex];
   if (!id) return;
   const node = host.model.getNode(id);
@@ -119,7 +119,7 @@ export function applyDiagramFind(host: DiagramHost, query: string): string[] {
     ids: host.findIds,
     total: host.findIds.length,
   });
-  if (host.findIndex >= 0) activateMatch(host);
+  if (host.findIndex >= 0) handleMatchActivation(host);
   return host.findIds;
 }
 

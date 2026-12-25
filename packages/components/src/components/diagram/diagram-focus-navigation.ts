@@ -72,8 +72,8 @@ export function onItemArrow(host: DiagramHost, id: string, event: KeyboardEvent)
   return true;
 }
 
-/** Executes itemName for WarDiagram. */
-export function itemName(host: DiagramHost, kind: 'node' | 'edge', id: string, item?: DiagramNode | DiagramConnector,): { name: string; full: string } {
+/** The short and full accessible names of a node or connector. */
+export function getItemName(host: DiagramHost, kind: 'node' | 'edge', id: string, item?: DiagramNode | DiagramConnector,): { name: string; full: string } {
   let full = '';
   if (kind === 'node') {
     const node = (item as DiagramNode | undefined) ?? host.model.getNode(id);
@@ -101,8 +101,8 @@ function getConnectorText(host: DiagramHost, id: string, a: DiagramNode | undefi
   return host.extras.getText('connector.name', `Connector from ${ends.source} to ${ends.target}`, ends);
 }
 
-/** Executes itemDescription for WarDiagram. */
-export function itemDescription(host: DiagramHost, kind: 'node' | 'edge', id: string, full: string, name: string): string | undefined {
+/** The accessible description of a node or connector. */
+export function getItemDescription(host: DiagramHost, kind: 'node' | 'edge', id: string, full: string, name: string): string | undefined {
   const custom = host.a11yGetItemDescription?.({ kind, id });
   if (custom !== undefined) return custom;
   const parts: string[] = [];
@@ -121,8 +121,8 @@ export function getConnectionsText(host: DiagramHost, incoming: number, outgoing
   return host.extras.getText('node.connections', english, { incoming, outgoing, total });
 }
 
-/** Executes containerName for WarDiagram. */
-export function containerName(host: DiagramHost, nodeCount: number): string {
+/** The name a screen reader gives the canvas. */
+export function getContainerName(host: DiagramHost, nodeCount: number): string {
   const own = host.getAttribute('aria-label');
   const ref = host.getAttribute('aria-labelledby');
   if (ref) {

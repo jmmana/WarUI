@@ -55,6 +55,7 @@ type NativeElement = HTMLElement & {
   relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
   allowSelfReference?: boolean;
   connectorEditing?: boolean;
+  resetPathButton?: boolean;
   tableOptions?: DiagramTableOptions | undefined;
   searchEnabled?: boolean;
   searchCaseSensitive?: boolean;
@@ -222,6 +223,7 @@ export const WarDiagram = defineComponent({
     },
     allowSelfReference: { type: Boolean, default: undefined },
     connectorEditing: { type: Boolean, default: undefined },
+    resetPathButton: { type: Boolean, default: undefined },
     tableOptions: {
       type: null as unknown as PropType<DiagramTableOptions | undefined>,
     },
@@ -433,6 +435,9 @@ export const WarDiagram = defineComponent({
       event instanceof CustomEvent,
     'node-move': (event: CustomEvent<{ id: string; node: DiagramNode }>) =>
       event instanceof CustomEvent,
+    'node-drag': (
+      event: CustomEvent<{ id: string; node: DiagramNode; ids: string[] }>,
+    ) => event instanceof CustomEvent,
     'node-resize': (
       event: CustomEvent<{
         id: string;
@@ -534,6 +539,7 @@ export const WarDiagram = defineComponent({
         syncProp(node, 'relationshipRouting', props.relationshipRouting);
         syncProp(node, 'allowSelfReference', props.allowSelfReference);
         syncProp(node, 'connectorEditing', props.connectorEditing);
+        syncProp(node, 'resetPathButton', props.resetPathButton);
         syncProp(node, 'tableOptions', props.tableOptions);
         syncProp(node, 'searchEnabled', props.searchEnabled);
         syncProp(node, 'searchCaseSensitive', props.searchCaseSensitive);
@@ -733,6 +739,15 @@ export const WarDiagram = defineComponent({
             event: CustomEvent<{ id: string; node: DiagramNode }>,
           ) => {
             emit('node-move', event);
+          },
+          'on:war-node-drag': (
+            event: CustomEvent<{
+              id: string;
+              node: DiagramNode;
+              ids: string[];
+            }>,
+          ) => {
+            emit('node-drag', event);
           },
           'on:war-node-resize': (
             event: CustomEvent<{
