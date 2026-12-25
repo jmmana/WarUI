@@ -1,5 +1,5 @@
 /** The splitter, column widths and focus in the table (split view). */
-import { css, html, nothing, type ReactiveController } from 'lit';
+import { html, type ReactiveController } from 'lit';
 import { getHeaderText } from '../gantt-cells.js';
 import { GanttFormat } from '../gantt-format.js';
 import type { WarGanttColumn } from '../gantt-types.js';
@@ -8,29 +8,18 @@ import type { WarGanttChart } from '../war-gantt-chart.js';
 import {
   applyColumnWidth,
   createPaneController,
-  handleDividerDrag,
-  handleDividerKey,
   handleGripDrag,
 } from '../gantt-pane.js';
 import { handleAnnounce } from '../gantt-announce.js';
+import { createScrollController } from '../gantt-pane-scroll.js';
+import { paneStyles } from '../gantt-pane-styles.js';
+import { renderSplitter } from '../gantt-splitter.js';
 import { setPartMessages } from '../gantt-part-messages.js';
 
 setPartMessages();
 
-export const styles = css`
-  .grip-col {
-    position: absolute;
-    inset-block: 8px;
-    inset-inline-end: 0;
-    inline-size: 6px;
-    border-inline-end: 2px solid var(--war-color-border);
-    cursor: col-resize;
-    touch-action: none;
-  }
-  .grip-col:hover {
-    background: color-mix(in srgb, var(--war-color-primary) 40%, transparent);
-  }
-`;
+export { paneStyles as styles };
+export { getTableWidth } from '../gantt-splitter.js';
 
 /** The handle that resizes one column, at the end of its header. */
 function renderGrip(
@@ -52,29 +41,23 @@ function renderGrip(
   ></span>`;
 }
 
-/** The handle at the end of a column header. */
+/** The handle at the end of a column header, or without one the splitter. */
 export function render(
   host: WarGanttChart,
   view: GanttView,
   column?: WarGanttColumn,
 ) {
-  return column ? renderGrip(host, view, column) : nothing;
+  return column ? renderGrip(host, view, column) : renderSplitter(host, view);
 }
 
-/** A drag or a key on the splitter between the panes. */
-export function handleDivider(
-  host: WarGanttChart,
-  event: Event,
-  handle: HTMLElement,
-): void {
-  if (event.type === 'keydown')
-    return handleDividerKey(host, event as KeyboardEvent);
-  handleDividerDrag(host, event as PointerEvent, handle);
-}
-
-/** Follows focus to scroll the table. */
+/** Follows focus to scroll the table, and the scroll of both panes. */
 export function createController(host: WarGanttChart): ReactiveController {
-  return createPaneController(host);
+  const parts = [createPaneController(host), createScrollController(host)];
+  return {
+    hostConnected: () => parts.forEach((part) => part.hostConnected?.()),
+    hostDisconnected: () => parts.forEach((part) => part.hostDisconnected?.()),
+    hostUpdated: () => parts.forEach((part) => part.hostUpdated?.()),
+  };
 }
 
 /** Widens or narrows a column from the keyboard, and says its width. */

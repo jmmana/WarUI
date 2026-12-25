@@ -19,6 +19,34 @@ export interface WarGanttLayoutOptions {
    * drops the list, both below the breakpoint; `auto` is `stacked`.
    */
   narrowMode?: 'auto' | 'stacked' | 'timeline-only';
+  /** `false` fixes the table width. */
+  resizableSplitter?: boolean;
+  /** Narrowest and widest table, in pixels; the minimum wins a clash. */
+  gridMinWidth?: number;
+  gridMaxWidth?: number;
+  /** Narrowest timeline, in pixels; 80 without it. */
+  timelineMinWidth?: number;
+  /** `deferred` shows a line and resizes on release. */
+  splitterPreview?: 'live' | 'deferred';
+  /** Pixels of an arrow key (10) and of Shift, PageUp or PageDown (50). */
+  splitterKeyboardStep?: number;
+  splitterKeyboardLargeStep?: number;
+  /** Accessible name of the splitter. */
+  splitterAriaLabel?: string;
+  /** Pane with the only vertical scrollbar; `timeline` without it. */
+  verticalScrollbarPosition?: 'timeline' | 'grid';
+  /** `false` keeps every row in the page. */
+  virtualizeRows?: boolean;
+  /** Rows kept above and below the view; 6 without it. */
+  rowBuffer?: number;
+}
+
+/** Detail of the three `war-splitter-resize` events. */
+export interface WarGanttSplitterDetail {
+  /** Width of the table in pixels. */
+  width: number;
+  /** The same, of the width both panes share. */
+  percent: number;
 }
 
 export type WarGanttLayoutMode = 'split' | 'stacked' | 'timeline-only';

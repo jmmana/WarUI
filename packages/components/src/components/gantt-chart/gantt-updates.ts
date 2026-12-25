@@ -29,7 +29,7 @@ export function loadNeeded(host: WarGanttChart): Promise<unknown>[] {
     [hasTableMode(host), 'tableView'],
     [!host.hideToolbar, 'toolbar'],
     [true, 'speech'],
-    [host.shownView === 'split', 'pane'],
+    [host.shownView === 'split' || !!host.layout, 'pane'],
   ];
   return needed.flatMap(([isNeeded, name]) =>
     isNeeded ? [host.loadPart(name)] : [],

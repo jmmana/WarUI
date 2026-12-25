@@ -32,6 +32,7 @@ import type {
   WarGanttScheduleChange,
   WarGanttScheduleDetail,
   WarGanttSchedulingOptions,
+  WarGanttSplitterDetail,
   WarGanttTableViewOptions,
   WarGanttTask,
   WarGanttTaskChangeDetail,
@@ -58,6 +59,19 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  bodyScrollTop?: number;
+  gridScrollLeft?: number;
+  timelineScrollLeft?: number;
+  onSplitterResizeStart?:
+    ((detail: WarGanttSplitterDetail) => void) | undefined;
+  onSplitterResize?: ((detail: WarGanttSplitterDetail) => void) | undefined;
+  onSplitterResizeEnd?: ((detail: WarGanttSplitterDetail) => void) | undefined;
+  onVerticalScroll?: ((detail: { scrollTop: number }) => void) | undefined;
+  onGridHorizontalScroll?:
+    ((detail: { scrollLeft: number }) => void) | undefined;
+  onTimelineHorizontalScroll?:
+    ((detail: { scrollLeft: number }) => void) | undefined;
+  onVirtualRangeChange?: ((range: WarGanttVisibleRange) => void) | undefined;
   minZoomLevel?: WarGanttZoomLevel | '';
   maxZoomLevel?: WarGanttZoomLevel | '';
   timelineRange?: WarGanttTimelineRange | undefined;
@@ -191,6 +205,16 @@ type NativeElement = HTMLElement & {
 
 export interface WarGanttChartProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'bodyScrollTop'
+  | 'gridScrollLeft'
+  | 'timelineScrollLeft'
+  | 'onSplitterResizeStart'
+  | 'onSplitterResize'
+  | 'onSplitterResizeEnd'
+  | 'onVerticalScroll'
+  | 'onGridHorizontalScroll'
+  | 'onTimelineHorizontalScroll'
+  | 'onVirtualRangeChange'
   | 'minZoomLevel'
   | 'maxZoomLevel'
   | 'timelineRange'
@@ -330,6 +354,19 @@ export interface WarGanttChartProps extends Omit<
   | 'onScaleChange'
   | 'toolbarContent'
 > {
+  bodyScrollTop?: number;
+  gridScrollLeft?: number;
+  timelineScrollLeft?: number;
+  onSplitterResizeStart?:
+    ((detail: WarGanttSplitterDetail) => void) | undefined;
+  onSplitterResize?: ((detail: WarGanttSplitterDetail) => void) | undefined;
+  onSplitterResizeEnd?: ((detail: WarGanttSplitterDetail) => void) | undefined;
+  onVerticalScroll?: ((detail: { scrollTop: number }) => void) | undefined;
+  onGridHorizontalScroll?:
+    ((detail: { scrollLeft: number }) => void) | undefined;
+  onTimelineHorizontalScroll?:
+    ((detail: { scrollLeft: number }) => void) | undefined;
+  onVirtualRangeChange?: ((range: WarGanttVisibleRange) => void) | undefined;
   minZoomLevel?: WarGanttZoomLevel | '';
   maxZoomLevel?: WarGanttZoomLevel | '';
   timelineRange?: WarGanttTimelineRange | undefined;
@@ -487,6 +524,16 @@ export interface WarGanttChartProps extends Omit<
 export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
   function WarGanttChart(
     {
+      bodyScrollTop,
+      gridScrollLeft,
+      timelineScrollLeft,
+      onSplitterResizeStart,
+      onSplitterResize,
+      onSplitterResizeEnd,
+      onVerticalScroll,
+      onGridHorizontalScroll,
+      onTimelineHorizontalScroll,
+      onVirtualRangeChange,
       minZoomLevel,
       maxZoomLevel,
       timelineRange,
@@ -636,6 +683,16 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      syncProp(node, 'bodyScrollTop', bodyScrollTop);
+      syncProp(node, 'gridScrollLeft', gridScrollLeft);
+      syncProp(node, 'timelineScrollLeft', timelineScrollLeft);
+      syncProp(node, 'onSplitterResizeStart', onSplitterResizeStart);
+      syncProp(node, 'onSplitterResize', onSplitterResize);
+      syncProp(node, 'onSplitterResizeEnd', onSplitterResizeEnd);
+      syncProp(node, 'onVerticalScroll', onVerticalScroll);
+      syncProp(node, 'onGridHorizontalScroll', onGridHorizontalScroll);
+      syncProp(node, 'onTimelineHorizontalScroll', onTimelineHorizontalScroll);
+      syncProp(node, 'onVirtualRangeChange', onVirtualRangeChange);
       syncProp(node, 'minZoomLevel', minZoomLevel);
       syncProp(node, 'maxZoomLevel', maxZoomLevel);
       syncProp(node, 'timelineRange', timelineRange);

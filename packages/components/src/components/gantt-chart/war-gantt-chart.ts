@@ -112,6 +112,9 @@ const LOADERS = [
  * @fires {CustomEvent<WarGanttMotionDetail>} war-motion-preference-change - The system's motion setting changed.
  * @fires {CustomEvent<WarGanttLayoutModeDetail>} war-layout-mode-change - The narrow layout changed.
  * @fires {CustomEvent<WarGanttViewModeDetail>} war-view-mode-change - Gantt view or table view was chosen.
+ * @fires {CustomEvent<WarGanttSplitterDetail>} war-splitter-resize-start - The splitter starts to move.
+ * @fires {CustomEvent<WarGanttSplitterDetail>} war-splitter-resize - The table has a new width.
+ * @fires {CustomEvent<WarGanttSplitterDetail>} war-splitter-resize-end - The resize ended or was given up.
  * @fires {CustomEvent<{scale: string, zoom: number}>} war-scale-change - The user changed the scale or the zoom.
  */
 export class WarGanttChart extends GanttMethods {

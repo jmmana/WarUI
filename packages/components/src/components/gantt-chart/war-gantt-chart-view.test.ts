@@ -29,7 +29,7 @@ describe('GANT-A01-F01 split panes', () => {
     expect(tops('.grid-pane')).toEqual(tops('.timeline-pane'));
     expect(tops('.grid-pane')).toHaveLength(3);
     expect(getOne(element, '.splitter').getAttribute('aria-valuenow')).toBe(
-      '384',
+      '40',
     );
   });
 

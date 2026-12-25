@@ -46,9 +46,10 @@ export function applyScrollTop(host: WarGanttChart, top: number): void {
 /** Whether rows are virtualized, and how many extra ones are kept. */
 export function getRowOptions(host: WarGanttChart) {
   const rows = host.virtualization?.rows;
+  const { virtualizeRows, rowBuffer } = host.layout ?? {};
   return {
-    enabled: rows?.enabled !== false,
-    overscan: Math.max(0, rows?.overscan ?? DEFAULT_OVERSCAN),
+    enabled: virtualizeRows ?? rows?.enabled !== false,
+    overscan: Math.max(0, rowBuffer ?? rows?.overscan ?? DEFAULT_OVERSCAN),
   };
 }
 

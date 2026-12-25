@@ -6,6 +6,7 @@ import type {
   WarGanttLayoutOptions,
   WarGanttLegendOptions,
   WarGanttMotionDetail,
+  WarGanttSplitterDetail,
   WarGanttThemeOptions,
 } from './gantt-a11y-types.js';
 import { getClosestLevel, ZOOM_LEVELS } from './gantt-levels.js';
@@ -60,6 +61,31 @@ export class GanttOptionProperties extends GanttLinkViewProperties {
     onVisibleRangeChange: { attribute: false },
   };
 
+  /** Vertical scroll of both panes, in pixels. */
+  declare bodyScrollTop: number;
+  /** Sideways scroll of the table, from its start. */
+  declare gridScrollLeft: number;
+  /** Sideways scroll of the timeline, from its start. */
+  declare timelineScrollLeft: number;
+  /** Also `war-splitter-resize-start`. */
+  declare onSplitterResizeStart:
+    ((detail: WarGanttSplitterDetail) => void) | undefined;
+  /** Also `war-splitter-resize`. */
+  declare onSplitterResize:
+    ((detail: WarGanttSplitterDetail) => void) | undefined;
+  /** Also `war-splitter-resize-end`. */
+  declare onSplitterResizeEnd:
+    ((detail: WarGanttSplitterDetail) => void) | undefined;
+  /** Once a frame while the rows scroll. */
+  declare onVerticalScroll:
+    ((detail: { scrollTop: number }) => void) | undefined;
+  declare onGridHorizontalScroll:
+    ((detail: { scrollLeft: number }) => void) | undefined;
+  declare onTimelineHorizontalScroll:
+    ((detail: { scrollLeft: number }) => void) | undefined;
+  /** The rows kept in the page changed. */
+  declare onVirtualRangeChange:
+    ((range: WarGanttVisibleRange) => void) | undefined;
   declare minZoomLevel: WarGanttZoomLevel | '';
   declare maxZoomLevel: WarGanttZoomLevel | '';
   /** Fixed first and last day; empty follows the tasks. */

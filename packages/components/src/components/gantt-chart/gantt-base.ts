@@ -20,6 +20,7 @@ import type * as Legend from './features/legend.js';
 import type * as Layout from './features/layout.js';
 import type * as TableView from './features/table-view.js';
 import type { WarGanttLayoutMode } from './gantt-a11y-types.js';
+import type * as Pane from './features/pane.js';
 import type * as Links from './features/links.js';
 import type * as Baseline from './features/baseline.js';
 import type * as TextView from './features/text.js';
@@ -95,6 +96,11 @@ export class GanttBase extends GanttOptionProperties {
       view,
       node,
     );
+  }
+
+  /** @internal The table width, once the splitter code is here. */
+  askTableWidth(sum: number): number | undefined {
+    return this.feature<typeof Pane>('pane')?.getTableWidth(this.#self, sum);
   }
 
   /** @internal Every property, while the table stands in for the Gantt. */

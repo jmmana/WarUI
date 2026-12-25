@@ -32,7 +32,7 @@ export const ganttStyles = css`
   .grid-pane {
     flex: 1;
     min-inline-size: 0;
-    overflow: scroll hidden;
+    overflow: auto hidden;
   }
   .split > .grid-pane {
     flex: 0 0 var(--table);
@@ -51,27 +51,8 @@ export const ganttStyles = css`
   .timeline-pane {
     flex: 1;
     min-inline-size: 0;
-    overflow: scroll auto;
+    overflow: auto;
     overscroll-behavior: contain;
-  }
-  .splitter {
-    flex: none;
-    position: relative;
-    z-index: 5;
-    inline-size: 1px;
-    background: var(--war-color-border);
-    cursor: col-resize;
-    touch-action: none;
-  }
-  .splitter::after {
-    content: '';
-    position: absolute;
-    inset-block: 0;
-    inset-inline: -4px;
-  }
-  .splitter:hover::after,
-  .splitter:focus-visible::after {
-    background: color-mix(in srgb, var(--war-color-primary) 40%, transparent);
   }
   .canvas {
     position: relative;

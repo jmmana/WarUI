@@ -1,11 +1,10 @@
-/** The two panes and the splitter between them. */
+/** The two panes. */
 import { html, nothing } from 'lit';
 import { renderBackdrop } from './gantt-backdrop.js';
 import { renderGridHead, renderScaleHead } from './gantt-header.js';
 import { computeRowRange, renderRows } from './gantt-rows.js';
 import { getRows } from './gantt-state.js';
 import type { GanttView } from './gantt-view.js';
-import type * as Pane from './features/pane.js';
 
 /** The message of a pane without tasks. */
 const renderEmpty = (view: GanttView) =>
@@ -26,6 +25,7 @@ export function renderGridPane(view: GanttView) {
   const { rows } = getRows(host);
   const { start, end } = getRange(view);
   return html`<section
+    id="grid"
     class="grid-pane"
     part="grid-pane"
     aria-label=${fmt.text('GridRegion')}
@@ -90,28 +90,4 @@ export function renderTimelinePane(view: GanttView) {
     </div>
     ${renderEmpty(view)}
   </section>`;
-}
-
-/** The bar between the panes; its behaviour arrives with the pane feature. */
-export function renderSplitter(view: GanttView) {
-  const { host, fmt } = view;
-  const run = (event: Event) => {
-    const handle = event.currentTarget as HTMLElement;
-    host.useFeature<typeof Pane>('pane', (pane) =>
-      pane.handleDivider(host, event, handle),
-    );
-  };
-  return html`<div
-    class="splitter"
-    part="splitter"
-    role="separator"
-    aria-orientation="vertical"
-    aria-label=${fmt.text('Divider')}
-    aria-valuemin="80"
-    aria-valuemax=${view.sum}
-    aria-valuenow=${view.tableWidth}
-    tabindex="0"
-    @pointerdown=${run}
-    @keydown=${run}
-  ></div>`;
 }
