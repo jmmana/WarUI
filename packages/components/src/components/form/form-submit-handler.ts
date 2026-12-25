@@ -10,9 +10,9 @@ import { handleStale, setAttempt } from './form-submit-identity.js';
 import {
   handleSettledGuess,
   setOptimistic,
-  takeRolledBack,
+  getRolledBackText,
 } from './form-submit-optimistic.js';
-import { setSpeechNote, takeSpeechNote } from './form-error-speech.js';
+import { setSpeechNote, getSpeechNote } from './form-error-speech.js';
 import { getAnnouncement, handleAnnounced } from './form-submit-announce.js';
 import { setSendFailure } from './form-submit-block.js';
 import type { SubmitOutcome } from './form-submit-record.js';
@@ -216,7 +216,7 @@ async function applyReport(
   form.emit('form-server-errors-applied', { errors });
   form.emit('form-error', { values, error, errors });
   const view = await form.checks.getView();
-  setSpeechNote(form, takeRolledBack(submission));
+  setSpeechNote(form, getRolledBackText(submission));
   await view?.handleInvalidSubmit(form, errors);
   setRolledBackSpeech(form);
   done(false);
@@ -227,7 +227,7 @@ async function applyReport(
 
 /** What no error text took along is said alone. */
 function setRolledBackSpeech(form: FormController): void {
-  const text = takeSpeechNote(form) || takeRolledBack(form.submission);
+  const text = getSpeechNote(form) || getRolledBackText(form.submission);
   if (text) form.polite.announce(text);
 }
 

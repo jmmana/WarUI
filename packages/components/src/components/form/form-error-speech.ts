@@ -10,8 +10,8 @@ export function setSpeechNote(form: FormController, note: string): void {
   if (note) notes.set(form, note);
 }
 
-/** Those words, once: for who has to say them alone. */
-export function takeSpeechNote(form: FormController): string {
+/** Those words, once: whoever asks has to say them. */
+export function getSpeechNote(form: FormController): string {
   const note = notes.get(form) ?? '';
   notes.delete(form);
   return note;
@@ -32,7 +32,7 @@ export function emitSpeech(
   const region = chosen === 'assertive' ? form.live : form.polite;
   region.delay = Math.max(0, options.debounceMs ?? 150);
   // Isolation marks are for the eye; a reader could say them.
-  const note = takeSpeechNote(form);
+  const note = getSpeechNote(form);
   const text = note ? `${message} ${note}` : message;
   region.announce(text.replace(/[\u2066-\u2069]/g, ''));
 }

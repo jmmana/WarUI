@@ -19,7 +19,7 @@ const stacks = new WeakMap<FormSubmission, Guess[]>();
 const unsaid = new WeakSet<FormSubmission>();
 
 /** The words for a guess taken back, once; empty when the form is quiet. */
-export function takeRolledBack({ form }: FormSubmission): string {
+export function getRolledBackText({ form }: FormSubmission): string {
   if (!unsaid.delete(form.submission) || !isSpoken(form)) return '';
   return form.text('formRolledBack');
 }

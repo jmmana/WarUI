@@ -1,7 +1,7 @@
 /** The points of a send that the page hears of, and the way to call it off. */
 import type { FormController } from './form-controller.js';
 import { getAnnouncement, isSpoken } from './form-submit-announce.js';
-import { takeRolledBack } from './form-submit-optimistic.js';
+import { getRolledBackText } from './form-submit-optimistic.js';
 import { handleIsolated } from './form-subscriptions.js';
 import type { WarFormSubmitSettled, WarFormValues } from './form-types.js';
 
@@ -57,7 +57,7 @@ export function handleAborted(
 ): void {
   // A form that left the page has nothing to say and no focus to keep.
   if (form.host.isConnected) {
-    const undone = takeRolledBack(form.submission);
+    const undone = getRolledBackText(form.submission);
     if (isSpoken(form)) {
       const text = getAnnouncement(form, 'cancelled');
       form.polite.announce(undone ? `${text} ${undone}` : text);
