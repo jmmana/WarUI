@@ -43,8 +43,11 @@ export function planPrefetch(input: {
 
 const flights = new WeakMap<object, Map<number, AbortController>>();
 
+/** Requests that failed: not prefetched again, only asked for when the page is needed. */
+const failed = new WeakMap<object, Set<string>>();
+
 /** Starts one prefetch request and stores its result in the page cache. */
-function startPrefetch(
+function handlePrefetchStart(
   host: PagingHost,
   options: NonNullable<PagingHost['paging']>,
   remote: ReturnType<typeof remoteOf>,
@@ -69,14 +72,25 @@ function startPrefetch(
     (result) => {
       if (controller.signal.aborted) return;
       remote.cache.set(signature, result);
-      map.delete(page);
+      handlePrefetchEnd(map, page, controller);
     },
-    () => map.delete(page),
+    () => {
+      // A turn back aborted it: nothing failed, and the page may be asked for again.
+      if (controller.signal.aborted) return;
+      const bad = failed.get(host) ?? new Set<string>();
+      failed.set(host, bad.add(signature));
+      handlePrefetchEnd(map, page, controller);
+    },
   );
 }
 
+/** Forgets a request in flight, unless a newer one for the page has taken its place. */
+function handlePrefetchEnd(map: Map<number, AbortController>, page: number, controller: AbortController): void {
+  if (map.get(page) === controller) map.delete(page);
+}
+
 /** Requests upcoming pages into the page cache; outdated ones are aborted. */
-export function prefetchPages(
+export function handlePrefetchPages(
   host: PagingHost,
   direction: 1 | -1,
   velocity = 0,
@@ -88,8 +102,11 @@ export function prefetchPages(
   let map = flights.get(host);
   if (!map) flights.set(host, (map = new Map<number, AbortController>()));
   const cached = new Set<number>();
-  for (let p = 1; p <= info.pageCount; p++)
-    if (remote.cache.has(keyOf(host, p, info.pageSize))) cached.add(p);
+  for (let p = 1; p <= info.pageCount; p++) {
+    const signature = keyOf(host, p, info.pageSize);
+    if (remote.cache.has(signature) || failed.get(host)?.has(signature))
+      cached.add(p);
+  }
   const plan = planPrefetch({
     page: info.page,
     pageCount: info.pageCount,
@@ -105,7 +122,7 @@ export function prefetchPages(
     map.get(page)?.abort();
     map.delete(page);
   }
-  for (const page of plan.fetch) startPrefetch(host, options, remote, map, page, info.pageSize);
+  for (const page of plan.fetch) handlePrefetchStart(host, options, remote, map, page, info.pageSize);
   if (plan.fetch.length) {
     options.onPrefetch?.({ pages: plan.fetch, direction });
     host.emit('prefetch', { pages: plan.fetch, direction });
@@ -113,4 +130,35 @@ export function prefetchPages(
   return plan;
 }
 
-registerDataViewFeatures({ prefetchPages, planPrefetch });
+/** The published name. */
+export const prefetchPages = handlePrefetchPages;
+
+const watched = new WeakSet<object>();
+
+/** True when the page should not spend requests the user has not asked for. */
+const isSaving = (): boolean =>
+  document.hidden ||
+  !!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+
+/** With `paging.prefetch`, asks for the pages ahead as the list is scrolled. */
+export function syncPrefetch(host: PagingHost): void {
+  if (watched.has(host)) return;
+  watched.add(host);
+  let top = host.scrollTop;
+  let at = performance.now();
+  host.addEventListener(
+    'scroll',
+    () => {
+      const now = performance.now();
+      const delta = host.scrollTop - top;
+      if (!delta || now - at < 100) return;
+      const velocity = (delta * 1000) / (now - at);
+      top = host.scrollTop;
+      at = now;
+      if (!isSaving()) handlePrefetchPages(host, delta > 0 ? 1 : -1, velocity);
+    },
+    { passive: true },
+  );
+}
+
+registerDataViewFeatures({ prefetchPages, planPrefetch, syncPrefetch });

@@ -26,8 +26,8 @@ async function mount(page: Page, app: App, options = '{}', stored?: [string, str
         selectionMode: 'multiple',
         rowColumns: [{ field: 'id' }, { field: 'name' }, { field: 'team' }],
         data: [
-          { id: 1, name: '=1+1', team: 'x', when: new Date(Date.UTC(2024, 0, 1)) },
-          { id: 2, name: 'b', team: 'x', when: new Date(Date.UTC(2024, 0, 2)) },
+          { id: 1, name: '=1+1', team: 'x', when: new Date(2024, 0, 1) },
+          { id: 2, name: 'b', team: 'x', when: new Date(2024, 0, 2) },
         ],
       });
       view.stateOptions = new Function(`return (${options})`)();

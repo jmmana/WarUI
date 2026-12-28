@@ -82,6 +82,8 @@ import type { exportAllGroups } from './groupserver-export.js';
 import type { csvCell, exportGroupedView, getViewState, setViewState } from './groupexport.js';
 import type { sanitizeDataViewHtml } from './sanitize.js';
 
+import type { WarDataViewDrawnColumn } from './virtualcolumns.js';
+
 /** Feature registry members for query groups. */
 export interface WarDataViewQueryGroupFeatures {
   fuzzyMatch?: typeof fuzzyMatch;
@@ -241,6 +243,11 @@ export interface WarDataViewQueryGroupFeatures {
   isDisabledRow?: typeof isDisabledRow;
   /** Set by the virtual list while it moves the focused row. */
   isMovingRow?: (host: HTMLElement) => boolean;
+  syncPrefetch?: (host: never) => void;
+  drawnColumns?: (host: never) => WarDataViewDrawnColumn[] | undefined;
+  /** The order the cells of a table with virtual columns are numbered in. */
+  orderedColumns?: (host: HTMLElement) => { field: string }[] | undefined;
+  drawRow?: (host: HTMLElement, key: string | number) => void;
   defaultSkeleton?: typeof defaultSkeleton;
   syncMotion2?: typeof syncMotion2;
   resolveMotion?: typeof resolveMotion;

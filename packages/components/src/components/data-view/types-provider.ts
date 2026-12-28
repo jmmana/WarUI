@@ -199,6 +199,8 @@ export interface WarDataViewRowColumn {
   excelFormat?: string;
   header?: string;
   width?: string;
+  /** Always drawn and kept at the start edge when columns are virtualized. */
+  pinned?: boolean;
   /**
    * Keeps the column off the screen and out of a `columns: 'visible'` export.
    * Presentation only, not access control: the data is still in the page.

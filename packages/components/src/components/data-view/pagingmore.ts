@@ -138,7 +138,8 @@ export function syncLoadMore(host: PagingHost): void {
               `[data-war-row][data-key="${key}"]`,
             )
           : null;
-      row?.focus?.();
+      // The reader stays where they were: the focus moves, the list does not scroll.
+      row?.focus?.({ preventScroll: true });
     }
     return;
   }

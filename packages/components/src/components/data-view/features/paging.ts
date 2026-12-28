@@ -12,7 +12,7 @@ import { syncPaging } from '../pagingremote.js';
 import { loadMore } from '../pagingmore.js';
 import { syncCursor } from '../pagingcursor.js';
 import { syncBidi } from '../pagingbidi.js';
-import { prefetchPages } from '../pagingprefetch.js';
+import { prefetchPages, syncPrefetch } from '../pagingprefetch.js';
 import { renderStates } from '../pagingstates.js';
 import { syncPagingState } from '../pagingstate.js';
 import { scrollToItemKey } from '../scrolltokey.js';
@@ -27,6 +27,7 @@ export const pagingParts: readonly unknown[] = [
   syncCursor,
   syncBidi,
   prefetchPages,
+  syncPrefetch,
   renderStates,
   syncPagingState,
   scrollToItemKey,

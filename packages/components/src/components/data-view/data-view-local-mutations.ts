@@ -7,6 +7,8 @@ import type {
   WarDataViewItemsChanged,
 } from './types.js';
 import { html } from 'lit';
+import { dataViewFeatures } from './features.js';
+import type { WarDataViewDrawnColumn } from './virtualcolumns.js';
 import { display, dev, snapshot } from './data-view-constants.js';
 import { mediaBox } from './data-view-facets-search-layout.js';
 import { selectTemplate } from './data-view-responsive-templates.js';
@@ -42,6 +44,16 @@ export function safeTemplate(
     return html`Unable to display host content`;
   }
 }
+/** The columns a table draws: all that are shown, or only those in view when virtualized. */
+export function getColumnsToDraw(host: DataViewHost) {
+  return (
+    dataViewFeatures.drawnColumns?.(host as never) ??
+    host
+      .shownColumns()
+      .map((column, at): WarDataViewDrawnColumn => ({ column, at }))
+  );
+}
+
 /** Executes templateFor for WarDataView. */
 export function getTemplateFor(
   host: DataViewHost,
@@ -65,19 +77,17 @@ export function getTemplateFor(
       )}
     </dl>`;
   if (host.layout === 'table' && host.rowColumns.length)
-    return html`${host
-      .shownColumns()
-      .map(
-        (column, position) =>
-          html`<div
-            role="gridcell"
-            part="cell"
-            data-align=${column.align ?? 'start'}
-            aria-colindex=${position + 1}
-          >
-            ${host.cellValue(item, column)}
-          </div>`,
-      )}`;
+    return html`${getColumnsToDraw(host).map(
+      ({ column, at }) =>
+        html`<div
+          role="gridcell"
+          part="cell"
+          data-align=${column.align ?? 'start'}
+          aria-colindex=${at + 1}
+        >
+          ${host.cellValue(item, column)}
+        </div>`,
+    )}`;
   if (slots.length)
     return html`${slots.map((field) => display(item[field])).join(' · ')}`;
   const body = computeSelected(host, item, index);

@@ -195,6 +195,31 @@ const focusables = (root: HTMLElement): HTMLElement[] => [
   ),
 ];
 
+/** Escape leaves the form; Tab stays inside a popup or a dialog. */
+function handleFormKeys(
+  host: FormHost,
+  form: NonNullable<ReturnType<typeof forms.get>>,
+  context: WarDataViewEditorContext,
+  event: KeyboardEvent,
+): void {
+  const options = host.editing!;
+  if (event.key === 'Escape') {
+    event.stopPropagation();
+    if (form.asking) handleKeepEditing(host, form);
+    else context.cancel();
+  } else if (event.key === 'Tab' && options.editMode === 'popup') {
+    handlePopupTab(event.currentTarget as HTMLElement, event);
+  } else if (event.key === 'Tab' && getEditorMode(options) === 'dialog') {
+    const list = focusables(event.currentTarget as HTMLElement);
+    const active = host.shadowRoot?.activeElement as HTMLElement | null;
+    const at = active ? list.indexOf(active) : -1;
+    const next =
+      list[(at + (event.shiftKey ? -1 : 1) + list.length) % list.length];
+    event.preventDefault();
+    next?.focus();
+  }
+}
+
 /** The popup or panel editor, when one is open. */
 export function renderEditorForm(
   host: FormHost,
@@ -219,23 +244,7 @@ export function renderEditorForm(
     aria-labelledby="war-edit-title"
     data-mode=${options.editMode ?? mode}
     tabindex=${options.editMode === 'popup' ? '-1' : nothing}
-    @keydown=${(event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.stopPropagation();
-        if (form.asking) handleKeepEditing(host, form);
-        else context.cancel();
-      } else if (event.key === 'Tab' && options.editMode === 'popup') {
-        handlePopupTab(event.currentTarget as HTMLElement, event);
-      } else if (event.key === 'Tab' && mode === 'dialog') {
-        const list = focusables(event.currentTarget as HTMLElement);
-        const active = host.shadowRoot?.activeElement as HTMLElement | null;
-        const at = active ? list.indexOf(active) : -1;
-        const next =
-          list[(at + (event.shiftKey ? -1 : 1) + list.length) % list.length];
-        event.preventDefault();
-        next?.focus();
-      }
-    }}
+    @keydown=${(event: KeyboardEvent) => handleFormKeys(host, form, context, event)}
   >
     <h2 id="war-edit-title">${title}</h2>
     ${

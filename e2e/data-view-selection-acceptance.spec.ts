@@ -138,7 +138,7 @@ for (const bundler of BUNDLERS)
     test('DATA-A07-F09 sorting keeps the selected set', async ({ page }) => {
       await mount(page, app, {});
       await row(page, 2).click();
-      await row(page, 5).click({ modifiers: ['Control'] });
+      await row(page, 5).click({ modifiers: ['ControlOrMeta'] });
       await set(page, { sortDescriptors: [{ field: 'id', direction: 'desc' }] });
       await expect(page.locator('war-data-view [data-war-row]').first()).toHaveAttribute('data-key', '8');
       expect(await selected(page)).toEqual([2, 5]);
@@ -159,7 +159,7 @@ for (const bundler of BUNDLERS)
     test('DATA-A07-F16 the bar counts hidden selected items', async ({ page }) => {
       await mount(page, app, {}, { bulkActions: [{ id: 'a', label: 'Assign' }] });
       await row(page, 1).click();
-      await row(page, 7).click({ modifiers: ['Control'] });
+      await row(page, 7).click({ modifiers: ['ControlOrMeta'] });
       await page.evaluate(() =>
         Object.assign(document.querySelector('war-data-view')!, { filter: (item: { id: number }) => item.id < 5 }),
       );

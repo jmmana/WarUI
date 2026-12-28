@@ -1,5 +1,7 @@
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import { createFarWindow } from './virtualfar.js';
+import { getGridWindow, type GridHost } from './virtualgrid.js';
+import { syncMeasure } from './virtualmeasure.js';
 import {
   type WarDataViewGridLayout,
   type WarDataViewRange,
@@ -155,6 +157,65 @@ function createReportedWindow(
   return createFarWindow(host, window, count, offsetOf);
 }
 
+/** Where each list was at its last drawing, and which way it was going. */
+const travels = new WeakMap<object, { top: number; direction: 1 | -1 | 0 }>();
+
+/** The rows drawn beyond the view on each side: more ahead with the directional strategy. */
+function getOverscan(
+  host: EngineHost,
+  scrollTop: number,
+): { before: number; after: number } {
+  const last = travels.get(host) ?? { top: scrollTop, direction: 0 as const };
+  const direction =
+    scrollTop > last.top ? 1 : scrollTop < last.top ? -1 : last.direction;
+  travels.set(host, { top: scrollTop, direction });
+  const options = host.virtualization!;
+  return directionalOverscan(
+    options.overscan ?? 5,
+    direction,
+    options.overscanStrategy,
+  );
+}
+
+/** Reports a grid window: its range now, and its {columns,rowHeight} after the drawing. */
+function createReportedGrid(
+  host: EngineHost,
+  count: number,
+  scrollTop: number,
+  viewport: number,
+): WarDataViewEngineWindow {
+  return getGridWindow(
+    host as unknown as GridHost,
+    count,
+    scrollTop,
+    viewport,
+    (window, layout) => {
+      const range = { start: window.start, end: window.end };
+      lastRange.set(host, range);
+      notifyRange(host, range);
+      queueMicrotask(() => notifyLayout(host, layout));
+    },
+  );
+}
+
+/** A run with the rows beyond the view added, and the space left on each side. */
+function getWidened(
+  run: { start: number; end: number },
+  count: number,
+  overscan: { before: number; after: number },
+  offsetOf: (index: number) => number,
+): WarDataViewEngineWindow {
+  const start = Math.max(0, run.start - overscan.before);
+  const end = Math.min(count, run.end + overscan.after);
+  return {
+    start,
+    end,
+    before: offsetOf(start),
+    after: Math.max(0, offsetOf(count) - offsetOf(end)),
+    total: count,
+  };
+}
+
 /** Window for the host's rows; called while rendering a virtual list. */
 export function getEngineWindow(
   host: EngineHost,
@@ -164,43 +225,34 @@ export function getEngineWindow(
 ): WarDataViewEngineWindow | undefined {
   const options = host.virtualization;
   if (!options?.enabled) return undefined;
+  syncMeasure(host as never);
+  if ((host as { layout?: string }).layout === 'grid')
+    return createReportedGrid(host, count, scrollTop, viewport);
+  const overscan = getOverscan(host, scrollTop);
   if (
     typeof options.itemSize === 'function' ||
     options.itemSize === 'dynamic'
   ) {
+    const offsetOf = (index: number): number =>
+      dataViewFeatures.getItemOffset!(host as never, index);
     const sized = dataViewFeatures.sizedWindow?.(
       host as never,
       scrollTop,
       viewport,
-      options.overscan ?? 5,
+      0,
     );
     if (sized) {
-      const offsetOf = (index: number): number =>
-        dataViewFeatures.getItemOffset!(host as never, index);
-      return createReportedWindow(
-        host,
-        { ...sized, total: count },
-        count,
-        offsetOf,
-      );
+      const window = getWidened(sized, count, overscan, offsetOf);
+      return createReportedWindow(host, window, count, offsetOf);
     }
   }
   const height =
     options.itemHeight ??
     (typeof options.itemSize === 'number' ? options.itemSize : 40);
-  const window = fixedRange(
-    count,
-    height,
-    scrollTop,
-    viewport,
-    options.overscan ?? 5,
-  );
-  return createReportedWindow(
-    host,
-    window,
-    count,
-    (index) => index * height,
-  );
+  const offsetOf = (index: number): number => index * height;
+  const run = fixedRange(count, height, scrollTop, viewport, 0);
+  const window = getWidened(run, count, overscan, offsetOf);
+  return createReportedWindow(host, window, count, offsetOf);
 }
 
 /** The published name. */

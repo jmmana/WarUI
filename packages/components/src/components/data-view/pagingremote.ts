@@ -1,4 +1,4 @@
-import { registerDataViewFeatures } from './features.js';
+import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import {
   announce,
   getPageInfo,
@@ -104,6 +104,7 @@ function handlePageLoad(
 export function syncPaging(host: PagingHost): void {
   const options = host.paging;
   if (!options?.load || (options.mode && options.mode !== 'pager')) return;
+  if (options.prefetch) dataViewFeatures.syncPrefetch?.(host as never);
   const remote = remoteOf(host);
   const state = pagingState(host);
   // Before the total is known any requested page is trusted.

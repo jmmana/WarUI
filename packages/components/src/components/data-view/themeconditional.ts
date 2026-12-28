@@ -1,4 +1,4 @@
-import { registerDataViewFeatures } from './features.js';
+import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import type { WarDataViewTheme } from './themetokens.js';
 
 type Item = Record<string, unknown>;
@@ -25,6 +25,7 @@ interface CondHost extends HTMLElement {
 
 interface Memo {
   item: unknown;
+  column?: string;
   stamp: number;
   classes: string[];
   tokens: string[];
@@ -52,12 +53,14 @@ function apply(
   element: HTMLElement,
   item: unknown,
   compute: () => WarDataViewStyleResult,
+  column?: string,
 ): void {
   const book = memos.get(host) ?? new WeakMap<Element, Memo>();
   memos.set(host, book);
   const stamp = stamps.get(host) ?? 0;
   const before = book.get(element);
-  if (before && before.item === item && before.stamp === stamp) return;
+  // Lit reuses cells: with virtual columns one element shows another column after a scroll.
+  if (before && before.item === item && before.column === column && before.stamp === stamp) return;
   let result: WarDataViewStyleResult;
   try {
     result = compute();
@@ -80,7 +83,7 @@ function apply(
     element.style.setProperty(property, String(value));
     names.push(property);
   }
-  book.set(element, { item, stamp, classes, tokens: names });
+  book.set(element, { item, column, stamp, classes, tokens: names });
 }
 
 /** Evaluates rowStyle and cellStyle only for rows whose item changed. */
@@ -92,7 +95,7 @@ export function syncConditional(host: CondHost): void {
   const byKey = new Map(
     items.map((item) => [String(item[host.keyField]), item]),
   );
-  const columns = host.shownColumns();
+  const columns = dataViewFeatures.orderedColumns?.(host) ?? host.shownColumns();
   let index = 0;
   for (const row of root.querySelectorAll<HTMLElement>(
     '[data-war-row][data-key]',
@@ -118,7 +121,7 @@ export function syncConditional(host: CondHost): void {
       )) {
         const column = columns[Number(cell.getAttribute('aria-colindex')) - 1];
         if (column)
-          apply(host, cell, item, () => cellStyle(item, column, context));
+          apply(host, cell, item, () => cellStyle(item, column, context), column.field);
       }
   }
 }

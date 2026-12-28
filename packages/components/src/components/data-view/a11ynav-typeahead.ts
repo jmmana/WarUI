@@ -171,6 +171,20 @@ function syncSelectionA11y(host: NavHost): void {
 }
 
 
+/**
+ * A virtual card grid counts lines and columns, as the indexes of its cards do: only part of
+ * it is drawn, so the counts cannot be read from the page.
+ */
+function syncLineCounts(host: NavHost, columns: number, count: number): void {
+  const grid = host as { virtualization?: { enabled?: boolean } };
+  if (host.layout !== 'grid' || !grid.virtualization?.enabled) return;
+  const container = host.shadowRoot?.querySelector('[data-war-container]');
+  if (container?.getAttribute('role') !== 'grid') return;
+  container.setAttribute('aria-rowcount', String(Math.ceil(count / columns)));
+  container.setAttribute('aria-colcount', String(columns));
+}
+
+/** Installs the keys and marks the drawn rows with their state and place. */
 export function syncNav(host: NavHost): void {
   install(host);
   syncSelectionA11y(host);
@@ -187,6 +201,7 @@ export function syncNav(host: NavHost): void {
       row.setAttribute('aria-rowindex', String(Math.floor(at / cols) + 1));
       row.setAttribute('aria-colindex', String((at % cols) + 1));
     });
+    syncLineCounts(host, cols, keys.length);
   }
   const container = host.shadowRoot?.querySelector<HTMLElement>(
     '[data-war-container]',
