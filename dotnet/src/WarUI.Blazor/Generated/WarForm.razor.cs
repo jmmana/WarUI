@@ -142,6 +142,9 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public JsonElement? Devtools { get; set; }
     [Parameter] public string? EnterKeySubmit { get; set; }
     [Parameter] public JsonElement? EnterAdvancesFocus { get; set; }
+    [Parameter] public JsonElement? EnterSubmitHint { get; set; }
+    [Parameter] public JsonElement? TouchAllOnSubmit { get; set; }
+    [Parameter] public string? FocusAfterSuccess { get; set; }
     [Parameter] public JsonElement? IsEnterSubmitExempt { get; set; }
     [Parameter] public string? LockWhilePending { get; set; }
     [Parameter] public JsonElement? TransformValues { get; set; }
@@ -313,6 +316,9 @@ public partial class WarForm : IAsyncDisposable
             ["devtools"] = Devtools,
             ["enterKeySubmit"] = EnterKeySubmit,
             ["enterAdvancesFocus"] = EnterAdvancesFocus,
+            ["enterSubmitHint"] = EnterSubmitHint,
+            ["touchAllOnSubmit"] = TouchAllOnSubmit,
+            ["focusAfterSuccess"] = FocusAfterSuccess,
             ["isEnterSubmitExempt"] = IsEnterSubmitExempt,
             ["lockWhilePending"] = LockWhilePending,
             ["transformValues"] = TransformValues,
