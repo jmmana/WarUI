@@ -16,21 +16,41 @@ class EdgeController implements WarFeatureController {
 
   hostUpdated(): void {
     const wanted = this.host.resizeHandles ?? ['se'];
+    const edges = (['e', 's'] as const).filter((e) => wanted.includes(e));
+    const hasCorner = wanted.includes('se');
+    const root = this.host.shadowRoot!;
+    // Most dashboards only have the corner: then there is nothing to do.
+    if (
+      !edges.length &&
+      hasCorner &&
+      !root.querySelector('.handle[data-edge], .handle[hidden]')
+    )
+      return;
     const self = this.host as unknown as Internals;
-    const tiles = this.host.shadowRoot!.querySelectorAll<HTMLElement>('.tile');
-    for (const tile of tiles) {
-      const item = self.view?.items.find((p) => p.id === tile.dataset['id']);
-      const corner = tile.querySelector<HTMLElement>(
-        '.handle:not([data-edge])',
-      );
-      corner?.toggleAttribute('hidden', !wanted.includes('se'));
+    const items = new Map(self.view?.items.map((p) => [String(p.id), p]));
+    for (const tile of root.querySelectorAll<HTMLElement>('.tile')) {
+      const item = items.get(tile.dataset['id']!);
+      tile
+        .querySelector('.handle:not([data-edge])')
+        ?.toggleAttribute('hidden', !hasCorner);
       for (const edge of ['e', 's'] as const) {
-        const old = tile.querySelector(`.handle[data-edge='${edge}']`);
-        const needed = wanted.includes(edge) && item && self.canResize(item);
-        if (!needed) old?.remove();
-        else if (!old) tile.append(this.createHandle(item.id, edge));
+        let button = tile.querySelector(`.handle[data-edge='${edge}']`);
+        if (!item || !edges.includes(edge) || !self.canResize(item)) {
+          button?.remove();
+          continue;
+        }
+        if (!button) tile.append((button = this.createHandle(item.id, edge)));
+        this.setName(button, item);
       }
     }
+  }
+
+  /** The name follows the title and the language, like the corner handle. */
+  private setName(button: Element, item: DashboardItem): void {
+    const self = this.host as unknown as Internals;
+    const name = self.text('dashHandle', { title: item.title ?? item.id });
+    if (button.getAttribute('aria-label') !== name)
+      button.setAttribute('aria-label', name);
   }
 
   private createHandle(id: string, edge: 'e' | 's'): HTMLElement {
@@ -41,8 +61,6 @@ class EdgeController implements WarFeatureController {
     button.setAttribute('part', 'handle');
     button.dataset['edge'] = edge;
     button.tabIndex = -1;
-    const item = self.view!.items.find((p) => p.id === id)!;
-    button.ariaLabel = self.text('dashHandle', { title: item.title ?? id });
     button.addEventListener('pointerdown', (event) => {
       // The item as it is now: it moves and changes after the handle is made.
       const now = self.view?.items.find((p) => p.id === id);

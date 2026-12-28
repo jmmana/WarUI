@@ -95,6 +95,21 @@ describe('war-dashboard-layout hooks', () => {
     expect(tile.hasAttribute('aria-label')).toBe(false);
   });
 
+  it('keeps the name of an edge handle like the title', async () => {
+    const el = await make((d) => (d.resizeHandles = ['e']));
+    const name = () =>
+      el
+        .shadowRoot!.querySelector('.handle[data-edge]')
+        ?.getAttribute('aria-label');
+    await vi.waitFor(() => expect(name()).toContain('A'));
+    el.items = [{ ...el.items[0]!, title: 'Sales' }];
+    await el.updateComplete;
+    expect(name()).toContain('Sales');
+    el.resizeHandles = undefined;
+    await el.updateComplete;
+    expect(name()).toBeUndefined();
+  });
+
   it('sorts rules into the four layers in order', () => {
     const rules = [
       '.tile { x: 2; }',
