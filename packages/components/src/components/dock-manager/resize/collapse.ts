@@ -47,7 +47,9 @@ function isFocusInside(
   let active: Element | null = host.ownerDocument.activeElement;
   if (active === host) return !!cell?.contains(host.shadowRoot!.activeElement);
   while (active && active.parentElement !== host) active = active.parentElement;
-  return !!active?.assignedSlot && !!cell?.contains(active.assignedSlot);
+  // By name: the pane's slot is the one that shows this child of the dock.
+  const slots = Array.from(cell?.querySelectorAll('slot') ?? []);
+  return !!active && slots.some((slot) => slot.name === active.slot);
 }
 
 /** Gives the focus to the splitter beside a pane that was collapsed. */
