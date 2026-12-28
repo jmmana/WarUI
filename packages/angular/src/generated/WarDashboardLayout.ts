@@ -59,6 +59,15 @@ type NativeElement = HTMLElement & {
   modality?: 'keyboard' | 'pointer' | 'none';
   tokens?: Record<string, string> | null;
   opened?: string;
+  strictTokens?: boolean;
+  serializeTokens?: boolean;
+  cacheTileClass?: boolean;
+  highContrastAuto?: boolean;
+  partClass?: string | Record<string, string> | null;
+  cssLayer?: boolean | string;
+  styleInjection?: 'adopted' | 'style-tag' | 'none';
+  styleNonce?: string;
+  styleHref?: string;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -123,11 +132,14 @@ type NativeElement = HTMLElement & {
       (war-transition-start)="handleonTransitionStart($event)"
       (war-transition-end)="handleonTransitionEnd($event)"
       (war-theme-change)="handleonThemeChange($event)"
+      (war-density-change)="handleonDensityChange($event)"
       (war-panel-size-class-change)="handleonPanelSizeClassChange($event)"
       (war-focus-restored)="handleonFocusRestored($event)"
       (war-force-breakpoint-change)="handleonForceBreakpointChange($event)"
     >
       <ng-content></ng-content>
+      <ng-content select="[slot='placeholder']"></ng-content>
+      <ng-content select="[slot='empty']"></ng-content>
     </war-dashboard-layout>
   `,
 })
@@ -176,6 +188,15 @@ export class WarDashboardLayout {
   readonly modality = input<'keyboard' | 'pointer' | 'none'>();
   readonly tokens = input<Record<string, string> | null>();
   readonly opened = input<string>();
+  readonly strictTokens = input<boolean>();
+  readonly serializeTokens = input<boolean>();
+  readonly cacheTileClass = input<boolean>();
+  readonly highContrastAuto = input<boolean>();
+  readonly partClass = input<string | Record<string, string> | null>();
+  readonly cssLayer = input<boolean | string>();
+  readonly styleInjection = input<'adopted' | 'style-tag' | 'none'>();
+  readonly styleNonce = input<string>();
+  readonly styleHref = input<string>();
   readonly label = input<string>();
   readonly locale = input<string>();
   readonly messages = input<Record<string, string> | null>();
@@ -232,6 +253,7 @@ export class WarDashboardLayout {
   readonly transitionStart = output<CustomEvent<unknown>>();
   readonly transitionEnd = output<CustomEvent<unknown>>();
   readonly themeChange = output<CustomEvent<unknown>>();
+  readonly densityChange = output<CustomEvent<unknown>>();
   readonly panelSizeClassChange = output<CustomEvent<unknown>>();
   readonly focusRestored = output<CustomEvent<unknown>>();
   readonly forceBreakpointChange = output<CustomEvent<unknown>>();
@@ -282,6 +304,15 @@ export class WarDashboardLayout {
       syncProp(control, 'modality', this.modality());
       syncProp(control, 'tokens', this.tokens());
       syncProp(control, 'opened', this.opened());
+      syncProp(control, 'strictTokens', this.strictTokens());
+      syncProp(control, 'serializeTokens', this.serializeTokens());
+      syncProp(control, 'cacheTileClass', this.cacheTileClass());
+      syncProp(control, 'highContrastAuto', this.highContrastAuto());
+      syncProp(control, 'partClass', this.partClass());
+      syncProp(control, 'cssLayer', this.cssLayer());
+      syncProp(control, 'styleInjection', this.styleInjection());
+      syncProp(control, 'styleNonce', this.styleNonce());
+      syncProp(control, 'styleHref', this.styleHref());
       syncProp(control, 'label', this.label());
       syncProp(control, 'locale', this.locale());
       syncProp(control, 'messages', this.messages());
@@ -407,6 +438,12 @@ export class WarDashboardLayout {
     const customEvent = event as CustomEvent<unknown>;
 
     this.themeChange.emit(customEvent);
+  }
+
+  protected handleonDensityChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.densityChange.emit(customEvent);
   }
 
   protected handleonPanelSizeClassChange(event: Event): void {

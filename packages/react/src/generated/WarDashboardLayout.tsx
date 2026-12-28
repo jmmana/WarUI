@@ -15,6 +15,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -60,6 +61,15 @@ type NativeElement = HTMLElement & {
   modality?: 'keyboard' | 'pointer' | 'none';
   tokens?: Record<string, string> | null;
   opened?: string;
+  strictTokens?: boolean;
+  serializeTokens?: boolean;
+  cacheTileClass?: boolean;
+  highContrastAuto?: boolean;
+  partClass?: string | Record<string, string> | null;
+  cssLayer?: boolean | string;
+  styleInjection?: 'adopted' | 'style-tag' | 'none';
+  styleNonce?: string;
+  styleHref?: string;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -144,6 +154,15 @@ export interface WarDashboardLayoutProps extends Omit<
   | 'modality'
   | 'tokens'
   | 'opened'
+  | 'strictTokens'
+  | 'serializeTokens'
+  | 'cacheTileClass'
+  | 'highContrastAuto'
+  | 'partClass'
+  | 'cssLayer'
+  | 'styleInjection'
+  | 'styleNonce'
+  | 'styleHref'
   | 'label'
   | 'locale'
   | 'messages'
@@ -198,9 +217,11 @@ export interface WarDashboardLayoutProps extends Omit<
   | 'onTransitionStart'
   | 'onTransitionEnd'
   | 'onThemeChange'
+  | 'onDensityChange'
   | 'onPanelSizeClassChange'
   | 'onFocusRestored'
   | 'onForceBreakpointChange'
+  | 'placeholderContent'
 > {
   dragOptions?: DashboardDragOptions;
   items?: DashboardItem[];
@@ -244,6 +265,15 @@ export interface WarDashboardLayoutProps extends Omit<
   modality?: 'keyboard' | 'pointer' | 'none';
   tokens?: Record<string, string> | null;
   opened?: string;
+  strictTokens?: boolean;
+  serializeTokens?: boolean;
+  cacheTileClass?: boolean;
+  highContrastAuto?: boolean;
+  partClass?: string | Record<string, string> | null;
+  cssLayer?: boolean | string;
+  styleInjection?: 'adopted' | 'style-tag' | 'none';
+  styleNonce?: string;
+  styleHref?: string;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -298,9 +328,11 @@ export interface WarDashboardLayoutProps extends Omit<
   onTransitionStart?: (event: CustomEvent<unknown>) => void;
   onTransitionEnd?: (event: CustomEvent<unknown>) => void;
   onThemeChange?: (event: CustomEvent<unknown>) => void;
+  onDensityChange?: (event: CustomEvent<unknown>) => void;
   onPanelSizeClassChange?: (event: CustomEvent<unknown>) => void;
   onFocusRestored?: (event: CustomEvent<unknown>) => void;
   onForceBreakpointChange?: (event: CustomEvent<unknown>) => void;
+  placeholderContent?: ReactNode;
 }
 
 export const WarDashboardLayout = forwardRef<
@@ -348,6 +380,15 @@ export const WarDashboardLayout = forwardRef<
     modality,
     tokens,
     opened,
+    strictTokens,
+    serializeTokens,
+    cacheTileClass,
+    highContrastAuto,
+    partClass,
+    cssLayer,
+    styleInjection,
+    styleNonce,
+    styleHref,
     label,
     locale,
     messages,
@@ -402,9 +443,12 @@ export const WarDashboardLayout = forwardRef<
     onTransitionStart,
     onTransitionEnd,
     onThemeChange,
+    onDensityChange,
     onPanelSizeClassChange,
     onFocusRestored,
     onForceBreakpointChange,
+    placeholderContent,
+    children,
     ...attributes
   },
   ref,
@@ -455,6 +499,15 @@ export const WarDashboardLayout = forwardRef<
     syncProp(node, 'modality', modality);
     syncProp(node, 'tokens', tokens);
     syncProp(node, 'opened', opened);
+    syncProp(node, 'strictTokens', strictTokens);
+    syncProp(node, 'serializeTokens', serializeTokens);
+    syncProp(node, 'cacheTileClass', cacheTileClass);
+    syncProp(node, 'highContrastAuto', highContrastAuto);
+    syncProp(node, 'partClass', partClass);
+    syncProp(node, 'cssLayer', cssLayer);
+    syncProp(node, 'styleInjection', styleInjection);
+    syncProp(node, 'styleNonce', styleNonce);
+    syncProp(node, 'styleHref', styleHref);
     syncProp(node, 'label', label);
     syncProp(node, 'locale', locale);
     syncProp(node, 'messages', messages);
@@ -554,6 +607,10 @@ export const WarDashboardLayout = forwardRef<
       onThemeChange?.(event as CustomEvent<unknown>);
     };
     node.addEventListener('war-theme-change', handleonThemeChange);
+    const handleonDensityChange = (event: Event) => {
+      onDensityChange?.(event as CustomEvent<unknown>);
+    };
+    node.addEventListener('war-density-change', handleonDensityChange);
     const handleonPanelSizeClassChange = (event: Event) => {
       onPanelSizeClassChange?.(event as CustomEvent<unknown>);
     };
@@ -599,6 +656,7 @@ export const WarDashboardLayout = forwardRef<
       node.removeEventListener('war-transition-start', handleonTransitionStart);
       node.removeEventListener('war-transition-end', handleonTransitionEnd);
       node.removeEventListener('war-theme-change', handleonThemeChange);
+      node.removeEventListener('war-density-change', handleonDensityChange);
       node.removeEventListener(
         'war-panel-size-class-change',
         handleonPanelSizeClassChange,
@@ -611,9 +669,16 @@ export const WarDashboardLayout = forwardRef<
     };
   });
 
-  return createElement('war-dashboard-layout', {
-    suppressHydrationWarning: true,
-    ...attributes,
-    ref: element,
-  });
+  return createElement(
+    'war-dashboard-layout',
+    { suppressHydrationWarning: true, ...attributes, ref: element },
+    children,
+    placeholderContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'placeholder', style: { display: 'contents' } },
+          placeholderContent,
+        )
+      : null,
+  );
 });

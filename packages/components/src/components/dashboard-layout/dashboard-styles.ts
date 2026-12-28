@@ -83,6 +83,7 @@ export const dashboardStyles = css`
     flex-direction: column;
     overflow: hidden;
     background: var(--war-dash-tile-bg);
+    color: var(--war-dash-tile-color);
     border: 1px solid var(--war-dash-tile-border);
     border-radius: var(--war-dash-radius-tile);
     box-shadow: var(--war-dash-tile-shadow);
@@ -108,7 +109,10 @@ export const dashboardStyles = css`
   }
   .tile:hover,
   .tile:focus-within {
-    border-color: var(--war-dash-tile-border-hover, var(--war-dash-tile-border));
+    border-color: var(
+      --war-dash-tile-border-hover,
+      var(--war-dash-tile-border)
+    );
   }
   .tile:focus-within {
     z-index: 1;
@@ -240,21 +244,6 @@ export const dashboardStyles = css`
   }
   .handle:hover {
     color: var(--war-dash-handle-color-hover);
-  }
-  .guides {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-  }
-  .guides i {
-    position: absolute;
-    inset-block: 0;
-    left: var(--_x, 0);
-    inline-size: var(--_w, 0);
-    background: var(
-      --war-dash-guide-bg,
-      color-mix(in srgb, var(--_accent) 8%, transparent)
-    );
   }
   .grid[data-unstyled] .tile {
     background: none;

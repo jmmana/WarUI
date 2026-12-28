@@ -29,9 +29,26 @@ export abstract class DashboardLayoutBaseInteractionProperties extends Dashboard
 
     tokens: { type: Object },
 
+    strictTokens: { type: Boolean, attribute: 'strict-tokens' },
+
+    serializeTokens: { type: Boolean, attribute: 'serialize-tokens' },
+
+    cacheTileClass: { type: Boolean, attribute: 'cache-tile-class' },
+
+    highContrastAuto: { type: Boolean, attribute: 'high-contrast-auto' },
+
+    partClass: { attribute: 'part-class' },
+
+    cssLayer: { attribute: 'css-layer' },
+
+    styleInjection: { attribute: 'style-injection' },
+
+    styleNonce: { attribute: 'style-nonce' },
+
+    styleHref: { attribute: 'style-href' },
+
     opened: { state: true },
   };
-
 
   declare tileClass:
     ((item: DashboardItem, state: Record<string, unknown>) => string) | null;
@@ -56,6 +73,33 @@ export abstract class DashboardLayoutBaseInteractionProperties extends Dashboard
 
   declare opened: string;
 
+  /** Panel tokens outside `--war-dash-*` are ignored with a warning, and layouts leave tokens out unless `serializeTokens`. @default false */
+  declare strictTokens: boolean;
+
+  /** With `strictTokens`, keeps panel tokens in `getLayout()` and layout events. @default false */
+  declare serializeTokens: boolean;
+
+  /** Asks `tileClass` again only when the panel, its place or the function changes. @default false */
+  declare cacheTileClass: boolean;
+
+  /** With `theme` `auto`, takes high contrast when the system asks for more contrast. @default false */
+  declare highContrastAuto: boolean;
+
+  /** Classes added to the parts: a string for all of them, or one per part name. */
+  declare partClass: string | Record<string, string> | null;
+
+  /** Puts the built-in styles in cascade layers; a string is the prefix, `''` means `war`. @default false */
+  declare cssLayer: boolean | string;
+
+  /** How the built-in styles reach the shadow root. @default 'adopted' */
+  declare styleInjection: 'adopted' | 'style-tag' | 'none';
+
+  /** Nonce for the style and link elements the dashboard adds. */
+  declare styleNonce: string;
+
+  /** With `styleInjection` `none`, the stylesheet file linked inside the shadow root. */
+  declare styleHref: string;
+
   constructor() {
     super();
     this.tileClass = null;
@@ -69,6 +113,14 @@ export abstract class DashboardLayoutBaseInteractionProperties extends Dashboard
     this.modality = 'none';
     this.tokens = null;
     this.opened = '';
+    this.strictTokens = false;
+    this.serializeTokens = false;
+    this.cacheTileClass = false;
+    this.highContrastAuto = false;
+    this.partClass = null;
+    this.cssLayer = false;
+    this.styleInjection = 'adopted';
+    this.styleNonce = '';
+    this.styleHref = '';
   }
-
 }

@@ -1,16 +1,28 @@
-import type { ChangeReason, DashboardItem, Drag } from './dashboard-layout-types.js';
-import { moveLayoutItem, resizeLayoutItem } from '@warlockcode/warui-core/dashboard/collision-modes';
+import type {
+  ChangeReason,
+  DashboardItem,
+  Drag,
+} from './dashboard-layout-types.js';
+import {
+  moveLayoutItem,
+  resizeLayoutItem,
+} from '@warlockcode/warui-core/dashboard/collision-modes';
 import { constrainSize } from '@warlockcode/warui-core/dashboard/layout-normalize';
 import type { WarDashboardLayoutHost } from './dashboard-layout-host.js';
 
 /** The element with the members a move or resize session reads. */
-export type DragHost = Omit<WarDashboardLayoutHost, 'send' | 'speak' | 'text'> & {
+export type DragHost = Omit<
+  WarDashboardLayoutHost,
+  'send' | 'speak' | 'text'
+> & {
   locked: boolean;
   send: (name: string, detail: unknown) => boolean;
   speak: (message: string) => void;
   text: (key: string, values: Record<string, string | number>) => string;
   requestUpdate: () => void;
 };
+
+const STATE = { move: 'data-dragging', resize: 'data-resizing' } as const;
 
 /** Picks up a panel to move or resize it; says why when it is locked. */
 export function createDrag(
@@ -37,6 +49,8 @@ export function createDrag(
     invalid: false,
     target: { x: item.x, y: item.y, w: item.w, h: item.h },
   };
+  // Set here so a listener of the start event already finds it.
+  host.tileFor(item.id)?.toggleAttribute(STATE[mode], true);
   host.send(mode === 'move' ? 'drag-start' : 'resize-start', {
     id: item.id,
     keyboard,
@@ -48,7 +62,10 @@ export function createDrag(
 /** Previews the dragged panel at the given cell and size. */
 export function updateDrag(
   host: DragHost,
-  x: number, y: number, w: number, h: number,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
 ): void {
   const drag = host.drag;
   if (!drag) return;
@@ -100,6 +117,7 @@ export function closeDrag(host: DragHost, commit: boolean): void {
   const kind = drag.mode === 'move' ? 'drag-end' : 'resize-end';
   const final = drag.preview;
   host.drag = null;
+  host.tileFor(item.id)?.removeAttribute(STATE[drag.mode]);
   applyOffsetReset(host);
   if (commit && !drag.invalid) {
     host.commit(final, reason, item.id);

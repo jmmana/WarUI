@@ -11,11 +11,13 @@ export abstract class DashboardLayoutBaseQueries extends DashboardLayoutBaseMode
   /** The panels as laid out at the active breakpoint. */
   getLayout(): DashboardItem[] {
     const host = getDashboardLayoutHost(this);
-    return (host.drag?.preview ?? host.view?.items ?? []).map((item) => ({
-      ...item,
-    }));
+    const bare = host.strictTokens && !host.serializeTokens;
+    return (host.drag?.preview ?? host.view?.items ?? []).map((item) => {
+      const copy = { ...item };
+      if (bare) delete copy.tokens;
+      return copy;
+    });
   }
-
 
   getBreakpoint(): {
     name: string;
@@ -33,42 +35,35 @@ export abstract class DashboardLayoutBaseQueries extends DashboardLayoutBaseMode
     };
   }
 
-
   get activeBreakpoint(): string {
     const host = getDashboardLayoutHost(this);
     return (host.view ?? host.buildView()).bp.name;
   }
-
 
   get activeColumns(): number {
     const host = getDashboardLayoutHost(this);
     return (host.view ?? host.buildView()).columns;
   }
 
-
   get stacked(): boolean {
     const host = getDashboardLayoutHost(this);
     return (host.view ?? host.buildView()).stacked;
   }
-
 
   get hiddenPanels(): DashboardItem[] {
     const host = getDashboardLayoutHost(this);
     return (host.view ?? host.buildView()).hidden;
   }
 
-
   getPanel(id: string): DashboardItem | null {
     const host = getDashboardLayoutHost(this);
     return host.view?.items.find((item) => item.id === id) ?? null;
   }
 
-
   hasPanel(id: string): boolean {
     const host = getDashboardLayoutHost(this);
     return host.declared().some((item) => item.id === id);
   }
-
 
   /** The layout derived or stored for any breakpoint. */
   getDerivedLayout(name: string): DashboardItem[] {
@@ -77,18 +72,14 @@ export abstract class DashboardLayoutBaseQueries extends DashboardLayoutBaseMode
     return bp ? this.layoutFor(bp) : [];
   }
 
-
   /** Stores the layout of a breakpoint so later changes do not derive it. */
   materializeLayout(name: string): void {
     const host = getDashboardLayoutHost(this);
     const bp = host.bps.find((b) => b.name === name);
     if (!bp) return;
-    host.edits[name] = this.layoutFor(bp).map(
-      (item) => stripDerived(item),
-    );
+    host.edits[name] = this.layoutFor(bp).map((item) => stripDerived(item));
     this.requestUpdate();
   }
-
 
   getResponsiveState(includeDerived = false): {
     version: number;
@@ -111,7 +102,6 @@ export abstract class DashboardLayoutBaseQueries extends DashboardLayoutBaseMode
     }
     return { version: 1, layouts: out };
   }
-
 
   setResponsiveState(state: {
     version?: number;

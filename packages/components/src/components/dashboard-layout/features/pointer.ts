@@ -23,6 +23,7 @@ import {
 } from '../drag-session.js';
 import { applyGrabbedKey, handleFocusedGrab } from '../grabbed-keys.js';
 
+export { render } from '../dashboard-guides.js';
 export { styles } from '../dashboard-pointer-styles.js';
 
 type Mode = 'move' | 'resize';
@@ -66,13 +67,28 @@ export function handleGrabbedKey(
   applyGrabbedKey(getDragHost(host), event, item, step);
 }
 
+/** A press on a header starts a drag only on a `data-drag-handle`, never on a control inside it. */
+function isDragStart(event: PointerEvent): boolean {
+  const header = event.currentTarget as Element;
+  if (header.localName !== 'header') return true;
+  const path = event.composedPath() as Element[];
+  const inner = path.slice(0, path.indexOf(header));
+  // The grip starts its own drag, whatever its slot holds.
+  if (inner.some((node) => node.classList?.contains('grip'))) return false;
+  for (const node of inner) {
+    if (node.hasAttribute?.('data-drag-handle')) return true;
+    if (node.matches?.('button,a,input,select,textarea')) return false;
+  }
+  return false;
+}
+
 /** Check that a pointer press may start a move or resize. */
 function canStartPointer(
   self: Internals,
   event: PointerEvent,
   mode: Mode,
 ): boolean {
-  if (event.button !== 0) return false;
+  if (event.button !== 0 || !isDragStart(event)) return false;
   self.modality = 'pointer';
   if (mode !== 'move') return true;
   const opts = self.dragOptions;

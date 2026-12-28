@@ -4,4 +4,12 @@
 
 <war-dashboard-layout @ref="element" @attributes="ElementAttributes">
     @ChildContent
+    @if (PlaceholderContent is not null)
+    {
+        <span slot="placeholder">@PlaceholderContent</span>
+    }
+    @if (EmptySlotContent is not null)
+    {
+        <span slot="empty">@EmptySlotContent</span>
+    }
 </war-dashboard-layout>

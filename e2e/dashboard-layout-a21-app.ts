@@ -1,13 +1,18 @@
 /** The bundled dashboard layout on an empty page, for its browser tests. */
 import type { Page } from '@playwright/test';
 import { build } from 'esbuild';
+import { build as buildWithVite } from 'vite';
 
-const ENTRY =
-  'packages/components/dist/components/dashboard-layout/war-dashboard-layout.js';
+const DIR = 'packages/components/dist/components/dashboard-layout';
+const ENTRIES = [
+  'war-dashboard-layout',
+  'dashboard-themes',
+  'dashboard-chrome-presets',
+];
 
-async function loadApp() {
+async function loadEsbuildApp() {
   const out = await build({
-    entryPoints: [ENTRY],
+    entryPoints: ENTRIES.map((name) => `${DIR}/${name}.js`),
     bundle: true,
     splitting: true,
     minify: true,
@@ -20,6 +25,45 @@ async function loadApp() {
     out.outputFiles.map((file) => [file.path.split('/').at(-1)!, file.text]),
   );
 }
+
+interface Built {
+  fileName: string;
+  name?: string;
+  code?: string;
+  isEntry?: boolean;
+}
+
+async function loadViteApp() {
+  const result = await buildWithVite({
+    configFile: false,
+    base: './',
+    logLevel: 'silent',
+    build: {
+      write: false,
+      modulePreload: false,
+      rollupOptions: {
+        input: Object.fromEntries(
+          ENTRIES.map((name) => [name, `${DIR}/${name}.js`]),
+        ),
+        preserveEntrySignatures: 'strict',
+      },
+    },
+  });
+  const [{ output }] = [result].flat() as unknown as [{ output: Built[] }];
+  const files = new Map(
+    output.flatMap((file) =>
+      file.code === undefined ? [] : [[file.fileName, file.code] as const],
+    ),
+  );
+  for (const file of output)
+    if (file.isEntry)
+      files.set(`${file.name}.js`, `export * from './${file.fileName}';`);
+  return files;
+}
+
+/** Vite's production build and esbuild shake trees differently: `WAR_BUNDLER=vite` picks Vite. */
+const loadApp = () =>
+  process.env['WAR_BUNDLER'] === 'vite' ? loadViteApp() : loadEsbuildApp();
 
 let files: Promise<Map<string, string>> | undefined;
 

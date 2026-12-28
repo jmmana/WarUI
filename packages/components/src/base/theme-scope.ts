@@ -40,7 +40,9 @@ export function resolveTheme(
   theme: 'auto' | ResolvedTheme,
   prefersDark: boolean,
 ): ResolvedTheme {
-  if (theme !== 'auto') return theme;
+  // `inherit` and names of custom themes are not palettes: they inherit.
+  const own = parseThemeAttr(theme);
+  if (own) return own;
   const region = nearestAncestor(host, (element) => {
     return (
       parseThemeAttr(element.getAttribute('data-war-theme')) ??

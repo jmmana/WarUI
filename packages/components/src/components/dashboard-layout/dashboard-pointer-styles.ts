@@ -1,6 +1,6 @@
 import { css } from 'lit';
 
-/** The drop preview, needed only once panels can be dragged. */
+/** The drop preview and the column guides, needed only once panels can be edited. */
 export const styles = css`
   .placeholder {
     position: absolute;
@@ -30,6 +30,21 @@ export const styles = css`
     );
     outline-color: var(--war-dash-placeholder-invalid-outline);
   }
+  .guides {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .guides i {
+    position: absolute;
+    inset-block: 0;
+    left: var(--_x, 0);
+    inline-size: var(--_w, 0);
+    background: var(
+      --war-dash-guide-bg,
+      color-mix(in srgb, var(--_accent) 8%, transparent)
+    );
+  }
   @keyframes war-dash-pulse {
     50% {
       opacity: 0.4;
@@ -43,6 +58,9 @@ export const styles = css`
   @media (forced-colors: active) {
     .placeholder {
       outline-color: Highlight;
+    }
+    .grip[aria-pressed='true'] {
+      outline: 2px solid Highlight;
     }
   }
 `;

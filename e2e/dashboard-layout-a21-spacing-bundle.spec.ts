@@ -93,7 +93,14 @@ test('the drop preview is styled from a keyboard grab, and its pulse stops with 
 
 test('the drop preview is styled from a pointer drag', async ({ page }) => {
   await mount(page, { editable: true });
-  await page.waitForTimeout(300);
+  // The drag code is a chunk of its own: wait until its styles are in.
+  await page.waitForFunction(() =>
+    document
+      .querySelector('war-dashboard-layout')!
+      .shadowRoot!.adoptedStyleSheets.some((sheet) =>
+        [...sheet.cssRules].some((r) => r.cssText.includes('.placeholder')),
+      ),
+  );
   const grip = (await tile(page, 'a').locator('.grip').boundingBox())!;
   await page.mouse.move(grip.x + 4, grip.y + 4);
   await page.mouse.down();

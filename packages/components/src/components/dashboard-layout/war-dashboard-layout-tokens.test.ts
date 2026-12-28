@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 import './war-dashboard-layout.js';
 import type { WarDashboardLayout } from './war-dashboard-layout.js';
 import { dashboardChromePresets } from './dashboard-chrome-presets.js';
-import { DASHBOARD_TOKEN_NAMES } from './dashboard-token-names.js';
 import { dashboardStyles } from './dashboard-styles.js';
 import { styles as pointerStyles } from './dashboard-pointer-styles.js';
 
@@ -22,20 +21,10 @@ async function make() {
 const css = dashboardStyles.cssText + pointerStyles.cssText;
 
 describe('war-dashboard-layout tokens', () => {
-  it('lists every token the stylesheets read, and only those', () => {
-    const read = new Set(
-      [...css.matchAll(/--war-dash-([a-z][a-z-]*[a-z])/g)].map((m) => m[1]),
-    );
-    const listed = DASHBOARD_TOKEN_NAMES.split(' ');
-    expect([...read].filter((name) => !listed.includes(name!))).toEqual([]);
-    expect(listed.filter((name) => !read.has(name))).toEqual([]);
-  });
-
-  it('returns every listed token and declares none on :root', async () => {
+  it('returns every token the stylesheets read and declares none on :root', async () => {
     const el = await make();
-    expect(Object.keys(el.getTokens())).toHaveLength(
-      DASHBOARD_TOKEN_NAMES.split(' ').length,
-    );
+    const read = new Set(css.match(/--war-dash-[a-z-]*[a-z]/g));
+    expect(Object.keys(el.getTokens()).sort()).toEqual([...read].sort());
     expect(css).not.toContain(':root');
   });
 

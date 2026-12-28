@@ -57,6 +57,15 @@ type NativeElement = HTMLElement & {
   modality?: 'keyboard' | 'pointer' | 'none';
   tokens?: Record<string, string> | null;
   opened?: string;
+  strictTokens?: boolean;
+  serializeTokens?: boolean;
+  cacheTileClass?: boolean;
+  highContrastAuto?: boolean;
+  partClass?: string | Record<string, string> | null;
+  cssLayer?: boolean | string;
+  styleInjection?: 'adopted' | 'style-tag' | 'none';
+  styleNonce?: string;
+  styleHref?: string;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -171,6 +180,19 @@ export const WarDashboardLayout = defineComponent({
       type: null as unknown as PropType<Record<string, string> | null>,
     },
     opened: String,
+    strictTokens: { type: Boolean, default: undefined },
+    serializeTokens: { type: Boolean, default: undefined },
+    cacheTileClass: { type: Boolean, default: undefined },
+    highContrastAuto: { type: Boolean, default: undefined },
+    partClass: {
+      type: null as unknown as PropType<string | Record<string, string> | null>,
+    },
+    cssLayer: { type: null as unknown as PropType<boolean | string> },
+    styleInjection: {
+      type: null as unknown as PropType<'adopted' | 'style-tag' | 'none'>,
+    },
+    styleNonce: String,
+    styleHref: String,
     label: String,
     locale: String,
     messages: {
@@ -266,6 +288,8 @@ export const WarDashboardLayout = defineComponent({
       event instanceof CustomEvent,
     'theme-change': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
+    'density-change': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
     'panel-size-class-change': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     'focus-restored': (event: CustomEvent<unknown>) =>
@@ -319,6 +343,15 @@ export const WarDashboardLayout = defineComponent({
         syncProp(node, 'modality', props.modality);
         syncProp(node, 'tokens', props.tokens);
         syncProp(node, 'opened', props.opened);
+        syncProp(node, 'strictTokens', props.strictTokens);
+        syncProp(node, 'serializeTokens', props.serializeTokens);
+        syncProp(node, 'cacheTileClass', props.cacheTileClass);
+        syncProp(node, 'highContrastAuto', props.highContrastAuto);
+        syncProp(node, 'partClass', props.partClass);
+        syncProp(node, 'cssLayer', props.cssLayer);
+        syncProp(node, 'styleInjection', props.styleInjection);
+        syncProp(node, 'styleNonce', props.styleNonce);
+        syncProp(node, 'styleHref', props.styleHref);
         syncProp(node, 'label', props.label);
         syncProp(node, 'locale', props.locale);
         syncProp(node, 'messages', props.messages);
@@ -411,6 +444,9 @@ export const WarDashboardLayout = defineComponent({
           'on:war-theme-change': (event: CustomEvent<unknown>) => {
             emit('theme-change', event);
           },
+          'on:war-density-change': (event: CustomEvent<unknown>) => {
+            emit('density-change', event);
+          },
           'on:war-panel-size-class-change': (event: CustomEvent<unknown>) => {
             emit('panel-size-class-change', event);
           },
@@ -421,7 +457,23 @@ export const WarDashboardLayout = defineComponent({
             emit('force-breakpoint-change', event);
           },
         },
-        [...(slots.default?.() ?? [])],
+        [
+          ...(slots.default?.() ?? []),
+          slots['placeholder']
+            ? h(
+                'span',
+                { slot: 'placeholder', style: 'display: contents' },
+                slots['placeholder']?.(),
+              )
+            : null,
+          slots['empty']
+            ? h(
+                'span',
+                { slot: 'empty', style: 'display: contents' },
+                slots['empty']?.(),
+              )
+            : null,
+        ],
       );
   },
 });

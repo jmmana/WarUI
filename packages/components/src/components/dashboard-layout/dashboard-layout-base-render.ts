@@ -1,11 +1,31 @@
 import type { LayoutItem } from '@warlockcode/warui-core/dashboard/collision-modes';
-import { type GridGeometry, itemPixelRect } from '@warlockcode/warui-core/dashboard/grid-geometry';
-import type { DashboardItem, View } from './dashboard-layout-types.js';
+import {
+  type GridGeometry,
+  itemPixelRect,
+} from '@warlockcode/warui-core/dashboard/grid-geometry';
+import type { DashboardItem } from './dashboard-layout-types.js';
 import { type TemplateResult, html, nothing } from 'lit';
-import { dashboardChromeParts, dashboardHeaderModel, dashboardSplitActions, dashboardBodyOverflow } from '@warlockcode/warui-core/dashboard/panel-definitions';
+import {
+  dashboardChromeParts,
+  dashboardHeaderModel,
+  dashboardSplitActions,
+} from '@warlockcode/warui-core/dashboard/panel-definitions';
 import { repeat } from 'lit/directives/repeat.js';
 import { getDashboardLayoutHost } from './dashboard-layout-host.js';
+import {
+  handleTileBlur,
+  handleTileFocus,
+  renderPanelBody,
+  TileClasses,
+} from './dashboard-layout-hooks.js';
 import { DashboardLayoutBaseLifecycle } from './dashboard-layout-base-lifecycle.js';
+
+/** The naming of a custom header is loaded when a page first fills one. */
+function handleHeaderSlot(event: Event): void {
+  // Read now: the target is cleared once the event has passed.
+  const slot = event.target as HTMLSlotElement;
+  void import('./dashboard-slot-title.js').then((m) => m.applySlotTitle(slot));
+}
 
 /** Tile and grid rendering of the dashboard layout.
  *
@@ -20,6 +40,8 @@ import { DashboardLayoutBaseLifecycle } from './dashboard-layout-base-lifecycle.
  * @csspart hidden-menu
  */
 export abstract class DashboardLayoutBaseRender extends DashboardLayoutBaseLifecycle {
+  private readonly tileClasses = new TileClasses();
+
   private place(
     el: HTMLElement,
     item: LayoutItem,
@@ -32,7 +54,6 @@ export abstract class DashboardLayoutBaseRender extends DashboardLayoutBaseLifec
     el.style.setProperty('--_h', `${rect.height}px`);
   }
 
-
   // --------------------------------------------------------- render
 
   private renderTile(item: DashboardItem): TemplateResult {
@@ -42,14 +63,9 @@ export abstract class DashboardLayoutBaseRender extends DashboardLayoutBaseLifec
     const grabbed = host.drag?.keyboard && host.drag.id === item.id;
     const dragging = host.drag?.id === item.id;
     const editing = host.canEdit(item);
-    const state = {
-      w: item.w,
-      h: item.h,
-      x: item.x,
-      y: item.y,
-      dragging: dragging && host.drag?.mode === 'move',
-    };
-    const extra = this.getTileClass(item, state);
+    const { w, h, x, y } = item;
+    const state = { w, h, x, y, dragging: dragging && host.drag?.mode === 'move' };
+    const extra = this.tileClasses.get(host, item, state, (e) => this.fail(e));
     const parts = dashboardChromeParts(item.chrome);
     const first = this.isTabStop(item);
     return html`<section
@@ -73,30 +89,19 @@ export abstract class DashboardLayoutBaseRender extends DashboardLayoutBaseLifec
       ?data-selected=${grabbed}
       ?data-locked=${Boolean(item.locked || item.static || host.locked)}
       ?data-derived=${item.derived}
-      @focusin=${() => (host.focusId = item.id)}
+      ?data-editing=${editing}
+      aria-disabled=${item.locked || item.static ? 'true' : nothing}
+      @focusin=${(e: Event) => {
+        handleTileFocus(e);
+        host.focusId = item.id;
+      }}
+      @focusout=${handleTileBlur}
       @keydown=${(e: KeyboardEvent) => host.handleKeyDown(e, item)}
     >
       ${this.renderHeading(item, title, grabbed, parts)}
-      ${item.description ? html`<span id=${`d-${item.id}`} class="sr-only">${item.description}</span>` : nothing}
-      <div class=${`body overflow-${dashboardBodyOverflow(item.bodyOverflow)}`} part="body">
-        <slot name=${`slot-${item.id}`}>${item.content ?? ''}</slot>
-      </div>
+      ${renderPanelBody(item)}
       ${this.renderResizeHandle(item, title)}
     </section>`;
-  }
-
-
-  /** The classes `tileClass` gives a panel; none when it answers nothing or throws. */
-  private getTileClass(
-    item: DashboardItem,
-    state: Record<string, unknown>,
-  ): string {
-    try {
-      return getDashboardLayoutHost(this).tileClass?.(item, state) || '';
-    } catch (error) {
-      this.fail(error);
-      return '';
-    }
   }
 
   /** True when the panel is the one in the tab order: the focused one, or the first in reading order. */
@@ -127,31 +132,49 @@ export abstract class DashboardLayoutBaseRender extends DashboardLayoutBaseLifec
       host.maxHeaderActions ?? 2,
     );
     return parts.header && headerModel.visible
-      ? html`<header part="header" data-part="header">
-              ${headerModel.icon ? html`<span class="icon" part="icon" aria-hidden="true">${headerModel.icon}</span>` : nothing}
-              <slot name=${`header-${item.id}`}
-                ><span class="title" part="title" title=${title} id=${`t-${item.id}`}
-                  >${this.isolate(title)}</span
-                >${headerModel.subtitle ? html`<span class="subtitle" part="subtitle">${headerModel.subtitle}</span>` : nothing}</slot
-              >
-              ${item.locked || item.static ? html`<span class="lock" part="lock" role="img" aria-label=${this.text('dashLockedBadge')}>${this.text('dashLockedBadge')}</span>` : nothing}
-              <slot name="actions"></slot>
-              ${this.renderHeaderActions(item, split)}
-              <button
-                type="button"
-                class="grip"
-                part="grip"
-                tabindex="-1"
-                aria-label=${this.text('dashGrip', { title })}
-                aria-pressed=${grabbed ? 'true' : 'false'}
-                ?disabled=${!host.canDrag(item)}
-                @pointerdown=${(e: PointerEvent) => host.onPointerDown(e, item, 'move')}
-              >
-                ⠿
-              </button>
-            </header>`
-      : html`<span class="sr-only" id=${`t-${item.id}`}>${title}</span>${host.editable ? html`<button type="button" class="grip" part="grip" tabindex="-1" aria-label=${this.text('dashGrip', { title })} aria-pressed=${grabbed ? 'true' : 'false'} ?disabled=${!host.canDrag(item)} @pointerdown=${(e: PointerEvent) => host.onPointerDown(e, item, 'move')}>⠿</button>` : nothing}`
-      ;
+      ? html`<header
+          part="header"
+          @pointerdown=${(e: PointerEvent) => host.onPointerDown(e, item, 'move')}
+        >
+          ${headerModel.icon ? html`<span class="icon" part="icon" aria-hidden="true">${headerModel.icon}</span>` : nothing}
+          <slot name=${`header-${item.id}`} @slotchange=${handleHeaderSlot}
+            ><span
+              class="title"
+              part="title"
+              title=${title}
+              id=${`t-${item.id}`}
+              >${this.isolate(title)}</span
+            >${headerModel.subtitle ? html`<span class="subtitle" part="subtitle">${headerModel.subtitle}</span>` : nothing}</slot
+          >
+          ${item.locked || item.static ? html`<span class="lock" part="lock" role="img" aria-label=${this.text('dashLockedBadge')}>${this.text('dashLockedBadge')}</span>` : nothing}
+          <slot name="actions"></slot>
+          <slot name=${`actions-${item.id}`}></slot>
+          ${this.renderHeaderActions(item, split)}
+          ${this.renderGrip(item, title, grabbed)}
+        </header>`
+      : html`<span class="sr-only" id=${`t-${item.id}`}>${title}</span
+          >${host.editable ? this.renderGrip(item, title, grabbed) : nothing}`;
+  }
+
+  /** The button that moves a panel; the `grip-<id>` slot changes what it shows. */
+  private renderGrip(
+    item: DashboardItem,
+    title: string,
+    grabbed: boolean | undefined,
+  ): TemplateResult {
+    const host = getDashboardLayoutHost(this);
+    return html`<button
+      type="button"
+      class="grip"
+      part="grip"
+      tabindex="-1"
+      aria-label=${this.text('dashGrip', { title })}
+      aria-pressed=${grabbed ? 'true' : 'false'}
+      ?disabled=${!host.canDrag(item)}
+      @pointerdown=${(e: PointerEvent) => host.onPointerDown(e, item, 'move')}
+    >
+      <slot name=${`grip-${item.id}`}>⠿</slot>
+    </button>`;
   }
 
   /** The visible header actions of a panel and the overflow menu with the rest. */
@@ -160,23 +183,29 @@ export abstract class DashboardLayoutBaseRender extends DashboardLayoutBaseLifec
     split: ReturnType<typeof dashboardSplitActions>,
   ): unknown {
     return html`${split.visible.map((a) => html`<button type="button" class="action" part="action" data-action=${a.id} ?disabled=${a.disabled} @click=${() => this.send('panel-action', { id: item.id, action: a.id })}>${a.label}</button>`)}
-              ${split.overflow.length ? html`<details class="overflow" part="overflow"><summary aria-label=${this.text('dashHidden')}>…</summary>${split.overflow.map((a) => html`<button type="button" class="action" part="action" data-action=${a.id} ?disabled=${a.disabled} @click=${() => this.send('panel-action', { id: item.id, action: a.id })}>${a.label}</button>`)}</details>` : nothing}`;
+    ${
+      split.overflow.length
+        ? html`<details class="overflow" part="overflow">
+            <summary aria-label=${this.text('dashHidden')}>…</summary>
+            ${split.overflow.map((a) => html`<button type="button" class="action" part="action" data-action=${a.id} ?disabled=${a.disabled} @click=${() => this.send('panel-action', { id: item.id, action: a.id })}>${a.label}</button>`)}
+          </details>`
+        : nothing
+    }`;
   }
 
   /** The handle at the corner that resizes a panel, or nothing when it cannot be resized. */
   private renderResizeHandle(item: DashboardItem, title: string): unknown {
     const host = getDashboardLayoutHost(this);
-    return         host.canResize(item)
-          ? html`<button
-              type="button"
-              class="handle"
-              part="handle"
-              tabindex="-1"
-              aria-label=${this.text('dashHandle', { title })}
-              @pointerdown=${(e: PointerEvent) => host.onPointerDown(e, item, 'resize')}
-            ></button>`
-          : nothing
-      ;
+    return host.canResize(item)
+      ? html`<button
+          type="button"
+          class="handle war-dash__handle--se"
+          part="handle"
+          tabindex="-1"
+          aria-label=${this.text('dashHandle', { title })}
+          @pointerdown=${(e: PointerEvent) => host.onPointerDown(e, item, 'resize')}
+        ></button>`
+      : nothing;
   }
 
   protected override render(): TemplateResult {
@@ -194,9 +223,10 @@ export abstract class DashboardLayoutBaseRender extends DashboardLayoutBaseLifec
           aria-colcount=${view.columns}
           data-breakpoint=${view.bp.name}
           ?data-stacked=${view.stacked}
+          ?data-edit-mode=${host.editable}
           ?data-unstyled=${host.unstyled}
         >
-          ${this.renderGuides(view)}
+          ${this.renderFeature('pointer', view)}
           ${
             list.length === 0
               ? html`<slot name="empty"><p>${this.text('dashEmpty')}</p></slot>`
@@ -212,35 +242,23 @@ export abstract class DashboardLayoutBaseRender extends DashboardLayoutBaseLifec
           ${this.renderPlaceholder()}
           <slot @slotchange=${() => this.requestUpdate()}></slot>
         </div>
-        ${this.renderFeature('hidden', view, opened)}
-        ${this.renderExtras()}`,
+        ${this.renderFeature('hidden', view, opened)} ${this.renderExtras()}`,
     );
-  }
-
-
-  /** The column guides shown behind the panels while the overlay is on in edit mode. */
-  private renderGuides(view: View): unknown {
-    const host = getDashboardLayoutHost(this);
-    return             host.editable && host.editOverlay
-              ? html`<div class="guides" part="guides" aria-hidden="true">
-                  ${view.geometry.columnOffsets.map((_, i) => html`<i data-col=${i}></i>`)}
-                </div>`
-              : nothing
-          ;
   }
 
   /** The drop preview shown while a panel is dragged. */
   private renderPlaceholder(): unknown {
     const host = getDashboardLayoutHost(this);
-    return             host.drag
-              ? html`<div
-                  class="placeholder"
-                  part="placeholder"
-                  aria-hidden="true"
-                  ?data-invalid=${host.drag.invalid}
-                ></div>`
-              : nothing
-          ;
+    return host.drag
+      ? html`<div
+          class="placeholder"
+          part="placeholder"
+          aria-hidden="true"
+          ?data-invalid=${host.drag.invalid}
+        >
+          <slot name="placeholder"></slot>
+        </div>`
+      : nothing;
   }
 
   protected override get defaultKeys(): Record<string, string> {

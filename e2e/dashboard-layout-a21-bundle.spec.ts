@@ -134,8 +134,8 @@ test('F15 ignores a false class and a throwing tileClass', async ({ page }) => {
     };
     await el.updateComplete;
   });
-  await expect(tile(page, 'a')).toHaveAttribute('class', 'tile');
-  await expect(tile(page, 'b')).toHaveAttribute('class', 'tile');
+  await expect(tile(page, 'a')).toHaveAttribute('class', 'tile war-dash__tile');
+  await expect(tile(page, 'b')).toHaveAttribute('class', 'tile war-dash__tile');
 });
 
 test('F25 mirrors the grid and the pointer moves in right-to-left', async ({

@@ -6,14 +6,14 @@ export default liveDashboard(
   'Compact, comfortable and spacious change the padding and header height of every panel; --war-dash-density-scale sets a scale of your own while the density is comfortable.',
   {
     code: "el.density = 'compact';",
-    async setup({ s, log, select }) {
+    async setup({ s, log, select, watch }) {
+      watch('density-change');
       select(
         'Density',
         ['compact', 'comfortable', 'spacious'],
         'comfortable',
         (v) => {
           s.density = v as 'compact';
-          log('density ' + s.density);
         },
       );
       select('Custom scale', ['1', '0.75', '1.25', '1.5'], '1', (v) => {
