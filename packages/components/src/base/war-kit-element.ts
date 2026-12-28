@@ -211,7 +211,6 @@ export abstract class WarKitElement extends WarElement {
   declare renderBudget: number;
   declare testid: string | null;
   declare clock: (() => number) | null;
-
   private readonly localize = new LocaleController(this);
   private readonly live = new LiveRegionController(this);
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -328,7 +327,6 @@ export abstract class WarKitElement extends WarElement {
       this.timers.clear();
     });
   }
-
   /** Timers still running; zero after removal. */
   get pendingTimers(): number {
     return this.timers.size;
