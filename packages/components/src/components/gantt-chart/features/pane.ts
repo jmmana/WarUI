@@ -29,6 +29,7 @@ setPartMessages();
 export { paneStyles as styles };
 export { getTableWidth } from '../gantt-splitter.js';
 export { applyCollapse, applyExpand } from '../gantt-collapse.js';
+export { applyScrollRow } from '../gantt-scroll-row.js';
 
 /** The handle that resizes one column, at the end of its header. */
 function renderGrip(

@@ -4,6 +4,7 @@ import { getTierUnits } from './gantt-header-layout.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
 afterEach(() => {
+  vi.restoreAllMocks();
   document.body.innerHTML = '';
 });
 
@@ -39,7 +40,7 @@ describe('GANT-A01-F08 header height', () => {
     expect(getTierUnits('year', 'quarter', 3)).toEqual([
       'year',
       'quarter',
-      'day',
+      'month',
     ]);
   });
 
@@ -83,5 +84,15 @@ describe('GANT-A01-F08 header height', () => {
     expect(dates!.textContent).toBe('Dates');
     expect(dates!.style.width).toBe('200px');
     expect(chart.hasAttribute('data-groups')).toBe(true);
+  });
+
+  it('counts the rows under the header that is measured', async () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(
+      function (this: HTMLElement) {
+        return this.matches('.head') ? 96 : 0;
+      },
+    );
+    const chart = await createPlain({ layout: { headerHeight: 96 } });
+    await vi.waitFor(() => expect(chart.headHeight).toBe(96));
   });
 });

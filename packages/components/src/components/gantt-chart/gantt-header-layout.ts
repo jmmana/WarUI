@@ -1,6 +1,7 @@
 /** One height for both headers, one to four time rows and grouped columns. */
 import { html, render, type ReactiveController } from 'lit';
 import { GanttFormat } from './gantt-format.js';
+import { getFrozenWidths } from './gantt-frozen.js';
 import { renderTier } from './gantt-header.js';
 import { getClosestLevel, type GanttTierUnit } from './gantt-levels.js';
 import { createView } from './gantt-render.js';
@@ -8,7 +9,6 @@ import type { GanttView } from './gantt-view.js';
 import { computePanes } from './gantt-viewport.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
-const FINE: GanttTierUnit[] = ['day', '6h', 'hour'];
 const COARSE: GanttTierUnit[] = ['month', 'quarter', 'year'];
 const ORDER: GanttTierUnit[] = ['hour', '6h', 'day', 'week', ...COARSE];
 
@@ -20,7 +20,7 @@ const getTierCount = (host: WarGanttChart) => {
 
 /**
  * The units of the time rows, coarsest first: longer periods are added above
- * and, when there are none left, shorter ones below.
+ * and, when there are none left, the next shorter one below, one at a time.
  */
 export function getTierUnits(
   upper: GanttTierUnit,
@@ -33,9 +33,10 @@ export function getTierUnits(
     const isLonger = ORDER.indexOf(unit) > ORDER.indexOf(list[0]!);
     if (list.length < count && isLonger) list.unshift(unit);
   }
-  for (const unit of FINE) {
-    const isShorter = ORDER.indexOf(unit) < ORDER.indexOf(list.at(-1)!);
-    if (list.length < count && isShorter) list.push(unit);
+  while (list.length < count) {
+    const next = ORDER[ORDER.indexOf(list.at(-1)!) - 1];
+    if (!next) break;
+    list.push(next);
   }
   return list;
 }
@@ -55,18 +56,35 @@ const hasGroups = (host: WarGanttChart) =>
   host.layout?.gridHeaderRows === 2 &&
   host.columns.some((column) => column.group);
 
+interface Group {
+  name: string;
+  width: number;
+  /** Pixels before it, where it stays when frozen. */
+  start: number;
+  isFrozen: boolean;
+}
+
 /** The group names over the columns that share one, side by side. */
 function renderGroups(host: WarGanttChart) {
-  const groups: { name: string; width: number }[] = [];
-  for (const column of computePanes(host).columns) {
+  const frozen = getFrozenWidths(host).length;
+  const groups: Group[] = [];
+  let start = 0;
+  computePanes(host).columns.forEach((column, at) => {
     const name = column.group ?? '';
     const width = column.width ?? 120;
     const last = groups.at(-1);
-    if (last && last.name === name) last.width += width;
-    else groups.push({ name, width });
-  }
+    // A group is cut where the frozen columns end.
+    if (last && last.name === name && at !== frozen) last.width += width;
+    else groups.push({ name, width, start, isFrozen: at < frozen });
+    start += width;
+  });
   return groups.map(
-    (group) => html`<span style="width:${group.width}px">${group.name}</span>`,
+    (group) =>
+      html`<span
+        class=${group.isFrozen ? 'frozen' : ''}
+        style="width:${group.width}px;inset-inline-start:${group.start}px"
+        >${group.name}</span
+      >`,
   );
 }
 
@@ -115,6 +133,15 @@ function getHeadSize(host: WarGanttChart): string {
   return `calc(${rows} * max(24px, 2em))`;
 }
 
+/** Keeps the measured header, so the rows behind it are not counted. */
+function applyHeadHeight(host: WarGanttChart): void {
+  const head = host.renderRoot.querySelector<HTMLElement>('.head');
+  const height = head?.offsetHeight || undefined;
+  if (height === host.headHeight) return;
+  host.headHeight = height;
+  host.requestUpdate();
+}
+
 /** Tells the measured heights of the headers when they change. */
 function createHeadReporter(host: WarGanttChart) {
   let seen = '';
@@ -154,6 +181,7 @@ export function createHeaderController(
       host.toggleAttribute('data-tiers', isAsked);
       host.toggleAttribute('data-groups', hasGroups(host));
       renderBoxes(host);
+      applyHeadHeight(host);
       report();
     },
   };

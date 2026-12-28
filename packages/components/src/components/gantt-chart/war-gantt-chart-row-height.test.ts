@@ -81,4 +81,16 @@ describe('GANT-A01-F09 row height', () => {
     );
     expect(getStyles(chart, 'timeline')[2]).toBe('72px 80px');
   });
+
+  it('takes the wrap back and keeps the default for no height', async () => {
+    const chart = await createPlain({ layout: { wrapText: true } });
+    const wrapped = () => chart.shadowRoot!.querySelectorAll('.cell.wrap');
+    await vi.waitFor(() => expect(wrapped().length).toBeGreaterThan(0));
+    chart.layout = {};
+    await vi.waitFor(() => expect(wrapped()).toHaveLength(0));
+    chart.rowHeight = 0;
+    await chart.updateComplete;
+    expect(chart.rowHeight).toBe(36);
+    expect(getBodies(chart)).toEqual(['108px', '108px']);
+  });
 });

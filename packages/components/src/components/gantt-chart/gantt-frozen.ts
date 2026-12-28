@@ -21,13 +21,16 @@ function getAskedWidths(host: WarGanttChart): number[] {
 }
 
 /** The widths to freeze; none when they would fill the table. */
-function getFrozenWidths(host: WarGanttChart, seen: Set<number>): number[] {
+export function getFrozenWidths(
+  host: WarGanttChart,
+  seen?: Set<number>,
+): number[] {
   const widths = getAskedWidths(host);
   const total = widths.reduce((sum, width) => sum + width, 0);
   const { tableWidth } = computePanes(host);
   if (total < tableWidth) return widths;
   // A closed pane is not a table too narrow for its columns.
-  if (widths.length && !seen.has(total) && !getCollapsed(host)) {
+  if (seen && widths.length && !seen.has(total) && !getCollapsed(host)) {
     seen.add(total);
     devWarn(
       'war-gantt-chart',

@@ -118,6 +118,8 @@ export class GanttProperties extends WarElement {
   #rowHeight = 36;
   /** @internal */
   declare geometry: RowGeometry | undefined;
+  /** @internal Height of the header, when it is not the usual 48. */
+  declare headHeight: number | undefined;
   /** @internal Height the text needs, when it is larger than `rowHeight`. */
   textRowHeight = 0;
 
@@ -128,7 +130,8 @@ export class GanttProperties extends WarElement {
 
   set rowHeight(value: number) {
     const old = this.rowHeight;
-    this.#rowHeight = value;
+    // 0 or less, and what is no number, keep the default.
+    this.#rowHeight = value > 0 ? value : 36;
     this.requestUpdate('rowHeight', old);
   }
 

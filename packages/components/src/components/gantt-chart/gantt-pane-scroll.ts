@@ -95,7 +95,7 @@ function createRangeReporter(host: WarGanttChart): () => void {
     const count = getRows(host).rows.length;
     const { enabled, overscan } = getRowOptions(host);
     const { top, height } = host.viewport;
-    const room = Math.max(host.rowHeight, height - 48);
+    const room = Math.max(host.rowHeight, height - (host.headHeight ?? 48));
     const { start, end } = enabled
       ? (host.geometry?.range(overscan, top, room) ??
         fixedRowWindow(count, host.rowHeight, overscan, top, room))

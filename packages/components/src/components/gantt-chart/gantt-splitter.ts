@@ -203,6 +203,8 @@ function handleClosedDrag(
     stop();
     applyExpand(host);
   };
+  // A quick pull leaves the narrow splitter before it has moved 4px.
+  handle.setPointerCapture?.(down.pointerId);
   handle.addEventListener('pointermove', move, { signal });
   handle.addEventListener('pointerup', stop, { signal });
   handle.addEventListener('pointercancel', stop, { signal });

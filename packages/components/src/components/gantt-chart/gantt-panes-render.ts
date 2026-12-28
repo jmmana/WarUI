@@ -15,7 +15,10 @@ const renderEmpty = (view: GanttView) =>
 /** The rows to mount now; the headers cover part of the scroller. */
 const getRange = (view: GanttView) => {
   const { top, height } = view.host.viewport;
-  const room = Math.max(view.host.rowHeight, height - 48);
+  const room = Math.max(
+    view.host.rowHeight,
+    height - (view.host.headHeight ?? 48),
+  );
   return computeRowRange(view, top, room);
 };
 

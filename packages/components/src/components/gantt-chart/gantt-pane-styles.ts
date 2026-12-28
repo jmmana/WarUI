@@ -155,6 +155,11 @@ export const paneStyles = css`
     display: flex;
     flex-basis: 100%;
   }
+  .groups span.frozen {
+    position: sticky;
+    z-index: 1;
+    background: var(--war-color-surface);
+  }
   .groups span {
     flex: none;
     overflow: clip;

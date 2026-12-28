@@ -97,9 +97,12 @@ function applyWrap(host: WarGanttChart, wrapped: Map<string, number>): void {
   const rows = host.renderRoot.querySelectorAll<HTMLElement>('.grid-pane .row');
   for (const row of rows) {
     let needed = 0;
+    // Also takes the wrap from the cells that no longer ask for it.
+    [...row.children].forEach((cell, at) =>
+      cell.classList.toggle('wrap', columns.includes(at)),
+    );
     for (const at of columns) {
       const cell = row.children[at] as HTMLElement | undefined;
-      cell?.classList.add('wrap');
       const text = cell?.querySelector<HTMLElement>('.text') ?? cell;
       if (text) needed = Math.max(needed, text.offsetHeight + PADDING);
     }
@@ -116,6 +119,7 @@ export function createRowHeightController(
   const wrapped = new Map<string, number>();
   let shown = '';
   let isPlaced = false;
+  let isWrapped = false;
   const apply = () => {
     if (!isActive(host)) {
       if (!host.geometry) return;
@@ -142,8 +146,11 @@ export function createRowHeightController(
       // Once more after the last row had its own place, to put it back.
       if (host.geometry || isPlaced) applyPlaces(host);
       isPlaced = !!host.geometry;
-      if (!getWrapped(host).length) wrapped.clear();
-      else applyWrap(host, wrapped);
+      const hasWrap = getWrapped(host).length > 0;
+      // Once more after the last column stopped wrapping.
+      if (hasWrap || isWrapped) applyWrap(host, wrapped);
+      if (!hasWrap) wrapped.clear();
+      isWrapped = hasWrap;
       // Measured or first asked after this drawing: draw again before paint.
       if (isActive(host) || host.geometry) queueMicrotask(apply);
     },
