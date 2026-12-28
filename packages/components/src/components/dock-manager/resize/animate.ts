@@ -46,7 +46,11 @@ export function handleAnimation(
     const stop = (): void => {
       view.clearTimeout(timer);
       running.delete(split);
-      for (const cell of cells) cell.style.transition = '';
+      for (const cell of cells) {
+        // WebKit keeps a transition running after its property is taken away.
+        cell.getAnimations?.().forEach((animation) => animation.cancel());
+        cell.style.transition = '';
+      }
       resolve();
     };
     const timer = view.setTimeout(stop, duration);

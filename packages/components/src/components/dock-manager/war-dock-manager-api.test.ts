@@ -83,6 +83,21 @@ describe('war-dock-manager sizing API', () => {
     expect(sizes(dock)).toEqual([0.5, 0.5]);
   });
 
+  it('cancels the running movement when a new change takes over', async () => {
+    const dock = await mount(pair());
+    const cancel = vi.fn();
+    for (const cell of dock.shadowRoot!.querySelectorAll<HTMLElement>('.cell'))
+      cell.getAnimations = () => [{ cancel } as unknown as Animation];
+    const first = dock.setSizes('root', [1, 1], {
+      animate: true,
+      duration: 5000,
+    });
+    await vi.waitFor(() => expect(sizes(dock)).toEqual([0.5, 0.5]));
+    await dock.setSizes('root', [1, 3]);
+    await first;
+    expect(cancel).toHaveBeenCalledTimes(2);
+  });
+
   it('does not move for people who ask for less motion', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
     window.matchMedia = () => ({ matches: true }) as MediaQueryList;
