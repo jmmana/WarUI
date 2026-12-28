@@ -1,4 +1,8 @@
-import { addSelect, addSlider } from '../../lib/dock-resize-controls.js';
+import {
+  addSelect,
+  addSlider,
+  addToggle,
+} from '../../lib/dock-resize-controls.js';
 import {
   dockResizeExample,
   pane,
@@ -54,8 +58,16 @@ export default dockResizeExample(
             `${type} ${(event as CustomEvent<{ nodeId: string }>).detail.nodeId}`,
           ),
         );
-      button('Collapse sidebar', () => s.collapsePane('sidebar'));
-      button('Expand sidebar', () => s.expandPane('sidebar'));
+      let isAnimated = false;
+      addToggle({ stage, el }, 'Animate', false, (isOn) => {
+        isAnimated = isOn;
+      });
+      button('Collapse sidebar', () =>
+        s.collapsePane('sidebar', { animate: isAnimated }),
+      );
+      button('Expand sidebar', () =>
+        s.expandPane('sidebar', { animate: isAnimated }),
+      );
       button('Toggle collapse on double-click', () => {
         s.collapseOnDoubleClick = !s.collapseOnDoubleClick;
         log(`collapseOnDoubleClick ${s.collapseOnDoubleClick}`);

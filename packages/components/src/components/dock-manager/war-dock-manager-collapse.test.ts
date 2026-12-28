@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DockLayout } from '@warlockcode/warui-core/dock/layout';
+import { setDevMode } from '../../base/dev-warn.js';
 import './war-dock-manager.js';
 import type { WarDockManager } from './war-dock-manager.js';
 
@@ -211,6 +212,7 @@ describe('war-dock-manager collapse', () => {
   });
 
   it('holds a threshold to the minimum and says so', async () => {
+    setDevMode(true);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const dock = await mount(
       [{ collapsible: true, minSize: 60, collapseThreshold: 90 }, {}],
@@ -223,5 +225,6 @@ describe('war-dock-manager collapse', () => {
       expect.stringContaining('collapseThreshold'),
     );
     warn.mockRestore();
+    setDevMode(false);
   });
 });

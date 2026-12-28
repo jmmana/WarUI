@@ -41,6 +41,7 @@ type NativeElement = HTMLElement & {
   collapseOnDoubleClick?: boolean;
   doubleClickAction?: 'collapse' | 'reset' | 'equalize' | 'none';
   vetoMessage?: string;
+  paneContentResizeDebounce?: number;
   keyboardLargeStep?: number;
   compact?: boolean;
   label?: string;
@@ -123,6 +124,7 @@ export const WarDockManager = defineComponent({
       >,
     },
     vetoMessage: String,
+    paneContentResizeDebounce: Number,
     keyboardLargeStep: Number,
     compact: { type: Boolean, default: undefined },
     label: String,
@@ -224,6 +226,10 @@ export const WarDockManager = defineComponent({
     'container-resize': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     snap: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
+    'pane-content-resize': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'layout-error': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -255,6 +261,11 @@ export const WarDockManager = defineComponent({
         syncProp(node, 'collapseOnDoubleClick', props.collapseOnDoubleClick);
         syncProp(node, 'doubleClickAction', props.doubleClickAction);
         syncProp(node, 'vetoMessage', props.vetoMessage);
+        syncProp(
+          node,
+          'paneContentResizeDebounce',
+          props.paneContentResizeDebounce,
+        );
         syncProp(node, 'keyboardLargeStep', props.keyboardLargeStep);
         syncProp(node, 'compact', props.compact);
         syncProp(node, 'label', props.label);
@@ -363,6 +374,12 @@ export const WarDockManager = defineComponent({
           },
           'on:war-snap': (event: CustomEvent<unknown>) => {
             emit('snap', event);
+          },
+          'on:war-pane-content-resize': (event: CustomEvent<unknown>) => {
+            emit('pane-content-resize', event);
+          },
+          'on:war-layout-error': (event: CustomEvent<unknown>) => {
+            emit('layout-error', event);
           },
         },
         [...(slots.default?.() ?? [])],

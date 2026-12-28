@@ -1,5 +1,6 @@
 import type { DockNode } from '@warlockcode/warui-core/dock/document-area';
 import type { WarDockManager } from '../war-dock-manager.js';
+import { syncLinked } from './link-sync.js';
 import { getSplitId, getSplits, getSplitters } from './model.js';
 import {
   getCells,
@@ -66,6 +67,23 @@ function setSplitterFocus(
   getSashes(host)[at]?.focus();
 }
 
+/** Moves the linked splitters of what was just shown to their group. */
+async function syncExpanded(
+  host: WarDockManager,
+  order: number,
+  index: number,
+): Promise<void> {
+  const splits = getSplits(getResizeHost(host).current);
+  const inside = new Set<DockNode>([splits[order]!]);
+  const walk = (node: DockNode): void => {
+    inside.add(node);
+    node.children?.forEach(walk);
+  };
+  const shown = splits[order]?.children?.[index];
+  if (shown) walk(shown);
+  await syncLinked(host, (at) => !inside.has(splits[at]!));
+}
+
 /**
  * Collapses or expands one child of a split. `war-before-collapse` or
  * `war-before-expand` may refuse it. Resolves with true when it changed.
@@ -108,6 +126,10 @@ export async function toggleCollapsed(
     return layout;
   });
   await host.updateComplete;
+  // A pane that comes back takes the position its linked splitters have. A
+  // drag that expands it moves the group itself.
+  if (!collapsed && source !== 'pointer')
+    await syncExpanded(host, order, index);
   if (lost) setSplitterFocus(host, order, index);
   emit(`war-${name}`, { pixelsAfter: measureSplit(host, order).pixels });
   return true;

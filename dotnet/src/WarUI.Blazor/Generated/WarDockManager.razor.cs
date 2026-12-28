@@ -41,6 +41,7 @@ public partial class WarDockManager : IAsyncDisposable
     [Parameter] public bool? CollapseOnDoubleClick { get; set; }
     [Parameter] public string? DoubleClickAction { get; set; }
     [Parameter] public string? VetoMessage { get; set; }
+    [Parameter] public double? PaneContentResizeDebounce { get; set; }
     [Parameter] public double? KeyboardLargeStep { get; set; }
     [Parameter] public bool? Compact { get; set; }
     [Parameter] public string? Label { get; set; }
@@ -102,6 +103,8 @@ public partial class WarDockManager : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnSplitterDblclick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnContainerResize { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSnap { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPaneContentResize { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLayoutError { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -123,6 +126,7 @@ public partial class WarDockManager : IAsyncDisposable
         ["keyboard-step"] = KeyboardStep,
         ["double-click-action"] = DoubleClickAction,
         ["veto-message"] = VetoMessage,
+        ["pane-content-resize-debounce"] = PaneContentResizeDebounce,
         ["keyboard-large-step"] = KeyboardLargeStep,
         ["compact"] = Compact,
         ["label"] = Label,
@@ -184,6 +188,8 @@ public partial class WarDockManager : IAsyncDisposable
                 ["war-splitter-dblclick"] = nameof(ReceiveOnSplitterDblclick),
                 ["war-container-resize"] = nameof(ReceiveOnContainerResize),
                 ["war-snap"] = nameof(ReceiveOnSnap),
+                ["war-pane-content-resize"] = nameof(ReceiveOnPaneContentResize),
+                ["war-layout-error"] = nameof(ReceiveOnLayoutError),
             });
         }
 
@@ -214,6 +220,7 @@ public partial class WarDockManager : IAsyncDisposable
             ["collapseOnDoubleClick"] = CollapseOnDoubleClick,
             ["doubleClickAction"] = DoubleClickAction,
             ["vetoMessage"] = VetoMessage,
+            ["paneContentResizeDebounce"] = PaneContentResizeDebounce,
             ["keyboardLargeStep"] = KeyboardLargeStep,
             ["compact"] = Compact,
             ["label"] = Label,
@@ -371,6 +378,18 @@ public partial class WarDockManager : IAsyncDisposable
     public async Task ReceiveOnSnap(JsonElement detail)
     {
         await OnSnap.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPaneContentResize(JsonElement detail)
+    {
+        await OnPaneContentResize.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLayoutError(JsonElement detail)
+    {
+        await OnLayoutError.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

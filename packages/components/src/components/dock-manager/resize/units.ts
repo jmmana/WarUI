@@ -1,40 +1,18 @@
 import type { DockNode } from '@warlockcode/warui-core/dock/document-area';
 import type { PaneConstraint } from '@warlockcode/warui-core/dock/splits';
 import { getShares } from './model.js';
+import {
+  getChild,
+  parsePercent,
+  parsePixels,
+  type SplitChild,
+} from './child.js';
+
+export { getChild, parsePercent, parsePixels, type SplitChild };
+export { parseRequest } from './request.js';
 
 /** The smallest share a splitter leaves to a pane that sets no `minSize`. */
 const MIN_SHARE = 0.05;
-
-/** The options a child of a split may set, all optional. */
-export interface SplitChild {
-  size?: number | string;
-  minSize?: number | string;
-  maxSize?: number | string;
-  fixed?: boolean;
-  resizable?: boolean;
-  resizePriority?: number;
-  collapsible?: boolean;
-  collapsedSize?: number;
-  collapseThreshold?: number;
-  collapsed?: boolean;
-}
-
-/** The options of a child of a split. */
-export function getChild(node: DockNode, index: number): SplitChild {
-  return (node.children?.[index] ?? {}) as unknown as SplitChild;
-}
-
-/** The pixels of a `'240px'` value, or null for any other. */
-export function parsePixels(value: unknown): number | null {
-  const match = /^\s*(\d+(?:\.\d+)?)px\s*$/.exec(String(value));
-  return typeof value === 'string' && match ? Number(match[1]) : null;
-}
-
-/** The share of a `'30%'` value, or null for any other. */
-export function parsePercent(value: unknown): number | null {
-  const match = /^\s*(\d+(?:\.\d+)?)%\s*$/.exec(String(value));
-  return typeof value === 'string' && match ? Number(match[1]) / 100 : null;
-}
 
 /** A `minSize` or `maxSize` in pixels: a number or `'px'`, or `'%'` of the split. */
 export function parseLimit(value: unknown, space: number): number | null {
@@ -107,34 +85,5 @@ export function applyPixels(node: DockNode, pixels: number[]): void {
     if (options.collapsed) return;
     if (!flexible[i]) options.size = `${Math.round(pixels[i] ?? 0)}px`;
     else if (parsePercent(options.size) !== null) delete options.size;
-  });
-}
-
-/**
- * The pixels asked for by `setSizes`: `'px'` values are exact, numbers and
- * `'%'` share what is left, and the limits of each pane apply.
- */
-export function parseRequest(
-  node: DockNode,
-  input: (number | string)[],
-  space: number,
-): number[] | null {
-  if (input.length !== node.children?.length) return null;
-  const exact = input.map(parsePixels);
-  const weights = input.map((item, i) =>
-    exact[i] === null ? (parsePercent(item) ?? Number(item)) : 0,
-  );
-  if (weights.some((item) => !Number.isFinite(item) || item < 0)) return null;
-  const taken = exact.reduce<number>((sum, item) => sum + (item ?? 0), 0);
-  const total = weights.reduce((sum, item) => sum + item, 0);
-  if (total <= 0 && taken <= 0) return null;
-  const left = Math.max(0, space - taken);
-  return input.map((_, i) => {
-    const asked = exact[i] ?? (left * (weights[i] ?? 0)) / (total || 1);
-    const { minSize, maxSize } = getChild(node, i);
-    const min =
-      parseLimit(minSize, space) ?? (MIN_SHARE * space) / input.length;
-    const max = parseLimit(maxSize, space) ?? Infinity;
-    return Math.min(max, Math.max(min, asked));
   });
 }

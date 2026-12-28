@@ -1,6 +1,7 @@
 import type { WarDockManager } from '../war-dock-manager.js';
+import { getLinkedIds } from './link.js';
 import { emitStart, type Resize } from './session.js';
-import { parseRequest } from './units.js';
+import { parseRequest } from './request.js';
 
 /** The private announcement of the dock manager. */
 interface Speaker {
@@ -25,6 +26,9 @@ export function resolveProposal(
     splitId,
     index,
     source,
+    linkedSplitterIds: resize.links.flatMap(({ members }) =>
+      getLinkedIds(host, members),
+    ),
     sizesBefore: resize.before.map((value) => value / space),
     proposedSizes: pixels.map((value) => value / space),
     setSizes(shares: number[]): void {

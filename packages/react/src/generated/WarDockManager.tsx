@@ -44,6 +44,7 @@ type NativeElement = HTMLElement & {
   collapseOnDoubleClick?: boolean;
   doubleClickAction?: 'collapse' | 'reset' | 'equalize' | 'none';
   vetoMessage?: string;
+  paneContentResizeDebounce?: number;
   keyboardLargeStep?: number;
   compact?: boolean;
   label?: string;
@@ -114,6 +115,7 @@ export interface WarDockManagerProps extends Omit<
   | 'collapseOnDoubleClick'
   | 'doubleClickAction'
   | 'vetoMessage'
+  | 'paneContentResizeDebounce'
   | 'keyboardLargeStep'
   | 'compact'
   | 'label'
@@ -175,6 +177,8 @@ export interface WarDockManagerProps extends Omit<
   | 'onSplitterDblclick'
   | 'onContainerResize'
   | 'onSnap'
+  | 'onPaneContentResize'
+  | 'onLayoutError'
 > {
   layout?: DockLayout | null;
   tabPosition?: WarDockTabPosition;
@@ -201,6 +205,7 @@ export interface WarDockManagerProps extends Omit<
   collapseOnDoubleClick?: boolean;
   doubleClickAction?: 'collapse' | 'reset' | 'equalize' | 'none';
   vetoMessage?: string;
+  paneContentResizeDebounce?: number;
   keyboardLargeStep?: number;
   compact?: boolean;
   label?: string;
@@ -262,6 +267,8 @@ export interface WarDockManagerProps extends Omit<
   onSplitterDblclick?: (event: CustomEvent<unknown>) => void;
   onContainerResize?: (event: CustomEvent<unknown>) => void;
   onSnap?: (event: CustomEvent<unknown>) => void;
+  onPaneContentResize?: (event: CustomEvent<unknown>) => void;
+  onLayoutError?: (event: CustomEvent<unknown>) => void;
 }
 
 export const WarDockManager = forwardRef<HTMLElement, WarDockManagerProps>(
@@ -291,6 +298,7 @@ export const WarDockManager = forwardRef<HTMLElement, WarDockManagerProps>(
       collapseOnDoubleClick,
       doubleClickAction,
       vetoMessage,
+      paneContentResizeDebounce,
       keyboardLargeStep,
       compact,
       label,
@@ -352,6 +360,8 @@ export const WarDockManager = forwardRef<HTMLElement, WarDockManagerProps>(
       onSplitterDblclick,
       onContainerResize,
       onSnap,
+      onPaneContentResize,
+      onLayoutError,
       ...attributes
     },
     ref,
@@ -386,6 +396,7 @@ export const WarDockManager = forwardRef<HTMLElement, WarDockManagerProps>(
       syncProp(node, 'collapseOnDoubleClick', collapseOnDoubleClick);
       syncProp(node, 'doubleClickAction', doubleClickAction);
       syncProp(node, 'vetoMessage', vetoMessage);
+      syncProp(node, 'paneContentResizeDebounce', paneContentResizeDebounce);
       syncProp(node, 'keyboardLargeStep', keyboardLargeStep);
       syncProp(node, 'compact', compact);
       syncProp(node, 'label', label);
@@ -504,6 +515,17 @@ export const WarDockManager = forwardRef<HTMLElement, WarDockManagerProps>(
         onSnap?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-snap', handleonSnap);
+      const handleonPaneContentResize = (event: Event) => {
+        onPaneContentResize?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-pane-content-resize',
+        handleonPaneContentResize,
+      );
+      const handleonLayoutError = (event: Event) => {
+        onLayoutError?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-layout-error', handleonLayoutError);
       return () => {
         node.removeEventListener('war-pane-activate', handleonPaneActivate);
         node.removeEventListener('war-pane-close', handleonPaneClose);
@@ -530,6 +552,11 @@ export const WarDockManager = forwardRef<HTMLElement, WarDockManagerProps>(
           handleonContainerResize,
         );
         node.removeEventListener('war-snap', handleonSnap);
+        node.removeEventListener(
+          'war-pane-content-resize',
+          handleonPaneContentResize,
+        );
+        node.removeEventListener('war-layout-error', handleonLayoutError);
       };
     });
 

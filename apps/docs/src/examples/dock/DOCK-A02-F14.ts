@@ -36,6 +36,7 @@ export default dockResizeExample(
       let threshold = 12;
       let points = ['25%', '50%', '75%'];
       let isTicked = true;
+      let isBypassed = false;
       const panel = { stage, el };
       const draw = createOverlay(panel, s);
       const tick = (at = -1) =>
@@ -51,7 +52,7 @@ export default dockResizeExample(
           }),
         );
       const show = () => {
-        showLayout(s, layout(threshold, points));
+        showLayout(s, layout(isBypassed ? 0 : threshold, points));
         void s.updateComplete.then(() => tick());
       };
       addField(panel, 'Snap points', points.join(', '), (value) => {
@@ -65,6 +66,11 @@ export default dockResizeExample(
       addToggle(panel, 'Show ticks', true, (isOn) => {
         isTicked = isOn;
         tick();
+      });
+      // The same as holding Alt: no point is near enough to catch.
+      addToggle(panel, 'Bypass snapping', false, (isOn) => {
+        isBypassed = isOn;
+        show();
       });
       stage.append(el('p', 'Hold Alt while dragging to bypass snapping.'));
       void s.updateComplete.then(() => tick());

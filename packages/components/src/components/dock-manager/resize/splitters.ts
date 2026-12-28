@@ -11,12 +11,14 @@ import {
   getSashes,
   measureSplit,
 } from './session.js';
-import { getChild, getWeights, isFixed, parsePixels } from './units.js';
+import { getChild, isFixed, parsePixels } from './units.js';
 import { handleAction } from './actions.js';
 import { syncInitial } from './baseline.js';
 import { syncAppearance, type SplitterLooks } from './appearance.js';
 import { getSnapJump, getSnappedStep } from './snap.js';
+import { syncCells } from './cells.js';
 import { getTarget } from './collapse.js';
+import { getLinkGroup } from './link-position.js';
 import { resolveProposal } from './veto.js';
 
 const ARROWS = {
@@ -141,77 +143,6 @@ export function handleKey(host: WarDockManager, event: KeyboardEvent): void {
   emitResize(host, 'war-resize-end', resize, !next);
 }
 
-/** A limit as CSS: numbers are pixels, `'px'` and `'%'` are kept. */
-function formatLimit(value: number | string | undefined): string {
-  return typeof value === 'number' ? `${value}px` : (value ?? '');
-}
-
-/** True when a pane of the split sets a minimum or a maximum. */
-function hasLimits(node: DockNode, count: number): boolean {
-  return Array.from({ length: count }, (_, i) => getChild(node, i)).some(
-    ({ minSize, maxSize }) => minSize !== undefined || maxSize !== undefined,
-  );
-}
-
-/**
- * The `flex-grow` of each pane. Pixel and collapsed panes take no part in the
- * free space, so the others must add up to one to fill it.
- */
-function computeGrow(node: DockNode, count: number): number[] {
-  const weights = getWeights(node).slice(0, count);
-  const shares = weights.map((weight, i) => {
-    const { size, collapsed } = getChild(node, i);
-    return collapsed || parsePixels(size) !== null ? 0 : weight;
-  });
-  const total = shares.reduce((a, b) => a + b, 0);
-  const isWhole = shares.every((share, i) => share === weights[i]);
-  const filled = isWhole
-    ? weights
-    : shares.map((share) => share / (total || 1));
-  if (!hasLimits(node, count)) return filled;
-  // A pane stopped at a limit leaves the others to fill the split. Browsers
-  // only give out all the free space when their factors add up to one or more.
-  const smallest = Math.min(...filled.filter((share) => share > 0));
-  return filled.map((share) => share / (smallest || 1));
-}
-
-/** Lays out the panes of one split: pixel sizes, limits and fixed panes. */
-function syncCells(node: DockNode, cells: HTMLElement[]): void {
-  const vertical = node['orientation'] === 'vertical';
-  const split = cells[0]?.parentElement;
-  const grow = computeGrow(node, cells.length);
-  cells.forEach((cell, i) => {
-    const child = getChild(node, i);
-    if (child.collapsed) {
-      cell.style.flex = `0 0 ${child.collapsedSize ?? 0}px`;
-      cell.style.minWidth = cell.style.minHeight = '';
-      cell.style.maxWidth = cell.style.maxHeight = '';
-      return;
-    }
-    const pixels = parsePixels(child.size);
-    cell.style.flex =
-      pixels === null
-        ? `${grow[i] ?? 1} 1 0%`
-        : `0 ${isFixed(node, i) ? 0 : 1} ${pixels}px`;
-    // The split may have turned: the other axis keeps no limit.
-    cell.style.minWidth = cell.style.minHeight = '';
-    cell.style.maxWidth = cell.style.maxHeight = '';
-    cell.style[vertical ? 'minHeight' : 'minWidth'] = formatLimit(
-      child.minSize,
-    );
-    cell.style[vertical ? 'maxHeight' : 'maxWidth'] = formatLimit(
-      child.maxSize,
-    );
-  });
-  const limited = cells.some((_, i) => getChild(node, i).minSize !== undefined);
-  if (split)
-    split.style.overflow = limited
-      ? node['minOverflow'] === 'clip'
-        ? 'hidden'
-        : 'auto'
-      : '';
-}
-
 /** Where one splitter is and how far it goes, as percentages of its split. */
 function computeRange(
   node: DockNode,
@@ -272,12 +203,16 @@ export function syncSplitters(host: WarDockManager): void {
     if (node && split && index === 0) syncCells(node, getCells(split));
   });
   syncInitial(host);
-  splitters.forEach(({ order, index }, at) => {
-    const node = splits[order];
-    const sash = sashes[at];
-    if (!node || !sash) return;
+  // Read every split before writing any splitter: one layout pass, not many.
+  const measured = splitters.map(({ order, index }) => {
+    const node = splits[order]!;
     const measure = measureSplit(host, order);
-    const range = computeRange(node, measure, index);
+    return { node, measure, range: computeRange(node, measure, index) };
+  });
+  splitters.forEach(({ order, index }, at) => {
+    const sash = sashes[at];
+    if (!sash) return;
+    const { node, measure, range } = measured[at]!;
     const cell = sash.previousElementSibling as HTMLElement;
     // By position: `aria-controls` is a list, and an id may hold spaces.
     cell.id = `cell-${order}-${index}`;
@@ -289,5 +224,22 @@ export function syncSplitters(host: WarDockManager): void {
             size: Math.round(measure.pixels[index] ?? 0),
           });
     syncSplitter(sash, node, index, range, text);
+    syncLinkMark(host, sash, getLinkGroup(node, index));
   });
+}
+
+/** Names the group of a linked splitter and says that it is linked. */
+function syncLinkMark(
+  host: WarDockManager,
+  sash: HTMLElement,
+  group: string | undefined,
+): void {
+  sash.setAttribute('part', group ? 'divider linked' : 'divider');
+  if (!group) {
+    delete sash.dataset['link'];
+    sash.removeAttribute('aria-description');
+    return;
+  }
+  sash.dataset['link'] = group;
+  sash.setAttribute('aria-description', host.text('dockManagerLinked'));
 }

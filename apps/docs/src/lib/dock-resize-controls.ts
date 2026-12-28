@@ -114,3 +114,49 @@ export function createOverlay(panel: Panel, s: WarDockManager) {
     }
   };
 }
+
+/** The pixels the panes of the split of a splitter share. */
+function measureSpace(splitter: HTMLElement): number {
+  const split = splitter.parentElement!;
+  const isVertical = split.dataset['orientation'] === 'vertical';
+  return Array.from(split.children)
+    .filter((child) => child.classList.contains('cell'))
+    .reduce((sum, cell) => {
+      const rect = cell.getBoundingClientRect();
+      return sum + (isVertical ? rect.height : rect.width);
+    }, 0);
+}
+
+/**
+ * Inputs for the two keyboard steps, in percent of the split or in pixels.
+ * Pixels are turned into percent for the splitter that has the focus.
+ */
+export function addStepFields(panel: Panel, s: WarDockManager): void {
+  const values = { step: 1, large: 10 };
+  let unit = '%';
+  let focused: HTMLElement | null = null;
+  const apply = (): void => {
+    const space = unit === 'px' && focused ? measureSpace(focused) : 100;
+    const toPercent = (value: number) => (value / (space || 100)) * 100;
+    s.keyboardStep = toPercent(values.step);
+    s.keyboardLargeStep = toPercent(values.large);
+  };
+  s.addEventListener('focusin', () => {
+    const active = s.shadowRoot?.activeElement as HTMLElement | null;
+    focused = active?.classList.contains('sash') ? active : focused;
+    apply();
+  });
+  addSelect(panel, 'Step unit', ['%', 'px'], (value) => {
+    unit = value;
+    apply();
+  });
+  const fields = [
+    ['Step', 'step'],
+    ['Large step', 'large'],
+  ] as const;
+  for (const [label, key] of fields)
+    addField(panel, label, String(values[key]), (value) => {
+      values[key] = Number(value) || values[key];
+      apply();
+    });
+}

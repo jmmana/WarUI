@@ -43,6 +43,7 @@ type NativeElement = HTMLElement & {
   collapseOnDoubleClick?: boolean;
   doubleClickAction?: 'collapse' | 'reset' | 'equalize' | 'none';
   vetoMessage?: string;
+  paneContentResizeDebounce?: number;
   keyboardLargeStep?: number;
   compact?: boolean;
   label?: string;
@@ -114,6 +115,8 @@ type NativeElement = HTMLElement & {
       (war-splitter-dblclick)="handleonSplitterDblclick($event)"
       (war-container-resize)="handleonContainerResize($event)"
       (war-snap)="handleonSnap($event)"
+      (war-pane-content-resize)="handleonPaneContentResize($event)"
+      (war-layout-error)="handleonLayoutError($event)"
     >
       <ng-content></ng-content>
     </war-dock-manager>
@@ -148,6 +151,7 @@ export class WarDockManager {
     'collapse' | 'reset' | 'equalize' | 'none'
   >();
   readonly vetoMessage = input<string>();
+  readonly paneContentResizeDebounce = input<number>();
   readonly keyboardLargeStep = input<number>();
   readonly compact = input<boolean>();
   readonly label = input<string>();
@@ -211,6 +215,8 @@ export class WarDockManager {
   readonly splitterDblclick = output<CustomEvent<unknown>>();
   readonly containerResize = output<CustomEvent<unknown>>();
   readonly snap = output<CustomEvent<unknown>>();
+  readonly paneContentResize = output<CustomEvent<unknown>>();
+  readonly layoutError = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -242,6 +248,11 @@ export class WarDockManager {
       syncProp(control, 'collapseOnDoubleClick', this.collapseOnDoubleClick());
       syncProp(control, 'doubleClickAction', this.doubleClickAction());
       syncProp(control, 'vetoMessage', this.vetoMessage());
+      syncProp(
+        control,
+        'paneContentResizeDebounce',
+        this.paneContentResizeDebounce(),
+      );
       syncProp(control, 'keyboardLargeStep', this.keyboardLargeStep());
       syncProp(control, 'compact', this.compact());
       syncProp(control, 'label', this.label());
@@ -399,5 +410,17 @@ export class WarDockManager {
     const customEvent = event as CustomEvent<unknown>;
 
     this.snap.emit(customEvent);
+  }
+
+  protected handleonPaneContentResize(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.paneContentResize.emit(customEvent);
+  }
+
+  protected handleonLayoutError(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.layoutError.emit(customEvent);
   }
 }

@@ -38,6 +38,10 @@ export abstract class WarDockManagerBaseProperties extends WarKitElement {
     collapseOnDoubleClick: { attribute: false },
     doubleClickAction: { attribute: 'double-click-action' },
     vetoMessage: { attribute: 'veto-message' },
+    paneContentResizeDebounce: {
+      type: Number,
+      attribute: 'pane-content-resize-debounce',
+    },
     keyboardLargeStep: { type: Number, attribute: 'keyboard-large-step' },
     compact: { state: true },
   };
@@ -70,6 +74,8 @@ export abstract class WarDockManagerBaseProperties extends WarKitElement {
   declare doubleClickAction: 'collapse' | 'reset' | 'equalize' | 'none';
   /** Read out when a keyboard resize is refused. */
   declare vetoMessage: string;
+  /** Quiet time before `war-pane-content-resize`, in milliseconds. */
+  declare paneContentResizeDebounce: number;
   /** Percent moved with Shift held. */
   declare keyboardLargeStep: number;
   declare compact: boolean;
@@ -99,6 +105,7 @@ export abstract class WarDockManagerBaseProperties extends WarKitElement {
     this.collapseOnDoubleClick = true;
     this.doubleClickAction = 'collapse';
     this.vetoMessage = '';
+    this.paneContentResizeDebounce = 100;
     this.keyboardLargeStep = 10;
     this.compact = false;
   }

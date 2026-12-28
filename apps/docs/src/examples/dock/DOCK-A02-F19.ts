@@ -1,60 +1,59 @@
-import type { Example } from '../../lib/examples.js';
-import { sizeFrames, type DockLayout } from '@warlockcode/warui-core';
-import { lab } from '../../lib/dock-demo.js';
+import { addSlider, addToggle } from '../../lib/dock-resize-controls.js';
+import {
+  dockResizeExample,
+  pane,
+  split,
+  type DockNode,
+} from '../../lib/dock-resize-example.js';
 
-const source =
-  "import { sizeFrames, type DockLayout } from '@warlockcode/warui-core';\n\n// input: the JSON shown in the editor\nfunction run(input: unknown) {\n  const { from, to } = input as { from: number[]; to: number[] };\n  const frames = sizeFrames(from, to, { duration: 120, fps: 50, easing: 'easeOut' });\n  return { count: frames.length, frames, reducedMotion: sizeFrames(from, to, { reducedMotion: true }) };\n}\n";
+const layout = (): DockNode =>
+  split(
+    'root',
+    'horizontal',
+    [0.25, 0.5, 0.25],
+    [
+      { ...pane('left', 'Left'), collapsible: true },
+      pane('main', 'Main'),
+      pane('right', 'Right'),
+    ],
+  );
 
-const initial: unknown = {
-  from: [0.5, 0.5],
-  to: [0.2, 0.8],
-};
-
-function run(input: unknown): unknown {
-  const { from, to } = input as { from: number[]; to: number[] };
-  const frames = sizeFrames(from, to, {
-    duration: 120,
-    fps: 50,
-    easing: 'easeOut',
-  });
-  return {
-    count: frames.length,
-    frames,
-    reducedMotion: sizeFrames(from, to, { reducedMotion: true }),
-  };
-}
-
-export default {
-  featureId: 'DOCK-A02-F19',
-  title: 'Programmatic sizing API with optional animation',
-  description:
-    'Sizes can be changed from code, animated over a duration with an easing, and skipped for reduced motion.',
-  expectedBehavior:
-    'Run produces the animation frames from the current to the target sizes; with reduced motion there is a single frame.',
-  status: 'experimental',
-  controls: [],
-  api: [
-    {
-      kind: 'Function',
-      name: 'sizeFrames',
-      type: '(from, to, options?) => number[][]',
-      description: 'Options: duration, fps, easing, reducedMotion.',
+export default dockResizeExample(
+  'DOCK-A02-F19',
+  'Programmatic sizing API with optional animation',
+  'Buttons set, reset and collapse panes from code, with a movement that is skipped for people who ask for less motion.',
+  layout,
+  {
+    setup: ({ s, stage, el, button, log }) => {
+      const options = {
+        animate: true,
+        duration: 200,
+        respectReducedMotion: true,
+      };
+      const panel = { stage, el };
+      addToggle(panel, 'Animate', true, (isOn) => (options.animate = isOn));
+      addSlider(
+        panel,
+        'Duration (ms)',
+        { min: 0, max: 1000, value: 200 },
+        (value) => (options.duration = value),
+      );
+      addToggle(
+        panel,
+        'Respect reduced motion',
+        true,
+        (isOn) => (options.respectReducedMotion = isOn),
+      );
+      const run = (change: Promise<unknown>) =>
+        change.catch((error: Error) => log(error.message));
+      button('Focus main', () =>
+        run(s.setSizes('root', [0.05, 0.9, 0.05], options)),
+      );
+      button('Equalize', () => run(s.setSizes('root', [1, 1, 1], options)));
+      button('Reset', () => run(s.resetSizes(undefined, options)));
+      button('Collapse left', () => run(s.collapsePane('left', options)));
+      button('Expand left', () => run(s.expandPane('left', options)));
     },
-    {
-      kind: 'Function',
-      name: 'interpolateSizes',
-      type: '(from, to, t, easing?) => number[]',
-      description: 'One interpolation step.',
-    },
-  ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript module for Blazor interop\n' + source,
+    code: "await s.setSizes('root', [1, 2, 1], { animate: true, duration: 200 });\nawait s.resetSizes();\nawait s.collapsePane('left', { animate: true });",
   },
-  render(target) {
-    lab(target, { input: initial, run });
-  },
-} satisfies Example;
+);

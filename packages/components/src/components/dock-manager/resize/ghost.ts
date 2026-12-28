@@ -14,14 +14,17 @@ export function renderGhost(
   visualDelta: number,
 ): void {
   const sizes = computeSizes(resize, delta);
-  const { index } = resize;
-  const moved = sizes
-    .slice(0, index + 1)
-    .reduce((sum, size, i) => sum + size - (resize.before[i] ?? 0), 0);
-  const offset = delta ? moved * Math.sign(visualDelta / delta) : 0;
+  const sign = delta ? Math.sign(visualDelta / delta) : 0;
   const axis = sash.getAttribute('aria-orientation') === 'vertical' ? 'X' : 'Y';
-  sash.toggleAttribute('data-ghost', true);
-  sash.style.transform = `translate${axis}(${offset}px)`;
+  let moved = 0;
+  getSiblings(sash).forEach((other, i) => {
+    moved += (sizes[i] ?? 0) - (resize.before[i] ?? 0);
+    const isShown = other === sash || Math.abs(moved) >= 0.5;
+    other.toggleAttribute('data-ghost', isShown);
+    other.style.transform = isShown
+      ? `translate${axis}(${moved * sign}px)`
+      : '';
+  });
   emitStart(host, resize);
   const node = structuredClone(resize.node);
   applyPixels(node, sizes);
@@ -29,9 +32,18 @@ export function renderGhost(
   emitResize(host, 'war-resize', resize);
 }
 
-/** Puts the splitter back where the layout has it. */
+/** The splitters of the split of this one, itself included. */
+function getSiblings(sash: HTMLElement): HTMLElement[] {
+  return Array.from(sash.parentElement?.children ?? []).filter(
+    (child): child is HTMLElement => child.classList.contains('sash'),
+  );
+}
+
+/** Puts the splitters back where the layout has them. */
 export function handleGhostEnd(resize: Resize, sash: HTMLElement): void {
   delete resize.preview;
-  sash.removeAttribute('data-ghost');
-  sash.style.transform = '';
+  for (const other of getSiblings(sash)) {
+    other.removeAttribute('data-ghost');
+    other.style.transform = '';
+  }
 }
