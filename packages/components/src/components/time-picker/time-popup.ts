@@ -3,6 +3,9 @@ import { parseIsoTime, timeSlots, toIsoTime } from '@warlockcode/warui-core/date
 import { DatePopupController } from '../../date-fields/popup-controller.js';
 import { renderSpinners, getStartSeconds } from './time-spinners.js';
 import type { WarTimePicker } from './war-time-picker.js';
+import { registerPopupTexts } from '../../date-fields/popup-texts.js';
+
+registerPopupTexts();
 
 /** The dialog of a time picker: spin buttons over a list of times. */
 export class TimePopup extends DatePopupController {

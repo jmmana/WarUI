@@ -1,6 +1,6 @@
 import { html, nothing, ReactiveElement, type TemplateResult } from 'lit';
 import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
-import { en } from '@warlockcode/warui-core/i18n/messages/date-pickers';
+import { enField } from '@warlockcode/warui-core/i18n/messages/parts/date-pickers-field';
 import { loadFeature } from '../base/features.js';
 import { closestAttribute, watchLocale } from '../base/locale-watch.js';
 import { lookupMessage, registerMessages } from '../base/messages.js';
@@ -10,7 +10,7 @@ import { fieldStyles } from './field-styles.js';
 import { WarDateFieldValidity } from './field-validity.js';
 import type { DateFieldInput, DateFieldProblem } from './field-types.js';
 
-registerMessages('datePickers', 'en', en);
+registerMessages('datePickers', 'en', enField);
 
 /**
  * What the date, date range and time pickers share: the closed field, typing,
