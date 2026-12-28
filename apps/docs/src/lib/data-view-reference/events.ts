@@ -134,6 +134,7 @@ war-state-rejected|A stored or given state was not accepted.
 war-state-restored|A view state was applied.
 war-sticky-header-change|Another group header stays in view.
 war-theme-change|The theme changes.
+war-transaction-applied|A transaction changed the data; the detail has the counts.
 war-transition-end|A layout animation ends.
 war-transition-start|A layout animation starts.
 war-tree-error|The tree data is invalid.

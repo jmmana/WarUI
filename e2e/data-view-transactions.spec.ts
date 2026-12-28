@@ -99,6 +99,34 @@ for (const bundler of BUNDLERS)
         expect(replaced.top).toBe(removed.top);
       });
 
+      test('keeps the focused row in place when as many rows come as go', async ({ page }) => {
+        await mount(page, app, virtual);
+        await page.evaluate(async () => {
+          const view = (window as any).view;
+          view.scrollTop = 40 * 60;
+          await new Promise((r) => setTimeout(r, 300));
+          view.shadowRoot.querySelector('[data-war-row][data-key="p-65"]').focus({ preventScroll: true });
+        });
+        const before = await read(page);
+        expect(before.focused).toBe('p-65');
+        // As many rows leave above the focused one as arrive at the end.
+        await apply(page, `{ remove: Array.from({ length: 10 }, (_, i) => 'p-' + i), add: Array.from({ length: 10 }, (_, i) => ({ id: 't-' + i, name: 'new' })) }`);
+        const transacted = await read(page);
+        expect(transacted.focused).toBe('p-65');
+        expect(transacted.rows).toBe(before.rows);
+        expect(transacted.top).toBe(before.top);
+        // A live feed in one full replacement: 30 rows arrive above and 30 leave below.
+        await page.evaluate(() => {
+          const view = (window as any).view;
+          const feed = Array.from({ length: 30 }, (_, i) => ({ id: `eq-${i}`, name: 'above' }));
+          view.data = [...feed, ...view.data.slice(0, -30)];
+        });
+        const fed = await read(page);
+        expect(fed.focused).toBe('p-65');
+        expect(fed.rows).toBe(before.rows);
+        expect(fed.top).toBe(before.top);
+      });
+
       test('focusItem brings a row far away into view', async ({ page }) => {
         await mount(page, app, virtual);
         const far = virtual ? 'p-2500' : 'p-90';

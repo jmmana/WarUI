@@ -15,11 +15,16 @@ dataViewFeatures.drawRow = (host: HTMLElement, key: string | number): void => {
   wanted.set(host, String(key));
 };
 
-/** The focused row of each view at its last drawing, and how many rows there were. */
-const places = new WeakMap<HTMLElement, { key: string; at: number; count: number }>();
+/** The focused row of each view at its last drawing, and the rows it was drawn from. */
+const places = new WeakMap<
+  HTMLElement,
+  { key: string; at: number; count: number; data?: unknown; sort?: unknown }
+>();
 
 interface FarHost extends HTMLElement {
   scrollAnchor?: string;
+  data?: unknown;
+  sortDescriptors?: unknown;
   readonly shadowRoot: ShadowRoot | null;
   readonly updateComplete?: Promise<unknown>;
 }
@@ -37,7 +42,8 @@ const getRow = (host: FarHost, key: string): HTMLElement | null | undefined =>
 
 /**
  * The scroll position that keeps the focused row where it is seen, when rows were added or
- * removed above it. A new order of the same rows is not held.
+ * removed above it, also when as many rows came as went. A new order chosen with a sort is
+ * not held, nor a drawing of the same data with as many rows.
  */
 function getAnchor(
   host: FarHost,
@@ -47,8 +53,11 @@ function getAnchor(
   offsetOf: (index: number) => number,
 ): number | undefined {
   const last = places.get(host);
-  places.set(host, { key, at, count });
-  if (last?.key !== key || last.count === count || at < 0) return undefined;
+  const { data, sortDescriptors: sort } = host;
+  places.set(host, { key, at, count, data, sort });
+  if (last?.key !== key || at < 0) return undefined;
+  const replaced = last.data !== data && last.sort === sort;
+  if (last.count === count && !replaced) return undefined;
   if (host.scrollAnchor !== 'focused') return undefined;
   const top = offsetOf(last.at) - host.scrollTop;
   if (top < 0 || top >= host.clientHeight) return undefined;

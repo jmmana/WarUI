@@ -217,6 +217,7 @@ export interface WarDataViewEventDetails {
   'search-change': WarDataViewSearchChange;
   'search-result-summary': { query: string; matches: number; groups: number };
   'search-scope-change': { scope: string; previousScope: string };
+  'transaction-applied': { added: number; updated: number; removed: number };
   'selection-change':
     | WarDataViewSelectionChange
     | { keys: Key[]; groupScopes?: string[][]; excludedIds?: Key[] };

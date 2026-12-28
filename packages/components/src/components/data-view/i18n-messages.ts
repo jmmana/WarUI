@@ -27,6 +27,7 @@ export interface I18nHost extends HTMLElement {
 export const DEFAULT_PACK: Readonly<WarDataViewMessages> = {
   'announce.loading': 'Loading results…',
   'announce.loadError': 'Results could not be loaded',
+  'announce.itemRemoved': 'Item removed',
   'announce.noResults': 'No results',
   'announce.noResultsFor': 'No results for "{query}"',
   'announce.selectionCleared': 'Selection cleared',

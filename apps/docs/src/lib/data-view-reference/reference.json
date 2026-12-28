@@ -133,6 +133,7 @@
 {"kind":"event","name":"war-state-restored","type":"{ state: WarDataViewState; slices: (\"filters\" | \"grouping\" | \"layout\" | \"page\" | \"scroll\" | \"selection\" | \"sort\")[]; missingKeys?: Key[] | undefined; }","description":"A view state was applied.","since":"2.0.0"},
 {"kind":"event","name":"war-sticky-header-change","type":"{ key: string | null; keyPath: string[] | null; }","description":"Another group header stays in view.","since":"2.0.0"},
 {"kind":"event","name":"war-theme-change","type":"{ from: string | undefined; to: string; }","description":"The theme changes.","since":"2.0.0"},
+{"kind":"event","name":"war-transaction-applied","type":"{ added: number; updated: number; removed: number; }","description":"A transaction changed the data; the detail has the counts.","since":"next"},
 {"kind":"event","name":"war-transition-end","type":"Record<string, never>","description":"A layout animation ends.","since":"2.0.0"},
 {"kind":"event","name":"war-transition-start","type":"Record<string, never>","description":"A layout animation starts.","since":"2.0.0"},
 {"kind":"event","name":"war-tree-error","type":"WarDataViewTreeError","description":"The tree data is invalid.","since":"2.0.0"},
