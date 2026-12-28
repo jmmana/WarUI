@@ -52,6 +52,7 @@ import { applyModifiedFilter } from './modified-filter.js';
 import { applyReset } from './reset.js';
 import { applyDefaultReset, applyRevertRequest } from './row-reset.js';
 import { getResolvedDescriptors } from './resolved.js';
+import { applyReplacement, applyUnloadRequest } from './guard.js';
 import { applySortMode, getSortModeName } from './sort-mode.js';
 import { applySortState } from './sort-state.js';
 import {
@@ -77,6 +78,8 @@ import {
 } from './features/grid.js';
 
 export {
+  applyReplacement as replaceData,
+  applyUnloadRequest as enableUnloadGuard,
   applySource as updateSource,
   applySourceResolution as resolveConflict,
   getConflicts,

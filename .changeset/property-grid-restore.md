@@ -63,3 +63,7 @@ modified; `isNonDefault` takes `mode`, and `getDirtyPaths` takes `perObject`.
 `updateSource(data, { policy })` takes new data without losing the edits:
 where both sides changed it raises `war-conflict`, marks the row with both
 values, and `getConflicts()` and `resolveConflict()` settle it.
+
+`replaceData(data)` binds other data behind a cancelable
+`war-before-data-replace`; with `guardUnsavedChanges` it asks to save, discard
+or cancel, and the page warns before closing while there are changes.

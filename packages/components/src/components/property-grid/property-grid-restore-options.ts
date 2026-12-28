@@ -1,5 +1,6 @@
 /** The options of the reset and revert actions. */
 import { PropertyGridForwardedApi } from './forwarded-api.js';
+import type { WarPropertyGuardPrompt } from './guard-types.js';
 import type {
   WarPropertySummaryEntry,
   WarPropertyDiffFormatter,
@@ -23,6 +24,13 @@ export abstract class PropertyGridRestoreOptions extends PropertyGridForwardedAp
   declare resetShortcut: string | false | undefined;
   /** `resetAll` and its toolbar button ask first, in a dialog or with this. */
   declare confirmReset: WarPropertyResetAll['confirm'];
+  /**
+   * Asks before `replaceData` drops unsaved changes, and before the page
+   * closes with them. A plain assignment of `value` is not guarded.
+   */
+  declare guardUnsavedChanges: boolean | undefined;
+  /** Asks in the place of the built-in dialog; it may answer later. */
+  declare guardPrompt: WarPropertyGuardPrompt | undefined;
   /** Shows only the rows that changed, with their parents. */
   declare modifiedFilter: WarPropertyModifiedFilter | undefined;
   /** Handed to computed defaults as their third argument. */

@@ -3,6 +3,7 @@ import { handleOwnership, getRegion } from './binding.js';
 import { getState } from './grid-state.js';
 import { sourceHooks } from './source-hook.js';
 import { emitReports } from './grid-reports.js';
+import { applyUnloadGuard, closeGuard } from './guard.js';
 import { createRefreshTimer } from './refresh.js';
 import { createSubscription } from './store.js';
 import { updateSubscription } from './history-adapter.js';
@@ -110,6 +111,7 @@ export function createController(host: WarPropertyGrid) {
       subscription.stop();
       updateSubscription(host);
       closeLoads(host);
+      closeGuard(host);
       // An open transaction ends with no step; what was written stays.
       getState(host).transaction = undefined;
       listen(false);
@@ -129,6 +131,7 @@ export function createController(host: WarPropertyGrid) {
       if (!now && focused?.isConnected && !getState(host).pendingFocus)
         focused.focus();
       emitReports(host);
+      applyUnloadGuard(host);
     },
   };
 }

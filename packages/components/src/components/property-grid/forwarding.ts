@@ -64,7 +64,8 @@ export function applyForwarding(prototype: object): void {
       'beginTransaction commitTransaction rollbackTransaction addProperty ' +
       'setValue setProperty undo redo transaction expandToPath setSchema ' +
       'importHistory resetToDefault revertToOriginal resetAll ' +
-      'resetCategory applyPatch updateSource resolveConflict',
+      'resetCategory applyPatch updateSource resolveConflict ' +
+      'replaceData enableUnloadGuard',
     (name) => createLater(name, () => false),
   );
   add(
