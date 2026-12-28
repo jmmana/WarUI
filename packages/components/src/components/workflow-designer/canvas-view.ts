@@ -23,6 +23,7 @@ import { getConnectionOutput } from '@warlockcode/warui-core/workflow-designer/r
 import { renderFeature } from '../../base/features.js';
 import { hasLabelTrigger } from './label-triggers.js';
 import { handleZoomLevel, renderZoom } from './zoom-view.js';
+import { applyGrid } from './grid-view.js';
 import { getStepOutputs } from '@warlockcode/warui-core/workflow-designer/step-types';
 
 /** Takes the selection of the diagram over, and keeps its events inside. */
@@ -212,11 +213,46 @@ function renderMissing(
   </div>`;
 }
 
+/** The level of zoom and the grid follow the view. */
+function handleViewport(host: WarWorkflowDesigner, event: CustomEvent): void {
+  handleZoomLevel(host, event as never);
+  applyGrid(host);
+}
+
+/** The cards, the stand-ins and the connection buttons over the diagram. */
+function renderSlots(
+  host: WarWorkflowDesigner,
+  { model, branches }: ReturnType<typeof createCanvasModel>,
+  t: Translate,
+) {
+  const links = host.flow.connections.filter((c) => branches.has(c.id));
+  return [
+    repeat(
+      host.flow.steps.filter((step) => model.getNode(step.id)),
+      (step) => step.id,
+      (step) => renderCard(host, step, t),
+    ),
+    repeat(
+      links.filter((c) => c.from === null || c.to === null),
+      (c) => c.id,
+      (c) => renderMissing(host, c, t),
+    ),
+    repeat(
+      links,
+      (c) => c.id,
+      (c) => renderLink(host, c, branches.get(c.id)!, t),
+    ),
+  ];
+}
+
 /** Renders the diagram with its cards and connection buttons. */
 export function renderCanvas(host: WarWorkflowDesigner, t: Translate) {
-  const { model, branches } = createCanvasModel(host, t);
+  const built = createCanvasModel(host, t);
+  const { model } = built;
   const selected = host.selectedIds.filter((id) => model.getNode(id));
   const stop = (event: Event) => event.stopPropagation();
+  if (host.options.gridVisible)
+    void host.updateComplete.then(() => applyGrid(host));
   return html`${renderZoom(host, t)}<war-diagram
       html-overlay
       fit-on-load
@@ -224,6 +260,9 @@ export function renderCanvas(host: WarWorkflowDesigner, t: Translate) {
       ?minimap=${!host.ui.isNarrow}
       a11y
       toolbar="none"
+      class=${host.options.gridVisible ? 'grid' : ''}
+      .adaptiveGrid=${host.options.gridVisible === undefined}
+      .background=${host.options.gridVisible === false ? 'plain' : 'grid'}
       aria-readonly=${host.isLocked ? 'true' : 'false'}
       selection-mode=${host.options.multiSelect === false ? 'single' : 'multiple'}
       exportparts="surface"
@@ -235,29 +274,13 @@ export function renderCanvas(host: WarWorkflowDesigner, t: Translate) {
       @pointerdown=${(event: PointerEvent) => (host.ui.keys = event)}
       label=${host.label || t('workflowLabel')}
       @war-selection-change=${(event: CustomEvent) => handleSelection(host, event as never)}
-      @war-viewport-change=${(event: CustomEvent) => handleZoomLevel(host, event as never)}
+      @war-viewport-change=${(event: CustomEvent) => handleViewport(host, event)}
       @focusin=${(event: FocusEvent) => handleCardFocus(host, event)}
       @focusout=${(event: FocusEvent) => handleCardFocus(host, event)}
       @war-read-only-change=${stop}
       @war-node-select=${stop}
       @war-connector-click=${stop}
     >
-      ${repeat(
-        host.flow.steps.filter((step) => model.getNode(step.id)),
-        (step) => step.id,
-        (step) => renderCard(host, step, t),
-      )}
-      ${repeat(
-        host.flow.connections.filter(
-          (c) => branches.has(c.id) && (c.from === null || c.to === null),
-        ),
-        (c) => c.id,
-        (c) => renderMissing(host, c, t),
-      )}
-      ${repeat(
-        host.flow.connections.filter((c) => branches.has(c.id)),
-        (c) => c.id,
-        (c) => renderLink(host, c, branches.get(c.id)!, t),
-      )}
+      ${renderSlots(host, built, t)}
     </war-diagram>`;
 }

@@ -12,6 +12,7 @@ import {
 } from '@warlockcode/warui-core/workflow-designer/read';
 import type {
   WorkflowConnection,
+  WorkflowPoint,
   WorkflowStep,
 } from '@warlockcode/warui-core/workflow-designer/types';
 import {
@@ -24,6 +25,9 @@ import type { WarWorkflowDesigner } from './war-workflow-designer.js';
 
 interface Built {
   readonly key: string;
+  /** What the layout depends on: a drag only offsets its result. */
+  readonly layoutKey: string;
+  readonly placed: readonly DiagramNode[];
   readonly model: DiagramModel;
   /** The branch name of each drawn connection, empty for a single way out. */
   readonly branches: ReadonlyMap<string, string>;
@@ -117,6 +121,25 @@ function getGraph(host: WarWorkflowDesigner, t: Translate) {
   return { nodes, connectors, branches };
 }
 
+/** Lays the nodes out; a step the user placed keeps its own position. */
+function computePlaced(
+  nodes: DiagramNode[],
+  connectors: DiagramConnector[],
+  orientation: 'TB' | 'LR' | 'RL',
+  own: ReadonlyMap<string, WorkflowPoint | undefined>,
+): DiagramNode[] {
+  const places = layoutDiagram(nodes, connectors, {
+    orientation,
+    spacing: { x: 40, y: 60 },
+    alignment: 'center',
+  });
+  return nodes.map((node) => {
+    const at = own.get(node.id);
+    const isSet = at && Number.isFinite(at.x) && Number.isFinite(at.y);
+    return { ...node, ...places.get(node.id), ...(isSet ? at : {}) };
+  });
+}
+
 /** The diagram of the flow; laid out again only when something drawn changes. */
 export function createCanvasModel(
   host: WarWorkflowDesigner,
@@ -129,31 +152,29 @@ export function createCanvasModel(
     host.flow.steps.map((step) => [step.id, step.position] as const),
   );
   const { drag } = host.ui;
-  const key = JSON.stringify([
+  const layoutKey = JSON.stringify([
     nodes,
     connectors,
     [...branches],
     orientation,
     [...own.values()],
-    drag,
   ]);
+  const key = layoutKey + JSON.stringify(drag);
   const last = built.get(host);
   if (last?.key === key) return last;
-  const places = layoutDiagram(nodes, connectors, {
-    orientation,
-    spacing: { x: 40, y: 60 },
-    alignment: 'center',
-  });
-  const placed = nodes.map((node) => {
-    const at = own.get(node.id);
-    const isSet = at && Number.isFinite(at.x) && Number.isFinite(at.y);
-    const next = { ...node, ...places.get(node.id), ...(isSet ? at : {}) };
+  const placed =
+    last?.layoutKey === layoutKey
+      ? last.placed
+      : computePlaced(nodes, connectors, orientation, own);
+  const moved = placed.map((node) => {
     const by = drag?.ids.includes(node.id) ? drag : undefined;
-    return by ? { ...next, x: next.x + by.x, y: next.y + by.y } : next;
+    return by ? { ...node, x: node.x + by.x, y: node.y + by.y } : node;
   });
   const next = {
     key,
-    model: createDiagramModel({ nodes: placed, connectors }),
+    layoutKey,
+    placed,
+    model: createDiagramModel({ nodes: moved, connectors }),
     branches,
   };
   built.set(host, next);

@@ -1,5 +1,6 @@
 export { WarWorkflowDesigner } from './war-workflow-designer.js';
 export type {
+  WorkflowBounds,
   WorkflowBridgeStrategy,
   WorkflowChangeReason,
   WorkflowConnection,
@@ -20,6 +21,7 @@ export type {
   WorkflowProblemCode,
   WorkflowRunStatus,
   WorkflowShortcut,
+  WorkflowSnapOptions,
   WorkflowStep,
   WorkflowStepKind,
   WorkflowStepType,

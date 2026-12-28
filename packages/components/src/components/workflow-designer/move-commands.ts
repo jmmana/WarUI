@@ -1,11 +1,13 @@
 /** Where steps are, and putting them somewhere else as one edit. */
 import { getWithContents } from '@warlockcode/warui-core/workflow-designer/model';
 import type {
+  WorkflowBounds,
   WorkflowDirection,
   WorkflowPoint,
   WorkflowValue,
 } from '@warlockcode/warui-core/workflow-designer/types';
 import { createCanvasModel } from './canvas-model.js';
+import { computeClamped } from './snap.js';
 import type { EditingController } from './editing-controller.js';
 import { getStepName } from './texts.js';
 import type { WarWorkflowDesigner } from './war-workflow-designer.js';
@@ -22,6 +24,19 @@ export function getPlaces(
     if (node) places.set(id, { x: node.x, y: node.y });
   }
   return places;
+}
+
+/** The box of every step as the canvas draws it, by id. */
+export function getRects(
+  host: WarWorkflowDesigner,
+): Map<string, WorkflowBounds> {
+  const { model } = createCanvasModel(host, host.getText);
+  const steps = new Set(host.flow.steps.map((step) => step.id));
+  return new Map(
+    model.nodes
+      .filter((node) => steps.has(node.id))
+      .map(({ id, x, y, width, height }) => [id, { x, y, width, height }]),
+  );
 }
 
 /** The places of the steps that may move; says which one may not. */
@@ -98,10 +113,13 @@ export function applyOffset(
   ids: readonly string[],
   { x, y }: WorkflowPoint,
 ): boolean {
+  const rects = getRects(host);
+  const moving = ids.flatMap((id) => rects.get(id) ?? []);
+  const by = computeClamped(moving, host.options.bounds, { x, y });
   const places = new Map(
     [...getPlaces(host, ids)].map(([id, at]) => [
       id,
-      { x: at.x + x, y: at.y + y },
+      { x: at.x + by.x, y: at.y + by.y },
     ]),
   );
   return applyPlaces(editing, host, places);
@@ -140,14 +158,18 @@ export function applyNudge(
     : (options.nudgeStep ?? 1);
   const grid = options.nudgeUsesGrid ? (options.gridSize ?? 20) : undefined;
   const [right, down] = DIRECTIONS[direction];
+  const rects = getRects(host);
   const places = new Map(
-    [...getPlaces(host, selectedIds)].map(([id, at]) => [
-      id,
-      {
+    [...getPlaces(host, selectedIds)].map(([id, at]) => {
+      const to = {
         x: computeNudged(at.x, right, step, grid),
         y: computeNudged(at.y, down, step, grid),
-      },
-    ]),
+      };
+      const by = { x: to.x - at.x, y: to.y - at.y };
+      const rect = [rects.get(id)!];
+      const clamped = computeClamped(rect, options.bounds, by);
+      return [id, { x: at.x + clamped.x, y: at.y + clamped.y }];
+    }),
   );
   const key = `nudge:${selectedIds.join(' ')}`;
   if (!applyPlaces(editing, host, places, key)) return;

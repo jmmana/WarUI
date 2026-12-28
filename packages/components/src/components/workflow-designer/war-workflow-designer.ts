@@ -43,6 +43,7 @@ const watchWidth = createWidthWatcher();
  * @csspart status - The run status of a step.
  * @csspart properties - The panel of the selected step.
  * @csspart problems - The list of problems.
+ * @cssprop --war-workflow-designer-guide - Colour of an alignment guide.
  * @cssprop --war-workflow-designer-height - Height of the designer. 36rem by default.
  * @cssprop --war-workflow-designer-running - Colour of a running step.
  * @cssprop --war-workflow-designer-done - Colour of a finished step.

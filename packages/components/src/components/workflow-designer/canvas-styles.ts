@@ -12,6 +12,33 @@ export const canvasStyles = css`
     /* The cards outline themselves; a selected connection is still painted. */
     --_war-diagram-connector-selection: var(--war-color-focus-ring, Highlight);
   }
+  war-diagram.grid::part(surface) {
+    background-image:
+      linear-gradient(to right, var(--_grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--_grid-line) 1px, transparent 1px);
+    background-size: var(--_grid-size) var(--_grid-size);
+    background-position: var(--_grid-at);
+  }
+  war-diagram.grid {
+    --_grid-line: color-mix(in srgb, CanvasText 16%, transparent);
+  }
+  .guide {
+    position: absolute;
+    z-index: 2;
+    pointer-events: none;
+    border-color: var(--war-workflow-designer-guide, #c0187a);
+    border-style: solid;
+    border-width: 0;
+  }
+  .guide.x {
+    border-inline-start-width: 1px;
+  }
+  .guide.y {
+    border-block-start-width: 1px;
+  }
+  .guide.dashed {
+    border-style: dashed;
+  }
   war-diagram::part(read-only) {
     display: none;
   }
