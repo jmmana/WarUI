@@ -16,6 +16,9 @@ type TimeRule = NonNullable<DateTimePickerHost['isTimeDisabled']>;
 /** The answers of `isTimeDisabled` in the current render, per picker. */
 const answers = new WeakMap<DateTimePickerHost, Map<string, boolean>>();
 
+/** The pickers that already logged a rule that threw. */
+const reported = new WeakSet<DateTimePickerHost>();
+
 /** Asks the app's rule once per value and render; a rule that throws leaves the value enabled. */
 function getCachedTimeRule(host: DateTimePickerHost, rule: TimeRule): TimeRule {
   return (unit, value, date) => {
@@ -31,7 +34,8 @@ function getCachedTimeRule(host: DateTimePickerHost, rule: TimeRule): TimeRule {
     try {
       isOff = rule(unit, value, date);
     } catch (error) {
-      console.error('WarDateTimePicker: isTimeDisabled threw; the time stays enabled.', error);
+      if (!reported.has(host)) console.error('WarDateTimePicker: isTimeDisabled threw; the time stays enabled.', error);
+      reported.add(host);
     }
     known.set(key, isOff);
     return isOff;

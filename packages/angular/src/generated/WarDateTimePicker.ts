@@ -752,6 +752,12 @@ type NativeElement = HTMLElement & {
   millisecondStep?: number;
   stepRounding?: WarDateTimePickerStepRounding;
   showNowButton?: boolean | undefined;
+  timePanelLayout?: 'side' | 'stacked' | 'tabs' | 'auto' | undefined;
+  layoutBreakpoint?: number | undefined;
+  closeOnTimeSelect?: boolean | undefined;
+  showFooter?: boolean | undefined;
+  okLabel?: string | undefined;
+  cancelLabel?: string | undefined;
   value?: unknown;
   defaultValue?: unknown;
   valueType?:
@@ -828,6 +834,7 @@ type NativeElement = HTMLElement & {
   placement?: 'bottom-start' | 'bottom-end' | 'top-start' | 'top-end';
   flip?: boolean | undefined;
   fallbackPlacements?: WarDateTimePickerPlacement[] | undefined;
+  clearTarget?: 'all' | 'timeOnly' | undefined;
   parsedWith?: string | undefined;
 };
 
@@ -1691,6 +1698,14 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly millisecondStep = input<number>();
   readonly stepRounding = input<WarDateTimePickerStepRounding>();
   readonly showNowButton = input<boolean | undefined>();
+  readonly timePanelLayout = input<
+    'side' | 'stacked' | 'tabs' | 'auto' | undefined
+  >();
+  readonly layoutBreakpoint = input<number | undefined>();
+  readonly closeOnTimeSelect = input<boolean | undefined>();
+  readonly showFooter = input<boolean | undefined>();
+  readonly okLabel = input<string | undefined>();
+  readonly cancelLabel = input<string | undefined>();
   readonly value = input<unknown>();
   readonly defaultValue = input<unknown>();
   readonly valueType = input<
@@ -1788,6 +1803,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly fallbackPlacements = input<
     WarDateTimePickerPlacement[] | undefined
   >();
+  readonly clearTarget = input<'all' | 'timeOnly' | undefined>();
   readonly parsedWith = input<string | undefined>();
   readonly valueInput =
     output<
@@ -2425,6 +2441,12 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'millisecondStep', this.millisecondStep());
       syncProp(control, 'stepRounding', this.stepRounding());
       syncProp(control, 'showNowButton', this.showNowButton());
+      syncProp(control, 'timePanelLayout', this.timePanelLayout());
+      syncProp(control, 'layoutBreakpoint', this.layoutBreakpoint());
+      syncProp(control, 'closeOnTimeSelect', this.closeOnTimeSelect());
+      syncProp(control, 'showFooter', this.showFooter());
+      syncProp(control, 'okLabel', this.okLabel());
+      syncProp(control, 'cancelLabel', this.cancelLabel());
       syncProp(control, 'value', this.value() ?? this.formValue());
       syncProp(control, 'defaultValue', this.defaultValue());
       syncProp(control, 'valueType', this.valueType());
@@ -2488,6 +2510,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'placement', this.placement());
       syncProp(control, 'flip', this.flip());
       syncProp(control, 'fallbackPlacements', this.fallbackPlacements());
+      syncProp(control, 'clearTarget', this.clearTarget());
       syncProp(control, 'parsedWith', this.parsedWith());
       this.formValidity.refresh();
     });

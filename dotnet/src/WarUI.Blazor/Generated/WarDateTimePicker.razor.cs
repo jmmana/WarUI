@@ -565,6 +565,12 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public double? MillisecondStep { get; set; }
     [Parameter] public JsonElement? StepRounding { get; set; }
     [Parameter] public JsonElement? ShowNowButton { get; set; }
+    [Parameter] public string? TimePanelLayout { get; set; }
+    [Parameter] public JsonElement? LayoutBreakpoint { get; set; }
+    [Parameter] public JsonElement? CloseOnTimeSelect { get; set; }
+    [Parameter] public JsonElement? ShowFooter { get; set; }
+    [Parameter] public string? OkLabel { get; set; }
+    [Parameter] public string? CancelLabel { get; set; }
     [Parameter] public JsonElement? Value { get; set; }
     [Parameter] public JsonElement? DefaultValue { get; set; }
     [Parameter] public string? ValueType { get; set; }
@@ -624,6 +630,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? Placement { get; set; }
     [Parameter] public JsonElement? Flip { get; set; }
     [Parameter] public JsonElement? FallbackPlacements { get; set; }
+    [Parameter] public string? ClearTarget { get; set; }
     [Parameter] public string? ParsedWith { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValueInput { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValueChange { get; set; }
@@ -872,6 +879,9 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["second-step"] = SecondStep,
         ["hour-step"] = HourStep,
         ["millisecond-step"] = MillisecondStep,
+        ["time-panel-layout"] = TimePanelLayout,
+        ["ok-label"] = OkLabel,
+        ["cancel-label"] = CancelLabel,
         ["value-type"] = ValueType,
         ["plain-values"] = PlainValues,
         ["iso-format"] = IsoFormat,
@@ -910,6 +920,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["display"] = Display,
         ["open"] = Open,
         ["placement"] = Placement,
+        ["clear-target"] = ClearTarget,
         ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
     };
 
@@ -1483,6 +1494,12 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["millisecondStep"] = MillisecondStep,
             ["stepRounding"] = StepRounding,
             ["showNowButton"] = ShowNowButton,
+            ["timePanelLayout"] = TimePanelLayout,
+            ["layoutBreakpoint"] = LayoutBreakpoint,
+            ["closeOnTimeSelect"] = CloseOnTimeSelect,
+            ["showFooter"] = ShowFooter,
+            ["okLabel"] = OkLabel,
+            ["cancelLabel"] = CancelLabel,
             ["value"] = Value,
             ["defaultValue"] = DefaultValue,
             ["valueType"] = ValueType,
@@ -1542,6 +1559,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["placement"] = Placement,
             ["flip"] = Flip,
             ["fallbackPlacements"] = FallbackPlacements,
+            ["clearTarget"] = ClearTarget,
             ["parsedWith"] = ParsedWith,
         });
         await FieldValidity.WatchAsync(module, element);

@@ -1,4 +1,5 @@
 /** Renders the input field, clear button and trigger of the date-time-picker. */
+import { getKeepsDate } from './date-time-picker-text-input.js';
 import { handleCausedOpen } from './date-time-picker-keyboard-open.js';
 import { isOpenBlocked } from './date-time-picker-form-state.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
@@ -133,7 +134,7 @@ export function renderClearButton(host: DateTimePickerHost) {
     part="clear"
     type="button"
     data-visibility=${host.clearButtonVisibility}
-    aria-label=${host.clearButtonLabel ?? host.ariaLabels?.clear ?? host.getUi('clear', 'Clear')}
+    aria-label=${host.clearButtonLabel ?? host.ariaLabels?.clear ?? (getKeepsDate(host) ? host.getUi('clearTime', 'Clear time') : host.getUi('clear', 'Clear'))}
     @click=${host.onClear}
   >
     ${host.icons?.clear ?? '×'}

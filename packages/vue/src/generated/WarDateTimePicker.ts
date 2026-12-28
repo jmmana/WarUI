@@ -737,6 +737,12 @@ type NativeElement = HTMLElement & {
   millisecondStep?: number;
   stepRounding?: WarDateTimePickerStepRounding;
   showNowButton?: boolean | undefined;
+  timePanelLayout?: 'side' | 'stacked' | 'tabs' | 'auto' | undefined;
+  layoutBreakpoint?: number | undefined;
+  closeOnTimeSelect?: boolean | undefined;
+  showFooter?: boolean | undefined;
+  okLabel?: string | undefined;
+  cancelLabel?: string | undefined;
   value?: unknown;
   defaultValue?: unknown;
   valueType?:
@@ -813,6 +819,7 @@ type NativeElement = HTMLElement & {
   placement?: 'bottom-start' | 'bottom-end' | 'top-start' | 'top-end';
   flip?: boolean | undefined;
   fallbackPlacements?: WarDateTimePickerPlacement[] | undefined;
+  clearTarget?: 'all' | 'timeOnly' | undefined;
   parsedWith?: string | undefined;
 };
 
@@ -2297,6 +2304,18 @@ export const WarDateTimePicker = defineComponent({
       type: null as unknown as PropType<WarDateTimePickerStepRounding>,
     },
     showNowButton: { type: null as unknown as PropType<boolean | undefined> },
+    timePanelLayout: {
+      type: null as unknown as PropType<
+        'side' | 'stacked' | 'tabs' | 'auto' | undefined
+      >,
+    },
+    layoutBreakpoint: { type: null as unknown as PropType<number | undefined> },
+    closeOnTimeSelect: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    showFooter: { type: null as unknown as PropType<boolean | undefined> },
+    okLabel: { type: null as unknown as PropType<string | undefined> },
+    cancelLabel: { type: null as unknown as PropType<string | undefined> },
     modelValue: { type: null as unknown as PropType<unknown> },
     defaultValue: { type: null as unknown as PropType<unknown> },
     valueType: {
@@ -2447,6 +2466,9 @@ export const WarDateTimePicker = defineComponent({
       type: null as unknown as PropType<
         WarDateTimePickerPlacement[] | undefined
       >,
+    },
+    clearTarget: {
+      type: null as unknown as PropType<'all' | 'timeOnly' | undefined>,
     },
     parsedWith: { type: null as unknown as PropType<string | undefined> },
   },
@@ -3092,6 +3114,12 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'millisecondStep', props.millisecondStep);
         syncProp(node, 'stepRounding', props.stepRounding);
         syncProp(node, 'showNowButton', props.showNowButton);
+        syncProp(node, 'timePanelLayout', props.timePanelLayout);
+        syncProp(node, 'layoutBreakpoint', props.layoutBreakpoint);
+        syncProp(node, 'closeOnTimeSelect', props.closeOnTimeSelect);
+        syncProp(node, 'showFooter', props.showFooter);
+        syncProp(node, 'okLabel', props.okLabel);
+        syncProp(node, 'cancelLabel', props.cancelLabel);
         syncProp(node, 'value', props.modelValue);
         syncProp(node, 'defaultValue', props.defaultValue);
         syncProp(node, 'valueType', props.valueType);
@@ -3155,6 +3183,7 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'placement', props.placement);
         syncProp(node, 'flip', props.flip);
         syncProp(node, 'fallbackPlacements', props.fallbackPlacements);
+        syncProp(node, 'clearTarget', props.clearTarget);
         syncProp(node, 'parsedWith', props.parsedWith);
       },
       { flush: 'post' },

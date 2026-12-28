@@ -20,6 +20,12 @@ export class DateTimePickerPopupPropertiesBase extends DateTimePickerValueProper
     mobileQuery: { attribute: 'mobile-query' },
     useNativeOnMobile: { type: Boolean, attribute: 'use-native-on-mobile' },
     datetimeLayout: { attribute: 'datetime-layout' },
+    timePanelLayout: { attribute: 'time-panel-layout' },
+    layoutBreakpoint: { type: Number, attribute: 'layout-breakpoint' },
+    closeOnTimeSelect: { type: Boolean, attribute: 'close-on-time-select' },
+    showFooter: { attribute: 'show-footer', converter: (value: string | null) => (value === null ? undefined : value !== 'false') },
+    okLabel: { attribute: 'ok-label' },
+    cancelLabel: { attribute: 'cancel-label' },
     allowedModes: {
       attribute: 'allowed-modes',
       converter: {
@@ -214,6 +220,24 @@ export class DateTimePickerPopupPropertiesBase extends DateTimePickerValueProper
 
   /** Shows a Now button that picks the current time. */
   declare showNowButton: boolean | undefined;
+
+  /** Like `datetimeLayout`, with `side` and `auto`; it wins when set. */
+  declare timePanelLayout: 'side' | 'stacked' | 'tabs' | 'auto' | undefined;
+
+  /** Below this width in pixels `timePanelLayout="auto"` uses tabs (600 when unset). */
+  declare layoutBreakpoint: number | undefined;
+
+  /** Also closes after a time slot or the last time column is picked, when `closeOnSelect` is on. */
+  declare closeOnTimeSelect: boolean | undefined;
+
+  /** Shows the OK and Cancel footer; unset shows it in confirm mode only. */
+  declare showFooter: boolean | undefined;
+
+  /** Text of the OK button. */
+  declare okLabel: string | undefined;
+
+  /** Text of the Cancel button. */
+  declare cancelLabel: string | undefined;
 
   constructor() {
     super();

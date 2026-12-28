@@ -1,5 +1,6 @@
 import { loadFeature } from '../../base/features.js';
 import { handlePanelCall } from './date-time-picker-panel-loader.js';
+import { syncDraftChange } from './date-time-picker-draft.js';
 import { syncTimeEntry } from './date-time-picker-time-entry.js';
 import { startOfDay } from '@warlockcode/warui-core/datetime/period';
 import { wallParts } from '@warlockcode/warui-core/datetime/zone';
@@ -24,11 +25,14 @@ export function handleActiveSlot(host: DateTimePickerHost): string | null | unde
 /** Executes syncTimeSlots for WarDateTimePicker. */
 export function syncTimeSlots(host: DateTimePickerHost, changed: PropertyValues<WarDateTimePicker>): void {
   syncTimeEntry(host, changed);
+  syncDraftChange(host);
   if (host.timeView !== 'list') return;
   if (changed.has('open') || changed.has('timeView') || !host.hasUpdated)
     host.renderRoot
       .querySelector<HTMLElement>('[data-slot][data-selected]')
       ?.scrollIntoView?.({ block: 'center' });
+  else if (host.editing !== undefined)
+    host.renderRoot.querySelector<HTMLElement>('[data-slot][data-highlight]')?.scrollIntoView?.({ block: 'nearest' });
   if (
     host.renderSlot &&
     host.renderRoot.querySelector(

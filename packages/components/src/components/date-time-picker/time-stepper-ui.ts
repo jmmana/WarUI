@@ -69,7 +69,12 @@ function handleStepperKey(c: StepperContext, unit: ClockUnit, event: KeyboardEve
   const { key } = event;
   if (c.locked || !['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(key)) return;
   event.preventDefault();
-  if (key === 'ArrowUp' || key === 'ArrowDown') return c.key(unit, key === 'ArrowUp' ? 1 : -1);
+  const field = event.target as HTMLInputElement;
+  if (key === 'ArrowUp' || key === 'ArrowDown') {
+    // Text typed and not yet taken is where the step starts from.
+    if (field.value !== c.label(formatStepperText(c, unit))) c.type(unit, field.value);
+    return c.key(unit, key === 'ArrowUp' ? 1 : -1);
+  }
   const [min, max] = getStepperRange(c, unit);
   c.type(unit, String(key === 'Home' ? min : max));
 }
