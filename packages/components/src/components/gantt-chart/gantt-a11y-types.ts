@@ -1,5 +1,9 @@
 /** Options about motion, contrast and cues that do not rely on colour. */
 
+import type {
+  WarGanttBreakpoint,
+  WarGanttLayoutReason,
+} from './gantt-layout-types.js';
 import type { WarGanttTask } from './gantt-types.js';
 export interface WarGanttA11yOptions {
   /** `auto` follows the system; `never` ignores it, only because you ask. */
@@ -13,6 +17,11 @@ export interface WarGanttA11yOptions {
 }
 
 export interface WarGanttLayoutOptions {
+  /** Another layout while the chart is narrower than each width. */
+  responsiveBreakpoints?: readonly WarGanttBreakpoint[];
+  /** Keeps the layout in `localStorage` under `persistKey`; off by default. */
+  persistLayout?: boolean;
+  persistKey?: string;
   /** Height of one row, in pixels; not above 0 keeps `rowHeight`. */
   rowHeightResolver?: (task: WarGanttTask) => number | undefined;
   /** Text of every column goes on more lines and the rows grow. */
@@ -96,7 +105,7 @@ export type WarGanttPane = 'grid' | 'timeline';
 
 /** Detail of `war-layout-change`. */
 export interface WarGanttLayoutChangeDetail {
-  reason: 'gridPosition';
+  reason: WarGanttLayoutReason;
 }
 
 /** Detail of the three `war-splitter-resize` events. */

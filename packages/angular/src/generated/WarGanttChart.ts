@@ -26,6 +26,7 @@ import type {
   WarGanttLayoutChangeDetail,
   WarGanttLayoutModeDetail,
   WarGanttLayoutOptions,
+  WarGanttLayoutState,
   WarGanttLegendOptions,
   WarGanttLink,
   WarGanttLinkKeys,
@@ -92,6 +93,10 @@ type NativeElement = HTMLElement & {
         rows: { id: string; top: number; height: number }[];
       }) => void)
     | undefined;
+  onLayoutStateChange?:
+    ((detail: { state: WarGanttLayoutState }) => void) | undefined;
+  onBreakpointChange?:
+    ((detail: { previous: string; current: string }) => void) | undefined;
   onScrollbarMeasure?:
     ((size: { width: number; height: number }) => void) | undefined;
   onTimelineRangeRender?:
@@ -310,6 +315,12 @@ export class WarGanttChart {
         rows: { id: string; top: number; height: number }[];
       }) => void)
     | undefined
+  >();
+  readonly onLayoutStateChange = input<
+    ((detail: { state: WarGanttLayoutState }) => void) | undefined
+  >();
+  readonly onBreakpointChange = input<
+    ((detail: { previous: string; current: string }) => void) | undefined
   >();
   readonly onScrollbarMeasure = input<
     ((size: { width: number; height: number }) => void) | undefined
@@ -539,6 +550,8 @@ export class WarGanttChart {
       syncProp(control, 'onPaneExpand', this.onPaneExpand());
       syncProp(control, 'onHeaderLayout', this.onHeaderLayout());
       syncProp(control, 'onRowLayout', this.onRowLayout());
+      syncProp(control, 'onLayoutStateChange', this.onLayoutStateChange());
+      syncProp(control, 'onBreakpointChange', this.onBreakpointChange());
       syncProp(control, 'onScrollbarMeasure', this.onScrollbarMeasure());
       syncProp(control, 'onTimelineRangeRender', this.onTimelineRangeRender());
       syncProp(control, 'minZoomLevel', this.minZoomLevel());

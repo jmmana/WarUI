@@ -116,7 +116,9 @@ const LOADERS = [
  * @fires {CustomEvent<WarGanttSplitterDetail>} war-splitter-resize - The table has a new width.
  * @fires {CustomEvent<WarGanttSplitterDetail>} war-splitter-resize-end - The resize ended or was given up.
  * @fires {CustomEvent<{mode: WarGanttPaneMode}>} war-pane-mode-change - Both panes, the table or the timeline are shown.
- * @fires {CustomEvent<WarGanttLayoutChangeDetail>} war-layout-change - The table changed sides.
+ * @fires {CustomEvent<WarGanttLayoutChangeDetail>} war-layout-change - The layout changed, with the reason.
+ * @fires {CustomEvent<{state: WarGanttLayoutState}>} war-layout-state-change - The layout was changed.
+ * @fires {CustomEvent<{previous: string, current: string}>} war-breakpoint-change - A responsive breakpoint was crossed.
  * @fires {CustomEvent<{pane: WarGanttPane}>} war-pane-collapse - Cancelable; a pane is closing.
  * @fires {CustomEvent<{pane: WarGanttPane}>} war-pane-expand - Cancelable; a pane is opening.
  * @fires {CustomEvent<{scale: string, zoom: number}>} war-scale-change - The user changed the scale or the zoom.

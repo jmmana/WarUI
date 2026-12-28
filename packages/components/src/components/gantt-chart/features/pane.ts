@@ -12,7 +12,10 @@ import {
 } from '../gantt-pane.js';
 import { handleAnnounce } from '../gantt-announce.js';
 import { createCollapseController, renderToggles } from '../gantt-collapse.js';
+import { createBreakpointController } from '../gantt-breakpoints.js';
 import { createFrozenController } from '../gantt-frozen.js';
+import { createLayoutController } from '../gantt-layout-events.js';
+import { createStateController } from '../gantt-layout-state.js';
 import { createRowHeightController } from '../gantt-row-height.js';
 import { createHeaderController } from '../gantt-header-layout.js';
 import { createOrderController } from '../gantt-order.js';
@@ -30,6 +33,7 @@ export { paneStyles as styles };
 export { getTableWidth } from '../gantt-splitter.js';
 export { applyCollapse, applyExpand } from '../gantt-collapse.js';
 export { applyScrollRow } from '../gantt-scroll-row.js';
+export { handleLayoutCall } from '../gantt-layout-calls.js';
 
 /** The handle that resizes one column, at the end of its header. */
 function renderGrip(
@@ -75,6 +79,9 @@ export function createController(host: WarGanttChart): ReactiveController {
     createFrozenController(host),
     createWheelController(host),
     createOrderController(host),
+    createLayoutController(host),
+    createBreakpointController(host),
+    createStateController(host),
   ];
   return {
     hostConnected: () => parts.forEach((part) => part.hostConnected?.()),

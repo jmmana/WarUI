@@ -13,7 +13,7 @@ const SAID = {
 } as const;
 
 /** The mode `paneMode` or `view` asks for; narrow layouts do not count. */
-function getPaneMode(host: WarGanttChart): WarGanttPaneMode {
+export function getPaneMode(host: WarGanttChart): WarGanttPaneMode {
   const asked = host.layout?.paneMode;
   if (asked) return asked;
   if (host.view === 'table') return 'grid';

@@ -3,6 +3,8 @@ import { en as views, es as viewsEs } from './gantt-chart-link-views.js';
 /** Texts of editing, the toolbar and the legend, registered by their code. */
 export const en = {
   ganttChartDivider: 'Resize task grid',
+  ganttChartLayoutNarrow: 'Narrow layout',
+  ganttChartLayoutBack: 'Previous layout restored',
   ganttChartCollapseGrid: 'Task grid',
   ganttChartCollapseTimeline: 'Timeline pane',
   ganttChartPaneSplit: 'Table and timeline',
@@ -119,6 +121,8 @@ export const en = {
 
 export const es: typeof en = {
   ganttChartDivider: 'Cambiar el ancho de la tabla de tareas',
+  ganttChartLayoutNarrow: 'Diseño estrecho',
+  ganttChartLayoutBack: 'Diseño anterior restaurado',
   ganttChartCollapseGrid: 'Tabla de tareas',
   ganttChartCollapseTimeline: 'Panel del cronograma',
   ganttChartPaneSplit: 'Tabla y cronograma',

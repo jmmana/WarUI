@@ -1,3 +1,4 @@
+import type { WarGanttLayoutState } from './gantt-layout-types.js';
 import { DAY_WIDTH } from '@warlockcode/warui-core/gantt/scale';
 import type {
   WarGanttA11yOptions,
@@ -118,6 +119,12 @@ export class GanttOptionProperties extends GanttLinkViewProperties {
         rows: { id: string; top: number; height: number }[];
       }) => void)
     | undefined;
+  /** Also `war-layout-state-change`, after the layout stops changing. */
+  declare onLayoutStateChange:
+    ((detail: { state: WarGanttLayoutState }) => void) | undefined;
+  /** Also `war-breakpoint-change`; `''` is above every breakpoint. */
+  declare onBreakpointChange:
+    ((detail: { previous: string; current: string }) => void) | undefined;
   /** The measured size of the scrollbars, when it changes. */
   declare onScrollbarMeasure:
     ((size: { width: number; height: number }) => void) | undefined;

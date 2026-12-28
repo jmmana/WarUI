@@ -189,7 +189,7 @@ function renderTimeControls(host: WarGanttChart, fmt: GanttFormat) {
       isBlocked: !getNextLevel(host, 1),
     })}
     ${renderButton(fmt.text('Fit'), () => host.zoomToFit())}
-    ${renderButton(fmt.text('Today'), () => host.scrollToToday())}
+    ${renderButton(fmt.text('Today'), () => void host.scrollToToday())}
     ${renderSeparator()}`;
 }
 

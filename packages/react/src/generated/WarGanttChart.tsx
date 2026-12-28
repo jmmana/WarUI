@@ -19,6 +19,7 @@ import type {
   WarGanttLayoutChangeDetail,
   WarGanttLayoutModeDetail,
   WarGanttLayoutOptions,
+  WarGanttLayoutState,
   WarGanttLegendOptions,
   WarGanttLink,
   WarGanttLinkKeys,
@@ -94,6 +95,10 @@ type NativeElement = HTMLElement & {
         rows: { id: string; top: number; height: number }[];
       }) => void)
     | undefined;
+  onLayoutStateChange?:
+    ((detail: { state: WarGanttLayoutState }) => void) | undefined;
+  onBreakpointChange?:
+    ((detail: { previous: string; current: string }) => void) | undefined;
   onScrollbarMeasure?:
     ((size: { width: number; height: number }) => void) | undefined;
   onTimelineRangeRender?:
@@ -248,6 +253,8 @@ export interface WarGanttChartProps extends Omit<
   | 'onPaneExpand'
   | 'onHeaderLayout'
   | 'onRowLayout'
+  | 'onLayoutStateChange'
+  | 'onBreakpointChange'
   | 'onScrollbarMeasure'
   | 'onTimelineRangeRender'
   | 'minZoomLevel'
@@ -421,6 +428,10 @@ export interface WarGanttChartProps extends Omit<
         rows: { id: string; top: number; height: number }[];
       }) => void)
     | undefined;
+  onLayoutStateChange?:
+    ((detail: { state: WarGanttLayoutState }) => void) | undefined;
+  onBreakpointChange?:
+    ((detail: { previous: string; current: string }) => void) | undefined;
   onScrollbarMeasure?:
     ((size: { width: number; height: number }) => void) | undefined;
   onTimelineRangeRender?:
@@ -599,6 +610,8 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       onPaneExpand,
       onHeaderLayout,
       onRowLayout,
+      onLayoutStateChange,
+      onBreakpointChange,
       onScrollbarMeasure,
       onTimelineRangeRender,
       minZoomLevel,
@@ -767,6 +780,8 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       syncProp(node, 'onPaneExpand', onPaneExpand);
       syncProp(node, 'onHeaderLayout', onHeaderLayout);
       syncProp(node, 'onRowLayout', onRowLayout);
+      syncProp(node, 'onLayoutStateChange', onLayoutStateChange);
+      syncProp(node, 'onBreakpointChange', onBreakpointChange);
       syncProp(node, 'onScrollbarMeasure', onScrollbarMeasure);
       syncProp(node, 'onTimelineRangeRender', onTimelineRangeRender);
       syncProp(node, 'minZoomLevel', minZoomLevel);
