@@ -2,6 +2,7 @@
 import { html, nothing } from 'lit';
 import type { FormController } from './form-controller.js';
 import { getRenderers } from './form-renderers.js';
+import { getSummaryRetry } from './form-submit-focus.js';
 import { renderSummary, type SummaryEntry } from './form-summary.js';
 
 const dismissed = new WeakMap<FormController, string>();
@@ -61,6 +62,7 @@ export function renderMessages(
           errorSummary,
           form.text,
           getRenderers(form, form.host),
+          getSummaryRetry(form),
         )
       : nothing
   }`;

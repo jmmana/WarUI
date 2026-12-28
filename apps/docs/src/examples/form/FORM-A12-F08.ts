@@ -29,6 +29,12 @@ const example: Example = {
       default: true,
     },
     {
+      name: 'touchAll',
+      label: 'touchAllOnSubmit',
+      type: 'checkbox',
+      default: true,
+    },
+    {
       name: 'remote',
       label: 'Async check (1s)',
       type: 'checkbox',
@@ -45,6 +51,7 @@ const example: Example = {
       fields,
       properties: {
         focusFirstInvalid: values['focus'] !== false,
+        touchAllOnSubmit: values['touchAll'] !== false,
         ...(values['remote'] === true && {
           formAsyncValidators: [
             async () => {
@@ -57,7 +64,11 @@ const example: Example = {
       },
       panel: (element) => ({
         submitCount: element.submitCount,
+        acceptedSubmitCount: element.formState.acceptedSubmitCount ?? 0,
         pending: element.pending,
+        touched: ['name', 'street', 'postcode'].filter(
+          (name) => element.getFieldState?.(name).touched,
+        ),
         sent,
       }),
     });

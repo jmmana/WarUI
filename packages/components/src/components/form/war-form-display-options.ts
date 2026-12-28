@@ -165,6 +165,12 @@ export abstract class WarFormDisplayOptions<
   declare enterKeySubmit?: 'native' | 'never' | 'lastField' | 'modifier';
   /** True moves to the next field with an Enter that does not send. */
   declare enterAdvancesFocus?: boolean;
+  /** Your own words for how Enter sends; false shows no hint. */
+  declare enterSubmitHint?: string | false;
+  /** False leaves the fields untouched by a submit. */
+  declare touchAllOnSubmit?: boolean;
+  /** `first` field, or a selector, to focus after a success. */
+  declare focusAfterSuccess?: string;
   /** True leaves Enter to a widget of your own. */
   declare isEnterSubmitExempt?: (field: HTMLElement) => boolean;
   /** The fields while a send runs; `none` when unset. */

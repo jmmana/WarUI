@@ -29,6 +29,12 @@ const example: Example = {
       default: 'reinitialize',
       options: modes.map((value) => ({ value, label: value })),
     },
+    {
+      name: 'normalize',
+      label: 'The server changes what it stores',
+      type: 'checkbox',
+      default: true,
+    },
   ],
   sources: demoSources(
     fields,
@@ -43,7 +49,10 @@ const example: Example = {
         // The server answers the name as it stored it.
         onSubmit: async (sent) => {
           await sleep(50);
-          return { name: String(sent['name']).toUpperCase() };
+          const name = String(sent['name']);
+          return {
+            name: values['normalize'] === false ? name : name.toUpperCase(),
+          };
         },
       },
       panel: (form) => ({ values: form.getValues(), isDirty: form.isDirty }),

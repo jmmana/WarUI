@@ -2,7 +2,7 @@
 import { handleIsolated } from './form-subscriptions.js';
 import type { FormSubmission } from './form-submit.js';
 import type { SubmitOutcome } from './form-submit-record.js';
-import { isSpoken } from './form-submit-announce.js';
+import { emitStatus, isSpoken } from './form-submit-announce.js';
 
 /** Reports closer than this are one, except the last. */
 const PACE = 100;
@@ -31,7 +31,7 @@ export function handleProgress(submission: FormSubmission, id: number) {
       (mark) => before < mark && best * 100 >= mark,
     ).pop();
     if (passed && isSpoken(form))
-      form.polite.announce(form.text('formProgress', { percent: passed }));
+      emitStatus(form, form.text('formProgress', { percent: passed }));
     form.syncState();
     handleIsolated(() => form.host.onSubmitProgress?.(best));
   };

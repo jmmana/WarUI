@@ -2,6 +2,7 @@
 import { emitSpeech } from '../form-error-speech.js';
 import { getSubmitSpeech } from '../form-announce.js';
 import { renderMessages } from '../form-banner.js';
+import { getSummaryRetry } from '../form-submit-focus.js';
 import { getFieldLabel } from '../form-label.js';
 import { setTitlePrefix } from '../form-title.js';
 import { getShownMessages, renderReservedLines } from '../form-error-place.js';
@@ -265,6 +266,7 @@ WarFormErrorSummary.draw = (host, hasWarnings, place) => {
       },
       state.form.text,
       getRenderers(state.form, place),
+      getSummaryRetry(state.form),
     )
   );
 };

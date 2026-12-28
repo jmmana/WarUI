@@ -9,6 +9,7 @@ import { getAnswered } from './form-submit-auto.js';
 import { handleRecorded } from './form-submit-history.js';
 import { handleProgress } from './form-submit-progress.js';
 import { handleWatched } from './form-submit-result.js';
+import { handleSuccessFocus } from './form-submit-focus.js';
 import { handleStale, setAttempt } from './form-submit-identity.js';
 import {
   handleSettledGuess,
@@ -16,7 +17,11 @@ import {
   getRolledBackText,
 } from './form-submit-optimistic.js';
 import { setSpeechNote, getSpeechNote } from './form-error-speech.js';
-import { getAnnouncement, handleAnnounced } from './form-submit-announce.js';
+import {
+  emitStatus,
+  getAnnouncement,
+  handleAnnounced,
+} from './form-submit-announce.js';
 import { setSendFailure } from './form-submit-block.js';
 import type { SubmitOutcome } from './form-submit-record.js';
 import {
@@ -216,6 +221,7 @@ async function applyReport(
     form.emit('form-success', { values, result });
     done(true);
     if (full) applyAfterSuccess(form, { full, sent }, result);
+    handleSuccessFocus(form);
     handleIsolated(() => form.host.onSubmitSuccess?.(result, values));
     return handleSettled(form, { status: 'success', result }, values);
   }
@@ -248,7 +254,7 @@ async function applyReport(
 /** What no error text took along is said alone. */
 function setRolledBackSpeech(form: FormController): void {
   const text = getSpeechNote(form) || getRolledBackText(form.submission);
-  if (text) form.polite.announce(text);
+  if (text) emitStatus(form, text);
 }
 
 const warned = new WeakSet<FormController>();

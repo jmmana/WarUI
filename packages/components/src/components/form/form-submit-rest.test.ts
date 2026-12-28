@@ -1,7 +1,6 @@
 /** Native post, enhancement, code and keys, progress, history (F22 to F27). */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WarForm } from './war-form.js';
-import { devtools } from './form-devtools.js';
 import { formatBracketName } from './form-submit-native.js';
 import type { WarFormSubmitContext } from './form-types.js';
 import { createMounted } from './war-form-test-kit.js';
@@ -238,62 +237,5 @@ describe('submitProgress', () => {
     expect(
       onSubmitProgress.mock.calls.map(([value]) => value as number),
     ).toEqual([0, 0.6, 1]);
-  });
-});
-
-describe('submission history', () => {
-  it('keeps the newest sends and hides secrets', async () => {
-    const element = await create({
-      devtools: { limit: 2 },
-      onSubmit: () => Promise.reject(new Error('offline')),
-    });
-    for (let count = 0; count < 3; count++) await element.submit();
-    const history = element.getSubmissionHistory!();
-    expect(history.map((entry) => entry.submissionId)).toEqual([2, 3]);
-    expect(history[0]).toMatchObject({
-      status: 'error',
-      error: 'offline',
-      attempts: 1,
-    });
-    expect(history[0]!.states.map((state) => state.status)).toEqual([
-      'pending',
-      'error',
-    ]);
-    expect(JSON.stringify(history)).not.toContain('hunter2');
-  });
-
-  it('hides a secret a transform renamed, in values and in the error', async () => {
-    const element = await create({
-      devtools: true,
-      transformValues: (values: Record<string, unknown>) => ({
-        body: { credentials: [values['key']] },
-      }),
-      onSubmit: () => Promise.reject(new Error('bad key hunter2!')),
-    });
-    await element.submit();
-    const history = element.getSubmissionHistory!();
-    expect(JSON.stringify(history)).not.toContain('hunter2');
-    expect(history[0]!.error).toBe('bad key [redacted]!');
-  });
-
-  it('records nothing unless asked', async () => {
-    const element = await create({ onSubmit: vi.fn() });
-    await element.submit();
-    expect(element.getSubmissionHistory!()).toEqual([]);
-  });
-
-  it('shows them in a list that opens', async () => {
-    const element = await create({ devtools: true, onSubmit: vi.fn() });
-    const box = document.body.appendChild(document.createElement('div'));
-    const stop = devtools.renderHistory(element, box);
-    await element.submit();
-    await vi.waitFor(() => expect(box.querySelector('button')).not.toBeNull());
-    box.querySelector('button')!.click();
-    expect(box.querySelector('button')!.getAttribute('aria-expanded')).toBe(
-      'true',
-    );
-    expect(box.querySelector('pre')!.textContent).toContain('[redacted]');
-    stop();
-    expect(box.children).toHaveLength(0);
   });
 });

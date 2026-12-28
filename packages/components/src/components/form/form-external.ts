@@ -200,6 +200,12 @@ export function applyClearPolicy(
 export const getBlocking = (form: FormController): readonly string[] =>
   form.host.submitBlockingSeverities ?? ['error'];
 
+/** A submit marks every field touched, unless `touchAllOnSubmit` is false. */
+export function setAllTouched({ host, groups, values }: FormController): void {
+  if (host.touchAllOnSubmit === false) return;
+  for (const group of groups) values.touched.add(group.path);
+}
+
 /** A new submit asks again: only `manual` messages stay. */
 export function applySubmitClear(form: FormController): void {
   const paths = Object.keys(form.checks.store.external);

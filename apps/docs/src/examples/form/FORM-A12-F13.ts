@@ -27,10 +27,11 @@ const example: Example = {
       default: true,
     },
     {
-      name: 'fail',
-      label: 'The server fails',
-      type: 'checkbox',
-      default: false,
+      name: 'outcome',
+      label: 'Outcome',
+      type: 'select',
+      default: 'success',
+      options: ['success', 'error'].map((value) => ({ value, label: value })),
     },
   ],
   sources: demoSources(
@@ -59,12 +60,13 @@ const example: Example = {
         onSubmitStart: () => add('submitStart'),
         onSubmit: async () => {
           await sleep(100);
-          if (values['fail'] === true) throw new Error('no');
+          if (values['outcome'] === 'error') throw new Error('no');
         },
         onSubmitSuccess: () => add('success'),
         onSubmitError: () => add('error'),
         onSubmitSettled: ({ status }) => add(`settled: ${status}`),
       },
+      actions: { 'Clear timeline': () => log.replaceChildren() },
       panel: (element) => ({ submitCount: element.submitCount }),
     });
     form.after(log);

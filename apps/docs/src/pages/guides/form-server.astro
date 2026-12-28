@@ -1,0 +1,25 @@
+---
+import { Content as ServerGuide } from '../../../../../docs/product/form-server-responses.md';
+import Site from '../../layouts/Site.astro';
+---
+
+<Site
+  title="Server answers for war-form"
+  description="What a server should answer when war-form posts, with and without JavaScript."
+>
+  <main id="main" class="wrap guide">
+    <ServerGuide />
+  </main>
+</Site>
+
+<style>
+  .guide {
+    max-width: 76ch;
+    padding-block: 2rem 4rem;
+  }
+
+  .guide :global(pre) {
+    overflow-x: auto;
+    padding: 1rem;
+  }
+</style>
