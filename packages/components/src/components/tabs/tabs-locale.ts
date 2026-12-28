@@ -1,4 +1,6 @@
-import { formatCurrency, formatDate, formatNumber, formatRelativeTime } from '@warlockcode/warui-core/i18n/formatters';
+import { formatCurrency, formatNumber, formatRelativeTime } from '@warlockcode/warui-core/i18n/formatters';
+// An invalid tab date must still throw: the line stops there and the error is reported.
+import { formatRequiredDate as formatDate } from '../../functions/intl/format-required-date.js';
 import { formatMessage, type Message } from '@warlockcode/warui-core/i18n/catalog';
 import type { Tab } from './tabs-types.js';
 import { catalog } from './tabs-constants.js';
