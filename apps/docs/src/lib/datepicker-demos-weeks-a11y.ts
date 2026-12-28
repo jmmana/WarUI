@@ -114,21 +114,6 @@ export const weekA11yDemos: Record<string, Feature> = {
       h.button('Open', () => h.el.show());
     },
   },
-  'DATE-A16-F11': {
-    title: 'Escape closes and returns focus',
-    behaviour: 'Open the popup, press Escape: it closes.',
-    props: { display: 'popup', now },
-    setup: (h) => {
-      watch(h, ['open-change']);
-      h.button('Open', () => h.el.show());
-    },
-  },
-  'DATE-A16-F13': {
-    title: 'Validation error exposure',
-    behaviour:
-      'The message is in a role="alert" element that the input points to with aria-describedby.',
-    props: { invalid: true, errorMessage: 'Pick a later date.', now },
-  },
   'DATE-A16-F20': {
     title: 'Accessible month and year views',
     behaviour: 'Month and year grids use the same grid and cell semantics.',

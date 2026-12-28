@@ -19,12 +19,6 @@ export const batch4Demos: Record<string, Feature> = {
       'Pick a start and an end day: the live region announces the chosen range.',
     props: range,
   },
-  'DATE-A16-F15': {
-    title: 'Visible focus indicators',
-    behaviour:
-      'Tab into the grid: the focus ring is 4px wide with a 3px offset, set with focusRingWidth and focusRingOffset.',
-    props: { ...base, focusRingWidth: 4, focusRingOffset: 3 },
-  },
   'DATE-A16-F16': {
     title: 'Non-colour state indication and high contrast',
     behaviour:

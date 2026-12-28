@@ -123,3 +123,19 @@ test('DATE-A16-F06, F07: the examples show the tab stop and the states', async (
     '2024-03-21: aria-selected false, aria-current date',
   );
 });
+
+test('DATE-A16-F11, F13, F15: the focus and error examples work', async () => {
+  const back = await open('DATE-A16-F11');
+  press(back.target, 'Open from this button');
+  await vi.waitFor(() => expect(back.target.textContent).toContain('opened'));
+
+  const errors = await open('DATE-A16-F13');
+  press(errors.target, 'read attributes');
+  expect(errors.target.textContent).toContain('aria-invalid');
+
+  const ring = await open('DATE-A16-F15');
+  press(ring.target, 'check contrast');
+  await vi.waitFor(() =>
+    expect(ring.target.textContent).toContain('needs 3:1'),
+  );
+});

@@ -65,13 +65,32 @@ export function handlePopupMounted(host: DateTimePickerHost): boolean {
   return host.mountStrategy === 'keep-mounted' && host.mountedOnce;
 }
 
-/** Executes focusTrigger for WarDateTimePicker. */
+/** What had the focus when the popup opened, for `restoreFocus="opener"`. */
+const openers = new WeakMap<DateTimePickerHost, HTMLElement>();
+
+/** Notes the focused element before the popup takes the focus. */
+function handleNoteOpener(host: DateTimePickerHost): void {
+  let active = host.ownerDocument.activeElement;
+  while (active?.shadowRoot?.activeElement)
+    active = active.shadowRoot.activeElement;
+  if (active instanceof HTMLElement && active !== host.ownerDocument.body)
+    openers.set(host, active);
+  else openers.delete(host);
+}
+
+/** Gives the focus back to the trigger, or to what `restoreFocus` names. */
 export function focusTrigger(host: DateTimePickerHost): void {
   void host.updateComplete.then(() => {
     if (host.restoreFocus === 'none') return;
     const target =
       host.restoreFocus === 'end-input' ? '[data-end=end]' : '[part=trigger]';
-    host.renderRoot.querySelector<HTMLElement>(target)?.focus();
+    const opener =
+      host.restoreFocus === 'opener' ? openers.get(host) : undefined;
+    // A removed opener, or a field with no button, falls back to the input.
+    const fallback =
+      host.renderRoot.querySelector<HTMLElement>(target) ??
+      host.renderRoot.querySelector<HTMLElement>('input');
+    (opener?.isConnected ? opener : fallback)?.focus();
   });
 }
 
@@ -145,6 +164,7 @@ export function syncOverlays(host: DateTimePickerHost): void {
   const { popup, sheet } = host;
   // The overlays arrive with the panel; `open` stays set until then.
   if (!popup || !sheet) return;
+  if (host.open && !popup.isOpen && !sheet.isOpen) handleNoteOpener(host);
   // A selection that closes the panel must not drop focus on the document.
   if (
     !host.open &&
