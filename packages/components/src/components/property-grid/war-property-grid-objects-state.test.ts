@@ -108,7 +108,7 @@ describe('war-property-grid: several objects', () => {
 
   it('gives what is away from the default in any object', async () => {
     const shapes = [{ opacity: 1 }, { opacity: 0.4 }];
-    const grid = await open(shapes as object[]);
+    const grid = await open(shapes);
     expect(grid.getNonDefaultValues()).toEqual({ opacity: 0.4 });
     expect(grid.getChanges({ against: 'default', format: 'list' })).toEqual([
       { path: 'opacity', op: 'replace', previousValue: 1, value: 0.4 },

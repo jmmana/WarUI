@@ -98,7 +98,7 @@ export function getCountedPaths(host: WarPropertyGrid): (string | symbol)[][] {
 }
 
 /** Adds what `from` says and `into` does not. */
-function addMissing(
+function setMissing(
   into: Record<string, unknown>,
   from: Record<string, unknown>,
 ): void {
@@ -106,7 +106,7 @@ function addMissing(
     const held = into[key];
     if (!Object.hasOwn(into, key)) into[key] = value;
     else if (isEditableObject(held) && isEditableObject(value))
-      addMissing(
+      setMissing(
         held as Record<string, unknown>,
         value as Record<string, unknown>,
       );
@@ -120,7 +120,7 @@ export function createJoinedPatch(host: WarPropertyGrid): unknown {
     createMergePatch(baselines[i], target),
   );
   for (const patch of others)
-    addMissing(
+    setMissing(
       first as Record<string, unknown>,
       patch as Record<string, unknown>,
     );
