@@ -26,7 +26,7 @@ import type {
   WarChatToolRenderer,
   WarChatWaiting,
 } from '@warlockcode/warui';
-import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { syncListProp, syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -241,7 +241,7 @@ export const WarChat = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        syncProp(node, 'messages', props.messages);
+        syncListProp(node, 'messages', props.messages);
         syncProp(node, 'layout', props.layout);
         syncProp(node, 'motion', props.motion);
         syncProp(node, 'enter', props.enter);

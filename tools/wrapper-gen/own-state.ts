@@ -10,6 +10,13 @@ const OWN_STATE_EVENT =
 export const isOwnStateEvent = (name: string): boolean =>
   OWN_STATE_EVENT.test(name);
 
-/** The import of the runtime helper the generated wrappers share. */
-export const SYNC_PROP_IMPORT =
-  "import { syncProp } from '@warlockcode/warui-core/sync-prop';";
+/** Lists the element appends to itself; writing the same one again drops that. */
+const APPENDED_LISTS: Record<string, string> = { 'war-chat': 'messages' };
+
+/** The runtime helper that writes one property of an element. */
+export const getSyncHelper = (tag: string, name: string): string =>
+  APPENDED_LISTS[tag] === name ? 'syncListProp' : 'syncProp';
+
+/** The import of the runtime helpers the generated wrappers share. */
+export const renderSyncImport = (tag: string): string =>
+  `import { ${tag in APPENDED_LISTS ? 'syncListProp, ' : ''}syncProp } from '@warlockcode/warui-core/sync-prop';`;
