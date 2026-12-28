@@ -1,6 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
+test.use({ baseURL: 'http://127.0.0.1:4321' });
+
 test('each mistake gives one warning, which can be suppressed', async ({
   page,
 }) => {

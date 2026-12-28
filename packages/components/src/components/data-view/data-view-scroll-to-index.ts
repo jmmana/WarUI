@@ -9,8 +9,14 @@ function handleScrollToIndex(
   target: number | string,
   options?: WarDataViewScrollToIndexOptions,
 ): boolean | void | Promise<void> {
-  if (typeof target === 'number' && options)
-    return F.scrollToIndexAligned?.(host, target, options) ?? Promise.resolve();
+  if (typeof target === 'number' && options) {
+    if (F.scrollToIndexAligned)
+      return F.scrollToIndexAligned(host, target, options);
+    // A plain list has not loaded it yet, and a bundler drops a bare import.
+    return import('./virtualoffsets.js').then((offsets) =>
+      offsets.scrollToIndexAligned(host, target, options),
+    );
+  }
   if (typeof target === 'string') return handlePartCall(host, 'localGroups', 'scrollToIndex', false, target);
   const strip = host.stripEl();
   const rows = strip?.querySelectorAll<HTMLElement>('[role="row"]');
