@@ -35,10 +35,12 @@ import type {
   WarGanttLinkValidation,
   WarGanttMotionDetail,
   WarGanttOutlineDetail,
+  WarGanttPaneMode,
   WarGanttScale,
   WarGanttScheduleChange,
   WarGanttScheduleDetail,
   WarGanttSchedulingOptions,
+  WarGanttSplitterDetail,
   WarGanttTableViewOptions,
   WarGanttTask,
   WarGanttTaskChangeDetail,
@@ -56,6 +58,22 @@ import type {
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
+  bodyScrollTop?: number;
+  gridScrollLeft?: number;
+  timelineScrollLeft?: number;
+  onSplitterResizeStart?:
+    ((detail: WarGanttSplitterDetail) => void) | undefined;
+  onSplitterResize?: ((detail: WarGanttSplitterDetail) => void) | undefined;
+  onSplitterResizeEnd?: ((detail: WarGanttSplitterDetail) => void) | undefined;
+  onVerticalScroll?: ((detail: { scrollTop: number }) => void) | undefined;
+  onGridHorizontalScroll?:
+    ((detail: { scrollLeft: number }) => void) | undefined;
+  onTimelineHorizontalScroll?:
+    ((detail: { scrollLeft: number }) => void) | undefined;
+  onVirtualRangeChange?: ((range: WarGanttVisibleRange) => void) | undefined;
+  onPaneModeChange?: ((detail: { mode: WarGanttPaneMode }) => void) | undefined;
+  onContainerResize?:
+    ((size: { width: number; height: number }) => void) | undefined;
   minZoomLevel?: WarGanttZoomLevel | '';
   maxZoomLevel?: WarGanttZoomLevel | '';
   timelineRange?: WarGanttTimelineRange | undefined;
@@ -217,6 +235,36 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarGanttChart {
+  readonly bodyScrollTop = input<number>();
+  readonly gridScrollLeft = input<number>();
+  readonly timelineScrollLeft = input<number>();
+  readonly onSplitterResizeStart = input<
+    ((detail: WarGanttSplitterDetail) => void) | undefined
+  >();
+  readonly onSplitterResize = input<
+    ((detail: WarGanttSplitterDetail) => void) | undefined
+  >();
+  readonly onSplitterResizeEnd = input<
+    ((detail: WarGanttSplitterDetail) => void) | undefined
+  >();
+  readonly onVerticalScroll = input<
+    ((detail: { scrollTop: number }) => void) | undefined
+  >();
+  readonly onGridHorizontalScroll = input<
+    ((detail: { scrollLeft: number }) => void) | undefined
+  >();
+  readonly onTimelineHorizontalScroll = input<
+    ((detail: { scrollLeft: number }) => void) | undefined
+  >();
+  readonly onVirtualRangeChange = input<
+    ((range: WarGanttVisibleRange) => void) | undefined
+  >();
+  readonly onPaneModeChange = input<
+    ((detail: { mode: WarGanttPaneMode }) => void) | undefined
+  >();
+  readonly onContainerResize = input<
+    ((size: { width: number; height: number }) => void) | undefined
+  >();
   readonly minZoomLevel = input<WarGanttZoomLevel | ''>();
   readonly maxZoomLevel = input<WarGanttZoomLevel | ''>();
   readonly timelineRange = input<WarGanttTimelineRange | undefined>();
@@ -414,6 +462,26 @@ export class WarGanttChart {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      syncProp(control, 'bodyScrollTop', this.bodyScrollTop());
+      syncProp(control, 'gridScrollLeft', this.gridScrollLeft());
+      syncProp(control, 'timelineScrollLeft', this.timelineScrollLeft());
+      syncProp(control, 'onSplitterResizeStart', this.onSplitterResizeStart());
+      syncProp(control, 'onSplitterResize', this.onSplitterResize());
+      syncProp(control, 'onSplitterResizeEnd', this.onSplitterResizeEnd());
+      syncProp(control, 'onVerticalScroll', this.onVerticalScroll());
+      syncProp(
+        control,
+        'onGridHorizontalScroll',
+        this.onGridHorizontalScroll(),
+      );
+      syncProp(
+        control,
+        'onTimelineHorizontalScroll',
+        this.onTimelineHorizontalScroll(),
+      );
+      syncProp(control, 'onVirtualRangeChange', this.onVirtualRangeChange());
+      syncProp(control, 'onPaneModeChange', this.onPaneModeChange());
+      syncProp(control, 'onContainerResize', this.onContainerResize());
       syncProp(control, 'minZoomLevel', this.minZoomLevel());
       syncProp(control, 'maxZoomLevel', this.maxZoomLevel());
       syncProp(control, 'timelineRange', this.timelineRange());

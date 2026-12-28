@@ -21,6 +21,18 @@ public partial class WarGanttChart : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public double? BodyScrollTop { get; set; }
+    [Parameter] public double? GridScrollLeft { get; set; }
+    [Parameter] public double? TimelineScrollLeft { get; set; }
+    [Parameter] public JsonElement? OnSplitterResizeStart { get; set; }
+    [Parameter] public JsonElement? OnSplitterResize { get; set; }
+    [Parameter] public JsonElement? OnSplitterResizeEnd { get; set; }
+    [Parameter] public JsonElement? OnVerticalScroll { get; set; }
+    [Parameter] public JsonElement? OnGridHorizontalScroll { get; set; }
+    [Parameter] public JsonElement? OnTimelineHorizontalScroll { get; set; }
+    [Parameter] public JsonElement? OnVirtualRangeChange { get; set; }
+    [Parameter] public JsonElement? OnPaneModeChange { get; set; }
+    [Parameter] public JsonElement? OnContainerResize { get; set; }
     [Parameter] public JsonElement? MinZoomLevel { get; set; }
     [Parameter] public JsonElement? MaxZoomLevel { get; set; }
     [Parameter] public JsonElement? TimelineRange { get; set; }
@@ -234,6 +246,18 @@ public partial class WarGanttChart : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["bodyScrollTop"] = BodyScrollTop,
+            ["gridScrollLeft"] = GridScrollLeft,
+            ["timelineScrollLeft"] = TimelineScrollLeft,
+            ["onSplitterResizeStart"] = OnSplitterResizeStart,
+            ["onSplitterResize"] = OnSplitterResize,
+            ["onSplitterResizeEnd"] = OnSplitterResizeEnd,
+            ["onVerticalScroll"] = OnVerticalScroll,
+            ["onGridHorizontalScroll"] = OnGridHorizontalScroll,
+            ["onTimelineHorizontalScroll"] = OnTimelineHorizontalScroll,
+            ["onVirtualRangeChange"] = OnVirtualRangeChange,
+            ["onPaneModeChange"] = OnPaneModeChange,
+            ["onContainerResize"] = OnContainerResize,
             ["minZoomLevel"] = MinZoomLevel,
             ["maxZoomLevel"] = MaxZoomLevel,
             ["timelineRange"] = TimelineRange,

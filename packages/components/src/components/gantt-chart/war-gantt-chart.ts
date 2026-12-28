@@ -112,6 +112,10 @@ const LOADERS = [
  * @fires {CustomEvent<WarGanttMotionDetail>} war-motion-preference-change - The system's motion setting changed.
  * @fires {CustomEvent<WarGanttLayoutModeDetail>} war-layout-mode-change - The narrow layout changed.
  * @fires {CustomEvent<WarGanttViewModeDetail>} war-view-mode-change - Gantt view or table view was chosen.
+ * @fires {CustomEvent<WarGanttSplitterDetail>} war-splitter-resize-start - The splitter starts to move.
+ * @fires {CustomEvent<WarGanttSplitterDetail>} war-splitter-resize - The table has a new width.
+ * @fires {CustomEvent<WarGanttSplitterDetail>} war-splitter-resize-end - The resize ended or was given up.
+ * @fires {CustomEvent<{mode: WarGanttPaneMode}>} war-pane-mode-change - Both panes, the table or the timeline are shown.
  * @fires {CustomEvent<{scale: string, zoom: number}>} war-scale-change - The user changed the scale or the zoom.
  */
 export class WarGanttChart extends GanttMethods {
@@ -178,6 +182,7 @@ export class WarGanttChart extends GanttMethods {
       // A frame later: drawing inside the observer can resize it again.
       watchWidth(this, () =>
         requestAnimationFrame(() => {
+          if (this.layout?.observeResize === false) return;
           if (measureViewport(this)) this.requestUpdate();
         }),
       ),
@@ -199,7 +204,8 @@ export class WarGanttChart extends GanttMethods {
   /** @internal The view after fitting it to the width. */
   get shownView(): WarGanttView {
     if (getViewMode(this) === 'table') return 'table';
-    const name = getViewName(this);
+    const pane = this.layout?.paneMode;
+    const name = pane ? (pane === 'grid' ? 'table' : pane) : getViewName(this);
     if (name === 'split' && this.layoutMode === 'timeline-only')
       return 'timeline';
     return name === 'split' && this.isNarrow ? this.narrowPane : name;

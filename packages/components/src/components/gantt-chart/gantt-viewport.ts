@@ -27,15 +27,6 @@ export function createViewport(): GanttViewport {
   return { top: 0, left: 0, width: 960, height: 400, isRtl: false };
 }
 
-/** The width `splitterPosition` asks for, in pixels. */
-function getSplitWidth(host: WarGanttChart): number {
-  const at = host.splitterPosition;
-  if (!(at > 0)) return 0;
-  return host.splitterUnit === 'px'
-    ? at
-    : Math.round((host.viewport.width * at) / 100);
-}
-
 /** Widths of the two panes for the current view. */
 export function computePanes(host: WarGanttChart) {
   const view = host.shownView;
@@ -51,10 +42,9 @@ export function computePanes(host: WarGanttChart) {
   const base = { showTable, showLane, isStacked, columns, sum };
   if (!showTable) return { ...base, tableWidth: 0 };
   if (isStacked) return { ...base, tableWidth: sum };
-  const wanted =
-    host.tableWidth || getSplitWidth(host) || Math.round(width * 0.55);
+  // The splitter code decides the width; until it is here, the usual one.
   const tableWidth = showLane
-    ? Math.max(80, Math.min(wanted, sum, width - 81))
+    ? (host.askTableWidth(sum) ?? Math.min(sum, Math.round(width * 0.55)))
     : sum;
   return { ...base, tableWidth };
 }

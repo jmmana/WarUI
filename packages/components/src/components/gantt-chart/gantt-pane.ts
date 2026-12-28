@@ -1,6 +1,5 @@
 import type { ReactiveController } from 'lit';
 import type { WarGanttColumn } from './gantt-types.js';
-import { computePanes } from './gantt-viewport.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
 /** Gives a column a width of at least 40 pixels. */
@@ -62,18 +61,6 @@ function handleHandleDrag(
   handle.addEventListener('pointercancel', stop);
 }
 
-/** Resizes the table pane from a drag of the divider. */
-export function handleDividerDrag(
-  host: WarGanttChart,
-  event: PointerEvent,
-  handle: HTMLElement,
-): void {
-  const from = computePanes(host).tableWidth;
-  handleHandleDrag(host, event, handle, (delta) => {
-    host.tableWidth = Math.max(80, Math.round(from + delta));
-  });
-}
-
 /** Resizes a column from a drag of its handle. */
 export function handleGripDrag(
   host: WarGanttChart,
@@ -92,23 +79,4 @@ export function handleGripDrag(
         host.emitEvent('column-resize', { field: column.field, width });
     },
   );
-}
-
-/** Resizes the table pane with arrows, Home and End. */
-export function handleDividerKey(
-  host: WarGanttChart,
-  event: KeyboardEvent,
-): void {
-  const { tableWidth, sum } = computePanes(host);
-  const step = event.shiftKey ? 64 : 16;
-  const back = host.viewport.isRtl ? 'ArrowRight' : 'ArrowLeft';
-  const ahead = host.viewport.isRtl ? 'ArrowLeft' : 'ArrowRight';
-  let next: number;
-  if (event.key === back) next = tableWidth - step;
-  else if (event.key === ahead) next = tableWidth + step;
-  else if (event.key === 'Home') next = 80;
-  else if (event.key === 'End') next = sum;
-  else return;
-  event.preventDefault();
-  host.tableWidth = Math.max(80, Math.min(sum, next));
 }

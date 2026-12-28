@@ -22,10 +22,20 @@ const MESSAGES = {
   'timeline-only': 'LayoutTimeline',
 } as const;
 
+/** True when `layout` is empty or has the narrow options. */
+function isReflowAsked({ layout }: WarGanttChart): boolean {
+  if (!layout) return false;
+  return (
+    !Object.keys(layout).length ||
+    'responsiveBreakpoint' in layout ||
+    'narrowMode' in layout
+  );
+}
+
 /** The layout `layout` asks for at the current width. */
 export function getMode(host: WarGanttChart): WarGanttLayoutMode | undefined {
-  if (!host.layout) return undefined;
-  const { responsiveBreakpoint = NARROW_WIDTH, narrowMode } = host.layout;
+  if (!isReflowAsked(host)) return undefined;
+  const { responsiveBreakpoint = NARROW_WIDTH, narrowMode } = host.layout!;
   if (host.viewport.width >= responsiveBreakpoint) return 'split';
   return narrowMode === 'timeline-only' ? 'timeline-only' : 'stacked';
 }
@@ -80,7 +90,7 @@ function applyTickTitles(host: WarGanttChart): void {
 
 /** True when an option asks the chart to reflow. */
 const isReflowing = (host: WarGanttChart): boolean =>
-  !!host.layout || !!host.a11y?.textSpacingSafe;
+  isReflowAsked(host) || !!host.a11y?.textSpacingSafe;
 
 /** Follows the width and the text size. */
 export function createController(host: WarGanttChart): ReactiveController {

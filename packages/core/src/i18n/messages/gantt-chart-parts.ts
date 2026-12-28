@@ -2,6 +2,10 @@ import { en as views, es as viewsEs } from './gantt-chart-link-views.js';
 
 /** Texts of editing, the toolbar and the legend, registered by their code. */
 export const en = {
+  ganttChartDivider: 'Resize task grid',
+  ganttChartPaneSplit: 'Table and timeline',
+  ganttChartPaneGrid: 'Table only',
+  ganttChartPaneTimeline: 'Timeline only',
   ganttChartPlainTask: 'Task',
   ganttChartCritical: 'Critical',
   ganttChartOnTrack: 'On track',
@@ -112,6 +116,10 @@ export const en = {
 };
 
 export const es: typeof en = {
+  ganttChartDivider: 'Cambiar el ancho de la tabla de tareas',
+  ganttChartPaneSplit: 'Tabla y cronograma',
+  ganttChartPaneGrid: 'Solo la tabla',
+  ganttChartPaneTimeline: 'Solo el cronograma',
   ganttChartPlainTask: 'Tarea',
   ganttChartCritical: 'Crítica',
   ganttChartOnTrack: 'En plazo',

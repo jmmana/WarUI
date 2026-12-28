@@ -7,11 +7,7 @@ import {
   handleGridPress,
 } from './gantt-events.js';
 import type { GanttFormat } from './gantt-format.js';
-import {
-  renderGridPane,
-  renderSplitter,
-  renderTimelinePane,
-} from './gantt-panes-render.js';
+import { renderGridPane, renderTimelinePane } from './gantt-panes-render.js';
 import { computeLayout } from './gantt-state.js';
 import type { GanttView } from './gantt-view.js';
 import { computePanes, measureLane } from './gantt-viewport.js';
@@ -61,7 +57,7 @@ function renderFrame(view: GanttView) {
   return html`${view.showTable ? renderGridPane(view) : nothing}
   ${
     view.showTable && view.showLane && !view.isStacked
-      ? renderSplitter(view)
+      ? host.renderPart('pane', view)
       : nothing
   }
   ${view.showLane ? renderTimelinePane(view) : nothing}`;
