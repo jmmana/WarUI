@@ -195,6 +195,24 @@ export class WorkflowDesignerCommands extends WorkflowDesignerBase {
     (await this.getEditing())?.order('backward', ids);
   }
 
+  /** Adds a bend point to a connection, at `index` or as the last one. */
+  async addWaypoint(
+    connectionId: string,
+    point: WorkflowPoint,
+    index?: number,
+  ): Promise<void> {
+    (await this.getEditing())?.addWaypoint(connectionId, point, index);
+  }
+
+  async removeWaypoint(connectionId: string, index: number): Promise<void> {
+    (await this.getEditing())?.removeWaypoint(connectionId, index);
+  }
+
+  /** Drops the drag or resize in progress; false when there is none. */
+  async cancelManipulation(): Promise<boolean> {
+    return (await this.getEditing())?.cancelManipulation() ?? false;
+  }
+
   isInTransaction(): boolean {
     return this.ui.inTransaction;
   }

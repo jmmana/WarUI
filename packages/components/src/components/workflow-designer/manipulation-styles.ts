@@ -2,6 +2,47 @@
 import { css } from 'lit';
 
 export const manipulationStyles = css`
+  .bend {
+    position: absolute;
+    z-index: 3;
+    translate: -50% -50%;
+    box-sizing: border-box;
+    inline-size: 14px;
+    block-size: 14px;
+    padding: 0;
+    border: 2px solid var(--war-color-focus-ring, Highlight);
+    border-radius: 50%;
+    background: var(--war-color-surface, Canvas);
+    cursor: move;
+    touch-action: none;
+  }
+  .bend.mid {
+    inline-size: 10px;
+    block-size: 10px;
+    border-style: dashed;
+  }
+  .bend.end {
+    border-radius: 2px;
+    cursor: grab;
+  }
+  .bend:focus-visible {
+    outline: 3px solid var(--war-color-focus-ring, Highlight);
+    outline-offset: 2px;
+  }
+  .reconnect-line {
+    position: absolute;
+    z-index: 2;
+    block-size: 0;
+    border-block-start: 2px dashed var(--war-color-focus-ring, Highlight);
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+  .main[data-drop='yes'] * {
+    cursor: grabbing !important;
+  }
+  .main[data-drop='no'] * {
+    cursor: not-allowed !important;
+  }
   .edges-above {
     position: absolute;
     overflow: hidden;
@@ -91,7 +132,10 @@ export const manipulationStyles = css`
     position: absolute;
     z-index: 2;
     pointer-events: none;
-    border-color: var(--war-workflow-designer-guide, var(--war-color-danger, Highlight));
+    border-color: var(
+      --war-workflow-designer-guide,
+      var(--war-color-danger, Highlight)
+    );
     border-style: solid;
     border-width: 0;
   }

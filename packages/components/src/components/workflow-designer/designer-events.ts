@@ -6,9 +6,13 @@ import type {
 import { getArrangeCommand } from './arrange-keys.js';
 import type { EditingController } from './editing-controller.js';
 import { createDragHandlers } from './drag-move.js';
+import { handleBendPress } from './edge-drag.js';
+import { renderDrawnHandles } from './edge-handles.js';
+import { handleBendKey, handleBendRemove } from './edge-keys.js';
 import { handleResizePress } from './resize-drag.js';
 import { handleResizeKey } from './resize-keys.js';
 import { hasLabelTrigger } from './label-triggers.js';
+import { getSelected } from './selection-state.js';
 import { isTypingTarget } from './typing-target.js';
 import type { WarWorkflowDesigner } from './war-workflow-designer.js';
 
@@ -137,9 +141,10 @@ function handleKey(
   )
     return;
   // Undo or Escape while dragging only drops the drag.
+  if (handleBendKey(host, editing, event)) return;
   if (handleResizeKey(host, editing, event)) return;
   if (handleArrangeKey(host, editing, event)) return;
-  if (event.altKey && ARROWS[event.key] && host.selectedIds.length) {
+  if (event.altKey && ARROWS[event.key] && getSelected(host).length) {
     handleNudge(host, editing, event);
   } else if (event.key === 'Escape' && host.ui.connectingFrom !== null) {
     host.ui.connectingFrom = null;
@@ -197,12 +202,25 @@ export function createDesignerListeners(
     [
       'pointerdown',
       (event: PointerEvent) =>
-        handleResizePress(host, editing, event) || drag.press(event),
+        handleBendPress(host, editing, event) ||
+        handleResizePress(host, editing, event) ||
+        drag.press(event),
+      false,
+    ],
+    [
+      'dblclick',
+      (event: MouseEvent) => handleBendRemove(host, editing, event),
       false,
     ],
     ['drop', (event: DragEvent) => handleDrop(host, editing, event), false],
     ['pointerup', (event: PointerEvent) => handleRelease(host, event), false],
   ];
+  // Panning and zooming move the handles with the canvas.
+  listeners.push([
+    'war-viewport-change',
+    () => void renderDrawnHandles(host),
+    true,
+  ]);
   for (const [name, listener, capture] of listeners)
     root.addEventListener(name, listener as EventListener, capture);
   return () => {

@@ -13,6 +13,8 @@ export function applyHistoryStep(
   if (!editing.isRecording) return;
   const entry = editing.history[direction]();
   if (!entry) return;
+  const selection = editing.history.getSelection(entry.id);
+  if (selection) host.choose(selection, 'api');
   const describe = host.options.history?.describe;
   const label =
     editing.history.getEntry(entry.id, describe)?.label ?? entry.label;

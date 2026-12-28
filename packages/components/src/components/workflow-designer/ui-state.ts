@@ -1,6 +1,7 @@
 /** What the designer shows that is not part of its public API; each set redraws it. */
 import type {
   WorkflowBounds,
+  WorkflowPoint,
   WorkflowProblem,
 } from '@warlockcode/warui-core/workflow-designer/types';
 
@@ -80,6 +81,19 @@ export class DesignerUi {
 
   #resized: { id: string; box: WorkflowBounds } | null = null;
   #resizing: string | null = null;
+
+  #route: { id: string; waypoints: readonly WorkflowPoint[] } | null = null;
+
+  /** The bend points a drag in progress shows. */
+  get route(): { id: string; waypoints: readonly WorkflowPoint[] } | null {
+    return this.#route;
+  }
+
+  set route(value: { id: string; waypoints: readonly WorkflowPoint[] } | null) {
+    if (value === this.#route) return;
+    this.#route = value;
+    this.redraw();
+  }
 
   /** The box a resize in progress shows. */
   get resized(): { id: string; box: WorkflowBounds } | null {

@@ -117,6 +117,8 @@ export interface WorkflowConnection {
   readonly to: string | null;
   /** The output or branch it leaves from; the first one by default. */
   readonly output?: string;
+  /** Bend points the user gave its route. */
+  readonly waypoints?: readonly WorkflowPoint[];
   /** False keeps the user and `deleteElements()` from removing the connection. */
   readonly deletable?: boolean;
   /** False keeps it out of the selection. */
@@ -275,6 +277,8 @@ export interface WorkflowOptions
   readonly history?: {
     /** False records nothing, so there is nothing to undo. */
     readonly enabled?: boolean;
+    /** False keeps one entry for every nudge. */
+    readonly coalesceNudges?: boolean;
     /** Replaces the label of an entry. */
     readonly describe?: (entry: WorkflowHistoryEntry) => string;
   };

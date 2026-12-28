@@ -1,5 +1,6 @@
 /** Several changes kept as one entry of the history. */
 import type { WorkflowValue } from '@warlockcode/warui-core/workflow-designer/types';
+import { getSelected } from './selection-state.js';
 import type { EditingController } from './editing-controller.js';
 import type { WarWorkflowDesigner } from './war-workflow-designer.js';
 
@@ -7,6 +8,7 @@ export class Transactions {
   #depth = 0;
   #label = '';
   #start: WorkflowValue | undefined;
+  #selection: readonly string[] = [];
 
   constructor(
     private readonly host: WarWorkflowDesigner,
@@ -22,6 +24,7 @@ export class Transactions {
     if (!this.#depth) {
       this.#label = label;
       this.#start = this.host.flow;
+      this.#selection = getSelected(this.host);
       this.host.ui.inTransaction = true;
     }
     this.#depth += 1;
@@ -53,6 +56,7 @@ export class Transactions {
       type: 'transaction',
       previous: start,
       next: end,
+      selection: this.#selection,
     });
     this.editing.live.announce(this.#label);
     this.host.notify('transaction-commit', { label: this.#label });

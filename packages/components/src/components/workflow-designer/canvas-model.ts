@@ -137,6 +137,54 @@ function getSizes(
   return sizes;
 }
 
+/** The bend points of each connection, with the ones a drag is showing. */
+function getRoutes(host: WarWorkflowDesigner) {
+  const routes = new Map(
+    host.flow.connections.flatMap((link) =>
+      link.waypoints?.length ? [[link.id, link.waypoints] as const] : [],
+    ),
+  );
+  const { route } = host.ui;
+  if (route) routes.set(route.id, route.waypoints);
+  return routes;
+}
+
+/** The nodes as drawn now: in stacking order, with their size and drag offset. */
+function getDrawnNodes(
+  host: WarWorkflowDesigner,
+  placed: readonly DiagramNode[],
+  sizes: ReadonlyMap<string, Partial<DiagramNode>>,
+): DiagramNode[] {
+  const { drag } = host.ui;
+  const rank = new Map(
+    getDrawOrder(host.flow.steps).map((id, index) => [id, index]),
+  );
+  const at = (node: DiagramNode) => rank.get(node.id) ?? rank.size;
+  return [...placed]
+    .sort((a, b) => at(a) - at(b))
+    .map((plain) => {
+      // The layout uses one size for every step, so a resize moves no other.
+      const node = { ...plain, ...sizes.get(plain.id) };
+      const by = drag?.ids.includes(node.id) ? drag : undefined;
+      return by ? { ...node, x: node.x + by.x, y: node.y + by.y } : node;
+    });
+}
+
+/** The model of the placed nodes and the connections with their bend points. */
+function createModel(
+  nodes: DiagramNode[],
+  connectors: DiagramConnector[],
+  routes: ReadonlyMap<string, readonly WorkflowPoint[]>,
+): DiagramModel {
+  return createDiagramModel({
+    nodes,
+    connectors: connectors.map((link) => {
+      const points = routes.get(link.id);
+      return points ? { ...link, points: [...points] } : link;
+    }),
+  });
+}
+
 /** Lays the nodes out; a step the user placed keeps its own position. */
 function computePlaced(
   nodes: DiagramNode[],
@@ -177,30 +225,21 @@ export function createCanvasModel(
     [...own.values()],
   ]);
   const sizes = getSizes(host);
-  const key = layoutKey + JSON.stringify([drag, [...sizes.values()]]);
+  const routes = getRoutes(host);
+  const key =
+    layoutKey + JSON.stringify([drag, [...sizes.values()], [...routes]]);
   const last = built.get(host);
   if (last?.key === key) return last;
   const placed =
     last?.layoutKey === layoutKey
       ? last.placed
       : computePlaced(nodes, connectors, orientation, own);
-  const rank = new Map(
-    getDrawOrder(host.flow.steps).map((id, index) => [id, index]),
-  );
-  const at = (node: DiagramNode) => rank.get(node.id) ?? rank.size;
-  const moved = [...placed]
-    .sort((a, b) => at(a) - at(b))
-    .map((plain) => {
-      // The layout uses one size for every step, so a resize moves no other.
-      const node = { ...plain, ...sizes.get(plain.id) };
-      const by = drag?.ids.includes(node.id) ? drag : undefined;
-      return by ? { ...node, x: node.x + by.x, y: node.y + by.y } : node;
-    });
+  const moved = getDrawnNodes(host, placed, sizes);
   const next = {
     key,
     layoutKey,
     placed,
-    model: createDiagramModel({ nodes: moved, connectors }),
+    model: createModel(moved, connectors, routes),
     branches,
   };
   built.set(host, next);

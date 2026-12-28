@@ -72,6 +72,7 @@ const watchWidth = createWidthWatcher();
  * @fires {CustomEvent<{id: string, size: {width: number, height: number}, position: {x: number, y: number}}>} war-resize - A resize is at this size.
  * @fires {CustomEvent<{id: string, size: {width: number, height: number}, position: {x: number, y: number}}>} war-resize-end - A step was resized.
  * @fires {CustomEvent<{kind: string, ids: string[], reason: 'escape' | 'api' | 'external'}>} war-manipulation-cancel - A gesture was dropped with no edit.
+ * @fires {CustomEvent<{id: string, from: string | null, to: string | null, waypoints: {x: number, y: number}[]}>} war-edge-route-change - A connection was reshaped or reconnected.
  * @fires {CustomEvent<{x: number, y: number}>} war-marquee-start - A rectangle is being drawn from this point.
  * @fires {CustomEvent<{ids: string[], rect: {x: number, y: number, width: number, height: number}}>} war-marquee-end - What the rectangle covered.
  * @fires {CustomEvent<{focusedId: string | null, previous: string | null}>} war-focus-change - The keyboard focus moved between steps.

@@ -1,4 +1,5 @@
 /** Options for moving steps with a pointer or the keyboard. */
+import type { WorkflowConnection } from './types.js';
 
 /** A rectangle of the diagram, in its units. */
 export interface WorkflowBounds {
@@ -66,7 +67,7 @@ export interface WorkflowSize {
   readonly height: number;
 }
 
-export interface WorkflowResizeOptions {
+export interface WorkflowResizeOptions extends WorkflowEdgeOptions {
   /** True shows handles on the selected step and takes `r` to resize by keys. */
   readonly resizable?: boolean;
   /** The smallest size; 96 by 48 by default. */
@@ -80,4 +81,19 @@ export interface WorkflowResizeOptions {
   readonly resizeHandles?: 'all' | 'corners' | 'edges';
   /** How much an arrow resizes in resize mode; 10 by default. */
   readonly resizeStep?: number;
+}
+
+export interface WorkflowEdgeOptions {
+  /** True shows the bend points of the selected connection to reshape it. */
+  readonly edgeEditable?: boolean;
+  /** True lets the ends of the selected connection move to another step. */
+  readonly reconnectable?: boolean;
+  /** True drops the bend points left on a straight line. */
+  readonly simplifyWaypoints?: boolean;
+  /** Returns false to refuse a new end the rules of the step types allow. */
+  readonly isValidReconnection?: (
+    connection: WorkflowConnection,
+    end: 'from' | 'to',
+    stepId: string,
+  ) => boolean;
 }

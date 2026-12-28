@@ -89,7 +89,23 @@ function computeMoved(
     const position = places.get(step.id);
     return position ? { ...step, position } : step;
   });
-  return { steps, connections: host.flow.connections };
+  // A route between two moved steps goes with them.
+  const delta = new Map(
+    moved.map(({ step, from, to }) => [
+      step.id,
+      { x: to.x - from.x, y: to.y - from.y },
+    ]),
+  );
+  const connections = host.flow.connections.map((link) => {
+    const by = delta.get(link.from ?? '');
+    if (!by || !delta.has(link.to ?? '') || !link.waypoints) return link;
+    const waypoints = link.waypoints.map((p) => ({
+      x: p.x + by.x,
+      y: p.y + by.y,
+    }));
+    return { ...link, waypoints };
+  });
+  return { steps, connections };
 }
 
 /** Gives steps their places; false when nothing moves or it is refused. */
@@ -199,7 +215,10 @@ export function applyNudge(
       return [id, { x: at.x + clamped.x, y: at.y + clamped.y }];
     }),
   );
-  const key = `nudge:${selectedIds.join(' ')}`;
+  const key =
+    options.history?.coalesceNudges === false
+      ? undefined
+      : `nudge:${selectedIds.join(' ')}`;
   if (!applyPlaces(editing, host, places, key)) return;
   const [at] = getPlaces(host, selectedIds).values();
   if (at)
