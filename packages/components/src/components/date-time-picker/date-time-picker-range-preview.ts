@@ -21,7 +21,7 @@ export function handleSayPreview(host: DateTimePickerHost, wall: number): void {
   if (!host.announce && !host.rangeAnnouncements) return;
   if (getSelectionMode(host) !== 'range' || !start || host.rangeValue?.end) return;
   const from = dayWall(start);
-  if (from === null || startOfDay(wall) === from) return;
+  if (from === null || from === undefined || startOfDay(wall) === from) return;
   const gap = Math.abs(Math.round((startOfDay(wall) - from) / 86400000));
   const end = formatDay(host, isoDay(wall));
   const nights = getRangeLimits(host).unit === 'nights';

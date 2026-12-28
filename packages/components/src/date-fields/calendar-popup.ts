@@ -2,9 +2,9 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { todayIso } from '@warlockcode/warui-core/datetime/plain-date';
 import { CalendarView, type CalendarSource } from './calendar-view.js';
 import { DatePopupController } from './popup-controller.js';
-import { registerPopupTexts } from './popup-texts.js';
+import { setPopupTexts } from './set-popup-texts.js';
 
-registerPopupTexts();
+setPopupTexts();
 
 export interface CalendarPopupParts {
   /** Where the calendar starts. */

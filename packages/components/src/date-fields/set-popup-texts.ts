@@ -5,7 +5,7 @@ import {
 } from '@warlockcode/warui-core/i18n/registry';
 
 /** Registers the English popup texts, keeping any an app has already replaced. */
-export function registerPopupTexts(): void {
+export function setPopupTexts(): void {
   const missing = Object.entries(enPopup).filter(
     ([key]) => registeredMessage(key, 'en') === undefined,
   );
