@@ -233,7 +233,10 @@ export class DateTimePickerValuePropertiesBase extends DateTimePickerInputFocusB
   /** `sheet` or `popup` fixes the surface, `native` uses the browser's own field; `auto` follows the width. */
   declare mobileMode: 'auto' | 'sheet' | 'popup' | 'native' | undefined;
 
-  /** Uses the browser's own date or time field. */
+  /**
+   * Uses the browser's own date or time field, which gets `min`, `max` and `step`. It has no
+   * panel: disabled-time rules, templates and custom formats do not apply to it.
+   */
   declare useNativeInput: boolean | undefined;
 
   constructor() {

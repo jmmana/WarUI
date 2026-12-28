@@ -266,7 +266,11 @@ export class DateTimePickerLabelsPropertiesBase extends DateTimePickerPopupPrope
   /** False sends `null` when the field is left with a half-typed time; unset keeps the last value. */
   declare allowPartial: boolean | undefined;
 
-  /** Splits the input into typed segments, like `inputMode="segments"`. */
+  /**
+   * Splits the input into segments. Each time column and segment is one tab stop. An hour digit
+   * stays until `:`, Right or the next digit; on a 12-hour clock a second digit that does not
+   * fit starts the hour again (1 then 3 gives 3).
+   */
   declare segmentedInput: boolean | undefined;
 
   /** Holding a stepper button repeats faster and faster; false keeps `stepperRepeatRate`. */

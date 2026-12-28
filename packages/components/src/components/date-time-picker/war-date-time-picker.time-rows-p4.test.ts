@@ -149,3 +149,27 @@ describe('DATE-A06-F24 density', () => {
     expect(el.getAttribute('density')).toBe('spacious');
   });
 });
+
+describe('DATE-A06-F18 other value shapes', () => {
+  it.each([
+    ['an object', (at: Date) => ({ hours: at.getUTCHours(), minutes: at.getUTCMinutes() }), (raw: { hours: number; minutes: number }) => raw.hours * 60 + raw.minutes],
+    ['minutes since midnight', (at: Date) => at.getUTCHours() * 60 + at.getUTCMinutes(), (raw: number) => raw],
+  ])('round trips %s with serializeValue and parseValue', async (_name, format, read) => {
+    const shape = {
+      mode: 'time' as const,
+      valueType: 'date' as const,
+      serializeValue: (value: unknown) => format(value as Date),
+      parseValue: (raw: unknown) => {
+        const minutes = (read as (value: unknown) => number)(raw);
+        return new Date(Date.UTC(1970, 0, 1, Math.floor(minutes / 60), minutes % 60));
+      },
+    };
+    const el = await make(shape);
+    el.setTime('14:30');
+    await el.updateComplete;
+    const value = el.getValue();
+    const copy = await make({ ...shape, defaultValue: value as never });
+    expect(copy.getValue()).toEqual(value);
+    expect(copy.getTime()).toBe('14:30:00');
+  });
+});

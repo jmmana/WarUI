@@ -259,7 +259,10 @@ export class DateTimePickerPositionPropertiesBase extends DateTimePickerClockPro
       } | null)
     | undefined;
 
-  /** Time columns scroll round from the last value to the first. */
+  /**
+   * Time columns scroll round from the last value to the first. A column holds one button per
+   * value, so the page does not grow while it turns.
+   */
   declare loopColumns: boolean | undefined;
 
   /** Time columns stop with a cell exactly in the middle, with room to centre the ends. */
