@@ -19,7 +19,7 @@ export function renderLegend(host: DateTimePickerHost) {
   return html`<ul
     part="legend"
     data-position=${host.legendPosition ?? 'bottom'}
-    aria-label="Legend"
+    aria-label=${host.getUi('legend', 'Legend')}
   >
     ${Object.entries(cats ?? {}).map(
       ([id, c]) =>

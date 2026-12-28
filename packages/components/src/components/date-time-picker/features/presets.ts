@@ -8,6 +8,7 @@ import { resolvePreset, type WarDateTimePickerPreset } from '../presets.js';
 import type { WarDateTimePicker } from '../war-date-time-picker.js';
 
 interface PresetsHost {
+  getUi(key: string, fallback: string, values?: Record<string, string | number>): string;
   readonly staged: string | undefined;
   readonly locked: boolean;
   readonly pinned: string[];
@@ -115,10 +116,10 @@ function renderPresetBuilder(host: WarDateTimePicker) {
       >${self.text('lastN')}
       <input type="number" min="1" value="3" size="3"
     /></label>
-    <select aria-label="Unit">
-      <option value="day">day</option>
-      <option value="week">week</option>
-      <option value="month">month</option>
+    <select aria-label=${self.getUi('unit', 'Unit')}>
+      <option value="day">${self.getUi('unitDay', 'day')}</option>
+      <option value="week">${self.getUi('unitWeek', 'week')}</option>
+      <option value="month">${self.getUi('month', 'month')}</option>
     </select>
     <button
       type="button"

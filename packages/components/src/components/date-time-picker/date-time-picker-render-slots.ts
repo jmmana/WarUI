@@ -139,7 +139,7 @@ export function renderChips(host: DateTimePickerHost) {
   const limit = host.chipLimit ?? days.length;
   const shown = days.slice(0, Math.max(0, limit));
   const hidden = days.length - shown.length;
-  return html`<ul part="chips" aria-label="Selected dates">
+  return html`<ul part="chips" aria-label=${host.getUi('selectedDates', 'Selected dates')}>
     ${shown.map(
       (day) =>
         html`<li part="chip" data-day=${day}>
@@ -149,7 +149,7 @@ export function renderChips(host: DateTimePickerHost) {
           <button
             type="button"
             part="chip-remove"
-            aria-label=${`Remove ${formatDay(host, day)}`}
+            aria-label=${host.getUi('removeDate', `Remove ${formatDay(host, day)}`, { date: formatDay(host, day) })}
             ?disabled=${host.locked}
             @click=${() => {
               handleRemoveChip(host, day);

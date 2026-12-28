@@ -245,13 +245,19 @@ export function applyRange(host: DateTimePickerHost, range: WarDateTimePickerRan
     if (complete) host.emit('range-commit', { value: { ...range }, output });
   }
   if (host.announce || host.rangeAnnouncements) {
-    const text = !range.start
-      ? 'Range cleared'
-      : complete
-        ? `Range selected from ${formatDay(host, range.start)} to ${formatDay(host, range.end)}`
-        : `Start date ${formatDay(host, range.start)}, choose an end date`;
+    const text = getRangeText(host, range, complete);
     setLive(host, 'range', host.formatAnnouncement?.(range, text) ?? text);
     host.emit('announce', { kind: 'range', message: host.live });
   }
   syncForm(host);
+}
+
+/** What the live region says about a range: cleared, complete or half picked. */
+function getRangeText(host: DateTimePickerHost, range: WarDateTimePickerRange, complete: boolean): string {
+  if (!range.start) return host.getUi('rangeCleared', 'Range cleared');
+  const start = formatDay(host, range.start);
+  if (!complete)
+    return host.getUi('rangeStarted', `Start date ${start}, choose an end date`, { start });
+  const end = formatDay(host, range.end ?? range.start);
+  return host.getUi('rangeSelected', `Range selected from ${start} to ${end}`, { start, end });
 }

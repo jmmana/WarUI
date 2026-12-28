@@ -8,6 +8,7 @@ import type { WarDateTimePickerCompareMode } from '../range-compare.js';
 import type { WarDateTimePicker } from '../war-date-time-picker.js';
 
 interface CompareHost {
+  getUi(key: string, fallback: string, values?: Record<string, string | number>): string;
   getComparisonRange(): { start: string; end: string } | undefined;
   getComparisonSummary(): string | undefined;
   formatDay(day: string): string;
@@ -52,7 +53,7 @@ function renderCompareControls(host: WarDateTimePicker) {
   const mode = host.compareMode ?? 'previous-period';
   return html`<select
         part="compare-mode"
-        aria-label="Comparison mode"
+        aria-label=${self.getUi('comparisonMode', 'Comparison mode')}
         @change=${(e: Event) => {
           host.compareMode = (e.target as HTMLSelectElement)
             .value as WarDateTimePickerCompareMode;
@@ -70,7 +71,7 @@ function renderCompareControls(host: WarDateTimePicker) {
         mode === 'custom'
           ? html`<input
               part="compare-input"
-              aria-label="Comparison range"
+              aria-label=${self.getUi('comparisonRange', 'Comparison range')}
               .value=${host.compareValue ? `${self.formatDay(host.compareValue.start)}${host.rangeSeparator ?? ' – '}${self.formatDay(host.compareValue.end)}` : ''}
               @change=${(e: Event) => {
                 self.handleCommitCompareText(
@@ -81,9 +82,9 @@ function renderCompareControls(host: WarDateTimePicker) {
           : nothing
       }
       <span part="compare-legend">
-        <i part="legend-primary"></i> Selected
+        <i part="legend-primary"></i> ${self.getUi('comparisonSelected', 'Selected')}
         <i part="legend-comparison"></i>
-        ${c ? `${self.formatDay(c.start)} – ${self.formatDay(c.end)}` : 'Comparison'}
+        ${c ? `${self.formatDay(c.start)} – ${self.formatDay(c.end)}` : self.getUi('comparison', 'Comparison')}
       </span>
       <span part="compare-summary"
         >${self.getComparisonSummary() ?? ''}</span
@@ -104,7 +105,7 @@ function renderCompareToggle(host: WarDateTimePicker) {
           self.emitCombined('toggle');
         }}
       />
-      Compare</label
+      ${self.getUi('compare', 'Compare')}</label
     >
     ${host.compareEnabled ? renderCompareControls(host) : nothing}
   </div>`;
@@ -113,7 +114,7 @@ function renderCompareToggle(host: WarDateTimePicker) {
 /** Renders the named ranges list. */
 function renderRangeList(host: WarDateTimePicker) {
   const self = internal(host);
-  return html`<ul part="range-list" aria-label="Ranges">
+  return html`<ul part="range-list" aria-label=${self.getUi('ranges', 'Ranges')}>
     ${(host.ranges ?? []).map(
       (r, i) =>
         html`<li part="range-item" data-index=${i}>
@@ -123,7 +124,7 @@ function renderRangeList(host: WarDateTimePicker) {
           <button
             type="button"
             part="range-up"
-            aria-label="Move up"
+            aria-label=${self.getUi('moveUp', 'Move up')}
             ?disabled=${i === 0}
             @click=${() => self.moveRange(i, i - 1)}
           >
@@ -132,7 +133,7 @@ function renderRangeList(host: WarDateTimePicker) {
           <button
             type="button"
             part="range-remove"
-            aria-label=${`Remove range ${i + 1}`}
+            aria-label=${self.getUi('removeRange', `Remove range ${i + 1}`, { n: i + 1 })}
             @click=${() => self.removeRange(i)}
           >
             ×
@@ -163,14 +164,14 @@ export function render(host: WarDateTimePicker, slot?: string) {
             part="combined-apply"
             @click=${() => self.applyCombined()}
           >
-            Apply
+            ${self.getUi('apply', 'Apply')}
           </button>
           <button
             type="button"
             part="combined-cancel"
             @click=${() => self.cancelCombined()}
           >
-            Cancel
+            ${self.getUi('cancel', 'Cancel')}
           </button>
         </div>`
       : nothing

@@ -32,7 +32,7 @@ function renderTimeColumns(host: DateTimePickerHost, edge: RangeEdge, time: stri
     aria-label=${label}
   >
     <select
-      aria-label="Hour"
+      aria-label=${host.getUi('hour', 'Hour')}
       data-time=${edge}
       data-unit="hour"
       @change=${(ev: Event) => {
@@ -45,7 +45,7 @@ function renderTimeColumns(host: DateTimePickerHost, edge: RangeEdge, time: stri
       ${Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0')).map((v) => html`<option value=${v} ?selected=${!!time && v === hour} ?disabled=${minutes.every((value) => blocked(v, value))}>${v}</option>`)}
     </select>
     <select
-      aria-label="Minute"
+      aria-label=${host.getUi('minute', 'Minute')}
       data-time=${edge}
       data-unit="minute"
       @change=${(ev: Event) => pick(h, (ev.target as HTMLSelectElement).value)}

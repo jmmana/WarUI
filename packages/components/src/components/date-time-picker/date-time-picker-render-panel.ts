@@ -27,7 +27,7 @@ export function renderSwitcher(host: DateTimePickerHost) {
     class="modes"
     part="mode-switcher"
     role="group"
-    aria-label="Picker mode"
+    aria-label=${host.getUi('pickerMode', 'Picker mode')}
   >
     ${modes.map(
       (m) =>
@@ -63,7 +63,7 @@ function renderPanelTabs(host: DateTimePickerHost, both: boolean) {
     ${renderSwitcher(host)}
     ${
       both && getDatetimeLayout(host) === 'tabs'
-        ? html`<div role="tablist" class="tabs" aria-label="Date or time">
+        ? html`<div role="tablist" class="tabs" aria-label=${host.getUi('dateOrTime', 'Date or time')}>
             ${(['date', 'time'] as const).map(
               (name) =>
                 html`<button

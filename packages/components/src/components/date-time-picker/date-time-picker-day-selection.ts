@@ -92,7 +92,7 @@ export function handlePickDates(host: DateTimePickerHost, days: string[], source
       day: days.at(-1),
     });
     if (host.announce)
-      setLive(host, 'error', `Maximum of ${host.maxSelections} dates reached`);
+      setLive(host, 'error', getMaxText(host));
   }
   if (next.join() === current.join()) return;
   const checked = host.handleVetted(next, source, 'multiple');
@@ -127,4 +127,10 @@ export function getSelectionState(host: DateTimePickerHost): { phase: 'idle' | '
           ? 'start-pending'
           : 'idle';
   return { phase, activeEdge: host.activeEnd };
+}
+
+/** Says that no more days can be picked. */
+export function getMaxText(host: DateTimePickerHost): string {
+  const max = String(host.maxSelections);
+  return host.getUi('maxDates', `Maximum of ${max} dates reached`, { max });
 }
