@@ -58,7 +58,7 @@ export function handleJumpTo(host: DateTimePickerHost, character: string): void 
   if ('year' in target) {
     host.jumpBuffer = '';
     if (isYearOutside(host, target.year)) {
-      setLive(host, 'navigation', host.getUi('jumpMiss', `${target.year} is not available`));
+      setLive(host, 'navigation', host.getUi('jumpMiss', `${target.year} is not available`, { year: target.year }));
       return;
     }
   }

@@ -42,7 +42,9 @@ async function open(page: Page) {
 
 async function audit(page: Page) {
   await page.mouse.move(0, 0);
+  // Legacy mode: the default run crashes the page in Firefox.
   const { violations } = await new AxeBuilder({ page })
+    .setLegacyMode()
     .include('war-date-time-picker')
     .analyze();
   return violations.map((v) => v.id);

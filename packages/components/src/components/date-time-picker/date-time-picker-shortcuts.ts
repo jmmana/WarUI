@@ -1,4 +1,5 @@
 import type { DateTimePickerHost } from './date-time-picker-host.js';
+import { shortcutDescriptions } from './strings-shortcuts.js';
 import { getCanonicalChord, isMacPlatform } from './keymap-chords.js';
 import { resolveKeymap } from './keymap.js';
 import type { WarDateTimePickerCommand } from './keymap.js';
@@ -13,29 +14,6 @@ export interface WarDateTimePickerShortcut {
   description: string;
   context: 'calendar';
 }
-
-const DESCRIPTIONS: Record<WarDateTimePickerCommand, string> = {
-  previousDay: 'Previous day',
-  nextDay: 'Next day',
-  previousWeek: 'Previous week',
-  nextWeek: 'Next week',
-  previousMonth: 'Previous month',
-  nextMonth: 'Next month',
-  previousYear: 'Previous year',
-  nextYear: 'Next year',
-  weekStart: 'Start of the week',
-  weekEnd: 'End of the week',
-  monthStart: 'Start of the month',
-  monthEnd: 'End of the month',
-  select: 'Select the focused date',
-  today: 'Today',
-  clear: 'Clear the value',
-  extendPreviousDay: 'Extend to the previous day',
-  extendNextDay: 'Extend to the next day',
-  extendPreviousWeek: 'Extend to the previous week',
-  extendNextWeek: 'Extend to the next week',
-  toggleDate: 'Add or remove the focused date',
-};
 
 const SYMBOLS: Record<string, string> = {
   Meta: '⌘',
@@ -81,7 +59,7 @@ export function getShortcuts(
       }),
       description: host.getUi(
         `shortcut.${command}`,
-        DESCRIPTIONS[command as WarDateTimePickerCommand] ?? command,
+        shortcutDescriptions[command as WarDateTimePickerCommand] ?? command,
       ),
       context: 'calendar',
     }));

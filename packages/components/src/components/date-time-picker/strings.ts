@@ -1,3 +1,5 @@
+import { moreEn, moreEs } from './strings-more.js';
+
 /** A message is text with `{name}` slots, or plural forms chosen by `{count}`. */
 export type WarDateTimePickerMessage =
   | string
@@ -9,6 +11,7 @@ export type WarDateTimePickerMessages = Record<
 >;
 
 const en: WarDateTimePickerMessages = {
+  ...moreEn,
   now: 'Now',
   nowUnavailable: 'The current time is not available',
   noOptions: 'No times available',
@@ -70,6 +73,7 @@ const en: WarDateTimePickerMessages = {
 };
 
 const es: WarDateTimePickerMessages = {
+  ...moreEs,
   open: 'Abrir calendario',
   choose: 'Elegir fecha',
   clear: 'Borrar',

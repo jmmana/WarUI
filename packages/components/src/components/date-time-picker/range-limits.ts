@@ -73,6 +73,7 @@ export function getTruncatedDay(
   setLive(host, 'error', host.getUi(
     'rangeAdjusted',
     `The end was moved to ${end}: ${first} is not available`,
+    { end, first },
   ));
   return end;
 }
