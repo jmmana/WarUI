@@ -13,12 +13,11 @@ function getShape(host: WarDockManager, order: number): string {
     : '';
 }
 
-/** Starts drags on splitters; `close` ends the one running. */
+/** Starts drags on splitters; `close` ends the one running or still waiting. */
 export function createDrags(host: WarDockManager) {
   let close: ((end: DragEnd) => void) | null = null;
   let order = 0;
   let shape = '';
-  // Gives up a long press that is still waiting.
   let giveUp: (() => void) | undefined;
   return {
     start(event: Event): void {
@@ -29,8 +28,8 @@ export function createDrags(host: WarDockManager) {
       // Also stops text selection; a second pointer starts no other drag.
       event.preventDefault();
       const node = getSplit(host, place.order);
-      if (close || pointer.button > 0 || !node) return;
-      if (isDisabled(node, place.index)) return;
+      const isBusy = !!close || pointer.button > 0;
+      if (isBusy || !node || isDisabled(node, place.index)) return;
       giveUp?.();
       order = place.order;
       shape = getShape(host, order);

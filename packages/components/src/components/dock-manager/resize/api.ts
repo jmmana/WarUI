@@ -75,7 +75,7 @@ export async function setSizes(
 }
 
 /** Puts back the sizes one split, or every split, started with. */
-export async function resetSizes(
+export async function handleReset(
   host: WarDockManager,
   splitId?: string,
   options: AnimateOptions = {},
@@ -128,12 +128,12 @@ export function getSizes(
 }
 
 /** The sizes and collapsed panes, ready to be stored by the app. */
-export function saveSizes(host: WarDockManager): DockSizes {
+export function getSizesToSave(host: WarDockManager): DockSizes {
   return getSavedSizes(getResizeHost(host).current);
 }
 
 /** Puts saved sizes back; panes are matched by their node id. */
-export function restoreSizes(
+export function setSavedSizes(
   host: WarDockManager,
   state: DockSizes | string,
   options: RestoreOptions = {},
@@ -157,7 +157,7 @@ export function restoreSizes(
 }
 
 /** Every fault of a layout, with its path and code. */
-export function validateLayout(
+export function getFaults(
   _host: WarDockManager,
   config: unknown,
   options: CheckOptions = {},

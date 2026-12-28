@@ -122,7 +122,7 @@ export class WarDockManager extends WarDockManagerBaseGroupRender {
     splitId?: string,
     options?: DockAnimateOptions,
   ): Promise<void> {
-    return (await this.loadResize()).resetSizes(this, splitId, options);
+    return (await this.loadResize()).handleReset(this, splitId, options);
   }
 
   /**
@@ -148,7 +148,7 @@ export class WarDockManager extends WarDockManagerBaseGroupRender {
 
   /** The sizes and collapsed panes, to be stored by the app. */
   async saveSizes(): Promise<DockSizes> {
-    return (await this.loadResize()).saveSizes(this);
+    return (await this.loadResize()).getSizesToSave(this);
   }
 
   /** Puts saved sizes back, matching panes by their node id. */
@@ -156,7 +156,7 @@ export class WarDockManager extends WarDockManagerBaseGroupRender {
     state: DockSizes | string,
     options?: { strict?: boolean },
   ): Promise<void> {
-    return (await this.loadResize()).restoreSizes(this, state, options);
+    return (await this.loadResize()).setSavedSizes(this, state, options);
   }
 
   /** Every fault of a layout, each with a path, a code and a message. */
@@ -164,7 +164,7 @@ export class WarDockManager extends WarDockManagerBaseGroupRender {
     config: unknown,
     options?: { strict?: boolean },
   ): Promise<DockValidationIssue[]> {
-    return (await this.loadResize()).validateLayout(this, config, options);
+    return (await this.loadResize()).getFaults(this, config, options);
   }
 
   /** The resize code, for the methods that need it. */

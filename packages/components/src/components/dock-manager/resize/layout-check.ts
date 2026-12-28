@@ -48,7 +48,7 @@ type Node = Record<string, unknown> & { children?: Node[] };
 type Add = (code: string, path: string, message: string) => void;
 
 /** Reports the sizes and choices of one node that cannot be read. */
-function checkNode(node: Node, path: string, add: Add): void {
+function handleNodeCheck(node: Node, path: string, add: Add): void {
   for (const name of SIZES) {
     const value = node[name];
     if (value !== undefined && parseLimit(value, 1) === null)
@@ -74,7 +74,7 @@ function checkNode(node: Node, path: string, add: Add): void {
     if (!KNOWN.has(name))
       add('unknown-property', `${path}.${name}`, `Unknown property "${name}"`);
   node.children?.forEach((child, i) =>
-    checkNode(child, `${path}.children[${i}]`, add),
+    handleNodeCheck(child, `${path}.children[${i}]`, add),
   );
 }
 
@@ -109,7 +109,7 @@ export function getLayoutErrors(
       `Schema version ${JSON.stringify(version)} is not 1`,
     );
   errors.push(...validateDockLayout(config).errors);
-  if (root) checkNode(root, '$.root', add);
+  if (root) handleNodeCheck(root, '$.root', add);
   return errors;
 }
 
