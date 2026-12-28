@@ -4,7 +4,7 @@ import { getNonDefaultKeys, hasDeclaredDefault } from './defaults.js';
 import { getState } from './grid-state.js';
 import {
   getCountedDifferences,
-  joinDifferences,
+  getJoinedDifferences,
   type ObjectDifference,
 } from './object-differences.js';
 import { getPathDescriptor } from './host-descriptors.js';
@@ -54,7 +54,9 @@ function getObjectFromDefaults(
 /** What turns the declared defaults into the values, the least there is. */
 function getFromDefaults(host: WarPropertyGrid): ObjectDifference[] {
   const paths = getNonDefaultKeys(host);
-  return joinDifferences(host, (i) => getObjectFromDefaults(host, i, paths));
+  return getJoinedDifferences(host, (i) =>
+    getObjectFromDefaults(host, i, paths),
+  );
 }
 
 /** True when a list is on the way to the path: it is then given whole. */

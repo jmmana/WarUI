@@ -58,7 +58,7 @@ function getUnit(root: unknown, path: readonly string[]): readonly string[] {
  * The differences of all objects: at each path those of the first object that
  * differs there. An unchanged object costs one comparison.
  */
-export function joinDifferences(
+export function getJoinedDifferences(
   host: WarPropertyGrid,
   find: (index: number) => readonly Difference[],
 ): ObjectDifference[] {
@@ -84,7 +84,7 @@ export function joinDifferences(
 export const getCountedDifferences = (
   host: WarPropertyGrid,
 ): ObjectDifference[] =>
-  joinDifferences(host, (index) => getCountedOfObject(host, index));
+  getJoinedDifferences(host, (index) => getCountedOfObject(host, index));
 
 /** The paths that count as changed in one object. */
 export const getObjectPaths = (host: WarPropertyGrid, index: number) =>

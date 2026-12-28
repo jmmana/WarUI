@@ -24,7 +24,7 @@ import {
   createJoinedPatch,
   getCountedPaths,
   getObjectPaths,
-  joinDifferences,
+  getJoinedDifferences,
 } from './object-differences.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 
@@ -49,7 +49,7 @@ export const getPendingCount = (host: WarPropertyGrid): number =>
   getState(host).pending.size;
 
 /** The paths found and the marked ones, sorted. */
-function addMarked(
+function getWithMarked(
   host: WarPropertyGrid,
   found: (string | symbol)[][],
 ): (string | symbol)[][] {
@@ -63,7 +63,7 @@ function addMarked(
 
 /** The keys that differ in any object, and the marked ones, sorted. */
 export const getChangedKeys = (host: WarPropertyGrid): (string | symbol)[][] =>
-  addMarked(host, getCountedPaths(host));
+  getWithMarked(host, getCountedPaths(host));
 
 /** The paths and everything above them, each once, sorted. */
 function createWithAncestors(paths: readonly (string | symbol)[][]) {
@@ -91,7 +91,7 @@ export function getDirtyPaths(
   };
   if (!options?.perObject) return format(getChangedKeys(host));
   return getState(host).targets.map((_, i) =>
-    format(addMarked(host, getObjectPaths(host, i))),
+    format(getWithMarked(host, getObjectPaths(host, i))),
   );
 }
 
@@ -115,7 +115,9 @@ export function getDiff(
   const { targets, baselines } = getState(host);
   if (format === 'mergePatch') return createJoinedPatch(host);
   return createJsonPatch(
-    joinDifferences(host, (i) => computeDifferences(baselines[i], targets[i])),
+    getJoinedDifferences(host, (i) =>
+      computeDifferences(baselines[i], targets[i]),
+    ),
   );
 }
 
