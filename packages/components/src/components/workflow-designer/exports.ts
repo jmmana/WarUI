@@ -1,5 +1,8 @@
 export { WarWorkflowDesigner } from './war-workflow-designer.js';
 export type {
+  WorkflowAlignment,
+  WorkflowArrangeOptions,
+  WorkflowBounds,
   WorkflowBridgeStrategy,
   WorkflowChangeReason,
   WorkflowConnection,
@@ -19,11 +22,15 @@ export type {
   WorkflowProblem,
   WorkflowProblemCode,
   WorkflowRunStatus,
+  WorkflowResizeOptions,
   WorkflowShortcut,
+  WorkflowSize,
+  WorkflowSnapOptions,
   WorkflowStep,
   WorkflowStepKind,
   WorkflowStepType,
   WorkflowValue,
+  WorkflowZOrder,
 } from '@warlockcode/warui-core/workflow-designer/types';
 export type { WorkflowPlace } from '@warlockcode/warui-core/workflow-designer/model';
 export type { SelectOptions } from './selection-controller.js';

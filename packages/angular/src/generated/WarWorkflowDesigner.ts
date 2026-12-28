@@ -87,6 +87,8 @@ type NativeElement = HTMLElement & {
       (war-move-start)="handleonMoveStart($event)"
       (war-move)="handleonMove($event)"
       (war-move-end)="handleonMoveEnd($event)"
+      (war-lock-change)="handleonLockChange($event)"
+      (war-z-order-change)="handleonZOrderChange($event)"
       (war-marquee-start)="handleonMarqueeStart($event)"
       (war-marquee-end)="handleonMarqueeEnd($event)"
       (war-focus-change)="handleonFocusChange($event)"
@@ -159,6 +161,15 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
     CustomEvent<{
       delta: { x: number; y: number };
       positions: Record<string, { x: number; y: number }>;
+    }>
+  >();
+  readonly lockChange =
+    output<CustomEvent<{ ids: string[]; locked: boolean }>>();
+  readonly zOrderChange = output<
+    CustomEvent<{
+      ids: string[];
+      command: string;
+      zIndex: Record<string, number>;
     }>
   >();
   readonly marqueeStart = output<CustomEvent<{ x: number; y: number }>>();
@@ -366,6 +377,25 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
     }>;
 
     this.moveEnd.emit(customEvent);
+  }
+
+  protected handleonLockChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      ids: string[];
+      locked: boolean;
+    }>;
+
+    this.lockChange.emit(customEvent);
+  }
+
+  protected handleonZOrderChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      ids: string[];
+      command: string;
+      zIndex: Record<string, number>;
+    }>;
+
+    this.zOrderChange.emit(customEvent);
   }
 
   protected handleonMarqueeStart(event: Event): void {

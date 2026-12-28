@@ -1,6 +1,7 @@
 /** What "select all" and "invert" mean under `options.selectAllScope`. */
 import { getHiddenSteps } from '@warlockcode/warui-core/workflow-designer/read';
 import type { WorkflowValue } from '@warlockcode/warui-core/workflow-designer/types';
+import { getSelectableIds } from './lock.js';
 import { computeSelectable } from './selection-state.js';
 import type { WarWorkflowDesigner } from './war-workflow-designer.js';
 
@@ -29,8 +30,6 @@ export function getScope(host: WarWorkflowDesigner): string[] {
     scope === 'nodes-only'
       ? []
       : flow.connections.filter((c) => isInside(c.from) && isInside(c.to));
-  return computeSelectable(
-    host,
-    [...steps, ...connections].map((item) => item.id),
-  );
+  const all = [...steps, ...connections].map((item) => item.id);
+  return computeSelectable(host, getSelectableIds(flow, host.options, all));
 }

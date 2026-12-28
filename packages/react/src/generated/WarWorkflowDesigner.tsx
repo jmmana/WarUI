@@ -75,6 +75,8 @@ export interface WarWorkflowDesignerProps extends Omit<
   | 'onMoveStart'
   | 'onMove'
   | 'onMoveEnd'
+  | 'onLockChange'
+  | 'onZOrderChange'
   | 'onMarqueeStart'
   | 'onMarqueeEnd'
   | 'onFocusChange'
@@ -147,6 +149,16 @@ export interface WarWorkflowDesignerProps extends Omit<
       positions: Record<string, { x: number; y: number }>;
     }>,
   ) => void;
+  onLockChange?: (
+    event: CustomEvent<{ ids: string[]; locked: boolean }>,
+  ) => void;
+  onZOrderChange?: (
+    event: CustomEvent<{
+      ids: string[];
+      command: string;
+      zIndex: Record<string, number>;
+    }>,
+  ) => void;
   onMarqueeStart?: (event: CustomEvent<{ x: number; y: number }>) => void;
   onMarqueeEnd?: (
     event: CustomEvent<{
@@ -200,6 +212,8 @@ export const WarWorkflowDesigner = forwardRef<
     onMoveStart,
     onMove,
     onMoveEnd,
+    onLockChange,
+    onZOrderChange,
     onMarqueeStart,
     onMarqueeEnd,
     onFocusChange,
@@ -349,6 +363,20 @@ export const WarWorkflowDesigner = forwardRef<
       );
     };
     node.addEventListener('war-move-end', handleonMoveEnd);
+    const handleonLockChange = (event: Event) => {
+      onLockChange?.(event as CustomEvent<{ ids: string[]; locked: boolean }>);
+    };
+    node.addEventListener('war-lock-change', handleonLockChange);
+    const handleonZOrderChange = (event: Event) => {
+      onZOrderChange?.(
+        event as CustomEvent<{
+          ids: string[];
+          command: string;
+          zIndex: Record<string, number>;
+        }>,
+      );
+    };
+    node.addEventListener('war-z-order-change', handleonZOrderChange);
     const handleonMarqueeStart = (event: Event) => {
       onMarqueeStart?.(event as CustomEvent<{ x: number; y: number }>);
     };
@@ -410,6 +438,8 @@ export const WarWorkflowDesigner = forwardRef<
       node.removeEventListener('war-move-start', handleonMoveStart);
       node.removeEventListener('war-move', handleonMove);
       node.removeEventListener('war-move-end', handleonMoveEnd);
+      node.removeEventListener('war-lock-change', handleonLockChange);
+      node.removeEventListener('war-z-order-change', handleonZOrderChange);
       node.removeEventListener('war-marquee-start', handleonMarqueeStart);
       node.removeEventListener('war-marquee-end', handleonMarqueeEnd);
       node.removeEventListener('war-focus-change', handleonFocusChange);

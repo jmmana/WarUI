@@ -4,12 +4,10 @@
  */
 import { html, nothing } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
-import type {
-  WorkflowConnection,
-  WorkflowStep,
-} from '@warlockcode/warui-core/workflow-designer/types';
+import type { WorkflowStep } from '@warlockcode/warui-core/workflow-designer/types';
 import '../diagram/war-diagram.js';
-import { createCanvasModel, getMissingId } from './canvas-model.js';
+import { renderLink, renderMissing } from './canvas-links.js';
+import { createCanvasModel } from './canvas-model.js';
 import { renderBadge, renderStatus } from './outline-view.js';
 import {
   getPortName,
@@ -23,6 +21,9 @@ import { getConnectionOutput } from '@warlockcode/warui-core/workflow-designer/r
 import { renderFeature } from '../../base/features.js';
 import { hasLabelTrigger } from './label-triggers.js';
 import { handleZoomLevel, renderZoom } from './zoom-view.js';
+import { applyEdgeLayer, applyGrid } from './grid-view.js';
+import type { Canvas } from './canvas-focus.js';
+import { getSelectableIds, getLocked } from './lock.js';
 import { getStepOutputs } from '@warlockcode/warui-core/workflow-designer/step-types';
 
 /** Takes the selection of the diagram over, and keeps its events inside. */
@@ -38,6 +39,8 @@ function handleSelection(
   event.stopPropagation();
   const { added, removed, current, source } = event.detail;
   const { keys } = host.ui;
+  // A click on a step that cannot be selected is a click on the canvas.
+  const chosen = getSelectableIds(host.flow, host.options, current);
   const isModified =
     source !== 'keyboard' && (keys.shiftKey || keys.ctrlKey || keys.metaKey);
   // The diagram has already changed its own copy: draw ours over it.
@@ -47,8 +50,8 @@ function handleSelection(
     // A modified click on the empty canvas keeps the selection.
     if (!current.length && removed.length > 1) return;
     void host.getSelector().then((s) => s?.handleModified(clicked, keys));
-  } else if (current.length === 1) host.pick(current[0]!);
-  else if (current.length) host.choose(current);
+  } else if (chosen.length === 1) host.pick(chosen[0]!);
+  else if (chosen.length) host.choose(chosen);
   else if (host.options.clearOnCanvasClick !== false) host.choose([]);
 }
 
@@ -121,6 +124,13 @@ function renderContents(
     : nothing;
 }
 
+/** The padlock of a locked step; its name already says it is locked. */
+function renderLockBadge() {
+  return html`<svg class="lock" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z" />
+  </svg>`;
+}
+
 function renderCard(
   host: WarWorkflowDesigner,
   step: WorkflowStep,
@@ -128,6 +138,7 @@ function renderCard(
 ) {
   const type = host.types.get(step.type);
   const selected = host.selectedIds.includes(step.id);
+  const isHeld = getLocked(host.flow).has(step.id);
   return html`<div
     slot=${`node:${step.id}`}
     class=${`card${selected ? ' selected' : ''}`}
@@ -135,6 +146,9 @@ function renderCard(
     data-place=${step.id}
     data-status=${host.runStatus?.[step.id] ?? nothing}
     data-kind=${type?.kind ?? 'action'}
+    ?data-locked=${isHeld}
+    ?data-noselect=${isHeld && host.options.lockMode === 'no-select'}
+    title=${isHeld ? t('workflowLocked', { name: getStepName(step, host.types, t) }) : nothing}
     @click=${(event: MouseEvent) => host.activate(step.id, event)}
     @dblclick=${() => hasLabelTrigger(host, 'dblclick') && void host.startLabelEdit(step.id)}
   >
@@ -149,74 +163,55 @@ function renderCard(
         >${host.runStatus?.[step.id] ? renderStatus(host, step.id, t) : getTypeName(type, t)}${renderContents(host, step, t)}</span
       >
     </span>
+    ${isHeld && host.options.showLockBadge !== false ? renderLockBadge() : nothing}
     ${renderBadge(host, step.id, t)} ${renderHandles(host, step, t)}
   </div>`;
 }
 
-/** The branch name of a connection and the button that inserts a step on it. */
-function renderLink(
-  host: WarWorkflowDesigner,
-  link: WorkflowConnection,
-  branch: string,
-  t: Translate,
-) {
-  const name = (id: string | null) => {
-    const step = host.flow.steps.find((item) => item.id === id);
-    return step ? getStepName(step, host.types, t) : t('workflowMissingStep');
-  };
-  const insert = () => {
-    host.choose([link.id]);
-    void host.updateComplete.then(() =>
-      host.shadowRoot
-        ?.querySelector<HTMLInputElement>('.palette input')
-        ?.focus(),
-    );
-  };
-  return html`<div slot=${`edge:${link.id}`} class="link" data-edge=${link.id}>
-    ${branch ? html`<bdi class="branch-name">${branch}</bdi>` : nothing}
-    ${
-      host.isLocked || link.from === null || link.to === null
-        ? nothing
-        : html`<button
-            type="button"
-            class="insert"
-            tabindex=${host.options.keyboardNavigation === false ? 0 : -1}
-            aria-pressed=${host.ui.selectedConnections.includes(link.id)}
-            aria-label=${t('workflowInsert', { from: name(link.from), to: name(link.to) })}
-            @click=${insert}
-          >
-            +
-          </button>`
-    }
-  </div>`;
+/** The level of zoom and the grid follow the view. */
+function handleViewport(host: WarWorkflowDesigner, event: CustomEvent): void {
+  handleZoomLevel(host, event as never);
+  applyGrid(host);
+  applyEdgeLayer(host);
 }
 
-/** The dashed stand-in for the deleted end of a connection. */
-function renderMissing(
+/** The cards, the stand-ins and the connection buttons over the diagram. */
+function renderSlots(
   host: WarWorkflowDesigner,
-  link: WorkflowConnection,
+  { model, branches }: ReturnType<typeof createCanvasModel>,
   t: Translate,
 ) {
-  const id = getMissingId(link.id);
-  const other = link.from ?? link.to;
-  const step = host.flow.steps.find((item) => item.id === other);
-  const name = step ? getStepName(step, host.types, t) : String(other);
-  return html`<div
-    slot=${`node:${id}`}
-    class="card missing"
-    data-place=${id}
-    role="img"
-    aria-label=${t(link.to === null ? 'workflowMissingTarget' : 'workflowMissingSource', { name })}
-  >
-    <span class="name">${t('workflowMissingStep')}</span>
-  </div>`;
+  const links = host.flow.connections.filter((c) => branches.has(c.id));
+  return [
+    repeat(
+      host.flow.steps.filter((step) => model.getNode(step.id)),
+      (step) => step.id,
+      (step) => renderCard(host, step, t),
+    ),
+    repeat(
+      links.filter((c) => c.from === null || c.to === null),
+      (c) => c.id,
+      (c) => renderMissing(host, c, t),
+    ),
+    repeat(
+      links,
+      (c) => c.id,
+      (c) => renderLink(host, c, branches.get(c.id)!, t),
+    ),
+  ];
 }
 
 /** Renders the diagram with its cards and connection buttons. */
 export function renderCanvas(host: WarWorkflowDesigner, t: Translate) {
-  const { model, branches } = createCanvasModel(host, t);
+  const built = createCanvasModel(host, t);
+  const { model } = built;
   const selected = host.selectedIds.filter((id) => model.getNode(id));
   const stop = (event: Event) => event.stopPropagation();
+  void host.updateComplete.then(async () => {
+    applyGrid(host);
+    await host.renderRoot.querySelector<Canvas>('war-diagram')?.updateComplete;
+    applyEdgeLayer(host);
+  });
   return html`${renderZoom(host, t)}<war-diagram
       html-overlay
       fit-on-load
@@ -224,6 +219,9 @@ export function renderCanvas(host: WarWorkflowDesigner, t: Translate) {
       ?minimap=${!host.ui.isNarrow}
       a11y
       toolbar="none"
+      class=${host.options.gridVisible ? 'grid' : ''}
+      .adaptiveGrid=${host.options.gridVisible === undefined}
+      .background=${host.options.gridVisible === false ? 'plain' : 'grid'}
       aria-readonly=${host.isLocked ? 'true' : 'false'}
       selection-mode=${host.options.multiSelect === false ? 'single' : 'multiple'}
       exportparts="surface"
@@ -235,29 +233,13 @@ export function renderCanvas(host: WarWorkflowDesigner, t: Translate) {
       @pointerdown=${(event: PointerEvent) => (host.ui.keys = event)}
       label=${host.label || t('workflowLabel')}
       @war-selection-change=${(event: CustomEvent) => handleSelection(host, event as never)}
-      @war-viewport-change=${(event: CustomEvent) => handleZoomLevel(host, event as never)}
+      @war-viewport-change=${(event: CustomEvent) => handleViewport(host, event)}
       @focusin=${(event: FocusEvent) => handleCardFocus(host, event)}
       @focusout=${(event: FocusEvent) => handleCardFocus(host, event)}
       @war-read-only-change=${stop}
       @war-node-select=${stop}
       @war-connector-click=${stop}
     >
-      ${repeat(
-        host.flow.steps.filter((step) => model.getNode(step.id)),
-        (step) => step.id,
-        (step) => renderCard(host, step, t),
-      )}
-      ${repeat(
-        host.flow.connections.filter(
-          (c) => branches.has(c.id) && (c.from === null || c.to === null),
-        ),
-        (c) => c.id,
-        (c) => renderMissing(host, c, t),
-      )}
-      ${repeat(
-        host.flow.connections.filter((c) => branches.has(c.id)),
-        (c) => c.id,
-        (c) => renderLink(host, c, branches.get(c.id)!, t),
-      )}
+      ${renderSlots(host, built, t)}
     </war-diagram>`;
 }

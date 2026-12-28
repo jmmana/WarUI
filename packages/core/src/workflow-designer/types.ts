@@ -1,4 +1,10 @@
 /** Public JSON shapes of the workflow designer. */
+import type {
+  WorkflowArrangeOptions,
+  WorkflowSnapOptions,
+} from './types-manipulation.js';
+
+export type * from './types-manipulation.js';
 
 /** What a step does in the flow. */
 export type WorkflowStepKind =
@@ -89,6 +95,8 @@ export interface WorkflowStep {
   readonly position?: WorkflowPoint;
   /** True keeps it where it is: no drag, nudge or move. */
   readonly locked?: boolean;
+  /** Stacking order among the steps of one container; 0 by default. */
+  readonly zIndex?: number;
   /** False keeps the user and `deleteElements()` from removing the step. */
   readonly deletable?: boolean;
   /** False keeps it out of the selection. */
@@ -181,7 +189,8 @@ export type WorkflowShortcut =
 export type WorkflowSelectionSource = 'user' | 'api';
 export type WorkflowModifierAction = 'add' | 'toggle';
 
-export interface WorkflowOptions {
+export interface WorkflowOptions
+  extends WorkflowSnapOptions, WorkflowArrangeOptions {
   /** False takes the arrows, `l` and Enter away from the focused step. */
   readonly keyboardNavigation?: boolean;
   /**
@@ -235,8 +244,6 @@ export interface WorkflowOptions {
   readonly nudgeStepLarge?: number;
   /** True takes a nudge to the next line of the grid. */
   readonly nudgeUsesGrid?: boolean;
-  /** Distance between the lines of the grid; 20 by default. */
-  readonly gridSize?: number;
   /** True lets a drag on the empty canvas draw a rectangle that selects. */
   readonly marquee?: boolean;
   /** `contain` takes only what is fully inside; `intersect`, the default, any overlap. */

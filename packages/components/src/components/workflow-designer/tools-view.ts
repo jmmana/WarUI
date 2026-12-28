@@ -1,6 +1,7 @@
 /** The toolbar and the searchable palette of step types. */
 import { html, nothing } from 'lit';
 import type { WorkflowStepType } from '@warlockcode/warui-core/workflow-designer/types';
+import { renderArrangeButtons } from './arrange-keys.js';
 import { STEP_DRAG_TYPE } from './designer-events.js';
 import { renderViews } from './outline-view.js';
 import type { EditingController } from './editing-controller.js';
@@ -61,6 +62,7 @@ function renderToolbar(
               () => void editing.removeSelection(),
             ),
             renderSelectionButtons(host, t),
+            renderArrangeButtons(host, editing, t),
           ]
     }
     <span class="spacer"></span>

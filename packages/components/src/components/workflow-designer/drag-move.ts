@@ -1,7 +1,9 @@
 /** Dragging a card to another place; a short press stays a click. */
 import { getSelected } from './selection-state.js';
 import type { EditingController } from './editing-controller.js';
-import { applyOffset } from './move-commands.js';
+import { getLocked } from './lock.js';
+import { applyOffset, getRects, isHeld } from './move-commands.js';
+import { createSnapper, type Snapper } from './snap-drag.js';
 import type { WarWorkflowDesigner } from './war-workflow-designer.js';
 
 type Canvas = HTMLElement & { viewport: { zoom: number } };
@@ -34,9 +36,10 @@ function openMove(
 ): string[] {
   if (!getSelected(host).includes(id)) host.choose([id]);
   const chosen = host.selectedIds.includes(id) ? host.selectedIds : [id];
-  const isLocked = (step: string) =>
-    host.flow.steps.some((item) => item.id === step && item.locked);
-  const ids = chosen.filter((step) => !isLocked(step));
+  const locked = getLocked(host.flow);
+  const ids = isHeld(host, chosen)
+    ? []
+    : chosen.filter((step) => !locked.has(step));
   host.notify('move-start', { ids });
   editing.say('workflowMoving', { count: ids.length });
   return ids;
@@ -63,6 +66,7 @@ class Drag {
   isMoving = false;
   #ids: readonly string[] = [];
   #by = { x: 0, y: 0 };
+  #snapper: Snapper | undefined;
   readonly #view: Window;
   readonly #zoom: number;
 
@@ -99,6 +103,7 @@ class Drag {
     this.#view.removeEventListener('blur', this.close);
     this.host.removeController(this);
     this.closed();
+    this.#snapper?.close();
     applyPreview(this.host, null);
     if (this.isMoving) resolveClick(this.#view);
   };
@@ -112,8 +117,11 @@ class Drag {
       if (Math.hypot(x, y) <= threshold) return;
       this.isMoving = true;
       this.#ids = openMove(this.host, this.editing, this.id);
+      const rects = getRects(this.host);
+      this.#snapper = createSnapper(this.host, rects, this.#ids, this.id);
     }
-    this.#by = { x: x / this.#zoom, y: y / this.#zoom };
+    const raw = { x: x / this.#zoom, y: y / this.#zoom };
+    this.#by = this.#snapper!.compute(raw, event.altKey);
     applyPreview(this.host, { ids: this.#ids, ...this.#by });
     this.host.notify('move', { ids: this.#ids, delta: this.#by });
   };
@@ -121,9 +129,11 @@ class Drag {
   #handleRelease = (event: PointerEvent): void => {
     if (event.pointerId !== this.start.pointerId) return;
     const { isMoving, host } = this;
+    const aligned = this.#snapper?.getAligned();
     this.close();
-    if (isMoving && !host.isLocked)
-      applyOffset(this.editing, host, this.#ids, this.#by);
+    if (!isMoving || host.isLocked) return;
+    if (!applyOffset(this.editing, host, this.#ids, this.#by)) return;
+    if (aligned) this.editing.live.announce(aligned);
   };
 
   #handleAbandon = (event: PointerEvent): void => {

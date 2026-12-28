@@ -1,11 +1,14 @@
 /** Where steps are, and putting them somewhere else as one edit. */
 import { getWithContents } from '@warlockcode/warui-core/workflow-designer/model';
 import type {
+  WorkflowBounds,
   WorkflowDirection,
   WorkflowPoint,
   WorkflowValue,
 } from '@warlockcode/warui-core/workflow-designer/types';
 import { createCanvasModel } from './canvas-model.js';
+import { getLocked } from './lock.js';
+import { computeClamped } from './snap.js';
 import type { EditingController } from './editing-controller.js';
 import { getStepName } from './texts.js';
 import type { WarWorkflowDesigner } from './war-workflow-designer.js';
@@ -24,6 +27,29 @@ export function getPlaces(
   return places;
 }
 
+/** The box of every step as the canvas draws it, by id. */
+export function getRects(
+  host: WarWorkflowDesigner,
+): Map<string, WorkflowBounds> {
+  const { model } = createCanvasModel(host, host.getText);
+  const steps = new Set(host.flow.steps.map((step) => step.id));
+  return new Map(
+    model.nodes
+      .filter((node) => steps.has(node.id))
+      .map(({ id, x, y, width, height }) => [id, { x, y, width, height }]),
+  );
+}
+
+/** The boxes of the steps of `ids` that no lock keeps in place. */
+function getMovingRects(
+  host: WarWorkflowDesigner,
+  ids: readonly string[],
+): WorkflowBounds[] {
+  const rects = getRects(host);
+  const locked = getLocked(host.flow);
+  return ids.flatMap((id) => (locked.has(id) ? [] : (rects.get(id) ?? [])));
+}
+
 /** The places of the steps that may move; says which one may not. */
 function computeMovable(
   editing: EditingController,
@@ -31,9 +57,10 @@ function computeMovable(
   places: ReadonlyMap<string, WorkflowPoint>,
 ) {
   const before = getPlaces(host, [...places.keys()]);
+  const locked = getLocked(host.flow);
   return [...before].flatMap(([id, from]) => {
     const step = host.flow.steps.find((item) => item.id === id)!;
-    if (step.locked) {
+    if (locked.has(id)) {
       editing.say('workflowLocked', {
         name: getStepName(step, host.types, host.getText),
       });
@@ -71,16 +98,18 @@ export function applyPlaces(
   host: WarWorkflowDesigner,
   places: ReadonlyMap<string, WorkflowPoint>,
   mergeKey?: string,
+  name?: string,
 ): boolean {
   const moved = computeMovable(editing, host, places);
   const [first] = moved;
   if (!first) return false;
   const label =
-    moved.length === 1
+    name ??
+    (moved.length === 1
       ? host.getText('workflowEdit_move', {
           name: getStepName(first.step, host.types, host.getText),
         })
-      : host.getText('workflowEdit_moveMany', { count: moved.length });
+      : host.getText('workflowEdit_moveMany', { count: moved.length }));
   const next = computeMoved(host, moved);
   if (!editing.change(next, 'move', label, mergeKey)) return false;
   const delta = { x: first.to.x - first.from.x, y: first.to.y - first.from.y };
@@ -91,6 +120,16 @@ export function applyPlaces(
   return true;
 }
 
+/** True when a locked step of a selection keeps all of it in place. */
+export function isHeld(
+  host: WarWorkflowDesigner,
+  ids: readonly string[],
+): boolean {
+  if (host.options.lockedInSelection !== 'block') return false;
+  const locked = getLocked(host.flow);
+  return ids.some((id) => locked.has(id));
+}
+
 /** Moves steps by a distance. */
 export function applyOffset(
   editing: EditingController,
@@ -98,10 +137,16 @@ export function applyOffset(
   ids: readonly string[],
   { x, y }: WorkflowPoint,
 ): boolean {
+  if (isHeld(host, ids)) {
+    editing.say('workflowSelectionLocked');
+    return false;
+  }
+  const moving = getMovingRects(host, ids);
+  const by = computeClamped(moving, host.options.bounds, { x, y });
   const places = new Map(
     [...getPlaces(host, ids)].map(([id, at]) => [
       id,
-      { x: at.x + x, y: at.y + y },
+      { x: at.x + by.x, y: at.y + by.y },
     ]),
   );
   return applyPlaces(editing, host, places);
@@ -135,19 +180,24 @@ export function applyNudge(
   large = false,
 ): void {
   const { options, selectedIds } = host;
+  if (isHeld(host, selectedIds)) return editing.say('workflowSelectionLocked');
   const step = large
     ? (options.nudgeStepLarge ?? 10)
     : (options.nudgeStep ?? 1);
   const grid = options.nudgeUsesGrid ? (options.gridSize ?? 20) : undefined;
   const [right, down] = DIRECTIONS[direction];
+  // The selection is clamped as one, so it keeps its shape at an edge.
+  const moving = getMovingRects(host, selectedIds);
   const places = new Map(
-    [...getPlaces(host, selectedIds)].map(([id, at]) => [
-      id,
-      {
+    [...getPlaces(host, selectedIds)].map(([id, at]) => {
+      const to = {
         x: computeNudged(at.x, right, step, grid),
         y: computeNudged(at.y, down, step, grid),
-      },
-    ]),
+      };
+      const by = { x: to.x - at.x, y: to.y - at.y };
+      const clamped = computeClamped(moving, options.bounds, by);
+      return [id, { x: at.x + clamped.x, y: at.y + clamped.y }];
+    }),
   );
   const key = `nudge:${selectedIds.join(' ')}`;
   if (!applyPlaces(editing, host, places, key)) return;
