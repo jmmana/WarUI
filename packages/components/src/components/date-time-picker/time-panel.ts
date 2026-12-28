@@ -197,6 +197,19 @@ export interface WarDateTimePickerSlotContext {
   disabled: boolean;
   active: boolean;
   meta: unknown;
+  /** The same as `time`. */
+  value?: string;
+  /** The slot has the focus. */
+  focused?: boolean;
+}
+
+/** What a time column cell template receives. */
+export interface WarDateTimePickerCellContext {
+  value: number;
+  unit: 'hour' | 'minute' | 'second' | 'millisecond' | 'period';
+  selected: boolean;
+  disabled: boolean;
+  focused: boolean;
 }
 
 /** Content a slot renderer may return. */

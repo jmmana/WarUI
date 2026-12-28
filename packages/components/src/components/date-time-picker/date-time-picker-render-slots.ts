@@ -38,6 +38,8 @@ function createSlotContext(
     disabled,
     active: handleActiveSlot(host) === text,
     meta: host.slotMeta?.[text],
+    value: text,
+    focused: handleActiveSlot(host) === text,
   };
   return context;
 }
@@ -54,7 +56,8 @@ function renderSlotButton(
   const text = context.time;
   const selected = context.selected;
   const disabled = context.disabled;
-  const custom = host.renderSlot?.(context);
+  const custom = (host.slotTemplate ?? host.renderSlot)?.(context) ?? undefined;
+  const description = host.getOptionDescription?.({ value: text });
   return html`<button
     type="button"
     role="option"
@@ -62,7 +65,7 @@ function renderSlotButton(
     data-range=${ifDefined(host.slotRange?.(text))}
     ?data-current=${!!host.showCurrentTimeMarker && isCurrentSlot(host, text)}
     class=${host.slotClassName?.(context) ?? ''}
-    aria-label=${ifDefined(host.getOptionLabel?.(context))}
+    aria-label=${ifDefined(host.getOptionLabel?.(context) ?? (description ? `${text}, ${description}` : undefined))}
     aria-selected=${selected ? 'true' : 'false'}
     ?data-selected=${selected}
     ?data-highlight=${slot.minutes === marked}

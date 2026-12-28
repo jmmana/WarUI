@@ -87,8 +87,11 @@ export const dateTimePickerPanelStyles = css`
       .cell[data-today] {
         border-color: var(--war-color-border);
       }
+      .column [data-selected] {
+        background: var(--war-time-selected-bg, var(--war-color-primary));
+        color: var(--war-color-on-primary);
+      }
       .cell[data-selected],
-      .column [data-selected],
       .modes [aria-pressed='true'],
       .tabs [aria-selected='true'] {
         background: var(--war-color-primary);
@@ -181,6 +184,29 @@ export const dateTimePickerPanelStyles = css`
   .column [data-highlight] {
     outline: 2px solid var(--war-color-primary);
     outline-offset: -2px;
+  }
+  .column {
+    inline-size: var(--war-time-column-width, auto);
+  }
+  .column button {
+    min-block-size: var(--war-time-cell-height, auto);
+    flex: none;
+  }
+  :host([density='compact']) .column button {
+    min-block-size: var(--war-time-cell-height, 1.75rem);
+    padding-block: 0;
+  }
+  :host([density='spacious']) .column button {
+    min-block-size: var(--war-time-cell-height, 2.75rem);
+  }
+  .column[data-snap] {
+    scroll-snap-type: y mandatory;
+  }
+  .column[data-snap] button {
+    scroll-snap-align: center;
+  }
+  .column[data-snap]:not([data-loop]) {
+    padding-block: calc(7rem - var(--war-time-cell-height, 1.5rem) / 2);
   }
   .column button:disabled {
     opacity: 0.35;

@@ -35,12 +35,15 @@ export function isEndTimeBlocked(host: DateTimePickerHost, start: string, end: s
  * After the start moved: keeps an end that still fits, moves it to keep the
  * minimum duration, or empties it, as `rangeStartPolicy` asks.
  */
-export function handleStartMoved(host: DateTimePickerHost, times: WarDateTimePickerRangeTimes, rules: RangeTimeRules): void {
+export function handleStartMoved(host: DateTimePickerHost, times: WarDateTimePickerRangeTimes, rules: RangeTimeRules, before?: WarDateTimePickerRangeTimes): void {
   host.timeProblem = undefined;
   const range = getRangeDays(host);
-  if (times.end && !timeViolation(range, times, rules, 'end')) return;
-  if (host.rangeStartPolicy === 'shift') {
-    const at = timeMs(times.start) + (rules.minDuration ?? 0) * 60_000;
+  // `keep-duration` moves a good end too: the length of the range is what it keeps.
+  const keeps = host.rangeStartPolicy === 'keep-duration' && !!before?.end;
+  if (!keeps && times.end && !timeViolation(range, times, rules, 'end')) return;
+  if (host.rangeStartPolicy === 'shift' || host.rangeStartPolicy === 'keep-duration') {
+    const kept = host.rangeStartPolicy === 'keep-duration' && before?.end ? (timeMs(before.end) - timeMs(before.start) + 86_400_000) % 86_400_000 : undefined;
+    const at = timeMs(times.start) + (kept ?? (rules.minDuration ?? 0) * 60_000);
     if (at < 86_400_000 || rules.overnight) {
       const end = formatTimeMs(at % 86_400_000, rules.precision);
       if (!timeViolation(range, { start: times.start, end }, rules, 'end')) {

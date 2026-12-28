@@ -50,6 +50,7 @@ function syncUpdatedWatchers(host: DateTimePickerHost, changed: PropertyValues<W
     host.show();
   if (
     changed.has('popupLayout') ||
+    changed.has('mobileMode') ||
     changed.has('responsiveBreakpoint') ||
     host.dataset['layout'] === undefined
   )
@@ -134,10 +135,8 @@ export function handleLayoutChange(host: DateTimePickerHost): void {
 /** Executes applyLayout for WarDateTimePicker. */
 export function applyLayout(host: DateTimePickerHost): void {
   const narrow = !!host.layoutQuery?.matches;
-  const sheet =
-    host.popupLayout === 'sheet' ||
-    ((host.popupLayout === 'auto' || host.popupLayout === undefined) &&
-      narrow);
+  const asked = host.mobileMode === 'sheet' ? 'sheet' : host.mobileMode === 'popup' ? 'anchored' : host.popupLayout;
+  const sheet = asked === 'sheet' || ((asked === 'auto' || asked === undefined) && narrow);
   const layout = sheet ? 'sheet' : 'anchored';
   if (host.dataset['layout'] !== layout) host.dataset['layout'] = layout;
 }

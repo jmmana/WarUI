@@ -74,8 +74,31 @@ export function getExternalDescription(host: DateTimePickerHost): string {
   return getReferencedText(host, 'aria-describedby');
 }
 
+/** True when the page asked for the browser's own field and the mode has one. */
+function isNativeAsked(host: DateTimePickerHost): boolean {
+  if (!host.useNativeInput && host.mobileMode !== 'native') return false;
+  const selection = getSelectionMode(host);
+  return selection !== 'range' && selection !== 'multiple' && ['date', 'time', 'datetime'].includes(host.mode);
+}
+
+/** The `min`, `max` and `step` the browser's own field gets. */
+export function getNativeLimits(host: DateTimePickerHost): { min?: string; max?: string; step?: number } {
+  const isTime = host.mode === 'time';
+  const [min, max] = isTime ? [host.minTime, host.maxTime] : [host.min, host.max];
+  const seconds = host.showSeconds ? (host.secondStep || 1) : host.minuteStep ? host.minuteStep * 60 : undefined;
+  const fit = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined);
+  const least = fit(min);
+  const most = fit(max);
+  return {
+    ...(least === undefined ? {} : { min: least }),
+    ...(most === undefined ? {} : { max: most }),
+    ...(host.mode === 'date' || seconds === undefined ? {} : { step: seconds }),
+  };
+}
+
 /** Computes native for WarDateTimePicker. */
 export function getNative(host: DateTimePickerHost): boolean {
+  if (isNativeAsked(host)) return true;
   if (
     host.nativeFallback === 'auto' &&
     host.coarse &&

@@ -69,6 +69,28 @@ export function renderTime(host: DateTimePickerHost) {
   return html`${toggle}${renderTimeView(host, shown)}`;
 }
 
+/** The template content and longer name of one column cell, when the page gives them. */
+function getCellExtras(
+  host: DateTimePickerHost,
+  unit: WarDateTimePickerTimeUnit | undefined,
+  item: { label: string; value: number; selected: boolean },
+): { content?: unknown; name?: string } {
+  if (!host.timeCellTemplate && !host.getOptionDescription) return {};
+  const description = host.getOptionDescription?.({ value: item.label });
+  const focused = host.shadowRoot?.activeElement?.getAttribute('data-value') === `${unit}:${item.value}`;
+  const content = host.timeCellTemplate?.({
+    value: item.value,
+    unit: unit ?? 'period',
+    selected: item.selected,
+    disabled: host.locked || handleTimeBlocked(host, unit, item.value),
+    focused,
+  });
+  return {
+    ...(content === undefined ? {} : { content }),
+    ...(description ? { name: `${item.label}, ${description}` } : {}),
+  };
+}
+
 /** Executes column for WarDateTimePicker. */
 export function handleColumn(
   host: DateTimePickerHost,
@@ -99,6 +121,7 @@ export function handleColumn(
     label,
     shown.map((item) => ({
       label: item.label,
+      ...getCellExtras(host, unit, item),
       selected: item.selected,
       disabled: blocked(item.value),
       reason:
