@@ -2,5 +2,6 @@ export type { WarMonthYearPickerTemplateResult, WarMonthYearPickerMode, WarMonth
 export { ALL_MONTH_YEAR_PICKER_MODES, DEFAULT_MODE_LABELS, SHORT_MONTH_NAMES, FULL_MONTH_NAMES, isPickerMode, pad2, pad4, daysInMonth, toIsoDate, addMonthsToYm, computeInclusiveAndExclusiveEnd, resolveFiscalCalendarYears } from './month-year-picker-model-fiscal.js';
 export { fiscalYearFromCalendarStartYear, clampMonth, createMonthValue, createYearValue, createMonthYearValue, createQuarterValue, createHalfYearValue, fiscalPeriodCount, createFiscalValue, serializeValue, parseValue } from './month-year-picker-model-values.js';
 export { normalizeValueInput, getPeriodRangeFromValue, getStartYearMonth, convertValueToMode } from './month-year-picker-model-conversion.js';
-export { stepPickerValue, resolveTwoDigitYear, parseTypedInput } from './month-year-picker-model-typed-input.js';
+export { stepPickerValue } from './month-year-picker-model-step.js';
+export { resolveTwoDigitYear, parseTypedInput } from './month-year-picker-model-typed-input.js';
 export { formatPickerDisplayValue, getInclusiveBounds, isPeriodOutsideBounds } from './month-year-picker-model-display.js';
