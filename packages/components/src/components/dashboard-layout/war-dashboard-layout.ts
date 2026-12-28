@@ -122,11 +122,14 @@ export class WarDashboardLayout extends DashboardLayoutBaseGridProperties {
     // The element's own transition says a page changed a spacing token.
     const onSpacing = (event: Event) => event.target === this && onWidget();
     this.addEventListener('war-widget-update', onWidget);
-    this.addEventListener('transitionrun', onSpacing);
+    // At the end: while it runs the computed values are still on their way.
+    this.addEventListener('transitionend', onSpacing);
+    this.addEventListener('transitioncancel', onSpacing);
     this.disposables.add(() => {
       mutations.disconnect();
       this.removeEventListener('war-widget-update', onWidget);
-      this.removeEventListener('transitionrun', onSpacing);
+      this.removeEventListener('transitionend', onSpacing);
+      this.removeEventListener('transitioncancel', onSpacing);
     });
   }
 }

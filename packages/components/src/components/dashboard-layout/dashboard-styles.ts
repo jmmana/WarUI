@@ -13,6 +13,7 @@ export const dashboardStyles = css`
     --war-dash-header-bg: transparent;
     --war-dash-header-height: calc(2rem * var(--war-dash-density-scale, 1));
     --war-dash-tile-padding: calc(0.5rem * var(--war-dash-density-scale, 1));
+    --war-dash-density-scale: 1;
     --war-dash-title-color: var(--_text);
     --war-dash-handle-size: 0.75rem;
     --war-dash-handle-hit-size: 1.5rem;
@@ -41,12 +42,13 @@ export const dashboardStyles = css`
     /* Not laid out by this: read back to resolve the gap tokens to pixels. */
     column-gap: var(--war-dash-gap-column);
     row-gap: var(--war-dash-gap-row);
-    scroll-padding: var(--war-dash-padding-outer);
-    /* Tells the element that a page changed one of them. */
+    /* Only carries the outer padding: without a float it shapes nothing. */
+    shape-margin: var(--war-dash-padding-outer);
+    /* The end of this transition says a page changed one of them. */
     transition:
       column-gap 1ms,
       row-gap 1ms,
-      scroll-padding 1ms;
+      shape-margin 1ms;
   }
   :host([density='compact']),
   :host([data-war-density='compact']) {

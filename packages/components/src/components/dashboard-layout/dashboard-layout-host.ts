@@ -40,6 +40,7 @@ export interface WarDashboardLayoutHostInternals {
   onPointerDown: (event: PointerEvent, item: DashboardItem, mode: "resize" | "move") => void;
   mutations: MutationObserver | undefined;
   gapSet: number | Record<string, number> | undefined;
+  paddingSet: number | undefined;
   durationSet: number | undefined;
 }
 

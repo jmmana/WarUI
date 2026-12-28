@@ -191,6 +191,15 @@ export abstract class DashboardLayoutBaseEditing extends DashboardLayoutBaseQuer
   }
 
 
+  /**
+   * Every `--war-dash-*` token with its value on the element. An empty one is
+   * not set and the stylesheet uses its fallback: padding-outer 0,
+   * tile-border-hover, divider and locked-border the panel border,
+   * title-font the page font, title-weight 600, radius-header the panel radius
+   * less 1px, radius-handle 0, radius-placeholder the panel radius, header
+   * padding 0.5rem and 0.25rem, handle-visibility visible, guide-bg the accent
+   * at 8%, placeholder-opacity 1, placeholder-animation none.
+   */
   getTokens(): Record<string, string> {
     const style = this.ownerDocument.defaultView?.getComputedStyle(this);
     return Object.fromEntries(

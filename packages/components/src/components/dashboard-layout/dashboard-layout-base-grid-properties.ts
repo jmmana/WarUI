@@ -72,7 +72,16 @@ export abstract class DashboardLayoutBaseGridProperties extends DashboardLayoutB
     this.gapSet = value ?? undefined;
   }
 
-  declare padding: number;
+  private paddingSet: number | undefined;
+
+  /** Pixels around the grid; unset takes `--war-dash-padding-outer`. @default 0 */
+  get padding(): number {
+    return this.paddingSet ?? 0;
+  }
+
+  set padding(value: number) {
+    this.paddingSet = value ?? undefined;
+  }
 
   declare sizingMode: 'container' | 'viewport';
 
@@ -90,7 +99,6 @@ export abstract class DashboardLayoutBaseGridProperties extends DashboardLayoutB
     this.columns = null;
     this.baseColumns = 12;
     this.rowHeight = 60;
-    this.padding = 0;
     this.sizingMode = 'container';
     this.containerWidth = 0;
     this.forceBreakpoint = '';

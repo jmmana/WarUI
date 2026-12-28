@@ -35,6 +35,11 @@ export const styles = css`
       opacity: 0.4;
     }
   }
+  @media (prefers-reduced-motion: reduce) {
+    .placeholder {
+      animation: none;
+    }
+  }
   @media (forced-colors: active) {
     .placeholder {
       outline-color: Highlight;

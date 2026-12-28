@@ -49,7 +49,7 @@ export abstract class DashboardLayoutBaseLifecycle extends DashboardLayoutBaseKe
     const host = getDashboardLayoutHost(this);
     const tokens = this.getTokenGaps();
     const padding =
-      host.padding || this.getTokenPixels('scroll-padding-top') || 0;
+      host.paddingSet ?? this.getTokenPixels('shape-margin') ?? 0;
     if (!tokens && padding === host.padding) return view;
     const geometry = computeGeometry({
       width: Math.max(1, this.measuredWidth),

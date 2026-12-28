@@ -48,16 +48,28 @@ describe('war-dashboard-layout tokens', () => {
     expect(root.querySelector('.grid')!.classList).toContain('war-dash');
   });
 
-  it('draws again on its own spacing transition only', async () => {
+  it('draws again when its own spacing transition ends, not when it starts', async () => {
     const el = await make();
     let updates = 0;
     el.addController({ hostUpdate: () => updates++ });
-    el.firstElementChild?.dispatchEvent(new Event('transitionrun'));
-    await el.updateComplete;
+    const fire = async (node: Element, type: string) => {
+      node.dispatchEvent(new Event(type));
+      await el.updateComplete;
+    };
+    await fire(el, 'transitionrun');
     expect(updates).toBe(0);
-    el.dispatchEvent(new Event('transitionrun'));
-    await el.updateComplete;
-    expect(updates).toBe(1);
+    await fire(el, 'transitionend');
+    await fire(el, 'transitioncancel');
+    expect(updates).toBe(2);
+    expect(el.getTokens()['--war-dash-density-scale']).toBeDefined();
+  });
+
+  it('keeps an explicit padding of 0 apart from an unset one', async () => {
+    const el = await make();
+    const set = () => (el as unknown as { paddingSet?: number }).paddingSet;
+    expect([el.padding, set()]).toEqual([0, undefined]);
+    el.padding = 0;
+    expect([el.padding, set()]).toEqual([0, 0]);
   });
 
   it('keeps every chrome preset to tokens', () => {
