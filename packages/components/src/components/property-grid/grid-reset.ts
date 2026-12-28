@@ -1,6 +1,7 @@
 /** `resetAll`: what would go back, the confirmation, and one event. */
 import { hasDeclaredDefault } from './defaults.js';
 import { getState } from './grid-state.js';
+import { applyUndoable } from './unrecorded-reset.js';
 import { getRegion } from './binding.js';
 import { applyAllowedRows } from './reset.js';
 import { applyGuardedReset } from './reset-guard.js';
@@ -89,7 +90,9 @@ function applyPlan(context: GridContext, target: Target): Outcome {
   const restore = target === 'original' ? applyRevert : applyDefault;
   const asked = rows.map((row) => row.path);
   return applyGuardedReset(context, 'all', asked, (allowed) => {
-    const written = applyAllowedRows(context, rows, allowed, restore);
+    const label = context.text('propertyGridResetAll');
+    const step = { label };
+    const written = applyAllowedRows(context, rows, allowed, restore, step);
     emitPlanDone(context, target, written.paths, skipped);
     return written;
   });
@@ -104,14 +107,16 @@ export function applyGridReset(
 ): Outcome {
   const { host } = context;
   if (host.readOnly || asking.has(host)) return false;
-  const { target, confirm = host.confirmReset } = options;
-  if (!confirm) return applyPlan(context, target);
+  const { target, confirm = host.confirmReset, undoable } = options;
+  const apply = () =>
+    applyUndoable(context, undoable, () => applyPlan(context, target));
+  if (!confirm) return apply();
   const { rows } = getResetPlan(context, target);
   // A key set to its default loses nothing: it is not counted or asked.
   const paths = rows
     .filter((row) => !row.removable || row.nonDefault || row.dirty)
     .map((row) => row.path.join('.'));
-  if (!paths.length) return rows.length ? applyPlan(context, target) : true;
+  if (!paths.length) return rows.length ? apply() : true;
   const before = getState(host).baselines;
   asking.add(host);
   return resolveConfirm(context, confirm, paths, target)
@@ -119,7 +124,7 @@ export function applyGridReset(
       // Other data arrived while the question was open: leave it alone.
       const isSame = getState(host).baselines === before;
       if (!isAccepted || !isSame || !host.isConnected) return false;
-      return applyPlan(context, target);
+      return apply();
     })
     .finally(() => asking.delete(host));
 }

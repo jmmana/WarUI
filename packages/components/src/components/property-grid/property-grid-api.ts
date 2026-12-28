@@ -1,9 +1,11 @@
 /** The methods of `war-property-grid`; they load its code on first use. */
-import type { WarPropertyResetResult } from './reset-types.js';
-import type { WarPropertyChangesOptions } from './reset-types.js';
 import type {
+  WarPropertyCategoryReset,
+  WarPropertyChangesOptions,
   WarPropertyModifiedFilter,
   WarPropertyResetAll,
+  WarPropertyResetOne,
+  WarPropertyResetResult,
 } from './reset-types.js';
 import { featureModule, loadFeature } from '../../base/features.js';
 import { WarElement } from '../../base/war-element.js';
@@ -107,7 +109,7 @@ export abstract class PropertyGridApi extends WarElement {
   /** `reset` of one category, as one step; `target` is `default` unset. */
   abstract resetCategory(
     category: string,
-    options?: { readonly target?: 'default' | 'original' },
+    options?: WarPropertyCategoryReset,
   ): Promise<boolean>;
 
   /** Shows only changed rows; the same mode again drops the rows kept. */
@@ -255,10 +257,7 @@ export abstract class PropertyGridApi extends WarElement {
     options?: WarPropertySetOptions,
   ): Promise<boolean>;
 
-  /**
-   * Writes one value, as `war-change` with source `api`. It makes an undo step
-   * with `record: true`, and inside a transaction unless it is `false`.
-   */
+  /** `war-change`, source `api`; undoable with `record` or in a transaction. */
   abstract setValue(
     path: string | WarPropertyPath,
     value: unknown,
@@ -274,7 +273,7 @@ export abstract class PropertyGridApi extends WarElement {
    */
   abstract resetToDefault(
     path: string | WarPropertyPath,
-    options?: { readonly deep?: boolean },
+    options?: WarPropertyResetOne,
   ): Promise<boolean>;
 
   /** Puts back the value the property had when the data was bound. */

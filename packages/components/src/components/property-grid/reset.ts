@@ -75,17 +75,23 @@ function applyMoved(
   }
 }
 
+/** What one step may write again, and what it is called. */
+export interface ResetStep {
+  readonly scope?: readonly GridRow[];
+  readonly label?: string;
+}
+
 /** `applyRows` for the rows a guard let through. */
 export function applyAllowedRows(
   context: GridContext,
   rows: readonly PropertyRow[],
   allowed: readonly (readonly string[])[],
   restore: (context: GridContext, keys: readonly string[]) => Outcome,
-  scope?: readonly GridRow[],
+  step?: ResetStep,
 ) {
   const ids = new Set(allowed.map(getRowId));
   const wanted = rows.filter((row) => ids.has(row.id));
-  return applyRows(context, wanted, restore, scope);
+  return applyRows(context, wanted, restore, step);
 }
 
 /**
@@ -96,7 +102,7 @@ export function applyRows(
   context: GridContext,
   rows: readonly PropertyRow[],
   restore: (context: GridContext, keys: readonly string[]) => Outcome,
-  scope?: readonly GridRow[],
+  { scope, label }: ResetStep = {},
 ) {
   const state = getState(context.host);
   state.drafts.clear();
@@ -110,7 +116,7 @@ export function applyRows(
         .filter((path) => !isKept(context, path, 'all'))
     : [];
   // One step for all the writes.
-  openTransaction(context);
+  openTransaction(context, label);
   // A page callback may throw: the transaction must not stay open.
   try {
     for (const row of rows) {

@@ -14,6 +14,8 @@ export interface WarPropertyResetPlan {
 }
 
 export interface WarPropertyResetAll {
+  /** `false` leaves no undo step. */
+  readonly undoable?: boolean;
   /** Declared defaults, or the values that were loaded; unset: both. */
   readonly target?: 'default' | 'original';
   /** `true` asks in a dialog; a function answers itself. */
@@ -49,4 +51,16 @@ export interface WarPropertyResetResult {
   readonly reset: readonly string[];
   readonly skipped: readonly string[];
   readonly failed: readonly string[];
+}
+
+/** Options of `resetCategory`. */
+export interface WarPropertyCategoryReset {
+  readonly target?: 'default' | 'original';
+  readonly undoable?: boolean;
+}
+
+/** Options of `resetToDefault`. */
+export interface WarPropertyResetOne {
+  readonly deep?: boolean;
+  readonly undoable?: boolean;
 }

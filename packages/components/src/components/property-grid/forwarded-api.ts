@@ -3,11 +3,13 @@
  * chain, so the element counts as implementing the `abstract` ones and
  * subclasses can call `super`. The interface must list them itself.
  */
-import type { WarPropertyResetResult } from './reset-types.js';
-import type { WarPropertyChangesOptions } from './reset-types.js';
 import type {
+  WarPropertyCategoryReset,
+  WarPropertyChangesOptions,
   WarPropertyModifiedFilter,
   WarPropertyResetAll,
+  WarPropertyResetOne,
+  WarPropertyResetResult,
 } from './reset-types.js';
 import type {
   WarPropertyHistoryEntry,
@@ -84,11 +86,11 @@ export interface PropertyGridForwardedApi {
   setModifiedFilter(mode: WarPropertyModifiedFilter): Promise<void>;
   resetCategory(
     category: string,
-    options?: { readonly target?: 'default' | 'original' },
+    options?: WarPropertyCategoryReset,
   ): Promise<boolean>;
   resetToDefault(
     path: string | WarPropertyPath,
-    options?: { readonly deep?: boolean },
+    options?: WarPropertyResetOne,
   ): Promise<boolean>;
   revertToOriginal(path: string | WarPropertyPath): Promise<boolean>;
   validate(): Promise<WarPropertyError[]>;

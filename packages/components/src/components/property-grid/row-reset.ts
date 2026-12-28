@@ -21,6 +21,7 @@ import { applyHook } from './change-hook.js';
 import { isReadOnlyPath } from './read-only.js';
 import { applyAllowedRows, applyPathReset } from './reset.js';
 import { applyGuardedReset } from './reset-guard.js';
+import { applyUndoable } from './unrecorded-reset.js';
 import { applyDefault, createRemoval } from './apply-default.js';
 import { type Outcome } from './property-commit.js';
 import type { PropertyRow } from './property-rows.js';
@@ -61,7 +62,17 @@ function getDeepRows(context: GridContext, id: string): PropertyRow[] {
 export function applyDefaultReset(
   context: GridContext,
   path: string | WarPropertyPath,
-  options: { readonly deep?: boolean } = {},
+  options: { readonly deep?: boolean; readonly undoable?: boolean } = {},
+): Outcome {
+  const run = () => applyPathDefault(context, path, options.deep);
+  return applyUndoable(context, options.undoable, run);
+}
+
+/** One property to its default, or with `deep` what is below it. */
+function applyPathDefault(
+  context: GridContext,
+  path: string | WarPropertyPath,
+  deep: boolean | undefined,
 ): Outcome {
   const keys = resolvePath(context, path);
   if (!keys) return false;
@@ -69,19 +80,15 @@ export function applyDefaultReset(
   if (hasDeclaredDefault(descriptor)) return applyPathReset(context, keys);
   const id = getRowId(keys);
   const isKnown = getAllRows(context).some((row) => row.id === id);
-  if (!options.deep || !isKnown || isReadOnlyPath(context, keys)) return false;
+  if (!deep || !isKnown || isReadOnlyPath(context, keys)) return false;
   const rows = getDeepRows(context, id);
   const below = `${id.slice(0, -1)},`;
   const scope = getAllRows(context).filter((row) => row.id.startsWith(below));
   const asked = rows.map((row) => row.path);
   return applyGuardedReset(context, 'property', asked, (allowed) => {
-    const written = applyAllowedRows(
-      context,
-      rows,
-      allowed,
-      applyDefault,
+    const written = applyAllowedRows(context, rows, allowed, applyDefault, {
       scope,
-    );
+    });
     const { paths } = written;
     if (paths.length) context.emit('property-reset', { keys: paths });
     return written;
