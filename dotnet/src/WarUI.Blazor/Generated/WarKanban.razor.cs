@@ -58,6 +58,9 @@ public partial class WarKanban : IAsyncDisposable
     [Parameter] public bool? HeaderSticky { get; set; }
     [Parameter] public bool? FooterSticky { get; set; }
     [Parameter] public bool? AnnounceFooter { get; set; }
+    [Parameter] public JsonElement? Keyboard { get; set; }
+    [Parameter] public JsonElement? MoveTimeout { get; set; }
+    [Parameter] public JsonElement? CanDrop { get; set; }
     [Parameter] public JsonElement? DataAdapter { get; set; }
     [Parameter] public string? AdapterMode { get; set; }
     [Parameter] public JsonElement? ErrorTemplate { get; set; }
@@ -99,6 +102,7 @@ public partial class WarKanban : IAsyncDisposable
     [Parameter] public JsonElement? ColumnMinBodyHeight { get; set; }
     [Parameter] public double? ScrollLeft { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAdapterCall { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnFocusChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBoardReady { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBreakpointChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnRenderedColumnsChange { get; set; }
@@ -133,6 +137,9 @@ public partial class WarKanban : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnCardDragOver { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCardDragEnd { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSwimlanesBuilt { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnFocusRestored { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnMoveBlocked { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnMoveTimeout { get; set; }
 
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -170,6 +177,7 @@ public partial class WarKanban : IAsyncDisposable
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
                 ["war-adapter-call"] = nameof(ReceiveOnAdapterCall),
+                ["war-focus-change"] = nameof(ReceiveOnFocusChange),
                 ["war-board-ready"] = nameof(ReceiveOnBoardReady),
                 ["war-breakpoint-change"] = nameof(ReceiveOnBreakpointChange),
                 ["war-rendered-columns-change"] = nameof(ReceiveOnRenderedColumnsChange),
@@ -204,6 +212,9 @@ public partial class WarKanban : IAsyncDisposable
                 ["war-card-drag-over"] = nameof(ReceiveOnCardDragOver),
                 ["war-card-drag-end"] = nameof(ReceiveOnCardDragEnd),
                 ["war-swimlanes-built"] = nameof(ReceiveOnSwimlanesBuilt),
+                ["war-focus-restored"] = nameof(ReceiveOnFocusRestored),
+                ["war-move-blocked"] = nameof(ReceiveOnMoveBlocked),
+                ["war-move-timeout"] = nameof(ReceiveOnMoveTimeout),
             });
         }
 
@@ -251,6 +262,9 @@ public partial class WarKanban : IAsyncDisposable
             ["headerSticky"] = HeaderSticky,
             ["footerSticky"] = FooterSticky,
             ["announceFooter"] = AnnounceFooter,
+            ["keyboard"] = Keyboard,
+            ["moveTimeout"] = MoveTimeout,
+            ["canDrop"] = CanDrop,
             ["dataAdapter"] = DataAdapter,
             ["adapterMode"] = AdapterMode,
             ["errorTemplate"] = ErrorTemplate,
@@ -298,6 +312,12 @@ public partial class WarKanban : IAsyncDisposable
     public async Task ReceiveOnAdapterCall(JsonElement detail)
     {
         await OnAdapterCall.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnFocusChange(JsonElement detail)
+    {
+        await OnFocusChange.InvokeAsync(detail);
     }
 
     [JSInvokable]
@@ -502,6 +522,24 @@ public partial class WarKanban : IAsyncDisposable
     public async Task ReceiveOnSwimlanesBuilt(JsonElement detail)
     {
         await OnSwimlanesBuilt.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnFocusRestored(JsonElement detail)
+    {
+        await OnFocusRestored.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnMoveBlocked(JsonElement detail)
+    {
+        await OnMoveBlocked.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnMoveTimeout(JsonElement detail)
+    {
+        await OnMoveTimeout.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

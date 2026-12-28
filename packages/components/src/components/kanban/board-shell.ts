@@ -120,9 +120,6 @@ export interface CellShell {
   readonly key: string;
   readonly columnId: string;
   readonly laneId?: unknown;
-  readonly role?: unknown;
-  readonly label?: unknown;
-  readonly isMultiple?: unknown;
   readonly isLong: boolean;
   readonly isVirtual?: boolean;
   readonly isOver?: boolean;
@@ -138,9 +135,6 @@ export function renderCellShell(
 ): TemplateResult {
   return html`<ul
     class="war-kanban-cards"
-    role=${cell.role ?? nothing}
-    aria-label=${cell.label ?? nothing}
-    aria-multiselectable=${cell.isMultiple ?? nothing}
     data-cell=${cell.key}
     data-column=${cell.columnId}
     data-lane=${cell.laneId ?? nothing}
@@ -165,8 +159,6 @@ export interface CardShell {
   readonly position: number;
   readonly total: number;
   readonly tabIndex?: unknown;
-  readonly role?: unknown;
-  readonly ariaSelected?: unknown;
   readonly describedBy?: unknown;
   readonly isMovable?: boolean;
   readonly isSelected?: boolean;
@@ -185,8 +177,6 @@ export function renderCardShell(
     class="war-kanban-card"
     part="card"
     data-card-id=${card.id}
-    role=${card.role ?? nothing}
-    aria-selected=${card.ariaSelected ?? nothing}
     tabindex=${card.tabIndex ?? nothing}
     aria-posinset=${card.position + 1}
     aria-setsize=${card.total}

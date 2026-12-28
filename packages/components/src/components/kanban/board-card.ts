@@ -1,5 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
+import { renderGridRow } from './board-grid.js';
 import { renderCardShell } from './board-shell.js';
 import type { KanbanHost } from './kanban-host.js';
 import type { KanbanCard } from './kanban-types.js';
@@ -169,26 +170,18 @@ export function renderCard(
     : nothing;
   const body = renderCardBody(context, card);
   const rest = html`${ui.pending.has(card.id) && host.pendingTemplate ? host.pendingTemplate(card) : nothing}${renderCardActions(context, card)}`;
-  return renderCardShell(
-    {
-      id: card.id,
-      role: isRow ? 'row' : null,
-      ariaSelected: isRow && selectable ? String(selected) : null,
-      position,
-      total,
-      tabIndex: interactive ? getCardStop(host, ui.activeId === card.id) : null,
-      describedBy: isMovable ? 'war-kanban-help' : null,
-      isMovable,
-      isSelected: selected,
-      isDragged: ui.dragIds.includes(card.id),
-      isPending: ui.pending.has(card.id),
-    },
-    isRow ? nothing : check,
-    isRow
-      ? html`<div class="war-kanban-gridcell" role="gridcell">
-          ${check}${body}${rest}
-        </div>`
-      : body,
-    isRow ? nothing : rest,
-  );
+  const shell = {
+    id: card.id,
+    position,
+    total,
+    tabIndex: interactive ? getCardStop(host, ui.activeId === card.id) : null,
+    describedBy: isMovable ? 'war-kanban-help' : null,
+    isMovable,
+    isSelected: selected,
+    isDragged: ui.dragIds.includes(card.id),
+    isPending: ui.pending.has(card.id),
+  };
+  return isRow
+    ? renderGridRow(shell, html`${check}${body}${rest}`, selectable)
+    : renderCardShell(shell, check, body, rest);
 }

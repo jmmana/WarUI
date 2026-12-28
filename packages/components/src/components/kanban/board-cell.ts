@@ -1,5 +1,4 @@
-import { html, nothing, type TemplateResult } from 'lit';
-import { styleMap } from 'lit/directives/style-map.js';
+import { nothing, type TemplateResult } from 'lit';
 import type { KanbanCard, KanbanColumn } from './kanban-types.js';
 import type { KanbanHost } from './kanban-host.js';
 import { isVertical } from './board-axis.js';
@@ -8,22 +7,15 @@ import type { ColumnContext } from './board-column.js';
 import { hasEmptyColumn, renderEmptyColumn } from './board-empty.js';
 import { getCellKey } from './board-model.js';
 import { getBoardUi, type DropTarget } from './board-state.js';
+import { renderDropMarker, renderGridCell, renderSpace } from './board-grid.js';
 import { renderKeptList } from './keep-repeat.js';
 import {
   renderCellShell,
   renderItemShell,
+  type CellShell,
   VIRTUAL_THRESHOLD,
 } from './board-shell.js';
 import { getCardWindow, type CardRow } from './board-window.js';
-
-/** Renders the empty height that stands for cards not mounted. */
-function renderSpace(height: number): TemplateResult {
-  return html`<li
-    class="war-kanban-space"
-    role="presentation"
-    style=${styleMap({ blockSize: `${Math.max(0, height)}px` })}
-  ></li>`;
-}
 
 /** Returns the id of the placeholder of a cell, so the column can point at it. */
 function getEmptyId(columnId: string, laneId = ''): string {
@@ -87,6 +79,19 @@ function getCellRows(
   return { rows: range.rows, isVirtual: true };
 }
 
+/** Renders the cards of one cell as the grid of its column. */
+function renderColumnGrid(
+  host: KanbanHost,
+  column: KanbanColumn,
+  shell: CellShell & { readonly total: number },
+  rows: unknown,
+  marker: unknown,
+): TemplateResult {
+  const isMultiple = host.selectionMode === 'multiple';
+  const grid = { ...shell, label: column.title, isMultiple };
+  return renderGridCell(grid, rows, marker);
+}
+
 /** Renders the cards of one cell, windowed when long; a grid needs rows, so an empty one stays a list. */
 export function renderCell(
   context: ColumnContext,
@@ -98,41 +103,39 @@ export function renderCell(
   const cards = model.cells.get(key) ?? [];
   const { rows, isVirtual } = getCellRows(host, column.id, key, cards);
   const target = getCellTarget(host, column.id, laneId);
-  const marker = html`<li
-    class="war-kanban-drop"
-    part="drop-indicator"
-    role="presentation"
-  ></li>`;
   const isGrid = host.keyboard?.semantics === 'grid' && cards.length > 0;
+  const marker = renderDropMarker(isGrid);
   const isLong =
     cards.length > VIRTUAL_THRESHOLD && host.scrollMode !== 'board';
-  return renderCellShell(
-    {
-      key,
-      columnId: column.id,
-      laneId,
-      role: isGrid ? 'grid' : null,
-      label: isGrid ? column.title : null,
-      isMultiple: isGrid && host.selectionMode === 'multiple' ? 'true' : null,
-      isLong,
-      isVirtual,
-      isOver: Boolean(target),
-      isBlocked: Boolean(target?.isBlocked),
+  const shell = {
+    key,
+    columnId: column.id,
+    laneId,
+    total: cards.length,
+    isLong,
+    isVirtual,
+    isOver: Boolean(target),
+    isBlocked: Boolean(target?.isBlocked),
+  };
+  const items = renderKeptList(
+    rows,
+    (row, at) => (typeof row === 'number' ? cards[row]!.id : at),
+    (row) => {
+      if (typeof row !== 'number') return renderSpace(row.space, isGrid);
+      const card = cards[row]!;
+      return renderItemShell(
+        target?.beforeId === card.id ? marker : nothing,
+        renderCard(context, card, row, cards.length),
+      );
     },
-    renderKeptList(
-      rows,
-      (row, at) => (typeof row === 'number' ? cards[row]!.id : at),
-      (row) => {
-        if (typeof row !== 'number') return renderSpace(row.space);
-        const card = cards[row]!;
-        return renderItemShell(
-          target?.beforeId === card.id ? marker : nothing,
-          renderCard(context, card, row, cards.length),
-        );
-      },
-      'data-card-id',
-    ),
-    target && target.beforeId === null ? marker : nothing,
+    'data-card-id',
+  );
+  const last = target && target.beforeId === null ? marker : nothing;
+  if (isGrid) return renderColumnGrid(host, column, shell, items, last);
+  return renderCellShell(
+    shell,
+    items,
+    last,
     !cards.length && !target
       ? renderEmptyColumn(context, column, getEmptyId(column.id, laneId))
       : nothing,
