@@ -163,6 +163,7 @@ type NativeElement = HTMLElement & {
   resetShortcut?: string | false | undefined;
   confirmReset?: WarPropertyResetAll['confirm'];
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
+  defaultContext?: unknown;
   typeComparers?:
     Record<string, (a: unknown, b: unknown) => boolean> | undefined;
   defaultComparer?: 'strict' | 'deep' | undefined;
@@ -272,6 +273,7 @@ export interface WarPropertyGridProps extends Omit<
   | 'resetShortcut'
   | 'confirmReset'
   | 'modifiedFilter'
+  | 'defaultContext'
   | 'typeComparers'
   | 'defaultComparer'
   | 'floatTolerance'
@@ -320,6 +322,7 @@ export interface WarPropertyGridProps extends Omit<
   | 'onPropertiesChange'
   | 'onSortError'
   | 'onMetadataRecomputed'
+  | 'onDefaultsChange'
   | 'onLocaleChange'
   | 'onNameWidthChange'
   | 'onDirtyChange'
@@ -435,6 +438,7 @@ export interface WarPropertyGridProps extends Omit<
   resetShortcut?: string | false | undefined;
   confirmReset?: WarPropertyResetAll['confirm'];
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
+  defaultContext?: unknown;
   typeComparers?:
     Record<string, (a: unknown, b: unknown) => boolean> | undefined;
   defaultComparer?: 'strict' | 'deep' | undefined;
@@ -571,6 +575,7 @@ export interface WarPropertyGridProps extends Omit<
   ) => void;
   onSortError?: (event: CustomEvent<{ error: unknown }>) => void;
   onMetadataRecomputed?: (event: CustomEvent<{ keys: string[] }>) => void;
+  onDefaultsChange?: (event: CustomEvent<{ paths: string[] }>) => void;
   onLocaleChange?: (event: CustomEvent<{ locale: string }>) => void;
   onNameWidthChange?: (event: CustomEvent<{ nameWidth: number }>) => void;
   onDirtyChange?: (event: CustomEvent<{ dirty: boolean }>) => void;
@@ -675,6 +680,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       resetShortcut,
       confirmReset,
       modifiedFilter,
+      defaultContext,
       typeComparers,
       defaultComparer,
       floatTolerance,
@@ -723,6 +729,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       onPropertiesChange,
       onSortError,
       onMetadataRecomputed,
+      onDefaultsChange,
       onLocaleChange,
       onNameWidthChange,
       onDirtyChange,
@@ -833,6 +840,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'resetShortcut', resetShortcut);
       syncProp(node, 'confirmReset', confirmReset);
       syncProp(node, 'modifiedFilter', modifiedFilter);
+      syncProp(node, 'defaultContext', defaultContext);
       syncProp(node, 'typeComparers', typeComparers);
       syncProp(node, 'defaultComparer', defaultComparer);
       syncProp(node, 'floatTolerance', floatTolerance);
@@ -1118,6 +1126,10 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         'war-metadata-recomputed',
         handleonMetadataRecomputed,
       );
+      const handleonDefaultsChange = (event: Event) => {
+        onDefaultsChange?.(event as CustomEvent<{ paths: string[] }>);
+      };
+      node.addEventListener('war-defaults-change', handleonDefaultsChange);
       const handleonLocaleChange = (event: Event) => {
         onLocaleChange?.(event as CustomEvent<{ locale: string }>);
       };
@@ -1227,6 +1239,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
           'war-metadata-recomputed',
           handleonMetadataRecomputed,
         );
+        node.removeEventListener('war-defaults-change', handleonDefaultsChange);
         node.removeEventListener('war-locale-change', handleonLocaleChange);
         node.removeEventListener(
           'war-name-width-change',

@@ -161,6 +161,7 @@ type NativeElement = HTMLElement & {
   resetShortcut?: string | false | undefined;
   confirmReset?: WarPropertyResetAll['confirm'];
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
+  defaultContext?: unknown;
   typeComparers?:
     Record<string, (a: unknown, b: unknown) => boolean> | undefined;
   defaultComparer?: 'strict' | 'deep' | undefined;
@@ -220,6 +221,7 @@ type NativeElement = HTMLElement & {
       (war-properties-change)="handleonPropertiesChange($event)"
       (war-sort-error)="handleonSortError($event)"
       (war-metadata-recomputed)="handleonMetadataRecomputed($event)"
+      (war-defaults-change)="handleonDefaultsChange($event)"
       (war-locale-change)="handleonLocaleChange($event)"
       (war-name-width-change)="handleonNameWidthChange($event)"
       (war-dirty-change)="handleonDirtyChange($event)"
@@ -364,6 +366,7 @@ export class WarPropertyGrid {
   readonly resetShortcut = input<string | false | undefined>();
   readonly confirmReset = input<WarPropertyResetAll['confirm']>();
   readonly modifiedFilter = input<WarPropertyModifiedFilter | undefined>();
+  readonly defaultContext = input<unknown>();
   readonly typeComparers = input<
     Record<string, (a: unknown, b: unknown) => boolean> | undefined
   >();
@@ -488,6 +491,7 @@ export class WarPropertyGrid {
     output<CustomEvent<{ added: string[]; removed: string[] }>>();
   readonly sortError = output<CustomEvent<{ error: unknown }>>();
   readonly metadataRecomputed = output<CustomEvent<{ keys: string[] }>>();
+  readonly defaultsChange = output<CustomEvent<{ paths: string[] }>>();
   readonly localeChange = output<CustomEvent<{ locale: string }>>();
   readonly nameWidthChange = output<CustomEvent<{ nameWidth: number }>>();
   readonly dirtyChange = output<CustomEvent<{ dirty: boolean }>>();
@@ -617,6 +621,7 @@ export class WarPropertyGrid {
       syncProp(control, 'resetShortcut', this.resetShortcut());
       syncProp(control, 'confirmReset', this.confirmReset());
       syncProp(control, 'modifiedFilter', this.modifiedFilter());
+      syncProp(control, 'defaultContext', this.defaultContext());
       syncProp(control, 'typeComparers', this.typeComparers());
       syncProp(control, 'defaultComparer', this.defaultComparer());
       syncProp(control, 'floatTolerance', this.floatTolerance());
@@ -941,6 +946,12 @@ export class WarPropertyGrid {
     const customEvent = event as CustomEvent<{ keys: string[] }>;
 
     this.metadataRecomputed.emit(customEvent);
+  }
+
+  protected handleonDefaultsChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ paths: string[] }>;
+
+    this.defaultsChange.emit(customEvent);
   }
 
   protected handleonLocaleChange(event: Event): void {

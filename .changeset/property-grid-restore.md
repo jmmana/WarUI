@@ -23,3 +23,7 @@ only.
 
 `equals` on a descriptor, `typeComparers`, `defaultComparer` and
 `floatTolerance` decide when two values count as the same.
+
+A computed default also gets `defaultContext`; `refreshDefaults()` computes
+them again and `war-defaults-change` lists those that moved. Resetting several
+properties at once uses the defaults as they are after the reset.

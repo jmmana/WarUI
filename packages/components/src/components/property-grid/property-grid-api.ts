@@ -166,6 +166,9 @@ export abstract class PropertyGridApi extends WarElement {
   /** Makes the property count as dirty, even when it equals the original. */
   abstract markDirty(path: string | WarPropertyPath): void;
 
+  /** Computes every computed default again, after outside data changed. */
+  abstract refreshDefaults(): void;
+
   /** The differences as paths, an RFC 6902 patch or a merge patch. */
   abstract getDiff(format?: 'paths' | 'jsonPatch' | 'mergePatch'): unknown;
 

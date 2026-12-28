@@ -126,6 +126,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public JsonElement? ResetShortcut { get; set; }
     [Parameter] public JsonElement? ConfirmReset { get; set; }
     [Parameter] public JsonElement? ModifiedFilter { get; set; }
+    [Parameter] public JsonElement? DefaultContext { get; set; }
     [Parameter] public JsonElement? TypeComparers { get; set; }
     [Parameter] public string? DefaultComparer { get; set; }
     [Parameter] public JsonElement? FloatTolerance { get; set; }
@@ -174,6 +175,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnPropertiesChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSortError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnMetadataRecomputed { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnDefaultsChange { get; set; }
     [Parameter] public EventCallback<WarPropertyGridLocaleChangeDetail> OnLocaleChange { get; set; }
     [Parameter] public EventCallback<WarPropertyGridNameWidthChangeDetail> OnNameWidthChange { get; set; }
     [Parameter] public EventCallback<WarPropertyGridDirtyChangeDetail> OnDirtyChange { get; set; }
@@ -250,6 +252,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
                 ["war-properties-change"] = nameof(ReceiveOnPropertiesChange),
                 ["war-sort-error"] = nameof(ReceiveOnSortError),
                 ["war-metadata-recomputed"] = nameof(ReceiveOnMetadataRecomputed),
+                ["war-defaults-change"] = nameof(ReceiveOnDefaultsChange),
                 ["war-locale-change"] = nameof(ReceiveOnLocaleChange),
                 ["war-name-width-change"] = nameof(ReceiveOnNameWidthChange),
                 ["war-dirty-change"] = nameof(ReceiveOnDirtyChange),
@@ -354,6 +357,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
             ["resetShortcut"] = ResetShortcut,
             ["confirmReset"] = ConfirmReset,
             ["modifiedFilter"] = ModifiedFilter,
+            ["defaultContext"] = DefaultContext,
             ["typeComparers"] = TypeComparers,
             ["defaultComparer"] = DefaultComparer,
             ["floatTolerance"] = FloatTolerance,
@@ -598,6 +602,12 @@ public partial class WarPropertyGrid : IAsyncDisposable
     public async Task ReceiveOnMetadataRecomputed(JsonElement detail)
     {
         await OnMetadataRecomputed.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDefaultsChange(JsonElement detail)
+    {
+        await OnDefaultsChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

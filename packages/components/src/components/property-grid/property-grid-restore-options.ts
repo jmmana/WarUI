@@ -22,6 +22,8 @@ export abstract class PropertyGridRestoreOptions extends PropertyGridForwardedAp
   declare confirmReset: WarPropertyResetAll['confirm'];
   /** Shows only the rows that changed, with their parents. */
   declare modifiedFilter: WarPropertyModifiedFilter | undefined;
+  /** Handed to computed defaults as their third argument. */
+  declare defaultContext: unknown;
   /** `equals` by type name, for properties without their own. */
   declare typeComparers:
     Record<string, (a: unknown, b: unknown) => boolean> | undefined;

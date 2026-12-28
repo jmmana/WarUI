@@ -159,6 +159,7 @@ type NativeElement = HTMLElement & {
   resetShortcut?: string | false | undefined;
   confirmReset?: WarPropertyResetAll['confirm'];
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
+  defaultContext?: unknown;
   typeComparers?:
     Record<string, (a: unknown, b: unknown) => boolean> | undefined;
   defaultComparer?: 'strict' | 'deep' | undefined;
@@ -436,6 +437,7 @@ export const WarPropertyGrid = defineComponent({
     modifiedFilter: {
       type: null as unknown as PropType<WarPropertyModifiedFilter | undefined>,
     },
+    defaultContext: { type: null as unknown as PropType<unknown> },
     typeComparers: {
       type: null as unknown as PropType<
         Record<string, (a: unknown, b: unknown) => boolean> | undefined
@@ -610,6 +612,8 @@ export const WarPropertyGrid = defineComponent({
       event instanceof CustomEvent,
     'metadata-recomputed': (event: CustomEvent<{ keys: string[] }>) =>
       event instanceof CustomEvent,
+    'defaults-change': (event: CustomEvent<{ paths: string[] }>) =>
+      event instanceof CustomEvent,
     'locale-change': (event: CustomEvent<{ locale: string }>) =>
       event instanceof CustomEvent,
     'name-width-change': (event: CustomEvent<{ nameWidth: number }>) =>
@@ -726,6 +730,7 @@ export const WarPropertyGrid = defineComponent({
         syncProp(node, 'resetShortcut', props.resetShortcut);
         syncProp(node, 'confirmReset', props.confirmReset);
         syncProp(node, 'modifiedFilter', props.modifiedFilter);
+        syncProp(node, 'defaultContext', props.defaultContext);
         syncProp(node, 'typeComparers', props.typeComparers);
         syncProp(node, 'defaultComparer', props.defaultComparer);
         syncProp(node, 'floatTolerance', props.floatTolerance);
@@ -986,6 +991,11 @@ export const WarPropertyGrid = defineComponent({
             event: CustomEvent<{ keys: string[] }>,
           ) => {
             emit('metadata-recomputed', event);
+          },
+          'on:war-defaults-change': (
+            event: CustomEvent<{ paths: string[] }>,
+          ) => {
+            emit('defaults-change', event);
           },
           'on:war-locale-change': (event: CustomEvent<{ locale: string }>) => {
             emit('locale-change', event);

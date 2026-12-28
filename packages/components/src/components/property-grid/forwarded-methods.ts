@@ -3,6 +3,7 @@
  * the method's name. Those that answer at once get the element; the rest get
  * the context.
  */
+import { applyDerivedRefresh } from './derive.js';
 import { loadFailedProviders } from './async-sources.js';
 import { applyDiscard, applyPending, applyTransaction } from './batch.js';
 import {
@@ -96,6 +97,7 @@ export {
   isPathDirty,
   handleAccept as acceptChanges,
   setDirtyMark as markDirty,
+  applyDerivedRefresh as refreshDefaults,
   getErrors as validate,
   getHistory,
   getHistoryLength,

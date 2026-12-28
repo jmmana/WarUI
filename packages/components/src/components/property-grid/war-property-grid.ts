@@ -87,6 +87,7 @@ export type * from './property-grid-types.js';
  * @fires {CustomEvent<{added: string[], removed: string[]}>} war-properties-change - `addProperty` or `removeProperty` changed the object.
  * @fires {CustomEvent<{error: unknown}>} war-sort-error - A comparator threw; its rows stay as declared.
  * @fires {CustomEvent<{keys: string[]}>} war-metadata-recomputed - Descriptor functions ran again.
+ * @fires {CustomEvent<{paths: string[]}>} war-defaults-change - Computed defaults changed.
  * @fires {CustomEvent<{locale: string}>} war-locale-change - `locale` changed.
  * @fires {CustomEvent<{nameWidth: number}>} war-name-width-change - The user resized the name column.
  * @fires {CustomEvent<{dirty: boolean}>} war-dirty-change - `isDirty` became true or false.
@@ -292,7 +293,6 @@ export class WarPropertyGrid extends PropertyGridOptions {
 }
 
 defineWarElement('property-grid', WarPropertyGrid);
-
 declare global {
   interface HTMLElementTagNameMap {
     'war-property-grid': WarPropertyGrid;

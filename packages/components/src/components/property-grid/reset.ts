@@ -1,5 +1,8 @@
 /** Putting properties back to their default, one or all. */
 import { applyDefault, type Outcome } from './property-commit.js';
+import { hasDeclaredDefault, isNonDefaultValue } from './defaults.js';
+import { getPathDescriptor } from './host-descriptors.js';
+import { getPath } from './object-path.js';
 import { getState } from './grid-state.js';
 import { closeTransaction, openTransaction } from './history-transaction.js';
 import { isReadOnlyPath } from './read-only.js';
@@ -26,6 +29,40 @@ export function applyPathReset(
   return typeof done === 'boolean' ? report(done) : done.then(report);
 }
 
+/** True when the default of the path, as it is now, is not its value. */
+function isAway(context: GridContext, keys: readonly string[]): boolean {
+  const descriptor = getPathDescriptor(context.host, keys);
+  const value = getPath(getState(context.host).targets[0], keys);
+  return isNonDefaultValue(descriptor, value);
+}
+
+/** The rows at their default now, which a computed default can move. */
+const getSettled = (context: GridContext) =>
+  getAllRows(context).filter(
+    (row): row is PropertyRow =>
+      row.kind === 'property' &&
+      !row.readOnly &&
+      !row.nonDefault &&
+      hasDeclaredDefault(row.descriptor),
+  );
+
+/**
+ * A computed default may read a property of the same batch: whatever it left
+ * away from its default goes back again, a few rounds at most.
+ */
+function applyMoved(
+  context: GridContext,
+  paths: Set<string>,
+  candidates: readonly (readonly string[])[],
+): void {
+  for (let round = 0; round < 3; round++) {
+    const moved = candidates.filter((keys) => isAway(context, keys));
+    if (!moved.length) return;
+    for (const keys of moved)
+      if (applyDefault(context, keys) !== false) paths.add(keys.join('.'));
+  }
+}
+
 /** Puts several rows back as one history step. */
 export function applyRows(
   context: GridContext,
@@ -35,22 +72,29 @@ export function applyRows(
   const state = getState(context.host);
   state.drafts.clear();
   state.nodes.clear();
-  const paths: string[] = [];
+  const paths = new Set<string>();
   let isDone = true;
+  const isToDefault = restore === applyDefault;
+  const candidates = isToDefault
+    ? getSettled(context).map((row) => row.path)
+    : [];
   // One step for all the writes.
   openTransaction(context);
   // A page callback may throw: the transaction must not stay open.
   try {
     for (const row of rows) {
-      const done = restore(context, row.path) !== false;
-      if (done) paths.push(row.path.join('.'));
-      isDone = done && isDone;
+      const done = restore(context, row.path);
+      if (done !== false) paths.add(row.path.join('.'));
+      // A write still waiting for an answer is not asked again.
+      if (isToDefault && done === true) candidates.push(row.path);
+      isDone = done !== false && isDone;
     }
+    applyMoved(context, paths, candidates);
   } finally {
     closeTransaction(context);
   }
   context.host.requestUpdate();
-  return { paths, isDone };
+  return { paths: [...paths], isDone };
 }
 
 /** The changed rows; one under another goes back with it. */

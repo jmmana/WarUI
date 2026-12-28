@@ -47,6 +47,7 @@ export interface PropertyGridForwardedApi {
   isPathDirty(path: string | WarPropertyPath): boolean;
   acceptChanges(paths?: readonly (string | WarPropertyPath)[]): void;
   markDirty(path: string | WarPropertyPath): void;
+  refreshDefaults(): void;
   getDiff(format?: 'paths' | 'jsonPatch' | 'mergePatch'): unknown;
   markClean(): void;
   refresh(path?: string | WarPropertyPath): void;
