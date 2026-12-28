@@ -110,7 +110,7 @@ function addInputFamilyTypes(componentTypes: string[], prefix: string, source: s
 /** Lists the diagram types that come from core; the element's own option types go into componentTypes. */
 function splitDiagramTypes(componentTypes: string[], prefix: string, source: string): string[] {
   // Option types declared by the diagram element itself ship from the components package.
-  const diagramElementTypes = new Set(['DiagramPortOptions', 'DiagramTransformOptions']);
+  const diagramElementTypes = new Set(['DiagramExportNode', 'DiagramPortOptions', 'DiagramTransformOptions']);
   const allDiagramTypes =
     prefix === 'WarDiagram' ? listUniqueMatches(source, /\bDiagram[A-Z][A-Za-z0-9_]*\b/g) : [];
   componentTypes.push(...allDiagramTypes.filter((n) => diagramElementTypes.has(n)));

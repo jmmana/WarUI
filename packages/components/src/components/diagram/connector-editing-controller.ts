@@ -7,10 +7,18 @@ import { diagramAddWaypoint, diagramRemoveWaypoint } from '@warlockcode/warui-co
 import type { DiagramConnector, DiagramPoint } from '@warlockcode/warui-core/diagram/model';
 import { css, render, svg } from 'lit';
 import type { WarFeatureController } from '../../base/features.js';
+import {
+  getBorderPlace,
+  getEndKeyPlace,
+  getMovedEnd,
+  renderEndHandles,
+  type ConnectorEnd,
+} from './connector-ends.js';
 import type { DiagramHost } from './diagram-host.js';
 
 export const styles = css`
   .war-waypoint,
+  .war-end,
   .war-reset-path {
     fill: var(--war-diagram-color-surface, Canvas);
     stroke: var(--war-diagram-selection, Highlight);
@@ -27,6 +35,7 @@ export const styles = css`
     pointer-events: none;
   }
   .war-waypoint:focus-visible,
+  .war-end:focus-visible,
   .war-reset-path:focus-visible {
     stroke-width: 4px;
   }
@@ -47,6 +56,8 @@ interface Drag {
   /** Waypoint being moved; undefined until a new one is inserted. */
   index: number | undefined;
   moved: boolean;
+  /** Set while an end slides along its node. */
+  end?: ConnectorEnd;
 }
 
 const getConnector = (host: DiagramHost, id: string) => host.model.connectors.find((c) => c.id === id);
@@ -119,12 +130,13 @@ class ConnectorEditing implements WarFeatureController {
     const target = event.target as Element;
     if (event.button !== 0) return;
     if (target.closest('.war-reset-path')) return event.stopPropagation();
-    const handle = target.closest('.war-waypoint');
+    const end = target.closest('.war-end');
+    const handle = end ?? target.closest('.war-waypoint');
     const id = (handle ?? target.closest('.diagram-connector'))?.getAttribute('data-connector-id');
     if (!id) return;
     event.stopPropagation();
-    const index = handle ? Number(handle.getAttribute('data-waypoint')) : undefined;
-    this.#drag = { id, index, pointerId: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
+    const index = handle && !end ? Number(handle.getAttribute('data-waypoint')) : undefined;
+    this.#drag = { id, index, pointerId: event.pointerId, x: event.clientX, y: event.clientY, moved: false, end: (end?.getAttribute('data-end') ?? undefined) as ConnectorEnd | undefined };
   }
 
   #handlePointerMove(event: PointerEvent) {
@@ -137,10 +149,24 @@ class ConnectorEditing implements WarFeatureController {
     if (!drag.moved) {
       drag.moved = true;
       (event.target as Element).closest('svg')?.setPointerCapture?.(event.pointerId);
-      if (drag.index === undefined) drag.index = createWaypoint(this.host, drag.id, at);
+      if (!drag.end && drag.index === undefined) drag.index = createWaypoint(this.host, drag.id, at);
       else this.host.setSnapshot();
     }
-    this.#updateWaypoint(drag.id, drag.index!, at);
+    if (drag.end) this.#updateEnd(drag.id, drag.end, at);
+    else this.#updateWaypoint(drag.id, drag.index!, at);
+  }
+
+  #updateEnd(id: string, end: ConnectorEnd, at: DiagramPoint) {
+    const connector = getConnector(this.host, id);
+    const node = connector && this.host.model.getNode(connector[end].nodeId);
+    if (node) setConnector(this.host, getMovedEnd(connector, end, getBorderPlace(node, at)));
+  }
+
+  #emitRoute(id: string) {
+    const connector = getConnector(this.host, id);
+    if (!connector) return;
+    const { points = [], source, target } = connector;
+    this.host.emit('connector-route-change', { id, points, source, target });
   }
 
   #updateWaypoint(id: string, index: number, at: DiagramPoint) {
@@ -158,7 +184,7 @@ class ConnectorEditing implements WarFeatureController {
     if (!drag.moved) return;
     event.stopPropagation();
     this.host.pointerSelectedAt = event.timeStamp;
-    this.host.emit('connector-route-change', { id: drag.id, points: getConnector(this.host, drag.id)?.points ?? [] });
+    this.#emitRoute(drag.id);
   }
 
   #handleDoubleClick(event: MouseEvent) {
@@ -180,7 +206,14 @@ class ConnectorEditing implements WarFeatureController {
     const connector = id ? getConnector(this.host, id) : undefined;
     if (!connector || event.ctrlKey || event.metaKey || event.altKey) return;
     const key = event.key.toLowerCase();
-    if (target.matches('.war-waypoint')) this.#handleWaypointKey(event, target, connector);
+    if (target.matches('.war-end')) {
+      const end = target.getAttribute('data-end') as ConnectorEnd;
+      const place = getEndKeyPlace(this.host, connector, end, event);
+      if (!place) return;
+      this.host.setSnapshot();
+      setConnector(this.host, getMovedEnd(connector, end, place));
+      this.#emitRoute(connector.id);
+    } else if (target.matches('.war-waypoint')) this.#handleWaypointKey(event, target, connector);
     else if (target.matches('.war-reset-path') ? key === 'enter' || key === ' ' : key === 'r') {
       updateWaypoints(this.host, connector, []);
     } else if (key === 'w' && target.matches('.diagram-connector')) this.#createMiddleWaypoint(connector.id);
@@ -245,7 +278,7 @@ class ConnectorEditing implements WarFeatureController {
       (p, index) => svg`<circle class="war-waypoint" part="waypoint" cx=${p.x} cy=${p.y} r="6" tabindex="0" role="button"
         aria-label=${this.host.extras.t('waypoint.label', { index: index + 1, connector: connector.id })}
         data-connector-id=${connector.id} data-waypoint=${index}></circle>`,
-    )}${
+    )}${selected ? renderEndHandles(this.host, connector) : ''}${
       selected && first && this.host.resetPathButton ? this.#renderReset(connector, first) : ''
     }`;
   }

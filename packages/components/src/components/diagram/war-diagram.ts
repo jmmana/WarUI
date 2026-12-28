@@ -71,9 +71,10 @@ import { DIAGRAM_STATES_STYLES } from './diagram-styles-states.js';
  * @csspart table-toggle - The "show more / show less" control of a long table.
  * @csspart note - The "has note" marker of a table or column.
  * @csspart legend - The flow legend.
- * @fires {CustomEvent<{id: string, points: DiagramPoint[]}>} war-connector-route-change - With `connector-editing`, the user added, moved or removed waypoints of a connector; `points` is empty after "Reset path".
+ * @fires {CustomEvent<{id: string, points: DiagramPoint[], source?: DiagramEndpoint, target?: DiagramEndpoint}>} war-connector-route-change - With `connector-editing`, the user added, moved or removed waypoints of a connector, or slid one of its ends (then `source` and `target` carry `side` and `offset`); `points` is empty after "Reset path".
  * @csspart waypoint - A draggable waypoint handle, with `connector-editing`.
  * @csspart reset-path-label - The text of the "Reset path" button.
+ * @csspart end-handle - The handle that slides a connector end along its node, with `connector-editing`.
  * @csspart reset-path - The button that removes the waypoints of the selected connector.
  */
 
@@ -105,7 +106,7 @@ export class WarDiagram extends DiagramPropsAccessibilityRuntimeState {
       load: () => import('./features/html-overlay.js'),
     },
     exportFiles: {
-      props: [],
+      props: { exportNode: undefined },
       load: () => import('./features/export-files.js'),
     },
     erEditor: {
@@ -157,7 +158,7 @@ export class WarDiagram extends DiagramPropsAccessibilityRuntimeState {
   }
 }
 
-export type { DiagramPngOptions,DiagramSvgOptions,DiagramTableOptions } from './diagram-types.js';
+export type { DiagramExportNode,DiagramPngOptions,DiagramSvgOptions,DiagramTableOptions } from './diagram-types.js';
 
 if (!globalThis.customElements?.get('war-diagram'))
   defineWarElement('diagram', WarDiagram);

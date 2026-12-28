@@ -2,6 +2,7 @@ import { type DiagramConnector,type DiagramModelSnapshot } from '@warlockcode/wa
 import { type DiagramNodeStyle } from '@warlockcode/warui-core/diagram/style';
 import type { PropertyDeclarations } from 'lit';
 import { DiagramPropsModelViewport } from './diagram-props-model-viewport.js';
+import type { DiagramExportNode } from './diagram-types.js';
 
 export class DiagramPropsGridMotionConnectors extends DiagramPropsModelViewport {
   static override properties: PropertyDeclarations = {
@@ -44,6 +45,7 @@ export class DiagramPropsGridMotionConnectors extends DiagramPropsModelViewport 
     snapToGrid: { type: Number, attribute: 'snap-to-grid' },
     htmlOverlay: { type: Boolean, attribute: 'html-overlay' },
     fitOnLoad: { type: Boolean, attribute: 'fit-on-load' },
+    exportNode: { attribute: false },
     wheelAction: { attribute: 'wheel-action' },
     toolbar: {},
   };
@@ -139,6 +141,11 @@ export class DiagramPropsGridMotionConnectors extends DiagramPropsModelViewport 
    * labels instead of the HTML.
    */
   declare htmlOverlay: boolean;
+  /**
+   * Draws your own content of a node in SVG and PNG exports, such as the HTML
+   * slotted over it. The result is cleaned: no scripts, handlers or outside links.
+   */
+  declare exportNode: DiagramExportNode | undefined;
   /** Fits the content in view once, as soon as there are nodes and a measured size. */
   declare fitOnLoad: boolean;
   /** What the wheel does: `zoom` (default), `pan`, or `none` to scroll the page. */

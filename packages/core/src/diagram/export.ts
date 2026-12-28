@@ -29,7 +29,9 @@ export function namespaceDiagramSvgIds(svg: string, prefix: string): string {
   if (!ids.size) return svg;
   return svg
     .replace(/(\sid=")([^"]*)"/g, (_m, a: string, id: string) => `${a}${prefix}${id}"`)
-    .replace(/url\(#([^)]+)\)/g, (m, id: string) => (ids.has(id) ? `url(#${prefix}${id})` : m))
+    .replace(/(url\((?:&quot;|["'])?#)([^)"'&]+)/g, (m, head: string, id: string) =>
+      ids.has(id) ? head + prefix + id : m,
+    )
     .replace(/((?:xlink:)?href=")#([^"]+)"/g, (m, a: string, id: string) =>
       ids.has(id) ? `${a}#${prefix}${id}"` : m,
     );

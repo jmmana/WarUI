@@ -1,3 +1,5 @@
+import type { DiagramNode } from '@warlockcode/warui-core/diagram/model';
+
 export type ErEditor =
   | { kind: 'edge'; id: string; x: number; y: number }
   | { kind: 'column'; nodeId: string; columnId: string; x: number; y: number }
@@ -6,6 +8,18 @@ export type ErEditor =
 export type { DiagramTableOptions } from '@warlockcode/warui-core/diagram/er-types';
 
 export type SelectionSource = 'user' | 'api' | 'keyboard';
+
+/**
+ * Draws one node in SVG and PNG exports: SVG markup or an SVG element, with
+ * `0 0` at the node's top left corner, or nothing to keep the default drawing.
+ * `element` is the child slotted over the node.
+ */
+export type DiagramExportNode = (context: {
+  node: DiagramNode;
+  width: number;
+  height: number;
+  element: Element | null;
+}) => string | SVGElement | null | undefined;
 
 export interface DiagramSvgOptions {
   /** Space around the content in model units. Defaults to 24. */

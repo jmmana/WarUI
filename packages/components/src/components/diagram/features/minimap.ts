@@ -66,7 +66,8 @@ function computeClampedBox(box: DiagramRect): DiagramRect {
 /** The colour the data gives a node, not the one of the theme. */
 function getOwnFill(element: WarDiagram, node: DiagramNode): string | undefined {
   const host = element as unknown as DiagramHost;
-  if (host.highContrastActive) return undefined;
+  // Resolving a style costs: a pan redraws every box, and most nodes have no colour of their own.
+  if (host.highContrastActive || !(node.style || node.classes?.length)) return undefined;
   const { style, sources } = host.resolveStyle(node, []);
   return sources.fill === 'theme' || typeof style.fill !== 'string' ? undefined : sanitizeDiagramPaint(style.fill);
 }
