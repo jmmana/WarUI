@@ -844,6 +844,7 @@ type NativeElement = HTMLElement & {
   now?: (() => number) | undefined;
   format?: string | undefined;
   strictFormat?: boolean;
+  formatFallback?: 'default' | undefined;
   locale?: string | undefined;
   hourCycle?: 'h12' | 'h23' | 'auto' | undefined;
   showSeconds?: boolean;
@@ -1834,6 +1835,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly now = input<(() => number) | undefined>();
   readonly format = input<string | undefined>();
   readonly strictFormat = input<boolean>();
+  readonly formatFallback = input<'default' | undefined>();
   readonly locale = input<string | undefined>();
   readonly hourCycle = input<'h12' | 'h23' | 'auto' | undefined>();
   readonly showSeconds = input<boolean>();
@@ -2564,6 +2566,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'now', this.now());
       syncProp(control, 'format', this.format());
       syncProp(control, 'strictFormat', this.strictFormat());
+      syncProp(control, 'formatFallback', this.formatFallback());
       syncProp(control, 'locale', this.locale());
       syncProp(control, 'hourCycle', this.hourCycle());
       syncProp(control, 'showSeconds', this.showSeconds());

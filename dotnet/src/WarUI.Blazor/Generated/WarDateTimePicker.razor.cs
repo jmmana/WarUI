@@ -632,6 +632,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? Now { get; set; }
     [Parameter] public string? Format { get; set; }
     [Parameter] public bool? StrictFormat { get; set; }
+    [Parameter] public string? FormatFallback { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public string? HourCycle { get; set; }
     [Parameter] public bool? ShowSeconds { get; set; }
@@ -927,6 +928,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["dev-warnings"] = DevWarnings,
         ["format"] = Format,
         ["strict-format"] = StrictFormat,
+        ["format-fallback"] = FormatFallback,
         ["locale"] = Locale,
         ["hour-cycle"] = HourCycle,
         ["show-seconds"] = ShowSeconds,
@@ -1576,6 +1578,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["now"] = Now,
             ["format"] = Format,
             ["strictFormat"] = StrictFormat,
+            ["formatFallback"] = FormatFallback,
             ["locale"] = Locale,
             ["hourCycle"] = HourCycle,
             ["showSeconds"] = ShowSeconds,

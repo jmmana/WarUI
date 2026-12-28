@@ -834,6 +834,7 @@ type NativeElement = HTMLElement & {
   now?: (() => number) | undefined;
   format?: string | undefined;
   strictFormat?: boolean;
+  formatFallback?: 'default' | undefined;
   locale?: string | undefined;
   hourCycle?: 'h12' | 'h23' | 'auto' | undefined;
   showSeconds?: boolean;
@@ -1459,6 +1460,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'now'
   | 'format'
   | 'strictFormat'
+  | 'formatFallback'
   | 'locale'
   | 'hourCycle'
   | 'showSeconds'
@@ -2249,6 +2251,7 @@ export interface WarDateTimePickerProps extends Omit<
   now?: (() => number) | undefined;
   format?: string | undefined;
   strictFormat?: boolean;
+  formatFallback?: 'default' | undefined;
   locale?: string | undefined;
   hourCycle?: 'h12' | 'h23' | 'auto' | undefined;
   showSeconds?: boolean;
@@ -2949,6 +2952,7 @@ export const WarDateTimePicker = forwardRef<
     now,
     format,
     strictFormat,
+    formatFallback,
     locale,
     hourCycle,
     showSeconds,
@@ -3601,6 +3605,7 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'now', now);
     syncProp(node, 'format', format);
     syncProp(node, 'strictFormat', strictFormat);
+    syncProp(node, 'formatFallback', formatFallback);
     syncProp(node, 'locale', locale);
     syncProp(node, 'hourCycle', hourCycle);
     syncProp(node, 'showSeconds', showSeconds);

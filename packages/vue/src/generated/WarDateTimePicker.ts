@@ -829,6 +829,7 @@ type NativeElement = HTMLElement & {
   now?: (() => number) | undefined;
   format?: string | undefined;
   strictFormat?: boolean;
+  formatFallback?: 'default' | undefined;
   locale?: string | undefined;
   hourCycle?: 'h12' | 'h23' | 'auto' | undefined;
   showSeconds?: boolean;
@@ -2502,6 +2503,9 @@ export const WarDateTimePicker = defineComponent({
     now: { type: null as unknown as PropType<(() => number) | undefined> },
     format: { type: null as unknown as PropType<string | undefined> },
     strictFormat: { type: Boolean, default: undefined },
+    formatFallback: {
+      type: null as unknown as PropType<'default' | undefined>,
+    },
     locale: { type: null as unknown as PropType<string | undefined> },
     hourCycle: {
       type: null as unknown as PropType<'h12' | 'h23' | 'auto' | undefined>,
@@ -3247,6 +3251,7 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'now', props.now);
         syncProp(node, 'format', props.format);
         syncProp(node, 'strictFormat', props.strictFormat);
+        syncProp(node, 'formatFallback', props.formatFallback);
         syncProp(node, 'locale', props.locale);
         syncProp(node, 'hourCycle', props.hourCycle);
         syncProp(node, 'showSeconds', props.showSeconds);
