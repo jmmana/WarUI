@@ -82,4 +82,23 @@ describe('war-property-grid: change summary', () => {
     expect(review.textContent).toContain('1');
     expect(getEntries(grid)[0]!.textContent.trim()).toBe('Port was 80');
   });
+
+  it('gives no list with a password inside, as data or as text', async () => {
+    const grid = await createGrid({
+      value: { users: [{ p: 'SECRET' }] },
+      descriptors: {
+        users: {
+          type: 'array',
+          items: { properties: { p: { editor: 'password' } } },
+        },
+      },
+      showChangeSummary: true,
+      summaryFormatter: (entry) => JSON.stringify(entry),
+    });
+    await grid.setValue('users', []);
+    await grid.updateComplete;
+    expect(getEntries(grid)).toHaveLength(1);
+    expect(JSON.stringify(grid.getChangeSummary())).not.toContain('SECRET');
+    expect(grid.shadowRoot!.innerHTML).not.toContain('SECRET');
+  });
 });

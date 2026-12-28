@@ -1,5 +1,5 @@
 /** `getChangeSummary`: every pending change, in the order of the rows. */
-import { formatChange } from './change-text.js';
+import { formatChange, hasSecretInside } from './change-text.js';
 import { getGivenValues } from './kept.js';
 import { getState } from './grid-state.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
@@ -29,7 +29,10 @@ function createEntry(
 ): WarPropertySummaryEntry {
   const isToDefault = context.host.diffAgainst === 'default';
   const [before] = getGivenValues(context, row.path, !isToDefault);
-  const isHidden = isSecret(context.host, row.path);
+  // A list or object with a password inside stays as text too.
+  const isHidden =
+    isSecret(context.host, row.path) ||
+    [before, row.value].some((one) => hasSecretInside(context, row.path, one));
   const previousText = formatChange(context, row.path, before);
   const text = row.mixed
     ? context.text('propertyGridMixed')
