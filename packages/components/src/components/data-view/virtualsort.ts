@@ -1,13 +1,14 @@
 /**
- * A large list sorted here is sorted in turns, so the page keeps drawing and taking input
- * (DATA-A06-F20). The order on screen stays until the new one is ready, and a newer sort,
- * a filter or new data gives up the run.
+ * A large list kept ready (DATA-A06-F20): its rows are gathered once, not on every drawing,
+ * and a sort made here runs in turns, so the page keeps drawing and taking input. The order
+ * on screen stays until the new one is ready; a newer sort, a filter or new data gives up
+ * the run.
  */
 import type { DataViewHost } from './data-view-host.js';
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import type { WarDataViewItem, WarDataViewKey } from './types.js';
 
-/** Above this many rows one sort call would hold the page too long. */
+/** From this many rows on, a copy for every drawing or one sort call holds the page. */
 const LARGE_ROWS = 50_000;
 
 type Entry = [WarDataViewKey, WarDataViewItem];
@@ -27,10 +28,9 @@ function setItemsChanged(host: object): void {
 }
 
 /** Whether nothing but the sort decides which rows show and in which order. */
-function isPlainLargeSort(host: DataViewHost): boolean {
+function isPlainLargeList(host: DataViewHost): boolean {
   return (
     host.keyed.size >= LARGE_ROWS &&
-    host.sortDescriptors.length > 0 &&
     host.mode !== 'server' &&
     !host.remoteOperations.sort &&
     Array.isArray(host.data) &&
@@ -97,29 +97,48 @@ async function handleSortTurns(host: DataViewHost, run: Run): Promise<void> {
   }
 }
 
-/** The rows of a large sorted list, or nothing when the list is not one. */
-export function getLargeSorted(host: DataViewHost): Entry[] | undefined {
-  if (!isPlainLargeSort(host)) {
-    runs.delete(host);
-    return undefined;
-  }
-  const mark = [
+/** What the kept rows depend on. */
+function getMark(host: DataViewHost): unknown[] {
+  return [
     host.rows,
     revisions.get(host),
+    host.keyed.size,
+    host.keyField,
+    host.fieldMap,
     JSON.stringify(host.sortDescriptors),
     host.sortOptions,
     host.collation,
   ];
-  let run = runs.get(host);
-  if (!run || run.mark.some((part, at) => part !== mark[at])) {
-    const isSameData = run?.mark[0] === mark[0] && run?.mark[1] === mark[1];
-    run = { mark, shown: getHeldOrder(host, run, isSameData) };
-    runs.set(host, run);
-    void handleSortTurns(host, run);
-  }
-  // Rows still being created are placed by the ordinary way.
-  if ((dataViewFeatures.applyDrafts?.(host, [], run.shown) ?? run.shown) !== run.shown) return undefined;
-  return host.paging ? (dataViewFeatures.pageSlice?.(host as never, run.shown) ?? run.shown) : run.shown;
 }
 
-registerDataViewFeatures({ getLargeSorted, setItemsChanged });
+/** The rows kept for the list as it is now; a change of them starts the sort over. */
+function getCurrentRun(host: DataViewHost): Run {
+  const mark = getMark(host);
+  let run = runs.get(host);
+  if (run && !run.mark.some((part, at) => part !== mark[at])) return run;
+  const isSorted = host.sortDescriptors.length > 0;
+  // The first five parts say which rows there are; the others how they are ordered.
+  const isSameRows = !!run && run.mark.slice(0, 5).every((part, at) => part === mark[at]);
+  // Only a sort of ours marked the list busy: a load does too, and that mark is not ours.
+  const wasSorting = !!run && run.mark[5] !== '[]';
+  run = { mark, shown: isSorted ? getHeldOrder(host, run, isSameRows) : [...host.keyed] };
+  runs.set(host, run);
+  if (isSorted) void handleSortTurns(host, run);
+  else if (wasSorting) host.removeAttribute('aria-busy');
+  return run;
+}
+
+/** The rows of a large plain list, or nothing when the list is not one. */
+export function getLargeList(host: DataViewHost): Entry[] | undefined {
+  if (!isPlainLargeList(host)) {
+    runs.delete(host);
+    return undefined;
+  }
+  const { shown } = getCurrentRun(host);
+  // Rows still being created are placed by the ordinary way.
+  if ((dataViewFeatures.applyDrafts?.(host, [], shown) ?? shown) !== shown) return undefined;
+  host.scores.clear();
+  return host.paging ? (dataViewFeatures.pageSlice?.(host as never, shown) ?? shown) : shown;
+}
+
+registerDataViewFeatures({ getLargeList, setItemsChanged });

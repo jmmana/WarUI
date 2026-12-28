@@ -247,7 +247,7 @@ export interface WarDataViewQueryGroupFeatures {
   drawnColumns?: (host: never) => WarDataViewDrawnColumn[] | undefined;
   orderedColumns?: (host: HTMLElement) => { field: string }[] | undefined;
   drawRow?: (host: HTMLElement, key: string | number) => void;
-  getLargeSorted?: (host: DataViewHost) => [string | number, Record<string, unknown>][] | undefined;
+  getLargeList?: (host: DataViewHost) => [string | number, Record<string, unknown>][] | undefined;
   setItemsChanged?: (host: object) => void;
   defaultSkeleton?: typeof defaultSkeleton;
   syncMotion2?: typeof syncMotion2;

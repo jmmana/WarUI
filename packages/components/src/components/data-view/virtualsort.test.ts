@@ -75,4 +75,27 @@ describe('WarDataView DATA-A06-F20 sorting a large list in turns', () => {
     expect(first(view, 2)).toEqual([5, 0]);
     expect(view.visibleKeys()).toHaveLength(25);
   });
+
+  it('gathers the rows of a plain large list once, and again when they change', async () => {
+    const view = await make();
+    const rows = view.visible();
+    view.scrollTop = 6400;
+    view.requestUpdate();
+    await view.updateComplete;
+    expect(view.visible()).toBe(rows);
+    view.applyTransaction({ remove: [0] });
+    await view.updateComplete;
+    expect(view.visible()).not.toBe(rows);
+    expect(first(view)).toEqual([1, 2, 3]);
+  });
+
+  it('goes back to the data order when the sort is cleared', async () => {
+    const view = await make();
+    await start(view);
+    await sorted(view);
+    view.sortDescriptors = [];
+    await view.updateComplete;
+    expect(first(view)).toEqual([0, 1, 2]);
+    expect(view.hasAttribute('aria-busy')).toBe(false);
+  });
 });

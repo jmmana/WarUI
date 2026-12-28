@@ -88,7 +88,7 @@ function searchEntries(
 function getVisibleEntries(
   host: DataViewHost,
 ): [WarDataViewKey, WarDataViewItem][] {
-  const large = F.getLargeSorted?.(host);
+  const large = F.getLargeList?.(host);
   if (large) return large;
   let entries = [...host.keyed];
   if (host.mode === 'server') return entries;
