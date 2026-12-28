@@ -108,7 +108,7 @@ describe('DATE-A02-F16 variant switching', () => {
 
 describe('DATE-A02-F19 tab values', () => {
   const tabs = (el: WarDateTimePicker): string[] =>
-    [...el.shadowRoot!.querySelectorAll('[role=tab]')].map((tab) => tab.textContent!.replace(/\s+/g, ' ').trim());
+    [...el.shadowRoot!.querySelectorAll('[role=tab]')].map((tab) => tab.textContent.replace(/\s+/g, ' ').trim());
 
   it('names the tabs alone by default', async () => {
     const el = await mount({ mode: 'datetime', datetimeLayout: 'tabs', display: 'inline', defaultValue: afternoon });
