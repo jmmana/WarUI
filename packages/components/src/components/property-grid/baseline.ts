@@ -1,7 +1,6 @@
 /** `acceptChanges`, `markDirty` and what the copy taken on bind holds. */
 import { getKeyOrder, formatDotPaths, isMarked } from './defaults.js';
-import { isSameValue } from './compare.js';
-import { getPathDescriptor } from './host-descriptors.js';
+import { isDifferent } from './compare.js';
 import { getRowId, getState } from './grid-state.js';
 import { getChangedKeys, updateBaseline } from './grid-reports.js';
 import {
@@ -39,12 +38,9 @@ export function isPathDirty(
   const { targets, baselines } = getState(host);
   return (
     isMarked(host, getRowId(keys)) ||
-    targets.some((target, i) => {
-      const value = getPath(target, keys);
-      const original = getPath(baselines[i]!, keys);
-      const descriptor = getPathDescriptor(host, keys);
-      return !isSameValue(host, descriptor, value, original);
-    })
+    targets.some((target, i) =>
+      isDifferent(host, [baselines[i]!, target], keys),
+    )
   );
 }
 

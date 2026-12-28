@@ -25,7 +25,10 @@ export abstract class PropertyGridRestoreOptions extends PropertyGridForwardedAp
   /** `equals` by type name, for properties without their own. */
   declare typeComparers:
     Record<string, (a: unknown, b: unknown) => boolean> | undefined;
-  /** `deep` (the default) compares content; `strict` compares with `===`. */
+  /**
+   * `deep` (the default) compares content. `strict` compares with `===`;
+   * against the original, objects, lists, dates and maps still by content.
+   */
   declare defaultComparer: 'strict' | 'deep' | undefined;
   /** Numbers this close are the same value. */
   declare floatTolerance: number | undefined;

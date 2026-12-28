@@ -12,7 +12,7 @@ import { getValueMessage } from './property-validation.js';
 import { getListMessage } from './list-rules.js';
 import { isHeld } from './refresh.js';
 import { getDefault } from './constraints.js';
-import { isSameValue } from './compare.js';
+import { isCovered, isSameValue } from './compare.js';
 import { hasDeclaredDefault, isMarked, isNonDefaultValue } from './defaults.js';
 import type { Parent, RowOptions } from './property-row.js';
 
@@ -110,8 +110,26 @@ export function isChanged(
       : getOriginal(options.state, index, path, value);
     if (isDeclared && descriptor.isDefault)
       return !descriptor.isDefault(value, base);
-    return !isSameValue(options.host, descriptor, value, base);
+    const { host } = options;
+    return !isSameValue(host, path, descriptor, value, base, isDeclared);
   });
+}
+
+/** True when the value counts as different from its original. */
+function isEdited(
+  options: RowOptions,
+  path: readonly string[],
+  descriptor: WarPropertyDescriptor,
+  value: unknown,
+  index: number,
+): boolean {
+  const { host, state } = options;
+  const original = getOriginal(state, index, path, value);
+  const pair = [state.baselines[index]!, state.targets[index]!] as const;
+  return (
+    !isSameValue(host, path, descriptor, value, original) &&
+    !isCovered(host, pair, path)
+  );
 }
 
 /** Whether the row changed, is away from its default and differs from the original. */
@@ -138,14 +156,8 @@ export function getRowMarks(
       isMarked(options.host, id) ||
       (isOriginalCompared
         ? changed
-        : values.some(
-            (value, index) =>
-              !isSameValue(
-                options.host,
-                descriptor,
-                value,
-                getOriginal(options.state, index, path, value),
-              ),
+        : values.some((value, index) =>
+            isEdited(options, path, descriptor, value, index),
           )),
   };
 }
