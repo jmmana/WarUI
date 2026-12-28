@@ -7,7 +7,7 @@ import { getState } from './grid-state.js';
 import { closeTransaction, openTransaction } from './history-transaction.js';
 import { isReadOnlyPath } from './read-only.js';
 import { getAllRows, resolvePath, type GridContext } from './features/grid.js';
-import type { PropertyRow } from './property-rows.js';
+import type { GridRow, PropertyRow } from './property-rows.js';
 import type { WarPropertyPath } from './property-grid-types.js';
 
 /** Says which properties went back. */
@@ -37,8 +37,8 @@ function isAway(context: GridContext, keys: readonly string[]): boolean {
 }
 
 /** The rows at their default now, which a computed default can move. */
-const getSettled = (context: GridContext) =>
-  getAllRows(context).filter(
+const getSettled = (rows: readonly GridRow[]) =>
+  rows.filter(
     (row): row is PropertyRow =>
       row.kind === 'property' &&
       !row.readOnly &&
@@ -63,11 +63,15 @@ function applyMoved(
   }
 }
 
-/** Puts several rows back as one history step. */
+/**
+ * Puts several rows back as one history step. Only what is in `scope` can be
+ * written again for a default that moved.
+ */
 export function applyRows(
   context: GridContext,
   rows: readonly PropertyRow[],
   restore: (context: GridContext, keys: readonly string[]) => Outcome,
+  scope?: readonly GridRow[],
 ) {
   const state = getState(context.host);
   state.drafts.clear();
@@ -76,7 +80,7 @@ export function applyRows(
   let isDone = true;
   const isToDefault = restore === applyDefault;
   const candidates = isToDefault
-    ? getSettled(context).map((row) => row.path)
+    ? getSettled(scope ?? getAllRows(context)).map((row) => row.path)
     : [];
   // One step for all the writes.
   openTransaction(context);

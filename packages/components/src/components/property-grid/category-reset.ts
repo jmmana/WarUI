@@ -85,7 +85,8 @@ export function applyCategoryReset(
   const { rows, skipped } = getPlan(context, category, target);
   if (!rows.length && !skipped.length) return true;
   const restore = target === 'original' ? applyRevert : applyDefault;
-  const { paths, isDone } = applyRows(context, rows, restore);
+  const members = getMembers(context).get(category);
+  const { paths, isDone } = applyRows(context, rows, restore, members);
   context.emit('category-reset', { category, target, paths, skipped });
   return isDone;
 }

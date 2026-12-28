@@ -95,6 +95,34 @@ describe('war-property-grid: computed defaults', () => {
     expect(grid.getNonDefaultPaths()).toEqual([]);
   });
 
+  it.each([
+    ['another', 'Space', 12],
+    ['the same', 'Look', 4],
+  ])(
+    'PROP-A15-F13 a category reset, with padding in %s category',
+    async (_, category, expected) => {
+      const value = { preset: 'roomy', padding: 12 };
+      const grid = await createGrid({
+        value,
+        descriptors: {
+          preset: { category: 'Look', defaultValue: 'compact' },
+          padding: { ...padding, category },
+        },
+        updateStrategy: 'mutate',
+        groupByCategory: true,
+      });
+      const paths: string[] = [];
+      grid.addEventListener('war-category-reset', (event) => {
+        paths.push(...(event as CustomEvent<{ paths: string[] }>).detail.paths);
+      });
+      await grid.resetCategory('Look');
+      expect(value).toEqual({ preset: 'compact', padding: expected });
+      expect(paths).toEqual(
+        category === 'Look' ? ['preset', 'padding'] : ['preset'],
+      );
+    },
+  );
+
   it('PROP-A15-F13 a default that returns a promise is an error', async () => {
     const codes: string[] = [];
     const grid = await createGrid({
