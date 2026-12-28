@@ -1,7 +1,10 @@
 /** Find and replace: the bar, the marked matches and the methods behind them. */
 import { renderFindBar } from '../markdown-editor-find-bar.js';
 import type { MarkdownEditorHost } from '../markdown-editor-host.js';
-import { syncFindHighlights } from '../markdown-editor-find-highlight.js';
+import {
+  closeFindHighlights,
+  syncFindHighlights,
+} from '../markdown-editor-find-highlight.js';
 import { getTextMatches } from '../markdown-editor-find-matches.js';
 import {
   getFindSession,
@@ -58,7 +61,9 @@ const watched = new WeakSet<object>();
 
 /** Brings the matches and their marks up to date with what is on screen. */
 function syncFind(editor: MarkdownEditorHost): void {
-  syncFindMatches(editor);
+  if (!editor.isConnected) return;
+  // A text the app set is searched after the draw, so the count needs one more.
+  if (syncFindMatches(editor)) editor.requestUpdate();
   syncFindHighlights(editor);
 }
 
@@ -68,6 +73,10 @@ export function render(editor: MarkdownEditorHost) {
     watched.add(editor);
     // The preview is drawn later than the text changes.
     editor.addEventListener('war-previewrender', () => syncFind(editor));
+    // Ranges left in the document's highlights would hold the removed view.
+    editor.addController({
+      hostDisconnected: () => closeFindHighlights(editor),
+    });
   }
   void editor.updateComplete.then(() => syncFind(editor));
   return renderFindBar(editor);

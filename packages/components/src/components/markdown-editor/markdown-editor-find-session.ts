@@ -85,11 +85,14 @@ export function emitFindChange(editor: MarkdownEditorHost): void {
   editor.emit('find-change', detail);
 }
 
-/** Searches again when the text, the query or the options changed; keeps the current match near the anchor. */
-export function syncFindMatches(editor: MarkdownEditorHost): void {
+/**
+ * Searches again when the text, the query or the options changed, keeping the current
+ * match near the anchor; returns whether it searched.
+ */
+export function syncFindMatches(editor: MarkdownEditorHost): boolean {
   const session = getFindSession(editor);
   const key = JSON.stringify([session.isOpen, session.query, session.options]);
-  if (key === session.searched && session.text === editor.text) return;
+  if (key === session.searched && session.text === editor.text) return false;
   const isNewSearch = key !== session.searched;
   session.searched = key;
   session.text = editor.text;
@@ -107,6 +110,7 @@ export function syncFindMatches(editor: MarkdownEditorHost): void {
   session.announcement = '';
   if (isNewSearch) session.isRevealPending = true;
   emitFindChange(editor);
+  return true;
 }
 
 /** Moves to the match `step` places away, wrapping around, and selects it in the source. */

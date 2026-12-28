@@ -1,5 +1,5 @@
 // MARK-A16-F01 to F03: find, search options and replace.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import './full.js';
 import {
   getTextMatches,
@@ -190,5 +190,32 @@ describe('replace', () => {
     await el.openFind('cat');
     expect(await el.replaceAll('dog')).toBe(0);
     expect(el.getValue()).toBe(value);
+  });
+});
+
+describe('keeping up', () => {
+  it('counts again when the app sets the value', async () => {
+    const el = await mdMake({ value: 'cat cat' });
+    await el.openFind('cat');
+    await settle(el);
+    expect(count(el)).toBe('1 of 2');
+    el.value = 'cat cat cat cat';
+    await vi.waitFor(() => expect(count(el)).toBe('1 of 4'));
+  });
+
+  it('takes its ranges out of the highlights with the element, and puts them back', async () => {
+    const store = new Map<string, Set<unknown>>();
+    vi.stubGlobal('Highlight', class extends Set {});
+    vi.stubGlobal('CSS', { highlights: store });
+    const size = () =>
+      [...store.values()].reduce((total, set) => total + set.size, 0);
+    const el = await mdMake({ defaultValue: 'cat cat', mode: 'preview' });
+    await el.openFind('cat');
+    await vi.waitFor(() => expect(size()).toBe(2));
+    el.remove();
+    expect(size()).toBe(0);
+    document.body.append(el);
+    await vi.waitFor(() => expect(size()).toBe(2));
+    vi.unstubAllGlobals();
   });
 });

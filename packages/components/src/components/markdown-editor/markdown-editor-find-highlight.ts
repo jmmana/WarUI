@@ -48,6 +48,9 @@ function renderSourceMarks(
     textarea.addEventListener('scroll', () => syncMarkScroll(editor), {
       passive: true,
     });
+    // Its width changes with the editor's and when a scrollbar comes or goes.
+    if (typeof ResizeObserver !== 'undefined')
+      new ResizeObserver(() => syncMarkScroll(editor)).observe(textarea);
   }
   layer.dir = editor.dir || '';
   const key = `${session.searched}\n${session.current}\n${session.text}`;
@@ -58,11 +61,14 @@ function renderSourceMarks(
   syncMarkScroll(editor);
 }
 
-/** Keeps the layer scrolled like the textarea. */
+/** Keeps the layer as wide as the textarea without its scrollbar, and scrolled like it. */
 function syncMarkScroll(editor: MarkdownEditorHost): void {
   const textarea = editor.sourceElement;
   const layer = editor.renderRoot.querySelector<HTMLElement>('.find-marks');
   if (!textarea || !layer) return;
+  // A wider layer wraps at other places than the textarea does.
+  if (textarea.clientWidth)
+    layer.style.inlineSize = `${textarea.clientWidth}px`;
   layer.scrollTop = textarea.scrollTop;
   layer.scrollLeft = textarea.scrollLeft;
 }
@@ -143,6 +149,17 @@ function getCurrentRange(
   return inBlock[Math.min(nth, inBlock.length - 1)];
 }
 
+/** Takes the editor's ranges out of the document's highlights, which would else keep them alive. */
+export function closeFindHighlights(editor: MarkdownEditorHost): void {
+  const all = getHighlight(ALL);
+  const current = getHighlight(CURRENT);
+  for (const range of ranges.get(editor) ?? []) {
+    all?.delete(range);
+    current?.delete(range);
+  }
+  ranges.delete(editor);
+}
+
 /** Marks the matches in the preview or the rich surface, and returns the current one. */
 function renderViewMarks(
   editor: MarkdownEditorHost,
@@ -150,15 +167,12 @@ function renderViewMarks(
 ): Range | undefined {
   const all = getHighlight(ALL);
   const current = getHighlight(CURRENT);
-  for (const range of ranges.get(editor) ?? []) {
-    all?.delete(range);
-    current?.delete(range);
-  }
+  closeFindHighlights(editor);
   const root =
     editor.currentMode === 'wysiwyg'
       ? editor.richElement
       : editor.previewElement;
-  if (!root || !session.matches.length) return void ranges.delete(editor);
+  if (!root || !session.matches.length) return undefined;
   const view = createViewRanges(root, session);
   ranges.set(editor, view);
   const active = getCurrentRange(view, session);

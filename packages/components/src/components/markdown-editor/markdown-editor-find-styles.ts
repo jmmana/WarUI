@@ -60,6 +60,8 @@ export const findStyles = css`
     outline-offset: 1px;
   }
   .find-marks {
+    /* It must not size the pane: the textarea keeps scrolling itself. */
+    contain: size;
     margin: 0;
     overflow: hidden;
     pointer-events: none;

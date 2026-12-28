@@ -54,12 +54,12 @@ export class MarkdownEditorFindBase extends MarkdownEditorCommandsBase {
     return this.handleFindCall([], 'getMatches', query, options);
   }
 
-  /** Replaces the current match; resolves with how many were replaced. */
+  /** Replaces the current match of the open search; resolves with 0 when no search is open. */
   replaceCurrent(replacement: string): Promise<number> {
     return this.handleFindCall(0, 'applyCurrentReplacement', replacement);
   }
 
-  /** Replaces every match as one undo step; resolves with how many were replaced. */
+  /** Replaces every match of the open search as one undo step; resolves with how many, 0 without a search. */
   replaceAll(replacement: string): Promise<number> {
     return this.handleFindCall(0, 'applyAllReplacements', replacement);
   }
