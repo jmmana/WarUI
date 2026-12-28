@@ -3,6 +3,7 @@
  * by the arrows; this adds the modes, the names, the connections and the event.
  */
 import type { WorkflowDirection } from '@warlockcode/warui-core/workflow-designer/types';
+import { getLocked } from './lock.js';
 import { getGraphTarget, getNearest, getNeighbours } from './focus-order.js';
 import { getStepName, getTypeName } from './texts.js';
 import type { WarWorkflowDesigner } from './war-workflow-designer.js';
@@ -85,8 +86,9 @@ export class KeyboardFocus {
     const { next, previous } = getNeighbours(flow, id);
     const list = (ids: string[]) =>
       ids.map(name).join(', ') || t('workflowNone');
+    const isLocked = getLocked(flow).has(id);
     return t('workflowNodeLabel', {
-      name: name(id),
+      name: isLocked ? `${name(id)}, ${t('workflowLockedState')}` : name(id),
       type: getTypeName(types.get(step.type), t),
       from: list(previous),
       to: list(next),
@@ -142,6 +144,7 @@ export class KeyboardFocus {
   #handleKey(event: KeyboardEvent): void {
     if (
       event.defaultPrevented ||
+      this.host.ui.resizing !== null ||
       this.host.options.keyboardNavigation === false
     )
       return;

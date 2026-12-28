@@ -180,7 +180,10 @@ function createModel(
     nodes,
     connectors: connectors.map((link) => {
       const points = routes.get(link.id);
-      return points ? { ...link, points: [...points] } : link;
+      // Only a polyline goes through bend points.
+      return points
+        ? { ...link, type: 'polyline' as const, points: [...points] }
+        : link;
     }),
   });
 }

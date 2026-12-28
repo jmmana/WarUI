@@ -245,7 +245,10 @@ export interface WorkflowOptions
   readonly draggable?: boolean;
   /** How far the pointer goes before a press is a drag; 4 by default. */
   readonly dragThreshold?: number;
-  /** False reroutes the connections only when a drag ends. */
+  /**
+   * False reroutes the connections only when a drag ends; so does, by default,
+   * a flow of more than 200 steps.
+   */
   readonly liveRerouting?: boolean;
   /** How far Alt and an arrow move; 1 by default. */
   readonly nudgeStep?: number;

@@ -59,9 +59,11 @@ export function computeMatch(
         const distance = Math.abs(offset);
         if (distance > tolerance) continue;
         const last = best ? Math.abs(best.offset) : Infinity;
-        const isBetter =
-          distance < last ||
-          (distance === last && theirs.isCenter && !best!.guide.isCenter);
+        // Rounding must not decide a tie between a middle and an edge.
+        const isTie = Math.abs(distance - last) < 0.001;
+        const isBetter = isTie
+          ? theirs.isCenter && !best!.guide.isCenter
+          : distance < last;
         if (!isBetter) continue;
         const from = Math.min(box[across], moving[across]);
         const to = Math.max(

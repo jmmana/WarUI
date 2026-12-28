@@ -47,12 +47,16 @@ function openMove(
   return ids;
 }
 
+/** Past this many steps a drag moves the cards only, to keep a frame short. */
+const LIVE_LIMIT = 200;
+
 /** Shows the steps where they would land, rerouting unless that is off. */
 function applyPreview(
   host: WarWorkflowDesigner,
   drag: { ids: readonly string[]; x: number; y: number } | null,
 ): void {
-  if (host.options.liveRerouting !== false) {
+  const isSmall = host.flow.steps.length <= LIVE_LIMIT;
+  if (host.options.liveRerouting ?? isSmall) {
     host.ui.drag = drag;
     return;
   }
