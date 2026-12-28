@@ -35,3 +35,36 @@ export function syncProp<N extends object, K extends keyof N>(
     if (record.initial !== NOT_READY) node[name] = record.initial as N[K];
   }
 }
+
+/** The list a wrapper last wrote to a property, with the items it then had. */
+interface ListRecord {
+  readonly list: readonly unknown[];
+  readonly items: readonly unknown[];
+}
+
+const lists = new WeakMap<object, Map<PropertyKey, ListRecord>>();
+
+const isSameList = (record: ListRecord | undefined, value: unknown) =>
+  record !== undefined &&
+  record.list === value &&
+  record.items.length === record.list.length &&
+  record.items.every((item, index) => item === record.list[index]);
+
+/**
+ * `syncProp` for a list the element also appends to, such as the messages of a
+ * chat: the array the wrapper already wrote is not written over what the element
+ * added. A new array, or new items in the same one, is written.
+ */
+export function syncListProp<N extends object, K extends keyof N>(
+  node: N,
+  name: K,
+  value: N[K] | undefined,
+): void {
+  let seen = lists.get(node);
+  if (isSameList(seen?.get(name), value)) return;
+  if (Array.isArray(value)) {
+    if (!seen) lists.set(node, (seen = new Map<PropertyKey, ListRecord>()));
+    seen.set(name, { list: value, items: value.slice() });
+  } else seen?.delete(name);
+  syncProp(node, name, value);
+}
