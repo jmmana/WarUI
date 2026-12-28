@@ -11,7 +11,7 @@ export interface GridCell extends CellShell {
   readonly isMultiple: boolean;
 }
 
-/** Renders one list of cards as a grid. */
+/** Renders one list of cards as a grid; without rows it has no role. */
 export function renderGridCell(
   cell: GridCell,
   rows: unknown,
@@ -19,10 +19,10 @@ export function renderGridCell(
 ): TemplateResult {
   return html`<div
     class="war-kanban-cards"
-    role="grid"
-    aria-label=${cell.label}
-    aria-rowcount=${cell.total}
-    aria-multiselectable=${cell.isMultiple ? 'true' : nothing}
+    role=${cell.total ? 'grid' : nothing}
+    aria-label=${cell.total ? cell.label : nothing}
+    aria-rowcount=${cell.total || nothing}
+    aria-multiselectable=${cell.total && cell.isMultiple ? 'true' : nothing}
     data-cell=${cell.key}
     data-column=${cell.columnId}
     data-lane=${cell.laneId ?? nothing}

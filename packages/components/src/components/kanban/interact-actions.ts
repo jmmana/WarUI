@@ -1,4 +1,6 @@
 import { isApplePlatform } from '../../controllers/platform.js';
+import { handleHandleFocusOut } from './interact-header.js';
+import { handleInteriorFocusOut } from './interact-interior.js';
 import type { KanbanHost } from './kanban-host.js';
 import { setColumnCollapsed } from './column-actions.js';
 import { createBoardModel } from './board-model.js';
@@ -163,6 +165,8 @@ export function handleInput(host: KanbanHost, event: Event): void {
 /** Saves the open editor when focus leaves it. */
 export function handleFocusOut(host: KanbanHost, event: FocusEvent): void {
   const target = event.target as HTMLInputElement;
+  handleInteriorFocusOut(event);
+  handleHandleFocusOut(host, event);
   if (target.isConnected && getSession(host).lifted)
     // Leaving the board cancels a keyboard move.
     queueMicrotask(() => {

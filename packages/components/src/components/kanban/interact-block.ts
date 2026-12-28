@@ -1,5 +1,6 @@
 import { getLeafColumns } from './board-groups.js';
 import type { KanbanHost } from './kanban-host.js';
+import type { KanbanDrop } from './kanban-types.js';
 import { getBoardUi, type DropTarget } from './board-state.js';
 import {
   getColumnId,
@@ -14,6 +15,27 @@ import { getBoardText } from './kanban-text.js';
 export interface MoveBlock {
   readonly code: 'WIP_MAX' | 'CAN_DROP';
   readonly message: string;
+}
+
+/** Asks `canDrop`; one that throws or answers later refuses the target. */
+function getDropAnswer(
+  host: KanbanHost,
+  drop: KanbanDrop,
+): boolean | string | undefined {
+  const { development } = host.constructor as unknown as {
+    development: boolean;
+  };
+  try {
+    const answer: unknown = host.canDrop?.(drop);
+    if (!(answer instanceof Promise))
+      return answer as boolean | string | undefined;
+    answer.catch(() => undefined);
+    if (development)
+      console.warn('WarKanban: canDrop must answer at once, not a promise');
+  } catch (error) {
+    if (development) console.warn('WarKanban: canDrop threw', error);
+  }
+  return false;
 }
 
 /** Returns why the cards cannot land on a target, or nothing when they can. */
@@ -33,7 +55,7 @@ export function getMoveBlock(
   const values = { column: column.title, limit: column.limit! };
   if (isOverBlockingLimit(host, column, entering))
     return { code: 'WIP_MAX', message: text('kanbanBlocked', values) };
-  const answer = host.canDrop?.({
+  const answer = getDropAnswer(host, {
     cardIds: ids,
     toColumnId: column.id,
     toLaneId: target.laneId,

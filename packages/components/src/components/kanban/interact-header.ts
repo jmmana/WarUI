@@ -6,6 +6,16 @@ import { applyColumnMove } from './interact-move.js';
 /** Where the column being moved from its handle started. */
 const starts = new WeakMap<KanbanHost, { id: string; index: number }>();
 
+/** Boards whose own redraw is about to give a handle its focus back. */
+const redrawing = new WeakSet<KanbanHost>();
+
+/** Forgets where a column started once its handle is left. */
+export function handleHandleFocusOut(host: KanbanHost, event: Event): void {
+  const target = event.target as HTMLElement;
+  if (target.matches('[data-handle]') && !redrawing.has(host))
+    starts.delete(host);
+}
+
 /** Focuses the placeholder of an empty column, or the column itself. */
 export function focusColumnStop(host: KanbanHost, columnId: string): void {
   const column = getColumnElement(host, columnId);
@@ -65,12 +75,15 @@ function handleColumnPlace(
   columnId: string,
   index: number,
 ): void {
-  if (!applyColumnMove(host, columnId, index)) return;
-  void host.updateComplete.then(() =>
+  redrawing.add(host);
+  if (!applyColumnMove(host, columnId, index))
+    return void redrawing.delete(host);
+  void host.updateComplete.then(() => {
     getColumnElement(host, columnId)
       ?.querySelector<HTMLElement>('[data-handle]')
-      ?.focus(),
-  );
+      ?.focus();
+    redrawing.delete(host);
+  });
 }
 
 /** Handles the keys of a column handle: arrows move the column, Escape puts it back. */

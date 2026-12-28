@@ -64,7 +64,7 @@ export function emitRejection(
 function createHistory(host: KanbanHost): DiagramHistory {
   const limit = host.keyboard?.historyLimit;
   return new DiagramHistory({
-    ...(limit ? { limit } : {}),
+    ...(Number.isInteger(limit) && limit! > 0 ? { limit: limit! } : {}),
     onEvent: ({ kind, action, command }) => {
       const { change, dead } = command as Command;
       if (kind !== 'before' || action === 'execute' || dead) return true;
@@ -143,6 +143,9 @@ export function applyHistoryStep(
     if (command?.change.cards?.some((entry) => pending.has(entry.id)))
       return false;
     if (command && !command.dead && !hasCards(host, command.change, action)) {
+      // The entry can never apply: drop it, so the ones before stay reachable.
+      command.dead = true;
+      history[action]();
       setAnnouncement(host, getBoardText(host)('kanbanUndoGone'));
       return false;
     }

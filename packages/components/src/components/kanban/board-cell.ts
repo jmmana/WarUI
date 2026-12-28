@@ -79,7 +79,7 @@ function getCellRows(
   return { rows: range.rows, isVirtual: true };
 }
 
-/** Renders the cards of one cell as the grid of its column. */
+/** Renders the cards of one cell in grid mode. */
 function renderColumnGrid(
   host: KanbanHost,
   column: KanbanColumn,
@@ -92,7 +92,7 @@ function renderColumnGrid(
   return renderGridCell(grid, rows, marker);
 }
 
-/** Renders the cards of one cell, windowed when long; a grid needs rows, so an empty one stays a list. */
+/** Renders the cards of one cell, windowed when long. */
 export function renderCell(
   context: ColumnContext,
   column: KanbanColumn,
@@ -103,7 +103,7 @@ export function renderCell(
   const cards = model.cells.get(key) ?? [];
   const { rows, isVirtual } = getCellRows(host, column.id, key, cards);
   const target = getCellTarget(host, column.id, laneId);
-  const isGrid = host.keyboard?.semantics === 'grid' && cards.length > 0;
+  const isGrid = host.keyboard?.semantics === 'grid';
   const marker = renderDropMarker(isGrid);
   const isLong =
     cards.length > VIRTUAL_THRESHOLD && host.scrollMode !== 'board';
@@ -131,13 +131,11 @@ export function renderCell(
     'data-card-id',
   );
   const last = target && target.beforeId === null ? marker : nothing;
-  if (isGrid) return renderColumnGrid(host, column, shell, items, last);
-  return renderCellShell(
-    shell,
-    items,
-    last,
+  const empty =
     !cards.length && !target
       ? renderEmptyColumn(context, column, getEmptyId(column.id, laneId))
-      : nothing,
-  );
+      : nothing;
+  if (isGrid)
+    return renderColumnGrid(host, column, shell, items, [last, empty]);
+  return renderCellShell(shell, items, last, empty);
 }

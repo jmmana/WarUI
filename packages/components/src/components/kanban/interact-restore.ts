@@ -1,4 +1,8 @@
-import { getCardElement, focusCard } from './interact-focus.js';
+import {
+  getCardElement,
+  getColumnElement,
+  focusCard,
+} from './interact-focus.js';
 import type { KanbanHost } from './kanban-host.js';
 
 /** The card that had focus before an update, with its place. */
@@ -56,25 +60,33 @@ function getFallback(
   );
 }
 
+/** Focuses the column a lost card was in, or the board when it is gone too. */
+function focusColumnOrBoard(host: KanbanHost, columnId: string): void {
+  const target =
+    getColumnElement(host, columnId) ??
+    host.renderRoot.querySelector<HTMLElement>('[part="board"]');
+  if (!target) return;
+  if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
+  target.focus();
+}
+
 /** Puts focus back on the board when the card that had it is no longer drawn. */
 export function handleFocusRestore(
   host: KanbanHost,
   memory: FocusMemory | undefined,
 ): void {
   const root = host.renderRoot as ShadowRoot;
-  if (!memory || root.activeElement || getCardElement(host, memory.id)) return;
+  if (!memory || root.activeElement) return;
   const owner = host.ownerDocument.activeElement;
   // Focus that went elsewhere on the page is left alone.
   if (owner && owner !== host.ownerDocument.body && owner !== (host as Node))
     return;
+  // A card drawn again in another place takes its focus back.
+  getCardElement(host, memory.id)?.focus({ preventScroll: true });
+  if (root.activeElement) return;
   const newId = getFallback(host, memory);
   if (newId !== undefined) void focusCard(host, newId);
-  else
-    host.renderRoot
-      .querySelector<HTMLElement>(
-        `[data-column-id="${CSS.escape(memory.columnId)}"], [part="board"]`,
-      )
-      ?.focus();
+  else focusColumnOrBoard(host, memory.columnId);
   const isThere = host.viewCards.some((card) => card.id === memory.id);
   host.emit('focus-restored', {
     oldId: memory.id,

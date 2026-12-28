@@ -27,8 +27,8 @@ export function handleEnterCard(host: KanbanHost, card: HTMLElement): void {
   controls[0]!.focus();
 }
 
-/** Gives the card its tab stop back. */
-function handleLeaveCard(card: HTMLElement): void {
+/** Gives the controls of a card their earlier tab stops back. */
+function applyControlStops(card: HTMLElement): void {
   for (const control of getControls(card)) {
     const value = previous.get(control);
     if (value === undefined) continue;
@@ -37,7 +37,15 @@ function handleLeaveCard(card: HTMLElement): void {
     else control.setAttribute('tabindex', value);
   }
   card.tabIndex = 0;
-  card.focus();
+}
+
+/** Ends the interior mode of a card that focus leaves, however it leaves. */
+export function handleInteriorFocusOut(event: FocusEvent): void {
+  const target = event.target as HTMLElement;
+  const card = target.closest<HTMLElement>('.war-kanban-card');
+  if (!card || !previous.has(target)) return;
+  if (!card.contains(event.relatedTarget as Node | null))
+    applyControlStops(card);
 }
 
 /** Handles a key pressed inside an entered card; false when no card was entered. */
@@ -48,7 +56,8 @@ export function handleInteriorKey(event: KeyboardEvent): boolean {
   if (event.key === 'Escape') {
     event.preventDefault();
     event.stopPropagation();
-    handleLeaveCard(card);
+    applyControlStops(card);
+    card.focus();
   } else if (event.key === 'Tab') {
     event.preventDefault();
     const controls = getControls(card);
