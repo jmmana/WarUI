@@ -39,7 +39,23 @@ export interface WarGanttLayoutOptions {
   virtualizeRows?: boolean;
   /** Rows kept above and below the view; 6 without it. */
   rowBuffer?: number;
+  /** Shows both panes, the table or the timeline, whatever `view` says. */
+  paneMode?: WarGanttPaneMode;
+  /**
+   * `fixed` uses `height`, `fill` the height of the parent and `auto` grows
+   * with the rows up to `maxHeight`.
+   */
+  heightMode?: 'fixed' | 'fill' | 'auto';
+  /** Pixels, or any CSS length. */
+  height?: number | string;
+  maxHeight?: number | string;
+  minHeight?: number | string;
+  /** `false` waits for `refreshLayout()` after a change of size. */
+  observeResize?: boolean;
 }
+
+/** Which panes are shown. */
+export type WarGanttPaneMode = 'split' | 'grid' | 'timeline';
 
 /** Detail of the three `war-splitter-resize` events. */
 export interface WarGanttSplitterDetail {

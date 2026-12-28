@@ -14,6 +14,13 @@ export const paneStyles = css`
   .grip-col:hover {
     background: color-mix(in srgb, var(--war-color-primary) 40%, transparent);
   }
+  /* As tall as its rows; maxHeight shrinks it and the rows scroll. */
+  :host([data-height='auto']) .root {
+    flex: 0 1 auto;
+  }
+  :host([data-height='auto']) .frame {
+    flex: 0 1 var(--war-gantt-content);
+  }
   :host([data-vbar]) .frame {
     overflow: hidden;
   }

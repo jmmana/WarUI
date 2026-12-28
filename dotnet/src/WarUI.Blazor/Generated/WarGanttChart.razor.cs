@@ -31,6 +31,8 @@ public partial class WarGanttChart : IAsyncDisposable
     [Parameter] public JsonElement? OnGridHorizontalScroll { get; set; }
     [Parameter] public JsonElement? OnTimelineHorizontalScroll { get; set; }
     [Parameter] public JsonElement? OnVirtualRangeChange { get; set; }
+    [Parameter] public JsonElement? OnPaneModeChange { get; set; }
+    [Parameter] public JsonElement? OnContainerResize { get; set; }
     [Parameter] public JsonElement? MinZoomLevel { get; set; }
     [Parameter] public JsonElement? MaxZoomLevel { get; set; }
     [Parameter] public JsonElement? TimelineRange { get; set; }
@@ -254,6 +256,8 @@ public partial class WarGanttChart : IAsyncDisposable
             ["onGridHorizontalScroll"] = OnGridHorizontalScroll,
             ["onTimelineHorizontalScroll"] = OnTimelineHorizontalScroll,
             ["onVirtualRangeChange"] = OnVirtualRangeChange,
+            ["onPaneModeChange"] = OnPaneModeChange,
+            ["onContainerResize"] = OnContainerResize,
             ["minZoomLevel"] = MinZoomLevel,
             ["maxZoomLevel"] = MaxZoomLevel,
             ["timelineRange"] = TimelineRange,

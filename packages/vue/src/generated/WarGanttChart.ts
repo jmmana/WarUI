@@ -25,6 +25,7 @@ import type {
   WarGanttLinkValidation,
   WarGanttMotionDetail,
   WarGanttOutlineDetail,
+  WarGanttPaneMode,
   WarGanttScale,
   WarGanttScheduleChange,
   WarGanttScheduleDetail,
@@ -68,6 +69,9 @@ type NativeElement = HTMLElement & {
   onTimelineHorizontalScroll?:
     ((detail: { scrollLeft: number }) => void) | undefined;
   onVirtualRangeChange?: ((range: WarGanttVisibleRange) => void) | undefined;
+  onPaneModeChange?: ((detail: { mode: WarGanttPaneMode }) => void) | undefined;
+  onContainerResize?:
+    ((size: { width: number; height: number }) => void) | undefined;
   minZoomLevel?: WarGanttZoomLevel | '';
   maxZoomLevel?: WarGanttZoomLevel | '';
   timelineRange?: WarGanttTimelineRange | undefined;
@@ -239,6 +243,16 @@ export const WarGanttChart = defineComponent({
     onVirtualRangeChange: {
       type: null as unknown as PropType<
         ((range: WarGanttVisibleRange) => void) | undefined
+      >,
+    },
+    onPaneModeChange: {
+      type: null as unknown as PropType<
+        ((detail: { mode: WarGanttPaneMode }) => void) | undefined
+      >,
+    },
+    onContainerResize: {
+      type: null as unknown as PropType<
+        ((size: { width: number; height: number }) => void) | undefined
       >,
     },
     minZoomLevel: { type: null as unknown as PropType<WarGanttZoomLevel | ''> },
@@ -613,6 +627,8 @@ export const WarGanttChart = defineComponent({
           props.onTimelineHorizontalScroll,
         );
         syncProp(node, 'onVirtualRangeChange', props.onVirtualRangeChange);
+        syncProp(node, 'onPaneModeChange', props.onPaneModeChange);
+        syncProp(node, 'onContainerResize', props.onContainerResize);
         syncProp(node, 'minZoomLevel', props.minZoomLevel);
         syncProp(node, 'maxZoomLevel', props.maxZoomLevel);
         syncProp(node, 'timelineRange', props.timelineRange);

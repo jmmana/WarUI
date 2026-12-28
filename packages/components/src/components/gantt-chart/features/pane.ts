@@ -11,7 +11,9 @@ import {
   handleGripDrag,
 } from '../gantt-pane.js';
 import { handleAnnounce } from '../gantt-announce.js';
+import { createPaneModeController } from '../gantt-pane-mode.js';
 import { createScrollController } from '../gantt-pane-scroll.js';
+import { createSizeController } from '../gantt-size.js';
 import { paneStyles } from '../gantt-pane-styles.js';
 import { renderSplitter } from '../gantt-splitter.js';
 import { setPartMessages } from '../gantt-part-messages.js';
@@ -52,10 +54,16 @@ export function render(
 
 /** Follows focus to scroll the table, and the scroll of both panes. */
 export function createController(host: WarGanttChart): ReactiveController {
-  const parts = [createPaneController(host), createScrollController(host)];
+  const parts = [
+    createPaneController(host),
+    createPaneModeController(host),
+    createScrollController(host),
+    createSizeController(host),
+  ];
   return {
     hostConnected: () => parts.forEach((part) => part.hostConnected?.()),
     hostDisconnected: () => parts.forEach((part) => part.hostDisconnected?.()),
+    hostUpdate: () => parts.forEach((part) => part.hostUpdate?.()),
     hostUpdated: () => parts.forEach((part) => part.hostUpdated?.()),
   };
 }

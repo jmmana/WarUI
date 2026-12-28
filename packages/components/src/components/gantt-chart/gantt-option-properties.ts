@@ -6,6 +6,7 @@ import type {
   WarGanttLayoutOptions,
   WarGanttLegendOptions,
   WarGanttMotionDetail,
+  WarGanttPaneMode,
   WarGanttSplitterDetail,
   WarGanttThemeOptions,
 } from './gantt-a11y-types.js';
@@ -86,6 +87,12 @@ export class GanttOptionProperties extends GanttLinkViewProperties {
   /** The rows kept in the page changed. */
   declare onVirtualRangeChange:
     ((range: WarGanttVisibleRange) => void) | undefined;
+  /** Also `war-pane-mode-change`. */
+  declare onPaneModeChange:
+    ((detail: { mode: WarGanttPaneMode }) => void) | undefined;
+  /** A new size of the chart, at most once a frame. */
+  declare onContainerResize:
+    ((size: { width: number; height: number }) => void) | undefined;
   declare minZoomLevel: WarGanttZoomLevel | '';
   declare maxZoomLevel: WarGanttZoomLevel | '';
   /** Fixed first and last day; empty follows the tasks. */

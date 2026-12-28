@@ -28,6 +28,7 @@ import type {
   WarGanttLinkValidation,
   WarGanttMotionDetail,
   WarGanttOutlineDetail,
+  WarGanttPaneMode,
   WarGanttScale,
   WarGanttScheduleChange,
   WarGanttScheduleDetail,
@@ -72,6 +73,9 @@ type NativeElement = HTMLElement & {
   onTimelineHorizontalScroll?:
     ((detail: { scrollLeft: number }) => void) | undefined;
   onVirtualRangeChange?: ((range: WarGanttVisibleRange) => void) | undefined;
+  onPaneModeChange?: ((detail: { mode: WarGanttPaneMode }) => void) | undefined;
+  onContainerResize?:
+    ((size: { width: number; height: number }) => void) | undefined;
   minZoomLevel?: WarGanttZoomLevel | '';
   maxZoomLevel?: WarGanttZoomLevel | '';
   timelineRange?: WarGanttTimelineRange | undefined;
@@ -215,6 +219,8 @@ export interface WarGanttChartProps extends Omit<
   | 'onGridHorizontalScroll'
   | 'onTimelineHorizontalScroll'
   | 'onVirtualRangeChange'
+  | 'onPaneModeChange'
+  | 'onContainerResize'
   | 'minZoomLevel'
   | 'maxZoomLevel'
   | 'timelineRange'
@@ -367,6 +373,9 @@ export interface WarGanttChartProps extends Omit<
   onTimelineHorizontalScroll?:
     ((detail: { scrollLeft: number }) => void) | undefined;
   onVirtualRangeChange?: ((range: WarGanttVisibleRange) => void) | undefined;
+  onPaneModeChange?: ((detail: { mode: WarGanttPaneMode }) => void) | undefined;
+  onContainerResize?:
+    ((size: { width: number; height: number }) => void) | undefined;
   minZoomLevel?: WarGanttZoomLevel | '';
   maxZoomLevel?: WarGanttZoomLevel | '';
   timelineRange?: WarGanttTimelineRange | undefined;
@@ -534,6 +543,8 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       onGridHorizontalScroll,
       onTimelineHorizontalScroll,
       onVirtualRangeChange,
+      onPaneModeChange,
+      onContainerResize,
       minZoomLevel,
       maxZoomLevel,
       timelineRange,
@@ -693,6 +704,8 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       syncProp(node, 'onGridHorizontalScroll', onGridHorizontalScroll);
       syncProp(node, 'onTimelineHorizontalScroll', onTimelineHorizontalScroll);
       syncProp(node, 'onVirtualRangeChange', onVirtualRangeChange);
+      syncProp(node, 'onPaneModeChange', onPaneModeChange);
+      syncProp(node, 'onContainerResize', onContainerResize);
       syncProp(node, 'minZoomLevel', minZoomLevel);
       syncProp(node, 'maxZoomLevel', maxZoomLevel);
       syncProp(node, 'timelineRange', timelineRange);

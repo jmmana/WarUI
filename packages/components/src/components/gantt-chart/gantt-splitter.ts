@@ -173,6 +173,8 @@ function handleDrag(
   handle.addEventListener('pointermove', move, { signal });
   handle.addEventListener('pointerup', () => stop(false), { signal });
   handle.addEventListener('pointercancel', () => stop(true), { signal });
+  // Also when the splitter leaves the page: another pane mode, for one.
+  handle.addEventListener('lostpointercapture', () => stop(false), { signal });
   handle.ownerDocument.addEventListener('keydown', key, {
     signal,
     capture: true,

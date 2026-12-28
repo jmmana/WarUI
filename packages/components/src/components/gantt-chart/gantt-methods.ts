@@ -23,7 +23,11 @@ import type {
 } from './gantt-option-types.js';
 import { computeVisibleRange } from './gantt-scroll.js';
 import { getData } from './gantt-state.js';
-import { applyScrollDate, applyScrollRow } from './gantt-viewport.js';
+import {
+  applyScrollDate,
+  applyScrollRow,
+  measureViewport,
+} from './gantt-viewport.js';
 import { getNextLevel } from './gantt-zoom-next.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
@@ -233,6 +237,12 @@ export class GanttMethods extends GanttBase {
   /** Scrolls the timeline to a date (`YYYY-MM-DD`). */
   scrollToDate(date: string | Date): void {
     applyScrollDate(this.self, date, this.scrollBehaviour);
+  }
+
+  /** Measures the chart again; for when `layout.observeResize` is false. */
+  refreshLayout(): void {
+    measureViewport(this.self);
+    this.requestUpdate();
   }
 
   /** Scrolls the timeline to today. */
