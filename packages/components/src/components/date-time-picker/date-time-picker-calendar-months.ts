@@ -1,4 +1,4 @@
-import { getFormatLocale } from './date-time-picker-locale.js';
+import { getFormatLocale, getTranslated, hasAppText } from './date-time-picker-locale.js';
 import { periodBounds, resolveViews, viewLadder } from '@warlockcode/warui-core/datetime/period';
 import type { ViewName } from '@warlockcode/warui-core/datetime/period';
 import { wallParts } from '@warlockcode/warui-core/datetime/zone';
@@ -150,7 +150,9 @@ function getNavName(host: DateTimePickerHost, direction: 'previous' | 'next'): s
   const first = wallParts(handleFirstMonth(host));
   const target = Date.UTC(first.year, first.month - 1 + (direction === 'previous' ? -1 : 1), 1);
   const month = host.getDigits(getMonthName(host, target));
-  if (own !== undefined) return `${own}, ${month}`;
+  // An app that words `previous` or `next` keeps its words until it words these too.
+  const appWorded = getTranslated(host) && hasAppText(host, direction) && !hasAppText(host, `${direction}Target`);
+  if (own !== undefined || appWorded) return `${name}, ${month}`;
   return direction === 'previous'
     ? host.getUi('previousTarget', `Previous month, ${month}`, { month })
     : host.getUi('nextTarget', `Next month, ${month}`, { month });
