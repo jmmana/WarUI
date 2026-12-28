@@ -40,9 +40,14 @@ function renderMarks(form: FormController): void {
   const root: ParentNode = form.form ?? form.host;
   const keys =
     submitShortcut && ariaKeyShortcuts(submitShortcut, getPlatform(form));
-  for (const button of root.querySelectorAll(SUBMIT_BUTTONS))
-    if (keys) button.setAttribute('aria-keyshortcuts', keys);
-    else setMark(button, 'aria-keyshortcuts', false);
+  const name = 'aria-keyshortcuts';
+  for (const button of root.querySelectorAll(SUBMIT_BUTTONS)) {
+    setMark(button, name, false);
+    // What the page wrote itself stays.
+    if (!keys || button.hasAttribute(name)) continue;
+    setMark(button, name, true);
+    button.setAttribute(name, keys);
+  }
 }
 
 function handleUnbind(form: FormController): void {

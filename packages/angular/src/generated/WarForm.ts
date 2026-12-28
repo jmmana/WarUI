@@ -215,6 +215,13 @@ type NativeElement = HTMLElement & {
   announceSubmit?: boolean | undefined;
   announcementMessages?:
     Partial<Record<WarFormAnnouncement, string>> | undefined;
+  nativeSubmit?: boolean | undefined;
+  nameSerialization?: 'dot' | 'bracket' | undefined;
+  enhance?: boolean | undefined;
+  submitShortcut?: string | undefined;
+  submitShortcutScope?: 'form' | 'global' | undefined;
+  onSubmitProgress?: (progress: number) => void | undefined;
+  devtools?: boolean | { limit?: number } | undefined;
   enterKeySubmit?: 'native' | 'never' | 'lastField' | 'modifier' | undefined;
   enterAdvancesFocus?: boolean | undefined;
   isEnterSubmitExempt?: (field: HTMLElement) => boolean | undefined;
@@ -442,6 +449,13 @@ export class WarForm {
   readonly announcementMessages = input<
     Partial<Record<WarFormAnnouncement, string>> | undefined
   >();
+  readonly nativeSubmit = input<boolean | undefined>();
+  readonly nameSerialization = input<'dot' | 'bracket' | undefined>();
+  readonly enhance = input<boolean | undefined>();
+  readonly submitShortcut = input<string | undefined>();
+  readonly submitShortcutScope = input<'form' | 'global' | undefined>();
+  readonly onSubmitProgress = input<(progress: number) => void | undefined>();
+  readonly devtools = input<boolean | { limit?: number } | undefined>();
   readonly enterKeySubmit = input<
     'native' | 'never' | 'lastField' | 'modifier' | undefined
   >();
@@ -628,6 +642,13 @@ export class WarForm {
       syncProp(control, 'onRollback', this.onRollback());
       syncProp(control, 'announceSubmit', this.announceSubmit());
       syncProp(control, 'announcementMessages', this.announcementMessages());
+      syncProp(control, 'nativeSubmit', this.nativeSubmit());
+      syncProp(control, 'nameSerialization', this.nameSerialization());
+      syncProp(control, 'enhance', this.enhance());
+      syncProp(control, 'submitShortcut', this.submitShortcut());
+      syncProp(control, 'submitShortcutScope', this.submitShortcutScope());
+      syncProp(control, 'onSubmitProgress', this.onSubmitProgress());
+      syncProp(control, 'devtools', this.devtools());
       syncProp(control, 'enterKeySubmit', this.enterKeySubmit());
       syncProp(control, 'enterAdvancesFocus', this.enterAdvancesFocus());
       syncProp(control, 'isEnterSubmitExempt', this.isEnterSubmitExempt());

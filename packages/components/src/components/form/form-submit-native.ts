@@ -1,5 +1,8 @@
 /** The browser's own post: nested names and progressive enhancement (F22, F23). */
-import { applyPageValidation } from './form-native-validation.js';
+import {
+  applyPageValidation,
+  setNoValidate,
+} from './form-native-validation.js';
 import type { FormController } from './form-controller.js';
 
 /** `items[0].price` as `items[0][price]`, `address.city` as `address[city]`. */
@@ -34,4 +37,5 @@ export function renderEnhanced(form: FormController): void {
   const isOn = host.enhance !== false;
   host.toggleAttribute('data-warform-enhanced', isOn);
   if (!isOn) applyPageValidation(host);
+  else if (host.isConnected && form.form) setNoValidate(host, form.form);
 }

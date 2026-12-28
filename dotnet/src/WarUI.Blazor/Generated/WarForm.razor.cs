@@ -133,6 +133,13 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public JsonElement? OnRollback { get; set; }
     [Parameter] public JsonElement? AnnounceSubmit { get; set; }
     [Parameter] public JsonElement? AnnouncementMessages { get; set; }
+    [Parameter] public JsonElement? NativeSubmit { get; set; }
+    [Parameter] public string? NameSerialization { get; set; }
+    [Parameter] public JsonElement? Enhance { get; set; }
+    [Parameter] public string? SubmitShortcut { get; set; }
+    [Parameter] public string? SubmitShortcutScope { get; set; }
+    [Parameter] public JsonElement? OnSubmitProgress { get; set; }
+    [Parameter] public JsonElement? Devtools { get; set; }
     [Parameter] public string? EnterKeySubmit { get; set; }
     [Parameter] public JsonElement? EnterAdvancesFocus { get; set; }
     [Parameter] public JsonElement? IsEnterSubmitExempt { get; set; }
@@ -297,6 +304,13 @@ public partial class WarForm : IAsyncDisposable
             ["onRollback"] = OnRollback,
             ["announceSubmit"] = AnnounceSubmit,
             ["announcementMessages"] = AnnouncementMessages,
+            ["nativeSubmit"] = NativeSubmit,
+            ["nameSerialization"] = NameSerialization,
+            ["enhance"] = Enhance,
+            ["submitShortcut"] = SubmitShortcut,
+            ["submitShortcutScope"] = SubmitShortcutScope,
+            ["onSubmitProgress"] = OnSubmitProgress,
+            ["devtools"] = Devtools,
             ["enterKeySubmit"] = EnterKeySubmit,
             ["enterAdvancesFocus"] = EnterAdvancesFocus,
             ["isEnterSubmitExempt"] = IsEnterSubmitExempt,

@@ -81,6 +81,26 @@ describe('native submission', () => {
   });
 });
 
+describe('properties set after the form loaded', () => {
+  it('follows enhance at once', async () => {
+    const element = await create({});
+    element.enhance = false;
+    expect(element.hasAttribute('data-warform-enhanced')).toBe(false);
+    expect(getForm().noValidate).toBe(false);
+    element.enhance = true;
+    expect(element.hasAttribute('data-warform-enhanced')).toBe(true);
+    expect(getForm().noValidate).toBe(true);
+  });
+
+  it('follows submitShortcut at once', async () => {
+    const element = await create({});
+    element.submitShortcut = 'ctrl+s';
+    expect(getButton().getAttribute('aria-keyshortcuts')).toBe('Control+S');
+    element.submitShortcut = undefined;
+    expect(getButton().hasAttribute('aria-keyshortcuts')).toBe(false);
+  });
+});
+
 describe('submitForResult', () => {
   it('answers the result', async () => {
     const element = await create({ onSubmit: () => 'saved' });

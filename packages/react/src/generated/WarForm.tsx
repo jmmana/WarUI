@@ -216,6 +216,13 @@ type NativeElement = HTMLElement & {
   announceSubmit?: boolean | undefined;
   announcementMessages?:
     Partial<Record<WarFormAnnouncement, string>> | undefined;
+  nativeSubmit?: boolean | undefined;
+  nameSerialization?: 'dot' | 'bracket' | undefined;
+  enhance?: boolean | undefined;
+  submitShortcut?: string | undefined;
+  submitShortcutScope?: 'form' | 'global' | undefined;
+  onSubmitProgress?: (progress: number) => void | undefined;
+  devtools?: boolean | { limit?: number } | undefined;
   enterKeySubmit?: 'native' | 'never' | 'lastField' | 'modifier' | undefined;
   enterAdvancesFocus?: boolean | undefined;
   isEnterSubmitExempt?: (field: HTMLElement) => boolean | undefined;
@@ -344,6 +351,13 @@ export interface WarFormProps extends Omit<
   | 'onRollback'
   | 'announceSubmit'
   | 'announcementMessages'
+  | 'nativeSubmit'
+  | 'nameSerialization'
+  | 'enhance'
+  | 'submitShortcut'
+  | 'submitShortcutScope'
+  | 'onSubmitProgress'
+  | 'devtools'
   | 'enterKeySubmit'
   | 'enterAdvancesFocus'
   | 'isEnterSubmitExempt'
@@ -515,6 +529,13 @@ export interface WarFormProps extends Omit<
   announceSubmit?: boolean | undefined;
   announcementMessages?:
     Partial<Record<WarFormAnnouncement, string>> | undefined;
+  nativeSubmit?: boolean | undefined;
+  nameSerialization?: 'dot' | 'bracket' | undefined;
+  enhance?: boolean | undefined;
+  submitShortcut?: string | undefined;
+  submitShortcutScope?: 'form' | 'global' | undefined;
+  onSubmitProgress?: (progress: number) => void | undefined;
+  devtools?: boolean | { limit?: number } | undefined;
   enterKeySubmit?: 'native' | 'never' | 'lastField' | 'modifier' | undefined;
   enterAdvancesFocus?: boolean | undefined;
   isEnterSubmitExempt?: (field: HTMLElement) => boolean | undefined;
@@ -667,6 +688,13 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     onRollback,
     announceSubmit,
     announcementMessages,
+    nativeSubmit,
+    nameSerialization,
+    enhance,
+    submitShortcut,
+    submitShortcutScope,
+    onSubmitProgress,
+    devtools,
     enterKeySubmit,
     enterAdvancesFocus,
     isEnterSubmitExempt,
@@ -810,6 +838,13 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     syncProp(node, 'onRollback', onRollback);
     syncProp(node, 'announceSubmit', announceSubmit);
     syncProp(node, 'announcementMessages', announcementMessages);
+    syncProp(node, 'nativeSubmit', nativeSubmit);
+    syncProp(node, 'nameSerialization', nameSerialization);
+    syncProp(node, 'enhance', enhance);
+    syncProp(node, 'submitShortcut', submitShortcut);
+    syncProp(node, 'submitShortcutScope', submitShortcutScope);
+    syncProp(node, 'onSubmitProgress', onSubmitProgress);
+    syncProp(node, 'devtools', devtools);
     syncProp(node, 'enterKeySubmit', enterKeySubmit);
     syncProp(node, 'enterAdvancesFocus', enterAdvancesFocus);
     syncProp(node, 'isEnterSubmitExempt', isEnterSubmitExempt);
