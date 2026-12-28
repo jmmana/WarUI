@@ -52,10 +52,38 @@ export interface WarGanttLayoutOptions {
   minHeight?: number | string;
   /** `false` waits for `refreshLayout()` after a change of size. */
   observeResize?: boolean;
+  /** Side of the table, as the text runs; `start` without it. */
+  gridPosition?: 'start' | 'end';
+  /** Adds the buttons, Enter and `splitterDoubleClick`. */
+  collapsible?: boolean;
+  /** The pane that starts closed. */
+  collapsedPane?: WarGanttPane;
+  splitterDoubleClick?: 'none' | WarGanttPane;
+  /** Leading columns of the table that stay; or `frozen` on each column. */
+  frozenColumnCount?: number;
+  /** `auto` keeps the panes level, `stable` always keeps both scrollbars. */
+  scrollbarGutter?: 'auto' | 'stable' | 'none';
+  /** `auto` lets the page scroll on at the ends; `contain` without it. */
+  scrollChaining?: 'contain' | 'auto';
+  wheelBehavior?: { shiftWheelHorizontal?: boolean };
+  /** A swipe that is mostly up or down does not pan sideways. */
+  touchPanAxisLock?: boolean;
+  /** `false` draws every day of the timeline. */
+  virtualizeTimeline?: boolean;
+  /** Pixels drawn past each side of the view; 300, at least 200. */
+  timelineBuffer?: number;
 }
 
 /** Which panes are shown. */
 export type WarGanttPaneMode = 'split' | 'grid' | 'timeline';
+
+/** One of the two panes. */
+export type WarGanttPane = 'grid' | 'timeline';
+
+/** Detail of `war-layout-change`. */
+export interface WarGanttLayoutChangeDetail {
+  reason: 'gridPosition';
+}
 
 /** Detail of the three `war-splitter-resize` events. */
 export interface WarGanttSplitterDetail {

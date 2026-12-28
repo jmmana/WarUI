@@ -13,6 +13,7 @@ import type {
   WarGanttDragDetail,
   WarGanttEditingOptions,
   WarGanttHistoryDetail,
+  WarGanttLayoutChangeDetail,
   WarGanttLayoutModeDetail,
   WarGanttLayoutOptions,
   WarGanttLegendOptions,
@@ -25,6 +26,7 @@ import type {
   WarGanttLinkValidation,
   WarGanttMotionDetail,
   WarGanttOutlineDetail,
+  WarGanttPane,
   WarGanttPaneMode,
   WarGanttScale,
   WarGanttScheduleChange,
@@ -72,6 +74,13 @@ type NativeElement = HTMLElement & {
   onPaneModeChange?: ((detail: { mode: WarGanttPaneMode }) => void) | undefined;
   onContainerResize?:
     ((size: { width: number; height: number }) => void) | undefined;
+  onLayoutChange?: ((detail: WarGanttLayoutChangeDetail) => void) | undefined;
+  onPaneCollapse?: ((detail: { pane: WarGanttPane }) => void) | undefined;
+  onPaneExpand?: ((detail: { pane: WarGanttPane }) => void) | undefined;
+  onScrollbarMeasure?:
+    ((size: { width: number; height: number }) => void) | undefined;
+  onTimelineRangeRender?:
+    ((range: { start: Date; end: Date }) => void) | undefined;
   minZoomLevel?: WarGanttZoomLevel | '';
   maxZoomLevel?: WarGanttZoomLevel | '';
   timelineRange?: WarGanttTimelineRange | undefined;
@@ -253,6 +262,31 @@ export const WarGanttChart = defineComponent({
     onContainerResize: {
       type: null as unknown as PropType<
         ((size: { width: number; height: number }) => void) | undefined
+      >,
+    },
+    onLayoutChange: {
+      type: null as unknown as PropType<
+        ((detail: WarGanttLayoutChangeDetail) => void) | undefined
+      >,
+    },
+    onPaneCollapse: {
+      type: null as unknown as PropType<
+        ((detail: { pane: WarGanttPane }) => void) | undefined
+      >,
+    },
+    onPaneExpand: {
+      type: null as unknown as PropType<
+        ((detail: { pane: WarGanttPane }) => void) | undefined
+      >,
+    },
+    onScrollbarMeasure: {
+      type: null as unknown as PropType<
+        ((size: { width: number; height: number }) => void) | undefined
+      >,
+    },
+    onTimelineRangeRender: {
+      type: null as unknown as PropType<
+        ((range: { start: Date; end: Date }) => void) | undefined
       >,
     },
     minZoomLevel: { type: null as unknown as PropType<WarGanttZoomLevel | ''> },
@@ -629,6 +663,11 @@ export const WarGanttChart = defineComponent({
         syncProp(node, 'onVirtualRangeChange', props.onVirtualRangeChange);
         syncProp(node, 'onPaneModeChange', props.onPaneModeChange);
         syncProp(node, 'onContainerResize', props.onContainerResize);
+        syncProp(node, 'onLayoutChange', props.onLayoutChange);
+        syncProp(node, 'onPaneCollapse', props.onPaneCollapse);
+        syncProp(node, 'onPaneExpand', props.onPaneExpand);
+        syncProp(node, 'onScrollbarMeasure', props.onScrollbarMeasure);
+        syncProp(node, 'onTimelineRangeRender', props.onTimelineRangeRender);
         syncProp(node, 'minZoomLevel', props.minZoomLevel);
         syncProp(node, 'maxZoomLevel', props.maxZoomLevel);
         syncProp(node, 'timelineRange', props.timelineRange);

@@ -6,6 +6,8 @@ import type {
   WarGanttLayoutOptions,
   WarGanttLegendOptions,
   WarGanttMotionDetail,
+  WarGanttLayoutChangeDetail,
+  WarGanttPane,
   WarGanttPaneMode,
   WarGanttSplitterDetail,
   WarGanttThemeOptions,
@@ -93,6 +95,20 @@ export class GanttOptionProperties extends GanttLinkViewProperties {
   /** A new size of the chart, at most once a frame. */
   declare onContainerResize:
     ((size: { width: number; height: number }) => void) | undefined;
+  /** Also `war-layout-change`. */
+  declare onLayoutChange:
+    ((detail: WarGanttLayoutChangeDetail) => void) | undefined;
+  /** Also `war-pane-collapse`, which can be cancelled. */
+  declare onPaneCollapse:
+    ((detail: { pane: WarGanttPane }) => void) | undefined;
+  /** Also `war-pane-expand`, which can be cancelled. */
+  declare onPaneExpand: ((detail: { pane: WarGanttPane }) => void) | undefined;
+  /** The measured size of the scrollbars, when it changes. */
+  declare onScrollbarMeasure:
+    ((size: { width: number; height: number }) => void) | undefined;
+  /** The dates drawn in the page changed. */
+  declare onTimelineRangeRender:
+    ((range: { start: Date; end: Date }) => void) | undefined;
   declare minZoomLevel: WarGanttZoomLevel | '';
   declare maxZoomLevel: WarGanttZoomLevel | '';
   /** Fixed first and last day; empty follows the tasks. */

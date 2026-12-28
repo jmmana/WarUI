@@ -16,6 +16,7 @@ import type {
   WarGanttDragDetail,
   WarGanttEditingOptions,
   WarGanttHistoryDetail,
+  WarGanttLayoutChangeDetail,
   WarGanttLayoutModeDetail,
   WarGanttLayoutOptions,
   WarGanttLegendOptions,
@@ -28,6 +29,7 @@ import type {
   WarGanttLinkValidation,
   WarGanttMotionDetail,
   WarGanttOutlineDetail,
+  WarGanttPane,
   WarGanttPaneMode,
   WarGanttScale,
   WarGanttScheduleChange,
@@ -76,6 +78,13 @@ type NativeElement = HTMLElement & {
   onPaneModeChange?: ((detail: { mode: WarGanttPaneMode }) => void) | undefined;
   onContainerResize?:
     ((size: { width: number; height: number }) => void) | undefined;
+  onLayoutChange?: ((detail: WarGanttLayoutChangeDetail) => void) | undefined;
+  onPaneCollapse?: ((detail: { pane: WarGanttPane }) => void) | undefined;
+  onPaneExpand?: ((detail: { pane: WarGanttPane }) => void) | undefined;
+  onScrollbarMeasure?:
+    ((size: { width: number; height: number }) => void) | undefined;
+  onTimelineRangeRender?:
+    ((range: { start: Date; end: Date }) => void) | undefined;
   minZoomLevel?: WarGanttZoomLevel | '';
   maxZoomLevel?: WarGanttZoomLevel | '';
   timelineRange?: WarGanttTimelineRange | undefined;
@@ -221,6 +230,11 @@ export interface WarGanttChartProps extends Omit<
   | 'onVirtualRangeChange'
   | 'onPaneModeChange'
   | 'onContainerResize'
+  | 'onLayoutChange'
+  | 'onPaneCollapse'
+  | 'onPaneExpand'
+  | 'onScrollbarMeasure'
+  | 'onTimelineRangeRender'
   | 'minZoomLevel'
   | 'maxZoomLevel'
   | 'timelineRange'
@@ -376,6 +390,13 @@ export interface WarGanttChartProps extends Omit<
   onPaneModeChange?: ((detail: { mode: WarGanttPaneMode }) => void) | undefined;
   onContainerResize?:
     ((size: { width: number; height: number }) => void) | undefined;
+  onLayoutChange?: ((detail: WarGanttLayoutChangeDetail) => void) | undefined;
+  onPaneCollapse?: ((detail: { pane: WarGanttPane }) => void) | undefined;
+  onPaneExpand?: ((detail: { pane: WarGanttPane }) => void) | undefined;
+  onScrollbarMeasure?:
+    ((size: { width: number; height: number }) => void) | undefined;
+  onTimelineRangeRender?:
+    ((range: { start: Date; end: Date }) => void) | undefined;
   minZoomLevel?: WarGanttZoomLevel | '';
   maxZoomLevel?: WarGanttZoomLevel | '';
   timelineRange?: WarGanttTimelineRange | undefined;
@@ -545,6 +566,11 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       onVirtualRangeChange,
       onPaneModeChange,
       onContainerResize,
+      onLayoutChange,
+      onPaneCollapse,
+      onPaneExpand,
+      onScrollbarMeasure,
+      onTimelineRangeRender,
       minZoomLevel,
       maxZoomLevel,
       timelineRange,
@@ -706,6 +732,11 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       syncProp(node, 'onVirtualRangeChange', onVirtualRangeChange);
       syncProp(node, 'onPaneModeChange', onPaneModeChange);
       syncProp(node, 'onContainerResize', onContainerResize);
+      syncProp(node, 'onLayoutChange', onLayoutChange);
+      syncProp(node, 'onPaneCollapse', onPaneCollapse);
+      syncProp(node, 'onPaneExpand', onPaneExpand);
+      syncProp(node, 'onScrollbarMeasure', onScrollbarMeasure);
+      syncProp(node, 'onTimelineRangeRender', onTimelineRangeRender);
       syncProp(node, 'minZoomLevel', minZoomLevel);
       syncProp(node, 'maxZoomLevel', maxZoomLevel);
       syncProp(node, 'timelineRange', timelineRange);

@@ -59,6 +59,7 @@ export function renderTimelinePane(view: GanttView) {
   const { rows } = getRows(host);
   const { start, end } = getRange(view);
   return html`<section
+    id="timeline"
     class="timeline-pane"
     part="timeline-pane"
     aria-label=${fmt.text('Timeline')}

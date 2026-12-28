@@ -11,6 +11,10 @@ import {
   handleGripDrag,
 } from '../gantt-pane.js';
 import { handleAnnounce } from '../gantt-announce.js';
+import { createCollapseController, renderToggles } from '../gantt-collapse.js';
+import { createFrozenController } from '../gantt-frozen.js';
+import { createOrderController } from '../gantt-order.js';
+import { createWheelController } from '../gantt-wheel.js';
 import { createPaneModeController } from '../gantt-pane-mode.js';
 import { createScrollController } from '../gantt-pane-scroll.js';
 import { createSizeController } from '../gantt-size.js';
@@ -22,6 +26,7 @@ setPartMessages();
 
 export { paneStyles as styles };
 export { getTableWidth } from '../gantt-splitter.js';
+export { applyCollapse, applyExpand } from '../gantt-collapse.js';
 
 /** The handle that resizes one column, at the end of its header. */
 function renderGrip(
@@ -49,7 +54,9 @@ export function render(
   view: GanttView,
   column?: WarGanttColumn,
 ) {
-  return column ? renderGrip(host, view, column) : renderSplitter(host, view);
+  return column
+    ? renderGrip(host, view, column)
+    : [renderSplitter(host, view), renderToggles(host, view)];
 }
 
 /** Follows focus to scroll the table, and the scroll of both panes. */
@@ -59,6 +66,10 @@ export function createController(host: WarGanttChart): ReactiveController {
     createPaneModeController(host),
     createScrollController(host),
     createSizeController(host),
+    createCollapseController(host),
+    createFrozenController(host),
+    createWheelController(host),
+    createOrderController(host),
   ];
   return {
     hostConnected: () => parts.forEach((part) => part.hostConnected?.()),

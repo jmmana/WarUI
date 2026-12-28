@@ -1,6 +1,12 @@
 /** The splitter between the panes: its width, limits, keys and drag. */
 import { html } from 'lit';
 import { devWarn } from '../../base/dev-warn.js';
+import {
+  applyCollapse,
+  applyExpand,
+  applyPaneToggle,
+  getCollapsed,
+} from './gantt-collapse.js';
 import type { GanttView } from './gantt-view.js';
 import { computePanes } from './gantt-viewport.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
@@ -51,6 +57,8 @@ function handleBadPosition(host: WarGanttChart): void {
 
 /** Width of the table next to the timeline; `sum` is that of its columns. */
 export function getTableWidth(host: WarGanttChart, sum: number): number {
+  const closed = getCollapsed(host);
+  if (closed) return closed === 'grid' ? 0 : getInner(host);
   handleBadPosition(host);
   const at = host.splitterPosition;
   const asked =
@@ -65,6 +73,11 @@ export function getTableWidth(host: WarGanttChart, sum: number): number {
     Math.min(sum, Math.round(host.viewport.width * 0.55));
   return getClampedWidth(host, wanted);
 }
+
+/** 1 when dragging towards the right widens the table. */
+const getDirection = (host: WarGanttChart) =>
+  (host.viewport.isRtl ? -1 : 1) *
+  (host.layout?.gridPosition === 'end' ? -1 : 1);
 
 /** Gives the table a new width, as a share when the position is one. */
 function applyWidth(host: WarGanttChart, width: number): void {
@@ -97,7 +110,7 @@ function getKeyWidth(
   const { key, shiftKey } = event;
   const large = host.layout?.splitterKeyboardLargeStep ?? 50;
   const step = shiftKey ? large : (host.layout?.splitterKeyboardStep ?? 10);
-  const ahead = host.viewport.isRtl ? -1 : 1;
+  const ahead = getDirection(host);
   const moves: Record<string, number> = {
     ArrowLeft: from - step * ahead,
     ArrowRight: from + step * ahead,
@@ -111,10 +124,18 @@ function getKeyWidth(
 
 /** Resizes the table with arrows, PageUp, PageDown, Home and End. */
 function handleKey(host: WarGanttChart, event: KeyboardEvent): void {
+  if (event.key === 'Enter' && host.layout?.collapsible) {
+    event.preventDefault();
+    if (getCollapsed(host)) applyExpand(host);
+    else applyCollapse(host, 'grid');
+    return;
+  }
   const from = computePanes(host).tableWidth;
   const asked = getKeyWidth(host, event, from);
   if (asked === undefined) return;
   event.preventDefault();
+  // A key on a closed pane opens it; the width it had comes back.
+  if (getCollapsed(host)) return void applyExpand(host);
   const width = getClampedWidth(host, asked);
   if (width === from) return;
   emitResize(host, 'Start', from);
@@ -132,6 +153,31 @@ function createGhost(handle: HTMLElement): HTMLElement {
   return ghost;
 }
 
+/** Moves the table, or the line of a deferred resize, with the pointer. */
+function createDragMove(
+  host: WarGanttChart,
+  down: PointerEvent,
+  from: number,
+  ghost: HTMLElement | undefined,
+) {
+  const edge =
+    host.layout?.gridPosition === 'end' ? 'insetInlineEnd' : 'insetInlineStart';
+  const drag = {
+    width: from,
+    move: (event: PointerEvent) => {
+      if (event.pointerId !== down.pointerId) return;
+      const delta = (event.clientX - down.clientX) * getDirection(host);
+      const next = getClampedWidth(host, from + delta);
+      if (next === drag.width) return;
+      drag.width = next;
+      if (ghost) ghost.style[edge] = `${next}px`;
+      else applyWidth(host, next);
+      emitResize(host, '', next);
+    },
+  };
+  return drag;
+}
+
 /** Follows the pointer from a press on the splitter; Escape gives it up. */
 function handleDrag(
   host: WarGanttChart,
@@ -140,39 +186,31 @@ function handleDrag(
 ): void {
   if (down.button !== 0 || down.isPrimary === false) return;
   down.preventDefault();
+  if (getCollapsed(host)) return void applyExpand(host);
   const from = computePanes(host).tableWidth;
   const before = [host.tableWidth, host.splitterPosition] as const;
   const ghost =
     host.layout?.splitterPreview === 'deferred'
       ? createGhost(handle)
       : undefined;
+  const drag = createDragMove(host, down, from, ghost);
   const listeners = new AbortController();
   const { signal } = listeners;
-  let width = from;
   const stop = (isCancelled: boolean) => {
     listeners.abort();
     ghost?.remove();
+    const { width } = drag;
     if (isCancelled) [host.tableWidth, host.splitterPosition] = before;
     else if (ghost && width !== from) applyWidth(host, width);
     emitResize(host, 'End', isCancelled ? from : width);
   };
-  const move = (e: PointerEvent) => {
-    if (e.pointerId !== down.pointerId) return;
-    const delta = (e.clientX - down.clientX) * (host.viewport.isRtl ? -1 : 1);
-    const next = getClampedWidth(host, from + delta);
-    if (next === width) return;
-    width = next;
-    if (ghost) ghost.style.insetInlineStart = `${width}px`;
-    else applyWidth(host, width);
-    emitResize(host, '', width);
-  };
-  const key = (e: KeyboardEvent) => {
-    if (e.key !== 'Escape') return;
-    e.preventDefault();
+  const key = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
     stop(true);
   };
   handle.setPointerCapture?.(down.pointerId);
-  handle.addEventListener('pointermove', move, { signal });
+  handle.addEventListener('pointermove', drag.move, { signal });
   handle.addEventListener('pointerup', () => stop(false), { signal });
   handle.addEventListener('pointercancel', () => stop(true), { signal });
   // Also when the splitter leaves the page: another pane mode, for one.
@@ -199,8 +237,16 @@ export function renderSplitter(host: WarGanttChart, view: GanttView) {
       part="splitter"
       aria-hidden="true"
     ></div>`;
-  const { min, max } = getLimits(host);
+  const limits = getLimits(host);
+  const [min, max] = getCollapsed(host)
+    ? [0, getInner(host)]
+    : [limits.min, limits.max];
   const run = (event: Event) => handleSplitter(host, event);
+  const press = () => {
+    const pane = host.layout?.splitterDoubleClick;
+    if (host.layout?.collapsible && pane && pane !== 'none')
+      applyPaneToggle(host, pane);
+  };
   return html`<div
     class="splitter"
     part="splitter"
@@ -214,5 +260,6 @@ export function renderSplitter(host: WarGanttChart, view: GanttView) {
     tabindex="0"
     @pointerdown=${run}
     @keydown=${run}
+    @dblclick=${press}
   ></div>`;
 }
