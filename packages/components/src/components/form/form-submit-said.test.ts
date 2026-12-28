@@ -51,7 +51,7 @@ describe('Retry in the error summary', () => {
         '[part="summary-retry"]',
       );
     await vi.waitFor(() => expect(find()).not.toBeNull());
-    expect(find()!.textContent!.trim()).toBe('Try sending again');
+    expect(find()!.textContent.trim()).toBe('Try sending again');
     find()!.focus();
     find()!.click();
     await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(2));
