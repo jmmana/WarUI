@@ -284,6 +284,7 @@ type NativeElement = HTMLElement & {
   escapeBehavior?: 'layered' | 'close' | undefined;
   crossOffset?: number | undefined;
   disablePortal?: boolean | undefined;
+  portalTarget?: 'inline' | undefined;
   positionStrategy?: 'fixed' | 'absolute' | undefined;
   repositionOnResize?: boolean | undefined;
   layerZIndex?: number | undefined;
@@ -566,6 +567,7 @@ type NativeElement = HTMLElement & {
   chipLimit?: number | undefined;
   chipText?: ((day: string) => string) | undefined;
   autoAdvanceToTime?: boolean;
+  showTabValues?: boolean | undefined;
   showInput?: boolean;
   mobilePresentation?: 'sheet' | 'fullscreen';
   showModeSwitcher?: boolean | undefined;
@@ -1152,6 +1154,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly escapeBehavior = input<'layered' | 'close' | undefined>();
   readonly crossOffset = input<number | undefined>();
   readonly disablePortal = input<boolean | undefined>();
+  readonly portalTarget = input<'inline' | undefined>();
   readonly positionStrategy = input<'fixed' | 'absolute' | undefined>();
   readonly repositionOnResize = input<boolean | undefined>();
   readonly layerZIndex = input<number | undefined>();
@@ -1497,6 +1500,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly chipLimit = input<number | undefined>();
   readonly chipText = input<((day: string) => string) | undefined>();
   readonly autoAdvanceToTime = input<boolean>();
+  readonly showTabValues = input<boolean | undefined>();
   readonly showInput = input<boolean>();
   readonly mobilePresentation = input<'sheet' | 'fullscreen'>();
   readonly showModeSwitcher = input<boolean | undefined>();
@@ -2095,6 +2099,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'escapeBehavior', this.escapeBehavior());
       syncProp(control, 'crossOffset', this.crossOffset());
       syncProp(control, 'disablePortal', this.disablePortal());
+      syncProp(control, 'portalTarget', this.portalTarget());
       syncProp(control, 'positionStrategy', this.positionStrategy());
       syncProp(control, 'repositionOnResize', this.repositionOnResize());
       syncProp(control, 'layerZIndex', this.layerZIndex());
@@ -2335,6 +2340,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'chipLimit', this.chipLimit());
       syncProp(control, 'chipText', this.chipText());
       syncProp(control, 'autoAdvanceToTime', this.autoAdvanceToTime());
+      syncProp(control, 'showTabValues', this.showTabValues());
       syncProp(control, 'showInput', this.showInput());
       syncProp(control, 'mobilePresentation', this.mobilePresentation());
       syncProp(control, 'showModeSwitcher', this.showModeSwitcher());
