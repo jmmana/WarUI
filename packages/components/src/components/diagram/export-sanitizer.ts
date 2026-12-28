@@ -11,6 +11,9 @@ const DRAWING = new Set(
   ).split(' '),
 );
 
+/** CSS functions that take an address as a plain string, with no `url()`. */
+const STRING_ADDRESS = /(image-set|image|src|filter|cross-fade)\(/i;
+
 /** Whether an attribute could run code or load something from outside the file. */
 function isUnsafe(element: Element, name: string, value: string): boolean {
   if (/^on/i.test(name) || name === 'xml:base') return true;
@@ -21,6 +24,7 @@ function isUnsafe(element: Element, name: string, value: string): boolean {
     return !(
       element.localName === 'use' ? /^\s*#/ : /^\s*(#|data:image\/)/i
     ).test(value);
+  if (STRING_ADDRESS.test(value)) return true;
   return /url\(\s*(?!["']?\s*(#|data:image\/))/i.test(value);
 }
 

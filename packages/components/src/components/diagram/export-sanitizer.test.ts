@@ -25,6 +25,35 @@ describe('export sanitizer', () => {
     );
   });
 
+  test('drops CSS functions that take an address without url()', () => {
+    const address = 'https://example.com/x.png';
+    for (const value of [
+      `mask-image:image-set('${address}' 1x)`,
+      `mask-image:-webkit-image-set('${address}' 1x)`,
+      `mask-image:IMAGE-SET('${address}' 1x)`,
+      `mask-image:image('${address}')`,
+      `mask-image:src('${address}')`,
+      `fill:src('${address}')`,
+      `mask-image:filter('${address}', blur(1px))`,
+      `mask-image:-webkit-cross-fade('${address}', '${address}', 50%)`,
+    ]) {
+      const out = clean(`<rect style="${value}"/><rect cursor="${value}"/>`);
+      expect(out, value).not.toContain('example.com');
+    }
+  });
+
+  test('keeps normal styles, and addresses written as plain text', () => {
+    const out = clean(
+      '<title>https://example.com/a</title>' +
+        '<text style="fill:rgb(1, 2, 3);filter:drop-shadow(1px 1px 2px red)" transform="rotate(5)">' +
+        'https://example.com/b src(x)</text>',
+    );
+    expect(out).toContain('example.com/a');
+    expect(out).toContain('example.com/b src(x)');
+    expect(out).toContain('drop-shadow');
+    expect(out).toContain('rotate(5)');
+  });
+
   test('gives nothing for broken or empty markup', () => {
     for (const source of ['<rect>', '', null, undefined, 3])
       expect(createSafeSvg(source)).toBeUndefined();
