@@ -1,5 +1,4 @@
 import { html, nothing, type TemplateResult } from 'lit';
-import { repeat } from 'lit/directives/repeat.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import type { KanbanCard, KanbanColumn } from './kanban-types.js';
 import type { KanbanHost } from './kanban-host.js';
@@ -9,11 +8,13 @@ import type { ColumnContext } from './board-column.js';
 import { hasEmptyColumn, renderEmptyColumn } from './board-empty.js';
 import { getCellKey } from './board-model.js';
 import { getBoardUi, type DropTarget } from './board-state.js';
+import { renderKeptList } from './keep-repeat.js';
 import {
-  getCardWindow,
+  renderCellShell,
+  renderItemShell,
   VIRTUAL_THRESHOLD,
-  type CardRow,
-} from './board-window.js';
+} from './board-shell.js';
+import { getCardWindow, type CardRow } from './board-window.js';
 
 /** Renders the empty height that stands for cards not mounted. */
 function renderSpace(height: number): TemplateResult {
@@ -102,26 +103,34 @@ export function renderCell(
     part="drop-indicator"
     role="presentation"
   ></li>`;
-  return html`<ul
-    class="war-kanban-cards"
-    data-cell=${key}
-    data-column=${column.id}
-    data-lane=${laneId ?? nothing}
-    ?data-long=${cards.length > VIRTUAL_THRESHOLD && host.scrollMode !== 'board'}
-    ?data-virtual=${isVirtual}
-    ?data-over=${Boolean(target)}
-    ?data-blocked=${Boolean(target?.isBlocked)}
-  >
-    ${repeat(
+  const isLong =
+    cards.length > VIRTUAL_THRESHOLD && host.scrollMode !== 'board';
+  return renderCellShell(
+    {
+      key,
+      columnId: column.id,
+      laneId,
+      isLong,
+      isVirtual,
+      isOver: Boolean(target),
+      isBlocked: Boolean(target?.isBlocked),
+    },
+    renderKeptList(
       rows,
       (row, at) => (typeof row === 'number' ? cards[row]!.id : at),
       (row) => {
         if (typeof row !== 'number') return renderSpace(row.space);
         const card = cards[row]!;
-        return html`${target?.beforeId === card.id ? marker : nothing}${renderCard(context, card, row, cards.length)}`;
+        return renderItemShell(
+          target?.beforeId === card.id ? marker : nothing,
+          renderCard(context, card, row, cards.length),
+        );
       },
-    )}
-    ${target && target.beforeId === null ? marker : nothing}
-    ${!cards.length && !target ? renderEmptyColumn(context, column, getEmptyId(column.id, laneId)) : nothing}
-  </ul>`;
+      'data-card-id',
+    ),
+    target && target.beforeId === null ? marker : nothing,
+    !cards.length && !target
+      ? renderEmptyColumn(context, column, getEmptyId(column.id, laneId))
+      : nothing,
+  );
 }

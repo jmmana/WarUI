@@ -1,5 +1,4 @@
 import { html, type TemplateResult } from 'lit';
-import { repeat } from 'lit/directives/repeat.js';
 import { handleBreakpoints } from './board-breakpoints.js';
 import type { ColumnContext } from './board-column.js';
 import { getColumnEntries, isColumnVirtual } from './board-column-window.js';
@@ -7,6 +6,7 @@ import { renderColumnNode } from './board-group.js';
 import { getUniqueColumns } from './board-groups.js';
 import { getPinnedOrder } from './column-actions.js';
 import type { KanbanHost } from './kanban-host.js';
+import { renderKeptList } from './keep-repeat.js';
 
 /** What the board controller starts, stops and runs after each update. */
 interface Watcher {
@@ -26,7 +26,7 @@ export function renderColumnList(context: ColumnContext): unknown {
   const entries = isColumnVirtual(host)
     ? getColumnEntries(host, columns, defaultWidth, forced.get(host))
     : columns;
-  return repeat(
+  return renderKeptList(
     entries,
     (entry) => entry.id,
     (entry): TemplateResult =>
@@ -37,6 +37,7 @@ export function renderColumnList(context: ColumnContext): unknown {
             style="flex:0 0 ${entry.space}px"
           ></div>`
         : renderColumnNode(context, entry),
+    'data-column-id',
   );
 }
 

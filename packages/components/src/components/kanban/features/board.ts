@@ -5,6 +5,7 @@ import type { WarFeatureController } from '../../../base/features.js';
 import type { KanbanHost } from '../kanban-host.js';
 import type { KanbanBoardContext, KanbanSwimlane } from '../kanban-types.js';
 import { renderTitleInput } from '../board-card.js';
+import { renderListShell } from '../board-shell.js';
 import { renderColumn, type ColumnContext } from '../board-column.js';
 import { renderColumnList } from '../board-view.js';
 import { getLeafColumns, hasGroups } from '../board-groups.js';
@@ -144,7 +145,11 @@ function renderColumns(context: ColumnContext): unknown {
         )}
       </div>
       ${renderAddColumn(host, text)}`;
-  return html`${help}${renderColumnList(context)}${renderAddColumn(host, text)}`;
+  return renderListShell(
+    help,
+    renderColumnList(context),
+    renderAddColumn(host, text),
+  );
 }
 
 /** Renders the board header: the toolbar and the app header template. */
