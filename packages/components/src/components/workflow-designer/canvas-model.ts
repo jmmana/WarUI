@@ -125,6 +125,18 @@ function getGraph(host: WarWorkflowDesigner, t: Translate) {
   return { nodes, connectors, branches };
 }
 
+/** The size each step was given, with the one a resize is showing. */
+function getSizes(
+  host: WarWorkflowDesigner,
+): Map<string, Partial<DiagramNode>> {
+  const sizes = new Map<string, Partial<DiagramNode>>(
+    host.flow.steps.map((step) => [step.id, { ...step.size }]),
+  );
+  const { resized } = host.ui;
+  if (resized) sizes.set(resized.id, resized.box);
+  return sizes;
+}
+
 /** Lays the nodes out; a step the user placed keeps its own position. */
 function computePlaced(
   nodes: DiagramNode[],
@@ -164,7 +176,8 @@ export function createCanvasModel(
     orientation,
     [...own.values()],
   ]);
-  const key = layoutKey + JSON.stringify(drag);
+  const sizes = getSizes(host);
+  const key = layoutKey + JSON.stringify([drag, [...sizes.values()]]);
   const last = built.get(host);
   if (last?.key === key) return last;
   const placed =
@@ -177,7 +190,9 @@ export function createCanvasModel(
   const at = (node: DiagramNode) => rank.get(node.id) ?? rank.size;
   const moved = [...placed]
     .sort((a, b) => at(a) - at(b))
-    .map((node) => {
+    .map((plain) => {
+      // The layout uses one size for every step, so a resize moves no other.
+      const node = { ...plain, ...sizes.get(plain.id) };
       const by = drag?.ids.includes(node.id) ? drag : undefined;
       return by ? { ...node, x: node.x + by.x, y: node.y + by.y } : node;
     });

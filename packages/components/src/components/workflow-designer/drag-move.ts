@@ -1,6 +1,7 @@
 /** Dragging a card to another place; a short press stays a click. */
 import { getSelected } from './selection-state.js';
 import type { EditingController } from './editing-controller.js';
+import { handleGestureEnd, setGesture } from './gesture.js';
 import { getLocked } from './lock.js';
 import { applyOffset, getRects, isHeld } from './move-commands.js';
 import { createSnapper, type Snapper } from './snap-drag.js';
@@ -15,7 +16,8 @@ function getDragged(host: WarWorkflowDesigner, event: PointerEvent) {
   if (event.shiftKey || event.ctrlKey || event.metaKey) return undefined;
   for (const node of event.composedPath()) {
     const element = node as HTMLElement;
-    if (element.matches?.('button, input, textarea')) return undefined;
+    if (element.matches?.('button, input, textarea, [data-handle]'))
+      return undefined;
     if (element.matches?.('.card:not(.missing)')) return element.dataset.place;
   }
   return undefined;
@@ -102,6 +104,7 @@ class Drag {
     this.#view.removeEventListener('pointercancel', this.#handleAbandon);
     this.#view.removeEventListener('blur', this.close);
     this.host.removeController(this);
+    handleGestureEnd(this.host);
     this.closed();
     this.#snapper?.close();
     applyPreview(this.host, null);
@@ -119,6 +122,8 @@ class Drag {
       this.#ids = openMove(this.host, this.editing, this.id);
       const rects = getRects(this.host);
       this.#snapper = createSnapper(this.host, rects, this.#ids, this.id);
+      const { close } = this;
+      setGesture(this.host, { kind: 'move', ids: this.#ids, close });
     }
     const raw = { x: x / this.#zoom, y: y / this.#zoom };
     this.#by = this.#snapper!.compute(raw, event.altKey);
@@ -154,12 +159,6 @@ export function createDragHandlers(
       const id = getDragged(host, event);
       if (id === undefined) return;
       drag = new Drag(host, editing, id, event, () => (drag = undefined));
-    },
-    /** Drops the drag in progress; false when there is none. */
-    cancel(): boolean {
-      if (!drag?.isMoving) return false;
-      drag.close();
-      return true;
     },
   };
 }

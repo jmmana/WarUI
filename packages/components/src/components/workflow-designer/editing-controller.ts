@@ -17,9 +17,11 @@ import { loadFeature } from '../../base/features.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { applyAlign, applyDistribute } from './arrange-commands.js';
 import { handleCopy, handlePaste } from './clipboard-commands.js';
+import { applyHistoryStep } from './history-commands.js';
 import { applyLock } from './lock-commands.js';
 import { applyOrder } from './order-commands.js';
 import { applyNudge, applyOffset, applyPlaces } from './move-commands.js';
+import { handleCancel, isGestureStale } from './gesture.js';
 import { handleDeletion } from './deletion-commands.js';
 import { createDesignerListeners } from './designer-events.js';
 import { WorkflowHistory, type HistoryRecord } from './history.js';
@@ -69,6 +71,10 @@ export class EditingController implements ReactiveController {
 
   /** A flow the application replaced has no history. */
   willUpdate(): void {
+    if (isGestureStale(this.host) && handleCancel(this.host, 'external')) {
+      this.host.ui.notice = this.host.getText('workflowCancelledExternal');
+      this.live.announce(this.host.ui.notice);
+    }
     if (this.#applied === undefined || this.host.value === this.#applied)
       return;
     if (JSON.stringify(this.host.value) === JSON.stringify(this.#applied))
@@ -88,23 +94,23 @@ export class EditingController implements ReactiveController {
     if (!this.host.apply(next, reason)) return false;
     this.#applied = next;
     // A transaction records once, when it ends.
-    if (this.#isRecording && !this.transactions.isOpen)
+    if (this.isRecording && !this.transactions.isOpen)
       this.record({ label, type: reason, previous, next, mergeKey });
     // Edits that are not recorded make the earlier entries meaningless.
-    if (!this.#isRecording) this.history = this.#createHistory();
+    if (!this.isRecording) this.history = this.#createHistory();
     return true;
   }
 
-  get #isRecording(): boolean {
+  get isRecording(): boolean {
     return this.host.options.history?.enabled !== false;
   }
 
   get canUndo(): boolean {
-    return this.#isRecording && this.history.canUndo;
+    return this.isRecording && this.history.canUndo;
   }
 
   get canRedo(): boolean {
-    return this.#isRecording && this.history.canRedo;
+    return this.isRecording && this.history.canRedo;
   }
 
   /** Adds an entry for a change that has been applied. */
@@ -232,31 +238,12 @@ export class EditingController implements ReactiveController {
     this.change(model.disconnect(this.host.flow, connectionId), 'disconnect');
   }
 
-  #handleOpenTransaction(name: string): void {
-    if (this.transactions.isOpen)
-      throw new Error(`${name}() is not possible during a transaction`);
-  }
-
-  /** Takes back or repeats an entry, and says which. */
-  #applyStep(direction: 'undo' | 'redo'): void {
-    this.#handleOpenTransaction(direction);
-    if (!this.#isRecording) return;
-    const entry = this.history[direction]();
-    if (!entry) return;
-    const { history } = this.host.options;
-    const label =
-      this.history.getEntry(entry.id, history?.describe)?.label ?? entry.label;
-    this.say(direction === 'undo' ? 'workflowUndid' : 'workflowRedid', {
-      name: label,
-    });
-  }
-
   undo(): void {
-    this.#applyStep('undo');
+    applyHistoryStep(this, this.host, 'undo');
   }
 
   redo(): void {
-    this.#applyStep('redo');
+    applyHistoryStep(this, this.host, 'redo');
   }
 
   move(id: string, position: WorkflowPoint): void {
