@@ -101,3 +101,16 @@ describe('GANT-A01-F21 the focused row out of view', () => {
     expect(chart.shadowRoot!.activeElement).toBe(cell);
   });
 });
+
+describe('GANT-A01-F26 panes under a zoom that loses a pixel', () => {
+  it('gives the table the pixel the browser took', async () => {
+    const chart = await createChart();
+    let kept = 0;
+    Object.defineProperty(getOne(chart, '.grid-scroll'), 'scrollTop', {
+      get: () => kept,
+      set: (top: number) => (kept = Math.max(0, Math.floor(top) - 1)),
+    });
+    chart.bodyScrollTop = 40;
+    expect(kept).toBe(40);
+  });
+});

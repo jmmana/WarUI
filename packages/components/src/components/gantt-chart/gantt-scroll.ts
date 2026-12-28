@@ -32,7 +32,10 @@ export function syncPanes(host: WarGanttChart, source: HTMLElement): void {
       : getTimeline(host);
   // A NaN is never `>= 1`, so it cannot go back and forth for ever.
   if (!other || !(Math.abs(other.scrollTop - source.scrollTop) >= 1)) return;
-  other.scrollTop = source.scrollTop;
+  const { scrollTop: top } = source;
+  other.scrollTop = top;
+  // Under zoom, WebKit can keep one pixel less than it is given.
+  if (top - other.scrollTop >= 1) other.scrollTop = top + 1;
   echoes.set(other, other.scrollTop);
 }
 
