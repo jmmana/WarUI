@@ -142,7 +142,7 @@ export abstract class WarFormDisplayOptions<
   declare nativeSubmit?: boolean;
   /** `bracket` posts `a.b[0]` as `a[b][0]`; names as written when unset. */
   declare nameSerialization?: 'dot' | 'bracket';
-  /** False leaves the page's form to the browser; set before the form loads. */
+  /** False leaves the page's form to the browser: no checks, no handler. */
   declare enhance?: boolean;
   /** True once the form code runs it, unless `enhance` is false. */
   declare readonly isEnhanced?: boolean;

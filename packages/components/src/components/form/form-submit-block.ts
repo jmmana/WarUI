@@ -2,6 +2,7 @@
 import { setDescribedBy } from '../../base/set-described-by.js';
 import { setMark } from './form-access.js';
 import { setStopped } from './form-submit-gate.js';
+import { getIntentButton, handleSubmitRequest } from './form-submit-payload.js';
 import { SUBMIT_BUTTONS } from './form-submit-busy.js';
 import type { FormController } from './form-controller.js';
 import type { WarFormBlockedReason } from './form-submit-types.js';
@@ -94,6 +95,27 @@ export function renderSubmitBlock(form: FormController): void {
     setMark(button, 'aria-disabled', !!reason && !isNative);
     setDescribedBy(button, note.id, !!reason);
   }
+}
+
+/** Lets the browser send, as with no war-form; true when it did. */
+function handleBrowserSubmit(form: FormController, intent?: string): boolean {
+  const page = form.form;
+  if (!page) return false;
+  let isSent = false;
+  const mark = () => (isSent = true);
+  page.addEventListener('submit', mark, true);
+  handleSubmitRequest(page, (intent && getIntentButton(page, intent)) || null);
+  page.removeEventListener('submit', mark, true);
+  return isSent;
+}
+
+/** What `submit()` answers with no send of its own; undefined when it sends. */
+export function getEarlyAnswer(
+  form: FormController,
+  intent?: string,
+): boolean | undefined {
+  if (form.host.enhance === false) return handleBrowserSubmit(form, intent);
+  return getBlockedReason(form) ? false : undefined;
 }
 
 /**

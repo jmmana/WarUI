@@ -27,22 +27,46 @@ function isSecret(form: FormController, path: string): boolean {
   );
 }
 
-/** A copy with secrets masked and files as their notes. */
-function getSafeValue(
+/** Every text under a secret field, as typed and trimmed. */
+function getSecrets(
   form: FormController,
   value: unknown,
   path: string,
+  isUnder = false,
+): string[] {
+  const isHidden = isUnder || (!!path && isSecret(form, path));
+  if (value && typeof value === 'object')
+    return Object.entries(value).flatMap(([key, one]) => {
+      const part = Array.isArray(value) ? `[${key}]` : `.${key}`;
+      const next = path ? `${path}${part}` : key;
+      return getSecrets(form, one, next, isHidden);
+    });
+  if (!isHidden || (typeof value !== 'string' && typeof value !== 'number'))
+    return [];
+  return [String(value), String(value).trim()].filter(Boolean);
+}
+
+/** A copy with secrets masked, by path and by value, and files as notes. */
+function getSafeValue(
+  form: FormController,
+  value: unknown,
+  secrets: ReadonlySet<string>,
+  path = '',
 ): unknown {
   if (path && isSecret(form, path)) return '[redacted]';
+  // A transform may have moved a secret under another name.
+  if (secrets.has(String(value))) return '[redacted]';
   if (typeof File !== 'undefined' && value instanceof File)
     return getFileNote(value);
   if (Array.isArray(value))
-    return value.map((one, at) => getSafeValue(form, one, `${path}[${at}]`));
+    return value.map((one, at) =>
+      getSafeValue(form, one, secrets, `${path}[${at}]`),
+    );
   if (!value || Object.getPrototypeOf(value) !== Object.prototype) return value;
   return Object.fromEntries(
     Object.entries(value).map(([key, one]) => [
       key,
-      getSafeValue(form, one, path ? `${path}.${key}` : key),
+      getSafeValue(form, one, secrets, path ? `${path}.${key}` : key),
     ]),
   );
 }
@@ -58,14 +82,21 @@ export function handleRecorded(
   const limit = (option === true ? undefined : option.limit) ?? LIMIT;
   const list = histories.get(form) ?? [];
   histories.set(form, list);
+  const raw = context.rawValues ?? values;
+  const secrets = new Set(getSecrets(form, raw, ''));
   const hide = (given: WarFormValues) =>
-    getSafeValue(form, given, '') as WarFormValues;
+    getSafeValue(form, given, secrets) as WarFormValues;
+  // Longest first, so one secret inside another leaves nothing behind.
+  const hideText = (text: string) =>
+    [...secrets]
+      .sort((a, b) => b.length - a.length)
+      .reduce((left, secret) => left.replaceAll(secret, '[redacted]'), text);
   const entry: WarFormHistoryEntry = {
     submissionId: context.submissionId!,
     intent: context.intent,
     startedAt: Date.now(),
     status: 'pending',
-    rawValues: hide(context.rawValues ?? values),
+    rawValues: hide(raw),
     values: hide(values),
     states: [{ status: 'pending', at: Date.now() }],
     attempts: 1,
@@ -84,7 +115,9 @@ export function handleRecorded(
     entry.states.push({ status, at: entry.endedAt });
     if (sent) entry.values = hide(sent);
     if (status === 'error')
-      entry.error = String((error as Error | undefined)?.message ?? error);
+      entry.error = hideText(
+        String((error as Error | undefined)?.message ?? error),
+      );
   };
 }
 

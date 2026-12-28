@@ -101,6 +101,31 @@ describe('properties set after the form loaded', () => {
   });
 });
 
+describe('with enhance false', () => {
+  it.each(['submit', 'submitForResult'] as const)(
+    '%s() answers as a native post does',
+    async (how) => {
+      const onSubmit = vi.fn();
+      const element = await create({ enhance: false, onSubmit });
+      const posted = createPostWatch();
+      const answer = await element[how]();
+      expect(posted).toEqual([true]);
+      expect(answer).toEqual(
+        how === 'submit'
+          ? true
+          : expect.objectContaining({ status: 'success' }),
+      );
+      expect(onSubmit).not.toHaveBeenCalled();
+    },
+  );
+
+  it('answers false when the browser holds the post back', async () => {
+    const element = await create({ enhance: false });
+    getForm().querySelector('input')!.value = '';
+    await expect(element.submit()).resolves.toBe(false);
+  });
+});
+
 describe('submitForResult', () => {
   it('answers the result', async () => {
     const element = await create({ onSubmit: () => 'saved' });
@@ -235,6 +260,20 @@ describe('submission history', () => {
       'error',
     ]);
     expect(JSON.stringify(history)).not.toContain('hunter2');
+  });
+
+  it('hides a secret a transform renamed, in values and in the error', async () => {
+    const element = await create({
+      devtools: true,
+      transformValues: (values: Record<string, unknown>) => ({
+        body: { credentials: [values['key']] },
+      }),
+      onSubmit: () => Promise.reject(new Error('bad key hunter2!')),
+    });
+    await element.submit();
+    const history = element.getSubmissionHistory!();
+    expect(JSON.stringify(history)).not.toContain('hunter2');
+    expect(history[0]!.error).toBe('bad key [redacted]!');
   });
 
   it('records nothing unless asked', async () => {
