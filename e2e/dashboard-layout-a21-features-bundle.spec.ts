@@ -226,7 +226,8 @@ test('auto follows the system scheme and contrast, and says so (F08, F09)', asyn
   await expect
     .poll(async () => (await seen(page, 'war-theme-change')).at(-1)?.['source'])
     .toBe('system');
-  await page.emulateMedia({ contrast: 'more' });
+  // Firefox's emulation sends no change event for contrast, only for the scheme.
+  await page.emulateMedia({ contrast: 'more', colorScheme: 'light' });
   await expect.poll(resolved).toBe('high-contrast');
   await tile(page, 'a').focus();
   await expect.poll(style(page, tileA, 'outline-style')).toBe('double');
