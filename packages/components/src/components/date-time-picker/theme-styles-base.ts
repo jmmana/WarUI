@@ -67,6 +67,14 @@ export const themeBaseStyles = css`
       );
     outline-offset: var(--war-dtp-focus-offset, 1px);
   }
+  :host([focus-visible-only='false']) :is(button, [part='input']):focus {
+    outline: var(--war-dtp-focus-width, 2px) solid
+      var(
+        --war-dtp-focus-color,
+        var(--war-color-focus-ring, var(--war-color-on-surface))
+      );
+    outline-offset: var(--war-dtp-focus-offset, 1px);
+  }
   :host([accent]) .cell[data-selected],
   :host([accent]) [part='confirm'] {
     color-scheme: light;
@@ -95,7 +103,7 @@ export const themeBaseStyles = css`
       transform: translateY(var(--war-dtp-motion-offset, 4px));
     }
   }
-  :host([no-animation]) .panel {
+  :host([no-animation]) * {
     animation: none !important;
     transition: none !important;
   }

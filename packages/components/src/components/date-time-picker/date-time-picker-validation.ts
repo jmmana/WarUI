@@ -70,12 +70,12 @@ type Problem = { reason: string; message: string } | undefined;
 /** Finds a problem with the required and minimum multi-select counts. */
 function resolveMultipleProblem(host: DateTimePickerHost, days: readonly string[]): Problem {
   if (host.required && !days.length)
-    return { reason: 'required', message: 'Please fill in this field.' };
+    return { reason: 'required', message: host.getUi('fillField', 'Please fill in this field.') };
   const min = host.minSelections ?? 0;
   if (days.length && days.length < min)
     return {
       reason: 'min-selections',
-      message: `Choose at least ${min} dates.`,
+      message: host.getUi('minDates', `Choose at least ${min} dates.`, { n: min }),
     };
   return undefined;
 }
@@ -85,20 +85,20 @@ function getRangeViolationMessage(host: DateTimePickerHost, violation: string): 
   const length = getLengthMessage(host, violation);
   if (length) return length;
   if (violation === 'disabled-inside')
-    return 'The range includes unavailable dates.';
-  return 'Choose both dates of the range.';
+    return host.getUi('rangeUnavailable', 'The range includes unavailable dates.');
+  return host.getUi('rangeBothDates', 'Choose both dates of the range.');
 }
 
 /** Finds a problem with the typed, picked or required range. */
 function resolveRangeProblem(host: DateTimePickerHost, range: WarDateTimePickerRange): Problem {
   if (host.typedRangeBad)
-    return { reason: 'bad-input', message: 'Enter a valid date range.' };
+    return { reason: 'bad-input', message: host.getUi('rangeInvalid', 'Enter a valid date range.') };
   const violation =
     host.rangeProblem ?? rangeViolation(range, handleRangeRules(host));
   if (violation && !(violation === 'incomplete' && host.allowOpenRange))
     return { reason: violation, message: getRangeViolationMessage(host, violation) };
   if (host.required && !range.start)
-    return { reason: 'required', message: 'Please fill in this field.' };
+    return { reason: 'required', message: host.getUi('fillField', 'Please fill in this field.') };
   return undefined;
 }
 
@@ -124,7 +124,7 @@ function resolveAsyncProblem(host: DateTimePickerHost): Problem {
   if (check.message && (!check.failed || host.asyncFailure === 'block'))
     return { reason: 'async', message: check.message };
   if (check.pending && host.submitWhilePending === 'block')
-    return { reason: 'pending', message: 'Checking host time…' };
+    return { reason: 'pending', message: host.getUi('checkingTime', 'Checking host time…') };
   return undefined;
 }
 

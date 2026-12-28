@@ -32,8 +32,21 @@ export function getRangeLimits(host: DateTimePickerHost): {
 /** What to say about a range that is too short or too long. */
 export function getLengthMessage(host: DateTimePickerHost, violation: string): string | undefined {
   const { minLength, maxLength, unit } = getRangeLimits(host);
-  if (violation === 'min-length') return `Choose at least ${minLength} ${unit}.`;
-  if (violation === 'max-length') return `Choose at most ${maxLength} ${unit}.`;
+  const nights = unit === 'nights';
+  if (violation === 'min-length') {
+    const text = `Choose at least ${minLength} ${unit}.`;
+    const values = { n: minLength ?? 0 };
+    return nights
+      ? host.getUi('minNights', text, values)
+      : host.getUi('minDays', text, values);
+  }
+  if (violation === 'max-length') {
+    const text = `Choose at most ${maxLength} ${unit}.`;
+    const values = { n: maxLength ?? 0 };
+    return nights
+      ? host.getUi('maxNights', text, values)
+      : host.getUi('maxDays', text, values);
+  }
   return undefined;
 }
 

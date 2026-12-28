@@ -111,3 +111,60 @@ test('DATE-A16-F03: the example reads the dialog name', async () => {
     { timeout: 3000 },
   );
 });
+
+test('DATE-A16-F06, F07: the examples show the tab stop and the states', async () => {
+  const keys = await open('DATE-A16-F06');
+  press(keys.target, 'show tab stops');
+  expect(keys.target.textContent).toContain('tabindex="0": 2024-03-15');
+
+  const states = await open('DATE-A16-F07');
+  press(states.target, 'read attributes');
+  expect(states.target.textContent).toContain(
+    '2024-03-21: aria-selected false, aria-current date',
+  );
+});
+
+test('DATE-A16-F11, F13, F15: the focus and error examples work', async () => {
+  const back = await open('DATE-A16-F11');
+  press(back.target, 'Open from this button');
+  await vi.waitFor(() => expect(back.target.textContent).toContain('opened'));
+
+  const errors = await open('DATE-A16-F13');
+  press(errors.target, 'read attributes');
+  expect(errors.target.textContent).toContain('aria-invalid');
+
+  const ring = await open('DATE-A16-F15');
+  press(ring.target, 'check contrast');
+  await vi.waitFor(() =>
+    expect(ring.target.textContent).toContain('needs 3:1'),
+  );
+});
+
+test('DATE-A16-F14, F23, F24: the range, typing and language examples render', async () => {
+  const range = await open('DATE-A16-F14');
+  range.el
+    .shadowRoot!.querySelector<HTMLElement>('[data-day="2024-03-10"]')!
+    .click();
+  await vi.waitFor(() =>
+    expect(range.target.textContent).toContain('choose an end date'),
+  );
+
+  const typed = await open('DATE-A16-F23');
+  expect(typed.el.shadowRoot!.querySelector('input')).toBeTruthy();
+
+  const spanish = await open('DATE-A16-F24');
+  expect(
+    spanish.el
+      .shadowRoot!.querySelector('[part=previous]')!
+      .getAttribute('aria-label'),
+  ).toContain('Anterior');
+});
+
+test('DATE-A16: every screen reader example renders with its controls', async () => {
+  for (let n = 1; n <= 27; n++) {
+    const id = `DATE-A16-F${String(n).padStart(2, '0')}`;
+    const { el } = await open(id);
+    expect(el.shadowRoot!.querySelector('input, [data-cell]'), id).toBeTruthy();
+    document.body.innerHTML = '';
+  }
+});

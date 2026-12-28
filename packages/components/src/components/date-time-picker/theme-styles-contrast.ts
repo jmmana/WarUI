@@ -52,6 +52,12 @@ export const themeContrastStyles = css`
   .cell[data-outside-month] {
     opacity: var(--war-drp-outside-month-opacity, 0.7);
   }
+  .cell[data-selected] {
+    font-weight: var(--war-dtp-selected-weight, 700);
+  }
+  .cell[data-range='middle'] {
+    text-decoration: var(--war-drp-range-decoration, underline dotted);
+  }
   .cell[data-today] {
     box-shadow: var(
       --war-drp-today-indicator,

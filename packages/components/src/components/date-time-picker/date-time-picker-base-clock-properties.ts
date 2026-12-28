@@ -52,6 +52,15 @@ export class DateTimePickerClockPropertiesBase extends DateTimePickerAnnouncePro
     weekStrip: { type: Boolean, attribute: 'week-strip' },
     focusRingWidth: { type: Number, attribute: 'focus-ring-width' },
     focusRingOffset: { type: Number, attribute: 'focus-ring-offset' },
+    focusVisibleOnly: {
+      attribute: 'focus-visible-only',
+      reflect: true,
+      converter: {
+        fromAttribute: (value: string | null) => value !== 'false',
+        toAttribute: (value: boolean | undefined) =>
+          value === false ? 'false' : null,
+      },
+    },
     highContrast: { type: Boolean, attribute: 'high-contrast', reflect: true },
     directionSource: { attribute: 'direction-source' },
     observeDirection: { type: Boolean, attribute: 'observe-direction' },
@@ -183,6 +192,9 @@ export class DateTimePickerClockPropertiesBase extends DateTimePickerAnnouncePro
   declare focusRingWidth: number | undefined;
 
   declare focusRingOffset: number | undefined;
+
+  /** `false` draws the focus ring after a click too, not only for the keyboard. */
+  declare focusVisibleOnly: boolean | undefined;
 
   /** Adds non-colour state cues: selected, today and disabled days differ by shape too. */
   declare highContrast: boolean | undefined;

@@ -8,7 +8,6 @@ const watch = (h: Harness, names: readonly string[]) => {
     });
 };
 const now = () => Date.UTC(2024, 2, 21, 12);
-const grid = 'Tab into the grid. ';
 
 export const weekA11yDemos: Record<string, Feature> = {
   'DATE-A11-F06': {
@@ -87,74 +86,6 @@ export const weekA11yDemos: Record<string, Feature> = {
         h.el.showWeekNumbers = true;
       });
     },
-  },
-  'DATE-A16-F04': {
-    title: 'Grid structure and weekday headers',
-    behaviour:
-      'The calendar is a role="grid" with a column header per weekday carrying its full name.',
-    props: { now },
-  },
-  'DATE-A16-F06': {
-    title: 'Roving tabindex',
-    behaviour: `${grid}Only one day is in the tab order; arrows move it.`,
-    props: { now },
-  },
-  'DATE-A16-F07': {
-    title: 'Selected and today states',
-    behaviour:
-      'The selected day has aria-selected and today has aria-current="date", also in its name.',
-    props: { now },
-  },
-  'DATE-A16-F08': {
-    title: 'Disabled and unavailable dates',
-    behaviour:
-      'Disabled days carry aria-disabled and give their reason. With "focusable" the arrows reach them, days before min included, and the reason is their description.',
-    props: { disabledDates: ['2024-03-08'], min: '2024-03-04', now },
-    setup: (h) => {
-      h.button('focusable', () => {
-        h.el.disabledFocusPolicy =
-          h.el.disabledFocusPolicy === 'focusable' ? undefined : 'focusable';
-      });
-    },
-  },
-  'DATE-A16-F09': {
-    title: 'Initial focus on open',
-    behaviour:
-      'With a modal popup, opening it moves focus to the selected day.',
-    props: { display: 'popup', modalPopup: true, now },
-    setup: (h) => {
-      h.button('Open', () => h.el.show());
-    },
-  },
-  'DATE-A16-F11': {
-    title: 'Escape closes and returns focus',
-    behaviour: 'Open the popup, press Escape: it closes.',
-    props: { display: 'popup', now },
-    setup: (h) => {
-      watch(h, ['open-change']);
-      h.button('Open', () => h.el.show());
-    },
-  },
-  'DATE-A16-F13': {
-    title: 'Validation error exposure',
-    behaviour:
-      'The message is in a role="alert" element that the input points to with aria-describedby.',
-    props: { invalid: true, errorMessage: 'Pick a later date.', now },
-  },
-  'DATE-A16-F20': {
-    title: 'Accessible month and year views',
-    behaviour: 'Month and year grids use the same grid and cell semantics.',
-    props: { startView: 'month', now },
-  },
-  'DATE-A16-F22': {
-    title: 'Inline calendar is not a dialog',
-    behaviour: 'The inline calendar has a grid and no dialog role.',
-    props: { now },
-  },
-  'DATE-A16-F24': {
-    title: 'Localised accessibility strings',
-    behaviour: 'Arrow names and day names follow the Spanish catalog.',
-    props: { locale: 'es-ES', localizedUi: true, now },
   },
   'DATE-A06-F03': {
     title: 'Separate start and end inputs',

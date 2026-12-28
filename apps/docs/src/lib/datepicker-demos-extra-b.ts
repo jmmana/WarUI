@@ -107,22 +107,26 @@ export const extraDemosB: Record<string, Feature> = {
       h.el.setAttribute('dir', 'rtl');
     },
   },
-  'DATE-A16-F10': {
-    title: 'Focus trapping within the modal calendar',
-    behaviour:
-      'In modal mode Tab stays inside the open popup, and the page behind it is inert.',
-    props: { display: 'popup', modalPopup: true, now },
-    setup: (h) => watch(h, ['open-change']),
-  },
   'DATE-A16-F18': {
     title: 'Reduced motion respect',
     behaviour:
-      'noAnimation turns off popup motion; the system setting is respected.',
+      'With the system set to reduce motion nothing moves. noAnimation removes all motion whatever the system says.',
     props: { display: 'popup', popupAnimation: 'slide', now },
+    controls: [
+      {
+        name: 'noAnimation',
+        label: 'Always reduce motion (noAnimation)',
+        type: 'checkbox',
+        default: false,
+      },
+    ],
     setup: (h) => {
-      h.button('noAnimation', () => {
-        h.el.noAnimation = !h.el.noAnimation;
-      });
+      h.button('Open', () => h.el.show());
+      h.button('system setting', () =>
+        h.log(
+          `prefers-reduced-motion: ${matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduce' : 'no preference'}`,
+        ),
+      );
     },
   },
   'DATE-A21-F07': {

@@ -130,7 +130,7 @@ export function handlePreviewText(host: DateTimePickerHost): string {
   if (!text) return '';
   const parsed = parseText(host, text);
   if (parsed === 'empty') return '';
-  if ('reason' in parsed) return 'Not a date yet';
+  if ('reason' in parsed) return host.getUi('notADateYet', 'Not a date yet');
   const how = host.parsedWith;
   const long = styledText(
     parsed.wall,
@@ -141,7 +141,11 @@ export function handlePreviewText(host: DateTimePickerHost): string {
   const swap = /^(\d{1,2})[/.-](\d{1,2})[/.-]/.exec(text);
   const unclear =
     swap && Number(swap[1]) <= 12 && Number(swap[2]) <= 12
-      ? `, day and month could be swapped (read as ${how})`
+      ? host.getUi(
+          'couldSwap',
+          `, day and month could be swapped (read as ${how})`,
+          { how: how ?? '' },
+        )
       : '';
   return `${long}${unclear}`;
 }

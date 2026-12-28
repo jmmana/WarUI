@@ -306,7 +306,7 @@ type NativeElement = HTMLElement & {
     | undefined;
   todayTimeZone?: string | undefined;
   haptics?: boolean | undefined;
-  restoreFocus?: 'trigger' | 'end-input' | 'none' | undefined;
+  restoreFocus?: 'trigger' | 'end-input' | 'opener' | 'none' | undefined;
   dayDescriptionFormatter?: ((iso: string) => string | undefined) | undefined;
   dayLabelFormatter?:
     | ((day: {
@@ -450,6 +450,7 @@ type NativeElement = HTMLElement & {
   weekStrip?: boolean | undefined;
   focusRingWidth?: number | undefined;
   focusRingOffset?: number | undefined;
+  focusVisibleOnly?: boolean | undefined;
   highContrast?: boolean | undefined;
   directionSource?: 'dom' | 'locale' | undefined;
   observeDirection?: boolean | undefined;
@@ -1177,7 +1178,9 @@ export class WarDateTimePicker implements ControlValueAccessor {
   >();
   readonly todayTimeZone = input<string | undefined>();
   readonly haptics = input<boolean | undefined>();
-  readonly restoreFocus = input<'trigger' | 'end-input' | 'none' | undefined>();
+  readonly restoreFocus = input<
+    'trigger' | 'end-input' | 'opener' | 'none' | undefined
+  >();
   readonly dayDescriptionFormatter = input<
     ((iso: string) => string | undefined) | undefined
   >();
@@ -1352,6 +1355,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly weekStrip = input<boolean | undefined>();
   readonly focusRingWidth = input<number | undefined>();
   readonly focusRingOffset = input<number | undefined>();
+  readonly focusVisibleOnly = input<boolean | undefined>();
   readonly highContrast = input<boolean | undefined>();
   readonly directionSource = input<'dom' | 'locale' | undefined>();
   readonly observeDirection = input<boolean | undefined>();
@@ -2228,6 +2232,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'weekStrip', this.weekStrip());
       syncProp(control, 'focusRingWidth', this.focusRingWidth());
       syncProp(control, 'focusRingOffset', this.focusRingOffset());
+      syncProp(control, 'focusVisibleOnly', this.focusVisibleOnly());
       syncProp(control, 'highContrast', this.highContrast());
       syncProp(control, 'directionSource', this.directionSource());
       syncProp(control, 'observeDirection', this.observeDirection());

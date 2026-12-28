@@ -296,7 +296,7 @@ type NativeElement = HTMLElement & {
     | undefined;
   todayTimeZone?: string | undefined;
   haptics?: boolean | undefined;
-  restoreFocus?: 'trigger' | 'end-input' | 'none' | undefined;
+  restoreFocus?: 'trigger' | 'end-input' | 'opener' | 'none' | undefined;
   dayDescriptionFormatter?: ((iso: string) => string | undefined) | undefined;
   dayLabelFormatter?:
     | ((day: {
@@ -440,6 +440,7 @@ type NativeElement = HTMLElement & {
   weekStrip?: boolean | undefined;
   focusRingWidth?: number | undefined;
   focusRingOffset?: number | undefined;
+  focusVisibleOnly?: boolean | undefined;
   highContrast?: boolean | undefined;
   directionSource?: 'dom' | 'locale' | undefined;
   observeDirection?: boolean | undefined;
@@ -1149,6 +1150,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'weekStrip'
   | 'focusRingWidth'
   | 'focusRingOffset'
+  | 'focusVisibleOnly'
   | 'highContrast'
   | 'directionSource'
   | 'observeDirection'
@@ -1707,7 +1709,7 @@ export interface WarDateTimePickerProps extends Omit<
     | undefined;
   todayTimeZone?: string | undefined;
   haptics?: boolean | undefined;
-  restoreFocus?: 'trigger' | 'end-input' | 'none' | undefined;
+  restoreFocus?: 'trigger' | 'end-input' | 'opener' | 'none' | undefined;
   dayDescriptionFormatter?: ((iso: string) => string | undefined) | undefined;
   dayLabelFormatter?:
     | ((day: {
@@ -1851,6 +1853,7 @@ export interface WarDateTimePickerProps extends Omit<
   weekStrip?: boolean | undefined;
   focusRingWidth?: number | undefined;
   focusRingOffset?: number | undefined;
+  focusVisibleOnly?: boolean | undefined;
   highContrast?: boolean | undefined;
   directionSource?: 'dom' | 'locale' | undefined;
   observeDirection?: boolean | undefined;
@@ -2635,6 +2638,7 @@ export const WarDateTimePicker = forwardRef<
     weekStrip,
     focusRingWidth,
     focusRingOffset,
+    focusVisibleOnly,
     highContrast,
     directionSource,
     observeDirection,
@@ -3284,6 +3288,7 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'weekStrip', weekStrip);
     syncProp(node, 'focusRingWidth', focusRingWidth);
     syncProp(node, 'focusRingOffset', focusRingOffset);
+    syncProp(node, 'focusVisibleOnly', focusVisibleOnly);
     syncProp(node, 'highContrast', highContrast);
     syncProp(node, 'directionSource', directionSource);
     syncProp(node, 'observeDirection', observeDirection);

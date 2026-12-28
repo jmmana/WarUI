@@ -1,3 +1,4 @@
+import { getMaxText } from './date-time-picker-day-selection.js';
 import { formatTokens } from '@warlockcode/warui-core/datetime/format';
 import { periodBounds, startOfDay } from '@warlockcode/warui-core/datetime/period';
 import type { ViewName } from '@warlockcode/warui-core/datetime/period';
@@ -138,18 +139,18 @@ export function computeCellName(host: DateTimePickerHost, view: ViewName, wall: 
   const part = status.ranged?.part;
   const rangeName =
     part === 'start'
-      ? (host.startLabel ?? 'range start')
+      ? (host.startLabel ?? host.getUi('rangeStart', 'range start'))
       : part === 'end'
-        ? (host.endLabel ?? 'range end')
+        ? (host.endLabel ?? host.getUi('rangeEnd', 'range end'))
         : part === 'middle'
-          ? (host.inRangeLabel ?? 'in range')
+          ? (host.inRangeLabel ?? host.getUi('inRange', 'in range'))
           : '';
   return [
     dayLabel,
     host.annotationAnnouncement
       ? annotationText(meta, host.dayCategories)
       : '',
-    status.full ? `Maximum of ${host.maxSelections} dates reached` : '',
+    status.full ? getMaxText(host) : '',
     status.today ? (host.todayLabel ?? host.i18n.message('dtpToday')) : '',
     rangeName,
     // With `focusable` the reason is the description of the cell, not its name.

@@ -44,13 +44,16 @@ export class ZoneController extends ZoneControllerWall {
       html`<option value=${o.id} ?selected=${o.id === zone}>
         ${o.label}
       </option>`;
+    // `getUi` is protected on the element, so the zone host does not declare it.
+    const ui = host as unknown as { getUi(key: string, fallback: string): string };
+    const text = (key: string, fallback: string) => ui.getUi(key, fallback);
     const selector = host.showZoneSelector
       ? html`${
             host.zoneSearch
               ? html`<input
                   part="zone-search"
                   type="search"
-                  aria-label="Search time zones"
+                  aria-label=${text('searchZones', 'Search time zones')}
                   @input=${(e: Event) => {
                     this.query = (e.target as HTMLInputElement).value;
                     host.requestUpdate();
@@ -60,7 +63,7 @@ export class ZoneController extends ZoneControllerWall {
           }
           <select
             part="zone-select"
-            aria-label="Time zone"
+            aria-label=${text('timeZone', 'Time zone')}
             @change=${(e: Event) =>
               this.select((e.target as HTMLSelectElement).value)}
           >

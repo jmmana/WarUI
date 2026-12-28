@@ -52,7 +52,7 @@ export function handleScrollToMonth(host: DateTimePickerHost, target: number | s
   );
   el.scrollTo?.({
     top: offsetOfMonth(index, heights),
-    behavior: host.scrollBehavior ?? 'auto',
+    behavior: host.noAnimation ? 'auto' : (host.scrollBehavior ?? 'auto'),
   });
   return true;
 }

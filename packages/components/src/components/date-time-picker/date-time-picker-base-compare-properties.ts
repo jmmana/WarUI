@@ -222,7 +222,9 @@ export class DateTimePickerComparePropertiesBase extends DateTimePickerPositionP
   /** Short vibration when a range is committed, where the device supports it. */
   declare haptics: boolean | undefined;
 
-  declare restoreFocus: 'trigger' | 'end-input' | 'none' | undefined;
+  /** Where focus goes on close: the calendar button (default), the end input, whatever opened it, or nowhere. */
+  declare restoreFocus:
+    'trigger' | 'end-input' | 'opener' | 'none' | undefined;
 
   /** Appends text to every day cell's description. */
   declare dayDescriptionFormatter:
