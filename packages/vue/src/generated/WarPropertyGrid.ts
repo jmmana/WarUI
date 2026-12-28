@@ -22,6 +22,8 @@ import type {
   WarPropertyHistoryEntry,
   WarPropertyHistoryOptions,
   WarPropertyHistoryReason,
+  WarPropertyIndicator,
+  WarPropertyIndicatorRenderer,
   WarPropertyInferenceRules,
   WarPropertyMergeStrategy,
   WarPropertyModifiedFilter,
@@ -159,6 +161,9 @@ type NativeElement = HTMLElement & {
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
   showCategoryBadges?: boolean | undefined;
   categoryBadgeMode?: 'nonDefault' | 'dirty' | 'both' | undefined;
+  nonDefaultIndicator?: WarPropertyIndicator | undefined;
+  dirtyIndicator?: WarPropertyIndicator | undefined;
+  indicatorRenderer?: WarPropertyIndicatorRenderer | undefined;
   selectedObject?: object | undefined;
 };
 
@@ -435,6 +440,17 @@ export const WarPropertyGrid = defineComponent({
         'nonDefault' | 'dirty' | 'both' | undefined
       >,
     },
+    nonDefaultIndicator: {
+      type: null as unknown as PropType<WarPropertyIndicator | undefined>,
+    },
+    dirtyIndicator: {
+      type: null as unknown as PropType<WarPropertyIndicator | undefined>,
+    },
+    indicatorRenderer: {
+      type: null as unknown as PropType<
+        WarPropertyIndicatorRenderer | undefined
+      >,
+    },
     selectedObject: { type: null as unknown as PropType<object | undefined> },
   },
   emits: {
@@ -699,6 +715,9 @@ export const WarPropertyGrid = defineComponent({
         syncProp(node, 'modifiedFilter', props.modifiedFilter);
         syncProp(node, 'showCategoryBadges', props.showCategoryBadges);
         syncProp(node, 'categoryBadgeMode', props.categoryBadgeMode);
+        syncProp(node, 'nonDefaultIndicator', props.nonDefaultIndicator);
+        syncProp(node, 'dirtyIndicator', props.dirtyIndicator);
+        syncProp(node, 'indicatorRenderer', props.indicatorRenderer);
         syncProp(node, 'selectedObject', props.selectedObject);
       },
       { flush: 'post' },

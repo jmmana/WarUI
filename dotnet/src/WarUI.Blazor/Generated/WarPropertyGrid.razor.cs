@@ -128,6 +128,9 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public JsonElement? ModifiedFilter { get; set; }
     [Parameter] public JsonElement? ShowCategoryBadges { get; set; }
     [Parameter] public string? CategoryBadgeMode { get; set; }
+    [Parameter] public JsonElement? NonDefaultIndicator { get; set; }
+    [Parameter] public JsonElement? DirtyIndicator { get; set; }
+    [Parameter] public JsonElement? IndicatorRenderer { get; set; }
     [Parameter] public JsonElement? SelectedObject { get; set; }
     [Parameter] public EventCallback<WarPropertyGridPinChangeDetail> OnPinChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnStateRestored { get; set; }
@@ -350,6 +353,9 @@ public partial class WarPropertyGrid : IAsyncDisposable
             ["modifiedFilter"] = ModifiedFilter,
             ["showCategoryBadges"] = ShowCategoryBadges,
             ["categoryBadgeMode"] = CategoryBadgeMode,
+            ["nonDefaultIndicator"] = NonDefaultIndicator,
+            ["dirtyIndicator"] = DirtyIndicator,
+            ["indicatorRenderer"] = IndicatorRenderer,
             ["selectedObject"] = SelectedObject,
         });
     }

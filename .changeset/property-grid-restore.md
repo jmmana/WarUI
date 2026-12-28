@@ -17,4 +17,6 @@ from the toolbar button. `war-grid-reset` follows `resetAll` and that button.
 only.
 
 `showCategoryBadges`, `categoryBadgeMode`, `resetCategory` and
-`war-category-reset`.
+`war-category-reset`; `nonDefaultIndicator`, `dirtyIndicator` and
+`indicatorRenderer`, with the tokens `--war-pg-nondefault-color` and
+`--war-pg-dirty-color`.

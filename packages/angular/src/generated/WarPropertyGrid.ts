@@ -32,6 +32,8 @@ import type {
   WarPropertyHistoryEntry,
   WarPropertyHistoryOptions,
   WarPropertyHistoryReason,
+  WarPropertyIndicator,
+  WarPropertyIndicatorRenderer,
   WarPropertyInferenceRules,
   WarPropertyMergeStrategy,
   WarPropertyModifiedFilter,
@@ -161,6 +163,9 @@ type NativeElement = HTMLElement & {
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
   showCategoryBadges?: boolean | undefined;
   categoryBadgeMode?: 'nonDefault' | 'dirty' | 'both' | undefined;
+  nonDefaultIndicator?: WarPropertyIndicator | undefined;
+  dirtyIndicator?: WarPropertyIndicator | undefined;
+  indicatorRenderer?: WarPropertyIndicatorRenderer | undefined;
   selectedObject?: object | undefined;
 };
 
@@ -358,6 +363,11 @@ export class WarPropertyGrid {
   readonly showCategoryBadges = input<boolean | undefined>();
   readonly categoryBadgeMode = input<
     'nonDefault' | 'dirty' | 'both' | undefined
+  >();
+  readonly nonDefaultIndicator = input<WarPropertyIndicator | undefined>();
+  readonly dirtyIndicator = input<WarPropertyIndicator | undefined>();
+  readonly indicatorRenderer = input<
+    WarPropertyIndicatorRenderer | undefined
   >();
   readonly selectedObject = input<object | undefined>();
   readonly pinChange = output<CustomEvent<{ key: string; pinned: boolean }>>();
@@ -600,6 +610,9 @@ export class WarPropertyGrid {
       syncProp(control, 'modifiedFilter', this.modifiedFilter());
       syncProp(control, 'showCategoryBadges', this.showCategoryBadges());
       syncProp(control, 'categoryBadgeMode', this.categoryBadgeMode());
+      syncProp(control, 'nonDefaultIndicator', this.nonDefaultIndicator());
+      syncProp(control, 'dirtyIndicator', this.dirtyIndicator());
+      syncProp(control, 'indicatorRenderer', this.indicatorRenderer());
       syncProp(control, 'selectedObject', this.selectedObject());
     });
   }

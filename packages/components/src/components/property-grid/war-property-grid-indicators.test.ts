@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createGrid } from './property-grid-test-utils.js';
+import { createGrid, getRow } from './property-grid-test-utils.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 
 afterEach(() => {
@@ -74,5 +74,49 @@ describe('war-property-grid: category badges and reset', () => {
     await grid.setValue('size', 20);
     expect(await grid.resetCategory('Type', { target: 'original' })).toBe(true);
     expect(value).toMatchObject({ size: 14, weight: 700 });
+  });
+});
+
+describe('war-property-grid: indicators', () => {
+  const getMarks = (grid: WarPropertyGrid, path: string) =>
+    [...getRow(grid, path).querySelectorAll('.mark')].map((one) =>
+      one.getAttribute('class'),
+    );
+
+  it('PROP-A15-F04 both states show, each with its own shape', async () => {
+    const { grid } = await open({
+      nonDefaultIndicator: 'dot',
+      dirtyIndicator: 'bar',
+    });
+    await grid.setValue('size', 20);
+    await grid.updateComplete;
+    expect(getMarks(grid, 'size')).toEqual([
+      'mark mark-dot nondefault',
+      'mark mark-bar dirty',
+    ]);
+  });
+
+  it('PROP-A15-F04 `none` hides the mark, not the description', async () => {
+    const { grid } = await open({ nonDefaultIndicator: 'none' });
+    expect(getMarks(grid, 'size')).toEqual([]);
+    expect(getRow(grid, 'size').querySelector('.dot')).toBeNull();
+    const cell = getRow(grid, 'size').querySelector('[part="value"]')!;
+    expect(cell.getAttribute('aria-description')).toContain('default');
+  });
+
+  it('PROP-A15-F04 a renderer is told the states; one that throws falls back', async () => {
+    const indicatorRenderer = vi.fn(() => '*');
+    const { grid } = await open({
+      indicatorRenderer,
+      nonDefaultIndicator: () => {
+        throw new Error('no');
+      },
+    });
+    expect(indicatorRenderer).toHaveBeenCalledWith({
+      path: ['size'],
+      dirty: false,
+      nonDefault: true,
+    });
+    expect(getMarks(grid, 'size')).toEqual(['mark mark-dot nondefault']);
   });
 });

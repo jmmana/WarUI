@@ -15,4 +15,14 @@ export interface WarPropertyResetAll {
     boolean | ((plan: WarPropertyResetPlan) => boolean | Promise<boolean>);
 }
 
+/** Draws the mark of a changed row; what it returns is rendered by Lit. */
+export type WarPropertyIndicatorRenderer = (state: {
+  readonly path: readonly string[];
+  readonly dirty: boolean;
+  readonly nonDefault: boolean;
+}) => unknown;
+
+export type WarPropertyIndicator =
+  'bold' | 'dot' | 'bar' | 'none' | WarPropertyIndicatorRenderer;
+
 export type WarPropertyModifiedFilter = 'off' | 'nonDefault' | 'dirty' | 'any';

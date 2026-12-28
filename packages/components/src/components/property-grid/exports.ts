@@ -99,6 +99,8 @@ export type {
   WarPropertySorting,
 } from './sort-types.js';
 export type {
+  WarPropertyIndicator,
+  WarPropertyIndicatorRenderer,
   WarPropertyModifiedFilter,
   WarPropertyResetAll,
   WarPropertyResetPlan,

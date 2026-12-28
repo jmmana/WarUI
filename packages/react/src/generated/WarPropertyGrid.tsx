@@ -25,6 +25,8 @@ import type {
   WarPropertyHistoryEntry,
   WarPropertyHistoryOptions,
   WarPropertyHistoryReason,
+  WarPropertyIndicator,
+  WarPropertyIndicatorRenderer,
   WarPropertyInferenceRules,
   WarPropertyMergeStrategy,
   WarPropertyModifiedFilter,
@@ -163,6 +165,9 @@ type NativeElement = HTMLElement & {
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
   showCategoryBadges?: boolean | undefined;
   categoryBadgeMode?: 'nonDefault' | 'dirty' | 'both' | undefined;
+  nonDefaultIndicator?: WarPropertyIndicator | undefined;
+  dirtyIndicator?: WarPropertyIndicator | undefined;
+  indicatorRenderer?: WarPropertyIndicatorRenderer | undefined;
   selectedObject?: object | undefined;
 };
 
@@ -265,6 +270,9 @@ export interface WarPropertyGridProps extends Omit<
   | 'modifiedFilter'
   | 'showCategoryBadges'
   | 'categoryBadgeMode'
+  | 'nonDefaultIndicator'
+  | 'dirtyIndicator'
+  | 'indicatorRenderer'
   | 'selectedObject'
   | 'onPinChange'
   | 'onStateRestored'
@@ -422,6 +430,9 @@ export interface WarPropertyGridProps extends Omit<
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
   showCategoryBadges?: boolean | undefined;
   categoryBadgeMode?: 'nonDefault' | 'dirty' | 'both' | undefined;
+  nonDefaultIndicator?: WarPropertyIndicator | undefined;
+  dirtyIndicator?: WarPropertyIndicator | undefined;
+  indicatorRenderer?: WarPropertyIndicatorRenderer | undefined;
   selectedObject?: object | undefined;
   onPinChange?: (event: CustomEvent<{ key: string; pinned: boolean }>) => void;
   onStateRestored?: (
@@ -655,6 +666,9 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       modifiedFilter,
       showCategoryBadges,
       categoryBadgeMode,
+      nonDefaultIndicator,
+      dirtyIndicator,
+      indicatorRenderer,
       selectedObject,
       onPinChange,
       onStateRestored,
@@ -807,6 +821,9 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'modifiedFilter', modifiedFilter);
       syncProp(node, 'showCategoryBadges', showCategoryBadges);
       syncProp(node, 'categoryBadgeMode', categoryBadgeMode);
+      syncProp(node, 'nonDefaultIndicator', nonDefaultIndicator);
+      syncProp(node, 'dirtyIndicator', dirtyIndicator);
+      syncProp(node, 'indicatorRenderer', indicatorRenderer);
       syncProp(node, 'selectedObject', selectedObject);
       const handleonPinChange = (event: Event) => {
         onPinChange?.(event as CustomEvent<{ key: string; pinned: boolean }>);

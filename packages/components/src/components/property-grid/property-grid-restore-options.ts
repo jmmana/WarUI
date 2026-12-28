@@ -1,6 +1,8 @@
 /** The options of the reset and revert actions. */
 import { PropertyGridForwardedApi } from './forwarded-api.js';
 import type {
+  WarPropertyIndicator,
+  WarPropertyIndicatorRenderer,
   WarPropertyModifiedFilter,
   WarPropertyResetAll,
 } from './reset-types.js';
@@ -24,4 +26,10 @@ export abstract class PropertyGridRestoreOptions extends PropertyGridForwardedAp
   declare showCategoryBadges: boolean | undefined;
   /** What the badge counts: `nonDefault` (the default), `dirty` or `both`. */
   declare categoryBadgeMode: 'nonDefault' | 'dirty' | 'both' | undefined;
+  /** Marks rows away from their default; setting it replaces the usual marks. */
+  declare nonDefaultIndicator: WarPropertyIndicator | undefined;
+  /** Marks edited rows; setting it replaces the usual marks. */
+  declare dirtyIndicator: WarPropertyIndicator | undefined;
+  /** Extra content after the name of a row that changed. */
+  declare indicatorRenderer: WarPropertyIndicatorRenderer | undefined;
 }

@@ -6,7 +6,7 @@ import { getRowPosition } from './aria-rows.js';
 import { isAddedRow } from './dynamic-properties.js';
 import { isRevealedRow } from './history-reveal.js';
 import { getState } from './grid-state.js';
-import { getLabelClass, getMarkKeys } from './row-marks.js';
+import { getLabelClass, renderMarks, getMarkKeys } from './row-marks.js';
 import { getFailures } from './multi-validation.js';
 import { getErrorId, renderEditor } from './editor-render.js';
 import { getDescriptionId, getLabelId, getReasonId } from './row-ids.js';
@@ -124,12 +124,7 @@ function renderName(context: GridContext, row: PropertyRow): TemplateResult {
             >`
         : nothing
     }
-    ${
-      row.changed && context.host.showModifiedIndicator !== false
-        ? html`<span class="dot" aria-hidden="true"></span
-            ><span class="hidden">${context.text('propertyGridChanged')}</span>`
-        : nothing
-    }
+    ${renderMarks(context, row)}
   </div>`;
 }
 
