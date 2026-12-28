@@ -89,6 +89,11 @@ type NativeElement = HTMLElement & {
       (war-move-end)="handleonMoveEnd($event)"
       (war-lock-change)="handleonLockChange($event)"
       (war-z-order-change)="handleonZOrderChange($event)"
+      (war-resize-start)="handleonResizeStart($event)"
+      (war-resize)="handleonResize($event)"
+      (war-resize-end)="handleonResizeEnd($event)"
+      (war-manipulation-cancel)="handleonManipulationCancel($event)"
+      (war-edge-route-change)="handleonEdgeRouteChange($event)"
       (war-marquee-start)="handleonMarqueeStart($event)"
       (war-marquee-end)="handleonMarqueeEnd($event)"
       (war-focus-change)="handleonFocusChange($event)"
@@ -170,6 +175,42 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
       ids: string[];
       command: string;
       zIndex: Record<string, number>;
+    }>
+  >();
+  readonly resizeStart = output<
+    CustomEvent<{
+      id: string;
+      size: { width: number; height: number };
+      position: { x: number; y: number };
+    }>
+  >();
+  readonly resize = output<
+    CustomEvent<{
+      id: string;
+      size: { width: number; height: number };
+      position: { x: number; y: number };
+    }>
+  >();
+  readonly resizeEnd = output<
+    CustomEvent<{
+      id: string;
+      size: { width: number; height: number };
+      position: { x: number; y: number };
+    }>
+  >();
+  readonly manipulationCancel = output<
+    CustomEvent<{
+      kind: string;
+      ids: string[];
+      reason: 'escape' | 'api' | 'external';
+    }>
+  >();
+  readonly edgeRouteChange = output<
+    CustomEvent<{
+      id: string;
+      from: string | null;
+      to: string | null;
+      waypoints: { x: number; y: number }[];
     }>
   >();
   readonly marqueeStart = output<CustomEvent<{ x: number; y: number }>>();
@@ -396,6 +437,57 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
     }>;
 
     this.zOrderChange.emit(customEvent);
+  }
+
+  protected handleonResizeStart(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      id: string;
+      size: { width: number; height: number };
+      position: { x: number; y: number };
+    }>;
+
+    this.resizeStart.emit(customEvent);
+  }
+
+  protected handleonResize(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      id: string;
+      size: { width: number; height: number };
+      position: { x: number; y: number };
+    }>;
+
+    this.resize.emit(customEvent);
+  }
+
+  protected handleonResizeEnd(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      id: string;
+      size: { width: number; height: number };
+      position: { x: number; y: number };
+    }>;
+
+    this.resizeEnd.emit(customEvent);
+  }
+
+  protected handleonManipulationCancel(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      kind: string;
+      ids: string[];
+      reason: 'escape' | 'api' | 'external';
+    }>;
+
+    this.manipulationCancel.emit(customEvent);
+  }
+
+  protected handleonEdgeRouteChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      id: string;
+      from: string | null;
+      to: string | null;
+      waypoints: { x: number; y: number }[];
+    }>;
+
+    this.edgeRouteChange.emit(customEvent);
   }
 
   protected handleonMarqueeStart(event: Event): void {

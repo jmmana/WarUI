@@ -59,6 +59,11 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnMoveEnd { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLockChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnZOrderChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnResizeStart { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnResize { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnResizeEnd { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnManipulationCancel { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnEdgeRouteChange { get; set; }
     [Parameter] public EventCallback<WarWorkflowDesignerMarqueeStartDetail> OnMarqueeStart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnMarqueeEnd { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFocusChange { get; set; }
@@ -114,6 +119,11 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
                 ["war-move-end"] = nameof(ReceiveOnMoveEnd),
                 ["war-lock-change"] = nameof(ReceiveOnLockChange),
                 ["war-z-order-change"] = nameof(ReceiveOnZOrderChange),
+                ["war-resize-start"] = nameof(ReceiveOnResizeStart),
+                ["war-resize"] = nameof(ReceiveOnResize),
+                ["war-resize-end"] = nameof(ReceiveOnResizeEnd),
+                ["war-manipulation-cancel"] = nameof(ReceiveOnManipulationCancel),
+                ["war-edge-route-change"] = nameof(ReceiveOnEdgeRouteChange),
                 ["war-marquee-start"] = nameof(ReceiveOnMarqueeStart),
                 ["war-marquee-end"] = nameof(ReceiveOnMarqueeEnd),
                 ["war-focus-change"] = nameof(ReceiveOnFocusChange),
@@ -269,6 +279,36 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
     public async Task ReceiveOnZOrderChange(JsonElement detail)
     {
         await OnZOrderChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnResizeStart(JsonElement detail)
+    {
+        await OnResizeStart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnResize(JsonElement detail)
+    {
+        await OnResize.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnResizeEnd(JsonElement detail)
+    {
+        await OnResizeEnd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnManipulationCancel(JsonElement detail)
+    {
+        await OnManipulationCancel.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnEdgeRouteChange(JsonElement detail)
+    {
+        await OnEdgeRouteChange.InvokeAsync(detail);
     }
 
     [JSInvokable]
