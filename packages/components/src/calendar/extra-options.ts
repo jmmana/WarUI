@@ -115,6 +115,14 @@ export interface ExtraOptions {
   eventConstrainToBusinessHours: boolean;
   /** Moving or resizing is rejected when it overlaps another event. */
   eventOverlap: boolean;
+  /** Finds events that overlap on a resource and reports them with `conflictsdetected`. */
+  conflictDetection: import('./conflict-layer.js').CalendarConflictDetection | null;
+  /** Marks the events that conflict; on by default while detection is on. */
+  conflictIndicator: import('./conflict-layer.js').CalendarConflictMarks | null;
+  /** Text of a conflict mark, from the events it clashes with. */
+  conflictTooltip: ((others: import('./events.js').EventApi[]) => string) | null;
+  /** Property of `extendedProps` with the capacity an event takes; 1 when missing. */
+  loadField: string;
   /** Return `false` (or a promise of `false`) to reject a change. */
   eventAllow: ((change: EditChange) => boolean | Promise<boolean>) | null;
   /** Modifier key that turns a drag into a copy. */
@@ -177,6 +185,10 @@ export const EXTRA_DEFAULTS: ExtraOptions = {
   eventMaxDuration: null,
   eventConstrainToBusinessHours: false,
   eventOverlap: true,
+  conflictDetection: null,
+  conflictIndicator: null,
+  conflictTooltip: null,
+  loadField: 'load',
   eventAllow: null,
   copyModifier: null,
   readOnly: false,
@@ -257,6 +269,10 @@ export const EXTRA_CHECKS: Readonly<Record<string, Check>> = {
   eventMaxDuration: minutesOrNull,
   eventConstrainToBusinessHours: bool,
   eventOverlap: bool,
+  conflictDetection: (v) => (typeof v === 'object' ? ok(v) : 'must be an object'),
+  conflictIndicator: (v) => (typeof v === 'object' ? ok(v) : 'must be an object'),
+  conflictTooltip: fnOrNull,
+  loadField: (v) => (typeof v === 'string' && v ? ok(v) : 'must be a property name'),
   eventAllow: fnOrNull,
   copyModifier: oneOf(null, 'ctrl', 'alt', 'meta', 'shift'),
   readOnly: bool,

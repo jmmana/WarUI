@@ -1,34 +1,14 @@
-import type { Example } from '../../lib/examples.js';
-import { WarCalendar } from '@warlockcode/warui';
-import { mountCalendar, sampleEvents } from '../../lib/calendar-demo.js';
+import { conflictExample } from '../../lib/calendar-conflict-demo.js';
 
-const source = "import { WarCalendar } from '@warlockcode/warui';\n\nconst calendar = new WarCalendar(document.querySelector('#host'), { periodView: null });\ncalendar.mount();";
-
-export default {
-  featureId: "CALE-A15-F01",
-  title: "Per-Resource Overlap Detection",
-  description: "Overlapping events are detected per resource, or across all events.",
-  expectedBehavior: "Only events sharing a resource conflict; touching events do not.",
-  status: 'experimental',
-  controls: [],
+export default conflictExample({
+  featureId: 'CALE-A15-F01',
+  title: 'Per-Resource Overlap Detection',
+  description: 'Overlapping events are detected per resource, or across all events.',
+  expectedBehavior: 'Only the two bookings of Room 2 that overlap are reported; the global scope adds the cross-room pairs; turning detection off clears the report.',
   api: [
-    {
-      kind: "Function",
-      name: "calendarFindConflicts",
-      description: "Overlapping event pairs.",
-      type: "(events, scope?) => WarCalendarConflictPair[]",
-    },
+    { kind: 'Option', name: 'conflictDetection', type: "{ enabled, scope?: 'resource' | 'global' }", description: 'Turns detection on.' },
+    { kind: 'Method', name: 'checkConflicts()', type: 'Promise<WarCalendarDetectedConflict[]>', description: 'Both event ids, the resource and the overlap range.' },
+    { kind: 'Event', name: 'conflictsdetected', type: '{ conflicts }', description: 'After the first draw and after each change that alters the result.' },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript module for Blazor interop\n' + source,
-  },
-  render(target) {
-    const doc = target.ownerDocument;
-    const { calendar } = mountCalendar(doc, target, (host) => new WarCalendar(host, { ...{ periodView: null }, toolbarLayout: { start: ['prev', 'next', 'today'], center: ['title'], end: ['views'] }, events: sampleEvents() }));
-
-  },
-} satisfies Example;
+  options: { conflictDetection: { enabled: true } },
+});

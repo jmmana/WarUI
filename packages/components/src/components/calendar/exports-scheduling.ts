@@ -143,3 +143,9 @@ export {
   type CalendarRejectionReason as WarCalendarRejectionReason,  calendarFitsCapacity,
   calendarResourceLoad,
   type CalendarResourceLoad as WarCalendarResourceLoad,} from '../../calendar/conflicts.js';
+export type {
+  CalendarCapacityExceeded as WarCalendarCapacityExceeded,
+  CalendarConflictDetection as WarCalendarConflictDetection,
+  CalendarConflictMarks as WarCalendarConflictMarks,
+  CalendarDetectedConflict as WarCalendarDetectedConflict,
+} from '../../calendar/conflict-layer.js';

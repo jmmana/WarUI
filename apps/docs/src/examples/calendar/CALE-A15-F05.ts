@@ -1,40 +1,18 @@
-import type { Example } from '../../lib/examples.js';
-import { WarCalendar } from '@warlockcode/warui';
-import { mountCalendar, sampleEvents } from '../../lib/calendar-demo.js';
+import { conflictExample } from '../../lib/calendar-conflict-demo.js';
 
-const source = "import { WarCalendar } from '@warlockcode/warui';\n\nconst calendar = new WarCalendar(document.querySelector('#host'), { periodView: null });\ncalendar.mount();";
-
-export default {
-  featureId: "CALE-A15-F05",
-  title: "Resource Capacity Limits",
-  description: "A resource can host several concurrent events up to its capacity.",
-  expectedBehavior: "Load is computed by a sweep; exceeding capacity reports where it happens.",
-  status: 'experimental',
-  controls: [],
-  api: [
-    {
-      kind: "Function",
-      name: "calendarResourceLoad",
-      description: "Peak load and capacity state.",
-      type: "(events, resourceId, capacity, start, end, weighted?) => WarCalendarResourceLoad",
-    },
-    {
-      kind: "Function",
-      name: "calendarFitsCapacity",
-      description: "Capacity check for a proposal.",
-      type: "(events, proposed, capacity, weighted?) => boolean",
-    },
+export default conflictExample({
+  featureId: 'CALE-A15-F05',
+  title: 'Resource Capacity Limits',
+  description: 'A resource can hold several events at once up to its capacity.',
+  expectedBehavior: 'With capacity 3 the overlap of Room 2 is allowed; with capacity 1 it is flagged and capacityexceeded fires. No event is deleted.',
+  openCriteria: [
+    { index: 2, reason: 'A resource without capacity does not yet follow a per-resource eventOverlap value.' },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript module for Blazor interop\n' + source,
-  },
-  render(target) {
-    const doc = target.ownerDocument;
-    const { calendar } = mountCalendar(doc, target, (host) => new WarCalendar(host, { ...{ periodView: null }, toolbarLayout: { start: ['prev', 'next', 'today'], center: ['title'], end: ['views'] }, events: sampleEvents() }));
-
-  },
-} satisfies Example;
+  api: [
+    { kind: 'Option', name: 'resources[].capacity', type: 'number', description: 'Load the resource takes at one moment.' },
+    { kind: 'Method', name: 'getResourceLoad(id, start, end)', type: 'Promise<WarCalendarResourceLoad>', description: 'Peak load against the capacity.' },
+    { kind: 'Event', name: 'capacityexceeded', type: '{ resourceId, peak, capacity, start }', description: 'A resource holds more than its capacity.' },
+  ],
+  options: { conflictDetection: { enabled: true } },
+  capacity: 3,
+});
