@@ -1,10 +1,13 @@
 /**
  * PNG rasterization and the toolbar download and import actions. Loaded by
- * `exportPng()` or by using the toolbar export menu or file picker.
+ * `exportPng()`, by using the toolbar export menu or file picker, by setting
+ * `exportNode` or by a connector that blends two colours.
  */
 import { DiagramExportError,resolveDiagramRasterSize,setDiagramPngDpi } from '@warlockcode/warui-core/diagram/export';
 import type { DiagramHost } from '../diagram-host.js';
 import type { DiagramPngOptions } from '../diagram-types.js';
+
+export { applyExportContent,render } from '../svg-paint.js';
 
 /** Draws SVG markup on a canvas and resolves it as a PNG with its DPI set. */
 export async function createPngFromSvg(host: DiagramHost, svgText: string, width: number, height: number, options: DiagramPngOptions): Promise<Blob> {

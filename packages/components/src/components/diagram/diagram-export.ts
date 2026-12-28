@@ -38,11 +38,9 @@ function formatViewportClone(host: DiagramHost, group: Element, inlineStyles: bo
           const target = copies[i];
           if (!target || !view) return;
           const cs = view.getComputedStyle(el);
-          // A stop has one thing to keep: its colour.
-          const names = el.localName === 'stop' ? ['stop-color'] : props;
           target.setAttribute(
             'style',
-            names.map((prop) => `${prop}:${cs.getPropertyValue(prop)}`).join(';'),
+            props.map((prop) => `${prop}:${cs.getPropertyValue(prop)}`).join(';'),
           );
         });
       }
@@ -56,7 +54,7 @@ function formatViewportClone(host: DiagramHost, group: Element, inlineStyles: bo
           for (const name of ['tabindex', 'aria-selected', 'aria-description'])
             e.removeAttribute(name);
         });
-  host.feature<typeof import('./features/export-content.js')>('exportContent')?.applyExportContent(host, clone);
+  host.feature<ExportFiles>('exportFiles')?.applyExportContent(host, clone);
   applyOfflineRules(clone);
   return new XMLSerializer().serializeToString(clone);
 }
@@ -134,7 +132,7 @@ export async function createPngExport(host: DiagramHost, options: number | Diagr
   const bounds = host.getContentBounds();
   if (!bounds) throw new DiagramExportError('Nothing to export.');
   const padding = Number.isFinite(opts.padding) ? Math.max(0, opts.padding!) : 24;
-  if (host.exportNode) await loadFeature(host, 'exportContent');
+  if (host.exportNode) await loadFeature(host, 'exportFiles');
   const svgText = host.exportSvg({
     padding,
     background: opts.background ?? 'surface',

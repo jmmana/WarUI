@@ -105,12 +105,8 @@ export class WarDiagram extends DiagramPropsAccessibilityRuntimeState {
       props: { htmlOverlay: false },
       load: () => import('./features/html-overlay.js'),
     },
-    exportContent: {
-      props: { exportNode: undefined },
-      load: () => import('./features/export-content.js'),
-    },
     exportFiles: {
-      props: [],
+      props: { exportNode: undefined },
       load: () => import('./features/export-files.js'),
     },
     erEditor: {
