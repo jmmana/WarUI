@@ -1,0 +1,25 @@
+---
+import { Content as Report } from '../../../../../docs/product/date-picker-accessibility.md';
+import Site from '../../layouts/Site.astro';
+---
+
+<Site
+  title="Date picker accessibility"
+  description="Screen reader support matrix and WCAG 2.2 conformance statement of war-date-time-picker."
+>
+  <main id="main" class="wrap guide">
+    <Report />
+  </main>
+</Site>
+
+<style>
+  .guide {
+    max-width: 90ch;
+    padding-block: 2rem 4rem;
+  }
+
+  .guide :global(table) {
+    display: block;
+    overflow-x: auto;
+  }
+</style>

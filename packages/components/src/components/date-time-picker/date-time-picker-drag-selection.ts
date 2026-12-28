@@ -32,6 +32,27 @@ export function handleAutoNavigate(host: DateTimePickerHost, direction: 'previou
   }, delay);
 }
 
+/** Ends a drag without a range on Escape, or once the pointer is let go anywhere. */
+function handleArmCancel(host: DateTimePickerHost): void {
+  const page = host.ownerDocument;
+  const stop = (): void => {
+    host.dragFrom = undefined;
+    page.removeEventListener('keydown', onKey, true);
+    page.removeEventListener('pointerup', stop);
+    page.removeEventListener('pointercancel', stop);
+  };
+  const onKey = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape' || host.dragFrom === undefined) return;
+    // This Escape is for the drag: the popup stays open.
+    event.preventDefault();
+    event.stopPropagation();
+    stop();
+  };
+  page.addEventListener('keydown', onKey, true);
+  page.addEventListener('pointerup', stop);
+  page.addEventListener('pointercancel', stop);
+}
+
 /** Executes beginDrag for WarDateTimePicker. */
 export function handleBeginDrag(host: DateTimePickerHost, view: ViewName, wall: number): void {
   if (view !== 'day' || getSelectionMode(host) !== 'range') return;
@@ -43,10 +64,13 @@ export function handleBeginDrag(host: DateTimePickerHost, view: ViewName, wall: 
     if (edge) {
       host.activeEnd = edge;
       host.dragFrom = dayWall(edge === 'end' ? r.start : r.end);
+      handleArmCancel(host);
       return;
     }
   }
-  if (host.dragSelect) host.dragFrom = wall;
+  if (!host.dragSelect) return;
+  host.dragFrom = wall;
+  handleArmCancel(host);
 }
 
 /** Executes dragEnd for WarDateTimePicker. */

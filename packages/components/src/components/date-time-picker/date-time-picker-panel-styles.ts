@@ -146,6 +146,11 @@ export const dateTimePickerPanelStyles = css`
         .cell[data-today] {
           outline: 2px solid var(--war-color-on-surface);
         }
+        .cell[data-range]:not(:focus-visible),
+        .cell[data-preview]:not(:focus-visible) {
+          outline: 1px solid CanvasText;
+          outline-offset: -1px;
+        }
       }
       .week-number {
         color: var(--war-color-on-disabled);
