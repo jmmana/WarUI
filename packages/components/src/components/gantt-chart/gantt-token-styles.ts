@@ -34,5 +34,6 @@ export const tokenStyles = css`
     position: absolute;
     visibility: hidden;
     block-size: var(--war-gantt-row-height, 0px);
+    inline-size: var(--war-gantt-header-tier-height, 0px);
   }
 `;

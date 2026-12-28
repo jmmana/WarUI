@@ -17,7 +17,11 @@ export interface WarGanttA11yOptions {
 }
 
 export interface WarGanttLayoutOptions {
-  /** Rows and time rows closer or further apart; tokens and options win. */
+  /**
+   * Rows and time rows closer or further apart; tokens and `rowHeight` win.
+   * A `rowHeight` of 36 cannot be told from the default: there the row token
+   * or the density wins over it (the `row-height` attribute does not).
+   */
   density?: 'compact' | 'standard' | 'comfortable';
   /** Row heights on whole device pixels, at any zoom. */
   pixelSnapping?: boolean;
