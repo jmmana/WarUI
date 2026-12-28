@@ -151,7 +151,9 @@ function createChildRows(options: RowOptions, parent: Parent): PropertyRow[] {
   const array = Array.isArray(parent.values[0]);
   return items.map((key, index) => {
     const row = createPropertyRow(options, parent, key);
-    return array ? { ...row, item: { index, length: items.length } } : row;
+    // Items of a list as the edited value are rows, with no list actions.
+    const isItem = array && parent.path.length > 0;
+    return isItem ? { ...row, item: { index, length: items.length } } : row;
   });
 }
 

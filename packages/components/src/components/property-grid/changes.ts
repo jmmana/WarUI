@@ -43,8 +43,8 @@ function getListPath(
   root: unknown,
   path: readonly string[],
 ): readonly string[] | undefined {
-  const at = path.findIndex((_, end) =>
-    Array.isArray(getPath(root, path.slice(0, end))),
+  const at = path.findIndex(
+    (_, end) => end > 0 && Array.isArray(getPath(root, path.slice(0, end))),
   );
   return at < 0 ? undefined : path.slice(0, at);
 }

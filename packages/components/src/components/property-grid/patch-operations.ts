@@ -134,6 +134,8 @@ export function getMergeOperations(
     if (value === null) return there ? [{ op: 'remove', path }] : [];
     if (isEditableObject(value) && isEditableObject(old))
       return getMergeOperations(old, value, path);
-    return [{ op: 'add', path, value }];
+    // In a list `add` inserts: an item that is there is replaced.
+    const op = there && Array.isArray(current) ? 'replace' : 'add';
+    return [{ op, path, value }];
   });
 }

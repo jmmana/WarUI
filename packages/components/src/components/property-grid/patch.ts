@@ -27,8 +27,8 @@ function getWrites(
 ): { path: readonly string[]; removed: boolean }[] {
   const found = new Map<string, { path: string[]; removed: boolean }>();
   for (const { op, path } of computeDifferences(before, after)) {
-    const at = path.findIndex((_, end) =>
-      Array.isArray(getPath(after, path.slice(0, end))),
+    const at = path.findIndex(
+      (_, end) => end > 0 && Array.isArray(getPath(after, path.slice(0, end))),
     );
     const keys = path.slice(0, at < 0 ? path.length : at);
     const removed = at < 0 && op === 'remove';
@@ -95,7 +95,11 @@ export async function applyGridPatch(
     ? patch
     : getMergeOperations(target, patch);
   const draft = createSnapshot(target, isCopyable, createNodeCopy);
-  const refused = createDraft(draft, operations);
+  const misfit = createDraft(draft, operations);
+  // The edited list itself keeps its length: only the app replaces it.
+  const resized =
+    Array.isArray(target) && (draft as unknown[]).length !== target.length;
+  const refused = misfit ?? (resized ? '' : undefined);
   const writes = refused ? [] : getWrites(target, draft);
   const blocked = writes.find(({ path, removed }) =>
     removed

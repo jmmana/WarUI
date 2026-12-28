@@ -38,3 +38,5 @@ and take them back.
 `resetMode: 'unset'` takes the key away on reset, a missing key shows its
 default, and `isExplicitlySet()`, `nullMeansDefault` and
 `showExplicitDefaults` tell the three states apart.
+
+A list as the edited value draws a row per item instead of failing.
