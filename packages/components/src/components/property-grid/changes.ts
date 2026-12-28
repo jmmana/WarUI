@@ -18,6 +18,7 @@ import {
   createSnapshot,
   formatPath,
   getPath,
+  isBlockedKey,
   isCopyable,
 } from './object-path.js';
 import { isUnset } from './unset.js';
@@ -80,6 +81,8 @@ function createSparse(
     const list = getListPath(target, path);
     if (!list && op === 'remove' && removed === 'omit') continue;
     const keys = list ?? path;
+    // A key such as `__proto__` in the data must not reach a prototype.
+    if (keys.some(isBlockedKey)) continue;
     let node = sparse;
     for (const key of keys.slice(0, -1))
       node = (node[key] ??= {}) as Record<string, unknown>;

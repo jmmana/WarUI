@@ -7,7 +7,12 @@ import {
 } from './diff.js';
 import { hasComparers, isDifferent } from './compare.js';
 import { getState } from './grid-state.js';
-import { getPath, isEditableObject, isObjectLike } from './object-path.js';
+import {
+  getPath,
+  isBlockedKey,
+  isEditableObject,
+  isObjectLike,
+} from './object-path.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 
 /** One difference, and the object it was found in. */
@@ -103,6 +108,8 @@ function setMissing(
   from: Record<string, unknown>,
 ): void {
   for (const [key, value] of Object.entries(from)) {
+    // Keys come from data: these would reach a prototype.
+    if (isBlockedKey(key)) continue;
     const held = into[key];
     if (!Object.hasOwn(into, key)) into[key] = value;
     else if (isEditableObject(held) && isEditableObject(value))

@@ -1,6 +1,7 @@
 /** What differs from the clean copy, as paths, JSON Patch or a merge patch. */
 import {
   getKey,
+  isBlockedKey,
   isEditableObject,
   isEqual,
   resolveKey,
@@ -140,6 +141,7 @@ export function createMergePatch(
   const patch: Record<string, unknown> = {};
   seen.add(after);
   for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+    if (isBlockedKey(key)) continue;
     const next = getKey(after, key);
     if (!Object.hasOwn(after, key)) patch[key] = null;
     else if (!isEqual(getKey(before, key), next))

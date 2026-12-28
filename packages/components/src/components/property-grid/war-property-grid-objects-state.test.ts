@@ -141,4 +141,23 @@ describe('war-property-grid: several objects', () => {
       'tags.1',
     ]);
   });
+
+  it('never takes a prototype from a key of the data', async () => {
+    const text = '{"a":1,"__proto__":{"p":1},"constructor":1}';
+    const shapes = [JSON.parse(text) as object, JSON.parse(text) as object];
+    const grid = await createGrid({
+      objects: shapes,
+      updateStrategy: 'mutate',
+    });
+    await grid.updateComplete;
+    Reflect.deleteProperty(shapes[1]!, '__proto__');
+    Reflect.deleteProperty(shapes[1]!, 'constructor');
+    grid.refresh();
+    await grid.updateComplete;
+    for (const found of [grid.getDiff('mergePatch'), grid.getChanges()]) {
+      expect(Object.getPrototypeOf(found)).toBe(Object.prototype);
+      expect(Object.keys(found as object)).toEqual([]);
+    }
+    expect(({} as { p?: number }).p).toBeUndefined();
+  });
 });
