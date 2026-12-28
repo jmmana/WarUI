@@ -5,7 +5,7 @@
  */
 import { columnWindow, notifyColumnRange } from './virtualengine-layout.js';
 import { dataViewFeatures } from './features.js';
-import { setColumnKeysOff, syncColumnKeys } from './virtualcolumnskeys.js';
+import { isFocusableByKeys, setColumnKeysOff, syncColumnKeys } from './virtualcolumnskeys.js';
 import type { WarDataViewRowColumn } from './types-provider.js';
 
 /** A column as drawn: its place among all the columns and what puts it there. */
@@ -75,11 +75,33 @@ function syncSheet(host: ColumnsHost, isOn: boolean): void {
     : root.adoptedStyleSheets.filter((other) => other !== sheet);
 }
 
-/** The cells of the header and of every drawn row, row by row. */
-const getCellRows = (host: ColumnsHost): HTMLElement[][] =>
-  [...(host.shadowRoot?.querySelectorAll('[role="row"]') ?? [])].map((row) => [
-    ...row.querySelectorAll<HTMLElement>(':scope > [role="columnheader"], :scope > [role="gridcell"]'),
-  ]);
+/** The header cells and the data cells; a row also starts with a box, a handle, a link or a mark. */
+const CELLS = ':scope > [role="columnheader"], :scope > [role="gridcell"][part~="cell"][aria-colindex]';
+
+/** The header and every drawn row: its cells, and how many tracks other controls take before them. */
+function getCellRows(host: ColumnsHost): { cells: HTMLElement[]; lead: number }[] {
+  return [...(host.shadowRoot?.querySelectorAll('[role="row"]') ?? [])].map((row) => {
+    const cells = [...row.querySelectorAll<HTMLElement>(CELLS)];
+    const before = [...row.children].slice(0, [...row.children].indexOf(cells[0]!));
+    // A checkbox placed at the end is ordered after the cells.
+    const lead = cells.length ? before.filter((other) => !(other as HTMLElement).style.order).length : 0;
+    return { cells, lead };
+  });
+}
+
+/** The cells that carry something of ours, and the tracks before the cells of each view. */
+const marked = new WeakSet<HTMLElement>();
+const leads = new WeakMap<object, number>();
+/** The width of a track taken by a control that stands before the cells. */
+const LEAD_PIXELS = 44;
+
+/** Takes off a cell what virtual columns put there, and nothing else. */
+function setCellPlain(cell: HTMLElement): void {
+  if (!marked.has(cell)) return;
+  for (const name of ['position', 'inset-inline-start', 'z-index', 'background', 'grid-column-start'])
+    cell.style.removeProperty(name);
+  if (!cell.getAttribute('style')) cell.removeAttribute('style');
+}
 
 /**
  * Takes back what virtual columns put on the table, so it is as one that never had them:
@@ -90,14 +112,16 @@ function syncPlainColumns(host: ColumnsHost): void {
   syncRowCache(host, undefined);
   setColumnKeysOff(host);
   syncSheet(host, false);
+  leads.delete(host);
   const tracks = host.shownColumns().map((column) => column.width ?? '1fr').join(' ');
   host.style.setProperty('--war-data-view-row-template', host.isStacked() ? '1fr' : tracks || '1fr');
   void host.updateComplete.then(() => {
     if (built.has(host)) return;
-    for (const cell of getCellRows(host).flat()) {
-      cell.removeAttribute('style');
-      if (cell.getAttribute('tabindex') === '-1') cell.removeAttribute('tabindex');
-      if (cell.getAttribute('role') === 'columnheader') cell.removeAttribute('aria-colindex');
+    for (const cell of getCellRows(host).flatMap((row) => row.cells)) {
+      setCellPlain(cell);
+      if (isFocusableByKeys(cell)) cell.removeAttribute('tabindex');
+      if (marked.has(cell) && cell.getAttribute('role') === 'columnheader')
+        cell.removeAttribute('aria-colindex');
     }
   });
 }
@@ -106,7 +130,7 @@ function syncPlainColumns(host: ColumnsHost): void {
 const getPinnedStyle = (offset: number): string =>
   `;position:sticky;inset-inline-start:${offset}px;z-index:1;background:var(--war-color-surface,Canvas)`;
 
-/** The tracks of every row: pinned, the space before, those in view, the space after. */
+/** The tracks of every row: other controls, pinned, the space before, those in view, the space after. */
 function setRowTemplate(
   host: ColumnsHost,
   widths: number[],
@@ -117,6 +141,7 @@ function setRowTemplate(
   host.style.setProperty(
     '--war-data-view-row-template',
     [
+      ...Array<string>(leads.get(host) ?? 0).fill(`${LEAD_PIXELS}px`),
       ...range.indices.slice(0, pinned).map(px),
       `${range.before}px`,
       ...range.indices.slice(pinned).map(px),
@@ -128,6 +153,7 @@ function setRowTemplate(
 /**
  * Marks the drawn cells, header and rows alike: pinned ones stay at their place, the first
  * of the others skips the track of the columns left out, and headers say their position.
+ * The first cell also skips the tracks of the controls that only the rows have.
  */
 function syncCells(
   host: ColumnsHost,
@@ -135,21 +161,31 @@ function syncCells(
   widths: number[],
   pinned: number,
 ): void {
-  for (const cells of getCellRows(host)) {
+  const rows = getCellRows(host);
+  const lead = Math.max(0, ...rows.map((row) => row.lead));
+  leads.set(host, lead);
+  for (const { cells } of rows) {
     let offset = 0;
     cells.slice(0, drawn.length).forEach((cell, place) => {
       const { at } = drawn[place]!;
       // Lit keeps the elements: what an earlier set of pinned columns left is taken off.
-      cell.removeAttribute('style');
+      setCellPlain(cell);
+      marked.add(cell);
       cell.setAttribute('aria-colindex', String(at + 1));
       if (place < pinned) {
         cell.style.cssText += getPinnedStyle(offset);
         offset += widths[at]!;
-      } else if (place === pinned)
-        cell.style.gridColumnStart = String(pinned + 2);
+      }
+      if (place === pinned) cell.style.gridColumnStart = String(lead + pinned + 2);
+      else if (!place && lead) cell.style.gridColumnStart = String(lead + 1);
     });
   }
 }
+
+const getPinnedFirst = (columns: WarDataViewRowColumn[]): WarDataViewRowColumn[] => [
+  ...columns.filter((column) => column.pinned),
+  ...columns.filter((column) => !column.pinned),
+];
 
 /** The columns to draw, or nothing when the columns are not virtualized. */
 export function getDrawnColumns(
@@ -167,10 +203,7 @@ export function getDrawnColumns(
   syncListeners(host);
   syncSheet(host, true);
   const shown = host.shownColumns();
-  const ordered = [
-    ...shown.filter((column) => column.pinned),
-    ...shown.filter((column) => !column.pinned),
-  ];
+  const ordered = getPinnedFirst(shown);
   const pinned = shown.filter((column) => column.pinned).length;
   const widths = ordered.map((column) => getPixels(column.width));
   const range = columnWindow(
@@ -190,9 +223,16 @@ export function getDrawnColumns(
   void host.updateComplete.then(() => {
     if (!built.has(host)) return;
     syncCells(host, drawn, widths, pinned);
-    restore();
+    // The controls before the cells are only known once the rows are drawn.
+    setRowTemplate(host, widths, range, pinned);
+    restore((leads.get(host) ?? 0) * LEAD_PIXELS);
   });
   return drawn;
 }
 
 dataViewFeatures.drawnColumns = getDrawnColumns;
+// The cells are numbered with the pinned columns first.
+dataViewFeatures.orderedColumns = (host: HTMLElement) => {
+  const view = host as ColumnsHost;
+  return built.has(view) ? getPinnedFirst(view.shownColumns()) : undefined;
+};

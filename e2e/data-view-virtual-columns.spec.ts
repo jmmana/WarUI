@@ -170,6 +170,75 @@ for (const bundler of BUNDLERS) {
       expect((await read(page)).drift).toBeLessThanOrEqual(0.5);
     });
 
+    test('with a checkbox and cellStyle: header and rows line up, the style follows its column', async ({ page }) => {
+      await mount(page, app);
+      await page.evaluate(() => {
+        const view = (window as any).view;
+        view.data = view.data.slice(0, 200);
+        Object.assign(view, {
+          rowColumns: view.rowColumns.slice(0, 40),
+          selectionMode: 'checkbox',
+          selectionOptions: {},
+          theme: {
+            cellStyle: (_: unknown, column: { field: string }) =>
+              column.field === 'c3' ? { classes: 'hot', tokens: { 'cell-color': 'on' } } : undefined,
+          },
+        });
+      });
+      const look = () =>
+        page.evaluate(async () => {
+          const view = (window as any).view;
+          await view.updateComplete;
+          await new Promise((r) => setTimeout(r, 300));
+          const root = view.shadowRoot as ShadowRoot;
+          const heads = [...root.querySelectorAll<HTMLElement>('[role="columnheader"]')];
+          const row = root.querySelectorAll<HTMLElement>('[data-war-row]')[1]!;
+          // The checkbox cell is a "cell" part too: only cells of a column are compared.
+          const cells = [...row.querySelectorAll<HTMLElement>('[part~="cell"][aria-colindex]')];
+          const head = (cell: HTMLElement) =>
+            heads.find((h) => h.getAttribute('aria-colindex') === cell.getAttribute('aria-colindex'));
+          return {
+            box: !!row.querySelector('input[type="checkbox"]'),
+            drift: Math.max(...cells.map((cell) => Math.abs(cell.getBoundingClientRect().left - (head(cell)?.getBoundingClientRect().left ?? -9999)))),
+            unpaired: heads.length - cells.length,
+            oneLine: new Set(cells.map((cell) => Math.round(cell.getBoundingClientRect().top))).size,
+            first: Math.round(cells[0]!.getBoundingClientRect().left - view.getBoundingClientRect().left),
+            hot: [...row.querySelectorAll<HTMLElement>('.hot')].map(
+              (cell) => `${cell.textContent!.trim()}|${cell.style.getPropertyValue('--war-dv-cell-color')}`,
+            ),
+          };
+        });
+      const aligned = { box: true, drift: 0, unpaired: 0, oneLine: 1 };
+      await expect.poll(look).toMatchObject({ ...aligned, hot: ['c3:1|on'] });
+      await scroll(page, 2500);
+      await expect.poll(look).toMatchObject({ ...aligned, first: 0, hot: [] });
+      await scroll(page, 0);
+      await expect.poll(look).toMatchObject({ ...aligned, hot: ['c3:1|on'] });
+      await page.evaluate(() => (window as any).view.shadowRoot.querySelectorAll('[data-war-row]')[1].focus());
+      for (let press = 0; press < 12; press++) await page.keyboard.press('ArrowRight');
+      await expect
+        .poll(() => page.evaluate(() => (window as any).view.shadowRoot.activeElement?.textContent.trim()))
+        .toBe('c11:1');
+      await page.evaluate(() => {
+        const view = (window as any).view;
+        view.scrollLeft = 0;
+        view.virtualization = { enabled: true, itemHeight: 40 };
+      });
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const root = (window as any).view.shadowRoot as ShadowRoot;
+            const cells = [...root.querySelectorAll<HTMLElement>('[data-war-row] [part~="cell"], [role="columnheader"]')];
+            const hot = [...root.querySelector('[data-war-row]')!.querySelectorAll<HTMLElement>('.hot')];
+            return {
+              left: cells.filter((cell) => /position|grid-column/.test(cell.getAttribute('style') ?? '')).length,
+              hot: hot.map((cell) => `${cell.textContent!.trim()}|${cell.style.getPropertyValue('--war-dv-cell-color')}`),
+            };
+          }),
+        )
+        .toEqual({ left: 0, hot: ['c3:0|on'] });
+    });
+
     test('turned off, restacked or repinned, the table is as one that never had virtual columns', async ({ page }) => {
       await mount(page, app);
       /** Everything virtual columns could leave behind. */

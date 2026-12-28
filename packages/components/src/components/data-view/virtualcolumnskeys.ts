@@ -12,10 +12,27 @@ export interface ColumnKeysHost extends HTMLElement {
 export interface ColumnPlaces {
   widths: number[];
   pinned: number;
+  /** The space controls take before the cells, in px. */
+  lead?: number;
 }
 
 const places = new WeakMap<object, ColumnPlaces>();
 const watched = new WeakSet<object>();
+/** The cells that took a place in the tab order from us. */
+const focusable = new WeakSet<HTMLElement>();
+
+/** Whether the arrow keys put this cell in the tab order. */
+export const isFocusableByKeys = (cell: HTMLElement): boolean => focusable.has(cell);
+
+/** Focuses a cell, which is first made able to hold the focus. */
+function setCellFocus(cell: HTMLElement | null | undefined): void {
+  if (!cell) return;
+  if (!cell.hasAttribute('tabindex')) {
+    cell.setAttribute('tabindex', '-1');
+    focusable.add(cell);
+  }
+  cell.focus({ preventScroll: true });
+}
 
 /** A cell of a drawn row by the key of the row and the place of its column. */
 function getCell(host: ColumnKeysHost, key: string, at: number): HTMLElement | null | undefined {
@@ -26,13 +43,13 @@ function getCell(host: ColumnKeysHost, key: string, at: number): HTMLElement | n
 
 /** Scrolls sideways until a column is seen beside the pinned ones. */
 function setColumnInView(host: ColumnKeysHost, at: number): void {
-  const { widths, pinned } = places.get(host)!;
+  const { widths, pinned, lead = 0 } = places.get(host)!;
   if (at < pinned) return;
   const sum = (end: number): number => widths.slice(0, end).reduce((all, width) => all + width, 0);
   const start = sum(at);
   const held = sum(pinned);
   const seen = Math.abs(host.scrollLeft);
-  const end = start + widths[at]! - host.clientWidth;
+  const end = lead + start + widths[at]! - host.clientWidth;
   const next = start - held < seen ? start - held : end > seen ? end : seen;
   if (next !== seen) host.scrollLeft = getComputedStyle(host).direction === 'rtl' ? -next : next;
 }
@@ -40,11 +57,7 @@ function setColumnInView(host: ColumnKeysHost, at: number): void {
 /** Focuses a cell, drawing its column first when it is not on screen. */
 function setFocusedCell(host: ColumnKeysHost, key: string, at: number): void {
   setColumnInView(host, at);
-  const go = (): void => {
-    const cell = getCell(host, key, at);
-    cell?.setAttribute('tabindex', '-1');
-    cell?.focus({ preventScroll: true });
-  };
+  const go = (): void => setCellFocus(getCell(host, key, at));
   if (getCell(host, key, at)) return go();
   host.requestUpdate();
   // The cells are numbered after the drawing: a frame later they can be told apart.
@@ -90,8 +103,8 @@ export function setColumnKeysOff(host: ColumnKeysHost): void {
  * For every drawing with virtual columns: watches the keys, and returns what gives a focused
  * cell its place back, as the cells of a row are built again when the columns in view change.
  */
-export function syncColumnKeys(host: ColumnKeysHost, next: ColumnPlaces): () => void {
-  places.set(host, next);
+export function syncColumnKeys(host: ColumnKeysHost, next: ColumnPlaces): (lead: number) => void {
+  places.set(host, { ...next, lead: places.get(host)?.lead ?? 0 });
   if (!watched.has(host)) {
     watched.add(host);
     host.shadowRoot?.addEventListener('keydown', (event) =>
@@ -99,10 +112,8 @@ export function syncColumnKeys(host: ColumnKeysHost, next: ColumnPlaces): () => 
     );
   }
   const place = getFocusedPlace(host);
-  return () => {
-    if (!place || place.at < 0) return;
-    const cell = getCell(host, place.key, place.at);
-    cell?.setAttribute('tabindex', '-1');
-    cell?.focus({ preventScroll: true });
+  return (lead) => {
+    places.set(host, { ...next, lead });
+    if (place && place.at >= 0) setCellFocus(getCell(host, place.key, place.at));
   };
 }
