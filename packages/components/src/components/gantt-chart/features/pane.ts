@@ -13,6 +13,7 @@ import {
 import { handleAnnounce } from '../gantt-announce.js';
 import { createCollapseController, renderToggles } from '../gantt-collapse.js';
 import { createFrozenController } from '../gantt-frozen.js';
+import { createHeaderController } from '../gantt-header-layout.js';
 import { createOrderController } from '../gantt-order.js';
 import { createWheelController } from '../gantt-wheel.js';
 import { createPaneModeController } from '../gantt-pane-mode.js';
@@ -62,6 +63,7 @@ export function render(
 /** Follows focus to scroll the table, and the scroll of both panes. */
 export function createController(host: WarGanttChart): ReactiveController {
   const parts = [
+    createHeaderController(host),
     createPaneController(host),
     createPaneModeController(host),
     createScrollController(host),

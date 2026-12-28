@@ -85,7 +85,7 @@ export const ganttStyles = css`
     position: sticky;
     inset-block-start: 0;
     z-index: 4;
-    block-size: 48px;
+    block-size: var(--head, 48px);
     background: var(--war-color-surface);
     border-block-end: 1px solid var(--war-color-border);
     font-weight: 600;

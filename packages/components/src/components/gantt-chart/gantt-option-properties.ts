@@ -103,6 +103,15 @@ export class GanttOptionProperties extends GanttLinkViewProperties {
     ((detail: { pane: WarGanttPane }) => void) | undefined;
   /** Also `war-pane-expand`, which can be cancelled. */
   declare onPaneExpand: ((detail: { pane: WarGanttPane }) => void) | undefined;
+  /** The measured heights of the headers, when they change. */
+  declare onHeaderLayout:
+    | ((size: {
+        height: number;
+        gridHeight: number;
+        timelineHeight: number;
+        tiers: number;
+      }) => void)
+    | undefined;
   /** The measured size of the scrollbars, when it changes. */
   declare onScrollbarMeasure:
     ((size: { width: number; height: number }) => void) | undefined;

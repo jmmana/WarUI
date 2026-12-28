@@ -49,7 +49,7 @@ function getTierTicks(view: GanttView, unit: GanttTierUnit): GanttTick[] {
 }
 
 /** One row of period labels over the visible days. */
-function renderTier(
+export function renderTier(
   view: GanttView,
   unit: GanttTierUnit,
   name: 'upper' | 'lower',

@@ -135,4 +135,31 @@ export const paneStyles = css`
   :host([data-chain]) .timeline-pane {
     overscroll-behavior: auto;
   }
+  :host([data-tiers]) .tier,
+  :host([data-tiers]) .tick {
+    block-size: calc((var(--head) - 1px) / var(--tiers));
+    line-height: calc((var(--head) - 1px) / var(--tiers));
+  }
+  /* The two rows of the first drawing give way to the rows asked for. */
+  :host([data-tiers]) .scale > div:not(.tiers) {
+    display: none;
+  }
+  :host([data-groups]) .grid-pane .head {
+    flex-wrap: wrap;
+  }
+  :host([data-groups]) .grid-pane .head > * {
+    block-size: 50%;
+  }
+  .groups {
+    order: -1;
+    display: flex;
+    flex-basis: 100%;
+  }
+  .groups span {
+    flex: none;
+    overflow: clip;
+    padding-inline: 8px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
 `;

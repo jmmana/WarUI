@@ -37,7 +37,7 @@ export const layoutStyles = css`
     white-space: normal;
   }
   .root.reflow .head {
-    block-size: calc(2 * var(--tier));
+    block-size: var(--head, calc(2 * var(--tier)));
   }
   .root.reflow .head .cell .text {
     white-space: normal;
