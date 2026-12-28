@@ -1,0 +1,214 @@
+/** `resetToDefault`, `revertToOriginal`, and the buttons, menu and key for them. */
+import { html, type TemplateResult } from 'lit';
+import { getRegion } from './binding.js';
+import { getDefault } from './constraints.js';
+import { hasDeclaredDefault } from './defaults.js';
+import { getRowId, getState } from './grid-state.js';
+import { isShortcut } from './history-keys.js';
+import { getPathDescriptor } from './host-descriptors.js';
+import {
+  createNodeCopy,
+  createSnapshot,
+  formatPath,
+  getPath,
+  isCopyable,
+  isEqual,
+} from './object-path.js';
+import { isPathDirty } from './baseline.js';
+import { applyHook } from './change-hook.js';
+import { isReadOnlyPath } from './read-only.js';
+import { applyPathReset } from './reset.js';
+import type { Outcome } from './property-commit.js';
+import type { PropertyRow } from './property-rows.js';
+import type { WarPropertyPath } from './property-grid-types.js';
+import type { WarPropertyGrid } from './war-property-grid.js';
+import { resolvePath, type GridContext } from './features/grid.js';
+
+/**
+ * `reset` is to the declared default, `revert` to the original, and `changed`
+ * the button a changed row has without `showResetButton`.
+ */
+export type RestoreAction = 'changed' | 'reset' | 'revert';
+
+const createCopyOf = (value: unknown) =>
+  createSnapshot(value, isCopyable, createNodeCopy);
+
+/** Puts the value back to the declared default; false without one. */
+export function applyDefaultReset(
+  context: GridContext,
+  path: string | WarPropertyPath,
+): Outcome {
+  const keys = resolvePath(context, path);
+  if (!keys) return false;
+  const descriptor = getPathDescriptor(context.host, keys);
+  return hasDeclaredDefault(descriptor) && applyPathReset(context, keys);
+}
+
+/** Says what went back, to the page and to a screen reader. */
+function emitRevert(
+  context: GridContext,
+  keys: readonly string[],
+  [previousValue, value]: readonly unknown[],
+): void {
+  const path = formatPath(keys, 'dot');
+  context.emit('property-revert', { path, previousValue, value });
+  const name = String(keys.at(-1));
+  getRegion(context.host).announce(
+    context.text('propertyGridRestored', { name }),
+  );
+}
+
+/** Drops the marks and the waiting edit of a property and what is below. */
+function updateReverted(host: WarPropertyGrid, id: string): void {
+  const state = getState(host);
+  const below = `${id.slice(0, -1)},`;
+  state.pending.delete(id);
+  for (const mark of state.marked)
+    if (mark === id || mark.startsWith(below)) state.marked.delete(mark);
+}
+
+/** Puts back what the property held when the data was bound. */
+export function applyRevert(
+  context: GridContext,
+  path: string | WarPropertyPath,
+): Outcome {
+  const keys = resolvePath(context, path);
+  const { host } = context;
+  if (!keys || isReadOnlyPath(context, keys) || !isPathDirty(host, keys))
+    return false;
+  const state = getState(host);
+  const id = getRowId(keys);
+  updateReverted(host, id);
+  const before = state.targets.map((target) => getPath(target, keys));
+  const after = state.baselines.map((copy) =>
+    createCopyOf(getPath(copy, keys)),
+  );
+  const report = (isWritten: boolean) => {
+    if (isWritten) emitRevert(context, keys, [before[0], after[0]]);
+    return isWritten;
+  };
+  if (before.every((value, i) => isEqual(value, after[i]))) {
+    state.drafts.delete(id);
+    host.requestUpdate();
+    return report(true);
+  }
+  const done = applyHook(context, { path: keys, before, after }, 'reset');
+  return typeof done === 'boolean' ? report(done) : done.then(report);
+}
+
+/** True when the declared default is what every object was given. */
+function isDefaultOriginal(context: GridContext, row: PropertyRow): boolean {
+  const given = getDefault(row.descriptor);
+  return getState(context.host).baselines.every((copy) =>
+    isEqual(getPath(copy, row.path), given),
+  );
+}
+
+/** What puts this row back; one action when two would do the same. */
+export function getRestoreActions(
+  context: GridContext,
+  row: PropertyRow,
+): RestoreAction[] {
+  const { showResetButton: mode, showRevertButton } = context.host;
+  if (row.readOnly || context.isDisabled || row.item) return [];
+  let reset: RestoreAction | undefined;
+  if (mode === undefined && row.changed) reset = 'changed';
+  else if (mode !== undefined && row.nonDefault) reset = 'reset';
+  if (showRevertButton !== true || !row.dirty) return reset ? [reset] : [];
+  if (!reset) return ['revert'];
+  // Without a default, the changed-row button goes to the original too.
+  if (!hasDeclaredDefault(row.descriptor))
+    return reset === 'changed' ? ['revert'] : [reset, 'revert'];
+  return isDefaultOriginal(context, row) ? [reset] : [reset, 'revert'];
+}
+
+/** Runs one action; the focus stays on the row, whose button may go. */
+function handleRestore(
+  context: GridContext,
+  row: PropertyRow,
+  action: RestoreAction,
+): void {
+  const state = getState(context.host);
+  state.pendingFocus = state.active = row.id;
+  context.host.requestUpdate();
+  if (action === 'revert') void applyRevert(context, row.path);
+  else void applyPathReset(context, row.path);
+}
+
+/** The accessible name of each action. */
+const MESSAGES = {
+  changed: 'propertyGridReset',
+  reset: 'propertyGridReset',
+  revert: 'propertyGridRevert',
+} as const;
+
+/** The buttons of a row that can be put back. */
+export function renderRestoreButtons(
+  context: GridContext,
+  row: PropertyRow,
+  tab: number,
+): TemplateResult[] {
+  const mode = context.host.showResetButton;
+  const shown = getRestoreActions(context, row).filter(
+    (action) => action !== 'reset' || mode !== 'never',
+  );
+  return shown.map((action) => {
+    const name = context.text(MESSAGES[action], { name: row.label });
+    const isQuiet = action === 'reset' && mode === 'hover';
+    return html`<button
+      part=${action === 'revert' ? 'revert' : 'reset'}
+      class=${isQuiet ? 'on-hover' : ''}
+      type="button"
+      tabindex=${tab}
+      aria-label=${name}
+      title=${name}
+      @click=${() => handleRestore(context, row, action)}
+    >
+      ${action === 'revert' ? '⤺' : '↺'}
+    </button>`;
+  });
+}
+
+/** The menu items of a row; none unless one of the two options is set. */
+export function getMenuActions(
+  context: GridContext,
+  row: PropertyRow,
+): RestoreAction[] {
+  const { showResetButton, showRevertButton } = context.host;
+  if (showResetButton === undefined && !showRevertButton) return [];
+  return getRestoreActions(context, row);
+}
+
+/** One menu item per action. */
+export const renderRestoreItems = (
+  context: GridContext,
+  row: PropertyRow,
+  close: () => void,
+): TemplateResult[] =>
+  getMenuActions(context, row).map(
+    (action) =>
+      html`<button
+        type="button"
+        role="menuitem"
+        part=${action === 'revert' ? 'revert-item' : 'reset-item'}
+        @click=${() => {
+          close();
+          handleRestore(context, row, action);
+        }}
+      >
+        ${context.text(MESSAGES[action], { name: row.label })}
+      </button>`,
+  );
+
+/** `resetShortcut` on a row with a default; false leaves the key alone. */
+export function handleResetKey(
+  context: GridContext,
+  row: PropertyRow,
+  event: KeyboardEvent,
+): boolean {
+  const keys = context.host.resetShortcut ?? 'Control+Shift+Backspace';
+  if (!keys || !isShortcut(event, keys) || context.isDisabled) return false;
+  if (!hasDeclaredDefault(row.descriptor)) return false;
+  handleRestore(context, row, 'reset');
+  return true;
+}

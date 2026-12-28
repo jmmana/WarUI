@@ -63,7 +63,7 @@ export function applyForwarding(prototype: object): void {
     'goTo setSortMode removeProperty setState apply reset focusProperty ' +
       'beginTransaction commitTransaction rollbackTransaction addProperty ' +
       'setValue setProperty undo redo transaction expandToPath setSchema ' +
-      'importHistory',
+      'importHistory resetToDefault revertToOriginal',
     (name) => createLater(name, () => false),
   );
   add(

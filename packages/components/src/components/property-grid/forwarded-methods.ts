@@ -41,6 +41,7 @@ import {
 } from './grid-reports.js';
 import { updateFromSource } from './refresh.js';
 import { applyReset } from './reset.js';
+import { applyDefaultReset, applyRevert } from './row-reset.js';
 import { getResolvedDescriptors } from './resolved.js';
 import { applySortMode, getSortModeName } from './sort-mode.js';
 import { applySortState } from './sort-state.js';
@@ -66,6 +67,8 @@ export {
   applyDiscard as discard,
   applyPropertyRemoval as removeProperty,
   applyReset as reset,
+  applyDefaultReset as resetToDefault,
+  applyRevert as revertToOriginal,
   applyRollback as rollbackTransaction,
   applySortState as setState,
   applyTransaction as transaction,

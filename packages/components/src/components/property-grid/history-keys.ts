@@ -80,6 +80,12 @@ function isPressed(event: KeyboardEvent, { key, mods }: Shortcut): boolean {
   );
 }
 
+/** True when the key pressed is the shortcut written in `text`. */
+export function isShortcut(event: KeyboardEvent, text: string): boolean {
+  const one = parseShortcut(text);
+  return one !== undefined && isPressed(event, one);
+}
+
 /** What the key pressed asks for; undefined for any other key. */
 export function getHistoryKey(
   host: WarPropertyGrid,

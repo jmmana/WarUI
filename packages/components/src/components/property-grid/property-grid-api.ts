@@ -225,6 +225,12 @@ export abstract class PropertyGridApi extends WarElement {
   /** Restores the default (or given) value of one property, or of all. */
   abstract reset(path?: string | WarPropertyPath): Promise<boolean>;
 
+  /** `reset` to the declared default; false when there is none. */
+  abstract resetToDefault(path: string | WarPropertyPath): Promise<boolean>;
+
+  /** Puts back the value the property had when the data was bound. */
+  abstract revertToOriginal(path: string | WarPropertyPath): Promise<boolean>;
+
   /** Every invalid property, also the collapsed ones. */
   abstract validate(): Promise<WarPropertyError[]>;
 

@@ -73,6 +73,14 @@ export const rowStyles = css`
     min-block-size: 2rem;
     font: inherit;
   }
+  [data-row]:not(:hover, :focus-within) .on-hover {
+    opacity: 0;
+  }
+  @media (hover: none) {
+    [data-row] .on-hover {
+      opacity: 1 !important;
+    }
+  }
   [part~='row']:focus-within {
     background: color-mix(in srgb, var(--war-color-primary) 8%, transparent);
   }

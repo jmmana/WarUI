@@ -152,6 +152,9 @@ type NativeElement = HTMLElement & {
     | undefined;
   locale?: string | undefined;
   showMissingKeys?: boolean | undefined;
+  showResetButton?: 'hover' | 'always' | 'never' | undefined;
+  showRevertButton?: boolean | undefined;
+  resetShortcut?: string | false | undefined;
   selectedObject?: object | undefined;
 };
 
@@ -181,6 +184,7 @@ type NativeElement = HTMLElement & {
       (war-item-added)="handleonItemAdded($event)"
       (war-item-removed)="handleonItemRemoved($event)"
       (war-item-moved)="handleonItemMoved($event)"
+      (war-property-revert)="handleonPropertyRevert($event)"
       (war-property-reset)="handleonPropertyReset($event)"
       (war-validation-change)="handleonValidationChange($event)"
       (war-descriptors-resolved)="handleonDescriptorsResolved($event)"
@@ -337,6 +341,9 @@ export class WarPropertyGrid {
   >();
   readonly locale = input<string | undefined>();
   readonly showMissingKeys = input<boolean | undefined>();
+  readonly showResetButton = input<'hover' | 'always' | 'never' | undefined>();
+  readonly showRevertButton = input<boolean | undefined>();
+  readonly resetShortcut = input<string | false | undefined>();
   readonly selectedObject = input<object | undefined>();
   readonly pinChange = output<CustomEvent<{ key: string; pinned: boolean }>>();
   readonly stateRestored =
@@ -394,6 +401,10 @@ export class WarPropertyGrid {
     output<CustomEvent<{ key: string; index: number; value: unknown }>>();
   readonly itemMoved =
     output<CustomEvent<{ key: string; fromIndex: number; toIndex: number }>>();
+  readonly propertyRevert =
+    output<
+      CustomEvent<{ path: string; previousValue: unknown; value: unknown }>
+    >();
   readonly propertyReset = output<CustomEvent<{ keys: string[] }>>();
   readonly validationChange =
     output<CustomEvent<{ key: string; valid: boolean; messages: string[] }>>();
@@ -554,6 +565,9 @@ export class WarPropertyGrid {
       syncProp(control, 'translateText', this.translateText());
       syncProp(control, 'locale', this.locale());
       syncProp(control, 'showMissingKeys', this.showMissingKeys());
+      syncProp(control, 'showResetButton', this.showResetButton());
+      syncProp(control, 'showRevertButton', this.showRevertButton());
+      syncProp(control, 'resetShortcut', this.resetShortcut());
       syncProp(control, 'selectedObject', this.selectedObject());
     });
   }
@@ -702,6 +716,16 @@ export class WarPropertyGrid {
     }>;
 
     this.itemMoved.emit(customEvent);
+  }
+
+  protected handleonPropertyRevert(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      path: string;
+      previousValue: unknown;
+      value: unknown;
+    }>;
+
+    this.propertyRevert.emit(customEvent);
   }
 
   protected handleonPropertyReset(event: Event): void {

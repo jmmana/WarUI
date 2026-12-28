@@ -4,6 +4,7 @@ import type { GridRow, PropertyRow } from './property-rows.js';
 import { getState } from './grid-state.js';
 import { openPinMenu } from './pinning.js';
 import { applyPathReset } from './reset.js';
+import { handleResetKey } from './row-reset.js';
 import { canStep } from './history.js';
 import { applyHistory } from './history-step.js';
 import { applyCancel, getEditorStep, hasOwnUndo } from './editor-undo.js';
@@ -187,6 +188,8 @@ function handleRowKey(press: Press): boolean {
   // A history key does nothing else, also when it has nothing to do.
   if (step) return handleHistory(press, step);
   if (handleCopy(press) || handleMenuKey(press)) return true;
+  if (row.kind === 'property' && handleResetKey(context, row, event))
+    return true;
   if (event.altKey && (key === 'ArrowUp' || key === 'ArrowDown')) {
     if (row.kind === 'property' && !context.host.readOnly)
       void loadCollections(context)?.applyMove(

@@ -154,6 +154,9 @@ type NativeElement = HTMLElement & {
     | undefined;
   locale?: string | undefined;
   showMissingKeys?: boolean | undefined;
+  showResetButton?: 'hover' | 'always' | 'never' | undefined;
+  showRevertButton?: boolean | undefined;
+  resetShortcut?: string | false | undefined;
   selectedObject?: object | undefined;
 };
 
@@ -249,6 +252,9 @@ export interface WarPropertyGridProps extends Omit<
   | 'translateText'
   | 'locale'
   | 'showMissingKeys'
+  | 'showResetButton'
+  | 'showRevertButton'
+  | 'resetShortcut'
   | 'selectedObject'
   | 'onPinChange'
   | 'onStateRestored'
@@ -268,6 +274,7 @@ export interface WarPropertyGridProps extends Omit<
   | 'onItemAdded'
   | 'onItemRemoved'
   | 'onItemMoved'
+  | 'onPropertyRevert'
   | 'onPropertyReset'
   | 'onValidationChange'
   | 'onDescriptorsResolved'
@@ -395,6 +402,9 @@ export interface WarPropertyGridProps extends Omit<
     | undefined;
   locale?: string | undefined;
   showMissingKeys?: boolean | undefined;
+  showResetButton?: 'hover' | 'always' | 'never' | undefined;
+  showRevertButton?: boolean | undefined;
+  resetShortcut?: string | false | undefined;
   selectedObject?: object | undefined;
   onPinChange?: (event: CustomEvent<{ key: string; pinned: boolean }>) => void;
   onStateRestored?: (
@@ -458,6 +468,13 @@ export interface WarPropertyGridProps extends Omit<
   ) => void;
   onItemMoved?: (
     event: CustomEvent<{ key: string; fromIndex: number; toIndex: number }>,
+  ) => void;
+  onPropertyRevert?: (
+    event: CustomEvent<{
+      path: string;
+      previousValue: unknown;
+      value: unknown;
+    }>,
   ) => void;
   onPropertyReset?: (event: CustomEvent<{ keys: string[] }>) => void;
   onValidationChange?: (
@@ -602,6 +619,9 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       translateText,
       locale,
       showMissingKeys,
+      showResetButton,
+      showRevertButton,
+      resetShortcut,
       selectedObject,
       onPinChange,
       onStateRestored,
@@ -621,6 +641,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       onItemAdded,
       onItemRemoved,
       onItemMoved,
+      onPropertyRevert,
       onPropertyReset,
       onValidationChange,
       onDescriptorsResolved,
@@ -743,6 +764,9 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'translateText', translateText);
       syncProp(node, 'locale', locale);
       syncProp(node, 'showMissingKeys', showMissingKeys);
+      syncProp(node, 'showResetButton', showResetButton);
+      syncProp(node, 'showRevertButton', showRevertButton);
+      syncProp(node, 'resetShortcut', resetShortcut);
       syncProp(node, 'selectedObject', selectedObject);
       const handleonPinChange = (event: Event) => {
         onPinChange?.(event as CustomEvent<{ key: string; pinned: boolean }>);
@@ -869,6 +893,16 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         );
       };
       node.addEventListener('war-item-moved', handleonItemMoved);
+      const handleonPropertyRevert = (event: Event) => {
+        onPropertyRevert?.(
+          event as CustomEvent<{
+            path: string;
+            previousValue: unknown;
+            value: unknown;
+          }>,
+        );
+      };
+      node.addEventListener('war-property-revert', handleonPropertyRevert);
       const handleonPropertyReset = (event: Event) => {
         onPropertyReset?.(event as CustomEvent<{ keys: string[] }>);
       };
@@ -1040,6 +1074,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         node.removeEventListener('war-item-added', handleonItemAdded);
         node.removeEventListener('war-item-removed', handleonItemRemoved);
         node.removeEventListener('war-item-moved', handleonItemMoved);
+        node.removeEventListener('war-property-revert', handleonPropertyRevert);
         node.removeEventListener('war-property-reset', handleonPropertyReset);
         node.removeEventListener(
           'war-validation-change',
