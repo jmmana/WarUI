@@ -7,7 +7,6 @@ import {
 import type { LayoutItem } from '@warlockcode/warui-core/dashboard/collision-modes';
 import type { DashboardItem, View } from './dashboard-layout-types.js';
 import { getDashboardLayoutHost } from './dashboard-layout-host.js';
-import { getThemeDeclarations, resolveTheme } from '../../base/theme-scope.js';
 import { DashboardLayoutBaseKeyboard } from './dashboard-layout-base-keyboard.js';
 
 /** Update lifecycle and host tokens of the dashboard layout. */
@@ -235,10 +234,6 @@ export abstract class DashboardLayoutBaseLifecycle extends DashboardLayoutBaseKe
       declarations.push(
         `--war-dash-duration-reflow:${host.durationSet}ms!important`,
       );
-    // Only the fallbacks: the colour tokens a page defines still win.
-    const light = resolveTheme(this, this.theme, false);
-    if (light === resolveTheme(this, this.theme, true))
-      declarations.push(getThemeDeclarations(light));
     return declarations.join(';');
   }
 

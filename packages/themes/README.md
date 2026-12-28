@@ -6,6 +6,10 @@ light or dark preference. Set `data-war-theme` on the document or a subtree
 to `light`, `dark` or `high-contrast` to override it. Set `data-war-density`
 to `compact`, `normal` or `comfortable` (default: `normal`).
 
+Components follow a switch made while the page runs: `data-war-theme` or
+`data-theme` changed on the component or on any element around it, shadow hosts
+included.
+
 Token groups include paired semantic colors (`color-primary` and
 `color-on-primary`), typography (`font-*` and `line-height-*`), spacing
 (`space-*`), radius, border and focus widths, elevation, motion durations

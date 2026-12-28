@@ -132,3 +132,16 @@ export function buildThemeFallbackStyles(): CSSResult {
     }
   `);
 }
+
+/** The theme an element uses now, on the colour scheme of its window. */
+export function resolveViewTheme(
+  host: Element,
+  theme: 'auto' | ResolvedTheme,
+): ResolvedTheme {
+  const view = host.ownerDocument.defaultView;
+  return resolveTheme(
+    host,
+    theme,
+    Boolean(view?.matchMedia?.('(prefers-color-scheme: dark)').matches),
+  );
+}

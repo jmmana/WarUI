@@ -21,7 +21,8 @@ import { lookupMessage, registerMessages } from './messages.js';
 import { pseudoLocalizeText } from './pseudo-localize.js';
 import { defineWarElement } from './registration.js';
 import { requireRuntimeTheme, runtimeTheme } from './runtime-theme-slot.js';
-import { buildThemeFallbackStyles, resolveTheme } from './theme-scope.js';
+import { setForcedThemeUpdates } from './forced-theme.js';
+import { buildThemeFallbackStyles, resolveViewTheme } from './theme-scope.js';
 import { WarElement } from './war-element.js';
 
 registerMessages('kit', 'en', kitMessages);
@@ -260,6 +261,7 @@ export abstract class WarKitElement extends WarElement {
     this.density = 'comfortable';
     this.fontScale = null;
     this.nonce = '';
+    setForcedThemeUpdates(this);
     this.adapter = null;
     this.persistKey = '';
     this.loading = false;
@@ -536,12 +538,7 @@ export abstract class WarKitElement extends WarElement {
 
   /** The theme in use. */
   get resolvedTheme(): 'light' | 'dark' | 'high-contrast' {
-    const view = this.ownerDocument.defaultView;
-    return resolveTheme(
-      this,
-      this.theme,
-      Boolean(view?.matchMedia?.('(prefers-color-scheme: dark)').matches),
-    );
+    return resolveViewTheme(this, this.theme);
   }
 
   /**
