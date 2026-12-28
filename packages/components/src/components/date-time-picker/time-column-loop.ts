@@ -32,7 +32,7 @@ function setTurn(column: HTMLElement, turn: number): void {
 }
 
 /** Puts the cells back in the order of the page. */
-function clearTurn(column: HTMLElement): void {
+function applyPageOrder(column: HTMLElement): void {
   turns.delete(column);
   for (const cell of getCells(column)) cell.style.order = '';
 }
@@ -74,7 +74,7 @@ function handleSnapSelect(column: HTMLElement, state: ColumnState): void {
 }
 
 /** The column is moved by the picker or the keyboard from here on, so it picks nothing. */
-export function disarmColumn(column: HTMLElement): void {
+export function handleColumnDisarm(column: HTMLElement): void {
   const state = states.get(column);
   if (!state) return;
   state.armed = false;
@@ -82,12 +82,12 @@ export function disarmColumn(column: HTMLElement): void {
 }
 
 /** Forgets every pick still on its way, as when the popup closes. */
-export function stopColumnPicks(root: ParentNode): void {
-  for (const column of root.querySelectorAll<HTMLElement>('[role=listbox].column')) disarmColumn(column);
+export function closeColumnPicks(root: ParentNode): void {
+  for (const column of root.querySelectorAll<HTMLElement>('[role=listbox].column')) handleColumnDisarm(column);
 }
 
 /** Listens to a column: its scrolling, and which of it the person started. */
-function listenColumn(column: HTMLElement, state: ColumnState): void {
+function loadColumnListeners(column: HTMLElement, state: ColumnState): void {
   const listen = (type: string, handle: (event: Event) => void): void =>
     column.addEventListener(type, handle, { capture: true, passive: true });
   const arm = (): void => void (state.armed = true);
@@ -95,8 +95,8 @@ function listenColumn(column: HTMLElement, state: ColumnState): void {
   listen('touchstart', arm);
   // The column itself is its scrollbar; a press on a cell is a pick, not a scroll.
   listen('pointerdown', (event) => void (event.target === column && arm()));
-  listen('keydown', () => disarmColumn(column));
-  listen('click', () => void (state.picking || disarmColumn(column)));
+  listen('keydown', () => handleColumnDisarm(column));
+  listen('click', () => void (state.picking || handleColumnDisarm(column)));
   listen('scroll', () => {
     if (column.hasAttribute('data-loop')) handleLoopScroll(column);
     clearTimeout(state.timer);
@@ -122,14 +122,14 @@ export function syncColumnLoop(root: ParentNode, options: ColumnOptions): void {
     // A new step draws other cells: all of them get their place again, or none keeps one.
     if (turns.has(column)) {
       if (options.loop && (canLoop(column) || !column.clientHeight)) setTurn(column, turns.get(column)!);
-      else clearTurn(column);
+      else applyPageOrder(column);
     }
     const state = states.get(column);
     if (state) state.options = options;
     else if (options.loop || options.select) {
       const added: ColumnState = { options, armed: false };
       states.set(column, added);
-      listenColumn(column, added);
+      loadColumnListeners(column, added);
     }
   }
 }
