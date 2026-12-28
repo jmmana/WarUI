@@ -1,6 +1,6 @@
 import type { DockNode } from '@warlockcode/warui-core/dock/document-area';
 import { computeFit, getWishes } from './fit.js';
-import { getChild, parsePercent, parsePixels } from './units.js';
+import { getChild, parsePercent, parsePixels } from './child.js';
 
 /** The smallest share of the split a pane without `minSize` is left. */
 const FLOOR = 0.05;

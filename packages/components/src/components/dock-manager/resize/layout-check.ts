@@ -114,7 +114,7 @@ export function getLayoutErrors(
       `Schema version ${formatValue(version)} is not 1`,
     );
   const safe = root ? parseShape(root, '$.root', add) : undefined;
-  const checked = validateDockLayout({ root: safe } as never).errors;
+  const checked = validateDockLayout({ root: safe }).errors;
   errors.push(
     ...checked.map((issue) => ({ ...issue, path: `$.${issue.path}` })),
   );

@@ -89,5 +89,5 @@ export function parseShape(value: unknown, path: string, add: Add): Node {
       if (item === null || item === undefined || isObject(item)) return;
       add('invalid-item', `${path}.splitters[${i}]`, 'Must be an object');
     });
-  return node as Node;
+  return node;
 }

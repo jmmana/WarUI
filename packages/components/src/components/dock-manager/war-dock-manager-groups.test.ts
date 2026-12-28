@@ -10,8 +10,7 @@ function measure(element: Element): { width: number; height: number } {
   if (element.localName === 'war-dock-manager')
     return { width: 1000, height: 600 };
   const up =
-    element.parentElement ??
-    ((element.getRootNode() as ShadowRoot).host as Element);
+    element.parentElement ?? (element.getRootNode() as ShadowRoot).host;
   const outer = up ? measure(up) : { width: 0, height: 0 };
   if (!element.classList.contains('cell')) return outer;
   const vertical = (up as HTMLElement).dataset['orientation'] === 'vertical';
