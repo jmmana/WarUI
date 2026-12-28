@@ -47,4 +47,12 @@ describe('viewDate with nothing selected', () => {
     el.show();
     await vi.waitFor(() => expect(focused(el)).toBe('2024-05-02'));
   });
+
+  test('without viewDate a popup opens on today, as in 2.0.0', async () => {
+    vi.setSystemTime(new Date(2024, 6, 9, 12));
+    const el = await mount({ viewDate: undefined });
+    el.show();
+    await vi.waitFor(() => expect(focused(el)).toBe('2024-07-09'));
+    vi.useRealTimers();
+  });
 });
