@@ -545,10 +545,18 @@ describe('WarDataView DATA-A06 load more', () => {
     expect(button(element).getAttribute('aria-label')).toBe(
       'Load 24 more (36 remaining)',
     );
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
     button(element).click();
     await flush();
     await element.updateComplete;
     expect(element.visibleKeys()).toHaveLength(48);
+    await vi.waitFor(() =>
+      expect(focus).toHaveBeenCalledWith({ preventScroll: true }),
+    );
+    expect(
+      (focus.mock.contexts.at(-1) as HTMLElement).getAttribute('data-key'),
+    ).toBe('24');
+    focus.mockRestore();
     button(element).click();
     await flush();
     await element.updateComplete;
