@@ -198,8 +198,14 @@ export const dateTimePickerPanelStyles = css`
     inline-size: var(--war-time-column-width, auto);
   }
   .column button {
-    min-block-size: var(--war-time-cell-height, auto);
     flex: none;
+  }
+  [part='time'] .column button {
+    min-block-size: var(--war-time-cell-height, var(--war-dtp-target, auto));
+  }
+  :host([mobile-mode='sheet']) .column button,
+  :host([mobile-mode='auto'][data-layout='sheet']) .column button {
+    min-block-size: var(--war-time-cell-height, 2.75rem);
   }
   :host([density='compact']) .column button {
     min-block-size: var(--war-time-cell-height, 1.75rem);

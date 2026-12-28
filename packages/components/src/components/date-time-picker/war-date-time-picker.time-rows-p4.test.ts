@@ -70,6 +70,30 @@ describe('DATE-A06-F19 time range', () => {
   });
 });
 
+describe('DATE-A06-F06 a lone hour digit', () => {
+  const press = async (el: WarDateTimePicker, key: string) => {
+    const node = el.shadowRoot!.activeElement ?? query(el, '[role=spinbutton]')[0]!;
+    node.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, composed: true, cancelable: true }));
+    await el.updateComplete;
+    await el.updateComplete;
+  };
+  const active = (el: WarDateTimePicker) => query(el, '[role=spinbutton]').indexOf(el.shadowRoot!.activeElement as HTMLElement);
+
+  it.each([
+    [['9'], 0, ['09']],
+    [['9', ':'], 1, ['09']],
+    [['9', '3', '0'], 1, ['09', '30']],
+    [['0', '9'], 1, ['09']],
+  ])('%o leaves the focus on segment %i', async (keys, at, texts) => {
+    const el = await make({ mode: 'time', display: 'popup', segmentedInput: true, hourCycle: 'h23' });
+    query(el, '[role=spinbutton]')[0]!.focus();
+    for (const key of keys) await press(el, key);
+    await vi.waitFor(() => expect(active(el)).toBe(at));
+    const shown = query(el, '[role=spinbutton]').map((node) => node.textContent.trim());
+    expect(shown.slice(0, texts.length)).toEqual(texts);
+  });
+});
+
 describe('DATE-A06-F19 focus', () => {
   it('moves the focus to the end once the start is taken with Enter', async () => {
     const el = await make({ mode: 'time', selection: 'range', showRangeTime: true, display: 'inline' });

@@ -6,6 +6,7 @@ import { formatMs } from './date-time-picker-formatting.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { handleRtlSign } from './date-time-picker-popup-position.js';
 import { handleEnsureEditor, syncEditor } from './date-time-picker-segment-editor.js';
+import { handleLeaveWaiting, isWaitingDigit } from './date-time-picker-segment-wait.js';
 import { handleSegmentName } from './date-time-picker-segment-speech.js';
 import { getSegmented } from './date-time-picker-segments.js';
 import { handleInvalidBlur } from './date-time-picker-text-input.js';
@@ -57,8 +58,10 @@ export function handleAfterSegmentEdit(host: DateTimePickerHost, source: DateTim
 export function handleTypeSegmentChar(host: DateTimePickerHost, char: string): void {
   const e = handleEnsureEditor(host);
   if (!e || host.locked || !host.inputEditable || !host.allowTyping) return;
+  if (handleLeaveWaiting(host, e, char)) return;
   const before = e.active;
   const out = e.type(char);
+  if (isWaitingDigit(host, e, before, char, out.advanced)) e.focus(before);
   if (out.advanced || e.active !== before) host.pendingSegmentFocus = true;
   if (out.changed) {
     const kind = e.segments[before]?.kind;

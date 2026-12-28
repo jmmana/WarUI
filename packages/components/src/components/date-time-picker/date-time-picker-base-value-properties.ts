@@ -74,7 +74,7 @@ export class DateTimePickerValuePropertiesBase extends DateTimePickerInputFocusB
     placement: {},
     flip: { attribute: false },
     fallbackPlacements: { attribute: false },
-    mobileMode: { attribute: 'mobile-mode' },
+    mobileMode: { attribute: 'mobile-mode', reflect: true },
     useNativeInput: { type: Boolean, attribute: 'use-native-input' },
   };
 
