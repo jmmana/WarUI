@@ -251,8 +251,12 @@ describe('FORM-A05 display examples', () => {
       .map((line) => line.textContent)
       .filter((line) => line.startsWith('announced'));
     expect(said.length).toBe(new Set(said).size);
-    // One for the submit the rules stopped, one for the server's refusal.
-    expect(said).toHaveLength(2);
+    // The submit the rules stopped, the server's refusal, then the saved one.
+    expect(said).toEqual([
+      'announced: There are 6 problems. Name: This field is required.',
+      'announced: There is 1 problem. Row 2, Quantity 2: Only 2 left',
+      'announced: Changes saved.',
+    ]);
     expect(form.getErrors()).toEqual({});
   });
 

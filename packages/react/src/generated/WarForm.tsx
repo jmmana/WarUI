@@ -3,6 +3,7 @@
 import '@warlockcode/warui/components/form/war-form';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
+  WarFormAnnouncement,
   WarFormAnnouncementOptions,
   WarFormArrayDirtyMode,
   WarFormAsyncOptions,
@@ -31,10 +32,12 @@ import type {
   WarFormMissingPaths,
   WarFormPersistOptions,
   WarFormReport,
+  WarFormRetryPolicy,
   WarFormRevealSection,
   WarFormSchema,
   WarFormServerErrorMapper,
   WarFormSeverity,
+  WarFormStaleResult,
   WarFormState,
   WarFormSubmitContext,
   WarFormSubmitDetail,
@@ -198,6 +201,21 @@ type NativeElement = HTMLElement & {
   scrollOffset?: number | undefined;
   submitBlockedWhen?: readonly WarFormBlockedReason[] | undefined;
   disableMode?: 'aria' | 'native' | undefined;
+  retryPolicy?: WarFormRetryPolicy | undefined;
+  shouldRetry?: (error: unknown, attempt: number) => boolean | undefined;
+  resultPolicy?: 'latestWins' | 'all' | undefined;
+  onStaleResult?: (
+    stale: WarFormStaleResult,
+    values: WarFormValues,
+  ) => void | undefined;
+  onOptimistic?: (
+    values: WarFormValues,
+    context: WarFormSubmitContext,
+  ) => (() => void) | void | undefined;
+  onRollback?: (values: WarFormValues, error: unknown) => void | undefined;
+  announceSubmit?: boolean | undefined;
+  announcementMessages?:
+    Partial<Record<WarFormAnnouncement, string>> | undefined;
   enterKeySubmit?: 'native' | 'never' | 'lastField' | 'modifier' | undefined;
   enterAdvancesFocus?: boolean | undefined;
   isEnterSubmitExempt?: (field: HTMLElement) => boolean | undefined;
@@ -318,6 +336,14 @@ export interface WarFormProps extends Omit<
   | 'scrollOffset'
   | 'submitBlockedWhen'
   | 'disableMode'
+  | 'retryPolicy'
+  | 'shouldRetry'
+  | 'resultPolicy'
+  | 'onStaleResult'
+  | 'onOptimistic'
+  | 'onRollback'
+  | 'announceSubmit'
+  | 'announcementMessages'
   | 'enterKeySubmit'
   | 'enterAdvancesFocus'
   | 'isEnterSubmitExempt'
@@ -474,6 +500,21 @@ export interface WarFormProps extends Omit<
   scrollOffset?: number | undefined;
   submitBlockedWhen?: readonly WarFormBlockedReason[] | undefined;
   disableMode?: 'aria' | 'native' | undefined;
+  retryPolicy?: WarFormRetryPolicy | undefined;
+  shouldRetry?: (error: unknown, attempt: number) => boolean | undefined;
+  resultPolicy?: 'latestWins' | 'all' | undefined;
+  onStaleResult?: (
+    stale: WarFormStaleResult,
+    values: WarFormValues,
+  ) => void | undefined;
+  onOptimistic?: (
+    values: WarFormValues,
+    context: WarFormSubmitContext,
+  ) => (() => void) | void | undefined;
+  onRollback?: (values: WarFormValues, error: unknown) => void | undefined;
+  announceSubmit?: boolean | undefined;
+  announcementMessages?:
+    Partial<Record<WarFormAnnouncement, string>> | undefined;
   enterKeySubmit?: 'native' | 'never' | 'lastField' | 'modifier' | undefined;
   enterAdvancesFocus?: boolean | undefined;
   isEnterSubmitExempt?: (field: HTMLElement) => boolean | undefined;
@@ -618,6 +659,14 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     scrollOffset,
     submitBlockedWhen,
     disableMode,
+    retryPolicy,
+    shouldRetry,
+    resultPolicy,
+    onStaleResult,
+    onOptimistic,
+    onRollback,
+    announceSubmit,
+    announcementMessages,
     enterKeySubmit,
     enterAdvancesFocus,
     isEnterSubmitExempt,
@@ -753,6 +802,14 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     syncProp(node, 'scrollOffset', scrollOffset);
     syncProp(node, 'submitBlockedWhen', submitBlockedWhen);
     syncProp(node, 'disableMode', disableMode);
+    syncProp(node, 'retryPolicy', retryPolicy);
+    syncProp(node, 'shouldRetry', shouldRetry);
+    syncProp(node, 'resultPolicy', resultPolicy);
+    syncProp(node, 'onStaleResult', onStaleResult);
+    syncProp(node, 'onOptimistic', onOptimistic);
+    syncProp(node, 'onRollback', onRollback);
+    syncProp(node, 'announceSubmit', announceSubmit);
+    syncProp(node, 'announcementMessages', announcementMessages);
     syncProp(node, 'enterKeySubmit', enterKeySubmit);
     syncProp(node, 'enterAdvancesFocus', enterAdvancesFocus);
     syncProp(node, 'isEnterSubmitExempt', isEnterSubmitExempt);

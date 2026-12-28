@@ -1,5 +1,12 @@
 /** The settings of war-form that say how messages are shown and read (FORM-A05). */
-import type { WarFormBlockedReason } from './form-submit-types.js';
+import type {
+  WarFormAnnouncement,
+  WarFormBlockedReason,
+  WarFormRetryPolicy,
+  WarFormStaleResult,
+} from './form-submit-types.js';
+import type { WarFormValues } from './form-types.js';
+import type { WarFormSubmitContext } from './form-submit-types.js';
 import type {
   WarFormAnnouncementOptions,
   WarFormErrorContainer,
@@ -94,6 +101,41 @@ export abstract class WarFormDisplayOptions<
   declare readonly submitBlockedReason?: WarFormBlockedReason;
   /** The attributes of a submit button of your own, right now. */
   declare readonly getSubmitButtonProps?: () => Record<string, string>;
+  /** Sends again by itself after a failure; never when unset. */
+  declare retryPolicy?: WarFormRetryPolicy;
+  /** False ends the retries; every thrown failure is retried when unset. */
+  declare shouldRetry?: (error: unknown, attempt: number) => boolean;
+  /** The attempt that comes or runs. There once the form code is here. */
+  declare readonly retryAttempt?: number;
+  /** When the next attempt starts, in `Date.now()` time. */
+  declare readonly nextRetryAt?: number;
+  /** Ends the retries with `aborted`. There once the form code is here. */
+  declare readonly cancelRetry?: () => boolean;
+  /** `all` (default) reports every answer, `latestWins` only the newest. */
+  declare resultPolicy?: 'latestWins' | 'all';
+  /** Hears of an answer that `latestWins` dropped. */
+  declare onStaleResult?: (
+    stale: WarFormStaleResult,
+    values: WarFormValues,
+  ) => void;
+  /** Puts the expected result on the page; answers how to take it back. */
+  declare onOptimistic?: (
+    values: WarFormValues,
+    context: WarFormSubmitContext,
+  ) => (() => void) | void;
+  /** Hears that a guess was taken back. */
+  declare onRollback?: (values: WarFormValues, error: unknown) => void;
+  /** True while a guess is not confirmed. There once the form code is here. */
+  declare readonly isOptimistic?: boolean;
+  /** The values of that guess. */
+  declare readonly optimisticValues?: WarFormValues;
+  /** False keeps the sends quiet: on its way, saved, cancelled, retrying. */
+  declare announceSubmit?: boolean;
+  /**
+   * Your own words for them; `{attempt}` and `{total}` in `retrying`. `failed`
+   * is also the message the form shows.
+   */
+  declare announcementMessages?: Partial<Record<WarFormAnnouncement, string>>;
   /** What Enter does in a field; `native` when unset. */
   declare enterKeySubmit?: 'native' | 'never' | 'lastField' | 'modifier';
   /** True moves to the next field with an Enter that does not send. */

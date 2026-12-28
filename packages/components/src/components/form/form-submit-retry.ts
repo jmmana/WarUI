@@ -1,6 +1,7 @@
 /** The last send with a handler, and sending it again (FORM-A12-F16). */
 import { createFormCopy } from './form-data.js';
 import { applySubmitHandler, getHandler } from './form-submit-handler.js';
+import { setRetrying } from './form-submit-identity.js';
 import type { FormSubmission } from './form-submit.js';
 import type { WarFormLastSubmission } from './form-submit-types.js';
 
@@ -13,6 +14,8 @@ export interface SentSubmission extends WarFormLastSubmission {
   full: WarFormLastSubmission['values'];
   /** False while the transforms have not finished: `values` are the raw ones. */
   isDone: boolean;
+  /** The `idempotencyKey` it went with. */
+  key: string;
 }
 
 /** True after a send that failed, timed out or was called off. */
@@ -42,6 +45,7 @@ export function handleRetry(submission: FormSubmission): Promise<boolean> {
   const { form, last } = submission;
   if (!isRetryable(submission) || !getHandler(form))
     return Promise.resolve(false);
+  setRetrying(submission);
   if (form.host.retryPayload !== 'previous')
     return submission.submit(last!.intent);
   // Being checked already: the one at hand goes first.

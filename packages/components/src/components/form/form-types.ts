@@ -1,4 +1,5 @@
 /** Public types of war-form. */
+import type { WarFormSubmitContext } from './form-submit-types.js';
 import type {
   WarFormCondition,
   WarFormResultInput,
@@ -122,21 +123,6 @@ export interface WarFormState {
   submitCount: number;
 }
 
-export interface WarFormSubmitContext {
-  /** The native form data, when war-form has a `<form>`. */
-  formData: FormData | undefined;
-  form: HTMLFormElement | null;
-  submitter: HTMLElement | null;
-  /** Aborted if the form leaves the page while the handler runs. */
-  signal: AbortSignal;
-  /** The `submit` event that started this; null without a `<form>`. */
-  event: SubmitEvent | null;
-  /** `data-intent` or `name="intent"` of the button, or `submit(intent)`. */
-  intent: string | undefined;
-  /** The values as they were before `transformValues` and its pipeline. */
-  rawValues?: WarFormValues;
-}
-
 /** How a send that started ended. */
 export interface WarFormSubmitSettled {
   status: 'success' | 'error' | 'aborted';
@@ -213,6 +199,12 @@ export interface WarFormModelState {
   readonly submitError?: unknown;
   readonly submitSucceeded?: boolean;
   readonly submitFailed?: boolean;
+  /** True while a guess of `onOptimistic` is not confirmed. */
+  readonly isOptimistic?: boolean;
+  /** The attempt that comes or runs while a send is trying again. */
+  readonly retryAttempt?: number;
+  /** When it starts, as `Date.now()` counts; unset while it runs. */
+  readonly nextRetryAt?: number;
   /** How many paths have a message. */
   readonly errorCount: number;
 }

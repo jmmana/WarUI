@@ -1,0 +1,35 @@
+/** What a send offers on the element. It comes with the form code. */
+import type { FormController } from './form-controller.js';
+import { handleCancelRetry } from './form-submit-auto.js';
+import { getBlockedReason, getSubmitButtonProps } from './form-submit-block.js';
+import { handleAbortSubmit } from './form-submit-lifecycle.js';
+import { getChangedSinceSubmit } from './form-submit-lock.js';
+import {
+  getLastSubmission,
+  handleRetry,
+  isRetryable,
+} from './form-submit-retry.js';
+
+/** Adds the reads and the methods of a send. */
+export function setSubmitMethods(form: FormController): void {
+  const { submission } = form;
+  const reads: Record<string, () => unknown> = {
+    canRetry: () => isRetryable(submission),
+    lastSubmission: () => getLastSubmission(submission),
+    isOptimistic: () => !!submission.record.optimisticValues,
+    optimisticValues: () => submission.record.optimisticValues,
+    retryAttempt: () => submission.record.retryAttempt,
+    nextRetryAt: () => submission.record.nextRetryAt,
+    submitBlockedReason: () => getBlockedReason(form),
+    changedSinceSubmit: () => getChangedSinceSubmit(form),
+  };
+  for (const [name, get] of Object.entries(reads))
+    Object.defineProperty(form.host, name, { configurable: true, get });
+  Object.assign(form.host, {
+    getSubmitButtonProps: () => getSubmitButtonProps(form),
+    retrySubmit: () => handleRetry(submission),
+    cancelRetry: () => handleCancelRetry(form, () => handleAbortSubmit(form)),
+    // Before the form code there is no send to call off.
+    abortSubmit: () => handleAbortSubmit(form),
+  });
+}

@@ -208,6 +208,59 @@ describe('submit lifecycle examples', () => {
     });
   });
 
+  it('F17 succeeds on the third attempt, and never retries a 422', async () => {
+    const { target } = await render('FORM-A12-F17', { delay: 40 });
+    await press(target, 'Send report');
+    await wait(300);
+    expect(getPanel(target)).toMatchObject({
+      submitStatus: 'success',
+      calls: 3,
+    });
+    const other = await render('FORM-A12-F17', { failure: '422', delay: 40 });
+    await press(other.target, 'Send report');
+    expect(getPanel(other.target)).toMatchObject({
+      submitStatus: 'error',
+      calls: 1,
+    });
+  });
+
+  it('F21 logs the slow answer as stale', async () => {
+    const { target } = await render('FORM-A12-F21', { slow: 500, keys: false });
+    await press(target, 'Save slowly');
+    await press(target, 'Save fast');
+    await wait(600);
+    expect(getPanel(target).submitResult).toBe('fast saved');
+    const log = [...target.querySelectorAll('li')].map((li) => li.textContent);
+    expect(log.map((line) => line.trim())).toEqual([
+      'send 1 slow',
+      'send 2 fast',
+      'stale 1',
+    ]);
+  });
+
+  it('F18 guesses at once and takes it back on a failure', async () => {
+    const { target } = await render('FORM-A12-F18', {
+      fails: true,
+      latency: 200,
+    });
+    await type(target, 'name', 'Nova');
+    await press(target, 'Rename');
+    const sidebar = target.querySelector('output')!;
+    expect(sidebar.value).toBe('Nova');
+    await wait(200);
+    expect(sidebar.value).toBe('Atlas');
+    expect(getPanel(target)).toMatchObject({ rollbacks: 1 });
+  });
+
+  it('F25 shows what is heard', async () => {
+    const { target } = await render('FORM-A12-F25', { latency: 300 });
+    await press(target, 'Save profile');
+    await wait(600);
+    expect(target.querySelector('[data-mirror]')!.textContent).toBe(
+      'polite: Changes saved.',
+    );
+  });
+
   it('F11 sends what changed and the id, and drops a revert', async () => {
     const { target } = await render('FORM-A12-F11');
     await type(target, 'name', 'Bo');

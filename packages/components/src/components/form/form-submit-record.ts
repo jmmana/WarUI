@@ -2,6 +2,7 @@
 import type {
   WarFormSubmitErrorKind,
   WarFormSubmitStatus,
+  WarFormValues,
 } from './form-types.js';
 
 /** What a finished handler leaves behind. */
@@ -15,6 +16,12 @@ export interface SubmitOutcome {
 export class SubmitRecord {
   status: WarFormSubmitStatus = 'idle';
   isSucceeded = false;
+  /** The attempt that comes or runs, when the send is trying again. */
+  retryAttempt: number | undefined;
+  /** When it starts, as `Date.now()` counts; unset while it runs. */
+  nextRetryAt: number | undefined;
+  /** The newest guess of `onOptimistic` that is not confirmed. */
+  optimisticValues: WarFormValues | undefined;
   #errorKind: WarFormSubmitErrorKind | undefined;
   #result: unknown;
   #error: unknown;
@@ -31,12 +38,23 @@ export class SubmitRecord {
       submitError: this.#error,
       submitSucceeded: this.isSucceeded,
       submitFailed: this.status === 'error',
+      ...(this.optimisticValues && { isOptimistic: true }),
+      ...(this.retryAttempt && {
+        retryAttempt: this.retryAttempt,
+        nextRetryAt: this.nextRetryAt,
+      }),
     };
+  }
+
+  setRetry(attempt?: number, at?: number): void {
+    this.retryAttempt = attempt;
+    this.nextRetryAt = at;
   }
 
   /** Forgets how the last attempt ended; a running handler stays pending. */
   clear(): void {
     this.#attempt++;
+    this.setRetry();
     if (this.status !== 'pending') this.status = 'idle';
     this.isSucceeded = false;
     this.#errorKind = this.#result = this.#error = undefined;
@@ -57,6 +75,7 @@ export class SubmitRecord {
         if (attempt === this.#latest) this.status = 'idle';
         return false;
       }
+      this.setRetry();
       this.status = outcome.status;
       this.isSucceeded = outcome.status === 'success';
       this.#errorKind = outcome.errorKind;

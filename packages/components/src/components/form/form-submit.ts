@@ -12,6 +12,7 @@ import {
 import { handleNativeSend, renderBusy } from './form-submit-busy.js';
 import { SubmitQueue } from './form-submit-queue.js';
 import { getBlockedReason, isSubmitBlocked } from './form-submit-block.js';
+import { handleResetSends } from './form-submit-auto.js';
 import { handleAbortSubmit } from './form-submit-lifecycle.js';
 import {
   getCheckedResult,
@@ -38,6 +39,8 @@ export class FormSubmission {
   readonly record = new SubmitRecord();
   /** The last send with a handler, for `retrySubmit()`. */
   last: SentSubmission | undefined;
+  /** `submissionId` of the newest send. */
+  latestId = 0;
   /** The handlers that run now; more than one only with `allow`. */
   readonly runs = new Set<RunningSend>();
   readonly queue = new SubmitQueue(this);
@@ -70,7 +73,7 @@ export class FormSubmission {
     this.queue.drop();
     if (!runs.length) return undefined;
     this.runs.clear();
-    for (const run of runs) {
+    for (const run of [...runs].reverse()) {
       run.abort.abort();
       run.end({ status: 'aborted' });
       run.done(false);
@@ -81,11 +84,10 @@ export class FormSubmission {
 
   /** Forgets every attempt, for `reset()`. */
   reset(): void {
-    this.submitCount = 0;
-    this.acceptedSubmitCount = 0;
+    this.submitCount = this.acceptedSubmitCount = 0;
     this.last = undefined;
-    this.queue.drop();
     this.record.clear();
+    handleResetSends(this);
   }
 
   /** Submits from code; resolves true when the values were accepted. */
