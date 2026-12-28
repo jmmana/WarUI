@@ -82,13 +82,13 @@ export function handleCell(host: DateTimePickerHost, view: ViewName, wall: numbe
   </button>`;
 }
 
-/** With `focusable`, a disabled day can be reached and says why it cannot be picked. */
+/** With `focusable`, or as the grid's only tab stop, a disabled day is reached and says why. */
 function getDisabledFacts(host: DateTimePickerHost, view: ViewName, wall: number, outside: boolean, status: ReturnType<typeof computeCellStatus>, key: string) {
   const focusable = host.disabledFocusPolicy === 'focusable';
   const reachable =
-    status.disabled && focusable && !host.locked &&
+    status.disabled && (focusable || status.focusable) && !host.locked &&
     !(view === 'day' && outside && !host.selectAdjacentDays);
-  const why = focusable ? getWhy(host, wall, status.reason?.message, status.disabled) : undefined;
+  const why = focusable || status.focusable ? getWhy(host, wall, status.reason?.message, status.disabled) : undefined;
   const whyId = why ? `why-${key}` : '';
   const tip = view === 'day' && host.tipDay === key ? `tip-${key}` : '';
   const describedBy = [whyId, tip].filter(Boolean).join(' ');

@@ -8,7 +8,6 @@ const watch = (h: Harness, names: readonly string[]) => {
     });
 };
 const now = () => Date.UTC(2024, 2, 21, 12);
-const grid = 'Tab into the grid. ';
 
 export const weekA11yDemos: Record<string, Feature> = {
   'DATE-A11-F06': {
@@ -92,17 +91,6 @@ export const weekA11yDemos: Record<string, Feature> = {
     title: 'Grid structure and weekday headers',
     behaviour:
       'The calendar is a role="grid" with a column header per weekday carrying its full name.',
-    props: { now },
-  },
-  'DATE-A16-F06': {
-    title: 'Roving tabindex',
-    behaviour: `${grid}Only one day is in the tab order; arrows move it.`,
-    props: { now },
-  },
-  'DATE-A16-F07': {
-    title: 'Selected and today states',
-    behaviour:
-      'The selected day has aria-selected and today has aria-current="date", also in its name.',
     props: { now },
   },
   'DATE-A16-F08': {

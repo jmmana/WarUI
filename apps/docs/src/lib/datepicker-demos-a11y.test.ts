@@ -111,3 +111,15 @@ test('DATE-A16-F03: the example reads the dialog name', async () => {
     { timeout: 3000 },
   );
 });
+
+test('DATE-A16-F06, F07: the examples show the tab stop and the states', async () => {
+  const keys = await open('DATE-A16-F06');
+  press(keys.target, 'show tab stops');
+  expect(keys.target.textContent).toContain('tabindex="0": 2024-03-15');
+
+  const states = await open('DATE-A16-F07');
+  press(states.target, 'read attributes');
+  expect(states.target.textContent).toContain(
+    '2024-03-21: aria-selected false, aria-current date',
+  );
+});

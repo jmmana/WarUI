@@ -95,7 +95,7 @@ export const themeBaseStyles = css`
       transform: translateY(var(--war-dtp-motion-offset, 4px));
     }
   }
-  :host([no-animation]) .panel {
+  :host([no-animation]) * {
     animation: none !important;
     transition: none !important;
   }
