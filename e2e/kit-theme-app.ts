@@ -1,6 +1,7 @@
 /** The components that take the kit `theme`, bundled, mounted and read as colours. */
 import type { Page } from '@playwright/test';
 import { build } from 'esbuild';
+import { build as buildWithVite } from 'vite';
 
 export const DIST = 'packages/components/dist/components';
 
@@ -53,8 +54,45 @@ export const COMPONENTS: Record<string, Record<string, unknown>> = {
 
 export type Files = Map<string, string>;
 
+export const BUNDLERS = ['esbuild', 'Vite'] as const;
+export type Bundler = (typeof BUNDLERS)[number];
+
+async function loadKitWithVite(root: string): Promise<Files> {
+  const result = await buildWithVite({
+    configFile: false,
+    base: './',
+    logLevel: 'silent',
+    build: {
+      write: false,
+      modulePreload: false,
+      rollupOptions: {
+        input: Object.fromEntries(
+          Object.keys(COMPONENTS).map((name) => [
+            `war-${name}`,
+            `${root}/${name}/war-${name}.js`,
+          ]),
+        ),
+        preserveEntrySignatures: false,
+        output: { entryFileNames: '[name].js', chunkFileNames: '[hash].js' },
+      },
+    },
+  });
+  const [{ output }] = [result].flat() as unknown as [
+    { output: { fileName: string; code?: string }[] },
+  ];
+  return new Map(
+    output.flatMap((file) =>
+      file.code === undefined ? [] : [[file.fileName, file.code] as const],
+    ),
+  );
+}
+
 /** Bundles every entry at once, so they share their chunks. */
-export async function loadKit(root: string = DIST): Promise<Files> {
+export async function loadKit(
+  bundler: Bundler,
+  root: string = DIST,
+): Promise<Files> {
+  if (bundler === 'Vite') return loadKitWithVite(root);
   const out = await build({
     entryPoints: Object.keys(COMPONENTS).map(
       (name) => `${root}/${name}/war-${name}.js`,
