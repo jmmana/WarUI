@@ -225,7 +225,7 @@ export class DateTimePickerValuePropertiesBase extends DateTimePickerInputFocusB
 
   declare fallbackPlacements: WarDateTimePickerPlacement[] | undefined;
 
-  /** `timeOnly` keeps the date when a date and time value is cleared. */
+  /** `timeOnly` clears only the time of a single date and time; a range or other value is cleared whole. */
   declare clearTarget: 'all' | 'timeOnly' | undefined;
 
   constructor() {

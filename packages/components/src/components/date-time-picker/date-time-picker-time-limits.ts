@@ -89,7 +89,8 @@ export function handleAllowedWall(host: DateTimePickerHost, wall: number): numbe
       nearestAllowed(
         next,
         60_000,
-        (w) => !timeProblem(w, host.getConstraints()),
+        // Never another day: a time rule moves the time only.
+        (w) => startOfDay(w) === startOfDay(next) && !timeProblem(w, host.getConstraints()),
       ) ?? next;
   return next;
 }

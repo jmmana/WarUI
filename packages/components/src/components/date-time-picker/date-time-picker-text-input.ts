@@ -226,6 +226,11 @@ export function handleInputClick(host: DateTimePickerHost): void {
     host.show();
 }
 
+/** True when clearing empties only the time: a single date and time with `clearTarget` timeOnly. */
+export function getKeepsDate(host: DateTimePickerHost): boolean {
+  return host.clearTarget === 'timeOnly' && host.mode === 'datetime' && getSelectionMode(host) !== 'range' && !getMultiple(host);
+}
+
 /** Puts the time back to `defaultTime`, or midnight, and keeps the date. */
 function handleClearTime(host: DateTimePickerHost): void {
   const wall = handleSelectedWall(host);
@@ -242,7 +247,7 @@ function handleClearTime(host: DateTimePickerHost): void {
 /** Handles onClear callback for WarDateTimePicker. */
 export function handleClearValue(host: DateTimePickerHost): void {
   handleMarkDirty(host);
-  if (host.clearTarget === 'timeOnly' && host.mode === 'datetime') return handleClearTime(host);
+  if (getKeepsDate(host)) return handleClearTime(host);
   if (getSelectionMode(host) === 'range') {
     host.editing = undefined;
     host.applyRange(EMPTY_RANGE);

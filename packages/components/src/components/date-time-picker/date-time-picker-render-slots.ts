@@ -1,3 +1,4 @@
+import { parseText } from './date-time-picker-text-parsing.js';
 import { renderShortcutHelp } from './date-time-picker-shortcut-help.js';
 import { wallParts } from '@warlockcode/warui-core/datetime/zone';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
@@ -47,6 +48,7 @@ function renderSlotButton(
   slot: ReturnType<typeof timeSlots>[number],
   t: ReturnType<typeof wallParts> | undefined,
   from: number | undefined,
+  marked: number | undefined,
 ) {
   const context = createSlotContext(host, slot, t);
   const text = context.time;
@@ -63,7 +65,7 @@ function renderSlotButton(
     aria-label=${ifDefined(host.getOptionLabel?.(context))}
     aria-selected=${selected ? 'true' : 'false'}
     ?data-selected=${selected}
-    ?data-highlight=${slot.minutes === getTypedSlot(host)}
+    ?data-highlight=${slot.minutes === marked}
     ?disabled=${disabled}
     @click=${() => {
       if (host.timeMultiple) host.emit('time-toggle', { time: text });
@@ -91,14 +93,15 @@ function renderSlotButton(
 }
 
 /** The slot closest to the time being typed, in minutes since midnight. */
-function getTypedSlot(host: DateTimePickerHost): number | undefined {
-  const typed = /^\s*(\d{1,2})(?::?(\d{2}))?\s*([ap])?/i.exec(host.editing ?? '');
-  if (!typed) return undefined;
-  const [, hourText, minuteText, period] = typed;
-  let hour = Number(hourText);
-  if (period) hour = (hour % 12) + (period.toLowerCase() === 'p' ? 12 : 0);
-  const wanted = hour * 60 + Number(minuteText ?? 0);
-  const slots = timeSlots(host.listInterval, host.listStart, host.listEnd);
+function getTypedSlot(host: DateTimePickerHost, slots: ReturnType<typeof timeSlots>): number | undefined {
+  if (!host.editing) return undefined;
+  // Reading the text for the mark must not change what the last commit was read with.
+  const readWith = host.parsedWith;
+  const typed = parseText(host, host.editing);
+  host.parsedWith = readWith;
+  if (typed === 'empty' || !('wall' in typed)) return undefined;
+  const { hour, minute } = wallParts(typed.wall);
+  const wanted = hour * 60 + minute;
   return slots.reduce<number | undefined>(
     (best, slot) => (best === undefined || Math.abs(slot.minutes - wanted) < Math.abs(best - wanted) ? slot.minutes : best),
     undefined,
@@ -109,6 +112,7 @@ function getTypedSlot(host: DateTimePickerHost): number | undefined {
 export function renderSlots(host: DateTimePickerHost, t: ReturnType<typeof wallParts> | undefined) {
   const slots = timeSlots(host.listInterval, host.listStart, host.listEnd);
   const from = minutesOf(host.durationFrom);
+  const marked = getTypedSlot(host, slots);
   return html`<div
     class="time"
     part="time"
@@ -122,7 +126,7 @@ export function renderSlots(host: DateTimePickerHost, t: ReturnType<typeof wallP
       aria-multiselectable=${ifDefined(host.timeMultiple ? 'true' : undefined)}
       aria-label=${host.getUi('timeSlots', 'Time slots')}
     >
-      ${slots.map((slot) => renderSlotButton(host, slot, t, from))}
+      ${slots.map((slot) => renderSlotButton(host, slot, t, from, marked))}
     </div>
   </div>`;
 }

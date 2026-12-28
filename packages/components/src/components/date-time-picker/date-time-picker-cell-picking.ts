@@ -69,35 +69,33 @@ function handleDeselectCell(host: DateTimePickerHost, source: WarDateTimePickerS
 
 /** Commits a picked day in date or datetime mode, keeping the time part. */
 function applyDayCell(host: DateTimePickerHost, wall: number): void {
-  const p = wallParts(wall);
+  const picked = getPickedWall(host, wall);
   if (host.commitMode === 'confirm') {
-    const base = host.draft ?? handleSelectedWall(host);
-    const t = base === undefined ? undefined : wallParts(base);
-    host.draft = partsToWall({
-      year: p.year,
-      month: p.month,
-      day: p.day,
-      hour: t?.hour ?? 0,
-      minute: t?.minute ?? 0,
-      second: t?.second ?? 0,
-      millisecond: t?.millisecond ?? 0,
-    });
+    host.draft = picked;
     return;
   }
-  handleApi(host, 'select').selectDate(
-    { year: p.year, month: p.month, day: p.day },
-    'selection',
-  );
-  handleClampDefaultTime(host);
+  const p = wallParts(wall);
+  // A time the limits refuse is moved before it is applied, so one pick says one change.
+  if (picked !== getDayWall(host, wall)) host.applyWall(getDayWall(host, wall), 'selection');
+  else handleApi(host, 'select').selectDate({ year: p.year, month: p.month, day: p.day }, 'selection');
   host.editing = undefined;
   syncRefresh(host);
 }
 
-/** With `clampDisabled`, moves a default time the limits refuse to the nearest allowed one. */
-function handleClampDefaultTime(host: DateTimePickerHost): void {
-  if (!host.clampDisabled || host.mode !== 'datetime') return;
-  const picked = handleSelectedWall(host);
-  if (picked !== undefined && handleAllowedWall(host, picked) !== picked) host.applyWall(picked, 'selection');
+/** The picked day with the time it takes: the current one, or `defaultTime`. */
+function getDayWall(host: DateTimePickerHost, wall: number): number {
+  const base = host.draft ?? handleSelectedWall(host);
+  const [hour = 0, minute = 0, second = 0] = (host.mode === 'datetime' ? (host.defaultTime ?? '') : '').split(':').map((part) => Number(part) || 0);
+  const kept = base !== undefined && (host.mode !== 'datetime' || host.preserveTimeOnDateChange !== false);
+  const time = kept ? wallParts(base) : { hour, minute, second, millisecond: 0 };
+  const { year, month, day } = wallParts(wall);
+  return partsToWall({ ...time, year, month, day }) ?? wall;
+}
+
+/** `getDayWall`, inside the time limits of that day when `clampDisabled` asks for it. */
+function getPickedWall(host: DateTimePickerHost, wall: number): number {
+  const picked = getDayWall(host, wall);
+  return host.mode === 'datetime' && host.clampDisabled ? handleAllowedWall(host, picked) : picked;
 }
 
 /** Commits a picked month, quarter, year or decade period. */

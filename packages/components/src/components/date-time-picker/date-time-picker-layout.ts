@@ -11,6 +11,8 @@ export function getDatetimeLayout(host: DateTimePickerHost): 'tabs' | 'side-by-s
   if (asked === undefined) return host.datetimeLayout;
   if (asked === 'side') return 'side-by-side';
   if (asked !== 'auto') return asked;
+  // A server has no window to measure.
+  if (typeof window === 'undefined') return 'side-by-side';
   handleWatchWidth(host);
   const room = (host.display === 'inline' && host.parentElement?.clientWidth) || window.innerWidth;
   return room < (host.layoutBreakpoint ?? 600) ? 'tabs' : 'side-by-side';
