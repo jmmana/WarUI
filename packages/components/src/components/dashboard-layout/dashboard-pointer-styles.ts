@@ -1,0 +1,48 @@
+import { css } from 'lit';
+
+/** The drop preview, needed only once panels can be dragged. */
+export const styles = css`
+  .placeholder {
+    position: absolute;
+    box-sizing: border-box;
+    left: var(--_x, 0);
+    inset-block-start: var(--_y, 0);
+    inline-size: var(--_w, 0);
+    block-size: var(--_h, 0);
+    background: var(--war-dash-placeholder-bg);
+    outline: 2px dashed var(--war-dash-placeholder-outline);
+    border-radius: var(
+      --war-dash-radius-placeholder,
+      var(--war-dash-radius-tile)
+    );
+    opacity: var(--war-dash-placeholder-opacity);
+    animation: var(--war-dash-placeholder-animation);
+    pointer-events: none;
+  }
+  .placeholder[data-invalid] {
+    background: var(--war-dash-placeholder-invalid-bg);
+    /* Not by colour alone. */
+    outline-style: dotted;
+    background-image: repeating-linear-gradient(
+      45deg,
+      transparent 0 6px,
+      var(--war-dash-placeholder-invalid-bg) 6px 12px
+    );
+    outline-color: var(--war-dash-placeholder-invalid-outline);
+  }
+  @keyframes war-dash-pulse {
+    50% {
+      opacity: 0.4;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .placeholder {
+      animation: none;
+    }
+  }
+  @media (forced-colors: active) {
+    .placeholder {
+      outline-color: Highlight;
+    }
+  }
+`;

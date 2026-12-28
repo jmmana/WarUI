@@ -4,6 +4,8 @@ import { WarDashboardWidget } from './war-dashboard-widget.js';
 import { getDashboardLayoutHost } from './dashboard-layout-host.js';
 import { DashboardLayoutBaseQueries } from './dashboard-layout-base-queries.js';
 
+import { DASHBOARD_TOKEN_NAMES } from './dashboard-token-names.js';
+
 /** Layout changes, edit mode, theme and hidden panel actions of the dashboard layout. */
 export abstract class DashboardLayoutBaseEditing extends DashboardLayoutBaseQueries {
   /** Replaces the stored layout of the active breakpoint. */
@@ -189,26 +191,19 @@ export abstract class DashboardLayoutBaseEditing extends DashboardLayoutBaseQuer
   }
 
 
+  /**
+   * Every `--war-dash-*` token with its value on the element. An empty one is
+   * not set and the stylesheet uses its fallback: padding-outer 0,
+   * tile-border-hover, divider and locked-border the panel border,
+   * title-font the page font, title-weight 600, radius-header the panel radius
+   * less 1px, radius-handle 0, radius-placeholder the panel radius, header
+   * padding 0.5rem and 0.25rem, handle-visibility visible, guide-bg the accent
+   * at 8%, placeholder-opacity 1, placeholder-animation none.
+   */
   getTokens(): Record<string, string> {
     const style = this.ownerDocument.defaultView?.getComputedStyle(this);
-    const names = [
-      'gap-column',
-      'gap-row',
-      'tile-bg',
-      'tile-border',
-      'radius-tile',
-      'header-height',
-      'handle-size',
-      'placeholder-bg',
-      'focus-color',
-      'focus-width',
-      'duration-reflow',
-      'easing',
-      'density-scale',
-      'tile-padding',
-    ];
     return Object.fromEntries(
-      names.map((name) => [
+      DASHBOARD_TOKEN_NAMES.split(' ').map((name) => [
         `--war-dash-${name}`,
         style?.getPropertyValue(`--war-dash-${name}`).trim() ?? '',
       ]),
