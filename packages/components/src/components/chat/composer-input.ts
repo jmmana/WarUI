@@ -35,7 +35,10 @@ const getLineHeight = (area: HTMLTextAreaElement) => {
 };
 
 /** Fits the height to the text, up to `maxRows`, or to the chosen height. */
-export function applyInputHeight(area: HTMLTextAreaElement, maxRows: number): void {
+export function applyInputHeight(
+  area: HTMLTextAreaElement,
+  maxRows: number,
+): void {
   const style = getComputedStyle(area);
   const padding =
     (parseFloat(style.paddingTop) || 0) +
@@ -59,7 +62,9 @@ function setChosenHeight(
 }
 
 const getArea = (event: Event) =>
-  (event.currentTarget as HTMLElement).parentElement!.querySelector('textarea')!;
+  (event.currentTarget as HTMLElement).parentElement!.querySelector(
+    'textarea',
+  )!;
 
 /** The handle: arrow keys resize, Home restores auto-grow, a drag follows the pointer. */
 export function renderResizeHandle(
@@ -136,4 +141,30 @@ export function getEditDetail(
   if (emitInputEvent(host, 'input', detail)) return detail;
   area.value = previousValue;
   return undefined;
+}
+
+/** Whether this key sends the draft: Enter, or Ctrl/Cmd+Enter in `mod+enter` mode, outside an IME. */
+export function isSubmitKey(event: KeyboardEvent, submitKey: string): boolean {
+  if (event.key !== 'Enter') return false;
+  if (event.isComposing || event.keyCode === 229) return false;
+  const mod = event.ctrlKey || event.metaKey;
+  return submitKey === 'mod+enter'
+    ? mod
+    : !event.shiftKey && !event.altKey && !mod;
+}
+
+/** Sends `war-change` with the detail that reached apps from `war-text-area`. */
+export function emitChange(
+  host: EventTarget,
+  detail: Record<string, unknown>,
+): void {
+  host.dispatchEvent(
+    new CustomEvent('war-change', { bubbles: true, composed: true, detail }),
+  );
+}
+
+/** Why the composer is disabled; nothing without a reason. */
+export function renderDisabledReason(reason: string) {
+  if (!reason) return nothing;
+  return html`<p part="disabled-reason" id="reason" role="note">${reason}</p>`;
 }

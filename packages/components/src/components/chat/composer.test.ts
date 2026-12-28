@@ -101,6 +101,56 @@ describe('CHAT-A05 composer', () => {
     area.dispatchEvent(new Event('input'));
     expect([c.value, area.value]).toEqual(['ab', 'ab']);
   });
+  test('sends one set of events when an IME composition ends', async () => {
+    const c = await mount({ value: 'a' });
+    const seen: unknown[] = [];
+    for (const type of [
+      'war-text-area-input',
+      'war-chat-draft-change',
+      'war-change',
+    ])
+      c.addEventListener(type, () => seen.push(type));
+    const area = c.shadowRoot!.querySelector('textarea')!;
+    const input = () => area.dispatchEvent(new Event('input'));
+    area.dispatchEvent(new CompositionEvent('compositionstart'));
+    area.value = 'a\u306b';
+    input();
+    area.value = 'a\u306b\u307b';
+    input();
+    c.value = 'outside';
+    await c.updateComplete;
+    expect([area.value, seen.length]).toEqual(['a\u306b\u307b', 0]);
+    area.dispatchEvent(new CompositionEvent('compositionend'));
+    input();
+    await c.updateComplete;
+    expect([c.value, area.value]).toEqual(['a\u306b\u307b', 'a\u306b\u307b']);
+    expect(seen).toEqual([
+      'war-text-area-input',
+      'war-chat-draft-change',
+      'war-change',
+    ]);
+  });
+  test('a composition with no end or no text leaves the composer usable', async () => {
+    const c = await mount({ value: 'a', draftKey: 'ime' });
+    const area = c.shadowRoot!.querySelector('textarea')!;
+    const start = () =>
+      area.dispatchEvent(new CompositionEvent('compositionstart'));
+    start();
+    area.value = 'ab';
+    area.dispatchEvent(new Event('blur'));
+    expect(c.value).toBe('ab');
+    start();
+    c.value = 'outside';
+    await c.updateComplete;
+    area.dispatchEvent(new CompositionEvent('compositionend'));
+    await c.updateComplete;
+    expect([c.value, area.value]).toEqual(['outside', 'outside']);
+    start();
+    area.value = 'outside!';
+    c.remove();
+    expect(sessionStorage.getItem('war-chat-draft:ime')).toBe('outside!');
+    sessionStorage.removeItem('war-chat-draft:ime');
+  });
   test('the resize handle follows locale, the page language and the keys', async () => {
     const c = await mount({ locale: 'es', value: 'x' });
     const area = c.shadowRoot!.querySelector('textarea')!;
