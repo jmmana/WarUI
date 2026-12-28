@@ -4,6 +4,7 @@ import type { DiagramMessages,DiagramTextDirectionOption } from '@warlockcode/wa
 import { type DiagramPoint } from '@warlockcode/warui-core/diagram/model';
 import { type DiagramThemeName } from '@warlockcode/warui-core/diagram/theme';
 import type { PropertyDeclarations } from 'lit';
+import { defaultTrueConverter } from '../../base/converters.js';
 import { DiagramPropsGridMotionConnectors } from './diagram-props-grid-motion-connectors.js';
 import { DiagramExtras } from './war-diagram-extras.js';
 
@@ -12,6 +13,7 @@ export class DiagramPropsSearchThemeLocale extends DiagramPropsGridMotionConnect
     relationshipRouting: { attribute: 'relationship-routing' },
     allowSelfReference: { type: Boolean, attribute: 'allow-self-reference' },
     connectorEditing: { type: Boolean, attribute: 'connector-editing' },
+    resetPathButton: { converter: defaultTrueConverter, attribute: 'reset-path-button' },
     tableOptions: { attribute: false },
     connectPreview: { state: true },
     motion: {
@@ -71,6 +73,12 @@ export class DiagramPropsSearchThemeLocale extends DiagramPropsGridMotionConnect
    * end and keeps labels clear of nodes.
    */
   declare connectorEditing: boolean;
+
+  /**
+   * Whether a selected connector with waypoints shows the "Reset path" button.
+   * The R key resets the path either way.
+   */
+  declare resetPathButton: boolean;
 
   /**
    * ER table extras: `collapsedColumns` shows that many columns of longer
@@ -149,6 +157,7 @@ export class DiagramPropsSearchThemeLocale extends DiagramPropsGridMotionConnect
     this.relationshipRouting = 'orthogonal';
     this.allowSelfReference = false;
     this.connectorEditing = false;
+    this.resetPathButton = true;
     this.animationEnabled = false;
     this.searchEnabled = false;
     this.searchCaseSensitive = false;

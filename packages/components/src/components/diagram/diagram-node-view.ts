@@ -10,7 +10,7 @@ import { nodeLabel } from './diagram-constants.js';
 import type { DiagramHost } from './diagram-host.js';
 import type { WarDiagram } from './war-diagram.js';
 import { findClass } from './diagram-find.js';
-import { itemName, itemDescription } from './diagram-focus-navigation.js';
+import { getItemName, getItemDescription } from './diagram-focus-navigation.js';
 import { tabStop } from './diagram-groups-toolbar.js';
 import { handleNodeKeyDown } from './diagram-node-keyboard.js';
 import { renderNodeMedia } from './diagram-node-paint.js';
@@ -19,15 +19,15 @@ import { setNodeState, loadShapeSet } from './diagram-node-styles.js';
 
 /** Resolves the accessible name of a node. */
 function getNodeAriaLabel(host: DiagramHost, node: DiagramNode): string | undefined {
-  if (host.a11yEnabled) return itemName(host, 'node', node.id, node).name;
+  if (host.a11yEnabled) return getItemName(host, 'node', node.id, node).name;
   return (node.labels?.length ? diagramLabelAccessibility(node).name : undefined) ?? (nodeLabel(node) || node.id);
 }
 
 /** Resolves the accessible description of a node. */
 function getNodeAriaDescription(host: DiagramHost, node: DiagramNode) {
   if (!host.a11yEnabled) return diagramLabelAccessibility(node).description ?? nothing;
-  const named = itemName(host, 'node', node.id, node);
-  return itemDescription(host, 'node', node.id, named.full, named.name) ?? nothing;
+  const named = getItemName(host, 'node', node.id, node);
+  return getItemDescription(host, 'node', node.id, named.full, named.name) ?? nothing;
 }
 
 /** Renders the title, toggle and hidden count of a group node. */
@@ -76,6 +76,12 @@ function renderNodeAnchors(anchors: ReturnType<typeof getDiagramNodeGeometry>['a
   );
 }
 
+/** What a screen reader calls a node. */
+function getRoleText(host: DiagramHost, isGroup: boolean, shape: string): string {
+  if (isGroup) return host.extras.getText('node.group', 'group');
+  return host.extras.getText('node.role', `${shape} node`, { shape });
+}
+
 /** Executes renderNode for WarDiagram. */
 export function renderNode(host: DiagramHost, node: DiagramNode, index: number, defs: Map<string, { id: string; template: TemplateResult }>,) {
   if (node.type === ER_NODE_TYPE) {
@@ -101,7 +107,7 @@ export function renderNode(host: DiagramHost, node: DiagramNode, index: number, 
       tabindex=${tabStop(host, node.id)}
       aria-label=${getNodeAriaLabel(host, node)}
       aria-description=${getNodeAriaDescription(host, node)}
-      aria-roledescription=${host.a11yNodeRoleDescription || (isGroup ? 'group' : `${geometry.shape} node`)}
+      aria-roledescription=${host.a11yNodeRoleDescription || getRoleText(host, isGroup, geometry.shape)}
       aria-expanded=${isGroup ? (collapsed ? 'false' : 'true') : nothing}
       aria-describedby=${host.tooltip?.nodeId === node.id && !host.tooltip.connectorId ? 'war-diagram-tooltip' : nothing}
       aria-selected=${selected ? 'true' : 'false'}

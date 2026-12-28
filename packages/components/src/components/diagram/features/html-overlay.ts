@@ -168,6 +168,37 @@ function renderTextAlternative(
   </ul>`;
 }
 
+/** Whether an element scrolls its own content, and whether it can go further. */
+function getScrollState(element: Element, event: WheelEvent): 'none' | 'moves' | 'ended' {
+  const style = getComputedStyle(element);
+  const axes = [
+    [event.deltaY, style.overflowY, element.scrollTop, element.scrollHeight - element.clientHeight],
+    [event.deltaX, style.overflowX, element.scrollLeft, element.scrollWidth - element.clientWidth],
+  ] as const;
+  let state: 'none' | 'ended' = 'none';
+  for (const [delta, overflow, position, room] of axes) {
+    if (!delta || room < 1 || !/auto|scroll/.test(overflow)) continue;
+    if (delta < 0 ? position > 0 : position < room - 1) return 'moves';
+    state = 'ended';
+  }
+  return state;
+}
+
+/** Zooms or pans with the wheel over the HTML of a node, unless it scrolls itself. */
+function handleNodeWheel(host: DiagramHost, event: WheelEvent): void {
+  const path = event.composedPath();
+  const end = path.findIndex((target) => target instanceof Element && target.classList.contains('html-node'));
+  if (end < 0) return;
+  // Pinch on a trackpad arrives with `ctrlKey` and always zooms.
+  for (const target of event.ctrlKey ? [] : path.slice(0, end + 1)) {
+    if (!(target instanceof Element)) continue;
+    const state = getScrollState(target, event);
+    if (state === 'moves') return;
+    if (state === 'ended') return event.preventDefault();
+  }
+  host.handleWheel(event);
+}
+
 /** Renders the HTML layer over the surface and the text alternative. */
 export function render(
   element: WarDiagram,
@@ -178,7 +209,7 @@ export function render(
   const names = getSlotNames(element);
   const { x, y, zoom, height } = host.viewport;
   return html`<div class="html-anchor">
-      <div class="html-layer" style=${`height:${height}px`}>
+      <div class="html-layer" style=${`height:${height}px`} @wheel=${(event: WheelEvent) => handleNodeWheel(host, event)}>
         <div
           class=${`html-world${host.animationEnabled ? ' animate' : ''}`}
           style=${`transform:translate(${x}px,${y}px) scale(${zoom});--war-diagram-motion-duration:${host.motionDuration}ms;--war-diagram-motion-easing:${host.motionEasing}`}

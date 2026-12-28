@@ -47,6 +47,7 @@ public partial class WarDiagram : IAsyncDisposable
     [Parameter] public string? RelationshipRouting { get; set; }
     [Parameter] public bool? AllowSelfReference { get; set; }
     [Parameter] public bool? ConnectorEditing { get; set; }
+    [Parameter] public bool? ResetPathButton { get; set; }
     [Parameter] public JsonElement? TableOptions { get; set; }
     [Parameter] public bool? SearchEnabled { get; set; }
     [Parameter] public bool? SearchCaseSensitive { get; set; }
@@ -161,6 +162,7 @@ public partial class WarDiagram : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnTooltipHidden { get; set; }
     [Parameter] public EventCallback<WarDiagramReadOnlyChangeDetail> OnReadOnlyChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnNodeMove { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnNodeDrag { get; set; }
     [Parameter] public EventCallback<JsonElement> OnNodeResize { get; set; }
     [Parameter] public EventCallback<WarDiagramThemeChangeDetail> OnThemeChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnMarqueeSelect { get; set; }
@@ -203,6 +205,7 @@ public partial class WarDiagram : IAsyncDisposable
         ["relationship-routing"] = RelationshipRouting,
         ["allow-self-reference"] = AllowSelfReference,
         ["connector-editing"] = ConnectorEditing,
+        ["reset-path-button"] = ResetPathButton,
         ["search"] = SearchEnabled,
         ["search-case-sensitive"] = SearchCaseSensitive,
         ["search-whole-word"] = SearchWholeWord,
@@ -300,6 +303,7 @@ public partial class WarDiagram : IAsyncDisposable
                 ["war-tooltip-hidden"] = nameof(ReceiveOnTooltipHidden),
                 ["war-read-only-change"] = nameof(ReceiveOnReadOnlyChange),
                 ["war-node-move"] = nameof(ReceiveOnNodeMove),
+                ["war-node-drag"] = nameof(ReceiveOnNodeDrag),
                 ["war-node-resize"] = nameof(ReceiveOnNodeResize),
                 ["war-theme-change"] = nameof(ReceiveOnThemeChange),
                 ["war-marquee-select"] = nameof(ReceiveOnMarqueeSelect),
@@ -351,6 +355,7 @@ public partial class WarDiagram : IAsyncDisposable
             ["relationshipRouting"] = RelationshipRouting,
             ["allowSelfReference"] = AllowSelfReference,
             ["connectorEditing"] = ConnectorEditing,
+            ["resetPathButton"] = ResetPathButton,
             ["tableOptions"] = TableOptions,
             ["searchEnabled"] = SearchEnabled,
             ["searchCaseSensitive"] = SearchCaseSensitive,
@@ -531,6 +536,12 @@ public partial class WarDiagram : IAsyncDisposable
     public async Task ReceiveOnNodeMove(JsonElement detail)
     {
         await OnNodeMove.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnNodeDrag(JsonElement detail)
+    {
+        await OnNodeDrag.InvokeAsync(detail);
     }
 
     [JSInvokable]

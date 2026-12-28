@@ -7,7 +7,7 @@ import { badgeOffset,badgeWidth,nodeLabel } from './diagram-constants.js';
 import type { DiagramHost } from './diagram-host.js';
 import { userMaySelect } from './diagram-connector-selection.js';
 import { findClass } from './diagram-find.js';
-import { itemName } from './diagram-focus-navigation.js';
+import { getItemName, getConnectionsText } from './diagram-focus-navigation.js';
 import { tabStop } from './diagram-groups-toolbar.js';
 import { handleNodeKeyDown } from './diagram-node-keyboard.js';
 import { setNodeState } from './diagram-node-styles.js';
@@ -48,17 +48,33 @@ export function renderNodeLabels(host: DiagramHost, node: DiagramNode, relative:
   </g>`;
 }
 
+/** The name, description and role of a drawn table. */
+function getTableTexts(host: DiagramHost, node: DiagramNode, count: number) {
+  const { extras } = host;
+  const own = diagramLabelAccessibility(node);
+  const columns = extras.getText('table.columns', `${count} ${count === 1 ? 'column' : 'columns'}`, { count });
+  const role = host.a11yNodeRoleDescription || extras.getText('table.role', 'table');
+  if (!host.a11yEnabled) {
+    const name = own.name ?? nodeLabel(node);
+    const label = `${extras.getText('table.name', `Table ${name}`, { name })}, ${columns}`;
+    return { label, description: own.description, role };
+  }
+  const links = host.connectionCounts.get(node.id);
+  const connections = host.a11yConnectionCounts
+    ? `. ${getConnectionsText(host, links?.in ?? 0, links?.out ?? 0)}`
+    : '';
+  return { label: getItemName(host, 'node', node.id, node).name, description: `${columns}${connections}`, role };
+}
+
+/** The short marks drawn before the name of a column. */
+function getColumnBadges(column: ReturnType<typeof erColumnsOfNode>[number]): string[] {
+  return [column.pk ? 'PK' : '', column.fk ? 'FK' : '', column.unique ? 'UQ' : '', column.nullable ? 'NULL' : ''].filter(Boolean);
+}
+
 /** Executes renderErTable for WarDiagram. */
 export function renderErTable(host: DiagramHost, node: DiagramNode) {
   const columns = erColumnsOfNode(node);
   const selected = host.selectedIds.includes(node.id);
-  const badges = (c: (typeof columns)[number]) =>
-    [
-      c.pk ? 'PK' : '',
-      c.fk ? 'FK' : '',
-      c.unique ? 'UQ' : '',
-      c.nullable ? 'NULL' : '',
-    ].filter(Boolean);
   // Panning re-renders the same tables: the subtree is only diffed when
   // something it draws changed.
   const counts = host.connectionCounts.get(node.id);
@@ -66,14 +82,16 @@ export function renderErTable(host: DiagramHost, node: DiagramNode) {
     node.x, node.y, node.width, node.height, selected, host.connecting !== undefined,
     findClass(host, node.id), tabStop(host, node.id), host.a11yEnabled,
     host.a11yConnectionCounts, host.a11yNodeRoleDescription, counts?.in, counts?.out,
-    host.a11yEnabled ? itemName(host, 'node', node.id, node).name : '',
+    host.a11yEnabled ? getItemName(host, 'node', node.id, node).name : '',
     JSON.stringify(node.data), JSON.stringify(node.ports), JSON.stringify(node.labels), host.tooltip?.nodeId === node.id && !host.tooltip.connectorId,
+    host.extras.textsReady, host.locale, JSON.stringify(host.messages),
   ].join('|');
-  return guard([key], () => svg`<g class=${`diagram-node er-node${host.connecting ? ' connecting' : ''}${findClass(host, node.id)}`} data-node-id=${node.id}
+  // The texts are a default argument so that they are built only when the table is drawn again.
+  return guard([key], (texts = getTableTexts(host, node, columns.length)) => svg`<g class=${`diagram-node er-node${host.connecting ? ' connecting' : ''}${findClass(host, node.id)}`} data-node-id=${node.id}
       role="option" tabindex=${tabStop(host, node.id)} aria-selected=${selected ? 'true' : 'false'}
-      aria-label=${host.a11yEnabled ? itemName(host, 'node', node.id, node).name : `Table ${diagramLabelAccessibility(node).name ?? nodeLabel(node)}, ${columns.length} columns`}
-      aria-description=${host.a11yEnabled ? `${columns.length} columns${host.a11yConnectionCounts ? `. ${(host.connectionCounts.get(node.id)?.in ?? 0)} incoming, ${(host.connectionCounts.get(node.id)?.out ?? 0)} outgoing connections` : ''}` : (diagramLabelAccessibility(node).description ?? nothing)}
-      aria-roledescription=${host.a11yNodeRoleDescription || 'table'}
+      aria-label=${texts.label}
+      aria-description=${texts.description ?? nothing}
+      aria-roledescription=${texts.role}
       aria-describedby=${host.tooltip?.nodeId === node.id && !host.tooltip.connectorId ? 'war-diagram-tooltip' : nothing}
       @focus=${() => setNodeState(host, 'focusedId', node.id)}
       @blur=${() => setNodeState(host, 'focusedId', undefined)}
@@ -85,7 +103,7 @@ export function renderErTable(host: DiagramHost, node: DiagramNode) {
     <text class="er-title" x=${node.x + 12} y=${node.y + ER_HEADER_HEIGHT / 2}>${nodeLabel(node)}</text>
     ${columns.map((c, i) => {
       const y = node.y + ER_HEADER_HEIGHT + i * ER_ROW_HEIGHT;
-      const tags = badges(c);
+      const tags = getColumnBadges(c);
       return svg`<g class="er-row" data-column-id=${c.id}>
         <rect class="er-row-hit" x=${node.x} y=${y} width=${node.width} height=${ER_ROW_HEIGHT} fill="transparent"></rect>
         ${i > 0 ? svg`<line class="er-row-line" x1=${node.x} x2=${node.x + node.width} y1=${y} y2=${y}></line>` : ''}

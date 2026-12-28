@@ -58,6 +58,7 @@ type NativeElement = HTMLElement & {
   relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
   allowSelfReference?: boolean;
   connectorEditing?: boolean;
+  resetPathButton?: boolean;
   tableOptions?: DiagramTableOptions | undefined;
   searchEnabled?: boolean;
   searchCaseSensitive?: boolean;
@@ -200,6 +201,7 @@ export interface WarDiagramProps extends Omit<
   | 'relationshipRouting'
   | 'allowSelfReference'
   | 'connectorEditing'
+  | 'resetPathButton'
   | 'tableOptions'
   | 'searchEnabled'
   | 'searchCaseSensitive'
@@ -314,6 +316,7 @@ export interface WarDiagramProps extends Omit<
   | 'onTooltipHidden'
   | 'onReadOnlyChange'
   | 'onNodeMove'
+  | 'onNodeDrag'
   | 'onNodeResize'
   | 'onThemeChange'
   | 'onMarqueeSelect'
@@ -363,6 +366,7 @@ export interface WarDiagramProps extends Omit<
   relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
   allowSelfReference?: boolean;
   connectorEditing?: boolean;
+  resetPathButton?: boolean;
   tableOptions?: DiagramTableOptions | undefined;
   searchEnabled?: boolean;
   searchCaseSensitive?: boolean;
@@ -529,6 +533,9 @@ export interface WarDiagramProps extends Omit<
   ) => void;
   onReadOnlyChange?: (event: CustomEvent<{ readOnly: boolean }>) => void;
   onNodeMove?: (event: CustomEvent<{ id: string; node: DiagramNode }>) => void;
+  onNodeDrag?: (
+    event: CustomEvent<{ id: string; node: DiagramNode; ids: string[] }>,
+  ) => void;
   onNodeResize?: (
     event: CustomEvent<{
       id: string;
@@ -609,6 +616,7 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       relationshipRouting,
       allowSelfReference,
       connectorEditing,
+      resetPathButton,
       tableOptions,
       searchEnabled,
       searchCaseSensitive,
@@ -723,6 +731,7 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       onTooltipHidden,
       onReadOnlyChange,
       onNodeMove,
+      onNodeDrag,
       onNodeResize,
       onThemeChange,
       onMarqueeSelect,
@@ -778,6 +787,7 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       syncProp(node, 'relationshipRouting', relationshipRouting);
       syncProp(node, 'allowSelfReference', allowSelfReference);
       syncProp(node, 'connectorEditing', connectorEditing);
+      syncProp(node, 'resetPathButton', resetPathButton);
       syncProp(node, 'tableOptions', tableOptions);
       syncProp(node, 'searchEnabled', searchEnabled);
       syncProp(node, 'searchCaseSensitive', searchCaseSensitive);
@@ -965,6 +975,16 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
         onNodeMove?.(event as CustomEvent<{ id: string; node: DiagramNode }>);
       };
       node.addEventListener('war-node-move', handleonNodeMove);
+      const handleonNodeDrag = (event: Event) => {
+        onNodeDrag?.(
+          event as CustomEvent<{
+            id: string;
+            node: DiagramNode;
+            ids: string[];
+          }>,
+        );
+      };
+      node.addEventListener('war-node-drag', handleonNodeDrag);
       const handleonNodeResize = (event: Event) => {
         onNodeResize?.(
           event as CustomEvent<{
@@ -1112,6 +1132,7 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
           handleonReadOnlyChange,
         );
         node.removeEventListener('war-node-move', handleonNodeMove);
+        node.removeEventListener('war-node-drag', handleonNodeDrag);
         node.removeEventListener('war-node-resize', handleonNodeResize);
         node.removeEventListener('war-theme-change', handleonThemeChange);
         node.removeEventListener('war-marquee-select', handleonMarqueeSelect);

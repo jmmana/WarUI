@@ -14,12 +14,12 @@ export function applyStepMatch(host: DiagramHost, direction: 1 | -1): boolean {
   );
   if (next === undefined) return false;
   host.findIndex = next;
-  activateMatch(host);
+  handleMatchActivation(host);
   return true;
 }
 
-/** Executes activateMatch for WarDiagram. */
-export function activateMatch(host: DiagramHost): void {
+/** Selects the current match, brings it into view and reads it out. */
+export function handleMatchActivation(host: DiagramHost): void {
   const id = host.findIds[host.findIndex];
   if (!id) return;
   const node = host.model.getNode(id);
@@ -27,7 +27,8 @@ export function activateMatch(host: DiagramHost): void {
   const target = node ?? (connector ? host.model.getNode(connector.source.nodeId) : undefined);
   if (target) host.ensureVisible(target.id, 24);
   const label = node ? nodeLabel(node) : id;
-  host.findAnnouncement = `Match ${host.findIndex + 1} of ${host.findIds.length}: ${label}`;
+  const match = { index: host.findIndex + 1, total: host.findIds.length, label };
+  host.findAnnouncement = host.extras.getText('find.match', `Match ${match.index} of ${match.total}: ${label}`, match);
   host.emit('active-match-change', {
     index: host.findIndex,
     id,
@@ -118,7 +119,7 @@ export function applyDiagramFind(host: DiagramHost, query: string): string[] {
     ids: host.findIds,
     total: host.findIds.length,
   });
-  if (host.findIndex >= 0) activateMatch(host);
+  if (host.findIndex >= 0) handleMatchActivation(host);
   return host.findIds;
 }
 

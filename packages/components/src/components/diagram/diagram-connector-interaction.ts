@@ -11,7 +11,7 @@ import type { DiagramHost } from './diagram-host.js';
 import type { DiagramPointerTarget } from './pointer-target.js';
 import { userMaySelect, computeConnectorLayout } from './diagram-connector-selection.js';
 import { findLinkClass } from './diagram-find.js';
-import { onItemArrow, itemName } from './diagram-focus-navigation.js';
+import { onItemArrow, getItemName } from './diagram-focus-navigation.js';
 import { tabStop } from './diagram-groups-toolbar.js';
 import { completeNode } from './diagram-node-styles.js';
 import { openEditor, motionAllowed } from './diagram-table-editor.js';
@@ -50,6 +50,12 @@ function renderConnectorLabels(labels: DiagramConnector['labels'], route: Diagra
     if (degrees > 90 || degrees < -90) degrees += 180;
     return svg`<text part="connector-label" class=${`connector-label${label.background === false ? '' : ' halo'}`} x=${x} y=${y} transform=${label.rotate ? `rotate(${degrees} ${x} ${y})` : nothing}>${label.text}</text>`;
   });
+}
+
+/** What a screen reader calls a connector; the published default word is translated. */
+function getConnectorRole(host: DiagramHost): string {
+  const own = host.a11yEdgeRoleDescription;
+  return own && own !== 'connector' ? own : host.extras.getText('connector.role', 'connector');
 }
 
 /** Builds the line and group inline styles of a connector. */
@@ -92,7 +98,8 @@ export function renderConnector(host: DiagramHost, connector: DiagramConnector, 
   const decorator = (geometry: DiagramDecoratorGeometry | undefined, end: DiagramRoute['source'], name: string) =>
     renderConnectorDecorator(geometry, end, name, style, width);
   const labels = renderConnectorLabels(merged.labels, route);
-  const name = `Connector from ${nodeLabel(source) || source.id} to ${nodeLabel(target) || target.id}`;
+  const ends = { source: nodeLabel(source) || source.id, target: nodeLabel(target) || target.id };
+  const name = host.extras.getText('connector.name', `Connector from ${ends.source} to ${ends.target}`, ends);
   const selectable = host.connectorsSelectable;
   // pathLength=1 only while drawing in: it would rescale every dash pattern into a solid line.
   const drawing = host.effect?.id === connector.id;
@@ -104,8 +111,8 @@ export function renderConnector(host: DiagramHost, connector: DiagramConnector, 
       style=${styleMap(group)}
       role=${selectable ? 'button' : 'img'}
       tabindex=${selectable ? tabStop(host, connector.id) : nothing}
-      aria-label=${host.a11yEnabled ? itemName(host, 'edge', connector.id, connector).name : name}
-      aria-roledescription=${host.a11yEdgeRoleDescription || 'connector'}
+      aria-label=${host.a11yEnabled ? getItemName(host, 'edge', connector.id, connector).name : name}
+      aria-roledescription=${getConnectorRole(host)}
       aria-describedby=${host.tooltip?.connectorId === connector.id ? 'war-diagram-tooltip' : nothing}
       aria-pressed=${selectable ? (selected ? 'true' : 'false') : nothing}
       @click=${(event: MouseEvent) => handleConnectorClick(host, connector.id, event)}

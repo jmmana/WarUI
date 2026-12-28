@@ -80,6 +80,14 @@ function backgroundRect(
   return fill;
 }
 
+/** The default description of an exported drawing. */
+function getExportDescription(host: DiagramHost): string {
+  const nodes = host.model.nodes.length;
+  const connectors = host.model.connectors.length;
+  const english = `${nodes} ${nodes === 1 ? 'node' : 'nodes'} and ${connectors} ${connectors === 1 ? 'connector' : 'connectors'}.`;
+  return host.extras.getText('export.description', english, { nodes, connectors });
+}
+
 /**
    * Standalone SVG of the content, with theme colours resolved so it renders
    * anywhere. Selection, find and group-toggle adornments are left out, ids
@@ -96,10 +104,9 @@ export function getExportSvg(host: DiagramHost, options: number | DiagramSvgOpti
     const y = (bounds?.y ?? 0) - padding;
     const w = (bounds?.width ?? 0) + padding * 2;
     const h = (bounds?.height ?? 0) + padding * 2;
-    const title = escapeDiagramXml(opts.title ?? host.label ?? 'Diagram');
+    const title = escapeDiagramXml(opts.title ?? host.extras.getLabel() ?? 'Diagram');
     const desc = escapeDiagramXml(
-      opts.description ??
-        `${host.model.nodes.length} nodes and ${host.model.connectors.length} connectors.`,
+      opts.description ?? getExportDescription(host),
     );
     let body = '';
     if (surface && group && bounds) {

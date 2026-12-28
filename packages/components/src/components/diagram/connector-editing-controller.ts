@@ -246,14 +246,14 @@ class ConnectorEditing implements WarFeatureController {
         aria-label=${this.host.extras.t('waypoint.label', { index: index + 1, connector: connector.id })}
         data-connector-id=${connector.id} data-waypoint=${index}></circle>`,
     )}${
-      selected && first ? this.#renderReset(connector, first) : ''
+      selected && first && this.host.resetPathButton ? this.#renderReset(connector, first) : ''
     }`;
   }
 
   #renderReset(connector: DiagramConnector, first: DiagramPoint) {
     const text = this.host.extras.t('waypoint.reset');
     return svg`<rect class="war-reset-path" part="reset-path" x=${first.x + 10} y=${first.y - 26} height="18" rx="4" tabindex="0" role="button" aria-label=${text} data-connector-id=${connector.id}
-      @click=${() => updateWaypoints(this.host, connector, [])}></rect><text class="war-reset-path-label" x=${first.x + 16} y=${first.y - 13}>${text}</text>`;
+      @click=${() => updateWaypoints(this.host, connector, [])}></rect><text class="war-reset-path-label" part="reset-path-label" x=${first.x + 16} y=${first.y - 13}>${text}</text>`;
   }
 }
 
