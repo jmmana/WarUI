@@ -104,6 +104,8 @@ import type {
   WarDataViewUrlSync,
   WarDataViewVirtualization,
   WarDataViewVirtualizeOptions,
+  WarDataViewWarning,
+  WarDataViewWarningCode,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -115,6 +117,9 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  devMode?: boolean | undefined;
+  onWarning?: (warning: WarDataViewWarning) => void | undefined;
+  suppressWarnings?: WarDataViewWarningCode[] | undefined;
   emptyTemplate?: (
     context: WarDataViewEmptyContext,
   ) => WarDataViewTemplateResult;
@@ -446,6 +451,9 @@ type NativeElement = HTMLElement & {
 
 export interface WarDataViewProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'devMode'
+  | 'onWarning'
+  | 'suppressWarnings'
   | 'emptyTemplate'
   | 'anchorKey'
   | 'dataAdapter'
@@ -721,6 +729,9 @@ export interface WarDataViewProps extends Omit<
   | 'theme'
   | 'stateOptions'
 > {
+  devMode?: boolean | undefined;
+  onWarning?: (warning: WarDataViewWarning) => void | undefined;
+  suppressWarnings?: WarDataViewWarningCode[] | undefined;
   emptyTemplate?: (
     context: WarDataViewEmptyContext,
   ) => WarDataViewTemplateResult;
@@ -1053,6 +1064,9 @@ export interface WarDataViewProps extends Omit<
 export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
   function WarDataView(
     {
+      devMode,
+      onWarning,
+      suppressWarnings,
       emptyTemplate,
       anchorKey,
       dataAdapter,
@@ -1337,6 +1351,9 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      syncProp(node, 'devMode', devMode);
+      syncProp(node, 'onWarning', onWarning);
+      syncProp(node, 'suppressWarnings', suppressWarnings);
       syncProp(node, 'emptyTemplate', emptyTemplate);
       syncProp(node, 'anchorKey', anchorKey);
       syncProp(node, 'dataAdapter', dataAdapter);

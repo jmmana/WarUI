@@ -101,6 +101,8 @@ import type {
   WarDataViewUrlSync,
   WarDataViewVirtualization,
   WarDataViewVirtualizeOptions,
+  WarDataViewWarning,
+  WarDataViewWarningCode,
 } from '@warlockcode/warui';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
@@ -112,6 +114,9 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  devMode?: boolean | undefined;
+  onWarning?: (warning: WarDataViewWarning) => void | undefined;
+  suppressWarnings?: WarDataViewWarningCode[] | undefined;
   emptyTemplate?: (
     context: WarDataViewEmptyContext,
   ) => WarDataViewTemplateResult;
@@ -445,6 +450,15 @@ export const WarDataView = defineComponent({
   name: 'WarDataView',
   inheritAttrs: false,
   props: {
+    devMode: { type: null as unknown as PropType<boolean | undefined> },
+    onWarning: {
+      type: null as unknown as PropType<
+        (warning: WarDataViewWarning) => void | undefined
+      >,
+    },
+    suppressWarnings: {
+      type: null as unknown as PropType<WarDataViewWarningCode[] | undefined>,
+    },
     emptyTemplate: {
       type: null as unknown as PropType<
         (context: WarDataViewEmptyContext) => WarDataViewTemplateResult
@@ -1175,6 +1189,9 @@ export const WarDataView = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        syncProp(node, 'devMode', props.devMode);
+        syncProp(node, 'onWarning', props.onWarning);
+        syncProp(node, 'suppressWarnings', props.suppressWarnings);
         syncProp(node, 'emptyTemplate', props.emptyTemplate);
         syncProp(node, 'anchorKey', props.anchorKey);
         syncProp(node, 'dataAdapter', props.dataAdapter);

@@ -15,6 +15,16 @@ export interface ExtractedEntry {
   description: string;
   deprecated?: string;
   readonly?: boolean;
+  /** Parameters of a method, from its first signature. */
+  params?: ExtractedParam[];
+  returns?: string;
+}
+
+export interface ExtractedParam {
+  name: string;
+  /** The type with aliases resolved when they are literal unions. */
+  type: string;
+  optional: boolean;
 }
 
 const COMPONENTS = join(
@@ -85,6 +95,17 @@ export function extractReference(): ExtractedEntry[] {
       .find((one) => one.name === name)!;
   const print = (type: ts.Type): string =>
     sortLiterals(checker.typeToString(type, undefined, FORMAT));
+  /** A form needs the choices of a union, not the name of its alias. */
+  const printParam = (type: ts.Type): string => {
+    const value = type.getNonNullableType();
+    return value.isUnion() && value.types.every((one) => one.isStringLiteral())
+      ? sortLiterals(value.types.map((one) => print(one)).join(' | '))
+      : print(value);
+  };
+  const isOptional = (param: ts.Symbol): boolean => {
+    const node = param.valueDeclaration;
+    return !!node && ts.isParameter(node) && checker.isOptionalParameter(node);
+  };
   const describe = (symbol: ts.Symbol) => {
     const deprecated = symbol
       .getJsDocTags(checker)
@@ -124,8 +145,19 @@ export function extractReference(): ExtractedEntry[] {
       const lines = calls.map((call) =>
         sortLiterals(checker.signatureToString(call, undefined, FORMAT)),
       );
+      const signature = isMethod ? calls[0]! : undefined;
       return [
         {
+          ...(signature && {
+            params: signature.getParameters().map((param) => ({
+              name: param.name,
+              type: printParam(
+                checker.getTypeOfSymbolAtLocation(param, source),
+              ),
+              optional: isOptional(param),
+            })),
+            returns: print(signature.getReturnType()),
+          }),
           kind: isMethod ? 'method' : 'option',
           name: symbol.name,
           type: isMethod ? lines.join('\n') : print(type),
