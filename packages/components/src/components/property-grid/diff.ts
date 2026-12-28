@@ -54,14 +54,16 @@ export function computeDifferences(
 ): Difference[] {
   // A cycle was already compared on the way down.
   if (isEqual(before, after) || seen.has(after)) return found;
+  const isList = Array.isArray(before) && Array.isArray(after);
+  // Only what is walked into is remembered: two numbers may well be the same.
+  if (!isList && (!isEditableObject(before) || !isEditableObject(after))) {
+    found.push({ op: 'replace', path, value: after });
+    return found;
+  }
   seen.add(after);
   if (Array.isArray(before) && Array.isArray(after)) {
     computeListDifferences(before, after, path, found);
     seen.delete(after);
-    return found;
-  }
-  if (!isEditableObject(before) || !isEditableObject(after)) {
-    found.push({ op: 'replace', path, value: after });
     return found;
   }
   // Runs after each edit: an unchanged key costs no path.
