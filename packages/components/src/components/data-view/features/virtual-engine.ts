@@ -11,6 +11,7 @@ import { retainFocused } from '../virtualkeys.js';
 import { sizedWindow } from '../virtualoffsets-index.js';
 import { getDrawnColumns } from '../virtualcolumns.js';
 import { measureItemHeight } from '../virtualoffsets-measure.js';
+import { getLargeSorted } from '../virtualsort.js';
 
 /** One value of every module of the feature. */
 export const virtualEngineParts = [
@@ -20,4 +21,5 @@ export const virtualEngineParts = [
   sizedWindow,
   measureItemHeight,
   getDrawnColumns,
+  getLargeSorted,
 ] as const;
