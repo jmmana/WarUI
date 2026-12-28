@@ -1,3 +1,4 @@
+import { getFormatLocale } from './date-time-picker-locale.js';
 import { periodBounds, resolveViews, viewLadder } from '@warlockcode/warui-core/datetime/period';
 import type { ViewName } from '@warlockcode/warui-core/datetime/period';
 import { wallParts } from '@warlockcode/warui-core/datetime/zone';
@@ -129,18 +130,30 @@ function isPastLimit(host: DateTimePickerHost, direction: 'previous' | 'next') {
   return direction === 'previous' ? month.start - 1 < wall : month.end + 1 > wall;
 }
 
+/** The month a button leads to, written as the picker's locale writes it. */
+function getMonthName(host: DateTimePickerHost, month: number): string {
+  const locale = getFormatLocale(host);
+  if (!locale || host.headerFormats?.day) return handleHeaderText(host, month);
+  const format = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return format.format(month);
+}
+
 /** The default name of a navigation button, with the month it leads to when asked. */
 function getNavName(host: DateTimePickerHost, direction: 'previous' | 'next'): string {
   const unit = NAV_UNIT_LABELS[host.view];
   const fallback = direction === 'previous' ? `Previous ${unit}` : `Next ${unit}`;
-  const name =
-    host.ariaLabels?.[direction] ?? host.getUi(direction, fallback, { unit: host.text(unit) });
+  const own = host.ariaLabels?.[direction];
+  const name = own ?? host.getUi(direction, fallback, { unit: host.text(unit) });
   if (!host.navTargetLabels || host.view !== 'day') return name;
   // With another step the month one press leads to is not the next one.
   if (host.numberOfMonths !== undefined || host.navigationStep !== undefined) return name;
   const first = wallParts(handleFirstMonth(host));
   const target = Date.UTC(first.year, first.month - 1 + (direction === 'previous' ? -1 : 1), 1);
-  return `${name}, ${host.getDigits(handleHeaderText(host, target))}`;
+  const month = host.getDigits(getMonthName(host, target));
+  if (own !== undefined) return `${own}, ${month}`;
+  return direction === 'previous'
+    ? host.getUi('previousTarget', `Previous month, ${month}`, { month })
+    : host.getUi('nextTarget', `Next month, ${month}`, { month });
 }
 
 /** Says why a button at `min` or `max` did nothing. */

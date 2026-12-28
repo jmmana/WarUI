@@ -82,6 +82,20 @@ describe('DATE-A16-F19 header buttons', () => {
     expect(part(el, 'title').getAttribute('aria-expanded')).toBe('true');
   });
 
+  test('names read as a phrase in Spanish', async () => {
+    const { el } = await mount({
+      navTargetLabels: true,
+      locale: 'es',
+      localizedUi: true,
+    });
+    expect(part(el, 'previous').getAttribute('aria-label')).toBe(
+      'Mes anterior, abril de 2024',
+    );
+    expect(part(el, 'next').getAttribute('aria-label')).toBe(
+      'Mes siguiente, junio de 2024',
+    );
+  });
+
   test('a focusable button at the limit stays in the tab order and says why', async () => {
     const { el, said } = await mount({
       max: '2024-05-31',

@@ -15,6 +15,8 @@ function getShortcutKeys(texts: Record<string, string>) {
 }
 
 export const moreEn: Record<string, string> = {
+  previousTarget: 'Previous month, {month}',
+  nextTarget: 'Next month, {month}',
   calendar: 'Calendar',
   beforeMin: 'Before the earliest date',
   afterMax: 'After the latest date',
@@ -36,6 +38,8 @@ export const moreEn: Record<string, string> = {
 };
 
 export const moreEs: Record<string, string> = {
+  previousTarget: 'Mes anterior, {month}',
+  nextTarget: 'Mes siguiente, {month}',
   checking: 'Comprobando esta hora…',
   clock: 'Reloj',
   decrease: 'Disminuir {unit}',
