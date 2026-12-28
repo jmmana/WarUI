@@ -43,3 +43,18 @@ describe('war-date-time-picker errors and week headers', () => {
     },
   );
 });
+
+describe('war-date-time-picker period grid', () => {
+  it.each(['month', 'year', 'quarter'])(
+    'DATE-A16-F20 the cells of the %s view sit in rows',
+    async (mode) => {
+      const element = await mount({ mode, display: 'inline' });
+      const grid = element.shadowRoot!.querySelector('.cells[role="grid"]')!;
+      const rows = [...grid.children];
+      expect(rows.every((r) => r.getAttribute('role') === 'row')).toBe(true);
+      const cells = grid.querySelectorAll('[role="gridcell"]');
+      expect(cells.length).toBeGreaterThan(3);
+      expect(rows.length).toBe(Math.ceil(cells.length / 4));
+    },
+  );
+});

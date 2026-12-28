@@ -170,6 +170,13 @@ export function renderDaysGrid(host: DateTimePickerHost, month: number, multiple
   </div>`;
 }
 
+/** The period cells in rows of four, as `.cells` draws them. */
+function getCellRows<T>(items: readonly T[]): T[][] {
+  return Array.from({ length: Math.ceil(items.length / 4) }, (_, i) =>
+    items.slice(i * 4, i * 4 + 4),
+  );
+}
+
 /** Executes renderCells for WarDateTimePicker. */
 export function renderCells(host: DateTimePickerHost) {
   const items = handleCells(host);
@@ -180,6 +187,11 @@ export function renderCells(host: DateTimePickerHost) {
     class="cells"
     @keydown=${host.onGridKey}
   >
-    ${items.map((c) => host.cell(host.view, c.wall, c.label, c.outside))}
+    ${getCellRows(items).map(
+      (row) =>
+        html`<div role="row" class="cell-row">
+          ${row.map((c) => host.cell(host.view, c.wall, c.label, c.outside))}
+        </div>`,
+    )}
   </div>`;
 }
