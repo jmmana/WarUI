@@ -143,7 +143,7 @@ for (const theme of ['light', 'dark', 'high-contrast'])
     ]);
     expect(
       await ratio(page, button[0]!, [base, button[1]!]),
-    ).toBeGreaterThanOrEqual(4.5);
+    ).toBeGreaterThanOrEqual(theme === 'high-contrast' ? 7 : 4.5);
     const presets = await page.evaluate(async () => {
       const path = '/bundled-app/dashboard-chrome-presets.js';
       const module = (await import(/* @vite-ignore */ path)) as {

@@ -12,6 +12,16 @@ Three layers, from the lightest change to the heaviest:
 
 Names follow `--war-dash-<part or concern>-<property>[-<state>]`, in the groups gaps, radii, chrome, handles, placeholders, focus and motion.
 
+## Parts
+
+Every part is a shadow part, carries `data-part` and the class `war-dash__<name>` (the framework wrappers render the same element, so the names are the same there). `partClass` adds yours: a string for every part or one entry per part. `dashboardParts` lists them with their stability: renaming a stable part is a breaking change and needs a major version; experimental ones (`overflow`, `guides`, `hidden-menu`) may change in a minor one.
+
+The panels live in the shadow root. Page CSS reaches them only through parts and tokens; inherited properties such as `font` and `color` come through from the host. Content you slot in keeps the styles of the page. Each panel is labelled by an element of its own shadow root, or by the text of `data-title` in a custom header, so no label has to cross roots.
+
+## Focus
+
+The ring is an outline, so it survives forced colours, and the focused panel is drawn above its neighbours, so touching panels do not cut it. Tune it with the `focus` tokens; `radius-focus` changes the corners while focused, and the ring adds its offset to them. `getContrastFailures(name)` compares title and text (4.5, or 7 in high contrast) and the focus colour (3) with the panel background.
+
 ## Spacing and density
 
 `gap` and `padding` win over their tokens. A negative padding token counts as 0, and a negative gap token is not valid CSS, so the default applies.

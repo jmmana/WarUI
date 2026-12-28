@@ -84,6 +84,26 @@ test('a focusable drag handle picks the panel up from the keyboard (F13)', async
   await expect(tile(page, 'a')).not.toHaveAttribute('data-dragging');
 });
 
+test('negative spacing tokens neither overlap nor break the grid (F02)', async ({
+  page,
+}) => {
+  await mount(page, {
+    tokens: {
+      '--war-dash-padding-outer': '-20px',
+      '--war-dash-gap-column': '-20px',
+    },
+  });
+  await page.waitForTimeout(200);
+  const [a, grid] = await Promise.all(
+    [tile(page, 'a'), page.locator('.grid')].map(
+      async (l) => (await l.boundingBox())!,
+    ),
+  );
+  const b = (await tile(page, 'b').boundingBox())!;
+  expect(a!.x).toBe(grid!.x);
+  expect(Math.round(b.x - a!.x - a!.width)).toBe(8);
+});
+
 test.describe('on a touch screen', () => {
   test.use({ hasTouch: true });
   test('grip and handle are at least 44px (F05)', async ({ page }) => {

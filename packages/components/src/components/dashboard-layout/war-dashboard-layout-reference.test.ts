@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import './full.js';
+import { setDevMode } from '../../base/dev-warn.js';
+import { createDashboardTheme, setDashboardTheme } from './dashboard-themes.js';
 import { dashboardTokenReference } from './dashboard-token-reference.js';
 import { getDashboardStylesheet } from './dashboard-stylesheet.js';
 import { dashboardStyles } from './dashboard-styles.js';
@@ -41,5 +44,29 @@ describe('dashboard token reference', () => {
     }
     // The step of the pulse animation is not a look a page would theme.
     expect(literal).toEqual(['opacity: 0.4']);
+  });
+});
+
+describe('dashboard theming fallbacks', () => {
+  it('warns when a theme name is used twice', () => {
+    setDevMode(true);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    setDashboardTheme(createDashboardTheme('twice'));
+    setDashboardTheme(createDashboardTheme('twice'));
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
+    setDevMode(false);
+  });
+
+  // The unit DOM has no `@layer`, like the browsers the fallback is for.
+  it('keeps the rules unlayered where there is no @layer', async () => {
+    expect('CSSLayerBlockRule' in globalThis).toBe(false);
+    const el = document.createElement('war-dashboard-layout');
+    Object.assign(el, { cssLayer: true, styleInjection: 'style-tag' });
+    document.body.append(el);
+    const style = () => el.shadowRoot!.querySelector('style')!;
+    await vi.waitFor(() => expect(style().textContent).toContain('.tile'));
+    expect(style().textContent).not.toContain('@layer');
+    el.remove();
   });
 });
