@@ -1,5 +1,11 @@
 /** The options of the reset and revert actions. */
 import { PropertyGridForwardedApi } from './forwarded-api.js';
+import type {
+  WarPropertyIndicator,
+  WarPropertyIndicatorRenderer,
+  WarPropertyModifiedFilter,
+  WarPropertyResetAll,
+} from './reset-types.js';
 
 export abstract class PropertyGridRestoreOptions extends PropertyGridForwardedApi {
   /**
@@ -12,4 +18,32 @@ export abstract class PropertyGridRestoreOptions extends PropertyGridForwardedAp
   declare showRevertButton: boolean | undefined;
   /** Resets the focused row: `Control+Shift+Backspace`; `false` turns it off. */
   declare resetShortcut: string | false | undefined;
+  /** `resetAll` and its toolbar button ask first, in a dialog or with this. */
+  declare confirmReset: WarPropertyResetAll['confirm'];
+  /** Shows only the rows that changed, with their parents. */
+  declare modifiedFilter: WarPropertyModifiedFilter | undefined;
+  /** Handed to computed defaults as their third argument. */
+  declare defaultContext: unknown;
+  /** Parents say how many modified properties they hold. */
+  declare propagateModifiedState: boolean | undefined;
+  /** `equals` by type name, for properties without their own. */
+  declare typeComparers:
+    Record<string, (a: unknown, b: unknown) => boolean> | undefined;
+  /**
+   * `deep` (the default) compares content. `strict` compares with `===`;
+   * against the original, objects, lists, dates and maps still by content.
+   */
+  declare defaultComparer: 'strict' | 'deep' | undefined;
+  /** Numbers this close are the same value. */
+  declare floatTolerance: number | undefined;
+  /** Headings count their changed properties and offer to reset them. */
+  declare showCategoryBadges: boolean | undefined;
+  /** What the badge counts: `nonDefault` (the default), `dirty` or `both`. */
+  declare categoryBadgeMode: 'nonDefault' | 'dirty' | 'both' | undefined;
+  /** Marks rows away from their default; setting it replaces the usual marks. */
+  declare nonDefaultIndicator: WarPropertyIndicator | undefined;
+  /** Marks edited rows; setting it replaces the usual marks. */
+  declare dirtyIndicator: WarPropertyIndicator | undefined;
+  /** Extra content after the name of a row that changed. */
+  declare indicatorRenderer: WarPropertyIndicatorRenderer | undefined;
 }

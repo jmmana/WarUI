@@ -4,6 +4,7 @@ import { getRegion } from './binding.js';
 import { getDefault } from './constraints.js';
 import { hasDeclaredDefault } from './defaults.js';
 import { getRowId, getState } from './grid-state.js';
+import { formatName } from './property-infer.js';
 import { isShortcut } from './history-keys.js';
 import { getPathDescriptor } from './host-descriptors.js';
 import {
@@ -17,12 +18,12 @@ import {
 import { isPathDirty } from './baseline.js';
 import { applyHook } from './change-hook.js';
 import { isReadOnlyPath } from './read-only.js';
-import { applyPathReset } from './reset.js';
-import type { Outcome } from './property-commit.js';
+import { applyPathReset, applyRows } from './reset.js';
+import { applyDefault, type Outcome } from './property-commit.js';
 import type { PropertyRow } from './property-rows.js';
 import type { WarPropertyPath } from './property-grid-types.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
-import { resolvePath, type GridContext } from './features/grid.js';
+import { getAllRows, resolvePath, type GridContext } from './features/grid.js';
 
 /**
  * `reset` is to the declared default, `revert` to the original, and `changed`
@@ -33,15 +34,45 @@ export type RestoreAction = 'changed' | 'reset' | 'revert';
 const createCopyOf = (value: unknown) =>
   createSnapshot(value, isCopyable, createNodeCopy);
 
-/** Puts the value back to the declared default; false without one. */
+/** The rows below a path that a deep reset writes, the outermost ones. */
+function getDeepRows(context: GridContext, id: string): PropertyRow[] {
+  const below = `${id.slice(0, -1)},`;
+  const picked: string[] = [];
+  return getAllRows(context).filter((row): row is PropertyRow => {
+    if (row.kind !== 'property' || !row.id.startsWith(below)) return false;
+    if (row.readOnly || picked.some((one) => row.id.startsWith(one)))
+      return false;
+    // An object without a default goes back through its properties.
+    const isWhole = hasDeclaredDefault(row.descriptor);
+    if (row.type === 'object' && !isWhole) return false;
+    if (!row.nonDefault && (isWhole || !row.dirty)) return false;
+    picked.push(`${row.id.slice(0, -1)},`);
+    return true;
+  });
+}
+
+/**
+ * Puts the value back to the declared default; false without one. `deep`
+ * then resets what is below, as one history step.
+ */
 export function applyDefaultReset(
   context: GridContext,
   path: string | WarPropertyPath,
+  options: { readonly deep?: boolean } = {},
 ): Outcome {
   const keys = resolvePath(context, path);
   if (!keys) return false;
   const descriptor = getPathDescriptor(context.host, keys);
-  return hasDeclaredDefault(descriptor) && applyPathReset(context, keys);
+  if (hasDeclaredDefault(descriptor)) return applyPathReset(context, keys);
+  const id = getRowId(keys);
+  const isKnown = getAllRows(context).some((row) => row.id === id);
+  if (!options.deep || !isKnown || isReadOnlyPath(context, keys)) return false;
+  const rows = getDeepRows(context, id);
+  const below = `${id.slice(0, -1)},`;
+  const scope = getAllRows(context).filter((row) => row.id.startsWith(below));
+  const { paths, isDone } = applyRows(context, rows, applyDefault, scope);
+  if (paths.length) context.emit('property-reset', { keys: paths });
+  return isDone;
 }
 
 /** Says what went back, to the page and to a screen reader. */
@@ -52,7 +83,8 @@ function emitRevert(
 ): void {
   const path = formatPath(keys, 'dot');
   context.emit('property-revert', { path, previousValue, value });
-  const name = String(keys.at(-1));
+  const { label } = getPathDescriptor(context.host, keys);
+  const name = label ?? formatName(keys.at(-1)!);
   getRegion(context.host).announce(
     context.text('propertyGridRestored', { name }),
   );
@@ -78,13 +110,17 @@ export function applyRevert(
     return false;
   const state = getState(host);
   const id = getRowId(keys);
-  updateReverted(host, id);
   const before = state.targets.map((target) => getPath(target, keys));
   const after = state.baselines.map((copy) =>
     createCopyOf(getPath(copy, keys)),
   );
   const report = (isWritten: boolean) => {
-    if (isWritten) emitRevert(context, keys, [before[0], after[0]]);
+    // A refused revert keeps the mark and the edit waiting for `apply()`.
+    if (isWritten) {
+      updateReverted(host, id);
+      host.requestUpdate();
+      emitRevert(context, keys, [before[0], after[0]]);
+    }
     return isWritten;
   };
   if (before.every((value, i) => isEqual(value, after[i]))) {

@@ -25,11 +25,15 @@ import type {
   WarPropertyHistoryEntry,
   WarPropertyHistoryOptions,
   WarPropertyHistoryReason,
+  WarPropertyIndicator,
+  WarPropertyIndicatorRenderer,
   WarPropertyInferenceRules,
   WarPropertyMergeStrategy,
+  WarPropertyModifiedFilter,
   WarPropertyOperationFailure,
   WarPropertyPath,
   WarPropertyProposedChange,
+  WarPropertyResetAll,
   WarPropertyResolvedDescriptor,
   WarPropertySchemaOptions,
   WarPropertySortMode,
@@ -157,6 +161,19 @@ type NativeElement = HTMLElement & {
   showResetButton?: 'hover' | 'always' | 'never' | undefined;
   showRevertButton?: boolean | undefined;
   resetShortcut?: string | false | undefined;
+  confirmReset?: WarPropertyResetAll['confirm'];
+  modifiedFilter?: WarPropertyModifiedFilter | undefined;
+  defaultContext?: unknown;
+  propagateModifiedState?: boolean | undefined;
+  typeComparers?:
+    Record<string, (a: unknown, b: unknown) => boolean> | undefined;
+  defaultComparer?: 'strict' | 'deep' | undefined;
+  floatTolerance?: number | undefined;
+  showCategoryBadges?: boolean | undefined;
+  categoryBadgeMode?: 'nonDefault' | 'dirty' | 'both' | undefined;
+  nonDefaultIndicator?: WarPropertyIndicator | undefined;
+  dirtyIndicator?: WarPropertyIndicator | undefined;
+  indicatorRenderer?: WarPropertyIndicatorRenderer | undefined;
   selectedObject?: object | undefined;
 };
 
@@ -255,6 +272,18 @@ export interface WarPropertyGridProps extends Omit<
   | 'showResetButton'
   | 'showRevertButton'
   | 'resetShortcut'
+  | 'confirmReset'
+  | 'modifiedFilter'
+  | 'defaultContext'
+  | 'propagateModifiedState'
+  | 'typeComparers'
+  | 'defaultComparer'
+  | 'floatTolerance'
+  | 'showCategoryBadges'
+  | 'categoryBadgeMode'
+  | 'nonDefaultIndicator'
+  | 'dirtyIndicator'
+  | 'indicatorRenderer'
   | 'selectedObject'
   | 'onPinChange'
   | 'onStateRestored'
@@ -274,6 +303,9 @@ export interface WarPropertyGridProps extends Omit<
   | 'onItemAdded'
   | 'onItemRemoved'
   | 'onItemMoved'
+  | 'onCategoryReset'
+  | 'onGridReset'
+  | 'onFilterChange'
   | 'onPropertyRevert'
   | 'onPropertyReset'
   | 'onValidationChange'
@@ -292,6 +324,7 @@ export interface WarPropertyGridProps extends Omit<
   | 'onPropertiesChange'
   | 'onSortError'
   | 'onMetadataRecomputed'
+  | 'onDefaultsChange'
   | 'onLocaleChange'
   | 'onNameWidthChange'
   | 'onDirtyChange'
@@ -405,6 +438,19 @@ export interface WarPropertyGridProps extends Omit<
   showResetButton?: 'hover' | 'always' | 'never' | undefined;
   showRevertButton?: boolean | undefined;
   resetShortcut?: string | false | undefined;
+  confirmReset?: WarPropertyResetAll['confirm'];
+  modifiedFilter?: WarPropertyModifiedFilter | undefined;
+  defaultContext?: unknown;
+  propagateModifiedState?: boolean | undefined;
+  typeComparers?:
+    Record<string, (a: unknown, b: unknown) => boolean> | undefined;
+  defaultComparer?: 'strict' | 'deep' | undefined;
+  floatTolerance?: number | undefined;
+  showCategoryBadges?: boolean | undefined;
+  categoryBadgeMode?: 'nonDefault' | 'dirty' | 'both' | undefined;
+  nonDefaultIndicator?: WarPropertyIndicator | undefined;
+  dirtyIndicator?: WarPropertyIndicator | undefined;
+  indicatorRenderer?: WarPropertyIndicatorRenderer | undefined;
   selectedObject?: object | undefined;
   onPinChange?: (event: CustomEvent<{ key: string; pinned: boolean }>) => void;
   onStateRestored?: (
@@ -469,6 +515,18 @@ export interface WarPropertyGridProps extends Omit<
   onItemMoved?: (
     event: CustomEvent<{ key: string; fromIndex: number; toIndex: number }>,
   ) => void;
+  onCategoryReset?: (
+    event: CustomEvent<{
+      category: string;
+      target: string;
+      paths: string[];
+      skipped: string[];
+    }>,
+  ) => void;
+  onGridReset?: (
+    event: CustomEvent<{ target: string; paths: string[]; skipped: string[] }>,
+  ) => void;
+  onFilterChange?: (event: CustomEvent<{ modifiedFilter: string }>) => void;
   onPropertyRevert?: (
     event: CustomEvent<{
       path: string;
@@ -520,6 +578,7 @@ export interface WarPropertyGridProps extends Omit<
   ) => void;
   onSortError?: (event: CustomEvent<{ error: unknown }>) => void;
   onMetadataRecomputed?: (event: CustomEvent<{ keys: string[] }>) => void;
+  onDefaultsChange?: (event: CustomEvent<{ paths: string[] }>) => void;
   onLocaleChange?: (event: CustomEvent<{ locale: string }>) => void;
   onNameWidthChange?: (event: CustomEvent<{ nameWidth: number }>) => void;
   onDirtyChange?: (event: CustomEvent<{ dirty: boolean }>) => void;
@@ -622,6 +681,18 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       showResetButton,
       showRevertButton,
       resetShortcut,
+      confirmReset,
+      modifiedFilter,
+      defaultContext,
+      propagateModifiedState,
+      typeComparers,
+      defaultComparer,
+      floatTolerance,
+      showCategoryBadges,
+      categoryBadgeMode,
+      nonDefaultIndicator,
+      dirtyIndicator,
+      indicatorRenderer,
       selectedObject,
       onPinChange,
       onStateRestored,
@@ -641,6 +712,9 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       onItemAdded,
       onItemRemoved,
       onItemMoved,
+      onCategoryReset,
+      onGridReset,
+      onFilterChange,
       onPropertyRevert,
       onPropertyReset,
       onValidationChange,
@@ -659,6 +733,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       onPropertiesChange,
       onSortError,
       onMetadataRecomputed,
+      onDefaultsChange,
       onLocaleChange,
       onNameWidthChange,
       onDirtyChange,
@@ -767,6 +842,18 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'showResetButton', showResetButton);
       syncProp(node, 'showRevertButton', showRevertButton);
       syncProp(node, 'resetShortcut', resetShortcut);
+      syncProp(node, 'confirmReset', confirmReset);
+      syncProp(node, 'modifiedFilter', modifiedFilter);
+      syncProp(node, 'defaultContext', defaultContext);
+      syncProp(node, 'propagateModifiedState', propagateModifiedState);
+      syncProp(node, 'typeComparers', typeComparers);
+      syncProp(node, 'defaultComparer', defaultComparer);
+      syncProp(node, 'floatTolerance', floatTolerance);
+      syncProp(node, 'showCategoryBadges', showCategoryBadges);
+      syncProp(node, 'categoryBadgeMode', categoryBadgeMode);
+      syncProp(node, 'nonDefaultIndicator', nonDefaultIndicator);
+      syncProp(node, 'dirtyIndicator', dirtyIndicator);
+      syncProp(node, 'indicatorRenderer', indicatorRenderer);
       syncProp(node, 'selectedObject', selectedObject);
       const handleonPinChange = (event: Event) => {
         onPinChange?.(event as CustomEvent<{ key: string; pinned: boolean }>);
@@ -893,6 +980,31 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         );
       };
       node.addEventListener('war-item-moved', handleonItemMoved);
+      const handleonCategoryReset = (event: Event) => {
+        onCategoryReset?.(
+          event as CustomEvent<{
+            category: string;
+            target: string;
+            paths: string[];
+            skipped: string[];
+          }>,
+        );
+      };
+      node.addEventListener('war-category-reset', handleonCategoryReset);
+      const handleonGridReset = (event: Event) => {
+        onGridReset?.(
+          event as CustomEvent<{
+            target: string;
+            paths: string[];
+            skipped: string[];
+          }>,
+        );
+      };
+      node.addEventListener('war-grid-reset', handleonGridReset);
+      const handleonFilterChange = (event: Event) => {
+        onFilterChange?.(event as CustomEvent<{ modifiedFilter: string }>);
+      };
+      node.addEventListener('war-filter-change', handleonFilterChange);
       const handleonPropertyRevert = (event: Event) => {
         onPropertyRevert?.(
           event as CustomEvent<{
@@ -1019,6 +1131,10 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         'war-metadata-recomputed',
         handleonMetadataRecomputed,
       );
+      const handleonDefaultsChange = (event: Event) => {
+        onDefaultsChange?.(event as CustomEvent<{ paths: string[] }>);
+      };
+      node.addEventListener('war-defaults-change', handleonDefaultsChange);
       const handleonLocaleChange = (event: Event) => {
         onLocaleChange?.(event as CustomEvent<{ locale: string }>);
       };
@@ -1074,6 +1190,9 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         node.removeEventListener('war-item-added', handleonItemAdded);
         node.removeEventListener('war-item-removed', handleonItemRemoved);
         node.removeEventListener('war-item-moved', handleonItemMoved);
+        node.removeEventListener('war-category-reset', handleonCategoryReset);
+        node.removeEventListener('war-grid-reset', handleonGridReset);
+        node.removeEventListener('war-filter-change', handleonFilterChange);
         node.removeEventListener('war-property-revert', handleonPropertyRevert);
         node.removeEventListener('war-property-reset', handleonPropertyReset);
         node.removeEventListener(
@@ -1125,6 +1244,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
           'war-metadata-recomputed',
           handleonMetadataRecomputed,
         );
+        node.removeEventListener('war-defaults-change', handleonDefaultsChange);
         node.removeEventListener('war-locale-change', handleonLocaleChange);
         node.removeEventListener(
           'war-name-width-change',

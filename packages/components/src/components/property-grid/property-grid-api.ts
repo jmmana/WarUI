@@ -1,4 +1,8 @@
 /** The methods of `war-property-grid`; they load its code on first use. */
+import type {
+  WarPropertyModifiedFilter,
+  WarPropertyResetAll,
+} from './reset-types.js';
 import { featureModule, loadFeature } from '../../base/features.js';
 import { WarElement } from '../../base/war-element.js';
 import type * as Grid from './features/grid.js';
@@ -92,10 +96,20 @@ export abstract class PropertyGridApi extends WarElement {
     return this.reset(path);
   }
 
-  /** `reset` of every property. */
-  resetAll(): Promise<boolean> {
-    return this.reset();
-  }
+  /**
+   * `reset` of every property, as one step. `target` picks the declared
+   * defaults or the loaded values; `confirm` asks first.
+   */
+  abstract resetAll(options?: WarPropertyResetAll): Promise<boolean>;
+
+  /** `reset` of one category, as one step; `target` is `default` unset. */
+  abstract resetCategory(
+    category: string,
+    options?: { readonly target?: 'default' | 'original' },
+  ): Promise<boolean>;
+
+  /** Shows only changed rows; the same mode again drops the rows kept. */
+  abstract setModifiedFilter(mode: WarPropertyModifiedFilter): Promise<void>;
 
   /** True when a value differs from the clean copy. */
   get isDirty(): boolean {
@@ -122,9 +136,14 @@ export abstract class PropertyGridApi extends WarElement {
   abstract getResolvedDescriptors(): WarPropertyResolvedDescriptor[];
 
   /** The paths that differ from the clean copy, sorted. */
-  abstract getDirtyPaths(): (string | symbol)[][];
+  abstract getDirtyPaths(options?: {
+    readonly includeAncestors?: boolean;
+  }): (string | symbol)[][];
   /** The same as dot text, `lines[0].name`. */
-  abstract getDirtyPaths(options: { readonly format: 'dot' }): string[];
+  abstract getDirtyPaths(options: {
+    readonly format: 'dot';
+    readonly includeAncestors?: boolean;
+  }): string[];
 
   /** The paths of the rows away from their declared default, sorted. */
   abstract getNonDefaultPaths(): (string | symbol)[][];
@@ -151,6 +170,9 @@ export abstract class PropertyGridApi extends WarElement {
 
   /** Makes the property count as dirty, even when it equals the original. */
   abstract markDirty(path: string | WarPropertyPath): void;
+
+  /** Computes every computed default again, after outside data changed. */
+  abstract refreshDefaults(): void;
 
   /** The differences as paths, an RFC 6902 patch or a merge patch. */
   abstract getDiff(format?: 'paths' | 'jsonPatch' | 'mergePatch'): unknown;
@@ -225,8 +247,14 @@ export abstract class PropertyGridApi extends WarElement {
   /** Restores the default (or given) value of one property, or of all. */
   abstract reset(path?: string | WarPropertyPath): Promise<boolean>;
 
-  /** `reset` to the declared default; false when there is none. */
-  abstract resetToDefault(path: string | WarPropertyPath): Promise<boolean>;
+  /**
+   * `reset` to the declared default; false when there is none. With `deep`,
+   * an object without one resets its properties.
+   */
+  abstract resetToDefault(
+    path: string | WarPropertyPath,
+    options?: { readonly deep?: boolean },
+  ): Promise<boolean>;
 
   /** Puts back the value the property had when the data was bound. */
   abstract revertToOriginal(path: string | WarPropertyPath): Promise<boolean>;

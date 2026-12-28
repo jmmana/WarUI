@@ -32,11 +32,15 @@ import type {
   WarPropertyHistoryEntry,
   WarPropertyHistoryOptions,
   WarPropertyHistoryReason,
+  WarPropertyIndicator,
+  WarPropertyIndicatorRenderer,
   WarPropertyInferenceRules,
   WarPropertyMergeStrategy,
+  WarPropertyModifiedFilter,
   WarPropertyOperationFailure,
   WarPropertyPath,
   WarPropertyProposedChange,
+  WarPropertyResetAll,
   WarPropertyResolvedDescriptor,
   WarPropertySchemaOptions,
   WarPropertySortMode,
@@ -155,6 +159,19 @@ type NativeElement = HTMLElement & {
   showResetButton?: 'hover' | 'always' | 'never' | undefined;
   showRevertButton?: boolean | undefined;
   resetShortcut?: string | false | undefined;
+  confirmReset?: WarPropertyResetAll['confirm'];
+  modifiedFilter?: WarPropertyModifiedFilter | undefined;
+  defaultContext?: unknown;
+  propagateModifiedState?: boolean | undefined;
+  typeComparers?:
+    Record<string, (a: unknown, b: unknown) => boolean> | undefined;
+  defaultComparer?: 'strict' | 'deep' | undefined;
+  floatTolerance?: number | undefined;
+  showCategoryBadges?: boolean | undefined;
+  categoryBadgeMode?: 'nonDefault' | 'dirty' | 'both' | undefined;
+  nonDefaultIndicator?: WarPropertyIndicator | undefined;
+  dirtyIndicator?: WarPropertyIndicator | undefined;
+  indicatorRenderer?: WarPropertyIndicatorRenderer | undefined;
   selectedObject?: object | undefined;
 };
 
@@ -184,6 +201,9 @@ type NativeElement = HTMLElement & {
       (war-item-added)="handleonItemAdded($event)"
       (war-item-removed)="handleonItemRemoved($event)"
       (war-item-moved)="handleonItemMoved($event)"
+      (war-category-reset)="handleonCategoryReset($event)"
+      (war-grid-reset)="handleonGridReset($event)"
+      (war-filter-change)="handleonFilterChange($event)"
       (war-property-revert)="handleonPropertyRevert($event)"
       (war-property-reset)="handleonPropertyReset($event)"
       (war-validation-change)="handleonValidationChange($event)"
@@ -202,6 +222,7 @@ type NativeElement = HTMLElement & {
       (war-properties-change)="handleonPropertiesChange($event)"
       (war-sort-error)="handleonSortError($event)"
       (war-metadata-recomputed)="handleonMetadataRecomputed($event)"
+      (war-defaults-change)="handleonDefaultsChange($event)"
       (war-locale-change)="handleonLocaleChange($event)"
       (war-name-width-change)="handleonNameWidthChange($event)"
       (war-dirty-change)="handleonDirtyChange($event)"
@@ -344,6 +365,24 @@ export class WarPropertyGrid {
   readonly showResetButton = input<'hover' | 'always' | 'never' | undefined>();
   readonly showRevertButton = input<boolean | undefined>();
   readonly resetShortcut = input<string | false | undefined>();
+  readonly confirmReset = input<WarPropertyResetAll['confirm']>();
+  readonly modifiedFilter = input<WarPropertyModifiedFilter | undefined>();
+  readonly defaultContext = input<unknown>();
+  readonly propagateModifiedState = input<boolean | undefined>();
+  readonly typeComparers = input<
+    Record<string, (a: unknown, b: unknown) => boolean> | undefined
+  >();
+  readonly defaultComparer = input<'strict' | 'deep' | undefined>();
+  readonly floatTolerance = input<number | undefined>();
+  readonly showCategoryBadges = input<boolean | undefined>();
+  readonly categoryBadgeMode = input<
+    'nonDefault' | 'dirty' | 'both' | undefined
+  >();
+  readonly nonDefaultIndicator = input<WarPropertyIndicator | undefined>();
+  readonly dirtyIndicator = input<WarPropertyIndicator | undefined>();
+  readonly indicatorRenderer = input<
+    WarPropertyIndicatorRenderer | undefined
+  >();
   readonly selectedObject = input<object | undefined>();
   readonly pinChange = output<CustomEvent<{ key: string; pinned: boolean }>>();
   readonly stateRestored =
@@ -401,6 +440,19 @@ export class WarPropertyGrid {
     output<CustomEvent<{ key: string; index: number; value: unknown }>>();
   readonly itemMoved =
     output<CustomEvent<{ key: string; fromIndex: number; toIndex: number }>>();
+  readonly categoryReset = output<
+    CustomEvent<{
+      category: string;
+      target: string;
+      paths: string[];
+      skipped: string[];
+    }>
+  >();
+  readonly gridReset =
+    output<
+      CustomEvent<{ target: string; paths: string[]; skipped: string[] }>
+    >();
+  readonly filterChange = output<CustomEvent<{ modifiedFilter: string }>>();
   readonly propertyRevert =
     output<
       CustomEvent<{ path: string; previousValue: unknown; value: unknown }>
@@ -441,6 +493,7 @@ export class WarPropertyGrid {
     output<CustomEvent<{ added: string[]; removed: string[] }>>();
   readonly sortError = output<CustomEvent<{ error: unknown }>>();
   readonly metadataRecomputed = output<CustomEvent<{ keys: string[] }>>();
+  readonly defaultsChange = output<CustomEvent<{ paths: string[] }>>();
   readonly localeChange = output<CustomEvent<{ locale: string }>>();
   readonly nameWidthChange = output<CustomEvent<{ nameWidth: number }>>();
   readonly dirtyChange = output<CustomEvent<{ dirty: boolean }>>();
@@ -568,6 +621,22 @@ export class WarPropertyGrid {
       syncProp(control, 'showResetButton', this.showResetButton());
       syncProp(control, 'showRevertButton', this.showRevertButton());
       syncProp(control, 'resetShortcut', this.resetShortcut());
+      syncProp(control, 'confirmReset', this.confirmReset());
+      syncProp(control, 'modifiedFilter', this.modifiedFilter());
+      syncProp(control, 'defaultContext', this.defaultContext());
+      syncProp(
+        control,
+        'propagateModifiedState',
+        this.propagateModifiedState(),
+      );
+      syncProp(control, 'typeComparers', this.typeComparers());
+      syncProp(control, 'defaultComparer', this.defaultComparer());
+      syncProp(control, 'floatTolerance', this.floatTolerance());
+      syncProp(control, 'showCategoryBadges', this.showCategoryBadges());
+      syncProp(control, 'categoryBadgeMode', this.categoryBadgeMode());
+      syncProp(control, 'nonDefaultIndicator', this.nonDefaultIndicator());
+      syncProp(control, 'dirtyIndicator', this.dirtyIndicator());
+      syncProp(control, 'indicatorRenderer', this.indicatorRenderer());
       syncProp(control, 'selectedObject', this.selectedObject());
     });
   }
@@ -718,6 +787,33 @@ export class WarPropertyGrid {
     this.itemMoved.emit(customEvent);
   }
 
+  protected handleonCategoryReset(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      category: string;
+      target: string;
+      paths: string[];
+      skipped: string[];
+    }>;
+
+    this.categoryReset.emit(customEvent);
+  }
+
+  protected handleonGridReset(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      target: string;
+      paths: string[];
+      skipped: string[];
+    }>;
+
+    this.gridReset.emit(customEvent);
+  }
+
+  protected handleonFilterChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ modifiedFilter: string }>;
+
+    this.filterChange.emit(customEvent);
+  }
+
   protected handleonPropertyRevert(event: Event): void {
     const customEvent = event as CustomEvent<{
       path: string;
@@ -857,6 +953,12 @@ export class WarPropertyGrid {
     const customEvent = event as CustomEvent<{ keys: string[] }>;
 
     this.metadataRecomputed.emit(customEvent);
+  }
+
+  protected handleonDefaultsChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ paths: string[] }>;
+
+    this.defaultsChange.emit(customEvent);
   }
 
   protected handleonLocaleChange(event: Event): void {

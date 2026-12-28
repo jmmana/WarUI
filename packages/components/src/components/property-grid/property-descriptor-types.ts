@@ -177,6 +177,8 @@ export interface WarPropertyDescriptor<Meta = Record<string, unknown>> {
   readonly dependsOn?: readonly string[];
   /** Replaces the comparison of the value with `defaultValue`. */
   readonly isDefault?: (value: unknown, defaultValue: unknown) => boolean;
+  /** When two values count as the same, for the changed and dirty marks. */
+  readonly equals?: (a: unknown, b: unknown) => boolean;
   readonly min?: number;
   readonly max?: number;
   readonly step?: number;
@@ -199,7 +201,9 @@ export interface WarPropertyDescriptor<Meta = Record<string, unknown>> {
   ) => string | null | undefined;
   /**
    * What "reset" restores; without it, the value the grid was given. A
-   * function is called for a fresh value each time.
+   * function is called for a fresh value each time. One with parameters, or
+   * with `dependsOn`, is computed: it gets the object, the descriptor and
+   * `defaultContext`, and must not return a promise.
    */
   readonly defaultValue?: unknown;
   /** Says whether there is a default; else the `defaultValue` key does. */

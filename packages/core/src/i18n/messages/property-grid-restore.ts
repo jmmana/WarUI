@@ -1,10 +1,81 @@
 // Texts of putting a property of property-grid back.
 export const en = {
+  propertyGridContains: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: {
+      one: 'contains # modified property',
+      other: 'contains # modified properties',
+    },
+  },
+  propertyGridModifiedCount: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: { one: '# modified', other: '# modified' },
+  },
+  propertyGridResetCategory: 'Reset {name}',
+  propertyGridResetConfirm: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: { one: 'Reset # property?', other: 'Reset # properties?' },
+  },
+  propertyGridResetDone: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: { one: '# property reset', other: '# properties reset' },
+  },
+  propertyGridFiltered: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: { one: '# property shown', other: '# properties shown' },
+  },
+  propertyGridNoneModified: 'No property is changed',
+  propertyGridShowModified: 'Show changed only',
   propertyGridRevert: 'Revert {name} to original value',
   propertyGridRestored: '{name} is back to its original value',
 };
 
 export const es = {
+  propertyGridContains: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: {
+      one: 'contiene # propiedad modificada',
+      other: 'contiene # propiedades modificadas',
+    },
+  },
+  propertyGridModifiedCount: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: { one: '# modificada', other: '# modificadas' },
+  },
+  propertyGridResetCategory: 'Restablecer {name}',
+  propertyGridResetConfirm: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: {
+      one: '¿Restablecer # propiedad?',
+      other: '¿Restablecer # propiedades?',
+    },
+  },
+  propertyGridResetDone: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: {
+      one: '# propiedad restablecida',
+      other: '# propiedades restablecidas',
+    },
+  },
+  propertyGridFiltered: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: {
+      one: '# propiedad a la vista',
+      other: '# propiedades a la vista',
+    },
+  },
+  propertyGridNoneModified: 'No hay propiedades cambiadas',
+  propertyGridShowModified: 'Ver solo lo cambiado',
   propertyGridRevert: 'Revertir {name} al valor original',
   propertyGridRestored: '{name} volvió a su valor original',
 };

@@ -4,6 +4,10 @@
  * subclasses can call `super`. The interface must list them itself.
  */
 import type {
+  WarPropertyModifiedFilter,
+  WarPropertyResetAll,
+} from './reset-types.js';
+import type {
   WarPropertyHistoryEntry,
   WarPropertyPath,
   WarPropertyResolvedDescriptor,
@@ -32,8 +36,13 @@ export interface PropertyGridForwardedApi {
   beginUpdate(): Promise<void>;
   endUpdate(): Promise<void>;
   getResolvedDescriptors(): WarPropertyResolvedDescriptor[];
-  getDirtyPaths(): (string | symbol)[][];
-  getDirtyPaths(options: { readonly format: 'dot' }): string[];
+  getDirtyPaths(options?: {
+    readonly includeAncestors?: boolean;
+  }): (string | symbol)[][];
+  getDirtyPaths(options: {
+    readonly format: 'dot';
+    readonly includeAncestors?: boolean;
+  }): string[];
   getNonDefaultPaths(): (string | symbol)[][];
   getNonDefaultPaths(options: { readonly format: 'dot' }): string[];
   getDefaultValue(path: string | WarPropertyPath): unknown;
@@ -43,6 +52,7 @@ export interface PropertyGridForwardedApi {
   isPathDirty(path: string | WarPropertyPath): boolean;
   acceptChanges(paths?: readonly (string | WarPropertyPath)[]): void;
   markDirty(path: string | WarPropertyPath): void;
+  refreshDefaults(): void;
   getDiff(format?: 'paths' | 'jsonPatch' | 'mergePatch'): unknown;
   markClean(): void;
   refresh(path?: string | WarPropertyPath): void;
@@ -63,7 +73,16 @@ export interface PropertyGridForwardedApi {
     options?: { readonly record?: boolean },
   ): Promise<boolean>;
   reset(path?: string | WarPropertyPath): Promise<boolean>;
-  resetToDefault(path: string | WarPropertyPath): Promise<boolean>;
+  resetAll(options?: WarPropertyResetAll): Promise<boolean>;
+  setModifiedFilter(mode: WarPropertyModifiedFilter): Promise<void>;
+  resetCategory(
+    category: string,
+    options?: { readonly target?: 'default' | 'original' },
+  ): Promise<boolean>;
+  resetToDefault(
+    path: string | WarPropertyPath,
+    options?: { readonly deep?: boolean },
+  ): Promise<boolean>;
   revertToOriginal(path: string | WarPropertyPath): Promise<boolean>;
   validate(): Promise<WarPropertyError[]>;
   focusProperty(path: string | WarPropertyPath): Promise<boolean>;

@@ -3,6 +3,7 @@
  * the method's name. Those that answer at once get the element; the rest get
  * the context.
  */
+import { applyDerivedRefresh } from './derive.js';
 import { loadFailedProviders } from './async-sources.js';
 import { applyDiscard, applyPending, applyTransaction } from './batch.js';
 import {
@@ -40,6 +41,9 @@ import {
   updateBaseline,
 } from './grid-reports.js';
 import { updateFromSource } from './refresh.js';
+import { applyCategoryReset } from './category-reset.js';
+import { applyGridReset } from './grid-reset.js';
+import { applyModifiedFilter } from './modified-filter.js';
 import { applyReset } from './reset.js';
 import { applyDefaultReset, applyRevert } from './row-reset.js';
 import { getResolvedDescriptors } from './resolved.js';
@@ -67,6 +71,9 @@ export {
   applyDiscard as discard,
   applyPropertyRemoval as removeProperty,
   applyReset as reset,
+  applyGridReset as resetAll,
+  applyCategoryReset as resetCategory,
+  applyModifiedFilter as setModifiedFilter,
   applyDefaultReset as resetToDefault,
   applyRevert as revertToOriginal,
   applyRollback as rollbackTransaction,
@@ -90,6 +97,7 @@ export {
   isPathDirty,
   handleAccept as acceptChanges,
   setDirtyMark as markDirty,
+  applyDerivedRefresh as refreshDefaults,
   getErrors as validate,
   getHistory,
   getHistoryLength,

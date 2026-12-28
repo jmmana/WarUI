@@ -22,11 +22,15 @@ import type {
   WarPropertyHistoryEntry,
   WarPropertyHistoryOptions,
   WarPropertyHistoryReason,
+  WarPropertyIndicator,
+  WarPropertyIndicatorRenderer,
   WarPropertyInferenceRules,
   WarPropertyMergeStrategy,
+  WarPropertyModifiedFilter,
   WarPropertyOperationFailure,
   WarPropertyPath,
   WarPropertyProposedChange,
+  WarPropertyResetAll,
   WarPropertyResolvedDescriptor,
   WarPropertySchemaOptions,
   WarPropertySortMode,
@@ -153,6 +157,19 @@ type NativeElement = HTMLElement & {
   showResetButton?: 'hover' | 'always' | 'never' | undefined;
   showRevertButton?: boolean | undefined;
   resetShortcut?: string | false | undefined;
+  confirmReset?: WarPropertyResetAll['confirm'];
+  modifiedFilter?: WarPropertyModifiedFilter | undefined;
+  defaultContext?: unknown;
+  propagateModifiedState?: boolean | undefined;
+  typeComparers?:
+    Record<string, (a: unknown, b: unknown) => boolean> | undefined;
+  defaultComparer?: 'strict' | 'deep' | undefined;
+  floatTolerance?: number | undefined;
+  showCategoryBadges?: boolean | undefined;
+  categoryBadgeMode?: 'nonDefault' | 'dirty' | 'both' | undefined;
+  nonDefaultIndicator?: WarPropertyIndicator | undefined;
+  dirtyIndicator?: WarPropertyIndicator | undefined;
+  indicatorRenderer?: WarPropertyIndicatorRenderer | undefined;
   selectedObject?: object | undefined;
 };
 
@@ -415,6 +432,44 @@ export const WarPropertyGrid = defineComponent({
     resetShortcut: {
       type: null as unknown as PropType<string | false | undefined>,
     },
+    confirmReset: {
+      type: null as unknown as PropType<WarPropertyResetAll['confirm']>,
+    },
+    modifiedFilter: {
+      type: null as unknown as PropType<WarPropertyModifiedFilter | undefined>,
+    },
+    defaultContext: { type: null as unknown as PropType<unknown> },
+    propagateModifiedState: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    typeComparers: {
+      type: null as unknown as PropType<
+        Record<string, (a: unknown, b: unknown) => boolean> | undefined
+      >,
+    },
+    defaultComparer: {
+      type: null as unknown as PropType<'strict' | 'deep' | undefined>,
+    },
+    floatTolerance: { type: null as unknown as PropType<number | undefined> },
+    showCategoryBadges: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    categoryBadgeMode: {
+      type: null as unknown as PropType<
+        'nonDefault' | 'dirty' | 'both' | undefined
+      >,
+    },
+    nonDefaultIndicator: {
+      type: null as unknown as PropType<WarPropertyIndicator | undefined>,
+    },
+    dirtyIndicator: {
+      type: null as unknown as PropType<WarPropertyIndicator | undefined>,
+    },
+    indicatorRenderer: {
+      type: null as unknown as PropType<
+        WarPropertyIndicatorRenderer | undefined
+      >,
+    },
     selectedObject: { type: null as unknown as PropType<object | undefined> },
   },
   emits: {
@@ -486,6 +541,23 @@ export const WarPropertyGrid = defineComponent({
     'item-moved': (
       event: CustomEvent<{ key: string; fromIndex: number; toIndex: number }>,
     ) => event instanceof CustomEvent,
+    'category-reset': (
+      event: CustomEvent<{
+        category: string;
+        target: string;
+        paths: string[];
+        skipped: string[];
+      }>,
+    ) => event instanceof CustomEvent,
+    'grid-reset': (
+      event: CustomEvent<{
+        target: string;
+        paths: string[];
+        skipped: string[];
+      }>,
+    ) => event instanceof CustomEvent,
+    'filter-change': (event: CustomEvent<{ modifiedFilter: string }>) =>
+      event instanceof CustomEvent,
     'property-revert': (
       event: CustomEvent<{
         path: string;
@@ -543,6 +615,8 @@ export const WarPropertyGrid = defineComponent({
     'sort-error': (event: CustomEvent<{ error: unknown }>) =>
       event instanceof CustomEvent,
     'metadata-recomputed': (event: CustomEvent<{ keys: string[] }>) =>
+      event instanceof CustomEvent,
+    'defaults-change': (event: CustomEvent<{ paths: string[] }>) =>
       event instanceof CustomEvent,
     'locale-change': (event: CustomEvent<{ locale: string }>) =>
       event instanceof CustomEvent,
@@ -658,6 +732,18 @@ export const WarPropertyGrid = defineComponent({
         syncProp(node, 'showResetButton', props.showResetButton);
         syncProp(node, 'showRevertButton', props.showRevertButton);
         syncProp(node, 'resetShortcut', props.resetShortcut);
+        syncProp(node, 'confirmReset', props.confirmReset);
+        syncProp(node, 'modifiedFilter', props.modifiedFilter);
+        syncProp(node, 'defaultContext', props.defaultContext);
+        syncProp(node, 'propagateModifiedState', props.propagateModifiedState);
+        syncProp(node, 'typeComparers', props.typeComparers);
+        syncProp(node, 'defaultComparer', props.defaultComparer);
+        syncProp(node, 'floatTolerance', props.floatTolerance);
+        syncProp(node, 'showCategoryBadges', props.showCategoryBadges);
+        syncProp(node, 'categoryBadgeMode', props.categoryBadgeMode);
+        syncProp(node, 'nonDefaultIndicator', props.nonDefaultIndicator);
+        syncProp(node, 'dirtyIndicator', props.dirtyIndicator);
+        syncProp(node, 'indicatorRenderer', props.indicatorRenderer);
         syncProp(node, 'selectedObject', props.selectedObject);
       },
       { flush: 'post' },
@@ -780,6 +866,30 @@ export const WarPropertyGrid = defineComponent({
           ) => {
             emit('item-moved', event);
           },
+          'on:war-category-reset': (
+            event: CustomEvent<{
+              category: string;
+              target: string;
+              paths: string[];
+              skipped: string[];
+            }>,
+          ) => {
+            emit('category-reset', event);
+          },
+          'on:war-grid-reset': (
+            event: CustomEvent<{
+              target: string;
+              paths: string[];
+              skipped: string[];
+            }>,
+          ) => {
+            emit('grid-reset', event);
+          },
+          'on:war-filter-change': (
+            event: CustomEvent<{ modifiedFilter: string }>,
+          ) => {
+            emit('filter-change', event);
+          },
           'on:war-property-revert': (
             event: CustomEvent<{
               path: string;
@@ -886,6 +996,11 @@ export const WarPropertyGrid = defineComponent({
             event: CustomEvent<{ keys: string[] }>,
           ) => {
             emit('metadata-recomputed', event);
+          },
+          'on:war-defaults-change': (
+            event: CustomEvent<{ paths: string[] }>,
+          ) => {
+            emit('defaults-change', event);
           },
           'on:war-locale-change': (event: CustomEvent<{ locale: string }>) => {
             emit('locale-change', event);

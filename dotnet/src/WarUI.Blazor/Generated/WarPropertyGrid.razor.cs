@@ -14,6 +14,7 @@ public sealed record WarPropertyGridCategoryCollapsedDetail([property: JsonPrope
 public sealed record WarPropertyGridRowExpandedDetail([property: JsonPropertyName("key")] string Key);
 public sealed record WarPropertyGridRowCollapsedDetail([property: JsonPropertyName("key")] string Key);
 public sealed record WarPropertyGridItemMovedDetail([property: JsonPropertyName("key")] string Key, [property: JsonPropertyName("fromIndex")] double FromIndex, [property: JsonPropertyName("toIndex")] double ToIndex);
+public sealed record WarPropertyGridFilterChangeDetail([property: JsonPropertyName("modifiedFilter")] string ModifiedFilter);
 public sealed record WarPropertyGridHistoryEvictedDetail([property: JsonPropertyName("count")] double Count, [property: JsonPropertyName("past")] double Past, [property: JsonPropertyName("future")] double Future);
 public sealed record WarPropertyGridVariantChangeDetail([property: JsonPropertyName("from")] string From, [property: JsonPropertyName("to")] string To);
 public sealed record WarPropertyGridSelectionChangeDetail([property: JsonPropertyName("selectedProperty")] string SelectedProperty);
@@ -123,6 +124,18 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public string? ShowResetButton { get; set; }
     [Parameter] public JsonElement? ShowRevertButton { get; set; }
     [Parameter] public JsonElement? ResetShortcut { get; set; }
+    [Parameter] public JsonElement? ConfirmReset { get; set; }
+    [Parameter] public JsonElement? ModifiedFilter { get; set; }
+    [Parameter] public JsonElement? DefaultContext { get; set; }
+    [Parameter] public JsonElement? PropagateModifiedState { get; set; }
+    [Parameter] public JsonElement? TypeComparers { get; set; }
+    [Parameter] public string? DefaultComparer { get; set; }
+    [Parameter] public JsonElement? FloatTolerance { get; set; }
+    [Parameter] public JsonElement? ShowCategoryBadges { get; set; }
+    [Parameter] public string? CategoryBadgeMode { get; set; }
+    [Parameter] public JsonElement? NonDefaultIndicator { get; set; }
+    [Parameter] public JsonElement? DirtyIndicator { get; set; }
+    [Parameter] public JsonElement? IndicatorRenderer { get; set; }
     [Parameter] public JsonElement? SelectedObject { get; set; }
     [Parameter] public EventCallback<WarPropertyGridPinChangeDetail> OnPinChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnStateRestored { get; set; }
@@ -142,6 +155,9 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnItemAdded { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemRemoved { get; set; }
     [Parameter] public EventCallback<WarPropertyGridItemMovedDetail> OnItemMoved { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCategoryReset { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnGridReset { get; set; }
+    [Parameter] public EventCallback<WarPropertyGridFilterChangeDetail> OnFilterChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPropertyRevert { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPropertyReset { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValidationChange { get; set; }
@@ -160,6 +176,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnPropertiesChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSortError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnMetadataRecomputed { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnDefaultsChange { get; set; }
     [Parameter] public EventCallback<WarPropertyGridLocaleChangeDetail> OnLocaleChange { get; set; }
     [Parameter] public EventCallback<WarPropertyGridNameWidthChangeDetail> OnNameWidthChange { get; set; }
     [Parameter] public EventCallback<WarPropertyGridDirtyChangeDetail> OnDirtyChange { get; set; }
@@ -215,6 +232,9 @@ public partial class WarPropertyGrid : IAsyncDisposable
                 ["war-item-added"] = nameof(ReceiveOnItemAdded),
                 ["war-item-removed"] = nameof(ReceiveOnItemRemoved),
                 ["war-item-moved"] = nameof(ReceiveOnItemMoved),
+                ["war-category-reset"] = nameof(ReceiveOnCategoryReset),
+                ["war-grid-reset"] = nameof(ReceiveOnGridReset),
+                ["war-filter-change"] = nameof(ReceiveOnFilterChange),
                 ["war-property-revert"] = nameof(ReceiveOnPropertyRevert),
                 ["war-property-reset"] = nameof(ReceiveOnPropertyReset),
                 ["war-validation-change"] = nameof(ReceiveOnValidationChange),
@@ -233,6 +253,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
                 ["war-properties-change"] = nameof(ReceiveOnPropertiesChange),
                 ["war-sort-error"] = nameof(ReceiveOnSortError),
                 ["war-metadata-recomputed"] = nameof(ReceiveOnMetadataRecomputed),
+                ["war-defaults-change"] = nameof(ReceiveOnDefaultsChange),
                 ["war-locale-change"] = nameof(ReceiveOnLocaleChange),
                 ["war-name-width-change"] = nameof(ReceiveOnNameWidthChange),
                 ["war-dirty-change"] = nameof(ReceiveOnDirtyChange),
@@ -335,6 +356,18 @@ public partial class WarPropertyGrid : IAsyncDisposable
             ["showResetButton"] = ShowResetButton,
             ["showRevertButton"] = ShowRevertButton,
             ["resetShortcut"] = ResetShortcut,
+            ["confirmReset"] = ConfirmReset,
+            ["modifiedFilter"] = ModifiedFilter,
+            ["defaultContext"] = DefaultContext,
+            ["propagateModifiedState"] = PropagateModifiedState,
+            ["typeComparers"] = TypeComparers,
+            ["defaultComparer"] = DefaultComparer,
+            ["floatTolerance"] = FloatTolerance,
+            ["showCategoryBadges"] = ShowCategoryBadges,
+            ["categoryBadgeMode"] = CategoryBadgeMode,
+            ["nonDefaultIndicator"] = NonDefaultIndicator,
+            ["dirtyIndicator"] = DirtyIndicator,
+            ["indicatorRenderer"] = IndicatorRenderer,
             ["selectedObject"] = SelectedObject,
         });
     }
@@ -448,6 +481,24 @@ public partial class WarPropertyGrid : IAsyncDisposable
     }
 
     [JSInvokable]
+    public async Task ReceiveOnCategoryReset(JsonElement detail)
+    {
+        await OnCategoryReset.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnGridReset(JsonElement detail)
+    {
+        await OnGridReset.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnFilterChange(WarPropertyGridFilterChangeDetail detail)
+    {
+        await OnFilterChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
     public async Task ReceiveOnPropertyRevert(JsonElement detail)
     {
         await OnPropertyRevert.InvokeAsync(detail);
@@ -553,6 +604,12 @@ public partial class WarPropertyGrid : IAsyncDisposable
     public async Task ReceiveOnMetadataRecomputed(JsonElement detail)
     {
         await OnMetadataRecomputed.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDefaultsChange(JsonElement detail)
+    {
+        await OnDefaultsChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

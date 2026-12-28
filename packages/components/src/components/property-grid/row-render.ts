@@ -1,11 +1,13 @@
 /** One category heading or property row. */
+import { renderCategoryBadge } from './category-reset.js';
 import { html, nothing, type TemplateResult } from 'lit';
 import type { CategoryRow, PropertyRow } from './property-rows.js';
 import { getRowPosition } from './aria-rows.js';
 import { isAddedRow } from './dynamic-properties.js';
 import { isRevealedRow } from './history-reveal.js';
 import { getState } from './grid-state.js';
-import { getLabelClass, getMarkKeys } from './row-marks.js';
+import { getMarkedRow } from './contains.js';
+import { getLabelClass, renderMarks, getMarkKeys } from './row-marks.js';
 import { getFailures } from './multi-validation.js';
 import { getErrorId, renderEditor } from './editor-render.js';
 import { getDescriptionId, getLabelId, getReasonId } from './row-ids.js';
@@ -74,6 +76,7 @@ export function renderCategory(
         >${row.label}</span
       >
       <span class="count">${row.count}</span>
+      ${renderCategoryBadge(context, row, active)}
     </div>
   </div>`;
 }
@@ -83,7 +86,7 @@ function getRowDescription(context: GridContext, row: PropertyRow): string {
   return [
     row.computed && row.locked && 'propertyGridComputed',
     row.pending && (row.busy ? 'propertyGridSaving' : 'propertyGridPending'),
-    ...getMarkKeys(context.host, row),
+    ...getMarkKeys(context.host, getMarkedRow(context, row)),
     row.mixed && 'propertyGridMixed',
   ]
     .flatMap((key) => (key ? [context.text(key)] : []))
@@ -106,7 +109,7 @@ function renderName(context: GridContext, row: PropertyRow): TemplateResult {
             row.id === getState(context.host).active ? 0 : -1,
           )
         : html`<span
-            class=${getLabelClass(context.host, row)}
+            class=${getLabelClass(context, row)}
             id=${getLabelId(row)}
             dir="auto"
             title=${row.label}
@@ -122,12 +125,7 @@ function renderName(context: GridContext, row: PropertyRow): TemplateResult {
             >`
         : nothing
     }
-    ${
-      row.changed && context.host.showModifiedIndicator !== false
-        ? html`<span class="dot" aria-hidden="true"></span
-            ><span class="hidden">${context.text('propertyGridChanged')}</span>`
-        : nothing
-    }
+    ${renderMarks(context, row)}
   </div>`;
 }
 

@@ -1,4 +1,5 @@
 /** The rows to show: which properties, in what order and with what state. */
+import { isFiltering, isListed } from './modified-filter.js';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { emitWarningOnce } from './binding.js';
 import { getPath, resolveKey } from './object-path.js';
@@ -204,14 +205,16 @@ function createBranch(
   row: PropertyRow,
   term: string,
 ): PropertyRow[] {
-  const found = !term || isMatch(row, term);
+  const matched = !term || isMatch(row, term);
+  const found = matched && (options.all || isListed(options.host, row));
+  const searching =
+    Boolean(term) || (!options.all && isFiltering(options.host));
   // Around a cycle only what is open, or a few levels for "expand all".
   const follows = !row.link || (options.cycleDepth ?? 0) > row.level;
   applyInitialOpen(options, row);
   const open =
     row.expandable &&
-    (options.state.open.has(row.id) ||
-      (follows && (options.all || Boolean(term))));
+    (options.state.open.has(row.id) || (follows && (options.all || searching)));
   if (row.link) handleLink(options, row);
   if (!open) return found ? [row] : [];
   const load = getLoader(row.descriptor)
@@ -226,13 +229,13 @@ function createBranch(
       );
   const next = createNextParent(parent, row, values);
   // A matching parent keeps all its children.
-  const inner = found && term ? '' : term;
+  const inner = matched && term ? '' : term;
   const children = createChildRows(options, next).flatMap((child) =>
     createBranch(options, next, child, inner),
   );
   if (!found && !children.length) return [];
   return [
-    { ...row, expanded: options.state.open.has(row.id) || Boolean(term) },
+    { ...row, expanded: options.state.open.has(row.id) || searching },
     ...children,
   ];
 }
@@ -259,7 +262,8 @@ export function createRows(options: RowOptions): GridRow[] {
     ? getGroupedRows(options, groups, term, top, pins)
     : getPinnedFirst(pins, groups).flat();
   const computed = createComputedRows(options).filter(
-    (row) => !term || isMatch(row, term),
+    (row) =>
+      (!term || isMatch(row, term)) && (options.all || isListed(host, row)),
   );
   return [...listed, ...computed];
 }

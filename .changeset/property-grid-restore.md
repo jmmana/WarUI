@@ -10,3 +10,24 @@
 `showRevertButton`, `resetShortcut` (`Control+Shift+Backspace`) and
 `war-property-revert`. Without the new options a changed row looks as before.
 The focus now stays on the row after its reset button is used.
+
+`resetAll` takes `target` and `confirm`; `confirmReset` asks before it, also
+from the toolbar button. `war-grid-reset` follows `resetAll` and that button.
+`modifiedFilter`, `setModifiedFilter` and `war-filter-change` show changed rows
+only.
+
+`showCategoryBadges`, `categoryBadgeMode`, `resetCategory` and
+`war-category-reset`; `nonDefaultIndicator`, `dirtyIndicator` and
+`indicatorRenderer`, with the tokens `--war-pg-nondefault-color` and
+`--war-pg-dirty-color`.
+
+`equals` on a descriptor, `typeComparers`, `defaultComparer` and
+`floatTolerance` decide when two values count as the same.
+
+A computed default also gets `defaultContext`; `refreshDefaults()` computes
+them again and `war-defaults-change` lists those that moved. Resetting several
+properties at once uses the defaults as they are after the reset.
+
+`propagateModifiedState` marks the parents of modified properties,
+`resetToDefault(path, { deep: true })` resets a whole subtree and
+`getDirtyPaths({ includeAncestors: true })` lists the parents too.

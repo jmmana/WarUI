@@ -1,9 +1,13 @@
 /** Putting properties back to their default, one or all. */
 import { applyDefault, type Outcome } from './property-commit.js';
+import { hasDeclaredDefault, isNonDefaultValue } from './defaults.js';
+import { getPathDescriptor } from './host-descriptors.js';
+import { getPath } from './object-path.js';
 import { getState } from './grid-state.js';
 import { closeTransaction, openTransaction } from './history-transaction.js';
 import { isReadOnlyPath } from './read-only.js';
 import { getAllRows, resolvePath, type GridContext } from './features/grid.js';
+import type { GridRow, PropertyRow } from './property-rows.js';
 import type { WarPropertyPath } from './property-grid-types.js';
 
 /** Says which properties went back. */
@@ -25,32 +29,95 @@ export function applyPathReset(
   return typeof done === 'boolean' ? report(done) : done.then(report);
 }
 
-/** Every changed property, as one history step and one event. */
-function applyAllReset(context: GridContext): boolean {
+/** True when the default of the path, as it is now, is not its value. */
+function isAway(context: GridContext, keys: readonly string[]): boolean {
+  const descriptor = getPathDescriptor(context.host, keys);
+  const value = getPath(getState(context.host).targets[0], keys);
+  return isNonDefaultValue(descriptor, value);
+}
+
+/** The rows at their default now, which a computed default can move. */
+const getSettled = (rows: readonly GridRow[]) =>
+  rows.filter(
+    (row): row is PropertyRow =>
+      row.kind === 'property' &&
+      !row.readOnly &&
+      !row.nonDefault &&
+      hasDeclaredDefault(row.descriptor),
+  );
+
+/**
+ * A computed default may read a property of the same batch: whatever it left
+ * away from its default goes back again, a few rounds at most.
+ */
+function applyMoved(
+  context: GridContext,
+  paths: Set<string>,
+  candidates: readonly (readonly string[])[],
+): void {
+  for (let round = 0; round < 3; round++) {
+    const moved = candidates.filter((keys) => isAway(context, keys));
+    if (!moved.length) return;
+    for (const keys of moved)
+      if (applyDefault(context, keys) !== false) paths.add(keys.join('.'));
+  }
+}
+
+/**
+ * Puts several rows back as one history step. Only what is in `scope` can be
+ * written again for a default that moved.
+ */
+export function applyRows(
+  context: GridContext,
+  rows: readonly PropertyRow[],
+  restore: (context: GridContext, keys: readonly string[]) => Outcome,
+  scope?: readonly GridRow[],
+) {
   const state = getState(context.host);
   state.drafts.clear();
   state.nodes.clear();
-  const picked: string[] = [];
-  const keys: string[] = [];
-  // One step for all the writes.
+  const paths = new Set<string>();
   let isDone = true;
+  const isToDefault = restore === applyDefault;
+  const candidates = isToDefault
+    ? getSettled(scope ?? getAllRows(context)).map((row) => row.path)
+    : [];
+  // One step for all the writes.
   openTransaction(context);
   // A page callback may throw: the transaction must not stay open.
   try {
-    for (const row of getAllRows(context)) {
-      const covered = picked.some((id) => row.id.startsWith(id));
-      if (!row.changed || row.readOnly || covered) continue;
-      if (row.type === 'object') continue;
-      picked.push(`${row.id.slice(0, -1)},`);
-      const done = applyDefault(context, row.path) !== false;
-      if (done) keys.push(row.path.join('.'));
-      isDone = done && isDone;
+    for (const row of rows) {
+      const done = restore(context, row.path);
+      if (done !== false) paths.add(row.path.join('.'));
+      // A write still waiting for an answer is not asked again.
+      if (isToDefault && done === true) candidates.push(row.path);
+      isDone = done !== false && isDone;
     }
+    applyMoved(context, paths, candidates);
   } finally {
     closeTransaction(context);
   }
   context.host.requestUpdate();
-  emitReset(context, keys);
+  return { paths: [...paths], isDone };
+}
+
+/** The changed rows; one under another goes back with it. */
+function getChangedRows(context: GridContext): PropertyRow[] {
+  const picked: string[] = [];
+  return getAllRows(context).filter((row) => {
+    const covered = picked.some((id) => row.id.startsWith(id));
+    if (!row.changed || row.readOnly || covered) return false;
+    if (row.type === 'object') return false;
+    picked.push(`${row.id.slice(0, -1)},`);
+    return true;
+  });
+}
+
+/** Every changed property, as one history step and one event. */
+function applyAllReset(context: GridContext): boolean {
+  const rows = getChangedRows(context);
+  const { paths, isDone } = applyRows(context, rows, applyDefault);
+  emitReset(context, paths);
   return isDone;
 }
 

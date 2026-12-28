@@ -1,4 +1,5 @@
 /** The layout: toolbar, rows, name splitter and description panel. */
+import { handleFilterNews, isFiltering } from './modified-filter.js';
 import { handleResolution, renderDiagnostics } from './report-diagnostics.js';
 import { formatKeyShortcuts } from './history-keys.js';
 import { hasToolbar } from './history-options.js';
@@ -221,8 +222,15 @@ function handleSortNews(context: GridContext, rows: readonly GridRow[]): void {
 
 /** Hides what the rules hide, and keeps the rows of this draw. */
 function handleDrawnRows(context: GridContext, rows: GridRow[], seen: Seen) {
+  handleFilterNews(context, rows);
   applyVisibility(context, rows, seen);
   getState(context.host).drawn = rows;
+}
+
+/** Why there is no row. */
+function getEmptyKey(host: GridContext['host']): string {
+  if (host.search.trim()) return 'propertyGridNoMatches';
+  return isFiltering(host) ? 'propertyGridNoneModified' : 'propertyGridEmpty';
 }
 
 function renderContent(context: GridContext): TemplateResult {
@@ -259,11 +267,7 @@ function renderContent(context: GridContext): TemplateResult {
   const grid = rows.length
     ? renderGrid(context, rows, active)
     : html`<p part="status" role="status">
-        ${context.text(
-          context.host.search.trim()
-            ? 'propertyGridNoMatches'
-            : 'propertyGridEmpty',
-        )}
+        ${context.text(getEmptyKey(context.host))}
       </p>`;
   handleMovedRow(context, rows);
   const panel = renderHelpPanel(context, active);

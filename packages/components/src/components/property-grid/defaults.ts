@@ -10,6 +10,7 @@ import {
   parsePath,
 } from './object-path.js';
 import { getHostDescriptors, getPathDescriptor } from './host-descriptors.js';
+import { isFiltering } from './modified-filter.js';
 import { getAllRows } from './features/grid.js';
 import type { PropertyRow } from './property-rows.js';
 import type { WarPropertyDescriptor } from './property-descriptor-types.js';
@@ -96,6 +97,7 @@ export function getDrawnRows(host: WarPropertyGrid) {
   const { drawn } = getState(host);
   const isAll =
     !host.search.trim() &&
+    !isFiltering(host) &&
     drawn?.every((row) =>
       row.kind === 'category' ? row.expanded : !row.expandable || row.expanded,
     );
