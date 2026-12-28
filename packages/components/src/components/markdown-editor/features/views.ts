@@ -1,4 +1,5 @@
 /** Every view but the plain source one: preview, split divider and rich mode. */
+import { mdRenderedStyles } from '../md-styles-rendered.js';
 import type { MarkdownEditorHost } from '../markdown-editor-host.js';
 import { applyScrollSync } from '../markdown-editor-scroll-sync.js';
 import { applyPaneTabs } from '../markdown-editor-pane-tabs.js';
@@ -10,6 +11,7 @@ export {
   renderPreviewNow,
   isRendering,
 } from '../markdown-editor-view-preview-update.js';
+export { getBlockAnchor, applyBlockAnchor } from '../markdown-editor-scroll-blocks.js';
 export { syncFrom } from '../markdown-editor-scroll-sync.js';
 export { applyLocate } from '../markdown-editor-locate.js';
 export { renderRich } from '../markdown-editor-view-rich.js';
@@ -17,6 +19,8 @@ export {
   resolveSourceToPreview,
   resolvePreviewToSource,
 } from '../markdown-editor-source-map.js';
+
+export const styles = mdRenderedStyles;
 
 /** Brings the preview and the split panes up to date after an update. */
 export function renderPreview(

@@ -17,7 +17,6 @@ const ENGLISH: Readonly<Record<string, string>> = {
   stale: 'Updating preview',
   character: 'characters',
   characters: 'characters',
-  shortcuts: 'Keyboard shortcuts',
   required: 'Please fill out this field.',
 };
 
