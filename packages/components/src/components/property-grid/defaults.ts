@@ -86,11 +86,20 @@ export function getDefaultValue(
   return createSnapshot(getDefault(descriptor), isCopyable, createNodeCopy);
 }
 
-/** True when the value is not the declared default. */
-export const isNonDefault = (
+/**
+ * True when the value is not the declared default: on any of several objects,
+ * or with `mode: 'all'` on every one.
+ */
+export function isNonDefault(
   host: WarPropertyGrid,
   path: string | WarPropertyPath,
-): boolean => getPathRow(host, path)?.nonDefault ?? false;
+  options?: { readonly mode?: 'any' | 'all' },
+): boolean {
+  const row = getPathRow(host, path);
+  if (!row?.nonDefault) return false;
+  if (options?.mode !== 'all' || row.modifiedOn === undefined) return true;
+  return row.modifiedOn === getState(host).targets.length;
+}
 
 /** The rows of the last draw, when nothing was closed or searched out. */
 export function getDrawnRows(host: WarPropertyGrid) {

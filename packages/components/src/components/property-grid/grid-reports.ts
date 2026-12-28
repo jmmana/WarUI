@@ -105,11 +105,25 @@ export function getDirtyPaths(
   options?: {
     readonly format?: 'dot';
     readonly includeAncestors?: boolean;
+    readonly perObject?: boolean;
   },
 ) {
-  let found = getChangedKeys(host);
-  if (options?.includeAncestors) found = createWithAncestors(found);
-  return options?.format === 'dot' ? formatDotPaths(found) : found;
+  const format = (keys: (string | symbol)[][]) => {
+    const all = options?.includeAncestors ? createWithAncestors(keys) : keys;
+    return options?.format === 'dot' ? formatDotPaths(all) : all;
+  };
+  const found = getChangedKeys(host);
+  if (!options?.perObject) return format(found);
+  const { targets, baselines, marked } = getState(host);
+  return targets.map((target, i) =>
+    format(
+      found.filter(
+        (keys) =>
+          marked.has(getRowId(keys.map(String))) ||
+          isDifferent(host, [baselines[i]!, target], keys.map(String)),
+      ),
+    ),
+  );
 }
 
 /** The paths of the rows that are not at their default. */

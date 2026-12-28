@@ -29,10 +29,7 @@ export abstract class PropertyGridApi extends WarElement {
   declare value: object | undefined;
   /** Set when the code of the grid could not be downloaded. */
   declare protected hasFailed: boolean;
-  /**
-   * The grid's own copy of `defaultValue`, with the edits.
-   * @ignore
-   */
+  /** @ignore The grid's own copy of `defaultValue`, with the edits. */
   declare heldValue: object | undefined;
 
   protected abstract createContext(): Grid.GridContext;
@@ -146,10 +143,13 @@ export abstract class PropertyGridApi extends WarElement {
     readonly format: 'dot';
     readonly includeAncestors?: boolean;
   }): string[];
+  abstract getDirtyPaths(options: {
+    readonly perObject: true;
+    readonly format?: 'dot';
+  }): (string | symbol)[][][] | string[][];
 
   /** The paths of the rows away from their declared default, sorted. */
   abstract getNonDefaultPaths(): (string | symbol)[][];
-  /** The same as dot text. */
   abstract getNonDefaultPaths(options: { readonly format: 'dot' }): string[];
 
   /** A copy of the declared default; undefined without one. */
@@ -159,7 +159,10 @@ export abstract class PropertyGridApi extends WarElement {
   abstract hasDefault(path: string | WarPropertyPath): boolean;
 
   /** True when the value is not the declared default. */
-  abstract isNonDefault(path: string | WarPropertyPath): boolean;
+  abstract isNonDefault(
+    path: string | WarPropertyPath,
+    options?: { readonly mode?: 'any' | 'all' },
+  ): boolean;
 
   /** A copy of the value the property had when the data was bound. */
   abstract getOriginalValue(path: string | WarPropertyPath): unknown;
@@ -174,9 +177,9 @@ export abstract class PropertyGridApi extends WarElement {
   abstract markDirty(path: string | WarPropertyPath): void;
 
   /**
-   * What changed: a sparse object, an RFC 6902 patch or a list, against the
-   * original values or the declared defaults. In the `object` format `null`
-   * takes the key away: a value that really is `null` needs `jsonPatch`.
+   * What changed: a sparse object, an RFC 6902 patch or a list, against
+   * original or default values. In the `object` format `null` removes
+   * the key: a value that really is `null` needs `jsonPatch`.
    */
   abstract getChanges(options?: WarPropertyChangesOptions): unknown;
 
@@ -267,10 +270,7 @@ export abstract class PropertyGridApi extends WarElement {
   /** Restores the default (or given) value of one property, or of all. */
   abstract reset(path?: string | WarPropertyPath): Promise<boolean>;
 
-  /**
-   * `reset` to the declared default; false when there is none. With `deep`,
-   * an object without one resets its properties.
-   */
+  /** To the declared default; `deep` also resets an object without one. */
   abstract resetToDefault(
     path: string | WarPropertyPath,
     options?: WarPropertyResetOne,

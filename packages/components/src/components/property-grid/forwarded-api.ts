@@ -48,11 +48,18 @@ export interface PropertyGridForwardedApi {
     readonly format: 'dot';
     readonly includeAncestors?: boolean;
   }): string[];
+  getDirtyPaths(options: {
+    readonly perObject: true;
+    readonly format?: 'dot';
+  }): (string | symbol)[][][] | string[][];
   getNonDefaultPaths(): (string | symbol)[][];
   getNonDefaultPaths(options: { readonly format: 'dot' }): string[];
   getDefaultValue(path: string | WarPropertyPath): unknown;
   hasDefault(path: string | WarPropertyPath): boolean;
-  isNonDefault(path: string | WarPropertyPath): boolean;
+  isNonDefault(
+    path: string | WarPropertyPath,
+    options?: { readonly mode?: 'any' | 'all' },
+  ): boolean;
   getOriginalValue(path: string | WarPropertyPath): unknown;
   isPathDirty(path: string | WarPropertyPath): boolean;
   acceptChanges(paths?: readonly (string | WarPropertyPath)[]): void;

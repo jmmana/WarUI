@@ -117,6 +117,18 @@ export const indicatorStyles = css`
   [part='summary-entry'] .old {
     text-decoration: line-through;
   }
+  :is(.dot, .mark).partial {
+    box-sizing: border-box;
+    border: 2px solid var(--war-pg-nondefault-color, var(--war-color-primary));
+    background: transparent;
+  }
+  .mark.mark-bar.partial {
+    border-width: 0;
+    background: repeating-linear-gradient(
+      var(--war-pg-nondefault-color, var(--war-color-primary)) 0 3px,
+      transparent 3px 6px
+    );
+  }
   [part='unset'],
   [part='explicit'] {
     color: var(--war-color-on-surface-variant);

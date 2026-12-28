@@ -3,6 +3,7 @@ import { html, nothing } from 'lit';
 import { devWarn } from '../../base/dev-warn.js';
 import { getContainedCount } from './contains.js';
 import { hasDeclaredDefault } from './defaults.js';
+import { getState } from './grid-state.js';
 import type { GridContext } from './features/grid.js';
 import type { WarPropertyIndicatorRenderer } from './reset-types.js';
 import type { PropertyRow } from './property-rows.js';
@@ -11,6 +12,10 @@ import type { WarPropertyGrid } from './war-property-grid.js';
 /** True once either indicator option is set: they replace the usual marks. */
 const hasIndicators = (host: WarPropertyGrid): boolean =>
   host.nonDefaultIndicator !== undefined || host.dirtyIndicator !== undefined;
+
+/** True when only some of several objects are modified. */
+const isPartly = (host: WarPropertyGrid, row: PropertyRow): boolean =>
+  !!row.modifiedOn && row.modifiedOn < getState(host).targets.length;
 
 /** The two states of a row, each with the indicator chosen for it. */
 function getStates(host: WarPropertyGrid, row: PropertyRow) {
@@ -105,14 +110,21 @@ function renderStateMarks(context: GridContext, row: PropertyRow): unknown {
       >`;
   if (!hasIndicators(host))
     return row.changed && host.showModifiedIndicator !== false
-      ? html`<span class="dot" aria-hidden="true"></span
+      ? html`<span
+            class="dot${isPartly(host, row) ? ' partial' : ''}"
+            aria-hidden="true"
+          ></span
           ><span class="hidden">${context.text('propertyGridChanged')}</span>`
       : nothing;
+  const part = isPartly(host, row) ? ' partial' : '';
   const marks = getStates(host, row).map(({ name, isOn, style }) => {
+    // Bold cannot say "only some": a partial state gets its own mark.
+    if (isOn && style === 'bold' && part && name === 'nondefault')
+      return renderMark('dot', name + part);
     if (!isOn || style === 'bold' || style === 'none') return nothing;
-    if (typeof style !== 'function') return renderMark(style, name);
+    if (typeof style !== 'function') return renderMark(style, name + part);
     // A renderer that throws falls back to the dot.
-    return renderOwn(host, style, row) ?? renderMark('dot', name);
+    return renderOwn(host, style, row) ?? renderMark('dot', name + part);
   });
   const own = host.indicatorRenderer;
   const isChanged = row.nonDefault === true || row.dirty === true;
