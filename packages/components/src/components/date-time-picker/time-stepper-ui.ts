@@ -1,5 +1,6 @@
 import type { ClockUnit, TimeParts } from './time-panel.js';
 import { type TemplateResult, html, nothing } from 'lit';
+import { ifDefined } from 'lit/directives/if-defined.js';
 import { pad } from './zone-identity.js';
 
 export interface StepperContext {
@@ -14,6 +15,8 @@ export interface StepperContext {
   step(unit: ClockUnit, dir: 1 | -1): void;
   hold(unit: ClockUnit, dir: 1 | -1): void;
   release: () => void;
+  /** One step from the arrow keys of the value field. */
+  key(unit: ClockUnit, dir: 1 | -1): void;
   type(unit: ClockUnit, text: string): void;
   setPeriod(pm: boolean): void;
   label(text: string): string;
@@ -61,6 +64,28 @@ function renderStepButton(c: StepperContext, unit: ClockUnit, dir: 1 | -1): Temp
 }
 
 
+/** Arrow keys step the value; Home and End go to its ends. */
+function handleStepperKey(c: StepperContext, unit: ClockUnit, event: KeyboardEvent): void {
+  const { key } = event;
+  if (c.locked || !['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(key)) return;
+  event.preventDefault();
+  if (key === 'ArrowUp' || key === 'ArrowDown') return c.key(unit, key === 'ArrowUp' ? 1 : -1);
+  const [min, max] = getStepperRange(c, unit);
+  c.type(unit, String(key === 'Home' ? min : max));
+}
+
+/** The lowest and highest number a stepper field shows. */
+function getStepperRange(c: StepperContext, unit: ClockUnit): [number, number] {
+  if (unit === 'hour') return c.h12 ? [1, 12] : [0, 23];
+  return [0, 59];
+}
+
+/** The number a stepper field shows, or undefined while empty. */
+function getStepperNumber(c: StepperContext, unit: ClockUnit): number | undefined {
+  const text = formatStepperText(c, unit);
+  return text === '--' ? undefined : Number(text);
+}
+
 /** Spinner mode: a value field with up and down buttons per part. */
 export function renderStepper(c: StepperContext): TemplateResult {
   const units: ClockUnit[] = c.withSeconds
@@ -79,7 +104,14 @@ export function renderStepper(c: StepperContext): TemplateResult {
           ${renderStepButton(c, unit, 1)}
           <input
             part="stepper-input"
+            role="spinbutton"
             inputmode="numeric"
+            aria-valuemin=${getStepperRange(c, unit)[0]}
+            aria-valuemax=${getStepperRange(c, unit)[1]}
+            aria-valuenow=${ifDefined(getStepperNumber(c, unit))}
+            @keydown=${(e: KeyboardEvent) => {
+              handleStepperKey(c, unit, e);
+            }}
             aria-label=${c.t(...NAMES[unit])}
             .value=${c.label(formatStepperText(c, unit))}
             ?disabled=${c.locked}

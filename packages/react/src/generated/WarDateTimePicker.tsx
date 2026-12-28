@@ -667,6 +667,11 @@ type NativeElement = HTMLElement & {
   nowTimeZone?: string | undefined;
   separator?: string | undefined;
   parseSeparators?: string[] | undefined;
+  allowPartial?: boolean | undefined;
+  segmentedInput?: boolean | undefined;
+  spinAcceleration?: boolean;
+  wrapAround?: boolean | undefined;
+  innerRingPosition?: 'inner' | 'outer' | undefined;
   flipStrategy?: 'best-fit' | 'first-fit' | undefined;
   shift?: boolean | undefined;
   limitShift?: boolean | undefined;
@@ -1301,6 +1306,11 @@ export interface WarDateTimePickerProps extends Omit<
   | 'nowTimeZone'
   | 'separator'
   | 'parseSeparators'
+  | 'allowPartial'
+  | 'segmentedInput'
+  | 'spinAcceleration'
+  | 'wrapAround'
+  | 'innerRingPosition'
   | 'flipStrategy'
   | 'shift'
   | 'limitShift'
@@ -2024,6 +2034,11 @@ export interface WarDateTimePickerProps extends Omit<
   nowTimeZone?: string | undefined;
   separator?: string | undefined;
   parseSeparators?: string[] | undefined;
+  allowPartial?: boolean | undefined;
+  segmentedInput?: boolean | undefined;
+  spinAcceleration?: boolean;
+  wrapAround?: boolean | undefined;
+  innerRingPosition?: 'inner' | 'outer' | undefined;
   flipStrategy?: 'best-fit' | 'first-fit' | undefined;
   shift?: boolean | undefined;
   limitShift?: boolean | undefined;
@@ -2733,6 +2748,11 @@ export const WarDateTimePicker = forwardRef<
     nowTimeZone,
     separator,
     parseSeparators,
+    allowPartial,
+    segmentedInput,
+    spinAcceleration,
+    wrapAround,
+    innerRingPosition,
     flipStrategy,
     shift,
     limitShift,
@@ -3359,6 +3379,11 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'nowTimeZone', nowTimeZone);
     syncProp(node, 'separator', separator);
     syncProp(node, 'parseSeparators', parseSeparators);
+    syncProp(node, 'allowPartial', allowPartial);
+    syncProp(node, 'segmentedInput', segmentedInput);
+    syncProp(node, 'spinAcceleration', spinAcceleration);
+    syncProp(node, 'wrapAround', wrapAround);
+    syncProp(node, 'innerRingPosition', innerRingPosition);
     syncProp(node, 'flipStrategy', flipStrategy);
     syncProp(node, 'shift', shift);
     syncProp(node, 'limitShift', limitShift);

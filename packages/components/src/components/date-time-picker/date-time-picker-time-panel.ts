@@ -40,7 +40,7 @@ export function syncTimeSlots(host: DateTimePickerHost, changed: PropertyValues<
 
 /** Executes effectiveTimeViews for WarDateTimePicker. */
 export function handleEffectiveTimeViews(host: DateTimePickerHost): WarDateTimePickerTimeView[] {
-  const known = ['columns', 'list', 'clock', 'stepper'];
+  const known = ['columns', 'list', 'clock', 'stepper', 'spin'];
   const given = host.timeViews;
   if (given === undefined) return [];
   const valid = given.filter((v) => known.includes(v));

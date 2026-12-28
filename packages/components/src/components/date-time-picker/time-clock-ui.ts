@@ -14,6 +14,8 @@ export interface ClockContext {
   inner: boolean;
   /** Outer ring 0-11, inner ring 12-23. */
   split: boolean;
+  /** The second ring of the 24-hour dial is drawn outside the first. */
+  ringsSwapped: boolean;
   pm: boolean;
   withSeconds: boolean;
   locked: boolean;
@@ -49,21 +51,22 @@ export interface ClockContext {
 /** Builds the numbered marks the dial shows for the active unit. */
 function computeClockLabels(c: ClockContext): { value: number; text: string; r: number }[] {
   const labels: { value: number; text: string; r: number }[] = [];
+  const [first, second] = c.ringsSwapped ? [24, 38] : [38, 24];
   for (let i = 0; i < 12; i++) {
     if (c.unit === 'hour' && c.split) {
-      labels.push({ value: i, text: String(i), r: 38 }, { value: i + 12, text: String(i + 12), r: 24 });
+      labels.push({ value: i, text: String(i), r: first }, { value: i + 12, text: String(i + 12), r: second });
     } else if (c.unit === 'hour') {
       const outer = i === 0 ? 12 : i;
       labels.push({
         value: c.h12 || !c.inner ? outer : outer,
         text: String(outer),
-        r: 38,
+        r: !c.h12 && c.inner ? first : 38,
       });
       if (!c.h12 && c.inner)
         labels.push({
           value: i === 0 ? 0 : i + 12,
           text: pad(i === 0 ? 0 : i + 12),
-          r: 24,
+          r: second,
         });
     } else labels.push({ value: i * 5, text: pad(i * 5), r: 38 });
   }
@@ -201,6 +204,14 @@ function renderClockHeader(
 }
 
 
+/** The length of the hand: it reaches the ring that holds the chosen number. */
+function getHandRadius(c: ClockContext, isSecondRing: boolean): number {
+  const hasTwo = c.unit === 'hour' && !c.h12 && c.inner;
+  if (!hasTwo) return 38;
+  return isSecondRing !== c.ringsSwapped ? 24 : 38;
+}
+
+
 /** Renders the dial: a hidden slider proxy and the clickable face with hand and marks. */
 function renderClockDial(c: ClockContext, current: number | undefined): TemplateResult {
   const labels = computeClockLabels(c);
@@ -215,7 +226,7 @@ function renderClockDial(c: ClockContext, current: number | undefined): Template
   const tip =
     handValue === undefined
       ? undefined
-      : handPoint(valueAngle(c.unit, handValue), innerHand ? 24 : 38);
+      : handPoint(valueAngle(c.unit, handValue), getHandRadius(c, innerHand));
   return html`<div class="dial-wrap">
             <div
               part="dial-proxy"

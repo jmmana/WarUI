@@ -88,6 +88,8 @@ function getOptions(time: TimeFieldController) {
     stepperRepeatRate: 100,
     stepperWrap: true,
     stepperCarry: false,
+    spinAcceleration: true,
+    innerRingPosition: 'inner' as const,
   };
 }
 

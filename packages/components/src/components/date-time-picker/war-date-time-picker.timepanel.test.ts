@@ -182,7 +182,7 @@ describe('TIME-A03-F06 clock face', () => {
     );
     await el.updateComplete;
     expect(clock(el)).toBe('15:10');
-    expect(views).toEqual([{ view: 'minute', previousView: 'hour' }]);
+    expect(views).toEqual([{ view: 'minute', previousView: 'hour', clockView: 'minutes' }]);
     expect(one(el, '[part=dial-proxy]').getAttribute('aria-label')).toBe(
       'Minutes',
     );

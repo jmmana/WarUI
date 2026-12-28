@@ -21,8 +21,9 @@ export class TimePanelDial extends TimePanelColumnKeys {
     const o = this.host.options();
     if (this.unit === 'hour') {
       const dist = Math.hypot(dx, dy) / (rect.width / 2);
+      const isNear = dist < 0.62;
       const inner =
-        this.host.hourCycle() === 'h23' && o.clockInnerRing && dist < 0.62;
+        this.host.hourCycle() === 'h23' && o.clockInnerRing && isNear !== (o.innerRingPosition === 'outer');
       const pm = (this.host.parts()?.hour ?? 0) >= 12;
       return this.splitHours()
         ? getSplitHour(angle, inner)

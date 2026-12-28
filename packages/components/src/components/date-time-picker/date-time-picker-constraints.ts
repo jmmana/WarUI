@@ -11,6 +11,33 @@ import { formatTodayWall, handleNowWall } from './date-time-picker-formatting.js
 import { handleWarnOnce } from './date-time-picker-validation.js';
 import { handleHolidayFor } from './date-time-picker-day-meta.js';
 
+type TimeRule = NonNullable<DateTimePickerHost['isTimeDisabled']>;
+
+/** The answers of `isTimeDisabled` in the current render, per picker. */
+const answers = new WeakMap<DateTimePickerHost, Map<string, boolean>>();
+
+/** Asks the app's rule once per value and render; a rule that throws leaves the value enabled. */
+function getCachedTimeRule(host: DateTimePickerHost, rule: TimeRule): TimeRule {
+  return (unit, value, date) => {
+    let known = answers.get(host);
+    if (!known) {
+      answers.set(host, (known = new Map<string, boolean>()));
+      queueMicrotask(() => answers.delete(host));
+    }
+    const key = `${unit}:${value}:${date.getTime()}`;
+    const cached = known.get(key);
+    if (cached !== undefined) return cached;
+    let isOff = false;
+    try {
+      isOff = rule(unit, value, date);
+    } catch (error) {
+      console.error('WarDateTimePicker: isTimeDisabled threw; the time stays enabled.', error);
+    }
+    known.set(key, isOff);
+    return isOff;
+  };
+}
+
 /** Executes constraints for WarDateTimePicker. */
 export function handleConstraints(host: DateTimePickerHost): ConstraintSet {
   const preset = handlePresetValues(host);
@@ -29,7 +56,7 @@ export function handleConstraints(host: DateTimePickerHost): ConstraintSet {
   );
   if (host.disabledSeconds?.length && !host.withSeconds)
     handleWarnOnce(host, 'seconds-hidden', 'WarDateTimePicker: disabledSeconds is ignored while seconds are hidden.');
-  const own = host.isTimeDisabled;
+  const own = host.isTimeDisabled ? getCachedTimeRule(host, host.isTimeDisabled) : undefined;
   return {
     minTime:
       link?.min ??

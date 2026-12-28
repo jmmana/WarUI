@@ -29,6 +29,7 @@ export function renderTimeColumn(
           aria-selected=${item.selected ? 'true' : 'false'}
           ?data-selected=${item.selected}
           ?disabled=${item.disabled}
+          aria-disabled=${item.disabled ? 'true' : nothing}
           @click=${item.pick}
         >
           ${item.label}${item.reason}

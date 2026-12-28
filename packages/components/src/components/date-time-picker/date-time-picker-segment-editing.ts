@@ -260,9 +260,11 @@ export function handleBlur(host: DateTimePickerHost): void {
   ) {
     if (host.editor.empty) {
       model.input(null, { source: 'typing', text: '' });
-    } else if (host.allowPartialOnBlur) {
+    } else if (host.allowPartialOnBlur || host.allowPartial === true) {
       syncRefresh(host);
       return;
+    } else if (host.allowPartial === false) {
+      model.input(null, { source: 'typing', text: '' });
     } else handleInvalidBlur(host, text ?? '');
   } else if (!getSegmented(host) && text !== undefined) {
     const ok = applyText(host, text, 'typing', true);

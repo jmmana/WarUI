@@ -140,7 +140,7 @@ export function renderTimeView(host: DateTimePickerHost, view: WarDateTimePicker
   if (view === 'list') return renderSlots(host, t);
   const panel = host.timePanel();
   if (view === 'clock' && panel) return panel.clock();
-  if (view === 'stepper' && panel) return panel.stepper();
+  if ((view === 'stepper' || view === 'spin') && panel) return panel.stepper();
   return html`<div
     class="time"
     part="time"

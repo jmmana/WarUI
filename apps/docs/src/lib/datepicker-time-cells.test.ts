@@ -187,7 +187,7 @@ test('the clock dial picks an hour on either ring and then the minutes', async (
   await tap('.mark[data-value="15"]');
   expect(text('[part=clock-hour]')).toBe('15');
   expect(log()).toContain(
-    'clock-view-change {"view":"minute","previousView":"hour"}',
+    'clock-view-change {"view":"minute","previousView":"hour","clockView":"minutes"}',
   );
   await tap('.mark[data-value="25"]');
   expect(String(el.getValue())).toContain('15:25');
