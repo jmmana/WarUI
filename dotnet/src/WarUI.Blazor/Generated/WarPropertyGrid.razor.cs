@@ -126,6 +126,9 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public JsonElement? ResetShortcut { get; set; }
     [Parameter] public JsonElement? ConfirmReset { get; set; }
     [Parameter] public JsonElement? ModifiedFilter { get; set; }
+    [Parameter] public JsonElement? TypeComparers { get; set; }
+    [Parameter] public string? DefaultComparer { get; set; }
+    [Parameter] public JsonElement? FloatTolerance { get; set; }
     [Parameter] public JsonElement? ShowCategoryBadges { get; set; }
     [Parameter] public string? CategoryBadgeMode { get; set; }
     [Parameter] public JsonElement? NonDefaultIndicator { get; set; }
@@ -351,6 +354,9 @@ public partial class WarPropertyGrid : IAsyncDisposable
             ["resetShortcut"] = ResetShortcut,
             ["confirmReset"] = ConfirmReset,
             ["modifiedFilter"] = ModifiedFilter,
+            ["typeComparers"] = TypeComparers,
+            ["defaultComparer"] = DefaultComparer,
+            ["floatTolerance"] = FloatTolerance,
             ["showCategoryBadges"] = ShowCategoryBadges,
             ["categoryBadgeMode"] = CategoryBadgeMode,
             ["nonDefaultIndicator"] = NonDefaultIndicator,

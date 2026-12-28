@@ -161,6 +161,10 @@ type NativeElement = HTMLElement & {
   resetShortcut?: string | false | undefined;
   confirmReset?: WarPropertyResetAll['confirm'];
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
+  typeComparers?:
+    Record<string, (a: unknown, b: unknown) => boolean> | undefined;
+  defaultComparer?: 'strict' | 'deep' | undefined;
+  floatTolerance?: number | undefined;
   showCategoryBadges?: boolean | undefined;
   categoryBadgeMode?: 'nonDefault' | 'dirty' | 'both' | undefined;
   nonDefaultIndicator?: WarPropertyIndicator | undefined;
@@ -360,6 +364,11 @@ export class WarPropertyGrid {
   readonly resetShortcut = input<string | false | undefined>();
   readonly confirmReset = input<WarPropertyResetAll['confirm']>();
   readonly modifiedFilter = input<WarPropertyModifiedFilter | undefined>();
+  readonly typeComparers = input<
+    Record<string, (a: unknown, b: unknown) => boolean> | undefined
+  >();
+  readonly defaultComparer = input<'strict' | 'deep' | undefined>();
+  readonly floatTolerance = input<number | undefined>();
   readonly showCategoryBadges = input<boolean | undefined>();
   readonly categoryBadgeMode = input<
     'nonDefault' | 'dirty' | 'both' | undefined
@@ -608,6 +617,9 @@ export class WarPropertyGrid {
       syncProp(control, 'resetShortcut', this.resetShortcut());
       syncProp(control, 'confirmReset', this.confirmReset());
       syncProp(control, 'modifiedFilter', this.modifiedFilter());
+      syncProp(control, 'typeComparers', this.typeComparers());
+      syncProp(control, 'defaultComparer', this.defaultComparer());
+      syncProp(control, 'floatTolerance', this.floatTolerance());
       syncProp(control, 'showCategoryBadges', this.showCategoryBadges());
       syncProp(control, 'categoryBadgeMode', this.categoryBadgeMode());
       syncProp(control, 'nonDefaultIndicator', this.nonDefaultIndicator());

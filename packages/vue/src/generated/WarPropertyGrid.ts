@@ -159,6 +159,10 @@ type NativeElement = HTMLElement & {
   resetShortcut?: string | false | undefined;
   confirmReset?: WarPropertyResetAll['confirm'];
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
+  typeComparers?:
+    Record<string, (a: unknown, b: unknown) => boolean> | undefined;
+  defaultComparer?: 'strict' | 'deep' | undefined;
+  floatTolerance?: number | undefined;
   showCategoryBadges?: boolean | undefined;
   categoryBadgeMode?: 'nonDefault' | 'dirty' | 'both' | undefined;
   nonDefaultIndicator?: WarPropertyIndicator | undefined;
@@ -432,6 +436,15 @@ export const WarPropertyGrid = defineComponent({
     modifiedFilter: {
       type: null as unknown as PropType<WarPropertyModifiedFilter | undefined>,
     },
+    typeComparers: {
+      type: null as unknown as PropType<
+        Record<string, (a: unknown, b: unknown) => boolean> | undefined
+      >,
+    },
+    defaultComparer: {
+      type: null as unknown as PropType<'strict' | 'deep' | undefined>,
+    },
+    floatTolerance: { type: null as unknown as PropType<number | undefined> },
     showCategoryBadges: {
       type: null as unknown as PropType<boolean | undefined>,
     },
@@ -713,6 +726,9 @@ export const WarPropertyGrid = defineComponent({
         syncProp(node, 'resetShortcut', props.resetShortcut);
         syncProp(node, 'confirmReset', props.confirmReset);
         syncProp(node, 'modifiedFilter', props.modifiedFilter);
+        syncProp(node, 'typeComparers', props.typeComparers);
+        syncProp(node, 'defaultComparer', props.defaultComparer);
+        syncProp(node, 'floatTolerance', props.floatTolerance);
         syncProp(node, 'showCategoryBadges', props.showCategoryBadges);
         syncProp(node, 'categoryBadgeMode', props.categoryBadgeMode);
         syncProp(node, 'nonDefaultIndicator', props.nonDefaultIndicator);

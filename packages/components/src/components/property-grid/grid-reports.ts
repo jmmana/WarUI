@@ -6,6 +6,7 @@ import {
   getDrawnRows,
   hasAnyDefault,
 } from './defaults.js';
+import { hasComparers, isCountedDifference } from './compare.js';
 import { closeStaleGroup } from './history.js';
 import { emitHistory } from './history-events.js';
 import { applyHistoryLimit } from './history-limit.js';
@@ -34,7 +35,14 @@ export function isDirty(host: WarPropertyGrid): boolean {
   const { targets, baselines, saved, past, marked } = getState(host);
   if (marked.size) return true;
   if (saved && (saved.isLost || saved.step !== past.at(-1))) return true;
-  return targets.some((target, i) => !isEqual(target, baselines[i]));
+  const counted = hasComparers(host);
+  return targets.some((target, i) => {
+    const before = baselines[i]!;
+    if (!counted) return !isEqual(target, before);
+    const found = createDirtyPaths(computeDifferences(before, target));
+    const pair = [before, target];
+    return found.some((path) => isCountedDifference(host, pair, path));
+  });
 }
 
 /** How many edits wait for `apply()`. */
@@ -49,7 +57,12 @@ const computeDirty = (host: WarPropertyGrid) => {
 
 /** The keys that differ from the clean copy, and the marked ones, sorted. */
 export function getChangedKeys(host: WarPropertyGrid): (string | symbol)[][] {
-  const found = createDirtyPaths(computeDirty(host));
+  let found = createDirtyPaths(computeDirty(host));
+  if (hasComparers(host)) {
+    const { targets, baselines } = getState(host);
+    const pair = [baselines[0]!, targets[0]!];
+    found = found.filter((path) => isCountedDifference(host, pair, path));
+  }
   const known = new Set(found.map((path) => path.map(String).join('\n')));
   for (const id of getState(host).marked) {
     const keys = (JSON.parse(id) as string[]).map(resolveKey);

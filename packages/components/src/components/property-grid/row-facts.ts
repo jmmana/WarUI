@@ -12,6 +12,7 @@ import { getValueMessage } from './property-validation.js';
 import { getListMessage } from './list-rules.js';
 import { isHeld } from './refresh.js';
 import { getDefault } from './constraints.js';
+import { isSameValue } from './compare.js';
 import { hasDeclaredDefault, isMarked, isNonDefaultValue } from './defaults.js';
 import type { Parent, RowOptions } from './property-row.js';
 
@@ -109,7 +110,7 @@ export function isChanged(
       : getOriginal(options.state, index, path, value);
     if (isDeclared && descriptor.isDefault)
       return !descriptor.isDefault(value, base);
-    return !isEqual(value, base);
+    return !isSameValue(options.host, descriptor, value, base);
   });
 }
 
@@ -139,7 +140,12 @@ export function getRowMarks(
         ? changed
         : values.some(
             (value, index) =>
-              !isEqual(value, getOriginal(options.state, index, path, value)),
+              !isSameValue(
+                options.host,
+                descriptor,
+                value,
+                getOriginal(options.state, index, path, value),
+              ),
           )),
   };
 }

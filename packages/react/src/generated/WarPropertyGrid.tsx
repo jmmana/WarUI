@@ -163,6 +163,10 @@ type NativeElement = HTMLElement & {
   resetShortcut?: string | false | undefined;
   confirmReset?: WarPropertyResetAll['confirm'];
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
+  typeComparers?:
+    Record<string, (a: unknown, b: unknown) => boolean> | undefined;
+  defaultComparer?: 'strict' | 'deep' | undefined;
+  floatTolerance?: number | undefined;
   showCategoryBadges?: boolean | undefined;
   categoryBadgeMode?: 'nonDefault' | 'dirty' | 'both' | undefined;
   nonDefaultIndicator?: WarPropertyIndicator | undefined;
@@ -268,6 +272,9 @@ export interface WarPropertyGridProps extends Omit<
   | 'resetShortcut'
   | 'confirmReset'
   | 'modifiedFilter'
+  | 'typeComparers'
+  | 'defaultComparer'
+  | 'floatTolerance'
   | 'showCategoryBadges'
   | 'categoryBadgeMode'
   | 'nonDefaultIndicator'
@@ -428,6 +435,10 @@ export interface WarPropertyGridProps extends Omit<
   resetShortcut?: string | false | undefined;
   confirmReset?: WarPropertyResetAll['confirm'];
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
+  typeComparers?:
+    Record<string, (a: unknown, b: unknown) => boolean> | undefined;
+  defaultComparer?: 'strict' | 'deep' | undefined;
+  floatTolerance?: number | undefined;
   showCategoryBadges?: boolean | undefined;
   categoryBadgeMode?: 'nonDefault' | 'dirty' | 'both' | undefined;
   nonDefaultIndicator?: WarPropertyIndicator | undefined;
@@ -664,6 +675,9 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       resetShortcut,
       confirmReset,
       modifiedFilter,
+      typeComparers,
+      defaultComparer,
+      floatTolerance,
       showCategoryBadges,
       categoryBadgeMode,
       nonDefaultIndicator,
@@ -819,6 +833,9 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'resetShortcut', resetShortcut);
       syncProp(node, 'confirmReset', confirmReset);
       syncProp(node, 'modifiedFilter', modifiedFilter);
+      syncProp(node, 'typeComparers', typeComparers);
+      syncProp(node, 'defaultComparer', defaultComparer);
+      syncProp(node, 'floatTolerance', floatTolerance);
       syncProp(node, 'showCategoryBadges', showCategoryBadges);
       syncProp(node, 'categoryBadgeMode', categoryBadgeMode);
       syncProp(node, 'nonDefaultIndicator', nonDefaultIndicator);

@@ -22,6 +22,13 @@ export abstract class PropertyGridRestoreOptions extends PropertyGridForwardedAp
   declare confirmReset: WarPropertyResetAll['confirm'];
   /** Shows only the rows that changed, with their parents. */
   declare modifiedFilter: WarPropertyModifiedFilter | undefined;
+  /** `equals` by type name, for properties without their own. */
+  declare typeComparers:
+    Record<string, (a: unknown, b: unknown) => boolean> | undefined;
+  /** `deep` (the default) compares content; `strict` compares with `===`. */
+  declare defaultComparer: 'strict' | 'deep' | undefined;
+  /** Numbers this close are the same value. */
+  declare floatTolerance: number | undefined;
   /** Headings count their changed properties and offer to reset them. */
   declare showCategoryBadges: boolean | undefined;
   /** What the badge counts: `nonDefault` (the default), `dirty` or `both`. */

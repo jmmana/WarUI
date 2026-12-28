@@ -20,3 +20,6 @@ only.
 `war-category-reset`; `nonDefaultIndicator`, `dirtyIndicator` and
 `indicatorRenderer`, with the tokens `--war-pg-nondefault-color` and
 `--war-pg-dirty-color`.
+
+`equals` on a descriptor, `typeComparers`, `defaultComparer` and
+`floatTolerance` decide when two values count as the same.

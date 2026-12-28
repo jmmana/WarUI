@@ -177,6 +177,8 @@ export interface WarPropertyDescriptor<Meta = Record<string, unknown>> {
   readonly dependsOn?: readonly string[];
   /** Replaces the comparison of the value with `defaultValue`. */
   readonly isDefault?: (value: unknown, defaultValue: unknown) => boolean;
+  /** When two values count as the same, for the changed and dirty marks. */
+  readonly equals?: (a: unknown, b: unknown) => boolean;
   readonly min?: number;
   readonly max?: number;
   readonly step?: number;
