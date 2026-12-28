@@ -54,8 +54,32 @@ export interface WarFormSubmitContext {
   submissionId?: number;
   /** The same for a retry of the same values, new for anything else. */
   idempotencyKey?: string;
+  /** Tells the form how far the send is, 0 to 1. */
+  reportProgress?: (fraction: number) => void;
 }
 
 /** The transitions of a send that a reader hears of. */
 export type WarFormAnnouncement =
   'submitting' | 'saved' | 'failed' | 'cancelled' | 'retrying';
+
+/** What `submitForResult()` answers; the names are those of `submitStatus`. */
+export interface WarFormSubmitResult {
+  status: 'idle' | 'success' | 'error' | 'aborted';
+  result: unknown;
+  error: unknown;
+}
+
+/** One send in `getSubmissionHistory()`. */
+export interface WarFormHistoryEntry {
+  submissionId: number;
+  intent: string | undefined;
+  startedAt: number;
+  endedAt?: number;
+  status: 'pending' | 'success' | 'error' | 'aborted';
+  states: { status: string; at: number }[];
+  /** How often the handler was called for it. */
+  attempts: number;
+  rawValues: WarFormValues;
+  values: WarFormValues;
+  error?: string;
+}

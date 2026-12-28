@@ -20,6 +20,8 @@ export class SubmitRecord {
   retryAttempt: number | undefined;
   /** When it starts, as `Date.now()` counts; unset while it runs. */
   nextRetryAt: number | undefined;
+  /** 0 to 1 once the handler reports it. */
+  submitProgress: number | null = null;
   /** The newest guess of `onOptimistic` that is not confirmed. */
   optimisticValues: WarFormValues | undefined;
   #errorKind: WarFormSubmitErrorKind | undefined;
@@ -39,6 +41,9 @@ export class SubmitRecord {
       submitSucceeded: this.isSucceeded,
       submitFailed: this.status === 'error',
       ...(this.optimisticValues && { isOptimistic: true }),
+      ...(this.submitProgress !== null && {
+        submitProgress: this.submitProgress,
+      }),
       ...(this.retryAttempt && {
         retryAttempt: this.retryAttempt,
         nextRetryAt: this.nextRetryAt,
@@ -55,6 +60,7 @@ export class SubmitRecord {
   clear(): void {
     this.#attempt++;
     this.setRetry();
+    this.submitProgress = null;
     if (this.status !== 'pending') this.status = 'idle';
     this.isSucceeded = false;
     this.#errorKind = this.#result = this.#error = undefined;

@@ -213,6 +213,13 @@ type NativeElement = HTMLElement & {
   announceSubmit?: boolean | undefined;
   announcementMessages?:
     Partial<Record<WarFormAnnouncement, string>> | undefined;
+  nativeSubmit?: boolean | undefined;
+  nameSerialization?: 'dot' | 'bracket' | undefined;
+  enhance?: boolean | undefined;
+  submitShortcut?: string | undefined;
+  submitShortcutScope?: 'form' | 'global' | undefined;
+  onSubmitProgress?: (progress: number) => void | undefined;
+  devtools?: boolean | { limit?: number } | undefined;
   enterKeySubmit?: 'native' | 'never' | 'lastField' | 'modifier' | undefined;
   enterAdvancesFocus?: boolean | undefined;
   isEnterSubmitExempt?: (field: HTMLElement) => boolean | undefined;
@@ -622,6 +629,23 @@ export const WarForm = defineComponent({
         Partial<Record<WarFormAnnouncement, string>> | undefined
       >,
     },
+    nativeSubmit: { type: null as unknown as PropType<boolean | undefined> },
+    nameSerialization: {
+      type: null as unknown as PropType<'dot' | 'bracket' | undefined>,
+    },
+    enhance: { type: null as unknown as PropType<boolean | undefined> },
+    submitShortcut: { type: null as unknown as PropType<string | undefined> },
+    submitShortcutScope: {
+      type: null as unknown as PropType<'form' | 'global' | undefined>,
+    },
+    onSubmitProgress: {
+      type: null as unknown as PropType<(progress: number) => void | undefined>,
+    },
+    devtools: {
+      type: null as unknown as PropType<
+        boolean | { limit?: number } | undefined
+      >,
+    },
     enterKeySubmit: {
       type: null as unknown as PropType<
         'native' | 'never' | 'lastField' | 'modifier' | undefined
@@ -826,6 +850,13 @@ export const WarForm = defineComponent({
         syncProp(node, 'onRollback', props.onRollback);
         syncProp(node, 'announceSubmit', props.announceSubmit);
         syncProp(node, 'announcementMessages', props.announcementMessages);
+        syncProp(node, 'nativeSubmit', props.nativeSubmit);
+        syncProp(node, 'nameSerialization', props.nameSerialization);
+        syncProp(node, 'enhance', props.enhance);
+        syncProp(node, 'submitShortcut', props.submitShortcut);
+        syncProp(node, 'submitShortcutScope', props.submitShortcutScope);
+        syncProp(node, 'onSubmitProgress', props.onSubmitProgress);
+        syncProp(node, 'devtools', props.devtools);
         syncProp(node, 'enterKeySubmit', props.enterKeySubmit);
         syncProp(node, 'enterAdvancesFocus', props.enterAdvancesFocus);
         syncProp(node, 'isEnterSubmitExempt', props.isEnterSubmitExempt);

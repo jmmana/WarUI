@@ -2,6 +2,8 @@
 import type {
   WarFormAnnouncement,
   WarFormBlockedReason,
+  WarFormHistoryEntry,
+  WarFormSubmitResult,
   WarFormRetryPolicy,
   WarFormStaleResult,
 } from './form-submit-types.js';
@@ -136,6 +138,29 @@ export abstract class WarFormDisplayOptions<
    * is also the message the form shows.
    */
   declare announcementMessages?: Partial<Record<WarFormAnnouncement, string>>;
+  /** True: the browser posts the form after the checks, handler or not. */
+  declare nativeSubmit?: boolean;
+  /** `bracket` posts `a.b[0]` as `a[b][0]`; names as written when unset. */
+  declare nameSerialization?: 'dot' | 'bracket';
+  /** False leaves the page's form to the browser: no checks, no handler. */
+  declare enhance?: boolean;
+  /** True once the form code runs it, unless `enhance` is false. */
+  declare readonly isEnhanced?: boolean;
+  /** `submit()` that answers how it ended; never rejects. */
+  declare readonly submitForResult: (
+    intent?: string,
+  ) => Promise<WarFormSubmitResult>;
+  /** Keys that send the form, like `mod+s`; none when unset. */
+  declare submitShortcut?: string;
+  /** `form` (default) hears them inside only, `global` on the whole page. */
+  declare submitShortcutScope?: 'form' | 'global';
+  /** 0 to 1 as the handler reports it, else null. */
+  declare readonly submitProgress?: number | null;
+  declare onSubmitProgress?: (progress: number) => void;
+  /** Keeps the last sends, 20 unless `limit` says otherwise. */
+  declare devtools?: boolean | { limit?: number };
+  /** The recorded sends, oldest first. There once the form code is here. */
+  declare readonly getSubmissionHistory?: () => WarFormHistoryEntry[];
   /** What Enter does in a field; `native` when unset. */
   declare enterKeySubmit?: 'native' | 'never' | 'lastField' | 'modifier';
   /** True moves to the next field with an Enter that does not send. */

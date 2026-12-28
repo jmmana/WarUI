@@ -11,7 +11,7 @@ import {
 } from './form-submit-payload.js';
 import { handleNativeSend, renderBusy } from './form-submit-busy.js';
 import { SubmitQueue } from './form-submit-queue.js';
-import { getBlockedReason, isSubmitBlocked } from './form-submit-block.js';
+import { getEarlyAnswer, isSubmitBlocked } from './form-submit-block.js';
 import { handleResetSends } from './form-submit-auto.js';
 import { handleAbortSubmit } from './form-submit-lifecycle.js';
 import {
@@ -46,8 +46,7 @@ export class FormSubmission {
   readonly queue = new SubmitQueue(this);
   #isReplaying = false;
   #isHeld = false;
-  /** Read by the next `submit` event and dropped there. */
-  #asked: string | undefined;
+  #asked: string | undefined; // Read by the next `submit` event, then dropped.
   /** Who the attempt in progress is by. */
   attempt: SubmitAttempt = getAttempt(null);
   #waiting: ((isSent: boolean) => void)[] = [];
@@ -92,7 +91,8 @@ export class FormSubmission {
 
   /** Submits from code; resolves true when the values were accepted. */
   submit(intent?: string): Promise<boolean> {
-    if (getBlockedReason(this.form)) return Promise.resolve(false);
+    const early = getEarlyAnswer(this.form, intent);
+    if (early !== undefined) return Promise.resolve(early);
     if (this.#isBusy()) {
       const attempt = getAttempt(null, intent);
       return this.queue.handle(attempt, this.form.form ?? null);

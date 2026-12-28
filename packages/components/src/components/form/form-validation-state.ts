@@ -3,6 +3,8 @@
  * groups: frozen snapshots, and one event per tick in which something moved.
  */
 import { renderSubmitBlock } from './form-submit-block.js';
+import { renderEnhanced } from './form-submit-native.js';
+import { renderSubmitShortcut } from './form-submit-shortcut.js';
 import { renderSubmitLock } from './form-submit-lock.js';
 import { setFrozen } from './form-context.js';
 import type { FormController } from './form-controller.js';
@@ -87,6 +89,8 @@ const waiting = new WeakSet<FormController>();
 export function handleStateTick(form: FormController): void {
   renderSubmitBlock(form);
   renderSubmitLock(form);
+  renderSubmitShortcut(form);
+  renderEnhanced(form);
   if (waiting.has(form)) return;
   waiting.add(form);
   queueMicrotask(() => {

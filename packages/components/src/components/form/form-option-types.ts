@@ -125,6 +125,8 @@ export type WarFormPath = string | readonly string[];
 export type WarFormFieldMode = 'controlled' | 'uncontrolled';
 
 export interface WarFormFieldOptions extends WarFormAsyncOptions {
+  /** Masked in `getSubmissionHistory()`, as password fields always are. */
+  redact?: boolean;
   /** The rules of each row of a list, by the name inside the row. */
   itemRules?: Readonly<Record<string, WarFormRules>>;
   /** The name inside a row that identifies it, so that state follows it. */

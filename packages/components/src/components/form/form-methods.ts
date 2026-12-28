@@ -12,7 +12,7 @@ interface Host {
 /** Methods that wait for the form code. Only their names ship in the first load. */
 const LATER =
   'setTouched setValue setValues batch getState reset resetField setInitialValues ' +
-  'checkValidity setErrors clearErrors setFieldError clearFieldError submit unregister reloadInitialValues ' +
+  'checkValidity setErrors clearErrors setFieldError clearFieldError submit submitForResult unregister reloadInitialValues ' +
   'undo redo exportState importState clearDraft clearField bindElement setFocus renameField ' +
   'validate validateField validateGroup resetValidation markAllTouched ' +
   'announce setExternalErrors clearExternalErrors';
