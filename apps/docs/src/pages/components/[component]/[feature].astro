@@ -1,6 +1,8 @@
 ---
 import CodeViewer from '../../../components/CodeViewer.astro';
 import CriteriaList from '../../../components/CriteriaList.astro';
+import DocsTabs from '../../../components/tabs/DocsTabs.astro';
+import TabAction from '../../../components/tabs/TabAction.astro';
 import Docs from '../../../layouts/Docs.astro';
 import { apiRows } from '../../../lib/api.js';
 import { featureNumber } from '../../../lib/numbering.js';
@@ -87,26 +89,33 @@ const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : u
       <p class="notice"><strong>Planned.</strong> This page shows the specification from issue <a href={`https://github.com/jmmana/warui/issues/${spec?.issue}`}>#{spec?.issue}</a>. The live example, source for every framework and the API reference replace it when the feature ships.</p>
     )}
 
-    <div class="tabbox" data-tabbox>
-      <div class="tabbar" role="tablist" aria-label="Example views">
-        <button type="button" role="tab" id="tab-example" aria-controls="example" aria-selected="false" tabindex="-1" data-view-tab="example">Example</button>
-        <button type="button" role="tab" id="tab-demo" aria-controls="demo" aria-selected="true" tabindex="0" data-view-tab="demo">Demo</button>
-      </div>
-      <div class="tabpanels">
-        <div role="tabpanel" id="example" aria-labelledby="tab-example" data-tabpanel="example">
-          <h2 class="sr-only">Example source</h2>
+    <DocsTabs>
+      {example && (
+        <Fragment slot="actions-example">
+          <TabAction action="copy" label="Copy" name="Copy source" />
+        </Fragment>
+      )}
+      {example && (
+        <Fragment slot="actions-demo">
+          {example.controls.length > 0 && <TabAction action="controls" label="Controls" />}
+          <TabAction action="reset" label="Reset" name="Reset demo" />
+          <TabAction action="fullscreen" label="Fullscreen" />
+        </Fragment>
+      )}
+      <Fragment slot="example">
           {example ? (
             <CodeViewer example={example} />
           ) : (
             <p class="placeholder">The source appears here when this feature ships.</p>
           )}
-        </div>
-        <div role="tabpanel" id="demo" aria-labelledby="tab-demo" data-tabpanel="demo">
+      </Fragment>
+      <Fragment slot="demo">
           <section aria-label="Live example">
-          <h2 class="sr-only">Live example</h2>
           <div class:list={['stage', { small: !FULL_WIDTH_DEMOS.includes(component) }]} id="preview">
             {example ? (
               <>
+                <p class="placeholder nojs-note">Turn on JavaScript to run the live demo.</p>
+                <p class="placeholder" data-demo-status role="status" hidden>Loading the demo…</p>
                 <div class="demo" data-demo={example.path} data-module={example.module} aria-live="polite"></div>
                 <form data-controls hidden={example.controls.length === 0}>
                   <fieldset>
@@ -136,9 +145,8 @@ const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : u
             )}
           </div>
           </section>
-        </div>
-      </div>
-    </div>
+      </Fragment>
+    </DocsTabs>
 
     <div class="panels">
       <details class="panel" id="expected" open>
@@ -342,10 +350,29 @@ const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : u
   const demo = document.querySelector<HTMLElement>('[data-demo]');
   const form = document.querySelector<HTMLFormElement>('[data-controls]');
   const loader = demo?.dataset.module ? loaders[`../../${demo.dataset.module}`] : undefined;
+  const status = document.querySelector<HTMLElement>('[data-demo-status]');
+  let loading: ReturnType<NonNullable<typeof loader>> | undefined;
+  // One import for the idle fetch and the first render.
+  const load = () => (loading ??= loader?.());
   void (async () => {
   // Layout v2 can open on the Example tab: wait until the Demo panel is shown so the example measures real space.
-  if (demo && !demo.getClientRects().length) await new Promise<void>((resolve) => document.addEventListener('war:demo-visible', () => resolve(), { once: true }));
-  const example = loader ? (await loader()).default : undefined;
+  if (demo && !demo.getClientRects().length) {
+    const shown = new Promise<void>((resolve) => document.addEventListener('war:demo-visible', () => resolve(), { once: true }));
+    // Fetch the module when the browser is idle, without rendering it.
+    const prefetch = () => void load()?.catch(() => undefined);
+    if ('requestIdleCallback' in window) requestIdleCallback(prefetch, { timeout: 2000 });
+    else setTimeout(prefetch, 2000);
+    await shown;
+  }
+  if (status) status.hidden = false;
+  const example = await load()?.then(
+    (module) => module.default,
+    () => {
+      if (demo) demo.textContent = 'The example could not load.';
+      return undefined;
+    },
+  );
+  if (status) status.hidden = true;
   if (demo && form && example) {
     // Source that follows the controls; unchanged blocks keep their highlighting.
     const showSources = (sources?: Readonly<Record<string, string>>): void => {
@@ -378,57 +405,6 @@ const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : u
   }
 
   })();
-
-  // Layout v2: Example / Demo tabs (WAI-ARIA tabs, automatic activation, RTL-aware, hash deep links).
-  const tabbox = document.querySelector<HTMLElement>('[data-tabbox]');
-  if (tabbox) {
-    const root = document.documentElement;
-    const views = [...tabbox.querySelectorAll<HTMLButtonElement>('[data-view-tab]')];
-    const alias: Record<string, string> = { example: 'example', source: 'example', demo: 'demo', preview: 'demo' };
-    const show = (view: string, options: { focus?: boolean; persist?: boolean } = {}): void => {
-      root.setAttribute('data-docs-tab', view);
-      for (const tab of views) {
-        const on = tab.dataset.viewTab === view;
-        tab.setAttribute('aria-selected', String(on));
-        tab.tabIndex = on ? 0 : -1;
-        if (on && options.focus) tab.focus();
-      }
-      if (view === 'demo') document.dispatchEvent(new Event('war:demo-visible'));
-      if (options.persist) {
-        try { localStorage.setItem('warui-docs-tab', view); } catch { /* storage unavailable */ }
-        history.replaceState(null, '', `#${view}`);
-      }
-    };
-    show(root.getAttribute('data-docs-tab') === 'example' ? 'example' : 'demo');
-    views.forEach((tab, index) => {
-      tab.addEventListener('click', () => show(tab.dataset.viewTab ?? 'demo', { persist: true }));
-      tab.addEventListener('keydown', (event) => {
-        const rtl = root.dir === 'rtl';
-        const target = event.key === 'Home' ? views[0]
-          : event.key === 'End' ? views[views.length - 1]
-          : event.key === 'ArrowRight' ? views[(index + (rtl ? -1 : 1) + views.length) % views.length]
-          : event.key === 'ArrowLeft' ? views[(index + (rtl ? 1 : -1) + views.length) % views.length]
-          : undefined;
-        if (target) {
-          event.preventDefault();
-          show(target.dataset.viewTab ?? 'demo', { focus: true, persist: true });
-        }
-      });
-    });
-    const follow = (): void => {
-      const id = decodeURIComponent(location.hash.slice(1));
-      const view = alias[id];
-      if (view) {
-        show(view);
-        document.getElementById(view)?.scrollIntoView({ block: 'start' });
-      } else if (id) {
-        const panel = document.getElementById(id);
-        if (panel instanceof HTMLDetailsElement) panel.open = true;
-      }
-    };
-    window.addEventListener('hashchange', follow);
-    if (location.hash) follow();
-  }
 
   // Layout v2 code viewer: file sub-tabs and copy with a fallback for browsers without the async clipboard.
   for (const list of document.querySelectorAll<HTMLElement>('[data-file-tabs]')) {

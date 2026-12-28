@@ -1,0 +1,207 @@
+/* DOCS-A03: the Example / Demo tab box. html[data-docs-tab] is set before first paint, so the right
+   panel shows without a switch; without JavaScript (no html.js) both panels show, stacked. */
+.v2 .tabbox {
+  --docs-tab-fg: var(--p-muted);
+  --docs-tab-fg-active: var(--p-accent);
+  --docs-tab-indicator: var(--p-accent);
+  --docs-tab-hover-bg: var(--p-surface-2);
+
+  margin-block-start: 20px;
+  border: 1px solid var(--p-line);
+  border-radius: 10px;
+  scroll-margin-block-start: var(--v2-header, 56px);
+}
+.v2 .tabbar {
+  position: sticky;
+  inset-block-start: var(--v2-header, 56px);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px 0;
+  border-block-end: 1px solid var(--p-line);
+  border-radius: 10px 10px 0 0;
+  background: var(--p-bg);
+}
+.v2 .tabbar [role='tablist'] {
+  display: flex;
+  gap: 4px;
+}
+.v2 .tabbar [role='tab'] {
+  position: relative;
+  min-block-size: 48px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 8px 8px 0 0;
+  background: transparent;
+  color: var(--docs-tab-fg);
+  font: 600 16px/1 var(--p-body);
+  cursor: pointer;
+}
+.v2 .tabbar [role='tab']::after {
+  content: '';
+  position: absolute;
+  inset-inline: 8px;
+  inset-block-end: -1px;
+  block-size: 2px;
+  background: var(--docs-tab-indicator);
+  opacity: 0;
+  transition: opacity 150ms;
+}
+.v2 .tabbar [role='tab']:hover {
+  color: var(--p-ink);
+  background: var(--docs-tab-hover-bg);
+}
+.v2 .tabbar [role='tab']:focus-visible,
+.v2 .docs-tabs__actions button:focus-visible {
+  outline: 2px solid var(--docs-tab-indicator);
+  outline-offset: -2px;
+}
+html.js[data-docs-tab='demo'] .v2 .tabbar [data-docs-tab='demo'],
+html.js[data-docs-tab='example'] .v2 .tabbar [data-docs-tab='example'] {
+  color: var(--docs-tab-fg-active);
+  font-weight: 750;
+}
+html.js[data-docs-tab='demo'] .v2 .tabbar [data-docs-tab='demo']::after,
+html.js[data-docs-tab='example'] .v2 .tabbar [data-docs-tab='example']::after {
+  opacity: 1;
+}
+.v2 .tabpanels {
+  min-block-size: max(min(40vh, 18rem), min(var(--docs-tabs-min, 0px), 75dvh));
+  padding: 20px 12px 12px;
+}
+.v2 [data-docs-panel] {
+  scroll-margin-block-start: calc(var(--v2-header, 56px) + 56px);
+}
+html.js[data-docs-tab='demo'] [data-docs-panel='demo'],
+html.js[data-docs-tab='example'] [data-docs-panel='example'] {
+  display: block;
+}
+html.js[data-docs-tab='demo'] [data-docs-panel='example'],
+html.js[data-docs-tab='example'] [data-docs-panel='demo'],
+html.js[data-docs-tab='demo'] [data-actions='example'],
+html.js[data-docs-tab='example'] [data-actions='demo'] {
+  display: none;
+}
+html.js .docs-tabs__heading,
+html.js .nojs-note {
+  display: none;
+}
+
+/* Actions */
+.v2 .docs-tabs__actions {
+  position: relative;
+  margin-inline-start: auto;
+  padding-block-end: 6px;
+}
+.v2 .docs-tabs__toolbar {
+  display: flex;
+  gap: 4px;
+}
+.v2 .docs-tabs__action,
+.v2 .docs-tabs__more {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-block-size: 36px;
+  min-inline-size: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--p-line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--p-ink);
+  font: 550 14px/1 var(--p-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.v2 .docs-tabs__action[aria-pressed='true'] {
+  background: var(--docs-tab-hover-bg);
+}
+.v2 .docs-tabs__more {
+  display: none;
+}
+@media (max-width: 1023px) {
+  .v2 .docs-tabs__action span {
+    display: none;
+  }
+  .v2 .docs-tabs__action:hover::after,
+  .v2 .docs-tabs__action:focus-visible::after {
+    content: attr(data-tip);
+    position: absolute;
+    inset-block-start: calc(100% + 4px);
+    inset-inline-end: 0;
+    z-index: 6;
+    padding: 6px 8px;
+    border: 1px solid var(--p-line);
+    border-radius: 6px;
+    background: var(--p-bg);
+    color: var(--p-ink);
+  }
+}
+@media (max-width: 479px) {
+  .v2 .tabbar [role='tab'] {
+    padding: 0 12px;
+  }
+  .v2 .docs-tabs__more {
+    display: inline-flex;
+  }
+  .v2 .docs-tabs__toolbar {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-end: 0;
+    z-index: 6;
+    flex-direction: column;
+    padding: 6px;
+    border: 1px solid var(--p-line);
+    border-radius: 8px;
+    background: var(--p-bg);
+  }
+  .v2 .docs-tabs__more[aria-expanded='false'] + .docs-tabs__toolbar {
+    display: none;
+  }
+  .v2 .docs-tabs__action {
+    justify-content: flex-start;
+  }
+  .v2 .docs-tabs__action span {
+    display: inline;
+  }
+  .v2 .docs-tabs__action::after {
+    display: none;
+  }
+}
+
+/* Without JavaScript: no tab bar, both panels with their heading, every code file readable. */
+html:not(.js) .tabbar {
+  display: none;
+}
+html:not(.js) [data-docs-panel][hidden],
+html:not(.js) .source [data-group][hidden],
+html:not(.js) .source [data-file][hidden] {
+  display: block;
+}
+html:not(.js) .source [role='tablist'] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v2 .tabbar [role='tab']::after {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .v2 .tabbar [role='tab']::after {
+    background: Highlight;
+  }
+  html.js[data-docs-tab='demo'] .v2 .tabbar [data-docs-tab='demo'],
+  html.js[data-docs-tab='example'] .v2 .tabbar [data-docs-tab='example'] {
+    border: 2px solid Highlight;
+  }
+}
+@media print {
+  .v2 .tabpanels {
+    min-block-size: 0;
+  }
+}
