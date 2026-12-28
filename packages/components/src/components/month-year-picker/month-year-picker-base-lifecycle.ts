@@ -2,6 +2,7 @@ import { _now, _fiscalConfig, getActiveValue } from './month-year-picker-mode-st
 import { getMonthYearPickerHost } from './month-year-picker-host.js';
 import type { WarMonthYearPickerFiscalConfig, WarMonthYearPickerValue } from './month-year-picker-model.js';
 import { willUpdate } from './month-year-picker-will-update.js';
+import { handleReleaseInactive, syncInactive } from './month-year-picker-inactive.js';
 import type { PropertyValues } from 'lit';
 import { loadFeature } from '../../base/features.js';
 import type * as FormFeature from './features/form.js';
@@ -58,6 +59,7 @@ export abstract class MonthYearPickerLifecycleBase extends MonthYearPickerIntern
       host.feature<typeof TypedCommit>('editable')?.handleHeldText(host);
     }
     host.feature<typeof FormFeature>('form')?.syncFormState(host);
+    syncInactive(host);
   }
 
   override disconnectedCallback(): void {
@@ -103,6 +105,7 @@ export abstract class MonthYearPickerLifecycleBase extends MonthYearPickerIntern
 
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
+    handleReleaseInactive(getMonthYearPickerHost(this));
     willUpdate(getMonthYearPickerHost(this), changed);
   }
 }
