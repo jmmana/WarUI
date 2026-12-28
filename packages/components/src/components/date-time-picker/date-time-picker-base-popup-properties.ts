@@ -46,6 +46,7 @@ export class DateTimePickerPopupPropertiesBase extends DateTimePickerValueProper
     today: { attribute: false },
     viewDate: { attribute: false },
     monthFormat: { attribute: 'month-format' },
+    monthColumns: { type: Number, attribute: 'month-columns' },
     monthValueAnchor: { attribute: 'month-value-anchor' },
     yearValueAnchor: { attribute: 'year-value-anchor' },
     decadeValueAnchor: { attribute: 'decade-value-anchor' },
@@ -142,7 +143,9 @@ export class DateTimePickerPopupPropertiesBase extends DateTimePickerValueProper
 
   declare viewDate: Date | number | undefined;
 
-  declare monthFormat: 'short' | 'long';
+  declare monthFormat: 'short' | 'long' | 'narrow';
+  /** Columns of the month grid; unset is 4. */
+  declare monthColumns: 3 | 4 | undefined;
 
   declare monthValueAnchor: 'start' | 'end' | undefined;
 

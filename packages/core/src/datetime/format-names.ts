@@ -19,7 +19,7 @@ function names(
 
 export const monthNames = (
   locale?: string,
-  width: 'long' | 'short' = 'long',
+  width: 'long' | 'short' | 'narrow' = 'long',
 ): string[] =>
   names(locale, { month: width }, 12, (i) => Date.UTC(2024, i, 15));
 

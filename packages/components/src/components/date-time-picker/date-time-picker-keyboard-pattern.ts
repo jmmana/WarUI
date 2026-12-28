@@ -34,14 +34,19 @@ export function handlePatternClose(
   return handleConsume(event);
 }
 
-/** Escape steps down to the finer view, Ctrl+ArrowUp up to the coarser one. */
+/**
+ * Escape steps down to the finer view, Ctrl+ArrowUp up to the coarser one.
+ * Ctrl+ArrowUp works with any keyboard pattern.
+ */
 export function handlePatternView(
   host: DateTimePickerHost,
   event: KeyboardEvent,
+  bound = false,
 ): boolean {
-  if (!isApg(host)) return false;
   const down = event.key === 'Escape';
   if (!down && !(event.ctrlKey && event.key === 'ArrowUp')) return false;
+  // Outside `apg` only Ctrl+ArrowUp steps, and only while no key binding has it.
+  if (!isApg(host) && (down || bound)) return false;
   const ladder = viewLadder(host.mode);
   const { minView, maxView } = resolveViews(host.mode, handleViewConfig(host));
   const at = ladder.indexOf(host.view);

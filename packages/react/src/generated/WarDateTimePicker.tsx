@@ -722,7 +722,8 @@ type NativeElement = HTMLElement & {
   weekNumbering?: 'iso' | 'us' | 'locale' | 'custom';
   showWeekNumbers?: boolean;
   viewDate?: Date | number | undefined;
-  monthFormat?: 'short' | 'long';
+  monthFormat?: 'short' | 'long' | 'narrow';
+  monthColumns?: 3 | 4 | undefined;
   monthValueAnchor?: 'start' | 'end' | undefined;
   yearValueAnchor?: 'start' | 'end' | undefined;
   decadeValueAnchor?: 'start' | 'end' | undefined;
@@ -1373,6 +1374,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'showWeekNumbers'
   | 'viewDate'
   | 'monthFormat'
+  | 'monthColumns'
   | 'monthValueAnchor'
   | 'yearValueAnchor'
   | 'decadeValueAnchor'
@@ -2141,7 +2143,8 @@ export interface WarDateTimePickerProps extends Omit<
   weekNumbering?: 'iso' | 'us' | 'locale' | 'custom';
   showWeekNumbers?: boolean;
   viewDate?: Date | number | undefined;
-  monthFormat?: 'short' | 'long';
+  monthFormat?: 'short' | 'long' | 'narrow';
+  monthColumns?: 3 | 4 | undefined;
   monthValueAnchor?: 'start' | 'end' | undefined;
   yearValueAnchor?: 'start' | 'end' | undefined;
   decadeValueAnchor?: 'start' | 'end' | undefined;
@@ -2867,6 +2870,7 @@ export const WarDateTimePicker = forwardRef<
     showWeekNumbers,
     viewDate,
     monthFormat,
+    monthColumns,
     monthValueAnchor,
     yearValueAnchor,
     decadeValueAnchor,
@@ -3520,6 +3524,7 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'showWeekNumbers', showWeekNumbers);
     syncProp(node, 'viewDate', viewDate);
     syncProp(node, 'monthFormat', monthFormat);
+    syncProp(node, 'monthColumns', monthColumns);
     syncProp(node, 'monthValueAnchor', monthValueAnchor);
     syncProp(node, 'yearValueAnchor', yearValueAnchor);
     syncProp(node, 'decadeValueAnchor', decadeValueAnchor);

@@ -135,7 +135,13 @@ function getDayLabel(host: DateTimePickerHost, wall: number, status: CellStatus)
 
 /** Computes the accessible name read for one cell. */
 export function computeCellName(host: DateTimePickerHost, view: ViewName, wall: number, label: string, status: CellStatus, meta: CellAnnotations['meta']): string {
-  const dayLabel = view === 'day' ? getDayLabel(host, wall, status) : label;
+  // A one-letter month is not a name: say the whole one.
+  const dayLabel =
+    view === 'day'
+      ? getDayLabel(host, wall, status)
+      : view === 'month' && host.monthFormat === 'narrow'
+        ? formatTokens(wall, 'MMMM', getFormatOptions(host))
+        : label;
   const part = status.ranged?.part;
   const rangeName =
     part === 'start'
