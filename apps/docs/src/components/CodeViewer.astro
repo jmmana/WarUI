@@ -3,16 +3,21 @@ import { Code } from 'astro:components';
 import { frameworks } from '../lib/examples.js';
 import { codeGroups } from '../lib/code-groups.js';
 import type { Example } from '../lib/examples.js';
+import { getModuleUrl } from '../lib/module-url.js';
 
 interface Props {
   example: Pick<Example, 'sources' | 'files' | 'sourcesFor'>;
+  module: string;
 }
-const { example } = Astro.props;
+const { example, module } = Astro.props;
 const groups = codeGroups(example);
 const single = groups.length === 1;
 ---
 <div class="source" data-code-viewer>
-  <div class="source-bar">
+  {groups.length === 0 && (
+    <p class="placeholder">Source not available yet. <a href={getModuleUrl(module)}>See the example module on GitHub</a></p>
+  )}
+  {groups.length > 0 && <div class="source-bar">
     {single ? (
       <p class="same-note">Framework-agnostic: the same code is used for {Object.values(frameworks).join(', ')}.</p>
     ) : (
@@ -23,7 +28,7 @@ const single = groups.length === 1;
         ))}
       </div>
     )}
-  </div>
+  </div>}
   {groups.map((group, position) => (
     <div role={single ? undefined : 'tabpanel'} id={`panel-g${position}`} aria-labelledby={single ? undefined : `tab-g${position}`}
       hidden={position !== 0} class="group" data-group>

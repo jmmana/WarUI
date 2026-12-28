@@ -11,6 +11,16 @@ const HASHES: Record<string, DocsView> = {
   preview: 'demo',
 };
 
+/** The id a location hash names; a malformed escape stays as written. */
+export function decodeHash(hash: string): string {
+  const id = hash.replace(/^#/, '');
+  try {
+    return decodeURIComponent(id);
+  } catch {
+    return id;
+  }
+}
+
 /** The tab a location hash asks for, old anchors included. */
 export function readHashView(hash: string): DocsView | undefined {
   const id = hash.replace(/^#/, '');

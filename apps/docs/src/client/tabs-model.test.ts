@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { findNextIndex, pickInitialView, readHashView } from './tabs-model.js';
+import {
+  decodeHash,
+  findNextIndex,
+  pickInitialView,
+  readHashView,
+} from './tabs-model.js';
 
 describe('docs tabs rules', () => {
   it('maps the hashes and the old anchors', () => {
@@ -28,5 +33,12 @@ describe('docs tabs rules', () => {
     expect(findNextIndex('Home', 2, 3, false)).toBe(0);
     expect(findNextIndex('End', 0, 3, false)).toBe(2);
     expect(findNextIndex('a', 0, 2, false)).toBeUndefined();
+  });
+});
+
+describe('decodeHash', () => {
+  it('keeps a malformed escape as written', () => {
+    expect(decodeHash('#a%20b')).toBe('a b');
+    expect(decodeHash('#%E0%A4%A')).toBe('%E0%A4%A');
   });
 });
