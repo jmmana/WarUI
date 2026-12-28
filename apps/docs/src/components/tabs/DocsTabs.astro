@@ -1,0 +1,61 @@
+---
+/**
+ * The Example / Demo tab box (DOCS-A03). Both panels are in the static HTML; `client/tabs.ts` runs it.
+ * Slots: `example`, `demo` (panel content), `actions-example`, `actions-demo` (buttons of the tab bar).
+ */
+import '../../styles/tabs.css';
+
+interface Props {
+  /** Prefix of the element ids, for a page with more than one box. */
+  id?: string;
+  tabs?: { id: 'example' | 'demo'; label: string }[];
+  initial?: 'example' | 'demo';
+}
+const {
+  id,
+  tabs = [
+    { id: 'example', label: 'Example' },
+    { id: 'demo', label: 'Demo' },
+  ],
+  initial = 'demo',
+} = Astro.props;
+const prefix = id ? `${id}-` : '';
+const actions = [
+  { view: 'example', filled: Astro.slots.has('actions-example') },
+  { view: 'demo', filled: Astro.slots.has('actions-demo') },
+];
+---
+<div class="tabbox" data-docs-tabs data-tabbox>
+  <h2 class="sr-only">Example and demo</h2>
+  <div class="tabbar">
+    <div role="tablist" aria-label="Example and demo">
+      {tabs.map((tab) => (
+        <button type="button" role="tab" id={`${prefix}tab-${tab.id}`} aria-controls={`${prefix}${tab.id}`}
+          aria-selected={tab.id === initial} tabindex={tab.id === initial ? 0 : -1} data-docs-tab={tab.id}>{tab.label}</button>
+      ))}
+    </div>
+    {actions.map(({ view, filled }) => filled && (
+      <div class="docs-tabs__actions" data-actions={view}>
+        <button type="button" class="docs-tabs__more" aria-expanded="false" data-more aria-label="More actions">⋯</button>
+        <div role="toolbar" class="docs-tabs__toolbar" aria-label={view === 'demo' ? 'Demo actions' : 'Example actions'}>
+          <slot name={`actions-${view}`} />
+        </div>
+      </div>
+    ))}
+  </div>
+  <div class="tabpanels">
+    {tabs.map((tab) => (
+      <div role="tabpanel" id={`${prefix}${tab.id}`} aria-labelledby={`${prefix}tab-${tab.id}`}
+        data-docs-panel={tab.id} data-tabpanel={tab.id} hidden={tab.id !== initial}>
+        <h3 class="docs-tabs__heading">{tab.label}</h3>
+        <slot name={tab.id} />
+      </div>
+    ))}
+  </div>
+</div>
+
+<script>
+  import { startDocsTabs } from '../../client/tabs.js';
+
+  startDocsTabs();
+</script>

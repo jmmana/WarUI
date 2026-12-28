@@ -303,79 +303,6 @@
   }
 }
 
-/* A03 Example / Demo tabs. The active panel is chosen by html[data-docs-tab], set before first paint;
-   without JavaScript the attribute is absent and both panels show. */
-html[data-docs-tab='demo'] [data-tabpanel='example'],
-html[data-docs-tab='example'] [data-tabpanel='demo'] {
-  display: none;
-}
-.v2 .tabbox {
-  margin-block-start: 20px;
-  scroll-margin-block-start: var(--v2-header, 56px);
-}
-.v2 .tabbar {
-  position: sticky;
-  inset-block-start: var(--v2-header, 56px);
-  z-index: 5;
-  display: flex;
-  gap: 4px;
-  padding-block: 6px 0;
-  background: var(--p-bg);
-  border-block-end: 1px solid var(--p-line);
-}
-.v2 .tabbar [role='tab'] {
-  position: relative;
-  min-block-size: 40px;
-  padding: 0 18px;
-  border: 0;
-  background: transparent;
-  color: var(--p-muted);
-  font: 650 15px/1 var(--p-body);
-  cursor: pointer;
-  border-start-start-radius: 8px;
-  border-start-end-radius: 8px;
-}
-.v2 .tabbar [role='tab']:hover {
-  color: var(--p-ink);
-  background: var(--p-surface-2);
-}
-.v2 .tabbar [role='tab'][aria-selected='true'] {
-  color: var(--p-accent);
-}
-.v2 .tabbar [role='tab'][aria-selected='true']::after {
-  content: '';
-  position: absolute;
-  inset-inline: 8px;
-  inset-block-end: -1px;
-  block-size: 3px;
-  border-radius: 3px 3px 0 0;
-  background: var(--p-accent);
-}
-html[data-docs-tab='demo'] #tab-example::after,
-html[data-docs-tab='example'] #tab-demo::after {
-  display: none;
-}
-html[data-docs-tab='demo'] #tab-demo,
-html[data-docs-tab='example'] #tab-example {
-  color: var(--p-accent);
-}
-html[data-docs-tab='demo'] #tab-demo::after,
-html[data-docs-tab='example'] #tab-example::after {
-  content: '';
-  position: absolute;
-  inset-inline: 8px;
-  inset-block-end: -1px;
-  block-size: 3px;
-  border-radius: 3px 3px 0 0;
-  background: var(--p-accent);
-}
-.v2 [data-tabpanel] {
-  scroll-margin-block-start: calc(var(--v2-header, 56px) + 52px);
-}
-.v2 .tabpanels {
-  min-block-size: min(40vh, 18rem);
-  padding-block-start: 16px;
-}
 .v2 .source-bar {
   display: flex;
   align-items: center;
@@ -789,14 +716,6 @@ html[data-docs-tab='example'] #tab-example::after {
 }
 .v2 .feature .summary {
   font-size: 18px;
-}
-.v2 .tabbar [role='tab'] {
-  min-block-size: 48px;
-  padding: 0 24px;
-  font-size: 16px;
-}
-.v2 .tabpanels {
-  padding-block-start: 20px;
 }
 .v2 .stage .demo {
   padding: 24px;

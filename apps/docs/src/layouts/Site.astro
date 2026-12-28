@@ -37,6 +37,8 @@ const canonical = new URL(canonicalPath ?? Astro.url.pathname, v2 ? LAYOUT.canon
     <script is:inline>
       // Applies stored display preferences before first paint (no flash). Keys: warui-docs-<name>.
       (function () {
+        // `js` gates the enhanced layout: without it every panel shows.
+        document.documentElement.classList.add('js');
         try {
           var r = document.documentElement;
           var get = function (k) { try { return localStorage.getItem('warui-docs-' + k); } catch (e) { return null; } };
@@ -53,6 +55,7 @@ const canonical = new URL(canonicalPath ?? Astro.url.pathname, v2 ? LAYOUT.canon
           var dir = get('direction');
           if (dir === 'rtl' || dir === 'ltr') r.dir = dir;
         } catch (e) { /* defaults apply */ }
+        if (!document.documentElement.hasAttribute('data-docs-tab')) document.documentElement.setAttribute('data-docs-tab', 'demo');
       })();
     </script>
     <title>{title === 'WarUI' ? 'WarUI · Enterprise power. Open-source freedom.' : `${title} | WarUI`}</title>

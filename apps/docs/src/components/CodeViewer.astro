@@ -23,7 +23,6 @@ const single = groups.length === 1;
         ))}
       </div>
     )}
-    <button type="button" class="copy" data-copy-v2>Copy source</button>
   </div>
   {groups.map((group, position) => (
     <div role={single ? undefined : 'tabpanel'} id={`panel-g${position}`} aria-labelledby={single ? undefined : `tab-g${position}`}
