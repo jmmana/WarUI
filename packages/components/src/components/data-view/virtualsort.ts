@@ -83,8 +83,9 @@ async function getSortedEntries(host: DataViewHost, check: () => void): Promise<
 
 /** Sorts in turns and redraws with the new order, unless the run is replaced on the way. */
 async function handleSortTurns(host: DataViewHost, run: Run): Promise<void> {
+  // A list taken out of the page still finishes: nothing would start the run again.
   const check = (): void => {
-    if (runs.get(host) !== run || !host.isConnected) throw GIVEN_UP;
+    if (runs.get(host) !== run) throw GIVEN_UP;
   };
   host.setAttribute('aria-busy', 'true');
   try {
@@ -92,8 +93,10 @@ async function handleSortTurns(host: DataViewHost, run: Run): Promise<void> {
     host.removeAttribute('aria-busy');
     host.requestUpdate();
   } catch (error) {
-    if (!runs.has(host)) host.removeAttribute('aria-busy');
-    if (error !== GIVEN_UP) throw error;
+    // A failed run is kept, so drawing does not try it again; a new sort or new data does.
+    const current = runs.get(host);
+    if (!current || current === run) host.removeAttribute('aria-busy');
+    if (error !== GIVEN_UP) console.error('WarDataView sort failed', error);
   }
 }
 

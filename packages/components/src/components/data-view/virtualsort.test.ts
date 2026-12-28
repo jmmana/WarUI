@@ -98,4 +98,36 @@ describe('WarDataView DATA-A06-F20 sorting a large list in turns', () => {
     expect(first(view)).toEqual([0, 1, 2]);
     expect(view.hasAttribute('aria-busy')).toBe(false);
   });
+
+  it('finishes the sort of a list taken out of the page and put back', async () => {
+    const view = await make();
+    await start(view);
+    view.remove();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    document.body.append(view);
+    await sorted(view);
+    expect(first(view)).toEqual([0, 101, 202]);
+  });
+
+  it('reports a sort that fails once, and lets a new sort try again', async () => {
+    const report = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    let isBroken = true;
+    const sortValue = (item: any) => {
+      if (isBroken && item.id === 777) throw new Error('bad value');
+      return item.n;
+    };
+    const view = await make({ sortOptions: [{ field: 'n', sortValue }] });
+    await start(view);
+    await sorted(view);
+    expect(first(view)).toEqual([0, 1, 2]);
+    view.requestUpdate();
+    await view.updateComplete;
+    expect(view.hasAttribute('aria-busy')).toBe(false);
+    expect(report).toHaveBeenCalledTimes(1);
+    isBroken = false;
+    await start(view, 'desc');
+    await sorted(view);
+    expect(view.getItemByKey(first(view, 1)[0]).n).toBe(100);
+    report.mockRestore();
+  });
 });
