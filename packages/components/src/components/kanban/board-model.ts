@@ -78,7 +78,7 @@ function resolveLanes(
   unassigned: string,
 ): KanbanSwimlane[] | undefined {
   if (!host.swimlaneField) return undefined;
-  const values = host.cards.map((card) => getCardLane(host, card));
+  const values = host.viewCards.map((card) => getCardLane(host, card));
   const lanes = [
     ...(host.swimlanes ??
       [...new Set(values.filter(Boolean))].map((id) => ({ id, title: id }))),
@@ -128,7 +128,7 @@ export function createBoardModel(
     leaves.map((column) => [column.id, 0]),
   );
   const shown = new Map<string, number>(totals);
-  for (const card of host.cards) {
+  for (const card of host.viewCards) {
     const columnId = getStringField(card, host.columnKeyField) ?? '';
     const total = totals.get(columnId);
     if (total === undefined) {

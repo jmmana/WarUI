@@ -4,6 +4,7 @@ import {
   workSources,
 } from '../../lib/kanban-demo.js';
 import type { Example } from '../../lib/examples.js';
+import { html } from 'lit';
 
 export default {
   featureId: 'KANB-A15-F18',
@@ -12,8 +13,21 @@ export default {
   expectedBehavior:
     'Drag a card to another column: it stays marked for a moment, then goes back and the line says why.',
   status: 'experimental',
-  controls: [],
+  controls: [
+    {
+      name: 'indicator',
+      label: 'pendingTemplate',
+      type: 'checkbox',
+      default: true,
+    },
+  ],
   api: [
+    {
+      kind: 'Property',
+      name: 'pendingTemplate',
+      type: '(card) => TemplateResult',
+      description: 'Drawn inside a card while its change is pending.',
+    },
     {
       kind: 'Event',
       name: 'war-card-move',
@@ -31,8 +45,13 @@ export default {
   sources: workSources(
     "board.reorderable = true;\nboard.addEventListener('war-card-move', (event) => event.detail.waitUntil(save(event.detail)));\nboard.addEventListener('war-change-rollback', (event) => console.log(event.detail.error));",
   ),
-  render(target) {
-    const board = createWorkBoard(target, { reorderable: true });
+  render(target, values) {
+    const board = createWorkBoard(target, {
+      reorderable: true,
+      pendingTemplate: values.indicator
+        ? () => html`<small>Saving…</small>`
+        : undefined,
+    });
     const log = createLog(target);
     board.addEventListener('war-card-move', (event) => {
       const { waitUntil } = (

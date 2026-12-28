@@ -55,24 +55,24 @@ export class KanbanColumnElement extends KanbanLayoutElement {
   }
 
   collapseColumn(columnId: string): void {
-    this.handleCall('setColumnCollapsed', columnId, true);
+    this.handleCall('board', 'setColumnCollapsed', columnId, true);
   }
 
   expandColumn(columnId: string): void {
-    this.handleCall('setColumnCollapsed', columnId, false);
+    this.handleCall('board', 'setColumnCollapsed', columnId, false);
   }
 
   /** Sets the width of a column, kept within its minimum and maximum. */
   setColumnWidth(columnId: string, width: number): void {
-    this.handleCall('setColumnWidth', columnId, width);
+    this.handleCall('board', 'setColumnWidth', columnId, width);
   }
 
   pinColumn(columnId: string, side: 'start' | 'end' = 'start'): void {
-    this.handleCall('setColumnPin', columnId, side);
+    this.handleCall('board', 'setColumnPin', columnId, side);
   }
 
   unpinColumn(columnId: string): void {
-    this.handleCall('setColumnPin', columnId, 'none');
+    this.handleCall('board', 'setColumnPin', columnId, 'none');
   }
 
   /** Brings a column into view; rejects when there is no such column. */
@@ -104,7 +104,7 @@ export class KanbanColumnElement extends KanbanLayoutElement {
    * and applied when they arrive.
    */
   setLayoutState(state: KanbanLayoutState | string): boolean {
-    this.handleCall('setLayoutState', state, this.layoutStateVersion);
+    this.handleCall('board', 'setLayoutState', state, this.layoutStateVersion);
     return isLayoutState(state, this.layoutStateVersion);
   }
 }

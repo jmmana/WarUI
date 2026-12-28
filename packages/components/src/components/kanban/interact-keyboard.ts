@@ -15,6 +15,7 @@ import {
   toggleSelection,
 } from './interact-selection.js';
 import { getSession } from './interact-session.js';
+import { canChange } from './data-access.js';
 
 /** Returns -1, 1 or 0 for the horizontal arrow keys, following the text direction. */
 function getInlineStep(host: KanbanHost, key: string): number {
@@ -40,7 +41,7 @@ function handleArrowFocus(
   cardId: string,
   key: string,
 ): boolean {
-  const card = host.cards.find((item) => item.id === cardId)!;
+  const card = host.viewCards.find((item) => item.id === cardId)!;
   const model = createBoardModel(host);
   const laneId = getCardLane(host, card);
   const cell =
@@ -86,7 +87,12 @@ function handleCardKey(
   const arrow = getAxisKey(host, key);
   const modified = event.ctrlKey || event.metaKey;
   if (key === ' ') {
-    if (host.reorderable && !modified && !event.shiftKey)
+    if (
+      host.reorderable &&
+      canChange(host, 'move') &&
+      !modified &&
+      !event.shiftKey
+    )
       handleLift(host, cardId);
     else toggleSelection(host, cardId, event.shiftKey);
   } else if (key === 'Enter') openCard(host, cardId);
@@ -131,7 +137,7 @@ function handleHistoryKey(host: KanbanHost, event: KeyboardEvent): boolean {
   if (applyHistoryStep(host, action)) {
     event.preventDefault();
     const id = getBoardUi(host).activeId;
-    if (id && host.cards.some((card) => card.id === id))
+    if (id && host.viewCards.some((card) => card.id === id))
       void focusCard(host, id);
   }
   return true;

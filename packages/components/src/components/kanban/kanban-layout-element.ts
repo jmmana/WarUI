@@ -63,17 +63,21 @@ export class KanbanLayoutElement extends WarElement {
   declare columnMinBodyHeight: number | undefined;
 
   /**
-   * Calls a function of the board code with the board, loading it first when it
-   * has not arrived; calls keep their order.
+   * Calls a function of a lazy feature with the board, loading the feature first
+   * when it has not arrived; calls keep their order.
    */
-  protected handleCall(name: string, ...args: unknown[]): void {
+  protected handleCall(
+    feature: string,
+    name: string,
+    ...args: unknown[]
+  ): void {
     const run = (module: object | undefined): void => {
       const calls = module as Record<string, (...all: unknown[]) => void>;
       calls?.[name]!(this, ...args);
     };
-    const loaded = this.feature<object>('board');
+    const loaded = this.feature<object>(feature);
     if (loaded) run(loaded);
-    else void loadFeature<object>(this, 'board').then(run);
+    else void loadFeature<object>(this, feature).then(run);
   }
 
   /** Pixels scrolled from the start edge; positive in both text directions. */
@@ -83,6 +87,6 @@ export class KanbanLayoutElement extends WarElement {
   }
 
   override set scrollLeft(value: number) {
-    this.handleCall('setBoardScroll', value);
+    this.handleCall('board', 'setBoardScroll', value);
   }
 }
