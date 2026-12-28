@@ -101,4 +101,50 @@ describe('war-property-grid: change summary', () => {
     expect(JSON.stringify(grid.getChangeSummary())).not.toContain('SECRET');
     expect(grid.shadowRoot!.innerHTML).not.toContain('SECRET');
   });
+
+  it('keeps drawing when the formatter fails or says nothing', async () => {
+    const { grid } = await open({
+      summaryFormatter: () => {
+        throw new Error('x');
+      },
+    });
+    await change(grid);
+    expect(getEntries(grid)[0]!.textContent).toContain('8443');
+    grid.summaryFormatter = () => undefined as unknown as string;
+    await grid.updateComplete;
+    expect(getEntries(grid)[0]!.textContent).toContain('now 8443');
+  });
+
+  it('lists a key that was taken away, and brings it back', async () => {
+    const value: { a: number; note?: string } = { a: 1, note: 'x' };
+    const grid = await createGrid({
+      value,
+      updateStrategy: 'mutate',
+      resetMode: 'unset',
+      showChangeSummary: true,
+    });
+    await grid.removeProperty('note');
+    await grid.updateComplete;
+    expect(grid.getChangeSummary()!.map((one) => one.path)).toEqual(['note']);
+    grid
+      .shadowRoot!.querySelector<HTMLButtonElement>('[part="summary-revert"]')!
+      .click();
+    await new Promise((done) => setTimeout(done, 20));
+    expect(value.note).toBe('x');
+    expect(grid.shadowRoot!.activeElement).not.toBeNull();
+    await grid.undo();
+    expect('note' in value).toBe(false);
+  });
+
+  it('draws only the entries in view past a hundred', async () => {
+    const keys = Array.from({ length: 300 }, (_, i) => `k${i}`);
+    const grid = await createGrid({
+      value: Object.fromEntries(keys.map((key) => [key, 0])),
+      showChangeSummary: true,
+    });
+    await grid.applyPatch(Object.fromEntries(keys.map((key) => [key, 1])));
+    await grid.updateComplete;
+    expect(getEntries(grid).length).toBeLessThan(60);
+    expect(grid.getChangeSummary()).toHaveLength(300);
+  });
 });

@@ -9,6 +9,7 @@ import { isShortcut } from './history-keys.js';
 import { getPathDescriptor } from './host-descriptors.js';
 import { formatPath, getPath, isEqual } from './object-path.js';
 import { isUnset } from './unset.js';
+import { isNewKey } from './key-removal.js';
 import { isPathDirty } from './baseline.js';
 import { applyHook } from './change-hook.js';
 import { isReadOnlyPath } from './read-only.js';
@@ -137,7 +138,14 @@ export function applyRevert(
     host.requestUpdate();
     return report(true);
   }
-  const edit = removal ?? { path: keys, before, after };
+  // A key taken away is added again, so that undo takes it away.
+  const added = state.targets.map((target) => isNewKey(target, keys));
+  const edit = removal ?? {
+    path: keys,
+    before,
+    after,
+    ...(added.includes(true) && { added }),
+  };
   const done = applyHook(context, edit, 'reset');
   return typeof done === 'boolean' ? report(done) : done.then(report);
 }

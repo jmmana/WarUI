@@ -2,6 +2,7 @@
 export const en = {
   propertyGridUsingDefault: 'using default',
   propertyGridExplicit: 'set',
+  propertyGridNow: 'now {value}',
   propertyGridSummary: 'Pending changes',
   propertyGridReview: 'Review changes ({count})',
   propertyGridNoChanges: 'No changes',
@@ -52,6 +53,7 @@ export const en = {
 export const es = {
   propertyGridUsingDefault: 'usa el predeterminado',
   propertyGridExplicit: 'definida',
+  propertyGridNow: 'ahora {value}',
   propertyGridSummary: 'Cambios pendientes',
   propertyGridReview: 'Revisar cambios ({count})',
   propertyGridNoChanges: 'Sin cambios',

@@ -1,19 +1,37 @@
 /** `getChangeSummary`: every pending change, in the order of the rows. */
 import { formatChange, hasSecretInside } from './change-text.js';
 import { getGivenValues } from './kept.js';
-import { getState } from './grid-state.js';
+import { getRowId, getState } from './grid-state.js';
+import { getCountedDifferences } from './grid-reports.js';
+import { formatName } from './property-infer.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
-import { createNodeCopy, createSnapshot, isCopyable } from './object-path.js';
+import {
+  createNodeCopy,
+  createSnapshot,
+  getPath,
+  isCopyable,
+} from './object-path.js';
 import { isSecret } from './history-value.js';
 import { getAllRows, type GridContext } from './features/grid.js';
-import type { PropertyRow } from './property-rows.js';
+import type { GridRow, PropertyRow } from './property-rows.js';
 import type { WarPropertySummaryEntry } from './reset-types.js';
 
+/** One pending change, before its values are copied. */
+export interface Pending {
+  readonly keys: readonly string[];
+  readonly label: string;
+  /** Absent for a key that was taken away and has no row. */
+  readonly row?: PropertyRow;
+}
+
 /** The changed rows; a changed list stands for its items. */
-function getChanged(context: GridContext): PropertyRow[] {
+function getChanged(
+  context: GridContext,
+  rows: readonly GridRow[],
+): PropertyRow[] {
   const isToDefault = context.host.diffAgainst === 'default';
   const lists: string[] = [];
-  return getAllRows(context).filter((row): row is PropertyRow => {
+  return rows.filter((row): row is PropertyRow => {
     if (row.kind !== 'property' || row.type === 'object') return false;
     const isAway = isToDefault ? row.nonDefault : row.dirty;
     if (!isAway || lists.some((id) => row.id.startsWith(id))) return false;
@@ -22,29 +40,69 @@ function getChanged(context: GridContext): PropertyRow[] {
   });
 }
 
-/** One entry; a password is masked in the text and in the values. */
-function createEntry(
+/** Keys taken away that no row shows any more. */
+function getRemoved(context: GridContext, rows: readonly GridRow[]): Pending[] {
+  const { host } = context;
+  if (host.diffAgainst === 'default') return [];
+  const [target] = getState(host).targets;
+  const shown = new Set(rows.map((row) => row.id));
+  return getCountedDifferences(host).flatMap(({ op, path }) => {
+    const keys = path.map(String);
+    const parent = getPath(target, keys.slice(0, -1));
+    if (op !== 'remove' || Array.isArray(parent)) return [];
+    if (shown.has(getRowId(keys))) return [];
+    return [{ keys, label: formatName(keys.at(-1)!) }];
+  });
+}
+
+/** Every pending change in row order; `rows` saves working them out. */
+export function getPending(
   context: GridContext,
-  row: PropertyRow,
-): WarPropertySummaryEntry {
-  const isToDefault = context.host.diffAgainst === 'default';
-  const [before] = getGivenValues(context, row.path, !isToDefault);
-  // A list or object with a password inside stays as text too.
-  const isHidden =
-    isSecret(context.host, row.path) ||
-    [before, row.value].some((one) => hasSecretInside(context, row.path, one));
-  const previousText = formatChange(context, row.path, before);
-  const text = row.mixed
-    ? context.text('propertyGridMixed')
-    : formatChange(context, row.path, row.value);
-  return {
-    path: row.path.join('.'),
+  rows: readonly GridRow[] = getAllRows(context),
+): Pending[] {
+  const changed = getChanged(context, rows).map((row) => ({
     keys: row.path,
     label: row.label,
-    previous: isHidden ? previousText : before,
-    value: isHidden
+    row,
+  }));
+  return [...changed, ...getRemoved(context, rows)];
+}
+
+/** True when the values may only leave as text. */
+const isHidden = (
+  context: GridContext,
+  keys: readonly string[],
+  values: readonly unknown[],
+): boolean =>
+  isSecret(context.host, keys) ||
+  values.some((one) => hasSecretInside(context, keys, one));
+
+/** The current value as text. */
+function formatCurrent(context: GridContext, { keys, row }: Pending): string {
+  if (row?.mixed) return context.text('propertyGridMixed');
+  return formatChange(context, keys, row?.value);
+}
+
+/** One entry; a password is masked in the text and in the values. */
+export function createEntry(
+  context: GridContext,
+  pending: Pending,
+): WarPropertySummaryEntry {
+  const { keys, label, row } = pending;
+  const isToDefault = context.host.diffAgainst === 'default';
+  const [before] = getGivenValues(context, keys, !isToDefault);
+  const previousText = formatChange(context, keys, before);
+  const text = formatCurrent(context, pending);
+  // A list or object with a password inside stays as text too.
+  const isMasked = isHidden(context, keys, [before, row?.value]);
+  return {
+    path: keys.join('.'),
+    keys,
+    label,
+    previous: isMasked ? previousText : before,
+    value: isMasked
       ? text
-      : createSnapshot(row.value, isCopyable, createNodeCopy),
+      : createSnapshot(row?.value, isCopyable, createNodeCopy),
     previousText,
     text,
   };
@@ -54,7 +112,7 @@ function createEntry(
 export const getSummaryEntries = (
   context: GridContext,
 ): readonly WarPropertySummaryEntry[] =>
-  getChanged(context).map((row) => createEntry(context, row));
+  getPending(context).map((pending) => createEntry(context, pending));
 
 /** `getChangeSummary()`; nothing before the grid has been drawn. */
 export function getChangeSummary(

@@ -69,15 +69,29 @@ export const indicatorStyles = css`
     padding: 0;
     list-style: none;
   }
+  .changes {
+    max-block-size: var(--war-property-grid-summary-height, 15rem);
+    overflow: auto;
+  }
   [part='summary'].side {
     flex: 0 1 16rem;
     min-inline-size: 0;
   }
+  [part='summary'].bottom {
+    flex: 1 1 100%;
+  }
+  [part='summary'].popover {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    inline-size: min(24rem, 90vw);
+    color: var(--war-color-on-surface);
+    background: var(--war-color-surface);
+    border: 1px solid var(--war-color-outline);
+  }
   [part='summary'] li {
     display: flex;
     gap: var(--war-space-1, 0.25rem);
-    content-visibility: auto;
-    contain-intrinsic-block-size: auto 2rem;
   }
   [part='summary-entry'] {
     flex: 1;
