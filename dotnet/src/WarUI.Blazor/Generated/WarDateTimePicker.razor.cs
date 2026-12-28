@@ -285,6 +285,9 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? CompareValue { get; set; }
     [Parameter] public JsonElement? CompareLockLength { get; set; }
     [Parameter] public JsonElement? CompareResolver { get; set; }
+    [Parameter] public JsonElement? LoopColumns { get; set; }
+    [Parameter] public JsonElement? SnapScroll { get; set; }
+    [Parameter] public JsonElement? SnapSelects { get; set; }
     [Parameter] public string? ClockInputMode { get; set; }
     [Parameter] public string? ClockAriaLabel { get; set; }
     [Parameter] public JsonElement? ShowSteppers { get; set; }
@@ -510,6 +513,9 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? NowTimeZone { get; set; }
     [Parameter] public string? Separator { get; set; }
     [Parameter] public JsonElement? ParseSeparators { get; set; }
+    [Parameter] public JsonElement? SlotTemplate { get; set; }
+    [Parameter] public JsonElement? TimeCellTemplate { get; set; }
+    [Parameter] public JsonElement? GetOptionDescription { get; set; }
     [Parameter] public JsonElement? AllowPartial { get; set; }
     [Parameter] public JsonElement? SegmentedInput { get; set; }
     [Parameter] public bool? SpinAcceleration { get; set; }
@@ -634,6 +640,8 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? Flip { get; set; }
     [Parameter] public JsonElement? FallbackPlacements { get; set; }
     [Parameter] public string? ClearTarget { get; set; }
+    [Parameter] public string? MobileMode { get; set; }
+    [Parameter] public JsonElement? UseNativeInput { get; set; }
     [Parameter] public string? ParsedWith { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValueInput { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValueChange { get; set; }
@@ -924,6 +932,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["open"] = Open,
         ["placement"] = Placement,
         ["clear-target"] = ClearTarget,
+        ["mobile-mode"] = MobileMode,
         ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
     };
 
@@ -1217,6 +1226,9 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["compareValue"] = CompareValue,
             ["compareLockLength"] = CompareLockLength,
             ["compareResolver"] = CompareResolver,
+            ["loopColumns"] = LoopColumns,
+            ["snapScroll"] = SnapScroll,
+            ["snapSelects"] = SnapSelects,
             ["clockInputMode"] = ClockInputMode,
             ["clockAriaLabel"] = ClockAriaLabel,
             ["showSteppers"] = ShowSteppers,
@@ -1442,6 +1454,9 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["nowTimeZone"] = NowTimeZone,
             ["separator"] = Separator,
             ["parseSeparators"] = ParseSeparators,
+            ["slotTemplate"] = SlotTemplate,
+            ["timeCellTemplate"] = TimeCellTemplate,
+            ["getOptionDescription"] = GetOptionDescription,
             ["allowPartial"] = AllowPartial,
             ["segmentedInput"] = SegmentedInput,
             ["spinAcceleration"] = SpinAcceleration,
@@ -1566,6 +1581,8 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["flip"] = Flip,
             ["fallbackPlacements"] = FallbackPlacements,
             ["clearTarget"] = ClearTarget,
+            ["mobileMode"] = MobileMode,
+            ["useNativeInput"] = UseNativeInput,
             ["parsedWith"] = ParsedWith,
         });
         await FieldValidity.WatchAsync(module, element);

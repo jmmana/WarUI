@@ -134,7 +134,10 @@ describe('DATE-A06-F22 cell and slot templates', () => {
     const seen: unknown[] = [];
     await make({
       ...time, timeView: 'list', listInterval: 60, listStart: '08:00', listEnd: '10:00',
-      slotTemplate: (context) => void seen.push([context.value, context.focused]),
+      slotTemplate: (context) => {
+        seen.push([context.value, context.focused]);
+        return context.time;
+      },
     });
     expect(seen).toContainEqual(['08:00', false]);
   });

@@ -142,7 +142,8 @@ type NativeElement = HTMLElement & {
   localizedUi?: boolean | undefined;
   appearance?: 'outlined' | 'filled' | 'borderless' | undefined;
   size?: 'sm' | 'md' | 'lg' | undefined;
-  density?: 'compact' | 'comfortable' | 'touch' | 'auto' | undefined;
+  density?:
+    'compact' | 'comfortable' | 'spacious' | 'touch' | 'auto' | undefined;
   colorScheme?: 'light' | 'dark' | 'auto' | undefined;
   accent?: string | undefined;
   unstyled?: boolean | undefined;
@@ -344,7 +345,7 @@ type NativeElement = HTMLElement & {
   minPeriods?: number | undefined;
   maxPeriods?: number | undefined;
   showRangeTime?: boolean | undefined;
-  rangeStartPolicy?: 'shift' | 'clear' | undefined;
+  rangeStartPolicy?: 'shift' | 'clear' | 'keep-duration' | undefined;
   endpointTabs?: boolean | undefined;
   contiguousOnly?: boolean | undefined;
   startTimeEnabled?: boolean | undefined;
@@ -402,6 +403,9 @@ type NativeElement = HTMLElement & {
         end: string;
       } | null)
     | undefined;
+  loopColumns?: boolean | undefined;
+  snapScroll?: boolean | undefined;
+  snapSelects?: boolean | undefined;
   clockInputMode?: 'clock' | 'text' | undefined;
   clockAriaLabel?: string | undefined;
   showSteppers?: boolean | undefined;
@@ -680,6 +684,16 @@ type NativeElement = HTMLElement & {
   nowTimeZone?: string | undefined;
   separator?: string | undefined;
   parseSeparators?: string[] | undefined;
+  slotTemplate?:
+    | ((context: WarDateTimePickerSlotContext) => WarDateTimePickerSlotContent)
+    | undefined;
+  timeCellTemplate?:
+    | ((
+        context: WarDateTimePickerCellContext,
+      ) => WarDateTimePickerSlotContent | undefined)
+    | undefined;
+  getOptionDescription?:
+    ((context: { value: string }) => string | undefined) | undefined;
   allowPartial?: boolean | undefined;
   segmentedInput?: boolean | undefined;
   spinAcceleration?: boolean;
@@ -838,6 +852,8 @@ type NativeElement = HTMLElement & {
   flip?: boolean | undefined;
   fallbackPlacements?: WarDateTimePickerPlacement[] | undefined;
   clearTarget?: 'all' | 'timeOnly' | undefined;
+  mobileMode?: 'auto' | 'sheet' | 'popup' | 'native' | undefined;
+  useNativeInput?: boolean | undefined;
   parsedWith?: string | undefined;
 };
 
@@ -952,7 +968,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   >();
   readonly size = input<'sm' | 'md' | 'lg' | undefined>();
   readonly density = input<
-    'compact' | 'comfortable' | 'touch' | 'auto' | undefined
+    'compact' | 'comfortable' | 'spacious' | 'touch' | 'auto' | undefined
   >();
   readonly colorScheme = input<'light' | 'dark' | 'auto' | undefined>();
   readonly accent = input<string | undefined>();
@@ -1213,7 +1229,9 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly minPeriods = input<number | undefined>();
   readonly maxPeriods = input<number | undefined>();
   readonly showRangeTime = input<boolean | undefined>();
-  readonly rangeStartPolicy = input<'shift' | 'clear' | undefined>();
+  readonly rangeStartPolicy = input<
+    'shift' | 'clear' | 'keep-duration' | undefined
+  >();
   readonly endpointTabs = input<boolean | undefined>();
   readonly contiguousOnly = input<boolean | undefined>();
   readonly startTimeEnabled = input<boolean | undefined>();
@@ -1283,6 +1301,9 @@ export class WarDateTimePicker implements ControlValueAccessor {
       } | null)
     | undefined
   >();
+  readonly loopColumns = input<boolean | undefined>();
+  readonly snapScroll = input<boolean | undefined>();
+  readonly snapSelects = input<boolean | undefined>();
   readonly clockInputMode = input<'clock' | 'text' | undefined>();
   readonly clockAriaLabel = input<string | undefined>();
   readonly showSteppers = input<boolean | undefined>();
@@ -1613,6 +1634,19 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly nowTimeZone = input<string | undefined>();
   readonly separator = input<string | undefined>();
   readonly parseSeparators = input<string[] | undefined>();
+  readonly slotTemplate = input<
+    | ((context: WarDateTimePickerSlotContext) => WarDateTimePickerSlotContent)
+    | undefined
+  >();
+  readonly timeCellTemplate = input<
+    | ((
+        context: WarDateTimePickerCellContext,
+      ) => WarDateTimePickerSlotContent | undefined)
+    | undefined
+  >();
+  readonly getOptionDescription = input<
+    ((context: { value: string }) => string | undefined) | undefined
+  >();
   readonly allowPartial = input<boolean | undefined>();
   readonly segmentedInput = input<boolean | undefined>();
   readonly spinAcceleration = input<boolean>();
@@ -1810,6 +1844,10 @@ export class WarDateTimePicker implements ControlValueAccessor {
     WarDateTimePickerPlacement[] | undefined
   >();
   readonly clearTarget = input<'all' | 'timeOnly' | undefined>();
+  readonly mobileMode = input<
+    'auto' | 'sheet' | 'popup' | 'native' | undefined
+  >();
+  readonly useNativeInput = input<boolean | undefined>();
   readonly parsedWith = input<string | undefined>();
   readonly valueInput =
     output<
@@ -2151,6 +2189,9 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'compareValue', this.compareValue());
       syncProp(control, 'compareLockLength', this.compareLockLength());
       syncProp(control, 'compareResolver', this.compareResolver());
+      syncProp(control, 'loopColumns', this.loopColumns());
+      syncProp(control, 'snapScroll', this.snapScroll());
+      syncProp(control, 'snapSelects', this.snapSelects());
       syncProp(control, 'clockInputMode', this.clockInputMode());
       syncProp(control, 'clockAriaLabel', this.clockAriaLabel());
       syncProp(control, 'showSteppers', this.showSteppers());
@@ -2384,6 +2425,9 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'nowTimeZone', this.nowTimeZone());
       syncProp(control, 'separator', this.separator());
       syncProp(control, 'parseSeparators', this.parseSeparators());
+      syncProp(control, 'slotTemplate', this.slotTemplate());
+      syncProp(control, 'timeCellTemplate', this.timeCellTemplate());
+      syncProp(control, 'getOptionDescription', this.getOptionDescription());
       syncProp(control, 'allowPartial', this.allowPartial());
       syncProp(control, 'segmentedInput', this.segmentedInput());
       syncProp(control, 'spinAcceleration', this.spinAcceleration());
@@ -2524,6 +2568,8 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'flip', this.flip());
       syncProp(control, 'fallbackPlacements', this.fallbackPlacements());
       syncProp(control, 'clearTarget', this.clearTarget());
+      syncProp(control, 'mobileMode', this.mobileMode());
+      syncProp(control, 'useNativeInput', this.useNativeInput());
       syncProp(control, 'parsedWith', this.parsedWith());
       this.formValidity.refresh();
     });
