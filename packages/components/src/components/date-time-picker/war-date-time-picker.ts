@@ -32,7 +32,7 @@ import type { WarDateTimePickerMessages } from './strings.js';
 import { type WarDateTimePickerAsyncValidator, type WarDateTimePickerShowValidation, type WarDateTimePickerValidator } from './validation.js';
 import { getDateTimePickerHost } from './date-time-picker-host.js';
 import { getPanelLoad, handlePanelHold, isPanelHeld } from './date-time-picker-panel-loader.js';
-import { defineFeatures } from '../../base/features.js';
+import { defineFeatures, loadFeature } from '../../base/features.js';
 import { dateTimePickerFieldAndPanelStyles } from './date-time-picker-field-and-panel-styles.js';
 import { requiredLabelStyles } from '../../base/required-mark-styles.js';
 
@@ -65,6 +65,7 @@ export type {
   WarDateTimePickerTimeUnit,
 };
 
+export type { WarDateTimePickerAnnouncement, WarDateTimePickerAnnouncementType, WarDateTimePickerAnnouncer } from './announcement.js';
 export type { WarDateTimePickerPreset, WarDateTimePickerMessages };
 export type {
   WarDateTimePickerAsyncValidator,
@@ -121,6 +122,7 @@ export type { WarDateTimePickerOffsetLabelFormat, WarDateTimePickerZoneMessageKe
  * @attr {boolean} required - A value is required.
  * @attr {boolean} clearable - Show a clear button.
  * @attr {string} label - Visible label of the field.
+ * @attr {boolean} suppress-announcements - Drops every live announcement; `onAnnounce` and `announcer` are properties.
  * @attr {string} description - Helper text linked to the field with aria-describedby.
  * @attr {boolean} invalid - Marks the field invalid, for application-side validation.
  * @attr {string} placeholder - Placeholder text.
@@ -164,8 +166,18 @@ export class WarDateTimePicker extends DateTimePickerAliasPropertiesBase {
     this.requestUpdate();
   }
 
+  /** Announces a message of the app, through the same channel as the picker's own. */
+  async sendAnnouncement(message: string): Promise<void> {
+    const speech = await loadFeature<typeof import('./features/announcer.js')>(this, 'announcer');
+    await speech?.handleSay(getDateTimePickerHost(this), message);
+  }
+
   /** Loaded when one of their properties is set; `date-time-picker/full` loads all. */
   static override features = defineFeatures({
+    announcer: {
+      props: { onAnnounce: undefined, announcer: undefined, suppressAnnouncements: undefined },
+      load: () => import('./features/announcer.js'),
+    },
     panel: {
       props: { open: false, display: 'popup', mountStrategy: undefined },
       load: () => import('./features/panel.js'),

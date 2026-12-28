@@ -4,6 +4,7 @@ import { type WarDateTimePickerShorthands, type WarDateTimePickerFormatStyle, ty
 import { type WarDateTimePickerValueMode, type WarDateTimePickerZoneFallback, type WarDateTimePickerZoneProvider } from './zones.js';
 import { type WarDateTimePickerOffsetLabelFormat, type WarDateTimePickerZoneMessageKey } from './date-time-picker-time-zones.js';
 import { type PropertyDeclarations } from 'lit';
+import type { WarDateTimePickerAnnouncement, WarDateTimePickerAnnouncementType, WarDateTimePickerAnnouncer } from './announcement.js';
 import { DateTimePickerInputPropertiesBase } from './date-time-picker-base-input-properties.js';
 
 /** Declares the announcement and input-mode toggle properties of the date-time picker. */
@@ -16,6 +17,10 @@ export class DateTimePickerAnnouncePropertiesBase extends DateTimePickerInputPro
     liveRegionPoliteness: { attribute: 'live-region-politeness' },
     announceVerbosity: { attribute: 'announce-verbosity' },
     live: { state: true },
+    onAnnounce: { attribute: false },
+    announcer: { attribute: false },
+    suppressAnnouncements: { type: Boolean, attribute: 'suppress-announcements' },
+    speaks: { state: true },
     segTick: { state: true },
     view: { state: true },
     cursor: { state: true },
@@ -82,7 +87,30 @@ export class DateTimePickerAnnouncePropertiesBase extends DateTimePickerInputPro
     showInputModeToggle: { type: Boolean, attribute: 'show-input-mode-toggle' },
   };
 
+  /** The `aria-*` attributes name and describe the field, so a change draws again. */
+  static override get observedAttributes(): string[] {
+    return [...super.observedAttributes, 'aria-label', 'aria-labelledby', 'aria-describedby'];
+  }
+
+  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
+    super.attributeChangedCallback(name, old, value);
+    if (name.startsWith('aria-') && old !== value) this.requestUpdate();
+  }
+
   declare announce: boolean;
+
+  /** Sees every live announcement first: a string replaces it, `null` drops it. Not asynchronous. */
+  declare onAnnounce: ((announcement: WarDateTimePickerAnnouncement) => string | null | undefined) | undefined;
+
+  /** Takes the announcements instead of the picker's own live region. */
+  declare announcer: WarDateTimePickerAnnouncer | undefined;
+
+  /** Drops every live announcement, errors among them. */
+  declare suppressAnnouncements: boolean | undefined;
+
+  declare protected liveKind: WarDateTimePickerAnnouncementType | undefined;
+
+  declare protected speaks: boolean | undefined;
 
   declare announcementMessages:
     | Partial<

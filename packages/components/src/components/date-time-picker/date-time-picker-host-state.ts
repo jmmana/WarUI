@@ -20,6 +20,11 @@ export interface DateTimePickerHostState {
   editFocused: boolean;
   timePanelPart: WarDateTimePickerTimePanel | undefined;
   live: string;
+  liveKind?: import('./announcement.js').WarDateTimePickerAnnouncementType | undefined;
+  onAnnounce?: ((announcement: import('./announcement.js').WarDateTimePickerAnnouncement) => string | null | undefined) | undefined;
+  announcer?: import('./announcement.js').WarDateTimePickerAnnouncer | undefined;
+  suppressAnnouncements?: boolean | undefined;
+  speaks?: boolean | undefined;
   segTick: number;
   view: ViewName;
   cursor: number;

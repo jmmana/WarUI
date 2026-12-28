@@ -50,7 +50,7 @@ export const themeContrastStyles = css`
     text-decoration: var(--war-drp-disabled-decoration, line-through);
   }
   .cell[data-outside-month] {
-    opacity: var(--war-drp-outside-month-opacity, 0.5);
+    opacity: var(--war-drp-outside-month-opacity, 0.7);
   }
   .cell[data-today] {
     box-shadow: var(

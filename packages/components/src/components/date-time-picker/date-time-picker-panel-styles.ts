@@ -67,7 +67,11 @@ export const dateTimePickerPanelStyles = css`
         cursor: pointer;
       }
       .cell[data-outside] {
-        opacity: 0.6;
+        opacity: var(--war-drp-outside-month-opacity, 0.7);
+      }
+      /* A faded selection would fall under 4.5:1. */
+      .cell[data-outside][data-selected]:not([data-range='middle']) {
+        opacity: var(--war-drp-outside-month-opacity, 1);
       }
       .cell[data-today] {
         border-color: var(--war-color-border);

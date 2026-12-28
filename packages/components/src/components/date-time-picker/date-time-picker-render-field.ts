@@ -50,13 +50,15 @@ export function getInputText(host: DateTimePickerHost): string {
 }
 
 /** Renders the native date input. */
-function renderNativeInput(host: DateTimePickerHost, invalid: boolean, inputId: string) {
+function renderNativeInput(host: DateTimePickerHost, invalid: boolean, inputId: string, describedBy: string | undefined) {
   return html`<input
     part="input"
     id=${inputId}
     type=${handleNativeType(host)}
     aria-label=${ifDefined(handleAccessibleName(host))}
     aria-invalid=${ifDefined(invalid ? 'true' : undefined)}
+    aria-required=${ifDefined(host.required ? 'true' : undefined)}
+    aria-describedby=${ifDefined(describedBy)}
     .value=${handleNativeValue(host, host.model?.displayMs ?? null)}
     ?disabled=${host.off}
     ?readonly=${host.readonly}
@@ -105,7 +107,7 @@ function renderTextInput(host: DateTimePickerHost, invalid: boolean, inputId: st
 export function renderField(host: DateTimePickerHost, invalid: boolean, inputId: string, describedBy: string | undefined, panelId?: string) {
   if (getSelectionMode(host) === 'range' && host.rangeInputs) return renderRangeInputs(host);
   if (getSegmented(host)) return renderSegments(host, invalid, describedBy);
-  if (getNative(host)) return renderNativeInput(host, invalid, inputId);
+  if (getNative(host)) return renderNativeInput(host, invalid, inputId, describedBy);
   return renderTextInput(host, invalid, inputId, describedBy, panelId);
 }
 

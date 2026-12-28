@@ -218,6 +218,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? Haptics { get; set; }
     [Parameter] public string? RestoreFocus { get; set; }
     [Parameter] public JsonElement? DayDescriptionFormatter { get; set; }
+    [Parameter] public JsonElement? DayLabelFormatter { get; set; }
     [Parameter] public string? InRangeLabel { get; set; }
     [Parameter] public string? Contrast { get; set; }
     [Parameter] public string? TouchTargetMode { get; set; }
@@ -339,6 +340,9 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? ArrowSize { get; set; }
     [Parameter] public JsonElement? MaxPopupHeight { get; set; }
     [Parameter] public bool? Announce { get; set; }
+    [Parameter] public JsonElement? OnAnnounce { get; set; }
+    [Parameter] public JsonElement? Announcer { get; set; }
+    [Parameter] public JsonElement? SuppressAnnouncements { get; set; }
     [Parameter] public JsonElement? AnnouncementMessages { get; set; }
     [Parameter] public string? LiveRegionPoliteness { get; set; }
     [Parameter] public string? AnnounceVerbosity { get; set; }
@@ -1125,6 +1129,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["haptics"] = Haptics,
             ["restoreFocus"] = RestoreFocus,
             ["dayDescriptionFormatter"] = DayDescriptionFormatter,
+            ["dayLabelFormatter"] = DayLabelFormatter,
             ["inRangeLabel"] = InRangeLabel,
             ["contrast"] = Contrast,
             ["touchTargetMode"] = TouchTargetMode,
@@ -1246,6 +1251,9 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["arrowSize"] = ArrowSize,
             ["maxPopupHeight"] = MaxPopupHeight,
             ["announce"] = Announce,
+            ["onAnnounce"] = OnAnnounce,
+            ["announcer"] = Announcer,
+            ["suppressAnnouncements"] = SuppressAnnouncements,
             ["announcementMessages"] = AnnouncementMessages,
             ["liveRegionPoliteness"] = LiveRegionPoliteness,
             ["announceVerbosity"] = AnnounceVerbosity,

@@ -124,23 +124,6 @@ export const extraDemosB: Record<string, Feature> = {
       });
     },
   },
-  'DATE-A16-F25': {
-    title: 'Customizable announcer',
-    behaviour:
-      'announcementMessages replace the spoken text and announce can be turned off.',
-    props: {
-      display: 'inline',
-      announce: true,
-      announcementMessages: { selected: 'Chosen {date}' },
-      now,
-    },
-    setup: (h) => {
-      watch(h, ['announce']);
-      h.button('toggle announce', () => {
-        h.el.announce = !h.el.announce;
-      });
-    },
-  },
   'DATE-A21-F07': {
     title: 'Preset-select event',
     behaviour: 'Choosing a preset raises preset-select with the preset id.',
