@@ -194,11 +194,20 @@ export function handleCoerceToMode(host: DateTimePickerHost, previous: PickerMod
   });
 }
 
+/** The day `viewDate` asks for, when it is a date. */
+function getViewWall(host: DateTimePickerHost): number | undefined {
+  const value = host.viewDate;
+  const ms = value instanceof Date ? value.getTime() : value;
+  if (ms === undefined || !Number.isFinite(ms) || !host.model) return undefined;
+  return startOfDay(host.model.toWall(ms));
+}
+
 /** Executes resetView for WarDateTimePicker. */
 export function handleResetView(host: DateTimePickerHost): void {
   const views = resolveViews(host.mode, handleViewConfig(host));
   host.view = views.startView;
-  host.cursor = handleSelectedWall(host) ?? handleNowWall(host);
+  // With nothing selected, `viewDate` says which month to show, not today.
+  host.cursor = handleSelectedWall(host) ?? getViewWall(host) ?? handleNowWall(host);
   host.tab = 'date';
   host.cursor = handleClampWall(host, host.cursor);
 }
