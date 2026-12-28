@@ -81,7 +81,7 @@ export function getTemplateFor(
       ({ column, at }) =>
         html`<div
           role="gridcell"
-         part="cell"
+          part="cell"
           data-align=${column.align ?? 'start'}
           aria-colindex=${at + 1}
         >

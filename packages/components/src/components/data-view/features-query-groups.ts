@@ -82,8 +82,9 @@ import type { exportAllGroups } from './groupserver-export.js';
 import type { csvCell, exportGroupedView, getViewState, setViewState } from './groupexport.js';
 import type { sanitizeDataViewHtml } from './sanitize.js';
 
-/** Feature registry members for query groups. */import type { WarDataViewDrawnColumn } from './virtualcolumns.js';
+import type { WarDataViewDrawnColumn } from './virtualcolumns.js';
 
+/** Feature registry members for query groups. */
 export interface WarDataViewQueryGroupFeatures {
   fuzzyMatch?: typeof fuzzyMatch;
   builtInOperators?: typeof builtInOperators;

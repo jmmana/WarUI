@@ -5,7 +5,7 @@
  */
 import { columnWindow, notifyColumnRange } from './virtualengine-layout.js';
 import { dataViewFeatures } from './features.js';
-import { syncColumnKeys } from './virtualcolumnskeys.js';
+import { setColumnKeysOff, syncColumnKeys } from './virtualcolumnskeys.js';
 import type { WarDataViewRowColumn } from './types-provider.js';
 
 /** A column as drawn: its place among all the columns and what puts it there. */
@@ -45,20 +45,61 @@ function getPixels(width: string | undefined): number {
 
 const listening = new WeakSet<object>();
 
-/** Draws again when the table moves sideways or changes its width. */
+/** Draws again when the table moves sideways or changes its width, while columns are virtual. */
 function syncListeners(host: ColumnsHost): void {
   if (listening.has(host)) return;
   listening.add(host);
-  const redraw = (): void => host.requestUpdate();
+  const redraw = (): void => {
+    if (built.has(host)) host.requestUpdate();
+  };
   host.addEventListener('scroll', redraw, { passive: true });
   if (typeof ResizeObserver !== 'undefined')
     new ResizeObserver(redraw).observe(host);
+}
+
+/** One sheet for each view, adopted only while its columns are virtual. */
+const sheets = new WeakMap<object, CSSStyleSheet>();
+
+function syncSheet(host: ColumnsHost, isOn: boolean): void {
   const root = host.shadowRoot;
   if (!root || typeof CSSStyleSheet === 'undefined') return;
-  // A row is as wide as its columns, or a pinned cell would leave with it.
-  const sheet = new CSSStyleSheet();
-  sheet.replaceSync(":host([layout='table']) [role='row']{inline-size:max-content}");
-  root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+  let sheet = sheets.get(host);
+  if (!sheet) {
+    sheets.set(host, (sheet = new CSSStyleSheet()));
+    // A row is as wide as its columns, or a pinned cell would leave with it.
+    sheet.replaceSync(":host([layout='table']) [role='row']{inline-size:max-content}");
+  }
+  if (root.adoptedStyleSheets.includes(sheet) === isOn) return;
+  root.adoptedStyleSheets = isOn
+    ? [...root.adoptedStyleSheets, sheet]
+    : root.adoptedStyleSheets.filter((other) => other !== sheet);
+}
+
+/** The cells of the header and of every drawn row, row by row. */
+const getCellRows = (host: ColumnsHost): HTMLElement[][] =>
+  [...(host.shadowRoot?.querySelectorAll('[role="row"]') ?? [])].map((row) => [
+    ...row.querySelectorAll<HTMLElement>(':scope > [role="columnheader"], :scope > [role="gridcell"]'),
+  ]);
+
+/**
+ * Takes back what virtual columns put on the table, so it is as one that never had them:
+ * the tracks of all the columns, and nothing of ours on the cells Lit keeps.
+ */
+function syncPlainColumns(host: ColumnsHost): void {
+  if (!built.has(host)) return;
+  syncRowCache(host, undefined);
+  setColumnKeysOff(host);
+  syncSheet(host, false);
+  const tracks = host.shownColumns().map((column) => column.width ?? '1fr').join(' ');
+  host.style.setProperty('--war-data-view-row-template', host.isStacked() ? '1fr' : tracks || '1fr');
+  void host.updateComplete.then(() => {
+    if (built.has(host)) return;
+    for (const cell of getCellRows(host).flat()) {
+      cell.removeAttribute('style');
+      if (cell.getAttribute('tabindex') === '-1') cell.removeAttribute('tabindex');
+      if (cell.getAttribute('role') === 'columnheader') cell.removeAttribute('aria-colindex');
+    }
+  });
 }
 
 /** The cell style of a pinned column: it stays at its place from the start edge. */
@@ -94,15 +135,12 @@ function syncCells(
   widths: number[],
   pinned: number,
 ): void {
-  for (const row of host.shadowRoot?.querySelectorAll('[role="row"]') ?? []) {
-    const cells = [
-      ...row.querySelectorAll<HTMLElement>(
-        ':scope > [role="columnheader"], :scope > [role="gridcell"]',
-      ),
-    ];
+  for (const cells of getCellRows(host)) {
     let offset = 0;
     cells.slice(0, drawn.length).forEach((cell, place) => {
       const { at } = drawn[place]!;
+      // Lit keeps the elements: what an earlier set of pinned columns left is taken off.
+      cell.removeAttribute('style');
       cell.setAttribute('aria-colindex', String(at + 1));
       if (place < pinned) {
         cell.style.cssText += getPinnedStyle(offset);
@@ -123,10 +161,11 @@ export function getDrawnColumns(
     !host.rowColumns.length ||
     host.isStacked()
   ) {
-    syncRowCache(host, undefined);
+    syncPlainColumns(host);
     return undefined;
   }
   syncListeners(host);
+  syncSheet(host, true);
   const shown = host.shownColumns();
   const ordered = [
     ...shown.filter((column) => column.pinned),
@@ -149,6 +188,7 @@ export function getDrawnColumns(
   const drawn = range.indices.map((at) => ({ column: ordered[at]!, at }));
   const restore = syncColumnKeys(host, { widths, pinned });
   void host.updateComplete.then(() => {
+    if (!built.has(host)) return;
     syncCells(host, drawn, widths, pinned);
     restore();
   });

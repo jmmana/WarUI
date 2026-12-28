@@ -169,5 +169,57 @@ for (const bundler of BUNDLERS) {
       await expect.poll(async () => (await read(page)).indexes).toEqual([1, 2, 3, 4, 5, 6]);
       expect((await read(page)).drift).toBeLessThanOrEqual(0.5);
     });
+
+    test('turned off, restacked or repinned, the table is as one that never had virtual columns', async ({ page }) => {
+      await mount(page, app);
+      /** Everything virtual columns could leave behind. */
+      const left = () =>
+        page.evaluate(async () => {
+          const view = (window as any).view;
+          await view.updateComplete;
+          await new Promise((r) => setTimeout(r, 200));
+          const root = view.shadowRoot as ShadowRoot;
+          const cells = [...root.querySelectorAll<HTMLElement>('[role="gridcell"], [role="columnheader"]')];
+          const row = root.querySelector('[data-war-row]')!;
+          return {
+            cells: row.querySelectorAll('[role="gridcell"]').length,
+            styled: cells.filter((cell) => cell.getAttribute('style')).length,
+            tracks: view.style.getPropertyValue('--war-data-view-row-template').split(' ').length,
+            position: getComputedStyle(row.querySelector('[role="gridcell"]')!).position,
+            sheets: root.adoptedStyleSheets.filter((sheet) => [...sheet.cssRules].some((rule) => rule.cssText.includes('max-content'))).length,
+          };
+        });
+      const set = (props: object) => page.evaluate((props) => void Object.assign((window as any).view, props), props);
+      const off = { enabled: true, itemHeight: 40 };
+      const on = { ...off, columns: true };
+      await page.evaluate(() => {
+        const view = (window as any).view;
+        view.data = view.data.slice(0, 200);
+        view.rowColumns = view.rowColumns.slice(0, 40);
+      });
+      await set({ virtualization: off });
+      await expect.poll(async () => (await left()).cells).toBe(40);
+      const plain = await left();
+      expect(plain).toMatchObject({ styled: 0, tracks: 40, position: 'static' });
+      await set({ virtualization: on });
+      await expect.poll(async () => (await left()).cells).toBeLessThanOrEqual(14);
+      await set({ layout: 'list' });
+      await page.waitForTimeout(200);
+      await set({ layout: 'table', virtualization: off });
+      await expect.poll(left).toEqual(plain);
+      await set({ virtualization: on, tableReflow: 'stack', reflowBelow: 2000 });
+      await expect.poll(async () => (await left()).styled).toBe(0);
+      await set({ tableReflow: 'none' });
+      await expect.poll(async () => (await left()).cells).toBeLessThanOrEqual(14);
+      for (const pinned of [3, 0]) {
+        await page.evaluate((pinned) => {
+          const view = (window as any).view;
+          view.rowColumns = view.rowColumns.map((column: any, i: number) => ({ ...column, pinned: i < pinned }));
+        }, pinned);
+        await expect.poll(async () => (await left()).position).toBe(pinned ? 'sticky' : 'static');
+      }
+      await set({ virtualization: off });
+      await expect.poll(left).toEqual(plain);
+    });
   });
 }

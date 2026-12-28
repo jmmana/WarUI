@@ -81,6 +81,11 @@ function handleColumnKeys(host: ColumnKeysHost, event: KeyboardEvent): void {
     ?.focus({ preventScroll: true });
 }
 
+/** The table has all its columns again: the arrow keys are no longer taken. */
+export function setColumnKeysOff(host: ColumnKeysHost): void {
+  places.delete(host);
+}
+
 /**
  * For every drawing with virtual columns: watches the keys, and returns what gives a focused
  * cell its place back, as the cells of a row are built again when the columns in view change.
