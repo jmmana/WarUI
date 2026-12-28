@@ -5,7 +5,7 @@ import { hasDeclaredDefault, isNonDefaultValue } from './defaults.js';
 import { getPathDescriptor } from './host-descriptors.js';
 import { getPath } from './object-path.js';
 import { isKept } from './kept.js';
-import { applyGuardedReset } from './reset-guard.js';
+import { applyGuardedReset, type Written } from './reset-guard.js';
 import { applyStamped } from './reset-stamp.js';
 import type { WarPropertyResetScope } from './reset-types.js';
 import { getEffectiveValue } from './unset.js';
@@ -74,7 +74,7 @@ const getSettled = (rows: readonly GridRow[]) =>
  */
 function applyMoved(
   context: GridContext,
-  paths: Set<string>,
+  outcomes: Map<string, Outcome>,
   [candidates, kind]: readonly [
     readonly (readonly string[])[],
     WarPropertyResetScope,
@@ -83,9 +83,10 @@ function applyMoved(
   for (let round = 0; round < 3; round++) {
     const moved = candidates.filter((keys) => isAway(context, keys));
     if (!moved.length) return;
-    for (const keys of moved)
-      if (applyDefault(context, keys, kind) !== false)
-        paths.add(keys.join('.'));
+    for (const keys of moved) {
+      const done = applyDefault(context, keys, kind);
+      if (done !== false) outcomes.set(keys.join('.'), done);
+    }
   }
 }
 
@@ -102,6 +103,30 @@ export interface ResetStep {
   readonly label?: string;
   /** Which protections count; `property` unset. */
   readonly kind?: WarPropertyResetScope;
+}
+
+/** What was written; after the last answer when one comes later. */
+function createWritten(
+  outcomes: ReadonlyMap<string, Outcome>,
+): Written | Promise<Written> {
+  const names = [...outcomes.keys()];
+  const build = (answers: readonly unknown[]) => {
+    const paths = names.filter((_, i) => answers[i] === true);
+    return { paths, isDone: paths.length === names.length };
+  };
+  const answers = [...outcomes.values()];
+  return answers.every((one) => typeof one === 'boolean')
+    ? build(answers)
+    : Promise.all(answers.map((one) => Promise.resolve(one))).then(build);
+}
+
+/** Tells what a reset wrote, once that is known. */
+export function applyWritten(
+  written: Written | Promise<Written>,
+  tell: (done: Written) => void,
+): Written | Promise<Written> {
+  const report = (done: Written) => (tell(done), done);
+  return 'then' in written ? written.then(report) : report(written);
 }
 
 /** `applyRows` for the rows a guard let through. */
@@ -130,8 +155,7 @@ export function applyRows(
   const state = getState(context.host);
   state.drafts.clear();
   state.nodes.clear();
-  const paths = new Set<string>();
-  let isDone = true;
+  const outcomes = new Map<string, Outcome>();
   const isToDefault = restore === applyDefault;
   const candidates = isToDefault
     ? getSettled(scope ?? getAllRows(context))
@@ -146,18 +170,17 @@ export function applyRows(
     applyStamped(context, { join }, () => {
       for (const row of rows) {
         const done = restore(context, row.path, kind);
-        if (done !== false) paths.add(row.path.join('.'));
+        outcomes.set(row.path.join('.'), done);
         // A write still waiting for an answer is not asked again.
         if (isToDefault && done === true) candidates.push(row.path);
-        isDone = done !== false && isDone;
       }
-      applyMoved(context, paths, [candidates, kind]);
+      applyMoved(context, outcomes, [candidates, kind]);
     });
   } finally {
     closeTransaction(context);
   }
   context.host.requestUpdate();
-  return { paths: [...paths], isDone };
+  return createWritten(outcomes);
 }
 
 /** The changed rows, one under another going with it, and the read-only. */
@@ -185,8 +208,7 @@ function applyAllReset(context: GridContext): Outcome {
   const write = (allowed: string[][]) => {
     const step = { kind: 'all' } as const;
     const done = applyAllowedRows(context, rows, allowed, applyDefault, step);
-    emitReset(context, done.paths);
-    return done;
+    return applyWritten(done, ({ paths }) => emitReset(context, paths));
   };
   return applyGuardedReset(context, 'all', paths, write, { left });
 }

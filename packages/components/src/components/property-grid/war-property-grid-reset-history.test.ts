@@ -114,3 +114,22 @@ describe('war-property-grid: resets answered later', () => {
     expect(value).toEqual({ size: 14, gap: 16 });
   });
 });
+
+it('reports a path refused later once every answer is in', async () => {
+  const value = { size: 20, gap: 16 };
+  const grid = await createGrid({
+    value,
+    descriptors: { size: { defaultValue: 14 }, gap: { defaultValue: 8 } },
+    updateStrategy: 'mutate',
+    beforeChange: ({ path }) =>
+      new Promise((done) =>
+        setTimeout(() => done(path[0] === 'gap' ? 'reject' : 'accept'), 5),
+      ),
+  });
+  await grid.updateComplete;
+  expect(await grid.resetAll()).toBe(false);
+  expect(grid.getResetResult()).toMatchObject({
+    reset: ['size'],
+    failed: ['gap'],
+  });
+});

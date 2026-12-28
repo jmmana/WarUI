@@ -5,7 +5,7 @@ import { hasDeclaredDefault } from './defaults.js';
 import { getState } from './grid-state.js';
 import { applyRevert } from './row-reset.js';
 import { applyDefault } from './apply-default.js';
-import { applyAllowedRows } from './reset.js';
+import { applyAllowedRows, applyWritten } from './reset.js';
 import { applyGuardedReset } from './reset-guard.js';
 import type { Outcome } from './property-commit.js';
 import type { CategoryRow, GridRow, PropertyRow } from './property-rows.js';
@@ -99,10 +99,10 @@ export function applyCategoryReset(
       label: context.text('propertyGridResetCategory', { name: category }),
       kind: 'category',
     });
-    const { paths } = written;
-    const detail = { category, target, paths, skipped: left };
-    context.emit('category-reset', detail);
-    return written;
+    return applyWritten(written, ({ paths }) => {
+      const detail = { category, target, paths, skipped: left };
+      context.emit('category-reset', detail);
+    });
   };
   const guard = { left: skipped, isToOriginal, undoable };
   return applyGuardedReset(context, 'category', asked, write, guard);

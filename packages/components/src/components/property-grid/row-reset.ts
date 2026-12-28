@@ -12,7 +12,7 @@ import { isUnset } from './unset.js';
 import { isPathDirty } from './baseline.js';
 import { applyHook } from './change-hook.js';
 import { isReadOnlyPath } from './read-only.js';
-import { applyAllowedRows, applyPathReset } from './reset.js';
+import { applyAllowedRows, applyPathReset, applyWritten } from './reset.js';
 import { applyGuardedReset } from './reset-guard.js';
 import { getResetValues, isKept } from './kept.js';
 import { applyDefault, createRemoval } from './apply-default.js';
@@ -74,9 +74,9 @@ export function applyDefaultReset(
     const written = applyAllowedRows(context, rows, allowed, applyDefault, {
       scope,
     });
-    const { paths } = written;
-    if (paths.length) context.emit('property-reset', { keys: paths });
-    return written;
+    return applyWritten(written, ({ paths }) => {
+      if (paths.length) context.emit('property-reset', { keys: paths });
+    });
   };
   return applyGuardedReset(context, 'property', asked, write, { undoable });
 }

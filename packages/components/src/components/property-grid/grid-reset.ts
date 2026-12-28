@@ -4,7 +4,7 @@ import { getState } from './grid-state.js';
 import { isKept, isPartial } from './kept.js';
 import { isUnset } from './unset.js';
 import { getRegion } from './binding.js';
-import { applyAllowedRows } from './reset.js';
+import { applyAllowedRows, applyWritten } from './reset.js';
 import { applyGuardedReset } from './reset-guard.js';
 import type { Outcome } from './property-commit.js';
 import { applyRevert } from './row-reset.js';
@@ -107,8 +107,9 @@ function applyPlan(
     const label = context.text('propertyGridResetAll');
     const step = { label, kind: 'all' } as const;
     const done = applyAllowedRows(context, rows, allowed, restore, step);
-    emitPlanDone(context, target, done.paths, left);
-    return done;
+    return applyWritten(done, ({ paths }) =>
+      emitPlanDone(context, target, paths, left),
+    );
   };
   const guard = { left: skipped, isToOriginal, undoable };
   return applyGuardedReset(context, 'all', asked, write, guard);
