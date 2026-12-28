@@ -44,5 +44,6 @@ export function getMerged(
     Date.now() - getStepTime(last) <= span &&
     before!.path.join('.') === edit.path.join('.') &&
     isEqual(before!.after, edit.before);
-  return isNext ? { ...edit, before: before!.before } : undefined;
+  const { added } = before!;
+  return isNext ? { ...edit, before: before!.before, added } : undefined;
 }

@@ -160,6 +160,9 @@ type NativeElement = HTMLElement & {
   confirmReset?: WarPropertyResetAll['confirm'];
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
   defaultContext?: unknown;
+  resetMode?: 'assignDefault' | 'unset' | undefined;
+  nullMeansDefault?: boolean | undefined;
+  showExplicitDefaults?: boolean | undefined;
   propagateModifiedState?: boolean | undefined;
   typeComparers?:
     Record<string, (a: unknown, b: unknown) => boolean> | undefined;
@@ -439,6 +442,15 @@ export const WarPropertyGrid = defineComponent({
       type: null as unknown as PropType<WarPropertyModifiedFilter | undefined>,
     },
     defaultContext: { type: null as unknown as PropType<unknown> },
+    resetMode: {
+      type: null as unknown as PropType<'assignDefault' | 'unset' | undefined>,
+    },
+    nullMeansDefault: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    showExplicitDefaults: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
     propagateModifiedState: {
       type: null as unknown as PropType<boolean | undefined>,
     },
@@ -735,6 +747,9 @@ export const WarPropertyGrid = defineComponent({
         syncProp(node, 'confirmReset', props.confirmReset);
         syncProp(node, 'modifiedFilter', props.modifiedFilter);
         syncProp(node, 'defaultContext', props.defaultContext);
+        syncProp(node, 'resetMode', props.resetMode);
+        syncProp(node, 'nullMeansDefault', props.nullMeansDefault);
+        syncProp(node, 'showExplicitDefaults', props.showExplicitDefaults);
         syncProp(node, 'propagateModifiedState', props.propagateModifiedState);
         syncProp(node, 'typeComparers', props.typeComparers);
         syncProp(node, 'defaultComparer', props.defaultComparer);

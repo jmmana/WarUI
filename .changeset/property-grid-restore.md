@@ -31,3 +31,12 @@ properties at once uses the defaults as they are after the reset.
 `propagateModifiedState` marks the parents of modified properties,
 `resetToDefault(path, { deep: true })` resets a whole subtree and
 `getDirtyPaths({ includeAncestors: true })` lists the parents too.
+
+`getChanges()`, `getNonDefaultValues()` and `applyPatch()` export the changes
+and take them back.
+
+`resetMode: 'unset'` takes the key away on reset, a missing key shows its
+default, and `isExplicitlySet()`, `nullMeansDefault` and
+`showExplicitDefaults` tell the three states apart.
+
+A list as the edited value draws a row per item instead of failing.

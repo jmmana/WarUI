@@ -64,9 +64,12 @@ function createWithout(
   path: readonly string[],
   mutate: boolean,
 ): object {
-  const next = mutate ? target : createNodeCopy(target);
-  if (!Reflect.deleteProperty(next, path[0]!)) throw new Error('kept');
-  return next;
+  const at = path.slice(0, -1);
+  const holder = (at.length ? getPath(target, at) : target) as object;
+  const next = mutate ? holder : createNodeCopy(holder);
+  if (!Reflect.deleteProperty(next, path.at(-1)!)) throw new Error('kept');
+  if (mutate) return target;
+  return at.length ? setPath(target, at, next, false, false) : next;
 }
 
 /** One object with every edit written; an edit may leave it as it is. */
@@ -79,7 +82,8 @@ export function createWritten(
 ): object {
   return edits.reduce((next, edit) => {
     if (edit.skip?.[index]) return next;
-    if (edit.removed) return createWithout(next, edit.path, mutate);
+    if (edit.removed || edit.gone?.[index])
+      return createWithout(next, edit.path, mutate);
     const value = edit.after[index];
     const written = setPath(next, edit.path, value, mutate, define);
     return mutate ? written : updateSharedLinks(next, written, edit.path);

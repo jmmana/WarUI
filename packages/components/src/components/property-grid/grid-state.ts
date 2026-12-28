@@ -16,9 +16,11 @@ export interface Edit {
   readonly skip?: readonly boolean[];
   /** The key at the end of `path` is taken away, not written. */
   readonly removed?: boolean;
-  /** A step taken back, by an undo or a rollback. */
+  /** Per object: the write adds the key (`gone`: takes it away again). */
+  readonly added?: readonly boolean[];
+  readonly gone?: readonly boolean[];
+  /** An undo or a rollback; `wasWhole`: the path was recorded before. */
   readonly isBack?: boolean;
-  /** Set on the write: the path had already been written as a whole. */
   wasWhole?: boolean;
   /** Set when the edit of a list was one operation on an item. */
   readonly list?: ListChange;

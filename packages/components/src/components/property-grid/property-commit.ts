@@ -1,19 +1,12 @@
 /** Committing edits: validation, the change hook, waiting modes and reset. */
+import { isNewKey } from './key-removal.js';
 import {
   formatFailures,
   getObjectErrors,
   type WarPropertyObjectError,
 } from './multi-validation.js';
-import {
-  getPath,
-  createNodeCopy,
-  createSnapshot,
-  isCopyable,
-  isEqual,
-} from './object-path.js';
+import { getPath } from './object-path.js';
 import { formatName, formatScalar } from './property-infer.js';
-import { getDefault } from './constraints.js';
-import { hasDeclaredDefault } from './defaults.js';
 import { applyValidity } from './validity.js';
 import { getRegion } from './binding.js';
 import type { WarPropertyChangeSource } from './property-grid-types.js';
@@ -67,7 +60,7 @@ export function applyEdit(
   const id = getRowId(edit.path);
   state.drafts.delete(id);
   const manual = host.commitMode === 'manual' && source === 'user';
-  if (isSame(edit.before, edit.after)) {
+  if (!edit.removed && isSame(edit.before, edit.after)) {
     if (manual) state.pending.delete(id);
     host.requestUpdate();
     return true;
@@ -99,7 +92,7 @@ function applyNow(
 }
 
 /** The message of the first object the value does not suit. */
-function getMessage(
+export function getMessage(
   context: GridContext,
   path: readonly string[],
   value: unknown,
@@ -188,10 +181,12 @@ export function createEdit(
       ? applySkips(context, path, after, skip)
       : [];
   const list = handleListChange(value);
+  const added = targets.map((target, i) => !skip[i] && isNewKey(target, path));
   return {
     path,
     before,
     after,
+    ...(added.includes(true) && { added }),
     ...(list && { list }),
     ...(skip.some(Boolean) && { skip }),
     ...(skipped.length && { skipped }),
@@ -246,48 +241,4 @@ export function applyValue(
   if (state.transaction && source === 'api') state.transaction.isFailed = true;
   context.host.requestUpdate();
   return false;
-}
-
-/** The default of a property, or the value each object was given. */
-function getOriginals(
-  context: GridContext,
-  path: readonly string[],
-): readonly unknown[] {
-  const state = getState(context.host);
-  const descriptor = getPathDescriptor(context.host, path);
-  return state.baselines.map((baseline) =>
-    createSnapshot(
-      hasDeclaredDefault(descriptor)
-        ? getDefault(descriptor)
-        : getPath(baseline, path),
-      isCopyable,
-      createNodeCopy,
-    ),
-  );
-}
-
-/** Restores one property (and what is below it) in every object. */
-export function applyDefault(
-  context: GridContext,
-  path: readonly string[],
-): Outcome {
-  const state = getState(context.host);
-  const id = getRowId(path);
-  // A refused reset keeps the mark and the edit waiting for `apply()`.
-  const report = (isWritten: boolean) => {
-    if (isWritten) {
-      state.pending.delete(id);
-      state.marked.delete(id);
-      context.host.requestUpdate();
-    }
-    return isWritten;
-  };
-  const before = state.targets.map((target) => getPath(target, path));
-  const after = getOriginals(context, path);
-  if (before.every((value, i) => isEqual(value, after[i]))) {
-    state.drafts.delete(id);
-    return report(true);
-  }
-  const done = applyHook(context, { path, before, after }, 'reset');
-  return typeof done === 'boolean' ? report(done) : done.then(report);
 }

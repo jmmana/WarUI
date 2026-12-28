@@ -3,7 +3,7 @@ import { html, nothing } from 'lit';
 import { hasDeclaredDefault } from './defaults.js';
 import { getState } from './grid-state.js';
 import { applyRevert } from './row-reset.js';
-import { applyDefault } from './property-commit.js';
+import { applyDefault } from './apply-default.js';
 import { applyRows } from './reset.js';
 import type { CategoryRow, GridRow, PropertyRow } from './property-rows.js';
 import type { WarPropertyResetAll } from './reset-types.js';
@@ -59,10 +59,12 @@ function getPlan(context: GridContext, name: string, target: Target) {
   const skipped: string[] = [];
   const picked: string[] = [];
   for (const row of getMembers(context).get(name) ?? []) {
-    const isChanged = row.changed || row.nonDefault || row.dirty;
+    const isChanged =
+      row.changed || row.nonDefault || row.dirty || row.removable;
     const isCovered = picked.some((id) => row.id.startsWith(id));
     if (!isChanged || isCovered || !isCounted(row)) continue;
-    const isAway = target === 'default' ? row.nonDefault : row.dirty;
+    const isAway =
+      target === 'default' ? row.nonDefault || row.removable : row.dirty;
     const isUnable =
       target === 'default' && !hasDeclaredDefault(row.descriptor);
     if (row.readOnly || isUnable) skipped.push(row.path.join('.'));

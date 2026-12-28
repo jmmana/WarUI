@@ -24,6 +24,15 @@ export abstract class PropertyGridRestoreOptions extends PropertyGridForwardedAp
   declare modifiedFilter: WarPropertyModifiedFilter | undefined;
   /** Handed to computed defaults as their third argument. */
   declare defaultContext: unknown;
+  /**
+   * `unset` takes the key away on reset instead of writing the default. Set
+   * either way, a missing key shows its default.
+   */
+  declare resetMode: 'assignDefault' | 'unset' | undefined;
+  /** `null` does not count as away from the default. */
+  declare nullMeansDefault: boolean | undefined;
+  /** Marks the keys that are set although they equal their default. */
+  declare showExplicitDefaults: boolean | undefined;
   /** Parents say how many modified properties they hold. */
   declare propagateModifiedState: boolean | undefined;
   /** `equals` by type name, for properties without their own. */

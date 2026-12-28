@@ -2,6 +2,7 @@
 import { html, nothing } from 'lit';
 import { devWarn } from '../../base/dev-warn.js';
 import { getContainedCount } from './contains.js';
+import { hasDeclaredDefault } from './defaults.js';
 import type { GridContext } from './features/grid.js';
 import type { WarPropertyIndicatorRenderer } from './reset-types.js';
 import type { PropertyRow } from './property-rows.js';
@@ -73,8 +74,24 @@ function renderOwn(
 const renderMark = (shape: string, name: string) =>
   html`<span class="mark mark-${shape} ${name}" aria-hidden="true"></span>`;
 
-/** The marks after the name of a row. */
-export function renderMarks(context: GridContext, row: PropertyRow): unknown {
+/** Says that a row inherits, or is set although it equals its default. */
+function renderPresence(context: GridContext, row: PropertyRow): unknown {
+  const { host, text } = context;
+  if (row.unset)
+    return html`<span part="unset" aria-hidden="true"
+      >${text('propertyGridUsingDefault')}</span
+    >`;
+  const isExplicit =
+    host.showExplicitDefaults &&
+    !row.nonDefault &&
+    hasDeclaredDefault(row.descriptor);
+  return isExplicit
+    ? html`<span part="explicit">${text('propertyGridExplicit')}</span>`
+    : nothing;
+}
+
+/** The dot, the bars or the hollow mark of the changes. */
+function renderStateMarks(context: GridContext, row: PropertyRow): unknown {
   const { host } = context;
   const count = getContainedCount(context, row);
   if (count)
@@ -102,12 +119,19 @@ export function renderMarks(context: GridContext, row: PropertyRow): unknown {
   return [marks, own && isChanged ? renderOwn(host, own, row) : nothing];
 }
 
+/** The marks after the name of a row. */
+export const renderMarks = (
+  context: GridContext,
+  row: PropertyRow,
+): unknown => [renderStateMarks(context, row), renderPresence(context, row)];
+
 /** The message keys a screen reader hears about the changes of a row. */
 export function getMarkKeys(host: WarPropertyGrid, row: PropertyRow): string[] {
   if (row.pending) return [];
   const keys = [];
   const isTold = host.highlightNonDefault || hasIndicators(host);
   if (isTold && row.nonDefault) keys.push('propertyGridNonDefault');
+  if (row.unset) keys.push('propertyGridUsingDefault');
   if (host.trackDirty !== false && row.dirty) keys.push('propertyGridDirty');
   if (!keys.length && row.changed) keys.push('propertyGridModified');
   return keys;

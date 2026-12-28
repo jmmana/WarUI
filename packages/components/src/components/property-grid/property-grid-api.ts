@@ -1,4 +1,5 @@
 /** The methods of `war-property-grid`; they load its code on first use. */
+import type { WarPropertyChangesOptions } from './reset-types.js';
 import type {
   WarPropertyModifiedFilter,
   WarPropertyResetAll,
@@ -170,6 +171,22 @@ export abstract class PropertyGridApi extends WarElement {
 
   /** Makes the property count as dirty, even when it equals the original. */
   abstract markDirty(path: string | WarPropertyPath): void;
+
+  /**
+   * What changed: a sparse object, an RFC 6902 patch or a list, against the
+   * original values or the declared defaults. In the `object` format `null`
+   * takes the key away: a value that really is `null` needs `jsonPatch`.
+   */
+  abstract getChanges(options?: WarPropertyChangesOptions): unknown;
+
+  /** Only the values away from their default, to save as preferences. */
+  abstract getNonDefaultValues(): Record<string, unknown>;
+
+  /** Applies a patch as one step; false, and nothing changes, if it fails. */
+  abstract applyPatch(patch: unknown): Promise<boolean>;
+
+  /** True when the key is in the object, even at its default. */
+  abstract isExplicitlySet(path: string | WarPropertyPath): boolean;
 
   /** Computes every computed default again, after outside data changed. */
   abstract refreshDefaults(): void;

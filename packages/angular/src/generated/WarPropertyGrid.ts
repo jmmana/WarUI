@@ -162,6 +162,9 @@ type NativeElement = HTMLElement & {
   confirmReset?: WarPropertyResetAll['confirm'];
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
   defaultContext?: unknown;
+  resetMode?: 'assignDefault' | 'unset' | undefined;
+  nullMeansDefault?: boolean | undefined;
+  showExplicitDefaults?: boolean | undefined;
   propagateModifiedState?: boolean | undefined;
   typeComparers?:
     Record<string, (a: unknown, b: unknown) => boolean> | undefined;
@@ -368,6 +371,9 @@ export class WarPropertyGrid {
   readonly confirmReset = input<WarPropertyResetAll['confirm']>();
   readonly modifiedFilter = input<WarPropertyModifiedFilter | undefined>();
   readonly defaultContext = input<unknown>();
+  readonly resetMode = input<'assignDefault' | 'unset' | undefined>();
+  readonly nullMeansDefault = input<boolean | undefined>();
+  readonly showExplicitDefaults = input<boolean | undefined>();
   readonly propagateModifiedState = input<boolean | undefined>();
   readonly typeComparers = input<
     Record<string, (a: unknown, b: unknown) => boolean> | undefined
@@ -624,6 +630,9 @@ export class WarPropertyGrid {
       syncProp(control, 'confirmReset', this.confirmReset());
       syncProp(control, 'modifiedFilter', this.modifiedFilter());
       syncProp(control, 'defaultContext', this.defaultContext());
+      syncProp(control, 'resetMode', this.resetMode());
+      syncProp(control, 'nullMeansDefault', this.nullMeansDefault());
+      syncProp(control, 'showExplicitDefaults', this.showExplicitDefaults());
       syncProp(
         control,
         'propagateModifiedState',

@@ -37,6 +37,12 @@ export const indicatorStyles = css`
     border-radius: 50%;
     background: transparent;
   }
+  [part='unset'],
+  [part='explicit'] {
+    color: var(--war-color-on-surface-variant);
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
   [part='name'] {
     position: relative;
   }

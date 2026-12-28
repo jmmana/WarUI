@@ -15,11 +15,13 @@ import {
   isCopyable,
   isEqual,
 } from './object-path.js';
+import { isUnset } from './unset.js';
 import { isPathDirty } from './baseline.js';
 import { applyHook } from './change-hook.js';
 import { isReadOnlyPath } from './read-only.js';
 import { applyPathReset, applyRows } from './reset.js';
-import { applyDefault, type Outcome } from './property-commit.js';
+import { applyDefault, createRemoval } from './apply-default.js';
+import { type Outcome } from './property-commit.js';
 import type { PropertyRow } from './property-rows.js';
 import type { WarPropertyPath } from './property-grid-types.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
@@ -114,6 +116,10 @@ export function applyRevert(
   const after = state.baselines.map((copy) =>
     createCopyOf(getPath(copy, keys)),
   );
+  // A key the original did not have goes away again.
+  const isNew =
+    !!host.resetMode && state.baselines.every((copy) => isUnset(copy, keys));
+  const removal = isNew ? createRemoval(context, keys) : undefined;
   const report = (isWritten: boolean) => {
     // A refused revert keeps the mark and the edit waiting for `apply()`.
     if (isWritten) {
@@ -123,12 +129,13 @@ export function applyRevert(
     }
     return isWritten;
   };
-  if (before.every((value, i) => isEqual(value, after[i]))) {
+  if (!removal && before.every((value, i) => isEqual(value, after[i]))) {
     state.drafts.delete(id);
     host.requestUpdate();
     return report(true);
   }
-  const done = applyHook(context, { path: keys, before, after }, 'reset');
+  const edit = removal ?? { path: keys, before, after };
+  const done = applyHook(context, edit, 'reset');
   return typeof done === 'boolean' ? report(done) : done.then(report);
 }
 
@@ -148,8 +155,9 @@ export function getRestoreActions(
   const { showResetButton: mode, showRevertButton } = context.host;
   if (row.readOnly || context.isDisabled || row.item) return [];
   let reset: RestoreAction | undefined;
-  if (mode === undefined && row.changed) reset = 'changed';
-  else if (mode !== undefined && row.nonDefault) reset = 'reset';
+  const canGoBack = row.removable === true;
+  if (mode === undefined && (row.changed || canGoBack)) reset = 'changed';
+  else if (mode !== undefined && (row.nonDefault || canGoBack)) reset = 'reset';
   if (showRevertButton !== true || !row.dirty) return reset ? [reset] : [];
   if (!reset) return ['revert'];
   // Without a default, the changed-row button goes to the original too.
