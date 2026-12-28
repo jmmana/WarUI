@@ -740,12 +740,9 @@ test('TREE-A08-F15 detail panels are independent of expansion and keyboard frien
 });
 
 test('TREE-A08-F16 lazy details show loading, retry on error, cache and nest a grid', async () => {
-  let fail = true;
-  const loadData = vi.fn(async () => {
-    await treeDelay(5);
-    if (fail) throw new Error('offline');
-    return [{ id: 'n1', name: 'Nested one' }];
-  });
+  // Each answer arrives when the test says so, never on a timer.
+  let answer!: (rows: Promise<object[]>) => void;
+  const loadData = vi.fn(() => new Promise<object[]>((r) => (answer = r)));
   const el = await make(
     {
       ...open,
@@ -763,19 +760,22 @@ test('TREE-A08-F16 lazy details show loading, retry on error, cache and nest a g
   expect(
     el.shadowRoot!.querySelector('.detail')!.getAttribute('aria-busy'),
   ).toBe('true');
-  await treeDelay(20);
-  await el.updateComplete;
-  const retry = el.shadowRoot!.querySelector<HTMLElement>(
-    '[data-detail-retry]',
-  )!;
-  expect(retry).not.toBeNull();
-  fail = false;
+  answer(Promise.reject(new Error('offline')));
+  const retry = await vi.waitFor(() => {
+    const button = el.shadowRoot!.querySelector<HTMLElement>(
+      '[data-detail-retry]',
+    );
+    expect(button).not.toBeNull();
+    return button!;
+  });
   retry.click();
-  await treeDelay(20);
-  await el.updateComplete;
+  answer(Promise.resolve([{ id: 'n1', name: 'Nested one' }]));
+  const nested = await vi.waitFor(() => {
+    const grid = el.shadowRoot!.querySelector('.detail war-tree-grid');
+    expect(grid).not.toBeNull();
+    return grid as G;
+  });
   expect(loadData).toHaveBeenCalledTimes(2);
-  const nested = el.shadowRoot!.querySelector('.detail war-tree-grid') as G;
-  expect(nested).not.toBeNull();
   await nested.updateComplete;
   expect(
     nested.shadowRoot!.querySelector('.row[data-key="n1"]'),
@@ -989,12 +989,8 @@ test('TREE-A08-F20 breakdown tooltips list the function, nulls and top children'
 });
 
 test('TREE-A08-F21 server aggregates fill lazy parents and auto mode flags mismatches', async () => {
-  const loadChildren = vi.fn(() =>
-    Promise.resolve([
-      { id: 'c1', budget: 10 },
-      { id: 'c2', budget: 20 },
-    ]),
-  );
+  let answer!: (rows: object[]) => void;
+  const loadChildren = vi.fn(() => new Promise<object[]>((r) => (answer = r)));
   const el = await make(
     {
       loadChildren,
@@ -1009,9 +1005,11 @@ test('TREE-A08-F21 server aggregates fill lazy parents and auto mode flags misma
   expect(txt(el, 'srv', 'budget')).toBe('31');
   expect(cell(el, 'srv', 'budget').hasAttribute('data-mismatch')).toBe(false);
   void el.expandRow('srv');
-  await treeDelay(5);
-  await el.updateComplete;
-  expect(txt(el, 'srv', 'budget')).toContain('30');
+  answer([
+    { id: 'c1', budget: 10 },
+    { id: 'c2', budget: 20 },
+  ]);
+  await vi.waitFor(() => expect(txt(el, 'srv', 'budget')).toContain('30'));
   expect(cell(el, 'srv', 'budget').hasAttribute('data-mismatch')).toBe(true);
   expect(
     cell(el, 'srv', 'budget')
