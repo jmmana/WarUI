@@ -1,6 +1,6 @@
 import type { InvalidReason } from '@warlockcode/warui-core/datetime/codec';
 import { getShownHourCycle } from './date-time-picker-time-entry.js';
-import { defaultPattern, formatTokens, parseTokens } from '@warlockcode/warui-core/datetime/format';
+import { analyzeFormat, defaultPattern, formatTokens, parseTokens } from '@warlockcode/warui-core/datetime/format';
 import type { ParsedParts } from '@warlockcode/warui-core/datetime/format';
 import { periodBounds, representative, startOfDay } from '@warlockcode/warui-core/datetime/period';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
@@ -70,7 +70,11 @@ export function parseDurationMinutes(
 
 /** Executes basePattern for WarDateTimePicker. */
 export function handleBasePattern(host: DateTimePickerHost): string {
-  if (host.format !== undefined && host.format !== '') return host.format;
+  const fits = (format: string): boolean => {
+    const { finer, coarser } = analyzeFormat(format, host.mode);
+    return finer.length === 0 && coarser.length === 0;
+  };
+  if (host.format !== undefined && host.format !== '' && (host.formatFallback !== 'default' || fits(host.format))) return host.format;
   const hour12 = getShownHourCycle(host) === 'h12';
   if (getFormatLocale(host) !== undefined)
     return defaultPattern(host.mode, {

@@ -23,6 +23,22 @@ const query = <T extends Element = HTMLElement>(el: WarDateTimePicker, selector:
   el.shadowRoot!.querySelector<T>(selector)!;
 const afternoon = new Date(Date.UTC(2025, 2, 10, 14, 30));
 
+describe('DATE-A02-F10 format fallback', () => {
+  const march = new Date(Date.UTC(2025, 2, 12));
+
+  it('keeps a format that does not fit the mode by default', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = await mount({ mode: 'date', format: 'yyyy', strictFormat: true, defaultValue: march });
+    expect(query<HTMLInputElement>(el, '[part=input]').value).toBe('2025');
+  });
+
+  it('shows the default format with formatFallback="default"', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = await mount({ mode: 'date', format: 'yyyy', formatFallback: 'default', defaultValue: march });
+    expect(query<HTMLInputElement>(el, '[part=input]').value).toBe('3/12/25');
+  });
+});
+
 describe('DATE-A02-F14 view limits', () => {
   it('warns when startView is under minView', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
