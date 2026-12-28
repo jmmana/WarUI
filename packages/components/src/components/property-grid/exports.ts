@@ -108,4 +108,5 @@ export type {
   WarPropertyResetAll,
   WarPropertyResetOne,
   WarPropertyResetPlan,
+  WarPropertySummaryEntry,
 } from './reset-types.js';

@@ -40,6 +40,7 @@ import type {
   WarPropertySortState,
   WarPropertySorting,
   WarPropertyStore,
+  WarPropertySummaryEntry,
 } from '@warlockcode/warui';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
@@ -166,6 +167,9 @@ type NativeElement = HTMLElement & {
   inlineDiff?: WarPropertyInlineDiff | undefined;
   diffAgainst?: 'original' | 'default' | undefined;
   diffFormatter?: WarPropertyDiffFormatter | undefined;
+  showChangeSummary?: boolean | undefined;
+  changeSummaryPosition?: 'bottom' | 'side' | 'popover' | undefined;
+  summaryFormatter?: ((entry: WarPropertySummaryEntry) => string) | undefined;
   nullMeansDefault?: boolean | undefined;
   showExplicitDefaults?: boolean | undefined;
   propagateModifiedState?: boolean | undefined;
@@ -458,6 +462,19 @@ export const WarPropertyGrid = defineComponent({
     },
     diffFormatter: {
       type: null as unknown as PropType<WarPropertyDiffFormatter | undefined>,
+    },
+    showChangeSummary: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    changeSummaryPosition: {
+      type: null as unknown as PropType<
+        'bottom' | 'side' | 'popover' | undefined
+      >,
+    },
+    summaryFormatter: {
+      type: null as unknown as PropType<
+        ((entry: WarPropertySummaryEntry) => string) | undefined
+      >,
     },
     nullMeansDefault: {
       type: null as unknown as PropType<boolean | undefined>,
@@ -770,6 +787,9 @@ export const WarPropertyGrid = defineComponent({
         syncProp(node, 'inlineDiff', props.inlineDiff);
         syncProp(node, 'diffAgainst', props.diffAgainst);
         syncProp(node, 'diffFormatter', props.diffFormatter);
+        syncProp(node, 'showChangeSummary', props.showChangeSummary);
+        syncProp(node, 'changeSummaryPosition', props.changeSummaryPosition);
+        syncProp(node, 'summaryFormatter', props.summaryFormatter);
         syncProp(node, 'nullMeansDefault', props.nullMeansDefault);
         syncProp(node, 'showExplicitDefaults', props.showExplicitDefaults);
         syncProp(node, 'propagateModifiedState', props.propagateModifiedState);

@@ -1,5 +1,5 @@
 /** An old or new value as the diff and the summary of changes write it. */
-import { devWarn } from '../../base/dev-warn.js';
+import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { getPathDescriptor } from './host-descriptors.js';
 import { formatShown, isSecret } from './history-value.js';
 import { formatScalar } from './property-infer.js';
@@ -17,6 +17,19 @@ function formatContainer(context: GridContext, value: object): string {
   return context.text('propertyGridFields', {
     count: Object.keys(value).length,
   });
+}
+
+const warned = new WeakSet<object>();
+
+/** Says once that a formatter of the page failed. */
+export function emitFormatterWarning(
+  host: GridContext['host'],
+  [name, format]: readonly [string, object],
+  error: unknown,
+): void {
+  if (warned.has(format) || !isDevMode()) return;
+  warned.add(format);
+  devWarn(host.localName, `${name} failed: ${String(error)}`);
 }
 
 /** True when a password sits somewhere inside the value. */
@@ -58,7 +71,7 @@ function formatOwn(
     const made: unknown = format(value, { path: path.join('.'), descriptor });
     return typeof made === 'string' ? made : undefined;
   } catch (error) {
-    devWarn(host.localName, `diffFormatter failed: ${String(error)}`, true);
+    emitFormatterWarning(host, ['diffFormatter', format], error);
     return undefined;
   }
 }

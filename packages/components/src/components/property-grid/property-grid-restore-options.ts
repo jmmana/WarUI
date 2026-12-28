@@ -1,6 +1,7 @@
 /** The options of the reset and revert actions. */
 import { PropertyGridForwardedApi } from './forwarded-api.js';
 import type {
+  WarPropertySummaryEntry,
   WarPropertyDiffFormatter,
   WarPropertyInlineDiff,
   WarPropertyIndicator,
@@ -37,6 +38,13 @@ export abstract class PropertyGridRestoreOptions extends PropertyGridForwardedAp
   declare diffAgainst: 'original' | 'default' | undefined;
   /** Writes an old or new value; passwords never reach it. */
   declare diffFormatter: WarPropertyDiffFormatter | undefined;
+  /** A panel that lists every pending change. */
+  declare showChangeSummary: boolean | undefined;
+  /** Where that panel goes; `bottom` unset. */
+  declare changeSummaryPosition: 'bottom' | 'side' | 'popover' | undefined;
+  /** The text of one entry of the summary. */
+  declare summaryFormatter:
+    ((entry: WarPropertySummaryEntry) => string) | undefined;
   /** `null` does not count as away from the default. */
   declare nullMeansDefault: boolean | undefined;
   /** Marks the keys that are set although they equal their default. */

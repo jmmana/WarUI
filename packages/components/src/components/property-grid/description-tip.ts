@@ -1,6 +1,6 @@
 /**
- * The tooltips of a row, description and old value: after 500 ms over a row or with the focus on
- * it, until the pointer and the focus leave or Escape is pressed.
+ * The tooltips of a row, description and old value: after 500 ms over it or
+ * with the focus on it, until both leave or Escape is pressed.
  */
 const DELAY = 500;
 
