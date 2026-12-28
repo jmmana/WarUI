@@ -291,8 +291,8 @@ describe('war-gantt-chart', () => {
     select.dispatchEvent(new Event('change'));
     expect(element.zoomIn()).toBe(true);
     element.zoomToFit();
-    element.scrollToDate('2027-03-15');
-    element.scrollToTask('m');
+    void element.scrollToDate('2027-03-15');
+    void element.scrollToTask('m');
     element.collapseAll();
     await vi.waitFor(() => expect(scales.length).toBeGreaterThan(1));
     expect(element.zoom).toBeGreaterThan(0);

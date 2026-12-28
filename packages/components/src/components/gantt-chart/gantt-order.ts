@@ -15,7 +15,7 @@ const getSeen = (host: WarGanttChart) => {
   };
 };
 
-/** Restores what a move in the page loses, and tells the change. */
+/** Restores what a move in the page loses, the layout controller tells it. */
 export function createOrderController(host: WarGanttChart): ReactiveController {
   let shown: 'start' | 'end' | undefined;
   let seen: ReturnType<typeof getSeen> | undefined;
@@ -37,9 +37,6 @@ export function createOrderController(host: WarGanttChart): ReactiveController {
       host.timelineScrollLeft = seen.lane;
       if (seen.focus) focusCell(host, seen.focus.id, seen.focus.column);
       seen = undefined;
-      const detail = { reason: 'gridPosition' as const };
-      host.onLayoutChange?.(detail);
-      host.emitEvent('layout-change', detail);
     },
   };
 }

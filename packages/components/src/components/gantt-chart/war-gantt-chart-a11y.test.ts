@@ -81,13 +81,13 @@ describe('reduced motion (A22-F24)', () => {
     await settle(element);
     const pane = getOne(element, '.timeline-pane');
     const spy = vi.spyOn(pane, 'scrollTo');
-    element.scrollToDate('2027-03-10');
+    void element.scrollToDate('2027-03-10');
     expect(spy).toHaveBeenLastCalledWith(
       expect.objectContaining({ behavior: 'smooth' }),
     );
     element.a11y = { reducedMotion: 'always' };
     await settle(element);
-    element.scrollToDate('2027-03-20');
+    void element.scrollToDate('2027-03-20');
     expect(spy).toHaveBeenLastCalledWith(
       expect.objectContaining({ behavior: 'auto' }),
     );

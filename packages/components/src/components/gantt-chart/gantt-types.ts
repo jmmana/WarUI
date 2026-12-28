@@ -186,3 +186,4 @@ export interface WarGanttHistoryDetail {
   tasks: GanttTask[];
   dependencies: GanttDependency[];
 }
+export type * from './gantt-layout-types.js';

@@ -134,7 +134,7 @@ describe('GANT-A01-F15 resizing', () => {
     const frame = getOne(chart, '.frame');
     Object.defineProperty(frame, 'clientWidth', { value: 800 });
     expect(chart.viewport.width).toBe(960);
-    chart.refreshLayout();
+    void chart.refreshLayout();
     await syncChart(chart);
     expect(chart.viewport.width).toBe(800);
     expect(frame.style.getPropertyValue('--table')).toBe('320px');

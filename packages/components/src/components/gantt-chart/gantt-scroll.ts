@@ -30,7 +30,8 @@ export function syncPanes(host: WarGanttChart, source: HTMLElement): void {
     source.className === 'timeline-pane'
       ? getElement(host, '.grid-scroll')
       : getTimeline(host);
-  if (!other || Math.abs(other.scrollTop - source.scrollTop) < 1) return;
+  // A NaN is never `>= 1`, so it cannot go back and forth for ever.
+  if (!other || !(Math.abs(other.scrollTop - source.scrollTop) >= 1)) return;
   other.scrollTop = source.scrollTop;
   echoes.set(other, other.scrollTop);
 }
