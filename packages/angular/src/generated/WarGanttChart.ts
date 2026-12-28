@@ -97,6 +97,7 @@ type NativeElement = HTMLElement & {
     ((detail: { state: WarGanttLayoutState }) => void) | undefined;
   onBreakpointChange?:
     ((detail: { previous: string; current: string }) => void) | undefined;
+  onDevicePixelRatioChange?: ((detail: { ratio: number }) => void) | undefined;
   onScrollbarMeasure?:
     ((size: { width: number; height: number }) => void) | undefined;
   onTimelineRangeRender?:
@@ -321,6 +322,9 @@ export class WarGanttChart {
   >();
   readonly onBreakpointChange = input<
     ((detail: { previous: string; current: string }) => void) | undefined
+  >();
+  readonly onDevicePixelRatioChange = input<
+    ((detail: { ratio: number }) => void) | undefined
   >();
   readonly onScrollbarMeasure = input<
     ((size: { width: number; height: number }) => void) | undefined
@@ -552,6 +556,11 @@ export class WarGanttChart {
       syncProp(control, 'onRowLayout', this.onRowLayout());
       syncProp(control, 'onLayoutStateChange', this.onLayoutStateChange());
       syncProp(control, 'onBreakpointChange', this.onBreakpointChange());
+      syncProp(
+        control,
+        'onDevicePixelRatioChange',
+        this.onDevicePixelRatioChange(),
+      );
       syncProp(control, 'onScrollbarMeasure', this.onScrollbarMeasure());
       syncProp(control, 'onTimelineRangeRender', this.onTimelineRangeRender());
       syncProp(control, 'minZoomLevel', this.minZoomLevel());

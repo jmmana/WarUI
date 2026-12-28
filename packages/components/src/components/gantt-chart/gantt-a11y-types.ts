@@ -17,6 +17,10 @@ export interface WarGanttA11yOptions {
 }
 
 export interface WarGanttLayoutOptions {
+  /** Rows and time rows closer or further apart; tokens and options win. */
+  density?: 'compact' | 'standard' | 'comfortable';
+  /** Row heights on whole device pixels, at any zoom. */
+  pixelSnapping?: boolean;
   /** Another layout while the chart is narrower than each width. */
   responsiveBreakpoints?: readonly WarGanttBreakpoint[];
   /** Keeps the layout in `localStorage` under `persistKey`; off by default. */

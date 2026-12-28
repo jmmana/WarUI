@@ -1,5 +1,5 @@
 /** The splitter, column widths and focus in the table (split view). */
-import { html, type ReactiveController } from 'lit';
+import { css, html, type ReactiveController } from 'lit';
 import { getHeaderText } from '../gantt-cells.js';
 import { GanttFormat } from '../gantt-format.js';
 import type { WarGanttColumn } from '../gantt-types.js';
@@ -24,12 +24,17 @@ import { createPaneModeController } from '../gantt-pane-mode.js';
 import { createScrollController } from '../gantt-pane-scroll.js';
 import { createSizeController } from '../gantt-size.js';
 import { paneStyles } from '../gantt-pane-styles.js';
+import { createTokenController } from '../gantt-tokens.js';
+import { tokenStyles } from '../gantt-token-styles.js';
 import { renderSplitter } from '../gantt-splitter.js';
 import { setPartMessages } from '../gantt-part-messages.js';
 
 setPartMessages();
 
-export { paneStyles as styles };
+export const styles = css`
+  ${paneStyles}
+  ${tokenStyles}
+`;
 export { getTableWidth } from '../gantt-splitter.js';
 export { applyCollapse, applyExpand } from '../gantt-collapse.js';
 export { applyScrollRow } from '../gantt-scroll-row.js';
@@ -69,6 +74,7 @@ export function render(
 /** Follows focus to scroll the table, and the scroll of both panes. */
 export function createController(host: WarGanttChart): ReactiveController {
   const parts = [
+    createTokenController(host),
     createRowHeightController(host),
     createHeaderController(host),
     createPaneController(host),

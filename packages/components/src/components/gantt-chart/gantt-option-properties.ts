@@ -125,6 +125,9 @@ export class GanttOptionProperties extends GanttLinkViewProperties {
   /** Also `war-breakpoint-change`; `''` is above every breakpoint. */
   declare onBreakpointChange:
     ((detail: { previous: string; current: string }) => void) | undefined;
+  /** The screen or the zoom changed its pixel ratio. */
+  declare onDevicePixelRatioChange:
+    ((detail: { ratio: number }) => void) | undefined;
   /** The measured size of the scrollbars, when it changes. */
   declare onScrollbarMeasure:
     ((size: { width: number; height: number }) => void) | undefined;

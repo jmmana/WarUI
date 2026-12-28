@@ -2,6 +2,7 @@
 import type { ReactiveController } from 'lit';
 import { getRowTop, type RowGeometry } from './gantt-row-geometry.js';
 import { getRows } from './gantt-state.js';
+import { getSnapped, getThemeRow } from './gantt-tokens.js';
 import { computePanes } from './gantt-viewport.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
@@ -16,19 +17,22 @@ const getWrapped = (host: WarGanttChart) =>
 
 const isActive = (host: WarGanttChart) =>
   !!host.layout?.rowHeightResolver ||
+  !!host.layout?.pixelSnapping ||
+  getThemeRow(host) > 0 ||
   !!host.onRowLayout ||
   getWrapped(host).length > 0;
 
 /** The pixels above each row, and above the end. */
 function computeTops(host: WarGanttChart, wrapped: Map<string, number>) {
   const resolve = host.layout?.rowHeightResolver;
+  const base = getThemeRow(host) || host.rowHeight;
   const tops = [0];
   for (const node of getRows(host).rows) {
     const asked = resolve?.(node.task) ?? 0;
     // 0 or less, and what is no number, keep `rowHeight`.
-    const height = asked > 0 && asked < Infinity ? asked : host.rowHeight;
+    const height = asked > 0 && asked < Infinity ? asked : base;
     const needed = wrapped.get(node.id) ?? 0;
-    tops.push(tops.at(-1)! + Math.max(height, needed));
+    tops.push(tops.at(-1)! + getSnapped(host, Math.max(height, needed)));
   }
   return tops;
 }

@@ -99,6 +99,7 @@ type NativeElement = HTMLElement & {
     ((detail: { state: WarGanttLayoutState }) => void) | undefined;
   onBreakpointChange?:
     ((detail: { previous: string; current: string }) => void) | undefined;
+  onDevicePixelRatioChange?: ((detail: { ratio: number }) => void) | undefined;
   onScrollbarMeasure?:
     ((size: { width: number; height: number }) => void) | undefined;
   onTimelineRangeRender?:
@@ -255,6 +256,7 @@ export interface WarGanttChartProps extends Omit<
   | 'onRowLayout'
   | 'onLayoutStateChange'
   | 'onBreakpointChange'
+  | 'onDevicePixelRatioChange'
   | 'onScrollbarMeasure'
   | 'onTimelineRangeRender'
   | 'minZoomLevel'
@@ -432,6 +434,7 @@ export interface WarGanttChartProps extends Omit<
     ((detail: { state: WarGanttLayoutState }) => void) | undefined;
   onBreakpointChange?:
     ((detail: { previous: string; current: string }) => void) | undefined;
+  onDevicePixelRatioChange?: ((detail: { ratio: number }) => void) | undefined;
   onScrollbarMeasure?:
     ((size: { width: number; height: number }) => void) | undefined;
   onTimelineRangeRender?:
@@ -612,6 +615,7 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       onRowLayout,
       onLayoutStateChange,
       onBreakpointChange,
+      onDevicePixelRatioChange,
       onScrollbarMeasure,
       onTimelineRangeRender,
       minZoomLevel,
@@ -782,6 +786,7 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       syncProp(node, 'onRowLayout', onRowLayout);
       syncProp(node, 'onLayoutStateChange', onLayoutStateChange);
       syncProp(node, 'onBreakpointChange', onBreakpointChange);
+      syncProp(node, 'onDevicePixelRatioChange', onDevicePixelRatioChange);
       syncProp(node, 'onScrollbarMeasure', onScrollbarMeasure);
       syncProp(node, 'onTimelineRangeRender', onTimelineRangeRender);
       syncProp(node, 'minZoomLevel', minZoomLevel);
