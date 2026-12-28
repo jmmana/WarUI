@@ -65,6 +65,7 @@ export class DateTimePickerValuePropertiesBase extends DateTimePickerInputFocusB
     now: { attribute: false },
     format: {},
     strictFormat: { type: Boolean, attribute: 'strict-format' },
+    formatFallback: { attribute: 'format-fallback' },
     locale: {},
     hourCycle: { attribute: 'hour-cycle' },
     showSeconds: { type: Boolean, attribute: 'show-seconds' },
@@ -207,6 +208,9 @@ export class DateTimePickerValuePropertiesBase extends DateTimePickerInputFocusB
   declare format: string | undefined;
 
   declare strictFormat: boolean;
+
+  /** `default` shows the default format of the mode when `format` does not fit it. */
+  declare formatFallback: 'default' | undefined;
 
   declare locale: string | undefined;
 

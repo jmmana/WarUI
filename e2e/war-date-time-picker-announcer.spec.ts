@@ -105,7 +105,7 @@ test('names and descriptions reach the accessibility tree', async ({
     });
     await el.updateComplete;
   });
-  const field = picker(page).getByRole('textbox', { name: 'Outbound flight' });
+  const field = picker(page).getByRole('combobox', { name: 'Outbound flight' });
   await expect(field).toHaveAccessibleDescription('One way No past dates');
   await expect(field).toHaveAttribute('aria-required', 'true');
   await picker(page).locator('[part=trigger]').click();

@@ -12,7 +12,7 @@ export default pickerExample({
   description:
     'A format string overrides the default. A pattern that is finer or coarser than the mode raises a warning.',
   expectedBehavior:
-    'Valid formats apply at once. Entering dd/MM/yyyy in month mode logs a war-format-warning event and a development warning; with strictFormat on, text that does not match the pattern is rejected instead of falling back to ISO input.',
+    'Valid formats apply at once. Entering dd/MM/yyyy in month mode logs a war-format-warning event and a development warning; with strictFormat on, text that does not match the pattern is rejected instead of falling back to ISO input. With formatFallback="default", a pattern that does not fit the mode is replaced by the default format of the mode.',
   controls: [
     text('format', 'format', 'MM/yy'),
     select('mode', 'mode', 'month', [
@@ -23,6 +23,7 @@ export default pickerExample({
       'week',
     ]),
     check('strictFormat', 'strictFormat', false),
+    check('fallback', 'formatFallback="default"', false),
   ],
   api: [
     {
@@ -36,6 +37,12 @@ export default pickerExample({
       name: 'strictFormat',
       type: 'boolean',
       description: 'Reject text that does not match the pattern.',
+    },
+    {
+      kind: 'Property',
+      name: 'formatFallback',
+      type: "'default'",
+      description: 'Use the default format when the pattern does not fit the mode.',
     },
     {
       kind: 'Event',
@@ -53,6 +60,7 @@ export default pickerExample({
     valueType: 'date',
     format: String(v.format),
     strictFormat: v.strictFormat,
+    formatFallback: v.fallback ? 'default' : undefined,
     defaultValue: new Date('2024-03-01T00:00:00Z'),
   }),
   setup(h, v) {

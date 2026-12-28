@@ -274,6 +274,7 @@ type NativeElement = HTMLElement & {
   escapeBehavior?: 'layered' | 'close' | undefined;
   crossOffset?: number | undefined;
   disablePortal?: boolean | undefined;
+  portalTarget?: 'inline' | undefined;
   positionStrategy?: 'fixed' | 'absolute' | undefined;
   repositionOnResize?: boolean | undefined;
   layerZIndex?: number | undefined;
@@ -557,6 +558,7 @@ type NativeElement = HTMLElement & {
   chipLimit?: number | undefined;
   chipText?: ((day: string) => string) | undefined;
   autoAdvanceToTime?: boolean;
+  showTabValues?: boolean | undefined;
   showInput?: boolean;
   mobilePresentation?: 'sheet' | 'fullscreen';
   showModeSwitcher?: boolean | undefined;
@@ -833,6 +835,7 @@ type NativeElement = HTMLElement & {
   now?: (() => number) | undefined;
   format?: string | undefined;
   strictFormat?: boolean;
+  formatFallback?: 'default' | undefined;
   locale?: string | undefined;
   hourCycle?: 'h12' | 'h23' | 'auto' | undefined;
   showSeconds?: boolean;
@@ -1025,6 +1028,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'escapeBehavior'
   | 'crossOffset'
   | 'disablePortal'
+  | 'portalTarget'
   | 'positionStrategy'
   | 'repositionOnResize'
   | 'layerZIndex'
@@ -1254,6 +1258,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'chipLimit'
   | 'chipText'
   | 'autoAdvanceToTime'
+  | 'showTabValues'
   | 'showInput'
   | 'mobilePresentation'
   | 'showModeSwitcher'
@@ -1457,6 +1462,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'now'
   | 'format'
   | 'strictFormat'
+  | 'formatFallback'
   | 'locale'
   | 'hourCycle'
   | 'showSeconds'
@@ -1687,6 +1693,7 @@ export interface WarDateTimePickerProps extends Omit<
   escapeBehavior?: 'layered' | 'close' | undefined;
   crossOffset?: number | undefined;
   disablePortal?: boolean | undefined;
+  portalTarget?: 'inline' | undefined;
   positionStrategy?: 'fixed' | 'absolute' | undefined;
   repositionOnResize?: boolean | undefined;
   layerZIndex?: number | undefined;
@@ -1970,6 +1977,7 @@ export interface WarDateTimePickerProps extends Omit<
   chipLimit?: number | undefined;
   chipText?: ((day: string) => string) | undefined;
   autoAdvanceToTime?: boolean;
+  showTabValues?: boolean | undefined;
   showInput?: boolean;
   mobilePresentation?: 'sheet' | 'fullscreen';
   showModeSwitcher?: boolean | undefined;
@@ -2246,6 +2254,7 @@ export interface WarDateTimePickerProps extends Omit<
   now?: (() => number) | undefined;
   format?: string | undefined;
   strictFormat?: boolean;
+  formatFallback?: 'default' | undefined;
   locale?: string | undefined;
   hourCycle?: 'h12' | 'h23' | 'auto' | undefined;
   showSeconds?: boolean;
@@ -2513,6 +2522,7 @@ export const WarDateTimePicker = forwardRef<
     escapeBehavior,
     crossOffset,
     disablePortal,
+    portalTarget,
     positionStrategy,
     repositionOnResize,
     layerZIndex,
@@ -2742,6 +2752,7 @@ export const WarDateTimePicker = forwardRef<
     chipLimit,
     chipText,
     autoAdvanceToTime,
+    showTabValues,
     showInput,
     mobilePresentation,
     showModeSwitcher,
@@ -2945,6 +2956,7 @@ export const WarDateTimePicker = forwardRef<
     now,
     format,
     strictFormat,
+    formatFallback,
     locale,
     hourCycle,
     showSeconds,
@@ -3163,6 +3175,7 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'escapeBehavior', escapeBehavior);
     syncProp(node, 'crossOffset', crossOffset);
     syncProp(node, 'disablePortal', disablePortal);
+    syncProp(node, 'portalTarget', portalTarget);
     syncProp(node, 'positionStrategy', positionStrategy);
     syncProp(node, 'repositionOnResize', repositionOnResize);
     syncProp(node, 'layerZIndex', layerZIndex);
@@ -3392,6 +3405,7 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'chipLimit', chipLimit);
     syncProp(node, 'chipText', chipText);
     syncProp(node, 'autoAdvanceToTime', autoAdvanceToTime);
+    syncProp(node, 'showTabValues', showTabValues);
     syncProp(node, 'showInput', showInput);
     syncProp(node, 'mobilePresentation', mobilePresentation);
     syncProp(node, 'showModeSwitcher', showModeSwitcher);
@@ -3596,6 +3610,7 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'now', now);
     syncProp(node, 'format', format);
     syncProp(node, 'strictFormat', strictFormat);
+    syncProp(node, 'formatFallback', formatFallback);
     syncProp(node, 'locale', locale);
     syncProp(node, 'hourCycle', hourCycle);
     syncProp(node, 'showSeconds', showSeconds);

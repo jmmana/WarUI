@@ -72,9 +72,9 @@ function renderNativeInput(host: DateTimePickerHost, invalid: boolean, inputId: 
   />`;
 }
 
-/** True when the text input is the combobox of a time popup. */
-function isTimeCombobox(host: DateTimePickerHost): boolean {
-  return host.mode === 'time' && host.display === 'popup';
+/** The text field is a combobox only when it opens a popup. */
+function isPopupCombobox(host: DateTimePickerHost): boolean {
+  return host.display === 'popup';
 }
 
 /** Renders the typed text input. */
@@ -87,10 +87,10 @@ function renderTextInput(host: DateTimePickerHost, invalid: boolean, inputId: st
     aria-invalid=${ifDefined(invalid ? 'true' : undefined)}
     aria-required=${ifDefined(host.required ? 'true' : undefined)}
     aria-errormessage=${ifDefined(errorId)}
-    role=${ifDefined(isTimeCombobox(host) ? 'combobox' : undefined)}
+    role=${ifDefined(isPopupCombobox(host) ? 'combobox' : undefined)}
     aria-haspopup=${ifDefined(host.display === 'popup' ? 'dialog' : undefined)}
-    aria-expanded=${ifDefined(isTimeCombobox(host) ? String(host.open) : undefined)}
-    aria-controls=${ifDefined(isTimeCombobox(host) ? panelId : undefined)}
+    aria-expanded=${ifDefined(isPopupCombobox(host) ? String(host.open) : undefined)}
+    aria-controls=${ifDefined(isPopupCombobox(host) ? panelId : undefined)}
     autocomplete=${host.autocomplete}
     dir=${ifDefined(host.inputDir)}
     inputmode=${ifDefined(host.pickerOnly ? 'none' : host.inputModeHint)}

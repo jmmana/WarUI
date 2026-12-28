@@ -1,4 +1,4 @@
-import { pickerExample, select } from '../../lib/datetime-example.js';
+import { check, pickerExample, select } from '../../lib/datetime-example.js';
 
 export default pickerExample({
   featureId: 'DATE-A02-F15',
@@ -6,13 +6,15 @@ export default pickerExample({
   description:
     'The mobile variant presents the panel in a modal sheet with larger touch targets.',
   expectedBehavior:
-    'Activating the trigger opens a modal dialog at the bottom of the screen (or full screen). Cells are at least 44px tall. Cancel and Escape close it; with confirm commit mode OK applies the pick.',
+    'Activating the trigger opens a modal dialog at the bottom of the screen (or full screen). Cells are at least 44px tall. Cancel and Escape close it. The mobile variant keeps the immediate commit mode and an editable field unless you ask: commitMode="confirm" waits for OK, and allowTyping=false makes the field read-only so no soft keyboard opens.',
   controls: [
     select('mobilePresentation', 'mobilePresentation', 'sheet', [
       'sheet',
       'fullscreen',
     ]),
     select('mode', 'mode', 'date', ['date', 'datetime', 'month']),
+    check('confirm', 'commitMode="confirm"', true),
+    check('readOnlyField', 'allowTyping=false', true),
   ],
   api: [
     {
@@ -33,6 +35,12 @@ export default pickerExample({
       type: "'immediate' | 'confirm'",
       description: 'Commit workflow.',
     },
+    {
+      kind: 'Property',
+      name: 'allowTyping',
+      type: 'boolean',
+      description: 'False makes the text field read-only.',
+    },
   ],
   attributes: [
     ['variant', 'mobile'],
@@ -43,7 +51,8 @@ export default pickerExample({
     valueType: 'date',
     variant: 'mobile',
     mobilePresentation: v.mobilePresentation,
-    commitMode: 'confirm',
+    commitMode: v.confirm ? 'confirm' : 'immediate',
+    allowTyping: !v.readOnlyField,
   }),
   setup(h, v) {
     h.button('Open sheet', () => {

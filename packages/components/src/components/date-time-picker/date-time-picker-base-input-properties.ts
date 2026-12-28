@@ -20,6 +20,7 @@ export class DateTimePickerInputPropertiesBase extends DateTimePickerLabelsPrope
     chipLimit: { type: Number, attribute: 'chip-limit' },
     chipText: { attribute: false },
     autoAdvanceToTime: { type: Boolean, attribute: 'auto-advance-to-time' },
+    showTabValues: { type: Boolean, attribute: 'show-tab-values' },
     showInput: { type: Boolean, attribute: 'show-input' },
     mobilePresentation: { attribute: 'mobile-presentation' },
     showModeSwitcher: { type: Boolean, attribute: 'show-mode-switcher' },
@@ -118,6 +119,9 @@ export class DateTimePickerInputPropertiesBase extends DateTimePickerLabelsPrope
   declare chipText: ((day: string) => string) | undefined;
 
   declare autoAdvanceToTime: boolean;
+
+  /** In the tabs layout, each tab also shows the picked date or time. */
+  declare showTabValues: boolean | undefined;
 
   declare showInput: boolean;
 

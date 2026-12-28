@@ -23,7 +23,7 @@ export function syncPopupOptions(host: DateTimePickerHost): void {
     placement: host.placement,
     offset: host.popupOffset ?? 4,
     crossOffset: host.crossOffset ?? 0,
-    topLayer: !host.disablePortal,
+    topLayer: !host.disablePortal && host.portalTarget !== 'inline',
     strategy: host.positionStrategy ?? 'fixed',
     autoReposition: host.repositionOnResize !== false,
     ...(host.layerZIndex === undefined ? {} : { zIndex: host.layerZIndex }),

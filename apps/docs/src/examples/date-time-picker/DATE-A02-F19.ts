@@ -6,7 +6,7 @@ export default pickerExample({
   description:
     'The date and time parts can sit side by side, stacked or in tabs.',
   expectedBehavior:
-    'In tabs, picking a day switches to the Time tab when autoAdvanceToTime is on. In side-by-side both parts show at once; stacked puts the time under the calendar.',
+    'In tabs, picking a day switches to the Time tab when autoAdvanceToTime is on. In side-by-side both parts show at once; stacked puts the time under the calendar. For tabs on narrow screens only, set timePanelLayout="auto". showTabValues writes the picked date and time in the tabs.',
   controls: [
     select('datetimeLayout', 'datetimeLayout', 'tabs', [
       'side-by-side',
@@ -14,6 +14,8 @@ export default pickerExample({
       'tabs',
     ]),
     check('autoAdvanceToTime', 'autoAdvanceToTime', true),
+    check('showTabValues', 'showTabValues', true),
+    check('narrowTabs', 'timePanelLayout="auto"', false),
   ],
   api: [
     {
@@ -28,6 +30,18 @@ export default pickerExample({
       type: 'boolean',
       description: 'Switch tabs after a day pick.',
     },
+    {
+      kind: 'Property',
+      name: 'showTabValues',
+      type: 'boolean',
+      description: 'Each tab also shows the picked date or time.',
+    },
+    {
+      kind: 'Property',
+      name: 'timePanelLayout',
+      type: "'auto' | 'side' | 'tabs' | 'stacked'",
+      description: 'auto uses tabs under layoutBreakpoint.',
+    },
   ],
   attributes: [
     ['mode', 'datetime'],
@@ -39,6 +53,8 @@ export default pickerExample({
     display: 'inline',
     datetimeLayout: v.datetimeLayout,
     autoAdvanceToTime: v.autoAdvanceToTime,
+    showTabValues: v.showTabValues,
+    timePanelLayout: v.narrowTabs ? 'auto' : undefined,
     defaultValue: new Date('2024-05-17T14:30:00Z'),
   }),
 });

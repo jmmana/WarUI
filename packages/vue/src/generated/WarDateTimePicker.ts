@@ -269,6 +269,7 @@ type NativeElement = HTMLElement & {
   escapeBehavior?: 'layered' | 'close' | undefined;
   crossOffset?: number | undefined;
   disablePortal?: boolean | undefined;
+  portalTarget?: 'inline' | undefined;
   positionStrategy?: 'fixed' | 'absolute' | undefined;
   repositionOnResize?: boolean | undefined;
   layerZIndex?: number | undefined;
@@ -552,6 +553,7 @@ type NativeElement = HTMLElement & {
   chipLimit?: number | undefined;
   chipText?: ((day: string) => string) | undefined;
   autoAdvanceToTime?: boolean;
+  showTabValues?: boolean | undefined;
   showInput?: boolean;
   mobilePresentation?: 'sheet' | 'fullscreen';
   showModeSwitcher?: boolean | undefined;
@@ -828,6 +830,7 @@ type NativeElement = HTMLElement & {
   now?: (() => number) | undefined;
   format?: string | undefined;
   strictFormat?: boolean;
+  formatFallback?: 'default' | undefined;
   locale?: string | undefined;
   hourCycle?: 'h12' | 'h23' | 'auto' | undefined;
   showSeconds?: boolean;
@@ -1313,6 +1316,7 @@ export const WarDateTimePicker = defineComponent({
     },
     crossOffset: { type: null as unknown as PropType<number | undefined> },
     disablePortal: { type: null as unknown as PropType<boolean | undefined> },
+    portalTarget: { type: null as unknown as PropType<'inline' | undefined> },
     positionStrategy: {
       type: null as unknown as PropType<'fixed' | 'absolute' | undefined>,
     },
@@ -1971,6 +1975,7 @@ export const WarDateTimePicker = defineComponent({
       type: null as unknown as PropType<((day: string) => string) | undefined>,
     },
     autoAdvanceToTime: { type: Boolean, default: undefined },
+    showTabValues: { type: null as unknown as PropType<boolean | undefined> },
     showInput: { type: Boolean, default: undefined },
     mobilePresentation: {
       type: null as unknown as PropType<'sheet' | 'fullscreen'>,
@@ -2502,6 +2507,9 @@ export const WarDateTimePicker = defineComponent({
     now: { type: null as unknown as PropType<(() => number) | undefined> },
     format: { type: null as unknown as PropType<string | undefined> },
     strictFormat: { type: Boolean, default: undefined },
+    formatFallback: {
+      type: null as unknown as PropType<'default' | undefined>,
+    },
     locale: { type: null as unknown as PropType<string | undefined> },
     hourCycle: {
       type: null as unknown as PropType<'h12' | 'h23' | 'auto' | undefined>,
@@ -2790,6 +2798,7 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'escapeBehavior', props.escapeBehavior);
         syncProp(node, 'crossOffset', props.crossOffset);
         syncProp(node, 'disablePortal', props.disablePortal);
+        syncProp(node, 'portalTarget', props.portalTarget);
         syncProp(node, 'positionStrategy', props.positionStrategy);
         syncProp(node, 'repositionOnResize', props.repositionOnResize);
         syncProp(node, 'layerZIndex', props.layerZIndex);
@@ -3027,6 +3036,7 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'chipLimit', props.chipLimit);
         syncProp(node, 'chipText', props.chipText);
         syncProp(node, 'autoAdvanceToTime', props.autoAdvanceToTime);
+        syncProp(node, 'showTabValues', props.showTabValues);
         syncProp(node, 'showInput', props.showInput);
         syncProp(node, 'mobilePresentation', props.mobilePresentation);
         syncProp(node, 'showModeSwitcher', props.showModeSwitcher);
@@ -3246,6 +3256,7 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'now', props.now);
         syncProp(node, 'format', props.format);
         syncProp(node, 'strictFormat', props.strictFormat);
+        syncProp(node, 'formatFallback', props.formatFallback);
         syncProp(node, 'locale', props.locale);
         syncProp(node, 'hourCycle', props.hourCycle);
         syncProp(node, 'showSeconds', props.showSeconds);

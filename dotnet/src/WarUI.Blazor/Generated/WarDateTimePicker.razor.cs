@@ -199,6 +199,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? EscapeBehavior { get; set; }
     [Parameter] public JsonElement? CrossOffset { get; set; }
     [Parameter] public JsonElement? DisablePortal { get; set; }
+    [Parameter] public string? PortalTarget { get; set; }
     [Parameter] public string? PositionStrategy { get; set; }
     [Parameter] public JsonElement? RepositionOnResize { get; set; }
     [Parameter] public JsonElement? LayerZIndex { get; set; }
@@ -428,6 +429,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? ChipLimit { get; set; }
     [Parameter] public JsonElement? ChipText { get; set; }
     [Parameter] public bool? AutoAdvanceToTime { get; set; }
+    [Parameter] public JsonElement? ShowTabValues { get; set; }
     [Parameter] public bool? ShowInput { get; set; }
     [Parameter] public string? MobilePresentation { get; set; }
     [Parameter] public JsonElement? ShowModeSwitcher { get; set; }
@@ -631,6 +633,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? Now { get; set; }
     [Parameter] public string? Format { get; set; }
     [Parameter] public bool? StrictFormat { get; set; }
+    [Parameter] public string? FormatFallback { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public string? HourCycle { get; set; }
     [Parameter] public bool? ShowSeconds { get; set; }
@@ -717,6 +720,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["meta-loading-display"] = MetaLoadingDisplay,
         ["initial-focus"] = InitialFocus,
         ["escape-behavior"] = EscapeBehavior,
+        ["portal-target"] = PortalTarget,
         ["position-strategy"] = PositionStrategy,
         ["mount-strategy"] = MountStrategy,
         ["start-name"] = StartName,
@@ -925,6 +929,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["dev-warnings"] = DevWarnings,
         ["format"] = Format,
         ["strict-format"] = StrictFormat,
+        ["format-fallback"] = FormatFallback,
         ["locale"] = Locale,
         ["hour-cycle"] = HourCycle,
         ["show-seconds"] = ShowSeconds,
@@ -1141,6 +1146,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["escapeBehavior"] = EscapeBehavior,
             ["crossOffset"] = CrossOffset,
             ["disablePortal"] = DisablePortal,
+            ["portalTarget"] = PortalTarget,
             ["positionStrategy"] = PositionStrategy,
             ["repositionOnResize"] = RepositionOnResize,
             ["layerZIndex"] = LayerZIndex,
@@ -1370,6 +1376,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["chipLimit"] = ChipLimit,
             ["chipText"] = ChipText,
             ["autoAdvanceToTime"] = AutoAdvanceToTime,
+            ["showTabValues"] = ShowTabValues,
             ["showInput"] = ShowInput,
             ["mobilePresentation"] = MobilePresentation,
             ["showModeSwitcher"] = ShowModeSwitcher,
@@ -1573,6 +1580,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["now"] = Now,
             ["format"] = Format,
             ["strictFormat"] = StrictFormat,
+            ["formatFallback"] = FormatFallback,
             ["locale"] = Locale,
             ["hourCycle"] = HourCycle,
             ["showSeconds"] = ShowSeconds,
