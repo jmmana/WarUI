@@ -98,7 +98,7 @@ test('a modal popup wraps and names its dialog and header buttons', async ({
   await open(page);
   const popup = page.locator('war-date-time-picker [part="popup"]');
   await expect(popup).toHaveAttribute('aria-modal', 'true');
-  await expect(popup).toHaveAccessibleName('Day');
+  await expect(popup).toHaveAccessibleName('Day March 2024');
   await expect(
     page.getByRole('button', { name: 'Previous month' }),
   ).toBeVisible();
