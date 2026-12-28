@@ -2,7 +2,10 @@
 import type { ReactiveController } from 'lit';
 import { fixedRowWindow } from '../../base/row-window.js';
 import { applyScrollTop, getRowOptions, getScroller } from './gantt-scroll.js';
-import { getRows } from './gantt-state.js';
+import { computeLayout, getRows } from './gantt-state.js';
+import { computeDays } from './gantt-timeline-window.js';
+import { applyLockRelease } from './gantt-wheel.js';
+import { measureLane } from './gantt-viewport.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
 const getPart = (host: WarGanttChart, selector: string) =>
@@ -13,7 +16,12 @@ const isGridBar = (host: WarGanttChart) =>
 
 /** The element that scrolls the table sideways. */
 const getGrid = (host: WarGanttChart) =>
-  getPart(host, isGridBar(host) ? '.grid-scroll' : '.grid-pane');
+  getPart(
+    host,
+    isGridBar(host) || host.hasAttribute('data-frozen')
+      ? '.grid-scroll'
+      : '.grid-pane',
+  );
 
 const getLane = (host: WarGanttChart) => getPart(host, '.timeline-pane');
 
@@ -38,11 +46,17 @@ function applyAccessors(host: WarGanttChart): void {
     },
     gridScrollLeft: {
       get: () => getLeft(getGrid(host)),
-      set: (left: number) => applyLeft(host, getGrid(host), left),
+      set: (left: number) => {
+        applyLockRelease(host);
+        applyLeft(host, getGrid(host), left);
+      },
     },
     timelineScrollLeft: {
       get: () => getLeft(getLane(host)),
-      set: (left: number) => applyLeft(host, getLane(host), left),
+      set: (left: number) => {
+        applyLockRelease(host);
+        applyLeft(host, getLane(host), left);
+      },
     },
   };
   for (const [name, accessor] of Object.entries(all)) {
@@ -92,6 +106,38 @@ function createRangeReporter(host: WarGanttChart): () => void {
   };
 }
 
+/** Tells the measured scrollbar size when it changes. */
+function createBarReporter(host: WarGanttChart) {
+  let seen = '';
+  return () => {
+    const lane = getLane(host);
+    if (!lane || !host.onScrollbarMeasure) return;
+    const width = lane.offsetWidth - lane.clientWidth;
+    const height = lane.offsetHeight - lane.clientHeight;
+    const key = `${width}x${height}`;
+    if (key === seen) return;
+    seen = key;
+    host.onScrollbarMeasure({ width, height });
+  };
+}
+
+/** Calls `onTimelineRangeRender` when the dates drawn change. */
+function createDatesReporter(host: WarGanttChart) {
+  let seen = '';
+  return () => {
+    if (!host.onTimelineRangeRender) return;
+    if (!host.renderRoot.querySelector('.lower .tick')) return;
+    const days = computeDays(host, computeLayout(host, measureLane(host)));
+    const key = `${days.start}-${days.end}`;
+    if (key === seen) return;
+    seen = key;
+    host.onTimelineRangeRender({
+      start: new Date(days.start * 86_400_000),
+      end: new Date(days.end * 86_400_000),
+    });
+  };
+}
+
 /** The heights of the horizontal scrollbars of the table and the timeline. */
 function getGutters(host: WarGanttChart, isSplit: boolean): [number, number] {
   const panes = isSplit ? [getGrid(host), getLane(host)] : [];
@@ -109,11 +155,13 @@ function getGutters(host: WarGanttChart, isSplit: boolean): [number, number] {
  */
 function applyScrollbars(host: WarGanttChart): void {
   const isGrid = isGridBar(host);
+  const mode = host.layout?.scrollbarGutter ?? 'auto';
   // These follow the options only, so they change nothing while scrolling.
+  host.toggleAttribute('data-gutter', mode === 'stable');
   host.toggleAttribute('data-vbar', isGrid);
   const grid = getPart(host, '.grid-pane');
   const lane = getLane(host);
-  const isSplit = !!getPart(host, '.frame.split');
+  const isSplit = mode === 'auto' && !!getPart(host, '.frame.split');
   const size = isGrid && lane ? lane.offsetWidth - lane.clientWidth : 0;
   const [gridBar, laneBar] = getGutters(host, isSplit);
   host.style.setProperty('--war-gantt-vbar', `${size}px`);
@@ -139,6 +187,8 @@ export function createScrollController(
   host: WarGanttChart,
 ): ReactiveController {
   const report = createReporter(host);
+  const reportBar = createBarReporter(host);
+  const reportDates = createDatesReporter(host);
   const reportRange = createRangeReporter(host);
   let frame = 0;
   const handleScroll = () => {
@@ -159,6 +209,8 @@ export function createScrollController(
     },
     hostUpdated: () => {
       applyScrollbars(host);
+      reportBar();
+      reportDates();
       applyFocusable(host);
       reportRange();
     },

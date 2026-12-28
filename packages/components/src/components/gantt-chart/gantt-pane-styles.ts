@@ -68,5 +68,71 @@ export const paneStyles = css`
   /* The timeline still scrolls; its own vertical bar is pushed out of view. */
   :host([data-vbar]) .split > .timeline-pane {
     margin-inline-end: calc(-1 * var(--war-gantt-vbar, 0px));
+    clip-path: inset(0 var(--war-gantt-vbar, 0px) 0 0);
+  }
+  :host([data-vbar]) .split > .timeline-pane:dir(rtl) {
+    clip-path: inset(0 0 0 var(--war-gantt-vbar, 0px));
+  }
+  .split > .timeline-pane[inert],
+  .split > .grid-pane[inert] {
+    overflow: hidden;
+  }
+  .split > .timeline-pane[inert] {
+    flex-grow: 0;
+    flex-basis: 0;
+  }
+  .animate .split > .grid-pane {
+    transition: flex-basis var(--motion);
+  }
+  .toggles {
+    position: relative;
+    z-index: 2;
+    inline-size: 0;
+  }
+  .toggles button {
+    position: absolute;
+    inset-block-end: 24px;
+    inline-size: 24px;
+    block-size: 24px;
+    padding: 0;
+    border: 1px solid var(--war-color-border);
+    border-radius: var(--war-radius-sm, 4px);
+    background: var(--war-color-surface);
+    color: var(--war-color-on-surface);
+    cursor: pointer;
+  }
+  .toggles button::before {
+    content: '\\2039';
+  }
+  .toggles .toggle-grid {
+    inset-inline-end: 0;
+  }
+  .toggles .toggle-timeline {
+    inset-inline-start: 0;
+  }
+  .toggles .toggle-timeline::before,
+  .toggles [aria-expanded='false']::before {
+    content: '\\203a';
+  }
+  /* Sticky needs the element that scrolls sideways: the inner one. */
+  :host([data-frozen]) .split > .grid-pane {
+    overflow: hidden;
+  }
+  :host([data-frozen]) .grid-scroll {
+    inline-size: 100%;
+    overflow: auto;
+  }
+  .grid-pane .frozen {
+    position: sticky;
+    z-index: 2;
+    background: var(--war-color-surface);
+  }
+  :host([data-gutter]) .grid-pane,
+  :host([data-gutter]) .timeline-pane {
+    overflow-x: scroll;
+  }
+  :host([data-chain]) .grid-scroll,
+  :host([data-chain]) .timeline-pane {
+    overscroll-behavior: auto;
   }
 `;

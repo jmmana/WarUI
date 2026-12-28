@@ -23,6 +23,7 @@ import type {
   WarGanttDragDetail,
   WarGanttEditingOptions,
   WarGanttHistoryDetail,
+  WarGanttLayoutChangeDetail,
   WarGanttLayoutModeDetail,
   WarGanttLayoutOptions,
   WarGanttLegendOptions,
@@ -35,6 +36,7 @@ import type {
   WarGanttLinkValidation,
   WarGanttMotionDetail,
   WarGanttOutlineDetail,
+  WarGanttPane,
   WarGanttPaneMode,
   WarGanttScale,
   WarGanttScheduleChange,
@@ -74,6 +76,13 @@ type NativeElement = HTMLElement & {
   onPaneModeChange?: ((detail: { mode: WarGanttPaneMode }) => void) | undefined;
   onContainerResize?:
     ((size: { width: number; height: number }) => void) | undefined;
+  onLayoutChange?: ((detail: WarGanttLayoutChangeDetail) => void) | undefined;
+  onPaneCollapse?: ((detail: { pane: WarGanttPane }) => void) | undefined;
+  onPaneExpand?: ((detail: { pane: WarGanttPane }) => void) | undefined;
+  onScrollbarMeasure?:
+    ((size: { width: number; height: number }) => void) | undefined;
+  onTimelineRangeRender?:
+    ((range: { start: Date; end: Date }) => void) | undefined;
   minZoomLevel?: WarGanttZoomLevel | '';
   maxZoomLevel?: WarGanttZoomLevel | '';
   timelineRange?: WarGanttTimelineRange | undefined;
@@ -264,6 +273,21 @@ export class WarGanttChart {
   >();
   readonly onContainerResize = input<
     ((size: { width: number; height: number }) => void) | undefined
+  >();
+  readonly onLayoutChange = input<
+    ((detail: WarGanttLayoutChangeDetail) => void) | undefined
+  >();
+  readonly onPaneCollapse = input<
+    ((detail: { pane: WarGanttPane }) => void) | undefined
+  >();
+  readonly onPaneExpand = input<
+    ((detail: { pane: WarGanttPane }) => void) | undefined
+  >();
+  readonly onScrollbarMeasure = input<
+    ((size: { width: number; height: number }) => void) | undefined
+  >();
+  readonly onTimelineRangeRender = input<
+    ((range: { start: Date; end: Date }) => void) | undefined
   >();
   readonly minZoomLevel = input<WarGanttZoomLevel | ''>();
   readonly maxZoomLevel = input<WarGanttZoomLevel | ''>();
@@ -482,6 +506,11 @@ export class WarGanttChart {
       syncProp(control, 'onVirtualRangeChange', this.onVirtualRangeChange());
       syncProp(control, 'onPaneModeChange', this.onPaneModeChange());
       syncProp(control, 'onContainerResize', this.onContainerResize());
+      syncProp(control, 'onLayoutChange', this.onLayoutChange());
+      syncProp(control, 'onPaneCollapse', this.onPaneCollapse());
+      syncProp(control, 'onPaneExpand', this.onPaneExpand());
+      syncProp(control, 'onScrollbarMeasure', this.onScrollbarMeasure());
+      syncProp(control, 'onTimelineRangeRender', this.onTimelineRangeRender());
       syncProp(control, 'minZoomLevel', this.minZoomLevel());
       syncProp(control, 'maxZoomLevel', this.maxZoomLevel());
       syncProp(control, 'timelineRange', this.timelineRange());

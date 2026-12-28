@@ -98,6 +98,8 @@ export interface WarGanttColumn {
   header?: string;
   /** Width in pixels. */
   width?: number;
+  /** Stays in view while the table scrolls; only leading columns can. */
+  frozen?: boolean;
   type?: 'text' | 'date' | 'number' | 'percent';
   format?: (value: unknown, task: GanttTask) => string;
 }

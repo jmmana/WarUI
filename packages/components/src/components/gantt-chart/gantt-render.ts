@@ -1,4 +1,5 @@
 import { html, nothing } from 'lit';
+import { repeat } from 'lit/directives/repeat.js';
 import {
   handleGridClick,
   handleGridDoubleClick,
@@ -9,6 +10,7 @@ import {
 import type { GanttFormat } from './gantt-format.js';
 import { renderGridPane, renderTimelinePane } from './gantt-panes-render.js';
 import { computeLayout } from './gantt-state.js';
+import { computeDays } from './gantt-timeline-window.js';
 import type { GanttView } from './gantt-view.js';
 import { computePanes, measureLane } from './gantt-viewport.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
@@ -17,19 +19,12 @@ import type { WarGanttChart } from './war-gantt-chart.js';
 export function createView(host: WarGanttChart, fmt: GanttFormat): GanttView {
   const panes = computePanes(host);
   const layout = computeLayout(host, measureLane(host));
-  const { left, width } = host.viewport;
-  const margin = 300;
-  const from = Math.floor((left - margin) / layout.dayWidth);
-  const to = Math.ceil((left + width + margin) / layout.dayWidth);
   return {
     ...panes,
     host,
     fmt,
     layout,
-    days: {
-      start: layout.range.start + Math.max(0, from),
-      end: Math.min(layout.range.end, layout.range.start + to),
-    },
+    days: computeDays(host, layout),
     rtl: host.viewport.isRtl,
   };
 }
@@ -54,13 +49,18 @@ const getFrameClass = (view: GanttView): string => {
 function renderFrame(view: GanttView) {
   const { host, fmt } = view;
   if (host.shownView === 'text') return host.renderText(fmt);
-  return html`${view.showTable ? renderGridPane(view) : nothing}
-  ${
-    view.showTable && view.showLane && !view.isStacked
-      ? host.renderPart('pane', view)
-      : nothing
-  }
-  ${view.showLane ? renderTimelinePane(view) : nothing}`;
+  const isSplit = view.showTable && view.showLane && !view.isStacked;
+  const panes = [
+    ['grid', view.showTable ? renderGridPane(view) : nothing],
+    ['splitter', isSplit ? host.renderPart('pane', view) : nothing],
+    ['lane', view.showLane ? renderTimelinePane(view) : nothing],
+  ] as const;
+  // Keyed, so the panes change sides without being made again.
+  return repeat(
+    host.layout?.gridPosition === 'end' ? [...panes].reverse() : panes,
+    ([name]) => name,
+    ([, pane]) => pane,
+  );
 }
 
 /** The whole chart. */
