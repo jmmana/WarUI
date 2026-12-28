@@ -102,4 +102,34 @@ describe('war-property-grid: unset properties', () => {
     const other = await open(child);
     expect(other.isExplicitlySet('radius')).toBe(false);
   });
+
+  it('PROP-A15-F21 a key set to its default goes too', async () => {
+    const value: Theme = { radius: 4, size: 20 };
+    const grid = await open(value, { showResetButton: 'always' });
+    expect(getRow(grid, 'radius').querySelector('[part="reset"]')).toBeTruthy();
+    expect(grid.isNonDefault('radius')).toBe(false);
+    const counts: number[] = [];
+    await grid.resetAll({
+      confirm: ({ count }) => (counts.push(count), true),
+    });
+    expect(counts).toEqual([1]);
+    expect(value).toEqual({});
+    expect(Object.keys(value)).toEqual([]);
+  });
+
+  it('PROP-A15-F21 several objects: unset only when none has it', async () => {
+    const objects: Theme[] = [{ size: 3 }, { radius: 8 }];
+    const grid = await createGrid({
+      objects,
+      descriptors: {
+        radius: { type: 'number', defaultValue: 4 },
+        size: { type: 'number', defaultValue: 14 },
+      },
+      updateStrategy: 'mutate',
+      resetMode: 'unset',
+      highlightNonDefault: true,
+    });
+    expect(getRow(grid, 'radius').querySelector('[part="unset"]')).toBeNull();
+    expect(grid.isNonDefault('radius')).toBe(true);
+  });
 });

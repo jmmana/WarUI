@@ -14,9 +14,9 @@ type Target = WarPropertyResetAll['target'];
 
 /** True when this row is one that the target puts back. */
 function isWanted(row: PropertyRow, target: Target): boolean {
-  if (target === 'default') return row.nonDefault === true;
   if (target === 'original') return row.dirty === true;
-  return row.changed;
+  const isAway = target === 'default' ? row.nonDefault : row.changed;
+  return !!isAway || row.removable === true;
 }
 
 /** The rows that would go back, and the read-only ones left as they are. */
@@ -91,10 +91,12 @@ export function applyGridReset(
   if (host.readOnly || asking.has(host)) return false;
   const { target, confirm = host.confirmReset } = options;
   if (!confirm) return applyPlan(context, target);
-  const paths = getResetPlan(context, target).rows.map((row) =>
-    row.path.join('.'),
-  );
-  if (!paths.length) return true;
+  const { rows } = getResetPlan(context, target);
+  // A key set to its default loses nothing: it is not counted or asked.
+  const paths = rows
+    .filter((row) => !row.removable || row.nonDefault || row.dirty)
+    .map((row) => row.path.join('.'));
+  if (!paths.length) return rows.length ? applyPlan(context, target) : true;
   const before = getState(host).baselines;
   asking.add(host);
   return resolveConfirm(context, confirm, paths, target)

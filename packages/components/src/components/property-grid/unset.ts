@@ -17,6 +17,32 @@ export function isUnset(object: unknown, path: readonly string[]): boolean {
   );
 }
 
+/** True for a key of a plain object: a list or a map keeps its places. */
+export function isStored(object: unknown, path: readonly string[]): boolean {
+  const parent = getPath(object, path.slice(0, -1));
+  return (
+    isObjectLike(parent) &&
+    !Array.isArray(parent) &&
+    Object.hasOwn(parent, path.at(-1)!)
+  );
+}
+
+/**
+ * What a property with a default says about its key: `unset` when no object
+ * has it, `removable` when `resetMode: 'unset'` can take it away.
+ */
+export function getPresence(
+  host: WarPropertyGrid,
+  targets: readonly object[],
+  path: readonly string[],
+) {
+  return {
+    unset: !!host.resetMode && targets.every((one) => isUnset(one, path)),
+    removable:
+      host.resetMode === 'unset' && targets.some((one) => isStored(one, path)),
+  };
+}
+
 /** True when the key is there in an edited object, even at its default. */
 export function isExplicitlySet(
   host: WarPropertyGrid,

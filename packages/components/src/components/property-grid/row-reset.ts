@@ -155,8 +155,9 @@ export function getRestoreActions(
   const { showResetButton: mode, showRevertButton } = context.host;
   if (row.readOnly || context.isDisabled || row.item) return [];
   let reset: RestoreAction | undefined;
-  if (mode === undefined && row.changed) reset = 'changed';
-  else if (mode !== undefined && row.nonDefault) reset = 'reset';
+  const canGoBack = row.removable === true;
+  if (mode === undefined && (row.changed || canGoBack)) reset = 'changed';
+  else if (mode !== undefined && (row.nonDefault || canGoBack)) reset = 'reset';
   if (showRevertButton !== true || !row.dirty) return reset ? [reset] : [];
   if (!reset) return ['revert'];
   // Without a default, the changed-row button goes to the original too.

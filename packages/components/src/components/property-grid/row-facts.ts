@@ -12,7 +12,7 @@ import { getValueMessage } from './property-validation.js';
 import { getListMessage } from './list-rules.js';
 import { isHeld } from './refresh.js';
 import { getDefault } from './constraints.js';
-import { getEffectiveValue, isUnset } from './unset.js';
+import { getEffectiveValue, getPresence, isUnset } from './unset.js';
 import { isCovered, isSameValue } from './compare.js';
 import { hasDeclaredDefault, isMarked, isNonDefaultValue } from './defaults.js';
 import type { Parent, RowOptions } from './property-row.js';
@@ -157,10 +157,9 @@ export function getRowMarks(
   // Without a default it compared with the original, unless the indicator is on.
   const isOriginalCompared =
     isKnown && !isDeclared && !options.host.showModifiedIndicator;
-  const [target] = options.state.targets;
   return {
     changed,
-    unset: isDeclared && !!options.host.resetMode && isUnset(target, path),
+    ...(isDeclared && getPresence(options.host, options.state.targets, path)),
     nonDefault: isKnown
       ? isDeclared && changed
       : values.some((value) => isNonDefaultValue(descriptor, value)),
@@ -278,8 +277,11 @@ export function getRowValues(
   const load = options.state.loads.get(id);
   const read = load?.status === 'done' ? load.value : values[0];
   // An unset key shows the default it stands for.
+  const isAbsent =
+    read === undefined &&
+    options.state.targets.every((target) => isUnset(target, path));
   const value =
-    read === undefined && mode !== 'oneWayToSource'
+    isAbsent && mode !== 'oneWayToSource'
       ? getEffectiveValue(
           options.host,
           descriptor,

@@ -113,7 +113,8 @@ function getChangedRows(context: GridContext): PropertyRow[] {
   const picked: string[] = [];
   return getAllRows(context).filter((row) => {
     const covered = picked.some((id) => row.id.startsWith(id));
-    if (!row.changed || row.readOnly || covered) return false;
+    const canGoBack = row.changed || row.removable;
+    if (!canGoBack || row.readOnly || covered) return false;
     if (row.type === 'object') return false;
     picked.push(`${row.id.slice(0, -1)},`);
     return true;

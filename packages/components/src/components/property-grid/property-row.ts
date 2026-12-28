@@ -55,6 +55,8 @@ export interface PropertyRow {
   readonly changed: boolean;
   /** Not in the object: it shows the default it inherits. */
   readonly unset?: boolean;
+  /** Set, and a reset in `unset` mode takes its key away. */
+  readonly removable?: boolean;
   /** Away from the declared default. */
   readonly nonDefault?: boolean;
   /** Away from the value given, or marked. */

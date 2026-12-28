@@ -34,9 +34,20 @@ function getOriginals(
   );
 }
 
+/** False for a place of a list, a map or a set: those are written. */
+function isKeyed(target: unknown, path: readonly string[]): boolean {
+  const parent = getPath(target, path.slice(0, -1));
+  return !(
+    Array.isArray(parent) ||
+    parent instanceof Map ||
+    parent instanceof Set
+  );
+}
+
 /** True when a reset takes the key away instead of writing the default. */
 const isRemoval = (context: GridContext, path: readonly string[]) =>
   context.host.resetMode === 'unset' &&
+  isKeyed(getState(context.host).targets[0], path) &&
   hasDeclaredDefault(getPathDescriptor(context.host, path));
 
 /** The edit that takes the key away; nothing when no object has it. */
