@@ -15,7 +15,7 @@ const example: Example = {
   featureId: 'PROP-A15-F17',
   title: 'Export the changes',
   description:
-    'getChanges() gives what changed, getNonDefaultValues() only the preferences, and applyPatch() takes a patch back.',
+    'getChanges() gives what changed, getNonDefaultValues() only the preferences, and applyPatch() takes a patch back. In the object format null takes a key away.',
   expectedBehavior:
     'The output follows each edit. Applying a pasted patch changes the grid as one step, or not at all.',
   element: 'war-property-grid',

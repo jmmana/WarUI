@@ -1,4 +1,6 @@
 /** `applyPatch`: an RFC 6902 list or a sparse object, all of it or nothing. */
+import { applyHook } from './change-hook.js';
+import { createRemovalEdit, getRefusal } from './key-removal.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { computeDifferences } from './diff.js';
 import { getState } from './grid-state.js';
@@ -7,7 +9,6 @@ import {
   closeTransaction,
   openTransaction,
 } from './history-transaction.js';
-import { updateHistory } from './history.js';
 import {
   createNodeCopy,
   createSnapshot,
@@ -15,7 +16,6 @@ import {
   isCopyable,
 } from './object-path.js';
 import { applyValue, getMessage, type Outcome } from './property-commit.js';
-import { applyChanges } from './property-write.js';
 import { createDraft, getMergeOperations } from './patch-operations.js';
 import { isReadOnlyPath } from './read-only.js';
 import type { GridContext } from './features/grid.js';
@@ -50,21 +50,13 @@ function isWritable(
   );
 }
 
-/** Takes one key away, as one edit of the open step. */
-function applyKeyRemoval(
-  context: GridContext,
-  path: readonly string[],
-): boolean {
-  const { targets } = getState(context.host);
-  const edit = {
-    path,
-    before: targets.map((target) => getPath(target, path)),
-    after: targets.map(() => undefined),
-    removed: true,
-  };
-  if (!applyChanges(context, [edit], 'api')) return false;
-  updateHistory(context.host, [edit]);
-  return true;
+/** True when the key can go from every object that has it. */
+function isRemovable(context: GridContext, path: readonly string[]): boolean {
+  if (isReadOnlyPath(context, path)) return false;
+  const holders = getState(context.host).targets.map(
+    (target) => getPath(target, path.slice(0, -1)) ?? {},
+  );
+  return !getRefusal(context, holders, path.at(-1)!);
 }
 
 /** Writes all as one step; a refusal puts back what was written. */
@@ -73,11 +65,12 @@ async function applyWrites(
   writes: ReturnType<typeof getWrites>,
   draft: object,
 ): Promise<boolean> {
+  const { targets } = getState(context.host);
   openTransaction(context);
   try {
     for (const { path, removed } of writes) {
       const done: Outcome = removed
-        ? applyKeyRemoval(context, path)
+        ? applyHook(context, createRemovalEdit(targets, path), 'api')
         : applyValue(context, path, getPath(draft, path), 'api');
       if (done === true || (await done)) continue;
       applyRollback(context);
@@ -104,9 +97,10 @@ export async function applyGridPatch(
   const draft = createSnapshot(target, isCopyable, createNodeCopy);
   const refused = createDraft(draft, operations);
   const writes = refused ? [] : getWrites(target, draft);
-  const blocked = writes.find(
-    ({ path, removed }) =>
-      !isWritable(context, path, removed ? undefined : getPath(draft, path)),
+  const blocked = writes.find(({ path, removed }) =>
+    removed
+      ? !isRemovable(context, path)
+      : !isWritable(context, path, getPath(draft, path)),
   );
   // Only the path is said: a value may be a secret.
   const reason = refused ?? blocked?.path.join('.');

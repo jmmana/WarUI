@@ -174,7 +174,8 @@ export abstract class PropertyGridApi extends WarElement {
 
   /**
    * What changed: a sparse object, an RFC 6902 patch or a list, against the
-   * original values or the declared defaults.
+   * original values or the declared defaults. In the `object` format `null`
+   * takes the key away: a value that really is `null` needs `jsonPatch`.
    */
   abstract getChanges(options?: WarPropertyChangesOptions): unknown;
 

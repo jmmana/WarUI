@@ -1,11 +1,11 @@
 /** `addProperty` and `removeProperty`: properties that come and go. */
+import { createRemovalEdit, getRefusal } from './key-removal.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { getRegion, isControlled } from './binding.js';
 import { createNextSet, getDescriptorOf } from './descriptor-updates.js';
 import { setProperty, type GridContext } from './features/grid.js';
 import { getRowId, getState, type Edit } from './grid-state.js';
 import { getHostDescriptors } from './host-descriptors.js';
-import { getPath } from './object-path.js';
 import { applyChanges } from './property-write.js';
 import { isReadOnlyPath } from './read-only.js';
 import { applyValidity } from './validity.js';
@@ -156,20 +156,6 @@ export async function createProperty(
   return true;
 }
 
-/** Why `key` cannot be taken away; empty when it can. */
-function getRefusal(
-  { host }: GridContext,
-  targets: readonly object[],
-  key: string,
-): string {
-  if (host.store) return 'A store cannot remove a property.';
-  const fixed = targets.some(
-    (target) =>
-      Object.getOwnPropertyDescriptor(target, key)?.configurable === false,
-  );
-  return fixed ? `"${key}" cannot be deleted.` : '';
-}
-
 /** Drops what waited or was typed for a property that is gone. */
 function applyLeftovers(context: GridContext, key: string): void {
   const state = getState(context.host);
@@ -197,13 +183,7 @@ export async function applyPropertyRemoval(
     devWarn(host.localName, refusal);
     return false;
   }
-  const edit: Edit = {
-    path: [key],
-    before: targets.map((target) => getPath(target, [key])),
-    after: targets.map(() => undefined),
-    skip: has.map((one) => !one),
-    removed: true,
-  };
+  const edit = createRemovalEdit(targets, [key]);
   if (!applyChanges(context, [edit], 'api')) return false;
   if (await hasKey(host, key)) return false;
   if (getHostDescriptors(host).map?.[key])

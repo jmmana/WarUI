@@ -133,4 +133,66 @@ describe('war-property-grid: changes and patches', () => {
     expect(value.box).toEqual({ w: 1, h: 2 });
     expect(value.tags).toEqual(['a', 'b']);
   });
+
+  it.each(['mutate', undefined] as const)(
+    'PROP-A15-F17 undo takes an added key away (%s)',
+    async (updateStrategy) => {
+      const { grid } = await open({ updateStrategy });
+      const patch = [{ op: 'add', path: '/extra', value: 1 }];
+      expect(await grid.applyPatch(patch)).toBe(true);
+      await grid.undo();
+      expect(Object.hasOwn(grid.value as object, 'extra')).toBe(false);
+      expect(grid.isDirty).toBe(false);
+      expect(grid.getChanges()).toEqual({});
+      expect(grid.getChanges({ format: 'jsonPatch' })).toEqual([]);
+      expect(grid.getChanges({ format: 'list' })).toEqual([]);
+      await grid.redo();
+      expect((grid.value as Record<string, unknown>)['extra']).toBe(1);
+    },
+  );
+
+  it('PROP-A15-F17 a key only one bound object has', async () => {
+    const objects: Record<string, number>[] = [{ a: 1, b: 2 }, { a: 1 }];
+    const grid = await createGrid({ objects, updateStrategy: 'mutate' });
+    expect(await grid.applyPatch([{ op: 'remove', path: '/b' }])).toBe(true);
+    expect(objects).toEqual([{ a: 1 }, { a: 1 }]);
+    await grid.undo();
+    expect(objects[0]).toEqual({ a: 1, b: 2 });
+    expect(Object.hasOwn(objects[1]!, 'b')).toBe(false);
+  });
+
+  it('PROP-A15-F17 a key that cannot be deleted', async () => {
+    const value = Object.defineProperty({ a: 1 }, 'b', {
+      value: 2,
+      enumerable: true,
+      writable: true,
+    });
+    const grid = await createGrid({ value, updateStrategy: 'mutate' });
+    const patch = { a: 5, b: null };
+    expect(await grid.applyPatch(patch)).toBe(false);
+    expect(value.a).toBe(1);
+  });
+
+  it('PROP-A15-F17 the app is asked about a removal', async () => {
+    const asked: unknown[] = [];
+    const { grid, value } = await open({
+      beforeChange: (change) => {
+        asked.push(change.next);
+        return change.next === undefined ? 'reject' : 'accept';
+      },
+    });
+    const patch = [
+      { op: 'replace', path: '/size', value: 4 },
+      { op: 'remove', path: '/box/h' },
+    ];
+    expect(await grid.applyPatch(patch)).toBe(false);
+    expect(asked).toContain(undefined);
+    expect(value).toEqual(create());
+  });
+
+  it('PROP-A15-F17 refuses text that is not a date', async () => {
+    const { grid, value } = await open();
+    expect(await grid.applyPatch({ when: 'nonsense' })).toBe(false);
+    expect(value).toEqual(create());
+  });
 });

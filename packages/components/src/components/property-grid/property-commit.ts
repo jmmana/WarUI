@@ -1,4 +1,5 @@
 /** Committing edits: validation, the change hook, waiting modes and reset. */
+import { isNewKey } from './key-removal.js';
 import {
   formatFailures,
   getObjectErrors,
@@ -67,7 +68,7 @@ export function applyEdit(
   const id = getRowId(edit.path);
   state.drafts.delete(id);
   const manual = host.commitMode === 'manual' && source === 'user';
-  if (isSame(edit.before, edit.after)) {
+  if (!edit.removed && isSame(edit.before, edit.after)) {
     if (manual) state.pending.delete(id);
     host.requestUpdate();
     return true;
@@ -188,10 +189,12 @@ export function createEdit(
       ? applySkips(context, path, after, skip)
       : [];
   const list = handleListChange(value);
+  const added = targets.map((target, i) => !skip[i] && isNewKey(target, path));
   return {
     path,
     before,
     after,
+    ...(added.includes(true) && { added }),
     ...(list && { list }),
     ...(skip.some(Boolean) && { skip }),
     ...(skipped.length && { skipped }),

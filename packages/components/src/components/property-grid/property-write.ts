@@ -82,7 +82,8 @@ export function createWritten(
 ): object {
   return edits.reduce((next, edit) => {
     if (edit.skip?.[index]) return next;
-    if (edit.removed) return createWithout(next, edit.path, mutate);
+    if (edit.removed || edit.gone?.[index])
+      return createWithout(next, edit.path, mutate);
     const value = edit.after[index];
     const written = setPath(next, edit.path, value, mutate, define);
     return mutate ? written : updateSharedLinks(next, written, edit.path);

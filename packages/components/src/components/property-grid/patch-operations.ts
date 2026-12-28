@@ -82,6 +82,9 @@ function applyFrom(root: object, { op, path, from }: Operation): boolean {
   return !!place && applyAdd(place, value);
 }
 
+const isBroken = (value: unknown) =>
+  value instanceof Date && Number.isNaN(value.getTime());
+
 /** One operation; false when it does not fit the draft. */
 function applyOperation(root: object, operation: Operation): boolean {
   const { op, path, value } = operation;
@@ -90,12 +93,15 @@ function applyOperation(root: object, operation: Operation): boolean {
   if (!place) return false;
   const there = hasPlace(place);
   const current = there ? place.node[place.key] : undefined;
-  if (op === 'add') return applyAdd(place, createRevived(current, value));
+  const given = createRevived(current, value);
+  // Text that is not a date is refused, not kept as an invalid one.
+  if (op !== 'remove' && isBroken(given)) return false;
+  if (op === 'add') return applyAdd(place, given);
   if (!there) return false;
-  if (op === 'test') return isEqual(current, createRevived(current, value));
+  if (op === 'test') return isEqual(current, given);
   if (op !== 'remove' && op !== 'replace') return false;
   if (op === 'remove') applyRemove(place);
-  else place.node[place.key] = createRevived(current, value);
+  else place.node[place.key] = given;
   return true;
 }
 
