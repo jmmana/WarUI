@@ -32,6 +32,7 @@ import type { WarDateTimePickerMessages } from './strings.js';
 import { type WarDateTimePickerAsyncValidator, type WarDateTimePickerShowValidation, type WarDateTimePickerValidator } from './validation.js';
 import { getDateTimePickerHost } from './date-time-picker-host.js';
 import { getPanelLoad, handlePanelHold, isPanelHeld } from './date-time-picker-panel-loader.js';
+import { getThemeHold, THEME_OPTIONS } from './date-time-picker-theme-loader.js';
 import { defineFeatures, loadFeature } from '../../base/features.js';
 import { dateTimePickerFieldAndPanelStyles } from './date-time-picker-field-and-panel-styles.js';
 import { requiredLabelStyles } from '../../base/required-mark-styles.js';
@@ -174,6 +175,10 @@ export class WarDateTimePicker extends DateTimePickerAliasPropertiesBase {
 
   /** Loaded when one of their properties is set; `date-time-picker/full` loads all. */
   static override features = defineFeatures({
+    theme: {
+      props: THEME_OPTIONS,
+      load: () => import('./features/theme.js'),
+    },
     announcer: {
       props: {
         onAnnounce: undefined,
@@ -272,13 +277,18 @@ export class WarDateTimePicker extends DateTimePickerAliasPropertiesBase {
     requiredLabelStyles,
   ];
   /**
-   * Holds the first update of server painted panels until their code is here.
+   * Holds the first update until the theme of a themed picker is here, and the
+   * panel code of a server painted panel.
    * @exception Core exception: hydrating without the panel code would not match the server markup.
    */
   protected override scheduleUpdate(): void | Promise<unknown> {
     const host = getDateTimePickerHost(this);
-    if (!isPanelHeld(host)) return super.scheduleUpdate();
-    return handlePanelHold(host).then(() => super.scheduleUpdate());
+    const theme = getThemeHold(host);
+    const panel = isPanelHeld(host);
+    if (!theme && !panel) return super.scheduleUpdate();
+    return Promise.all([theme, panel && handlePanelHold(host)]).then(() =>
+      super.scheduleUpdate(),
+    );
   }
 
   constructor() {

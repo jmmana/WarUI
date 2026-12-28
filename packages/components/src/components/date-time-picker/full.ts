@@ -11,11 +11,13 @@ import * as compare from './features/compare.js';
 import * as presets from './features/presets.js';
 import * as zones from './features/zones.js';
 import * as timePanel from './features/time-panel.js';
+import * as theme from './features/theme.js';
 import { WarDateTimePicker } from './war-date-time-picker.js';
 
 setFloatingLibrary(floating);
 
 provideFeatures(WarDateTimePicker, {
+  theme,
   announcer,
   modal,
   panel,
