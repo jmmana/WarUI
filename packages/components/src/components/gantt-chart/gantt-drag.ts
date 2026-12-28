@@ -1,3 +1,4 @@
+import { getRowAt } from './gantt-row-geometry.js';
 import type { GanttNode } from '@warlockcode/warui-core/gantt/tree';
 import type { GanttLinkType } from '@warlockcode/warui-core/gantt/types';
 import { createAutoScroll } from './gantt-autoscroll.js';
@@ -169,7 +170,7 @@ function getLinkTarget(
   const body = host.renderRoot
     .querySelector('.timeline-pane .body')!
     .getBoundingClientRect();
-  const at = Math.floor((event.clientY - body.top) / host.rowHeight);
+  const at = getRowAt(host, event.clientY - body.top);
   const other = getRows(host).rows[at];
   if (!other) return undefined;
   const box = [...host.renderRoot.querySelectorAll<HTMLElement>('.bar')]

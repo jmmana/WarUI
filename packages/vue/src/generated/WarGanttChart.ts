@@ -77,6 +77,19 @@ type NativeElement = HTMLElement & {
   onLayoutChange?: ((detail: WarGanttLayoutChangeDetail) => void) | undefined;
   onPaneCollapse?: ((detail: { pane: WarGanttPane }) => void) | undefined;
   onPaneExpand?: ((detail: { pane: WarGanttPane }) => void) | undefined;
+  onHeaderLayout?:
+    | ((size: {
+        height: number;
+        gridHeight: number;
+        timelineHeight: number;
+        tiers: number;
+      }) => void)
+    | undefined;
+  onRowLayout?:
+    | ((layout: {
+        rows: { id: string; top: number; height: number }[];
+      }) => void)
+    | undefined;
   onScrollbarMeasure?:
     ((size: { width: number; height: number }) => void) | undefined;
   onTimelineRangeRender?:
@@ -277,6 +290,25 @@ export const WarGanttChart = defineComponent({
     onPaneExpand: {
       type: null as unknown as PropType<
         ((detail: { pane: WarGanttPane }) => void) | undefined
+      >,
+    },
+    onHeaderLayout: {
+      type: null as unknown as PropType<
+        | ((size: {
+            height: number;
+            gridHeight: number;
+            timelineHeight: number;
+            tiers: number;
+          }) => void)
+        | undefined
+      >,
+    },
+    onRowLayout: {
+      type: null as unknown as PropType<
+        | ((layout: {
+            rows: { id: string; top: number; height: number }[];
+          }) => void)
+        | undefined
       >,
     },
     onScrollbarMeasure: {
@@ -666,6 +698,8 @@ export const WarGanttChart = defineComponent({
         syncProp(node, 'onLayoutChange', props.onLayoutChange);
         syncProp(node, 'onPaneCollapse', props.onPaneCollapse);
         syncProp(node, 'onPaneExpand', props.onPaneExpand);
+        syncProp(node, 'onHeaderLayout', props.onHeaderLayout);
+        syncProp(node, 'onRowLayout', props.onRowLayout);
         syncProp(node, 'onScrollbarMeasure', props.onScrollbarMeasure);
         syncProp(node, 'onTimelineRangeRender', props.onTimelineRangeRender);
         syncProp(node, 'minZoomLevel', props.minZoomLevel);

@@ -1,4 +1,5 @@
 /** Dependency lines (loaded when there are dependencies). */
+import { getRowTop } from '../gantt-row-geometry.js';
 import { html, nothing } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import {
@@ -147,8 +148,8 @@ export function render(
   if (!host.showLinks) return nothing;
   // Only the band of the rows in view: a plan of thousands of rows would
   // otherwise make one enormous drawing.
-  const top = first * host.rowHeight;
-  const height = (last - first) * host.rowHeight;
+  const top = getRowTop(host, first);
+  const height = getRowTop(host, last) - getRowTop(host, first);
   const router = host.linkAvoidBars ? getRouter(host) : undefined;
   const started = performance.now();
   const shown = getShownLinks(view, first, last);

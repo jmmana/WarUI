@@ -1,4 +1,5 @@
-import { computePanes, applyScrollRow } from './gantt-viewport.js';
+import { computePanes } from './gantt-viewport.js';
+import { applyScrollRow } from './gantt-scroll-row.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
 /** Moves the tab stop to a cell, bringing it into view. */

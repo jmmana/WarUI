@@ -79,6 +79,19 @@ type NativeElement = HTMLElement & {
   onLayoutChange?: ((detail: WarGanttLayoutChangeDetail) => void) | undefined;
   onPaneCollapse?: ((detail: { pane: WarGanttPane }) => void) | undefined;
   onPaneExpand?: ((detail: { pane: WarGanttPane }) => void) | undefined;
+  onHeaderLayout?:
+    | ((size: {
+        height: number;
+        gridHeight: number;
+        timelineHeight: number;
+        tiers: number;
+      }) => void)
+    | undefined;
+  onRowLayout?:
+    | ((layout: {
+        rows: { id: string; top: number; height: number }[];
+      }) => void)
+    | undefined;
   onScrollbarMeasure?:
     ((size: { width: number; height: number }) => void) | undefined;
   onTimelineRangeRender?:
@@ -282,6 +295,21 @@ export class WarGanttChart {
   >();
   readonly onPaneExpand = input<
     ((detail: { pane: WarGanttPane }) => void) | undefined
+  >();
+  readonly onHeaderLayout = input<
+    | ((size: {
+        height: number;
+        gridHeight: number;
+        timelineHeight: number;
+        tiers: number;
+      }) => void)
+    | undefined
+  >();
+  readonly onRowLayout = input<
+    | ((layout: {
+        rows: { id: string; top: number; height: number }[];
+      }) => void)
+    | undefined
   >();
   readonly onScrollbarMeasure = input<
     ((size: { width: number; height: number }) => void) | undefined
@@ -509,6 +537,8 @@ export class WarGanttChart {
       syncProp(control, 'onLayoutChange', this.onLayoutChange());
       syncProp(control, 'onPaneCollapse', this.onPaneCollapse());
       syncProp(control, 'onPaneExpand', this.onPaneExpand());
+      syncProp(control, 'onHeaderLayout', this.onHeaderLayout());
+      syncProp(control, 'onRowLayout', this.onRowLayout());
       syncProp(control, 'onScrollbarMeasure', this.onScrollbarMeasure());
       syncProp(control, 'onTimelineRangeRender', this.onTimelineRangeRender());
       syncProp(control, 'minZoomLevel', this.minZoomLevel());

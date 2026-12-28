@@ -81,6 +81,19 @@ type NativeElement = HTMLElement & {
   onLayoutChange?: ((detail: WarGanttLayoutChangeDetail) => void) | undefined;
   onPaneCollapse?: ((detail: { pane: WarGanttPane }) => void) | undefined;
   onPaneExpand?: ((detail: { pane: WarGanttPane }) => void) | undefined;
+  onHeaderLayout?:
+    | ((size: {
+        height: number;
+        gridHeight: number;
+        timelineHeight: number;
+        tiers: number;
+      }) => void)
+    | undefined;
+  onRowLayout?:
+    | ((layout: {
+        rows: { id: string; top: number; height: number }[];
+      }) => void)
+    | undefined;
   onScrollbarMeasure?:
     ((size: { width: number; height: number }) => void) | undefined;
   onTimelineRangeRender?:
@@ -233,6 +246,8 @@ export interface WarGanttChartProps extends Omit<
   | 'onLayoutChange'
   | 'onPaneCollapse'
   | 'onPaneExpand'
+  | 'onHeaderLayout'
+  | 'onRowLayout'
   | 'onScrollbarMeasure'
   | 'onTimelineRangeRender'
   | 'minZoomLevel'
@@ -393,6 +408,19 @@ export interface WarGanttChartProps extends Omit<
   onLayoutChange?: ((detail: WarGanttLayoutChangeDetail) => void) | undefined;
   onPaneCollapse?: ((detail: { pane: WarGanttPane }) => void) | undefined;
   onPaneExpand?: ((detail: { pane: WarGanttPane }) => void) | undefined;
+  onHeaderLayout?:
+    | ((size: {
+        height: number;
+        gridHeight: number;
+        timelineHeight: number;
+        tiers: number;
+      }) => void)
+    | undefined;
+  onRowLayout?:
+    | ((layout: {
+        rows: { id: string; top: number; height: number }[];
+      }) => void)
+    | undefined;
   onScrollbarMeasure?:
     ((size: { width: number; height: number }) => void) | undefined;
   onTimelineRangeRender?:
@@ -569,6 +597,8 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       onLayoutChange,
       onPaneCollapse,
       onPaneExpand,
+      onHeaderLayout,
+      onRowLayout,
       onScrollbarMeasure,
       onTimelineRangeRender,
       minZoomLevel,
@@ -735,6 +765,8 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       syncProp(node, 'onLayoutChange', onLayoutChange);
       syncProp(node, 'onPaneCollapse', onPaneCollapse);
       syncProp(node, 'onPaneExpand', onPaneExpand);
+      syncProp(node, 'onHeaderLayout', onHeaderLayout);
+      syncProp(node, 'onRowLayout', onRowLayout);
       syncProp(node, 'onScrollbarMeasure', onScrollbarMeasure);
       syncProp(node, 'onTimelineRangeRender', onTimelineRangeRender);
       syncProp(node, 'minZoomLevel', minZoomLevel);

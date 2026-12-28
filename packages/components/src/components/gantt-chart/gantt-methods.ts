@@ -23,7 +23,8 @@ import type {
 } from './gantt-option-types.js';
 import { computeVisibleRange } from './gantt-scroll.js';
 import { getData } from './gantt-state.js';
-import { applyScrollDate, applyScrollRow } from './gantt-viewport.js';
+import { applyScrollDate } from './gantt-viewport.js';
+import type * as Pane from './features/pane.js';
 import { getNextLevel } from './gantt-zoom-next.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
@@ -246,7 +247,11 @@ export class GanttMethods extends GanttPaneMethods {
     if (!node) return;
     for (let p = node.parent; p; p = p.parent) this.expand(p.id);
     this.activeId = id;
-    void this.updateComplete.then(() => applyScrollRow(this.self, id, true));
+    void this.updateComplete.then(() => {
+      this.useFeature<typeof Pane>('pane', (part) => {
+        part.applyScrollRow(this.self, id, true);
+      });
+    });
   }
 
   #setCollapsed(id: string, isClosed: boolean): void {

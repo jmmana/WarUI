@@ -1,4 +1,5 @@
 /** One connector as it is drawn: its line, its lag, or how many it stands for. */
+import { getRowCentre } from './gantt-row-centre.js';
 import { nothing, svg } from 'lit';
 import { getDiagramPolylinePath } from '@warlockcode/warui-core/diagram/edges';
 import type { Router } from './gantt-link-avoid.js';
@@ -36,14 +37,14 @@ function isOnPath(host: WarGanttChart, link: GanttLink): boolean {
 
 /** Where a link leaves and ends, in the pixels of the timeline. */
 function computeAnchors(view: GanttView, { link, from, to }: ShownLink) {
-  const { rowHeight, draft } = view.host;
+  const { draft } = view.host;
   const anchor = (row: ShownRow, side: string) => {
     const span = draft?.id === row.node.id ? draft : row.node;
     const { x, width } = computePlace(view, span.start, span.end);
     const pad = row.node.type === 'milestone' ? 8 : 0;
     return {
       x: side === 'S' ? x - pad : x + width + pad,
-      y: row.at * rowHeight + rowHeight / 2,
+      y: getRowCentre(view.host, row.at),
     };
   };
   return [anchor(from, link.type[0]!), anchor(to, link.type[1]!)] as const;

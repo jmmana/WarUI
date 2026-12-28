@@ -1,4 +1,5 @@
 /** Height modes and what follows the size of the chart. */
+import { getRowTop } from './gantt-row-geometry.js';
 import type { ReactiveController } from 'lit';
 import { devWarn } from '../../base/dev-warn.js';
 import { getRows } from './gantt-state.js';
@@ -20,7 +21,7 @@ function getContentHeight(host: WarGanttChart): number {
   const lane = frame?.querySelector<HTMLElement>('.timeline-pane');
   const bar = lane ? lane.offsetHeight - lane.clientHeight : 0;
   // Without tasks there is room for the message that says so.
-  const body = getRows(host).rows.length * host.rowHeight || 56;
+  const body = getRowTop(host, getRows(host).rows.length) || 56;
   return head + body + bar;
 }
 

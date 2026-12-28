@@ -36,6 +36,8 @@ public partial class WarGanttChart : IAsyncDisposable
     [Parameter] public JsonElement? OnLayoutChange { get; set; }
     [Parameter] public JsonElement? OnPaneCollapse { get; set; }
     [Parameter] public JsonElement? OnPaneExpand { get; set; }
+    [Parameter] public JsonElement? OnHeaderLayout { get; set; }
+    [Parameter] public JsonElement? OnRowLayout { get; set; }
     [Parameter] public JsonElement? OnScrollbarMeasure { get; set; }
     [Parameter] public JsonElement? OnTimelineRangeRender { get; set; }
     [Parameter] public JsonElement? MinZoomLevel { get; set; }
@@ -266,6 +268,8 @@ public partial class WarGanttChart : IAsyncDisposable
             ["onLayoutChange"] = OnLayoutChange,
             ["onPaneCollapse"] = OnPaneCollapse,
             ["onPaneExpand"] = OnPaneExpand,
+            ["onHeaderLayout"] = OnHeaderLayout,
+            ["onRowLayout"] = OnRowLayout,
             ["onScrollbarMeasure"] = OnScrollbarMeasure,
             ["onTimelineRangeRender"] = OnTimelineRangeRender,
             ["minZoomLevel"] = MinZoomLevel,

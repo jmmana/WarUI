@@ -1,12 +1,8 @@
+import { getRowAt } from './gantt-row-geometry.js';
 import { parseDay } from '@warlockcode/warui-core/gantt/days';
 import { getColumns } from './gantt-cells.js';
-import {
-  applyScrollTop,
-  getRowOptions,
-  getScroller,
-  getTimeline,
-} from './gantt-scroll.js';
-import { computeLayout, getRows, getToday } from './gantt-state.js';
+import { getRowOptions, getScroller, getTimeline } from './gantt-scroll.js';
+import { computeLayout, getToday } from './gantt-state.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
 /** Below this width the chart shows one pane at a time. */
@@ -82,8 +78,8 @@ export function computeScrollKey(host: WarGanttChart): string {
   // Draw again before a scroll gets past the extra rows.
   const rows = Math.max(1, Math.min(4, getRowOptions(host).overscan));
   return [
-    Math.floor(top / host.rowHeight / rows),
-    Math.floor((top + height) / host.rowHeight / rows),
+    Math.floor(getRowAt(host, top) / rows),
+    Math.floor(getRowAt(host, top + height) / rows),
     Math.floor(left / 200),
     Math.floor((left + width) / 200),
   ].join();
@@ -114,34 +110,4 @@ export function applyScrollDate(
 ): void {
   const day = date === undefined ? getToday(host) : parseDay(date);
   if (day !== undefined) applyScrollDay(host, day, behavior);
-}
-
-/** Scrolls a row into view, and with `lane` its bar too. */
-export function applyScrollRow(
-  host: WarGanttChart,
-  id: string,
-  isLane: boolean,
-): void {
-  const scroller = getScroller(host);
-  const { rows } = getRows(host);
-  const at = rows.findIndex((node) => node.id === id);
-  if (!scroller || at < 0) return;
-  const { rowHeight, viewport } = host;
-  const head = host.renderRoot.querySelector<HTMLElement>('.head');
-  const room = viewport.height - (head?.offsetHeight || 48);
-  const y = at * rowHeight;
-  if (y < scroller.scrollTop) applyScrollTop(host, y);
-  else if (y + rowHeight > scroller.scrollTop + room)
-    applyScrollTop(host, y + rowHeight - room);
-  if (isLane && rows[at]!.dated) applyScrollBar(host, rows[at]!.start);
-  if (measureViewport(host)) host.requestUpdate();
-}
-
-/** Scrolls sideways only when the start of a bar is out of view. */
-function applyScrollBar(host: WarGanttChart, start: number): void {
-  const space = measureLane(host);
-  const { range, dayWidth } = computeLayout(host, space);
-  const x = (start - range.start) * dayWidth;
-  const { left } = host.viewport;
-  if (x < left || x > left + space - 40) applyScrollDay(host, start);
 }

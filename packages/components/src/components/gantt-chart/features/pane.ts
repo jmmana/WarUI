@@ -13,6 +13,8 @@ import {
 import { handleAnnounce } from '../gantt-announce.js';
 import { createCollapseController, renderToggles } from '../gantt-collapse.js';
 import { createFrozenController } from '../gantt-frozen.js';
+import { createRowHeightController } from '../gantt-row-height.js';
+import { createHeaderController } from '../gantt-header-layout.js';
 import { createOrderController } from '../gantt-order.js';
 import { createWheelController } from '../gantt-wheel.js';
 import { createPaneModeController } from '../gantt-pane-mode.js';
@@ -27,6 +29,7 @@ setPartMessages();
 export { paneStyles as styles };
 export { getTableWidth } from '../gantt-splitter.js';
 export { applyCollapse, applyExpand } from '../gantt-collapse.js';
+export { applyScrollRow } from '../gantt-scroll-row.js';
 
 /** The handle that resizes one column, at the end of its header. */
 function renderGrip(
@@ -62,6 +65,8 @@ export function render(
 /** Follows focus to scroll the table, and the scroll of both panes. */
 export function createController(host: WarGanttChart): ReactiveController {
   const parts = [
+    createRowHeightController(host),
+    createHeaderController(host),
     createPaneController(host),
     createPaneModeController(host),
     createScrollController(host),

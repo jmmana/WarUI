@@ -121,8 +121,11 @@ export function computeRowRange(
   const { rows } = getRows(view.host);
   const { enabled, overscan } = getRowOptions(view.host);
   if (!enabled) return { start: 0, end: rows.length, before: 0, after: 0 };
-  const { rowHeight } = view.host;
-  return fixedRowWindow(rows.length, rowHeight, overscan, scrollTop, height);
+  const { geometry, rowHeight } = view.host;
+  return (
+    geometry?.range(overscan, scrollTop, height) ??
+    fixedRowWindow(rows.length, rowHeight, overscan, scrollTop, height)
+  );
 }
 
 /** The rows in view, for the table or for the timeline. */

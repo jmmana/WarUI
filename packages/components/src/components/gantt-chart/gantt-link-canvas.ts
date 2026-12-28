@@ -2,6 +2,7 @@
  * The links painted on one canvas, for plans with thousands of them. The keys
  * and the selection work on the data; the pointer is matched to the lines.
  */
+import { getRowTop } from './gantt-row-geometry.js';
 import { html, nothing, svg } from 'lit';
 import type { Router } from './gantt-link-avoid.js';
 import { createPalette } from './gantt-link-brush.js';
@@ -100,9 +101,9 @@ export function createCanvasLayer(host: WarGanttChart) {
     const start = Math.max(0, left - 200);
     const box = {
       left: start,
-      top: first * host.rowHeight,
+      top: getRowTop(host, first),
       width: Math.min(view.layout.width - start, width + 400),
-      height: (last - first) * host.rowHeight,
+      height: getRowTop(host, last) - getRowTop(host, first),
     };
     const items = shown.map((item) => ({
       shown: item,

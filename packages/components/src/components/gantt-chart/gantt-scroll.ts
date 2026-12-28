@@ -1,10 +1,10 @@
 /** The panes that scroll, the rows kept in the page and the rows on screen. */
+import { getRowAt } from './gantt-row-geometry.js';
 import { getRows } from './gantt-state.js';
 import type { WarGanttVisibleRange } from './gantt-types.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
 const DEFAULT_OVERSCAN = 6;
-const HEAD_HEIGHT = 48;
 
 const getElement = (host: WarGanttChart, selector: string) =>
   host.renderRoot?.querySelector<HTMLElement>(selector) ?? undefined;
@@ -57,14 +57,8 @@ export function getRowOptions(host: WarGanttChart) {
 export function computeVisibleRange(host: WarGanttChart): WarGanttVisibleRange {
   const count = getRows(host).rows.length;
   const { top, height } = host.viewport;
-  const room = Math.max(1, height - HEAD_HEIGHT);
-  const startIndex = Math.min(
-    Math.max(0, count - 1),
-    Math.floor(top / host.rowHeight),
-  );
-  const endIndex = Math.min(
-    count - 1,
-    Math.ceil((top + room) / host.rowHeight) - 1,
-  );
+  const room = Math.max(1, height - (host.headHeight ?? 48));
+  const startIndex = Math.min(Math.max(0, count - 1), getRowAt(host, top));
+  const endIndex = Math.min(count - 1, getRowAt(host, top + room - 1));
   return { startIndex, endIndex };
 }
