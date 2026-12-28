@@ -1,7 +1,8 @@
 /** `resetAll`: what would go back, the confirmation, and one event. */
 import { hasDeclaredDefault } from './defaults.js';
 import { getState } from './grid-state.js';
-import { isKept } from './kept.js';
+import { isKept, isPartial } from './kept.js';
+import { isUnset } from './unset.js';
 import { getRegion } from './binding.js';
 import { applyAllowedRows } from './reset.js';
 import { applyGuardedReset } from './reset-guard.js';
@@ -22,7 +23,13 @@ function isWanted(row: PropertyRow, target: Target): boolean {
   return !!isAway || row.removable === true;
 }
 
-/** The rows that would go back, and the read-only ones left as they are. */
+/** True for an object added under a key the original did not have. */
+const isNewObject = (context: GridContext, row: PropertyRow): boolean =>
+  !!context.host.resetMode &&
+  row.type === 'object' &&
+  getState(context.host).baselines.every((copy) => isUnset(copy, row.path));
+
+/** The rows that would go back, and the ones left as they are. */
 export function getResetPlan(context: GridContext, target: Target) {
   const rows: PropertyRow[] = [];
   const skipped: string[] = [];
@@ -32,9 +39,12 @@ export function getResetPlan(context: GridContext, target: Target) {
     if (!isWanted(row, target)) continue;
     // An object goes back through its properties, unless it has a default.
     const isWhole = target && hasDeclaredDefault(row.descriptor);
-    if (row.type === 'object' && !isWhole) continue;
-    if (row.readOnly) {
+    const isNew = target === 'original' && isNewObject(context, row);
+    if (row.type === 'object' && !isWhole && !isNew) continue;
+    // A new object with something protected inside stays, and is listed.
+    if (row.readOnly || (isNew && isPartial(context, row.path, 'all'))) {
       skipped.push(row.path.join('.'));
+      picked.push(`${row.id.slice(0, -1)},`);
       continue;
     }
     picked.push(`${row.id.slice(0, -1)},`);

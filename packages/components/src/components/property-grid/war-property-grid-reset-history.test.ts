@@ -59,3 +59,58 @@ describe('war-property-grid: resets in the undo history', () => {
     expect(grid.canUndo).toBe(false);
   });
 });
+
+describe('war-property-grid: resets answered later', () => {
+  const later = () =>
+    new Promise<'accept'>((done) => setTimeout(() => done('accept'), 10));
+  const settle = () => new Promise((done) => setTimeout(done, 60));
+  const bind = async (beforeChange: WarPropertyGrid['beforeChange']) => {
+    const value = { size: 20, gap: 16 };
+    const grid = await createGrid({
+      value,
+      descriptors: { size: { defaultValue: 14 }, gap: { defaultValue: 8 } },
+      updateStrategy: 'mutate',
+      beforeChange,
+    });
+    await grid.updateComplete;
+    return { grid, value };
+  };
+
+  it('keeps a bulk reset as one named step', async () => {
+    const { grid, value } = await bind(later);
+    await grid.resetAll();
+    await settle();
+    expect(grid.getHistory().map((step) => step.label)).toEqual(['Reset all']);
+    await grid.undo();
+    await settle();
+    expect(value).toEqual({ size: 20, gap: 16 });
+  });
+
+  it('leaves no step when unrecorded', async () => {
+    const { grid } = await bind(later);
+    await grid.resetAll({ undoable: false });
+    await settle();
+    expect(grid.canUndo).toBe(false);
+  });
+
+  it('records what is written while an unrecorded reset waits', async () => {
+    let isSlow = true;
+    const { grid, value } = await bind(() => (isSlow ? later() : 'accept'));
+    const done = grid.resetToDefault('size', { undoable: false });
+    isSlow = false;
+    await grid.setValue('gap', 99, { record: true });
+    await done;
+    await grid.undo();
+    expect(value).toEqual({ size: 14, gap: 16 });
+  });
+
+  it('keeps only the writes of the page in its transaction', async () => {
+    const { grid, value } = await bind(undefined);
+    await grid.transaction(() => {
+      void grid.setValue('gap', 50);
+      void grid.resetToDefault('size', { undoable: false });
+    });
+    await grid.undo();
+    expect(value).toEqual({ size: 14, gap: 16 });
+  });
+});

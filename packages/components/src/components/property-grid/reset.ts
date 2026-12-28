@@ -6,6 +6,7 @@ import { getPathDescriptor } from './host-descriptors.js';
 import { getPath } from './object-path.js';
 import { isKept } from './kept.js';
 import { applyGuardedReset } from './reset-guard.js';
+import { applyStamped } from './reset-stamp.js';
 import type { WarPropertyResetScope } from './reset-types.js';
 import { getEffectiveValue } from './unset.js';
 import { getRowId, getState } from './grid-state.js';
@@ -137,18 +138,21 @@ export function applyRows(
         .map((row) => row.path)
         .filter((path) => !isKept(context, path, kind))
     : [];
-  // One step for all the writes.
+  // One step for all the writes, also for those answered later.
+  const join = { label };
   openTransaction(context, label);
   // A page callback may throw: the transaction must not stay open.
   try {
-    for (const row of rows) {
-      const done = restore(context, row.path, kind);
-      if (done !== false) paths.add(row.path.join('.'));
-      // A write still waiting for an answer is not asked again.
-      if (isToDefault && done === true) candidates.push(row.path);
-      isDone = done !== false && isDone;
-    }
-    applyMoved(context, paths, [candidates, kind]);
+    applyStamped(context, { join }, () => {
+      for (const row of rows) {
+        const done = restore(context, row.path, kind);
+        if (done !== false) paths.add(row.path.join('.'));
+        // A write still waiting for an answer is not asked again.
+        if (isToDefault && done === true) candidates.push(row.path);
+        isDone = done !== false && isDone;
+      }
+      applyMoved(context, paths, [candidates, kind]);
+    });
   } finally {
     closeTransaction(context);
   }

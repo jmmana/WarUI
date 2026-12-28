@@ -3,7 +3,7 @@ import { getRegion } from './binding.js';
 import { getState } from './grid-state.js';
 import { getResetValues, isKept } from './kept.js';
 import { isReadOnlyPath } from './read-only.js';
-import { applyUndoable } from './unrecorded-reset.js';
+import { applyStamped } from './reset-stamp.js';
 import type { Outcome } from './property-commit.js';
 import type {
   WarPropertyBeforeReset,
@@ -145,15 +145,10 @@ export function applyGuardedReset(
     emitResult(context, { scope, reset: [], skipped, failed: [] });
     return false;
   };
-  // The transaction of an unrecorded reset opens at the write, not before.
   const recorded: Write = (allowed, skipped) => {
-    let written!: Written | Promise<Written>;
-    const done = applyUndoable(context, guard.undoable, () => {
-      written = write(allowed, skipped);
-      return 'then' in written ? written.then((one) => one.isDone) : true;
-    });
-    if (typeof done === 'boolean') return written;
-    return done.then(() => written);
+    const run = () => write(allowed, skipped);
+    if (guard.undoable !== false) return run();
+    return applyStamped(context, { unrecorded: true }, run);
   };
   const isCanceled =
     listed.length > 0 &&

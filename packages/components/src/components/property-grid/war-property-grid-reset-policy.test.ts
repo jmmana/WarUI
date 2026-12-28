@@ -154,3 +154,19 @@ describe('protected parts of a reset', () => {
     expect(value.volume).toBe(9);
   });
 });
+
+it('lists a new object it has to leave', async () => {
+  const value: { box?: object } = {};
+  const grid = await createGrid({
+    value,
+    resetMode: 'unset',
+    updateStrategy: 'mutate',
+    descriptors: {
+      box: { type: 'object', properties: { id: { resettable: false } } },
+    },
+  });
+  await grid.setValue('box', { id: 'x' }, { record: true });
+  await grid.updateComplete;
+  await grid.resetAll({ confirm: false, target: 'original' });
+  expect(grid.getResetResult()).toMatchObject({ skipped: ['box'] });
+});
