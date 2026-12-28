@@ -84,7 +84,8 @@ html.js[data-docs-tab='demo'] [data-actions='example'],
 html.js[data-docs-tab='example'] [data-actions='demo'] {
   display: none;
 }
-html.js .docs-tabs__heading {
+html.js .docs-tabs__heading,
+html.js .nojs-note {
   display: none;
 }
 

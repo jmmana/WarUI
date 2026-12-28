@@ -114,7 +114,7 @@ const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : u
           <div class:list={['stage', { small: !FULL_WIDTH_DEMOS.includes(component) }]} id="preview">
             {example ? (
               <>
-                <noscript><p class="placeholder">Turn on JavaScript to run the live demo.</p></noscript>
+                <p class="placeholder nojs-note">Turn on JavaScript to run the live demo.</p>
                 <p class="placeholder" data-demo-status role="status" hidden>Loading the demo…</p>
                 <div class="demo" data-demo={example.path} data-module={example.module} aria-live="polite"></div>
                 <form data-controls hidden={example.controls.length === 0}>

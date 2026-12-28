@@ -77,11 +77,20 @@ test('the hash wins, old anchors are rewritten and history does not grow', async
   await expect(page).toHaveURL(/#example$/);
 });
 
-test('an unknown stored value and blocked storage fall back to Demo', async ({
-  page,
-}) => {
+test('an unknown stored value falls back to Demo', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('warui-docs-tab', 'preview');
+  });
+  await page.goto(url);
+  await expectSelected(page, 'Demo');
+});
+
+test('blocked storage falls back to Demo', async ({ page }) => {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  // The dev server's own toolbar reads storage without a guard.
+  page.on('pageerror', (error) => {
+    if (!error.stack?.includes('dev-toolbar')) errors.push(error.message);
+  });
   await page.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', {
       get() {
@@ -164,7 +173,10 @@ test('switching tabs does not move the tab box', async ({ page }) => {
   const top = async () => (await page.locator('.tabbox').boundingBox())!.y;
   const before = await top();
   for (const name of ['Example', 'Demo', 'Example'] as const) {
-    await tab(page, name).click();
+    // A click where the reader sees the tab: `click()` scrolls on its own first.
+    const at = (await tab(page, name).boundingBox())!;
+    await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+    await expectSelected(page, name);
     expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(2);
   }
 });
@@ -259,14 +271,10 @@ for (const scheme of ['light', 'dark'] as const)
       await page.setViewportSize({ width, height: 900 });
       for (const [name, path] of [
         ['grid', url],
-        ['button', '/components/button/'],
+        ['button', '/components/button/BUTT-A01-F01/'],
       ] as const) {
-        await page.goto(path);
-        if (name === 'button')
-          await page
-            .locator('main a[href*="/components/button/"]')
-            .first()
-            .click();
+        // The choice of the last page is kept: ask for the demo by its hash.
+        await page.goto(`${path}#demo`);
         await expect(page.locator('[data-demo] > *').first()).toBeVisible();
         for (const view of ['Demo', 'Example'] as const) {
           await tab(page, view).click();

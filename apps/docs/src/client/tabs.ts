@@ -26,7 +26,8 @@ function showView(
     const on = tab.dataset.docsTab === view;
     tab.setAttribute('aria-selected', String(on));
     tab.tabIndex = on ? 0 : -1;
-    if (on && options.focus) tab.focus();
+    // Without scrolling: the tab bar is on screen, and the page must not move.
+    if (on && options.focus) tab.focus({ preventScroll: true });
   }
   for (const panel of box.querySelectorAll<HTMLElement>('[data-docs-panel]'))
     panel.hidden = panel.dataset.docsPanel !== view;
@@ -81,10 +82,20 @@ function followHash(box: HTMLElement, onLoad: boolean): void {
   showView(box, view);
   if (id !== view) history.replaceState(history.state, '', `#${view}`);
   box.scrollIntoView({ block: 'start' });
-  if (onLoad)
-    box
-      .querySelector<HTMLElement>(`[data-docs-tab="${view}"]`)
-      ?.focus({ preventScroll: true });
+  if (onLoad) focusAfterLoad(box, view);
+}
+
+/** Focuses the tab once the browser has finished its own jump to the anchor. */
+function focusAfterLoad(box: HTMLElement, view: DocsView): void {
+  const focus = (): void => {
+    setTimeout(() => {
+      box
+        .querySelector<HTMLElement>(`[data-docs-tab="${view}"]`)
+        ?.focus({ preventScroll: true });
+    });
+  };
+  if (document.readyState === 'complete') focus();
+  else window.addEventListener('load', focus, { once: true });
 }
 
 /** Keeps the box as tall as its tallest panel so far, so switching does not move the page. */
