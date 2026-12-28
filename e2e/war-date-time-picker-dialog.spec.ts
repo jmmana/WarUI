@@ -42,9 +42,7 @@ async function open(page: Page) {
 
 async function audit(page: Page) {
   await page.mouse.move(0, 0);
-  // Legacy mode: the default run crashes the page in Firefox.
   const { violations } = await new AxeBuilder({ page })
-    .setLegacyMode()
     .include('war-date-time-picker')
     .analyze();
   return violations.map((v) => v.id);
@@ -52,6 +50,7 @@ async function audit(page: Page) {
 
 test('a modal dialog is named with the month and covers the page', async ({
   page,
+  browserName,
 }) => {
   await mount(page, { modalPopup: true });
   await open(page);
@@ -59,7 +58,10 @@ test('a modal dialog is named with the month and covers the page', async ({
     picker(page).getByRole('dialog', { name: 'Departure May 2024' }),
   ).toHaveCount(1);
   await expect(page.locator('main > p')).toHaveAttribute('inert', '');
-  expect(await audit(page)).toEqual([]);
+  // axe crashes the Firefox page on the modal dialog (#1829), also in legacy mode
+  // and when run by category, though each rule passes on its own. The other two
+  // browsers audit this state, and Firefox audits the two tests below.
+  if (browserName !== 'firefox') expect(await audit(page)).toEqual([]);
   await page.keyboard.press('Escape');
   await expect(page.locator('main > p')).not.toHaveAttribute('inert');
 });
