@@ -1,6 +1,7 @@
 /** Columns that stay in view while the table scrolls sideways. */
 import type { ReactiveController } from 'lit';
 import { devWarn } from '../../base/dev-warn.js';
+import { getCollapsed } from './gantt-collapse.js';
 import { computePanes } from './gantt-viewport.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
@@ -13,7 +14,10 @@ function getAskedWidths(host: WarGanttChart): number[] {
     const free = columns.findIndex((column) => !column.frozen);
     count = free < 0 ? columns.length : free;
   }
-  return columns.slice(0, count).map((column) => column.width ?? 120);
+  // A part of a column or less than none counts as none.
+  return columns
+    .slice(0, Math.max(0, Math.floor(count) || 0))
+    .map((column) => column.width ?? 120);
 }
 
 /** The widths to freeze; none when they would fill the table. */
@@ -22,7 +26,8 @@ function getFrozenWidths(host: WarGanttChart, seen: Set<number>): number[] {
   const total = widths.reduce((sum, width) => sum + width, 0);
   const { tableWidth } = computePanes(host);
   if (total < tableWidth) return widths;
-  if (widths.length && !seen.has(total)) {
+  // A closed pane is not a table too narrow for its columns.
+  if (widths.length && !seen.has(total) && !getCollapsed(host)) {
     seen.add(total);
     devWarn(
       'war-gantt-chart',
@@ -57,6 +62,8 @@ export function createFrozenController(
   return {
     hostUpdated: () => {
       const widths = getFrozenWidths(host, warned);
+      // Nothing frozen now or before: no cell is walked.
+      if (!widths.length && !host.hasAttribute('data-frozen')) return;
       host.toggleAttribute('data-frozen', widths.length > 0);
       applyFrozen(host, widths);
     },

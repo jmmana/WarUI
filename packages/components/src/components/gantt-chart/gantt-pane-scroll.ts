@@ -4,6 +4,7 @@ import { fixedRowWindow } from '../../base/row-window.js';
 import { applyScrollTop, getRowOptions, getScroller } from './gantt-scroll.js';
 import { computeLayout, getRows } from './gantt-state.js';
 import { computeDays } from './gantt-timeline-window.js';
+import { applyLockRelease } from './gantt-wheel.js';
 import { measureLane } from './gantt-viewport.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
@@ -45,11 +46,17 @@ function applyAccessors(host: WarGanttChart): void {
     },
     gridScrollLeft: {
       get: () => getLeft(getGrid(host)),
-      set: (left: number) => applyLeft(host, getGrid(host), left),
+      set: (left: number) => {
+        applyLockRelease(host);
+        applyLeft(host, getGrid(host), left);
+      },
     },
     timelineScrollLeft: {
       get: () => getLeft(getLane(host)),
-      set: (left: number) => applyLeft(host, getLane(host), left),
+      set: (left: number) => {
+        applyLockRelease(host);
+        applyLeft(host, getLane(host), left);
+      },
     },
   };
   for (const [name, accessor] of Object.entries(all)) {

@@ -52,7 +52,10 @@ export interface WarGanttLayoutOptions {
   minHeight?: number | string;
   /** `false` waits for `refreshLayout()` after a change of size. */
   observeResize?: boolean;
-  /** Side of the table, as the text runs; `start` without it. */
+  /**
+   * Side of the table, as the text runs; `start` without it. A change ends a
+   * splitter drag, keeping the width it reached, with its end event.
+   */
   gridPosition?: 'start' | 'end';
   /** Adds the buttons, Enter and `splitterDoubleClick`. */
   collapsible?: boolean;

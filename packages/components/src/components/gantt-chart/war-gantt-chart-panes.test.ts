@@ -108,6 +108,36 @@ describe('GANT-A01-F06 collapse', () => {
   });
 });
 
+describe('GANT-A01-F06 a real double click', () => {
+  it.each(['grid', 'timeline'] as const)(
+    'closes and opens the %s again, press by press',
+    async (pane) => {
+      const chart = await createChart({
+        layout: { collapsible: true, splitterDoubleClick: pane },
+      });
+      const before = getWidth(chart);
+      const doubleClick = async () => {
+        for (const type of [
+          'pointerdown',
+          'pointerup',
+          'pointerdown',
+          'pointerup',
+          'dblclick',
+        ]) {
+          const event = new Event(type, { bubbles: true, cancelable: true });
+          Object.assign(event, { button: 0, pointerId: 1, clientX: 0 });
+          getOne(chart, '.splitter').dispatchEvent(event);
+          await syncChart(chart);
+        }
+      };
+      await doubleClick();
+      expect(getWidth(chart)).toBe(pane === 'grid' ? 0 : 959);
+      await doubleClick();
+      expect(getWidth(chart)).toBe(before);
+    },
+  );
+});
+
 describe('GANT-A01-F17 frozen columns', () => {
   it('pins the leading cells and gives up when they fill the table', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});

@@ -178,6 +178,36 @@ function createDragMove(
   return drag;
 }
 
+/** The drag in progress of each chart, to end it from outside. */
+const drags = new WeakMap<WarGanttChart, () => void>();
+
+/** Ends a drag, keeping the width it reached: the panes changed sides. */
+export function applyDragEnd(host: WarGanttChart): void {
+  drags.get(host)?.();
+}
+
+/**
+ * A press on a closed pane's splitter opens it only when it moves: a press
+ * alone is left to the click and the double click.
+ */
+function handleClosedDrag(
+  host: WarGanttChart,
+  down: PointerEvent,
+  handle: HTMLElement,
+): void {
+  const listeners = new AbortController();
+  const { signal } = listeners;
+  const stop = () => listeners.abort();
+  const move = (event: PointerEvent) => {
+    if (Math.abs(event.clientX - down.clientX) < 4) return;
+    stop();
+    applyExpand(host);
+  };
+  handle.addEventListener('pointermove', move, { signal });
+  handle.addEventListener('pointerup', stop, { signal });
+  handle.addEventListener('pointercancel', stop, { signal });
+}
+
 /** Follows the pointer from a press on the splitter; Escape gives it up. */
 function handleDrag(
   host: WarGanttChart,
@@ -186,7 +216,7 @@ function handleDrag(
 ): void {
   if (down.button !== 0 || down.isPrimary === false) return;
   down.preventDefault();
-  if (getCollapsed(host)) return void applyExpand(host);
+  if (getCollapsed(host)) return handleClosedDrag(host, down, handle);
   const from = computePanes(host).tableWidth;
   const before = [host.tableWidth, host.splitterPosition] as const;
   const ghost =
@@ -198,6 +228,7 @@ function handleDrag(
   const { signal } = listeners;
   const stop = (isCancelled: boolean) => {
     listeners.abort();
+    drags.delete(host);
     ghost?.remove();
     const { width } = drag;
     if (isCancelled) [host.tableWidth, host.splitterPosition] = before;
@@ -209,6 +240,7 @@ function handleDrag(
     event.preventDefault();
     stop(true);
   };
+  drags.set(host, () => stop(false));
   handle.setPointerCapture?.(down.pointerId);
   handle.addEventListener('pointermove', drag.move, { signal });
   handle.addEventListener('pointerup', () => stop(false), { signal });

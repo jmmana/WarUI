@@ -29,6 +29,12 @@ const example: Example = {
       default: true,
     },
     {
+      name: 'overlay',
+      label: 'Simulate overlay scrollbars',
+      type: 'checkbox',
+      default: false,
+    },
+    {
       name: 'gutter',
       label: 'scrollbarGutter',
       type: 'select',
@@ -50,6 +56,12 @@ const example: Example = {
         : { start: '2027-03-01', end: '2027-03-12' },
       layout: { scrollbarGutter: values['gutter'] as 'auto' },
     });
+    if (values['overlay']) {
+      // Scrollbars that take no room, as on a phone.
+      const style = document.createElement('style');
+      style.textContent = '* { scrollbar-width: none }';
+      chart.shadowRoot!.append(style);
+    }
     const log = addStatus(chart);
     chart.onScrollbarMeasure = ({ width, height }) => {
       log.textContent = `Scrollbar: ${width}px wide, ${height}px high`;

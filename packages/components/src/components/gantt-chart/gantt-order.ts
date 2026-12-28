@@ -1,6 +1,7 @@
 /** Which side the table is on; panes that move keep their scroll and focus. */
 import type { ReactiveController } from 'lit';
 import { focusCell } from './gantt-focus.js';
+import { applyDragEnd } from './gantt-splitter.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
 const getSeen = (host: WarGanttChart) => {
@@ -21,7 +22,10 @@ export function createOrderController(host: WarGanttChart): ReactiveController {
   const getSide = () => host.layout?.gridPosition ?? 'start';
   return {
     hostUpdate: () => {
-      if (shown && shown !== getSide()) seen = getSeen(host);
+      if (!shown || shown === getSide()) return;
+      // A drag would go on backwards: it ends here, keeping its width.
+      applyDragEnd(host);
+      seen = getSeen(host);
     },
     hostUpdated: () => {
       const side = getSide();

@@ -6,7 +6,8 @@ import type { WarGanttChart } from './war-gantt-chart.js';
 export function computeDays(host: WarGanttChart, layout: GanttLayout) {
   if (host.layout?.virtualizeTimeline === false) return layout.range;
   // Scrolling redraws every 200px, so the buffer is never smaller.
-  const margin = Math.max(200, host.layout?.timelineBuffer ?? 300);
+  const asked = host.layout?.timelineBuffer;
+  const margin = Number.isFinite(asked) ? Math.max(200, asked!) : 300;
   const { left, width } = host.viewport;
   const from = Math.floor((left - margin) / layout.dayWidth);
   const to = Math.ceil((left + width + margin) / layout.dayWidth);

@@ -27,6 +27,16 @@ const example: Example = {
     await renderGanttChart(target, {
       splitterPosition: Number(values['width']),
       splitterUnit: 'px',
+      columns: [
+        { field: 'name', width: 200 },
+        { field: 'start', width: 110 },
+        { field: 'end', width: 110 },
+        { field: 'duration', width: 90 },
+        { field: 'progress', width: 90 },
+        { field: 'id', width: 110 },
+        { field: 'parentId', width: 110 },
+        { field: 'type', width: 100 },
+      ],
       layout: { frozenColumnCount: Number(values['count']) },
     });
   },
