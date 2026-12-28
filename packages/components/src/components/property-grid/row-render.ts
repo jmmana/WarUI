@@ -10,7 +10,12 @@ import { getMarkedRow } from './contains.js';
 import { getLabelClass, renderMarks, getMarkKeys } from './row-marks.js';
 import { getFailures } from './multi-validation.js';
 import { getErrorId, renderEditor } from './editor-render.js';
-import { getDescriptionId, getLabelId, getReasonId } from './row-ids.js';
+import {
+  getDescriptionId,
+  getLabelId,
+  getReasonId,
+  getStateId,
+} from './row-ids.js';
 import { renderDescriptionText } from './help-panel.js';
 import {
   loadOptional,
@@ -19,7 +24,7 @@ import {
 } from './features/grid.js';
 import { closeLoad } from './lazy-values.js';
 import { renderRestoreButtons } from './row-reset.js';
-import { renderStruck, renderUnder } from './row-diff.js';
+import { getPreviousId, renderStruck, renderUnder } from './row-diff.js';
 import { openPinMenu, renderPinMenu } from './pinning.js';
 import { renderStatusRow } from './lazy-rows.js';
 import { resolveOutsideEdit } from './refresh.js';
@@ -222,6 +227,42 @@ function handleRowMenu(
   if (openPinMenu(context, row)) event.preventDefault();
 }
 
+/** The cell of the editor, with what it says and what goes under it. */
+function renderValue(
+  context: GridContext,
+  row: PropertyRow,
+  tab: number,
+  conflict: unknown,
+): TemplateResult {
+  // `aria-describedby` wins over `aria-description`: it has to carry both.
+  const previous = getPreviousId(context, row);
+  const said = getRowDescription(context, row);
+  return html`<div
+    part="value"
+    role="gridcell"
+    aria-readonly=${isLockedRow(context, row) ? 'true' : nothing}
+    aria-required=${row.descriptor.required ? 'true' : nothing}
+    aria-busy=${row.busy ? 'true' : nothing}
+    aria-description=${(!previous && said) || nothing}
+    aria-describedby=${
+      previous ? `${previous}${said ? ` ${getStateId(row)}` : ''}` : nothing
+    }
+  >
+    ${
+      previous && said
+        ? html`<span class="hidden" id=${getStateId(row)}>${said}</span>`
+        : nothing
+    }
+    <div class="line">
+      ${renderStruck(context, row)}${renderEditor(context, row, tab)}${renderActions(context, row, tab)}
+    </div>
+    ${renderUnder(context, row)}
+    ${row.message ? renderError(context, row) : nothing}
+    ${conflict ? renderConflict(context, row) : nothing}
+    ${renderPinMenu(context, row)}
+  </div>`;
+}
+
 /** Renders one property row. */
 export function renderRow(
   context: GridContext,
@@ -252,22 +293,6 @@ export function renderRow(
     aria-expanded=${row.expandable ? String(row.expanded) : nothing}
     style="--_level:${row.level - 1}"
   >
-    ${renderName(context, row)}
-    <div
-      part="value"
-      role="gridcell"
-      aria-readonly=${isLockedRow(context, row) ? 'true' : nothing}
-      aria-required=${row.descriptor.required ? 'true' : nothing}
-      aria-busy=${row.busy ? 'true' : nothing}
-      aria-description=${getRowDescription(context, row) || nothing}
-    >
-      <div class="line">
-        ${renderStruck(context, row)}${renderEditor(context, row, tab)}${renderActions(context, row, tab)}
-      </div>
-      ${renderUnder(context, row)}
-      ${row.message ? renderError(context, row) : nothing}
-      ${conflict ? renderConflict(context, row) : nothing}
-      ${renderPinMenu(context, row)}
-    </div>
+    ${renderName(context, row)} ${renderValue(context, row, tab, conflict)}
   </div>`;
 }

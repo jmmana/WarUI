@@ -37,9 +37,6 @@ export const indicatorStyles = css`
     border-radius: 50%;
     background: transparent;
   }
-  [part='value'] {
-    position: relative;
-  }
   .previous {
     color: var(--war-color-on-surface);
     font-size: 0.875em;
@@ -56,19 +53,9 @@ export const indicatorStyles = css`
     display: block;
   }
   .previous.tooltip {
-    position: absolute;
-    inset-block-start: 100%;
-    inset-inline-start: 0;
-    z-index: 1;
-    max-inline-size: 100%;
-    padding: var(--war-space-1, 0.25rem);
-    border: 1px solid var(--war-color-outline);
-    background: var(--war-color-surface);
-    visibility: hidden;
-  }
-  [part~='row']:hover .previous.tooltip,
-  [part~='row']:focus-within .previous.tooltip {
-    visibility: visible;
+    color: var(--war-color-on-surface);
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   .swatch {
     display: inline-block;

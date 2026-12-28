@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { createGrid, getRow } from './property-grid-test-utils.js';
+import { createGrid, emitKey, getRow } from './property-grid-test-utils.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 
 afterEach(() => {
@@ -71,5 +71,54 @@ describe('war-property-grid: inline diff', () => {
     grid.inlineDiff = 'off';
     await grid.updateComplete;
     expect(getOld(grid, 'port')).toBeNull();
+  });
+
+  it('links a list row, and hands no password inside to a formatter', async () => {
+    const grid = await createGrid({
+      value: { users: [{ p: 'SECRET' }] },
+      descriptors: {
+        users: {
+          type: 'array',
+          items: { properties: { p: { editor: 'password' } } },
+        },
+      },
+      inlineDiff: 'secondLine',
+      diffFormatter: (value) => JSON.stringify(value),
+    });
+    await write(grid, 'users', []);
+    const row = getRow(grid, 'users');
+    const old = getOld(grid, 'users')!;
+    const cell = row.querySelector('[part="value"]')!;
+    expect(cell.getAttribute('aria-describedby')).toContain(old.id);
+    expect(grid.shadowRoot!.innerHTML).not.toContain('SECRET');
+  });
+
+  it('keeps the plain text when the formatter says nothing', async () => {
+    const grid = await open({
+      diffFormatter: () => undefined as unknown as string,
+    });
+    await write(grid, 'port', 81);
+    expect(getOld(grid, 'port')!.textContent).toContain('previously 80');
+  });
+
+  it('closes its tooltip with Escape, and opens one at a time', async () => {
+    const grid = await open({ inlineDiff: 'tooltip' });
+    await write(grid, 'port', 81);
+    await write(grid, 'timeout', 60);
+    const wait = () => new Promise((done) => setTimeout(done, 600));
+    const enter = (key: string) =>
+      getRow(grid, key).dispatchEvent(
+        new Event('pointerover', { bubbles: true, composed: true }),
+      );
+    const port = getOld(grid, 'port')!;
+    enter('port');
+    await wait();
+    expect(port.hasAttribute('data-open')).toBe(true);
+    expect(port.hasAttribute('title')).toBe(false);
+    enter('timeout');
+    await wait();
+    expect(port.hasAttribute('data-open')).toBe(false);
+    await emitKey(grid, getRow(grid, 'timeout'), 'Escape');
+    expect(getOld(grid, 'timeout')!.hasAttribute('data-open')).toBe(false);
   });
 });

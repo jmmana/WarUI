@@ -51,10 +51,11 @@ function renderPrevious(
   const isTip = mode === 'tooltip';
   return html`<span
     part="previous"
-    class="previous ${mode}"
+    class="previous ${mode}${isTip ? ' tip' : ''}"
     id=${getDiffId(row)}
     role=${isTip ? 'tooltip' : nothing}
-    title=${text}
+    popover=${isTip ? 'manual' : nothing}
+    title=${isTip ? nothing : text}
     >${isMixed ? nothing : renderSwatch(row, value)}${
       isTip
         ? said
