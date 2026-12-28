@@ -167,10 +167,9 @@ export abstract class DashboardLayoutBaseLifecycle extends DashboardLayoutBaseKe
     const strict = getDashboardLayoutHost(this).strictTokens;
     const allowed = Object.entries(tokens).filter(([name, value]) => {
       const ok =
-        !/url\(|expression\(/i.test(String(value)) &&
+        !/url\(|expression\(/i.test(value) &&
         (!strict || name.startsWith('--war-dash-'));
-      if (!ok)
-        devWarn('dashboard-layout', `the panel token ${name} is ignored`);
+      if (!ok) devWarn('dashboard-layout', `${name} ignored`);
       return ok;
     });
     const names = allowed.map(([name]) => name);
@@ -212,8 +211,7 @@ export abstract class DashboardLayoutBaseLifecycle extends DashboardLayoutBaseKe
   private focusRestoredTile(): void {
     const host = getDashboardLayoutHost(this);
     // A keyboard move that changes the reading order moves the node, which drops its focus.
-    const held = host.drag?.keyboard && host.tileFor(host.drag.id);
-    if (held && !held.matches(':focus-within')) held.focus();
+    if (host.drag?.keyboard) host.tileFor(host.drag.id)?.focus();
     if (!host.restoreFocus) return;
     const id = host.restoreFocus;
     host.restoreFocus = '';

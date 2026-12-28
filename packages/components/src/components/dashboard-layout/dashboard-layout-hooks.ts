@@ -15,22 +15,18 @@ export function applyPartHooks(
     const name = el.getAttribute('part')!;
     const text = typeof extra === 'string' ? extra : (extra?.[name] ?? '');
     el.classList.remove(...(added.get(el) ?? []));
-    const own = text
-      .split(' ')
-      .filter((value) => value && !el.classList.contains(value));
-    added.set(el, own);
     el.dataset['part'] = name;
-    el.classList.add(`war-dash__${name}`, ...own);
+    el.classList.add(`war-dash__${name}`);
+    const own = text.split(' ').filter((c) => c && !el.classList.contains(c));
+    added.set(el, own);
+    el.classList.add(...own);
   }
 }
 
 /** The classes `tileClass` gives each panel; none when it answers nothing or throws. */
 export class TileClasses {
-  // By item object, so the entry of a removed panel goes with it.
-  private readonly last = new WeakMap<
-    DashboardItem,
-    { fn: unknown; items: unknown; key: string; value: string }
-  >();
+  /** By panel id: the callback, the items and the state it answered for, and the answer. */
+  private readonly last = new Map<string, [unknown, unknown, string, string]>();
 
   get(
     host: WarDashboardLayoutHost,
@@ -41,17 +37,17 @@ export class TileClasses {
     const fn = host.tileClass;
     const key = Object.values(state).join();
     // While a panel is dragged, or with `cacheTileClass`, equal inputs are not asked again.
-    const known = this.last.get(item);
+    const [by, items, seen, answer] = this.last.get(item.id) ?? [];
     if (
       (host.drag || host.cacheTileClass) &&
-      known?.fn === fn &&
-      known.items === host.items &&
-      known.key === key
+      by === fn &&
+      items === host.items &&
+      seen === key
     )
-      return known.value;
+      return answer!;
     try {
       const value = fn?.(item, state) || '';
-      this.last.set(item, { fn, items: host.items, key, value });
+      this.last.set(item.id, [fn, host.items, key, value]);
       return value;
     } catch (error) {
       fail(error);
@@ -73,11 +69,5 @@ export function handleTileBlur(event: Event): void {
 
 /** The hidden description and the body of a panel. */
 export function renderPanelBody(item: DashboardItem): TemplateResult {
-  return html`${item.description ? html`<span id=${`d-${item.id}`} class="sr-only">${item.description}</span>` : nothing}
-    <div
-      class=${`body overflow-${dashboardBodyOverflow(item.bodyOverflow)}`}
-      part="body"
-    >
-      <slot name=${`slot-${item.id}`}>${item.content ?? ''}</slot>
-    </div>`;
+  return html`${item.description ? html`<span id=${`d-${item.id}`} class="sr-only">${item.description}</span>` : nothing}<div class=${`body overflow-${dashboardBodyOverflow(item.bodyOverflow)}`} part="body"><slot name=${`slot-${item.id}`}>${item.content ?? ''}</slot></div>`;
 }

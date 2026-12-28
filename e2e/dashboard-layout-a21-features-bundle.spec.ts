@@ -243,3 +243,43 @@ test('forced colours keep the edge and the focus outline (F09, F16)', async ({
   await expect.poll(style(page, tileA, 'outline-style')).toBe('solid');
   await expect.poll(style(page, tileA, 'border-top-style')).toBe('solid');
 });
+
+test('the drop preview sits where the panel lands (F06)', async ({ page }) => {
+  await mount(page, { editable: true });
+  await tile(page, 'a').focus();
+  await page.keyboard.press(' ');
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(style(page, '.placeholder', 'position')).toBe('absolute');
+  await page.waitForTimeout(400);
+  const preview = await page.locator('.placeholder').boundingBox();
+  await page.keyboard.press(' ');
+  await page.waitForTimeout(400);
+  expect(await tile(page, 'a').boundingBox()).toEqual(preview);
+});
+
+test('an unstyled panel still resizes by its handle (F21)', async ({
+  page,
+}) => {
+  await mount(page, { editable: true, unstyled: true });
+  await page.waitForFunction(() =>
+    document
+      .querySelector('war-dashboard-layout')!
+      .shadowRoot!.adoptedStyleSheets.some((sheet) =>
+        [...sheet.cssRules].some((r) => r.cssText.includes('.placeholder')),
+      ),
+  );
+  const width = async () => (await tile(page, 'a').boundingBox())!.width;
+  const before = await width();
+  const handle = (await page.locator(`${tileA} .handle`).boundingBox())!;
+  expect(handle.width).toBeGreaterThanOrEqual(24);
+  await page.mouse.move(
+    handle.x + handle.width - 4,
+    handle.y + handle.height - 4,
+  );
+  await page.mouse.down();
+  await page.mouse.move(handle.x - 120, handle.y + handle.height - 4, {
+    steps: 8,
+  });
+  await page.mouse.up();
+  await expect.poll(width).toBeLessThan(before);
+});

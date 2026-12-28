@@ -267,3 +267,28 @@ test('unstyled drops the looks and keeps places, moves and the browser focus rin
   await page.keyboard.press(' ');
   await expect.poll(top).toBeGreaterThan(before);
 });
+
+test('a theme change keeps the panel content mounted (F07)', async ({
+  page,
+}) => {
+  await mount(page, {}, '<div slot="slot-a">own</div>');
+  await page.evaluate(() => {
+    const node = document.querySelector('[slot="slot-a"]')!;
+    Object.assign(window, { kept: [node, node.assignedSlot] });
+  });
+  for (const theme of ['dark', 'high-contrast', 'light']) {
+    await set(page, { theme });
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => document.querySelector('war-dashboard-layout')!.resolvedTheme,
+        ),
+      )
+      .toBe(theme);
+    const same = await page.evaluate(() => {
+      const [node, slot] = (window as unknown as { kept: Element[] }).kept;
+      return node!.isConnected && (node as HTMLElement).assignedSlot === slot;
+    });
+    expect(same).toBe(true);
+  }
+});

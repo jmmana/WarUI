@@ -245,11 +245,6 @@ export const dashboardStyles = css`
   .handle:hover {
     color: var(--war-dash-handle-color-hover);
   }
-  .grid[data-unstyled] .tile {
-    background: none;
-    border: 0;
-    box-shadow: none;
-  }
   .lock {
     font-size: 0.75em;
     border: 1px solid var(--war-dash-locked-border, var(--war-dash-tile-border));
