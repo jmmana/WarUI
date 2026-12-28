@@ -1,0 +1,118 @@
+/** `applyPatch`: an RFC 6902 list or a sparse object, all of it or nothing. */
+import { devWarn } from '../../base/dev-warn.js';
+import { computeDifferences } from './diff.js';
+import { getState } from './grid-state.js';
+import {
+  applyRollback,
+  closeTransaction,
+  openTransaction,
+} from './history-transaction.js';
+import { updateHistory } from './history.js';
+import {
+  createNodeCopy,
+  createSnapshot,
+  getPath,
+  isCopyable,
+} from './object-path.js';
+import { applyValue, getMessage, type Outcome } from './property-commit.js';
+import { applyChanges } from './property-write.js';
+import { createDraft, getMergeOperations } from './patch-operations.js';
+import { isReadOnlyPath } from './read-only.js';
+import type { GridContext } from './features/grid.js';
+
+/** The writes of a patch: a list that changed is written whole. */
+function getWrites(
+  before: object,
+  after: object,
+): { path: readonly string[]; removed: boolean }[] {
+  const found = new Map<string, { path: string[]; removed: boolean }>();
+  for (const { op, path } of computeDifferences(before, after)) {
+    const at = path.findIndex((_, end) =>
+      Array.isArray(getPath(after, path.slice(0, end))),
+    );
+    const keys = path.slice(0, at < 0 ? path.length : at);
+    const removed = at < 0 && op === 'remove';
+    found.set(keys.join('\n'), { path: keys, removed });
+  }
+  return [...found.values()];
+}
+
+/** True when the grid would accept this value at this path. */
+function isWritable(
+  context: GridContext,
+  path: readonly string[],
+  value: unknown,
+): boolean {
+  if (!path.length || isReadOnlyPath(context, path)) return false;
+  const { invalidCommitPolicy } = context.host;
+  return (
+    invalidCommitPolicy === 'allowAndFlag' || !getMessage(context, path, value)
+  );
+}
+
+/** Takes one key away, as one edit of the open step. */
+function applyKeyRemoval(
+  context: GridContext,
+  path: readonly string[],
+): boolean {
+  const { targets } = getState(context.host);
+  const edit = {
+    path,
+    before: targets.map((target) => getPath(target, path)),
+    after: targets.map(() => undefined),
+    removed: true,
+  };
+  if (!applyChanges(context, [edit], 'api')) return false;
+  updateHistory(context.host, [edit]);
+  return true;
+}
+
+/** Writes all as one step; a refusal puts back what was written. */
+async function applyWrites(
+  context: GridContext,
+  writes: ReturnType<typeof getWrites>,
+  draft: object,
+): Promise<boolean> {
+  openTransaction(context);
+  try {
+    for (const { path, removed } of writes) {
+      const done: Outcome = removed
+        ? applyKeyRemoval(context, path)
+        : applyValue(context, path, getPath(draft, path), 'api');
+      if (done === true || (await done)) continue;
+      applyRollback(context);
+      return false;
+    }
+  } catch (error) {
+    applyRollback(context);
+    throw error;
+  }
+  return closeTransaction(context);
+}
+
+/** Applies a patch to the edited objects; false, and nothing, when it fails. */
+export async function applyGridPatch(
+  context: GridContext,
+  patch: unknown,
+): Promise<boolean> {
+  const { host } = context;
+  const target = getState(host).targets[0];
+  if (host.readOnly || !target) return false;
+  const operations = Array.isArray(patch)
+    ? patch
+    : getMergeOperations(target, patch);
+  const draft = createSnapshot(target, isCopyable, createNodeCopy);
+  const refused = createDraft(draft, operations);
+  const writes = refused ? [] : getWrites(target, draft);
+  const blocked = writes.find(
+    ({ path, removed }) =>
+      !isWritable(context, path, removed ? undefined : getPath(draft, path)),
+  );
+  // Only the path is said: a value may be a secret.
+  const reason = refused ?? blocked?.path.join('.');
+  if (reason !== undefined) {
+    devWarn(host.localName, `applyPatch: refused at "${reason}".`);
+    return false;
+  }
+  return applyWrites(context, writes, draft);
+}

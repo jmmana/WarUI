@@ -1,6 +1,12 @@
 /** The types of `resetAll` and of the modified filter. */
 
 /** What `confirmReset` and `confirm` are told. */
+/** The shape `getChanges` answers with, and what it compares against. */
+export interface WarPropertyChangesOptions {
+  readonly format?: 'object' | 'jsonPatch' | 'list';
+  readonly against?: 'original' | 'default';
+}
+
 export interface WarPropertyResetPlan {
   readonly count: number;
   readonly paths: readonly string[];

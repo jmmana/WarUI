@@ -69,12 +69,17 @@ function isCountedPath(
   return had !== has || isDifferent(host, pair, path);
 }
 
+/** What differs from the clean copy and counts as a change. */
+export function getCountedDifferences(host: WarPropertyGrid) {
+  const found = computeDirty(host);
+  return hasComparers(host)
+    ? found.filter(({ path }) => isCountedPath(host, path))
+    : found;
+}
+
 /** The keys that differ from the clean copy, and the marked ones, sorted. */
 export function getChangedKeys(host: WarPropertyGrid): (string | symbol)[][] {
-  const differences = computeDirty(host).filter(
-    ({ path }) => !hasComparers(host) || isCountedPath(host, path),
-  );
-  const found = createDirtyPaths(differences);
+  const found = createDirtyPaths(getCountedDifferences(host));
   const known = new Set(found.map((path) => path.map(String).join('\n')));
   for (const id of getState(host).marked) {
     const keys = (JSON.parse(id) as string[]).map(resolveKey);

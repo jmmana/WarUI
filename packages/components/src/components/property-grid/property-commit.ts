@@ -99,7 +99,7 @@ function applyNow(
 }
 
 /** The message of the first object the value does not suit. */
-function getMessage(
+export function getMessage(
   context: GridContext,
   path: readonly string[],
   value: unknown,

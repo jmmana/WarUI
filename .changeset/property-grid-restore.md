@@ -31,3 +31,6 @@ properties at once uses the defaults as they are after the reset.
 `propagateModifiedState` marks the parents of modified properties,
 `resetToDefault(path, { deep: true })` resets a whole subtree and
 `getDirtyPaths({ includeAncestors: true })` lists the parents too.
+
+`getChanges()`, `getNonDefaultValues()` and `applyPatch()` export the changes
+and take them back.
