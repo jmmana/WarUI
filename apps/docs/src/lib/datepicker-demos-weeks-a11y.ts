@@ -87,43 +87,6 @@ export const weekA11yDemos: Record<string, Feature> = {
       });
     },
   },
-  'DATE-A16-F04': {
-    title: 'Grid structure and weekday headers',
-    behaviour:
-      'The calendar is a role="grid" with a column header per weekday carrying its full name.',
-    props: { now },
-  },
-  'DATE-A16-F08': {
-    title: 'Disabled and unavailable dates',
-    behaviour:
-      'Disabled days carry aria-disabled and give their reason. With "focusable" the arrows reach them, days before min included, and the reason is their description.',
-    props: { disabledDates: ['2024-03-08'], min: '2024-03-04', now },
-    setup: (h) => {
-      h.button('focusable', () => {
-        h.el.disabledFocusPolicy =
-          h.el.disabledFocusPolicy === 'focusable' ? undefined : 'focusable';
-      });
-    },
-  },
-  'DATE-A16-F09': {
-    title: 'Initial focus on open',
-    behaviour:
-      'With a modal popup, opening it moves focus to the selected day.',
-    props: { display: 'popup', modalPopup: true, now },
-    setup: (h) => {
-      h.button('Open', () => h.el.show());
-    },
-  },
-  'DATE-A16-F20': {
-    title: 'Accessible month and year views',
-    behaviour: 'Month and year grids use the same grid and cell semantics.',
-    props: { startView: 'month', now },
-  },
-  'DATE-A16-F22': {
-    title: 'Inline calendar is not a dialog',
-    behaviour: 'The inline calendar has a grid and no dialog role.',
-    props: { now },
-  },
   'DATE-A06-F03': {
     title: 'Separate start and end inputs',
     behaviour: 'Type each end into its own field.',

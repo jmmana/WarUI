@@ -159,3 +159,12 @@ test('DATE-A16-F14, F23, F24: the range, typing and language examples render', a
       .getAttribute('aria-label'),
   ).toContain('Anterior');
 });
+
+test('DATE-A16: every screen reader example renders with its controls', async () => {
+  for (let n = 1; n <= 27; n++) {
+    const id = `DATE-A16-F${String(n).padStart(2, '0')}`;
+    const { el } = await open(id);
+    expect(el.shadowRoot!.querySelector('input, [data-cell]'), id).toBeTruthy();
+    document.body.innerHTML = '';
+  }
+});
