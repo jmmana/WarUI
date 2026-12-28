@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import './war-dashboard-layout.js';
 import type { WarDashboardLayout } from './war-dashboard-layout.js';
 import { dashboardChromePresets } from './dashboard-chrome-presets.js';
-import { dashboardTokenNames } from './dashboard-token-names.js';
+import { DASHBOARD_TOKEN_NAMES } from './dashboard-token-names.js';
 import { dashboardStyles } from './dashboard-styles.js';
-import { styles as pointerStyles } from './features/pointer-styles.js';
+import { styles as pointerStyles } from './dashboard-pointer-styles.js';
 
 afterEach(() => document.body.replaceChildren());
 
@@ -26,7 +26,7 @@ describe('war-dashboard-layout tokens', () => {
     const read = new Set(
       [...css.matchAll(/--war-dash-([a-z][a-z-]*[a-z])/g)].map((m) => m[1]),
     );
-    const listed = dashboardTokenNames.split(' ');
+    const listed = DASHBOARD_TOKEN_NAMES.split(' ');
     expect([...read].filter((name) => !listed.includes(name!))).toEqual([]);
     expect(listed.filter((name) => !read.has(name))).toEqual([]);
   });
@@ -34,7 +34,7 @@ describe('war-dashboard-layout tokens', () => {
   it('returns every listed token and declares none on :root', async () => {
     const el = await make();
     expect(Object.keys(el.getTokens())).toHaveLength(
-      dashboardTokenNames.split(' ').length,
+      DASHBOARD_TOKEN_NAMES.split(' ').length,
     );
     expect(css).not.toContain(':root');
   });

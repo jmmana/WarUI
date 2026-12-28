@@ -4,7 +4,7 @@ import { WarDashboardWidget } from './war-dashboard-widget.js';
 import { getDashboardLayoutHost } from './dashboard-layout-host.js';
 import { DashboardLayoutBaseQueries } from './dashboard-layout-base-queries.js';
 
-import { dashboardTokenNames } from './dashboard-token-names.js';
+import { DASHBOARD_TOKEN_NAMES } from './dashboard-token-names.js';
 
 /** Layout changes, edit mode, theme and hidden panel actions of the dashboard layout. */
 export abstract class DashboardLayoutBaseEditing extends DashboardLayoutBaseQueries {
@@ -203,7 +203,7 @@ export abstract class DashboardLayoutBaseEditing extends DashboardLayoutBaseQuer
   getTokens(): Record<string, string> {
     const style = this.ownerDocument.defaultView?.getComputedStyle(this);
     return Object.fromEntries(
-      dashboardTokenNames.split(' ').map((name) => [
+      DASHBOARD_TOKEN_NAMES.split(' ').map((name) => [
         `--war-dash-${name}`,
         style?.getPropertyValue(`--war-dash-${name}`).trim() ?? '',
       ]),

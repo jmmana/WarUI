@@ -23,7 +23,7 @@ import {
 } from '../drag-session.js';
 import { applyGrabbedKey, handleFocusedGrab } from '../grabbed-keys.js';
 
-export { styles } from './pointer-styles.js';
+export { styles } from '../dashboard-pointer-styles.js';
 
 type Mode = 'move' | 'resize';
 
