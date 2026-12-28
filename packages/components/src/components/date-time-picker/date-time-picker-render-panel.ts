@@ -15,7 +15,7 @@ import { renderRangeExtras, renderRangeTime } from './date-time-picker-range-pan
 import { renderCompare } from './date-time-picker-compare-render.js';
 import { renderLegend } from './date-time-picker-calendar-days.js';
 import { renderActions } from './date-time-picker-render-slots.js';
-import { getFormatOptions } from './date-time-picker-formatting.js';
+import { getFormatOptions, handleSelectedWall } from './date-time-picker-formatting.js';
 import { handleYearPage } from './date-time-picker-month-navigation.js';
 
 /** Executes renderSwitcher for WarDateTimePicker. */
@@ -42,6 +42,14 @@ export function renderSwitcher(host: DateTimePickerHost) {
         </button>`,
     )}
   </div>`;
+}
+
+/** Renders the picked date or time inside its tab; nothing while the value is empty. */
+function renderTabValue(host: DateTimePickerHost, name: 'date' | 'time') {
+  const wall = host.draft ?? handleSelectedWall(host);
+  if (wall === undefined) return nothing;
+  const style: Intl.DateTimeFormatOptions = name === 'date' ? { dateStyle: 'medium' } : { timeStyle: 'short', ...(host.hourCycle && host.hourCycle !== 'auto' ? { hourCycle: host.hourCycle } : {}) };
+  return html` <span part="tab-value">${new Intl.DateTimeFormat(getFormatLocale(host), { ...style, timeZone: 'UTC' }).format(wall)}</span>`;
 }
 
 /** Renders the grabber and the date or time tabs above the panel body. */
@@ -74,7 +82,7 @@ function renderPanelTabs(host: DateTimePickerHost, both: boolean) {
                     host.tab = name;
                   }}
                 >
-                  ${name}
+                  ${name}${host.showTabValues ? renderTabValue(host, name) : nothing}
                 </button>`,
             )}
           </div>`

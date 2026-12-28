@@ -6,7 +6,7 @@ export default pickerExample({
   description:
     'The popup is positioned with Floating UI: it flips and shifts to stay inside the viewport and renders in the top layer so scroll containers do not clip it.',
   expectedBehavior:
-    'In the scroll box the popup opens upward when there is no room below. placement picks the preferred side. closeOnSelect decides whether a pick closes the popup. A separate portal target is not needed because the popup uses the browser top layer.',
+    'In the scroll box the popup opens upward when there is no room below. placement picks the preferred side. closeOnSelect decides whether a pick closes the popup. The popup uses the browser top layer; portalTarget="inline" keeps it in place in the page.',
   controls: [
     select('placement', 'placement', 'bottom-start', [
       'bottom-start',
@@ -15,6 +15,7 @@ export default pickerExample({
       'top-end',
     ]),
     check('closeOnSelect', 'closeOnSelect', true),
+    check('inline', 'portalTarget="inline"', false),
   ],
   api: [
     {
@@ -28,6 +29,12 @@ export default pickerExample({
       name: 'closeOnSelect',
       type: 'boolean',
       description: 'Close after a final selection.',
+    },
+    {
+      kind: 'Property',
+      name: 'portalTarget',
+      type: "'inline'",
+      description: 'Keeps the popup out of the top layer.',
     },
     {
       kind: 'Event',
@@ -45,6 +52,7 @@ export default pickerExample({
     valueType: 'date',
     placement: v.placement,
     closeOnSelect: v.closeOnSelect,
+    portalTarget: v.inline ? 'inline' : undefined,
   }),
   setup(h, v) {
     const box = h.doc.createElement('div');

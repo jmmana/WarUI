@@ -47,6 +47,7 @@ export class DateTimePickerComparePropertiesBase extends DateTimePickerPositionP
     focusOnOpen: { type: Boolean, attribute: 'focus-on-open' },
     crossOffset: { type: Number, attribute: 'cross-offset' },
     disablePortal: { type: Boolean, attribute: 'disable-portal' },
+    portalTarget: { attribute: 'portal-target' },
     positionStrategy: { attribute: 'position-strategy' },
     repositionOnResize: { type: Boolean, attribute: 'reposition-on-resize' },
     layerZIndex: { type: Number, attribute: 'layer-z-index' },
@@ -170,6 +171,9 @@ export class DateTimePickerComparePropertiesBase extends DateTimePickerPositionP
   declare crossOffset: number | undefined;
 
   declare disablePortal: boolean | undefined;
+
+  /** `inline` keeps the popup in place in the page instead of the top layer, like `disablePortal`. */
+  declare portalTarget: 'inline' | undefined;
 
   declare positionStrategy: 'fixed' | 'absolute' | undefined;
 
