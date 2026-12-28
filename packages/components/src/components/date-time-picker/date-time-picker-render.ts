@@ -181,7 +181,9 @@ function renderPopupBlock(host: DateTimePickerHost, panelId: string) {
   const title =
     host.dialogLabel ||
     (host.modalPopup ? host.label || host.getUi('choose', 'Choose date') : undefined);
-  const month = host.modalPopup ? ` ${panelId}-month` : '';
+  // A time-only popup has no month on screen to name.
+  const monthHeading = host.modalPopup && host.mode !== 'time' && !host.rangeTimeOnly;
+  const month = monthHeading ? ` ${panelId}-month` : '';
   const lang = getDialogLang(host);
   return html`<div
       part="popup"
@@ -198,7 +200,7 @@ function renderPopupBlock(host: DateTimePickerHost, panelId: string) {
       hidden
     >
       ${title ? html`<h2 id="${panelId}-title" part="dialog-title" class="sr-only">${title}</h2>` : nothing}
-      ${host.modalPopup ? html`<h2 id="${panelId}-month" class="sr-only" data-month-heading></h2>` : nothing}
+      ${monthHeading ? html`<h2 id="${panelId}-month" class="sr-only" data-month-heading></h2>` : nothing}
       ${
         handlePopupMounted(host) && desktop && !getNative(host)
           ? renderPanelSlot(host)

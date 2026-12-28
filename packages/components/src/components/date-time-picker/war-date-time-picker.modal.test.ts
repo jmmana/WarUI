@@ -85,3 +85,20 @@ describe('DATE-A16-F24 dialog language', () => {
     expect(await lang('en', undefined)).toBeNull();
   });
 });
+
+describe('a modal popup without a calendar', () => {
+  test('has no month heading, and every name it points at has text', async () => {
+    const el = await mount();
+    el.mode = 'time';
+    el.defaultValue = '10:30';
+    await el.updateComplete;
+    el.show();
+    await vi.waitFor(() =>
+      expect(el.shadowRoot!.querySelector('[part=popup]')).not.toBeNull(),
+    );
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('[data-month-heading]')).toBeNull();
+    expect(named(el).every((text) => text !== '')).toBe(true);
+    el.close();
+  });
+});
