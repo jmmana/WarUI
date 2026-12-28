@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDesigner, handlePress } from './editing-test-setup.js';
+import { canReconnect, isReconnectable } from './edge-commands.js';
 
 afterEach(() => document.body.replaceChildren());
 
@@ -69,5 +70,25 @@ describe('war-workflow-designer manipulation', () => {
   it('has nothing to cancel without a gesture', async () => {
     const designer = await createDesigner();
     expect(await designer.cancelManipulation()).toBe(false);
+  });
+
+  it('keeps the ends of a connection away from a fully locked step', async () => {
+    const options = { reconnectable: true, lockMode: 'full' as const };
+    const designer = await createDesigner(options);
+    const link = designer.value.connections[0]!;
+    await designer.lock([link.from!, 'e']);
+    expect(isReconnectable(designer, link, 'from')).toBe(false);
+    expect(isReconnectable(designer, link, 'to')).toBe(true);
+    expect(canReconnect(designer, link, 'to', 'e')).toBe(false);
+  });
+
+  it('says why a locked step was not nudged', async () => {
+    const designer = await createDesigner();
+    await designer.lock('a');
+    await designer.select('a');
+    await designer.nudge('right');
+    await vi.waitFor(() =>
+      expect(document.body.textContent).toContain('is locked'),
+    );
   });
 });
