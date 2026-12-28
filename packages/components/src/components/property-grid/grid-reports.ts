@@ -6,7 +6,7 @@ import {
   getDrawnRows,
   hasAnyDefault,
 } from './defaults.js';
-import { hasComparers, isDifferent, isSameValue } from './compare.js';
+import { hasComparers, isSameValue } from './compare.js';
 import { closeStaleGroup } from './history.js';
 import { emitHistory } from './history-events.js';
 import { applyHistoryLimit } from './history-limit.js';
@@ -15,18 +15,17 @@ import { getRowId, getState } from './grid-state.js';
 import {
   createSnapshot,
   createNodeCopy,
-  getPath,
   isCopyable,
   isEqual,
-  isObjectLike,
   resolveKey,
 } from './object-path.js';
+import { createJsonPatch, computeDifferences } from './diff.js';
 import {
-  createDirtyPaths,
-  createJsonPatch,
-  createMergePatch,
-  computeDifferences,
-} from './diff.js';
+  createJoinedPatch,
+  getCountedPaths,
+  getObjectPaths,
+  joinDifferences,
+} from './object-differences.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 
 /**
@@ -49,37 +48,11 @@ export function isDirty(host: WarPropertyGrid): boolean {
 export const getPendingCount = (host: WarPropertyGrid): number =>
   getState(host).pending.size;
 
-/** What differs in the (first) edited object. */
-const computeDirty = (host: WarPropertyGrid) => {
-  const { targets, baselines } = getState(host);
-  return computeDifferences(baselines[0], targets[0]);
-};
-
-/** A key that came or went counts; else its values decide. */
-function isCountedPath(
+/** The paths found and the marked ones, sorted. */
+function addMarked(
   host: WarPropertyGrid,
-  path: readonly string[],
-): boolean {
-  const { targets, baselines } = getState(host);
-  const pair = [baselines[0]!, targets[0]!] as const;
-  const [had, has] = pair.map((object) => {
-    const parent = getPath(object, path.slice(0, -1));
-    return isObjectLike(parent) && Object.hasOwn(parent, path.at(-1)!);
-  });
-  return had !== has || isDifferent(host, pair, path);
-}
-
-/** What differs from the clean copy and counts as a change. */
-export function getCountedDifferences(host: WarPropertyGrid) {
-  const found = computeDirty(host);
-  return hasComparers(host)
-    ? found.filter(({ path }) => isCountedPath(host, path))
-    : found;
-}
-
-/** The keys that differ from the clean copy, and the marked ones, sorted. */
-export function getChangedKeys(host: WarPropertyGrid): (string | symbol)[][] {
-  const found = createDirtyPaths(getCountedDifferences(host));
+  found: (string | symbol)[][],
+): (string | symbol)[][] {
   const known = new Set(found.map((path) => path.map(String).join('\n')));
   for (const id of getState(host).marked) {
     const keys = (JSON.parse(id) as string[]).map(resolveKey);
@@ -87,6 +60,10 @@ export function getChangedKeys(host: WarPropertyGrid): (string | symbol)[][] {
   }
   return found.sort(getKeyOrder);
 }
+
+/** The keys that differ in any object, and the marked ones, sorted. */
+export const getChangedKeys = (host: WarPropertyGrid): (string | symbol)[][] =>
+  addMarked(host, getCountedPaths(host));
 
 /** The paths and everything above them, each once, sorted. */
 function createWithAncestors(paths: readonly (string | symbol)[][]) {
@@ -112,17 +89,9 @@ export function getDirtyPaths(
     const all = options?.includeAncestors ? createWithAncestors(keys) : keys;
     return options?.format === 'dot' ? formatDotPaths(all) : all;
   };
-  const found = getChangedKeys(host);
-  if (!options?.perObject) return format(found);
-  const { targets, baselines, marked } = getState(host);
-  return targets.map((target, i) =>
-    format(
-      found.filter(
-        (keys) =>
-          marked.has(getRowId(keys.map(String))) ||
-          isDifferent(host, [baselines[i]!, target], keys.map(String)),
-      ),
-    ),
+  if (!options?.perObject) return format(getChangedKeys(host));
+  return getState(host).targets.map((_, i) =>
+    format(addMarked(host, getObjectPaths(host, i))),
   );
 }
 
@@ -143,9 +112,11 @@ export function getDiff(
   format: 'paths' | 'jsonPatch' | 'mergePatch' = 'paths',
 ): unknown {
   if (format === 'paths') return getChangedKeys(host);
-  if (format === 'jsonPatch') return createJsonPatch(computeDirty(host));
   const { targets, baselines } = getState(host);
-  return createMergePatch(baselines[0], targets[0]);
+  if (format === 'mergePatch') return createJoinedPatch(host);
+  return createJsonPatch(
+    joinDifferences(host, (i) => computeDifferences(baselines[i], targets[i])),
+  );
 }
 
 /** Takes the objects as they are now as the clean ones. */
