@@ -148,6 +148,7 @@ export function renderPanel(host: DateTimePickerHost) {
     data-mode=${host.mode}
     data-layout=${both ? getDatetimeLayout(host) : 'single'}
     data-variant=${host.resolvedVariant}
+    ?data-align=${both && host.timePanelLayout !== undefined}
     dir=${ifDefined(getTranslated(host) && host.i18n.direction === 'rtl' ? 'rtl' : undefined)}
     @pointerdown=${host.handlePanelDown}
     @pointerup=${(event: PointerEvent) => {

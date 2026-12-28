@@ -11,6 +11,15 @@ export const dateTimePickerPanelStyles = css`
         display: flex;
         gap: var(--war-space-sm);
       }
+      .panel[data-align][data-layout='side-by-side'] .time {
+        align-self: stretch;
+      }
+      /* The columns take the height of the calendar beside them and add none of their own. */
+      .panel[data-align][data-layout='side-by-side'] .column {
+        block-size: 0;
+        min-block-size: 100%;
+        max-block-size: none;
+      }
       .panel[data-layout='stacked'] .body {
         display: flex;
         flex-direction: column;
