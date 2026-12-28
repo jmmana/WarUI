@@ -64,9 +64,11 @@ export function applyDefaultReset(
   if (!keys) return false;
   const descriptor = getPathDescriptor(context.host, keys);
   if (hasDeclaredDefault(descriptor)) return applyPathReset(context, keys);
-  if (!options.deep || isReadOnlyPath(context, keys)) return false;
-  const rows = getDeepRows(context, getRowId(keys));
-  const below = `${getRowId(keys).slice(0, -1)},`;
+  const id = getRowId(keys);
+  const isKnown = getAllRows(context).some((row) => row.id === id);
+  if (!options.deep || !isKnown || isReadOnlyPath(context, keys)) return false;
+  const rows = getDeepRows(context, id);
+  const below = `${id.slice(0, -1)},`;
   const scope = getAllRows(context).filter((row) => row.id.startsWith(below));
   const { paths, isDone } = applyRows(context, rows, applyDefault, scope);
   if (paths.length) context.emit('property-reset', { keys: paths });

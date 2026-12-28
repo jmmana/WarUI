@@ -207,6 +207,7 @@ export const createReverseStep = (edits: readonly Edit[]): Edit[] =>
     ...edit,
     before: edit.after,
     after: edit.before,
+    isBack: true,
     ...(edit.list && { list: createInverse(edit.list) }),
   }));
 

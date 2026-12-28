@@ -15,14 +15,18 @@ export function updateReplaced(
   next: readonly object[],
 ): void {
   const baseline = state.baselines[0]!;
-  for (const { path } of edits) {
-    const value = getPath(next[0], path);
+  let found = replaced.get(baseline);
+  if (!found) replaced.set(baseline, (found = new Set<string>()));
+  for (const edit of edits) {
+    const value = getPath(next[0], edit.path);
     if (typeof value !== 'object' || value === null) continue;
-    let found = replaced.get(baseline);
-    if (!found) replaced.set(baseline, (found = new Set<string>()));
-    // Writing the original back, as an undo does, takes the record away.
-    if (isEqual(value, getPath(baseline, path))) found.delete(getRowId(path));
-    else found.add(getRowId(path));
+    const id = getRowId(edit.path);
+    // Taking a write back puts the record as it was before it.
+    if (!edit.isBack) edit.wasWhole = found.has(id);
+    const isWhole = edit.isBack ? edit.wasWhole : true;
+    // The original written back is nobody's replacement.
+    if (isWhole && !isEqual(value, getPath(baseline, edit.path))) found.add(id);
+    else found.delete(id);
   }
 }
 

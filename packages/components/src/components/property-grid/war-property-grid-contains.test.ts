@@ -79,6 +79,26 @@ describe('war-property-grid: modified state of parents', () => {
     expect(value.border).toEqual({ top: { width: 2 }, style: 'dashed' });
   });
 
+  it('PROP-A15-F14 a deep reset of a path that is not there', async () => {
+    const { grid } = await open();
+    expect(await grid.resetToDefault('nope', { deep: true })).toBe(false);
+  });
+
+  it('PROP-A15-F14 undo and redo bring the mark back', async () => {
+    const { grid } = await open();
+    await grid.setValue('border.style', 'dashed', { record: true });
+    const whole = { top: { width: 3 }, style: 'dashed' };
+    await grid.setValue('border', whole, { record: true });
+    await grid.updateComplete;
+    expect(getMark(grid, 'border')).toBeNull();
+    await grid.undo();
+    await grid.updateComplete;
+    expect(getMark(grid, 'border')).not.toBeNull();
+    await grid.redo();
+    await grid.updateComplete;
+    expect(getMark(grid, 'border')).toBeNull();
+  });
+
   it('PROP-A15-F14 dirty paths with their ancestors', async () => {
     const { grid } = await open();
     await grid.setValue('border.top.width', 2);
