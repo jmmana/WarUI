@@ -3,7 +3,11 @@ import type { FormController } from './form-controller.js';
 import { createFormCopy } from './form-data.js';
 import { getFocused, handleAborted } from './form-submit-lifecycle.js';
 import type { FormSubmission } from './form-submit.js';
-import { getAnnouncement, isSpoken } from './form-submit-announce.js';
+import {
+  emitStatus,
+  getAnnouncement,
+  isSpoken,
+} from './form-submit-announce.js';
 import type { RunningSend } from './form-submit-handler.js';
 import { getTimed, SubmitTimeoutError } from './form-submit-send.js';
 import type {
@@ -94,9 +98,7 @@ async function handleWait(
   if (isNewest()) {
     submission.record.setRetry(attempt, Date.now() + ms);
     if (isSpoken(form))
-      form.polite.announce(
-        getAnnouncement(form, 'retrying', { attempt, total }),
-      );
+      emitStatus(form, getAnnouncement(form, 'retrying', { attempt, total }));
     form.syncState();
   }
   await setDelay(ms, run.abort.signal);

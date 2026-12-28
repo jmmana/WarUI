@@ -1,6 +1,10 @@
 /** The points of a send that the page hears of, and the way to call it off. */
 import type { FormController } from './form-controller.js';
-import { getAnnouncement, isSpoken } from './form-submit-announce.js';
+import {
+  emitStatus,
+  getAnnouncement,
+  isSpoken,
+} from './form-submit-announce.js';
 import { getRolledBackText } from './form-submit-optimistic.js';
 import { handleIsolated } from './form-subscriptions.js';
 import type { WarFormSubmitSettled, WarFormValues } from './form-types.js';
@@ -32,7 +36,7 @@ const isGone = (element: Element) =>
   element.checkVisibility?.() === false;
 
 /** Focus that was on something the abort took away goes back to the button. */
-function handleLostFocus(form: FormController, focused: Focused): void {
+export function handleLostFocus(form: FormController, focused: Focused): void {
   const { ownerDocument } = form.host;
   if (!focused || focused === ownerDocument.body) return;
   setTimeout(() => {
@@ -60,7 +64,7 @@ export function handleAborted(
     const undone = getRolledBackText(form.submission);
     if (isSpoken(form)) {
       const text = getAnnouncement(form, 'cancelled');
-      form.polite.announce(undone ? `${text} ${undone}` : text);
+      emitStatus(form, undone ? `${text} ${undone}` : text);
     }
     handleLostFocus(form, focused);
   }

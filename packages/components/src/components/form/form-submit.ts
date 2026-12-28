@@ -6,7 +6,7 @@ import {
   getIntentButton,
   getPayload,
   handleSubmitRequest,
-  isSkipped,
+  handleSkipped,
   type SubmitAttempt,
 } from './form-submit-payload.js';
 import { handleNativeSend, renderBusy } from './form-submit-busy.js';
@@ -21,7 +21,7 @@ import {
   SubmitGate,
 } from './form-submit-gate.js';
 import type { FormController } from './form-controller.js';
-import { applySubmitClear } from './form-external.js';
+import { applySubmitClear, setAllTouched } from './form-external.js';
 import { createReport } from './form-report.js';
 import { applySubmitHandler, getHandler } from './form-submit-handler.js';
 import { SubmitRecord } from './form-submit-record.js';
@@ -182,10 +182,10 @@ export class FormSubmission {
 
   /** Checks everything; the event goes on only when all answers were immediate. */
   handleCheck(event: SubmitEvent | null, submitter: HTMLElement | null): void {
-    const { values, checks } = this.form;
+    const { checks } = this.form;
     this.form.readAll();
     this.submitCount++;
-    for (const group of this.form.groups) values.touched.add(group.path);
+    setAllTouched(this.form);
     applySubmitClear(this.form);
     this.isChecking = true;
     const result = checks.run();
@@ -246,7 +246,7 @@ export class FormSubmission {
       formData: form ? new FormData(form) : undefined,
       submitter,
     };
-    if (isSkipped(this.form, detail.values)) {
+    if (handleSkipped(this.form, detail.values)) {
       event?.preventDefault();
       return this.resolveWaiting(true);
     }

@@ -33,6 +33,31 @@ export const isSpoken = (form: FormController): boolean =>
   form.host.announceSubmit !== false &&
   form.host.liveAnnouncements?.enabled !== false;
 
+/** The page's own place for these texts: a child with `slot="announcer"`. */
+export function renderAnnouncer({ host }: FormController): HTMLElement | null {
+  const own = host.querySelector<HTMLElement>(':scope > [slot="announcer"]');
+  if (!own) return null;
+  if (!own.hasAttribute('aria-live')) {
+    own.setAttribute('aria-live', 'polite');
+    own.setAttribute('role', 'status');
+  }
+  // Added here, so a page without one pays nothing for the slot.
+  const root = host.shadowRoot;
+  if (root && !root.querySelector('slot[name="announcer"]')) {
+    const slot = host.ownerDocument.createElement('slot');
+    slot.name = 'announcer';
+    root.append(slot);
+  }
+  return own;
+}
+
+/** A polite text of a send: in the page's announcer, else the shared region. */
+export function emitStatus(form: FormController, text: string): void {
+  const own = renderAnnouncer(form);
+  if (own) own.textContent = text;
+  else form.polite.announce(text);
+}
+
 /** Says politely that a send runs; answers what says how it ended. */
 export function handleAnnounced(
   form: FormController,
@@ -40,7 +65,7 @@ export function handleAnnounced(
 ): (outcome: SubmitOutcome) => void {
   const say = (kind: WarFormAnnouncement) => {
     if (isSpoken(form) && isNewest())
-      form.polite.announce(getAnnouncement(form, kind));
+      emitStatus(form, getAnnouncement(form, kind));
   };
   // A send that tries again has said so: that stays.
   const timer = setTimeout(
