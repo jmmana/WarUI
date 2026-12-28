@@ -24,7 +24,7 @@ function isLeavingKey(event: Event): boolean {
 }
 
 /** Adds, once, the listeners that keep events from the picker's own handlers. */
-function guardRoot(host: MonthYearPickerHost, root: ShadowRoot): void {
+function handleGuardRoot(host: MonthYearPickerHost, root: ShadowRoot): void {
   if (guarded.has(root)) return;
   guarded.add(root);
   const refuse = (event: Event): void => {
@@ -35,7 +35,7 @@ function guardRoot(host: MonthYearPickerHost, root: ShadowRoot): void {
 }
 
 /** Before a render: gives the controls back, so the template decides them again. */
-export function releaseInactive(host: MonthYearPickerHost): void {
+export function handleReleaseInactive(host: MonthYearPickerHost): void {
   const root = host.shadowRoot;
   if (!root) return;
   for (const control of held.get(root) ?? []) control.removeAttribute('disabled');
@@ -46,7 +46,7 @@ export function releaseInactive(host: MonthYearPickerHost): void {
 export function syncInactive(host: MonthYearPickerHost): void {
   const root = host.shadowRoot;
   if (!root) return;
-  guardRoot(host, root);
+  handleGuardRoot(host, root);
   const isInactive = host.isInactive;
   for (const grid of root.querySelectorAll('[role=grid]')) {
     if (isInactive) grid.setAttribute('aria-disabled', 'true');

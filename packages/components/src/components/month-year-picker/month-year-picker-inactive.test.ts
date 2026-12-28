@@ -135,7 +135,7 @@ describe('a disabled inline month-year picker', () => {
     document.body.append(el);
     await el.updateComplete;
     find<HTMLInputElement>(el, '.myp-input')!.click();
-    await el.show();
+    el.show();
     expect(find<HTMLInputElement>(el, '.myp-input')!.disabled).toBe(true);
     expect(el.open).toBe(false);
   });
