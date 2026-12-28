@@ -1,5 +1,6 @@
 /** Faults found in review of F17, F18, F21 and F25, each as it showed. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { WarFormValues } from './form-types.js';
 import type { WarForm } from './war-form.js';
 import { createMounted } from './war-form-test-kit.js';
 
@@ -40,7 +41,7 @@ describe('retry, guesses and what is said when something goes wrong', () => {
       retryPolicy: POLICY,
     } as Partial<WarForm>);
     let answered: unknown;
-    element.subscribe((state: any) => {
+    element.subscribe((state) => {
       if (state.retryAttempt === 2 && answered === undefined)
         answered = element.cancelRetry!();
     });
@@ -157,7 +158,7 @@ describe('retry, guesses and what is said when something goes wrong', () => {
   it('gives each attempt its own values', async () => {
     const seen: string[] = [];
     const element = await create({
-      onSubmit: (values: any) => {
+      onSubmit: (values: WarFormValues) => {
         seen.push(JSON.stringify(values));
         delete values.name;
         return fail();

@@ -42,7 +42,7 @@ function createListener() {
   const observer = new MutationObserver((records) => {
     for (const { target } of records) {
       const region = (
-        target instanceof Element ? target : target.parentElement
+        target instanceof Element ? target : target.parentElement!
       ).closest('[aria-live]');
       const text = region?.textContent;
       if (text) said.push([region.getAttribute('aria-live')!, text]);
