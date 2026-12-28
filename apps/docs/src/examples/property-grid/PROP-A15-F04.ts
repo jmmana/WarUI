@@ -9,6 +9,22 @@ const OPTIONS = ['bold', 'dot', 'bar', 'none'].map((value) => ({
   label: value,
 }));
 
+/** A colour input that sets one token on the grid. */
+function addColorPicker(
+  target: HTMLElement,
+  token: string,
+  grid: HTMLElement,
+): void {
+  const label = target.ownerDocument.createElement('label');
+  const input = target.ownerDocument.createElement('input');
+  input.type = 'color';
+  input.addEventListener('input', () =>
+    grid.style.setProperty(token, input.value),
+  );
+  label.append(`${token} `, input);
+  target.append(label);
+}
+
 const example: Example = {
   featureId: 'PROP-A15-F04',
   title: 'Styles of the modified indicators',
@@ -39,7 +55,7 @@ const example: Example = {
     "grid.nonDefaultIndicator = 'bold';\ngrid.dirtyIndicator = 'bar';\n// Tokens: --war-pg-nondefault-color and --war-pg-dirty-color.",
   ),
   async render(target, values) {
-    await renderPropertyGrid(target, {
+    const grid = await renderPropertyGrid(target, {
       nonDefaultIndicator: values['nonDefault'] as 'bold',
       dirtyIndicator: values['dirty'] as 'bar',
       ...(values['own'] ? { indicatorRenderer: () => '*' } : {}),
@@ -49,6 +65,8 @@ const example: Example = {
         showLegend: { type: 'boolean', defaultValue: true },
       },
     });
+    for (const token of ['--war-pg-nondefault-color', '--war-pg-dirty-color'])
+      addColorPicker(target, token, grid);
   },
 };
 

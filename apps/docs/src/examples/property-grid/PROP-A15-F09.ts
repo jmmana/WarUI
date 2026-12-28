@@ -1,6 +1,7 @@
 import type { Example } from '../../lib/examples.js';
 import {
   addButton,
+  addPanel,
   propertyGridSources,
   renderPropertyGrid,
 } from '../../lib/property-grid-example.js';
@@ -17,24 +18,28 @@ const example: Example = {
   controls: [],
   sources: propertyGridSources("await grid.setModifiedFilter('any');"),
   async render(target) {
+    // 60 properties: 7 away from their default.
+    const keys = Array.from({ length: 60 }, (_, i) => `setting${i + 1}`);
+    let show: (text: string) => void = () => {};
     const grid = await renderPropertyGrid(target, {
       toolbar: true,
       modifiedFilter: 'off',
       showResetButton: 'always',
-      value: {
-        title: 'Sales',
-        lineWidth: 3,
-        showLegend: true,
-        size: { width: 100, height: 50 },
-      },
-      descriptors: {
-        title: { type: 'string' },
-        lineWidth: { type: 'number', defaultValue: 1 },
-        showLegend: { type: 'boolean', defaultValue: true },
-      },
+      value: Object.fromEntries(keys.map((key, i) => [key, i % 9 ? 0 : 1])),
+      descriptors: Object.fromEntries(
+        keys.map((key) => [key, { type: 'number', defaultValue: 0 }]),
+      ),
     });
+    const count = () => {
+      const rows = grid.shadowRoot!.querySelectorAll('[part~="row"]');
+      show(`${rows.length} rows shown`);
+    };
+    for (const name of ['war-filter-change', 'war-value-change'])
+      grid.addEventListener(name, () => void grid.updateComplete.then(count));
     for (const mode of ['off', 'nonDefault', 'dirty', 'any'] as const)
       addButton(target, mode, () => grid.setModifiedFilter(mode));
+    show = addPanel(target, 'Visible rows');
+    count();
   },
 };
 
