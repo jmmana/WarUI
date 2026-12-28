@@ -28,9 +28,9 @@ export function getThemeHold(
   host: DateTimePickerHost,
 ): Promise<unknown> | undefined {
   if (host.hasUpdated || !hasThemeOption(host)) return undefined;
-  const { feature } = host as unknown as {
+  const part = host as unknown as {
     feature(name: string): object | undefined;
   };
-  if (feature.call(host, 'theme')) return undefined;
+  if (part.feature('theme')) return undefined;
   return loadFeature(host, 'theme');
 }
