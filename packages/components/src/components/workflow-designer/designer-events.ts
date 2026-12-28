@@ -3,6 +3,7 @@ import type {
   WorkflowDirection,
   WorkflowShortcut,
 } from '@warlockcode/warui-core/workflow-designer/types';
+import { getArrangeCommand } from './arrange-keys.js';
 import type { EditingController } from './editing-controller.js';
 import { createDragHandlers } from './drag-move.js';
 import { hasLabelTrigger } from './label-triggers.js';
@@ -106,6 +107,21 @@ function handleNudge(
   editing.nudge(ARROWS[event.key]!, event.shiftKey);
 }
 
+/** The lock, stacking, align and distribute keys; true when one was used. */
+function handleArrangeKey(
+  host: WarWorkflowDesigner,
+  editing: EditingController,
+  event: KeyboardEvent,
+): boolean {
+  if (!host.selectedIds.length || editing.transactions.isOpen) return false;
+  const run = getArrangeCommand(host, editing, event);
+  if (!run) return false;
+  event.preventDefault();
+  event.stopPropagation();
+  run();
+  return true;
+}
+
 function handleKey(
   host: WarWorkflowDesigner,
   editing: EditingController,
@@ -120,6 +136,7 @@ function handleKey(
   )
     return;
   // Undo or Escape while dragging only drops the drag.
+  if (handleArrangeKey(host, editing, event)) return;
   const isBack = event.key === 'Escape' || (getMod(event) && event.key === 'z');
   if (isBack && drag.cancel()) {
     // Nothing else.

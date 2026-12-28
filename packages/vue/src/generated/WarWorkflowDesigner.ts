@@ -124,6 +124,15 @@ export const WarWorkflowDesigner = defineComponent({
         positions: Record<string, { x: number; y: number }>;
       }>,
     ) => event instanceof CustomEvent,
+    'lock-change': (event: CustomEvent<{ ids: string[]; locked: boolean }>) =>
+      event instanceof CustomEvent,
+    'z-order-change': (
+      event: CustomEvent<{
+        ids: string[];
+        command: string;
+        zIndex: Record<string, number>;
+      }>,
+    ) => event instanceof CustomEvent,
     'marquee-start': (event: CustomEvent<{ x: number; y: number }>) =>
       event instanceof CustomEvent,
     'marquee-end': (
@@ -275,6 +284,20 @@ export const WarWorkflowDesigner = defineComponent({
             }>,
           ) => {
             emit('move-end', event);
+          },
+          'on:war-lock-change': (
+            event: CustomEvent<{ ids: string[]; locked: boolean }>,
+          ) => {
+            emit('lock-change', event);
+          },
+          'on:war-z-order-change': (
+            event: CustomEvent<{
+              ids: string[];
+              command: string;
+              zIndex: Record<string, number>;
+            }>,
+          ) => {
+            emit('z-order-change', event);
           },
           'on:war-marquee-start': (
             event: CustomEvent<{ x: number; y: number }>,

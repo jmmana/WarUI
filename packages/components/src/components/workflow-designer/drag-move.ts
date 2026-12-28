@@ -1,7 +1,8 @@
 /** Dragging a card to another place; a short press stays a click. */
 import { getSelected } from './selection-state.js';
 import type { EditingController } from './editing-controller.js';
-import { applyOffset, getRects } from './move-commands.js';
+import { getLocked } from './lock.js';
+import { applyOffset, getRects, isHeld } from './move-commands.js';
 import { createSnapper, type Snapper } from './snap-drag.js';
 import type { WarWorkflowDesigner } from './war-workflow-designer.js';
 
@@ -35,9 +36,10 @@ function openMove(
 ): string[] {
   if (!getSelected(host).includes(id)) host.choose([id]);
   const chosen = host.selectedIds.includes(id) ? host.selectedIds : [id];
-  const isLocked = (step: string) =>
-    host.flow.steps.some((item) => item.id === step && item.locked);
-  const ids = chosen.filter((step) => !isLocked(step));
+  const locked = getLocked(host.flow);
+  const ids = isHeld(host, chosen)
+    ? []
+    : chosen.filter((step) => !locked.has(step));
   host.notify('move-start', { ids });
   editing.say('workflowMoving', { count: ids.length });
   return ids;

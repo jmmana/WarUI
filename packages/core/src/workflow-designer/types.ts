@@ -1,5 +1,8 @@
 /** Public JSON shapes of the workflow designer. */
-import type { WorkflowSnapOptions } from './types-manipulation.js';
+import type {
+  WorkflowArrangeOptions,
+  WorkflowSnapOptions,
+} from './types-manipulation.js';
 
 export type * from './types-manipulation.js';
 
@@ -92,6 +95,8 @@ export interface WorkflowStep {
   readonly position?: WorkflowPoint;
   /** True keeps it where it is: no drag, nudge or move. */
   readonly locked?: boolean;
+  /** Stacking order among the steps of one container; 0 by default. */
+  readonly zIndex?: number;
   /** False keeps the user and `deleteElements()` from removing the step. */
   readonly deletable?: boolean;
   /** False keeps it out of the selection. */
@@ -184,7 +189,8 @@ export type WorkflowShortcut =
 export type WorkflowSelectionSource = 'user' | 'api';
 export type WorkflowModifierAction = 'add' | 'toggle';
 
-export interface WorkflowOptions extends WorkflowSnapOptions {
+export interface WorkflowOptions
+  extends WorkflowSnapOptions, WorkflowArrangeOptions {
   /** False takes the arrows, `l` and Enter away from the focused step. */
   readonly keyboardNavigation?: boolean;
   /**

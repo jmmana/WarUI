@@ -9,6 +9,7 @@ import type {
   WorkflowDeletionResult,
 } from '@warlockcode/warui-core/workflow-designer/types';
 import type { EditingController } from './editing-controller.js';
+import { getProtected } from './lock.js';
 import { getStepName } from './texts.js';
 import type { WarWorkflowDesigner } from './war-workflow-designer.js';
 
@@ -128,7 +129,16 @@ export async function handleDeletion(
   reason: 'remove' | 'cut' = 'remove',
 ): Promise<WorkflowDeletionResult> {
   const policy = override ?? host.options.danglingEdgePolicy;
-  let plan = createPlan(host, getWithContents(host.flow, ids), policy);
+  const kept = getProtected(host.flow, host.options);
+  const all = getWithContents(host.flow, ids);
+  let plan = createPlan(
+    host,
+    all.filter((id) => !kept.has(id)),
+    policy,
+  );
+  const held = all.filter((id) => kept.has(id));
+  if (held.length)
+    plan = { ...plan, skippedIds: [...plan.skippedIds, ...held] };
   if (plan.nodeIds.length) {
     const detail = {
       ids: plan.nodeIds,

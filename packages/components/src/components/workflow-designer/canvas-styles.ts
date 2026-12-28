@@ -22,6 +22,30 @@ export const canvasStyles = css`
   war-diagram.grid {
     --_grid-line: color-mix(in srgb, CanvasText 16%, transparent);
   }
+  .edges-above {
+    position: absolute;
+    overflow: hidden;
+    pointer-events: none;
+    fill: none;
+    stroke: var(--war-color-on-surface, CanvasText);
+    stroke-width: 1.5;
+  }
+  .card[data-noselect] {
+    pointer-events: none;
+    cursor: default;
+  }
+  .card[data-locked] {
+    border-style: double;
+    border-width: 3px;
+  }
+  .lock {
+    flex: none;
+    inline-size: 1rem;
+    block-size: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+  }
   .guide {
     position: absolute;
     z-index: 2;

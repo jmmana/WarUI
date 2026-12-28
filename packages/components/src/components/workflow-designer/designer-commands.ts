@@ -1,5 +1,6 @@
 /** Deletion, label editing and transactions: the commands added on the base. */
 import type {
+  WorkflowAlignment,
   WorkflowDanglingEdgePolicy,
   WorkflowDirection,
   WorkflowDeletionResult,
@@ -147,6 +148,51 @@ export class WorkflowDesignerCommands extends WorkflowDesignerBase {
     { large }: { large?: boolean } = {},
   ): Promise<void> {
     (await this.getEditing())?.nudge(direction, large);
+  }
+
+  /** Aligns the selected steps to `options.alignReference`. */
+  async align(to: WorkflowAlignment): Promise<void> {
+    (await this.getEditing())?.align(to);
+  }
+
+  /** Spreads three or more selected steps, by their middles or their gaps. */
+  async distribute(
+    direction: 'horizontal' | 'vertical',
+    { by }: { by?: 'center' | 'gap' } = {},
+  ): Promise<void> {
+    (await this.getEditing())?.distribute(direction, by);
+  }
+
+  /** Locks steps, the selected ones by default. */
+  async lock(ids?: string | readonly string[]): Promise<void> {
+    (await this.getEditing())?.lock(
+      true,
+      ids === undefined ? undefined : [ids].flat(),
+    );
+  }
+
+  async unlock(ids?: string | readonly string[]): Promise<void> {
+    (await this.getEditing())?.lock(
+      false,
+      ids === undefined ? undefined : [ids].flat(),
+    );
+  }
+
+  async bringToFront(ids?: readonly string[]): Promise<void> {
+    (await this.getEditing())?.order('front', ids);
+  }
+
+  async sendToBack(ids?: readonly string[]): Promise<void> {
+    (await this.getEditing())?.order('back', ids);
+  }
+
+  /** Goes over the next step that overlaps. */
+  async bringForward(ids?: readonly string[]): Promise<void> {
+    (await this.getEditing())?.order('forward', ids);
+  }
+
+  async sendBackward(ids?: readonly string[]): Promise<void> {
+    (await this.getEditing())?.order('backward', ids);
   }
 
   isInTransaction(): boolean {

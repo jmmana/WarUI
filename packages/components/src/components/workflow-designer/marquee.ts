@@ -1,5 +1,6 @@
 /** Selecting by drawing a rectangle on the empty canvas. */
 import { createCanvasModel } from './canvas-model.js';
+import { getSelectableIds } from './lock.js';
 import { computeBox, getCovered } from './marquee-hits.js';
 import { getSelected } from './selection-state.js';
 import type { WarWorkflowDesigner } from './war-workflow-designer.js';
@@ -79,7 +80,9 @@ class Marquee {
         ? []
         : this.canvas.shadowRoot!.querySelectorAll('.diagram-connector');
     const contain = this.host.options.marqueeMode === 'contain';
-    return { rect, ids: getCovered(rect, model, lines, contain) };
+    const covered = getCovered(rect, model, lines, contain);
+    const { flow, options } = this.host;
+    return { rect, ids: getSelectableIds(flow, options, covered) };
   }
 
   #setCovered(ids: readonly string[]): void {

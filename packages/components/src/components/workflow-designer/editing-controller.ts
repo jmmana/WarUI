@@ -2,6 +2,7 @@
 import { getSelected } from './selection-state.js';
 import * as model from '@warlockcode/warui-core/workflow-designer/model';
 import type {
+  WorkflowAlignment,
   WorkflowChangeReason,
   WorkflowDanglingEdgePolicy,
   WorkflowDeletionResult,
@@ -9,11 +10,15 @@ import type {
   WorkflowPoint,
   WorkflowStep,
   WorkflowValue,
+  WorkflowZOrder,
 } from '@warlockcode/warui-core/workflow-designer/types';
 import type { ReactiveController } from 'lit';
 import { loadFeature } from '../../base/features.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
+import { applyAlign, applyDistribute } from './arrange-commands.js';
 import { handleCopy, handlePaste } from './clipboard-commands.js';
+import { applyLock } from './lock-commands.js';
+import { applyOrder } from './order-commands.js';
 import { applyNudge, applyOffset, applyPlaces } from './move-commands.js';
 import { handleDeletion } from './deletion-commands.js';
 import { createDesignerListeners } from './designer-events.js';
@@ -264,6 +269,25 @@ export class EditingController implements ReactiveController {
 
   nudge(direction: WorkflowDirection, large?: boolean): void {
     applyNudge(this, this.host, direction, large);
+  }
+
+  align(to: WorkflowAlignment): void {
+    applyAlign(this, this.host, to);
+  }
+
+  distribute(
+    direction: 'horizontal' | 'vertical',
+    by?: 'center' | 'gap',
+  ): void {
+    applyDistribute(this, this.host, direction, by);
+  }
+
+  order(command: WorkflowZOrder, ids?: readonly string[]): void {
+    applyOrder(this, this.host, command, ids);
+  }
+
+  lock(isLocked: boolean, ids?: readonly string[]): void {
+    applyLock(this, this.host, isLocked, ids);
   }
 
   copy(): void {

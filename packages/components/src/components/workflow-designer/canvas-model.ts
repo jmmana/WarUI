@@ -15,6 +15,8 @@ import type {
   WorkflowPoint,
   WorkflowStep,
 } from '@warlockcode/warui-core/workflow-designer/types';
+import { getLocked } from './lock.js';
+import { getDrawOrder } from './order.js';
 import {
   getBranchName,
   getStepName,
@@ -59,6 +61,7 @@ function createNodes(
   steps: readonly WorkflowStep[],
   t: Translate,
 ): DiagramNode[] {
+  const locked = getLocked(host.flow);
   return [...steps]
     .filter((step) => step.id.trim())
     .map((step) => {
@@ -68,6 +71,7 @@ function createNodes(
         name,
         getTypeName(host.types.get(step.type), t),
         status && t(`workflowStatus_${status}`),
+        locked.has(step.id) && t('workflowLockedState'),
       ];
       return {
         ...NODE,
@@ -153,6 +157,7 @@ export function createCanvasModel(
   );
   const { drag } = host.ui;
   const layoutKey = JSON.stringify([
+    host.flow.steps.map((step) => [step.zIndex, step.parent]),
     nodes,
     connectors,
     [...branches],
@@ -166,10 +171,16 @@ export function createCanvasModel(
     last?.layoutKey === layoutKey
       ? last.placed
       : computePlaced(nodes, connectors, orientation, own);
-  const moved = placed.map((node) => {
-    const by = drag?.ids.includes(node.id) ? drag : undefined;
-    return by ? { ...node, x: node.x + by.x, y: node.y + by.y } : node;
-  });
+  const rank = new Map(
+    getDrawOrder(host.flow.steps).map((id, index) => [id, index]),
+  );
+  const at = (node: DiagramNode) => rank.get(node.id) ?? rank.size;
+  const moved = [...placed]
+    .sort((a, b) => at(a) - at(b))
+    .map((node) => {
+      const by = drag?.ids.includes(node.id) ? drag : undefined;
+      return by ? { ...node, x: node.x + by.x, y: node.y + by.y } : node;
+    });
   const next = {
     key,
     layoutKey,

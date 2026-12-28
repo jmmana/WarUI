@@ -2,6 +2,7 @@
 import type { WorkflowModifierAction } from '@warlockcode/warui-core/workflow-designer/types';
 import type { ReactiveController } from 'lit';
 import { KeyboardFocus } from './keyboard-focus.js';
+import { getSelectableIds } from './lock.js';
 import { createMarqueeListener } from './marquee.js';
 import { getScope } from './selection-scope.js';
 import { computeSelectable, getSelected } from './selection-state.js';
@@ -113,7 +114,11 @@ export class SelectionController implements ReactiveController {
     { append, focus, scroll }: SelectOptions = {},
   ): Promise<void> {
     await this.host.updateComplete;
-    const known = computeSelectable(this.host, ids);
+    const known = getSelectableIds(
+      this.host.flow,
+      this.host.options,
+      computeSelectable(this.host, ids),
+    );
     const unknown = ids.filter((id) => !known.includes(id));
     if (unknown.length)
       console.warn(

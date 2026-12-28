@@ -57,6 +57,8 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnMoveStart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnMove { get; set; }
     [Parameter] public EventCallback<JsonElement> OnMoveEnd { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLockChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnZOrderChange { get; set; }
     [Parameter] public EventCallback<WarWorkflowDesignerMarqueeStartDetail> OnMarqueeStart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnMarqueeEnd { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFocusChange { get; set; }
@@ -110,6 +112,8 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
                 ["war-move-start"] = nameof(ReceiveOnMoveStart),
                 ["war-move"] = nameof(ReceiveOnMove),
                 ["war-move-end"] = nameof(ReceiveOnMoveEnd),
+                ["war-lock-change"] = nameof(ReceiveOnLockChange),
+                ["war-z-order-change"] = nameof(ReceiveOnZOrderChange),
                 ["war-marquee-start"] = nameof(ReceiveOnMarqueeStart),
                 ["war-marquee-end"] = nameof(ReceiveOnMarqueeEnd),
                 ["war-focus-change"] = nameof(ReceiveOnFocusChange),
@@ -253,6 +257,18 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
     public async Task ReceiveOnMoveEnd(JsonElement detail)
     {
         await OnMoveEnd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLockChange(JsonElement detail)
+    {
+        await OnLockChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnZOrderChange(JsonElement detail)
+    {
+        await OnZOrderChange.InvokeAsync(detail);
     }
 
     [JSInvokable]
