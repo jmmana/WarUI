@@ -1,8 +1,51 @@
 /** Where focus goes after a send, and the Retry of the summary (F16, F19). */
+import { devWarn } from '../../base/dev-warn.js';
 import type { FormController } from './form-controller.js';
+import { getFirstInvalid, setFocus } from './form-focus.js';
 import { getFocused, handleLostFocus } from './form-submit-lifecycle.js';
 
-const FIELDS = 'input:not([type="hidden"]), select, textarea';
+/** These take focus by themselves: their Tab order is never touched. */
+const CONTROLS = 'input, select, textarea, button, a[href]';
+
+/** The first field that can take focus, found as `errorFocus` finds one. */
+function setFirstFocus(form: FormController): void {
+  const paths = form.groups
+    .filter((group) =>
+      group.elements.some((element) => !element.matches('[type="hidden"]')),
+    )
+    .map((group) => group.path);
+  const path = getFirstInvalid(form, paths);
+  if (path !== undefined) void setFocus(form, path);
+}
+
+/** The element of a selector; one that cannot be read is warned about. */
+function getSelected(
+  { host }: FormController,
+  selector: string,
+): HTMLElement | null {
+  try {
+    return (
+      (host.getRootNode() as Document).querySelector<HTMLElement>(selector) ??
+      host.querySelector<HTMLElement>(selector)
+    );
+  } catch {
+    devWarn('war-form', `focusAfterSuccess "${selector}" is not a selector.`);
+    return null;
+  }
+}
+
+/** Focuses what the page named; a message gets a `tabindex` when it needs one. */
+function setSelectedFocus(form: FormController, selector: string): void {
+  const target = getSelected(form, selector);
+  if (!target) return;
+  const field = form.groups.find((group) => group.elements.includes(target));
+  if (field) return void setFocus(form, field.path);
+  target.focus();
+  if (target.matches(CONTROLS)) return;
+  if (getFocused(form.host.ownerDocument) === target) return;
+  target.tabIndex = -1;
+  target.focus();
+}
 
 /**
  * `focusAfterSuccess`: `first` for the first field, or a selector, like that of
@@ -14,17 +57,8 @@ export function handleSuccessFocus(form: FormController): void {
   if (!wanted) return handleLostFocus(form, getFocused(host.ownerDocument));
   // A new task: the page draws its message first.
   setTimeout(() => {
-    const root = host.getRootNode() as Document;
-    const target =
-      wanted === 'first'
-        ? form.form?.querySelector<HTMLElement>(FIELDS)
-        : (root.querySelector<HTMLElement>(wanted) ??
-          host.querySelector<HTMLElement>(wanted));
-    if (!target) return;
-    target.focus();
-    if (getFocused(host.ownerDocument) === target) return;
-    target.tabIndex = -1;
-    target.focus();
+    if (wanted === 'first') setFirstFocus(form);
+    else setSelectedFocus(form, wanted);
   });
 }
 

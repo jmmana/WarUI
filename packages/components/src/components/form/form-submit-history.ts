@@ -46,11 +46,18 @@ function getSecrets(
   return [String(value), String(value).trim()].filter(Boolean);
 }
 
-/** `text` with every secret taken out, the longest first. */
+/**
+ * `text` with every secret taken out, the longest first. A text with a short
+ * one goes whole: the holes left behind would spell it.
+ */
 function formatRedacted(text: string, secrets: ReadonlySet<string>): string {
-  return [...secrets]
-    .sort((a, b) => b.length - a.length)
-    .reduce((left, secret) => left.replaceAll(secret, '[redacted]'), text);
+  const found = [...secrets].sort((a, b) => b.length - a.length);
+  if (found.some((secret) => secret.length < 4 && text.includes(secret)))
+    return '[redacted]';
+  return found.reduce(
+    (left, secret) => left.replaceAll(secret, '[redacted]'),
+    text,
+  );
 }
 
 /** A copy with secrets masked, by path and by value, and files as notes. */

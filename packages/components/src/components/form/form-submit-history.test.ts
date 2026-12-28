@@ -88,3 +88,14 @@ describe('submission history', () => {
     expect(box.children).toHaveLength(0);
   });
 });
+
+it('F27 takes a whole text that holds a short secret', async () => {
+  const element = await createMounted(
+    { devtools: true, onSubmit: vi.fn() },
+    '<form><input name="who" value="banana"><input type="password" name="pin" value="a"><button type="submit">Send</button></form>',
+  );
+  await element.submit();
+  const [entry] = element.getSubmissionHistory!();
+  expect(JSON.stringify(entry)).not.toContain('b[redacted]');
+  expect(JSON.stringify(entry)).toContain('"who":"[redacted]"');
+});

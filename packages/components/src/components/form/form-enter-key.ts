@@ -27,6 +27,13 @@ function getReachable(form: FormController): HTMLElement[] {
     .filter((element) => !element.matches(':disabled, [type="hidden"]'));
 }
 
+/** The field `lastField` sends from: Enter in a textarea only adds a line. */
+export function getLastField(form: FormController): HTMLElement | undefined {
+  return getReachable(form)
+    .reverse()
+    .find((field) => !field.localName.endsWith('textarea'));
+}
+
 /** Moves to the field after the one that has the key. */
 function setNextFocus(fields: HTMLElement[], path: Element[]): void {
   const at = fields.findIndex((field) => path.includes(field));
@@ -65,6 +72,7 @@ export function handleEnterKey(
   const isLast = path.includes(fields.at(-1)!);
   if (policy === 'native' && (!enterAdvancesFocus || isLast)) return;
   event.preventDefault();
-  if (policy === 'lastField' && isLast) return handleSend(form);
+  if (policy === 'lastField' && path.includes(getLastField(form)!))
+    return handleSend(form);
   if (enterAdvancesFocus) setNextFocus(fields, path);
 }

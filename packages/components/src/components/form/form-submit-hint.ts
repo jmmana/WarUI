@@ -4,10 +4,12 @@ import {
   isApplePlatform,
   resolvePlatform,
 } from '../../controllers/platform.js';
+import { getLastField } from './form-enter-key.js';
 import { SUBMIT_BUTTONS } from './form-submit-busy.js';
 import type { FormController } from './form-controller.js';
 
 const hints = new WeakMap<FormController, HTMLElement>();
+const described = new WeakMap<FormController, readonly Element[]>();
 let count = 0;
 
 /** `enterSubmitHint`, else our words for the policy; empty when none is due. */
@@ -26,13 +28,11 @@ function getHintText(form: FormController): string {
 function getDescribed(form: FormController): Element[] {
   const page = form.form ?? form.host;
   const { enterKeySubmit: policy } = form.host;
-  const fields = [
-    ...page.querySelectorAll('input:not([type="hidden"]), select'),
-  ];
+  const last = policy === 'lastField' ? getLastField(form) : undefined;
   return [
     ...page.querySelectorAll(SUBMIT_BUTTONS),
     ...(policy === 'modifier' ? page.querySelectorAll('textarea') : []),
-    ...(policy === 'lastField' ? fields.slice(-1) : []),
+    ...(last ? [last] : []),
   ];
 }
 
@@ -51,6 +51,9 @@ export function renderEnterHint(form: FormController): void {
   if (hint.textContent !== text) hint.textContent = text;
   if (text && !hint.isConnected) form.host.append(hint);
   if (!text) hint.remove();
-  for (const element of getDescribed(form))
-    setDescribedBy(element, hint.id, !!text);
+  const now = text ? getDescribed(form) : [];
+  for (const element of described.get(form) ?? [])
+    if (!now.includes(element)) setDescribedBy(element, hint.id, false);
+  for (const element of now) setDescribedBy(element, hint.id, true);
+  described.set(form, now);
 }
