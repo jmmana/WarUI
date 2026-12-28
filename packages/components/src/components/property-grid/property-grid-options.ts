@@ -1,6 +1,6 @@
 /** The data options of `war-property-grid`: binding, commits and history. */
 import type { PropertyDeclarations } from 'lit';
-import { PropertyGridSortApi } from './sort-api.js';
+import { PropertyGridForwardedApi } from './forwarded-api.js';
 import type { WarPropertySorting } from './sort-types.js';
 import type {
   WarPropertyChangeDecision,
@@ -31,7 +31,7 @@ import type {
 } from './property-grid-types.js';
 
 /** Reactive options that only the lazy code reads. */
-export abstract class PropertyGridOptions extends PropertyGridSortApi {
+export abstract class PropertyGridOptions extends PropertyGridForwardedApi {
   static override properties: PropertyDeclarations = {
     // Read by the lazy code only; no attribute. These three load it; the rest
     // become reactive when it arrives (`lazy-options.ts`).
@@ -198,6 +198,10 @@ export abstract class PropertyGridOptions extends PropertyGridSortApi {
    * from a `defaultValue`.
    */
   declare showModifiedIndicator: boolean | undefined;
+  /** Bold labels for values away from their default, instead of changed rows. */
+  declare highlightNonDefault: boolean | undefined;
+  /** `false` hides the dirty marks of rows. */
+  declare trackDirty: boolean | undefined;
   /** `block` (the default) keeps an invalid value out of the object. */
   declare invalidCommitPolicy: 'block' | 'allowAndFlag' | undefined;
   /** `false` takes the description panel away; so does `hideDescription`. */

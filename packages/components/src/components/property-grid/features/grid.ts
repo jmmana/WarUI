@@ -41,6 +41,7 @@ export { applyDiscard, applyPending, applyTransaction } from '../batch.js';
 export * from '../grid-reports.js';
 export { updateFromSource, resolveConflict } from '../refresh.js';
 export { loadAgain } from '../lazy-values.js';
+export * as api from '../forwarded-methods.js';
 
 /** Sets a schema that can be read; else says why and keeps the old one. */
 export function applySchema(host: WarPropertyGrid, schema: unknown): boolean {

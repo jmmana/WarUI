@@ -202,6 +202,8 @@ export interface WarPropertyDescriptor<Meta = Record<string, unknown>> {
    * function is called for a fresh value each time.
    */
   readonly defaultValue?: unknown;
+  /** Says whether there is a default; else the `defaultValue` key does. */
+  readonly hasDefault?: boolean;
   /** Descriptors of a nested object. */
   readonly properties?: WarPropertyDescriptors;
   /** Descriptor of each element of an array. */

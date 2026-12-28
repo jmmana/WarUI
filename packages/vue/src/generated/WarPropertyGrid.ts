@@ -110,6 +110,8 @@ type NativeElement = HTMLElement & {
   inferenceDepth?: number | undefined;
   inferenceRules?: WarPropertyInferenceRules | undefined;
   showModifiedIndicator?: boolean | undefined;
+  highlightNonDefault?: boolean | undefined;
+  trackDirty?: boolean | undefined;
   invalidCommitPolicy?: 'block' | 'allowAndFlag' | undefined;
   showHelpPanel?: boolean | undefined;
   helpPanelPosition?: 'bottom' | 'right' | undefined;
@@ -295,6 +297,10 @@ export const WarPropertyGrid = defineComponent({
     showModifiedIndicator: {
       type: null as unknown as PropType<boolean | undefined>,
     },
+    highlightNonDefault: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    trackDirty: { type: null as unknown as PropType<boolean | undefined> },
     invalidCommitPolicy: {
       type: null as unknown as PropType<'block' | 'allowAndFlag' | undefined>,
     },
@@ -503,6 +509,13 @@ export const WarPropertyGrid = defineComponent({
       event instanceof CustomEvent,
     'selection-change': (event: CustomEvent<{ selectedProperty: string }>) =>
       event instanceof CustomEvent,
+    'dirty-paths-change': (event: CustomEvent<{ paths: string[] }>) =>
+      event instanceof CustomEvent,
+    'non-default-change': (
+      event: CustomEvent<{ path: string; nonDefault: boolean }>,
+    ) => event instanceof CustomEvent,
+    'changes-accepted': (event: CustomEvent<{ paths: string[] }>) =>
+      event instanceof CustomEvent,
     'properties-change': (
       event: CustomEvent<{ added: string[]; removed: string[] }>,
     ) => event instanceof CustomEvent,
@@ -583,6 +596,8 @@ export const WarPropertyGrid = defineComponent({
         syncProp(node, 'inferenceDepth', props.inferenceDepth);
         syncProp(node, 'inferenceRules', props.inferenceRules);
         syncProp(node, 'showModifiedIndicator', props.showModifiedIndicator);
+        syncProp(node, 'highlightNonDefault', props.highlightNonDefault);
+        syncProp(node, 'trackDirty', props.trackDirty);
         syncProp(node, 'invalidCommitPolicy', props.invalidCommitPolicy);
         syncProp(node, 'showHelpPanel', props.showHelpPanel);
         syncProp(node, 'helpPanelPosition', props.helpPanelPosition);
@@ -810,6 +825,21 @@ export const WarPropertyGrid = defineComponent({
             event: CustomEvent<{ selectedProperty: string }>,
           ) => {
             emit('selection-change', event);
+          },
+          'on:war-dirty-paths-change': (
+            event: CustomEvent<{ paths: string[] }>,
+          ) => {
+            emit('dirty-paths-change', event);
+          },
+          'on:war-non-default-change': (
+            event: CustomEvent<{ path: string; nonDefault: boolean }>,
+          ) => {
+            emit('non-default-change', event);
+          },
+          'on:war-changes-accepted': (
+            event: CustomEvent<{ paths: string[] }>,
+          ) => {
+            emit('changes-accepted', event);
           },
           'on:war-properties-change': (
             event: CustomEvent<{ added: string[]; removed: string[] }>,

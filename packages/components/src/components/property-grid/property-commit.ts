@@ -13,6 +13,7 @@ import {
 } from './object-path.js';
 import { formatName, formatScalar } from './property-infer.js';
 import { getDefault } from './constraints.js';
+import { hasDeclaredDefault } from './defaults.js';
 import { applyValidity } from './validity.js';
 import { getRegion } from './binding.js';
 import type { WarPropertyChangeSource } from './property-grid-types.js';
@@ -256,7 +257,9 @@ function getOriginals(
   const descriptor = getPathDescriptor(context.host, path);
   return state.baselines.map((baseline) =>
     createSnapshot(
-      getDefault(descriptor) ?? getPath(baseline, path),
+      hasDeclaredDefault(descriptor)
+        ? getDefault(descriptor)
+        : getPath(baseline, path),
       isCopyable,
       createNodeCopy,
     ),
@@ -270,6 +273,7 @@ export function applyDefault(
 ): Outcome {
   const state = getState(context.host);
   state.pending.delete(getRowId(path));
+  state.marked.delete(getRowId(path));
   const before = state.targets.map((target) => getPath(target, path));
   const after = getOriginals(context, path);
   if (before.every((value, i) => isEqual(value, after[i]))) {

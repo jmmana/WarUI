@@ -114,6 +114,8 @@ type NativeElement = HTMLElement & {
   inferenceDepth?: number | undefined;
   inferenceRules?: WarPropertyInferenceRules | undefined;
   showModifiedIndicator?: boolean | undefined;
+  highlightNonDefault?: boolean | undefined;
+  trackDirty?: boolean | undefined;
   invalidCommitPolicy?: 'block' | 'allowAndFlag' | undefined;
   showHelpPanel?: boolean | undefined;
   helpPanelPosition?: 'bottom' | 'right' | undefined;
@@ -217,6 +219,8 @@ export interface WarPropertyGridProps extends Omit<
   | 'inferenceDepth'
   | 'inferenceRules'
   | 'showModifiedIndicator'
+  | 'highlightNonDefault'
+  | 'trackDirty'
   | 'invalidCommitPolicy'
   | 'showHelpPanel'
   | 'helpPanelPosition'
@@ -275,6 +279,9 @@ export interface WarPropertyGridProps extends Omit<
   | 'onVariantChange'
   | 'onDescriptorLoadError'
   | 'onSelectionChange'
+  | 'onDirtyPathsChange'
+  | 'onNonDefaultChange'
+  | 'onChangesAccepted'
   | 'onPropertiesChange'
   | 'onSortError'
   | 'onMetadataRecomputed'
@@ -348,6 +355,8 @@ export interface WarPropertyGridProps extends Omit<
   inferenceDepth?: number | undefined;
   inferenceRules?: WarPropertyInferenceRules | undefined;
   showModifiedIndicator?: boolean | undefined;
+  highlightNonDefault?: boolean | undefined;
+  trackDirty?: boolean | undefined;
   invalidCommitPolicy?: 'block' | 'allowAndFlag' | undefined;
   showHelpPanel?: boolean | undefined;
   helpPanelPosition?: 'bottom' | 'right' | undefined;
@@ -484,6 +493,11 @@ export interface WarPropertyGridProps extends Omit<
   onSelectionChange?: (
     event: CustomEvent<{ selectedProperty: string }>,
   ) => void;
+  onDirtyPathsChange?: (event: CustomEvent<{ paths: string[] }>) => void;
+  onNonDefaultChange?: (
+    event: CustomEvent<{ path: string; nonDefault: boolean }>,
+  ) => void;
+  onChangesAccepted?: (event: CustomEvent<{ paths: string[] }>) => void;
   onPropertiesChange?: (
     event: CustomEvent<{ added: string[]; removed: string[] }>,
   ) => void;
@@ -558,6 +572,8 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       inferenceDepth,
       inferenceRules,
       showModifiedIndicator,
+      highlightNonDefault,
+      trackDirty,
       invalidCommitPolicy,
       showHelpPanel,
       helpPanelPosition,
@@ -616,6 +632,9 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       onVariantChange,
       onDescriptorLoadError,
       onSelectionChange,
+      onDirtyPathsChange,
+      onNonDefaultChange,
+      onChangesAccepted,
       onPropertiesChange,
       onSortError,
       onMetadataRecomputed,
@@ -694,6 +713,8 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'inferenceDepth', inferenceDepth);
       syncProp(node, 'inferenceRules', inferenceRules);
       syncProp(node, 'showModifiedIndicator', showModifiedIndicator);
+      syncProp(node, 'highlightNonDefault', highlightNonDefault);
+      syncProp(node, 'trackDirty', trackDirty);
       syncProp(node, 'invalidCommitPolicy', invalidCommitPolicy);
       syncProp(node, 'showHelpPanel', showHelpPanel);
       syncProp(node, 'helpPanelPosition', helpPanelPosition);
@@ -933,6 +954,20 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         onSelectionChange?.(event as CustomEvent<{ selectedProperty: string }>);
       };
       node.addEventListener('war-selection-change', handleonSelectionChange);
+      const handleonDirtyPathsChange = (event: Event) => {
+        onDirtyPathsChange?.(event as CustomEvent<{ paths: string[] }>);
+      };
+      node.addEventListener('war-dirty-paths-change', handleonDirtyPathsChange);
+      const handleonNonDefaultChange = (event: Event) => {
+        onNonDefaultChange?.(
+          event as CustomEvent<{ path: string; nonDefault: boolean }>,
+        );
+      };
+      node.addEventListener('war-non-default-change', handleonNonDefaultChange);
+      const handleonChangesAccepted = (event: Event) => {
+        onChangesAccepted?.(event as CustomEvent<{ paths: string[] }>);
+      };
+      node.addEventListener('war-changes-accepted', handleonChangesAccepted);
       const handleonPropertiesChange = (event: Event) => {
         onPropertiesChange?.(
           event as CustomEvent<{ added: string[]; removed: string[] }>,
@@ -1033,6 +1068,18 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         node.removeEventListener(
           'war-selection-change',
           handleonSelectionChange,
+        );
+        node.removeEventListener(
+          'war-dirty-paths-change',
+          handleonDirtyPathsChange,
+        );
+        node.removeEventListener(
+          'war-non-default-change',
+          handleonNonDefaultChange,
+        );
+        node.removeEventListener(
+          'war-changes-accepted',
+          handleonChangesAccepted,
         );
         node.removeEventListener(
           'war-properties-change',
