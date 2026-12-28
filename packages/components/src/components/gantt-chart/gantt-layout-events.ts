@@ -17,7 +17,7 @@ import {
 import type { WarGanttChart } from './war-gantt-chart.js';
 
 interface State {
-  /** Calls of `applyLayoutSuspend()` not yet matched. */
+  /** Calls of `suspendLayout()` not yet matched. */
   depth: number;
   open?: () => void;
   /** A reason to tell after the next drawing, whatever changed. */
@@ -56,7 +56,7 @@ export function applyLayoutResume(host: WarGanttChart): void {
   if (!state.depth) {
     devWarn(
       'war-gantt-chart',
-      'applyLayoutResume() without applyLayoutSuspend().',
+      'resumeLayout() without suspendLayout().',
     );
     return;
   }

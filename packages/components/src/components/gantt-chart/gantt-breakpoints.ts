@@ -10,10 +10,22 @@ import type { WarGanttChart } from './war-gantt-chart.js';
 /** Pixels past a breakpoint before it is left, so it cannot flicker. */
 const SLACK = 8;
 
-interface Kept {
-  paneMode: WarGanttPaneMode | undefined;
+/** The layout of the person, kept while a breakpoint has another. */
+export interface Kept {
+  choice: WarGanttPaneMode | undefined;
+  /** What `layout.paneMode` said when `choice` was kept. */
+  asked: WarGanttPaneMode | undefined;
   collapsed: WarGanttPane | '';
 }
+
+const keptLayouts = new WeakMap<WarGanttChart, Kept>();
+
+/** The kept layout while a breakpoint applies; changing it is kept too. */
+export const getKeptLayout = (host: WarGanttChart) => keptLayouts.get(host);
+
+/** The kept pane mode, unless the app has asked for another since. */
+export const getKeptChoice = (host: WarGanttChart, kept: Kept) =>
+  kept.asked === host.layout?.paneMode ? kept.choice : undefined;
 
 const getName = (breakpoint: WarGanttBreakpoint) =>
   breakpoint.name ?? String(breakpoint.width);
@@ -32,9 +44,9 @@ export function getBreakpoint(
     });
 }
 
-function applyMode(host: WarGanttChart, paneMode?: WarGanttPaneMode): void {
-  if (paneMode !== host.layout?.paneMode)
-    host.layout = { ...host.layout, paneMode };
+function applyMode(host: WarGanttChart, mode?: WarGanttPaneMode): void {
+  host.paneChoice = mode;
+  host.requestUpdate();
 }
 
 /** Does what the breakpoint asks for. */
@@ -49,7 +61,7 @@ function applyAction(
 
 /** Puts back the layout there was before the first breakpoint. */
 function applyKeptLayout(host: WarGanttChart, kept: Kept): void {
-  applyMode(host, kept.paneMode);
+  applyMode(host, getKeptChoice(host, kept));
   if (kept.collapsed === getCollapsed(host)) return;
   if (kept.collapsed) applyCollapse(host, kept.collapsed);
   else applyExpand(host);
@@ -60,7 +72,6 @@ export function createBreakpointController(
   host: WarGanttChart,
 ): ReactiveController {
   let active = '';
-  let kept: Kept | undefined;
   return {
     hostUpdated: () => {
       const list = host.layout?.responsiveBreakpoints ?? [];
@@ -72,14 +83,16 @@ export function createBreakpointController(
       if (name === active) return;
       const previous = active;
       active = name;
+      const kept = keptLayouts.get(host);
       if (kept) applyKeptLayout(host, kept);
       else
-        kept = {
-          paneMode: host.layout?.paneMode,
+        keptLayouts.set(host, {
+          choice: host.paneChoice,
+          asked: host.layout?.paneMode,
           collapsed: getCollapsed(host),
-        };
+        });
       if (next) applyAction(host, next);
-      else kept = undefined;
+      else keptLayouts.delete(host);
       const fmt = new GanttFormat(host.languageTag);
       handleAnnounce(host, fmt.text(next ? 'LayoutNarrow' : 'LayoutBack'));
       const detail = { previous, current: name };

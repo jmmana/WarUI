@@ -13,7 +13,10 @@ export interface WarGanttScrollOptions {
 }
 
 export interface WarGanttScrollResult {
-  /** True when the target was out of reach and the nearest one was taken. */
+  /**
+   * True when the target could not be put where `align` says (out of range,
+   * or too near an end), so the nearest scroll position was taken.
+   */
   clamped: boolean;
   top: number;
   left: number;

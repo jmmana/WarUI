@@ -3,7 +3,7 @@
  * the code is in the pane part.
  */
 import type * as Pane from './features/pane.js';
-import type { WarGanttPane } from './gantt-a11y-types.js';
+import type { WarGanttPane, WarGanttPaneMode } from './gantt-a11y-types.js';
 import { GanttBase } from './gantt-base.js';
 import type {
   WarGanttLayoutMetrics,
@@ -14,13 +14,22 @@ import type {
 } from './gantt-layout-types.js';
 
 export abstract class GanttLayoutApi extends GanttBase {
+  /** @internal A pane mode from a breakpoint or a kept layout. */
+  declare paneChoice?: WarGanttPaneMode;
   /** Closes a pane to zero width; `expandPane()` brings it back. */
   abstract collapsePane(pane: WarGanttPane): void;
   /** Opens the closed pane at the width it had. */
   abstract expandPane(): void;
-  /** Measures and draws again; resolves once drawn. */
+  /**
+   * Measures and draws again; resolves once drawn. Called while suspended it
+   * resolves after `resumeLayout()`, as the scroll methods do: an `await`
+   * between suspend and resume never ends.
+   */
   abstract refreshLayout(): Promise<void>;
-  /** Holds drawing until `resumeLayout()`; calls nest. */
+  /**
+   * Holds drawing until `resumeLayout()`; calls nest. Do not `await`
+   * `refreshLayout()` or a scroll method before resuming.
+   */
   abstract suspendLayout(): void;
   /** Draws what waited, once every `suspendLayout()` is matched. */
   abstract resumeLayout(): void;
@@ -36,7 +45,10 @@ export abstract class GanttLayoutApi extends GanttBase {
   abstract setScrollState(
     state: Partial<WarGanttScrollState>,
   ): Promise<WarGanttScrollResult>;
-  /** Scrolls to a row by its place among the rows shown. */
+  /**
+   * Scrolls to a row by its place among the rows shown. While suspended it,
+   * like every scroll method, resolves after `resumeLayout()`.
+   */
   abstract scrollToRow(
     index: number,
     options?: WarGanttScrollOptions,

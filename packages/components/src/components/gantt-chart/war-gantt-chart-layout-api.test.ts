@@ -189,12 +189,76 @@ describe('GANT-A01-F16 breakpoints', () => {
     expect(onBreakpointChange.mock.calls).toEqual([
       [{ previous: '', current: 'narrow' }],
     ]);
-    expect(chart.getLayoutState().collapsedPane).toBe('grid');
-    await resize(1000);
+    const grid = () => chart.shadowRoot!.querySelector('.grid-pane')!;
+    expect(grid().hasAttribute('inert')).toBe(true);
+    // The state to keep is the person's, not the breakpoint's.
     expect(chart.getLayoutState().collapsedPane).toBe('');
+    await resize(1000);
+    expect(grid().hasAttribute('inert')).toBe(false);
     expect(onBreakpointChange).toHaveBeenLastCalledWith({
       previous: 'narrow',
       current: '',
+    });
+  });
+
+  it('leaves `layout` alone and keeps the mode when it is set again', async () => {
+    let width = 1000;
+    setSizes(() => width);
+    const list = [{ width: 700, action: 'grid' as const }];
+    const layout = { responsiveBreakpoints: list };
+    const chart = await createPlain({ layout });
+    width = 650;
+    await chart.refreshLayout();
+    await chart.updateComplete;
+    expect(chart.layout).toBe(layout);
+    chart.layout = { responsiveBreakpoints: list };
+    await chart.updateComplete;
+    expect(chart.shownView).toBe('table');
+    // A mode the app changes to wins until the next crossing.
+    chart.layout = { responsiveBreakpoints: list, paneMode: 'timeline' };
+    await chart.updateComplete;
+    expect(chart.shownView).toBe('timeline');
+  });
+});
+
+describe('GANT-A01 layout arguments that make no sense', () => {
+  it('takes unknown values and null as not given', async () => {
+    const chart = await createPlain();
+    await expect(
+      chart.scrollToRow(4, { align: 'weird' as never }),
+    ).resolves.toMatchObject({ clamped: false, top: 144 });
+    await expect(chart.scrollToRow(3, null as never)).resolves.toMatchObject({
+      top: 108,
+    });
+    await chart.setScrollState(null as never);
+    await expect(
+      chart.setScrollState({ top: 'a' as never }),
+    ).resolves.toMatchObject({ clamped: true, top: 108 });
+    for (const bad of [
+      { paneMode: 'nope' },
+      { collapsedPane: 'nope' },
+      { splitterUnit: 'em' },
+    ])
+      await expect(
+        chart.setLayoutState({ version: 1, ...bad } as never),
+      ).resolves.toBe(false);
+  });
+
+  it('says clamped when the place asked for is out of reach', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400);
+    const chart = await createPlain();
+    // The first row cannot be at the bottom, by either method.
+    await expect(
+      chart.scrollToRow(0, { align: 'end' }),
+    ).resolves.toMatchObject({ clamped: true });
+    await expect(
+      chart.scrollToTask('t0', { align: 'end' }),
+    ).resolves.toMatchObject({ clamped: true });
+    await expect(
+      chart.scrollToDate('2040-01-01', { align: 'start' }),
+    ).resolves.toMatchObject({ clamped: true });
+    await expect(chart.scrollToRow(20)).resolves.toMatchObject({
+      clamped: false,
     });
   });
 });

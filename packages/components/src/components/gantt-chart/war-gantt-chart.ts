@@ -209,7 +209,7 @@ export class WarGanttChart extends GanttMethods {
   /** @internal The view after fitting it to the width. */
   get shownView(): WarGanttView {
     if (getViewMode(this) === 'table') return 'table';
-    const pane = this.layout?.paneMode;
+    const pane = this.paneChoice ?? this.layout?.paneMode;
     const name = pane ? (pane === 'grid' ? 'table' : pane) : getViewName(this);
     if (name === 'split' && this.layoutMode === 'timeline-only')
       return 'timeline';

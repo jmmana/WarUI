@@ -20,6 +20,20 @@ const getClamped = (value: number, max: number) =>
 const getTimelinePane = (host: WarGanttChart) =>
   host.renderRoot.querySelector<HTMLElement>('.timeline-pane');
 
+/** The options as given, without `null` and unknown values. */
+function getOptions(
+  options: WarGanttScrollOptions | null | undefined,
+): WarGanttScrollOptions {
+  const { align, behavior, focus } = options ?? {};
+  return {
+    align: ['start', 'center', 'end', 'nearest'].includes(align!)
+      ? align
+      : undefined,
+    behavior: behavior === 'auto' || behavior === 'smooth' ? behavior : undefined,
+    focus,
+  };
+}
+
 /** How the scroll moves; who asks for less motion gets a jump. */
 function getBehavior(host: WarGanttChart, options: WarGanttScrollOptions) {
   const asked = options.behavior;
@@ -115,15 +129,16 @@ function applyDayPlace(
   const left = host.viewport.isRtl ? -next : next;
   const behavior = getBehavior(host, options);
   pane.scrollTo({ left, behavior });
-  return x < 0 || x > width;
+  return next !== target;
 }
 
 /** Scrolls to the row at `index` among those shown. */
 export function applyRowScroll(
   host: WarGanttChart,
   index: number,
-  options: WarGanttScrollOptions = {},
+  given?: WarGanttScrollOptions | null,
 ): Promise<WarGanttScrollResult> {
+  const options = getOptions(given);
   applyLockRelease(host);
   const { rows } = getRows(host);
   const at = getClamped(Math.round(index) || 0, rows.length - 1);
@@ -136,11 +151,12 @@ export function applyRowScroll(
 export function applyDateScroll(
   host: WarGanttChart,
   date: string | Date | undefined,
-  options: WarGanttScrollOptions = {},
+  given?: WarGanttScrollOptions | null,
 ): Promise<WarGanttScrollResult> {
+  const options = getOptions(given);
   applyLockRelease(host);
   const day = date === undefined ? getToday(host) : parseDay(date);
-  if (day === undefined) return getResult(host, true);
+  if (day === undefined || !Number.isFinite(day)) return getResult(host, true);
   const isOff = applyDayPlace(host, day, options);
   return getResult(host, isOff, getBehavior(host, options));
 }
@@ -149,22 +165,24 @@ export function applyDateScroll(
 export async function applyTaskScroll(
   host: WarGanttChart,
   id: string,
-  options: WarGanttScrollOptions = {},
+  given?: WarGanttScrollOptions | null,
 ): Promise<WarGanttScrollResult> {
+  const options = getOptions(given);
   applyLockRelease(host);
   const node = getData(host).model.byId.get(id);
   if (!node) return getResult(host, true);
   for (let p = node.parent; p; p = p.parent) host.expand(p.id);
   host.activeId = id;
   await host.updateComplete;
+  let isOff = false;
   if (!options.align) applyScrollRow(host, id, true);
   else {
     const at = getRows(host).rows.findIndex((row) => row.id === id);
-    applyRowPlace(host, at, options);
-    if (node.dated) applyDayPlace(host, node.start, options);
+    isOff = applyRowPlace(host, at, options);
+    if (node.dated) isOff = applyDayPlace(host, node.start, options) || isOff;
   }
   if (options.focus) focusCell(host, id, 0);
-  return getResult(host, false, getBehavior(host, options));
+  return getResult(host, isOff, getBehavior(host, options));
 }
 
 /** Where both panes are scrolled to. */
@@ -182,8 +200,9 @@ export function getScrollState(
 /** Scrolls back to what `getScrollState` gave. */
 export async function setScrollState(
   host: WarGanttChart,
-  state: Partial<WarGanttScrollState> = {},
+  given?: Partial<WarGanttScrollState> | null,
 ): Promise<WarGanttScrollResult> {
+  const state = given ?? {};
   await host.updateComplete;
   const { top, left, gridLeft } = state;
   if (Number.isFinite(top)) host.bodyScrollTop = top!;
@@ -191,7 +210,9 @@ export async function setScrollState(
   if (Number.isFinite(gridLeft)) host.gridScrollLeft = gridLeft!;
   const now = getScrollState(host);
   const isOff = (['top', 'left', 'gridLeft'] as const).some(
-    (key) => state[key] !== undefined && Math.abs(state[key] - now[key]!) > 1,
+    (key) =>
+      // Written this way round so that what is not a number counts as off.
+      state[key] !== undefined && !(Math.abs(+state[key] - now[key]!) <= 1),
   );
   return getResult(host, isOff);
 }

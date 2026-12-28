@@ -27,7 +27,8 @@ const CALLS: Record<string, Call> = {
   resumeLayout: applyLayoutResume,
   getLayoutMetrics,
   getLayoutState,
-  setLayoutState,
+  // Only the state: the second argument is for the kept layout.
+  setLayoutState: (host, state) => setLayoutState(host, state),
   getScrollState,
   setScrollState,
   scrollToRow: applyRowScroll,
