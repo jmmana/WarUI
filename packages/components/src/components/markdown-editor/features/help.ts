@@ -1,6 +1,8 @@
 /** Help: the keyboard shortcut list shown while `helpOpen` is set. */
+import { mdHelpStyles } from '../md-styles-help.js';
 import { html } from 'lit';
 import type { MarkdownEditorHost } from '../markdown-editor-host.js';
+import { getKeyBindings, getShortcutLabel } from '../markdown-editor-keyboard.js';
 import { getMessage } from '../markdown-editor-messages.js';
 
 const names: Record<string, string> = {
@@ -15,18 +17,17 @@ const names: Record<string, string> = {
   help: 'Show shortcuts',
 };
 
+export const styles = mdHelpStyles;
+
 /** Renders the help panel. */
-export function render(
-  host: MarkdownEditorHost,
-  bindings: Record<string, string>,
-  label: (binding: string) => string,
-  title: string,
-) {
+export function render(host: MarkdownEditorHost) {
+  const bindings = getKeyBindings(host);
+  const title = getMessage(host, 'shortcuts', 'Keyboard shortcuts');
   return html`<dl class="help" part="help" role="region" aria-label=${title}>
 ${Object.entries(bindings).map(
       ([action, binding]) =>
         html`<dt>${getMessage(host, action, names[action] ?? action)}</dt>
-<dd><kbd>${label(binding)}</kbd></dd>`,
+<dd><kbd>${getShortcutLabel(host, binding)}</kbd></dd>`,
     )}
 </dl>`;
 }

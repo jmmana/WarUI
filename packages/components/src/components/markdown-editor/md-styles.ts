@@ -1,8 +1,9 @@
 import { css } from 'lit';
-import { mdBlockStyles } from './md-styles-blocks.js';
+import { mdCoreStyles } from './md-styles-core.js';
 import { mdLayoutStyles } from './md-styles-layout.js';
-import { mdSyntaxStyles } from './md-styles-syntax.js';
 import { forcedColors, reducedMotion } from '../../base/styles.js';
+
+export { mdThemeStyles } from './md-styles-theme.js';
 
 export const mdStructuralStyles = css`
   :host {
@@ -81,11 +82,12 @@ export const mdStructuralStyles = css`
   }
 `;
 
-export const mdThemeStyles = css`${mdLayoutStyles}${mdSyntaxStyles}${mdBlockStyles}`;
+/** What the first picture needs of the theme; each view brings the rest. */
+const mdFirstStyles = css`${mdLayoutStyles}${mdCoreStyles}`;
 
 export const mdStyles = [
   mdStructuralStyles,
-  mdThemeStyles,
+  mdFirstStyles,
   forcedColors,
   reducedMotion,
 ];

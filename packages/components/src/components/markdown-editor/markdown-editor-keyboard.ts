@@ -13,17 +13,11 @@ import { applyState } from './markdown-editor-source.js';
 import { getEditUnit } from './markdown-editor-selection.js';
 import { getAllowedModes } from './markdown-editor-dialect.js';
 import { getMarkdownEditorInternals } from './markdown-editor-internals.js';
-import { getMessage } from './markdown-editor-messages.js';
 import { mdIndent } from './md-commands.js';
 
 /** Render help for the markdown editor. */
 export function renderHelp(editor: MarkdownEditorHost): unknown {
-  return editor.renderFeature(
-    'help',
-    getKeyBindings(editor),
-    (binding: string) => getShortcutLabel(editor, binding),
-    getMessage(editor, 'shortcuts'),
-  );
+  return editor.renderFeature('help', editor);
 }
 
 /** Handle source key for the markdown editor. */

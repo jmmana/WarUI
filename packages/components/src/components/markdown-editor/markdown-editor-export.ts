@@ -3,7 +3,7 @@ import type { WarMarkdownEditorExportOptions } from './markdown-editor-types.js'
 import { getRenderOptions } from './markdown-editor-render-options.js';
 import { mdEscape } from './md-sanitize.js';
 import { mdRenderDoc } from './md-render.js';
-import { mdThemeStyles } from './md-styles.js';
+import { mdThemeStyles } from './md-styles-theme.js';
 
 /** What only the editor needs, to map the preview back to the source. */
 const EDITOR_ATTRIBUTES = [

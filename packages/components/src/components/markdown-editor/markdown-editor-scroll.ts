@@ -10,7 +10,6 @@ import { applySavedSelection } from './markdown-editor-source.js';
 import { syncSelectionFrom } from './markdown-editor-selection.js';
 import { getLineHeight, getPaneElement } from './markdown-editor-layout.js';
 import { getMarkdownEditorInternals } from './markdown-editor-internals.js';
-import { mdClamp } from './md-commands.js';
 
 /** Reads the top-of-viewport anchor of the active pane as a source line. */
 export function getScrollAnchor(
@@ -26,21 +25,8 @@ export function getScrollAnchor(
       offset: (pane.scrollTop % lh) / lh,
     };
   }
-  const host = mode === 'wysiwyg' ? editor.richElement : editor.previewElement;
-  const blocks = [...(host?.children ?? [])].filter((c) =>
-    c.hasAttribute('data-line'),
-  ) as HTMLElement[];
-  const top = pane.scrollTop;
-  for (const b of blocks) {
-    if (b.offsetTop + b.offsetHeight > top) {
-      const h = Math.max(1, b.offsetHeight);
-      return {
-        line: Number(b.dataset['line']),
-        offset: mdClamp((top - b.offsetTop) / h, 0, 1),
-      };
-    }
-  }
-  return { line: 0, offset: 0 };
+  // A rendered pane was drawn by the views code, which reads its blocks.
+  return featureModule<typeof ViewsFeature>(editor, 'views')?.getBlockAnchor(editor, mode, pane.scrollTop);
 }
 
 /** Apply anchor for the markdown editor. */
@@ -55,22 +41,7 @@ export function applyAnchor(
     pane.scrollTop = (anchor.line + anchor.offset) * getLineHeight(editor);
     return;
   }
-  const host = mode === 'wysiwyg' ? editor.richElement : editor.previewElement;
-  const blocks = [...(host?.children ?? [])].filter((c) =>
-    c.hasAttribute('data-line'),
-  ) as HTMLElement[];
-  let target: HTMLElement | undefined;
-  for (const b of blocks)
-    if (Number(b.dataset['line']) <= anchor.line) target = b;
-  if (target) {
-    const span = Math.max(
-      1,
-      Number(target.dataset['end']) - Number(target.dataset['line']),
-    );
-    const within =
-      (anchor.line - Number(target.dataset['line']) + anchor.offset) / span;
-    pane.scrollTop = target.offsetTop + within * target.offsetHeight;
-  } else pane.scrollTop = 0;
+  featureModule<typeof ViewsFeature>(editor, 'views')?.applyBlockAnchor(editor, anchor, mode, pane);
 }
 
 /** Capture for the markdown editor. */
