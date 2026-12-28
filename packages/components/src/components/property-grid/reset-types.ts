@@ -79,3 +79,15 @@ export type WarPropertyDiffFormatter = (
     readonly descriptor: WarPropertyDescriptor;
   },
 ) => string;
+
+/** One pending change; a password is masked in `previous` and `value`. */
+export interface WarPropertySummaryEntry {
+  readonly path: string;
+  readonly keys: readonly string[];
+  readonly label: string;
+  readonly previous: unknown;
+  readonly value: unknown;
+  /** Both as text, the way the panel writes them. */
+  readonly previousText: string;
+  readonly text: string;
+}

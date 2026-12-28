@@ -50,6 +50,7 @@ import type {
   WarPropertySortState,
   WarPropertySorting,
   WarPropertyStore,
+  WarPropertySummaryEntry,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -168,6 +169,9 @@ type NativeElement = HTMLElement & {
   inlineDiff?: WarPropertyInlineDiff | undefined;
   diffAgainst?: 'original' | 'default' | undefined;
   diffFormatter?: WarPropertyDiffFormatter | undefined;
+  showChangeSummary?: boolean | undefined;
+  changeSummaryPosition?: 'bottom' | 'side' | 'popover' | undefined;
+  summaryFormatter?: ((entry: WarPropertySummaryEntry) => string) | undefined;
   nullMeansDefault?: boolean | undefined;
   showExplicitDefaults?: boolean | undefined;
   propagateModifiedState?: boolean | undefined;
@@ -382,6 +386,13 @@ export class WarPropertyGrid {
   readonly inlineDiff = input<WarPropertyInlineDiff | undefined>();
   readonly diffAgainst = input<'original' | 'default' | undefined>();
   readonly diffFormatter = input<WarPropertyDiffFormatter | undefined>();
+  readonly showChangeSummary = input<boolean | undefined>();
+  readonly changeSummaryPosition = input<
+    'bottom' | 'side' | 'popover' | undefined
+  >();
+  readonly summaryFormatter = input<
+    ((entry: WarPropertySummaryEntry) => string) | undefined
+  >();
   readonly nullMeansDefault = input<boolean | undefined>();
   readonly showExplicitDefaults = input<boolean | undefined>();
   readonly propagateModifiedState = input<boolean | undefined>();
@@ -648,6 +659,9 @@ export class WarPropertyGrid {
       syncProp(control, 'inlineDiff', this.inlineDiff());
       syncProp(control, 'diffAgainst', this.diffAgainst());
       syncProp(control, 'diffFormatter', this.diffFormatter());
+      syncProp(control, 'showChangeSummary', this.showChangeSummary());
+      syncProp(control, 'changeSummaryPosition', this.changeSummaryPosition());
+      syncProp(control, 'summaryFormatter', this.summaryFormatter());
       syncProp(control, 'nullMeansDefault', this.nullMeansDefault());
       syncProp(control, 'showExplicitDefaults', this.showExplicitDefaults());
       syncProp(

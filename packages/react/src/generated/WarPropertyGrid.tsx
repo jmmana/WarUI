@@ -43,6 +43,7 @@ import type {
   WarPropertySortState,
   WarPropertySorting,
   WarPropertyStore,
+  WarPropertySummaryEntry,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -170,6 +171,9 @@ type NativeElement = HTMLElement & {
   inlineDiff?: WarPropertyInlineDiff | undefined;
   diffAgainst?: 'original' | 'default' | undefined;
   diffFormatter?: WarPropertyDiffFormatter | undefined;
+  showChangeSummary?: boolean | undefined;
+  changeSummaryPosition?: 'bottom' | 'side' | 'popover' | undefined;
+  summaryFormatter?: ((entry: WarPropertySummaryEntry) => string) | undefined;
   nullMeansDefault?: boolean | undefined;
   showExplicitDefaults?: boolean | undefined;
   propagateModifiedState?: boolean | undefined;
@@ -287,6 +291,9 @@ export interface WarPropertyGridProps extends Omit<
   | 'inlineDiff'
   | 'diffAgainst'
   | 'diffFormatter'
+  | 'showChangeSummary'
+  | 'changeSummaryPosition'
+  | 'summaryFormatter'
   | 'nullMeansDefault'
   | 'showExplicitDefaults'
   | 'propagateModifiedState'
@@ -461,6 +468,9 @@ export interface WarPropertyGridProps extends Omit<
   inlineDiff?: WarPropertyInlineDiff | undefined;
   diffAgainst?: 'original' | 'default' | undefined;
   diffFormatter?: WarPropertyDiffFormatter | undefined;
+  showChangeSummary?: boolean | undefined;
+  changeSummaryPosition?: 'bottom' | 'side' | 'popover' | undefined;
+  summaryFormatter?: ((entry: WarPropertySummaryEntry) => string) | undefined;
   nullMeansDefault?: boolean | undefined;
   showExplicitDefaults?: boolean | undefined;
   propagateModifiedState?: boolean | undefined;
@@ -716,6 +726,9 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       inlineDiff,
       diffAgainst,
       diffFormatter,
+      showChangeSummary,
+      changeSummaryPosition,
+      summaryFormatter,
       nullMeansDefault,
       showExplicitDefaults,
       propagateModifiedState,
@@ -885,6 +898,9 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'inlineDiff', inlineDiff);
       syncProp(node, 'diffAgainst', diffAgainst);
       syncProp(node, 'diffFormatter', diffFormatter);
+      syncProp(node, 'showChangeSummary', showChangeSummary);
+      syncProp(node, 'changeSummaryPosition', changeSummaryPosition);
+      syncProp(node, 'summaryFormatter', summaryFormatter);
       syncProp(node, 'nullMeansDefault', nullMeansDefault);
       syncProp(node, 'showExplicitDefaults', showExplicitDefaults);
       syncProp(node, 'propagateModifiedState', propagateModifiedState);

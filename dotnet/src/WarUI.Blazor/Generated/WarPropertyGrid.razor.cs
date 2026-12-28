@@ -131,6 +131,9 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public JsonElement? InlineDiff { get; set; }
     [Parameter] public string? DiffAgainst { get; set; }
     [Parameter] public JsonElement? DiffFormatter { get; set; }
+    [Parameter] public JsonElement? ShowChangeSummary { get; set; }
+    [Parameter] public string? ChangeSummaryPosition { get; set; }
+    [Parameter] public JsonElement? SummaryFormatter { get; set; }
     [Parameter] public JsonElement? NullMeansDefault { get; set; }
     [Parameter] public JsonElement? ShowExplicitDefaults { get; set; }
     [Parameter] public JsonElement? PropagateModifiedState { get; set; }
@@ -373,6 +376,9 @@ public partial class WarPropertyGrid : IAsyncDisposable
             ["inlineDiff"] = InlineDiff,
             ["diffAgainst"] = DiffAgainst,
             ["diffFormatter"] = DiffFormatter,
+            ["showChangeSummary"] = ShowChangeSummary,
+            ["changeSummaryPosition"] = ChangeSummaryPosition,
+            ["summaryFormatter"] = SummaryFormatter,
             ["nullMeansDefault"] = NullMeansDefault,
             ["showExplicitDefaults"] = ShowExplicitDefaults,
             ["propagateModifiedState"] = PropagateModifiedState,

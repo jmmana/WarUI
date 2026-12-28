@@ -10,6 +10,7 @@ import type {
   WarPropertyResetAll,
   WarPropertyResetOne,
   WarPropertyResetResult,
+  WarPropertySummaryEntry,
 } from './reset-types.js';
 import type {
   WarPropertyHistoryEntry,
@@ -58,6 +59,7 @@ export interface PropertyGridForwardedApi {
   markDirty(path: string | WarPropertyPath): void;
   refreshDefaults(): void;
   getResetResult(): WarPropertyResetResult | undefined;
+  getChangeSummary(): readonly WarPropertySummaryEntry[] | undefined;
   isExplicitlySet(path: string | WarPropertyPath): boolean;
   getChanges(options?: WarPropertyChangesOptions): unknown;
   getNonDefaultValues(): Record<string, unknown>;
