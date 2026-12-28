@@ -52,6 +52,12 @@ function renderConnectorLabels(labels: DiagramConnector['labels'], route: Diagra
   });
 }
 
+/** What a screen reader calls a connector; the published default word is translated. */
+function getConnectorRole(host: DiagramHost): string {
+  const own = host.a11yEdgeRoleDescription;
+  return own && own !== 'connector' ? own : host.extras.getText('connector.role', 'connector');
+}
+
 /** Builds the line and group inline styles of a connector. */
 function connectorStyles(
   host: DiagramHost,
@@ -106,7 +112,7 @@ export function renderConnector(host: DiagramHost, connector: DiagramConnector, 
       role=${selectable ? 'button' : 'img'}
       tabindex=${selectable ? tabStop(host, connector.id) : nothing}
       aria-label=${host.a11yEnabled ? getItemName(host, 'edge', connector.id, connector).name : name}
-      aria-roledescription=${host.a11yEdgeRoleDescription || host.extras.getText('connector.role', 'connector')}
+      aria-roledescription=${getConnectorRole(host)}
       aria-describedby=${host.tooltip?.connectorId === connector.id ? 'war-diagram-tooltip' : nothing}
       aria-pressed=${selectable ? (selected ? 'true' : 'false') : nothing}
       @click=${(event: MouseEvent) => handleConnectorClick(host, connector.id, event)}

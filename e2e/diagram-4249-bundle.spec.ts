@@ -99,7 +99,7 @@ for (const bundler of BUNDLERS) {
       await expect(
         diagram(page).locator('[part="reset-path"], [part="reset-path-label"]'),
       ).toHaveCount(0);
-      await diagram(page).locator('.war-waypoint').focus();
+      await diagram(page).locator('.diagram-connector').focus();
       await page.keyboard.press('r');
       await expect(diagram(page).locator('.war-waypoint')).toHaveCount(0);
     });
