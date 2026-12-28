@@ -42,6 +42,7 @@ import type {
   WarPropertySortModeName,
   WarPropertySortState,
   WarPropertySorting,
+  WarPropertySourceConflict,
   WarPropertyStore,
   WarPropertySummaryEntry,
 } from '@warlockcode/warui';
@@ -320,6 +321,7 @@ export interface WarPropertyGridProps extends Omit<
   | 'onRowCollapsed'
   | 'onHistoryOperationFailed'
   | 'onHistoryConflict'
+  | 'onConflict'
   | 'onCollectionChange'
   | 'onItemAdded'
   | 'onItemRemoved'
@@ -535,6 +537,7 @@ export interface WarPropertyGridProps extends Omit<
     event: CustomEvent<WarPropertyOperationFailure>,
   ) => void;
   onHistoryConflict?: (event: CustomEvent<WarPropertyHistoryConflict>) => void;
+  onConflict?: (event: CustomEvent<WarPropertySourceConflict>) => void;
   onCollectionChange?: (
     event: CustomEvent<WarPropertyCollectionChange>,
   ) => void;
@@ -755,6 +758,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       onRowCollapsed,
       onHistoryOperationFailed,
       onHistoryConflict,
+      onConflict,
       onCollectionChange,
       onItemAdded,
       onItemRemoved,
@@ -1012,6 +1016,10 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         onHistoryConflict?.(event as CustomEvent<WarPropertyHistoryConflict>);
       };
       node.addEventListener('war-history-conflict', handleonHistoryConflict);
+      const handleonConflict = (event: Event) => {
+        onConflict?.(event as CustomEvent<WarPropertySourceConflict>);
+      };
+      node.addEventListener('war-conflict', handleonConflict);
       const handleonCollectionChange = (event: Event) => {
         onCollectionChange?.(event as CustomEvent<WarPropertyCollectionChange>);
       };
@@ -1253,6 +1261,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
           'war-history-conflict',
           handleonHistoryConflict,
         );
+        node.removeEventListener('war-conflict', handleonConflict);
         node.removeEventListener(
           'war-collection-change',
           handleonCollectionChange,

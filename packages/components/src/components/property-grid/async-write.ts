@@ -20,6 +20,16 @@ export const hasSetter = (
 
 const regions = new WeakMap<WarPropertyGrid, LiveRegionController>();
 
+/** The region for what cannot wait its turn. */
+export function getAlertRegion(host: WarPropertyGrid): LiveRegionController {
+  let region = regions.get(host);
+  if (!region) {
+    region = new LiveRegionController(host, { politeness: 'assertive' });
+    regions.set(host, region);
+  }
+  return region;
+}
+
 /** Says at once, and in the event, that a write was not accepted. */
 function emitFailure(
   context: GridContext,
@@ -28,11 +38,7 @@ function emitFailure(
   error: unknown,
 ): void {
   const { host, text } = context;
-  let region = regions.get(host);
-  if (!region) {
-    region = new LiveRegionController(host, { politeness: 'assertive' });
-    regions.set(host, region);
-  }
+  const region = getAlertRegion(host);
   const descriptor = getPathDescriptor(host, path);
   const name = descriptor.label ?? formatName(path.at(-1)!);
   region.announce(text('propertyGridSaveFailed', { name }));

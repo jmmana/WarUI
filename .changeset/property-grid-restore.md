@@ -59,3 +59,7 @@ in a popover; `getChangeSummary()` returns the same as data.
 
 With several objects a row marks a partial state and says on how many it is
 modified; `isNonDefault` takes `mode`, and `getDirtyPaths` takes `perObject`.
+
+`updateSource(data, { policy })` takes new data without losing the edits:
+where both sides changed it raises `war-conflict`, marks the row with both
+values, and `getConflicts()` and `resolveConflict()` settle it.

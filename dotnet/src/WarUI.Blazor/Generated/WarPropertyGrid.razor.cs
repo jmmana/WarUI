@@ -160,6 +160,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public EventCallback<WarPropertyGridRowCollapsedDetail> OnRowCollapsed { get; set; }
     [Parameter] public EventCallback<JsonElement> OnHistoryOperationFailed { get; set; }
     [Parameter] public EventCallback<JsonElement> OnHistoryConflict { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnConflict { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCollectionChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemAdded { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemRemoved { get; set; }
@@ -239,6 +240,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
                 ["war-row-collapsed"] = nameof(ReceiveOnRowCollapsed),
                 ["war-history-operation-failed"] = nameof(ReceiveOnHistoryOperationFailed),
                 ["war-history-conflict"] = nameof(ReceiveOnHistoryConflict),
+                ["war-conflict"] = nameof(ReceiveOnConflict),
                 ["war-collection-change"] = nameof(ReceiveOnCollectionChange),
                 ["war-item-added"] = nameof(ReceiveOnItemAdded),
                 ["war-item-removed"] = nameof(ReceiveOnItemRemoved),
@@ -476,6 +478,12 @@ public partial class WarPropertyGrid : IAsyncDisposable
     public async Task ReceiveOnHistoryConflict(JsonElement detail)
     {
         await OnHistoryConflict.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnConflict(JsonElement detail)
+    {
+        await OnConflict.InvokeAsync(detail);
     }
 
     [JSInvokable]

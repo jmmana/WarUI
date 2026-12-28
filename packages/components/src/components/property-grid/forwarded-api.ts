@@ -24,11 +24,15 @@ import type {
   WarPropertySortModeName,
   WarPropertySortState,
 } from './sort-types.js';
-import { PropertyGridSortApi } from './sort-api.js';
+import { PropertyGridSourceApi } from './source-api.js';
+import type {
+  WarPropertySourceConflict,
+  WarPropertyUpdateOptions,
+} from './source-types.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging -- see above
-export abstract class PropertyGridForwardedApi extends PropertyGridSortApi {}
+export abstract class PropertyGridForwardedApi extends PropertyGridSourceApi {}
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging -- see above
 export interface PropertyGridForwardedApi {
@@ -129,4 +133,13 @@ export interface PropertyGridForwardedApi {
   ): Promise<boolean>;
   removeProperty(key: string): Promise<boolean>;
   setState(state: WarPropertySortState): Promise<boolean>;
+  updateSource(
+    data: object,
+    options?: WarPropertyUpdateOptions,
+  ): Promise<boolean>;
+  getConflicts(): readonly WarPropertySourceConflict[];
+  resolveConflict(
+    path: string | WarPropertyPath,
+    side: 'local' | 'remote',
+  ): Promise<boolean>;
 }

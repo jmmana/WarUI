@@ -90,6 +90,11 @@ function updateProposed(host: WarPropertyGrid, found: Known): void {
   }
 }
 
+/** After the clean copies moved: what is there now is already known. */
+export function updateRebased(host: WarPropertyGrid): void {
+  getKnown(host).values = getState(host).targets.map((one) => createCopy(one));
+}
+
 /** The paths below `keys` that hold something else now, by object. */
 function computeChanged(
   host: WarPropertyGrid,

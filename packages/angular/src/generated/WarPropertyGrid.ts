@@ -49,6 +49,7 @@ import type {
   WarPropertySortModeName,
   WarPropertySortState,
   WarPropertySorting,
+  WarPropertySourceConflict,
   WarPropertyStore,
   WarPropertySummaryEntry,
 } from '@warlockcode/warui';
@@ -209,6 +210,7 @@ type NativeElement = HTMLElement & {
       (war-row-collapsed)="handleonRowCollapsed($event)"
       (war-history-operation-failed)="handleonHistoryOperationFailed($event)"
       (war-history-conflict)="handleonHistoryConflict($event)"
+      (war-conflict)="handleonConflict($event)"
       (war-collection-change)="handleonCollectionChange($event)"
       (war-item-added)="handleonItemAdded($event)"
       (war-item-removed)="handleonItemRemoved($event)"
@@ -459,6 +461,7 @@ export class WarPropertyGrid {
   readonly historyOperationFailed =
     output<CustomEvent<WarPropertyOperationFailure>>();
   readonly historyConflict = output<CustomEvent<WarPropertyHistoryConflict>>();
+  readonly conflict = output<CustomEvent<WarPropertySourceConflict>>();
   readonly collectionChange =
     output<CustomEvent<WarPropertyCollectionChange>>();
   readonly itemAdded =
@@ -789,6 +792,12 @@ export class WarPropertyGrid {
     const customEvent = event as CustomEvent<WarPropertyHistoryConflict>;
 
     this.historyConflict.emit(customEvent);
+  }
+
+  protected handleonConflict(event: Event): void {
+    const customEvent = event as CustomEvent<WarPropertySourceConflict>;
+
+    this.conflict.emit(customEvent);
   }
 
   protected handleonCollectionChange(event: Event): void {

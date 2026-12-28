@@ -48,6 +48,17 @@ export const en = {
   propertyGridNoneModified: 'No property is changed',
   propertyGridShowModified: 'Show changed only',
   propertyGridRevert: 'Revert {name} to original value',
+  propertyGridSourceConflicts: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: {
+      one: '# conflict with the source',
+      other: '# conflicts with the source',
+    },
+  },
+  propertyGridSourceConflict: 'Conflict: changed in the source to {value}',
+  propertyGridKeepMine: 'Keep mine ({value})',
+  propertyGridTakeTheirs: 'Take theirs ({value})',
   propertyGridRestored: '{name} is back to its original value',
 };
 
@@ -109,5 +120,16 @@ export const es = {
   propertyGridNoneModified: 'No hay propiedades cambiadas',
   propertyGridShowModified: 'Ver solo lo cambiado',
   propertyGridRevert: 'Revertir {name} al valor original',
+  propertyGridSourceConflicts: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: {
+      one: '# conflicto con el origen',
+      other: '# conflictos con el origen',
+    },
+  },
+  propertyGridSourceConflict: 'Conflicto: en el origen cambió a {value}',
+  propertyGridKeepMine: 'Conservar lo mío ({value})',
+  propertyGridTakeTheirs: 'Tomar lo del origen ({value})',
   propertyGridRestored: '{name} volvió a su valor original',
 };
