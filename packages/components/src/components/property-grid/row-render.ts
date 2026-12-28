@@ -19,6 +19,7 @@ import {
 } from './features/grid.js';
 import { closeLoad } from './lazy-values.js';
 import { renderRestoreButtons } from './row-reset.js';
+import { renderStruck, renderUnder } from './row-diff.js';
 import { openPinMenu, renderPinMenu } from './pinning.js';
 import { renderStatusRow } from './lazy-rows.js';
 import { resolveOutsideEdit } from './refresh.js';
@@ -261,8 +262,9 @@ export function renderRow(
       aria-description=${getRowDescription(context, row) || nothing}
     >
       <div class="line">
-        ${renderEditor(context, row, tab)}${renderActions(context, row, tab)}
+        ${renderStruck(context, row)}${renderEditor(context, row, tab)}${renderActions(context, row, tab)}
       </div>
+      ${renderUnder(context, row)}
       ${row.message ? renderError(context, row) : nothing}
       ${conflict ? renderConflict(context, row) : nothing}
       ${renderPinMenu(context, row)}

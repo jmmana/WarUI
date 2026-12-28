@@ -50,3 +50,6 @@ Category resets and `resetAll` are named in the undo history, and
 
 A reset of an object with something protected inside writes the rest and lists
 what it left in `skipped`.
+
+`inlineDiff` shows what a changed row held before, against the original or the
+default (`diffAgainst`); `diffFormatter` writes it. Passwords stay masked.

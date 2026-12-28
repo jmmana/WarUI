@@ -31,7 +31,7 @@ function formatDate(value: unknown, locale: string): string {
 }
 
 /** The text of the row; nothing for one that shows no text. */
-function formatShown(
+export function formatShown(
   context: GridContext,
   path: readonly string[],
   value: unknown,

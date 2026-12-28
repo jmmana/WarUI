@@ -1,5 +1,7 @@
 /** The types of `resetAll` and of the modified filter. */
 
+import type { WarPropertyDescriptor } from './property-descriptor-types.js';
+
 /** The shape `getChanges` answers with, and what it compares against. */
 export interface WarPropertyChangesOptions {
   readonly format?: 'object' | 'jsonPatch' | 'list';
@@ -64,3 +66,16 @@ export interface WarPropertyResetOne {
   readonly deep?: boolean;
   readonly undoable?: boolean;
 }
+
+/** How a changed row shows what it held before. */
+export type WarPropertyInlineDiff =
+  'off' | 'tooltip' | 'strikethrough' | 'secondLine';
+
+/** The text of one old or new value. */
+export type WarPropertyDiffFormatter = (
+  value: unknown,
+  info: {
+    readonly path: string;
+    readonly descriptor: WarPropertyDescriptor;
+  },
+) => string;

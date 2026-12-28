@@ -15,6 +15,7 @@ import type {
   WarPropertyDescriptorSource,
   WarPropertyDescriptors,
   WarPropertyDiagnosticsOptions,
+  WarPropertyDiffFormatter,
   WarPropertyDiscovery,
   WarPropertyEditor,
   WarPropertyGridView,
@@ -25,6 +26,7 @@ import type {
   WarPropertyIndicator,
   WarPropertyIndicatorRenderer,
   WarPropertyInferenceRules,
+  WarPropertyInlineDiff,
   WarPropertyMergeStrategy,
   WarPropertyModifiedFilter,
   WarPropertyOperationFailure,
@@ -161,6 +163,9 @@ type NativeElement = HTMLElement & {
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
   defaultContext?: unknown;
   resetMode?: 'assignDefault' | 'unset' | undefined;
+  inlineDiff?: WarPropertyInlineDiff | undefined;
+  diffAgainst?: 'original' | 'default' | undefined;
+  diffFormatter?: WarPropertyDiffFormatter | undefined;
   nullMeansDefault?: boolean | undefined;
   showExplicitDefaults?: boolean | undefined;
   propagateModifiedState?: boolean | undefined;
@@ -444,6 +449,15 @@ export const WarPropertyGrid = defineComponent({
     defaultContext: { type: null as unknown as PropType<unknown> },
     resetMode: {
       type: null as unknown as PropType<'assignDefault' | 'unset' | undefined>,
+    },
+    inlineDiff: {
+      type: null as unknown as PropType<WarPropertyInlineDiff | undefined>,
+    },
+    diffAgainst: {
+      type: null as unknown as PropType<'original' | 'default' | undefined>,
+    },
+    diffFormatter: {
+      type: null as unknown as PropType<WarPropertyDiffFormatter | undefined>,
     },
     nullMeansDefault: {
       type: null as unknown as PropType<boolean | undefined>,
@@ -753,6 +767,9 @@ export const WarPropertyGrid = defineComponent({
         syncProp(node, 'modifiedFilter', props.modifiedFilter);
         syncProp(node, 'defaultContext', props.defaultContext);
         syncProp(node, 'resetMode', props.resetMode);
+        syncProp(node, 'inlineDiff', props.inlineDiff);
+        syncProp(node, 'diffAgainst', props.diffAgainst);
+        syncProp(node, 'diffFormatter', props.diffFormatter);
         syncProp(node, 'nullMeansDefault', props.nullMeansDefault);
         syncProp(node, 'showExplicitDefaults', props.showExplicitDefaults);
         syncProp(node, 'propagateModifiedState', props.propagateModifiedState);

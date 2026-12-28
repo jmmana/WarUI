@@ -25,6 +25,7 @@ import type {
   WarPropertyDescriptorSource,
   WarPropertyDescriptors,
   WarPropertyDiagnosticsOptions,
+  WarPropertyDiffFormatter,
   WarPropertyDiscovery,
   WarPropertyEditor,
   WarPropertyGridView,
@@ -35,6 +36,7 @@ import type {
   WarPropertyIndicator,
   WarPropertyIndicatorRenderer,
   WarPropertyInferenceRules,
+  WarPropertyInlineDiff,
   WarPropertyMergeStrategy,
   WarPropertyModifiedFilter,
   WarPropertyOperationFailure,
@@ -163,6 +165,9 @@ type NativeElement = HTMLElement & {
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
   defaultContext?: unknown;
   resetMode?: 'assignDefault' | 'unset' | undefined;
+  inlineDiff?: WarPropertyInlineDiff | undefined;
+  diffAgainst?: 'original' | 'default' | undefined;
+  diffFormatter?: WarPropertyDiffFormatter | undefined;
   nullMeansDefault?: boolean | undefined;
   showExplicitDefaults?: boolean | undefined;
   propagateModifiedState?: boolean | undefined;
@@ -374,6 +379,9 @@ export class WarPropertyGrid {
   readonly modifiedFilter = input<WarPropertyModifiedFilter | undefined>();
   readonly defaultContext = input<unknown>();
   readonly resetMode = input<'assignDefault' | 'unset' | undefined>();
+  readonly inlineDiff = input<WarPropertyInlineDiff | undefined>();
+  readonly diffAgainst = input<'original' | 'default' | undefined>();
+  readonly diffFormatter = input<WarPropertyDiffFormatter | undefined>();
   readonly nullMeansDefault = input<boolean | undefined>();
   readonly showExplicitDefaults = input<boolean | undefined>();
   readonly propagateModifiedState = input<boolean | undefined>();
@@ -637,6 +645,9 @@ export class WarPropertyGrid {
       syncProp(control, 'modifiedFilter', this.modifiedFilter());
       syncProp(control, 'defaultContext', this.defaultContext());
       syncProp(control, 'resetMode', this.resetMode());
+      syncProp(control, 'inlineDiff', this.inlineDiff());
+      syncProp(control, 'diffAgainst', this.diffAgainst());
+      syncProp(control, 'diffFormatter', this.diffFormatter());
       syncProp(control, 'nullMeansDefault', this.nullMeansDefault());
       syncProp(control, 'showExplicitDefaults', this.showExplicitDefaults());
       syncProp(

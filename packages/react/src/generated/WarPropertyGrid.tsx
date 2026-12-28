@@ -18,6 +18,7 @@ import type {
   WarPropertyDescriptorSource,
   WarPropertyDescriptors,
   WarPropertyDiagnosticsOptions,
+  WarPropertyDiffFormatter,
   WarPropertyDiscovery,
   WarPropertyEditor,
   WarPropertyGridView,
@@ -28,6 +29,7 @@ import type {
   WarPropertyIndicator,
   WarPropertyIndicatorRenderer,
   WarPropertyInferenceRules,
+  WarPropertyInlineDiff,
   WarPropertyMergeStrategy,
   WarPropertyModifiedFilter,
   WarPropertyOperationFailure,
@@ -165,6 +167,9 @@ type NativeElement = HTMLElement & {
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
   defaultContext?: unknown;
   resetMode?: 'assignDefault' | 'unset' | undefined;
+  inlineDiff?: WarPropertyInlineDiff | undefined;
+  diffAgainst?: 'original' | 'default' | undefined;
+  diffFormatter?: WarPropertyDiffFormatter | undefined;
   nullMeansDefault?: boolean | undefined;
   showExplicitDefaults?: boolean | undefined;
   propagateModifiedState?: boolean | undefined;
@@ -279,6 +284,9 @@ export interface WarPropertyGridProps extends Omit<
   | 'modifiedFilter'
   | 'defaultContext'
   | 'resetMode'
+  | 'inlineDiff'
+  | 'diffAgainst'
+  | 'diffFormatter'
   | 'nullMeansDefault'
   | 'showExplicitDefaults'
   | 'propagateModifiedState'
@@ -450,6 +458,9 @@ export interface WarPropertyGridProps extends Omit<
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
   defaultContext?: unknown;
   resetMode?: 'assignDefault' | 'unset' | undefined;
+  inlineDiff?: WarPropertyInlineDiff | undefined;
+  diffAgainst?: 'original' | 'default' | undefined;
+  diffFormatter?: WarPropertyDiffFormatter | undefined;
   nullMeansDefault?: boolean | undefined;
   showExplicitDefaults?: boolean | undefined;
   propagateModifiedState?: boolean | undefined;
@@ -702,6 +713,9 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       modifiedFilter,
       defaultContext,
       resetMode,
+      inlineDiff,
+      diffAgainst,
+      diffFormatter,
       nullMeansDefault,
       showExplicitDefaults,
       propagateModifiedState,
@@ -868,6 +882,9 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'modifiedFilter', modifiedFilter);
       syncProp(node, 'defaultContext', defaultContext);
       syncProp(node, 'resetMode', resetMode);
+      syncProp(node, 'inlineDiff', inlineDiff);
+      syncProp(node, 'diffAgainst', diffAgainst);
+      syncProp(node, 'diffFormatter', diffFormatter);
       syncProp(node, 'nullMeansDefault', nullMeansDefault);
       syncProp(node, 'showExplicitDefaults', showExplicitDefaults);
       syncProp(node, 'propagateModifiedState', propagateModifiedState);

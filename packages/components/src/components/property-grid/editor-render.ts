@@ -14,6 +14,7 @@ import {
   loadOptional,
   type GridContext,
 } from './features/grid.js';
+import { getPreviousId } from './row-diff.js';
 import { renderConverted } from './converted-editor.js';
 import { createValue } from './create-value.js';
 import { formatSummary } from './summary.js';
@@ -270,7 +271,9 @@ function createProps(
     disabled: context.isDisabled,
     errorId,
     describedBy:
-      [errorId, reasonId, aboutId].filter(Boolean).join(' ') || undefined,
+      [errorId, reasonId, aboutId, getPreviousId(context, row)]
+        .filter(Boolean)
+        .join(' ') || undefined,
     labelId: getLabelId(row),
     draft,
   };
