@@ -73,6 +73,24 @@ function getSlottedElement(host: HTMLElement, id: string): Element | null {
   );
 }
 
+/** Puts the application's drawing over a node, in place of its texts. */
+function setNodeDrawing(
+  group: Element,
+  node: DiagramNode,
+  content: Element,
+): void {
+  group
+    .querySelectorAll(
+      ':scope > .node-label, :scope > .er-title, :scope > .er-row',
+    )
+    .forEach((drawn) => drawn.remove());
+  const added = group.ownerDocument.importNode(content, true);
+  // A table is drawn in diagram coordinates, so its group does not move what it holds.
+  if (!group.hasAttribute('transform'))
+    added.setAttribute('transform', `translate(${node.x} ${node.y})`);
+  group.append(added);
+}
+
 /** Finishes the cloned diagram: its gradients, and the application's drawing of each node. */
 export function applyExportContent(host: DiagramHost, clone: Element): void {
   applyStopColors(host, clone);
@@ -96,10 +114,6 @@ export function applyExportContent(host: DiagramHost, clone: Element): void {
       // One failing node keeps its default drawing; the export goes on.
       console.warn(`war-diagram: exportNode failed for "${node.id}"`, error);
     }
-    if (!content) continue;
-    group
-      .querySelectorAll(':scope > .node-label')
-      .forEach((label) => label.remove());
-    group.append(group.ownerDocument.importNode(content, true));
+    if (content) setNodeDrawing(group, node, content);
   }
 }

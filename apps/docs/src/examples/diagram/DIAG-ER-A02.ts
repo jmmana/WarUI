@@ -33,12 +33,13 @@ export default createDiagramFeatureExample({
   description:
     'connectorEditing adds draggable waypoints, attach sides and labels that keep clear of tables; tableOptions collapses long tables, colours them and marks notes.',
   expectedBehavior:
-    'Drag a connector to add a waypoint and use "Reset path" (or the R key, when the button is off) to remove them; drag a table to see war-node-drag; expand table_5 with the keyboard or the pointer; dashed relationships are non-identifying.',
+    'Drag a connector to add a waypoint and use "Reset path" (or the R key, when the button is off) to remove them; drag a table to see war-node-drag; "Show the exported PNG" draws table_8 with exportNode; expand table_5 with the keyboard or the pointer; dashed relationships are non-identifying.',
   controls: [
     { name: 'collapsedColumns', label: 'Columns shown before collapsing', type: 'number', default: 6, min: 2, max: 40 },
     { name: 'autoColors', label: 'Automatic table colours', type: 'checkbox', default: true },
     { name: 'animatedEdges', label: 'Animated flow', type: 'checkbox', default: true },
     { name: 'resetPathButton', label: '"Reset path" button', type: 'checkbox', default: true },
+    { name: 'exportPreview', label: 'Show the exported PNG', type: 'checkbox', default: false },
   ],
   setup(element, values, target) {
     element.model = createSchema();
@@ -55,6 +56,18 @@ export default createDiagramFeatureExample({
       },
     });
     element.fitToContent();
+    // Exports call exportNode for each node: return SVG to draw it yourself, or null to keep the default.
+    element.exportNode = ({ node, width, height }: { node: { id: string }; width: number; height: number }) =>
+      node.id === 't8' ? `<rect width="${width}" height="${height}" rx="8" fill="#f59e0b"/><text x="12" y="24" fill="#111827">table_8, drawn by the application</text>` : null;
+    if (values.exportPreview === true)
+      void element.exportPng({ scale: 1 }).then((png: Blob) => {
+        const image = document.createElement('img');
+        image.alt = 'The exported PNG';
+        image.style.maxWidth = '100%';
+        image.src = URL.createObjectURL(png);
+        image.onload = () => URL.revokeObjectURL(image.src);
+        target.append(image);
+      });
     const out = addReadout(target);
     element.addEventListener('war-node-drag', (event) => {
       const { node, ids } = (event as CustomEvent<{ node: { id: string; x: number; y: number }; ids: string[] }>).detail;
