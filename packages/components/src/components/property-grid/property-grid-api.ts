@@ -1,4 +1,8 @@
 /** The methods of `war-property-grid`; they load its code on first use. */
+import type {
+  WarPropertyModifiedFilter,
+  WarPropertyResetAll,
+} from './reset-types.js';
 import { featureModule, loadFeature } from '../../base/features.js';
 import { WarElement } from '../../base/war-element.js';
 import type * as Grid from './features/grid.js';
@@ -92,10 +96,14 @@ export abstract class PropertyGridApi extends WarElement {
     return this.reset(path);
   }
 
-  /** `reset` of every property. */
-  resetAll(): Promise<boolean> {
-    return this.reset();
-  }
+  /**
+   * `reset` of every property, as one step. `target` picks the declared
+   * defaults or the loaded values; `confirm` asks first.
+   */
+  abstract resetAll(options?: WarPropertyResetAll): Promise<boolean>;
+
+  /** Shows only changed rows; the same mode again drops the rows kept. */
+  abstract setModifiedFilter(mode: WarPropertyModifiedFilter): Promise<void>;
 
   /** True when a value differs from the clean copy. */
   get isDirty(): boolean {

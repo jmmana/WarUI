@@ -1,4 +1,5 @@
 /** `selectedProperty`: the row that stays selected while the order changes. */
+import { isFiltering } from './modified-filter.js';
 import type { GridContext } from './features/grid.js';
 import { formatPath, parsePath } from './object-path.js';
 import { createRows } from './property-rows.js';
@@ -83,9 +84,12 @@ function updateFocus({ host }: GridContext, focus: Focus, before: Seen): void {
     return;
   }
   const rows = host.shadowRoot!.querySelectorAll<HTMLElement>('[data-row]');
-  const grid = host.shadowRoot!.querySelector<HTMLElement>('[part="grid"]')!;
+  // With no row left there is no grid: the empty message takes the focus.
+  const grid = host.shadowRoot!.querySelector<HTMLElement>(
+    '[part="grid"], [part="status"]',
+  )!;
   // Filtered out: the grid keeps the focus, the selection stays.
-  if (host.search.trim() || !rows.length) {
+  if (host.search.trim() || isFiltering(host) || !rows.length) {
     grid.tabIndex = -1;
     grid.focus();
     return;
@@ -123,7 +127,8 @@ export function handleSelection(
     getState(host).active = now.selected!;
   void host.updateComplete.then(() => {
     const id = now.selected;
-    const hidden = id && !now.ids.includes(id) && !host.search.trim();
+    const hidden =
+      id && !now.ids.includes(id) && !host.search.trim() && !isFiltering(host);
     if (hidden && (picked || before?.layout !== now.layout))
       return openRow(context, id);
     if (focus && before) updateFocus(context, focus, before);

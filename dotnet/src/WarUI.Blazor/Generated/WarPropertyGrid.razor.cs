@@ -14,6 +14,7 @@ public sealed record WarPropertyGridCategoryCollapsedDetail([property: JsonPrope
 public sealed record WarPropertyGridRowExpandedDetail([property: JsonPropertyName("key")] string Key);
 public sealed record WarPropertyGridRowCollapsedDetail([property: JsonPropertyName("key")] string Key);
 public sealed record WarPropertyGridItemMovedDetail([property: JsonPropertyName("key")] string Key, [property: JsonPropertyName("fromIndex")] double FromIndex, [property: JsonPropertyName("toIndex")] double ToIndex);
+public sealed record WarPropertyGridFilterChangeDetail([property: JsonPropertyName("modifiedFilter")] string ModifiedFilter);
 public sealed record WarPropertyGridHistoryEvictedDetail([property: JsonPropertyName("count")] double Count, [property: JsonPropertyName("past")] double Past, [property: JsonPropertyName("future")] double Future);
 public sealed record WarPropertyGridVariantChangeDetail([property: JsonPropertyName("from")] string From, [property: JsonPropertyName("to")] string To);
 public sealed record WarPropertyGridSelectionChangeDetail([property: JsonPropertyName("selectedProperty")] string SelectedProperty);
@@ -123,6 +124,8 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public string? ShowResetButton { get; set; }
     [Parameter] public JsonElement? ShowRevertButton { get; set; }
     [Parameter] public JsonElement? ResetShortcut { get; set; }
+    [Parameter] public JsonElement? ConfirmReset { get; set; }
+    [Parameter] public JsonElement? ModifiedFilter { get; set; }
     [Parameter] public JsonElement? SelectedObject { get; set; }
     [Parameter] public EventCallback<WarPropertyGridPinChangeDetail> OnPinChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnStateRestored { get; set; }
@@ -142,6 +145,8 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnItemAdded { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemRemoved { get; set; }
     [Parameter] public EventCallback<WarPropertyGridItemMovedDetail> OnItemMoved { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnGridReset { get; set; }
+    [Parameter] public EventCallback<WarPropertyGridFilterChangeDetail> OnFilterChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPropertyRevert { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPropertyReset { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValidationChange { get; set; }
@@ -215,6 +220,8 @@ public partial class WarPropertyGrid : IAsyncDisposable
                 ["war-item-added"] = nameof(ReceiveOnItemAdded),
                 ["war-item-removed"] = nameof(ReceiveOnItemRemoved),
                 ["war-item-moved"] = nameof(ReceiveOnItemMoved),
+                ["war-grid-reset"] = nameof(ReceiveOnGridReset),
+                ["war-filter-change"] = nameof(ReceiveOnFilterChange),
                 ["war-property-revert"] = nameof(ReceiveOnPropertyRevert),
                 ["war-property-reset"] = nameof(ReceiveOnPropertyReset),
                 ["war-validation-change"] = nameof(ReceiveOnValidationChange),
@@ -335,6 +342,8 @@ public partial class WarPropertyGrid : IAsyncDisposable
             ["showResetButton"] = ShowResetButton,
             ["showRevertButton"] = ShowRevertButton,
             ["resetShortcut"] = ResetShortcut,
+            ["confirmReset"] = ConfirmReset,
+            ["modifiedFilter"] = ModifiedFilter,
             ["selectedObject"] = SelectedObject,
         });
     }
@@ -445,6 +454,18 @@ public partial class WarPropertyGrid : IAsyncDisposable
     public async Task ReceiveOnItemMoved(WarPropertyGridItemMovedDetail detail)
     {
         await OnItemMoved.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnGridReset(JsonElement detail)
+    {
+        await OnGridReset.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnFilterChange(WarPropertyGridFilterChangeDetail detail)
+    {
+        await OnFilterChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

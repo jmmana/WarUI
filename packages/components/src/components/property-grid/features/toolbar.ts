@@ -7,9 +7,10 @@ import {
   getSortModeName,
   setSortSource,
 } from '../sort-mode.js';
+import { applyGridReset, getResetPlan } from '../grid-reset.js';
+import { applyModifiedFilter, isFiltering } from '../modified-filter.js';
 import { handleToolbarKey, updateTabStop } from '../toolbar-roving.js';
 import {
-  applyReset,
   setAllExpanded,
   applyStep,
   hasStep,
@@ -140,6 +141,24 @@ function renderView(context: GridContext): TemplateResult {
   );
 }
 
+/** Only asked with `confirmReset`: it reads every row. */
+const isNothingToReset = (context: GridContext): boolean =>
+  context.host.confirmReset !== undefined &&
+  !getResetPlan(context, undefined).rows.length;
+
+/** Turns "show changed only" on and off. */
+function renderFilter(context: GridContext): TemplateResult {
+  const on = isFiltering(context.host);
+  return renderButton(
+    context,
+    'propertyGridShowModified',
+    '≠',
+    () => applyModifiedFilter(context, on ? 'off' : 'any'),
+    false,
+    on,
+  );
+}
+
 /** The view and expansion buttons, then the history ones. */
 function renderButtons(context: GridContext): TemplateResult {
   const { host } = context;
@@ -158,9 +177,10 @@ function renderButtons(context: GridContext): TemplateResult {
     context,
     'propertyGridResetAll',
     '↺',
-    () => void applyReset(context),
-    locked,
-  )}`;
+    () => void applyGridReset(context),
+    locked || isNothingToReset(context),
+  )}
+  ${host.modifiedFilter === undefined ? nothing : renderFilter(context)}`;
 }
 
 /** The buttons, as one tab stop. */

@@ -4,6 +4,7 @@ import { getState } from './grid-state.js';
 import { closeTransaction, openTransaction } from './history-transaction.js';
 import { isReadOnlyPath } from './read-only.js';
 import { getAllRows, resolvePath, type GridContext } from './features/grid.js';
+import type { PropertyRow } from './property-rows.js';
 import type { WarPropertyPath } from './property-grid-types.js';
 
 /** Says which properties went back. */
@@ -25,32 +26,50 @@ export function applyPathReset(
   return typeof done === 'boolean' ? report(done) : done.then(report);
 }
 
-/** Every changed property, as one history step and one event. */
-function applyAllReset(context: GridContext): boolean {
+/** Puts several rows back as one history step. */
+export function applyRows(
+  context: GridContext,
+  rows: readonly PropertyRow[],
+  restore: (context: GridContext, keys: readonly string[]) => Outcome,
+) {
   const state = getState(context.host);
   state.drafts.clear();
   state.nodes.clear();
-  const picked: string[] = [];
-  const keys: string[] = [];
-  // One step for all the writes.
+  const paths: string[] = [];
   let isDone = true;
+  // One step for all the writes.
   openTransaction(context);
   // A page callback may throw: the transaction must not stay open.
   try {
-    for (const row of getAllRows(context)) {
-      const covered = picked.some((id) => row.id.startsWith(id));
-      if (!row.changed || row.readOnly || covered) continue;
-      if (row.type === 'object') continue;
-      picked.push(`${row.id.slice(0, -1)},`);
-      const done = applyDefault(context, row.path) !== false;
-      if (done) keys.push(row.path.join('.'));
+    for (const row of rows) {
+      const done = restore(context, row.path) !== false;
+      if (done) paths.push(row.path.join('.'));
       isDone = done && isDone;
     }
   } finally {
     closeTransaction(context);
   }
   context.host.requestUpdate();
-  emitReset(context, keys);
+  return { paths, isDone };
+}
+
+/** The changed rows; one under another goes back with it. */
+function getChangedRows(context: GridContext): PropertyRow[] {
+  const picked: string[] = [];
+  return getAllRows(context).filter((row) => {
+    const covered = picked.some((id) => row.id.startsWith(id));
+    if (!row.changed || row.readOnly || covered) return false;
+    if (row.type === 'object') return false;
+    picked.push(`${row.id.slice(0, -1)},`);
+    return true;
+  });
+}
+
+/** Every changed property, as one history step and one event. */
+function applyAllReset(context: GridContext): boolean {
+  const rows = getChangedRows(context);
+  const { paths, isDone } = applyRows(context, rows, applyDefault);
+  emitReset(context, paths);
   return isDone;
 }
 

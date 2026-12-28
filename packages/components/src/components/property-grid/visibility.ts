@@ -36,7 +36,7 @@ export type Seen = Map<
 >;
 
 /** The row kept in view that is nearest to one that went away. */
-function getNearest(
+export function getNearest(
   before: readonly string[],
   rows: readonly GridRow[],
   gone: string,

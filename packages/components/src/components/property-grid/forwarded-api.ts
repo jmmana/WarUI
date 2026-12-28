@@ -4,6 +4,10 @@
  * subclasses can call `super`. The interface must list them itself.
  */
 import type {
+  WarPropertyModifiedFilter,
+  WarPropertyResetAll,
+} from './reset-types.js';
+import type {
   WarPropertyHistoryEntry,
   WarPropertyPath,
   WarPropertyResolvedDescriptor,
@@ -63,6 +67,8 @@ export interface PropertyGridForwardedApi {
     options?: { readonly record?: boolean },
   ): Promise<boolean>;
   reset(path?: string | WarPropertyPath): Promise<boolean>;
+  resetAll(options?: WarPropertyResetAll): Promise<boolean>;
+  setModifiedFilter(mode: WarPropertyModifiedFilter): Promise<void>;
   resetToDefault(path: string | WarPropertyPath): Promise<boolean>;
   revertToOriginal(path: string | WarPropertyPath): Promise<boolean>;
   validate(): Promise<WarPropertyError[]>;

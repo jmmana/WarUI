@@ -40,6 +40,8 @@ import {
   updateBaseline,
 } from './grid-reports.js';
 import { updateFromSource } from './refresh.js';
+import { applyGridReset } from './grid-reset.js';
+import { applyModifiedFilter } from './modified-filter.js';
 import { applyReset } from './reset.js';
 import { applyDefaultReset, applyRevert } from './row-reset.js';
 import { getResolvedDescriptors } from './resolved.js';
@@ -67,6 +69,8 @@ export {
   applyDiscard as discard,
   applyPropertyRemoval as removeProperty,
   applyReset as reset,
+  applyGridReset as resetAll,
+  applyModifiedFilter as setModifiedFilter,
   applyDefaultReset as resetToDefault,
   applyRevert as revertToOriginal,
   applyRollback as rollbackTransaction,

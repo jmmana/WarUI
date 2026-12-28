@@ -24,9 +24,11 @@ import type {
   WarPropertyHistoryReason,
   WarPropertyInferenceRules,
   WarPropertyMergeStrategy,
+  WarPropertyModifiedFilter,
   WarPropertyOperationFailure,
   WarPropertyPath,
   WarPropertyProposedChange,
+  WarPropertyResetAll,
   WarPropertyResolvedDescriptor,
   WarPropertySchemaOptions,
   WarPropertySortMode,
@@ -153,6 +155,8 @@ type NativeElement = HTMLElement & {
   showResetButton?: 'hover' | 'always' | 'never' | undefined;
   showRevertButton?: boolean | undefined;
   resetShortcut?: string | false | undefined;
+  confirmReset?: WarPropertyResetAll['confirm'];
+  modifiedFilter?: WarPropertyModifiedFilter | undefined;
   selectedObject?: object | undefined;
 };
 
@@ -415,6 +419,12 @@ export const WarPropertyGrid = defineComponent({
     resetShortcut: {
       type: null as unknown as PropType<string | false | undefined>,
     },
+    confirmReset: {
+      type: null as unknown as PropType<WarPropertyResetAll['confirm']>,
+    },
+    modifiedFilter: {
+      type: null as unknown as PropType<WarPropertyModifiedFilter | undefined>,
+    },
     selectedObject: { type: null as unknown as PropType<object | undefined> },
   },
   emits: {
@@ -486,6 +496,15 @@ export const WarPropertyGrid = defineComponent({
     'item-moved': (
       event: CustomEvent<{ key: string; fromIndex: number; toIndex: number }>,
     ) => event instanceof CustomEvent,
+    'grid-reset': (
+      event: CustomEvent<{
+        target: string;
+        paths: string[];
+        skipped: string[];
+      }>,
+    ) => event instanceof CustomEvent,
+    'filter-change': (event: CustomEvent<{ modifiedFilter: string }>) =>
+      event instanceof CustomEvent,
     'property-revert': (
       event: CustomEvent<{
         path: string;
@@ -658,6 +677,8 @@ export const WarPropertyGrid = defineComponent({
         syncProp(node, 'showResetButton', props.showResetButton);
         syncProp(node, 'showRevertButton', props.showRevertButton);
         syncProp(node, 'resetShortcut', props.resetShortcut);
+        syncProp(node, 'confirmReset', props.confirmReset);
+        syncProp(node, 'modifiedFilter', props.modifiedFilter);
         syncProp(node, 'selectedObject', props.selectedObject);
       },
       { flush: 'post' },
@@ -779,6 +800,20 @@ export const WarPropertyGrid = defineComponent({
             }>,
           ) => {
             emit('item-moved', event);
+          },
+          'on:war-grid-reset': (
+            event: CustomEvent<{
+              target: string;
+              paths: string[];
+              skipped: string[];
+            }>,
+          ) => {
+            emit('grid-reset', event);
+          },
+          'on:war-filter-change': (
+            event: CustomEvent<{ modifiedFilter: string }>,
+          ) => {
+            emit('filter-change', event);
           },
           'on:war-property-revert': (
             event: CustomEvent<{

@@ -177,6 +177,21 @@ describe('war-property-grid: revert to original', () => {
     expect(grid.isPathDirty('title')).toBe(false);
   });
 
+  it('PROP-A15-F06 a refused revert keeps the mark', async () => {
+    let isAllowed = true;
+    const { grid } = await open({
+      beforeChange: () =>
+        isAllowed ? 'accept' : Promise.resolve('reject' as const),
+    });
+    grid.markDirty('title');
+    await set(grid, 'title', 'X');
+    isAllowed = false;
+    expect(await grid.revertToOriginal('title')).toBe(false);
+    isAllowed = true;
+    await set(grid, 'title', 'Sales');
+    expect(grid.isPathDirty('title')).toBe(true);
+  });
+
   it('PROP-A15-F06 one button when both would do the same', async () => {
     const { grid } = await open({
       showRevertButton: true,

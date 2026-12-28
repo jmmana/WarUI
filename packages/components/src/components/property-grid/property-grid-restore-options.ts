@@ -1,5 +1,9 @@
 /** The options of the reset and revert actions. */
 import { PropertyGridForwardedApi } from './forwarded-api.js';
+import type {
+  WarPropertyModifiedFilter,
+  WarPropertyResetAll,
+} from './reset-types.js';
 
 export abstract class PropertyGridRestoreOptions extends PropertyGridForwardedApi {
   /**
@@ -12,4 +16,8 @@ export abstract class PropertyGridRestoreOptions extends PropertyGridForwardedAp
   declare showRevertButton: boolean | undefined;
   /** Resets the focused row: `Control+Shift+Backspace`; `false` turns it off. */
   declare resetShortcut: string | false | undefined;
+  /** `resetAll` and its toolbar button ask first, in a dialog or with this. */
+  declare confirmReset: WarPropertyResetAll['confirm'];
+  /** Shows only the rows that changed, with their parents. */
+  declare modifiedFilter: WarPropertyModifiedFilter | undefined;
 }

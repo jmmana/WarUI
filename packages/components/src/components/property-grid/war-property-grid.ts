@@ -65,6 +65,8 @@ export type * from './property-grid-types.js';
  * @fires {CustomEvent<{key: string, index: number, value: unknown}>} war-item-added - An item joined an array.
  * @fires {CustomEvent<{key: string, index: number, value: unknown}>} war-item-removed - An item left an array.
  * @fires {CustomEvent<{key: string, fromIndex: number, toIndex: number}>} war-item-moved - An item changed places.
+ * @fires {CustomEvent<{target: string, paths: string[], skipped: string[]}>} war-grid-reset - `resetAll` or the toolbar button put the grid back.
+ * @fires {CustomEvent<{modifiedFilter: string}>} war-filter-change - The toolbar or `setModifiedFilter` turned the filter.
  * @fires {CustomEvent<{path: string, previousValue: unknown, value: unknown}>} war-property-revert - A property went back to its original value.
  * @fires {CustomEvent<{keys: string[]}>} war-property-reset - `reset`, `resetProperty`, `resetAll` or a reset button put values back.
  * @fires {CustomEvent<{key: string, valid: boolean, messages: string[]}>} war-validation-change - A value was checked.

@@ -10,3 +10,8 @@
 `showRevertButton`, `resetShortcut` (`Control+Shift+Backspace`) and
 `war-property-revert`. Without the new options a changed row looks as before.
 The focus now stays on the row after its reset button is used.
+
+`resetAll` takes `target` and `confirm`; `confirmReset` asks before it, also
+from the toolbar button. `war-grid-reset` follows `resetAll` and that button.
+`modifiedFilter`, `setModifiedFilter` and `war-filter-change` show changed rows
+only.

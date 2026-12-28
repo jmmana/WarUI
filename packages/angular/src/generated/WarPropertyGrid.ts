@@ -34,9 +34,11 @@ import type {
   WarPropertyHistoryReason,
   WarPropertyInferenceRules,
   WarPropertyMergeStrategy,
+  WarPropertyModifiedFilter,
   WarPropertyOperationFailure,
   WarPropertyPath,
   WarPropertyProposedChange,
+  WarPropertyResetAll,
   WarPropertyResolvedDescriptor,
   WarPropertySchemaOptions,
   WarPropertySortMode,
@@ -155,6 +157,8 @@ type NativeElement = HTMLElement & {
   showResetButton?: 'hover' | 'always' | 'never' | undefined;
   showRevertButton?: boolean | undefined;
   resetShortcut?: string | false | undefined;
+  confirmReset?: WarPropertyResetAll['confirm'];
+  modifiedFilter?: WarPropertyModifiedFilter | undefined;
   selectedObject?: object | undefined;
 };
 
@@ -184,6 +188,8 @@ type NativeElement = HTMLElement & {
       (war-item-added)="handleonItemAdded($event)"
       (war-item-removed)="handleonItemRemoved($event)"
       (war-item-moved)="handleonItemMoved($event)"
+      (war-grid-reset)="handleonGridReset($event)"
+      (war-filter-change)="handleonFilterChange($event)"
       (war-property-revert)="handleonPropertyRevert($event)"
       (war-property-reset)="handleonPropertyReset($event)"
       (war-validation-change)="handleonValidationChange($event)"
@@ -344,6 +350,8 @@ export class WarPropertyGrid {
   readonly showResetButton = input<'hover' | 'always' | 'never' | undefined>();
   readonly showRevertButton = input<boolean | undefined>();
   readonly resetShortcut = input<string | false | undefined>();
+  readonly confirmReset = input<WarPropertyResetAll['confirm']>();
+  readonly modifiedFilter = input<WarPropertyModifiedFilter | undefined>();
   readonly selectedObject = input<object | undefined>();
   readonly pinChange = output<CustomEvent<{ key: string; pinned: boolean }>>();
   readonly stateRestored =
@@ -401,6 +409,11 @@ export class WarPropertyGrid {
     output<CustomEvent<{ key: string; index: number; value: unknown }>>();
   readonly itemMoved =
     output<CustomEvent<{ key: string; fromIndex: number; toIndex: number }>>();
+  readonly gridReset =
+    output<
+      CustomEvent<{ target: string; paths: string[]; skipped: string[] }>
+    >();
+  readonly filterChange = output<CustomEvent<{ modifiedFilter: string }>>();
   readonly propertyRevert =
     output<
       CustomEvent<{ path: string; previousValue: unknown; value: unknown }>
@@ -568,6 +581,8 @@ export class WarPropertyGrid {
       syncProp(control, 'showResetButton', this.showResetButton());
       syncProp(control, 'showRevertButton', this.showRevertButton());
       syncProp(control, 'resetShortcut', this.resetShortcut());
+      syncProp(control, 'confirmReset', this.confirmReset());
+      syncProp(control, 'modifiedFilter', this.modifiedFilter());
       syncProp(control, 'selectedObject', this.selectedObject());
     });
   }
@@ -716,6 +731,22 @@ export class WarPropertyGrid {
     }>;
 
     this.itemMoved.emit(customEvent);
+  }
+
+  protected handleonGridReset(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      target: string;
+      paths: string[];
+      skipped: string[];
+    }>;
+
+    this.gridReset.emit(customEvent);
+  }
+
+  protected handleonFilterChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ modifiedFilter: string }>;
+
+    this.filterChange.emit(customEvent);
   }
 
   protected handleonPropertyRevert(event: Event): void {

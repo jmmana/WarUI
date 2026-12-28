@@ -63,13 +63,13 @@ export function applyForwarding(prototype: object): void {
     'goTo setSortMode removeProperty setState apply reset focusProperty ' +
       'beginTransaction commitTransaction rollbackTransaction addProperty ' +
       'setValue setProperty undo redo transaction expandToPath setSchema ' +
-      'importHistory resetToDefault revertToOriginal',
+      'importHistory resetToDefault revertToOriginal resetAll',
     (name) => createLater(name, () => false),
   );
   add(
     'patchDescriptor addDescriptor removeDescriptor beginUpdate endUpdate ' +
       'setDescriptors expandCategory collapseCategory expandAll collapseAll ' +
-      'clearHistory',
+      'clearHistory setModifiedFilter',
     (name) => createLater(name, () => undefined),
   );
   add('validate', (name) => createLater(name, () => []));

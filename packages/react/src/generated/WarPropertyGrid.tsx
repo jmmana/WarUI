@@ -27,9 +27,11 @@ import type {
   WarPropertyHistoryReason,
   WarPropertyInferenceRules,
   WarPropertyMergeStrategy,
+  WarPropertyModifiedFilter,
   WarPropertyOperationFailure,
   WarPropertyPath,
   WarPropertyProposedChange,
+  WarPropertyResetAll,
   WarPropertyResolvedDescriptor,
   WarPropertySchemaOptions,
   WarPropertySortMode,
@@ -157,6 +159,8 @@ type NativeElement = HTMLElement & {
   showResetButton?: 'hover' | 'always' | 'never' | undefined;
   showRevertButton?: boolean | undefined;
   resetShortcut?: string | false | undefined;
+  confirmReset?: WarPropertyResetAll['confirm'];
+  modifiedFilter?: WarPropertyModifiedFilter | undefined;
   selectedObject?: object | undefined;
 };
 
@@ -255,6 +259,8 @@ export interface WarPropertyGridProps extends Omit<
   | 'showResetButton'
   | 'showRevertButton'
   | 'resetShortcut'
+  | 'confirmReset'
+  | 'modifiedFilter'
   | 'selectedObject'
   | 'onPinChange'
   | 'onStateRestored'
@@ -274,6 +280,8 @@ export interface WarPropertyGridProps extends Omit<
   | 'onItemAdded'
   | 'onItemRemoved'
   | 'onItemMoved'
+  | 'onGridReset'
+  | 'onFilterChange'
   | 'onPropertyRevert'
   | 'onPropertyReset'
   | 'onValidationChange'
@@ -405,6 +413,8 @@ export interface WarPropertyGridProps extends Omit<
   showResetButton?: 'hover' | 'always' | 'never' | undefined;
   showRevertButton?: boolean | undefined;
   resetShortcut?: string | false | undefined;
+  confirmReset?: WarPropertyResetAll['confirm'];
+  modifiedFilter?: WarPropertyModifiedFilter | undefined;
   selectedObject?: object | undefined;
   onPinChange?: (event: CustomEvent<{ key: string; pinned: boolean }>) => void;
   onStateRestored?: (
@@ -469,6 +479,10 @@ export interface WarPropertyGridProps extends Omit<
   onItemMoved?: (
     event: CustomEvent<{ key: string; fromIndex: number; toIndex: number }>,
   ) => void;
+  onGridReset?: (
+    event: CustomEvent<{ target: string; paths: string[]; skipped: string[] }>,
+  ) => void;
+  onFilterChange?: (event: CustomEvent<{ modifiedFilter: string }>) => void;
   onPropertyRevert?: (
     event: CustomEvent<{
       path: string;
@@ -622,6 +636,8 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       showResetButton,
       showRevertButton,
       resetShortcut,
+      confirmReset,
+      modifiedFilter,
       selectedObject,
       onPinChange,
       onStateRestored,
@@ -641,6 +657,8 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       onItemAdded,
       onItemRemoved,
       onItemMoved,
+      onGridReset,
+      onFilterChange,
       onPropertyRevert,
       onPropertyReset,
       onValidationChange,
@@ -767,6 +785,8 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'showResetButton', showResetButton);
       syncProp(node, 'showRevertButton', showRevertButton);
       syncProp(node, 'resetShortcut', resetShortcut);
+      syncProp(node, 'confirmReset', confirmReset);
+      syncProp(node, 'modifiedFilter', modifiedFilter);
       syncProp(node, 'selectedObject', selectedObject);
       const handleonPinChange = (event: Event) => {
         onPinChange?.(event as CustomEvent<{ key: string; pinned: boolean }>);
@@ -893,6 +913,20 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         );
       };
       node.addEventListener('war-item-moved', handleonItemMoved);
+      const handleonGridReset = (event: Event) => {
+        onGridReset?.(
+          event as CustomEvent<{
+            target: string;
+            paths: string[];
+            skipped: string[];
+          }>,
+        );
+      };
+      node.addEventListener('war-grid-reset', handleonGridReset);
+      const handleonFilterChange = (event: Event) => {
+        onFilterChange?.(event as CustomEvent<{ modifiedFilter: string }>);
+      };
+      node.addEventListener('war-filter-change', handleonFilterChange);
       const handleonPropertyRevert = (event: Event) => {
         onPropertyRevert?.(
           event as CustomEvent<{
@@ -1074,6 +1108,8 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         node.removeEventListener('war-item-added', handleonItemAdded);
         node.removeEventListener('war-item-removed', handleonItemRemoved);
         node.removeEventListener('war-item-moved', handleonItemMoved);
+        node.removeEventListener('war-grid-reset', handleonGridReset);
+        node.removeEventListener('war-filter-change', handleonFilterChange);
         node.removeEventListener('war-property-revert', handleonPropertyRevert);
         node.removeEventListener('war-property-reset', handleonPropertyReset);
         node.removeEventListener(

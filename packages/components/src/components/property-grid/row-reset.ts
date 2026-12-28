@@ -4,6 +4,7 @@ import { getRegion } from './binding.js';
 import { getDefault } from './constraints.js';
 import { hasDeclaredDefault } from './defaults.js';
 import { getRowId, getState } from './grid-state.js';
+import { formatName } from './property-infer.js';
 import { isShortcut } from './history-keys.js';
 import { getPathDescriptor } from './host-descriptors.js';
 import {
@@ -52,7 +53,8 @@ function emitRevert(
 ): void {
   const path = formatPath(keys, 'dot');
   context.emit('property-revert', { path, previousValue, value });
-  const name = String(keys.at(-1));
+  const { label } = getPathDescriptor(context.host, keys);
+  const name = label ?? formatName(keys.at(-1)!);
   getRegion(context.host).announce(
     context.text('propertyGridRestored', { name }),
   );
@@ -78,13 +80,17 @@ export function applyRevert(
     return false;
   const state = getState(host);
   const id = getRowId(keys);
-  updateReverted(host, id);
   const before = state.targets.map((target) => getPath(target, keys));
   const after = state.baselines.map((copy) =>
     createCopyOf(getPath(copy, keys)),
   );
   const report = (isWritten: boolean) => {
-    if (isWritten) emitRevert(context, keys, [before[0], after[0]]);
+    // A refused revert keeps the mark and the edit waiting for `apply()`.
+    if (isWritten) {
+      updateReverted(host, id);
+      host.requestUpdate();
+      emitRevert(context, keys, [before[0], after[0]]);
+    }
     return isWritten;
   };
   if (before.every((value, i) => isEqual(value, after[i]))) {
