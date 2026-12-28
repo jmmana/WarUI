@@ -65,6 +65,7 @@ type NativeElement = HTMLElement & {
   serializeTokens?: boolean;
   cacheTileClass?: boolean;
   highContrastAuto?: boolean;
+  resizeHandles?: readonly ('se' | 'e' | 's')[] | undefined;
   partClass?: string | Record<string, string> | null;
   cssLayer?: boolean | string;
   styleInjection?: 'adopted' | 'style-tag' | 'none';
@@ -158,6 +159,7 @@ export interface WarDashboardLayoutProps extends Omit<
   | 'serializeTokens'
   | 'cacheTileClass'
   | 'highContrastAuto'
+  | 'resizeHandles'
   | 'partClass'
   | 'cssLayer'
   | 'styleInjection'
@@ -269,6 +271,7 @@ export interface WarDashboardLayoutProps extends Omit<
   serializeTokens?: boolean;
   cacheTileClass?: boolean;
   highContrastAuto?: boolean;
+  resizeHandles?: readonly ('se' | 'e' | 's')[] | undefined;
   partClass?: string | Record<string, string> | null;
   cssLayer?: boolean | string;
   styleInjection?: 'adopted' | 'style-tag' | 'none';
@@ -384,6 +387,7 @@ export const WarDashboardLayout = forwardRef<
     serializeTokens,
     cacheTileClass,
     highContrastAuto,
+    resizeHandles,
     partClass,
     cssLayer,
     styleInjection,
@@ -503,6 +507,7 @@ export const WarDashboardLayout = forwardRef<
     syncProp(node, 'serializeTokens', serializeTokens);
     syncProp(node, 'cacheTileClass', cacheTileClass);
     syncProp(node, 'highContrastAuto', highContrastAuto);
+    syncProp(node, 'resizeHandles', resizeHandles);
     syncProp(node, 'partClass', partClass);
     syncProp(node, 'cssLayer', cssLayer);
     syncProp(node, 'styleInjection', styleInjection);

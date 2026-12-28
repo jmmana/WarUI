@@ -17,6 +17,26 @@ export function applySlotTitle(slot: HTMLSlotElement): void {
     tile.removeAttribute('aria-label');
     tile.setAttribute('aria-labelledby', `t-${tile.dataset['id']!}`);
   }
-  if (nodes.length && !all.some((n) => n.hasAttribute('data-drag-handle')))
+  const handles = all.filter((n) => n.hasAttribute('data-drag-handle'));
+  if (nodes.length && !handles.length)
     devWarn('dashboard-layout', 'a custom header has no data-drag-handle');
+  for (const handle of handles) applyKeyboardGrab(handle as HTMLElement);
+}
+
+const prepared = new WeakSet<Element>();
+
+/** Makes a drag handle focusable; Space or Enter on it picks its panel up, like on the panel. */
+function applyKeyboardGrab(handle: HTMLElement): void {
+  if (prepared.has(handle)) return;
+  prepared.add(handle);
+  if (!handle.hasAttribute('tabindex')) handle.tabIndex = 0;
+  handle.addEventListener('keydown', (event) => {
+    if (event.key !== ' ' && event.key !== 'Enter') return;
+    const slot = handle.closest('[slot]')!.assignedSlot;
+    const tile = slot?.closest<HTMLElement>('.tile');
+    if (!tile) return;
+    event.preventDefault();
+    tile.focus();
+    tile.dispatchEvent(new KeyboardEvent('keydown', { key: event.key }));
+  });
 }

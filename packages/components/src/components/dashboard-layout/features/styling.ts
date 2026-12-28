@@ -100,10 +100,15 @@ class StylingController implements WarFeatureController {
   }
 }
 
-/** True for a sheet of the component itself, which has a `:host` or a rule of its parts. */
+/**
+ * True for a stylesheet of the component itself. The sheets set at run time (forced
+ * theme, custom theme) are one `:host` rule: a copy of them would outlive the theme.
+ */
 function isBuiltIn(sheet: CSSStyleSheet): boolean {
-  return [...sheet.cssRules].some((r) =>
-    /:host|\.tile|\.base|\.kit/.test(r.cssText),
+  const rules = [...sheet.cssRules];
+  return (
+    rules.length > 1 &&
+    rules.some((r) => /:host|\.tile|\.base|\.kit/.test(r.cssText))
   );
 }
 

@@ -61,6 +61,7 @@ type NativeElement = HTMLElement & {
   serializeTokens?: boolean;
   cacheTileClass?: boolean;
   highContrastAuto?: boolean;
+  resizeHandles?: readonly ('se' | 'e' | 's')[] | undefined;
   partClass?: string | Record<string, string> | null;
   cssLayer?: boolean | string;
   styleInjection?: 'adopted' | 'style-tag' | 'none';
@@ -184,6 +185,11 @@ export const WarDashboardLayout = defineComponent({
     serializeTokens: { type: Boolean, default: undefined },
     cacheTileClass: { type: Boolean, default: undefined },
     highContrastAuto: { type: Boolean, default: undefined },
+    resizeHandles: {
+      type: null as unknown as PropType<
+        readonly ('se' | 'e' | 's')[] | undefined
+      >,
+    },
     partClass: {
       type: null as unknown as PropType<string | Record<string, string> | null>,
     },
@@ -347,6 +353,7 @@ export const WarDashboardLayout = defineComponent({
         syncProp(node, 'serializeTokens', props.serializeTokens);
         syncProp(node, 'cacheTileClass', props.cacheTileClass);
         syncProp(node, 'highContrastAuto', props.highContrastAuto);
+        syncProp(node, 'resizeHandles', props.resizeHandles);
         syncProp(node, 'partClass', props.partClass);
         syncProp(node, 'cssLayer', props.cssLayer);
         syncProp(node, 'styleInjection', props.styleInjection);

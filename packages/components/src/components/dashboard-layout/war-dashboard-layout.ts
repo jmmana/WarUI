@@ -50,7 +50,14 @@ import { DashboardLayoutBaseGridProperties } from './dashboard-layout-base-grid-
  * @fires war-panel-size-class-change - A panel moved to another size class.
  * @fires war-focus-restored - Focus returned to a panel after a layout change.
  * @fires war-force-breakpoint-change - A forced breakpoint was set or cleared.
+ * @csspart base - The wrapper of the kit, around the grid.
  * @csspart grid
+ * @csspart subtitle
+ * @csspart icon
+ * @csspart lock
+ * @csspart action
+ * @csspart overflow
+ * @csspart guides - Experimental.
  * @csspart tile
  * @csspart header
  * @csspart title
@@ -77,6 +84,13 @@ import { DashboardLayoutBaseGridProperties } from './dashboard-layout-base-grid-
  * @cssprop --war-dash-title-font - Font of the panel header.
  * @cssprop --war-dash-title-weight - Weight of the panel title.
  * @cssprop --war-dash-radius-header - Header corner radius; follows the panel radius when unset.
+ * @cssprop --war-dash-radius-focus - Panel corner radius while focused; the focus ring adds its offset.
+ * @cssprop --war-dash-border-width - Width of the thin lines.
+ * @cssprop --war-dash-drag-opacity - Opacity of the panel while dragged.
+ * @cssprop --war-dash-header-gap - Space between the items of a header.
+ * @cssprop --war-dash-handle-stroke - Line of the drawn resize corner.
+ * @cssprop --war-dash-meta-size - Size of the subtitle and lock badge.
+ * @cssprop --war-dash-meta-opacity - Opacity of the subtitle.
  * @cssprop --war-dash-radius-handle - Resize handle corner radius.
  * @cssprop --war-dash-radius-placeholder - Drop preview corner radius; follows the panel radius when unset.
  * @cssprop --war-dash-handle-visibility - `hidden` hides the grip and the resize handle.

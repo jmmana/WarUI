@@ -39,6 +39,8 @@ export abstract class DashboardLayoutBaseInteractionProperties extends Dashboard
 
     partClass: { attribute: 'part-class' },
 
+    resizeHandles: { attribute: false },
+
     cssLayer: { attribute: 'css-layer' },
 
     styleInjection: { attribute: 'style-injection' },
@@ -84,6 +86,9 @@ export abstract class DashboardLayoutBaseInteractionProperties extends Dashboard
 
   /** With `theme` `auto`, takes high contrast when the system asks for more contrast. @default false */
   declare highContrastAuto: boolean;
+
+  /** The resize handles of a panel: right edge, bottom edge and corner. @default ['se'] */
+  declare resizeHandles: readonly ('se' | 'e' | 's')[] | undefined;
 
   /** Classes added to the parts: a string for all of them, or one per part name. */
   declare partClass: string | Record<string, string> | null;

@@ -8,7 +8,7 @@ import { dashboardStyles } from './dashboard-styles.js';
 
 /** The tokens only the stylesheets of features read. */
 const LATER_TOKEN_NAMES =
-  '--war-dash-radius-placeholder --war-dash-placeholder-opacity --war-dash-placeholder-animation --war-dash-guide-bg';
+  '--war-dash-drag-opacity --war-dash-radius-placeholder --war-dash-placeholder-opacity --war-dash-placeholder-animation --war-dash-guide-bg';
 
 /** Layout changes, edit mode, theme and hidden panel actions of the dashboard layout. */
 export abstract class DashboardLayoutBaseEditing extends DashboardLayoutBaseQueries {

@@ -12,7 +12,9 @@ export const dashboardStyles = css`
     --war-dash-radius-tile: var(--_radius);
     --war-dash-header-bg: transparent;
     --war-dash-header-height: calc(2rem * var(--war-dash-density-scale, 1));
-    --war-dash-tile-padding: calc(0.5rem * var(--war-dash-density-scale, 1));
+    --war-dash-tile-padding: calc(
+      var(--war-dash-density-scale, 1) * 1rem - 0.5rem
+    );
     --war-dash-density-scale: 1;
     --war-dash-title-color: var(--_text);
     --war-dash-handle-size: 0.75rem;
@@ -53,14 +55,10 @@ export const dashboardStyles = css`
   :host([density='compact']),
   :host([data-war-density='compact']) {
     --war-dash-density-scale: 0.75;
-    --war-dash-tile-padding: 0.25rem;
-    --war-dash-header-height: 1.5rem;
   }
   :host([density='spacious']),
   :host([data-war-density='spacious']) {
     --war-dash-density-scale: 1.25;
-    --war-dash-tile-padding: 0.75rem;
-    --war-dash-header-height: 2.5rem;
   }
   :host([data-war-theme='high-contrast']) {
     --war-dash-tile-border: currentcolor;
@@ -84,7 +82,7 @@ export const dashboardStyles = css`
     overflow: hidden;
     background: var(--war-dash-tile-bg);
     color: var(--war-dash-tile-color);
-    border: 1px solid var(--war-dash-tile-border);
+    border: var(--war-dash-border-width, 1px) solid var(--war-dash-tile-border);
     border-radius: var(--war-dash-radius-tile);
     box-shadow: var(--war-dash-tile-shadow);
     transform: translate(var(--_dx, 0), var(--_dy, 0));
@@ -95,14 +93,9 @@ export const dashboardStyles = css`
       block-size var(--war-dash-duration-reflow) var(--war-dash-easing);
     container-type: inline-size;
   }
-  .tile[data-dragging],
-  .tile[data-resizing] {
-    transition: none;
-    z-index: 3;
-    opacity: 0.9;
-  }
   .tile[data-selected] {
-    outline: 1px solid var(--war-dash-focus-color);
+    outline: var(--war-dash-border-width, 1px) solid
+      var(--war-dash-focus-color);
   }
   .tile[data-locked] .handle {
     display: none;
@@ -115,6 +108,7 @@ export const dashboardStyles = css`
     );
   }
   .tile:focus-within {
+    border-radius: var(--war-dash-radius-focus, var(--war-dash-radius-tile));
     z-index: 1;
     outline: var(--war-dash-focus-width) var(--war-dash-focus-style)
       var(--war-dash-focus-color);
@@ -123,7 +117,7 @@ export const dashboardStyles = css`
   header {
     display: flex;
     align-items: center;
-    gap: 0.25rem;
+    gap: var(--war-dash-header-gap, 0.25rem);
     min-block-size: var(--war-dash-header-height);
     padding-inline: var(--war-dash-header-padding-inline-start, 0.5rem)
       var(--war-dash-header-padding-inline-end, 0.25rem);
@@ -135,7 +129,7 @@ export const dashboardStyles = css`
       )
       var(--war-dash-radius-header, calc(var(--war-dash-radius-tile) - 1px)) 0 0;
     color: var(--war-dash-title-color);
-    border-block-end: 1px solid
+    border-block-end: var(--war-dash-border-width, 1px) solid
       var(--war-dash-divider, var(--war-dash-tile-border));
   }
   .tile[data-no-border] {
@@ -157,8 +151,8 @@ export const dashboardStyles = css`
     overflow: auto;
   }
   .subtitle {
-    font-size: 0.75em;
-    opacity: 0.7;
+    font-size: var(--war-dash-meta-size, 0.75em);
+    opacity: var(--war-dash-meta-opacity, 0.7);
   }
   .overflow {
     position: relative;
@@ -185,12 +179,6 @@ export const dashboardStyles = css`
     :host([editable]) {
       --war-dash-handle-hit-size: 2.75rem;
     }
-  }
-  .grip:hover {
-    color: var(--war-dash-handle-color-hover);
-  }
-  .grip[aria-pressed='true'] {
-    background: var(--war-dash-placeholder-bg);
   }
   :host(:not([editable])) .grip,
   :host(:not([editable])) .handle {
@@ -239,15 +227,13 @@ export const dashboardStyles = css`
     inset-inline-end: 2px;
     inline-size: var(--war-dash-handle-size);
     block-size: var(--war-dash-handle-size);
-    border-inline-end: 2px solid currentcolor;
-    border-block-end: 2px solid currentcolor;
-  }
-  .handle:hover {
-    color: var(--war-dash-handle-color-hover);
+    border-inline-end: var(--war-dash-handle-stroke, 2px) solid currentcolor;
+    border-block-end: var(--war-dash-handle-stroke, 2px) solid currentcolor;
   }
   .lock {
-    font-size: 0.75em;
-    border: 1px solid var(--war-dash-locked-border, var(--war-dash-tile-border));
+    font-size: var(--war-dash-meta-size, 0.75em);
+    border: var(--war-dash-border-width, 1px) solid
+      var(--war-dash-locked-border, var(--war-dash-tile-border));
     border-radius: var(--war-dash-radius-tile);
     padding-inline: 0.25rem;
   }

@@ -61,6 +61,7 @@ public partial class WarDashboardLayout : IAsyncDisposable
     [Parameter] public bool? SerializeTokens { get; set; }
     [Parameter] public bool? CacheTileClass { get; set; }
     [Parameter] public bool? HighContrastAuto { get; set; }
+    [Parameter] public JsonElement? ResizeHandles { get; set; }
     [Parameter] public JsonElement? PartClass { get; set; }
     [Parameter] public JsonElement? CssLayer { get; set; }
     [Parameter] public string? StyleInjection { get; set; }
@@ -272,6 +273,7 @@ public partial class WarDashboardLayout : IAsyncDisposable
             ["serializeTokens"] = SerializeTokens,
             ["cacheTileClass"] = CacheTileClass,
             ["highContrastAuto"] = HighContrastAuto,
+            ["resizeHandles"] = ResizeHandles,
             ["partClass"] = PartClass,
             ["cssLayer"] = CssLayer,
             ["styleInjection"] = StyleInjection,

@@ -2,6 +2,35 @@ import { css } from 'lit';
 
 /** The drop preview and the column guides, needed only once panels can be edited. */
 export const styles = css`
+  .tile[data-dragging],
+  .tile[data-resizing] {
+    transition: none;
+    z-index: 3;
+    opacity: var(--war-dash-drag-opacity, 0.9);
+  }
+  .grip:hover {
+    color: var(--war-dash-handle-color-hover);
+  }
+  .grip[aria-pressed='true'] {
+    background: var(--war-dash-placeholder-bg);
+  }
+  .handle:hover {
+    color: var(--war-dash-handle-color-hover);
+  }
+  .handle[data-edge='e'] {
+    inset-block-end: calc(50% - var(--war-dash-handle-hit-size) / 2);
+    cursor: ew-resize;
+  }
+  .handle[data-edge='s'] {
+    inset-inline-end: calc(50% - var(--war-dash-handle-hit-size) / 2);
+    cursor: ns-resize;
+  }
+  .handle[data-edge='e']::after {
+    border-block-end: 0;
+  }
+  .handle[data-edge='s']::after {
+    border-inline-end: 0;
+  }
   .placeholder {
     position: absolute;
     box-sizing: border-box;
