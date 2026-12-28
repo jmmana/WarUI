@@ -6,7 +6,7 @@ import { formatMs } from './date-time-picker-formatting.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { handleRtlSign } from './date-time-picker-popup-position.js';
 import { handleEnsureEditor, syncEditor } from './date-time-picker-segment-editor.js';
-import { handleLeaveWaiting, isWaitingDigit } from './date-time-picker-segment-wait.js';
+import { handleEndWaiting, handleLeaveWaiting, isEndingKey, isWaitingDigit } from './date-time-picker-segment-wait.js';
 import { handleSegmentName } from './date-time-picker-segment-speech.js';
 import { getSegmented } from './date-time-picker-segments.js';
 import { handleInvalidBlur } from './date-time-picker-text-input.js';
@@ -180,6 +180,7 @@ export function handleSegmentKey(host: DateTimePickerHost, event: KeyboardEvent)
   const index = Number((event.currentTarget as HTMLElement).dataset['index']);
   if (!Number.isNaN(index) && e.active !== index) e.focus(index);
   const key = event.key;
+  if (isEndingKey(key)) handleEndWaiting(host);
   if (handleCloseKey(host, event)) return;
   if (event.altKey && key === 'ArrowDown' && host.openOnKey) {
     event.preventDefault();
@@ -234,6 +235,7 @@ export function handleSegmentBlur(host: DateTimePickerHost, event: FocusEvent): 
   const group = event.currentTarget as HTMLElement | null;
   const next = event.relatedTarget as Node | null;
   if (group && next && group.contains(next)) return;
+  handleEndWaiting(host);
   handleBlur(host);
 }
 

@@ -14,6 +14,7 @@ export const timeRowDemos: Record<string, Feature> = {
     title: 'Spin button time view',
     behaviour: 'Hours and minutes are spin buttons. Arrows, Home and End change them, and steps pass over disabled times.',
     props: { ...time, timeView: 'spin', minuteStep: 5 },
+    controls: [{ name: 'wrapAround', label: 'Wrap around', type: 'checkbox', default: true }],
   },
   'DATE-A06-F09': {
     title: 'Analog clock face',
@@ -40,6 +41,7 @@ export const timeRowDemos: Record<string, Feature> = {
     title: 'Bottom sheet and native field',
     behaviour: 'mobileMode chooses the sheet, the popup or the field of the browser. Auto follows the width.',
     props: { ...time, display: 'popup', mobileMode: 'sheet', timeView: 'columns' },
+    controls: [{ name: 'useNativeInput', label: 'Field of the browser', type: 'checkbox', default: false }],
   },
   'DATE-A06-F22': {
     title: 'Cell and slot templates',

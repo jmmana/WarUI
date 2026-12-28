@@ -94,6 +94,8 @@ export function setRangeTimeValue(host: DateTimePickerHost, edge: 'start' | 'end
     return false;
   }
   const before = getRangeTimeValues(host);
+  // A length is there to keep only once both ends were given, by the page or the person.
+  const hadLength = !!(host.rangeClock.start ?? host.defaultStartTime) && !!(host.rangeClock.end ?? host.defaultEndTime);
   const next = { ...before, [edge]: time };
   // With a start policy the end follows the start, so only the start's own limits apply.
   const follows = edge === 'start' && !!host.rangeStartPolicy;
@@ -107,7 +109,7 @@ export function setRangeTimeValue(host: DateTimePickerHost, edge: 'start' | 'end
     return false;
   }
   host.rangeClock[edge] = time;
-  if (follows) handleStartMoved(host, next, rules, before);
+  if (follows) handleStartMoved(host, next, rules, hadLength ? before : undefined);
   emitRangeTime(host);
   return follows || !problem;
 }

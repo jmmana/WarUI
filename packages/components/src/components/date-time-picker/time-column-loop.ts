@@ -5,7 +5,17 @@
 
 /** How far each column is turned, in cells. */
 const turns = new WeakMap<HTMLElement, number>();
-const listened = new WeakSet<HTMLElement>();
+
+/** What a column does when it stops, as the picker says now. */
+type ColumnOptions = { loop: boolean; snap: boolean; select: boolean; isLive: () => boolean };
+type ColumnState = {
+  options: ColumnOptions;
+  /** True from a scroll gesture of the person until something else moves the column. */
+  armed: boolean;
+  picking?: boolean;
+  timer?: ReturnType<typeof setTimeout>;
+};
+const states = new WeakMap<HTMLElement, ColumnState>();
 /** Time without a scroll event after which the column counts as stopped. */
 const STOP_MS = 150;
 
@@ -19,6 +29,12 @@ function setTurn(column: HTMLElement, turn: number): void {
   cells.forEach((cell, index) => {
     cell.style.order = String((((index - turns.get(column)!) % count) + count) % count);
   });
+}
+
+/** Puts the cells back in the order of the page. */
+function clearTurn(column: HTMLElement): void {
+  turns.delete(column);
+  for (const cell of getCells(column)) cell.style.order = '';
 }
 
 /** True when the values fill the column often enough to loop: AM and PM never do. */
@@ -40,16 +56,52 @@ function handleLoopScroll(column: HTMLElement): void {
   }
 }
 
-/** Takes the cell in the middle of a stopped column. */
-function handleSnapSelect(column: HTMLElement): void {
+/** Takes the cell in the middle of a stopped column; a column with no size has none. */
+function handleSnapSelect(column: HTMLElement, state: ColumnState): void {
+  if (!state.armed || !state.options.select || !state.options.isLive() || !column.isConnected) return;
   const box = column.getBoundingClientRect();
+  if (!box.height) return;
   const middle = box.top + box.height / 2;
   const distance = (cell: HTMLElement): number => {
     const at = cell.getBoundingClientRect();
     return Math.abs(at.top + at.height / 2 - middle);
   };
   const cell = getCells(column).sort((a, b) => distance(a) - distance(b))[0];
-  if (cell && !cell.hasAttribute('data-selected')) cell.click();
+  if (!cell || cell.hasAttribute('data-selected')) return;
+  state.picking = true;
+  cell.click();
+  state.picking = false;
+}
+
+/** The column is moved by the picker or the keyboard from here on, so it picks nothing. */
+export function disarmColumn(column: HTMLElement): void {
+  const state = states.get(column);
+  if (!state) return;
+  state.armed = false;
+  clearTimeout(state.timer);
+}
+
+/** Forgets every pick still on its way, as when the popup closes. */
+export function stopColumnPicks(root: ParentNode): void {
+  for (const column of root.querySelectorAll<HTMLElement>('[role=listbox].column')) disarmColumn(column);
+}
+
+/** Listens to a column: its scrolling, and which of it the person started. */
+function listenColumn(column: HTMLElement, state: ColumnState): void {
+  const listen = (type: string, handle: (event: Event) => void): void =>
+    column.addEventListener(type, handle, { capture: true, passive: true });
+  const arm = (): void => void (state.armed = true);
+  listen('wheel', arm);
+  listen('touchstart', arm);
+  // The column itself is its scrollbar; a press on a cell is a pick, not a scroll.
+  listen('pointerdown', (event) => void (event.target === column && arm()));
+  listen('keydown', () => disarmColumn(column));
+  listen('click', () => void (state.picking || disarmColumn(column)));
+  listen('scroll', () => {
+    if (column.hasAttribute('data-loop')) handleLoopScroll(column);
+    clearTimeout(state.timer);
+    if (state.options.select && state.armed) state.timer = setTimeout(() => handleSnapSelect(column, state), STOP_MS);
+  });
 }
 
 /** Scrolls a loop column so that the selected value sits in the middle. */
@@ -62,22 +114,22 @@ export function handleCenterLoop(column: HTMLElement): void {
   column.scrollTop = Math.floor(cells.length / 2) * height - (column.clientHeight - height) / 2;
 }
 
-/** Marks the columns for snapping and looping and listens to their scrolling, once each. */
-export function syncColumnLoop(root: ParentNode, options: { loop: boolean; snap: boolean; select: boolean }): void {
+/** Marks the columns for snapping and looping, and keeps what they do up to date. */
+export function syncColumnLoop(root: ParentNode, options: ColumnOptions): void {
   for (const column of root.querySelectorAll<HTMLElement>('[role=listbox].column:not(.slots)')) {
     column.toggleAttribute('data-snap', options.snap);
     column.toggleAttribute('data-loop', options.loop);
-    if (listened.has(column) || !(options.loop || options.select)) continue;
-    listened.add(column);
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    column.addEventListener(
-      'scroll',
-      () => {
-        if (column.hasAttribute('data-loop')) handleLoopScroll(column);
-        clearTimeout(timer);
-        if (options.select) timer = setTimeout(() => handleSnapSelect(column), STOP_MS);
-      },
-      { passive: true },
-    );
+    // A new step draws other cells: all of them get their place again, or none keeps one.
+    if (turns.has(column)) {
+      if (options.loop && (canLoop(column) || !column.clientHeight)) setTurn(column, turns.get(column)!);
+      else clearTurn(column);
+    }
+    const state = states.get(column);
+    if (state) state.options = options;
+    else if (options.loop || options.select) {
+      const added: ColumnState = { options, armed: false };
+      states.set(column, added);
+      listenColumn(column, added);
+    }
   }
 }

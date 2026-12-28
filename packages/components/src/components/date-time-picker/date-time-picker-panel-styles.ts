@@ -208,10 +208,6 @@ export const dateTimePickerPanelStyles = css`
   :host([mobile-mode='auto'][data-layout='sheet']) .column button {
     min-block-size: var(--war-time-cell-height, 2.75rem);
   }
-  :host([density='compact']) .column button {
-    min-block-size: var(--war-time-cell-height, 1.75rem);
-    padding-block: 0;
-  }
   :host([density='spacious']) .column button {
     min-block-size: var(--war-time-cell-height, 2.75rem);
   }

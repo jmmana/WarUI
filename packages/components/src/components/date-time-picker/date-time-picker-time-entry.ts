@@ -11,7 +11,7 @@ import { getStepMinutes } from './date-time-picker-time-limits.js';
 import { handleSelectedWall } from './date-time-picker-formatting.js';
 import { minutesOfText } from './time-rules.js';
 import { pickerParts } from './plugins.js';
-import { handleCenterLoop, syncColumnLoop } from './time-column-loop.js';
+import { disarmColumn, handleCenterLoop, stopColumnPicks, syncColumnLoop } from './time-column-loop.js';
 
 /** The clock in use: `auto` follows the locale, unset stays on 24 hours. */
 export function getShownHourCycle(host: DateTimePickerHost): 'h12' | 'h23' {
@@ -55,7 +55,12 @@ function syncColumnScroll(host: DateTimePickerHost, tries = 10): void {
     const columns = [...host.renderRoot.querySelectorAll<HTMLElement>('[role=listbox].column')];
     // The panel code may still be on its way: the update that draws it comes back here.
     if (!columns.length) return;
-    syncColumnLoop(host.renderRoot, { loop: !!host.loopColumns, snap: !!host.snapScroll, select: !!host.snapSelects });
+    syncColumnLoop(host.renderRoot, {
+      loop: !!host.loopColumns,
+      snap: !!host.snapScroll,
+      select: !!host.snapSelects,
+      isLive: () => host.isConnected && (host.open || host.display !== 'popup'),
+    });
     if (!columns[0]!.clientHeight) {
       if (tries > 0) syncColumnScroll(host, tries - 1);
       return;
@@ -65,6 +70,7 @@ function syncColumnScroll(host: DateTimePickerHost, tries = 10): void {
     for (const column of columns) {
       const cell = column.querySelector<HTMLElement>('[data-selected]');
       if (!cell) continue;
+      disarmColumn(column);
       const offset = cell.getBoundingClientRect().top - column.getBoundingClientRect().top;
       column.scrollTop += offset - (column.clientHeight - cell.offsetHeight) / 2;
       if (host.loopColumns) handleCenterLoop(column);
@@ -104,6 +110,7 @@ export function syncTimeEntry(host: DateTimePickerHost, changed: PropertyValues<
   if (host.mode !== 'time' && host.mode !== 'datetime') return;
   handleTimeWarnings(host);
   if (changed.has('open') || changed.has('loopColumns') || changed.has('snapScroll')) placed.delete(host);
+  if (changed.has('open') && !host.open) stopColumnPicks(host.renderRoot);
   if (!host.open && host.display === 'popup') return;
   if (!pickerParts.timePanel) void loadFeature(host, 'timePanel');
   syncColumnScroll(host);

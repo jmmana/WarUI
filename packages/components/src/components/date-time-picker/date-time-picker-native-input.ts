@@ -81,14 +81,19 @@ function isNativeAsked(host: DateTimePickerHost): boolean {
   return selection !== 'range' && selection !== 'multiple' && ['date', 'time', 'datetime'].includes(host.mode);
 }
 
+/** A date or date-time limit as the browser's field writes it; a day alone covers the whole day. */
+function getNativeBound(host: DateTimePickerHost, raw: unknown, ms: number | undefined, dayTime: string): string | undefined {
+  if (host.mode === 'datetime' && typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw)) return `${raw}T${dayTime}`;
+  return handleNativeValue(host, ms ?? null) || undefined;
+}
+
 /** The `min`, `max` and `step` the browser's own field gets. */
 export function getNativeLimits(host: DateTimePickerHost): { min?: string; max?: string; step?: number } {
-  const isTime = host.mode === 'time';
-  const [min, max] = isTime ? [host.minTime, host.maxTime] : [host.min, host.max];
+  const limits = host.model?.limits ?? {};
+  const rules = host.mode === 'time' ? host.getConstraints() : undefined;
+  const least = rules ? (rules.minTime ?? (handleNativeValue(host, limits.min ?? null) || undefined)) : getNativeBound(host, host.min, limits.min, '00:00');
+  const most = rules ? (rules.maxTime ?? (handleNativeValue(host, limits.max ?? null) || undefined)) : getNativeBound(host, host.max, limits.max, '23:59');
   const seconds = host.showSeconds ? (host.secondStep || 1) : host.minuteStep ? host.minuteStep * 60 : undefined;
-  const fit = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined);
-  const least = fit(min);
-  const most = fit(max);
   return {
     ...(least === undefined ? {} : { min: least }),
     ...(most === undefined ? {} : { max: most }),

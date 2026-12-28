@@ -9,6 +9,7 @@ import { getNative, handleAccessibleName } from './date-time-picker-native-input
 import { handleSegmentName, handleSpokenSegment } from './date-time-picker-segment-speech.js';
 import { handleApi } from './date-time-picker-api-events.js';
 import { syncRefresh } from './date-time-picker-form-state.js';
+import { handleEndWaiting } from './date-time-picker-segment-wait.js';
 
 /** Renders one segment, or a separator, of the typed date. */
 function renderSegment(
@@ -51,11 +52,13 @@ function renderSegment(
     @focus=${(focusEvent: FocusEvent) => {
       if (host.selectOnFocus) host.selectSegmentText(focusEvent);
       if (e.active !== i) {
+        handleEndWaiting(host);
         e.focus(i);
         host.segTick++;
       }
     }}
     @mousedown=${() => {
+      handleEndWaiting(host);
       e.focus(i);
     }}
     >${month && s.kind === 'month' ? text : text}</span
