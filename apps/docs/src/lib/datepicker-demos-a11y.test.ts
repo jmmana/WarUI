@@ -86,3 +86,28 @@ test('DATE-A16-F01, F02, F05: the examples log what a screen reader gets', async
     ),
   );
 });
+
+test('DATE-A16-F12, F19: the examples log the announcements', async () => {
+  const months = await open('DATE-A16-F12');
+  press(months.target, 'debounce 300 ms');
+  await months.el.updateComplete;
+  months.el.shadowRoot!.querySelector<HTMLElement>('[part=next]')!.click();
+  await vi.waitFor(() =>
+    expect(months.target.textContent).toContain('navigation: April 2024'),
+  );
+  const header = await open('DATE-A16-F19');
+  press(header.target, 'read names');
+  expect(header.target.textContent).toContain('Next month, April 2024');
+});
+
+test('DATE-A16-F03: the example reads the dialog name', async () => {
+  const dialog = await open('DATE-A16-F03');
+  press(dialog.target, 'Open and read it');
+  await vi.waitFor(
+    () =>
+      expect(dialog.target.textContent).toMatch(
+        /dialog name: Departure date \w+ \d{4} \| aria-modal true/,
+      ),
+    { timeout: 3000 },
+  );
+});

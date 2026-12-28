@@ -32,7 +32,7 @@ function handleKeyClamp(host: DateTimePickerHost, wall: number): number {
   const range = host.rangeValue;
   const max = host.maxRangeDays;
   if (max === undefined || host.view !== 'day' || getSelectionMode(host) !== 'range' || !range?.start || range.end)
-    return handleClampWall(host, wall);
+    return host.disabledFocusPolicy === 'focusable' ? wall : handleClampWall(host, wall);
   const start = dayWall(range.start) ?? wall;
   // Nights count the gap between the ends; days count both of them.
   const reach = addUnits(0, getRangeLimits(host).unit === 'nights' ? max : max - 1, 'day');

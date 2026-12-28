@@ -6,6 +6,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { rangeLength } from './range-selection.js';
 import { handleProblem } from './date-time-picker-validation.js';
 import { canShowClear, isFieldInvalid, renderClearButton, renderField, renderTriggerButton } from './date-time-picker-render-field.js';
+import { getFormatLocale } from './date-time-picker-locale.js';
 import { getExternalDescription, getNative, handleAccessibleName, handleHintText, handlePreviewText } from './date-time-picker-native-input.js';
 import { handleRelativeText } from './date-time-picker-relative-dates.js';
 import { renderComparison } from './date-time-picker-comparison.js';
@@ -64,7 +65,7 @@ function renderInputBlock(host: DateTimePickerHost, ids: PickerIds) {
         >`
       : nothing}
     <div part="base" ?data-invalid=${invalid}>
-      ${renderField(host, invalid, ids.input, describedBy, ids.panel)}
+      ${renderField(host, invalid, ids.input, describedBy, ids.panel, showError ? ids.error : undefined)}
       ${canShowClear(host) ? renderClearButton(host) : nothing}
       ${popup && !getNative(host) && host.showTriggerIcon !== false ? renderTriggerButton(host, ids.panel) : nothing}
       ${host.hintPosition === 'inline-suffix' ? hint : nothing}
@@ -165,9 +166,23 @@ function renderDiscardAsk(host: DateTimePickerHost) {
   </div>`;
 }
 
+/** The picker's `locale`, when the page around it is in another language. */
+function getDialogLang(host: DateTimePickerHost): string | undefined {
+  const locale = getFormatLocale(host);
+  const page = host.closest('[lang]')?.getAttribute('lang');
+  const language = (tag: string) => tag.split('-')[0]!.toLowerCase();
+  return locale && page && language(locale) !== language(page) ? locale : undefined;
+}
+
 /** Renders the popup panel and the mobile sheet. */
 function renderPopupBlock(host: DateTimePickerHost, panelId: string) {
   const desktop = host.resolvedVariant === 'desktop';
+  // A modal dialog is named by its title and the month on screen.
+  const title =
+    host.dialogLabel ||
+    (host.modalPopup ? host.label || host.getUi('choose', 'Choose date') : undefined);
+  const month = host.modalPopup ? ` ${panelId}-month` : '';
+  const lang = getDialogLang(host);
   return html`<div
       part="popup"
       data-animation=${ifDefined(host.popupAnimation)}
@@ -175,13 +190,15 @@ function renderPopupBlock(host: DateTimePickerHost, panelId: string) {
       data-backdrop=${ifDefined(host.backdrop ? 'true' : undefined)}
       aria-modal=${ifDefined(host.modalPopup ? 'true' : undefined)}
       id=${panelId}
+      lang=${ifDefined(lang)}
       @keydown=${host.onPopupTrap}
       role=${host.popupType === 'listbox' ? 'listbox' : 'dialog'}
-      aria-label=${ifDefined(host.dialogLabel ? undefined : host.label || host.getUi('choose', 'Choose date'))}
-      aria-labelledby=${ifDefined(host.dialogLabel ? `${panelId}-title` : undefined)}
+      aria-label=${ifDefined(title ? undefined : host.label || host.getUi('choose', 'Choose date'))}
+      aria-labelledby=${ifDefined(title ? `${panelId}-title${month}` : undefined)}
       hidden
     >
-      ${host.dialogLabel ? html`<h2 id="${panelId}-title" part="dialog-title" class="sr-only">${host.dialogLabel}</h2>` : nothing}
+      ${title ? html`<h2 id="${panelId}-title" part="dialog-title" class="sr-only">${title}</h2>` : nothing}
+      ${host.modalPopup ? html`<h2 id="${panelId}-month" class="sr-only" data-month-heading></h2>` : nothing}
       ${
         handlePopupMounted(host) && desktop && !getNative(host)
           ? renderPanelSlot(host)
@@ -193,6 +210,7 @@ function renderPopupBlock(host: DateTimePickerHost, panelId: string) {
     <dialog
       part="sheet"
       data-presentation=${host.mobilePresentation}
+      lang=${ifDefined(lang)}
       aria-label=${host.label || host.getUi('choose', 'Choose date')}
       hidden
     >

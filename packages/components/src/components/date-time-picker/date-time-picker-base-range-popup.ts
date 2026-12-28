@@ -1,3 +1,4 @@
+import { featureModule } from '../../base/features.js';
 import { handlePatternClose } from './date-time-picker-keyboard-pattern.js';
 import { handleClearRanges } from './date-time-picker-multi-range.js';
 import { getDateTimePickerHost } from './date-time-picker-host.js';
@@ -138,6 +139,7 @@ export class DateTimePickerRangePopupBase extends DateTimePickerValidationFormBa
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     getDateTimePickerHost(this).anchorWatch?.disconnect();
+    featureModule<typeof import('./features/modal-popup.js')>(this, 'modal')?.handleModalRelease(getDateTimePickerHost(this));
     getDateTimePickerHost(this).timePanelPart?.dispose();
     if (getDateTimePickerHost(this).relativeTimer !== undefined) clearInterval(getDateTimePickerHost(this).relativeTimer);
     getDateTimePickerHost(this).relativeTimer = undefined;

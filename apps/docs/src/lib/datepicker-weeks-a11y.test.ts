@@ -209,6 +209,7 @@ test('A16-F12/F13/F19 live, alert and names', async () => {
     error.id,
   );
   c = await open('DATE-A16-F19');
+  await c.button('custom labels');
   expect(c.$('[part=next]').getAttribute('aria-label')).toBe(
     'Go forward a month',
   );

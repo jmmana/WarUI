@@ -175,8 +175,19 @@ export class WarDateTimePicker extends DateTimePickerAliasPropertiesBase {
   /** Loaded when one of their properties is set; `date-time-picker/full` loads all. */
   static override features = defineFeatures({
     announcer: {
-      props: { onAnnounce: undefined, announcer: undefined, suppressAnnouncements: undefined },
+      props: {
+        onAnnounce: undefined,
+        announcer: undefined,
+        suppressAnnouncements: undefined,
+        announcementDebounceMs: undefined,
+        monthDropdown: undefined,
+        yearDropdown: undefined,
+      },
       load: () => import('./features/announcer.js'),
+    },
+    modal: {
+      props: { modalPopup: undefined },
+      load: () => import('./features/modal-popup.js'),
     },
     panel: {
       props: { open: false, display: 'popup', mountStrategy: undefined },

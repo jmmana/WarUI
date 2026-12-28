@@ -152,7 +152,8 @@ export function computeCellName(host: DateTimePickerHost, view: ViewName, wall: 
     status.full ? `Maximum of ${host.maxSelections} dates reached` : '',
     status.today ? (host.todayLabel ?? host.i18n.message('dtpToday')) : '',
     rangeName,
-    status.reason?.message ?? '',
+    // With `focusable` the reason is the description of the cell, not its name.
+    host.disabledFocusPolicy === 'focusable' ? '' : (status.reason?.message ?? ''),
   ]
     .filter(Boolean)
     .join(', ');

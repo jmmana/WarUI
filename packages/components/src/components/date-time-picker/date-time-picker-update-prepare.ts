@@ -6,6 +6,7 @@ import { cleanDays } from './multi-selection.js';
 import { snapRange } from './range-granularity.js';
 import { sameRange as sameRangeValue } from './range-shape.js';
 import type { WarDateTimePicker } from './war-date-time-picker.js';
+import { syncOpenCursor } from './date-time-picker-availability.js';
 import { handleCoerceToMode, handlePeriodOfDay, handleResetView } from './date-time-picker-periods.js';
 import { handleWarnOnce } from './date-time-picker-validation.js';
 import { handleConfig } from './date-time-picker-model.js';
@@ -124,5 +125,6 @@ export function applyViewOnConfigChange(host: DateTimePickerHost, changed: Prope
     host.wheelOpen = false;
     host.tab = 'date';
     handleResetView(host);
+    syncOpenCursor(host);
   }
 }
