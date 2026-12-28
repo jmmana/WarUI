@@ -1,4 +1,5 @@
-function cached<Options extends object, Formatter>(
+/** Keeps up to 64 formatters, one per locale and set of options. */
+export function cached<Options extends object, Formatter>(
   create: (locale: string, options: Options) => Formatter,
 ) {
   const entries = new Map<string, Formatter>();
@@ -105,22 +106,32 @@ export function formatPercent(
   return formatNumber(value, locale, { ...options, style: 'percent' });
 }
 
-/** Formats a date, using a medium date style by default. */
+/** An invalid date has no text (`Intl` would throw); undefined still means now. */
+const formatInstant = (
+  value: Date | number,
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+): string =>
+  value !== undefined && Number.isNaN(Number(value))
+    ? ''
+    : dateTimeFormatter(locale, options).format(value);
+
+/** Formats a date (medium style by default, in `options.timeZone`); "" if invalid. */
 export function formatDate(
   value: Date | number,
   locale: string,
   options: Intl.DateTimeFormatOptions = { dateStyle: 'medium' },
 ): string {
-  return dateTimeFormatter(locale, options).format(value);
+  return formatInstant(value, locale, options);
 }
 
-/** Formats a time, using a short time style by default. */
+/** Formats a time (short style by default, in `options.timeZone`); "" if invalid. */
 export function formatTime(
   value: Date | number,
   locale: string,
   options: Intl.DateTimeFormatOptions = { timeStyle: 'short' },
 ): string {
-  return dateTimeFormatter(locale, options).format(value);
+  return formatInstant(value, locale, options);
 }
 
 /** Formats a relative numeric offset. */
