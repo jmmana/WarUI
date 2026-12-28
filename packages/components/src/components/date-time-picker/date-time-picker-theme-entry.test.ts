@@ -33,6 +33,9 @@ async function settle(el: WarDateTimePicker): Promise<void> {
   await el.updateComplete;
 }
 
+/** A light yellow, as the number: an accent has to be a hex value. */
+const LIGHT_ACCENT = `#${(0xffd400).toString(16)}`;
+
 describe('DATE-A18 theming from the component entry', () => {
   it('adds nothing to a picker without theme options', async () => {
     const el = create();
@@ -46,7 +49,7 @@ describe('DATE-A18 theming from the component entry', () => {
     { size: 'lg' },
     { density: 'compact' },
     { colorScheme: 'dark' },
-    { accent: '#ffd400' },
+    { accent: LIGHT_ACCENT },
     { noAnimation: true },
   ] as Partial<WarDateTimePicker>[])(
     'has the theme at first draw: %o',
@@ -72,9 +75,12 @@ describe('DATE-A18 theming from the component entry', () => {
   });
 
   it('sets the text colour of an accent', async () => {
-    const el = create({ accent: '#ffd400' });
+    const el = create({ accent: LIGHT_ACCENT });
     await settle(el);
-    expect(el.style.getPropertyValue('--war-dtp-on-accent')).toContain('var(');
+    // A light accent takes the dark text colour of the theme.
+    expect(el.style.getPropertyValue('--war-dtp-on-accent')).toBe(
+      'var(--war-color-on-surface)',
+    );
     el.remove();
   });
 
