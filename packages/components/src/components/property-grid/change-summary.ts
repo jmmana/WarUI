@@ -2,7 +2,7 @@
 import { formatChange, hasSecretInside } from './change-text.js';
 import { getGivenValues } from './kept.js';
 import { getRowId, getState } from './grid-state.js';
-import { getCountedDifferences } from './grid-reports.js';
+import { getCountedDifferences } from './object-differences.js';
 import { formatName } from './property-infer.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 import {
@@ -10,6 +10,7 @@ import {
   createSnapshot,
   getPath,
   isCopyable,
+  isEqual,
 } from './object-path.js';
 import { isSecret } from './history-value.js';
 import { getAllRows, type GridContext } from './features/grid.js';
@@ -44,11 +45,11 @@ function getChanged(
 function getRemoved(context: GridContext, rows: readonly GridRow[]): Pending[] {
   const { host } = context;
   if (host.diffAgainst === 'default') return [];
-  const [target] = getState(host).targets;
+  const { targets } = getState(host);
   const shown = new Set(rows.map((row) => row.id));
-  return getCountedDifferences(host).flatMap(({ op, path }) => {
+  return getCountedDifferences(host).flatMap(({ op, path, object }) => {
     const keys = path.map(String);
-    const parent = getPath(target, keys.slice(0, -1));
+    const parent = getPath(targets[object], keys.slice(0, -1));
     if (op !== 'remove' || Array.isArray(parent)) return [];
     if (shown.has(getRowId(keys))) return [];
     return [{ keys, label: formatName(keys.at(-1)!) }];
@@ -90,11 +91,15 @@ export function createEntry(
 ): WarPropertySummaryEntry {
   const { keys, label, row } = pending;
   const isToDefault = context.host.diffAgainst === 'default';
-  const [before] = getGivenValues(context, keys, !isToDefault);
-  const previousText = formatChange(context, keys, before);
+  const given = getGivenValues(context, keys, !isToDefault);
+  const [before] = given;
+  // Several objects may have started from different values.
+  const previousText = given.every((one) => isEqual(one, before))
+    ? formatChange(context, keys, before)
+    : context.text('propertyGridMixed');
   const text = formatCurrent(context, pending);
   // A list or object with a password inside stays as text too.
-  const isMasked = isHidden(context, keys, [before, row?.value]);
+  const isMasked = isHidden(context, keys, [...given, row?.value]);
   return {
     path: keys.join('.'),
     keys,

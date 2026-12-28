@@ -6,8 +6,7 @@ import { getRowPosition } from './aria-rows.js';
 import { isAddedRow } from './dynamic-properties.js';
 import { isRevealedRow } from './history-reveal.js';
 import { getState } from './grid-state.js';
-import { getMarkedRow } from './contains.js';
-import { getLabelClass, renderMarks, getMarkKeys } from './row-marks.js';
+import { getLabelClass, renderMarks } from './row-marks.js';
 import { getFailures } from './multi-validation.js';
 import { getErrorId, renderEditor } from './editor-render.js';
 import {
@@ -27,6 +26,7 @@ import { renderRestoreButtons } from './row-reset.js';
 import { getPreviousId, renderStruck, renderUnder } from './row-diff.js';
 import { openPinMenu, renderPinMenu } from './pinning.js';
 import { renderStatusRow } from './lazy-rows.js';
+import { getRowDescription } from './row-description.js';
 import { resolveOutsideEdit } from './refresh.js';
 import { isRenamable, renderConflict, renderKey } from './name-render.js';
 import type * as Collections from './features/collections.js';
@@ -85,18 +85,6 @@ export function renderCategory(
       ${renderCategoryBadge(context, row, active)}
     </div>
   </div>`;
-}
-
-/** What a screen reader adds about the value of a row. */
-function getRowDescription(context: GridContext, row: PropertyRow): string {
-  return [
-    row.computed && row.locked && 'propertyGridComputed',
-    row.pending && (row.busy ? 'propertyGridSaving' : 'propertyGridPending'),
-    ...getMarkKeys(context.host, getMarkedRow(context, row)),
-    row.mixed && 'propertyGridMixed',
-  ]
-    .flatMap((key) => (key ? [context.text(key)] : []))
-    .join(', ');
 }
 
 /** True when the user cannot edit the row. */

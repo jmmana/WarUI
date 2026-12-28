@@ -2,7 +2,11 @@
 import { getDefault } from './constraints.js';
 import { getNonDefaultKeys, hasDeclaredDefault } from './defaults.js';
 import { getState } from './grid-state.js';
-import { getCountedDifferences } from './grid-reports.js';
+import {
+  getCountedDifferences,
+  getJoinedDifferences,
+  type ObjectDifference,
+} from './object-differences.js';
 import { getPathDescriptor } from './host-descriptors.js';
 import {
   computeDifferences,
@@ -14,28 +18,45 @@ import {
   createSnapshot,
   formatPath,
   getPath,
+  isBlockedKey,
   isCopyable,
 } from './object-path.js';
+import { isUnset } from './unset.js';
 import type { WarPropertyChangesOptions } from './reset-types.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 
 const createCopyOf = (value: unknown) =>
   createSnapshot(value, isCopyable, createNodeCopy);
 
-/** What turns the declared defaults into the values, the least there is. */
-function getFromDefaults(host: WarPropertyGrid): Difference[] {
-  const target = getState(host).targets[0];
+/** What turns the declared defaults into the values of one object. */
+function getObjectFromDefaults(
+  host: WarPropertyGrid,
+  index: number,
+  paths: readonly (readonly string[])[],
+): Difference[] {
+  const { targets } = getState(host);
+  const target = targets[index]!;
   const done: string[] = [];
-  return getNonDefaultKeys(host).flatMap((path) => {
+  return paths.flatMap((path) => {
     const id = `${path.join('\n')}\n`;
     // A parent with a default already says what differs below it.
     if (done.some((one) => id.startsWith(one))) return [];
     const descriptor = getPathDescriptor(host, path);
     if (!hasDeclaredDefault(descriptor)) return [];
+    // Of several objects, one without the key has nothing to say.
+    if (targets.length > 1 && isUnset(target, path)) return [];
     done.push(id);
     const value = getPath(target, path);
     return computeDifferences(getDefault(descriptor), value, path);
   });
+}
+
+/** What turns the declared defaults into the values, the least there is. */
+function getFromDefaults(host: WarPropertyGrid): ObjectDifference[] {
+  const paths = getNonDefaultKeys(host);
+  return getJoinedDifferences(host, (i) =>
+    getObjectFromDefaults(host, i, paths),
+  );
 }
 
 /** True when a list is on the way to the path: it is then given whole. */
@@ -52,15 +73,18 @@ function getListPath(
 /** The differences as a sparse object; a key that went away is `removed`. */
 function createSparse(
   host: WarPropertyGrid,
-  differences: readonly Difference[],
+  differences: readonly ObjectDifference[],
   removed: 'null' | 'omit',
 ): Record<string, unknown> {
-  const target = getState(host).targets[0];
+  const { targets } = getState(host);
   const sparse: Record<string, unknown> = {};
-  for (const { op, path } of differences) {
+  for (const { op, path, object } of differences) {
+    const target = targets[object];
     const list = getListPath(target, path);
     if (!list && op === 'remove' && removed === 'omit') continue;
     const keys = list ?? path;
+    // A key such as `__proto__` in the data must not reach a prototype.
+    if (keys.some(isBlockedKey)) continue;
     let node = sparse;
     for (const key of keys.slice(0, -1))
       node = (node[key] ??= {}) as Record<string, unknown>;
@@ -73,26 +97,26 @@ function createSparse(
 /** One entry per difference, with the value before and the one now. */
 function createList(
   host: WarPropertyGrid,
-  differences: readonly Difference[],
+  differences: readonly ObjectDifference[],
   against: 'original' | 'default',
 ) {
   const { targets, baselines } = getState(host);
-  return differences.map(({ op, path }) => {
+  return differences.map(({ op, path, object }) => {
     const descriptor = getPathDescriptor(host, path);
     const before =
       against === 'default' && hasDeclaredDefault(descriptor)
         ? getDefault(descriptor)
-        : getPath(baselines[0], path);
+        : getPath(baselines[object], path);
     return {
       path: formatPath(path, 'dot'),
       op,
       previousValue: createCopyOf(before),
-      value: createCopyOf(getPath(targets[0], path)),
+      value: createCopyOf(getPath(targets[object], path)),
     };
   });
 }
 
-/** The changes of the (first) edited object. */
+/** The changes; of several objects, at each path the first that differs. */
 export function getChanges(
   host: WarPropertyGrid,
   options: WarPropertyChangesOptions = {},

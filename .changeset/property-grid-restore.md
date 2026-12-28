@@ -56,3 +56,6 @@ default (`diffAgainst`); `diffFormatter` writes it. Passwords stay masked.
 
 `showChangeSummary` lists every pending change, at the bottom, at the side or
 in a popover; `getChangeSummary()` returns the same as data.
+
+With several objects a row marks a partial state and says on how many it is
+modified; `isNonDefault` takes `mode`, and `getDirtyPaths` takes `perObject`.

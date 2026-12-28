@@ -17,12 +17,12 @@ import { formatSummary } from './summary.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 import {
   isLocked,
-  getRowMarks,
   getBrokenMessage,
   hasGetter,
   getTypeMessage,
   getRowValues,
 } from './row-facts.js';
+import { getRowMarks } from './row-state.js';
 export { getFlag, getOriginal } from './row-facts.js';
 /** One property row: its value, type, state and message. */
 
@@ -61,6 +61,8 @@ export interface PropertyRow {
   readonly nonDefault?: boolean;
   /** Away from the value given, or marked. */
   readonly dirty?: boolean;
+  /** With several objects: how many are away from the default or edited. */
+  readonly modifiedOn?: number;
   readonly message: string;
   /** Held on top by `sorting.pinned`. */
   readonly pinned?: boolean;
