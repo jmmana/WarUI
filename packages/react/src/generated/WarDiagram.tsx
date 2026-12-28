@@ -2,11 +2,15 @@
 'use client';
 import '@warlockcode/warui/components/diagram/war-diagram';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
-import type { DiagramTransformOptions } from '@warlockcode/warui';
+import type {
+  DiagramExportNode,
+  DiagramTransformOptions,
+} from '@warlockcode/warui';
 import type {
   DiagramAnimationConfig,
   DiagramConnector,
   DiagramEdgeFields,
+  DiagramEndpoint,
   DiagramLayer,
   DiagramLayoutOptions,
   DiagramMessages,
@@ -113,6 +117,7 @@ type NativeElement = HTMLElement & {
   dashScaleWithStroke?: boolean;
   snapToGrid?: number;
   htmlOverlay?: boolean;
+  exportNode?: DiagramExportNode | undefined;
   fitOnLoad?: boolean;
   wheelAction?: 'zoom' | 'pan' | 'none';
   toolbar?: 'full' | 'view' | 'none';
@@ -254,6 +259,7 @@ export interface WarDiagramProps extends Omit<
   | 'dashScaleWithStroke'
   | 'snapToGrid'
   | 'htmlOverlay'
+  | 'exportNode'
   | 'fitOnLoad'
   | 'wheelAction'
   | 'toolbar'
@@ -421,6 +427,7 @@ export interface WarDiagramProps extends Omit<
   dashScaleWithStroke?: boolean;
   snapToGrid?: number;
   htmlOverlay?: boolean;
+  exportNode?: DiagramExportNode | undefined;
   fitOnLoad?: boolean;
   wheelAction?: 'zoom' | 'pan' | 'none';
   toolbar?: 'full' | 'view' | 'none';
@@ -586,7 +593,12 @@ export interface WarDiagramProps extends Omit<
     }>,
   ) => void;
   onConnectorRouteChange?: (
-    event: CustomEvent<{ id: string; points: DiagramPoint[] }>,
+    event: CustomEvent<{
+      id: string;
+      points: DiagramPoint[];
+      source?: DiagramEndpoint;
+      target?: DiagramEndpoint;
+    }>,
   ) => void;
 }
 
@@ -669,6 +681,7 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       dashScaleWithStroke,
       snapToGrid,
       htmlOverlay,
+      exportNode,
       fitOnLoad,
       wheelAction,
       toolbar,
@@ -840,6 +853,7 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       syncProp(node, 'dashScaleWithStroke', dashScaleWithStroke);
       syncProp(node, 'snapToGrid', snapToGrid);
       syncProp(node, 'htmlOverlay', htmlOverlay);
+      syncProp(node, 'exportNode', exportNode);
       syncProp(node, 'fitOnLoad', fitOnLoad);
       syncProp(node, 'wheelAction', wheelAction);
       syncProp(node, 'toolbar', toolbar);
@@ -1102,7 +1116,12 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       node.addEventListener('war-table-colors', handleonTableColors);
       const handleonConnectorRouteChange = (event: Event) => {
         onConnectorRouteChange?.(
-          event as CustomEvent<{ id: string; points: DiagramPoint[] }>,
+          event as CustomEvent<{
+            id: string;
+            points: DiagramPoint[];
+            source?: DiagramEndpoint;
+            target?: DiagramEndpoint;
+          }>,
         );
       };
       node.addEventListener(

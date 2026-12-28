@@ -15,14 +15,17 @@ const DRAWING = new Set(
 function isUnsafe(element: Element, name: string, value: string): boolean {
   if (/^on/i.test(name) || name === 'xml:base') return true;
   // CSS escapes and at-rules hide links from the checks below.
-  if (value.includes('\\') || (name === 'style' && value.includes('@'))) return true;
+  if (value.includes('\\') || (name === 'style' && value.includes('@')))
+    return true;
   if (name === 'src' || name === 'href' || name.endsWith(':href'))
-    return !(element.localName === 'use' ? /^\s*#/ : /^\s*(#|data:image\/)/i).test(value);
+    return !(
+      element.localName === 'use' ? /^\s*#/ : /^\s*(#|data:image\/)/i
+    ).test(value);
   return /url\(\s*(?!["']?\s*(#|data:image\/))/i.test(value);
 }
 
 /** Removes the elements and attributes an export must not carry. */
-function removeUnsafeContent(root: Element): void {
+function handleUnsafeContent(root: Element): void {
   for (const element of [root, ...root.querySelectorAll('*')]) {
     if (element.namespaceURI !== SVG_NS || !DRAWING.has(element.localName)) {
       element.remove();
@@ -48,6 +51,6 @@ export function createSafeSvg(source: unknown): Element | undefined {
   );
   if (parsed.getElementsByTagName('parsererror').length) return undefined;
   const root = parsed.documentElement;
-  removeUnsafeContent(root);
+  handleUnsafeContent(root);
   return root.childElementCount ? root : undefined;
 }

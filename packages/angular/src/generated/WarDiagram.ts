@@ -9,11 +9,15 @@ import {
   viewChild,
 } from '@angular/core';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
-import type { DiagramTransformOptions } from '@warlockcode/warui';
+import type {
+  DiagramExportNode,
+  DiagramTransformOptions,
+} from '@warlockcode/warui';
 import type {
   DiagramAnimationConfig,
   DiagramConnector,
   DiagramEdgeFields,
+  DiagramEndpoint,
   DiagramLayer,
   DiagramLayoutOptions,
   DiagramMessages,
@@ -112,6 +116,7 @@ type NativeElement = HTMLElement & {
   dashScaleWithStroke?: boolean;
   snapToGrid?: number;
   htmlOverlay?: boolean;
+  exportNode?: DiagramExportNode | undefined;
   fitOnLoad?: boolean;
   wheelAction?: 'zoom' | 'pan' | 'none';
   toolbar?: 'full' | 'view' | 'none';
@@ -310,6 +315,7 @@ export class WarDiagram {
   readonly dashScaleWithStroke = input<boolean>();
   readonly snapToGrid = input<number>();
   readonly htmlOverlay = input<boolean>();
+  readonly exportNode = input<DiagramExportNode | undefined>();
   readonly fitOnLoad = input<boolean>();
   readonly wheelAction = input<'zoom' | 'pan' | 'none'>();
   readonly toolbar = input<'full' | 'view' | 'none'>();
@@ -466,8 +472,14 @@ export class WarDiagram {
       conflicts: [string, string][];
     }>
   >();
-  readonly connectorRouteChange =
-    output<CustomEvent<{ id: string; points: DiagramPoint[] }>>();
+  readonly connectorRouteChange = output<
+    CustomEvent<{
+      id: string;
+      points: DiagramPoint[];
+      source?: DiagramEndpoint;
+      target?: DiagramEndpoint;
+    }>
+  >();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -571,6 +583,7 @@ export class WarDiagram {
       syncProp(control, 'dashScaleWithStroke', this.dashScaleWithStroke());
       syncProp(control, 'snapToGrid', this.snapToGrid());
       syncProp(control, 'htmlOverlay', this.htmlOverlay());
+      syncProp(control, 'exportNode', this.exportNode());
       syncProp(control, 'fitOnLoad', this.fitOnLoad());
       syncProp(control, 'wheelAction', this.wheelAction());
       syncProp(control, 'toolbar', this.toolbar());
@@ -893,6 +906,8 @@ export class WarDiagram {
     const customEvent = event as CustomEvent<{
       id: string;
       points: DiagramPoint[];
+      source?: DiagramEndpoint;
+      target?: DiagramEndpoint;
     }>;
 
     this.connectorRouteChange.emit(customEvent);

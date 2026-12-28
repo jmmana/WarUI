@@ -100,6 +100,7 @@ public partial class WarDiagram : IAsyncDisposable
     [Parameter] public bool? DashScaleWithStroke { get; set; }
     [Parameter] public double? SnapToGrid { get; set; }
     [Parameter] public bool? HtmlOverlay { get; set; }
+    [Parameter] public JsonElement? ExportNode { get; set; }
     [Parameter] public bool? FitOnLoad { get; set; }
     [Parameter] public string? WheelAction { get; set; }
     [Parameter] public string? Toolbar { get; set; }
@@ -408,6 +409,7 @@ public partial class WarDiagram : IAsyncDisposable
             ["dashScaleWithStroke"] = DashScaleWithStroke,
             ["snapToGrid"] = SnapToGrid,
             ["htmlOverlay"] = HtmlOverlay,
+            ["exportNode"] = ExportNode,
             ["fitOnLoad"] = FitOnLoad,
             ["wheelAction"] = WheelAction,
             ["toolbar"] = Toolbar,
