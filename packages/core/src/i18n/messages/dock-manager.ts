@@ -24,6 +24,7 @@ export const en = {
   dockManagerFloating: 'Floating panel {name}',
   dockManagerFloatClose: 'Close floating panel {name}',
   dockManagerPixels: '{size} pixels',
+  dockManagerLinked: 'Linked splitter',
 };
 
 export const es: typeof en = {
@@ -52,4 +53,5 @@ export const es: typeof en = {
   dockManagerFloating: 'Panel flotante {name}',
   dockManagerFloatClose: 'Cerrar panel flotante {name}',
   dockManagerPixels: '{size} píxeles',
+  dockManagerLinked: 'Separador enlazado',
 };

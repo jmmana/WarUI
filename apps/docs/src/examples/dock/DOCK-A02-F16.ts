@@ -1,3 +1,4 @@
+import { addToggle } from '../../lib/dock-resize-controls.js';
 import {
   dockResizeExample,
   pane,
@@ -49,9 +50,19 @@ export default dockResizeExample(
       log.setAttribute('aria-label', 'Event log');
       log.style.cssText = 'max-block-size:12rem;overflow:auto';
       const lines: string[] = [];
+      let isThrottled = false;
+      let last = 0;
+      addToggle({ stage, el }, 'Throttle resize events', false, (isOn) => {
+        isThrottled = isOn;
+      });
       for (const type of TYPES)
         s.addEventListener(type, (event) => {
           if (!shown.has(type)) return;
+          // Throttled, the log takes one change each 200 ms; ends always show.
+          if (type === 'war-resize' && isThrottled) {
+            if (event.timeStamp - last < 200) return;
+            last = event.timeStamp;
+          }
           const { detail } = event as CustomEvent<Record<string, unknown>>;
           lines.push(
             `${type} ${String(detail['source'])} ${String(detail['splitterId'] ?? '')} ${JSON.stringify(detail['sizesAfter'] ?? '', (_, v: unknown) => (typeof v === 'number' ? Number(v.toFixed(3)) : v))}${detail['cancelled'] ? ' cancelled' : ''}`,

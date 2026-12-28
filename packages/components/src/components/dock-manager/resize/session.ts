@@ -2,6 +2,7 @@ import type { DockLayout } from '@warlockcode/warui-core/dock/layout';
 import type { DockNode } from '@warlockcode/warui-core/dock/document-area';
 import { dragSplitter } from '@warlockcode/warui-core/dock/splits';
 import type { WarDockManager } from '../war-dock-manager.js';
+import { getLinkedIds, getLinks, handleLinked, type Link } from './link.js';
 import { getSplitId, getSplitters, getSplits } from './model.js';
 import { applyPixels, getLimits, getUnits, getWeights } from './units.js';
 
@@ -32,6 +33,8 @@ export interface Resize {
   unitsBefore: (number | string)[];
   unitsAfter: (number | string)[];
   node: DockNode;
+  /** The groups of linked splitters that move with it. */
+  links: Link[];
   /** True once `war-resize-start` was sent. */
   started: boolean;
   /** The snap point the splitter is in. */
@@ -128,9 +131,14 @@ export function emitResize(
         source,
         sizesBefore: [...resize.unitsBefore],
         sizesAfter: [...(resize.preview?.units ?? resize.unitsAfter)],
+        // Sizes are kept from start to end, so right-to-left changes nothing.
+        logicalSizes: [...(resize.preview?.units ?? resize.unitsAfter)],
         pixelsBefore: [...resize.before],
         pixelsAfter: [...(resize.preview?.pixels ?? resize.after)],
         isPreview: resize.preview !== undefined,
+        linkedSplitterIds: resize.links.flatMap(({ members }) =>
+          getLinkedIds(host, members),
+        ),
         // Panes that gave up space beyond the two beside the splitter.
         pushed: resize.before.flatMap((size, i) =>
           i !== index && i !== index + 1 && resize.after[i] !== size ? [i] : [],
@@ -164,6 +172,16 @@ export function createResize(
     unitsAfter: units,
     node,
     started: false,
+    // A call from code may move every splitter of the split.
+    links: getLinks(
+      host,
+      order,
+      source === 'api'
+        ? getWeights(node)
+            .slice(1)
+            .map((_, i) => i)
+        : [index],
+    ),
   };
   return resize;
 }
@@ -181,11 +199,12 @@ export function applySizes(
   resize: Resize,
   pixels: number[],
 ): void {
-  resize.after = pixels;
+  const own = resize.links.length ? handleLinked(host, resize, pixels) : pixels;
+  resize.after = own;
   getResizeHost(host).edit((layout) => {
     const node = getSplits(layout)[resize.order];
     if (node) {
-      applyPixels(node, pixels);
+      applyPixels(node, own);
       resize.unitsAfter = getUnits(node);
     }
     return layout;

@@ -1,49 +1,58 @@
-import type { Example } from '../../lib/examples.js';
-import { linkedDrag, type DockLayout } from '@warlockcode/warui-core';
-import { lab } from '../../lib/dock-demo.js';
+import { addToggle } from '../../lib/dock-resize-controls.js';
+import {
+  dockResizeExample,
+  pane,
+  showLayout,
+  split,
+  type DockNode,
+} from '../../lib/dock-resize-example.js';
 
-const source =
-  "import { linkedDrag, type DockLayout } from '@warlockcode/warui-core';\n\n// input: the JSON shown in the editor\nfunction run(input: unknown) {\n  const splits = { top: [0.3, 0.7], bottom: [0.3, 0.7], other: [0.5, 0.5] };\n  return linkedDrag(splits, [{ splitId: 'top', index: 0 }, { splitId: 'bottom', index: 0 }], 0.15);\n}\n";
-
-const initial: unknown = {};
-
-function run(input: unknown): unknown {
-  const splits = { top: [0.3, 0.7], bottom: [0.3, 0.7], other: [0.5, 0.5] };
-  return linkedDrag(
-    splits,
+const row = (id: string, name: string, linkGroup?: string): DockNode => ({
+  ...split(
+    id,
+    'horizontal',
+    [0.3, 0.7],
     [
-      { splitId: 'top', index: 0 },
-      { splitId: 'bottom', index: 0 },
+      pane(`${id}-label`, `${name} label`),
+      pane(`${id}-value`, `${name} value`),
     ],
-    0.15,
-  );
-}
+  ),
+  splitters: [{ linkGroup }],
+});
 
-export default {
-  featureId: 'DOCK-A02-F24',
-  title: 'Linked splitters across sibling splits',
-  description:
-    'Splitters in sibling splits can be linked so they move together and stay aligned.',
-  expectedBehavior:
-    'Run drags one splitter of two linked splits; both move by the same amount.',
-  status: 'experimental',
-  controls: [],
-  api: [
-    {
-      kind: 'Function',
-      name: 'linkedDrag',
-      type: '(splits, links, delta, constraints?) => Record<string, number[]>',
-      description: 'Applies the same drag to every linked splitter.',
+const layout = (linkGroup?: string): DockNode =>
+  split(
+    'root',
+    'vertical',
+    [0.5, 0.5],
+    [row('first', 'First', linkGroup), row('second', 'Second', linkGroup)],
+  );
+
+export default dockResizeExample(
+  'DOCK-A02-F24',
+  'Linked splitters across sibling splits',
+  'The two column borders move together; hover or focus one and both light up. Limits of either row hold both.',
+  () => layout('colA'),
+  {
+    setup: ({ s, stage, el, log }) => {
+      const style = el('style');
+      stage.append(style);
+      const panel = { stage, el };
+      addToggle(panel, 'Link', true, (isOn) =>
+        showLayout(s, layout(isOn ? 'colA' : undefined)),
+      );
+      addToggle(panel, 'Show link indicators', false, (isOn) => {
+        style.textContent = isOn
+          ? 'war-dock-manager::part(divider)[data-link] { outline: 2px dotted currentColor; }'
+          : '';
+      });
+      s.addEventListener('war-resize-end', (event) => {
+        const { detail } = event as CustomEvent<{
+          linkedSplitterIds: string[];
+        }>;
+        log(`linked: ${detail.linkedSplitterIds.join(', ') || 'none'}`);
+      });
     },
-  ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript module for Blazor interop\n' + source,
+    code: "// on both sibling splits\n{ type: 'split', splitters: [{ linkGroup: 'colA' }] }\n// event.detail.linkedSplitterIds lists the ones that moved along",
   },
-  render(target) {
-    lab(target, { input: initial, run });
-  },
-} satisfies Example;
+);

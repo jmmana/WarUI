@@ -55,6 +55,9 @@ export const appearanceStyles = css`
     background: var(--_active);
     outline: 2px solid var(--_active);
   }
+  .sash[data-linked-active] {
+    background: var(--war-splitter-hover-color, var(--_active));
+  }
   .sash[data-ghost] {
     z-index: 2;
     opacity: 0.6;

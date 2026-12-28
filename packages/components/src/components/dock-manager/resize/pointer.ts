@@ -1,5 +1,6 @@
 import type { WarDockManager } from '../war-dock-manager.js';
 import {
+  applySizes,
   applyStart,
   createResize,
   emitResize,
@@ -14,6 +15,7 @@ import {
   isBelowThreshold,
   setMemory,
 } from './drag.js';
+import { handleAnimationEnd } from './animate.js';
 import { handleGhostEnd, renderGhost } from './ghost.js';
 import { getSnappedDelta } from './snap.js';
 
@@ -66,7 +68,7 @@ function applyPointer(drag: Drag, isFinal = false): void {
   else applyDrag(drag.host, drag.resize, delta);
   drag.sash.toggleAttribute(
     'data-collapse-preview',
-    isBelowThreshold(drag.resize, delta) !== null,
+    isBelowThreshold(drag.host, drag.resize, delta) !== null,
   );
 }
 
@@ -87,7 +89,7 @@ function closeDrag(drag: Drag, end: DragEnd): void {
     setMemory(host, resize, computeDelta(drag));
   if (resize.started)
     emitResize(host, 'war-resize-end', resize, end !== 'keep');
-  const target = isBelowThreshold(resize, computeDelta(drag));
+  const target = isBelowThreshold(drag.host, resize, computeDelta(drag));
   if (end === 'keep' && resize.started && target !== null)
     void toggleCollapsed(host, resize.order, target, true, 'pointer');
 }
@@ -153,6 +155,8 @@ export function openDrag(
   if (!view || !resize) return null;
   createOrigin(host, resize);
   const split = getSplitElement(host, order);
+  // A drag takes over a moving split from where its panes are now.
+  if (handleAnimationEnd(split)) applySizes(host, resize, resize.before);
   const vertical = split?.dataset['orientation'] === 'vertical';
   const start = vertical ? event.clientY : event.clientX;
   sash.setPointerCapture?.(event.pointerId);

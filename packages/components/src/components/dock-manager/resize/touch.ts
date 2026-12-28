@@ -5,7 +5,8 @@ const SLOP = 8;
 
 /**
  * Waits for a long press on a splitter. A move, a lift or a cancel before the
- * delay gives up, so a swipe scrolls the page as usual. Returns how to give up.
+ * delay gives up, so a swipe scrolls the page as usual. Returns how to give up
+ * while it still waits.
  */
 function openLongPress(
   sash: HTMLElement,
@@ -50,19 +51,24 @@ function openLongPress(
     },
     { passive: false, signal: listeners.signal },
   );
-  return stop;
+  return () => {
+    if (!isPressed) stop();
+  };
 }
 
-/** Starts at once, or after a long press when a finger is asked to wait. */
+/**
+ * Starts at once, or after a long press when a finger is asked to wait; then
+ * it returns how to give the wait up.
+ */
 export function handlePress(
   sash: HTMLElement,
   event: PointerEvent,
   looks: SplitterLooks,
   onPress: () => void,
-): void {
+): (() => void) | undefined {
   if (event.pointerType !== 'touch' || looks.touchActivation !== 'longPress') {
     onPress();
-    return;
+    return undefined;
   }
-  openLongPress(sash, event, looks.longPressDelay ?? 400, onPress);
+  return openLongPress(sash, event, looks.longPressDelay ?? 400, onPress);
 }

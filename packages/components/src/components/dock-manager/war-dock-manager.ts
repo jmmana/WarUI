@@ -6,6 +6,9 @@ import '@warlockcode/warui-core/dock/tabs';
 import '@warlockcode/warui-core/dock/docking';
 import { normalizeLayout } from '@warlockcode/warui-core/dock/layout';
 import '@warlockcode/warui-core/dock/document-area';
+import type { DockValidationIssue } from '@warlockcode/warui-core/dock/validate';
+import type { AnimateOptions as DockAnimateOptions } from './resize/animate.js';
+import type { DockSizes } from './resize/persist.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import { dockStyles } from './dock-styles.js';
@@ -58,6 +61,9 @@ registerMessages('dock-manager', 'en', dockManagerMessages);
  * @cssprop --war-splitter-hover-delay - Wait before that colour shows.
  * @cssprop --war-splitter-ghost-color - Colour of the line of a ghost drag.
  * @fires war-snap - A splitter entered a snap point.
+ * @fires war-pane-content-resize - A pane has a new size and it stopped
+ * changing. Detail: paneId, width, height.
+ * @fires war-layout-error - The assigned layout has faults. Detail: errors.
  * @csspart divider
  * @csspart zone
  * @slot - Pane contents; each child uses the pane id as its slot name.
@@ -93,15 +99,15 @@ export class WarDockManager extends WarDockManagerBaseGroupRender {
   }
 
   /**
-   * Sets the sizes of one split: `'240px'` values are exact, numbers and `'%'`
-   * share the rest. Resolves with the applied shares; rejects for an unknown
-   * split or unusable sizes.
+   * Sets the sizes of one split, in shares, `'px'` or `'%'`. `options.animate`
+   * moves the panes there. Resolves with the shares applied.
    */
   async setSizes(
     splitId: string,
     sizes: (number | string)[],
+    options?: DockAnimateOptions,
   ): Promise<number[]> {
-    return (await this.loadResize()).setSizes(this, splitId, sizes);
+    return (await this.loadResize()).setSizes(this, splitId, sizes, options);
   }
 
   /** The configured size and the pixels of each pane of one split. */
@@ -111,17 +117,54 @@ export class WarDockManager extends WarDockManagerBaseGroupRender {
     return (await this.loadResize()).getSizes(this, splitId);
   }
 
+  /** Puts back the first sizes of one split, or of all of them. */
+  async resetSizes(
+    splitId?: string,
+    options?: DockAnimateOptions,
+  ): Promise<void> {
+    return (await this.loadResize()).resetSizes(this, splitId, options);
+  }
+
   /**
    * Collapses the child of a split with this node id; false when it cannot
    * collapse, already is, or a listener refused.
    */
-  async collapsePane(nodeId: string): Promise<boolean> {
-    return (await this.loadResize()).setCollapsed(this, nodeId, true);
+  async collapsePane(
+    nodeId: string,
+    options?: DockAnimateOptions,
+  ): Promise<boolean> {
+    const resize = await this.loadResize();
+    return resize.setCollapsed(this, nodeId, true, options);
   }
 
   /** Expands a collapsed child of a split to the size it had. */
-  async expandPane(nodeId: string): Promise<boolean> {
-    return (await this.loadResize()).setCollapsed(this, nodeId, false);
+  async expandPane(
+    nodeId: string,
+    options?: DockAnimateOptions,
+  ): Promise<boolean> {
+    const resize = await this.loadResize();
+    return resize.setCollapsed(this, nodeId, false, options);
+  }
+
+  /** The sizes and collapsed panes, to be stored by the app. */
+  async saveSizes(): Promise<DockSizes> {
+    return (await this.loadResize()).saveSizes(this);
+  }
+
+  /** Puts saved sizes back, matching panes by their node id. */
+  async restoreSizes(
+    state: DockSizes | string,
+    options?: { strict?: boolean },
+  ): Promise<void> {
+    return (await this.loadResize()).restoreSizes(this, state, options);
+  }
+
+  /** Every fault of a layout, each with a path, a code and a message. */
+  async validateLayout(
+    config: unknown,
+    options?: { strict?: boolean },
+  ): Promise<DockValidationIssue[]> {
+    return (await this.loadResize()).validateLayout(this, config, options);
   }
 
   /** The resize code, for the methods that need it. */

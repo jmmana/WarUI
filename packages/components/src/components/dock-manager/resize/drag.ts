@@ -10,6 +10,7 @@ import {
 } from './session.js';
 import { getChild, isFixed, parseLimit } from './units.js';
 import { resolveProposal } from './veto.js';
+import { emitWarning } from './warn.js';
 
 interface Memory {
   before: number[];
@@ -60,7 +61,8 @@ function handleExpand(
   const collapsedSize = child.collapsedSize ?? 0;
   const outward = target === index ? delta : -delta;
   if (
-    outward <= Math.max(1, (getThreshold(resize, target) ?? 0) - collapsedSize)
+    outward <=
+    Math.max(1, (getThreshold(host, resize, target) ?? 0) - collapsedSize)
   )
     return true;
   void toggleCollapsed(host, order, target, false, 'pointer');
@@ -92,25 +94,35 @@ function handleExpand(
  * The collapse threshold of a pane, held to its `minSize`; a fixed pane has
  * none.
  */
-function getThreshold(resize: Resize, index: number): number | undefined {
-  const { node, space } = resize;
+function getThreshold(
+  host: WarDockManager,
+  resize: Resize,
+  index: number,
+): number | undefined {
+  const { node, space, splitId } = resize;
   const { collapseThreshold, minSize } = getChild(node, index);
   if (collapseThreshold === undefined || isFixed(node, index)) return undefined;
   const min = parseLimit(minSize, space);
   if (min === null || collapseThreshold <= min) return collapseThreshold;
-  console.warn(
-    `war-dock-manager: collapseThreshold ${collapseThreshold} is above minSize; ${min} is used`,
+  emitWarning(
+    host,
+    `threshold ${splitId} ${index}`,
+    `collapseThreshold ${collapseThreshold} is above minSize; ${min} is used`,
   );
   return min;
 }
 
 /** True when the pointer asks for less than the pane's collapse threshold. */
-export function isBelowThreshold(resize: Resize, delta: number): number | null {
+export function isBelowThreshold(
+  host: WarDockManager,
+  resize: Resize,
+  delta: number,
+): number | null {
   const { node, index, before } = resize;
   const target = getTarget(node, index);
   if (target === null) return null;
   if (getChild(node, target).collapsed) return null;
-  const collapseThreshold = getThreshold(resize, target);
+  const collapseThreshold = getThreshold(host, resize, target);
   if (collapseThreshold === undefined) return null;
   const size = (before[target] ?? 0) + (target === index ? delta : -delta);
   return size < collapseThreshold ? target : null;
