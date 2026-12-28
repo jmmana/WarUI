@@ -22,7 +22,7 @@ import { pseudoLocalizeText } from './pseudo-localize.js';
 import { defineWarElement } from './registration.js';
 import { requireRuntimeTheme, runtimeTheme } from './runtime-theme-slot.js';
 import { setForcedThemeUpdates } from './forced-theme.js';
-import { buildThemeFallbackStyles, resolveViewTheme } from './theme-scope.js';
+import { buildThemeFallbackStyles, resolveTheme } from './theme-scope.js';
 import { WarElement } from './war-element.js';
 
 registerMessages('kit', 'en', kitMessages);
@@ -538,7 +538,12 @@ export abstract class WarKitElement extends WarElement {
 
   /** The theme in use. */
   get resolvedTheme(): 'light' | 'dark' | 'high-contrast' {
-    return resolveViewTheme(this, this.theme);
+    const view = this.ownerDocument.defaultView;
+    return resolveTheme(
+      this,
+      this.theme,
+      Boolean(view?.matchMedia?.('(prefers-color-scheme: dark)').matches),
+    );
   }
 
   /**

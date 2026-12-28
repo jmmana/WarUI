@@ -4,21 +4,14 @@ import {
   resolveTheme,
   type ResolvedTheme,
 } from './theme-scope.js';
-import { setThemeWatch } from './theme-watch.js';
 
-const forcedSheets = new Map<ResolvedTheme, CSSStyleSheet>();
+/** One sheet per theme, shared by every element. */
+const sheets: Record<string, CSSStyleSheet> = {};
 
-/**
- * One sheet per theme, shared by every element. Its declarations are important
- * so they also win over the dark system rule, which is more specific.
- */
-function getForcedSheet(theme: ResolvedTheme): CSSStyleSheet {
-  let sheet = forcedSheets.get(theme);
-  if (!sheet) {
-    sheet = new CSSStyleSheet();
-    sheet.replaceSync(`:host{${getThemeDeclarations(theme)}}`);
-    forcedSheets.set(theme, sheet);
-  }
+/** Important declarations also win over the more specific dark system rule. */
+function createSheet(theme: ResolvedTheme): CSSStyleSheet {
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(`:host{${getThemeDeclarations(theme)}}`);
   return sheet;
 }
 
@@ -28,24 +21,21 @@ function getForcedSheet(theme: ResolvedTheme): CSSStyleSheet {
  * the page defines still win.
  */
 function applyForcedTheme(
-  host: Element,
-  root: ShadowRoot,
-  theme: 'auto' | ResolvedTheme,
+  host: ReactiveElement & { theme: 'auto' | ResolvedTheme },
 ): void {
+  const root = host.renderRoot as ShadowRoot;
   const adopted = root.adoptedStyleSheets;
   if (!adopted) return;
-  const light = resolveTheme(host, theme, false);
-  const forced = light === resolveTheme(host, theme, true);
-  try {
-    const sheet = forced ? getForcedSheet(light) : undefined;
-    const own = new Set(forcedSheets.values());
-    const current = adopted.find((candidate) => own.has(candidate));
-    if (current === sheet) return;
-    const kept = adopted.filter((candidate) => !own.has(candidate));
-    root.adoptedStyleSheets = sheet ? [...kept, sheet] : kept;
-  } catch {
-    /* styling is optional */
-  }
+  const theme = resolveTheme(host, host.theme, false);
+  const sheet =
+    theme === resolveTheme(host, host.theme, true)
+      ? (sheets[theme] ??= createSheet(theme))
+      : undefined;
+  const own = Object.values(sheets);
+  const current = adopted.find((candidate) => own.includes(candidate));
+  if (current === sheet) return;
+  const kept = adopted.filter((candidate) => candidate !== current);
+  root.adoptedStyleSheets = sheet ? [...kept, sheet] : kept;
 }
 
 /**
@@ -55,15 +45,24 @@ function applyForcedTheme(
 export function setForcedThemeUpdates(
   host: ReactiveElement & { theme: 'auto' | ResolvedTheme },
 ): void {
-  let stopWatching: (() => void) | undefined;
+  let observer: MutationObserver;
   host.addController({
     hostConnected: () => {
-      stopWatching = setThemeWatch(host, () => host.requestUpdate());
+      observer = new MutationObserver(() => host.requestUpdate());
+      // Ancestors only, across shadow roots: the host's own attributes are
+      // styled by CSS, and it may write them while rendering.
+      for (
+        let node: Node | null = host.parentNode;
+        node;
+        node = node.parentNode ?? (node as ShadowRoot).host
+      )
+        observer.observe(node, {
+          attributeFilter: ['data-theme', 'data-war-theme'],
+        });
       // A move can put the element in a section with another theme.
       host.requestUpdate();
     },
-    hostDisconnected: () => stopWatching?.(),
-    hostUpdated: () =>
-      applyForcedTheme(host, host.renderRoot as ShadowRoot, host.theme),
+    hostDisconnected: () => observer.disconnect(),
+    hostUpdated: () => applyForcedTheme(host),
   });
 }
