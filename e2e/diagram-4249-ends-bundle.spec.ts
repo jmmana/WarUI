@@ -14,7 +14,11 @@ const getApp = (bundler: Bundler) => {
 };
 
 type End = { side?: string; offset?: number };
-type Model = { connectors: { source: End; target: End; style?: object }[] };
+type Model = {
+  connectors: { source: End; target: End; style?: object }[];
+  addConnector(connector: object): void;
+  removeConnector(id: string): void;
+};
 
 const source = (page: Page) =>
   page.evaluate(
@@ -66,9 +70,13 @@ for (const bundler of BUNDLERS) {
           model: Model;
           requestUpdate(): void;
         };
-        element.model.connectors[0]!.style = {
-          strokeGradient: { from: '#ff0000', to: '#0000ff' },
-        };
+        // `connectors` gives copies: the changed one goes back through the model.
+        const connector = element.model.connectors[0]!;
+        element.model.removeConnector('ab');
+        element.model.addConnector({
+          ...connector,
+          style: { strokeGradient: { from: '#ff0000', to: '#0000ff' } },
+        });
         element.requestUpdate();
       });
       await expect(page.locator('war-diagram linearGradient')).toHaveCount(1);
