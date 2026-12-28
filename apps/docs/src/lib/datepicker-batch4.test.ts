@@ -29,13 +29,13 @@ afterEach(() => {
 
 const wait = (ms = 30) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function open(id: string) {
+async function open(id: string, values: Parameters<Example['render']>[1] = {}) {
   const module = (await import(`../examples/date-picker/${id}.ts`)) as {
     default: Example;
   };
   const target = document.createElement('div');
   document.body.append(target);
-  await module.default.render(target, {});
+  await module.default.render(target, values);
   const el = target.querySelector<WarDateTimePicker>('war-date-time-picker')!;
   const root = el.shadowRoot!;
   const settle = async () => {
@@ -113,13 +113,16 @@ test('A16-F14 range is announced', async () => {
 });
 
 test('A16-F15 focus ring tokens are applied', async () => {
-  const c = await open('DATE-A16-F15');
+  const c = await open('DATE-A16-F15', {
+    focusRingWidth: 4,
+    focusRingOffset: 3,
+  });
   expect(c.el.style.getPropertyValue('--war-dtp-focus-width')).toBe('4px');
   expect(c.el.style.getPropertyValue('--war-dtp-focus-offset')).toBe('3px');
 });
 
 test('A16-F16 high contrast sets the host attribute', async () => {
-  const c = await open('DATE-A16-F16');
+  const c = await open('DATE-A16-F16', { highContrast: true });
   expect(c.el.hasAttribute('high-contrast')).toBe(true);
   expect(c.all('[data-cell][aria-disabled=true]').length).toBeGreaterThan(0);
 });

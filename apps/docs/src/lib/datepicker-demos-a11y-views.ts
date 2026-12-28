@@ -146,7 +146,7 @@ export const a11yViewDemos: Record<string, Feature> = {
   'DATE-A16-F17': {
     title: 'Forced-colors mode support',
     behaviour:
-      'Turn on a contrast theme of the system, or emulate forced colors in the browser tools: selected days use Highlight, disabled days GrayText, ranges and focus keep an outline.',
+      'Turn on a contrast theme of the system, or emulate forced colors in the browser tools: selected days use Highlight, disabled days GrayText, ranges and focus keep an outline. highContrast adds shape cues on top.',
     props: {
       selection: 'range',
       defaultValue: undefined,
@@ -154,6 +154,14 @@ export const a11yViewDemos: Record<string, Feature> = {
       disabledWeekdays: [0],
       now,
     },
+    controls: [
+      {
+        name: 'highContrast',
+        label: 'High contrast',
+        type: 'checkbox',
+        default: true,
+      },
+    ],
     setup: (h) =>
       h.button('which colors', () => {
         h.log(

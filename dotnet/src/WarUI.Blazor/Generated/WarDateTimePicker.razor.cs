@@ -321,6 +321,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? WeekStrip { get; set; }
     [Parameter] public JsonElement? FocusRingWidth { get; set; }
     [Parameter] public JsonElement? FocusRingOffset { get; set; }
+    [Parameter] public JsonElement? FocusVisibleOnly { get; set; }
     [Parameter] public JsonElement? HighContrast { get; set; }
     [Parameter] public string? DirectionSource { get; set; }
     [Parameter] public JsonElement? ObserveDirection { get; set; }
@@ -1253,6 +1254,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["weekStrip"] = WeekStrip,
             ["focusRingWidth"] = FocusRingWidth,
             ["focusRingOffset"] = FocusRingOffset,
+            ["focusVisibleOnly"] = FocusVisibleOnly,
             ["highContrast"] = HighContrast,
             ["directionSource"] = DirectionSource,
             ["observeDirection"] = ObserveDirection,

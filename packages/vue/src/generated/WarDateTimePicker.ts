@@ -290,7 +290,7 @@ type NativeElement = HTMLElement & {
     | undefined;
   todayTimeZone?: string | undefined;
   haptics?: boolean | undefined;
-  restoreFocus?: 'trigger' | 'end-input' | 'none' | undefined;
+  restoreFocus?: 'trigger' | 'end-input' | 'opener' | 'none' | undefined;
   dayDescriptionFormatter?: ((iso: string) => string | undefined) | undefined;
   dayLabelFormatter?:
     | ((day: {
@@ -431,6 +431,7 @@ type NativeElement = HTMLElement & {
   weekStrip?: boolean | undefined;
   focusRingWidth?: number | undefined;
   focusRingOffset?: number | undefined;
+  focusVisibleOnly?: boolean | undefined;
   highContrast?: boolean | undefined;
   directionSource?: 'dom' | 'locale' | undefined;
   observeDirection?: boolean | undefined;
@@ -1342,7 +1343,7 @@ export const WarDateTimePicker = defineComponent({
     haptics: { type: null as unknown as PropType<boolean | undefined> },
     restoreFocus: {
       type: null as unknown as PropType<
-        'trigger' | 'end-input' | 'none' | undefined
+        'trigger' | 'end-input' | 'opener' | 'none' | undefined
       >,
     },
     dayDescriptionFormatter: {
@@ -1662,6 +1663,9 @@ export const WarDateTimePicker = defineComponent({
     weekStrip: { type: null as unknown as PropType<boolean | undefined> },
     focusRingWidth: { type: null as unknown as PropType<number | undefined> },
     focusRingOffset: { type: null as unknown as PropType<number | undefined> },
+    focusVisibleOnly: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
     highContrast: { type: null as unknown as PropType<boolean | undefined> },
     directionSource: {
       type: null as unknown as PropType<'dom' | 'locale' | undefined>,
@@ -2868,6 +2872,7 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'weekStrip', props.weekStrip);
         syncProp(node, 'focusRingWidth', props.focusRingWidth);
         syncProp(node, 'focusRingOffset', props.focusRingOffset);
+        syncProp(node, 'focusVisibleOnly', props.focusVisibleOnly);
         syncProp(node, 'highContrast', props.highContrast);
         syncProp(node, 'directionSource', props.directionSource);
         syncProp(node, 'observeDirection', props.observeDirection);

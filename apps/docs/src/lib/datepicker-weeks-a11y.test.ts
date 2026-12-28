@@ -29,13 +29,13 @@ afterEach(() => {
 
 const wait = (ms = 30) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function open(id: string) {
+async function open(id: string, values: Parameters<Example['render']>[1] = {}) {
   const module = (await import(`../examples/date-picker/${id}.ts`)) as {
     default: Example;
   };
   const target = document.createElement('div');
   document.body.append(target);
-  await module.default.render(target, {});
+  await module.default.render(target, values);
   const el = target.querySelector<WarDateTimePicker>('war-date-time-picker')!;
   const root = el.shadowRoot!;
   const settle = async () => {
@@ -185,11 +185,16 @@ test('A16-F04/F06/F07/F08 grid semantics', async () => {
 });
 
 test('A16-F09/F11 focus and escape', async () => {
-  let c = await open('DATE-A16-F09');
+  let c = await open('DATE-A16-F09', { defaultValue: '2024-03-15' });
   await c.button('Open');
   expect(c.root.activeElement?.getAttribute('data-day')).toBe('2024-03-15');
-  c = await open('DATE-A16-F11');
+  document.body.innerHTML = '';
+  // With no value the focus goes to today.
+  c = await open('DATE-A16-F09');
   await c.button('Open');
+  expect(c.root.activeElement?.getAttribute('data-day')).toBe('2024-03-21');
+  c = await open('DATE-A16-F11');
+  await c.button('Open from this button');
   document.dispatchEvent(
     new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
   );
@@ -202,7 +207,10 @@ test('A16-F12/F13/F19 live, alert and names', async () => {
   expect(c.$('[part=title]').getAttribute('aria-live')).toBe('polite');
   await c.tap('[part=next]');
   expect(title(c)).toContain('April');
-  c = await open('DATE-A16-F13');
+  c = await open('DATE-A16-F13', { errorMessage: 'Pick a later date.' });
+  // The test DOM does not validate forms: put the picker in the state a submit leaves.
+  c.el.invalid = true;
+  await c.settle();
   const error = c.$('[part=error]');
   expect(error.getAttribute('role')).toBe('alert');
   expect(c.$('input[part=input]').getAttribute('aria-describedby')).toContain(
