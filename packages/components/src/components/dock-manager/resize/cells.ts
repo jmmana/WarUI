@@ -24,7 +24,9 @@ function computeGrow(node: DockNode, count: number): number[] {
     return collapsed || parsePixels(size) !== null ? 0 : weight;
   });
   const total = shares.reduce((a, b) => a + b, 0);
-  const isWhole = shares.every((share, i) => share === weights[i]);
+  // Percentages under 100 are normalised: the panes leave no gap.
+  const isWhole =
+    total >= 1 - 1e-9 && shares.every((share, i) => share === weights[i]);
   const filled = isWhole
     ? weights
     : shares.map((share) => share / (total || 1));
@@ -35,11 +37,23 @@ function computeGrow(node: DockNode, count: number): number[] {
   return filled.map((share) => share / (smallest || 1));
 }
 
+/**
+ * The pixel pane that takes the rest of a split where no pane shares it: the
+ * last one that is not fixed; -1 when some pane shares it or all are fixed.
+ */
+function getLast(node: DockNode, count: number): number {
+  const all = Array.from({ length: count }, (_, i) => i);
+  const open = all.filter((i) => !getChild(node, i).collapsed);
+  if (open.some((i) => parsePixels(getChild(node, i).size) === null)) return -1;
+  return open.filter((i) => !isFixed(node, i)).pop() ?? -1;
+}
+
 /** Lays out the panes of one split: pixel sizes, limits and fixed panes. */
 export function syncCells(node: DockNode, cells: HTMLElement[]): void {
   const vertical = node['orientation'] === 'vertical';
   const split = cells[0]?.parentElement;
   const grow = computeGrow(node, cells.length);
+  const last = getLast(node, cells.length);
   cells.forEach((cell, i) => {
     const child = getChild(node, i);
     if (child.collapsed) {
@@ -52,7 +66,7 @@ export function syncCells(node: DockNode, cells: HTMLElement[]): void {
     cell.style.flex =
       pixels === null
         ? `${grow[i] ?? 1} 1 0%`
-        : `0 ${isFixed(node, i) ? 0 : 1} ${pixels}px`;
+        : `${i === last ? 1 : 0} ${isFixed(node, i) ? 0 : 1} ${pixels}px`;
     // The split may have turned: the other axis keeps no limit.
     cell.style.minWidth = cell.style.minHeight = '';
     cell.style.maxWidth = cell.style.maxHeight = '';

@@ -1,3 +1,4 @@
+import { addStepFields } from '../../lib/dock-resize-controls.js';
 import {
   dockResizeExample,
   pane,
@@ -27,22 +28,7 @@ export default dockResizeExample(
   layout,
   {
     setup: ({ s, stage, button, el }) => {
-      const field = (
-        label: string,
-        value: number,
-        apply: (v: number) => void,
-      ) => {
-        const wrapper = el('label', `${label} (%) `);
-        const input = el('input', '', { type: 'number', min: '1', max: '50' });
-        (input as HTMLInputElement).value = String(value);
-        input.addEventListener('input', () =>
-          apply(Number((input as HTMLInputElement).value) || value),
-        );
-        wrapper.append(input);
-        stage.append(wrapper);
-      };
-      field('Step', 1, (v) => (s.keyboardStep = v));
-      field('Large step', 10, (v) => (s.keyboardLargeStep = v));
+      addStepFields({ stage, el }, s);
       const legend = el(
         'p',
         'Left and Right: splitters between columns. Up and Down: between rows. Home and End: limits.',

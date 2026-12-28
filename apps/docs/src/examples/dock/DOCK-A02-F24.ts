@@ -1,4 +1,4 @@
-import { addToggle } from '../../lib/dock-resize-controls.js';
+import { addSelect, addToggle } from '../../lib/dock-resize-controls.js';
 import {
   dockResizeExample,
   pane,
@@ -7,7 +7,11 @@ import {
   type DockNode,
 } from '../../lib/dock-resize-example.js';
 
-const row = (id: string, name: string, linkGroup?: string): DockNode => ({
+const row = (
+  id: string,
+  name: string,
+  link: { linkGroup?: string; linkUnit?: string },
+): DockNode => ({
   ...split(
     id,
     'horizontal',
@@ -17,30 +21,62 @@ const row = (id: string, name: string, linkGroup?: string): DockNode => ({
       pane(`${id}-value`, `${name} value`),
     ],
   ),
-  splitters: [{ linkGroup }],
+  splitters: [link],
 });
 
-const layout = (linkGroup?: string): DockNode =>
-  split(
+/** Two rows; a pane beside the second makes their widths differ. */
+const layout = (
+  linkGroup: string | undefined = 'colA',
+  linkUnit = 'percent',
+  isNarrow = false,
+): DockNode => {
+  const link = { linkGroup, linkUnit };
+  const second = row('second', 'Second', link);
+  return split(
     'root',
     'vertical',
     [0.5, 0.5],
-    [row('first', 'First', linkGroup), row('second', 'Second', linkGroup)],
+    [
+      row('first', 'First', link),
+      isNarrow
+        ? split(
+            'lower',
+            'horizontal',
+            [0.75, 0.25],
+            [second, pane('side', 'Side')],
+          )
+        : second,
+    ],
   );
+};
 
 export default dockResizeExample(
   'DOCK-A02-F24',
   'Linked splitters across sibling splits',
   'The two column borders move together; hover or focus one and both light up. Limits of either row hold both.',
-  () => layout('colA'),
+  () => layout(),
   {
     setup: ({ s, stage, el, log }) => {
       const style = el('style');
       stage.append(style);
       const panel = { stage, el };
-      addToggle(panel, 'Link', true, (isOn) =>
-        showLayout(s, layout(isOn ? 'colA' : undefined)),
-      );
+      let isLinked = true;
+      let isNarrow = false;
+      let unit = 'percent';
+      const show = () =>
+        showLayout(s, layout(isLinked ? 'colA' : '', unit, isNarrow));
+      addToggle(panel, 'Link', true, (isOn) => {
+        isLinked = isOn;
+        show();
+      });
+      addSelect(panel, 'Link unit', ['percent', 'pixels'], (value) => {
+        unit = value;
+        show();
+      });
+      addToggle(panel, 'Narrow second row', false, (isOn) => {
+        isNarrow = isOn;
+        show();
+      });
       addToggle(panel, 'Show link indicators', false, (isOn) => {
         style.textContent = isOn
           ? 'war-dock-manager::part(linked) { outline: 2px dotted currentColor; }'
@@ -53,6 +89,6 @@ export default dockResizeExample(
         log(`linked: ${detail.linkedSplitterIds.join(', ') || 'none'}`);
       });
     },
-    code: "// on both sibling splits\n{ type: 'split', splitters: [{ linkGroup: 'colA' }] }\n// event.detail.linkedSplitterIds lists the ones that moved along",
+    code: "// on both sibling splits\n{ type: 'split', splitters: [{ linkGroup: 'colA', linkUnit: 'pixels' }] }\n// linkUnit: 'percent' (default) or 'pixels' from the start edge\n// event.detail.linkedSplitterIds lists the ones that moved along",
   },
 );

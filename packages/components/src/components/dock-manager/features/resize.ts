@@ -9,6 +9,7 @@ import { syncContent } from '../resize/content.js';
 import { createDrags } from '../resize/drags.js';
 import { emitLayoutErrors } from '../resize/layout-check.js';
 import { syncHighlight } from '../resize/link.js';
+import { createPixelSync } from '../resize/link-sync.js';
 import { getPlace, handleKey, syncSplitters } from '../resize/splitters.js';
 
 export * from '../resize/api.js';
@@ -73,6 +74,7 @@ function getListeners(
 export function createController(host: WarDockManager): ReactiveController {
   const drags = createDrags(host);
   const content = syncContent(host);
+  const pixels = createPixelSync(host);
   const listeners = getListeners(host, drags, content);
   let watch: ContainerWatch | null = null;
   let layout: DockLayout | null = null;
@@ -85,6 +87,7 @@ export function createController(host: WarDockManager): ReactiveController {
     hostDisconnected() {
       drags.close('restore');
       watch?.stop();
+      pixels.stop();
       content.stop();
       for (const [target, type, run] of listeners)
         target.removeEventListener(type, run, true);
@@ -97,6 +100,7 @@ export function createController(host: WarDockManager): ReactiveController {
     },
     hostUpdated() {
       syncSplitters(host);
+      pixels.schedule();
       watch?.record();
       content.record();
     },

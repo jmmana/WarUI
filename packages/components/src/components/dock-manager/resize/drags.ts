@@ -2,15 +2,16 @@ import type { WarDockManager } from '../war-dock-manager.js';
 import { getSplitId } from './model.js';
 import { openDrag, type DragEnd } from './pointer.js';
 import { getSplit } from './session.js';
+import { isFixed } from './units.js';
 import { getPlace, getSplitter, isDisabled } from './splitters.js';
 import { handlePress } from './touch.js';
 
 /** What a drag relies on: the split, its panes and its direction. */
 function getShape(host: WarDockManager, order: number): string {
   const node = getSplit(host, order);
-  return node
-    ? `${getSplitId(node, order)} ${node.children?.length} ${String(node['orientation'])}`
-    : '';
+  if (!node) return '';
+  const fixed = node.children?.map((_, i) => (isFixed(node, i) ? 1 : 0));
+  return `${getSplitId(node, order)} ${fixed?.join('')} ${String(node['orientation'])}`;
 }
 
 /** Starts drags on splitters; `close` ends the one running or still waiting. */

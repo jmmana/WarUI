@@ -18,6 +18,11 @@ function isStill(view: Window, options: AnimateOptions): boolean {
   );
 }
 
+/** True while the panes of a split are moving. */
+export function isAnimating(split: HTMLElement | null): boolean {
+  return !!split && running.has(split);
+}
+
 /** Ends a movement where it stands: a drag takes over from there. */
 export function handleAnimationEnd(split: HTMLElement | null): boolean {
   const stop = split && running.get(split);

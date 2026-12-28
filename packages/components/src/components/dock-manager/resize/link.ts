@@ -3,6 +3,14 @@ import { getFloating } from '@warlockcode/warui-core/dock/floating';
 import type { DockLayout } from '@warlockcode/warui-core/dock/layout';
 import type { WarDockManager } from '../war-dock-manager.js';
 import { getSplitId, getSplitters, getSplits } from './model.js';
+import {
+  computeMove,
+  computePosition,
+  getGroupKey,
+  getLinkGroup,
+  measureAnchor,
+  type Anchor,
+} from './link-position.js';
 import { computeSizes, getResizeHost, measureSplit } from './session.js';
 import { applyPixels, getChild } from './units.js';
 import { emitWarning } from './warn.js';
@@ -10,27 +18,20 @@ import { emitWarning } from './warn.js';
 /** A splitter of a resize and the ones that move with it. */
 export interface Link {
   index: number;
+  /** How the position of the splitter the user holds is counted. */
+  anchor: Anchor;
   members: Linked[];
 }
 
 type Member = Omit<Linked, 'order'>;
 
 /** One splitter that moves with the one the user holds. */
-export interface Linked {
+export interface Linked extends Anchor {
   order: number;
   index: number;
   node: DockNode;
   before: number[];
   space: number;
-}
-
-/** The link group a splitter names, if any. */
-export function getLinkGroup(
-  node: DockNode,
-  index: number,
-): string | undefined {
-  const list = node['splitters'] as { linkGroup?: string }[] | undefined;
-  return list?.[index]?.linkGroup;
 }
 
 /** The splits inside a collapsed child. */
@@ -86,40 +87,38 @@ export function getLinked(
       return [];
     }
     const { pixels, space } = measureSplit(host, at.order);
-    return [{ ...at, node, before: pixels, space }];
+    const anchor = measureAnchor(host, at.order, at.index, space);
+    return [{ ...at, ...anchor, node, before: pixels, space }];
   });
 }
 
-/** Where a splitter is, as a share of its split. */
-export function computeShare(
-  pixels: number[],
-  index: number,
-  space: number,
-): number {
-  return (
-    pixels.slice(0, index + 1).reduce((sum, size) => sum + size, 0) / space
-  );
-}
-
 /**
- * The share of its split every member of a group can take, the nearest to the
- * one asked for; null when their limits have no position in common.
+ * The position every member of a group can take, the nearest to the one asked
+ * for; null when their limits have none in common.
  */
-export function computeLinkedShare(
+export function computeLinkedPosition(
   members: readonly Member[],
-  share: number,
+  position: number,
 ): number | null {
-  const reach = (member: Member, to: number): number => {
-    const { before, index, space } = member;
-    const start = computeShare(before, index, space);
-    const sizes = computeSizes(member, (to - start) * space);
-    return computeShare(sizes, index, space);
-  };
-  const result = members.reduce((to, member) => reach(member, to), share);
+  const reach = (member: Member, to: number): number =>
+    computePosition(member, computeSizes(member, computeMove(member, to)));
+  const result = members.reduce((to, member) => reach(member, to), position);
   const isShared = members.every(
-    (member) => Math.abs(reach(member, result) - result) < 0.005,
+    (member) =>
+      Math.abs(reach(member, result) - result) <
+      (member.isPixels ? 0.5 : 0.005),
   );
   return isShared ? result : null;
+}
+
+/** Says once per group that its limits have no position in common. */
+export function emitDisabled(
+  host: WarDockManager,
+  node: DockNode,
+  index: number,
+): void {
+  const text = 'the limits of linked splitters have nothing in common';
+  emitWarning(host, getGroupKey(node, index), text, true);
 }
 
 /**
@@ -128,23 +127,20 @@ export function computeLinkedShare(
  */
 export function handleLinked(
   host: WarDockManager,
-  resize: Linked & { links: Link[] },
+  resize: Omit<Member, keyof Anchor> & { order: number; links: Link[] },
   pixels: number[],
 ): number[] {
   let sizes = pixels;
-  for (const { index, members } of resize.links) {
-    const own = { ...resize, index };
-    const share = computeShare(sizes, index, resize.space);
-    const allowed = computeLinkedShare([own, ...members], share);
+  for (const { index, anchor, members } of resize.links) {
+    const own = { ...resize, ...anchor, index };
+    const position = computePosition(own, sizes);
+    const allowed = computeLinkedPosition([own, ...members], position);
     if (allowed === null) {
-      const text = 'the limits of linked splitters have nothing in common';
-      emitWarning(host, `${resize.order} ${index}`, text, true);
+      emitDisabled(host, resize.node, index);
       return resize.before;
     }
-    if (Math.abs(allowed - share) > 1e-6) {
-      const start = computeShare(resize.before, index, resize.space);
-      sizes = computeSizes(own, (allowed - start) * resize.space);
-    }
+    if (Math.abs(allowed - position) > 1e-6)
+      sizes = computeSizes(own, computeMove(own, allowed));
     applyLinked(host, members, allowed);
   }
   return sizes;
@@ -156,9 +152,13 @@ export function getLinks(
   order: number,
   indexes: readonly number[],
 ): Link[] {
-  return indexes
-    .map((index) => ({ index, members: getLinked(host, order, index) }))
-    .filter(({ members }) => members.length);
+  return indexes.flatMap((index) => {
+    const members = getLinked(host, order, index);
+    if (!members.length) return [];
+    const { space } = measureSplit(host, order);
+    const anchor = measureAnchor(host, order, index, space);
+    return [{ index, anchor, members }];
+  });
 }
 
 /** Lights up every splitter of the group of the one hovered or focused. */
@@ -171,19 +171,18 @@ export function syncHighlight(host: WarDockManager, event: Event): void {
     if (other.dataset['link'] === group)
       other.toggleAttribute('data-linked-active', isOn);
 }
-/** Moves the linked splitters of a layout to the same share. */
+
+/** Moves the linked splitters of a layout to the same position. */
 export function applyLinked(
   host: WarDockManager,
   linked: readonly Linked[],
-  share: number,
+  position: number,
 ): void {
   getResizeHost(host).edit((layout) => {
     const splits = getSplits(layout);
     for (const member of linked) {
-      const { order, index, before, space } = member;
-      const node = splits[order]!;
-      const start = computeShare(before, index, space);
-      applyPixels(node, computeSizes(member, (share - start) * space));
+      const sizes = computeSizes(member, computeMove(member, position));
+      applyPixels(splits[member.order]!, sizes);
     }
     return layout;
   });

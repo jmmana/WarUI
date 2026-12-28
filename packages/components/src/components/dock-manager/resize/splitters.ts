@@ -18,7 +18,7 @@ import { syncAppearance, type SplitterLooks } from './appearance.js';
 import { getSnapJump, getSnappedStep } from './snap.js';
 import { syncCells } from './cells.js';
 import { getTarget } from './collapse.js';
-import { getLinkGroup } from './link.js';
+import { getLinkGroup } from './link-position.js';
 import { resolveProposal } from './veto.js';
 
 const ARROWS = {
