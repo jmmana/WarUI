@@ -81,3 +81,76 @@ describe('war-property-grid: reset policies', () => {
     expect(grid.getResetResult()!.skipped).toContain('volume');
   });
 });
+
+describe('protected parts of a reset', () => {
+  const box = async (value = { box: { id: 'x', w: 9 } }) => {
+    const grid = await createGrid({
+      value,
+      descriptors: {
+        box: {
+          type: 'object',
+          defaultValue: { id: '', w: 1 },
+          properties: { id: { excludeFromResetAll: true }, w: {} },
+        },
+      },
+      updateStrategy: 'mutate',
+    });
+    await grid.updateComplete;
+    return { grid, value };
+  };
+
+  it('resets the free part and names the protected one', async () => {
+    const { grid, value } = await box();
+    await grid.resetAll({ confirm: false, target: 'default' });
+    expect(value.box).toEqual({ id: 'x', w: 1 });
+    expect(grid.getResetResult()).toMatchObject({
+      reset: ['box'],
+      skipped: ['box.id'],
+    });
+  });
+
+  it('keeps it when going back to the original too', async () => {
+    const { grid, value } = await box();
+    await grid.setValue('box.id', 'new', { record: true });
+    await grid.setValue('box.w', 3, { record: true });
+    await grid.resetAll({ confirm: false, target: 'original' });
+    expect(value.box).toEqual({ id: 'new', w: 9 });
+  });
+
+  it('does not ask about what is kept', async () => {
+    const { grid } = await open();
+    const asked: number[] = [];
+    await grid.resetAll({
+      confirm: ({ count }) => (asked.push(count), false),
+    });
+    expect(asked).toEqual([1]);
+  });
+
+  it('leaves no transaction open during a later answer', async () => {
+    const { grid, value } = await open();
+    let answer!: (isAllowed: boolean) => void;
+    listen(grid, (event) =>
+      event.detail.waitUntil(new Promise<boolean>((done) => (answer = done))),
+    );
+    const done = grid.resetToDefault('volume', { undoable: false });
+    await grid.setValue('licence', 'typed', { record: true });
+    answer(true);
+    expect(await done).toBe(true);
+    await grid.undo();
+    expect(value).toMatchObject({ licence: 'k', volume: 5 });
+  });
+
+  it('cancels a later answer once the grid is read-only', async () => {
+    const { grid, value } = await open();
+    let answer!: (isAllowed: boolean) => void;
+    listen(grid, (event) =>
+      event.detail.waitUntil(new Promise<boolean>((done) => (answer = done))),
+    );
+    const done = grid.resetToDefault('volume');
+    await Promise.resolve();
+    grid.readOnly = true;
+    answer(true);
+    expect(await done).toBe(false);
+    expect(value.volume).toBe(9);
+  });
+});

@@ -47,3 +47,6 @@ A list as the edited value draws a row per item instead of failing.
 
 Category resets and `resetAll` are named in the undo history, and
 `undoable: false` leaves no step.
+
+A reset of an object with something protected inside writes the rest and lists
+what it left in `skipped`.

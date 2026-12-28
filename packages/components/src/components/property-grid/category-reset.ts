@@ -1,5 +1,5 @@
 /** Category headings: the badge of changed properties, and their reset. */
-import { applyUndoable } from './unrecorded-reset.js';
+import { isKept } from './kept.js';
 import { html, nothing } from 'lit';
 import { hasDeclaredDefault } from './defaults.js';
 import { getState } from './grid-state.js';
@@ -89,20 +89,30 @@ export function applyCategoryReset(
   const { target = 'default', undoable } = options;
   const { rows, skipped } = getPlan(context, category, target);
   if (!rows.length && !skipped.length) return true;
-  const restore = target === 'original' ? applyRevert : applyDefault;
+  const isToOriginal = target === 'original';
+  const restore = isToOriginal ? applyRevert : applyDefault;
   const members = getMembers(context).get(category);
   const asked = rows.map((row) => row.path);
-  const run = () =>
-    applyGuardedReset(context, 'category', asked, (allowed) => {
-      const written = applyAllowedRows(context, rows, allowed, restore, {
-        scope: members,
-        label: context.text('propertyGridResetCategory', { name: category }),
-      });
-      const { paths } = written;
-      context.emit('category-reset', { category, target, paths, skipped });
-      return written;
+  const write = (allowed: string[][], left: readonly string[]) => {
+    const written = applyAllowedRows(context, rows, allowed, restore, {
+      scope: members,
+      label: context.text('propertyGridResetCategory', { name: category }),
+      kind: 'category',
     });
-  return applyUndoable(context, undoable, run);
+    const { paths } = written;
+    const detail = { category, target, paths, skipped: left };
+    context.emit('category-reset', detail);
+    return written;
+  };
+  const guard = { left: skipped, isToOriginal, undoable };
+  return applyGuardedReset(context, 'category', asked, write, guard);
+}
+
+/** True when a reset of the category would write something. */
+function canReset(context: GridContext, name: string, target: Target) {
+  return getPlan(context, name, target).rows.some(
+    (row) => !isKept(context, row.path, 'category', target === 'original'),
+  );
 }
 
 /** The badge and the reset button of a heading with changes. */
@@ -122,7 +132,9 @@ export function renderCategoryBadge(
       >${context.text('propertyGridModifiedCount', { count })}</span
     >
     ${
-      context.host.readOnly || context.isDisabled
+      context.host.readOnly ||
+      context.isDisabled ||
+      !canReset(context, row.name, target)
         ? nothing
         : html`<button
             part="reset-category"

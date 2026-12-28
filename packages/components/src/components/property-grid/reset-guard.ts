@@ -1,8 +1,10 @@
 /** `war-before-reset`, the reset policies of a property, and the result. */
 import { getRegion } from './binding.js';
-import { getPathDescriptor } from './host-descriptors.js';
+import { getState } from './grid-state.js';
+import { getResetValues, isKept } from './kept.js';
+import { isReadOnlyPath } from './read-only.js';
+import { applyUndoable } from './unrecorded-reset.js';
 import type { Outcome } from './property-commit.js';
-import type { WarPropertyDescriptor } from './property-descriptor-types.js';
 import type {
   WarPropertyBeforeReset,
   WarPropertyResetResult,
@@ -17,7 +19,19 @@ export interface Written {
   readonly isDone: boolean;
 }
 
-type Write = (allowed: string[][]) => Written | Promise<Written>;
+type Write = (
+  allowed: string[][],
+  skipped: readonly string[],
+) => Written | Promise<Written>;
+
+/** How a guarded reset differs from a plain one. */
+export interface Guard {
+  /** What the caller already left out, as the result names it. */
+  readonly left?: readonly string[];
+  /** True when the reset goes to the original values. */
+  readonly isToOriginal?: boolean;
+  readonly undoable?: boolean;
+}
 
 interface Request {
   readonly scope: WarPropertyResetScope;
@@ -34,31 +48,6 @@ const results = new WeakMap<WarPropertyGrid, WarPropertyResetResult>();
 export const getResetResult = (
   host: WarPropertyGrid,
 ): WarPropertyResetResult | undefined => results.get(host);
-
-/** True when something below refuses to be reset. */
-function hasFixedBelow(descriptor: WarPropertyDescriptor): boolean {
-  return Object.values(descriptor.properties ?? {}).some(
-    (one) => one.resettable === false || hasFixedBelow(one),
-  );
-}
-
-/**
- * True when the policies keep the property: `resettable: false` always,
- * `excludeFromResetAll` in a bulk reset. Both also cover what is inside.
- */
-export function isKept(
-  context: GridContext,
-  keys: readonly string[],
-  scope: WarPropertyResetScope,
-): boolean {
-  const isAbove = keys.some((_, end) => {
-    const to = keys.slice(0, end + 1);
-    const descriptor = getPathDescriptor(context.host, to);
-    const isLeftOut = scope !== 'property' && descriptor.excludeFromResetAll;
-    return descriptor.resettable === false || !!isLeftOut;
-  });
-  return isAbove || hasFixedBelow(getPathDescriptor(context.host, keys));
-}
 
 /** Tells the result, and says how many were kept. */
 function emitResult(
@@ -92,26 +81,59 @@ function applyAllowed(
     // One property that was kept was not reset.
     return isDone && !(scope === 'property' && !allowed.length);
   };
-  const written = write(allowed);
+  const written = write(allowed, skipped);
   return 'then' in written ? written.then(report) : report(written);
+}
+
+/** The paths that may be written, and the names of the ones left. */
+function getRequest(
+  context: GridContext,
+  scope: WarPropertyResetScope,
+  paths: readonly (readonly string[])[],
+  { left = [], isToOriginal }: Guard,
+): Request {
+  const open: string[][] = [];
+  const kept = new Set(left);
+  for (const keys of paths) {
+    if (isKept(context, keys, scope, isToOriginal)) {
+      kept.add(getName(keys));
+      continue;
+    }
+    open.push([...keys]);
+    const inside = getResetValues(context, keys, scope, isToOriginal).left;
+    for (const name of inside) kept.add(name);
+  }
+  return { scope, open, kept: [...kept] };
+}
+
+/** `write` after a later answer: on the data it was asked about, or not. */
+function applyLater(
+  context: GridContext,
+  { open, kept, scope }: Request,
+  listed: readonly string[],
+  write: Write,
+): Outcome {
+  // Something may have become read-only during the wait.
+  const still = open.filter((keys) => !isReadOnlyPath(context, keys));
+  const late = open.filter((keys) => !still.includes(keys)).map(getName);
+  const request = { scope, open: still, kept: [...kept, ...late] };
+  return applyAllowed(context, request, listed, write);
 }
 
 /**
  * Asks before a reset writes. Listeners may take paths out of the list,
  * cancel, or call `waitUntil` with a promise of `false` to cancel later.
+ * Other data, or a grid made read-only, also cancels a later answer.
  */
 export function applyGuardedReset(
   context: GridContext,
   scope: WarPropertyResetScope,
   paths: readonly (readonly string[])[],
   write: Write,
+  guard: Guard = {},
 ): Outcome {
-  const open: string[][] = [];
-  const kept: string[] = [];
-  for (const keys of paths)
-    if (isKept(context, keys, scope)) kept.push(getName(keys));
-    else open.push([...keys]);
-  const listed = open.map((keys) => getName(keys));
+  const request = getRequest(context, scope, paths, guard);
+  const listed = request.open.map(getName);
   const waits: PromiseLike<unknown>[] = [];
   const detail: WarPropertyBeforeReset = {
     scope,
@@ -119,19 +141,32 @@ export function applyGuardedReset(
     waitUntil: (answer) => void waits.push(answer),
   };
   const cancel = () => {
-    const skipped = [...kept, ...listed];
+    const skipped = [...request.kept, ...listed];
     emitResult(context, { scope, reset: [], skipped, failed: [] });
     return false;
   };
-  const request = { scope, open, kept };
-  const run = () => applyAllowed(context, request, detail.paths, write);
+  // The transaction of an unrecorded reset opens at the write, not before.
+  const recorded: Write = (allowed, skipped) => {
+    let written!: Written | Promise<Written>;
+    const done = applyUndoable(context, guard.undoable, () => {
+      written = write(allowed, skipped);
+      return 'then' in written ? written.then((one) => one.isDone) : true;
+    });
+    if (typeof done === 'boolean') return written;
+    return done.then(() => written);
+  };
   const isCanceled =
-    open.length > 0 &&
+    listed.length > 0 &&
     !context.emit('before-reset', detail, { cancelable: true });
   if (isCanceled) return cancel();
-  if (!waits.length) return run();
-  return Promise.all(waits).then(
-    (answers) => (answers.includes(false) ? cancel() : run()),
-    cancel,
-  );
+  if (!waits.length)
+    return applyAllowed(context, request, detail.paths, recorded);
+  const { host } = context;
+  const before = getState(host).baselines;
+  return Promise.all(waits).then((answers) => {
+    const isSame = getState(host).baselines === before;
+    const canWrite = isSame && !host.readOnly && host.isConnected;
+    if (answers.includes(false) || !canWrite) return cancel();
+    return applyLater(context, request, detail.paths, recorded);
+  }, cancel);
 }

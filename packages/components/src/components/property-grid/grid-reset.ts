@@ -1,7 +1,7 @@
 /** `resetAll`: what would go back, the confirmation, and one event. */
 import { hasDeclaredDefault } from './defaults.js';
 import { getState } from './grid-state.js';
-import { applyUndoable } from './unrecorded-reset.js';
+import { isKept } from './kept.js';
 import { getRegion } from './binding.js';
 import { applyAllowedRows } from './reset.js';
 import { applyGuardedReset } from './reset-guard.js';
@@ -85,17 +85,23 @@ function emitPlanDone(
 }
 
 /** Writes the plan back as one step, and tells once. */
-function applyPlan(context: GridContext, target: Target): Outcome {
+function applyPlan(
+  context: GridContext,
+  { target, undoable }: WarPropertyResetAll,
+): Outcome {
   const { rows, skipped } = getResetPlan(context, target);
-  const restore = target === 'original' ? applyRevert : applyDefault;
+  const isToOriginal = target === 'original';
+  const restore = isToOriginal ? applyRevert : applyDefault;
   const asked = rows.map((row) => row.path);
-  return applyGuardedReset(context, 'all', asked, (allowed) => {
+  const write = (allowed: string[][], left: readonly string[]) => {
     const label = context.text('propertyGridResetAll');
-    const step = { label };
-    const written = applyAllowedRows(context, rows, allowed, restore, step);
-    emitPlanDone(context, target, written.paths, skipped);
-    return written;
-  });
+    const step = { label, kind: 'all' } as const;
+    const done = applyAllowedRows(context, rows, allowed, restore, step);
+    emitPlanDone(context, target, done.paths, left);
+    return done;
+  };
+  const guard = { left: skipped, isToOriginal, undoable };
+  return applyGuardedReset(context, 'all', asked, write, guard);
 }
 
 const asking = new WeakSet<WarPropertyGrid>();
@@ -107,16 +113,19 @@ export function applyGridReset(
 ): Outcome {
   const { host } = context;
   if (host.readOnly || asking.has(host)) return false;
-  const { target, confirm = host.confirmReset, undoable } = options;
-  const apply = () =>
-    applyUndoable(context, undoable, () => applyPlan(context, target));
+  const { target, confirm = host.confirmReset } = options;
+  const apply = () => applyPlan(context, options);
   if (!confirm) return apply();
   const { rows } = getResetPlan(context, target);
   // A key set to its default loses nothing: it is not counted or asked.
-  const paths = rows
+  const open = rows.filter(
+    (row) => !isKept(context, row.path, 'all', target === 'original'),
+  );
+  const paths = open
     .filter((row) => !row.removable || row.nonDefault || row.dirty)
     .map((row) => row.path.join('.'));
-  if (!paths.length) return rows.length ? apply() : true;
+  // Nothing to ask about; the result still lists what is left.
+  if (!paths.length) return apply();
   const before = getState(host).baselines;
   asking.add(host);
   return resolveConfirm(context, confirm, paths, target)
