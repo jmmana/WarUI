@@ -343,4 +343,50 @@ describe('submit lifecycle examples', () => {
     expect(panel.ignored).toHaveLength(dropped);
     expect(panel.acceptedSubmitCount).toBe(requests.length);
   });
+
+  it('F22 lists what the browser would post', async () => {
+    const { target } = await render('FORM-A12-F22');
+    await press(target, 'Send');
+    const names = getPanel(target).posted.map(([name]: [string]) => name);
+    expect(names).toHaveLength(2);
+  });
+
+  it.each([
+    [true, true],
+    [false, false],
+  ])('F23 enhance %s', async (enhance, isEnhanced) => {
+    const { form } = await render('FORM-A12-F23', { enhance });
+    await wait(100);
+    expect(form.isEnhanced).toBe(isEnhanced);
+    expect(form.hasAttribute('data-warform-enhanced')).toBe(isEnhanced);
+  });
+
+  it('F24 answers a send made from code', async () => {
+    const { target } = await render('FORM-A12-F24');
+    await press(target, 'Save from code');
+    await wait(100);
+    expect(getPanel(target).answer).toMatchObject({
+      status: 'success',
+      result: 'saved Report',
+    });
+  });
+
+  it('F26 fills the bar', async () => {
+    const { target } = await render('FORM-A12-F26', { step: 5 });
+    await press(target, 'Upload');
+    await wait(400);
+    expect(target.querySelector('progress')!.value).toBe(1);
+  });
+
+  it('F27 lists a send with its password masked', async () => {
+    const { target } = await render('FORM-A12-F27');
+    await press(target, 'Sign in');
+    await wait(100);
+    const entry = [...target.querySelectorAll('button')].find((button) =>
+      button.textContent!.startsWith('#1'),
+    )!;
+    entry.click();
+    expect(target.querySelector('li pre')!.textContent).toContain('[redacted]');
+    expect(target.querySelector('li pre')!.textContent).not.toContain('secret');
+  });
 });

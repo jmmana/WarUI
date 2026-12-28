@@ -4,6 +4,7 @@ import { handleCancelRetry } from './form-submit-auto.js';
 import { getBlockedReason, getSubmitButtonProps } from './form-submit-block.js';
 import { handleAbortSubmit } from './form-submit-lifecycle.js';
 import { getChangedSinceSubmit } from './form-submit-lock.js';
+import { getSubmissionHistory } from './form-submit-history.js';
 import {
   getLastSubmission,
   handleRetry,
@@ -20,12 +21,15 @@ export function setSubmitMethods(form: FormController): void {
     optimisticValues: () => submission.record.optimisticValues,
     retryAttempt: () => submission.record.retryAttempt,
     nextRetryAt: () => submission.record.nextRetryAt,
+    submitProgress: () => submission.record.submitProgress,
+    isEnhanced: () => form.host.enhance !== false,
     submitBlockedReason: () => getBlockedReason(form),
     changedSinceSubmit: () => getChangedSinceSubmit(form),
   };
   for (const [name, get] of Object.entries(reads))
     Object.defineProperty(form.host, name, { configurable: true, get });
   Object.assign(form.host, {
+    getSubmissionHistory: () => getSubmissionHistory(form),
     getSubmitButtonProps: () => getSubmitButtonProps(form),
     retrySubmit: () => handleRetry(submission),
     cancelRetry: () => handleCancelRetry(form, () => handleAbortSubmit(form)),

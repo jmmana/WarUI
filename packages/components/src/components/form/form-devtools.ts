@@ -1,6 +1,7 @@
 /** Local tools to watch a form while building it. Nothing is sent anywhere. */
 import { getFormPathValue, parseCanonicalPath } from './form-path.js';
 import type { WarForm } from './war-form.js';
+import type { WarFormHistoryEntry } from './form-submit-types.js';
 
 export interface WarFormInspectorOptions {
   /** True (default): a field counts when its value changes; false: on any change. */
@@ -73,5 +74,61 @@ function renderInspector(
   };
 }
 
+/** The heading of one send: a button that opens what it carried. */
+function createEntry(
+  document: Document,
+  entry: WarFormHistoryEntry,
+  isOpen: boolean,
+  toggle: () => void,
+): HTMLElement {
+  const item = document.createElement('li');
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.setAttribute('aria-expanded', String(isOpen));
+  const took = (entry.endedAt ?? entry.startedAt) - entry.startedAt;
+  button.textContent = `#${entry.submissionId} ${entry.status}, ${took} ms, ${entry.attempts} attempt(s)`;
+  button.onclick = toggle;
+  item.append(button);
+  if (!isOpen) return item;
+  const details = document.createElement('pre');
+  details.style.whiteSpace = 'pre-wrap';
+  details.textContent = JSON.stringify(entry, null, 2);
+  item.append(details);
+  return item;
+}
+
+/**
+ * A list of the sends of a form with `devtools` set, newest first. Answers how
+ * to take it away.
+ */
+function renderHistory(form: WarForm, container: HTMLElement): () => void {
+  const document = container.ownerDocument;
+  const list = document.createElement('ul');
+  list.setAttribute('aria-label', 'Submission history');
+  const open = new Set<number>();
+  const render = () => {
+    const entries = form.getSubmissionHistory?.() ?? [];
+    const focused = [...list.querySelectorAll('button')].indexOf(
+      document.activeElement as HTMLButtonElement,
+    );
+    list.replaceChildren(
+      ...[...entries].reverse().map((entry) =>
+        createEntry(document, entry, open.has(entry.submissionId), () => {
+          if (!open.delete(entry.submissionId)) open.add(entry.submissionId);
+          render();
+        }),
+      ),
+    );
+    list.querySelectorAll('button')[focused]?.focus();
+  };
+  container.append(list);
+  const stop = form.subscribe(render);
+  void form.getState().then(render, () => undefined);
+  return () => {
+    stop();
+    list.remove();
+  };
+}
+
 /** Opt-in: only a page that imports this pays for it. */
-export const devtools = { renderInspector };
+export const devtools = { renderInspector, renderHistory };

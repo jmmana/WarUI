@@ -142,7 +142,7 @@ export class FormController implements ReactiveController {
       this.#declared = declared;
     }
     const form = this.form;
-    if (form) setNoValidate(this.host, form);
+    if (form && this.host.enhance !== false) setNoValidate(this.host, form);
     const found = getFormFields(
       this.host,
       this.outer,

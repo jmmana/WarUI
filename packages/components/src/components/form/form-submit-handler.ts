@@ -6,6 +6,9 @@ import { parseFormErrors } from './form-server-errors.js';
 import { createFormCopy } from './form-data.js';
 import { getTransformed, SubmitTimeoutError } from './form-submit-send.js';
 import { getAnswered } from './form-submit-auto.js';
+import { handleRecorded } from './form-submit-history.js';
+import { handleProgress } from './form-submit-progress.js';
+import { handleWatched } from './form-submit-result.js';
 import { handleStale, setAttempt } from './form-submit-identity.js';
 import {
   handleSettledGuess,
@@ -61,7 +64,10 @@ interface Answer {
 
 /** The property that sends the values; read at each submit. */
 export const getHandler = (form: FormController) =>
-  form.host.onSubmit ?? form.host.submitHandler;
+  // With `nativeSubmit` the browser sends, whatever handler there is.
+  form.host.nativeSubmit
+    ? undefined
+    : (form.host.onSubmit ?? form.host.submitHandler);
 
 /** What else the end of a send does, however it comes: also an abort. */
 function setEnding(
@@ -71,8 +77,10 @@ function setEnding(
 ): (outcome: SubmitOutcome) => boolean {
   const isNewest = () => id === submission.latestId;
   const announced = handleAnnounced(submission.form, isNewest);
+  const watched = handleWatched(submission, id);
   return (outcome) => {
     announced(outcome);
+    watched(outcome);
     handleSettledGuess(submission, id, outcome);
     return finish(outcome);
   };
@@ -91,15 +99,27 @@ function handleStart(
   const id = ++submission.latestId;
   const end = setEnding(submission, id, finish);
   const run = { abort, end, form, values, done, id };
-  submission.runs.add(run);
   submission.setBusy(true, form, submitter);
   const { signal } = abort;
   const rawValues = attempt.rawValues ?? values;
   const base = { formData, form, submitter, signal, event, intent };
   const record = setAttempt(submission, detail, attempt, rawValues);
-  const identity = { submissionId: id, idempotencyKey: record.key };
+  const progress = handleProgress(submission, id);
+  const identity = {
+    submissionId: id,
+    idempotencyKey: record.key,
+    reportProgress: progress.report,
+  };
   const context = { ...base, rawValues, ...identity };
-  return { run, record, context, end };
+  const recorded = handleRecorded(submission.form, values, context);
+  const stop = (outcome: SubmitOutcome) => {
+    progress.stop(outcome);
+    recorded(outcome, submission);
+    return end(outcome);
+  };
+  run.end = stop;
+  submission.runs.add(run);
+  return { run, record, context, end: stop };
 }
 
 /** Sends the values with the handler of the page. */

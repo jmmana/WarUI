@@ -1,4 +1,5 @@
 /** What the methods of war-form do once the form code is here: the element only holds their names. */
+import { handleSubmitForResult } from './form-submit-result.js';
 import {
   createErrorCalls,
   getErrorSnapshot,
@@ -105,6 +106,8 @@ function createWriteCalls(form: FormController) {
       form.syncState();
     },
     submit: (intent?: string) => form.submission.submit(intent),
+    submitForResult: (intent?: string) =>
+      handleSubmitForResult(form.submission, intent),
     unregister: (path: string, options?: WarFormUnregisterOptions) =>
       extras.unregister(path, options),
     clearField: (path: string, options?: WarFormSetOptions) =>

@@ -96,8 +96,12 @@ export function renderSubmitBlock(form: FormController): void {
   }
 }
 
-/** Stops a submit that the policy blocks; true when it did. */
+/**
+ * Stops a submit that the policy blocks; true when it did. With `enhance`
+ * false the event is the browser's alone, and true too.
+ */
 export function isSubmitBlocked(form: FormController, event: Event): boolean {
+  if (form.host.enhance === false) return true;
   if (!getBlockedReason(form)) return false;
   setStopped(event);
   form.submission.resolveWaiting(false);
