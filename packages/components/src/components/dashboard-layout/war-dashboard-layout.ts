@@ -65,6 +65,19 @@ import { DashboardLayoutBaseGridProperties } from './dashboard-layout-base-grid-
  * @cssprop --war-dash-placeholder-bg - Drop preview fill.
  * @cssprop --war-dash-focus-color - Focus ring colour.
  * @cssprop --war-dash-duration-reflow - Duration of panel moves.
+ * @cssprop --war-dash-gap-column - Space between columns; the `gap` property wins over it.
+ * @cssprop --war-dash-gap-row - Space between rows; the `gap` property wins over it.
+ * @cssprop --war-dash-padding-outer - Space around the grid; the `padding` property wins over it.
+ * @cssprop --war-dash-density-scale - Scales header height and panel padding when no named density is set.
+ * @cssprop --war-dash-tile-border-hover - Panel border colour while hovered or focused.
+ * @cssprop --war-dash-title-font - Font of the panel header.
+ * @cssprop --war-dash-title-weight - Weight of the panel title.
+ * @cssprop --war-dash-radius-header - Header corner radius; follows the panel radius when unset.
+ * @cssprop --war-dash-radius-handle - Resize handle corner radius.
+ * @cssprop --war-dash-radius-placeholder - Drop preview corner radius; follows the panel radius when unset.
+ * @cssprop --war-dash-handle-visibility - `hidden` hides the grip and the resize handle.
+ * @cssprop --war-dash-placeholder-opacity - Drop preview opacity.
+ * @cssprop --war-dash-placeholder-animation - Drop preview animation, for example `war-dash-pulse 1s infinite`.
  */
 export class WarDashboardLayout extends DashboardLayoutBaseGridProperties {
   static readonly suffix = 'dashboard-layout';
@@ -106,10 +119,14 @@ export class WarDashboardLayout extends DashboardLayoutBaseGridProperties {
     // A panel moved under another theme or token scope is drawn again.
     this.requestUpdate();
     const onWidget = () => this.requestUpdate();
+    // The element's own transition says a page changed a spacing token.
+    const onSpacing = (event: Event) => event.target === this && onWidget();
     this.addEventListener('war-widget-update', onWidget);
+    this.addEventListener('transitionrun', onSpacing);
     this.disposables.add(() => {
       mutations.disconnect();
       this.removeEventListener('war-widget-update', onWidget);
+      this.removeEventListener('transitionrun', onSpacing);
     });
   }
 }

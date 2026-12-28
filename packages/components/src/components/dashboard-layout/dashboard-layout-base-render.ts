@@ -130,7 +130,7 @@ export abstract class DashboardLayoutBaseRender extends DashboardLayoutBaseLifec
       ? html`<header part="header" data-part="header">
               ${headerModel.icon ? html`<span class="icon" part="icon" aria-hidden="true">${headerModel.icon}</span>` : nothing}
               <slot name=${`header-${item.id}`}
-                ><span class="title" part="title" id=${`t-${item.id}`}
+                ><span class="title" part="title" title=${title} id=${`t-${item.id}`}
                   >${this.isolate(title)}</span
                 >${headerModel.subtitle ? html`<span class="subtitle" part="subtitle">${headerModel.subtitle}</span>` : nothing}</slot
               >
@@ -186,7 +186,7 @@ export abstract class DashboardLayoutBaseRender extends DashboardLayoutBaseLifec
     const opened = view.hidden.find((p) => p.id === host.opened);
     return this.kit(
       html`<div
-          class="grid"
+          class="grid war-dash"
           part="grid"
           role="region"
           aria-label=${this.label || this.text('dashLabel')}

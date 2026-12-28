@@ -1,29 +1,41 @@
+import { dashboardChromePresets } from '@warlockcode/warui/components/dashboard-layout/dashboard-chrome-presets';
 import { liveDashboard } from '../../lib/dashboard-live.js';
 
 export default liveDashboard(
   'DASH-A21-F04',
   'Tile chrome tokens',
-  'Background, border, shadow, header height and title colour are tokens, so a panel can look like any card system.',
+  'The flat, outlined, elevated and ghost presets are token sets; header height and title font are tokens too.',
   {
-    code: "el.tokens = { '--war-dash-header-height': '40px' };",
+    code: "import { dashboardChromePresets } from '@warlockcode/warui/components/dashboard-layout/dashboard-chrome-presets';\n\nel.tokens = dashboardChromePresets.ghost;",
     async setup({ s, range, select }) {
+      let preset: Record<string, string> = {};
+      let extra: Record<string, string> = {};
+      const apply = () => {
+        s.tokens = { ...preset, ...extra };
+      };
       select(
-        'Background',
-        ['var(--war-color-surface)', 'var(--war-color-surface-variant)'],
-        'var(--war-color-surface)',
+        'Preset',
+        ['default', 'flat', 'outlined', 'elevated', 'ghost'],
+        'default',
         (v) => {
-          s.tokens = { ...s.tokens, '--war-dash-tile-bg': v };
+          preset = v === 'default' ? {} : dashboardChromePresets[v as 'flat'];
+          apply();
         },
       );
       range('Header height (px)', 24, 56, 32, (n) => {
-        s.tokens = { ...s.tokens, '--war-dash-header-height': `${n}px` };
+        extra = { ...extra, '--war-dash-header-height': `${n}px` };
+        apply();
       });
       select(
-        'Shadow',
-        ['none', '0 1px 4px var(--war-color-border)'],
-        'none',
+        'Title font',
+        ['inherit', 'serif', 'monospace'],
+        'inherit',
         (v) => {
-          s.tokens = { ...s.tokens, '--war-dash-tile-shadow': v };
+          extra = {
+            ...extra,
+            '--war-dash-title-font': v === 'inherit' ? '' : `1rem ${v}`,
+          };
+          apply();
         },
       );
     },

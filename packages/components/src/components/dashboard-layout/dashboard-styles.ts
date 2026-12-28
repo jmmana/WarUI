@@ -11,8 +11,8 @@ export const dashboardStyles = css`
     --war-dash-tile-shadow: none;
     --war-dash-radius-tile: var(--_radius);
     --war-dash-header-bg: transparent;
-    --war-dash-header-height: 2rem;
-    --war-dash-tile-padding: 0.5rem;
+    --war-dash-header-height: calc(2rem * var(--war-dash-density-scale, 1));
+    --war-dash-tile-padding: calc(0.5rem * var(--war-dash-density-scale, 1));
     --war-dash-title-color: var(--_text);
     --war-dash-handle-size: 0.75rem;
     --war-dash-handle-hit-size: 1.5rem;
@@ -38,17 +38,24 @@ export const dashboardStyles = css`
     --war-dash-duration-settle: 120ms;
     --war-dash-easing: cubic-bezier(0.2, 0, 0, 1);
     --war-dash-border-width-strong: 2px;
-    --war-dash-density-scale: 1;
     /* Not laid out by this: read back to resolve the gap tokens to pixels. */
     column-gap: var(--war-dash-gap-column);
     row-gap: var(--war-dash-gap-row);
+    scroll-padding: var(--war-dash-padding-outer);
+    /* Tells the element that a page changed one of them. */
+    transition:
+      column-gap 1ms,
+      row-gap 1ms,
+      scroll-padding 1ms;
   }
-  :host([density='compact']) {
+  :host([density='compact']),
+  :host([data-war-density='compact']) {
     --war-dash-density-scale: 0.75;
     --war-dash-tile-padding: 0.25rem;
     --war-dash-header-height: 1.5rem;
   }
-  :host([density='spacious']) {
+  :host([density='spacious']),
+  :host([data-war-density='spacious']) {
     --war-dash-density-scale: 1.25;
     --war-dash-tile-padding: 0.75rem;
     --war-dash-header-height: 2.5rem;
@@ -97,7 +104,12 @@ export const dashboardStyles = css`
   .tile[data-locked] .handle {
     display: none;
   }
+  .tile:hover,
   .tile:focus-within {
+    border-color: var(--war-dash-tile-border-hover, var(--war-dash-tile-border));
+  }
+  .tile:focus-within {
+    z-index: 1;
     outline: var(--war-dash-focus-width) var(--war-dash-focus-style)
       var(--war-dash-focus-color);
     outline-offset: var(--war-dash-focus-offset);
@@ -110,6 +122,12 @@ export const dashboardStyles = css`
     padding-inline: var(--war-dash-header-padding-inline-start, 0.5rem)
       var(--war-dash-header-padding-inline-end, 0.25rem);
     background: var(--war-dash-header-bg);
+    font: var(--war-dash-title-font);
+    border-radius: var(
+        --war-dash-radius-header,
+        calc(var(--war-dash-radius-tile) - 1px)
+      )
+      var(--war-dash-radius-header, calc(var(--war-dash-radius-tile) - 1px)) 0 0;
     color: var(--war-dash-title-color);
     border-block-end: 1px solid
       var(--war-dash-divider, var(--war-dash-tile-border));
@@ -144,7 +162,7 @@ export const dashboardStyles = css`
   }
   .title {
     flex: 1;
-    font-weight: 600;
+    font-weight: var(--war-dash-title-weight, 600);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -155,6 +173,12 @@ export const dashboardStyles = css`
     min-inline-size: var(--war-dash-handle-hit-size);
     min-block-size: var(--war-dash-handle-hit-size);
     color: var(--war-dash-handle-color);
+    visibility: var(--war-dash-handle-visibility);
+  }
+  @media (pointer: coarse) {
+    :host([editable]) {
+      --war-dash-handle-hit-size: 2.75rem;
+    }
   }
   .grip:hover {
     color: var(--war-dash-handle-color-hover);
@@ -189,10 +213,12 @@ export const dashboardStyles = css`
     position: absolute;
     inset-block-end: 0;
     inset-inline-end: 0;
-    inline-size: var(--war-dash-handle-hit-size);
-    block-size: var(--war-dash-handle-hit-size);
+    inline-size: max(1.5rem, var(--war-dash-handle-hit-size));
+    block-size: max(1.5rem, var(--war-dash-handle-hit-size));
     min-inline-size: 0;
     min-block-size: 0;
+    border-radius: var(--war-dash-radius-handle);
+    visibility: var(--war-dash-handle-visibility);
     padding: 0;
     border: 0;
     background: transparent;
@@ -212,22 +238,6 @@ export const dashboardStyles = css`
   }
   .handle:hover {
     color: var(--war-dash-handle-color-hover);
-  }
-  .placeholder {
-    position: absolute;
-    box-sizing: border-box;
-    left: var(--_x, 0);
-    inset-block-start: var(--_y, 0);
-    inline-size: var(--_w, 0);
-    block-size: var(--_h, 0);
-    background: var(--war-dash-placeholder-bg);
-    outline: 2px dashed var(--war-dash-placeholder-outline);
-    border-radius: var(--war-dash-radius-tile);
-    pointer-events: none;
-  }
-  .placeholder[data-invalid] {
-    background: var(--war-dash-placeholder-invalid-bg);
-    outline-color: var(--war-dash-placeholder-invalid-outline);
   }
   .guides {
     position: absolute;
@@ -269,9 +279,6 @@ export const dashboardStyles = css`
   @media (forced-colors: active) {
     .tile {
       border-color: CanvasText;
-    }
-    .placeholder {
-      outline-color: Highlight;
     }
   }
 `;

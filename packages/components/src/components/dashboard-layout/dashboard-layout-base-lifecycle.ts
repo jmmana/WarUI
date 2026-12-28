@@ -28,29 +28,37 @@ export abstract class DashboardLayoutBaseLifecycle extends DashboardLayoutBaseKe
     this.syncEditMode();
   }
 
-  /** The gaps the page sets through tokens, resolved to pixels; none when `gap` is set. */
-  private getTokenGaps(): { x: number; y: number } | undefined {
-    const host = getDashboardLayoutHost(this);
-    if (host.gapSet !== undefined) return undefined;
+  /** A spacing the page sets through a token, resolved to pixels. */
+  private getTokenPixels(property: string): number | undefined {
     const style = this.ownerDocument.defaultView?.getComputedStyle(this);
-    const x = Number.parseFloat(style?.columnGap ?? '');
-    const y = Number.parseFloat(style?.rowGap ?? '');
-    if (Number.isNaN(x) && Number.isNaN(y)) return undefined;
-    return { x: Number.isNaN(x) ? 8 : x, y: Number.isNaN(y) ? 8 : y };
+    const value = Number.parseFloat(style?.getPropertyValue(property) ?? '');
+    return Number.isNaN(value) ? undefined : value;
   }
 
-  /** The view with its panels laid out on the gaps the page sets through tokens. */
+  /** The gaps the page sets through tokens; none when `gap` is set. */
+  private getTokenGaps(): { x: number; y: number } | undefined {
+    if (getDashboardLayoutHost(this).gapSet !== undefined) return undefined;
+    const x = this.getTokenPixels('column-gap');
+    const y = this.getTokenPixels('row-gap');
+    if (x === undefined && y === undefined) return undefined;
+    return { x: x ?? 8, y: y ?? 8 };
+  }
+
+  /** The view with its panels laid out on the spacing the page sets through tokens; `padding`, when set, wins. */
   private getTokenView(view: View): View {
+    const host = getDashboardLayoutHost(this);
     const tokens = this.getTokenGaps();
-    if (!tokens) return view;
+    const padding =
+      host.padding || this.getTokenPixels('scroll-padding-top') || 0;
+    if (!tokens && padding === host.padding) return view;
     const geometry = computeGeometry({
       width: Math.max(1, this.measuredWidth),
       columns: view.columns,
       gap: view.gap,
-      gapX: tokens.x,
-      gapY: tokens.y,
+      gapX: tokens?.x ?? view.gap,
+      gapY: tokens?.y ?? view.gap,
       rowHeight: view.rowHeight,
-      padding: getDashboardLayoutHost(this).padding,
+      padding,
       rtl: this.direction === 'rtl',
     });
     return { ...view, geometry };

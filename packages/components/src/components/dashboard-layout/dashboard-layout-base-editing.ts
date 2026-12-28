@@ -4,6 +4,8 @@ import { WarDashboardWidget } from './war-dashboard-widget.js';
 import { getDashboardLayoutHost } from './dashboard-layout-host.js';
 import { DashboardLayoutBaseQueries } from './dashboard-layout-base-queries.js';
 
+import { dashboardTokenNames } from './dashboard-token-names.js';
+
 /** Layout changes, edit mode, theme and hidden panel actions of the dashboard layout. */
 export abstract class DashboardLayoutBaseEditing extends DashboardLayoutBaseQueries {
   /** Replaces the stored layout of the active breakpoint. */
@@ -191,24 +193,8 @@ export abstract class DashboardLayoutBaseEditing extends DashboardLayoutBaseQuer
 
   getTokens(): Record<string, string> {
     const style = this.ownerDocument.defaultView?.getComputedStyle(this);
-    const names = [
-      'gap-column',
-      'gap-row',
-      'tile-bg',
-      'tile-border',
-      'radius-tile',
-      'header-height',
-      'handle-size',
-      'placeholder-bg',
-      'focus-color',
-      'focus-width',
-      'duration-reflow',
-      'easing',
-      'density-scale',
-      'tile-padding',
-    ];
     return Object.fromEntries(
-      names.map((name) => [
+      dashboardTokenNames.split(' ').map((name) => [
         `--war-dash-${name}`,
         style?.getPropertyValue(`--war-dash-${name}`).trim() ?? '',
       ]),
