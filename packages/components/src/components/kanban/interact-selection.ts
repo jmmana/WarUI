@@ -1,6 +1,7 @@
 import type { KanbanHost } from './kanban-host.js';
 import { createBoardModel } from './board-model.js';
 import { getBoardText } from './kanban-text.js';
+import { focusCard } from './interact-focus.js';
 import { setAnnouncement, getSession } from './interact-session.js';
 
 /** Stores the selection, tells the app and the screen reader. */
@@ -55,4 +56,23 @@ export function getActionIds(host: KanbanHost, cardId: string): string[] {
   const selected =
     host.selectionMode === 'multiple' ? (host.selectedIds ?? []) : [];
   return selected.includes(cardId) ? [...selected] : [cardId];
+}
+
+/** Moves focus one card up or down and selects from the first card to there. */
+export function handleRangeKey(
+  host: KanbanHost,
+  cardId: string,
+  step: number,
+): void {
+  if (host.selectionMode !== 'multiple') return;
+  const ids = getColumnCardIds(host, cardId);
+  const next = ids[ids.indexOf(cardId) + step];
+  if (next === undefined) return;
+  const session = getSession(host);
+  const anchor = ids.indexOf(session.anchorId ?? '');
+  const from = anchor < 0 ? ids.indexOf(cardId) : anchor;
+  if (anchor < 0) session.anchorId = cardId;
+  const to = ids.indexOf(next);
+  setSelection(host, ids.slice(Math.min(from, to), Math.max(from, to) + 1));
+  void focusCard(host, next);
 }

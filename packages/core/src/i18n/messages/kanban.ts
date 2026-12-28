@@ -42,6 +42,14 @@ export const en = {
   kanbanOverdue: 'Overdue, due {date}',
   kanbanProgress: '{value}% done',
   kanbanVerticalLayout: 'Columns are stacked vertically.',
+  kanbanNoControls: 'This card has no controls.',
+  kanbanLaneSkipped: 'Passed collapsed lane {lane}.',
+  kanbanUndoGone: 'Cannot undo: the card is no longer on the board.',
+  kanbanTimeout: 'The server did not answer in time.',
+  kanbanRefused: '{column} does not take this card.',
+  kanbanAllBlocked: 'No other column takes this card. Press Escape to cancel.',
+  kanbanCollapsed: 'collapsed',
+  kanbanMovedCollapsed: 'Added at the end of the collapsed column {column}.',
   kanbanHelpMove:
     'Press Space to pick up, arrow keys to move, Space to drop, Escape to cancel.',
   kanbanLifted: 'Picked up {title}. {column}, position {position} of {total}.',
@@ -69,7 +77,8 @@ export const en = {
   kanbanErrorDetails: 'Details',
   kanbanBlocked: 'Not allowed: {column} has a limit of {limit}.',
   kanbanOverLimit: '{column} is over its limit of {limit}.',
-  kanbanColumnMoved: 'Column {column} moved to position {position}.',
+  kanbanColumnMoved: 'Column {column} moved to position {position} of {total}.',
+  kanbanLocked: 'Column {column} is locked.',
   kanbanAdded: 'Added {title}.',
   kanbanDeleted: {
     type: 'plural' as const,
@@ -125,6 +134,15 @@ export const es: typeof en = {
   kanbanOverdue: 'Vencida, venció {date}',
   kanbanProgress: '{value} % completado',
   kanbanVerticalLayout: 'Las columnas están apiladas en vertical.',
+  kanbanNoControls: 'Esta tarjeta no tiene controles.',
+  kanbanLaneSkipped: 'Se saltó el carril plegado {lane}.',
+  kanbanUndoGone: 'No se puede deshacer: la tarjeta ya no está en el tablero.',
+  kanbanTimeout: 'El servidor no respondió a tiempo.',
+  kanbanRefused: '{column} no admite esta tarjeta.',
+  kanbanAllBlocked:
+    'Ninguna otra columna admite esta tarjeta. Pulsa Escape para cancelar.',
+  kanbanCollapsed: 'plegada',
+  kanbanMovedCollapsed: 'Añadida al final de la columna plegada {column}.',
   kanbanHelpMove:
     'Pulsa Espacio para tomar la tarjeta, las flechas para moverla, Espacio para soltarla y Escape para cancelar.',
   kanbanLifted: '{title} tomada. {column}, posición {position} de {total}.',
@@ -152,7 +170,9 @@ export const es: typeof en = {
   kanbanErrorDetails: 'Detalles',
   kanbanBlocked: 'No permitido: {column} tiene un límite de {limit}.',
   kanbanOverLimit: '{column} supera su límite de {limit}.',
-  kanbanColumnMoved: 'Columna {column} movida a la posición {position}.',
+  kanbanColumnMoved:
+    'Columna {column} movida a la posición {position} de {total}.',
+  kanbanLocked: 'La columna {column} está bloqueada.',
   kanbanAdded: '{title} añadida.',
   kanbanDeleted: {
     type: 'plural' as const,

@@ -26,14 +26,14 @@ export interface Edit {
   readonly list?: ListChange;
   /** A password or `writeOnly` when it was made: never said. */
   readonly secret?: boolean;
-  /** Written by `setValue` with `record: false`: makes no step. */
+  /** `unrecorded` makes no step; those with one `join` make a single one. */
   readonly unrecorded?: boolean;
+  readonly join?: { readonly label?: string };
   /** Changed outside since, with `onExternalConflict: 'warn'`. */
   readonly conflict?: { readonly expected: unknown; readonly found: unknown };
   /** The objects left out because their rules refuse the value. */
   readonly skipped?: readonly WarPropertyObjectError[];
 }
-
 /** One added, removed or moved item of a list. */
 export interface ListChange {
   readonly kind: 'add' | 'remove' | 'move';

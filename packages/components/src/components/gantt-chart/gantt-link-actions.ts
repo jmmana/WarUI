@@ -76,8 +76,8 @@ export function applySelection(host: WarGanttChart, id: string): boolean {
   const link = getLinkById(host, id);
   // Merged or hidden links need both ends open to be seen.
   if (link && host.collapsedLinkMode !== 'reroute')
-    host.scrollToTask(String(link.from));
-  if (link) host.scrollToTask(String(link.to));
+    void host.scrollToTask(String(link.from));
+  if (link) void host.scrollToTask(String(link.to));
   return true;
 }
 

@@ -4,8 +4,12 @@ import { type Outcome } from './property-commit.js';
 import { hasDeclaredDefault, isNonDefaultValue } from './defaults.js';
 import { getPathDescriptor } from './host-descriptors.js';
 import { getPath } from './object-path.js';
+import { isKept } from './kept.js';
+import { applyGuardedReset, type Written } from './reset-guard.js';
+import { applyStamped } from './reset-stamp.js';
+import type { WarPropertyResetScope } from './reset-types.js';
 import { getEffectiveValue } from './unset.js';
-import { getState } from './grid-state.js';
+import { getRowId, getState } from './grid-state.js';
 import { closeTransaction, openTransaction } from './history-transaction.js';
 import { isReadOnlyPath } from './read-only.js';
 import { getAllRows, resolvePath, type GridContext } from './features/grid.js';
@@ -21,14 +25,25 @@ function emitReset(context: GridContext, keys: readonly string[]): void {
 export function applyPathReset(
   context: GridContext,
   keys: readonly string[],
+  undoable?: boolean,
 ): Outcome {
   if (isReadOnlyPath(context, keys)) return false;
-  const done = applyDefault(context, keys);
-  const report = (written: boolean) => {
-    if (written) emitReset(context, [keys.join('.')]);
-    return written;
-  };
-  return typeof done === 'boolean' ? report(done) : done.then(report);
+  return applyGuardedReset(
+    context,
+    'property',
+    [keys],
+    ([allowed]) => {
+      const name = keys.join('.');
+      const report = (written: boolean) => {
+        if (written) emitReset(context, [keys.join('.')]);
+        return { paths: written ? [name] : [], isDone: written };
+      };
+      if (!allowed) return { paths: [], isDone: true };
+      const done = applyDefault(context, keys);
+      return typeof done === 'boolean' ? report(done) : done.then(report);
+    },
+    { undoable },
+  );
 }
 
 /** True when the default of the path, as it is now, is not its value. */
@@ -59,15 +74,72 @@ const getSettled = (rows: readonly GridRow[]) =>
  */
 function applyMoved(
   context: GridContext,
-  paths: Set<string>,
-  candidates: readonly (readonly string[])[],
+  outcomes: Map<string, Outcome>,
+  [candidates, kind]: readonly [
+    readonly (readonly string[])[],
+    WarPropertyResetScope,
+  ],
 ): void {
   for (let round = 0; round < 3; round++) {
     const moved = candidates.filter((keys) => isAway(context, keys));
     if (!moved.length) return;
-    for (const keys of moved)
-      if (applyDefault(context, keys) !== false) paths.add(keys.join('.'));
+    for (const keys of moved) {
+      const done = applyDefault(context, keys, kind);
+      if (done !== false) outcomes.set(keys.join('.'), done);
+    }
   }
+}
+
+/** Puts one property back, to its default or its original. */
+type Restore = (
+  context: GridContext,
+  keys: readonly string[],
+  scope?: WarPropertyResetScope,
+) => Outcome;
+
+/** What one step may write again, and what it is called. */
+export interface ResetStep {
+  readonly scope?: readonly GridRow[];
+  readonly label?: string;
+  /** Which protections count; `property` unset. */
+  readonly kind?: WarPropertyResetScope;
+}
+
+/** What was written; after the last answer when one comes later. */
+function createWritten(
+  outcomes: ReadonlyMap<string, Outcome>,
+): Written | Promise<Written> {
+  const names = [...outcomes.keys()];
+  const build = (answers: readonly unknown[]) => {
+    const paths = names.filter((_, i) => answers[i] === true);
+    return { paths, isDone: paths.length === names.length };
+  };
+  const answers = [...outcomes.values()];
+  return answers.every((one) => typeof one === 'boolean')
+    ? build(answers)
+    : Promise.all(answers.map((one) => Promise.resolve(one))).then(build);
+}
+
+/** Tells what a reset wrote, once that is known. */
+export function applyWritten(
+  written: Written | Promise<Written>,
+  tell: (done: Written) => void,
+): Written | Promise<Written> {
+  const report = (done: Written) => (tell(done), done);
+  return 'then' in written ? written.then(report) : report(written);
+}
+
+/** `applyRows` for the rows a guard let through. */
+export function applyAllowedRows(
+  context: GridContext,
+  rows: readonly PropertyRow[],
+  allowed: readonly (readonly string[])[],
+  restore: Restore,
+  step?: ResetStep,
+) {
+  const ids = new Set(allowed.map(getRowId));
+  const wanted = rows.filter((row) => ids.has(row.id));
+  return applyRows(context, wanted, restore, step);
 }
 
 /**
@@ -77,58 +149,69 @@ function applyMoved(
 export function applyRows(
   context: GridContext,
   rows: readonly PropertyRow[],
-  restore: (context: GridContext, keys: readonly string[]) => Outcome,
-  scope?: readonly GridRow[],
+  restore: Restore,
+  { scope, label, kind = 'property' }: ResetStep = {},
 ) {
   const state = getState(context.host);
   state.drafts.clear();
   state.nodes.clear();
-  const paths = new Set<string>();
-  let isDone = true;
+  const outcomes = new Map<string, Outcome>();
   const isToDefault = restore === applyDefault;
   const candidates = isToDefault
-    ? getSettled(scope ?? getAllRows(context)).map((row) => row.path)
+    ? getSettled(scope ?? getAllRows(context))
+        .map((row) => row.path)
+        .filter((path) => !isKept(context, path, kind))
     : [];
-  // One step for all the writes.
-  openTransaction(context);
+  // One step for all the writes, also for those answered later.
+  const join = { label };
+  openTransaction(context, label);
   // A page callback may throw: the transaction must not stay open.
   try {
-    for (const row of rows) {
-      const done = restore(context, row.path);
-      if (done !== false) paths.add(row.path.join('.'));
-      // A write still waiting for an answer is not asked again.
-      if (isToDefault && done === true) candidates.push(row.path);
-      isDone = done !== false && isDone;
-    }
-    applyMoved(context, paths, candidates);
+    applyStamped(context, { join }, () => {
+      for (const row of rows) {
+        const done = restore(context, row.path, kind);
+        outcomes.set(row.path.join('.'), done);
+        // A write still waiting for an answer is not asked again.
+        if (isToDefault && done === true) candidates.push(row.path);
+      }
+      applyMoved(context, outcomes, [candidates, kind]);
+    });
   } finally {
     closeTransaction(context);
   }
   context.host.requestUpdate();
-  return { paths: [...paths], isDone };
+  return createWritten(outcomes);
 }
 
-/** The changed rows; one under another goes back with it. */
-function getChangedRows(context: GridContext): PropertyRow[] {
+/** The changed rows, one under another going with it, and the read-only. */
+function getChangedRows(context: GridContext) {
+  const rows: PropertyRow[] = [];
+  const left: string[] = [];
   const picked: string[] = [];
-  return getAllRows(context).filter((row) => {
+  for (const row of getAllRows(context)) {
     const covered = picked.some((id) => row.id.startsWith(id));
     const canGoBack = row.changed || row.removable;
-    if (!canGoBack || row.readOnly || covered) return false;
-    if (row.type === 'object') return false;
-    picked.push(`${row.id.slice(0, -1)},`);
-    return true;
-  });
+    if (!canGoBack || covered || row.type === 'object') continue;
+    if (row.readOnly) left.push(row.path.join('.'));
+    else {
+      picked.push(`${row.id.slice(0, -1)},`);
+      rows.push(row);
+    }
+  }
+  return { rows, left };
 }
 
 /** Every changed property, as one history step and one event. */
-function applyAllReset(context: GridContext): boolean {
-  const rows = getChangedRows(context);
-  const { paths, isDone } = applyRows(context, rows, applyDefault);
-  emitReset(context, paths);
-  return isDone;
+function applyAllReset(context: GridContext): Outcome {
+  const { rows, left } = getChangedRows(context);
+  const paths = rows.map((row) => row.path);
+  const write = (allowed: string[][]) => {
+    const step = { kind: 'all' } as const;
+    const done = applyAllowedRows(context, rows, allowed, applyDefault, step);
+    return applyWritten(done, ({ paths }) => emitReset(context, paths));
+  };
+  return applyGuardedReset(context, 'all', paths, write, { left });
 }
-
 /** Resets one property, or every changed one. */
 export function applyReset(
   context: GridContext,

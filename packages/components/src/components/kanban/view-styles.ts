@@ -81,7 +81,7 @@ export const viewStyles = css`
     overflow: auto hidden;
     max-block-size: none;
   }
-  :host([orientation='vertical']) .war-kanban-cards > li {
+  :host([orientation='vertical']) .war-kanban-cards > * {
     flex: 0 0 var(--war-kanban-card-width, 16rem);
   }
   :host([orientation='vertical']) .war-kanban-column[data-collapsed] > header {

@@ -130,7 +130,9 @@ function getHeadSize(host: WarGanttChart): string {
   const hasTwoRows = hasGroups(host);
   if (!timelineHeaderTiers && !hasTwoRows) return '';
   const rows = Math.max(getTierCount(host), hasTwoRows ? 2 : 1);
-  return `calc(${rows} * max(24px, 2em))`;
+  const tier =
+    'var(--war-gantt-header-tier-height, var(--tier-density, max(24px, 2em)))';
+  return `calc(${rows} * ${tier})`;
 }
 
 /** Keeps the measured header, so the rows behind it are not counted. */

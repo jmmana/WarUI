@@ -15,6 +15,7 @@ import type {
   WarPropertyDescriptorSource,
   WarPropertyDescriptors,
   WarPropertyDiagnosticsOptions,
+  WarPropertyDiffFormatter,
   WarPropertyDiscovery,
   WarPropertyEditor,
   WarPropertyGridView,
@@ -25,6 +26,7 @@ import type {
   WarPropertyIndicator,
   WarPropertyIndicatorRenderer,
   WarPropertyInferenceRules,
+  WarPropertyInlineDiff,
   WarPropertyMergeStrategy,
   WarPropertyModifiedFilter,
   WarPropertyOperationFailure,
@@ -161,6 +163,9 @@ type NativeElement = HTMLElement & {
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
   defaultContext?: unknown;
   resetMode?: 'assignDefault' | 'unset' | undefined;
+  inlineDiff?: WarPropertyInlineDiff | undefined;
+  diffAgainst?: 'original' | 'default' | undefined;
+  diffFormatter?: WarPropertyDiffFormatter | undefined;
   nullMeansDefault?: boolean | undefined;
   showExplicitDefaults?: boolean | undefined;
   propagateModifiedState?: boolean | undefined;
@@ -445,6 +450,15 @@ export const WarPropertyGrid = defineComponent({
     resetMode: {
       type: null as unknown as PropType<'assignDefault' | 'unset' | undefined>,
     },
+    inlineDiff: {
+      type: null as unknown as PropType<WarPropertyInlineDiff | undefined>,
+    },
+    diffAgainst: {
+      type: null as unknown as PropType<'original' | 'default' | undefined>,
+    },
+    diffFormatter: {
+      type: null as unknown as PropType<WarPropertyDiffFormatter | undefined>,
+    },
     nullMeansDefault: {
       type: null as unknown as PropType<boolean | undefined>,
     },
@@ -630,6 +644,11 @@ export const WarPropertyGrid = defineComponent({
       event instanceof CustomEvent,
     'defaults-change': (event: CustomEvent<{ paths: string[] }>) =>
       event instanceof CustomEvent,
+    'before-reset': (event: CustomEvent<{ scope: string; paths: string[] }>) =>
+      event instanceof CustomEvent,
+    'reset-result': (
+      event: CustomEvent<{ reset: string[]; skipped: string[] }>,
+    ) => event instanceof CustomEvent,
     'locale-change': (event: CustomEvent<{ locale: string }>) =>
       event instanceof CustomEvent,
     'name-width-change': (event: CustomEvent<{ nameWidth: number }>) =>
@@ -748,6 +767,9 @@ export const WarPropertyGrid = defineComponent({
         syncProp(node, 'modifiedFilter', props.modifiedFilter);
         syncProp(node, 'defaultContext', props.defaultContext);
         syncProp(node, 'resetMode', props.resetMode);
+        syncProp(node, 'inlineDiff', props.inlineDiff);
+        syncProp(node, 'diffAgainst', props.diffAgainst);
+        syncProp(node, 'diffFormatter', props.diffFormatter);
         syncProp(node, 'nullMeansDefault', props.nullMeansDefault);
         syncProp(node, 'showExplicitDefaults', props.showExplicitDefaults);
         syncProp(node, 'propagateModifiedState', props.propagateModifiedState);
@@ -1016,6 +1038,16 @@ export const WarPropertyGrid = defineComponent({
             event: CustomEvent<{ paths: string[] }>,
           ) => {
             emit('defaults-change', event);
+          },
+          'on:war-before-reset': (
+            event: CustomEvent<{ scope: string; paths: string[] }>,
+          ) => {
+            emit('before-reset', event);
+          },
+          'on:war-reset-result': (
+            event: CustomEvent<{ reset: string[]; skipped: string[] }>,
+          ) => {
+            emit('reset-result', event);
           },
           'on:war-locale-change': (event: CustomEvent<{ locale: string }>) => {
             emit('locale-change', event);

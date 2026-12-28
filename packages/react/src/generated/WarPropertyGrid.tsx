@@ -18,6 +18,7 @@ import type {
   WarPropertyDescriptorSource,
   WarPropertyDescriptors,
   WarPropertyDiagnosticsOptions,
+  WarPropertyDiffFormatter,
   WarPropertyDiscovery,
   WarPropertyEditor,
   WarPropertyGridView,
@@ -28,6 +29,7 @@ import type {
   WarPropertyIndicator,
   WarPropertyIndicatorRenderer,
   WarPropertyInferenceRules,
+  WarPropertyInlineDiff,
   WarPropertyMergeStrategy,
   WarPropertyModifiedFilter,
   WarPropertyOperationFailure,
@@ -165,6 +167,9 @@ type NativeElement = HTMLElement & {
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
   defaultContext?: unknown;
   resetMode?: 'assignDefault' | 'unset' | undefined;
+  inlineDiff?: WarPropertyInlineDiff | undefined;
+  diffAgainst?: 'original' | 'default' | undefined;
+  diffFormatter?: WarPropertyDiffFormatter | undefined;
   nullMeansDefault?: boolean | undefined;
   showExplicitDefaults?: boolean | undefined;
   propagateModifiedState?: boolean | undefined;
@@ -279,6 +284,9 @@ export interface WarPropertyGridProps extends Omit<
   | 'modifiedFilter'
   | 'defaultContext'
   | 'resetMode'
+  | 'inlineDiff'
+  | 'diffAgainst'
+  | 'diffFormatter'
   | 'nullMeansDefault'
   | 'showExplicitDefaults'
   | 'propagateModifiedState'
@@ -331,6 +339,8 @@ export interface WarPropertyGridProps extends Omit<
   | 'onSortError'
   | 'onMetadataRecomputed'
   | 'onDefaultsChange'
+  | 'onBeforeReset'
+  | 'onResetResult'
   | 'onLocaleChange'
   | 'onNameWidthChange'
   | 'onDirtyChange'
@@ -448,6 +458,9 @@ export interface WarPropertyGridProps extends Omit<
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
   defaultContext?: unknown;
   resetMode?: 'assignDefault' | 'unset' | undefined;
+  inlineDiff?: WarPropertyInlineDiff | undefined;
+  diffAgainst?: 'original' | 'default' | undefined;
+  diffFormatter?: WarPropertyDiffFormatter | undefined;
   nullMeansDefault?: boolean | undefined;
   showExplicitDefaults?: boolean | undefined;
   propagateModifiedState?: boolean | undefined;
@@ -588,6 +601,12 @@ export interface WarPropertyGridProps extends Omit<
   onSortError?: (event: CustomEvent<{ error: unknown }>) => void;
   onMetadataRecomputed?: (event: CustomEvent<{ keys: string[] }>) => void;
   onDefaultsChange?: (event: CustomEvent<{ paths: string[] }>) => void;
+  onBeforeReset?: (
+    event: CustomEvent<{ scope: string; paths: string[] }>,
+  ) => void;
+  onResetResult?: (
+    event: CustomEvent<{ reset: string[]; skipped: string[] }>,
+  ) => void;
   onLocaleChange?: (event: CustomEvent<{ locale: string }>) => void;
   onNameWidthChange?: (event: CustomEvent<{ nameWidth: number }>) => void;
   onDirtyChange?: (event: CustomEvent<{ dirty: boolean }>) => void;
@@ -694,6 +713,9 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       modifiedFilter,
       defaultContext,
       resetMode,
+      inlineDiff,
+      diffAgainst,
+      diffFormatter,
       nullMeansDefault,
       showExplicitDefaults,
       propagateModifiedState,
@@ -746,6 +768,8 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       onSortError,
       onMetadataRecomputed,
       onDefaultsChange,
+      onBeforeReset,
+      onResetResult,
       onLocaleChange,
       onNameWidthChange,
       onDirtyChange,
@@ -858,6 +882,9 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'modifiedFilter', modifiedFilter);
       syncProp(node, 'defaultContext', defaultContext);
       syncProp(node, 'resetMode', resetMode);
+      syncProp(node, 'inlineDiff', inlineDiff);
+      syncProp(node, 'diffAgainst', diffAgainst);
+      syncProp(node, 'diffFormatter', diffFormatter);
       syncProp(node, 'nullMeansDefault', nullMeansDefault);
       syncProp(node, 'showExplicitDefaults', showExplicitDefaults);
       syncProp(node, 'propagateModifiedState', propagateModifiedState);
@@ -1150,6 +1177,18 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         onDefaultsChange?.(event as CustomEvent<{ paths: string[] }>);
       };
       node.addEventListener('war-defaults-change', handleonDefaultsChange);
+      const handleonBeforeReset = (event: Event) => {
+        onBeforeReset?.(
+          event as CustomEvent<{ scope: string; paths: string[] }>,
+        );
+      };
+      node.addEventListener('war-before-reset', handleonBeforeReset);
+      const handleonResetResult = (event: Event) => {
+        onResetResult?.(
+          event as CustomEvent<{ reset: string[]; skipped: string[] }>,
+        );
+      };
+      node.addEventListener('war-reset-result', handleonResetResult);
       const handleonLocaleChange = (event: Event) => {
         onLocaleChange?.(event as CustomEvent<{ locale: string }>);
       };
@@ -1260,6 +1299,8 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
           handleonMetadataRecomputed,
         );
         node.removeEventListener('war-defaults-change', handleonDefaultsChange);
+        node.removeEventListener('war-before-reset', handleonBeforeReset);
+        node.removeEventListener('war-reset-result', handleonResetResult);
         node.removeEventListener('war-locale-change', handleonLocaleChange);
         node.removeEventListener(
           'war-name-width-change',

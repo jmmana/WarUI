@@ -11,13 +11,15 @@ export function isCountInHeading(
   return Boolean(host.showColumnCount) && column.limit === undefined;
 }
 
-/** Returns the accessible name of a column: its title, then the count when shown. */
+/** Returns what follows the title in a column's name: the collapsed state and the count. */
 export function getColumnName(
   { host, text, model }: ColumnContext,
   column: KanbanColumn,
 ): string {
   const count = model.totals.get(column.id) ?? 0;
-  return host.showColumnCount ? `, ${text('kanbanCards', { count })}` : '';
+  const isRail = host.collapsedColumnIds?.includes(column.id);
+  const state = isRail ? `, ${text('kanbanCollapsed')}` : '';
+  return `${state}, ${text('kanbanCards', { count })}`;
 }
 
 /** Renders the count badge: cards, matches of the total, or cards of the limit. */

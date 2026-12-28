@@ -1,5 +1,6 @@
 /** The FORM-A12 examples, driven as a reader would. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SERVER_MARKUP } from '../examples/form/FORM-A12-F23.js';
 import type { Example } from './examples.js';
 
 const modules = import.meta.glob<{ default: Example }>(
@@ -152,7 +153,7 @@ describe('submit lifecycle examples', () => {
   });
 
   it('F09 sends from the last field only', async () => {
-    const { target } = await render('FORM-A12-F09', {});
+    const { target } = await render('FORM-A12-F09', { policy: 'lastField' });
     const enter = async (name: string) => {
       target.querySelector(`[name="${name}"]`)!.dispatchEvent(
         new KeyboardEvent('keydown', {
@@ -168,6 +169,28 @@ describe('submit lifecycle examples', () => {
     expect(getPanel(target).calls).toBe(0);
     await enter('note');
     expect(getPanel(target).calls).toBe(0);
+    await enter('city');
+    expect(getPanel(target).calls).toBe(1);
+  });
+
+  it('F09 picks from an open list without sending, and logs each Enter', async () => {
+    const { target } = await render('FORM-A12-F09', {});
+    const city = target.querySelector<HTMLInputElement>('[name="city"]')!;
+    for (const key of ['ArrowDown', 'Enter'])
+      city.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key,
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+        }),
+      );
+    await wait(100);
+    expect(city.value).toBe('Quito');
+    expect(getPanel(target).calls).toBe(0);
+    expect(target.querySelector('ol')!.textContent).toBe(
+      'city: picked the option (exempt)',
+    );
   });
 
   it('F20 lists what was edited while saving', async () => {
@@ -281,7 +304,18 @@ describe('submit lifecycle examples', () => {
     expect(getPanel(target).submitted).toEqual({
       intent: 'draft',
       button: 'Save draft',
+      name: 'action',
+      value: 'save',
     });
+  });
+
+  it('F12 checks the draft too when it does not skip', async () => {
+    const { target } = await render('FORM-A12-F12', {
+      skip: false,
+      latency: 0,
+    });
+    await press(target, 'Save draft');
+    expect(getPanel(target).submitted).toBeNull();
   });
 
   const getTimeline = (target: HTMLElement) =>
@@ -292,7 +326,7 @@ describe('submit lifecycle examples', () => {
   it.each([
     [{}, ['beforeSubmit', 'submitStart', 'success', 'settled: success']],
     [
-      { fail: true },
+      { outcome: 'error' },
       ['beforeSubmit', 'submitStart', 'error', 'settled: error'],
     ],
     [{ confirm: false }, ['beforeSubmit', 'cancelled']],
@@ -301,6 +335,24 @@ describe('submit lifecycle examples', () => {
     await press(target, 'Delete account');
     await wait(200);
     expect(getTimeline(target)).toEqual(expected);
+    await press(target, 'Clear timeline');
+    expect(getTimeline(target)).toEqual([]);
+  });
+
+  it.each([
+    [true, 'The request was cancelled.'],
+    [false, ''],
+  ])('F14 abortOnUnmount %s on leaving', async (onUnmount, log) => {
+    const { target } = await render('FORM-A12-F14', { onUnmount });
+    const cancel = () =>
+      [...target.querySelectorAll('button')].find(
+        (button) => button.textContent === 'Cancel',
+      )!;
+    expect(cancel().hidden).toBe(true);
+    await press(target, 'Build report');
+    expect(cancel().hidden).toBe(false);
+    await press(target, 'Unmount form');
+    expect(target.querySelector('[data-log]')?.textContent ?? '').toBe(log);
   });
 
   it('F14 cancels the request and shows no error', async () => {
@@ -344,26 +396,69 @@ describe('submit lifecycle examples', () => {
     expect(panel.acceptedSubmitCount).toBe(requests.length);
   });
 
-  it('F22 lists what the browser would post', async () => {
-    const { target } = await render('FORM-A12-F22');
+  it.each([
+    // happy-dom raises no `formdata`, so bracket names are checked in browsers.
+    [{}, 'POST /echo\nContent-Type: multipart/form-data', 'topics=news'],
+    [
+      { encType: 'application/x-www-form-urlencoded', names: 'dot' },
+      'Content-Type: application/x-www-form-urlencoded',
+      'user.name=Ana&user.city=Quito&topics=news',
+    ],
+    [{ method: 'get', names: 'dot' }, 'GET /echo?', 'user.name=Ana'],
+  ])('F22 shows the request for %o', async (values, start, part) => {
+    const { target } = await render('FORM-A12-F22', values);
     await press(target, 'Send');
-    const names = getPanel(target).posted.map(([name]: [string]) => name);
-    expect(names).toHaveLength(2);
+    expect(getPanel(target).request).toContain(start);
+    expect(getPanel(target).request).toContain(part);
   });
 
+  const mount = async (values: Record<string, boolean | number>) => {
+    const target = document.body.appendChild(document.createElement('div'));
+    await examples.get('FORM-A12-F23')!.render(target, values);
+    await wait(150);
+    return target;
+  };
+
+  const logIn = async (target: HTMLElement) => {
+    await type(target, 'email', 'ana@example.com');
+    await type(target, 'password', 'long enough');
+    await press(target, 'Log in');
+    await wait(700);
+    return getPanel(target).sent;
+  };
+
   it.each([
-    [true, true],
-    [false, false],
-  ])('F23 enhance %s', async (enhance, isEnhanced) => {
-    const { form } = await render('FORM-A12-F23', { enhance });
-    await wait(100);
-    expect(form.isEnhanced).toBe(isEnhanced);
-    expect(form.hasAttribute('data-warform-enhanced')).toBe(isEnhanced);
+    [{}, true, 'onSubmit'],
+    [{ enhance: false }, false, 'native post'],
+    [{ off: true }, undefined, 'native post'],
+    [{ delay: 5 }, undefined, 'native post'],
+  ])('F23 %o posts once', async (values, isEnhanced, how) => {
+    const target = await mount(values);
+    const form = target.querySelector('war-form');
+    expect(form?.isEnhanced).toBe(isEnhanced);
+    const sent = await logIn(target);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].how).toBe(how);
+    expect(sent[0].body).toContain('email=ana%40example.com');
   });
+
+  it.each(['button in the form', 'header button', 'shortcut (Ctrl+S)'])(
+    'F24 sends alike from the %s',
+    async (trigger) => {
+      const { target } = await render('FORM-A12-F24', { trigger });
+      await press(target, 'Fire the trigger');
+      await wait(100);
+      expect(getTimeline(target)).toEqual([
+        'start',
+        'success',
+        'settled: success',
+      ]);
+    },
+  );
 
   it('F24 answers a send made from code', async () => {
     const { target } = await render('FORM-A12-F24');
-    await press(target, 'Save from code');
+    await press(target, 'Submit via API');
     await wait(100);
     expect(getPanel(target).answer).toMatchObject({
       status: 'success',
@@ -371,12 +466,19 @@ describe('submit lifecycle examples', () => {
     });
   });
 
-  it('F26 fills the bar', async () => {
-    const { target } = await render('FORM-A12-F26', { step: 5 });
-    await press(target, 'Upload');
-    await wait(400);
-    expect(target.querySelector('progress')!.value).toBe(1);
-  });
+  it.each([true, false])(
+    'F26 determinate %s ends full, and abort empties it',
+    async (bar) => {
+      const values = { size: 1, speed: 100, bar };
+      const { target } = await render('FORM-A12-F26', values);
+      await press(target, 'Upload');
+      expect(target.querySelector('progress')!.value).toBe(1);
+      const slow = await render('FORM-A12-F26', { size: 4, speed: 1, bar });
+      await press(slow.target, 'Upload');
+      await press(slow.target, 'Abort');
+      expect(slow.target.querySelector('progress')!.value).toBe(0);
+    },
+  );
 
   it('F27 lists a send with its password masked', async () => {
     const { target } = await render('FORM-A12-F27');
@@ -388,5 +490,83 @@ describe('submit lifecycle examples', () => {
     entry.click();
     expect(target.querySelector('li pre')!.textContent).toContain('[redacted]');
     expect(target.querySelector('li pre')!.textContent).not.toContain('secret');
+  });
+
+  it('F27 retries, sends the trimmed change and exports without secrets', async () => {
+    const { target, form } = await render('FORM-A12-F27', {
+      fails: true,
+      panel: false,
+    });
+    await type(target, 'note', '  bye ');
+    await press(target, 'Sign in');
+    await wait(300);
+    await press(target, 'Export history as JSON');
+    const [entry] = JSON.parse(form.dataset['exported']!);
+    expect(entry.attempts).toBe(2);
+    expect(form.dataset['exported']).toContain('"bye"');
+    expect(form.dataset['exported']).not.toContain('secret');
+    expect(target.querySelector('li')).toBeNull();
+  });
+
+  it('F23 the server markup is complete without any script', () => {
+    const box = new DOMParser().parseFromString(SERVER_MARKUP, 'text/html');
+    const form = box.querySelector('form')!;
+    expect(form.getAttribute('action')).toBe('/subscribe');
+    expect(form.getAttribute('method')).toBe('post');
+    const fields = [...form.querySelectorAll('input')];
+    expect(
+      fields.map((field) => [field.name, field.type, field.required]),
+    ).toEqual([
+      ['email', 'email', true],
+      ['password', 'password', true],
+    ]);
+    expect(
+      fields.every((field) => box.querySelector(`[for="${field.id}"]`)),
+    ).toBe(true);
+    expect(form.querySelector('button')!.type).toBe('submit');
+  });
+
+  it('F06 lists each attempt with what happened to it', async () => {
+    const { target } = await render('FORM-A12-F06', { latency: 0.5 });
+    await press(target, 'Rapid fire');
+    await wait(800);
+    expect(getPanel(target).log).toEqual([
+      'Coffee 1: answered',
+      'Coffee 2: ignored',
+      'Coffee 3: ignored',
+      'Coffee 4: ignored',
+      'Coffee 5: ignored',
+    ]);
+  });
+
+  it.each([
+    [true, ['name', 'street', 'postcode']],
+    [false, []],
+  ])('F08 touchAllOnSubmit %s', async (touchAll, touched) => {
+    const { target } = await render('FORM-A12-F08', { touchAll });
+    await press(target, 'Ship');
+    expect(getPanel(target).touched).toEqual(touched);
+  });
+
+  it.each([
+    ['custom', 'id', { id: '7' }],
+    ['deep', 'id, name', { id: '7', name: ' ana ' }],
+  ])('F11 comparator %s with "%s"', async (compare, include, payload) => {
+    const values = { compare, include };
+    const { target } = await render('FORM-A12-F11', values);
+    await type(target, 'name', ' ana ');
+    await press(target, 'Save changes');
+    expect(getPanel(target).payload).toEqual(payload);
+  });
+
+  it('F19 keeps the name as typed when the server does', async () => {
+    const { target } = await render('FORM-A12-F19', { normalize: false });
+    await type(target, 'name', 'Bo');
+    await press(target, 'Save');
+    await wait(100);
+    expect(getPanel(target)).toMatchObject({
+      values: { name: 'Bo' },
+      isDirty: false,
+    });
   });
 });

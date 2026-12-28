@@ -225,6 +225,9 @@ type NativeElement = HTMLElement & {
   devtools?: boolean | { limit?: number } | undefined;
   enterKeySubmit?: 'native' | 'never' | 'lastField' | 'modifier' | undefined;
   enterAdvancesFocus?: boolean | undefined;
+  enterSubmitHint?: string | false | undefined;
+  touchAllOnSubmit?: boolean | undefined;
+  focusAfterSuccess?: string | undefined;
   isEnterSubmitExempt?: (field: HTMLElement) => boolean | undefined;
   lockWhilePending?: 'readonly' | 'none' | 'trackChanges' | undefined;
   transformValues?: WarFormTransform | undefined;
@@ -360,6 +363,9 @@ export interface WarFormProps extends Omit<
   | 'devtools'
   | 'enterKeySubmit'
   | 'enterAdvancesFocus'
+  | 'enterSubmitHint'
+  | 'touchAllOnSubmit'
+  | 'focusAfterSuccess'
   | 'isEnterSubmitExempt'
   | 'lockWhilePending'
   | 'transformValues'
@@ -538,6 +544,9 @@ export interface WarFormProps extends Omit<
   devtools?: boolean | { limit?: number } | undefined;
   enterKeySubmit?: 'native' | 'never' | 'lastField' | 'modifier' | undefined;
   enterAdvancesFocus?: boolean | undefined;
+  enterSubmitHint?: string | false | undefined;
+  touchAllOnSubmit?: boolean | undefined;
+  focusAfterSuccess?: string | undefined;
   isEnterSubmitExempt?: (field: HTMLElement) => boolean | undefined;
   lockWhilePending?: 'readonly' | 'none' | 'trackChanges' | undefined;
   transformValues?: WarFormTransform | undefined;
@@ -697,6 +706,9 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     devtools,
     enterKeySubmit,
     enterAdvancesFocus,
+    enterSubmitHint,
+    touchAllOnSubmit,
+    focusAfterSuccess,
     isEnterSubmitExempt,
     lockWhilePending,
     transformValues,
@@ -847,6 +859,9 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     syncProp(node, 'devtools', devtools);
     syncProp(node, 'enterKeySubmit', enterKeySubmit);
     syncProp(node, 'enterAdvancesFocus', enterAdvancesFocus);
+    syncProp(node, 'enterSubmitHint', enterSubmitHint);
+    syncProp(node, 'touchAllOnSubmit', touchAllOnSubmit);
+    syncProp(node, 'focusAfterSuccess', focusAfterSuccess);
     syncProp(node, 'isEnterSubmitExempt', isEnterSubmitExempt);
     syncProp(node, 'lockWhilePending', lockWhilePending);
     syncProp(node, 'transformValues', transformValues);

@@ -13,6 +13,12 @@ export const getLabelId = (row: PropertyRow): string => getId('label', row);
 /** Id of the reason why a row is read-only. */
 export const getReasonId = (row: PropertyRow): string => getId('reason', row);
 
+/** Id of what is said about the value of a row. */
+export const getStateId = (row: PropertyRow): string => getId('state', row);
+
+/** Id of the old value of a row. */
+export const getDiffId = (row: PropertyRow): string => getId('diff', row);
+
 /** Id of the description of a row. */
 export const getDescriptionId = (row: PropertyRow): string =>
   getId('about', row);

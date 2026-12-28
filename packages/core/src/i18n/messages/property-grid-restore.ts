@@ -2,6 +2,15 @@
 export const en = {
   propertyGridUsingDefault: 'using default',
   propertyGridExplicit: 'set',
+  propertyGridPreviously: 'previously {value}',
+  propertyGridKept: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: {
+      one: '# property kept',
+      other: '# properties kept',
+    },
+  },
   propertyGridContains: {
     type: 'plural' as const,
     argument: 'count',
@@ -40,6 +49,15 @@ export const en = {
 export const es = {
   propertyGridUsingDefault: 'usa el predeterminado',
   propertyGridExplicit: 'definida',
+  propertyGridPreviously: 'antes {value}',
+  propertyGridKept: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: {
+      one: '# propiedad conservada',
+      other: '# propiedades conservadas',
+    },
+  },
   propertyGridContains: {
     type: 'plural' as const,
     argument: 'count',

@@ -67,20 +67,26 @@ const example: Example = {
     const latency = Number(values['latency'] ?? 1) * 1000;
     const requests: unknown[] = [];
     const ignored: unknown[] = [];
+    const log: string[] = [];
     const form = await renderFormDemo(target, {
       fields,
       properties: {
         duplicateSubmitStrategy: values['strategy'] ?? 'ignore',
-        onSubmit: (data: Record<string, unknown>) => {
+        onSubmit: async (data: Record<string, unknown>) => {
           requests.push(data['item']);
-          return sleep(latency);
+          const at = log.push(`${String(data['item'])}: sent`) - 1;
+          await sleep(latency);
+          log[at] = `${String(data['item'])}: answered`;
         },
-        onSubmitIgnored: (data: Record<string, unknown>) =>
-          ignored.push(data['item']),
+        onSubmitIgnored: (data: Record<string, unknown>) => {
+          ignored.push(data['item']);
+          log.push(`${String(data['item'])}: ignored`);
+        },
       },
       panel: (element) => ({
         requests,
         ignored,
+        log,
         submitCount: element.submitCount,
         acceptedSubmitCount: element.formState.acceptedSubmitCount ?? 0,
         ...getSubmitState(element),

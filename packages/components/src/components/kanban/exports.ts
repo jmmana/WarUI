@@ -42,4 +42,6 @@ export {
   type KanbanDataAdapter,
   type KanbanErrorTemplate,
   type KanbanFieldMap,
+  type KanbanDrop,
+  type KanbanKeyboardOptions,
 } from './war-kanban.js';

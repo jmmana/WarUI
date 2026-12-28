@@ -46,6 +46,20 @@ function getSecrets(
   return [String(value), String(value).trim()].filter(Boolean);
 }
 
+/**
+ * `text` with every secret taken out, the longest first. A text with a short
+ * one goes whole: the holes left behind would spell it.
+ */
+function formatRedacted(text: string, secrets: ReadonlySet<string>): string {
+  const found = [...secrets].sort((a, b) => b.length - a.length);
+  if (found.some((secret) => secret.length < 4 && text.includes(secret)))
+    return '[redacted]';
+  return found.reduce(
+    (left, secret) => left.replaceAll(secret, '[redacted]'),
+    text,
+  );
+}
+
 /** A copy with secrets masked, by path and by value, and files as notes. */
 function getSafeValue(
   form: FormController,
@@ -54,7 +68,8 @@ function getSafeValue(
   path = '',
 ): unknown {
   if (path && isSecret(form, path)) return '[redacted]';
-  // A transform may have moved a secret under another name.
+  // A transform may move a secret, or build a longer text around it.
+  if (typeof value === 'string') return formatRedacted(value, secrets);
   if (secrets.has(String(value))) return '[redacted]';
   if (typeof File !== 'undefined' && value instanceof File)
     return getFileNote(value);
@@ -86,11 +101,6 @@ export function handleRecorded(
   const secrets = new Set(getSecrets(form, raw, ''));
   const hide = (given: WarFormValues) =>
     getSafeValue(form, given, secrets) as WarFormValues;
-  // Longest first, so one secret inside another leaves nothing behind.
-  const hideText = (text: string) =>
-    [...secrets]
-      .sort((a, b) => b.length - a.length)
-      .reduce((left, secret) => left.replaceAll(secret, '[redacted]'), text);
   const entry: WarFormHistoryEntry = {
     submissionId: context.submissionId!,
     intent: context.intent,
@@ -115,8 +125,9 @@ export function handleRecorded(
     entry.states.push({ status, at: entry.endedAt });
     if (sent) entry.values = hide(sent);
     if (status === 'error')
-      entry.error = hideText(
+      entry.error = formatRedacted(
         String((error as Error | undefined)?.message ?? error),
+        secrets,
       );
   };
 }

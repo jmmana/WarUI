@@ -78,25 +78,9 @@ function createAxisLock(host: WarGanttChart) {
   };
 }
 
-/** The methods of the chart that scroll also let the offsets go. */
-function applyReleasing(host: WarGanttChart, release: () => void): void {
-  const own = host as unknown as Record<
-    string,
-    (...args: unknown[]) => unknown
-  >;
-  for (const name of ['scrollToDate', 'scrollToToday', 'scrollToTask']) {
-    const run = own[name]!.bind(host);
-    own[name] = (...args) => {
-      release();
-      return run(...args);
-    };
-  }
-}
-
 /** `scrollChaining`, Shift with the wheel and the touch axis lock. */
 export function createWheelController(host: WarGanttChart): ReactiveController {
   const lock = createAxisLock(host);
-  applyReleasing(host, lock.release);
   const wheel = (event: Event) => {
     lock.release();
     handleWheel(host, event as WheelEvent);

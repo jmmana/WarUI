@@ -54,6 +54,11 @@ export async function GET() {
             '/guides/react-screens.md',
             'Whole screens built in React.',
           ),
+          link(
+            'Form server answers',
+            '/guides/form-server.md',
+            'What a server answers when war-form posts.',
+          ),
           {
             title: 'Repository',
             url: project.repository,

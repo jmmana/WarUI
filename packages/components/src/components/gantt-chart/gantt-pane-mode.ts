@@ -13,8 +13,15 @@ const SAID = {
 } as const;
 
 /** The mode `paneMode` or `view` asks for; narrow layouts do not count. */
-function getPaneMode(host: WarGanttChart): WarGanttPaneMode {
-  const asked = host.layout?.paneMode;
+export const getPaneMode = (host: WarGanttChart) =>
+  getChosenMode(host, host.paneChoice);
+
+/** The mode there is with `choice` over what the app asks for. */
+export function getChosenMode(
+  host: WarGanttChart,
+  choice: WarGanttPaneMode | undefined,
+): WarGanttPaneMode {
+  const asked = choice ?? host.layout?.paneMode;
   if (asked) return asked;
   if (host.view === 'table') return 'grid';
   return host.view === 'timeline' ? 'timeline' : 'split';
@@ -26,8 +33,13 @@ export function createPaneModeController(
 ): ReactiveController {
   let shown: WarGanttPaneMode | undefined;
   let top = 0;
+  let said: { mode: WarGanttPaneMode | undefined } | undefined;
   return {
     hostUpdate: () => {
+      // A new `layout.paneMode` from the app wins over a kept choice.
+      const mode = host.layout?.paneMode;
+      if (said && said.mode !== mode) host.paneChoice = undefined;
+      said = { mode };
       top = getScroller(host)?.scrollTop ?? top;
     },
     hostUpdated: () => {

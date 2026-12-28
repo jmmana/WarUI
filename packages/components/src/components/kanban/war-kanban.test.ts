@@ -132,3 +132,18 @@ it('warns once when a fill-parent board has a zero-height parent', async () => {
     'WarKanban: fill-parent requires a parent with a non-zero height',
   );
 });
+
+it('does not warn about the limits of a column that has its own width', async () => {
+  WarKanban.development = true;
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const board = new WarKanban();
+  board.columnWidthMode = 'fluid';
+  board.columnWidths = { review: 200 };
+  board.columns = [
+    { id: 'todo', title: 'To Do', width: 90, minWidth: 300, maxWidth: 100 },
+    { id: 'review', title: 'Review', minWidth: 300, maxWidth: 100 },
+  ];
+  document.body.append(board);
+  await board.updateComplete;
+  expect(warn).not.toHaveBeenCalled();
+});

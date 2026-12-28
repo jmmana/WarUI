@@ -5,6 +5,7 @@ import { getBlockedReason, getSubmitButtonProps } from './form-submit-block.js';
 import { handleAbortSubmit } from './form-submit-lifecycle.js';
 import { getChangedSinceSubmit } from './form-submit-lock.js';
 import { getSubmissionHistory } from './form-submit-history.js';
+import { renderEnterHint } from './form-submit-hint.js';
 import { renderEnhanced } from './form-submit-native.js';
 import { renderSubmitShortcut } from './form-submit-shortcut.js';
 import {
@@ -58,6 +59,8 @@ export function setSubmitMethods(form: FormController): void {
     abortSubmit: () => handleAbortSubmit(form),
   });
   setFollowed(form, 'enhance', renderEnhanced);
+  setFollowed(form, 'enterKeySubmit', renderEnterHint);
+  setFollowed(form, 'enterSubmitHint', renderEnterHint);
   setFollowed(form, 'submitShortcut', renderSubmitShortcut);
   setFollowed(form, 'submitShortcutScope', renderSubmitShortcut);
 }

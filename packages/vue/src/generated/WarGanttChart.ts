@@ -16,6 +16,7 @@ import type {
   WarGanttLayoutChangeDetail,
   WarGanttLayoutModeDetail,
   WarGanttLayoutOptions,
+  WarGanttLayoutState,
   WarGanttLegendOptions,
   WarGanttLink,
   WarGanttLinkKeys,
@@ -90,6 +91,11 @@ type NativeElement = HTMLElement & {
         rows: { id: string; top: number; height: number }[];
       }) => void)
     | undefined;
+  onLayoutStateChange?:
+    ((detail: { state: WarGanttLayoutState }) => void) | undefined;
+  onBreakpointChange?:
+    ((detail: { previous: string; current: string }) => void) | undefined;
+  onDevicePixelRatioChange?: ((detail: { ratio: number }) => void) | undefined;
   onScrollbarMeasure?:
     ((size: { width: number; height: number }) => void) | undefined;
   onTimelineRangeRender?:
@@ -309,6 +315,21 @@ export const WarGanttChart = defineComponent({
             rows: { id: string; top: number; height: number }[];
           }) => void)
         | undefined
+      >,
+    },
+    onLayoutStateChange: {
+      type: null as unknown as PropType<
+        ((detail: { state: WarGanttLayoutState }) => void) | undefined
+      >,
+    },
+    onBreakpointChange: {
+      type: null as unknown as PropType<
+        ((detail: { previous: string; current: string }) => void) | undefined
+      >,
+    },
+    onDevicePixelRatioChange: {
+      type: null as unknown as PropType<
+        ((detail: { ratio: number }) => void) | undefined
       >,
     },
     onScrollbarMeasure: {
@@ -700,6 +721,13 @@ export const WarGanttChart = defineComponent({
         syncProp(node, 'onPaneExpand', props.onPaneExpand);
         syncProp(node, 'onHeaderLayout', props.onHeaderLayout);
         syncProp(node, 'onRowLayout', props.onRowLayout);
+        syncProp(node, 'onLayoutStateChange', props.onLayoutStateChange);
+        syncProp(node, 'onBreakpointChange', props.onBreakpointChange);
+        syncProp(
+          node,
+          'onDevicePixelRatioChange',
+          props.onDevicePixelRatioChange,
+        );
         syncProp(node, 'onScrollbarMeasure', props.onScrollbarMeasure);
         syncProp(node, 'onTimelineRangeRender', props.onTimelineRangeRender);
         syncProp(node, 'minZoomLevel', props.minZoomLevel);

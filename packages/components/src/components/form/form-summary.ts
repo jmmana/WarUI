@@ -101,6 +101,7 @@ export function renderSummary(
   option: boolean | WarFormErrorSummaryOptions | undefined,
   text: FormText,
   custom?: SummaryRenderers,
+  retry?: { label: string; run: () => void },
 ): unknown {
   const options = getSummaryOptions(option);
   const { enabled, position, includeWarnings } = options;
@@ -122,5 +123,12 @@ export function renderSummary(
       linkItems: options.linkItems,
       custom,
     })}
+    ${
+      retry && entries.length
+        ? html`<button type="button" part="summary-retry" @click=${retry.run}>
+            ${retry.label}
+          </button>`
+        : nothing
+    }
   </div>`;
 }

@@ -24,7 +24,7 @@ export function applyEndpointScroll(
   const link = host.dependencies.find((item) => getLinkId(host, item) === id);
   const task = link && String(end === 'source' ? link.from : link.to);
   if (task === undefined || !getData(host).model.byId.has(task)) return false;
-  host.scrollToTask(task);
+  void host.scrollToTask(task);
   void host.updateComplete.then(() => {
     const column = computePanes(host).showTable
       ? computePanes(host).columns.length

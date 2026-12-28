@@ -1,8 +1,12 @@
 /** `resetAll`: what would go back, the confirmation, and one event. */
 import { hasDeclaredDefault } from './defaults.js';
 import { getState } from './grid-state.js';
+import { isKept, isPartial } from './kept.js';
+import { isUnset } from './unset.js';
 import { getRegion } from './binding.js';
-import { applyRows } from './reset.js';
+import { applyAllowedRows, applyWritten } from './reset.js';
+import { applyGuardedReset } from './reset-guard.js';
+import type { Outcome } from './property-commit.js';
 import { applyRevert } from './row-reset.js';
 import { applyDefault } from './apply-default.js';
 import type { PropertyRow } from './property-rows.js';
@@ -19,7 +23,13 @@ function isWanted(row: PropertyRow, target: Target): boolean {
   return !!isAway || row.removable === true;
 }
 
-/** The rows that would go back, and the read-only ones left as they are. */
+/** True for an object added under a key the original did not have. */
+const isNewObject = (context: GridContext, row: PropertyRow): boolean =>
+  !!context.host.resetMode &&
+  row.type === 'object' &&
+  getState(context.host).baselines.every((copy) => isUnset(copy, row.path));
+
+/** The rows that would go back, and the ones left as they are. */
 export function getResetPlan(context: GridContext, target: Target) {
   const rows: PropertyRow[] = [];
   const skipped: string[] = [];
@@ -29,9 +39,12 @@ export function getResetPlan(context: GridContext, target: Target) {
     if (!isWanted(row, target)) continue;
     // An object goes back through its properties, unless it has a default.
     const isWhole = target && hasDeclaredDefault(row.descriptor);
-    if (row.type === 'object' && !isWhole) continue;
-    if (row.readOnly) {
+    const isNew = target === 'original' && isNewObject(context, row);
+    if (row.type === 'object' && !isWhole && !isNew) continue;
+    // A new object with something protected inside stays, and is listed.
+    if (row.readOnly || (isNew && isPartial(context, row.path, 'all'))) {
       skipped.push(row.path.join('.'));
+      picked.push(`${row.id.slice(0, -1)},`);
       continue;
     }
     picked.push(`${row.id.slice(0, -1)},`);
@@ -61,11 +74,13 @@ async function resolveConfirm(
   });
 }
 
-/** Writes the plan back as one step, and tells once. */
-function applyPlan(context: GridContext, target: Target): boolean {
-  const { rows, skipped } = getResetPlan(context, target);
-  const restore = target === 'original' ? applyRevert : applyDefault;
-  const { paths, isDone } = applyRows(context, rows, restore);
+/** Tells what a grid reset wrote and left, and says how much. */
+function emitPlanDone(
+  context: GridContext,
+  target: Target,
+  paths: readonly string[],
+  skipped: readonly string[],
+): void {
   if (paths.length && target !== 'original')
     context.emit('property-reset', { keys: paths });
   if (paths.length || skipped.length) {
@@ -77,7 +92,27 @@ function applyPlan(context: GridContext, target: Target): boolean {
     const text = context.text('propertyGridResetDone', { count });
     getRegion(context.host).announce(text);
   }
-  return isDone;
+}
+
+/** Writes the plan back as one step, and tells once. */
+function applyPlan(
+  context: GridContext,
+  { target, undoable }: WarPropertyResetAll,
+): Outcome {
+  const { rows, skipped } = getResetPlan(context, target);
+  const isToOriginal = target === 'original';
+  const restore = isToOriginal ? applyRevert : applyDefault;
+  const asked = rows.map((row) => row.path);
+  const write = (allowed: string[][], left: readonly string[]) => {
+    const label = context.text('propertyGridResetAll');
+    const step = { label, kind: 'all' } as const;
+    const done = applyAllowedRows(context, rows, allowed, restore, step);
+    return applyWritten(done, ({ paths }) =>
+      emitPlanDone(context, target, paths, left),
+    );
+  };
+  const guard = { left: skipped, isToOriginal, undoable };
+  return applyGuardedReset(context, 'all', asked, write, guard);
 }
 
 const asking = new WeakSet<WarPropertyGrid>();
@@ -86,17 +121,22 @@ const asking = new WeakSet<WarPropertyGrid>();
 export function applyGridReset(
   context: GridContext,
   options: WarPropertyResetAll = {},
-): boolean | Promise<boolean> {
+): Outcome {
   const { host } = context;
   if (host.readOnly || asking.has(host)) return false;
   const { target, confirm = host.confirmReset } = options;
-  if (!confirm) return applyPlan(context, target);
+  const apply = () => applyPlan(context, options);
+  if (!confirm) return apply();
   const { rows } = getResetPlan(context, target);
   // A key set to its default loses nothing: it is not counted or asked.
-  const paths = rows
+  const open = rows.filter(
+    (row) => !isKept(context, row.path, 'all', target === 'original'),
+  );
+  const paths = open
     .filter((row) => !row.removable || row.nonDefault || row.dirty)
     .map((row) => row.path.join('.'));
-  if (!paths.length) return rows.length ? applyPlan(context, target) : true;
+  // Nothing to ask about; the result still lists what is left.
+  if (!paths.length) return apply();
   const before = getState(host).baselines;
   asking.add(host);
   return resolveConfirm(context, confirm, paths, target)
@@ -104,7 +144,7 @@ export function applyGridReset(
       // Other data arrived while the question was open: leave it alone.
       const isSame = getState(host).baselines === before;
       if (!isAccepted || !isSame || !host.isConnected) return false;
-      return applyPlan(context, target);
+      return apply();
     })
     .finally(() => asking.delete(host));
 }

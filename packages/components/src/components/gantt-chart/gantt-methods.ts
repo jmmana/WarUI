@@ -14,7 +14,7 @@ import type {
 } from './gantt-types.js';
 import type * as TableView from './features/table-view.js';
 import type { WarGanttViewMode } from './gantt-view-types.js';
-import { GanttPaneMethods } from './gantt-pane-methods.js';
+import { GanttLayoutForwarded } from './gantt-layout-forwarded.js';
 import { getCriticalTask } from './gantt-critical.js';
 import type {
   WarGanttCriticalTask,
@@ -23,12 +23,10 @@ import type {
 } from './gantt-option-types.js';
 import { computeVisibleRange } from './gantt-scroll.js';
 import { getData } from './gantt-state.js';
-import { applyScrollDate } from './gantt-viewport.js';
-import type * as Pane from './features/pane.js';
 import { getNextLevel } from './gantt-zoom-next.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
-export class GanttMethods extends GanttPaneMethods {
+export class GanttMethods extends GanttLayoutForwarded {
   /** @internal */
   get self(): WarGanttChart {
     return this as unknown as WarGanttChart;
@@ -229,29 +227,6 @@ export class GanttMethods extends GanttPaneMethods {
       'zoom',
       (zoom) => void zoom.applyFit(this.self),
     );
-  }
-
-  /** Scrolls the timeline to a date (`YYYY-MM-DD`). */
-  scrollToDate(date: string | Date): void {
-    applyScrollDate(this.self, date, this.scrollBehaviour);
-  }
-
-  /** Scrolls the timeline to today. */
-  scrollToToday(): void {
-    applyScrollDate(this.self, undefined, this.scrollBehaviour);
-  }
-
-  /** Opens the parents of a task and scrolls to it. */
-  scrollToTask(id: string): void {
-    const node = getData(this.self).model.byId.get(id);
-    if (!node) return;
-    for (let p = node.parent; p; p = p.parent) this.expand(p.id);
-    this.activeId = id;
-    void this.updateComplete.then(() => {
-      this.useFeature<typeof Pane>('pane', (part) => {
-        part.applyScrollRow(this.self, id, true);
-      });
-    });
   }
 
   #setCollapsed(id: string, isClosed: boolean): void {

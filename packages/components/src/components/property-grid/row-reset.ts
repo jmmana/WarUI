@@ -7,22 +7,21 @@ import { getRowId, getState } from './grid-state.js';
 import { formatName } from './property-infer.js';
 import { isShortcut } from './history-keys.js';
 import { getPathDescriptor } from './host-descriptors.js';
-import {
-  createNodeCopy,
-  createSnapshot,
-  formatPath,
-  getPath,
-  isCopyable,
-  isEqual,
-} from './object-path.js';
+import { formatPath, getPath, isEqual } from './object-path.js';
 import { isUnset } from './unset.js';
 import { isPathDirty } from './baseline.js';
 import { applyHook } from './change-hook.js';
 import { isReadOnlyPath } from './read-only.js';
-import { applyPathReset, applyRows } from './reset.js';
+import { applyAllowedRows, applyPathReset, applyWritten } from './reset.js';
+import { applyGuardedReset } from './reset-guard.js';
+import { getResetValues, isKept } from './kept.js';
 import { applyDefault, createRemoval } from './apply-default.js';
 import { type Outcome } from './property-commit.js';
 import type { PropertyRow } from './property-rows.js';
+import type {
+  WarPropertyResetOne,
+  WarPropertyResetScope,
+} from './reset-types.js';
 import type { WarPropertyPath } from './property-grid-types.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 import { getAllRows, resolvePath, type GridContext } from './features/grid.js';
@@ -32,9 +31,6 @@ import { getAllRows, resolvePath, type GridContext } from './features/grid.js';
  * the button a changed row has without `showResetButton`.
  */
 export type RestoreAction = 'changed' | 'reset' | 'revert';
-
-const createCopyOf = (value: unknown) =>
-  createSnapshot(value, isCopyable, createNodeCopy);
 
 /** The rows below a path that a deep reset writes, the outermost ones. */
 function getDeepRows(context: GridContext, id: string): PropertyRow[] {
@@ -60,21 +56,29 @@ function getDeepRows(context: GridContext, id: string): PropertyRow[] {
 export function applyDefaultReset(
   context: GridContext,
   path: string | WarPropertyPath,
-  options: { readonly deep?: boolean } = {},
+  { deep, undoable }: WarPropertyResetOne = {},
 ): Outcome {
   const keys = resolvePath(context, path);
   if (!keys) return false;
   const descriptor = getPathDescriptor(context.host, keys);
-  if (hasDeclaredDefault(descriptor)) return applyPathReset(context, keys);
+  if (hasDeclaredDefault(descriptor))
+    return applyPathReset(context, keys, undoable);
   const id = getRowId(keys);
   const isKnown = getAllRows(context).some((row) => row.id === id);
-  if (!options.deep || !isKnown || isReadOnlyPath(context, keys)) return false;
+  if (!deep || !isKnown || isReadOnlyPath(context, keys)) return false;
   const rows = getDeepRows(context, id);
   const below = `${id.slice(0, -1)},`;
   const scope = getAllRows(context).filter((row) => row.id.startsWith(below));
-  const { paths, isDone } = applyRows(context, rows, applyDefault, scope);
-  if (paths.length) context.emit('property-reset', { keys: paths });
-  return isDone;
+  const asked = rows.map((row) => row.path);
+  const write = (allowed: string[][]) => {
+    const written = applyAllowedRows(context, rows, allowed, applyDefault, {
+      scope,
+    });
+    return applyWritten(written, ({ paths }) => {
+      if (paths.length) context.emit('property-reset', { keys: paths });
+    });
+  };
+  return applyGuardedReset(context, 'property', asked, write, { undoable });
 }
 
 /** Says what went back, to the page and to a screen reader. */
@@ -105,6 +109,7 @@ function updateReverted(host: WarPropertyGrid, id: string): void {
 export function applyRevert(
   context: GridContext,
   path: string | WarPropertyPath,
+  scope: WarPropertyResetScope = 'property',
 ): Outcome {
   const keys = resolvePath(context, path);
   const { host } = context;
@@ -113,9 +118,7 @@ export function applyRevert(
   const state = getState(host);
   const id = getRowId(keys);
   const before = state.targets.map((target) => getPath(target, keys));
-  const after = state.baselines.map((copy) =>
-    createCopyOf(getPath(copy, keys)),
-  );
+  const { values: after } = getResetValues(context, keys, scope, true);
   // A key the original did not have goes away again.
   const isNew =
     !!host.resetMode && state.baselines.every((copy) => isUnset(copy, keys));
@@ -139,6 +142,27 @@ export function applyRevert(
   return typeof done === 'boolean' ? report(done) : done.then(report);
 }
 
+/** `applyRevert` for one property a page or a control asks for. */
+export function applyRevertRequest(
+  context: GridContext,
+  path: string | WarPropertyPath,
+): Outcome {
+  const keys = resolvePath(context, path);
+  if (!keys) return false;
+  const write = ([allowed]: string[][]) => {
+    const name = keys.join('.');
+    const report = (isDone: boolean) => ({
+      paths: isDone ? [name] : [],
+      isDone,
+    });
+    if (!allowed) return report(false);
+    const done = applyRevert(context, keys);
+    return typeof done === 'boolean' ? report(done) : done.then(report);
+  };
+  const guard = { isToOriginal: true };
+  return applyGuardedReset(context, 'property', [keys], write, guard);
+}
+
 /** True when the declared default is what every object was given. */
 function isDefaultOriginal(context: GridContext, row: PropertyRow): boolean {
   const given = getDefault(row.descriptor);
@@ -154,6 +178,8 @@ export function getRestoreActions(
 ): RestoreAction[] {
   const { showResetButton: mode, showRevertButton } = context.host;
   if (row.readOnly || context.isDisabled || row.item) return [];
+  if (row.descriptor.resettable === false) return [];
+  if (row.type === 'object' && isKept(context, row.path, 'property')) return [];
   let reset: RestoreAction | undefined;
   const canGoBack = row.removable === true;
   if (mode === undefined && (row.changed || canGoBack)) reset = 'changed';
@@ -175,7 +201,7 @@ function handleRestore(
   const state = getState(context.host);
   state.pendingFocus = state.active = row.id;
   context.host.requestUpdate();
-  if (action === 'revert') void applyRevert(context, row.path);
+  if (action === 'revert') void applyRevertRequest(context, row.path);
   else void applyPathReset(context, row.path);
 }
 
@@ -252,7 +278,8 @@ export function handleResetKey(
 ): boolean {
   const keys = context.host.resetShortcut ?? 'Control+Shift+Backspace';
   if (!keys || !isShortcut(event, keys) || context.isDisabled) return false;
-  if (!hasDeclaredDefault(row.descriptor)) return false;
+  const { resettable } = row.descriptor;
+  if (resettable === false || !hasDeclaredDefault(row.descriptor)) return false;
   handleRestore(context, row, 'reset');
   return true;
 }

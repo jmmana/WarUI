@@ -25,12 +25,14 @@ import type {
   KanbanColumnTemplate,
   KanbanDataAdapter,
   KanbanDensity,
+  KanbanDrop,
   KanbanEmptyBoardMode,
   KanbanEmptyTemplate,
   KanbanErrorTemplate,
   KanbanFieldMap,
   KanbanHeightMode,
   KanbanHistoryDetail,
+  KanbanKeyboardOptions,
   KanbanLabelDefinition,
   KanbanPinSide,
   KanbanScrollMode,
@@ -91,6 +93,9 @@ type NativeElement = HTMLElement & {
   headerSticky?: boolean;
   footerSticky?: boolean;
   announceFooter?: boolean;
+  keyboard?: KanbanKeyboardOptions | undefined;
+  moveTimeout?: number | undefined;
+  canDrop?: ((drop: KanbanDrop) => boolean | string) | undefined;
   dataAdapter?: KanbanDataAdapter | undefined;
   adapterMode?: 'hybrid' | undefined;
   errorTemplate?: KanbanErrorTemplate | undefined;
@@ -142,6 +147,7 @@ type NativeElement = HTMLElement & {
     <war-kanban
       #control
       (war-adapter-call)="handleonAdapterCall($event)"
+      (war-focus-change)="handleonFocusChange($event)"
       (war-board-ready)="handleonBoardReady($event)"
       (war-breakpoint-change)="handleonBreakpointChange($event)"
       (war-rendered-columns-change)="handleonRenderedColumnsChange($event)"
@@ -176,6 +182,9 @@ type NativeElement = HTMLElement & {
       (war-card-drag-over)="handleonCardDragOver($event)"
       (war-card-drag-end)="handleonCardDragEnd($event)"
       (war-swimlanes-built)="handleonSwimlanesBuilt($event)"
+      (war-focus-restored)="handleonFocusRestored($event)"
+      (war-move-blocked)="handleonMoveBlocked($event)"
+      (war-move-timeout)="handleonMoveTimeout($event)"
     >
     </war-kanban>
   `,
@@ -230,6 +239,11 @@ export class WarKanban {
   readonly headerSticky = input<boolean>();
   readonly footerSticky = input<boolean>();
   readonly announceFooter = input<boolean>();
+  readonly keyboard = input<KanbanKeyboardOptions | undefined>();
+  readonly moveTimeout = input<number | undefined>();
+  readonly canDrop = input<
+    ((drop: KanbanDrop) => boolean | string) | undefined
+  >();
   readonly dataAdapter = input<KanbanDataAdapter | undefined>();
   readonly adapterMode = input<'hybrid' | undefined>();
   readonly errorTemplate = input<KanbanErrorTemplate | undefined>();
@@ -275,6 +289,7 @@ export class WarKanban {
   readonly columnMinBodyHeight = input<number | undefined>();
   readonly scrollLeft = input<number>();
   readonly adapterCall = output<CustomEvent<KanbanAdapterCallDetail>>();
+  readonly focusChange = output<CustomEvent>();
   readonly boardReady = output<CustomEvent>();
   readonly breakpointChange = output<CustomEvent>();
   readonly renderedColumnsChange = output<CustomEvent>();
@@ -309,6 +324,9 @@ export class WarKanban {
   readonly cardDragOver = output<CustomEvent>();
   readonly cardDragEnd = output<CustomEvent>();
   readonly swimlanesBuilt = output<CustomEvent>();
+  readonly focusRestored = output<CustomEvent>();
+  readonly moveBlocked = output<CustomEvent>();
+  readonly moveTimeoutEvent = output<CustomEvent>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -357,6 +375,9 @@ export class WarKanban {
       syncProp(control, 'headerSticky', this.headerSticky());
       syncProp(control, 'footerSticky', this.footerSticky());
       syncProp(control, 'announceFooter', this.announceFooter());
+      syncProp(control, 'keyboard', this.keyboard());
+      syncProp(control, 'moveTimeout', this.moveTimeout());
+      syncProp(control, 'canDrop', this.canDrop());
       syncProp(control, 'dataAdapter', this.dataAdapter());
       syncProp(control, 'adapterMode', this.adapterMode());
       syncProp(control, 'errorTemplate', this.errorTemplate());
@@ -404,6 +425,12 @@ export class WarKanban {
     const customEvent = event as CustomEvent<KanbanAdapterCallDetail>;
 
     this.adapterCall.emit(customEvent);
+  }
+
+  protected handleonFocusChange(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.focusChange.emit(customEvent);
   }
 
   protected handleonBoardReady(event: Event): void {
@@ -608,5 +635,23 @@ export class WarKanban {
     const customEvent = event as CustomEvent;
 
     this.swimlanesBuilt.emit(customEvent);
+  }
+
+  protected handleonFocusRestored(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.focusRestored.emit(customEvent);
+  }
+
+  protected handleonMoveBlocked(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.moveBlocked.emit(customEvent);
+  }
+
+  protected handleonMoveTimeout(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.moveTimeoutEvent.emit(customEvent);
   }
 }

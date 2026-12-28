@@ -1,4 +1,5 @@
 /** What a submit sends: every value, or only what changed, and who asked. */
+import { emitStatus, isSpoken } from './form-submit-announce.js';
 import { handleButtonSubmit } from '../../base/handle-button-submit.js';
 import { getSubmitValues } from './form-access.js';
 import type { FormController } from './form-controller.js';
@@ -56,6 +57,16 @@ export const isSkipped = (form: FormController, payload: WarFormValues) =>
   form.host.submitMode === 'dirty' &&
   form.host.emptyDirtySubmit === 'skip' &&
   Object.keys(payload).length === 0;
+
+/** True for a send with nothing to say, which the reader then hears. */
+export function handleSkipped(
+  form: FormController,
+  payload: WarFormValues,
+): boolean {
+  if (!isSkipped(form, payload)) return false;
+  if (isSpoken(form)) emitStatus(form, form.text('formBlockedPristine'));
+  return true;
+}
 
 /** What the button that submitted means; `asked` is from `submit(intent)`. */
 function getIntent(

@@ -170,13 +170,13 @@ export interface WarPropertyDescriptor<Meta = Record<string, unknown>> {
         object: never,
         descriptor: WarPropertyDescriptor,
       ) => WarPropertyConstraints);
-  /**
-   * The keys of the object a function of this descriptor reads; without them
-   * it runs again after every change.
-   */
+  /** What a function of this descriptor reads; else every change. */
   readonly dependsOn?: readonly string[];
   /** Replaces the comparison of the value with `defaultValue`. */
   readonly isDefault?: (value: unknown, defaultValue: unknown) => boolean;
+  /** `false`: never reset or reverted. */
+  readonly resettable?: boolean;
+  readonly excludeFromResetAll?: boolean;
   /** When two values count as the same, for the changed and dirty marks. */
   readonly equals?: (a: unknown, b: unknown) => boolean;
   readonly min?: number;

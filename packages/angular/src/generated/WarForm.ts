@@ -224,6 +224,9 @@ type NativeElement = HTMLElement & {
   devtools?: boolean | { limit?: number } | undefined;
   enterKeySubmit?: 'native' | 'never' | 'lastField' | 'modifier' | undefined;
   enterAdvancesFocus?: boolean | undefined;
+  enterSubmitHint?: string | false | undefined;
+  touchAllOnSubmit?: boolean | undefined;
+  focusAfterSuccess?: string | undefined;
   isEnterSubmitExempt?: (field: HTMLElement) => boolean | undefined;
   lockWhilePending?: 'readonly' | 'none' | 'trackChanges' | undefined;
   transformValues?: WarFormTransform | undefined;
@@ -460,6 +463,9 @@ export class WarForm {
     'native' | 'never' | 'lastField' | 'modifier' | undefined
   >();
   readonly enterAdvancesFocus = input<boolean | undefined>();
+  readonly enterSubmitHint = input<string | false | undefined>();
+  readonly touchAllOnSubmit = input<boolean | undefined>();
+  readonly focusAfterSuccess = input<string | undefined>();
   readonly isEnterSubmitExempt =
     input<(field: HTMLElement) => boolean | undefined>();
   readonly lockWhilePending = input<
@@ -651,6 +657,9 @@ export class WarForm {
       syncProp(control, 'devtools', this.devtools());
       syncProp(control, 'enterKeySubmit', this.enterKeySubmit());
       syncProp(control, 'enterAdvancesFocus', this.enterAdvancesFocus());
+      syncProp(control, 'enterSubmitHint', this.enterSubmitHint());
+      syncProp(control, 'touchAllOnSubmit', this.touchAllOnSubmit());
+      syncProp(control, 'focusAfterSuccess', this.focusAfterSuccess());
       syncProp(control, 'isEnterSubmitExempt', this.isEnterSubmitExempt());
       syncProp(control, 'lockWhilePending', this.lockWhilePending());
       syncProp(control, 'transformValues', this.transformValues());
