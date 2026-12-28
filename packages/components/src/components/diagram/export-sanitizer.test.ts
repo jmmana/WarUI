@@ -45,7 +45,7 @@ describe('export sanitizer', () => {
   test('keeps normal styles, and addresses written as plain text', () => {
     const out = clean(
       '<title>https://example.com/a</title>' +
-        '<text style="fill:rgb(1, 2, 3);filter:drop-shadow(1px 1px 2px red)" transform="rotate(5)">' +
+        '<text style="fill:var(--x, currentColor);filter:drop-shadow(1px 1px 2px currentColor)" transform="rotate(5)">' +
         'https://example.com/b src(x)</text>',
     );
     expect(out).toContain('example.com/a');
