@@ -62,6 +62,7 @@ export function syncTabStop(host: KanbanHost): void {
   const cards = host.renderRoot.querySelectorAll<HTMLElement>(
     '.war-kanban-cards > [data-card-id][tabindex]',
   );
+  if (host.keyboard?.navigation === false) return;
   if (!cards.length || Array.from(cards).some((card) => card.tabIndex === 0))
     return;
   cards[0]!.tabIndex = 0;

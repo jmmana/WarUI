@@ -7,6 +7,7 @@ import { getBoardUi, type DropTarget } from './board-state.js';
 import { getBoardText } from './kanban-text.js';
 import { applyOfferedChange, emitRejection } from './interact-commit.js';
 import { setAnnouncement } from './interact-session.js';
+import { isMoveBlocked } from './interact-block.js';
 import { createChangeEntries } from './interact-changes.js';
 
 /** Returns the column of a card. */
@@ -68,9 +69,16 @@ function isSamePlacement(
 }
 
 /** True when a column with a blocking limit cannot take `added` more cards. */
-export function isOverBlockingLimit(host: KanbanHost, column: KanbanColumn, added: number): boolean {
-  if (host.wipMode !== 'block' || column.limit === undefined || !added) return false;
-  const count = host.viewCards.filter((card) => getColumnId(host, card) === column.id).length;
+export function isOverBlockingLimit(
+  host: KanbanHost,
+  column: KanbanColumn,
+  added: number,
+): boolean {
+  if (host.wipMode !== 'block' || column.limit === undefined || !added)
+    return false;
+  const count = host.viewCards.filter(
+    (card) => getColumnId(host, card) === column.id,
+  ).length;
   return count + added > column.limit;
 }
 
@@ -130,6 +138,15 @@ function emitMoveMessage(
   );
 }
 
+/** Says that the cards went to the end of a column that is collapsed. */
+function emitCollapsedMessage(host: KanbanHost, columnId: string): void {
+  const column = getLeafColumns(host).find((item) => item.id === columnId)!;
+  setAnnouncement(
+    host,
+    getBoardText(host)('kanbanMovedCollapsed', { column: column.title }),
+  );
+}
+
 /** Moves cards to a drop target; false when nothing moved or the move was refused. */
 export function applyCardMove(
   host: KanbanHost,
@@ -145,33 +162,30 @@ export function applyCardMove(
     !getLeafColumns(host).some((column) => column.id === target.columnId)
   )
     return false;
-  const entering = moving.filter(
-    (card) => getColumnId(host, card) !== target.columnId,
-  ).length;
   const rest = host.viewCards.filter((card) => !moving.includes(card));
   const at = getInsertIndex(host, rest, target);
   const placed = moving.map((card) => createPlacedCard(host, card, target));
   const next = [...rest.slice(0, at), ...placed, ...rest.slice(at)];
-  if (
-    isSamePlacement(host, host.viewCards, next) ||
-    isColumnFull(host, target.columnId, entering, moving)
-  )
-    return false;
+  const movedIds = moving.map((card) => card.id);
+  if (isSamePlacement(host, host.viewCards, next)) return false;
+  if (isMoveBlocked(host, movedIds, target)) return false;
   const index = rest
     .slice(0, at)
     .filter((card) => getColumnId(host, card) === target.columnId).length;
-  const movedIds = moving.map((card) => card.id);
   const detail = {
     cardIds: movedIds,
     fromColumnId: getColumnId(host, moving[0]!),
     toColumnId: target.columnId,
+    ...(host.swimlaneField && { fromLaneId: getCardLane(host, moving[0]!) }),
     toLaneId: target.laneId,
     index,
   };
   const change = { cards: createChangeEntries(host.viewCards, next, movedIds) };
   if (!applyOfferedChange(host, 'card-move', detail, () => change))
     return false;
-  emitMoveMessage(host, moving, target.columnId, index);
+  if (host.collapsedColumnIds?.includes(target.columnId))
+    emitCollapsedMessage(host, target.columnId);
+  else emitMoveMessage(host, moving, target.columnId, index);
   return true;
 }
 
@@ -185,6 +199,16 @@ export function applyColumnMove(
   const from = columns.findIndex((column) => column.id === columnId);
   const to = Math.max(0, Math.min(columns.length - 1, index));
   if (from < 0 || from === to) return false;
+  const locked = columns
+    .slice(Math.min(from, to), Math.max(from, to) + 1)
+    .find((column) => column.locked);
+  if (locked)
+    return emitRejection(
+      host,
+      'rejected',
+      getBoardText(host)('kanbanLocked', { column: locked.title }),
+      { code: 'LOCKED', columnId: locked.id },
+    );
   const next: KanbanColumn[] = [...columns];
   const [column] = next.splice(from, 1);
   next.splice(to, 0, column!);
@@ -203,6 +227,7 @@ export function applyColumnMove(
     getBoardText(host)('kanbanColumnMoved', {
       column: column!.title,
       position: to + 1,
+      total: next.length,
     }),
   );
   return true;

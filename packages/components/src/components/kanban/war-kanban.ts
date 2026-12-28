@@ -7,7 +7,7 @@ import type {
 import { defineFeatures } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import { KanbanDataElement } from './kanban-data-element.js';
+import { KanbanKeyboardElement } from './kanban-keyboard-element.js';
 import { getKanbanHost } from './kanban-host.js';
 import { kanbanStyles } from './kanban-styles.js';
 import { renderKanbanBoard } from './kanban-template.js';
@@ -40,6 +40,7 @@ type HistoryFeature = typeof import('./features/interact.js');
  * A Kanban board with declarative column definitions.
  * @tag war-kanban
  * @fires {CustomEvent<KanbanAdapterCallDetail>} war-adapter-call - Before each call of `dataAdapter`.
+ * @fires {CustomEvent} war-focus-change - Another card has focus; detail `{ cardId, columnId, previousCardId }`.
  * @fires {CustomEvent} war-board-ready - Fired after the initial render.
  * @fires {CustomEvent} war-breakpoint-change - Another breakpoint applies; detail `{ previous, breakpoint }`.
  * @fires {CustomEvent} war-rendered-columns-change - Virtual columns changed; detail `{ columnIds, total }`.
@@ -60,7 +61,7 @@ type HistoryFeature = typeof import('./features/interact.js');
  * @fires {CustomEvent} war-search-change - The search text changed.
  * @fires {CustomEvent} war-change-rejected - A change hit a limit or was rejected.
  * @fires {CustomEvent} war-retry - Retry was pressed; a column retry has detail `{ columnId, query, attempt }`.
- * @fires {CustomEvent} war-error - A column error appeared; detail `{ columnId, phase, status, retryable, cause }`.
+ * @fires {CustomEvent} war-error - A column or the board failed to load; detail `{ columnId, phase, status, retryable, cause }`, without `columnId` for the board.
  * @fires {CustomEvent} war-change-rollback - A refused change was undone; detail `{ change, error, restoredState }`.
  * @fires {CustomEvent} war-scroll - The board scrolled; detail `{ scrollLeft, scrollTop, source }`.
  * @fires {CustomEvent} war-column-scroll - A column list scrolled; detail `{ columnId, scrollTop }`.
@@ -96,7 +97,7 @@ type HistoryFeature = typeof import('./features/interact.js');
  * @cssprop --war-kanban-column-max-block-size - Height after which a long column scrolls (32rem).
  * @cssprop --war-kanban-sticky-background - Fill of a sticky board header or footer.
  */
-export class WarKanban extends KanbanDataElement {
+export class WarKanban extends KanbanKeyboardElement {
   static development = false;
 
   static override properties: PropertyDeclarations = {
@@ -171,6 +172,7 @@ export class WarKanban extends KanbanDataElement {
         'selectionMode',
         'collapsible',
         'searchable',
+        'keyboard',
       ],
       load: () => import('./features/interact.js'),
     },

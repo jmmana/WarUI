@@ -15,12 +15,14 @@ import type {
   KanbanColumnTemplate,
   KanbanDataAdapter,
   KanbanDensity,
+  KanbanDrop,
   KanbanEmptyBoardMode,
   KanbanEmptyTemplate,
   KanbanErrorTemplate,
   KanbanFieldMap,
   KanbanHeightMode,
   KanbanHistoryDetail,
+  KanbanKeyboardOptions,
   KanbanLabelDefinition,
   KanbanPinSide,
   KanbanScrollMode,
@@ -89,6 +91,9 @@ type NativeElement = HTMLElement & {
   headerSticky?: boolean;
   footerSticky?: boolean;
   announceFooter?: boolean;
+  keyboard?: KanbanKeyboardOptions | undefined;
+  moveTimeout?: number | undefined;
+  canDrop?: ((drop: KanbanDrop) => boolean | string) | undefined;
   dataAdapter?: KanbanDataAdapter | undefined;
   adapterMode?: 'hybrid' | undefined;
   errorTemplate?: KanbanErrorTemplate | undefined;
@@ -214,6 +219,15 @@ export const WarKanban = defineComponent({
     headerSticky: { type: Boolean, default: undefined },
     footerSticky: { type: Boolean, default: undefined },
     announceFooter: { type: Boolean, default: undefined },
+    keyboard: {
+      type: null as unknown as PropType<KanbanKeyboardOptions | undefined>,
+    },
+    moveTimeout: { type: null as unknown as PropType<number | undefined> },
+    canDrop: {
+      type: null as unknown as PropType<
+        ((drop: KanbanDrop) => boolean | string) | undefined
+      >,
+    },
     dataAdapter: {
       type: null as unknown as PropType<KanbanDataAdapter | undefined>,
     },
@@ -316,6 +330,7 @@ export const WarKanban = defineComponent({
   emits: {
     'adapter-call': (event: CustomEvent<KanbanAdapterCallDetail>) =>
       event instanceof CustomEvent,
+    'focus-change': (event: CustomEvent) => event instanceof CustomEvent,
     'board-ready': (event: CustomEvent) => event instanceof CustomEvent,
     'breakpoint-change': (event: CustomEvent) => event instanceof CustomEvent,
     'rendered-columns-change': (event: CustomEvent) =>
@@ -361,6 +376,9 @@ export const WarKanban = defineComponent({
     'card-drag-over': (event: CustomEvent) => event instanceof CustomEvent,
     'card-drag-end': (event: CustomEvent) => event instanceof CustomEvent,
     'swimlanes-built': (event: CustomEvent) => event instanceof CustomEvent,
+    'focus-restored': (event: CustomEvent) => event instanceof CustomEvent,
+    'move-blocked': (event: CustomEvent) => event instanceof CustomEvent,
+    'move-timeout': (event: CustomEvent) => event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -409,6 +427,9 @@ export const WarKanban = defineComponent({
         syncProp(node, 'headerSticky', props.headerSticky);
         syncProp(node, 'footerSticky', props.footerSticky);
         syncProp(node, 'announceFooter', props.announceFooter);
+        syncProp(node, 'keyboard', props.keyboard);
+        syncProp(node, 'moveTimeout', props.moveTimeout);
+        syncProp(node, 'canDrop', props.canDrop);
         syncProp(node, 'dataAdapter', props.dataAdapter);
         syncProp(node, 'adapterMode', props.adapterMode);
         syncProp(node, 'errorTemplate', props.errorTemplate);
@@ -463,6 +484,9 @@ export const WarKanban = defineComponent({
             event: CustomEvent<KanbanAdapterCallDetail>,
           ) => {
             emit('adapter-call', event);
+          },
+          'on:war-focus-change': (event: CustomEvent) => {
+            emit('focus-change', event);
           },
           'on:war-board-ready': (event: CustomEvent) => {
             emit('board-ready', event);
@@ -577,6 +601,15 @@ export const WarKanban = defineComponent({
           },
           'on:war-swimlanes-built': (event: CustomEvent) => {
             emit('swimlanes-built', event);
+          },
+          'on:war-focus-restored': (event: CustomEvent) => {
+            emit('focus-restored', event);
+          },
+          'on:war-move-blocked': (event: CustomEvent) => {
+            emit('move-blocked', event);
+          },
+          'on:war-move-timeout': (event: CustomEvent) => {
+            emit('move-timeout', event);
           },
         },
         [...(slots.default?.() ?? [])],

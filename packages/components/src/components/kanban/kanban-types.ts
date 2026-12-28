@@ -19,6 +19,8 @@ export interface KanbanColumn {
   readonly collapsed?: boolean;
   /** False takes the resize handle away from this column. */
   readonly resizable?: boolean;
+  /** True keeps the column, and those around it, from moving past it. */
+  readonly locked?: boolean;
   /** Keeps the column at an edge while the others scroll. */
   readonly pinned?: KanbanPinSide;
   /** Sub-columns under one header; only columns without them hold cards. */
@@ -119,6 +121,32 @@ export interface KanbanColumnError {
   readonly cause?: unknown;
   /** Returned unchanged by `war-retry`, to repeat the same request. */
   readonly query?: unknown;
+}
+
+/** How the board answers the keyboard. */
+export interface KanbanKeyboardOptions {
+  /** False leaves arrows and Tab to the browser: every card is a tab stop. */
+  readonly navigation?: boolean;
+  /** Up on the first card goes to the last, and the other way round. */
+  readonly verticalWrap?: boolean;
+  /** Which card Left and Right focus in the next column; `same-index`. */
+  readonly horizontalTargetStrategy?:
+    'same-index' | 'nearest-visual' | 'remembered';
+  /** False stops on an empty column instead of passing it. */
+  readonly skipEmptyColumns?: boolean;
+  /** Cards Page Up and Page Down move by; `auto` counts the visible ones. */
+  readonly pageSize?: number | 'auto';
+  /** The key that enters a card, giving its controls their own tab stops. */
+  readonly interiorFocusKey?: 'F2' | 'Enter';
+  /** Where focus goes when the focused card disappears; `same-index`. */
+  readonly focusRestoreStrategy?:
+    'same-index' | 'next' | 'previous' | 'column-header';
+  /** Lets ArrowUp from the first card reach the column, and arrows move along columns. */
+  readonly headerFocusable?: boolean;
+  /** `grid` draws each column as a grid of rows, with `aria-selected` on them; `list`. */
+  readonly semantics?: 'list' | 'grid';
+  /** Changes that can be undone; 100. */
+  readonly historyLimit?: number;
 }
 
 /** The property of each record that holds each field of a card. */
@@ -242,6 +270,13 @@ export interface KanbanHistoryDetail extends KanbanAsyncDetail {
   readonly action: 'undo' | 'redo';
   readonly cards: readonly KanbanCard[];
   readonly columns: readonly KanbanColumn[];
+}
+
+/** The cards being moved and the place asked about by `canDrop`. */
+export interface KanbanDrop {
+  readonly cardIds: readonly string[];
+  readonly toColumnId: string;
+  readonly toLaneId: string | undefined;
 }
 
 export type * from './data-types.js';

@@ -1,6 +1,6 @@
 import type { WarFeatureController } from '../../../base/features.js';
 import { LiveRegionController } from '../../../controllers/live-region.js';
-import type { KanbanHost } from '../kanban-host.js';
+import { getKanbanHost, type KanbanHost } from '../kanban-host.js';
 import type { WarKanban } from '../war-kanban.js';
 import {
   handleClick,
@@ -10,9 +10,20 @@ import {
 import { applyHistoryStep } from '../interact-commit.js';
 import { syncTabStop } from '../interact-focus.js';
 import { handleKeydown } from '../interact-keyboard.js';
+import {
+  getFocusMemory,
+  handleFocusRestore,
+  type FocusMemory,
+} from '../interact-restore.js';
+import { handleCardFocus } from '../interact-navigation.js';
 import { handleLiftEnd } from '../interact-lift.js';
 import { createDragListeners } from '../interact-pointer.js';
-import { createSession } from '../interact-session.js';
+import { createSession, setAnnouncement } from '../interact-session.js';
+
+/** Says a message of the board's own `announce`. */
+export function handleAnnounce(element: WarKanban, message: string): void {
+  setAnnouncement(getKanbanHost(element), message);
+}
 
 /** Undoes or redoes one change of a board, for its `undo` and `redo` methods. */
 export function handleHistoryStep(
@@ -20,6 +31,20 @@ export function handleHistoryStep(
   action: 'undo' | 'redo',
 ): boolean {
   return applyHistoryStep(element as unknown as KanbanHost, action);
+}
+
+/** Keeps one card as the tab stop: the one that has focus. */
+function handleFocusIn(host: KanbanHost, event: Event): void {
+  const target = event.target as HTMLElement;
+  const id = target.dataset?.['cardId'];
+  if (id === undefined) return;
+  handleCardFocus(host, id);
+  if (host.keyboard?.navigation === false) return;
+  for (const card of host.renderRoot.querySelectorAll<HTMLElement>(
+    '[data-card-id][tabindex="0"]',
+  ))
+    card.tabIndex = -1;
+  target.tabIndex = 0;
 }
 
 /** Creates the listeners of the board's controls, keyboard and drag. */
@@ -35,21 +60,14 @@ export function createController(host: KanbanHost): WarFeatureController {
     ['input', (event) => handleInput(host, event)],
     ['change', (event) => handleInput(host, event)],
     ['focusout', (event) => handleFocusOut(host, event as FocusEvent)],
-    [
-      'focusin',
-      (event) => {
-        const id = (event.target as HTMLElement).dataset?.['cardId'];
-        const stops = host.renderRoot.querySelectorAll<HTMLElement>(
-          '[data-card-id][tabindex="0"]',
-        );
-        if (id === undefined) return;
-        for (const card of stops) card.tabIndex = -1;
-        (event.target as HTMLElement).tabIndex = 0;
-      },
-    ],
+    ['focusin', (event) => handleFocusIn(host, event)],
   ];
   let unlisten: (() => void) | undefined;
+  let memory: FocusMemory | undefined;
   return {
+    willUpdate() {
+      memory = getFocusMemory(host);
+    },
     hostConnected() {
       for (const [type, listener] of listeners)
         host.renderRoot.addEventListener(type, listener);
@@ -62,6 +80,8 @@ export function createController(host: KanbanHost): WarFeatureController {
       unlisten?.();
     },
     updated() {
+      handleFocusRestore(host, memory);
+      memory = undefined;
       syncTabStop(host);
     },
   };

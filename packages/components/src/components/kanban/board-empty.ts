@@ -63,7 +63,13 @@ export function renderEmptyColumn(
   const fallback = model.isFiltered
     ? text('kanbanNoMatches')
     : host.emptyColumnText || text('kanbanNoCards');
-  return html`<li class="war-kanban-none" role="presentation" id=${id}>
-    ${custom ?? fallback}
-  </li>`;
+  const body = custom ?? fallback;
+  // Grid mode has no lists, so nothing in it is a list item.
+  return host.keyboard?.semantics === 'grid'
+    ? html`<div class="war-kanban-none" role="presentation" id=${id}>
+        ${body}
+      </div>`
+    : html`<li class="war-kanban-none" role="presentation" id=${id}>
+        ${body}
+      </li>`;
 }

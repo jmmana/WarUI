@@ -18,12 +18,14 @@ import type {
   KanbanColumnTemplate,
   KanbanDataAdapter,
   KanbanDensity,
+  KanbanDrop,
   KanbanEmptyBoardMode,
   KanbanEmptyTemplate,
   KanbanErrorTemplate,
   KanbanFieldMap,
   KanbanHeightMode,
   KanbanHistoryDetail,
+  KanbanKeyboardOptions,
   KanbanLabelDefinition,
   KanbanPinSide,
   KanbanScrollMode,
@@ -92,6 +94,9 @@ type NativeElement = HTMLElement & {
   headerSticky?: boolean;
   footerSticky?: boolean;
   announceFooter?: boolean;
+  keyboard?: KanbanKeyboardOptions | undefined;
+  moveTimeout?: number | undefined;
+  canDrop?: ((drop: KanbanDrop) => boolean | string) | undefined;
   dataAdapter?: KanbanDataAdapter | undefined;
   adapterMode?: 'hybrid' | undefined;
   errorTemplate?: KanbanErrorTemplate | undefined;
@@ -177,6 +182,9 @@ export interface WarKanbanProps extends Omit<
   | 'headerSticky'
   | 'footerSticky'
   | 'announceFooter'
+  | 'keyboard'
+  | 'moveTimeout'
+  | 'canDrop'
   | 'dataAdapter'
   | 'adapterMode'
   | 'errorTemplate'
@@ -218,6 +226,7 @@ export interface WarKanbanProps extends Omit<
   | 'columnMinBodyHeight'
   | 'scrollLeft'
   | 'onAdapterCall'
+  | 'onFocusChange'
   | 'onBoardReady'
   | 'onBreakpointChange'
   | 'onRenderedColumnsChange'
@@ -252,6 +261,9 @@ export interface WarKanbanProps extends Omit<
   | 'onCardDragOver'
   | 'onCardDragEnd'
   | 'onSwimlanesBuilt'
+  | 'onFocusRestored'
+  | 'onMoveBlocked'
+  | 'onMoveTimeout'
 > {
   columns?: readonly KanbanColumn[];
   cards?: readonly KanbanCard[];
@@ -298,6 +310,9 @@ export interface WarKanbanProps extends Omit<
   headerSticky?: boolean;
   footerSticky?: boolean;
   announceFooter?: boolean;
+  keyboard?: KanbanKeyboardOptions | undefined;
+  moveTimeout?: number | undefined;
+  canDrop?: ((drop: KanbanDrop) => boolean | string) | undefined;
   dataAdapter?: KanbanDataAdapter | undefined;
   adapterMode?: 'hybrid' | undefined;
   errorTemplate?: KanbanErrorTemplate | undefined;
@@ -339,6 +354,7 @@ export interface WarKanbanProps extends Omit<
   columnMinBodyHeight?: number | undefined;
   scrollLeft?: number;
   onAdapterCall?: (event: CustomEvent<KanbanAdapterCallDetail>) => void;
+  onFocusChange?: (event: CustomEvent) => void;
   onBoardReady?: (event: CustomEvent) => void;
   onBreakpointChange?: (event: CustomEvent) => void;
   onRenderedColumnsChange?: (event: CustomEvent) => void;
@@ -373,6 +389,9 @@ export interface WarKanbanProps extends Omit<
   onCardDragOver?: (event: CustomEvent) => void;
   onCardDragEnd?: (event: CustomEvent) => void;
   onSwimlanesBuilt?: (event: CustomEvent) => void;
+  onFocusRestored?: (event: CustomEvent) => void;
+  onMoveBlocked?: (event: CustomEvent) => void;
+  onMoveTimeout?: (event: CustomEvent) => void;
 }
 
 export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
@@ -419,6 +438,9 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
       headerSticky,
       footerSticky,
       announceFooter,
+      keyboard,
+      moveTimeout,
+      canDrop,
       dataAdapter,
       adapterMode,
       errorTemplate,
@@ -460,6 +482,7 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
       columnMinBodyHeight,
       scrollLeft,
       onAdapterCall,
+      onFocusChange,
       onBoardReady,
       onBreakpointChange,
       onRenderedColumnsChange,
@@ -494,6 +517,9 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
       onCardDragOver,
       onCardDragEnd,
       onSwimlanesBuilt,
+      onFocusRestored,
+      onMoveBlocked,
+      onMoveTimeout,
       ...attributes
     },
     ref,
@@ -545,6 +571,9 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
       syncProp(node, 'headerSticky', headerSticky);
       syncProp(node, 'footerSticky', footerSticky);
       syncProp(node, 'announceFooter', announceFooter);
+      syncProp(node, 'keyboard', keyboard);
+      syncProp(node, 'moveTimeout', moveTimeout);
+      syncProp(node, 'canDrop', canDrop);
       syncProp(node, 'dataAdapter', dataAdapter);
       syncProp(node, 'adapterMode', adapterMode);
       syncProp(node, 'errorTemplate', errorTemplate);
@@ -589,6 +618,10 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
         onAdapterCall?.(event as CustomEvent<KanbanAdapterCallDetail>);
       };
       node.addEventListener('war-adapter-call', handleonAdapterCall);
+      const handleonFocusChange = (event: Event) => {
+        onFocusChange?.(event as CustomEvent);
+      };
+      node.addEventListener('war-focus-change', handleonFocusChange);
       const handleonBoardReady = (event: Event) => {
         onBoardReady?.(event as CustomEvent);
       };
@@ -737,8 +770,21 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
         onSwimlanesBuilt?.(event as CustomEvent);
       };
       node.addEventListener('war-swimlanes-built', handleonSwimlanesBuilt);
+      const handleonFocusRestored = (event: Event) => {
+        onFocusRestored?.(event as CustomEvent);
+      };
+      node.addEventListener('war-focus-restored', handleonFocusRestored);
+      const handleonMoveBlocked = (event: Event) => {
+        onMoveBlocked?.(event as CustomEvent);
+      };
+      node.addEventListener('war-move-blocked', handleonMoveBlocked);
+      const handleonMoveTimeout = (event: Event) => {
+        onMoveTimeout?.(event as CustomEvent);
+      };
+      node.addEventListener('war-move-timeout', handleonMoveTimeout);
       return () => {
         node.removeEventListener('war-adapter-call', handleonAdapterCall);
+        node.removeEventListener('war-focus-change', handleonFocusChange);
         node.removeEventListener('war-board-ready', handleonBoardReady);
         node.removeEventListener(
           'war-breakpoint-change',
@@ -797,6 +843,9 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
         node.removeEventListener('war-card-drag-over', handleonCardDragOver);
         node.removeEventListener('war-card-drag-end', handleonCardDragEnd);
         node.removeEventListener('war-swimlanes-built', handleonSwimlanesBuilt);
+        node.removeEventListener('war-focus-restored', handleonFocusRestored);
+        node.removeEventListener('war-move-blocked', handleonMoveBlocked);
+        node.removeEventListener('war-move-timeout', handleonMoveTimeout);
       };
     });
 
